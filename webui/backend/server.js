@@ -2378,6 +2378,51 @@ app.all('/api/cad/*', async (req, res) => {
 });
 
 // ---------------------------------------------------------------------------
+// AI service proxy — forwards the ai_service API surface through :8000 so
+// every frontend stays single-origin. The node backend keeps ownership of
+// /api/materials*, /api/jobs, /api/cad/*, /api/ai/* etc.; these prefixes are
+// not claimed locally, so no route is shadowed.
+// ---------------------------------------------------------------------------
+const AI_PROXY_PREFIXES = [
+  '/api/kg/',
+  '/api/graphrag/',
+  '/api/llm/',
+  '/api/manufacturability/',
+  '/api/ml/',
+  '/api/evolution/',
+  '/api/training/',
+  '/api/workflow/',
+  '/api/corpus/',
+];
+const AI_PROXY_EXACT = ['/api/batch-simulate', '/api/estimate-materials', '/api/ingest-data'];
+
+async function forwardToAiService(req, res) {
+  try {
+    const isBody = !['get', 'head'].includes(req.method.toLowerCase());
+    const upstream = await axios({
+      url: AI_SERVICE_URL + req.originalUrl,
+      method: req.method,
+      data: isBody ? req.body : undefined,
+      validateStatus: () => true,
+      timeout: 120000, // training episodes and batch sweeps can be slow
+      headers: { 'content-type': req.headers['content-type'] || 'application/json' },
+    });
+    res.status(upstream.status);
+    if (upstream.headers['content-type']) res.set('content-type', upstream.headers['content-type']);
+    res.send(upstream.data);
+  } catch (err) {
+    res.status(502).json({
+      error: 'AI service unreachable',
+      detail: String(err && err.message ? err.message : err),
+      hint: `start it with: cd ai_service && ../.venv/bin/uvicorn main:app --port 8001`,
+    });
+  }
+}
+
+AI_PROXY_PREFIXES.forEach(prefix => app.all(`${prefix}*`, forwardToAiService));
+AI_PROXY_EXACT.forEach(p => app.all(p, forwardToAiService));
+
+// ---------------------------------------------------------------------------
 // Assembled frontends — reuse the existing pre-built React apps (no rebuild):
 //   /            -> webui dashboard  ("Industrial Intelligence Platform")
 //   /workshop3d  -> new ui three.js workshop app ("Theme 2 — Modern")

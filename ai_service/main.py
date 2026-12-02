@@ -37,6 +37,23 @@ from ai.llm_provider import generate as llm_generate, provider_status as llm_pro
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
+
+def _jsonable(value: Any) -> Any:
+    """Recursively coerce numpy scalars/arrays into plain JSON-serializable types."""
+    if isinstance(value, dict):
+        return {k: _jsonable(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_jsonable(v) for v in value]
+    if isinstance(value, np.bool_):
+        return bool(value)
+    if isinstance(value, np.integer):
+        return int(value)
+    if isinstance(value, np.floating):
+        return float(value)
+    if isinstance(value, np.ndarray):
+        return value.tolist()
+    return value
+
 # ============================================================
 # Data Models for API Requests
 # ============================================================
@@ -390,8 +407,8 @@ class SZMForgeAIService:
             return {
                 "episode_id": episode.episode_id,
                 "problem": problem,
-                "success": episode.success,
-                "reward": episode.reward,
+                "success": bool(episode.success),
+                "reward": float(episode.reward),
                 "reasoning": episode.reasoning_trace.to_dict() if episode.reasoning_trace else None,
                 "duration_seconds": episode.duration_seconds
             }
@@ -809,7 +826,7 @@ async def solve_design_problem(request: DesignProblemRequest, background_tasks: 
         problem=request.problem_description,
         objectives=[obj.value for obj in request.objectives]
     )
-    return result
+    return _jsonable(result)
 
 # ======================== Batch Learning Endpoints ========================
 
