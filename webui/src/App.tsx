@@ -12,6 +12,7 @@ import ManufacturingView from './components/ManufacturingView';
 import ElectricalView from './components/ElectricalView';
 import CircuitDesigner from './components/CircuitDesigner';
 import ChemistryLabView from './components/ChemistryLabView';
+import CadWorkbench from './components/CadWorkbench';
 import LoadingScreen from './components/LoadingScreen';
 import { useSimulationData } from './hooks/useSimulationData';
 
@@ -115,6 +116,9 @@ export default function App() {
 
       case 'chemistry-lab':
         return <ChemistryLabView />;
+
+      case 'cad-workbench':
+        return <CadWorkbench />;
       
       default:
         return <OverviewDashboard sensors={sensors} simulationTime={simulationTime} />;

@@ -1,0 +1,394 @@
+/**
+ * CadWorkbench — parametric part workbench backed by the real CAD kernel.
+ *
+ * Assembly strategy (no kernel/UI code written from scratch):
+ *   - Geometry: /api/cad/* -> cad_service (OpenCascade OCP or manifold3d+trimesh)
+ *   - 3D preview: three.js + STLLoader pattern reused from new ui GeometryWorkspace
+ *   - Material densities: bundled knowledge base (offline/materials.ts)
+ */
+import { useEffect, useRef, useState } from 'react';
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+import { getMaterialById } from '../offline/materials';
+import { materialCatalog } from '../workshop/structuralAssembly';
+
+type Kind = 'box' | 'cylinder' | 'sphere' | 'tube' | 'sketch' | 'boolean';
+
+const KINDS: { id: Kind; label: string }[] = [
+  { id: 'box', label: 'Box' },
+  { id: 'cylinder', label: 'Cylinder' },
+  { id: 'sphere', label: 'Sphere' },
+  { id: 'tube', label: 'Tube' },
+  { id: 'sketch', label: 'Sketch extrude' },
+  { id: 'boolean', label: 'Boolean' },
+];
+
+const DEFAULT_MATERIAL = 'MAT-STEEL-STRUCT';
+
+function parsePoints(text: string): number[][] {
+  return text
+    .split(';')
+    .map(s => s.trim())
+    .filter(Boolean)
+    .map(s => s.split(',').map(Number))
+    .filter(p => p.length >= 2 && p.every(n => Number.isFinite(n)));
+}
+
+function parseHoles(text: string): { center: number[]; radius: number }[] {
+  return text
+    .split(';')
+    .map(s => s.trim())
+    .filter(Boolean)
+    .map(s => s.split(',').map(Number))
+    .filter(p => p.length >= 3 && p.every(n => Number.isFinite(n)))
+    .map(p => ({ center: [p[0], p[1]], radius: p[2] }));
+}
+
+const chip =
+  'rounded-md border border-white/10 bg-black/55 px-2.5 py-1.5 text-[11px] leading-tight text-slate-200 backdrop-blur';
+const field =
+  'w-full rounded bg-slate-800/80 px-2 py-1 text-[12px] text-slate-100 outline-none focus:ring-1 focus:ring-cyan-400/50';
+const label = 'text-[10px] uppercase tracking-wide text-slate-400';
+
+export default function CadWorkbench() {
+  const mountRef = useRef<HTMLDivElement>(null);
+  const threeRef = useRef<{
+    renderer: THREE.WebGLRenderer;
+    scene: THREE.Scene;
+    camera: THREE.PerspectiveCamera;
+    controls: OrbitControls;
+    current: THREE.Object3D | null;
+  } | null>(null);
+
+  const [kind, setKind] = useState<Kind>('box');
+  const [dims, setDims] = useState<Record<string, number>>({
+    length: 60, width: 40, height: 12, radius: 10, outer_radius: 16, inner_radius: 7,
+  });
+  const [sketchPts, setSketchPts] = useState('0,0; 60,0; 60,40; 0,40');
+  const [sketchHoles, setSketchHoles] = useState('30,20,6');
+  const [boolOp, setBoolOp] = useState<'fuse' | 'cut' | 'intersect'>('cut');
+  const [materialId, setMaterialId] = useState(DEFAULT_MATERIAL);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [props, setProps] = useState<Record<string, any> | null>(null);
+  const [kernel, setKernel] = useState<{ kernel: string; step_capable: boolean } | null>(null);
+  const catalog = materialCatalog().slice(0, 10);
+
+  const setDim = (k: string) => (e: React.ChangeEvent<HTMLInputElement>) =>
+    setDims(d => ({ ...d, [k]: Number(e.target.value) }));
+
+  function specFor(): Record<string, unknown> {
+    switch (kind) {
+      case 'box':
+        return { kind: 'box', length: dims.length, width: dims.width, height: dims.height };
+      case 'cylinder':
+        return { kind: 'cylinder', radius: dims.radius, height: dims.height };
+      case 'sphere':
+        return { kind: 'sphere', radius: dims.radius };
+      case 'tube':
+        return { kind: 'tube', outer_radius: dims.outer_radius, inner_radius: dims.inner_radius, height: dims.height };
+      case 'sketch':
+        return { kind: 'sketch', points: parsePoints(sketchPts), height: dims.height, holes: parseHoles(sketchHoles) };
+      case 'boolean':
+        return {
+          kind: 'boolean',
+          op: boolOp,
+          a: { kind: 'box', length: dims.length, width: dims.width, height: dims.height },
+          b: { kind: 'cylinder', radius: dims.radius, height: dims.height * 3 },
+        };
+    }
+  }
+
+  // ---- three.js preview setup (one-time) ------------------------------------
+  useEffect(() => {
+    const mount = mountRef.current;
+    if (!mount) return;
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b0f16);
+    const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 5000);
+    camera.position.set(90, 70, 110);
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    mount.appendChild(renderer.domElement);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    scene.add(new THREE.HemisphereLight(0xbfd4ff, 0x20242c, 0.9));
+    const key = new THREE.DirectionalLight(0xffffff, 1.5);
+    key.position.set(120, 200, 150);
+    scene.add(key);
+    const rim = new THREE.DirectionalLight(0x88aaff, 0.6);
+    rim.position.set(-150, 60, -120);
+    scene.add(rim);
+    const grid = new THREE.GridHelper(400, 40, 0x2a3550, 0x1a2233);
+    scene.add(grid);
+
+    const resize = () => {
+      const r = mount.getBoundingClientRect();
+      const w = Math.max(1, Math.floor(r.width));
+      const h = Math.max(1, Math.floor(r.height));
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
+      renderer.domElement.style.width = `${w}px`;
+      renderer.domElement.style.height = `${h}px`;
+    };
+    resize();
+    const ro = new ResizeObserver(resize);
+    ro.observe(mount);
+
+    let frame = 0;
+    const animate = () => {
+      frame = requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+    };
+    animate();
+
+    threeRef.current = { renderer, scene, camera, controls, current: null };
+    return () => {
+      cancelAnimationFrame(frame);
+      ro.disconnect();
+      controls.dispose();
+      renderer.dispose();
+      if (renderer.domElement.parentElement === mount) mount.removeChild(renderer.domElement);
+      threeRef.current = null;
+    };
+  }, []);
+
+  // ---- kernel probe ----------------------------------------------------------
+  useEffect(() => {
+    fetch('/api/cad/health')
+      .then(r => (r.ok ? r.json() : null))
+      .then(j => j && setKernel({ kernel: j.kernel, step_capable: j.step_capable }))
+      .catch(() => setKernel(null));
+  }, []);
+
+  function fitCameraToObject(obj: THREE.Object3D) {
+    const t = threeRef.current;
+    if (!t) return;
+    const box = new THREE.Box3().setFromObject(obj);
+    const center = box.getCenter(new THREE.Vector3());
+    const size = box.getSize(new THREE.Vector3()).length() || 50;
+    t.controls.target.copy(center);
+    const dir = new THREE.Vector3(1, 0.75, 1.15).normalize();
+    t.camera.position.copy(center).add(dir.multiplyScalar(size * 1.5));
+    t.camera.near = Math.max(size / 100, 0.1);
+    t.camera.far = size * 20;
+    t.camera.updateProjectionMatrix();
+  }
+
+  function loadMeshFromSTL(buffer: ArrayBuffer) {
+    const t = threeRef.current;
+    if (!t) return;
+    if (t.current) {
+      t.scene.remove(t.current);
+      t.current.traverse(o => {
+        const m = o as THREE.Mesh;
+        m.geometry?.dispose();
+        const mat = m.material as THREE.Material | THREE.Material[] | undefined;
+        if (Array.isArray(mat)) mat.forEach(x => x.dispose());
+        else mat?.dispose();
+      });
+      t.current = null;
+    }
+    // STLLoader pattern reused from new ui GeometryWorkspace
+    const geometry = new STLLoader().parse(buffer);
+    geometry.computeVertexNormals();
+    const mesh = new THREE.Mesh(
+      geometry,
+      new THREE.MeshStandardMaterial({ color: 0x9fb0c0, metalness: 0.75, roughness: 0.35 })
+    );
+    const edges = new THREE.LineSegments(
+      new THREE.EdgesGeometry(geometry, 18),
+      new THREE.LineBasicMaterial({ color: 0x00d4ff, transparent: true, opacity: 0.35 })
+    );
+    const group = new THREE.Group();
+    group.add(mesh);
+    group.add(edges);
+    t.scene.add(group);
+    t.current = group;
+    fitCameraToObject(group);
+  }
+
+  const build = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      const spec = specFor();
+      const density = getMaterialById(materialId)?.density_kg_m3;
+      const post = (url: string, body: unknown, type: string) =>
+        fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      const [mpRes, stlRes] = await Promise.all([
+        post('/api/cad/mass-properties', { spec, density_kg_m3: density }, 'json'),
+        post('/api/cad/export', { spec, format: 'stl' }, 'arraybuffer'),
+      ]);
+      if (!mpRes.ok) {
+        const j = await mpRes.json().catch(() => null);
+        throw new Error(j?.detail ? JSON.stringify(j.detail) : `mass-properties HTTP ${mpRes.status}`);
+      }
+      if (!stlRes.ok) throw new Error(`STL export HTTP ${stlRes.status}`);
+      setProps(await mpRes.json());
+      loadMeshFromSTL(await stlRes.arrayBuffer());
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const downloadStep = async () => {
+    setErr(null);
+    try {
+      const res = await fetch('/api/cad/export', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ spec: specFor(), format: 'step' }),
+      });
+      if (!res.ok) {
+        const j = await res.json().catch(() => null);
+        throw new Error(j?.detail ? String(j.detail) : `STEP HTTP ${res.status}`);
+      }
+      const blob = await res.blob();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'szm-part.step';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const num = (k: string, text: string) => (
+    <div>
+      <div className={label}>{text}</div>
+      <input type="number" className={field} value={dims[k]} onChange={setDim(k)} step="any" />
+    </div>
+  );
+
+  return (
+    <div className="flex h-full">
+      {/* ---- left: spec builder ---- */}
+      <div className="w-80 shrink-0 overflow-y-auto border-r border-white/10 bg-[#0d1219] p-3">
+        <div className="mb-2 flex items-center justify-between">
+          <h2 className="text-[13px] font-semibold tracking-wide text-cyan-300">CAD WORKBENCH</h2>
+          {kernel && (
+            <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300" title={kernel.kernel}>
+              kernel: {kernel.kernel === 'opencascade' ? 'OCC' : 'manifold'}
+            </span>
+          )}
+        </div>
+
+        <div className="mb-2 grid grid-cols-3 gap-1">
+          {KINDS.map(k => (
+            <button
+              key={k.id}
+              onClick={() => setKind(k.id)}
+              className={`rounded px-1.5 py-1 text-[11px] ${
+                kind === k.id ? 'bg-cyan-500/30 text-cyan-100' : 'bg-slate-800/70 text-slate-300 hover:bg-slate-700/70'
+              }`}
+            >
+              {k.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="mb-2 grid grid-cols-2 gap-2">
+          {kind === 'box' && (<> {num('length', 'Length X')} {num('width', 'Width Y')} {num('height', 'Height Z')} </>)}
+          {kind === 'cylinder' && (<> {num('radius', 'Radius')} {num('height', 'Height')} </>)}
+          {kind === 'sphere' && num('radius', 'Radius')}
+          {kind === 'tube' && (<> {num('outer_radius', 'Outer R')} {num('inner_radius', 'Inner R')} {num('height', 'Height')} </>)}
+          {kind === 'boolean' && (<> {num('length', 'Box X')} {num('width', 'Box Y')} {num('height', 'Box Z')} {num('radius', 'Cyl R')} </>)}
+          {kind === 'sketch' && num('height', 'Extrude height')}
+        </div>
+
+        {kind === 'boolean' && (
+          <div className="mb-2">
+            <div className={label}>Operation (box − / + cylinder)</div>
+            <div className="mt-1 grid grid-cols-3 gap-1">
+              {(['cut', 'fuse', 'intersect'] as const).map(op => (
+                <button
+                  key={op}
+                  onClick={() => setBoolOp(op)}
+                  className={`rounded px-1.5 py-1 text-[11px] capitalize ${
+                    boolOp === op ? 'bg-amber-500/30 text-amber-100' : 'bg-slate-800/70 text-slate-300'
+                  }`}
+                >
+                  {op}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {kind === 'sketch' && (
+          <div className="mb-2 space-y-2">
+            <div>
+              <div className={label}>Polygon points (x,y; x,y; …)</div>
+              <textarea className={`${field} h-16 font-mono`} value={sketchPts} onChange={e => setSketchPts(e.target.value)} />
+            </div>
+            <div>
+              <div className={label}>Holes (cx,cy,r; …)</div>
+              <textarea className={`${field} h-10 font-mono`} value={sketchHoles} onChange={e => setSketchHoles(e.target.value)} />
+            </div>
+          </div>
+        )}
+
+        <div className="mb-3">
+          <div className={label}>Material (density for mass)</div>
+          <select className={field} value={materialId} onChange={e => setMaterialId(e.target.value)}>
+            {catalog.map(m => (
+              <option key={m.id} value={m.id}>{m.label}</option>
+            ))}
+          </select>
+        </div>
+
+        <div className="mb-2 flex gap-2">
+          <button
+            onClick={build}
+            disabled={busy}
+            className="flex-1 rounded bg-cyan-500/25 px-3 py-1.5 text-[12px] font-semibold text-cyan-100 hover:bg-cyan-500/40 disabled:opacity-40"
+          >
+            {busy ? 'BUILDING…' : '⬢ BUILD PART'}
+          </button>
+          <button
+            onClick={downloadStep}
+            disabled={!kernel?.step_capable}
+            title={kernel?.step_capable ? 'Download STEP (B-Rep)' : 'STEP needs the OpenCascade backend (system libGL)'}
+            className="rounded bg-slate-800/70 px-3 py-1.5 text-[12px] text-slate-200 hover:bg-slate-700/70 disabled:opacity-40"
+          >
+            STEP
+          </button>
+        </div>
+
+        {err && <div className="mb-2 rounded border border-red-500/40 bg-red-950/40 p-2 text-[11px] text-red-300">{err}</div>}
+
+        {props && (
+          <div className={`${chip} space-y-1 !bg-black/40`}>
+            <div className="font-semibold text-cyan-300">Mass properties</div>
+            <div>Volume: <span className="font-mono text-amber-200">{props.volume_mm3?.toLocaleString()} mm³</span></div>
+            <div>Surface: <span className="font-mono">{props.surface_area_mm2?.toLocaleString()} mm²</span></div>
+            {props.mass_kg !== undefined && (
+              <div>Mass @ {(getMaterialById(materialId)?.name ?? materialId)}: <span className="font-mono text-emerald-300">{props.mass_kg} kg</span></div>
+            )}
+            <div>COM: <span className="font-mono">[{(props.center_of_mass_mm || []).map((v: number) => v.toFixed(1)).join(', ')}]</span> mm</div>
+            <div>BBox: <span className="font-mono">[{(props.bounding_box_mm?.size || []).map((v: number) => v.toFixed(0)).join(' × ')}]</span></div>
+            <div className="text-slate-400">
+              {props.watertight ? 'watertight ✓' : 'not watertight'} · {props.triangles} triangles
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* ---- right: 3D preview ---- */}
+      <div className="relative flex-1">
+        <div ref={mountRef} className="h-full w-full" />
+        <div className={`${chip} pointer-events-none absolute left-3 top-3`}>
+          Live kernel preview — orbit/zoom · STL tessellation of the built solid
+        </div>
+      </div>
+    </div>
+  );
+}

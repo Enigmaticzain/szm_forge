@@ -442,3 +442,7 @@ class AgentOrchestrator:
             "reasoning_steps": len(self.reasoning_trace),
             "current_state": self.state.value
         }
+
+
+# --- compatibility alias (legacy name imported by main.py) ---
+Agent = AgentOrchestrator

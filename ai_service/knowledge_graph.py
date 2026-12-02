@@ -382,3 +382,103 @@ class KnowledgeGraph:
                 1 for r in self.relationships.values() if r.causal
             )
         }
+
+
+# ---------------------------------------------------------------------------
+# Legacy compatibility layer — main.py (and older callers) use the Node/Edge
+# API. Rather than rewriting those call sites, adapt them onto the current
+# Entity/Relationship/KnowledgeGraph API here.
+# ---------------------------------------------------------------------------
+
+def Node(
+    id: Optional[str] = None,
+    name: str = "",
+    node_type=None,
+    properties: Optional[Dict[str, Any]] = None,
+    source: Optional[str] = None,
+    description: str = "",
+    confidence: float = 0.95,
+    metadata: Optional[Dict[str, Any]] = None,
+    **_ignored,
+) -> "Entity":
+    """Legacy factory: Node(node_type=...) -> Entity(entity_type=...)."""
+    if isinstance(node_type, EntityType):
+        et = node_type
+    elif node_type:
+        try:
+            et = EntityType[str(node_type).upper()]
+        except KeyError:
+            et = EntityType.COMPONENT
+    else:
+        et = EntityType.COMPONENT
+    return Entity(
+        id=id or name,
+        name=name,
+        entity_type=et,
+        description=description,
+        properties=dict(properties or {}),
+        metadata=dict(metadata or {}),
+        source=source,
+        confidence=confidence,
+    )
+
+
+Edge = Relationship
+NodeType = EntityType
+
+
+def _add_node(self, node: Entity) -> Entity:
+    """Legacy alias for add_entity that accepts a Node/Entity instance."""
+    if isinstance(node, Entity):
+        return self.add_entity(
+            name=node.name,
+            entity_type=node.entity_type,
+            description=node.description,
+            properties=node.properties,
+            source=node.source,
+            confidence=node.confidence,
+            metadata=node.metadata,
+            entity_id=node.id,
+        )
+    raise TypeError("add_node expects an Entity/Node instance")
+
+
+def _query_node(self, key: str) -> Optional[Entity]:
+    """Legacy lookup: by id first, then by name."""
+    return self.get_entity(key) or self.find_entity(key)
+
+
+def _get_outgoing_edges(self, entity_id: str) -> List[Relationship]:
+    return [r for r in self.relationships.values() if r.source_id == entity_id]
+
+
+def _get_incoming_edges(self, entity_id: str) -> List[Relationship]:
+    return [r for r in self.relationships.values() if r.target_id == entity_id]
+
+
+def _find_similar_components(self, name: str, limit: int = 5) -> List[Entity]:
+    """Naive token-overlap similarity across entities (good enough for AI context)."""
+    needle = str(name).lower()
+    scored = []
+    for e in self.entities.values():
+        hay = f"{e.name} {e.description}".lower()
+        score = sum(1 for tok in needle.split() if tok and tok in hay)
+        if score or needle in hay:
+            scored.append((score, e))
+    scored.sort(key=lambda x: -x[0])
+    return [e for _, e in scored[:limit]]
+
+
+def _get_stats(self) -> Dict[str, Any]:
+    by_type: Dict[str, int] = {}
+    for e in self.entities.values():
+        by_type[e.entity_type.value] = by_type.get(e.entity_type.value, 0) + 1
+    return {"nodes": len(self.entities), "edges": len(self.relationships), "node_types": by_type}
+
+
+KnowledgeGraph.add_node = _add_node
+KnowledgeGraph.query_node = _query_node
+KnowledgeGraph.get_outgoing_edges = _get_outgoing_edges
+KnowledgeGraph.get_incoming_edges = _get_incoming_edges
+KnowledgeGraph.find_similar_components = _find_similar_components
+KnowledgeGraph.get_stats = _get_stats
