@@ -20,6 +20,7 @@ const views = [
   { id: 'thermal', label: 'THERMAL', icon: '◈' },
   { id: 'electrical', label: 'ELECTRICAL', icon: '⚡' },
   { id: 'electrical-lab', label: 'E-LAB', icon: '📐' },
+  { id: 'materials-lab', label: 'MATERIALS', icon: '🧱' },
   { id: 'circuit-designer', label: 'CIRCUIT CAD', icon: '🔲' },
   { id: 'digital-twin', label: 'DIGITAL TWIN', icon: '◎' },
   { id: 'manufacturing', label: 'MANUFACTURING', icon: '⚙' },

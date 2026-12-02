@@ -14,6 +14,7 @@ import CircuitDesigner from './components/CircuitDesigner';
 import ChemistryLabView from './components/ChemistryLabView';
 import MechanicalView from './components/MechanicalView';
 import ElectricalWorkbench from './components/ElectricalWorkbench';
+import MaterialsWorkbench from './components/MaterialsWorkbench';
 import CadWorkbench from './components/CadWorkbench';
 import KnowledgeBaseView from './components/KnowledgeBaseView';
 import AssemblyBomView from './components/AssemblyBomView';
@@ -113,6 +114,9 @@ export default function App() {
 
       case 'electrical-lab':
         return <ElectricalWorkbench />;
+
+      case 'materials-lab':
+        return <MaterialsWorkbench />;
       
       case 'circuit-designer':
         return <CircuitDesigner />;

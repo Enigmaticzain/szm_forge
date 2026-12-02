@@ -34,6 +34,7 @@ from auth.auth_routes import router as auth_router
 from chemistry_endpoints import router as chemistry_router
 from mechanical_endpoints import router as mechanical_router
 from electrical_endpoints import router as electrical_router
+from materials_db import router as materials_db_router
 from ai.llm_provider import (
     generate as llm_generate,
     provider_status as llm_provider_status,
@@ -706,6 +707,7 @@ app.include_router(auth_router)
 app.include_router(chemistry_router)
 app.include_router(mechanical_router)
 app.include_router(electrical_router)
+app.include_router(materials_db_router)
 
 # Initialize services
 szm_ai = SZMForgeAIService()  # New integrated AI service
