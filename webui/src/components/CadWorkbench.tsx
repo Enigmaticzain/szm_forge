@@ -13,7 +13,7 @@ import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 import { getMaterialById } from '../offline/materials';
 import { materialCatalog } from '../workshop/structuralAssembly';
 
-type Kind = 'box' | 'cylinder' | 'sphere' | 'tube' | 'sketch' | 'boolean' | 'revolve';
+type Kind = 'box' | 'cylinder' | 'sphere' | 'tube' | 'sketch' | 'boolean' | 'revolve' | 'library';
 
 const KINDS: { id: Kind; label: string }[] = [
   { id: 'box', label: 'Box' },
@@ -23,7 +23,45 @@ const KINDS: { id: Kind; label: string }[] = [
   { id: 'sketch', label: 'Sketch extrude' },
   { id: 'boolean', label: 'Boolean' },
   { id: 'revolve', label: 'Lathe' },
+  { id: 'library', label: 'Std library' },
 ];
+
+// ---- standard-parts catalog types (mirror of /api/cad/standard-parts) ------
+interface CatParam {
+  key: string;
+  label: string;
+  type: 'number' | 'select' | 'bool';
+  default?: unknown;
+  min?: number;
+  max?: number;
+  step?: number;
+  unit?: string;
+  options?: { value: string; label: string }[];
+}
+interface CatPart {
+  part: string;
+  spec_kind: string;
+  label: string;
+  source: string;
+  params: CatParam[];
+}
+interface LibPreset {
+  label: string;
+  note?: string;
+  spec: Record<string, unknown>;
+}
+
+function presetRoute(p: LibPreset): { route: 'standard' | 'assembly'; part?: string } {
+  const kind = p.spec?.kind as string | undefined;
+  if (kind === 'assembly') return { route: 'assembly' };
+  const map: Record<string, string> = { gear_pair: 'gear_pair', thread: 'threaded_rod' };
+  return { route: 'standard', part: map[kind ?? ''] ?? (kind ?? '') };
+}
+interface CatalogJSON {
+  catalog: Record<string, CatPart[]>;
+  presets: LibPreset[];
+  sources: string[];
+}
 
 const REVOLVE_PRESETS: { label: string; profile: string }[] = [
   { label: 'Stepped shaft', profile: '0,0; 10,0; 10,5; 6,5; 6,20; 0,20' },
@@ -42,6 +80,18 @@ function parsePoints(text: string): number[][] {
     .filter(Boolean)
     .map(s => s.split(',').map(Number))
     .filter(p => p.length >= 2 && p.every(n => Number.isFinite(n)));
+}
+
+function defaultParamsFor(p: CatPart): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const pm of p.params) out[pm.key] = pm.default ?? '';
+  return out;
+}
+
+function fmtVal(v: unknown): string {
+  if (typeof v !== 'number') return String(v ?? '—');
+  if (Number.isInteger(v)) return String(v);
+  return v >= 1000 ? v.toFixed(1) : v >= 1 ? v.toFixed(2) : v.toFixed(4);
 }
 
 function parseHoles(text: string): { center: number[]; radius: number }[] {
@@ -123,6 +173,16 @@ export default function CadWorkbench() {
   const [mfgErr, setMfgErr] = useState<string | null>(null);
   const [aiBusy, setAiBusy] = useState(false);
   const [aiErr, setAiErr] = useState<string | null>(null);
+
+  // ---- standard-parts library ----
+  const [lib, setLib] = useState<CatalogJSON | null>(null);
+  const [libCat, setLibCat] = useState('');
+  const [libPart, setLibPart] = useState('');
+  const [libParams, setLibParams] = useState<Record<string, unknown>>({});
+  const [libSpec, setLibSpec] = useState<Record<string, unknown> | null>(null);
+  const [libComputed, setLibComputed] = useState<Record<string, unknown> | null>(null);
+  const [libBusy, setLibBusy] = useState(false);
+  const [libErr, setLibErr] = useState<string | null>(null);
   const [aiPlan, setAiPlan] = useState<{
     success: boolean;
     reward: number;
@@ -167,6 +227,9 @@ export default function CadWorkbench() {
           angle_deg: revolveAngle,
           sections: revolveSections,
         };
+      case 'library':
+        if (!libSpec) return { kind: 'box', length: dims.length, width: dims.width, height: dims.height };
+        return libSpec;
       default:
         return { kind: 'box', length: dims.length, width: dims.width, height: dims.height };
     }
@@ -201,6 +264,94 @@ export default function CadWorkbench() {
           : { kind: 'cylinder', radius: obstacle.radius, height: obstacle.height };
     return { kind: 'translate', spec: inner, x: obstacle.x, y: obstacle.y, z: obstacle.z };
   }
+
+  // ---- standard-parts library: fetch catalog, init params, insert ----------
+  useEffect(() => {
+    fetch('/api/cad/standard-parts')
+      .then(r => (r.ok ? r.json() : null))
+      .then((j: CatalogJSON | null) => {
+        if (!j) return;
+        setLib(j);
+        const firstCat = Object.keys(j.catalog)[0];
+        if (firstCat) {
+          setLibCat(firstCat);
+          const firstPart = j.catalog[firstCat][0];
+          setLibPart(firstPart.part);
+          setLibParams(defaultParamsFor(firstPart));
+        }
+      })
+      .catch(() => setLibErr('library catalog unavailable'));
+  }, []);
+
+  const libPresets: LibPreset[] | null = lib?.presets?.length ? lib.presets : null;
+
+  const libParts: CatPart[] = lib && libCat ? (lib.catalog[libCat] ?? []) : [];
+  const libCurrent: CatPart | undefined = libParts.find(p => p.part === libPart);
+
+  useEffect(() => {
+    if (libCurrent) setLibParams(defaultParamsFor(libCurrent));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [libPart]);
+
+  async function insertStandardPart() {
+    if (!libCurrent) return;
+    setLibBusy(true);
+    setLibErr(null);
+    try {
+      const res = await fetch('/api/cad/standard-part', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ part: libCurrent.part, params: libParams }),
+      });
+      const j = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(j?.detail ? JSON.stringify(j.detail).slice(0, 220) : `HTTP ${res.status}`);
+      setLibSpec(j.spec as Record<string, unknown>);
+      setLibComputed((j.computed ?? null) as Record<string, unknown> | null);
+      setPartName(j.spec?.part ? `${j.spec.part}-${j.spec.size ?? ''}` : libCurrent.part);
+      await build({ ...(j.spec as Record<string, unknown>) });
+    } catch (e) {
+      setLibErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setLibBusy(false);
+    }
+  }
+
+  async function insertPreset(pre: LibPreset) {
+    setLibBusy(true);
+    setLibErr(null);
+    try {
+      const { route, part } = presetRoute(pre);
+      if (route === 'assembly') {
+        setLibSpec(pre.spec);
+        setLibComputed(null);
+      } else {
+        const res = await fetch('/api/cad/standard-part', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ part, params: pre.spec }),
+        });
+        const j = await res.json().catch(() => null);
+        if (!res.ok) throw new Error(j?.detail ? JSON.stringify(j.detail).slice(0, 220) : `HTTP ${res.status}`);
+        setLibSpec(j.spec as Record<string, unknown>);
+        setLibComputed((j.computed ?? null) as Record<string, unknown> | null);
+      }
+      setPartName(pre.label.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40));
+      await build(pre.spec);
+    } catch (e) {
+      setLibErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setLibBusy(false);
+    }
+  }
+
+  // obstacle overlay follows the obstacle inputs live (was build-only before)
+  useEffect(() => {
+    if (!obstacle.showInPreview) return;
+    const t = setTimeout(() => void refreshObstacleMesh(), 200);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [obstacle.kind, obstacle.radius, obstacle.height, obstacle.length,
+      obstacle.width, obstacle.x, obstacle.y, obstacle.z, obstacle.showInPreview]);
 
   // ---- three.js preview setup (one-time) ------------------------------------
   useEffect(() => {
@@ -699,7 +850,120 @@ export default function CadWorkbench() {
         </div>
 
         <div className="mb-2 grid grid-cols-2 gap-2">
-          {kind === 'box' && (<> {num('length', 'Length X')} {num('width', 'Width Y')} {num('height', 'Height Z')} </>)}
+          {kind === 'library' && (
+            <div className="col-span-2 space-y-2">
+              {lib ? (
+                <>
+                  <div className="flex gap-1">
+                    {Object.keys(lib.catalog).map(c => (
+                      <button
+                        key={c}
+                        onClick={() => setLibCat(c)}
+                        className={`flex-1 rounded px-1.5 py-1 text-[11px] capitalize ${
+                          libCat === c ? 'bg-amber-500/30 text-amber-100' : 'bg-slate-800/70 text-slate-300 hover:bg-slate-700/70'
+                        }`}
+                      >
+                        {c}
+                      </button>
+                    ))}
+                  </div>
+                  <select
+                    className={field}
+                    value={libPart}
+                    onChange={e => setLibPart(e.target.value)}
+                  >
+                    {libParts.map(p => (
+                      <option key={p.part} value={p.part}>{p.label}</option>
+                    ))}
+                  </select>
+                  {libCurrent && (
+                    <div className="grid grid-cols-2 gap-2">
+                      {libCurrent.params.map(pm => (
+                        <div key={pm.key} className={pm.type === 'select' ? 'col-span-2' : ''}>
+                          {pm.type === 'number' && (
+                            <>
+                              <label className={label}>{pm.label}{pm.unit ? ` (${pm.unit})` : ''}</label>
+                              <input
+                                type="number"
+                                className={field}
+                                value={String(libParams[pm.key] ?? '')}
+                                min={pm.min}
+                                max={pm.max}
+                                step={pm.step ?? 'any'}
+                                onChange={e => setLibParams(prev => ({ ...prev, [pm.key]: parseFloat(e.target.value) || 0 }))}
+                              />
+                            </>
+                          )}
+                          {pm.type === 'select' && (
+                            <>
+                              <label className={label}>{pm.label}</label>
+                              <select
+                                className={field}
+                                value={String(libParams[pm.key] ?? '')}
+                                onChange={e => setLibParams(prev => ({ ...prev, [pm.key]: e.target.value }))}
+                              >
+                                {(pm.options ?? []).map(o => (
+                                  <option key={o.value} value={o.value}>{o.label}</option>
+                                ))}
+                              </select>
+                            </>
+                          )}
+                          {pm.type === 'bool' && (
+                            <label className="flex items-center gap-2 text-[11px] text-slate-300">
+                              <input
+                                type="checkbox"
+                                checked={Boolean(libParams[pm.key])}
+                                onChange={e => setLibParams(prev => ({ ...prev, [pm.key]: e.target.checked }))}
+                              />
+                              {pm.label}
+                            </label>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <div className="flex gap-2">
+                    <button
+                      onClick={insertStandardPart}
+                      disabled={libBusy}
+                      className="flex-1 rounded bg-amber-500/80 px-2 py-1.5 text-[12px] font-semibold text-slate-900 hover:bg-amber-400 disabled:opacity-40"
+                    >
+                      {libBusy ? '…' : 'Insert standard part'}
+                    </button>
+                  </div>
+                  {libPresets && (
+                    <div>
+                      <div className={label}>Assembly presets</div>
+                      <div className="flex flex-wrap gap-1">
+                        {libPresets.map(p => (
+                          <button
+                            key={p.label}
+                            title={p.note}
+                            onClick={() => insertPreset(p)}
+                            disabled={libBusy}
+                            className="rounded bg-slate-800/70 px-1.5 py-0.5 text-[10px] text-slate-300 hover:bg-slate-700/70 disabled:opacity-40"
+                          >
+                            {p.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  <div className="text-[10px] text-slate-500">
+                    {(libCurrent && lib.catalog[libCat] && libCurrent.part) ? (
+                      <span>source: {(libCurrent.source || '—')}</span>
+                    ) : null}
+                  </div>
+                  {libErr && <div className="text-[10px] text-rose-400">{libErr}</div>}
+                </>
+              ) : (
+                <div className="text-[11px] text-slate-500">
+                  {libErr ?? 'loading standard-parts catalog…'}
+                </div>
+              )}
+            </div>
+          )}
+          {kind !== 'library' && kind === 'box' && (<> {num('length', 'Length X')} {num('width', 'Width Y')} {num('height', 'Height Z')} </>)}
           {kind === 'cylinder' && (<> {num('radius', 'Radius')} {num('height', 'Height')} </>)}
           {kind === 'sphere' && num('radius', 'Radius')}
           {kind === 'tube' && (<> {num('outer_radius', 'Outer R')} {num('inner_radius', 'Inner R')} {num('height', 'Height')} </>)}
@@ -950,6 +1214,23 @@ export default function CadWorkbench() {
             </div>
           )}
         </div>
+
+        {/* ---- Standard part · computed engineering data ---- */}
+        {kind === 'library' && libComputed && (
+          <div className="mt-3 border-t border-white/10 pt-3">
+            <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-amber-300">
+              ⚙ computed properties
+            </div>
+            <div className="grid grid-cols-2 gap-1">
+              {Object.entries(libComputed).map(([k, v]) => (
+                <div key={k} className="flex items-baseline justify-between gap-2 rounded bg-black/30 px-1.5 py-1">
+                  <span className="text-[10px] text-slate-400">{k.replace(/_/g, ' ')}</span>
+                  <span className="truncate font-mono text-[10px] text-slate-200" title={String(v)}>{fmtVal(v)}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* ---- Section · Clash · DXF ---- */}
         <div className="mt-3 border-t border-white/10 pt-3">

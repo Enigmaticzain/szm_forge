@@ -1,0 +1,1611 @@
+"""
+SZM Forge — CAD standard-parts library for the kernel service.
+
+Goal: parametric, standards-referenced machine-design parts so the CAD
+workbench can model *any* machine — fasteners, gears, shafts, bearings,
+springs, chains, timing pulleys, structural profiles — as first-class
+spec kinds that flow through the existing mass-properties / export /
+section / interference / DXF routes.
+
+Data sources (all free / open):
+  - ISO 261 (metric preferred sizes & pitches), ISO 262, ISO 898-1
+    (bolt classes / proof stresses), ISO 4014/4017 + DIN 931/933 (hex
+    bolts), ISO 4032 / DIN 934 (hex nuts), DIN 125A (washers),
+    ISO 4762 / DIN 912 (socket head cap screws), DIN 913/914 (set screws)
+  - ISO 6885? no — DIN 6885-1 (parallel keys & shaft keyways)
+  - ISO 15 (deep-groove ball bearing boundary dimensions, 68/69/60/62/63)
+  - ISO 4361-ish involute spur geometry per AGMA 2001 / ISO 21771
+    conventions (20 deg full-depth, ha* = 1, hf* = 1.25)
+  - ISO 606 (roller chain pitches & roller diameters)
+  - HTD/T/XL timing-belt systems (Gates/IBM standard course values;
+    simplified tooth forms — layout & clash use, not production)
+  - EN 10034 (IPE), EN 10056-1/-2 (HEA/HEB/UPN/angles), EN 10219/10210
+    (RHS/SHS/CHS) nominal dimensions; section properties computed
+    exactly from the polygon (no table lookup for I/A)
+  - Generic T-slot extrusion practice (2020/3030/4040/4545)
+
+Units: mm everywhere (MPa for stresses, N/mm for rates).
+
+Run context: imported by cad_service.main; builders return trimesh meshes.
+"""
+
+from __future__ import annotations
+
+import math
+import re
+from typing import Any, Dict, List, Literal, Optional, Tuple
+
+import numpy as np
+import trimesh
+from fastapi import HTTPException
+from pydantic import BaseModel, Field
+from shapely.geometry import Polygon, Point
+from shapely.validation import make_valid
+
+# ---------------------------------------------------------------------------
+# Standard dimension tables
+# ---------------------------------------------------------------------------
+
+# ISO 261 metric coarse pitches (mm); fine pitches appended per size
+METRIC_PITCH = {
+    "M2": 0.4, "M2.5": 0.45, "M3": 0.5, "M4": 0.7, "M5": 0.8, "M6": 1.0,
+    "M8": 1.25, "M10": 1.5, "M12": 1.75, "M14": 2.0, "M16": 2.0, "M18": 2.5,
+    "M20": 2.5, "M22": 2.5, "M24": 3.0, "M27": 3.0, "M30": 3.5, "M33": 3.5,
+    "M36": 4.0, "M39": 4.0, "M42": 4.5, "M45": 4.5, "M48": 5.0,
+    "M52": 5.0, "M56": 5.5, "M60": 5.5, "M64": 6.0,
+}
+FINE_PITCH = {
+    "M8x1": (8.0, 1.0), "M10x1.25": (10.0, 1.25), "M10x1": (10.0, 1.0),
+    "M12x1.5": (12.0, 1.5), "M12x1.25": (12.0, 1.25), "M14x1.5": (14.0, 1.5),
+    "M16x1.5": (16.0, 1.5), "M18x1.5": (18.0, 1.5), "M20x1.5": (20.0, 1.5),
+    "M20x1": (20.0, 1.0), "M22x1.5": (22.0, 1.5), "M24x2": (24.0, 2.0),
+    "M24x1.5": (24.0, 1.5), "M27x2": (27.0, 2.0), "M30x2": (30.0, 2.0),
+    "M30x1.5": (30.0, 1.5), "M33x2": (33.0, 2.0), "M36x2": (36.0, 2.0),
+    "M36x1.5": (36.0, 1.5),
+}
+# UNC / UNF (inches): label -> (major dia mm, tpi)
+IMPERIAL_THREAD = {
+    "#6-32": (3.505, 32), "#8-32": (4.166, 32), "#10-24": (4.826, 24),
+    "#10-32": (4.826, 32),
+    "1/4-20": (6.350, 20), "1/4-28": (6.350, 28),
+    "5/16-18": (7.938, 18), "3/8-16": (9.525, 16), "3/8-24": (9.525, 24),
+    "7/16-14": (11.113, 14), "1/2-13": (12.700, 13), "1/2-20": (12.700, 20),
+    "5/8-11": (15.875, 11), "5/8-18": (15.875, 18),
+    "3/4-10": (19.050, 10), "3/4-16": (19.050, 16),
+    "7/8-9": (22.225, 9), "1-8": (25.400, 8), "1-12": (25.400, 12),
+    "1-14": (25.400, 14),
+}
+
+def thread_diameter_pitch(size: str) -> Tuple[float, float]:
+    """Resolve a thread designation to (major dia mm, pitch mm)."""
+    s = size.strip()
+    m = re.fullmatch(r"M(\d+(?:\.\d+)?)(?:x(\d+(?:\.\d+)?))?", s, re.IGNORECASE)
+    if m:
+        d = float(m.group(1))
+        if m.group(2):
+            p = float(m.group(2))
+        elif s.upper() in FINE_PITCH:
+            return FINE_PITCH[s.upper()]
+        else:
+            p = METRIC_PITCH.get(s.upper())
+            if p is None:
+                raise HTTPException(422, f"unknown thread size '{size}'")
+        return d, p
+    key = s.upper().replace(" ", "")
+    if key in IMPERIAL_THREAD:
+        d, tpi = IMPERIAL_THREAD[key]
+        return d, 25.4 / tpi
+    if key in FINE_PITCH:
+        return FINE_PITCH[key]
+    raise HTTPException(422, f"unknown thread size '{size}' (try 'M8', 'M10x1.25', '1/4-20')")
+
+
+# ISO 4017 / DIN 933 hex bolt heads: size -> (s across flats, k head height)
+HEX_BOLT_HEAD = {
+    "M3": (5.5, 2.4), "M4": (7.0, 2.8), "M5": (8.0, 3.5), "M6": (10.0, 4.0),
+    "M8": (13.0, 5.3), "M10": (16.0, 6.4), "M12": (18.0, 7.5), "M14": (21.0, 8.8),
+    "M16": (24.0, 10.0), "M18": (27.0, 11.5), "M20": (30.0, 12.5),
+    "M22": (32.0, 14.0), "M24": (36.0, 15.0), "M27": (41.0, 17.0),
+    "M30": (46.0, 19.0), "M33": (50.0, 21.0), "M36": (55.0, 23.0),
+}
+# ISO 4032 / DIN 934 hex nuts: size -> (s, m) — typical values
+HEX_NUT = {
+    "M3": (5.5, 2.4), "M4": (7.0, 3.2), "M5": (8.0, 4.7), "M6": (10.0, 5.2),
+    "M8": (13.0, 6.5), "M10": (16.0, 8.4), "M12": (18.0, 10.8), "M14": (21.0, 12.8),
+    "M16": (24.0, 14.8), "M18": (27.0, 15.8), "M20": (30.0, 16.4),
+    "M22": (32.0, 19.4), "M24": (36.0, 21.5), "M27": (41.0, 23.8),
+    "M30": (46.0, 25.6), "M33": (50.0, 28.7), "M36": (55.0, 31.0),
+}
+# DIN 125A washers: size -> (d1 bore, d2 outer, s thickness)
+WASHER_125A = {
+    "M3": (3.2, 7.0, 0.5), "M4": (4.3, 9.0, 0.8), "M5": (5.3, 10.0, 1.0),
+    "M6": (6.4, 12.0, 1.6), "M8": (8.4, 16.0, 1.6), "M10": (10.5, 20.0, 2.0),
+    "M12": (13.0, 24.0, 2.5), "M14": (15.0, 28.0, 2.5), "M16": (17.0, 30.0, 3.0),
+    "M18": (19.0, 34.0, 3.0), "M20": (21.0, 37.0, 3.0), "M22": (23.0, 39.0, 3.0),
+    "M24": (26.0, 44.0, 4.0), "M27": (30.0, 50.0, 4.0), "M30": (33.0, 56.0, 4.0),
+    "M36": (39.0, 66.0, 5.0),
+}
+# ISO 4762 socket head cap screws: size -> (dk head dia, k head height, socket s)
+SHCS = {
+    "M3": (5.5, 3.0, 2.5), "M4": (7.0, 4.0, 3.0), "M5": (8.5, 5.0, 4.0),
+    "M6": (10.0, 6.0, 5.0), "M8": (13.0, 8.0, 6.0), "M10": (16.0, 10.0, 8.0),
+    "M12": (18.0, 12.0, 10.0), "M14": (21.0, 14.0, 12.0), "M16": (24.0, 16.0, 14.0),
+    "M18": (27.0, 18.0, 14.0), "M20": (30.0, 20.0, 17.0), "M24": (36.0, 24.0, 19.0),
+}
+# ISO 898-1: property class -> (min UTS MPa, proof stress MPa)
+BOLT_CLASS = {
+    "4.6": (400.0, 225.0), "5.8": (500.0, 380.0), "8.8": (800.0, 600.0),
+    "10.9": (1000.0, 830.0), "12.9": (1200.0, 970.0),
+}
+# DIN 6885-1 parallel keys: shaft d range -> (key b x h, shaft depth t1)
+KEY_DIN6885 = [
+    ((6, 8), (2, 2, 1.2)), ((8, 10), (3, 3, 1.8)), ((10, 12), (4, 4, 2.5)),
+    ((12, 17), (5, 5, 3.0)), ((17, 22), (6, 6, 3.5)), ((22, 30), (8, 7, 4.0)),
+    ((30, 38), (10, 8, 5.0)), ((38, 44), (12, 8, 5.0)), ((44, 50), (14, 9, 5.5)),
+    ((50, 58), (16, 10, 6.0)), ((58, 65), (18, 11, 7.0)), ((65, 75), (20, 12, 7.5)),
+    ((75, 85), (22, 14, 9.0)), ((85, 95), (25, 14, 9.0)), ((95, 110), (28, 16, 10.0)),
+]
+
+def key_for_shaft(d: float) -> Tuple[float, float, float]:
+    for (lo, hi), vals in KEY_DIN6885:
+        if lo <= d < hi or (d == hi and hi == 110):
+            return vals
+    if d < 6:
+        return (2, 2, 1.2)
+    raise HTTPException(422, f"no DIN 6885 key for shaft d={d} mm (6..110 supported)")
+
+
+# ISO 15 deep-groove ball bearings: designation -> (bore d, OD D, width B)
+BEARINGS = {
+    "6800": (10, 19, 5), "6801": (12, 21, 5), "6802": (15, 24, 5),
+    "6803": (17, 26, 5), "6804": (20, 32, 7), "6805": (25, 37, 7),
+    "6806": (30, 42, 7), "6807": (35, 47, 7), "6808": (40, 52, 7),
+    "6809": (45, 58, 7), "6810": (50, 65, 7), "6811": (55, 72, 8),
+    "6812": (60, 78, 10), "6813": (65, 85, 10),
+    "6900": (10, 22, 6), "6901": (12, 24, 6), "6902": (15, 28, 7),
+    "6903": (17, 30, 7), "6904": (20, 37, 9), "6905": (25, 42, 9),
+    "6906": (30, 47, 9), "6907": (35, 55, 10), "6908": (40, 62, 12),
+    "6909": (45, 68, 13), "6910": (50, 72, 12),
+    "6000": (10, 26, 8), "6001": (12, 28, 8), "6002": (15, 32, 9),
+    "6003": (17, 35, 10), "6004": (20, 42, 12), "6005": (25, 47, 12),
+    "6006": (30, 55, 13), "6007": (35, 62, 14), "6008": (40, 68, 15),
+    "6009": (45, 75, 16), "6010": (50, 80, 16),
+    "6200": (10, 30, 9), "6201": (12, 32, 10), "6202": (15, 35, 11),
+    "6203": (17, 40, 12), "6204": (20, 47, 14), "6205": (25, 52, 15),
+    "6206": (30, 62, 16), "6207": (35, 72, 17), "6208": (40, 80, 18),
+    "6209": (45, 85, 19), "6210": (50, 90, 20), "6211": (55, 100, 21),
+    "6212": (60, 110, 22),
+    "6300": (10, 35, 11), "6301": (12, 37, 12), "6302": (15, 42, 13),
+    "6303": (17, 47, 14), "6304": (20, 52, 15), "6305": (25, 62, 17),
+    "6306": (30, 72, 19), "6307": (35, 80, 21), "6308": (40, 90, 23),
+    "6309": (45, 100, 25), "6310": (50, 110, 27),
+}
+
+# ISO 606 roller chain: code -> (pitch p, roller dia dr)
+CHAIN = {
+    "#25": (7.938, 3.96), "#35": (9.525, 5.64), "#40": (12.700, 7.92),
+    "#50": (15.875, 10.16), "#60": (19.050, 11.91), "#80": (25.400, 15.88),
+    "#100": (31.750, 19.05),
+}
+
+# Timing pulley systems: (pitch mm, pitch-line-differential mm, groove depth mm,
+# groove shape). PLD per belt-maker courses; depths typical catalog values.
+TIMING = {
+    "HTD-3M": (3.0, 0.251, 1.29, "round"),
+    "HTD-5M": (5.0, 0.571, 2.06, "round"),
+    "HTD-8M": (8.0, 0.686, 3.36, "round"),
+    "T5": (5.0, 0.168, 1.19, "trapezoid"),
+    "T10": (10.0, 0.93, 2.5, "trapezoid"),
+    "AT10": (10.0, 0.93, 2.5, "trapezoid"),
+    "XL": (5.08, 0.254, 1.4, "trapezoid"),
+    "L": (9.525, 0.254, 1.5, "trapezoid"),
+    "H": (22.225, 0.635, 2.5, "trapezoid"),
+}
+
+# Structural sections (h, b, tw, tf, r) — EN 10034 / EN 10056 nominal
+IPE = {
+    100: (100, 55, 4.1, 5.7, 7), 120: (120, 64, 4.4, 6.3, 7),
+    140: (140, 73, 4.7, 6.9, 7), 160: (160, 82, 5.0, 7.4, 9),
+    180: (180, 91, 5.3, 8.0, 9), 200: (200, 100, 5.6, 8.5, 10),
+    220: (220, 110, 5.9, 9.2, 10), 240: (240, 120, 6.2, 9.8, 10),
+    270: (270, 135, 6.6, 10.2, 12.5), 300: (300, 150, 7.1, 10.7, 12.5),
+    330: (330, 160, 7.5, 11.5, 13.5), 360: (360, 170, 8.0, 12.7, 13.5),
+    400: (400, 180, 8.6, 13.5, 16.5), 450: (450, 190, 9.4, 14.6, 18),
+    500: (500, 200, 10.2, 16.0, 21), 550: (550, 210, 11.1, 17.2, 24),
+    600: (600, 220, 12.0, 19.0, 24),
+}
+HEA = {
+    100: (96, 100, 5.0, 8.0, 12), 120: (114, 120, 5.0, 8.0, 12),
+    140: (133, 140, 5.5, 8.5, 12), 160: (152, 160, 6.0, 9.0, 15),
+    180: (171, 180, 6.0, 9.5, 15), 200: (190, 200, 6.5, 10.0, 15),
+    220: (212, 220, 7.0, 11.0, 18), 240: (232, 240, 7.5, 12.0, 18),
+    260: (252, 260, 8.0, 12.5, 18), 280: (272, 280, 8.5, 13.0, 18),
+    300: (290, 300, 9.0, 14.0, 19),
+}
+HEB = {
+    100: (100, 100, 6.0, 10.0, 12), 120: (120, 120, 6.0, 11.0, 15),
+    140: (140, 140, 7.0, 12.0, 15), 160: (160, 160, 8.0, 13.0, 15),
+    180: (180, 180, 8.5, 14.0, 18), 200: (200, 200, 9.0, 15.0, 18),
+    220: (220, 220, 9.5, 16.0, 18), 240: (240, 240, 10.0, 17.0, 21),
+    260: (260, 260, 10.0, 17.5, 24), 280: (270, 280, 10.5, 18.0, 24),
+    300: (300, 300, 11.0, 19.0, 27),
+}
+UPN = {  # (h, b, tw, tf, r)
+    80: (80, 45, 5.2, 8.0, 9), 100: (100, 50, 6.0, 8.5, 10),
+    120: (120, 55, 6.5, 9.5, 11), 140: (140, 60, 7.0, 10.5, 12),
+    160: (160, 65, 7.5, 11.5, 13), 180: (180, 70, 8.0, 12.5, 14),
+    200: (200, 75, 8.5, 13.5, 15), 250: (250, 90, 10.0, 16.0, 16),
+    300: (300, 100, 11.0, 19.0, 16),
+}
+ANGLES = {30: 3.0, 40: 4.0, 50: 5.0, 60: 6.0, 70: 7.0, 80: 8.0,
+          90: 9.0, 100: 10.0, 120: 12.0, 150: 15.0}  # equal-leg L: leg -> t
+SHS = [(20, 2.0), (25, 2.5), (30, 3.0), (40, 4.0), (50, 4.0), (60, 5.0),
+       (80, 5.0), (100, 6.0), (120, 6.0), (150, 8.0), (200, 8.0), (250, 10.0)]
+RHS = [(80, 40, 4.0), (100, 50, 5.0), (120, 60, 5.0), (120, 80, 6.0),
+       (150, 100, 6.0), (160, 80, 6.0), (200, 100, 6.0), (200, 150, 8.0)]
+CHS = [(21.3, 2.6), (26.9, 2.6), (33.7, 3.2), (42.4, 3.2), (48.3, 3.6),
+       (60.3, 4.0), (76.1, 4.5), (88.9, 5.0), (114.3, 6.3), (139.7, 6.3),
+       (168.3, 8.0), (219.1, 8.0), (273.0, 10.0)]
+
+T_SLOT = {2020: 6.0, 3030: 8.0, 4040: 10.0, 4545: 12.0}  # nominal slot width
+
+
+# ---------------------------------------------------------------------------
+# Geometry helpers
+# ---------------------------------------------------------------------------
+
+def _clean_poly(pts: List[Tuple[float, float]]) -> Polygon:
+    """Dedupe consecutive duplicates, build a valid polygon (largest part)."""
+    out: List[Tuple[float, float]] = []
+    for p in pts:
+        if not out or math.hypot(p[0] - out[-1][0], p[1] - out[-1][1]) > 1e-7:
+            out.append((float(p[0]), float(p[1])))
+    if len(out) > 1 and math.hypot(out[0][0] - out[-1][0], out[0][1] - out[-1][1]) <= 1e-7:
+        out.pop()
+    if len(out) < 3:
+        raise HTTPException(422, "degenerate polygon (< 3 distinct points)")
+    poly = Polygon(out)
+    if not poly.is_valid:
+        poly = make_valid(poly)
+    if poly.geom_type == "MultiPolygon":
+        poly = max(poly.geoms, key=lambda g: g.area)
+    return poly
+
+
+def _extrude(poly: Polygon, height: float) -> trimesh.Trimesh:
+    if height <= 0:
+        raise HTTPException(422, "extrude height must be > 0")
+    try:
+        return trimesh.creation.extrude_polygon(poly, float(height))
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(422, f"extrude error: {exc}") from exc
+
+
+def _hex_prism(across_flats: float, height: float, z0: float = 0.0) -> trimesh.Trimesh:
+    r = across_flats / math.sqrt(3.0)  # circumradius from across-flats
+    pts = [(r * math.cos(math.pi / 6 + k * math.pi / 3),
+            r * math.sin(math.pi / 6 + k * math.pi / 3)) for k in range(6)]
+    m = _extrude(_clean_poly(pts), height)
+    m.apply_translation([0, 0, z0])
+    return m
+
+
+def _union(meshes: List[trimesh.Trimesh]) -> trimesh.Trimesh:
+    meshes = [m for m in meshes if m is not None and len(m.faces)]
+    if not meshes:
+        raise HTTPException(422, "nothing to fuse")
+    if len(meshes) == 1:
+        return meshes[0]
+    try:
+        return trimesh.boolean.union(meshes, engine="manifold")
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(422, f"fuse error: {exc}") from exc
+
+
+def _cut(base: trimesh.Trimesh, tool: trimesh.Trimesh) -> trimesh.Trimesh:
+    try:
+        return trimesh.boolean.difference([base, tool], engine="manifold")
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(422, f"cut error: {exc}") from exc
+
+
+def _intersect(a: trimesh.Trimesh, b: trimesh.Trimesh) -> trimesh.Trimesh:
+    try:
+        return trimesh.boolean.intersection([a, b], engine="manifold")
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(422, f"intersect error: {exc}") from exc
+
+
+def _helical_sweep(profile: np.ndarray, pitch: float, length: float,
+                   spt: int = 16, left_hand: bool = False) -> trimesh.Trimesh:
+    """Sweep a closed (r, z) profile along a helix of the given pitch/length."""
+    profile = np.asarray(profile, dtype=float)
+    if pitch <= 0 or length <= 0:
+        raise HTTPException(422, "pitch and length must be > 0")
+    turns = length / pitch
+    n_steps = max(int(math.ceil(turns * spt)), 12)
+    n = len(profile)
+    theta = np.linspace(0.0, turns * 2.0 * math.pi, n_steps + 1)
+    sign = -1.0 if left_hand else 1.0
+    zc = theta / (2.0 * math.pi) * pitch * sign
+    verts: List[List[float]] = []
+    for i in range(n_steps + 1):
+        c, s = math.cos(theta[i]), math.sin(theta[i])
+        for pr, pz in profile:
+            verts.append([pr * c, pr * s, zc[i] + pz])
+    faces: List[List[int]] = []
+    for i in range(n_steps):
+        for j in range(n):
+            j2 = (j + 1) % n
+            a = i * n + j
+            b = i * n + j2
+            c2 = (i + 1) * n + j2
+            d = (i + 1) * n + j
+            faces.append([a, b, c2])
+            faces.append([a, c2, d])
+    # end caps: fan from a centroid vertex per end ring
+    base = len(verts)
+    c0 = profile.mean(axis=0)
+    verts.append([c0[0], 0.0, c0[1]])
+    verts.append([c0[0] * math.cos(theta[-1]), c0[0] * math.sin(theta[-1]), zc[-1] + c0[1]])
+    for j in range(n):
+        j2 = (j + 1) % n
+        faces.append([base, j2, j])
+        faces.append([base + 1, n_steps * n + j, n_steps * n + j2])
+    mesh = trimesh.Trimesh(vertices=np.array(verts), faces=np.array(faces), process=True)
+    trimesh.repair.fix_normals(mesh)
+    return mesh
+
+
+def _thread_profile(kind: str, d: float, p: float) -> Tuple[np.ndarray, float, float]:
+    """Axial cross-section (r, z) of one thread turn. Returns (profile, r_maj, r_min)."""
+    r_maj = d / 2.0
+    if kind == "iso":  # 60 deg V, ISO 68 truncated
+        h = 0.6134 * p
+        r_min = r_maj - h
+        crest_half = p / 16.0                      # crest flat ~ p/8
+        root_half = crest_half + h * math.tan(math.radians(30))
+        root_half = min(root_half, p * 0.48)
+    elif kind == "trapezoidal":  # Tr, 30 deg included (ISO 2901/2904)
+        h = 0.5 * p + 0.25
+        r_min = r_maj - h
+        crest_half = p / 4.0
+        root_half = min(crest_half + h * math.tan(math.radians(15)), p * 0.48)
+    elif kind == "acme":  # 29 deg included
+        h = 0.5 * p
+        r_min = r_maj - h
+        crest_half = p * 0.371 / 2.0 * 0.5 * 2  # ~0.371p crest
+        crest_half = p * 0.1855
+        root_half = min(crest_half + h * math.tan(math.radians(14.5)), p * 0.48)
+    else:
+        raise HTTPException(422, f"unknown thread profile '{kind}'")
+    if r_min <= 0.2:
+        raise HTTPException(422, f"thread d={d} pitch={p} degenerate")
+    profile = np.array([
+        [r_min, -root_half], [r_maj, -crest_half],
+        [r_maj, crest_half], [r_min, root_half],
+    ])
+    return profile, r_maj, r_min
+
+
+def _thread_from_dp(d: float, p: float, length: float, profile_kind: str = "iso",
+                    left_hand: bool = False, spt: int = 16,
+                    clearance: float = 0.0) -> trimesh.Trimesh:
+    """Core thread builder from explicit (major dia, pitch)."""
+    d_use = d + 2.0 * clearance
+    prof, r_maj, r_min = _thread_profile(profile_kind, d_use, p)
+    ridge = _helical_sweep(prof, p, length + 2 * p, spt=spt, left_hand=left_hand)
+    ridge.apply_translation([0, 0, -p])  # overshoot both ends, trim after
+    core = trimesh.creation.cylinder(radius=max(r_min - 0.01, 0.05), height=length, sections=64)
+    core.apply_translation([0, 0, length / 2.0])
+    solid = _union([core, ridge])
+    trim = trimesh.creation.cylinder(radius=r_maj + 0.5, height=length, sections=96)
+    trim.apply_translation([0, 0, length / 2.0])
+    return _intersect(solid, trim)
+
+
+def thread_solid(size: str, length: float, profile_kind: str = "iso",
+                 left_hand: bool = False, spt: int = 16,
+                 clearance: float = 0.0) -> Tuple[trimesh.Trimesh, Dict[str, Any]]:
+    """Threaded rod solid (core + ridge fused, ends trimmed flat)."""
+    d, p = thread_diameter_pitch(size)
+    if length <= 0:
+        raise HTTPException(422, "thread length must be > 0")
+    solid = _thread_from_dp(d, p, length, profile_kind, left_hand, spt, clearance)
+    _, r_maj_chk, r_min = _thread_profile(profile_kind, d + 2 * clearance, p)
+    meta = {
+        "size": size, "d_major_mm": d, "pitch_mm": p, "d_minor_mm": round(2 * r_min, 3),
+        "turns": round(length / p, 2), "profile": profile_kind,
+        "hand": "left" if left_hand else "right",
+    }
+    del r_maj_chk
+    return solid, meta
+
+
+def _tensile_area(d: float, p: float) -> float:
+    """ISO 74-1 nominal tensile stress area As (mm^2)."""
+    return math.pi / 4.0 * (d - 0.9382 * p) ** 2
+
+
+# ---------------------------------------------------------------------------
+# Fastener builders
+# ---------------------------------------------------------------------------
+
+def _partial_thread_len(d: float, length: float) -> float:
+    """DIN 931 partial-thread length b."""
+    if length <= 125:
+        b = 2 * d + 6
+    elif length <= 200:
+        b = 2 * d + 12
+    else:
+        b = 2 * d + 18
+    return min(b, length - 2)
+
+
+def build_hex_bolt(size: str, length: float, thread: str, prop_class: str) -> Tuple[trimesh.Trimesh, Dict]:
+    d, p = thread_diameter_pitch(size)
+    if length < 8 or length > 400:
+        raise HTTPException(422, "bolt length must be 8..400 mm")
+    base_size = re.split(r"[xX]", size)[0].upper()
+    if base_size not in HEX_BOLT_HEAD:
+        raise HTTPException(422, f"hex head table covers M3..M36; '{size}' unsupported (use SHCS or threaded rod)")
+    s, k = HEX_BOLT_HEAD[base_size]
+    head = _hex_prism(s, k, z0=length)
+    _, r_maj, r_min = _thread_profile("iso", d, p)
+    parts = [head]
+    b = 0.0
+    if thread == "partial":
+        b = _partial_thread_len(d, length)
+    elif thread == "full":
+        b = length
+    if b >= length - 0.5:
+        # fully threaded: the thread rod IS the shank
+        th, _ = thread_solid(size, length)
+        parts.append(th)
+    elif b > 0:
+        shank = trimesh.creation.cylinder(radius=d / 2.0, height=length, sections=64)
+        shank.apply_translation([0, 0, length / 2.0])
+        turn = trimesh.creation.annulus(r_min=r_min, r_max=d / 2.0 + 0.5, height=b + 1, sections=96)
+        turn.apply_translation([0, 0, (b + 1) / 2.0 - 0.5])
+        parts.append(_cut(shank, turn))
+        th, _ = thread_solid(size, b)
+        parts.append(th)
+    else:
+        shank = trimesh.creation.cylinder(radius=d / 2.0, height=length, sections=64)
+        shank.apply_translation([0, 0, length / 2.0])
+        parts.append(shank)
+    uts, proof = BOLT_CLASS[prop_class]
+    As = _tensile_area(d, p)
+    mesh = _union(parts)
+    meta = {
+        "size": size, "length_mm": length, "pitch_mm": p,
+        "head_s_mm": s, "head_k_mm": k, "thread": thread,
+        "thread_len_mm": round(min(b, length), 1), "class": prop_class,
+        "As_mm2": round(As, 2),
+        "proof_load_kN": round(proof * As / 1000.0, 1),
+        "min_uts_load_kN": round(uts * As / 1000.0, 1),
+        "source": "ISO 4017/DIN 933 head, DIN 931 b, ISO 898-1 classes",
+    }
+    return mesh, meta
+
+
+def build_hex_nut(size: str) -> Tuple[trimesh.Trimesh, Dict]:
+    if size not in HEX_NUT:
+        raise HTTPException(422, f"nut table covers M3..M36; '{size}' unsupported")
+    s, m = HEX_NUT[size]
+    d, p = thread_diameter_pitch(size)
+    body = _hex_prism(s, m)
+    tap, _ = thread_solid(size, m + 2 * p, clearance=0.08)
+    tap.apply_translation([0, 0, -p])
+    mesh = _cut(body, tap)
+    meta = {"size": size, "s_mm": s, "m_mm": m, "pitch_mm": p,
+            "source": "ISO 4032 / DIN 934 (typical values)"}
+    return mesh, meta
+
+
+def build_washer(size: str) -> Tuple[trimesh.Trimesh, Dict]:
+    if size not in WASHER_125A:
+        raise HTTPException(422, f"washer table covers M3..M36; '{size}' unsupported")
+    d1, d2, t = WASHER_125A[size]
+    mesh = trimesh.creation.annulus(r_min=d1 / 2.0, r_max=d2 / 2.0, height=t, sections=64)
+    mesh.apply_translation([0, 0, t / 2.0])
+    return mesh, {"size": size, "d1_mm": d1, "d2_mm": d2, "thickness_mm": t,
+                  "source": "DIN 125A"}
+
+
+def build_shcs(size: str, length: float, thread: str) -> Tuple[trimesh.Trimesh, Dict]:
+    if size not in SHCS:
+        raise HTTPException(422, f"SHCS table covers M3..M24; '{size}' unsupported")
+    dk, k, s_sock = SHCS[size]
+    d, p = thread_diameter_pitch(size)
+    if length < 8 or length > 300:
+        raise HTTPException(422, "SHCS length must be 8..300 mm")
+    head = trimesh.creation.cylinder(radius=dk / 2.0, height=k, sections=64)
+    head.apply_translation([0, 0, length + k / 2.0])
+    socket = _hex_prism(s_sock, k * 0.55, z0=length + k * 0.5)
+    head = _cut(head, socket)
+    _, r_maj, r_min = _thread_profile("iso", d, p)
+    b = 0.0
+    if thread == "partial":
+        b = min(2 * d, length - 2)
+    elif thread == "full":
+        b = length
+    if b >= length - 0.5:
+        shank, _ = thread_solid(size, length)
+    elif b > 0:
+        shank = trimesh.creation.cylinder(radius=d / 2.0, height=length, sections=64)
+        shank.apply_translation([0, 0, length / 2.0])
+        turn = trimesh.creation.annulus(r_min=r_min, r_max=d / 2.0 + 0.5, height=b + 1, sections=96)
+        turn.apply_translation([0, 0, (b + 1) / 2.0 - 0.5])
+        shank = _union([_cut(shank, turn), thread_solid(size, b)[0]])
+    else:
+        shank = trimesh.creation.cylinder(radius=d / 2.0, height=length, sections=64)
+        shank.apply_translation([0, 0, length / 2.0])
+    mesh = _union([head, shank])
+    meta = {"size": size, "length_mm": length, "dk_mm": dk, "k_mm": k,
+            "socket_s_mm": s_sock, "thread": thread, "thread_len_mm": round(min(b, length), 1),
+            "source": "ISO 4762 / DIN 912"}
+    return mesh, meta
+
+
+def build_set_screw(size: str, length: float, point: str) -> Tuple[trimesh.Trimesh, Dict]:
+    if size not in ("M3", "M4", "M5", "M6", "M8", "M10", "M12"):
+        raise HTTPException(422, "set screws supported M3..M12")
+    if length < 5 or length > 100:
+        raise HTTPException(422, "set screw length 5..100 mm")
+    d, p = thread_diameter_pitch(size)
+    # fully threaded rod IS the body
+    mesh, _ = thread_solid(size, length)
+    if point == "cone":
+        cone = trimesh.creation.cone(radius=d / 2.0 * 0.9, height=d * 0.65, sections=48)
+        cone.apply_transform(trimesh.transformations.rotation_matrix(math.pi, [1, 0, 0]))
+        cone.apply_translation([0, 0, -d * 0.3])
+        mesh = _union([mesh, cone])
+    elif point == "cup":
+        dish = trimesh.creation.icosphere(subdivisions=3, radius=d * 0.55)
+        dish.apply_translation([0, 0, -d * 0.32])
+        mesh = _cut(mesh, dish)
+    elif point == "dog":
+        dog = trimesh.creation.cylinder(radius=d * 0.25, height=d * 0.5, sections=24)
+        dog.apply_translation([0, 0, -d * 0.25])
+        mesh = _union([mesh, dog])
+    meta = {"size": size, "length_mm": length, "point": point,
+            "source": "DIN 913 (cup/cone point) / DIN 914 (dog)"}
+    return mesh, meta
+
+
+# ---------------------------------------------------------------------------
+# Gears (involute spur, AGMA/ISO conventions)
+# ---------------------------------------------------------------------------
+
+def _inv(a: float) -> float:
+    return math.tan(a) - a
+
+
+def gear_polygon(z: int, m: float, alpha_deg: float = 20.0, backlash: float = 0.0) -> Polygon:
+    """External involute spur gear outline. Tooth 0 centred on +X."""
+    if z < 10 or z > 300:
+        raise HTTPException(422, f"teeth z={z} outside 10..300")
+    if m <= 0:
+        raise HTTPException(422, "module must be > 0")
+    alpha = math.radians(alpha_deg)
+    rp = m * z / 2.0
+    rb = rp * math.cos(alpha)
+    ra = rp + m                       # addendum ha* = 1
+    rf = rp - 1.25 * m                # dedendum hf* = 1.25
+    if rf <= 1:
+        raise HTTPException(422, "root radius <= 0 — too few teeth / big dedendum")
+    psi_p = math.pi / (2.0 * z) - (backlash / 2.0) / rp  # half tooth angle at pitch
+    inv_a = _inv(alpha)
+    r_start = max(rb, rf) * 1.0005
+    n_flank = 12
+
+    def flank(sign: float) -> List[Tuple[float, float]]:
+        pts = []
+        for t in np.linspace(0.0, 1.0, n_flank):
+            r = r_start + (ra - r_start) * t
+            a_r = math.acos(max(min(rb / r, 1.0), -1.0))
+            psi = psi_p + inv_a - _inv(a_r)
+            pts.append((r * math.cos(sign * psi), r * math.sin(sign * psi)))
+        return pts
+
+    a_tip = psi_p + inv_a - _inv(math.acos(max(min(rb / ra, 1.0), -1.0)))
+    if a_tip <= 0.0015:
+        raise HTTPException(422, "pointed teeth — increase z or reduce addendum")
+    # angular half-width of the tooth AT r_start, and the root space available
+    a_start = math.acos(max(min(rb / r_start, 1.0), -1.0))
+    psi_start = psi_p + inv_a - _inv(a_start)
+    half_pitch = math.pi / z
+    avail = half_pitch - psi_start
+    if avail <= 1e-4:
+        raise HTTPException(422, "adjacent teeth overlap at the base circle — "
+                                 "reduce module, increase z, or raise the pressure angle")
+    root_gap = min(0.03, 0.5 * avail)  # padding between root arc and flank
+    poly: List[Tuple[float, float]] = []
+    for k in range(z):
+        ang0 = 2.0 * math.pi * k / z
+        ca, sa = math.cos(ang0), math.sin(ang0)
+
+        def rot(p2):
+            return (p2[0] * ca - p2[1] * sa, p2[0] * sa + p2[1] * ca)
+
+        # root arc (tooth space) before this tooth
+        for t in np.linspace(-half_pitch, -(psi_start + root_gap), 5):
+            poly.append(rot((rf * math.cos(t), rf * math.sin(t))))
+        poly.extend(rot(pt) for pt in flank(-1))
+        # tip arc
+        for t in np.linspace(-a_tip, a_tip, 5):
+            poly.append(rot((ra * math.cos(t), ra * math.sin(t))))
+        poly.extend(rot(pt) for pt in reversed(flank(1)))
+        # root arc after this tooth
+        for t in np.linspace(psi_start + root_gap, half_pitch, 5):
+            poly.append(rot((rf * math.cos(t), rf * math.sin(t))))
+    return _clean_poly(poly)
+
+
+def _gear_mesh(z: int, m: float, alpha_deg: float, face: float, bore: float,
+               keyway: bool, backlash: float) -> trimesh.Trimesh:
+    poly = gear_polygon(z, m, alpha_deg, backlash)
+    if bore > 0:
+        hole = Point(0, 0).buffer(bore / 2.0, resolution=48)
+        if keyway:
+            b, h, t1 = key_for_shaft(bore)
+            key_rect = Polygon([(-b / 2, 0), (b / 2, 0), (b / 2, bore / 2 + t1), (-b / 2, bore / 2 + t1)])
+            hole = hole.union(key_rect)
+        poly = poly.difference(hole)
+        if poly.geom_type == "MultiPolygon":
+            poly = max(poly.geoms, key=lambda g: g.area)
+    mesh = _extrude(poly, face)
+    mesh.apply_translation([0, 0, -face / 2.0])  # centre on z=0 plane
+    return mesh
+
+
+def gear_metadata(z: int, m: float, alpha_deg: float) -> Dict[str, Any]:
+    rp = m * z / 2.0
+    return {
+        "teeth": z, "module_mm": m, "pressure_angle_deg": alpha_deg,
+        "pitch_dia_mm": round(rp * 2, 3),
+        "tip_dia_mm": round((rp + m) * 2, 3),
+        "root_dia_mm": round((rp - 1.25 * m) * 2, 3),
+        "base_dia_mm": round(rp * math.cos(math.radians(alpha_deg)) * 2, 3),
+        "circular_pitch_mm": round(math.pi * m, 4),
+    }
+
+
+def build_gear(module: float, teeth: int, alpha_deg: float, face: float,
+               bore: float, keyway: bool, backlash: float = 0.0):
+    mesh = _gear_mesh(teeth, module, alpha_deg, face, bore, keyway, backlash)
+    meta = gear_metadata(teeth, module, alpha_deg)
+    meta.update({"face_width_mm": face, "bore_mm": bore,
+                 "source": "involute 20 deg full-depth (AGMA 2001 conventions)"})
+    return mesh, meta
+
+
+def build_gear_pair(module: float, z1: int, z2: int, alpha_deg: float, face: float,
+                    bore1: float, bore2: float, keyway: bool, backlash_mm: float):
+    a = module * (z1 + z2) / 2.0
+    backlash = backlash_mm  # circumferential backlash at pitch, mm
+    g1 = _gear_mesh(z1, module, alpha_deg, face, bore1, keyway, backlash / 2.0)
+    g2 = _gear_mesh(z2, module, alpha_deg, face, bore2, keyway, backlash / 2.0)
+    # phase gear 2 so a tooth SPACE faces gear 1 (tooth 0 of both centred +X)
+    theta2 = (math.pi / z2) if z2 % 2 == 0 else 0.0
+    if backlash_mm > 0:
+        theta2 += (backlash_mm / 2.0) / (module * z2 / 2.0)
+    T = (trimesh.transformations.rotation_matrix(theta2, [0, 0, 1])
+         @ trimesh.transformations.translation_matrix([a, 0, 0]))
+    g2.apply_transform(T)
+    mesh = trimesh.util.concatenate([g1, g2])
+    ratio = z2 / z1
+    meta = {
+        "gear1": gear_metadata(z1, module, alpha_deg),
+        "gear2": gear_metadata(z2, module, alpha_deg),
+        "center_distance_mm": round(a, 4),
+        "ratio": round(ratio, 5),
+        "backlash_mm": backlash_mm,
+        "theoretical_clearance_mm": round(0.25 * module, 3),
+        "source": "involute pair, phased for zero-interference mesh",
+    }
+    return mesh, meta
+
+
+# ---------------------------------------------------------------------------
+# Sprockets & timing pulleys
+# ---------------------------------------------------------------------------
+
+def build_sprocket(chain: str, teeth: int, thickness: float, bore: float):
+    if chain not in CHAIN:
+        raise HTTPException(422, f"chain must be one of {sorted(CHAIN)}")
+    if teeth < 9 or teeth > 120:
+        raise HTTPException(422, "sprocket teeth 9..120")
+    p, dr = CHAIN[chain]
+    g = 2.0 * math.pi / teeth
+    Rp = p / (2.0 * math.sin(g / 2.0))
+    rs = 0.505 * dr + 0.1                      # roller seat radius + clearance
+    Ra = p * (0.6 + 1.0 / math.tan(g / 2.0)) / 2.0  # tip radius (ISO 606 approx)
+    if rs >= Rp * 0.9:
+        raise HTTPException(422, "roller seat too large for tooth count")
+    delta1 = 0.95 * math.asin(rs / Rp)         # seat arc angular half-width
+    delta2 = 0.16 * g                          # tip arc half-width
+    poly_pts: List[Tuple[float, float]] = []
+    for i in range(teeth):
+        th = i * g
+        cx, cy = Rp * math.cos(th), Rp * math.sin(th)
+        # seat arc (exact ray-circle intersection, inner branch)
+        for t in np.linspace(th - delta1, th + delta1, 9):
+            sx, sy = math.cos(t), math.sin(t)
+            proj = cx * sx + cy * sy
+            perp2 = rs * rs - (cx * cx + cy * cy - proj * proj)
+            r_hit = proj - math.sqrt(max(perp2, 0.0))
+            poly_pts.append((r_hit * sx, r_hit * sy))
+        # flank up to tip arc (start of tip for this tooth gap)
+        tip_mid = th + g / 2.0
+        for t in np.linspace(tip_mid - delta2, tip_mid + delta2, 5):
+            poly_pts.append((Ra * math.cos(t), Ra * math.sin(t)))
+    poly = _clean_poly(poly_pts)
+    if bore > 0:
+        poly = poly.difference(Point(0, 0).buffer(bore / 2.0, resolution=48))
+        if poly.geom_type == "MultiPolygon":
+            poly = max(poly.geoms, key=lambda g2: g2.area)
+    mesh = _extrude(poly, thickness)
+    mesh.apply_translation([0, 0, -thickness / 2.0])
+    meta = {
+        "chain": chain, "teeth": teeth, "pitch_mm": p, "roller_dia_mm": dr,
+        "pitch_dia_mm": round(2 * Rp, 3), "tip_dia_mm": round(2 * Ra, 3),
+        "seat_radius_mm": round(rs, 3), "thickness_mm": thickness, "bore_mm": bore,
+        "source": "ISO 606 approximate tooth form",
+    }
+    return mesh, meta
+
+
+def build_pulley(system: str, teeth: int, width: float, bore: float, flanges: bool):
+    if system not in TIMING:
+        raise HTTPException(422, f"system must be one of {sorted(TIMING)}")
+    if teeth < 8 or teeth > 200:
+        raise HTTPException(422, "pulley teeth 8..200")
+    p, pld, depth, shape = TIMING[system]
+    PD = teeth * p / math.pi
+    OD = PD - 2 * pld
+    if OD <= bore + 2:
+        raise HTTPException(422, "pulley OD too small for bore")
+    mesh = trimesh.creation.cylinder(radius=OD / 2.0, height=width, sections=max(64, teeth * 6))
+    mesh.apply_translation([0, 0, width / 2.0])
+    # one groove cutter at +Y, extruded along the pulley axis (Z), then polar-patterned
+    if shape == "round":  # HTD curvilinear groove ~ circular segment
+        rc = p * 0.42
+        groove = trimesh.creation.cylinder(radius=rc, height=width + 2, sections=48)
+        groove.apply_translation([0, OD / 2.0 + rc - depth, width / 2.0])
+    else:  # trapezoidal groove: wide at the OD surface, narrow at the root
+        w_top, w_bot = 0.55 * p, 0.35 * p
+        gpoly = _clean_poly([(-w_top / 2, 0), (w_top / 2, 0),
+                             (w_bot / 2, -depth), (-w_bot / 2, -depth)])
+        groove = _extrude(gpoly, width + 2)
+        groove.apply_translation([0, OD / 2.0 + 0.5, -1.0])
+    cutters = [groove.copy().apply_transform(
+        trimesh.transformations.rotation_matrix(2.0 * math.pi * i / teeth, [0, 0, 1]))
+        for i in range(teeth)]
+    try:
+        mesh = trimesh.boolean.difference([mesh] + cutters, engine="manifold")
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(422, f"groove cut error: {exc}") from exc
+    fd = 1.5
+    if flanges:
+        for z0 in (-fd, width):
+            fl = trimesh.creation.annulus(r_min=bore / 2.0 if bore > 0 else 0.5,
+                                          r_max=OD / 2.0 + p * 0.45, height=fd, sections=96)
+            fl.apply_translation([0, 0, z0 + fd / 2.0])
+            mesh = _union([mesh, fl])
+    if bore > 0:
+        hole = trimesh.creation.cylinder(radius=bore / 2.0, height=width + 4 * fd + 4, sections=64)
+        hole.apply_translation([0, 0, width / 2.0])
+        mesh = _cut(mesh, hole)
+    meta = {
+        "system": system, "teeth": teeth, "pitch_mm": p,
+        "pitch_dia_mm": round(PD, 3), "outer_dia_mm": round(OD, 3),
+        "width_mm": width, "bore_mm": bore, "flanges": flanges,
+        "note": "simplified tooth form — layout/clash use; production needs maker CAD",
+        "source": "HTD/T/AT/XL/L/H belt courses (typical PLD & depth values)",
+    }
+    return mesh, meta
+
+
+# ---------------------------------------------------------------------------
+# Shafts (stepped, chamfers, DIN 6885 keyways, threaded ends)
+# ---------------------------------------------------------------------------
+
+def build_shaft(d1: float, l1: float, d2: float, l2: float, d3: float, l3: float,
+                chamfer: float, key_seg: int, key_z: float, key_len: float,
+                thread_len: float, thread_profile: str):
+    segs = [(d, l) for d, l in ((d1, l1), (d2, l2), (d3, l3)) if d > 0 and l > 0]
+    if not segs:
+        raise HTTPException(422, "shaft needs at least one (diameter, length) segment")
+    total_l = sum(l for _, l in segs)
+    # revolve profile (r, z): chamfers at the two free ends, square shoulders
+    n = len(segs)
+    prof: List[List[float]] = [[0.0, 0.0]]
+    z = 0.0
+    for i, (d, l) in enumerate(segs):
+        r = d / 2.0
+        c = min(chamfer, l / 4.0) if chamfer > 0 else 0.0
+        if i == 0:
+            if c > 0:
+                prof.append([max(r - c, 0.05), z])
+                prof.append([r, z + c])
+            else:
+                prof.append([r, z])
+        else:
+            prof.append([r, z])  # vertical shoulder step
+        z_end = z + l
+        if i == n - 1 and c > 0:
+            prof.append([r, z_end - c])
+            prof.append([max(r - c, 0.05), z_end])
+        else:
+            prof.append([r, z_end])
+        z = z_end
+    prof.append([0.0, z])
+    prof_arr = np.array(prof)
+    # remove consecutive duplicates
+    keep = [0]
+    for i in range(1, len(prof_arr)):
+        if np.linalg.norm(prof_arr[i] - prof_arr[keep[-1]]) > 1e-6:
+            keep.append(i)
+    prof_arr = prof_arr[keep]
+    mesh = trimesh.creation.revolve(prof_arr, sections=96)
+    if not mesh.is_watertight:
+        mesh.fill_holes()
+    meta_segs = []
+    key_meta = None
+    # keyway (end-milled slot with round ends, DIN 6885 dimensions)
+    if key_seg and key_len and key_len > 0:
+        if key_seg < 1 or key_seg > len(segs):
+            raise HTTPException(422, f"key_seg must be 1..{len(segs)}")
+        d_seg, l_seg = segs[key_seg - 1]
+        z0 = sum(l for _, l in segs[:key_seg - 1])
+        b, h, t1 = key_for_shaft(d_seg)
+        kw = max(b + 0.5, min(key_len, l_seg - 4.0))
+        if kw > l_seg - 2:
+            raise HTTPException(422, "keyway too long for its segment")
+        kz = max(z0 + 1.0, min(key_z, z0 + l_seg - kw - 1.0))
+        r = d_seg / 2.0
+        box = trimesh.creation.box(extents=(t1 + 2, b, max(kw - b, 0.1)))
+        box.apply_translation([r - t1 + (t1 + 2) / 2.0, 0, kz + kw / 2.0])
+        tool = [box]
+        for zz in (kz + b / 2.0, kz + kw - b / 2.0):
+            cyl = trimesh.creation.cylinder(radius=b / 2.0, height=t1 + 2, sections=32)
+            cyl.apply_transform(trimesh.transformations.rotation_matrix(math.pi / 2, [0, 1, 0]))
+            cyl.apply_translation([r - t1 + (t1 + 2) / 2.0, 0, zz])
+            tool.append(cyl)
+        mesh = _cut(mesh, _union(tool))
+        key_meta = {"seg": key_seg, "shaft_d_mm": d_seg, "key_b_x_h": [b, h],
+                    "shaft_depth_t1_mm": t1, "keyway_len_mm": round(kw, 2),
+                    "z_start_mm": round(kz, 2), "source": "DIN 6885-1"}
+    # threaded end
+    thread_meta = None
+    if thread_len and thread_len > 0:
+        d_end, l_end = segs[-1]
+        if d_end < 3 or d_end > 100:
+            raise HTTPException(422, "end thread diameter 3..100 mm")
+        try:
+            d_chk, p_chk = thread_diameter_pitch(f"M{d_end:g}")
+            size_lbl = f"M{d_end:g}"
+        except HTTPException:
+            # non-preferred diameter: estimate a coarse pitch, label as estimated
+            d_chk, p_chk = d_end, max(0.5, round(d_end / 8.0 * 2.0) / 2.0)
+            size_lbl = f"~M{d_end:g} (estimated pitch {p_chk})"
+        r_min = d_chk / 2.0 - 0.6134 * p_chk
+        # turn the end down to root diameter, then add the thread
+        turn = trimesh.creation.annulus(r_min=max(r_min, 0.1), r_max=d_end / 2.0 + 1.0,
+                                        height=thread_len + 1, sections=96)
+        turn.apply_translation([0, 0, total_l - thread_len + (thread_len + 1) / 2.0])
+        mesh = _cut(mesh, turn)
+        th = _thread_from_dp(d_chk, p_chk, thread_len, profile_kind=thread_profile)
+        th.apply_translation([0, 0, total_l - thread_len])
+        mesh = _union([mesh, th])
+        thread_meta = {"size": size_lbl, "d_mm": d_chk, "pitch_mm": p_chk,
+                       "length_mm": thread_len, "profile": thread_profile}
+    for (d, l) in segs:
+        Wp = math.pi * d ** 3 / 16.0
+        meta_segs.append({"d_mm": d, "length_mm": l, "Wp_torsion_mm3": round(Wp, 1)})
+    meta = {
+        "segments": meta_segs, "total_length_mm": total_l,
+        "chamfer_mm": chamfer, "keyway": key_meta, "end_thread": thread_meta,
+        "note": "chamfers 45 deg; keyway end-milled slot",
+    }
+    return mesh, meta
+
+
+# ---------------------------------------------------------------------------
+# Springs
+# ---------------------------------------------------------------------------
+
+def build_spring(d_wire: float, D_mean: float, free_len: float, coils_active: float,
+                 end_type: str, hooks: bool, G_mpa: float):
+    if d_wire <= 0 or D_mean <= d_wire or free_len <= 0:
+        raise HTTPException(422, "need 0 < d_wire < D_mean, free_len > 0")
+    if coils_active <= 0:
+        raise HTTPException(422, "coils_active must be > 0")
+    n_total = coils_active + (2.0 if end_type != "plain" else 0.0)
+    helix_len = free_len - (d_wire if end_type != "plain" else 0.0)
+    if helix_len <= n_total * d_wire * 0.6:
+        raise HTTPException(422, "spring is coil-bound — increase free length")
+    pitch = helix_len / n_total
+    # circular wire profile swept along helix
+    n_prof = 14
+    r_w = d_wire / 2.0
+    prof = np.array([[D_mean / 2.0 + r_w * math.cos(2 * math.pi * j / n_prof),
+                      r_w * math.sin(2 * math.pi * j / n_prof)] for j in range(n_prof)])
+    spt = 20
+    mesh = _helical_sweep(prof, pitch, helix_len, spt=spt)
+    mesh.apply_translation([0, 0, r_w + 0.05])
+    if end_type != "plain":
+        # flatten ends: intersect with a band, then (for ground) trim flat faces
+        band = trimesh.creation.cylinder(radius=D_mean, height=free_len, sections=96)
+        band.apply_translation([0, 0, free_len / 2.0])
+        mesh = _intersect(mesh, band)
+    if hooks:
+        loop_r = D_mean / 2.0 * 0.55
+        for z0, sgn in ((free_len, 1), (0.0, -1)):
+            tor = trimesh.creation.torus(major_radius=loop_r, minor_radius=r_w,
+                                         major_sections=48, minor_sections=16)
+            tor.apply_transform(trimesh.transformations.rotation_matrix(math.pi / 2, [1, 0, 0]))
+            tor.apply_translation([0, 0, z0 + sgn * loop_r * 0.9])
+            leg_len = loop_r * 0.9
+            leg = trimesh.creation.cylinder(radius=r_w, height=leg_len, sections=16)
+            leg.apply_translation([0, 0, z0 + sgn * leg_len / 2.0])
+            mesh = _union([mesh, tor, leg])
+    C = D_mean / d_wire
+    k = G_mpa * d_wire ** 4 / (8.0 * D_mean ** 3 * coils_active)  # N/mm
+    L_solid = n_total * d_wire + (d_wire if end_type == "squared_ground" else 0.0)
+    meta = {
+        "wire_dia_mm": d_wire, "mean_dia_mm": D_mean, "free_length_mm": free_len,
+        "active_coils": coils_active, "total_coils": n_total, "pitch_mm": round(pitch, 3),
+        "end_type": end_type, "hooks": hooks,
+        "spring_index_C": round(C, 2),
+        "rate_N_per_mm": round(k, 3),
+        "solid_length_mm": round(L_solid, 2),
+        "max_deflection_mm": round(free_len - L_solid, 2),
+        "shear_modulus_MPa": G_mpa,
+        "source": "round-wire helical; k = G d^4 / (8 D^3 Na)",
+    }
+    return mesh, meta
+
+
+# ---------------------------------------------------------------------------
+# Bearings (deep-groove ball, ISO 15 boundary dims)
+# ---------------------------------------------------------------------------
+
+def build_bearing(designation: str):
+    if designation not in BEARINGS:
+        raise HTTPException(422, f"unknown bearing '{designation}' (68/69/60/62/63 series)")
+    d, D, B = BEARINGS[designation]
+    r_bore = d / 2.0
+    r_out = D / 2.0
+    rp = (d + D) / 4.0                      # pitch radius
+    db = max(0.28 * (D - d), 2.0)           # estimated ball dia
+    db = min(db, (D - d) * 0.42)
+    n_balls = max(6, int(round(math.pi * (2 * rp) / (1.12 * db))))
+    ring_w = (D - d) / 2.0
+    # rings: annuli with torus raceway grooves
+    inner = trimesh.creation.annulus(r_min=r_bore, r_max=rp - 0.08 * db, height=B, sections=96)
+    outer = trimesh.creation.annulus(r_min=rp + 0.08 * db, r_max=r_out, height=B, sections=96)
+    groove = trimesh.creation.torus(major_radius=rp, minor_radius=db / 2.0 * 1.04,
+                                    major_sections=96, minor_sections=24)
+    inner = _cut(inner, groove)
+    outer = _cut(outer, groove)
+    inner.apply_translation([0, 0, B / 2.0])
+    outer.apply_translation([0, 0, B / 2.0])
+    parts = [inner, outer]
+    for i in range(n_balls):
+        ang = 2.0 * math.pi * i / n_balls
+        ball = trimesh.creation.icosphere(subdivisions=3, radius=db / 2.0 * 0.985)
+        ball.apply_translation([rp * math.cos(ang), rp * math.sin(ang), B / 2.0])
+        parts.append(ball)
+    mesh = trimesh.util.concatenate(parts)
+    meta = {
+        "designation": designation, "bore_mm": d, "od_mm": D, "width_mm": B,
+        "ball_dia_est_mm": round(db, 2), "ball_count": n_balls,
+        "pitch_dia_mm": round(2 * rp, 2),
+        "note": "simplified raceways; load ratings per ISO 15 / maker catalogue",
+        "source": "ISO 15 boundary dimensions (68/69/60/62/63 series)",
+    }
+    return mesh, meta
+
+
+# ---------------------------------------------------------------------------
+# Structural profiles & T-slot extrusions (exact polygon section properties)
+# ---------------------------------------------------------------------------
+
+def _poly_moments(pts: List[Tuple[float, float]]) -> Dict[str, float]:
+    """Area + second moments about the polygon centroid (exact for polygons)."""
+    n = len(pts)
+    A = 0.0
+    cx = cy = 0.0
+    Ixx = Iyy = Ixy = 0.0
+    for i in range(n):
+        x1, y1 = pts[i]
+        x2, y2 = pts[(i + 1) % n]
+        cross = x1 * y2 - x2 * y1
+        A += cross
+        cx += (x1 + x2) * cross
+        cy += (y1 + y2) * cross
+        Ixx += (y1 * y1 + y1 * y2 + y2 * y2) * cross
+        Iyy += (x1 * x1 + x1 * x2 + x2 * x2) * cross
+        Ixy += (x1 * y2 + 2 * x1 * y1 + 2 * x2 * y2 + x2 * y1) * cross
+    A /= 2.0
+    cx /= (6.0 * A)
+    cy /= (6.0 * A)
+    Ixx /= 12.0
+    Iyy /= 12.0
+    Ixy /= 24.0
+    # shift to centroid
+    Ixx -= A * cy * cy
+    Iyy -= A * cx * cx
+    Ixy -= A * cx * cy
+    return {"A": A, "cx": cx, "cy": cy, "Ixx": Ixx, "Iyy": Iyy, "Ixy": Ixy}
+
+
+def _ccw(pts):
+    """Normalize ring winding to CCW (positive signed area)."""
+    s = 0.0
+    n = len(pts)
+    for i in range(n):
+        x1, y1 = pts[i]
+        x2, y2 = pts[(i + 1) % n]
+        s += x1 * y2 - x2 * y1
+    return pts if s >= 0 else list(pts)[::-1]
+
+
+def _hollow_props(outer_pts, inner_pts) -> Dict[str, float]:
+    """Composite (outer − inner) area moments about the combined centroid."""
+    po = _poly_moments(_ccw(outer_pts))
+    pi = _poly_moments(_ccw(inner_pts))
+    A = po["A"] - pi["A"]
+    cx = (po["A"] * po["cx"] - pi["A"] * pi["cx"]) / A
+    cy = (po["A"] * po["cy"] - pi["A"] * pi["cy"]) / A
+
+    def about_composite(p):
+        return (p["Ixx"] + p["A"] * (p["cy"] - cy) ** 2,
+                p["Iyy"] + p["A"] * (p["cx"] - cx) ** 2)
+
+    Ixx_o, Iyy_o = about_composite(po)
+    Ixx_i, Iyy_i = about_composite(pi)
+    return {"A": A, "cx": cx, "cy": cy, "Ixx": Ixx_o - Ixx_i, "Iyy": Iyy_o - Iyy_i}
+
+
+def _i_profile(h: float, b: float, tw: float, tf: float) -> List[Tuple[float, float]]:
+    """I-section outline centred at origin (sharp corners; fillets omitted)."""
+    return [
+        (-b / 2, -h / 2), (b / 2, -h / 2), (b / 2, -h / 2 + tf), (tw / 2, -h / 2 + tf),
+        (tw / 2, h / 2 - tf), (b / 2, h / 2 - tf), (b / 2, h / 2), (-b / 2, h / 2),
+        (-b / 2, h / 2 - tf), (-tw / 2, h / 2 - tf), (-tw / 2, -h / 2 + tf), (-b / 2, -h / 2 + tf),
+    ]
+
+
+def _circle_pts(r: float, n: int = 96, cx: float = 0.0, cy: float = 0.0):
+    return [(cx + r * math.cos(2 * math.pi * i / n), cy + r * math.sin(2 * math.pi * i / n))
+            for i in range(n)]
+
+
+def profile_polygon(section: str) -> Tuple[Polygon, Dict[str, Any], str]:
+    """section id -> (shapely polygon, table row, source)."""
+    m = re.fullmatch(r"IPE(\d+)", section)
+    if m and int(m.group(1)) in IPE:
+        h, b, tw, tf, r = IPE[int(m.group(1))]
+        return _clean_poly(_i_profile(h, b, tw, tf)), {"h": h, "b": b, "tw": tw, "tf": tf}, "EN 10034"
+    m = re.fullmatch(r"HEA(\d+)", section)
+    if m and int(m.group(1)) in HEA:
+        h, b, tw, tf, r = HEA[int(m.group(1))]
+        return _clean_poly(_i_profile(h, b, tw, tf)), {"h": h, "b": b, "tw": tw, "tf": tf}, "EN 10056-1"
+    m = re.fullmatch(r"HEB(\d+)", section)
+    if m and int(m.group(1)) in HEB:
+        h, b, tw, tf, r = HEB[int(m.group(1))]
+        return _clean_poly(_i_profile(h, b, tw, tf)), {"h": h, "b": b, "tw": tw, "tf": tf}, "EN 10056-1"
+    m = re.fullmatch(r"UPN(\d+)", section)
+    if m and int(m.group(1)) in UPN:
+        h, b, tw, tf, r = UPN[int(m.group(1))]
+        pts = [(-b / 2, -h / 2), (b / 2, -h / 2), (b / 2, -h / 2 + tf), (tw / 2, -h / 2 + tf),
+               (tw / 2, h / 2 - tf), (b / 2, h / 2 - tf), (b / 2, h / 2), (-b / 2, h / 2),
+               (-b / 2, h / 2 - tf), (-tw / 2, h / 2 - tf), (-tw / 2, -h / 2 + tf), (-b / 2, -h / 2 + tf)]
+        return _clean_poly(pts), {"h": h, "b": b, "tw": tw, "tf": tf}, "EN 10056-2"
+    m = re.fullmatch(r"L(\d+)", section)
+    if m and int(m.group(1)) in ANGLES:
+        leg = float(m.group(1))
+        t = ANGLES[int(m.group(1))]
+        pts = [(0, 0), (leg, 0), (leg, t), (t, t), (t, leg), (0, leg)]
+        # centre on centroid-ish for extrusion symmetry
+        pts = [(x - leg / 2.0, y - leg / 2.0) for x, y in pts]
+        return _clean_poly(pts), {"leg": leg, "t": t}, "EN 10056-1 equal angles"
+    m = re.fullmatch(r"SHS(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)", section, re.IGNORECASE)
+    if m:
+        a1, a2, t = float(m.group(1)), float(m.group(2)), float(m.group(3))
+        if not math.isclose(a1, a2):
+            raise HTTPException(422, "SHS must be square (e.g. SHS100x100x6)")
+        a = a1
+        if (a, t) not in SHS:
+            raise HTTPException(422, f"SHS{a:g}x{a:g}x{t:g} not in table: "
+                                     f"{[f'SHS{int(s)}x{int(s)}x{w:g}' for s, w in SHS]}")
+        outer = _clean_poly([(-a / 2, -a / 2), (a / 2, -a / 2), (a / 2, a / 2), (-a / 2, a / 2)])
+        ai = a - 2 * t
+        inner = _clean_poly([(-ai / 2, -ai / 2), (ai / 2, -ai / 2), (ai / 2, ai / 2), (-ai / 2, ai / 2)])
+        return outer.difference(inner), {"a": a, "t": t}, "EN 10219/10210"
+    m = re.fullmatch(r"RHS(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)", section, re.IGNORECASE)
+    if m:
+        h, b, t = float(m.group(1)), float(m.group(2)), float(m.group(3))
+        if (h, b, t) not in RHS:
+            raise HTTPException(422, f"RHS{h:g}x{b:g}x{t:g} not in table")
+        outer = _clean_poly([(-b / 2, -h / 2), (b / 2, -h / 2), (b / 2, h / 2), (-b / 2, h / 2)])
+        hi, bi = h - 2 * t, b - 2 * t
+        inner = _clean_poly([(-bi / 2, -hi / 2), (bi / 2, -hi / 2), (bi / 2, hi / 2), (-bi / 2, hi / 2)])
+        return outer.difference(inner), {"h": h, "b": b, "t": t}, "EN 10219/10210"
+    m = re.fullmatch(r"CHS(\d+(?:\.\d+)?)x(\d+(?:\.\d+)?)", section, re.IGNORECASE)
+    if m:
+        od, t = float(m.group(1)), float(m.group(2))
+        if (od, t) not in CHS:
+            raise HTTPException(422, f"CHS{od:g}x{t:g} not in table")
+        outer = _clean_poly(_circle_pts(od / 2.0))
+        inner = _clean_poly(_circle_pts(od / 2.0 - t))
+        return outer.difference(inner), {"od": od, "t": t}, "EN 10219/10220"
+    raise HTTPException(422, f"unknown section '{section}'")
+
+
+def build_profile(section: str, length: float):
+    if length <= 0 or length > 3000:
+        raise HTTPException(422, "profile length 1..3000 mm")
+    poly, row, source = profile_polygon(section)
+    coords = list(poly.exterior.coords)
+    holes = [list(r.coords) for r in poly.interiors]
+    props = _hollow_props(coords, holes[0]) if holes else _poly_moments(_ccw(coords))
+    mesh = _extrude(poly, length)
+    A = props["A"]
+    ys = [p[1] for p in coords]
+    xs = [p[0] for p in coords]
+    Wxx = props["Ixx"] / max(abs(min(ys)), abs(max(ys)), 1e-9)
+    Wyy = props["Iyy"] / max(abs(min(xs)), abs(max(xs)), 1e-9)
+    meta = {
+        "section": section, "length_mm": length, **row,
+        "area_mm2": round(A, 2),
+        "Ixx_cm4": round(props["Ixx"] / 1e4, 2),
+        "Iyy_cm4": round(props["Iyy"] / 1e4, 2),
+        "Wxx_cm3": round(Wxx / 1e3, 2),
+        "Wyy_cm3": round(Wyy / 1e3, 2),
+        "r_gyration_mm": round(math.sqrt(max(props["Ixx"], props["Iyy"]) / A), 2),
+        "mass_kg_per_m_steel": round(A * 7.85e-3, 3),
+        "note": "fillets/root radii approximated sharp; properties exact for the polygon",
+        "source": source,
+    }
+    return mesh, meta
+
+
+def build_tslot(size: int, length: float, center_bore: float):
+    if size not in T_SLOT:
+        raise HTTPException(422, f"size must be one of {sorted(T_SLOT)}")
+    if length <= 0 or length > 3000:
+        raise HTTPException(422, "length 1..3000 mm")
+    a = float(size)
+    w = T_SLOT[size]
+    poly = Polygon([(-a / 2, -a / 2), (a / 2, -a / 2), (a / 2, a / 2), (-a / 2, a / 2)])
+    opening_d = 0.16 * a
+    cavity_d = 0.17 * a
+    cavity_w = 1.9 * w
+    for rot in (0, 90, 180, 270):
+        rad = math.radians(rot)
+
+        def place(x, y):
+            return (x * math.cos(rad) - y * math.sin(rad), x * math.sin(rad) + y * math.cos(rad))
+
+        # slot on +Y face, rotated
+        opening = Polygon([place(-w / 2, a / 2 - opening_d), place(w / 2, a / 2 - opening_d),
+                           place(w / 2, a / 2 + 0.5), place(-w / 2, a / 2 + 0.5)])
+        cav_y0 = a / 2 - opening_d - cavity_d
+        cavity = Polygon([place(-cavity_w / 2, cav_y0), place(cavity_w / 2, cav_y0),
+                          place(cavity_w / 2, cav_y0 + cavity_d), place(-cavity_w / 2, cav_y0 + cavity_d)])
+        poly = poly.difference(opening).difference(cavity)
+    if poly.geom_type == "MultiPolygon":
+        poly = max(poly.geoms, key=lambda g: g.area)
+    if center_bore > 0:
+        poly = poly.difference(Point(0, 0).buffer(center_bore / 2.0, resolution=32))
+    mesh = _extrude(poly, length)
+    ext = list(poly.exterior.coords)
+    if poly.interiors:
+        props = _hollow_props(ext, list(poly.interiors[0].coords))
+    else:
+        props = _poly_moments(_ccw(ext))
+    meta = {
+        "size": f"{size}x{size}", "slot_width_mm": w, "length_mm": length,
+        "center_bore_mm": center_bore, "area_mm2": round(props["A"], 2),
+        "mass_kg_per_m_alu": round(props["A"] * 2.7e-3, 3),
+        "note": "generic T-slot (aluminium density 2.7 g/cm3 used for mass) — "
+                "check extruder datasheet for slot geometry",
+        "source": "generic T-slot extrusion practice",
+    }
+    return mesh, meta
+
+
+# ---------------------------------------------------------------------------
+# Spec models (added to the kernel's Spec union by main.py)
+# ---------------------------------------------------------------------------
+
+class ThreadSpec(BaseModel):
+    kind: Literal["thread"] = "thread"
+    size: str = "M8"
+    length: float = 30.0
+    profile: Literal["iso", "trapezoidal", "acme"] = "iso"
+    left_hand: bool = False
+
+
+class FastenerSpec(BaseModel):
+    kind: Literal["fastener"] = "fastener"
+    part: Literal["hex_bolt", "hex_nut", "washer", "shcs", "set_screw", "threaded_rod"]
+    size: str = "M8"
+    length: float = 40.0
+    thread: Literal["full", "partial", "none"] = "partial"
+    prop_class: Literal["4.6", "5.8", "8.8", "10.9", "12.9"] = "8.8"
+    point: Literal["cone", "cup", "dog", "flat"] = "cone"
+
+
+class GearSpec(BaseModel):
+    kind: Literal["gear"] = "gear"
+    module: float = 2.0
+    teeth: int = 24
+    pressure_angle_deg: float = 20.0
+    face_width: float = 12.0
+    bore: float = 0.0
+    keyway: bool = False
+    backlash_mm: float = 0.0
+
+
+class GearPairSpec(BaseModel):
+    kind: Literal["gear_pair"] = "gear_pair"
+    module: float = 2.0
+    z1: int = 20
+    z2: int = 40
+    pressure_angle_deg: float = 20.0
+    face_width: float = 12.0
+    bore1: float = 10.0
+    bore2: float = 12.0
+    keyway: bool = False
+    backlash_mm: float = 0.1
+
+
+class SprocketSpec(BaseModel):
+    kind: Literal["sprocket"] = "sprocket"
+    chain: str = "#40"
+    teeth: int = 19
+    thickness: float = 6.0
+    bore: float = 0.0
+
+
+class PulleySpec(BaseModel):
+    kind: Literal["pulley"] = "pulley"
+    system: str = "HTD-5M"
+    teeth: int = 30
+    width: float = 11.0
+    bore: float = 8.0
+    flanges: bool = False
+
+
+class ShaftSpec(BaseModel):
+    kind: Literal["shaft"] = "shaft"
+    d1: float = 20.0
+    l1: float = 80.0
+    d2: float = 0.0
+    l2: float = 0.0
+    d3: float = 0.0
+    l3: float = 0.0
+    chamfer: float = 1.0
+    key_seg: int = 0          # 0 = none, 1..3 segment index
+    key_z: float = 10.0       # absolute z of keyway start
+    key_len: float = 0.0      # 0 = none
+    thread_len: float = 0.0   # 0 = none
+    thread_profile: Literal["iso", "trapezoidal"] = "iso"
+
+
+class SpringSpec(BaseModel):
+    kind: Literal["spring"] = "spring"
+    d_wire: float = 2.0
+    D_mean: float = 16.0
+    free_length: float = 40.0
+    coils_active: float = 6.0
+    end_type: Literal["plain", "squared", "squared_ground"] = "squared_ground"
+    hooks: bool = False
+    G_mpa: float = 79300.0
+
+
+class BearingSpec(BaseModel):
+    kind: Literal["bearing"] = "bearing"
+    designation: str = "6204"
+
+
+class ProfileSpec(BaseModel):
+    kind: Literal["profile"] = "profile"
+    section: str = "IPE200"
+    length: float = 300.0
+
+
+class TSlotSpec(BaseModel):
+    kind: Literal["tslot"] = "tslot"
+    size: int = 4040
+    length: float = 300.0
+    center_bore: float = 0.0
+
+
+STANDARD_SPEC_KINDS = (ThreadSpec, FastenerSpec, GearSpec, GearPairSpec, SprocketSpec,
+                       PulleySpec, ShaftSpec, SpringSpec, BearingSpec, ProfileSpec, TSlotSpec)
+
+
+def build_standard(spec):
+    """Dispatch a standard-part spec to its builder. Returns (mesh, meta)."""
+    if isinstance(spec, ThreadSpec):
+        return thread_solid(spec.size, spec.length, spec.profile, spec.left_hand)
+    if isinstance(spec, FastenerSpec):
+        if spec.part == "hex_bolt":
+            return build_hex_bolt(spec.size, spec.length, spec.thread, spec.prop_class)
+        if spec.part == "hex_nut":
+            return build_hex_nut(spec.size)
+        if spec.part == "washer":
+            return build_washer(spec.size)
+        if spec.part == "shcs":
+            return build_shcs(spec.size, spec.length, spec.thread)
+        if spec.part == "set_screw":
+            return build_set_screw(spec.size, spec.length, spec.point)
+        # threaded_rod
+        return thread_solid(spec.size, spec.length)
+    if isinstance(spec, GearSpec):
+        return build_gear(spec.module, spec.teeth, spec.pressure_angle_deg,
+                          spec.face_width, spec.bore, spec.keyway, spec.backlash_mm)
+    if isinstance(spec, GearPairSpec):
+        return build_gear_pair(spec.module, spec.z1, spec.z2, spec.pressure_angle_deg,
+                               spec.face_width, spec.bore1, spec.bore2, spec.keyway,
+                               spec.backlash_mm)
+    if isinstance(spec, SprocketSpec):
+        return build_sprocket(spec.chain, spec.teeth, spec.thickness, spec.bore)
+    if isinstance(spec, PulleySpec):
+        return build_pulley(spec.system, spec.teeth, spec.width, spec.bore, spec.flanges)
+    if isinstance(spec, ShaftSpec):
+        return build_shaft(spec.d1, spec.l1, spec.d2, spec.l2, spec.d3, spec.l3,
+                           spec.chamfer, spec.key_seg, spec.key_z, spec.key_len,
+                           spec.thread_len, spec.thread_profile)
+    if isinstance(spec, SpringSpec):
+        return build_spring(spec.d_wire, spec.D_mean, spec.free_length,
+                            spec.coils_active, spec.end_type, spec.hooks, spec.G_mpa)
+    if isinstance(spec, BearingSpec):
+        return build_bearing(spec.designation)
+    if isinstance(spec, ProfileSpec):
+        return build_profile(spec.section, spec.length)
+    if isinstance(spec, TSlotSpec):
+        return build_tslot(spec.size, spec.length, spec.center_bore)
+    raise HTTPException(422, f"not a standard-part spec: {type(spec).__name__}")
+
+
+# ---------------------------------------------------------------------------
+# Catalog + presets for the frontend
+# ---------------------------------------------------------------------------
+
+_METRIC_SIZES = ["M3", "M4", "M5", "M6", "M8", "M10", "M12", "M14", "M16", "M18",
+                 "M20", "M22", "M24", "M27", "M30", "M33", "M36"]
+_THREAD_SIZES = _METRIC_SIZES + ["M8x1", "M10x1.25", "M12x1.5", "M12x1.25", "M16x1.5",
+                                 "M20x1.5", "M24x2", "M30x2", "M36x2",
+                                 "1/4-20", "5/16-18", "3/8-16", "7/16-14", "1/2-13",
+                                 "5/8-11", "3/4-10", "1-8", "1/4-28", "3/8-24",
+                                 "1/2-20", "5/8-18", "3/4-16", "1-12"]
+
+def _n(key, label, default, mn, mx, step, unit="mm"):
+    return {"key": key, "label": label, "type": "number", "default": default,
+            "min": mn, "max": mx, "step": step, "unit": unit}
+
+def _s(key, label, options, default):
+    return {"key": key, "label": label, "type": "select",
+            "options": [{"value": o, "label": o} for o in options], "default": default}
+
+def _b(key, label, default):
+    return {"key": key, "label": label, "type": "bool", "default": default}
+
+
+def _profile_options() -> List[str]:
+    opts = [f"IPE{k}" for k in IPE] + [f"HEA{k}" for k in HEA] + [f"HEB{k}" for k in HEB] \
+        + [f"UPN{k}" for k in UPN] + [f"L{k}" for k in ANGLES] \
+        + [f"SHS{int(a)}x{int(a)}x{w:g}" for a, w in SHS] \
+        + [f"RHS{int(h)}x{int(b)}x{t:g}" for h, b, t in RHS] \
+        + [f"CHS{od:g}x{t:g}" for od, t in CHS]
+    return opts
+
+
+CATALOG: Dict[str, List[Dict[str, Any]]] = {
+    "Fasteners": [
+        {"part": "hex_bolt", "spec_kind": "fastener", "label": "Hex bolt (partial/full thread)",
+         "source": "ISO 4017 / DIN 933 head · DIN 931 thread len · ISO 898-1 class",
+         "params": [
+             _s("size", "Thread size", _THREAD_SIZES, "M8"),
+             _n("length", "Under-head length", 40, 8, 400, 5),
+             _s("thread", "Thread coverage", ["full", "partial", "none"], "partial"),
+             _s("prop_class", "Property class", list(BOLT_CLASS), "8.8"),
+         ]},
+        {"part": "hex_nut", "spec_kind": "fastener", "label": "Hex nut (tapped)",
+         "source": "ISO 4032 / DIN 934",
+         "params": [_s("size", "Thread size", _METRIC_SIZES, "M8")]},
+        {"part": "washer", "spec_kind": "fastener", "label": "Flat washer",
+         "source": "DIN 125A",
+         "params": [_s("size", "Thread size", _METRIC_SIZES, "M8")]},
+        {"part": "shcs", "spec_kind": "fastener", "label": "Socket head cap screw",
+         "source": "ISO 4762 / DIN 912",
+         "params": [
+             _s("size", "Thread size", list(SHCS), "M8"),
+             _n("length", "Under-head length", 30, 8, 300, 5),
+             _s("thread", "Thread coverage", ["full", "partial", "none"], "partial"),
+         ]},
+        {"part": "set_screw", "spec_kind": "fastener", "label": "Set screw (grub)",
+         "source": "DIN 913/914",
+         "params": [
+             _s("size", "Thread size", ["M3", "M4", "M5", "M6", "M8", "M10", "M12"], "M6"),
+             _n("length", "Length", 10, 5, 100, 1),
+             _s("point", "Point", ["cone", "cup", "dog", "flat"], "cone"),
+         ]},
+        {"part": "threaded_rod", "spec_kind": "thread", "label": "Threaded rod / stud",
+         "source": "ISO 261 · real helical thread mesh",
+         "params": [
+             _s("size", "Thread size", _THREAD_SIZES, "M8"),
+             _n("length", "Length", 60, 5, 400, 5),
+             _s("profile", "Thread form", ["iso", "trapezoidal", "acme"], "iso"),
+             _b("left_hand", "Left-hand", False),
+         ]},
+    ],
+    "Power transmission": [
+        {"part": "gear", "spec_kind": "gear", "label": "Involute spur gear",
+         "source": "20 deg full-depth involute (AGMA 2001 conventions)",
+         "params": [
+             _s("module", "Module (mm)", ["0.5", "0.75", "1", "1.25", "1.5", "2", "2.5",
+                                          "3", "4", "5", "6", "8", "10"], "2"),
+             _n("teeth", "Teeth z", 24, 10, 300, 1, ""),
+             _s("pressure_angle_deg", "Pressure angle", ["14.5", "20", "25"], "20"),
+             _n("face_width", "Face width", 12, 2, 120, 1),
+             _n("bore", "Bore (0 = solid)", 10, 0, 200, 0.5),
+             _b("keyway", "Bore keyway (DIN 6885)", False),
+             _n("backlash_mm", "Backlash", 0.0, 0.0, 1.0, 0.05),
+         ]},
+        {"part": "gear_pair", "spec_kind": "gear_pair", "label": "Meshing gear pair",
+         "source": "phased involute pair — zero-interference mesh at centre distance",
+         "params": [
+             _s("module", "Module (mm)", ["1", "1.5", "2", "2.5", "3", "4", "5"], "2"),
+             _n("z1", "Teeth (pinion)", 20, 10, 200, 1, ""),
+             _n("z2", "Teeth (wheel)", 40, 10, 200, 1, ""),
+             _n("face_width", "Face width", 12, 2, 120, 1),
+             _n("bore1", "Bore pinion", 10, 0, 100, 0.5),
+             _n("bore2", "Bore wheel", 12, 0, 100, 0.5),
+             _n("backlash_mm", "Backlash", 0.1, 0.0, 1.0, 0.05),
+         ]},
+        {"part": "sprocket", "spec_kind": "sprocket", "label": "Roller-chain sprocket",
+         "source": "ISO 606 approximate tooth form",
+         "params": [
+             _s("chain", "Chain", list(CHAIN), "#40"),
+             _n("teeth", "Teeth", 19, 9, 120, 1, ""),
+             _n("thickness", "Thickness", 6, 2, 30, 0.5),
+             _n("bore", "Bore (0 = solid)", 12, 0, 100, 0.5),
+         ]},
+        {"part": "pulley", "spec_kind": "pulley", "label": "Timing pulley",
+         "source": "HTD/T/AT/XL/L/H courses (simplified teeth)",
+         "params": [
+             _s("system", "Belt system", list(TIMING), "HTD-5M"),
+             _n("teeth", "Teeth", 30, 8, 200, 1, ""),
+             _n("width", "Width", 11, 4, 60, 1),
+             _n("bore", "Bore (0 = solid)", 8, 0, 60, 0.5),
+             _b("flanges", "Retaining flanges", False),
+         ]},
+        {"part": "bearing", "spec_kind": "bearing", "label": "Deep-groove ball bearing",
+         "source": "ISO 15 boundary dimensions",
+         "params": [_s("designation", "Designation", sorted(BEARINGS), "6204")]},
+        {"part": "spring", "spec_kind": "spring", "label": "Helical compression spring",
+         "source": "k = G·d⁴/(8·D³·Na); squared & ground ends",
+         "params": [
+             _n("d_wire", "Wire diameter", 2.0, 0.3, 20, 0.1),
+             _n("D_mean", "Mean coil diameter", 16.0, 2.0, 200, 0.5),
+             _n("free_length", "Free length", 40.0, 5.0, 500, 1),
+             _n("coils_active", "Active coils", 6.0, 1.0, 30, 0.5, ""),
+             _s("end_type", "Ends", ["plain", "squared", "squared_ground"], "squared_ground"),
+             _b("hooks", "Extension-spring hooks", False),
+             _n("G_mpa", "Shear modulus", 79300.0, 1000.0, 300000.0, 100.0, "MPa"),
+         ]},
+    ],
+    "Shafts & structural": [
+        {"part": "shaft", "spec_kind": "shaft", "label": "Stepped shaft (keyway + thread)",
+         "source": "DIN 6885-1 keyways · 45° chamfers",
+         "params": [
+             _n("d1", "Segment 1 dia", 20, 3, 300, 0.5),
+             _n("l1", "Segment 1 length", 80, 5, 1000, 5),
+             _n("d2", "Segment 2 dia (0=off)", 0, 0, 300, 0.5),
+             _n("l2", "Segment 2 length", 0, 0, 1000, 5),
+             _n("d3", "Segment 3 dia (0=off)", 0, 0, 300, 0.5),
+             _n("l3", "Segment 3 length", 0, 0, 1000, 5),
+             _n("chamfer", "Chamfer", 1.0, 0.0, 5.0, 0.5),
+             _n("key_seg", "Keyway segment (0=off)", 0, 0, 3, 1, ""),
+             _n("key_z", "Keyway start z", 10.0, 0.0, 1000, 1),
+             _n("key_len", "Keyway length (0=off)", 0.0, 0.0, 200, 1),
+             _n("thread_len", "End thread length (0=off)", 0.0, 0.0, 100, 1),
+             _s("thread_profile", "End thread form", ["iso", "trapezoidal"], "iso"),
+         ]},
+        {"part": "profile", "spec_kind": "profile", "label": "Structural profile",
+         "source": "EN 10034/10056/10219 — I, A, Ixx/Iyy computed from polygon",
+         "params": [
+             _s("section", "Section", _profile_options(), "IPE200"),
+             _n("length", "Length", 300, 1, 3000, 10),
+         ]},
+        {"part": "tslot", "spec_kind": "tslot", "label": "T-slot extrusion",
+         "source": "generic T-slot practice (check extruder datasheet)",
+         "params": [
+             _s("size", "Size", [str(k) for k in T_SLOT], "4040"),
+             _n("length", "Length", 300, 1, 3000, 10),
+             _n("center_bore", "Centre bore (0=none)", 0, 0, 30, 0.5),
+         ]},
+    ],
+}
+
+
+# Machine-oriented presets: complete specs the workbench can drop in.
+def _presets() -> List[Dict[str, Any]]:
+    return [
+        {"label": "Spur gear pair m2 z20/z40",
+         "note": "i = 2.0, centre distance 60 mm, phased mesh",
+         "spec": {"kind": "gear_pair", "module": 2.0, "z1": 20, "z2": 40,
+                  "pressure_angle_deg": 20.0, "face_width": 12.0,
+                  "bore1": 10.0, "bore2": 12.0, "keyway": False, "backlash_mm": 0.1}},
+        {"label": "M10 bolted joint (plate+washer+bolt+nut)",
+         "note": "DIN 125A washer, ISO 4017 bolt 8.8, ISO 4032 nut",
+         "spec": {"kind": "assembly", "items": [
+             {"label": "plate 60x40x8 ⌀11",
+              "spec": {"kind": "boolean", "op": "cut",
+                       "a": {"kind": "box", "length": 60, "width": 40, "height": 8},
+                       "b": {"kind": "cylinder", "radius": 5.5, "height": 20}},
+              "x": 0, "y": 0, "z": -4},
+             {"label": "washer DIN 125A M10",
+              "spec": {"kind": "fastener", "part": "washer", "size": "M10"},
+              "x": 0, "y": 0, "z": 0},
+             {"label": "hex bolt M10x40 8.8",
+              "spec": {"kind": "fastener", "part": "hex_bolt", "size": "M10",
+                       "length": 40, "thread": "partial", "prop_class": "8.8"},
+              "x": 0, "y": 0, "z": -38},
+             {"label": "hex nut M10",
+              "spec": {"kind": "fastener", "part": "hex_nut", "size": "M10"},
+              "x": 0, "y": 0, "z": -16.4},
+         ]}},
+        {"label": "Bearing shaft (⌀20 shaft + 2×6204 + gear)",
+         "note": "6204 bearings (20×47×14) + m1.5 z36 gear on ⌀20 shaft",
+         "spec": {"kind": "assembly", "items": [
+             {"label": "shaft ⌀20×90",
+              "spec": {"kind": "shaft", "d1": 20, "l1": 90, "chamfer": 1.0},
+              "x": 0, "y": 0, "z": 0},
+             {"label": "bearing 6204 (near)",
+              "spec": {"kind": "bearing", "designation": "6204"},
+              "x": 0, "y": 0, "z": 8},
+             {"label": "bearing 6204 (far)",
+              "spec": {"kind": "bearing", "designation": "6204"},
+              "x": 0, "y": 0, "z": 68},
+             {"label": "gear m1.5 z36 bore20",
+              "spec": {"kind": "gear", "module": 1.5, "teeth": 36,
+                       "pressure_angle_deg": 20.0, "face_width": 15.0,
+                       "bore": 20.0, "keyway": False},
+              "x": 0, "y": 0, "z": 45},
+         ]}},
+        {"label": "T-slot gantry post (2× 4040)",
+         "note": "vertical post 300 + horizontal arm 400",
+         "spec": {"kind": "assembly", "items": [
+             {"label": "post 4040×300",
+              "spec": {"kind": "tslot", "size": 4040, "length": 300, "center_bore": 0},
+              "x": 0, "y": 0, "z": 0},
+             {"label": "arm 4040×400",
+              "spec": {"kind": "tslot", "size": 4040, "length": 400, "center_bore": 0},
+              "x": 0, "y": 0, "z": 320, "ry": 90},
+         ]}},
+        {"label": "Tr10×2 lead screw",
+         "note": "trapezoidal lead-screw thread (ISO 2904 form)",
+         "spec": {"kind": "thread", "size": "M10", "length": 120,
+                  "profile": "trapezoidal", "left_hand": False}},
+    ]
+
+
+SOURCES = [
+    "ISO 261/262/68-1 (metric threads)", "ISO 898-1 (bolt classes)",
+    "ISO 4014/4017, DIN 931/933 (hex bolts)", "ISO 4032/DIN 934 (nuts)",
+    "DIN 125A (washers)", "ISO 4762/DIN 912 (SHCS)", "DIN 913/914 (set screws)",
+    "DIN 6885-1 (keys & keyways)", "ISO 15 (ball bearing dims)",
+    "AGMA 2001 / ISO 21771 (involute gears)", "ISO 606 (roller chain)",
+    "HTD/T/AT/XL/L/H belt courses", "EN 10034 (IPE)", "EN 10056 (HEA/HEB/UPN/L)",
+    "EN 10219/10210/10220 (RHS/SHS/CHS)", "ISO 2904 (trapezoidal lead screws)",
+]

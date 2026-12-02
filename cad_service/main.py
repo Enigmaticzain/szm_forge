@@ -19,7 +19,7 @@ from __future__ import annotations
 import io
 import json
 import math
-from typing import List, Literal, Optional, Union
+from typing import Any, Dict, List, Literal, Optional, Union
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -150,22 +150,91 @@ class TranslateSpec(BaseModel):
     z: float = 0.0
 
 
+# --- standard-parts library (fasteners, gears, shafts, bearings, springs,
+#     profiles, T-slot) + assemblies -----------------------------------------
+try:  # package context (uvicorn cad_service.main:app)
+    from .standard_parts import (
+        ThreadSpec, FastenerSpec, GearSpec, GearPairSpec, SprocketSpec,
+        PulleySpec, ShaftSpec, SpringSpec, BearingSpec, ProfileSpec, TSlotSpec,
+        STANDARD_SPEC_KINDS, build_standard, CATALOG, SOURCES, _presets,
+    )
+except ImportError:  # flat context (uvicorn main:app inside cad_service/)
+    from standard_parts import (  # type: ignore[no-redef]
+        ThreadSpec, FastenerSpec, GearSpec, GearPairSpec, SprocketSpec,
+        PulleySpec, ShaftSpec, SpringSpec, BearingSpec, ProfileSpec, TSlotSpec,
+        STANDARD_SPEC_KINDS, build_standard, CATALOG, SOURCES, _presets,
+    )
+
+
+class AssemblyItem(BaseModel):
+    """One placed component inside an assembly."""
+
+    label: str = ""
+    spec: "Spec"  # ForwardRef — the union below resolves it after all classes exist
+    x: float = 0.0
+    y: float = 0.0
+    z: float = 0.0
+    rx: float = 0.0  # deg
+    ry: float = 0.0
+    rz: float = 0.0
+
+
+class AssemblySpec(BaseModel):
+    """Compound of placed parts — the kernel's assembly primitive."""
+
+    kind: Literal["assembly"] = "assembly"
+    items: List[AssemblyItem] = Field(..., min_length=1, max_length=64)
+
+
+# Single final Spec union — must come AFTER every class that forward-references
+# "Spec" (booleans, patterns, translates, assembly items) so the deferred
+# forward refs resolve against the complete member list, not a stale prefix.
+# ---------------------------------------------------------------------------
 Spec = Union[
     BoxSpec, CylinderSpec, SphereSpec, TubeSpec, SketchSpec,
     BooleanSpec, RevolveSpec, PatternSpec, TranslateSpec,
+    ThreadSpec, FastenerSpec, GearSpec, GearPairSpec, SprocketSpec,
+    PulleySpec, ShaftSpec, SpringSpec, BearingSpec, ProfileSpec, TSlotSpec,
+    AssemblySpec,
 ]
 BooleanSpec.model_rebuild()
 PatternSpec.model_rebuild()
 TranslateSpec.model_rebuild()
-Spec = Union[
-    BoxSpec, CylinderSpec, SphereSpec, TubeSpec, SketchSpec,
-    BooleanSpec, RevolveSpec, PatternSpec, TranslateSpec,
-]
+AssemblyItem.model_rebuild()
+AssemblySpec.model_rebuild()
 
 
 class MassPropertiesRequest(BaseModel):
     spec: Spec
     density_kg_m3: Optional[float] = None
+
+
+class StandardPartRequest(BaseModel):
+    part: str = Field(..., min_length=2)
+    params: Dict[str, Any] = Field(default_factory=dict)
+
+
+class AssemblyReportRequest(BaseModel):
+    """Compute per-item and total mass properties for an assembly spec."""
+
+    spec: AssemblySpec
+    density_kg_m3: Optional[float] = Field(default=None, gt=0, le=25000,
+                                            description="default density for items without override")
+    item_densities: List["_ItemDensity"] = Field(
+        default_factory=list,
+        description="per-item density overrides, matched by index or label",
+    )
+
+
+class _ItemDensity(BaseModel):
+    """Density override for one assembly item (label or index)."""
+
+    label: Optional[str] = None
+    index: Optional[int] = None
+    density_kg_m3: float = Field(gt=0, le=25000)
+
+
+AssemblyReportRequest.model_rebuild()
 
 
 class ExportRequest(BaseModel):
@@ -275,6 +344,20 @@ def _build_mesh(spec: Spec) -> trimesh.Trimesh:
             return trimesh.boolean.difference([base, tool], engine="manifold")
         except Exception as exc:  # noqa: BLE001
             raise HTTPException(status_code=422, detail=f"pattern cut error: {exc}") from exc
+    if isinstance(spec, AssemblySpec):
+        meshes = []
+        for it in spec.items:
+            m = _build_mesh(it.spec)
+            tf = (
+                trimesh.transformations.translation_matrix([float(it.x), float(it.y), float(it.z)])
+                @ trimesh.transformations.rotation_matrix(math.radians(it.rz), [0, 0, 1])
+                @ trimesh.transformations.rotation_matrix(math.radians(it.ry), [0, 1, 0])
+                @ trimesh.transformations.rotation_matrix(math.radians(it.rx), [1, 0, 0])
+            )
+            meshes.append(m.apply_transform(tf))
+        return trimesh.util.concatenate(meshes)
+    if isinstance(spec, STANDARD_SPEC_KINDS):
+        return build_standard(spec)[0]
     raise HTTPException(status_code=400, detail="unknown spec kind")
 
 
@@ -331,6 +414,124 @@ def health():
         "detail": _KERNEL_DETAIL,
         "step_capable": STEP_CAPABLE,
         "units": "mm",
+        "standard_parts": sum(len(v) for v in CATALOG.values()),
+    }
+
+
+# ---------------------------------------------------------------------------
+# Standard-parts library routes
+# ---------------------------------------------------------------------------
+
+_PART_INDEX: Dict[str, Dict[str, Any]] = {
+    entry["part"]: entry for entries in CATALOG.values() for entry in entries
+}
+_SPEC_CLASS_BY_KIND = {
+    "thread": ThreadSpec, "fastener": FastenerSpec, "gear": GearSpec,
+    "gear_pair": GearPairSpec, "sprocket": SprocketSpec, "pulley": PulleySpec,
+    "shaft": ShaftSpec, "spring": SpringSpec, "bearing": BearingSpec,
+    "profile": ProfileSpec, "tslot": TSlotSpec,
+}
+
+
+@app.get("/cad/standard-parts")
+def standard_parts_catalog():
+    """Schema-driven catalog (categories → parts → params) + machine presets."""
+    return {"catalog": CATALOG, "presets": _presets(), "sources": SOURCES}
+
+
+@app.post("/cad/standard-part")
+def standard_part_build(req: StandardPartRequest):
+    """Validate params against the catalog, build the spec, verify it meshes,
+    and return {spec, computed} so the workbench can drop it into the scene."""
+    entry = _PART_INDEX.get(req.part)
+    if not entry:
+        raise HTTPException(404, f"unknown part '{req.part}'")
+    kind = entry["spec_kind"]
+    cls = _SPEC_CLASS_BY_KIND.get(kind)
+    if cls is None:
+        raise HTTPException(500, f"no spec class for kind '{kind}'")
+    allowed = {p["key"] for p in entry["params"]}
+    params = {k: v for k, v in req.params.items() if k in allowed}
+    try:
+        spec = cls(kind=kind, part=req.part if kind == "fastener" else None, **params) \
+            if kind == "fastener" else cls(kind=kind, **params)
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(422, f"invalid parameters: {exc}") from exc
+    try:
+        mesh, computed = build_standard(spec)
+    except HTTPException:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(422, f"build failed: {type(exc).__name__}: {exc}") from exc
+    lo, hi = mesh.bounds
+    return {
+        "status": "success",
+        "part": req.part,
+        "spec": spec.model_dump(mode="json"),
+        "computed": computed,
+        "mesh_stats": {
+            "triangles": int(len(mesh.faces)),
+            "watertight": bool(mesh.is_watertight),
+            "bbox_mm": {"min": [round(float(v), 2) for v in lo],
+                        "max": [round(float(v), 2) for v in hi]},
+        },
+    }
+
+
+@app.post("/cad/assembly-report")
+def assembly_report(req: AssemblyReportRequest):
+    """Per-item mass properties + total mass + BOM rows for an assembly."""
+    density = req.density_kg_m3 or 7850.0  # default: structural steel
+    # per-item overrides: label match wins over index match; fall back to the
+    # assembly default density.
+    by_index = {d.index: d.density_kg_m3 for d in req.item_densities if d.index is not None}
+    by_label = {d.label: d.density_kg_m3 for d in req.item_densities if d.label}
+    items_out = []
+    total_volume = 0.0
+    total_mass = 0.0
+    for idx, it in enumerate(req.spec.items):
+        try:
+            mesh = _build_mesh(it.spec)
+        except HTTPException:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            raise HTTPException(422, f"item {idx} ({it.label or 'unlabelled'}) failed: {exc}") from exc
+        mp = mesh.mass_properties
+        vol = float(mp["volume"])
+        com_local = np.asarray(mp["center_mass"], dtype=float)
+        tf = (
+            trimesh.transformations.translation_matrix([it.x, it.y, it.z])
+            @ trimesh.transformations.rotation_matrix(math.radians(it.rz), [0, 0, 1])
+            @ trimesh.transformations.rotation_matrix(math.radians(it.ry), [0, 1, 0])
+            @ trimesh.transformations.rotation_matrix(math.radians(it.rx), [1, 0, 0])
+        )
+        com = (tf[:3, :3] @ com_local) + tf[:3, 3]
+        item_density = by_label.get(it.label, by_index.get(idx, density))
+        mass = vol * 1e-9 * item_density if item_density else None
+        total_volume += vol
+        if mass:
+            total_mass += mass
+        lo, hi = mesh.bounds
+        items_out.append({
+            "index": idx,
+            "label": it.label or f"item-{idx}",
+            "volume_mm3": round(vol, 2),
+            "density_kg_m3": item_density,
+            "mass_kg": round(mass, 4) if mass else None,
+            "center_of_mass_mm": [round(float(c), 2) for c in com],
+            "bbox_size_mm": [round(float(hi[i] - lo[i]), 2) for i in range(3)],
+            "triangles": int(len(mesh.faces)),
+        })
+    return {
+        "status": "success",
+        "density_kg_m3": req.density_kg_m3,  # None = default (steel) applied
+        "items": items_out,
+        "total": {
+            "count": len(items_out),
+            "volume_mm3": round(total_volume, 2),
+            "mass_kg": round(total_mass, 4) if total_mass else None,
+            "note": "volumes summed without overlap correction — run /cad/interference per pair for clash checks",
+        },
     }
 
 
