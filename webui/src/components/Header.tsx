@@ -15,6 +15,7 @@ const views = [
   { id: 'knowledge', label: 'KNOWLEDGE', icon: '🧠' },
   { id: 'assemblies', label: 'ASSEMBLIES', icon: '🧩' },
   { id: 'settings', label: 'SETTINGS', icon: '⚙' },
+  { id: 'ml-labs', label: 'ML LABS', icon: '🧬' },
   { id: 'stress', label: 'FEA ANALYSIS', icon: '◆' },
   { id: 'thermal', label: 'THERMAL', icon: '◈' },
   { id: 'electrical', label: 'ELECTRICAL', icon: '⚡' },

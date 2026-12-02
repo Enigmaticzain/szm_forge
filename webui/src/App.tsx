@@ -16,6 +16,7 @@ import CadWorkbench from './components/CadWorkbench';
 import KnowledgeBaseView from './components/KnowledgeBaseView';
 import AssemblyBomView from './components/AssemblyBomView';
 import SettingsView from './components/SettingsView';
+import MLLabsView from './components/MLLabsView';
 import LoadingScreen from './components/LoadingScreen';
 import { useSimulationData } from './hooks/useSimulationData';
 
@@ -131,6 +132,9 @@ export default function App() {
 
       case 'settings':
         return <SettingsView />;
+
+      case 'ml-labs':
+        return <MLLabsView />;
       
       default:
         return <OverviewDashboard sensors={sensors} simulationTime={simulationTime} />;

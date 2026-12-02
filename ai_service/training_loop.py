@@ -187,7 +187,18 @@ class TrainingDataset:
         return [ep for ep in self.episodes if ep.success]
 
     def export_to_json(self, filepath: str):
-        """Export training data to JSON"""
+        """Export training data to JSON (numpy-safe)."""
+        def _json_default(obj):
+            if isinstance(obj, np.bool_):
+                return bool(obj)
+            if isinstance(obj, np.integer):
+                return int(obj)
+            if isinstance(obj, np.floating):
+                return float(obj)
+            if isinstance(obj, np.ndarray):
+                return obj.tolist()
+            return str(obj)
+
         export_data = {
             "name": self.name,
             "total_episodes": len(self.episodes),
@@ -195,7 +206,7 @@ class TrainingDataset:
             "episodes": [ep.to_dict() for ep in self.episodes[-100:]]  # Last 100
         }
         with open(filepath, 'w') as f:
-            json.dump(export_data, f, indent=2)
+            json.dump(export_data, f, indent=2, default=_json_default)
         logger.info(f"Exported training data to {filepath}")
 
     def __repr__(self) -> str:

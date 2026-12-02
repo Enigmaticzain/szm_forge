@@ -447,7 +447,17 @@ class SZMForgeAIService:
         Supported sources: patent, paper, standard, datasheet, failure_analysis
         """
         try:
-            source = SourceType[source_type.upper()]
+            # Resolve by enum VALUE first ('paper'), then by NAME ('TECHNICAL_PAPER')
+            try:
+                source = SourceType(str(source_type).strip().lower())
+            except ValueError:
+                try:
+                    source = SourceType[str(source_type).strip().upper()]
+                except KeyError:
+                    return {
+                        "error": f"Unsupported source_type '{source_type}'. "
+                        f"Valid types: {[t.value for t in SourceType]}"
+                    }
             
             if source == SourceType.PATENT:
                 doc = self.data_pipeline.ingest_patent(
@@ -1136,6 +1146,8 @@ async def ingest_data(request: DataIngestionRequest):
         content=request.content,
         metadata=request.metadata
     )
+    if isinstance(result, dict) and result.get("error"):
+        raise HTTPException(status_code=400, detail=result["error"])
     return result
 
 @app.get("/api/corpus/stats")
