@@ -19,6 +19,7 @@ const views = [
   { id: 'stress', label: 'FEA ANALYSIS', icon: '◆' },
   { id: 'thermal', label: 'THERMAL', icon: '◈' },
   { id: 'electrical', label: 'ELECTRICAL', icon: '⚡' },
+  { id: 'electrical-lab', label: 'E-LAB', icon: '📐' },
   { id: 'circuit-designer', label: 'CIRCUIT CAD', icon: '🔲' },
   { id: 'digital-twin', label: 'DIGITAL TWIN', icon: '◎' },
   { id: 'manufacturing', label: 'MANUFACTURING', icon: '⚙' },

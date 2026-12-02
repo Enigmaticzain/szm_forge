@@ -13,6 +13,7 @@ import ElectricalView from './components/ElectricalView';
 import CircuitDesigner from './components/CircuitDesigner';
 import ChemistryLabView from './components/ChemistryLabView';
 import MechanicalView from './components/MechanicalView';
+import ElectricalWorkbench from './components/ElectricalWorkbench';
 import CadWorkbench from './components/CadWorkbench';
 import KnowledgeBaseView from './components/KnowledgeBaseView';
 import AssemblyBomView from './components/AssemblyBomView';
@@ -109,6 +110,9 @@ export default function App() {
       
       case 'electrical':
         return <ElectricalView />;
+
+      case 'electrical-lab':
+        return <ElectricalWorkbench />;
       
       case 'circuit-designer':
         return <CircuitDesigner />;

@@ -2655,6 +2655,7 @@ const AI_PROXY_PREFIXES = [
   '/api/corpus/',
   '/api/chemistry/',
   '/api/mechanical/',
+  '/api/electrical/',
 ];
 const AI_PROXY_EXACT = ['/api/batch-simulate', '/api/estimate-materials', '/api/ingest-data'];
 
