@@ -31,6 +31,7 @@ from material_synthesis import MaterialSynthesisEngine
 from benchmarking import AIBenchmarker
 from sandbox import EvolutionSandbox
 from auth.auth_routes import router as auth_router
+from chemistry_endpoints import router as chemistry_router
 from ai.llm_provider import (
     generate as llm_generate,
     provider_status as llm_provider_status,
@@ -700,6 +701,7 @@ app.add_middleware(
 )
 
 app.include_router(auth_router)
+app.include_router(chemistry_router)
 
 # Initialize services
 szm_ai = SZMForgeAIService()  # New integrated AI service
