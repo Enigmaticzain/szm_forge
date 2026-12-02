@@ -23,6 +23,7 @@ const views = [
   { id: 'digital-twin', label: 'DIGITAL TWIN', icon: '◎' },
   { id: 'manufacturing', label: 'MANUFACTURING', icon: '⚙' },
   { id: 'chemistry-lab', label: 'CHEMISTRY LAB', icon: '🧪' },
+  { id: 'mechanical', label: 'MECHANICAL', icon: '🔩' },
 ];
 
 export default function Header({
