@@ -1180,12 +1180,15 @@ def build_tslot(size: int, length: float, center_bore: float):
         raise HTTPException(422, f"size must be one of {sorted(T_SLOT)}")
     if length <= 0 or length > 3000:
         raise HTTPException(422, "length 1..3000 mm")
-    a = float(size)
+    # size codes are profile sides in hundredths of mm (4040 -> 40 mm), NOT mm
+    a = float(size // 100)
     w = T_SLOT[size]
     poly = Polygon([(-a / 2, -a / 2), (a / 2, -a / 2), (a / 2, a / 2), (-a / 2, a / 2)])
     opening_d = 0.16 * a
-    cavity_d = 0.17 * a
-    cavity_w = 1.9 * w
+    cavity_d = 0.12 * a
+    # cavity must stay narrower than the central core it borders, or the
+    # four-face cuts would slice the corner blocks free (MultiPolygon -> core only)
+    cavity_w = min(1.5 * w, 2.0 * (a / 2 - opening_d - cavity_d - 0.5))
     for rot in (0, 90, 180, 270):
         rad = math.radians(rot)
 
@@ -1210,11 +1213,11 @@ def build_tslot(size: int, length: float, center_bore: float):
     else:
         props = _poly_moments(_ccw(ext))
     meta = {
-        "size": f"{size}x{size}", "slot_width_mm": w, "length_mm": length,
+        "size": f"{size}x{size}", "profile_mm": a, "slot_width_mm": w, "length_mm": length,
         "center_bore_mm": center_bore, "area_mm2": round(props["A"], 2),
         "mass_kg_per_m_alu": round(props["A"] * 2.7e-3, 3),
-        "note": "generic T-slot (aluminium density 2.7 g/cm3 used for mass) — "
-                "check extruder datasheet for slot geometry",
+        "note": "generic solid-web T-slot approximation (aluminium 2.7 g/cm3) — "
+                "real extrusions are hollow and ~2-3x lighter; check datasheet",
         "source": "generic T-slot extrusion practice",
     }
     return mesh, meta
