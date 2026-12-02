@@ -120,6 +120,11 @@ const CHAINS: { match: string; to: string; key: string; factor?: number; hint: s
   { match: 'Torque T', to: 'gear-drive', key: 'torque', hint: 'T into gear' },
   { match: 'Torque T', to: 'shaft-key', key: 'torque', hint: 'T into key' },
   { match: 'Pump shaft power', to: 'shaft-torsion', key: 'power', hint: 'kW into shaft' },
+  { match: 'Area', to: 'buckling-euler', key: 'area', factor: 0.01, hint: 'A (mm²→cm²) into buckling' },
+  { match: 'Critical (Euler) load', to: 'column-inelastic', key: 'load', hint: 'Pcr as applied load (SF check)' },
+  { match: 'Critical load Pcr', to: 'column-inelastic', key: 'load', hint: 'Pcr as applied load (SF check)' },
+  { match: 'Bending stress σF (pinion)', to: 'von-mises', key: 'sx', hint: 'σF into von Mises' },
+  { match: 'Torque to raise', to: 'servo-inertia', key: 'friction_torque', hint: 'screw torque into servo' },
 ];
 
 // Working presets per calculator
@@ -230,7 +235,48 @@ const PRESETS: Record<string, { label: string; params: Record<string, unknown> }
   'fluid-properties': [
     { label: 'Water 25 °C', params: { fluid: 'Water', temperature: 25, pressure: 1.013 } },
     { label: 'R410A suction', params: { fluid: 'R410A', temperature: 7, pressure: 8 } },
-    { label: 'Steam 200 °C', params: { fluid: 'Steam', temperature: 200, pressure: 16 } },
+    { label: 'Steam 300 °C', params: { fluid: 'Steam', temperature: 300, pressure: 16 } },
+  ],
+  'tolerance-fit': [
+    { label: '⌀30 H7/g6 bearing seat', params: { nominal: 30, hole_grade: 'H7', shaft_class: 'g6' } },
+    { label: '⌀40 H7/k6 locational', params: { nominal: 40, hole_grade: 'H7', shaft_class: 'k6' } },
+    { label: '⌀25 H7/p6 press fit', params: { nominal: 25, hole_grade: 'H7', shaft_class: 'p6' } },
+  ],
+  'interference-fit': [
+    { label: 'Bearing 6204 on ⌀20 shaft', params: { diameter: 20, interference: 0.015, fit_length: 14, hub_od: 47, yield: 340 } },
+    { label: 'Gear on ⌀40 shaft', params: { diameter: 40, interference: 0.040, fit_length: 50, hub_od: 90, yield: 355 } },
+  ],
+  'gear-rating': [
+    { label: 'm2 z17/51 reducer', params: { module: 2, teeth_pinion: 17, teeth_gear: 51, face_width: 20, rpm_pinion: 1450, power: 3, quality: 'cut' } },
+    { label: 'm3 z20/z60 heavy', params: { module: 3, teeth_pinion: 20, teeth_gear: 60, face_width: 30, rpm_pinion: 960, power: 7.5, quality: 'hobbed' } },
+  ],
+  'screw-drive': [
+    { label: 'Ball screw ⌀20×10, 800 mm', params: { screw_type: 'ball', thrust: 2, lead: 10, pitch_diameter: 20, length: 800, rpm: 600, end_support: 'fixed_supported' } },
+    { label: 'Tr16×4 vertical axis', params: { screw_type: 'trapezoidal', thrust: 3, lead: 4, pitch_diameter: 16, length: 1000, rpm: 300, end_support: 'fixed_supported', friction: 15 } },
+  ],
+  'chain-drive': [
+    { label: 'Conveyor 4 kW 1450 rpm', params: { power: 4, rpm_driver: 1450, teeth_driver: 19, teeth_driven: 57, center_distance: 500 } },
+    { label: 'Light 0.75 kW timing-ish', params: { power: 0.75, rpm_driver: 1400, teeth_driver: 17, teeth_driven: 34, center_distance: 250 } },
+  ],
+  'linear-guide': [
+    { label: 'HSR20 block, 40 kg axis', params: { dynamic_rating: 22, static_rating: 35, equivalent_load: 2.5, stroke: 300, cycles_per_hour: 600 } },
+    { label: 'Heavy roller guide', params: { dynamic_rating: 100, static_rating: 200, equivalent_load: 20, rolling_element: 'roller', stroke: 500, cycles_per_hour: 300 } },
+  ],
+  'servo-inertia': [
+    { label: 'Ball screw axis 40 kg', params: { motor_inertia: 0.3, load_inertia: 8, gear_ratio: 3, moving_mass: 40, screw_lead: 10, stroke: 200, rated_torque: 1.27 } },
+    { label: 'Direct-drive rotary', params: { motor_inertia: 0.9, load_inertia: 120, gear_ratio: 1, stroke: 0, screw_lead: 0, target_rpm: 1500, rated_torque: 2.4 } },
+  ],
+  'column-inelastic': [
+    { label: 'S235 column 3 m pinned', params: { youngs: 210, yield: 235, area: 20, gyration: 25, length: 3, end_factor: '1.0', load: 120 } },
+    { label: 'Short stub (Johnson)', params: { youngs: 210, yield: 355, area: 50, gyration: 40, length: 0.8, end_factor: '0.5', load: 800 } },
+  ],
+  'bend-force': [
+    { label: 'Mild steel 2 mm × 1 m', params: { ultimate: 400, thickness: 2, bend_length: 1000 } },
+    { label: 'Stainless 3 mm × 2 m', params: { ultimate: 700, thickness: 3, bend_length: 2000 } },
+  ],
+  'punch-shear': [
+    { label: '⌀20 hole in 3 mm plate', params: { ultimate: 400, thickness: 3, cut_perimeter: 63, punch_diameter: 20 } },
+    { label: '100 mm profile cut 5 mm', params: { ultimate: 500, thickness: 5, cut_perimeter: 400, punch_diameter: 25 } },
   ],
 };
 

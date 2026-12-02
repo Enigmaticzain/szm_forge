@@ -1086,6 +1086,623 @@ def _solve_fluid_properties(p: Dict[str, Any]) -> Dict[str, Any]:
     return {"outputs": outputs, "notes": notes}
 
 
+# ---------------------------------------------------------------------------
+# Depth-pass solvers (2026-12): column inelastic, gear rating, screw drives,
+# chain drives, linear guides, bending/punching, servo inertia, fits.
+# ---------------------------------------------------------------------------
+
+# IT grades per ISO 286-1, µm, for nominal-size bands (mm): 1-3 … 400-500
+_IT_BANDS = [1, 3, 6, 10, 18, 30, 50, 80, 120, 180, 250, 315, 400, 500]
+_IT_GRADES: Dict[str, List[int]] = {
+    "5":  [4, 5, 6, 8, 9, 11, 13, 15, 18, 20, 23, 25, 27, 32],
+    "6":  [6, 8, 9, 11, 13, 16, 19, 22, 25, 29, 32, 36, 40, 45],
+    "7":  [10, 12, 15, 18, 21, 25, 30, 35, 40, 46, 52, 57, 63, 70],
+    "8":  [14, 18, 22, 27, 33, 39, 46, 54, 63, 72, 81, 89, 97, 105],
+    "9":  [25, 30, 36, 43, 52, 62, 74, 87, 100, 115, 130, 140, 155, 165],
+    "11": [60, 75, 90, 110, 130, 160, 190, 220, 250, 290, 320, 360, 400, 440],
+    "12": [100, 120, 150, 180, 210, 250, 300, 350, 400, 460, 520, 570, 630, 690],
+}
+# shaft fundamental deviations in µm per band: (es, ei) — None = derived
+_SHAFT_DEV: Dict[str, tuple] = {
+    "f":  ([-6, -10, -13, -16, -20, -25, -30, -36, -43, -50, -56, -62, -68], None),
+    "g":  ([-2, -4, -5, -6, -7, -9, -10, -12, -14, -15, -17, -18, -20], None),
+    "h":  ([0] * 13, None),
+    "js": None,  # ±IT/2 both ways
+    "k":  (None, [0, 1, 1, 2, 2, 2, 2, 3, 3, 4, 4, 4, 4, 4]),
+    "m":  (None, [2, 4, 6, 7, 8, 9, 11, 13, 15, 17, 18, 20, 21, 21]),
+    "n":  (None, [4, 8, 10, 12, 15, 17, 20, 23, 27, 31, 34, 37, 40, 41]),
+    "p":  (None, [6, 12, 15, 18, 22, 26, 32, 37, 43, 48, 55, 60, 66, 66]),
+    "r":  (None, [10, 15, 19, 23, 28, 34, 41, 51, 63, 72, 80, 88, 95, 95]),
+    "s":  (None, [14, 19, 23, 28, 35, 43, 53, 71, 91, 109, 128, 148, 168, 168]),
+}
+_FIT_USE = {
+    "h": "sliding/locational precision fit — free assembly, no play",
+    "g": "precision running fit — oiled bearings, precision spindles",
+    "js": "centering transition fit — location with easy assembly",
+    "k": "locational transition fit — light press or hand press",
+    "m": "interference for tight location — light press fit",
+    "n": "light press fit — permanent location, light interference",
+    "p": "press fit — permanent, needs arbor press",
+    "r": "medium drive/interference fit — heavy press or shrink",
+    "s": "heavy interference fit — shrink fit / press for heavy loads",
+    "f": "running clearance fit — free rotation, guided bearings",
+}
+
+
+def _it_um(grade: str, d_nom: float) -> int:
+    for i in range(len(_IT_BANDS) - 1):
+        if _IT_BANDS[i] < d_nom <= _IT_BANDS[i + 1]:
+            return _IT_GRADES[grade][i]
+    raise HTTPException(status_code=400, detail="nominal size must be 1–500 mm")
+
+
+def _solve_tolerance_fit(p: Dict[str, Any]) -> Dict[str, Any]:
+    d_nom = _f(p, "nominal")
+    hole_grade = str(p.get("hole_grade", "H7"))
+    shaft_cls = str(p.get("shaft_class", "h6"))
+    if not hole_grade.upper().startswith("H") or hole_grade[1:] not in _IT_GRADES:
+        raise HTTPException(status_code=400, detail="hole class must be H5…H12 (H-basis system)")
+    it_h = _it_um(hole_grade[1:], d_nom)
+    it_s = _it_um(shaft_cls[-1], d_nom)
+    dev = _SHAFT_DEV.get(shaft_cls[0].lower())
+    if dev is None and shaft_cls[0].lower() != "js":
+        raise HTTPException(status_code=400, detail=f"shaft class '{shaft_cls}' not supported")
+
+    def um2mm(v: float) -> float:
+        return round(v / 1000.0, 4)
+
+    # hole limits (H basis): EI = 0, ES = +IT
+    hole_min, hole_max = 0.0, um2mm(it_h)
+    # shaft limits
+    bi = next(i for i in range(len(_IT_BANDS) - 1) if _IT_BANDS[i] < d_nom <= _IT_BANDS[i + 1])
+    if shaft_cls[0].lower() == "js":
+        shaft_min = um2mm(-it_s / 2)
+        shaft_max = um2mm(it_s / 2)
+    else:
+        es_list, ei_list = _SHAFT_DEV[shaft_cls[0].lower()]
+        if es_list is not None:  # f, g, h — es given, ei = es − IT
+            es = es_list[bi]
+            ei = es - it_s
+        else:
+            ei = ei_list[bi]
+            es = ei + it_s
+        shaft_min, shaft_max = um2mm(ei), um2mm(es)
+
+    c_min = hole_min - shaft_max   # mm
+    c_max = hole_max - shaft_min
+    if c_min > 0:
+        fit = "CLEARANCE fit"
+    elif c_max < 0:
+        fit = "INTERFERENCE (press/shrink) fit"
+    else:
+        fit = "TRANSITION fit"
+    c_mean = (c_min + c_max) / 2
+
+    outputs = [
+        _out("Hole limits", f"{d_nom + hole_min:.4f} … {d_nom + hole_max:.4f}", "mm",
+             f"⌀{d_nom:g} {hole_grade} — EI = 0, ES = +{it_h} µm"),
+        _out("Shaft limits", f"{d_nom + shaft_min:.4f} … {d_nom + shaft_max:.4f}", "mm",
+             f"{shaft_cls} — IT{shaft_cls[-1]} = {it_s} µm"),
+        _out("Min clearance (+)/interference (−)", um2mm(c_min * 1000) if c_min >= 0 else -um2mm(-c_min * 1000), "mm",
+             f"{c_min*1000:.0f} µm" if c_min >= 0 else f"{c_min*1000:.0f} µm interference"),
+        _out("Max clearance (+)/interference (−)", um2mm(c_max * 1000) if c_max >= 0 else -um2mm(-c_max * 1000), "mm",
+             f"{c_max*1000:.0f} µm" if c_max >= 0 else f"{c_max*1000:.0f} µm interference"),
+        _out("Mean fit", um2mm(c_mean * 1000), "mm", f"{c_mean*1000:.0f} µm"),
+        _out("Fit type", fit, "", _FIT_USE.get(shaft_cls[0].lower(), "")),
+    ]
+    notes = [
+        "ISO 286-1 IT grades & fundamental deviations (H-basis hole system).",
+        "Cross-check with /api/cad interference & the CAD standard-parts bore sizes.",
+    ]
+    return {"outputs": outputs, "notes": notes}
+
+
+def _solve_interference_fit(p: Dict[str, Any]) -> Dict[str, Any]:
+    d = _f(p, "diameter")            # mm — nominal fit diameter
+    delta = _f(p, "interference")    # mm — diametral interference
+    L = _f(p, "fit_length")          # mm
+    hub_od = _f(p, "hub_od") if "hub_od" in p else 0.0   # mm; 0 = thick hub (D→∞)
+    E_h = _f(p, "youngs_hub") * GPA if "youngs_hub" in p else 200e9
+    E_s = _f(p, "youngs_shaft") * GPA if "youngs_shaft" in p else 200e9
+    nu_h = _f(p, "poissons_hub") if "poissons_hub" in p else 0.30
+    nu_s = _f(p, "poissons_shaft") if "poissons_shaft" in p else 0.30
+    alpha = _f(p, "cte") * 1e-6 if "cte" in p else 11.5e-6
+    mu = _f(p, "friction") if "friction" in p else 0.12
+    sy = _f(p, "yield") if "yield" in p else None        # MPa
+
+    r = d / 2 * 1e-3
+    # hub (thick cylinder, internal pressure p): (1/E)((D²+d²)/(D²−d²) + ν)
+    if hub_od > d * 1.05:
+        Do = hub_od / 2 * 1e-3
+        c_hub = (1 / E_h) * ((Do ** 2 + r ** 2) / (Do ** 2 - r ** 2) + nu_h)
+    else:
+        c_hub = (1 / E_h) * (1 + nu_h)   # D → ∞
+    c_shaft = (1 / E_s) * (1 - nu_s)     # solid shaft
+    # diametral interference δ = 2r·p·(c_hub + c_shaft)
+    press = delta * 1e-3 / (2 * r * (c_hub + c_shaft))   # Pa
+    press_mpa = press / 1e6
+    if hub_od > d * 1.05:
+        sigma_hub = press * (Do ** 2 + r ** 2) / (Do ** 2 - r ** 2) / 1e6   # Lamé, bore
+    else:
+        sigma_hub = press_mpa   # D → ∞ limit: σθ(bore) = p·(D²+d²)/(D²−d²) → p
+    torque = mu * press_mpa * math.pi * d * L * (d / 2) / 1e3  # N·m (p in N/mm²)
+    axial = mu * press_mpa * math.pi * d * L / 1e3             # kN
+    dT = delta / (alpha * d)                                 # K to slip-fit (δ = α·ΔT·d)
+
+    outputs = [
+        _out("Contact pressure p", _num(press_mpa, 2), "MPa", "Lamé thick-cylinder shrink-fit theory"),
+        _out("Hub hoop stress at bore", _num(sigma_hub, 1), "MPa", "tangential (tensile)"),
+        _out("Transmissible torque", _num(torque, 1), "N·m", f"µ = {mu}"),
+        _out("Axial push-out force", _num(axial, 1), "kN"),
+        _out("Assembly ΔT (slip fit)", _num(dT, 1), "K", "heat hub or cool shaft — α of the mating pair"),
+    ]
+    if sy:
+        sf = sy / sigma_hub if sigma_hub else None
+        outputs.append(_out("Hub yield safety factor", _num(sf, 2), "", "SAFE" if sf and sf >= 1.5 else "CHECK — yielding risk"))
+    if press_mpa > 60:
+        outputs.append(_out("Warning", "contact pressure > 60 MPa — verify hub yielding & FEA", "", ""))
+    notes = [
+        "δ = 2r·p·[(1/E_h)((D²+d²)/(D²−d²)+ν) + (1/E_s)(1−ν)] — solid shaft, thick hub.",
+        "µ ≈ 0.08–0.15 steel/steel dry; press forces need ~1.3·µ·p·π·d·L plus seating allowance.",
+    ]
+    return {"outputs": outputs, "notes": notes}
+
+
+# Lewis form factor Y, 20° full-depth involute (Machinery's Handbook / viewmold table)
+_LEWIS_Y20 = {10: 0.201, 11: 0.226, 12: 0.245, 13: 0.264, 14: 0.276, 15: 0.289,
+              16: 0.295, 17: 0.302, 18: 0.308, 19: 0.314, 20: 0.320, 22: 0.330,
+              24: 0.337, 26: 0.344, 28: 0.350, 30: 0.356}
+_LEWIS_Y_RACK = 0.484
+
+
+def _lewis_y(z: int) -> float:
+    if z in _LEWIS_Y20:
+        return _LEWIS_Y20[z]
+    if z < 10:
+        raise HTTPException(status_code=400, detail="too few teeth for Lewis rating (min 10)")
+    if z > 30:
+        # smooth extrapolation toward the rack limit Y(∞) = 0.484
+        y30 = _LEWIS_Y20[30]
+        return _LEWIS_Y_RACK - (_LEWIS_Y_RACK - y30) * (30 / z) ** 0.8
+    # linear interpolation between table entries
+    ks = sorted(_LEWIS_Y20)
+    for a, b in zip(ks, ks[1:]):
+        if a < z < b:
+            ta = (z - a) / (b - a)
+            return _LEWIS_Y20[a] + ta * (_LEWIS_Y20[b] - _LEWIS_Y20[a])
+    return _LEWIS_Y20[ks[-1]]
+
+
+def _solve_gear_rating(p: Dict[str, Any]) -> Dict[str, Any]:
+    m = _f(p, "module")                       # mm
+    z1 = int(_f(p, "teeth_pinion"))
+    z2 = int(_f(p, "teeth_gear")) if "teeth_gear" in p else int(_f(p, "teeth_pinion")) * 2
+    b = _f(p, "face_width")                   # mm
+    n1 = _f(p, "rpm_pinion")
+    quality = str(p.get("quality", "cut"))
+    sigma_allow = _f(p, "allowable_bending") if "allowable_bending" in p else 165.0  # MPa
+    sigma_h_allow = _f(p, "allowable_contact") if "allowable_contact" in p else 600.0
+    km = _f(p, "load_factor") if "load_factor" in p else 1.25
+    ko = _f(p, "overload") if "overload" in p else 1.25
+
+    if "torque" in p and p["torque"] not in (None, ""):
+        T1 = _f(p, "torque")                  # N·m
+    elif "power" in p and p["power"] not in (None, ""):
+        T1 = 60 * _f(p, "power") * 1e3 / (2 * math.pi * n1)  # kW → N·m
+    else:
+        raise HTTPException(status_code=400, detail="supply torque (N·m) or power (kW)")
+
+    d1, d2 = m * z1, m * z2
+    v = math.pi * d1 * n1 / 60000             # m/s pitch line velocity
+    Ft = 2 * T1 / (d1 / 1000)                 # N tangential
+    u = z2 / z1
+
+    # Barth velocity factor (SI, m/s)
+    if quality == "cast":
+        kv = (3.05 + v) / 3.05
+    elif quality == "hobbed":
+        kv = math.sqrt(3.56 + v) / math.sqrt(3.56)
+    else:
+        kv = (6.1 + v) / 6.1
+
+    y1, y2 = _lewis_y(z1), _lewis_y(z2)
+    sigma_b1 = Ft * ko * kv * km / (b * m * y1)     # MPa (pinion, weaker Y)
+    sigma_b2 = Ft * ko * kv * km / (b * m * y2)
+    sf_bend = sigma_allow / sigma_b1 if sigma_b1 else None
+
+    # ISO 6336-lite contact: σH = ZE·ZH·√(Ft'·(u+1)/(b·d1·u)), ZE=189.8 √MPa steel
+    ze, zh = 189.8, 2.43
+    ft_dyn = Ft * ko * kv * km
+    sigma_h = ze * zh * math.sqrt(ft_dyn * (u + 1) / (b * d1 * u))
+    sf_contact = sigma_h_allow / sigma_h if sigma_h else None
+
+    sep = Ft * math.tan(math.radians(20))
+    outputs = [
+        _out("Pitch line velocity", _num(v, 3), "m/s", f"z1={z1}, m={m:g}, n={n1:g} rpm"),
+        _out("Tangential tooth load Ft", _num(Ft, 1), "N"),
+        _out("Separating (radial) force", _num(sep, 1), "N", "20° pressure angle"),
+        _out("Dynamic factor Kv (Barth)", _num(kv, 4), "", f"{quality} profile — apply to Ft"),
+        _out("Lewis Y (pinion / gear)", f"{y1:.3f} / {y2:.3f}", "",
+             "20° full-depth table; extrapolated above z30"),
+        _out("Bending stress σF (pinion)", _num(sigma_b1, 2), "MPa", f"allow {sigma_allow:g}"),
+        _out("Bending stress σF (gear)", _num(sigma_b2, 2), "MPa"),
+        _out("Bending safety factor", _num(sf_bend, 3), "",
+             "SAFE ≥1.5? " if sf_bend and sf_bend >= 1.5 else "undersized — increase m, b or quality"),
+        _out("Contact stress σH", _num(sigma_h, 1), "MPa", f"allow {sigma_h_allow:g} (≈0.35–0.45×HB)"),
+        _out("Contact safety factor", _num(sf_contact, 3), "", "pitting check"),
+    ]
+    notes = [
+        "Lewis–Barth bending + ISO 6336-lite contact (preliminary). For certified ratings use AGMA 2101 / ISO 6336-3 with full factors.",
+        "Pinion governs when Y1·[σ]1 < Y2·[σ]2; usually the pinion — compare both stresses.",
+    ]
+    return {"outputs": outputs, "notes": notes}
+
+
+_SCREW_ENDS = {
+    "pinned": ("simply supported–simply supported", 1.0, math.pi),
+    "fixed_supported": ("fixed–simply supported", 0.7, 3.927),
+    "fixed_fixed": ("fixed–fixed", 0.5, 4.730),
+    "fixed_free": ("fixed–free (screw hangs)", 2.0, 1.875),
+}
+
+
+def _solve_screw_drive(p: Dict[str, Any]) -> Dict[str, Any]:
+    mode = str(p.get("screw_type", "ball"))
+    F = _f(p, "thrust") * 1e3              # kN → N
+    lead = _f(p, "lead")                   # mm
+    d2 = _f(p, "pitch_diameter")           # mm — pitch/root diameter for torque
+    d_root = _f(p, "root_diameter") if "root_diameter" in p else d2 * 0.85
+    length = _f(p, "length")               # mm — free screw length
+    n = _f(p, "rpm") if "rpm" in p else 0.0
+    end = str(p.get("end_support", "fixed_supported"))
+    if end not in _SCREW_ENDS:
+        raise HTTPException(status_code=400, detail=f"unknown end support '{end}'")
+    desc, k_buck, beta = _SCREW_ENDS[end]
+
+    # --- torque & efficiency ---
+    if mode == "ball":
+        eta = _f(p, "efficiency") / 100 if "efficiency" in p else 0.90
+        T = F * lead * 1e-3 / (2 * math.pi * eta)     # N·m
+        self_lock = False
+        lowering = T * eta          # overrunning torque the drive must absorb when back-driving
+        eff_str = f"η = {eta*100:.0f}% (ball nut)"
+    else:
+        mu = _f(p, "friction") / 100 if "friction" in p else 0.12   # % → fraction
+        half_angle = math.radians(15.0 if mode == "trapezoidal" else 14.5)
+        mu_eff = mu / math.cos(half_angle)
+        tan_l = lead / (math.pi * d2)
+        lam = math.atan(tan_l)
+        phi = math.atan(mu_eff)
+        T_raise = F * d2 / 2 * 1e-3 * (tan_l + mu_eff) / (1 - mu_eff * tan_l)
+        denom = 1 + mu_eff * tan_l
+        T_lower = F * d2 / 2 * 1e-3 * (mu_eff - tan_l) / denom
+        eta = tan_l * (1 - mu_eff * tan_l) / (mu_eff + tan_l) if (mu_eff + tan_l) else 0.0
+        self_lock = lam < phi
+        T = T_raise
+        lowering = T_lower
+        eff_str = f"η = {eta*100:.1f}% (µ = {mu*100:.0f}%, {mode})"
+
+    v = lead * n / 60000 if n else 0                  # m/s
+    P_motor = F * v / eta / 1e3 if (n and eta) else 0.0   # kW
+
+    # --- critical speed (Euler–Bernoulli whirling, 0.5 safety) ---
+    E, rho = 206e9, 7850.0
+    dr = d_root / 2 * 1e-3
+    Lm = length / 1000
+    omega = beta ** 2 * dr / 2 * math.sqrt(E / rho) / Lm ** 2   # (βL)²√(EI/ρA)/L², √(I/A)=d/4
+    nc = 0.5 * omega * 60 / (2 * math.pi)               # rpm, 0.5 safety
+    dn = d_root * n if n else 0
+
+    # --- buckling (Euler, root diameter) ---
+    I = math.pi * (d_root / 2 * 1e-3) ** 4 / 4
+    p_cr = math.pi ** 2 * E * I / (k_buck * Lm) ** 2   # N
+    buck_sf = p_cr / F if F else None
+
+    outputs = [
+        _out("Lead angle λ", _num(math.degrees(math.atan(lead / (math.pi * d2))), 3), "°"),
+        _out("Efficiency", eff_str, ""),
+        _out("Torque to raise / move", _num(T, 2), "N·m",
+             f"F = {F/1e3:.1f} kN, lead {lead:g} mm"),
+        _out("Torque to lower (overrunning)", _num(lowering, 2), "N·m",
+             "negative = self-locking (needs brake to back-drive)" if lowering is not None and lowering < 0 else ""),
+        _out("Self-locking", "YES" if self_lock else "NO — brake/counterbalance required", "",
+             "λ < friction angle φ" if mode != "ball" else "ball screws are never self-locking"),
+        _out("Linear speed @ n", _num(v, 3) if n else None, "m/s", "" if n else "supply rpm for speed/power"),
+        _out("Motor power (at thrust)", _num(P_motor, 3) if n else None, "kW", "" if n else "supply rpm"),
+        _out("Critical (whirling) speed", _num(nc, 0), "rpm", f"{desc}; 0.5 safety on Euler–Bernoulli"),
+        _out("DN value", _num(dn, 0), "mm·rpm", "nut limit ≈ 70 000 (rolled), ≈ 160 000 (ground)"),
+        _out("Euler buckling load", _num(p_cr / 1e3, 1), "kN", f"{desc}; root ⌀{d_root:g} mm"),
+        _out("Buckling safety factor", _num(buck_sf, 2), "", "≥ 2.5–3 typical for vertical axes"),
+    ]
+    notes = [
+        "Power-screw torque: T = F·(d₂/2)·(tanλ+µ′)/(1−µ′tanλ), µ′ = µ/cos β (Tr 15°, ACME 14.5°); ball: T = F·L/(2πη).",
+        "Critical speed uses the root diameter and half the analytical Euler value — catalogue limits also account for nut mass.",
+    ]
+    return {"outputs": outputs, "notes": notes}
+
+
+# ISO 606 B-series + ANSI chains: pitch mm → (min tensile kN, label)
+_CHAIN_TABLE = [
+    (9.525, 2.24, "06B-1 / ANSI #25"),
+    (12.70, 4.40, "08B-1 / ANSI #40"),
+    (15.875, 7.34, "ANSI #50"),
+    (19.05, 8.85, "12B-1 / ANSI #60"),
+    (25.40, 15.7, "16B-1 / ANSI #80"),
+    (31.75, 25.2, "20B-1 / ANSI #100"),
+    (38.10, 37.2, "24B-1 / ANSI #120"),
+    (44.45, 53.9, "28B / #140"),
+    (50.80, 75.6, "32B-1 / ANSI #160"),
+    (63.50, 123.0, "ANSI #200"),
+    (76.20, 176.0, "ANSI #240"),
+]
+
+
+def _solve_chain_drive(p: Dict[str, Any]) -> Dict[str, Any]:
+    P = _f(p, "power")                       # kW
+    n1 = _f(p, "rpm_driver")
+    z1 = int(_f(p, "teeth_driver"))
+    z2 = int(_f(p, "teeth_driven")) if "teeth_driven" in p else z1 * 2
+    C = _f(p, "center_distance")             # mm
+    sf_app = _f(p, "service_factor") if "service_factor" in p else 1.4
+    sf_tensile = _f(p, "tensile_sf") if "tensile_sf" in p else 8.0
+
+    if z1 < 17:
+        note_z = "z1 < 17 — chordal action & wear accelerate; use ≥ 17 teeth or a smaller pitch"
+    elif z1 > 120:
+        note_z = "z1 > 120 — sprocket wear becomes visible; check ratio and tension"
+    else:
+        note_z = ""
+    ratio = z2 / z1
+    if ratio > 7:
+        note_z = (note_z + "; " if note_z else "") + "ratio > 7 — consider two-stage or reduction gearbox"
+
+    d1 = 9.525  # placeholder, set per selected pitch below
+    # select smallest pitch whose tensile·strands/SF covers design power at its speed
+    Pd = P * sf_app
+    selected = None
+    for pitch, tensile, label in _CHAIN_TABLE:
+        v_try = pitch * z1 * n1 / 60000                  # m/s
+        # preliminary capacity heuristic: tensile(kN)·v(m/s)/SF_tensile, de-rated
+        # for polygonal impact which grows with speed (stand-in for rating curves)
+        cap_kw = tensile * v_try / sf_tensile / (1 + v_try / 20)
+        if cap_kw >= Pd:
+            selected = (pitch, tensile, label, v_try, cap_kw)
+            break
+    if selected is None:
+        raise HTTPException(status_code=400, detail="no chain pitch in table covers this power — reduce load or use poly-V/multi-strand")
+    pitch, tensile, label, v, cap_kw = selected
+    strands = max(1, math.ceil(Pd / cap_kw))
+    cap_total = cap_kw * strands
+
+    d_pitch1 = pitch / math.sin(math.pi / z1)           # pitch diameter mm
+    d_pitch2 = pitch / math.sin(math.pi / z2)
+    n2 = n1 * z1 / z2
+    v_mean = pitch * z1 * n1 / 60000                    # m/s
+    # polygonal (chordal) effect
+    chord_var = (1 / math.cos(math.pi / z1) - 1) * 100  # % speed ripple
+    v_max = v_mean / math.cos(math.pi / z1)
+    articulation_deg = 360 / z1 * n1 / 60               # deg/s articulating at pitch circle
+
+    # chain length in pitches (external-tangent derivation, plus-sign correction)
+    x = C / pitch
+    Lp = 2 * x + (z1 + z2) / 2 + ((z2 - z1) / (2 * math.pi)) ** 2 / x
+    Lp_round = round(Lp / 2) * 2   # even number of pitches (avoid offset link)
+    Ft = 1000 * Pd / v_mean if v_mean else None         # N effective tension
+
+    outputs = [
+        _out("Selected chain", label, "", f"pitch {pitch:g} mm — min tensile {tensile:g} kN"),
+        _out("Strands required", strands, "", f"capacity {cap_total:.2f} kW vs design {Pd:.2f} kW"),
+        _out("Sprocket pitch diameters", f"{d_pitch1:.1f} / {d_pitch2:.1f}", "mm", f"z = {z1}/{z2}"),
+        _out("Chain speed", _num(v_mean, 2), "m/s", "lubrication critical above ~8 m/s"),
+        _out("Output speed", _num(n2, 1), "rpm"),
+        _out("Chordal speed variation", _num(chord_var, 2), "%", f"peak {v_max:.2f} m/s; {articulation_deg:.0f}°/s articulation"),
+        _out("Effective tension Ft", _num(Ft, 0), "N", f"P_design = {Pd:.2f} kW @ {v_mean:.2f} m/s"),
+        _out("Chain length", _num(Lp_round, 1), "pitches", f"= {Lp_round*pitch:.0f} mm; even links (no offset link)"),
+        _out("Tensile safety (static)", _num(tensile * strands / (Ft / 1e3) if Ft else None, 2), "",
+             f"target ≥ {sf_tensile:g} for fatigue life (shock loads 10–13+)"),
+    ]
+    notes = [
+        "Chain length: Lp = 2x + (z1+z2)/2 + ((z2−z1)/2π)²/x with x = C/p (external tangents).",
+        "Preliminary selection by tensile/velocity heuristic — confirm against manufacturer rating curves (peak shock, sprocket teeth, lubrication).",
+    ]
+    if note_z:
+        notes.append(note_z)
+    return {"outputs": outputs, "notes": notes}
+
+
+def _solve_linear_guide(p: Dict[str, Any]) -> Dict[str, Any]:
+    C = _f(p, "dynamic_rating") * 1e3      # kN → N
+    C0 = _f(p, "static_rating") * 1e3 if "static_rating" in p else None
+    P = _f(p, "equivalent_load") * 1e3     # kN → N
+    rolling = str(p.get("rolling_element", "ball"))
+    stroke = _f(p, "stroke") if "stroke" in p else 0.0        # mm
+    cph = _f(p, "cycles_per_hour") if "cycles_per_hour" in p else 0.0
+
+    if rolling == "roller":
+        L_km = (C / P) ** (10 / 3) * 100
+    else:
+        L_km = (C / P) ** 3 * 50
+
+    outputs = [
+        _out("Basic rating life L", _num(L_km, 1), "km", f"({rolling} — ISO 14728/281 form)"),
+    ]
+    if stroke > 0 and cph > 0:
+        km_per_hour = 2 * stroke * cph / 1e6
+        hours = L_km / km_per_hour if km_per_hour else None
+        outputs.append(_out("Life at duty", _num(hours, 0), "hours", f"{2*stroke:.0f} mm/trip, {cph:g} cycles/h"))
+    if C0 and P:
+        fs = C0 / P
+        outputs.append(_out("Static safety factor f_s = C0/P", _num(fs, 2), "",
+                            "≥ 1.5 smooth running; ≥ 2–3 with shock/vibration" if fs < 2 else "adequate for smooth service"))
+    outputs.append(_out("Mean load vs C", _num(P / C * 100, 1), "%", "keep P ≤ C/3 for long life at speed"))
+    notes = [
+        "Ball: L = (C/P)³·50 km; roller: L = (C/P)^10/3·100 km (basic, ISO 14728-1).",
+        "Apply hardness, temperature, contamination & preload factors per catalog for production design.",
+    ]
+    return {"outputs": outputs, "notes": notes}
+
+
+def _solve_bend_force(p: Dict[str, Any]) -> Dict[str, Any]:
+    rm = _f(p, "ultimate")                 # MPa = N/mm² — keep consistent units
+    t = _f(p, "thickness")                 # mm
+    L = _f(p, "bend_length")               # mm
+    k = _f(p, "k_factor") if "k_factor" in p else 1.42
+    v_open = _f(p, "die_opening") if "die_opening" in p and p["die_opening"] not in (None, "") else 0.0
+
+    # recommended V-die for air bending: V ≈ 6–8·t (thin), 8–10·t (thick)
+    v_rec = 8 * t if t < 3 else 10 * t
+    v_use = v_open if v_open > 0 else v_rec
+    F = k * rm * t ** 2 * L / v_use        # N (rm in N/mm², t²·L/V → mm·N/mm²·? = N)
+    F_t = F / 9806.65                      # metric tons-force
+    min_flange = 0.7 * v_use
+
+    outputs = [
+        _out("Air-bend force", _num(F / 1e3, 2), "kN", f"k = {k:g} (≈1.33–1.42 typical)"),
+        _out("Press capacity needed", _num(F_t, 2), "metric tons", f"bend length {L:g} mm"),
+        _out("Force per meter", _num(k * rm * t ** 2 * 1000 / v_use / 9806.65, 2), "tons/m"),
+        _out("Recommended V-die", _num(v_rec, 1), "mm", "V ≈ 8·t (t<3) … 10·t (t≥3)"),
+        _out("Die opening used", _num(v_use, 1), "mm", "user override or recommended"),
+        _out("Minimum flange", _num(min_flange, 1), "mm", "≈ 0.7·V — shorter flanges won't form cleanly"),
+    ]
+    notes = [
+        "F = k·Rm·t²·L/V — free (air) bending; bottoming ≈ 1.5–2× and coining ≈ 3–5× higher (verify with tooling maker).",
+        "Springback grows with Rm/E and t/V — overbend or use coining at the bottom dead point for tight tolerances.",
+    ]
+    return {"outputs": outputs, "notes": notes}
+
+
+def _solve_punch_shear(p: Dict[str, Any]) -> Dict[str, Any]:
+    rm = _f(p, "ultimate")                 # MPa (N/mm²)
+    t = _f(p, "thickness")                 # mm
+    perimeter = _f(p, "cut_perimeter")     # mm — total sheared edge length
+    tau = _f(p, "shear_strength") if "shear_strength" in p and p["shear_strength"] not in (None, "") else 0.7 * rm
+    strip_pct = _f(p, "strip_pct") / 100 if "strip_pct" in p else 0.06
+
+    F = perimeter * t * tau                # N
+    strip = strip_pct * F
+    energy = 0.33 * F * t                  # N·mm → J? N·mm = mJ
+    energy_j = energy / 1000
+
+    outputs = [
+        _out("Punch (shear) force", _num(F / 1e3, 2), "kN", f"τ ≈ {tau:.0f} MPa (0.7·Rm typical)"),
+        _out("Required press capacity", _num(F / 9806.65, 2), "metric tons"),
+        _out("Stripping force", _num(strip / 1e3, 2), "kN", f"{strip_pct*100:.0f}% of punch force (5–10% typical)"),
+        _out("Cut energy per stroke", _num(energy_j, 2), "J", "≈ ⅓·F·t — check flywheel/press energy curve"),
+    ]
+    punch_d = _f(p, "punch_diameter") if "punch_diameter" in p and p["punch_diameter"] not in (None, "") else None
+    if punch_d:
+        stress = F / (math.pi / 4 * punch_d ** 2)
+        outputs.append(_out("Punch compressive stress", _num(stress, 1), "MPa",
+                            f"on ⌀{punch_d:g} mm punch — hardened tool-steel limit ≈ 2500–3000 MPa"))
+    notes = [
+        "F = L·t·τ (τ ≈ 0.7·Rm); shear on the punch (not die) reduces peak force up to 20–30%.",
+        "Clearance per side ≈ 5–8% of t per material — affects force and edge quality.",
+    ]
+    return {"outputs": outputs, "notes": notes}
+
+
+def _solve_servo_inertia(p: Dict[str, Any]) -> Dict[str, Any]:
+    j_motor = _f(p, "motor_inertia") * 1e-4     # kg·cm² → kg·m²
+    j_load = _f(p, "load_inertia") * 1e-4 if "load_inertia" in p else 0.0
+    ratio = _f(p, "gear_ratio") if "gear_ratio" in p else 1.0   # motor:load
+    mass = _f(p, "moving_mass") if "moving_mass" in p else 0.0  # kg (linear axis)
+    lead = _f(p, "screw_lead") if "screw_lead" in p else 0.0    # mm
+    t_acc = _f(p, "time_acc") if "time_acc" in p else 0.1       # s
+    t_const = _f(p, "time_const") if "time_const" in p else 0.4
+    t_dec = _f(p, "time_dec") if "time_dec" in p else 0.1
+    t_dwell = _f(p, "dwell") if "dwell" in p else 0.4
+    t_friction = _f(p, "friction_torque") if "friction_torque" in p else 0.0   # N·m
+    t_rated = _f(p, "rated_torque") if "rated_torque" in p else None
+    stroke = _f(p, "stroke") if "stroke" in p else 0.0           # mm
+
+    j_load_ref = j_load / ratio ** 2
+    j_lin = mass * (lead / 1000 / (2 * math.pi)) ** 2 / ratio ** 2 if (mass and lead) else 0.0
+    j_total = j_motor + j_load_ref + j_lin
+
+    # trapezoidal profile
+    if stroke > 0 and lead > 0:
+        # v such that stroke = v·(t_const + (t_acc+t_dec)/2)
+        v = stroke / 1000 / (t_const + (t_acc + t_dec) / 2)   # m/s
+        n_rpm = v / (lead / 1000) * 60
+        alpha = v / t_acc if t_acc else 0
+    else:
+        v = None
+        n_rpm = None
+        target_rpm = _f(p, "target_rpm") if "target_rpm" in p and p["target_rpm"] not in (None, "") else 3000.0
+        alpha = (2 * math.pi * target_rpm / 60) / t_acc if t_acc else 0
+        n_rpm = target_rpm
+
+    T_acc = j_total * alpha
+    T_peak = t_friction + T_acc
+    cycle = t_acc + t_const + t_dec + t_dwell
+    # RMS torque: accel/decel at T_peak, const at friction, dwell 0
+    T_rms = math.sqrt((T_peak ** 2 * t_acc + t_friction ** 2 * t_const +
+                       T_peak ** 2 * t_dec) / cycle) if cycle else 0.0
+
+    outputs = [
+        _out("Total inertia at motor", _num(j_total * 1e4, 3), "kg·cm²",
+             f"motor {j_motor*1e4:.3f} + load {j_load_ref*1e4:.3f} + linear {j_lin*1e4:.3f}"),
+        _out("Inertia ratio (load/motor)", _num((j_load_ref + j_lin) / j_motor if j_motor else None, 2), "",
+             "servo rule of thumb: ≤ 5 high dynamics, ≤ 10 general"),
+        _out("Acceleration", _num(alpha, 1), "rad/s²"),
+        _out("Peak torque (accel + friction)", _num(T_peak, 4), "N·m"),
+        _out("RMS torque (cycle)", _num(T_rms, 4), "N·m", f"cycle {cycle:.2f} s incl. dwell"),
+    ]
+    if v is not None:
+        outputs.append(_out("Speed", _num(n_rpm, 0), "rpm", f"v = {v:.3f} m/s over {stroke:g} mm"))
+    if t_rated:
+        outputs.append(_out("Thermal check RMS vs rated", _num(T_rms / t_rated * 100, 1), "%",
+                            "≤ 80% typical continuous duty"))
+        outputs.append(_out("Peak check", _num(T_peak / t_rated * 100, 1), "%",
+                            "servos allow 200–300% peak for < 1 s"))
+    notes = [
+        "Reflected inertia J/i²; linear axis via lead: J = m·(L/2π)². Trapezoidal profile RMS over the full cycle.",
+    ]
+    return {"outputs": outputs, "notes": notes}
+
+
+def _solve_column_inelastic(p: Dict[str, Any]) -> Dict[str, Any]:
+    E = _f(p, "youngs") * GPA
+    sy = _f(p, "yield") * 1e6              # MPa → Pa
+    A = _f(p, "area") * 1e-4               # cm² → m²
+    r = _f(p, "gyration") * MM             # mm → m
+    L = _f(p, "length")
+    K = _f(p, "end_factor") if "end_factor" in p else 1.0
+
+    I = A * r ** 2
+    lam = K * L / r
+    lam_crit = math.sqrt(2 * math.pi ** 2 * E / sy)   # Johnson/Euler transition
+    if lam >= lam_crit:
+        p_cr = math.pi ** 2 * E * I / (K * L) ** 2
+        sigma_cr = p_cr / A
+        regime = "elastic (Euler)"
+    else:
+        sigma_cr = sy - sy ** 2 * lam ** 2 / (4 * math.pi ** 2 * E)
+        p_cr = sigma_cr * A
+        regime = "inelastic (J.B. Johnson)"
+
+    sf = None
+    applied = _f(p, "load") * 1e3 if "load" in p and p["load"] not in (None, "") else None
+    if applied:
+        sf = p_cr / applied
+    outputs = [
+        _out("Slenderness λ = KL/r", _num(lam, 1), "",
+             f"transition λ_crit = {lam_crit:.0f} (σy = {_f(p,'yield'):g} MPa)"),
+        _out("Buckling regime", regime, ""),
+        _out("Critical stress σcr", _num(sigma_cr / 1e6, 2), "MPa"),
+        _out("Critical load Pcr", _num(p_cr / 1e3, 2), "kN"),
+    ]
+    if sf is not None:
+        outputs.append(_out("Safety factor", _num(sf, 2), "", "SAFE" if sf >= 2 else "undersized"))
+    outputs.append(_out("Euler-only Pcr (compare)", _num(math.pi ** 2 * E * I / (K * L) ** 2 / 1e3, 2), "kN",
+                        "Euler overestimates when λ < λ_crit"))
+    notes = [
+        "J.B. Johnson: σcr = σy·(1 − σy·λ²/(4π²E)) for intermediate columns; Euler for λ ≥ √(2π²E/σy).",
+        "End factors: pinned 1.0, fixed–pinned 0.7, fixed–fixed 0.5, fixed–free 2.0.",
+    ]
+    return {"outputs": outputs, "notes": notes}
+
+
 def _inp(key: str, label: str, unit: str, default: Any = None, type_: str = "number",
          min: Any = None, max: Any = None, step: Any = 0.001,
          options: Optional[List[Dict[str, str]]] = None,
@@ -1516,6 +2133,228 @@ CALCULATORS: Dict[str, Dict[str, Any]] = {
         ],
         "solve": _solve_critical_speed,
     },
+    # ---- Fits & assembly ----
+    "tolerance-fit": {
+        "name": "ISO 286 tolerance & fit",
+        "category": "Fits & assembly",
+        "description": "Hole/shaft limit dimensions, min/max clearance or interference and fit classification from ISO 286 IT grades.",
+        "formula": "ES/EI from IT grades · fundamental deviations (H-basis)",
+        "source": "ISO 286-1 limits & fits tables",
+        "inputs": [
+            _inp("nominal", "Nominal diameter", "mm", 30, min=1, max=500),
+            _inp("hole_grade", "Hole class (H basis)", "", "H7", "select", options=[
+                {"value": "H6", "label": "H6 — precision"},
+                {"value": "H7", "label": "H7 — general precision (most common)"},
+                {"value": "H8", "label": "H8 — general"},
+                {"value": "H9", "label": "H9 — coarse"},
+                {"value": "H11", "label": "H11 — free tolerance"},
+            ]),
+            _inp("shaft_class", "Shaft class", "", "h6", "select", options=[
+                {"value": "f7", "label": "f7 — running clearance"},
+                {"value": "g6", "label": "g6 — precision sliding"},
+                {"value": "h6", "label": "h6 — sliding/locational"},
+                {"value": "js6", "label": "js6 — centering transition"},
+                {"value": "k6", "label": "k6 — locational transition"},
+                {"value": "m6", "label": "m6 — light press"},
+                {"value": "n6", "label": "n6 — light interference"},
+                {"value": "p6", "label": "p6 — press fit"},
+                {"value": "r6", "label": "r6 — medium drive fit"},
+                {"value": "s6", "label": "s6 — heavy interference"},
+            ]),
+        ],
+        "solve": _solve_tolerance_fit,
+    },
+    "interference-fit": {
+        "name": "Shrink/press-fit assembly",
+        "category": "Fits & assembly",
+        "description": "Lamé contact pressure, hub stress, torque/axial capacity and assembly temperature rise from diametral interference.",
+        "formula": "δ = 2r·p·[(1/E_h)((D²+d²)/(D²−d²)+ν) + (1/E_s)(1−ν)]",
+        "source": "thick-cylinder Lamé theory / Machinery's Handbook",
+        "inputs": [
+            _inp("diameter", "Fit diameter d", "mm", 40, min=5),
+            _inp("interference", "Diametral interference δ", "mm", 0.030, min=0, step=0.001),
+            _inp("fit_length", "Fit length L", "mm", 40, min=5),
+            _inp("hub_od", "Hub outer diameter (0 = thick hub)", "mm", 80, min=0),
+            _inp("youngs_hub", "Hub Young's modulus E", "GPa", 200, min=1),
+            _inp("youngs_shaft", "Shaft Young's modulus E", "GPa", 200, min=1),
+            _inp("poissons_hub", "Hub Poisson's ratio ν", "", 0.30, min=0, max=0.49, step=0.01),
+            _inp("friction", "Friction coefficient µ", "", 0.12, min=0.02, max=0.5, step=0.01),
+            _inp("cte", "Expansion coeff. α (pair)", "1e-6/K", 11.5, min=0.1),
+            _inp("yield", "Hub yield strength (optional)", "MPa", None, min=1),
+        ],
+        "solve": _solve_interference_fit,
+    },
+    # ---- Machine elements (depth pass) ----
+    "gear-rating": {
+        "name": "Gear strength rating (Lewis + contact)",
+        "category": "Machine elements",
+        "description": "Tangential load, Barth dynamic factor, Lewis bending stress with safety factors and ISO 6336-lite pitting check.",
+        "formula": "σF = Ft·Ko·Kv·Km/(b·m·Y) · σH = ZE·ZH·√(Ft'·(u+1)/(b·d₁·u))",
+        "kb_reference": "EQ-GEAR-RATIO",
+        "source": "Lewis/Barth + ISO 6336-lite (Machinery's Handbook Y table)",
+        "inputs": [
+            _inp("module", "Module m", "mm", 2.0, min=0.5, max=50, step=0.25),
+            _inp("teeth_pinion", "Pinion teeth z1", "", 17, "number", 10, 400, 1),
+            _inp("teeth_gear", "Gear teeth z2", "", 51, "number", 10, 400, 1),
+            _inp("face_width", "Face width b", "mm", 20, min=2),
+            _inp("rpm_pinion", "Pinion speed", "rpm", 1450, min=1),
+            _inp("power", "Transmitted power (or torque)", "kW", 3.0, min=0.001),
+            _inp("torque", "…or input torque", "N·m", None, min=0.001),
+            _inp("quality", "Tooth quality (Barth Kv)", "", "cut", "select", options=[
+                {"value": "cast", "label": "Cast profile (Kv = (3.05+v)/3.05)"},
+                {"value": "cut", "label": "Cut/milled (Kv = (6.1+v)/6.1)"},
+                {"value": "hobbed", "label": "Hobbed/shaped/ground (√ form)"},
+            ]),
+            _inp("allowable_bending", "Allowable bending σFP", "MPa", 165, min=10),
+            _inp("allowable_contact", "Allowable contact σHP", "MPa", 600, min=10),
+            _inp("load_factor", "Load distribution Km", "", 1.25, min=1.0, max=2.5, step=0.05),
+            _inp("overload", "Service/overload factor Ko", "", 1.25, min=1.0, max=3.0, step=0.05),
+        ],
+        "solve": _solve_gear_rating,
+    },
+    "screw-drive": {
+        "name": "Ball/lead screw drive",
+        "category": "Machine elements",
+        "description": "Torque, efficiency, self-locking, critical (whirling) speed, DN limit and buckling for ball or trapezoidal/ACME screws.",
+        "formula": "T = F·L/(2πη) · T = F(d₂/2)(tanλ+µ′)/(1−µ′tanλ) · n_c ∝ d_r/L²",
+        "source": "power-screw theory + Euler–Bernoulli whirling",
+        "inputs": [
+            _inp("screw_type", "Screw type", "", "ball", "select", options=[
+                {"value": "ball", "label": "Ball screw (η ≈ 90%)"},
+                {"value": "trapezoidal", "label": "Trapezoidal Tr (ISO 2904, 30°)"},
+                {"value": "acme", "label": "ACME (29°, imperial)"},
+            ]),
+            _inp("thrust", "Axial thrust F", "kN", 2.0, min=0.01),
+            _inp("lead", "Lead L", "mm", 10, min=1),
+            _inp("pitch_diameter", "Pitch diameter d₂", "mm", 20, min=4),
+            _inp("root_diameter", "Root diameter (optional)", "mm", None, min=2),
+            _inp("length", "Free screw length", "mm", 800, min=50),
+            _inp("rpm", "Screw speed (optional)", "rpm", 600, min=1),
+            _inp("end_support", "End support", "", "fixed_supported", "select", options=[
+                {"value": "pinned", "label": "simply supported – simply supported"},
+                {"value": "fixed_supported", "label": "fixed – simply supported (BK/BF style)"},
+                {"value": "fixed_fixed", "label": "fixed – fixed"},
+                {"value": "fixed_free", "label": "fixed – free (hanging)"},
+            ]),
+            _inp("efficiency", "Ball-screw efficiency (ball mode)", "%", 90, min=30, max=98),
+            _inp("friction", "Friction coefficient µ (Tr/ACME mode)", "%", 12, min=2, max=40),
+        ],
+        "solve": _solve_screw_drive,
+    },
+    "chain-drive": {
+        "name": "Roller chain drive sizing",
+        "category": "Machine elements",
+        "description": "Pitch/strand selection from ISO 606 & ANSI tables, sprocket diameters, chordal (polygonal) effect, tension and chain length in pitches.",
+        "formula": "Lp = 2x + (z1+z2)/2 + ((z2−z1)/2π)²/x · v = p·z·n/60000",
+        "source": "ISO 606 min tensile table + external-tangent length formula",
+        "inputs": [
+            _inp("power", "Transmitted power", "kW", 4.0, min=0.01),
+            _inp("rpm_driver", "Driver sprocket speed", "rpm", 1450, min=1),
+            _inp("teeth_driver", "Driver teeth z1", "", 19, "number", 11, 120, 1),
+            _inp("teeth_driven", "Driven teeth z2", "", 57, "number", 11, 200, 1),
+            _inp("center_distance", "Centre distance C", "mm", 500, min=50),
+            _inp("service_factor", "Service (application) factor", "", 1.4, min=1.0, max=4.0, step=0.1),
+            _inp("tensile_sf", "Tensile safety factor target", "", 8, min=3, max=15, step=0.5),
+        ],
+        "solve": _solve_chain_drive,
+    },
+    "linear-guide": {
+        "name": "Linear guide life (ISO 14728)",
+        "category": "Machine elements",
+        "description": "Basic rating life in km (and hours at a duty cycle) plus static safety factor for profile rail blocks.",
+        "formula": "L = (C/P)³·50 km (ball) · (C/P)^10/3·100 km (roller)",
+        "source": "ISO 14728-1 / ISO 281 form",
+        "inputs": [
+            _inp("dynamic_rating", "Dynamic rating C", "kN", 22.0, min=0.1),
+            _inp("static_rating", "Static rating C0", "kN", 35.0, min=0.1),
+            _inp("equivalent_load", "Equivalent load P", "kN", 2.5, min=0.01),
+            _inp("rolling_element", "Rolling element", "", "ball", "select", options=[
+                {"value": "ball", "label": "Ball (p = 3, L·50 km)"},
+                {"value": "roller", "label": "Roller (p = 10/3, L·100 km)"},
+            ]),
+            _inp("stroke", "Stroke per cycle", "mm", 300, min=0),
+            _inp("cycles_per_hour", "Cycles per hour", "", 600, min=0),
+        ],
+        "solve": _solve_linear_guide,
+    },
+    "servo-inertia": {
+        "name": "Servo inertia & torque sizing",
+        "category": "Machine elements",
+        "description": "Reflected inertia, inertia ratio, peak and RMS torque for a trapezoidal motion profile — servo/gearbox matching.",
+        "formula": "J_ref = J/i² · J_lin = m(L/2π)² · T_rms over cycle",
+        "source": "motion-control sizing practice",
+        "inputs": [
+            _inp("motor_inertia", "Motor rotor inertia", "kg·cm²", 0.3, min=0.001),
+            _inp("load_inertia", "Load inertia at output", "kg·cm²", 8.0, min=0),
+            _inp("gear_ratio", "Gear ratio (motor:load)", "", 3.0, min=0.1, max=100, step=0.5),
+            _inp("moving_mass", "Linear axis moving mass (optional)", "kg", 40, min=0),
+            _inp("screw_lead", "Screw/belt lead (optional)", "mm", 10, min=0),
+            _inp("stroke", "Stroke", "mm", 200, min=0),
+            _inp("time_acc", "Acceleration time", "s", 0.1, min=0.005),
+            _inp("time_const", "Constant-speed time", "s", 0.4, min=0),
+            _inp("time_dec", "Deceleration time", "s", 0.1, min=0.005),
+            _inp("dwell", "Dwell time", "s", 0.4, min=0),
+            _inp("friction_torque", "Friction/load torque (constant)", "N·m", 0.15, min=0),
+            _inp("rated_torque", "Motor rated torque (optional)", "N·m", 1.27, min=0.001),
+            _inp("target_rpm", "Target speed (when no stroke/lead)", "rpm", 3000, min=1),
+        ],
+        "solve": _solve_servo_inertia,
+    },
+    # ---- Strength (depth pass) ----
+    "column-inelastic": {
+        "name": "Column buckling (Johnson + Euler)",
+        "category": "Strength",
+        "description": "Elastic vs inelastic buckling regime with J.B. Johnson formula for intermediate slenderness — fixes the Euler-only overestimate.",
+        "formula": "σcr = σy − σy²λ²/(4π²E) (Johnson) · Pcr = π²EI/(KL)² (Euler)",
+        "source": "J.B. Johnson / Timoshenko stability",
+        "inputs": [
+            _inp("youngs", "Young's modulus E", "GPa", 200, min=1),
+            _inp("yield", "Yield strength σy", "MPa", 235, min=1),
+            _inp("area", "Cross-section area A", "cm²", 20, min=0.01),
+            _inp("gyration", "Min radius of gyration r", "mm", 25, min=0.1),
+            _inp("length", "Column length L", "m", 3.0, min=0.05),
+            _inp("end_factor", "End factor K", "", 1.0, "select", options=[
+                {"value": "0.5", "label": "0.5 fixed–fixed"},
+                {"value": "0.7", "label": "0.7 fixed–pinned"},
+                {"value": "1.0", "label": "1.0 pinned–pinned"},
+                {"value": "2.0", "label": "2.0 fixed–free"},
+            ]),
+            _inp("load", "Applied compressive load (optional)", "kN", None, min=0.01),
+        ],
+        "solve": _solve_column_inelastic,
+    },
+    # ---- Fabrication (depth pass) ----
+    "bend-force": {
+        "name": "Press-brake bending force",
+        "category": "Fabrication",
+        "description": "Air-bending tonnage per bend, V-die recommendation and minimum flange length.",
+        "formula": "F = k·Rm·t²·L/V (k ≈ 1.33–1.42)",
+        "source": "press-brake practice (DIN 6935 form)",
+        "inputs": [
+            _inp("ultimate", "Tensile strength Rm", "MPa", 400, min=50),
+            _inp("thickness", "Sheet thickness t", "mm", 2.0, min=0.2),
+            _inp("bend_length", "Bend length L", "mm", 1000, min=10),
+            _inp("k_factor", "Bend constant k", "", 1.42, min=1.0, max=2.0, step=0.01),
+            _inp("die_opening", "V-die opening (0 = auto)", "mm", 0, min=0),
+        ],
+        "solve": _solve_bend_force,
+    },
+    "punch-shear": {
+        "name": "Punching & shearing force",
+        "category": "Fabrication",
+        "description": "Punch force from sheared perimeter, stripping force, cut energy and punch compressive stress check.",
+        "formula": "F = L·t·τ (τ ≈ 0.7·Rm) · strip ≈ 5–10% F",
+        "source": "presswork practice (Machinery's Handbook)",
+        "inputs": [
+            _inp("ultimate", "Tensile strength Rm", "MPa", 400, min=50),
+            _inp("thickness", "Sheet thickness t", "mm", 3.0, min=0.1),
+            _inp("cut_perimeter", "Sheared perimeter (total)", "mm", 120, min=1),
+            _inp("shear_strength", "Shear strength τ (0.7·Rm default)", "MPa", None, min=10),
+            _inp("strip_pct", "Stripping force % of F", "%", 6, min=2, max=15),
+            _inp("punch_diameter", "Punch diameter (optional stress check)", "mm", 12, min=0.5),
+        ],
+        "solve": _solve_punch_shear,
+    },
     # ---- Thermal ----
     "lmtd-exchanger": {
         "name": "Heat exchanger LMTD",
@@ -1602,7 +2441,7 @@ CALCULATORS: Dict[str, Dict[str, Any]] = {
     },
 }
 
-CATEGORY_ORDER = ["Structure", "Machine elements", "Fluid power", "Strength", "Fabrication", "Thermal", "Tools"]
+CATEGORY_ORDER = ["Structure", "Machine elements", "Fits & assembly", "Fluid power", "Strength", "Fabrication", "Thermal", "Tools"]
 
 
 # ---------------------------------------------------------------------------
