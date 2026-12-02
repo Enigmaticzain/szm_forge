@@ -73,6 +73,12 @@ export default function CadWorkbench() {
   const [err, setErr] = useState<string | null>(null);
   const [props, setProps] = useState<Record<string, any> | null>(null);
   const [kernel, setKernel] = useState<{ kernel: string; step_capable: boolean } | null>(null);
+  const [partName, setPartName] = useState('szm-part');
+  const [dfm, setDfm] = useState<Record<string, any> | null>(null);
+  const [cam, setCam] = useState<Record<string, any> | null>(null);
+  const [dfmBusy, setDfmBusy] = useState(false);
+  const [camBusy, setCamBusy] = useState(false);
+  const [mfgErr, setMfgErr] = useState<string | null>(null);
   const catalog = materialCatalog().slice(0, 10);
 
   const setDim = (k: string) => (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -261,6 +267,73 @@ export default function CadWorkbench() {
     }
   };
 
+  // ---- DFM & CAM via ai_service (proxied through :8000) --------------------
+  const postMfg = async (url: string, body: unknown) => {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const j = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(j?.detail ? JSON.stringify(j.detail).slice(0, 200) : `HTTP ${res.status}`);
+    return j;
+  };
+
+  const runDFM = async () => {
+    if (!props) return;
+    setDfmBusy(true);
+    setMfgErr(null);
+    try {
+      const size: number[] = props.bounding_box_mm?.size ?? [10, 10, 10];
+      // validator expects metres (thickness default 0.05 == 50 mm)
+      const m = size.map(v => Math.max(v, 0.1) / 1000);
+      setDfm(
+        await postMfg('/api/manufacturability/validate', {
+          component_name: partName || 'szm-part',
+          parameters: { thickness: Math.min(m[0], m[1], m[2]), length: m[0], width: m[1], height: m[2] },
+          process: 'CNC',
+        })
+      );
+    } catch (e) {
+      setMfgErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setDfmBusy(false);
+    }
+  };
+
+  const runCAM = async () => {
+    if (!props) return;
+    setCamBusy(true);
+    setMfgErr(null);
+    try {
+      const size: number[] = props.bounding_box_mm?.size ?? [60, 40, 12];
+      // generator's _bounds_mm expects metres by default (scales x1000 -> mm)
+      setCam(
+        await postMfg('/api/manufacturability/cnc-toolpath', {
+          component_name: partName || 'szm-part',
+          bounds: { length: size[0] / 1000, width: size[1] / 1000, height: size[2] / 1000 },
+          operation: 'pocket',
+          tool_diameter_mm: 10,
+          stepdown_mm: 2,
+        })
+      );
+    } catch (e) {
+      setMfgErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setCamBusy(false);
+    }
+  };
+
+  const downloadGcode = () => {
+    if (!cam?.gcode) return;
+    const blob = new Blob([cam.gcode], { type: 'text/plain' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${partName || 'szm-part'}.nc`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+
   const num = (k: string, text: string) => (
     <div>
       <div className={label}>{text}</div>
@@ -380,6 +453,96 @@ export default function CadWorkbench() {
             </div>
           </div>
         )}
+
+        {/* ---- DFM & CAM ---- */}
+        <div className="mt-3 border-t border-white/10 pt-3">
+          <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-amber-300">DFM &amp; CAM</div>
+          <input
+            value={partName}
+            onChange={e => setPartName(e.target.value)}
+            placeholder="part name"
+            className={`${field} mb-1.5`}
+          />
+          <div className="mb-2 flex gap-2">
+            <button
+              onClick={runDFM}
+              disabled={!props || dfmBusy}
+              title={props ? 'Design-for-manufacturing check (ai_service)' : 'Build the part first'}
+              className="flex-1 rounded bg-emerald-500/20 px-2 py-1.5 text-[11px] font-semibold text-emerald-100 hover:bg-emerald-500/35 disabled:opacity-40"
+            >
+              {dfmBusy ? 'CHECKING…' : '✓ DFM CHECK'}
+            </button>
+            <button
+              onClick={runCAM}
+              disabled={!props || camBusy}
+              title={props ? 'Generate CNC pocket toolpath G-code' : 'Build the part first'}
+              className="flex-1 rounded bg-amber-500/20 px-2 py-1.5 text-[11px] font-semibold text-amber-100 hover:bg-amber-500/35 disabled:opacity-40"
+            >
+              {camBusy ? 'MILLING…' : '⚙ TOOLPATH'}
+            </button>
+            <button
+              onClick={downloadGcode}
+              disabled={!cam?.gcode}
+              className="rounded bg-slate-800/70 px-2 py-1.5 text-[11px] text-slate-200 hover:bg-slate-700/70 disabled:opacity-40"
+            >
+              ⬇ .nc
+            </button>
+          </div>
+          {!props && <div className="mb-2 text-[10px] text-slate-500">Build the part first — DFM &amp; CAM use its bounding box.</div>}
+          {mfgErr && <div className="mb-2 rounded border border-red-500/40 bg-red-950/40 p-2 text-[11px] text-red-300">{mfgErr}</div>}
+
+          {dfm && (
+            <div className={`${chip} mb-2 !bg-black/40`}>
+              <div className="mb-1 flex items-center justify-between">
+                <span className="font-semibold text-slate-200">DFM · {dfm.process}</span>
+                <span
+                  className={`rounded px-1.5 py-0.5 text-[10px] ${
+                    dfm.is_valid ? 'bg-emerald-500/20 text-emerald-300' : 'bg-red-500/20 text-red-300'
+                  }`}
+                >
+                  {dfm.is_valid ? 'VALID' : 'NOT VALID'}
+                </span>
+              </div>
+              {((dfm.results || dfm.checks || []) as Record<string, string>[]).map((r, i: number) => (
+                <div key={i} className="flex justify-between gap-2 text-[11px]">
+                  <span className="shrink-0 text-slate-300">{r.check}</span>
+                  <span
+                    className={`text-right ${
+                      r.result === 'PASS' ? 'text-emerald-300' : r.result === 'WARNING' ? 'text-amber-300' : 'text-red-300'
+                    }`}
+                  >
+                    {r.result} · {r.value}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {cam && (
+            <div className={`${chip} !bg-black/40`}>
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <span className="font-semibold text-slate-200">CNC {cam.operation}</span>
+                <span className="truncate rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300" title={cam.engine_used}>
+                  {cam.engine_used}
+                </span>
+              </div>
+              <div className="mb-1 text-[11px] text-slate-300">
+                cut <span className="font-mono text-cyan-300">{cam.metrics?.cut_length_mm?.toFixed(0)} mm</span> ·{' '}
+                passes <span className="font-mono">{cam.metrics?.passes}</span> · est{' '}
+                <span className="font-mono">{cam.metrics?.estimated_cycle_time_min} min</span>
+              </div>
+              {(cam.warnings || []).length > 0 && (
+                <div className="mb-1 text-[10px] text-amber-300">{(cam.warnings as string[]).join(' · ')}</div>
+              )}
+              <pre className="max-h-40 overflow-auto rounded bg-black/60 p-2 font-mono text-[10px] leading-tight text-emerald-200">
+                {String(cam.gcode || '').split('\n').slice(0, 60).join('\n')}
+              </pre>
+              <div className="mt-1 text-[10px] text-slate-500">
+                {cam.metrics?.line_count} lines total — download for the full program
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       {/* ---- right: 3D preview ---- */}
