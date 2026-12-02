@@ -79,6 +79,21 @@ export default function CadWorkbench() {
   const [dfmBusy, setDfmBusy] = useState(false);
   const [camBusy, setCamBusy] = useState(false);
   const [mfgErr, setMfgErr] = useState<string | null>(null);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiErr, setAiErr] = useState<string | null>(null);
+  const [aiPlan, setAiPlan] = useState<{
+    success: boolean;
+    reward: number;
+    chosen: string;
+    justification: string;
+    confidence: number;
+    steps: string[];
+    thicknessMm: number | null;
+    episodeId: string;
+  } | null>(null);
+  const [aiProblem, setAiProblem] = useState(
+    'Design a rectangular bracket plate 60mm long for a 300kg static load'
+  );
   const catalog = materialCatalog().slice(0, 10);
 
   const setDim = (k: string) => (e: React.ChangeEvent<HTMLInputElement>) =>
@@ -218,27 +233,30 @@ export default function CadWorkbench() {
     fitCameraToObject(group);
   }
 
-  const build = async () => {
+  const build = async (specOverride?: Record<string, unknown>) => {
     setBusy(true);
     setErr(null);
     try {
-      const spec = specFor();
+      const spec = specOverride ?? specFor();
       const density = getMaterialById(materialId)?.density_kg_m3;
-      const post = (url: string, body: unknown, type: string) =>
+      const post = (url: string, body: unknown) =>
         fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
       const [mpRes, stlRes] = await Promise.all([
-        post('/api/cad/mass-properties', { spec, density_kg_m3: density }, 'json'),
-        post('/api/cad/export', { spec, format: 'stl' }, 'arraybuffer'),
+        post('/api/cad/mass-properties', { spec, density_kg_m3: density }),
+        post('/api/cad/export', { spec, format: 'stl' }),
       ]);
       if (!mpRes.ok) {
         const j = await mpRes.json().catch(() => null);
         throw new Error(j?.detail ? JSON.stringify(j.detail) : `mass-properties HTTP ${mpRes.status}`);
       }
       if (!stlRes.ok) throw new Error(`STL export HTTP ${stlRes.status}`);
-      setProps(await mpRes.json());
+      const propsJson = (await mpRes.json()) as Record<string, any>;
+      setProps(propsJson);
       loadMeshFromSTL(await stlRes.arrayBuffer());
+      return propsJson;
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
+      return null;
     } finally {
       setBusy(false);
     }
@@ -279,12 +297,13 @@ export default function CadWorkbench() {
     return j;
   };
 
-  const runDFM = async () => {
-    if (!props) return;
+  const runDFM = async (p?: Record<string, any> | null) => {
+    const useProps = p ?? props;
+    if (!useProps) return;
     setDfmBusy(true);
     setMfgErr(null);
     try {
-      const size: number[] = props.bounding_box_mm?.size ?? [10, 10, 10];
+      const size: number[] = useProps.bounding_box_mm?.size ?? [10, 10, 10];
       // validator expects metres (thickness default 0.05 == 50 mm)
       const m = size.map(v => Math.max(v, 0.1) / 1000);
       setDfm(
@@ -301,12 +320,13 @@ export default function CadWorkbench() {
     }
   };
 
-  const runCAM = async () => {
-    if (!props) return;
+  const runCAM = async (p?: Record<string, any> | null) => {
+    const useProps = p ?? props;
+    if (!useProps) return;
     setCamBusy(true);
     setMfgErr(null);
     try {
-      const size: number[] = props.bounding_box_mm?.size ?? [60, 40, 12];
+      const size: number[] = useProps.bounding_box_mm?.size ?? [60, 40, 12];
       // generator's _bounds_mm expects metres by default (scales x1000 -> mm)
       setCam(
         await postMfg('/api/manufacturability/cnc-toolpath', {
@@ -332,6 +352,54 @@ export default function CadWorkbench() {
     a.download = `${partName || 'szm-part'}.nc`;
     a.click();
     URL.revokeObjectURL(a.href);
+  };
+
+  // ---- one-click pipeline: AI episode -> kernel build -> DFM -> G-code ------
+  const runAIPipeline = async () => {
+    setAiBusy(true);
+    setAiErr(null);
+    setMfgErr(null);
+    try {
+      const plan = await postMfg('/api/ai/solve-design-problem', {
+        problem_description: aiProblem || 'Design a rectangular bracket plate for static load',
+        objectives: ['design_validity'],
+      });
+      const r = plan?.result ?? plan;
+      const reasoning = (r?.reasoning ?? {}) as Record<string, any>;
+      const chosen = String(reasoning.chosen_design ?? '');
+      const m = /Thickness:\s*([0-9.]+)\s*m/i.exec(chosen);
+      const thicknessMm = m ? Math.max(Math.round(Number(m[1]) * 1000), 1) : null;
+      setAiPlan({
+        success: Boolean(r?.success),
+        reward: Number(r?.reward ?? 0),
+        chosen,
+        justification: String(reasoning.justification ?? ''),
+        confidence: Number(reasoning.confidence ?? 0),
+        steps: Array.isArray(reasoning.reasoning_steps) ? reasoning.reasoning_steps.map(String) : [],
+        thicknessMm,
+        episodeId: String(r?.episode_id ?? ''),
+      });
+      if (thicknessMm) {
+        // apply the AI hypothesis to the part spec and chain the pipeline
+        setKind('box');
+        setDims(d => ({ ...d, height: thicknessMm }));
+        const spec = {
+          kind: 'box',
+          length: dims.length,
+          width: dims.width,
+          height: thicknessMm,
+        };
+        const built = await build(spec);
+        if (built) {
+          await runDFM(built);
+          await runCAM(built);
+        }
+      }
+    } catch (e) {
+      setAiErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setAiBusy(false);
+    }
   };
 
   const num = (k: string, text: string) => (
@@ -453,6 +521,72 @@ export default function CadWorkbench() {
             </div>
           </div>
         )}
+
+        {/* ---- AI design pipeline ---- */}
+        <div className="mt-3 border-t border-white/10 pt-3">
+          <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-violet-300">
+            ⚡ AI Design Pipeline
+          </div>
+          <textarea
+            value={aiProblem}
+            onChange={e => setAiProblem(e.target.value)}
+            className={`${field} mb-1.5 h-12`}
+            placeholder="Describe the design problem…"
+          />
+          <button
+            onClick={runAIPipeline}
+            disabled={aiBusy || busy}
+            className="mb-2 w-full rounded bg-violet-500/25 px-3 py-1.5 text-[11px] font-semibold text-violet-100 hover:bg-violet-500/40 disabled:opacity-40"
+          >
+            {aiBusy ? 'RUNNING EPISODE…' : '⚡ AI DESIGN → BUILD → DFM → G-CODE'}
+          </button>
+          {aiErr && (
+            <div className="mb-2 rounded border border-red-500/40 bg-red-950/40 p-2 text-[11px] text-red-300">{aiErr}</div>
+          )}
+          {aiPlan && (
+            <div className={`${chip} mb-1 !bg-black/40`}>
+              <div className="mb-1 flex items-center justify-between gap-1">
+                <span className="font-semibold text-slate-200">Episode {aiPlan.episodeId}</span>
+                <span className="flex gap-1">
+                  <span
+                    className={`rounded px-1.5 py-0.5 text-[10px] ${
+                      aiPlan.success ? 'bg-emerald-500/20 text-emerald-300' : 'bg-red-500/20 text-red-300'
+                    }`}
+                  >
+                    {aiPlan.success ? 'SUCCESS' : 'FAILED'}
+                  </span>
+                  <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">
+                    reward {aiPlan.reward.toFixed(2)}
+                  </span>
+                  <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">
+                    conf {(aiPlan.confidence * 100).toFixed(0)}%
+                  </span>
+                </span>
+              </div>
+              <div className="text-[11px] text-slate-300">{aiPlan.chosen || '—'}</div>
+              {aiPlan.justification && (
+                <div className="text-[10px] italic text-slate-500">{aiPlan.justification}</div>
+              )}
+              {aiPlan.thicknessMm && (
+                <div className="mt-1 text-[10px] text-violet-300">
+                  Applied to spec: box height = {aiPlan.thicknessMm} mm → part rebuilt, DFM checked, toolpath generated
+                </div>
+              )}
+              {aiPlan.steps.length > 0 && (
+                <details className="mt-1">
+                  <summary className="cursor-pointer text-[10px] text-slate-400">
+                    reasoning trace ({aiPlan.steps.length})
+                  </summary>
+                  <ol className="mt-1 list-decimal space-y-0.5 pl-4 text-[10px] text-slate-400">
+                    {aiPlan.steps.map((s, i) => (
+                      <li key={i}>{s}</li>
+                    ))}
+                  </ol>
+                </details>
+              )}
+            </div>
+          )}
+        </div>
 
         {/* ---- DFM & CAM ---- */}
         <div className="mt-3 border-t border-white/10 pt-3">
