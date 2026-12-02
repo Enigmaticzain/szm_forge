@@ -57,7 +57,7 @@ const PRESETS = {
 type PresetKey = keyof typeof PRESETS;
 
 const DEFAULT_MATERIAL = 'MAT-STEEL-STRUCT';
-const DEFAULT_LOAD_KG = 250;
+const DEFAULT_LOAD_KG = 1500;
 
 /** Base PBR look per material family (reuses catalog data for labels). */
 function baseColorFor(materialId: string): THREE.Color {
@@ -122,15 +122,86 @@ export default function Viewport3D({ mode }: Viewport3DProps) {
   const explodeRef = useRef(0);
   const autoRotateRef = useRef(false);
   const hoveredRef = useRef<THREE.Mesh | null>(null);
+  /* Rapier physics (npm @dimforge/rapier3d-compat, Apache-2.0) */
+  const physicsRef = useRef<{ world: any; entries: { body: any; mesh: THREE.Mesh }[] } | null>(null);
+  const physicsActiveRef = useRef(false);
 
   const [presetKey, setPresetKey] = useState<PresetKey>('table');
   const [materialId, setMaterialId] = useState(DEFAULT_MATERIAL);
-  const [loadKg, setLoadKg] = useState(DEFAULT_LOAD_KG);
+  const [loadKg, setLoadKg] = useState(1500);
   const [autoRotate, setAutoRotate] = useState(false);
   const [hover, setHover] = useState<HoverInfo | null>(null);
   const [maxRatio, setMaxRatio] = useState(0);
+  const [physicsBodies, setPhysicsBodies] = useState(0);
+  const [relScale, setRelScale] = useState(true);
 
   const catalog = useMemo(() => materialCatalog().slice(0, 10), []);
+
+  // ---- Rapier rigid-body drop (reuses library code; glue only) --------------
+  const resetPhysics = () => {
+    const p = physicsRef.current;
+    if (!p) return;
+    for (const e of p.entries) p.world.removeRigidBody(e.body);
+    try { p.world.free?.(); } catch { /* older builds */ }
+    physicsRef.current = null;
+    physicsActiveRef.current = false;
+    setPhysicsBodies(0);
+  };
+
+  const dropPhysics = async () => {
+    if (physicsActiveRef.current || !visualsRef.current.length) return;
+    const RAPIER = (await import('@dimforge/rapier3d-compat')).default;
+    await RAPIER.init();
+    const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
+    world.timestep = 1 / 60;
+    // ground plane (top surface at y=0, matching the grid)
+    const ground = world.createRigidBody(
+      RAPIER.RigidBodyDesc.fixed().setTranslation(0, -0.05, 0)
+    );
+    world.createCollider(RAPIER.ColliderDesc.cuboid(20, 0.05, 20).setFriction(0.9), ground);
+    const entries: { body: any; mesh: THREE.Mesh }[] = [];
+    for (const v of visualsRef.current) {
+      const m = v.member;
+      const mesh = v.mesh;
+      // lift each part a little and add random impulse -> real fall & tumble
+      const lift = 0.35 + Math.random() * 0.45;
+      const body = world.createRigidBody(
+        RAPIER.RigidBodyDesc.dynamic()
+          .setTranslation(mesh.position.x, mesh.position.y + lift, mesh.position.z)
+          .setRotation({
+            x: mesh.quaternion.x, y: mesh.quaternion.y,
+            z: mesh.quaternion.z, w: mesh.quaternion.w,
+          })
+          .setLinearDamping(0.05)
+          .setAngularDamping(0.2)
+      );
+      // real densities from the bundled materials knowledge base
+      const density = getMaterialById(m.materialId)?.density_kg_m3 ?? 2500;
+      const cd =
+        m.kind === 'rod'
+          ? RAPIER.ColliderDesc.roundCylinder(m.length / 2, Math.max(m.width / 2, 0.005))
+          : RAPIER.ColliderDesc.cuboid(
+              Math.max(m.width / 2, 0.005),
+              Math.max(m.length / 2, 0.005),
+              Math.max(m.height / 2, 0.005)
+            );
+      cd.setDensity(density).setRestitution(0.12).setFriction(0.85);
+      world.createCollider(cd, body);
+      const mass = Math.max(body.mass(), 0.5);
+      body.applyImpulse(
+        { x: (Math.random() - 0.5) * mass * 1.4, y: 0, z: (Math.random() - 0.5) * mass * 1.4 },
+        true
+      );
+      body.setAngvel(
+        { x: (Math.random() - 0.5) * 3, y: (Math.random() - 0.5) * 3, z: (Math.random() - 0.5) * 3 },
+        true
+      );
+      entries.push({ body, mesh });
+    }
+    physicsRef.current = { world, entries };
+    physicsActiveRef.current = true;
+    setPhysicsBodies(entries.length);
+  };
 
   // ---- one-time scene setup -------------------------------------------------
   useEffect(() => {
@@ -242,6 +313,17 @@ export default function Viewport3D({ mode }: Viewport3DProps) {
       controls.autoRotateSpeed = 1.1;
       controls.update();
       if (heatUniformsRef.current) heatUniformsRef.current.uTime.value = t;
+      const phys = physicsRef.current;
+      if (phys) {
+        // Rapier: step the world and sync mesh transforms from rigid bodies
+        phys.world.step();
+        for (const e of phys.entries) {
+          const tr = e.body.translation();
+          const ro = e.body.rotation();
+          e.mesh.position.set(tr.x, tr.y, tr.z);
+          e.mesh.quaternion.set(ro.x, ro.y, ro.z, ro.w);
+        }
+      } else {
       // exploded-view easing (manufacturing mode)
       const targetExplode = mode === 'manufacturing' ? 1 : 0;
       explodeRef.current += (targetExplode - explodeRef.current) * 0.08;
@@ -256,6 +338,7 @@ export default function Viewport3D({ mode }: Viewport3DProps) {
           if (mat.emissive) mat.emissive.setScalar(0.25 + 0.2 * Math.sin(t * 4 + m.cx * 3));
         }
       }
+      }
       renderer.render(scene, camera);
     };
     animate();
@@ -264,6 +347,11 @@ export default function Viewport3D({ mode }: Viewport3DProps) {
       cancelAnimationFrame(frame);
       ro.disconnect();
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
+      if (physicsRef.current) {
+        try { physicsRef.current.world.free?.(); } catch { /* older builds */ }
+        physicsRef.current = null;
+        physicsActiveRef.current = false;
+      }
       controls.dispose();
       scene.traverse(obj => {
         const mesh = obj as THREE.Mesh;
@@ -285,6 +373,8 @@ export default function Viewport3D({ mode }: Viewport3DProps) {
     const scene = sceneRef.current;
     const camera = cameraRef.current;
     if (!scene || !camera) return;
+    // members are about to be rebuilt — drop any live rigid bodies first
+    resetPhysics();
 
     // clear old member meshes
     for (const v of visualsRef.current) {
@@ -337,9 +427,9 @@ export default function Viewport3D({ mode }: Viewport3DProps) {
         const base =
           mode === 'stress'
             ? new THREE.Color().setRGB(
-                stressToRgb(ratio).r / 255,
-                stressToRgb(ratio).g / 255,
-                stressToRgb(ratio).b / 255,
+                stressToRgb(relScale ? ratio / Math.max(maxR, 1e-6) : ratio).r / 255,
+                stressToRgb(relScale ? ratio / Math.max(maxR, 1e-6) : ratio).g / 255,
+                stressToRgb(relScale ? ratio / Math.max(maxR, 1e-6) : ratio).b / 255,
                 THREE.SRGBColorSpace
               )
             : baseColorFor(m.materialId || materialId);
@@ -381,7 +471,7 @@ export default function Viewport3D({ mode }: Viewport3DProps) {
       camera.position.copy(center).add(dir.multiplyScalar(dist));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [presetKey, materialId, loadKg, mode]);
+  }, [presetKey, materialId, loadKg, mode, relScale]);
 
   useEffect(() => {
     autoRotateRef.current = autoRotate;
@@ -418,6 +508,13 @@ export default function Viewport3D({ mode }: Viewport3DProps) {
           <span className="mx-1.5 text-slate-500">|</span>
           <span className={worst === 'FAIL' ? 'text-red-400' : worst === 'WARN' ? 'text-amber-300' : 'text-emerald-300'}>{worst}</span>
         </div>
+        {physicsBodies > 0 && (
+          <div className={chip}>
+            <span className="font-semibold text-emerald-300">Rapier physics</span>
+            <span className="mx-1.5 text-slate-500">|</span>
+            <span className="font-mono">{physicsBodies}</span> rigid bodies · g = 9.81 m/s²
+          </div>
+        )}
       </div>
 
       {/* HUD — top right: controls */}
@@ -447,15 +544,39 @@ export default function Viewport3D({ mode }: Viewport3DProps) {
           >
             Spin
           </button>
+          <button
+            onClick={dropPhysics}
+            disabled={physicsBodies > 0}
+            className={`rounded px-2 py-0.5 text-[11px] ${physicsBodies > 0 ? 'bg-slate-800/50 text-slate-500' : 'bg-emerald-500/25 text-emerald-200 hover:bg-emerald-500/40'}`}
+            title="Rapier rigid-body simulation"
+          >
+            Drop
+          </button>
+          <button
+            onClick={resetPhysics}
+            disabled={physicsBodies === 0}
+            className={`rounded px-2 py-0.5 text-[11px] ${physicsBodies === 0 ? 'bg-slate-800/50 text-slate-500' : 'bg-amber-500/25 text-amber-200 hover:bg-amber-500/40'}`}
+          >
+            Reset
+          </button>
         </div>
+        {mode === 'stress' && (
+          <button
+            onClick={() => setRelScale(v => !v)}
+            className={`${chip} hover:border-cyan-400/40`}
+            title="Toggle colormap scale"
+          >
+            Scale: <span className="text-cyan-300">{relScale ? 'REL (vs peak)' : 'ABS (% yield)'}</span>
+          </button>
+        )}
         {(mode === 'stress' || mode === 'thermal') && (
           <div className={`${chip} flex items-center gap-2`}>
             <span className="text-slate-400">Load</span>
             <input
               type="range"
               min={0}
-              max={500}
-              step={10}
+              max={5000}
+              step={25}
               value={loadKg}
               onChange={e => setLoadKg(Number(e.target.value))}
               className="w-28 accent-amber-400"
@@ -473,7 +594,9 @@ export default function Viewport3D({ mode }: Viewport3DProps) {
             style={{ background: 'linear-gradient(90deg,#1e50c8,#00c7ff,#35d07a,#ffc55e,#ff2100)' }}
           />
           <div className="flex justify-between text-[10px] text-slate-400">
-            <span>0%</span><span>utilization</span><span>100%+</span>
+            <span>0%</span>
+            <span>{mode === 'stress' && relScale ? 'of peak' : 'of yield'}</span>
+            <span>{mode === 'stress' && relScale ? '100%' : '100%+'}</span>
           </div>
         </div>
       )}
