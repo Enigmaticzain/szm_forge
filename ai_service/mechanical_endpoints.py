@@ -31,6 +31,14 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
+# Engine modules live next to this file; support both top-level (uvicorn cwd)
+# and package (ai_service.x) import styles.
+try:
+    import robotics_engine  # type: ignore
+    import thermal_engine  # type: ignore
+except ImportError:  # pragma: no cover
+    from . import robotics_engine, thermal_engine  # type: ignore
+
 MM = 1e-3  # mm → m
 CM4 = 1e-8  # cm⁴ → m⁴
 GPA = 1e9
@@ -153,7 +161,33 @@ def _solve_beam_section(p: Dict[str, Any]) -> Dict[str, Any]:
         "Computed by sectionproperties (MIT) FEM mesh analysis — dimensions in mm.",
         "I-values about the centroid; feed 'I (strong axis)' into beam-bending / buckling calculators.",
     ]
-    return {"outputs": outputs, "notes": notes}
+    return {"outputs": outputs, "notes": notes, "visualization": _section_visualization(geom)}
+
+
+def _section_visualization(geom) -> Optional[Dict[str, Any]]:
+    """Extract outline rings (mm) + mesh stats from a sectionproperties Geometry."""
+    try:
+        shape_geom = geom.geom  # compiled shapely geometry
+        polys = list(shape_geom.geoms) if shape_geom.geom_type == "MultiPolygon" else [shape_geom]
+        rings: List[Dict[str, Any]] = []
+        for poly in polys:
+            rings.append({"hole": False,
+                          "points": [[round(x * 1e3, 2), round(y * 1e3, 2)] for x, y in poly.exterior.coords]})
+            for hole in poly.interiors:
+                rings.append({"hole": True,
+                              "points": [[round(x * 1e3, 2), round(y * 1e3, 2)] for x, y in hole.coords]})
+        xs = [pt[0] for r in rings for pt in r["points"]]
+        ys = [pt[1] for r in rings for pt in r["points"]]
+        mesh_dict = geom.mesh if isinstance(geom.mesh, dict) else {}
+        tris = mesh_dict.get("triangles")
+        return {
+            "type": "section",
+            "rings": rings[:64],
+            "bbox_mm": {"min_x": min(xs), "max_x": max(xs), "min_y": min(ys), "max_y": max(ys)},
+            "triangles": int(len(tris)) if tris is not None else None,
+        }
+    except Exception:
+        return None
 
 
 # ---------------------------------------------------------------------------
@@ -509,12 +543,553 @@ def _solve_motor(p: Dict[str, Any]) -> Dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
-# Registry
+# Engineering data tables (curated typical handbook values)
 # ---------------------------------------------------------------------------
+
+MATERIALS: List[Dict[str, Any]] = [
+    # name, class, E GPa, G GPa, rho kg/m3, yield MPa, ultimate MPa, Se' MPa, CTE 1e-6/K, k W/mK, cp J/kgK, nu
+    {"name": "S235JR structural steel", "class": "steel", "youngs": 210, "shear": 81, "density": 7850, "yield": 235, "ultimate": 360, "endurance": 180, "cte": 12.2, "conductivity": 50, "cp": 470, "poissons": 0.30},
+    {"name": "C45 / 1.0503 (normalised)", "class": "steel", "youngs": 210, "shear": 81, "density": 7850, "yield": 340, "ultimate": 620, "endurance": 280, "cte": 11.7, "conductivity": 45, "cp": 470, "poissons": 0.30},
+    {"name": "4140 / 42CrMo4 QT", "class": "steel", "youngs": 205, "shear": 79, "density": 7850, "yield": 655, "ultimate": 850, "endurance": 380, "cte": 12.0, "conductivity": 42, "cp": 490, "poissons": 0.30},
+    {"name": "4340 QT", "class": "steel", "youngs": 205, "shear": 79, "density": 7850, "yield": 1100, "ultimate": 1250, "endurance": 500, "cte": 11.5, "conductivity": 44, "cp": 480, "poissons": 0.30},
+    {"name": "17-4 PH H900", "class": "steel", "youngs": 197, "shear": 76, "density": 7750, "yield": 1170, "ultimate": 1310, "endurance": 500, "cte": 10.8, "conductivity": 18, "cp": 435, "poissons": 0.30},
+    {"name": "Stainless 304 annealed", "class": "stainless", "youngs": 193, "shear": 75, "density": 8000, "yield": 240, "ultimate": 550, "endurance": 240, "cte": 17.3, "conductivity": 16, "cp": 500, "poissons": 0.30},
+    {"name": "Stainless 316L annealed", "class": "stainless", "youngs": 193, "shear": 75, "density": 8000, "yield": 170, "ultimate": 485, "endurance": 220, "cte": 16.0, "conductivity": 16, "cp": 500, "poissons": 0.30},
+    {"name": "Tool steel D2 hardened", "class": "tool steel", "youngs": 210, "shear": 82, "density": 7700, "yield": 1100, "ultimate": 1600, "endurance": 600, "cte": 7.5, "conductivity": 20, "cp": 460, "poissons": 0.28},
+    {"name": "Tool steel H13 hardened", "class": "tool steel", "youngs": 210, "shear": 82, "density": 7750, "yield": 1000, "ultimate": 1500, "endurance": 550, "cte": 12.5, "conductivity": 24, "cp": 490, "poissons": 0.28},
+    {"name": "EN-GJL-250 grey cast iron", "class": "cast iron", "youngs": 110, "shear": 45, "density": 7200, "yield": None, "ultimate": 250, "endurance": 110, "cte": 10.5, "conductivity": 48, "cp": 500, "poissons": 0.28},
+    {"name": "EN-GJS-500-7 ductile iron", "class": "cast iron", "youngs": 169, "shear": 68, "density": 7100, "yield": 320, "ultimate": 500, "endurance": 190, "cte": 11.5, "conductivity": 32, "cp": 520, "poissons": 0.28},
+    {"name": "Aluminium 6061-T6", "class": "aluminium", "youngs": 69, "shear": 26, "density": 2700, "yield": 276, "ultimate": 310, "endurance": 95, "cte": 23.4, "conductivity": 167, "cp": 896, "poissons": 0.33},
+    {"name": "Aluminium 6082-T6", "class": "aluminium", "youngs": 70, "shear": 26, "density": 2700, "yield": 260, "ultimate": 300, "endurance": 90, "cte": 23.0, "conductivity": 170, "cp": 900, "poissons": 0.33},
+    {"name": "Aluminium 7075-T6", "class": "aluminium", "youngs": 71.7, "shear": 27, "density": 2810, "yield": 503, "ultimate": 572, "endurance": 160, "cte": 23.6, "conductivity": 130, "cp": 880, "poissons": 0.33},
+    {"name": "Aluminium 2024-T3", "class": "aluminium", "youngs": 73.1, "shear": 28, "density": 2780, "yield": 345, "ultimate": 483, "endurance": 140, "cte": 23.2, "conductivity": 121, "cp": 875, "poissons": 0.33},
+    {"name": "Titanium Gr2 (commercial)", "class": "titanium", "youngs": 105, "shear": 39, "density": 4510, "yield": 275, "ultimate": 345, "endurance": 170, "cte": 8.6, "conductivity": 17, "cp": 520, "poissons": 0.34},
+    {"name": "Ti-6Al-4V annealed", "class": "titanium", "youngs": 114, "shear": 42, "density": 4430, "yield": 880, "ultimate": 950, "endurance": 450, "cte": 8.6, "conductivity": 6.7, "cp": 560, "poissons": 0.34},
+    {"name": "Inconel 718", "class": "superalloy", "youngs": 200, "shear": 77, "density": 8190, "yield": 1030, "ultimate": 1275, "endurance": 500, "cte": 13.0, "conductivity": 11.4, "cp": 435, "poissons": 0.30},
+    {"name": "Brass CuZn37", "class": "copper", "youngs": 113, "shear": 42, "density": 8500, "yield": 260, "ultimate": 430, "endurance": 130, "cte": 20.0, "conductivity": 110, "cp": 380, "poissons": 0.34},
+    {"name": "Phosphor bronze CuSn8", "class": "copper", "youngs": 108, "shear": 40, "density": 8800, "yield": 420, "ultimate": 630, "endurance": 200, "cte": 18.0, "conductivity": 50, "cp": 380, "poissons": 0.34},
+    {"name": "PEEK", "class": "plastic", "youngs": 3.6, "shear": 1.3, "density": 1300, "yield": 97, "ultimate": 100, "endurance": 30, "cte": 47.0, "conductivity": 0.25, "cp": 1400, "poissons": 0.40},
+    {"name": "PA66 (nylon, dry)", "class": "plastic", "youngs": 2800 / 1000, "shear": 1.0, "density": 1140, "yield": 80, "ultimate": 90, "endurance": 25, "cte": 80.0, "conductivity": 0.25, "cp": 1700, "poissons": 0.39},
+    {"name": "POM acetal", "class": "plastic", "youngs": 2.8, "shear": 1.1, "density": 1410, "yield": 68, "ultimate": 72, "endurance": 20, "cte": 110.0, "conductivity": 0.31, "cp": 1500, "poissons": 0.35},
+    {"name": "PTFE", "class": "plastic", "youngs": 0.4, "shear": 0.15, "density": 2200, "yield": None, "ultimate": 25, "endurance": None, "cte": 135.0, "conductivity": 0.25, "cp": 1050, "poissons": 0.46},
+]
+
+# ISO 262 preferred coarse + common fine threads: label → (d mm, pitch mm)
+ISO_THREADS: Dict[str, tuple] = {
+    "M3": (3, 0.5), "M4": (4, 0.7), "M5": (5, 0.8), "M6": (6, 1.0),
+    "M8": (8, 1.25), "M10": (10, 1.5), "M12": (12, 1.75), "M14": (14, 2.0),
+    "M16": (16, 2.0), "M18": (18, 2.5), "M20": (20, 2.5), "M22": (22, 2.5),
+    "M24": (24, 3.0), "M27": (27, 3.0), "M30": (30, 3.5), "M33": (33, 3.5),
+    "M36": (36, 4.0), "M39": (39, 4.0),
+    "M8x1 (fine)": (8, 1.0), "M10x1.25 (fine)": (10, 1.25),
+    "M12x1.25 (fine)": (12, 1.25), "M16x1.5 (fine)": (16, 1.5),
+    "M20x1.5 (fine)": (20, 1.5), "M24x2 (fine)": (24, 2.0),
+}
+# proof stress per property class (ISO 898-1 / ISO 3506), MPa
+THREAD_CLASSES: Dict[str, float] = {"8.8": 600, "10.9": 830, "12.9": 970, "A2-70": 310, "A4-80": 600}
+
+# DIN 6885 parallel keys: shaft d upper bound (mm) → (b, h) mm
+DIN_KEYS: List[tuple] = [
+    (6, 2, 2), (8, 3, 3), (10, 4, 4), (12, 4, 4), (17, 5, 5), (22, 6, 6),
+    (30, 8, 7), (38, 10, 8), (44, 12, 8), (50, 14, 9), (58, 16, 10),
+    (65, 18, 11), (75, 20, 12), (85, 22, 14), (95, 25, 14), (110, 28, 16),
+]
+
+# Marin surface factors (Shigley): Ka = a * Su^b  (Su in MPa)
+_MARIN_SURFACE = {"machined": (4.51, -0.265), "hot_rolled": (57.7, -0.718), "forged": (272, -0.155)}
+_MARIN_LOAD = {"bending": 1.0, "axial": 0.85, "torsion": 0.59}
+_MARIN_REL = {"50": 1.0, "90": 0.897, "99": 0.814, "99.9": 0.753}
+
+
+def _thread_stress_area(d: float, p: float) -> float:
+    """ISO tensile stress area As = π/4 · (d − 0.9382·p)² [mm²]."""
+    return math.pi / 4 * (d - 0.9382 * p) ** 2
+
+
+# ---------------------------------------------------------------------------
+# New solvers — Strength / Fabrication / Thermal / Tools
+# ---------------------------------------------------------------------------
+
+def _solve_pressure_vessel(p: Dict[str, Any]) -> Dict[str, Any]:
+    shape = str(p.get("shape", "cylinder"))
+    P = _f(p, "pressure")            # MPa
+    D = _f(p, "diameter")            # mm (inner)
+    S = _f(p, "allowable")           # MPa
+    E = _f(p, "joint_eff") if "joint_eff" in p else 0.85
+    c = _f(p, "corrosion") if "corrosion" in p else 1.0
+    R = D / 2
+
+    if shape == "sphere":
+        t_req = P * R / (2 * S * E - 0.6 * P)
+    else:
+        t_req = P * R / (S * E - 0.6 * P)
+    t_design = math.ceil((t_req + c) / 0.5) * 0.5   # round up to 0.5 mm
+    if shape == "sphere":
+        p_mawp = 2 * S * E * t_design / (R + 0.6 * t_design)
+    else:
+        p_mawp = S * E * t_design / (R + 0.6 * t_design)
+
+    t_eff = max(t_design - c, 0.1)
+    if shape == "sphere":
+        hoop = P * (R + 0.5 * t_eff) / (t_eff * E)
+    else:
+        hoop = P * (R + 0.5 * t_eff) / (t_eff * E)
+
+    outputs = [
+        _out("Required pressure thickness", _num(t_req, 2), "mm", "ASME UG-27 thin-wall form"),
+        _out("Design thickness (+ corrosion)", _num(t_design, 2), "mm"),
+        _out("MAWP at design thickness", _num(p_mawp, 2), "MPa"),
+        _out("Hoop membrane stress", _num(hoop, 1), "MPa"),
+    ]
+    if shape == "cylinder":
+        outputs.append(_out("Longitudinal stress", _num(hoop / 2, 1), "MPa"))
+    thick = t_design > 0.1 * D
+    ri, ro = R / 1000, (R + t_design) / 1000
+    if thick:
+        sig_t = P * (ri ** 2 + ro ** 2) / (ro ** 2 - ri ** 2)
+        sig_z = P * ri ** 2 / (ro ** 2 - ri ** 2) if shape == "cylinder" else sig_t
+        vm = math.sqrt(sig_t ** 2 + sig_z ** 2 - sig_t * sig_z)
+        outputs.append(_out("Lamé hoop stress (ID)", _num(sig_t, 1), "MPa",
+                            "thick-wall — t > D/10, use Lame not thin-wall"))
+        outputs.append(_out("Lamé von Mises (ID)", _num(vm, 1), "MPa"))
+    notes = [
+        "ASME VIII-1 UG-27 thin-wall: t = PR/(SE − 0.6P); sphere denominator 2SE.",
+        "S = allowable design stress, E = radiographic joint efficiency. Verify against code tables.",
+    ]
+    return {"outputs": outputs, "notes": notes}
+
+
+def _solve_fatigue(p: Dict[str, Any]) -> Dict[str, Any]:
+    sa = _f(p, "sigma_a")            # MPa alternating
+    sm = _f(p, "sigma_m")            # MPa mean
+    su = _f(p, "ultimate")           # MPa
+    sy = _f(p, "yield") if "yield" in p else 0.6 * su
+    surface = str(p.get("surface", "machined"))
+    d_mm = _f(p, "diameter") if "diameter" in p else 30.0
+    load = str(p.get("load", "bending"))
+    rel = str(p.get("reliability", "50"))
+    Kt = _f(p, "kt") if "kt" in p else 1.0
+    q = _f(p, "q") if "q" in p else 0.8
+
+    a, b = _MARIN_SURFACE.get(surface, _MARIN_SURFACE["machined"])
+    Ka = a * su ** b
+    Kb = 1.24 * (min(max(d_mm, 2.79), 51.2)) ** -0.076
+    Kc = _MARIN_LOAD.get(load, 1.0)
+    Ke = _MARIN_REL.get(rel, 1.0)
+    Se_prime = 0.5 * su if su <= 1400 else 700.0
+    Se = Ka * Kb * Kc * Ke * Se_prime
+    Kf = 1 + q * (Kt - 1)
+    sa_eff = Kf * sa
+
+    n_goodman = 1 / (sa_eff / Se + sm / su) if sm > 0 else float("inf")
+    n_soderberg = 1 / (sa_eff / Se + sm / sy) if sm > 0 else float("inf")
+    # Gerber: (sm·n/su)² + sa_eff·n/Se = 1 → quadratic in n
+    A = (sm / su) ** 2
+    B = sa_eff / Se
+    n_gerber = (-B + math.sqrt(B * B + 4 * A)) / (2 * A) if A > 0 else Se / sa_eff
+    if sm <= 0:
+        n_yield = sy / (sa_eff + abs(sm))
+    else:
+        n_yield = sy / (sa_eff + sm) if (sa_eff + sm) > 0 else float("inf")
+
+    n_min = min(n_goodman, n_soderberg, n_gerber, n_yield)
+    verdict = "SAFE" if n_min >= 1.5 else ("MARGINAL" if n_min >= 1.2 else ("LOW MARGIN" if n_min >= 1.0 else "FAILURE"))
+    outputs = [
+        _out("Endurance limit Se' (unmodified)", _num(Se_prime, 1), "MPa"),
+        _out("Corrected Se (Marin)", _num(Se, 1), "MPa",
+             f"Ka={Ka:.3f} Kb={Kb:.3f} Kc={Kc:.2f} Ke={Ke:.3f}"),
+        _out("Fatigue stress conc. Kf", _num(Kf, 3), ""),
+        _out("Goodman safety factor", _num(n_goodman if math.isfinite(n_goodman) else None, 3), ""),
+        _out("Gerber safety factor", _num(n_gerber, 3), ""),
+        _out("Soderberg safety factor", _num(n_soderberg if math.isfinite(n_soderberg) else None, 3), ""),
+        _out("Yield check n", _num(n_yield, 3), ""),
+        _out("Verdict", verdict, "", "target n ≥ 1.5"),
+    ]
+    notes = [
+        "Marin factors + Goodman/Gerber/Soderberg (Shigley) — KB entity EQ-FATIGUE- Goodman family.",
+        "Mean stress treated as tensile; compressive mean uses yield check only.",
+    ]
+    return {"outputs": outputs, "notes": notes}
+
+
+def _solve_thread(p: Dict[str, Any]) -> Dict[str, Any]:
+    size = str(p.get("size", "M12"))
+    prop_class = str(p.get("property_class", "8.8"))
+    preload_pct = _f(p, "preload_pct") / 100 if "preload_pct" in p else 0.75
+    K = _f(p, "nut_factor") if "nut_factor" in p else 0.2
+
+    if size not in ISO_THREADS:
+        raise HTTPException(status_code=400, detail=f"Unknown thread size '{size}'")
+    d, pitch = ISO_THREADS[size]
+    As = _thread_stress_area(d, pitch)
+    Sp = THREAD_CLASSES.get(prop_class, 600)
+    proof_load = As * Sp                      # N
+    target = preload_pct * proof_load         # N
+    T = K * (d / 1000) * target               # N·m
+    util = target / proof_load * 100
+
+    outputs = [
+        _out("Tensile stress area As", _num(As, 2), "mm²", f"pitch {pitch} mm"),
+        _out("Proof load (class {0})".format(prop_class), _num(proof_load / 1e3, 2), "kN", f"Sp = {Sp} MPa"),
+        _out("Target preload", _num(target / 1e3, 2), "kN", f"{preload_pct*100:.0f}% of proof"),
+        _out("Tightening torque T = K·d·F", _num(T, 1), "N·m", f"K = {K}"),
+        _out("Preload utilisation", _num(util, 1), "%"),
+    ]
+    notes = [
+        "ISO 898-1/3506: As = π/4·(d − 0.9382p)²; torque–tension ±25–30% scatter with K.",
+    ]
+    return {"outputs": outputs, "notes": notes}
+
+
+def _solve_weld(p: Dict[str, Any]) -> Dict[str, Any]:
+    z = _f(p, "leg")                # mm
+    L = _f(p, "length")             # mm
+    n = int(_f(p, "count")) if "count" in p else 1
+    F = _f(p, "load") * 1e3         # kN → N
+    tau_allow = _f(p, "tau_allow") if "tau_allow" in p else 115.0  # MPa
+
+    a = 0.707 * z
+    A = a * L * n
+    tau = F / A
+    util = tau / tau_allow * 100
+    z_req = F / (0.707 * L * n * tau_allow)
+
+    outputs = [
+        _out("Throat a = 0.707·z", _num(a, 2), "mm"),
+        _out("Effective area", _num(A, 1), "mm²", f"{n} × {L} mm"),
+        _out("Shear stress τ", _num(tau, 1), "MPa"),
+        _out("Utilisation", _num(util, 1), "%", f"τ_allow = {tau_allow} MPa"),
+        _out("Required leg for τ_allow", _num(z_req, 2), "mm"),
+    ]
+    notes = [
+        "Equal-leg fillet in shear; τ_allow ≈ 0.3·SU with static load (Shigley/AISC).",
+        "Min leg ≈ max(3 mm, 0.7·thinner part); dynamic loads need derating.",
+    ]
+    return {"outputs": outputs, "notes": notes}
+
+
+def _solve_bend(p: Dict[str, Any]) -> Dict[str, Any]:
+    t = _f(p, "thickness")
+    r = _f(p, "inner_radius")
+    angle = _f(p, "angle")
+    K = _f(p, "k_factor") if "k_factor" in p else 0.44
+    L1 = _f(p, "flange1") if "flange1" in p else 0.0
+    L2 = _f(p, "flange2") if "flange2" in p else 0.0
+
+    theta = math.radians(angle)
+    ba = theta * (r + K * t)                     # bend allowance
+    ossb = (r + t) * math.tan(theta / 2)         # outside setback
+    bd = 2 * ossb - ba                           # bend deduction
+    outputs = [
+        _out("Bend allowance BA", _num(ba, 2), "mm"),
+        _out("Outside setback OSSB", _num(ossb, 2), "mm"),
+        _out("Bend deduction BD", _num(bd, 2), "mm"),
+    ]
+    if L1 or L2:
+        flat = L1 + L2 - bd
+        outputs.append(_out("Flat pattern length", _num(flat, 2), "mm", "L1 + L2 − BD"))
+    outputs.append(_out("Min flange (rule of thumb)", _num(r + 2 * t, 2), "mm", "flange ≥ r + 2t"))
+    notes = [
+        "Air-bend neutral factor K ≈ 0.33–0.5 (default 0.44); tune from test bends per material.",
+        "Springback grows with σy/E — compensate angle or overbend.",
+    ]
+    return {"outputs": outputs, "notes": notes}
+
+
+def _solve_key(p: Dict[str, Any]) -> Dict[str, Any]:
+    d = _f(p, "shaft_diameter")     # mm
+    T = _f(p, "torque")             # N·m
+    L = _f(p, "key_length")         # mm
+    tau_allow = _f(p, "tau_allow") if "tau_allow" in p else 80.0    # MPa
+    p_allow = _f(p, "bearing_allow") if "bearing_allow" in p else 180.0  # MPa
+
+    key = next(((b, h) for dmax, b, h in DIN_KEYS if d <= dmax), (28, 16))
+    b, h = key
+    tau = 2 * T * 1e3 / (d * b * L)               # MPa
+    bearing = 4 * T * 1e3 / (d * (h / 2) * L)     # MPa (k = h/2)
+    L_req_t = 2 * T * 1e3 / (d * b * tau_allow)
+    L_req_b = 4 * T * 1e3 / (d * (h / 2) * p_allow)
+
+    outputs = [
+        _out("Key b × h (DIN 6885)", f"{b} × {h}", "mm"),
+        _out("Shear stress τ", _num(tau, 1), "MPa", f"allow {tau_allow}"),
+        _out("Bearing stress p", _num(bearing, 1), "MPa", f"allow {p_allow}"),
+        _out("Required length (shear)", _num(L_req_t, 1), "mm"),
+        _out("Required length (bearing)", _num(L_req_b, 1), "mm"),
+        _out("Governing length", _num(max(L_req_t, L_req_b), 1), "mm"),
+    ]
+    notes = [
+        "τ = 2T/(d·b·L); p = 4T/(d·k·L) with k = h/2. Hub governs in most designs.",
+    ]
+    return {"outputs": outputs, "notes": notes}
+
+
+def _solve_flywheel(p: Dict[str, Any]) -> Dict[str, Any]:
+    shape = str(p.get("shape", "rim"))
+    m = _f(p, "mass")               # kg
+    r = _f(p, "radius") / 1000      # mm → m
+    rpm = _f(p, "rpm")
+    sigma_allow = _f(p, "allowable") if "allowable" in p else 160.0  # MPa
+    rho = _f(p, "density") if "density" in p else 7850.0
+
+    I = m * r ** 2 if shape == "rim" else 0.5 * m * r ** 2
+    omega = 2 * math.pi * rpm / 60
+    E = 0.5 * I * omega ** 2        # J
+    v = omega * r
+    k_stress = 1.0 if shape == "rim" else 0.41   # σ = k·ρ·v²
+    sigma = k_stress * rho * v ** 2 / 1e6        # MPa
+    v_burst = math.sqrt(sigma_allow * 1e6 / (k_stress * rho))
+    n_burst = v_burst * 60 / (2 * math.pi * r)
+
+    outputs = [
+        _out("Mass moment of inertia I", _num(I, 5), "kg·m²", "thin rim mr²" if shape == "rim" else "solid disc ½mr²"),
+        _out("Stored energy", _num(E / 1e3, 3), "kJ"),
+        _out("Specific energy", _num(E / m / 1e3, 3), "kJ/kg"),
+        _out("Rim/outer velocity", _num(v, 1), "m/s"),
+        _out("Hoop stress", _num(sigma, 1), "MPa", f"allow {sigma_allow}"),
+        _out("Burst speed", _num(n_burst, 0), "rpm", f"margin ×{_num(n_burst / rpm, 2) if rpm else '—'}"),
+    ]
+    notes = [
+        "Rim: σ = ρv²; solid disc: σmax ≈ 0.41·ρv². Containment casing mandatory near burst.",
+    ]
+    return {"outputs": outputs, "notes": notes}
+
+
+def _solve_critical_speed(p: Dict[str, Any]) -> Dict[str, Any]:
+    d = _f(p, "diameter") / 1000    # mm → m
+    L = _f(p, "length")             # m
+    m = _f(p, "disc_mass")          # kg
+    E = _f(p, "youngs") * GPA
+    rpm_op = _f(p, "operating_rpm") if "operating_rpm" in p else 1450.0
+
+    I = math.pi * d ** 4 / 64
+    delta = m * 9.81 * L ** 3 / (48 * E * I)     # m, centre deflection (Rayleigh)
+    fn = math.sqrt(9.81 / delta) / (2 * math.pi)  # Hz
+    n_crit = 60 * fn
+    margin = (n_crit - rpm_op) / rpm_op * 100 if rpm_op else None
+
+    outputs = [
+        _out("Static deflection δ", _num(delta * 1e3, 4), "mm", "disc weight only"),
+        _out("Natural frequency fn", _num(fn, 2), "Hz"),
+        _out("Critical speed", _num(n_crit, 0), "rpm"),
+        _out("Margin vs operating", _num(margin, 1), "%"),
+        _out("Verdict",
+             "DANGER — inside ±20% band" if margin is not None and abs(margin) < 20
+             else ("SOFT rotor OK" if margin is not None and margin > 0 else "stiff design — above critical"),
+             "", "stiff/shaft first mode adds ~0.5× disc mass"),
+    ]
+    notes = [
+        "Rayleigh single-disc estimate, simply supported; keep operating speed outside 0.8–1.25 × Nc.",
+    ]
+    return {"outputs": outputs, "notes": notes}
+
+
+def _solve_hydraulic_cylinder(p: Dict[str, Any]) -> Dict[str, Any]:
+    D = _f(p, "bore")               # mm
+    d = _f(p, "rod") if "rod" in p else 0.0
+    P = _f(p, "pressure")           # bar
+    Q = _f(p, "flow") if "flow" in p else 25.0  # L/min
+
+    A_b = math.pi * D ** 2 / 4
+    A_r = A_b - math.pi * d ** 2 / 4
+    thrust = P * 0.1 * A_b / 1e3    # kN (1 bar = 0.1 N/mm²)
+    retract = P * 0.1 * A_r / 1e3
+    v_ext = Q * 1e6 / 60 / A_b      # mm/s
+    v_ret = Q * 1e6 / 60 / A_r if A_r > 0 else None
+    q_100 = 100 * A_b * 60 / 1e6    # L/min for 100 mm/s
+
+    outputs = [
+        _out("Bore area", _num(A_b, 1), "mm²"),
+        _out("Extend thrust", _num(thrust, 2), "kN", f"≈ {thrust / 9.81:.1f} tf"),
+        _out("Retract thrust", _num(retract, 2), "kN") if d else _out("Retract thrust", None, "kN", "no rod input"),
+        _out("Extend speed @ Q", _num(v_ext, 1), "mm/s"),
+        _out("Retract speed @ Q", _num(v_ret, 1), "mm/s") if v_ret else _out("Retract speed @ Q", None, "mm/s"),
+        _out("Flow for 100 mm/s", _num(q_100, 2), "L/min"),
+    ]
+    notes = ["F = p·A; v = Q/A. Add 10–20% for seal friction; rod buckling check for long strokes."]
+    return {"outputs": outputs, "notes": notes}
+
+
+def _coolprop():
+    try:
+        import CoolProp.CoolProp as CP
+        return CP
+    except ImportError:
+        return None
+
+
+def _solve_npsh(p: Dict[str, Any]) -> Dict[str, Any]:
+    CP = _coolprop()
+    if CP is None:
+        raise HTTPException(status_code=503, detail="CoolProp not installed")
+    fluid = str(p.get("fluid", "Water"))
+    T_C = _f(p, "temperature")
+    alt = _f(p, "altitude") if "altitude" in p else 0.0
+    h_static = _f(p, "static_head") if "static_head" in p else 2.0
+    h_fric = _f(p, "friction_loss") if "friction_loss" in p else 0.5
+    sump = _f(p, "sump_gauge") if "sump_gauge" in p else 0.0   # bar g
+    npshr = _f(p, "npshr") if "npshr" in p else 3.0
+
+    T_K = T_C + 273.15
+    p_atm = 101.325 * (1 - 2.25577e-5 * alt) ** 5.25588        # kPa
+    try:
+        p_vap = CP.PropsSI("P", "T", T_K, "Q", 0, fluid)       # Pa
+        rho = CP.PropsSI("D", "T", T_K, "P", p_atm * 1e3, fluid)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"CoolProp: {exc}")
+    npsh_a = (p_atm * 1e3 - p_vap) / (rho * 9.81) + h_static - h_fric + sump * 1e5 / (rho * 9.81)
+    ratio = npsh_a / npshr if npshr else None
+    verdict = ("CAVITATION RISK" if npsh_a < npshr else
+               "marginal" if ratio and ratio < 1.3 else "good")
+    outputs = [
+        _out("Vapour pressure", _num(p_vap / 1e3, 3), "kPa", f"{fluid} @ {T_C} °C"),
+        _out("Density", _num(rho, 1), "kg/m³"),
+        _out("Atmospheric pressure", _num(p_atm, 2), "kPa", f"{alt} m altitude"),
+        _out("NPSH available", _num(npsh_a, 3), "m"),
+        _out("NPSH required", _num(npshr, 3), "m"),
+        _out("Margin ratio", _num(ratio, 3), "", "HI suggests ≥ 1.1–1.3"),
+        _out("Verdict", verdict, ""),
+    ]
+    notes = ["NPSHa = (Patm − Pvap)/ρg + h_static − h_friction + sump gauge. Hot liquids kill margin."]
+    return {"outputs": outputs, "notes": notes}
+
+
+def _solve_lmtd(p: Dict[str, Any]) -> Dict[str, Any]:
+    th_in = _f(p, "th_in"); th_out = _f(p, "th_out")
+    tc_in = _f(p, "tc_in"); tc_out = _f(p, "tc_out")
+    arrangement = str(p.get("arrangement", "counter"))
+    U = _f(p, "u_value") if "u_value" in p else 800.0
+    A = _f(p, "area") if "area" in p else 4.0
+
+    if arrangement == "counter":
+        dt1, dt2 = th_in - tc_out, th_out - tc_in
+    else:
+        dt1, dt2 = th_in - tc_in, th_out - tc_out
+    if dt1 <= 0 or dt2 <= 0:
+        raise HTTPException(status_code=400, detail="Temperature cross infeasible for selected arrangement (ΔT ≤ 0 at an end)")
+    lmtd = dt1 if abs(dt1 - dt2) < 1e-9 else (dt1 - dt2) / math.log(dt1 / dt2)
+    Q = U * A * lmtd
+    # counter-flow check
+    lmtd_counter = None
+    if arrangement == "parallel":
+        c1, c2 = th_in - tc_out, th_out - tc_in
+        if c1 > 0 and c2 > 0:
+            lmtd_counter = c1 if abs(c1 - c2) < 1e-9 else (c1 - c2) / math.log(c1 / c2)
+
+    outputs = [
+        _out("ΔT end 1 / end 2", f"{_num(dt1, 1)} / {_num(dt2, 1)}", "K"),
+        _out("LMTD", _num(lmtd, 2), "K", arrangement),
+    ]
+    if lmtd_counter:
+        outputs.append(_out("LMTD if counter-flow", _num(lmtd_counter, 2), "K"))
+    outputs += [
+        _out("Duty Q = U·A·LMTD", _num(Q / 1e3, 2), "kW", f"U={U} W/m²K, A={A} m²"),
+        _out("Heat flux", _num(Q / A / 1e3, 1), "kW/m²"),
+    ]
+    notes = ["F correction ≈ 1 for pure counter/parallel; multi-pass shells need F charts (TEMA)."]
+    return {"outputs": outputs, "notes": notes}
+
+
+def _solve_heat_sink(p: Dict[str, Any]) -> Dict[str, Any]:
+    P = _f(p, "power")              # W
+    ta = _f(p, "ambient")           # °C
+    tj_max = _f(p, "tj_max") if "tj_max" in p else 105.0
+    rjc = _f(p, "rjc") if "rjc" in p else 0.5
+    rcs = _f(p, "rcs") if "rcs" in p else 0.3
+    regime = str(p.get("regime", "natural"))
+    eta_fin = _f(p, "fin_eff") if "fin_eff" in p else 0.85
+
+    h = 10.0 if regime == "natural" else 75.0
+    r_total = (tj_max - ta) / P
+    r_sa = r_total - rjc - rcs
+    if r_sa <= 0:
+        verdict = "impossible — reduce Rjc/Rcs or liquid-cool"
+        area = None
+    else:
+        area = 1 / (h * eta_fin * r_sa)
+        verdict = ("natural convection feasible" if regime == "natural"
+                   else "forced convection feasible")
+    outputs = [
+        _out("Total Rθ allowed (j→a)", _num(r_total, 3), "K/W"),
+        _out("Budget for sink Rθ(sa)", _num(r_sa, 3), "K/W", f"Rjc={rjc}, Rcs={rcs}"),
+        _out("Convective h (assumed)", h, "W/m²K", regime),
+        _out("Required surface area", _num(area, 3), "m²", f"fin efficiency {eta_fin}"),
+        _out("Junction temp at limit", _num(ta + P * (rjc + rcs + (1 / (h * eta_fin * r_sa)) if area else 0), 1), "°C"),
+        _out("Verdict", verdict, ""),
+    ]
+    notes = ["Natural h ≈ 5–15 W/m²K; forced ≈ 25–250. TIM Rcs typically 0.1–0.5 K/W."]
+    return {"outputs": outputs, "notes": notes}
+
+
+def _solve_thermal_expansion(p: Dict[str, Any]) -> Dict[str, Any]:
+    alpha = _f(p, "cte") * 1e-6      # 1e-6/K → 1/K
+    L = _f(p, "length")              # mm
+    dT = _f(p, "delta_t")            # K
+    E = _f(p, "youngs") * GPA if "youngs" in p else None
+    constrained = str(p.get("constraint", "free")) == "constrained"
+    sy = _f(p, "yield") * 1e6 if "yield" in p else None
+
+    dL = alpha * dT * L
+    outputs = [
+        _out("Thermal expansion ΔL", _num(dL, 4), "mm"),
+        _out("Final length", _num(L + dL, 3), "mm"),
+        _out("Strain ε = α·ΔT", _num(alpha * dT * 1e6, 1), "µε"),
+    ]
+    if constrained and E:
+        sigma = E * alpha * dT / 1e6  # MPa
+        outputs.append(_out("Constrained thermal stress", _num(sigma, 1), "MPa", "compressive"))
+        if sy:
+            outputs.append(_out("% of yield", _num(sigma / (sy / 1e6), 1), "%"))
+        outputs.append(_out("Buckling risk", "check slenderness" if sigma > 50 else "low", "",
+                            "fully restrained members can buckle"))
+    notes = ["σ = E·α·ΔT when fully restrained; leave expansion joints/free lengths in real layouts."]
+    return {"outputs": outputs, "notes": notes}
+
+
+def _solve_fluid_properties(p: Dict[str, Any]) -> Dict[str, Any]:
+    CP = _coolprop()
+    if CP is None:
+        raise HTTPException(status_code=503, detail="CoolProp not installed")
+    fluid = str(p.get("fluid", "Water"))
+    T_C = _f(p, "temperature")
+    P_bar = _f(p, "pressure") if "pressure" in p else 1.013
+    T_K = T_C + 273.15
+    P = P_bar * 1e5
+    try:
+        phase = CP.PhaseSI("T", T_K, "P", P, fluid)
+        rho = CP.PropsSI("D", "T", T_K, "P", P, fluid)
+        cp = CP.PropsSI("C", "T", T_K, "P", P, fluid)
+        cv = CP.PropsSI("O", "T", T_K, "P", P, fluid)
+        mu = CP.PropsSI("V", "T", T_K, "P", P, fluid)
+        k = CP.PropsSI("L", "T", T_K, "P", P, fluid)
+        w = CP.PropsSI("A", "T", T_K, "P", P, fluid)
+        z = CP.PropsSI("Z", "T", T_K, "P", P, fluid)
+    except Exception as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=f"CoolProp cannot resolve '{fluid}' at this state: {exc}",
+        )
+    pr = cp * mu / k if k else None
+    outputs = [
+        _out("Phase", phase, ""),
+        _out("Density ρ", _num(rho, 4), "kg/m³"),
+        _out("Specific heat cp / cv", f"{_num(cp, 1)} / {_num(cv, 1)}", "J/(kg·K)"),
+        _out("Viscosity μ", _num(mu, 8), "Pa·s"),
+        _out("Thermal conductivity k", _num(k, 5), "W/(m·K)"),
+        _out("Prandtl number", _num(pr, 4), ""),
+        _out("Speed of sound", _num(w, 1), "m/s"),
+        _out("Compressibility Z", _num(z, 5), ""),
+    ]
+    if rho < 100 and phase != "supercritical":
+        outputs.append(_out("Note", "gas phase — pipe-flow calculator defaults assume liquids", ""))
+    notes = ["CoolProp 8.x (MIT) reference EOS/Helmholtz models — feed ρ and μ into pipe-flow & NPSH calculators."]
+    return {"outputs": outputs, "notes": notes}
+
 
 def _inp(key: str, label: str, unit: str, default: Any = None, type_: str = "number",
          min: Any = None, max: Any = None, step: Any = 0.001,
-         options: Optional[List[Dict[str, str]]] = None) -> Dict[str, Any]:
+         options: Optional[List[Dict[str, str]]] = None,
+         dynamic: Optional[str] = None) -> Dict[str, Any]:
     spec: Dict[str, Any] = {"key": key, "label": label, "unit": unit, "type": type_}
     if default is not None:
         spec["default"] = default
@@ -526,6 +1101,8 @@ def _inp(key: str, label: str, unit: str, default: Any = None, type_: str = "num
         spec["step"] = step
     if options:
         spec["options"] = options
+    if dynamic:
+        spec["dynamic"] = dynamic
     return spec
 
 
@@ -555,6 +1132,7 @@ CALCULATORS: Dict[str, Dict[str, Any]] = {
     },
     "beam-bending": {
         "name": "Beam bending & deflection",
+        "material_aware": True,
         "category": "Structure",
         "description": "Max moment, shear, deflection and bending stress for the four classic beam cases.",
         "formula": "δ, M, V standard closed forms; σ = M·c/I",
@@ -577,6 +1155,7 @@ CALCULATORS: Dict[str, Dict[str, Any]] = {
     },
     "buckling-euler": {
         "name": "Euler column buckling",
+        "material_aware": True,
         "category": "Structure",
         "description": "Critical buckling load, critical stress and slenderness with end-condition factor.",
         "formula": "Pcr = π²EI/(KL)²",
@@ -599,6 +1178,7 @@ CALCULATORS: Dict[str, Dict[str, Any]] = {
     },
     "von-mises": {
         "name": "Von Mises stress",
+        "material_aware": True,
         "category": "Structure",
         "description": "Equivalent stress from a 6-component stress state with optional yield safety factor.",
         "formula": "σv = √(½[(σx−σy)²+(σy−σz)²+(σz−σx)²] + 3(τxy²+τyz²+τzx²))",
@@ -618,6 +1198,7 @@ CALCULATORS: Dict[str, Dict[str, Any]] = {
     # ---- Machine elements ----
     "shaft-torsion": {
         "name": "Shaft torsion",
+        "material_aware": True,
         "category": "Machine elements",
         "description": "Torque from power/speed, shear stress, twist and required diameter.",
         "formula": "T = 9549·P/n · τ = 16T/πd³ · θ = TL/GJ",
@@ -652,6 +1233,7 @@ CALCULATORS: Dict[str, Dict[str, Any]] = {
     },
     "spring-rate": {
         "name": "Helical compression spring",
+        "material_aware": True,
         "category": "Machine elements",
         "description": "Rate, deflection, Wahl-corrected shear stress and spring index.",
         "formula": "k = Gd⁴/8D³N · τ = 8FD·Kw/πd³",
@@ -750,7 +1332,277 @@ CALCULATORS: Dict[str, Dict[str, Any]] = {
         ],
         "solve": _solve_motor,
     },
+    "hydraulic-cylinder": {
+        "name": "Hydraulic cylinder",
+        "category": "Fluid power",
+        "description": "Thrust, rod-side force, speeds and flow demand from bore/rod/pressure.",
+        "formula": "F = p·A · v = Q/A",
+        "source": "standard formulae",
+        "inputs": [
+            _inp("bore", "Bore D", "mm", 63, min=10),
+            _inp("rod", "Rod d", "mm", 36, min=0),
+            _inp("pressure", "System pressure p", "bar", 160, min=1),
+            _inp("flow", "Pump flow Q", "L/min", 25, min=0),
+        ],
+        "solve": _solve_hydraulic_cylinder,
+    },
+    "npsh": {
+        "name": "NPSH & cavitation check",
+        "category": "Fluid power",
+        "description": "Available vs required NPSH with real vapour pressure from CoolProp at the pumped temperature.",
+        "formula": "NPSHa = (Patm − Pvap)/ρg + h_static − h_fric",
+        "source": "CoolProp 8 (MIT) + Hydraulic Institute practice",
+        "inputs": [
+            _inp("fluid", "Fluid", "", "Water", "select", dynamic="coolprop_fluids"),
+            _inp("temperature", "Liquid temperature", "°C", 60, min=-50, max=300),
+            _inp("altitude", "Site altitude", "m", 0, min=-100, max=5000),
+            _inp("static_head", "Static suction head (+suction/−lift)", "m", 2.0, step=0.1),
+            _inp("friction_loss", "Suction friction loss", "m", 0.5, min=0),
+            _inp("sump_gauge", "Sump pressure (gauge)", "bar", 0.0, step=0.1),
+            _inp("npshr", "Pump NPSHr", "m", 3.0, min=0),
+        ],
+        "solve": _solve_npsh,
+    },
+    # ---- Strength ----
+    "pressure-vessel": {
+        "name": "Pressure vessel wall",
+        "category": "Strength",
+        "description": "Required thickness, MAWP and hoop stress for cylinders/spheres, with Lamé thick-wall check.",
+        "formula": "t = PR/(SE − 0.6P) (cyl) · t = PR/(2SE − 0.6P) (sph)",
+        "source": "ASME VIII-1 UG-27 formulae",
+        "inputs": [
+            _inp("shape", "Shape", "", "cylinder", "select", options=[
+                {"value": "cylinder", "label": "Cylinder"},
+                {"value": "sphere", "label": "Sphere"},
+            ]),
+            _inp("pressure", "Design pressure P", "MPa", 16, min=0.01),
+            _inp("diameter", "Inner diameter D", "mm", 300, min=10),
+            _inp("allowable", "Allowable stress S", "MPa", 138, min=1),
+            _inp("joint_eff", "Joint efficiency E", "", 0.85, min=0.3, max=1.0, step=0.05),
+            _inp("corrosion", "Corrosion allowance c", "mm", 1.5, min=0),
+        ],
+        "solve": _solve_pressure_vessel,
+    },
+    "fatigue-goodman": {
+        "name": "Shaft fatigue (Goodman/Gerber)",
+        "category": "Strength",
+        "description": "Marin-corrected endurance limit and safety factors under alternating + mean stress.",
+        "formula": "Se = Ka·Kb·Kc·Ke·Se′ · n from Goodman/Gerber/Soderberg loci",
+        "source": "Shigley ch. 6",
+        "material_aware": True,
+        "inputs": [
+            _inp("sigma_a", "Alternating stress σa", "MPa", 150, min=0),
+            _inp("sigma_m", "Mean stress σm", "MPa", 50),
+            _inp("ultimate", "Ultimate strength Su", "MPa", 620, min=100),
+            _inp("yield", "Yield strength Sy", "MPa", 340, min=50),
+            _inp("surface", "Surface finish", "", "machined", "select", options=[
+                {"value": "machined", "label": "Machined / cold-drawn"},
+                {"value": "hot_rolled", "label": "Hot-rolled / black"},
+                {"value": "forged", "label": "Forged / hot-forged"},
+            ]),
+            _inp("diameter", "Part diameter (size factor)", "mm", 30, min=2.79, max=51.2),
+            _inp("load", "Loading mode", "", "bending", "select", options=[
+                {"value": "bending", "label": "Bending (rotating) Kc = 1.00"},
+                {"value": "axial", "label": "Axial Kc = 0.85"},
+                {"value": "torsion", "label": "Torsion Kc = 0.59"},
+            ]),
+            _inp("reliability", "Reliability", "", "50", "select", options=[
+                {"value": "50", "label": "50% (Ke = 1.000)"},
+                {"value": "90", "label": "90% (Ke = 0.897)"},
+                {"value": "99", "label": "99% (Ke = 0.814)"},
+                {"value": "99.9", "label": "99.9% (Ke = 0.753)"},
+            ]),
+            _inp("kt", "Stress conc. Kt", "", 1.5, min=1.0, max=4.0, step=0.05),
+            _inp("q", "Notch sensitivity q", "", 0.8, min=0, max=1, step=0.05),
+        ],
+        "solve": _solve_fatigue,
+    },
+    # ---- Fabrication ----
+    "metric-thread": {
+        "name": "Metric bolt (ISO 898)",
+        "category": "Fabrication",
+        "description": "Stress area, proof load, target preload and tightening torque for ISO threads.",
+        "formula": "As = π/4·(d − 0.9382p)² · T = K·d·F",
+        "source": "ISO 898-1 / ISO 3506",
+        "inputs": [
+            _inp("size", "Thread size", "", "M12", "select",
+                 options=[{"value": k, "label": k} for k in ISO_THREADS]),
+            _inp("property_class", "Property class", "", "8.8", "select",
+                 options=[{"value": k, "label": f"{k} (Sp {v} MPa)"} for k, v in THREAD_CLASSES.items()]),
+            _inp("preload_pct", "Preload (% of proof)", "%", 75, min=30, max=95, step=1),
+            _inp("nut_factor", "Nut factor K", "", 0.2, min=0.08, max=0.4, step=0.01),
+        ],
+        "solve": _solve_thread,
+    },
+    "fillet-weld": {
+        "name": "Fillet weld shear",
+        "category": "Fabrication",
+        "description": "Throat, shear stress, utilisation and required leg length for fillet weld groups.",
+        "formula": "a = 0.707·z · τ = F/(a·L·n)",
+        "source": "Shigley / AISC formulae",
+        "inputs": [
+            _inp("leg", "Leg length z", "mm", 6, min=2),
+            _inp("length", "Weld length L", "mm", 120, min=5),
+            _inp("count", "Number of welds n", "", 2, "number", 1, 20, 1),
+            _inp("load", "Shear load F", "kN", 25, min=0),
+            _inp("tau_allow", "Allowable shear τ", "MPa", 115, min=10),
+        ],
+        "solve": _solve_weld,
+    },
+    "bend-allowance": {
+        "name": "Sheet metal bend allowance",
+        "category": "Fabrication",
+        "description": "Bend allowance, setback, deduction and flat pattern length with K-factor.",
+        "formula": "BA = θ·(r + K·t) · BD = 2·OSSB − BA",
+        "source": "sheet-metal practice",
+        "inputs": [
+            _inp("thickness", "Sheet thickness t", "mm", 2.0, min=0.2),
+            _inp("inner_radius", "Inner bend radius r", "mm", 2.0, min=0),
+            _inp("angle", "Bend angle", "°", 90, min=10, max=160),
+            _inp("k_factor", "K-factor", "", 0.44, min=0.2, max=0.6, step=0.01),
+            _inp("flange1", "Flange 1 (outside)", "mm", 60, min=0),
+            _inp("flange2", "Flange 2 (outside)", "mm", 60, min=0),
+        ],
+        "solve": _solve_bend,
+    },
+    # ---- Machine elements (new) ----
+    "shaft-key": {
+        "name": "Shaft key (DIN 6885)",
+        "category": "Machine elements",
+        "description": "Standard key size from shaft diameter with shear/bearing checks and required length.",
+        "formula": "τ = 2T/(d·b·L) · p = 4T/(d·k·L)",
+        "source": "DIN 6885 / Shigley",
+        "inputs": [
+            _inp("shaft_diameter", "Shaft diameter d", "mm", 30, min=6, max=110),
+            _inp("torque", "Transmitted torque T", "N·m", 100, min=0),
+            _inp("key_length", "Key length L", "mm", 50, min=10),
+            _inp("tau_allow", "Allowable shear τ", "MPa", 80, min=10),
+            _inp("bearing_allow", "Allowable bearing p", "MPa", 180, min=10),
+        ],
+        "solve": _solve_key,
+    },
+    "flywheel": {
+        "name": "Flywheel energy store",
+        "category": "Machine elements",
+        "description": "Stored energy, specific energy, hoop stress and burst-speed margin for rims/discs.",
+        "formula": "E = ½Iω² · σ = ρv² (rim)",
+        "source": "standard formulae",
+        "material_aware": True,
+        "inputs": [
+            _inp("shape", "Rotor type", "", "rim", "select", options=[
+                {"value": "rim", "label": "Thin rim (I = mr²)"},
+                {"value": "disc", "label": "Solid disc (I = ½mr²)"},
+            ]),
+            _inp("mass", "Mass m", "kg", 20, min=0.1),
+            _inp("radius", "Radius r", "mm", 200, min=10),
+            _inp("rpm", "Speed", "rpm", 3000, min=1),
+            _inp("allowable", "Allowable stress", "MPa", 160, min=10),
+            _inp("density", "Density ρ", "kg/m³", 7850, min=100),
+        ],
+        "solve": _solve_flywheel,
+    },
+    "shaft-critical": {
+        "name": "Shaft critical speed",
+        "category": "Machine elements",
+        "description": "Rayleigh first-critical estimate for a disc-loaded simply supported shaft.",
+        "formula": "fn = (1/2π)·√(g/δ) · δ = mgL³/48EI",
+        "source": "Rayleigh / rotordynamics practice",
+        "inputs": [
+            _inp("diameter", "Shaft diameter", "mm", 30, min=5),
+            _inp("length", "Bearing span L", "m", 1.0, min=0.05),
+            _inp("disc_mass", "Disc mass at centre", "kg", 15, min=0.01),
+            _inp("youngs", "Young's modulus E", "GPa", 210, min=1),
+            _inp("operating_rpm", "Operating speed", "rpm", 1450, min=1),
+        ],
+        "solve": _solve_critical_speed,
+    },
+    # ---- Thermal ----
+    "lmtd-exchanger": {
+        "name": "Heat exchanger LMTD",
+        "category": "Thermal",
+        "description": "Log-mean temperature difference and duty for counter/parallel heat exchangers.",
+        "formula": "LMTD = (ΔT1 − ΔT2)/ln(ΔT1/ΔT2) · Q = U·A·LMTD",
+        "source": "standard formulae",
+        "inputs": [
+            _inp("th_in", "Hot inlet", "°C", 90),
+            _inp("th_out", "Hot outlet", "°C", 60),
+            _inp("tc_in", "Cold inlet", "°C", 20),
+            _inp("tc_out", "Cold outlet", "°C", 45),
+            _inp("arrangement", "Arrangement", "", "counter", "select", options=[
+                {"value": "counter", "label": "Counter-flow"},
+                {"value": "parallel", "label": "Parallel-flow"},
+            ]),
+            _inp("u_value", "Overall U", "W/m²K", 800, min=1),
+            _inp("area", "Area A", "m²", 4, min=0.01),
+        ],
+        "solve": _solve_lmtd,
+    },
+    "heat-sink": {
+        "name": "Heat sink sizing",
+        "category": "Thermal",
+        "description": "Thermal resistance budget junction→ambient and required convective area.",
+        "formula": "Rθ(tot) = ΔT/P · A = 1/(h·η·Rθsa)",
+        "source": "standard formulae",
+        "inputs": [
+            _inp("power", "Dissipation P", "W", 50, min=0.1),
+            _inp("ambient", "Ambient", "°C", 40),
+            _inp("tj_max", "Max junction temp", "°C", 105, min=0),
+            _inp("rjc", "R(junction→case)", "K/W", 0.5, min=0),
+            _inp("rcs", "R(case→sink, TIM)", "K/W", 0.3, min=0),
+            _inp("regime", "Air side", "", "natural", "select", options=[
+                {"value": "natural", "label": "Natural convection (h ≈ 10)"},
+                {"value": "forced", "label": "Forced convection (h ≈ 75)"},
+            ]),
+            _inp("fin_eff", "Fin efficiency η", "", 0.85, min=0.3, max=1.0, step=0.05),
+        ],
+        "solve": _solve_heat_sink,
+    },
+    "thermal-expansion": {
+        "name": "Thermal expansion",
+        "category": "Thermal",
+        "description": "Free expansion and fully restrained thermal stress from temperature rise.",
+        "formula": "ΔL = α·L·ΔT · σ = E·α·ΔT",
+        "source": "standard formulae",
+        "material_aware": True,
+        "inputs": [
+            _inp("cte", "Expansion coeff. α", "1e-6/K", 12, min=0.1),
+            _inp("length", "Length L", "mm", 1000, min=1),
+            _inp("delta_t", "Temperature rise ΔT", "K", 80, min=-200, max=2000),
+            _inp("youngs", "Young's modulus E", "GPa", 210, min=0.01),
+            _inp("yield", "Yield strength", "MPa", 235, min=1),
+            _inp("constraint", "Restraint", "", "free", "select", options=[
+                {"value": "free", "label": "Free expansion"},
+                {"value": "constrained", "label": "Fully restrained"},
+            ]),
+        ],
+        "solve": _solve_thermal_expansion,
+    },
+    # ---- Tools ----
+    "fluid-properties": {
+        "name": "Fluid property lookup",
+        "category": "Tools",
+        "description": "Reference thermophysical properties (ρ, cp, μ, k, Pr, phase) for 100+ CoolProp fluids.",
+        "formula": "CoolProp Helmholtz-EOS reference models",
+        "source": "CoolProp 8 (MIT)",
+        "inputs": [
+            _inp("fluid", "Fluid", "", "Water", "select", dynamic="coolprop_fluids"),
+            _inp("temperature", "Temperature", "°C", 25, min=-100, max=800),
+            _inp("pressure", "Pressure (absolute)", "bar", 1.013, min=0.01, max=1000),
+        ],
+        "solve": _solve_fluid_properties,
+    },
+    "robot-sim": {
+        "name": "Robot & URDF tools",
+        "category": "Tools",
+        "description": "Parse URDF robots (links, joints, limits, masses) and run pybullet drop simulations.",
+        "source": "urdfpy + pybullet (Apache-2.0)",
+        "kind": "robot",
+        "inputs": [],
+        "solve": None,
+    },
 }
+
+CATEGORY_ORDER = ["Structure", "Machine elements", "Fluid power", "Strength", "Fabrication", "Thermal", "Tools"]
 
 
 # ---------------------------------------------------------------------------
@@ -769,15 +1621,154 @@ async def mechanical_calculators():
         categories.setdefault(calc["category"], []).append(
             {key: value for key, value in calc.items() if key != "solve"} | {"id": calc_id}
         )
+    ordered = {c: categories[c] for c in CATEGORY_ORDER if c in categories}
+    ordered.update({k: v for k, v in categories.items() if k not in ordered})
     return {
         "count": len(CALCULATORS),
-        "categories": categories,
+        "categories": ordered,
         "sources": {
             "sectionproperties": "MIT — FEM cross-section analysis",
             "fluids": "MIT (ChEDL, Caleb Bell) — friction, valves, motors",
-            "formulae": "standard machine-design refs (Shigley / Machinery's Handbook / ISO 281), cross-linked to SZM KB entities",
+            "CoolProp": "MIT — reference thermophysical properties",
+            "pybullet/urdfpy": "Apache-2.0 — robot simulation & URDF parsing",
+            "formulae": "standard machine-design refs (Shigley / Machinery's Handbook / ISO 281 / ASME VIII), cross-linked to SZM KB entities",
         },
     }
+
+
+@router.get("/api/mechanical/materials")
+async def mechanical_materials():
+    """Curated engineering material table (typical handbook values)."""
+    return {
+        "count": len(MATERIALS),
+        "materials": MATERIALS,
+        "fields": {
+            "youngs": "Young's modulus E [GPa]",
+            "shear": "Shear modulus G [GPa]",
+            "density": "Density ρ [kg/m³]",
+            "yield": "Yield strength [MPa] (null = brittle, no yield)",
+            "ultimate": "Ultimate tensile strength [MPa]",
+            "endurance": "Endurance limit Se′ [MPa]",
+            "cte": "Thermal expansion α [1e-6/K]",
+            "conductivity": "Thermal conductivity k [W/(m·K)]",
+            "cp": "Specific heat cp [J/(kg·K)]",
+            "poissons": "Poisson's ratio ν",
+        },
+        "note": "Typical handbook values for preliminary sizing — verify against supplier datasheets for production design.",
+    }
+
+
+_COOLPROP_FLUIDS_CACHE: Optional[List[str]] = None
+_PREFERRED_FLUIDS = [
+    "Water", "Air", "Steam", "R134a", "R1234yf", "R1234ze", "R410A", "R407C", "R404A",
+    "R32", "R152a", "R290", "R600a", "R717", "R744", "R125", "R1233zd", "R1336mzz",
+    "Methane", "Ethane", "Propane", "n-Butane", "Isobutane", "Ethylene", "Propylene",
+    "Nitrogen", "Oxygen", "Hydrogen", "Helium", "CarbonDioxide", "Argon", "Krypton",
+    "Xenon", "Neon", "Ethanol", "Methanol", "Benzene", "Toluene", "Ammonia",
+]
+
+
+def _coolprop_fluid_list() -> List[str]:
+    """Validated CoolProp fluid names (cache of one probe per name)."""
+    global _COOLPROP_FLUIDS_CACHE
+    if _COOLPROP_FLUIDS_CACHE is not None:
+        return _COOLPROP_FLUIDS_CACHE
+    CP = _coolprop()
+    if CP is None:
+        _COOLPROP_FLUIDS_CACHE = ["Water"]
+        return _COOLPROP_FLUIDS_CACHE
+    good: List[str] = []
+    for name in _PREFERRED_FLUIDS:
+        try:
+            CP.PropsSI("D", "T", 300, "P", 101325, name)
+            good.append(name)
+        except Exception:
+            continue
+    _COOLPROP_FLUIDS_CACHE = good or ["Water"]
+    return _COOLPROP_FLUIDS_CACHE
+
+
+@router.get("/api/mechanical/fluids")
+async def mechanical_fluids():
+    return {"fluids": _coolprop_fluid_list(), "engine": "CoolProp" if _coolprop() else None}
+
+
+@router.get("/api/mechanical/engines")
+async def mechanical_engines():
+    import importlib.metadata as md
+    import fluids as fluids_mod
+    import sectionproperties  # noqa: F401
+
+    def _ver(dist: str) -> Optional[str]:
+        try:
+            return md.version(dist)
+        except Exception:
+            return None
+
+    backends = robotics_engine.available_backends()
+    thermal_libs = thermal_engine.get_available_libraries()
+    return {
+        "sectionproperties": _ver("sectionproperties"),
+        "fluids": getattr(fluids_mod, "__version__", None),
+        "CoolProp": thermal_libs.get("CoolProp", False),
+        "urdfpy": backends.get("urdfpy", False),
+        "pybullet": backends.get("pybullet", False),
+        "openfoam": thermal_libs.get("openfoam", False),
+        "elmer": thermal_libs.get("elmer", False),
+        "su2": thermal_libs.get("SU2", False),
+    }
+
+
+class RobotUrdfRequest(BaseModel):
+    content: str = Field(..., min_length=10)
+
+
+class RobotSimRequest(BaseModel):
+    model: str = "r2d2.urdf"
+    steps: int = Field(240, ge=24, le=4800)
+    drop_height: float = Field(0.5, ge=0.0, le=20.0)
+
+
+@router.post("/api/mechanical/robot/urdf")
+async def robot_urdf(request: RobotUrdfRequest):
+    if "<robot" not in request.content:
+        raise HTTPException(status_code=400, detail="Content does not look like a URDF (missing <robot> root)")
+    result = robotics_engine.parse_urdf_detailed(request.content)
+    if result.get("status") != "success":
+        raise HTTPException(status_code=400, detail=result.get("message", "URDF parse failed"))
+    return result
+
+
+@router.get("/api/mechanical/robot/models")
+async def robot_models():
+    try:
+        import pybullet_data
+        import os
+        data_dir = pybullet_data.getDataPath()
+        models = sorted(
+            f for f in os.listdir(data_dir)
+            if f.endswith(".urdf") and not f.startswith(".")
+        )
+        return {"models": models[:60]}
+    except Exception as exc:
+        return {"models": [], "error": str(exc)}
+
+
+@router.post("/api/mechanical/robot/simulate")
+async def robot_simulate(request: RobotSimRequest):
+    import re
+    if not re.fullmatch(r"[A-Za-z0-9_\-./]+\.urdf", request.model):
+        raise HTTPException(status_code=400, detail="Invalid model name")
+    result = robotics_engine.simulate_pybullet(steps=request.steps, model=request.model, drop_height=request.drop_height)
+    if result.get("status") != "success":
+        raise HTTPException(status_code=400, detail=result.get("message", "Simulation failed"))
+    # keep payload small for the browser: thin the trajectory
+    traj = result.get("trajectory", [])
+    if len(traj) > 240:
+        step = len(traj) // 240
+        traj = traj[::step][:241]
+    result["trajectory"] = traj
+    return result
 
 
 @router.post("/api/mechanical/solve")
@@ -788,6 +1779,8 @@ async def mechanical_solve(request: SolveRequest):
             status_code=404,
             detail=f"Unknown calculator '{request.id}'. Valid: {sorted(CALCULATORS)}",
         )
+    if calc.get("solve") is None:
+        raise HTTPException(status_code=400, detail=f"'{request.id}' is a tool panel, not a solve calculator")
     params = dict(request.params or {})
     # apply schema defaults for missing numeric inputs
     for spec in calc["inputs"]:
@@ -811,4 +1804,5 @@ async def mechanical_solve(request: SolveRequest):
         "formula": calc.get("formula", ""),
         "kb_reference": calc.get("kb_reference"),
         "source": calc.get("source", ""),
+        "visualization": result.get("visualization"),
     }
