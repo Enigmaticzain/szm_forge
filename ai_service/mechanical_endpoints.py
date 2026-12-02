@@ -2499,7 +2499,8 @@ async def mechanical_materials():
 
 _COOLPROP_FLUIDS_CACHE: Optional[List[str]] = None
 _PREFERRED_FLUIDS = [
-    "Water", "Air", "Steam", "R134a", "R1234yf", "R1234ze", "R410A", "R407C", "R404A",
+    # NB: no "Steam" — CoolProp has no such fluid name; superheated steam is Water (gas phase)
+    "Water", "Air", "R134a", "R1234yf", "R1234ze", "R410A", "R407C", "R404A",
     "R32", "R152a", "R290", "R600a", "R717", "R744", "R125", "R1233zd", "R1336mzz",
     "Methane", "Ethane", "Propane", "n-Butane", "Isobutane", "Ethylene", "Propylene",
     "Nitrogen", "Oxygen", "Hydrogen", "Helium", "CarbonDioxide", "Argon", "Krypton",

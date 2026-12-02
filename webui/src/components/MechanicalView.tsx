@@ -235,7 +235,7 @@ const PRESETS: Record<string, { label: string; params: Record<string, unknown> }
   'fluid-properties': [
     { label: 'Water 25 °C', params: { fluid: 'Water', temperature: 25, pressure: 1.013 } },
     { label: 'R410A suction', params: { fluid: 'R410A', temperature: 7, pressure: 8 } },
-    { label: 'Steam 300 °C', params: { fluid: 'Steam', temperature: 300, pressure: 16 } },
+    { label: 'Steam 300 °C (superheated)', params: { fluid: 'Water', temperature: 300, pressure: 16 } },
   ],
   'tolerance-fit': [
     { label: '⌀30 H7/g6 bearing seat', params: { nominal: 30, hole_grade: 'H7', shaft_class: 'g6' } },
