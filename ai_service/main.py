@@ -752,6 +752,31 @@ async def kg_stats():
     stats = szm_ai.knowledge_graph.get_stats()
     return stats
 
+
+@app.get("/api/kg/graph")
+async def kg_graph(limit: int = 400):
+    """Nodes + relationship edges of the seeded ontology, for graph visualization."""
+    kg = szm_ai.knowledge_graph
+    nodes = [
+        {
+            "id": e.id,
+            "name": e.name,
+            "type": e.entity_type.value,
+            "description": (e.description or "")[:160],
+        }
+        for e in kg.entities.values()
+    ]
+    edges = [
+        {
+            "source": r.source_id,
+            "target": r.target_id,
+            "type": r.relation_type.value,
+            "reasoning": (r.reasoning or "")[:160],
+        }
+        for r in list(kg.relationships.values())[:limit]
+    ]
+    return {"nodes": nodes, "edges": edges}
+
 # ======================== GraphRAG Endpoints ========================
 
 @app.post("/api/graphrag/query")

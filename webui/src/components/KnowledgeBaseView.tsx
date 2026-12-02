@@ -8,6 +8,7 @@
  * No new AI code — this is UI glue over the existing service.
  */
 import { useEffect, useState } from 'react';
+import KnowledgeGraphExplorer from './KnowledgeGraphExplorer';
 
 interface KgStats {
   nodes: number;
@@ -59,6 +60,7 @@ export default function KnowledgeBaseView() {
   const [result, setResult] = useState<GraphRagResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [tab, setTab] = useState<'ask' | 'graph'>('ask');
 
   useEffect(() => {
     fetch('/api/kg/stats')
@@ -132,8 +134,30 @@ export default function KnowledgeBaseView() {
         </div>
       </div>
 
-      {/* right: query console */}
-      <div className="flex-1 overflow-y-auto p-4">
+      {/* right: query console / graph explorer */}
+      <div className="flex flex-1 flex-col overflow-hidden">
+        <div className="flex shrink-0 gap-1 border-b border-white/10 bg-[#0d1219] px-3 py-1.5">
+          <button
+            onClick={() => setTab('ask')}
+            className={`rounded px-2.5 py-1 text-[11px] font-semibold ${
+              tab === 'ask' ? 'bg-cyan-500/25 text-cyan-100' : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            ASK
+          </button>
+          <button
+            onClick={() => setTab('graph')}
+            className={`rounded px-2.5 py-1 text-[11px] font-semibold ${
+              tab === 'graph' ? 'bg-cyan-500/25 text-cyan-100' : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            GRAPH
+          </button>
+        </div>
+        {tab === 'graph' ? (
+          <KnowledgeGraphExplorer />
+        ) : (
+        <div className="flex-1 overflow-y-auto p-4">
         <div className="mx-auto max-w-3xl">
           <div className="mb-3 flex gap-2">
             <input
@@ -227,6 +251,8 @@ export default function KnowledgeBaseView() {
             </div>
           )}
         </div>
+        </div>
+        )}
       </div>
     </div>
   );
