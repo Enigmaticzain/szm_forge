@@ -1,13 +1,16 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useForgeStore } from '../store/ForgeStoreContext';
+import { useSessionEvents } from '../store/SessionEventContext';
 import { createGeometryPart, analyzeGeometryPart, geometryBridgeUrl } from '../services/forgeApi';
 import { Layers, Settings, Maximize2, Play, AlertTriangle } from 'lucide-react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
+import { ViewportGuard } from './viewport/ViewportGuard';
 
 export const GeometryWorkspace: React.FC = () => {
   const store = useForgeStore();
+  const { addEvent } = useSessionEvents();
   const [partType, setPartType] = useState('bracket');
   const [isGenerating, setIsGenerating] = useState(false);
   const [stlUrl, setStlUrl] = useState<string | null>(null);
@@ -42,9 +45,11 @@ export const GeometryWorkspace: React.FC = () => {
       if (!data?.render_url) throw new Error('Could not generate part');
       setStlUrl(geometryBridgeUrl(data.render_url as string));
       store.showToast(`Successfully generated ${partType}!`);
+      addEvent('generate', `Generated parametric ${partType} (${data.render_url ? 'backend' : 'unknown source'})`, 'success');
       analyzePart();
     } catch (e: any) {
       store.showToast(`Error: ${e.message}`);
+      addEvent('generate', `Part generation failed: ${partType}`, 'critical');
     } finally {
       setIsGenerating(false);
     }
@@ -148,17 +153,38 @@ export const GeometryWorkspace: React.FC = () => {
               {isGenerating ? <div className="w-4 h-4 border-2 border-forge-accent border-t-transparent rounded-full animate-spin" /> : <Play size={16} />}
               {isGenerating ? 'GENERATING...' : 'GENERATE 3D PART'}
             </button>
-            <button 
+            <button
               onClick={async () => {
-                const { exportUsd } = await import('../services/forgeApi');
+                if (!stlUrl) {
+                  store.showToast('Generate a part first — there is no geometry to export.');
+                  return;
+                }
                 try {
-                  await exportUsd('component_1');
-                  alert('Successfully exported to USD format for Omniverse!');
-                } catch(e: any) {
-                  alert('Failed to export USD: ' + e.message);
+                  // Export the ACTUAL generated mesh (the STL shown above),
+                  // not a backend sample part. Units stay in mm as generated.
+                  const buf = await (await fetch(stlUrl)).arrayBuffer();
+                  const geo = new STLLoader().parse(buf);
+                  geo.computeBoundingBox();
+                  const s = geo.boundingBox!.getSize(new THREE.Vector3());
+                  const { sceneToUsda, downloadUsda } = await import('../offline/usdExport');
+                  const result = sceneToUsda([{
+                    id: 'generated_part',
+                    name: `${partType}_part`,
+                    type: 'custom',
+                    position: { x: 0, y: 0, z: 0 },
+                    size: { x: s.x, y: s.y, z: s.z },
+                    customGeometry: geo,
+                  }], { projectName: `${partType} Part`, units: 'mm' });
+                  downloadUsda(result);
+                  store.showToast(`Exported ${result.fileName} — ${result.triangleCount} triangles of the generated ${partType}`);
+                  addEvent('export', `USD export: ${result.fileName} (generated ${partType})`, 'success');
+                } catch (e) {
+                  store.showToast(`USD export failed: ${e instanceof Error ? e.message : String(e)}`);
                 }
               }}
-              className="w-full py-2 bg-forge-purple/20 hover:bg-forge-purple/40 text-forge-purple border border-forge-purple/50 rounded flex items-center justify-center gap-2 font-mono font-bold transition-all"
+              disabled={!stlUrl}
+              title={stlUrl ? 'Export the generated part as USD (.usda)' : 'Generate a part first'}
+              className="w-full py-2 bg-forge-purple/20 hover:bg-forge-purple/40 text-forge-purple border border-forge-purple/50 rounded flex items-center justify-center gap-2 font-mono font-bold transition-all disabled:opacity-50 disabled:cursor-not-allowed"
             >
               EXPORT USD (OMNIVERSE)
             </button>
@@ -305,5 +331,9 @@ const StlViewer: React.FC<{ url: string }> = ({ url }) => {
     };
   }, [url]);
 
-  return <div ref={containerRef} className="w-full h-full" />;
+  return (
+    <ViewportGuard featureName="STL preview" hint="Parameters and analysis panels keep working.">
+      <div ref={containerRef} className="w-full h-full" />
+    </ViewportGuard>
+  );
 };

@@ -2,6 +2,7 @@ import React, { useState, useCallback, useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
 import { useForgeStore } from './store/ForgeStoreContext';
+import { useSessionEvents } from './store/SessionEventContext';
 import { TopCommandBar } from './components/TopCommandBar';
 import { ProjectHierarchy } from './components/ProjectHierarchy';
 import { ViewportShell } from './components/ViewportShell';
@@ -47,6 +48,7 @@ const ModernApp: React.FC = () => {
   const [showSettings, setShowSettings] = useState(false);
   const [showWorkspaces, setShowWorkspaces] = useState(false);
   const store = useForgeStore();
+  const { addEvent } = useSessionEvents();
   const { user, logout } = useAuth();
   const { connected, refresh } = useBackend();
   const {
@@ -59,12 +61,14 @@ const ModernApp: React.FC = () => {
     bodyParts,
     bodyJoints,
     setBodyParts,
+    enqueueSketchImport,
   } = useProject();
   const furnitureLoadKg = project?.loadKg ?? 0;
   const { t } = useTooltips();
   const handleLoadComplete = useCallback(() => setLoading(false), []);
   const [fps, setFps] = useState(0);
   const [importFile, setImportFile] = useState<File | null>(null);
+  const [forceSketchMode, setForceSketchMode] = useState(false);
   const [importDragging, setImportDragging] = useState(false);
   const importInputRef = useRef<HTMLInputElement>(null);
 
@@ -85,11 +89,26 @@ const ModernApp: React.FC = () => {
     return () => cancelAnimationFrame(raf);
   }, []);
 
+  // One-time honest notice when 3D can't work here; individual viewports
+  // degrade themselves via ViewportGuard and keep the app chrome alive.
+  const webglNoticeFired = useRef(false);
+  const storeShowToast = store.showToast;
+  useEffect(() => {
+    if (webglNoticeFired.current) return;
+    webglNoticeFired.current = true;
+    void import('./components/viewport/ViewportGuard').then(({ detectWebGLSupport }) => {
+      const support = detectWebGLSupport();
+      if (!support.supported) {
+        storeShowToast(`3D viewports need WebGL — ${support.reason ?? 'unavailable'}. Sketch, analysis and other 2D workspaces stay usable.`);
+      }
+    });
+  }, [storeShowToast]);
+
   const handleImportFile = useCallback((file: File | null) => {
     if (!file) return;
     const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
     if (!['step', 'stp', 'stl', 'dxf'].includes(ext)) {
-      store.showToast('Unsupported format — use .step .stp .stl .dxf');
+      store.showToast('Unsupported format — use .step .stp .stl or .dxf');
       return;
     }
     setImportFile(file);
@@ -128,26 +147,77 @@ const ModernApp: React.FC = () => {
             bendAngle: 0,
           },
         ]);
-      } else {
-        // STEP/DXF: placeholder bounding box until OCCT bridge loads the solid
+      } else if (ext === 'step' || ext === 'stp') {
+        // Real STEP import: OpenCascade (WASM) B-Rep → triangulated meshes.
+        const { parseStepBytes, looksLikeStep } = await import('./offline/stepImport');
+        const bytes = new Uint8Array(await importFile.arrayBuffer());
+        if (!looksLikeStep(bytes)) {
+          throw new Error(`"${importFile.name}" is not a valid STEP file (missing ISO-10303-21 header).`);
+        }
+        const summary = await parseStepBytes(bytes, name);
+        if (summary.parts.length === 0) {
+          throw new Error(summary.warnings[0] ?? 'No readable solids in this STEP file.');
+        }
         setBodyParts(prev => [
           ...prev,
-          {
-            id,
-            name,
-            type: 'box',
-            position: { x: 0, y: 0, z: 0 },
-            size: { x: 80, y: 40, z: 20 },
-            bendAngle: 0,
-          },
+          ...summary.parts.map((p, i) => {
+            const bbox = p.geometry.boundingBox;
+            const sx = bbox ? bbox.max.x - bbox.min.x : 0.1;
+            const sy = bbox ? bbox.max.y - bbox.min.y : 0.1;
+            const sz = bbox ? bbox.max.z - bbox.min.z : 0.1;
+            return {
+              id: summary.parts.length > 1 ? `${id}_${i}` : id,
+              name: p.name,
+              type: 'custom' as const,
+              position: { x: 0, y: 0, z: 0 },
+              size: { x: sx, y: sy, z: sz },
+              customGeometry: p.geometry,
+              bendAngle: 0,
+            };
+          }),
         ]);
+        const warnSuffix = summary.warnings.length ? ` (${summary.warnings.join('; ')})` : '';
+        store.showToast(
+          `Imported STEP: ${summary.parts.length} solid(s), ${Math.round(summary.totalTriangles)} triangles${warnSuffix}`,
+        );
+        addEvent(
+          'import',
+          `STEP import: ${name} — ${summary.parts.length} solid(s)${summary.warnings.length ? ', warnings emitted' : ''}`,
+          summary.warnings.length ? 'warning' : 'success',
+        );
+      } else {
+        // DXF: genuine 2D profile import into the Sketch workspace — parsed
+        // client-side (offline-first), converted to real editable segments.
+        const bytes = new Uint8Array(await importFile.arrayBuffer());
+        const { parseDxfBytes, profileToSketchSegments } = await import('./offline/dxfImport');
+        const parsed = parseDxfBytes(bytes, importFile.name);
+        const segments = profileToSketchSegments(parsed.profiles[0], 360, 240);
+        enqueueSketchImport({ name: importFile.name, segments, warnings: parsed.warnings });
+        store.setWorkspace('geometry');
+        setForceSketchMode(true);
+        store.showToast(
+          `DXF imported into SKETCH: ${segments.length} segments (${parsed.units})` +
+          (parsed.warnings.length ? ` — ${parsed.warnings.join('; ')}` : ''),
+        );
+        addEvent(
+          'import',
+          `DXF → Sketch: ${name} — ${segments.length} segments${parsed.warnings.length ? ', warnings emitted' : ''}`,
+          parsed.warnings.length ? 'warning' : 'success',
+        );
+        store.setImportDialogOpen(false);
+        setImportFile(null);
+        return;
       }
       store.setWorkspace('geometry');
       store.setImportDialogOpen(false);
       setImportFile(null);
-      store.showToast(`Added ${name} to scene`);
+      if (ext === 'stl') {
+        store.showToast(`Added ${name} to scene`);
+        addEvent('import', `STL import: ${name}`, 'success');
+      }
     } catch (e: unknown) {
       store.showToast(`Import failed: ${e instanceof Error ? e.message : String(e)}`);
+      addEvent('import', `Import failed: ${name}`, 'critical');
     }
   }, [importFile, setBodyParts, store]);
 
@@ -284,7 +354,12 @@ const ModernApp: React.FC = () => {
         return (
           <WorkspaceLayout
             showLeft={false}
-            center={<UnifiedGeometryWorkspace />}
+            center={
+              <UnifiedGeometryWorkspace
+                forceMode={forceSketchMode ? 'sketch' : undefined}
+                onForceModeConsumed={() => setForceSketchMode(false)}
+              />
+            }
             showRight={false}
           />
         );
@@ -499,7 +574,7 @@ const ModernApp: React.FC = () => {
             </div>
             <div className="p-6 flex flex-col gap-4">
               <p className="text-forge-text-dim font-sans text-xs">
-                Import STEP, STL, or DXF into the active scene. STL loads mesh geometry; STEP/DXF add a placeholder solid.
+                Import STEP or STL into the active scene. STEP solids are triangulated by the embedded OpenCascade kernel (mm → m); STL loads mesh geometry. DXF (2D profiles) is not yet supported — no placeholder will be created.
               </p>
               <input
                 ref={importInputRef}
