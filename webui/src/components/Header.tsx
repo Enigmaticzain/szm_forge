@@ -13,6 +13,7 @@ const views = [
   { id: 'overview', label: 'COMMAND CENTER', icon: '⬡' },
   { id: 'cad-workbench', label: 'CAD WORKBENCH', icon: '⬢' },
   { id: 'knowledge', label: 'KNOWLEDGE', icon: '🧠' },
+  { id: 'assemblies', label: 'ASSEMBLIES', icon: '🧩' },
   { id: 'stress', label: 'FEA ANALYSIS', icon: '◆' },
   { id: 'thermal', label: 'THERMAL', icon: '◈' },
   { id: 'electrical', label: 'ELECTRICAL', icon: '⚡' },

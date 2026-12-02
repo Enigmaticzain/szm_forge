@@ -2020,6 +2020,146 @@ app.get('/api/assemblies/:assemblyId', (req, res) => {
   return res.json(buildAssemblySummary(assembly));
 });
 
+// ---- Kernel-driven BOM -------------------------------------------------
+// Scene geometry args are decimeters (the 5.4 dm tower span matches the
+// assembly's 540 mm bounds). Recompute each part's mass through the CAD
+// kernel (volume x material density x qty) and audit it against the
+// catalog-stated mass; POST .../bom/apply writes the kernel masses back
+// into the component catalog so every downstream total uses them.
+
+const DM_TO_MM = 100;
+
+function componentToKernelSpec(component) {
+  const geo = component?.geometry || {};
+  const args = Array.isArray(geo.args) ? geo.args.map((v) => Math.abs(Number(v) || 0)) : [];
+  if (geo.type === 'box' && args.length >= 3) {
+    return { kind: 'box', length: args[0] * DM_TO_MM, width: args[1] * DM_TO_MM, height: args[2] * DM_TO_MM };
+  }
+  if (geo.type === 'cylinder' && args.length >= 3) {
+    return { kind: 'cylinder', radius: args[0] * DM_TO_MM, height: args[2] * DM_TO_MM };
+  }
+  if (geo.type === 'sphere' && args.length >= 1) {
+    return { kind: 'sphere', radius: args[0] * DM_TO_MM };
+  }
+  return null;
+}
+
+async function kernelMassProperties(spec, density) {
+  try {
+    const upstream = await axios.post(
+      `${CAD_SERVICE_URL}/cad/mass-properties`,
+      { spec, density_kg_m3: density ?? undefined },
+      { timeout: 15000, validateStatus: () => true }
+    );
+    if (upstream.status === 200 && upstream.data && typeof upstream.data === 'object') {
+      return { volume_mm3: upstream.data.volume_mm3 ?? null, mass_kg_each: upstream.data.mass_kg ?? null };
+    }
+    return { error: `kernel HTTP ${upstream.status}` };
+  } catch (err) {
+    return { error: 'CAD kernel unreachable' };
+  }
+}
+
+async function buildKernelBomRows(assemblyId) {
+  const groups = new Map();
+  for (const inst of getAssemblyInstances(assemblyId)) {
+    const group = groups.get(inst.partId) || { partId: inst.partId, qty: 0, name: inst.name };
+    group.qty += 1;
+    groups.set(inst.partId, group);
+  }
+
+  const rows = [];
+  for (const group of groups.values()) {
+    const component = getComponentById(group.partId);
+    if (!component) continue;
+    const material = getMaterialById(component.materialId);
+    const density = material?.density ?? null;
+    const spec = componentToKernelSpec(component);
+    let kernel = null;
+    if (spec) {
+      const props = await kernelMassProperties(spec, density);
+      kernel = props.error
+        ? { spec, error: props.error }
+        : {
+            spec,
+            volume_mm3: props.volume_mm3,
+            mass_kg_each: props.mass_kg_each,
+            mass_kg_total: props.mass_kg_each != null ? round(props.mass_kg_each * group.qty, 3) : null,
+          };
+    }
+
+    const catalogMass = round((component.mass || 0) * group.qty, 3);
+    rows.push({
+      partId: group.partId,
+      name: component.name || group.name,
+      category: component.category,
+      qty: group.qty,
+      material: material?.name || component.materialId,
+      density_kg_m3: density,
+      geometry: { type: component.geometry?.type, args: component.geometry?.args || [] },
+      catalog_mass_kg: catalogMass,
+      kernel,
+      delta_pct:
+        kernel?.mass_kg_total && catalogMass
+          ? round(((catalogMass - kernel.mass_kg_total) / kernel.mass_kg_total) * 100, 1)
+          : null,
+    });
+  }
+  return rows;
+}
+
+app.get('/api/assemblies/:assemblyId/bom', async (req, res) => {
+  const assembly = assemblies.find((item) => item.id === req.params.assemblyId);
+  if (!assembly) {
+    return res.status(404).json({ error: 'Assembly not found' });
+  }
+  const rows = await buildKernelBomRows(assembly.id);
+  const totals = {
+    line_items: rows.length,
+    quantity: rows.reduce((sum, row) => sum + row.qty, 0),
+    catalog_mass_kg: round(rows.reduce((sum, row) => sum + (row.catalog_mass_kg || 0), 0), 2),
+    kernel_mass_kg: rows.some((row) => row.kernel?.mass_kg_total != null)
+      ? round(rows.reduce((sum, row) => sum + (row.kernel?.mass_kg_total || 0), 0), 2)
+      : null,
+  };
+  return res.json({
+    assembly: { id: assembly.id, name: assembly.name, bounds: assembly.bounds },
+    unit_convention: 'geometry args in decimeters (x100 -> mm for the CAD kernel)',
+    kernel_service: CAD_SERVICE_URL,
+    rows,
+    totals,
+  });
+});
+
+// Apply kernel-computed masses to the catalog (each unit), so assembly
+// totals, the workshop view, and physics payloads all use kernel mass.
+app.post('/api/assemblies/:assemblyId/bom/apply', async (req, res) => {
+  const assembly = assemblies.find((item) => item.id === req.params.assemblyId);
+  if (!assembly) {
+    return res.status(404).json({ error: 'Assembly not found' });
+  }
+  const rows = await buildKernelBomRows(assembly.id);
+  const applied = [];
+  for (const row of rows) {
+    const component = getComponentById(row.partId);
+    if (!component || row.kernel?.mass_kg_each == null) continue;
+    applied.push({
+      partId: row.partId,
+      name: row.name,
+      from_kg: component.mass,
+      to_kg: round(row.kernel.mass_kg_each, 2),
+    });
+    component.mass = round(row.kernel.mass_kg_each, 2);
+    component.source = `${component.source} · kernel-audited`;
+  }
+  const summary = buildAssemblySummary(assembly);
+  return res.json({
+    status: applied.length ? 'applied' : 'no_kernel_masses',
+    applied,
+    total_mass_kg: summary?.totalMass ?? null,
+  });
+});
+
 app.post('/api/assemblies/:assemblyId/instances', (req, res) => {
   const assembly = assemblies.find((item) => item.id === req.params.assemblyId);
   const component = getComponentById(req.body.partId);

@@ -14,6 +14,7 @@ import CircuitDesigner from './components/CircuitDesigner';
 import ChemistryLabView from './components/ChemistryLabView';
 import CadWorkbench from './components/CadWorkbench';
 import KnowledgeBaseView from './components/KnowledgeBaseView';
+import AssemblyBomView from './components/AssemblyBomView';
 import LoadingScreen from './components/LoadingScreen';
 import { useSimulationData } from './hooks/useSimulationData';
 
@@ -123,6 +124,9 @@ export default function App() {
 
       case 'knowledge':
         return <KnowledgeBaseView />;
+
+      case 'assemblies':
+        return <AssemblyBomView />;
       
       default:
         return <OverviewDashboard sensors={sensors} simulationTime={simulationTime} />;
