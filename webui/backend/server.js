@@ -4,6 +4,7 @@
 const express = require('express');
 const cors = require('cors');
 const http = require('http');
+const path = require('path');
 const socketIo = require('socket.io');
 const axios = require('axios');
 const morgan = require('morgan');
@@ -2343,6 +2344,18 @@ function advanceJobQueue() {
 
   io.emit('stats:update', buildSystemStats());
 }
+
+// ---------------------------------------------------------------------------
+// Assembled frontends — reuse the existing pre-built React apps (no rebuild):
+//   /            -> webui dashboard  ("Industrial Intelligence Platform")
+//   /workshop3d  -> new ui three.js workshop app ("Theme 2 — Modern")
+// Registered after all /api routes so API traffic is never shadowed.
+// ---------------------------------------------------------------------------
+const DASHBOARD_DIST = path.resolve(__dirname, '..', 'dist');
+const WORKSHOP3D_DIST = path.resolve(__dirname, '..', '..', 'new ui', 'dist');
+
+app.use(express.static(DASHBOARD_DIST, { index: ['index.html'] }));
+app.use('/workshop3d', express.static(WORKSHOP3D_DIST, { index: ['index.html'] }));
 
 let jobWorker = null;
 
