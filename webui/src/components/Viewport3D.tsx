@@ -1,498 +1,496 @@
-import { useRef, useEffect, useState } from 'react';
+/**
+ * Viewport3D — real WebGL viewport (three.js) for the SZM Forge dashboard.
+ *
+ * Assembly strategy: this component is glue only. All heavy lifting is reused
+ * existing code transplanted into this app:
+ *   - three.js (MIT, npm)                        -> renderer/scene/controls
+ *   - new ui/src/workshop/structuralAssembly.ts  -> preset kits (table/chair/ladder)
+ *   - new ui/src/offline/structuralSolver.ts     -> beam/rod stress solver
+ *   - new ui/src/offline/materials.ts            -> bundled knowledge-base materials
+ *   - new ui/src/utils/viewportFurniture3d.ts    -> stress colormap (stressToRgb)
+ *   - new ui/src/components/ViewportThree.tsx    -> heatmap GLSL (thermal mode)
+ *
+ * Keeps the original props contract: { mode } so App.tsx is untouched.
+ */
+import { useEffect, useMemo, useRef, useState } from 'react';
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import {
+  presetTable,
+  presetChair,
+  presetLadder,
+  materialCatalog,
+  type StructuralMember,
+} from '../workshop/structuralAssembly';
+import { solveStructural } from '../offline/structuralSolver';
+import { getMaterialById } from '../offline/materials';
+import { stressToRgb } from '../utils/viewportFurniture3d';
+
+type ViewMode = 'geometry' | 'stress' | 'thermal' | 'electrical' | 'twin' | 'manufacturing';
 
 interface Viewport3DProps {
-  mode: 'geometry' | 'stress' | 'thermal' | 'electrical' | 'twin' | 'manufacturing';
+  mode: ViewMode;
 }
 
-interface Particle {
+interface MemberVisual {
+  mesh: THREE.Mesh;
+  member: StructuralMember;
+  baseColor: THREE.Color;
+}
+
+interface HoverInfo {
+  name: string;
+  stress_MPa: number;
+  ratio: number;
+  status: string;
+  material: string;
   x: number;
   y: number;
-  z: number;
-  vx: number;
-  vy: number;
-  size: number;
-  life: number;
-  maxLife: number;
-  color: string;
 }
 
+const PRESETS = {
+  table: { label: 'Workbench Table', build: presetTable },
+  chair: { label: 'Chair Frame', build: presetChair },
+  ladder: { label: 'Access Ladder', build: presetLadder },
+} as const;
+
+type PresetKey = keyof typeof PRESETS;
+
+const DEFAULT_MATERIAL = 'MAT-STEEL-STRUCT';
+const DEFAULT_LOAD_KG = 250;
+
+/** Base PBR look per material family (reuses catalog data for labels). */
+function baseColorFor(materialId: string): THREE.Color {
+  const id = materialId.toUpperCase();
+  if (id.includes('AL')) return new THREE.Color(0xb8c2cc);
+  if (id.includes('TI')) return new THREE.Color(0x6f7680);
+  if (id.includes('CU')) return new THREE.Color(0xb87333);
+  if (id.includes('CAST')) return new THREE.Color(0x565c66);
+  if (id.includes('IRON')) return new THREE.Color(0x707880);
+  return new THREE.Color(0x8a93a0); // structural steel
+}
+
+/** Thermal heatmap GLSL — ported from new ui ViewportThree.tsx. */
+const HEAT_VERT = /* glsl */ `
+  varying vec3 vWorldPosition;
+  varying vec3 vNormal;
+  void main() {
+    vNormal = normalize(normalMatrix * normal);
+    vec4 worldPosition = modelMatrix * vec4(position, 1.0);
+    vWorldPosition = worldPosition.xyz;
+    gl_Position = projectionMatrix * viewMatrix * worldPosition;
+  }
+`;
+
+const HEAT_FRAG = /* glsl */ `
+  uniform float uStressRatio;
+  uniform float uTime;
+  uniform float uBboxMin;
+  uniform float uBboxMax;
+  varying vec3 vWorldPosition;
+  varying vec3 vNormal;
+
+  vec3 getHeatmapColor(float t) {
+    t = clamp(t, 0.0, 1.2);
+    if (t < 0.25) return mix(vec3(0.0,0.0,0.5), vec3(0.12,0.31,0.78), t/0.25);
+    if (t < 0.5)  return mix(vec3(0.12,0.31,0.78), vec3(0.0,0.78,1.0), (t-0.25)/0.25);
+    if (t < 0.8)  return mix(vec3(0.0,0.78,1.0), vec3(1.0,0.67,0.2), (t-0.5)/0.3);
+    return mix(vec3(1.0,0.67,0.2), vec3(1.0,0.13,0.0), min((t-0.8)/0.4, 1.0));
+  }
+
+  void main() {
+    float h = (vWorldPosition.y - uBboxMin) / max(uBboxMax - uBboxMin, 0.01);
+    h = clamp(h, 0.0, 1.0);
+    float localHeat = uStressRatio * (0.55 + 0.45 * h);
+    float scanline = sin(vWorldPosition.y * 20.0 - uTime * 3.0) * 0.5 + 0.5;
+    localHeat += scanline * 0.12 * uStressRatio;
+    vec3 color = getHeatmapColor(localHeat);
+    float rim = pow(1.0 - abs(dot(normalize(vNormal), vec3(0.0, 0.0, 1.0))), 2.0);
+    gl_FragColor = vec4(color + rim * 0.15 * uStressRatio, 1.0);
+  }
+`;
+
 export default function Viewport3D({ mode }: Viewport3DProps) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const animRef = useRef<number>(0);
-  const timeRef = useRef(0);
-  const [hoveredNode, setHoveredNode] = useState<{ x: number; y: number; data: Record<string, string> } | null>(null);
-  const particlesRef = useRef<Particle[]>([]);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
+  const sceneRef = useRef<THREE.Scene | null>(null);
+  const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
+  const controlsRef = useRef<OrbitControls | null>(null);
+  const visualsRef = useRef<MemberVisual[]>([]);
+  const meshesRef = useRef<THREE.Mesh[]>([]);
+  const heatUniformsRef = useRef<{ uStressRatio: { value: number }; uTime: { value: number }; uBboxMin: { value: number }; uBboxMax: { value: number } } | null>(null);
+  const explodeRef = useRef(0);
+  const autoRotateRef = useRef(false);
+  const hoveredRef = useRef<THREE.Mesh | null>(null);
 
+  const [presetKey, setPresetKey] = useState<PresetKey>('table');
+  const [materialId, setMaterialId] = useState(DEFAULT_MATERIAL);
+  const [loadKg, setLoadKg] = useState(DEFAULT_LOAD_KG);
+  const [autoRotate, setAutoRotate] = useState(false);
+  const [hover, setHover] = useState<HoverInfo | null>(null);
+  const [maxRatio, setMaxRatio] = useState(0);
+
+  const catalog = useMemo(() => materialCatalog().slice(0, 10), []);
+
+  // ---- one-time scene setup -------------------------------------------------
   useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    const container = containerRef.current;
+    if (!container) return;
 
-    let canvasWidth = 0;
-    let canvasHeight = 0;
-    let dpr = window.devicePixelRatio || 1;
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0b0f16);
+    scene.fog = new THREE.Fog(0x0b0f16, 8, 18);
+    sceneRef.current = scene;
+
+    const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 100);
+    camera.position.set(1.9, 1.5, 2.3);
+    cameraRef.current = camera;
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    container.appendChild(renderer.domElement);
+    rendererRef.current = renderer;
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.target.set(0, 0.45, 0);
+    controls.minDistance = 0.6;
+    controls.maxDistance = 8;
+    controls.maxPolarAngle = Math.PI * 0.52;
+    controlsRef.current = controls;
+
+    // Lighting rig (studio-style: hemisphere fill + key + rim)
+    scene.add(new THREE.HemisphereLight(0xbfd4ff, 0x20242c, 0.85));
+    const key = new THREE.DirectionalLight(0xffffff, 1.6);
+    key.position.set(3, 5, 2.5);
+    scene.add(key);
+    const rim = new THREE.DirectionalLight(0x88aaff, 0.7);
+    rim.position.set(-3, 2, -3);
+    scene.add(rim);
+
+    // Ground grid + soft disc
+    const grid = new THREE.GridHelper(8, 40, 0x2a3550, 0x1a2233);
+    (grid.material as THREE.Material).transparent = true;
+    (grid.material as THREE.Material).opacity = 0.55;
+    scene.add(grid);
+    const disc = new THREE.Mesh(
+      new THREE.CircleGeometry(3.2, 48),
+      new THREE.MeshStandardMaterial({ color: 0x11161f, roughness: 0.95, metalness: 0 })
+    );
+    disc.rotation.x = -Math.PI / 2;
+    disc.position.y = -0.002;
+    scene.add(disc);
 
     const resize = () => {
-      const rect = canvas.parentElement?.getBoundingClientRect();
-      if (!rect) return;
-      dpr = window.devicePixelRatio || 1;
-      canvasWidth = Math.max(1, Math.floor(rect.width));
-      canvasHeight = Math.max(1, Math.floor(rect.height));
-      canvas.width = canvasWidth * dpr;
-      canvas.height = canvasHeight * dpr;
-      canvas.style.width = `${canvasWidth}px`;
-      canvas.style.height = `${canvasHeight}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const rect = container.getBoundingClientRect();
+      const w = Math.max(1, Math.floor(rect.width));
+      const h = Math.max(1, Math.floor(rect.height));
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h, false);
+      renderer.domElement.style.width = `${w}px`;
+      renderer.domElement.style.height = `${h}px`;
     };
     resize();
+    const ro = new ResizeObserver(resize);
+    ro.observe(container);
 
-    const parent = canvas.parentElement;
-    const resizeObserver = new ResizeObserver(() => resize());
-    if (parent) resizeObserver.observe(parent);
-
-    // Initialize particles
-    particlesRef.current = Array.from({ length: 50 }, () => ({
-      x: Math.random() * canvasWidth,
-      y: Math.random() * canvasHeight,
-      z: Math.random(),
-      vx: (Math.random() - 0.5) * 0.5,
-      vy: (Math.random() - 0.5) * 0.3,
-      size: Math.random() * 2 + 0.5,
-      life: Math.random() * 200,
-      maxLife: 200 + Math.random() * 100,
-      color: mode === 'stress' ? '#ff3344' : mode === 'thermal' ? '#ff6600' : mode === 'electrical' ? '#00eeff' : '#00c2ff',
-    }));
-
-    const w = () => canvasWidth;
-    const h = () => canvasHeight;
-
-    const drawGrid = (t: number) => {
-      const gridSize = 40;
-      ctx.strokeStyle = 'rgba(30, 34, 48, 0.4)';
-      ctx.lineWidth = 0.5;
-      
-      for (let x = 0; x <= w(); x += gridSize) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, h());
-        ctx.stroke();
+    // Hover raycasting
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    const onPointerMove = (ev: PointerEvent) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hit = raycaster.intersectObjects(meshesRef.current, false)[0];
+      const mesh = (hit?.object as THREE.Mesh) ?? null;
+      if (hoveredRef.current && hoveredRef.current !== mesh) {
+        const v = visualsRef.current.find(v => v.mesh === hoveredRef.current);
+        if (v) (v.mesh.material as THREE.MeshStandardMaterial).emissive?.setHex(0x000000);
       }
-      for (let y = 0; y <= h(); y += gridSize) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(w(), y);
-        ctx.stroke();
+      hoveredRef.current = mesh;
+      if (mesh) {
+        const v = visualsRef.current.find(v => v.mesh === mesh);
+        if (v) {
+          const mat = v.mesh.material as THREE.MeshStandardMaterial;
+          if (mat.emissive) mat.emissive.setHex(0x224466);
+          setHover({
+            name: v.member.name,
+            stress_MPa: v.member.__stress?.stress_MPa ?? 0,
+            ratio: v.member.__stress?.stressRatio ?? 0,
+            status: v.member.__stress?.status ?? '—',
+            material: v.member.__stress?.material ?? '',
+            x: ev.clientX - rect.left,
+            y: ev.clientY - rect.top,
+          });
+        }
+      } else {
+        setHover(null);
       }
-
-      // Animated scan line
-      const scanY = (t * 0.02) % h();
-      const grad = ctx.createLinearGradient(0, scanY - 20, 0, scanY + 20);
-      grad.addColorStop(0, 'transparent');
-      grad.addColorStop(0.5, 'rgba(0, 194, 255, 0.06)');
-      grad.addColorStop(1, 'transparent');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, scanY - 20, w(), 40);
     };
+    renderer.domElement.addEventListener('pointermove', onPointerMove);
 
-    const drawEngineering3DShape = (t: number) => {
-      const cx = w() / 2;
-      const cy = h() / 2;
-      const scale = Math.min(w(), h()) * 0.28;
-      const rot = t * 0.0005;
-
-      // Draw a complex engineering assembly - turbine/gear shape
-      ctx.save();
-      ctx.translate(cx, cy);
-      
-      // Outer ring
-      const outerR = scale;
-      const innerR = scale * 0.7;
-      const teeth = 24;
-
-      for (let ring = 0; ring < 3; ring++) {
-        const ringScale = 1 - ring * 0.25;
-        const ringRot = rot * (ring % 2 === 0 ? 1 : -0.7);
-        
-        ctx.save();
-        ctx.rotate(ringRot);
-        
-        const currentOuter = outerR * ringScale;
-        const currentInner = innerR * ringScale;
-        
-        // Draw gear teeth
-        ctx.beginPath();
-        for (let i = 0; i < teeth; i++) {
-          const angle = (i / teeth) * Math.PI * 2;
-          const nextAngle = ((i + 0.5) / teeth) * Math.PI * 2;
-          const midAngle = ((i + 0.25) / teeth) * Math.PI * 2;
-          const midAngle2 = ((i + 0.75) / teeth) * Math.PI * 2;
-          
-          if (i === 0) {
-            ctx.moveTo(Math.cos(angle) * currentOuter, Math.sin(angle) * currentOuter);
-          }
-          ctx.lineTo(Math.cos(midAngle) * currentOuter, Math.sin(midAngle) * currentOuter);
-          ctx.lineTo(Math.cos(midAngle) * (currentOuter + 6 * ringScale), Math.sin(midAngle) * (currentOuter + 6 * ringScale));
-          ctx.lineTo(Math.cos(midAngle2) * (currentOuter + 6 * ringScale), Math.sin(midAngle2) * (currentOuter + 6 * ringScale));
-          ctx.lineTo(Math.cos(midAngle2) * currentOuter, Math.sin(midAngle2) * currentOuter);
-          ctx.lineTo(Math.cos(nextAngle) * currentOuter, Math.sin(nextAngle) * currentOuter);
+    let frame = 0;
+    const clock = new THREE.Clock();
+    const animate = () => {
+      frame = requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+      controls.autoRotate = autoRotateRef.current || mode === 'twin';
+      controls.autoRotateSpeed = 1.1;
+      controls.update();
+      if (heatUniformsRef.current) heatUniformsRef.current.uTime.value = t;
+      // exploded-view easing (manufacturing mode)
+      const targetExplode = mode === 'manufacturing' ? 1 : 0;
+      explodeRef.current += (targetExplode - explodeRef.current) * 0.08;
+      for (const v of visualsRef.current) {
+        const m = v.member;
+        const radial = new THREE.Vector3(m.cx, 0, m.cz);
+        if (radial.lengthSq() > 1e-6) radial.normalize().multiplyScalar(explodeRef.current * 0.35);
+        const baseY = m.kind === 'rod' ? m.cy : m.cy + m.length / 2;
+        v.mesh.position.set(m.cx + radial.x, baseY + explodeRef.current * 0.12, m.cz + radial.z);
+        if (mode === 'electrical') {
+          const mat = v.mesh.material as THREE.MeshStandardMaterial;
+          if (mat.emissive) mat.emissive.setScalar(0.25 + 0.2 * Math.sin(t * 4 + m.cx * 3));
         }
-        ctx.closePath();
+      }
+      renderer.render(scene, camera);
+    };
+    animate();
 
-        const getColor = () => {
-          switch (mode) {
-            case 'stress': return ring === 0 ? 'rgba(255, 51, 68, 0.15)' : ring === 1 ? 'rgba(255, 170, 0, 0.1)' : 'rgba(0, 204, 102, 0.08)';
-            case 'thermal': return ring === 0 ? 'rgba(255, 102, 0, 0.15)' : ring === 1 ? 'rgba(255, 170, 0, 0.1)' : 'rgba(0, 68, 255, 0.08)';
-            case 'electrical': return `rgba(0, 238, 255, ${0.12 - ring * 0.03})`;
-            default: return `rgba(0, 194, 255, ${0.1 - ring * 0.025})`;
-          }
-        };
+    return () => {
+      cancelAnimationFrame(frame);
+      ro.disconnect();
+      renderer.domElement.removeEventListener('pointermove', onPointerMove);
+      controls.dispose();
+      scene.traverse(obj => {
+        const mesh = obj as THREE.Mesh;
+        if (mesh.geometry) mesh.geometry.dispose();
+        const mat = mesh.material as THREE.Material | THREE.Material[] | undefined;
+        if (Array.isArray(mat)) mat.forEach(mm => mm.dispose());
+        else mat?.dispose();
+      });
+      renderer.dispose();
+      container.removeChild(renderer.domElement);
+      visualsRef.current = [];
+      meshesRef.current = [];
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-        ctx.fillStyle = getColor();
-        ctx.fill();
+  // ---- rebuild members when preset / material / mode changes ----------------
+  useEffect(() => {
+    const scene = sceneRef.current;
+    const camera = cameraRef.current;
+    if (!scene || !camera) return;
 
-        const getStroke = () => {
-          switch (mode) {
-            case 'stress': return ring === 0 ? 'rgba(255, 51, 68, 0.6)' : ring === 1 ? 'rgba(255, 170, 0, 0.4)' : 'rgba(0, 204, 102, 0.3)';
-            case 'thermal': return ring === 0 ? 'rgba(255, 102, 0, 0.6)' : ring === 1 ? 'rgba(255, 170, 0, 0.4)' : 'rgba(0, 68, 255, 0.3)';
-            case 'electrical': return `rgba(0, 238, 255, ${0.5 - ring * 0.12})`;
-            default: return `rgba(0, 194, 255, ${0.5 - ring * 0.12})`;
-          }
-        };
+    // clear old member meshes
+    for (const v of visualsRef.current) {
+      scene.remove(v.mesh);
+      v.mesh.geometry.dispose();
+      (v.mesh.material as THREE.Material).dispose();
+    }
+    visualsRef.current = [];
+    meshesRef.current = [];
 
-        ctx.strokeStyle = getStroke();
-        ctx.lineWidth = 1;
-        ctx.stroke();
+    const members = PRESETS[presetKey].build(materialId);
+    const solved = solveStructural(members, materialId, loadKg);
+    const stressByName: Record<string, ReturnType<typeof solveStructural>['parts'][number]> = {};
+    let maxR = 0;
+    for (const p of solved.parts) {
+      stressByName[p.name] = p;
+      maxR = Math.max(maxR, p.stressRatio);
+    }
+    setMaxRatio(maxR);
 
-        // Inner circle
-        ctx.beginPath();
-        ctx.arc(0, 0, currentInner, 0, Math.PI * 2);
-        ctx.strokeStyle = getStroke();
-        ctx.lineWidth = 0.5;
-        ctx.stroke();
+    const showHeat = mode === 'thermal';
+    const box = new THREE.Box3();
 
-        // Spokes
-        const spokeCount = 8;
-        for (let s = 0; s < spokeCount; s++) {
-          const sAngle = (s / spokeCount) * Math.PI * 2;
-          ctx.beginPath();
-          ctx.moveTo(Math.cos(sAngle) * currentInner * 0.3, Math.sin(sAngle) * currentInner * 0.3);
-          ctx.lineTo(Math.cos(sAngle) * currentInner, Math.sin(sAngle) * currentInner);
-          ctx.strokeStyle = getStroke();
-          ctx.lineWidth = ring === 0 ? 1.5 : 0.8;
-          ctx.stroke();
-        }
-
-        // Center hub
-        ctx.beginPath();
-        ctx.arc(0, 0, currentInner * 0.3, 0, Math.PI * 2);
-        ctx.strokeStyle = getStroke();
-        ctx.lineWidth = 1;
-        ctx.stroke();
-
-        ctx.restore();
+    for (const m of members) {
+      const stress = stressByName[m.name];
+      const ratio = stress?.stressRatio ?? 0.2;
+      let geometry: THREE.BufferGeometry;
+      if (m.kind === 'rod') {
+        geometry = new THREE.CylinderGeometry(m.width / 2, m.width / 2, m.length, 20);
+      } else {
+        geometry = new THREE.BoxGeometry(m.width, m.length, m.height);
       }
 
-      // Draw stress/thermal hotspots
-      if (mode === 'stress' || mode === 'thermal') {
-        const hotspots = [
-          { angle: rot * 2, dist: scale * 0.5, intensity: 0.5 + Math.sin(t * 0.003) * 0.3 },
-          { angle: rot * 2 + Math.PI * 0.7, dist: scale * 0.65, intensity: 0.4 + Math.sin(t * 0.004 + 1) * 0.2 },
-          { angle: rot * 2 + Math.PI * 1.3, dist: scale * 0.45, intensity: 0.6 + Math.sin(t * 0.002 + 2) * 0.25 },
-          { angle: rot * 2 + Math.PI * 1.8, dist: scale * 0.8, intensity: 0.3 + Math.sin(t * 0.005 + 3) * 0.15 },
-        ];
-
-        hotspots.forEach(hs => {
-          const hx = Math.cos(hs.angle) * hs.dist;
-          const hy = Math.sin(hs.angle) * hs.dist;
-          const grad = ctx.createRadialGradient(hx, hy, 0, hx, hy, 35);
-          
-          if (mode === 'stress') {
-            grad.addColorStop(0, `rgba(255, 51, 68, ${hs.intensity * 0.6})`);
-            grad.addColorStop(0.5, `rgba(255, 170, 0, ${hs.intensity * 0.3})`);
-            grad.addColorStop(1, 'transparent');
-          } else {
-            grad.addColorStop(0, `rgba(255, 0, 51, ${hs.intensity * 0.5})`);
-            grad.addColorStop(0.4, `rgba(255, 102, 0, ${hs.intensity * 0.3})`);
-            grad.addColorStop(1, 'transparent');
-          }
-          ctx.fillStyle = grad;
-          ctx.fillRect(hx - 40, hy - 40, 80, 80);
+      let material: THREE.Material;
+      if (showHeat) {
+        if (!heatUniformsRef.current) {
+          heatUniformsRef.current = {
+            uStressRatio: { value: 0.3 },
+            uTime: { value: 0 },
+            uBboxMin: { value: 0 },
+            uBboxMax: { value: 1 },
+          };
+        }
+        material = new THREE.ShaderMaterial({
+          vertexShader: HEAT_VERT,
+          fragmentShader: HEAT_FRAG,
+          uniforms: heatUniformsRef.current,
+        });
+      } else {
+        const base =
+          mode === 'stress'
+            ? new THREE.Color().setRGB(
+                stressToRgb(ratio).r / 255,
+                stressToRgb(ratio).g / 255,
+                stressToRgb(ratio).b / 255,
+                THREE.SRGBColorSpace
+              )
+            : baseColorFor(m.materialId || materialId);
+        material = new THREE.MeshStandardMaterial({
+          color: base,
+          metalness: mode === 'electrical' ? 0.3 : 0.85,
+          roughness: mode === 'geometry' || mode === 'twin' ? 0.35 : 0.55,
+          emissive: mode === 'electrical' ? new THREE.Color(0x113355) : new THREE.Color(0x000000),
         });
       }
 
-      // Electrical flow lines
-      if (mode === 'electrical') {
-        for (let i = 0; i < 12; i++) {
-          const startAngle = (i / 12) * Math.PI * 2 + rot;
-          const endAngle = startAngle + Math.PI * 0.5;
-          const startDist = scale * 0.3;
-          const endDist = scale * 0.9;
-          
-          ctx.beginPath();
-          const segments = 20;
-          for (let s = 0; s <= segments; s++) {
-            const progress = s / segments;
-            const angle = startAngle + (endAngle - startAngle) * progress;
-            const dist = startDist + (endDist - startDist) * progress;
-            const px = Math.cos(angle) * dist;
-            const py = Math.sin(angle) * dist;
-            
-            if (s === 0) ctx.moveTo(px, py);
-            else ctx.lineTo(px, py);
-          }
-          
-          const dashOffset = (t * 0.05) % 20;
-          ctx.setLineDash([4, 8]);
-          ctx.lineDashOffset = -dashOffset;
-          ctx.strokeStyle = `rgba(0, 238, 255, ${0.3 + Math.sin(t * 0.005 + i) * 0.15})`;
-          ctx.lineWidth = 1.5;
-          ctx.stroke();
-          ctx.setLineDash([]);
-        }
-      }
-
-      ctx.restore();
-    };
-
-    const drawParticles = (_t: number) => {
-      particlesRef.current.forEach(p => {
-        p.x += p.vx;
-        p.y += p.vy;
-        p.life += 1;
-        
-        if (p.life > p.maxLife || p.x < 0 || p.x > w() || p.y < 0 || p.y > h()) {
-          p.x = Math.random() * w();
-          p.y = Math.random() * h();
-          p.life = 0;
-        }
-
-        const alpha = Math.sin((p.life / p.maxLife) * Math.PI) * 0.5;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size * (1 - p.life / p.maxLife * 0.5), 0, Math.PI * 2);
-        ctx.fillStyle = p.color.replace(')', `, ${alpha})`).replace('rgb', 'rgba');
-        
-        // Parse hex color to rgba
-        const hex = p.color;
-        const r = parseInt(hex.slice(1, 3), 16);
-        const g = parseInt(hex.slice(3, 5), 16);
-        const b = parseInt(hex.slice(5, 7), 16);
-        ctx.fillStyle = `rgba(${r}, ${g}, ${b}, ${alpha})`;
-        ctx.fill();
-      });
-    };
-
-    const drawMeasurements = (_t: number) => {
-      const cx = w() / 2;
-      const cy = h() / 2;
-      const sz = Math.min(w(), h()) * 0.28;
-      
-      // Dimension lines
-      ctx.setLineDash([3, 3]);
-      ctx.strokeStyle = 'rgba(0, 194, 255, 0.25)';
-      ctx.lineWidth = 0.5;
-      
-      // Horizontal dim
-      ctx.beginPath();
-      ctx.moveTo(cx - sz, cy + sz + 30);
-      ctx.lineTo(cx + sz, cy + sz + 30);
-      ctx.stroke();
-      
-      ctx.beginPath();
-      ctx.moveTo(cx - sz, cy + sz + 20);
-      ctx.lineTo(cx - sz, cy + sz + 40);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(cx + sz, cy + sz + 20);
-      ctx.lineTo(cx + sz, cy + sz + 40);
-      ctx.stroke();
-      
-      ctx.setLineDash([]);
-      ctx.font = '9px monospace';
-      ctx.fillStyle = 'rgba(0, 194, 255, 0.6)';
-      ctx.textAlign = 'center';
-      ctx.fillText('∅ 450.00 mm', cx, cy + sz + 45);
-
-      // Vertical dim
-      ctx.setLineDash([3, 3]);
-      ctx.beginPath();
-      ctx.moveTo(cx + sz + 30, cy - sz);
-      ctx.lineTo(cx + sz + 30, cy + sz);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      
-      ctx.save();
-      ctx.translate(cx + sz + 45, cy);
-      ctx.rotate(-Math.PI / 2);
-      ctx.fillText('L: 320.00 mm', 0, 0);
-      ctx.restore();
-
-      // Coordinate axes indicator
-      const axisLen = 40;
-      const axisX = 60;
-      const axisY = h() - 60;
-
-      // X axis
-      ctx.beginPath();
-      ctx.moveTo(axisX, axisY);
-      ctx.lineTo(axisX + axisLen, axisY);
-      ctx.strokeStyle = 'rgba(255, 51, 68, 0.7)';
-      ctx.lineWidth = 1.5;
-      ctx.setLineDash([]);
-      ctx.stroke();
-      ctx.fillStyle = 'rgba(255, 51, 68, 0.8)';
-      ctx.font = '9px monospace';
-      ctx.fillText('X', axisX + axisLen + 5, axisY + 3);
-
-      // Y axis
-      ctx.beginPath();
-      ctx.moveTo(axisX, axisY);
-      ctx.lineTo(axisX, axisY - axisLen);
-      ctx.strokeStyle = 'rgba(0, 204, 102, 0.7)';
-      ctx.stroke();
-      ctx.fillStyle = 'rgba(0, 204, 102, 0.8)';
-      ctx.fillText('Y', axisX - 3, axisY - axisLen - 5);
-
-      // Z axis  
-      ctx.beginPath();
-      ctx.moveTo(axisX, axisY);
-      ctx.lineTo(axisX - axisLen * 0.5, axisY + axisLen * 0.3);
-      ctx.strokeStyle = 'rgba(0, 136, 255, 0.7)';
-      ctx.stroke();
-      ctx.fillStyle = 'rgba(0, 136, 255, 0.8)';
-      ctx.fillText('Z', axisX - axisLen * 0.5 - 10, axisY + axisLen * 0.3 + 5);
-    };
-
-    const drawViewportInfo = () => {
-      ctx.font = '9px monospace';
-      ctx.fillStyle = 'rgba(122, 130, 153, 0.6)';
-      ctx.textAlign = 'left';
-      
-      const info = [
-        `MODE: ${mode.toUpperCase()}`,
-        `MESH: 3.89M ELEMENTS`,
-        `SOLVER: IMPLICIT NONLINEAR`,
-        `FRAME: ${Math.floor(timeRef.current / 16.67)}`,
-      ];
-      
-      info.forEach((line, i) => {
-        ctx.fillText(line, 15, 25 + i * 14);
-      });
-
-      // Top right info
-      ctx.textAlign = 'right';
-      const rightInfo = [
-        `PERSPECTIVE VIEW`,
-        `SCALE: 1:1`,
-        `UNITS: mm / MPa / °C`,
-      ];
-      rightInfo.forEach((line, i) => {
-        ctx.fillText(line, w() - 15, 25 + i * 14);
-      });
-    };
-
-    const render = (timestamp: number) => {
-      timeRef.current = timestamp;
-      const cw = canvasWidth;
-      const ch = canvasHeight;
-
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      
-      // Background
-      ctx.fillStyle = '#0a0c10';
-      ctx.fillRect(0, 0, cw, ch);
-
-      // Vignette
-      const vignette = ctx.createRadialGradient(cw / 2, ch / 2, cw * 0.2, cw / 2, ch / 2, cw * 0.7);
-      vignette.addColorStop(0, 'transparent');
-      vignette.addColorStop(1, 'rgba(0, 0, 0, 0.4)');
-      ctx.fillStyle = vignette;
-      ctx.fillRect(0, 0, cw, ch);
-
-      drawGrid(timestamp);
-      drawEngineering3DShape(timestamp);
-      drawParticles(timestamp);
-      drawMeasurements(timestamp);
-      drawViewportInfo();
-
-      animRef.current = requestAnimationFrame(render);
-    };
-
-    animRef.current = requestAnimationFrame(render);
-
-    return () => {
-      cancelAnimationFrame(animRef.current);
-      resizeObserver.disconnect();
-    };
-  }, [mode]);
-
-  const handleMouseMove = (e: React.MouseEvent) => {
-    const rect = canvasRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    const cx = rect.width / 2;
-    const cy = rect.height / 2;
-    const dist = Math.sqrt((x - cx) ** 2 + (y - cy) ** 2);
-
-    if (dist < Math.min(rect.width, rect.height) * 0.3) {
-      const stress = (450 - dist * 1.5 + Math.random() * 20).toFixed(1);
-      const temp = (342 + (Math.random() - 0.5) * 40).toFixed(1);
-      setHoveredNode({
-        x: e.clientX - rect.left,
-        y: e.clientY - rect.top,
-        data: {
-          'Von Mises': `${stress} MPa`,
-          'Temperature': `${temp} °C`,
-          'Displacement': `${(Math.random() * 2.5).toFixed(3)} mm`,
-          'Safety Factor': `${(1 + Math.random() * 2).toFixed(2)}`,
-        }
-      });
-    } else {
-      setHoveredNode(null);
+      const mesh = new THREE.Mesh(geometry, material);
+      if (m.kind === 'rod') mesh.rotation.z = Math.PI / 2;
+      mesh.rotation.y = m.rotY;
+      const baseY = m.kind === 'rod' ? m.cy : m.cy + m.length / 2;
+      mesh.position.set(m.cx, baseY, m.cz);
+      // stash solver result for the hover tooltip (typed loosely on purpose)
+      (mesh.userData as { stress?: unknown }).stress = stress;
+      (m as StructuralMember & { __stress?: unknown }).__stress = stress;
+      scene.add(mesh);
+      visualsRef.current.push({ mesh, member: m, baseColor: baseColorFor(m.materialId || materialId) });
+      meshesRef.current.push(mesh);
+      box.expandByObject(mesh);
     }
-  };
+
+    if (heatUniformsRef.current) {
+      heatUniformsRef.current.uStressRatio.value = Math.min(Math.max(maxR, 0.05), 1.1);
+      heatUniformsRef.current.uBboxMin.value = box.min.y;
+      heatUniformsRef.current.uBboxMax.value = box.max.y;
+    }
+
+    // re-frame camera on the new assembly
+    const center = box.getCenter(new THREE.Vector3());
+    const size = box.getSize(new THREE.Vector3()).length();
+    if (controlsRef.current) {
+      controlsRef.current.target.copy(center);
+      const dist = Math.max(size * 1.35, 1.2);
+      const dir = camera.position.clone().sub(center).normalize();
+      camera.position.copy(center).add(dir.multiplyScalar(dist));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [presetKey, materialId, loadKg, mode]);
+
+  useEffect(() => {
+    autoRotateRef.current = autoRotate;
+  }, [autoRotate]);
+
+  const worst = useMemo(() => {
+    const entries = visualsRef.current
+      .map(v => v.member.__stress as { status?: string } | undefined)
+      .filter(Boolean);
+    if (entries.some(e => e?.status === 'FAIL')) return 'FAIL';
+    if (entries.some(e => e?.status === 'WARN')) return 'WARN';
+    return 'SAFE';
+  }, [maxRatio, presetKey, materialId, loadKg]);
+
+  const chip =
+    'pointer-events-auto rounded-md border border-white/10 bg-black/55 px-2.5 py-1.5 text-[11px] leading-tight text-slate-200 backdrop-blur';
 
   return (
-    <div className="relative w-full h-full overflow-hidden bg-forge-bg">
-      <canvas 
-        ref={canvasRef}
-        className="w-full h-full cursor-crosshair"
-        onMouseMove={handleMouseMove}
-        onMouseLeave={() => setHoveredNode(null)}
-      />
-      
-      {/* Hover tooltip */}
-      {hoveredNode && (
-        <div
-          className="absolute pointer-events-none z-30 glass-panel rounded-lg p-2.5 min-w-[160px] glow-accent"
-          style={{ left: hoveredNode.x + 15, top: hoveredNode.y - 10 }}
-        >
-          <div className="text-[8px] text-forge-accent tracking-wider mb-1.5 font-bold">NODE INSPECTION</div>
-          {Object.entries(hoveredNode.data).map(([key, value]) => (
-            <div key={key} className="flex justify-between gap-4 text-[9px]">
-              <span className="text-forge-text-muted">{key}</span>
-              <span className="text-forge-text font-mono">{value}</span>
-            </div>
-          ))}
+    <div ref={containerRef} className="relative h-full w-full overflow-hidden">
+      {/* HUD — top left: analysis state */}
+      <div className="pointer-events-none absolute left-3 top-3 flex flex-col gap-1.5">
+        <div className={chip}>
+          <span className="font-semibold uppercase tracking-wide text-cyan-300">{mode}</span>
+          <span className="mx-1.5 text-slate-500">|</span>
+          {PRESETS[presetKey].label}
+        </div>
+        <div className={chip}>
+          Load <span className="font-mono text-amber-300">{loadKg} kg</span>
+          <span className="mx-1.5 text-slate-500">|</span>
+          Peak utilization{' '}
+          <span className={`font-mono ${maxRatio >= 1 ? 'text-red-400' : maxRatio >= 0.8 ? 'text-amber-300' : 'text-emerald-300'}`}>
+            {(maxRatio * 100).toFixed(0)}%
+          </span>
+          <span className="mx-1.5 text-slate-500">|</span>
+          <span className={worst === 'FAIL' ? 'text-red-400' : worst === 'WARN' ? 'text-amber-300' : 'text-emerald-300'}>{worst}</span>
+        </div>
+      </div>
+
+      {/* HUD — top right: controls */}
+      <div className="absolute right-3 top-3 flex flex-col items-end gap-1.5">
+        <div className={`${chip} flex items-center gap-2`}>
+          <select
+            value={presetKey}
+            onChange={e => setPresetKey(e.target.value as PresetKey)}
+            className="rounded bg-slate-800 px-1.5 py-0.5 text-[11px] text-slate-100 outline-none"
+          >
+            {(Object.keys(PRESETS) as PresetKey[]).map(k => (
+              <option key={k} value={k}>{PRESETS[k].label}</option>
+            ))}
+          </select>
+          <select
+            value={materialId}
+            onChange={e => setMaterialId(e.target.value)}
+            className="max-w-[150px] rounded bg-slate-800 px-1.5 py-0.5 text-[11px] text-slate-100 outline-none"
+          >
+            {catalog.map(m => (
+              <option key={m.id} value={m.id}>{m.label}</option>
+            ))}
+          </select>
+          <button
+            onClick={() => setAutoRotate(v => !v)}
+            className={`rounded px-2 py-0.5 text-[11px] ${autoRotate ? 'bg-cyan-500/30 text-cyan-200' : 'bg-slate-800 text-slate-300'}`}
+          >
+            Spin
+          </button>
+        </div>
+        {(mode === 'stress' || mode === 'thermal') && (
+          <div className={`${chip} flex items-center gap-2`}>
+            <span className="text-slate-400">Load</span>
+            <input
+              type="range"
+              min={0}
+              max={500}
+              step={10}
+              value={loadKg}
+              onChange={e => setLoadKg(Number(e.target.value))}
+              className="w-28 accent-amber-400"
+            />
+            <span className="w-12 text-right font-mono text-amber-300">{loadKg} kg</span>
+          </div>
+        )}
+      </div>
+
+      {/* Legend — bottom right (stress/thermal) */}
+      {(mode === 'stress' || mode === 'thermal') && (
+        <div className={`${chip} absolute bottom-3 right-3`}>
+          <div
+            className="mb-1 h-2 w-40 rounded"
+            style={{ background: 'linear-gradient(90deg,#1e50c8,#00c7ff,#35d07a,#ffc55e,#ff2100)' }}
+          />
+          <div className="flex justify-between text-[10px] text-slate-400">
+            <span>0%</span><span>utilization</span><span>100%+</span>
+          </div>
         </div>
       )}
 
-      {/* Corner markers */}
-      {[
-        'top-0 left-0 border-t-2 border-l-2',
-        'top-0 right-0 border-t-2 border-r-2',
-        'bottom-0 left-0 border-b-2 border-l-2',
-        'bottom-0 right-0 border-b-2 border-r-2',
-      ].map((pos, i) => (
-        <div key={i} className={`absolute ${pos} w-4 h-4 border-forge-accent/30 pointer-events-none`} />
-      ))}
-
-      {/* Center crosshair */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none">
-        <div className="w-6 h-px bg-forge-accent/20" />
-        <div className="w-px h-6 bg-forge-accent/20 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
-      </div>
+      {/* Hover tooltip */}
+      {hover && (
+        <div
+          className="pointer-events-none absolute z-10 rounded-md border border-cyan-400/30 bg-black/80 px-2.5 py-1.5 text-[11px] text-slate-100 backdrop-blur"
+          style={{ left: hover.x + 14, top: hover.y + 10 }}
+        >
+          <div className="font-semibold text-cyan-300">{hover.name}</div>
+          <div>σ {hover.stress_MPa.toFixed(1)} MPa · {(hover.ratio * 100).toFixed(0)}% yield</div>
+          <div className={hover.status === 'FAIL' ? 'text-red-400' : hover.status === 'WARN' ? 'text-amber-300' : 'text-emerald-300'}>
+            {hover.status} · {hover.material || getMaterialById(materialId)?.name}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
