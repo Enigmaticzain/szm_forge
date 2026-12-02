@@ -238,8 +238,10 @@ class SZMForgeAIService:
         self._initialize_core_rules()
 
         try:
-            from kb_seed import seed_knowledge_graph
+            from kb_seed import seed_knowledge_graph, seed_relationships
             seed_knowledge_graph(self.knowledge_graph)
+            n_rel = seed_relationships(self.knowledge_graph)
+            logger.info("Derived %d KB relationship edges", n_rel)
         except Exception as exc:
             logger.warning("KB seed skipped: %s", exc)
         
@@ -754,7 +756,73 @@ async def kg_stats():
 
 @app.post("/api/graphrag/query")
 async def graphrag_query(request: GraphRAGRequest):
-    """Query the Neo4j Knowledge Graph using GraphRAG, optionally synthesised by an LLM."""
+    """Query the knowledge base using GraphRAG, optionally synthesised by an LLM.
+
+    Grounding order: the seeded SZM ontology (in-memory KnowledgeGraph with
+    derived relationship edges) is searched first; the legacy Neo4j/mock
+    lookup remains as fallback.
+    """
+    # --- 1) grounded search over the seeded ontology ---
+    local_hits: List[Dict[str, Any]] = []
+    try:
+        local_hits = szm_ai.knowledge_graph.search_entities(request.query, limit=8)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("local KG search failed: %s", exc)
+
+    if local_hits:
+        lines = [
+            f"SZM ontology — {len(local_hits)} matched entit"
+            f"{'y' if len(local_hits) == 1 else 'ies'} for \"{request.query}\":"
+        ]
+        context: List[Dict[str, Any]] = []
+        key_props = (
+            "yieldStrength_MPa", "ultimateStrength_MPa", "youngsModulus_GPa",
+            "density_kg_m3", "expression", "domain", "category", "grade",
+            "process", "parameters", "examples", "tags", "Sp_MPa", "Su_MPa",
+        )
+        for ent in local_hits:
+            props = ent.get("properties") or {}
+            bits = [f"{k}={props[k]}" for k in key_props if k in props][:4]
+            lines.append(f"• {ent['name']} [{ent.get('type')}] — {ent.get('description', '')}"[:240])
+            if bits:
+                lines.append("    " + ", ".join(bits))
+            for r in (ent.get("relations") or [])[:3]:
+                lines.append(f"    {r}"[:240])
+            context.append({
+                "id": ent.get("id"),
+                "name": ent.get("name"),
+                "type": ent.get("type"),
+                "properties": props,
+                "relations": ent.get("relations") or [],
+                "score": ent.get("score"),
+            })
+        grounded_answer = "\n".join(lines)
+
+        # --- 2) optional LLM synthesis on top of the grounded context ---
+        llm_result = llm_generate(query=request.query, graphrag_context=grounded_answer)
+        if llm_result.generated:
+            return {
+                "query": request.query,
+                "answer": llm_result.text,
+                "context": context,
+                "confidence": 0.88,
+                "matchedTerms": [llm_result.provider, llm_result.model] + [e["name"] for e in local_hits[:3]],
+                "llm_provider": llm_result.provider,
+                "llm_generated": True,
+                "grounding": "seeded-ontology+llm",
+            }
+        return {
+            "query": request.query,
+            "answer": grounded_answer,
+            "context": context,
+            "confidence": 0.9,
+            "matchedTerms": [e["name"] for e in local_hits[:5]],
+            "llm_provider": llm_result.provider,
+            "llm_generated": False,
+            "grounding": "seeded-ontology",
+        }
+
+    # --- 3) fallback: legacy Neo4j/mock lookup ---
     try:
         result = szm_ai.neo4j_graph.graph_rag_lookup(request.query)
 

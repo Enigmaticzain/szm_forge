@@ -482,3 +482,58 @@ KnowledgeGraph.get_outgoing_edges = _get_outgoing_edges
 KnowledgeGraph.get_incoming_edges = _get_incoming_edges
 KnowledgeGraph.find_similar_components = _find_similar_components
 KnowledgeGraph.get_stats = _get_stats
+
+
+_SEARCH_STOP = {
+    "what", "when", "which", "how", "does", "can", "could", "should", "would",
+    "the", "and", "for", "from", "with", "into", "this", "that", "are", "was",
+    "were", "you", "your", "my", "me", "please", "tell", "explain", "about",
+    "best", "good", "use", "using", "used", "work", "works", "working",
+}
+
+
+def _search_entities(self, query: str, limit: int = 8) -> List[Dict[str, Any]]:
+    """Token-overlap search across the seeded ontology, with 1-hop relations."""
+    import re
+
+    toks = [
+        t
+        for t in re.split(r"[^a-z0-9]+", str(query).lower())
+        if len(t) >= 3 and t not in _SEARCH_STOP
+    ]
+    if not toks:
+        return []
+    scored: List[Tuple[float, Entity]] = []
+    for e in self.entities.values():
+        name_l = e.name.lower()
+        desc_l = (e.description or "").lower()
+        prop_l = " ".join(str(v).lower() for v in (e.properties or {}).values())
+        score = 0.0
+        for t in toks:
+            if t in name_l:
+                score += 3.0 if t in name_l.split() else 2.0
+            if t in desc_l:
+                score += 1.0
+            if t in prop_l:
+                score += 0.5
+        if score > 0:
+            scored.append((score, e))
+    scored.sort(key=lambda x: (-x[0], x[1].name))
+    out: List[Dict[str, Any]] = []
+    for score, e in scored[:limit]:
+        d = e.to_dict()
+        d["score"] = round(score, 2)
+        rels: List[str] = []
+        for r in self.get_outgoing_edges(e.id)[:4]:
+            t = self.get_entity(r.target_id)
+            why = f" ({r.reasoning})" if r.reasoning else ""
+            rels.append(f"— {r.relation_type.value} → {t.name if t else r.target_id}{why}")
+        for r in self.get_incoming_edges(e.id)[:3]:
+            s = self.get_entity(r.source_id)
+            rels.append(f"← {s.name if s else r.source_id} — {r.relation_type.value} →")
+        d["relations"] = rels
+        out.append(d)
+    return out
+
+
+KnowledgeGraph.search_entities = _search_entities

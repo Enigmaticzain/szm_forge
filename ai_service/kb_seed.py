@@ -9,7 +9,7 @@ import logging
 from pathlib import Path
 from typing import Any, Dict, Optional
 
-from knowledge_graph import EntityType, KnowledgeGraph
+from knowledge_graph import EntityType, KnowledgeGraph, RelationType
 
 logger = logging.getLogger(__name__)
 
@@ -95,4 +95,121 @@ def seed_knowledge_graph(kg: KnowledgeGraph) -> int:
             added += 1
 
     logger.info("Seeded %d KB entities from %s", added, kb_dir)
+    return added
+
+
+# ---------------------------------------------------------------------------
+# Relationship seeding — derive edges between entities from the KB data
+# itself, using explicit auditable rules. Every edge carries a `reasoning`
+# string explaining why it exists.
+# ---------------------------------------------------------------------------
+
+_TOKEN_STOP = {
+    "what", "when", "which", "how", "does", "can", "could", "should", "would",
+    "the", "and", "for", "from", "with", "into", "this", "that", "are", "was",
+    "were", "has", "have", "may", "might", "must", "shall", "will", "about",
+    "between", "under", "over", "through", "during", "also", "very", "more",
+    "most", "such", "than", "then", "there", "their", "where", "while",
+    "because", "although", "thus", "unit", "type", "name", "used", "using",
+    "general", "specific", "common",
+}
+
+_METAL_HINTS = (
+    "steel", "aluminum", "aluminium", "copper", "titanium", "nickel",
+    "magnesium", "cobalt", "iron", "alloy", "bronze", "brass",
+)
+_WELD_NAMES = ("gmaaw", "gtaw", "weld", "mig", "tig")
+_MACHINING_NAMES = ("cnc turning", "cnc milling", "drilling", "grinding", "mill", "turn", "lathe")
+_TOLERANCE_STD = ("iso 286",)
+
+
+def _tokens(text: str) -> set:
+    import re
+
+    return {
+        t
+        for t in re.split(r"[^a-z0-9]+", str(text).lower())
+        if len(t) >= 4 and t not in _TOKEN_STOP
+    }
+
+
+def seed_relationships(kg: KnowledgeGraph) -> int:
+    """Derive relationship edges among seeded entities. Returns edge count."""
+    ents = list(kg.entities.values())
+    by_domain: Dict[str, list] = {}
+    for e in ents:
+        by_domain.setdefault(str((e.metadata or {}).get("domain", "")), []).append(e)
+
+    added = 0
+    seen = set()
+
+    def link(a, b, rtype, strength, reasoning):
+        nonlocal added
+        if a is None or b is None or a.id == b.id:
+            return
+        key = (rtype.value, *sorted((a.id, b.id)))
+        if key in seen:
+            return
+        seen.add(key)
+        kg.add_relationship(a.id, b.id, rtype, strength=strength, causal=False, reasoning=reasoning)
+        added += 1
+
+    materials = by_domain.get("materials", [])
+    equations = by_domain.get("equations", [])
+    processes = by_domain.get("manufacturing", [])
+    standards = by_domain.get("standards", [])
+
+    # 1) equations within the same mechanics domain are related
+    dom_groups: Dict[str, list] = {}
+    for e in equations:
+        dom_groups.setdefault(str((e.properties or {}).get("domain", "")), []).append(e)
+    for dom, group in dom_groups.items():
+        if not dom:
+            continue
+        for i, a in enumerate(group):
+            for b in group[i + 1:]:
+                link(a, b, RelationType.SIMILAR_TO, 0.5, f"same equation domain: {dom}")
+
+    # 2) weldable materials -> welding processes
+    weld_procs = [p for p in processes if any(w in p.name.lower() for w in _WELD_NAMES)]
+    for m in materials:
+        props = m.properties or {}
+        hay = " ".join(
+            [m.name.lower(), str(props.get("category", "")).lower(), " ".join(map(str, props.get("tags", [])))]
+        )
+        if "weld" in hay:
+            for p in weld_procs:
+                link(m, p, RelationType.INFLUENCES, 0.7, "weldable material — joined with welding process")
+
+    # 3) machinable metals -> CNC processes
+    cnc_procs = [p for p in processes if any(w in p.name.lower() for w in ("cnc turning", "cnc milling"))]
+    for m in materials:
+        props = m.properties or {}
+        cat = str(props.get("category", "")).lower()
+        tags = " ".join(map(str, props.get("tags", []))).lower()
+        if any(h in cat or h in tags or h in m.name.lower() for h in _METAL_HINTS):
+            for p in cnc_procs:
+                link(m, p, RelationType.INFLUENCES, 0.6, "machinable metal — candidate for CNC process")
+
+    # 4) machining processes conform to ISO 286 tolerances
+    iso = [s for s in standards if any(t in s.name.lower() for t in _TOLERANCE_STD)]
+    for p in processes:
+        if any(w in p.name.lower() for w in _MACHINING_NAMES):
+            for s in iso:
+                link(p, s, RelationType.CONFORMS_TO_STANDARD, 0.8,
+                     "dimensional tolerances & fits govern machining operations")
+
+    # 5) generic cross-domain token overlap on names (cached, capped)
+    tokenized = [(e, _tokens(e.name), str((e.metadata or {}).get("domain", ""))) for e in ents]
+    for i, (a, ta, da) in enumerate(tokenized):
+        if not ta:
+            continue
+        for b, tb, db in tokenized[i + 1:]:
+            if da == db or not tb:
+                continue
+            shared = ta & tb
+            if shared:
+                link(a, b, RelationType.SIMILAR_TO, 0.5, "shared term(s): " + ", ".join(sorted(shared)))
+                if added >= 400:
+                    return added
     return added
