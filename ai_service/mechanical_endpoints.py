@@ -1719,6 +1719,89 @@ async def mechanical_engines():
     }
 
 
+class SectionPropsRequest(BaseModel):
+    rings: List[List[List[float]]] = Field(
+        ..., description="ring 0 = outer boundary, remaining rings = holes; [x, y] in mm"
+    )
+
+
+@router.post("/api/mechanical/section-properties")
+async def mechanical_section_properties(req: SectionPropsRequest):
+    """Beam properties of an arbitrary CAD cross-section (from /api/cad/section rings).
+
+    Uses sectionproperties (MIT) FEM analysis on the exact polygon — same
+    engine as the beam-section calculator, no primitive-shape limitation.
+    """
+    if not req.rings or len(req.rings[0]) < 3:
+        raise HTTPException(status_code=400, detail="Need >= 1 ring with >= 3 points")
+    try:
+        from shapely.geometry import Polygon as ShapelyPolygon
+        import sectionproperties.pre.geometry as preg
+        import sectionproperties.analysis.section as sec_analysis
+    except ImportError:
+        raise HTTPException(status_code=503, detail="sectionproperties not installed")
+
+    # rings arrive in mm — sectionproperties works in metres
+    outer = [(float(x) * MM, float(y) * MM) for x, y in req.rings[0]]
+    holes = [[(float(x) * MM, float(y) * MM) for x, y in r] for r in req.rings[1:]]
+    poly = ShapelyPolygon(outer, holes)
+    if not poly.is_valid:
+        poly = poly.buffer(0)
+    geoms = list(poly.geoms) if poly.geom_type == "MultiPolygon" else [poly]
+    try:
+        if len(geoms) > 1:
+            geom = preg.CompoundGeometry(geoms)
+        else:
+            geom = preg.Geometry(geoms[0])
+        xs = [c[0] for g in geoms for c in g.exterior.coords]
+        ys = [c[1] for g in geoms for c in g.exterior.coords]
+        span = max(max(xs) - min(xs), max(ys) - min(ys), 0.001)
+        meshed = geom.create_mesh(mesh_sizes=[max(span / 20.0, 0.0002)])
+        section = sec_analysis.Section(meshed)
+        section.calculate_geometric_properties()
+    except Exception as exc:
+        raise HTTPException(status_code=422, detail=f"section analysis failed: {type(exc).__name__}: {exc}")
+
+    area_m2 = section.get_area()
+    ixc, iyc = section.get_ic()[0], section.get_ic()[1]
+    rx = math.sqrt(ixc / area_m2) * 1e3 if area_m2 else float("nan")
+    ry = math.sqrt(iyc / area_m2) * 1e3 if area_m2 else float("nan")
+    z_top = z_bot = None
+    try:
+        zv = section.get_z()
+        if isinstance(zv, (tuple, list)) and len(zv) >= 2:
+            z_top, z_bot = zv[0] * 1e6, zv[1] * 1e6
+    except Exception:
+        pass
+    perim = None
+    try:
+        perim = section.get_perimeter() * 1e3
+    except Exception:
+        pass
+    outputs = [
+        _out("Area", _num(area_m2 * 1e6, 1), "mm²"),
+        _out("I (strong axis, x)", _num(ixc * 1e8, 2), "cm⁴"),
+        _out("I (weak axis, y)", _num(iyc * 1e8, 2), "cm⁴"),
+        _out("Section modulus Z (top)", _num(z_top, 2) if z_top else None, "cm³"),
+        _out("Section modulus Z (bottom)", _num(z_bot, 2) if z_bot else None, "cm³"),
+        _out("Radius of gyration r-x", _num(rx, 2), "mm"),
+        _out("Radius of gyration r-y", _num(ry, 2), "mm"),
+        _out("Perimeter", _num(perim, 1) if perim else None, "mm"),
+    ]
+    notes = [
+        "Arbitrary CAD cross-section via sectionproperties FEM — rings from /api/cad/section.",
+        "St Venant J not computed for arbitrary profiles (needs warping analysis).",
+    ]
+    return {
+        "status": "success",
+        "calculator": "section-properties",
+        "name": "CAD section → beam properties",
+        "outputs": outputs,
+        "notes": notes,
+        "source": "sectionproperties (MIT)",
+    }
+
+
 class RobotUrdfRequest(BaseModel):
     content: str = Field(..., min_length=10)
 
