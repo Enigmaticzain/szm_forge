@@ -1597,6 +1597,25 @@ def _presets() -> List[Dict[str, Any]]:
          "note": "trapezoidal lead-screw thread (ISO 2904 form)",
          "spec": {"kind": "thread", "size": "M10", "length": 120,
                   "profile": "trapezoidal", "left_hand": False}},
+        {"label": "Flange bolt circle (8× M10, ⌀120 PCD)",
+         "note": "pattern-cut ⌀11 holes + patterned bolt array — clash-clean",
+         "spec": {"kind": "assembly", "items": [
+             {"label": "flange ⌀160×12 with 8×⌀11 holes",
+              "spec": {"kind": "pattern",
+                       "base": {"kind": "cylinder", "radius": 80, "height": 12},
+                       "cutter": {"kind": "cylinder", "radius": 5.5, "height": 30},
+                       "pattern": {"mode": "polar", "count": 8, "circle_radius": 60}},
+              "x": 0, "y": 0, "z": 0},
+             {"label": "hub ⌀40/⌀20×30",
+              "spec": {"kind": "tube", "outer_radius": 20, "inner_radius": 10,
+                       "height": 30},
+              "x": 0, "y": 0, "z": 21},
+             {"label": "hex bolt M10×30 8.8",
+              "spec": {"kind": "fastener", "part": "hex_bolt", "size": "M10",
+                       "length": 30, "thread": "partial", "prop_class": "8.8"},
+              "x": 0, "y": 0, "z": -24,
+              "pattern": {"mode": "polar", "count": 8, "radius": 60}},
+         ]}},
     ]
 
 

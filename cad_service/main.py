@@ -166,6 +166,19 @@ except ImportError:  # flat context (uvicorn main:app inside cad_service/)
     )
 
 
+class ItemPattern(BaseModel):
+    """Replicate one assembly item into an array of placed copies (bolt circles,
+    linear banks). Polar copies rotate radially about the item position."""
+
+    mode: Literal["polar", "linear"] = "polar"
+    count: int = Field(2, ge=2, le=64)
+    radius: float = Field(0.0, ge=0)   # polar: bolt-circle radius (mm) about the item position
+    start_deg: float = 0.0             # polar: angle of copy #1
+    dx: float = 0.0                    # linear: step per copy (mm)
+    dy: float = 0.0
+    dz: float = 0.0
+
+
 class AssemblyItem(BaseModel):
     """One placed component inside an assembly."""
 
@@ -177,6 +190,7 @@ class AssemblyItem(BaseModel):
     rx: float = 0.0  # deg
     ry: float = 0.0
     rz: float = 0.0
+    pattern: Optional[ItemPattern] = None
 
 
 class AssemblySpec(BaseModel):
@@ -202,6 +216,52 @@ PatternSpec.model_rebuild()
 TranslateSpec.model_rebuild()
 AssemblyItem.model_rebuild()
 AssemblySpec.model_rebuild()
+
+
+def _item_placement(it: "AssemblyItem"):
+    """World transform for an assembly item: translate ∘ Rz ∘ Ry ∘ Rx (deg)."""
+    return (
+        trimesh.transformations.translation_matrix([float(it.x), float(it.y), float(it.z)])
+        @ trimesh.transformations.rotation_matrix(math.radians(it.rz), [0, 0, 1])
+        @ trimesh.transformations.rotation_matrix(math.radians(it.ry), [0, 1, 0])
+        @ trimesh.transformations.rotation_matrix(math.radians(it.rx), [1, 0, 0])
+    )
+
+
+_MAX_EXPANDED_ITEMS = 256
+
+
+def _expand_items(spec: "AssemblySpec") -> List["AssemblyItem"]:
+    """Explode patterned items into individually placed copies with #k labels.
+
+    Polar copies sit on a bolt circle of `radius` about the item position and
+    rotate radially (start angle `start_deg`); linear copies step by (dx,dy,dz).
+    """
+    out: List[AssemblyItem] = []
+    for it in spec.items:
+        pat = it.pattern
+        if pat is None:
+            out.append(it)
+            continue
+        base_label = it.label or "item"
+        for k in range(pat.count):
+            copy = it.model_copy(deep=True)
+            if pat.mode == "polar":
+                ang = math.radians(pat.start_deg + 360.0 * k / pat.count)
+                copy.x = it.x + pat.radius * math.cos(ang)
+                copy.y = it.y + pat.radius * math.sin(ang)
+                copy.rz = it.rz + math.degrees(ang)
+            else:
+                copy.x = it.x + k * pat.dx
+                copy.y = it.y + k * pat.dy
+                copy.z = it.z + k * pat.dz
+            copy.label = f"{base_label} #{k + 1}"
+            out.append(copy)
+            if len(out) > _MAX_EXPANDED_ITEMS:
+                raise HTTPException(
+                    422, f"assembly expands to more than {_MAX_EXPANDED_ITEMS} placed items"
+                )
+    return out
 
 
 class MassPropertiesRequest(BaseModel):
@@ -346,15 +406,9 @@ def _build_mesh(spec: Spec) -> trimesh.Trimesh:
             raise HTTPException(status_code=422, detail=f"pattern cut error: {exc}") from exc
     if isinstance(spec, AssemblySpec):
         meshes = []
-        for it in spec.items:
+        for it in _expand_items(spec):
             m = _build_mesh(it.spec)
-            tf = (
-                trimesh.transformations.translation_matrix([float(it.x), float(it.y), float(it.z)])
-                @ trimesh.transformations.rotation_matrix(math.radians(it.rz), [0, 0, 1])
-                @ trimesh.transformations.rotation_matrix(math.radians(it.ry), [0, 1, 0])
-                @ trimesh.transformations.rotation_matrix(math.radians(it.rx), [1, 0, 0])
-            )
-            meshes.append(m.apply_transform(tf))
+            meshes.append(m.apply_transform(_item_placement(it)))
         return trimesh.util.concatenate(meshes)
     if isinstance(spec, STANDARD_SPEC_KINDS):
         return build_standard(spec)[0]
@@ -480,7 +534,7 @@ def standard_part_build(req: StandardPartRequest):
 
 @app.post("/cad/assembly-report")
 def assembly_report(req: AssemblyReportRequest):
-    """Per-item mass properties + total mass + BOM rows for an assembly."""
+    """Per-item mass properties, system COM, overall bbox and a grouped BOM."""
     density = req.density_kg_m3 or 7850.0  # default: structural steel
     # per-item overrides: label match wins over index match; fall back to the
     # assembly default density.
@@ -489,7 +543,15 @@ def assembly_report(req: AssemblyReportRequest):
     items_out = []
     total_volume = 0.0
     total_mass = 0.0
-    for idx, it in enumerate(req.spec.items):
+    com_acc = np.zeros(3)
+    bbox_lo = np.full(3, np.inf)
+    bbox_hi = np.full(3, -np.inf)
+    bom: Dict[str, dict] = {}
+    try:
+        expanded = _expand_items(req.spec)
+    except HTTPException:
+        raise
+    for idx, it in enumerate(expanded):
         try:
             mesh = _build_mesh(it.spec)
         except HTTPException:
@@ -499,19 +561,17 @@ def assembly_report(req: AssemblyReportRequest):
         mp = mesh.mass_properties
         vol = float(mp["volume"])
         com_local = np.asarray(mp["center_mass"], dtype=float)
-        tf = (
-            trimesh.transformations.translation_matrix([it.x, it.y, it.z])
-            @ trimesh.transformations.rotation_matrix(math.radians(it.rz), [0, 0, 1])
-            @ trimesh.transformations.rotation_matrix(math.radians(it.ry), [0, 1, 0])
-            @ trimesh.transformations.rotation_matrix(math.radians(it.rx), [1, 0, 0])
-        )
+        tf = _item_placement(it)
         com = (tf[:3, :3] @ com_local) + tf[:3, 3]
         item_density = by_label.get(it.label, by_index.get(idx, density))
         mass = vol * 1e-9 * item_density if item_density else None
         total_volume += vol
         if mass:
             total_mass += mass
+            com_acc += mass * com
         lo, hi = mesh.bounds
+        bbox_lo = np.minimum(bbox_lo, lo)
+        bbox_hi = np.maximum(bbox_hi, hi)
         items_out.append({
             "index": idx,
             "label": it.label or f"item-{idx}",
@@ -522,16 +582,105 @@ def assembly_report(req: AssemblyReportRequest):
             "bbox_size_mm": [round(float(hi[i] - lo[i]), 2) for i in range(3)],
             "triangles": int(len(mesh.faces)),
         })
+        # grouped BOM: identical specs collapse to one row with a quantity
+        try:
+            key = it.spec.model_dump_json()
+        except Exception:  # noqa: BLE001
+            key = it.label or f"item-{idx}"
+        row = bom.get(key)
+        if row is None:
+            bom[key] = {
+                "label": (it.label or f"item-{idx}").split(" #")[0],
+                "spec_kind": getattr(it.spec, "kind", "?"),
+                "quantity": 1,
+                "unit_volume_mm3": round(vol, 2),
+                "unit_mass_kg": round(mass, 4) if mass else None,
+                "total_mass_kg": round(mass, 4) if mass else None,
+            }
+        else:
+            row["quantity"] += 1
+            if mass is not None and row["unit_mass_kg"] is not None:
+                row["total_mass_kg"] = round(row["unit_mass_kg"] * row["quantity"], 4)
     return {
         "status": "success",
         "density_kg_m3": req.density_kg_m3,  # None = default (steel) applied
         "items": items_out,
+        "bom": sorted(bom.values(), key=lambda r: -(r["total_mass_kg"] or 0)),
+        "system": {
+            "center_of_mass_mm": [round(float(c), 2) for c in (com_acc / total_mass)] if total_mass else None,
+            "bbox_min_mm": [round(float(v), 2) for v in bbox_lo] if total_volume else None,
+            "bbox_max_mm": [round(float(v), 2) for v in bbox_hi] if total_volume else None,
+            "bbox_size_mm": [round(float(bbox_hi[i] - bbox_lo[i]), 2) for i in range(3)] if total_volume else None,
+        },
         "total": {
             "count": len(items_out),
             "volume_mm3": round(total_volume, 2),
             "mass_kg": round(total_mass, 4) if total_mass else None,
-            "note": "volumes summed without overlap correction — run /cad/interference per pair for clash checks",
+            "note": "volumes summed without overlap correction — run /cad/assembly-clash for the full pairwise matrix",
         },
+    }
+
+
+class AssemblyClashRequest(BaseModel):
+    """Full pairwise interference check for an assembly."""
+
+    spec: AssemblySpec
+    search_length: float = Field(25.0, gt=0, le=500,
+                                 description="max gap (mm) reported as a near-contact")
+
+
+@app.post("/cad/assembly-clash")
+def assembly_clash_route(req: AssemblyClashRequest):
+    """N-body clash matrix: overlap volume for interfering pairs, min gap for
+    near contacts. Bounding-box prefilter keeps it cheap for big assemblies."""
+    try:
+        items = _expand_items(req.spec)
+        placed = []
+        for idx, it in enumerate(items):
+            mesh = _build_mesh(it.spec).apply_transform(_item_placement(it))
+            placed.append((it.label or f"item-{idx}", mesh))
+    except HTTPException:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(422, f"build failed: {type(exc).__name__}: {exc}") from exc
+
+    n = len(placed)
+    clashes: List[dict] = []
+    near_contacts: List[dict] = []
+    errors: List[dict] = []
+    pairs_tested = 0
+    for i in range(n):
+        lo_i, hi_i = placed[i][1].bounds
+        for j in range(i + 1, n):
+            lo_j, hi_j = placed[j][1].bounds
+            if (np.any(hi_i + req.search_length < lo_j)
+                    or np.any(hi_j + req.search_length < lo_i)):
+                continue  # bboxes farther apart than the search radius
+            pairs_tested += 1
+            row = {"i": i, "j": j, "label_i": placed[i][0], "label_j": placed[j][0]}
+            try:
+                a = _to_manifold(placed[i][1])
+                b = _to_manifold(placed[j][1])
+                overlap = a ^ b
+                vol = 0.0 if overlap.is_empty() else float(overlap.volume())
+                if vol > 1e-6:
+                    clashes.append({**row, "overlap_volume_mm3": round(vol, 3)})
+                else:
+                    gap = float(a.min_gap(b, req.search_length))
+                    if gap < req.search_length:
+                        near_contacts.append({**row, "min_gap_mm": round(gap, 4)})
+            except Exception as exc:  # noqa: BLE001
+                errors.append({**row, "error": f"{type(exc).__name__}: {exc}"})
+    return {
+        "status": "success",
+        "items": n,
+        "pairs_tested": pairs_tested,
+        "clash_count": len(clashes),
+        "clashes": clashes,
+        "near_contacts": near_contacts,
+        "errors": errors,
+        "note": ("overlap > 1 mm³ = real interference; near contacts within "
+                 f"{req.search_length:g} mm are assembly clearances"),
     }
 
 

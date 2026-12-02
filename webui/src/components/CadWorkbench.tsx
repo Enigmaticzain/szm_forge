@@ -51,6 +51,46 @@ interface LibPreset {
   spec: Record<string, unknown>;
 }
 
+// Scale assembly item positions away from their centroid (exploded view).
+function explodeSpec(spec: Record<string, unknown> | null, k: number): Record<string, unknown> | null {
+  if (!spec || spec.kind !== 'assembly' || k <= 0) return spec;
+  const items = (spec.items as Record<string, unknown>[]) ?? [];
+  if (!items.length) return spec;
+  const n = items.length;
+  const cx = items.reduce((s, it) => s + Number(it.x ?? 0), 0) / n;
+  const cy = items.reduce((s, it) => s + Number(it.y ?? 0), 0) / n;
+  const cz = items.reduce((s, it) => s + Number(it.z ?? 0), 0) / n;
+  const f = 1 + k;
+  return {
+    ...spec,
+    items: items.map(it => ({
+      ...it,
+      x: cx + (Number(it.x ?? 0) - cx) * f,
+      y: cy + (Number(it.y ?? 0) - cy) * f,
+      z: cz + (Number(it.z ?? 0) - cz) * f,
+    })),
+  };
+}
+
+interface ClashPair {
+  i: number; j: number; label_i: string; label_j: string;
+  overlap_volume_mm3?: number; min_gap_mm?: number; error?: string;
+}
+interface ClashResult {
+  status: string; items: number; pairs_tested: number; clash_count: number;
+  clashes: ClashPair[]; near_contacts: ClashPair[]; errors: ClashPair[]; note?: string;
+}
+interface BomRow {
+  label: string; spec_kind: string; quantity: number;
+  unit_volume_mm3: number; unit_mass_kg: number | null; total_mass_kg: number | null;
+}
+interface BomResult {
+  status: string;
+  bom: BomRow[];
+  system: { center_of_mass_mm: number[] | null; bbox_size_mm: number[] | null };
+  total: { count: number; mass_kg: number | null; volume_mm3: number };
+}
+
 function presetRoute(p: LibPreset): { route: 'standard' | 'assembly'; part?: string } {
   const kind = p.spec?.kind as string | undefined;
   if (kind === 'assembly') return { route: 'assembly' };
@@ -183,6 +223,68 @@ export default function CadWorkbench() {
   const [libComputed, setLibComputed] = useState<Record<string, unknown> | null>(null);
   const [libBusy, setLibBusy] = useState(false);
   const [libErr, setLibErr] = useState<string | null>(null);
+
+  // ---- assembly tools (clash matrix, BOM, exploded view) ----
+  const [explodeK, setExplodeK] = useState(0);
+  const [asmClash, setAsmClash] = useState<ClashResult | null>(null);
+  const [asmBom, setAsmBom] = useState<BomResult | null>(null);
+  const [asmBusy, setAsmBusy] = useState<string | null>(null);
+  const [asmErr, setAsmErr] = useState<string | null>(null);
+  const [bomDensity, setBomDensity] = useState(7850);
+  const explodeTimer = useRef<number | null>(null);
+
+  const isAssembly = Boolean(libSpec && libSpec.kind === 'assembly');
+
+  function onExplodeChange(k: number) {
+    setExplodeK(k);
+    if (!libSpec || libSpec.kind !== 'assembly') return;
+    if (explodeTimer.current) window.clearTimeout(explodeTimer.current);
+    explodeTimer.current = window.setTimeout(() => {
+      void build(explodeSpec(libSpec, k) as Record<string, unknown>);
+    }, 250);
+  }
+
+  async function runAsmClash() {
+    if (!libSpec || libSpec.kind !== 'assembly') return;
+    setAsmBusy('clash');
+    setAsmErr(null);
+    setAsmClash(null);
+    try {
+      const res = await fetch('/api/cad/assembly-clash', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ spec: libSpec, search_length: 5 }),
+      });
+      const j = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(j?.detail ? JSON.stringify(j.detail).slice(0, 200) : `HTTP ${res.status}`);
+      setAsmClash(j as ClashResult);
+    } catch (e) {
+      setAsmErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setAsmBusy(null);
+    }
+  }
+
+  async function runAsmBom() {
+    if (!libSpec || libSpec.kind !== 'assembly') return;
+    setAsmBusy('bom');
+    setAsmErr(null);
+    setAsmBom(null);
+    try {
+      const res = await fetch('/api/cad/assembly-report', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ spec: libSpec, density_kg_m3: bomDensity }),
+      });
+      const j = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(j?.detail ? JSON.stringify(j.detail).slice(0, 200) : `HTTP ${res.status}`);
+      setAsmBom(j as BomResult);
+    } catch (e) {
+      setAsmErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setAsmBusy(null);
+    }
+  }
   const [aiPlan, setAiPlan] = useState<{
     success: boolean;
     reward: number;
@@ -308,6 +410,9 @@ export default function CadWorkbench() {
       setLibSpec(j.spec as Record<string, unknown>);
       setLibComputed((j.computed ?? null) as Record<string, unknown> | null);
       setPartName(j.spec?.part ? `${j.spec.part}-${j.spec.size ?? ''}` : libCurrent.part);
+      setExplodeK(0);
+      setAsmClash(null);
+      setAsmBom(null);
       await build({ ...(j.spec as Record<string, unknown>) });
     } catch (e) {
       setLibErr(e instanceof Error ? e.message : String(e));
@@ -336,6 +441,9 @@ export default function CadWorkbench() {
         setLibComputed((j.computed ?? null) as Record<string, unknown> | null);
       }
       setPartName(pre.label.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40));
+      setExplodeK(0);
+      setAsmClash(null);
+      setAsmBom(null);
       await build(pre.spec);
     } catch (e) {
       setLibErr(e instanceof Error ? e.message : String(e));
@@ -1229,6 +1337,125 @@ export default function CadWorkbench() {
                 </div>
               ))}
             </div>
+          </div>
+        )}
+
+        {/* ---- Section · Assembly tools ---- */}
+        {isAssembly && (
+          <div className="mt-3 border-t border-white/10 pt-3">
+            <div className="mb-1.5 flex items-center justify-between">
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-amber-300">
+                🧩 Assembly tools
+              </span>
+              <span className="text-[9px] text-slate-500">
+                {(libSpec?.items as unknown[] | undefined)?.length ?? 0} items
+              </span>
+            </div>
+
+            <label className="mb-2 block">
+              <div className="mb-0.5 flex items-center justify-between text-[10px] text-slate-400">
+                <span>Exploded view</span>
+                <span className="font-mono text-slate-300">{explodeK.toFixed(2)}×</span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={1.5}
+                step={0.05}
+                value={explodeK}
+                onChange={e => onExplodeChange(parseFloat(e.target.value))}
+                className="w-full accent-amber-400"
+              />
+            </label>
+
+            <div className="mb-1.5 grid grid-cols-2 gap-1.5">
+              <button
+                onClick={() => void runAsmClash()}
+                disabled={asmBusy !== null}
+                className="rounded border border-white/10 bg-white/5 px-2 py-1.5 text-[11px] text-slate-200 transition hover:bg-white/10 disabled:opacity-50"
+              >
+                {asmBusy === 'clash' ? '⏳ checking…' : '⚠ Clash check'}
+              </button>
+              <button
+                onClick={() => void runAsmBom()}
+                disabled={asmBusy !== null}
+                className="rounded border border-white/10 bg-white/5 px-2 py-1.5 text-[11px] text-slate-200 transition hover:bg-white/10 disabled:opacity-50"
+              >
+                {asmBusy === 'bom' ? '⏳ weighing…' : '📋 BOM & mass'}
+              </button>
+            </div>
+            <div className="mb-2 flex items-center gap-1.5">
+              <span className="text-[10px] text-slate-400">density kg/m³</span>
+              <input
+                type="number"
+                value={bomDensity}
+                step={10}
+                onChange={e => setBomDensity(Number(e.target.value) || 0)}
+                className="w-24 rounded border border-white/10 bg-black/40 px-1.5 py-0.5 font-mono text-[10px] text-slate-200"
+              />
+            </div>
+
+            {asmErr && <div className="mb-1.5 text-[10px] text-rose-400">{asmErr}</div>}
+
+            {asmClash && (
+              <div className="mb-2 rounded border border-white/10 bg-black/30 p-2 text-[10px]">
+                {asmClash.clash_count > 0 ? (
+                  <div className="mb-1 font-semibold text-rose-300">
+                    ✖ {asmClash.clash_count} interference{asmClash.clash_count > 1 ? 's' : ''} detected
+                  </div>
+                ) : (
+                  <div className="mb-1 font-semibold text-emerald-300">✓ no interference — {asmClash.pairs_tested} pair(s) checked</div>
+                )}
+                {asmClash.clashes.map((c, ix) => (
+                  <div key={`c${ix}`} className="flex items-baseline justify-between gap-2 text-rose-200/90">
+                    <span className="truncate" title={`${c.label_i} ↔ ${c.label_j}`}>{c.label_i} ↔ {c.label_j}</span>
+                    <span className="shrink-0 font-mono">{c.overlap_volume_mm3 != null ? c.overlap_volume_mm3.toFixed(1) + ' mm³' : ''}</span>
+                  </div>
+                ))}
+                {asmClash.near_contacts.length > 0 && (
+                  <details className="mt-1">
+                    <summary className="cursor-pointer text-slate-400">
+                      near contacts ({asmClash.near_contacts.length})
+                    </summary>
+                    {asmClash.near_contacts.map((c, ix) => (
+                      <div key={`n${ix}`} className="flex items-baseline justify-between gap-2 text-slate-300">
+                        <span className="truncate" title={`${c.label_i} ↔ ${c.label_j}`}>{c.label_i} ↔ {c.label_j}</span>
+                        <span className="shrink-0 font-mono">{c.min_gap_mm != null ? c.min_gap_mm.toFixed(2) + ' mm' : ''}</span>
+                      </div>
+                    ))}
+                  </details>
+                )}
+                {asmClash.note && <div className="mt-1 text-slate-500">{asmClash.note}</div>}
+              </div>
+            )}
+
+            {asmBom && (
+              <div className="rounded border border-white/10 bg-black/30 p-2 text-[10px]">
+                <div className="mb-1 font-semibold text-slate-200">
+                  Bill of materials · {asmBom.total.count} items ·{' '}
+                  {asmBom.total.mass_kg != null ? `${asmBom.total.mass_kg.toFixed(3)} kg` : 'mass —'}
+                </div>
+                <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-2 gap-y-0.5">
+                  <span className="text-slate-500">item</span>
+                  <span className="text-right text-slate-500">qty</span>
+                  <span className="text-right text-slate-500">unit kg</span>
+                  <span className="text-right text-slate-500">total kg</span>
+                  {asmBom.bom.map((r, ix) => (
+                    <div key={`b${ix}`} className="contents">
+                      <span className="truncate text-slate-300" title={`${r.label} (${r.spec_kind})`}>{r.label}</span>
+                      <span className="text-right font-mono text-slate-300">{r.quantity}</span>
+                      <span className="text-right font-mono text-slate-300">{r.unit_mass_kg != null ? r.unit_mass_kg.toFixed(4) : '—'}</span>
+                      <span className="text-right font-mono text-slate-300">{r.total_mass_kg != null ? r.total_mass_kg.toFixed(4) : '—'}</span>
+                    </div>
+                  ))}
+                </div>
+                {asmBom.system.center_of_mass_mm && (
+                  <div className="mt-1 font-mono text-slate-400">
+                    COM [{asmBom.system.center_of_mass_mm.map(v => v.toFixed(1)).join(', ')}] mm
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
 
