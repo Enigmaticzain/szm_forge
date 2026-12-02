@@ -2346,6 +2346,38 @@ function advanceJobQueue() {
 }
 
 // ---------------------------------------------------------------------------
+// CAD kernel proxy — forwards /api/cad/* to the cadquery/OpenCascade service
+// (cad_service/main.py, port 8010). Binary-safe (STEP/STL downloads).
+// ---------------------------------------------------------------------------
+const CAD_SERVICE_URL = process.env.CAD_SERVICE_URL || 'http://127.0.0.1:8010';
+
+app.all('/api/cad/*', async (req, res) => {
+  try {
+    const url = CAD_SERVICE_URL + req.originalUrl.replace(/^\/api/, '');
+    const isBody = !['get', 'head'].includes(req.method.toLowerCase());
+    const upstream = await axios({
+      url,
+      method: req.method,
+      data: isBody ? req.body : undefined,
+      responseType: 'arraybuffer',
+      validateStatus: () => true,
+      timeout: 60000,
+      headers: { 'content-type': req.headers['content-type'] || 'application/json' },
+    });
+    res.status(upstream.status);
+    if (upstream.headers['content-type']) res.set('content-type', upstream.headers['content-type']);
+    if (upstream.headers['content-disposition']) res.set('content-disposition', upstream.headers['content-disposition']);
+    res.send(Buffer.from(upstream.data));
+  } catch (err) {
+    res.status(502).json({
+      error: 'CAD kernel service unreachable',
+      detail: String(err && err.message ? err.message : err),
+      hint: `start it with: .venv/bin/uvicorn cad_service.main:app --host 0.0.0.0 --port 8010`,
+    });
+  }
+});
+
+// ---------------------------------------------------------------------------
 // Assembled frontends — reuse the existing pre-built React apps (no rebuild):
 //   /            -> webui dashboard  ("Industrial Intelligence Platform")
 //   /workshop3d  -> new ui three.js workshop app ("Theme 2 — Modern")
