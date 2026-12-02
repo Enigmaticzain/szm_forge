@@ -1820,7 +1820,126 @@ function resetState() {
   aiProbeCache.live = false;
   aiProbeCache.detail = null;
   seedJobs();
+  persistStateNow();
 }
+
+// ---------------------------------------------------------------------------
+// Core state persistence — atomic JSON snapshots (write-file-atomic, MIT).
+// Mutable collections (materials, component catalog, assemblies, instances)
+// survive restarts. Disabled under jest (NODE_ENV=test) and PERSIST_STATE=0.
+// ---------------------------------------------------------------------------
+const fs = require('fs');
+const writeFileAtomic = require('write-file-atomic');
+
+const PERSIST_ENABLED = process.env.NODE_ENV !== 'test' && process.env.PERSIST_STATE !== '0';
+const PERSIST_DIR = path.join(__dirname, 'data');
+const PERSIST_FILE = path.join(PERSIST_DIR, 'state.json');
+const persistenceState = { lastSavedAt: null, lastBytes: 0, lastError: null, loadError: null };
+let lastPersistedPayload = null;
+
+function buildStateSnapshot() {
+  return {
+    version: 1,
+    savedAt: new Date().toISOString(),
+    materials: cloneData(materials),
+    componentCatalog: cloneData(componentCatalog),
+    assemblies: cloneData(assemblies),
+    assemblyInstances: cloneData(assemblyInstances),
+  };
+}
+
+function persistStateNow() {
+  if (!PERSIST_ENABLED) return;
+  try {
+    const payload = JSON.stringify(buildStateSnapshot(), null, 2);
+    if (payload === lastPersistedPayload) return; // nothing changed
+    fs.mkdirSync(PERSIST_DIR, { recursive: true });
+    writeFileAtomic.sync(PERSIST_FILE, payload);
+    lastPersistedPayload = payload;
+    persistenceState.lastSavedAt = new Date().toISOString();
+    persistenceState.lastBytes = Buffer.byteLength(payload);
+    persistenceState.lastError = null;
+  } catch (error) {
+    persistenceState.lastError = String((error && error.message) || error);
+  }
+}
+
+function loadPersistedState() {
+  if (!PERSIST_ENABLED) return;
+  try {
+    if (!fs.existsSync(PERSIST_FILE)) {
+      persistStateNow(); // first run — seed the snapshot file
+      return;
+    }
+    const parsed = JSON.parse(fs.readFileSync(PERSIST_FILE, 'utf8'));
+    if (Array.isArray(parsed.materials)) replaceArrayContents(materials, parsed.materials);
+    if (Array.isArray(parsed.componentCatalog)) replaceArrayContents(componentCatalog, parsed.componentCatalog);
+    if (Array.isArray(parsed.assemblies)) replaceArrayContents(assemblies, parsed.assemblies);
+    if (Array.isArray(parsed.assemblyInstances)) replaceArrayContents(assemblyInstances, parsed.assemblyInstances);
+    lastPersistedPayload = JSON.stringify(parsed, null, 2);
+    persistenceState.lastSavedAt = parsed.savedAt || null;
+    persistenceState.lastBytes = fs.statSync(PERSIST_FILE).size;
+  } catch (error) {
+    persistenceState.loadError = String((error && error.message) || error);
+    console.error('[persistence] state file unreadable, starting from seed data:', persistenceState.loadError);
+  }
+}
+
+if (PERSIST_ENABLED) {
+  loadPersistedState();
+  // Cheap change-detection sweep — only writes when the snapshot differs.
+  setInterval(persistStateNow, 5000).unref();
+  for (const signal of ['SIGINT', 'SIGTERM']) {
+    process.on(signal, () => {
+      persistStateNow();
+      process.exit(0);
+    });
+  }
+}
+
+app.get('/api/system/persistence', (req, res) => {
+  res.json({
+    enabled: PERSIST_ENABLED,
+    file: PERSIST_FILE,
+    ...persistenceState,
+    counts: {
+      materials: materials.length,
+      components: componentCatalog.length,
+      assemblies: assemblies.length,
+      instances: assemblyInstances.length,
+    },
+  });
+});
+
+app.post('/api/system/reset', (req, res) => {
+  resetState();
+  res.json({ status: 'reset', savedAt: persistenceState.lastSavedAt });
+});
+
+app.get('/api/system/health', async (req, res) => {
+  const ai = await probeAiService(true);
+  let cad = { status: 'unknown' };
+  try {
+    const response = await axios.get(`${CAD_SERVICE_URL}/cad/health`, {
+      timeout: 2500,
+      validateStatus: () => true,
+    });
+    cad = { status: response.status === 200 ? 'online' : `http ${response.status}`, detail: response.data };
+  } catch (error) {
+    cad = { status: 'offline', reason: error.message };
+  }
+  res.json({
+    backend: {
+      status: 'online',
+      service: 'SZM_Forge_Backend',
+      startedAt: new Date(STARTED_AT).toISOString(),
+      uptimeSec: Math.round((Date.now() - STARTED_AT) / 1000),
+    },
+    ai: { status: ai.live ? 'online' : 'offline', detail: ai.detail },
+    cad,
+    persistence: { enabled: PERSIST_ENABLED, lastSavedAt: persistenceState.lastSavedAt },
+  });
+});
 
 app.get('/health', (req, res) => {
   res.json({ status: 'healthy', service: 'SZM_Forge_Backend' });
@@ -2153,6 +2272,7 @@ app.post('/api/assemblies/:assemblyId/bom/apply', async (req, res) => {
     component.source = `${component.source} · kernel-audited`;
   }
   const summary = buildAssemblySummary(assembly);
+  persistStateNow(); // immediate flush — mass changes must survive a fast restart
   return res.json({
     status: applied.length ? 'applied' : 'no_kernel_masses',
     applied,

@@ -31,7 +31,17 @@ from material_synthesis import MaterialSynthesisEngine
 from benchmarking import AIBenchmarker
 from sandbox import EvolutionSandbox
 from auth.auth_routes import router as auth_router
-from ai.llm_provider import generate as llm_generate, provider_status as llm_provider_status, ProviderConfig as LLMProviderConfig
+from ai.llm_provider import (
+    generate as llm_generate,
+    provider_status as llm_provider_status,
+    ProviderConfig as LLMProviderConfig,
+    ProviderKind as LLMProviderKind,
+    get_active_config as llm_get_active_config,
+    load_config_file as llm_load_config_file,
+    save_config_file as llm_save_config_file,
+    mask_secret as llm_mask_secret,
+    CONFIG_PATH as LLM_CONFIG_PATH,
+)
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -900,6 +910,80 @@ async def graphrag_query(request: GraphRAGRequest):
 async def llm_status():
     """Report which LLM provider is configured and whether it is ready."""
     return llm_provider_status()
+
+
+class LLMConfigRequest(BaseModel):
+    provider: str = Field(..., description="none | ollama | openai_compatible | szm_adapter")
+    ollama_url: str = ""
+    ollama_model: str = ""
+    openai_base_url: str = ""
+    openai_model: str = ""
+    openai_api_key: str = Field(
+        default="",
+        description="Leave empty to keep the currently stored key; send a value to replace it",
+    )
+    max_new_tokens: int = Field(default=256, ge=16, le=4096)
+    temperature: float = Field(default=0.7, ge=0.0, le=2.0)
+
+
+@app.get("/api/llm/config")
+async def llm_config_get():
+    """Current effective config (API key masked) + the persisted file contents."""
+    config = llm_get_active_config()
+    stored = llm_load_config_file()
+    return {
+        "effective": {
+            "provider": config.kind.value,
+            "ollama_url": config.ollama_url,
+            "ollama_model": config.ollama_model,
+            "openai_base_url": config.openai_base_url,
+            "openai_model": config.openai_model,
+            "openai_api_key_set": bool(config.openai_api_key),
+            "openai_api_key_masked": llm_mask_secret(config.openai_api_key),
+            "max_new_tokens": config.max_new_tokens,
+            "temperature": config.temperature,
+        },
+        "stored": {k: v for k, v in stored.items() if k != "openai_api_key"},
+        "stored_has_api_key": bool(stored.get("openai_api_key")),
+        "config_path": str(LLM_CONFIG_PATH),
+        "providers": [k.value for k in LLMProviderKind],
+    }
+
+
+@app.post("/api/llm/config")
+async def llm_config_set(request: LLMConfigRequest):
+    """Persist provider config (hot-reloaded — no restart) and report status."""
+    try:
+        kind = LLMProviderKind(request.provider.strip().lower())
+    except ValueError:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unknown provider '{request.provider}'. "
+            f"Valid: {[k.value for k in LLMProviderKind]}",
+        )
+
+    stored = llm_load_config_file()
+    payload = {
+        "provider": kind.value,
+        "ollama_url": request.ollama_url.strip(),
+        "ollama_model": request.ollama_model.strip(),
+        "openai_base_url": request.openai_base_url.strip(),
+        "openai_model": request.openai_model.strip(),
+        "max_new_tokens": request.max_new_tokens,
+        "temperature": request.temperature,
+    }
+    # Only overwrite the stored key when a new one is supplied.
+    if request.openai_api_key.strip():
+        payload["openai_api_key"] = request.openai_api_key.strip()
+    elif stored.get("openai_api_key"):
+        payload["openai_api_key"] = stored["openai_api_key"]
+
+    llm_save_config_file(payload)
+    return {
+        "status": "saved",
+        "config": payload | {"openai_api_key": llm_mask_secret(payload.get("openai_api_key", ""))},
+        "llm_status": llm_provider_status(),
+    }
 
 
 # ======================== Reasoning Endpoints ========================

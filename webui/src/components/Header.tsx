@@ -14,6 +14,7 @@ const views = [
   { id: 'cad-workbench', label: 'CAD WORKBENCH', icon: '⬢' },
   { id: 'knowledge', label: 'KNOWLEDGE', icon: '🧠' },
   { id: 'assemblies', label: 'ASSEMBLIES', icon: '🧩' },
+  { id: 'settings', label: 'SETTINGS', icon: '⚙' },
   { id: 'stress', label: 'FEA ANALYSIS', icon: '◆' },
   { id: 'thermal', label: 'THERMAL', icon: '◈' },
   { id: 'electrical', label: 'ELECTRICAL', icon: '⚡' },
