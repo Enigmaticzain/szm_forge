@@ -17,6 +17,30 @@ AI inference/agent quotas and execution hardware quotas are different. Colab, Ka
 
 Read existing plans and active branches first. Use code-review-graph when available; otherwise scoped search. Do not launch all agents on the same files. Reserve stronger reasoning models for difficult decisions; use deterministic scripts/tests for repetitive operations. Avoid repeated full repository scans. Do not assume API access is included in a consumer subscription.
 
+## Owner's actual agent roster
+
+The owner currently uses Antigravity, Cursor, VS Code (Copilot and other extensions), Arena AI coding Agent Mode, Kiro occasionally, and recently Codex. OpenCode and Goose are optional fallbacks rather than mandatory dependencies.
+
+| Agent | Suggested assignment |
+| --- | --- |
+| Arena AI | High-volume, bounded implementation on separate cloud branches; owner reports good results and generous availability, not a verified unlimited entitlement |
+| Antigravity | Complex implementation, browser/application interaction, UI debugging |
+| Codex | Complex engineering logic, architectural changes, independent review and verification |
+| Cursor | Targeted local implementation and refactoring |
+| VS Code + Copilot/other extensions | Small changes, tests, completions; verify each extension's provider, privacy and billing |
+| Kiro | Specifications, requirements, structured feature tasks |
+| OpenCode / Goose | Optional free-model fallback and bounded terminal automation |
+| ChatGPT | Planning, research, technical review; use authorized Codex for repository implementation |
+
+### Parallel work and independent review
+
+- Arena Agent Mode uses a repository sandbox and can publish changes; select an appropriate starting branch and publish only to an isolated task branch/PR. Never authorize direct main updates. See https://help.arena.ai/articles/1655691990-how-to-use-coding-in-agent-mode.
+- A cloud sandbox cannot see uncommitted local changes: hand off a reviewed, pushed task commit and sanitized notes, not a local-only path. Avoid making unfinished private code public without approval.
+- Use Plan 00 dependency gates and file ownership before allocating tasks. Reserve high-reasoning quota for architecture, hard engineering and high-risk review. Assign one implementation owner and a separate reviewer when feasible; avoid duplicating work or overlapping files.
+- Compare agents using acceptance tests, build success, correctness, regressions, rework and actual quota consumption, not generated line counts. Revise assignments based on evidence.
+- Limit local simultaneous heavyweight IDEs and builds; parallelize using isolated cloud branches when eligible. Do not assume every cloud agent supports custom MCP, CLI installation, or user cloud credentials. Use public reviewed notebooks and existing CI where direct integrations are unavailable.
+- Use native account interfaces and allowed quotas. No scraping session cookies, extracting subscription credentials, automating consumer UIs to evade restrictions, or treating distinct clients sharing an account as independent allowances.
+
 ## Local setup
 
 Run `bash scripts/setup_agent_resources.sh` on Ubuntu from this reviewed branch. It installs missing official CLI clients in user-owned locations, does not authenticate, create resources, change agent configs, or invoke models. Review the output and authenticate manually in official clients. Existing installs are kept. Run `codex login` for ChatGPT sign-in; do not choose API billing unless separately authorized. Use the official Kaggle authentication guide; do not store tokens here.
