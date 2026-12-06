@@ -1,6 +1,6 @@
 # Plan 09 — Platform Expansion
 
-**Priority:** P4 · **Status:** Proposed · **Depends on:** stable core and Plans 00–08.
+**Priority:** P4 · **Status:** Proposed · **Depends on:** stable public contracts for each extension point. Compatibility policy/plugin boundaries begin in Plan 01; implementation waits for stable interfaces, not completion of every discipline.
 
 ## Outcome
 
@@ -8,14 +8,16 @@ Optional platform capabilities expand reach without destabilizing the verified e
 
 ## Work packages
 
-1. Define product and support boundaries from real user workflows before selecting features; prioritize one independently testable capability at a time.
-2. **Collaboration:** project permissions, revision/conflict model, audit history, offline reconciliation and privacy/security review before multi-user editing.
-3. **Cloud/distributed computing:** optional job submission, resource/cost limits, queue status, cancellation, data residency and reproducible solver environment; local use remains supported.
-4. **AR/VR:** prototype only after scene/project data is stable; evaluate OpenXR/WebXR hardware support, interaction accessibility, CAD precision and safety. Keep optional.
-5. **Marketplace:** signed/provenanced packages, dependency/license manifests, sandboxed import, vulnerability reporting, versioning and removal policy.
-6. **Education/research/industrial modes:** derive role-specific workflows from core capabilities rather than forked product logic; document where methods are educational, research-grade or safety-critical.
-7. **Ecosystem integrations:** use versioned APIs and stable interchange formats; do not hard-couple project persistence to one vendor or asset library.
-8. Measure startup, memory, storage, rendering and solver performance on supported low-resource hardware after each expansion.
+1. Define user/support boundaries and version/API compatibility policy before choosing features.
+2. **Plugin architecture and SDK:** specify capability declaration, typed API, permissions, lifecycle, version negotiation, sandbox, UI contributions, packaging/signing, diagnostics and deprecation before external plugins ship.
+3. **Engineering asset standards:** schemas for parts, materials, mechanisms, solvers and training data must carry provenance, units, license and compatibility metadata.
+4. **Collaboration:** project permissions, revision/conflict model, audit history, offline reconciliation and privacy/security review before multi-user editing.
+5. **Cloud/distributed computing:** optional job submission, resource/cost limits, queue status, cancellation, data residency and reproducible environments; local use remains supported.
+6. **AR/VR:** prototype after scene/project data stabilizes; evaluate runtime/hardware support, accessibility, precision and safety. Keep optional.
+7. **Marketplace:** signed/provenanced packages, dependency/license manifests, sandboxed import, vulnerability reporting, versioning and removal policy.
+8. **Education/research/industrial modes:** derive role-specific workflows from core capabilities; distinguish educational, research-grade and safety-critical methods.
+9. **Ecosystem integrations:** use versioned APIs and stable exchange; do not couple persistence to one vendor or asset library.
+10. Measure startup, memory, storage, rendering and solver performance on supported low-resource hardware after each expansion.
 
 ## Acceptance criteria
 
@@ -24,6 +26,7 @@ Optional platform capabilities expand reach without destabilizing the verified e
 - Remote jobs are reproducible, observable, cancellable and cost-bounded.
 - Asset/plugin imports are verified, permission-scoped and removable.
 - Feature has real hardware/user acceptance evidence before public maturity claims.
+- SDK documentation states compatibility window and migration/deprecation policy; a reference plugin passes API conformance tests.
 
 ## Risks
 
@@ -35,3 +38,4 @@ Scope creep, cloud costs, attack surface, license incompatibility, fragmented UX
 - OpenXR official project: https://registry.khronos.org/OpenXR/
 - OpenUSD references and current license caveat: https://openusd.org/release/ ; https://raw.githubusercontent.com/PixarAnimationStudios/OpenUSD/dev/LICENSE.txt
 - Verify current OpenXR/WebXR runtime, SDK, platform and asset licenses before adoption; see master [license notes](../plan.md#open-source-reference-and-license-notes).
+- Start extension-point design in [ARCHITECTURE_CONTRACT.md](../ARCHITECTURE_CONTRACT.md), but do not publish an unstable plugin ABI.

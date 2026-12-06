@@ -1,6 +1,6 @@
 # Plan 06 — Grounded Engineering AI
 
-**Priority:** P2 · **Status:** Proposed · **Depends on:** Plans 00–05.
+**Priority:** P2 · **Status:** Proposed · **Depends on:** Plan 01's read-only project query contract for basic AI; specialized skills depend only on their relevant validated domain interfaces.
 
 ## Outcome
 
@@ -8,15 +8,16 @@ SZM AI can inspect project state, cite sources, call constrained engineering too
 
 ## Work packages
 
-1. Audit actual AI endpoints, model/runtime configuration, retrieval sources, prompts, training sets, placeholder paths, provider behavior and data retention. Verify the assessment's reported random/hard-coded outputs rather than assuming them.
-2. Define an AI tool contract over the canonical project API: typed arguments, permission scopes, dry-run preview, project revision, validation result, user confirmation and auditable execution.
-3. Ground answers in versioned engineering sources and current project facts; return citations, units, assumptions, confidence/unknowns and clear unsupported-domain responses.
-4. Integrate read-only project understanding first; then safe parameter edits and CAD generation; then simulation job requests. Require confirmation for destructive, external, costly or physical actions.
-5. Replace any fabricated placeholder outputs with unavailable/not-implemented errors or clearly labeled demonstration-only results.
-6. Build an evaluation suite from actual user tasks: intent → spec → tool plan → execution → independently checked result → correction/failure.
-7. Collect consented, privacy-minimized training/evaluation traces only after validation; separate synthetic examples from measured engineering data.
-8. Evaluate local inference as an optional resource mode, measuring latency/memory/quality on the actual hardware. Validate model-weight terms separately from inference-runtime licenses.
-9. Sandbox generated code and capability proposals, run static/dynamic tests, and require human review before integration.
+1. Audit actual AI endpoints, model/runtime configuration, retrieval sources, prompts, training sets, provider behavior and data retention. Plan 00 immediately disables verified false-output paths; this phase builds validated replacements.
+2. Define on-demand specialized modules with typed capability manifests: project understanding, engineering knowledge, visual perception, causal reasoning, design generation, simulation/verification and learning.
+3. Implement intent/task routing from user request + project state + available tools to a reviewable plan; reject missing inputs, unsupported domains and out-of-range values before tool execution.
+4. Add visual understanding over the actual engineering viewport/documents, grounded to project entity IDs with uncertainty. Never infer unobserved loads or material values from appearance.
+5. Ground explanations in versioned sources and project facts; cite equations, assumptions, units, provenance, solver version and unknowns.
+6. Define tool permissions, preview, project revision check, validation, user confirmation and audit for every mutation. Read-only understanding precedes CAD edits, simulation requests and physical actions.
+7. Add causal reasoning and engineering design iteration only where underlying models are validated; compare options using actual solver evaluations.
+8. Learn from demonstrations and results via consented, privacy-minimized, provenance-tagged traces; distinguish validated outcomes, failed attempts, synthetic data and user corrections.
+9. Evaluate on real app tasks; sandbox generated code/capabilities and require tests, review and manual approval before integration.
+10. Measure local/hosted models as optional resource profiles. Review model-weight, dataset, embedding and runtime terms independently.
 
 ## Acceptance criteria
 
@@ -25,6 +26,9 @@ SZM AI can inspect project state, cite sources, call constrained engineering too
 - Regression evaluations catch fabricated numerical results and unsupported claims.
 - Model/provider unavailability and tool failures are surfaced; no success-shaped fallback occurs.
 - No model trains or stores user data without explicit consent and documented retention controls.
+- Project-understanding tests run on a small canonical fixture without requiring any domain solver and cite the exact project revision.
+- Router tests cover multi-step planning, tool availability, out-of-domain requests, permission refusal, stale project state and provider failure.
+- Visual, causal, design-generation and learning abilities have distinct registry entries and cannot inherit verification status from text retrieval.
 
 ## Risks and controls
 
@@ -36,3 +40,4 @@ Hallucinated safety claims, prompt injection from untrusted project data, leakag
 - User assessment's specific placeholder findings are unverified inputs; add source-level tests in the audit before remediation.
 - llama.cpp docs/license: https://github.com/ggml-org/llama.cpp ; https://raw.githubusercontent.com/ggml-org/llama.cpp/master/LICENSE (MIT observed for runtime only).
 - Model card/data/model-weight licensing must be reviewed independently for each model.
+- Agent evidence, permission and fallback rules: [AGENT_EXECUTION_PROTOCOL.md](../AGENT_EXECUTION_PROTOCOL.md); validation gates: [VALIDATION_FRAMEWORK.md](../VALIDATION_FRAMEWORK.md).

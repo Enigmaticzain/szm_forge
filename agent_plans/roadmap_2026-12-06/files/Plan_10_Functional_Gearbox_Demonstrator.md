@@ -1,10 +1,10 @@
 # Plan 10 — Functional Gearbox Engineering Demonstrator
 
-**Priority:** Cross-phase product milestone · **Status:** Proposed · **Depends on:** Plans 00–04; AI/manufacturing are later optional extensions.
+**Priority:** Continuous P0–P1 integration track · **Status:** Proposed · **Starts with:** protected Plan 00 baseline and a small versioned project fixture. Do not wait for Plans 00–04 to finish.
 
 ## Outcome
 
-Deliver one complete, honest user workflow that proves SZM Forge is an engineering environment rather than a static gearbox visualization. Scope the first release to a clearly bounded two-stage gearbox example; this is a vertical slice, not a claim of general-purpose CAD/CAE parity.
+Continuously prove that SZM Forge is an engineering environment rather than a static gearbox visualization. Start with the numerical fixture and a real project UI loop, then unlock CAD, assembly and analysis steps as their contracts become ready. This is the shared integration/user-experience proving ground, not a gearbox-only app or a gate blocking other foundations.
 
 ## User workflow
 
@@ -21,22 +21,25 @@ Deliver one complete, honest user workflow that proves SZM Forge is an engineeri
 
 ## Incremental delivery batches
 
-### Batch A — Reproducible sample
-Create a versioned sample project/fixture with known geometry, inputs and expected ideal ratios. Add project save/reopen contract.
+### Batch A — Start immediately: truth and numerical fixture
+Create a versioned project fixture and analytic test before CAD completion. Inputs: 1440 RPM, 10 Nm, ratio 6:1, assumed efficiency 0.95. Expected speed: 240 RPM; output torque under that assumption: 57 Nm; output power: approximately 1432.57 W. Mark efficiency as assumed, not measured/simulated. Use relative tolerance `1e-9` for this deterministic formula-only test; derive solver tolerances separately under `VALIDATION_FRAMEWORK.md`.
 
-### Batch B — Parametric parts and assembly
+### Batch B — Project UI slice
+Create/open/save the fixture through the actual supported application, edit inputs, recompute and verify persistence while CAD decisions proceed.
+
+### Batch C — Parametric parts and assembly
 Create shafts/gears/housing through the active CAD path, preserve driving parameters, assemble using joints and detect deliberate interference.
 
-### Batch C — Motion and calculations
+### Batch D — Motion and calculations
 Connect input rotation to kinematic output. Test direction, ratio, speed and ideal power balance. If efficiency is entered, label it as an assumption and calculate the resulting power/torque consistently.
 
-### Batch D — Validated analysis
+### Batch E — Validated analysis
 Add a benchmarked structural case, only for boundary conditions and materials actually supported. Display model/mesh/solver provenance, units, convergence and limitations. Thermal losses remain out-of-scope until their model is independently validated.
 
-### Batch E — BOM, persistence and export
+### Batch F — BOM, persistence and export
 Derive BOM/mass from canonical entities, save/reopen, round-trip an export fixture, and show any flattened/lost history.
 
-### Batch F — AI and polish
+### Batch G — AI and polish
 Add read-only explanation first, then previewed edits. Verify keyboard/mouse workflow, invalid inputs, error messages, low-resource performance and full regression.
 
 ## Acceptance criteria
@@ -47,6 +50,9 @@ Add read-only explanation first, then previewed edits. Verify keyboard/mouse wor
 - Save/reopen preserves parameters, connections, materials, simulation case and result provenance.
 - BOM and exported geometry are derived from the same authoritative project revision.
 - Benchmark fixtures compare to analytical/reference values with declared tolerances.
+- The numerical fixture runs in CI from Batch A; later capabilities add tests without weakening it.
+- UI tests cover assumptions, invalid input, save/reopen and relevant geometry/assembly changes in the real application.
+- Tooth-count changes update ratio/motion; shaft changes invalidate and recompute relevant mass/inertia/structural results.
 
 ## Out of scope for first demonstrator
 
@@ -61,3 +67,4 @@ Visual correctness may hide incorrect engineering. Test data and UI must expose 
 - Scope originates from the user's supplied assessment; the 15-step demonstration and sample calculator are proposed acceptance goals, not verified current behavior.
 - Candidate engineering components: OCCT overview https://dev.opencascade.org/doc/overview/html/ ; Gmsh https://gmsh.info/doc/texinfo/gmsh.html ; CalculiX https://www.calculix.de/ ; Rapier https://rapier.rs/docs/
 - Candidate features/licenses and exact-version review requirements: master [reference table](../plan.md#open-source-reference-and-license-notes).
+- Dependency graph: master [plan.md](../plan.md#dependency-model-parallel-tracks-gated-increments); test/tolerance contract: [VALIDATION_FRAMEWORK.md](../VALIDATION_FRAMEWORK.md).

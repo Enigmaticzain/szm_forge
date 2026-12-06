@@ -29,4 +29,4 @@ jobs:
       - name: Run integrated checks
         env:
           PYTHONPATH: .
-        run: PYTHONPATH=. bash ./scripts/run_ci_checks.sh || true
+        run: PYTHONPATH=. bash ./scripts/run_ci_checks.sh

@@ -1,6 +1,6 @@
 # Plan 04 — Validated Physics and Simulation
 
-**Priority:** P1 · **Status:** Proposed · **Depends on:** Plans 00–03.
+**Priority:** P1 · **Status:** Proposed · **Depends on:** project units, input/result and provenance contracts; independent benchmark/solver tracks need not wait for all CAD or assembly features.
 
 ## Outcome
 
@@ -11,11 +11,13 @@ Simulation is an explicit, reproducible engineering operation over the user's ac
 1. Inventory all current solver implementations and map equations, supported domains, units, validation tests and UI call paths. Mark analytical/demo approximations honestly.
 2. Define a solver registry/contract: domain, input schema, SI units, boundary conditions, material fields, mesh/time controls, outputs, assumptions, solver version, quality metrics, cancellation and failure codes.
 3. Keep the application responsive: dispatch expensive jobs asynchronously, persist job inputs, show progress/cancel, reject stale results after source geometry changes, and never freeze the main simulation/UI tick.
-4. Establish analytic benchmarks before external solver adapters: free fall, pendulum, gear ratio, cantilever beam, spring, Kirchhoff circuit, 1D conduction and pressure-loss relationships.
-5. Add structural analysis only after mesh/BC/material mapping is verified. Evaluate Gmsh for meshing and CalculiX or other solver candidates as separate components; mesher output is not solver output.
-6. Add thermal/fluid/electrical adapters only with explicit data mappings and conservation/mesh/time convergence checks.
-7. Visualize result fields with units, extrema, scale, undeformed/deformed comparison and mesh/solver warnings. Do not imply safety certification.
-8. Provide repeatable saved simulation cases and compare results across solver versions with tolerances and regression fixtures.
+4. Set validation tiers: formula/unit test, analytical benchmark, convergence study, published/reference case, integration test and UI acceptance. Every model declares its tier and limits; no tier implies certification.
+5. Establish fixtures before external adapters: free fall, pendulum, gear ratio, cantilever, spring, Kirchhoff circuit, steady 1D conduction and pressure loss. Add mesh/time-step refinement and conservation checks where applicable.
+6. Add solver capabilities separately: rigid-body/kinematics; linear statics; modal/vibration; fatigue; nonlinear material/contact; thermal; fluids/CFD; then coupled models. Each gets an explicit range, failure semantics and fixture.
+7. Add structural analysis only after mesh/BC/material mapping is verified. Evaluate Gmsh for meshing and CalculiX/other candidates as separate components; mesher output is not solver output.
+8. Add thermal/fluid/electrical adapters only with explicit mappings, conservation and convergence checks.
+9. Visualize result fields with units, extrema, scale, undeformed/deformed comparison and mesh/solver warnings. Do not imply safety certification.
+10. Provide repeatable saved cases and compare solver versions with justified tolerances and regression fixtures.
 
 ## Acceptance criteria
 
@@ -24,6 +26,8 @@ Simulation is an explicit, reproducible engineering operation over the user's ac
 - Mesh refinement/time-step studies demonstrate convergence for selected supported examples.
 - Stale, malformed or unsupported jobs return explicit errors; cancellation and restart do not corrupt project state.
 - No engine returns fabricated data or a success-shaped placeholder.
+- Every benchmark stores exact input, analytical/reference solution, units, error metric, solver version, applicability and justified tolerance. Do not copy one tolerance across unrelated methods.
+- Contact, friction, vibration, fatigue, nonlinear behavior and coupled physics remain separate registry entries until their individual fixtures pass.
 
 ## Candidate boundaries
 
@@ -38,3 +42,4 @@ Simulation is an explicit, reproducible engineering operation over the user's ac
 - CalculiX official site: https://www.calculix.de/
 - CoolProp docs: https://coolprop.org/
 - Candidate license evidence and unresolved license checks: master [reference table](../plan.md#open-source-reference-and-license-notes).
+- Fixture and tolerance policy: [VALIDATION_FRAMEWORK.md](../VALIDATION_FRAMEWORK.md).

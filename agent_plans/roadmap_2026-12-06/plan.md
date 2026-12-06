@@ -2,18 +2,19 @@
 
 ## Purpose and boundary
 
-This session deliverable converts the user-provided 6 December 2026 assessment into separate, executable planning documents. It is a planning package only: it does not change the SZM Forge repository, install dependencies, merge branches, or assert that the assessment's CI and feature-status claims have been independently reproduced.
+This planning package turns the 6 December 2026 assessment and subsequent review into staged product, architecture, validation, and delivery plans. It does not claim that every feature already works or that every engineering result is validated.
 
 The user selected:
 - One detailed document per roadmap phase.
 - A distinct plan for the Functional Gearbox Engineering Demonstrator.
 - Verification of official upstream references and license sources where possible.
-- Deliver plans in the session workspace, keeping the repository untouched.
+- Keep detailed phase plans separate, while adding shared specifications for product intent, project contracts, validation, agent behavior, feature status, and resource limits.
 
 ## Evidence discipline
 
 - **Repository-observed:** README describes a C++20 core and React UI; root CMake exposes desktop/web/UI and optional external integrations; `new ui/package.json` has React, Three.js and `occt-import-js`; `webui/package.json` has Three.js and Rapier; `config/szm_forge.json` records module status; `src/` contains CAD, geometry, assembly, physics, FEA, materials, electrical, fluids, chemistry, thermal, AI, digital-twin and other directories. These are presence/configuration observations, not proof of end-to-end functionality.
-- **User-supplied assessment:** all reported branch counts, workflow failures, feature maturity, placeholder behavior, laptop specifications and claims about recent integrations remain input claims until rechecked against current source, build logs and runtime.
+- **Verified baseline findings and current changes:** source inspection found random material-property output, a fixed failure probability, fixed optimization results and masked test failures. The current Plan 00 work replaces the three legacy API results with explicit 503 unavailable responses, marks those capabilities unavailable in the web overview, and removes CI suppression from required test paths. The backend Jest suite passes (7/7); Python endpoint regression tests and hosted workflow results remain pending.
+- **User-supplied assessment:** branch counts, build failures, feature maturity, hardware specifications and end-to-end behavior remain claims until checked against current Git state, logs and a launched application.
 - **Tool limitation:** Code Review Graph could not initialize because its Python module was unavailable. Broad `git status` calls did not complete in this environment. The plans therefore require a bounded baseline inspection before implementation and assume neither a clean worktree nor a particular current branch.
 - **Proposal:** every architecture, dependency, milestone and acceptance criterion below is a recommendation, not a claim that the project already supports it.
 
@@ -21,17 +22,26 @@ The user selected:
 
 | Document | Scope | Prerequisite |
 |---|---|---|
-| [Plan 00 — Stabilize and Reconcile](files/Plan_00_Stabilize_and_Reconcile.md) | Worktree protection, branch/code audit, reproducible build and CI truthfulness | None |
-| [Plan 01 — Unified Project and Application](files/Plan_01_Unified_Project_and_Application.md) | Canonical project model, commands, persistence, coordinated workspaces | Plan 00 baseline |
-| [Plan 02 — CAD and Parametric Geometry](files/Plan_02_CAD_and_Parametric_Geometry.md) | B-rep authority, sketch constraints, feature history and exchange | Plans 00–01 |
-| [Plan 03 — Mechanical Construction](files/Plan_03_Mechanical_Construction.md) | Reusable parts, attachments, joints, assembly and motion | Plans 00–02 |
-| [Plan 04 — Validated Physics and Simulation](files/Plan_04_Validated_Physics_and_Simulation.md) | Solver contracts, adapters, benchmarks and trustworthy results | Plans 00–03 |
-| [Plan 05 — Multidisciplinary Engineering](files/Plan_05_Multidisciplinary_Engineering.md) | Electrical, thermal, fluids, materials, chemistry, optics, robotics and controls | Plans 00–04 |
-| [Plan 06 — Grounded Engineering AI](files/Plan_06_Grounded_Engineering_AI.md) | Project-aware retrieval, tool execution, validation and learning | Plans 00–05 |
-| [Plan 07 — Manufacturing and Optimization](files/Plan_07_Manufacturing_and_Optimization.md) | DFM, drawings, CAM, verified post-processors and constrained optimization | Plans 00–06 |
-| [Plan 08 — Digital Twins and Robotics](files/Plan_08_Digital_Twins_and_Robotics.md) | Telemetry, synchronization, calibration and safety-gated control | Plans 00–07 |
-| [Plan 09 — Platform Expansion](files/Plan_09_Platform_Expansion.md) | Collaboration, AR/VR, marketplace, cloud/distributed work and ecosystem | Stable core; Plans 00–08 |
-| [Plan 10 — Functional Gearbox Demonstrator](files/Plan_10_Functional_Gearbox_Demonstrator.md) | Integrated, testable user workflow spanning CAD, assemblies, physics and BOM | Plans 00–04; AI/manufacturing are optional increments |
+| [Plan 00 — Stabilize and Reconcile](files/Plan_00_Stabilize_and_Reconcile.md) | Worktree safety, branch/build baseline, immediate false-result containment, truthful CI and launch smoke | None |
+| [Plan 01 — Unified Project and Application](files/Plan_01_Unified_Project_and_Application.md) | Project schema, workspace/service ownership, commands, persistence and interaction standards | Minimal Plan 00 safety baseline |
+| [Plan 02 — CAD and Parametric Geometry](files/Plan_02_CAD_and_Parametric_Geometry.md) | Sketch-to-solid, direct edits, feature history, exchange, drawings and testable CAD workflows | Project identity/units contract; kernel audit |
+| [Plan 03 — Mechanical Construction](files/Plan_03_Mechanical_Construction.md) | LEGO-like parts, ports, attachments, joints, transmissions and machine calculations | Project/geometry contracts; individual work can start incrementally |
+| [Plan 04 — Validated Physics and Simulation](files/Plan_04_Validated_Physics_and_Simulation.md) | Benchmark fixtures, solver contracts, validation tiers and progressively coupled behavior | Project/unit/result contracts; each solver has its own entry gate |
+| [Plan 05 — Multidisciplinary Engineering](files/Plan_05_Multidisciplinary_Engineering.md) | Independent feature subplans for electrical, thermal, fluids, chemistry, materials, optics, acoustics and controls | Project/port contracts plus only the domain's relevant solver |
+| [Plan 06 — Grounded Engineering AI](files/Plan_06_Grounded_Engineering_AI.md) | Specialized modules, routing, visual/causal understanding, verified tools and learning | Project read/query contract; domain capabilities are optional dependencies |
+| [Plan 07 — Manufacturing and Optimization](files/Plan_07_Manufacturing_and_Optimization.md) | Process selection, tolerances, CAM, additive, assembly planning, sourcing and constrained optimization | CAD/assembly/result contracts; does not depend on AI |
+| [Plan 08 — Digital Twins and Robotics](files/Plan_08_Digital_Twins_and_Robotics.md) | Virtual sensors/actuators, interoperability, calibration, state estimation and safe commissioning | Project identity, time/units, validated models; physical control has a separate safety gate |
+| [Plan 09 — Platform Expansion](files/Plan_09_Platform_Expansion.md) | Plugin/SDK compatibility, collaboration, cloud/distributed work, AR/VR and marketplace | Design interfaces early; implement extensions only when core contracts are stable |
+| [Plan 10 — Functional Gearbox Demonstrator](files/Plan_10_Functional_Gearbox_Demonstrator.md) | Continuous cross-plan proving ground with independently testable engineering fixtures | Starts with project fixture and Plan 00 safety gate; unlocks capabilities as each foundation is ready |
+
+### Supporting specifications
+
+- [PRODUCT_VISION.md](PRODUCT_VISION.md) — product promise, target users, signature experience and non-goals.
+- [FEATURE_REGISTRY.md](FEATURE_REGISTRY.md) — evidence-backed inventory with explicit unknown and verification states.
+- [AGENT_EXECUTION_PROTOCOL.md](AGENT_EXECUTION_PROTOCOL.md) — end-to-end agent workflow, fallback rules and evidence requirements.
+- [ARCHITECTURE_CONTRACT.md](ARCHITECTURE_CONTRACT.md) — ownership and interfaces between project, UI, geometry, solvers, AI and persistence.
+- [VALIDATION_FRAMEWORK.md](VALIDATION_FRAMEWORK.md) — acceptance tiers, benchmark fixtures, tolerance policy and reporting.
+- [RESOURCE_BUDGET.md](RESOURCE_BUDGET.md) — measured operating profiles, CPU/RAM/GPU/storage budgets and dependency policy.
 
 ## Cross-cutting decisions and guardrails
 
@@ -44,9 +54,33 @@ The user selected:
 7. **Protect resource-constrained use.** Keep heavy solvers, model inference, large assets and cloud execution optional/on-demand; provide progress, cancellation, bounded memory and clear capability detection.
 8. **Feature-complete means an end-to-end user workflow.** UI → authoritative project → engine/solver → result visualization → save/reopen → tests and regression evidence. A new endpoint, button, module, or passing isolated build is not completion.
 
-## Suggested execution order
+## Dependency model: parallel tracks, gated increments
 
-Stabilize and reconcile → unify project state → CAD → mechanical assemblies → validated physics → multidisciplinary integrations → grounded AI → manufacturing → digital twins → expansion. The gearbox is a vertical-slice proof point after the core foundations; do not block foundation work on advanced AI or real-machine control.
+Do not treat the plans as a single waterfall. The required shared contracts and safety gates are prerequisites; domains that do not depend on one another can proceed as independent tracks once those contracts exist.
+
+| Track | Can begin when | Depends on |
+|---|---|---|
+| P0 truthful health and safety | Immediately after baseline capture | Plan 00 |
+| Project model and workspace decisions | Baseline is protected | Plan 01 |
+| CAD and geometry experiments | Units/identity contract is drafted | Plan 02 |
+| Assembly/part library | Port/geometry contracts are drafted | Plan 03 |
+| Solver benchmarks | Units/result schema is drafted | Plan 04; does not need every CAD feature |
+| Domain workspaces | Relevant input/output contracts exist | Plan 05; each discipline is gated independently |
+| AI project read/understanding | Read-only project query contract exists | Plan 06; no dependency on unfinished chemistry/optics |
+| Manufacturing workflows | Geometry, assembly and validation interfaces exist | Plan 07; no dependency on AI |
+| Digital-twin playback/read-only telemetry | Project identity and timestamps are defined | Plan 08; physical write/control remains blocked by safety review |
+| Plugin/SDK design | Core API and compatibility policy are defined | Plan 09; implementation can follow stable contracts |
+| Gearbox slice | Minimal project fixture and honest-result gate exist | Plan 10; grows continuously as CAD, assembly and solver increments become ready |
+
+Plan 10 is the shared integration test and usability proving ground from the start. It is not a parallel gearbox-only application and must not delay independent foundations. Each increment should exercise the current UI → project → engineering engine → result → persistence loop.
+
+## P0 defects to contain before feature expansion
+
+Baseline inspection found placeholders in `ai_service/main.py`: random material-property output, fixed failure probability and fixed optimization values; model loading was unfinished. It also found suppressed test failures in `.github/workflows/verify-stack.yml`, `szm_forge_pipeline.yml`, `integration.yml` and `full-build-release.yml`. The current Plan 00 patch replaces unsupported numerical success with explicit 503 responses, adds focused regression tests and removes masking from required test paths. Test execution and hosted workflow results remain pending. Preserve true optional skips as explicit conditional skips with visible reasons.
+
+## Execution and trust specifications
+
+Apply the workflow and contracts in the six supporting documents before large implementation batches. The code-review graph is preferred when available; if unavailable, record the exact failure and use bounded source/tests/build inspection instead. Do not equate imported libraries, endpoint existence or test presence with usable product capability.
 
 ## Open-source reference and license notes
 
@@ -70,6 +104,8 @@ These are official upstream pages inspected for this planning package; they esta
 
 Other technologies in the supplied assessment (OpenFOAM, KiCad, FMI/OpenModelica, Bullet, OpenXR/WebXR and others) remain candidates only. Their exact upstream source and license must be verified before an integration decision. In particular, never infer that an output format or a permissively licensed wrapper makes the underlying model, data, solver or firmware permissively licensed.
 
-## Immediate next action
+## Next actions
 
-Review these plans and correct scope/priorities. On explicit implementation approval, begin only with the bounded Plan 00 baseline; do not start a broad merge or install dependencies until the current worktree and actual build failures are understood.
+1. Establish Plan 00's protected baseline and contain the verified false-result/CI issues.
+2. Begin Plan 10 fixture and UI workflow work in small increments alongside Plans 01–04.
+3. Keep all reported hardware, branch, build and end-to-end status claims marked provisional until reproduced.

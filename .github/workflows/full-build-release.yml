@@ -123,8 +123,14 @@ jobs:
           import ai_service.main as ai
           print('AI routes:', len(ai.app.routes))
           "
-          if [ "${{ github.event_name != 'workflow_dispatch' || inputs.run_tests }}" = "true" ] && [ -d ai_service/tests ]; then
-            PYTHONPATH="${{ github.workspace }}/ai_service" python -m pytest ai_service/tests -q --tb=short || true
+          if [ "${{ github.event_name != 'workflow_dispatch' || inputs.run_tests }}" = "true" ]; then
+            if [ ! -d ai_service/tests ]; then
+              echo "::error::AI service test suite is missing"
+              exit 1
+            fi
+            PYTHONPATH="${{ github.workspace }}/ai_service" python -m pytest ai_service/tests -q --tb=short
+          else
+            echo "::notice::AI service tests skipped by workflow_dispatch input run_tests=false"
           fi
 
       - name: Configure C++ full desktop build

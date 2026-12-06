@@ -1,6 +1,6 @@
 # Plan 02 — CAD and Parametric Geometry
 
-**Priority:** P1 · **Status:** Proposed · **Depends on:** Plans 00–01.
+**Priority:** P1 · **Status:** Proposed · **Depends on:** protected baseline and minimal project identity/unit contract; continue incrementally with Plan 10.
 
 ## Outcome
 
@@ -10,12 +10,14 @@ An editable, unit-safe CAD workflow in which canonical geometry and parameter/hi
 
 1. Audit actual geometry types and code paths: distinguish B-rep solids, procedural parameters, imported CAD, triangulated meshes, and display-only geometry. Identify active adapters and actual STEP/DXF import/export tests.
 2. Choose a single authoritative solid kernel integration path after a small compatibility spike. Compare existing OCCT/CadQuery/build123d/FreeCAD routes for deployment, API stability, performance, formats and license obligations. Keep mesh editing separate from B-rep editing.
-3. Define a CAD feature graph: sketch profiles, constraints, datum references, feature inputs/outputs, recompute order, suppression, errors and stable naming strategy.
-4. Deliver sketches in increments: dimensional input, geometric constraints, solver status, under/fully constrained feedback, overconstraint diagnosis and deterministic recompute.
-5. Implement/verify primitive, extrusion, revolve, hole, boolean, fillet/chamfer, shell, sweep/loft through kernel APIs; each operation validates topology and reports kernel errors explicitly.
-6. Connect tessellation and selection to the canonical solid, preserving face/edge mapping where possible; invalidate derived meshes only when the source feature changes.
-7. Add precise measurement, mass properties, material assignment, STEP/DXF/STL/USD exchange as appropriate; report lost parametric/history data on neutral-format import/export.
-8. Add technical drawings and sheet-metal only after datum, projection, tolerance and flat-pattern semantics are specified.
+3. Define a CAD feature graph with sketch profiles, construction geometry, constraints, datum references, feature inputs/outputs, recompute order, suppression, errors and stable naming strategy.
+4. Specify sketch interaction tools: line/arc/circle/rectangle/polygon, construction geometry, exact dimensions, snapping/grid, selection/edit/delete, coordinate entry, undo/redo and solver status.
+5. Implement geometric constraints incrementally: coincidence, horizontal/vertical, parallel/perpendicular, tangent, equal, symmetry and dimensions, with under/fully constrained feedback and overconstraint diagnosis.
+6. Add direct feature editing: dimension changes, reorder/suppress, dependency inspection, downstream failure recovery and explicit imported-model limitations.
+7. Implement/verify primitive, extrusion, revolve, hole, boolean, fillet/chamfer, shell, sweep/loft; validate topology and report kernel errors.
+8. Evaluate surface/freeform and sheet-metal as separate capabilities with explicit operations, bend/radius/thickness assumptions, flat-pattern tests and exchange boundaries.
+9. Connect tessellation and selection to canonical solids; add precise measurements, mass properties, materials and STEP/DXF/STL exchange. Report any lost parameter/history data.
+10. Add drawings: projected views, dimensions, tolerances/GD&T symbols, title blocks and scales; claim standards compliance only after fixture verification.
 
 ## Acceptance criteria
 
@@ -24,6 +26,8 @@ An editable, unit-safe CAD workflow in which canonical geometry and parameter/hi
 - Known STEP fixtures round-trip with geometry checks; invalid/open profiles fail with an actionable diagnostic.
 - Volume, area, center of mass and inertia agree with analytic reference shapes within documented tolerances.
 - Each supported export declares whether parameters/history are retained or flattened.
+- UI scenarios test sketch-tool operation, snap/constraint editing, coordinate entry, feature edit/recompute, selection and error recovery in the launched application.
+- Surface modeling, sheet metal, drawings and GD&T each have separate registry entries and acceptance fixtures; none is hidden under a broad “CAD complete” label.
 
 ## Risks and controls
 
@@ -37,3 +41,4 @@ Kernel replacement is high risk; do not replace a working path without comparati
 - CadQuery docs: https://cadquery.readthedocs.io/
 - build123d docs: https://build123d.readthedocs.io/
 - License sources/status: master [reference table](../plan.md#open-source-reference-and-license-notes).
+- Workflow and numerical acceptance evidence: [VALIDATION_FRAMEWORK.md](../VALIDATION_FRAMEWORK.md).
