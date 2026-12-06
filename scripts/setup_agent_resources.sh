@@ -10,13 +10,16 @@ if ! command -v uv >/dev/null 2>&1; then
     exit 1
   fi
 fi
-for item in 'colab:google-colab-cli' 'kaggle:kaggle'; do
-  binary="${item%%:*}"
-  package="${item#*:}"
-  if ! command -v "$binary" >/dev/null 2>&1; then
-    uv tool install "$package"
-  fi
-done
+if ! command -v colab >/dev/null 2>&1; then
+  uv tool install google-colab-cli
+fi
+# Kaggle has been observed importing six without installing it in its uv environment.
+if ! command -v kaggle >/dev/null 2>&1; then
+  uv tool install --with six kaggle
+elif ! kaggle --version >/dev/null 2>&1; then
+  printf '%s\n' 'Kaggle CLI failed its version check. If installed by uv, repair with: uv tool install --force --with six kaggle' >&2
+fi
+kaggle --version
 if ! command -v codex >/dev/null 2>&1; then
   if command -v npm >/dev/null 2>&1; then
     npm install --global --prefix "$HOME/.local" @openai/codex
