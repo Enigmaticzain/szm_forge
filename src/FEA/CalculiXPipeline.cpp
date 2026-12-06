@@ -356,9 +356,9 @@ SZM::FEA::CalculiXExample BuildExampleRecord(
 {
     SZM::FEA::CalculiXExample example;
     example.Directory = exampleDirectory;
-    example.Name = fs::relative(exampleDirectory, code8Root).generic_string();
+    example.Name = exampleDirectory.lexically_relative(code8Root).generic_string();
 
-    const auto relative = fs::relative(exampleDirectory, code8Root);
+    const auto relative = exampleDirectory.lexically_relative(code8Root);
     if (relative.begin() != relative.end()) {
         example.Category = relative.begin()->string();
     } else {
@@ -485,8 +485,8 @@ namespace SZM::FEA {
                 continue;
             }
 
-            const fs::path relative = fs::relative(entry.path(), code8Root, error);
-            if (error || relative.empty()) {
+            const fs::path relative = entry.path().lexically_relative(code8Root);
+            if (relative.empty()) {
                 continue;
             }
 
@@ -495,8 +495,8 @@ namespace SZM::FEA {
             }
 
             const fs::path parent = NormalizeExampleDirectory(entry.path().parent_path());
-            const fs::path relativeParent = fs::relative(parent, code8Root, error);
-            if (error || relativeParent.empty()) {
+            const fs::path relativeParent = parent.lexically_relative(code8Root);
+            if (relativeParent.empty()) {
                 continue;
             }
 

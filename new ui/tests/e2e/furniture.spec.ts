@@ -3,28 +3,21 @@ import { test, expect } from '@playwright/test';
 test.describe('Furniture Workshop Workflow', () => {
   test('Completes Ladder Flow', async ({ page }) => {
     await page.goto('/');
-    
-    // Select Ladder
+
+    await page.getByRole('button', { name: 'CREATION MODULES' }).click();
+    await page.getByRole('button', { name: 'MECHANICAL', exact: true }).click();
+    await expect(page.getByText('FURNITURE WORKSHOP')).toBeVisible();
+
     await page.getByRole('button', { name: 'Ladder' }).click();
-    
-    // New project
+
     await page.getByRole('button', { name: /1\. NEW PROJECT/i }).click();
-    
-    // Build
     await page.getByRole('button', { name: /2\. BUILD/i }).click();
-    
-    // Apply load
     await page.getByRole('button', { name: /3\. APPLY LOAD/i }).click();
-    
-    // Limits
     await page.getByRole('button', { name: /4\. LIMITS/i }).click();
-    
-    // AI improve
     await page.getByRole('button', { name: /5\. AI IMPROVE/i }).click();
-    
-    // Verify results
+
     await expect(page.locator('text=Limit sweep').first()).toBeVisible();
-    await expect(page.locator('text=Rail').first()).toBeVisible();
+    await expect(page.getByText('Rail-Left')).toBeVisible();
 
     await expect.poll(() => page.evaluate(() => {
       const raw = localStorage.getItem('szm_forge_project_v1');
@@ -38,8 +31,13 @@ test.describe('Furniture Workshop Workflow', () => {
     expect(savedProject?.parts?.length).toBeGreaterThan(0);
 
     await page.reload();
-    await expect(
-      page.getByText(`PROJECT: ${savedProject.project.projectName}`, { exact: true }),
-    ).toBeVisible();
+    await page.getByRole('button', { name: 'CREATION MODULES' }).click();
+    await page.getByRole('button', { name: 'MECHANICAL', exact: true }).click();
+    await expect(page.getByText(/Restored saved project/)).toBeVisible();
+    await expect(page.getByText('Rail-Left')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => {
+      const raw = localStorage.getItem('szm_forge_project_v1');
+      return raw ? JSON.parse(raw).project?.projectName : null;
+    })).toBe(savedProject.project.projectName);
   });
 });

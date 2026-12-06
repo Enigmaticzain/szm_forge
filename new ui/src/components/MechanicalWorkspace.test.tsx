@@ -8,6 +8,7 @@ afterEach(() => {
 });
 import { MechanicalWorkspace } from './MechanicalWorkspace';
 import { ForgeStoreProvider } from '../store/ForgeStoreContext';
+import { ProjectProvider } from '../store/ProjectContext';
 
 beforeEach(() => {
   window.matchMedia = window.matchMedia || function() {
@@ -26,12 +27,15 @@ describe('MechanicalWorkspace Integration', () => {
   it('renders the interactive isometric mechanical assembly viewer', () => {
     render(
       <ForgeStoreProvider>
-        <MechanicalWorkspace />
+        <ProjectProvider>
+          <MechanicalWorkspace />
+        </ProjectProvider>
       </ForgeStoreProvider>
     );
 
     expect(screen.getByText('DROP IN COMPONENT')).toBeInTheDocument();
     expect(screen.getAllByText(/COMPOUND GEAR TRAIN/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/Fig 1/i)).toBeInTheDocument();
+    expect(screen.getByText('FURNITURE WORKSHOP')).toBeInTheDocument();
   });
 });

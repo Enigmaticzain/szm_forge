@@ -43,6 +43,8 @@ __pycache__/
 venv/
 .venv/
 new ui/node_modules/
+/new ui/playwright-report/
+/new ui/test-results/
 *.pyc
 .env
 

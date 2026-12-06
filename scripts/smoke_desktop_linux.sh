@@ -11,9 +11,9 @@ if [[ ! -x "$binary" ]]; then
 fi
 
 if command -v xvfb-run >/dev/null 2>&1; then
-    app_command=(xvfb-run -a "$binary")
+    app_command=(xvfb-run -a stdbuf -oL -eL "$binary")
 elif [[ -n "${DISPLAY:-}" ]]; then
-    app_command=("$binary")
+    app_command=(stdbuf -oL -eL "$binary")
 else
     echo "A display server or xvfb-run is required for the desktop smoke test." >&2
     exit 2
@@ -101,16 +101,39 @@ cleanup() {
 }
 trap cleanup EXIT
 
-env \
+env -u GSETTINGS_SCHEMA_DIR \
+    -u GTK_EXE_PREFIX \
+    -u GTK_IM_MODULE_FILE \
+    -u GTK_MODULES \
+    -u GTK_PATH \
+    -u GDK_PIXBUF_MODULEDIR \
+    -u GDK_PIXBUF_MODULE_FILE \
+    -u SNAP \
+    -u SNAP_LIBRARY_PATH \
+    -u SNAP_NAME \
+    -u SNAP_INSTANCE_NAME \
+    -u SNAP_DATA \
+    -u SNAP_COMMON \
+    -u SNAP_USER_DATA \
+    -u SNAP_USER_COMMON \
+    -u SNAP_REAL_HOME \
+    -u SNAP_UID \
+    -u SNAP_EUID \
+    -u LD_LIBRARY_PATH \
+    -u LD_PRELOAD \
     HOME="$profile_dir" \
     XDG_CONFIG_HOME="$profile_dir/.config" \
     XDG_CACHE_HOME="$profile_dir/.cache" \
     XDG_DATA_HOME="$profile_dir/.local/share" \
+    XDG_CONFIG_DIRS=/etc/xdg \
+    XDG_DATA_DIRS=/usr/local/share:/usr/share \
+    GSETTINGS_BACKEND=memory \
+    GDK_BACKEND=x11 \
     timeout --signal=TERM --kill-after=5s 120s "${app_command[@]}" >"$app_log" 2>&1 &
 app_pid=$!
 
 ready=0
-for _ in $(seq 1 45); do
+for _ in $(seq 1 100); do
     if ! kill -0 "$app_pid" 2>/dev/null; then
         echo "Desktop process exited before the API became ready." >&2
         exit 1
@@ -135,6 +158,12 @@ with open(sys.argv[1], encoding="utf-8") as status_file:
     status = json.load(status_file)
 if status.get("status") != "running" or status.get("engine") != "SZM Forge":
     raise SystemExit(f"Unexpected desktop API status: {status!r}")
+if status.get("services", {}).get("embedded_api") != "running":
+    raise SystemExit(f"Embedded API health is not reported as running: {status!r}")
+if status.get("services", {}).get("external_engine_bridge") not in {"running", "unavailable"}:
+    raise SystemExit(f"External engine bridge health is not explicit: {status!r}")
+if status.get("capabilities", {}).get("legacy_unvalidated_ml") != "unavailable":
+    raise SystemExit(f"Legacy unvalidated ML capability is not reported as unavailable: {status!r}")
 PY
 
 curl --fail --silent --show-error --max-time 5 "$api_url/" -o "$work_dir/index.html"
@@ -198,9 +227,35 @@ if (
     raise SystemExit(f"Project read-back failed: {project!r}")
 PY
 
+fea_status="$(curl --silent --show-error --max-time 10 \
+    -H 'Content-Type: application/json' \
+    -d '{"component_id":101,"force_n":1000,"area_m2":0.05,"thickness_m":0.01}' \
+    -o "$project_file" -w '%{http_code}' \
+    "$api_url/api/simulation/fea/run")"
+if [[ "$fea_status" -ne 503 && "$fea_status" -ne 200 ]]; then
+    echo "Expected an explicit unavailable response or a real CalculiX result, got HTTP $fea_status." >&2
+    cat "$project_file" >&2
+    exit 1
+fi
+python3 - "$project_file" "$fea_status" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as response_file:
+    response = json.load(response_file)
+if sys.argv[2] == "503":
+    if response.get("status") != "unavailable" or "CalculiX" not in response.get("error", ""):
+        raise SystemExit(f"Unavailable solver response is not explicit: {response!r}")
+elif response.get("status") != "success" or response.get("engine_used") == "Analytical fallback":
+    raise SystemExit(f"Solver success did not come from CalculiX: {response!r}")
+PY
+
+SZM_PLAYWRIGHT_BASE_URL="$api_url" npm --prefix "new ui" run test:e2e -- \
+    --reporter=line --output="$work_dir/playwright-results"
+
 if ! stop_app; then
     exit 1
 fi
 
 smoke_succeeded=1
-echo "Desktop launch, UI serving, project creation, and project update smoke passed."
+echo "Desktop launch, health, project update, solver error, and UI persistence smoke passed."
