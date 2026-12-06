@@ -156,6 +156,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [members, setMembers] = useState<StructuralMember[]>(restored?.members ?? []);
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
   const activeSolves = useRef(0);
+  const structuralRevision = useRef(0);
   const [customMaterials, setCustomMaterials] = useState<CustomMaterial[]>(
     restored?.customMaterials?.length ? restored.customMaterials : DEFAULT_MATERIALS,
   );
@@ -254,6 +255,14 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     project, members, bodyParts, bodyJoints, parts: [], customMaterials,
   }), [project, members, bodyParts, bodyJoints, customMaterials]);
 
+  const invalidateStructuralResults = useCallback(() => {
+    const revision = ++structuralRevision.current;
+    setParts([]);
+    setLimits([]);
+    setAiInsights([]);
+    return revision;
+  }, []);
+
   const openProjectFile = useCallback((raw: string) => {
     if (operationLoading.current || activeSolves.current) throw new Error('Wait for the active project operation to finish.');
     const data = restoreProjectFile(raw);
@@ -267,9 +276,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setSelectedMemberId(null);
     setPendingSketchImport(null);
     pendingSketchImportRef.current = null;
-    setParts([]);
-    setLimits([]);
-    setAiInsights([]);
+    invalidateStructuralResults();
     setError(null);
     setLastAction('Opened project file.');
     setPersistStatus({
@@ -280,17 +287,17 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       warnings: [],
       error: null,
     });
-  }, []);
+  }, [invalidateStructuralResults]);
 
   const runLocalSolve = useCallback(
     async (mList: StructuralMember[], materialId: string, loadKg: number) => {
-      if (mList.length === 0) {
-        setParts([]);
-        return null;
-      }
+      const revision = invalidateStructuralResults();
+      if (mList.length === 0) return null;
+
       activeSolves.current++;
       try {
         const res = await solveStructuralBackend(mList, materialId, loadKg);
+        if (revision !== structuralRevision.current) return null;
         if (res?.ok && res.parts?.length) {
           setParts(res.parts);
           setError(null);
@@ -299,23 +306,27 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
         setError(res?.error ?? 'Solve failed');
         setParts([]);
         return null;
+      } catch (cause) {
+        if (revision === structuralRevision.current) {
+          setError(cause instanceof Error ? cause.message : 'Solve failed');
+        }
+        return null;
       } finally {
         activeSolves.current--;
       }
     },
-    [],
+    [invalidateStructuralResults],
   );
 
   const newProject = useCallback(
     async (name: string) => {
       setLoading(true);
       setError(null);
-      clearPersistedProject(); // explicit reset: old snapshot must not resurrect
-      setParts([]);
+      if (persistTimer.current) clearTimeout(persistTimer.current);
+      clearPersistedProject();
+      invalidateStructuralResults();
       setBodyParts([]);
       setBodyJoints([]);
-      setLimits([]);
-      setAiInsights([]);
       setMembers([]);
       setSelectedMemberId(null);
       setProject({
@@ -330,7 +341,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setLastAction(`Created project "${name}" — add members in KIT or pick a preset.`);
       setLoading(false);
     },
-    [furnitureType]
+    [furnitureType, invalidateStructuralResults]
   );
 
   const loadPreset = useCallback(
@@ -345,7 +356,6 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
             : presetLadder(materialId);
       setMembers(list);
       setFurnitureType(preset);
-      await runLocalSolve(list, materialId, loadKg);
       setProject({
         projectName: `${preset.charAt(0).toUpperCase()}${preset.slice(1)} Study`,
         hasFurniture: true,
@@ -356,6 +366,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
         aiImproved: false,
       });
       setLastAction(`Loaded ${preset} preset (${list.length} members) — drag load or SOLVE.`);
+      await runLocalSolve(list, materialId, loadKg);
       setLoading(false);
     },
     [runLocalSolve]
@@ -395,8 +406,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const next = members.filter(m => m.id !== id);
       setMembers(next);
       if (selectedMemberId === id) setSelectedMemberId(null);
-      if (next.length) void runLocalSolve(next, project?.materialId ?? 'MAT-STEEL-STRUCT', project?.loadKg ?? 200);
-      else setParts([]);
+      void runLocalSolve(next, project?.materialId ?? 'MAT-STEEL-STRUCT', project?.loadKg ?? 200);
       setLastAction('Member removed.');
     },
     [members, selectedMemberId, project, runLocalSolve]
@@ -429,7 +439,6 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
         setLoading(false);
         return;
       }
-      await runLocalSolve(members, materialId, loadKg);
       setProject(prev => ({
         projectName: prev?.projectName ?? 'Structural Assembly',
         hasFurniture: true,
@@ -439,7 +448,8 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
         loadKg,
         aiImproved: false,
       }));
-      setLastAction(`Solved ${members.length} members — von Mises + beam bending + rod buckling check.`);
+      const result = await runLocalSolve(members, materialId, loadKg);
+      if (result) setLastAction(`Solved ${members.length} members — von Mises + beam bending + rod buckling check.`);
       setLoading(false);
     },
     [members, runLocalSolve]
@@ -449,7 +459,12 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     async (materialId: string, loadKg: number) => {
       setLoading(true);
       setError(null);
+      const revision = invalidateStructuralResults();
       const res = await createFurniture(furnitureType, materialId, loadKg);
+      if (revision !== structuralRevision.current) {
+        setLoading(false);
+        return;
+      }
       const built = res?.parts ?? [];
       if (res?.members) setMembers(res.members);
       setParts(built);
@@ -467,7 +482,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       );
       setLoading(false);
     },
-    [furnitureType],
+    [furnitureType, invalidateStructuralResults],
   );
 
   const applyLoad = useCallback(
@@ -475,22 +490,26 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setLoading(true);
       const materialId = project?.materialId ?? 'MAT-STEEL-STRUCT';
       if (members.length > 0) {
-        await runLocalSolve(members, materialId, loadKg);
         setProject(prev => (prev ? { ...prev, loadKg } : prev));
-        setLastAction(`Applied ${loadKg} kg to assembly — see 3D stress colors.`);
+        const result = await runLocalSolve(members, materialId, loadKg);
+        if (result) setLastAction(`Applied ${loadKg} kg to assembly — see 3D stress colors.`);
         setLoading(false);
         return;
       }
+      setProject(prev => (prev ? { ...prev, loadKg } : prev));
       if (project?.hasFurniture) {
-        const mList = members.length > 0 ? members : presetTable(materialId);
-        const res = await apiSetLoad(loadKg, mList, materialId);
+        const revision = invalidateStructuralResults();
+        const res = await apiSetLoad(loadKg, presetTable(materialId), materialId);
+        if (revision !== structuralRevision.current) {
+          setLoading(false);
+          return;
+        }
         if (res?.parts) setParts(res.parts);
       }
-      setProject(prev => (prev ? { ...prev, loadKg } : prev));
       setLastAction(`Applied ${loadKg} kg — check viewport (Stress mode) and Analysis → RESULTS.`);
       setLoading(false);
     },
-    [project, members, runLocalSolve],
+    [project, members, runLocalSolve, invalidateStructuralResults],
   );
 
   const measureLimits = useCallback(async () => {
@@ -498,8 +517,9 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setError(null);
     const materialId = project?.materialId ?? 'MAT-STEEL-STRUCT';
     const mList = members.length > 0 ? members : presetTable(materialId);
+    const revision = structuralRevision.current;
     const res = await apiLimits(mList, materialId);
-    if (res?.results) {
+    if (revision === structuralRevision.current && res?.results) {
       setLimits(res.results);
       setLastAction(
         `Limit sweep: safe up to ${res.maxSafeLoadKg ?? '?'} kg` +
@@ -518,10 +538,11 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
         return;
       }
       if (project?.hasFurniture) {
+        invalidateStructuralResults();
         setProject(prev => (prev ? { ...prev, loadKg } : prev));
       }
     },
-    [project, members, runLocalSolve],
+    [project, members, runLocalSolve, invalidateStructuralResults],
   );
 
   const improveWithAI = useCallback(async () => {
@@ -530,7 +551,12 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const materialId = project?.materialId ?? 'MAT-STEEL-STRUCT';
     const loadKg = project?.loadKg ?? 200;
     const mList = members.length > 0 ? members : presetTable(materialId);
+    const revision = invalidateStructuralResults();
     const res = await apiAI(mList, materialId, loadKg);
+    if (revision !== structuralRevision.current) {
+      setLoading(false);
+      return;
+    }
     if (res?.insights) setAiInsights(res.insights);
     if (res?.parts) setParts(res.parts);
     if (res?.materialId) {
@@ -549,7 +575,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
     setLastAction('AI improvements applied — review insights in Analysis panel.');
     setLoading(false);
-  }, [project, members]);
+  }, [project, members, invalidateStructuralResults]);
 
   const saveMotorProject = useCallback((motorParts: any[], rpm: number) => {
     const newParts: FurniturePart[] = motorParts.map((p, i) => ({
@@ -561,6 +587,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       material: p.material || p.lubricant || 'Unknown',
     }));
     
+    invalidateStructuralResults();
     setParts(newParts);
     setFurnitureType('motor');
     setProject({
@@ -573,7 +600,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       aiImproved: false,
     });
     setLastAction(`Saved Custom Motor Project with ${newParts.length} parts and ${rpm.toFixed(1)} RPM.`);
-  }, []);
+  }, [invalidateStructuralResults]);
 
   return (
     <ProjectContext.Provider
