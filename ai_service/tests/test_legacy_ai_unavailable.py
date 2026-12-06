@@ -15,7 +15,7 @@ from main import (
 
 
 @pytest.mark.parametrize(
-    ("endpoint", "request", "capability"),
+    ("endpoint", "payload", "capability"),
     [
         (
             estimate_materials,
@@ -39,10 +39,10 @@ from main import (
     ],
 )
 def test_unavailable_prediction_endpoints_do_not_return_placeholder_success(
-    endpoint, request, capability
+    endpoint, payload, capability
 ):
     with pytest.raises(HTTPException) as exc_info:
-        asyncio.run(endpoint(request))
+        asyncio.run(endpoint(payload))
 
     assert exc_info.value.status_code == 503
     assert capability in exc_info.value.detail

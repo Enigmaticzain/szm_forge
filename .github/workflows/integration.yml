@@ -13,6 +13,11 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Install Linux C++ build dependency
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libx11-dev
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
