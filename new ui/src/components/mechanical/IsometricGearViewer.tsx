@@ -43,7 +43,9 @@ import { Play, Pause, RotateCcw, Maximize2, Minimize2, Info } from 'lucide-react
 
 const SVG_W = 800;
 const SVG_H = 500;
-const INPUT_RPM = 120;
+const DEFAULT_INPUT_RPM = 120;
+const MAX_PREVIEW_RPM = 120;
+const PREVIEW_FRAME_INTERVAL_MS = 1000 / 24;
 const GEAR_THICKNESS = 11;      // model units
 const SHAFT_RADIUS = 6;
 const BED_HEIGHT = 10;
@@ -60,11 +62,14 @@ export function getGearZ(gear: GearDef, exploded: boolean): number {
 
 interface Props {
   model?: GearTrainModel;
+  inputRpm?: number | null;
+  startPaused?: boolean;
 }
 
-export const IsometricGearViewer: React.FC<Props> = ({ model = DEFAULT_GEAR_TRAIN }) => {
+export const IsometricGearViewer: React.FC<Props> = ({ model = DEFAULT_GEAR_TRAIN, inputRpm = DEFAULT_INPUT_RPM, startPaused = false }) => {
   // Respect prefers-reduced-motion initially and on changes
   const [playing, setPlaying] = useState<boolean>(() => {
+    if (startPaused) return false;
     if (typeof window !== 'undefined' && window.matchMedia) {
       return !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     }
@@ -78,16 +83,13 @@ export const IsometricGearViewer: React.FC<Props> = ({ model = DEFAULT_GEAR_TRAI
   const rafRef = useRef<number>(0);
   const lastTimeRef = useRef<number>(0);
   const svgRef = useRef<SVGSVGElement>(null);
-  const prefersReduced = useRef(false);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    prefersReduced.current = mq.matches;
     if (mq.matches) setPlaying(false);
 
     const handler = (e: MediaQueryListEvent) => {
-      prefersReduced.current = e.matches;
       if (e.matches) setPlaying(false);
     };
     mq.addEventListener('change', handler);
@@ -114,28 +116,32 @@ export const IsometricGearViewer: React.FC<Props> = ({ model = DEFAULT_GEAR_TRAI
 
   // Shaft angles & RPMs
   const angles = useMemo(() => shaftAngles(model, inputAngle), [model, inputAngle]);
-  const rpms = useMemo(() => shaftRPMs(model, INPUT_RPM), [model]);
+  const rpms = useMemo(() => inputRpm === null ? null : shaftRPMs(model, inputRpm), [model, inputRpm]);
 
   // Animation loop
   useEffect(() => {
-    if (!playing || prefersReduced.current) return;
+    if (!playing || !inputRpm) return;
+    lastTimeRef.current = 0;
+    const omega = (Math.min(inputRpm, MAX_PREVIEW_RPM) / 60) * 2 * Math.PI * speed;
     const tick = (now: number) => {
       if (lastTimeRef.current === 0) lastTimeRef.current = now;
-      const dt = (now - lastTimeRef.current) / 1000;
-      lastTimeRef.current = now;
-      const omega = (INPUT_RPM / 60) * 2 * Math.PI * speed;
-      setInputAngle(prev => prev + omega * dt);
+      const elapsed = now - lastTimeRef.current;
+      if (elapsed >= PREVIEW_FRAME_INTERVAL_MS) {
+        lastTimeRef.current = now;
+        setInputAngle(prev => prev + omega * Math.min(elapsed, 100) / 1000);
+      }
       rafRef.current = requestAnimationFrame(tick);
     };
     rafRef.current = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafRef.current);
-  }, [playing, speed]);
+  }, [playing, speed, inputRpm]);
 
   // Keyboard navigation (with form input guard)
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
+      const target = e.target;
+      if (e.defaultPrevented || (target instanceof Element
+        && target.closest('input, textarea, select, button, [role="button"], [contenteditable]'))) {
         return;
       }
 
@@ -194,7 +200,7 @@ export const IsometricGearViewer: React.FC<Props> = ({ model = DEFAULT_GEAR_TRAI
   }, []);
 
   const selectedInfo = selectedGear !== null ? model.gears[selectedGear] : null;
-  const selectedRPM = selectedGear !== null ? rpms[model.gears[selectedGear].shaft] : null;
+  const selectedRPM = selectedGear !== null ? rpms?.[model.gears[selectedGear].shaft] : undefined;
 
   return (
     <div className="w-full h-full flex flex-col bg-forge-dark/50 relative overflow-hidden">
@@ -367,9 +373,7 @@ export const IsometricGearViewer: React.FC<Props> = ({ model = DEFAULT_GEAR_TRAI
 
           {/* Card: fig label & live readout */}
           <CardOverlay
-            cam={cam}
             playing={playing}
-            speed={speed}
             rpms={rpms}
             reduction={model.reduction}
           />
@@ -409,7 +413,7 @@ export const IsometricGearViewer: React.FC<Props> = ({ model = DEFAULT_GEAR_TRAI
               </div>
               <div className="flex justify-between">
                 <span className="text-forge-text-muted">Speed</span>
-                <span className="text-forge-green">{selectedRPM?.toFixed(1)} RPM</span>
+                <span className="text-forge-green">{selectedRPM === undefined ? 'Unavailable' : `${selectedRPM.toFixed(1)} RPM`}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-forge-text-muted">Module</span>
@@ -445,13 +449,13 @@ export const IsometricGearViewer: React.FC<Props> = ({ model = DEFAULT_GEAR_TRAI
         </div>
         <div className="flex items-center gap-4">
           <span className="text-[9px] font-mono text-forge-text-muted">
-            SPEED: {speed.toFixed(1)}×
+            PLAYBACK: {speed.toFixed(1)}×
           </span>
           <span className="text-[9px] font-mono text-forge-green">
-            INPUT: {(INPUT_RPM * speed).toFixed(0)} RPM
+            {rpms ? `INPUT: ${rpms[0].toFixed(1)} RPM` : 'Operating speed unavailable'}
           </span>
           <span className="text-[9px] font-mono text-forge-accent">
-            OUTPUT: {(rpms[rpms.length - 1] * speed).toFixed(1)} RPM
+            {rpms && `OUTPUT: ${rpms[rpms.length - 1].toFixed(1)} RPM`}
           </span>
         </div>
       </div>
@@ -761,12 +765,10 @@ ShaftElement.displayName = 'ShaftElement';
 
 /** Fig label & live readout overlay */
 const CardOverlay: React.FC<{
-  cam: ReturnType<typeof createCamera>;
   playing: boolean;
-  speed: number;
-  rpms: number[];
+  rpms: number[] | null;
   reduction: number;
-}> = React.memo(({ playing, speed, rpms, reduction }) => {
+}> = React.memo(({ playing, rpms, reduction }) => {
   return (
     <g>
       {/* Fig label — top left */}
@@ -779,7 +781,9 @@ const CardOverlay: React.FC<{
 
       {/* Live readout — bottom right */}
       <text x={SVG_W - 16} y={SVG_H - 28} textAnchor="end" fill={PALETTE.textDim} fontSize="9" fontFamily="monospace">
-        {playing ? `${(rpms[0] * speed).toFixed(0)} → ${(rpms[rpms.length - 1] * speed).toFixed(1)} RPM` : 'PAUSED'}
+        {!rpms ? 'OPERATING SPEED UNAVAILABLE' : playing
+          ? `${rpms[0].toFixed(0)} → ${rpms[rpms.length - 1].toFixed(1)} RPM`
+          : 'PAUSED'}
       </text>
       <text x={SVG_W - 16} y={SVG_H - 16} textAnchor="end" fill={PALETTE.accent} fontSize="10" fontFamily="monospace" fontWeight="bold">
         {reduction}:1 reduction
