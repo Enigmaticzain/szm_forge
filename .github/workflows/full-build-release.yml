@@ -65,7 +65,8 @@ jobs:
           fi
           if [ ! -f external/imgui/imgui.cpp ]; then
             rm -rf external/imgui
-            git clone --depth 1 -b docking https://github.com/ocornut/imgui.git external/imgui
+            git clone --depth 1 -b v1.92.8-docking https://github.com/ocornut/imgui.git external/imgui
+            test "$(git -C external/imgui rev-parse HEAD)" = "b61e56346a92cfcaf1f43a545ca37b0b32239654"
           fi
           if [ ! -f external/entt/single_include/entt/entt.hpp ] && [ -d codes/entt-main ]; then
             rm -f external/entt
@@ -77,6 +78,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             cmake ninja-build g++ pkg-config rsync file desktop-file-utils \
+            imagemagick \
             libeigen3-dev libglm-dev libgl1-mesa-dev libglu1-mesa-dev \
             libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxxf86vm-dev \
             libgtk-3-dev libwebkit2gtk-4.1-dev libcurl4-openssl-dev curl xvfb xauth
@@ -177,22 +179,36 @@ jobs:
           cp -a "new ui/dist/." AppDir/usr/share/szm_forge/ui/
           cp szm-forge.desktop AppDir/usr/share/applications/szm-forge.desktop
           sed -i 's|Exec=.*|Exec=SZM_Forge|g; s|Icon=.*|Icon=szm-forge|g' AppDir/usr/share/applications/szm-forge.desktop
-          ICON_ARG=""
+          ICON_SOURCE=""
           if [ -f assets/icon.png ]; then
-            cp assets/icon.png AppDir/usr/share/icons/hicolor/256x256/apps/szm-forge.png
-            ICON_ARG="-i AppDir/usr/share/icons/hicolor/256x256/apps/szm-forge.png"
+            ICON_SOURCE=assets/icon.png
           elif [ -f assets/splash/szm_forge_logo.png ]; then
-            cp assets/splash/szm_forge_logo.png AppDir/usr/share/icons/hicolor/256x256/apps/szm-forge.png
-            ICON_ARG="-i AppDir/usr/share/icons/hicolor/256x256/apps/szm-forge.png"
+            ICON_SOURCE=assets/splash/szm_forge_logo.png
+          else
+            echo "::error::No SZM Forge icon source is available for the AppImage."
+            exit 1
           fi
+          ICON_PATH=AppDir/usr/share/icons/hicolor/256x256/apps/szm-forge.png
+          convert "$ICON_SOURCE" -resize 256x256 -background none -gravity center -extent 256x256 "$ICON_PATH"
+          test "$(identify -format '%wx%h' "$ICON_PATH")" = "256x256"
           wget -q -O linuxdeploy-x86_64.AppImage https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
           chmod +x linuxdeploy-x86_64.AppImage
           export APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64
           ./linuxdeploy-x86_64.AppImage --appdir AppDir \
             -d AppDir/usr/share/applications/szm-forge.desktop \
-            $ICON_ARG \
+            -i "$ICON_PATH" \
             --output appimage
           mv SZM_Forge*.AppImage dist/SZM_Forge-x86_64.AppImage
+
+      - name: Smoke launch packaged AppImage
+        if: github.event_name != 'workflow_dispatch' || (inputs.run_tests && inputs.build_appimage)
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+          SZM_SMOKE_TMP_DIR: ${{ runner.temp }}
+        run: bash ./scripts/smoke_desktop_linux.sh dist/SZM_Forge-x86_64.AppImage
+      - name: Report skipped packaged AppImage smoke
+        if: github.event_name == 'workflow_dispatch' && inputs.build_appimage && !inputs.run_tests
+        run: echo "::notice::Packaged AppImage launch smoke was skipped because workflow_dispatch input run_tests=false"
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
