@@ -80,7 +80,18 @@ export interface LoadResult {
 function toAttributeGeometryJson(geo: THREE.BufferGeometry): Record<string, unknown> {
   const plain = new THREE.BufferGeometry();
   for (const [name, attr] of Object.entries(geo.attributes)) {
-    plain.setAttribute(name, attr as THREE.BufferAttribute);
+    if ('isInterleavedBufferAttribute' in attr) {
+      const packed = attr.data.array.slice(0, attr.count * attr.itemSize);
+      for (let index = 0; index < attr.count; index++) {
+        const offset = index * attr.data.stride + attr.offset;
+        for (let component = 0; component < attr.itemSize; component++) {
+          packed[index * attr.itemSize + component] = attr.data.array[offset + component];
+        }
+      }
+      plain.setAttribute(name, new THREE.BufferAttribute(packed, attr.itemSize, attr.normalized));
+    } else {
+      plain.setAttribute(name, attr);
+    }
   }
   if (!geo.getAttribute('position')) throw new Error('Geometry has no positions.');
   if (geo.index) plain.setIndex(geo.index);
@@ -121,6 +132,7 @@ function serializeSceneObject(
 function deserializeSceneObject(
   p: PersistedSceneObject,
   warnings: string[],
+  strict: boolean,
 ): SceneObject {
   const obj: SceneObject = {
     id: p.id,
@@ -134,6 +146,7 @@ function deserializeSceneObject(
   };
   if (p.customGeometryJson) {
     try {
+      if (strict) validateGeometryJson(p.customGeometryJson);
       const geometry = new THREE.BufferGeometryLoader().parse(p.customGeometryJson);
       const position = geometry.getAttribute('position');
       if (!position || position.itemSize !== 3 || !position.count) throw new Error('Invalid mesh positions.');
@@ -174,6 +187,34 @@ export const MAX_PROJECT_FILE_BYTES = 20 * 1024 * 1024;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function validateGeometryJson(geometry: Record<string, unknown>) {
+  const { data } = geometry;
+  if (!isRecord(data) || !isRecord(data.attributes)) throw new Error('Invalid geometry data.');
+  const isAttribute = (value: unknown) => isRecord(value)
+    && Array.isArray(value.array)
+    && Number.isInteger(value.itemSize)
+    && Number(value.itemSize) >= 1 && Number(value.itemSize) <= 16
+    && value.array.length % Number(value.itemSize) === 0
+    && value.array.every(Number.isFinite)
+    && !value.isInterleavedBufferAttribute && !value.isInstancedBufferAttribute;
+
+  for (const [key, attribute] of Object.entries(data.attributes)) {
+    if (key in Object.prototype || !isAttribute(attribute)) throw new Error('Invalid geometry attribute.');
+  }
+  if (data.index !== undefined && (!isRecord(data.index) || !Array.isArray(data.index.array)
+    || !data.index.array.every(index => Number.isInteger(index) && index >= 0)
+    || (data.index.type !== 'Uint16Array' && data.index.type !== 'Uint32Array'))) {
+    throw new Error('Invalid geometry index.');
+  }
+  // The project codec emits plain attribute buffers and optional material groups.
+  if (data.morphAttributes !== undefined || data.drawcalls !== undefined || data.offsets !== undefined
+    || (data.groups !== undefined && (!Array.isArray(data.groups) || !data.groups.every(group =>
+      hasFields(group, [], ['start', 'count', 'materialIndex'])
+      && [group.start, group.count, group.materialIndex].every(Number.isInteger))))) {
+    throw new Error('Unsupported geometry metadata.');
+  }
 }
 
 function hasFields(
@@ -257,7 +298,7 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
 
   const validated = payload as unknown as PersistedProjectV1;
   const warnings: string[] = [];
-  const bodyParts = validated.bodyParts.map(part => deserializeSceneObject(part, warnings));
+  const bodyParts = validated.bodyParts.map(part => deserializeSceneObject(part, warnings, strict));
   if (strict && warnings.length) throw new Error(warnings.join(' '));
   return { data: { ...validated, bodyParts }, warnings };
 }
@@ -273,6 +314,20 @@ export function encodeProjectFile(input: PersistInput): string {
 export function decodeProjectFile(raw: string): NonNullable<LoadResult['data']> {
   if (new Blob([raw]).size > MAX_PROJECT_FILE_BYTES) throw new Error('Project files are limited to 20 MiB.');
   return decodeProject(raw, true).data!;
+}
+
+/** Replace the recovery snapshot only after the complete file has been validated. */
+export function restoreProjectFile(raw: string): NonNullable<LoadResult['data']> {
+  const decoded = decodeProjectFile(raw);
+  // Old files can contain solver output with no recorded input revision.
+  const data = { ...decoded, savedAt: Date.now(), parts: [] };
+  const snapshot = encodeProjectFile(data);
+  try {
+    localStorage.setItem(STORAGE_KEY, snapshot);
+  } catch {
+    throw new Error('Could not store the project in this browser. Free storage and try again.');
+  }
+  return data;
 }
 
 export function persistProject(input: PersistInput): PersistResult {

@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import React from 'react';
-import { render, screen, cleanup, act } from '@testing-library/react';
+import { render, renderHook, screen, cleanup, act } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProjectProvider, useProject } from './ProjectContext';
-import { persistProject } from '../offline/projectPersistence';
+import { decodeProjectFile, encodeProjectFile, persistProject } from '../offline/projectPersistence';
 import type { SceneObject } from '../components/BodyDesign/InteractivePartEditor';
 
 const extrudedPart: SceneObject = {
@@ -86,4 +86,36 @@ describe('ProjectContext persistence', () => {
       expect(raw).not.toContain('Sketch Extrusion 1');
     }
   });
+});
+
+it('opens a portable project transactionally and drops solver output from another revision', () => {
+  const mount = () => renderHook(useProject, { wrapper: ProjectProvider });
+  const current = mount();
+  act(() => current.result.current.setBodyParts([extrudedPart]));
+  const replacement = { ...extrudedPart, id: 'new-part', materialId: 'm2' };
+  const raw = encodeProjectFile({
+    project: null, members: [], bodyParts: [replacement], bodyJoints: [], customMaterials: [],
+    parts: [{ name: 'old solve', status: 'SAFE', stress_MPa: 1, yield_MPa: 250, stressRatio: 0.004 }],
+  });
+
+  expect(() => current.result.current.openProjectFile('null')).toThrow(/corrupted/);
+  expect(current.result.current.bodyParts[0].id).toBe(extrudedPart.id);
+
+  const storageWrite = vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+    throw new DOMException('quota', 'QuotaExceededError');
+  });
+  try {
+    expect(() => current.result.current.openProjectFile(raw)).toThrow(/free storage/i);
+    expect(current.result.current.bodyParts[0].id).toBe(extrudedPart.id);
+  } finally {
+    storageWrite.mockRestore();
+  }
+
+  act(() => current.result.current.openProjectFile(raw));
+  expect(current.result.current.bodyParts[0]).toMatchObject({ id: replacement.id, materialId: 'm2' });
+  expect(current.result.current.parts).toEqual([]);
+  expect(decodeProjectFile(current.result.current.exportProjectFile()).bodyParts[0].size).toEqual(replacement.size);
+  current.unmount();
+  const reopened = mount();
+  expect(reopened.result.current.bodyParts[0].id).toBe(replacement.id);
 });

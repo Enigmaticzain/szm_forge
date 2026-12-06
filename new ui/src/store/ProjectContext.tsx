@@ -1,15 +1,14 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { pingBackend } from '../services/forgeApi';
 import {
   clearPersistedProject,
+  encodeProjectFile,
+  restoreProjectFile,
   loadPersistedProject,
   persistProject,
   type PersistResult,
 } from '../offline/projectPersistence';
 import {
   createFurniture,
-  createNewProject as apiNewProject,
-  fetchProject,
   runAIImprove as apiAI,
   runLimitSweep as apiLimits,
   setLoad as apiSetLoad,
@@ -88,7 +87,8 @@ interface ProjectContextValue {
   measureLimits: () => Promise<void>;
   improveWithAI: () => Promise<void>;
   previewLoad: (loadKg: number) => void;
-  refresh: () => Promise<void>;
+  exportProjectFile: () => string;
+  openProjectFile: (raw: string) => void;
   customMaterials: CustomMaterial[];
   addMaterial: (mat: Omit<CustomMaterial, 'id'>) => void;
   saveMotorProject: (motorParts: any[], rpm: number) => void;
@@ -142,6 +142,8 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [limits, setLimits] = useState<LimitSweepRow[]>([]);
   const [aiInsights, setAiInsights] = useState<AIInsightDto[]>([]);
   const [loading, setLoading] = useState(false);
+  const operationLoading = useRef(loading);
+  operationLoading.current = loading;
   const [error, setError] = useState<string | null>(null);
   const [furnitureType, setFurnitureType] = useState<FurnitureType>(
     restored?.project?.furnitureType ?? 'ladder',
@@ -153,7 +155,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
   });
   const [members, setMembers] = useState<StructuralMember[]>(restored?.members ?? []);
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
-  const [useBackend, setUseBackend] = useState<boolean | null>(null);
+  const activeSolves = useRef(0);
   const [customMaterials, setCustomMaterials] = useState<CustomMaterial[]>(
     restored?.customMaterials?.length ? restored.customMaterials : DEFAULT_MATERIALS,
   );
@@ -248,12 +250,37 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return current;
   }, []);
 
-  const ensureBackend = useCallback(async () => {
-    if (useBackend !== null) return useBackend;
-    const ok = await pingBackend();
-    setUseBackend(ok);
-    return ok;
-  }, [useBackend]);
+  const exportProjectFile = useCallback(() => encodeProjectFile({
+    project, members, bodyParts, bodyJoints, parts: [], customMaterials,
+  }), [project, members, bodyParts, bodyJoints, customMaterials]);
+
+  const openProjectFile = useCallback((raw: string) => {
+    if (operationLoading.current || activeSolves.current) throw new Error('Wait for the active project operation to finish.');
+    const data = restoreProjectFile(raw);
+    if (persistTimer.current) clearTimeout(persistTimer.current);
+    setProject(data.project);
+    setMembers(data.members);
+    setBodyParts(data.bodyParts);
+    setBodyJoints(data.bodyJoints);
+    setCustomMaterials(data.customMaterials.length ? data.customMaterials : DEFAULT_MATERIALS);
+    setFurnitureType(data.project?.furnitureType ?? 'ladder');
+    setSelectedMemberId(null);
+    setPendingSketchImport(null);
+    pendingSketchImportRef.current = null;
+    setParts([]);
+    setLimits([]);
+    setAiInsights([]);
+    setError(null);
+    setLastAction('Opened project file.');
+    setPersistStatus({
+      restored: true,
+      restoredParts: data.bodyParts.length + data.members.length,
+      savedAt: data.savedAt,
+      degraded: false,
+      warnings: [],
+      error: null,
+    });
+  }, []);
 
   const runLocalSolve = useCallback(
     async (mList: StructuralMember[], materialId: string, loadKg: number) => {
@@ -261,36 +288,23 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
         setParts([]);
         return null;
       }
-      const res = await solveStructuralBackend(mList, materialId, loadKg);
-      if (res?.ok && res.parts?.length) {
-        setParts(res.parts);
-        setError(null);
-        return res.parts;
+      activeSolves.current++;
+      try {
+        const res = await solveStructuralBackend(mList, materialId, loadKg);
+        if (res?.ok && res.parts?.length) {
+          setParts(res.parts);
+          setError(null);
+          return res.parts;
+        }
+        setError(res?.error ?? 'Solve failed');
+        setParts([]);
+        return null;
+      } finally {
+        activeSolves.current--;
       }
-      setError(res?.error ?? 'Solve failed');
-      setParts([]);
-      return null;
     },
     [],
   );
-
-  const refresh = useCallback(async () => {
-    const online = await ensureBackend();
-    if (online) {
-      const p = await fetchProject();
-      if (p) {
-        setProject({
-          projectName: p.projectName,
-          hasFurniture: p.hasFurniture ?? (p as { hasTable?: boolean }).hasTable ?? false,
-          furnitureType: (p.furnitureType as FurnitureType) ?? 'table',
-          materialId: p.materialId,
-          material: p.material,
-          loadKg: p.loadKg,
-          aiImproved: p.aiImproved,
-        });
-      }
-    }
-  }, [ensureBackend]);
 
   const newProject = useCallback(
     async (name: string) => {
@@ -304,8 +318,6 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setAiInsights([]);
       setMembers([]);
       setSelectedMemberId(null);
-      const online = await ensureBackend();
-      if (online) await apiNewProject(name);
       setProject({
         projectName: name,
         hasFurniture: false,
@@ -318,7 +330,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setLastAction(`Created project "${name}" — add members in KIT or pick a preset.`);
       setLoading(false);
     },
-    [furnitureType, ensureBackend]
+    [furnitureType]
   );
 
   const loadPreset = useCallback(
@@ -593,7 +605,8 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
         measureLimits,
         improveWithAI,
         previewLoad,
-        refresh,
+        exportProjectFile,
+        openProjectFile,
         customMaterials,
         addMaterial,
         saveMotorProject,
