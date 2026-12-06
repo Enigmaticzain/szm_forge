@@ -1,6 +1,6 @@
 # Plan 00 — Stabilize and Reconcile
 
-**Priority:** P0 · **Status:** In progress · **Scope:** protect current work, stop misleading engineering outputs, establish truthful CI and prove the real app can launch.
+**Priority:** P0 · **Status:** Complete for the verified Linux x86_64 configuration · **Scope:** protect current work, stop misleading engineering outputs, establish truthful CI and prove the real app can launch.
 
 ## Outcome
 
@@ -47,7 +47,7 @@ One reproducible baseline for the actual supported application entry point(s), w
 
 ## Read-only branch reconciliation
 
-The GitHub compare API was used to compare remote tips with `main` at `6596831`. This is a read-only triage record; no branch was merged, cherry-picked, deleted, or cleaned up. The active plan branch is `docs/forge-roadmap-plans-2026-12-06` (`d943756`) and is not treated as an integration candidate.
+The GitHub compare API was used to compare remote tips with `main` at `6596831`. This is a read-only triage record; no branch was merged, cherry-picked, deleted, or cleaned up. The active plan branch is `docs/forge-roadmap-plans-2026-12-06`; it is not treated as an integration candidate.
 
 | Candidate tip | Delta and changed files / overlap with `main` | Check evidence and provenance / license | Decision and follow-up |
 |---|---|---|---|
@@ -72,18 +72,41 @@ The GitHub compare API was used to compare remote tips with `main` at `6596831`.
 - All required CI tests fail the workflow on failure; optional gates are explicit and visibly skipped rather than swallowed.
 - No cleanup or branch reconciliation is performed without a verified backup and a scoped review record.
 
+## Verified completion record
+
+**Verification scope:** GitHub Actions `ubuntu-24.04`, Linux x86_64. This completes Plan 00's declared baseline; it does not certify every Forge feature or validate engineering solvers.
+
+| Acceptance gate | Verified evidence |
+|---|---|
+| Preserve and identify the starting work | Started from the user-supplied branch `docs/forge-roadmap-plans-2026-12-06` at `57c3326d4`. The Plan 00 fixes were committed and pushed as `7fb152062`, `3298eaba8`, `c7866d434`, and `79d9ed0cf`. Changes were staged by explicit paths; no cleanup, reset, or branch integration was performed. Broad worktree status scans are slow on this mounted workspace, so a completely clean untracked-worktree claim is intentionally not made. |
+| Reproducible Linux desktop build | Final [Full App Build & Release run 47693284309](https://github.com/Enigmaticzain/szm_forge/actions/runs/47693284309) passed with `run_tests=true` and `build_appimage=true`. The C++ build and CTest (3/3) passed. ImGui is pinned to `v1.92.8-docking` commit `b61e56346a92cfcaf1f43a545ca37b0b32239654`; the workflow asserts the resolved SHA and installs `libglm-dev`. |
+| Required tests propagate and pass | The same full-build run reports UI unit tests 82/82 across 15 files, Playwright E2E 3/3, backend tests 7/7, Python 70 passed/5 explicitly skipped, and CTest 3/3. No test gate was disabled. [Integration Checks run 47693257498](https://github.com/Enigmaticzain/szm_forge/actions/runs/47693257498) also passed. |
+| Real app launch, health, and persistence | The full-build run passed `scripts/smoke_desktop_linux.sh` against the desktop binary and again against the packaged AppImage. Each smoke exercised service health, project creation/update/readback, explicit solver availability, and the UI persistence reload flow (Playwright 3/3). |
+| Playwright report retention | The existing generated report was reviewed and preserved. Only generated `new ui/playwright-report/` and `new ui/test-results/` output is ignored; test/smoke diagnostics, including temporary smoke Playwright results, are uploaded on failure. Reports are not committed as source artifacts. |
+| Truthful engineering/service results | The Python suite and smoke passed with the unvalidated legacy ML outputs reported unavailable and a missing CalculiX solver returned as an explicit unavailable response. FEA remains experimental and is not qualified engineering output. |
+| Release packaging | The `.tar.gz` bundle and AppImage packaging completed, both artifacts uploaded, and the AppImage itself passed the clean-profile desktop smoke in run 47693284309. |
+
+### Failed attempts and their resolution
+
+- Run [47687151165](https://github.com/Enigmaticzain/szm_forge/actions/runs/47687151165) stopped at missing GLM; `libglm-dev` was added to the full-build workflow.
+- Run [47688234485](https://github.com/Enigmaticzain/szm_forge/actions/runs/47688234485) then exposed obsolete ImGui tab-color enum names; the style code now uses the current API.
+- Run [47690549922](https://github.com/Enigmaticzain/szm_forge/actions/runs/47690549922) passed build, tests, desktop smoke, and `.tar.gz` packaging, but AppImage packaging rejected the 1536×1024 splash logo as a 256×256 icon. The workflow now generates and validates a square icon before packaging, and launches the packaged AppImage in a second smoke.
+- Run 47691985744 used an abbreviated workflow-dispatch `ref` and failed during checkout before any build or test ran; rerunning with the full commit SHA produced the successful run 47692130810.
+- Run 47692130810 passed the build, tests, both desktop smokes, and packaging, but checkout cleanup warned that the existing ImGui gitlink had no `.gitmodules` URL. The URL was added, and the final run 47693284309 completed checkout cleanup successfully.
+- The local desktop smoke on this mounted host failed because WebKit loaded `/snap/core20/.../libpthread.so.0` and reported the unresolved `__libc_pthread_init` `GLIBC_PRIVATE` symbol. The hosted Ubuntu 24.04 desktop and packaged-AppImage smokes both passed; the local host-specific failure is not hidden or counted as a pass.
+
 ## Risks and controls
 
 Branch drift and undocumented local modifications: inspect and preserve before any merge. Large legacy/build directories: inventory; defer cleanup. Weak laptop constraints: test low-parallelism settings. Third-party license/asset drift: retain notices and version records. This phase does not make the application production-ready by itself.
 
-## Verification plan
+## Verification plan and outcome
 
-Capture baseline and after-change build logs; run targeted Python tests for each disabled API, all required CI test commands without suppressors, C++/Python/Node suites by changed subsystem, CTest where configured, clean startup/health smoke and manual UI launch. Track skipped coverage explicitly. Do not use CI green status as a substitute for local runtime verification.
+The planned hosted checks were executed on Ubuntu 24.04 with all test and AppImage inputs enabled. The passing full-build run includes the desktop compile, Python/UI/backend suites, CTest, clean-profile binary and AppImage launch smokes, and both release bundles. Local CMake build and CTest also passed; the local WebKit `GLIBC_PRIVATE` failure is recorded above rather than counted as a pass. Skips are reported explicitly, and CI success is not a claim of solver validation.
 
 ## References / evidence
 
 - Repository observed: `README.md`, `CMakeLists.txt`, `config/szm_forge.json`, `new ui/package.json`, `webui/package.json`.
-- Source-verified baseline and current patch: the three legacy ML methods contained fabricated outputs and unfinished model loading; their current API paths return explicit 503 errors. `npm --prefix webui/backend test -- --runInBand` passes (7/7), including the overview status regression test. Python endpoint regression tests passed in hosted CI; they remain unrun locally because pytest, FastAPI and NumPy are unavailable in this environment.
-- GitHub [Verify Engineering Stack run](https://github.com/Enigmaticzain/szm_forge/actions/runs/47643657929) passed: 68 tests passed and 5 were skipped; optional HF dataset checks explicitly skip when the `datasets` package is absent. GitHub [Integration Checks run](https://github.com/Enigmaticzain/szm_forge/actions/runs/47644184873) passed after the workflow installed Linux build dependencies and CMake fell back to the repository-tracked EnTT copy. UI unit/E2E checks and actual application launch smoke remain unverified.
+- Source-verified baseline: three legacy ML methods returned fabricated results and model loading was unfinished. The API now responds with explicit 503 unavailable errors; regression tests are included in the passing 70-test Python run in [Full App Build & Release run 47693284309](https://github.com/Enigmaticzain/szm_forge/actions/runs/47693284309).
+- The full desktop configuration, frontend/backend tests, Python suite, CTest, desktop smoke, `.tar.gz`, AppImage packaging, and packaged-AppImage smoke are verified by run 47693284309. Integration checks are verified by run 47693257498. Earlier failed runs and the local WebKit limitation are recorded above.
 - User-provided assessment: reported build failures and branch divergence; re-verify from current Actions logs and local builds before treating as fact.
 - Shared candidate and licensing sources are in the master [plan.md](../plan.md#open-source-reference-and-license-notes).
