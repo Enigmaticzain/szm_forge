@@ -1,6 +1,6 @@
 # Plan 00 — Stabilize and Reconcile
 
-**Priority:** P0 · **Status:** Proposed · **Scope:** protect current work, stop misleading engineering outputs, establish truthful CI and prove the real app can launch.
+**Priority:** P0 · **Status:** In progress · **Scope:** protect current work, stop misleading engineering outputs, establish truthful CI and prove the real app can launch.
 
 ## Outcome
 
@@ -43,6 +43,23 @@ One reproducible baseline for the actual supported application entry point(s), w
    - Launch the actual supported app entry point with its required services, not just a dev server or isolated component.
    - Exercise a minimal real project: create, change one property, save, reopen, check health and verify errors for an unavailable solver.
    - Capture commands, environment, screenshots/logs and observed limits in the feature registry.
+   - The bounded Linux desktop smoke command is `bash scripts/smoke_desktop_linux.sh build-final/SZM_Forge`; it uses a fresh temporary user profile and Xvfb when available.
+
+## Read-only branch reconciliation
+
+The GitHub compare API was used to compare remote tips with `main` at `6596831`. This is a read-only triage record; no branch was merged, cherry-picked, deleted, or cleaned up. The active plan branch is `docs/forge-roadmap-plans-2026-12-06` (`d943756`) and is not treated as an integration candidate.
+
+| Candidate tip | Delta and changed files / overlap with `main` | Check evidence and provenance / license | Decision and follow-up |
+|---|---|---|---|
+| `arena/4837937c-szm-forge` `6e2a107` | 0 ahead / 14 behind; no branch-only files or commits. [Compare](https://github.com/Enigmaticzain/szm_forge/compare/main...arena%2F4837937c-szm-forge) | No unique change to validate. | Already represented by `main`; preserve the branch, no transplant. |
+| `feature/ai-vision-observation-machine-learning-system` `da2a716` | 0 ahead / 52 behind; no branch-only files or commits. | PR #2 is merged. | Already integrated; no transplant. |
+| `feature/circuit-designer-chemistry-lab-views` `54c8522` | 0 ahead / 51 behind; no branch-only files or commits. | PR #1 is merged. | Already integrated; no transplant. |
+| `refactor/arch-cleanup` `ac25268` | 0 ahead / 37 behind; no branch-only files or commits. | No unique change to validate. | Already represented by `main`; preserve the branch, no transplant. |
+| `cursor/engineering-stack-integration` `75273e1` | 1 ahead / 38 behind; its unique diff is limited to three workflow files, which overlap newer workflow changes on `main`. [Compare](https://github.com/Enigmaticzain/szm_forge/compare/main...cursor%2Fengineering-stack-integration) | `verify-stack` and `verify-group2` pass at the tip; PR #3 is merged. | Do not transplant a stale workflow snapshot; reopen only for a specific missing behavior. |
+| `arena/56452ae9-szm-forge` `4305e86` | 1 ahead / 0 behind; virtual-workshop/AR-VR work touches AI service, `new ui/`, and workshop data. It overlaps `ai_service/main.py` and current UI entry points. [Compare](https://github.com/Enigmaticzain/szm_forge/compare/main...arena%2F56452ae9-szm-forge) | `verify-stack` and `verify-group2` pass, but its full-app build check fails. No changed license file; workshop-data provenance and third-party terms were not independently reviewed. | Defer integration. Review the failing build, data/asset provenance, and behavior in a dedicated feature PR. |
+| `arena/bf7e9fb9-szm-forge` `f2c8403` | 12 ahead / 10 behind; broad AI, chemistry, CAD, electrical, materials, and web UI changes overlap current service/front-end files. [Compare](https://github.com/Enigmaticzain/szm_forge/compare/main...arena%2Fbf7e9fb9-szm-forge) | `verify-stack` and `verify-group2` pass at the tip. The branch includes an explicit CC BY-SA 3.0 periodic-table notice; data attribution and downstream compatibility still need review. | Do not merge wholesale. Defer selected capabilities to scoped PRs with dependency, license, and regression review. |
+| `feature/mechanical-attachments-precision-placement` `bc5d8b2` | 1 ahead / 49 behind; ten Assembly/Workshop3D files, with substantial integration drift. [Compare](https://github.com/Enigmaticzain/szm_forge/compare/main...feature%2Fmechanical-attachments-precision-placement) | `verify-stack` fails at the tip; commit author is OpenHands; no PR or changed license evidence was found. | Defer pending failure triage, targeted C++ tests, and source/provenance review. |
+| `infra/agent-resource-sharing` `2cb2e82` | 1 ahead / 0 behind; eight agent-resource scripts/docs/notebook files, not overlapping the desktop runtime. [Compare](https://github.com/Enigmaticzain/szm_forge/compare/main...infra%2Fagent-resource-sharing) | PR #4 is open. Python and stack checks pass; C++ build fails and React build remains in progress at the tip. | Leave to its open PR; review its failed/in-progress checks before any integration. |
 
 ## Acceptance criteria
 

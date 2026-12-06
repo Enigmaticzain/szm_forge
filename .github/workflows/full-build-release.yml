@@ -79,7 +79,7 @@ jobs:
             cmake ninja-build g++ pkg-config rsync file desktop-file-utils \
             libeigen3-dev libgl1-mesa-dev libglu1-mesa-dev \
             libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxxf86vm-dev \
-            libgtk-3-dev libwebkit2gtk-4.1-dev libcurl4-openssl-dev
+            libgtk-3-dev libwebkit2gtk-4.1-dev libcurl4-openssl-dev curl xvfb xauth
 
       - name: Set up Node.js 22
         uses: actions/setup-node@v4
@@ -99,6 +99,8 @@ jobs:
           npm run build
           if [ "${{ github.event_name != 'workflow_dispatch' || inputs.run_tests }}" = "true" ]; then
             npm test
+            npx playwright install --with-deps chromium
+            npm run test:e2e
           fi
 
       - name: Install and test webui/backend
@@ -116,7 +118,7 @@ jobs:
       - name: Verify Python services
         run: |
           python -m pip install --upgrade pip
-          python -m pip install fastapi uvicorn pydantic python-multipart numpy scipy networkx trimesh shapely manifold3d pytest
+          python -m pip install fastapi uvicorn pydantic python-multipart numpy scipy networkx trimesh shapely manifold3d requests pytest
           PYTHONPATH="${{ github.workspace }}:${{ github.workspace }}/ai_service" python -c "
           import cad_service.main as cad
           print('CAD kernel:', cad.KERNEL, cad._KERNEL_DETAIL)
@@ -153,6 +155,15 @@ jobs:
         if: github.event_name != 'workflow_dispatch' || inputs.run_tests
         run: ctest --test-dir build-final --output-on-failure
 
+      - name: Smoke launch the full desktop application
+        if: github.event_name != 'workflow_dispatch' || inputs.run_tests
+        env:
+          SZM_SMOKE_TMP_DIR: ${{ runner.temp }}
+        run: bash ./scripts/smoke_desktop_linux.sh build-final/SZM_Forge
+      - name: Report skipped desktop smoke
+        if: github.event_name == 'workflow_dispatch' && !inputs.run_tests
+        run: echo "::notice::Desktop launch smoke was skipped by workflow_dispatch input run_tests=false"
+
       - name: Package full-app bundle (.tar.gz)
         run: |
           chmod +x scripts/package_bundle.sh
@@ -160,7 +171,6 @@ jobs:
 
       - name: Package desktop AppImage (optional)
         if: github.event_name != 'workflow_dispatch' || inputs.build_appimage
-        continue-on-error: true
         run: |
           mkdir -p AppDir/usr/bin AppDir/usr/share/szm_forge/ui AppDir/usr/share/applications AppDir/usr/share/icons/hicolor/256x256/apps
           cp build-final/SZM_Forge AppDir/usr/bin/SZM_Forge
@@ -191,6 +201,17 @@ jobs:
           path: dist/*
           retention-days: 30
           if-no-files-found: error
+
+      - name: Upload test and smoke diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: full-build-diagnostics
+          path: |
+            new ui/playwright-report/
+            new ui/test-results/
+            ${{ runner.temp }}/szm-forge-smoke.*/app.log
+          if-no-files-found: ignore
 
       - name: Create GitHub Release (on tag push)
         if: startsWith(github.ref, 'refs/tags/v')

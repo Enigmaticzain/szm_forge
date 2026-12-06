@@ -25,5 +25,21 @@ test.describe('Furniture Workshop Workflow', () => {
     // Verify results
     await expect(page.locator('text=Limit sweep').first()).toBeVisible();
     await expect(page.locator('text=Rail').first()).toBeVisible();
+
+    await expect.poll(() => page.evaluate(() => {
+      const raw = localStorage.getItem('szm_forge_project_v1');
+      return raw ? JSON.parse(raw).project?.furnitureType : null;
+    })).toBe('ladder');
+
+    const savedProject = await page.evaluate(() => {
+      const raw = localStorage.getItem('szm_forge_project_v1');
+      return raw ? JSON.parse(raw) : null;
+    });
+    expect(savedProject?.parts?.length).toBeGreaterThan(0);
+
+    await page.reload();
+    await expect(
+      page.getByText(`PROJECT: ${savedProject.project.projectName}`, { exact: true }),
+    ).toBeVisible();
   });
 });
