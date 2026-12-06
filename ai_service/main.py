@@ -699,6 +699,14 @@ try:
 except Exception as exc:  # pragma: no cover — startup must not die on router import issues
     logger.warning("Engine routes not mounted: %s", exc)
 
+# Mount the Virtual Workshop router (catalogue, acceptance-test evaluation,
+# session persistence). Optional: the browser engine works without it.
+try:
+    from virtual_workshop import router as virtual_workshop_router
+    app.include_router(virtual_workshop_router)
+except Exception as exc:  # pragma: no cover — startup must not die on router import issues
+    logger.warning("Virtual workshop routes not mounted: %s", exc)
+
 # Initialize services
 szm_ai = SZMForgeAIService()  # New integrated AI service
 legacy_ai = AIService()  # Legacy service for backward compatibility
