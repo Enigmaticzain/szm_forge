@@ -68,6 +68,23 @@ export const DEFAULT_GEAR_TRAIN: GearTrainModel = {
 
 // ── Pure helpers ───────────────────────────────────────────────
 
+export const OUTPUT_GEAR_TEETH_RANGE = { min: 16, max: 64 } as const;
+
+/** Change the final driven gear of the two-stage demonstrator at constant module. */
+export function withOutputGearTeeth(teeth: number): GearTrainModel | null {
+  const { min, max } = OUTPUT_GEAR_TEETH_RANGE;
+  if (!Number.isInteger(teeth) || teeth < min || teeth > max) return null;
+
+  const output = DEFAULT_GEAR_TRAIN.meshes[DEFAULT_GEAR_TRAIN.meshes.length - 1].to;
+  const model = {
+    ...DEFAULT_GEAR_TRAIN,
+    gears: DEFAULT_GEAR_TRAIN.gears.map((gear, index) => index === output
+      ? { ...gear, teeth, radius: gear.radius * teeth / gear.teeth }
+      : gear),
+  };
+  return { ...model, reduction: computeReduction(model) };
+}
+
 /** Gear ratio between two meshing gears (driven teeth / driver teeth). */
 export function gearRatio(driverTeeth: number, drivenTeeth: number): number {
   if (driverTeeth <= 0) return 0;
