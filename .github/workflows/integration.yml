@@ -16,7 +16,7 @@ jobs:
       - name: Install Linux C++ build dependency
         run: |
           sudo apt-get update
-          sudo apt-get install -y libx11-dev
+          sudo apt-get install -y libx11-dev libglm-dev
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
