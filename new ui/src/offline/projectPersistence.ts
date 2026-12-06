@@ -203,10 +203,20 @@ function validateGeometryJson(geometry: Record<string, unknown>) {
   for (const [key, attribute] of Object.entries(data.attributes)) {
     if (key in Object.prototype || !isAttribute(attribute)) throw new Error('Invalid geometry attribute.');
   }
-  if (data.index !== undefined && (!isRecord(data.index) || !Array.isArray(data.index.array)
-    || !data.index.array.every(index => Number.isInteger(index) && index >= 0)
-    || (data.index.type !== 'Uint16Array' && data.index.type !== 'Uint32Array'))) {
-    throw new Error('Invalid geometry index.');
+  const position = data.attributes.position;
+  if (!isRecord(position) || position.itemSize !== 3 || !Array.isArray(position.array)
+    || position.array.length === 0) throw new Error('Invalid mesh positions.');
+  if (data.index !== undefined) {
+    if (!isRecord(data.index) || !Array.isArray(data.index.array)
+      || (data.index.type !== 'Uint16Array' && data.index.type !== 'Uint32Array')) {
+      throw new Error('Invalid geometry index.');
+    }
+    const vertexCount = position.array.length / 3;
+    const maxIndex = data.index.type === 'Uint16Array' ? 0xffff : 0xffffffff;
+    if (!data.index.array.every(index =>
+      Number.isInteger(index) && index >= 0 && index < vertexCount && index <= maxIndex)) {
+      throw new Error('Invalid geometry index.');
+    }
   }
   // The project codec emits plain attribute buffers and optional material groups.
   if (data.morphAttributes !== undefined || data.drawcalls !== undefined || data.offsets !== undefined

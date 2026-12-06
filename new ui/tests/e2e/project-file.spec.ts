@@ -26,7 +26,16 @@ test('creates a part, shares it with assembly, and reopens its project in a fres
   await page.getByRole('button', { name: 'MESH', exact: true }).click();
   await page.getByRole('button', { name: 'Block', exact: true }).click();
   await page.getByRole('button', { name: 'SPAWN' }).click();
-  await expect(page.getByRole('button', { name: 'Box 1', exact: true })).toBeVisible();
+  const createdPart = page.getByRole('button', { name: 'Box 1', exact: true });
+  await expect(createdPart).toBeVisible();
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(createdPart).toHaveCount(0);
+  await page.getByRole('button', { name: 'Redo', exact: true }).click();
+  await expect(createdPart).toBeVisible();
+  await page.getByRole('button', { name: 'FULL BODY & MATERIALS' }).click();
+  await page.getByText('Box 1', { exact: true }).click();
+  await page.getByText('Al 7075-T6', { exact: true }).click();
+  await expect(page.getByText('Al 7075-T6', { exact: true })).toHaveCount(2);
 
   await page.getByRole('button', { name: 'ASSEMBLY', exact: true }).click();
   await expect(page.getByText('Box 1', { exact: true })).toBeVisible();
@@ -34,7 +43,7 @@ test('creates a part, shares it with assembly, and reopens its project in a fres
   const project = JSON.parse(original.toString());
   expect(project.bodyParts).toHaveLength(1);
   expect(project.bodyParts[0]).toMatchObject({
-    id: expect.any(String), name: 'Box 1', size: { x: 100, y: 100, z: 100 },
+    id: expect.any(String), name: 'Box 1', size: { x: 100, y: 100, z: 100 }, materialId: 'm2',
   });
 
   const baseURL = new URL(page.url()).origin;
@@ -45,6 +54,8 @@ test('creates a part, shares it with assembly, and reopens its project in a fres
     await openFile(reopened, 'benchmark.szm-project.json', original);
     await expect(reopened.getByRole('dialog')).toHaveCount(0);
     await expect(reopened.getByRole('button', { name: 'Box 1', exact: true })).toBeVisible();
+    await reopened.getByRole('button', { name: 'FULL BODY & MATERIALS' }).click();
+    await expect(reopened.getByText('Al 7075-T6', { exact: true })).toHaveCount(2);
     await reopened.getByRole('button', { name: 'ASSEMBLY', exact: true }).click();
     await expect(reopened.getByText('Box 1', { exact: true })).toBeVisible();
 

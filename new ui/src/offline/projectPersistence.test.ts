@@ -176,6 +176,15 @@ describe('PROJ-01 portable project round trip', () => {
     expect(() => decodeProjectFile(JSON.stringify(payload))).toThrow(/could not be restored/);
   });
 
+  it('rejects invalid mesh indices before typed-array conversion can wrap them', () => {
+    const input = {
+      ...emptyInput, bodyParts: [{ ...baseObject, customGeometry: new THREE.BoxGeometry() }],
+    };
+    const payload = JSON.parse(encodeProjectFile(input));
+    payload.bodyParts[0].customGeometryJson.data.index.array[0] = 0x10000;
+    expect(() => decodeProjectFile(JSON.stringify(payload))).toThrow(/could not be restored/);
+  });
+
   it('reads the original v1 autosave and reports malformed collections safely', () => {
     localStorage.setItem('szm_forge_project_v1', JSON.stringify({
       version: 1, savedAt: 123, bodyParts: [baseObject],
