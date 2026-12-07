@@ -588,7 +588,9 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setLoading(false);
       return;
     }
-    const revision = invalidateStructuralResults();
+    const revision = ++structuralRevision.current;
+    setParts([]);
+    setAiInsights([]);
     const res = await apiAI(mList, materialId, loadKg);
     if (revision !== structuralRevision.current) {
       setLoading(false);
@@ -597,6 +599,9 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     if (res?.insights) setAiInsights(res.insights);
     if (res?.parts) setParts(res.parts);
     if (res?.materialId) {
+      if (res.materialId !== materialId) {
+        setLimits([]);
+      }
       setProject(prev =>
         prev
           ? {
@@ -612,7 +617,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
     setLastAction('AI improvements applied — review insights in Analysis panel.');
     setLoading(false);
-  }, [project, members, furnitureType, invalidateStructuralResults]);
+  }, [project, members, furnitureType]);
 
   const saveMotorProject = useCallback((motorParts: any[], rpm: number) => {
     const newParts: FurniturePart[] = motorParts.map((p, i) => ({

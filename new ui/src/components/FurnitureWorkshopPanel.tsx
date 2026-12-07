@@ -24,6 +24,7 @@ export const FurnitureWorkshopPanel: React.FC<FurnitureWorkshopPanelProps> = ({ 
   const {
     project,
     parts,
+    members,
     limits,
     aiInsights,
     loading,
@@ -206,6 +207,17 @@ export const FurnitureWorkshopPanel: React.FC<FurnitureWorkshopPanelProps> = ({ 
               <span className={statusColor(p.status)}>
                 {(p.stressRatio * 100).toFixed(0)}% {p.status}
               </span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {project?.hasFurniture && parts.length === 0 && members.length > 0 && (
+        <div className="space-y-0.5">
+          {members.map(m => (
+            <div key={m.id} className="flex justify-between text-[8px] font-mono">
+              <span className="text-forge-text-dim">{m.name}</span>
+              <span className="text-forge-text-muted">Not solved</span>
             </div>
           ))}
         </div>
