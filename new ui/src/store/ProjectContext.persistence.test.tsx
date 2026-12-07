@@ -18,12 +18,16 @@ const extrudedPart: SceneObject = {
 };
 
 const Probe: React.FC = () => {
-  const { bodyParts, persistStatus, newProject } = useProject();
+  const { bodyParts, parts, error, persistStatus, newProject, applyLoad, saveMotorProject } = useProject();
   return (
     <div>
       <div data-testid="parts">{bodyParts.map(p => p.name).join(',') || 'EMPTY'}</div>
+      <div data-testid="furniture-parts">{parts.map(p => p.name).join(',') || 'EMPTY'}</div>
+      <div data-testid="error">{error}</div>
       <div data-testid="restored">{persistStatus.restored ? 'RESTORED' : 'FRESH'}</div>
       <button onClick={() => void newProject('Wipe Test')}>NEW</button>
+      <button onClick={() => void applyLoad(100)}>APPLY</button>
+      <button onClick={() => saveMotorProject([{ type: 'bearing' }], 900)}>MOTOR</button>
     </div>
   );
 };
@@ -86,6 +90,57 @@ describe('ProjectContext persistence', () => {
     if (raw) {
       expect(raw).not.toContain('Sketch Extrusion 1');
     }
+  });
+
+  it('uses the saved furniture type when applying a load to an assembly without stored members', async () => {
+    persistProject({
+      project: {
+        projectName: 'Ladder Study',
+        hasFurniture: true,
+        furnitureType: 'ladder',
+        materialId: 'MAT-STEEL-STRUCT',
+        material: 'Structural Steel',
+        loadKg: 100,
+        aiImproved: false,
+      },
+      members: [],
+      bodyParts: [],
+      bodyJoints: [],
+      parts: [],
+      customMaterials: [],
+    });
+
+    render(
+      <ProjectProvider>
+        <Probe />
+      </ProjectProvider>,
+    );
+
+    await act(async () => {
+      screen.getByText('APPLY').click();
+    });
+
+    expect(screen.getByTestId('furniture-parts').textContent).toContain('Rail-Left');
+    expect(screen.getByTestId('furniture-parts').textContent).not.toContain('Tabletop');
+  });
+
+  it('does not use a table preset when motor projects lack structural members', async () => {
+    render(
+      <ProjectProvider>
+        <Probe />
+      </ProjectProvider>,
+    );
+
+    await act(async () => {
+      screen.getByText('MOTOR').click();
+    });
+    await act(async () => {
+      screen.getByText('APPLY').click();
+    });
+
+    expect(screen.getByTestId('furniture-parts').textContent).toBe('BEARING_0');
+    expect(screen.getByTestId('furniture-parts').textContent).not.toContain('Tabletop');
+    expect(screen.getByTestId('error').textContent).toMatch(/unavailable for motor projects/);
   });
 });
 

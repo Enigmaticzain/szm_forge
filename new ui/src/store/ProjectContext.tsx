@@ -12,6 +12,7 @@ import {
   runAIImprove as apiAI,
   runLimitSweep as apiLimits,
   setLoad as apiSetLoad,
+  getPresetMembers,
 } from '../services/furnitureWorkshop';
 import {
   type AIInsightDto,
@@ -23,9 +24,6 @@ import {
 import {
   attachPosition,
   createMember,
-  presetChair,
-  presetLadder,
-  presetTable,
   type AttachEnd,
   type MemberKind,
   type StructuralMember,
@@ -52,6 +50,11 @@ export const DEFAULT_MATERIALS: CustomMaterial[] = [
   { id: 'm5', name: 'Titanium Ti-6Al-4V', density: 4430, yieldStrength: 880, restitution: 0.2, color: '#8888aa', category: 'steel' },
   { id: 'm6', name: 'ABS Plastic', density: 1040, yieldStrength: 40, restitution: 0.6, color: '#dddddd', category: 'plastic' }
 ];
+
+function getProjectPresetMembers(type: FurnitureType, materialId: string): StructuralMember[] | null {
+  if (type === 'motor') return null;
+  return getPresetMembers(type, materialId);
+}
 
 interface ProjectContextValue {
   project: ProjectState | null;
@@ -136,7 +139,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const restored = hydration.data;
 
   const [project, setProject] = useState<ProjectState | null>(restored?.project ?? null);
-  const [parts, setParts] = useState<FurniturePart[]>(restored?.parts ?? []);
+  const [parts, setParts] = useState<FurniturePart[]>([]);
   const [bodyParts, setBodyParts] = useState<SceneObject[]>(restored?.bodyParts ?? []);
   const [bodyJoints, setBodyJoints] = useState<Joint[]>(restored?.bodyJoints ?? []);
   const [limits, setLimits] = useState<LimitSweepRow[]>([]);
@@ -193,7 +196,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
         members,
         bodyParts,
         bodyJoints,
-        parts,
+        parts: [],
         customMaterials,
       });
       setPersistStatus(prev => ({
@@ -212,7 +215,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return () => {
       if (persistTimer.current) clearTimeout(persistTimer.current);
     };
-  }, [project, members, bodyParts, bodyJoints, parts, customMaterials]);
+  }, [project, members, bodyParts, bodyJoints, customMaterials]);
 
   const clearSavedProject = useCallback(() => {
     clearPersistedProject();
@@ -348,12 +351,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     async (preset: 'table' | 'chair' | 'ladder', materialId: string, loadKg: number) => {
       setLoading(true);
       setError(null);
-      const list =
-        preset === 'table'
-          ? presetTable(materialId)
-          : preset === 'chair'
-            ? presetChair(materialId)
-            : presetLadder(materialId);
+      const list = getPresetMembers(preset, materialId);
       setMembers(list);
       setFurnitureType(preset);
       setProject({
@@ -488,6 +486,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const applyLoad = useCallback(
     async (loadKg: number) => {
       setLoading(true);
+      setError(null);
       const materialId = project?.materialId ?? 'MAT-STEEL-STRUCT';
       if (members.length > 0) {
         setProject(prev => (prev ? { ...prev, loadKg } : prev));
@@ -498,8 +497,14 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
       setProject(prev => (prev ? { ...prev, loadKg } : prev));
       if (project?.hasFurniture) {
+        const mList = getProjectPresetMembers(project.furnitureType ?? furnitureType, materialId);
+        if (!mList) {
+          setError('Structural analysis is unavailable for motor projects without structural members.');
+          setLoading(false);
+          return;
+        }
         const revision = invalidateStructuralResults();
-        const res = await apiSetLoad(loadKg, presetTable(materialId), materialId);
+        const res = await apiSetLoad(loadKg, mList, materialId);
         if (revision !== structuralRevision.current) {
           setLoading(false);
           return;
@@ -509,14 +514,21 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setLastAction(`Applied ${loadKg} kg — check viewport (Stress mode) and Analysis → RESULTS.`);
       setLoading(false);
     },
-    [project, members, runLocalSolve, invalidateStructuralResults],
+    [project, members, furnitureType, runLocalSolve, invalidateStructuralResults],
   );
 
   const measureLimits = useCallback(async () => {
     setLoading(true);
     setError(null);
     const materialId = project?.materialId ?? 'MAT-STEEL-STRUCT';
-    const mList = members.length > 0 ? members : presetTable(materialId);
+    const mList = members.length > 0
+      ? members
+      : getProjectPresetMembers(project?.furnitureType ?? furnitureType, materialId);
+    if (!mList) {
+      setError('Structural analysis is unavailable for motor projects without structural members.');
+      setLoading(false);
+      return;
+    }
     const revision = structuralRevision.current;
     const res = await apiLimits(mList, materialId);
     if (revision === structuralRevision.current && res?.results) {
@@ -527,7 +539,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       );
     }
     setLoading(false);
-  }, [project, members]);
+  }, [project, members, furnitureType]);
 
   const previewLoad = useCallback(
     (loadKg: number) => {
@@ -550,7 +562,14 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setError(null);
     const materialId = project?.materialId ?? 'MAT-STEEL-STRUCT';
     const loadKg = project?.loadKg ?? 200;
-    const mList = members.length > 0 ? members : presetTable(materialId);
+    const mList = members.length > 0
+      ? members
+      : getProjectPresetMembers(project?.furnitureType ?? furnitureType, materialId);
+    if (!mList) {
+      setError('Structural analysis is unavailable for motor projects without structural members.');
+      setLoading(false);
+      return;
+    }
     const revision = invalidateStructuralResults();
     const res = await apiAI(mList, materialId, loadKg);
     if (revision !== structuralRevision.current) {
@@ -575,7 +594,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
     setLastAction('AI improvements applied — review insights in Analysis panel.');
     setLoading(false);
-  }, [project, members, invalidateStructuralResults]);
+  }, [project, members, furnitureType, invalidateStructuralResults]);
 
   const saveMotorProject = useCallback((motorParts: any[], rpm: number) => {
     const newParts: FurniturePart[] = motorParts.map((p, i) => ({

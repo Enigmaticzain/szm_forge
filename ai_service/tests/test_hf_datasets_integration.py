@@ -1,13 +1,18 @@
 """Focused regression tests for HF datasets integration (CPU-safe, no model weights)."""
-import sys, os
-sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
-
+import sys
 from pathlib import Path
+
+import pytest
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO_ROOT))
+
 from ai_service.machine_learning_training import MachineLearningPipeline, HF_DATASETS_AVAILABLE, HF_HUB_AVAILABLE
 
-TEST_DATA_DIR = Path("/mnt/D/projects/szm_forge/machine_data")
+TEST_DATA_DIR = REPO_ROOT / "machine_data"
 
 def test_hf_dataset_load():
+    pytest.importorskip("datasets", reason="optional HF dataset integration requires datasets")
     pipeline = MachineLearningPipeline(str(TEST_DATA_DIR))
     info = pipeline.load_hf_dataset()
     assert info is not None

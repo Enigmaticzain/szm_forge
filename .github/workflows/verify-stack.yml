@@ -31,4 +31,4 @@ jobs:
           PYTHONPATH: .
         run: |
           PYTHONPATH=. pip install pytest pytest-cov
-          PYTHONPATH=. python3 -m pytest ai_service/tests/ -q --tb=short || true
+          PYTHONPATH=. python3 -m pytest ai_service/tests/ -q --tb=short

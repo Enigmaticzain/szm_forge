@@ -90,9 +90,9 @@ void UIStyleHelper::ApplyTheme(ThemeMode theme) {
 
         colors[ImGuiCol_Tab] = ImVec4(0.12f, 0.16f, 0.21f, 1.0f);
         colors[ImGuiCol_TabHovered] = ImVec4(0.16f, 0.21f, 0.27f, 1.0f);
-        colors[ImGuiCol_TabActive] = ImVec4(0.19f, 0.24f, 0.31f, 1.0f);
-        colors[ImGuiCol_TabUnfocused] = ImVec4(0.09f, 0.12f, 0.16f, 1.0f);
-        colors[ImGuiCol_TabUnfocusedActive] = ImVec4(0.15f, 0.19f, 0.25f, 1.0f);
+        colors[ImGuiCol_TabSelected] = ImVec4(0.19f, 0.24f, 0.31f, 1.0f);
+        colors[ImGuiCol_TabDimmed] = ImVec4(0.09f, 0.12f, 0.16f, 1.0f);
+        colors[ImGuiCol_TabDimmedSelected] = ImVec4(0.15f, 0.19f, 0.25f, 1.0f);
 
         colors[ImGuiCol_Text] = ToVec4(GetTextColor());
         colors[ImGuiCol_TextDisabled] = ToVec4(GetMutedTextColor());
@@ -155,9 +155,9 @@ void UIStyleHelper::ApplyTheme(ThemeMode theme) {
 
         colors[ImGuiCol_Tab] = ImVec4(0.90f, 0.87f, 0.83f, 1.0f);
         colors[ImGuiCol_TabHovered] = ImVec4(0.84f, 0.80f, 0.75f, 1.0f);
-        colors[ImGuiCol_TabActive] = ImVec4(0.98f, 0.97f, 0.955f, 1.0f);
-        colors[ImGuiCol_TabUnfocused] = ImVec4(0.94f, 0.92f, 0.89f, 1.0f);
-        colors[ImGuiCol_TabUnfocusedActive] = ImVec4(0.95f, 0.94f, 0.91f, 1.0f);
+        colors[ImGuiCol_TabSelected] = ImVec4(0.98f, 0.97f, 0.955f, 1.0f);
+        colors[ImGuiCol_TabDimmed] = ImVec4(0.94f, 0.92f, 0.89f, 1.0f);
+        colors[ImGuiCol_TabDimmedSelected] = ImVec4(0.95f, 0.94f, 0.91f, 1.0f);
 
         colors[ImGuiCol_Text] = ImVec4(0.09f, 0.15f, 0.24f, 1.0f);
         colors[ImGuiCol_TextDisabled] = ImVec4(0.42f, 0.40f, 0.38f, 1.0f);
