@@ -33,7 +33,8 @@ describe('MechanicalWorkspace Integration', () => {
       </ForgeStoreProvider>
     );
 
-    expect(screen.getByText('DROP IN COMPONENT')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Import scene component' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Output speed', { exact: true })).toHaveTextContent('240 RPM');
     expect(screen.getAllByText(/COMPOUND GEAR TRAIN/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/Fig 1/i)).toBeInTheDocument();
     expect(screen.getByText('FURNITURE WORKSHOP')).toBeInTheDocument();

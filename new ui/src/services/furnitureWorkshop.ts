@@ -1,22 +1,11 @@
 import type { FurnitureType } from '../workshop/furnitureEngine';
 import {
-  createProject,
-  loadProject,
   createFurnitureOffline,
   setLoadOffline,
   runLimitSweepOffline,
   runAIImproveOffline,
 } from '../offline/furnitureWorkshop';
 import { presetChair, presetLadder, presetTable } from '../workshop/structuralAssembly';
-
-export async function fetchProject() {
-  return loadProject();
-}
-
-export async function createNewProject(name: string) {
-  const project = createProject(name);
-  return { ok: true, project };
-}
 
 export async function createFurniture(type: FurnitureType, materialId: string, loadKg: number) {
   const { project, members, parts } = createFurnitureOffline(type, materialId, loadKg);

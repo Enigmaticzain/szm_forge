@@ -12,6 +12,7 @@
  */
 
 import * as THREE from 'three';
+import { isGearboxStudy, type GearboxStudy } from '../components/mechanical/gearboxOperatingPoint';
 import type { SceneObject } from '../components/BodyDesign/InteractivePartEditor';
 import type { Joint } from '../components/BodyDesign/BodyDesignLayout';
 import type { StructuralMember } from '../workshop/structuralAssembly';
@@ -47,6 +48,7 @@ export interface PersistedProjectV1 {
   /** Last solver output so analysis panels show the last run immediately. */
   parts: FurniturePart[];
   customMaterials: CustomMaterial[];
+  gearboxStudy?: GearboxStudy;
 }
 
 export interface PersistInput {
@@ -56,6 +58,7 @@ export interface PersistInput {
   bodyJoints: Joint[];
   parts: FurniturePart[];
   customMaterials: CustomMaterial[];
+  gearboxStudy?: GearboxStudy;
 }
 
 export interface PersistResult {
@@ -80,9 +83,22 @@ export interface LoadResult {
 function toAttributeGeometryJson(geo: THREE.BufferGeometry): Record<string, unknown> {
   const plain = new THREE.BufferGeometry();
   for (const [name, attr] of Object.entries(geo.attributes)) {
-    plain.setAttribute(name, attr as THREE.BufferAttribute);
+    if ('isInterleavedBufferAttribute' in attr) {
+      const packed = attr.data.array.slice(0, attr.count * attr.itemSize);
+      for (let index = 0; index < attr.count; index++) {
+        const offset = index * attr.data.stride + attr.offset;
+        for (let component = 0; component < attr.itemSize; component++) {
+          packed[index * attr.itemSize + component] = attr.data.array[offset + component];
+        }
+      }
+      plain.setAttribute(name, new THREE.BufferAttribute(packed, attr.itemSize, attr.normalized));
+    } else {
+      plain.setAttribute(name, attr);
+    }
   }
-  if (geo.index) plain.setIndex(geo.index.clone());
+  if (!geo.getAttribute('position')) throw new Error('Geometry has no positions.');
+  if (geo.index) plain.setIndex(geo.index);
+  for (const group of geo.groups) plain.addGroup(group.start, group.count, group.materialIndex);
   return plain.toJSON() as unknown as Record<string, unknown>;
 }
 
@@ -119,6 +135,7 @@ function serializeSceneObject(
 function deserializeSceneObject(
   p: PersistedSceneObject,
   warnings: string[],
+  strict: boolean,
 ): SceneObject {
   const obj: SceneObject = {
     id: p.id,
@@ -132,7 +149,19 @@ function deserializeSceneObject(
   };
   if (p.customGeometryJson) {
     try {
-      obj.customGeometry = new THREE.BufferGeometryLoader().parse(p.customGeometryJson);
+      if (strict) validateGeometryJson(p.customGeometryJson);
+      const geometry = new THREE.BufferGeometryLoader().parse(p.customGeometryJson);
+      const position = geometry.getAttribute('position');
+      if (!position || position.itemSize !== 3 || !position.count) throw new Error('Invalid mesh positions.');
+      for (let index = 0; index < position.count; index++) {
+        if (!Number.isFinite(position.getX(index)) || !Number.isFinite(position.getY(index))
+          || !Number.isFinite(position.getZ(index))) throw new Error('Invalid mesh vertex.');
+      }
+      if (geometry.index && !geometry.index.array.every(index =>
+        Number.isInteger(index) && index >= 0 && index < position.count)) {
+        throw new Error('Invalid mesh index.');
+      }
+      obj.customGeometry = geometry;
     } catch {
       warnings.push(`Geometry of "${p.name}" could not be restored; primitive shape was kept.`);
     }
@@ -153,8 +182,169 @@ function buildPayload(input: PersistInput, stripCustomGeometry: boolean) {
     bodyJoints: input.bodyJoints,
     parts: input.parts,
     customMaterials: input.customMaterials,
+    gearboxStudy: input.gearboxStudy,
   };
   return { payload, droppedGeometry };
+}
+
+export const MAX_PROJECT_FILE_BYTES = 20 * 1024 * 1024;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function validateGeometryJson(geometry: Record<string, unknown>) {
+  const { data } = geometry;
+  if (!isRecord(data) || !isRecord(data.attributes)) throw new Error('Invalid geometry data.');
+  const isAttribute = (value: unknown) => isRecord(value)
+    && Array.isArray(value.array)
+    && Number.isInteger(value.itemSize)
+    && Number(value.itemSize) >= 1 && Number(value.itemSize) <= 16
+    && value.array.length % Number(value.itemSize) === 0
+    && value.array.every(Number.isFinite)
+    && !value.isInterleavedBufferAttribute && !value.isInstancedBufferAttribute;
+
+  for (const [key, attribute] of Object.entries(data.attributes)) {
+    if (key in Object.prototype || !isAttribute(attribute)) throw new Error('Invalid geometry attribute.');
+  }
+  const position = data.attributes.position;
+  if (!isRecord(position) || position.itemSize !== 3 || !Array.isArray(position.array)
+    || position.array.length === 0) throw new Error('Invalid mesh positions.');
+  if (data.index !== undefined) {
+    if (!isRecord(data.index) || !Array.isArray(data.index.array)
+      || (data.index.type !== 'Uint16Array' && data.index.type !== 'Uint32Array')) {
+      throw new Error('Invalid geometry index.');
+    }
+    const vertexCount = position.array.length / 3;
+    const maxIndex = data.index.type === 'Uint16Array' ? 0xffff : 0xffffffff;
+    if (!data.index.array.every(index =>
+      Number.isInteger(index) && index >= 0 && index < vertexCount && index <= maxIndex)) {
+      throw new Error('Invalid geometry index.');
+    }
+  }
+  // The project codec emits plain attribute buffers and optional material groups.
+  if (data.morphAttributes !== undefined || data.drawcalls !== undefined || data.offsets !== undefined
+    || (data.groups !== undefined && (!Array.isArray(data.groups) || !data.groups.every(group =>
+      hasFields(group, [], ['start', 'count', 'materialIndex'])
+      && [group.start, group.count, group.materialIndex].every(Number.isInteger))))) {
+    throw new Error('Unsupported geometry metadata.');
+  }
+}
+
+function hasFields(
+  value: unknown,
+  strings: readonly string[],
+  numbers: readonly string[],
+): value is Record<string, unknown> {
+  return isRecord(value)
+    && strings.every(key => typeof value[key] === 'string')
+    && numbers.every(key => Number.isFinite(value[key]));
+}
+
+const coordinates = ['x', 'y', 'z'] as const;
+const furnitureTypes = ['table', 'chair', 'ladder', 'motor'];
+
+function validateRows(
+  rows: unknown,
+  field: string,
+  valid: (row: unknown) => boolean,
+  uniqueIds = false,
+) {
+  if (!Array.isArray(rows)) throw new Error(`Project field "${field}" must be an array.`);
+  const ids = new Set<string>();
+  rows.forEach((row, index) => {
+    if (!valid(row)) throw new Error(`Invalid project record at ${field}[${index}].`);
+    if (uniqueIds) {
+      if (!row.id || ids.has(row.id)) throw new Error(`Missing or duplicate ID at ${field}[${index}].`);
+      ids.add(row.id);
+    }
+  });
+}
+
+function decodeProject(raw: string, strict: boolean): LoadResult {
+  let value: unknown;
+  try {
+    value = JSON.parse(raw);
+  } catch {
+    throw new Error('Saved project was corrupted. Select a valid project JSON file.');
+  }
+  if (!isRecord(value)) throw new Error('Saved project was corrupted. Expected a project object.');
+  if (value.version !== PROJECT_SCHEMA_VERSION) {
+    const version = typeof value.version === 'number' ? `v${value.version}` : 'missing or invalid';
+    throw new Error(`Saved project schema ${version} unsupported. Use a version 1 project.`);
+  }
+
+  // Existing autosaves can omit empty collections. Portable files carry every collection.
+  const payload = strict ? value : {
+    project: null, members: [], bodyParts: [], bodyJoints: [], parts: [], customMaterials: [], ...value,
+  };
+  if (!Number.isFinite(payload.savedAt)) throw new Error('Invalid project save timestamp.');
+  const { project } = payload;
+  if (project !== null && !(hasFields(project, ['projectName', 'materialId', 'material'], ['loadKg'])
+    && typeof project.hasFurniture === 'boolean' && typeof project.aiImproved === 'boolean'
+    && (project.furnitureType === null || furnitureTypes.some(type => type === project.furnitureType)))) {
+    throw new Error('Invalid project properties.');
+  }
+  validateRows(payload.members, 'members', row =>
+    hasFields(row, ['id', 'name', 'kind', 'materialId', 'attachEnd'],
+      ['length', 'width', 'height', 'cx', 'cy', 'cz', 'rotY'])
+    && ['beam', 'rod', 'plate', 'block'].some(kind => kind === row.kind)
+    && ['start', 'end', 'top', 'side'].some(end => end === row.attachEnd)
+    && (row.attachTo === null || typeof row.attachTo === 'string'), true);
+  validateRows(payload.bodyParts, 'bodyParts', row =>
+    hasFields(row, ['id', 'name', 'type'], [])
+    && ['box', 'cylinder', 'plate', 'custom'].some(type => type === row.type)
+    && hasFields(row.position, [], coordinates) && hasFields(row.size, [], coordinates)
+    && (row.materialId === undefined || typeof row.materialId === 'string')
+    && (row.bendAngle === undefined || Number.isFinite(row.bendAngle))
+    && (row.bendAxis === undefined || coordinates.some(axis => axis === row.bendAxis))
+    && (row.customGeometryJson === undefined || isRecord(row.customGeometryJson))
+    && (row.droppedCustomGeometry === undefined || row.droppedCustomGeometry === true), true);
+  validateRows(payload.bodyJoints, 'bodyJoints', row =>
+    hasFields(row, ['id', 'partAId', 'partBId', 'type'], ['size'])
+    && hasFields(row.position, [], coordinates), true);
+  validateRows(payload.parts, 'parts', row =>
+    hasFields(row, ['name', 'status'], ['stress_MPa', 'yield_MPa', 'stressRatio'])
+    && (row.force_N === undefined || Number.isFinite(row.force_N))
+    && (row.material === undefined || typeof row.material === 'string'));
+  validateRows(payload.customMaterials, 'customMaterials', row =>
+    hasFields(row, ['id', 'name', 'color', 'category'], ['density', 'yieldStrength', 'restitution']), true);
+
+  if ('gearboxStudy' in payload && !isGearboxStudy(payload.gearboxStudy)) {
+    throw new Error('Invalid gearbox operating study or revision.');
+  }
+  const validated = payload as unknown as PersistedProjectV1;
+  const warnings: string[] = [];
+  const bodyParts = validated.bodyParts.map(part => deserializeSceneObject(part, warnings, strict));
+  if (strict && warnings.length) throw new Error(warnings.join(' '));
+  return { data: { ...validated, bodyParts }, warnings };
+}
+
+export function encodeProjectFile(input: PersistInput): string {
+  const { payload, droppedGeometry } = buildPayload(input, false);
+  if (droppedGeometry.length) throw new Error(`Could not save geometry for: ${droppedGeometry.join(', ')}.`);
+  const raw = JSON.stringify(payload);
+  if (new Blob([raw]).size > MAX_PROJECT_FILE_BYTES) throw new Error('Project files are limited to 20 MiB.');
+  return raw;
+}
+
+export function decodeProjectFile(raw: string): NonNullable<LoadResult['data']> {
+  if (new Blob([raw]).size > MAX_PROJECT_FILE_BYTES) throw new Error('Project files are limited to 20 MiB.');
+  return decodeProject(raw, true).data!;
+}
+
+/** Replace the recovery snapshot only after the complete file has been validated. */
+export function restoreProjectFile(raw: string): NonNullable<LoadResult['data']> {
+  const decoded = decodeProjectFile(raw);
+  // Old files can contain solver output with no recorded input revision.
+  const data = { ...decoded, savedAt: Date.now(), parts: [] };
+  const snapshot = encodeProjectFile(data);
+  try {
+    localStorage.setItem(STORAGE_KEY, snapshot);
+  } catch {
+    throw new Error('Could not store the project in this browser. Free storage and try again.');
+  }
+  return data;
 }
 
 export function persistProject(input: PersistInput): PersistResult {
@@ -209,21 +399,11 @@ export function loadPersistedProject(): LoadResult {
   }
   if (!raw) return { data: null, warnings };
 
-  let parsed: PersistedProjectV1;
   try {
-    parsed = JSON.parse(raw) as PersistedProjectV1;
-  } catch {
-    return { data: null, warnings: ['Saved project was corrupted and has been ignored.'] };
+    return decodeProject(raw, false);
+  } catch (error) {
+    return { data: null, warnings: [error instanceof Error ? error.message : 'Could not restore saved project.'] };
   }
-  if (parsed.version !== PROJECT_SCHEMA_VERSION) {
-    return { data: null, warnings: [`Saved project schema v${parsed.version} unsupported — starting fresh.`] };
-  }
-
-  const bodyParts = (parsed.bodyParts ?? []).map(p => deserializeSceneObject(p, warnings));
-  return {
-    data: { ...parsed, bodyParts },
-    warnings,
-  };
 }
 
 export function clearPersistedProject(): void {
