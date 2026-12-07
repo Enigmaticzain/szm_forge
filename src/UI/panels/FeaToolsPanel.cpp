@@ -5,7 +5,7 @@
 #include <cmath>
 
 void FeaToolsPanel::DrawRunAnalysis() {
-    ImGui::Text("Cantilever beam FEA");
+    ImGui::Text("Cantilever beam · CalculiX Tet4 FEA");
     ImGui::InputInt("Component ID##fea", &m_ComponentId);
     if (m_ComponentId < 0) {
         m_ComponentId = 0;
@@ -41,11 +41,13 @@ void FeaToolsPanel::DrawRunAnalysis() {
                 m_MeshPath[0] = '\0';
             }
             std::snprintf(m_ResultLog, sizeof(m_ResultLog),
-                "OK solver=%s mesh=%s\n"
+                "OK solver=%s source=%s nodes=%zu elements=%zu\n"
                 "max stress=%.2f MPa  disp=%.4f mm\n"
                 "stress ratio=%.1f%% %s",
                 m_LastResult.raw.value("engine_used", "?").c_str(),
-                m_LastResult.raw.value("mesh_engine", "none").c_str(),
+                m_LastResult.raw.value("mesh_source", "unknown").c_str(),
+                m_LastResult.raw.value("node_positions_m", nlohmann::json::array()).size(),
+                m_LastResult.raw.value("elements", nlohmann::json::array()).size(),
                 stressMpa, dispMm, ratio * 100.f,
                 danger ? "WARNING: near yield" : "safe");
         } else {
@@ -88,8 +90,8 @@ void FeaToolsPanel::Draw() {
 
     if (!m_BridgeOnline) {
         ImGui::TextWrapped(
-            "Runs mesh generation then CalculiX (or analytical fallback). "
-            "Install scipy/numpy; optional: apt install calculix-ccx.");
+            "Structural FEA requires CalculiX (ccx) in PATH. Solver absence and job failures "
+            "are reported explicitly; no analytical estimate is presented as a CalculiX result.");
         ImGui::End();
         return;
     }
@@ -97,16 +99,16 @@ void FeaToolsPanel::Draw() {
     auto status = SZM::BridgeClient::FetchStackStatus();
     if (status) {
         if (status->feaReady) {
-            ImGui::TextColored(ImVec4(0.2f, 0.85f, 0.45f, 1.f), "FEA ready (scipy + numpy)");
+            ImGui::TextColored(ImVec4(0.2f, 0.85f, 0.45f, 1.f), "FEA API ready");
         } else {
-            ImGui::TextColored(ImVec4(0.95f, 0.75f, 0.2f, 1.f), "FEA partial — pip install scipy numpy");
+            ImGui::TextColored(ImVec4(0.95f, 0.75f, 0.2f, 1.f), "FEA API not ready");
         }
         if (status->calculixAvailable) {
             ImGui::SameLine();
             ImGui::TextColored(ImVec4(0.2f, 0.85f, 0.45f, 1.f), "CalculiX available");
         } else {
             ImGui::SameLine();
-            ImGui::TextDisabled("(analytical solver fallback)");
+            ImGui::TextDisabled("(CalculiX ccx required; no fallback result)");
         }
     }
 

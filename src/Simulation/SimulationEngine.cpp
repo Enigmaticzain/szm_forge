@@ -7,10 +7,52 @@
 #include <iostream>
 #include <algorithm>
 #include <execution>
+#include <bit>
+#include <cmath>
+#include <map>
 
 namespace SZM {
 
 static std::atomic<int64_t> s_LastBridgeFailureNs{0};
+
+namespace {
+std::string CcxInputSignature(const SimulationComponent& component) {
+    const auto bits = [](float value) {
+        return std::to_string(std::bit_cast<uint32_t>(value));
+    };
+    return bits(component.appliedForce) + ":" + bits(component.area) + ":" +
+           bits(component.thickness) + ":" + bits(component.youngsModulus) + ":" +
+           bits(component.yieldStrength) + ":" + bits(component.density);
+}
+
+std::vector<std::array<uint32_t, 3>> ExtractBoundaryTriangles(
+    const std::vector<std::array<uint32_t, 4>>& elements)
+{
+    struct Face { std::array<uint32_t, 3> oriented{}; unsigned count = 0; };
+    std::map<std::array<uint32_t, 3>, Face> faces;
+    constexpr std::array<std::array<unsigned, 3>, 4> localFaces{{
+        {{0, 2, 1}}, {{0, 1, 3}}, {{1, 2, 3}}, {{2, 0, 3}}
+    }};
+    for (const auto& tetrahedron : elements) {
+        for (const auto& local : localFaces) {
+            std::array<uint32_t, 3> oriented{
+                tetrahedron[local[0]], tetrahedron[local[1]], tetrahedron[local[2]]
+            };
+            auto key = oriented;
+            std::sort(key.begin(), key.end());
+            auto& face = faces[key];
+            if (face.count++ == 0) face.oriented = oriented;
+        }
+    }
+    std::vector<std::array<uint32_t, 3>> surface;
+    surface.reserve(faces.size());
+    for (const auto& [key, face] : faces) {
+        (void)key;
+        if (face.count == 1) surface.push_back(face.oriented);
+    }
+    return surface;
+}
+} // namespace
 
 SimulationEngine::SimulationEngine()
     : m_Scheduler(std::make_unique<Scheduler>()),
@@ -74,7 +116,15 @@ void SimulationEngine::Tick(double deltaTime) {
     // Mechanics and thermal step — executed by the ECS system pipeline.
     // 1) Publish the latest user/UI inputs into the ECS components.
     for (const auto& compPtr : m_Components) {
-        SyncComponentToEcs(*compPtr);
+        auto& comp = *compPtr;
+        const bool hasCurrentFeaResult = comp.feaResultAvailable &&
+            m_CcxSuccessfulSignatures[comp.id] == CcxInputSignature(comp);
+        // The ECS structural system recomputes stress = force / area. Seed it
+        // only when no current CalculiX field supersedes the beam baseline.
+        if (comp.area > 0.0f && !hasCurrentFeaResult) {
+            comp.stress = comp.appliedForce / comp.area;
+        }
+        SyncComponentToEcs(comp);
     }
 
     // 2) Run the EnTT systems (transform hierarchy + structural/thermal).
@@ -82,17 +132,53 @@ void SimulationEngine::Tick(double deltaTime) {
         m_EcsScheduler->Update(*m_Scene, static_cast<float>(effectiveDelta));
     }
 
-    // 3) Copy the results back for the legacy component consumers (UI, API).
+    // 3) Copy the results back for the legacy component consumers (UI, API),
+    //    but never let the beam baseline overwrite a current field solution.
     for (const auto& compPtr : m_Components) {
-        SyncEcsToComponent(*compPtr);
+        auto& comp = *compPtr;
+        const bool hasCurrentFeaResult = comp.feaResultAvailable &&
+            m_CcxSuccessfulSignatures[comp.id] == CcxInputSignature(comp);
+        const float feaStress = comp.stress;
+        const float feaRatio = comp.stressRatio;
+        const float feaDisplacement = comp.maxDisplacement;
+
+        SyncEcsToComponent(comp);
+
+        if (hasCurrentFeaResult) {
+            comp.stress = feaStress;
+            comp.stressRatio = feaRatio;
+            comp.maxDisplacement = feaDisplacement;
+        }
     }
 
-    // Overlay marshaled CalculiX results after local baseline step
+    // Overlay marshaled CalculiX results only if they match current inputs.
+    // A load edit while a solver job is in flight must not publish stale data.
     for (const auto& upd : resultUpdates) {
         if (auto* c = GetComponent(upd.componentId)) {
-            c->stress      = upd.stress;
-            c->stressRatio = upd.stressRatio;
+            if (c->generation != upd.generation || CcxInputSignature(*c) != upd.inputSignature) {
+                continue;
+            }
+            c->stress = upd.stress;
+            c->maxDisplacement = upd.maxDisplacement;
+            c->stressRatio = std::clamp(upd.stressRatio, 0.0f, 1.0f);
             c->isDangerous = upd.isDangerous;
+            c->feaNodePositions = upd.nodePositions;
+            c->feaTet4Elements = upd.elements;
+            c->feaSurfaceTriangles = upd.surfaceTriangles;
+            c->nodalStressField = upd.nodalStress;
+            c->nodalDisplacementField = upd.nodalDisplacement;
+            c->feaResultAvailable = true;
+            c->feaSolver = upd.solver;
+            m_CcxSuccessfulSignatures[upd.componentId] = upd.inputSignature;
+
+            const auto entityIt = m_EntityByComponentId.find(upd.componentId);
+            if (m_Scene && entityIt != m_EntityByComponentId.end() &&
+                m_Scene->HasComponent<SceneGraph::PhysicsStateComponent>(entityIt->second)) {
+                auto& physics = m_Scene->GetComponent<SceneGraph::PhysicsStateComponent>(entityIt->second);
+                physics.stress = upd.stress;
+                physics.stressRatio = std::clamp(upd.stressRatio, 0.0f, 1.0f);
+                physics.isDangerous = upd.isDangerous;
+            }
         }
     }
 
@@ -109,7 +195,17 @@ void SimulationEngine::Tick(double deltaTime) {
     for (const auto& compPtr : m_Components) {
         auto& comp = *compPtr;
 
-        if (comp.appliedForce > 0.0f && !bridgeInCooldown) {
+        const std::string inputSignature = CcxInputSignature(comp);
+        const bool resultsAreCurrent = m_CcxSuccessfulSignatures[comp.id] == inputSignature;
+        if (!resultsAreCurrent) {
+            comp.feaResultAvailable = false;
+            comp.feaNodePositions.clear();
+            comp.feaTet4Elements.clear();
+            comp.feaSurfaceTriangles.clear();
+            comp.nodalStressField.clear();
+            comp.nodalDisplacementField.clear();
+        }
+        if (comp.appliedForce != 0.0f && !bridgeInCooldown && !resultsAreCurrent) {
             std::lock_guard<std::mutex> lock(m_CcxMutex);
             if (m_CcxThreads.find(comp.id) == m_CcxThreads.end()) {
                 jobsToDispatch.push_back(comp.id);
@@ -161,6 +257,14 @@ void SimulationEngine::Shutdown() {
         }
         m_Scheduler->Shutdown();
     }
+    if (m_Scene) {
+        for (const auto& [id, entity] : m_EntityByComponentId) {
+            (void)id;
+            m_Scene->DestroyEntity(entity);
+        }
+    }
+    m_EntityByComponentId.clear();
+    m_CcxSuccessfulSignatures.clear();
     m_Components.clear();
     m_NextComponentId = 1;
     m_IsInitialized = false;
@@ -170,6 +274,7 @@ void SimulationEngine::Shutdown() {
 uint32_t SimulationEngine::AddComponent(const std::string& name) {
     auto comp = std::make_unique<SimulationComponent>();
     comp->id = m_NextComponentId;
+    comp->generation = m_NextComponentGeneration++;
     comp->name = name;
     if (m_Scheduler && m_Scheduler->GetCouplingManager()) {
         m_Scheduler->GetCouplingManager()->RegisterComponent(comp.get());
@@ -177,6 +282,7 @@ uint32_t SimulationEngine::AddComponent(const std::string& name) {
 
     SimulationComponent* raw = comp.get();
     m_Components.push_back(std::move(comp));
+    const uint32_t componentId = raw->id;
 
     // Mirror the component into the ECS scene graph and keep the link.
     if (m_Scene) {
@@ -203,10 +309,10 @@ uint32_t SimulationEngine::AddComponent(const std::string& name) {
         m_EntityByComponentId[raw->id] = entity;
         SyncComponentToEcs(*raw);
     }
-    
-    std::cout << "[SZM Simulation] Added component: " << name 
-              << " (ID: " << m_NextComponentId << ")\n";
-    
+
+    std::cout << "[SZM Simulation] Added component: " << name
+              << " (ID: " << componentId << ")\n";
+
     return m_NextComponentId++;
 }
 
@@ -237,7 +343,7 @@ void SimulationEngine::RemoveComponent(uint32_t id) {
             }
             m_EntityByComponentId.erase(linked);
         }
-
+        m_CcxSuccessfulSignatures.erase(id);
         std::cout << "[SZM Simulation] Removed component ID: " << id << "\n";
         m_Components.erase(it);
     }
@@ -247,6 +353,7 @@ void SimulationEngine::ClearAllComponents() {
     if (m_Scheduler && m_Scheduler->GetCouplingManager()) {
         m_Scheduler->GetCouplingManager()->ClearComponents();
     }
+    m_CcxSuccessfulSignatures.clear();
     m_Components.clear();
     m_EntityByComponentId.clear();
     if (m_Scene) {
@@ -284,6 +391,7 @@ bool SimulationEngine::SetComponentMaterial(uint32_t id, const std::string& mate
     comp->materialId = material->id;
     comp->materialName = material->name;
     comp->density = static_cast<float>(material->density);
+    comp->youngsModulus = static_cast<float>(material->youngsModulus * 1.0e9);
     comp->yieldStrength = static_cast<float>(material->yieldStrength * 1.0e6);
     comp->thermalConductivity = static_cast<float>(material->thermalConductivity);
     SyncComponentToEcs(*comp);
@@ -296,23 +404,30 @@ bool SimulationEngine::SetComponentGeometry(uint32_t id, float area, float thick
         return false;
     }
 
-    comp->area = std::max(area, 1.0e-6f);
-    comp->thickness = std::max(thickness, 1.0e-4f);
+    if (!std::isfinite(area) || !std::isfinite(thickness) || area <= 0.0f || thickness <= 0.0f) {
+        return false;
+    }
+    comp->area = area;
+    comp->thickness = thickness;
     SyncComponentToEcs(*comp);
     return true;
 }
 
 void SimulationEngine::SetForce(uint32_t id, float force) {
-    if (auto* comp = GetComponent(id)) {
-        comp->appliedForce = force;
-        SyncComponentToEcs(*comp);
+    if (std::isfinite(force)) {
+        if (auto* comp = GetComponent(id)) {
+            comp->appliedForce = force;
+            SyncComponentToEcs(*comp);
+        }
     }
 }
 
 void SimulationEngine::SetHeatInput(uint32_t id, float heat) {
-    if (auto* comp = GetComponent(id)) {
-        comp->heatInput = heat;
-        SyncComponentToEcs(*comp);
+    if (std::isfinite(heat)) {
+        if (auto* comp = GetComponent(id)) {
+            comp->heatInput = heat;
+            SyncComponentToEcs(*comp);
+        }
     }
 }
 
@@ -327,24 +442,28 @@ void SimulationEngine::DispatchCalculiXJob(uint32_t componentId) {
     const float force    = comp->appliedForce;
     const float area     = comp->area;
     const float thick    = comp->thickness;
-    const float E        = 210e9f; // default; override from material if available
+    const float E        = comp->youngsModulus;
     const float yld      = comp->yieldStrength;
     const float rho      = comp->density;
     const uint32_t cid   = componentId;
+    const uint64_t generation = comp->generation;
     const float fallbackStress = comp->stress;
     const float fallbackRatio  = comp->stressRatio;
     const bool  fallbackDanger = comp->isDangerous;
+    const std::string inputSignature = CcxInputSignature(*comp);
 
     std::lock_guard<std::mutex> lock(m_CcxMutex);
     if (m_ShuttingDown || m_CcxThreads.find(cid) != m_CcxThreads.end()) {
         return;
     }
 
-    m_CcxThreads[cid] = std::thread([this, cid, force, area, thick, E, yld, rho, fallbackStress, fallbackRatio, fallbackDanger]() {
+    m_CcxThreads[cid] = std::thread([this, cid, generation, force, area, thick, E, yld, rho, fallbackStress, fallbackRatio, fallbackDanger, inputSignature]() {
         try {
             httplib::Client cli("127.0.0.1", 8003);
             cli.set_connection_timeout(2);
-            cli.set_read_timeout(15);
+            // CalculiX jobs are bounded at 120s on the bridge; allow headroom
+            // so the client does not abandon a valid solve before that timeout.
+            cli.set_read_timeout(180);
 
             nlohmann::json body = {
                 {"component_id",      cid},
@@ -363,9 +482,87 @@ void SimulationEngine::DispatchCalculiXJob(uint32_t componentId) {
                     if (j.value("status", "") == "success") {
                         CcxResultUpdate update;
                         update.componentId = cid;
-                        update.stress      = j.value("max_stress_pa", fallbackStress);
-                        update.stressRatio = j.value("stress_ratio",  fallbackRatio);
-                        update.isDangerous = j.value("is_dangerous",  fallbackDanger);
+                        update.generation = generation;
+                        update.stress = j.value("max_stress_pa", fallbackStress);
+                        update.maxDisplacement = j.value("max_displacement_m", 0.0f);
+                        update.stressRatio = j.value("stress_ratio", fallbackRatio);
+                        update.isDangerous = j.value("is_dangerous", fallbackDanger);
+                        update.inputSignature = inputSignature;
+                        update.solver = j.value("engine_used", "CalculiX");
+
+                        const auto positionsIt = j.find("node_positions_m");
+                        if (positionsIt != j.end() && positionsIt->is_array()) {
+                            for (const auto& row : *positionsIt) {
+                                if (!row.is_array() || row.size() != 3 ||
+                                    !row[0].is_number() || !row[1].is_number() || !row[2].is_number()) {
+                                    continue;
+                                }
+                                const double x = row[0].get<double>();
+                                const double y = row[1].get<double>();
+                                const double z = row[2].get<double>();
+                                if (std::isfinite(x) && std::isfinite(y) && std::isfinite(z)) {
+                                    update.nodePositions.emplace_back(x, y, z);
+                                }
+                            }
+                        }
+                        const auto elementsIt = j.find("elements");
+                        if (elementsIt != j.end() && elementsIt->is_array()) {
+                            for (const auto& row : *elementsIt) {
+                                if (!row.is_array() || row.size() != 4) continue;
+                                std::array<uint32_t, 4> element{};
+                                bool indicesValid = true;
+                                for (size_t i = 0; i < 4; ++i) {
+                                    if (!row[i].is_number_integer()) {
+                                        indicesValid = false;
+                                        break;
+                                    }
+                                    const auto index = row[i].get<int64_t>();
+                                    if (index < 0 || static_cast<uint64_t>(index) >= update.nodePositions.size()) {
+                                        indicesValid = false;
+                                        break;
+                                    }
+                                    element[i] = static_cast<uint32_t>(index);
+                                }
+                                if (indicesValid) update.elements.push_back(element);
+                            }
+                        }
+
+                        const auto stressIt = j.find("node_stresses_pa");
+                        if (stressIt != j.end() && stressIt->is_array()) {
+                            for (const auto& value : *stressIt) {
+                                if (!value.is_number()) continue;
+                                const double stressValue = value.get<double>();
+                                if (std::isfinite(stressValue)) {
+                                    update.nodalStress.push_back(static_cast<float>(stressValue));
+                                }
+                            }
+                        }
+                        const auto displacementIt = j.find("nodal_displacements_m");
+                        if (displacementIt != j.end() && displacementIt->is_array()) {
+                            for (const auto& row : *displacementIt) {
+                                if (!row.is_array() || row.size() != 3 ||
+                                    !row[0].is_number() || !row[1].is_number() || !row[2].is_number()) {
+                                    continue;
+                                }
+                                const double dx = row[0].get<double>();
+                                const double dy = row[1].get<double>();
+                                const double dz = row[2].get<double>();
+                                if (std::isfinite(dx) && std::isfinite(dy) && std::isfinite(dz)) {
+                                    update.nodalDisplacement.emplace_back(dx, dy, dz);
+                                }
+                            }
+                        }
+
+                        if (update.nodePositions.empty() ||
+                            update.nodalStress.size() != update.nodePositions.size() ||
+                            update.nodalDisplacement.size() != update.nodePositions.size()) {
+                            update.nodePositions.clear();
+                            update.elements.clear();
+                            update.nodalStress.clear();
+                            update.nodalDisplacement.clear();
+                        } else {
+                            update.surfaceTriangles = ExtractBoundaryTriangles(update.elements);
+                        }
 
                         std::cout << "[CalculiX] Component " << cid
                                   << " stress=" << update.stress << " Pa"
