@@ -29,6 +29,7 @@ test.describe('Furniture Workshop Workflow', () => {
       return raw ? JSON.parse(raw) : null;
     });
     expect(savedProject?.members?.length).toBeGreaterThan(0);
+    expect(savedProject.parts).toEqual([]); // Authored geometry, not cached solver results, is persisted.
 
     await page.reload();
     await page.getByRole('button', { name: 'CREATION MODULES' }).click();

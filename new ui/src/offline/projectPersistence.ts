@@ -45,7 +45,7 @@ export interface PersistedProjectV1 {
   members: StructuralMember[];
   bodyParts: PersistedSceneObject[];
   bodyJoints: Joint[];
-  /** Last solver output so analysis panels show the last run immediately. */
+  /** Legacy v1 field; current project writes leave it empty and never trust cached solver rows. */
   parts: FurniturePart[];
   customMaterials: CustomMaterial[];
   gearboxStudy?: GearboxStudy;

@@ -2,10 +2,11 @@
 
 **Physics-Driven Engineering Platform — C++20**
 
-**STATUS: Phase 1 Demo Ready — AI Integrated**
+**Status: active engineering prototype; not a certified simulation or production design tool.**
 
-**VISION:** Build machines like LEGO + simulate real physics + predict failures
-**THIS PHASE:** Working stress and thermal safety simulation + autonomous AI assistant
+SZM Forge aims to combine CAD, mechanical construction, validated physics, engineering AI and digital twins in a unified project workflow. The integrated baseline is documented in [the integration report](docs/reports/INTEGRATED_BASELINE_REPORT.md); verify its exact commit and CI evidence before treating a capability as ready.
+
+Contributors and agents: read [AGENTS.md](AGENTS.md), the [validation guide](docs/development/VALIDATION_AND_HANDOFF.md), [roadmap](agent_plans/roadmap_2026-12-06/plan.md) and [feature registry](agent_plans/roadmap_2026-12-06/FEATURE_REGISTRY.md). Unsupported or unvalidated functionality must be clearly identified.
 
 ---
 
@@ -116,7 +117,9 @@ ai_service/
 
 ---
 
-## Module Status — v0.3.0
+## Historical module inventory — v0.3.0
+
+This historical inventory is not current validation evidence. Consult the feature registry and test reports.
 
 | ID  | Module                    | Domain        | Status      | Library                   | v    |
 |-----|---------------------------|---------------|-------------|---------------------------|------|

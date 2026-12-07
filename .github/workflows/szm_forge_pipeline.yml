@@ -15,7 +15,7 @@ jobs:
       - name: Install Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake g++ libcurl4-openssl-dev
+          sudo apt-get install -y cmake g++ libcurl4-openssl-dev libglm-dev libeigen3-dev libx11-dev
       - name: Configure CMake
         run: cmake -B build -S .
       - name: Build
@@ -35,7 +35,7 @@ jobs:
         run: |
           PYTHONPATH=. python3 -m pip install --upgrade pip
           if [ -f requirements.txt ]; then PYTHONPATH=. python3 -m pip install -r requirements.txt; fi
-          PYTHONPATH=. python3 -m pip install pytest pytest-cov fastapi uvicorn pydantic
+          PYTHONPATH=. python3 -m pip install pytest pytest-cov fastapi uvicorn pydantic 'httpx>=0.27,<0.28' requests
       - name: Syntax Check
         working-directory: ai_service
         run: |
@@ -55,7 +55,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - name: Install Dependencies
         working-directory: "new ui"
         run: npm ci

@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "git rev-parse --git-dir >/dev/null 2>&1 && code-review-graph update --skip-flows --repo \"/mnt/D/projects/szm_forge\" || true",
+            "command": "repo=\"$(git rev-parse --show-toplevel 2>/dev/null)\" && command -v code-review-graph >/dev/null 2>&1 && code-review-graph update --skip-flows --repo \"$repo\" || echo 'Code Review Graph unavailable; use targeted inspection.'",
             "timeout": 30
           }
         ]
@@ -18,7 +18,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "git rev-parse --git-dir >/dev/null 2>&1 && code-review-graph status --repo \"/mnt/D/projects/szm_forge\" || echo 'Not a git repo, skipping'",
+            "command": "repo=\"$(git rev-parse --show-toplevel 2>/dev/null)\" && command -v code-review-graph >/dev/null 2>&1 && code-review-graph status --repo \"$repo\" || echo 'Code Review Graph unavailable; use targeted inspection.'",
             "timeout": 10
           }
         ]

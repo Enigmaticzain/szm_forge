@@ -1,11 +1,24 @@
+# SZM Forge — agent working agreement
+
+Read this file before changing code. The roadmap and evidence, not old marketing claims or file names, define scope.
+
+- Start by recording branch, HEAD, `git status --short`, worktrees and relevant remote refs. Do not assume a clean worktree. Use an isolated branch/worktree per task and coordinate ownership of shared files. Never reset, clean, stash, delete branches, remove index locks, force push, or stage all files to resolve another agent's changes.
+- Do not execute historical `force_push.sh` or `push.sh`: they can remove Git locks, stage unrelated work or change global Git identity. Stage explicit paths only. Preserve all work, commit with a scoped message, and report exact SHA.
+- Read [execution protocol](agent_plans/roadmap_2026-12-06/AGENT_EXECUTION_PROTOCOL.md), [architecture contract](agent_plans/roadmap_2026-12-06/ARCHITECTURE_CONTRACT.md), [validation framework](agent_plans/roadmap_2026-12-06/VALIDATION_FRAMEWORK.md), [resource budget](agent_plans/roadmap_2026-12-06/RESOURCE_BUDGET.md) and [feature registry](agent_plans/roadmap_2026-12-06/FEATURE_REGISTRY.md). If a branch lacks these files, report that and consult the current main/roadmap rather than inventing requirements.
+- Prefer Code Review Graph when installed and current; verify its findings against source. If unavailable, use targeted source inspection, symbol search and Git history. Never block solely on missing optional tools or absolute paths from another machine.
+- Active surfaces: root CMake and `src/` native application; `new ui/` React desktop frontend; `webui/` separate dashboard and backend; `ai_service/` and `cad_service/` Python services. Verify actual entrypoints and ownership before edits. Do not assume reference projects, old snapshots or generated files are dead code.
+- Run narrowly scoped tests during editing; before promotion run the relevant CI matrix, actual UI workflow, persistence round trip and numerical benchmarks for changed capabilities. See [validation and handoff guide](docs/development/VALIDATION_AND_HANDOFF.md). Keep unavailable capabilities explicit, never present estimates as validated engineering output.
+- Keep heavy downloads, model training and paid compute opt-in. Never commit credentials, machine-local paths, generated bundles, personal logs or unreviewed third-party assets. Preserve licenses and attribution.
+- End with changed paths, commands and exit results, expected vs observed behavior, missing dependencies/skips, known gaps, exact commit and PR, and next owner. A pushed commit is not a passed gate. Only the integration owner promotes a tested candidate into main.
+
+## Historical AI reference (not a capability guarantee)
+
+The following existing notes describe intended interfaces and examples. They do not certify the implementation, autonomy, safety, or training results. Verify source and tests before use. Do not enable observation, learning from private user data or automatic code integration without explicit authorization.
+
 <!-- code-review-graph MCP tools -->
 ## MCP Tools: code-review-graph
 
-**IMPORTANT: This project has a knowledge graph. ALWAYS use the
-code-review-graph MCP tools BEFORE using Grep/Glob/Read to explore
-the codebase.** The graph is faster, cheaper (fewer tokens), and gives
-you structural context (callers, dependents, test coverage) that file
-scanning cannot.
+Use Code Review Graph MCP first when available and current. If unavailable or stale, record the limitation and use targeted source reads and search.
 
 ### When to use graph tools FIRST
 
@@ -32,7 +45,7 @@ Fall back to Grep/Glob/Read **only** when the graph doesn't cover what you need.
 
 ### Workflow
 
-1. The graph auto-updates on file changes (via hooks).
+1. Verify the graph index and hooks are active before relying on it.
 2. Use `detect_changes` for code review.
 3. Use `get_affected_flows` to understand impact.
 4. Use `query_graph` pattern="tests_for" to check coverage.
@@ -154,3 +167,4 @@ assistant.Shutdown();
 ## Agent resource sharing and quota-aware handoffs
 
 For development-agent quota management, free/included cloud compute and cross-agent continuation, follow [the resource-sharing guide](docs/agent-resource-sharing/README.md) and the `forge-agent-resource-sharing` skill. Keep tasks in disjoint worktrees, use existing CI for verification, and hand off via `python3 scripts/agent_handoff.py --task TASK-ID` before switching agents. Never buy credits, bypass provider limits, upload credentials or silently use paid APIs. Treat external compute access as unverified until the owner confirms entitlement and executes a smoke test. Preserve Plan 00 changes and do not merge infrastructure without review.
+

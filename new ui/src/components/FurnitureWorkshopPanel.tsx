@@ -229,7 +229,7 @@ export const FurnitureWorkshopPanel: React.FC<FurnitureWorkshopPanelProps> = ({ 
           {limits.slice(0, 4).map(row => (
             <div key={row.loadKg} className="flex justify-between text-[8px] font-mono">
               <span>{row.loadKg} kg</span>
-              <span className={statusColor(row.status)}>{row.worstUtilization.toFixed(0)}%</span>
+              <span className={statusColor(row.status)}>{(row.worstUtilization * 100).toFixed(0)}%</span>
             </div>
           ))}
         </div>

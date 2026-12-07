@@ -1,12 +1,5 @@
-#!/bin/bash
-git config --global user.email "bot@szm-forge.local"
-git config --global user.name "SZM Forge Bot"
-git add "new ui/src/components/CircuitDesigner.tsx"
-git add "new ui/src/components/ProjectHierarchy.tsx"
-git add "new ui/src/store/ProjectContext.tsx"
-git add "new ui/src/workshop/furnitureEngine.ts"
-git add "new ui/demo.cjs"
-git add "new ui/package.json"
-git add "new ui/package-lock.json"
-git commit -m "feat: Integrated custom motor builder and Project Hierarchy syncing"
-git push
+#!/usr/bin/env bash
+# Deprecated unsafe historical helper; retained as a fail-closed entry point.
+set -euo pipefail
+printf '%s\n' 'This legacy helper is disabled. It must not mutate Git state.' 'Follow AGENTS.md: inspect the worktree, stage explicit paths, commit on your own branch, and open a reviewed PR.' >&2
+exit 2
