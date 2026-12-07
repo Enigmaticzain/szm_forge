@@ -19,7 +19,7 @@ jobs:
       - name: Install distribution solvers
         run: |
           sudo apt-get update
-          sudo apt-get install -y gmsh calculix-ccx ngspice
+          sudo apt-get install -y gmsh=4.12.1+ds1-1.1build2 calculix-ccx=2.21-1 ngspice=42+ds-3build1
           dpkg-query -W gmsh calculix-ccx ngspice | tee packages.txt
           echo "::notice title=Solver package versions::$(tr '\n' ';' < packages.txt)"
       - name: Parser and negative controls

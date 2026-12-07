@@ -84,7 +84,8 @@ def verify(name, exe, work):
         value = force_from_dat((work / 'tension.dat').read_text())
         expected, tolerance, metric = 2e8, 0.01, 'total x reaction N on loaded face'
     else:
-        version = run([exe, '--version'], work).strip().splitlines()[0]
+        version_output = run([exe, '--version'], work)
+        version = next((line.strip() for line in version_output.splitlines() if 'ngspice' in line.lower()), version_output.strip())
         output = run([exe, '-b', str(FIXTURES / 'divider.cir')], work)
         value = voltage_from_output(output)
         expected, tolerance, metric = 20/3, 1e-5, 'output voltage V'
