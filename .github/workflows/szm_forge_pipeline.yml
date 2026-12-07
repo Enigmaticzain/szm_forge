@@ -15,7 +15,7 @@ jobs:
       - name: Install Dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake g++ libcurl4-openssl-dev
+          sudo apt-get install -y cmake g++ libcurl4-openssl-dev libglm-dev libeigen3-dev libx11-dev
       - name: Configure CMake
         run: cmake -B build -S .
       - name: Build
@@ -55,7 +55,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - name: Install Dependencies
         working-directory: "new ui"
         run: npm ci

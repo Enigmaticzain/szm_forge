@@ -14,9 +14,15 @@ test.describe('Furniture Workshop Workflow', () => {
     await page.getByRole('button', { name: /2\. BUILD/i }).click();
     await page.getByRole('button', { name: /3\. APPLY LOAD/i }).click();
     await page.getByRole('button', { name: /4\. LIMITS/i }).click();
-    await page.getByRole('button', { name: /5\. AI IMPROVE/i }).click();
+    const limitSweep = page.getByText('Limit sweep', { exact: true });
+    await expect(limitSweep).toBeVisible();
 
-    await expect(page.locator('text=Limit sweep').first()).toBeVisible();
+    await page.getByRole('button', { name: /5\. AI IMPROVE/i }).click();
+    await expect(page.getByTestId('ai-insight')).toBeVisible();
+    // An improvement may change material; old sweep rows must not survive.
+    await expect(limitSweep).toHaveCount(0);
+    await page.getByRole('button', { name: /4\. LIMITS/i }).click();
+    await expect(limitSweep).toBeVisible();
     await expect(page.getByText('Rail-Left')).toBeVisible();
 
     await expect.poll(() => page.evaluate(() => {
