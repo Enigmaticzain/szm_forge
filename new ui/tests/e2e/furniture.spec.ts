@@ -27,23 +27,33 @@ test.describe('Furniture Workshop Workflow', () => {
 
     await expect.poll(() => page.evaluate(() => {
       const raw = localStorage.getItem('szm_forge_project_v1');
-      return raw ? JSON.parse(raw).project?.furnitureType : null;
-    })).toBe('ladder');
+      const saved = raw ? JSON.parse(raw) : null;
+      return saved?.project?.furnitureType === 'ladder'
+        && saved?.project?.aiImproved === true
+        && saved?.members?.some((member: { name: string }) => member.name === 'Rail-Left');
+    })).toBe(true);
 
     const savedProject = await page.evaluate(() => {
       const raw = localStorage.getItem('szm_forge_project_v1');
       return raw ? JSON.parse(raw) : null;
     });
-    expect(savedProject?.parts?.length).toBeGreaterThan(0);
+    expect(savedProject.members.length).toBeGreaterThan(0);
+    expect(savedProject.parts).toEqual([]); // Never persist unversioned solver output.
 
     await page.reload();
     await page.getByRole('button', { name: 'CREATION MODULES' }).click();
     await page.getByRole('button', { name: 'MECHANICAL', exact: true }).click();
     await expect(page.getByText(/Restored saved project/)).toBeVisible();
+    await expect(page.getByText('Analysis results are not saved. Apply load to recalculate.')).toBeVisible();
+    await page.getByRole('button', { name: /3\. APPLY LOAD/i }).click();
     await expect(page.getByText('Rail-Left')).toBeVisible();
     await expect.poll(() => page.evaluate(() => {
       const raw = localStorage.getItem('szm_forge_project_v1');
       return raw ? JSON.parse(raw).project?.projectName : null;
     })).toBe(savedProject.project.projectName);
+    await expect.poll(() => page.evaluate(() => {
+      const raw = localStorage.getItem('szm_forge_project_v1');
+      return raw ? JSON.parse(raw).members : null;
+    })).toEqual(savedProject.members);
   });
 });
