@@ -3,6 +3,7 @@
 Plan: [`../files/Plan_02_CAD_and_Parametric_Geometry.md`](../files/Plan_02_CAD_and_Parametric_Geometry.md)
 Kernel decision record: [`cad_kernel_spike.json`](cad_kernel_spike.json)
 Verification record: [`CAD_VERIFICATION_2026-12-07.md`](CAD_VERIFICATION_2026-12-07.md)
+Completion report: [`PLAN_02_COMPLETION_REPORT.md`](PLAN_02_COMPLETION_REPORT.md)
 
 Legend: **Done** = implemented and covered by reproducible tests/benchmarks;
 **Partial** = part of the work package is done, the rest is named explicitly;

@@ -1,7 +1,7 @@
 {
   "benchmark": "CAD-01",
   "plan": "agent_plans/roadmap_2026-12-06/files/Plan_02_CAD_and_Parametric_Geometry.md",
-  "timestamp_utc": "2026-12-07T13:57:06Z",
+  "timestamp_utc": "2026-12-07T14:06:44Z",
   "host": {
     "python": "3.11.2",
     "platform": "linux"
@@ -33,7 +33,7 @@
       "tolerance": "relative 1e-8",
       "id": "CAD-01.box",
       "description": "Box volume, area, centroid and centroidal inertia",
-      "duration_ms": 1.578
+      "duration_ms": 1.696
     },
     {
       "measured": {
@@ -55,7 +55,7 @@
       "tolerance": "relative 1e-8",
       "id": "CAD-01.curved",
       "description": "Cylinder, sphere, torus and cone analytic properties",
-      "duration_ms": 1.789
+      "duration_ms": 3.306
     },
     {
       "measured": {
@@ -72,7 +72,7 @@
       "tolerance": "relative 1e-9 (both solids share the origin, so a quarter of the cylinder intersects the box)",
       "id": "CAD-01.booleans",
       "description": "Cut/fuse/common volume identities on exact B-Rep",
-      "duration_ms": 45.785
+      "duration_ms": 51.905
     },
     {
       "fixture": "plate_with_hole.step",
@@ -84,12 +84,12 @@
       "tolerance": "relative 1e-8 (OCCT analytic integration)",
       "id": "CAD-01.step_fixture",
       "description": "STEP fixture import matches analytic mass properties",
-      "duration_ms": 19.266
+      "duration_ms": 51.22
     },
     {
       "status": "passed",
       "input": "/home/user/szm_forge/ai_service/tests/fixtures/cad/plate_with_hole.step",
-      "output": "/tmp/tmpru5d0hew/roundtrip.step",
+      "output": "/tmp/tmpvv5rohcb/roundtrip.step",
       "volume_relative_error": 0.0,
       "area_relative_error": 0.0,
       "centroid_shift_mm": 0.0,
@@ -109,7 +109,7 @@
       "tolerance": "volume/area relative 1e-9, centroid shift <= 1e-6 mm",
       "id": "CAD-01.step_round_trip",
       "description": "STEP export/import preserves exact geometry",
-      "duration_ms": 34.046
+      "duration_ms": 37.179
     },
     {
       "triangle_count": 44,
@@ -119,7 +119,7 @@
       "tolerance": "mesh volume within 0.1% of B-Rep; one group per B-Rep face",
       "id": "CAD-01.tessellation",
       "description": "Display mesh tracks the B-Rep volume",
-      "duration_ms": 20.86
+      "duration_ms": 19.769
     },
     {
       "recompute_status": "ok",
@@ -131,7 +131,7 @@
       "tolerance": "volume relative 1e-9, no face created/removed",
       "id": "CAD-01.feature_edit",
       "description": "Driving-dimension edit preserves topology identity",
-      "duration_ms": 20.997
+      "duration_ms": 19.692
     },
     {
       "valid": false,
@@ -143,7 +143,7 @@
       "tolerance": "exact (profile must be rejected)",
       "id": "CAD-01.invalid_profile",
       "description": "Open profile fails with an actionable diagnostic",
-      "duration_ms": 0.068
+      "duration_ms": 0.064
     },
     {
       "status": "fully_constrained",
@@ -153,7 +153,7 @@
       "tolerance": "residual <= 1e-9, DOF == 0",
       "id": "CAD-01.constraints",
       "description": "Sketch constraint solver DOF accounting",
-      "duration_ms": 0.573
+      "duration_ms": 19.901
     }
   ],
   "status": "passed",
@@ -167,6 +167,6 @@
     "total": 9,
     "passed": 9,
     "failed": [],
-    "duration_s": 1.009
+    "duration_s": 1.355
   }
 }
