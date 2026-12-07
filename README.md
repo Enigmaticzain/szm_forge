@@ -2,10 +2,11 @@
 
 **Physics-Driven Engineering Platform — C++20**
 
-**STATUS: Phase 1 Demo Ready — AI Integrated**
+**Status: active engineering prototype; not a certified simulation or production design tool.**
 
-**VISION:** Build machines like LEGO + simulate real physics + predict failures
-**THIS PHASE:** Working stress and thermal safety simulation + autonomous AI assistant
+SZM Forge aims to combine parametric geometry, mechanical construction, validated physics, engineering AI and digital twins in one project workflow. The repository contains active implementations alongside historical experiments; their presence alone does not establish working or validated capability. Unsupported engineering models must return explicit errors rather than fabricated results.
+
+Start with the [roadmap](agent_plans/roadmap_2026-12-06/plan.md), [feature evidence registry](agent_plans/roadmap_2026-12-06/FEATURE_REGISTRY.md) and [validation framework](agent_plans/roadmap_2026-12-06/VALIDATION_FRAMEWORK.md). Contributors and coding agents should read [AGENTS.md](AGENTS.md) and the [development validation guide](docs/development/VALIDATION_AND_HANDOFF.md). Check the exact branch and commit's CI results before asserting readiness.
 
 ---
 
@@ -92,7 +93,9 @@ szm_forge/
 
 ---
 
-## Module Status — v0.3.0
+## Historical module inventory — v0.3.0
+
+This inventory is retained for reference, not as current validation evidence. Use the feature evidence registry and exact test reports for present capability status.
 
 | ID  | Module                    | Domain        | Status      | Library                   | v    |
 |-----|---------------------------|---------------|-------------|---------------------------|------|
