@@ -559,14 +559,12 @@ class SZMForgeAIService:
         }
 
 # Legacy AIService (kept for backward compatibility)
+class AIModelUnavailableError(RuntimeError):
+    """Raised when a legacy prediction capability has no validated model."""
+
+
 class AIService:
-    """
-    Legacy PyTorch-based AI/ML service for engineering analysis
-    - Material property estimation (neural network)
-    - Design space exploration (genetic algorithm)
-    - Failure prediction (random forest / neural network)
-    - Multi-objective optimization (Pareto front)
-    """
+    """Compatibility holder for legacy routes with no validated model backends."""
     
     def __init__(self):
         self.models = {}
@@ -575,100 +573,26 @@ class AIService:
         self._load_models()
         
     def _load_models(self):
-        """Load pre-trained PyTorch models"""
-        # TODO: Load trained models from checkpoints
-        logger.info("Loading pre-trained models...")
-        # self.material_estimator = torch.load("models/material_estimator.pth")
-        # self.failure_predictor = torch.load("models/failure_predictor.pth")
-        # self.material_estimator = torch.load("models/material_estimator.pth")
-        # self.failure_predictor = torch.load("models/failure_predictor.pth")
+        """No validated legacy checkpoints are currently configured."""
+        logger.info("Legacy prediction models unavailable: no validated checkpoints configured")
         
     def estimate_material_properties(self, request: MaterialEstimationRequest) -> Dict:
-        """
-        Use neural network to estimate unknown material properties
-        Given known properties, predict others
-        """
-        logger.info(f"Estimating properties for {len(request.unknown_properties)} properties")
-        
-        # Normalize inputs
-        known_vec = np.array([request.known_properties.get(k, 0) for k in sorted(request.known_properties.keys())])
-        
-        # TODO: Run through neural network
-        # predictions = self.material_estimator(torch.tensor(known_vec, dtype=torch.float32))
-        
-        predictions = {
-            prop: float(np.random.normal(100, 10))  # Placeholder
-            for prop in request.unknown_properties
-        }
-        
-        return {
-            "status": "success",
-            "estimations": predictions,
-            "confidence": 0.85,
-            "material_category": request.material_category
-        }
+        """Report unavailable until a trained and validated model is configured."""
+        raise AIModelUnavailableError(
+            "Material-property estimation is unavailable: no trained and validated model is loaded."
+        )
     
     def predict_failure(self, request: FailurePredictionRequest) -> Dict:
-        """
-        Predict likelihood of component failure under load cases
-        Returns failure probability and failure modes
-        """
-        logger.info(f"Predicting failure for component {request.component_id}")
-        
-        # TODO: Prepare features from load cases and material properties
-        # Combine: stress state, strain state, temperature, material properties
-        # features = self._prepare_features(request)
-        
-        # TODO: Run through failure predictor model
-        # failure_prob = self.failure_predictor(features)
-        
-        failure_prediction = {
-            "component_id": request.component_id,
-            "failure_probability": 0.12,  # Placeholder: 12% chance
-            "failure_modes": [
-                {"mode": "yielding", "probability": 0.08},
-                {"mode": "fatigue", "probability": 0.03},
-                {"mode": "brittle_fracture", "probability": 0.01}
-            ],
-            "safety_factor": 2.5,
-            "recommended_material": "Aluminum 7075-T73",
-            "confidence_level": request.confidence_level
-        }
-        
-        return failure_prediction
+        """Report unavailable until a trained and validated model is configured."""
+        raise AIModelUnavailableError(
+            "Failure prediction is unavailable: no trained and validated model is loaded."
+        )
     
     def optimize_design(self, request: DesignOptimizationRequest) -> Dict:
-        """
-        Optimize component design using:
-        - Genetic algorithms for discrete topology
-        - Gradient descent for parametric optimization
-        - Multi-objective Pareto front exploration
-        """
-        logger.info(f"Optimizing design for component {request.component_id}")
-        
-        # TODO: Run optimization algorithm
-        # if request.optimization_type == "weight":
-        #     result = genetic_algorithm_minimize_weight(...)
-        # elif request.optimization_type == "cost":
-        #     result = gradient_optimize_cost(...)
-        
-        optimization_result = {
-            "component_id": request.component_id,
-            "optimization_type": request.optimization_type,
-            "status": "completed",
-            "original_value": 100.0,  # Placeholder: weight in kg
-            "optimized_value": 75.5,  # Placeholder: 24.5% reduction
-            "improvement_percent": 24.5,
-            "pareto_solutions": [
-                {"weight": 75.5, "cost": 120, "strength_factor": 2.1},
-                {"weight": 78.0, "cost": 95, "strength_factor": 1.9},
-                {"weight": 72.0, "cost": 150, "strength_factor": 2.4}
-            ],
-            "converged": True,
-            "iterations": 47
-        }
-        
-        return optimization_result
+        """Report unavailable until a validated optimizer is connected to this API."""
+        raise AIModelUnavailableError(
+            "Design optimization is unavailable: no validated optimizer is connected to this endpoint."
+        )
 
 # ============================================================
 # FastAPI Application
@@ -1244,6 +1168,8 @@ async def estimate_materials(request: MaterialEstimationRequest):
     try:
         result = legacy_ai.estimate_material_properties(request)
         return result
+    except AIModelUnavailableError as e:
+        raise HTTPException(status_code=503, detail=str(e)) from e
     except Exception as e:
         logger.error(f"Error estimating materials: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -1254,6 +1180,8 @@ async def predict_failure(request: FailurePredictionRequest):
     try:
         result = legacy_ai.predict_failure(request)
         return result
+    except AIModelUnavailableError as e:
+        raise HTTPException(status_code=503, detail=str(e)) from e
     except Exception as e:
         logger.error(f"Error predicting failure: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -1264,6 +1192,8 @@ async def optimize_design(request: DesignOptimizationRequest, background_tasks: 
     try:
         result = legacy_ai.optimize_design(request)
         return result
+    except AIModelUnavailableError as e:
+        raise HTTPException(status_code=503, detail=str(e)) from e
     except Exception as e:
         logger.error(f"Error optimizing design: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -1273,12 +1203,12 @@ async def list_models():
     """List available AI models"""
     return {
         "models": {
-            "material_estimator": "PyTorch Neural Network",
-            "failure_predictor": "Random Forest",
-            "design_optimizer": "Genetic Algorithm + Gradient Descent",
-            "knowledge_graph": "SZM Forge Ontology v2.0",
-            "causal_reasoner": "Logic-based inference engine",
-            "agentic_system": "Planning and tool orchestration"
+            "material_estimator": "Unavailable: no trained and validated model is loaded",
+            "failure_predictor": "Unavailable: no trained and validated model is loaded",
+            "design_optimizer": "Unavailable: no validated optimizer is connected to the legacy endpoint",
+            "knowledge_graph": "Implementation present; runtime validation status not reported",
+            "causal_reasoner": "Implementation present; runtime validation status not reported",
+            "agentic_system": "Implementation present; runtime validation status not reported"
         },
         "ai_service": "SZM Forge AI v2.0"
     }

@@ -1646,6 +1646,9 @@ async function buildAiOverview() {
   const aiProbe = await probeAiService();
   const remoteModels = aiProbe.live ? await tryAiGet('/api/models') : null;
   const status = aiProbe.live ? 'healthy' : 'degraded';
+  const unavailableReason = aiProbe.live
+    ? 'capability status not reported'
+    : 'AI service offline';
 
   return {
     status,
@@ -1653,38 +1656,43 @@ async function buildAiOverview() {
     transport: aiProbe.live ? 'proxy-live' : 'local-fallback',
     models:
       remoteModels?.models || {
-        material_estimator: 'PyTorch neural network',
-        failure_predictor: 'Random forest',
-        design_optimizer: 'Genetic algorithm + gradient descent',
-        knowledge_graph: 'SZM Forge ontology v2.0',
-        causal_reasoner: 'Logic-based inference engine',
-        agentic_system: 'Planning and tool orchestration',
+        material_estimator: 'Unavailable: no validated model loaded',
+        failure_predictor: 'Unavailable: no validated model loaded',
+        design_optimizer: 'Unavailable: no validated optimizer connected',
+        knowledge_graph: `Unavailable: ${unavailableReason}`,
+        causal_reasoner: `Unavailable: ${unavailableReason}`,
+        agentic_system: `Unavailable: ${unavailableReason}`,
       },
     capabilities: [
       {
+        title: 'Material estimation',
+        endpoint: '/api/estimate-materials',
+        status: 'unavailable',
+      },
+      {
         title: 'Knowledge graph queries',
         endpoint: '/api/kg/query',
-        status: aiProbe.live ? 'healthy' : 'degraded',
+        status: aiProbe.live ? 'unverified' : 'degraded',
       },
       {
         title: 'Causal reasoning',
         endpoint: '/api/reason',
-        status: aiProbe.live ? 'healthy' : 'degraded',
+        status: aiProbe.live ? 'unverified' : 'degraded',
       },
       {
         title: 'Design problem solving',
         endpoint: '/api/solve-design-problem',
-        status: aiProbe.live ? 'healthy' : 'degraded',
+        status: aiProbe.live ? 'unverified' : 'degraded',
       },
       {
         title: 'Failure prediction',
         endpoint: '/api/predict-failure',
-        status: aiProbe.live ? 'healthy' : 'degraded',
+        status: 'unavailable',
       },
       {
         title: 'Design optimization',
         endpoint: '/api/optimize-design',
-        status: aiProbe.live ? 'healthy' : 'degraded',
+        status: 'unavailable',
       },
     ],
     recentAiJobs: Array.from(jobQueue.values()).filter((job) =>

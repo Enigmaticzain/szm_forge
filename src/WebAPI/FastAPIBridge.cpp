@@ -841,11 +841,27 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
 
             // ── GET /api/status ──────────────────────────────────────
             g_Server->Get("/api/status", [](const httplib::Request&, httplib::Response& res) {
+                httplib::Client feaBridge("127.0.0.1", 8003);
+                feaBridge.set_connection_timeout(0, 100000);
+                feaBridge.set_read_timeout(0, 100000);
+                const auto bridgeResponse = feaBridge.Get("/telemetry/health");
+                const auto bridgeHealth = bridgeResponse && bridgeResponse->status == 200
+                    ? nlohmann::json::parse(bridgeResponse->body, nullptr, false)
+                    : nlohmann::json::object();
+                const bool feaBridgeHealthy =
+                    bridgeHealth.is_object() && bridgeHealth.value("status", std::string{}) == "healthy";
+
                 nlohmann::json j;
                 j["status"]  = "running";
                 j["version"] = "0.3.0";
                 j["engine"]  = "SZM Forge";
-                j["modules"] = {"Simulation", "AI Predictions", "Digital Twin", "WebAPI"};
+                j["services"] = {
+                    {"embedded_api", "running"},
+                    {"external_engine_bridge", feaBridgeHealthy ? "running" : "unavailable"}
+                };
+                j["capabilities"] = {
+                    {"legacy_unvalidated_ml", "unavailable"}
+                };
                 res.set_content(j.dump(2), "application/json");
             });
 
@@ -1277,15 +1293,36 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
 
             // ── CalculiX FEA via Python bridge (port 8003) ───────────
             g_Server->Post("/api/simulation/fea/run", [&postJson](const httplib::Request& req, httplib::Response& res) {
-                postJson(req, res, [](const nlohmann::json& body) {
+                postJson(req, res, [&res](const nlohmann::json& body) {
                     httplib::Client cli("127.0.0.1", 8003);
                     cli.set_connection_timeout(5);
                     cli.set_read_timeout(60);
                     auto r = cli.Post("/simulation/fea/run", body.dump(), "application/json");
-                    if (r && r->status == 200) {
-                        return nlohmann::json::parse(r->body);
+                    if (r) {
+                        res.status = r->status;
+                        const auto response = nlohmann::json::parse(r->body, nullptr, false);
+                        if (!response.is_discarded()) {
+                            if (r->status == 503 && response.is_object() && response.contains("detail")) {
+                                return nlohmann::json{
+                                    {"status", "unavailable"},
+                                    {"solver", "CalculiX"},
+                                    {"error", response.value("detail", std::string{"CalculiX is unavailable"})}
+                                };
+                            }
+                            return response;
+                        }
+                        res.status = 502;
+                        return nlohmann::json{
+                            {"status", "error"},
+                            {"error", "CalculiX bridge returned invalid JSON"}
+                        };
                     }
-                    return nlohmann::json{{"status", "error"}, {"error", "CalculiX bridge unreachable"}};
+                    res.status = 503;
+                    return nlohmann::json{
+                        {"status", "unavailable"},
+                        {"solver", "CalculiX"},
+                        {"error", "CalculiX bridge unreachable"}
+                    };
                 });
             });
 
@@ -1391,15 +1428,35 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
 
             // ── Simulation Optimizer (Plan 37) ──
             g_Server->Post("/api/simulation/optimize", [&postJson](const httplib::Request& req, httplib::Response& res) {
-                postJson(req, res, [](const nlohmann::json& body) {
+                postJson(req, res, [&res](const nlohmann::json& body) {
                     httplib::Client cli("127.0.0.1", 8003);
                     cli.set_connection_timeout(5);
                     cli.set_read_timeout(120);
                     auto r = cli.Post("/simulation/optimize", body.dump(), "application/json");
-                    if (r && r->status == 200) {
-                        return nlohmann::json::parse(r->body);
+                    if (r) {
+                        if (r->status == 404) {
+                            res.status = 503;
+                            return nlohmann::json{
+                                {"status", "unavailable"},
+                                {"error", "No validated optimization service is available"}
+                            };
+                        }
+                        res.status = r->status;
+                        const auto response = nlohmann::json::parse(r->body, nullptr, false);
+                        if (!response.is_discarded()) {
+                            return response;
+                        }
+                        res.status = 502;
+                        return nlohmann::json{
+                            {"status", "error"},
+                            {"error", "Optimization bridge returned invalid JSON"}
+                        };
                     }
-                    return nlohmann::json{{"status", "error"}, {"error", "Optimization bridge unreachable"}};
+                    res.status = 503;
+                    return nlohmann::json{
+                        {"status", "unavailable"},
+                        {"error", "Optimization bridge unreachable"}
+                    };
                 });
             });
 

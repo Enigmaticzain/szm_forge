@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import React from 'react';
-import { render, screen, cleanup, act } from '@testing-library/react';
+import { render, renderHook, screen, cleanup, act } from '@testing-library/react';
 import '@testing-library/jest-dom/vitest';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProjectProvider, useProject } from './ProjectContext';
-import { persistProject } from '../offline/projectPersistence';
+import { decodeProjectFile, encodeProjectFile, persistProject } from '../offline/projectPersistence';
+import * as structuralApi from '../services/structuralApi';
 import type { SceneObject } from '../components/BodyDesign/InteractivePartEditor';
 
 const extrudedPart: SceneObject = {
@@ -17,12 +18,16 @@ const extrudedPart: SceneObject = {
 };
 
 const Probe: React.FC = () => {
-  const { bodyParts, persistStatus, newProject } = useProject();
+  const { bodyParts, parts, error, persistStatus, newProject, applyLoad, saveMotorProject } = useProject();
   return (
     <div>
       <div data-testid="parts">{bodyParts.map(p => p.name).join(',') || 'EMPTY'}</div>
+      <div data-testid="furniture-parts">{parts.map(p => p.name).join(',') || 'EMPTY'}</div>
+      <div data-testid="error">{error}</div>
       <div data-testid="restored">{persistStatus.restored ? 'RESTORED' : 'FRESH'}</div>
       <button onClick={() => void newProject('Wipe Test')}>NEW</button>
+      <button onClick={() => void applyLoad(100)}>APPLY</button>
+      <button onClick={() => saveMotorProject([{ type: 'bearing' }], 900)}>MOTOR</button>
     </div>
   );
 };
@@ -86,4 +91,128 @@ describe('ProjectContext persistence', () => {
       expect(raw).not.toContain('Sketch Extrusion 1');
     }
   });
+
+  it('uses the saved furniture type when applying a load to an assembly without stored members', async () => {
+    persistProject({
+      project: {
+        projectName: 'Ladder Study',
+        hasFurniture: true,
+        furnitureType: 'ladder',
+        materialId: 'MAT-STEEL-STRUCT',
+        material: 'Structural Steel',
+        loadKg: 100,
+        aiImproved: false,
+      },
+      members: [],
+      bodyParts: [],
+      bodyJoints: [],
+      parts: [],
+      customMaterials: [],
+    });
+
+    render(
+      <ProjectProvider>
+        <Probe />
+      </ProjectProvider>,
+    );
+
+    await act(async () => {
+      screen.getByText('APPLY').click();
+    });
+
+    expect(screen.getByTestId('furniture-parts').textContent).toContain('Rail-Left');
+    expect(screen.getByTestId('furniture-parts').textContent).not.toContain('Tabletop');
+  });
+
+  it('does not use a table preset when motor projects lack structural members', async () => {
+    render(
+      <ProjectProvider>
+        <Probe />
+      </ProjectProvider>,
+    );
+
+    await act(async () => {
+      screen.getByText('MOTOR').click();
+    });
+    await act(async () => {
+      screen.getByText('APPLY').click();
+    });
+
+    expect(screen.getByTestId('furniture-parts').textContent).toBe('BEARING_0');
+    expect(screen.getByTestId('furniture-parts').textContent).not.toContain('Tabletop');
+    expect(screen.getByTestId('error').textContent).toMatch(/unavailable for motor projects/);
+  });
+});
+
+it('opens a portable project transactionally and drops solver output from another revision', () => {
+  const mount = () => renderHook(useProject, { wrapper: ProjectProvider });
+  const current = mount();
+  act(() => current.result.current.setBodyParts([extrudedPart]));
+  const replacement = { ...extrudedPart, id: 'new-part', materialId: 'm2' };
+  const raw = encodeProjectFile({
+    project: null, members: [], bodyParts: [replacement], bodyJoints: [], customMaterials: [],
+    parts: [{ name: 'old solve', status: 'SAFE', stress_MPa: 1, yield_MPa: 250, stressRatio: 0.004 }],
+  });
+
+  expect(() => current.result.current.openProjectFile('null')).toThrow(/corrupted/);
+  expect(current.result.current.bodyParts[0].id).toBe(extrudedPart.id);
+
+  const storageWrite = vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+    throw new DOMException('quota', 'QuotaExceededError');
+  });
+  try {
+    expect(() => current.result.current.openProjectFile(raw)).toThrow(/free storage/i);
+    expect(current.result.current.bodyParts[0].id).toBe(extrudedPart.id);
+  } finally {
+    storageWrite.mockRestore();
+  }
+
+  act(() => current.result.current.openProjectFile(raw));
+  expect(current.result.current.bodyParts[0]).toMatchObject({ id: replacement.id, materialId: 'm2' });
+  expect(current.result.current.parts).toEqual([]);
+  expect(decodeProjectFile(current.result.current.exportProjectFile()).bodyParts[0].size).toEqual(replacement.size);
+  current.unmount();
+  const reopened = mount();
+  expect(reopened.result.current.bodyParts[0].id).toBe(replacement.id);
+});
+
+it('keeps the latest structural result when solves finish out of order and discards results after reset', async () => {
+  const { result } = renderHook(useProject, { wrapper: ProjectProvider });
+  const solves: Array<(value: structuralApi.StructuralSolveResult) => void> = [];
+  const solver = vi.spyOn(structuralApi, 'solveStructuralBackend').mockImplementation(
+    () => new Promise(resolve => solves.push(resolve)),
+  );
+  const solved = (stress: number): structuralApi.StructuralSolveResult => ({
+    ok: true, parts: [{ name: 'beam-1', status: 'SAFE', stress_MPa: stress, yield_MPa: 250, stressRatio: stress / 250 }],
+  });
+  try {
+    act(() => result.current.addMember(
+      'beam', { length: 1, width: 0.05, height: 0.05 }, 'MAT-STEEL-STRUCT', null, 'end',
+    ));
+    act(() => result.current.previewLoad(400));
+    expect(result.current.parts).toEqual([]);
+    await act(async () => solves[1](solved(2)));
+    await act(async () => solves[0](solved(1)));
+    expect(result.current.parts[0].stress_MPa).toBe(2);
+    expect(result.current.project?.loadKg).toBe(400);
+
+    act(() => result.current.previewLoad(500));
+    expect(result.current.parts).toEqual([]);
+    await act(async () => result.current.newProject('Next study'));
+    await act(async () => solves[2](solved(3)));
+    expect(result.current.project?.projectName).toBe('Next study');
+    expect(result.current.parts).toEqual([]);
+  } finally {
+    solver.mockRestore();
+  }
+});
+
+it('hydrates authored state without publishing legacy solver rows as current', () => {
+  persistProject({
+    project: null, members: [], bodyParts: [extrudedPart], bodyJoints: [], customMaterials: [],
+    parts: [{ name: 'cached', status: 'SAFE', stress_MPa: 1, yield_MPa: 250, stressRatio: 0.004 }],
+  });
+  const { result } = renderHook(useProject, { wrapper: ProjectProvider });
+  expect(result.current.bodyParts[0].id).toBe(extrudedPart.id);
+  expect(result.current.parts).toEqual([]);
 });

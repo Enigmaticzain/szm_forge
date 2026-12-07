@@ -1,6 +1,7 @@
 import React from 'react';
 import { useForgeStore } from '../store/ForgeStoreContext';
 import { IsometricGearViewer } from './mechanical/IsometricGearViewer';
+import { FurnitureWorkshopPanel } from './FurnitureWorkshopPanel';
 
 export const MechanicalWorkspace: React.FC = () => {
   const store = useForgeStore();
@@ -19,6 +20,7 @@ export const MechanicalWorkspace: React.FC = () => {
       <div className="flex-1 w-full h-full min-h-0">
         <IsometricGearViewer />
       </div>
+      <FurnitureWorkshopPanel />
     </div>
   );
 };
