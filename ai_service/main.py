@@ -615,6 +615,13 @@ app.add_middleware(
 
 app.include_router(auth_router)
 
+# Mechanical component library (Plan 03A): versioned part/port contract.
+try:
+    from mechanical_library_endpoints import router as mechanical_library_router
+    app.include_router(mechanical_library_router)
+except Exception as exc:  # pragma: no cover — catalogue mount must not kill startup
+    logger.warning("Mechanical library routes not mounted: %s", exc)
+
 # Mount the engineering-stack router (step import, crawlers, reports, …).
 # These were previously defined but never registered, so the endpoints 404'd.
 try:
