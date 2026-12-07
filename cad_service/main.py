@@ -1,15 +1,16 @@
 """
-SZM Forge — CAD kernel service.
+SZM Forge CAD kernel service.
 
-Assembly strategy: no geometry kernel written from scratch. Two free,
-existing kernels are supported behind one API:
+Solid ownership is explicit: when CadQuery/OCP imports, the OpenCascade
+TopoDS_Shape is authoritative and mass properties/STEP export use that B-Rep.
+If OCP cannot load (including missing native runtime libraries), the service
+runs a separate mesh-only manifold3d/trimesh fallback. That fallback does not
+create editable B-Reps and never enables STEP export. Render meshes are never
+reported as volumetric finite-element meshes.
 
-  1. OpenCascade via cadquery/OCP (LGPL/MIT bindings) — exact B-Rep,
-     STEP export. Requires system libGL (present on normal desktops).
-  2. manifold3d (Apache-2.0) + trimesh (MIT) — headless mesh-solid kernel
-     with robust exact booleans. Used automatically as fallback.
-
-Units everywhere: millimetres.
+Lengths are millimetres; density is kg/m^3. CadQuery is Apache-2.0 and the
+OCCT distribution has additional upstream licensing notices; deployers must
+ship the exact notices for their chosen OCP wheel and OCCT libraries.
 
 Run:  .venv/bin/uvicorn cad_service.main:app --host 0.0.0.0 --port 8010
 """
@@ -18,12 +19,13 @@ from __future__ import annotations
 
 import io
 import json
-from typing import List, Literal, Optional, Union
+import math
+from typing import Annotated, List, Literal, Optional, Union
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 import numpy as np
 import trimesh
@@ -57,41 +59,62 @@ app.add_middleware(
 # Specs
 # ---------------------------------------------------------------------------
 
+PositiveMM = Annotated[float, Field(gt=0, allow_inf_nan=False, description="positive millimetres")]
+PositiveDensity = Annotated[float, Field(gt=0, allow_inf_nan=False, description="positive kg/m^3")]
+
+
 class BoxSpec(BaseModel):
     kind: Literal["box"] = "box"
-    length: float = 10.0
-    width: float = 10.0
-    height: float = 10.0
+    length: PositiveMM = 10.0
+    width: PositiveMM = 10.0
+    height: PositiveMM = 10.0
 
 
 class CylinderSpec(BaseModel):
     kind: Literal["cylinder"] = "cylinder"
-    radius: float = 5.0
-    height: float = 10.0
+    radius: PositiveMM = 5.0
+    height: PositiveMM = 10.0
 
 
 class SphereSpec(BaseModel):
     kind: Literal["sphere"] = "sphere"
-    radius: float = 5.0
+    radius: PositiveMM = 5.0
 
 
 class TubeSpec(BaseModel):
     kind: Literal["tube"] = "tube"
-    outer_radius: float = 8.0
-    inner_radius: float = 4.0
-    height: float = 10.0
+    outer_radius: PositiveMM = 8.0
+    inner_radius: PositiveMM = 4.0
+    height: PositiveMM = 10.0
+
+    @field_validator("inner_radius")
+    @classmethod
+    def inner_radius_must_be_smaller(cls, value: float, info):
+        outer = info.data.get("outer_radius")
+        if outer is not None and value >= outer:
+            raise ValueError("inner_radius must be smaller than outer_radius")
+        return value
 
 
 class HoleSpec(BaseModel):
-    center: List[float] = Field(..., description="[x, y] in mm")
-    radius: float
+    center: List[float] = Field(..., min_length=2, max_length=2, description="[x, y] in mm")
+    radius: PositiveMM
 
 
 class SketchSpec(BaseModel):
     kind: Literal["sketch"] = "sketch"
-    points: List[List[float]] = Field(..., description="closed polygon, mm")
-    height: float = 10.0
-    holes: List[HoleSpec] = []
+    points: List[List[float]] = Field(..., min_length=3, description="closed polygon, mm")
+    height: PositiveMM = 10.0
+    holes: List[HoleSpec] = Field(default_factory=list)
+
+    @field_validator("points")
+    @classmethod
+    def points_are_finite_2d(cls, value: List[List[float]]):
+        if len(value) < 3 or any(len(point) != 2 for point in value):
+            raise ValueError("sketch needs at least three [x, y] points")
+        if any(not math.isfinite(coordinate) for point in value for coordinate in point):
+            raise ValueError("sketch coordinates must be finite")
+        return value
 
 
 class BooleanSpec(BaseModel):
@@ -108,7 +131,7 @@ Spec = Union[BoxSpec, CylinderSpec, SphereSpec, TubeSpec, SketchSpec, BooleanSpe
 
 class MassPropertiesRequest(BaseModel):
     spec: Spec
-    density_kg_m3: Optional[float] = None
+    density_kg_m3: Optional[PositiveDensity] = None
 
 
 class ExportRequest(BaseModel):
@@ -142,8 +165,8 @@ def _build_mesh(spec: Spec) -> trimesh.Trimesh:
         for h in spec.holes:
             hole_rings.append(Point(h.center[0], h.center[1]).buffer(h.radius, resolution=16).exterior.coords)
         poly = Polygon(shell, holes=hole_rings)
-        if not poly.is_valid:
-            poly = poly.buffer(0)
+        if poly.is_empty or not poly.is_valid or poly.area <= 0:
+            raise HTTPException(status_code=422, detail="sketch profile is self-intersecting, degenerate, or has invalid holes")
         try:
             return trimesh.creation.extrude_polygon(poly, spec.height)
         except Exception as exc:  # noqa: BLE001
@@ -160,13 +183,21 @@ def _build_mesh(spec: Spec) -> trimesh.Trimesh:
 
 
 def _mass_from_mesh(mesh: trimesh.Trimesh, density: Optional[float]) -> dict:
+    if mesh is None or len(mesh.faces) == 0 or not mesh.is_watertight:
+        raise HTTPException(status_code=422, detail="mesh fallback result is empty or not watertight; mass properties are undefined")
     mp = mesh.mass_properties  # density=1 → volume-weighted
     volume = float(mp["volume"])
+    if not math.isfinite(volume) or volume <= 0:
+        raise HTTPException(status_code=422, detail="mesh fallback did not produce a positive-volume solid")
     com = mp["center_mass"]
     lo, hi = mesh.bounds
     out = {
         "kernel": KERNEL,
+        "geometry_representation": "triangulated_solid",
+        "measurement_method": "mesh_integration",
         "units": {"length": "mm", "volume": "mm^3", "area": "mm^2"},
+        "fea_mesh": {"status": "not_generated", "valid_for_fea": False, "volume_element_count": 0},
+        "mesh_notice": "This triangulation is for surface display/mesh measurement only; it is not a volumetric finite-element mesh.",
         "volume_mm3": round(volume, 4),
         "surface_area_mm2": round(float(mesh.area), 4),
         "center_of_mass_mm": [round(float(c), 4) for c in com],
@@ -186,6 +217,49 @@ def _mass_from_mesh(mesh: trimesh.Trimesh, density: Optional[float]) -> dict:
 def _build(spec: Spec) -> trimesh.Trimesh:
     """Public builder used by routes."""
     return _build_mesh(spec)
+
+
+def _mass_from_brep(shape, density: Optional[float]) -> dict:
+    """Measure the authoritative OCCT B-Rep before any viewport tessellation."""
+    if shape is None or shape.isNull() or not shape.isValid():
+        raise HTTPException(status_code=422, detail="OpenCascade produced a null or invalid B-Rep")
+    volume = float(shape.Volume())
+    area = float(shape.Area())
+    if not math.isfinite(volume) or volume <= 0 or not math.isfinite(area) or area <= 0:
+        raise HTTPException(status_code=422, detail="B-Rep is not a positive-volume solid")
+    center = shape.Center()
+    box = shape.BoundingBox()
+    out = {
+        "kernel": "opencascade",
+        "geometry_representation": "exact_brep",
+        "measurement_method": "OpenCascade_GProp",
+        "units": {"length": "mm", "volume": "mm^3", "area": "mm^2"},
+        "volume_mm3": round(volume, 6),
+        "surface_area_mm2": round(area, 6),
+        "center_of_mass_mm": [round(float(v), 6) for v in center.toTuple()],
+        "bounding_box_mm": {
+            "min": [round(float(box.xmin), 6), round(float(box.ymin), 6), round(float(box.zmin), 6)],
+            "max": [round(float(box.xmax), 6), round(float(box.ymax), 6), round(float(box.zmax), 6)],
+            "size": [round(float(box.xlen), 6), round(float(box.ylen), 6), round(float(box.zlen), 6)],
+        },
+        "solid_count": len(shape.Solids()),
+        "brep_valid": True,
+        "fea_mesh": {"status": "not_generated", "valid_for_fea": False, "volume_element_count": 0},
+        "mesh_notice": "The B-Rep is authoritative. Any viewport tessellation is a derived surface mesh, not an FEA volume mesh.",
+    }
+    if density is not None:
+        if not math.isfinite(density) or density <= 0:
+            raise HTTPException(status_code=422, detail="density_kg_m3 must be finite and positive")
+        out["mass_kg"] = round(volume * 1e-9 * float(density), 9)
+        try:
+            geometric_inertia = shape.matrixOfInertia(shape)
+            out["inertia_kg_m2"] = [
+                [round(float(v) * float(density) * 1e-15, 12) for v in row]
+                for row in geometric_inertia
+            ]
+        except (AttributeError, NotImplementedError):
+            out["inertia_status"] = "unavailable for this topology"
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -208,12 +282,15 @@ def health():
 @app.post("/cad/mass-properties")
 def mass_properties_route(req: MassPropertiesRequest):
     try:
+        if cq is not None:
+            workplane = _cq_build(req.spec)
+            return _mass_from_brep(workplane.val(), req.density_kg_m3)
         mesh = _build(req.spec)
+        return _mass_from_mesh(mesh, req.density_kg_m3)
     except HTTPException:
         raise
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(status_code=422, detail=f"kernel error: {exc}") from exc
-    return _mass_from_mesh(mesh, req.density_kg_m3)
 
 
 _MEDIA = {

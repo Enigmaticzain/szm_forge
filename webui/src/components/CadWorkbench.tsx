@@ -416,11 +416,20 @@ export default function CadWorkbench() {
         <div className="mb-2 flex items-center justify-between">
           <h2 className="text-[13px] font-semibold tracking-wide text-cyan-300">CAD WORKBENCH</h2>
           {kernel && (
-            <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300" title={kernel.kernel}>
-              kernel: {kernel.kernel === 'opencascade' ? 'OCC' : 'manifold'}
+            <span
+              className={`rounded px-1.5 py-0.5 text-[10px] ${kernel.kernel === 'opencascade' ? 'bg-emerald-900/70 text-emerald-200' : 'bg-amber-900/70 text-amber-200'}`}
+              title={kernel.kernel === 'opencascade' ? 'Exact OpenCascade B-Rep path' : 'Mesh-only fallback; STEP and editable B-Rep operations are unavailable'}
+            >
+              {kernel.kernel === 'opencascade' ? 'OCCT B-Rep' : 'Mesh fallback only'}
             </span>
           )}
         </div>
+
+        {kernel && kernel.kernel !== 'opencascade' && (
+          <div className="mb-2 rounded border border-amber-500/30 bg-amber-950/30 p-2 text-[10px] leading-snug text-amber-200">
+            Mesh-only mode is active. The preview and mesh measurements are not an editable B-Rep, STEP export is disabled, and no volumetric FEA mesh is available.
+          </div>
+        )}
 
         <div className="mb-2 grid grid-cols-3 gap-1">
           {KINDS.map(k => (
@@ -518,6 +527,9 @@ export default function CadWorkbench() {
             <div>BBox: <span className="font-mono">[{(props.bounding_box_mm?.size || []).map((v: number) => v.toFixed(0)).join(' × ')}]</span></div>
             <div className="text-slate-400">
               {props.watertight ? 'watertight ✓' : 'not watertight'} · {props.triangles} triangles
+            </div>
+            <div className="text-amber-300">
+              {props.geometry_representation === 'exact_brep' ? 'B-Rep measurements' : 'Mesh-derived measurement'} · FEA volume mesh: {props.fea_mesh?.valid_for_fea ? 'available' : 'not generated'}
             </div>
           </div>
         )}
