@@ -3,6 +3,8 @@ import { describe, expect, it, beforeEach, afterEach } from 'vitest';
 import * as THREE from 'three';
 import {
   clearPersistedProject,
+  decodeProjectFile,
+  encodeProjectFile,
   loadPersistedProject,
   persistProject,
 } from './projectPersistence';
@@ -114,5 +116,83 @@ describe('projectPersistence', () => {
     persistProject({ ...emptyInput, bodyParts: [baseObject] });
     clearPersistedProject();
     expect(loadPersistedProject().data).toBeNull();
+  });
+});
+
+describe('PROJ-01 portable project round trip', () => {
+  it('preserves IDs, SI dimensions, material, joints and the analytical box volume', () => {
+    const size = { x: 0.2, y: 0.1, z: 0.05 };
+    const geometry = new THREE.BoxGeometry(size.x, size.y, size.z);
+    const part = { ...baseObject, size, customGeometry: geometry };
+    const joint = {
+      id: 'joint-1', partAId: part.id, partBId: 'obj-2', type: 'bolt',
+      position: part.position, size: 0.01,
+    };
+    const raw = encodeProjectFile({
+      ...emptyInput, bodyParts: [part, { ...baseObject, id: joint.partBId }], bodyJoints: [joint],
+    });
+    const reopened = decodeProjectFile(raw);
+    expect(reopened.bodyParts[0]).toMatchObject({
+      id: part.id, size, position: part.position, materialId: part.materialId,
+    });
+    expect(reopened.bodyJoints).toEqual([joint]);
+    const mesh = reopened.bodyParts[0].customGeometry!;
+    expect(mesh.groups).toEqual(geometry.groups);
+
+    // Closed, oriented triangle mesh volume via the divergence theorem.
+    const positions = mesh.getAttribute('position');
+    const indices = mesh.index!;
+    const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+    let sixTimesVolume = 0;
+    for (let i = 0; i < indices.count; i += 3) {
+      a.fromBufferAttribute(positions, indices.getX(i));
+      b.fromBufferAttribute(positions, indices.getX(i + 1));
+      c.fromBufferAttribute(positions, indices.getX(i + 2));
+      sixTimesVolume += a.dot(b.cross(c));
+    }
+    const expectedVolumeM3 = 0.001;
+    expect(Math.abs(Math.abs(sixTimesVolume) / 6 - expectedVolumeM3)).toBeLessThan(1e-9);
+  });
+
+  it('rejects malformed, future and degraded portable files', () => {
+    const payload = JSON.parse(encodeProjectFile({ ...emptyInput, bodyParts: [baseObject] }));
+    expect(() => decodeProjectFile('null')).toThrow(/corrupted/);
+    expect(() => decodeProjectFile(JSON.stringify({ ...payload, version: 2 }))).toThrow(/unsupported/);
+    expect(() => decodeProjectFile(JSON.stringify({ ...payload, members: {} }))).toThrow(/members/);
+    expect(() => decodeProjectFile(JSON.stringify({
+      ...payload, bodyParts: [baseObject, baseObject],
+    }))).toThrow(/duplicate ID/);
+    expect(() => decodeProjectFile(JSON.stringify({
+      ...payload, bodyParts: [{ ...baseObject, droppedCustomGeometry: true }],
+    }))).toThrow(/not saved/);
+  });
+
+  it('rejects mesh buffers that are not represented as numeric arrays', () => {
+    const input = {
+      ...emptyInput, bodyParts: [{ ...baseObject, customGeometry: new THREE.BoxGeometry() }],
+    };
+    const payload = JSON.parse(encodeProjectFile(input));
+    payload.bodyParts[0].customGeometryJson.data.attributes.position.array = { length: 3 };
+    expect(() => decodeProjectFile(JSON.stringify(payload))).toThrow(/could not be restored/);
+  });
+
+  it('rejects invalid mesh indices before typed-array conversion can wrap them', () => {
+    const input = {
+      ...emptyInput, bodyParts: [{ ...baseObject, customGeometry: new THREE.BoxGeometry() }],
+    };
+    const payload = JSON.parse(encodeProjectFile(input));
+    payload.bodyParts[0].customGeometryJson.data.index.array[0] = 0x10000;
+    expect(() => decodeProjectFile(JSON.stringify(payload))).toThrow(/could not be restored/);
+  });
+
+  it('reads the original v1 autosave and reports malformed collections safely', () => {
+    localStorage.setItem('szm_forge_project_v1', JSON.stringify({
+      version: 1, savedAt: 123, bodyParts: [baseObject],
+    }));
+    expect(loadPersistedProject().data?.bodyParts[0].id).toBe(baseObject.id);
+    localStorage.setItem('szm_forge_project_v1', JSON.stringify({
+      version: 1, savedAt: 123, bodyParts: {},
+    }));
+    expect(loadPersistedProject()).toEqual({ data: null, warnings: [expect.stringMatching(/bodyParts/)] });
   });
 });
