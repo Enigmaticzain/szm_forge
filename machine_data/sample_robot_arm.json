@@ -1,0 +1,61 @@
+{
+    "id": "robot_arm_001",
+    "name": "Standard Robot Arm",
+    "manufacturer": "Generic",
+    "model": "RA-6",
+    "type": "robot_arm",
+    "components": [
+        {
+            "id": "base_001",
+            "name": "Base",
+            "type": "frame",
+            "parameters": [
+                {"name": "payload", "category": "performance", "min": 1, "max": 25, "default": 10, "unit": "kg"},
+                {"name": "reach", "category": "geometry", "min": 500, "max": 2500, "default": 1500, "unit": "mm"}
+            ]
+        },
+        {
+            "id": "shoulder_001",
+            "name": "Shoulder Joint",
+            "type": "motor",
+            "parameters": [
+                {"name": "payload", "category": "performance", "min": 1, "max": 25, "default": 10, "unit": "kg"},
+                {"name": "reach", "category": "geometry", "min": 500, "max": 2500, "default": 1500, "unit": "mm"},
+                {"name": "degrees_of_freedom", "category": "control", "min": 1, "max": 7, "default": 6, "unit": "axes"}
+            ]
+        },
+        {
+            "id": "elbow_001",
+            "name": "Elbow Joint",
+            "type": "motor",
+            "parameters": [
+                {"name": "payload", "category": "performance", "min": 1, "max": 25, "default": 10, "unit": "kg"},
+                {"name": "reach", "category": "geometry", "min": 500, "max": 2500, "default": 1500, "unit": "mm"}
+            ]
+        },
+        {
+            "id": "wrist_001",
+            "name": "Wrist Joint",
+            "type": "motor",
+            "parameters": [
+                {"name": "degrees_of_freedom", "category": "control", "min": 1, "max": 7, "default": 6, "unit": "axes"},
+                {"name": "reach", "category": "geometry", "min": 500, "max": 2500, "default": 1500, "unit": "mm"}
+            ]
+        },
+        {
+            "id": "gripper_001",
+            "name": "Gripper",
+            "type": "custom",
+            "parameters": [
+                {"name": "payload", "category": "performance", "min": 0.5, "max": 25, "default": 10, "unit": "kg"}
+            ]
+        }
+    ],
+    "capabilities": ["kinematics", "dynamics"],
+    "specifications": {
+        "precision": "0.05mm",
+        "payload": "10kg",
+        "reach": "1500mm"
+    },
+    "tags": ["robotics", "articulated", "6-axis"]
+}
