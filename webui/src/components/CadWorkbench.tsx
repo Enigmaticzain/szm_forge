@@ -13,7 +13,7 @@ import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 import { getMaterialById } from '../offline/materials';
 import { materialCatalog } from '../workshop/structuralAssembly';
 
-type Kind = 'box' | 'cylinder' | 'sphere' | 'tube' | 'sketch' | 'boolean';
+type Kind = 'box' | 'cylinder' | 'sphere' | 'tube' | 'sketch' | 'boolean' | 'revolve' | 'library';
 
 const KINDS: { id: Kind; label: string }[] = [
   { id: 'box', label: 'Box' },
@@ -22,6 +22,93 @@ const KINDS: { id: Kind; label: string }[] = [
   { id: 'tube', label: 'Tube' },
   { id: 'sketch', label: 'Sketch extrude' },
   { id: 'boolean', label: 'Boolean' },
+  { id: 'revolve', label: 'Lathe' },
+  { id: 'library', label: 'Std library' },
+];
+
+// ---- standard-parts catalog types (mirror of /api/cad/standard-parts) ------
+interface CatParam {
+  key: string;
+  label: string;
+  type: 'number' | 'select' | 'bool';
+  default?: unknown;
+  min?: number;
+  max?: number;
+  step?: number;
+  unit?: string;
+  options?: { value: string; label: string }[];
+}
+interface CatPart {
+  part: string;
+  spec_kind: string;
+  label: string;
+  source: string;
+  params: CatParam[];
+}
+interface LibPreset {
+  label: string;
+  note?: string;
+  spec: Record<string, unknown>;
+}
+
+// Scale assembly item positions away from their centroid (exploded view).
+function explodeSpec(spec: Record<string, unknown> | null, k: number): Record<string, unknown> | null {
+  if (!spec || spec.kind !== 'assembly' || k <= 0) return spec;
+  const items = (spec.items as Record<string, unknown>[]) ?? [];
+  if (!items.length) return spec;
+  const n = items.length;
+  const cx = items.reduce((s, it) => s + Number(it.x ?? 0), 0) / n;
+  const cy = items.reduce((s, it) => s + Number(it.y ?? 0), 0) / n;
+  const cz = items.reduce((s, it) => s + Number(it.z ?? 0), 0) / n;
+  const f = 1 + k;
+  return {
+    ...spec,
+    items: items.map(it => ({
+      ...it,
+      x: cx + (Number(it.x ?? 0) - cx) * f,
+      y: cy + (Number(it.y ?? 0) - cy) * f,
+      z: cz + (Number(it.z ?? 0) - cz) * f,
+    })),
+  };
+}
+
+interface ClashPair {
+  i: number; j: number; label_i: string; label_j: string;
+  overlap_volume_mm3?: number; min_gap_mm?: number; error?: string;
+}
+interface ClashResult {
+  status: string; items: number; pairs_tested: number; clash_count: number;
+  clashes: ClashPair[]; near_contacts: ClashPair[]; errors: ClashPair[]; note?: string;
+}
+interface BomRow {
+  label: string; spec_kind: string; quantity: number;
+  unit_volume_mm3: number; unit_mass_kg: number | null; total_mass_kg: number | null;
+}
+interface BomResult {
+  status: string;
+  bom: BomRow[];
+  system: { center_of_mass_mm: number[] | null; bbox_size_mm: number[] | null };
+  total: { count: number; mass_kg: number | null; volume_mm3: number };
+}
+
+function presetRoute(p: LibPreset): { route: 'standard' | 'assembly'; part?: string } {
+  const kind = p.spec?.kind as string | undefined;
+  if (kind === 'assembly') return { route: 'assembly' };
+  const map: Record<string, string> = { gear_pair: 'gear_pair', thread: 'threaded_rod' };
+  return { route: 'standard', part: map[kind ?? ''] ?? (kind ?? '') };
+}
+interface CatalogJSON {
+  catalog: Record<string, CatPart[]>;
+  presets: LibPreset[];
+  sources: string[];
+}
+
+const REVOLVE_PRESETS: { label: string; profile: string }[] = [
+  { label: 'Stepped shaft', profile: '0,0; 10,0; 10,5; 6,5; 6,20; 0,20' },
+  { label: 'Cone', profile: '0,0; 15,0; 0,30' },
+  { label: 'Tube (closed)', profile: '5,0; 10,0; 10,25; 5,25; 5,0' },
+  { label: 'Pulley groove', profile: '0,0; 12,0; 12,6; 8,8; 8,12; 12,14; 12,20; 0,20' },
+  { label: 'Flask', profile: '0,0; 4,0; 4,10; 14,22; 14,26; 12,28; 0,28' },
 ];
 
 const DEFAULT_MATERIAL = 'MAT-STEEL-STRUCT';
@@ -33,6 +120,18 @@ function parsePoints(text: string): number[][] {
     .filter(Boolean)
     .map(s => s.split(',').map(Number))
     .filter(p => p.length >= 2 && p.every(n => Number.isFinite(n)));
+}
+
+function defaultParamsFor(p: CatPart): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const pm of p.params) out[pm.key] = pm.default ?? '';
+  return out;
+}
+
+function fmtVal(v: unknown): string {
+  if (typeof v !== 'number') return String(v ?? '—');
+  if (Number.isInteger(v)) return String(v);
+  return v >= 1000 ? v.toFixed(1) : v >= 1 ? v.toFixed(2) : v.toFixed(4);
 }
 
 function parseHoles(text: string): { center: number[]; radius: number }[] {
@@ -59,7 +158,8 @@ export default function CadWorkbench() {
     camera: THREE.PerspectiveCamera;
     controls: OrbitControls;
     current: THREE.Object3D | null;
-  } | null>(null);
+    obstacle?: THREE.Object3D | null;
+    } | null>(null);
 
   const [kind, setKind] = useState<Kind>('box');
   const [dims, setDims] = useState<Record<string, number>>({
@@ -68,6 +168,38 @@ export default function CadWorkbench() {
   const [sketchPts, setSketchPts] = useState('0,0; 60,0; 60,40; 0,40');
   const [sketchHoles, setSketchHoles] = useState('30,20,6');
   const [boolOp, setBoolOp] = useState<'fuse' | 'cut' | 'intersect'>('cut');
+  // lathe / revolve
+  const [revolveProfile, setRevolveProfile] = useState(REVOLVE_PRESETS[0].profile);
+  const [revolveAngle, setRevolveAngle] = useState(360);
+  const [revolveSections, setRevolveSections] = useState(64);
+  // array-cut pattern overlay
+  const [patternOn, setPatternOn] = useState(false);
+  const [patternMode, setPatternMode] = useState<'polar' | 'linear'>('polar');
+  const [patternCount, setPatternCount] = useState(6);
+  const [patternRadius, setPatternRadius] = useState(24);
+  const [patternPhase, setPatternPhase] = useState(0);
+  const [patternDx, setPatternDx] = useState(15);
+  const [patternDy, setPatternDy] = useState(0);
+  const [cutterRadius, setCutterRadius] = useState(4);
+  const [cutterHeight, setCutterHeight] = useState(40);
+  // section + beam analysis
+  const [sectionPlane, setSectionPlane] = useState<'xy' | 'xz' | 'yz'>('xy');
+  const [sectionOffset, setSectionOffset] = useState(0);
+  const [section, setSection] = useState<{
+    rings: { hole: boolean; points: [number, number][] }[];
+    area_mm2: number;
+    note?: string;
+    bbox_mm?: { min_x: number; max_x: number; min_y: number; max_y: number };
+  } | null>(null);
+  const [beamProps, setBeamProps] = useState<Record<string, any> | null>(null);
+  const [toolErr, setToolErr] = useState<string | null>(null);
+  // clash check
+  const [obstacle, setObstacle] = useState<Record<string, number | string | boolean>>({
+    kind: 'cylinder', radius: 10, height: 20, length: 20, width: 20,
+    x: 0, y: 0, z: 0, showInPreview: false,
+  });
+  const [clash, setClash] = useState<Record<string, any> | null>(null);
+  const dxfInputRef = useRef<HTMLInputElement>(null);
   const [materialId, setMaterialId] = useState(DEFAULT_MATERIAL);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -88,6 +220,78 @@ export default function CadWorkbench() {
   const [loadedDocumentId, setLoadedDocumentId] = useState('');
   const [aiBusy, setAiBusy] = useState(false);
   const [aiErr, setAiErr] = useState<string | null>(null);
+
+  // ---- standard-parts library ----
+  const [lib, setLib] = useState<CatalogJSON | null>(null);
+  const [libCat, setLibCat] = useState('');
+  const [libPart, setLibPart] = useState('');
+  const [libParams, setLibParams] = useState<Record<string, unknown>>({});
+  const [libSpec, setLibSpec] = useState<Record<string, unknown> | null>(null);
+  const [libComputed, setLibComputed] = useState<Record<string, unknown> | null>(null);
+  const [libBusy, setLibBusy] = useState(false);
+  const [libErr, setLibErr] = useState<string | null>(null);
+
+  // ---- assembly tools (clash matrix, BOM, exploded view) ----
+  const [explodeK, setExplodeK] = useState(0);
+  const [asmClash, setAsmClash] = useState<ClashResult | null>(null);
+  const [asmBom, setAsmBom] = useState<BomResult | null>(null);
+  const [asmBusy, setAsmBusy] = useState<string | null>(null);
+  const [asmErr, setAsmErr] = useState<string | null>(null);
+  const [bomDensity, setBomDensity] = useState(7850);
+  const explodeTimer = useRef<number | null>(null);
+
+  const isAssembly = Boolean(libSpec && libSpec.kind === 'assembly');
+
+  function onExplodeChange(k: number) {
+    setExplodeK(k);
+    if (!libSpec || libSpec.kind !== 'assembly') return;
+    if (explodeTimer.current) window.clearTimeout(explodeTimer.current);
+    explodeTimer.current = window.setTimeout(() => {
+      void build(explodeSpec(libSpec, k) as Record<string, unknown>);
+    }, 250);
+  }
+
+  async function runAsmClash() {
+    if (!libSpec || libSpec.kind !== 'assembly') return;
+    setAsmBusy('clash');
+    setAsmErr(null);
+    setAsmClash(null);
+    try {
+      const res = await fetch('/api/cad/assembly-clash', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ spec: libSpec, search_length: 5 }),
+      });
+      const j = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(j?.detail ? JSON.stringify(j.detail).slice(0, 200) : `HTTP ${res.status}`);
+      setAsmClash(j as ClashResult);
+    } catch (e) {
+      setAsmErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setAsmBusy(null);
+    }
+  }
+
+  async function runAsmBom() {
+    if (!libSpec || libSpec.kind !== 'assembly') return;
+    setAsmBusy('bom');
+    setAsmErr(null);
+    setAsmBom(null);
+    try {
+      const res = await fetch('/api/cad/assembly-report', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ spec: libSpec, density_kg_m3: bomDensity }),
+      });
+      const j = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(j?.detail ? JSON.stringify(j.detail).slice(0, 200) : `HTTP ${res.status}`);
+      setAsmBom(j as BomResult);
+    } catch (e) {
+      setAsmErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setAsmBusy(null);
+    }
+  }
   const [aiPlan, setAiPlan] = useState<{
     success: boolean;
     reward: number;
@@ -108,8 +312,7 @@ export default function CadWorkbench() {
     setDims(d => ({ ...d, [k]: Number(e.target.value) }));
   };
 
-  function specFor(): Record<string, unknown> {
-    if (loadedSpec) return loadedSpec;
+  function baseSpec(): Record<string, unknown> {
     switch (kind) {
       case 'box':
         return { kind: 'box', length: dims.length, width: dims.width, height: dims.height };
@@ -128,7 +331,40 @@ export default function CadWorkbench() {
           a: { kind: 'box', length: dims.length, width: dims.width, height: dims.height },
           b: { kind: 'cylinder', radius: dims.radius, height: dims.height * 3 },
         };
+      case 'revolve':
+        return {
+          kind: 'revolve',
+          profile: parsePoints(revolveProfile),
+          angle_deg: revolveAngle,
+          sections: revolveSections,
+        };
+      case 'library':
+        if (!libSpec) return { kind: 'box', length: dims.length, width: dims.width, height: dims.height };
+        return libSpec;
+      default:
+        return { kind: 'box', length: dims.length, width: dims.width, height: dims.height };
     }
+  }
+
+  function specFor(): Record<string, unknown> {
+    if (loadedSpec) return loadedSpec;
+    const base = baseSpec();
+    if (patternOn) {
+      return {
+        kind: 'pattern',
+        base,
+        cutter: { kind: 'cylinder', radius: cutterRadius, height: cutterHeight },
+        pattern: {
+          mode: patternMode,
+          count: patternCount,
+          circle_radius: patternRadius,
+          phase_deg: patternPhase,
+          dx: patternDx,
+          dy: patternDy,
+        },
+      };
+    }
+    return base;
   }
 
   const refreshDocuments = async () => {
@@ -194,7 +430,7 @@ export default function CadWorkbench() {
       setDocumentRevision(data.revision);
       setLoadedSpec(saved);
       setLoadedDocumentId(data.id);
-      if (['box', 'cylinder', 'sphere', 'tube', 'sketch', 'boolean'].includes(saved.kind)) {
+      if (['box', 'cylinder', 'sphere', 'tube', 'sketch', 'boolean', 'revolve', 'library'].includes(saved.kind)) {
         setKind(saved.kind as Kind);
       }
       if (saved.kind === 'box') setDims(d => ({ ...d, length: saved.length, width: saved.width, height: saved.height }));
@@ -221,6 +457,110 @@ export default function CadWorkbench() {
   };
 
   useEffect(() => { void refreshDocuments(); }, []);
+
+  function obstacleSpec(): Record<string, unknown> {
+    const inner =
+      obstacle.kind === 'box'
+        ? { kind: 'box', length: obstacle.length, width: obstacle.width, height: obstacle.height }
+        : obstacle.kind === 'sphere'
+          ? { kind: 'sphere', radius: obstacle.radius }
+          : { kind: 'cylinder', radius: obstacle.radius, height: obstacle.height };
+    return { kind: 'translate', spec: inner, x: obstacle.x, y: obstacle.y, z: obstacle.z };
+  }
+
+  // ---- standard-parts library: fetch catalog, init params, insert ----------
+  useEffect(() => {
+    fetch('/api/cad/standard-parts')
+      .then(r => (r.ok ? r.json() : null))
+      .then((j: CatalogJSON | null) => {
+        if (!j) return;
+        setLib(j);
+        const firstCat = Object.keys(j.catalog)[0];
+        if (firstCat) {
+          setLibCat(firstCat);
+          const firstPart = j.catalog[firstCat][0];
+          setLibPart(firstPart.part);
+          setLibParams(defaultParamsFor(firstPart));
+        }
+      })
+      .catch(() => setLibErr('library catalog unavailable'));
+  }, []);
+
+  const libPresets: LibPreset[] | null = lib?.presets?.length ? lib.presets : null;
+
+  const libParts: CatPart[] = lib && libCat ? (lib.catalog[libCat] ?? []) : [];
+  const libCurrent: CatPart | undefined = libParts.find(p => p.part === libPart);
+
+  useEffect(() => {
+    if (libCurrent) setLibParams(defaultParamsFor(libCurrent));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [libPart]);
+
+  async function insertStandardPart() {
+    if (!libCurrent) return;
+    setLibBusy(true);
+    setLibErr(null);
+    try {
+      const res = await fetch('/api/cad/standard-part', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ part: libCurrent.part, params: libParams }),
+      });
+      const j = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(j?.detail ? JSON.stringify(j.detail).slice(0, 220) : `HTTP ${res.status}`);
+      setLibSpec(j.spec as Record<string, unknown>);
+      setLibComputed((j.computed ?? null) as Record<string, unknown> | null);
+      setPartName(j.spec?.part ? `${j.spec.part}-${j.spec.size ?? ''}` : libCurrent.part);
+      setExplodeK(0);
+      setAsmClash(null);
+      setAsmBom(null);
+      await build({ ...(j.spec as Record<string, unknown>) });
+    } catch (e) {
+      setLibErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setLibBusy(false);
+    }
+  }
+
+  async function insertPreset(pre: LibPreset) {
+    setLibBusy(true);
+    setLibErr(null);
+    try {
+      const { route, part } = presetRoute(pre);
+      if (route === 'assembly') {
+        setLibSpec(pre.spec);
+        setLibComputed(null);
+      } else {
+        const res = await fetch('/api/cad/standard-part', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ part, params: pre.spec }),
+        });
+        const j = await res.json().catch(() => null);
+        if (!res.ok) throw new Error(j?.detail ? JSON.stringify(j.detail).slice(0, 220) : `HTTP ${res.status}`);
+        setLibSpec(j.spec as Record<string, unknown>);
+        setLibComputed((j.computed ?? null) as Record<string, unknown> | null);
+      }
+      setPartName(pre.label.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40));
+      setExplodeK(0);
+      setAsmClash(null);
+      setAsmBom(null);
+      await build(pre.spec);
+    } catch (e) {
+      setLibErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setLibBusy(false);
+    }
+  }
+
+  // obstacle overlay follows the obstacle inputs live (was build-only before)
+  useEffect(() => {
+    if (!obstacle.showInPreview) return;
+    const t = setTimeout(() => void refreshObstacleMesh(), 200);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [obstacle.kind, obstacle.radius, obstacle.height, obstacle.length,
+      obstacle.width, obstacle.x, obstacle.y, obstacle.z, obstacle.showInPreview]);
 
   // ---- three.js preview setup (one-time) ------------------------------------
   useEffect(() => {
@@ -334,6 +674,34 @@ export default function CadWorkbench() {
     fitCameraToObject(group);
   }
 
+  function renderObstacleMesh(buffer: ArrayBuffer) {
+    const t = threeRef.current;
+    if (!t) return;
+    if (t.obstacle) {
+      t.scene.remove(t.obstacle);
+      t.obstacle.traverse(o => {
+        const m = o as THREE.Mesh;
+        m.geometry?.dispose();
+        (m.material as THREE.Material | undefined)?.dispose();
+      });
+      t.obstacle = null;
+    }
+    const geometry = new STLLoader().parse(buffer);
+    geometry.computeVertexNormals();
+    const group = new THREE.Group();
+    group.add(
+      new THREE.Mesh(
+        geometry,
+        new THREE.MeshStandardMaterial({
+          color: 0xff4d5e, metalness: 0.2, roughness: 0.5,
+          transparent: true, opacity: 0.55, depthWrite: false,
+        })
+      )
+    );
+    t.scene.add(group);
+    t.obstacle = group;
+  }
+
   const build = async (
     specOverride?: Record<string, unknown>,
     documentRef?: { id: string; revision: number },
@@ -366,6 +734,7 @@ export default function CadWorkbench() {
       const propsJson = (await mpRes.json()) as Record<string, any>;
       setProps(propsJson);
       loadMeshFromSTL(await stlRes.arrayBuffer());
+      if (obstacle.showInPreview) void refreshObstacleMesh();
       return propsJson;
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
@@ -395,6 +764,158 @@ export default function CadWorkbench() {
       URL.revokeObjectURL(a.href);
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const downloadFormat = async (format: string) => {
+    setErr(null);
+    try {
+      const res = await fetch('/api/cad/export', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ spec: specFor(), format }),
+      });
+      if (!res.ok) {
+        const j = await res.json().catch(() => null);
+        throw new Error(j?.detail ? String(j.detail) : `${format.toUpperCase()} HTTP ${res.status}`);
+      }
+      const blob = await res.blob();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `szm-part.${format}`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  // ---- section slicing → canvas + beam properties + DXF --------------------
+  const runSection = async () => {
+    setToolErr(null);
+    setBeamProps(null);
+    try {
+      const res = await fetch('/api/cad/section', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ spec: specFor(), plane: sectionPlane, offset: sectionOffset }),
+      });
+      const j = await res.json();
+      if (!res.ok) throw new Error(j?.detail ? String(j.detail) : `section HTTP ${res.status}`);
+      if (!j.rings?.length) {
+        setSection(null);
+        setToolErr(j.note || 'Plane does not intersect the solid');
+        return;
+      }
+      const xs: number[] = j.rings.flatMap((r: { points: number[][] }) => r.points.map((p: number[]) => p[0]));
+      const ys: number[] = j.rings.flatMap((r: { points: number[][] }) => r.points.map((p: number[]) => p[1]));
+      setSection({
+        rings: j.rings,
+        area_mm2: j.area_mm2,
+        note: j.note,
+        bbox_mm: {
+          min_x: Math.min(...xs), max_x: Math.max(...xs),
+          min_y: Math.min(...ys), max_y: Math.max(...ys),
+        },
+      });
+    } catch (e) {
+      setToolErr(e instanceof Error ? e.message : String(e));
+      setSection(null);
+    }
+  };
+
+  const runBeamProps = async () => {
+    if (!section?.rings?.length) {
+      setToolErr('Slice the part first');
+      return;
+    }
+    setToolErr(null);
+    try {
+      const res = await fetch('/api/mechanical/section-properties', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ rings: section.rings.map(r => r.points) }),
+      });
+      const j = await res.json();
+      if (!res.ok) throw new Error(j?.detail ? String(j.detail) : `beam props HTTP ${res.status}`);
+      setBeamProps(j);
+    } catch (e) {
+      setToolErr(e instanceof Error ? e.message : String(e));
+      setBeamProps(null);
+    }
+  };
+
+  const downloadSectionDxf = async () => {
+    setToolErr(null);
+    try {
+      const res = await fetch('/api/cad/dxf/export', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ spec: specFor(), plane: sectionPlane, offset: sectionOffset }),
+      });
+      if (!res.ok) {
+        const j = await res.json().catch(() => null);
+        throw new Error(j?.detail ? String(j.detail) : `DXF HTTP ${res.status}`);
+      }
+      const blob = await res.blob();
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${partName || 'szm-part'}-section.dxf`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    } catch (e) {
+      setToolErr(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const importDxf = async (file: File) => {
+    setToolErr(null);
+    try {
+      const content = await file.text();
+      const res = await fetch('/api/cad/dxf/import', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ content }),
+      });
+      const j = await res.json();
+      if (!res.ok) throw new Error(j?.detail ? String(j.detail) : `DXF import HTTP ${res.status}`);
+      setKind('sketch');
+      setSketchPts((j.points as number[][]).map(p => `${p[0]},${p[1]}`).join('; '));
+      setSketchHoles((j.holes as { center: number[]; radius: number }[])
+        .map(h => `${h.center[0]},${h.center[1]},${h.radius}`).join('; '));
+    } catch (e) {
+      setToolErr(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const refreshObstacleMesh = async () => {
+    try {
+      const res = await fetch('/api/cad/export', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ spec: obstacleSpec(), format: 'stl' }),
+      });
+      if (!res.ok) return;
+      renderObstacleMesh(await res.arrayBuffer());
+    } catch {
+      /* preview overlay is best-effort */
+    }
+  };
+
+  const runClash = async () => {
+    setToolErr(null);
+    setClash(null);
+    try {
+      const res = await fetch('/api/cad/interference', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ a: specFor(), b: obstacleSpec(), search_length: 200 }),
+      });
+      const j = await res.json();
+      if (!res.ok) throw new Error(j?.detail ? String(j.detail) : `clash HTTP ${res.status}`);
+      setClash(j);
+    } catch (e) {
+      setToolErr(e instanceof Error ? e.message : String(e));
     }
   };
 
@@ -560,13 +1081,210 @@ export default function CadWorkbench() {
         </div>
 
         <div className="mb-2 grid grid-cols-2 gap-2">
-          {kind === 'box' && (<> {num('length', 'Length X')} {num('width', 'Width Y')} {num('height', 'Height Z')} </>)}
+          {kind === 'library' && (
+            <div className="col-span-2 space-y-2">
+              {lib ? (
+                <>
+                  <div className="flex gap-1">
+                    {Object.keys(lib.catalog).map(c => (
+                      <button
+                        key={c}
+                        onClick={() => setLibCat(c)}
+                        className={`flex-1 rounded px-1.5 py-1 text-[11px] capitalize ${
+                          libCat === c ? 'bg-amber-500/30 text-amber-100' : 'bg-slate-800/70 text-slate-300 hover:bg-slate-700/70'
+                        }`}
+                      >
+                        {c}
+                      </button>
+                    ))}
+                  </div>
+                  <select
+                    className={field}
+                    value={libPart}
+                    onChange={e => setLibPart(e.target.value)}
+                  >
+                    {libParts.map(p => (
+                      <option key={p.part} value={p.part}>{p.label}</option>
+                    ))}
+                  </select>
+                  {libCurrent && (
+                    <div className="grid grid-cols-2 gap-2">
+                      {libCurrent.params.map(pm => (
+                        <div key={pm.key} className={pm.type === 'select' ? 'col-span-2' : ''}>
+                          {pm.type === 'number' && (
+                            <>
+                              <label className={label}>{pm.label}{pm.unit ? ` (${pm.unit})` : ''}</label>
+                              <input
+                                type="number"
+                                className={field}
+                                value={String(libParams[pm.key] ?? '')}
+                                min={pm.min}
+                                max={pm.max}
+                                step={pm.step ?? 'any'}
+                                onChange={e => setLibParams(prev => ({ ...prev, [pm.key]: parseFloat(e.target.value) || 0 }))}
+                              />
+                            </>
+                          )}
+                          {pm.type === 'select' && (
+                            <>
+                              <label className={label}>{pm.label}</label>
+                              <select
+                                className={field}
+                                value={String(libParams[pm.key] ?? '')}
+                                onChange={e => setLibParams(prev => ({ ...prev, [pm.key]: e.target.value }))}
+                              >
+                                {(pm.options ?? []).map(o => (
+                                  <option key={o.value} value={o.value}>{o.label}</option>
+                                ))}
+                              </select>
+                            </>
+                          )}
+                          {pm.type === 'bool' && (
+                            <label className="flex items-center gap-2 text-[11px] text-slate-300">
+                              <input
+                                type="checkbox"
+                                checked={Boolean(libParams[pm.key])}
+                                onChange={e => setLibParams(prev => ({ ...prev, [pm.key]: e.target.checked }))}
+                              />
+                              {pm.label}
+                            </label>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <div className="flex gap-2">
+                    <button
+                      onClick={insertStandardPart}
+                      disabled={libBusy}
+                      className="flex-1 rounded bg-amber-500/80 px-2 py-1.5 text-[12px] font-semibold text-slate-900 hover:bg-amber-400 disabled:opacity-40"
+                    >
+                      {libBusy ? '…' : 'Insert standard part'}
+                    </button>
+                  </div>
+                  {libPresets && (
+                    <div>
+                      <div className={label}>Assembly presets</div>
+                      <div className="flex flex-wrap gap-1">
+                        {libPresets.map(p => (
+                          <button
+                            key={p.label}
+                            title={p.note}
+                            onClick={() => insertPreset(p)}
+                            disabled={libBusy}
+                            className="rounded bg-slate-800/70 px-1.5 py-0.5 text-[10px] text-slate-300 hover:bg-slate-700/70 disabled:opacity-40"
+                          >
+                            {p.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  <div className="text-[10px] text-slate-500">
+                    {(libCurrent && lib.catalog[libCat] && libCurrent.part) ? (
+                      <span>source: {(libCurrent.source || '—')}</span>
+                    ) : null}
+                  </div>
+                  {libErr && <div className="text-[10px] text-rose-400">{libErr}</div>}
+                </>
+              ) : (
+                <div className="text-[11px] text-slate-500">
+                  {libErr ?? 'loading standard-parts catalog…'}
+                </div>
+              )}
+            </div>
+          )}
+          {kind !== 'library' && kind === 'box' && (<> {num('length', 'Length X')} {num('width', 'Width Y')} {num('height', 'Height Z')} </>)}
           {kind === 'cylinder' && (<> {num('radius', 'Radius')} {num('height', 'Height')} </>)}
           {kind === 'sphere' && num('radius', 'Radius')}
           {kind === 'tube' && (<> {num('outer_radius', 'Outer R')} {num('inner_radius', 'Inner R')} {num('height', 'Height')} </>)}
           {kind === 'boolean' && (<> {num('length', 'Box X')} {num('width', 'Box Y')} {num('height', 'Box Z')} {num('radius', 'Cyl R')} </>)}
           {kind === 'sketch' && num('height', 'Extrude height')}
+          {kind === 'revolve' && (<> {num('sections', 'Revolve steps')} {num('angle', 'Sweep °')} </>)}
         </div>
+
+        {kind === 'revolve' && (
+          <div className="mb-2 space-y-2">
+            <div>
+              <div className={label}>Profile (r,z points — r≥0, first point on axis for solid)</div>
+              <textarea className={`${field} h-16 font-mono`} value={revolveProfile} onChange={e => setRevolveProfile(e.target.value)} />
+            </div>
+            <div className="flex flex-wrap gap-1">
+              {REVOLVE_PRESETS.map(p => (
+                <button
+                  key={p.label}
+                  onClick={() => setRevolveProfile(p.profile)}
+                  className="rounded bg-slate-800/70 px-1.5 py-0.5 text-[10px] text-slate-300 hover:bg-slate-700/70"
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
+            <div className="flex gap-2">
+              {[180, 270, 360].map(a => (
+                <button
+                  key={a}
+                  onClick={() => setRevolveAngle(a)}
+                  className={`flex-1 rounded px-1.5 py-1 text-[11px] ${
+                    revolveAngle === a ? 'bg-cyan-500/30 text-cyan-100' : 'bg-slate-800/70 text-slate-300'
+                  }`}
+                >
+                  {a}°
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {kind !== 'boolean' && (
+          <div className="mb-2">
+            <label className="flex items-center gap-2 text-[11px] text-slate-300">
+              <input type="checkbox" checked={patternOn} onChange={e => setPatternOn(e.target.checked)} />
+              Array-cut pattern (drill holes into this part)
+            </label>
+            {patternOn && (
+              <div className="mt-1.5 space-y-1.5">
+                <div className="flex gap-1">
+                  {(['polar', 'linear'] as const).map(m => (
+                    <button
+                      key={m}
+                      onClick={() => setPatternMode(m)}
+                      className={`flex-1 rounded px-1.5 py-1 text-[11px] capitalize ${
+                        patternMode === m ? 'bg-fuchsia-500/30 text-fuchsia-100' : 'bg-slate-800/70 text-slate-300'
+                      }`}
+                    >
+                      {m}
+                    </button>
+                  ))}
+                  <input
+                    type="number" value={patternCount} min={1} max={64} step={1}
+                    onChange={e => setPatternCount(+e.target.value)}
+                    className={`${field} w-14 !mt-0`} title="count"
+                  />
+                </div>
+                {patternMode === 'polar' ? (
+                  <div className="grid grid-cols-3 gap-1.5">
+                    <input type="number" step="any" value={patternRadius} onChange={e => setPatternRadius(+e.target.value)} className={field} title="bolt circle R" />
+                    <input type="number" step="any" value={patternPhase} onChange={e => setPatternPhase(+e.target.value)} className={field} title="phase °" />
+                    <input type="number" step="any" value={cutterRadius} onChange={e => setCutterRadius(+e.target.value)} className={field} title="cutter R" />
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-3 gap-1.5">
+                    <input type="number" step="any" value={patternDx} onChange={e => setPatternDx(+e.target.value)} className={field} title="pitch dx" />
+                    <input type="number" step="any" value={patternDy} onChange={e => setPatternDy(+e.target.value)} className={field} title="pitch dy" />
+                    <input type="number" step="any" value={cutterRadius} onChange={e => setCutterRadius(+e.target.value)} className={field} title="cutter R" />
+                  </div>
+                )}
+                <div className="grid grid-cols-2 gap-1.5">
+                  <input type="number" step="any" value={cutterHeight} onChange={e => setCutterHeight(+e.target.value)} className={field} title="cutter height" />
+                </div>
+                <div className="text-[10px] text-slate-500">
+                  {patternMode === 'polar' ? 'R / phase° / cutter R' : 'pitch dx / dy / cutter R'} — cutter height {cutterHeight}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
 
         {kind === 'boolean' && (
           <div className="mb-2">
@@ -646,7 +1364,7 @@ export default function CadWorkbench() {
 
         <div className="mb-2 flex gap-2">
           <button
-            onClick={build}
+            onClick={() => void build()}
             disabled={busy}
             className="flex-1 rounded bg-cyan-500/25 px-3 py-1.5 text-[12px] font-semibold text-cyan-100 hover:bg-cyan-500/40 disabled:opacity-40"
           >
@@ -660,6 +1378,18 @@ export default function CadWorkbench() {
           >
             STEP
           </button>
+        </div>
+        <div className="mb-2 flex flex-wrap gap-1">
+          {(['stl', 'obj', '3mf', 'ply', 'glb', 'dae', 'off'] as const).map(f => (
+            <button
+              key={f}
+              onClick={() => downloadFormat(f)}
+              disabled={busy}
+              className="rounded bg-slate-800/50 px-2 py-1 text-[10px] uppercase text-slate-300 hover:bg-slate-700/70 disabled:opacity-40"
+            >
+              ⬇ {f}
+            </button>
+          ))}
         </div>
 
         {err && <div className="mb-2 rounded border border-red-500/40 bg-red-950/40 p-2 text-[11px] text-red-300">{err}</div>}
@@ -680,6 +1410,11 @@ export default function CadWorkbench() {
             <div className="text-amber-300">
               {props.geometry_representation === 'exact_brep' ? 'B-Rep measurements' : 'Mesh-derived measurement'} · FEA volume mesh: {props.fea_mesh?.valid_for_fea ? 'available' : 'not generated'}
             </div>
+            {props.principal_inertia_kg_mm2 && (
+              <div className="text-slate-400">
+                I<sub>1..3</sub>: <span className="font-mono">{(props.principal_inertia_kg_mm2 as number[]).map(v => v.toExponential(2)).join(' / ')}</span>
+              </div>
+            )}
           </div>
         )}
 
@@ -747,6 +1482,289 @@ export default function CadWorkbench() {
               )}
             </div>
           )}
+        </div>
+
+        {/* ---- Standard part · computed engineering data ---- */}
+        {kind === 'library' && libComputed && (
+          <div className="mt-3 border-t border-white/10 pt-3">
+            <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-amber-300">
+              ⚙ computed properties
+            </div>
+            <div className="grid grid-cols-2 gap-1">
+              {Object.entries(libComputed).map(([k, v]) => (
+                <div key={k} className="flex items-baseline justify-between gap-2 rounded bg-black/30 px-1.5 py-1">
+                  <span className="text-[10px] text-slate-400">{k.replace(/_/g, ' ')}</span>
+                  <span className="truncate font-mono text-[10px] text-slate-200" title={String(v)}>{fmtVal(v)}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* ---- Section · Assembly tools ---- */}
+        {isAssembly && (
+          <div className="mt-3 border-t border-white/10 pt-3">
+            <div className="mb-1.5 flex items-center justify-between">
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-amber-300">
+                🧩 Assembly tools
+              </span>
+              <span className="text-[9px] text-slate-500">
+                {(libSpec?.items as unknown[] | undefined)?.length ?? 0} items
+              </span>
+            </div>
+
+            <label className="mb-2 block">
+              <div className="mb-0.5 flex items-center justify-between text-[10px] text-slate-400">
+                <span>Exploded view</span>
+                <span className="font-mono text-slate-300">{explodeK.toFixed(2)}×</span>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={1.5}
+                step={0.05}
+                value={explodeK}
+                onChange={e => onExplodeChange(parseFloat(e.target.value))}
+                className="w-full accent-amber-400"
+              />
+            </label>
+
+            <div className="mb-1.5 grid grid-cols-2 gap-1.5">
+              <button
+                onClick={() => void runAsmClash()}
+                disabled={asmBusy !== null}
+                className="rounded border border-white/10 bg-white/5 px-2 py-1.5 text-[11px] text-slate-200 transition hover:bg-white/10 disabled:opacity-50"
+              >
+                {asmBusy === 'clash' ? '⏳ checking…' : '⚠ Clash check'}
+              </button>
+              <button
+                onClick={() => void runAsmBom()}
+                disabled={asmBusy !== null}
+                className="rounded border border-white/10 bg-white/5 px-2 py-1.5 text-[11px] text-slate-200 transition hover:bg-white/10 disabled:opacity-50"
+              >
+                {asmBusy === 'bom' ? '⏳ weighing…' : '📋 BOM & mass'}
+              </button>
+            </div>
+            <div className="mb-2 flex items-center gap-1.5">
+              <span className="text-[10px] text-slate-400">density kg/m³</span>
+              <input
+                type="number"
+                value={bomDensity}
+                step={10}
+                onChange={e => setBomDensity(Number(e.target.value) || 0)}
+                className="w-24 rounded border border-white/10 bg-black/40 px-1.5 py-0.5 font-mono text-[10px] text-slate-200"
+              />
+            </div>
+
+            {asmErr && <div className="mb-1.5 text-[10px] text-rose-400">{asmErr}</div>}
+
+            {asmClash && (
+              <div className="mb-2 rounded border border-white/10 bg-black/30 p-2 text-[10px]">
+                {asmClash.clash_count > 0 ? (
+                  <div className="mb-1 font-semibold text-rose-300">
+                    ✖ {asmClash.clash_count} interference{asmClash.clash_count > 1 ? 's' : ''} detected
+                  </div>
+                ) : (
+                  <div className="mb-1 font-semibold text-emerald-300">✓ no interference — {asmClash.pairs_tested} pair(s) checked</div>
+                )}
+                {asmClash.clashes.map((c, ix) => (
+                  <div key={`c${ix}`} className="flex items-baseline justify-between gap-2 text-rose-200/90">
+                    <span className="truncate" title={`${c.label_i} ↔ ${c.label_j}`}>{c.label_i} ↔ {c.label_j}</span>
+                    <span className="shrink-0 font-mono">{c.overlap_volume_mm3 != null ? c.overlap_volume_mm3.toFixed(1) + ' mm³' : ''}</span>
+                  </div>
+                ))}
+                {asmClash.near_contacts.length > 0 && (
+                  <details className="mt-1">
+                    <summary className="cursor-pointer text-slate-400">
+                      near contacts ({asmClash.near_contacts.length})
+                    </summary>
+                    {asmClash.near_contacts.map((c, ix) => (
+                      <div key={`n${ix}`} className="flex items-baseline justify-between gap-2 text-slate-300">
+                        <span className="truncate" title={`${c.label_i} ↔ ${c.label_j}`}>{c.label_i} ↔ {c.label_j}</span>
+                        <span className="shrink-0 font-mono">{c.min_gap_mm != null ? c.min_gap_mm.toFixed(2) + ' mm' : ''}</span>
+                      </div>
+                    ))}
+                  </details>
+                )}
+                {asmClash.note && <div className="mt-1 text-slate-500">{asmClash.note}</div>}
+              </div>
+            )}
+
+            {asmBom && (
+              <div className="rounded border border-white/10 bg-black/30 p-2 text-[10px]">
+                <div className="mb-1 font-semibold text-slate-200">
+                  Bill of materials · {asmBom.total.count} items ·{' '}
+                  {asmBom.total.mass_kg != null ? `${asmBom.total.mass_kg.toFixed(3)} kg` : 'mass —'}
+                </div>
+                <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-2 gap-y-0.5">
+                  <span className="text-slate-500">item</span>
+                  <span className="text-right text-slate-500">qty</span>
+                  <span className="text-right text-slate-500">unit kg</span>
+                  <span className="text-right text-slate-500">total kg</span>
+                  {asmBom.bom.map((r, ix) => (
+                    <div key={`b${ix}`} className="contents">
+                      <span className="truncate text-slate-300" title={`${r.label} (${r.spec_kind})`}>{r.label}</span>
+                      <span className="text-right font-mono text-slate-300">{r.quantity}</span>
+                      <span className="text-right font-mono text-slate-300">{r.unit_mass_kg != null ? r.unit_mass_kg.toFixed(4) : '—'}</span>
+                      <span className="text-right font-mono text-slate-300">{r.total_mass_kg != null ? r.total_mass_kg.toFixed(4) : '—'}</span>
+                    </div>
+                  ))}
+                </div>
+                {asmBom.system.center_of_mass_mm && (
+                  <div className="mt-1 font-mono text-slate-400">
+                    COM [{asmBom.system.center_of_mass_mm.map(v => v.toFixed(1)).join(', ')}] mm
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ---- Section · Clash · DXF ---- */}
+        <div className="mt-3 border-t border-white/10 pt-3">
+          <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-fuchsia-300">
+            ✂ Section · Clash · DXF
+          </div>
+          <div className="mb-1.5 grid grid-cols-3 gap-1.5">
+            <select
+              className={field}
+              value={sectionPlane}
+              onChange={e => setSectionPlane(e.target.value as 'xy' | 'xz' | 'yz')}
+            >
+              <option value="xy">XY (top view)</option>
+              <option value="xz">XZ (front view)</option>
+              <option value="yz">YZ (side view)</option>
+            </select>
+            <input
+              type="number" step="any" value={sectionOffset}
+              onChange={e => setSectionOffset(+e.target.value)}
+              className={field} title="offset along plane normal (mm)"
+            />
+            <button
+              onClick={runSection}
+              className="rounded bg-fuchsia-500/20 px-2 py-1.5 text-[11px] font-semibold text-fuchsia-100 hover:bg-fuchsia-500/35"
+            >
+              SLICE
+            </button>
+          </div>
+          {section && section.bbox_mm && (
+            <div className="mb-1.5 rounded border border-white/10 bg-black/50 p-1.5">
+              <SectionRingsCanvas rings={section.rings} bbox={section.bbox_mm} area={section.area_mm2} />
+            </div>
+          )}
+          <div className="mb-2 flex flex-wrap gap-1">
+            <button
+              onClick={runBeamProps}
+              disabled={!section}
+              title="Beam properties of the sliced cross-section (sectionproperties FEM)"
+              className="rounded bg-slate-800/70 px-2 py-1 text-[11px] text-slate-200 hover:bg-slate-700/70 disabled:opacity-40"
+            >
+              ∑ BEAM PROPS
+            </button>
+            <button
+              onClick={downloadSectionDxf}
+              disabled={!section}
+              className="rounded bg-slate-800/70 px-2 py-1 text-[11px] text-slate-200 hover:bg-slate-700/70 disabled:opacity-40"
+            >
+              ⬇ section DXF
+            </button>
+            <button
+              onClick={() => dxfInputRef.current?.click()}
+              className="rounded bg-slate-800/70 px-2 py-1 text-[11px] text-slate-200 hover:bg-slate-700/70"
+            >
+              ⬆ import DXF → sketch
+            </button>
+            <input
+              ref={dxfInputRef}
+              type="file"
+              accept=".dxf"
+              className="hidden"
+              onChange={e => {
+                const f = e.target.files?.[0];
+                if (f) void importDxf(f);
+                e.target.value = '';
+              }}
+            />
+          </div>
+          {beamProps && (
+            <div className={`${chip} mb-2 !bg-black/40`}>
+              <div className="mb-1 font-semibold text-cyan-300">Beam section properties</div>
+              {(beamProps.outputs as Record<string, any>[]).map((o, i) => (
+                <div key={i} className="flex justify-between gap-2 text-[11px]">
+                  <span className="text-slate-300">{o.label}</span>
+                  <span className="font-mono text-amber-200">{o.value} {o.unit}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="mt-2 border-t border-white/5 pt-2">
+            <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Clash check (obstacle vs part)</div>
+            <div className="mb-1.5 flex gap-1.5">
+              <select
+                className={field}
+                value={String(obstacle.kind)}
+                onChange={e => setObstacle({ ...obstacle, kind: e.target.value })}
+              >
+                <option value="box">box</option>
+                <option value="cylinder">cylinder</option>
+                <option value="sphere">sphere</option>
+              </select>
+              {obstacle.kind !== 'sphere' && (
+                <input type="number" step="any" className={field} title="height / length"
+                  value={Number(obstacle.height)} onChange={e => setObstacle({ ...obstacle, height: +e.target.value })} />
+              )}
+              {obstacle.kind !== 'sphere' && (
+                <input type="number" step="any" className={field} title="radius / width"
+                  value={Number(obstacle.radius)} onChange={e => setObstacle({ ...obstacle, radius: +e.target.value })} />
+              )}
+              {obstacle.kind === 'box' && (
+                <input type="number" step="any" className={field} title="width"
+                  value={Number(obstacle.width)} onChange={e => setObstacle({ ...obstacle, width: +e.target.value })} />
+              )}
+            </div>
+            <div className="mb-1.5 grid grid-cols-3 gap-1.5">
+              {(['x', 'y', 'z'] as const).map(ax => (
+                <input
+                  key={ax} type="number" step="any" title={`obstacle ${ax} (mm)`}
+                  className={field} value={Number(obstacle[ax])}
+                  onChange={e => setObstacle({ ...obstacle, [ax]: +e.target.value })}
+                />
+              ))}
+            </div>
+            <div className="mb-1.5 flex gap-1.5">
+              <button
+                onClick={runClash}
+                className="flex-1 rounded bg-red-500/20 px-2 py-1.5 text-[11px] font-semibold text-red-100 hover:bg-red-500/35"
+              >
+                ⚠ CHECK CLASH
+              </button>
+              <label className="flex items-center gap-1.5 rounded bg-slate-800/50 px-2 text-[10px] text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={Boolean(obstacle.showInPreview)}
+                  onChange={e => {
+                    const next = { ...obstacle, showInPreview: e.target.checked };
+                    setObstacle(next);
+                    if (next.showInPreview) void refreshObstacleMesh();
+                  }}
+                />
+                show
+              </label>
+            </div>
+            {clash && (
+              <div className={`${chip} mb-2 !bg-black/40`}>
+                <div className={`mb-1 font-semibold ${clash.interfering ? 'text-red-300' : 'text-emerald-300'}`}>
+                  {clash.interfering ? `CLASH — ${clash.overlap_volume_mm3?.toFixed(0)} mm³ overlap` : 'No interference ✓'}
+                </div>
+                <div className="text-[11px] text-slate-300">
+                  min gap: <span className="font-mono text-amber-200">{clash.min_gap_mm?.toFixed(2)} mm</span>
+                  {clash.min_gap_mm === 0 && !clash.interfering && ' (touching)'}
+                </div>
+              </div>
+            )}
+          </div>
+          {toolErr && <div className="mt-2 rounded border border-red-500/40 bg-red-950/40 p-2 text-[11px] text-red-300">{toolErr}</div>}
         </div>
 
         {/* ---- DFM & CAM ---- */}
@@ -846,6 +1864,93 @@ export default function CadWorkbench() {
         <div className={`${chip} pointer-events-none absolute left-3 top-3`}>
           Live kernel preview — orbit/zoom · STL tessellation of the built solid
         </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * SectionRingsCanvas — draws CAD slice rings (mm) with hole fills, like a
+ * real cross-section hatch view. Reuses the drawing idea of MechanicalView's
+ * SectionCanvas but for arbitrary CAD output.
+ */
+function SectionRingsCanvas({
+  rings, bbox, area,
+}: {
+  rings: { hole: boolean; points: [number, number][] }[];
+  bbox: { min_x: number; max_x: number; min_y: number; max_y: number };
+  area: number;
+}) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = ref.current;
+    if (!canvas) return;
+    const dpr = window.devicePixelRatio || 1;
+    const W = canvas.clientWidth, H = canvas.clientHeight;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, W, H);
+
+    const pad = 14;
+    const w = Math.max(bbox.max_x - bbox.min_x, 1e-6);
+    const h = Math.max(bbox.max_y - bbox.min_y, 1e-6);
+    const scale = Math.min((W - pad * 2) / w, (H - pad * 2) / h);
+    const ox = (W - w * scale) / 2 - bbox.min_x * scale;
+    const oy = (H - h * scale) / 2 - bbox.min_y * scale;
+    const px = (x: number) => ox + x * scale;
+    const py = (y: number) => H - (oy + y * scale);
+
+    // grid every 10 mm
+    ctx.strokeStyle = 'rgba(148,163,184,0.10)';
+    ctx.lineWidth = 1;
+    const gstep = 10 * scale;
+    if (gstep > 6) {
+      for (let gx = ox % gstep; gx < W; gx += gstep) {
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+      }
+      for (let gy = py(0) % gstep; gy < H; gy += gstep) {
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+      }
+    }
+
+    const drawRing = (pts: [number, number][], close = true) => {
+      if (!pts.length) return;
+      ctx.beginPath();
+      ctx.moveTo(px(pts[0][0]), py(pts[0][1]));
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(px(pts[i][0]), py(pts[i][1]));
+      if (close) ctx.closePath();
+    };
+
+    const outer = rings.filter(r => !r.hole);
+    const holes = rings.filter(r => r.hole);
+    // solid material fill
+    ctx.fillStyle = 'rgba(34,211,238,0.28)';
+    for (const r of outer) { drawRing(r.points); ctx.fill(); }
+    ctx.fillStyle = 'rgba(2,6,12,1)';
+    for (const r of holes) { drawRing(r.points); ctx.fill(); }
+    // outlines
+    ctx.strokeStyle = 'rgba(103,232,249,0.9)';
+    ctx.lineWidth = 1.5;
+    for (const r of outer) { drawRing(r.points); ctx.stroke(); }
+    ctx.strokeStyle = 'rgba(251,191,36,0.85)';
+    ctx.lineWidth = 1.2;
+    for (const r of holes) { drawRing(r.points); ctx.stroke(); }
+  }, [rings, bbox]);
+
+  return (
+    <div>
+      <canvas ref={ref} className="h-40 w-full" />
+      <div className="mt-0.5 flex justify-between text-[10px] text-slate-400">
+        <span>
+          {rings.length} ring{rings.length === 1 ? '' : 's'} · cut area{' '}
+          <span className="font-mono text-cyan-300">{area?.toFixed(1)} mm²</span>
+        </span>
+        <span>
+          {bbox.min_x.toFixed(0)}…{bbox.max_x.toFixed(0)} × {bbox.min_y.toFixed(0)}…{bbox.max_y.toFixed(0)} mm
+        </span>
       </div>
     </div>
   );

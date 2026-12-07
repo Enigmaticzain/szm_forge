@@ -16,13 +16,17 @@ const views = [
   { id: 'assemblies', label: 'ASSEMBLIES', icon: '🧩' },
   { id: 'ecs', label: 'ECS INSPECTOR', icon: '⬢' },
   { id: 'settings', label: 'SETTINGS', icon: '⚙' },
+  { id: 'ml-labs', label: 'ML LABS', icon: '🧬' },
   { id: 'stress', label: 'FEA ANALYSIS', icon: '◆' },
   { id: 'thermal', label: 'THERMAL', icon: '◈' },
   { id: 'electrical', label: 'ELECTRICAL', icon: '⚡' },
+  { id: 'electrical-lab', label: 'E-LAB', icon: '📐' },
+  { id: 'materials-lab', label: 'MATERIALS', icon: '🧱' },
   { id: 'circuit-designer', label: 'CIRCUIT CAD', icon: '🔲' },
   { id: 'digital-twin', label: 'DIGITAL TWIN', icon: '◎' },
   { id: 'manufacturing', label: 'MANUFACTURING', icon: '⚙' },
   { id: 'chemistry-lab', label: 'CHEMISTRY LAB', icon: '🧪' },
+  { id: 'mechanical', label: 'MECHANICAL', icon: '🔩' },
 ];
 
 export default function Header({

@@ -31,6 +31,10 @@ from material_synthesis import MaterialSynthesisEngine
 from benchmarking import AIBenchmarker
 from sandbox import EvolutionSandbox
 from auth.auth_routes import router as auth_router
+from chemistry_endpoints import router as chemistry_router
+from mechanical_endpoints import router as mechanical_router
+from electrical_endpoints import router as electrical_router
+from materials_db import router as materials_db_router
 from ai.llm_provider import (
     generate as llm_generate,
     provider_status as llm_provider_status,
@@ -447,7 +451,17 @@ class SZMForgeAIService:
         Supported sources: patent, paper, standard, datasheet, failure_analysis
         """
         try:
-            source = SourceType[source_type.upper()]
+            # Resolve by enum VALUE first ('paper'), then by NAME ('TECHNICAL_PAPER')
+            try:
+                source = SourceType(str(source_type).strip().lower())
+            except ValueError:
+                try:
+                    source = SourceType[str(source_type).strip().upper()]
+                except KeyError:
+                    return {
+                        "error": f"Unsupported source_type '{source_type}'. "
+                        f"Valid types: {[t.value for t in SourceType]}"
+                    }
             
             if source == SourceType.PATENT:
                 doc = self.data_pipeline.ingest_patent(
@@ -614,6 +628,10 @@ app.add_middleware(
 )
 
 app.include_router(auth_router)
+app.include_router(chemistry_router)
+app.include_router(mechanical_router)
+app.include_router(electrical_router)
+app.include_router(materials_db_router)
 
 # Mount the engineering-stack router (step import, crawlers, reports, …).
 # These were previously defined but never registered, so the endpoints 404'd.
@@ -1134,6 +1152,8 @@ async def ingest_data(request: DataIngestionRequest):
         content=request.content,
         metadata=request.metadata
     )
+    if isinstance(result, dict) and result.get("error"):
+        raise HTTPException(status_code=400, detail=result["error"])
     return result
 
 @app.get("/api/corpus/stats")

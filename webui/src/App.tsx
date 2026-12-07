@@ -12,11 +12,15 @@ import ManufacturingView from './components/ManufacturingView';
 import ElectricalView from './components/ElectricalView';
 import CircuitDesigner from './components/CircuitDesigner';
 import ChemistryLabView from './components/ChemistryLabView';
+import MechanicalView from './components/MechanicalView';
+import ElectricalWorkbench from './components/ElectricalWorkbench';
+import MaterialsWorkbench from './components/MaterialsWorkbench';
 import CadWorkbench from './components/CadWorkbench';
 import KnowledgeBaseView from './components/KnowledgeBaseView';
 import AssemblyBomView from './components/AssemblyBomView';
 import EcsInspectorView from './components/EcsInspectorView';
 import SettingsView from './components/SettingsView';
+import MLLabsView from './components/MLLabsView';
 import LoadingScreen from './components/LoadingScreen';
 import { useSimulationData } from './hooks/useSimulationData';
 
@@ -108,6 +112,12 @@ export default function App() {
       
       case 'electrical':
         return <ElectricalView />;
+
+      case 'electrical-lab':
+        return <ElectricalWorkbench />;
+
+      case 'materials-lab':
+        return <MaterialsWorkbench />;
       
       case 'circuit-designer':
         return <CircuitDesigner />;
@@ -120,6 +130,9 @@ export default function App() {
 
       case 'chemistry-lab':
         return <ChemistryLabView />;
+
+      case 'mechanical':
+        return <MechanicalView />;
 
       case 'cad-workbench':
         return <CadWorkbench />;
@@ -135,6 +148,9 @@ export default function App() {
 
       case 'settings':
         return <SettingsView />;
+
+      case 'ml-labs':
+        return <MLLabsView />;
       
       default:
         return <OverviewDashboard sensors={sensors} simulationTime={simulationTime} />;

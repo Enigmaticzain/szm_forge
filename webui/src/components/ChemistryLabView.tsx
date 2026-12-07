@@ -1,9 +1,10 @@
 import { useRef, useEffect, useState, useMemo, useCallback } from 'react';
 import { periodicElements, type ElementData } from '../data/periodicTable';
+import ChemistryAnalyzer from './ChemistryAnalyzer';
 
 // Types
 type BondType = 'single' | 'double' | 'triple' | 'hydrogen';
-type ViewMode = 'molecular' | 'periodic' | 'reactions' | 'equations' | 'synthesis';
+type ViewMode = 'molecular' | 'periodic' | 'reactions' | 'equations' | 'synthesis' | 'analyzer';
 
 interface Atom {
   id: string;
@@ -698,7 +699,7 @@ export default function ChemistryLabView() {
   const selectedAtom = atoms.find(a => a.id === selectedAtomId);
 
   return (
-    <div className="flex h-full">
+    <div className="relative flex h-full">
       {/* Element Palette / Sidebar */}
       <div className="w-56 bg-forge-surface border-r border-forge-border flex flex-col overflow-hidden">
         {/* View Mode Tabs */}
@@ -709,6 +710,7 @@ export default function ChemistryLabView() {
             { id: 'reactions', label: 'REACT', icon: '⚗' },
             { id: 'equations', label: 'EQUATION', icon: '⚖' },
             { id: 'synthesis', label: 'SYNTH', icon: '◇' },
+            { id: 'analyzer', label: 'ANALYZE', icon: '🔬' },
           ].map(tab => (
             <button
               key={tab.id}
@@ -1298,6 +1300,13 @@ export default function ChemistryLabView() {
           </div>
         </div>
       </div>
+
+      {/* ANALYZE overlay — real-data chemistry (RDKit + mendeleev + PT-JSON) */}
+      {viewMode === 'analyzer' && (
+        <div className="absolute inset-y-0 left-56 right-0 z-20 bg-forge-bg">
+          <ChemistryAnalyzer />
+        </div>
+      )}
     </div>
   );
 }
