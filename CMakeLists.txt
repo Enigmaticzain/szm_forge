@@ -406,6 +406,14 @@ else()
 endif()
 
 if(BUILD_TESTING)
+    # AI proposal previews must never write files or report simulated sandbox success.
+    add_executable(test_ai_modification_preview
+        tests/test_ai_modification_preview.cpp
+        src/AI/LegendaryCore/ModificationSystem.cpp)
+    target_include_directories(test_ai_modification_preview PRIVATE ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/src/AI)
+    target_link_libraries(test_ai_modification_preview PRIVATE nlohmann_json::nlohmann_json)
+    add_test(NAME test_ai_modification_preview COMMAND test_ai_modification_preview)
+
     # ── Plan 06: EnTT ECS suites ───────────────────────────────────────────
     if(TARGET entt)
         add_executable(ecs_core_test

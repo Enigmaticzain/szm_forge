@@ -252,6 +252,26 @@ elif response.get("status") != "success" or response.get("engine_used") == "Anal
     raise SystemExit(f"Solver success did not come from CalculiX: {response!r}")
 PY
 
+# Native raw observation endpoints must fail closed, even if a caller bypasses the UI.
+for endpoint in start action; do
+    observation_status="$(curl --silent --show-error --max-time 5 \
+        -H 'Content-Type: application/json' -d '{}' \
+        -o "$project_file" -w '%{http_code}' "$api_url/api/ai/observe/$endpoint")"
+    if [[ "$observation_status" -ne 503 ]]; then
+        echo "Raw observation $endpoint was not disabled (HTTP $observation_status)." >&2
+        cat "$project_file" >&2
+        exit 1
+    fi
+    python3 - "$project_file" <<'PY'
+import json
+import sys
+with open(sys.argv[1], encoding="utf-8") as response_file:
+    response = json.load(response_file)
+if response.get("status") != "unavailable":
+    raise SystemExit(f"Raw observation error is not explicit: {response!r}")
+PY
+done
+
 SZM_PLAYWRIGHT_BASE_URL="$api_url" npm --prefix "new ui" run test:e2e -- \
     --reporter=line --output="$work_dir/playwright-results"
 

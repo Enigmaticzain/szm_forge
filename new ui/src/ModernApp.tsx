@@ -40,7 +40,6 @@ import { tooltips } from './data/tooltips';
 import { useAuth } from './store/AuthContext';
 import { LoginScreen } from './components/LoginScreen';
 import { KnowledgeWorkspace } from './components/KnowledgeWorkspace';
-import { ActionObserver } from './components/ActionObserver';
 import { RoboticsWorkspace } from './components/RoboticsWorkspace';
 import { VirtualWorkshop } from './components/VirtualWorkshop';
 
@@ -559,7 +558,6 @@ const ModernApp: React.FC = () => {
 
   return (
     <div className="w-full h-full flex flex-col bg-forge-black overflow-hidden">
-      <ActionObserver />
       <TopCommandBar
         workspace={store.workspace}
         setWorkspace={store.setWorkspace}

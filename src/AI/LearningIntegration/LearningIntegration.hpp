@@ -182,7 +182,6 @@ private:
     void GenerateSuggestionsFromPatterns();
     void UpdatePatternConfidence();
     void PruneOldPatterns();
-    void ProcessObservationLoop();
     
     // Pattern matching helpers
     bool DoesCurrentContextMatchPattern(const Observation::LearningPattern& pattern);

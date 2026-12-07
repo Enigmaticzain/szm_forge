@@ -1472,8 +1472,8 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
 
             // ── AI Observation System (Plan 38) ──
             g_Server->Post("/api/ai/observe/start", [](const httplib::Request& req, httplib::Response& res) {
-                SZM::AI::Observation::ObservationSystem::GetInstance().StartObserving();
-                res.set_content(R"({"status": "observing"})", "application/json");
+                res.status = 503;
+                res.set_content(R"({"status":"unavailable","error":"Raw observation requires a reviewed consent and retention contract."})", "application/json");
             });
 
             g_Server->Post("/api/ai/observe/stop", [](const httplib::Request& req, httplib::Response& res) {
@@ -1481,46 +1481,9 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
                 res.set_content(R"({"status": "stopped"})", "application/json");
             });
 
-            g_Server->Post("/api/ai/observe/action", [&postJson](const httplib::Request& req, httplib::Response& res) {
-                postJson(req, res, [](const nlohmann::json& body) {
-                    try {
-                        SZM::AI::Observation::UserAction action;
-                        action.id = SZM::AI::Observation::ObservationSystem::GetInstance().GetStatistics()["total_actions"]; 
-                        // ObservationSystem has GetStatistics(), we don't have direct access to generate action id, but it doesn't matter for the struct init
-                        if (body.contains("type") && body["type"] == "MOUSE_CLICK") {
-                            action.type = SZM::AI::Observation::ActionType::MOUSE_CLICK;
-                            int x = body.value("x", 0);
-                            int y = body.value("y", 0);
-                            
-                            SZM::AI::Observation::ActionContext ctx;
-                            if (body.contains("context")) {
-                                auto bCtx = body["context"];
-                                ctx.focused_element_id = bCtx.value("element_id", "");
-                                ctx.focused_element_type = bCtx.value("element_type", "");
-                                ctx.focused_element_text = bCtx.value("element_text", "");
-                            }
-                            
-                            if (SZM::AI::Observation::ObservationSystem::GetInstance().IsObserving()) {
-                                SZM::AI::Observation::ObservationSystem::GetInstance().RecordMouseClick(x, y, 0, 1, ctx);
-                            }
-                        }
-                        else if (body.contains("type") && body["type"] == "KEYBOARD_SHORTCUT") {
-                            action.type = SZM::AI::Observation::ActionType::KEYBOARD_SHORTCUT;
-                            SZM::AI::Observation::KeyCombination keys;
-                            if (body.contains("keys")) {
-                                for (auto& k : body["keys"]) keys.keys.push_back(k.get<std::string>());
-                            }
-                            SZM::AI::Observation::ActionContext ctx;
-                            if (SZM::AI::Observation::ObservationSystem::GetInstance().IsObserving()) {
-                                SZM::AI::Observation::ObservationSystem::GetInstance().RecordKeyboardShortcut(keys, ctx);
-                            }
-                        }
-                        
-                        return nlohmann::json{{"status", "recorded"}};
-                    } catch (const std::exception& e) {
-                        return nlohmann::json{{"status", "error"}, {"message", e.what()}};
-                    }
-                });
+            g_Server->Post("/api/ai/observe/action", [](const httplib::Request&, httplib::Response& res) {
+                res.status = 503;
+                res.set_content(R"({"status":"unavailable","error":"Raw action capture is disabled pending consent and retention review."})", "application/json");
             });
 
             g_Server->Get("/api/ai/observe/stats", [](const httplib::Request& req, httplib::Response& res) {
