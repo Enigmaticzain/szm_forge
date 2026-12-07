@@ -2,9 +2,9 @@ name: SZM Forge Pipeline
 
 on:
   push:
-    branches: [ "main", "develop" ]
+    branches: [ "main", "develop", "integration/**" ]
   pull_request:
-    branches: [ "main", "develop" ]
+    branches: [ "main", "develop", "integration/**" ]
 
 jobs:
   build-cpp:
@@ -23,6 +23,8 @@ jobs:
 
   test-python:
     name: Test Python AI Engine
+    env:
+      PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/ai_service
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -33,19 +35,17 @@ jobs:
       - name: Install dependencies
         working-directory: ai_service
         run: |
-          PYTHONPATH=. python3 -m pip install --upgrade pip
-          if [ -f requirements.txt ]; then PYTHONPATH=. python3 -m pip install -r requirements.txt; fi
-          PYTHONPATH=. python3 -m pip install pytest pytest-cov fastapi uvicorn pydantic 'httpx>=0.27,<0.28' requests
+          python3 -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then python3 -m pip install -r requirements.txt; fi
+          python3 -m pip install pytest pytest-cov fastapi uvicorn pydantic 'httpx>=0.27,<0.28' requests
       - name: Syntax Check
         working-directory: ai_service
         run: |
-          PYTHONPATH=. python3 -m py_compile *.py
+          python3 -m py_compile *.py
       - name: Run Python Tests
         working-directory: ai_service
-        env:
-          PYTHONPATH: .
         run: |
-          PYTHONPATH=. python3 -m pytest -q --tb=short
+          python3 -m pytest -q --tb=short
 
   build-frontend:
     name: Build React Frontend
