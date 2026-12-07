@@ -270,3 +270,57 @@ describe('SZM Forge backend integration routes', () => {
     expect(response.body.metrics.cutLengthMm).toBeGreaterThan(0);
   });
 });
+
+describe('Plan 06 ECS inspector routes', () => {
+  beforeEach(() => {
+    resetState();
+  });
+
+  afterAll(() => {
+    stopJobWorker();
+  });
+
+  test('serves registry stats, entities and toggles systems', async () => {
+    const stats = await invokeRoute('get', '/api/ecs/stats');
+    expect(stats.statusCode).toBe(200);
+    expect(stats.body).toMatchObject({ ok: true, backend: 'web-estimate' });
+    expect(stats.body.entityCount).toBeGreaterThan(0);
+    expect(stats.body.components.length).toBeGreaterThan(0);
+    expect(stats.body.systems.map((system) => system.name)).toEqual([
+      'TransformHierarchy',
+      'StructuralThermal',
+    ]);
+
+    const entities = await invokeRoute('get', '/api/ecs/entities', {
+      query: { limit: '1' },
+    });
+    expect(entities.statusCode).toBe(200);
+    expect(entities.body.returned).toBe(1);
+    expect(entities.body.total).toBeGreaterThan(0);
+    expect(entities.body.entities[0].usdPath).toMatch(/^\/Root\//);
+
+    const disable = await invokeRoute('post', '/api/ecs/systems/:name/enabled', {
+      body: { enabled: false },
+      params: { name: 'StructuralThermal' },
+    });
+    expect(disable.statusCode).toBe(200);
+    expect(disable.body).toMatchObject({ ok: true, enabled: false });
+
+    const systems = await invokeRoute('get', '/api/ecs/systems');
+    expect(
+      systems.body.systems.find((system) => system.name === 'StructuralThermal').enabled,
+    ).toBe(false);
+
+    const enable = await invokeRoute('post', '/api/ecs/systems/:name/enabled', {
+      body: { enabled: true },
+      params: { name: 'StructuralThermal' },
+    });
+    expect(enable.body.enabled).toBe(true);
+
+    const missing = await invokeRoute('post', '/api/ecs/systems/:name/enabled', {
+      body: { enabled: true },
+      params: { name: 'DoesNotExist' },
+    });
+    expect(missing.statusCode).toBe(404);
+  });
+});

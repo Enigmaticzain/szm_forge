@@ -94,16 +94,37 @@ endif()
 #  Integrated External Libraries (from codes folder)
 # ============================================================
 
-# EnTT — Header-only Entity Component System
+# EnTT — Header-only Entity Component System (vendored under codes/entt-main,
+# exposed through the external/entt symlink; see docs/ECS_INTEGRATION.md).
 if(SZM_ENABLE_ENTT_ECS)
-    set(ENTT_DIR ${CMAKE_SOURCE_DIR}/external/entt)
-    if(EXISTS "${ENTT_DIR}/single_include/entt/entt.hpp")
-        message(STATUS "EnTT found at ${ENTT_DIR}")
+    set(ENTT_DIR "${CMAKE_SOURCE_DIR}/external/entt"
+        CACHE PATH "EnTT root directory (contains single_include/entt/entt.hpp)")
+
+    set(SZM_ENTT_INCLUDE_DIR "" CACHE INTERNAL "Resolved EnTT include directory")
+    foreach(SZM_ENTT_CANDIDATE
+        "${ENTT_DIR}/single_include"
+        "${ENTT_DIR}"
+        "${CMAKE_SOURCE_DIR}/codes/entt-main/single_include"
+        "${CMAKE_SOURCE_DIR}/external/entt/single_include"
+    )
+        if(EXISTS "${SZM_ENTT_CANDIDATE}/entt/entt.hpp")
+            set(SZM_ENTT_INCLUDE_DIR "${SZM_ENTT_CANDIDATE}")
+            break()
+        endif()
+    endforeach()
+
+    if(SZM_ENTT_INCLUDE_DIR)
+        message(STATUS "EnTT found at ${SZM_ENTT_INCLUDE_DIR}")
         add_library(entt INTERFACE)
-        target_include_directories(entt INTERFACE ${ENTT_DIR}/single_include)
-        add_compile_definitions(SZM_USE_ENTT=1)
+        add_library(EnTT::EnTT ALIAS entt)
+        target_include_directories(entt INTERFACE ${SZM_ENTT_INCLUDE_DIR})
+        target_compile_definitions(entt INTERFACE SZM_USE_ENTT=1)
     else()
-        message(WARNING "EnTT requested but not found at ${ENTT_DIR}")
+        message(FATAL_ERROR
+            "SZM_ENABLE_ENTT_ECS=ON but entt.hpp was not found. "
+            "Expected ${ENTT_DIR}/single_include/entt/entt.hpp or "
+            "${CMAKE_SOURCE_DIR}/codes/entt-main/single_include/entt/entt.hpp. "
+            "Clone EnTT into external/entt or point ENTT_DIR at an existing checkout.")
     endif()
 endif()
 
@@ -374,6 +395,40 @@ else()
 endif()
 
 if(BUILD_TESTING)
+    # ── Plan 06: EnTT ECS suites ───────────────────────────────────────────
+    if(TARGET entt)
+        add_executable(ecs_core_test
+            tests/ecs/test_ecs_core.cpp
+            src/Scene/Scene.cpp
+            src/Scene/SceneSystems.cpp
+            src/Scene/ComponentCatalog.cpp
+        )
+        target_include_directories(ecs_core_test PRIVATE ${CMAKE_SOURCE_DIR}/src)
+        target_link_libraries(ecs_core_test PRIVATE entt)
+        target_compile_features(ecs_core_test PRIVATE cxx_std_20)
+        add_test(NAME ecs_core_test COMMAND ecs_core_test)
+
+        if(TARGET SZM_Simulation_Module)
+            add_executable(ecs_bridge_test tests/ecs/test_ecs_bridge.cpp)
+            target_include_directories(ecs_bridge_test PRIVATE ${CMAKE_SOURCE_DIR}/src)
+            target_link_libraries(ecs_bridge_test PRIVATE SZM_Simulation_Module entt)
+            target_compile_features(ecs_bridge_test PRIVATE cxx_std_20)
+            add_test(NAME ecs_bridge_test COMMAND ecs_bridge_test)
+        endif()
+
+        if(TARGET SZM_WebAPI_Module AND TARGET SZM_Simulation_Module)
+            add_executable(ecs_api_test tests/ecs/test_ecs_api.cpp)
+            target_include_directories(ecs_api_test PRIVATE ${CMAKE_SOURCE_DIR}/src)
+            target_link_libraries(ecs_api_test PRIVATE
+                SZM_WebAPI_Module
+                SZM_Simulation_Module
+                entt
+            )
+            target_compile_features(ecs_api_test PRIVATE cxx_std_20)
+            add_test(NAME ecs_api_test COMMAND ecs_api_test)
+        endif()
+    endif()
+
     add_executable(simulation_test tests/simulation_test.cpp)
     target_include_directories(simulation_test PRIVATE ${CMAKE_SOURCE_DIR}/src)
     target_link_libraries(simulation_test PRIVATE SZM_Simulation_Module)

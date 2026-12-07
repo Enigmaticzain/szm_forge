@@ -14,7 +14,11 @@ static std::atomic<int64_t> s_LastBridgeFailureNs{0};
 
 SimulationEngine::SimulationEngine()
     : m_Scheduler(std::make_unique<Scheduler>()),
-      m_Scene(std::make_unique<SceneGraph::Scene>()) {
+      m_Scene(std::make_unique<SceneGraph::Scene>()),
+      m_EcsScheduler(std::make_unique<SceneGraph::SystemScheduler>()) {
+    // Priority order: hierarchy first, then the structural/thermal solver.
+    m_EcsScheduler->AddSystem<SceneGraph::TransformHierarchySystem>();
+    m_EcsScheduler->AddSystem<SceneGraph::StructuralThermalSystem>();
 }
 
 SimulationEngine::~SimulationEngine() {
@@ -67,26 +71,20 @@ void SimulationEngine::Tick(double deltaTime) {
         }
     }
 
-    // Simple mechanics and thermal step
+    // Mechanics and thermal step — executed by the ECS system pipeline.
+    // 1) Publish the latest user/UI inputs into the ECS components.
     for (const auto& compPtr : m_Components) {
-        auto& comp = *compPtr;
-        if (comp.area > 0.0f) {
-            comp.stress = comp.appliedForce / comp.area;
-        }
+        SyncComponentToEcs(*compPtr);
+    }
 
-        if (comp.area > 0.0f && comp.thickness > 0.0f && comp.density > 0.0f) {
-            float mass = comp.area * comp.thickness * comp.density;
-            float specificHeat = 900.0f;
-            if (mass > 0.0f) {
-                float tempDelta = static_cast<float>((comp.heatInput * effectiveDelta) / (mass * specificHeat));
-                comp.temperature += tempDelta;
-            }
-        }
-        
-        if (comp.heatInput == 0.0f && comp.temperature > AMBIENT_TEMP_K) {
-            float cooling = (comp.temperature - AMBIENT_TEMP_K) * 0.1f * static_cast<float>(effectiveDelta);
-            comp.temperature -= cooling;
-        }
+    // 2) Run the EnTT systems (transform hierarchy + structural/thermal).
+    if (m_EcsScheduler && m_Scene) {
+        m_EcsScheduler->Update(*m_Scene, static_cast<float>(effectiveDelta));
+    }
+
+    // 3) Copy the results back for the legacy component consumers (UI, API).
+    for (const auto& compPtr : m_Components) {
+        SyncEcsToComponent(*compPtr);
     }
 
     // Overlay marshaled CalculiX results after local baseline step
@@ -177,13 +175,33 @@ uint32_t SimulationEngine::AddComponent(const std::string& name) {
         m_Scheduler->GetCouplingManager()->RegisterComponent(comp.get());
     }
 
+    SimulationComponent* raw = comp.get();
     m_Components.push_back(std::move(comp));
-    
-    // Sync with new ECS Scene Graph
+
+    // Mirror the component into the ECS scene graph and keep the link.
     if (m_Scene) {
-        SceneGraph::Entity e = m_Scene->CreateEntity(name);
-        SceneGraph::PhysicsStateComponent physics;
-        m_Scene->AddComponent<SceneGraph::PhysicsStateComponent>(e, physics);
+        const SceneGraph::Entity entity = m_Scene->CreateEntity(name);
+
+        SceneGraph::MeshComponent mesh;
+        mesh.meshId = name;
+        mesh.area = raw->area;
+        mesh.thickness = raw->thickness;
+        m_Scene->AddComponent<SceneGraph::MeshComponent>(entity, mesh);
+
+        SceneGraph::MaterialComponent material;
+        material.materialId = raw->materialId;
+        material.density = raw->density;
+        material.yieldStrength = raw->yieldStrength;
+        material.thermalConductivity = raw->thermalConductivity;
+        m_Scene->AddComponent<SceneGraph::MaterialComponent>(entity, material);
+
+        m_Scene->AddComponent<SceneGraph::PhysicsStateComponent>(
+            entity, SceneGraph::PhysicsStateComponent{});
+        m_Scene->AddComponent<SceneGraph::SimulationLinkComponent>(
+            entity, SceneGraph::SimulationLinkComponent{raw->id});
+
+        m_EntityByComponentId[raw->id] = entity;
+        SyncComponentToEcs(*raw);
     }
     
     std::cout << "[SZM Simulation] Added component: " << name 
@@ -210,6 +228,16 @@ void SimulationEngine::RemoveComponent(uint32_t id) {
         if (m_Scheduler && m_Scheduler->GetCouplingManager()) {
             m_Scheduler->GetCouplingManager()->UnregisterComponent(it->get());
         }
+
+        // Keep the ECS scene in lockstep with the legacy component list.
+        const auto linked = m_EntityByComponentId.find(id);
+        if (linked != m_EntityByComponentId.end()) {
+            if (m_Scene) {
+                m_Scene->DestroyEntity(linked->second);
+            }
+            m_EntityByComponentId.erase(linked);
+        }
+
         std::cout << "[SZM Simulation] Removed component ID: " << id << "\n";
         m_Components.erase(it);
     }
@@ -220,6 +248,10 @@ void SimulationEngine::ClearAllComponents() {
         m_Scheduler->GetCouplingManager()->ClearComponents();
     }
     m_Components.clear();
+    m_EntityByComponentId.clear();
+    if (m_Scene) {
+        m_Scene->Clear();
+    }
     m_NextComponentId = 1;
     std::cout << "[SZM Simulation] Cleared all components.\n";
 }
@@ -254,6 +286,7 @@ bool SimulationEngine::SetComponentMaterial(uint32_t id, const std::string& mate
     comp->density = static_cast<float>(material->density);
     comp->yieldStrength = static_cast<float>(material->yieldStrength * 1.0e6);
     comp->thermalConductivity = static_cast<float>(material->thermalConductivity);
+    SyncComponentToEcs(*comp);
     return true;
 }
 
@@ -265,18 +298,21 @@ bool SimulationEngine::SetComponentGeometry(uint32_t id, float area, float thick
 
     comp->area = std::max(area, 1.0e-6f);
     comp->thickness = std::max(thickness, 1.0e-4f);
+    SyncComponentToEcs(*comp);
     return true;
 }
 
 void SimulationEngine::SetForce(uint32_t id, float force) {
     if (auto* comp = GetComponent(id)) {
         comp->appliedForce = force;
+        SyncComponentToEcs(*comp);
     }
 }
 
 void SimulationEngine::SetHeatInput(uint32_t id, float heat) {
     if (auto* comp = GetComponent(id)) {
         comp->heatInput = heat;
+        SyncComponentToEcs(*comp);
     }
 }
 
@@ -364,5 +400,88 @@ void SimulationEngine::DispatchCalculiXJob(uint32_t componentId) {
 
 // Removed simple UpdateStress, UpdateTemperature, and UpdateDangerState 
 // because the physics Solvers and CouplingManager handle this now.
+
+// ============================================================================
+//  ECS bridge (Plan 06)
+// ============================================================================
+
+SceneGraph::Entity SimulationEngine::GetEntityForComponent(uint32_t id) const {
+    const auto it = m_EntityByComponentId.find(id);
+    return (it != m_EntityByComponentId.end()) ? it->second : SceneGraph::NullEntity;
+}
+
+void SimulationEngine::SyncComponentToEcs(const SimulationComponent& comp) {
+    if (!m_Scene) {
+        return;
+    }
+
+    const auto linked = m_EntityByComponentId.find(comp.id);
+    if (linked == m_EntityByComponentId.end() || !m_Scene->IsValid(linked->second)) {
+        return;
+    }
+
+    const SceneGraph::Entity entity = linked->second;
+
+    if (auto* tag = m_Scene->TryGetComponent<SceneGraph::TagComponent>(entity)) {
+        if (tag->name != comp.name) {
+            m_Scene->SetName(entity, comp.name);
+        }
+    }
+
+    if (auto* transform = m_Scene->TryGetComponent<SceneGraph::TransformComponent>(entity)) {
+        transform->position = comp.position;
+    }
+
+    if (auto* mesh = m_Scene->TryGetComponent<SceneGraph::MeshComponent>(entity)) {
+        mesh->meshId = comp.name;
+        mesh->area = comp.area;
+        mesh->thickness = comp.thickness;
+    }
+
+    if (auto* material = m_Scene->TryGetComponent<SceneGraph::MaterialComponent>(entity)) {
+        material->materialId = comp.materialId;
+        material->density = comp.density;
+        material->yieldStrength = comp.yieldStrength;
+        material->thermalConductivity = comp.thermalConductivity;
+    }
+
+    if (auto* physics = m_Scene->TryGetComponent<SceneGraph::PhysicsStateComponent>(entity)) {
+        physics->appliedForce = comp.appliedForce;
+        physics->heatInput = comp.heatInput;
+        physics->temperature = comp.temperature;
+        physics->yieldStrength = comp.yieldStrength;
+        physics->stress = comp.stress;
+        physics->stressRatio = comp.stressRatio;
+        physics->tempRatio = comp.tempRatio;
+        physics->isDangerous = comp.isDangerous;
+    }
+}
+
+void SimulationEngine::SyncEcsToComponent(SimulationComponent& comp) {
+    if (!m_Scene) {
+        return;
+    }
+
+    const auto linked = m_EntityByComponentId.find(comp.id);
+    if (linked == m_EntityByComponentId.end() || !m_Scene->IsValid(linked->second)) {
+        return;
+    }
+
+    const SceneGraph::Entity entity = linked->second;
+
+    if (const auto* physics =
+            m_Scene->TryGetComponent<SceneGraph::PhysicsStateComponent>(entity)) {
+        comp.stress = physics->stress;
+        comp.temperature = physics->temperature;
+        comp.stressRatio = physics->stressRatio;
+        comp.tempRatio = physics->tempRatio;
+        comp.isDangerous = physics->isDangerous;
+    }
+
+    if (const auto* transform =
+            m_Scene->TryGetComponent<SceneGraph::WorldTransformComponent>(entity)) {
+        comp.position = transform->position;
+    }
+}
 
 } // namespace SZM

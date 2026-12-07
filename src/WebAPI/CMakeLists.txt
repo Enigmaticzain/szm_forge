@@ -9,6 +9,8 @@ add_library(SZM_WebAPI_Module STATIC
     SimulationServer.cpp
     MachineConfig.hpp
     MachineConfig.cpp
+    EcsApi.hpp
+    EcsApi.cpp
 )
 
 target_include_directories(SZM_WebAPI_Module PUBLIC
@@ -29,6 +31,7 @@ target_link_libraries(SZM_WebAPI_Module PUBLIC
     SZM_FEA_Module
     SZM_Materials_Module
     SZM_Knowledge_Module
+    entt
 )
 
 # FastAPI integration

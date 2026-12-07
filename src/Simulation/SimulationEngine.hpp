@@ -3,6 +3,7 @@
 #include "SimulationComponent.hpp"
 #include "Scheduler.hpp"
 #include "../Scene/Scene.hpp"
+#include "../Scene/SceneSystems.hpp"
 #include <vector>
 #include <memory>
 #include <cstdint>
@@ -53,8 +54,14 @@ public:
         return m_Components;
     }
     
-    /// Access the new ECS hierarchical scene graph
+    /// Access the ECS hierarchical scene graph (EnTT registry + hierarchy).
     SceneGraph::Scene* GetScene() { return m_Scene.get(); }
+
+    /// Access the ECS system pipeline (transform, structural/thermal).
+    SceneGraph::SystemScheduler* GetEcsScheduler() { return m_EcsScheduler.get(); }
+
+    /// Entity backing a legacy component id, or entt::null when unlinked.
+    SceneGraph::Entity GetEntityForComponent(uint32_t id) const;
     
     bool SetComponentMaterial(uint32_t id, const std::string& materialId);
     bool SetComponentGeometry(uint32_t id, float area, float thickness);
@@ -92,6 +99,12 @@ private:
     std::vector<std::unique_ptr<SimulationComponent>> m_Components;
     std::unique_ptr<Scheduler> m_Scheduler;
     std::unique_ptr<SceneGraph::Scene> m_Scene;
+    std::unique_ptr<SceneGraph::SystemScheduler> m_EcsScheduler;
+    std::unordered_map<uint32_t, SceneGraph::Entity> m_EntityByComponentId;
+
+    // ECS bridge: push legacy state into components, pull results back out.
+    void SyncComponentToEcs(const SimulationComponent& comp);
+    void SyncEcsToComponent(SimulationComponent& comp);
     uint32_t m_NextComponentId = 1;
     bool m_IsInitialized = false;
     bool m_IsPaused = false;

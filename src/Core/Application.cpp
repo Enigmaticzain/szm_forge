@@ -19,6 +19,7 @@
 #include "../UI/panels/CadToolsPanel.hpp"
 #include "../UI/panels/MeshToolsPanel.hpp"
 #include "../UI/panels/FeaToolsPanel.hpp"
+#include "../UI/panels/EcsInspectorPanel.hpp"
 #include "../Workshop3D/WorkshopManager.hpp"
 #include "../Workshop3D/WorkshopPanels.hpp"
 #include "../Workshop3D/ComponentBrowserPanel.hpp"
@@ -240,6 +241,7 @@ void Application::Init(const WindowConfig& config) {
         auto workshopAssembly = std::make_shared<Workshop3D::AssemblyPanel>();
         auto workshopViewport = std::make_shared<Workshop3D::WorkshopViewportPanel>();
         auto workshopSimulation = std::make_shared<Workshop3D::SimulationSetupPanel>();
+        auto ecsInspector = std::make_shared<EcsInspectorPanel>();
 
         m_UIManager.RegisterPanel(consolePanel);
         m_UIManager.RegisterPanel(sceneOutliner);
@@ -260,6 +262,7 @@ void Application::Init(const WindowConfig& config) {
         m_UIManager.RegisterPanel(workshopAssembly);
         m_UIManager.RegisterPanel(workshopViewport);
         m_UIManager.RegisterPanel(workshopSimulation);
+        m_UIManager.RegisterPanel(ecsInspector);
 
         m_UIManager.ApplyWorkspacePreset(WorkspacePreset::Build);
 

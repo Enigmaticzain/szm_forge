@@ -7,6 +7,8 @@ add_library(SZM_Simulation_Module
     BridgeClient.cpp
     BridgeClient.hpp
     ../Scene/Scene.cpp
+    ../Scene/SceneSystems.cpp
+    ../Scene/ComponentCatalog.cpp
 )
 
 target_include_directories(SZM_Simulation_Module PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)

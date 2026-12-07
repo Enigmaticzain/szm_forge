@@ -27,6 +27,7 @@ add_library(SZM_UI_Module STATIC
     panels/CadToolsPanel.cpp
     panels/MeshToolsPanel.cpp
     panels/FeaToolsPanel.cpp
+    panels/EcsInspectorPanel.cpp
     panels/ViewportPanel.cpp
     panels/InteractiveViewportPanel.cpp
     panels/SelectionPropertiesPanel.cpp
