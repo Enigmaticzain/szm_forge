@@ -108,6 +108,8 @@ env -u GSETTINGS_SCHEMA_DIR \
     -u GTK_PATH \
     -u GDK_PIXBUF_MODULEDIR \
     -u GDK_PIXBUF_MODULE_FILE \
+    -u GIO_MODULE_DIR \
+    -u GIO_EXTRA_MODULES \
     -u SNAP \
     -u SNAP_LIBRARY_PATH \
     -u SNAP_NAME \

@@ -1,10 +1,10 @@
 #pragma once
 
-#include "IPanel.hpp"
+#include "../IPanel.hpp"
 
-#include "../Scene/Entity.hpp"
-#include "../Scene/Scene.hpp"
-#include "../Scene/SceneSystems.hpp"
+#include "../../Scene/Entity.hpp"
+#include "../../Scene/Scene.hpp"
+#include "../../Scene/SceneSystems.hpp"
 
 #include <cstddef>
 #include <string>

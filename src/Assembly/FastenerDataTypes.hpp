@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Data/UUID.hpp"
-#include "Math/Vector3.hpp"
+#include "Geometry/MathTypes.hpp"
 #include <array>
 #include <string>
 #include <vector>
@@ -272,9 +272,9 @@ struct BoltPattern {
             case PatternType::AlongLine:
             case PatternType::AlongEdge: {
                 Geometry::Vector3 dir = lineEnd - lineStart;
-                float totalLength = dir.Length();
+                float totalLength = static_cast<float>(dir.Magnitude());
                 if (totalLength > 0.001f) {
-                    dir.Normalize();
+                    dir = dir.Normalize();
                     float step = totalLength / (count - 1);
                     for (int i = 0; i < count; ++i) {
                         positions.push_back(lineStart + dir * (i * step));

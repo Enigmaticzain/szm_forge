@@ -245,7 +245,7 @@ void Application::Init(const WindowConfig& config) {
         auto workshopAssembly = std::make_shared<Workshop3D::AssemblyPanel>();
         auto workshopViewport = std::make_shared<Workshop3D::WorkshopViewportPanel>();
         auto workshopSimulation = std::make_shared<Workshop3D::SimulationSetupPanel>();
-        auto ecsInspector = std::make_shared<EcsInspectorPanel>();
+        auto ecsInspector = std::make_shared<UI::EcsInspectorPanel>();
 
         m_UIManager.RegisterPanel(consolePanel);
         m_UIManager.RegisterPanel(sceneOutliner);

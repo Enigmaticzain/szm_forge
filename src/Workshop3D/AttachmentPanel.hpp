@@ -39,15 +39,15 @@ private:
     void DrawSelectedBoltEditor();
     
     // Bolt specification state
-    Assembly::FastenerType m_BoltType = Assembly::FastenerType::HexBolt;
-    Assembly::ThreadSpec m_ThreadSpec;
-    Assembly::BoltGrade m_BoltGrade = Assembly::BoltGrade::Grade8_8;
+    SZM::Assembly::FastenerType m_BoltType = SZM::Assembly::FastenerType::HexBolt;
+    SZM::Assembly::ThreadSpec m_ThreadSpec;
+    SZM::Assembly::BoltGrade m_BoltGrade = SZM::Assembly::BoltGrade::Grade8_8;
     float m_BoltLength = 30.0f;
     std::string m_BoltMaterial = "Steel";
     std::string m_BoltFinish = "Zinc Plated";
     
     // Pattern state
-    Assembly::PatternType m_PatternType = Assembly::PatternType::Single;
+    SZM::Assembly::PatternType m_PatternType = SZM::Assembly::PatternType::Single;
     int m_PatternRows = 2;
     int m_PatternCols = 2;
     float m_PatternSpacingX = 25.0f;
@@ -68,7 +68,7 @@ private:
     void DrawSelectedHingeEditor();
     
     // Hinge specification state
-    Assembly::HingeType m_HingeType = Assembly::HingeType::Standard;
+    SZM::Assembly::HingeType m_HingeType = SZM::Assembly::HingeType::Standard;
     float m_HingeLength = 100.0f;
     float m_HingeWidth = 40.0f;
     float m_HingeThickness = 3.0f;
@@ -88,8 +88,8 @@ private:
     void DrawSelectedWeldEditor();
     
     // Weld specification state
-    Assembly::WeldType m_WeldType = Assembly::WeldType::Fillet;
-    Assembly::WeldProcess m_WeldProcess = Assembly::WeldProcess::GMAW;
+    SZM::Assembly::WeldType m_WeldType = SZM::Assembly::WeldType::Fillet;
+    SZM::Assembly::WeldProcess m_WeldProcess = SZM::Assembly::WeldProcess::GMAW;
     float m_WeldSize = 5.0f;
     float m_WeldThroat = 3.5f;
     std::string m_FillerMaterial = "ER70S-6";
@@ -120,10 +120,10 @@ private:
     // =========================================================================
     // HELPERS
     // =========================================================================
-    Assembly::BoltSpec BuildCurrentBoltSpec() const;
-    Assembly::HingeSpec BuildCurrentHingeSpec() const;
-    Assembly::WeldSpec BuildCurrentWeldSpec() const;
-    Assembly::BoltPattern BuildCurrentPattern() const;
+    SZM::Assembly::BoltSpec BuildCurrentBoltSpec() const;
+    SZM::Assembly::HingeSpec BuildCurrentHingeSpec() const;
+    SZM::Assembly::WeldSpec BuildCurrentWeldSpec() const;
+    SZM::Assembly::BoltPattern BuildCurrentPattern() const;
     
     void UpdateSnapSettings();
     void UpdatePlacementMode();

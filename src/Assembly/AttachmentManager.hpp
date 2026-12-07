@@ -3,7 +3,8 @@
 #include "FastenerDataTypes.hpp"
 #include "Mates.hpp"
 #include "Data/UUID.hpp"
-#include "Math/Vector3.hpp"
+#include "Data/UUIDGenerator.hpp"
+#include "Geometry/MathTypes.hpp"
 #include <map>
 #include <memory>
 #include <string>
@@ -405,7 +406,7 @@ private:
     
     // Generate unique IDs
     UUID GenerateUUID() {
-        return UUID::Generate();
+        return UUIDGenerator::Generate();
     }
     
     // Helper: Create surface reference from position and normal

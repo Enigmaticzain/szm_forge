@@ -40,6 +40,7 @@ target_include_directories(SZM_Workshop3D_Module
 target_link_libraries(SZM_Workshop3D_Module 
     PUBLIC
         SZM_CAD_Module
+        SZM_Assembly_Module
         DataCore_SceneGraph
         SZM_FEA_Module
         SZM_Geometry_Module

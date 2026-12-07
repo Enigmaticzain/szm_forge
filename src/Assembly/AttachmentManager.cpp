@@ -1,12 +1,28 @@
 #include "AttachmentManager.hpp"
 #include "KinematicSolver.hpp"
-#include "Workshop3D/WorkshopManager.hpp"
-#include "Workshop3D/PartLibrary.hpp"
+#include <algorithm>
 #include <fstream>
 #include <sstream>
 #include <cmath>
 
 namespace SZM::Assembly {
+
+namespace {
+float PointToLineDistance(
+    const Geometry::Vector3& point,
+    const Geometry::Vector3& lineStart,
+    const Geometry::Vector3& lineEnd
+) {
+    const Geometry::Vector3 ab = lineEnd - lineStart;
+    const double abLenSq = ab.MagnitudeSq();
+    if (abLenSq <= 1e-12) {
+        return static_cast<float>((point - lineStart).Magnitude());
+    }
+    const double t = std::clamp((point - lineStart).Dot(ab) / abLenSq, 0.0, 1.0);
+    const Geometry::Vector3 proj = lineStart + ab * t;
+    return static_cast<float>((point - proj).Magnitude());
+}
+} // namespace
 
 // ============================================================================
 // BOLT OPERATIONS
@@ -151,7 +167,7 @@ UUID AttachmentManager::PlaceHinge(
     hinge.instanceB = instanceB;
     hinge.pivotPoint = pivotPoint;
     hinge.axis = axis;
-    hinge.axis.Normalize();
+    hinge.axis = hinge.axis.Normalize();
     hinge.spec = spec;
     hinge.currentAngle = 0.0f;
     hinge.isConstrained = true;
@@ -179,10 +195,10 @@ UUID AttachmentManager::PlaceHingeFromSurfaces(
     Geometry::Vector3 axis = surfaceA.surfaceNormal.Cross(surfaceB.surfaceNormal);
     
     // If normals are parallel/opposite, use default axis
-    if (axis.Length() < 0.001f) {
+    if (axis.Magnitude() < 0.001) {
         axis = Geometry::Vector3(0.0f, 1.0f, 0.0f); // Default Y axis
     } else {
-        axis.Normalize();
+        axis = axis.Normalize();
     }
     
     return PlaceHinge(instanceA, instanceB, pivotPoint, axis, spec);
@@ -267,8 +283,8 @@ UUID AttachmentManager::PlaceWeld(
     bead.start = start;
     bead.end = end;
     bead.direction = end - start;
-    bead.length = bead.direction.Length();
-    bead.direction.Normalize();
+    bead.length = static_cast<float>(bead.direction.Magnitude());
+    bead.direction = bead.direction.Normalize();
     bead.legSize = spec.size;
     bead.throatThickness = spec.throat;
     
@@ -298,8 +314,8 @@ UUID AttachmentManager::PlaceFilletWeldAlongEdge(
     bead.start = start;
     bead.end = end;
     bead.direction = end - start;
-    bead.length = bead.direction.Length();
-    bead.direction.Normalize();
+    bead.length = static_cast<float>(bead.direction.Magnitude());
+    bead.direction = bead.direction.Normalize();
     bead.legSize = spec.size;
     bead.throatThickness = spec.throat;
     bead.workpieceIndexA = 0;
@@ -475,7 +491,7 @@ UUID AttachmentManager::PickAttachment(
         float t = toBolt.Dot(rayDirection);
         if (t > 0 && t < closestDist) {
             Geometry::Vector3 closest = rayOrigin + rayDirection * t;
-            float dist = (closest - bolt.GetWorldPosition()).Length();
+            float dist = static_cast<float>((closest - bolt.GetWorldPosition()).Magnitude());
             if (dist < 5.0f) { // Pick radius 5mm
                 closestDist = t;
                 closestId = bolt.id;
@@ -489,7 +505,7 @@ UUID AttachmentManager::PickAttachment(
         float t = toHinge.Dot(rayDirection);
         if (t > 0 && t < closestDist) {
             Geometry::Vector3 closest = rayOrigin + rayDirection * t;
-            float dist = (closest - hinge.pivotPoint).Length();
+            float dist = static_cast<float>((closest - hinge.pivotPoint).Magnitude());
             if (dist < 10.0f) { // Larger pick radius for hinges
                 closestDist = t;
                 closestId = hinge.id;
