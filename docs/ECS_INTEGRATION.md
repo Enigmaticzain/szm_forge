@@ -23,7 +23,9 @@ build/test it and the measurements taken on the reference machine.
 3. `codes/entt-main/single_include`.
 
 If none exist, configuring with `SZM_ENABLE_ENTT_ECS=ON` fails with an
-actionable `FATAL_ERROR` instead of silently dropping the ECS.
+actionable `FATAL_ERROR` instead of silently dropping the ECS. Turning the
+option **off** is rejected explicitly (`SZM_ENABLE_ENTT_ECS=OFF is not
+supported`) because the scene layer includes EnTT unconditionally.
 
 ```bash
 cmake -S . -B build -DSZM_ENABLE_ENTT_ECS=ON -DBUILD_TESTING=ON
@@ -130,7 +132,8 @@ before, so asynchronous FEA keeps working.
 
 ## 4. REST API
 
-Implemented in `src/WebAPI/EcsApi.{hpp,cpp}` and registered by
+Implemented in `src/WebAPI/EcsApi.{hpp,cpp}` (built as the small `SZM_EcsApi`
+library, also linked into `SZM_WebAPI_Module`) and registered by
 `APIManager::Initialize` (embedded `httplib` server on port 8000).
 
 | Method | Route | Description |
@@ -191,6 +194,12 @@ node webui/backend/ecsInspector.verify.js
 | Bridge | `tests/ecs/test_ecs_bridge.cpp` | 45 | legacy ↔ ECS sync on create/material/force/heat/tick/remove/clear |
 | REST | `tests/ecs/test_ecs_api.cpp` | 29 | real HTTP round-trips for stats/entities/systems/toggle |
 | Node | `webui/backend/ecsInspector.verify.js` | 35 | snapshot derivation, limit handling, toggle semantics, route wiring |
+
+The CMake targets (`ecs_core_test`, `ecs_bridge_test`, `ecs_api_test`) are wired
+into CTest; `ctest -R ecs` runs all three. See
+`docs/reports/PLAN_06_IMPLEMENTATION_REPORT.md` for the full verification log,
+including the CMake configure/build run and the environment workarounds used in
+the sandbox.
 
 Legacy `tests/simulation_test.cpp` still passes unchanged (stress/temperature
 trajectories are identical).

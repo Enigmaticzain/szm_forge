@@ -9,8 +9,6 @@ add_library(SZM_WebAPI_Module STATIC
     SimulationServer.cpp
     MachineConfig.hpp
     MachineConfig.cpp
-    EcsApi.hpp
-    EcsApi.cpp
 )
 
 target_include_directories(SZM_WebAPI_Module PUBLIC
@@ -19,6 +17,24 @@ target_include_directories(SZM_WebAPI_Module PUBLIC
 )
 
 target_compile_features(SZM_WebAPI_Module PUBLIC cxx_std_20)
+
+# ECS inspector endpoints (Plan 06). Kept as its own small library so the REST
+# test target can build without pulling the AI/WebViewer/FEA dependency chain.
+add_library(SZM_EcsApi STATIC
+    EcsApi.hpp
+    EcsApi.cpp
+)
+target_include_directories(SZM_EcsApi PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}
+    ${CMAKE_SOURCE_DIR}/src
+)
+target_link_libraries(SZM_EcsApi PUBLIC
+    nlohmann_json::nlohmann_json
+    httplib::httplib
+    SZM_Simulation_Module
+    entt
+)
+target_compile_features(SZM_EcsApi PUBLIC cxx_std_20)
 
 find_package(Threads REQUIRED)
 target_link_libraries(SZM_WebAPI_Module PUBLIC
@@ -31,6 +47,7 @@ target_link_libraries(SZM_WebAPI_Module PUBLIC
     SZM_FEA_Module
     SZM_Materials_Module
     SZM_Knowledge_Module
+    SZM_EcsApi
     entt
 )
 

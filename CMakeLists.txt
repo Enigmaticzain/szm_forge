@@ -126,6 +126,14 @@ if(SZM_ENABLE_ENTT_ECS)
             "${CMAKE_SOURCE_DIR}/codes/entt-main/single_include/entt/entt.hpp. "
             "Clone EnTT into external/entt or point ENTT_DIR at an existing checkout.")
     endif()
+else()
+    # The scene graph, simulation tick and inspector API all include
+    # <entt/entt.hpp> unconditionally, so disabling EnTT cannot produce a
+    # working build. Fail here instead of with a confusing "target entt not
+    # found" later in the module setup.
+    message(FATAL_ERROR
+        "SZM_ENABLE_ENTT_ECS=OFF is not supported: src/Scene and the simulation "
+        "pipeline require EnTT. Re-run with -DSZM_ENABLE_ENTT_ECS=ON.")
 endif()
 
 # Three.js — JavaScript library (included for reference)
@@ -416,14 +424,10 @@ if(BUILD_TESTING)
             add_test(NAME ecs_bridge_test COMMAND ecs_bridge_test)
         endif()
 
-        if(TARGET SZM_WebAPI_Module AND TARGET SZM_Simulation_Module)
+        if(TARGET SZM_EcsApi)
             add_executable(ecs_api_test tests/ecs/test_ecs_api.cpp)
             target_include_directories(ecs_api_test PRIVATE ${CMAKE_SOURCE_DIR}/src)
-            target_link_libraries(ecs_api_test PRIVATE
-                SZM_WebAPI_Module
-                SZM_Simulation_Module
-                entt
-            )
+            target_link_libraries(ecs_api_test PRIVATE SZM_EcsApi)
             target_compile_features(ecs_api_test PRIVATE cxx_std_20)
             add_test(NAME ecs_api_test COMMAND ecs_api_test)
         endif()
