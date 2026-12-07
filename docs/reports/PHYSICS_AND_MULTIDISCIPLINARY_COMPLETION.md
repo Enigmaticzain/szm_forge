@@ -29,8 +29,8 @@ that would need them now fails visibly (HTTP 503 / explicit "unavailable")
 instead of returning a number that looks like a solver result. All Plan 04
 validation still passes: 21/21 reference benchmarks, 4/4 CLI negative controls,
 77 pytest, 118 C++ checks, 106 legacy integration checks, 2/2 mutants killed.
-In addition, 23 new Python tests and two new CTest binaries cover the CAD mesh
-path.
+In addition, 12 new Python tests and two new CTest binaries cover the CAD mesh
+path, including a test that builds a CalculiX deck from the real Gmsh mesh.
 
 ---
 
@@ -139,7 +139,10 @@ pipeline asserts both, plus monotone convergence and ≤ 10 % final error.
 * `ai_service/calculix_fea.py` validates an explicit zero-based Tet4 model,
   writes a deterministic `*NODE/*ELEMENT/*BOUNDARY/*CLOAD` deck, runs `ccx`
   under a time limit, and parses displacement/stress from the `.dat` file.
-* 13 unit tests cover deck generation, validation, parsing and HTTP behaviour.
+* 13 unit tests cover deck generation, validation, parsing and HTTP behaviour,
+  plus 2 tests that build a deck from the **real Gmsh mesh** and check node
+  coordinates (12 significant digits), element count, E in Pa, the 3-DOF
+  boundary lines and the summed `*CLOAD` value against the mesh payload.
   The executable used by the parsing tests is a **deterministic fake**; those
   tests are labelled as parser/contract tests and no result from them is called
   a CalculiX result.
@@ -201,7 +204,7 @@ relative, FE static refinement order 2.0000, MNA KCL residual 6.9e-18 A.
 |---|---|
 | `python scripts/verify_plan04_physics.py --jobs 2` | **PASS** — 21 benchmarks, 4/4 negatives, 77 pytest, 118 C++, 106 main_test, 2/2 mutants |
 | `python scripts/verify_cad_fea_pipeline.py` | **PASS** — Gmsh 4.15.2 mesh + STEP + solver convergence, final error 5.879 % |
-| `pytest ai_service/tests/test_plan04_*.py test_group04_fea.py test_group05_cfd.py test_calculix_fea*.py test_cad_mesher.py test_cad_mesh_endpoint.py` | **100 passed** |
+| `pytest ai_service/tests/test_plan04_*.py test_group04_fea.py test_group05_cfd.py test_calculix_fea*.py test_cad_mesher.py test_cad_mesh_endpoint.py test_cad_mesh_calculix_deck.py` | **102 passed** |
 | `ctest` in the Release CMake build (Eigen shim, EnTT, nlohmann, httplib) | **8/8 passed** (`ecs_core`, `ecs_bridge`, `ecs_api`, `test_fea_static_benchmark`, `test_cad_mesh_fea`, `test_simulation_tet4_job`, `simulation_test`, `test_kinematic_solver_phase02`) |
 | `./scripts/test_ecs.sh` | core 131/0, bridge 45/0, REST 29/0 — **PASS** |
 | Syntax/warning checks on touched C++ (`-Wall -Wextra -Wpedantic`, `-fsyntax-only`) | clean |
