@@ -2,9 +2,9 @@
 
 #include "../Geometry/MathTypes.hpp"
 #include "Entity.hpp"
+#include <cstdint>
 #include <string>
 #include <vector>
-#include <cstdint>
 
 namespace SZM::SceneGraph {
 
@@ -65,6 +65,70 @@ namespace SZM::SceneGraph {
         float tempRatio = 0.0f;
         
         bool isDangerous = false;
+    };
+
+    // ================================================================
+    //  EnTT scaffolding components (Plan 06)
+    // ================================================================
+
+    /**
+     * @brief Stable, serialization-friendly identity for an entity.
+     *
+     * EnTT handles are recycled with a generation counter, so they are only
+     * valid for the lifetime of the registry. `IdComponent` carries a
+     * monotonically increasing 64-bit id that survives serialization,
+     * network transport and undo/redo (plans 07/09) without ambiguity.
+     */
+    struct IdComponent {
+        uint64_t id = 0;
+    };
+
+    /**
+     * @brief Child links, maintained by Scene::SetParent / DestroyEntity.
+     *
+     * The parent link itself lives on TransformComponent::parentEntity so
+     * existing scene-graph code keeps working. Keeping the reverse links in
+     * a separate component means hierarchy walks never touch transform data.
+     */
+    struct HierarchyComponent {
+        std::vector<Entity> children;
+    };
+
+    /**
+     * @brief Cached world-space transform produced by TransformHierarchySystem.
+     *
+     * `dirty` is set whenever the local transform or the parent link changes.
+     */
+    struct WorldTransformComponent {
+        Geometry::Vector3 position{0.0, 0.0, 0.0};
+        Geometry::Vector3 rotation{0.0, 0.0, 0.0};
+        Geometry::Vector3 scale{1.0, 1.0, 1.0};
+        bool dirty = true;
+    };
+
+    /**
+     * @brief Render/streaming visibility flag used by viewport systems.
+     */
+    struct VisibilityComponent {
+        bool visible = true;
+    };
+
+    /**
+     * @brief Editor selection flag shared by the ImGui and React frontends.
+     */
+    struct SelectionComponent {
+        bool selected = false;
+    };
+
+    /**
+     * @brief Links an ECS entity to a legacy SimulationComponent id.
+     *
+     * @ref SZM::SimulationEngine keeps its flat component array for backwards
+     * compatibility; this bridge maps ids to entities so both worlds stay in
+     * sync during a tick.
+     */
+    struct SimulationLinkComponent {
+        uint32_t componentId = 0;
     };
 
 } // namespace SZM::SceneGraph

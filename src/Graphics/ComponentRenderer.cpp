@@ -1,5 +1,6 @@
 #include "ComponentRenderer.hpp"
 #include <algorithm>
+#include <atomic>
 #include <array>
 #include <cmath>
 #include <cstdint>
@@ -251,15 +252,30 @@ void DrawMesh(const MeshBuffers& mesh, const std::array<float, 16>& model, const
     glBindVertexArray(0);
 }
 
+std::atomic<float> g_FeaDeformationScale{1.0f};
+
 std::vector<float> BuildFeaStressSurfaceVertices(
     const SimulationComponent& component,
     const Heatmap& heatmap,
-    const Geometry::Vector3& translation)
+    const Geometry::Vector3& translation,
+    float deformationScale)
 {
     if (!component.feaResultAvailable || component.feaNodePositions.empty() ||
-        component.feaSurfaceTriangles.empty() ||
+        component.feaTet4Elements.empty() || component.feaSurfaceTriangles.empty() ||
         component.nodalStressField.size() != component.feaNodePositions.size()) {
         return {};
+    }
+    // The deformation overlay is only valid when every node has a displacement.
+    const bool hasDisplacements =
+        component.nodalDisplacementField.size() == component.feaNodePositions.size();
+    // Topology gate: an out-of-range tetrahedron means the published mesh cannot
+    // be trusted, so no surface is drawn at all.
+    for (const auto& element : component.feaTet4Elements) {
+        for (uint32_t nodeId : element) {
+            if (nodeId >= component.feaNodePositions.size()) {
+                return {};
+            }
+        }
     }
 
     constexpr size_t maxBoundaryTriangles = 250'000;
@@ -270,7 +286,13 @@ std::vector<float> BuildFeaStressSurfaceVertices(
         const auto& face = component.feaSurfaceTriangles[faceIndex];
         for (uint32_t nodeId : face) {
             if (nodeId >= component.feaNodePositions.size()) return {};
-            const auto& point = component.feaNodePositions[nodeId];
+            auto point = component.feaNodePositions[nodeId];
+            if (hasDisplacements) {
+                const auto& displacement = component.nodalDisplacementField[nodeId];
+                point.x += deformationScale * displacement.x;
+                point.y += deformationScale * displacement.y;
+                point.z += deformationScale * displacement.z;
+            }
             const auto color = heatmap.GetColor(
                 component.yieldStrength > 0.0f
                     ? component.nodalStressField[nodeId] / component.yieldStrength
@@ -311,6 +333,21 @@ void DrawFeaStressSurface(
     glDrawArrays(GL_TRIANGLES, 0, g_FeaSurfaceMesh.indexCount);
     glBindVertexArray(0);
 }
+
+} // namespace
+
+void ComponentRenderer::SetFeaDeformationScale(float scale) {
+    if (!std::isfinite(scale) || scale < 0.0f) {
+        return;
+    }
+    g_FeaDeformationScale.store(std::min(scale, 1.0e6f), std::memory_order_relaxed);
+}
+
+float ComponentRenderer::GetFeaDeformationScale() {
+    return g_FeaDeformationScale.load(std::memory_order_relaxed);
+}
+
+namespace {
 
 void SetCameraMatrices(const Camera& camera) {
     const Matrix4x4 view = camera.GetViewMatrix();
@@ -410,7 +447,8 @@ void SetCameraMatrices(const Camera& camera) {
         );
 
         if (heatmap.GetMode() == Heatmap::Mode::Stress) {
-            const auto surface = BuildFeaStressSurfaceVertices(comp, heatmap, pos);
+            const auto surface = BuildFeaStressSurfaceVertices(
+                comp, heatmap, pos, g_FeaDeformationScale.load(std::memory_order_relaxed));
             if (!surface.empty()) {
                 DrawFeaStressSurface(surface, BuildModelMatrix(Geometry::Vector3(0.0, 0.0, 0.0),
                                                                Geometry::Vector3(1.0, 1.0, 1.0)));

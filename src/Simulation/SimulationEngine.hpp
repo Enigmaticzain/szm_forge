@@ -3,6 +3,7 @@
 #include "SimulationComponent.hpp"
 #include "Scheduler.hpp"
 #include "../Scene/Scene.hpp"
+#include "../Scene/SceneSystems.hpp"
 #include <vector>
 #include <memory>
 #include <cstdint>
@@ -10,6 +11,10 @@
 #include <mutex>
 #include <thread>
 #include <unordered_map>
+#include <array>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace SZM {
 
@@ -53,8 +58,14 @@ public:
         return m_Components;
     }
     
-    /// Access the new ECS hierarchical scene graph
+    /// Access the ECS hierarchical scene graph (EnTT registry + hierarchy).
     SceneGraph::Scene* GetScene() { return m_Scene.get(); }
+
+    /// Access the ECS system pipeline (transform, structural/thermal).
+    SceneGraph::SystemScheduler* GetEcsScheduler() { return m_EcsScheduler.get(); }
+
+    /// Entity backing a legacy component id, or entt::null when unlinked.
+    SceneGraph::Entity GetEntityForComponent(uint32_t id) const;
     
     bool SetComponentMaterial(uint32_t id, const std::string& materialId);
     bool SetComponentGeometry(uint32_t id, float area, float thickness);
@@ -65,6 +76,23 @@ public:
 
     // Dispatch an async FEA job to the Python bridge (port 8003)
     void DispatchCalculiXJob(uint32_t componentId);
+
+    /**
+     * Externally produced Tet4 mesh (CAD mesher / API client) solved with the
+     * validated in-house LinearStaticSolver. Runs asynchronously and publishes
+     * nodal stress/displacement fields for the viewport.
+     */
+    struct Tet4MeshPayload {
+        std::vector<Geometry::Vector3> nodes;              // [m], 0-based indices
+        std::vector<std::array<uint32_t, 4>> elements;      // C3D4 connectivity
+        std::vector<uint32_t> fixedNodeIds;                 // clamped nodes (u=v=w=0)
+        std::vector<std::pair<uint32_t, Geometry::Vector3>> loads; // node, force [N]
+        std::string source = "client_mesh";                 // provenance label
+    };
+
+    /// @return false when the payload is invalid, a job is already in flight or
+    /// no FEA module was compiled in. Failures are logged, never faked.
+    bool SubmitTet4Mesh(uint32_t componentId, const Tet4MeshPayload& mesh);
 
     // Access to scheduler
     Scheduler& GetScheduler() { return *m_Scheduler; }
@@ -91,6 +119,7 @@ private:
         bool isDangerous = false;
         std::string inputSignature;
         std::string solver;
+        std::string meshSource;
         std::vector<Geometry::Vector3> nodePositions;
         std::vector<std::array<uint32_t, 4>> elements;
         std::vector<std::array<uint32_t, 3>> surfaceTriangles;
@@ -101,6 +130,12 @@ private:
     std::vector<std::unique_ptr<SimulationComponent>> m_Components;
     std::unique_ptr<Scheduler> m_Scheduler;
     std::unique_ptr<SceneGraph::Scene> m_Scene;
+    std::unique_ptr<SceneGraph::SystemScheduler> m_EcsScheduler;
+    std::unordered_map<uint32_t, SceneGraph::Entity> m_EntityByComponentId;
+
+    // ECS bridge: push legacy state into components, pull results back out.
+    void SyncComponentToEcs(const SimulationComponent& comp);
+    void SyncEcsToComponent(SimulationComponent& comp);
     uint32_t m_NextComponentId = 1;
     uint64_t m_NextComponentGeneration = 1;
     bool m_IsInitialized = false;
@@ -109,7 +144,6 @@ private:
 
     // CalculiX async dispatch: tracks in-flight worker threads and marshals results safely
     std::unordered_map<uint32_t, std::thread> m_CcxThreads;
-    std::unordered_map<uint32_t, SceneGraph::Entity> m_ComponentEntities;
     std::unordered_map<uint32_t, std::string> m_CcxSuccessfulSignatures;
     std::vector<uint32_t> m_FinishedCcxIds;
     std::vector<CcxResultUpdate> m_PendingCcxResults;

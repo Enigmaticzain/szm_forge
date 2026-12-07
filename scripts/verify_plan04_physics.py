@@ -73,6 +73,8 @@ MAIN_TEST_EXTRA_TUS = [
     "src/Simulation/CouplingManager.cpp",
     "src/Simulation/BridgeClient.cpp",
     "src/Scene/Scene.cpp",
+    "src/Scene/SceneSystems.cpp",
+    "src/Scene/ComponentCatalog.cpp",
     "src/Data/SceneGraph.cpp",
     "src/Input/InputManager.cpp",
     "src/Input/SpaceMouseDriver.cpp",

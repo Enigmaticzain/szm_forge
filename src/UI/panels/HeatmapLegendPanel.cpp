@@ -62,11 +62,15 @@ void HeatmapLegendPanel::DrawLegendInfo() {
             ImGui::BulletText("Blue: Low stress (safe)");
             ImGui::BulletText("Yellow: Medium stress");
             ImGui::BulletText("Red: High stress (critical)");
+            ImGui::BulletText("Field: validated Tet4 solver (von Mises / yield)");
+            ImGui::BulletText("Scalar force/area baseline is used only without a solved field");
+            ImGui::BulletText("Utilization > 1.0 exceeds nominal yield");
             break;
         case Graphics::Heatmap::Mode::Temperature:
             ImGui::BulletText("Blue: Cold regions");
             ImGui::BulletText("Purple: Moderate temperature");
             ImGui::BulletText("Red: Hot regions");
+            ImGui::BulletText("Source: lumped ECS thermal state (20-100 C), not a solved field");
             break;
         case Graphics::Heatmap::Mode::DangerIndicator:
             ImGui::BulletText("Green: Safe");

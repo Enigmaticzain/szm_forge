@@ -54,8 +54,15 @@ namespace SZM::FEA {
         void CalculateStresses();
 
         const LinearStaticDiagnostics& GetDiagnostics() const { return m_Diagnostics; }
+
+        /// Compatibility shim for callers/tests written against the earlier API.
         [[nodiscard]] bool IsMeshValid() const { return m_AssemblyValid; }
-        [[nodiscard]] const std::string& GetValidationError() const { return m_Diagnostics.message; }
+
+        /// Human-readable validation failure (`errorCode: message`), empty when valid.
+        [[nodiscard]] std::string GetValidationError() const {
+            if (m_Diagnostics.errorCode.empty()) return {};
+            return m_Diagnostics.errorCode + ": " + m_Diagnostics.message;
+        }
 
         /// Support reaction forces [N] per node ID (valid after successful Solve()).
         const std::unordered_map<size_t, Vec3d>& GetSupportReactions() const { return m_Reactions; }

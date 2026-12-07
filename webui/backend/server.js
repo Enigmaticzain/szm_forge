@@ -8,6 +8,7 @@ const path = require('path');
 const socketIo = require('socket.io');
 const axios = require('axios');
 const morgan = require('morgan');
+const { createEcsInspector } = require('./ecsInspector');
 
 const app = express();
 const server = http.createServer(app);
@@ -2134,6 +2135,18 @@ app.post('/api/components', (req, res) => {
     },
   });
 });
+
+// ---- Plan 06: ECS inspector (EnTT registry mirror) ---------------------
+// The C++ engine serves the authoritative registry on port 8000; this backend
+// derives an equivalent snapshot from the catalog/assembly data so the web
+// dashboard works standalone. Shape-compatible with src/WebAPI/EcsApi.cpp.
+const ecsInspector = createEcsInspector({
+  getComponents: () => componentCatalog,
+  getInstances: () => assemblyInstances,
+  getAssemblies: () => assemblies,
+  getMaterials: () => materials,
+});
+ecsInspector.registerRoutes(app);
 
 app.get('/api/assemblies', (req, res) => {
   res.json(assemblies.map((assembly) => buildAssemblySummary(assembly)));

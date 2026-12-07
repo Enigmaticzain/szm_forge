@@ -28,6 +28,7 @@
 #include "MachineConfig.hpp"
 #include "../AI/ObservationSystem/ObservationSystem.hpp"
 #include "../Simulation/SimulationEngine.hpp"
+#include "EcsApi.hpp"
 
 namespace SZM::WebAPI {
 
@@ -861,6 +862,9 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
                 };
                 res.set_content(j.dump(2), "application/json");
             });
+
+            // ── ECS inspector endpoints (Plan 06) ────────────────────
+            RegisterEcsRoutes(*g_Server);
 
             // ── GET /api/assembly ────────────────────────────────────
             g_Server->Get("/api/assembly", [](const httplib::Request&, httplib::Response& res) {

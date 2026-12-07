@@ -41,6 +41,7 @@ struct SimulationComponent {
     std::vector<Geometry::Vector3> nodalDisplacementField; // m; aligned with FEA result mesh node order
     bool        feaResultAvailable;
     std::string feaSolver;
+    std::string feaMeshSource; // "cad_gmsh" | "client_mesh" | "rectangular_beam_proxy"
     float       temperature;    // K
     float       heatInput;      // W
 
@@ -54,7 +55,7 @@ struct SimulationComponent {
     bool        isGrounded;
 
     // Danger state
-    float       stressRatio;    // stress / yieldStrength [0..1]
+    float       stressRatio;    // stress / yieldStrength [-]; >1 means nominal yield exceeded
     float       tempRatio;      // (temp - 273) / maxTemp [0..1]
     bool        isDangerous;    // true if either ratio > 0.8
     
@@ -65,7 +66,7 @@ struct SimulationComponent {
           area(0.01f), thickness(0.01f),
           density(7850.0f), youngsModulus(210e9f), yieldStrength(250e6f),
           thermalConductivity(50.0f), appliedForce(0.0f), stress(0.0f),
-          maxDisplacement(0.0f), feaResultAvailable(false), feaSolver(),
+          maxDisplacement(0.0f), feaResultAvailable(false), feaSolver(), feaMeshSource(),
           temperature(293.15f), heatInput(0.0f),
           linearVelocity(0.0, 0.0, 0.0), massEstimate(0.0f),
           physicsBackend("Built-in Proxy"), activeContactCount(0),

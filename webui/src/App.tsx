@@ -15,6 +15,7 @@ import ChemistryLabView from './components/ChemistryLabView';
 import CadWorkbench from './components/CadWorkbench';
 import KnowledgeBaseView from './components/KnowledgeBaseView';
 import AssemblyBomView from './components/AssemblyBomView';
+import EcsInspectorView from './components/EcsInspectorView';
 import SettingsView from './components/SettingsView';
 import LoadingScreen from './components/LoadingScreen';
 import { useSimulationData } from './hooks/useSimulationData';
@@ -128,6 +129,9 @@ export default function App() {
 
       case 'assemblies':
         return <AssemblyBomView />;
+
+      case 'ecs':
+        return <EcsInspectorView />;
 
       case 'settings':
         return <SettingsView />;

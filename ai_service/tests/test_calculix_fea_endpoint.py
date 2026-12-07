@@ -42,7 +42,7 @@ class CalculiXEndpointTests(unittest.TestCase):
     def test_explicit_beam_proxy_uses_proxy_mesh_but_never_analytical_success(self):
         request = bridge.FEARequest(
             component_id=8, force_n=10_000, area_m2=1e-4, thickness_m=0.1,
-            idealization="calculix_beam_proxy",
+            idealization="cantilever_beam_proxy",
         )
         with patch("calculix_fea.run_calculix", return_value=RESULT) as run_solver:
             response = asyncio.run(bridge.run_fea(request))

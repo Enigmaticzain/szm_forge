@@ -1,5 +1,9 @@
 #include "SimulationEngine.hpp"
 #include "CouplingManager.hpp"
+#if defined(SZM_HAS_FEA_MODULE)
+#include "../FEA/FEADataTypes.hpp"
+#include "../FEA/LinearSolver.hpp"
+#endif
 #include "../Input/EventBus.hpp"
 #include "../Materials/MaterialDatabase.hpp"
 #include <httplib.h>
@@ -56,7 +60,11 @@ std::vector<std::array<uint32_t, 3>> ExtractBoundaryTriangles(
 
 SimulationEngine::SimulationEngine()
     : m_Scheduler(std::make_unique<Scheduler>()),
-      m_Scene(std::make_unique<SceneGraph::Scene>()) {
+      m_Scene(std::make_unique<SceneGraph::Scene>()),
+      m_EcsScheduler(std::make_unique<SceneGraph::SystemScheduler>()) {
+    // Priority order: hierarchy first, then the structural/thermal solver.
+    m_EcsScheduler->AddSystem<SceneGraph::TransformHierarchySystem>();
+    m_EcsScheduler->AddSystem<SceneGraph::StructuralThermalSystem>();
 }
 
 SimulationEngine::~SimulationEngine() {
@@ -109,27 +117,41 @@ void SimulationEngine::Tick(double deltaTime) {
         }
     }
 
-    // Simple mechanics and thermal step
+    // Mechanics and thermal step — executed by the ECS system pipeline.
+    // 1) Publish the latest user/UI inputs into the ECS components.
     for (const auto& compPtr : m_Components) {
         auto& comp = *compPtr;
         const bool hasCurrentFeaResult = comp.feaResultAvailable &&
             m_CcxSuccessfulSignatures[comp.id] == CcxInputSignature(comp);
+        // The ECS structural system recomputes stress = force / area. Seed it
+        // only when no current CalculiX field supersedes the beam baseline.
         if (comp.area > 0.0f && !hasCurrentFeaResult) {
             comp.stress = comp.appliedForce / comp.area;
         }
+        SyncComponentToEcs(comp);
+    }
 
-        if (comp.area > 0.0f && comp.thickness > 0.0f && comp.density > 0.0f) {
-            float mass = comp.area * comp.thickness * comp.density;
-            float specificHeat = 900.0f;
-            if (mass > 0.0f) {
-                float tempDelta = static_cast<float>((comp.heatInput * effectiveDelta) / (mass * specificHeat));
-                comp.temperature += tempDelta;
-            }
-        }
-        
-        if (comp.heatInput == 0.0f && comp.temperature > AMBIENT_TEMP_K) {
-            float cooling = (comp.temperature - AMBIENT_TEMP_K) * 0.1f * static_cast<float>(effectiveDelta);
-            comp.temperature -= cooling;
+    // 2) Run the EnTT systems (transform hierarchy + structural/thermal).
+    if (m_EcsScheduler && m_Scene) {
+        m_EcsScheduler->Update(*m_Scene, static_cast<float>(effectiveDelta));
+    }
+
+    // 3) Copy the results back for the legacy component consumers (UI, API),
+    //    but never let the beam baseline overwrite a current field solution.
+    for (const auto& compPtr : m_Components) {
+        auto& comp = *compPtr;
+        const bool hasCurrentFeaResult = comp.feaResultAvailable &&
+            m_CcxSuccessfulSignatures[comp.id] == CcxInputSignature(comp);
+        const float feaStress = comp.stress;
+        const float feaRatio = comp.stressRatio;
+        const float feaDisplacement = comp.maxDisplacement;
+
+        SyncEcsToComponent(comp);
+
+        if (hasCurrentFeaResult) {
+            comp.stress = feaStress;
+            comp.stressRatio = feaRatio;
+            comp.maxDisplacement = feaDisplacement;
         }
     }
 
@@ -142,7 +164,9 @@ void SimulationEngine::Tick(double deltaTime) {
             }
             c->stress = upd.stress;
             c->maxDisplacement = upd.maxDisplacement;
-            c->stressRatio = std::clamp(upd.stressRatio, 0.0f, 1.0f);
+            // Utilization is reported as-is: values above 1.0 exceed nominal
+            // yield and must stay visible to callers (Plan 04 contract).
+            c->stressRatio = upd.stressRatio;
             c->isDangerous = upd.isDangerous;
             c->feaNodePositions = upd.nodePositions;
             c->feaTet4Elements = upd.elements;
@@ -151,14 +175,15 @@ void SimulationEngine::Tick(double deltaTime) {
             c->nodalDisplacementField = upd.nodalDisplacement;
             c->feaResultAvailable = true;
             c->feaSolver = upd.solver;
+            c->feaMeshSource = upd.meshSource;
             m_CcxSuccessfulSignatures[upd.componentId] = upd.inputSignature;
 
-            const auto entityIt = m_ComponentEntities.find(upd.componentId);
-            if (m_Scene && entityIt != m_ComponentEntities.end() &&
+            const auto entityIt = m_EntityByComponentId.find(upd.componentId);
+            if (m_Scene && entityIt != m_EntityByComponentId.end() &&
                 m_Scene->HasComponent<SceneGraph::PhysicsStateComponent>(entityIt->second)) {
                 auto& physics = m_Scene->GetComponent<SceneGraph::PhysicsStateComponent>(entityIt->second);
                 physics.stress = upd.stress;
-                physics.stressRatio = std::clamp(upd.stressRatio, 0.0f, 1.0f);
+                physics.stressRatio = upd.stressRatio;
                 physics.isDangerous = upd.isDangerous;
             }
         }
@@ -194,8 +219,10 @@ void SimulationEngine::Tick(double deltaTime) {
             }
         }
 
+        // Utilization is never clamped: a component above nominal yield must
+        // stay visibly > 1.0 (Plan 04 fail-visibly contract).
         comp.stressRatio = (comp.yieldStrength > 0.0f)
-            ? std::min(1.0f, comp.stress / comp.yieldStrength)
+            ? comp.stress / comp.yieldStrength
             : 0.0f;
         comp.tempRatio = (MAX_TEMP_K > AMBIENT_TEMP_K)
             ? std::min(1.0f, (comp.temperature - AMBIENT_TEMP_K) / (MAX_TEMP_K - AMBIENT_TEMP_K))
@@ -240,12 +267,12 @@ void SimulationEngine::Shutdown() {
         m_Scheduler->Shutdown();
     }
     if (m_Scene) {
-        for (const auto& [id, entity] : m_ComponentEntities) {
+        for (const auto& [id, entity] : m_EntityByComponentId) {
             (void)id;
             m_Scene->DestroyEntity(entity);
         }
     }
-    m_ComponentEntities.clear();
+    m_EntityByComponentId.clear();
     m_CcxSuccessfulSignatures.clear();
     m_Components.clear();
     m_NextComponentId = 1;
@@ -262,15 +289,34 @@ uint32_t SimulationEngine::AddComponent(const std::string& name) {
         m_Scheduler->GetCouplingManager()->RegisterComponent(comp.get());
     }
 
+    SimulationComponent* raw = comp.get();
     m_Components.push_back(std::move(comp));
-    
-    // Sync with new ECS Scene Graph
-    const uint32_t componentId = m_NextComponentId;
+    const uint32_t componentId = raw->id;
+
+    // Mirror the component into the ECS scene graph and keep the link.
     if (m_Scene) {
-        SceneGraph::Entity e = m_Scene->CreateEntity(name);
-        SceneGraph::PhysicsStateComponent physics;
-        m_Scene->AddComponent<SceneGraph::PhysicsStateComponent>(e, physics);
-        m_ComponentEntities[componentId] = e;
+        const SceneGraph::Entity entity = m_Scene->CreateEntity(name);
+
+        SceneGraph::MeshComponent mesh;
+        mesh.meshId = name;
+        mesh.area = raw->area;
+        mesh.thickness = raw->thickness;
+        m_Scene->AddComponent<SceneGraph::MeshComponent>(entity, mesh);
+
+        SceneGraph::MaterialComponent material;
+        material.materialId = raw->materialId;
+        material.density = raw->density;
+        material.yieldStrength = raw->yieldStrength;
+        material.thermalConductivity = raw->thermalConductivity;
+        m_Scene->AddComponent<SceneGraph::MaterialComponent>(entity, material);
+
+        m_Scene->AddComponent<SceneGraph::PhysicsStateComponent>(
+            entity, SceneGraph::PhysicsStateComponent{});
+        m_Scene->AddComponent<SceneGraph::SimulationLinkComponent>(
+            entity, SceneGraph::SimulationLinkComponent{raw->id});
+
+        m_EntityByComponentId[raw->id] = entity;
+        SyncComponentToEcs(*raw);
     }
 
     std::cout << "[SZM Simulation] Added component: " << name
@@ -297,10 +343,14 @@ void SimulationEngine::RemoveComponent(uint32_t id) {
         if (m_Scheduler && m_Scheduler->GetCouplingManager()) {
             m_Scheduler->GetCouplingManager()->UnregisterComponent(it->get());
         }
-        const auto entityIt = m_ComponentEntities.find(id);
-        if (m_Scene && entityIt != m_ComponentEntities.end()) {
-            m_Scene->DestroyEntity(entityIt->second);
-            m_ComponentEntities.erase(entityIt);
+
+        // Keep the ECS scene in lockstep with the legacy component list.
+        const auto linked = m_EntityByComponentId.find(id);
+        if (linked != m_EntityByComponentId.end()) {
+            if (m_Scene) {
+                m_Scene->DestroyEntity(linked->second);
+            }
+            m_EntityByComponentId.erase(linked);
         }
         m_CcxSuccessfulSignatures.erase(id);
         std::cout << "[SZM Simulation] Removed component ID: " << id << "\n";
@@ -312,15 +362,12 @@ void SimulationEngine::ClearAllComponents() {
     if (m_Scheduler && m_Scheduler->GetCouplingManager()) {
         m_Scheduler->GetCouplingManager()->ClearComponents();
     }
-    if (m_Scene) {
-        for (const auto& [id, entity] : m_ComponentEntities) {
-            (void)id;
-            m_Scene->DestroyEntity(entity);
-        }
-    }
-    m_ComponentEntities.clear();
     m_CcxSuccessfulSignatures.clear();
     m_Components.clear();
+    m_EntityByComponentId.clear();
+    if (m_Scene) {
+        m_Scene->Clear();
+    }
     m_NextComponentId = 1;
     std::cout << "[SZM Simulation] Cleared all components.\n";
 }
@@ -356,6 +403,7 @@ bool SimulationEngine::SetComponentMaterial(uint32_t id, const std::string& mate
     comp->youngsModulus = static_cast<float>(material->youngsModulus * 1.0e9);
     comp->yieldStrength = static_cast<float>(material->yieldStrength * 1.0e6);
     comp->thermalConductivity = static_cast<float>(material->thermalConductivity);
+    SyncComponentToEcs(*comp);
     return true;
 }
 
@@ -370,18 +418,25 @@ bool SimulationEngine::SetComponentGeometry(uint32_t id, float area, float thick
     }
     comp->area = area;
     comp->thickness = thickness;
+    SyncComponentToEcs(*comp);
     return true;
 }
 
 void SimulationEngine::SetForce(uint32_t id, float force) {
     if (std::isfinite(force)) {
-        if (auto* comp = GetComponent(id)) comp->appliedForce = force;
+        if (auto* comp = GetComponent(id)) {
+            comp->appliedForce = force;
+            SyncComponentToEcs(*comp);
+        }
     }
 }
 
 void SimulationEngine::SetHeatInput(uint32_t id, float heat) {
     if (std::isfinite(heat)) {
-        if (auto* comp = GetComponent(id)) comp->heatInput = heat;
+        if (auto* comp = GetComponent(id)) {
+            comp->heatInput = heat;
+            SyncComponentToEcs(*comp);
+        }
     }
 }
 
@@ -443,6 +498,7 @@ void SimulationEngine::DispatchCalculiXJob(uint32_t componentId) {
                         update.isDangerous = j.value("is_dangerous", fallbackDanger);
                         update.inputSignature = inputSignature;
                         update.solver = j.value("engine_used", "CalculiX");
+                        update.meshSource = j.value("mesh_source", "client_mesh");
 
                         const auto positionsIt = j.find("node_positions_m");
                         if (positionsIt != j.end() && positionsIt->is_array()) {
@@ -528,6 +584,13 @@ void SimulationEngine::DispatchCalculiXJob(uint32_t componentId) {
                             m_PendingCcxResults.push_back(update);
                         }
                     }
+                } else if (res && (res->status == 422 || res->status == 503)) {
+                    // The bridge is reachable but (correctly) refuses a payload
+                    // without a verified mesh/idealization. Not a transport
+                    // failure: no cooldown, and the reason is surfaced verbatim.
+                    std::cerr << "[FEA] Bridge rejected component " << cid
+                              << " (HTTP " << res->status << "): "
+                              << res->body.substr(0, 240) << "\n";
                 } else {
                     s_LastBridgeFailureNs.store(
                         std::chrono::steady_clock::now().time_since_epoch().count(),
@@ -549,7 +612,304 @@ void SimulationEngine::DispatchCalculiXJob(uint32_t componentId) {
     });
 }
 
+bool SimulationEngine::SubmitTet4Mesh(uint32_t componentId, const Tet4MeshPayload& mesh) {
+    auto* component = GetComponent(componentId);
+    if (!component) {
+        std::cerr << "[FEA] Unknown component " << componentId << "\n";
+        return false;
+    }
+    if (mesh.nodes.size() < 4 || mesh.elements.empty()) {
+        std::cerr << "[FEA] Rejected mesh for component " << componentId
+                  << ": need at least one tetrahedron\n";
+        return false;
+    }
+    if (mesh.nodes.size() > 400000 || mesh.elements.size() > 400000) {
+        std::cerr << "[FEA] Rejected mesh for component " << componentId
+                  << ": exceeds the 400k node/element safety limit\n";
+        return false;
+    }
+    for (const auto& node : mesh.nodes) {
+        if (!std::isfinite(node.x) || !std::isfinite(node.y) || !std::isfinite(node.z)) {
+            std::cerr << "[FEA] Rejected mesh for component " << componentId
+                      << ": non-finite node coordinate\n";
+            return false;
+        }
+    }
+    for (const auto& element : mesh.elements) {
+        for (uint32_t index : element) {
+            if (index >= mesh.nodes.size()) {
+                std::cerr << "[FEA] Rejected mesh for component " << componentId
+                          << ": element references node " << index << " outside the mesh\n";
+                return false;
+            }
+        }
+    }
+    for (uint32_t node : mesh.fixedNodeIds) {
+        if (node >= mesh.nodes.size()) {
+            std::cerr << "[FEA] Rejected mesh for component " << componentId
+                      << ": boundary condition references node " << node << "\n";
+            return false;
+        }
+    }
+    if (mesh.fixedNodeIds.empty()) {
+        std::cerr << "[FEA] Rejected mesh for component " << componentId
+                  << ": no constrained nodes (rigid-body modes are unconstrained)\n";
+        return false;
+    }
+    for (const auto& load : mesh.loads) {
+        if (load.first >= mesh.nodes.size() || !std::isfinite(load.second.x) ||
+            !std::isfinite(load.second.y) || !std::isfinite(load.second.z)) {
+            std::cerr << "[FEA] Rejected mesh for component " << componentId
+                      << ": invalid nodal load\n";
+            return false;
+        }
+    }
+    {
+        std::lock_guard<std::mutex> lock(m_CcxMutex);
+        if (m_CcxThreads.count(componentId) != 0) {
+            std::cerr << "[FEA] A solver job is already running for component "
+                      << componentId << "\n";
+            return false;
+        }
+    }
+
+    const uint64_t generation = component->generation;
+    const std::string signature = CcxInputSignature(*component);
+    {
+        // Claim the signature up-front: the tick loop must not launch a parallel
+        // bridge job for a component whose mesh is already being solved.
+        std::lock_guard<std::mutex> lock(m_CcxMutex);
+        m_CcxSuccessfulSignatures[componentId] = signature;
+    }
+    const auto abandon = [this, componentId, signature]() {
+        std::lock_guard<std::mutex> lock(m_CcxMutex);
+        const auto it = m_CcxSuccessfulSignatures.find(componentId);
+        if (it != m_CcxSuccessfulSignatures.end() && it->second == signature) {
+            m_CcxSuccessfulSignatures.erase(it);
+        }
+    };
+    const std::string materialId = component->materialId;
+    const float yieldStrength = component->yieldStrength;
+    const std::string source = mesh.source;
+
+#if !defined(SZM_HAS_FEA_MODULE)
+    (void)generation;
+    (void)signature;
+    (void)materialId;
+    (void)yieldStrength;
+    (void)source;
+    std::cerr << "[FEA] This build has no FEA module (SZM_HAS_FEA_MODULE); "
+                 "mesh accepted by no solver is available\n";
+    return false;
+#else
+    std::thread worker([this, componentId, generation, signature, materialId,
+                        yieldStrength, source, mesh, abandon]() {
+        // Every exit path (success or failure) must let Tick() reap the thread,
+        // otherwise the component stays permanently "in flight".
+        struct FinishGuard {
+            SimulationEngine* engine;
+            uint32_t id;
+            ~FinishGuard() {
+                std::lock_guard<std::mutex> lock(engine->m_CcxMutex);
+                if (!engine->m_ShuttingDown) {
+                    engine->m_FinishedCcxIds.push_back(id);
+                }
+            }
+        } finishGuard{this, componentId};
+
+        FEA::FEAMesh feaMesh;
+        feaMesh.Nodes.reserve(mesh.nodes.size());
+        for (size_t i = 0; i < mesh.nodes.size(); ++i) {
+            FEA::FEANode node;
+            node.ID = i;
+            node.Position = FEA::Vec3d(mesh.nodes[i].x, mesh.nodes[i].y, mesh.nodes[i].z);
+            feaMesh.Nodes.push_back(node);
+        }
+        feaMesh.Elements.reserve(mesh.elements.size());
+        for (size_t i = 0; i < mesh.elements.size(); ++i) {
+            FEA::FEAElement element;
+            element.ID = i;
+            element.NodeIDs = {mesh.elements[i][0], mesh.elements[i][1],
+                               mesh.elements[i][2], mesh.elements[i][3]};
+            element.MaterialID = materialId;
+            feaMesh.Elements.push_back(element);
+        }
+        for (uint32_t node : mesh.fixedNodeIds) {
+            feaMesh.BCs.push_back({node, true, true, true});
+        }
+        for (const auto& load : mesh.loads) {
+            feaMesh.Loads.push_back(
+                {load.first, FEA::Vec3d(load.second.x, load.second.y, load.second.z)});
+        }
+
+        FEA::LinearStaticSolver solver(feaMesh);
+        solver.AssembleSystem();
+        if (!solver.IsMeshValid()) {
+            std::cerr << "[FEA] Mesh rejected: " << solver.GetValidationError() << "\n";
+            abandon();
+            return;
+        }
+        solver.ApplyBoundaryConditions();
+        const bool solved = solver.Solve();
+        const auto& diagnostics = solver.GetDiagnostics();
+        if (!solved || !diagnostics.converged) {
+            std::cerr << "[FEA] Solver did not converge: " << diagnostics.errorCode
+                      << " " << diagnostics.message << "\n";
+            abandon();
+            return;
+        }
+        solver.CalculateStresses();
+
+        CcxResultUpdate update;
+        update.componentId = componentId;
+        update.generation = generation;
+        update.inputSignature = signature;
+        update.solver = "SZM.Tet4.LinearStatic";
+        update.meshSource = source;
+
+        double maxDisplacement = 0.0;
+        double maxNodalStress = 0.0;
+        update.nodePositions.reserve(feaMesh.Nodes.size());
+        update.nodalStress.reserve(feaMesh.Nodes.size());
+        update.nodalDisplacement.reserve(feaMesh.Nodes.size());
+        for (const auto& node : feaMesh.Nodes) {
+            const double displacement = node.Displacement.norm();
+            if (!std::isfinite(displacement) || !std::isfinite(node.VonMisesStress)) {
+                std::cerr << "[FEA] Non-finite field at node " << node.ID << "; discarding\n";
+                abandon();
+                return;
+            }
+            maxDisplacement = std::max(maxDisplacement, displacement);
+            maxNodalStress = std::max(maxNodalStress, node.VonMisesStress);
+            update.nodePositions.emplace_back(node.Position.x(), node.Position.y(),
+                                              node.Position.z());
+            update.nodalStress.push_back(static_cast<float>(node.VonMisesStress));
+            update.nodalDisplacement.emplace_back(node.Displacement.x(),
+                                                  node.Displacement.y(),
+                                                  node.Displacement.z());
+        }
+        update.elements = mesh.elements;
+        update.surfaceTriangles = ExtractBoundaryTriangles(update.elements);
+
+        const double peakStress = diagnostics.maxElementVonMisesPa > 0.0
+            ? diagnostics.maxElementVonMisesPa : maxNodalStress;
+        update.stress = static_cast<float>(peakStress);
+        update.maxDisplacement = static_cast<float>(maxDisplacement);
+        update.stressRatio = yieldStrength > 0.0f
+            ? static_cast<float>(peakStress / yieldStrength) : 0.0f;
+        update.isDangerous = update.stressRatio > 0.8f;
+
+        std::cout << "[FEA] component=" << componentId
+                  << " solver=SZM.Tet4.LinearStatic"
+                  << " nodes=" << feaMesh.Nodes.size()
+                  << " elements=" << feaMesh.Elements.size()
+                  << " peak_stress=" << update.stress << " Pa"
+                  << " max_displacement=" << update.maxDisplacement << " m"
+                  << " residual=" << diagnostics.relativeResidual
+                  << " iterations=" << diagnostics.iterations
+                  << " source=" << source << "\n";
+
+        {
+            std::lock_guard<std::mutex> lock(m_CcxMutex);
+            if (m_ShuttingDown) {
+                return;
+            }
+            m_PendingCcxResults.push_back(std::move(update));
+        }
+    });
+
+    {
+        std::lock_guard<std::mutex> lock(m_CcxMutex);
+        m_CcxThreads[componentId] = std::move(worker);
+    }
+    return true;
+#endif
+}
+
 // Removed simple UpdateStress, UpdateTemperature, and UpdateDangerState 
 // because the physics Solvers and CouplingManager handle this now.
+
+// ============================================================================
+//  ECS bridge (Plan 06)
+// ============================================================================
+
+SceneGraph::Entity SimulationEngine::GetEntityForComponent(uint32_t id) const {
+    const auto it = m_EntityByComponentId.find(id);
+    return (it != m_EntityByComponentId.end()) ? it->second : SceneGraph::NullEntity;
+}
+
+void SimulationEngine::SyncComponentToEcs(const SimulationComponent& comp) {
+    if (!m_Scene) {
+        return;
+    }
+
+    const auto linked = m_EntityByComponentId.find(comp.id);
+    if (linked == m_EntityByComponentId.end() || !m_Scene->IsValid(linked->second)) {
+        return;
+    }
+
+    const SceneGraph::Entity entity = linked->second;
+
+    if (auto* tag = m_Scene->TryGetComponent<SceneGraph::TagComponent>(entity)) {
+        if (tag->name != comp.name) {
+            m_Scene->SetName(entity, comp.name);
+        }
+    }
+
+    if (auto* transform = m_Scene->TryGetComponent<SceneGraph::TransformComponent>(entity)) {
+        transform->position = comp.position;
+    }
+
+    if (auto* mesh = m_Scene->TryGetComponent<SceneGraph::MeshComponent>(entity)) {
+        mesh->meshId = comp.name;
+        mesh->area = comp.area;
+        mesh->thickness = comp.thickness;
+    }
+
+    if (auto* material = m_Scene->TryGetComponent<SceneGraph::MaterialComponent>(entity)) {
+        material->materialId = comp.materialId;
+        material->density = comp.density;
+        material->yieldStrength = comp.yieldStrength;
+        material->thermalConductivity = comp.thermalConductivity;
+    }
+
+    if (auto* physics = m_Scene->TryGetComponent<SceneGraph::PhysicsStateComponent>(entity)) {
+        physics->appliedForce = comp.appliedForce;
+        physics->heatInput = comp.heatInput;
+        physics->temperature = comp.temperature;
+        physics->yieldStrength = comp.yieldStrength;
+        physics->stress = comp.stress;
+        physics->stressRatio = comp.stressRatio;
+        physics->tempRatio = comp.tempRatio;
+        physics->isDangerous = comp.isDangerous;
+    }
+}
+
+void SimulationEngine::SyncEcsToComponent(SimulationComponent& comp) {
+    if (!m_Scene) {
+        return;
+    }
+
+    const auto linked = m_EntityByComponentId.find(comp.id);
+    if (linked == m_EntityByComponentId.end() || !m_Scene->IsValid(linked->second)) {
+        return;
+    }
+
+    const SceneGraph::Entity entity = linked->second;
+
+    if (const auto* physics =
+            m_Scene->TryGetComponent<SceneGraph::PhysicsStateComponent>(entity)) {
+        comp.stress = physics->stress;
+        comp.temperature = physics->temperature;
+        comp.stressRatio = physics->stressRatio;
+        comp.tempRatio = physics->tempRatio;
+        comp.isDangerous = physics->isDangerous;
+    }
+
+    if (const auto* transform =
+            m_Scene->TryGetComponent<SceneGraph::WorldTransformComponent>(entity)) {
+        comp.position = transform->position;
+    }
+}
 
 } // namespace SZM

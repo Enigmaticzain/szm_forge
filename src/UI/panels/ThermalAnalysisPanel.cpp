@@ -149,12 +149,21 @@ void ThermalAnalysisPanel::RenderResultsSection() {
 
     ImGui::Separator();
 
-    // Danger status
-    if (m_LastResults.isDangerous) {
+    // Danger status. "SAFE" is only printed when a service-temperature limit
+    // was actually supplied; otherwise the check is explicitly not evaluated.
+    if (!m_LastResults.dangerEvaluated) {
+        ImGui::TextColored(ImVec4(0.7f, 0.7f, 0.7f, 1.0f),
+                           "Service-temperature limit not evaluated "
+                           "(supply a material maxServiceTemperatureC)");
+    } else if (m_LastResults.isDangerous) {
         ImGui::TextColored(ImVec4(1.0f, 0.0f, 0.0f, 1.0f), "⚠ DANGEROUS CONDITIONS");
-        ImGui::TextColored(ImVec4(1.0f, 0.8f, 0.0f, 1.0f), "Temperature exceeds safe operating threshold!");
+        ImGui::TextColored(ImVec4(1.0f, 0.8f, 0.0f, 1.0f),
+                           "Temperature exceeds the supplied service limit of %.1f °C",
+                           m_CurrentConfig.maxServiceTemperatureC);
     } else {
-        ImGui::TextColored(ImVec4(0.0f, 1.0f, 0.0f, 1.0f), "✓ SAFE - Within acceptable temperature range");
+        ImGui::TextColored(ImVec4(0.0f, 1.0f, 0.0f, 1.0f),
+                           "✓ Within the supplied service limit (%.1f °C)",
+                           m_CurrentConfig.maxServiceTemperatureC);
     }
 }
 
