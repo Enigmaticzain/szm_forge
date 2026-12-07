@@ -42,6 +42,7 @@ import { LoginScreen } from './components/LoginScreen';
 import { KnowledgeWorkspace } from './components/KnowledgeWorkspace';
 import { ActionObserver } from './components/ActionObserver';
 import { RoboticsWorkspace } from './components/RoboticsWorkspace';
+import { VirtualWorkshop } from './components/VirtualWorkshop';
 
 const ModernApp: React.FC = () => {
   const [loading, setLoading] = useState(true);
@@ -523,6 +524,14 @@ const ModernApp: React.FC = () => {
           <WorkspaceLayout
             showLeft={false}
             center={<TestingLabWorkspace />}
+            showRight={false}
+          />
+        );
+      case 'virtual-workshop':
+        return (
+          <WorkspaceLayout
+            showLeft={false}
+            center={<VirtualWorkshop />}
             showRight={false}
           />
         );

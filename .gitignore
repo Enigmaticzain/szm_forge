@@ -72,6 +72,8 @@ forge_pid.txt
 # Runtime state & secrets (never commit)
 webui/backend/data/
 ai_service/llm_config.json
+ai_service/data/workshop_sessions.json
+ai_service/data/workshop_sessions.tmp.json
 
 # Dedicated local CAD bridge environment
 .venv-cad/
