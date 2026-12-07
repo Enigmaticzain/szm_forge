@@ -1,5 +1,6 @@
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+from typing import Literal
 import uvicorn
 import logging
 from contextlib import asynccontextmanager
@@ -22,6 +23,13 @@ app = FastAPI(title="SZM Forge - External Engine Bridge", lifespan=_lifespan)
 
 class CadImportRequest(BaseModel):
     file_path: str
+    tolerance: float = Field(default=0.1, gt=0, le=100, allow_inf_nan=False)  # relative deflection
+
+class CadBooleanRequest(BaseModel):
+    a_path: str
+    b_path: str
+    operation: Literal["union", "difference"]
+    tolerance: float = Field(default=0.1, gt=0, le=100, allow_inf_nan=False)
 
 class CadExportRequest(BaseModel):
     model_data: str
@@ -121,20 +129,40 @@ except ImportError:
     logger.error("Could not import machine_learning_training")
     ml_pipeline = None
 
+def _cad_call(function, *args):
+    try:
+        mesh = function(*args)
+        return {"status": "success", "engine_used": "OpenCascade", "mesh": mesh}
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except Exception as exc:
+        if isinstance(exc, _cad_kernel().KernelUnavailable):
+            logger.exception("CAD kernel unavailable")
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        logger.exception("CAD operation failed")
+        raise HTTPException(status_code=422, detail="OpenCascade could not process the CAD shape") from exc
+
+
+def _cad_kernel():
+    # Supports both python -m ai_service.external_engine_bridge and direct script execution.
+    try:
+        from . import cad_kernel
+    except ImportError:
+        import cad_kernel
+    return cad_kernel
+
+
 @app.post("/cad/import")
-async def import_cad_model(request: CadImportRequest):
-    logger.info(f"Received request to import CAD model: {request.file_path}")
-    # TODO: Integrate PythonOCC (OpenCASCADE) or FreeCAD headless here
-    # Example:
-    # import OCC.Core.STEPControl as STEPControl
-    # reader = STEPControl.STEPControl_Reader()
-    # reader.ReadFile(request.file_path)
-    
-    return {
-        "status": "success",
-        "engine_used": "OpenCASCADE (Placeholder)",
-        "model_data": "{\"vertices\": [...], \"indices\": [...]}" 
-    }
+def import_cad_model(request: CadImportRequest):
+    return _cad_call(_cad_kernel().import_mesh, request.file_path, request.tolerance)
+
+
+@app.post("/cad/boolean")
+def boolean_cad_model(request: CadBooleanRequest):
+    return _cad_call(_cad_kernel().boolean_mesh, request.a_path, request.b_path,
+                     request.operation, request.tolerance)
 
 @app.post("/cad/export")
 async def export_cad_model(request: CadExportRequest):

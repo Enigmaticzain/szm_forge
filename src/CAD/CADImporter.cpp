@@ -87,86 +87,16 @@ CADImporter::ImportResult CADImporter::ImportFile(const std::string& filePath, c
 
 CADImporter::ImportResult CADImporter::ImportSTEP(const std::string& filePath, const ImportConfig& config) {
     ImportResult result;
-    result.success = false;
-
-    try {
-        std::cout << "[CADImporter] Importing STEP file: " << filePath << "\n";
-
-        auto metadata = STEPLoader::ParseHeader(filePath);
-        std::cout << "  - Author: " << metadata.author << "\n";
-        std::cout << "  - Org: " << metadata.organization << "\n";
-        std::cout << "  - Entities: " << metadata.entityCount << "\n";
-
-        // Parse full assembly hierarchy via Python bridge
-        auto assemblyRoot = STEPLoader::ParseAssembly(filePath);
-        if (!assemblyRoot.name.empty()) {
-            std::function<void(const STEPAssemblyNode&, int)> printTree;
-            printTree = [&](const STEPAssemblyNode& node, int depth) {
-                std::cout << std::string(depth * 2, ' ') << "- " << node.name << "\n";
-                for (const auto& child : node.children) printTree(child, depth + 1);
-            };
-            std::cout << "[CADImporter] Assembly hierarchy:\n";
-            printTree(assemblyRoot, 1);
-            result.assemblyCount = static_cast<uint32_t>(assemblyRoot.children.size());
-        }
-
-        // Generate Mock Body
-        auto body = STEPLoader::GenerateMockBody(filePath);
-
+    result.success = CADIntegration::Import(filePath, config.meshTolerance, result.mesh, result.errorMessage);
+    if (result.success) {
         result.componentCount = 1;
         result.meshCount = 1;
-        result.success = true;
-
-        if (config.autoMesh) {
-            std::cout << "[CADImporter] Auto-generating mesh...\n";
-            body->Stitch(config.meshTolerance);
-        }
-
-        if (config.computeInertia) {
-            std::cout << "[CADImporter] Computing inertia tensor...\n";
-            double vol = body->CalculateVolume();
-            Geometry::Vector3 com = body->CalculateCenterOfMass();
-            std::cout << "[CADImporter] Volume: " << vol << " m^3, CoM: (" << com.x << ", " << com.y << ", " << com.z << ")\n";
-        }
-
-        return result;
     }
-    catch (const std::exception& e) {
-        result.errorMessage = std::string("STEP import error: ") + e.what();
-        return result;
-    }
+    return result;
 }
 
 CADImporter::ImportResult CADImporter::ImportIGES(const std::string& filePath, const ImportConfig& config) {
-    ImportResult result;
-    result.success = false;
-
-    try {
-        std::cout << "[CADImporter] Importing IGES file: " << filePath << "\n";
-
-        auto metadata = IGESLoader::ParseHeader(filePath);
-        std::cout << "  - System: " << metadata.systemID << "\n";
-        std::cout << "  - Date: " << metadata.date << "\n";
-        std::cout << "  - Entities: " << metadata.directoryEntryCount << "\n";
-
-        auto body = IGESLoader::GenerateMockBody(filePath);
-
-        result.componentCount = 1;
-        result.meshCount = 1;
-        result.assemblyCount = 0;
-        result.success = true;
-
-        if (config.autoMesh) {
-            std::cout << "[CADImporter] Auto-generating mesh...\n";
-            body->Stitch(config.meshTolerance);
-        }
-
-        return result;
-    }
-    catch (const std::exception& e) {
-        result.errorMessage = std::string("IGES import error: ") + e.what();
-        return result;
-    }
+    return ImportSTEP(filePath, config); // bridge detects the format from the extension
 }
 
 CADImporter::ImportResult CADImporter::ImportSTL(const std::string& filePath, const ImportConfig& config) {

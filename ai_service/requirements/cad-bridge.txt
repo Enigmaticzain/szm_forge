@@ -1,0 +1,8 @@
+# Dedicated environment for the local external-engine CAD bridge.
+# Do not combine cadquery-ocp and cadquery-ocp-novtk in one environment:
+# both install an OCP namespace and can overwrite each other's binaries.
+fastapi==0.104.0
+pydantic==2.5.0
+uvicorn==0.24.0
+numpy==2.2.6
+cadquery==2.6.1

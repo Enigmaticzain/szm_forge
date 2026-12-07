@@ -3,6 +3,8 @@
 #include "../Geometry/MathTypes.hpp"
 #include "Entity.hpp"
 #include <string>
+#include <vector>
+#include <cstdint>
 
 namespace SZM::SceneGraph {
 
@@ -33,6 +35,10 @@ namespace SZM::SceneGraph {
         std::string meshId; // Reference to a loaded asset
         float area = 0.0f;
         float thickness = 0.0f;
+        // Local-space triangle mesh in metres. Normals, if present, match vertices.
+        std::vector<Geometry::Vector3> vertices;
+        std::vector<Geometry::Vector3> normals;
+        std::vector<uint32_t> indices;
     };
 
     /**
