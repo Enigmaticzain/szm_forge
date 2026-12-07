@@ -79,6 +79,13 @@ export default function CadWorkbench() {
   const [dfmBusy, setDfmBusy] = useState(false);
   const [camBusy, setCamBusy] = useState(false);
   const [mfgErr, setMfgErr] = useState<string | null>(null);
+  const [documents, setDocuments] = useState<Record<string, any>[]>([]);
+  const [selectedDocumentId, setSelectedDocumentId] = useState('');
+  const [documentRevision, setDocumentRevision] = useState(0);
+  const [documentBusy, setDocumentBusy] = useState(false);
+  const [documentMessage, setDocumentMessage] = useState<string | null>(null);
+  const [loadedSpec, setLoadedSpec] = useState<Record<string, unknown> | null>(null);
+  const [loadedDocumentId, setLoadedDocumentId] = useState('');
   const [aiBusy, setAiBusy] = useState(false);
   const [aiErr, setAiErr] = useState<string | null>(null);
   const [aiPlan, setAiPlan] = useState<{
@@ -96,10 +103,13 @@ export default function CadWorkbench() {
   );
   const catalog = materialCatalog().slice(0, 10);
 
-  const setDim = (k: string) => (e: React.ChangeEvent<HTMLInputElement>) =>
+  const setDim = (k: string) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    setLoadedSpec(null);
     setDims(d => ({ ...d, [k]: Number(e.target.value) }));
+  };
 
   function specFor(): Record<string, unknown> {
+    if (loadedSpec) return loadedSpec;
     switch (kind) {
       case 'box':
         return { kind: 'box', length: dims.length, width: dims.width, height: dims.height };
@@ -120,6 +130,97 @@ export default function CadWorkbench() {
         };
     }
   }
+
+  const refreshDocuments = async () => {
+    try {
+      const response = await fetch('/api/cad/documents');
+      if (!response.ok) throw new Error(`document list HTTP ${response.status}`);
+      const data = await response.json();
+      setDocuments(Array.isArray(data.documents) ? data.documents : []);
+    } catch (e) {
+      setDocumentMessage(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const saveDocument = async () => {
+    setDocumentBusy(true);
+    setDocumentMessage(null);
+    try {
+      const material = getMaterialById(materialId);
+      const body: Record<string, unknown> = {
+        name: partName.trim() || 'CAD Part',
+        spec: specFor(),
+        material_id: materialId,
+        density_kg_m3: material?.density_kg_m3,
+      };
+      const updating = Boolean(selectedDocumentId && documentRevision > 0);
+      if (updating) body.expected_revision = documentRevision;
+      const response = await fetch(
+        updating ? `/api/cad/documents/${selectedDocumentId}` : '/api/cad/documents',
+        {
+          method: updating ? 'PUT' : 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify(body),
+        }
+      );
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.detail ? String(data.detail) : `document save HTTP ${response.status}`);
+      setSelectedDocumentId(data.id);
+      setDocumentRevision(data.revision);
+      setPartName(data.name);
+      setLoadedSpec(data.spec);
+      setLoadedDocumentId(data.id);
+      setDocumentMessage(`Saved ${data.name} · revision ${data.revision}`);
+      await refreshDocuments();
+    } catch (e) {
+      setDocumentMessage(e instanceof Error ? e.message : String(e));
+    } finally {
+      setDocumentBusy(false);
+    }
+  };
+
+  const reopenDocument = async () => {
+    if (!selectedDocumentId) return;
+    setDocumentBusy(true);
+    setDocumentMessage(null);
+    try {
+      const response = await fetch(`/api/cad/documents/${selectedDocumentId}`);
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.detail ? String(data.detail) : `document load HTTP ${response.status}`);
+      const saved = data.spec as Record<string, any>;
+      setPartName(data.name);
+      setMaterialId(data.material_id || DEFAULT_MATERIAL);
+      setSelectedDocumentId(data.id);
+      setDocumentRevision(data.revision);
+      setLoadedSpec(saved);
+      setLoadedDocumentId(data.id);
+      if (['box', 'cylinder', 'sphere', 'tube', 'sketch', 'boolean'].includes(saved.kind)) {
+        setKind(saved.kind as Kind);
+      }
+      if (saved.kind === 'box') setDims(d => ({ ...d, length: saved.length, width: saved.width, height: saved.height }));
+      if (saved.kind === 'cylinder') setDims(d => ({ ...d, radius: saved.radius, height: saved.height }));
+      if (saved.kind === 'sphere') setDims(d => ({ ...d, radius: saved.radius }));
+      if (saved.kind === 'tube') setDims(d => ({ ...d, outer_radius: saved.outer_radius, inner_radius: saved.inner_radius, height: saved.height }));
+      if (saved.kind === 'sketch') {
+        setDims(d => ({ ...d, height: saved.height }));
+        setSketchPts(saved.points.map((p: number[]) => p.join(',')).join('; '));
+        setSketchHoles((saved.holes || []).map((h: { center: number[]; radius: number }) => [...h.center, h.radius].join(',')).join('; '));
+      }
+      if (saved.kind === 'boolean') setBoolOp(saved.op);
+      await build(
+        saved,
+        { id: data.id, revision: data.revision },
+        data.density_kg_m3 ?? getMaterialById(data.material_id || DEFAULT_MATERIAL)?.density_kg_m3,
+      );
+      setDocumentMessage(`Reopened ${data.name} · revision ${data.revision}; geometry recomputed from saved parameters`);
+    } catch (e) {
+      setDocumentMessage(e instanceof Error ? e.message : String(e));
+    } finally {
+      setDocumentBusy(false);
+    }
+  };
+
+  useEffect(() => { void refreshDocuments(); }, []);
 
   // ---- three.js preview setup (one-time) ------------------------------------
   useEffect(() => {
@@ -233,17 +334,29 @@ export default function CadWorkbench() {
     fitCameraToObject(group);
   }
 
-  const build = async (specOverride?: Record<string, unknown>) => {
+  const build = async (
+    specOverride?: Record<string, unknown>,
+    documentRef?: { id: string; revision: number },
+    densityOverride?: number,
+  ) => {
     setBusy(true);
     setErr(null);
     try {
       const spec = specOverride ?? specFor();
-      const density = getMaterialById(materialId)?.density_kg_m3;
+      const density = densityOverride ?? getMaterialById(materialId)?.density_kg_m3;
       const post = (url: string, body: unknown) =>
         fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+      const meshDocument = documentRef ?? (
+        selectedDocumentId && loadedDocumentId === selectedDocumentId && loadedSpec
+          ? { id: selectedDocumentId, revision: documentRevision }
+          : undefined
+      );
+      const stlRequest = meshDocument
+        ? fetch(`/api/cad/documents/${meshDocument.id}/mesh?expected_revision=${meshDocument.revision}`, { method: 'POST' })
+        : post('/api/cad/export', { spec, format: 'stl' });
       const [mpRes, stlRes] = await Promise.all([
         post('/api/cad/mass-properties', { spec, density_kg_m3: density }),
-        post('/api/cad/export', { spec, format: 'stl' }),
+        stlRequest,
       ]);
       if (!mpRes.ok) {
         const j = await mpRes.json().catch(() => null);
@@ -381,6 +494,7 @@ export default function CadWorkbench() {
       });
       if (thicknessMm) {
         // apply the AI hypothesis to the part spec and chain the pipeline
+        setLoadedSpec(null);
         setKind('box');
         setDims(d => ({ ...d, height: thicknessMm }));
         const spec = {
@@ -435,7 +549,7 @@ export default function CadWorkbench() {
           {KINDS.map(k => (
             <button
               key={k.id}
-              onClick={() => setKind(k.id)}
+              onClick={() => { setLoadedSpec(null); setKind(k.id); }}
               className={`rounded px-1.5 py-1 text-[11px] ${
                 kind === k.id ? 'bg-cyan-500/30 text-cyan-100' : 'bg-slate-800/70 text-slate-300 hover:bg-slate-700/70'
               }`}
@@ -461,7 +575,7 @@ export default function CadWorkbench() {
               {(['cut', 'fuse', 'intersect'] as const).map(op => (
                 <button
                   key={op}
-                  onClick={() => setBoolOp(op)}
+                  onClick={() => { setLoadedSpec(null); setBoolOp(op); }}
                   className={`rounded px-1.5 py-1 text-[11px] capitalize ${
                     boolOp === op ? 'bg-amber-500/30 text-amber-100' : 'bg-slate-800/70 text-slate-300'
                   }`}
@@ -477,11 +591,11 @@ export default function CadWorkbench() {
           <div className="mb-2 space-y-2">
             <div>
               <div className={label}>Polygon points (x,y; x,y; …)</div>
-              <textarea className={`${field} h-16 font-mono`} value={sketchPts} onChange={e => setSketchPts(e.target.value)} />
+              <textarea className={`${field} h-16 font-mono`} value={sketchPts} onChange={e => { setLoadedSpec(null); setSketchPts(e.target.value); }} />
             </div>
             <div>
               <div className={label}>Holes (cx,cy,r; …)</div>
-              <textarea className={`${field} h-10 font-mono`} value={sketchHoles} onChange={e => setSketchHoles(e.target.value)} />
+              <textarea className={`${field} h-10 font-mono`} value={sketchHoles} onChange={e => { setLoadedSpec(null); setSketchHoles(e.target.value); }} />
             </div>
           </div>
         )}
@@ -493,6 +607,41 @@ export default function CadWorkbench() {
               <option key={m.id} value={m.id}>{m.label}</option>
             ))}
           </select>
+        </div>
+
+        <div className="mb-2 rounded border border-white/10 bg-black/20 p-2">
+          <div className={label}>Parametric document · schema v1</div>
+          <select
+            className={`${field} mt-1`}
+            aria-label="Saved CAD documents"
+            value={selectedDocumentId}
+            onChange={e => {
+              const id = e.target.value;
+              setSelectedDocumentId(id);
+              const doc = documents.find(item => item.id === id);
+              setDocumentRevision(doc?.revision ?? 0);
+            }}
+          >
+            <option value="">New document</option>
+            {documents.map(doc => <option key={doc.id} value={doc.id}>{doc.name} · r{doc.revision}</option>)}
+          </select>
+          <div className="mt-1 flex gap-1">
+            <button
+              onClick={saveDocument}
+              disabled={documentBusy}
+              className="flex-1 rounded bg-emerald-500/20 px-2 py-1 text-[10px] font-semibold text-emerald-100 disabled:opacity-40"
+            >
+              {documentBusy ? 'SAVING…' : selectedDocumentId ? 'SAVE REVISION' : 'SAVE NEW'}
+            </button>
+            <button
+              onClick={reopenDocument}
+              disabled={!selectedDocumentId || documentBusy}
+              className="flex-1 rounded bg-slate-800 px-2 py-1 text-[10px] text-slate-200 disabled:opacity-40"
+            >
+              REOPEN + RECOMPUTE
+            </button>
+          </div>
+          {documentMessage && <div className="mt-1 text-[10px] text-cyan-200">{documentMessage}</div>}
         </div>
 
         <div className="mb-2 flex gap-2">

@@ -17,19 +17,32 @@ Run:  .venv/bin/uvicorn cad_service.main:app --host 0.0.0.0 --port 8010
 
 from __future__ import annotations
 
+import hashlib
 import io
 import json
 import math
+import os
+import threading
+from collections import OrderedDict
+from pathlib import Path
 from typing import Annotated, List, Literal, Optional, Union
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, TypeAdapter, ValidationError, field_validator
 
 import numpy as np
 import trimesh
 from shapely.geometry import Polygon
+
+from cad_service.documents import (
+    DocumentError,
+    DocumentNotFound,
+    DocumentStore,
+    RevisionConflict,
+    UnsupportedSchema,
+)
 
 # --- optional exact B-Rep kernel (OpenCascade via cadquery) -----------------
 try:  # pragma: no cover - depends on system libGL
@@ -137,6 +150,87 @@ class MassPropertiesRequest(BaseModel):
 class ExportRequest(BaseModel):
     spec: Spec
     format: Literal["stl", "step", "obj", "ply", "glb"] = "stl"
+
+
+class CreateDocumentRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    spec: Spec
+    material_id: Optional[str] = Field(default=None, max_length=120)
+    density_kg_m3: Optional[PositiveDensity] = None
+
+    @field_validator("name")
+    @classmethod
+    def name_is_not_blank(cls, value: str):
+        if not value.strip():
+            raise ValueError("document name must not be blank")
+        return value
+
+
+class UpdateDocumentRequest(BaseModel):
+    expected_revision: int = Field(ge=1)
+    name: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    spec: Optional[Spec] = None
+    material_id: Optional[str] = Field(default=None, max_length=120)
+    density_kg_m3: Optional[PositiveDensity] = None
+
+    @field_validator("name")
+    @classmethod
+    def name_is_not_blank(cls, value: Optional[str]):
+        if value is not None and not value.strip():
+            raise ValueError("document name must not be blank")
+        return value
+
+
+DOCUMENT_STORE = DocumentStore(
+    os.environ.get("SZM_CAD_DOCUMENT_DIR", str(Path.home() / ".local" / "share" / "szm-forge" / "cad-documents"))
+)
+
+
+class BoundedExportCache:
+    """Small LRU for derived display exports; never stores model authority."""
+
+    def __init__(self, max_bytes: int = 64 * 1024 * 1024, max_entry_bytes: int = 8 * 1024 * 1024):
+        self.max_bytes = max(0, max_bytes)
+        self.max_entry_bytes = max(0, min(max_entry_bytes, self.max_bytes))
+        self._bytes = 0
+        self._items: OrderedDict[str, bytes] = OrderedDict()
+        self._lock = threading.Lock()
+
+    def get(self, key: str) -> Optional[bytes]:
+        with self._lock:
+            value = self._items.get(key)
+            if value is not None:
+                self._items.move_to_end(key)
+            return value
+
+    def put(self, key: str, value: bytes) -> None:
+        if not self.max_bytes or len(value) > self.max_entry_bytes:
+            return
+        with self._lock:
+            previous = self._items.pop(key, None)
+            if previous is not None:
+                self._bytes -= len(previous)
+            while self._items and self._bytes + len(value) > self.max_bytes:
+                _, evicted = self._items.popitem(last=False)
+                self._bytes -= len(evicted)
+            self._items[key] = value
+            self._bytes += len(value)
+
+    def clear(self) -> None:
+        with self._lock:
+            self._items.clear()
+            self._bytes = 0
+
+    @property
+    def current_bytes(self) -> int:
+        with self._lock:
+            return self._bytes
+
+
+MESH_EXPORT_CACHE = BoundedExportCache(
+    max_bytes=int(os.environ.get("SZM_CAD_MESH_CACHE_BYTES", 64 * 1024 * 1024)),
+    max_entry_bytes=int(os.environ.get("SZM_CAD_MESH_CACHE_ENTRY_BYTES", 8 * 1024 * 1024)),
+)
 
 
 # ---------------------------------------------------------------------------
@@ -279,6 +373,94 @@ def health():
     }
 
 
+@app.get("/cad/documents")
+def list_documents_route():
+    try:
+        return {"documents": DOCUMENT_STORE.list(), "schema_version": DocumentStore.SCHEMA_VERSION}
+    except DocumentError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+@app.post("/cad/documents", status_code=201)
+def create_document_route(req: CreateDocumentRequest):
+    try:
+        return DOCUMENT_STORE.create(
+            req.name,
+            req.spec.model_dump(mode="json"),
+            req.material_id,
+            req.density_kg_m3,
+        )
+    except (OSError, DocumentError) as exc:
+        raise HTTPException(status_code=500, detail=f"could not save CAD document: {exc}") from exc
+
+
+@app.get("/cad/documents/{document_id}")
+def get_document_route(document_id: str):
+    try:
+        return DOCUMENT_STORE.get(document_id)
+    except DocumentNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except UnsupportedSchema as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except DocumentError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+@app.post("/cad/documents/{document_id}/mesh")
+def document_mesh_route(document_id: str, expected_revision: int = Query(ge=1)):
+    try:
+        document = DOCUMENT_STORE.get(document_id)
+        if document["revision"] != expected_revision:
+            raise RevisionConflict(
+                f"mesh source revision {expected_revision} is stale; current revision is {document['revision']}"
+            )
+        spec = TypeAdapter(Spec).validate_python(document["spec"])
+        exported = export_route(ExportRequest(spec=spec, format="stl"))
+        DOCUMENT_STORE.mark_mesh_current(document_id, expected_revision)
+        headers = {
+            "X-SZM-Source-Revision": str(expected_revision),
+            "X-SZM-Mesh-Role": "surface-rendering-only",
+            "X-SZM-Volume-FEA-Mesh": "false",
+        }
+        for name in ("x-szm-mesh-cache", "x-szm-mesh-cache-limit", "content-disposition"):
+            if exported.headers.get(name):
+                headers[name] = exported.headers[name]
+        return Response(content=exported.body, media_type="model/stl", headers=headers)
+    except DocumentNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except RevisionConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except UnsupportedSchema as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except ValidationError as exc:
+        raise HTTPException(status_code=422, detail=f"saved document is invalid: {exc}") from exc
+    except DocumentError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+@app.put("/cad/documents/{document_id}")
+def update_document_route(document_id: str, req: UpdateDocumentRequest):
+    try:
+        return DOCUMENT_STORE.update(
+            document_id,
+            req.expected_revision,
+            name=req.name,
+            spec=req.spec.model_dump(mode="json") if req.spec is not None else None,
+            material_id=req.material_id,
+            density_kg_m3=req.density_kg_m3,
+        )
+    except DocumentNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except RevisionConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except UnsupportedSchema as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except DocumentError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+    except OSError as exc:
+        raise HTTPException(status_code=500, detail=f"could not update CAD document: {exc}") from exc
+
+
 @app.post("/cad/mass-properties")
 def mass_properties_route(req: MassPropertiesRequest):
     try:
@@ -302,6 +484,15 @@ _MEDIA = {
 }
 
 
+def _mesh_cache_key(req: ExportRequest) -> str:
+    canonical = json.dumps(req.spec.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
+    # Include backend/version and tessellation settings so changing kernels or
+    # tolerances cannot reuse stale display geometry.
+    tessellation = "linear=0.01;angular=0.1;mesh-fallback-sections=64"
+    version = getattr(cq, "__version__", "none") if STEP_CAPABLE else trimesh.__version__
+    return hashlib.sha256(f"{KERNEL}|{version}|{req.format}|{tessellation}|{canonical}".encode()).hexdigest()
+
+
 @app.post("/cad/export")
 def export_route(req: ExportRequest):
     if req.format == "step" and not STEP_CAPABLE:
@@ -310,34 +501,45 @@ def export_route(req: ExportRequest):
             detail="STEP export needs the OpenCascade backend (system libGL). "
                    "Use stl/obj/ply/glb, or run on a desktop with libGL installed.",
         )
-    try:
-        if STEP_CAPABLE and req.format in ("stl", "step"):
-            # exact B-Rep path (only meaningful formats for OCC)
-            wp = _cq_build(req.spec) if cq is not None else None
-            if wp is not None:
-                buf = io.BytesIO()
-                export_type = "STEP" if req.format == "step" else "STL"
-                if export_type == "STL":
-                    exporters.export(wp.val(), buf, exportType="STL", tolerance=0.01, angularTolerance=0.1)
+    cacheable = req.format != "step"
+    cache_key = _mesh_cache_key(req) if cacheable else None
+    cache_status = "BYPASS"
+    data = MESH_EXPORT_CACHE.get(cache_key) if cache_key is not None else None
+    if data is not None:
+        cache_status = "HIT"
+    else:
+        try:
+            if STEP_CAPABLE and req.format in ("stl", "step"):
+                # Tessellate the authoritative B-Rep; the cache stores only
+                # these disposable bytes and never replaces the source shape.
+                wp = _cq_build(req.spec) if cq is not None else None
+                if wp is not None:
+                    buf = io.BytesIO()
+                    export_type = "STEP" if req.format == "step" else "STL"
+                    if export_type == "STL":
+                        exporters.export(wp.val(), buf, exportType="STL", tolerance=0.01, angularTolerance=0.1)
+                    else:
+                        exporters.export(wp.val(), buf, exportType="STEP")
+                    data = buf.getvalue()
                 else:
-                    exporters.export(wp.val(), buf, exportType="STEP")
-                data = buf.getvalue()
+                    raise RuntimeError("cadquery build failed")
             else:
-                raise RuntimeError("cadquery build failed")
-        else:
-            mesh = _build(req.spec)
-            data = mesh.export(file_type=req.format if req.format != "glb" else "glb")
-            if isinstance(data, str):
-                data = data.encode()
-    except HTTPException:
-        raise
-    except Exception as exc:  # noqa: BLE001
-        raise HTTPException(status_code=422, detail=f"export error: {exc}") from exc
-    return Response(
-        content=data,
-        media_type=_MEDIA[req.format],
-        headers={"Content-Disposition": f'attachment; filename="szm-part.{req.format}"'},
-    )
+                mesh = _build(req.spec)
+                data = mesh.export(file_type=req.format if req.format != "glb" else "glb")
+                if isinstance(data, str):
+                    data = data.encode()
+            if cache_key is not None:
+                MESH_EXPORT_CACHE.put(cache_key, data)
+                cache_status = "MISS"
+        except HTTPException:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            raise HTTPException(status_code=422, detail=f"export error: {exc}") from exc
+    headers = {"Content-Disposition": f'attachment; filename="szm-part.{req.format}"'}
+    if cacheable:
+        headers["X-SZM-Mesh-Cache"] = cache_status
+        headers["X-SZM-Mesh-Cache-Limit"] = str(MESH_EXPORT_CACHE.max_bytes)
+    return Response(content=data, media_type=_MEDIA[req.format], headers=headers)
 
 
 if STEP_CAPABLE:
