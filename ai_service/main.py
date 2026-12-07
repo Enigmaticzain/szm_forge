@@ -997,17 +997,26 @@ async def generate_cnc_toolpath(request: CNCToolpathRequest):
     )
 
 # ======================== Machine Learning Pipeline Endpoints ========================
+def _default_ml_data_dir() -> str:
+    """Repo machine_data/ directory, independent of the process cwd."""
+    from pathlib import Path as _Path
+    repo_data = _Path(__file__).resolve().parent.parent / "machine_data"
+    return str(repo_data) if repo_data.is_dir() else "./machine_data"
+
+
 try:
     from machine_learning_training import MachineLearningPipeline
-    ml_pipeline = MachineLearningPipeline('./machine_data')
+    ml_pipeline = MachineLearningPipeline(_default_ml_data_dir())
 except ImportError as e:
     logger.warning(f"Could not import MachineLearningPipeline: {e}")
     ml_pipeline = None
 
 class MLGenerateRequest(BaseModel):
-    machine_type: str
+    machine_type: str = "cnc_mill"
+    # Plan 5 alias: clients may send {"type": ..., "parameters": {...}}
+    type: Optional[str] = None
     count: int = 1
-    parameters: Optional[Dict[str, float]] = None
+    parameters: Optional[Dict[str, Any]] = None
 
 @app.post("/api/ml/ingest")
 async def ml_ingest():
@@ -1030,7 +1039,8 @@ async def ml_generate(req: MLGenerateRequest):
     """Generate C++ code for new machines"""
     if not ml_pipeline:
         raise HTTPException(status_code=503, detail="ML Pipeline not initialized")
-    machines = ml_pipeline.generate_machines(req.machine_type, req.count, req.parameters)
+    machine_type = req.type or req.machine_type
+    machines = ml_pipeline.generate_machines(machine_type, req.count, req.parameters)
     results = []
     for m in machines:
         code = ml_pipeline.generate_code(m)
@@ -1039,11 +1049,59 @@ async def ml_generate(req: MLGenerateRequest):
             "name": m.name,
             "machine_type": m.machine_type,
             "confidence": m.confidence_score,
+            "specification": m.specification,
             "header": code.get("header_content", ""),
             "source": code.get("source_content", ""),
             "cmake": code.get("cmake_snippet", "")
         })
     return {"status": "success", "generated": results}
+
+# Plan 5 endpoints (same pipeline, plan-shaped paths/bodies)
+class AITrainRequest(BaseModel):
+    data_dir: Optional[str] = None
+
+class AIGenerateRequest(BaseModel):
+    machine_type: str = "cnc_mill"
+    type: Optional[str] = None
+    count: int = 1
+    parameters: Optional[Dict[str, Any]] = None
+    capabilities: Optional[List[str]] = None
+
+@app.post("/ai/train")
+async def ai_train(req: Optional[AITrainRequest] = None):
+    """Ingest machine_data and learn patterns (Plan 5: POST /ai/train)."""
+    if not ml_pipeline:
+        raise HTTPException(status_code=503, detail="ML Pipeline not initialized")
+    if req and req.data_dir:
+        from pathlib import Path as _Path
+        ml_pipeline.data_dir = _Path(req.data_dir)
+    count = ml_pipeline.ingest_data()
+    if count == 0:
+        raise HTTPException(status_code=400, detail="No machine data found")
+    pattern_count = ml_pipeline.learn_patterns()
+    return {"status": "success", "machines_ingested": count, "count": count,
+            "patterns_learned": pattern_count}
+
+@app.post("/ai/generate")
+async def ai_generate(req: AIGenerateRequest):
+    """Generate a machine definition from type+parameters (Plan 5: POST /ai/generate)."""
+    if not ml_pipeline:
+        raise HTTPException(status_code=503, detail="ML Pipeline not initialized")
+    machine_type = req.type or req.machine_type
+    machines = ml_pipeline.generate_machines(machine_type, req.count, req.parameters)
+    if not machines:
+        raise HTTPException(status_code=400, detail="Failed to generate machine")
+    generated = [{
+        "id": m.id,
+        "name": m.name,
+        "machine_type": m.machine_type,
+        "confidence": m.confidence_score,
+        "specification": m.specification,
+    } for m in machines]
+    return {"status": "success", "machine_type": machine_type,
+            "specification": machines[0].specification,
+            "confidence": machines[0].confidence_score,
+            "generated": generated}
 
 # ======================== Evolution Endpoints ========================
 

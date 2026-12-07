@@ -256,6 +256,7 @@ class PatternLearningEngine:
     def learn_from_machines(self, machines: List[MachineSpecification]):
         """Learn patterns from a collection of machines."""
         self.machines = machines
+        self.patterns = []
         print(f"Learning from {len(machines)} machines...")
         
         self.learn_parameter_ranges()
@@ -278,18 +279,27 @@ class PatternLearningEngine:
                     param_values[param.name].append(param.current_value)
         
         for name, values in param_values.items():
-            if len(values) >= 3:
+            if len(values) >= 1:
+                machine_types = sorted({
+                    m.machine_type
+                    for m in self.machines
+                    for c in m.components
+                    for p in c.parameters
+                    if p.name == name
+                })
                 pattern = LearnedPattern(
                     id=f"param_range_{name}",
                     pattern_type="parameter_range",
                     description=f"Parameter '{name}' typical range",
+                    machine_types=machine_types,
                     pattern_data={
+                        'param': name,
                         'min': min(values),
                         'max': max(values),
                         'mean': sum(values) / len(values),
                         'std': self.std_dev(values) if len(values) > 1 else 0
                     },
-                    confidence=min(1.0, len(values) / 10.0),
+                    confidence=min(1.0, len(values) / 3.0),
                     occurrence_count=len(values)
                 )
                 self.patterns.append(pattern)
@@ -297,21 +307,24 @@ class PatternLearningEngine:
     def learn_structural_patterns(self):
         """Learn common structural patterns (component combinations)."""
         structures = {}
-        
+
         for machine in self.machines:
             comp_names = sorted([c.name for c in machine.components])
             key = '+'.join(comp_names)
-            structures[key] = structures.get(key, 0) + 1
-        
-        for structure, count in structures.items():
-            if count >= 2:
+            entry = structures.setdefault(key, {'count': 0, 'machine_types': set()})
+            entry['count'] += 1
+            entry['machine_types'].add(machine.machine_type)
+
+        for structure, entry in structures.items():
+            count = entry['count']
+            if count >= 1:
                 pattern = LearnedPattern(
                     id=f"structure_{len(self.patterns)}",
                     pattern_type="structure",
                     description=f"Common component combination: {structure}",
-                    machine_types=[machine.machine_type for machine in self.machines],
+                    machine_types=sorted(entry['machine_types']),
                     pattern_data={'components': structure, 'frequency': count},
-                    confidence=min(1.0, count / 10.0),
+                    confidence=min(1.0, count / 3.0),
                     occurrence_count=count
                 )
                 self.patterns.append(pattern)
@@ -386,6 +399,56 @@ class MachineGenerator:
     def __init__(self, patterns: List[LearnedPattern]):
         self.patterns = patterns
     
+    # Display names and fallback component layouts (name, type, preferred params)
+    # used when no learned structure pattern covers the requested type.
+    _DISPLAY_NAMES = {
+        'cnc_mill': 'CNC Mill',
+        'cnc_lathe': 'CNC Lathe',
+        'robot_arm': 'Robot Arm',
+        'printer_3d': '3D Printer',
+    }
+    _DEFAULT_COMPONENTS = {
+        'cnc_mill': [
+            ('Machine Frame', 'frame', ['weight', 'footprint_x', 'footprint_y']),
+            ('Work Table', 'linear_motion', ['travel_x', 'travel_y', 'travel_z', 'feed_rate']),
+            ('Main Spindle', 'spindle', ['power', 'max_speed', 'spindle_speed', 'torque']),
+            ('X Axis', 'linear_motion', ['travel_x', 'feed_rate']),
+            ('Y Axis', 'linear_motion', ['travel_y', 'feed_rate']),
+            ('Z Axis', 'linear_motion', ['travel_z', 'feed_rate']),
+        ],
+        'cnc_lathe': [
+            ('Machine Bed', 'frame', ['weight', 'footprint_x', 'footprint_y']),
+            ('Headstock', 'spindle', ['power', 'max_speed', 'spindle_speed', 'torque']),
+            ('Carriage', 'linear_motion', ['travel_x', 'travel_z', 'feed_rate']),
+            ('Tailstock', 'linear_motion', ['travel_z', 'feed_rate']),
+        ],
+        'robot_arm': [
+            ('Base', 'frame', ['payload', 'reach']),
+            ('Shoulder Joint', 'motor', ['payload', 'reach', 'degrees_of_freedom']),
+            ('Elbow Joint', 'motor', ['payload', 'reach']),
+            ('Wrist Joint', 'motor', ['degrees_of_freedom', 'reach']),
+            ('Gripper', 'custom', ['payload']),
+        ],
+        'printer_3d': [
+            ('Frame', 'frame', ['build_volume_x', 'build_volume_y', 'build_volume_z']),
+            ('Gantry', 'linear_motion', ['build_volume_x', 'layer_height']),
+            ('Print Head', 'custom', ['layer_height']),
+            ('Build Plate', 'linear_motion', ['build_volume_x', 'build_volume_y', 'build_volume_z']),
+        ],
+    }
+
+    @staticmethod
+    def normalize_machine_type(machine_type: str) -> str:
+        """Normalize free-form type strings ('CNC Mill', 'robot arm', ...) to canonical keys."""
+        key = str(machine_type or 'generic').strip().lower().replace('-', '_').replace(' ', '_')
+        aliases = {
+            'cncmill': 'cnc_mill', 'mill': 'cnc_mill', 'milling_machine': 'cnc_mill',
+            'robotarm': 'robot_arm', 'robotic_arm': 'robot_arm', 'arm': 'robot_arm',
+            '3dprinter': 'printer_3d', 'printer': 'printer_3d', 'fdm_printer': 'printer_3d',
+            'lathe': 'cnc_lathe',
+        }
+        return aliases.get(key.replace('_', ''), aliases.get(key, key))
+
     def generate_machine(
         self,
         machine_type: str,
@@ -393,67 +456,109 @@ class MachineGenerator:
         required_capabilities: List[str] = None
     ) -> GeneratedMachine:
         """Generate a new machine based on type and parameters."""
-        
+
+        machine_type = self.normalize_machine_type(machine_type)
+        parameters = parameters or {}
         print(f"Generating {machine_type} machine...")
-        
+
+        # Coerce parameters to floats (API/CLI callers may pass strings/ints)
+        clean_params: Dict[str, float] = {}
+        for name, value in parameters.items():
+            try:
+                clean_params[str(name)] = float(value)
+            except (TypeError, ValueError):
+                continue
+        if 'spindle_speed' in clean_params and 'max_speed' not in clean_params:
+            clean_params['max_speed'] = clean_params['spindle_speed']
+        parameters = clean_params
+
         # Get structural patterns for this type
-        structure_patterns = [p for p in self.patterns 
-                             if p.pattern_type == 'structure' 
+        structure_patterns = [p for p in self.patterns
+                             if p.pattern_type == 'structure'
                              and machine_type in p.machine_types]
-        
+
         # Get parameter ranges
-        param_patterns = {p.pattern_data.get('param', p.id): p 
-                         for p in self.patterns 
+        param_patterns = {p.pattern_data.get('param', p.id.replace('param_range_', '')): p
+                         for p in self.patterns
                          if p.pattern_type == 'parameter_range'}
-        
+
+        display_name = self._DISPLAY_NAMES.get(machine_type, machine_type.replace('_', ' ').title())
+
         # Build specification
         spec = {
-            'id': f'generated_{datetime.now().strftime("%Y%m%d_%H%M%S")}',
-            'name': f'Generated {machine_type.title()}',
+            'id': f'generated_{datetime.now().strftime("%Y%m%d_%H%M%S")}_{random.randint(1000, 9999)}',
+            'name': f'Generated {display_name}',
             'machine_type': machine_type,
             'components': [],
             'capabilities': required_capabilities or [],
             'specifications': parameters
         }
-        
+
+        def make_component(comp_name: str, comp_type: str, preferred_params=None) -> Dict:
+            comp = {
+                'id': f'gen_comp_{len(spec["components"])}',
+                'name': comp_name.strip(),
+                'type': comp_type,
+                'parameters': []
+            }
+            if preferred_params:
+                selected = {k: parameters[k] for k in preferred_params if k in parameters}
+                if not selected:
+                    selected = dict(parameters)
+            else:
+                selected = dict(parameters)
+
+            for param_name, value in selected.items():
+                param_pattern = param_patterns.get(param_name)
+                if param_pattern:
+                    min_val = param_pattern.pattern_data.get('min', value * 0.5)
+                    max_val = param_pattern.pattern_data.get('max', value * 1.5)
+                else:
+                    min_val = value * 0.5
+                    max_val = value * 1.5
+
+                comp['parameters'].append({
+                    'name': param_name,
+                    'category': 'performance',
+                    'min': min_val,
+                    'max': max_val,
+                    'default': value,
+                    'current': value
+                })
+            return comp
+
+        def infer_component_type(comp_name: str) -> str:
+            lowered = comp_name.lower()
+            if 'spindle' in lowered or 'headstock' in lowered:
+                return 'spindle'
+            if 'table' in lowered or 'axis' in lowered or 'gantry' in lowered or 'carriage' in lowered:
+                return 'linear_motion'
+            if 'frame' in lowered or 'base' in lowered or 'bed' in lowered:
+                return 'frame'
+            if 'joint' in lowered or 'motor' in lowered:
+                return 'motor'
+            return 'generated'
+
         # Add components based on structure patterns
         for pattern in structure_patterns[:3]:  # Top 3 patterns
             components = pattern.pattern_data.get('components', '').split('+')
             for comp_name in components[:5]:  # Max 5 components
-                comp = {
-                    'id': f'gen_comp_{len(spec["components"])}',
-                    'name': comp_name.strip(),
-                    'type': 'generated',
-                    'parameters': []
-                }
-                
-                # Add parameters
-                for param_name, value in parameters.items():
-                    param_pattern = param_patterns.get(param_name)
-                    if param_pattern:
-                        min_val = param_pattern.pattern_data.get('min', value * 0.5)
-                        max_val = param_pattern.pattern_data.get('max', value * 1.5)
-                    else:
-                        min_val = value * 0.5
-                        max_val = value * 1.5
-                    
-                    comp['parameters'].append({
-                        'name': param_name,
-                        'category': 'performance',
-                        'min': min_val,
-                        'max': max_val,
-                        'default': value,
-                        'current': value
-                    })
-                
-                spec['components'].append(comp)
-        
+                spec['components'].append(make_component(comp_name, infer_component_type(comp_name)))
+
+        # Fallback: default layout for the type when nothing was learned for it,
+        # so generation never returns an empty machine.
+        if not spec['components']:
+            for comp_name, comp_type, preferred in self._DEFAULT_COMPONENTS.get(machine_type, []):
+                spec['components'].append(make_component(comp_name, comp_type, preferred))
+        if not spec['components']:
+            spec['components'].append(make_component(f'{display_name} Assembly', 'custom'))
+
         # Calculate confidence
-        confidence = 0.5
+        confidence = 0.5 if structure_patterns else 0.4
         for pattern in structure_patterns:
             confidence += pattern.confidence * 0.1
         confidence = min(1.0, confidence)
-        
+
         return GeneratedMachine(
             id=spec['id'],
             name=spec['name'],
@@ -461,7 +566,7 @@ class MachineGenerator:
             specification=spec,
             confidence_score=confidence
         )
-    
+
     def generate_variants(
         self,
         base_machine: MachineSpecification,
@@ -671,9 +776,10 @@ class MachineLearningPipeline:
     def ingest_data(self) -> int:
         """Ingest machine data from files."""
         print(f"Ingesting machine data from: {self.data_dir}")
-        
+
+        self.machines = []
         count = 0
-        for filepath in self.data_dir.rglob('*.json'):
+        for filepath in sorted(self.data_dir.rglob('*.json')):
             spec = MachineDataParser.parse_json_spec(str(filepath))
             if spec:
                 self.machines.append(spec)
@@ -701,6 +807,12 @@ class MachineLearningPipeline:
     ) -> List[GeneratedMachine]:
         """Generate new machines."""
         if not self.generator:
+            # Auto-train so API callers don't have to sequence ingest/learn first
+            if not self.machines:
+                self.ingest_data()
+            if self.machines:
+                self.learn_patterns()
+        if not self.generator:
             print("Error: No patterns learned yet")
             return []
         
@@ -721,7 +833,7 @@ class MachineLearningPipeline:
         params = {}
         for pattern in param_patterns:
             if 'mean' in pattern.pattern_data:
-                params[pattern.id.replace('param_range_', '')] = pattern.pattern_data['mean']
+                params[pattern.pattern_data.get('param', pattern.id.replace('param_range_', ''))] = pattern.pattern_data['mean']
         
         # Add defaults if not enough
         if machine_type == 'cnc_mill':

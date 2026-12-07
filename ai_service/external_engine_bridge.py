@@ -1,10 +1,10 @@
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
-from typing import Literal
 import uvicorn
 import logging
 from contextlib import asynccontextmanager
-from typing import Optional
+from pathlib import Path
+from typing import Any, Dict, List, Literal, Optional
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("ExternalEngineBridge")
@@ -96,12 +96,15 @@ class STEPAssemblyRequest(BaseModel):
     file_path: str
 
 class AITrainRequest(BaseModel):
-    data_dir: str = "./machine_data"
+    data_dir: Optional[str] = None
 
 class AIGenerateRequest(BaseModel):
     machine_type: str = "cnc_mill"
+    # Plan 5 alias: clients may send {"type": ..., "parameters": {...}}
+    type: Optional[str] = None
     count: int = 1
-    parameters: dict = None
+    parameters: Optional[Dict[str, Any]] = None
+    capabilities: Optional[List[str]] = None
 
 # ============================================================================
 # THERMAL & MODAL ANALYSIS REQUEST MODELS (Plan 17)
@@ -146,10 +149,16 @@ class CircuitSimulationRequest(BaseModel):
     parameters: dict = {}
     source_revision: Optional[str] = None
 
+def _default_ml_data_dir() -> str:
+    """Repo machine_data/ directory, independent of the process cwd."""
+    repo_data = Path(__file__).resolve().parent.parent / "machine_data"
+    return str(repo_data) if repo_data.is_dir() else "./machine_data"
+
+
 # Initialize ML Pipeline globally
 try:
     from machine_learning_training import MachineLearningPipeline
-    ml_pipeline = MachineLearningPipeline("./machine_data")
+    ml_pipeline = MachineLearningPipeline(_default_ml_data_dir())
 except ImportError:
     logger.error("Could not import machine_learning_training")
     ml_pipeline = None
@@ -1383,12 +1392,13 @@ async def export_usd(request: UsdExportRequest):
         return {"status": "error", "error": str(e)}
 
 @app.post("/ai/train")
-async def ai_train(request: AITrainRequest):
-    logger.info(f"Received request to train AI on {request.data_dir}")
+async def ai_train(request: Optional[AITrainRequest] = None):
+    data_dir = (request.data_dir if request else None) or _default_ml_data_dir()
+    logger.info(f"Received request to train AI on {data_dir}")
     if not ml_pipeline:
         return {"status": "error", "error": "ML pipeline not initialized"}
     try:
-        ml_pipeline.data_dir = __import__('pathlib').Path(request.data_dir)
+        ml_pipeline.data_dir = Path(data_dir)
         count = ml_pipeline.ingest_data()
         if count == 0:
             return {"status": "error", "error": "No data found"}
@@ -1404,6 +1414,7 @@ async def ai_train(request: AITrainRequest):
 
 @app.post("/ai/generate")
 async def ai_generate(request: AIGenerateRequest):
+    request.machine_type = request.type or request.machine_type
     logger.info(f"Received request to generate {request.count} {request.machine_type}")
     if not ml_pipeline:
         return {"status": "error", "error": "ML pipeline not initialized"}
@@ -1413,20 +1424,27 @@ async def ai_generate(request: AIGenerateRequest):
             ml_pipeline.learn_patterns()
             
         machines = ml_pipeline.generate_machines(
-            request.machine_type, 
-            request.count, 
+            request.machine_type,
+            request.count,
             request.parameters
         )
-        
-        # We'll just return the first one's specification for simplicity
+
         if not machines:
             return {"status": "error", "error": "Failed to generate machine"}
-            
+
+        generated = [{
+            "id": m.id,
+            "name": m.name,
+            "machine_type": m.machine_type,
+            "confidence": m.confidence_score,
+            "specification": m.specification,
+        } for m in machines]
         return {
             "status": "success",
             "machine_type": request.machine_type,
             "specification": machines[0].specification,
-            "confidence": machines[0].confidence_score
+            "confidence": machines[0].confidence_score,
+            "generated": generated,
         }
     except Exception as e:
         logger.error(f"Error generating machine: {str(e)}")

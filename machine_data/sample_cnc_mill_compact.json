@@ -1,0 +1,47 @@
+{
+    "id": "cnc_mill_002",
+    "name": "Compact CNC Mill",
+    "manufacturer": "Generic",
+    "model": "CNC-500",
+    "type": "cnc_mill",
+    "components": [
+        {
+            "id": "spindle_002",
+            "name": "Main Spindle",
+            "type": "spindle",
+            "parameters": [
+                {"name": "power", "category": "performance", "min": 1, "max": 15, "default": 3, "unit": "kW"},
+                {"name": "max_speed", "category": "performance", "min": 1000, "max": 10000, "default": 8000, "unit": "RPM"},
+                {"name": "torque", "category": "performance", "min": 10, "max": 100, "default": 30, "unit": "Nm"}
+            ]
+        },
+        {
+            "id": "table_002",
+            "name": "Work Table",
+            "type": "linear_motion",
+            "parameters": [
+                {"name": "travel_x", "category": "geometry", "min": 500, "max": 2000, "default": 600, "unit": "mm"},
+                {"name": "travel_y", "category": "geometry", "min": 300, "max": 1000, "default": 400, "unit": "mm"},
+                {"name": "travel_z", "category": "geometry", "min": 300, "max": 800, "default": 350, "unit": "mm"},
+                {"name": "feed_rate", "category": "performance", "min": 1, "max": 50, "default": 15, "unit": "mm/min"}
+            ]
+        },
+        {
+            "id": "frame_002",
+            "name": "Machine Frame",
+            "type": "frame",
+            "parameters": [
+                {"name": "weight", "category": "physical", "min": 500, "max": 5000, "default": 900, "unit": "kg"},
+                {"name": "footprint_x", "category": "geometry", "min": 1000, "max": 3000, "default": 1100, "unit": "mm"},
+                {"name": "footprint_y", "category": "geometry", "min": 800, "max": 2000, "default": 900, "unit": "mm"}
+            ]
+        }
+    ],
+    "capabilities": ["kinematics", "dynamics", "thermal"],
+    "specifications": {
+        "precision": "0.01mm",
+        "spindle_power": "3kW",
+        "work_area": "600x400x350mm"
+    },
+    "tags": ["cnc", "milling", "3-axis", "compact"]
+}

@@ -199,6 +199,11 @@ public:
     
     // Batch ingestion
     void IngestMachineDataset(const std::vector<std::string>& data_paths);
+
+    // Parse a machine specification from JSON (Python /ai/generate shape:
+    // {id, name, machine_type|type, components[{id,name,type,parameters[{name,min,max,default,current}]}]})
+    MachineSpecification ParseMachineSpecification(const json& spec_data,
+                                                   const std::string& source_file = "");
     
     // ===== PATTERN LEARNING =====
     
@@ -248,6 +253,15 @@ public:
     // ===== INTEGRATION =====
     
     bool IntegrateMachineIntoApp(GeneratedMachine& machine);
+
+    // Plan 5: convert a generated-machine JSON specification into ECS
+    // entities (parent machine + one child per component with Transform,
+    // PhysicsState and Mesh components). Fills out_report when non-null.
+    bool IntegrateMachineJsonIntoApp(const json& specification_json,
+                                     json* out_report = nullptr);
+
+    // Serialize a generated machine back to the Python specification shape
+    json GeneratedMachineToJson(const GeneratedMachine& machine);
     bool RegisterMachineComponent(const std::string& component_id, 
                                   const GeneratedCode& code);
     bool PushMachineToOmniverse(const GeneratedMachine& machine);
@@ -310,6 +324,7 @@ private:
     std::map<MachineComponent, CodeTemplate> m_ComponentTemplates;
     
     // Helper methods
+    bool InstantiateMachineInECS(const GeneratedMachine& machine, json* out_report);
     void AnalyzeMachineStructure(const MachineSpecification& machine);
     void ExtractBehavioralModel(const MachineSpecification& machine);
     void GenerateParameterConstraints();

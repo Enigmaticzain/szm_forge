@@ -4,6 +4,8 @@
 #include <algorithm>
 #include <random>
 #include <set>
+#include <array>
+#include <cctype>
 #include <filesystem>
 #include <iostream>
 
@@ -13,6 +15,113 @@
 #include "Omniverse/OmniverseConnector.hpp"
 
 namespace SZM::AI::Machines {
+
+namespace {
+
+// --- Plan 5 helpers: string<->enum mapping and safe JSON access ---
+
+MachineType MachineTypeFromString(const std::string& raw) {
+    std::string t = raw;
+    for (char& c : t) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    if (t == "cnc_mill" || t == "cncmill" || t == "mill" || t == "milling_machine") return MachineType::CNC_MILL;
+    if (t == "cnc_lathe" || t == "lathe") return MachineType::CNC_LATHE;
+    if (t == "robot_arm" || t == "robotarm" || t == "robotic_arm") return MachineType::ROBOT_ARM;
+    if (t == "printer_3d" || t == "3d_printer" || t == "printer") return MachineType::PRINTER_3D;
+    if (t == "laser_cutter") return MachineType::LASER_CUTTER;
+    if (t == "plasma_cutter") return MachineType::PLASMA_CUTTER;
+    if (t == "conveyor") return MachineType::CONVEYOR;
+    if (t == "press") return MachineType::PRESS;
+    if (t == "injector") return MachineType::INJECTOR;
+    return MachineType::CUSTOM;
+}
+
+std::string MachineTypeToString(MachineType type) {
+    switch (type) {
+        case MachineType::CNC_MILL: return "cnc_mill";
+        case MachineType::CNC_LATHE: return "cnc_lathe";
+        case MachineType::PRINTER_3D: return "printer_3d";
+        case MachineType::LASER_CUTTER: return "laser_cutter";
+        case MachineType::PLASMA_CUTTER: return "plasma_cutter";
+        case MachineType::ROBOT_ARM: return "robot_arm";
+        case MachineType::CONVEYOR: return "conveyor";
+        case MachineType::PRESS: return "press";
+        case MachineType::INJECTOR: return "injector";
+        default: return "generic";
+    }
+}
+
+MachineComponent MachineComponentFromString(const std::string& raw) {
+    std::string t = raw;
+    for (char& c : t) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    if (t == "frame" || t == "base" || t == "bed") return MachineComponent::FRAME;
+    if (t == "spindle" || t == "headstock") return MachineComponent::SPINDLE;
+    if (t == "linear_motion" || t == "linear" || t == "table" || t == "axis" || t == "gantry") return MachineComponent::LINEARMOTION;
+    if (t == "motor" || t == "joint" || t == "actuator") return MachineComponent::MOTOR;
+    if (t == "gearbox") return MachineComponent::GEARBOX;
+    if (t == "pump") return MachineComponent::PUMP;
+    if (t == "valve") return MachineComponent::VALVE;
+    if (t == "sensor") return MachineComponent::SENSOR;
+    if (t == "controller") return MachineComponent::CONTROLLER;
+    if (t == "cooling") return MachineComponent::COOLING;
+    if (t == "electrical") return MachineComponent::ELECTRICAL;
+    return MachineComponent::CUSTOM;
+}
+
+std::string MachineComponentToString(MachineComponent type) {
+    switch (type) {
+        case MachineComponent::FRAME: return "frame";
+        case MachineComponent::MOTOR: return "motor";
+        case MachineComponent::SPINDLE: return "spindle";
+        case MachineComponent::LINEARMOTION: return "linear_motion";
+        case MachineComponent::GEARBOX: return "gearbox";
+        case MachineComponent::PUMP: return "pump";
+        case MachineComponent::VALVE: return "valve";
+        case MachineComponent::SENSOR: return "sensor";
+        case MachineComponent::CONTROLLER: return "controller";
+        case MachineComponent::COOLING: return "cooling";
+        case MachineComponent::ELECTRICAL: return "electrical";
+        default: return "custom";
+    }
+}
+
+std::string JsonValueToString(const json& value) {
+    if (value.is_string()) return value.get<std::string>();
+    return value.dump();
+}
+
+float JsonFloat(const json& obj, const char* key, float fallback) {
+    if (!obj.is_object() || !obj.contains(key)) return fallback;
+    const auto& v = obj[key];
+    if (v.is_number()) return v.get<float>();
+    if (v.is_string()) {
+        try { return std::stof(v.get<std::string>()); } catch (...) { return fallback; }
+    }
+    return fallback;
+}
+
+// Deterministic child placement inside the machine parent entity.
+std::array<float, 3> ComponentPosition(const MachineComponentSpec& comp, size_t index) {
+    const float i = static_cast<float>(index);
+    switch (comp.type) {
+        case MachineComponent::FRAME: return {0.0f, 0.0f, 0.0f};
+        case MachineComponent::SPINDLE: return {0.0f, 0.0f, 1.1f};
+        case MachineComponent::LINEARMOTION: return {0.4f * i, 0.0f, 0.45f};
+        case MachineComponent::MOTOR: return {0.0f, 0.0f, 0.3f + 0.25f * i};
+        default: return {0.3f * i, 0.0f, 0.2f * i};
+    }
+}
+
+std::string ComponentMeshId(MachineComponent type) {
+    switch (type) {
+        case MachineComponent::SPINDLE:
+        case MachineComponent::MOTOR:
+            return "primitive_cylinder";
+        default:
+            return "primitive_cube";
+    }
+}
+
+} // namespace
 
 MachineLearningSystem& MachineLearningSystem::GetInstance() {
     static MachineLearningSystem instance;
@@ -26,7 +135,23 @@ void MachineLearningSystem::Initialize() {
     
     // Initialize code templates for each component type
     InitializeCodeTemplates();
-    
+
+    // Plan 5: learn from the repo machine_data/ datasets when present so
+    // generation patterns are available without an explicit train call.
+    const std::string dataDir = "./machine_data";
+    if (std::filesystem::is_directory(dataDir)) {
+        std::vector<std::string> datasets;
+        for (const auto& entry : std::filesystem::directory_iterator(dataDir)) {
+            if (entry.path().extension() == ".json") {
+                datasets.push_back(entry.path().string());
+            }
+        }
+        if (!datasets.empty()) {
+            IngestMachineDataset(datasets);
+            LearnFromMachines();
+        }
+    }
+
     m_IsInitialized = true;
     std::cout << "[MachineLearningSystem] Initialized successfully" << std::endl;
 }
@@ -45,6 +170,127 @@ void MachineLearningSystem::Shutdown() {
 // DATA INGESTION
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
+
+MachineSpecification MachineLearningSystem::ParseMachineSpecification(const json& spec_data,
+                                                                     const std::string& source_file) {
+    MachineSpecification spec;
+    spec.id = spec_data.value("id", std::string(""));
+    spec.name = spec_data.value("name", "Unknown Machine");
+    spec.manufacturer = spec_data.value("manufacturer", "Unknown");
+    spec.model = spec_data.value("model", "");
+    spec.source_file = source_file;
+
+    // Type may arrive as "machine_type" (Python) or "type" (sample datasets)
+    std::string typeStr = spec_data.value("machine_type", spec_data.value("type", std::string("")));
+    spec.type = MachineTypeFromString(typeStr);
+
+    if (spec_data.contains("components") && spec_data["components"].is_array()) {
+        for (const auto& comp : spec_data["components"]) {
+            MachineComponentSpec comp_spec;
+            comp_spec.id = comp.value("id", std::string(""));
+            comp_spec.name = comp.value("name", "Component");
+            comp_spec.type = MachineComponentFromString(comp.value("type", std::string("")));
+
+            if (comp.contains("parameters") && comp["parameters"].is_array()) {
+                for (const auto& param : comp["parameters"]) {
+                    MachineParameter prm;
+                    prm.name = param.value("name", "param");
+                    prm.category = param.value("category", "general");
+                    prm.unit = param.value("unit", "");
+                    prm.min_value = JsonFloat(param, "min", 0.0f);
+                    prm.max_value = JsonFloat(param, "max", 100.0f);
+                    prm.default_value = JsonFloat(param, "default", 50.0f);
+                    prm.current_value = param.contains("current") ? JsonFloat(param, "current", prm.default_value)
+                                                                  : prm.default_value;
+                    prm.description = param.value("description", "");
+                    comp_spec.parameters.push_back(prm);
+                }
+            }
+            spec.components.push_back(comp_spec);
+        }
+    }
+
+    if (spec_data.contains("capabilities") && spec_data["capabilities"].is_array()) {
+        for (const auto& cap : spec_data["capabilities"]) {
+            std::string c = cap.is_string() ? cap.get<std::string>() : cap.dump();
+            if (c == "kinematics") spec.capabilities.push_back(SimulationCapability::KINEMATICS);
+            else if (c == "dynamics") spec.capabilities.push_back(SimulationCapability::DYNAMICS);
+            else if (c == "thermal") spec.capabilities.push_back(SimulationCapability::THERMAL);
+            else if (c == "structural") spec.capabilities.push_back(SimulationCapability::STRUCTURAL);
+            else if (c == "fluids") spec.capabilities.push_back(SimulationCapability::FLUIDS);
+            else if (c == "electrical") spec.capabilities.push_back(SimulationCapability::ELECTRICAL);
+            else if (c == "control_system" || c == "control") spec.capabilities.push_back(SimulationCapability::CONTROL_SYSTEM);
+        }
+    }
+
+    // Specifications may hold numbers (generated machines echo parameters) - never throw
+    if (spec_data.contains("specifications") && spec_data["specifications"].is_object()) {
+        for (const auto& [key, value] : spec_data["specifications"].items()) {
+            spec.specifications[key] = JsonValueToString(value);
+        }
+    }
+
+    if (spec_data.contains("tags") && spec_data["tags"].is_array()) {
+        for (const auto& tag : spec_data["tags"]) {
+            if (tag.is_string()) spec.tags.push_back(tag.get<std::string>());
+        }
+    }
+
+    if (spec.id.empty()) spec.id = GenerateUniqueId();
+    return spec;
+}
+
+json MachineLearningSystem::GeneratedMachineToJson(const GeneratedMachine& machine) {
+    json spec;
+    spec["id"] = machine.specification.id;
+    spec["name"] = machine.specification.name;
+    spec["manufacturer"] = machine.specification.manufacturer;
+    spec["model"] = machine.specification.model;
+    spec["machine_type"] = MachineTypeToString(machine.type);
+    spec["components"] = json::array();
+    for (const auto& comp : machine.specification.components) {
+        json c;
+        c["id"] = comp.id;
+        c["name"] = comp.name;
+        c["type"] = MachineComponentToString(comp.type);
+        c["parameters"] = json::array();
+        for (const auto& prm : comp.parameters) {
+            c["parameters"].push_back({
+                {"name", prm.name}, {"category", prm.category}, {"unit", prm.unit},
+                {"min", prm.min_value}, {"max", prm.max_value},
+                {"default", prm.default_value}, {"current", prm.current_value},
+                {"description", prm.description},
+            });
+        }
+        spec["components"].push_back(c);
+    }
+    spec["capabilities"] = json::array();
+    for (auto cap : machine.specification.capabilities) {
+        switch (cap) {
+            case SimulationCapability::KINEMATICS: spec["capabilities"].push_back("kinematics"); break;
+            case SimulationCapability::DYNAMICS: spec["capabilities"].push_back("dynamics"); break;
+            case SimulationCapability::THERMAL: spec["capabilities"].push_back("thermal"); break;
+            case SimulationCapability::STRUCTURAL: spec["capabilities"].push_back("structural"); break;
+            case SimulationCapability::FLUIDS: spec["capabilities"].push_back("fluids"); break;
+            case SimulationCapability::ELECTRICAL: spec["capabilities"].push_back("electrical"); break;
+            case SimulationCapability::CONTROL_SYSTEM: spec["capabilities"].push_back("control_system"); break;
+        }
+    }
+    spec["specifications"] = json::object();
+    for (const auto& [key, value] : machine.specification.specifications) {
+        spec["specifications"][key] = value;
+    }
+    spec["tags"] = machine.specification.tags;
+
+    return {
+        {"id", machine.id},
+        {"name", machine.name},
+        {"machine_type", MachineTypeToString(machine.type)},
+        {"confidence", machine.confidence_score},
+        {"specification", spec},
+    };
+}
+
 void MachineLearningSystem::IngestMachineData(const std::string& data_path) {
     std::cout << "[MachineLearningSystem] Ingesting machine data from: " << data_path << std::endl;
     
@@ -57,60 +303,19 @@ void MachineLearningSystem::IngestMachineData(const std::string& data_path) {
         if (file.is_open()) {
             json spec_data;
             file >> spec_data;
-            
-            MachineSpecification spec;
-            spec.id = spec_data.value("id", GenerateUniqueId());
-            spec.name = spec_data.value("name", "Unknown Machine");
-            spec.manufacturer = spec_data.value("manufacturer", "Unknown");
-            spec.model = spec_data.value("model", "");
-            spec.type = MachineType::CUSTOM;
-            spec.source_file = data_path;
-            
-            // Parse components
-            if (spec_data.contains("components")) {
-                for (const auto& comp : spec_data["components"]) {
-                    MachineComponentSpec comp_spec;
-                    comp_spec.id = comp.value("id", GenerateUniqueId());
-                    comp_spec.name = comp.value("name", "Component");
-                    comp_spec.type = MachineComponent::CUSTOM;
-                    
-                    // Parse parameters
-                    if (comp.contains("parameters")) {
-                        for (const auto& param : comp["parameters"]) {
-                            MachineParameter p;
-                            p.name = param.value("name", "param");
-                            p.category = param.value("category", "general");
-                            p.unit = param.value("unit", "");
-                            p.min_value = param.value("min", 0.0f);
-                            p.max_value = param.value("max", 100.0f);
-                            p.default_value = param.value("default", 50.0f);
-                            p.current_value = p.default_value;
-                            p.description = param.value("description", "");
-                            comp_spec.parameters.push_back(p);
-                        }
-                    }
-                    
-                    spec.components.push_back(comp_spec);
-                }
+
+            MachineSpecification spec = ParseMachineSpecification(spec_data, data_path);
+
+            // Dedupe by id: re-ingesting the same dataset replaces the old entry
+            // (AddMachineToDatabase appends, so remove any previous copy first).
+            if (!spec.id.empty()) {
+                m_KnownMachines.erase(
+                    std::remove_if(m_KnownMachines.begin(), m_KnownMachines.end(),
+                                   [&spec](const MachineSpecification& m) { return m.id == spec.id; }),
+                    m_KnownMachines.end());
             }
-            
-            // Parse specifications
-            if (spec_data.contains("specifications")) {
-                for (const auto& [key, value] : spec_data["specifications"].items()) {
-                    spec.specifications[key] = value.get<std::string>();
-                }
-            }
-            
-            // Parse tags
-            if (spec_data.contains("tags")) {
-                for (const auto& tag : spec_data["tags"]) {
-                    spec.tags.push_back(tag.get<std::string>());
-                }
-            }
-            
-            m_KnownMachines.push_back(spec);
             AddMachineToDatabase(spec);
-            
+
             std::cout << "[MachineLearningSystem] Ingested machine: " << spec.name << std::endl;
         }
     }
@@ -464,6 +669,62 @@ GeneratedMachine MachineLearningSystem::GenerateMachine(
         }
     }
     
+    // Plan 5 fallback: no learned structure pattern -> default layout for the
+    // type so a generated machine always has real components (never empty).
+    if (machine.specification.components.empty()) {
+        struct DefaultComp { const char* name; MachineComponent type; };
+        std::vector<DefaultComp> defaults;
+        switch (type) {
+            case MachineType::CNC_MILL:
+                defaults = {{"Machine Frame", MachineComponent::FRAME},
+                            {"Work Table", MachineComponent::LINEARMOTION},
+                            {"Main Spindle", MachineComponent::SPINDLE},
+                            {"X Axis", MachineComponent::LINEARMOTION},
+                            {"Y Axis", MachineComponent::LINEARMOTION},
+                            {"Z Axis", MachineComponent::LINEARMOTION}};
+                break;
+            case MachineType::CNC_LATHE:
+                defaults = {{"Machine Bed", MachineComponent::FRAME},
+                            {"Headstock", MachineComponent::SPINDLE},
+                            {"Carriage", MachineComponent::LINEARMOTION},
+                            {"Tailstock", MachineComponent::LINEARMOTION}};
+                break;
+            case MachineType::ROBOT_ARM:
+                defaults = {{"Base", MachineComponent::FRAME},
+                            {"Shoulder Joint", MachineComponent::MOTOR},
+                            {"Elbow Joint", MachineComponent::MOTOR},
+                            {"Wrist Joint", MachineComponent::MOTOR},
+                            {"Gripper", MachineComponent::CUSTOM}};
+                break;
+            case MachineType::PRINTER_3D:
+                defaults = {{"Frame", MachineComponent::FRAME},
+                            {"Gantry", MachineComponent::LINEARMOTION},
+                            {"Print Head", MachineComponent::CUSTOM},
+                            {"Build Plate", MachineComponent::LINEARMOTION}};
+                break;
+            default:
+                defaults = {{"Machine Frame", MachineComponent::FRAME},
+                            {"Main Assembly", MachineComponent::CUSTOM}};
+                break;
+        }
+        for (const auto& def : defaults) {
+            MachineComponentSpec comp;
+            comp.id = GenerateUniqueId();
+            comp.name = def.name;
+            comp.type = def.type;
+            for (const auto& [param_name, value] : parameters) {
+                MachineParameter prm;
+                prm.name = param_name;
+                prm.current_value = value;
+                prm.min_value = value * 0.5f;
+                prm.max_value = value * 1.5f;
+                prm.default_value = value;
+                comp.parameters.push_back(prm);
+            }
+            machine.specification.components.push_back(comp);
+        }
+    }
+
     // Add required capabilities
     for (const auto& cap : required_capabilities) {
         if (cap == "kinematics") machine.specification.capabilities.push_back(SimulationCapability::KINEMATICS);
@@ -990,40 +1251,115 @@ bool MachineLearningSystem::IntegrateMachineIntoApp(GeneratedMachine& machine) {
     // 3. Trigger rebuild
     // 4. Load the new machine component dynamically
     
-    // ECS Integration:
-    // Instantiate the Generated Machine as SceneGraph Entities
-    auto* scene = SZM::SimulationEngine::GetInstance().GetScene();
-    if (scene) {
-        auto machineEntity = scene->CreateEntity(machine.name);
-        scene->AddComponent<SZM::SceneGraph::TransformComponent>(machineEntity, SZM::SceneGraph::TransformComponent{});
-        
-        for (const auto& comp : machine.specification.components) {
-            auto compEntity = scene->CreateEntity(comp.name);
-            
-            SZM::SceneGraph::TransformComponent xform;
-            xform.parentEntity = machineEntity;
-            scene->AddComponent<SZM::SceneGraph::TransformComponent>(compEntity, xform);
-            
-            SZM::SceneGraph::PhysicsStateComponent phys;
-            for (const auto& param : comp.parameters) {
-                if (param.name == "power" || param.name == "max_torque") {
-                    phys.appliedForce = param.current_value;
-                }
-            }
-            scene->AddComponent<SZM::SceneGraph::PhysicsStateComponent>(compEntity, phys);
-            
-            SZM::SceneGraph::MeshComponent mesh;
-            mesh.meshId = "primitive_cube"; // Placeholder
-            scene->AddComponent<SZM::SceneGraph::MeshComponent>(compEntity, mesh);
-        }
-        std::cout << "[MachineLearningSystem] Instantiated '" << machine.name << "' as ECS Entities." << std::endl;
-    } else {
-        std::cerr << "[MachineLearningSystem] No active Scene found for instantiation." << std::endl;
+    // ECS Integration (shared with IntegrateMachineJsonIntoApp)
+    if (!InstantiateMachineInECS(machine, nullptr)) {
+        std::cerr << "[MachineLearningSystem] ECS instantiation failed for '" << machine.name << "'" << std::endl;
+        return false;
     }
     
     std::cout << "[MachineLearningSystem] Machine '" << machine.name << "' integrated successfully!" << std::endl;
     
     return true;
+}
+
+bool MachineLearningSystem::InstantiateMachineInECS(const GeneratedMachine& machine, json* out_report) {
+    auto* scene = SZM::SimulationEngine::GetInstance().GetScene();
+    if (!scene) {
+        std::cerr << "[MachineLearningSystem] No active Scene found for instantiation." << std::endl;
+        if (out_report) {
+            *out_report = {
+                {"machine_id", machine.id},
+                {"machine_name", machine.name},
+                {"machine_type", MachineTypeToString(machine.type)},
+                {"integrated", false},
+                {"error", "No active Scene found for instantiation"},
+                {"components", json::array()},
+            };
+        }
+        return false;
+    }
+
+    // Parent entity = the machine base.
+    // NOTE: Scene::CreateEntity auto-adds Tag+Transform, so Transform must be
+    // assigned via GetComponent (a second AddComponent/emplace asserts in EnTT).
+    auto machineEntity = scene->CreateEntity(machine.name);
+    scene->GetComponent<SZM::SceneGraph::TransformComponent>(machineEntity) =
+        SZM::SceneGraph::TransformComponent{};
+    SZM::SceneGraph::MeshComponent rootMesh;
+    rootMesh.meshId = "primitive_cube";
+    scene->AddComponent<SZM::SceneGraph::MeshComponent>(machineEntity, rootMesh);
+
+    json componentsReport = json::array();
+    size_t index = 0;
+    for (const auto& comp : machine.specification.components) {
+        auto compEntity = scene->CreateEntity(comp.name);
+
+        const auto pos = ComponentPosition(comp, index);
+        SZM::SceneGraph::TransformComponent xform;
+        xform.parentEntity = machineEntity;
+        xform.position = {pos[0], pos[1], pos[2]};
+        scene->GetComponent<SZM::SceneGraph::TransformComponent>(compEntity) = xform;
+
+        SZM::SceneGraph::PhysicsStateComponent phys;
+        json paramsReport = json::object();
+        for (const auto& param : comp.parameters) {
+            paramsReport[param.name] = param.current_value;
+            if (param.name == "power" || param.name == "max_torque" ||
+                param.name == "max_speed" || param.name == "spindle_speed") {
+                phys.appliedForce = param.current_value;
+            }
+        }
+        scene->AddComponent<SZM::SceneGraph::PhysicsStateComponent>(compEntity, phys);
+
+        SZM::SceneGraph::MeshComponent mesh;
+        mesh.meshId = ComponentMeshId(comp.type);
+        scene->AddComponent<SZM::SceneGraph::MeshComponent>(compEntity, mesh);
+
+        componentsReport.push_back({
+            {"name", comp.name},
+            {"type", MachineComponentToString(comp.type)},
+            {"entity", static_cast<uint64_t>(compEntity)},
+            {"position", {pos[0], pos[1], pos[2]}},
+            {"mesh_id", mesh.meshId},
+            {"parameters", paramsReport},
+        });
+        ++index;
+    }
+
+    std::cout << "[MachineLearningSystem] Instantiated '" << machine.name << "' as ECS Entities ("
+              << componentsReport.size() << " components)." << std::endl;
+
+    if (out_report) {
+        *out_report = {
+            {"machine_id", machine.id},
+            {"machine_name", machine.name},
+            {"machine_type", MachineTypeToString(machine.type)},
+            {"integrated", true},
+            {"parent_entity", static_cast<uint64_t>(machineEntity)},
+            {"component_count", componentsReport.size()},
+            {"components", componentsReport},
+        };
+    }
+    return true;
+}
+
+bool MachineLearningSystem::IntegrateMachineJsonIntoApp(const json& specification_json, json* out_report) {
+    // Accept either a bare specification or a full Python /ai/generate entry
+    const json& specJson = specification_json.contains("specification")
+                               ? specification_json["specification"]
+                               : specification_json;
+
+    GeneratedMachine machine;
+    machine.specification = ParseMachineSpecification(specJson);
+    machine.id = specJson.value("id", specification_json.value("id", GenerateUniqueId()));
+    if (machine.specification.id.empty()) machine.specification.id = machine.id;
+    machine.name = machine.specification.name;
+    machine.type = machine.specification.type;
+    machine.confidence_score = specification_json.value("confidence", 0.5f);
+    machine.is_validated = true;
+
+    m_GeneratedMachines.push_back(machine);
+    return InstantiateMachineInECS(machine, out_report);
 }
 
 bool MachineLearningSystem::PushMachineToOmniverse(const GeneratedMachine& machine) {
