@@ -48,9 +48,12 @@ export const SimulationWorkspace: React.FC<Props> = ({ renderMode, viewport }) =
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ iterations: 40 })
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.detail ?? data.error ?? `HTTP ${res.status}`);
+      }
 
-      if (data.history) {
+      if (Array.isArray(data.history) && data.history.length > 0) {
         let i = 0;
         const interval = setInterval(() => {
           if (i < data.history.length) {
@@ -73,10 +76,10 @@ export const SimulationWorkspace: React.FC<Props> = ({ renderMode, viewport }) =
           }
         }, 100);
       } else {
-        setOptimizing(false);
+        throw new Error('Optimizer returned no validated result history.');
       }
     } catch (err) {
-      showToast('Optimization failed to connect.');
+      showToast(`Optimization unavailable: ${err instanceof Error ? err.message : String(err)}`, 'error');
       setOptimizing(false);
     }
   };

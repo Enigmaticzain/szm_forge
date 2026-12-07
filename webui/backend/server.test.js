@@ -269,4 +269,18 @@ describe('SZM Forge backend integration routes', () => {
     expect(response.body.previewPoints.length).toBeGreaterThan(0);
     expect(response.body.metrics.cutLengthMm).toBeGreaterThan(0);
   });
+
+  test('reports legacy AI predictions as unavailable in the capability overview', async () => {
+    const response = await invokeRoute('get', '/api/ai/overview');
+
+    expect(response.statusCode).toBe(200);
+    const capabilities = Object.fromEntries(
+      response.body.capabilities.map(({ title, status }) => [title, status]),
+    );
+    expect(capabilities).toMatchObject({
+      'Material estimation': 'unavailable',
+      'Failure prediction': 'unavailable',
+      'Design optimization': 'unavailable',
+    });
+  });
 });

@@ -11,6 +11,9 @@ from typing import Optional, Dict, Any
 from colab_config import DATASET_PATH, REQUIRED_COLS, BASE_MODEL, validate_jsonl, build_config_light
 
 logger = logging.getLogger(__name__)
+TRAINING_DIR = Path(__file__).resolve().parent
+VALIDATION_DATASET_PATH = TRAINING_DIR.parent / "machine_data" / "val.jsonl"
+DEFAULT_OUTPUT_DIR = TRAINING_DIR / "adapter_output"
 
 # --- Hardware reporting ---
 # Delay heavy torch/transformers imports to main() / model-use time so tests load quickly
@@ -30,8 +33,6 @@ def report_hardware():
     return dev, name
 
 # --- Dataset honesty ---
-DATASET_PATH = Path("/mnt/D/projects/szm_forge/machine_data/szm_unsloth_dataset.jsonl")
-
 def load_and_validate_dataset(path: Optional[str] = None) -> Dict[str, Any]:
     target = Path(path) if path else DATASET_PATH
     from datasets import load_dataset
@@ -89,7 +90,7 @@ def build_config():
         "max_seq_length": 256,
         "seed": 42,
         "max_steps": 3,  # dataset small; override when larger
-        "output_dir": "/mnt/D/projects/szm_forge/training/adapter_output",
+        "output_dir": str(DEFAULT_OUTPUT_DIR),
         "save_strategy": "steps", "save_steps": 1,
         "eval_strategy": "steps" if DATASET_PATH.exists() else "no",
         "logging_steps": 1,
@@ -110,12 +111,12 @@ def token_format(example):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--dataset", default=str(DATASET_PATH))
-    parser.add_argument("--output-dir", default="/mnt/D/projects/szm_forge/training/adapter_output")
+    parser.add_argument("--output-dir", default=str(DEFAULT_OUTPUT_DIR))
     parser.add_argument("--max-steps", type=int, default=None)
     parser.add_argument("--push-to-hub", action="store_true", help="Optional HF Hub upload when authenticated (never hardcodes token)")
     parser.add_argument("--hub-repo-id", default="szm_forge/machine-spec-adapter")
     parser.add_argument("--include-unverified", action="store_true", help="OPT-IN ONLY: include needs_review examples (default excludes them; requires explicit acknowledgment)")
-    parser.add_argument("--val-file", default="/mnt/D/projects/szm_forge/machine_data/val.jsonl", help="Separate validation file (must not overlap train instructions)")
+    parser.add_argument("--val-file", default=str(VALIDATION_DATASET_PATH), help="Separate validation file (must not overlap train instructions)")
     args = parser.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(message)s")
@@ -199,7 +200,7 @@ def main():
 
     # Load separate validation file safely (must not overlap train instructions)
     val_info = None
-    val_path_str = getattr(args, "val_file", "/mnt/D/projects/szm_forge/machine_data/val.jsonl")
+    val_path_str = getattr(args, "val_file", str(VALIDATION_DATASET_PATH))
     try:
         if Path(val_path_str).exists():
             val_ds = load_dataset("json", data_files=val_path_str, split="train")
