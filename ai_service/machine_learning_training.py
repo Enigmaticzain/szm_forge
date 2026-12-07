@@ -547,6 +547,8 @@ class MachineGenerator:
 
         # Fallback: default layout for the type when nothing was learned for it,
         # so generation never returns an empty machine.
+        spec['layout_origin'] = 'pattern_recombination' if spec['components'] else 'procedural_template'
+        spec['verification_status'] = 'unverified'
         if not spec['components']:
             for comp_name, comp_type, preferred in self._DEFAULT_COMPONENTS.get(machine_type, []):
                 spec['components'].append(make_component(comp_name, comp_type, preferred))
@@ -647,7 +649,7 @@ namespace SZM::Machines::Generated {{
 /**
  * Generated Machine: {spec['name']}
  * Type: {spec['machine_type']}
- * Confidence: {machine.confidence_score:.1%}
+ * Heuristic score (uncalibrated): {machine.confidence_score:.3f}
  * Generated: {datetime.now().isoformat()}
  */
 class {class_name} {{
@@ -1050,7 +1052,7 @@ def main():
         
         for machine in machines:
             print(f"\nGenerated: {machine.name}")
-            print(f"  Confidence: {machine.confidence_score:.1%}")
+            print(f"  Heuristic score (uncalibrated): {machine.confidence_score:.3f}")
             print(f"  Components: {len(machine.specification['components'])}")
             
             # Save output

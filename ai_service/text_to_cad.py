@@ -353,6 +353,12 @@ def text_to_cad(prompt: str, output_dir: str = "/tmp", backend: str = "auto") ->
 
     return {
         "status": "success",
+        "evidence_kind": "procedural_template",
+        "verification_status": "unverified",
+        "limitations": [
+            "Keyword-derived geometry may use default dimensions and does not validate feature fidelity.",
+            "Features and material hints are not independently verified.",
+        ],
         "prompt": prompt,
         "spec": spec,
         "step_file": out_path if step_ok else None,

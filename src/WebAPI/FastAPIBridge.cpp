@@ -447,42 +447,13 @@ std::string AnalysisAPI::GetSimulationHistory(uint32_t componentId, uint32_t lim
 }
 
 std::string AnalysisAPI::GetPredictions(uint32_t componentId, const std::string& predictionType) {
-    if (!m_IsRunning) {
-        return "";
-    }
-
-    try {
-        nlohmann::json predictions = nlohmann::json::array();
-        auto* comp = SimulationEngine::GetInstance().GetComponent(componentId);
-        if (comp) {
-            const float stressMPa = comp->stress / 1e6f;
-            const float yieldMPa = comp->yieldStrength / 1e6f;
-            const float safetyFactor = stressMPa > 0.01f ? (yieldMPa / stressMPa) : 10.0f;
-            predictions.push_back({
-                {"metric", "estimated_fatigue_cycles"},
-                {"value", safetyFactor > 1.5f ? 1000000 : 50000},
-                {"confidence", 0.92f}
-            });
-            predictions.push_back({
-                {"metric", "thermal_runaway_risk"},
-                {"value", comp->temperature > 373.15f ? "high" : "low"},
-                {"confidence", 0.88f}
-            });
-        }
-
-        nlohmann::json res = {
-            {"componentId", componentId},
-            {"type", predictionType},
-            {"predictions", predictions}
-        };
-
-        std::cout << "[AnalysisAPI] Predictions requested: " << predictionType << "\n";
-        return res.dump(2);
-    }
-    catch (const std::exception& e) {
-        std::cerr << "[AnalysisAPI] Predictions failed: " << e.what() << "\n";
-        return "";
-    }
+    if (!m_IsRunning) return "";
+    return nlohmann::json{
+        {"componentId", componentId},
+        {"type", predictionType},
+        {"status", "unavailable"},
+        {"error", "No validated fatigue or thermal-runaway predictor is configured"}
+    }.dump(2);
 }
 
 // ============================================================================
@@ -1102,6 +1073,9 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
                             if (cap.is_string()) capabilities.push_back(cap.get<std::string>());
                         }
                     }
+                    if (body.value("integrate", false)) {
+                        return Json{{"ok", false}, {"error", "Machine generation is preview-only. Reviewed integration is unavailable."}};
+                    }
                     if (capabilities.empty()) capabilities = {"kinematics", "dynamics", "thermal"};
 
                     // 1) Python AI service (:8003 /ai/generate) - primary
@@ -1129,7 +1103,7 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
                                 auto addEntry = [&](const Json& entry) {
                                     Json spec = entry.contains("specification") ? entry["specification"] : entry;
                                     Json ecsReport;
-                                    bool integrated = ml.IntegrateMachineJsonIntoApp(entry, &ecsReport);
+                                    const bool integrated = false;
                                     anyIntegrated = anyIntegrated || integrated;
 
                                     // C++ code strings for the React UI (GeneratedMachineCode shape)
@@ -1146,6 +1120,8 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
                                     out["name"] = gm.name;
                                     out["machine_type"] = type;
                                     out["confidence"] = entry.value("confidence", 0.5f);
+                                    out["verification_status"] = "unverified";
+                                    out["score_kind"] = "heuristic_uncalibrated";
                                     out["specification"] = spec;
                                     out["header"] = header;
                                     out["source"] = source;
@@ -1190,11 +1166,11 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
                         pythonError = e.what();
                     }
 
-                    // 2) C++ fallback: generate locally and instantiate in the ECS Scene
+                    // 2) C++ fallback: return a local specification and source preview
                     GeneratedMachine machine = ml.GenerateMachine(typeEnum, parameters, capabilities);
                     Json machineJson = ml.GeneratedMachineToJson(machine);
                     Json ecsReport;
-                    bool integrated = ml.IntegrateMachineJsonIntoApp(machineJson, &ecsReport);
+                    const bool integrated = false;
                     auto [header, source, cmake] = mlCodeFields(ml.GenerateMachineCode(machine));
 
                     Json entry;
@@ -1202,6 +1178,8 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
                     entry["name"] = machine.name;
                     entry["machine_type"] = type;
                     entry["confidence"] = machine.confidence_score;
+                    entry["verification_status"] = "unverified";
+                    entry["score_kind"] = "heuristic_uncalibrated";
                     entry["specification"] = machineJson["specification"];
                     entry["header"] = header;
                     entry["source"] = source;
@@ -1461,9 +1439,9 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
             });
 
             // ── AI Observation System (Plan 38) ──
-            g_Server->Post("/api/ai/observe/start", [](const httplib::Request& req, httplib::Response& res) {
-                SZM::AI::Observation::ObservationSystem::GetInstance().StartObserving();
-                res.set_content(R"({"status": "observing"})", "application/json");
+            g_Server->Post("/api/ai/observe/start", [](const httplib::Request&, httplib::Response& res) {
+                res.status = 410;
+                res.set_content(R"({"status":"unavailable","error":"Use the consented grounded tool session counters."})", "application/json");
             });
 
             g_Server->Post("/api/ai/observe/stop", [](const httplib::Request& req, httplib::Response& res) {
@@ -1471,46 +1449,9 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
                 res.set_content(R"({"status": "stopped"})", "application/json");
             });
 
-            g_Server->Post("/api/ai/observe/action", [&postJson](const httplib::Request& req, httplib::Response& res) {
-                postJson(req, res, [](const nlohmann::json& body) {
-                    try {
-                        SZM::AI::Observation::UserAction action;
-                        action.id = SZM::AI::Observation::ObservationSystem::GetInstance().GetStatistics()["total_actions"]; 
-                        // ObservationSystem has GetStatistics(), we don't have direct access to generate action id, but it doesn't matter for the struct init
-                        if (body.contains("type") && body["type"] == "MOUSE_CLICK") {
-                            action.type = SZM::AI::Observation::ActionType::MOUSE_CLICK;
-                            int x = body.value("x", 0);
-                            int y = body.value("y", 0);
-                            
-                            SZM::AI::Observation::ActionContext ctx;
-                            if (body.contains("context")) {
-                                auto bCtx = body["context"];
-                                ctx.focused_element_id = bCtx.value("element_id", "");
-                                ctx.focused_element_type = bCtx.value("element_type", "");
-                                ctx.focused_element_text = bCtx.value("element_text", "");
-                            }
-                            
-                            if (SZM::AI::Observation::ObservationSystem::GetInstance().IsObserving()) {
-                                SZM::AI::Observation::ObservationSystem::GetInstance().RecordMouseClick(x, y, 0, 1, ctx);
-                            }
-                        }
-                        else if (body.contains("type") && body["type"] == "KEYBOARD_SHORTCUT") {
-                            action.type = SZM::AI::Observation::ActionType::KEYBOARD_SHORTCUT;
-                            SZM::AI::Observation::KeyCombination keys;
-                            if (body.contains("keys")) {
-                                for (auto& k : body["keys"]) keys.keys.push_back(k.get<std::string>());
-                            }
-                            SZM::AI::Observation::ActionContext ctx;
-                            if (SZM::AI::Observation::ObservationSystem::GetInstance().IsObserving()) {
-                                SZM::AI::Observation::ObservationSystem::GetInstance().RecordKeyboardShortcut(keys, ctx);
-                            }
-                        }
-                        
-                        return nlohmann::json{{"status", "recorded"}};
-                    } catch (const std::exception& e) {
-                        return nlohmann::json{{"status", "error"}, {"message", e.what()}};
-                    }
-                });
+            g_Server->Post("/api/ai/observe/action", [](const httplib::Request&, httplib::Response& res) {
+                res.status = 410;
+                res.set_content(R"({"status":"unavailable","error":"Raw input collection is disabled."})", "application/json");
             });
 
             g_Server->Get("/api/ai/observe/stats", [](const httplib::Request& req, httplib::Response& res) {

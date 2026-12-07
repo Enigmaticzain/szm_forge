@@ -723,18 +723,13 @@ async def kg_graph(limit: int = 400):
 
 @app.post("/api/graphrag/query")
 async def graphrag_query(request: GraphRAGRequest):
-    """Query the knowledge base using GraphRAG, optionally synthesised by an LLM.
-
-    Grounding order: the seeded SZM ontology (in-memory KnowledgeGraph with
-    derived relationship edges) is searched first; the legacy Neo4j/mock
-    lookup remains as fallback.
-    """
-    # --- 1) grounded search over the seeded ontology ---
+    """Retrieve repository ontology evidence and label optional model synthesis."""
     local_hits: List[Dict[str, Any]] = []
     try:
         local_hits = szm_ai.knowledge_graph.search_entities(request.query, limit=8)
     except Exception as exc:  # noqa: BLE001
         logger.warning("local KG search failed: %s", exc)
+        raise HTTPException(status_code=503, detail="Engineering ontology is unavailable.") from exc
 
     if local_hits:
         lines = [
@@ -772,7 +767,8 @@ async def graphrag_query(request: GraphRAGRequest):
                 "query": request.query,
                 "answer": llm_result.text,
                 "context": context,
-                "confidence": 0.88,
+                "evidence_kind": "model_synthesis",
+                "provider_status": "generated",
                 "matchedTerms": [llm_result.provider, llm_result.model] + [e["name"] for e in local_hits[:3]],
                 "llm_provider": llm_result.provider,
                 "llm_generated": True,
@@ -782,60 +778,15 @@ async def graphrag_query(request: GraphRAGRequest):
             "query": request.query,
             "answer": grounded_answer,
             "context": context,
-            "confidence": 0.9,
+            "evidence_kind": "ontology_retrieval",
+            "provider_status": "unavailable" if llm_result.error else "disabled",
             "matchedTerms": [e["name"] for e in local_hits[:5]],
             "llm_provider": llm_result.provider,
             "llm_generated": False,
             "grounding": "seeded-ontology",
         }
 
-    # --- 3) fallback: legacy Neo4j/mock lookup ---
-    try:
-        result = szm_ai.neo4j_graph.graph_rag_lookup(request.query)
-
-        # Build the GraphRAG-only answer (original behaviour)
-        graphrag_answer = f"{result['insight']}\n\n"
-        if result['context']:
-            graphrag_answer += "Context from Knowledge Graph:\n"
-            for item in result['context']:
-                graphrag_answer += f"- {item}\n"
-
-        matched_terms = (
-            ["GraphRAG", "Neo4j"]
-            + [
-                str(k)
-                for item in result['context']
-                for k in item.keys()
-                if k in ('name', 'type')
-            ][:3]
-        )
-
-        # --- LLM synthesis (new) ---
-        llm_result = llm_generate(
-            query=request.query,
-            graphrag_context=graphrag_answer,
-        )
-
-        if llm_result.generated:
-            answer = llm_result.text
-            confidence = 0.88
-            matched_terms = [llm_result.provider, llm_result.model] + matched_terms
-        else:
-            answer = graphrag_answer
-            confidence = 0.92
-
-        return {
-            "query": request.query,
-            "answer": answer,
-            "context": result['context'],
-            "confidence": confidence,
-            "matchedTerms": matched_terms,
-            "llm_provider": llm_result.provider,
-            "llm_generated": llm_result.generated,
-        }
-    except Exception as e:
-        logger.error(f"Error querying GraphRAG: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+    raise HTTPException(status_code=404, detail="No ontology evidence matched this query.")
 
 
 @app.get("/api/llm/status")

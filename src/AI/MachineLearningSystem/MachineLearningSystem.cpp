@@ -669,6 +669,8 @@ GeneratedMachine MachineLearningSystem::GenerateMachine(
         }
     }
     
+    machine.specification.tags.push_back(machine.specification.components.empty()
+        ? "procedural_template" : "pattern_recombination");
     // Plan 5 fallback: no learned structure pattern -> default layout for the
     // type so a generated machine always has real components (never empty).
     if (machine.specification.components.empty()) {
@@ -756,7 +758,7 @@ GeneratedMachine MachineLearningSystem::GenerateMachine(
     m_GeneratedMachines.push_back(machine);
     
     std::cout << "[MachineLearningSystem] Generated machine: " << machine.name 
-              << " (confidence: " << (machine.confidence_score * 100) << "%)" << std::endl;
+              << " (uncalibrated heuristic score: " << machine.confidence_score << ")" << std::endl;
     
     return machine;
 }
