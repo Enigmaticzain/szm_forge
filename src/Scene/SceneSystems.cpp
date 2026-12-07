@@ -140,8 +140,9 @@ void StructuralThermalSystem::OnUpdate(SystemContext& context) {
             (material && material->yieldStrength > 0.0f) ? material->yieldStrength
                                                          : physics.yieldStrength;
 
+        // Unclamped so yielding (ratio > 1) remains observable to the UI.
         physics.stressRatio =
-            (yieldStrength > 0.0f) ? std::min(1.0f, physics.stress / yieldStrength) : 0.0f;
+            (yieldStrength > 0.0f) ? physics.stress / yieldStrength : 0.0f;
 
         const float span = m_Config.maxTemperatureK - m_Config.ambientTemperatureK;
         physics.tempRatio =

@@ -11,6 +11,10 @@
 #include <mutex>
 #include <thread>
 #include <unordered_map>
+#include <array>
+#include <string>
+#include <utility>
+#include <vector>
 
 namespace SZM {
 
@@ -73,6 +77,23 @@ public:
     // Dispatch an async FEA job to the Python bridge (port 8003)
     void DispatchCalculiXJob(uint32_t componentId);
 
+    /**
+     * Externally produced Tet4 mesh (CAD mesher / API client) solved with the
+     * validated in-house LinearStaticSolver. Runs asynchronously and publishes
+     * nodal stress/displacement fields for the viewport.
+     */
+    struct Tet4MeshPayload {
+        std::vector<Geometry::Vector3> nodes;              // [m], 0-based indices
+        std::vector<std::array<uint32_t, 4>> elements;      // C3D4 connectivity
+        std::vector<uint32_t> fixedNodeIds;                 // clamped nodes (u=v=w=0)
+        std::vector<std::pair<uint32_t, Geometry::Vector3>> loads; // node, force [N]
+        std::string source = "client_mesh";                 // provenance label
+    };
+
+    /// @return false when the payload is invalid, a job is already in flight or
+    /// no FEA module was compiled in. Failures are logged, never faked.
+    bool SubmitTet4Mesh(uint32_t componentId, const Tet4MeshPayload& mesh);
+
     // Access to scheduler
     Scheduler& GetScheduler() { return *m_Scheduler; }
 
@@ -98,6 +119,7 @@ private:
         bool isDangerous = false;
         std::string inputSignature;
         std::string solver;
+        std::string meshSource;
         std::vector<Geometry::Vector3> nodePositions;
         std::vector<std::array<uint32_t, 4>> elements;
         std::vector<std::array<uint32_t, 3>> surfaceTriangles;

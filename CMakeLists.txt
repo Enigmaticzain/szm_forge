@@ -439,7 +439,26 @@ if(BUILD_TESTING)
         target_include_directories(test_fea_static_benchmark PRIVATE ${CMAKE_SOURCE_DIR}/src)
         target_link_libraries(test_fea_static_benchmark PRIVATE SZM_FEA_Module Eigen3::Eigen)
         add_test(NAME test_fea_static_benchmark COMMAND test_fea_static_benchmark)
+
+        # CAD (Gmsh) -> Tet4 mesh -> validated solver, driven by a mesh JSON
+        # produced by ai_service/cad_mesher.py (see scripts/verify_cad_fea_pipeline.py).
+        add_executable(test_cad_mesh_fea tests/test_cad_mesh_fea.cpp)
+        target_include_directories(test_cad_mesh_fea PRIVATE ${CMAKE_SOURCE_DIR}/src)
+        target_link_libraries(test_cad_mesh_fea PRIVATE
+            SZM_FEA_Module SZM_Materials_Module nlohmann_json::nlohmann_json)
+        # The mesh is produced by scripts/verify_cad_fea_pipeline.py; register the
+        # CTest only when that evidence artifact is present.
+        if(EXISTS ${CMAKE_SOURCE_DIR}/build-cad/mesh.json)
+            add_test(NAME test_cad_mesh_fea COMMAND test_cad_mesh_fea ${CMAKE_SOURCE_DIR}/build-cad/mesh.json)
+        endif()
     endif()
+
+    # ── Plan 04/06: SimulationEngine Tet4 dispatch ────────────────────────
+    if(TARGET SZM_Simulation_Module AND TARGET SZM_FEA_Module)
+        add_executable(test_simulation_tet4_job tests/test_simulation_tet4_job.cpp)
+        target_include_directories(test_simulation_tet4_job PRIVATE ${CMAKE_SOURCE_DIR}/src)
+        target_link_libraries(test_simulation_tet4_job PRIVATE SZM_Simulation_Module entt)
+        add_test(NAME test_simulation_tet4_job COMMAND test_simulation_tet4_job)
     endif()
 
     add_executable(simulation_test tests/simulation_test.cpp)

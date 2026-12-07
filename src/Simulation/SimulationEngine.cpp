@@ -1,5 +1,9 @@
 #include "SimulationEngine.hpp"
 #include "CouplingManager.hpp"
+#if defined(SZM_HAS_FEA_MODULE)
+#include "../FEA/FEADataTypes.hpp"
+#include "../FEA/LinearSolver.hpp"
+#endif
 #include "../Input/EventBus.hpp"
 #include "../Materials/MaterialDatabase.hpp"
 #include <httplib.h>
@@ -160,7 +164,9 @@ void SimulationEngine::Tick(double deltaTime) {
             }
             c->stress = upd.stress;
             c->maxDisplacement = upd.maxDisplacement;
-            c->stressRatio = std::clamp(upd.stressRatio, 0.0f, 1.0f);
+            // Utilization is reported as-is: values above 1.0 exceed nominal
+            // yield and must stay visible to callers (Plan 04 contract).
+            c->stressRatio = upd.stressRatio;
             c->isDangerous = upd.isDangerous;
             c->feaNodePositions = upd.nodePositions;
             c->feaTet4Elements = upd.elements;
@@ -169,6 +175,7 @@ void SimulationEngine::Tick(double deltaTime) {
             c->nodalDisplacementField = upd.nodalDisplacement;
             c->feaResultAvailable = true;
             c->feaSolver = upd.solver;
+            c->feaMeshSource = upd.meshSource;
             m_CcxSuccessfulSignatures[upd.componentId] = upd.inputSignature;
 
             const auto entityIt = m_EntityByComponentId.find(upd.componentId);
@@ -176,7 +183,7 @@ void SimulationEngine::Tick(double deltaTime) {
                 m_Scene->HasComponent<SceneGraph::PhysicsStateComponent>(entityIt->second)) {
                 auto& physics = m_Scene->GetComponent<SceneGraph::PhysicsStateComponent>(entityIt->second);
                 physics.stress = upd.stress;
-                physics.stressRatio = std::clamp(upd.stressRatio, 0.0f, 1.0f);
+                physics.stressRatio = upd.stressRatio;
                 physics.isDangerous = upd.isDangerous;
             }
         }
@@ -212,8 +219,10 @@ void SimulationEngine::Tick(double deltaTime) {
             }
         }
 
+        // Utilization is never clamped: a component above nominal yield must
+        // stay visibly > 1.0 (Plan 04 fail-visibly contract).
         comp.stressRatio = (comp.yieldStrength > 0.0f)
-            ? std::min(1.0f, comp.stress / comp.yieldStrength)
+            ? comp.stress / comp.yieldStrength
             : 0.0f;
         comp.tempRatio = (MAX_TEMP_K > AMBIENT_TEMP_K)
             ? std::min(1.0f, (comp.temperature - AMBIENT_TEMP_K) / (MAX_TEMP_K - AMBIENT_TEMP_K))
@@ -489,6 +498,7 @@ void SimulationEngine::DispatchCalculiXJob(uint32_t componentId) {
                         update.isDangerous = j.value("is_dangerous", fallbackDanger);
                         update.inputSignature = inputSignature;
                         update.solver = j.value("engine_used", "CalculiX");
+                        update.meshSource = j.value("mesh_source", "client_mesh");
 
                         const auto positionsIt = j.find("node_positions_m");
                         if (positionsIt != j.end() && positionsIt->is_array()) {
@@ -593,6 +603,220 @@ void SimulationEngine::DispatchCalculiXJob(uint32_t componentId) {
             m_FinishedCcxIds.push_back(cid);
         }
     });
+}
+
+bool SimulationEngine::SubmitTet4Mesh(uint32_t componentId, const Tet4MeshPayload& mesh) {
+    auto* component = GetComponent(componentId);
+    if (!component) {
+        std::cerr << "[FEA] Unknown component " << componentId << "\n";
+        return false;
+    }
+    if (mesh.nodes.size() < 4 || mesh.elements.empty()) {
+        std::cerr << "[FEA] Rejected mesh for component " << componentId
+                  << ": need at least one tetrahedron\n";
+        return false;
+    }
+    if (mesh.nodes.size() > 400000 || mesh.elements.size() > 400000) {
+        std::cerr << "[FEA] Rejected mesh for component " << componentId
+                  << ": exceeds the 400k node/element safety limit\n";
+        return false;
+    }
+    for (const auto& node : mesh.nodes) {
+        if (!std::isfinite(node.x) || !std::isfinite(node.y) || !std::isfinite(node.z)) {
+            std::cerr << "[FEA] Rejected mesh for component " << componentId
+                      << ": non-finite node coordinate\n";
+            return false;
+        }
+    }
+    for (const auto& element : mesh.elements) {
+        for (uint32_t index : element) {
+            if (index >= mesh.nodes.size()) {
+                std::cerr << "[FEA] Rejected mesh for component " << componentId
+                          << ": element references node " << index << " outside the mesh\n";
+                return false;
+            }
+        }
+    }
+    for (uint32_t node : mesh.fixedNodeIds) {
+        if (node >= mesh.nodes.size()) {
+            std::cerr << "[FEA] Rejected mesh for component " << componentId
+                      << ": boundary condition references node " << node << "\n";
+            return false;
+        }
+    }
+    if (mesh.fixedNodeIds.empty()) {
+        std::cerr << "[FEA] Rejected mesh for component " << componentId
+                  << ": no constrained nodes (rigid-body modes are unconstrained)\n";
+        return false;
+    }
+    for (const auto& load : mesh.loads) {
+        if (load.first >= mesh.nodes.size() || !std::isfinite(load.second.x) ||
+            !std::isfinite(load.second.y) || !std::isfinite(load.second.z)) {
+            std::cerr << "[FEA] Rejected mesh for component " << componentId
+                      << ": invalid nodal load\n";
+            return false;
+        }
+    }
+    {
+        std::lock_guard<std::mutex> lock(m_CcxMutex);
+        if (m_CcxThreads.count(componentId) != 0) {
+            std::cerr << "[FEA] A solver job is already running for component "
+                      << componentId << "\n";
+            return false;
+        }
+    }
+
+    const uint64_t generation = component->generation;
+    const std::string signature = CcxInputSignature(*component);
+    {
+        // Claim the signature up-front: the tick loop must not launch a parallel
+        // bridge job for a component whose mesh is already being solved.
+        std::lock_guard<std::mutex> lock(m_CcxMutex);
+        m_CcxSuccessfulSignatures[componentId] = signature;
+    }
+    const auto abandon = [this, componentId, signature]() {
+        std::lock_guard<std::mutex> lock(m_CcxMutex);
+        const auto it = m_CcxSuccessfulSignatures.find(componentId);
+        if (it != m_CcxSuccessfulSignatures.end() && it->second == signature) {
+            m_CcxSuccessfulSignatures.erase(it);
+        }
+    };
+    const std::string materialId = component->materialId;
+    const float yieldStrength = component->yieldStrength;
+    const std::string source = mesh.source;
+
+#if !defined(SZM_HAS_FEA_MODULE)
+    (void)generation;
+    (void)signature;
+    (void)materialId;
+    (void)yieldStrength;
+    (void)source;
+    std::cerr << "[FEA] This build has no FEA module (SZM_HAS_FEA_MODULE); "
+                 "mesh accepted by no solver is available\n";
+    return false;
+#else
+    std::thread worker([this, componentId, generation, signature, materialId,
+                        yieldStrength, source, mesh, abandon]() {
+        // Every exit path (success or failure) must let Tick() reap the thread,
+        // otherwise the component stays permanently "in flight".
+        struct FinishGuard {
+            SimulationEngine* engine;
+            uint32_t id;
+            ~FinishGuard() {
+                std::lock_guard<std::mutex> lock(engine->m_CcxMutex);
+                if (!engine->m_ShuttingDown) {
+                    engine->m_FinishedCcxIds.push_back(id);
+                }
+            }
+        } finishGuard{this, componentId};
+
+        FEA::FEAMesh feaMesh;
+        feaMesh.Nodes.reserve(mesh.nodes.size());
+        for (size_t i = 0; i < mesh.nodes.size(); ++i) {
+            FEA::FEANode node;
+            node.ID = i;
+            node.Position = FEA::Vec3d(mesh.nodes[i].x, mesh.nodes[i].y, mesh.nodes[i].z);
+            feaMesh.Nodes.push_back(node);
+        }
+        feaMesh.Elements.reserve(mesh.elements.size());
+        for (size_t i = 0; i < mesh.elements.size(); ++i) {
+            FEA::FEAElement element;
+            element.ID = i;
+            element.NodeIDs = {mesh.elements[i][0], mesh.elements[i][1],
+                               mesh.elements[i][2], mesh.elements[i][3]};
+            element.MaterialID = materialId;
+            feaMesh.Elements.push_back(element);
+        }
+        for (uint32_t node : mesh.fixedNodeIds) {
+            feaMesh.BCs.push_back({node, true, true, true});
+        }
+        for (const auto& load : mesh.loads) {
+            feaMesh.Loads.push_back(
+                {load.first, FEA::Vec3d(load.second.x, load.second.y, load.second.z)});
+        }
+
+        FEA::LinearStaticSolver solver(feaMesh);
+        solver.AssembleSystem();
+        if (!solver.IsMeshValid()) {
+            std::cerr << "[FEA] Mesh rejected: " << solver.GetValidationError() << "\n";
+            abandon();
+            return;
+        }
+        solver.ApplyBoundaryConditions();
+        const bool solved = solver.Solve();
+        const auto& diagnostics = solver.GetDiagnostics();
+        if (!solved || !diagnostics.converged) {
+            std::cerr << "[FEA] Solver did not converge: " << diagnostics.errorCode
+                      << " " << diagnostics.message << "\n";
+            abandon();
+            return;
+        }
+        solver.CalculateStresses();
+
+        CcxResultUpdate update;
+        update.componentId = componentId;
+        update.generation = generation;
+        update.inputSignature = signature;
+        update.solver = "SZM.Tet4.LinearStatic";
+        update.meshSource = source;
+
+        double maxDisplacement = 0.0;
+        double maxNodalStress = 0.0;
+        update.nodePositions.reserve(feaMesh.Nodes.size());
+        update.nodalStress.reserve(feaMesh.Nodes.size());
+        update.nodalDisplacement.reserve(feaMesh.Nodes.size());
+        for (const auto& node : feaMesh.Nodes) {
+            const double displacement = node.Displacement.norm();
+            if (!std::isfinite(displacement) || !std::isfinite(node.VonMisesStress)) {
+                std::cerr << "[FEA] Non-finite field at node " << node.ID << "; discarding\n";
+                abandon();
+                return;
+            }
+            maxDisplacement = std::max(maxDisplacement, displacement);
+            maxNodalStress = std::max(maxNodalStress, node.VonMisesStress);
+            update.nodePositions.emplace_back(node.Position.x(), node.Position.y(),
+                                              node.Position.z());
+            update.nodalStress.push_back(static_cast<float>(node.VonMisesStress));
+            update.nodalDisplacement.emplace_back(node.Displacement.x(),
+                                                  node.Displacement.y(),
+                                                  node.Displacement.z());
+        }
+        update.elements = mesh.elements;
+        update.surfaceTriangles = ExtractBoundaryTriangles(update.elements);
+
+        const double peakStress = diagnostics.maxElementVonMisesPa > 0.0
+            ? diagnostics.maxElementVonMisesPa : maxNodalStress;
+        update.stress = static_cast<float>(peakStress);
+        update.maxDisplacement = static_cast<float>(maxDisplacement);
+        update.stressRatio = yieldStrength > 0.0f
+            ? static_cast<float>(peakStress / yieldStrength) : 0.0f;
+        update.isDangerous = update.stressRatio > 0.8f;
+
+        std::cout << "[FEA] component=" << componentId
+                  << " solver=SZM.Tet4.LinearStatic"
+                  << " nodes=" << feaMesh.Nodes.size()
+                  << " elements=" << feaMesh.Elements.size()
+                  << " peak_stress=" << update.stress << " Pa"
+                  << " max_displacement=" << update.maxDisplacement << " m"
+                  << " residual=" << diagnostics.relativeResidual
+                  << " iterations=" << diagnostics.iterations
+                  << " source=" << source << "\n";
+
+        {
+            std::lock_guard<std::mutex> lock(m_CcxMutex);
+            if (m_ShuttingDown) {
+                return;
+            }
+            m_PendingCcxResults.push_back(std::move(update));
+        }
+    });
+
+    {
+        std::lock_guard<std::mutex> lock(m_CcxMutex);
+        m_CcxThreads[componentId] = std::move(worker);
+    }
+    return true;
+#endif
 }
 
 // Removed simple UpdateStress, UpdateTemperature, and UpdateDangerState 

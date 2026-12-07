@@ -51,6 +51,27 @@ class FEARequest(BaseModel):
     mesh: Optional[dict] = None
     timeout_seconds: int = 120
 
+class CadMeshRequest(BaseModel):
+    """CAD B-Rep -> volumetric Tet4 mesh request (real Gmsh/OpenCASCADE)."""
+    shape: str = "box"                  # "box" | "step"
+    length_m: float = 0.10
+    width_m: float = 0.05
+    height_m: float = 0.02
+    step_path: Optional[str] = None
+    max_element_size_m: float = 0.01
+    min_element_size_m: Optional[float] = None
+    force_n: float = 1000.0
+    force_direction: list[float] = [0.0, 0.0, -1.0]  # unit vectors are clipped to the total force
+    youngs_modulus_pa: float = 210e9
+    poissons_ratio: float = 0.3
+    density_kg_m3: float = 7850.0
+    yield_strength_pa: float = 250e6
+    fixed_axis: str = "x"
+    fixed_side: str = "min"
+    loaded_axis: str = "x"
+    loaded_side: str = "max"
+    write_msh_path: Optional[str] = None
+
 class UsdExportRequest(BaseModel):
     scene_json: str
     output_path: str = "/tmp/workspace_export.usda"
@@ -419,6 +440,75 @@ def run_fea(request: FEARequest):
         raise SolverError(FailureCode.UNSUPPORTED_CAPABILITY, f"Unknown idealization {ideal!r} (use cantilever_beam | cantilever_beam_fe | axial_bar)")
     except SolverError as exc:
         _raise_solver_http(exc)
+
+
+@app.post("/cad/mesh")
+def mesh_cad(request: CadMeshRequest):
+    """Mesh a CAD B-Rep with real Gmsh and return the solver-ready Tet4 contract."""
+    try:
+        import cad_mesher
+    except Exception as exc:  # pragma: no cover - environment dependent
+        raise HTTPException(
+            status_code=503,
+            detail=f"Gmsh meshing backend unavailable: {exc}",
+        ) from exc
+
+    direction = list(request.force_direction or [0.0, 0.0, -1.0])
+    norm = math.sqrt(sum(component * component for component in direction))
+    if norm == 0.0 or not math.isfinite(norm):
+        raise HTTPException(status_code=422, detail="force_direction must be a non-zero vector")
+    total_force = tuple(request.force_n * component / norm for component in direction)
+
+    try:
+        material = cad_mesher.MaterialAssignment(
+            youngs_modulus_pa=request.youngs_modulus_pa,
+            poissons_ratio=request.poissons_ratio,
+            density_kg_m3=request.density_kg_m3,
+            yield_strength_pa=request.yield_strength_pa,
+        )
+        settings = cad_mesher.MeshSettings(
+            max_element_size_m=request.max_element_size_m,
+            min_element_size_m=request.min_element_size_m,
+        )
+        fixed = cad_mesher.FaceSelector(request.fixed_axis, request.fixed_side)
+        loaded = cad_mesher.FaceSelector(request.loaded_axis, request.loaded_side)
+        if request.shape == "step":
+            if not request.step_path:
+                raise cad_mesher.MeshingError("shape='step' requires step_path")
+            mesh = cad_mesher.mesh_step(
+                request.step_path, settings, material,
+                fixed_face=fixed, loaded_face=loaded, total_force_n=total_force,
+                write_msh_path=request.write_msh_path,
+            )
+        elif request.shape == "box":
+            mesh = cad_mesher.mesh_box(
+                request.length_m, request.width_m, request.height_m, settings, material,
+                fixed_face=fixed, loaded_face=loaded, total_force_n=total_force,
+                write_msh_path=request.write_msh_path,
+            )
+        else:
+            raise cad_mesher.MeshingError("shape must be 'box' or 'step'")
+    except cad_mesher.MeshingError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    metadata = mesh["metadata"]
+    logger.info(
+        "[CAD] mesh shape=%s source=%s nodes=%d elements=%d volume_err=%.3e",
+        request.shape, metadata.get("kind"), metadata["node_count"],
+        metadata["element_count"], metadata["relative_volume_error"],
+    )
+    return {
+        "status": "success",
+        "engine_used": f"Gmsh {metadata['mesher_version']}",
+        "kernel": metadata["kernel"],
+        "mesh": {
+            "nodes": mesh["nodes"],
+            "elements": mesh["elements"],
+            "boundary_conditions": mesh["boundary_conditions"],
+            "loads": mesh["loads"],
+        },
+        "metadata": metadata,
+    }
 
 
 @app.post("/simulation/thermal/run")

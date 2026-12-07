@@ -418,10 +418,11 @@ void TestStructuralThermalSystem() {
     scheduler.Update(scene, 1.0f);
     CHECK_NEAR(physics.temperature, 400.0 - (400.0 - 293.15) * 0.1, 1e-3);
 
-    // Overload trips the danger flag (stress ratio saturates at 1).
+    // Overload trips the danger flag. The utilization is NOT clamped: values
+    // above 1.0 must remain observable (Plan 04 fail-visibly contract).
     physics.appliedForce = 3.0e6f;
     scheduler.Update(scene, 1.0f);
-    CHECK_NEAR(physics.stressRatio, 1.0f, 1e-6f);
+    CHECK_NEAR(physics.stressRatio, 1.2f, 1e-6f);
     CHECK(physics.isDangerous);
     CHECK_EQ(solver.GetDangerCount(), 1u);
 
