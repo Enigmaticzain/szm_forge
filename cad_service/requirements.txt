@@ -1,0 +1,12 @@
+# CAD service tested on Python 3.11; kernel choice is CadQuery/OCP over OCCT.
+# OpenCascade B-Reps are enabled only when the target OS also provides the
+# native libraries required by OCP (notably libGL.so.1 in this environment).
+# The manifold3d + trimesh path is a mesh-only fallback, never a B-Rep authority.
+cadquery==2.8.0
+cadquery-ocp==7.9.3.1.1
+fastapi==0.165.2
+manifold3d==3.5.5
+numpy==2.4.6
+shapely==2.2.0
+trimesh==5.2.2
+uvicorn==0.55.0

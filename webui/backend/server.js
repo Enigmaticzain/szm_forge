@@ -2635,6 +2635,15 @@ app.all('/api/cad/*', async (req, res) => {
     res.status(upstream.status);
     if (upstream.headers['content-type']) res.set('content-type', upstream.headers['content-type']);
     if (upstream.headers['content-disposition']) res.set('content-disposition', upstream.headers['content-disposition']);
+    for (const header of [
+      'x-szm-mesh-cache',
+      'x-szm-mesh-cache-limit',
+      'x-szm-source-revision',
+      'x-szm-mesh-role',
+      'x-szm-volume-fea-mesh',
+    ]) {
+      if (upstream.headers[header]) res.set(header, upstream.headers[header]);
+    }
     res.send(Buffer.from(upstream.data));
   } catch (err) {
     res.status(502).json({
