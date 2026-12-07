@@ -584,6 +584,13 @@ void SimulationEngine::DispatchCalculiXJob(uint32_t componentId) {
                             m_PendingCcxResults.push_back(update);
                         }
                     }
+                } else if (res && (res->status == 422 || res->status == 503)) {
+                    // The bridge is reachable but (correctly) refuses a payload
+                    // without a verified mesh/idealization. Not a transport
+                    // failure: no cooldown, and the reason is surfaced verbatim.
+                    std::cerr << "[FEA] Bridge rejected component " << cid
+                              << " (HTTP " << res->status << "): "
+                              << res->body.substr(0, 240) << "\n";
                 } else {
                     s_LastBridgeFailureNs.store(
                         std::chrono::steady_clock::now().time_since_epoch().count(),
