@@ -136,7 +136,11 @@ export const AIWorkspace: React.FC = () => {
     }
     try {
       const endpoint = observationActive ? 'stop' : 'start';
-      await fetch(`${getApiBaseUrl()}/api/ai/observe/${endpoint}`, { method: 'POST' });
+      const response = await fetch(`${getApiBaseUrl()}/api/ai/observe/${endpoint}`, { method: 'POST' });
+      if (!response.ok) {
+        store.showToast(`Observation unavailable (HTTP ${response.status}).`);
+        return;
+      }
       setObservationActive(!observationActive);
     } catch (e) {
       store.showToast(`Observation toggle failed: ${e instanceof Error ? e.message : String(e)}`);

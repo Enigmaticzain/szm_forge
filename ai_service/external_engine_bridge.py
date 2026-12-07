@@ -131,18 +131,26 @@ async def run_simulation(request: SimulationRequest):
 
 @app.post("/simulation/fea/run")
 async def run_fea(request: FEARequest):
-    import subprocess, tempfile, os, re, math
+    import os
+    import re
+    import shutil
+    import subprocess
+    import tempfile
 
-    # Derive simple beam geometry: length = thickness, width = sqrt(area)
+    ccx_bin = next(
+        (name for name in ("ccx", "ccx_2.17", "ccx_2.20", "calculix") if shutil.which(name)),
+        None,
+    )
+    if ccx_bin is None:
+        raise HTTPException(
+            status_code=503,
+            detail="CalculiX is unavailable: install a supported ccx executable to run FEA.",
+        )
+
     L = request.thickness_m
-    w = math.sqrt(request.area_m2)
+    w = request.area_m2 ** 0.5
     E = request.youngs_modulus_pa
     F = request.force_n
-
-    # Analytical fallback (used if ccx not available)
-    I = (w * L**3) / 12.0  # second moment of area
-    sigma_analytical = (F * L / 2.0) / (I / (L / 2.0)) if I > 0 else F / request.area_m2
-    disp_analytical = (F * L**3) / (3.0 * E * I) if I > 0 else 0.0
 
     with tempfile.TemporaryDirectory() as tmpdir:
         job = os.path.join(tmpdir, "job")
@@ -187,45 +195,48 @@ S
         with open(inp_path, "w") as f:
             f.write(inp)
 
-        # Try running ccx
-        ccx_available = False
-        max_stress = sigma_analytical
-        max_disp = disp_analytical
-        engine_used = "Analytical fallback"
+        try:
+            result = subprocess.run(
+                [ccx_bin, "-i", "job"],
+                cwd=tmpdir, capture_output=True, text=True, timeout=30
+            )
+        except subprocess.TimeoutExpired as exc:
+            raise HTTPException(status_code=504, detail="CalculiX FEA timed out.") from exc
+        except OSError as exc:
+            raise HTTPException(status_code=503, detail="CalculiX became unavailable before FEA started.") from exc
 
-        for ccx_bin in ["ccx", "ccx_2.17", "ccx_2.20", "calculix"]:
-            try:
-                result = subprocess.run(
-                    [ccx_bin, "-i", "job"],
-                    cwd=tmpdir, capture_output=True, text=True, timeout=30
-                )
-                if result.returncode == 0:
-                    ccx_available = True
-                    engine_used = ccx_bin
-                    break
-            except (FileNotFoundError, subprocess.TimeoutExpired):
-                continue
+        if result.returncode != 0:
+            logger.error(
+                "[FEA] CalculiX exited with %s: %s",
+                result.returncode,
+                (result.stderr or result.stdout)[-2000:],
+            )
+            raise HTTPException(
+                status_code=502,
+                detail=f"CalculiX FEA failed with exit code {result.returncode}.",
+            )
 
-        if ccx_available:
-            dat_path = job + ".dat"
-            if os.path.exists(dat_path):
-                with open(dat_path) as f:
-                    content = f.read()
-                # Parse max Von Mises stress from .dat
-                stress_vals = re.findall(r"S\s+([\d.E+\-]+)", content)
-                disp_vals = re.findall(r"U\s+[\d.E+\-]+\s+[\d.E+\-]+\s+([\d.E+\-]+)", content)
-                if stress_vals:
-                    max_stress = max(float(v) for v in stress_vals)
-                if disp_vals:
-                    max_disp = max(float(v) for v in disp_vals)
+        dat_path = job + ".dat"
+        if not os.path.exists(dat_path):
+            raise HTTPException(status_code=502, detail="CalculiX completed without producing a .dat result file.")
+
+        with open(dat_path, encoding="utf-8", errors="replace") as f:
+            content = f.read()
+        stress_vals = re.findall(r"S\s+([\d.E+\-]+)", content)
+        disp_vals = re.findall(r"U\s+[\d.E+\-]+\s+[\d.E+\-]+\s+([\d.E+\-]+)", content)
+        if not stress_vals or not disp_vals:
+            raise HTTPException(status_code=502, detail="CalculiX results did not contain parseable stress and displacement values.")
+
+        max_stress = max(float(v) for v in stress_vals)
+        max_disp = max(abs(float(v)) for v in disp_vals)
 
         stress_ratio = max_stress / request.yield_strength_pa if request.yield_strength_pa > 0 else 0.0
-        logger.info(f"[FEA] component={request.component_id} engine={engine_used} "
+        logger.info(f"[FEA] component={request.component_id} engine={ccx_bin} "
                     f"max_stress={max_stress:.2f} Pa disp={max_disp:.6f} m")
 
         return {
             "status": "success",
-            "engine_used": engine_used,
+            "engine_used": ccx_bin,
             "component_id": request.component_id,
             "max_stress_pa": max_stress,
             "max_displacement_m": max_disp,

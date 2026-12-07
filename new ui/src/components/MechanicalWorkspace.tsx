@@ -1,4 +1,6 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { FurnitureWorkshopPanel } from './FurnitureWorkshopPanel';
+import { useProject } from '../store/ProjectContext';
 import { useForgeStore } from '../store/ForgeStoreContext';
 import { IsometricGearViewer } from './mechanical/IsometricGearViewer';
 import { calculateGearboxOperatingPoint } from './mechanical/gearboxOperatingPoint';
@@ -19,7 +21,23 @@ function readNumber(value: string) {
 
 export const MechanicalWorkspace: React.FC = () => {
   const { setImportDialogOpen } = useForgeStore();
-  const [study, setStudy] = useState(initialStudy);
+  const { gearboxStudy, updateGearboxStudy } = useProject();
+  const [study, setStudy] = useState(() => gearboxStudy ? {
+    rpm: String(gearboxStudy.inputRpm), torque: String(gearboxStudy.inputTorqueNm),
+    efficiency: String(gearboxStudy.efficiency * 100), teeth: String(gearboxStudy.outputTeeth),
+  } : initialStudy);
+  const hasStudy = gearboxStudy !== undefined;
+  useEffect(() => {
+    if (!hasStudy) setStudy(initialStudy);
+  }, [hasStudy]);
+
+  const editStudy = (next: typeof initialStudy) => {
+    setStudy(next);
+    updateGearboxStudy({
+      inputRpm: readNumber(next.rpm), inputTorqueNm: readNumber(next.torque),
+      efficiency: readNumber(next.efficiency) / 100, outputTeeth: readNumber(next.teeth),
+    });
+  };
   const inputRpm = readNumber(study.rpm);
   const model = useMemo(() => withOutputGearTeeth(readNumber(study.teeth)), [study.teeth]);
   const result = model
@@ -37,7 +55,7 @@ export const MechanicalWorkspace: React.FC = () => {
           <h2 id="gearbox-study" className="text-sm font-semibold text-forge-text">Gearbox study</h2>
           <button
             type="button"
-            onClick={() => setStudy(initialStudy)}
+            onClick={() => editStudy(initialStudy)}
             className="rounded border border-forge-border px-2 py-1 text-xs text-forge-text"
           >Reset</button>
         </div>
@@ -49,12 +67,18 @@ export const MechanicalWorkspace: React.FC = () => {
                 type="number"
                 {...bounds}
                 value={study[key]}
-                onChange={event => setStudy({ ...study, [key]: event.currentTarget.value })}
+                onChange={event => editStudy({ ...study, [key]: event.currentTarget.value })}
                 className="w-full rounded border border-forge-border bg-forge-black px-2 py-1 font-mono text-forge-text"
               />
             </label>
           ))}
         </div>
+        {!gearboxStudy && result.ok && (
+          <button type="button" onClick={() => editStudy(study)} className="mt-2 rounded border border-forge-border px-2 py-1 text-xs">
+            Add study to project
+          </button>
+        )}
+        {gearboxStudy && <p className="mt-2 text-xs text-forge-text-dim">Study revision {gearboxStudy.revision}</p>}
         <p className="mt-2 text-xs text-forge-text-dim">
           Steady-state estimate. Efficiency is an assumption. Readouts show operating speed. Play the schematic at a separate inspection speed.
         </p>
@@ -77,7 +101,7 @@ export const MechanicalWorkspace: React.FC = () => {
               </div>
             ))}
           </dl>
-        ) : <p role="alert" className="mt-3 text-xs text-forge-red">{result.error}</p>}
+        ) : <p role="alert" className="mt-3 text-xs text-forge-red">{result.error} The project retains the last valid inputs.</p>}
         <p className="mt-3 text-xs text-forge-text-dim">
           Illustrative gear geometry. Strength, contact, clearance and thermal checks are unavailable for this study.
         </p>
@@ -91,6 +115,7 @@ export const MechanicalWorkspace: React.FC = () => {
       <div className="min-h-[24rem] min-w-0 lg:h-full">
         {model && <IsometricGearViewer model={model} inputRpm={result.ok ? inputRpm : null} startPaused />}
       </div>
+      <div className="lg:col-span-2"><FurnitureWorkshopPanel /></div>
     </div>
   );
 };

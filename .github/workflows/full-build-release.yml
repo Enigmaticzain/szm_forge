@@ -65,7 +65,8 @@ jobs:
           fi
           if [ ! -f external/imgui/imgui.cpp ]; then
             rm -rf external/imgui
-            git clone --depth 1 -b docking https://github.com/ocornut/imgui.git external/imgui
+            git clone --depth 1 -b v1.92.8-docking https://github.com/ocornut/imgui.git external/imgui
+            test "$(git -C external/imgui rev-parse HEAD)" = "b61e56346a92cfcaf1f43a545ca37b0b32239654"
           fi
           if [ ! -f external/entt/single_include/entt/entt.hpp ] && [ -d codes/entt-main ]; then
             rm -f external/entt
@@ -77,9 +78,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             cmake ninja-build g++ pkg-config rsync file desktop-file-utils \
-            libeigen3-dev libgl1-mesa-dev libglu1-mesa-dev \
+            imagemagick \
+            libeigen3-dev libglm-dev libgl1-mesa-dev libglu1-mesa-dev \
             libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxxf86vm-dev \
-            libgtk-3-dev libwebkit2gtk-4.1-dev libcurl4-openssl-dev
+            libgtk-3-dev libwebkit2gtk-4.1-dev libcurl4-openssl-dev curl xvfb xauth
 
       - name: Set up Node.js 22
         uses: actions/setup-node@v4
@@ -99,6 +101,8 @@ jobs:
           npm run build
           if [ "${{ github.event_name != 'workflow_dispatch' || inputs.run_tests }}" = "true" ]; then
             npm test
+            npx playwright install --with-deps chromium
+            npm run test:e2e
           fi
 
       - name: Install and test webui/backend
@@ -116,15 +120,21 @@ jobs:
       - name: Verify Python services
         run: |
           python -m pip install --upgrade pip
-          python -m pip install fastapi uvicorn pydantic python-multipart numpy scipy networkx trimesh shapely manifold3d pytest
+          python -m pip install fastapi uvicorn pydantic python-multipart numpy scipy networkx trimesh shapely manifold3d requests pytest
           PYTHONPATH="${{ github.workspace }}:${{ github.workspace }}/ai_service" python -c "
           import cad_service.main as cad
           print('CAD kernel:', cad.KERNEL, cad._KERNEL_DETAIL)
           import ai_service.main as ai
           print('AI routes:', len(ai.app.routes))
           "
-          if [ "${{ github.event_name != 'workflow_dispatch' || inputs.run_tests }}" = "true" ] && [ -d ai_service/tests ]; then
-            PYTHONPATH="${{ github.workspace }}/ai_service" python -m pytest ai_service/tests -q --tb=short || true
+          if [ "${{ github.event_name != 'workflow_dispatch' || inputs.run_tests }}" = "true" ]; then
+            if [ ! -d ai_service/tests ]; then
+              echo "::error::AI service test suite is missing"
+              exit 1
+            fi
+            PYTHONPATH="${{ github.workspace }}/ai_service" python -m pytest ai_service/tests -q --tb=short
+          else
+            echo "::notice::AI service tests skipped by workflow_dispatch input run_tests=false"
           fi
 
       - name: Configure C++ full desktop build
@@ -147,6 +157,15 @@ jobs:
         if: github.event_name != 'workflow_dispatch' || inputs.run_tests
         run: ctest --test-dir build-final --output-on-failure
 
+      - name: Smoke launch the full desktop application
+        if: github.event_name != 'workflow_dispatch' || inputs.run_tests
+        env:
+          SZM_SMOKE_TMP_DIR: ${{ runner.temp }}
+        run: bash ./scripts/smoke_desktop_linux.sh build-final/SZM_Forge
+      - name: Report skipped desktop smoke
+        if: github.event_name == 'workflow_dispatch' && !inputs.run_tests
+        run: echo "::notice::Desktop launch smoke was skipped by workflow_dispatch input run_tests=false"
+
       - name: Package full-app bundle (.tar.gz)
         run: |
           chmod +x scripts/package_bundle.sh
@@ -154,29 +173,42 @@ jobs:
 
       - name: Package desktop AppImage (optional)
         if: github.event_name != 'workflow_dispatch' || inputs.build_appimage
-        continue-on-error: true
         run: |
           mkdir -p AppDir/usr/bin AppDir/usr/share/szm_forge/ui AppDir/usr/share/applications AppDir/usr/share/icons/hicolor/256x256/apps
           cp build-final/SZM_Forge AppDir/usr/bin/SZM_Forge
           cp -a "new ui/dist/." AppDir/usr/share/szm_forge/ui/
           cp szm-forge.desktop AppDir/usr/share/applications/szm-forge.desktop
           sed -i 's|Exec=.*|Exec=SZM_Forge|g; s|Icon=.*|Icon=szm-forge|g' AppDir/usr/share/applications/szm-forge.desktop
-          ICON_ARG=""
+          ICON_SOURCE=""
           if [ -f assets/icon.png ]; then
-            cp assets/icon.png AppDir/usr/share/icons/hicolor/256x256/apps/szm-forge.png
-            ICON_ARG="-i AppDir/usr/share/icons/hicolor/256x256/apps/szm-forge.png"
+            ICON_SOURCE=assets/icon.png
           elif [ -f assets/splash/szm_forge_logo.png ]; then
-            cp assets/splash/szm_forge_logo.png AppDir/usr/share/icons/hicolor/256x256/apps/szm-forge.png
-            ICON_ARG="-i AppDir/usr/share/icons/hicolor/256x256/apps/szm-forge.png"
+            ICON_SOURCE=assets/splash/szm_forge_logo.png
+          else
+            echo "::error::No SZM Forge icon source is available for the AppImage."
+            exit 1
           fi
+          ICON_PATH=AppDir/usr/share/icons/hicolor/256x256/apps/szm-forge.png
+          convert "$ICON_SOURCE" -resize 256x256 -background none -gravity center -extent 256x256 "$ICON_PATH"
+          test "$(identify -format '%wx%h' "$ICON_PATH")" = "256x256"
           wget -q -O linuxdeploy-x86_64.AppImage https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
           chmod +x linuxdeploy-x86_64.AppImage
           export APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64
           ./linuxdeploy-x86_64.AppImage --appdir AppDir \
             -d AppDir/usr/share/applications/szm-forge.desktop \
-            $ICON_ARG \
+            -i "$ICON_PATH" \
             --output appimage
           mv SZM_Forge*.AppImage dist/SZM_Forge-x86_64.AppImage
+
+      - name: Smoke launch packaged AppImage
+        if: github.event_name != 'workflow_dispatch' || (inputs.run_tests && inputs.build_appimage)
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+          SZM_SMOKE_TMP_DIR: ${{ runner.temp }}
+        run: bash ./scripts/smoke_desktop_linux.sh dist/SZM_Forge-x86_64.AppImage
+      - name: Report skipped packaged AppImage smoke
+        if: github.event_name == 'workflow_dispatch' && inputs.build_appimage && !inputs.run_tests
+        run: echo "::notice::Packaged AppImage launch smoke was skipped because workflow_dispatch input run_tests=false"
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
@@ -185,6 +217,18 @@ jobs:
           path: dist/*
           retention-days: 30
           if-no-files-found: error
+
+      - name: Upload test and smoke diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: full-build-diagnostics
+          path: |
+            new ui/playwright-report/
+            new ui/test-results/
+            ${{ runner.temp }}/szm-forge-smoke.*/app.log
+            ${{ runner.temp }}/szm-forge-smoke.*/playwright-results/
+          if-no-files-found: ignore
 
       - name: Create GitHub Release (on tag push)
         if: startsWith(github.ref, 'refs/tags/v')

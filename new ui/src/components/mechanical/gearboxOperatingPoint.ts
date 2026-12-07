@@ -1,4 +1,4 @@
-import { computeReduction, shaftAngles, type GearTrainModel } from './gearTrainModel';
+import { computeReduction, shaftAngles, withOutputGearTeeth, type GearTrainModel } from './gearTrainModel';
 
 export interface GearboxInputs {
   inputRpm: number;
@@ -58,4 +58,23 @@ export function calculateGearboxOperatingPoint(model: GearTrainModel, input: Gea
     idealOutputTorqueNm,
     outputTorqueNm,
   };
+}
+
+
+export interface GearboxStudyInput extends GearboxInputs {
+  outputTeeth: number;
+}
+
+export interface GearboxStudy extends GearboxStudyInput {
+  id: string;
+  revision: number;
+}
+
+export function isGearboxStudy(value: unknown): value is GearboxStudy {
+  if (typeof value !== 'object' || value === null) return false;
+  const study = value as GearboxStudy;
+  const model = withOutputGearTeeth(study.outputTeeth);
+  return typeof study.id === 'string' && Boolean(study.id)
+    && Number.isSafeInteger(study.revision) && study.revision > 0
+    && model !== null && calculateGearboxOperatingPoint(model, study).ok;
 }

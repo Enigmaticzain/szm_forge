@@ -1,10 +1,18 @@
 """Focused regression tests for Colab fine-tuning pipeline (CPU-safe, honest dataset reporting)."""
-import sys, os, json, tempfile
-sys.path.insert(0, "/mnt/D/projects/szm_forge/training")
+import json
+import sys
+import tempfile
+from pathlib import Path
+
+import pytest
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO_ROOT / "training"))
 
 from colab_finetune_workflow import load_and_validate_dataset, split_data, build_config, DATASET_PATH
 
 def test_load_and_validate_existing_dataset():
+    pytest.importorskip("datasets", reason="optional fine-tuning tests require datasets")
     info = load_and_validate_dataset(str(DATASET_PATH))
     assert info["verified"] is True
     assert info["size"] == 2
@@ -12,6 +20,7 @@ def test_load_and_validate_existing_dataset():
     print("PASS: dataset verified; small-size warning emitted")
 
 def test_split_tiny_dataset():
+    pytest.importorskip("datasets", reason="optional fine-tuning tests require datasets")
     from datasets import load_dataset
     ds = load_dataset("json", data_files=str(DATASET_PATH), split="train")
     split = split_data({"train": ds})

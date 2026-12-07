@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from typing import Dict, Any, Optional, List
 
-DATASET_PATH = Path("/mnt/D/projects/szm_forge/machine_data/szm_unsloth_dataset.jsonl")
+DATASET_PATH = Path(__file__).resolve().parents[1] / "machine_data" / "szm_unsloth_dataset.jsonl"
 
 REQUIRED_COLS = {"instruction", "input", "output"}
 BASE_MODEL = "HuggingFaceTB/SmolLM2-1.7B-Instruct"  # MIT, open, instruction-tuned
