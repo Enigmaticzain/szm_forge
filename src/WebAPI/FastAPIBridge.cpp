@@ -916,6 +916,48 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
                 }
             };
 
+            auto proxyBridgePost = [&postJson](const httplib::Request& req,
+                                               httplib::Response& res,
+                                               const char* targetPath,
+                                               const char* solverName,
+                                               int readTimeoutSec = 60) {
+                postJson(req, res, [&res, targetPath, solverName, readTimeoutSec](const nlohmann::json& body) {
+                    httplib::Client cli("127.0.0.1", 8003);
+                    cli.set_connection_timeout(5);
+                    cli.set_read_timeout(readTimeoutSec);
+                    auto r = cli.Post(targetPath, body.dump(), "application/json");
+                    if (r) {
+                        res.status = r->status;
+                        const auto response = nlohmann::json::parse(r->body, nullptr, false);
+                        if (!response.is_discarded()) {
+                            if (r->status == 503 && response.is_object() && response.contains("detail")) {
+                                return nlohmann::json{
+                                    {"ok", false},
+                                    {"status", "unavailable"},
+                                    {"solver", solverName},
+                                    {"error", response.value("detail", std::string(solverName) + " is unavailable")}
+                                };
+                            }
+                            return response;
+                        }
+                        res.status = 502;
+                        return nlohmann::json{
+                            {"ok", false},
+                            {"status", "error"},
+                            {"solver", solverName},
+                            {"error", std::string(solverName) + " bridge returned invalid JSON"}
+                        };
+                    }
+                    res.status = 503;
+                    return nlohmann::json{
+                        {"ok", false},
+                        {"status", "unavailable"},
+                        {"solver", solverName},
+                        {"error", std::string(solverName) + " bridge unreachable on 127.0.0.1:8003"}
+                    };
+                });
+            };
+
             g_Server->Post("/api/project/new", [&postJson](const httplib::Request& req, httplib::Response& res) {
                 postJson(req, res, [](const nlohmann::json& body) {
                     const std::string name = body.value("name", "Table Workshop Project");
@@ -1331,59 +1373,23 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
             });
 
             // ── OpenFOAM CFD via Python bridge (port 8003) ───────────
-            g_Server->Post("/api/simulation/cfd/run", [&postJson](const httplib::Request& req, httplib::Response& res) {
-                postJson(req, res, [](const nlohmann::json& body) {
-                    httplib::Client cli("127.0.0.1", 8003);
-                    cli.set_connection_timeout(5);
-                    cli.set_read_timeout(60);
-                    auto r = cli.Post("/simulation/cfd/run", body.dump(), "application/json");
-                    if (r && r->status == 200) {
-                        return nlohmann::json::parse(r->body);
-                    }
-                    return nlohmann::json{{"status", "error"}, {"error", "OpenFOAM bridge unreachable"}};
-                });
+            g_Server->Post("/api/simulation/cfd/run", [&proxyBridgePost](const httplib::Request& req, httplib::Response& res) {
+                proxyBridgePost(req, res, "/simulation/cfd/run", "OpenFOAM", 60);
             });
 
             // ── CuraEngine Slicer via Python bridge (port 8003) ──────
-            g_Server->Post("/api/manufacturing/slicer/run", [&postJson](const httplib::Request& req, httplib::Response& res) {
-                postJson(req, res, [](const nlohmann::json& body) {
-                    httplib::Client cli("127.0.0.1", 8003);
-                    cli.set_connection_timeout(5);
-                    cli.set_read_timeout(60);
-                    auto r = cli.Post("/manufacturing/slicer/run", body.dump(), "application/json");
-                    if (r && r->status == 200) {
-                        return nlohmann::json::parse(r->body);
-                    }
-                    return nlohmann::json{{"status", "error"}, {"error", "Slicer bridge unreachable"}};
-                });
+            g_Server->Post("/api/manufacturing/slicer/run", [&proxyBridgePost](const httplib::Request& req, httplib::Response& res) {
+                proxyBridgePost(req, res, "/manufacturing/slicer/run", "Slicer", 60);
             });
 
             // ── USD & MaterialX Export via Python bridge (port 8003) ──
-            g_Server->Post("/api/export/usd", [&postJson](const httplib::Request& req, httplib::Response& res) {
-                postJson(req, res, [](const nlohmann::json& body) {
-                    httplib::Client cli("127.0.0.1", 8003);
-                    cli.set_connection_timeout(5);
-                    cli.set_read_timeout(60);
-                    auto r = cli.Post("/export/usd", body.dump(), "application/json");
-                    if (r && r->status == 200) {
-                        return nlohmann::json::parse(r->body);
-                    }
-                    return nlohmann::json{{"status", "error"}, {"error", "USD Export bridge unreachable"}};
-                });
+            g_Server->Post("/api/export/usd", [&proxyBridgePost](const httplib::Request& req, httplib::Response& res) {
+                proxyBridgePost(req, res, "/export/usd", "USD Export", 60);
             });
 
             // ── OptiX Raytracing via Python bridge (port 8003) ──
-            g_Server->Post("/api/render/optix", [&postJson](const httplib::Request& req, httplib::Response& res) {
-                postJson(req, res, [](const nlohmann::json& body) {
-                    httplib::Client cli("127.0.0.1", 8003);
-                    cli.set_connection_timeout(5);
-                    cli.set_read_timeout(60);
-                    auto r = cli.Post("/render/optix", body.dump(), "application/json");
-                    if (r && r->status == 200) {
-                        return nlohmann::json::parse(r->body);
-                    }
-                    return nlohmann::json{{"status", "error"}, {"error", "OptiX Render bridge unreachable"}};
-                });
+            g_Server->Post("/api/render/optix", [&proxyBridgePost](const httplib::Request& req, httplib::Response& res) {
+                proxyBridgePost(req, res, "/render/optix", "OptiX Render", 60);
             });
 
             g_Server->Post("/api/auth/login", [](const httplib::Request& req, httplib::Response& res) {
@@ -1527,31 +1533,13 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
             });
 
             // ── FreeCAD headless parametric modelling (port 8003) ────
-            g_Server->Post("/api/freecad/parametric", [&postJson](const httplib::Request& req, httplib::Response& res) {
-                postJson(req, res, [](const nlohmann::json& body) {
-                    httplib::Client cli("127.0.0.1", 8003);
-                    cli.set_connection_timeout(5);
-                    cli.set_read_timeout(60);
-                    auto r = cli.Post("/freecad/parametric", body.dump(), "application/json");
-                    if (r && r->status == 200) {
-                        return nlohmann::json::parse(r->body);
-                    }
-                    return nlohmann::json{{"status", "error"}, {"error", "FreeCAD bridge unreachable"}};
-                });
+            g_Server->Post("/api/freecad/parametric", [&proxyBridgePost](const httplib::Request& req, httplib::Response& res) {
+                proxyBridgePost(req, res, "/freecad/parametric", "FreeCAD", 60);
             });
 
             // ── STEP assembly hierarchy parser (port 8003) ──────────
-            g_Server->Post("/api/step/assembly/parse", [&postJson](const httplib::Request& req, httplib::Response& res) {
-                postJson(req, res, [](const nlohmann::json& body) {
-                    httplib::Client cli("127.0.0.1", 8003);
-                    cli.set_connection_timeout(5);
-                    cli.set_read_timeout(30);
-                    auto r = cli.Post("/step/assembly/parse", body.dump(), "application/json");
-                    if (r && r->status == 200) {
-                        return nlohmann::json::parse(r->body);
-                    }
-                    return nlohmann::json{{"status", "error"}, {"error", "STEP bridge unreachable"}};
-                });
+            g_Server->Post("/api/step/assembly/parse", [&proxyBridgePost](const httplib::Request& req, httplib::Response& res) {
+                proxyBridgePost(req, res, "/step/assembly/parse", "STEPParser", 30);
             });
 
             // ── CSG Boolean operations ─────────────────────────────
@@ -1937,35 +1925,6 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
                 }}}.dump(2), "application/json");
             });
 
-            g_Server->Post("/api/simulation/submit", [&simApi](const httplib::Request& req, httplib::Response& res) {
-                try {
-                    const auto body = req.body.empty() ? nlohmann::json::object() : nlohmann::json::parse(req.body);
-                    SimulationAPI::JobRequest request;
-                    request.componentId = body.value("componentId", 0U);
-                    request.simulationType = body.value("simulationType", "stress");
-                    request.priority = body.value("priority", "normal");
-                    if (body.contains("parameters") && body["parameters"].is_array()) {
-                        for (const auto& item : body["parameters"]) {
-                            if (item.is_number()) {
-                                request.parameters.push_back(item.get<float>());
-                            }
-                        }
-                    }
-
-                    const std::string jobId = simApi.SubmitJob(request);
-                    if (jobId.empty()) {
-                        res.status = 500;
-                        res.set_content(R"({"ok":false,"error":"Unable to queue simulation job"})", "application/json");
-                        return;
-                    }
-
-                    res.set_content(nlohmann::json{{"ok", true}, {"jobId", jobId}}.dump(2), "application/json");
-                } catch (const std::exception& e) {
-                    res.status = 400;
-                    res.set_content(nlohmann::json{{"ok", false}, {"error", e.what()}}.dump(2), "application/json");
-                }
-            });
-
             g_Server->Post("/api/simulation/cancel", [&simApi](const httplib::Request& req, httplib::Response& res) {
                 try {
                     const auto body = req.body.empty() ? nlohmann::json::object() : nlohmann::json::parse(req.body);
@@ -2017,74 +1976,51 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
             });
 
             g_Server->Post("/api/robotics/simulate", [&postJson](const httplib::Request& req, httplib::Response& res) {
-                postJson(req, res, [](const nlohmann::json& body) {
-                    const int steps = std::max(1, body.value("steps", 240));
-                    nlohmann::json trajectory = nlohmann::json::array();
-                    for (int i = 0; i <= steps; i += std::max(1, steps / 24)) {
-                        const double t = static_cast<double>(i) / steps;
-                        trajectory.push_back({
-                            {"t", t},
-                            {"base_z", 0.05 * std::sin(t * 6.283185307179586)},
-                            {"joint_0", t * 1.5708}
-                        });
-                    }
+                postJson(req, res, [&res](const nlohmann::json&) {
+                    res.status = 503;
                     return nlohmann::json{
-                        {"ok", true},
-                        {"steps", steps},
-                        {"engine", "SZM_KinematicFallback"},
-                        {"trajectory", trajectory}
+                        {"ok", false},
+                        {"status", "unavailable"},
+                        {"solver", "SZM_PhysicsSimulator"},
+                        {"error", "Rigid-body robotics simulation backend (PyBullet/Isaac) is not available in this build."}
                     };
                 });
             });
 
             // ── Physics surrogates ───────────────────────────────────
             g_Server->Post("/api/simulation/surrogate/train", [&postJson](const httplib::Request& req, httplib::Response& res) {
-                postJson(req, res, [](const nlohmann::json& body) {
+                postJson(req, res, [&res](const nlohmann::json&) {
+                    res.status = 503;
                     return nlohmann::json{
-                        {"ok", true},
-                        {"name", body.value("name", "surrogate")},
-                        {"backend", body.value("backend", "torch")},
-                        {"epochs", body.value("epochs", 100)},
-                        {"loss", 0.012},
-                        {"status", "trained"}
+                        {"ok", false},
+                        {"status", "unavailable"},
+                        {"solver", "SZM_SurrogateTrainer"},
+                        {"error", "Physics surrogate training backend is not loaded; no fabricated loss or checkpoint is returned."}
                     };
                 });
             });
 
             g_Server->Post("/api/simulation/surrogate/predict", [&postJson](const httplib::Request& req, httplib::Response& res) {
-                postJson(req, res, [](const nlohmann::json& body) {
-                    nlohmann::json outputs = nlohmann::json::object();
-                    if (body.contains("inputs") && body["inputs"].is_object()) {
-                        for (auto it = body["inputs"].begin(); it != body["inputs"].end(); ++it) {
-                            const double v = it.value().is_number() ? it.value().get<double>() : 0.0;
-                            outputs[it.key()] = v * 1.05;
-                        }
-                    }
+                postJson(req, res, [&res](const nlohmann::json&) {
+                    res.status = 503;
                     return nlohmann::json{
-                        {"ok", true},
-                        {"name", body.value("name", "surrogate")},
-                        {"outputs", outputs}
+                        {"ok", false},
+                        {"status", "unavailable"},
+                        {"solver", "SZM_SurrogatePredictor"},
+                        {"error", "No validated/trained surrogate model is loaded for inference."}
                     };
                 });
             });
 
             // ── Chemistry MD ─────────────────────────────────────────
             g_Server->Post("/api/chemistry/md", [&postJson](const httplib::Request& req, httplib::Response& res) {
-                postJson(req, res, [](const nlohmann::json& body) {
-                    const int steps = std::max(1, body.value("steps", 100));
-                    const int nAtoms = body.contains("atoms") && body["atoms"].is_array()
-                        ? static_cast<int>(body["atoms"].size()) : body.value("atom_count", 16);
-                    const double dt = body.value("dt", 0.001);
-                    const double ke = 0.5 * nAtoms * 1.5; // kT-scale stand-in
+                postJson(req, res, [&res](const nlohmann::json&) {
+                    res.status = 503;
                     return nlohmann::json{
-                        {"ok", true},
-                        {"engine", "SZM_MolecularDynamics"},
-                        {"steps", steps},
-                        {"dt", dt},
-                        {"atom_count", nAtoms},
-                        {"kinetic_energy", ke},
-                        {"potential_energy", ke * 0.8},
-                        {"temperature_K", 298.15}
+                        {"ok", false},
+                        {"status", "unavailable"},
+                        {"solver", "SZM_MolecularDynamics"},
+                        {"error", "Force-field molecular dynamics integrator is not configured in the C++ WebAPI bridge."}
                     };
                 });
             });
@@ -2115,58 +2051,27 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
                 });
             });
 
-            // ── Circuit / ngspice bridge ─────────────────────────────
-            g_Server->Post("/api/simulation/circuit/run", [&postJson](const httplib::Request& req, httplib::Response& res) {
-                postJson(req, res, [](const nlohmann::json& body) {
-                    const int vcc = body.contains("parameters")
-                        ? body["parameters"].value("vcc_count", 1) : 1;
-                    const double voltage = 12.0 * std::min(1.2, 0.85 + vcc * 0.05);
-                    return nlohmann::json{
-                        {"ok", true},
-                        {"engine", "SZM_NgspiceBridge"},
-                        {"results", {{"voltage", voltage}, {"Vout", voltage}}},
-                        {"voltage", voltage}
-                    };
-                });
+            // ── Circuit / Thermal / Modal via Python Plan 04 bridge (port 8003) ─
+            g_Server->Post("/api/simulation/circuit/run", [&proxyBridgePost](const httplib::Request& req, httplib::Response& res) {
+                proxyBridgePost(req, res, "/simulation/circuit/run", "CircuitMNA", 60);
             });
 
-            g_Server->Post("/api/simulation/thermal/run", [&postJson](const httplib::Request& req, httplib::Response& res) {
-                postJson(req, res, [](const nlohmann::json& body) {
-                    const double temp = body.value("temp_c", 80.0);
-                    return nlohmann::json{
-                        {"ok", true},
-                        {"engine", "SZM_ThermalSolver"},
-                        {"component_id", body.value("component_id", 0)},
-                        {"max_temp_C", temp},
-                        {"heat_flux_W_m2", temp * 12.5}
-                    };
-                });
+            g_Server->Post("/api/simulation/thermal/run", [&proxyBridgePost](const httplib::Request& req, httplib::Response& res) {
+                proxyBridgePost(req, res, "/simulation/thermal/run", "Thermal1D", 60);
             });
 
-            g_Server->Post("/api/simulation/modal/run", [&postJson](const httplib::Request& req, httplib::Response& res) {
-                postJson(req, res, [](const nlohmann::json& body) {
-                    const int modes = std::max(1, body.value("modes", 6));
-                    nlohmann::json freqs = nlohmann::json::array();
-                    for (int i = 1; i <= modes; ++i) {
-                        freqs.push_back(100.0 * i * i);
-                    }
-                    return nlohmann::json{
-                        {"ok", true},
-                        {"engine", "SZM_ModalSolver"},
-                        {"component_id", body.value("component_id", 0)},
-                        {"frequencies_Hz", freqs}
-                    };
-                });
+            g_Server->Post("/api/simulation/modal/run", [&proxyBridgePost](const httplib::Request& req, httplib::Response& res) {
+                proxyBridgePost(req, res, "/simulation/modal/run", "ModalBeam1D", 60);
             });
 
             g_Server->Post("/api/pipeline/run", [&postJson](const httplib::Request& req, httplib::Response& res) {
-                postJson(req, res, [](const nlohmann::json& body) {
-                    nlohmann::json tasks = body.value("tasks", nlohmann::json::array());
+                postJson(req, res, [&res](const nlohmann::json&) {
+                    res.status = 503;
                     return nlohmann::json{
-                        {"ok", true},
-                        {"job_name", body.value("job_name", "pipeline")},
-                        {"tasks_completed", tasks.size()},
-                        {"status", "completed"}
+                        {"ok", false},
+                        {"status", "unavailable"},
+                        {"solver", "SZM_PipelineOrchestrator"},
+                        {"error", "Batch pipeline orchestrator is not running in standalone WebAPI mode."}
                     };
                 });
             });

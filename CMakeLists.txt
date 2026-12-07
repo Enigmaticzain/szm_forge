@@ -323,6 +323,9 @@ else()
     add_subdirectory(src/Knowledge)
     add_subdirectory(src/Materials)
     add_subdirectory(src/FEA)
+    if(TARGET Eigen3::Eigen)
+        add_subdirectory(src/Electrical)
+    endif()
     add_subdirectory(src/Simulation)
     add_subdirectory(src/Fluids)
     add_subdirectory(src/CLI)
@@ -471,6 +474,19 @@ if(BUILD_TESTING)
         target_include_directories(test_kinematic_solver_phase02 PRIVATE ${CMAKE_SOURCE_DIR}/src)
         target_link_libraries(test_kinematic_solver_phase02 PRIVATE SZM_Assembly_Module Eigen3::Eigen)
         add_test(NAME test_kinematic_solver_phase02 COMMAND test_kinematic_solver_phase02)
+    endif()
+
+    if(TARGET SZM_Electrical_Module AND TARGET SZM_Simulation_Module AND TARGET SZM_WebAPI_Module)
+        add_executable(test_shared_simulation_fixes tests/test_shared_simulation_fixes.cpp)
+        target_include_directories(test_shared_simulation_fixes PRIVATE ${CMAKE_SOURCE_DIR}/src)
+        target_link_libraries(test_shared_simulation_fixes PRIVATE
+            SZM_Electrical_Module
+            SZM_Simulation_Module
+            SZM_WebAPI_Module
+            SZM_Geometry_Module
+            SZM_Materials_Module
+        )
+        add_test(NAME test_shared_simulation_fixes COMMAND test_shared_simulation_fixes)
     endif()
 
     if(SZM_BUILD_FULL_DESKTOP)

@@ -1,6 +1,8 @@
 #include "CouplingManager.hpp"
 #include "SimulationComponent.hpp"
+#include "../Materials/MaterialDatabase.hpp"
 #include <algorithm>
+#include <cmath>
 #include <iostream>
 #include <mutex>
 #include <unordered_map>
@@ -66,21 +68,36 @@ void CouplingManager::PostStepCoupling(double dt) {
 void CouplingManager::TransferThermalToMechanical(double /*dt*/) {
     std::lock_guard<std::mutex> lock(s_CouplingMutex);
     auto& contributions = s_ThermalContributions[this];
-    // Mock for Phase 2: Calculate thermal stress/expansion on component
+    const auto& matDb = Materials::MaterialDatabase::GetInstance();
+    constexpr double kReferenceTempK = 293.15;
+
     for (auto* comp : m_CoupledComponents) {
-        if (!comp) continue;
-        // Assume a baseline temp of 293.15K (20C)
-        double deltaT = comp->temperature - 293.15;
+        if (!comp || !std::isfinite(comp->temperature) || !std::isfinite(comp->youngsModulus)) {
+            continue;
+        }
+
+        // Constrained axial thermal stress: sigma_th = E * alpha * |deltaT|,
+        // computed only when both E and material CTE alpha are physically defined.
+        double alpha = 0.0;
+        double E = static_cast<double>(comp->youngsModulus);
+        if (!comp->materialId.empty()) {
+            if (const auto mat = matDb.GetMaterial(comp->materialId); mat.has_value()) {
+                if (mat->thermalExpansion > 0.0 && std::isfinite(mat->thermalExpansion)) {
+                    alpha = mat->thermalExpansion;
+                }
+                if (E <= 0.0 && mat->youngsModulus > 0.0 && std::isfinite(mat->youngsModulus)) {
+                    E = mat->youngsModulus * 1e9;
+                }
+            }
+        }
+
+        const double deltaT = comp->temperature - kReferenceTempK;
         float newThermal = 0.0f;
-        if (deltaT > 1.0) { // arbitrary small threshold
-            // In a real system, this translates to nodal forces or strain offsets
-            // Here we just increase the stress proxy based on thermal expansion constraint
-            // sigma = E * alpha * deltaT
-            // Young's modulus ~ 200GPa for steel, alpha ~ 12e-6
-            double E = 200e9;
-            double alpha = 12e-6;
-            double thermalStress = E * alpha * deltaT;
-            newThermal = static_cast<float>(thermalStress * 0.01); // scaled down for demo
+        if (E > 0.0 && alpha > 0.0 && std::abs(deltaT) > 1e-3) {
+            const double thermalStress = E * alpha * std::abs(deltaT);
+            if (std::isfinite(thermalStress)) {
+                newThermal = static_cast<float>(thermalStress);
+            }
         }
 
         float prevThermal = 0.0f;
@@ -98,25 +115,29 @@ void CouplingManager::TransferThermalToMechanical(double /*dt*/) {
 }
 
 void CouplingManager::TransferFluidToThermal(double dt) {
+    if (dt <= 0.0 || !std::isfinite(dt)) {
+        return;
+    }
     std::lock_guard<std::mutex> lock(s_CouplingMutex);
-    // Mock for Phase 2: Fluids cooling the part (convection)
+    // Natural convection relaxation toward ambient when no external heat input is active.
+    constexpr double h = 10.0;       // Natural convection coefficient [W/(m^2*K)]
+    constexpr double T_env = 293.15; // Ambient temperature [K]
+    constexpr double Cp = 500.0;     // Reference specific heat [J/(kg*K)]
+
     for (auto* comp : m_CoupledComponents) {
-        if (!comp) continue;
-        // If heat input is 0, simulate convection cooling
-        if (comp->heatInput < 1e-3) {
-            double h = 10.0; // Convection coefficient W/(m^2*K)
-            double T_env = 293.15;
-            double area = comp->area;
-            
-            double Q_conv = h * area * (comp->temperature - T_env);
-            
-            // Simple Euler integration for component temp
-            double mass = comp->density * comp->area * comp->thickness;
-            double Cp = 500.0; // Specific heat J/(kg*K) roughly for steel
-            
-            if (mass > 0.0) {
-                double dT = -(Q_conv / (mass * Cp)) * dt;
-                comp->temperature += static_cast<float>(dT);
+        if (!comp || !std::isfinite(comp->temperature)) continue;
+        if (comp->heatInput < 1e-3f && comp->temperature > static_cast<float>(T_env)) {
+            const double area = static_cast<double>(comp->area);
+            const double thickness = static_cast<double>(comp->thickness);
+            const double density = static_cast<double>(comp->density);
+            const double mass = density * area * thickness;
+
+            if (area > 0.0 && mass > 0.0 && std::isfinite(mass)) {
+                const double Q_conv = h * area * (comp->temperature - T_env);
+                const double rawDeltaT = -(Q_conv / (mass * Cp)) * dt;
+                // Clamp cooling so large dt cannot overshoot below ambient temperature.
+                const double clampedDeltaT = std::max(T_env - static_cast<double>(comp->temperature), rawDeltaT);
+                comp->temperature = static_cast<float>(static_cast<double>(comp->temperature) + clampedDeltaT);
             }
         }
     }
