@@ -1,7 +1,7 @@
 # Plan 04 — Cross-Plan Dependencies, Isolation & Execution Status
 
 **Branch:** `arena/9f419b37-szm-forge` (dedicated Arena session branch)
-**Worktree isolation:** `git worktree list` shows `/home/user/szm_forge` as the sole worktree in this sandbox, checked out on `arena/9f419b37-szm-forge` at base `659683126`. `ps aux` confirms no other agent processes share this sandbox; parallel agents run in separate sandboxes on `origin/arena/4837937c-szm-forge`, `origin/arena/56452ae9-szm-forge`, `origin/arena/bf7e9fb9-szm-forge`, and `origin/docs/forge-roadmap-plans-2026-12-06`. Temporary build/test outputs go only to git-ignored paths (`build-plan04/`, `.venv/`, `__pycache__/`). Tracked `build2/` is never modified.
+**Worktree isolation:** `git worktree list` shows `/home/user/szm_forge` as the sole worktree in this sandbox, checked out on `arena/9f419b37-szm-forge` at base `659683126`. `ps aux` confirms no other agent processes share this sandbox; parallel agents ran in separate sandboxes (by final audit `git fetch origin`, sibling `arena/*` branches are no longer present on remote; `origin/docs/forge-roadmap-plans-2026-12-06` remains unmerged). Temporary build/test outputs go only to git-ignored paths (`build-plan04/`, `.venv/`, `__pycache__/`). Tracked `build2/` is never modified.
 
 ## 1. Concurrent branch ownership map (from `git diff --name-only main origin/<branch>`)
 
@@ -12,7 +12,7 @@
 | `arena/bf7e9fb9-szm-forge` — Plan 03/05 mechanical construction & multidisciplinary depth | 37 calculators, standard parts, assembly depth, electrical/chemistry/materials workbenches | `new ui/src/components/{SimulationWorkspace,InteractivePhysicsViewport,ModernApp,ProjectContext...}` (`ModernApp.tsx`, `store/*`, `offline/*`, `services/forgeApi.ts`), `new ui/package*.json`, `ai_service/{mechanical_endpoints,electrical_endpoints,materials_db,chemistry_endpoints,robotics_engine,routes/engine_routes,training_loop,data_ingestion}.py` |
 | `arena/56452ae9-szm-forge` — Plan 09 virtual workshop (AR/VR) | XR workshop catalog/session/telemetry | `ai_service/virtual_workshop*.py`, `new ui/src/workshop/virtualWorkshop/*`, `new ui/src/components/{VirtualWorkshop*,ModernApp,TopCommandBar}.tsx`, `.planning/ROADMAP.md`, `README.md` |
 
-**Rule applied:** Plan 04 writes new modules under `ai_service/solvers/`, new tests under `ai_service/tests/test_plan04_*.py` and `tests/plan04/`, documentation under `docs/validation/plan04/`, a single new script `scripts/verify_plan04_physics.py`, and a single additive workflow `.github/workflows/plan04-physics-validation.yml`. Existing-file edits are restricted to solver files absent from every other branch's diff (`ai_service/simulation_integration.py`, `ai_service/tests/test_group04_fea.py`, `ai_service/external_engine_bridge.py`, `ai_service/thermal_engine.py`, `src/FEA/*`, `src/Electrical/MNASolver.*`, `src/Thermal/*`, `src/Physics/RigidBody.*`).
+**Rule applied:** Plan 04 writes new modules under `ai_service/solvers/`, new tests under `ai_service/tests/test_plan04_*.py` and `tests/plan04/`, documentation under `docs/validation/plan04/`, a single new script `scripts/verify_plan04_physics.py`, and a single additive workflow `.github/workflows/plan04-physics-validation.yml`. Existing-file edits are restricted to solver files absent from every other branch's diff (`ai_service/simulation_integration.py`, `ai_service/tests/test_group04_fea.py`, `ai_service/external_engine_bridge.py`, `ai_service/thermal_engine.py`, `src/FEA/*`, `src/Electrical/{MNASolver,NgspiceCircuitSolver}.*`, `src/Thermal/*`, `src/Physics/RigidBody.*`). Shared files (`CouplingManager.cpp`, `SimulationEngine.cpp`, `CircuitSolver.cpp`, `FastAPIBridge.cpp`, `StructuralSolveService.cpp`) were **audited only** — see `SOLVER_INVENTORY.md` §6.
 
 ## 2. Independent vs blocked work
 
@@ -49,12 +49,24 @@ Status vocabulary matches `FEATURE_REGISTRY.md`. Updated as commits land; see `B
 
 | ID | Capability | Status | Evidence |
 |---|---|---|---|
-| P04-WP1 | Solver inventory & honest classification | **Completed (source audit)** | `SOLVER_INVENTORY.md` (2026-12-06) |
-| P04-WP2 | Unit/provenance/registry contract | **In progress** | `SOLVER_CONTRACT.md`; code/tests landing in subsequent commits |
-| P04-WP3 | Async jobs, cancel, resource gate, stale rejection | **In progress** | Pending `jobs.py` tests |
-| P04-WP4/5 | 8 cross-domain fixtures + refinement/conservation | **In progress** | Pending `BENCHMARK_REPORT.md` |
-| P04-WP6 | Separate capability entries (statics, modal, dynamics, thermal, fluids, electrical; fatigue/nonlinear/coupled unavailable) | **In progress** | Pending registry & C++ tests |
-| P04-WP7 | Tet4 FEA hardening & Gmsh/CalculiX separation | **Partially scoped** | C++ harness planned; B-rep meshing blocked on Plan 02 |
-| P04-WP8 | Thermal/fluid/electrical adapters with conservation | **In progress** | 1D/MNA/correlation solvers independent; external binaries unavailable |
-| P04-WP9 | Field visualization payload (units, extrema, undeformed/deformed, warnings) | **Blocked for UI** (payload implementable) | Awaits Plan 01 / concurrent UI reconciliation for Tier 6 |
-| P04-WP10 | Saved cases & cross-version regression | **In progress** | Pending `cases.py` tests |
+| P04-WP1 | Solver inventory & honest classification | **Completed** | `SOLVER_INVENTORY.md` §§1–4 (base audit) + §5 (remediation log at `05f5710d6`/`f1adaf456`) + §6 (shared-file blockers) |
+| P04-WP2 | Unit/provenance/registry contract | **Completed** | `SOLVER_CONTRACT.md`; `ai_service/solvers/{contracts,units,registry}.py`; `test_plan04_contracts.py`; strict SI + affine °C/K & Hz/rad/s checks |
+| P04-WP3 | Async jobs, cancel, resource gate, stale rejection | **Completed** | `ai_service/solvers/jobs.py` (≤2 lazy workers, RAM/disk admission, atomic fsync JSON, restart `INTERRUPTED`, stale revision gate); `service.py` + `__main__.py`; `test_plan04_jobs.py` |
+| P04-WP4/5 | 8 cross-domain fixtures + refinement/conservation | **Completed** | **21/21** frozen Python benchmarks (10 Tier-2, 5 Tier-3, 6 Tier-4) pass in ~0.31 s; all 21 fail-visibly negative controls pass; `BENCHMARK_REPORT.md` §§4–6, 8 |
+| P04-WP6 | Separate capability entries (statics, modal, dynamics, thermal, fluids, electrical; fatigue/nonlinear/contact/CFD/coupled unavailable) | **Completed** | Registry `available` vs `unavailable` (`UNSUPPORTED_CAPABILITY` / HTTP 501); `test_plan04_solvers.py` |
+| P04-WP7 | Tet4 FEA hardening & Gmsh/CalculiX separation | **Completed (scoped)** / **Blocked for B-rep→Gmsh** | C++ `LinearStaticSolver` strict Tet4 + patch/refinement tests (**118/118** `plan04_cpp_tests` at `f1adaf456`, ASan/UBSan clean); Tet4 shear locking `[0.289, 0.460, 0.765]` documented (`BENCHMARK_REPORT.md` §7.2); B-rep meshing awaits Plan 02 |
+| P04-WP8 | Thermal/fluid/electrical adapters with conservation | **Completed (in-process + format fixtures)** / **Unavailable (live external)** | 1D FV thermal, Darcy–Weisbach/Colebrook, Python+C++ MNA KCL/Tellegen `~1e-17`; CalculiX/ngspice/OpenFOAM/Elmer absent → explicit `SOLVER_UNAVAILABLE`, never `passed` |
+| P04-WP9 | Field visualization payload (units, extrema, undeformed/deformed, warnings) | **Payload Completed** / **Tier-6 UI Blocked** | `FieldSummary` (`contracts.py:353`) enforces units, extrema/argmin/argmax, `deformed == undeformed + display_scale*displacements`, magnification warnings; React binding + panel labeling fixes (`ThermalAnalysisPanel.cpp:153` false green SAFE when `dangerEvaluated==false`; `ModalAnalysisPanel.cpp:178,213` mislabeled wavelength) blocked on UI reconciliation |
+| P04-WP10 | Saved cases & cross-version regression | **Completed** | `ai_service/solvers/cases.py` (`CASE_FORMAT_VERSION="1.0.0"`, SHA-256 integrity, per-output `abs_tol=1e-12, rel_tol=1e-9`); `test_saved_cases_regression_and_integrity` |
+| P04-VERIFY | Single-command verifier + additive hard-fail CI | **Completed** | `scripts/verify_plan04_physics.py` (6/6 stages PASS: 21 benchmarks, 4 CLI negatives, 77 pytest, 118 C++, 106 `main_test`, 2/2 C++ mutants killed); `.github/workflows/plan04-physics-validation.yml` (`38b8f276f`) |
+
+## 4. Commit ledger (pushed to `origin/arena/9f419b37-szm-forge`)
+
+| Commit | Scope | Verification at commit |
+|---|---|---|
+| `adf6d91ce` | WP1/WP2/WP4 docs (`SOLVER_INVENTORY.md`, `SOLVER_CONTRACT.md`, `DEPENDENCIES_AND_STATUS.md`) | Source audit |
+| `00d33823e` | Python solver contracts, units, registry, reference domain solvers | Unit/solver tests |
+| `3987328cf` | 21 frozen benchmark manifests, async `jobs.py`, `cases.py`, `service.py`, stdlib CLI | 21/21 benchmarks |
+| `05f5710d6` | Containment of `simulation_integration.py`, `external_engine_bridge.py`, `thermal_engine.py` + group04/05 tests | 77/77 pytest |
+| `f1adaf456` | C++ MNA / Ngspice / Tet4 FEA / CCX modal & thermal / ThermalSolver / RigidBody hardening + 118-check suite | 118/118 (`-O2` & ASan/UBSan), 106/106 `main_test`, 2/2 mutants killed |
+| `38b8f276f` | `scripts/verify_plan04_physics.py` + `.github/workflows/plan04-physics-validation.yml` | All 6 stages PASS (29.3 s incremental / ~95 s cold) |
