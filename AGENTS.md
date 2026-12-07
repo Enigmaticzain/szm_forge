@@ -148,3 +148,9 @@ assistant.Shutdown();
 - `AI_OPERATING_SYSTEM.md` - System architecture documentation
 - **`MACHINE_LEARNING_SYSTEM.md`** - **Machine learning from data guide**
 - `machine_data/` - Sample machine data for training
+
+---
+
+## Agent resource sharing and quota-aware handoffs
+
+For development-agent quota management, free/included cloud compute and cross-agent continuation, follow [the resource-sharing guide](docs/agent-resource-sharing/README.md) and the `forge-agent-resource-sharing` skill. Keep tasks in disjoint worktrees, use existing CI for verification, and hand off via `python3 scripts/agent_handoff.py --task TASK-ID` before switching agents. Never buy credits, bypass provider limits, upload credentials or silently use paid APIs. Treat external compute access as unverified until the owner confirms entitlement and executes a smoke test. Preserve Plan 00 changes and do not merge infrastructure without review.
