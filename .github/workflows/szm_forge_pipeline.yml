@@ -35,7 +35,7 @@ jobs:
         run: |
           PYTHONPATH=. python3 -m pip install --upgrade pip
           if [ -f requirements.txt ]; then PYTHONPATH=. python3 -m pip install -r requirements.txt; fi
-          PYTHONPATH=. python3 -m pip install pytest pytest-cov fastapi uvicorn pydantic
+          PYTHONPATH=. python3 -m pip install pytest pytest-cov fastapi uvicorn pydantic 'httpx>=0.27,<0.28'
       - name: Syntax Check
         working-directory: ai_service
         run: |
