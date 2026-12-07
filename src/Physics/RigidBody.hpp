@@ -1,6 +1,7 @@
 #pragma once
 
 #include <vector>
+#include <string>
 #include <memory>
 #include <stdexcept>
 #include <cmath>
@@ -91,10 +92,15 @@ namespace SZM::Physics {
         PhysMat3 Transpose() const;
         
         /** @brief Matrix inverse using Cramer's rule
-         *  @return Inverse matrix M^-1; returns zero matrix if determinant < 1e-6
-         *  @warning Returns zero matrix on singular matrices; callers should verify
+         *  @return Inverse matrix M^-1; returns zero matrix if singular (scale-relative test)
+         *  @warning Legacy wrapper: prefer TryInverse() to distinguish singular from valid zero output
          */
         PhysMat3 Inverse()   const;
+
+        /** @brief Scale-aware double-precision inversion; returns false on singular/ill-conditioned input. */
+        bool TryInverse(PhysMat3& out) const;
+
+        static constexpr PhysMat3 Zero() { return PhysMat3{{{0,0,0},{0,0,0},{0,0,0}}}; }
     };
 
     /**
@@ -308,9 +314,11 @@ namespace SZM::Physics {
             // Angular dynamics in body/world inertia space.
             const PhysVec3 angularAccel = m_InvInertiaTensorWorld * m_TorqueAccumulator;
             m_AngularVelocity = m_AngularVelocity + angularAccel * dt;
-            // Note: Damping factor from Config::Physics::AngularVelocityDamping
-            m_AngularVelocity = m_AngularVelocity * 0.999f;  // Configurable constant
-            
+            // Time-consistent damping: 0.999 per 1/60 s step => pow(0.999, 60*dt), so results
+            // no longer depend on frame rate. (Artificial numerical damping, NOT physical drag.)
+            m_AngularVelocity = m_AngularVelocity * std::pow(0.999f, dt * 60.0f);
+            m_CenterOfMassWorld = m_Position;
+
             ClearForces();
         }
 
@@ -322,8 +330,11 @@ namespace SZM::Physics {
         /** @brief Get local center of mass (body-space coordinates) */
         PhysVec3       GetCenterOfMass()  const { return m_CenterOfMassLocal;  }
         
-        /** @brief Get local inertia tensor (body-space coordinates) */
-        PhysMat3       GetInertiaTensor() const { return m_InertiaTensorLocal; }
+        /** @brief Get local inertia tensor (body-space coordinates about CoM) */
+        PhysMat3       GetInertiaTensor()    const { return m_InertiaTensorLocal;    }
+
+        /** @brief Get local inverse inertia (zero for Static/Kinematic or invalid inertia) */
+        PhysMat3       GetInvInertiaTensor() const { return m_InvInertiaTensorLocal; }
         
         /** @brief Get kinematic state (Dynamic/Kinematic/Static) */
         KinematicState GetState()         const { return m_State;              }
@@ -339,8 +350,18 @@ namespace SZM::Physics {
 
         // --- Mutator Methods -----------------------------------------
 
+        /** @brief True iff every undirected mesh edge is shared by exactly 2 oppositely oriented triangles. */
+        bool     IsWatertight()      const { return m_Watertight; }
+
+        /** @brief True iff mass > 0 and CoM inertia tensor is physical (PSD + triangle inequalities). */
+        bool     HasValidInertia()   const { return m_InertiaValid; }
+
+        const std::vector<std::string>& GetValidationWarnings() const { return m_ValidationWarnings; }
+
+        PhysVec3 GetCenterOfMassWorld() const { return m_CenterOfMassWorld; }
+
         /** @brief Set world-space position of center of mass */
-        void     SetPosition(const PhysVec3& pos) { m_Position = pos; }
+        void     SetPosition(const PhysVec3& pos) { m_Position = pos; m_CenterOfMassWorld = pos; }
         
         /** @brief Set linear velocity (m/s) */
         void     SetLinearVelocity(const PhysVec3& vel) { m_LinearVelocity = vel; }
@@ -362,9 +383,12 @@ namespace SZM::Physics {
         // Inertia and center of mass
         PhysVec3  m_CenterOfMassLocal  = {};  ///< Center of mass in body coordinates
         PhysVec3  m_CenterOfMassWorld  = {};  ///< Center of mass in world coordinates
-        PhysMat3  m_InertiaTensorLocal;       ///< Inertia tensor I_local (constant)
-        PhysMat3  m_InvInertiaTensorLocal;    ///< Precomputed inverse I_local^-1
-        PhysMat3  m_InvInertiaTensorWorld;    ///< I_world^-1 (updated each frame)
+        PhysMat3  m_InertiaTensorLocal = PhysMat3::Zero();     ///< Inertia tensor about CoM [kg*m^2]
+        PhysMat3  m_InvInertiaTensorLocal = PhysMat3::Zero();  ///< 0 for Static/Kinematic or invalid inertia
+        PhysMat3  m_InvInertiaTensorWorld = PhysMat3::Zero();  ///< I_world^-1 (updated each frame)
+        bool      m_Watertight = false;     ///< Open meshes give origin-dependent volume/inertia!
+        bool      m_InertiaValid = false;   ///< PSD + triangle-inequality verified CoM inertia
+        std::vector<std::string> m_ValidationWarnings;
         
         // Dynamics state
         PhysVec3  m_LinearVelocity  = {};     ///< Linear velocity (m/s)
