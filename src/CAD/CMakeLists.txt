@@ -1,6 +1,12 @@
 add_library(SZM_CAD_Module STATIC
     CADImporter.cpp
     CADImporter.hpp
+    KernelClient.cpp
+    KernelClient.hpp
+    STEPLoader.cpp
+    STEPLoader.hpp
+    IGESLoader.cpp
+    IGESLoader.hpp
 )
 
 target_include_directories(SZM_CAD_Module PUBLIC

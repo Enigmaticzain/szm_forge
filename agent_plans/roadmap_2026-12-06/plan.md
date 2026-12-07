@@ -18,6 +18,8 @@ The user selected:
 - **Tool limitation:** Code Review Graph could not initialize because its Python module was unavailable. Broad `git status` calls did not complete in this environment. The plans therefore require a bounded baseline inspection before implementation and assume neither a clean worktree nor a particular current branch.
 - **Proposal:** every architecture, dependency, milestone and acceptance criterion below is a recommendation, not a claim that the project already supports it.
 
+- **CAD kernel status (2026-12-07):** Plan 02 work packages 1–7 and 9 are implemented on one authoritative kernel — OpenCascade Technology 7.7.2.1 via the `OCP` bindings in `cad_kernel/`, exposed by `cad_service` (port 8010). The analytic CAD-01 benchmark passes 9/9 ([evidence](evidence/cad_benchmark_results.json)), the kernel selection spike is recorded ([evidence](evidence/cad_kernel_spike.json)), and the previous placeholder `/cad/import|export` endpoints, mock STEP/IGES bodies and mesh-fallback mass properties are removed. UI acceptance, surface/sheet metal and drawings remain open — see [PLAN_02_STATUS.md](evidence/PLAN_02_STATUS.md). This is not a claim that editable CAD is complete.
+
 ## Plan documents
 
 | Document | Scope | Prerequisite |

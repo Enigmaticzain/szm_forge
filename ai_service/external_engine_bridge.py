@@ -6,6 +6,40 @@ import logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("ExternalEngineBridge")
 
+# --- Authoritative CAD kernel (OpenCascade via OCP) -------------------------
+# The bridge resolves the repository's CAD kernel lazily so the service can
+# start without the kernel installed; CAD routes then answer HTTP 503 instead
+# of returning placeholder geometry.
+import sys
+from pathlib import Path as _Path
+
+_REPO_ROOT = _Path(__file__).resolve().parents[1]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
+
+try:
+    from cad_kernel import exchange as kernel_exchange
+    from cad_kernel import occt as kernel_occt
+    from cad_kernel import operations as kernel_ops
+    from cad_kernel import properties as kernel_props
+    from cad_kernel import tessellate as kernel_mesh
+    from cad_kernel.errors import KernelError
+except Exception as _kernel_import_error:  # pragma: no cover - optional dependency
+    kernel_exchange = kernel_occt = kernel_ops = kernel_props = kernel_mesh = None
+
+    class KernelError(RuntimeError):  # type: ignore[no-redef]
+        code = "kernel_unavailable"
+        http_status = 503
+        message = "CAD kernel unavailable"
+        diagnostics = [str(_kernel_import_error)]
+        context = {}
+
+        def to_dict(self):
+            return {"status": "error", "code": self.code, "message": str(self)}
+
+    logger.warning("CAD kernel unavailable in bridge: %s", _kernel_import_error)
+
+
 app = FastAPI(title="SZM Forge - External Engine Bridge")
 
 class CadImportRequest(BaseModel):
@@ -98,27 +132,111 @@ except ImportError:
 
 @app.post("/cad/import")
 async def import_cad_model(request: CadImportRequest):
-    logger.info(f"Received request to import CAD model: {request.file_path}")
-    # TODO: Integrate PythonOCC (OpenCASCADE) or FreeCAD headless here
-    # Example:
-    # import OCC.Core.STEPControl as STEPControl
-    # reader = STEPControl.STEPControl_Reader()
-    # reader.ReadFile(request.file_path)
-    
+    """Import STEP/IGES into exact B-Rep and return tessellated geometry.
+
+    This replaces the previous placeholder implementation. There is no fake
+    success path: if OpenCascade is unavailable the route answers 503.
+    """
+    if kernel_exchange is None or not kernel_occt.occt_available():
+        raise HTTPException(status_code=503, detail={
+            "code": "kernel_unavailable",
+            "message": "OpenCascade (OCP) is not importable; STEP/IGES import is unavailable",
+            "diagnostics": [kernel_occt.occt_info().get("error") if kernel_occt else "cad_kernel import failed"],
+        })
+    try:
+        result = kernel_exchange.import_file(request.file_path)
+    except KernelError as exc:
+        raise HTTPException(status_code=exc.http_status, detail=exc.to_dict()) from exc
+
+    shape = result.pop("shape")
+    mesh = kernel_mesh.tessellate(shape, deflection=0.1)
+    mass = result.get("mass_properties")
+    logger.info(
+        "[CAD] Imported %s: %s solids, %s triangles",
+        request.file_path, result["topology"]["solids"], mesh["triangle_count"],
+    )
     return {
-        "status": "success",
-        "engine_used": "OpenCASCADE (Placeholder)",
-        "model_data": "{\"vertices\": [...], \"indices\": [...]}" 
+        "status": result["status"],
+        "engine_used": "OpenCASCADE via OCP",
+        "kernel_version": kernel_occt.occt_info()["version"],
+        "file_path": result["path"],
+        "header": result["header"],
+        "assembly": result["assembly"],
+        "topology": result["topology"],
+        "units": result["units"],
+        "mass_properties": mass,
+        "mesh": {
+            "vertices": mesh["vertices"],
+            "normals": mesh["normals"],
+            "indices": mesh["indices"],
+            "triangle_count": mesh["triangle_count"],
+            "face_groups": mesh["face_groups"],
+            "edges": mesh.get("edges", []),
+            "deflection_mm": mesh["deflection_mm"],
+        },
+        "warnings": result.get("warnings", []),
     }
 
+
+class CadSpecExportRequest(BaseModel):
+    spec: dict
+    format: str = "step"
+    output_path: str | None = None
+
+
+def _spec_to_shape(spec: dict):
+    """Translate the workbench spec schema into kernel shapes."""
+
+    kind = spec.get("kind")
+    if kind == "box":
+        return kernel_occt.make_box(spec.get("length", 10.0), spec.get("width", 10.0), spec.get("height", 10.0))
+    if kind == "cylinder":
+        return kernel_occt.make_cylinder(spec.get("radius", 5.0), spec.get("height", 10.0))
+    if kind == "sphere":
+        return kernel_occt.make_sphere(spec.get("radius", 5.0))
+    if kind == "tube":
+        outer = kernel_occt.make_cylinder(spec["outer_radius"], spec["height"])
+        inner = kernel_occt.make_cylinder(spec["inner_radius"], spec["height"])
+        return kernel_ops.boolean("cut", outer, inner)
+    if kind == "boolean":
+        op = {"fuse": "fuse", "cut": "cut", "intersect": "common"}[spec["op"]]
+        return kernel_ops.boolean(op, _spec_to_shape(spec["a"]), _spec_to_shape(spec["b"]))
+    raise KernelError(f"unsupported spec kind '{kind}'", code="geometry_failure")
+
+
 @app.post("/cad/export")
-async def export_cad_model(request: CadExportRequest):
-    logger.info(f"Received request to export CAD model to {request.format}")
-    # TODO: Integrate PythonOCC
-    return {
-        "status": "success",
-        "file_path": f"/tmp/exported_model.{request.format.lower()}"
-    }
+async def export_cad_model(request: CadSpecExportRequest):
+    """Export an exact B-Rep (STEP) or its tessellation (STL) via the kernel."""
+
+    import os
+    import tempfile
+
+    if kernel_exchange is None or not kernel_occt.occt_available():
+        raise HTTPException(status_code=503, detail={
+            "code": "kernel_unavailable",
+            "message": "OpenCascade (OCP) is not importable; CAD export is unavailable",
+        })
+    try:
+        shape = _spec_to_shape(request.spec)
+        fmt = request.format.lower()
+        suffix = ".step" if fmt == "step" else ".stl"
+        target = request.output_path or os.path.join(
+            tempfile.mkdtemp(prefix="szm_bridge_export_"), f"szm_part{suffix}"
+        )
+        if fmt == "step":
+            declaration = kernel_exchange.export_step(shape, target)
+        elif fmt == "stl":
+            declaration = kernel_exchange.export_stl(shape, target)
+        else:
+            raise HTTPException(status_code=501, detail={
+                "message": f"'{fmt}' export is not implemented; supported: step, stl"
+            })
+    except KernelError as exc:
+        raise HTTPException(status_code=exc.http_status, detail=exc.to_dict()) from exc
+
+    declaration["manual_properties"] = kernel_props.mass_properties(shape)
+    return {"status": "success", "engine_used": "OpenCASCADE via OCP", **declaration}
+
 
 @app.post("/simulation/run")
 async def run_simulation(request: SimulationRequest):
@@ -774,206 +892,76 @@ def compute_circuit_analytical(request: CircuitSimulationRequest) -> dict:
 
 @app.post("/step/assembly/parse")
 async def parse_step_assembly(request: STEPAssemblyRequest):
-    """Pure-Python AP214 STEP parser — extracts PRODUCT hierarchy and NAUO relations."""
-    import re, os
+    """Return the STEP product hierarchy.
+
+    Primary engine: the authoritative CAD kernel (XCAF labels, exact names).
+    Fallback engine: a text-level AP214 parser that extracts PRODUCT/NAUO
+    relations only (explicitly labelled, no geometry is claimed).
+    """
+    import os
+    import re
 
     if not os.path.exists(request.file_path):
         raise HTTPException(status_code=404, detail=f"File not found: {request.file_path}")
 
-    # Try pythonocc first (best quality)
-    try:
-        from OCC.Core.STEPControl import STEPControl_Reader
-        from OCC.Core.IFSelect import IFSelect_RetDone
-        from OCC.Core.XCAFDoc import XCAFDoc_DocumentTool
-        from OCC.Core.TDocStd import TDocStd_Document
-        from OCC.Core.TCollection import TCollection_ExtendedString
-        from OCC.Core.STEPCAFControl import STEPCAFControl_Reader
+    if kernel_exchange is not None and kernel_occt.occt_available():
+        try:
+            imported = kernel_exchange.import_step(request.file_path)
+        except KernelError as exc:
+            logger.warning("[STEP] kernel assembly parse failed: %s", exc)
+        else:
+            roots = imported["assembly"]["roots"]
+            return {
+                "status": "success",
+                "engine": f"opencascade-{kernel_occt.occt_info()['version']}",
+                "file": request.file_path,
+                "part_count": imported["assembly"]["products"],
+                "tree": {"id": "root", "name": os.path.basename(request.file_path), "children": roots},
+            }
 
-        doc = TDocStd_Document(TCollection_ExtendedString("MDTV-CAF"))
-        reader = STEPCAFControl_Reader()
-        reader.SetNameMode(True)
-        status = reader.ReadFile(request.file_path)
-        if status == IFSelect_RetDone:
-            reader.Transfer(doc)
-            shape_tool = XCAFDoc_DocumentTool.ShapeTool(doc.Main())
-            labels = []
-            shape_tool.GetFreeShapes(labels)
-
-            def label_to_node(label):
-                name = label.EntryDumpToString()
-                children = []
-                it = label.NewChildIterator(label, False)
-                while it.More():
-                    children.append(label_to_node(it.Value()))
-                    it.Next()
-                return {"id": name, "name": name, "children": children}
-
-            tree = {"name": "Assembly", "children": [label_to_node(l) for l in labels]}
-            return {"status": "success", "engine": "pythonocc", "file": request.file_path, "tree": tree}
-    except Exception:
-        pass
-
-    # Pure-Python fallback: parse STEP DATA section directly
-    with open(request.file_path, "r", errors="replace") as f:
-        content = f.read()
-
-    # Extract PRODUCT entities: #id = PRODUCT('name','desc',...)
-    products = {}
-    for m in re.finditer(r"#(\d+)\s*=\s*PRODUCT\s*\(\s*'([^']*)'\s*,\s*'([^']*)'\s*,", content, re.IGNORECASE):
-        pid, name, desc = m.group(1), m.group(2), m.group(3)
-        products[pid] = {"id": pid, "name": name or desc or f"Part_{pid}", "children": []}
-
-    # Extract NEXT_ASSEMBLY_USAGE_OCCURENCE: #id = NAUO('','',#relating,#related,...)
-    # AP214: NEXT_ASSEMBLY_USAGE_OCCURENCE(id,name,description,#relating_product_def,#related_product_def,...)
-    # We need PRODUCT_DEFINITION to map back to PRODUCT
-    prod_defs = {}  # product_def_id -> product_id
-    for m in re.finditer(r"#(\d+)\s*=\s*PRODUCT_DEFINITION\s*\([^,]*,[^,]*,\s*#(\d+)\s*,", content, re.IGNORECASE):
-        prod_defs[m.group(1)] = m.group(2)  # product_def -> product
-
-    # PRODUCT_DEFINITION_SHAPE / PRODUCT_DEFINITION_FORMATION also map to PRODUCT
-    for m in re.finditer(r"#(\d+)\s*=\s*PRODUCT_DEFINITION_FORMATION\s*\([^,]*,[^,]*,\s*#(\d+)\s*\)", content, re.IGNORECASE):
-        prod_defs[m.group(1)] = m.group(2)
-
-    children_map = {}  # parent_product_id -> [child_product_id]
-    for m in re.finditer(
-        r"#\d+\s*=\s*NEXT_ASSEMBLY_USAGE_OCCURENCE\s*\([^,]*,[^,]*,[^,]*,\s*#(\d+)\s*,\s*#(\d+)\s*,",
-        content, re.IGNORECASE
-    ):
-        relating, related = m.group(1), m.group(2)
-        parent_prod = prod_defs.get(relating, relating)
-        child_prod  = prod_defs.get(related,  related)
-        children_map.setdefault(parent_prod, []).append(child_prod)
-
-    # Build tree recursively
-    def build_node(pid, visited=None):
-        if visited is None:
-            visited = set()
-        if pid in visited:
-            return {"id": pid, "name": products.get(pid, {}).get("name", f"Part_{pid}"), "children": [], "cyclic": True}
-        visited.add(pid)
-        node = {"id": pid, "name": products.get(pid, {}).get("name", f"Part_{pid}"), "children": []}
-        for child_id in children_map.get(pid, []):
-            node["children"].append(build_node(child_id, visited.copy()))
-        return node
-
-    # Roots = products that are never a child
-    all_children = {c for kids in children_map.values() for c in kids}
-    roots = [pid for pid in products if pid not in all_children]
-    if not roots:
-        roots = list(products.keys())[:1]  # fallback: first product
-
-    tree = {
-        "name": "Assembly",
-        "part_count": len(products),
-        "children": [build_node(r) for r in roots]
-    }
-
-    logger.info(f"[STEP] Parsed {len(products)} products, {len(children_map)} parent relations from {request.file_path}")
-    return {
-        "status": "success",
-        "engine": "pure-python-ap214",
-        "file": request.file_path,
-        "part_count": len(products),
-        "tree": tree
-    }
-
-@app.post("/step/assembly/parse")
-async def parse_step_assembly(request: STEPAssemblyRequest):
-    """Pure-Python AP214 STEP parser — extracts PRODUCT hierarchy and NAUO relations."""
-    import re, os
-
-    if not os.path.exists(request.file_path):
-        raise HTTPException(status_code=404, detail=f"File not found: {request.file_path}")
-
-    # Try pythonocc first
-    try:
-        from OCC.Core.STEPCAFControl import STEPCAFControl_Reader
-        from OCC.Core.IFSelect import IFSelect_RetDone
-        from OCC.Core.TDocStd import TDocStd_Document
-        from OCC.Core.TCollection import TCollection_ExtendedString
-        from OCC.Core.XCAFDoc import XCAFDoc_DocumentTool
-
-        doc = TDocStd_Document(TCollection_ExtendedString("MDTV-CAF"))
-        reader = STEPCAFControl_Reader()
-        reader.SetNameMode(True)
-        if reader.ReadFile(request.file_path) == IFSelect_RetDone:
-            reader.Transfer(doc)
-            shape_tool = XCAFDoc_DocumentTool.ShapeTool(doc.Main())
-            free_shapes = []
-            shape_tool.GetFreeShapes(free_shapes)
-
-            def occ_label_to_node(label):
-                from OCC.Core.TDataStd import TDataStd_Name
-                from OCC.Core.TCollection import TCollection_AsciiString
-                name_attr = TDataStd_Name()
-                name = label.EntryDumpToString()
-                if label.FindAttribute(TDataStd_Name.GetID(), name_attr):
-                    name = TCollection_AsciiString(name_attr.Get()).ToCString()
-                children = []
-                it = label.NewChildIterator(label, False)
-                while it.More():
-                    children.append(occ_label_to_node(it.Value()))
-                    it.Next()
-                return {"id": label.EntryDumpToString(), "name": name, "children": children}
-
-            tree = {"name": "Assembly", "children": [occ_label_to_node(l) for l in free_shapes]}
-            return {"status": "success", "engine": "pythonocc",
-                    "file": request.file_path, "part_count": len(free_shapes), "tree": tree}
-    except Exception:
-        pass
-
-    # Pure-Python AP214 fallback
-    with open(request.file_path, "r", errors="replace") as f:
-        content = f.read()
+    with open(request.file_path, "r", errors="replace") as handle:
+        content = handle.read()
 
     products = {}
-    for m in re.finditer(r"#(\d+)\s*=\s*PRODUCT\s*\(\s*'([^']*)'\s*,\s*'([^']*)'\s*,",
-                         content, re.IGNORECASE):
-        pid, name, desc = m.group(1), m.group(2), m.group(3)
-        products[pid] = {"id": pid, "name": name or desc or f"Part_{pid}", "children": []}
+    for match in re.finditer(r"#(\d+)\s*=\s*PRODUCT\s*\(\s*'([^']*)'\s*,\s*'([^']*)'\s*,", content, re.IGNORECASE):
+        pid, name, description = match.group(1), match.group(2), match.group(3)
+        products[pid] = name or description or f"Part_{pid}"
 
-    # PRODUCT_DEFINITION -> PRODUCT_DEFINITION_FORMATION -> PRODUCT
-    pdf_to_prod = {}
-    for m in re.finditer(r"#(\d+)\s*=\s*PRODUCT_DEFINITION_FORMATION\s*\([^,]*,[^,]*,\s*#(\d+)\s*\)",
-                         content, re.IGNORECASE):
-        pdf_to_prod[m.group(1)] = m.group(2)
-    prod_def_to_prod = {}
-    for m in re.finditer(r"#(\d+)\s*=\s*PRODUCT_DEFINITION\s*\([^,]*,[^,]*,\s*#(\d+)\s*,",
-                         content, re.IGNORECASE):
-        formation = m.group(2)
-        prod_def_to_prod[m.group(1)] = pdf_to_prod.get(formation, formation)
+    prod_defs = {}
+    for match in re.finditer(r"#(\d+)\s*=\s*PRODUCT_DEFINITION\s*\([^,]*,[^,]*,\s*#(\d+)\s*,", content, re.IGNORECASE):
+        prod_defs[match.group(1)] = match.group(2)
+    for match in re.finditer(r"#(\d+)\s*=\s*PRODUCT_DEFINITION_FORMATION\s*\([^,]*,[^,]*,\s*#(\d+)\s*\)", content, re.IGNORECASE):
+        prod_defs[match.group(1)] = match.group(2)
 
     children_map = {}
-    for m in re.finditer(
+    for match in re.finditer(
         r"#\d+\s*=\s*NEXT_ASSEMBLY_USAGE_OCCURENCE\s*\([^,]*,[^,]*,[^,]*,\s*#(\d+)\s*,\s*#(\d+)\s*,",
-        content, re.IGNORECASE
+        content,
+        re.IGNORECASE,
     ):
-        parent = prod_def_to_prod.get(m.group(1), m.group(1))
-        child  = prod_def_to_prod.get(m.group(2), m.group(2))
+        parent = prod_defs.get(match.group(1), match.group(1))
+        child = prod_defs.get(match.group(2), match.group(2))
         children_map.setdefault(parent, []).append(child)
 
-    def build_node(pid, visited=None):
-        visited = visited or set()
+    def build_node(pid, visited):
         if pid in visited:
-            return {"id": pid, "name": products.get(pid, {}).get("name", f"Part_{pid}"),
-                    "children": [], "cyclic": True}
-        visited.add(pid)
-        return {
-            "id": pid,
-            "name": products.get(pid, {}).get("name", f"Part_{pid}"),
-            "children": [build_node(c, visited.copy()) for c in children_map.get(pid, [])]
-        }
+            return {"id": pid, "name": products.get(pid, f"Part_{pid}"), "children": [], "cyclic": True}
+        node = {"id": pid, "name": products.get(pid, f"Part_{pid}"), "children": []}
+        for child in children_map.get(pid, []):
+            node["children"].append(build_node(child, visited | {pid}))
+        return node
 
-    all_children = {c for kids in children_map.values() for c in kids}
-    roots = [pid for pid in products if pid not in all_children] or list(products.keys())[:1]
-
-    tree = {"name": "Assembly", "part_count": len(products),
-            "children": [build_node(r) for r in roots]}
-
-    logger.info(f"[STEP] {len(products)} products, {len(children_map)} relations from {request.file_path}")
-    return {"status": "success", "engine": "pure-python-ap214",
-            "file": request.file_path, "part_count": len(products), "tree": tree}
-
+    children = {c for kids in children_map.values() for c in kids}
+    roots = [pid for pid in products if pid not in children] or list(products)[:1]
+    tree = {"id": "root", "name": os.path.basename(request.file_path),
+            "children": [build_node(pid, set()) for pid in roots]}
+    return {
+        "status": "success" if products else "unavailable",
+        "engine": "ap214-text (no geometry)",
+        "file": request.file_path,
+        "part_count": len(products),
+        "tree": tree,
+    }
 
 @app.post("/freecad/parametric")
 async def freecad_parametric(request: FreeCADRequest):

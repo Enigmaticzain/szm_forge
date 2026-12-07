@@ -1,0 +1,148 @@
+{
+  "spike": "cad-kernel-selection",
+  "purpose": "Plan 02 work package 2: choose one authoritative CAD kernel",
+  "host": {
+    "python": "3.11.2",
+    "platform": "linux"
+  },
+  "candidates": [
+    {
+      "candidate": "occt-direct",
+      "description": "OpenCascade Technology via OCP bindings (cad_kernel)",
+      "available": true,
+      "import_ms": 863.191,
+      "kernel": "OpenCASCADE Technology",
+      "kernel_version": "7.7.2.1",
+      "bindings": "OCP (cadquery-ocp)",
+      "license": "LGPL-2.1 with OpenCascade exception",
+      "exact_brep": true,
+      "step_write": true,
+      "step_read": true,
+      "iges_read": true,
+      "assembly_xcaf": true,
+      "mass_properties_from_brep": true,
+      "api_surface": "module-level OCP classes + 14 kernel features in cad_kernel",
+      "primitive": {
+        "samples_ms": [
+          0.372,
+          0.083,
+          0.117,
+          0.096,
+          0.166
+        ],
+        "median_ms": 0.117,
+        "min_ms": 0.083
+      },
+      "boolean": {
+        "samples_ms": [
+          9.271,
+          8.469,
+          7.135
+        ],
+        "median_ms": 8.469,
+        "min_ms": 7.135
+      },
+      "boolean_volume_mm3": 95978.761403,
+      "step_round_trip": {
+        "samples_ms": [
+          24.267,
+          19.895,
+          20.742
+        ],
+        "median_ms": 20.742,
+        "min_ms": 19.895
+      },
+      "step_bytes": 19002,
+      "step_round_trip_volume_mm3": 95978.761403,
+      "tessellation": {
+        "samples_ms": [
+          6.892,
+          4.682,
+          4.021
+        ],
+        "median_ms": 4.682,
+        "min_ms": 4.021
+      },
+      "triangle_count": 132,
+      "strengths": [
+        "exact B-Rep ownership in one place, no second geometry authority",
+        "STEP/IGES read+write with XCAF product names and hierarchy",
+        "mass properties integrated on analytic surfaces (CAD-01 benchmark)",
+        "deterministic face ordering enables stable selection ids"
+      ],
+      "risks": [
+        "OCP links libGL even for headless use; containers need libgl1 or a stub",
+        "LGPL-2.1 with OCCT exception: keep upstream notices and dynamic linking",
+        "API is C++-derived; pin the OCP wheel version in requirements"
+      ]
+    },
+    {
+      "candidate": "cadquery",
+      "description": "CadQuery 2.x fluent API over the same OCP bindings",
+      "available": true,
+      "import_ms": 304.804,
+      "version": "2.4.0",
+      "license": "Apache-2.0",
+      "kernel": "OpenCascade via OCP",
+      "primitive": {
+        "samples_ms": [
+          2.998,
+          1.927,
+          1.818
+        ],
+        "median_ms": 1.927,
+        "min_ms": 1.818
+      },
+      "step_export": {
+        "samples_ms": [
+          22.331,
+          22.32,
+          21.041
+        ],
+        "median_ms": 22.32,
+        "min_ms": 21.041
+      },
+      "step_bytes": 24224,
+      "limitations": [
+        "the fluent Workplane API hides the topology ids the UI needs for selection",
+        "adds a second modelling vocabulary alongside cad_kernel",
+        "mass properties are per-shape helpers, not a declared validation contract"
+      ]
+    },
+    {
+      "candidate": "build123d",
+      "description": "build123d builder/algebra API over OCP",
+      "available": false,
+      "error": "ModuleNotFoundError: No module named 'build123d'",
+      "import_ms": 0.139
+    },
+    {
+      "candidate": "freecad-headless",
+      "description": "FreeCADCmd driving the OCCT kernel with a document model",
+      "available": false,
+      "binary": null,
+      "error": "FreeCADCmd/freecadcmd not found in PATH",
+      "license": "LGPL-2.1+ (application), OCCT for the kernel",
+      "notes": [
+        "largest deployment footprint (GUI stack, Qt, Python bindings)",
+        "process-per-call model used by ai_service/text_to_cad.py as an optional path",
+        "kept as an optional document-generation adapter, not as the service kernel"
+      ]
+    }
+  ],
+  "decision": {
+    "chosen": "occt-direct",
+    "rationale": [
+      "OCP is the same OCCT kernel that CadQuery/build123d/FreeCAD wrap, so choosing it directly removes a wrapper layer without losing capability",
+      "exact B-Rep, STEP read/write, XCAF assembly names and mass properties verified here",
+      "the wrapper APIs (CadQuery/build123d) stay available as optional adapters for legacy endpoints but are no longer a second geometry authority",
+      "FreeCAD headless stays an optional document-generation adapter (text_to_cad)"
+    ],
+    "consequences": [
+      "cad_kernel owns all new CAD work; cad_service exposes it on port 8010",
+      "STEP export declares flattened feature history and retained product structure",
+      "a missing OCP install is a 503 capability gap, never a mesh substitute"
+    ]
+  },
+  "measured_at_utc": "2026-12-07T13:50:11Z"
+}

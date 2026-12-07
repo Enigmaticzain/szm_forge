@@ -1,15 +1,17 @@
 #pragma once
 
+#include <cstdint>
 #include <string>
-#include <vector>
-#include "../Geometry/MathTypes.hpp"
-#include "../Geometry/SolidBody.hpp"
 
 namespace SZM::CAD {
 
 /**
  * @class IGESLoader
- * @brief Base mock parser for IGES (Initial Graphics Exchange Specification) files.
+ * @brief IGES header (Start/Global section) parser.
+ *
+ * Geometry translation is performed by the OpenCascade kernel through
+ * CADImporter::ImportIGES; this class reads and reports the file's own header
+ * values and never synthesises stand-in geometry.
  */
 class IGESLoader {
 public:
@@ -17,18 +19,14 @@ public:
         std::string systemID;
         std::string date;
         std::string author;
+        std::string organization;
+        std::string units;
         uint32_t directoryEntryCount = 0;
+        std::string error;
     };
 
-    /**
-     * @brief Parses the Start and Global sections of an IGES file to extract basic metadata
-     */
+    /** Parse the Start and Global sections of an IGES file. */
     static IgesMetadata ParseHeader(const std::string& filePath);
-
-    /**
-     * @brief Mocks the translation of IGES geometry into a SolidBody representation
-     */
-    static std::shared_ptr<Geometry::SolidBody> GenerateMockBody(const std::string& filePath);
 };
 
 } // namespace SZM::CAD

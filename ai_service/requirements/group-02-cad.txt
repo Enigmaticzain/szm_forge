@@ -1,6 +1,19 @@
 -r base.txt
+# ---------------------------------------------------------------------------
+# Authoritative CAD kernel: OpenCascade Technology via the OCP bindings.
+# cad_kernel (repository root) requires this; without it the CAD service answers
+# HTTP 503 instead of substituting a mesh kernel. OCCT is LGPL-2.1 with the
+# OpenCascade exception — see cad_kernel/README.md before distributing binaries.
+#
+# Headless Linux note: the OCP wheel links libGL.so.1 even though the kernel
+# paths never call OpenGL. Install libgl1/libxrender1, or use
+# scripts/cad/headless_gl_stub.sh in containers that cannot install packages.
+# ---------------------------------------------------------------------------
+cadquery-ocp==7.7.2.2b2
+# Optional wrapper APIs over the same OCCT kernel (legacy text-to-CAD paths).
 build123d>=0.11.0
-cadquery>=2.4.0
+cadquery==2.4.0
+# Mesh / 2D helpers used by non-authoritative tooling (viewers, DXF, STL io).
 trimesh[easy]>=5.0.0
 shapely>=2.1.0
 numpy-stl>=4.0.0

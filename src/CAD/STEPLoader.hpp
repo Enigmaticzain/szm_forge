@@ -1,10 +1,8 @@
 #pragma once
 
+#include <cstdint>
 #include <string>
 #include <vector>
-#include <memory>
-#include "../Geometry/MathTypes.hpp"
-#include "../Geometry/SolidBody.hpp"
 
 namespace SZM::CAD {
 
@@ -21,7 +19,11 @@ struct STEPAssemblyNode {
 
 /**
  * @class STEPLoader
- * @brief STEP file parser — header metadata + assembly hierarchy via Python bridge.
+ * @brief STEP header metadata (parsed from the file) and assembly hierarchy
+ *        (parsed by the Python bridge through OpenCascade XCAF).
+ *
+ * Geometry import is owned by CADImporter::ImportSTEP through the kernel
+ * service; this class no longer fabricates stand-in bodies.
  */
 class STEPLoader {
 public:
@@ -29,17 +31,21 @@ public:
         std::string author;
         std::string organization;
         std::string timestamp;
+        std::string schema;
+        std::string fileName;
+        std::string units;
         uint32_t entityCount = 0;
+        std::string error;
     };
 
+    /** Parse the ISO-10303-21 HEADER section. Values are read, never invented. */
     static StepMetadata ParseHeader(const std::string& filePath);
-    static std::shared_ptr<Geometry::SolidBody> GenerateMockBody(const std::string& filePath);
 
     /**
      * @brief Parse full assembly hierarchy from a STEP file via the Python bridge.
      * @param filePath  Absolute path to the .step / .stp file.
      * @param bridgePort  Port of the external_engine_bridge (default 8003).
-     * @return Root assembly node; name=="" on failure.
+     * @return Root assembly node; name=="" on failure (caller reports a warning).
      */
     static STEPAssemblyNode ParseAssembly(const std::string& filePath, uint16_t bridgePort = 8003);
 };

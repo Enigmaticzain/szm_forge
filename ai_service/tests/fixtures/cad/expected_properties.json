@@ -1,0 +1,113 @@
+{
+  "generated_by": "scripts/cad/generate_fixtures.py",
+  "kernel": "OpenCASCADE Technology",
+  "kernel_version": "7.7.2.1",
+  "license": "LGPL-2.1 with OpenCascade exception",
+  "units": "mm",
+  "fixtures": {
+    "plate_with_hole": {
+      "file": "plate_with_hole.step",
+      "description": "60 x 40 x 10 mm plate with a through hole, diameter 8 mm at (10, 10)",
+      "analytic": {
+        "volume_mm3": 23497.345175425635,
+        "surface_area_mm2": 6950.7964473723105,
+        "center_of_mass_script": "volume-weighted first moment"
+      },
+      "measured": {
+        "kernel": "OpenCASCADE Technology",
+        "kernel_version": "7.7.2.1",
+        "units": {
+          "length": "mm",
+          "area": "mm^2",
+          "volume": "mm^3",
+          "inertia": "mm^5"
+        },
+        "volume_mm3": 23497.345175,
+        "surface_area_mm2": 6950.796447,
+        "center_of_mass_mm": [
+          30.42784,
+          20.21392,
+          5.0
+        ],
+        "inertia_mm5": [
+          [
+            3342459.829659,
+            102681.521676,
+            0.0
+          ],
+          [
+            102681.521676,
+            7188437.547145,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            10139274.957214
+          ]
+        ],
+        "bounding_box_mm": {
+          "min": [
+            -0.0,
+            -0.0,
+            -0.0
+          ],
+          "max": [
+            60.0,
+            40.0,
+            10.0
+          ],
+          "size": [
+            60.0,
+            40.0,
+            10.0
+          ]
+        },
+        "topology": {
+          "solids": 1,
+          "faces": 7,
+          "edges": 30,
+          "vertices": 60
+        },
+        "method": "OCCT BRepGProp exact B-Rep integration",
+        "equivalent_sphere_radius_mm": 17.768198
+      },
+      "export": {
+        "format": "STEP (ISO 10303-21)",
+        "schema": "AP214IS",
+        "units": "mm",
+        "geometry": "exact B-Rep (NURBS/analytic surfaces)",
+        "feature_history": "flattened",
+        "product_structure": "single product",
+        "tessellation": "not exported"
+      }
+    },
+    "multi_part_assembly": {
+      "file": "multi_part_assembly.step",
+      "description": "Two named products: Block 30x20x10 mm, Pin diameter 6 mm x 25 mm",
+      "measured": {
+        "block_volume_mm3": 6000.0,
+        "pin_volume_mm3": 706.8583470577036
+      },
+      "expected": {
+        "block_volume_mm3": 6000.0,
+        "pin_volume_mm3": 706.8583470577034
+      },
+      "export": {
+        "format": "STEP (ISO 10303-21)",
+        "schema": "AP214IS",
+        "units": "mm",
+        "geometry": "exact B-Rep (NURBS/analytic surfaces)",
+        "feature_history": "flattened",
+        "product_structure": "retained",
+        "tessellation": "not exported"
+      }
+    }
+  },
+  "tolerance": {
+    "volume_relative": 1e-08,
+    "area_relative": 1e-08,
+    "centroid_absolute_mm": 1e-06,
+    "rationale": "OCCT integrates analytic surfaces exactly; observed relative error is ~1e-10 (floating point and 6-decimal reporting). 1e-8 leaves ~100x margin while remaining far tighter than any tessellated approximation."
+  }
+}

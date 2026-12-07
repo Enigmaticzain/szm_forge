@@ -1,0 +1,172 @@
+{
+  "benchmark": "CAD-01",
+  "plan": "agent_plans/roadmap_2026-12-06/files/Plan_02_CAD_and_Parametric_Geometry.md",
+  "timestamp_utc": "2026-12-07T13:57:06Z",
+  "host": {
+    "python": "3.11.2",
+    "platform": "linux"
+  },
+  "checks": [
+    {
+      "expected": {
+        "volume_mm3": 6000.0,
+        "surface_area_mm2": 2200,
+        "Ixx": 650000.0,
+        "Iyy": 500000.0,
+        "Izz": 250000.0
+      },
+      "measured": {
+        "volume_mm3": 6000.0,
+        "surface_area_mm2": 2200.0,
+        "Ixx": 650000.0,
+        "Iyy": 500000.0,
+        "Izz": 250000.0
+      },
+      "relative_error": {
+        "volume_mm3": 0.0,
+        "surface_area_mm2": 0.0,
+        "Ixx": 0.0,
+        "Iyy": 0.0,
+        "Izz": 0.0
+      },
+      "passed": true,
+      "tolerance": "relative 1e-8",
+      "id": "CAD-01.box",
+      "description": "Box volume, area, centroid and centroidal inertia",
+      "duration_ms": 1.578
+    },
+    {
+      "measured": {
+        "cylinder": {
+          "volume_error": 1.305728374389369e-10,
+          "area_error": 5.060470056966228e-10
+        },
+        "sphere": {
+          "volume_error": 5.099548370374726e-11
+        },
+        "torus": {
+          "volume_error": 9.05384358053169e-12
+        },
+        "cone": {
+          "volume_error": 8.160221017902752e-11
+        }
+      },
+      "passed": true,
+      "tolerance": "relative 1e-8",
+      "id": "CAD-01.curved",
+      "description": "Cylinder, sphere, torus and cone analytic properties",
+      "duration_ms": 1.789
+    },
+    {
+      "measured": {
+        "cut": 7607.300918301277,
+        "fuse": 9178.09724509617,
+        "common": 392.6990816987241
+      },
+      "relative_error": {
+        "cut": 2.391110096841075e-16,
+        "fuse": 1.981880726441133e-16,
+        "common": 1.447505775030507e-16
+      },
+      "passed": true,
+      "tolerance": "relative 1e-9 (both solids share the origin, so a quarter of the cylinder intersects the box)",
+      "id": "CAD-01.booleans",
+      "description": "Cut/fuse/common volume identities on exact B-Rep",
+      "duration_ms": 45.785
+    },
+    {
+      "fixture": "plate_with_hole.step",
+      "solids": 1,
+      "valid": true,
+      "volume_relative_error": 1.8114227002855705e-11,
+      "area_relative_error": 5.356375401534235e-11,
+      "passed": true,
+      "tolerance": "relative 1e-8 (OCCT analytic integration)",
+      "id": "CAD-01.step_fixture",
+      "description": "STEP fixture import matches analytic mass properties",
+      "duration_ms": 19.266
+    },
+    {
+      "status": "passed",
+      "input": "/home/user/szm_forge/ai_service/tests/fixtures/cad/plate_with_hole.step",
+      "output": "/tmp/tmpru5d0hew/roundtrip.step",
+      "volume_relative_error": 0.0,
+      "area_relative_error": 0.0,
+      "centroid_shift_mm": 0.0,
+      "topology_before": {
+        "solids": 1,
+        "shells": 1,
+        "faces": 7,
+        "valid": true
+      },
+      "topology_after": {
+        "solids": 1,
+        "shells": 1,
+        "faces": 7,
+        "valid": true
+      },
+      "passed": true,
+      "tolerance": "volume/area relative 1e-9, centroid shift <= 1e-6 mm",
+      "id": "CAD-01.step_round_trip",
+      "description": "STEP export/import preserves exact geometry",
+      "duration_ms": 34.046
+    },
+    {
+      "triangle_count": 44,
+      "face_groups": 7,
+      "mesh_volume_relative_error": 0.000331055,
+      "passed": true,
+      "tolerance": "mesh volume within 0.1% of B-Rep; one group per B-Rep face",
+      "id": "CAD-01.tessellation",
+      "description": "Display mesh tracks the B-Rep volume",
+      "duration_ms": 20.86
+    },
+    {
+      "recompute_status": "ok",
+      "volume_relative_error": 3.16477986089825e-12,
+      "selection_stable": true,
+      "created_faces": [],
+      "removed_faces": [],
+      "passed": true,
+      "tolerance": "volume relative 1e-9, no face created/removed",
+      "id": "CAD-01.feature_edit",
+      "description": "Driving-dimension edit preserves topology identity",
+      "duration_ms": 20.997
+    },
+    {
+      "valid": false,
+      "diagnostics": [
+        "open profile: endpoint p1 at (0.0000, 0.0000) mm is not connected to another edge",
+        "open profile: endpoint p2 at (10.0000, 0.0000) mm is not connected to another edge"
+      ],
+      "passed": true,
+      "tolerance": "exact (profile must be rejected)",
+      "id": "CAD-01.invalid_profile",
+      "description": "Open profile fails with an actionable diagnostic",
+      "duration_ms": 0.068
+    },
+    {
+      "status": "fully_constrained",
+      "dof": 0,
+      "max_residual": 0.0,
+      "passed": true,
+      "tolerance": "residual <= 1e-9, DOF == 0",
+      "id": "CAD-01.constraints",
+      "description": "Sketch constraint solver DOF accounting",
+      "duration_ms": 0.573
+    }
+  ],
+  "status": "passed",
+  "kernel": {
+    "kernel": "OpenCASCADE Technology",
+    "version": "7.7.2.1",
+    "bindings": "OCP (cadquery-ocp)",
+    "license": "LGPL-2.1 with OpenCascade exception"
+  },
+  "summary": {
+    "total": 9,
+    "passed": 9,
+    "failed": [],
+    "duration_s": 1.009
+  }
+}

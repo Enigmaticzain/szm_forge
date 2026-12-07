@@ -4,11 +4,17 @@ on:
   push:
     paths:
       - 'ai_service/**'
+      - 'cad_kernel/**'
+      - 'cad_service/**'
       - 'scripts/**'
+      - 'src/CAD/**'
   pull_request:
     paths:
       - 'ai_service/**'
+      - 'cad_kernel/**'
+      - 'cad_service/**'
       - 'scripts/**'
+      - 'src/CAD/**'
   schedule:
     - cron: '0 3 * * *'
 
@@ -32,3 +38,42 @@ jobs:
         run: |
           PYTHONPATH=. pip install pytest pytest-cov
           PYTHONPATH=. python3 -m pytest ai_service/tests/ -q --tb=short
+
+  verify-cad-kernel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install OpenGL runtime required by the OCP wheel
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgl1 libglx-mesa0 libxrender1
+      - name: Install CAD kernel dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r ai_service/requirements/base.txt
+          python -m pip install cadquery-ocp==7.7.2.2b2 cadquery==2.4.0 trimesh shapely ezdxf pytest requests
+      - name: Kernel capability probe
+        run: python scripts/cad/verify_kernel.py --require
+      - name: CAD kernel and bridge tests
+        env:
+          PYTHONPATH: .:ai_service
+        run: python -m pytest ai_service/tests/test_cad_kernel_geometry.py ai_service/tests/test_cad_kernel_features.py ai_service/tests/test_cad_kernel_sketch.py ai_service/tests/test_cad_kernel_exchange.py ai_service/tests/test_cad_kernel_service.py ai_service/tests/test_cad_bridge.py -q --tb=short
+      - name: HTTP contract smoke test (direct kernel service)
+        run: |
+          python -m uvicorn cad_service.main:app --host 127.0.0.1 --port 8010 &
+          for _ in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:8010/cad/health >/dev/null; then break; fi
+            sleep 2
+          done
+          python scripts/cad/smoke_http_flow.py --base-url http://127.0.0.1:8010/cad/kernel --json /tmp/cad_http_flow.json
+      - name: Upload CAD evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cad-kernel-evidence
+          path: |
+            agent_plans/roadmap_2026-12-06/evidence/cad_benchmark_results.json
+            /tmp/cad_http_flow.json

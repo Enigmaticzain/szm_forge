@@ -1,0 +1,141 @@
+{
+  "schema": 1,
+  "kind": "cad_http_flow",
+  "timestamp": "2026-12-07T13:57:00+00:00",
+  "base_url": "http://127.0.0.1:8000/api/cad/kernel",
+  "total": 26,
+  "passed": 26,
+  "failed": [],
+  "checks": [
+    {
+      "name": "service reachable",
+      "passed": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "kernel reports OpenCASCADE",
+      "passed": true,
+      "detail": "OpenCASCADE Technology"
+    },
+    {
+      "name": "exact B-Rep capability",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "create document",
+      "passed": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "add box feature",
+      "passed": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "add hole feature",
+      "passed": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "plate-with-hole volume matches closed form",
+      "passed": true,
+      "detail": "23497.345175 mm^3 vs 23497.345175"
+    },
+    {
+      "name": "units declared in millimetres",
+      "passed": true,
+      "detail": "mm"
+    },
+    {
+      "name": "tessellation returns triangles with per-face groups",
+      "passed": true,
+      "detail": "120 triangles, 7 groups"
+    },
+    {
+      "name": "mesh normals present",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "imported/computed body is a valid solid",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "geometry available",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "dimension edit recomputes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "driving dimension propagates to the hole body",
+      "passed": true,
+      "detail": "46994.690351 mm^3"
+    },
+    {
+      "name": "topology names survive the edit",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "negative dimension is rejected with diagnostics",
+      "passed": true,
+      "detail": "box dz must be greater than 0 mm"
+    },
+    {
+      "name": "dependent feature is skipped, not silently rebuilt",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "failed graph answers 422 instead of stale geometry",
+      "passed": true,
+      "detail": "HTTP 422"
+    },
+    {
+      "name": "topology report marks the snapshot stale",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "export refuses to write geometry after a failure",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "recovery edit recomputes",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "geometry is restored",
+      "passed": true,
+      "detail": ""
+    },
+    {
+      "name": "STEP export succeeds",
+      "passed": true,
+      "detail": "HTTP 200"
+    },
+    {
+      "name": "STEP file written",
+      "passed": true,
+      "detail": "18994 bytes"
+    },
+    {
+      "name": "history retention is declared",
+      "passed": true,
+      "detail": "flattened (feature graph is not stored in STEP)"
+    },
+    {
+      "name": "unsupported export format answers 501",
+      "passed": true,
+      "detail": "HTTP 501"
+    }
+  ]
+}

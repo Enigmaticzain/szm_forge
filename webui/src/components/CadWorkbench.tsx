@@ -2,8 +2,10 @@
  * CadWorkbench — parametric part workbench backed by the real CAD kernel.
  *
  * Assembly strategy (no kernel/UI code written from scratch):
- *   - Geometry: /api/cad/* -> cad_service (OpenCascade OCP or manifold3d+trimesh)
+ *   - Geometry: /api/cad/* -> cad_service (OpenCascade Technology via OCP only;
+ *     a missing kernel answers 503, there is no mesh fallback authority)
  *   - 3D preview: three.js + STLLoader pattern reused from new ui GeometryWorkspace
+ *   - Parametric document panel: /api/cad/kernel/* feature graph (Plan 02)
  *   - Material densities: bundled knowledge base (offline/materials.ts)
  */
 import { useEffect, useRef, useState } from 'react';
@@ -74,6 +76,33 @@ export default function CadWorkbench() {
   const [props, setProps] = useState<Record<string, any> | null>(null);
   const [kernel, setKernel] = useState<{ kernel: string; step_capable: boolean } | null>(null);
   const [partName, setPartName] = useState('szm-part');
+
+  // ---- parametric kernel document (feature graph, Plan 02) -----------------
+  const [docId, setDocId] = useState<string | null>(null);
+  const [plateFeature, setPlateFeature] = useState<string | null>(null);
+  const [holeFeature, setHoleFeature] = useState<string | null>(null);
+  const [paramDims, setParamDims] = useState({ dx: 60, dy: 40, dz: 10, holeRadius: 4 });
+  const [lastGoodDims, setLastGoodDims] = useState({ dx: 60, dy: 40, dz: 10, holeRadius: 4 });
+  const [kernelDoc, setKernelDoc] = useState<{
+    volume: number | null;
+    area: number | null;
+    geometryAvailable: boolean;
+    faces: number;
+    triangles: number;
+    valid: boolean;
+    selectionStable: boolean;
+    created: string[];
+    removed: string[];
+    features: { id: string; kind: string; status: string; code?: string; message?: string; diagnostics?: string[] }[];
+  } | null>(null);
+  const [sketchStatus, setSketchStatus] = useState<{
+    status: string;
+    dof: number;
+    maxResidual: number;
+    issues: string[];
+  } | null>(null);
+  const [kernelBusy, setKernelBusy] = useState(false);
+  const [kernelErr, setKernelErr] = useState<string | null>(null);
   const [dfm, setDfm] = useState<Record<string, any> | null>(null);
   const [cam, setCam] = useState<Record<string, any> | null>(null);
   const [dfmBusy, setDfmBusy] = useState(false);
@@ -402,6 +431,264 @@ export default function CadWorkbench() {
     }
   };
 
+
+  // ---- parametric kernel helpers -------------------------------------------
+  const kernelRequest = async (url: string, init?: RequestInit) => {
+    const res = await fetch(url, {
+      ...init,
+      headers: { 'content-type': 'application/json', ...(init?.headers ?? {}) },
+    });
+    const payload = await res.json().catch(() => null);
+    if (!res.ok) {
+      const detail = payload?.detail;
+      if (detail && typeof detail === 'object' && detail.message) {
+        const diagnostics = Array.isArray(detail.diagnostics) ? ` (${detail.diagnostics.slice(0, 2).join('; ')})` : '';
+        throw new Error(`${detail.code ?? 'kernel_error'}: ${detail.message}${diagnostics}`);
+      }
+      if (payload?.code && payload?.message) {
+        const diagnostics = Array.isArray(payload.diagnostics) ? ` (${payload.diagnostics.slice(0, 2).join('; ')})` : '';
+        throw new Error(`${payload.code}: ${payload.message}${diagnostics}`);
+      }
+      throw new Error(detail ? String(detail) : `kernel HTTP ${res.status}`);
+    }
+    return payload;
+  };
+
+  const showKernelMesh = (mesh: { vertices: number[]; indices: number[]; normals?: number[] }) => {
+    const t = threeRef.current;
+    if (!t) return;
+    if (t.current) {
+      t.scene.remove(t.current);
+      t.current.traverse(o => {
+        const m = o as THREE.Mesh;
+        m.geometry?.dispose();
+        const mat = m.material as THREE.Material | THREE.Material[] | undefined;
+        if (Array.isArray(mat)) mat.forEach(x => x.dispose());
+        else mat?.dispose();
+      });
+      t.current = null;
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(mesh.vertices, 3));
+    geometry.setIndex(new THREE.BufferAttribute(new Uint32Array(mesh.indices), 1));
+    if (mesh.normals && mesh.normals.some(v => v !== 0)) {
+      geometry.setAttribute('normal', new THREE.Float32BufferAttribute(mesh.normals, 3));
+    } else {
+      geometry.computeVertexNormals();
+    }
+    const surface = new THREE.Mesh(
+      geometry,
+      new THREE.MeshStandardMaterial({ color: 0x9fb0c0, metalness: 0.75, roughness: 0.35, side: THREE.DoubleSide })
+    );
+    const edges = new THREE.LineSegments(
+      new THREE.EdgesGeometry(geometry, 20),
+      new THREE.LineBasicMaterial({ color: 0x00d4ff, transparent: true, opacity: 0.35 })
+    );
+    const group = new THREE.Group();
+    group.add(surface);
+    group.add(edges);
+    t.scene.add(group);
+    t.current = group;
+    fitCameraToObject(group);
+  };
+
+  const clearKernelMesh = () => {
+    const t = threeRef.current;
+    if (!t?.current) return;
+    t.scene.remove(t.current);
+    t.current.traverse(o => {
+      const m = o as THREE.Mesh;
+      m.geometry?.dispose();
+      const mat = m.material as THREE.Material | THREE.Material[] | undefined;
+      if (Array.isArray(mat)) mat.forEach(x => x.dispose());
+      else mat?.dispose();
+    });
+    t.current = null;
+  };
+
+  const refreshKernelDocument = async (id: string, plate: string, hole: string | null) => {
+    const target = hole ?? plate;
+    // feature states are the source of truth and must stay readable when the
+    // geometry itself failed and properties/mesh answer 422
+    const [topologyRes, featuresRes] = await Promise.all([
+      kernelRequest(`/api/cad/kernel/documents/${id}/features/${target}/topology`),
+      kernelRequest(`/api/cad/kernel/documents/${id}/features`),
+    ]);
+    let propsRes: Record<string, any> | null = null;
+    let meshRes: Record<string, any> | null = null;
+    let geometryError: string | null = null;
+    try {
+      [propsRes, meshRes] = await Promise.all([
+        kernelRequest(`/api/cad/kernel/documents/${id}/features/${target}/properties`),
+        kernelRequest(`/api/cad/kernel/documents/${id}/features/${target}/mesh?deflection=0.1`),
+      ]);
+    } catch (e) {
+      geometryError = e instanceof Error ? e.message : String(e);
+    }
+    if (meshRes) showKernelMesh(meshRes as Parameters<typeof showKernelMesh>[0]);
+    else clearKernelMesh();
+    setKernelErr(geometryError);
+    setKernelDoc({
+      volume: propsRes ? propsRes.volume_mm3 : null,
+      area: propsRes ? propsRes.surface_area_mm2 : null,
+      geometryAvailable: Boolean(topologyRes.geometry_available ?? meshRes),
+      faces: topologyRes.faces ?? meshRes?.face_groups?.length ?? 0,
+      triangles: meshRes?.triangle_count ?? 0,
+      valid: Boolean(topologyRes.validity?.valid),
+      selectionStable: Boolean(topologyRes.selection_stable),
+      created: topologyRes.created ?? [],
+      removed: topologyRes.removed ?? [],
+      features: (featuresRes.features ?? []).map((f: Record<string, any>) => ({
+        id: f.id,
+        kind: f.kind,
+        status: f.state?.status ?? 'unknown',
+        code: f.state?.code,
+        message: f.state?.message,
+        diagnostics: f.state?.diagnostics,
+      })),
+    });
+  };
+
+  const solveSketchPreview = async (dx: number, dy: number) => {
+    const points = { p1: { x: 0, y: 0 }, p2: { x: dx, y: 0 }, p3: { x: dx, y: dy }, p4: { x: 0, y: dy } };
+    const ids = Object.keys(points);
+    const entities = ids.map((pointId, index) => ({
+      id: `l${index + 1}`,
+      kind: 'line',
+      points: [pointId, ids[(index + 1) % 4]],
+    }));
+    const payload = {
+      sketch: {
+        points: Object.fromEntries(ids.map(id => [id, { id, ...points[id as keyof typeof points] }])),
+        entities,
+        constraints: [
+          { id: 'k1', kind: 'horizontal', refs: ['l1'] },
+          { id: 'k2', kind: 'vertical', refs: ['l2'] },
+          { id: 'k3', kind: 'horizontal', refs: ['l3'] },
+          { id: 'k4', kind: 'vertical', refs: ['l4'] },
+          { id: 'k5', kind: 'distance', refs: ['p1', 'p2'], value: dx },
+          { id: 'k6', kind: 'distance', refs: ['p2', 'p3'], value: dy },
+          { id: 'k7', kind: 'fix', refs: ['p1'] },
+        ],
+        parameters: Object.fromEntries(
+          ids.flatMap(id => [[`${id}.x`, points[id as keyof typeof points].x], [`${id}.y`, points[id as keyof typeof points].y]])
+        ),
+        anchors: { p1: [0, 0] },
+      },
+      build_face: false,
+    };
+    const result = await kernelRequest('/api/cad/kernel/sketch/solve', { method: 'POST', body: JSON.stringify(payload) });
+    setSketchStatus({
+      status: result.solution?.status ?? 'unknown',
+      dof: result.solution?.dof ?? -1,
+      maxResidual: result.solution?.max_residual ?? NaN,
+      issues: result.profile?.issues ?? [],
+    });
+  };
+
+  const buildParametricPart = async () => {
+    setKernelBusy(true);
+    setKernelErr(null);
+    try {
+      let id = docId;
+      if (!id) {
+        const document = await kernelRequest('/api/cad/kernel/documents', {
+          method: 'POST',
+          body: JSON.stringify({ name: 'bracket-plate' }),
+        });
+        id = document.document_id as string;
+        setDocId(id);
+      }
+      let plate = plateFeature;
+      let hole = holeFeature;
+      if (!plate) {
+        const created = await kernelRequest(`/api/cad/kernel/documents/${id}/features`, {
+          method: 'POST',
+          body: JSON.stringify({
+            kind: 'box',
+            name: 'Plate',
+            params: { dx: paramDims.dx, dy: paramDims.dy, dz: paramDims.dz },
+          }),
+        });
+        plate = created.feature.id as string;
+        setPlateFeature(plate);
+      }
+      if (!hole) {
+        const created = await kernelRequest(`/api/cad/kernel/documents/${id}/features`, {
+          method: 'POST',
+          body: JSON.stringify({
+            kind: 'hole',
+            name: 'Mounting hole',
+            params: { center: [10, 10, 0], radius: paramDims.holeRadius },
+            inputs: [plate],
+          }),
+        });
+        hole = created.feature.id as string;
+        setHoleFeature(hole);
+      }
+      await refreshKernelDocument(id, plate, hole);
+      await solveSketchPreview(paramDims.dx, paramDims.dy);
+      setLastGoodDims(paramDims);
+    } catch (e) {
+      setKernelErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setKernelBusy(false);
+    }
+  };
+
+  const applyParametricEdit = async () => {
+    if (!docId || !plateFeature) return;
+    setKernelBusy(true);
+    setKernelErr(null);
+    try {
+      await kernelRequest(`/api/cad/kernel/documents/${docId}/features/${plateFeature}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ params: { dx: paramDims.dx, dy: paramDims.dy, dz: paramDims.dz } }),
+      });
+      if (holeFeature) {
+        await kernelRequest(`/api/cad/kernel/documents/${docId}/features/${holeFeature}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ params: { radius: paramDims.holeRadius } }),
+        });
+      }
+      await refreshKernelDocument(docId, plateFeature, holeFeature);
+      await solveSketchPreview(paramDims.dx, paramDims.dy);
+      setLastGoodDims(paramDims);
+    } catch (e) {
+      setKernelErr(e instanceof Error ? e.message : String(e));
+      // re-read the graph so the failing feature state is visible
+      try {
+        await refreshKernelDocument(docId, plateFeature, holeFeature);
+      } catch {
+        /* the error banner already carries the kernel message */
+      }
+    } finally {
+      setKernelBusy(false);
+    }
+  };
+
+  const restoreLastGood = async () => {
+    setParamDims(lastGoodDims);
+    setKernelErr(null);
+  };
+
+  const downloadKernelStep = async () => {
+    if (!docId) return;
+    setKernelErr(null);
+    try {
+      const exported = await kernelRequest(`/api/cad/kernel/documents/${docId}/export`, {
+        method: 'POST',
+        body: JSON.stringify({ format: 'step', feature_id: holeFeature ?? plateFeature }),
+      });
+      setKernelErr(
+        `STEP written by kernel at ${exported.path} (${exported.bytes} bytes). ` +
+          `History: ${exported.declaration?.feature_history}.`
+      );
+    } catch (e) {
+      setKernelErr(e instanceof Error ? e.message : String(e));
+    }
+  };
+
   const num = (k: string, text: string) => (
     <div>
       <div className={label}>{text}</div>
@@ -488,7 +775,9 @@ export default function CadWorkbench() {
 
         <div className="mb-2 flex gap-2">
           <button
-            onClick={build}
+            onClick={() => {
+              void build();
+            }}
             disabled={busy}
             className="flex-1 rounded bg-cyan-500/25 px-3 py-1.5 text-[12px] font-semibold text-cyan-100 hover:bg-cyan-500/40 disabled:opacity-40"
           >
@@ -521,6 +810,143 @@ export default function CadWorkbench() {
             </div>
           </div>
         )}
+
+        {/* ---- parametric kernel document (Plan 02) ---- */}
+        <div className="mt-3 border-t border-white/10 pt-3">
+          <div className="mb-1.5 flex items-center justify-between">
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-cyan-300">
+              Parametric kernel document
+            </span>
+            {kernelDoc && (
+              <span
+                className={`rounded px-1.5 py-0.5 text-[10px] ${
+                  kernelDoc.valid ? 'bg-emerald-500/20 text-emerald-300' : 'bg-red-500/20 text-red-300'
+                }`}
+              >
+                {kernelDoc.valid ? 'VALID B-REP' : 'INVALID'}
+              </span>
+            )}
+          </div>
+          <div className="mb-2 grid grid-cols-2 gap-2">
+            {(['dx', 'dy', 'dz', 'holeRadius'] as const).map(key => (
+              <div key={key}>
+                <div className={label}>
+                  {key === 'holeRadius' ? 'Hole radius' : { dx: 'Length X', dy: 'Width Y', dz: 'Thickness Z' }[key]}
+                </div>
+                <input
+                  type="number"
+                  className={field}
+                  value={paramDims[key]}
+                  step="any"
+                  onChange={e => setParamDims(d => ({ ...d, [key]: Number(e.target.value) }))}
+                />
+              </div>
+            ))}
+          </div>
+          <div className="mb-2 flex gap-2">
+            <button
+              onClick={buildParametricPart}
+              disabled={kernelBusy}
+              className="flex-1 rounded bg-cyan-500/20 px-2 py-1.5 text-[11px] font-semibold text-cyan-100 hover:bg-cyan-500/35 disabled:opacity-40"
+            >
+              {kernelBusy ? 'RECOMPUTING…' : plateFeature ? '↻ REBUILD' : '⬢ BUILD FEATURE GRAPH'}
+            </button>
+            <button
+              onClick={applyParametricEdit}
+              disabled={kernelBusy || !plateFeature}
+              title="Change a driving dimension and recompute downstream features"
+              className="flex-1 rounded bg-slate-800/70 px-2 py-1.5 text-[11px] text-slate-200 hover:bg-slate-700/70 disabled:opacity-40"
+            >
+              ✎ APPLY DIMENSION
+            </button>
+          </div>
+          <div className="mb-2 flex gap-2">
+            <button
+              onClick={downloadKernelStep}
+              disabled={!docId}
+              className="flex-1 rounded bg-slate-800/70 px-2 py-1.5 text-[11px] text-slate-200 hover:bg-slate-700/70 disabled:opacity-40"
+            >
+              STEP (exact B-Rep)
+            </button>
+            <button
+              onClick={restoreLastGood}
+              disabled={!kernelErr}
+              className="flex-1 rounded bg-slate-800/70 px-2 py-1.5 text-[11px] text-slate-200 hover:bg-slate-700/70 disabled:opacity-40"
+            >
+              ↺ RESTORE LAST GOOD
+            </button>
+          </div>
+          {kernelErr && (
+            <div className="mb-2 rounded border border-red-500/40 bg-red-950/40 p-2 text-[11px] text-red-300">
+              {kernelErr}
+            </div>
+          )}
+          {kernelDoc && (
+            <div className={`${chip} space-y-1 !bg-black/40`}>
+              {kernelDoc.geometryAvailable ? (
+                <>
+                  <div>
+                    Volume: <span className="font-mono text-amber-200">{kernelDoc.volume?.toFixed(2)} mm³</span>
+                  </div>
+                  <div>
+                    Area: <span className="font-mono">{kernelDoc.area?.toFixed(1)} mm²</span> · faces{' '}
+                    <span className="font-mono">{kernelDoc.faces}</span> · {kernelDoc.triangles} tris
+                  </div>
+                  <div>
+                    Selection:{' '}
+                    <span className={kernelDoc.selectionStable ? 'text-emerald-300' : 'text-amber-300'}>
+                      {kernelDoc.selectionStable
+                        ? 'face names preserved'
+                        : kernelDoc.created.length > 0 && kernelDoc.removed.length === 0
+                          ? `first computation · ${kernelDoc.created.length} faces named`
+                          : `${kernelDoc.created.length} created / ${kernelDoc.removed.length} removed`}
+                    </span>
+                  </div>
+                </>
+              ) : (
+                <div className="text-red-300">
+                  No geometry — the feature graph failed, so the preview was cleared instead of
+                  showing the previous body.
+                </div>
+              )}
+              {sketchStatus && (
+                <div>
+                  Sketch:{' '}
+                  <span className={sketchStatus.status === 'fully_constrained' ? 'text-emerald-300' : 'text-amber-300'}>
+                    {sketchStatus.status.replace('_', ' ')}
+                  </span>{' '}
+                  · DOF <span className="font-mono">{sketchStatus.dof}</span> · residual{' '}
+                  <span className="font-mono">{sketchStatus.maxResidual?.toExponential(1)}</span>
+                </div>
+              )}
+              <ul className="space-y-0.5">
+                {kernelDoc.features.map(feature => (
+                  <li key={feature.id} className="flex items-start gap-1">
+                    <span
+                      className={`mt-0.5 rounded px-1 text-[10px] ${
+                        feature.status === 'ok'
+                          ? 'bg-emerald-500/20 text-emerald-300'
+                          : feature.status === 'suppressed'
+                            ? 'bg-slate-600/30 text-slate-300'
+                            : 'bg-red-500/20 text-red-300'
+                      }`}
+                    >
+                      {feature.status}
+                    </span>
+                    <span className="text-[10px] text-slate-300">
+                      {feature.kind}
+                      {feature.code ? ` · ${feature.code}` : ''}
+                      {feature.message ? ` — ${feature.message}` : ''}
+                      {feature.diagnostics && feature.diagnostics.length > 0
+                        ? ` (${feature.diagnostics[0]})`
+                        : ''}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
 
         {/* ---- AI design pipeline ---- */}
         <div className="mt-3 border-t border-white/10 pt-3">
