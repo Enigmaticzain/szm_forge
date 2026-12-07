@@ -84,21 +84,33 @@ private:
 private:
     struct CcxResultUpdate {
         uint32_t componentId = 0;
+        uint64_t generation = 0;
         float stress = 0.0f;
+        float maxDisplacement = 0.0f;
         float stressRatio = 0.0f;
         bool isDangerous = false;
+        std::string inputSignature;
+        std::string solver;
+        std::vector<Geometry::Vector3> nodePositions;
+        std::vector<std::array<uint32_t, 4>> elements;
+        std::vector<std::array<uint32_t, 3>> surfaceTriangles;
+        std::vector<float> nodalStress;
+        std::vector<Geometry::Vector3> nodalDisplacement;
     };
 
     std::vector<std::unique_ptr<SimulationComponent>> m_Components;
     std::unique_ptr<Scheduler> m_Scheduler;
     std::unique_ptr<SceneGraph::Scene> m_Scene;
     uint32_t m_NextComponentId = 1;
+    uint64_t m_NextComponentGeneration = 1;
     bool m_IsInitialized = false;
     bool m_IsPaused = false;
     double m_TimeScale = 1.0;
 
     // CalculiX async dispatch: tracks in-flight worker threads and marshals results safely
     std::unordered_map<uint32_t, std::thread> m_CcxThreads;
+    std::unordered_map<uint32_t, SceneGraph::Entity> m_ComponentEntities;
+    std::unordered_map<uint32_t, std::string> m_CcxSuccessfulSignatures;
     std::vector<uint32_t> m_FinishedCcxIds;
     std::vector<CcxResultUpdate> m_PendingCcxResults;
     std::atomic<bool> m_ShuttingDown{false};

@@ -377,6 +377,13 @@ else()
 endif()
 
 if(BUILD_TESTING)
+    if(TARGET Eigen3::Eigen AND TARGET SZM_FEA_Module)
+        add_executable(test_fea_static_benchmark tests/test_fea_static_benchmark.cpp)
+        target_include_directories(test_fea_static_benchmark PRIVATE ${CMAKE_SOURCE_DIR}/src)
+        target_link_libraries(test_fea_static_benchmark PRIVATE SZM_FEA_Module Eigen3::Eigen)
+        add_test(NAME test_fea_static_benchmark COMMAND test_fea_static_benchmark)
+    endif()
+
     add_executable(simulation_test tests/simulation_test.cpp)
     target_include_directories(simulation_test PRIVATE ${CMAKE_SOURCE_DIR}/src)
     target_link_libraries(simulation_test PRIVATE SZM_Simulation_Module)

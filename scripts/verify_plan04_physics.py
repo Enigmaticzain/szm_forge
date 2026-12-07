@@ -57,6 +57,8 @@ MAIN_TEST_EXTRA_TUS = [
     "src/Workshop3D/AssemblyManager.cpp",
     "src/Workshop3D/CADImporter.cpp",
     "src/Workshop3D/WorkshopManager.cpp",
+    "src/Workshop3D/WorkshopSceneSync.cpp",
+    "src/CAD/CADIntegration.cpp",
     "src/FEA/CalculiXPipeline.cpp",
     "src/FEA/MeshQuality.cpp",
     "src/FEA/VolumetricMesher.cpp",

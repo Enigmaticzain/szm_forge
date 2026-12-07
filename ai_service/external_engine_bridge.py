@@ -40,20 +40,24 @@ class SimulationRequest(BaseModel):
 
 class FEARequest(BaseModel):
     component_id: int
-    force_n: float
+    force_n: float = 0.0
     area_m2: float = 0.0
     thickness_m: float = 0.0
     youngs_modulus_pa: float = 210e9
     yield_strength_pa: float = 250e6
     density_kg_m3: float = 7850.0
     # Plan 04: explicit validated 1D idealization (no silent 3D single-hex fallback).
-    idealization: Optional[str] = None  # "cantilever_beam" | "axial_bar" | "cantilever_beam_fe"
+    idealization: Optional[str] = None  # "cantilever_beam" | "axial_bar" | "cantilever_beam_fe" | "calculix_beam_proxy"
     length_m: Optional[float] = None
     width_m: Optional[float] = None
     height_m: Optional[float] = None
     poisson_ratio: float = 0.3
+    poissons_ratio: Optional[float] = None
     element_count: int = 16
     source_revision: Optional[str] = None
+    # Explicit Tet4 mesh contract for CalculiX FEA.
+    mesh: Optional[dict] = None
+    timeout_seconds: int = 120
 
 class UsdExportRequest(BaseModel):
     scene_json: str
@@ -278,7 +282,74 @@ async def run_simulation(request: SimulationRequest):
 
 @app.post("/simulation/fea/run")
 async def run_fea(request: FEARequest):
-    """Validated 1D structural idealizations only; unmapped 3D FEA returns explicit HTTP 422/501."""
+    """Run CalculiX on an explicit Tet4 mesh or Plan 04 validated 1D structural idealizations.
+
+    Unmapped legacy component requests without a Tet4 mesh or explicit idealization
+    return HTTP 422 rather than silently fabricating 3D results.
+    """
+    if request.mesh is not None or request.idealization == "calculix_beam_proxy":
+        try:
+            from .calculix_fea import (
+                CalculiXRunError,
+                CalculiXUnavailable,
+                FEAInputError,
+                build_cantilever_beam_proxy,
+                run_calculix,
+                validate_static_model,
+            )
+        except ImportError:
+            from calculix_fea import (
+                CalculiXRunError,
+                CalculiXUnavailable,
+                FEAInputError,
+                build_cantilever_beam_proxy,
+                run_calculix,
+                validate_static_model,
+            )
+
+        mesh_source = "client_mesh"
+        poissons = request.poissons_ratio if request.poissons_ratio is not None else request.poisson_ratio
+        revision = request.source_revision or f"component-{request.component_id}:unversioned"
+        try:
+            mesh_payload = request.mesh
+            if mesh_payload is None:
+                mesh_payload = build_cantilever_beam_proxy(
+                    request.force_n, request.area_m2, request.thickness_m
+                )
+                mesh_source = "rectangular_beam_proxy"
+            model = validate_static_model({
+                **mesh_payload,
+                "youngs_modulus_pa": request.youngs_modulus_pa,
+                "poissons_ratio": poissons,
+                "yield_strength_pa": request.yield_strength_pa,
+                "density_kg_m3": request.density_kg_m3,
+            })
+            results = await run_in_threadpool(run_calculix, model, request.timeout_seconds)
+        except FEAInputError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+        except CalculiXUnavailable as exc:
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        except CalculiXRunError as exc:
+            raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+        logger.info(
+            "[FEA] component=%s source=%s nodes=%d elements=%d max_stress=%.2f Pa displacement=%.6g m",
+            request.component_id, mesh_source, len(model.nodes), len(model.elements),
+            results["max_stress_pa"], results["max_displacement_m"],
+        )
+        return {
+            "status": "success",
+            "engine_used": "CalculiX",
+            "component_id": request.component_id,
+            "mesh_source": mesh_source,
+            "source_revision": revision,
+            "node_positions_m": model.nodes,
+            "elements": model.elements,
+            "exceeds_yield": results["stress_ratio"] > 1.0,
+            "units": {"max_stress_pa": "Pa", "max_displacement_m": "m", "stress_ratio": "-"},
+            **results,
+        }
+
     try:
         if not math.isfinite(request.force_n):
             raise SolverError(FailureCode.INVALID_INPUT, "force_n must be finite", field="force_n")
@@ -294,10 +365,9 @@ async def run_fea(request: FEARequest):
         if ideal is None:
             raise SolverError(
                 FailureCode.INVALID_INPUT,
-                "3D FEA of component_id requires verified mesh/BC/material mapping from actual project "
-                "geometry (CalculiX adapter not yet validated, Plan 04 WP7). The former 1-element C3D8 "
-                "compression mesh paired with a bending formula and clamped utilization ratio has been removed. "
-                "Supply idealization='cantilever_beam' (length_m, width_m, height_m) or 'axial_bar' (length_m, area_m2).",
+                "3D FEA of component_id requires an explicit Tet4 'mesh' payload or verified 1D "
+                "idealization ('cantilever_beam', 'cantilever_beam_fe', 'axial_bar', or explicit "
+                "'calculix_beam_proxy'). Unmapped scalar requests are rejected.",
             )
         if ideal in ("cantilever_beam", "cantilever_beam_fe"):
             dims = {
@@ -314,9 +384,10 @@ async def run_fea(request: FEARequest):
             tip_force = -abs(request.force_n)
             assumptions.append("force_n magnitude applied as downward tip point load (-Y) at x=L; clamped at x=0")
             solver_id = "beam.cantilever.fe_static" if ideal == "cantilever_beam_fe" else "beam.cantilever.analytic"
+            poissons = request.poissons_ratio if request.poissons_ratio is not None else request.poisson_ratio
             inp = {
                 "length": length, "width": width, "height": height,
-                "youngs_modulus": E, "poisson_ratio": request.poisson_ratio, "tip_force": tip_force,
+                "youngs_modulus": E, "poisson_ratio": poissons, "tip_force": tip_force,
             }
             if ideal == "cantilever_beam_fe":
                 inp["element_count"] = request.element_count
@@ -372,7 +443,7 @@ async def run_fea(request: FEARequest):
                 "assumptions": ["Uniform axial stress F/A", "Linear elastic Hookean bar F*L/(E*A)"] + assumptions,
                 "warnings": warnings,
             }
-        raise SolverError(FailureCode.UNSUPPORTED_CAPABILITY, f"Unknown idealization {ideal!r} (use cantilever_beam | cantilever_beam_fe | axial_bar)")
+        raise SolverError(FailureCode.UNSUPPORTED_CAPABILITY, f"Unknown idealization {ideal!r} (use cantilever_beam | cantilever_beam_fe | axial_bar | calculix_beam_proxy)")
     except SolverError as exc:
         _raise_solver_http(exc)
 
