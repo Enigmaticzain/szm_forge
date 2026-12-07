@@ -206,3 +206,13 @@ it('keeps the latest structural result when solves finish out of order and disca
     solver.mockRestore();
   }
 });
+
+it('hydrates authored state without publishing legacy solver rows as current', () => {
+  persistProject({
+    project: null, members: [], bodyParts: [extrudedPart], bodyJoints: [], customMaterials: [],
+    parts: [{ name: 'cached', status: 'SAFE', stress_MPa: 1, yield_MPa: 250, stressRatio: 0.004 }],
+  });
+  const { result } = renderHook(useProject, { wrapper: ProjectProvider });
+  expect(result.current.bodyParts[0].id).toBe(extrudedPart.id);
+  expect(result.current.parts).toEqual([]);
+});
