@@ -23,7 +23,7 @@ jobs:
       - name: Install base + group 2
         run: |
           PYTHONPATH=. pip install -r ai_service/requirements/base.txt
-          PYTHONPATH=. pip install build123d trimesh shapely numpy-stl ezdxf scipy numpy fastapi uvicorn pydantic
+          PYTHONPATH=. pip install build123d trimesh shapely numpy-stl ezdxf scipy numpy fastapi uvicorn pydantic requests httpx
       - name: Verify stack group 2
         run: PYTHONPATH=. python3 scripts/verify_stack.py --group 2 --json
       - name: Run tests
