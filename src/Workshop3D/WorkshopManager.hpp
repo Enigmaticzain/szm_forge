@@ -1,6 +1,7 @@
 #pragma once
 
 #include "AssemblyManager.hpp"
+#include "WorkshopSceneSync.hpp"
 #include "CADImporter.hpp"
 #include "Graphics/Heatmap.hpp"
 #include "PartLibrary.hpp"
@@ -38,6 +39,10 @@ namespace SZM::Workshop3D {
         std::shared_ptr<Assembly> GetActiveAssembly() { return m_AssemblyManager.GetActiveAssembly(); }
         std::shared_ptr<const Assembly> GetActiveAssembly() const { return m_AssemblyManager.GetActiveAssembly(); }
 
+        void RequestFrameSelection() { m_FrameSelectionPending = true; }
+        bool ConsumeFrameSelectionRequest() { const bool pending = m_FrameSelectionPending; m_FrameSelectionPending = false; return pending; }
+        void SyncScene();
+        SceneGraph::Entity GetSceneEntityForInstance(uint32_t id) const { return m_SceneSync.EntityFor(id); }
         void RenderActiveAssembly();
         void UpdateVisualization(const std::string& data, Graphics::Heatmap::Mode mode);
         Graphics::Heatmap::Mode GetVisualizationMode() const { return m_VisualizationMode; }
@@ -80,10 +85,12 @@ namespace SZM::Workshop3D {
         static float MaterialYieldStrength(const std::string& materialName);
         static float MaterialThermalConductivity(const std::string& materialName);
 
+        WorkshopSceneSync m_SceneSync;
         PartLibrary m_PartLibrary;
         AssemblyManager m_AssemblyManager;
         SimulationEngine* m_Simulation = nullptr;
         bool m_IsInitialized = false;
+        bool m_FrameSelectionPending = false;
         std::string m_Code8Directory;
         Graphics::Heatmap::Mode m_VisualizationMode = Graphics::Heatmap::Mode::Stress;
 

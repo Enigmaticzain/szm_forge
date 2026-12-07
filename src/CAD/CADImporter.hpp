@@ -4,6 +4,7 @@
 #include <vector>
 #include <memory>
 #include <cstdint>
+#include "CADIntegration.hpp"
 
 namespace SZM::CAD {
 
@@ -36,6 +37,7 @@ namespace SZM::CAD {
             uint32_t assemblyCount = 0;
             std::string errorMessage;
             float importTimeMs = 0.0f;
+            CADMesh mesh; // positions in metres, normals and triangle indices
         };
 
         CADImporter() = default;

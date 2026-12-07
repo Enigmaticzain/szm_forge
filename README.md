@@ -62,6 +62,8 @@ Dev UI only: `cd "new ui" && npm run dev` → http://localhost:3000
 Legacy ImGui workshop fallback: `SZM_NATIVE_WORKSHOP_UI=1 ./build/SZM_Forge`  
 Older UI snapshots: see [old_versions/README.md](old_versions/README.md)
 
+For the local OpenCascade bridge, native CAD import and boolean API, see [CAD bridge setup](docs/CAD_BRIDGE.md).
+
 ## Project Structure
 
 ```

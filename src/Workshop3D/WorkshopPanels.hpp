@@ -21,6 +21,7 @@ namespace SZM::Workshop3D {
 
         char m_SearchFilter[128] = "";
         char m_ImportPath[256] = "";
+        std::string m_ImportStatus;
     };
 
     class PartEditorPanel : public IPanel {
