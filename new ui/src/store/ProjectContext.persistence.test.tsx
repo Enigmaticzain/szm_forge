@@ -216,3 +216,18 @@ it('hydrates authored state without publishing legacy solver rows as current', (
   expect(result.current.bodyParts[0].id).toBe(extrudedPart.id);
   expect(result.current.parts).toEqual([]);
 });
+
+it('requires permission, refuses stale box previews and validates committed dimensions', () => {
+  const { result } = renderHook(useProject, { wrapper: ProjectProvider });
+  const box = { xMm: 100, yMm: 50, zMm: 20 };
+  const before = result.current.readEngineeringSnapshot();
+  expect(() => result.current.applyEngineeringBox(box, before, false)).toThrow(/confirmation/);
+  expect(() => result.current.applyEngineeringBox({ ...box, xMm: 0 }, before, true)).toThrow(/dimensions/);
+  act(() => result.current.applyEngineeringBox(box, before, true));
+  expect(result.current.bodyParts).toHaveLength(1);
+  expect(result.current.bodyParts[0].size).toEqual({ x: 100, y: 50, z: 20 });
+  expect(() => result.current.applyEngineeringBox(box, before, true)).toThrow(/changed/);
+  const id = result.current.bodyParts[0].id;
+  act(() => result.current.undoEngineeringBox(id));
+  expect(result.current.bodyParts).toEqual([]);
+});

@@ -1,3 +1,4 @@
+import { GroundedEngineeringPanel } from './components/GroundedEngineeringPanel';
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
@@ -40,7 +41,6 @@ import { tooltips } from './data/tooltips';
 import { useAuth } from './store/AuthContext';
 import { LoginScreen } from './components/LoginScreen';
 import { KnowledgeWorkspace } from './components/KnowledgeWorkspace';
-import { ActionObserver } from './components/ActionObserver';
 import { RoboticsWorkspace } from './components/RoboticsWorkspace';
 
 const ModernApp: React.FC = () => {
@@ -457,7 +457,7 @@ const ModernApp: React.FC = () => {
         return (
           <WorkspaceLayout
             showLeft={false}
-            center={<TextToCADPanel />}
+            center={<div className="h-full overflow-auto"><GroundedEngineeringPanel /><TextToCADPanel /></div>}
             showRight={false}
           />
         );
@@ -549,7 +549,6 @@ const ModernApp: React.FC = () => {
 
   return (
     <div className="w-full h-full flex flex-col bg-forge-black overflow-hidden">
-      <ActionObserver />
       <TopCommandBar
         workspace={store.workspace}
         setWorkspace={store.setWorkspace}

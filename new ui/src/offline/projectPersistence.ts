@@ -96,7 +96,7 @@ function toAttributeGeometryJson(geo: THREE.BufferGeometry): Record<string, unkn
   if (!geo.getAttribute('position')) throw new Error('Geometry has no positions.');
   if (geo.index) plain.setIndex(geo.index);
   for (const group of geo.groups) plain.addGroup(group.start, group.count, group.materialIndex);
-  return plain.toJSON() as unknown as Record<string, unknown>;
+  return { ...plain.toJSON(), uuid: geo.uuid } as unknown as Record<string, unknown>;
 }
 
 function serializeSceneObject(

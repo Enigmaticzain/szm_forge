@@ -1,3 +1,4 @@
+import { isBoxSpec, type BoxSpec } from '../engineering/groundedTools';
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import {
   clearPersistedProject,
@@ -90,6 +91,9 @@ interface ProjectContextValue {
   measureLimits: () => Promise<void>;
   improveWithAI: () => Promise<void>;
   previewLoad: (loadKg: number) => void;
+  readEngineeringSnapshot: () => string;
+  applyEngineeringBox: (box: BoxSpec, expected: string, approved: boolean) => string;
+  undoEngineeringBox: (id: string) => void;
   exportProjectFile: () => string;
   openProjectFile: (raw: string) => void;
   customMaterials: CustomMaterial[];
@@ -258,6 +262,50 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     project, members, bodyParts, bodyJoints, parts: [], customMaterials,
   }), [project, members, bodyParts, bodyJoints, customMaterials]);
 
+  const engineeringEpoch = useRef(0);
+  const readEngineeringSnapshot = useCallback(() => {
+    const document = JSON.parse(exportProjectFile());
+    delete document.savedAt;
+    document.sessionEpoch = engineeringEpoch.current;
+    return JSON.stringify(document);
+  }, [exportProjectFile]);
+
+  const latestEngineeringSnapshot = useRef(readEngineeringSnapshot);
+  latestEngineeringSnapshot.current = readEngineeringSnapshot;
+  const claimedSnapshot = useRef<string | null>(null);
+  const lastEngineeringInsertion = useRef<{ id: string; before: string; part: SceneObject } | null>(null);
+  const applyEngineeringBox = useCallback((box: BoxSpec, expected: string, approved: boolean) => {
+    if (!approved) throw new Error('User confirmation is required.');
+    if (!isBoxSpec(box)) throw new Error('Invalid box dimensions in mm.');
+    const current = latestEngineeringSnapshot.current();
+    if (expected !== current || claimedSnapshot.current === current) {
+      throw new Error('Project changed. Preview the operation again.');
+    }
+    const id = crypto.randomUUID();
+    claimedSnapshot.current = current;
+    const part: SceneObject = {
+      id, name: 'Box', type: 'box', position: { x: 0, y: 0, z: 0 },
+      size: { x: box.xMm, y: box.yMm, z: box.zMm },
+    };
+    lastEngineeringInsertion.current = { id, before: current, part };
+    setBodyParts(previous => [...previous, part]);
+    return id;
+  }, []);
+
+  const undoEngineeringBox = useCallback((id: string) => {
+    const insertion = lastEngineeringInsertion.current;
+    const current = JSON.parse(latestEngineeringSnapshot.current());
+    const part = current.bodyParts.find((row: SceneObject) => row.id === id);
+    current.bodyParts = current.bodyParts.filter((row: SceneObject) => row.id !== id);
+    if (!insertion || insertion.id !== id || JSON.stringify(part) !== JSON.stringify(insertion.part)
+      || JSON.stringify(current) !== insertion.before) {
+      throw new Error('Project changed. Undo is unavailable for this insertion.');
+    }
+    lastEngineeringInsertion.current = null;
+    engineeringEpoch.current++;
+    setBodyParts(previous => previous.filter(row => row.id !== id));
+  }, []);
+
   const invalidateStructuralResults = useCallback(() => {
     const revision = ++structuralRevision.current;
     setParts([]);
@@ -269,6 +317,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const openProjectFile = useCallback((raw: string) => {
     if (operationLoading.current || activeSolves.current) throw new Error('Wait for the active project operation to finish.');
     const data = restoreProjectFile(raw);
+    engineeringEpoch.current++;
     if (persistTimer.current) clearTimeout(persistTimer.current);
     setProject(data.project);
     setMembers(data.members);
@@ -327,6 +376,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setError(null);
       if (persistTimer.current) clearTimeout(persistTimer.current);
       clearPersistedProject();
+      engineeringEpoch.current++;
       invalidateStructuralResults();
       setBodyParts([]);
       setBodyJoints([]);
@@ -651,6 +701,9 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
         measureLimits,
         improveWithAI,
         previewLoad,
+        readEngineeringSnapshot,
+        applyEngineeringBox,
+        undoEngineeringBox,
         exportProjectFile,
         openProjectFile,
         customMaterials,

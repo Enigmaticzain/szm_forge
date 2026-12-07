@@ -1,10 +1,11 @@
+import { GroundedEngineeringPanel } from './GroundedEngineeringPanel';
 import React, { useState, useEffect } from 'react';
 import { aiInsights as sampleInsights } from '../data/mockData';
 import {
   Brain, Cpu, Activity, Target, Lightbulb,
   AlertTriangle, CheckCircle, Info, XCircle,
-  TrendingUp, Shield,
-  ChevronRight, Eye, EyeOff
+  Shield,
+  ChevronRight
 } from 'lucide-react';
 import { AIChatBot } from './AIChatBot';
 import { Resizer } from './Resizer';
@@ -51,9 +52,6 @@ export const AIWorkspace: React.FC = () => {
   const [isGeneratingML, setIsGeneratingML] = useState(false);
   const [isLearningML, setIsLearningML] = useState(false);
 
-  const [observationActive, setObservationActive] = useState(false);
-  const [obsStats, setObsStats] = useState({ total_actions: 0, total_patterns: 0 });
-
   const [showSampleInsights, setShowSampleInsights] = useState(false);
   const [reasoning, setReasoning] = useState<null | { prompt: string; answer: string }>(null);
   const [reasoningBusy, setReasoningBusy] = useState<string | null>(null);
@@ -68,7 +66,7 @@ export const AIWorkspace: React.FC = () => {
   useEffect(() => {
     const interval = setInterval(() => {
       setPulseVals(prev => {
-        const next = [...prev, agentActive ? 30 + Math.random() * 70 : 2];
+        const next = [...prev, agentActive ? 100 : 0];
         if (next.length > 40) next.shift();
         return next;
       });
@@ -94,7 +92,7 @@ export const AIWorkspace: React.FC = () => {
               ...newAgents[0],
               status: activeTask === 'Idle' ? 'idle' : 'active',
               task: activeTask,
-              cpu: activeTask === 'Idle' ? 0 : 85 + Math.random() * 10,
+              cpu: activeTask === 'Idle' ? 0 : 0,
             };
             return newAgents;
           });
@@ -108,44 +106,6 @@ export const AIWorkspace: React.FC = () => {
     const interval = setInterval(pollStatus, 1500);
     return () => clearInterval(interval);
   }, [backend.remoteEnabled]);
-
-  // Poll observation stats (backend feature — only when linked and active)
-  useEffect(() => {
-    let interval: NodeJS.Timeout | undefined;
-    if (observationActive && backendLinked) {
-      interval = setInterval(async () => {
-        try {
-          const res = await fetch(`${getApiBaseUrl()}/api/ai/observe/stats`);
-          if (res.ok) {
-            const data = await res.json();
-            setObsStats({
-              total_actions: data.total_actions || 0,
-              total_patterns: data.total_patterns_learned || 0
-            });
-          }
-        } catch { /* backend stats optional */ }
-      }, 1000);
-    }
-    return () => { if (interval) clearInterval(interval); };
-  }, [observationActive, backendLinked]);
-
-  const toggleObservation = async () => {
-    if (!backendLinked) {
-      store.showToast('Passive observation requires the optional Python backend — currently unavailable.');
-      return;
-    }
-    try {
-      const endpoint = observationActive ? 'stop' : 'start';
-      const response = await fetch(`${getApiBaseUrl()}/api/ai/observe/${endpoint}`, { method: 'POST' });
-      if (!response.ok) {
-        store.showToast(`Observation unavailable (HTTP ${response.status}).`);
-        return;
-      }
-      setObservationActive(!observationActive);
-    } catch (e) {
-      store.showToast(`Observation toggle failed: ${e instanceof Error ? e.message : String(e)}`);
-    }
-  };
 
   const startBatchSimulation = async () => {
     try {
@@ -214,7 +174,7 @@ export const AIWorkspace: React.FC = () => {
           <Brain size={14} className="text-forge-purple" />
           <div>
             <div className="text-[10px] font-bold tracking-widest text-forge-purple">AI ENGINEERING INTELLIGENCE</div>
-            <div className="text-[8px] font-mono text-forge-text-muted">AUTONOMOUS AGENTS • OPTIMIZATION • DIAGNOSTICS • PREDICTIONS</div>
+            <div className="text-[8px] font-mono text-forge-text-muted">PROJECT TOOLS AND OPTIONAL MODEL SERVICES</div>
           </div>
         </div>
         <div className="ml-auto flex items-center gap-4">
@@ -300,19 +260,6 @@ export const AIWorkspace: React.FC = () => {
           </div>
 
           <div className="mt-auto pt-4 space-y-2">
-             <div className="p-3 rounded border border-forge-border bg-forge-dark">
-                <div className="flex items-center justify-between mb-2">
-                  <div className="text-[9px] font-semibold text-forge-text-dim">PASSIVE OBSERVATION</div>
-                  <button onClick={toggleObservation} className={`p-1 rounded ${observationActive ? 'bg-forge-green/20 text-forge-green' : 'bg-forge-surface text-forge-text-muted'}`}>
-                    {observationActive ? <Eye size={12} /> : <EyeOff size={12} />}
-                  </button>
-                </div>
-                <div className="flex justify-between text-[10px] font-mono">
-                  <span className="text-forge-text-muted">ACTIONS: <span className="text-forge-accent">{obsStats.total_actions}</span></span>
-                  <span className="text-forge-text-muted">PATTERNS: <span className="text-forge-purple">{obsStats.total_patterns}</span></span>
-                </div>
-             </div>
-
              <div className="p-3 rounded border border-forge-border bg-forge-dark mt-2">
                 <div className="text-[9px] font-semibold text-forge-text-dim mb-1">BATCH SIMULATOR</div>
                 <div className="text-[10px] text-forge-accent font-mono truncate">{batchStatus}</div>
@@ -339,6 +286,7 @@ export const AIWorkspace: React.FC = () => {
 
         {/* Center - Insights & Optimization */}
         <div className="flex-1 overflow-y-auto p-4 space-y-4 min-w-0">
+          <GroundedEngineeringPanel />
           <div className="p-4 rounded-lg border border-forge-border bg-forge-panel">
             <div className="flex items-center gap-2 mb-3">
               <Brain size={12} className="text-forge-accent" />
@@ -388,7 +336,7 @@ export const AIWorkspace: React.FC = () => {
               <div className="flex items-center gap-2 mb-3">
                 <Brain size={12} className="text-forge-purple" />
                 <span className="text-[10px] font-semibold tracking-widest text-forge-purple">GENERATED C++ MACHINE CODE</span>
-                <span className="text-[8px] font-mono text-forge-text-muted ml-auto">Confidence: {(mlOutput[0].confidence * 100).toFixed(0)}%</span>
+                <span className="text-[8px] font-mono text-forge-text-muted ml-auto">Unverified source preview · heuristic score {mlOutput[0].confidence.toFixed(2)}</span>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="flex flex-col">
@@ -485,7 +433,7 @@ export const AIWorkspace: React.FC = () => {
                           </span>
                         </div>
                         <p className="text-[9px] text-forge-text-dim leading-relaxed mb-2">{insight.description}</p>
-                        <span className="text-[8px] font-mono text-forge-purple">Confidence: {Math.round(insight.confidence)}%</span>
+                        <span className="text-[8px] font-mono text-forge-purple">Heuristic score {Math.round(insight.confidence)}</span>
                       </div>
                     </div>
                   </div>
@@ -527,7 +475,7 @@ export const AIWorkspace: React.FC = () => {
                           <p className="text-[9px] text-forge-text-dim leading-relaxed mb-2">{insight.description}</p>
                           <div className="flex items-center gap-4">
                             <span className="text-[8px] font-mono text-forge-text-muted">{insight.timestamp}</span>
-                            <span className="text-[8px] font-mono text-forge-purple">Confidence: {insight.confidence}%</span>
+                            <span className="text-[8px] font-mono text-forge-purple">Sample score {insight.confidence}</span>
                           </div>
                         </div>
                       </div>
@@ -539,25 +487,7 @@ export const AIWorkspace: React.FC = () => {
           </div>
 
           {/* Session Counters — real values only, "—" when unavailable */}
-          <div className="grid grid-cols-4 gap-3">
-            <div className="p-3 rounded-lg border border-forge-border/50 bg-forge-surface/20">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[8px] font-mono tracking-wider text-forge-text-muted">OBSERVED ACTIONS</span>
-                <Activity size={14} className="text-forge-accent" />
-              </div>
-              <div className="text-[18px] font-bold font-mono text-forge-accent">
-                {observationActive ? obsStats.total_actions : '—'}
-              </div>
-            </div>
-            <div className="p-3 rounded-lg border border-forge-border/50 bg-forge-surface/20">
-              <div className="flex items-center justify-between mb-2">
-                <span className="text-[8px] font-mono tracking-wider text-forge-text-muted">PATTERNS LEARNED</span>
-                <TrendingUp size={14} className="text-forge-purple" />
-              </div>
-              <div className="text-[18px] font-bold font-mono text-forge-purple">
-                {observationActive ? obsStats.total_patterns : '—'}
-              </div>
-            </div>
+          <div className="grid grid-cols-2 gap-3">
             <div className="p-3 rounded-lg border border-forge-border/50 bg-forge-surface/20">
               <div className="flex items-center justify-between mb-2">
                 <span className="text-[8px] font-mono tracking-wider text-forge-text-muted">MACHINES GENERATED</span>
