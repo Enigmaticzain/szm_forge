@@ -1,6 +1,11 @@
 name: Optional external solver verification
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/external-solver-verification.yml"
+      - "scripts/verify_external_solvers.py"
+      - "tests/external_solvers/**"
 
 permissions:
   contents: read
