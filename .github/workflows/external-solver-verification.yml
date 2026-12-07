@@ -20,8 +20,13 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y gmsh calculix-ccx ngspice
-          dpkg-query -W gmsh calculix-ccx ngspice
+          dpkg-query -W gmsh calculix-ccx ngspice | tee packages.txt
+          echo "::notice title=Solver package versions::$(tr '\n' ';' < packages.txt)"
       - name: Parser and negative controls
         run: python3 -m unittest discover -s tests/external_solvers -p 'test_*.py' -v
       - name: Run real external cases
-        run: python3 scripts/verify_external_solvers.py --require-all
+        run: |
+          set -o pipefail
+          /usr/bin/time -v -o resource-usage.txt python3 scripts/verify_external_solvers.py --require-all | tee results.json
+          echo "::notice title=Solver results::$(python3 -c 'import json; print(json.dumps(json.load(open("results.json")), separators=(",", ":")))')"
+          echo "::notice title=Resource usage::$(grep -E 'Maximum resident set size|Elapsed \(wall clock\)' resource-usage.txt | tr '\n' ';')"
