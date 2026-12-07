@@ -93,8 +93,8 @@ function fmt(n: number): string {
   return Number.isFinite(v) ? String(v) : '0';
 }
 
-function vec3(attr: THREE.TypedArray, i: number): string {
-  return `(${fmt(Number(attr[i * 3]))}, ${fmt(Number(attr[i * 3 + 1]))}, ${fmt(Number(attr[i * 3 + 2]))})`;
+function vec3(attr: THREE.TypedArray, i: number, scale = 1): string {
+  return `(${fmt(Number(attr[i * 3]) * scale)}, ${fmt(Number(attr[i * 3 + 1]) * scale)}, ${fmt(Number(attr[i * 3 + 2]) * scale)})`;
 }
 
 export function sceneToUsda(
@@ -127,6 +127,7 @@ export function sceneToUsda(
 
   parts.forEach((part, i) => {
     const primName = sanitizePrimName(part.name, `Part_${i + 1}`, usedNames);
+    const scale = part.lengthUnit === 'mm' ? 0.001 / metersPerUnit : 1;
     const geometry = partToGeometry(part);
     let arrays: MeshArrays;
     try {
@@ -145,7 +146,7 @@ export function sceneToUsda(
     const faceCounts = new Array<string>(triCount).fill('3').join(', ');
     const faceIndices = Array.from(arrays.indices).join(', ');
     const points: string[] = [];
-    for (let v = 0; v < arrays.positions.length / 3; v++) points.push(vec3(arrays.positions, v));
+    for (let v = 0; v < arrays.positions.length / 3; v++) points.push(vec3(arrays.positions, v, scale));
     const normals: string[] = [];
     if (arrays.normals) {
       for (let v = 0; v < arrays.normals.length / 3; v++) normals.push(vec3(arrays.normals, v));
@@ -157,7 +158,7 @@ export function sceneToUsda(
       `        doc = "type=${part.type}${part.materialId ? ` material=${part.materialId}` : ''}"`,
       '    )',
       '    {',
-      `        float3 xformOp:translate = (${fmt(part.position.x)}, ${fmt(part.position.y)}, ${fmt(part.position.z)})`,
+      `        float3 xformOp:translate = (${fmt(part.position.x * scale)}, ${fmt(part.position.y * scale)}, ${fmt(part.position.z * scale)})`,
       '        uniform token[] xformOpOrder = ["xformOp:translate"]',
       '',
       '        def Mesh "Geom"',
@@ -168,7 +169,7 @@ export function sceneToUsda(
       ...(arrays.normals
         ? [`            normal3f[] normals = [${normals.join(', ')}] (`, '                interpolation = "vertex"', '            )']
         : []),
-      `            float3[] extent = [(${arrays.extentMin.map(fmt).join(', ')}), (${arrays.extentMax.map(fmt).join(', ')})]`,
+      `            float3[] extent = [(${arrays.extentMin.map(n => fmt(n * scale)).join(', ')}), (${arrays.extentMax.map(n => fmt(n * scale)).join(', ')})]`,
       '        }',
       '    }',
       '',

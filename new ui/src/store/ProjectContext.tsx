@@ -286,6 +286,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const part: SceneObject = {
       id, name: 'Box', type: 'box', position: { x: 0, y: 0, z: 0 },
       size: { x: box.xMm, y: box.yMm, z: box.zMm },
+      lengthUnit: 'mm',
     };
     lastEngineeringInsertion.current = { id, before: current, part };
     setBodyParts(previous => [...previous, part]);

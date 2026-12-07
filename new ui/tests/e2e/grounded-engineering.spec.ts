@@ -18,8 +18,11 @@ test('previews and confirms a typed CAD primitive through the saved project', as
   await page.getByRole('button', { name: 'Save project file' }).click();
   const doc = JSON.parse((await readFile(await (await download).path())).toString());
   expect(doc.bodyParts).toHaveLength(1);
-  expect(doc.bodyParts[0]).toMatchObject({ id: expect.any(String), type: 'box', size: { x: 100, y: 50, z: 20 } });
+  expect(doc.bodyParts[0]).toMatchObject({ id: expect.any(String), type: 'box', lengthUnit: 'mm', size: { x: 100, y: 50, z: 20 } });
   expect(doc.parts).toEqual([]);
+  const exportDownload = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'EXPORT USD' }).click();
+  await (await exportDownload).saveAs(testInfo.outputPath('grounded-box.usda'));
   await panel.getByRole('button', { name: 'Undo box insertion' }).click();
   await expect(panel.getByRole('status')).toHaveText('Box insertion undone.');
   await panel.getByRole('textbox').fill('Inspect project');

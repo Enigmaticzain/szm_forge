@@ -55,6 +55,7 @@ export interface SceneObject {
   bendAxis?: 'x' | 'y' | 'z';
   customGeometry?: THREE.BufferGeometry; // For storing CSG/deformed results
   materialId?: string;
+  lengthUnit?: 'mm';
 }
 
 interface GeometrySize {
