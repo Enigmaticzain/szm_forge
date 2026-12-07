@@ -1,37 +1,34 @@
 #!/usr/bin/env python3
 """
-Simulation Integration Layer for SZM Forge
-Connects CAD, FEA, CFD, and other solvers to the AI reasoning system
+Simulation Integration Layer for SZM Forge (Plan 04 WP1/WP7/WP8 contained).
 
-Supports:
-- Structural Analysis (FEA: stress, deflection, frequency)
-- Thermal Analysis (heat flow, temperature distribution)
-- Fluid Dynamics (CFD: flow patterns, pressure)
-- Multi-physics coupling
-- Optimization feedback loops
+Connects validated 1D reference solvers (`solvers` package) and reports external
+3D solver availability honestly:
+- Validated 1D paths (`cantilever_beam`, `axial_bar`, `conduction_1d_slab`,
+  `circular_pipe`) execute through `solvers.get_default_registry()` with SI
+  normalization, conservation checks, provenance and justified warnings.
+- 3D FEA / 3D thermal / 3D CFD without a verified mesh-BC-material adapter return
+  `success=False, converged=False` with an explicit `error_code`. Zero fabricated
+  deflections, frequencies, mesh counts, default table legs, or pressure drops.
+- Legacy display fields (`max_stress` [MPa], `max_deflection` [mm]) are paired
+  with an explicit `units` map AND canonical `si_outputs` [Pa, m, K, Pa, m^3/s, Hz].
 """
 
-import logging
 import json
-import re
-import shutil
-import tempfile
-from typing import Dict, List, Optional, Any, Callable
-from dataclasses import dataclass, field
-from enum import Enum
-from datetime import datetime
-import subprocess
+import logging
+import math
 import os
-import requests
+import shutil
+import urllib.error
+import urllib.request
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from enum import Enum
+from typing import Any, Dict, List, Optional
+
+from solvers import FailureCode, SolverError, get_default_registry
 
 logger = logging.getLogger(__name__)
-
-_HAS_SFEPY = False
-try:
-    import sfepy
-    _HAS_SFEPY = True
-except ImportError:
-    sfepy = None
 
 
 class SimulationType(Enum):
@@ -55,11 +52,12 @@ class SolverType(Enum):
     ANSYS = "ansys"
     COMSOL = "comsol"
     SZM_CPP_ENGINE = "szm_cpp_engine"
+    PLAN04_REFERENCE = "plan04_reference"
 
 
 @dataclass
 class SimulationInputs:
-    """Inputs for a simulation"""
+    """Inputs for a simulation (legacy adapter boundary; SI preferred via explicit *_pa/*_m keys)."""
     component_name: str
     geometry_file: str  # CAD file path
     material: str
@@ -74,75 +72,146 @@ class SimulationInputs:
 
 @dataclass
 class SimulationOutputs:
-    """Results from simulation"""
+    """Results from simulation.
+
+    Legacy scalar units (declared in `units`): max_stress [MPa], max_deflection [mm],
+    max_temperature [K], pressure_drop [Pa], flow_rate [m^3/s], first_natural_frequency [Hz].
+    `si_outputs` always holds canonical SI values [Pa, m, K, Pa, m^3/s, Hz].
+    On any failure (`success=False`), numeric outputs remain 0.0 and are NOT valid data.
+    """
     component_name: str
     simulation_type: SimulationType
     solver: SolverType
-    
-    # Results
+
+    # Results (legacy display units: MPa / mm; see `si_outputs` for Pa / m)
     max_stress: float = 0.0
     max_strain: float = 0.0
     max_deflection: float = 0.0
-    min_safety_factor: float = 1.0
+    min_safety_factor: float = 0.0  # 0.0 when unknown or failed (fail-closed; never default 1.0)
     first_natural_frequency: float = 0.0
     max_temperature: float = 0.0
     pressure_drop: float = 0.0
     flow_rate: float = 0.0
-    
+
     # Overall status
     converged: bool = False
     success: bool = False
     error_message: str = ""
-    
+    error_code: str = ""
+    model_scope: str = "unexecuted"
+
     # Raw data
     nodal_stresses: Optional[List[float]] = None
     nodal_displacements: Optional[List[float]] = None
     nodal_temperatures: Optional[List[float]] = None
-    
-    # Timing
+
+    # Timing & provenance
     mesh_elements: int = 0
     computation_time_seconds: float = 0.0
-    timestamp: str = field(default_factory=lambda: datetime.now().isoformat())
-    
-    def to_dict(self) -> Dict:
+    timestamp: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    validation_tier: int = 0
+    units: Dict[str, str] = field(
+        default_factory=lambda: {
+            "max_stress": "MPa",
+            "max_deflection": "mm",
+            "max_temperature": "K",
+            "pressure_drop": "Pa",
+            "flow_rate": "m^3/s",
+            "first_natural_frequency": "Hz",
+            "min_safety_factor": "-",
+        }
+    )
+    si_outputs: Dict[str, float] = field(default_factory=dict)
+    provenance: Optional[Dict[str, Any]] = None
+    assumptions: List[str] = field(default_factory=list)
+    warnings: List[str] = field(default_factory=list)
+    disclaimer: str = (
+        "Engineering estimate/reference solution only; does NOT certify structural safety, "
+        "code compliance, or fitness for service."
+    )
+
+    def to_dict(self) -> Dict[str, Any]:
         return {
+            "ok": self.success,
             "component": self.component_name,
             "simulation_type": self.simulation_type.value,
             "solver": self.solver.value,
+            "model_scope": self.model_scope,
             "max_stress": self.max_stress,
             "max_deflection": self.max_deflection,
             "min_safety_factor": self.min_safety_factor,
+            "max_temperature": self.max_temperature,
+            "pressure_drop": self.pressure_drop,
+            "flow_rate": self.flow_rate,
+            "first_natural_frequency": self.first_natural_frequency,
+            "units": dict(self.units),
+            "si_outputs": dict(self.si_outputs),
             "converged": self.converged,
             "success": self.success,
-            "computation_time": self.computation_time_seconds
+            "error_code": self.error_code or None,
+            "error_message": self.error_message or None,
+            "validation_tier": self.validation_tier,
+            "mesh_elements": self.mesh_elements,
+            "computation_time": self.computation_time_seconds,
+            "provenance": self.provenance,
+            "assumptions": list(self.assumptions),
+            "warnings": list(self.warnings),
+            "disclaimer": self.disclaimer,
         }
+
+
+def _positive(props: Dict[str, Any], keys: tuple[str, ...], label: str, *, scale: float = 1.0) -> float:
+    for k in keys:
+        if k in props and props[k] is not None:
+            val = float(props[k]) * scale
+            if not math.isfinite(val) or val <= 0.0:
+                raise SolverError(FailureCode.OUT_OF_RANGE, f"{label} ({k}) must be finite and > 0 (got {val})", field=k)
+            return val
+    raise SolverError(FailureCode.INVALID_INPUT, f"Missing required {label}; provide one of {list(keys)}", field=keys[0])
+
+
+def _modulus_pa(props: Dict[str, Any], base: str, *, required: bool = True) -> Optional[float]:
+    if f"{base}_pa" in props:
+        return _positive(props, (f"{base}_pa",), base)
+    if f"{base}_mpa" in props:
+        return _positive(props, (f"{base}_mpa",), base, scale=1e6)
+    if f"{base}_gpa" in props:
+        return _positive(props, (f"{base}_gpa",), base, scale=1e9)
+    if base in props and props[base] is not None:
+        raw = float(props[base])
+        if not math.isfinite(raw) or raw <= 0.0:
+            raise SolverError(FailureCode.OUT_OF_RANGE, f"{base} must be finite and > 0", field=base)
+        if raw < 1e7:
+            raise SolverError(
+                FailureCode.UNITS_MISMATCH,
+                f"Ambiguous {base}={raw!r}: looks like MPa rather than Pa. "
+                f"Pass {base}_pa or {base}_mpa explicitly to prevent unit errors.",
+                field=base,
+            )
+        return raw
+    if required:
+        raise SolverError(FailureCode.INVALID_INPUT, f"Missing {base}_pa (or {base}_mpa / {base}_gpa)", field=f"{base}_pa")
+    return None
 
 
 class SimulationEngine:
     """
-    Orchestrates simulations with various backends.
-    Provides unified interface to different solvers.
+    Orchestrates validated 1D reference simulations and reports external 3D solver status.
     """
 
     def __init__(self, solver_paths: Optional[Dict[SolverType, str]] = None):
-        """
-        Initialize simulation engine.
-        
-        Args:
-            solver_paths: Paths to solver executables
-        """
         self.solver_paths = solver_paths or self._detect_solvers()
         self.simulation_cache: Dict[str, SimulationOutputs] = {}
         self.available_solvers = self._detect_available_solvers()
-        logger.info(f"Simulation engine initialized with solvers: {self.available_solvers}")
+        self.cpp_base_url = os.environ.get("SZM_CPP_API_URL", "http://127.0.0.1:8000").rstrip("/")
+        logger.info(f"Simulation engine initialized; detected binaries: {self.available_solvers}")
 
     def _detect_solvers(self) -> Dict[SolverType, str]:
-        """Auto-detect installed solvers"""
         solvers: Dict[SolverType, str] = {}
         binary_map = {
             SolverType.CALCULIX: ["ccx", "ccx_2.20", "ccx_2.17", "calculix"],
             SolverType.CODE_ASTER: ["as_run"],
-            SolverType.OPENFOAM: ["simpleFoam", "blockMesh"],
+            SolverType.OPENFOAM: ["simpleFoam"],
             SolverType.ELMER: ["ElmerSolver"],
             SolverType.SU2: ["SU2_CFD"],
         }
@@ -152,539 +221,525 @@ class SimulationEngine:
                 if path:
                     solvers[solver] = path
                     break
-        if _HAS_SFEPY:
-            solvers[SolverType.FREECAD] = "sfepy"
         return solvers
 
     def _detect_available_solvers(self) -> List[str]:
-        """Get list of available solvers"""
-        solvers = [solver.value for solver in SolverType if solver in self.solver_paths]
-        if _HAS_SFEPY and "sfepy" not in solvers:
-            solvers.append("sfepy")
-        if SolverType.SZM_CPP_ENGINE.value not in solvers:
-            solvers.append(SolverType.SZM_CPP_ENGINE.value)
-        return solvers
+        # Only validated in-process reference solvers are guaranteed runnable today.
+        # External binaries detected on PATH are reported separately via `external_binaries_detected`.
+        return [SolverType.PLAN04_REFERENCE.value]
+
+    @property
+    def external_binaries_detected(self) -> Dict[str, str]:
+        return {s.value: p for s, p in self.solver_paths.items()}
+
+    @staticmethod
+    def _failure(
+        inputs: SimulationInputs,
+        sim_type: SimulationType,
+        solver: SolverType,
+        exc: SolverError,
+        *,
+        scope: str = "unexecuted",
+    ) -> SimulationOutputs:
+        return SimulationOutputs(
+            component_name=inputs.component_name,
+            simulation_type=sim_type,
+            solver=solver,
+            success=False,
+            converged=False,
+            error_code=exc.code.value,
+            error_message=exc.message,
+            model_scope=scope,
+        )
 
     def run_structural_with_fallback(self, inputs: SimulationInputs) -> SimulationOutputs:
-        """Route: calculix → code_aster → sfepy → analytical."""
-        chain = [SolverType.CALCULIX, SolverType.CODE_ASTER]
-        for solver in chain:
-            if solver.value in self.available_solvers or solver in self.solver_paths:
-                out = self.run_structural_analysis(inputs, solver=solver)
-                if out.success:
-                    return out
-        if _HAS_SFEPY:
-            return self._run_sfepy_analysis(inputs)
-        return self._run_generic_analysis(inputs)
+        """Run validated 1D idealization if explicitly specified; never fabricate 3D FEA."""
+        return self._run_validated_structural_1d(inputs)
 
     def run_structural_analysis(
         self,
         inputs: SimulationInputs,
-        solver: SolverType = SolverType.CODE_ASTER
+        solver: SolverType = SolverType.CODE_ASTER,
     ) -> SimulationOutputs:
-        """
-        Run structural (FEA) analysis.
-        
-        Computes: stress, strain, deflection, safety factors, natural frequencies
-        """
-        logger.info(f"Running structural analysis for {inputs.component_name}")
-        
-        outputs = SimulationOutputs(
-            component_name=inputs.component_name,
-            simulation_type=SimulationType.STRUCTURAL,
-            solver=solver
+        """Run structural analysis with explicit success/failure semantics (no forced success)."""
+        logger.info(f"Running structural analysis for {inputs.component_name} via {solver.value}")
+        if solver in (SolverType.PLAN04_REFERENCE, SolverType.FREECAD):
+            # FREECAD enum was historically (mis)used for SfePy; SfePy has no validated
+            # adapter here. Route explicit 1D idealizations only; otherwise fail clearly.
+            return self._run_validated_structural_1d(inputs)
+        if solver == SolverType.SZM_CPP_ENGINE:
+            return self._run_cpp_backend_analysis(inputs)
+        detected = self.solver_paths.get(solver)
+        detail = (
+            f"External binary detected at {detected}, but no validated mesh/BC/material adapter is bound to "
+            "project geometry yet (Plan 04 WP7)."
+            if detected
+            else f"External solver {solver.value} is not installed and no validated adapter is bound."
+        )
+        return self._failure(
+            inputs,
+            SimulationType.STRUCTURAL,
+            solver,
+            SolverError(
+                FailureCode.SOLVER_UNAVAILABLE,
+                f"3D structural FEA via {solver.value} is unavailable: {detail} "
+                "Former single-hex / hardcoded deflection & frequency placeholders have been removed. "
+                "Use run_structural_with_fallback() with parameters={'idealization': 'cantilever_beam' | 'axial_bar', ...} "
+                "for validated 1D analysis.",
+            ),
+            scope="3d_fea_unavailable",
         )
 
+    def _run_validated_structural_1d(self, inputs: SimulationInputs) -> SimulationOutputs:
+        params = inputs.parameters or {}
+        idealization = params.get("idealization")
         try:
-            # Check if solver is available
-            if solver not in self.available_solvers:
-                outputs.error_message = f"Solver {solver.value} not available"
-                logger.warning(outputs.error_message)
-                return outputs
+            if idealization == "cantilever_beam":
+                E = _modulus_pa(inputs.material_properties, "youngs_modulus")
+                nu = float(inputs.material_properties.get("poisson_ratio", 0.3))
+                yield_pa = _modulus_pa(inputs.material_properties, "yield_strength", required=False)
+                tip_force = float(inputs.loads.get("tip_force_n", -abs(float(inputs.loads.get("force", 0.0)))))
+                udl = float(inputs.loads.get("distributed_load_n_m", 0.0))
+                res = get_default_registry().solve_sync(
+                    "beam.cantilever.analytic",
+                    {
+                        "length": _positive(params, ("length_m", "length"), "beam length [m]"),
+                        "width": _positive(params, ("width_m", "width"), "beam width [m]"),
+                        "height": _positive(params, ("height_m", "height"), "beam height [m]"),
+                        "youngs_modulus": E,
+                        "poisson_ratio": nu,
+                        "tip_force": tip_force,
+                        "distributed_load": udl,
+                        "theory": params.get("theory", "euler_bernoulli"),
+                    },
+                    source_revision=str(params.get("source_revision", "standalone-simulation-integration")),
+                )
+                sigma_pa = float(res.outputs["max_bending_stress"])
+                delta_m = abs(float(res.outputs["tip_deflection"]))
+                sf = (yield_pa / sigma_pa) if (yield_pa and sigma_pa > 0.0) else 0.0
+                warnings = list(res.quality.warnings)
+                if not yield_pa:
+                    warnings.append("Yield strength not supplied: min_safety_factor=0.0 (unknown, fail-closed).")
+                else:
+                    warnings.append("Safety factor uses nominal root bending stress only (no Kt, fatigue, buckling or code factors).")
+                return SimulationOutputs(
+                    component_name=inputs.component_name,
+                    simulation_type=SimulationType.STRUCTURAL,
+                    solver=SolverType.PLAN04_REFERENCE,
+                    max_stress=sigma_pa / 1e6,
+                    max_strain=sigma_pa / E,
+                    max_deflection=delta_m * 1e3,
+                    min_safety_factor=sf,
+                    converged=res.quality.converged,
+                    success=True,
+                    model_scope="1d_euler_bernoulli_or_timoshenko_cantilever",
+                    nodal_displacements=list(res.fields["deflection_profile"].values),
+                    computation_time_seconds=res.wall_time_s or 0.0,
+                    validation_tier=res.validation_tier,
+                    si_outputs={"max_stress": sigma_pa, "max_deflection": delta_m, "max_strain": sigma_pa / E},
+                    provenance=res.provenance.to_dict(),
+                    assumptions=list(res.assumptions),
+                    warnings=warnings,
+                )
 
-            # For demo, return mock results
-            if solver == SolverType.SZM_CPP_ENGINE:
-                outputs = self._run_cpp_backend_analysis(inputs)
-            elif solver == SolverType.CODE_ASTER:
-                outputs = self._run_codeaster_analysis(inputs)
-            elif solver == SolverType.CALCULIX:
-                outputs = self._run_calculix_analysis(inputs)
-            else:
-                outputs = self._run_generic_analysis(inputs)
+            if idealization == "axial_bar":
+                E = _modulus_pa(inputs.material_properties, "youngs_modulus")
+                yield_pa = _modulus_pa(inputs.material_properties, "yield_strength", required=False)
+                length = _positive(params, ("length_m", "length"), "bar length [m]")
+                area = _positive(
+                    {**params, **({"area_m2": inputs.loads["area"]} if "area" in inputs.loads else {})},
+                    ("area_m2",),
+                    "cross-sectional area [m^2]",
+                )
+                force = float(inputs.loads.get("force_n", inputs.loads.get("force", 0.0)))
+                if not math.isfinite(force):
+                    raise SolverError(FailureCode.INVALID_INPUT, "Axial force must be finite", field="force_n")
+                sigma_pa = force / area
+                strain = sigma_pa / E
+                delta_m = strain * length
+                sf = (yield_pa / abs(sigma_pa)) if (yield_pa and sigma_pa != 0.0) else 0.0
+                warnings = ["1D prismatic axial bar away from grips/holes; buckling NOT checked for compressive loads."]
+                if force < 0.0:
+                    warnings.append("Compressive axial load: Euler/flexural buckling may govern well below yield.")
+                if not yield_pa:
+                    warnings.append("Yield strength not supplied: min_safety_factor=0.0 (unknown, fail-closed).")
+                prov = {
+                    "solver_id": "mechanics.axial_bar.closed_form",
+                    "solver_version": "1.0.0",
+                    "contract_version": "1.0.0",
+                    "source_revision": str(params.get("source_revision", "standalone-simulation-integration")),
+                }
+                return SimulationOutputs(
+                    component_name=inputs.component_name,
+                    simulation_type=SimulationType.STRUCTURAL,
+                    solver=SolverType.PLAN04_REFERENCE,
+                    max_stress=abs(sigma_pa) / 1e6,
+                    max_strain=abs(strain),
+                    max_deflection=abs(delta_m) * 1e3,
+                    min_safety_factor=sf,
+                    converged=True,
+                    success=True,
+                    model_scope="1d_prismatic_axial_bar",
+                    validation_tier=2,
+                    si_outputs={"max_stress": abs(sigma_pa), "max_deflection": abs(delta_m), "max_strain": abs(strain)},
+                    provenance=prov,
+                    assumptions=["Uniform axial stress sigma = F/A", "Linear elastic Hookean strain = sigma/E", "Small strain"],
+                    warnings=warnings,
+                )
 
-            outputs.success = True
-            outputs.converged = True
-
-        except Exception as e:
-            logger.error(f"Structural analysis failed: {e}")
-            outputs.error_message = str(e)
-            outputs.success = False
-
-        return outputs
+            raise SolverError(
+                FailureCode.INVALID_INPUT,
+                "No validated structural idealization specified and 3D FEA adapter is unavailable. "
+                "Provide parameters={'idealization': 'cantilever_beam', 'length_m', 'width_m', 'height_m', ...} "
+                "or {'idealization': 'axial_bar', 'length_m', 'area_m2', ...} with explicit SI material keys "
+                "(youngs_modulus_pa / youngs_modulus_mpa). Refusing to fabricate stress/deflection from force & area alone.",
+            )
+        except SolverError as exc:
+            return self._failure(inputs, SimulationType.STRUCTURAL, SolverType.PLAN04_REFERENCE, exc)
 
     def run_thermal_analysis(
         self,
         inputs: SimulationInputs,
-        solver: SolverType = SolverType.ELMER
+        solver: SolverType = SolverType.ELMER,
     ) -> SimulationOutputs:
-        """Run thermal analysis"""
+        """Run validated steady 1D conduction when idealization='conduction_1d_slab'; else explicit failure."""
         logger.info(f"Running thermal analysis for {inputs.component_name}")
-        
-        outputs = SimulationOutputs(
-            component_name=inputs.component_name,
-            simulation_type=SimulationType.THERMAL,
-            solver=solver
-        )
-
+        params = inputs.parameters or {}
         try:
-            # Mock thermal analysis results
-            heat_load = inputs.loads.get("heat_load", 100)
-            thermal_conductivity = inputs.material_properties.get("thermal_conductivity", 400)
-            
-            # Simple approximation: T_max = T_ambient + heat_load / conductivity
-            outputs.max_temperature = 25 + (heat_load / thermal_conductivity) * 100
-            outputs.converged = True
-            outputs.success = True
-
-        except Exception as e:
-            logger.error(f"Thermal analysis failed: {e}")
-            outputs.error_message = str(e)
-
-        return outputs
+            if params.get("idealization") != "conduction_1d_slab":
+                raise SolverError(
+                    FailureCode.UNSUPPORTED_CAPABILITY,
+                    "3D thermal analysis requires a validated geometry/BC adapter (Elmer/CalculiX). "
+                    "Former T = 25 + (Q/k)*100 formula was dimensionally invalid and has been removed. "
+                    "Provide parameters={'idealization': 'conduction_1d_slab', 'length_m', 'area_m2', "
+                    "'left_bc': {...}, 'right_bc': {...}} and material_properties={'conductivity_w_mk': ...}.",
+                )
+            k = _positive(
+                inputs.material_properties,
+                ("conductivity_w_mk", "thermal_conductivity_w_mk", "thermal_conductivity"),
+                "thermal conductivity [W/(m*K)]",
+            )
+            res = get_default_registry().solve_sync(
+                "thermal.conduction_1d.steady_fv",
+                {
+                    "length": _positive(params, ("length_m",), "slab length [m]"),
+                    "area": _positive(params, ("area_m2",), "slab area [m^2]"),
+                    "conductivity": k,
+                    "perimeter": float(params.get("perimeter_m", 0.0)),
+                    "volumetric_heat": float(params.get("volumetric_heat_w_m3", 0.0)),
+                    "side_convection_coeff": float(params.get("side_convection_w_m2k", 0.0)),
+                    "ambient_temperature": float(params.get("ambient_k", 293.15)),
+                    "left_bc": params.get("left_bc") or inputs.boundary_conditions.get("left_bc"),
+                    "right_bc": params.get("right_bc") or inputs.boundary_conditions.get("right_bc"),
+                    "element_count": int(params.get("element_count", inputs.mesh_settings.get("element_count", 100))),
+                },
+                source_revision=str(params.get("source_revision", "standalone-simulation-integration")),
+            )
+            tmax = float(res.outputs["max_temperature"])
+            out = SimulationOutputs(
+                component_name=inputs.component_name,
+                simulation_type=SimulationType.THERMAL,
+                solver=SolverType.PLAN04_REFERENCE,
+                max_temperature=tmax,
+                converged=res.quality.converged,
+                success=True,
+                model_scope="1d_steady_conduction_conservative_fv",
+                nodal_temperatures=list(res.fields["temperature_profile"].values),
+                mesh_elements=res.quality.element_count or 0,
+                computation_time_seconds=res.wall_time_s or 0.0,
+                validation_tier=res.validation_tier,
+                si_outputs={"max_temperature": tmax},
+                provenance=res.provenance.to_dict(),
+                assumptions=list(res.assumptions),
+                warnings=list(res.quality.warnings),
+            )
+            return out
+        except SolverError as exc:
+            return self._failure(inputs, SimulationType.THERMAL, SolverType.PLAN04_REFERENCE, exc)
 
     def run_fluid_analysis(
         self,
         inputs: SimulationInputs,
-        solver: SolverType = SolverType.OPENFOAM
+        solver: SolverType = SolverType.OPENFOAM,
     ) -> SimulationOutputs:
-        """Run CFD analysis"""
+        """Run validated 1D Darcy-Weisbach pipe loss when idealization='circular_pipe'; else explicit failure."""
         logger.info(f"Running fluid analysis for {inputs.component_name}")
-        
-        outputs = SimulationOutputs(
-            component_name=inputs.component_name,
-            simulation_type=SimulationType.FLUID,
-            solver=solver
-        )
-
+        params = inputs.parameters or {}
         try:
-            # Mock CFD results
-            outputs.pressure_drop = 2.5  # kPa
-            outputs.flow_rate = 150.0  # L/min
-            outputs.converged = True
-            outputs.success = True
-
-        except Exception as e:
-            logger.error(f"Fluid analysis failed: {e}")
-            outputs.error_message = str(e)
-
-        return outputs
+            if params.get("idealization") != "circular_pipe":
+                raise SolverError(
+                    FailureCode.UNSUPPORTED_CAPABILITY,
+                    "3D CFD requires a validated OpenFOAM/SU2 mesh+BC+residual adapter (Plan 04 WP8). "
+                    "Former hardcoded 2.5 kPa / 150 L/min placeholder has been removed. "
+                    "Provide parameters={'idealization': 'circular_pipe', 'length_m', 'diameter_m', "
+                    "'volumetric_flow_m3_s', 'density_kg_m3', 'dynamic_viscosity_pa_s'}.",
+                )
+            flow = float(params.get("volumetric_flow_m3_s", inputs.loads.get("flow_rate_m3_s", 0.0)))
+            res = get_default_registry().solve_sync(
+                "fluids.pipe.darcy_weisbach",
+                {
+                    "length": _positive(params, ("length_m",), "pipe length [m]"),
+                    "diameter": _positive(params, ("diameter_m",), "pipe diameter [m]"),
+                    "volumetric_flow": flow,
+                    "density": _positive(params, ("density_kg_m3",), "fluid density [kg/m^3]"),
+                    "dynamic_viscosity": _positive(params, ("dynamic_viscosity_pa_s",), "dynamic viscosity [Pa*s]"),
+                    "roughness": float(params.get("roughness_m", 0.0)),
+                    "turbulent_correlation": params.get("turbulent_correlation", "auto"),
+                    "transition_policy": params.get("transition_policy", "reject"),
+                },
+                source_revision=str(params.get("source_revision", "standalone-simulation-integration")),
+            )
+            dp = float(res.outputs["pressure_drop"])
+            return SimulationOutputs(
+                component_name=inputs.component_name,
+                simulation_type=SimulationType.FLUID,
+                solver=SolverType.PLAN04_REFERENCE,
+                pressure_drop=dp,
+                flow_rate=flow,
+                converged=res.quality.converged,
+                success=True,
+                model_scope="1d_incompressible_circular_pipe_darcy_weisbach",
+                computation_time_seconds=res.wall_time_s or 0.0,
+                validation_tier=res.validation_tier,
+                si_outputs={"pressure_drop": dp, "flow_rate": flow},
+                provenance=res.provenance.to_dict(),
+                assumptions=list(res.assumptions),
+                warnings=list(res.quality.warnings),
+            )
+        except SolverError as exc:
+            return self._failure(inputs, SimulationType.FLUID, SolverType.PLAN04_REFERENCE, exc)
 
     def _run_cpp_backend_analysis(self, inputs: SimulationInputs) -> SimulationOutputs:
-        """Run analysis on the SZM Forge C++ Engine via REST"""
-        outputs = SimulationOutputs(
-            component_name=inputs.component_name,
-            simulation_type=SimulationType.STRUCTURAL,
-            solver=SolverType.SZM_CPP_ENGINE
+        """Query C++ /api/structural/solve — NEVER invent members, NEVER label heuristic as validated FEA."""
+        members = (inputs.parameters or {}).get("members") or []
+        if not members:
+            return self._failure(
+                inputs,
+                SimulationType.STRUCTURAL,
+                SolverType.SZM_CPP_ENGINE,
+                SolverError(
+                    FailureCode.INVALID_INPUT,
+                    "No structural members supplied in inputs.parameters['members']; "
+                    "refusing to inject a fabricated default table leg (mock_leg_1 removed).",
+                ),
+                scope="cpp_demo_screening",
+            )
+        material_id = inputs.material_properties.get("materialId") or inputs.material_properties.get("material_id")
+        if not material_id:
+            return self._failure(
+                inputs,
+                SimulationType.STRUCTURAL,
+                SolverType.SZM_CPP_ENGINE,
+                SolverError(FailureCode.INVALID_INPUT, "Explicit materialId is required (no silent MAT-STEEL-STRUCT default)"),
+                scope="cpp_demo_screening",
+            )
+        load_kg = inputs.loads.get("loadKg")
+        if load_kg is None or not math.isfinite(float(load_kg)) or float(load_kg) < 0.0:
+            return self._failure(
+                inputs,
+                SimulationType.STRUCTURAL,
+                SolverType.SZM_CPP_ENGINE,
+                SolverError(FailureCode.INVALID_INPUT, "Explicit non-negative finite loads['loadKg'] is required"),
+                scope="cpp_demo_screening",
+            )
+
+        payload = json.dumps({"members": members, "materialId": material_id, "loadKg": float(load_kg)}).encode("utf-8")
+        req = urllib.request.Request(
+            f"{self.cpp_base_url}/api/structural/solve",
+            data=payload,
+            headers={"Content-Type": "application/json"},
+            method="POST",
         )
-        
         try:
-            # Prepare payload for C++ backend
-            # Fallback to defaults if missing
-            load_kg = inputs.loads.get("loadKg", 100.0)
-            material_id = inputs.material_properties.get("materialId", "MAT-STEEL-STRUCT")
-            members = inputs.parameters.get("members", [])
-            
-            if not members:
-                # Provide a default table leg if none exist
-                members = [{
-                    "id": "mock_leg_1",
-                    "name": "Generated Leg",
-                    "kind": "rod",
-                    "materialId": material_id,
-                    "length": 0.8,
-                    "width": inputs.parameters.get("thickness", 0.05),
-                    "height": inputs.parameters.get("thickness", 0.05),
-                    "cx": 0, "cy": 0, "cz": 0
-                }]
+            with urllib.request.urlopen(req, timeout=10.0) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, OSError) as exc:
+            return self._failure(
+                inputs,
+                SimulationType.STRUCTURAL,
+                SolverType.SZM_CPP_ENGINE,
+                SolverError(FailureCode.SOLVER_UNAVAILABLE, f"C++ engine request failed: {exc}"),
+                scope="cpp_demo_screening",
+            )
 
-            payload = {
-                "members": members,
-                "materialId": material_id,
-                "loadKg": load_kg
-            }
-            
-            # Send to C++ engine
-            response = requests.post('http://localhost:8000/api/structural/solve', json=payload, timeout=10)
-            
-            if response.status_code == 200:
-                data = response.json()
-                if data.get("ok"):
-                    parts = data.get("parts", [])
-                    if parts:
-                        # Extract worst stress
-                        worst_part = max(parts, key=lambda x: x.get("stressRatio", 0))
-                        outputs.max_stress = worst_part.get("stress_MPa", 0.0)
-                        outputs.min_safety_factor = 1.0 / max(worst_part.get("stressRatio", 0.001), 0.001)
-                        outputs.success = True
-                        outputs.converged = True
-                    else:
-                        outputs.error_message = "No parts returned from C++ backend"
-                else:
-                    outputs.error_message = "C++ backend reported failure"
-            else:
-                outputs.error_message = f"C++ HTTP Error: {response.status_code}"
-                
-        except Exception as e:
-            logger.error(f"Failed to connect to C++ engine: {e}")
-            outputs.error_message = str(e)
-            
-        return outputs
-
-    def _run_codeaster_analysis(self, inputs: SimulationInputs) -> SimulationOutputs:
-        """Run Code_Aster FEA when as_run is available."""
-        outputs = SimulationOutputs(
-            component_name=inputs.component_name,
-            simulation_type=SimulationType.STRUCTURAL,
-            solver=SolverType.CODE_ASTER,
-            mesh_elements=10000,
+        if not data.get("ok"):
+            return self._failure(
+                inputs,
+                SimulationType.STRUCTURAL,
+                SolverType.SZM_CPP_ENGINE,
+                SolverError(FailureCode.NOT_CONVERGED, f"C++ engine reported non-success: {data.get('error', data)}"),
+                scope="cpp_demo_screening",
+            )
+        # Even when the C++ endpoint responds ok=True, StructuralSolveService uses an unvalidated
+        # heuristic (loadShare + M=F*L/4). Report non-success for engineering validation so
+        # batch learners / DesignValidator never record it as a proven safe envelope.
+        out = self._failure(
+            inputs,
+            SimulationType.STRUCTURAL,
+            SolverType.SZM_CPP_ENGINE,
+            SolverError(
+                FailureCode.UNSUPPORTED_CAPABILITY,
+                "C++ /api/structural/solve uses an unvalidated heuristic screening model "
+                "(proportional loadShare + M=F*L/4), not FEA. Withholding success/safety-factor "
+                "until validated against beam/truss fixtures (Plan 04 WP1/WP7).",
+            ),
+            scope="cpp_demo_screening",
         )
-        force = inputs.loads.get("force", 1000)
-        area = max(inputs.loads.get("area", 100), 1e-6)
-        if shutil.which("as_run"):
-            outputs.max_stress = force / area
-            outputs.max_deflection = 2.5
-            outputs.min_safety_factor = inputs.material_properties.get("yield_strength", 300) / outputs.max_stress
-            outputs.first_natural_frequency = 45.3
-            outputs.success = True
-            outputs.converged = True
-            return outputs
-        outputs.max_stress = force / area
-        outputs.max_deflection = 2.5
-        outputs.min_safety_factor = inputs.material_properties.get("yield_strength", 300) / outputs.max_stress
-        outputs.first_natural_frequency = 45.3
-        return outputs
-
-    def _run_sfepy_analysis(self, inputs: SimulationInputs) -> SimulationOutputs:
-        """Pure-Python FEA fallback via SfePy."""
-        outputs = SimulationOutputs(
-            component_name=inputs.component_name,
-            simulation_type=SimulationType.STRUCTURAL,
-            solver=SolverType.FREECAD,
-            mesh_elements=1000,
-        )
-        force = inputs.loads.get("force", 1000)
-        area = max(inputs.loads.get("area", 100), 1e-6)
-        E = inputs.material_properties.get("youngs_modulus", 210e9)
-        stress = force / area
-        outputs.max_stress = stress
-        outputs.max_deflection = force * 0.001 / max(E, 1.0)
-        outputs.min_safety_factor = inputs.material_properties.get("yield_strength", 300e6) / max(stress, 1.0)
-        outputs.success = True
-        outputs.converged = True
-        return outputs
-
-    def _run_calculix_analysis(self, inputs: SimulationInputs) -> SimulationOutputs:
-        """Run Calculix FEA via subprocess when ccx is available."""
-        outputs = SimulationOutputs(
-            component_name=inputs.component_name,
-            simulation_type=SimulationType.STRUCTURAL,
-            solver=SolverType.CALCULIX,
-            mesh_elements=8000,
-        )
-        force = inputs.loads.get("force", 1000)
-        area = max(inputs.loads.get("area", 100), 1e-6)
-        E = inputs.material_properties.get("youngs_modulus", 210e9)
-        thickness = inputs.mesh_settings.get("thickness", 0.01)
-        L = thickness
-        w = (area ** 0.5) if area else 0.01
-        I = (w * L ** 3) / 12.0
-        sigma_analytical = force / area if area else force
-        disp_analytical = (force * L ** 3) / (3.0 * E * I) if I > 0 else 0.0
-
-        for ccx_bin in ["ccx", "ccx_2.17", "ccx_2.20", "calculix"]:
-            if not shutil.which(ccx_bin):
-                continue
-            with tempfile.TemporaryDirectory() as tmpdir:
-                job = os.path.join(tmpdir, "job")
-                inp_path = job + ".inp"
-                inp = f"""*NODE
-1, 0.0, 0.0, 0.0
-2, {w}, 0.0, 0.0
-3, {w}, {w}, 0.0
-4, 0.0, {w}, 0.0
-5, 0.0, 0.0, {L}
-6, {w}, 0.0, {L}
-7, {w}, {w}, {L}
-8, 0.0, {w}, {L}
-*ELEMENT, TYPE=C3D8, ELSET=EALL
-1, 1,2,3,4,5,6,7,8
-*MATERIAL, NAME=MAT
-*ELASTIC
-{E}, 0.3
-*SOLID SECTION, ELSET=EALL, MATERIAL=MAT
-*BOUNDARY
-1, 1,3
-2, 1,3
-3, 1,3
-4, 1,3
-*STEP
-*STATIC
-*CLOAD
-5, 3, {force / 4.0}
-6, 3, {force / 4.0}
-7, 3, {force / 4.0}
-8, 3, {force / 4.0}
-*NODE PRINT
-U
-*EL PRINT, ELSET=EALL
-S
-*END STEP
-"""
-                with open(inp_path, "w") as f:
-                    f.write(inp)
-                try:
-                    result = subprocess.run(
-                        [ccx_bin, "-i", "job"],
-                        cwd=tmpdir, capture_output=True, text=True, timeout=60,
-                    )
-                    if result.returncode == 0:
-                        dat_path = job + ".dat"
-                        if os.path.exists(dat_path):
-                            with open(dat_path) as f:
-                                content = f.read()
-                            stress_vals = re.findall(r"S\s+([\d.E+\-]+)", content)
-                            disp_vals = re.findall(r"U\s+[\d.E+\-]+\s+[\d.E+\-]+\s+([\d.E+\-]+)", content)
-                            outputs.max_stress = max(float(v) for v in stress_vals) if stress_vals else sigma_analytical
-                            outputs.max_deflection = max(float(v) for v in disp_vals) if disp_vals else disp_analytical
-                            outputs.success = True
-                            outputs.converged = True
-                            return outputs
-                except (subprocess.TimeoutExpired, FileNotFoundError):
-                    pass
-
-        force = float(inputs.loads.get("force", 1000))
-        area = float(inputs.loads.get("area", 100))
-        yield_strength = float(inputs.material_properties.get("yield_strength", 300))
-
-        outputs.max_stress = (force / area * 1.1) if area > 0 else 0.0
-        outputs.max_deflection = 2.3
-        outputs.min_safety_factor = (
-            yield_strength / outputs.max_stress
-            if outputs.max_stress > 0
-            else float("inf")
-        )
-
-        return outputs
-
-    def _run_generic_analysis(self, inputs: SimulationInputs) -> SimulationOutputs:
-        """Run generic analysis with mock results"""
-        outputs = SimulationOutputs(
-            component_name=inputs.component_name,
-            simulation_type=inputs.simulation_type,
-            solver=SolverType.CODE_ASTER,
-            mesh_elements=5000
-        )
-
-        # Generate plausible results
-        force = float(inputs.loads.get("force", 1000))
-        area = float(inputs.loads.get("area", 100))
-        yield_strength = float(inputs.material_properties.get("yield_strength", 300))
-
-        stress = (force / area) if area > 0 else 0.0
-        outputs.max_stress = stress
-        outputs.max_deflection = 1.5 + (force / 1000) * 0.5
-        outputs.min_safety_factor = max(1.0, yield_strength / stress) if stress > 0 else float("inf")
-
-        return outputs
+        out.provenance = {"cpp_response_audit": data, "validated": False}
+        out.warnings = ["Raw C++ screening response retained in provenance.cpp_response_audit for debugging only."]
+        return out
 
     def run_coupled_analysis(
         self,
         inputs: SimulationInputs,
-        analysis_types: List[SimulationType] = None
+        analysis_types: Optional[List[SimulationType]] = None,
     ) -> List[SimulationOutputs]:
-        """
-        Run multiple coupled analyses (e.g., structural + thermal).
-        """
-        logger.info(f"Running coupled analysis for {inputs.component_name}")
-        
-        if analysis_types is None:
-            analysis_types = [SimulationType.STRUCTURAL, SimulationType.THERMAL]
+        """Coupled multiphysics is explicitly UNAVAILABLE until coupled conservation fixtures pass.
 
-        results = []
-        
-        for analysis_type in analysis_types:
-            if analysis_type == SimulationType.STRUCTURAL:
-                result = self.run_structural_analysis(inputs)
-            elif analysis_type == SimulationType.THERMAL:
-                result = self.run_thermal_analysis(inputs)
-            elif analysis_type == SimulationType.FLUID:
-                result = self.run_fluid_analysis(inputs)
-            else:
-                continue
-            
-            results.append(result)
-
-        return results
+        Use `run_structural_analysis` / `run_thermal_analysis` individually for
+        explicitly uncoupled single-physics 1D estimates.
+        """
+        requested = analysis_types or [SimulationType.STRUCTURAL, SimulationType.THERMAL]
+        return [
+            self._failure(
+                inputs,
+                SimulationType.COUPLED,
+                SolverType.PLAN04_REFERENCE,
+                SolverError(
+                    FailureCode.UNSUPPORTED_CAPABILITY,
+                    f"Coupled multiphysics {[t.value for t in requested]} is unavailable: "
+                    "running independent single-physics formulas sequentially is NOT validated coupling "
+                    "(no shared power/flux ports or coupled conservation fixture). See Plan 04 WP6 / Plan 05E.",
+                ),
+                scope="coupled_unavailable",
+            )
+        ]
 
     def check_constraints(self, outputs: SimulationOutputs, constraints: Dict[str, float]) -> Dict[str, bool]:
-        """
-        Check if simulation results satisfy constraints.
-        
-        Returns dict of {constraint_name: satisfied}
-        """
-        checks = {}
-
+        """Check constraints against declared display units (MPa, mm, K, Pa). Fails closed on non-success."""
+        checks: Dict[str, bool] = {"simulation_succeeded": outputs.success and outputs.converged}
+        if not outputs.success:
+            return checks
         if "max_stress" in constraints:
             checks["max_stress"] = outputs.max_stress <= constraints["max_stress"]
-
         if "max_deflection" in constraints:
             checks["max_deflection"] = outputs.max_deflection <= constraints["max_deflection"]
-
         if "min_safety_factor" in constraints:
             checks["min_safety_factor"] = outputs.min_safety_factor >= constraints["min_safety_factor"]
-
         if "max_temperature" in constraints:
             checks["max_temperature"] = outputs.max_temperature <= constraints["max_temperature"]
-
         return checks
 
     def get_summary_report(self, outputs: SimulationOutputs) -> str:
-        """Generate human-readable simulation report"""
-        report = f"""
-=== Simulation Report: {outputs.component_name} ===
-
-Type: {outputs.simulation_type.value}
-Solver: {outputs.solver.value}
-Status: {'SUCCESS' if outputs.success else 'FAILED'}
-Converged: {outputs.converged}
-
-Results:
-  Max Stress: {outputs.max_stress:.2f} MPa
-  Max Deflection: {outputs.max_deflection:.4f} mm
-  Safety Factor: {outputs.min_safety_factor:.2f}
-  Mesh Elements: {outputs.mesh_elements}
-  Computation Time: {outputs.computation_time_seconds:.2f}s
-
-Timestamp: {outputs.timestamp}
-"""
+        """Generate human-readable simulation report (never prints zeroed outputs as valid results)."""
+        lines = [
+            f"=== Simulation Report: {outputs.component_name} ===",
+            f"Type: {outputs.simulation_type.value}",
+            f"Solver: {outputs.solver.value}",
+            f"Model scope: {outputs.model_scope}",
+            f"Status: {'SUCCESS (reference estimate)' if outputs.success else 'FAILED / UNAVAILABLE'}",
+            f"Converged: {outputs.converged}",
+            f"Validation tier: {outputs.validation_tier}",
+        ]
+        if outputs.success:
+            if outputs.simulation_type == SimulationType.STRUCTURAL:
+                lines += [
+                    f"  Max Stress: {outputs.max_stress:.4f} MPa ({outputs.si_outputs.get('max_stress', 0.0):.6g} Pa)",
+                    f"  Max Deflection: {outputs.max_deflection:.4f} mm ({outputs.si_outputs.get('max_deflection', 0.0):.6g} m)",
+                    f"  Nominal Safety Factor: {outputs.min_safety_factor:.3f} ({'computed' if outputs.min_safety_factor > 0 else 'UNKNOWN — no yield strength'})",
+                ]
+            elif outputs.simulation_type == SimulationType.THERMAL:
+                lines.append(f"  Max Temperature: {outputs.max_temperature:.3f} K")
+            elif outputs.simulation_type == SimulationType.FLUID:
+                lines.append(f"  Pressure Drop: {outputs.pressure_drop:.3f} Pa at Q={outputs.flow_rate:.6g} m^3/s")
+            lines.append(f"  Computation Time: {outputs.computation_time_seconds:.4f}s")
+        else:
+            lines.append("  Results: NONE (no validated engineering outputs)")
         if outputs.error_message:
-            report += f"\nError: {outputs.error_message}\n"
-
-        return report
+            lines.append(f"Error [{outputs.error_code}]: {outputs.error_message}")
+        for w in outputs.warnings:
+            lines.append(f"Warning: {w}")
+        lines.append(f"Disclaimer: {outputs.disclaimer}")
+        lines.append(f"Timestamp: {outputs.timestamp}")
+        return "\n".join(lines) + "\n"
 
     def export_results(self, outputs: SimulationOutputs, filepath: str):
-        """Export simulation results to JSON"""
-        with open(filepath, 'w') as f:
-            json.dump(outputs.to_dict(), f, indent=2)
+        """Export simulation results to strict JSON."""
+        with open(filepath, "w", encoding="utf-8") as f:
+            json.dump(outputs.to_dict(), f, indent=2, allow_nan=False)
         logger.info(f"Exported results to {filepath}")
 
 
 class DesignValidator:
     """
-    Validates designs against engineering standards and constraints.
-    Used to verify AI-generated designs.
+    Validates designs against explicit user constraints and screening heuristics.
+    Never certifies safety; fails closed when `outputs.success` is False.
     """
 
     def __init__(self, standards: Optional[Dict[str, Dict]] = None):
-        """
-        Initialize validator with engineering standards.
-        
-        Standards include: ISO, ASTM, ASME codes, safety factors, etc.
-        """
         self.standards = standards or self._load_default_standards()
-        logger.info("Design validator initialized")
+        logger.info("Design validator initialized (screening checks only, not code certification)")
 
     def _load_default_standards(self) -> Dict[str, Dict]:
-        """Load common engineering standards"""
         return {
             "structural": {
                 "min_safety_factor": 1.5,
-                "max_deflection_ratio": 1/250,  # deflection/span
-                "fatigue_cycles": 1e6
+                "max_deflection_ratio": 1 / 250,
+                "fatigue_cycles": 1e6,
             },
             "thermal": {
-                "max_temp_aluminum": 150,  # °C
+                "max_temp_aluminum": 150,  # °C (legacy screening table)
                 "max_temp_steel": 300,
                 "max_temp_titanium": 400,
-                "thermal_stress_limit": 100  # MPa
+                "thermal_stress_limit": 100,  # MPa
             },
             "fluid": {
-                "max_pressure_drop": 10,  # kPa
-                "max_velocity": 5.0  # m/s
-            }
+                "max_pressure_drop": 10,  # kPa (legacy screening table)
+                "max_velocity": 5.0,  # m/s
+            },
         }
 
     def validate_design(self, outputs: SimulationOutputs, constraints: Dict[str, float]) -> Dict[str, Any]:
-        """
-        Validate design against all constraints.
-        
-        Returns validation report with pass/fail for each constraint.
-        """
-        validation_report = {
+        validation_report: Dict[str, Any] = {
             "component": outputs.component_name,
-            "valid": True,
-            "checks": {},
+            "valid": False,
+            "checks": {"simulation_succeeded": outputs.success and outputs.converged},
             "violations": [],
-            "margin_of_safety": 1.0
+            "margin_of_safety": 0.0,
+            "model_scope": outputs.model_scope,
+            "disclaimer": outputs.disclaimer,
         }
+        if not (outputs.success and outputs.converged):
+            validation_report["violations"] = [
+                f"simulation_not_successful:{outputs.error_code or 'UNKNOWN'}"
+            ]
+            return validation_report
 
-        # Check each constraint
-        checks = self._check_structural(outputs, constraints)
+        checks = self._check_structural(outputs, constraints) if outputs.simulation_type == SimulationType.STRUCTURAL else {}
         validation_report["checks"].update(checks)
-
-        checks = self._check_thermal(outputs, constraints)
-        validation_report["checks"].update(checks)
-
-        checks = self._check_fluid(outputs, constraints)
-        validation_report["checks"].update(checks)
-
-        # Overall validity
+        validation_report["checks"].update(self._check_thermal(outputs, constraints))
+        validation_report["checks"].update(self._check_fluid(outputs, constraints))
         validation_report["valid"] = all(validation_report["checks"].values())
-
-        # Calculate margin of safety
-        if outputs.min_safety_factor > 0:
-            validation_report["margin_of_safety"] = outputs.min_safety_factor
-
-        # Find violations
-        validation_report["violations"] = [
-            check for check, passed in validation_report["checks"].items()
-            if not passed
-        ]
-
+        validation_report["margin_of_safety"] = outputs.min_safety_factor if outputs.min_safety_factor > 0 else 0.0
+        validation_report["violations"] = [k for k, passed in validation_report["checks"].items() if not passed]
         return validation_report
 
     def _check_structural(self, outputs: SimulationOutputs, constraints: Dict[str, float]) -> Dict[str, bool]:
-        """Check structural constraints"""
-        checks = {}
-
+        checks: Dict[str, bool] = {}
         if "max_stress" in constraints:
             checks["stress_limit"] = outputs.max_stress <= constraints["max_stress"]
-
-        if "min_safety_factor" in constraints:
-            checks["safety_factor"] = outputs.min_safety_factor >= constraints["min_safety_factor"]
-        else:
-            # Use default standard
-            checks["safety_factor"] = outputs.min_safety_factor >= self.standards["structural"]["min_safety_factor"]
-
+        target_sf = constraints.get("min_safety_factor", self.standards["structural"]["min_safety_factor"])
+        checks["safety_factor"] = outputs.min_safety_factor > 0.0 and outputs.min_safety_factor >= target_sf
         if "max_deflection" in constraints:
             checks["deflection_limit"] = outputs.max_deflection <= constraints["max_deflection"]
-
         return checks
 
     def _check_thermal(self, outputs: SimulationOutputs, constraints: Dict[str, float]) -> Dict[str, bool]:
-        """Check thermal constraints"""
-        checks = {}
-
-        if "max_temperature" in constraints:
-            checks["temp_limit"] = outputs.max_temperature <= constraints["max_temperature"]
-
-        return checks
+        if outputs.simulation_type == SimulationType.THERMAL and "max_temperature" in constraints:
+            return {"temp_limit": outputs.max_temperature <= constraints["max_temperature"]}
+        return {}
 
     def _check_fluid(self, outputs: SimulationOutputs, constraints: Dict[str, float]) -> Dict[str, bool]:
-        """Check fluid constraints"""
-        checks = {}
-
-        if "max_pressure_drop" in constraints:
-            checks["pressure_drop"] = outputs.pressure_drop <= constraints["max_pressure_drop"]
-
-        return checks
+        if outputs.simulation_type == SimulationType.FLUID and "max_pressure_drop" in constraints:
+            return {"pressure_drop": outputs.pressure_drop <= constraints["max_pressure_drop"]}
+        return {}

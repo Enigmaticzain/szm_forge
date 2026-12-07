@@ -1,4 +1,5 @@
 #include "NgspiceCircuitSolver.hpp"
+#include "MNASolver.hpp"
 #include <fstream>
 #include <sstream>
 #include <iostream>
@@ -8,262 +9,246 @@
 #include <cstdlib>
 #include <filesystem>
 #include <vector>
+#include <limits>
+#include <unistd.h>
 
 namespace SZM::Electrical {
 
+namespace {
+std::string FindOnPath(const std::vector<std::string>& candidates) {
+    const char* pathEnv = std::getenv("PATH");
+    if (!pathEnv) return {};
+    std::istringstream paths(pathEnv);
+    std::string dir;
+    while (std::getline(paths, dir, ':')) {
+        if (dir.empty()) continue;
+        for (const auto& bin : candidates) {
+            const std::string full = (std::filesystem::path(dir) / bin).string();
+            if (::access(full.c_str(), X_OK) == 0 && std::filesystem::is_regular_file(full)) {
+                return full;
+            }
+        }
+    }
+    return {};
+}
+
+CircuitAnalysisResult UnsupportedResult(AnalysisType type, const std::string& msg) {
+    CircuitAnalysisResult r;
+    r.analysisType = type;
+    r.success = false;
+    r.engineUsed = "none";
+    r.message = msg;
+    return r;
+}
+} // namespace
+
 std::string NgspiceCircuitSolver::BuildNetlist(const CircuitNetlist& circuit, const NgspiceConfig& config) {
     std::ostringstream netlist;
+    netlist << (circuit.title.empty() ? "SZM Circuit" : circuit.title) << "\n";
+    netlist << "* SZM Circuit Analysis\n";
+    netlist << ".temp " << config.temperature_C << "\n";
 
-    // Title line
-    netlist << circuit.title << "\n";
-    netlist << "* SZM Circuit Analysis - " << static_cast<int>(config.analysisType) << "\n";
-
-    // Add global parameters
     for (const auto& [param_name, param_value] : circuit.parameters) {
         netlist << ".param " << param_name << "=" << param_value << "\n";
     }
 
-    // Add component definitions
     for (const auto& comp : circuit.components) {
         switch (comp.type) {
             case ComponentType::RESISTOR:
-                netlist << comp.name << " " << comp.node1 << " " << comp.node2 
-                       << " " << comp.value << "\n";
-                break;
-
             case ComponentType::CAPACITOR:
-                netlist << comp.name << " " << comp.node1 << " " << comp.node2 
-                       << " " << comp.value << "\n";
-                break;
-
             case ComponentType::INDUCTOR:
-                netlist << comp.name << " " << comp.node1 << " " << comp.node2 
-                       << " " << comp.value << "\n";
+                netlist << comp.name << " " << comp.node1 << " " << comp.node2 << " " << comp.value << "\n";
                 break;
-
             case ComponentType::VOLTAGE_SOURCE:
-                netlist << comp.name << " " << comp.node1 << " " << comp.node2 
-                       << " DC " << comp.value << " AC " << comp.value << "\n";
-                break;
-
             case ComponentType::CURRENT_SOURCE:
-                netlist << comp.name << " " << comp.node1 << " " << comp.node2 
-                       << " DC " << comp.value << " AC " << comp.value << "\n";
+                netlist << comp.name << " " << comp.node1 << " " << comp.node2 << " DC " << comp.value << "\n";
                 break;
-
             case ComponentType::DIODE:
-                netlist << comp.name << " " << comp.node1 << " " << comp.node2 
-                       << " " << comp.model << "\n";
+                netlist << comp.name << " " << comp.node1 << " " << comp.node2 << " " << comp.model << "\n";
                 break;
-
             case ComponentType::TRANSISTOR_BJT:
-                // Collector, Base, Emitter (0 default if node2 is ground)
-                netlist << comp.name << " " << comp.node1 << " " << comp.node2 
-                       << " 0 " << comp.model << "\n";
+                netlist << comp.name << " " << comp.node1 << " " << comp.node2 << " 0 " << comp.model << "\n";
                 break;
-
             case ComponentType::TRANSISTOR_FET:
-                // Drain, Gate, Source
-                netlist << comp.name << " " << comp.node1 << " " << comp.node2 
-                       << " 0 " << comp.model << "\n";
+                netlist << comp.name << " " << comp.node1 << " " << comp.node2 << " 0 " << comp.model << "\n";
                 break;
-
             default:
                 break;
         }
     }
 
-    // Add model definitions
     for (const auto& [model_name, model_def] : circuit.models) {
         netlist << ".model " << model_name << " " << model_def << "\n";
     }
 
-    // Add analysis commands based on type
     switch (config.analysisType) {
         case AnalysisType::DC:
             netlist << ".op\n";
             break;
-
         case AnalysisType::AC:
-            netlist << ".ac dec " << config.pointsPerDecade << " " 
-                   << config.startFrequency_Hz << " " << config.stopFrequency_Hz << "\n";
+            netlist << ".ac dec " << config.pointsPerDecade << " "
+                    << config.startFrequency_Hz << " " << config.stopFrequency_Hz << "\n";
             break;
-
-        case AnalysisType::TRANSIENT:
-            {
-                double time_step = config.duration_s / std::max(1, config.timeSteps);
-                netlist << ".tran " << time_step << " " << config.duration_s << "\n";
-            }
+        case AnalysisType::TRANSIENT: {
+            const double step = config.duration_s / std::max(1, config.timeSteps);
+            netlist << ".tran " << step << " " << config.duration_s << "\n";
             break;
-
+        }
         case AnalysisType::SWEEP:
-            netlist << ".dc " << config.sweepParameter << " " << config.sweepStart 
-                   << " " << config.sweepStop << " " << 
-                   ((config.sweepStop - config.sweepStart) / std::max(1, config.sweepPoints)) << "\n";
+            netlist << ".dc " << config.sweepParameter << " " << config.sweepStart << " "
+                    << config.sweepStop << " "
+                    << ((config.sweepStop - config.sweepStart) / std::max(1, config.sweepPoints)) << "\n";
             break;
-
         case AnalysisType::NOISE:
             netlist << ".noise V(1) " << config.frequency_Hz << " dec 100\n";
             break;
     }
 
-    // Control section
-    netlist << ".control\n";
-    netlist << "run\n";
-    netlist << "print all\n";
-    netlist << "quit\n";
-    netlist << ".endc\n";
-    netlist << ".end\n";
-
+    netlist << ".control\nrun\nprint all\nquit\n.endc\n.end\n";
     return netlist.str();
 }
 
-CircuitAnalysisResult NgspiceCircuitSolver::RunSimulation(const CircuitNetlist& circuit, 
+CircuitAnalysisResult NgspiceCircuitSolver::RunSimulation(const CircuitNetlist& circuit,
                                                         const NgspiceConfig& config) {
-    CircuitAnalysisResult result;
-    result.analysisType = config.analysisType;
+    if (circuit.components.empty()) {
+        return UnsupportedResult(config.analysisType,
+            "INVALID_INPUT: Empty circuit netlist. Former silent default RC synthesis has been removed.");
+    }
 
-    // Check if ngspice is available
     if (!ProbeNgspice()) {
-        // Use analytical fallback
-        result = SolveAnalytical(circuit, config);
-        result.engineUsed = "Analytical fallback (ngspice not found)";
+        // Only linear DC R/V/I has a validated internal solver (Plan 04 MNASolver).
+        // AC/transient/nonlinear analyses fail closed instead of returning topology-blind sums.
+        auto result = SolveAnalytical(circuit, config);
+        if (result.success) {
+            result.warnings.push_back("ngspice binary not found on PATH; solved via validated linear DC MNASolver");
+        }
         return result;
     }
 
-    result.engineUsed = m_NgspiceBinary;
-
-    // Generate netlist
-    std::string netlist_str = BuildNetlist(circuit, config);
-
-    // Create temporary directory under the OS temp path (portable; not hardcoded /tmp)
     const std::filesystem::path tmplPath =
         std::filesystem::temp_directory_path() / "szm_circuit_XXXXXX";
     std::string tmplStr = tmplPath.string();
     std::vector<char> temp_template(tmplStr.begin(), tmplStr.end());
     temp_template.push_back('\0');
-    char* created_dir = mkdtemp(temp_template.data());
+    char* created_dir = ::mkdtemp(temp_template.data());
     if (!created_dir) {
-        result.success = false;
-        result.message = "Failed to create temporary directory";
-        return result;
+        return UnsupportedResult(config.analysisType, "Failed to create temporary directory");
     }
 
-    std::string temp_dir(created_dir);
-    std::string cir_path = temp_dir + "/circuit.cir";
-    std::string out_path = temp_dir + "/circuit.out";
+    const std::string temp_dir(created_dir);
+    const std::string cir_path = temp_dir + "/circuit.cir";
+    const std::string out_path = temp_dir + "/circuit.out";
+    auto cleanup = [&]() {
+        std::error_code ec;
+        std::filesystem::remove_all(temp_dir, ec);
+    };
 
-    // Write netlist file
-    std::ofstream cir_file(cir_path);
-    if (!cir_file.is_open()) {
-        result.success = false;
-        result.message = "Failed to write circuit file";
-        return result;
+    {
+        std::ofstream cir_file(cir_path);
+        if (!cir_file.is_open()) {
+            cleanup();
+            return UnsupportedResult(config.analysisType, "Failed to write circuit file");
+        }
+        cir_file << BuildNetlist(circuit, config);
     }
-    cir_file << netlist_str;
-    cir_file.close();
 
-    // Execute ngspice
-    std::string cmd = m_NgspiceBinary + " -b " + cir_path + " -o " + out_path;
-    int ret = system(cmd.c_str());
-
+    // m_NgspiceBinary comes from PATH probing; temp_dir is mkdtemp alphanumeric. Quote paths defensively.
+    const std::string cmd = "\"" + m_NgspiceBinary + "\" -b \"" + cir_path + "\" -o \"" + out_path + "\" > /dev/null 2>&1";
+    const int ret = std::system(cmd.c_str());
     if (ret != 0) {
-        // Fallback to analytical
-        result = SolveAnalytical(circuit, config);
-        result.engineUsed += " (fallback, ngspice execution failed)";
-        std::remove(cir_path.c_str());
-        std::remove(temp_dir.c_str());
-        return result;
+        cleanup();
+        if (config.analysisType == AnalysisType::DC) {
+            auto fallback = ComputeDC_Analytical(circuit);
+            if (fallback.success) {
+                fallback.warnings.push_back("ngspice exited non-zero; verified linear DC MNA solution substituted");
+                return fallback;
+            }
+        }
+        return UnsupportedResult(config.analysisType,
+            "ngspice execution failed (exit code " + std::to_string(ret) + "); no unvalidated analytical fallback permitted");
     }
 
-    // Parse results
-    result = ParseResults(out_path, config);
-    result.success = true;
-    result.engineUsed = m_NgspiceBinary;
-
-    // Cleanup
-    std::remove(cir_path.c_str());
-    std::remove(out_path.c_str());
-    std::remove(temp_dir.c_str());
-
+    auto result = ParseResults(out_path, config);
+    cleanup();
+    if (!result.success) {
+        if (config.analysisType == AnalysisType::DC) {
+            auto fallback = ComputeDC_Analytical(circuit);
+            if (fallback.success) {
+                fallback.warnings.push_back("ngspice text output unverified by parser (" + result.message + "); used validated linear DC MNASolver");
+                return fallback;
+            }
+        }
+        result.message = "ngspice output parsing failed verification: " + result.message;
+        return result;
+    }
+    result.engineUsed = m_NgspiceBinary + " (adapter output not yet fixture-validated in Plan 04)";
+    result.warnings.push_back("ngspice text-table adapter lacks golden-file fixtures in Plan 04; cross-check critical results");
     return result;
 }
 
-CircuitAnalysisResult NgspiceCircuitSolver::ParseResults(const std::string& outputFile, 
+CircuitAnalysisResult NgspiceCircuitSolver::ParseResults(const std::string& outputFile,
                                                        const NgspiceConfig& config) {
     CircuitAnalysisResult result;
     result.analysisType = config.analysisType;
 
     std::ifstream file(outputFile);
     if (!file.is_open()) {
-        result.success = false;
         result.message = "Could not open results file";
         return result;
     }
 
     std::string line;
-    
-    // Parse based on analysis type
     if (config.analysisType == AnalysisType::DC) {
         while (std::getline(file, line)) {
-            // Look for "v(1) = ..." or "Node 1: ..." or "v(node_name)" patterns
-            size_t eq_pos = line.find('=');
-            if (eq_pos != std::string::npos) {
-                size_t v_pos = line.find("v(");
-                if (v_pos == std::string::npos) v_pos = line.find("V(");
-                
-                int node_num = 1;
-                if (v_pos != std::string::npos) {
-                    size_t close_paren = line.find(')', v_pos);
-                    if (close_paren != std::string::npos) {
-                        try {
-                            node_num = std::stoi(line.substr(v_pos + 2, close_paren - (v_pos + 2)));
-                        } catch (...) {}
-                    }
-                }
-                try {
-                    double voltage = std::stod(line.substr(eq_pos + 1));
-                    result.nodeVoltages[node_num] = voltage;
-                } catch (...) {
-                    // Skip invalid lines
-                }
+            const size_t eq_pos = line.find('=');
+            if (eq_pos == std::string::npos) continue;
+            size_t v_pos = line.find("v(");
+            if (v_pos == std::string::npos) v_pos = line.find("V(");
+            if (v_pos == std::string::npos || v_pos > eq_pos) continue;
+            const size_t close_paren = line.find(')', v_pos);
+            if (close_paren == std::string::npos || close_paren > eq_pos) continue;
+            try {
+                const int node_num = std::stoi(line.substr(v_pos + 2, close_paren - (v_pos + 2)));
+                const double voltage = std::stod(line.substr(eq_pos + 1));
+                if (std::isfinite(voltage)) result.nodeVoltages[node_num] = voltage;
+            } catch (...) {
             }
         }
+        result.success = !result.nodeVoltages.empty();
     } else if (config.analysisType == AnalysisType::AC) {
-        // Parse AC frequency and response data
-        double freq = 1000.0;
         while (std::getline(file, line)) {
             std::istringstream iss(line);
-            double f, re, im;
+            double f = 0.0, re = 0.0, im = 0.0;
             if (iss >> f >> re) {
-                freq = f;
-                im = 0.0;
                 iss >> im;
-                std::complex<double> val(re, im);
-                result.frequency_Hz = freq;
-                result.frequencyResponse[freq] = val;
-                result.acImpedances[1] = val;
+                result.frequency_Hz = f;
+                result.frequencyResponse[f] = std::complex<double>(re, im);
+                result.acImpedances[1] = std::complex<double>(re, im);
             }
         }
+        result.success = !result.frequencyResponse.empty();
     } else if (config.analysisType == AnalysisType::TRANSIENT) {
-        // Parse transient waveforms
         while (std::getline(file, line)) {
             std::istringstream iss(line);
-            double t, v;
+            double t = 0.0, v = 0.0;
             if (iss >> t >> v) {
                 result.timePoints.push_back(t);
                 result.voltageWaveforms[1].push_back(v);
             }
         }
+        result.success = !result.timePoints.empty();
+    } else {
+        result.message = "Parser not implemented for SWEEP/NOISE analysis";
+        return result;
     }
 
-    file.close();
-
-    result.success = true;
+    if (!result.success) {
+        result.message = "No parseable simulation values found in ngspice output";
+    }
     return result;
 }
 
-CircuitAnalysisResult NgspiceCircuitSolver::SolveAnalytical(const CircuitNetlist& circuit, 
+CircuitAnalysisResult NgspiceCircuitSolver::SolveAnalytical(const CircuitNetlist& circuit,
                                                           const NgspiceConfig& config) {
     switch (config.analysisType) {
         case AnalysisType::DC:
@@ -273,162 +258,108 @@ CircuitAnalysisResult NgspiceCircuitSolver::SolveAnalytical(const CircuitNetlist
         case AnalysisType::TRANSIENT:
             return ComputeTransient_Analytical(circuit, config);
         default:
-            return CircuitAnalysisResult();
+            return UnsupportedResult(config.analysisType,
+                "UNSUPPORTED_CAPABILITY: SWEEP/NOISE require a validated ngspice adapter with golden fixtures");
     }
 }
 
 CircuitAnalysisResult NgspiceCircuitSolver::ComputeDC_Analytical(const CircuitNetlist& circuit) {
+    MNASolver mna;
+    for (const auto& c : circuit.components) {
+        switch (c.type) {
+        case ComponentType::RESISTOR:
+            mna.AddComponent(c.name, Component::Type::Resistor, c.node1, c.node2, c.value);
+            break;
+        case ComponentType::VOLTAGE_SOURCE:
+            mna.AddComponent(c.name, Component::Type::VoltageSource, c.node1, c.node2, c.value);
+            break;
+        case ComponentType::CURRENT_SOURCE:
+            mna.AddComponent(c.name, Component::Type::CurrentSource, c.node1, c.node2, c.value);
+            break;
+        default:
+            return UnsupportedResult(AnalysisType::DC,
+                "UNSUPPORTED_CAPABILITY: Component " + c.name +
+                " is reactive/nonlinear. Former topology-blind sum(V)/sum(R) midpoint=V/2 fabrication has been removed.");
+        }
+    }
+
     CircuitAnalysisResult result;
     result.analysisType = AnalysisType::DC;
-    result.engineUsed = "Analytical (DC Ohm's Law)";
-
-    // Simple DC analysis: find voltage sources and compute currents via Ohm's law
-    double total_voltage = 0.0;
-    double total_resistance = 0.0;
-
-    for (const auto& comp : circuit.components) {
-        if (comp.type == ComponentType::VOLTAGE_SOURCE) {
-            total_voltage += comp.value;
-        } else if (comp.type == ComponentType::RESISTOR) {
-            total_resistance += comp.value;
-        }
-    }
-
-    total_resistance = std::max(total_resistance, 0.1);  // Avoid division by zero
-    double circuit_current = total_voltage / total_resistance;
-
-    // Store results
-    result.nodeVoltages[0] = 0.0;  // Ground reference
-    result.nodeVoltages[1] = total_voltage;  // Supply voltage
-    result.nodeVoltages[2] = total_voltage / 2.0;  // Midpoint (simplified)
-
-    for (const auto& comp : circuit.components) {
-        if (comp.type == ComponentType::RESISTOR) {
-            result.componentCurrents[comp.name] = circuit_current;
-            result.componentPowers[comp.name] = circuit_current * circuit_current * comp.value;
-        }
+    if (!mna.Solve()) {
+        result.success = false;
+        result.engineUsed = "SZM::Electrical::MNASolver";
+        result.message = mna.GetDiagnostics().errorCode + ": " + mna.GetDiagnostics().message;
+        return result;
     }
 
     result.success = true;
+    result.engineUsed = "SZM::Electrical::MNASolver (Plan 04 validated linear DC)";
+    result.nodeVoltages[0] = 0.0;
+    int maxNode = 0;
+    for (const auto& c : circuit.components) {
+        maxNode = std::max({maxNode, c.node1, c.node2});
+    }
+    for (int n = 1; n <= maxNode; ++n) {
+        double v = 0.0;
+        if (mna.TryGetNodeVoltage(n, v)) result.nodeVoltages[n] = v;
+    }
+    for (const auto& c : circuit.components) {
+        double i = 0.0;
+        if (!mna.TryGetComponentCurrent(c.name, i)) continue;
+        const double v1 = result.nodeVoltages[c.node1];
+        const double v2 = result.nodeVoltages[c.node2];
+        result.componentCurrents[c.name] = i; // internal n1 -> n2 [A]
+        result.componentPowers[c.name] = (v1 - v2) * i; // passive absorbed power [W] (<0 = delivering)
+    }
     return result;
 }
 
-CircuitAnalysisResult NgspiceCircuitSolver::ComputeAC_Analytical(const CircuitNetlist& circuit, 
-                                                               const NgspiceConfig& config) {
-    CircuitAnalysisResult result;
-    result.analysisType = AnalysisType::AC;
-    result.engineUsed = "Analytical (AC Impedance)";
-    result.frequency_Hz = config.frequency_Hz;
-
-    double R = 0.0, L = 0.0, C = 0.0;
-
-    for (const auto& comp : circuit.components) {
-        if (comp.type == ComponentType::RESISTOR) {
-            R += comp.value;
-        } else if (comp.type == ComponentType::INDUCTOR) {
-            L += comp.value;
-        } else if (comp.type == ComponentType::CAPACITOR) {
-            C += comp.value;
-        }
-    }
-
-    // Compute AC impedance
-    double XL = ComputeReactance_L(config.frequency_Hz, L);
-    double XC = ComputeReactance_C(config.frequency_Hz, C);
-    double Z = ComputeImpedance(R, XL - XC);
-    double phase = std::atan2(XL - XC, R) * 180.0 / M_PI;
-
-    result.phaseShift_degrees = phase;
-    std::complex<double> impedance(R, XL - XC);
-    result.acImpedances[1] = impedance;
-
-    // Compute resonant frequency: f = 1/(2π√LC)
-    if (L > 0.0 && C > 0.0) {
-        result.resonantFrequency_Hz = 1.0 / (2.0 * M_PI * std::sqrt(L * C));
-    }
-
-    result.success = true;
-    return result;
+CircuitAnalysisResult NgspiceCircuitSolver::ComputeAC_Analytical(const CircuitNetlist& /*circuit*/,
+                                                               const NgspiceConfig& /*config*/) {
+    return UnsupportedResult(AnalysisType::AC,
+        "UNSUPPORTED_CAPABILITY: Former topology-blind AC fallback summed all R, L and C values "
+        "(ignoring series/parallel topology and summing capacitances directly) and has been removed. "
+        "Install ngspice and validate adapter fixtures before running AC analysis.");
 }
 
-CircuitAnalysisResult NgspiceCircuitSolver::ComputeTransient_Analytical(const CircuitNetlist& circuit, 
-                                                                       const NgspiceConfig& config) {
-    CircuitAnalysisResult result;
-    result.analysisType = AnalysisType::TRANSIENT;
-    result.engineUsed = "Analytical (RC Time Constant)";
-
-    // Simple RC charging curve: V(t) = V_s * (1 - exp(-t/RC))
-    double V_source = 0.0;
-    double R = 0.0, C = 0.0;
-
-    for (const auto& comp : circuit.components) {
-        if (comp.type == ComponentType::VOLTAGE_SOURCE) {
-            V_source = comp.value;
-        } else if (comp.type == ComponentType::RESISTOR) {
-            R += comp.value;
-        } else if (comp.type == ComponentType::CAPACITOR) {
-            C += comp.value;
-        }
-    }
-
-    R = std::max(R, 1.0);
-    C = std::max(C, 1e-9);
-    double tau = R * C;  // Time constant
-
-    // Generate transient response
-    for (int i = 0; i <= config.timeSteps; ++i) {
-        double t = config.duration_s * i / std::max(1, config.timeSteps);
-        double V_t = V_source * (1.0 - std::exp(-t / tau));
-        
-        result.timePoints.push_back(t);
-        result.voltageWaveforms[1].push_back(V_t);
-    }
-
-    result.settlingTime_s = 5.0 * tau;  // Time to reach 99.3% final value
-    result.success = true;
-
-    return result;
+CircuitAnalysisResult NgspiceCircuitSolver::ComputeTransient_Analytical(const CircuitNetlist& /*circuit*/,
+                                                                      const NgspiceConfig& /*config*/) {
+    return UnsupportedResult(AnalysisType::TRANSIENT,
+        "UNSUPPORTED_CAPABILITY: Former transient fallback clamped R>=1 Ohm, C>=1 nF and evaluated a "
+        "single-pole RC curve at node 1 regardless of circuit topology; it has been removed. "
+        "Install ngspice and validate adapter fixtures before running transient analysis.");
 }
 
-std::vector<std::string> NgspiceCircuitSolver::DetectFaults(const CircuitNetlist& circuit, 
+std::vector<std::string> NgspiceCircuitSolver::DetectFaults(const CircuitNetlist& circuit,
                                                           const CircuitAnalysisResult& results) {
     std::vector<std::string> faults;
-
-    // Check for component faults
+    if (!results.success) {
+        faults.push_back("Simulation did not succeed: " + results.message);
+        return faults;
+    }
     for (const auto& comp : circuit.components) {
         if (comp.isFaulty) {
             faults.push_back(comp.name + " is marked as faulty");
         }
     }
-
-    // Check for overcurrent/overvoltage conditions
     for (const auto& [node, voltage] : results.nodeVoltages) {
-        if (std::abs(voltage) > 1000.0) {
-            faults.push_back("Overvoltage detected at node " + std::to_string(node));
+        if (!std::isfinite(voltage)) {
+            faults.push_back("Non-finite voltage at node " + std::to_string(node));
         }
     }
-
     for (const auto& [comp_name, current] : results.componentCurrents) {
-        if (std::abs(current) > 10.0) {
-            faults.push_back("Overcurrent detected in " + comp_name);
+        if (!std::isfinite(current)) {
+            faults.push_back("Non-finite current in " + comp_name);
         }
     }
-
+    // Note: arbitrary universal 1000 V / 10 A limits were removed — overvoltage/overcurrent
+    // must be evaluated against explicit per-component ratings, not hardcoded household values.
     return faults;
 }
 
 bool NgspiceCircuitSolver::ProbeNgspice() {
-    std::vector<std::string> ngspice_bins = {"ngspice", "ngspice-32", "ngspice-31"};
-    
-    for (const auto& bin : ngspice_bins) {
-        int ret = system(("which " + bin + " > /dev/null 2>&1").c_str());
-        if (ret == 0) {
-            m_NgspiceBinary = bin;
-            return true;
-        }
-    }
-    
-    return false;
+    m_NgspiceBinary = FindOnPath({"ngspice", "ngspice-32", "ngspice-31"});
+    return !m_NgspiceBinary.empty();
 }
 
 double NgspiceCircuitSolver::ComputeReactance_L(double frequency_Hz, double inductance_H) {
@@ -436,12 +367,14 @@ double NgspiceCircuitSolver::ComputeReactance_L(double frequency_Hz, double indu
 }
 
 double NgspiceCircuitSolver::ComputeReactance_C(double frequency_Hz, double capacitance_F) {
-    if (frequency_Hz == 0.0 || capacitance_F == 0.0) return 1e10;
+    if (frequency_Hz <= 0.0 || capacitance_F <= 0.0) {
+        return std::numeric_limits<double>::infinity();
+    }
     return 1.0 / (2.0 * M_PI * frequency_Hz * capacitance_F);
 }
 
 double NgspiceCircuitSolver::ComputeImpedance(double resistance, double reactance) {
-    return std::sqrt(resistance * resistance + reactance * reactance);
+    return std::hypot(resistance, reactance);
 }
 
 } // namespace SZM::Electrical
