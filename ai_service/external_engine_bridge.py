@@ -20,12 +20,17 @@ class SimulationRequest(BaseModel):
 
 class FEARequest(BaseModel):
     component_id: int
-    force_n: float
-    area_m2: float
-    thickness_m: float
+    force_n: float = 0.0
+    area_m2: float = 0.0
+    thickness_m: float = 0.0
     youngs_modulus_pa: float = 210e9
     yield_strength_pa: float = 250e6
     density_kg_m3: float = 7850.0
+    poissons_ratio: float = 0.3
+    # Explicit Tet4 mesh contract. If supplied, the endpoint runs CalculiX on
+    # this mesh and never substitutes the legacy scalar analytical estimate.
+    mesh: dict = None
+    timeout_seconds: int = 120
 
 class UsdExportRequest(BaseModel):
     scene_json: str
@@ -130,108 +135,69 @@ async def run_simulation(request: SimulationRequest):
     }
 
 @app.post("/simulation/fea/run")
-async def run_fea(request: FEARequest):
-    import subprocess, tempfile, os, re, math
+def run_fea(request: FEARequest):
+    """Run linear-static CalculiX on an explicit Tet4 mesh.
 
-    # Derive simple beam geometry: length = thickness, width = sqrt(area)
-    L = request.thickness_m
-    w = math.sqrt(request.area_m2)
-    E = request.youngs_modulus_pa
-    F = request.force_n
+    The legacy scalar beam form uses a small Tet4 rectangular-beam proxy. It is
+    explicitly identified in the response and is not claimed to represent CAD.
+    Solver absence/failure is reported rather than masquerading as success.
+    """
+    try:
+        from .calculix_fea import (
+            CalculiXRunError,
+            CalculiXUnavailable,
+            FEAInputError,
+            build_cantilever_beam_proxy,
+            run_calculix,
+            validate_static_model,
+        )
+    except ImportError:
+        from calculix_fea import (
+            CalculiXRunError,
+            CalculiXUnavailable,
+            FEAInputError,
+            build_cantilever_beam_proxy,
+            run_calculix,
+            validate_static_model,
+        )
 
-    # Analytical fallback (used if ccx not available)
-    I = (w * L**3) / 12.0  # second moment of area
-    sigma_analytical = (F * L / 2.0) / (I / (L / 2.0)) if I > 0 else F / request.area_m2
-    disp_analytical = (F * L**3) / (3.0 * E * I) if I > 0 else 0.0
+    mesh_source = "client_mesh"
+    try:
+        mesh_payload = request.mesh
+        if mesh_payload is None:
+            mesh_payload = build_cantilever_beam_proxy(
+                request.force_n, request.area_m2, request.thickness_m
+            )
+            mesh_source = "rectangular_beam_proxy"
+        model = validate_static_model({
+            **mesh_payload,
+            "youngs_modulus_pa": request.youngs_modulus_pa,
+            "poissons_ratio": request.poissons_ratio,
+            "yield_strength_pa": request.yield_strength_pa,
+            "density_kg_m3": request.density_kg_m3,
+        })
+        results = run_calculix(model, request.timeout_seconds)
+    except FEAInputError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except CalculiXUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except CalculiXRunError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
 
-    with tempfile.TemporaryDirectory() as tmpdir:
-        job = os.path.join(tmpdir, "job")
-        inp_path = job + ".inp"
-
-        # Minimal CalculiX cantilever beam .inp (8-node hex, 1 element)
-        inp = f"""*NODE
- 1, 0.0, 0.0, 0.0
- 2, {w}, 0.0, 0.0
- 3, {w}, {w}, 0.0
- 4, 0.0, {w}, 0.0
- 5, 0.0, 0.0, {L}
- 6, {w}, 0.0, {L}
- 7, {w}, {w}, {L}
- 8, 0.0, {w}, {L}
-*ELEMENT, TYPE=C3D8, ELSET=EALL
- 1, 1,2,3,4,5,6,7,8
-*MATERIAL, NAME=MAT
-*ELASTIC
- {E}, 0.3
-*DENSITY
- {request.density_kg_m3}
-*SOLID SECTION, ELSET=EALL, MATERIAL=MAT
-*BOUNDARY
- 1, 1,3
- 2, 1,3
- 3, 1,3
- 4, 1,3
-*STEP
-*STATIC
-*CLOAD
- 5, 3, {F / 4.0}
- 6, 3, {F / 4.0}
- 7, 3, {F / 4.0}
- 8, 3, {F / 4.0}
-*NODE PRINT, NSET=NALL
-U
-*EL PRINT, ELSET=EALL
-S
-*END STEP
-"""
-        with open(inp_path, "w") as f:
-            f.write(inp)
-
-        # Try running ccx
-        ccx_available = False
-        max_stress = sigma_analytical
-        max_disp = disp_analytical
-        engine_used = "Analytical fallback"
-
-        for ccx_bin in ["ccx", "ccx_2.17", "ccx_2.20", "calculix"]:
-            try:
-                result = subprocess.run(
-                    [ccx_bin, "-i", "job"],
-                    cwd=tmpdir, capture_output=True, text=True, timeout=30
-                )
-                if result.returncode == 0:
-                    ccx_available = True
-                    engine_used = ccx_bin
-                    break
-            except (FileNotFoundError, subprocess.TimeoutExpired):
-                continue
-
-        if ccx_available:
-            dat_path = job + ".dat"
-            if os.path.exists(dat_path):
-                with open(dat_path) as f:
-                    content = f.read()
-                # Parse max Von Mises stress from .dat
-                stress_vals = re.findall(r"S\s+([\d.E+\-]+)", content)
-                disp_vals = re.findall(r"U\s+[\d.E+\-]+\s+[\d.E+\-]+\s+([\d.E+\-]+)", content)
-                if stress_vals:
-                    max_stress = max(float(v) for v in stress_vals)
-                if disp_vals:
-                    max_disp = max(float(v) for v in disp_vals)
-
-        stress_ratio = max_stress / request.yield_strength_pa if request.yield_strength_pa > 0 else 0.0
-        logger.info(f"[FEA] component={request.component_id} engine={engine_used} "
-                    f"max_stress={max_stress:.2f} Pa disp={max_disp:.6f} m")
-
-        return {
-            "status": "success",
-            "engine_used": engine_used,
-            "component_id": request.component_id,
-            "max_stress_pa": max_stress,
-            "max_displacement_m": max_disp,
-            "stress_ratio": min(stress_ratio, 1.0),
-            "is_dangerous": stress_ratio > 0.8,
-        }
+    logger.info(
+        "[FEA] component=%s source=%s nodes=%d elements=%d max_stress=%.2f Pa displacement=%.6g m",
+        request.component_id, mesh_source, len(model.nodes), len(model.elements),
+        results["max_stress_pa"], results["max_displacement_m"],
+    )
+    return {
+        "status": "success",
+        "engine_used": "CalculiX",
+        "component_id": request.component_id,
+        "mesh_source": mesh_source,
+        "node_positions_m": model.nodes,
+        "elements": model.elements,
+        **results,
+    }
 
 # ============================================================================
 # THERMAL ANALYSIS ENDPOINT (Plan 17)

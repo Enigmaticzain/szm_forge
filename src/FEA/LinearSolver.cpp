@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <iostream>
 #include <cmath>
+#include <unordered_set>
+#include <limits>
 
 namespace SZM::FEA {
 
@@ -30,8 +32,14 @@ namespace {
              1.0, p2.x(), p2.y(), p2.z(),
              1.0, p3.x(), p3.y(), p3.z();
 
-        outVolume = std::abs(M.determinant()) / 6.0;
-        if (outVolume < 1e-12) return false;
+        const double determinant = M.determinant();
+        outVolume = std::abs(determinant) / 6.0;
+        const double characteristicLength = std::max({
+            (p1 - p0).norm(), (p2 - p0).norm(), (p3 - p0).norm(),
+            (p2 - p1).norm(), (p3 - p1).norm(), (p3 - p2).norm()
+        });
+        if (!std::isfinite(outVolume) || characteristicLength <= 0.0 ||
+            outVolume <= std::pow(characteristicLength, 3) * 1e-12) return false;
 
         const Eigen::Matrix4d invM = M.inverse();
         outB.setZero();
@@ -65,9 +73,80 @@ LinearStaticSolver::LinearStaticSolver(FEAMesh& mesh) : m_Mesh(mesh) {
     m_U = Eigen::VectorXd::Zero(static_cast<int>(m_DOFCount));
 }
 
+bool LinearStaticSolver::ValidateMesh() {
+    m_ValidationError.clear();
+    m_MeshValid = false;
+    m_SystemAssembled = false;
+    m_Solved = false;
+
+    const auto fail = [this](const std::string& reason) {
+        m_ValidationError = reason;
+        return false;
+    };
+
+    if (m_Mesh.Nodes.empty()) return fail("Mesh has no nodes.");
+    if (m_Mesh.Elements.empty()) return fail("Mesh has no elements.");
+    if (m_Mesh.Nodes.size() > static_cast<size_t>(std::numeric_limits<int>::max() / 3)) {
+        return fail("Mesh exceeds the supported sparse-matrix index range.");
+    }
+
+    for (size_t i = 0; i < m_Mesh.Nodes.size(); ++i) {
+        const auto& node = m_Mesh.Nodes[i];
+        if (node.ID != i) return fail("Node IDs must be zero-based indices into FEAMesh::Nodes.");
+        if (!node.Position.allFinite()) return fail("Mesh contains a non-finite node coordinate.");
+    }
+
+    std::vector<bool> usedNodes(m_Mesh.Nodes.size(), false);
+    for (const auto& element : m_Mesh.Elements) {
+        if (element.NodeIDs.size() != 4) {
+            return fail("LinearStaticSolver supports Tet4 elements only; quadratic Tet10 elements are not implemented.");
+        }
+
+        std::unordered_set<size_t> uniqueNodes;
+        for (const size_t nodeId : element.NodeIDs) {
+            if (nodeId >= m_Mesh.Nodes.size()) return fail("Element references a node outside the mesh.");
+            if (!uniqueNodes.insert(nodeId).second) return fail("Tet4 element contains a repeated node index.");
+            usedNodes[nodeId] = true;
+        }
+
+        Eigen::Matrix<double, 6, 12> B;
+        double volume = 0.0;
+        if (!ComputeTetStrainMatrix(m_Mesh, element, B, volume)) {
+            return fail("Mesh contains a degenerate or numerically singular Tet4 element.");
+        }
+
+        double youngsModulus = 200e9;
+        double poissonRatio = 0.30;
+        if (const auto material = Materials::MaterialDatabase::GetInstance().GetMaterial(element.MaterialID)) {
+            youngsModulus = material->youngsModulus * 1e9;
+            poissonRatio = material->poissonsRatio;
+        }
+        if (!std::isfinite(youngsModulus) || youngsModulus <= 0.0 ||
+            !std::isfinite(poissonRatio) || poissonRatio <= -1.0 || poissonRatio >= 0.5) {
+            return fail("Element material has invalid isotropic elastic properties (E must be positive and -1 < nu < 0.5).");
+        }
+    }
+    if (std::find(usedNodes.begin(), usedNodes.end(), false) != usedNodes.end()) {
+        return fail("Mesh contains an unconnected node.");
+    }
+
+    for (const auto& bc : m_Mesh.BCs) {
+        if (bc.NodeID >= m_Mesh.Nodes.size()) return fail("Boundary condition references a node outside the mesh.");
+    }
+    for (const auto& load : m_Mesh.Loads) {
+        if (load.NodeID >= m_Mesh.Nodes.size()) return fail("Nodal load references a node outside the mesh.");
+        if (!load.Force.allFinite()) return fail("Mesh contains a non-finite nodal load.");
+    }
+
+    m_MeshValid = true;
+    return true;
+}
+
 // ----------------------------------------------- AssembleSystem -----
 void LinearStaticSolver::AssembleSystem() {
     m_F.setZero();
+    m_K.setZero();
+    if (!ValidateMesh()) return;
     std::vector<Eigen::Triplet<double>> triplets;
     triplets.reserve(m_Mesh.Elements.size() * 144); // 12×12 per Tet
 
@@ -99,11 +178,12 @@ void LinearStaticSolver::AssembleSystem() {
     }
 
     m_K.setFromTriplets(triplets.begin(), triplets.end());
+    m_SystemAssembled = true;
 }
 
 // -------------------------------------- ApplyBoundaryConditions -----
 void LinearStaticSolver::ApplyBoundaryConditions() {
-    if (m_DOFCount == 0) return;
+    if (!m_MeshValid || !m_SystemAssembled || m_DOFCount == 0) return;
 
     std::vector<bool> constrainedDofs(m_DOFCount, false);
     for (const auto& bc : m_Mesh.BCs) {
@@ -139,7 +219,8 @@ void LinearStaticSolver::ApplyBoundaryConditions() {
 
 // ---------------------------------------------------------------- Solve
 bool LinearStaticSolver::Solve() {
-    if (m_DOFCount == 0) return false;
+    m_Solved = false;
+    if (!m_MeshValid || !m_SystemAssembled || m_DOFCount == 0) return false;
 
     Eigen::ConjugateGradient<Eigen::SparseMatrix<double>,
                               Eigen::Lower | Eigen::Upper> cg;
@@ -151,11 +232,12 @@ bool LinearStaticSolver::Solve() {
     }
 
     m_U = cg.solve(m_F);
-    if (cg.info() != Eigen::Success) {
-        std::cerr << "[SZM FEA] PCG solver failed to converge.\n";
+    if (cg.info() != Eigen::Success || !m_U.allFinite()) {
+        std::cerr << "[SZM FEA] PCG solver failed to converge to a finite solution.\n";
         return false;
     }
 
+    m_Solved = true;
     // Write displacements back to nodes
     for (auto& node : m_Mesh.Nodes) {
         const size_t dof = static_cast<size_t>(node.ID) * 3;
@@ -172,6 +254,8 @@ bool LinearStaticSolver::Solve() {
 
 // -------------------------------------------- CalculateStresses -----
 void LinearStaticSolver::CalculateStresses() {
+    if (!m_MeshValid || !m_Solved) return;
+
     std::vector<double> nodalStressSum(m_Mesh.Nodes.size(), 0.0);
     std::vector<int> nodalElementCount(m_Mesh.Nodes.size(), 0);
 
@@ -243,10 +327,11 @@ Mat6d LinearStaticSolver::ComputeConstitutiveMatrix(double E, double nu) {
 // ----------------------------------------- ComputeElementStiffness --
 Eigen::MatrixXd LinearStaticSolver::ComputeElementStiffness(const FEAElement& el) {
     const size_t nodeCount = el.NodeIDs.size();
-    const int dofs = static_cast<int>(nodeCount * 3);
-    if (nodeCount < 4) {
-        return Eigen::MatrixXd::Identity(std::max(dofs, 3), std::max(dofs, 3)) * 1e-9;
+    if (nodeCount != 4) {
+        return Eigen::MatrixXd::Zero(static_cast<Eigen::Index>(nodeCount * 3),
+                                     static_cast<Eigen::Index>(nodeCount * 3));
     }
+    constexpr int dofs = 12;
 
     double E = 200e9;
     double nu = 0.30;
@@ -259,24 +344,11 @@ Eigen::MatrixXd LinearStaticSolver::ComputeElementStiffness(const FEAElement& el
     Eigen::Matrix<double, 6, 12> B;
     double volume = 0.0;
     if (!ComputeTetStrainMatrix(m_Mesh, el, B, volume)) {
-        return Eigen::MatrixXd::Identity(std::max(dofs, 12), std::max(dofs, 12)) * 1e-9;
+        return Eigen::MatrixXd::Zero(dofs, dofs);
     }
 
-    Eigen::Matrix<double, 12, 12> ke4 = B.transpose() * D * B * volume;
-    ke4 = 0.5 * (ke4 + ke4.transpose());
-
-    Eigen::MatrixXd ke = Eigen::MatrixXd::Zero(dofs, dofs);
-    ke.block<12, 12>(0, 0) = ke4;
-
-    if (nodeCount > 4) {
-        const double avgDiag = ke4.diagonal().mean();
-        const double stabilizer = std::max(avgDiag, 1.0) * 1e-3;
-        for (int i = 12; i < dofs; ++i) {
-            ke(i, i) = stabilizer;
-        }
-    }
-
-    return ke;
+    Eigen::Matrix<double, 12, 12> ke = B.transpose() * D * B * volume;
+    return 0.5 * (ke + ke.transpose());
 }
 
 } // namespace SZM::FEA
