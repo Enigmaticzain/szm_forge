@@ -32,7 +32,7 @@ class SimulationRequest(BaseModel):
 
 class FEARequest(BaseModel):
     component_id: int
-    force_n: float
+    force_n: float = 0.0
     area_m2: float = 0.0
     thickness_m: float = 0.0
     youngs_modulus_pa: float = 210e9
@@ -46,6 +46,10 @@ class FEARequest(BaseModel):
     poisson_ratio: float = 0.3
     element_count: int = 16
     source_revision: Optional[str] = None
+    # Plan 03/04: explicit validated Tet4 mesh. When supplied it is solved as-is
+    # (no proxy geometry); results carry node/element fields for the viewport.
+    mesh: Optional[dict] = None
+    timeout_seconds: int = 120
 
 class UsdExportRequest(BaseModel):
     scene_json: str
@@ -248,9 +252,76 @@ async def run_simulation(request: SimulationRequest):
     return {"status": "success", "engine_used": f"plan04.{solver_id}", "result_json": json.dumps(result.to_dict()), **result.to_dict()}
 
 
+def _run_calculix_mesh(request: "FEARequest", mesh_payload: dict, mesh_source: str) -> dict:
+    """Validate an explicit Tet4 mesh, run CalculiX and return spatial fields.
+
+    Imported lazily so the bridge keeps working where the optional solver
+    adapter is absent; a missing executable is reported as HTTP 503 rather than
+    silently substituting an analytical estimate.
+    """
+    try:
+        from .calculix_fea import (  # type: ignore
+            CalculiXRunError, CalculiXUnavailable, FEAInputError, run_calculix,
+            validate_static_model,
+        )
+    except ImportError:
+        from calculix_fea import (  # type: ignore
+            CalculiXRunError, CalculiXUnavailable, FEAInputError, run_calculix,
+            validate_static_model,
+        )
+    try:
+        model = validate_static_model({
+            **mesh_payload,
+            "youngs_modulus_pa": request.youngs_modulus_pa,
+            "poissons_ratio": request.poisson_ratio,
+            "yield_strength_pa": request.yield_strength_pa,
+            "density_kg_m3": request.density_kg_m3,
+        })
+        results = run_calculix(model, request.timeout_seconds)
+    except FEAInputError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except CalculiXUnavailable as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    except CalculiXRunError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    logger.info(
+        "[FEA] component=%s source=%s nodes=%d elements=%d max_stress=%.2f Pa displacement=%.6g m",
+        request.component_id, mesh_source, len(model.nodes), len(model.elements),
+        results["max_stress_pa"], results["max_displacement_m"],
+    )
+    return {
+        "status": "success",
+        "engine_used": "CalculiX",
+        "component_id": request.component_id,
+        "mesh_source": mesh_source,
+        "node_positions_m": model.nodes,
+        "elements": model.elements,
+        "solver_executable": "ccx",
+        **results,
+    }
+
+
 @app.post("/simulation/fea/run")
-async def run_fea(request: FEARequest):
-    """Validated 1D structural idealizations only; unmapped 3D FEA returns explicit HTTP 422/501."""
+def run_fea(request: FEARequest):
+    """Run validated FEA on a real Tet4 mesh, an explicit 1D idealization or the legacy proxy.
+
+    Client-supplied/CAD meshes are never silently replaced by a rectangular
+    beam proxy; solver absence is reported as HTTP 503.
+    """
+    if request.mesh is not None:
+        return _run_calculix_mesh(request, request.mesh, "client_mesh")
+    if request.idealization == "cantilever_beam_proxy":
+        # Explicitly requested proxy: the request still goes through a real
+        # solver on the documented rectangular-beam Tet4 mesh, labelled as a
+        # proxy. A bare three-scalar payload is rejected (HTTP 422) instead.
+        try:
+            from .calculix_fea import build_cantilever_beam_proxy  # type: ignore
+        except ImportError:
+            from calculix_fea import build_cantilever_beam_proxy  # type: ignore
+        proxy = build_cantilever_beam_proxy(
+            request.force_n, request.area_m2, request.thickness_m)
+        return _run_calculix_mesh(request, proxy, "rectangular_beam_proxy")
     try:
         if not math.isfinite(request.force_n):
             raise SolverError(FailureCode.INVALID_INPUT, "force_n must be finite", field="force_n")
@@ -266,10 +337,11 @@ async def run_fea(request: FEARequest):
         if ideal is None:
             raise SolverError(
                 FailureCode.INVALID_INPUT,
-                "3D FEA of component_id requires verified mesh/BC/material mapping from actual project "
-                "geometry (CalculiX adapter not yet validated, Plan 04 WP7). The former 1-element C3D8 "
-                "compression mesh paired with a bending formula and clamped utilization ratio has been removed. "
-                "Supply idealization='cantilever_beam' (length_m, width_m, height_m) or 'axial_bar' (length_m, area_m2).",
+                "3D FEA of component_id requires a verified Tet4 mesh (POST 'mesh': {nodes, elements, "
+                "boundary_conditions, loads}) produced by the CAD mesher, or an explicit 1D idealization: "
+                "idealization='cantilever_beam' (length_m, width_m, height_m) or 'axial_bar' "
+                "(length_m, area_m2). The legacy scalar form now routes through the explicitly labelled "
+                "rectangular_beam_proxy deck instead of a clamped analytical estimate.",
             )
         if ideal in ("cantilever_beam", "cantilever_beam_fe"):
             dims = {
@@ -292,7 +364,7 @@ async def run_fea(request: FEARequest):
             }
             if ideal == "cantilever_beam_fe":
                 inp["element_count"] = request.element_count
-            res = await run_in_threadpool(_solve_sync_offloaded, solver_id, inp, revision)
+            res = _solve_sync_offloaded(solver_id, inp, revision)
             if ideal == "cantilever_beam_fe":
                 sigma_pa = float(res.outputs["analytic_root_stress"])
                 recovered_sigma_pa = float(res.outputs["recovered_root_stress"])
