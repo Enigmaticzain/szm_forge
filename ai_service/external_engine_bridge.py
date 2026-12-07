@@ -2,11 +2,23 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 import uvicorn
 import logging
+from contextlib import asynccontextmanager
+from typing import Optional
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("ExternalEngineBridge")
 
-app = FastAPI(title="SZM Forge - External Engine Bridge")
+
+@asynccontextmanager
+async def _lifespan(app: FastAPI):
+    yield
+    global _PLAN04_SERVICE
+    if globals().get("_PLAN04_SERVICE") is not None:
+        _PLAN04_SERVICE.shutdown()
+        _PLAN04_SERVICE = None
+
+
+app = FastAPI(title="SZM Forge - External Engine Bridge", lifespan=_lifespan)
 
 class CadImportRequest(BaseModel):
     file_path: str
@@ -21,11 +33,19 @@ class SimulationRequest(BaseModel):
 class FEARequest(BaseModel):
     component_id: int
     force_n: float
-    area_m2: float
-    thickness_m: float
+    area_m2: float = 0.0
+    thickness_m: float = 0.0
     youngs_modulus_pa: float = 210e9
     yield_strength_pa: float = 250e6
     density_kg_m3: float = 7850.0
+    # Plan 04: explicit validated 1D idealization (no silent 3D single-hex fallback).
+    idealization: Optional[str] = None  # "cantilever_beam" | "axial_bar" | "cantilever_beam_fe"
+    length_m: Optional[float] = None
+    width_m: Optional[float] = None
+    height_m: Optional[float] = None
+    poisson_ratio: float = 0.3
+    element_count: int = 16
+    source_revision: Optional[str] = None
 
 class UsdExportRequest(BaseModel):
     scene_json: str
@@ -56,22 +76,26 @@ class AIGenerateRequest(BaseModel):
 
 class ThermalAnalysisRequest(BaseModel):
     component_id: int
-    mode: str = "steady_state"  # steady_state or transient
+    mode: str = "steady_state"  # steady_state validated (1D); transient -> 501
     ambient_temp_c: float = 20.0
     heat_input_w: float = 100.0
-    boundary_conditions: dict = {}  # {location: temp_c}
-    convection_coefficient: float = 10.0  # W/(m²·K)
-    duration_seconds: float = 3600.0  # For transient
+    boundary_conditions: dict = {}  # optional {"cold_side_temp_c": float}
+    convection_coefficient: float = 10.0  # W/(m^2*K) on cold face when no Dirichlet temp given
+    duration_seconds: float = 3600.0
     time_steps: int = 100
-    material_properties: dict = {}
+    material_properties: dict = {}  # MUST provide thermal_conductivity_w_mk explicitly
+    geometry: Optional[dict] = None  # {"length_m": float, "area_m2": float, "element_count": int}
+    source_revision: Optional[str] = None
 
 class ModalAnalysisRequest(BaseModel):
     component_id: int
-    num_modes: int = 10  # Number of mode shapes to compute
-    material_properties: dict = {}  # density, youngs_modulus, poisson_ratio
-    constraints: list = []  # Fixed/pinned points
+    num_modes: int = 10
+    material_properties: dict = {}  # MUST provide youngs_modulus_pa and density_kg_m3 explicitly
+    constraints: list = []  # must include "clamped_free" or "cantilever"
     min_frequency_hz: float = 0.0
     max_frequency_hz: float = 10000.0
+    geometry: Optional[dict] = None  # {"length_m","width_m","height_m","element_count"}
+    source_revision: Optional[str] = None
 
 # ============================================================================
 # CIRCUIT SIMULATION LAYER (Plan 19: Ngspice Electronics)
@@ -79,14 +103,15 @@ class ModalAnalysisRequest(BaseModel):
 
 class CircuitSimulationRequest(BaseModel):
     component_id: int
-    circuit_type: str = "dc"  # "dc", "ac", "transient"
-    frequency_hz: float = 1000.0  # For AC analysis
+    circuit_type: str = "dc"  # "dc" validated via Plan 04 MNA; "ac"/"transient" -> 501
+    frequency_hz: float = 1000.0
     temperature_c: float = 27.0
-    duration_seconds: float = 1.0  # For transient
+    duration_seconds: float = 1.0
     time_steps: int = 100
-    netlist: str = ""  # SPICE netlist (alternative to components)
+    netlist: str = ""  # linear R/V/I SPICE netlist (parsed strictly; unsupported cards -> 501)
     components: list = []  # [{name, type, value, node1, node2}, ...]
-    parameters: dict = {}  # {param_name: value}
+    parameters: dict = {}
+    source_revision: Optional[str] = None
 
 # Initialize ML Pipeline globally
 try:
@@ -120,657 +145,684 @@ async def export_cad_model(request: CadExportRequest):
         "file_path": f"/tmp/exported_model.{request.format.lower()}"
     }
 
+# ============================================================================
+# PLAN 04 VALIDATED SIMULATION ENDPOINTS (contained: zero fabricated outputs)
+# ============================================================================
+from typing import Optional
+import asyncio
+import json
+import math
+import os
+import re
+import tempfile
+from starlette.concurrency import run_in_threadpool
+
+from solvers import (
+    FailureCode,
+    PhysicsSimulationService,
+    SolverError,
+    ValidationTier,
+    get_default_registry,
+)
+
+_PLAN04_SERVICE: Optional[PhysicsSimulationService] = None
+_PLAN04_LOCK = __import__("threading").Lock()
+
+_HTTP_STATUS_BY_CODE = {
+    FailureCode.INVALID_INPUT: 422,
+    FailureCode.UNITS_MISMATCH: 422,
+    FailureCode.OUT_OF_RANGE: 422,
+    FailureCode.SINGULAR_SYSTEM: 422,
+    FailureCode.MESH_INVALID: 422,
+    FailureCode.NOT_CONVERGED: 422,
+    FailureCode.JOB_NOT_FOUND: 404,
+    FailureCode.STALE_REVISION: 409,
+    FailureCode.JOB_STATE_CONFLICT: 409,
+    FailureCode.JOB_INTERRUPTED: 409,
+    FailureCode.CANCELLED: 409,
+    FailureCode.UNSUPPORTED_CAPABILITY: 501,
+    FailureCode.SOLVER_UNAVAILABLE: 503,
+    FailureCode.RESOURCE_LIMIT: 507,
+    FailureCode.ADAPTER_PROTOCOL_ERROR: 502,
+    FailureCode.OUTPUT_VALIDATION_FAILED: 500,
+    FailureCode.SOLVER_INTERNAL_ERROR: 500,
+}
+
+
+def _raise_solver_http(exc: SolverError) -> None:
+    raise HTTPException(status_code=_HTTP_STATUS_BY_CODE.get(exc.code, 422), detail=exc.to_dict())
+
+
+def _get_plan04_service() -> PhysicsSimulationService:
+    global _PLAN04_SERVICE
+    if _PLAN04_SERVICE is None:
+        with _PLAN04_LOCK:
+            if _PLAN04_SERVICE is None:
+                state_dir = os.environ.get(
+                    "SZM_FORGE_SOLVER_STATE",
+                    os.path.join(tempfile.gettempdir(), "szm_forge_plan04_state"),
+                )
+                _PLAN04_SERVICE = PhysicsSimulationService(state_dir)
+    return _PLAN04_SERVICE
+
+
+def _require_positive(mapping: dict, key: str, label: str) -> float:
+    val = mapping.get(key)
+    if val is None or isinstance(val, bool) or not isinstance(val, (int, float)):
+        raise SolverError(FailureCode.INVALID_INPUT, f"Explicit numeric {label} ({key}) is required", field=key)
+    x = float(val)
+    if not math.isfinite(x) or x <= 0.0:
+        raise SolverError(FailureCode.OUT_OF_RANGE, f"{label} ({key}) must be finite and > 0 (got {x})", field=key)
+    return x
+
+
+def _solve_sync_offloaded(solver_id: str, inputs: dict, revision: str):
+    return get_default_registry().solve_sync(solver_id, inputs, source_revision=revision)
+
+
 @app.post("/simulation/run")
 async def run_simulation(request: SimulationRequest):
-    logger.info(f"Received request to run simulation")
-    return {
-        "status": "success",
-        "engine_used": "CalculiX (Placeholder)",
-        "result_json": "{\"max_stress\": 150.5, \"max_displacement\": 0.02}"
-    }
+    """Generic simulation entry point — requires explicit {solver_id, inputs, source_revision}."""
+    try:
+        setup = json.loads(request.setup_json)
+    except json.JSONDecodeError as exc:
+        _raise_solver_http(SolverError(FailureCode.INVALID_INPUT, f"setup_json is not valid JSON: {exc}"))
+    if not isinstance(setup, dict):
+        _raise_solver_http(SolverError(FailureCode.INVALID_INPUT, "setup_json must decode to a JSON object"))
+    solver_id = setup.get("solver_id")
+    inputs = setup.get("inputs")
+    revision = setup.get("source_revision")
+    if not isinstance(solver_id, str) or not isinstance(inputs, dict) or not isinstance(revision, str) or not revision.strip():
+        _raise_solver_http(
+            SolverError(
+                FailureCode.INVALID_INPUT,
+                "Legacy /simulation/run hardcoded CalculiX placeholder has been removed. "
+                "setup_json must contain {'solver_id': str, 'inputs': {...}, 'source_revision': str}. "
+                "See GET /api/plan04/capabilities for validated solver IDs.",
+            )
+        )
+    try:
+        result = await run_in_threadpool(_solve_sync_offloaded, solver_id, inputs, revision)
+    except SolverError as exc:
+        _raise_solver_http(exc)
+    return {"status": "success", "engine_used": f"plan04.{solver_id}", "result_json": json.dumps(result.to_dict()), **result.to_dict()}
+
 
 @app.post("/simulation/fea/run")
 async def run_fea(request: FEARequest):
-    import os
-    import re
-    import shutil
-    import subprocess
-    import tempfile
-
-    ccx_bin = next(
-        (name for name in ("ccx", "ccx_2.17", "ccx_2.20", "calculix") if shutil.which(name)),
-        None,
-    )
-    if ccx_bin is None:
-        raise HTTPException(
-            status_code=503,
-            detail="CalculiX is unavailable: install a supported ccx executable to run FEA.",
-        )
-
-    L = request.thickness_m
-    w = request.area_m2 ** 0.5
-    E = request.youngs_modulus_pa
-    F = request.force_n
-
-    with tempfile.TemporaryDirectory() as tmpdir:
-        job = os.path.join(tmpdir, "job")
-        inp_path = job + ".inp"
-
-        # Minimal CalculiX cantilever beam .inp (8-node hex, 1 element)
-        inp = f"""*NODE
- 1, 0.0, 0.0, 0.0
- 2, {w}, 0.0, 0.0
- 3, {w}, {w}, 0.0
- 4, 0.0, {w}, 0.0
- 5, 0.0, 0.0, {L}
- 6, {w}, 0.0, {L}
- 7, {w}, {w}, {L}
- 8, 0.0, {w}, {L}
-*ELEMENT, TYPE=C3D8, ELSET=EALL
- 1, 1,2,3,4,5,6,7,8
-*MATERIAL, NAME=MAT
-*ELASTIC
- {E}, 0.3
-*DENSITY
- {request.density_kg_m3}
-*SOLID SECTION, ELSET=EALL, MATERIAL=MAT
-*BOUNDARY
- 1, 1,3
- 2, 1,3
- 3, 1,3
- 4, 1,3
-*STEP
-*STATIC
-*CLOAD
- 5, 3, {F / 4.0}
- 6, 3, {F / 4.0}
- 7, 3, {F / 4.0}
- 8, 3, {F / 4.0}
-*NODE PRINT, NSET=NALL
-U
-*EL PRINT, ELSET=EALL
-S
-*END STEP
-"""
-        with open(inp_path, "w") as f:
-            f.write(inp)
-
-        try:
-            result = subprocess.run(
-                [ccx_bin, "-i", "job"],
-                cwd=tmpdir, capture_output=True, text=True, timeout=30
+    """Validated 1D structural idealizations only; unmapped 3D FEA returns explicit HTTP 422/501."""
+    try:
+        if not math.isfinite(request.force_n):
+            raise SolverError(FailureCode.INVALID_INPUT, "force_n must be finite", field="force_n")
+        E = _require_positive({"E": request.youngs_modulus_pa}, "E", "Young's modulus [Pa]")
+        yield_pa = _require_positive({"Sy": request.yield_strength_pa}, "Sy", "Yield strength [Pa]")
+        revision = request.source_revision or f"component-{request.component_id}:unversioned"
+        assumptions = [
+            "yield_strength_pa defaults to 250 MPa on this endpoint unless explicitly supplied; verify against material certificate",
+            "stress_ratio is NEVER clamped: values > 1.0 exceed nominal yield",
+            "is_dangerous flags utilization > 0.8 (legacy field); exceeds_yield flags stress_ratio > 1.0",
+        ]
+        ideal = request.idealization
+        if ideal is None:
+            raise SolverError(
+                FailureCode.INVALID_INPUT,
+                "3D FEA of component_id requires verified mesh/BC/material mapping from actual project "
+                "geometry (CalculiX adapter not yet validated, Plan 04 WP7). The former 1-element C3D8 "
+                "compression mesh paired with a bending formula and clamped utilization ratio has been removed. "
+                "Supply idealization='cantilever_beam' (length_m, width_m, height_m) or 'axial_bar' (length_m, area_m2).",
             )
-        except subprocess.TimeoutExpired as exc:
-            raise HTTPException(status_code=504, detail="CalculiX FEA timed out.") from exc
-        except OSError as exc:
-            raise HTTPException(status_code=503, detail="CalculiX became unavailable before FEA started.") from exc
+        if ideal in ("cantilever_beam", "cantilever_beam_fe"):
+            dims = {
+                "length_m": request.length_m,
+                "width_m": request.width_m,
+                "height_m": request.height_m,
+            }
+            missing = [k for k, v in dims.items() if v is None]
+            if missing:
+                raise SolverError(FailureCode.INVALID_INPUT, f"cantilever_beam requires {missing}", field=missing[0])
+            length = _require_positive(dims, "length_m", "cantilever span [m]")
+            width = _require_positive(dims, "width_m", "section width [m]")
+            height = _require_positive(dims, "height_m", "section height [m]")
+            tip_force = -abs(request.force_n)
+            assumptions.append("force_n magnitude applied as downward tip point load (-Y) at x=L; clamped at x=0")
+            solver_id = "beam.cantilever.fe_static" if ideal == "cantilever_beam_fe" else "beam.cantilever.analytic"
+            inp = {
+                "length": length, "width": width, "height": height,
+                "youngs_modulus": E, "poisson_ratio": request.poisson_ratio, "tip_force": tip_force,
+            }
+            if ideal == "cantilever_beam_fe":
+                inp["element_count"] = request.element_count
+            res = await run_in_threadpool(_solve_sync_offloaded, solver_id, inp, revision)
+            if ideal == "cantilever_beam_fe":
+                sigma_pa = float(res.outputs["analytic_root_stress"])
+                recovered_sigma_pa = float(res.outputs["recovered_root_stress"])
+            else:
+                sigma_pa = float(res.outputs["max_bending_stress"])
+                recovered_sigma_pa = sigma_pa
+            max_disp = abs(float(res.outputs["tip_deflection"]))
+            ratio = sigma_pa / yield_pa
+            return {
+                "status": "success",
+                "engine_used": f"plan04.{solver_id}",
+                "component_id": request.component_id,
+                "model_scope": "1d_euler_bernoulli_cantilever",
+                "max_stress_pa": sigma_pa,
+                "recovered_root_stress_pa": recovered_sigma_pa,
+                "max_displacement_m": max_disp,
+                "stress_ratio": ratio,
+                "is_dangerous": ratio > 0.8,
+                "exceeds_yield": ratio > 1.0,
+                "units": {"max_stress_pa": "Pa", "max_displacement_m": "m", "stress_ratio": "-"},
+                "validation_tier": res.validation_tier,
+                "provenance": res.provenance.to_dict(),
+                "assumptions": list(res.assumptions) + assumptions,
+                "warnings": list(res.quality.warnings),
+                "disclaimer": res.disclaimer,
+            }
+        if ideal == "axial_bar":
+            length = _require_positive({"length_m": request.length_m}, "length_m", "bar length [m]")
+            area = _require_positive({"area_m2": request.area_m2}, "area_m2", "cross-sectional area [m^2]")
+            sigma_pa = abs(request.force_n) / area
+            delta_m = abs(request.force_n) * length / (E * area)
+            ratio = sigma_pa / yield_pa
+            warnings = ["1D prismatic bar away from stress concentrations."]
+            if request.force_n < 0.0:
+                warnings.append("Compressive load: buckling is NOT checked and may govern below yield.")
+            return {
+                "status": "success",
+                "engine_used": "plan04.mechanics.axial_bar.closed_form",
+                "component_id": request.component_id,
+                "model_scope": "1d_prismatic_axial_bar",
+                "max_stress_pa": sigma_pa,
+                "max_displacement_m": delta_m,
+                "stress_ratio": ratio,
+                "is_dangerous": ratio > 0.8,
+                "exceeds_yield": ratio > 1.0,
+                "units": {"max_stress_pa": "Pa", "max_displacement_m": "m", "stress_ratio": "-"},
+                "validation_tier": int(ValidationTier.ANALYTICAL_BENCHMARK),
+                "provenance": {"solver_id": "mechanics.axial_bar.closed_form", "solver_version": "1.0.0", "source_revision": revision},
+                "assumptions": ["Uniform axial stress F/A", "Linear elastic Hookean bar F*L/(E*A)"] + assumptions,
+                "warnings": warnings,
+            }
+        raise SolverError(FailureCode.UNSUPPORTED_CAPABILITY, f"Unknown idealization {ideal!r} (use cantilever_beam | cantilever_beam_fe | axial_bar)")
+    except SolverError as exc:
+        _raise_solver_http(exc)
 
-        if result.returncode != 0:
-            logger.error(
-                "[FEA] CalculiX exited with %s: %s",
-                result.returncode,
-                (result.stderr or result.stdout)[-2000:],
-            )
-            raise HTTPException(
-                status_code=502,
-                detail=f"CalculiX FEA failed with exit code {result.returncode}.",
-            )
-
-        dat_path = job + ".dat"
-        if not os.path.exists(dat_path):
-            raise HTTPException(status_code=502, detail="CalculiX completed without producing a .dat result file.")
-
-        with open(dat_path, encoding="utf-8", errors="replace") as f:
-            content = f.read()
-        stress_vals = re.findall(r"S\s+([\d.E+\-]+)", content)
-        disp_vals = re.findall(r"U\s+[\d.E+\-]+\s+[\d.E+\-]+\s+([\d.E+\-]+)", content)
-        if not stress_vals or not disp_vals:
-            raise HTTPException(status_code=502, detail="CalculiX results did not contain parseable stress and displacement values.")
-
-        max_stress = max(float(v) for v in stress_vals)
-        max_disp = max(abs(float(v)) for v in disp_vals)
-
-        stress_ratio = max_stress / request.yield_strength_pa if request.yield_strength_pa > 0 else 0.0
-        logger.info(f"[FEA] component={request.component_id} engine={ccx_bin} "
-                    f"max_stress={max_stress:.2f} Pa disp={max_disp:.6f} m")
-
-        return {
-            "status": "success",
-            "engine_used": ccx_bin,
-            "component_id": request.component_id,
-            "max_stress_pa": max_stress,
-            "max_displacement_m": max_disp,
-            "stress_ratio": min(stress_ratio, 1.0),
-            "is_dangerous": stress_ratio > 0.8,
-        }
-
-# ============================================================================
-# THERMAL ANALYSIS ENDPOINT (Plan 17)
-# ============================================================================
 
 @app.post("/simulation/thermal/run")
 async def run_thermal_analysis(request: ThermalAnalysisRequest):
-    """Run steady-state or transient thermal analysis using CalculiX."""
-    import subprocess, tempfile, os, re, math
+    """Validated steady 1D slab conduction with explicit geometry/conductivity/sink BC."""
+    try:
+        if request.mode != "steady_state":
+            raise SolverError(
+                FailureCode.UNSUPPORTED_CAPABILITY,
+                f"Thermal mode {request.mode!r} is not yet validated (Plan 04 provides steady 1D FV only). "
+                "Former single-DC3D8 transient deck and invalid regex parser have been removed.",
+            )
+        if not isinstance(request.geometry, dict):
+            raise SolverError(
+                FailureCode.INVALID_INPUT,
+                "3D thermal analysis of component_id requires verified geometry/BC mapping. "
+                "Former hardcoded 0.1 m cube / dT = Q*0.1/(k*0.01) fallback and arbitrary 100 C danger "
+                "threshold have been removed. Supply geometry={'length_m', 'area_m2'} and explicit "
+                "material_properties={'thermal_conductivity_w_mk'} for validated 1D slab conduction.",
+            )
+        length = _require_positive(request.geometry, "length_m", "slab length [m]")
+        area = _require_positive(request.geometry, "area_m2", "slab area [m^2]")
+        k = _require_positive(request.material_properties, "thermal_conductivity_w_mk", "thermal conductivity [W/(m*K)]")
+        q_w = request.heat_input_w
+        if not math.isfinite(q_w):
+            raise SolverError(FailureCode.INVALID_INPUT, "heat_input_w must be finite", field="heat_input_w")
+        n_elem = int(request.geometry.get("element_count", 100))
+        revision = request.source_revision or f"component-{request.component_id}:unversioned"
 
-    logger.info(f"[Thermal] Starting {request.mode} thermal analysis for component {request.component_id}")
-
-    # Material properties
-    density = request.material_properties.get("density_kg_m3", 7850.0)
-    thermal_conductivity = request.material_properties.get("thermal_conductivity_w_mk", 50.0)
-    specific_heat = request.material_properties.get("specific_heat_j_kgk", 500.0)
-
-    # Generate thermal CalculiX input file
-    heat_per_node = request.heat_input_w / 8.0  # Distribute over 8 nodes
-    
-    if request.mode == "transient":
-        inp = f"""*NODE
- 1, 0.0, 0.0, 0.0
- 2, 0.1, 0.0, 0.0
- 3, 0.1, 0.1, 0.0
- 4, 0.0, 0.1, 0.0
- 5, 0.0, 0.0, 0.1
- 6, 0.1, 0.0, 0.1
- 7, 0.1, 0.1, 0.1
- 8, 0.0, 0.1, 0.1
-*ELEMENT, TYPE=DC3D8, ELSET=EALL
- 1, 1,2,3,4,5,6,7,8
-*MATERIAL, NAME=THERM_MAT
-*DENSITY
- {density}
-*SPECIFIC HEAT
- {specific_heat}
-*CONDUCTIVITY
- {thermal_conductivity}
-*SOLID SECTION, ELSET=EALL, MATERIAL=THERM_MAT
-*INITIAL CONDITIONS
- 1, {request.ambient_temp_c}
- 2, {request.ambient_temp_c}
- 3, {request.ambient_temp_c}
- 4, {request.ambient_temp_c}
- 5, {request.ambient_temp_c}
- 6, {request.ambient_temp_c}
- 7, {request.ambient_temp_c}
- 8, {request.ambient_temp_c}
-*BOUNDARY
- 1, 11, {request.ambient_temp_c}
-*STEP, INC={request.time_steps}
-*HEAT TRANSFER, TRANSIENT
- {request.duration_seconds/request.time_steps}, {request.duration_seconds}
-*BOUNDARY CONVECTION
- P1, 10, {request.convection_coefficient}, {request.ambient_temp_c}
-*CFLUX
- 5, 11, {heat_per_node}
- 6, 11, {heat_per_node}
- 7, 11, {heat_per_node}
- 8, 11, {heat_per_node}
-*NODE PRINT, NSET=NALL
- NT
-*END STEP
-"""
-    else:  # steady_state
-        inp = f"""*NODE
- 1, 0.0, 0.0, 0.0
- 2, 0.1, 0.0, 0.0
- 3, 0.1, 0.1, 0.0
- 4, 0.0, 0.1, 0.0
- 5, 0.0, 0.0, 0.1
- 6, 0.1, 0.0, 0.1
- 7, 0.1, 0.1, 0.1
- 8, 0.0, 0.1, 0.1
-*ELEMENT, TYPE=DC3D8, ELSET=EALL
- 1, 1,2,3,4,5,6,7,8
-*MATERIAL, NAME=THERM_MAT
-*DENSITY
- {density}
-*CONDUCTIVITY
- {thermal_conductivity}
-*SOLID SECTION, ELSET=EALL, MATERIAL=THERM_MAT
-*BOUNDARY
- 1, 11, {request.ambient_temp_c}
-*STEP
-*HEAT TRANSFER
-*CFLUX
- 5, 11, {heat_per_node}
- 6, 11, {heat_per_node}
- 7, 11, {heat_per_node}
- 8, 11, {heat_per_node}
-*NODE PRINT, NSET=NALL
- NT
-*END STEP
-"""
-
-    with tempfile.TemporaryDirectory() as tmpdir:
-        job = os.path.join(tmpdir, "thermal_job")
-        inp_path = job + ".inp"
-        
-        with open(inp_path, "w") as f:
-            f.write(inp)
-
-        max_temp = request.ambient_temp_c
-        engine_used = "Analytical fallback"
-        ccx_available = False
-
-        # Try running CalculiX
-        for ccx_bin in ["ccx", "ccx_2.17", "ccx_2.20", "calculix"]:
-            try:
-                result = subprocess.run(
-                    [ccx_bin, "-i", "thermal_job"],
-                    cwd=tmpdir, capture_output=True, text=True, timeout=60
-                )
-                if result.returncode == 0:
-                    ccx_available = True
-                    engine_used = ccx_bin
-                    break
-            except (FileNotFoundError, subprocess.TimeoutExpired):
-                continue
-
-        if ccx_available:
-            dat_path = job + ".dat"
-            if os.path.exists(dat_path):
-                with open(dat_path) as f:
-                    content = f.read()
-                # Parse max temperature from .dat (NT = nodal temperature)
-                temp_vals = re.findall(r"NT\s+([\d.E+\-]+)", content)
-                if temp_vals:
-                    max_temp = max(float(v) for v in temp_vals)
+        # Left (x=0) heat sink: explicit Dirichlet cold_side_temp_c OR convection to ambient.
+        cold_temp_c = request.boundary_conditions.get("cold_side_temp_c")
+        if cold_temp_c is not None:
+            if not math.isfinite(float(cold_temp_c)) or float(cold_temp_c) <= -273.15:
+                raise SolverError(FailureCode.OUT_OF_RANGE, "cold_side_temp_c must be > -273.15 C")
+            left_bc = {"type": "dirichlet", "temperature": {"value": float(cold_temp_c), "unit": "degC"}}
+            sink_desc = f"Dirichlet cold face at {float(cold_temp_c)} C"
+        elif request.convection_coefficient > 0.0:
+            left_bc = {
+                "type": "convection",
+                "h": float(request.convection_coefficient),
+                "fluid_temperature": {"value": request.ambient_temp_c, "unit": "degC"},
+            }
+            sink_desc = f"Cold-face convection h={request.convection_coefficient} W/(m^2*K) to {request.ambient_temp_c} C"
         else:
-            # Analytical: Simple heat conduction estimate
-            # Q = k*A*dT/dx  =>  dT = Q*x / (k*A)
-            dx = 0.1  # Thickness
-            area = 0.01  # 0.1 x 0.1 m²
-            delta_t = (request.heat_input_w * dx) / (thermal_conductivity * area)
-            max_temp = request.ambient_temp_c + delta_t
-
-        temp_ratio = (max_temp - request.ambient_temp_c) / max(1.0, request.heat_input_w)
-        
-        logger.info(f"[Thermal] component={request.component_id} engine={engine_used} "
-                   f"max_temp={max_temp:.2f}°C delta_t={max_temp - request.ambient_temp_c:.2f}°C")
-
+            raise SolverError(
+                FailureCode.SINGULAR_SYSTEM,
+                "No cold-side heat sink: supply boundary_conditions.cold_side_temp_c or convection_coefficient > 0",
+            )
+        right_bc = {"type": "heat_flux", "heat_flux_in": q_w / area}
+        res = await run_in_threadpool(
+            _solve_sync_offloaded,
+            "thermal.conduction_1d.steady_fv",
+            {
+                "length": length, "area": area, "conductivity": k,
+                "ambient_temperature": {"value": request.ambient_temp_c, "unit": "degC"},
+                "left_bc": left_bc, "right_bc": right_bc, "element_count": n_elem,
+            },
+            revision,
+        )
+        max_t_c = float(res.outputs["max_temperature"]) - 273.15
+        service_limit_c = request.material_properties.get("max_service_temp_c")
+        is_dangerous = (max_t_c > float(service_limit_c)) if service_limit_c is not None else None
         return {
             "status": "success",
-            "engine_used": engine_used,
+            "engine_used": "plan04.thermal.conduction_1d.steady_fv",
             "component_id": request.component_id,
-            "analysis_type": request.mode,
-            "max_temperature_c": round(max_temp, 2),
+            "analysis_type": "steady_state_1d_slab",
+            "max_temperature_c": max_t_c,
+            "max_temperature_k": float(res.outputs["max_temperature"]),
             "ambient_temperature_c": request.ambient_temp_c,
-            "temperature_rise_c": round(max_temp - request.ambient_temp_c, 2),
-            "is_dangerous": max_temp > 100,  # Arbitrary threshold
+            "temperature_rise_c": max_t_c - request.ambient_temp_c,
+            "is_dangerous": is_dangerous,
+            "energy_imbalance_w": float(res.outputs["energy_imbalance"]),
+            "units": {"max_temperature_k": "K", "max_temperature_c": "degC", "energy_imbalance_w": "W"},
+            "validation_tier": res.validation_tier,
+            "conservation": [c.to_dict() for c in res.quality.conservation],
+            "provenance": res.provenance.to_dict(),
+            "assumptions": list(res.assumptions) + [
+                f"1D slab: uniform heat input {q_w} W applied at x=L ({q_w / area:.6g} W/m^2); {sink_desc} at x=0",
+                "is_dangerous is null unless material_properties.max_service_temp_c is explicitly provided",
+            ],
+            "warnings": list(res.quality.warnings),
+            "disclaimer": res.disclaimer,
         }
+    except SolverError as exc:
+        _raise_solver_http(exc)
 
-# ============================================================================
-# MODAL ANALYSIS ENDPOINT (Plan 17)
-# ============================================================================
 
 @app.post("/simulation/modal/run")
 async def run_modal_analysis(request: ModalAnalysisRequest):
-    """Run modal (eigenvalue) analysis to find natural frequencies and mode shapes."""
-    import subprocess, tempfile, os, re, math
-    
-    logger.info(f"[Modal] Computing {request.num_modes} mode shapes for component {request.component_id}")
-
-    # Material properties
-    density = request.material_properties.get("density_kg_m3", 7850.0)
-    youngs_modulus = request.material_properties.get("youngs_modulus_pa", 210e9)
-    poisson_ratio = request.material_properties.get("poisson_ratio", 0.3)
-
-    # Generate modal CalculiX input file
-    inp = f"""*NODE
- 1, 0.0, 0.0, 0.0
- 2, 0.1, 0.0, 0.0
- 3, 0.1, 0.1, 0.0
- 4, 0.0, 0.1, 0.0
- 5, 0.0, 0.0, 0.1
- 6, 0.1, 0.0, 0.1
- 7, 0.1, 0.1, 0.1
- 8, 0.0, 0.1, 0.1
-*ELEMENT, TYPE=C3D8, ELSET=EALL
- 1, 1,2,3,4,5,6,7,8
-*MATERIAL, NAME=MODAL_MAT
-*ELASTIC
- {youngs_modulus}, {poisson_ratio}
-*DENSITY
- {density}
-*SOLID SECTION, ELSET=EALL, MATERIAL=MODAL_MAT
-*BOUNDARY
- 1, 1,3
-*STEP
-*FREQUENCY, NMIN={request.num_modes}, NMAX={request.num_modes}
-*END STEP
-"""
-
-    with tempfile.TemporaryDirectory() as tmpdir:
-        job = os.path.join(tmpdir, "modal_job")
-        inp_path = job + ".inp"
-        
-        with open(inp_path, "w") as f:
-            f.write(inp)
-
-        frequencies = []
-        engine_used = "Analytical fallback"
-        ccx_available = False
-
-        # Try running CalculiX
-        for ccx_bin in ["ccx", "ccx_2.17", "ccx_2.20", "calculix"]:
-            try:
-                result = subprocess.run(
-                    [ccx_bin, "-i", "modal_job"],
-                    cwd=tmpdir, capture_output=True, text=True, timeout=60
-                )
-                if result.returncode == 0:
-                    ccx_available = True
-                    engine_used = ccx_bin
-                    break
-            except (FileNotFoundError, subprocess.TimeoutExpired):
-                continue
-
-        if ccx_available:
-            frd_path = job + ".frd"
-            if os.path.exists(frd_path):
-                # Parse .frd file for frequencies
-                with open(frd_path) as f:
-                    content = f.read()
-                # Extract eigenvalues (frequencies in Hz)
-                freq_vals = re.findall(r"eigenvalue:\s+([\d.E+\-]+)", content, re.IGNORECASE)
-                if freq_vals:
-                    # Convert eigenvalues to frequencies
-                    frequencies = [math.sqrt(float(v)) / (2 * math.pi) for v in freq_vals]
-
-        if not frequencies:
-            # Analytical: Simple beam frequency estimation (cantilever)
-            # f = (λ² / (2*π)) * sqrt(E*I / (ρ*A*L⁴))
-            L = 0.1
-            E = youngs_modulus
-            rho = density
-            A = 0.01
-            I = (0.1 * 0.1**3) / 12  # Second moment of area
-            
-            # First few mode coefficients for cantilever: 1.875, 4.694, 7.855, 10.996
-            mode_coeffs = [1.875, 4.694, 7.855, 10.996, 14.137, 17.276, 20.420, 23.562, 26.703, 29.845]
-            
-            base_freq = (1 / (2 * math.pi)) * math.sqrt(E * I / (rho * A * L**4))
-            frequencies = [mode_coeffs[i] * base_freq for i in range(min(request.num_modes, len(mode_coeffs)))]
-
-        logger.info(f"[Modal] component={request.component_id} engine={engine_used} "
-                   f"frequencies={[f'{f:.2f}' for f in frequencies[:5]]} Hz")
-
+    """Validated undamped clamped-free 1D EB beam modal FE only; 3D component modal -> 422."""
+    try:
+        if not isinstance(request.geometry, dict):
+            raise SolverError(
+                FailureCode.INVALID_INPUT,
+                "3D modal analysis of component_id requires actual mesh, constraints and verified material "
+                "mapping (Plan 04 WP7). Former hardcoded L=0.1 m cube, missing lambda^2 factor "
+                "(mode_coeffs[i] instead of mode_coeffs[i]^2) and invented damping have been removed. "
+                "Supply geometry={'length_m','width_m','height_m'}, constraints=['clamped_free'], and "
+                "material_properties={'youngs_modulus_pa','density_kg_m3'} for validated 1D cantilever modal FE.",
+            )
+        cset = {str(c).lower() for c in request.constraints}
+        if not ({"clamped_free", "cantilever"} & cset):
+            raise SolverError(
+                FailureCode.UNSUPPORTED_CAPABILITY,
+                f"Only clamped-free (cantilever) constraints are validated in 1D modal FE; got {request.constraints}",
+            )
+        length = _require_positive(request.geometry, "length_m", "beam length [m]")
+        width = _require_positive(request.geometry, "width_m", "beam width [m]")
+        height = _require_positive(request.geometry, "height_m", "beam height [m]")
+        E = _require_positive(request.material_properties, "youngs_modulus_pa", "Young's modulus [Pa]")
+        rho = _require_positive(request.material_properties, "density_kg_m3", "density [kg/m^3]")
+        n_elem = int(request.geometry.get("element_count", 16))
+        nmodes = min(max(1, int(request.num_modes)), 10)
+        revision = request.source_revision or f"component-{request.component_id}:unversioned"
+        res = await run_in_threadpool(
+            _solve_sync_offloaded,
+            "beam.cantilever.fe_modal",
+            {
+                "length": length, "width": width, "height": height,
+                "youngs_modulus": E, "density": rho,
+                "element_count": n_elem, "num_modes": nmodes,
+            },
+            revision,
+        )
+        freqs = [float(f) for f in res.outputs["frequencies"]]
+        exact = [float(f) for f in res.outputs["exact_frequencies"]]
+        warnings = list(res.quality.warnings)
+        below = [f for f in freqs if f < request.min_frequency_hz or f > request.max_frequency_hz]
+        if below:
+            warnings.append(f"{len(below)} computed mode(s) fall outside requested [{request.min_frequency_hz}, {request.max_frequency_hz}] Hz window (all modes reported unfiltered).")
         return {
             "status": "success",
-            "engine_used": engine_used,
+            "engine_used": "plan04.beam.cantilever.fe_modal",
             "component_id": request.component_id,
-            "num_modes_computed": len(frequencies),
-            "natural_frequencies_hz": [round(f, 2) for f in frequencies],
-            "first_natural_frequency_hz": round(frequencies[0], 2) if frequencies else 0,
-            "frequency_range": {
-                "min_hz": round(min(frequencies), 2) if frequencies else 0,
-                "max_hz": round(max(frequencies), 2) if frequencies else 0,
-            },
+            "model_scope": "1d_undamped_euler_bernoulli_cantilever_consistent_mass",
+            "num_modes_computed": len(freqs),
+            "natural_frequencies_hz": freqs,
+            "exact_euler_bernoulli_hz": exact,
+            "relative_discretization_errors": [abs(f - e) / e for f, e in zip(freqs, exact)],
+            "first_natural_frequency_hz": freqs[0],
+            "frequency_range": {"min_hz": min(freqs), "max_hz": max(freqs)},
             "lowest_frequency_hz": request.min_frequency_hz,
             "highest_frequency_hz": request.max_frequency_hz,
+            "damping_predicted": False,
+            "units": {"natural_frequencies_hz": "Hz"},
+            "validation_tier": res.validation_tier,
+            "provenance": res.provenance.to_dict(),
+            "assumptions": list(res.assumptions),
+            "warnings": warnings,
+            "disclaimer": res.disclaimer,
         }
+    except SolverError as exc:
+        _raise_solver_http(exc)
 
-# ============================================================================
-# CIRCUIT SIMULATION ENDPOINT (Plan 19: Ngspice Electronics)
-# ============================================================================
+
+_SPICE_SUFFIX = {
+    "t": 1e12, "g": 1e9, "meg": 1e6, "k": 1e3,
+    "m": 1e-3, "u": 1e-6, "n": 1e-9, "p": 1e-12, "f": 1e-15,
+}
+_COMPONENT_TYPE_MAP = {
+    "resistor": "resistor", "r": "resistor",
+    "voltagesource": "voltage_source", "voltage_source": "voltage_source", "v": "voltage_source",
+    "currentsource": "current_source", "current_source": "current_source", "i": "current_source",
+}
+
+
+def _parse_spice_number(token: str) -> float:
+    tok = token.strip()
+    m = re.fullmatch(r"([+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)([a-zA-Z]*)", tok)
+    if not m:
+        raise SolverError(FailureCode.INVALID_INPUT, f"Invalid SPICE numeric literal {token!r}")
+    mant = float(m.group(1))
+    suffix = m.group(2).lower()
+    if not suffix:
+        return mant
+    if suffix.startswith("meg"):
+        return mant * 1e6
+    first = suffix[0]
+    if first not in _SPICE_SUFFIX:
+        raise SolverError(FailureCode.INVALID_INPUT, f"Unsupported SPICE suffix in {token!r}")
+    return mant * _SPICE_SUFFIX[first]
+
+
+def _parse_node_token(token: str) -> int:
+    tok = token.strip().lower()
+    if tok in ("0", "gnd", "ground"):
+        return 0
+    if tok.isdigit():
+        return int(tok)
+    m = re.fullmatch(r"n(?:ode_?)?(\d+)", tok)
+    if m:
+        return int(m.group(1))
+    raise SolverError(
+        FailureCode.INVALID_INPUT,
+        f"Named node {token!r} requires ngspice adapter; Plan 04 MNA accepts integer node IDs or 'node_<int>'/'gnd'",
+    )
+
+
+def _normalize_dc_components(request: CircuitSimulationRequest) -> list:
+    comps: list = []
+    if request.netlist and request.netlist.strip():
+        lines = request.netlist.strip().splitlines()
+        for raw_line in lines[1:] if lines and not re.match(r"^[RVIrvicldmq]", lines[0].strip()) else lines:
+            line = raw_line.split(";")[0].strip()
+            if not line or line.startswith("*"):
+                continue
+            if line.startswith("."):
+                if line.lower().startswith((".end", ".op", ".title")):
+                    continue
+                raise SolverError(
+                    FailureCode.UNSUPPORTED_CAPABILITY,
+                    f"Netlist directive {line.split()[0]!r} is unsupported by validated DC MNA (ngspice adapter unverified)",
+                )
+            parts = line.split()
+            if len(parts) < 4:
+                raise SolverError(FailureCode.INVALID_INPUT, f"Malformed SPICE element line: {raw_line!r}")
+            prefix = parts[0][0].upper()
+            if prefix not in ("R", "V", "I"):
+                raise SolverError(
+                    FailureCode.UNSUPPORTED_CAPABILITY,
+                    f"Element {parts[0]!r} (type {prefix}) is outside validated linear DC R/V/I scope; "
+                    "reactive/nonlinear devices require a validated ngspice adapter",
+                )
+            n1 = _parse_node_token(parts[1])
+            n2 = _parse_node_token(parts[2])
+            rest = parts[3:]
+            if rest and rest[0].upper() in ("DC", "AC"):
+                rest = rest[1:]
+            if not rest:
+                raise SolverError(FailureCode.INVALID_INPUT, f"Missing value in SPICE line {raw_line!r}")
+            if prefix in ("V", "I") and len(rest) > 1 and rest[0].upper() == "DC":
+                rest = rest[1:]
+            value = _parse_spice_number(rest[0])
+            kind = {"R": "resistor", "V": "voltage_source", "I": "current_source"}[prefix]
+            comps.append({"name": parts[0], "type": kind, "node1": n1, "node2": n2, "value": value})
+    else:
+        for item in request.components or []:
+            if not isinstance(item, dict):
+                raise SolverError(FailureCode.INVALID_INPUT, "Each component must be an object")
+            raw_type = str(item.get("type", "")).strip().lower()
+            if raw_type not in _COMPONENT_TYPE_MAP:
+                raise SolverError(
+                    FailureCode.UNSUPPORTED_CAPABILITY,
+                    f"Component type {item.get('type')!r} is outside validated linear DC R/V/I MNA scope",
+                )
+            kind = _COMPONENT_TYPE_MAP[raw_type]
+            val = item.get("value")
+            if isinstance(val, str):
+                val = _parse_spice_number(val)
+            n1 = item.get("node1")
+            n2 = item.get("node2")
+            if isinstance(n1, str):
+                n1 = _parse_node_token(n1)
+            if isinstance(n2, str):
+                n2 = _parse_node_token(n2)
+            comps.append({"name": item.get("name"), "type": kind, "node1": n1, "node2": n2, "value": val})
+    if not comps:
+        raise SolverError(
+            FailureCode.INVALID_INPUT,
+            "Empty circuit: supply explicit components or netlist. "
+            "Former silent default 10V/1k/1uF RC injection has been removed.",
+        )
+    return comps
+
 
 @app.post("/simulation/circuit/run")
 async def run_circuit_simulation(request: CircuitSimulationRequest):
-    """Run circuit simulation using ngspice for DC, AC, or transient analysis."""
-    import subprocess, tempfile, os, re, json
-    
-    logger.info(f"[Circuit] Running {request.circuit_type} analysis for component {request.component_id}")
-    
-    # Build SPICE netlist
-    netlist_lines = ["SZM Circuit Simulation - Component {}".format(request.component_id)]
-    
-    # If custom netlist provided, use it; otherwise build from components
-    if request.netlist:
-        netlist_lines.append(request.netlist)
-    else:
-        # Build netlist from components list
-        # Default simple RC circuit if no components specified
-        if not request.components:
-            # Default: Voltage source + Resistor + Capacitor circuit
-            request.components = [
-                {"name": "V1", "type": "VoltageSource", "value": 10.0, "node1": 1, "node2": 0, "ac": 10.0},
-                {"name": "R1", "type": "Resistor", "value": 1000.0, "node1": 1, "node2": 2},
-                {"name": "C1", "type": "Capacitor", "value": 1e-6, "node1": 2, "node2": 0},
-            ]
-        
-        # Add components to netlist
-        for comp in request.components:
-            comp_type = comp.get("type", "Resistor").lower()
-            name = comp.get("name", f"{comp_type[0]}_comp")
-            n1 = comp.get("node1", 1)
-            n2 = comp.get("node2", 0)
-            value = comp.get("value", 1.0)
-            
-            if comp_type in ["voltagesource", "voltage_source"]:
-                # V <name> <+ node> <- node> [DC <value>] [AC <ac_mag> [<ac_phase>]]
-                ac_mag = comp.get("ac", value)
-                netlist_lines.append(f"{name} {n1} {n2} DC {value} AC {ac_mag}")
-            elif comp_type in ["currentsource", "current_source"]:
-                # I <name> <+ node> <- node> [DC <value>] [AC <ac_mag>]
-                ac_mag = comp.get("ac", value)
-                netlist_lines.append(f"{name} {n1} {n2} DC {value} AC {ac_mag}")
-            elif comp_type == "resistor":
-                netlist_lines.append(f"{name} {n1} {n2} {value}")
-            elif comp_type == "capacitor":
-                netlist_lines.append(f"{name} {n1} {n2} {value}")
-            elif comp_type == "inductor":
-                netlist_lines.append(f"{name} {n1} {n2} {value}")
-            elif comp_type == "diode":
-                netlist_lines.append(f"{name} {n1} {n2} D1")
-                # Add diode model if not already present
-                if ".model D1 D" not in "\n".join(netlist_lines):
-                    netlist_lines.append(".model D1 D(IS=1e-14 N=1.0)")
-    
-    # Add analysis command
-    if request.circuit_type.lower() == "dc":
-        netlist_lines.append(".op")  # DC operating point
-    elif request.circuit_type.lower() == "ac":
-        # AC sweep: .ac dec <points> <start_freq> <stop_freq>
-        freq = request.frequency_hz
-        netlist_lines.append(f".ac dec 100 {freq*0.001} {freq*1000}")
-    elif request.circuit_type.lower() == "transient":
-        # Transient: .tran <tstep> <tstop> [<tstart> [<tmax>]]
-        time_step = request.duration_seconds / max(1, request.time_steps)
-        netlist_lines.append(f".tran {time_step} {request.duration_seconds}")
-    
-    # Add control commands and output
-    netlist_lines.append(".control")
-    netlist_lines.append("run")
-    netlist_lines.append("set hcopydevtype=postscript")
-    netlist_lines.append("quit")
-    netlist_lines.append(".endc")
-    netlist_lines.append(".end")
-    
-    netlist_str = "\n".join(netlist_lines)
-    
-    # Try running with ngspice
-    engine_used = "Analytical fallback"
-    results = None
-    
+    """Validated linear DC MNA (R/V/I). AC/transient & nonlinear devices return explicit 501."""
     try:
-        with tempfile.TemporaryDirectory() as tmpdir:
-            cir_path = os.path.join(tmpdir, "circuit.cir")
-            out_path = os.path.join(tmpdir, "circuit.out")
-            raw_path = os.path.join(tmpdir, "circuit.raw")
-            
-            # Write netlist
-            with open(cir_path, "w") as f:
-                f.write(netlist_str)
-            
-            # Check if ngspice is available
-            ret = os.system("which ngspice > /dev/null 2>&1")
-            if ret == 0:
-                # Run ngspice
-                cmd = f"ngspice -b {cir_path} -o {out_path}"
-                result = subprocess.run(cmd, shell=True, capture_output=True, text=True, timeout=30)
-                
-                if result.returncode == 0:
-                    engine_used = "ngspice"
-                    
-                    # Parse output file for results
-                    if os.path.exists(out_path):
-                        with open(out_path, "r") as f:
-                            output = f.read()
-                        
-                        # Extract node voltages from DC operating point
-                        if request.circuit_type.lower() == "dc":
-                            results = parse_ngspice_dc_results(output)
-                        elif request.circuit_type.lower() == "ac":
-                            results = parse_ngspice_ac_results(output)
-                        elif request.circuit_type.lower() == "transient":
-                            results = parse_ngspice_tran_results(output)
-    except subprocess.TimeoutExpired:
-        logger.warning("[Circuit] ngspice timeout, using analytical fallback")
-    except Exception as e:
-        logger.warning(f"[Circuit] ngspice execution failed: {str(e)}, using analytical fallback")
-    
-    # Analytical fallback
-    if results is None:
-        results = compute_circuit_analytical(request)
-    
-    logger.info(f"[Circuit] component={request.component_id} engine={engine_used} "
-               f"type={request.circuit_type}")
-    
-    return {
-        "status": "success",
-        "engine_used": engine_used,
-        "component_id": request.component_id,
-        "circuit_type": request.circuit_type,
-        "temperature_c": request.temperature_c,
-        **results
-    }
+        ctype = request.circuit_type.lower()
+        if ctype != "dc":
+            raise SolverError(
+                FailureCode.UNSUPPORTED_CAPABILITY,
+                f"Circuit type {request.circuit_type!r} requires a validated ngspice adapter with output "
+                "fixtures. Former hardcoded R=1k/L=1mH/C=1uF analytical fallback (which ignored your "
+                "components) and empty parse_ngspice_ac/tran results have been removed.",
+            )
+        comps = _normalize_dc_components(request)
+        revision = request.source_revision or f"circuit-{request.component_id}:unversioned"
+        res = await run_in_threadpool(_solve_sync_offloaded, "electrical.mna.dc", {"components": comps}, revision)
+        out = res.outputs
+        return {
+            "status": "success",
+            "engine_used": "plan04.electrical.mna.dc",
+            "component_id": request.component_id,
+            "circuit_type": "dc",
+            "temperature_c": request.temperature_c,
+            "analysis_successful": True,
+            "node_voltages": out["node_voltages"],
+            "currents": out["voltage_source_currents"],
+            "power_dissipation": {
+                "resistors_w": out["resistor_dissipation"],
+                "sources_delivered_w": out["source_delivered_power"],
+                "total_w": out["resistor_dissipation"],
+            },
+            "max_kcl_residual_a": out["max_kcl_residual"],
+            "conservation": [c.to_dict() for c in res.quality.conservation],
+            "units": {"node_voltages": "V", "currents": "A", "power_dissipation": "W", "max_kcl_residual_a": "A"},
+            "validation_tier": res.validation_tier,
+            "provenance": res.provenance.to_dict(),
+            "assumptions": list(res.assumptions) + ["Resistor values are treated as temperature-independent (temperature_c is metadata only)"],
+            "warnings": list(res.quality.warnings),
+            "disclaimer": res.disclaimer,
+        }
+    except SolverError as exc:
+        _raise_solver_http(exc)
+
 
 def parse_ngspice_dc_results(output: str) -> dict:
-    """Extract DC operating point results from ngspice output."""
-    import re
-    
-    node_voltages = {}
-    power_dissipation = {}
-    
-    # Pattern: Node <node_name>: <voltage>
-    for match in re.finditer(r"Node\s+(\w+):\s+([\d.\-eE+]+)", output, re.IGNORECASE):
-        node_name = match.group(1)
-        voltage = float(match.group(2))
-        node_voltages[node_name] = voltage
-    
-    # Pattern: V(<n1>): <voltage> or current flows
-    for match in re.finditer(r"V\((\w+)\)\s*=\s*([\d.\-eE+]+)", output):
-        node_name = match.group(1)
-        voltage = float(match.group(2))
-        node_voltages[node_name] = voltage
-    
+    """Legacy parser retained for import compatibility; marks unverified parsing explicitly."""
     return {
-        "node_voltages": node_voltages,
-        "power_dissipation": power_dissipation,
-        "analysis_successful": True
+        "node_voltages": {},
+        "power_dissipation": {},
+        "analysis_successful": False,
+        "error_code": "ADAPTER_PROTOCOL_ERROR",
+        "error": "ngspice text-table parser is unverified against fixtures; use Plan 04 electrical.mna.dc for linear DC R/V/I circuits.",
     }
 
+
 def parse_ngspice_ac_results(output: str) -> dict:
-    """Extract AC analysis results from ngspice output."""
     return {
         "ac_impedance": {},
         "frequency_response": [],
         "phase_response": [],
-        "analysis_successful": True
+        "analysis_successful": False,
+        "error_code": "UNSUPPORTED_CAPABILITY",
+        "error": "AC ngspice output parsing is unimplemented; former empty success=True placeholder removed.",
     }
 
+
 def parse_ngspice_tran_results(output: str) -> dict:
-    """Extract transient analysis results from ngspice output."""
     return {
         "time_points": [],
         "voltage_waveforms": {},
         "current_waveforms": {},
-        "analysis_successful": True
+        "analysis_successful": False,
+        "error_code": "UNSUPPORTED_CAPABILITY",
+        "error": "Transient ngspice output parsing is unimplemented; former empty success=True placeholder removed.",
     }
 
+
 def compute_circuit_analytical(request: CircuitSimulationRequest) -> dict:
-    """Compute circuit behavior using analytical formulas (fallback when ngspice unavailable)."""
-    import math
-    
-    if request.circuit_type.lower() == "dc":
-        # Simple DC analysis: V=IR, P=VI
-        # Assume simple 10V source with 1k resistor
-        voltage_source = 10.0
-        total_resistance = 1000.0
-        current = voltage_source / max(total_resistance, 1.0)
-        power = voltage_source * current
-        
-        return {
-            "node_voltages": {
-                "node_1": voltage_source,
-                "node_2": voltage_source * 0.5,  # Midpoint
-                "gnd": 0.0
-            },
-            "currents": {
-                "R1": current
-            },
-            "power_dissipation": {
-                "total_w": power
-            },
-            "analysis_successful": True
-        }
-    
-    elif request.circuit_type.lower() == "ac":
-        # AC analysis: impedance calculation
-        # Z = sqrt(R^2 + (ωL - 1/(ωC))^2)
-        freq = request.frequency_hz
-        omega = 2 * math.pi * freq
-        
-        # Default: R=1k, L=1mH, C=1µF
-        R = 1000.0
-        L = 1e-3
-        C = 1e-6
-        
-        XL = omega * L
-        XC = 1.0 / (omega * C) if omega * C != 0 else float('inf')
-        impedance = math.sqrt(R**2 + (XL - XC)**2)
-        phase = math.atan2(XL - XC, R) * 180 / math.pi
-        
-        return {
-            "frequency_hz": freq,
-            "impedance_ohms": round(impedance, 2),
-            "phase_degrees": round(phase, 2),
-            "reactance_xl_ohms": round(XL, 2),
-            "reactance_xc_ohms": round(XC, 2),
-            "resonant_frequency_hz": round(1.0 / (2 * math.pi * math.sqrt(L * C)), 2),
-            "analysis_successful": True
-        }
-    
-    elif request.circuit_type.lower() == "transient":
-        # Transient response: RC charging curve
-        # V(t) = V_s * (1 - exp(-t/RC))
-        V_source = 10.0
-        R = 1000.0
-        C = 1e-6
-        tau = R * C  # Time constant
-        t_final = request.duration_seconds
-        
-        time_points = []
-        voltages = []
-        
-        for i in range(request.time_steps + 1):
-            t = t_final * i / max(request.time_steps, 1)
-            v = V_source * (1.0 - math.exp(-t / tau))
-            time_points.append(round(t, 6))
-            voltages.append(round(v, 4))
-        
-        return {
-            "time_constant_s": round(tau, 6),
-            "time_points_s": time_points,
-            "voltage_rise": voltages,
-            "final_voltage_v": voltages[-1] if voltages else 0,
-            "settling_time_s": round(5 * tau, 6),  # 5 time constants for 99.3%
-            "analysis_successful": True
-        }
-    
-    return {
-        "error": f"Unknown circuit type: {request.circuit_type}",
-        "analysis_successful": False
-    }
+    """Removed hardcoded 10V/1k/1mH/1uF fabrication; raises explicit non-success error."""
+    raise SolverError(
+        FailureCode.UNSUPPORTED_CAPABILITY,
+        "compute_circuit_analytical previously returned hardcoded 10 V / 1 kOhm / 1 mH / 1 uF values "
+        "regardless of request.components and has been disabled. Use run_circuit_simulation with "
+        "circuit_type='dc' and explicit linear R/V/I components (validated via electrical.mna.dc).",
+    )
+
+
+# ============================================================================
+# PLAN 04 ASYNC JOB / CASE / BENCHMARK API (never blocks FastAPI event loop)
+# ============================================================================
+
+class Plan04ValidateRequest(BaseModel):
+    solver_id: str
+    inputs: dict
+
+class Plan04JobSubmitRequest(BaseModel):
+    solver_id: str
+    inputs: dict
+    source_revision: str
+    job_id: Optional[str] = None
+    allow_untracked: bool = False
+    metadata: dict = {}
+
+class Plan04BenchmarkRequest(BaseModel):
+    tier: Optional[int] = None
+    benchmark_id: Optional[str] = None
+
+class Plan04CaseSaveRequest(BaseModel):
+    case_id: str
+    solver_id: str
+    inputs: dict
+    source_revision: str
+    name: Optional[str] = None
+    description: str = ""
+    overwrite: bool = False
+
+
+@app.get("/api/plan04/capabilities")
+async def plan04_capabilities(include_unavailable: bool = True):
+    return {"ok": True, "capabilities": _get_plan04_service().list_capabilities(include_unavailable=include_unavailable)}
+
+
+@app.post("/api/plan04/validate")
+async def plan04_validate(req: Plan04ValidateRequest):
+    try:
+        return _get_plan04_service().validate(req.solver_id, req.inputs)
+    except SolverError as exc:
+        _raise_solver_http(exc)
+
+
+@app.post("/api/plan04/jobs", status_code=202)
+async def plan04_submit_job(req: Plan04JobSubmitRequest):
+    try:
+        # submit() only validates + atomically persists + enqueues; solver runs on <=2 worker threads.
+        status = _get_plan04_service().submit(
+            req.solver_id, req.inputs, source_revision=req.source_revision,
+            job_id=req.job_id, allow_untracked=req.allow_untracked, metadata=req.metadata,
+        )
+        return {"ok": True, "job": status}
+    except SolverError as exc:
+        _raise_solver_http(exc)
+
+
+@app.get("/api/plan04/jobs")
+async def plan04_list_jobs(current_revision: Optional[str] = None):
+    return {"ok": True, "jobs": _get_plan04_service().jobs.list_jobs(current_revision=current_revision)}
+
+
+@app.get("/api/plan04/jobs/{job_id}")
+async def plan04_job_status(job_id: str, current_revision: Optional[str] = None):
+    try:
+        return {"ok": True, "job": _get_plan04_service().get_job(job_id, current_revision=current_revision)}
+    except SolverError as exc:
+        _raise_solver_http(exc)
+
+
+@app.post("/api/plan04/jobs/{job_id}/cancel")
+async def plan04_cancel_job(job_id: str, reason: str = "Cancelled via API"):
+    try:
+        return {"ok": True, "job": _get_plan04_service().cancel_job(job_id, reason=reason, if_terminal="noop")}
+    except SolverError as exc:
+        _raise_solver_http(exc)
+
+
+@app.get("/api/plan04/jobs/{job_id}/result")
+async def plan04_job_result(job_id: str, require_revision: Optional[str] = None):
+    try:
+        return _get_plan04_service().get_result(job_id, require_revision=require_revision).to_dict()
+    except SolverError as exc:
+        _raise_solver_http(exc)
+
+
+@app.post("/api/plan04/benchmarks")
+async def plan04_run_benchmarks(req: Plan04BenchmarkRequest):
+    try:
+        tier = ValidationTier(req.tier) if req.tier is not None else None
+    except ValueError:
+        _raise_solver_http(SolverError(FailureCode.INVALID_INPUT, f"Invalid validation tier {req.tier!r}"))
+    # Offloaded to AnyIO worker thread so the async event loop stays responsive.
+    return await run_in_threadpool(
+        _get_plan04_service().run_benchmarks, tier=tier, benchmark_id=req.benchmark_id
+    )
+
+
+@app.get("/api/plan04/cases")
+async def plan04_list_cases():
+    return {"ok": True, "cases": _get_plan04_service().cases.list_cases()}
+
+
+@app.post("/api/plan04/cases")
+async def plan04_save_case(req: Plan04CaseSaveRequest):
+    try:
+        case = _get_plan04_service().save_case(
+            req.case_id, req.solver_id, req.inputs, source_revision=req.source_revision,
+            name=req.name, description=req.description, overwrite=req.overwrite,
+        )
+        return {"ok": True, "case": case.to_dict()}
+    except SolverError as exc:
+        _raise_solver_http(exc)
+
+
+@app.post("/api/plan04/cases/{case_id}/run")
+async def plan04_run_case(case_id: str, source_revision: Optional[str] = None, record_baseline: bool = False):
+    svc = _get_plan04_service()
+    try:
+        return await run_in_threadpool(
+            svc.run_case, case_id, source_revision=source_revision, record_baseline=record_baseline
+        )
+    except SolverError as exc:
+        _raise_solver_http(exc)
+
 
 @app.post("/step/assembly/parse")
 async def parse_step_assembly(request: STEPAssemblyRequest):
@@ -1466,5 +1518,8 @@ async def telemetry_health():
         return {"status": "error", "error": str(e)}
 
 if __name__ == "__main__":
-    logger.info("Starting External Engine Bridge on port 8003...")
-    uvicorn.run(app, host="127.0.0.1", port=8003)
+    import os as _os
+    _host = _os.environ.get("SZM_BRIDGE_HOST", "0.0.0.0")
+    _port = int(_os.environ.get("SZM_BRIDGE_PORT", "8003"))
+    logger.info("Starting External Engine Bridge on %s:%d...", _host, _port)
+    uvicorn.run(app, host=_host, port=_port)

@@ -1015,7 +1015,7 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
                         res.status = r->status;
                         const auto response = nlohmann::json::parse(r->body, nullptr, false);
                         if (!response.is_discarded()) {
-                            if (r->status == 503 && response.is_object() && response.contains("detail")) {
+                            if (r->status == 503 && response.is_object() && response.contains("detail") && response["detail"].is_string()) {
                                 return nlohmann::json{
                                     {"status", "unavailable"},
                                     {"solver", "CalculiX"},

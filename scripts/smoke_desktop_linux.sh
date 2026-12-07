@@ -232,8 +232,8 @@ fea_status="$(curl --silent --show-error --max-time 10 \
     -d '{"component_id":101,"force_n":1000,"area_m2":0.05,"thickness_m":0.01}' \
     -o "$project_file" -w '%{http_code}' \
     "$api_url/api/simulation/fea/run")"
-if [[ "$fea_status" -ne 503 && "$fea_status" -ne 200 ]]; then
-    echo "Expected an explicit unavailable response or a real CalculiX result, got HTTP $fea_status." >&2
+if [[ "$fea_status" -ne 503 && "$fea_status" -ne 422 ]]; then
+    echo "Expected explicit rejection of unmapped 3D FEA or an unavailable bridge, got HTTP $fea_status." >&2
     cat "$project_file" >&2
     exit 1
 fi
@@ -246,8 +246,10 @@ with open(sys.argv[1], encoding="utf-8") as response_file:
 if sys.argv[2] == "503":
     if response.get("status") != "unavailable" or "CalculiX" not in response.get("error", ""):
         raise SystemExit(f"Unavailable solver response is not explicit: {response!r}")
-elif response.get("status") != "success" or response.get("engine_used") == "Analytical fallback":
-    raise SystemExit(f"Solver success did not come from CalculiX: {response!r}")
+else:
+    detail = response.get("detail", {})
+    if detail.get("ok") is not False or detail.get("error", {}).get("code") != "INVALID_INPUT":
+        raise SystemExit(f"Unmapped 3D FEA rejection is not explicit: {response!r}")
 PY
 
 SZM_PLAYWRIGHT_BASE_URL="$api_url" npm --prefix "new ui" run test:e2e -- \

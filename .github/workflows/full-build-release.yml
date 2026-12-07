@@ -120,7 +120,7 @@ jobs:
       - name: Verify Python services
         run: |
           python -m pip install --upgrade pip
-          python -m pip install fastapi uvicorn pydantic python-multipart numpy scipy networkx trimesh shapely manifold3d requests pytest
+          python -m pip install fastapi uvicorn pydantic python-multipart numpy scipy networkx trimesh shapely manifold3d requests httpx pytest
           PYTHONPATH="${{ github.workspace }}:${{ github.workspace }}/ai_service" python -c "
           import cad_service.main as cad
           print('CAD kernel:', cad.KERNEL, cad._KERNEL_DETAIL)
