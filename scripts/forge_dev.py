@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""SZM Forge developer entry point. Preview by default; never installs or changes Git."""
+from __future__ import annotations
+
+import argparse
+import os
+from pathlib import Path
+import shlex
+import shutil
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+PROFILES = ("ui", "ui-build", "e2e", "python", "native", "integration", "physics")
+
+
+def commands(profile: str, jobs: int, root: Path = ROOT) -> list[list[str]]:
+    """Return argv lists (no shell evaluation)."""
+    ui = root / "new ui"
+    build = root / "build-dev-lightweight"
+    npm = ["npm", "--prefix", str(ui)]
+    options = {
+        "ui": [[str(ui / "node_modules" / ".bin" / "tsc"), "--noEmit", "-p", str(ui / "tsconfig.json")],
+               npm + ["test"]],
+        "ui-build": [npm + ["run", "build"]],
+        "e2e": [npm + ["run", "test:e2e"]],
+        "python": [[sys.executable, "-m", "pytest", "ai_service/tests", "-q", "--tb=short"]],
+        "native": [
+            ["cmake", "-S", str(root), "-B", str(build), "-DCMAKE_BUILD_TYPE=Release",
+             "-DSZM_BUILD_FULL_DESKTOP=OFF", "-DBUILD_TESTING=ON"],
+            ["cmake", "--build", str(build), "--parallel", str(jobs)],
+            ["ctest", "--test-dir", str(build), "--output-on-failure"],
+        ],
+        "integration": [["bash", "scripts/run_ci_checks.sh"]],
+        "physics": [[sys.executable, "scripts/verify_plan04_physics.py", "--jobs", str(jobs)]],
+    }
+    return options[profile]
+
+
+def doctor(root: Path = ROOT) -> int:
+    print(f"Repository: {root}")
+    print(f"Python: {sys.version.split()[0]} ({sys.executable})")
+    print("Tools (availability only, not a version or capability guarantee):")
+    for name in ("git", "cmake", "ctest", "g++", "node", "npm", "code-review-graph", "ccx", "ngspice"):
+        print(f"  {name}: {'available' if shutil.which(name) else 'not found'}")
+    if not shutil.which("git"):
+        return 1
+    for args in (["rev-parse", "--show-toplevel"], ["rev-parse", "--abbrev-ref", "HEAD"],
+                 ["rev-parse", "HEAD"], ["status", "--short", "--untracked-files=normal"],
+                 ["worktree", "list"]):
+        print("$ git " + shlex.join(args), flush=True)
+        result = subprocess.run(["git", *args], cwd=root)
+        if result.returncode:
+            return result.returncode
+    print("Locally known origin/main (not fetched):", flush=True)
+    result = subprocess.run(["git", "rev-parse", "--verify", "refs/remotes/origin/main"],
+                            cwd=root, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    print(result.stdout.strip() if not result.returncode else "unavailable; fetch when authorized")
+    return 0
+
+
+def check(profile: str, jobs: int, run: bool, root: Path = ROOT) -> int:
+    env = os.environ.copy()
+    env["PYTHONPATH"] = os.pathsep.join([str(root), str(root / "ai_service")])
+    env["SZM_BUILD_JOBS"] = str(jobs)
+    if profile == "python":
+        print("PYTHONPATH=" + shlex.quote(env["PYTHONPATH"]))
+    if profile in ("native", "integration", "physics"):
+        print(f"Build jobs: {jobs}; native configuration can fetch CMake dependencies.")
+    print(f"Working directory: {root}")
+    for argv in commands(profile, jobs, root):
+        print("$ " + shlex.join(argv), flush=True)
+        if not run:
+            continue
+        try:
+            result = subprocess.run(argv, cwd=root, env=env)
+        except OSError as exc:
+            print(f"Cannot run required command: {exc}", file=sys.stderr)
+            return 1
+        if result.returncode:
+            print(f"FAILED: exit {result.returncode}; stopping this profile.", file=sys.stderr)
+            return result.returncode if result.returncode > 0 else 1
+    print("Profile passed." if run else "Preview only; no checks executed. Add --run to execute.")
+    return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("doctor", help="Read-only local worktree and tool diagnostics")
+    checks = sub.add_parser("check", help="Preview or execute one scoped validation profile")
+    checks.add_argument("profile", choices=PROFILES)
+    checks.add_argument("--run", action="store_true", help="Execute commands instead of printing them")
+    checks.add_argument("--jobs", type=int, default=2, help="Native/physics parallelism (default: 2)")
+    args = parser.parse_args()
+    if args.command == "doctor":
+        return doctor()
+    if not 1 <= args.jobs <= 64:
+        parser.error("--jobs must be between 1 and 64")
+    return check(args.profile, args.jobs, args.run)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
