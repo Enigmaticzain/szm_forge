@@ -6,9 +6,9 @@ This folder keeps **superseded** user-interface code after the **new ui/** React
 
 | Location | Description |
 |----------|-------------|
-| `../new ui/` | **Primary** — Vite + React 19, Theme 1 (Classic) + Theme 2 (Modern), 3D viewport, tooltips, codes/ integration help |
-| `../src/Workshop3D/` | C++ workshop backend (parts, assemblies, simulation bridge) — still used by the engine |
-| `../src/UI/` | ImGui fallback when `SZM_NATIVE_WORKSHOP_UI=1` or React build fails |
+| `../../new ui/` | **Primary** — Vite + React 19, Theme 1 (Classic) + Theme 2 (Modern), 3D viewport, tooltips, codes/ integration help |
+| `../../src/Workshop3D/` | C++ workshop backend (parts, assemblies, simulation bridge) — still used by the engine |
+| `../../src/UI/` | ImGui fallback when `SZM_NATIVE_WORKSHOP_UI=1` or React build fails |
 
 ## Archived here
 

@@ -21,12 +21,14 @@ The approved baseline is current fetched origin/main. For exact maturity, use th
 
 These are entry points, not proof of a single canonical project authority across all shells. Verify imports, call sites and runtime before changing contracts.
 
-## Keep reference code separate from active source mentally
+## Reference and experimental code is separated from active source
 
 - **agent_plans/roadmap_2026-12-07/**: current execution order; older plans are technical history and crosswalk.
 - **codes/** and **external_projects/**: mixed third-party references/dependencies; do not delete or relocate without build and license tracing. Root CMake directly searches codes/entt-main, and Bullet is optional.
-- **old_versions/**: historical UI snapshots. **upgrades/**, **temp_offline_extract/**: review before reuse or cleanup.
-- **build2/**: tracked historical build outputs/dependencies; inspect references and licenses before removal.
+- **archive/**: historical UI snapshots, recovered sources, raw code drops and media. See [archive index](../../archive/README.md); never compile or overlay these as current code.
+- **experimental/**: isolated CAD contract, visualization UI and autonomous AI UI prototypes. See [experimental index](../../experimental/README.md).
+- **website/**: separate public website project; not the native desktop UI.
+- **build2/**: removed from the checkout and ignored; use a fresh ignored build directory.
 - **new ui/dist/** and other built assets: currently involved in desktop packaging; do not remove until the build/launch contract is independently verified.
 
-The retired module_* prototypes are accessible through [historical references](../history/README.md). See [repository cleanup inventory](REPOSITORY_HYGIENE.md). Do not rename active paths in bulk while other agents are using them.
+The retired module_* prototypes are accessible through [historical references](../history/README.md). See [repository cleanup inventory](REPOSITORY_HYGIENE.md). Active new ui/, webui/, src/, Python package paths and vendor trees remain stable until path migration is fully traced and coordinated.
