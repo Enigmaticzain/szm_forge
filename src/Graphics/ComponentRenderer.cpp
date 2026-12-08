@@ -1,9 +1,11 @@
 #include "ComponentRenderer.hpp"
 #include <algorithm>
+#include <atomic>
 #include <array>
 #include <cmath>
 #include <cstdint>
 #include <iostream>
+#include <limits>
 #include <vector>
 
 // GLAD must be included before GLFW
@@ -25,8 +27,10 @@ GLint g_ModelLoc = -1;
 GLint g_ViewLoc = -1;
 GLint g_ProjLoc = -1;
 GLint g_ColorLoc = -1;
+GLint g_UseVertexColorsLoc = -1;
 MeshBuffers g_CubeMesh{};
 MeshBuffers g_SphereMesh{};
+MeshBuffers g_FeaSurfaceMesh{};
 std::array<float, 16> g_CurrentView = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
 std::array<float, 16> g_CurrentProj = {1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1};
 
@@ -51,23 +55,29 @@ GLuint BuildProgram() {
     static constexpr const char* kVertexShader = R"(
         #version 450 core
         layout (location = 0) in vec3 aPos;
+        layout (location = 1) in vec3 aColor;
 
         uniform mat4 u_Model;
         uniform mat4 u_View;
         uniform mat4 u_Proj;
+        out vec3 vStressColor;
 
         void main() {
+            vStressColor = aColor;
             gl_Position = u_Proj * u_View * u_Model * vec4(aPos, 1.0);
         }
     )";
 
     static constexpr const char* kFragmentShader = R"(
         #version 450 core
+        in vec3 vStressColor;
         out vec4 FragColor;
         uniform vec3 u_Color;
+        uniform int u_UseVertexColors;
 
         void main() {
-            FragColor = vec4(u_Color, 1.0);
+            vec3 color = u_UseVertexColors != 0 ? vStressColor : u_Color;
+            FragColor = vec4(color, 1.0);
         }
     )";
 
@@ -138,6 +148,21 @@ void DestroyMesh(MeshBuffers& mesh) {
     if (mesh.vbo) glDeleteBuffers(1, &mesh.vbo);
     if (mesh.vao) glDeleteVertexArrays(1, &mesh.vao);
     mesh = {};
+}
+
+void InitStressSurfaceBuffers(MeshBuffers& mesh) {
+    glGenVertexArrays(1, &mesh.vao);
+    glGenBuffers(1, &mesh.vbo);
+    glGenBuffers(1, &mesh.ebo);
+    glBindVertexArray(mesh.vao);
+    glBindBuffer(GL_ARRAY_BUFFER, mesh.vbo);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, mesh.ebo);
+    glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), nullptr);
+    glEnableVertexAttribArray(0);
+    glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float),
+                          reinterpret_cast<void*>(3 * sizeof(float)));
+    glEnableVertexAttribArray(1);
+    glBindVertexArray(0);
 }
 
 std::vector<float> BuildCubeVertices() {
@@ -220,11 +245,109 @@ void DrawMesh(const MeshBuffers& mesh, const std::array<float, 16>& model, const
     glUniformMatrix4fv(g_ViewLoc, 1, GL_FALSE, g_CurrentView.data());
     glUniformMatrix4fv(g_ProjLoc, 1, GL_FALSE, g_CurrentProj.data());
     glUniform3f(g_ColorLoc, static_cast<float>(color.x), static_cast<float>(color.y), static_cast<float>(color.z));
+    if (g_UseVertexColorsLoc >= 0) glUniform1i(g_UseVertexColorsLoc, 0);
 
     glBindVertexArray(mesh.vao);
     glDrawElements(GL_TRIANGLES, mesh.indexCount, GL_UNSIGNED_INT, nullptr);
     glBindVertexArray(0);
 }
+
+std::atomic<float> g_FeaDeformationScale{1.0f};
+
+std::vector<float> BuildFeaStressSurfaceVertices(
+    const SimulationComponent& component,
+    const Heatmap& heatmap,
+    const Geometry::Vector3& translation,
+    float deformationScale)
+{
+    if (!component.feaResultAvailable || component.feaNodePositions.empty() ||
+        component.feaTet4Elements.empty() || component.feaSurfaceTriangles.empty() ||
+        component.nodalStressField.size() != component.feaNodePositions.size()) {
+        return {};
+    }
+    // The deformation overlay is only valid when every node has a displacement.
+    const bool hasDisplacements =
+        component.nodalDisplacementField.size() == component.feaNodePositions.size();
+    // Topology gate: an out-of-range tetrahedron means the published mesh cannot
+    // be trusted, so no surface is drawn at all.
+    for (const auto& element : component.feaTet4Elements) {
+        for (uint32_t nodeId : element) {
+            if (nodeId >= component.feaNodePositions.size()) {
+                return {};
+            }
+        }
+    }
+
+    constexpr size_t maxBoundaryTriangles = 250'000;
+    const size_t triangleCount = std::min(component.feaSurfaceTriangles.size(), maxBoundaryTriangles);
+    std::vector<float> vertices;
+    vertices.reserve(triangleCount * 18);
+    for (size_t faceIndex = 0; faceIndex < triangleCount; ++faceIndex) {
+        const auto& face = component.feaSurfaceTriangles[faceIndex];
+        for (uint32_t nodeId : face) {
+            if (nodeId >= component.feaNodePositions.size()) return {};
+            auto point = component.feaNodePositions[nodeId];
+            if (hasDisplacements) {
+                const auto& displacement = component.nodalDisplacementField[nodeId];
+                point.x += deformationScale * displacement.x;
+                point.y += deformationScale * displacement.y;
+                point.z += deformationScale * displacement.z;
+            }
+            const auto color = heatmap.GetColor(
+                component.yieldStrength > 0.0f
+                    ? component.nodalStressField[nodeId] / component.yieldStrength
+                    : 0.0f);
+            vertices.insert(vertices.end(), {
+                static_cast<float>(translation.x + point.x),
+                static_cast<float>(translation.y + point.y),
+                static_cast<float>(translation.z + point.z),
+                static_cast<float>(color.x), static_cast<float>(color.y), static_cast<float>(color.z)
+            });
+        }
+    }
+    return vertices;
+}
+
+void DrawFeaStressSurface(
+    const std::vector<float>& vertices,
+    const std::array<float, 16>& model)
+{
+    if (!g_ShaderProgram || !g_FeaSurfaceMesh.vao || vertices.empty() || vertices.size() % 18 != 0) {
+        return;
+    }
+    const size_t vertexCount = vertices.size() / 6;
+    if (vertexCount > static_cast<size_t>(std::numeric_limits<GLsizei>::max())) return;
+    g_FeaSurfaceMesh.indexCount = static_cast<GLsizei>(vertexCount);
+
+    glUseProgram(g_ShaderProgram);
+    glUniformMatrix4fv(g_ModelLoc, 1, GL_FALSE, model.data());
+    glUniformMatrix4fv(g_ViewLoc, 1, GL_FALSE, g_CurrentView.data());
+    glUniformMatrix4fv(g_ProjLoc, 1, GL_FALSE, g_CurrentProj.data());
+    glUniform3f(g_ColorLoc, 1.0f, 1.0f, 1.0f);
+    if (g_UseVertexColorsLoc >= 0) glUniform1i(g_UseVertexColorsLoc, 1);
+
+    glBindVertexArray(g_FeaSurfaceMesh.vao);
+    glBindBuffer(GL_ARRAY_BUFFER, g_FeaSurfaceMesh.vbo);
+    glBufferData(GL_ARRAY_BUFFER, static_cast<GLsizeiptr>(vertices.size() * sizeof(float)),
+                 vertices.data(), GL_STREAM_DRAW);
+    glDrawArrays(GL_TRIANGLES, 0, g_FeaSurfaceMesh.indexCount);
+    glBindVertexArray(0);
+}
+
+} // namespace
+
+void ComponentRenderer::SetFeaDeformationScale(float scale) {
+    if (!std::isfinite(scale) || scale < 0.0f) {
+        return;
+    }
+    g_FeaDeformationScale.store(std::min(scale, 1.0e6f), std::memory_order_relaxed);
+}
+
+float ComponentRenderer::GetFeaDeformationScale() {
+    return g_FeaDeformationScale.load(std::memory_order_relaxed);
+}
+
+namespace {
 
 void SetCameraMatrices(const Camera& camera) {
     const Matrix4x4 view = camera.GetViewMatrix();
@@ -242,6 +365,7 @@ void SetCameraMatrices(const Camera& camera) {
     void ComponentRenderer::Shutdown() {
         DestroyMesh(g_CubeMesh);
         DestroyMesh(g_SphereMesh);
+        DestroyMesh(g_FeaSurfaceMesh);
         if (g_ShaderProgram) {
             glDeleteProgram(g_ShaderProgram);
             g_ShaderProgram = 0;
@@ -262,8 +386,10 @@ void SetCameraMatrices(const Camera& camera) {
         g_ViewLoc = glGetUniformLocation(g_ShaderProgram, "u_View");
         g_ProjLoc = glGetUniformLocation(g_ShaderProgram, "u_Proj");
         g_ColorLoc = glGetUniformLocation(g_ShaderProgram, "u_Color");
+        g_UseVertexColorsLoc = glGetUniformLocation(g_ShaderProgram, "u_UseVertexColors");
 
         CreateMesh(g_CubeMesh, BuildCubeVertices(), BuildCubeIndices());
+        InitStressSurfaceBuffers(g_FeaSurfaceMesh);
 
         std::vector<float> sphereVertices;
         std::vector<uint32_t> sphereIndices;
@@ -319,6 +445,16 @@ void SetCameraMatrices(const Camera& camera) {
             static_cast<float>(comp.id / 10) * 2.0f,
             0.0f
         );
+
+        if (heatmap.GetMode() == Heatmap::Mode::Stress) {
+            const auto surface = BuildFeaStressSurfaceVertices(
+                comp, heatmap, pos, g_FeaDeformationScale.load(std::memory_order_relaxed));
+            if (!surface.empty()) {
+                DrawFeaStressSurface(surface, BuildModelMatrix(Geometry::Vector3(0.0, 0.0, 0.0),
+                                                               Geometry::Vector3(1.0, 1.0, 1.0)));
+                return;
+            }
+        }
 
         // Scale based on area
         float scale = std::sqrt(comp.area) * 0.5f;

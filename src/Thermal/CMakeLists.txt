@@ -5,4 +5,6 @@ add_library(SZM_Thermal_Module
 )
 
 target_include_directories(SZM_Thermal_Module PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
-target_link_libraries(SZM_Thermal_Module PUBLIC SZM_Geometry_Module)
+if(TARGET Eigen3::Eigen)
+    target_link_libraries(SZM_Thermal_Module PUBLIC Eigen3::Eigen)
+endif()

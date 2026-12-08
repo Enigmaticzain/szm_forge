@@ -114,7 +114,7 @@ Member parseMember(const nlohmann::json& j) {
     m.cx = j.value("cx", 0.0f);
     m.cy = j.value("cy", 0.0f);
     m.cz = j.value("cz", 0.0f);
-    m.materialId = j.value("materialId", "MAT-STEEL-STRUCT");
+    m.materialId = j.value("materialId", "");
     return m;
 }
 
@@ -139,15 +139,20 @@ nlohmann::json StructuralSolveService::Solve(const nlohmann::json& body) {
         members.push_back(parseMember(j));
     }
 
-    const auto defaultMat = db.GetMaterial(defaultMatId);
-
     nlohmann::json parts = nlohmann::json::array();
     for (const auto& m : members) {
-        const auto matOpt = db.GetMaterial(m.materialId.empty() ? defaultMatId : m.materialId);
-        const auto& mat = matOpt.has_value() ? *matOpt : (defaultMat.has_value() ? *defaultMat : Materials::IMaterial{});
+        const std::string resolvedMatId = m.materialId.empty() ? defaultMatId : m.materialId;
+        const auto matOpt = db.GetMaterial(resolvedMatId);
+        if (!matOpt.has_value()) {
+            return {{"ok", false}, {"error", "Unknown material ID: " + resolvedMatId}};
+        }
+        const auto& mat = *matOpt;
+        if (mat.yieldStrength <= 0.0 || mat.youngsModulus <= 0.0) {
+            return {{"ok", false}, {"error", "Material lacks positive yield/elastic modulus: " + mat.id}};
+        }
 
-        const float yieldMPa = mat.yieldStrength > 0.0 ? mat.yieldStrength : 250.0;
-        const float E_GPa = mat.youngsModulus > 0.0 ? mat.youngsModulus : 200.0;
+        const float yieldMPa = static_cast<float>(mat.yieldStrength);
+        const float E_GPa = static_cast<float>(mat.youngsModulus);
 
         const auto cs = crossSection(m);
         const float share = loadShare(m, members);
@@ -172,7 +177,7 @@ nlohmann::json StructuralSolveService::Solve(const nlohmann::json& body) {
             }
         }
 
-        const float ratio = yieldMPa > 0.0f ? sigma / static_cast<float>(yieldMPa) : 0.0f;
+        const float ratio = yieldMPa > 0.0f ? sigma / yieldMPa : 0.0f;
         const std::string status = statusFromRatio(ratio);
 
         parts.push_back({
@@ -182,7 +187,7 @@ nlohmann::json StructuralSolveService::Solve(const nlohmann::json& body) {
             {"stressRatio", ratio},
             {"status", status},
             {"force_N", F},
-            {"material", mat.name.empty() ? m.materialId : mat.name},
+            {"material", mat.name.empty() ? resolvedMatId : mat.name},
             {"kind", m.kind},
             {"cx", m.cx},
             {"cy", m.cy},
@@ -202,7 +207,8 @@ nlohmann::json StructuralSolveService::Solve(const nlohmann::json& body) {
         {"memberCount", members.size()},
         {"loadKg", loadKg},
         {"materialId", defaultMatId},
-        {"solver", "SZM Structural (MaterialDatabase + beam/rod mechanics)"},
+        {"solver", "SZM Structural (MaterialDatabase + tributary beam/rod mechanics)"},
+        {"solver_scope", "simplified_tributary_euler_bernoulli"},
     };
 }
 

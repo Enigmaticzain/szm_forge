@@ -1,4 +1,5 @@
 #include "WorkshopPanels.hpp"
+#include "WorkshopMeshRender.hpp"
 #include "UI/UITooltipHelper.hpp"
 #include "UI/WorkshopTooltips.hpp"
 #include "Simulation/SimulationEngine.hpp"
@@ -163,60 +164,11 @@ ImU32 PackedColorToImU32(uint32_t color) {
 }
 
 Vector3 RotatePoint(Vector3 point, const Vector3& rotationDegrees) {
-    const double rx = rotationDegrees.x * 3.14159265358979323846 / 180.0;
-    const double ry = rotationDegrees.y * 3.14159265358979323846 / 180.0;
-    const double rz = rotationDegrees.z * 3.14159265358979323846 / 180.0;
-
-    const double cx = std::cos(rx);
-    const double sx = std::sin(rx);
-    const double cy = std::cos(ry);
-    const double sy = std::sin(ry);
-    const double cz = std::cos(rz);
-    const double sz = std::sin(rz);
-
-    Vector3 rotated = point;
-    rotated = Vector3(
-        rotated.x,
-        rotated.y * cx - rotated.z * sx,
-        rotated.y * sx + rotated.z * cx
-    );
-    rotated = Vector3(
-        rotated.x * cy + rotated.z * sy,
-        rotated.y,
-        -rotated.x * sy + rotated.z * cy
-    );
-    rotated = Vector3(
-        rotated.x * cz - rotated.y * sz,
-        rotated.x * sz + rotated.y * cz,
-        rotated.z
-    );
-    return rotated;
+    return SZM::Workshop3D::RotateMeshPoint(point, rotationDegrees);
 }
 
-Vector3 ToViewSpace(
-    const Vector3& point,
-    const Vector3& cameraTarget,
-    float yaw,
-    float pitch
-) {
-    const Vector3 shifted = point - cameraTarget;
-    const double cy = std::cos(yaw);
-    const double sy = std::sin(yaw);
-    const double cp = std::cos(pitch);
-    const double sp = std::sin(pitch);
-
-    Vector3 rotated(
-        shifted.x * cy + shifted.z * sy,
-        shifted.y,
-        -shifted.x * sy + shifted.z * cy
-    );
-    rotated = Vector3(
-        rotated.x,
-        rotated.y * cp - rotated.z * sp,
-        rotated.y * sp + rotated.z * cp
-    );
-
-    return rotated;
+Vector3 ToViewSpace(const Vector3& point, const Vector3& cameraTarget, float yaw, float pitch) {
+    return SZM::Workshop3D::MeshViewPoint(point, cameraTarget, yaw, pitch);
 }
 
 ImVec2 ProjectPoint(
@@ -467,12 +419,19 @@ namespace SZM::Workshop3D {
         }
         Hover(WT::LibraryReloadCode8);
 
-        ImGui::InputTextWithHint("Import Path", "OBJ / STL / GEO / STEP file path", m_ImportPath, sizeof(m_ImportPath));
+        ImGui::InputTextWithHint("Import Path", "OBJ / STL / GEO / STEP / IGES file path", m_ImportPath, sizeof(m_ImportPath));
         Hover(WT::LibraryImportPath);
         if (ImGui::Button("Import External Part", ImVec2(-1, 0))) {
-            workshop.ImportPart(m_ImportPath);
+            if (auto part = workshop.ImportPart(m_ImportPath)) {
+                workshop.AddPartToActiveAssembly(part->GetID());
+                workshop.RequestFrameSelection();
+                m_ImportStatus = "Imported and added to assembly.";
+            } else {
+                m_ImportStatus = "Import failed. Check the path and CAD bridge (port 8003); see console for details.";
+            }
         }
         Hover(WT::LibraryImportButton);
+        if (!m_ImportStatus.empty()) ImGui::TextWrapped("%s", m_ImportStatus.c_str());
     }
 
     void PartLibraryPanel::DrawPartList() {
@@ -833,6 +792,7 @@ namespace SZM::Workshop3D {
             instance->SetScale(Vector3(m_Scale[0], m_Scale[1], m_Scale[2]));
         }
         Hover(WT::AssemblyInstanceScale);
+        workshop.SyncScene();
 
         const Vector3 scaledSize = instance->GetScaledSize();
         ImGui::TextDisabled("Scaled size: %.2f x %.2f x %.2f m",
@@ -847,6 +807,7 @@ namespace SZM::Workshop3D {
         if (ImGui::Button("Remove Instance", ImVec2(-1, 0))) {
             assembly->RemoveInstance(workshop.GetSelectedInstanceId());
             workshop.SetSelectedInstance(0U);
+            workshop.SyncScene();
         }
         Hover(WT::AssemblyRemoveInstance);
     }
@@ -867,7 +828,7 @@ namespace SZM::Workshop3D {
         Hover(WT::ViewportYaw);
         ImGui::SliderFloat("Pitch", &m_CameraPitch, -1.2f, 1.2f, "%.2f");
         Hover(WT::ViewportPitch);
-        ImGui::SliderFloat("Zoom", &m_Zoom, 60.0f, 460.0f, "%.0f");
+        ImGui::SliderFloat("Zoom", &m_Zoom, 60.0f, 500000.0f, "%.0f", ImGuiSliderFlags_Logarithmic);
         Hover(WT::ViewportZoom);
         ImGui::Checkbox("Grid", &m_ShowGrid);
         Hover(WT::ViewportGrid);
@@ -881,14 +842,15 @@ namespace SZM::Workshop3D {
         ImGui::Checkbox("Help", &m_ShowControlsHint);
         Hover(WT::ViewportHelp);
 
-        if (ImGui::Button("Frame Selection")) {
+        const bool frameButton = ImGui::Button("Frame Selection");
+        const bool frameRequested = WorkshopManager::GetInstance().ConsumeFrameSelectionRequest();
+        if (frameButton || frameRequested) {
             if (auto instance = WorkshopManager::GetInstance().GetSelectedInstance()) {
-                m_CameraTarget = instance->GetPosition();
-                m_Zoom = std::clamp(
-                    180.0f + static_cast<float>(instance->GetScaledRadius()) * 120.0f,
-                    80.0f,
-                    460.0f
-                );
+                const auto localCenter = (instance->GetScaledBBoxMin() + instance->GetScaledBBoxMax()) * 0.5;
+                m_CameraTarget = RotatePoint(localCenter, instance->GetRotation()) + instance->GetPosition();
+                const ImVec2 available = ImGui::GetContentRegionAvail();
+                const float pixels = std::max(100.0f, std::min(available.x, available.y)) * 0.3f;
+                m_Zoom = std::clamp(pixels * 6.0f / static_cast<float>(std::max(0.001, instance->GetScaledRadius())), 60.0f, 500000.0f);
             }
         }
         Hover(WT::ViewportFrameSelection);
@@ -1047,7 +1009,7 @@ namespace SZM::Workshop3D {
         if (canvasHovered) {
             const float wheel = ImGui::GetIO().MouseWheel;
             if (wheel != 0.0f) {
-                m_Zoom = std::clamp(m_Zoom + wheel * 18.0f, 60.0f, 460.0f);
+                m_Zoom = std::clamp(m_Zoom * std::pow(1.15f, wheel), 60.0f, 500000.0f);
             }
         }
 
@@ -1149,6 +1111,7 @@ namespace SZM::Workshop3D {
         }
 
         HandleViewportKeyboard(canvasPos, canvasSize);
+        workshop.SyncScene();
         projectedInstances = buildProjectedInstances();
 
         if (m_ShowGrid) {
@@ -1179,41 +1142,59 @@ namespace SZM::Workshop3D {
             {0, 4}, {1, 5}, {2, 6}, {3, 7}
         };
 
-        std::sort(projectedInstances.begin(), projectedInstances.end(), [](const auto& lhs, const auto& rhs) {
-            return lhs.depth > rhs.depth;
-        });
+        // Render actual ECS mesh triangles into a per-pixel depth buffer. Keep
+        // the buffer bounded on very large/HiDPI windows and scale to the canvas.
+        const double rasterScale = std::min({1.0, 2048.0 / canvasSize.x, 2048.0 / canvasSize.y});
+        WorkshopRasterizer raster(std::max(1, static_cast<int>(std::ceil(canvasSize.x * rasterScale))),
+                                  std::max(1, static_cast<int>(std::ceil(canvasSize.y * rasterScale))));
+        auto* scene = SimulationEngine::GetInstance().GetScene();
+        if (scene) {
+            std::shared_lock lock(scene->GetMutex());
+            for (const auto& projected : projectedInstances) {
+                const auto entity = workshop.GetSceneEntityForInstance(projected.instanceId);
+                if (entity == SceneGraph::NullEntity || !scene->GetRegistry().valid(entity) ||
+                    !scene->HasComponent<SceneGraph::MeshComponent>(entity)) continue;
+                const auto& mesh = scene->GetComponent<SceneGraph::MeshComponent>(entity);
+                const auto& transform = scene->GetComponent<SceneGraph::TransformComponent>(entity);
+                const WorkshopMeshCamera camera{m_CameraTarget, m_CameraYaw, m_CameraPitch,
+                    m_Zoom * rasterScale, (center.x - canvasPos.x) * rasterScale,
+                    (center.y - canvasPos.y) * rasterScale};
+                RasterizeSceneMesh(raster, mesh, transform, camera,
+                    ColorForInstance(projected.instanceId, *projected.instance, workshop),
+                    IM_COL32_R_SHIFT, IM_COL32_G_SHIFT, IM_COL32_B_SHIFT, IM_COL32_A_SHIFT);
+            }
+        }
+        // Emit horizontal spans so ImGui draws the depth-tested pixels while
+        // leaving the grid visible through the transparent background.
+        drawList->PushClipRect(canvasPos, canvasMax, true);
+        for (int y = 0; y < raster.Height(); ++y) {
+            int x = 0;
+            while (x < raster.Width()) {
+                const auto color = raster.ColorAt(x, y);
+                int end = x + 1;
+                while (end < raster.Width() && raster.ColorAt(end, y) == color) ++end;
+                if (color) drawList->AddRectFilled(
+                    ImVec2(canvasPos.x + static_cast<float>(x / rasterScale), canvasPos.y + static_cast<float>(y / rasterScale)),
+                    ImVec2(canvasPos.x + static_cast<float>(end / rasterScale), canvasPos.y + static_cast<float>((y + 1) / rasterScale)), color);
+                x = end;
+            }
+        }
+        drawList->PopClipRect();
 
         for (const auto& projected : projectedInstances) {
-            ImU32 color = ColorForInstance(projected.instanceId, *projected.instance, workshop);
             const bool selected = workshop.GetSelectedInstanceId() == projected.instanceId;
             const bool hovered = m_HoveredInstanceId == projected.instanceId;
-            const float thickness = selected ? 3.0f : 2.0f;
-            if (selected) {
-                color = IM_COL32(255, 214, 102, 255);
-            } else if (hovered) {
-                color = IM_COL32(121, 193, 255, 255);
+            if (selected || hovered || projected.instance->GetPart()->GetIndices().empty()) {
+                const ImU32 color = selected ? IM_COL32(255, 214, 102, 255) :
+                    hovered ? IM_COL32(121, 193, 255, 255) : ColorForInstance(projected.instanceId, *projected.instance, workshop);
+                for (const auto& edge : edges)
+                    drawList->AddLine(projected.cornersScreen[static_cast<size_t>(edge[0])],
+                                      projected.cornersScreen[static_cast<size_t>(edge[1])], color, selected ? 2.0f : 1.0f);
             }
-
-            for (const auto& edge : edges) {
-                drawList->AddLine(
-                    projected.cornersScreen[static_cast<size_t>(edge[0])],
-                    projected.cornersScreen[static_cast<size_t>(edge[1])],
-                    color,
-                    thickness
-                );
-            }
-
             if (m_ShowLabels) {
                 const Vector3 labelAnchor = projected.instance->GetPosition() +
                                             Vector3(0.0, projected.instance->GetScaledBBoxMax().y + 0.08, 0.0);
-                const ImVec2 labelPos = ProjectPoint(
-                    labelAnchor,
-                    center,
-                    m_CameraYaw,
-                    m_CameraPitch,
-                    m_Zoom,
-                    m_CameraTarget
-                );
+                const ImVec2 labelPos = ProjectPoint(labelAnchor, center, m_CameraYaw, m_CameraPitch, m_Zoom, m_CameraTarget);
                 drawList->AddText(labelPos, IM_COL32(220, 225, 235, 255), projected.instance->GetInstanceName().c_str());
             }
         }
@@ -1329,12 +1310,10 @@ namespace SZM::Workshop3D {
             scaleChanged = true;
         }
         if (ImGui::IsKeyPressed(ImGuiKey_F, false)) {
-            m_CameraTarget = instance->GetPosition();
-            m_Zoom = std::clamp(
-                180.0f + static_cast<float>(instance->GetScaledRadius()) * 120.0f,
-                80.0f,
-                460.0f
-            );
+            const auto localCenter = (instance->GetScaledBBoxMin() + instance->GetScaledBBoxMax()) * 0.5;
+            m_CameraTarget = RotatePoint(localCenter, instance->GetRotation()) + instance->GetPosition();
+            const float pixels = std::max(100.0f, std::min(canvasSize.x, canvasSize.y)) * 0.3f;
+            m_Zoom = std::clamp(pixels * 6.0f / static_cast<float>(std::max(0.001, instance->GetScaledRadius())), 60.0f, 500000.0f);
         }
 
         if (transformChanged) {
