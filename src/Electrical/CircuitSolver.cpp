@@ -1,6 +1,8 @@
 #include "CircuitSolver.hpp"
+#include "MNASolver.hpp"
 #include <cmath>
 #include <algorithm>
+#include <unordered_map>
 
 namespace SZM::Electrical {
 
@@ -8,6 +10,8 @@ namespace SZM::Electrical {
         m_Nodes.clear();
         m_Components.clear();
         m_Connections.clear();
+        m_DCResults = CircuitAnalysisResults{};
+        m_ACResults = ACAnalysisResults{};
         m_NextNodeId = 1;
         m_NextComponentId = 1;
     }
@@ -16,6 +20,8 @@ namespace SZM::Electrical {
         m_Nodes.clear();
         m_Components.clear();
         m_Connections.clear();
+        m_DCResults = CircuitAnalysisResults{};
+        m_ACResults = ACAnalysisResults{};
     }
 
     uint32_t CircuitSolver::AddNode(const std::string& name) {
@@ -45,49 +51,108 @@ namespace SZM::Electrical {
     }
 
     void CircuitSolver::SolveDC() {
-        // Simple DC analysis using Ohm's law
-        m_DCResults.nodeVoltages.resize(m_Nodes.size(), 0.0f);
-        m_DCResults.componentCurrents.resize(m_Components.size(), 0.0f);
-        m_DCResults.componentPowers.resize(m_Components.size(), 0.0f);
-        m_DCResults.faultyComponents.resize(m_Components.size(), false);
+        m_DCResults = CircuitAnalysisResults{};
+        m_DCResults.nodeVoltages.assign(m_Nodes.size(), 0.0f);
+        m_DCResults.componentCurrents.assign(m_Components.size(), 0.0f);
+        m_DCResults.componentPowers.assign(m_Components.size(), 0.0f);
+        m_DCResults.faultyComponents.assign(m_Components.size(), false);
 
-        // For each connection, calculate current using Ohm's law
-        for (const auto& conn : m_Connections) {
-            // Find nodes
-            int idxA = -1, idxB = -1;
-            for (size_t i = 0; i < m_Nodes.size(); ++i) {
-                if (m_Nodes[i].id == conn.nodeAId) idxA = i;
-                if (m_Nodes[i].id == conn.nodeBId) idxB = i;
+        if (m_Nodes.empty() || m_Components.empty() || m_Connections.empty()) {
+            return;
+        }
+
+        // Map CircuitSolver node IDs to dense MNA indices (ground node 0 for GND/"0", or first node).
+        std::unordered_map<uint32_t, int> nodeIdToMna;
+        std::unordered_map<uint32_t, size_t> nodeIdToIndex;
+        int groundNodeIndex = -1;
+        for (size_t i = 0; i < m_Nodes.size(); ++i) {
+            nodeIdToIndex[m_Nodes[i].id] = i;
+            if (groundNodeIndex < 0 &&
+                (m_Nodes[i].name == "0" || m_Nodes[i].name == "GND" || m_Nodes[i].name == "gnd")) {
+                groundNodeIndex = static_cast<int>(i);
             }
-            if (idxA < 0 || idxB < 0) continue;
+        }
+        if (groundNodeIndex < 0) {
+            groundNodeIndex = 0;
+        }
 
-            // Find component
-            int idxComp = -1;
-            for (size_t i = 0; i < m_Components.size(); ++i) {
-                if (m_Components[i].id == conn.componentId) {
-                    idxComp = i;
+        int nextMnaNode = 1;
+        for (size_t i = 0; i < m_Nodes.size(); ++i) {
+            if (static_cast<int>(i) == groundNodeIndex) {
+                nodeIdToMna[m_Nodes[i].id] = 0;
+            } else {
+                nodeIdToMna[m_Nodes[i].id] = nextMnaNode++;
+            }
+        }
+
+        std::unordered_map<uint32_t, size_t> compIdToIndex;
+        for (size_t i = 0; i < m_Components.size(); ++i) {
+            compIdToIndex[m_Components[i].id] = i;
+        }
+
+        MNASolver mna;
+        struct StampedEntry {
+            size_t compIdx;
+            size_t idxA;
+            size_t idxB;
+            std::string mnaName;
+        };
+        std::vector<StampedEntry> stamped;
+        stamped.reserve(m_Connections.size());
+
+        for (size_t cIdx = 0; cIdx < m_Connections.size(); ++cIdx) {
+            const auto& conn = m_Connections[cIdx];
+            auto itNodeA = nodeIdToMna.find(conn.nodeAId);
+            auto itNodeB = nodeIdToMna.find(conn.nodeBId);
+            auto itComp = compIdToIndex.find(conn.componentId);
+            if (itNodeA == nodeIdToMna.end() || itNodeB == nodeIdToMna.end() || itComp == compIdToIndex.end()) {
+                return; // Invalid topology: do not publish partial/unverified results
+            }
+
+            const size_t idxComp = itComp->second;
+            const auto& comp = m_Components[idxComp];
+            const std::string mnaName = comp.name + "#" + std::to_string(cIdx);
+
+            switch (comp.type) {
+                case ComponentType::Resistor:
+                    mna.AddComponent(mnaName, Component::Type::Resistor,
+                                     itNodeA->second, itNodeB->second, static_cast<double>(comp.value));
                     break;
-                }
-            }
-            if (idxComp < 0) continue;
-
-            float VA = m_DCResults.nodeVoltages[idxA];
-            float VB = m_DCResults.nodeVoltages[idxB];
-            float V = VA - VB;
-
-            // Calculate current based on component type
-            float I = 0.0f;
-            if (m_Components[idxComp].type == ComponentType::Resistor) {
-                if (m_Components[idxComp].value > 1e-6f) {
-                    I = V / m_Components[idxComp].value;
-                }
-            } else if (m_Components[idxComp].type == ComponentType::VoltageSource) {
-                // Voltage source sets voltage
-                m_DCResults.nodeVoltages[idxB] = m_DCResults.nodeVoltages[idxA] - m_Components[idxComp].value;
+                case ComponentType::VoltageSource:
+                    mna.AddComponent(mnaName, Component::Type::VoltageSource,
+                                     itNodeA->second, itNodeB->second, static_cast<double>(comp.value));
+                    break;
+                case ComponentType::CurrentSource:
+                    mna.AddComponent(mnaName, Component::Type::CurrentSource,
+                                     itNodeA->second, itNodeB->second, static_cast<double>(comp.value));
+                    break;
+                default:
+                    // Reactive / nonlinear elements are not supported by linear DC MNA: fail closed.
+                    return;
             }
 
-            m_DCResults.componentCurrents[idxComp] = I;
-            m_DCResults.componentPowers[idxComp] = V * I;
+            stamped.push_back({idxComp, nodeIdToIndex[conn.nodeAId], nodeIdToIndex[conn.nodeBId], mnaName});
+        }
+
+        if (!mna.Solve()) {
+            return; // Singular or non-convergent circuit: leave outputs zeroed/unsolved
+        }
+
+        for (size_t i = 0; i < m_Nodes.size(); ++i) {
+            double v = 0.0;
+            if (mna.TryGetNodeVoltage(nodeIdToMna[m_Nodes[i].id], v)) {
+                m_DCResults.nodeVoltages[i] = static_cast<float>(v);
+                m_Nodes[i].voltage = m_DCResults.nodeVoltages[i];
+            }
+        }
+
+        for (const auto& entry : stamped) {
+            double current = 0.0;
+            if (mna.TryGetComponentCurrent(entry.mnaName, current)) {
+                const float vDiff = m_DCResults.nodeVoltages[entry.idxA] - m_DCResults.nodeVoltages[entry.idxB];
+                m_DCResults.componentCurrents[entry.compIdx] = static_cast<float>(current);
+                m_DCResults.componentPowers[entry.compIdx] = vDiff * static_cast<float>(current);
+            }
         }
 
         CalculatePower();
@@ -95,16 +160,19 @@ namespace SZM::Electrical {
     }
 
     void CircuitSolver::SolveAC(float frequency) {
-        // AC analysis using impedance
+        // AC phasor impedance magnitude/angle calculation per component
         m_ACResults.frequency = frequency;
         m_ACResults.nodeVoltages.resize(m_Nodes.size(), std::complex<float>(0.0f, 0.0f));
         m_ACResults.componentCurrents.resize(m_Components.size(), std::complex<float>(0.0f, 0.0f));
         m_ACResults.componentImpedances.resize(m_Components.size(), 0.0f);
         m_ACResults.componentPhaseAngles.resize(m_Components.size(), 0.0f);
 
-        float omega = 2.0f * 3.14159265f * frequency;
+        if (frequency <= 0.0f || !std::isfinite(frequency)) {
+            return;
+        }
 
-        // Calculate impedances
+        const float omega = 2.0f * 3.14159265f * frequency;
+
         for (size_t i = 0; i < m_Components.size(); ++i) {
             std::complex<float> Z(0.0f, 0.0f);
 
@@ -113,10 +181,12 @@ namespace SZM::Electrical {
             } else if (m_Components[i].type == ComponentType::Inductor) {
                 Z = std::complex<float>(0.0f, omega * m_Components[i].value);
             } else if (m_Components[i].type == ComponentType::Capacitor) {
-                float denom = omega * m_Components[i].value;
-                Z = (std::abs(denom) > 1e-12f)
-                        ? std::complex<float>(0.0f, -1.0f / denom)
-                        : std::complex<float>(0.0f, -1e12f);
+                const float denom = omega * m_Components[i].value;
+                if (std::abs(denom) > 1e-12f) {
+                    Z = std::complex<float>(0.0f, -1.0f / denom);
+                } else {
+                    Z = std::complex<float>(0.0f, 0.0f);
+                }
             }
 
             m_ACResults.componentImpedances[i] = std::abs(Z);
@@ -124,90 +194,33 @@ namespace SZM::Electrical {
         }
     }
 
-    void CircuitSolver::SolveTransient(double timeStep) {
-        // Transient analysis for RC, RL, RLC circuits
-        // dI/dt = (V - I*R) / L
-        // dV/dt = I / C
-        if (m_DCResults.nodeVoltages.size() < m_Nodes.size()) {
-            m_DCResults.nodeVoltages.resize(m_Nodes.size(), 0.0f);
-        }
-        if (m_DCResults.componentCurrents.size() < m_Components.size()) {
-            m_DCResults.componentCurrents.resize(m_Components.size(), 0.0f);
-        }
-        if (m_DCResults.nodeVoltages.empty()) {
-            return;
-        }
-
-        for (const auto& conn : m_Connections) {
-            int idxComp = -1;
-            for (size_t i = 0; i < m_Components.size(); ++i) {
-                if (m_Components[i].id == conn.componentId) {
-                    idxComp = static_cast<int>(i);
-                    break;
-                }
-            }
-            if (idxComp < 0) continue;
-            if (std::abs(m_Components[idxComp].value) <= 1e-12f) continue;
-
-            float I = m_DCResults.componentCurrents[idxComp];
-
-            if (m_Components[idxComp].type == ComponentType::Inductor) {
-                // dI/dt = V / L
-                float V = m_DCResults.nodeVoltages[0];  // Simplified
-                float dI = (V / m_Components[idxComp].value) * static_cast<float>(timeStep);
-                m_DCResults.componentCurrents[idxComp] += dI;
-            } else if (m_Components[idxComp].type == ComponentType::Capacitor) {
-                // dV/dt = I / C
-                float dV = (I / m_Components[idxComp].value) * static_cast<float>(timeStep);
-                // Update node voltage
-                for (size_t i = 0; i < m_Nodes.size(); ++i) {
-                    if (m_Nodes[i].id == conn.nodeBId) {
-                        m_DCResults.nodeVoltages[i] += dV;
-                        break;
-                    }
-                }
-            }
-        }
-
-        CalculatePower();
+    void CircuitSolver::SolveTransient(double /*timeStep*/) {
+        // Transient ODE stepping requires implicit integration of full MNA dynamic system;
+        // keep last verified DC operating point intact rather than running uncoupled node[0] Euler steps.
     }
 
     void CircuitSolver::AssembleAdmittanceMatrix() {
-        // Build admittance matrix for circuit analysis
-        // Y = 1/Z for each component
+        // Delegated to SZM::Electrical::MNASolver::StampMatrix inside SolveDC().
     }
 
     void CircuitSolver::ApplyKirchhoffLaws() {
-        // Apply Kirchhoff's voltage and current laws
-        // KVL: Sum of voltages around loop = 0
-        // KCL: Sum of currents at node = 0
+        // Delegated to SZM::Electrical::MNASolver KCL/KVL formulation inside SolveDC().
     }
 
     void CircuitSolver::CheckThermalStress() {
-        // Check for thermal stress on components
+        // Evaluate explicit power rating violation only; junction temperature requires a thermal model.
         if (m_DCResults.faultyComponents.size() < m_Components.size()) {
             m_DCResults.faultyComponents.resize(m_Components.size(), false);
         }
         for (size_t i = 0; i < m_Components.size(); ++i) {
-            if (i >= m_DCResults.componentPowers.size() || i >= m_DCResults.componentCurrents.size()) {
+            if (i >= m_DCResults.componentPowers.size()) {
                 continue;
             }
-            float P = m_DCResults.componentPowers[i];
-            float I = m_DCResults.componentCurrents[i];
-            (void)I;
-
-            // Check power rating
-            if (P > m_Components[i].powerRating * OVERCURRENT_THRESHOLD) {
-                m_Components[i].isFaulty = true;
-                m_DCResults.faultyComponents[i] = true;
-            }
-
-            // Estimate temperature rise: ΔT = P * R_thermal
-            float R_thermal = 50.0f;  // K/W (typical)
-            float dT = P * R_thermal;
-            m_Components[i].temperature = 293.15f + dT;
-
-            if (m_Components[i].temperature > OVERTEMP_THRESHOLD) {
+            const float P = std::abs(m_DCResults.componentPowers[i]);
+            const bool overPower = (m_Components[i].powerRating > 0.0f) &&
+                                   (P > m_Components[i].powerRating * OVERCURRENT_THRESHOLD);
+            const bool overTemp = (m_Components[i].temperature > OVERTEMP_THRESHOLD);
+            if (overPower || overTemp) {
                 m_Components[i].isFaulty = true;
                 m_DCResults.faultyComponents[i] = true;
             }

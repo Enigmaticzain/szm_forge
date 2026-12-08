@@ -10,7 +10,7 @@ import {
   Play, Pause, RotateCcw, Settings, Maximize2,
   Eye, Thermometer, Zap, Activity, Grid3x3,
   ChevronDown, Hexagon, Bell, PenTool, Microscope, CircuitBoard, LayoutGrid, Download, Aperture, BookMarked, GitMerge, Wand2,
-  Component, Combine, TestTube, Lightbulb, Import
+  Component, Combine, TestTube, Lightbulb, Import, Headset
 } from 'lucide-react';
 
 interface Props {
@@ -167,6 +167,7 @@ export const TopCommandBar: React.FC<Props> = ({
   ];
 
   const executionModules = [
+    { id: 'virtual-workshop', label: 'VR WORKSHOP', icon: <Headset size={13} /> },
     { id: 'testing-lab', label: 'TESTING LAB', icon: <TestTube size={13} /> },
     { id: 'simulation', label: 'SIMULATION', icon: <Cpu size={13} /> },
     { id: 'digital-twin', label: 'DIGITAL TWIN', icon: <Layers size={13} /> },
