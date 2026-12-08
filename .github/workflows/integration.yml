@@ -13,6 +13,11 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Install Linux C++ build dependency
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libeigen3-dev libglm-dev libx11-dev
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -29,4 +34,4 @@ jobs:
       - name: Run integrated checks
         env:
           PYTHONPATH: .
-        run: PYTHONPATH=. bash ./scripts/run_ci_checks.sh || true
+        run: PYTHONPATH=. bash ./scripts/run_ci_checks.sh

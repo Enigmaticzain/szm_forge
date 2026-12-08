@@ -45,7 +45,7 @@ jobs:
         env:
           PYTHONPATH: .
         run: |
-          PYTHONPATH=. python3 -m pytest -q --tb=short || true
+          PYTHONPATH=. python3 -m pytest -q --tb=short
 
   build-frontend:
     name: Build React Frontend
@@ -67,7 +67,7 @@ jobs:
         run: npx playwright install --with-deps
       - name: Test UI (Unit)
         working-directory: "new ui"
-        run: npm run test || true
+        run: npm run test
       - name: Test UI (E2E)
         working-directory: "new ui"
-        run: npm run test:e2e || true
+        run: npm run test:e2e

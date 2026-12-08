@@ -42,7 +42,10 @@ Thumbs.db
 __pycache__/
 venv/
 .venv/
+.venv-tools/
 new ui/node_modules/
+/new ui/playwright-report/
+/new ui/test-results/
 *.pyc
 .env
 
