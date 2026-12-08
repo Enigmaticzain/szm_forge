@@ -94,20 +94,46 @@ endif()
 #  Integrated External Libraries (from codes folder)
 # ============================================================
 
-# EnTT — Header-only Entity Component System
+# EnTT — Header-only Entity Component System (vendored under codes/entt-main,
+# exposed through the external/entt symlink; see docs/ECS_INTEGRATION.md).
 if(SZM_ENABLE_ENTT_ECS)
-    set(ENTT_DIR ${CMAKE_SOURCE_DIR}/external/entt)
-    if(NOT EXISTS "${ENTT_DIR}/single_include/entt/entt.hpp")
-        set(ENTT_DIR ${CMAKE_SOURCE_DIR}/codes/entt-main)
-    endif()
-    if(EXISTS "${ENTT_DIR}/single_include/entt/entt.hpp")
-        message(STATUS "EnTT found at ${ENTT_DIR}")
+    set(ENTT_DIR "${CMAKE_SOURCE_DIR}/external/entt"
+        CACHE PATH "EnTT root directory (contains single_include/entt/entt.hpp)")
+
+    set(SZM_ENTT_INCLUDE_DIR "" CACHE INTERNAL "Resolved EnTT include directory")
+    foreach(SZM_ENTT_CANDIDATE
+        "${ENTT_DIR}/single_include"
+        "${ENTT_DIR}"
+        "${CMAKE_SOURCE_DIR}/codes/entt-main/single_include"
+        "${CMAKE_SOURCE_DIR}/external/entt/single_include"
+    )
+        if(EXISTS "${SZM_ENTT_CANDIDATE}/entt/entt.hpp")
+            set(SZM_ENTT_INCLUDE_DIR "${SZM_ENTT_CANDIDATE}")
+            break()
+        endif()
+    endforeach()
+
+    if(SZM_ENTT_INCLUDE_DIR)
+        message(STATUS "EnTT found at ${SZM_ENTT_INCLUDE_DIR}")
         add_library(entt INTERFACE)
-        target_include_directories(entt INTERFACE ${ENTT_DIR}/single_include)
-        add_compile_definitions(SZM_USE_ENTT=1)
+        add_library(EnTT::EnTT ALIAS entt)
+        target_include_directories(entt INTERFACE ${SZM_ENTT_INCLUDE_DIR})
+        target_compile_definitions(entt INTERFACE SZM_USE_ENTT=1)
     else()
-        message(WARNING "EnTT requested but not found at ${ENTT_DIR}")
+        message(FATAL_ERROR
+            "SZM_ENABLE_ENTT_ECS=ON but entt.hpp was not found. "
+            "Expected ${ENTT_DIR}/single_include/entt/entt.hpp or "
+            "${CMAKE_SOURCE_DIR}/codes/entt-main/single_include/entt/entt.hpp. "
+            "Clone EnTT into external/entt or point ENTT_DIR at an existing checkout.")
     endif()
+else()
+    # The scene graph, simulation tick and inspector API all include
+    # <entt/entt.hpp> unconditionally, so disabling EnTT cannot produce a
+    # working build. Fail here instead of with a confusing "target entt not
+    # found" later in the module setup.
+    message(FATAL_ERROR
+        "SZM_ENABLE_ENTT_ECS=OFF is not supported: src/Scene and the simulation "
+        "pipeline require EnTT. Re-run with -DSZM_ENABLE_ENTT_ECS=ON.")
 endif()
 
 # Three.js — JavaScript library (included for reference)
@@ -227,17 +253,16 @@ if(SZM_BUILD_FULL_DESKTOP)
     add_subdirectory(src/Graphics)
     add_subdirectory(src/Data)
     add_subdirectory(src/Geometry)
-    add_subdirectory(src/Mechanical)
     add_subdirectory(src/Math)
     add_subdirectory(src/Knowledge)
     add_subdirectory(src/Materials)
+    add_subdirectory(src/FEA)
     add_subdirectory(src/Simulation)
     add_subdirectory(src/UI)
     add_subdirectory(src/Core)
     add_subdirectory(src/Physics)
     add_subdirectory(src/Fluids)
     add_subdirectory(src/Assembly)
-    add_subdirectory(src/FEA)
     add_subdirectory(src/Thermal)
     add_subdirectory(src/Electrical)
     add_subdirectory(src/Chemistry)
@@ -294,11 +319,13 @@ else()
     add_subdirectory(src/Input)
     add_subdirectory(src/Data)
     add_subdirectory(src/Geometry)
-    add_subdirectory(src/Mechanical)
     add_subdirectory(src/Assembly)
     add_subdirectory(src/Knowledge)
     add_subdirectory(src/Materials)
     add_subdirectory(src/FEA)
+    if(TARGET Eigen3::Eigen)
+        add_subdirectory(src/Electrical)
+    endif()
     add_subdirectory(src/Simulation)
     add_subdirectory(src/Fluids)
     add_subdirectory(src/CLI)
@@ -379,51 +406,95 @@ else()
 endif()
 
 if(BUILD_TESTING)
+    # AI proposal previews must never write files or report simulated sandbox success.
+    add_executable(test_ai_modification_preview
+        tests/test_ai_modification_preview.cpp
+        src/AI/LegendaryCore/ModificationSystem.cpp)
+    target_include_directories(test_ai_modification_preview PRIVATE ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/src/AI)
+    target_link_libraries(test_ai_modification_preview PRIVATE nlohmann_json::nlohmann_json)
+    add_test(NAME test_ai_modification_preview COMMAND test_ai_modification_preview)
+
+    # ── Plan 06: EnTT ECS suites ───────────────────────────────────────────
+    if(TARGET entt)
+        add_executable(ecs_core_test
+            tests/ecs/test_ecs_core.cpp
+            src/Scene/Scene.cpp
+            src/Scene/SceneSystems.cpp
+            src/Scene/ComponentCatalog.cpp
+        )
+        target_include_directories(ecs_core_test PRIVATE ${CMAKE_SOURCE_DIR}/src)
+        target_link_libraries(ecs_core_test PRIVATE entt)
+        target_compile_features(ecs_core_test PRIVATE cxx_std_20)
+        add_test(NAME ecs_core_test COMMAND ecs_core_test)
+
+        if(TARGET SZM_Simulation_Module)
+            add_executable(ecs_bridge_test tests/ecs/test_ecs_bridge.cpp)
+            target_include_directories(ecs_bridge_test PRIVATE ${CMAKE_SOURCE_DIR}/src)
+            target_link_libraries(ecs_bridge_test PRIVATE SZM_Simulation_Module entt)
+            target_compile_features(ecs_bridge_test PRIVATE cxx_std_20)
+            add_test(NAME ecs_bridge_test COMMAND ecs_bridge_test)
+        endif()
+
+        if(TARGET SZM_EcsApi)
+            add_executable(ecs_api_test tests/ecs/test_ecs_api.cpp)
+            target_include_directories(ecs_api_test PRIVATE ${CMAKE_SOURCE_DIR}/src)
+            target_link_libraries(ecs_api_test PRIVATE SZM_EcsApi)
+            target_compile_features(ecs_api_test PRIVATE cxx_std_20)
+            add_test(NAME ecs_api_test COMMAND ecs_api_test)
+        endif()
+    endif()
+
+    # ── Plan 03/04: CalculiX-backed Tet4 mesh benchmark ───────────────────
+    if(TARGET Eigen3::Eigen AND TARGET SZM_FEA_Module)
+        add_executable(test_fea_static_benchmark tests/test_fea_static_benchmark.cpp)
+        target_include_directories(test_fea_static_benchmark PRIVATE ${CMAKE_SOURCE_DIR}/src)
+        target_link_libraries(test_fea_static_benchmark PRIVATE SZM_FEA_Module Eigen3::Eigen)
+        add_test(NAME test_fea_static_benchmark COMMAND test_fea_static_benchmark)
+
+        # CAD (Gmsh) -> Tet4 mesh -> validated solver, driven by a mesh JSON
+        # produced by ai_service/cad_mesher.py (see scripts/verify_cad_fea_pipeline.py).
+        add_executable(test_cad_mesh_fea tests/test_cad_mesh_fea.cpp)
+        target_include_directories(test_cad_mesh_fea PRIVATE ${CMAKE_SOURCE_DIR}/src)
+        target_link_libraries(test_cad_mesh_fea PRIVATE
+            SZM_FEA_Module SZM_Materials_Module nlohmann_json::nlohmann_json)
+        # The mesh is produced by scripts/verify_cad_fea_pipeline.py; register the
+        # CTest only when that evidence artifact is present.
+        if(EXISTS ${CMAKE_SOURCE_DIR}/build-cad/mesh.json)
+            add_test(NAME test_cad_mesh_fea COMMAND test_cad_mesh_fea ${CMAKE_SOURCE_DIR}/build-cad/mesh.json)
+        endif()
+    endif()
+
+    # ── Plan 04/06: SimulationEngine Tet4 dispatch ────────────────────────
+    if(TARGET SZM_Simulation_Module AND TARGET SZM_FEA_Module)
+        add_executable(test_simulation_tet4_job tests/test_simulation_tet4_job.cpp)
+        target_include_directories(test_simulation_tet4_job PRIVATE ${CMAKE_SOURCE_DIR}/src)
+        target_link_libraries(test_simulation_tet4_job PRIVATE SZM_Simulation_Module entt)
+        add_test(NAME test_simulation_tet4_job COMMAND test_simulation_tet4_job)
+    endif()
+
     add_executable(simulation_test tests/simulation_test.cpp)
     target_include_directories(simulation_test PRIVATE ${CMAKE_SOURCE_DIR}/src)
     target_link_libraries(simulation_test PRIVATE SZM_Simulation_Module)
     add_test(NAME simulation_test COMMAND simulation_test)
-
-    add_executable(test_mechanical_library tests/test_mechanical_library.cpp)
-    target_include_directories(test_mechanical_library PRIVATE ${CMAKE_SOURCE_DIR}/src)
-    target_link_libraries(test_mechanical_library PRIVATE SZM_Mechanical_Library)
-    add_test(NAME test_mechanical_library COMMAND test_mechanical_library)
-
-    # Plan 03 gear catalogue: geometry against ISO 53, mesh rules, 03D train.
-    add_executable(test_mechanical_gears tests/test_mechanical_gears.cpp)
-    target_include_directories(test_mechanical_gears PRIVATE ${CMAKE_SOURCE_DIR}/src)
-    target_link_libraries(test_mechanical_gears PRIVATE SZM_Mechanical_Library)
-    add_test(NAME test_mechanical_gears COMMAND test_mechanical_gears)
-
-    # Plan 03D: the two-stage gearbox assembled from catalogue parts, both ratios.
-    add_executable(test_mechanical_gearbox_03d tests/test_mechanical_gearbox_03d.cpp)
-    target_include_directories(test_mechanical_gearbox_03d PRIVATE ${CMAKE_SOURCE_DIR}/src)
-    target_link_libraries(test_mechanical_gearbox_03d PRIVATE SZM_Mechanical_Library)
-    add_test(NAME test_mechanical_gearbox_03d COMMAND test_mechanical_gearbox_03d)
-
-    # Plan 03C: kinematics, canonical BOM/mass/inertia, save-reopen with stable ids.
-    add_executable(test_mechanical_kinematics_bom tests/test_mechanical_kinematics_bom.cpp)
-    target_include_directories(test_mechanical_kinematics_bom PRIVATE ${CMAKE_SOURCE_DIR}/src)
-    target_link_libraries(test_mechanical_kinematics_bom PRIVATE SZM_Mechanical_Library)
-    add_test(NAME test_mechanical_kinematics_bom COMMAND test_mechanical_kinematics_bom)
-
-    if(TARGET SZM_Mechanical_Assembly)
-        # Plan 03B: snapping, placement history, joints and DOF diagnosis.
-        add_executable(test_mechanical_snap_joints tests/test_mechanical_snap_joints.cpp)
-        target_include_directories(test_mechanical_snap_joints PRIVATE ${CMAKE_SOURCE_DIR}/src)
-        target_link_libraries(test_mechanical_snap_joints PRIVATE
-            SZM_Mechanical_Assembly
-            SZM_Assembly_Module
-            Eigen3::Eigen
-        )
-        add_test(NAME test_mechanical_snap_joints COMMAND test_mechanical_snap_joints)
-    endif()
 
     if(TARGET Eigen3::Eigen)
         add_executable(test_kinematic_solver_phase02 tests/test_kinematic_solver_phase02.cpp)
         target_include_directories(test_kinematic_solver_phase02 PRIVATE ${CMAKE_SOURCE_DIR}/src)
         target_link_libraries(test_kinematic_solver_phase02 PRIVATE SZM_Assembly_Module Eigen3::Eigen)
         add_test(NAME test_kinematic_solver_phase02 COMMAND test_kinematic_solver_phase02)
+    endif()
+
+    if(TARGET SZM_Electrical_Module AND TARGET SZM_Simulation_Module AND TARGET SZM_WebAPI_Module)
+        add_executable(test_shared_simulation_fixes tests/test_shared_simulation_fixes.cpp)
+        target_include_directories(test_shared_simulation_fixes PRIVATE ${CMAKE_SOURCE_DIR}/src)
+        target_link_libraries(test_shared_simulation_fixes PRIVATE
+            SZM_Electrical_Module
+            SZM_Simulation_Module
+            SZM_WebAPI_Module
+            SZM_Geometry_Module
+            SZM_Materials_Module
+        )
+        add_test(NAME test_shared_simulation_fixes COMMAND test_shared_simulation_fixes)
     endif()
 
     if(SZM_BUILD_FULL_DESKTOP)

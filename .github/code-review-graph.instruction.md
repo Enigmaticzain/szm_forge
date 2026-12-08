@@ -8,11 +8,7 @@ description: >-
 <!-- code-review-graph MCP tools -->
 ## MCP Tools: code-review-graph
 
-**IMPORTANT: This project has a knowledge graph. ALWAYS use the
-code-review-graph MCP tools BEFORE using file/search tools to
-explore the codebase.** The graph is faster, cheaper (fewer
-tokens), and gives you structural context (callers, dependents,
-test coverage) that file scanning cannot.
+Follow the root `AGENTS.md` working agreement. Prefer Code Review Graph when available and current; verify source, and fall back to targeted file/search tools when it is absent, stale, or incomplete.
 
 ### When to use graph tools FIRST
 
@@ -22,8 +18,7 @@ test coverage) that file scanning cannot.
 - **Finding relationships**: `query_graph` callers_of/callees_of
 - **Architecture questions**: `get_architecture_overview`
 
-Fall back to file/search tools **only** when the graph doesn't
-cover what you need.
+Use source inspection whenever the graph cannot establish the required evidence.
 
 ### Key Tools
 
@@ -40,7 +35,7 @@ cover what you need.
 
 ### Workflow
 
-1. The graph auto-updates on file changes (via hooks).
+1. Verify that the graph index and hooks are current.
 2. Use `detect_changes` for code review.
 3. Use `get_affected_flows` to understand impact.
 4. Use `query_graph` pattern="tests_for" to check coverage.

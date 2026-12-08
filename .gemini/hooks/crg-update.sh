@@ -5,6 +5,9 @@ set -euo pipefail
 
 cat > /dev/null || true
 
-code-review-graph update --skip-flows --repo "/mnt/D/projects/szm_forge" >/dev/null 2>&1 || true
+repo="$(git rev-parse --show-toplevel 2>/dev/null || true)"
+if [[ -n "$repo" ]] && command -v code-review-graph >/dev/null 2>&1; then
+    code-review-graph update --skip-flows --repo "$repo" >/dev/null 2>&1 || echo "Code Review Graph update failed; use targeted inspection." >&2
+fi
 echo '{"suppressOutput": true}'
 exit 0
