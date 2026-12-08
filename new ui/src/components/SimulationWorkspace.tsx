@@ -118,8 +118,8 @@ export const SimulationWorkspace: React.FC<Props> = ({ renderMode, viewport }) =
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     });
-    ctx.strokeStyle = '#00d4ff';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#3b82f6';
+    ctx.lineWidth = 1.6;
     ctx.stroke();
 
     // Fill
@@ -129,15 +129,15 @@ export const SimulationWorkspace: React.FC<Props> = ({ renderMode, viewport }) =
     ctx.lineTo(0, h);
     ctx.closePath();
     const grad = ctx.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, 'rgba(0, 212, 255, 0.15)');
-    grad.addColorStop(1, 'rgba(0, 212, 255, 0)');
+    grad.addColorStop(0, 'rgba(59, 130, 246, 0.16)');
+    grad.addColorStop(1, 'rgba(59, 130, 246, 0)');
     ctx.fillStyle = grad;
     ctx.fill();
 
     // Current value dot
     ctx.beginPath();
     ctx.arc(lastX, lastY, 3, 0, Math.PI * 2);
-    ctx.fillStyle = '#00d4ff';
+    ctx.fillStyle = '#3b82f6';
     ctx.fill();
 
   }, [convergenceData]);

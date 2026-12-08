@@ -7,11 +7,11 @@ import {
 } from 'lucide-react';
 
 const statusColors: Record<string, string> = {
-  online: '#00ff88',
-  degraded: '#ffcc00',
-  maintenance: '#ff8800',
-  offline: '#555570',
-  critical: '#ff3355',
+  online: '#22c55e',
+  degraded: '#f59e0b',
+  maintenance: '#f97316',
+  offline: '#70798c',
+  critical: '#ef4444',
 };
 
 export const FleetCommand: React.FC = () => {
@@ -44,7 +44,7 @@ export const FleetCommand: React.FC = () => {
       const w = canvas.width;
       const h = canvas.height;
 
-      ctx.fillStyle = '#0a0a0f';
+      ctx.fillStyle = '#1b1f26';
       ctx.fillRect(0, 0, w, h);
 
       // Hex grid background

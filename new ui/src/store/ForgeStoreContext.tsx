@@ -1,6 +1,8 @@
 import React, { createContext, useCallback, useContext, useState } from 'react';
 import { WorkspaceMode, ViewportRenderMode, SimulationStatus } from '../types';
 
+export type EngineeringUnitSystem = 'mm-kg-s' | 'm-kg-s' | 'in-lb-s';
+
 export interface ForgeState {
   workspace: WorkspaceMode;
   setWorkspace: (mode: WorkspaceMode) => void;
@@ -14,6 +16,8 @@ export interface ForgeState {
   resetSimulation: () => void;
   selectedNode: string | null;
   setSelectedNode: (id: string | null) => void;
+  showLeftPanel: boolean;
+  toggleLeftPanel: () => void;
   showAIPanel: boolean;
   toggleAIPanel: () => void;
   showTimeline: boolean;
@@ -30,6 +34,16 @@ export interface ForgeState {
   setViewportZoom: React.Dispatch<React.SetStateAction<number>>;
   showViewportGrid: boolean;
   toggleViewportGrid: () => void;
+  snapEnabled: boolean;
+  toggleSnap: () => void;
+  compareMode: boolean;
+  toggleCompareMode: () => void;
+  compareRenderMode: ViewportRenderMode;
+  setCompareRenderMode: (mode: ViewportRenderMode) => void;
+  unitSystem: EngineeringUnitSystem;
+  cycleUnitSystem: () => void;
+  commandPaletteOpen: boolean;
+  setCommandPaletteOpen: React.Dispatch<React.SetStateAction<boolean>>;
   toast: string | null;
   showToast: (msg: string, level?: 'info' | 'success' | 'warning' | 'error') => void;
   activeTheme: 'theme1' | 'theme2';
@@ -42,20 +56,30 @@ export interface ForgeState {
 
 const ForgeStoreContext = createContext<ForgeState | null>(null);
 
+const UNIT_SYSTEMS: EngineeringUnitSystem[] = ['mm-kg-s', 'm-kg-s', 'in-lb-s'];
+
 export const ForgeStoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [workspace, setWorkspace] = useState<WorkspaceMode>('command-center');
+  // Default to the core CAD/CAE workstation view ('engineering') so engineers land directly in the 3D workbench
+  const [workspace, setWorkspace] = useState<WorkspaceMode>('engineering');
   const [renderMode, setRenderMode] = useState<ViewportRenderMode>('shaded');
   const [simulationStatus, setSimulationStatus] = useState<SimulationStatus>('complete');
   const [simulationPaused, setSimulationPaused] = useState(false);
   const [selectedNode, setSelectedNode] = useState<string | null>('prt-1');
+  const [showLeftPanel, setShowLeftPanel] = useState(true);
   const [showAIPanel, setShowAIPanel] = useState(true);
-  const [showTimeline, setShowTimeline] = useState(true);
-  const [leftPanelWidth, setLeftPanelWidth] = useState(280);
-  const [rightPanelWidth, setRightPanelWidth] = useState(320);
-  const [timelineHeight, setTimelineHeight] = useState(130);
+  // Session log collapsed by default so the 3D viewport gets maximum vertical engineering space
+  const [showTimeline, setShowTimeline] = useState(false);
+  const [leftPanelWidth, setLeftPanelWidth] = useState(290);
+  const [rightPanelWidth, setRightPanelWidth] = useState(330);
+  const [timelineHeight, setTimelineHeight] = useState(124);
   const [solverProgress, setSolverProgress] = useState(87);
   const [viewportZoom, setViewportZoom] = useState(1);
   const [showViewportGrid, setShowViewportGrid] = useState(true);
+  const [snapEnabled, setSnapEnabled] = useState(true);
+  const [compareMode, setCompareMode] = useState(false);
+  const [compareRenderMode, setCompareRenderMode] = useState<ViewportRenderMode>('thermal');
+  const [unitSystem, setUnitSystem] = useState<EngineeringUnitSystem>('mm-kg-s');
+  const [commandPaletteOpen, setCommandPaletteOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [activeTheme, setActiveThemeState] = useState<'theme1' | 'theme2'>(() => {
     return (localStorage.getItem('szm-theme') as 'theme1' | 'theme2') || 'theme2';
@@ -89,12 +113,21 @@ export const ForgeStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     setSimulationPaused(false);
     setSimulationStatus('idle');
     setSolverProgress(0);
-    showToast('Simulation reset — press RUN to solve');
+    showToast('Simulation reset — press Solve FEA [F5] to run');
   }, [showToast]);
 
+  const toggleLeftPanel = useCallback(() => setShowLeftPanel(v => !v), []);
   const toggleAIPanel = useCallback(() => setShowAIPanel(v => !v), []);
   const toggleTimeline = useCallback(() => setShowTimeline(v => !v), []);
   const toggleViewportGrid = useCallback(() => setShowViewportGrid(v => !v), []);
+  const toggleSnap = useCallback(() => setSnapEnabled(v => !v), []);
+  const toggleCompareMode = useCallback(() => setCompareMode(v => !v), []);
+  const cycleUnitSystem = useCallback(() => {
+    setUnitSystem(prev => {
+      const idx = UNIT_SYSTEMS.indexOf(prev);
+      return UNIT_SYSTEMS[(idx + 1) % UNIT_SYSTEMS.length];
+    });
+  }, []);
 
   const value: ForgeState = {
     workspace,
@@ -109,6 +142,8 @@ export const ForgeStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     resetSimulation,
     selectedNode,
     setSelectedNode,
+    showLeftPanel,
+    toggleLeftPanel,
     showAIPanel,
     toggleAIPanel,
     showTimeline,
@@ -125,6 +160,16 @@ export const ForgeStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     setViewportZoom,
     showViewportGrid,
     toggleViewportGrid,
+    snapEnabled,
+    toggleSnap,
+    compareMode,
+    toggleCompareMode,
+    compareRenderMode,
+    setCompareRenderMode,
+    unitSystem,
+    cycleUnitSystem,
+    commandPaletteOpen,
+    setCommandPaletteOpen,
     toast,
     showToast,
     activeTheme,

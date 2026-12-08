@@ -106,21 +106,21 @@ export const CommandCenterWorkspace: React.FC = () => {
   };
 
   return (
-    <div className="h-full w-full overflow-auto bg-[radial-gradient(circle_at_top_left,rgba(0,212,255,0.09),transparent_30%),linear-gradient(180deg,rgba(10,10,15,0.96),rgba(7,8,12,1))] text-forge-text">
-      <div className="mx-auto flex max-w-7xl flex-col gap-6 px-6 py-6 lg:px-8">
-        <header className="rounded-2xl border border-forge-border/70 bg-forge-panel/80 p-6 shadow-[0_20px_80px_rgba(0,0,0,0.25)]">
+    <div className="h-full w-full overflow-auto bg-forge-black text-forge-text">
+      <div className="mx-auto flex max-w-7xl flex-col gap-5 px-6 py-5 lg:px-8">
+        <header className="rounded-lg border border-forge-border bg-forge-panel p-5 shadow-sm">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-2xl">
-              <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-forge-accent/30 bg-forge-accent/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.28em] text-forge-accent">
+              <div className="mb-2 inline-flex items-center gap-2 rounded border border-forge-accent/30 bg-forge-accent/10 px-2.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider text-forge-accent">
                 <Sparkles size={12} />
                 SZM AI operating system
               </div>
-              <h1 className="text-3xl font-semibold tracking-tight text-forge-text">Engineering Command Center</h1>
-              <p className="mt-3 text-sm leading-7 text-forge-text-dim">
+              <h1 className="text-2xl font-semibold tracking-tight text-forge-text">Engineering Command Center</h1>
+              <p className="mt-2 text-[13px] leading-6 text-forge-text-dim">
                 Coordinate design, simulation, manufacturing, and AI reasoning from a single professional workspace.
               </p>
             </div>
-            <div className="flex items-center gap-2 rounded-full border border-forge-border/70 bg-forge-surface/70 px-3 py-2 text-[11px] font-mono uppercase tracking-[0.24em] text-forge-text-muted">
+            <div className="flex items-center gap-2 rounded border border-forge-border bg-forge-surface px-3 py-1.5 text-[11px] font-mono uppercase tracking-wider text-forge-text-dim">
               <ShieldCheck size={14} className="text-forge-green" />
               Secure execution mode
             </div>

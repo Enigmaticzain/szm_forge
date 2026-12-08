@@ -4,12 +4,15 @@ import ModernApp from './ModernApp';
 import LegacyApp from './LegacyApp';
 
 const App: React.FC = () => {
-  const { activeTheme } = useTheme();
+  const { activeTheme, colorScheme } = useTheme();
 
-  // Apply a global class to the body to scope theme-specific CSS
+  // Apply global classes to html and body to scope layout + ergonomic color scheme
   useEffect(() => {
-    document.body.className = activeTheme === 'theme1' ? 'legacy-theme' : 'modern-theme';
-  }, [activeTheme]);
+    const layoutClass = activeTheme === 'theme1' ? 'legacy-theme' : 'modern-theme';
+    const schemeClass = colorScheme === 'daylight' ? 'daylight-theme' : 'slate-theme';
+    document.body.className = `${layoutClass} ${schemeClass}`;
+    document.documentElement.classList.toggle('daylight-theme', colorScheme === 'daylight');
+  }, [activeTheme, colorScheme]);
 
   if (activeTheme === 'theme1') {
     return <LegacyApp />;

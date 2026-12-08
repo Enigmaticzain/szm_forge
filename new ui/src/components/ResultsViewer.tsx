@@ -53,7 +53,7 @@ export const ResultsViewer: React.FC<Props> = ({ visible }) => {
       const w = canvas.width;
       const h = canvas.height;
 
-      ctx.fillStyle = '#0a0a0f';
+      ctx.fillStyle = '#1b1f26';
       ctx.fillRect(0, 0, w, h);
 
       // Create gradient visualization (simplified contour representation)

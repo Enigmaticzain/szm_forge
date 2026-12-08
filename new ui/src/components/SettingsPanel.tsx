@@ -45,7 +45,7 @@ export const SettingsPanel: React.FC<Props> = ({ isOpen, onClose }) => {
   const [activeTab, setActiveTab] = useState<SettingsTab>('appearance');
   const [evolutionStats, setEvolutionStats] = useState<any>(null);
   const [isMutating, setIsMutating] = useState(false);
-  const { activeTheme, setTheme } = useTheme();
+  const { activeTheme, setTheme, colorScheme, setColorScheme } = useTheme();
   const { showTooltips, setShowTooltips, t } = useTooltips();
   const store = useForgeStore();
   const { presets, savePreset, deletePreset } = useWorkspacePresets();
@@ -138,6 +138,47 @@ export const SettingsPanel: React.FC<Props> = ({ isOpen, onClose }) => {
             {/* ===== APPEARANCE TAB ===== */}
             {activeTab === 'appearance' && (
               <div className="space-y-4">
+                <div className="p-4 rounded-lg border border-forge-border bg-forge-surface/30">
+                  <span className="text-[10px] font-semibold tracking-wider text-forge-text uppercase">
+                    ERGONOMIC COLOR SCHEME (8–12h ENGINEERING SHIFTS)
+                  </span>
+                  <p className="text-[11px] text-forge-text-dim mt-1 mb-3">
+                    Calibrated zero-glare contrast for extended CAD/FEA sessions. Shortcut: <span className="kbd-badge">Alt+T</span>
+                  </p>
+                  <div className="grid grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setColorScheme('slate')}
+                      className={`p-3 rounded-lg border flex items-center gap-3 text-left transition-colors ${
+                        colorScheme === 'slate'
+                          ? 'border-forge-accent bg-forge-accent/10'
+                          : 'border-forge-border bg-forge-surface/50 hover:border-forge-border-light'
+                      }`}
+                    >
+                      <Moon size={18} className={colorScheme === 'slate' ? 'text-forge-accent' : 'text-forge-text-muted'} />
+                      <div>
+                        <div className="text-[11.5px] font-semibold text-forge-text">Workstation Slate (Dark)</div>
+                        <div className="text-[10px] text-forge-text-muted">Neutral graphite · zero halation</div>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setColorScheme('daylight')}
+                      className={`p-3 rounded-lg border flex items-center gap-3 text-left transition-colors ${
+                        colorScheme === 'daylight'
+                          ? 'border-forge-accent bg-forge-accent/10'
+                          : 'border-forge-border bg-forge-surface/50 hover:border-forge-border-light'
+                      }`}
+                    >
+                      <Sun size={18} className={colorScheme === 'daylight' ? 'text-forge-accent' : 'text-forge-text-muted'} />
+                      <div>
+                        <div className="text-[11.5px] font-semibold text-forge-text">Precision Daylight (Light)</div>
+                        <div className="text-[10px] text-forge-text-muted">Bright office & shop-floor clarity</div>
+                      </div>
+                    </button>
+                  </div>
+                </div>
+
                 <div className="p-4 rounded-lg border border-forge-border/50 bg-forge-surface/10">
                   <span className="text-[9px] font-semibold tracking-widest text-forge-text-dim">APPLICATION THEME</span>
                   <HelpHint text="Two complete UIs: Modern (Theme 2) for 3D machine design, Classic (Theme 1) for telemetry dashboards." />
@@ -207,13 +248,29 @@ export const SettingsPanel: React.FC<Props> = ({ isOpen, onClose }) => {
                 <div className="p-4 rounded-lg border border-forge-border/50 bg-forge-surface/10">
                   <span className="text-[9px] font-semibold tracking-widest text-forge-text-dim">THEME</span>
                   <div className="flex items-center gap-3 mt-3">
-                    <button className="flex-1 p-3 rounded-lg border border-forge-accent/30 bg-forge-accent/5 flex items-center gap-2">
-                      <Moon size={14} className="text-forge-accent" />
-                      <span className="text-[10px] font-medium text-forge-text">Dark</span>
+                    <button
+                      type="button"
+                      onClick={() => setColorScheme('slate')}
+                      className={`flex-1 p-3 rounded-lg border flex items-center gap-2 transition-colors ${
+                        colorScheme === 'slate'
+                          ? 'border-forge-accent bg-forge-accent/10'
+                          : 'border-forge-border bg-forge-surface/30'
+                      }`}
+                    >
+                      <Moon size={14} className={colorScheme === 'slate' ? 'text-forge-accent' : 'text-forge-text-muted'} />
+                      <span className="text-[11px] font-medium text-forge-text">Workstation Slate (Dark)</span>
                     </button>
-                    <button className="flex-1 p-3 rounded-lg border border-forge-border/50 bg-forge-surface/20 flex items-center gap-2 opacity-50">
-                      <Sun size={14} className="text-forge-text-muted" />
-                      <span className="text-[10px] font-medium text-forge-text-muted">Light</span>
+                    <button
+                      type="button"
+                      onClick={() => setColorScheme('daylight')}
+                      className={`flex-1 p-3 rounded-lg border flex items-center gap-2 transition-colors ${
+                        colorScheme === 'daylight'
+                          ? 'border-forge-accent bg-forge-accent/10'
+                          : 'border-forge-border bg-forge-surface/30'
+                      }`}
+                    >
+                      <Sun size={14} className={colorScheme === 'daylight' ? 'text-forge-accent' : 'text-forge-text-muted'} />
+                      <span className="text-[11px] font-medium text-forge-text">Precision Daylight (Light)</span>
                     </button>
                   </div>
                 </div>

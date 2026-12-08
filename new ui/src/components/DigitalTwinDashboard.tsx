@@ -39,24 +39,24 @@ const MachineCard: React.FC<{ machine: MachineUnit; selected: boolean; onClick: 
     >
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-1.5">
-          <div className={`w-2 h-2 rounded-full ${status.color.replace('text-', 'bg-')} ${machine.status === 'online' ? 'animate-pulse' : ''}`} />
-          <span className="text-[10px] font-semibold text-forge-text truncate">${machine.name}</span>
+          <div className={`w-2 h-2 rounded-full ${status.color.replace('text-', 'bg-')}`} />
+          <span className="text-[11.5px] font-semibold text-forge-text truncate">{machine.name}</span>
         </div>
-        <span className={`text-[7px] font-mono tracking-wider ${status.color}`}>{status.label}</span>
+        <span className={`text-[9.5px] font-mono tracking-wider ${status.color}`}>{status.label}</span>
       </div>
 
       <div className="grid grid-cols-3 gap-2 mb-2">
         <div>
-          <div className="text-[7px] font-mono text-forge-text-muted">HEALTH</div>
-          <div className="text-[12px] font-bold font-mono text-forge-text">${machine.health}%</div>
+          <div className="text-[9px] font-mono text-forge-text-muted">HEALTH</div>
+          <div className="text-[13px] font-bold font-mono text-forge-text">{machine.health}%</div>
         </div>
         <div>
-          <div className="text-[7px] font-mono text-forge-text-muted">TEMP</div>
-          <div className="text-[12px] font-bold font-mono text-forge-text">${machine.temperature}°</div>
+          <div className="text-[9px] font-mono text-forge-text-muted">TEMP</div>
+          <div className="text-[13px] font-bold font-mono text-forge-text">{machine.temperature}°C</div>
         </div>
         <div>
-          <div className="text-[7px] font-mono text-forge-text-muted">LOAD</div>
-          <div className="text-[12px] font-bold font-mono text-forge-text">${machine.load}%</div>
+          <div className="text-[9px] font-mono text-forge-text-muted">LOAD</div>
+          <div className="text-[13px] font-bold font-mono text-forge-text">{machine.load}%</div>
         </div>
       </div>
 

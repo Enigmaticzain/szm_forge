@@ -20,6 +20,7 @@ import {
   projectIso,
 } from '../utils/viewportFurniture3d';
 import { useForgeStore } from '../store/ForgeStoreContext';
+import { useTheme } from '../store/ThemeContext';
 
 interface Props {
   renderMode: ViewportRenderMode;
@@ -62,6 +63,7 @@ export const Viewport3D: React.FC<Props> = ({
 }) => {
   const { t } = useTooltips();
   const { viewportZoom, setViewportZoom, showViewportGrid, toggleViewportGrid, showToast } = useForgeStore();
+  const { colorScheme } = useTheme();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animFrameRef = useRef<number>(0);
   const [canvasSize, setCanvasSize] = useState({ width: 800, height: 600 });
@@ -100,13 +102,13 @@ export const Viewport3D: React.FC<Props> = ({
       timeRef.current += 0.008;
       const t = timeRef.current;
 
-      // Clear
-      ctx.fillStyle = '#0a0a0f';
+      // Clear with ergonomic workstation canvas color
+      ctx.fillStyle = colorScheme === 'daylight' ? '#eef2f7' : '#1b1f26';
       ctx.fillRect(0, 0, w, h);
 
       // Engineering grid
       if (showViewportGrid) {
-      ctx.strokeStyle = 'rgba(30, 30, 42, 0.4)';
+      ctx.strokeStyle = colorScheme === 'daylight' ? 'rgba(180, 191, 206, 0.45)' : 'rgba(56, 65, 82, 0.45)';
       ctx.lineWidth = 0.5;
       const gridSize = 40;
       for (let x = 0; x < w; x += gridSize) {

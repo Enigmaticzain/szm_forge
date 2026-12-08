@@ -17,6 +17,7 @@ import {
 import { fetchSceneJson } from '../services/forgeApi';
 import { stressRatioToHex } from '../utils/stressColor';
 import { useForgeStore } from '../store/ForgeStoreContext';
+import { useTheme } from '../store/ThemeContext';
 import { ViewportGuard } from './viewport/ViewportGuard';
 import type { ViewportRenderMode } from '../types';
 
@@ -155,6 +156,7 @@ export const ViewportThree: React.FC<Props> = ({
   const buildVersionRef = useRef(0);
   const mountedRef = useRef(true);
   const { viewportZoom, showViewportGrid } = useForgeStore();
+  const { colorScheme } = useTheme();
 
   const clearMeshes = useCallback((scene: THREE.Scene) => {
     for (const m of meshesRef.current) {
@@ -401,7 +403,7 @@ export const ViewportThree: React.FC<Props> = ({
 
     mountedRef.current = true;
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0a0a0f);
+    scene.background = new THREE.Color(colorScheme === 'daylight' ? 0xeef2f7 : 0x1b1f26);
     sceneRef.current = scene;
 
     const camera = new THREE.PerspectiveCamera(50, el.clientWidth / Math.max(el.clientHeight, 1), 0.01, 200);
@@ -419,12 +421,20 @@ export const ViewportThree: React.FC<Props> = ({
     controls.target.set(0, 0.5, 0);
     controlsRef.current = controls;
 
-    scene.add(new THREE.AmbientLight(0x404060, 0.9));
-    const dir = new THREE.DirectionalLight(0x00d4ff, 1.1);
-    dir.position.set(3, 5, 2);
+    scene.add(new THREE.AmbientLight(0xdbe4f0, 0.95));
+    const dir = new THREE.DirectionalLight(0xffffff, 1.15);
+    dir.position.set(3.5, 5.5, 2.8);
     scene.add(dir);
+    const fill = new THREE.DirectionalLight(0x93c5fd, 0.45);
+    fill.position.set(-3, 2, -2);
+    scene.add(fill);
 
-    const grid = new THREE.GridHelper(4, 20, 0x1e1e2a, 0x16161f);
+    const grid = new THREE.GridHelper(
+      4,
+      20,
+      colorScheme === 'daylight' ? 0xb4bfce : 0x384152,
+      colorScheme === 'daylight' ? 0xd8dfe9 : 0x262c36,
+    );
     grid.visible = showViewportGrid;
     scene.add(grid);
     gridRef.current = grid;
@@ -481,8 +491,23 @@ export const ViewportThree: React.FC<Props> = ({
   }, [rebuildModel]);
 
   useEffect(() => {
-    if (gridRef.current) gridRef.current.visible = showViewportGrid;
-  }, [showViewportGrid]);
+    const scene = sceneRef.current;
+    if (!scene) return;
+    scene.background = new THREE.Color(colorScheme === 'daylight' ? 0xeef2f7 : 0x1b1f26);
+    if (gridRef.current) {
+      scene.remove(gridRef.current);
+      gridRef.current.geometry.dispose();
+    }
+    const nextGrid = new THREE.GridHelper(
+      4,
+      20,
+      colorScheme === 'daylight' ? 0xb4bfce : 0x384152,
+      colorScheme === 'daylight' ? 0xd8dfe9 : 0x262c36,
+    );
+    nextGrid.visible = showViewportGrid;
+    scene.add(nextGrid);
+    gridRef.current = nextGrid;
+  }, [colorScheme, showViewportGrid]);
 
   useEffect(() => {
     const cam = cameraRef.current;
@@ -493,11 +518,7 @@ export const ViewportThree: React.FC<Props> = ({
 
   return (
     <ViewportGuard featureName="Main 3D viewport" hint="The rest of the app stays usable.">
-    <div ref={containerRef} className="w-full h-full min-h-[200px] relative bg-forge-black">
-      <div className="absolute top-2 left-2 z-10 px-2 py-0.5 rounded bg-forge-panel/80 border border-forge-border text-[8px] font-mono text-forge-accent">
-        THREE.JS · codes/
-      </div>
-    </div>
+      <div ref={containerRef} className="w-full h-full min-h-[200px] relative cad-viewport-bg" />
     </ViewportGuard>
   );
 };
