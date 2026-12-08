@@ -186,9 +186,12 @@ public:
     void Initialize();
     void Shutdown();
     bool IsObserving() const { return m_IsObserving; }
+    bool HasConsent() const { return m_ConsentGranted; }
 
     // Observation Control
-    void StartObserving();
+    bool SetConsentForCurrentSession(bool granted);
+    bool RevokeConsent();
+    bool StartObserving();
     void StopObserving();
     void PauseObserving();
     void ResumeObserving();
@@ -267,6 +270,7 @@ private:
     bool m_IsInitialized = false;
     bool m_IsObserving = false;
     bool m_IsPaused = false;
+    bool m_ConsentGranted = false;
     
     std::string m_CurrentSessionId;
     uint64_t m_SessionStartTime = 0;
@@ -275,6 +279,8 @@ private:
     std::vector<UserAction> m_RecordedActions;
     std::vector<ObservationSession> m_Sessions;
     std::vector<LearningPattern> m_LearnedPatterns;
+    std::string m_LastSavedObservationsPath;
+    std::string m_LastSavedPatternsPath;
     
     ActionContext m_LastContext;
     cv::Mat m_LastScreenshot;

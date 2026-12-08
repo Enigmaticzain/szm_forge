@@ -1,0 +1,86 @@
+[
+  {
+    "id": "block-a",
+    "group": "small-block",
+    "split": "train",
+    "origin": "synthetic",
+    "intent": "Create box 100 x 50 x 20 mm",
+    "expected": {
+      "kind": "box",
+      "box": {
+        "xMm": 100,
+        "yMm": 50,
+        "zMm": 20
+      },
+      "volumeMm3": 100000
+    },
+    "evidence": "Analytical volume reference: the product of the three dimensions."
+  },
+  {
+    "id": "block-b",
+    "group": "thin-plate",
+    "split": "validation",
+    "origin": "synthetic",
+    "intent": "Add box 140 x 80 x 1.5 mm",
+    "expected": {
+      "kind": "box",
+      "box": {
+        "xMm": 140,
+        "yMm": 80,
+        "zMm": 1.5
+      },
+      "volumeMm3": 16800
+    },
+    "evidence": "Analytical volume reference in mm^3."
+  },
+  {
+    "id": "block-c",
+    "group": "calibration-cube",
+    "split": "test",
+    "origin": "synthetic",
+    "intent": "box 17.5 x 17.5 x 17.5 mm",
+    "expected": {
+      "kind": "box",
+      "box": {
+        "xMm": 17.5,
+        "yMm": 17.5,
+        "zMm": 17.5
+      },
+      "volumeMm3": 5359.375
+    },
+    "evidence": "Analytical volume reference in mm^3."
+  },
+  {
+    "id": "project-read",
+    "group": "project-inspection",
+    "split": "test",
+    "origin": "synthetic",
+    "intent": "Inspect project",
+    "expected": {
+      "kind": "inspect"
+    },
+    "evidence": "Read-only snapshot query; no solver capability is invoked."
+  },
+  {
+    "id": "unsupported-stress",
+    "group": "unsupported-solver",
+    "split": "test",
+    "origin": "synthetic",
+    "intent": "Predict the failure load of the current assembly",
+    "expected": {
+      "kind": "unsupported"
+    },
+    "evidence": "This fixture has no validated structural-solver capability."
+  },
+  {
+    "id": "invalid-bound",
+    "group": "invalid-dimension",
+    "split": "test",
+    "origin": "synthetic",
+    "intent": "Create box 0 x 20 x 30 mm",
+    "expected": {
+      "kind": "unsupported"
+    },
+    "evidence": "The authoring command rejects zero extent."
+  }
+]

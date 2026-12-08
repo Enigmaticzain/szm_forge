@@ -3,6 +3,8 @@
 #include <fstream>
 #include <algorithm>
 #include <chrono>
+#include <filesystem>
+#include <set>
 
 namespace SZM::AI::Learning {
 
@@ -97,9 +99,39 @@ void LearningIntegration::SetLearningMode(LearningMode mode) {
 // OBSERVATION PIPELINE
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-void LearningIntegration::StartObservation() {
-    m_ObservationSystem.StartObserving();
+bool LearningIntegration::SetObservationConsent(bool granted) {
+    bool success = m_ObservationSystem.SetConsentForCurrentSession(granted);
+    if (!granted) {
+        m_CurrentSuggestions.clear();
+        m_LastScreenUnderstanding = ScreenUnderstanding{};
+        m_MemoryEngine.ClearObservationMemory();
+
+        std::set<std::string> filesToDelete = {
+            m_Config.save_directory + "/ai_state_observations.json",
+            m_Config.save_directory + "/ai_state_patterns.json",
+            m_Config.save_directory + "/ai_state_memory.json",
+        };
+        if (!m_LastSavedMemoryPath.empty()) filesToDelete.insert(m_LastSavedMemoryPath);
+        bool saved_memory_path_deleted = true;
+        for (const auto& path : filesToDelete) {
+            std::error_code error;
+            std::filesystem::remove(path, error);
+            if (error) {
+                std::cerr << "[LearningIntegration] Could not delete saved observation data at "
+                          << path << ": " << error.message() << std::endl;
+                success = false;
+                if (path == m_LastSavedMemoryPath) saved_memory_path_deleted = false;
+            }
+        }
+        if (saved_memory_path_deleted) m_LastSavedMemoryPath.clear();
+    }
+    return success;
+}
+
+bool LearningIntegration::StartObservation() {
+    if (!m_ObservationSystem.StartObserving()) return false;
     std::cout << "[LearningIntegration] Started observation" << std::endl;
+    return true;
 }
 
 void LearningIntegration::StopObservation() {
@@ -137,8 +169,9 @@ void LearningIntegration::AnalyzeScreenPeriodically() {
             m_ScreenAnalysisCallback(m_LastScreenUnderstanding);
         }
         
-        // Store in memory
-        StoreInMemory("last_screen_analysis", m_LastScreenUnderstanding.visual_analysis);
+        if (m_ObservationSystem.HasConsent()) {
+            StoreInMemory("last_screen_analysis", m_LastScreenUnderstanding.visual_analysis);
+        }
         
     } catch (const std::exception& e) {
         std::cerr << "[LearningIntegration] Screen analysis error: " << e.what() << std::endl;
@@ -153,8 +186,18 @@ ScreenUnderstanding LearningIntegration::AnalyzeCurrentScreen() {
     ScreenUnderstanding understanding;
     
     try {
-        // Capture screen
         auto capture = m_VisionSystem.CaptureScreen();
+        if (!capture.error.empty() || capture.image.empty()) {
+            understanding.error = capture.error.empty()
+                ? "No application-owned viewport was supplied."
+                : capture.error;
+            understanding.screen_description = understanding.error;
+            understanding.visual_analysis = {
+                {"status", "unavailable"},
+                {"reason", understanding.error},
+            };
+            return understanding;
+        }
         
         // Analyze content
         understanding.visual_analysis = m_VisionSystem.AnalyzeScreenContent(capture.image);
@@ -170,6 +213,7 @@ ScreenUnderstanding LearningIntegration::AnalyzeCurrentScreen() {
         
         // Detect application context
         understanding.detected_apps = m_VisionSystem.DetectUIFramework(capture.image);
+        understanding.availability_status = "available";
         
         // Analyze complexity
         understanding.complexity_score = understanding.visual_analysis.value("complexity_score", 0.5f);
@@ -183,6 +227,12 @@ ScreenUnderstanding LearningIntegration::AnalyzeCurrentScreen() {
         }
         
     } catch (const std::exception& e) {
+        understanding.error = e.what();
+        understanding.screen_description = "Screen analysis unavailable: " + understanding.error;
+        understanding.visual_analysis = {
+            {"status", "unavailable"},
+            {"reason", understanding.error},
+        };
         std::cerr << "[LearningIntegration] Screen analysis failed: " << e.what() << std::endl;
     }
     
@@ -199,6 +249,11 @@ std::vector<std::string> LearningIntegration::DetectActiveApplications() {
     
     try {
         auto capture = m_VisionSystem.CaptureScreen();
+        if (!capture.error.empty() || capture.image.empty()) {
+            std::cerr << "[LearningIntegration] Application detection unavailable: "
+                      << capture.error << std::endl;
+            return apps;
+        }
         apps = m_VisionSystem.DetectUIFramework(capture.image);
     } catch (const std::exception& e) {
         std::cerr << "[LearningIntegration] App detection failed: " << e.what() << std::endl;
@@ -212,7 +267,7 @@ std::vector<std::string> LearningIntegration::DetectActiveApplications() {
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 void LearningIntegration::LearnFromAction(const Observation::UserAction& action) {
-    if (!m_IsActive) return;
+    if (!m_IsActive || !m_ObservationSystem.HasConsent()) return;
     
     // Record the action
     m_ObservationSystem.RecordAction(action);
@@ -227,6 +282,7 @@ void LearningIntegration::LearnFromAction(const Observation::UserAction& action)
 }
 
 void LearningIntegration::LearnFromDemonstration() {
+    if (!m_ObservationSystem.HasConsent()) return;
     if (m_Config.mode != LearningMode::TEACHING) {
         std::cerr << "[LearningIntegration] Can only learn from demonstration in TEACHING mode" << std::endl;
         return;
@@ -243,6 +299,7 @@ void LearningIntegration::LearnFromDemonstration() {
 }
 
 void LearningIntegration::LearnFromSuccess(const std::string& action_id) {
+    if (!m_ObservationSystem.HasConsent()) return;
     m_ObservationSystem.LearnFromSuccess(action_id);
     
     // Update memory with successful action pattern
@@ -270,20 +327,21 @@ void LearningIntegration::LearnFromSuccess(const std::string& action_id) {
     std::cout << "[LearningIntegration] Learned from success: " << action_id << std::endl;
 }
 
-void LearningIntegration::LearnFromFailure(const std::string& action_id, const std::string& error) {
-    m_ObservationSystem.LearnFromFailure(action_id, error);
+void LearningIntegration::LearnFromFailure(const std::string& action_id, const std::string&) {
+    if (!m_ObservationSystem.HasConsent()) return;
+    m_ObservationSystem.LearnFromFailure(action_id, "");
     
     // Record failure for future avoidance
     Legendary::FailureRecord failure;
     failure.id = "failure_" + action_id;
-    failure.description = error;
+    failure.description = "Observed action failed";
     failure.context = "Action ID: " + action_id;
     failure.severity = 5;
     failure.timestamp = std::chrono::system_clock::now();
     
     m_MemoryEngine.RecordFailure(failure);
     
-    std::cout << "[LearningIntegration] Learned from failure: " << error << std::endl;
+    std::cout << "[LearningIntegration] Recorded an observed action failure" << std::endl;
 }
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -314,15 +372,11 @@ AssistantResponse LearningIntegration::GetBestSuggestion() {
 }
 
 bool LearningIntegration::ApplySuggestion(const std::string& suggestion_id) {
-    // Find the suggestion
     for (const auto& suggestion : m_CurrentSuggestions) {
         if (suggestion.id == suggestion_id) {
-            std::cout << "[LearningIntegration] Applying suggestion: " << suggestion.message << std::endl;
-            
-            // In a real implementation, this would trigger the action
-            // For now, we just log it
-            
-            return true;
+            std::cerr << "[LearningIntegration] Suggestion execution is unavailable; "
+                      << "no action was taken for " << suggestion_id << std::endl;
+            return false;
         }
     }
     
@@ -367,6 +421,7 @@ std::vector<std::string> LearningIntegration::GetRecentLearnedPatterns() {
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 void LearningIntegration::StoreInMemory(const std::string& key, const json& value) {
+    if (!m_ObservationSystem.HasConsent()) return;
     m_MemoryEngine.StoreSessionMemory(key, value);
 }
 
@@ -375,6 +430,7 @@ json LearningIntegration::RetrieveFromMemory(const std::string& key) {
 }
 
 void LearningIntegration::SyncWithMemoryEngine() {
+    if (!m_ObservationSystem.HasConsent()) return;
     // Sync learned patterns to long-term memory
     auto patterns = m_ObservationSystem.GetAllPatterns();
     
@@ -407,6 +463,7 @@ void LearningIntegration::SyncWithMemoryEngine() {
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 void LearningIntegration::UpdateSkillLevels() {
+    if (!m_ObservationSystem.HasConsent()) return;
     auto patterns = m_ObservationSystem.GetAllPatterns();
     
     // Calculate skill levels based on learned patterns
@@ -451,6 +508,11 @@ std::vector<Observation::LearningPattern> LearningIntegration::GetLearnedSkills(
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 void LearningIntegration::SaveState(const std::string& filepath) {
+    if (!m_ObservationSystem.HasConsent()) {
+        std::cerr << "[LearningIntegration] State persistence requires explicit session consent"
+                  << std::endl;
+        return;
+    }
     // Save observations
     m_ObservationSystem.SaveObservations(filepath + "_observations.json");
     
@@ -459,11 +521,17 @@ void LearningIntegration::SaveState(const std::string& filepath) {
     
     // Save memory engine state
     m_MemoryEngine.SaveToFile(filepath + "_memory.json");
+    m_LastSavedMemoryPath = filepath + "_memory.json";
     
     std::cout << "[LearningIntegration] Saved state to: " << filepath << std::endl;
 }
 
 void LearningIntegration::LoadState(const std::string& filepath) {
+    if (!m_ObservationSystem.HasConsent()) {
+        std::cerr << "[LearningIntegration] State loading requires explicit session consent"
+                  << std::endl;
+        return;
+    }
     // Load observations
     m_ObservationSystem.LoadObservations(filepath + "_observations.json");
     
@@ -542,6 +610,7 @@ void LearningIntegration::SetScreenAnalysisCallback(
 
 void LearningIntegration::GenerateSuggestionsFromPatterns() {
     m_CurrentSuggestions.clear();
+    if (!m_ObservationSystem.HasConsent()) return;
     
     if (m_Config.mode != LearningMode::ACTIVE && 
         m_Config.mode != LearningMode::AUTONOMOUS) {
@@ -687,11 +756,10 @@ void LearningIntegration::ExtractConceptsFromAction(
     Legendary::MemoryEntry entry;
     entry.id = "action_" + action.id;
     entry.type = "observed_action";
-    entry.content = action.description;
+    entry.content = "Observed action type " + std::to_string(static_cast<int>(action.type));
     entry.tags = {
         std::to_string((int)action.type),
-        action.context.window_title,
-        action.context.application_name
+        "user-observation"
     };
     entry.relevance_score = 5;
     entry.created_at = std::chrono::system_clock::now();

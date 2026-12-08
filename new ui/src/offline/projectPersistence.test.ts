@@ -16,6 +16,7 @@ const baseObject: SceneObject = {
   type: 'box',
   position: { x: 1, y: 2, z: 3 },
   size: { x: 0.1, y: 0.1, z: 0.05 },
+  lengthUnit: 'm',
   materialId: 'm1',
 };
 
@@ -50,6 +51,17 @@ describe('projectPersistence', () => {
     expect(restored.id).toBe('obj-1');
     expect(restored.position).toEqual({ x: 1, y: 2, z: 3 });
     expect(restored.customGeometry).toBeUndefined();
+    expect(restored.lengthUnit).toBe('m');
+  });
+
+  it('round-trips authored millimetre units', () => {
+    const authoredMm: SceneObject = { ...baseObject, lengthUnit: 'mm' };
+    const save = persistProject({ ...emptyInput, bodyParts: [authoredMm] });
+    expect(save.ok).toBe(true);
+
+    const { data, warnings } = loadPersistedProject();
+    expect(warnings).toEqual([]);
+    expect(data?.bodyParts[0].lengthUnit).toBe('mm');
   });
 
   it('round-trips custom THREE.BufferGeometry (extrusion survives reload)', () => {

@@ -68,6 +68,7 @@ public:
     void StoreSessionMemory(const std::string& key, const json& value);
     json RetrieveSessionMemory(const std::string& key);
     void ClearSessionMemory();
+    void ClearObservationMemory();
 
     // Long-term Memory
     void StoreLongTermMemory(const MemoryEntry& entry);

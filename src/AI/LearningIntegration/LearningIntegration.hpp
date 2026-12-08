@@ -74,11 +74,13 @@ struct AssistantResponse {
 
 struct ScreenUnderstanding {
     std::string screen_description;
+    std::string availability_status = "unavailable";
+    std::string error;
     std::vector<std::string> detected_apps;
     std::vector<std::string> active_elements;
     std::vector<std::string> recent_actions;
     std::vector<std::string> potential_goals;
-    float complexity_score;
+    float complexity_score = 0.0f;
     json visual_analysis;
 };
 
@@ -102,8 +104,11 @@ public:
     LearningMode GetLearningMode() const { return m_Config.mode; }
 
     // Observation Pipeline
-    void StartObservation();
+    bool SetObservationConsent(bool granted);
+    bool StartObservation();
     void StopObservation();
+    bool HasObservationConsent() const { return m_ObservationSystem.HasConsent(); }
+    bool IsObserving() const { return m_ObservationSystem.IsObserving(); }
     void Update();  // Called every frame/tick
     
     // Screen Understanding
@@ -172,6 +177,7 @@ private:
     uint64_t m_LastScreenAnalysisTime = 0;
     ScreenUnderstanding m_LastScreenUnderstanding;
     std::vector<AssistantResponse> m_CurrentSuggestions;
+    std::string m_LastSavedMemoryPath;
     
     // Callbacks
     std::function<void(const AssistantResponse&)> m_SuggestionCallback;

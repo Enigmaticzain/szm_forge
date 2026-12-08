@@ -50,37 +50,17 @@ void VisionSystem::Shutdown() {
 // SCREEN CAPTURE IMPLEMENTATION
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-ScreenCapture VisionSystem::CaptureScreen(int monitor_index) {
+ScreenCapture VisionSystem::CaptureScreen(int) {
     ScreenCapture capture;
-    capture.id = "capture_" + std::to_string(
-        std::chrono::system_clock::now().time_since_epoch().count()
-    );
     capture.timestamp = std::chrono::system_clock::now().time_since_epoch().count();
-    
-    // Platform-specific capture
-    capture.image = CaptureScreenImpl(monitor_index);
-    
-    if (capture.image.empty()) {
-        // Create placeholder if capture failed
-        capture.image = cv::Mat(m_Config.capture_height, m_Config.capture_width, CV_8UC3, cv::Scalar(40, 40, 40));
-        capture.window_title = "Unknown";
-    } else {
-        capture.window_title = GetWindowTitleImpl(monitor_index);
-    }
-    
-    capture.thumbnail = GenerateThumbnail(capture.image);
-    
-    // Detect UI elements
-    if (m_Config.enable_element_detection) {
-        capture.detected_elements = DetectElements(capture.image);
-    }
-    
-    CacheCapture(capture);
+    capture.error =
+        "Full-desktop capture is disabled. Pass an application-owned viewport to analysis APIs.";
     return capture;
 }
 
 ScreenCapture VisionSystem::CaptureRegion(const cv::Rect& region, int monitor_index) {
     ScreenCapture full_capture = CaptureScreen(monitor_index);
+    if (full_capture.image.empty()) return full_capture;
     
     ScreenCapture region_capture;
     region_capture.id = full_capture.id + "_region";
@@ -112,22 +92,14 @@ ScreenCapture VisionSystem::CaptureRegion(const cv::Rect& region, int monitor_in
 }
 
 ScreenCapture VisionSystem::CaptureWindow(const std::string& window_title) {
-    return CaptureScreen(0); // Simplified - would need window enumeration
+    (void)window_title;
+    ScreenCapture capture = CaptureScreen(0);
+    capture.error = "Window-scoped capture is unavailable; no full-desktop fallback was used.";
+    return capture;
 }
 
 std::vector<ScreenCapture> VisionSystem::CaptureAllMonitors() {
-    std::vector<ScreenCapture> captures;
-    int monitor_count = 1; // Default to 1, would need platform-specific code for multi-monitor
-    
-#ifdef _WIN32
-    monitor_count = GetSystemMetrics(SM_CMONITORS);
-#endif
-    
-    for (int i = 0; i < monitor_count; i++) {
-        captures.push_back(CaptureScreen(i));
-    }
-    
-    return captures;
+    return {CaptureScreen()};
 }
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━

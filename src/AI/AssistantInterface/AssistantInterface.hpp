@@ -128,6 +128,7 @@ private:
     void RenderMessage(const ConversationMessage& message);
     void RenderSuggestion(const Learning::AssistantResponse& suggestion);
     void RenderLearningModeSelector();
+    void RenderObservationControls();
     void RenderScreenPreview();
 };
 

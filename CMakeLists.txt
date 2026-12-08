@@ -414,6 +414,12 @@ if(BUILD_TESTING)
     target_link_libraries(test_ai_modification_preview PRIVATE nlohmann_json::nlohmann_json)
     add_test(NAME test_ai_modification_preview COMMAND test_ai_modification_preview)
 
+    add_executable(test_ai_observation_safety
+        tests/test_ai_observation_safety.cpp)
+    target_include_directories(test_ai_observation_safety PRIVATE ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(test_ai_observation_safety PRIVATE SZM_AI_Module)
+    add_test(NAME test_ai_observation_safety COMMAND test_ai_observation_safety)
+
     # ── Plan 06: EnTT ECS suites ───────────────────────────────────────────
     if(TARGET entt)
         add_executable(ecs_core_test

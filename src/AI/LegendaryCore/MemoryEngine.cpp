@@ -24,6 +24,46 @@ void MemoryEngine::ClearSessionMemory() {
     session_memory.clear();
 }
 
+void MemoryEngine::ClearObservationMemory() {
+    session_memory.erase("last_screen_analysis");
+    long_term_memory.erase(
+        std::remove_if(long_term_memory.begin(), long_term_memory.end(),
+            [](const MemoryEntry& entry) {
+                return entry.type == "observed_action"
+                    || entry.type == "learned_pattern"
+                    || entry.type == "successful_action";
+            }),
+        long_term_memory.end()
+    );
+    semantic_graph.erase(
+        std::remove_if(semantic_graph.begin(), semantic_graph.end(),
+            [](const SemanticRelation& relation) {
+                return relation.source_id.starts_with("action_")
+                    || relation.source_id.starts_with("pattern_")
+                    || relation.target_id.starts_with("action_")
+                    || relation.target_id.starts_with("pattern_");
+            }),
+        semantic_graph.end()
+    );
+    failure_records.erase(
+        std::remove_if(failure_records.begin(), failure_records.end(),
+            [](const FailureRecord& failure) {
+                return failure.id.starts_with("failure_action_");
+            }),
+        failure_records.end()
+    );
+
+    for (const char* name : {"screen_observation", "pattern_recognition", "action_prediction"}) {
+        auto it = skills.find(name);
+        if (it == skills.end()) continue;
+        it->second.level = 1;
+        it->second.confidence = 0.5f;
+        it->second.xp = 0.0f;
+        it->second.last_used_timestamp = 0;
+        it->second.improvement_history.clear();
+    }
+}
+
 void MemoryEngine::StoreLongTermMemory(const MemoryEntry& entry) {
     long_term_memory.push_back(entry);
 }
