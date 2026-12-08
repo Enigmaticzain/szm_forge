@@ -12,7 +12,7 @@ Physics-driven engineering platform for CAD, assemblies, simulation, engineering
 |---|---|
 | Work on a feature | [Current roadmap](agent_plans/roadmap_2026-12-07/plan.md) |
 | Assign an AI agent | [AGENTS.md](AGENTS.md) and [parallel execution](agent_plans/roadmap_2026-12-07/EXECUTION.md) |
-| Understand the repository | [Repository map](docs/development/REPOSITORY_MAP.md) |
+| Understand the repository | [Repository map](docs/development/REPOSITORY_MAP.md), [documentation index](docs/README.md) |
 | Build and test | [Developer quick start](docs/development/QUICKSTART.md) |
 | Check what actually works | [Baseline and gates](agent_plans/roadmap_2026-12-07/BASELINE_AND_GATES.md), [feature evidence](agent_plans/roadmap_2026-12-06/FEATURE_REGISTRY.md) |
 | Review engineering limitations | [Integration report](docs/reports/INTEGRATED_BASELINE_REPORT.md), [physics evidence](docs/validation/plan04/BENCHMARK_REPORT.md) |
