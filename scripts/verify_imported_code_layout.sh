@@ -44,4 +44,24 @@ for link in "${!links[@]}"; do
   }
 done
 
+
+echo "[check] validating vendored dependency aliases ..."
+declare -A vendor_links=(
+  ["external/babylon"]="Babylon.js-master"
+  ["external/entt"]="entt-main"
+  ["external/fastapi"]="fastapi-master"
+  ["external/flecs"]="flecs-main"
+  ["external/mayo"]="mayo-develop"
+  ["external/platformio"]="platformio-core-develop"
+  ["external/plotly"]="plotly.py-main"
+  ["external/tensorflow"]="tensorflow-master"
+  ["external/three.js"]="three.js-dev"
+)
+for link in "${!vendor_links[@]}"; do
+  [[ -L "$link" && -d "$link" ]] || { echo "[error] broken vendor alias: $link"; exit 1; }
+  [[ "$(readlink "$link")" == "../codes/${vendor_links[$link]}" ]] || {
+    echo "[error] unexpected vendor alias target: $link"; exit 1;
+  }
+done
+
 echo "[ok] imported code layout is valid."

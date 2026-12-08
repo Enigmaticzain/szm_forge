@@ -5,7 +5,7 @@ for path in archive/legacy-desktop-ui archive/recovered-ui-snapshot archive/impo
     [[ -d "$path" ]] || { echo "Missing organized directory: $path"; exit 1; }
 done
 for path in old_versions temp_offline_extract upgrades "visualization new" szm-autonomous-offline-system webp_frames code code2 "code 3"; do
-    if git ls-files -- "$path" | grep -q .; then
+    if [[ -n "$(git ls-files -- "$path")" ]]; then
         echo "Obsolete tracked root path: $path"; exit 1
     fi
 done
