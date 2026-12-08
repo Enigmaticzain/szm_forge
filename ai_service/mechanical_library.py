@@ -110,6 +110,28 @@ SOURCES: Dict[str, SourceRef] = {
         "2026-12-07",
         "Section/depth table cross-checked against three independent summaries.",
     ),
+    "ISO54-1996": SourceRef(
+        key="ISO54-1996",
+        title=(
+            "ISO 54:1996 — Cylindrical gears for general engineering and for heavy "
+            "engineering — Modules"
+        ),
+        url="https://www.iso.org/standard/22741.html",
+        checked_date="2026-12-07",
+        notes="Series 1 preferred modules only; Series 2 deliberately not used.",
+    ),
+    "ISO53-1998": SourceRef(
+        key="ISO53-1998",
+        title=(
+            "ISO 53:1998 — Cylindrical gears for general and heavy engineering — "
+            "Standard basic rack tooth profile"
+        ),
+        url="https://www.iso.org/standard/22643.html",
+        checked_date="2026-12-07",
+        notes=(
+            "Table 2 proportions: aP 20 deg, haP 1m, cP 0.25m, hfP 1.25m, rfP 0.38m."
+        ),
+    ),
     "ISO606-2015": SourceRef(
         "ISO606-2015",
         "ISO 606:2015 — Short-pitch transmission precision roller chains and sprockets",
@@ -654,6 +676,119 @@ def _make_chain(row: Tuple[str, float, float, float, float]) -> PartDefinition:
     )
 
 
+# ---------------------------------------------------------------------------
+#  Spur gears (03D prerequisite) — geometry only, ISO 54 modules + ISO 53 rack
+# ---------------------------------------------------------------------------
+# Mirrors SZM::Mechanical::MakeGear. Mass is Derived from the ISO 53 annulus
+# geometry with an explicit plain-carbon-steel density; tooth rating, involute
+# flank geometry and bore interfaces are NOT modelled and are listed as
+# unsupported on every record.
+
+_GEARS: List[Tuple[float, int, float]] = [
+    # (module_mm, teeth, face_width_mm) — module 2 carries the 03D train
+    (2.0, 20, 20.0), (2.0, 24, 20.0), (2.0, 32, 20.0), (2.0, 48, 20.0),
+    (2.0, 50, 20.0), (2.0, 60, 20.0),
+    (3.0, 20, 30.0), (3.0, 24, 30.0), (3.0, 32, 30.0), (3.0, 48, 30.0),
+    (3.0, 50, 30.0),
+    (1.5, 20, 15.0), (1.5, 40, 15.0),
+]
+
+_GEAR_PRESSURE_ANGLE = 20.0 * PI / 180.0
+_GEAR_DENSITY = 7850.0  # kg/m^3, plain carbon steel assumption
+
+
+def _format_gear_module(module_mm: float) -> str:
+    whole = int(module_mm)
+    if abs(module_mm - whole) < 1e-9:
+        return str(whole)
+    return f"{module_mm:g}"
+
+
+def _make_gear(row: Tuple[float, int, float]) -> PartDefinition:
+    module_mm, teeth, width_mm = row
+    module = module_mm * MM
+    pitch = module * teeth
+    tip = pitch + 2.0 * module
+    root = pitch - 2.5 * module
+    width = width_mm * MM
+
+    area_root = 0.25 * PI * root * root
+    area_teeth = 0.5 * 0.25 * PI * (tip * tip - root * root)
+    mass = (area_root + area_teeth) * width * _GEAR_DENSITY
+    radius = 0.5 * root
+
+    mesh = Port(
+        id="mesh",
+        kind="gear_mesh",
+        gender="neutral",
+        size=Tolerance(pitch),
+        count=teeth,
+        module=module,
+        pressure_angle_rad=_GEAR_PRESSURE_ANGLE,
+        helix_angle_rad=0.0,
+        attributes={"face_width_m": width},
+        reference="ISO 54:1996 + ISO 53:1998",
+        notes="standard basic rack profile, no profile shift",
+        frame=Frame(axis=(0.0, 0.0, 1.0)),
+    )
+    return PartDefinition(
+        part_id=f"GEAR-M{_format_gear_module(module_mm)}-Z{teeth}",
+        name=f"Spur gear m{_format_gear_module(module_mm)} z{teeth} (standard, x=0)",
+        category="gear",
+        standard="ISO 54:1996 + ISO 53:1998",
+        revision="2026-12-07",
+        source_key="ISO54-1996",
+        parameters={
+            "module_m": module,
+            "teeth": float(teeth),
+            "pitch_diameter_m": pitch,
+            "tip_diameter_m": tip,
+            "root_diameter_m": root,
+            "whole_depth_m": 2.25 * module,
+            "addendum_m": module,
+            "dedendum_m": 1.25 * module,
+            "bottom_clearance_m": 0.25 * module,
+            "basic_rack_fillet_radius_m": 0.38 * module,
+            "pressure_angle_rad": _GEAR_PRESSURE_ANGLE,
+            "helix_angle_rad": 0.0,
+            "face_width_m": width,
+            "profile_shift": 0.0,
+            "circular_pitch_m": PI * module,
+        },
+        ports=[mesh],
+        unsupported=[
+            "involute tooth flank geometry",
+            "allowable torque / bending and contact stress (ISO 6336 / DIN 3990)",
+            "accuracy grade (ISO 1328)",
+            "material and heat treatment",
+            "bore / hub / keyway interface",
+            "profile shift (all records are x = 0)",
+        ],
+        mass={
+            "mass_kg": mass,
+            "center_of_mass": [0.0, 0.0, 0.0],
+            "inertia": [
+                0.25 * mass * radius * radius,
+                0.25 * mass * radius * radius,
+                0.5 * mass * radius * radius,
+                0.0,
+                0.0,
+                0.0,
+            ],
+            "provenance": "derived",
+            "method": (
+                f"derived: ISO 53 annular disc, density {_GEAR_DENSITY} kg/m^3 "
+                "(plain carbon steel assumption); m = rho*pi*r^2*b"
+            ),
+        },
+        notes=(
+            "z < 17: a standard (unshifted) gear undercuts at 20 deg pressure angle"
+            if teeth < 17
+            else "standard unshifted spur gear; geometry from ISO 53 basic rack"
+        ),
+    )
+
+
 def build_catalogue() -> List[PartDefinition]:
     parts: List[PartDefinition] = []
     parts.extend(_make_bearing(row) for row in _BEARINGS)
@@ -671,6 +806,7 @@ def build_catalogue() -> List[PartDefinition]:
                 continue
             parts.append(_make_key(row, length))
     parts.extend(_make_chain(row) for row in _CHAINS)
+    parts.extend(_make_gear(row) for row in _GEARS)
     return parts
 
 

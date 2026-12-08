@@ -476,13 +476,12 @@ void TestLibraryIntegrity() {
         Check(!source.title.empty() && !source.checkedDate.empty(),
               "source '" + key + "' carries a title and a check date");
     }
-    // Every record must cite a known source and state what is NOT modelled.
+    // Every record must cite a source that actually exists in the source table.
+    // This used to be a hardcoded allow-list, which silently rejected every new
+    // standard added to the library; a lookup cannot drift that way.
     for (const auto& part : LibraryParts()) {
-        Check(part.sourceKey == "ISO15-2017" || part.sourceKey == "ISO4017-2022" ||
-                  part.sourceKey == "ISO4762-2004" || part.sourceKey == "ISO273-1979" ||
-                  part.sourceKey == "ISO286-2-2010" || part.sourceKey == "DIN6885-1" ||
-                  part.sourceKey == "ISO606-2015",
-              part.partId + " cites a known source");
+        Check(LibrarySources().count(part.sourceKey) == 1,
+              part.partId + " cites a known source ('" + part.sourceKey + "')");
         Check(!part.unsupported.empty(), part.partId + " lists unsupported fields");
     }
 

@@ -129,6 +129,68 @@ Gears are supported as a *port kind* (mesh rules, derived diameters, centre
 distance are tested), but no gear parts are shipped until a gear calculator
 review lands. This is intentional: a wrong gear table is worse than none.
 
+## 7b. Spur gears (added for 03D)
+
+Gears are **geometry-only catalogue records**. Every dimension is exact arithmetic
+on published standard values; nothing is measured or vendor-supplied.
+
+**Sources**
+
+| Key | Standard | What was used |
+|---|---|---|
+| `ISO54-1996` | ISO 54:1996 — Modules | Series 1 preferred modules only (Series 2 deliberately unused) |
+| `ISO53-1998` | ISO 53:1998 — Standard basic rack tooth profile | Table 2: `aP` 20°, `haP` 1m, `cP` 0.25m, `hfP` 1.25m, `rfP` 0.38m |
+
+**Geometry** (all in SI, `m` is the module)
+
+```
+d  = m z            reference (pitch) diameter   ← port.size
+da = d + 2 m        tip diameter
+df = d - 2.5 m      root diameter
+h  = 2.25 m         whole depth
+c  = 0.25 m         bottom clearance
+rf = 0.38 m         basic rack fillet radius
+p  = π m            circular pitch
+alpha = 20 deg      pressure angle
+x = 0               standard (unshifted) gear
+```
+
+`port.size` carries the **reference diameter**, not the tip diameter, because the
+03A mesh rule computes the centre distance as `a = (d_A + d_B)/2`.
+
+**Mass and inertia are `Provenance::Derived`**, with the formula recorded in
+`MassProperty::method`:
+
+```
+A_root  = π/4 · df²
+A_teeth = ½ · π/4 · (da² − df²)          # mean-area estimate for the tooth band
+m       = (A_root + A_teeth) · b · ρ     # ρ = 7850 kg/m³, plain carbon steel
+Izz     = ½ m r²,  Ixx = Iyy = ¼ m r²    # r = df/2 (bounding radius of the body)
+```
+
+The density is an **explicit assumption**, named in `method` and therefore visible
+to any consumer that reports provenance. It is not a material claim.
+
+**Explicitly NOT modelled** (listed in `unsupported` on every gear):
+
+- involute tooth flank geometry
+- allowable torque, bending and contact stress (ISO 6336 / DIN 3990)
+- accuracy grade (ISO 1328), material, heat treatment
+- bore / hub / keyway interface — a real gear's shaft interface is a design choice
+- profile shift (all records are `x = 0`)
+
+**Undercut:** at `alpha = 20°` a standard unshifted gear undercuts below
+`z_min = 2/sin²(alpha) ≈ 17.1`. Every shipped record has `z ≥ 17`; the builder
+emits a note automatically if a future record falls below the limit.
+
+**Shipped series** (13 records): m2 z20/24/32/48/50/60, m3 z20/24/32/48/50,
+m1.5 z20/40. The m2 series carries the 03D acceptance train
+`A20 → B50 | C20 → D48` (6:1) with `D 48→32` (4:1).
+
+**03D caution:** changing the output gear from 48 to 32 teeth moves the stage-2
+centre distance from 68 mm to 52 mm. The train does not fit the same housing; 03D
+must re-check the layout rather than assume the swap is drop-in.
+
 ## 8. Consumption rules for 03B (snapping/joints)
 
 1. Snap candidates are generated from **ports**, never from picked mesh faces.

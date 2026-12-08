@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <set>
+#include <sstream>
 
 namespace SZM::Mechanical {
 
@@ -107,6 +108,21 @@ std::map<std::string, SourceRef> BuildSources() {
           "2026-12-07",
           "Section/depth table cross-checked against three independent DIN 6885 "
           "summary tables (ISO 773 is the parallel-key equivalent)."}},
+        {"ISO54-1996",
+         {"ISO54-1996",
+          "ISO 54:1996 — Cylindrical gears for general engineering and for heavy "
+          "engineering — Modules",
+          "https://www.iso.org/standard/22741.html",
+          "2026-12-07",
+          "Series 1 preferred modules 1..50 mm. Series 2 deliberately not used."}},
+        {"ISO53-1998",
+         {"ISO53-1998",
+          "ISO 53:1998 — Cylindrical gears for general and heavy engineering — "
+          "Standard basic rack tooth profile",
+          "https://www.iso.org/standard/22643.html",
+          "2026-12-07",
+          "Table 2 proportions: aP 20 deg, haP 1m, cP 0.25m, hfP 1.25m, rfP 0.38m. "
+          "Read from the published standard preview text."}},
         {"ISO606-2015",
          {"ISO606-2015",
           "ISO 606:2015 — Short-pitch transmission precision roller and bush chains "
@@ -421,6 +437,171 @@ PartDefinition MakeChain(const ChainRow& row) {
 }
 
 // -------------------------------------------------------------------------
+//  Spur gears (Plan 03D prerequisite)
+// -------------------------------------------------------------------------
+//
+// Scope and honesty boundary
+// --------------------------
+// These records are *geometry only*, derived from ISO 54:1996 (module series)
+// and ISO 53:1998 (standard basic rack tooth profile, table 2):
+//
+//     d  = m z                 reference (pitch) diameter
+//     da = d + 2 m             tip diameter          (haP = 1 m)
+//     df = d - 2.5 m           root diameter         (hfP = 1.25 m)
+//     h  = 2.25 m              whole depth
+//     c  = 0.25 m              bottom clearance
+//     rf = 0.38 m              basic rack fillet radius
+//     alpha = 20 deg           pressure angle
+//
+// Every one of those is exact arithmetic on published standard values, so the
+// mass properties computed from them are labelled **Derived**, with the formula
+// recorded in `MassProperty::method`. Nothing here is measured or vendor data.
+//
+// What is NOT catalogued, and is listed in `unsupported` on every gear:
+//   - tooth flank geometry (involute sampling)
+//   - allowable torque / bending and contact stress (ISO 6336 / DIN 3990)
+//   - accuracy grade (ISO 1328), material, heat treatment
+//   - bore, hub and keyway interfaces (a real gear's shaft interface is a
+//     design choice, not a standard value)
+//   - profile shift: every record is a standard gear, x = 0
+//
+// The 20-tooth pinion in the undercut warning is the reason `z < 17` carries a
+// note: at alpha = 20 deg a standard (unshifted) gear undercuts below 17 teeth.
+
+struct GearRow {
+    double moduleMm;
+    int teeth;
+    double faceWidthMm;
+};
+
+// Series 1 modules only, chosen to cover the 03D acceptance train
+// A20 -> B50 (stage 1) then C20 -> D48 (stage 2), plus the D48 -> D32 change.
+constexpr GearRow kGears[] = {
+    // module 2 — carries the 03D acceptance train: z20 -> z50, z20 -> z48,
+    // and the z48 -> z32 tooth-count change on the output gear.
+    {2.0, 20, 20.0}, {2.0, 24, 20.0}, {2.0, 32, 20.0}, {2.0, 48, 20.0},
+    {2.0, 50, 20.0}, {2.0, 60, 20.0},
+    // module 3
+    {3.0, 20, 30.0}, {3.0, 24, 30.0}, {3.0, 32, 30.0}, {3.0, 48, 30.0},
+    {3.0, 50, 30.0},
+    // module 1.5 (small mechatronic train)
+    {1.5, 20, 15.0}, {1.5, 40, 15.0},
+};
+
+constexpr double kPi = 3.14159265358979323846;
+constexpr double kGearPressureAngleRad = 20.0 * kPi / 180.0;
+
+std::string FormatGearModule(double moduleMm) {
+    // "3" for integers, "1.5" otherwise -- keeps part ids readable and stable.
+    const int whole = static_cast<int>(moduleMm);
+    if (std::abs(moduleMm - static_cast<double>(whole)) < 1e-9) {
+        return std::to_string(whole);
+    }
+    std::ostringstream out;
+    out << moduleMm;
+    return out.str();
+}
+
+PartDefinition MakeGear(const GearRow& row) {
+    const double module = row.moduleMm * kMm;
+    const double pitchDiameter = module * static_cast<double>(row.teeth);
+    const double tipDiameter = pitchDiameter + 2.0 * module;
+    const double rootDiameter = pitchDiameter - 2.5 * module;
+    const double faceWidth = row.faceWidthMm * kMm;
+    const double density = 7850.0;  // kg/m^3, plain carbon steel (assumption, named below)
+
+    // Mass of the toothed annulus: a solid disc of the root diameter plus half
+    // of the (tip^2 - root^2) tooth band, which is the usual mean-area estimate
+    // for an un-shifted involute gear. Recorded so the number is reproducible.
+    const double areaRoot = 0.25 * kPi * rootDiameter * rootDiameter;
+    const double areaTeeth = 0.5 * 0.25 * kPi * (tipDiameter * tipDiameter -
+                                                 rootDiameter * rootDiameter);
+    const double volume = (areaRoot + areaTeeth) * faceWidth;
+    const double mass = volume * density;
+    const double radius = 0.5 * rootDiameter;  // bounding radius of the body
+
+    std::ostringstream method;
+    method << "derived: ISO 53 annular disc, density " << density
+           << " kg/m^3 (plain carbon steel assumption); m = rho*pi*r^2*b";
+
+    PartDefinition part;
+    part.partId = "GEAR-M" + FormatGearModule(row.moduleMm) + "-Z" + std::to_string(row.teeth);
+    part.name = "Spur gear m" + FormatGearModule(row.moduleMm) + " z" + std::to_string(row.teeth) +
+                " (standard, x=0)";
+    part.category = "gear";
+    part.standard = "ISO 54:1996 + ISO 53:1998";
+    part.revision = "2026-12-07";
+    part.sourceKey = "ISO54-1996";
+
+    part.parameters = {
+        {"module_m", module},
+        {"teeth", static_cast<double>(row.teeth)},
+        {"pitch_diameter_m", pitchDiameter},
+        {"tip_diameter_m", tipDiameter},
+        {"root_diameter_m", rootDiameter},
+        {"whole_depth_m", 2.25 * module},
+        {"addendum_m", module},
+        {"dedendum_m", 1.25 * module},
+        {"bottom_clearance_m", 0.25 * module},
+        {"basic_rack_fillet_radius_m", 0.38 * module},
+        {"pressure_angle_rad", kGearPressureAngleRad},
+        {"helix_angle_rad", 0.0},
+        {"face_width_m", faceWidth},
+        {"profile_shift", 0.0},
+        {"circular_pitch_m", kPi * module},
+    };
+
+    // Mesh interface. `size` is the reference diameter because the 03A gear rule
+    // computes the centre distance as 0.5*(dA + dB).
+    Port mesh;
+    mesh.id = "mesh";
+    mesh.kind = PortKind::GearMesh;
+    mesh.gender = Gender::Neutral;
+    mesh.frame.axis = {0.0, 0.0, 1.0};
+    mesh.size = Tolerance::Exact(pitchDiameter);
+    mesh.count = row.teeth;
+    mesh.module = module;
+    mesh.pressureAngleRad = kGearPressureAngleRad;
+    mesh.helixAngleRad = 0.0;
+    mesh.attributes["face_width_m"] = faceWidth;
+    mesh.reference = part.standard;
+    mesh.notes = "standard basic rack profile, no profile shift";
+    part.ports = {mesh};
+
+    // Datum at the gear axis, for concentric mounting studies in 03D.
+    Datum axisDatum;
+    axisDatum.id = "axis";
+    axisDatum.frame.axis = {0.0, 0.0, 1.0};
+    axisDatum.purpose = "reference axis for concentric mounting";
+    part.datums = {axisDatum};
+
+    MassProperty mass_property;
+    mass_property.massKg = mass;
+    mass_property.centerOfMass = Vec3{0.0, 0.0, 0.0};
+    // Solid disc about its axis: Izz = m r^2 / 2, Ixx = Iyy = m r^2 / 4.
+    mass_property.inertia = {0.25 * mass * radius * radius, 0.25 * mass * radius * radius,
+                             0.5 * mass * radius * radius, 0.0, 0.0, 0.0};
+    mass_property.provenance = Provenance::Derived;
+    mass_property.method = method.str();
+    part.mass = mass_property;
+
+    part.unsupported = {
+        "involute tooth flank geometry",
+        "allowable torque / bending and contact stress (ISO 6336 / DIN 3990)",
+        "accuracy grade (ISO 1328)",
+        "material and heat treatment",
+        "bore / hub / keyway interface",
+        "profile shift (all records are x = 0)",
+    };
+    if (row.teeth < 17) {
+        part.notes = "z < 17: a standard (unshifted) gear undercuts at 20 deg pressure angle";
+    } else {
+        part.notes = "standard unshifted spur gear; geometry from ISO 53 basic rack";
+    }
+    return part;
+}
+
+// -------------------------------------------------------------------------
 //  Assembly of the tables (built once)
 // -------------------------------------------------------------------------
 
@@ -455,6 +636,9 @@ std::vector<PartDefinition> BuildParts() {
     }
     for (const auto& row : kChains) {
         parts.push_back(MakeChain(row));
+    }
+    for (const auto& row : kGears) {
+        parts.push_back(MakeGear(row));
     }
     return parts;
 }
