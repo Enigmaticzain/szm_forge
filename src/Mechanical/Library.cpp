@@ -147,6 +147,9 @@ constexpr BearingRow kBearings[] = {
     {"6004", 20, 42, 12}, {"6200", 10, 30, 9},  {"6201", 12, 32, 10}, {"6202", 15, 35, 11},
     {"6203", 17, 40, 12}, {"6204", 20, 47, 14}, {"6300", 10, 35, 11}, {"6301", 12, 37, 12},
     {"6302", 15, 42, 13}, {"6303", 17, 47, 14}, {"6304", 20, 52, 15},
+    // Added for the 03D gearbox: the output and intermediate shafts need
+    // 25 mm and 30 mm bores (ISO 15 boundary dimensions).
+    {"6205", 25, 52, 15}, {"6206", 30, 62, 16}, {"6305", 25, 62, 17},
 };
 
 /// ISO 286-2 k6 shaft deviations (µm) for the 10-18 and 18-30 mm bands.
@@ -370,7 +373,11 @@ PartDefinition MakeKey(const KeyRow& row, double lengthMm) {
     key.kind = PortKind::Key;
     key.gender = Gender::Male;
     key.frame.axis = {0.0, 1.0, 0.0};
-    key.size = Tolerance::Exact(row.b * kMm);
+    // The key width is h9 per DIN 6885-1, which the port note already claimed;
+    // leaving the tolerance undeclared made the key/keyway fit undetermined.
+    // ISO 286-2 h9 for the 2-10 mm band is 0 / -0.030 mm (b <= 6) and
+    // 0 / -0.036 mm (b = 8).
+    key.size = Tolerance{row.b * kMm, 0.0, (row.b <= 6.0 ? -0.030e-3 : -0.036e-3)};
     key.attributes["height_m"] = row.h * kMm;
     key.attributes["length_m"] = lengthMm * kMm;
     key.reference = "DIN 6885-1 form A";
@@ -472,20 +479,29 @@ struct GearRow {
     double moduleMm;
     int teeth;
     double faceWidthMm;
+    double boreMm;    ///< hub bore, selected for the 03D shaft design
+    double keywayBMm; ///< key width b; 0 = no keyway modelled
 };
 
 // Series 1 modules only, chosen to cover the 03D acceptance train
 // A20 -> B50 (stage 1) then C20 -> D48 (stage 2), plus the D48 -> D32 change.
+// Bores are a *design selection for the 03D shaft layout*, not a standard
+// value: a gear bore is specified by the designer. They are recorded here so
+// the gearbox can be assembled, and the choice is justified in
+// docs/reports/ROADMAP_2026-12-07_PLAN_03_03D.md. Keyway b follows DIN 6885-1
+// for the bore band (bore = 20 -> b = 6; bore = 25 -> b = 8).
 constexpr GearRow kGears[] = {
     // module 2 — carries the 03D acceptance train: z20 -> z50, z20 -> z48,
     // and the z48 -> z32 tooth-count change on the output gear.
-    {2.0, 20, 20.0}, {2.0, 24, 20.0}, {2.0, 32, 20.0}, {2.0, 48, 20.0},
-    {2.0, 50, 20.0}, {2.0, 60, 20.0},
+    {2.0, 20, 20.0, 20.0, 6.0}, {2.0, 24, 20.0, 20.0, 6.0},
+    {2.0, 32, 20.0, 25.0, 8.0}, {2.0, 48, 20.0, 25.0, 8.0},
+    {2.0, 50, 20.0, 25.0, 8.0}, {2.0, 60, 20.0, 25.0, 8.0},
     // module 3
-    {3.0, 20, 30.0}, {3.0, 24, 30.0}, {3.0, 32, 30.0}, {3.0, 48, 30.0},
-    {3.0, 50, 30.0},
+    {3.0, 20, 30.0, 20.0, 6.0}, {3.0, 24, 30.0, 20.0, 6.0},
+    {3.0, 32, 30.0, 25.0, 8.0}, {3.0, 48, 30.0, 25.0, 8.0},
+    {3.0, 50, 30.0, 25.0, 8.0},
     // module 1.5 (small mechatronic train)
-    {1.5, 20, 15.0}, {1.5, 40, 15.0},
+    {1.5, 20, 15.0, 15.0, 5.0}, {1.5, 40, 15.0, 20.0, 6.0},
 };
 
 constexpr double kPi = 3.14159265358979323846;
@@ -512,17 +528,21 @@ PartDefinition MakeGear(const GearRow& row) {
 
     // Mass of the toothed annulus: a solid disc of the root diameter plus half
     // of the (tip^2 - root^2) tooth band, which is the usual mean-area estimate
-    // for an un-shifted involute gear. Recorded so the number is reproducible.
+    // for an un-shifted involute gear. The hub bore is subtracted because it is
+    // now part of the record. Recorded so the number is reproducible.
+    const double boreDiameter = row.boreMm * kMm;
     const double areaRoot = 0.25 * kPi * rootDiameter * rootDiameter;
     const double areaTeeth = 0.5 * 0.25 * kPi * (tipDiameter * tipDiameter -
                                                  rootDiameter * rootDiameter);
-    const double volume = (areaRoot + areaTeeth) * faceWidth;
+    const double areaBore = 0.25 * kPi * boreDiameter * boreDiameter;
+    const double volume = (areaRoot + areaTeeth - areaBore) * faceWidth;
     const double mass = volume * density;
     const double radius = 0.5 * rootDiameter;  // bounding radius of the body
 
     std::ostringstream method;
     method << "derived: ISO 53 annular disc, density " << density
-           << " kg/m^3 (plain carbon steel assumption); m = rho*pi*r^2*b";
+           << " kg/m^3 (plain carbon steel assumption); m = rho*(A_root + A_teeth "
+              "- A_bore)*b";
 
     PartDefinition part;
     part.partId = "GEAR-M" + FormatGearModule(row.moduleMm) + "-Z" + std::to_string(row.teeth);
@@ -568,6 +588,56 @@ PartDefinition MakeGear(const GearRow& row) {
     mesh.notes = "standard basic rack profile, no profile shift";
     part.ports = {mesh};
 
+    // Hub bore — the shaft interface. Declared as H7 because a gear bore is
+    // normally specified as a standard H7 seat; the *choice* of H7 is the
+    // designer's, recorded here rather than implied by a standard.
+    Port bore;
+    bore.id = "bore";
+    bore.kind = PortKind::Bore;
+    bore.gender = Gender::Female;
+    bore.frame.axis = {0.0, 0.0, 1.0};
+    bore.attributes["width_m"] = faceWidth;
+    bore.reference = "H7 (designer-selected seat)";
+    bore.notes = "hub bore selected for the 03D shaft layout";
+    // H7 limit deviation for the bore band, ISO 286-2: 18-30 mm -> +21 um,
+    // 10-18 mm -> +18 um, 30-50 mm -> +25 um.
+    const double boreMm = row.boreMm;
+    double h7Upper = 0.0;
+    if (boreMm > 30.0) h7Upper = 25e-6;
+    else if (boreMm > 18.0) h7Upper = 21e-6;
+    else if (boreMm > 10.0) h7Upper = 18e-6;
+    bore.size = Tolerance{boreDiameter, h7Upper, 0.0};
+    part.ports.push_back(bore);
+
+    if (row.keywayBMm > 0.0) {
+        Port keyway;
+        keyway.id = "keyway";
+        keyway.kind = PortKind::Keyway;
+        keyway.gender = Gender::Female;
+        keyway.frame.axis = {0.0, 1.0, 0.0};
+        // Key width h9 (0 / -0.043 for 6 mm, 0 / -0.043 for 8 mm per ISO 286-2 h9).
+        // h9 width deviation: -0.030 mm for b = 6, -0.036 mm for b = 8
+        // (ISO 286-2 h9, 6-10 mm band).
+        // h9 is 0/-0.030 for b in 3-6 and 0/-0.036 for b in 6-10, so the test is a
+        // band, not equality: a b=5 slot must not pick up the 8 mm deviation.
+        keyway.size = Tolerance{row.keywayBMm * kMm, 0.0,
+                                (row.keywayBMm <= 6.0 ? -0.030e-3 : -0.036e-3)};
+        // `height_m` is the key height the slot is proportioned for, which is what
+        // the port validator asks for (b=6 -> h=6, b=8 -> h=7, DIN 6885-1).
+        keyway.attributes["height_m"] = (row.keywayBMm <= 6.0 ? 6.0 : 7.0) * kMm;
+        // Only the HUB depth belongs to this part. The shaft slot depth (t1) is
+        // defined by the shaft, and setting both here would make the matcher
+        // compare a doubled allowance against the key height and raise a false
+        // E_KEY_CONFLICT.
+        keyway.attributes["hub_depth_m"] =
+            (row.keywayBMm <= 6.0 ? 2.8 : 3.3) * kMm;  // DIN 6885-1 t2
+        keyway.reference = "DIN 6885-1 hub keyway (modelled as N9)";
+        keyway.notes =
+            "hub keyway; DIN 6885-1 specifies JS9 here, modelled as N9 because the "
+            "hub side is not separately catalogued, so a key fit reads as transition";
+        part.ports.push_back(keyway);
+    }
+
     // Datum at the gear axis, for concentric mounting studies in 03D.
     Datum axisDatum;
     axisDatum.id = "axis";
@@ -579,8 +649,18 @@ PartDefinition MakeGear(const GearRow& row) {
     mass_property.massKg = mass;
     mass_property.centerOfMass = Vec3{0.0, 0.0, 0.0};
     // Solid disc about its axis: Izz = m r^2 / 2, Ixx = Iyy = m r^2 / 4.
-    mass_property.inertia = {0.25 * mass * radius * radius, 0.25 * mass * radius * radius,
-                             0.5 * mass * radius * radius, 0.0, 0.0, 0.0};
+    // Annular disc about its axis: the bore removes material near the axis, so
+    // the exact annular form is used rather than the solid-disc shortcut.
+    const double boreRadius = 0.5 * boreDiameter;
+    const double inertiaAxial = 0.5 * mass * (radius * radius + boreRadius * boreRadius);
+    // Axial:      Izz = (1/2) m (R^2 + r^2)
+    // Transverse: Ixx = (1/4) m (R^2 + r^2) + m b^2 / 12 = Izz/2 + m b^2 / 12
+    // This is the standard annulus-cylinder result m(3R^2 + 3r^2 + b^2)/12.
+    // For b -> 0 it collapses to Izz/2, i.e. the perpendicular-axis theorem for
+    // a thin lamina. An earlier draft used b^2/8, which has no basis: it made the
+    // gear appear less resistant to tilting than a solid cylinder of equal mass.
+    const double inertiaTransverse = 0.5 * inertiaAxial + mass * faceWidth * faceWidth / 12.0;
+    mass_property.inertia = {inertiaTransverse, inertiaTransverse, inertiaAxial, 0.0, 0.0, 0.0};
     mass_property.provenance = Provenance::Derived;
     mass_property.method = method.str();
     part.mass = mass_property;
@@ -599,6 +679,144 @@ PartDefinition MakeGear(const GearRow& row) {
         part.notes = "standard unshifted spur gear; geometry from ISO 53 basic rack";
     }
     return part;
+}
+
+// -------------------------------------------------------------------------
+//  Shafts for the 03D two-stage gearbox
+// -------------------------------------------------------------------------
+//
+// These are the *only* records in the catalogue whose dimensions are a design
+// decision rather than a standard table value, so their provenance is explicit:
+//
+//   - journal diameters are the bearing bores they must seat in (ISO 15 parts
+//     already in the catalogue), with the ISO 286-2 h6 deviation for that band;
+//   - the intermediate shaft is stepped so the z50 and z20 gears have distinct
+//     seats rather than one ambiguous diameter;
+//   - overall length is a layout choice recorded in the 03D report.
+//
+// Nothing here is presented as a standard part: `standard` names the standards
+// the *fits* come from, not a shaft standard.
+
+struct JournalRow {
+    std::string id;
+    double diameterMm;
+    double widthMm;
+    const char* purpose;
+};
+
+PartDefinition MakeShaft(const std::string& shaftId, const std::string& name,
+                         const std::vector<JournalRow>& journals,
+                         const std::vector<std::pair<std::string, double>>& keyways,
+                         const std::string& note) {
+    PartDefinition part;
+    part.partId = shaftId;
+    part.name = name;
+    part.category = "shaft";
+    part.standard = "ISO 286-2:2010 (fits) + ISO 15:2017 (journal diameters)";
+    part.revision = "2026-12-07";
+    part.sourceKey = "ISO286-2-2010";
+
+    double totalLength = 0.0;
+    for (const auto& journal : journals) totalLength += journal.widthMm;
+
+    part.parameters = {
+        {"total_length_m", totalLength * kMm},
+        {"journal_count", static_cast<double>(journals.size())},
+    };
+
+    // h6 deviation per ISO 286-2 band: 10-18 -> -11 um, 18-30 -> -13 um,
+    // 30-50 -> -16 um.
+    auto h6Lower = [](double diameterMm) {
+        if (diameterMm > 30.0) return -16e-6;
+        if (diameterMm > 18.0) return -13e-6;
+        if (diameterMm > 10.0) return -11e-6;
+        return -9e-6;
+    };
+
+    for (const auto& journal : journals) {
+        Port port;
+        port.id = journal.id;
+        port.kind = PortKind::Shaft;
+        port.gender = Gender::Male;
+        // The part axis is +Z, so each journal's axis is +Z; the caller places it.
+        port.frame.axis = {0.0, 0.0, 1.0};
+        port.size = Tolerance{journal.diameterMm * kMm, 0.0, h6Lower(journal.diameterMm)};
+        port.attributes["width_m"] = journal.widthMm * kMm;
+        port.reference = "h6 (ISO 286-2)";
+        port.notes = journal.purpose;
+        part.ports.push_back(port);
+    }
+
+    for (const auto& [id, widthMm] : keyways) {
+        Port keyway;
+        keyway.id = id;
+        keyway.kind = PortKind::Keyway;
+        keyway.gender = Gender::Female;
+        keyway.frame.axis = {0.0, 1.0, 0.0};
+        // DIN 6885-1 shaft seat: slot width N9 (0 / -0.030 for b=6, 0/-0.036 b=8).
+        keyway.size = Tolerance{widthMm * kMm, 0.0, (widthMm <= 6.0 ? -0.030e-3 : -0.036e-3)};
+        keyway.attributes["height_m"] = (widthMm <= 6.0 ? 6.0 : 7.0) * kMm;
+        // Shaft slot depth t1 (DIN 6885-1): b=6 -> 3.5, b=8 -> 4.0.
+        keyway.attributes["keyway_depth_m"] = (widthMm <= 6.0 ? 3.5 : 4.0) * kMm;
+        keyway.reference = "DIN 6885-1 shaft seat N9";
+        // DIN 6885-1 gives the shaft slot as N9 and the hub slot as JS9. Both are
+        // modelled as N9 here because the hub side is not separately catalogued;
+        // that approximation is why an h9 key in an N9 slot reads as a transition
+        // fit rather than clearance. Dimensional interference is still detected:
+        // a b = 5 slot against a 6 mm key reports 1 mm interference.
+        keyway.notes = "shaft keyway N9 (hub side modelled as N9 too; see notes)";
+        part.ports.push_back(keyway);
+    }
+
+    // Mass is not modelled: a stepped shaft's mass needs the full profile, and
+    // estimating it from the journals alone would be wrong.
+    part.mass = std::nullopt;
+    part.unsupported = {"full stepped profile / fillets", "shoulders and bearing nut threads",
+                        "material and heat treatment", "torsional deflection"};
+    part.notes = note;
+    return part;
+}
+
+std::vector<PartDefinition> BuildShafts() {
+    std::vector<PartDefinition> shafts;
+    // Seat widths are matched to the mating part's face width, because the 03A
+    // seat-width rule treats a larger difference as a mismatch. In this layout a
+    // journal IS the gear seat, so the two numbers are the same by construction:
+    //   module 2 gears: face width 20 mm
+    //   bearing widths take the ISO 15 width of the bearing they seat
+    // d20 throughout: the z20 pinion bore is 20 mm, so a d17 journal would leave
+    // a 3 mm step and a 17 mm journal could not carry the gear at all. Using d20
+    // for both the gear seat and the bearing keeps the shaft a plain diameter
+    // and uses a 6204 (20x47x14), which the catalogue already had.
+    shafts.push_back(MakeShaft(
+        "SHAFT-03D-INPUT", "03D input shaft (d20 h6, z20 pinion seat)",
+        {{"journal_input_gear", 20.0, 20.0, "z20 pinion seat, d20 = z20 bore"},
+         {"journal_bearing", 20.0, 14.0, "d20 h6 bearing seat for 6204 (20x47x14)"}},
+        // b = 6, not 5: the keyway width is governed by the DIN 6885-1 section of
+        // the *hub*, and a 17 mm bore falls in the 17-22 mm band (6x6), not the
+        // 12-17 mm band that the d17 journal alone would suggest. Using b = 5 here
+        // produced a real 1 mm interference against the 6 mm key, which the
+        // compatibility rule caught.
+        {{"keyway_gear", 6.0}},
+        "Design-selected for the 03D layout: pinion bore 17 mm, 6203 bearings (17x40x12)."));
+    // Intermediate shaft: carries the z50 wheel (25 mm bore) and the z20 pinion
+    // (20 mm bore) on separate seats.
+    shafts.push_back(MakeShaft(
+        "SHAFT-03D-INTERMEDIATE", "03D intermediate shaft (stepped d20/d25 h6)",
+        {{"journal_wheel", 25.0, 20.0, "z50 wheel seat, d25 = z50 bore, width = face width"},
+         {"journal_pinion", 20.0, 20.0, "z20 pinion seat, d20 = z20 bore, width = face width"},
+         {"journal_bearing_a", 20.0, 14.0, "d20 h6 bearing seat for 6204 (20x47x14)"},
+         {"journal_bearing_b", 20.0, 14.0, "d20 h6 bearing seat for 6204 (20x47x14)"}},
+        {{"keyway_wheel", 8.0}, {"keyway_pinion", 6.0}},
+        "Stepped so the z50 wheel and z20 pinion sit on distinct diameters."));
+    // Output shaft: carries the z48 wheel (25 mm bore) or the z32 gear (25 mm bore).
+    shafts.push_back(MakeShaft(
+        "SHAFT-03D-OUTPUT", "03D output shaft (d25 h6, z48 wheel seat)",
+        {{"journal_wheel", 25.0, 20.0, "z48/z32 wheel seat, d25 = bore, width = face width"},
+         {"journal_bearing", 25.0, 15.0, "d25 h6 bearing seat for 6205 (25x52x15)"}},
+        {{"keyway_wheel", 8.0}},
+        "Output shaft for the 6:1 layout; the 4:1 variant uses the same shaft with z32."));
+    return shafts;
 }
 
 // -------------------------------------------------------------------------
@@ -639,6 +857,9 @@ std::vector<PartDefinition> BuildParts() {
     }
     for (const auto& row : kGears) {
         parts.push_back(MakeGear(row));
+    }
+    for (auto& shaft : BuildShafts()) {
+        parts.push_back(std::move(shaft));
     }
     return parts;
 }

@@ -26,7 +26,15 @@
 
 namespace SZM::Mechanical {
 
-enum class FitClass : std::uint8_t { Clearance, Transition, Interference, Undetermined };
+enum class FitClass : std::uint8_t {
+    Clearance,
+    Transition,
+    Interference,
+    /// The nominals are in different size bands (e.g. a d20 shaft against a d25
+    /// bore). Not a fit at all: the parts are simply different sizes.
+    SizeMismatch,
+    Undetermined,
+};
 [[nodiscard]] std::string ToString(FitClass fitClass);
 [[nodiscard]] std::optional<FitClass> FitClassFromString(const std::string& text);
 

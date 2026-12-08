@@ -339,6 +339,35 @@ void TestGearMeshRules() {
 
 void TestKeyKeywayAndChain() {
     std::printf("[8] key/keyway and chain/sprocket compatibility\n");
+
+    // A fit only exists within one nominal size. Both members of an ISO 286 fit
+    // share a nominal and differ only in deviations, so a nominal difference means
+    // the parts are simply different sizes -- even when the tolerances overlap.
+    {
+        Port bore;
+        bore.id = "si_bore";
+        bore.kind = PortKind::Bore;
+        bore.gender = Gender::Female;
+        bore.size = Tolerance{25e-3, 21e-6, 0.0};  // H7 on 25
+        Port shaft;
+        shaft.id = "si_shaft";
+        shaft.kind = PortKind::Shaft;
+        shaft.gender = Gender::Male;
+        shaft.size = Tolerance{20e-3, 0.0, -13e-6};  // h6 on 20 -- wrong size
+        const auto wrong = CheckCompatibility(bore, shaft);
+        Check(wrong.verdict == CompatibilityVerdict::Incompatible,
+              "d20 shaft in a d25 bore is rejected, not called a clearance fit");
+        Check(wrong.HasCode("E_FIT_SIZE_MISMATCH"), "wrong nominal reported as size mismatch");
+        Check(!wrong.HasCode("E_FIT_INTERFERENCE"), "wrong nominal is not mislabelled interference");
+
+        // Matching nominals with the same deviations must still pass, so the guard
+        // cannot be satisfying the check by rejecting everything.
+        shaft.size = Tolerance{25e-3, 0.0, -13e-6};
+        const auto right = CheckCompatibility(bore, shaft);
+        Check(right.verdict != CompatibilityVerdict::Incompatible,
+              "matching nominals still classify as a fit");
+    }
+
     Port key;
     key.id = "key";
     key.kind = PortKind::Key;

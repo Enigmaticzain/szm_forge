@@ -95,6 +95,12 @@ void ApplyFit(CompatibilityResult& result, const Tolerance& hole, const Toleranc
                          "actual sizes");
             }
             break;
+        case FitClass::SizeMismatch:
+            result.verdict = CompatibilityVerdict::Incompatible;
+            AddIssue(result, "E_FIT_SIZE_MISMATCH",
+                     "nominal sizes differ by " + FormatLengthMm(std::abs(hole.nominal - shaft.nominal)) +
+                         " mm: these are different size bands, not a fit");
+            break;
         case FitClass::Clearance:
             result.verdict = CompatibilityVerdict::Compatible;
             break;
@@ -360,6 +366,7 @@ void CheckMountingFace(const Port& a, const Port& b, CompatibilityResult& result
 std::string ToString(FitClass fitClass) {
     switch (fitClass) {
         case FitClass::Clearance: return "clearance";
+        case FitClass::SizeMismatch: return "size_mismatch";
         case FitClass::Transition: return "transition";
         case FitClass::Interference: return "interference";
         case FitClass::Undetermined: return "undetermined";
@@ -406,6 +413,26 @@ FitResult ClassifyCylindricalFit(const Tolerance& hole, const Tolerance& shaft) 
     }
     result.minClearance = hole.Min() - shaft.Max();
     result.maxClearance = hole.Max() - shaft.Min();
+
+    // A fit is only meaningful for parts that share a nominal size. In ISO 286
+    // both members of a fit always have the *same* nominal (an H7 hole and an h6
+    // shaft on 20 mm are both 20.000 mm); the deviations carry the play. Even the
+    // loosest ordinary fit, H11/c11, has zero nominal difference.
+    //
+    // Without this guard a d20 h6 shaft in a d25 H7 bore computes 5 mm of
+    // "clearance" and is reported as a valid clearance fit -- physically the
+    // shaft would fall straight through. The tolerance arithmetic cannot catch it
+    // because both limit sets are individually well formed.
+    //
+    // 0.5 mm is far wider than any real fit's nominal difference and far tighter
+    // than a wrong-size part, so it separates the two cases cleanly.
+    if (std::abs(hole.nominal - shaft.nominal) > 0.5e-3) {
+        result.fitClass = FitClass::SizeMismatch;
+        result.minClearance = hole.Min() - shaft.Max();
+        result.maxClearance = hole.Max() - shaft.Min();
+        return result;
+    }
+
     if (result.minClearance >= -kTiny) {
         result.fitClass = FitClass::Clearance;
     } else if (result.maxClearance <= kTiny) {

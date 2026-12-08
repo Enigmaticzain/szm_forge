@@ -51,7 +51,7 @@ PortKind = Literal[
 ]
 
 Verdict = Literal["compatible", "marginal", "incompatible", "undetermined"]
-FitClass = Literal["clearance", "transition", "interference", "undetermined"]
+FitClass = Literal["clearance", "transition", "interference", "size_mismatch", "undetermined"]
 
 
 # ---------------------------------------------------------------------------
@@ -270,6 +270,13 @@ def classify_cylindrical_fit(hole: Tolerance, shaft: Tolerance) -> Tuple[FitClas
         return "undetermined", 0.0, 0.0
     min_clearance = hole.min - shaft.max
     max_clearance = hole.max - shaft.min
+    # A fit is only meaningful for parts sharing a nominal size: in ISO 286 both
+    # members of a fit have the same nominal (an H7 hole and an h6 shaft on 20 mm
+    # are both 20.000 mm) and the deviations carry the play. Without this guard a
+    # d20 shaft in a d25 bore computes 5 mm of "clearance" and passes, though the
+    # shaft would fall straight through.
+    if abs(hole.nominal - shaft.nominal) > 0.5e-3:
+        return "size_mismatch", min_clearance, max_clearance
     if min_clearance >= -1e-12:
         return "clearance", min_clearance, max_clearance
     if max_clearance <= 1e-12:
@@ -323,6 +330,13 @@ def check_compatibility(a: Port, b: Port, *, accept_transition_fit: bool = False
                 "E_FIT_LIMITS_UNDECLARED",
                 "bore and/or shaft declare no limit deviations; a fit cannot be asserted",
             )
+        if fit == "size_mismatch":
+            return incompatible(
+                "E_FIT_SIZE_MISMATCH",
+                f"nominal sizes differ by "
+                f"{abs(bore.size.nominal - shaft.size.nominal) * 1000:.4f} mm: "
+                "different size bands, not a fit",
+            )
         if fit == "interference":
             return incompatible(
                 "E_FIT_INTERFERENCE",
@@ -347,6 +361,11 @@ def check_compatibility(a: Port, b: Port, *, accept_transition_fit: bool = False
         keyway = b if a.kind == "key" else a
         fit, min_c, max_c = classify_cylindrical_fit(keyway.size, key.size)
         result.update(fitClass=fit, minClearance=min_c, maxClearance=max_c)
+        if fit == "size_mismatch":
+            return incompatible(
+                "E_FIT_SIZE_MISMATCH",
+                f"nominal key widths differ by "
+                f"{abs(keyway.size.nominal - key.size.nominal) * 1000:.4f} mm: different size bands")
         if fit == "undetermined":
             result["verdict"] = "undetermined"
             result["issues"].append(_issue(
@@ -472,6 +491,8 @@ _BEARINGS = [
     ("6203", 17, 40, 12), ("6204", 20, 47, 14),
     ("6300", 10, 35, 11), ("6301", 12, 37, 12), ("6302", 15, 42, 13),
     ("6303", 17, 47, 14), ("6304", 20, 52, 15),
+    # Added for the 03D gearbox: 25 mm and 30 mm bores (ISO 15 dimensions).
+    ("6205", 25, 52, 15), ("6206", 30, 62, 16), ("6305", 25, 62, 17),
 ]
 
 _HEX_BOLTS = [
@@ -620,7 +641,9 @@ def _make_key(row: Tuple[float, float, float, float, float, float],
         id="key",
         kind="key",
         gender="male",
-        size=Tolerance(b * MM),
+        # Width is h9 per DIN 6885-1 (0 / -0.030 for b<=6, 0 / -0.036 for b=8);
+        # leaving it exact made the key/keyway fit undetermined and diverged from C++.
+        size=Tolerance(b * MM, 0.0, -0.030e-3 if b <= 6.0 else -0.036e-3),
         attributes={"height_m": h * MM, "length_m": length_mm * MM},
         reference="DIN 6885-1 form A",
         frame=Frame(axis=(0.0, 1.0, 0.0)),
@@ -684,13 +707,17 @@ def _make_chain(row: Tuple[str, float, float, float, float]) -> PartDefinition:
 # flank geometry and bore interfaces are NOT modelled and are listed as
 # unsupported on every record.
 
-_GEARS: List[Tuple[float, int, float]] = [
-    # (module_mm, teeth, face_width_mm) — module 2 carries the 03D train
-    (2.0, 20, 20.0), (2.0, 24, 20.0), (2.0, 32, 20.0), (2.0, 48, 20.0),
-    (2.0, 50, 20.0), (2.0, 60, 20.0),
-    (3.0, 20, 30.0), (3.0, 24, 30.0), (3.0, 32, 30.0), (3.0, 48, 30.0),
-    (3.0, 50, 30.0),
-    (1.5, 20, 15.0), (1.5, 40, 15.0),
+# (module_mm, teeth, face_width_mm, bore_mm, keyway_b_mm). The bore is a *design
+# selection for the 03D shaft layout*, not a standard value; keyway width follows
+# DIN 6885-1 for the bore band (bore 20 -> b 6, bore 25 -> b 8).
+_GEARS: List[Tuple[float, int, float, float, float]] = [
+    (2.0, 20, 20.0, 20.0, 6.0), (2.0, 24, 20.0, 20.0, 6.0),
+    (2.0, 32, 20.0, 25.0, 8.0), (2.0, 48, 20.0, 25.0, 8.0),
+    (2.0, 50, 20.0, 25.0, 8.0), (2.0, 60, 20.0, 25.0, 8.0),
+    (3.0, 20, 30.0, 20.0, 6.0), (3.0, 24, 30.0, 20.0, 6.0),
+    (3.0, 32, 30.0, 25.0, 8.0), (3.0, 48, 30.0, 25.0, 8.0),
+    (3.0, 50, 30.0, 25.0, 8.0),
+    (1.5, 20, 15.0, 15.0, 5.0), (1.5, 40, 15.0, 20.0, 6.0),
 ]
 
 _GEAR_PRESSURE_ANGLE = 20.0 * PI / 180.0
@@ -704,18 +731,50 @@ def _format_gear_module(module_mm: float) -> str:
     return f"{module_mm:g}"
 
 
-def _make_gear(row: Tuple[float, int, float]) -> PartDefinition:
-    module_mm, teeth, width_mm = row
+def _make_gear(row: Tuple[float, int, float, float, float]) -> PartDefinition:
+    module_mm, teeth, width_mm, bore_mm, keyway_mm = row
     module = module_mm * MM
     pitch = module * teeth
     tip = pitch + 2.0 * module
     root = pitch - 2.5 * module
     width = width_mm * MM
+    bore = bore_mm * MM
 
     area_root = 0.25 * PI * root * root
     area_teeth = 0.5 * 0.25 * PI * (tip * tip - root * root)
-    mass = (area_root + area_teeth) * width * _GEAR_DENSITY
+    # Mass is the toothed annulus minus the hub bore, which the record now carries.
+    area_bore = 0.25 * PI * bore * bore
+    mass = (area_root + area_teeth - area_bore) * width * _GEAR_DENSITY
     radius = 0.5 * root
+    bore_radius = 0.5 * bore
+
+    # H7 upper deviation for the bore band (ISO 286-2).
+    h7_upper = 25e-6 if bore_mm > 30.0 else 21e-6 if bore_mm > 18.0 else 18e-6
+    bore_port = Port(
+        id="bore",
+        kind="bore",
+        gender="female",
+        size=Tolerance(bore, h7_upper, 0.0),
+        attributes={"width_m": width},
+        reference="H7 (designer-selected seat)",
+        notes="hub bore selected for the 03D shaft layout",
+        frame=Frame(axis=(0.0, 0.0, 1.0)),
+    )
+    keyway = Port(
+        id="keyway",
+        kind="keyway",
+        gender="female",
+        size=Tolerance(keyway_mm * MM, 0.0, -0.030e-3 if keyway_mm <= 6.0 else -0.036e-3),
+        attributes={
+            "height_m": (6.0 if keyway_mm <= 6.0 else 7.0) * MM,
+            # Only the hub depth: the shaft slot depth belongs to the shaft, and
+            # declaring both here makes the matcher double-count the allowance.
+            "hub_depth_m": (2.8 if keyway_mm <= 6.0 else 3.3) * MM,
+        },
+        reference="DIN 6885-1 hub keyway (modelled as N9)",
+        notes="hub keyway; shaft seat depth is defined by the shaft part",
+        frame=Frame(axis=(0.0, 1.0, 0.0)),
+    )
 
     mesh = Port(
         id="mesh",
@@ -755,22 +814,24 @@ def _make_gear(row: Tuple[float, int, float]) -> PartDefinition:
             "profile_shift": 0.0,
             "circular_pitch_m": PI * module,
         },
-        ports=[mesh],
+        ports=[mesh, bore_port, keyway],
         unsupported=[
             "involute tooth flank geometry",
             "allowable torque / bending and contact stress (ISO 6336 / DIN 3990)",
             "accuracy grade (ISO 1328)",
             "material and heat treatment",
-            "bore / hub / keyway interface",
             "profile shift (all records are x = 0)",
         ],
         mass={
             "mass_kg": mass,
             "center_of_mass": [0.0, 0.0, 0.0],
             "inertia": [
-                0.25 * mass * radius * radius,
-                0.25 * mass * radius * radius,
-                0.5 * mass * radius * radius,
+                # Ixx = Izz/2 + m b^2/12 = m(3R^2 + 3r^2 + b^2)/12
+                0.5 * (0.5 * mass * (radius * radius + bore_radius * bore_radius))
+                + mass * width * width / 12.0,
+                0.5 * (0.5 * mass * (radius * radius + bore_radius * bore_radius))
+                + mass * width * width / 12.0,
+                0.5 * mass * (radius * radius + bore_radius * bore_radius),
                 0.0,
                 0.0,
                 0.0,
@@ -778,7 +839,7 @@ def _make_gear(row: Tuple[float, int, float]) -> PartDefinition:
             "provenance": "derived",
             "method": (
                 f"derived: ISO 53 annular disc, density {_GEAR_DENSITY} kg/m^3 "
-                "(plain carbon steel assumption); m = rho*pi*r^2*b"
+                "(plain carbon steel assumption); m = rho*(A_root + A_teeth - A_bore)*b"
             ),
         },
         notes=(
@@ -786,6 +847,103 @@ def _make_gear(row: Tuple[float, int, float]) -> PartDefinition:
             if teeth < 17
             else "standard unshifted spur gear; geometry from ISO 53 basic rack"
         ),
+    )
+
+
+_SHAFTS: List[Tuple[str, str, list, list, str]] = [
+    # (part_id, name, journals, keyways, note)
+    # Journal = (port_id, diameter_mm, width_mm, purpose); keyway = (port_id, b_mm).
+    # Seat widths match the mating part's face width because the 03A seat-width
+    # rule rejects larger differences; in this layout a journal IS the gear seat.
+    (
+        "SHAFT-03D-INPUT",
+        "03D input shaft (d20 h6, z20 pinion seat)",
+        [
+            ("journal_input_gear", 20.0, 20.0, "z20 pinion seat, d20 = z20 bore"),
+            ("journal_bearing", 20.0, 14.0, "d20 h6 bearing seat for 6204 (20x47x14)"),
+        ],
+        [("keyway_gear", 6.0)],
+        "Design-selected for the 03D layout: pinion bore 20 mm, 6204 bearings.",
+    ),
+    (
+        "SHAFT-03D-INTERMEDIATE",
+        "03D intermediate shaft (stepped d20/d25 h6)",
+        [
+            ("journal_wheel", 25.0, 20.0, "z50 wheel seat, d25 = z50 bore"),
+            ("journal_pinion", 20.0, 20.0, "z20 pinion seat, d20 = z20 bore"),
+            ("journal_bearing_a", 20.0, 14.0, "d20 h6 bearing seat for 6204"),
+            ("journal_bearing_b", 20.0, 14.0, "d20 h6 bearing seat for 6204"),
+        ],
+        [("keyway_wheel", 8.0), ("keyway_pinion", 6.0)],
+        "Stepped so the z50 wheel and z20 pinion sit on distinct diameters.",
+    ),
+    (
+        "SHAFT-03D-OUTPUT",
+        "03D output shaft (d25 h6, z48 wheel seat)",
+        [
+            ("journal_wheel", 25.0, 20.0, "z48/z32 wheel seat, d25 = bore"),
+            ("journal_bearing", 25.0, 15.0, "d25 h6 bearing seat for 6205 (25x52x15)"),
+        ],
+        [("keyway_wheel", 8.0)],
+        "Output shaft for the 6:1 layout; the 4:1 variant uses the same shaft with z32.",
+    ),
+]
+
+
+def _make_shaft(part_id: str, name: str, journals: list, keyways: list,
+                note: str) -> PartDefinition:
+    ports: List[Port] = []
+    total_length = sum(j[2] for j in journals)
+
+    def h6_lower(diameter_mm: float) -> float:
+        if diameter_mm > 30.0:
+            return -16e-6
+        if diameter_mm > 18.0:
+            return -13e-6
+        if diameter_mm > 10.0:
+            return -11e-6
+        return -9e-6
+
+    for port_id, diameter_mm, width_mm, purpose in journals:
+        ports.append(Port(
+            id=port_id,
+            kind="shaft",
+            gender="male",
+            size=Tolerance(diameter_mm * MM, 0.0, h6_lower(diameter_mm)),
+            attributes={"width_m": width_mm * MM},
+            reference="h6 (ISO 286-2)",
+            notes=purpose,
+            frame=Frame(axis=(0.0, 0.0, 1.0)),
+        ))
+    for port_id, width_mm in keyways:
+        ports.append(Port(
+            id=port_id,
+            kind="keyway",
+            gender="female",
+            size=Tolerance(width_mm * MM, 0.0,
+                           -0.030e-3 if width_mm <= 6.0 else -0.036e-3),
+            attributes={
+                "height_m": (6.0 if width_mm <= 6.0 else 7.0) * MM,
+                "keyway_depth_m": (3.5 if width_mm <= 6.0 else 4.0) * MM,
+            },
+            reference="DIN 6885-1 shaft seat N9",
+            notes="shaft keyway; the hub depth is defined by the mating gear",
+            frame=Frame(axis=(0.0, 1.0, 0.0)),
+        ))
+    return PartDefinition(
+        part_id=part_id,
+        name=name,
+        category="shaft",
+        standard="ISO 286-2:2010 (fits) + ISO 15:2017 (journal diameters)",
+        revision="2026-12-07",
+        source_key="ISO286-2-2010",
+        parameters={"total_length_m": total_length * MM,
+                    "journal_count": float(len(journals))},
+        ports=ports,
+        unsupported=["full stepped profile / fillets", "shoulders and bearing nut threads",
+                     "material and heat treatment", "torsional deflection"],
+        mass=None,
+        notes=note,
     )
 
 
@@ -807,6 +965,7 @@ def build_catalogue() -> List[PartDefinition]:
             parts.append(_make_key(row, length))
     parts.extend(_make_chain(row) for row in _CHAINS)
     parts.extend(_make_gear(row) for row in _GEARS)
+    parts.extend(_make_shaft(*row) for row in _SHAFTS)
     return parts
 
 

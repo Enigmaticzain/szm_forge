@@ -122,16 +122,28 @@ void TestGearMassProperties() {
     const double root = pitch - 2.5 * module;
     const double areaRoot = 0.25 * kPi * root * root;
     const double areaTeeth = 0.5 * 0.25 * kPi * (tip * tip - root * root);
-    const double expectedMass = (areaRoot + areaTeeth) * width * 7850.0;
-    CheckNear(z20->mass->massKg, expectedMass, 1e-12, "mass matches the documented formula");
+    // The hub bore is part of the record now, so the mass formula must subtract it.
+    const double bore = z20->FindPort("bore")->size.nominal;
+    const double areaBore = 0.25 * kPi * bore * bore;
+    const double expectedMass = (areaRoot + areaTeeth - areaBore) * width * 7850.0;
+    CheckNear(z20->mass->massKg, expectedMass, 1e-12, "mass subtracts the hub bore");
 
-    // Inertia: solid disc about its axis, Izz = m r^2 / 2 with r the bounding radius.
+    // Inertia of an annulus of outer radius root/2 and inner radius bore/2.
     const double radius = 0.5 * root;
-    CheckNear(z20->mass->inertia[2], 0.5 * expectedMass * radius * radius, 1e-15,
-              "Izz = m r^2 / 2");
-    CheckNear(z20->mass->inertia[0], 0.25 * expectedMass * radius * radius, 1e-15,
-              "Ixx = m r^2 / 4");
+    const double boreRadius = 0.5 * bore;
+    const double expectedIzz = 0.5 * expectedMass * (radius * radius + boreRadius * boreRadius);
+    CheckNear(z20->mass->inertia[2], expectedIzz, 1e-18, "Izz = m(R^2 + r^2)/2");
+    // Transverse: Izz/2 + m b^2/12, i.e. the standard annulus-cylinder result
+    // m(3R^2 + 3r^2 + b^2)/12. Checked separately so a wrong thickness term fails.
+    const double expectedIxx = expectedIzz / 2.0 + expectedMass * width * width / 12.0;
+    CheckNear(z20->mass->inertia[0], expectedIxx, 1e-18, "Ixx = Izz/2 + m b^2/12");
+    CheckNear(z20->mass->inertia[1], expectedIxx, 1e-18, "Iyy equals Ixx by symmetry");
     CheckNear(z20->mass->inertia[3], 0.0, 0.0, "no product of inertia");
+
+    // The axial inertia must dominate the transverse one for a thin gear; if the
+    // thickness term ever grows past it, the geometry or the formula is wrong.
+    Check(z20->mass->inertia[2] > z20->mass->inertia[0],
+          "thin gear spins more easily about its axis than across it");
 
     // Every gear must state what it does NOT model.
     for (const auto& part : LibraryParts()) {

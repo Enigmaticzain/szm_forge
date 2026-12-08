@@ -176,7 +176,6 @@ to any consumer that reports provenance. It is not a material claim.
 - involute tooth flank geometry
 - allowable torque, bending and contact stress (ISO 6336 / DIN 3990)
 - accuracy grade (ISO 1328), material, heat treatment
-- bore / hub / keyway interface — a real gear's shaft interface is a design choice
 - profile shift (all records are `x = 0`)
 
 **Undercut:** at `alpha = 20°` a standard unshifted gear undercuts below
@@ -186,6 +185,55 @@ emits a note automatically if a future record falls below the limit.
 **Shipped series** (13 records): m2 z20/24/32/48/50/60, m3 z20/24/32/48/50,
 m1.5 z20/40. The m2 series carries the 03D acceptance train
 `A20 → B50 | C20 → D48` (6:1) with `D 48→32` (4:1).
+
+### 7c Gear bore and keyway interface (added in 03D)
+
+A gear bore is **not** a standard value: the designer chooses it. The catalogue now
+carries one bore and one hub keyway per gear so the gearbox can be assembled, and
+records why each diameter was chosen:
+
+| Port | Kind | Size | Reference |
+|---|---|---|---|
+| `bore` | `bore` (female) | nominal + H7 upper deviation | designer-selected H7 seat |
+| `keyway` | `keyway` (female) | key width h9, `height_m`, `hub_depth_m` | DIN 6885-1 hub keyway |
+
+Bore selection for the shipped records: `bore = 20 mm` for the small gears
+(z20/z24), `25 mm` for the wheels (z32/z48/z50/z60), so the two-stage 03D train
+uses just two bore sizes. Keyway width follows the bore band (20 → b6, 25 → b8).
+
+**Hub keyways must not declare `keyway_depth_m`.** That attribute is the *shaft*
+slot depth t1; the hub contributes t2 via `hub_depth_m`. Setting both on one part
+makes the matcher add a doubled allowance against the key height and raise a false
+`E_KEY_CONFLICT`.
+
+**Keyway tolerance modelling caveat.** DIN 6885-1 specifies the shaft slot as N9
+and the hub slot as JS9. Both sides are modelled as N9 here because the hub side
+is not separately catalogued. The consequence is that an h9 key in an N9 slot
+classifies as a *transition* fit rather than clearance. Dimensional errors are
+still caught — a b5 slot against a b6 key reports a 1 mm size mismatch — but the
+clearance/transition verdict on keys is pessimistic, not authoritative.
+
+### 7d Shafts (added in 03D)
+
+Three `category = "shaft"` records exist for the gearbox: `SHAFT-03D-INPUT`,
+`SHAFT-03D-INTERMEDIATE`, `SHAFT-03D-OUTPUT`. They are not standard parts. Each
+journal is an `h6` seat whose diameter is set by the part it carries (a gear bore
+or an ISO 15 bearing bore), and the record says so in `notes`. Mass is deliberately
+**not** modelled: a stepped shaft's mass needs the full profile, and estimating it
+from journal diameters alone would be wrong. The BOM therefore reports `massComplete
+= false` for the gearbox rather than a fabricated total.
+
+### 7e Fit validity requires a shared nominal size
+
+A cylindrical fit is only meaningful when both members share a nominal size; in
+ISO 286 an `H7` hole and an `h6` shaft on 20 mm are both 20.000 mm and the
+deviations carry the play. `ClassifyCylindricalFit` therefore returns
+`SizeMismatch` (→ `E_FIT_SIZE_MISMATCH`) when nominals differ by more than 0.5 mm.
+
+This guard was added in 03D after the gearbox fixture exposed the defect: a d20 h6
+shaft in a d25 H7 bore computed 5 mm of "clearance" and was reported as a valid
+clearance fit. Both limit sets were individually well formed, so no tolerance
+check could catch it.
 
 **03D caution:** changing the output gear from 48 to 32 teeth moves the stage-2
 centre distance from 68 mm to 52 mm. The train does not fit the same housing; 03D
