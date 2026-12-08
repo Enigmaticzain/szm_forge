@@ -1,0 +1,30 @@
+name: Developer tooling checks
+on:
+  push:
+    paths:
+      - 'scripts/forge_dev.py'
+      - 'scripts/test_forge_dev.py'
+      - 'scripts/run_ci_checks.sh'
+      - '.github/workflows/developer-tooling.yml'
+  pull_request:
+    paths:
+      - 'scripts/forge_dev.py'
+      - 'scripts/test_forge_dev.py'
+      - 'scripts/run_ci_checks.sh'
+      - '.github/workflows/developer-tooling.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tooling:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest scripts.test_forge_dev -v
+      - run: python scripts/forge_dev.py doctor
+      - run: python scripts/forge_dev.py check native
+      - run: bash -n scripts/run_ci_checks.sh
