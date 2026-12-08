@@ -253,6 +253,7 @@ if(SZM_BUILD_FULL_DESKTOP)
     add_subdirectory(src/Graphics)
     add_subdirectory(src/Data)
     add_subdirectory(src/Geometry)
+    add_subdirectory(src/Mechanical)
     add_subdirectory(src/Math)
     add_subdirectory(src/Knowledge)
     add_subdirectory(src/Materials)
@@ -319,6 +320,7 @@ else()
     add_subdirectory(src/Input)
     add_subdirectory(src/Data)
     add_subdirectory(src/Geometry)
+    add_subdirectory(src/Mechanical)
     add_subdirectory(src/Assembly)
     add_subdirectory(src/Knowledge)
     add_subdirectory(src/Materials)
@@ -476,6 +478,41 @@ if(BUILD_TESTING)
     target_include_directories(simulation_test PRIVATE ${CMAKE_SOURCE_DIR}/src)
     target_link_libraries(simulation_test PRIVATE SZM_Simulation_Module)
     add_test(NAME simulation_test COMMAND simulation_test)
+
+    add_executable(test_mechanical_library tests/test_mechanical_library.cpp)
+    target_include_directories(test_mechanical_library PRIVATE ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(test_mechanical_library PRIVATE SZM_Mechanical_Library)
+    add_test(NAME test_mechanical_library COMMAND test_mechanical_library)
+
+    # Plan 03 gear catalogue: geometry against ISO 53, mesh rules, 03D train.
+    add_executable(test_mechanical_gears tests/test_mechanical_gears.cpp)
+    target_include_directories(test_mechanical_gears PRIVATE ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(test_mechanical_gears PRIVATE SZM_Mechanical_Library)
+    add_test(NAME test_mechanical_gears COMMAND test_mechanical_gears)
+
+    # Plan 03D: the two-stage gearbox assembled from catalogue parts, both ratios.
+    add_executable(test_mechanical_gearbox_03d tests/test_mechanical_gearbox_03d.cpp)
+    target_include_directories(test_mechanical_gearbox_03d PRIVATE ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(test_mechanical_gearbox_03d PRIVATE SZM_Mechanical_Library)
+    add_test(NAME test_mechanical_gearbox_03d COMMAND test_mechanical_gearbox_03d)
+
+    # Plan 03C: kinematics, canonical BOM/mass/inertia, save-reopen with stable ids.
+    add_executable(test_mechanical_kinematics_bom tests/test_mechanical_kinematics_bom.cpp)
+    target_include_directories(test_mechanical_kinematics_bom PRIVATE ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(test_mechanical_kinematics_bom PRIVATE SZM_Mechanical_Library)
+    add_test(NAME test_mechanical_kinematics_bom COMMAND test_mechanical_kinematics_bom)
+
+    if(TARGET SZM_Mechanical_Assembly)
+        # Plan 03B: snapping, placement history, joints and DOF diagnosis.
+        add_executable(test_mechanical_snap_joints tests/test_mechanical_snap_joints.cpp)
+        target_include_directories(test_mechanical_snap_joints PRIVATE ${CMAKE_SOURCE_DIR}/src)
+        target_link_libraries(test_mechanical_snap_joints PRIVATE
+            SZM_Mechanical_Assembly
+            SZM_Assembly_Module
+            Eigen3::Eigen
+        )
+        add_test(NAME test_mechanical_snap_joints COMMAND test_mechanical_snap_joints)
+    endif()
 
     if(TARGET Eigen3::Eigen)
         add_executable(test_kinematic_solver_phase02 tests/test_kinematic_solver_phase02.cpp)
