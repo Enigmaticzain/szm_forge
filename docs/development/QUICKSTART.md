@@ -16,8 +16,8 @@ The helper is standard-library Python. It defaults to printing commands; `--run`
 
 | Profile | What it runs | Prerequisites |
 |---|---|---|
-| ui | React type check, unit tests | npm ci in new ui/ |
-| ui-build | React production build | npm ci in new ui/ |
+| ui | React type check, unit tests | npm ci in desktop-ui/ |
+| ui-build | React production build | npm ci in desktop-ui/ |
 | e2e | Browser workflows | UI dependencies and Playwright Chromium installed |
 | python | ai_service test suite with both package import roots | Python dependencies and pytest, HTTPX compatibility |
 | native | Lightweight configure, build and CTest | compiler, CMake, system headers; normal CMake dependency retrieval may occur |
@@ -40,14 +40,14 @@ Do not interpret a scoped profile as a full release gate. A missing command, tes
 For React desktop work:
 
 ```bash
-npm --prefix "new ui" ci
-npm --prefix "new ui" run dev
+npm --prefix "desktop-ui" ci
+npm --prefix "desktop-ui" run dev
 ```
 
 For browser tests, install Chromium from the project's Playwright version (may download a browser):
 
 ```bash
-cd "new ui"
+cd "desktop-ui"
 npx playwright install chromium
 ```
 

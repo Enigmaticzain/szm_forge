@@ -47,7 +47,7 @@ async function main() {
   console.log('AI line:', ai ?? '(see workshop panel)');
 
   await page.screenshot({ path: 'ladder-workflow-result.png', fullPage: true });
-  console.log('Screenshot: new ui/ladder-workflow-result.png');
+  console.log('Screenshot: desktop-ui/ladder-workflow-result.png');
 
   await browser.close();
   console.log('Done — ladder workflow completed through UI buttons.');

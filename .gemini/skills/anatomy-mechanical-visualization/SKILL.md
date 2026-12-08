@@ -6,13 +6,13 @@ description: Apply Anatomy isometric drawing, projection, shading, and geometry 
 # Anatomy Mechanical Visualization
 
 ## When to use
-When a SZM Forge component requires an interactive isometric mechanical drawing (compound gear train, shaft, assembly, or mechanism viewer) rather than a static wireframe. Use the existing viewer in `new ui/src/components/mechanical/IsometricGearViewer.tsx` and the model in `gearTrainModel.ts`.
+When a SZM Forge component requires an interactive isometric mechanical drawing (compound gear train, shaft, assembly, or mechanism viewer) rather than a static wireframe. Use the existing viewer in `desktop-ui/src/components/mechanical/IsometricGearViewer.tsx` and the model in `gearTrainModel.ts`.
 
 ## Load principles (reference only)
 Reference assets (not absolute imports in production):
 - `/home/szm7226/SZM/anatomy-test/model.mjs` — mechanical model (5 gears, 3 meshes, 6:1, same direction)
-- `new ui/src/components/mechanical/isoEngine.ts` — isometric projection, depth, four-tone shading (`PALETTE`, `createCamera`)
-- `new ui/src/components/mechanical/gearTrainModel.ts` — pure numerical model; `computeReduction`, `shaftAngles`, `shaftRPMs`, `gearPositions`
+- `desktop-ui/src/components/mechanical/isoEngine.ts` — isometric projection, depth, four-tone shading (`PALETTE`, `createCamera`)
+- `desktop-ui/src/components/mechanical/gearTrainModel.ts` — pure numerical model; `computeReduction`, `shaftAngles`, `shaftRPMs`, `gearPositions`
 - Skill source (`/home/szm7226/.config/goose/skills/anatomy/`) — `SKILL.md`, `references/craft.md`, `kit/lathe.mjs`, `kit/tube.mjs`
 
 License: MIT (skill copy includes MIT terms). Treat standalone files as reference; keep repo-local files self-contained.

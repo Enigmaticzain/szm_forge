@@ -33,7 +33,7 @@ Before removing, merging or deprecating an existing frontend/service path, recor
 
 ## Decisions held open
 
-Do not assume React or native UI is the sole shell based on README. First verify which executable users actually launch and compare `new ui`/`webui`/native interfaces. Do not impose event sourcing or a database if a simpler transactional model meets requirements.
+Do not assume React or native UI is the sole shell based on README. First verify which executable users actually launch and compare `desktop-ui`/`webui`/native interfaces. Do not impose event sourcing or a database if a simpler transactional model meets requirements.
 
 ## Risks
 

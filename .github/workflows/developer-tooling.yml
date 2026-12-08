@@ -10,6 +10,12 @@ on:
       - 'archive/**'
       - 'experimental/**'
       - 'external_projects/**'
+      - 'external/fastapi'
+      - 'external/three.js'
+      - 'desktop-ui/package.json'
+      - 'CMakeLists.txt'
+      - '.github/workflows/full-build-release.yml'
+      - '.github/workflows/szm_forge_pipeline.yml'
       - '.github/workflows/developer-tooling.yml'
   pull_request:
     paths:
@@ -21,6 +27,12 @@ on:
       - 'archive/**'
       - 'experimental/**'
       - 'external_projects/**'
+      - 'external/fastapi'
+      - 'external/three.js'
+      - 'desktop-ui/package.json'
+      - 'CMakeLists.txt'
+      - '.github/workflows/full-build-release.yml'
+      - '.github/workflows/szm_forge_pipeline.yml'
       - '.github/workflows/developer-tooling.yml'
   workflow_dispatch:
 permissions:

@@ -43,7 +43,7 @@ Full desktop verification uses the [full build workflow](.github/workflows/full-
 | Path | Responsibility |
 |---|---|
 | `src/`, `CMakeLists.txt` | C++20 native desktop, geometry, assembly, simulation, ECS and WebAPI |
-| `new ui/` | Active React desktop interface and browser-side engineering tools |
+| `desktop-ui/` | Active React desktop interface and browser-side engineering tools |
 | `ai_service/` | Python engineering solvers and AI services |
 | `cad_service/` | CAD document and geometry service |
 | `webui/` | Separate dashboard and Node backend |

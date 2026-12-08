@@ -4,11 +4,11 @@
  * Assembly strategy: this component is glue only. All heavy lifting is reused
  * existing code transplanted into this app:
  *   - three.js (MIT, npm)                        -> renderer/scene/controls
- *   - new ui/src/workshop/structuralAssembly.ts  -> preset kits (table/chair/ladder)
- *   - new ui/src/offline/structuralSolver.ts     -> beam/rod stress solver
- *   - new ui/src/offline/materials.ts            -> bundled knowledge-base materials
- *   - new ui/src/utils/viewportFurniture3d.ts    -> stress colormap (stressToRgb)
- *   - new ui/src/components/ViewportThree.tsx    -> heatmap GLSL (thermal mode)
+ *   - desktop-ui/src/workshop/structuralAssembly.ts  -> preset kits (table/chair/ladder)
+ *   - desktop-ui/src/offline/structuralSolver.ts     -> beam/rod stress solver
+ *   - desktop-ui/src/offline/materials.ts            -> bundled knowledge-base materials
+ *   - desktop-ui/src/utils/viewportFurniture3d.ts    -> stress colormap (stressToRgb)
+ *   - desktop-ui/src/components/ViewportThree.tsx    -> heatmap GLSL (thermal mode)
  *
  * Keeps the original props contract: { mode } so App.tsx is untouched.
  */
@@ -70,7 +70,7 @@ function baseColorFor(materialId: string): THREE.Color {
   return new THREE.Color(0x8a93a0); // structural steel
 }
 
-/** Thermal heatmap GLSL — ported from new ui ViewportThree.tsx. */
+/** Thermal heatmap GLSL — ported from desktop-ui ViewportThree.tsx. */
 const HEAT_VERT = /* glsl */ `
   varying vec3 vWorldPosition;
   varying vec3 vNormal;

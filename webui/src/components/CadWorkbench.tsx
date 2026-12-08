@@ -3,7 +3,7 @@
  *
  * Assembly strategy (no kernel/UI code written from scratch):
  *   - Geometry: /api/cad/* -> cad_service (OpenCascade OCP or manifold3d+trimesh)
- *   - 3D preview: three.js + STLLoader pattern reused from new ui GeometryWorkspace
+ *   - 3D preview: three.js + STLLoader pattern reused from desktop-ui GeometryWorkspace
  *   - Material densities: bundled knowledge base (offline/materials.ts)
  */
 import { useEffect, useRef, useState } from 'react';
@@ -655,7 +655,7 @@ export default function CadWorkbench() {
       });
       t.current = null;
     }
-    // STLLoader pattern reused from new ui GeometryWorkspace
+    // STLLoader pattern reused from desktop-ui GeometryWorkspace
     const geometry = new STLLoader().parse(buffer);
     geometry.computeVertexNormals();
     const mesh = new THREE.Mesh(
