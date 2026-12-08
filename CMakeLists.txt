@@ -389,6 +389,18 @@ if(BUILD_TESTING)
     target_link_libraries(test_mechanical_library PRIVATE SZM_Mechanical_Library)
     add_test(NAME test_mechanical_library COMMAND test_mechanical_library)
 
+    if(TARGET SZM_Mechanical_Assembly)
+        # Plan 03B: snapping, placement history, joints and DOF diagnosis.
+        add_executable(test_mechanical_snap_joints tests/test_mechanical_snap_joints.cpp)
+        target_include_directories(test_mechanical_snap_joints PRIVATE ${CMAKE_SOURCE_DIR}/src)
+        target_link_libraries(test_mechanical_snap_joints PRIVATE
+            SZM_Mechanical_Assembly
+            SZM_Assembly_Module
+            Eigen3::Eigen
+        )
+        add_test(NAME test_mechanical_snap_joints COMMAND test_mechanical_snap_joints)
+    endif()
+
     if(TARGET Eigen3::Eigen)
         add_executable(test_kinematic_solver_phase02 tests/test_kinematic_solver_phase02.cpp)
         target_include_directories(test_kinematic_solver_phase02 PRIVATE ${CMAKE_SOURCE_DIR}/src)
