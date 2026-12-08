@@ -23,12 +23,7 @@ for path in "${required_cpp_paths[@]}"; do
   [[ -f "$path" ]] || { echo "[error] missing: $path"; exit 1; }
 done
 
-echo "[check] validating extracted TypeScript layout from code 3 ..."
-while IFS= read -r marker; do
-  rel_path="$(sed -E 's/^===== FILE: (.*) =====$/\1/' <<<"$marker")"
-  rel_path="${rel_path#/}"
-  [[ -f "$rel_path" ]] || { echo "[error] missing: $rel_path"; exit 1; }
-done < <(grep '^===== FILE: ' "code 3")
+echo "[check] historical TypeScript prototypes retired; not part of the active build"
 
 echo "[check] validating external project links for code4..code8 ..."
 declare -A links=(
@@ -41,9 +36,10 @@ declare -A links=(
 
 for link in "${!links[@]}"; do
   [[ -L "$link" ]] || { echo "[error] not a symlink: $link"; exit 1; }
+  [[ -d "$link" ]] || { echo "[error] broken link: $link"; exit 1; }
   target="$(readlink "$link")"
-  [[ "$target" == "../${links[$link]}" ]] || {
-    echo "[error] $link points to '$target' (expected '../${links[$link]}')"
+  [[ "$target" == "../codes/${links[$link]}" ]] || {
+    echo "[error] $link points to '$target' (expected '../codes/${links[$link]}')"
     exit 1
   }
 done

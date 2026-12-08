@@ -49,6 +49,7 @@ Full desktop verification uses the [full build workflow](.github/workflows/full-
 | `webui/` | Separate dashboard and Node backend |
 | `tests/`, `scripts/`, `.github/workflows/` | Tests, developer tools, CI and packaging |
 | `agent_plans/`, `docs/` | Current plans, contracts, feature evidence and historical references |
+| `experimental/`, `archive/` | Isolated prototypes and historical material, not current app code |
 
 The original detailed README is preserved in [historical reference](docs/history/README_pre_navigation.md). The legacy numbered technical plans and December 6 roadmap are references, not the current execution sequence. Keep third-party licenses and pinned source revisions intact.
 

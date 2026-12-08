@@ -2,11 +2,11 @@
 
 This folder gives clean, no-space entry points to the external source trees.
 
-- `bullet3` -> `../code 4`
-- `sofa` -> `../code 5`
-- `simpylc` -> `../code 6`
-- `freecad` -> `../code 7`
-- `calculix_examples` -> `../code 8`
+- `bullet3` -> `../codes/code 4`
+- `sofa` -> `../codes/code 5`
+- `simpylc` -> `../codes/code 6`
+- `freecad` -> `../codes/code 7`
+- `calculix_examples` -> `../codes/code 8`
 
 ## Quick usage
 
