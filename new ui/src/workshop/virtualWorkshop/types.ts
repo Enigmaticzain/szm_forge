@@ -21,6 +21,8 @@ export type MachineState = 'idle' | 'running' | 'fault' | 'maintenance';
 /** How the 3D viewport should draw an item. */
 export type ItemShape = 'box' | 'cylinder' | 'bench' | 'rack' | 'robot' | 'cabinet';
 
+import type { ParametricConfig, ParametricKind } from '../../components/library/parametricComponents';
+
 /** A purchasable / issuable thing in the virtual store room. */
 export interface CatalogItem {
   id: string;
@@ -38,6 +40,10 @@ export interface CatalogItem {
   color: string;
   /** Material the item is chiefly made from / stores. */
   material?: string;
+  /** Links to a real STL/GLB entry in the shared 3D component library. */
+  assetId?: string;
+  /** Editable mechanical-part recipe offered by the store room. */
+  parametricKind?: ParametricKind;
   /** Category-specific capability block. Only present for machines. */
   machine?: MachineCapabilities;
   /** Free-form spec sheet shown in the inspector. */
@@ -67,6 +73,10 @@ export interface PlacedItem {
   /** Yaw in degrees. */
   rotationDeg: number;
   state: MachineState;
+  /** Editable recipe for a placed mechanical component. */
+  parametric?: ParametricConfig;
+  /** Per-instance mass estimate; undefined uses the catalogue mass. */
+  massKg?: number;
   /** Test profile currently assigned, if any. */
   testProfileId?: string;
 }

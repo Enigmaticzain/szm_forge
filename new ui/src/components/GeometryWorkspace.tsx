@@ -1,19 +1,33 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useForgeStore } from '../store/ForgeStoreContext';
 import { useSessionEvents } from '../store/SessionEventContext';
+import { useProject } from '../store/ProjectContext';
 import { createGeometryPart, analyzeGeometryPart, geometryBridgeUrl } from '../services/forgeApi';
 import { Layers, Settings, Maximize2, Play, AlertTriangle } from 'lucide-react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
 import { ViewportGuard } from './viewport/ViewportGuard';
+import { ViewportThree } from './ViewportThree';
+import { ComponentLibraryPanel } from './library/ComponentLibraryPanel';
+import { ParametricComponentPanel } from './library/ParametricComponentPanel';
+import { ParametricObjectEditor } from './library/ParametricObjectEditor';
+import { generateParametricPart, regenerateParametricObject } from './library/parametricScene';
+import type { ParametricConfig } from './library/parametricComponents';
+import { geometryInMillimetres, loadLibraryGeometry } from './library/modelLoader';
+import type { LibraryModel } from './library/componentLibrary';
 
 export const GeometryWorkspace: React.FC = () => {
   const store = useForgeStore();
   const { addEvent } = useSessionEvents();
+  const { bodyParts, setBodyParts } = useProject();
+  const [libraryBusyId, setLibraryBusyId] = useState<string | null>(null);
+  const [parametricBusy, setParametricBusy] = useState(false);
+  const [selectedParametricId, setSelectedParametricId] = useState<string | null>(null);
   const [partType, setPartType] = useState('bracket');
   const [isGenerating, setIsGenerating] = useState(false);
   const [stlUrl, setStlUrl] = useState<string | null>(null);
+  const [showGeneratedPreview, setShowGeneratedPreview] = useState(false);
   const [analysis, setAnalysis] = useState<any>(null);
   const [isOmniverseStreaming, setIsOmniverseStreaming] = useState(false);
   
@@ -44,6 +58,7 @@ export const GeometryWorkspace: React.FC = () => {
       const data = await createGeometryPart(partType, params, 'stl');
       if (!data?.render_url) throw new Error('Could not generate part');
       setStlUrl(geometryBridgeUrl(data.render_url as string));
+      setShowGeneratedPreview(true);
       store.showToast(`Successfully generated ${partType}!`);
       addEvent('generate', `Generated parametric ${partType} (${data.render_url ? 'backend' : 'unknown source'})`, 'success');
       analyzePart();
@@ -64,12 +79,91 @@ export const GeometryWorkspace: React.FC = () => {
     }
   };
 
+  const addLibraryModel = async (model: LibraryModel) => {
+    if (libraryBusyId) return;
+    setLibraryBusyId(model.id);
+    try {
+      const geometry = geometryInMillimetres(model, await loadLibraryGeometry(model));
+      geometry.computeBoundingBox();
+      const size = geometry.boundingBox!.getSize(new THREE.Vector3());
+      const rightEdge = bodyParts.reduce(
+        (maximum, part) => Math.max(maximum, part.position.x + part.size.x / 2), 0,
+      );
+      const part = {
+        id: `library_${model.id}_${Date.now()}`,
+        name: model.name,
+        type: 'custom' as const,
+        position: { x: rightEdge + size.x / 2 + 20, y: 0, z: 0 },
+        size: { x: size.x, y: size.y, z: size.z },
+        customGeometry: geometry,
+        bendAngle: 0,
+      };
+      setBodyParts(previous => [...previous, part]);
+      setShowGeneratedPreview(false);
+      store.showToast(`Added ${model.name} to the scene from the 3D library.`);
+      addEvent('import', `3D library: ${model.name} (${model.format.toUpperCase()}, ${model.source.license})`, 'success');
+    } catch (error) {
+      store.showToast(`Could not add ${model.name}: ${error instanceof Error ? error.message : String(error)}`);
+      addEvent('import', `3D library load failed: ${model.name}`, 'critical');
+    } finally {
+      setLibraryBusyId(null);
+    }
+  };
+
+  const addParametricComponent = (config: ParametricConfig) => {
+    if (parametricBusy) return;
+    setParametricBusy(true);
+    try {
+      const { object } = generateParametricPart(config, bodyParts);
+      setBodyParts(previous => [...previous, object]);
+      setSelectedParametricId(object.id);
+      setShowGeneratedPreview(false);
+      store.showToast(`Added editable ${object.name} to the scene.`);
+      addEvent('import', `Parametric component: ${object.name}`, 'success');
+    } catch (error) {
+      store.showToast(`Could not generate component: ${error instanceof Error ? error.message : String(error)}`);
+      addEvent('import', `Parametric component generation failed: ${config.kind}`, 'critical');
+    } finally {
+      setParametricBusy(false);
+    }
+  };
+
+  const selectedParametric = bodyParts.find(part => part.id === selectedParametricId && part.parametric);
+  const updateParametric = (config: ParametricConfig) => {
+    if (!selectedParametric) return;
+    try {
+      const updated = regenerateParametricObject(selectedParametric, config);
+      setBodyParts(previous => previous.map(part => part.id === updated.id ? updated : part));
+    } catch (error) {
+      store.showToast(`Specification not applied: ${error instanceof Error ? error.message : String(error)}`);
+      throw error;
+    }
+  };
+
   return (
     <div className="w-full h-full flex bg-forge-dark relative overflow-hidden">
       
       {/* 3D Canvas Area */}
       <div className="flex-1 relative">
-        {isOmniverseStreaming ? (
+        {bodyParts.length > 0 && stlUrl && (
+          <div className="absolute top-2 right-2 z-20 flex gap-1">
+            <button
+              onClick={() => setShowGeneratedPreview(false)}
+              className={`rounded border px-2 py-1 font-mono text-[8px] ${!showGeneratedPreview ? 'border-forge-accent bg-forge-accent/15 text-forge-accent' : 'border-forge-border bg-forge-dark/80 text-forge-text-muted'}`}
+            >
+              SCENE ({bodyParts.length})
+            </button>
+            <button
+              onClick={() => setShowGeneratedPreview(true)}
+              className={`rounded border px-2 py-1 font-mono text-[8px] ${showGeneratedPreview ? 'border-forge-purple bg-forge-purple/15 text-forge-purple' : 'border-forge-border bg-forge-dark/80 text-forge-text-muted'}`}
+            >
+              GENERATED PART
+            </button>
+          </div>
+        )}
+        {bodyParts.length > 0 && !showGeneratedPreview ? (
+          <ViewportThree renderMode={store.renderMode} bodyParts={bodyParts} />
+        ) : isOmniverseStreaming ? (
           <div className="w-full h-full bg-forge-dark flex flex-col items-center justify-center relative">
              <div className="absolute top-4 right-4 bg-black/60 px-3 py-1 rounded text-forge-accent font-mono text-xs animate-pulse border border-forge-accent/30 z-10 flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-forge-accent"></span>
@@ -102,6 +196,31 @@ export const GeometryWorkspace: React.FC = () => {
         </div>
         
         <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-4">
+          <ParametricComponentPanel onAdd={addParametricComponent} busy={parametricBusy} />
+          {bodyParts.some(part => part.parametric) && (
+            <section className="rounded border border-forge-accent/30 bg-forge-accent/5 p-2" aria-label="Inserted editable components">
+              <label className="block font-mono text-[9px] font-bold tracking-wider text-forge-accent">
+                EDIT INSERTED COMPONENT
+                <select
+                  aria-label="Select inserted editable component"
+                  value={selectedParametric?.id ?? ''}
+                  onChange={event => setSelectedParametricId(event.target.value)}
+                  className="mt-1 w-full rounded border border-forge-border bg-forge-dark p-1.5 font-mono text-[10px] text-forge-text outline-none focus:border-forge-accent"
+                >
+                  <option value="">Select a component…</option>
+                  {bodyParts.filter(part => part.parametric).map(part => <option key={part.id} value={part.id}>{part.name}</option>)}
+                </select>
+              </label>
+              {selectedParametric && (
+                <ParametricObjectEditor
+                  object={selectedParametric}
+                  onChange={updateParametric}
+                  onDetach={() => setBodyParts(previous => previous.map(part => part.id === selectedParametric.id ? { ...part, parametric: undefined } : part))}
+                />
+              )}
+            </section>
+          )}
+          <ComponentLibraryPanel onAdd={model => { void addLibraryModel(model); }} busyId={libraryBusyId} />
           <div className="flex flex-col gap-1">
             <label className="text-xs font-mono text-forge-text-muted">PART TYPE</label>
             <select 

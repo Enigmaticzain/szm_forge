@@ -1,0 +1,2091 @@
+{
+  "schemaVersion": 1,
+  "generatedBy": "scripts/build_kicad_models.mts",
+  "sourceRevision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+  "dataset": {
+    "id": "codepawl/kicad-3d-glb",
+    "url": "https://huggingface.co/datasets/codepawl/kicad-3d-glb",
+    "license": "CC-BY-SA-4.0",
+    "sourceRevision": "706ebf838bc436fbfd8ff19ad9da44e89574bc11"
+  },
+  "repository": {
+    "name": "fernd4wg/kicad-packages3D",
+    "url": "https://github.com/fernd4wg/kicad-packages3D",
+    "revision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+    "upstream": "https://gitlab.com/kicad/libraries/kicad-packages3D"
+  },
+  "models": [
+    {
+      "id": "asset-kicad-usb-c-gct-usb4105",
+      "name": "USB-C Receptacle — GCT USB4105",
+      "category": "electronics",
+      "family": "usb-connector",
+      "format": "glb",
+      "url": "/models/workshop/kicad-usb-c-gct-usb4105.glb",
+      "units": "mm",
+      "upAxis": "Y",
+      "dimensions": {
+        "x": 8.94,
+        "y": 4.26,
+        "z": 7.78
+      },
+      "bounds": {
+        "min": [
+          -4.47,
+          0,
+          -3.89
+        ],
+        "max": [
+          4.47,
+          4.26,
+          3.89
+        ]
+      },
+      "designation": "USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal",
+      "tags": [
+        "connector",
+        "kicad",
+        "codepawl/kicad-3d-glb"
+      ],
+      "description": "16-pin top-mount horizontal USB-C receptacle, 8.94 × 7.78 mm body. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+      "source": {
+        "path": "KiCad/kicad-packages3D/Connector_USB.3dshapes/USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal.step",
+        "sha256": "6338ce740fa231c2d3dcc6384e0576994a47240a312a21413cb85d76990a69a0",
+        "license": "CC-BY-SA-4.0",
+        "licenseFile": "licenses/kicad-LICENSE.md",
+        "attributionFile": "licenses/kicad-DATASET-NOTICE.md",
+        "repository": {
+          "name": "fernd4wg/kicad-packages3D",
+          "url": "https://github.com/fernd4wg/kicad-packages3D",
+          "revision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+          "path": "Connector_USB.3dshapes/USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal.step"
+        },
+        "dataset": {
+          "id": "codepawl/kicad-3d-glb",
+          "url": "https://huggingface.co/datasets/codepawl/kicad-3d-glb",
+          "sourceRevision": "706ebf838bc436fbfd8ff19ad9da44e89574bc11",
+          "sourceFile": "Connector_USB.3dshapes/USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal.step"
+        }
+      },
+      "notes": "Real-scale visual reference only. Mass, electrical behavior, tolerances and thermal performance are not supplied or validated. CC-BY-SA-4.0; see the retained KiCad license and dataset notice.",
+      "visualOnly": true,
+      "sha256": "1455be22b050e9d2b0a473ab3d88e7d8305a68d77ca61fdf0c748ef8f49f7c7c"
+    },
+    {
+      "id": "asset-kicad-usb-c-amphenol-12401610e4-2a",
+      "name": "USB-C Receptacle — Amphenol 12401610E4-2A",
+      "category": "electronics",
+      "family": "usb-connector",
+      "format": "glb",
+      "url": "/models/workshop/kicad-usb-c-amphenol-12401610e4-2a.glb",
+      "units": "mm",
+      "upAxis": "Y",
+      "dimensions": {
+        "x": 9.2,
+        "y": 4.18,
+        "z": 10.5
+      },
+      "bounds": {
+        "min": [
+          -4.6,
+          0,
+          -5.25
+        ],
+        "max": [
+          4.6,
+          4.18,
+          5.25
+        ]
+      },
+      "designation": "USB_C_Receptacle_Amphenol_12401610E4-2A",
+      "tags": [
+        "connector",
+        "kicad",
+        "codepawl/kicad-3d-glb"
+      ],
+      "description": "Horizontal USB-C receptacle from Amphenol for board-level connector envelopes. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+      "source": {
+        "path": "KiCad/kicad-packages3D/Connector_USB.3dshapes/USB_C_Receptacle_Amphenol_12401610E4-2A.step",
+        "sha256": "0fff21d93e9849e225695fc34dc559359fefeed80c8046e55eecc9f011ec2d87",
+        "license": "CC-BY-SA-4.0",
+        "licenseFile": "licenses/kicad-LICENSE.md",
+        "attributionFile": "licenses/kicad-DATASET-NOTICE.md",
+        "repository": {
+          "name": "fernd4wg/kicad-packages3D",
+          "url": "https://github.com/fernd4wg/kicad-packages3D",
+          "revision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+          "path": "Connector_USB.3dshapes/USB_C_Receptacle_Amphenol_12401610E4-2A.step"
+        },
+        "dataset": {
+          "id": "codepawl/kicad-3d-glb",
+          "url": "https://huggingface.co/datasets/codepawl/kicad-3d-glb",
+          "sourceRevision": "706ebf838bc436fbfd8ff19ad9da44e89574bc11",
+          "sourceFile": "Connector_USB.3dshapes/USB_C_Receptacle_Amphenol_12401610E4-2A.step"
+        }
+      },
+      "notes": "Real-scale visual reference only. Mass, electrical behavior, tolerances and thermal performance are not supplied or validated. CC-BY-SA-4.0; see the retained KiCad license and dataset notice.",
+      "visualOnly": true,
+      "sha256": "7a7af8239e09e38d82c5bdd43ab5583885bd2d0d000dabc84d4db81d5ac1ec77"
+    },
+    {
+      "id": "asset-kicad-usb-c-gct-usb4085",
+      "name": "USB-C Receptacle — GCT USB4085",
+      "category": "electronics",
+      "family": "usb-connector",
+      "format": "glb",
+      "url": "/models/workshop/kicad-usb-c-gct-usb4085.glb",
+      "units": "mm",
+      "upAxis": "Y",
+      "dimensions": {
+        "x": 8.94,
+        "y": 5.56,
+        "z": 9.17
+      },
+      "bounds": {
+        "min": [
+          -4.47,
+          0,
+          -4.585
+        ],
+        "max": [
+          4.47,
+          5.56,
+          4.585
+        ]
+      },
+      "designation": "USB_C_Receptacle_GCT_USB4085",
+      "tags": [
+        "connector",
+        "kicad",
+        "codepawl/kicad-3d-glb"
+      ],
+      "description": "Compact USB-C receptacle reference model with real pin and shell geometry. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+      "source": {
+        "path": "KiCad/kicad-packages3D/Connector_USB.3dshapes/USB_C_Receptacle_GCT_USB4085.step",
+        "sha256": "82235f7275d07f720e3c050f781397f4bef47fdc7e15dd507d68ccba861f1a35",
+        "license": "CC-BY-SA-4.0",
+        "licenseFile": "licenses/kicad-LICENSE.md",
+        "attributionFile": "licenses/kicad-DATASET-NOTICE.md",
+        "repository": {
+          "name": "fernd4wg/kicad-packages3D",
+          "url": "https://github.com/fernd4wg/kicad-packages3D",
+          "revision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+          "path": "Connector_USB.3dshapes/USB_C_Receptacle_GCT_USB4085.step"
+        },
+        "dataset": {
+          "id": "codepawl/kicad-3d-glb",
+          "url": "https://huggingface.co/datasets/codepawl/kicad-3d-glb",
+          "sourceRevision": "706ebf838bc436fbfd8ff19ad9da44e89574bc11",
+          "sourceFile": "Connector_USB.3dshapes/USB_C_Receptacle_GCT_USB4085.step"
+        }
+      },
+      "notes": "Real-scale visual reference only. Mass, electrical behavior, tolerances and thermal performance are not supplied or validated. CC-BY-SA-4.0; see the retained KiCad license and dataset notice.",
+      "visualOnly": true,
+      "sha256": "934309c8bfb7c4c6af8f415067e4a0126aac67e2c4b15352037080fa50c05f2d"
+    },
+    {
+      "id": "asset-kicad-usb-a-molex-67643",
+      "name": "USB-A Receptacle — Molex 67643",
+      "category": "electronics",
+      "family": "usb-connector",
+      "format": "glb",
+      "url": "/models/workshop/kicad-usb-a-molex-67643.glb",
+      "units": "mm",
+      "upAxis": "Y",
+      "dimensions": {
+        "x": 16.099889,
+        "y": 11.526418,
+        "z": 15.26
+      },
+      "bounds": {
+        "min": [
+          -8.049945,
+          0,
+          -7.63
+        ],
+        "max": [
+          8.049945,
+          11.526418,
+          7.63
+        ]
+      },
+      "designation": "USB_A_Molex_67643_Horizontal",
+      "tags": [
+        "connector",
+        "kicad",
+        "codepawl/kicad-3d-glb"
+      ],
+      "description": "Horizontal USB-A receptacle for through-hole board layouts. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+      "source": {
+        "path": "KiCad/kicad-packages3D/Connector_USB.3dshapes/USB_A_Molex_67643_Horizontal.step",
+        "sha256": "d6a1e21b2a1b509fd4f36058bf01036c7a296c391e19486566ce10fe78907800",
+        "license": "CC-BY-SA-4.0",
+        "licenseFile": "licenses/kicad-LICENSE.md",
+        "attributionFile": "licenses/kicad-DATASET-NOTICE.md",
+        "repository": {
+          "name": "fernd4wg/kicad-packages3D",
+          "url": "https://github.com/fernd4wg/kicad-packages3D",
+          "revision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+          "path": "Connector_USB.3dshapes/USB_A_Molex_67643_Horizontal.step"
+        },
+        "dataset": {
+          "id": "codepawl/kicad-3d-glb",
+          "url": "https://huggingface.co/datasets/codepawl/kicad-3d-glb",
+          "sourceRevision": "706ebf838bc436fbfd8ff19ad9da44e89574bc11",
+          "sourceFile": "Connector_USB.3dshapes/USB_A_Molex_67643_Horizontal.step"
+        }
+      },
+      "notes": "Real-scale visual reference only. Mass, electrical behavior, tolerances and thermal performance are not supplied or validated. CC-BY-SA-4.0; see the retained KiCad license and dataset notice.",
+      "visualOnly": true,
+      "sha256": "b8e9ed4304ca455efe75f8fcb46661869dbd37bc37dc113ec1d335555aed5763"
+    },
+    {
+      "id": "asset-kicad-usb-micro-b-molex-47346",
+      "name": "USB Micro-B — Molex 47346-0001",
+      "category": "electronics",
+      "family": "usb-connector",
+      "format": "glb",
+      "url": "/models/workshop/kicad-usb-micro-b-molex-47346.glb",
+      "units": "mm",
+      "upAxis": "Y",
+      "dimensions": {
+        "x": 7.977076,
+        "y": 2.936579,
+        "z": 5.417505
+      },
+      "bounds": {
+        "min": [
+          -3.988538,
+          0,
+          -2.708752
+        ],
+        "max": [
+          3.988538,
+          2.936579,
+          2.708752
+        ]
+      },
+      "designation": "USB_Micro-B_Molex_47346-0001",
+      "tags": [
+        "connector",
+        "kicad",
+        "codepawl/kicad-3d-glb"
+      ],
+      "description": "Micro-USB receptacle with shell, latch and five signal contacts. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+      "source": {
+        "path": "KiCad/kicad-packages3D/Connector_USB.3dshapes/USB_Micro-B_Molex_47346-0001.step",
+        "sha256": "34a2947897a95d7d5cd3bb1565629b0a916d49cf19a0b7f5ea652fc235f4250c",
+        "license": "CC-BY-SA-4.0",
+        "licenseFile": "licenses/kicad-LICENSE.md",
+        "attributionFile": "licenses/kicad-DATASET-NOTICE.md",
+        "repository": {
+          "name": "fernd4wg/kicad-packages3D",
+          "url": "https://github.com/fernd4wg/kicad-packages3D",
+          "revision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+          "path": "Connector_USB.3dshapes/USB_Micro-B_Molex_47346-0001.step"
+        },
+        "dataset": {
+          "id": "codepawl/kicad-3d-glb",
+          "url": "https://huggingface.co/datasets/codepawl/kicad-3d-glb",
+          "sourceRevision": "706ebf838bc436fbfd8ff19ad9da44e89574bc11",
+          "sourceFile": "Connector_USB.3dshapes/USB_Micro-B_Molex_47346-0001.step"
+        }
+      },
+      "notes": "Real-scale visual reference only. Mass, electrical behavior, tolerances and thermal performance are not supplied or validated. CC-BY-SA-4.0; see the retained KiCad license and dataset notice.",
+      "visualOnly": true,
+      "sha256": "c2698c157aaf808fa3ee9fbd9ad2e2bfa62ebd4b1f76749cc4b3cc9568491218"
+    },
+    {
+      "id": "asset-kicad-usb-mini-b-lumberg-2486",
+      "name": "USB Mini-B — Lumberg 2486 01",
+      "category": "electronics",
+      "family": "usb-connector",
+      "format": "glb",
+      "url": "/models/workshop/kicad-usb-mini-b-lumberg-2486.glb",
+      "units": "mm",
+      "upAxis": "Y",
+      "dimensions": {
+        "x": 9.9,
+        "y": 4.995794,
+        "z": 9.2
+      },
+      "bounds": {
+        "min": [
+          -4.95,
+          0,
+          -4.6
+        ],
+        "max": [
+          4.95,
+          4.995794,
+          4.6
+        ]
+      },
+      "designation": "USB_Mini-B_Lumberg_2486_01_Horizontal",
+      "tags": [
+        "connector",
+        "kicad",
+        "codepawl/kicad-3d-glb"
+      ],
+      "description": "Horizontal Mini-USB receptacle reference model. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+      "source": {
+        "path": "KiCad/kicad-packages3D/Connector_USB.3dshapes/USB_Mini-B_Lumberg_2486_01_Horizontal.step",
+        "sha256": "9cfd9e8e3e948bf190a5da0c444ebee7f1fc3a7b26bb48717e836634edc30151",
+        "license": "CC-BY-SA-4.0",
+        "licenseFile": "licenses/kicad-LICENSE.md",
+        "attributionFile": "licenses/kicad-DATASET-NOTICE.md",
+        "repository": {
+          "name": "fernd4wg/kicad-packages3D",
+          "url": "https://github.com/fernd4wg/kicad-packages3D",
+          "revision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+          "path": "Connector_USB.3dshapes/USB_Mini-B_Lumberg_2486_01_Horizontal.step"
+        },
+        "dataset": {
+          "id": "codepawl/kicad-3d-glb",
+          "url": "https://huggingface.co/datasets/codepawl/kicad-3d-glb",
+          "sourceRevision": "706ebf838bc436fbfd8ff19ad9da44e89574bc11",
+          "sourceFile": "Connector_USB.3dshapes/USB_Mini-B_Lumberg_2486_01_Horizontal.step"
+        }
+      },
+      "notes": "Real-scale visual reference only. Mass, electrical behavior, tolerances and thermal performance are not supplied or validated. CC-BY-SA-4.0; see the retained KiCad license and dataset notice.",
+      "visualOnly": true,
+      "sha256": "d8eaa54130cc586e331cdcc7727c4655d30035d946191f53ab7d3da8a774339a"
+    },
+    {
+      "id": "asset-kicad-rj45-molex-9346520x",
+      "name": "RJ45 Jack — Molex 9346520x",
+      "category": "electronics",
+      "family": "board-connector",
+      "format": "glb",
+      "url": "/models/workshop/kicad-rj45-molex-9346520x.glb",
+      "units": "mm",
+      "upAxis": "Y",
+      "dimensions": {
+        "x": 16.23,
+        "y": 17.4,
+        "z": 25.4
+      },
+      "bounds": {
+        "min": [
+          -8.115,
+          0,
+          -12.7
+        ],
+        "max": [
+          8.115,
+          17.4,
+          12.7
+        ]
+      },
+      "designation": "RJ45_Molex_9346520x_Horizontal",
+      "tags": [
+        "connector",
+        "kicad",
+        "codepawl/kicad-3d-glb"
+      ],
+      "description": "Horizontal shielded RJ45 Ethernet jack with through-hole pins. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+      "source": {
+        "path": "KiCad/kicad-packages3D/Connector_RJ.3dshapes/RJ45_Molex_9346520x_Horizontal.step",
+        "sha256": "5fd7305e1361e7e2d620a2822e501be146f77700beda403477bfd5b9447e1de5",
+        "license": "CC-BY-SA-4.0",
+        "licenseFile": "licenses/kicad-LICENSE.md",
+        "attributionFile": "licenses/kicad-DATASET-NOTICE.md",
+        "repository": {
+          "name": "fernd4wg/kicad-packages3D",
+          "url": "https://github.com/fernd4wg/kicad-packages3D",
+          "revision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+          "path": "Connector_RJ.3dshapes/RJ45_Molex_9346520x_Horizontal.step"
+        },
+        "dataset": {
+          "id": "codepawl/kicad-3d-glb",
+          "url": "https://huggingface.co/datasets/codepawl/kicad-3d-glb",
+          "sourceRevision": "706ebf838bc436fbfd8ff19ad9da44e89574bc11",
+          "sourceFile": "Connector_RJ.3dshapes/RJ45_Molex_9346520x_Horizontal.step"
+        }
+      },
+      "notes": "Real-scale visual reference only. Mass, electrical behavior, tolerances and thermal performance are not supplied or validated. CC-BY-SA-4.0; see the retained KiCad license and dataset notice.",
+      "visualOnly": true,
+      "sha256": "4d687645addb4782d72a7e362004cf85a1ff6895fcb8c22afdc2ef86a085999e"
+    },
+    {
+      "id": "asset-kicad-rj45-amphenol-rjhse538x",
+      "name": "RJ45 Jack — Amphenol RJHSE538X",
+      "category": "electronics",
+      "family": "board-connector",
+      "format": "glb",
+      "url": "/models/workshop/kicad-rj45-amphenol-rjhse538x.glb",
+      "units": "mm",
+      "upAxis": "Y",
+      "dimensions": {
+        "x": 16.51,
+        "y": 18.677735,
+        "z": 16.05
+      },
+      "bounds": {
+        "min": [
+          -8.255,
+          0,
+          -8.025
+        ],
+        "max": [
+          8.255,
+          18.677735,
+          8.025
+        ]
+      },
+      "designation": "RJ45_Amphenol_RJHSE538X",
+      "tags": [
+        "connector",
+        "kicad",
+        "codepawl/kicad-3d-glb"
+      ],
+      "description": "Side-entry Ethernet connector envelope for PCB assemblies. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+      "source": {
+        "path": "KiCad/kicad-packages3D/Connector_RJ.3dshapes/RJ45_Amphenol_RJHSE538X.step",
+        "sha256": "b807a51b5cc87d84177694b44f15ae2a461e51ef2685dc6f74e9e15ee1cd356a",
+        "license": "CC-BY-SA-4.0",
+        "licenseFile": "licenses/kicad-LICENSE.md",
+        "attributionFile": "licenses/kicad-DATASET-NOTICE.md",
+        "repository": {
+          "name": "fernd4wg/kicad-packages3D",
+          "url": "https://github.com/fernd4wg/kicad-packages3D",
+          "revision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+          "path": "Connector_RJ.3dshapes/RJ45_Amphenol_RJHSE538X.step"
+        },
+        "dataset": {
+          "id": "codepawl/kicad-3d-glb",
+          "url": "https://huggingface.co/datasets/codepawl/kicad-3d-glb",
+          "sourceRevision": "706ebf838bc436fbfd8ff19ad9da44e89574bc11",
+          "sourceFile": "Connector_RJ.3dshapes/RJ45_Amphenol_RJHSE538X.step"
+        }
+      },
+      "notes": "Real-scale visual reference only. Mass, electrical behavior, tolerances and thermal performance are not supplied or validated. CC-BY-SA-4.0; see the retained KiCad license and dataset notice.",
+      "visualOnly": true,
+      "sha256": "29d2db7325b6b9d4f97e05e1c86373a85903bd872e16bf2ddb4ba3ad7f6994d3"
+    },
+    {
+      "id": "asset-kicad-barrel-jack-horizontal",
+      "name": "Barrel Power Jack — Horizontal",
+      "category": "electronics",
+      "family": "board-connector",
+      "format": "glb",
+      "url": "/models/workshop/kicad-barrel-jack-horizontal.glb",
+      "units": "mm",
+      "upAxis": "Y",
+      "dimensions": {
+        "x": 14.2,
+        "y": 14.6,
+        "z": 9.3
+      },
+      "bounds": {
+        "min": [
+          -7.1,
+          0,
+          -4.65
+        ],
+        "max": [
+          7.1,
+          14.6,
+          4.65
+        ]
+      },
+      "designation": "BarrelJack_Horizontal",
+      "tags": [
+        "connector",
+        "kicad",
+        "codepawl/kicad-3d-glb"
+      ],
+      "description": "Generic horizontal DC barrel jack with mounting pins. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+      "source": {
+        "path": "KiCad/kicad-packages3D/Connector_BarrelJack.3dshapes/BarrelJack_Horizontal.step",
+        "sha256": "53f1b2714ed169b5e314b9b42cc9943303769e29e0debdfb4ef7a0e2c4f369dd",
+        "license": "CC-BY-SA-4.0",
+        "licenseFile": "licenses/kicad-LICENSE.md",
+        "attributionFile": "licenses/kicad-DATASET-NOTICE.md",
+        "repository": {
+          "name": "fernd4wg/kicad-packages3D",
+          "url": "https://github.com/fernd4wg/kicad-packages3D",
+          "revision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+          "path": "Connector_BarrelJack.3dshapes/BarrelJack_Horizontal.step"
+        },
+        "dataset": {
+          "id": "codepawl/kicad-3d-glb",
+          "url": "https://huggingface.co/datasets/codepawl/kicad-3d-glb",
+          "sourceRevision": "706ebf838bc436fbfd8ff19ad9da44e89574bc11",
+          "sourceFile": "Connector_BarrelJack.3dshapes/BarrelJack_Horizontal.step"
+        }
+      },
+      "notes": "Real-scale visual reference only. Mass, electrical behavior, tolerances and thermal performance are not supplied or validated. CC-BY-SA-4.0; see the retained KiCad license and dataset notice.",
+      "visualOnly": true,
+      "sha256": "ebfe1520984b57e98f67f75f83450463c67a30c27fe2b4f0d6679e1e43087f64"
+    },
+    {
+      "id": "asset-kicad-barrel-jack-cui-pj063ah",
+      "name": "Barrel Power Jack — CUI PJ-063AH",
+      "category": "electronics",
+      "family": "board-connector",
+      "format": "glb",
+      "url": "/models/workshop/kicad-barrel-jack-cui-pj063ah.glb",
+      "units": "mm",
+      "upAxis": "Y",
+      "dimensions": {
+        "x": 10,
+        "y": 12,
+        "z": 13
+      },
+      "bounds": {
+        "min": [
+          -5,
+          0,
+          -6.5
+        ],
+        "max": [
+          5,
+          12,
+          6.5
+        ]
+      },
+      "designation": "BarrelJack_CUI_PJ-063AH_Horizontal",
+      "tags": [
+        "connector",
+        "kicad",
+        "codepawl/kicad-3d-glb"
+      ],
+      "description": "Horizontal 2.1 mm DC power jack reference model. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+      "source": {
+        "path": "KiCad/kicad-packages3D/Connector_BarrelJack.3dshapes/BarrelJack_CUI_PJ-063AH_Horizontal.step",
+        "sha256": "b7ce6d1a3c3c351ebf2fe143053b8de575da2270a7d3a1b5d08eec4caad5d4df",
+        "license": "CC-BY-SA-4.0",
+        "licenseFile": "licenses/kicad-LICENSE.md",
+        "attributionFile": "licenses/kicad-DATASET-NOTICE.md",
+        "repository": {
+          "name": "fernd4wg/kicad-packages3D",
+          "url": "https://github.com/fernd4wg/kicad-packages3D",
+          "revision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+          "path": "Connector_BarrelJack.3dshapes/BarrelJack_CUI_PJ-063AH_Horizontal.step"
+        },
+        "dataset": {
+          "id": "codepawl/kicad-3d-glb",
+          "url": "https://huggingface.co/datasets/codepawl/kicad-3d-glb",
+          "sourceRevision": "706ebf838bc436fbfd8ff19ad9da44e89574bc11",
+          "sourceFile": "Connector_BarrelJack.3dshapes/BarrelJack_CUI_PJ-063AH_Horizontal.step"
+        }
+      },
+      "notes": "Real-scale visual reference only. Mass, electrical behavior, tolerances and thermal performance are not supplied or validated. CC-BY-SA-4.0; see the retained KiCad license and dataset notice.",
+      "visualOnly": true,
+      "sha256": "a0c0eb4391c9cf9763123ccfadf842e886cc0e4bbdcb14dbaf09e96dfdfef2ff"
+    },
+    {
+      "id": "asset-kicad-header-1x04-p254-v",
+      "name": "Pin Header — 1×4, 2.54 mm",
+      "category": "electronics",
+      "family": "board-connector",
+      "format": "glb",
+      "url": "/models/workshop/kicad-header-1x04-p254-v.glb",
+      "units": "mm",
+      "upAxis": "Y",
+      "dimensions": {
+        "x": 2.54,
+        "y": 11.54,
+        "z": 10.16
+      },
+      "bounds": {
+        "min": [
+          -1.27,
+          0,
+          -5.08
+        ],
+        "max": [
+          1.27,
+          11.54,
+          5.08
+        ]
+      },
+      "designation": "PinHeader_1x04_P2.54mm_Vertical",
+      "tags": [
+        "connector",
+        "kicad",
+        "codepawl/kicad-3d-glb"
+      ],
+      "description": "Four-position vertical through-hole header on a 2.54 mm pitch. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+      "source": {
+        "path": "KiCad/kicad-packages3D/Connector_PinHeader_2.54mm.3dshapes/PinHeader_1x04_P2.54mm_Vertical.step",
+        "sha256": "a74079b8d06bda78847623b39ee1855ffd1d9a8c1e896b349e4f1dc2056d44d9",
+        "license": "CC-BY-SA-4.0",
+        "licenseFile": "licenses/kicad-LICENSE.md",
+        "attributionFile": "licenses/kicad-DATASET-NOTICE.md",
+        "repository": {
+          "name": "fernd4wg/kicad-packages3D",
+          "url": "https://github.com/fernd4wg/kicad-packages3D",
+          "revision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+          "path": "Connector_PinHeader_2.54mm.3dshapes/PinHeader_1x04_P2.54mm_Vertical.step"
+        },
+        "dataset": {
+          "id": "codepawl/kicad-3d-glb",
+          "url": "https://huggingface.co/datasets/codepawl/kicad-3d-glb",
+          "sourceRevision": "706ebf838bc436fbfd8ff19ad9da44e89574bc11",
+          "sourceFile": "Connector_PinHeader_2.54mm.3dshapes/PinHeader_1x04_P2.54mm_Vertical.step"
+        }
+      },
+      "notes": "Real-scale visual reference only. Mass, electrical behavior, tolerances and thermal performance are not supplied or validated. CC-BY-SA-4.0; see the retained KiCad license and dataset notice.",
+      "visualOnly": true,
+      "sha256": "84b8cc124bba6d487ce7c2388853ef25e29ba685db5a31b91f6f149b7e6a047d"
+    },
+    {
+      "id": "asset-kicad-header-1x08-p254-v",
+      "name": "Pin Header — 1×8, 2.54 mm",
+      "category": "electronics",
+      "family": "board-connector",
+      "format": "glb",
+      "url": "/models/workshop/kicad-header-1x08-p254-v.glb",
+      "units": "mm",
+      "upAxis": "Y",
+      "dimensions": {
+        "x": 2.54,
+        "y": 11.54,
+        "z": 20.319999
+      },
+      "bounds": {
+        "min": [
+          -1.27,
+          0,
+          -10.16
+        ],
+        "max": [
+          1.27,
+          11.54,
+          10.16
+        ]
+      },
+      "designation": "PinHeader_1x08_P2.54mm_Vertical",
+      "tags": [
+        "connector",
+        "kicad",
+        "codepawl/kicad-3d-glb"
+      ],
+      "description": "Eight-position vertical through-hole header for prototyping and I/O. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+      "source": {
+        "path": "KiCad/kicad-packages3D/Connector_PinHeader_2.54mm.3dshapes/PinHeader_1x08_P2.54mm_Vertical.step",
+        "sha256": "081e2b47a2d73a4502efc64d77b9002c9a28047b5776a46043c3d9ca37bac9e1",
+        "license": "CC-BY-SA-4.0",
+        "licenseFile": "licenses/kicad-LICENSE.md",
+        "attributionFile": "licenses/kicad-DATASET-NOTICE.md",
+        "repository": {
+          "name": "fernd4wg/kicad-packages3D",
+          "url": "https://github.com/fernd4wg/kicad-packages3D",
+          "revision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+          "path": "Connector_PinHeader_2.54mm.3dshapes/PinHeader_1x08_P2.54mm_Vertical.step"
+        },
+        "dataset": {
+          "id": "codepawl/kicad-3d-glb",
+          "url": "https://huggingface.co/datasets/codepawl/kicad-3d-glb",
+          "sourceRevision": "706ebf838bc436fbfd8ff19ad9da44e89574bc11",
+          "sourceFile": "Connector_PinHeader_2.54mm.3dshapes/PinHeader_1x08_P2.54mm_Vertical.step"
+        }
+      },
+      "notes": "Real-scale visual reference only. Mass, electrical behavior, tolerances and thermal performance are not supplied or validated. CC-BY-SA-4.0; see the retained KiCad license and dataset notice.",
+      "visualOnly": true,
+      "sha256": "a62468948580270a7c8e95707cb536ab9e2303bed70519db2b17dd49ff1fcd90"
+    },
+    {
+      "id": "asset-kicad-header-2x05-p254-v",
+      "name": "Pin Header — 2×5, 2.54 mm",
+      "category": "electronics",
+      "family": "board-connector",
+      "format": "glb",
+      "url": "/models/workshop/kicad-header-2x05-p254-v.glb",
+      "units": "mm",
+      "upAxis": "Y",
+      "dimensions": {
+        "x": 5.08,
+        "y": 11.54,
+        "z": 12.7
+      },
+      "bounds": {
+        "min": [
+          -2.54,
+          0,
+          -6.35
+        ],
+        "max": [
+          2.54,
+          11.54,
+          6.35
+        ]
+      },
+      "designation": "PinHeader_2x05_P2.54mm_Vertical",
+      "tags": [
+        "connector",
+        "kicad",
+        "codepawl/kicad-3d-glb"
+      ],
+      "description": "Ten-position dual-row programming and debug header. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+      "source": {
+        "path": "KiCad/kicad-packages3D/Connector_PinHeader_2.54mm.3dshapes/PinHeader_2x05_P2.54mm_Vertical.step",
+        "sha256": "cd99322b0ccc253157acbe9c5c672ce9b37dbcd4d59fb001240a93110052cdce",
+        "license": "CC-BY-SA-4.0",
+        "licenseFile": "licenses/kicad-LICENSE.md",
+        "attributionFile": "licenses/kicad-DATASET-NOTICE.md",
+        "repository": {
+          "name": "fernd4wg/kicad-packages3D",
+          "url": "https://github.com/fernd4wg/kicad-packages3D",
+          "revision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+          "path": "Connector_PinHeader_2.54mm.3dshapes/PinHeader_2x05_P2.54mm_Vertical.step"
+        },
+        "dataset": {
+          "id": "codepawl/kicad-3d-glb",
+          "url": "https://huggingface.co/datasets/codepawl/kicad-3d-glb",
+          "sourceRevision": "706ebf838bc436fbfd8ff19ad9da44e89574bc11",
+          "sourceFile": "Connector_PinHeader_2.54mm.3dshapes/PinHeader_2x05_P2.54mm_Vertical.step"
+        }
+      },
+      "notes": "Real-scale visual reference only. Mass, electrical behavior, tolerances and thermal performance are not supplied or validated. CC-BY-SA-4.0; see the retained KiCad license and dataset notice.",
+      "visualOnly": true,
+      "sha256": "0bafff457d83f16e6dcae209974a87c01d52c06043fff3da84e18a89f57ca349"
+    },
+    {
+      "id": "asset-kicad-dvi-d-molex-74320",
+      "name": "DVI-D Connector — Molex 74320-4004",
+      "category": "electronics",
+      "family": "video-connector",
+      "format": "glb",
+      "url": "/models/workshop/kicad-dvi-d-molex-74320.glb",
+      "units": "mm",
+      "upAxis": "Y",
+      "dimensions": {
+        "x": 36.830001,
+        "y": 12.25,
+        "z": 18.029999
+      },
+      "bounds": {
+        "min": [
+          -18.415,
+          0,
+          -9.015
+        ],
+        "max": [
+          18.415,
+          12.25,
+          9.015
+        ]
+      },
+      "designation": "DVI-D_Molex_74320-4004_Horizontal",
+      "tags": [
+        "connector",
+        "kicad",
+        "codepawl/kicad-3d-glb"
+      ],
+      "description": "Horizontal DVI-D receptacle with shell and contact geometry. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+      "source": {
+        "path": "KiCad/kicad-packages3D/Connector_Video.3dshapes/DVI-D_Molex_74320-4004_Horizontal.step",
+        "sha256": "73024a1b653696a41c875af7250045dc134d12f5815a2eac6ef22ff62734bdbb",
+        "license": "CC-BY-SA-4.0",
+        "licenseFile": "licenses/kicad-LICENSE.md",
+        "attributionFile": "licenses/kicad-DATASET-NOTICE.md",
+        "repository": {
+          "name": "fernd4wg/kicad-packages3D",
+          "url": "https://github.com/fernd4wg/kicad-packages3D",
+          "revision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+          "path": "Connector_Video.3dshapes/DVI-D_Molex_74320-4004_Horizontal.step"
+        },
+        "dataset": {
+          "id": "codepawl/kicad-3d-glb",
+          "url": "https://huggingface.co/datasets/codepawl/kicad-3d-glb",
+          "sourceRevision": "706ebf838bc436fbfd8ff19ad9da44e89574bc11",
+          "sourceFile": "Connector_Video.3dshapes/DVI-D_Molex_74320-4004_Horizontal.step"
+        }
+      },
+      "notes": "Real-scale visual reference only. Mass, electrical behavior, tolerances and thermal performance are not supplied or validated. CC-BY-SA-4.0; see the retained KiCad license and dataset notice.",
+      "visualOnly": true,
+      "sha256": "34b7b4f6b455d5a504c0a8ad957ee29ff1ffd4e4d407ba6298ba5acef94813fb"
+    },
+    {
+      "id": "asset-kicad-hdmi-a-molex-208658",
+      "name": "HDMI-A Connector — Molex 208658-1001",
+      "category": "electronics",
+      "family": "video-connector",
+      "format": "glb",
+      "url": "/models/workshop/kicad-hdmi-a-molex-208658.glb",
+      "units": "mm",
+      "upAxis": "Y",
+      "dimensions": {
+        "x": 12.15,
+        "y": 8.39,
+        "z": 15
+      },
+      "bounds": {
+        "min": [
+          -6.075,
+          0,
+          -7.5
+        ],
+        "max": [
+          6.075,
+          8.39,
+          7.5
+        ]
+      },
+      "designation": "HDMI_A_Molex_208658-1001_Horizontal",
+      "tags": [
+        "connector",
+        "kicad",
+        "codepawl/kicad-3d-glb"
+      ],
+      "description": "Horizontal HDMI-A receptacle for high-density board layouts. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+      "source": {
+        "path": "KiCad/kicad-packages3D/Connector_Video.3dshapes/HDMI_A_Molex_208658-1001_Horizontal.step",
+        "sha256": "89afa59df748c438f18ce50636f818cf9e5efc61f80c172aa16b3c99f0f09225",
+        "license": "CC-BY-SA-4.0",
+        "licenseFile": "licenses/kicad-LICENSE.md",
+        "attributionFile": "licenses/kicad-DATASET-NOTICE.md",
+        "repository": {
+          "name": "fernd4wg/kicad-packages3D",
+          "url": "https://github.com/fernd4wg/kicad-packages3D",
+          "revision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+          "path": "Connector_Video.3dshapes/HDMI_A_Molex_208658-1001_Horizontal.step"
+        },
+        "dataset": {
+          "id": "codepawl/kicad-3d-glb",
+          "url": "https://huggingface.co/datasets/codepawl/kicad-3d-glb",
+          "sourceRevision": "706ebf838bc436fbfd8ff19ad9da44e89574bc11",
+          "sourceFile": "Connector_Video.3dshapes/HDMI_A_Molex_208658-1001_Horizontal.step"
+        }
+      },
+      "notes": "Real-scale visual reference only. Mass, electrical behavior, tolerances and thermal performance are not supplied or validated. CC-BY-SA-4.0; see the retained KiCad license and dataset notice.",
+      "visualOnly": true,
+      "sha256": "e6b3c864cfd4e9b895b7ca492270157f1834aa9d4b41c2b54962a798243e71e5"
+    },
+    {
+      "id": "asset-kicad-dip16-w762",
+      "name": "IC Package — DIP-16, 7.62 mm",
+      "category": "electronics",
+      "family": "ic-package",
+      "format": "glb",
+      "url": "/models/workshop/kicad-dip16-w762.glb",
+      "units": "mm",
+      "upAxis": "Y",
+      "dimensions": {
+        "x": 7.874,
+        "y": 6.98,
+        "z": 19.177
+      },
+      "bounds": {
+        "min": [
+          -3.937,
+          0,
+          -9.5885
+        ],
+        "max": [
+          3.937,
+          6.98,
+          9.5885
+        ]
+      },
+      "designation": "DIP-16_W7.62mm",
+      "tags": [
+        "ic-package",
+        "kicad",
+        "codepawl/kicad-3d-glb"
+      ],
+      "description": "Sixteen-pin through-hole dual-inline package with formed leads. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+      "source": {
+        "path": "KiCad/kicad-packages3D/Package_DIP.3dshapes/DIP-16_W7.62mm.step",
+        "sha256": "17a30b1f0ab3fd5384a1231e3c63c394888d5b952c542a8c189e023ed3467464",
+        "license": "CC-BY-SA-4.0",
+        "licenseFile": "licenses/kicad-LICENSE.md",
+        "attributionFile": "licenses/kicad-DATASET-NOTICE.md",
+        "repository": {
+          "name": "fernd4wg/kicad-packages3D",
+          "url": "https://github.com/fernd4wg/kicad-packages3D",
+          "revision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+          "path": "Package_DIP.3dshapes/DIP-16_W7.62mm.step"
+        },
+        "dataset": {
+          "id": "codepawl/kicad-3d-glb",
+          "url": "https://huggingface.co/datasets/codepawl/kicad-3d-glb",
+          "sourceRevision": "706ebf838bc436fbfd8ff19ad9da44e89574bc11",
+          "sourceFile": "Package_DIP.3dshapes/DIP-16_W7.62mm.step"
+        }
+      },
+      "notes": "Real-scale visual reference only. Mass, electrical behavior, tolerances and thermal performance are not supplied or validated. CC-BY-SA-4.0; see the retained KiCad license and dataset notice.",
+      "visualOnly": true,
+      "sha256": "a5a91839ee2055ea1a0a6f266d34ac3b3f5847ee4526a444602a4237c7972b8e"
+    },
+    {
+      "id": "asset-kicad-dip8-w762",
+      "name": "IC Package — DIP-8, 7.62 mm",
+      "category": "electronics",
+      "family": "ic-package",
+      "format": "glb",
+      "url": "/models/workshop/kicad-dip8-w762.glb",
+      "units": "mm",
+      "upAxis": "Y",
+      "dimensions": {
+        "x": 7.874,
+        "y": 6.98,
+        "z": 9.27
+      },
+      "bounds": {
+        "min": [
+          -3.937,
+          0,
+          -4.635
+        ],
+        "max": [
+          3.937,
+          6.98,
+          4.635
+        ]
+      },
+      "designation": "DIP-8_W7.62mm",
+      "tags": [
+        "ic-package",
+        "kicad",
+        "codepawl/kicad-3d-glb"
+      ],
+      "description": "Eight-pin through-hole dual-inline package reference mesh. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+      "source": {
+        "path": "KiCad/kicad-packages3D/Package_DIP.3dshapes/DIP-8_W7.62mm.step",
+        "sha256": "4a377a56a8d9e9c0b86c095ef9ecc1869ac19e7f5069a3247b294250bf4f235d",
+        "license": "CC-BY-SA-4.0",
+        "licenseFile": "licenses/kicad-LICENSE.md",
+        "attributionFile": "licenses/kicad-DATASET-NOTICE.md",
+        "repository": {
+          "name": "fernd4wg/kicad-packages3D",
+          "url": "https://github.com/fernd4wg/kicad-packages3D",
+          "revision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+          "path": "Package_DIP.3dshapes/DIP-8_W7.62mm.step"
+        },
+        "dataset": {
+          "id": "codepawl/kicad-3d-glb",
+          "url": "https://huggingface.co/datasets/codepawl/kicad-3d-glb",
+          "sourceRevision": "706ebf838bc436fbfd8ff19ad9da44e89574bc11",
+          "sourceFile": "Package_DIP.3dshapes/DIP-8_W7.62mm.step"
+        }
+      },
+      "notes": "Real-scale visual reference only. Mass, electrical behavior, tolerances and thermal performance are not supplied or validated. CC-BY-SA-4.0; see the retained KiCad license and dataset notice.",
+      "visualOnly": true,
+      "sha256": "4e6b04563d13885abb294a6ea6642892b8b49f334c02c5fd32ae0c38cfc6fe9c"
+    },
+    {
+      "id": "asset-kicad-soic8-p127",
+      "name": "IC Package — SOIC-8, 1.27 mm",
+      "category": "electronics",
+      "family": "ic-package",
+      "format": "glb",
+      "url": "/models/workshop/kicad-soic8-p127.glb",
+      "units": "mm",
+      "upAxis": "Y",
+      "dimensions": {
+        "x": 6,
+        "y": 1.75,
+        "z": 4.9
+      },
+      "bounds": {
+        "min": [
+          -3,
+          0,
+          -2.45
+        ],
+        "max": [
+          3,
+          1.75,
+          2.45
+        ]
+      },
+      "designation": "SOIC-8_3.9x4.9mm_P1.27mm",
+      "tags": [
+        "ic-package",
+        "kicad",
+        "codepawl/kicad-3d-glb"
+      ],
+      "description": "Eight-lead small-outline package with gull-wing terminations. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+      "source": {
+        "path": "KiCad/kicad-packages3D/Package_SO.3dshapes/SOIC-8_3.9x4.9mm_P1.27mm.step",
+        "sha256": "07f46cff378d30e6c27dfd5a03092c795323f86d91c71fc7e743f4f418dc553a",
+        "license": "CC-BY-SA-4.0",
+        "licenseFile": "licenses/kicad-LICENSE.md",
+        "attributionFile": "licenses/kicad-DATASET-NOTICE.md",
+        "repository": {
+          "name": "fernd4wg/kicad-packages3D",
+          "url": "https://github.com/fernd4wg/kicad-packages3D",
+          "revision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+          "path": "Package_SO.3dshapes/SOIC-8_3.9x4.9mm_P1.27mm.step"
+        },
+        "dataset": {
+          "id": "codepawl/kicad-3d-glb",
+          "url": "https://huggingface.co/datasets/codepawl/kicad-3d-glb",
+          "sourceRevision": "706ebf838bc436fbfd8ff19ad9da44e89574bc11",
+          "sourceFile": "Package_SO.3dshapes/SOIC-8_3.9x4.9mm_P1.27mm.step"
+        }
+      },
+      "notes": "Real-scale visual reference only. Mass, electrical behavior, tolerances and thermal performance are not supplied or validated. CC-BY-SA-4.0; see the retained KiCad license and dataset notice.",
+      "visualOnly": true,
+      "sha256": "8c1d73b4173de36ddd6e63bedd0e13d62e575100ecda093d75521f13bd311185"
+    },
+    {
+      "id": "asset-kicad-tssop8-p065",
+      "name": "IC Package — TSSOP-8, 0.65 mm",
+      "category": "electronics",
+      "family": "ic-package",
+      "format": "glb",
+      "url": "/models/workshop/kicad-tssop8-p065.glb",
+      "units": "mm",
+      "upAxis": "Y",
+      "dimensions": {
+        "x": 4.9,
+        "y": 1.1,
+        "z": 3
+      },
+      "bounds": {
+        "min": [
+          -2.45,
+          0,
+          -1.5
+        ],
+        "max": [
+          2.45,
+          1.1,
+          1.5
+        ]
+      },
+      "designation": "TSSOP-8_3x3mm_P0.65mm",
+      "tags": [
+        "ic-package",
+        "kicad",
+        "codepawl/kicad-3d-glb"
+      ],
+      "description": "Thin small-outline package for compact controller and driver ICs. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+      "source": {
+        "path": "KiCad/kicad-packages3D/Package_SO.3dshapes/TSSOP-8_3x3mm_P0.65mm.step",
+        "sha256": "cf28a51742b2e31065e201d1b313207140cbfb49062efd938788f7a310d02738",
+        "license": "CC-BY-SA-4.0",
+        "licenseFile": "licenses/kicad-LICENSE.md",
+        "attributionFile": "licenses/kicad-DATASET-NOTICE.md",
+        "repository": {
+          "name": "fernd4wg/kicad-packages3D",
+          "url": "https://github.com/fernd4wg/kicad-packages3D",
+          "revision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+          "path": "Package_SO.3dshapes/TSSOP-8_3x3mm_P0.65mm.step"
+        },
+        "dataset": {
+          "id": "codepawl/kicad-3d-glb",
+          "url": "https://huggingface.co/datasets/codepawl/kicad-3d-glb",
+          "sourceRevision": "706ebf838bc436fbfd8ff19ad9da44e89574bc11",
+          "sourceFile": "Package_SO.3dshapes/TSSOP-8_3x3mm_P0.65mm.step"
+        }
+      },
+      "notes": "Real-scale visual reference only. Mass, electrical behavior, tolerances and thermal performance are not supplied or validated. CC-BY-SA-4.0; see the retained KiCad license and dataset notice.",
+      "visualOnly": true,
+      "sha256": "7b03ace93cf2704412f2742cb9f0a25a8d4435d56faa66ad21bf09b214c6a2bc"
+    },
+    {
+      "id": "asset-kicad-lqfp32-p080",
+      "name": "IC Package — LQFP-32, 7×7 mm",
+      "category": "electronics",
+      "family": "ic-package",
+      "format": "glb",
+      "url": "/models/workshop/kicad-lqfp32-p080.glb",
+      "units": "mm",
+      "upAxis": "Y",
+      "dimensions": {
+        "x": 9,
+        "y": 1.5,
+        "z": 9
+      },
+      "bounds": {
+        "min": [
+          -4.5,
+          0,
+          -4.5
+        ],
+        "max": [
+          4.5,
+          1.5,
+          4.5
+        ]
+      },
+      "designation": "LQFP-32_7x7mm_P0.8mm",
+      "tags": [
+        "ic-package",
+        "kicad",
+        "codepawl/kicad-3d-glb"
+      ],
+      "description": "Thirty-two-pin low-profile quad flat package on a 0.8 mm pitch. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+      "source": {
+        "path": "KiCad/kicad-packages3D/Package_QFP.3dshapes/LQFP-32_7x7mm_P0.8mm.step",
+        "sha256": "be0e412f1c66fee70039b0e109e0cc7c823161dda97593718afa97569bc61ce3",
+        "license": "CC-BY-SA-4.0",
+        "licenseFile": "licenses/kicad-LICENSE.md",
+        "attributionFile": "licenses/kicad-DATASET-NOTICE.md",
+        "repository": {
+          "name": "fernd4wg/kicad-packages3D",
+          "url": "https://github.com/fernd4wg/kicad-packages3D",
+          "revision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+          "path": "Package_QFP.3dshapes/LQFP-32_7x7mm_P0.8mm.step"
+        },
+        "dataset": {
+          "id": "codepawl/kicad-3d-glb",
+          "url": "https://huggingface.co/datasets/codepawl/kicad-3d-glb",
+          "sourceRevision": "706ebf838bc436fbfd8ff19ad9da44e89574bc11",
+          "sourceFile": "Package_QFP.3dshapes/LQFP-32_7x7mm_P0.8mm.step"
+        }
+      },
+      "notes": "Real-scale visual reference only. Mass, electrical behavior, tolerances and thermal performance are not supplied or validated. CC-BY-SA-4.0; see the retained KiCad license and dataset notice.",
+      "visualOnly": true,
+      "sha256": "b316d6065a6cf33638dfa943930b7dd665c81dcd05733992ebbbaca8510e4d3c"
+    },
+    {
+      "id": "asset-kicad-lqfp48-p050",
+      "name": "IC Package — LQFP-48, 7×7 mm",
+      "category": "electronics",
+      "family": "ic-package",
+      "format": "glb",
+      "url": "/models/workshop/kicad-lqfp48-p050.glb",
+      "units": "mm",
+      "upAxis": "Y",
+      "dimensions": {
+        "x": 9,
+        "y": 1.5,
+        "z": 9
+      },
+      "bounds": {
+        "min": [
+          -4.5,
+          0,
+          -4.5
+        ],
+        "max": [
+          4.5,
+          1.5,
+          4.5
+        ]
+      },
+      "designation": "LQFP-48_7x7mm_P0.5mm",
+      "tags": [
+        "ic-package",
+        "kicad",
+        "codepawl/kicad-3d-glb"
+      ],
+      "description": "Forty-eight-pin quad flat package for microcontrollers and peripherals. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+      "source": {
+        "path": "KiCad/kicad-packages3D/Package_QFP.3dshapes/LQFP-48_7x7mm_P0.5mm.step",
+        "sha256": "9dea352d93177c2904afd7d7b68ea8855ce1ab691f69f8b3e13655600514b6bf",
+        "license": "CC-BY-SA-4.0",
+        "licenseFile": "licenses/kicad-LICENSE.md",
+        "attributionFile": "licenses/kicad-DATASET-NOTICE.md",
+        "repository": {
+          "name": "fernd4wg/kicad-packages3D",
+          "url": "https://github.com/fernd4wg/kicad-packages3D",
+          "revision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+          "path": "Package_QFP.3dshapes/LQFP-48_7x7mm_P0.5mm.step"
+        },
+        "dataset": {
+          "id": "codepawl/kicad-3d-glb",
+          "url": "https://huggingface.co/datasets/codepawl/kicad-3d-glb",
+          "sourceRevision": "706ebf838bc436fbfd8ff19ad9da44e89574bc11",
+          "sourceFile": "Package_QFP.3dshapes/LQFP-48_7x7mm_P0.5mm.step"
+        }
+      },
+      "notes": "Real-scale visual reference only. Mass, electrical behavior, tolerances and thermal performance are not supplied or validated. CC-BY-SA-4.0; see the retained KiCad license and dataset notice.",
+      "visualOnly": true,
+      "sha256": "ccea73ddaeda13698107f1c67f6e977e5db0578ae8846e079dbe22aaf70bfa8f"
+    },
+    {
+      "id": "asset-kicad-lqfp176-p040",
+      "name": "IC Package — LQFP-176, 20×20 mm",
+      "category": "electronics",
+      "family": "ic-package",
+      "format": "glb",
+      "url": "/models/workshop/kicad-lqfp176-p040.glb",
+      "units": "mm",
+      "upAxis": "Y",
+      "dimensions": {
+        "x": 22,
+        "y": 1.5,
+        "z": 22
+      },
+      "bounds": {
+        "min": [
+          -11,
+          0,
+          -11
+        ],
+        "max": [
+          11,
+          1.5,
+          11
+        ]
+      },
+      "designation": "LQFP-176_20x20mm_P0.4mm",
+      "tags": [
+        "ic-package",
+        "kicad",
+        "codepawl/kicad-3d-glb"
+      ],
+      "description": "High-pin-count processor package with 0.4 mm lead pitch. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+      "source": {
+        "path": "KiCad/kicad-packages3D/Package_QFP.3dshapes/LQFP-176_20x20mm_P0.4mm.step",
+        "sha256": "35c4fd389a15e78d2a8209527b8b38aad9cf1f8ad212058be6fef6981a181fc5",
+        "license": "CC-BY-SA-4.0",
+        "licenseFile": "licenses/kicad-LICENSE.md",
+        "attributionFile": "licenses/kicad-DATASET-NOTICE.md",
+        "repository": {
+          "name": "fernd4wg/kicad-packages3D",
+          "url": "https://github.com/fernd4wg/kicad-packages3D",
+          "revision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+          "path": "Package_QFP.3dshapes/LQFP-176_20x20mm_P0.4mm.step"
+        },
+        "dataset": {
+          "id": "codepawl/kicad-3d-glb",
+          "url": "https://huggingface.co/datasets/codepawl/kicad-3d-glb",
+          "sourceRevision": "706ebf838bc436fbfd8ff19ad9da44e89574bc11",
+          "sourceFile": "Package_QFP.3dshapes/LQFP-176_20x20mm_P0.4mm.step"
+        }
+      },
+      "notes": "Real-scale visual reference only. Mass, electrical behavior, tolerances and thermal performance are not supplied or validated. CC-BY-SA-4.0; see the retained KiCad license and dataset notice.",
+      "visualOnly": true,
+      "sha256": "94c128e2ace34bc914d9c61395edc2d8d9cb884f8673fc4cc9b816a904487ede"
+    },
+    {
+      "id": "asset-kicad-capacitor-0603",
+      "name": "SMD Capacitor — 0603",
+      "category": "electronics",
+      "family": "passive-smd",
+      "format": "glb",
+      "url": "/models/workshop/kicad-capacitor-0603.glb",
+      "units": "mm",
+      "upAxis": "Y",
+      "dimensions": {
+        "x": 1.6,
+        "y": 0.8,
+        "z": 0.8
+      },
+      "bounds": {
+        "min": [
+          -0.8,
+          0,
+          -0.4
+        ],
+        "max": [
+          0.8,
+          0.8,
+          0.4
+        ]
+      },
+      "designation": "C_0603_1608Metric",
+      "tags": [
+        "capacitor",
+        "kicad",
+        "codepawl/kicad-3d-glb"
+      ],
+      "description": "Generic 0603 ceramic capacitor body with nickel end terminals. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+      "source": {
+        "path": "KiCad/kicad-packages3D/Capacitor_SMD.3dshapes/C_0603_1608Metric.step",
+        "sha256": "4857b3dc717675bf1fb22edda622ac3b3ae03cf44d81eefaf3fa3ba3a86d84c1",
+        "license": "CC-BY-SA-4.0",
+        "licenseFile": "licenses/kicad-LICENSE.md",
+        "attributionFile": "licenses/kicad-DATASET-NOTICE.md",
+        "repository": {
+          "name": "fernd4wg/kicad-packages3D",
+          "url": "https://github.com/fernd4wg/kicad-packages3D",
+          "revision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+          "path": "Capacitor_SMD.3dshapes/C_0603_1608Metric.step"
+        },
+        "dataset": {
+          "id": "codepawl/kicad-3d-glb",
+          "url": "https://huggingface.co/datasets/codepawl/kicad-3d-glb",
+          "sourceRevision": "706ebf838bc436fbfd8ff19ad9da44e89574bc11",
+          "sourceFile": "Capacitor_SMD.3dshapes/C_0603_1608Metric.step"
+        }
+      },
+      "notes": "Real-scale visual reference only. Mass, electrical behavior, tolerances and thermal performance are not supplied or validated. CC-BY-SA-4.0; see the retained KiCad license and dataset notice.",
+      "visualOnly": true,
+      "sha256": "47d1fb7db5ef327d410fc2c07b5d8b568920e7a32ed699188fd01c2c37858380"
+    },
+    {
+      "id": "asset-kicad-resistor-0603",
+      "name": "SMD Resistor — 0603",
+      "category": "electronics",
+      "family": "passive-smd",
+      "format": "glb",
+      "url": "/models/workshop/kicad-resistor-0603.glb",
+      "units": "mm",
+      "upAxis": "Y",
+      "dimensions": {
+        "x": 1.6,
+        "y": 0.45,
+        "z": 0.8
+      },
+      "bounds": {
+        "min": [
+          -0.8,
+          0,
+          -0.4
+        ],
+        "max": [
+          0.8,
+          0.45,
+          0.4
+        ]
+      },
+      "designation": "R_0603_1608Metric",
+      "tags": [
+        "resistor",
+        "kicad",
+        "codepawl/kicad-3d-glb"
+      ],
+      "description": "Generic 0603 thick-film resistor visual reference. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+      "source": {
+        "path": "KiCad/kicad-packages3D/Resistor_SMD.3dshapes/R_0603_1608Metric.step",
+        "sha256": "1875571c326d0d9e96f36b4efeb8094068ef7619f0a449c781caf0b49c2e5861",
+        "license": "CC-BY-SA-4.0",
+        "licenseFile": "licenses/kicad-LICENSE.md",
+        "attributionFile": "licenses/kicad-DATASET-NOTICE.md",
+        "repository": {
+          "name": "fernd4wg/kicad-packages3D",
+          "url": "https://github.com/fernd4wg/kicad-packages3D",
+          "revision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+          "path": "Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+        },
+        "dataset": {
+          "id": "codepawl/kicad-3d-glb",
+          "url": "https://huggingface.co/datasets/codepawl/kicad-3d-glb",
+          "sourceRevision": "706ebf838bc436fbfd8ff19ad9da44e89574bc11",
+          "sourceFile": "Resistor_SMD.3dshapes/R_0603_1608Metric.step"
+        }
+      },
+      "notes": "Real-scale visual reference only. Mass, electrical behavior, tolerances and thermal performance are not supplied or validated. CC-BY-SA-4.0; see the retained KiCad license and dataset notice.",
+      "visualOnly": true,
+      "sha256": "b05da047a33d6854a48efc133519c9180a6754c2a72d73a927c0bcf602996078"
+    },
+    {
+      "id": "asset-kicad-led-0603",
+      "name": "SMD LED — 0603",
+      "category": "electronics",
+      "family": "passive-smd",
+      "format": "glb",
+      "url": "/models/workshop/kicad-led-0603.glb",
+      "units": "mm",
+      "upAxis": "Y",
+      "dimensions": {
+        "x": 1.6,
+        "y": 1.1,
+        "z": 0.8
+      },
+      "bounds": {
+        "min": [
+          -0.8,
+          0,
+          -0.4
+        ],
+        "max": [
+          0.8,
+          1.1,
+          0.4
+        ]
+      },
+      "designation": "LED_0603_1608Metric",
+      "tags": [
+        "led",
+        "kicad",
+        "codepawl/kicad-3d-glb"
+      ],
+      "description": "0603 indicator LED package with lens and terminals. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+      "source": {
+        "path": "KiCad/kicad-packages3D/LED_SMD.3dshapes/LED_0603_1608Metric.step",
+        "sha256": "98343205ec260ec165026ba2d44329a23096779ac36c553ea84aa7b370242e6d",
+        "license": "CC-BY-SA-4.0",
+        "licenseFile": "licenses/kicad-LICENSE.md",
+        "attributionFile": "licenses/kicad-DATASET-NOTICE.md",
+        "repository": {
+          "name": "fernd4wg/kicad-packages3D",
+          "url": "https://github.com/fernd4wg/kicad-packages3D",
+          "revision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+          "path": "LED_SMD.3dshapes/LED_0603_1608Metric.step"
+        },
+        "dataset": {
+          "id": "codepawl/kicad-3d-glb",
+          "url": "https://huggingface.co/datasets/codepawl/kicad-3d-glb",
+          "sourceRevision": "706ebf838bc436fbfd8ff19ad9da44e89574bc11",
+          "sourceFile": "LED_SMD.3dshapes/LED_0603_1608Metric.step"
+        }
+      },
+      "notes": "Real-scale visual reference only. Mass, electrical behavior, tolerances and thermal performance are not supplied or validated. CC-BY-SA-4.0; see the retained KiCad license and dataset notice.",
+      "visualOnly": true,
+      "sha256": "942b60663858d833fb2e07002bccf785cc84a23e481b6e686e380ca9af82e2b0"
+    },
+    {
+      "id": "asset-kicad-crystal-0603-2pin",
+      "name": "Crystal — 0603, 2-pin",
+      "category": "electronics",
+      "family": "passive-smd",
+      "format": "glb",
+      "url": "/models/workshop/kicad-crystal-0603-2pin.glb",
+      "units": "mm",
+      "upAxis": "Y",
+      "dimensions": {
+        "x": 6,
+        "y": 1.13,
+        "z": 3.5
+      },
+      "bounds": {
+        "min": [
+          -3,
+          0,
+          -1.75
+        ],
+        "max": [
+          3,
+          1.13,
+          1.75
+        ]
+      },
+      "designation": "Crystal_SMD_0603-2Pin_6.0x3.5mm",
+      "tags": [
+        "crystal",
+        "kicad",
+        "codepawl/kicad-3d-glb"
+      ],
+      "description": "Two-terminal SMD quartz crystal package. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+      "source": {
+        "path": "KiCad/kicad-packages3D/Crystal.3dshapes/Crystal_SMD_0603-2Pin_6.0x3.5mm.step",
+        "sha256": "03db864fbbb3b815482d0a4a47dffcec3fd773596e477ee850de5f583ae41f3e",
+        "license": "CC-BY-SA-4.0",
+        "licenseFile": "licenses/kicad-LICENSE.md",
+        "attributionFile": "licenses/kicad-DATASET-NOTICE.md",
+        "repository": {
+          "name": "fernd4wg/kicad-packages3D",
+          "url": "https://github.com/fernd4wg/kicad-packages3D",
+          "revision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+          "path": "Crystal.3dshapes/Crystal_SMD_0603-2Pin_6.0x3.5mm.step"
+        },
+        "dataset": {
+          "id": "codepawl/kicad-3d-glb",
+          "url": "https://huggingface.co/datasets/codepawl/kicad-3d-glb",
+          "sourceRevision": "706ebf838bc436fbfd8ff19ad9da44e89574bc11",
+          "sourceFile": "Crystal.3dshapes/Crystal_SMD_0603-2Pin_6.0x3.5mm.step"
+        }
+      },
+      "notes": "Real-scale visual reference only. Mass, electrical behavior, tolerances and thermal performance are not supplied or validated. CC-BY-SA-4.0; see the retained KiCad license and dataset notice.",
+      "visualOnly": true,
+      "sha256": "7ffcb5a448b968cf416b609b27deda759e27a19da2d007f69c512da97962f17b"
+    },
+    {
+      "id": "asset-kicad-heatsink-aavid-to263",
+      "name": "Heatsink — Aavid 573300D00010G",
+      "category": "electronics",
+      "family": "thermal",
+      "format": "glb",
+      "url": "/models/workshop/kicad-heatsink-aavid-to263.glb",
+      "units": "mm",
+      "upAxis": "Y",
+      "dimensions": {
+        "x": 26.16,
+        "y": 10.358541,
+        "z": 12.7
+      },
+      "bounds": {
+        "min": [
+          -13.08,
+          0,
+          -6.35
+        ],
+        "max": [
+          13.08,
+          10.358541,
+          6.35
+        ]
+      },
+      "designation": "Heatsink_AAVID_573300D00010G_TO-263",
+      "tags": [
+        "heatsink",
+        "kicad",
+        "codepawl/kicad-3d-glb"
+      ],
+      "description": "TO-263 power-device heatsink, 26.16 × 12.7 mm footprint. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+      "source": {
+        "path": "KiCad/kicad-packages3D/Heatsink.3dshapes/Heatsink_AAVID_573300D00010G_TO-263.step",
+        "sha256": "721f41d3e1cce11c13234959133d5eed9e302eafda0fdb9582e50658e1cb5e71",
+        "license": "CC-BY-SA-4.0",
+        "licenseFile": "licenses/kicad-LICENSE.md",
+        "attributionFile": "licenses/kicad-DATASET-NOTICE.md",
+        "repository": {
+          "name": "fernd4wg/kicad-packages3D",
+          "url": "https://github.com/fernd4wg/kicad-packages3D",
+          "revision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+          "path": "Heatsink.3dshapes/Heatsink_AAVID_573300D00010G_TO-263.step"
+        },
+        "dataset": {
+          "id": "codepawl/kicad-3d-glb",
+          "url": "https://huggingface.co/datasets/codepawl/kicad-3d-glb",
+          "sourceRevision": "706ebf838bc436fbfd8ff19ad9da44e89574bc11",
+          "sourceFile": "Heatsink.3dshapes/Heatsink_AAVID_573300D00010G_TO-263.step"
+        }
+      },
+      "notes": "Real-scale visual reference only. Mass, electrical behavior, tolerances and thermal performance are not supplied or validated. CC-BY-SA-4.0; see the retained KiCad license and dataset notice.",
+      "visualOnly": true,
+      "sha256": "97e2f41cb9dda71e6de8849e9698661bb8670be6403afc2ebd39b3c658ff91d8"
+    },
+    {
+      "id": "asset-kicad-heatsink-aavid-25mm",
+      "name": "Heatsink — Aavid 531002B00000G",
+      "category": "electronics",
+      "family": "thermal",
+      "format": "glb",
+      "url": "/models/workshop/kicad-heatsink-aavid-25mm.glb",
+      "units": "mm",
+      "upAxis": "Y",
+      "dimensions": {
+        "x": 34.918839,
+        "y": 25.4,
+        "z": 12.70039
+      },
+      "bounds": {
+        "min": [
+          -17.459419,
+          0,
+          -6.350195
+        ],
+        "max": [
+          17.459419,
+          25.4,
+          6.350195
+        ]
+      },
+      "designation": "Heatsink_AAVID_Extruded_531002B00000G_34.9x12.7mm_H25.4mm",
+      "tags": [
+        "heatsink",
+        "kicad",
+        "codepawl/kicad-3d-glb"
+      ],
+      "description": "Extruded 25.4 mm tall heatsink for power and LED applications. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+      "source": {
+        "path": "KiCad/kicad-packages3D/Heatsink.3dshapes/Heatsink_AAVID_Extruded_531002B00000G_34.9x12.7mm_H25.4mm.step",
+        "sha256": "f137647ca71c7e655e880bd71e28970ce1e32bd5a7a15c1e8f404c6541a81886",
+        "license": "CC-BY-SA-4.0",
+        "licenseFile": "licenses/kicad-LICENSE.md",
+        "attributionFile": "licenses/kicad-DATASET-NOTICE.md",
+        "repository": {
+          "name": "fernd4wg/kicad-packages3D",
+          "url": "https://github.com/fernd4wg/kicad-packages3D",
+          "revision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+          "path": "Heatsink.3dshapes/Heatsink_AAVID_Extruded_531002B00000G_34.9x12.7mm_H25.4mm.step"
+        },
+        "dataset": {
+          "id": "codepawl/kicad-3d-glb",
+          "url": "https://huggingface.co/datasets/codepawl/kicad-3d-glb",
+          "sourceRevision": "706ebf838bc436fbfd8ff19ad9da44e89574bc11",
+          "sourceFile": "Heatsink.3dshapes/Heatsink_AAVID_Extruded_531002B00000G_34.9x12.7mm_H25.4mm.step"
+        }
+      },
+      "notes": "Real-scale visual reference only. Mass, electrical behavior, tolerances and thermal performance are not supplied or validated. CC-BY-SA-4.0; see the retained KiCad license and dataset notice.",
+      "visualOnly": true,
+      "sha256": "3160117bdb27382e26dc5c239aeae1dddc6e91bf2f1e5ce55277343f28a65057"
+    },
+    {
+      "id": "asset-kicad-relay-omron-g6k2f",
+      "name": "Relay — Omron G6K-2F",
+      "category": "electronics",
+      "family": "electromechanical",
+      "format": "glb",
+      "url": "/models/workshop/kicad-relay-omron-g6k2f.glb",
+      "units": "mm",
+      "upAxis": "Y",
+      "dimensions": {
+        "x": 7.8,
+        "y": 5.58,
+        "z": 10
+      },
+      "bounds": {
+        "min": [
+          -3.9,
+          0,
+          -5
+        ],
+        "max": [
+          3.9,
+          5.58,
+          5
+        ]
+      },
+      "designation": "Relay_DPDT_Omron_G6K-2F",
+      "tags": [
+        "relay",
+        "kicad",
+        "codepawl/kicad-3d-glb"
+      ],
+      "description": "Surface-mount DPDT signal relay with sealed case. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+      "source": {
+        "path": "KiCad/kicad-packages3D/Relay_SMD.3dshapes/Relay_DPDT_Omron_G6K-2F.step",
+        "sha256": "00fb46d408b11b6c019c2ef94ec4726a2529187c1893da1b96de5b50fa25a410",
+        "license": "CC-BY-SA-4.0",
+        "licenseFile": "licenses/kicad-LICENSE.md",
+        "attributionFile": "licenses/kicad-DATASET-NOTICE.md",
+        "repository": {
+          "name": "fernd4wg/kicad-packages3D",
+          "url": "https://github.com/fernd4wg/kicad-packages3D",
+          "revision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+          "path": "Relay_SMD.3dshapes/Relay_DPDT_Omron_G6K-2F.step"
+        },
+        "dataset": {
+          "id": "codepawl/kicad-3d-glb",
+          "url": "https://huggingface.co/datasets/codepawl/kicad-3d-glb",
+          "sourceRevision": "706ebf838bc436fbfd8ff19ad9da44e89574bc11",
+          "sourceFile": "Relay_SMD.3dshapes/Relay_DPDT_Omron_G6K-2F.step"
+        }
+      },
+      "notes": "Real-scale visual reference only. Mass, electrical behavior, tolerances and thermal performance are not supplied or validated. CC-BY-SA-4.0; see the retained KiCad license and dataset notice.",
+      "visualOnly": true,
+      "sha256": "b8f4659fa0df163032db341fb018bc7b7ed5a2b011bc34a2a3e91dd39f0c5118"
+    },
+    {
+      "id": "asset-kicad-relay-frt5",
+      "name": "Relay — DPDT FRT5 SMD",
+      "category": "electronics",
+      "family": "electromechanical",
+      "format": "glb",
+      "url": "/models/workshop/kicad-relay-frt5.glb",
+      "units": "mm",
+      "upAxis": "Y",
+      "dimensions": {
+        "x": 11.5,
+        "y": 5.68,
+        "z": 14
+      },
+      "bounds": {
+        "min": [
+          -5.75,
+          0,
+          -7
+        ],
+        "max": [
+          5.75,
+          5.68,
+          7
+        ]
+      },
+      "designation": "Relay_DPDT_FRT5_SMD",
+      "tags": [
+        "relay",
+        "kicad",
+        "codepawl/kicad-3d-glb"
+      ],
+      "description": "Compact SMD DPDT relay reference model. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+      "source": {
+        "path": "KiCad/kicad-packages3D/Relay_SMD.3dshapes/Relay_DPDT_FRT5_SMD.step",
+        "sha256": "19be39d3ec6f768c24e5fb40011a18205480c40f8df875bcb7287d14b8cc3e4a",
+        "license": "CC-BY-SA-4.0",
+        "licenseFile": "licenses/kicad-LICENSE.md",
+        "attributionFile": "licenses/kicad-DATASET-NOTICE.md",
+        "repository": {
+          "name": "fernd4wg/kicad-packages3D",
+          "url": "https://github.com/fernd4wg/kicad-packages3D",
+          "revision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+          "path": "Relay_SMD.3dshapes/Relay_DPDT_FRT5_SMD.step"
+        },
+        "dataset": {
+          "id": "codepawl/kicad-3d-glb",
+          "url": "https://huggingface.co/datasets/codepawl/kicad-3d-glb",
+          "sourceRevision": "706ebf838bc436fbfd8ff19ad9da44e89574bc11",
+          "sourceFile": "Relay_SMD.3dshapes/Relay_DPDT_FRT5_SMD.step"
+        }
+      },
+      "notes": "Real-scale visual reference only. Mass, electrical behavior, tolerances and thermal performance are not supplied or validated. CC-BY-SA-4.0; see the retained KiCad license and dataset notice.",
+      "visualOnly": true,
+      "sha256": "74a1b53712bafa1d33d36980978ca98769a5a71f51b72274add9184c049402a7"
+    },
+    {
+      "id": "asset-kicad-buzzer-12x95",
+      "name": "Magnetic Buzzer — 12×9.5 mm",
+      "category": "electronics",
+      "family": "electromechanical",
+      "format": "glb",
+      "url": "/models/workshop/kicad-buzzer-12x95.glb",
+      "units": "mm",
+      "upAxis": "Y",
+      "dimensions": {
+        "x": 12,
+        "y": 12.53,
+        "z": 12
+      },
+      "bounds": {
+        "min": [
+          -6,
+          0,
+          -6
+        ],
+        "max": [
+          6,
+          12.53,
+          6
+        ]
+      },
+      "designation": "Buzzer_12x9.5RM7.6",
+      "tags": [
+        "buzzer",
+        "kicad",
+        "codepawl/kicad-3d-glb"
+      ],
+      "description": "Round 12 mm magnetic buzzer with 7.6 mm mounting radius. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+      "source": {
+        "path": "KiCad/kicad-packages3D/Buzzer_Beeper.3dshapes/Buzzer_12x9.5RM7.6.step",
+        "sha256": "89359e7649ee81e9ccf6c41ffe8c31d53c6d65b85ac4f4c12c5b4a07ba02e956",
+        "license": "CC-BY-SA-4.0",
+        "licenseFile": "licenses/kicad-LICENSE.md",
+        "attributionFile": "licenses/kicad-DATASET-NOTICE.md",
+        "repository": {
+          "name": "fernd4wg/kicad-packages3D",
+          "url": "https://github.com/fernd4wg/kicad-packages3D",
+          "revision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+          "path": "Buzzer_Beeper.3dshapes/Buzzer_12x9.5RM7.6.step"
+        },
+        "dataset": {
+          "id": "codepawl/kicad-3d-glb",
+          "url": "https://huggingface.co/datasets/codepawl/kicad-3d-glb",
+          "sourceRevision": "706ebf838bc436fbfd8ff19ad9da44e89574bc11",
+          "sourceFile": "Buzzer_Beeper.3dshapes/Buzzer_12x9.5RM7.6.step"
+        }
+      },
+      "notes": "Real-scale visual reference only. Mass, electrical behavior, tolerances and thermal performance are not supplied or validated. CC-BY-SA-4.0; see the retained KiCad license and dataset notice.",
+      "visualOnly": true,
+      "sha256": "491cb69a22edebf89321dc45cc0ba551927f57e836c9cec624d02481b8adca8a"
+    },
+    {
+      "id": "asset-kicad-magnetic-buzzer-cui",
+      "name": "Magnetic Buzzer — CUI CST-931RP-A",
+      "category": "electronics",
+      "family": "electromechanical",
+      "format": "glb",
+      "url": "/models/workshop/kicad-magnetic-buzzer-cui.glb",
+      "units": "mm",
+      "upAxis": "Y",
+      "dimensions": {
+        "x": 9,
+        "y": 9.03,
+        "z": 10.75
+      },
+      "bounds": {
+        "min": [
+          -4.5,
+          0,
+          -5.375
+        ],
+        "max": [
+          4.5,
+          9.03,
+          5.375
+        ]
+      },
+      "designation": "MagneticBuzzer_CUI_CST-931RP-A",
+      "tags": [
+        "buzzer",
+        "kicad",
+        "codepawl/kicad-3d-glb"
+      ],
+      "description": "SMD magnetic buzzer reference model for audible indicators. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+      "source": {
+        "path": "KiCad/kicad-packages3D/Buzzer_Beeper.3dshapes/MagneticBuzzer_CUI_CST-931RP-A.step",
+        "sha256": "28cbdaf31f9cc3a4e5b02bcb728c5187925a1c4f9764a73f58a4a4c29401e7c1",
+        "license": "CC-BY-SA-4.0",
+        "licenseFile": "licenses/kicad-LICENSE.md",
+        "attributionFile": "licenses/kicad-DATASET-NOTICE.md",
+        "repository": {
+          "name": "fernd4wg/kicad-packages3D",
+          "url": "https://github.com/fernd4wg/kicad-packages3D",
+          "revision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+          "path": "Buzzer_Beeper.3dshapes/MagneticBuzzer_CUI_CST-931RP-A.step"
+        },
+        "dataset": {
+          "id": "codepawl/kicad-3d-glb",
+          "url": "https://huggingface.co/datasets/codepawl/kicad-3d-glb",
+          "sourceRevision": "706ebf838bc436fbfd8ff19ad9da44e89574bc11",
+          "sourceFile": "Buzzer_Beeper.3dshapes/MagneticBuzzer_CUI_CST-931RP-A.step"
+        }
+      },
+      "notes": "Real-scale visual reference only. Mass, electrical behavior, tolerances and thermal performance are not supplied or validated. CC-BY-SA-4.0; see the retained KiCad license and dataset notice.",
+      "visualOnly": true,
+      "sha256": "1ab3d29bfb7a4b5075a051fc3af138bdbb53bb08fab3e803265c4e7e5b4132e0"
+    },
+    {
+      "id": "asset-kicad-slide-switch-omron-a6s110x",
+      "name": "Slide Switch — Omron A6S-110x",
+      "category": "electronics",
+      "family": "electromechanical",
+      "format": "glb",
+      "url": "/models/workshop/kicad-slide-switch-omron-a6s110x.glb",
+      "units": "mm",
+      "upAxis": "Y",
+      "dimensions": {
+        "x": 9.8,
+        "y": 3.075,
+        "z": 3.48
+      },
+      "bounds": {
+        "min": [
+          -4.9,
+          0,
+          -1.74
+        ],
+        "max": [
+          4.9,
+          3.075,
+          1.74
+        ]
+      },
+      "designation": "SW_DIP_SPSTx01_Slide_Omron_A6S-110x_W8.9mm_P2.54mm",
+      "tags": [
+        "switch",
+        "kicad",
+        "codepawl/kicad-3d-glb"
+      ],
+      "description": "Single-pole slide switch with actuator and through-hole terminals. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+      "source": {
+        "path": "KiCad/kicad-packages3D/Button_Switch_SMD.3dshapes/SW_DIP_SPSTx01_Slide_Omron_A6S-110x_W8.9mm_P2.54mm.step",
+        "sha256": "dd7a81d34fa49b787b03b03c2ba2d4246b5625716724827d99c89c51eb391810",
+        "license": "CC-BY-SA-4.0",
+        "licenseFile": "licenses/kicad-LICENSE.md",
+        "attributionFile": "licenses/kicad-DATASET-NOTICE.md",
+        "repository": {
+          "name": "fernd4wg/kicad-packages3D",
+          "url": "https://github.com/fernd4wg/kicad-packages3D",
+          "revision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+          "path": "Button_Switch_SMD.3dshapes/SW_DIP_SPSTx01_Slide_Omron_A6S-110x_W8.9mm_P2.54mm.step"
+        },
+        "dataset": {
+          "id": "codepawl/kicad-3d-glb",
+          "url": "https://huggingface.co/datasets/codepawl/kicad-3d-glb",
+          "sourceRevision": "706ebf838bc436fbfd8ff19ad9da44e89574bc11",
+          "sourceFile": "Button_Switch_SMD.3dshapes/SW_DIP_SPSTx01_Slide_Omron_A6S-110x_W8.9mm_P2.54mm.step"
+        }
+      },
+      "notes": "Real-scale visual reference only. Mass, electrical behavior, tolerances and thermal performance are not supplied or validated. CC-BY-SA-4.0; see the retained KiCad license and dataset notice.",
+      "visualOnly": true,
+      "sha256": "89316f9b5ac92851ffe7c7b110c1844a0c084e59ca90ac60b5efc235e665d64d"
+    },
+    {
+      "id": "asset-kicad-coral-edge-tpu",
+      "name": "Module — Google Coral Edge TPU",
+      "category": "electronics",
+      "family": "module",
+      "format": "glb",
+      "url": "/models/workshop/kicad-coral-edge-tpu.glb",
+      "units": "mm",
+      "upAxis": "Y",
+      "dimensions": {
+        "x": 15,
+        "y": 1.55,
+        "z": 10
+      },
+      "bounds": {
+        "min": [
+          -7.5,
+          0,
+          -5
+        ],
+        "max": [
+          7.5,
+          1.55,
+          5
+        ]
+      },
+      "designation": "Google_Coral_SMT_TPU_Module",
+      "tags": [
+        "module",
+        "kicad",
+        "codepawl/kicad-3d-glb"
+      ],
+      "description": "15 × 10 mm machine-learning accelerator module with board-to-board connector. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+      "source": {
+        "path": "KiCad/kicad-packages3D/Module.3dshapes/Google_Coral_SMT_TPU_Module.step",
+        "sha256": "0e85829280b9fd43cc365726875f9a1247e488d4e3cc23a271123ed373f8112d",
+        "license": "CC-BY-SA-4.0",
+        "licenseFile": "licenses/kicad-LICENSE.md",
+        "attributionFile": "licenses/kicad-DATASET-NOTICE.md",
+        "repository": {
+          "name": "fernd4wg/kicad-packages3D",
+          "url": "https://github.com/fernd4wg/kicad-packages3D",
+          "revision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+          "path": "Module.3dshapes/Google_Coral_SMT_TPU_Module.step"
+        },
+        "dataset": {
+          "id": "codepawl/kicad-3d-glb",
+          "url": "https://huggingface.co/datasets/codepawl/kicad-3d-glb",
+          "sourceRevision": "706ebf838bc436fbfd8ff19ad9da44e89574bc11",
+          "sourceFile": "Module.3dshapes/Google_Coral_SMT_TPU_Module.step"
+        }
+      },
+      "notes": "Real-scale visual reference only. Mass, electrical behavior, tolerances and thermal performance are not supplied or validated. CC-BY-SA-4.0; see the retained KiCad license and dataset notice.",
+      "visualOnly": true,
+      "sha256": "42777a8ef09afbe2f9b01745cc1b19e0f4ef3c93febc23e55f310f847cc44304"
+    },
+    {
+      "id": "asset-kicad-raspberry-pi-pico",
+      "name": "Module — Raspberry Pi Pico",
+      "category": "electronics",
+      "family": "module",
+      "format": "glb",
+      "url": "/models/workshop/kicad-raspberry-pi-pico.glb",
+      "units": "mm",
+      "upAxis": "Y",
+      "dimensions": {
+        "x": 21,
+        "y": 3.7,
+        "z": 52.299999
+      },
+      "bounds": {
+        "min": [
+          -10.5,
+          0,
+          -26.15
+        ],
+        "max": [
+          10.5,
+          3.7,
+          26.15
+        ]
+      },
+      "designation": "RaspberryPi_Pico",
+      "tags": [
+        "module",
+        "kicad",
+        "codepawl/kicad-3d-glb"
+      ],
+      "description": "Raspberry Pi Pico board outline with castellated pads and USB connector. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+      "source": {
+        "path": "KiCad/kicad-packages3D/Module.3dshapes/RaspberryPi_Pico.step",
+        "sha256": "8c8d6d42eaf05538fe501c6efbc1f8989a3b35f36f0def8db95875e0f304e069",
+        "license": "CC-BY-SA-4.0",
+        "licenseFile": "licenses/kicad-LICENSE.md",
+        "attributionFile": "licenses/kicad-DATASET-NOTICE.md",
+        "repository": {
+          "name": "fernd4wg/kicad-packages3D",
+          "url": "https://github.com/fernd4wg/kicad-packages3D",
+          "revision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+          "path": "Module.3dshapes/RaspberryPi_Pico.step"
+        },
+        "dataset": {
+          "id": "codepawl/kicad-3d-glb",
+          "url": "https://huggingface.co/datasets/codepawl/kicad-3d-glb",
+          "sourceRevision": "706ebf838bc436fbfd8ff19ad9da44e89574bc11",
+          "sourceFile": "Module.3dshapes/RaspberryPi_Pico.step"
+        }
+      },
+      "notes": "Real-scale visual reference only. Mass, electrical behavior, tolerances and thermal performance are not supplied or validated. CC-BY-SA-4.0; see the retained KiCad license and dataset notice.",
+      "visualOnly": true,
+      "sha256": "9fdeddfca93bdb27910a721ea90fc3da6dd8401cd67fb6f851fc37ea3ce977f8"
+    },
+    {
+      "id": "asset-kicad-raspberry-pi-pico-w",
+      "name": "Module — Raspberry Pi Pico W",
+      "category": "electronics",
+      "family": "module",
+      "format": "glb",
+      "url": "/models/workshop/kicad-raspberry-pi-pico-w.glb",
+      "units": "mm",
+      "upAxis": "Y",
+      "dimensions": {
+        "x": 21,
+        "y": 3.7,
+        "z": 52.299999
+      },
+      "bounds": {
+        "min": [
+          -10.5,
+          0,
+          -26.15
+        ],
+        "max": [
+          10.5,
+          3.7,
+          26.15
+        ]
+      },
+      "designation": "RaspberryPi_Pico_W",
+      "tags": [
+        "module",
+        "kicad",
+        "codepawl/kicad-3d-glb"
+      ],
+      "description": "Wireless Raspberry Pi Pico W board reference model. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+      "source": {
+        "path": "KiCad/kicad-packages3D/Module.3dshapes/RaspberryPi_Pico_W.step",
+        "sha256": "9b8c09267b8a9ca8a6f74adcfd0c3a972d3c76d97c9cd62cb9bd17dfe0a6c4df",
+        "license": "CC-BY-SA-4.0",
+        "licenseFile": "licenses/kicad-LICENSE.md",
+        "attributionFile": "licenses/kicad-DATASET-NOTICE.md",
+        "repository": {
+          "name": "fernd4wg/kicad-packages3D",
+          "url": "https://github.com/fernd4wg/kicad-packages3D",
+          "revision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+          "path": "Module.3dshapes/RaspberryPi_Pico_W.step"
+        },
+        "dataset": {
+          "id": "codepawl/kicad-3d-glb",
+          "url": "https://huggingface.co/datasets/codepawl/kicad-3d-glb",
+          "sourceRevision": "706ebf838bc436fbfd8ff19ad9da44e89574bc11",
+          "sourceFile": "Module.3dshapes/RaspberryPi_Pico_W.step"
+        }
+      },
+      "notes": "Real-scale visual reference only. Mass, electrical behavior, tolerances and thermal performance are not supplied or validated. CC-BY-SA-4.0; see the retained KiCad license and dataset notice.",
+      "visualOnly": true,
+      "sha256": "fc5730593739f6ab28dcb86aeb1d305f451d3a8536481a3bb0a49884633b3eec"
+    },
+    {
+      "id": "asset-kicad-raspberry-pi-pico-headers",
+      "name": "Module — Raspberry Pi Pico with Headers",
+      "category": "electronics",
+      "family": "module",
+      "format": "glb",
+      "url": "/models/workshop/kicad-raspberry-pi-pico-headers.glb",
+      "units": "mm",
+      "upAxis": "Y",
+      "dimensions": {
+        "x": 21,
+        "y": 12.59,
+        "z": 52.299999
+      },
+      "bounds": {
+        "min": [
+          -10.5,
+          0,
+          -26.15
+        ],
+        "max": [
+          10.5,
+          12.59,
+          26.15
+        ]
+      },
+      "designation": "RaspberryPi_Pico_AddedHeaders_H2.54mm",
+      "tags": [
+        "module",
+        "kicad",
+        "codepawl/kicad-3d-glb"
+      ],
+      "description": "Raspberry Pi Pico assembly including 2.54 mm pin headers. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+      "source": {
+        "path": "KiCad/kicad-packages3D/Module.3dshapes/RaspberryPi_Pico_AddedHeaders_H2.54mm.step",
+        "sha256": "7200015d6d69c42984712be4fa32f12aa337f07b9e521c888d0f67cb56f9b03b",
+        "license": "CC-BY-SA-4.0",
+        "licenseFile": "licenses/kicad-LICENSE.md",
+        "attributionFile": "licenses/kicad-DATASET-NOTICE.md",
+        "repository": {
+          "name": "fernd4wg/kicad-packages3D",
+          "url": "https://github.com/fernd4wg/kicad-packages3D",
+          "revision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+          "path": "Module.3dshapes/RaspberryPi_Pico_AddedHeaders_H2.54mm.step"
+        },
+        "dataset": {
+          "id": "codepawl/kicad-3d-glb",
+          "url": "https://huggingface.co/datasets/codepawl/kicad-3d-glb",
+          "sourceRevision": "706ebf838bc436fbfd8ff19ad9da44e89574bc11",
+          "sourceFile": "Module.3dshapes/RaspberryPi_Pico_AddedHeaders_H2.54mm.step"
+        }
+      },
+      "notes": "Real-scale visual reference only. Mass, electrical behavior, tolerances and thermal performance are not supplied or validated. CC-BY-SA-4.0; see the retained KiCad license and dataset notice.",
+      "visualOnly": true,
+      "sha256": "20680ae33a5d6a11208f81dd0c4e0bf5a866abba9c5214b7554d2c4f5c0fbf16"
+    }
+  ]
+}

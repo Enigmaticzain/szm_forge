@@ -1,0 +1,350 @@
+{
+  "schemaVersion": 1,
+  "dataset": {
+    "id": "codepawl/kicad-3d-glb",
+    "url": "https://huggingface.co/datasets/codepawl/kicad-3d-glb",
+    "license": "CC-BY-SA-4.0",
+    "sourceRevision": "706ebf838bc436fbfd8ff19ad9da44e89574bc11"
+  },
+  "repository": {
+    "name": "fernd4wg/kicad-packages3D",
+    "url": "https://github.com/fernd4wg/kicad-packages3D",
+    "revision": "15b3a0260d3d28a5562ca25910c3bd6b0eb8e67e",
+    "upstream": "https://gitlab.com/kicad/libraries/kicad-packages3D"
+  },
+  "models": [
+    {
+      "slug": "usb-c-gct-usb4105",
+      "name": "USB-C Receptacle — GCT USB4105",
+      "family": "usb-connector",
+      "kind": "connector",
+      "designation": "USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal",
+      "sourceFile": "Connector_USB.3dshapes/USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal.step",
+      "description": "16-pin top-mount horizontal USB-C receptacle, 8.94 × 7.78 mm body."
+    },
+    {
+      "slug": "usb-c-amphenol-12401610e4-2a",
+      "name": "USB-C Receptacle — Amphenol 12401610E4-2A",
+      "family": "usb-connector",
+      "kind": "connector",
+      "designation": "USB_C_Receptacle_Amphenol_12401610E4-2A",
+      "sourceFile": "Connector_USB.3dshapes/USB_C_Receptacle_Amphenol_12401610E4-2A.step",
+      "description": "Horizontal USB-C receptacle from Amphenol for board-level connector envelopes."
+    },
+    {
+      "slug": "usb-c-gct-usb4085",
+      "name": "USB-C Receptacle — GCT USB4085",
+      "family": "usb-connector",
+      "kind": "connector",
+      "designation": "USB_C_Receptacle_GCT_USB4085",
+      "sourceFile": "Connector_USB.3dshapes/USB_C_Receptacle_GCT_USB4085.step",
+      "description": "Compact USB-C receptacle reference model with real pin and shell geometry."
+    },
+    {
+      "slug": "usb-a-molex-67643",
+      "name": "USB-A Receptacle — Molex 67643",
+      "family": "usb-connector",
+      "kind": "connector",
+      "designation": "USB_A_Molex_67643_Horizontal",
+      "sourceFile": "Connector_USB.3dshapes/USB_A_Molex_67643_Horizontal.step",
+      "description": "Horizontal USB-A receptacle for through-hole board layouts."
+    },
+    {
+      "slug": "usb-micro-b-molex-47346",
+      "name": "USB Micro-B — Molex 47346-0001",
+      "family": "usb-connector",
+      "kind": "connector",
+      "designation": "USB_Micro-B_Molex_47346-0001",
+      "sourceFile": "Connector_USB.3dshapes/USB_Micro-B_Molex_47346-0001.step",
+      "description": "Micro-USB receptacle with shell, latch and five signal contacts."
+    },
+    {
+      "slug": "usb-mini-b-lumberg-2486",
+      "name": "USB Mini-B — Lumberg 2486 01",
+      "family": "usb-connector",
+      "kind": "connector",
+      "designation": "USB_Mini-B_Lumberg_2486_01_Horizontal",
+      "sourceFile": "Connector_USB.3dshapes/USB_Mini-B_Lumberg_2486_01_Horizontal.step",
+      "description": "Horizontal Mini-USB receptacle reference model."
+    },
+    {
+      "slug": "rj45-molex-9346520x",
+      "name": "RJ45 Jack — Molex 9346520x",
+      "family": "board-connector",
+      "kind": "connector",
+      "designation": "RJ45_Molex_9346520x_Horizontal",
+      "sourceFile": "Connector_RJ.3dshapes/RJ45_Molex_9346520x_Horizontal.step",
+      "description": "Horizontal shielded RJ45 Ethernet jack with through-hole pins."
+    },
+    {
+      "slug": "rj45-amphenol-rjhse538x",
+      "name": "RJ45 Jack — Amphenol RJHSE538X",
+      "family": "board-connector",
+      "kind": "connector",
+      "designation": "RJ45_Amphenol_RJHSE538X",
+      "sourceFile": "Connector_RJ.3dshapes/RJ45_Amphenol_RJHSE538X.step",
+      "description": "Side-entry Ethernet connector envelope for PCB assemblies."
+    },
+    {
+      "slug": "barrel-jack-horizontal",
+      "name": "Barrel Power Jack — Horizontal",
+      "family": "board-connector",
+      "kind": "connector",
+      "designation": "BarrelJack_Horizontal",
+      "sourceFile": "Connector_BarrelJack.3dshapes/BarrelJack_Horizontal.step",
+      "description": "Generic horizontal DC barrel jack with mounting pins."
+    },
+    {
+      "slug": "barrel-jack-cui-pj063ah",
+      "name": "Barrel Power Jack — CUI PJ-063AH",
+      "family": "board-connector",
+      "kind": "connector",
+      "designation": "BarrelJack_CUI_PJ-063AH_Horizontal",
+      "sourceFile": "Connector_BarrelJack.3dshapes/BarrelJack_CUI_PJ-063AH_Horizontal.step",
+      "description": "Horizontal 2.1 mm DC power jack reference model."
+    },
+    {
+      "slug": "header-1x04-p254-v",
+      "name": "Pin Header — 1×4, 2.54 mm",
+      "family": "board-connector",
+      "kind": "connector",
+      "designation": "PinHeader_1x04_P2.54mm_Vertical",
+      "sourceFile": "Connector_PinHeader_2.54mm.3dshapes/PinHeader_1x04_P2.54mm_Vertical.step",
+      "description": "Four-position vertical through-hole header on a 2.54 mm pitch."
+    },
+    {
+      "slug": "header-1x08-p254-v",
+      "name": "Pin Header — 1×8, 2.54 mm",
+      "family": "board-connector",
+      "kind": "connector",
+      "designation": "PinHeader_1x08_P2.54mm_Vertical",
+      "sourceFile": "Connector_PinHeader_2.54mm.3dshapes/PinHeader_1x08_P2.54mm_Vertical.step",
+      "description": "Eight-position vertical through-hole header for prototyping and I/O."
+    },
+    {
+      "slug": "header-2x05-p254-v",
+      "name": "Pin Header — 2×5, 2.54 mm",
+      "family": "board-connector",
+      "kind": "connector",
+      "designation": "PinHeader_2x05_P2.54mm_Vertical",
+      "sourceFile": "Connector_PinHeader_2.54mm.3dshapes/PinHeader_2x05_P2.54mm_Vertical.step",
+      "description": "Ten-position dual-row programming and debug header."
+    },
+    {
+      "slug": "dvi-d-molex-74320",
+      "name": "DVI-D Connector — Molex 74320-4004",
+      "family": "video-connector",
+      "kind": "connector",
+      "designation": "DVI-D_Molex_74320-4004_Horizontal",
+      "sourceFile": "Connector_Video.3dshapes/DVI-D_Molex_74320-4004_Horizontal.step",
+      "description": "Horizontal DVI-D receptacle with shell and contact geometry."
+    },
+    {
+      "slug": "hdmi-a-molex-208658",
+      "name": "HDMI-A Connector — Molex 208658-1001",
+      "family": "video-connector",
+      "kind": "connector",
+      "designation": "HDMI_A_Molex_208658-1001_Horizontal",
+      "sourceFile": "Connector_Video.3dshapes/HDMI_A_Molex_208658-1001_Horizontal.step",
+      "description": "Horizontal HDMI-A receptacle for high-density board layouts."
+    },
+    {
+      "slug": "dip16-w762",
+      "name": "IC Package — DIP-16, 7.62 mm",
+      "family": "ic-package",
+      "kind": "ic-package",
+      "designation": "DIP-16_W7.62mm",
+      "sourceFile": "Package_DIP.3dshapes/DIP-16_W7.62mm.step",
+      "description": "Sixteen-pin through-hole dual-inline package with formed leads."
+    },
+    {
+      "slug": "dip8-w762",
+      "name": "IC Package — DIP-8, 7.62 mm",
+      "family": "ic-package",
+      "kind": "ic-package",
+      "designation": "DIP-8_W7.62mm",
+      "sourceFile": "Package_DIP.3dshapes/DIP-8_W7.62mm.step",
+      "description": "Eight-pin through-hole dual-inline package reference mesh."
+    },
+    {
+      "slug": "soic8-p127",
+      "name": "IC Package — SOIC-8, 1.27 mm",
+      "family": "ic-package",
+      "kind": "ic-package",
+      "designation": "SOIC-8_3.9x4.9mm_P1.27mm",
+      "sourceFile": "Package_SO.3dshapes/SOIC-8_3.9x4.9mm_P1.27mm.step",
+      "description": "Eight-lead small-outline package with gull-wing terminations."
+    },
+    {
+      "slug": "tssop8-p065",
+      "name": "IC Package — TSSOP-8, 0.65 mm",
+      "family": "ic-package",
+      "kind": "ic-package",
+      "designation": "TSSOP-8_3x3mm_P0.65mm",
+      "sourceFile": "Package_SO.3dshapes/TSSOP-8_3x3mm_P0.65mm.step",
+      "description": "Thin small-outline package for compact controller and driver ICs."
+    },
+    {
+      "slug": "lqfp32-p080",
+      "name": "IC Package — LQFP-32, 7×7 mm",
+      "family": "ic-package",
+      "kind": "ic-package",
+      "designation": "LQFP-32_7x7mm_P0.8mm",
+      "sourceFile": "Package_QFP.3dshapes/LQFP-32_7x7mm_P0.8mm.step",
+      "description": "Thirty-two-pin low-profile quad flat package on a 0.8 mm pitch."
+    },
+    {
+      "slug": "lqfp48-p050",
+      "name": "IC Package — LQFP-48, 7×7 mm",
+      "family": "ic-package",
+      "kind": "ic-package",
+      "designation": "LQFP-48_7x7mm_P0.5mm",
+      "sourceFile": "Package_QFP.3dshapes/LQFP-48_7x7mm_P0.5mm.step",
+      "description": "Forty-eight-pin quad flat package for microcontrollers and peripherals."
+    },
+    {
+      "slug": "lqfp176-p040",
+      "name": "IC Package — LQFP-176, 20×20 mm",
+      "family": "ic-package",
+      "kind": "ic-package",
+      "designation": "LQFP-176_20x20mm_P0.4mm",
+      "sourceFile": "Package_QFP.3dshapes/LQFP-176_20x20mm_P0.4mm.step",
+      "description": "High-pin-count processor package with 0.4 mm lead pitch."
+    },
+    {
+      "slug": "capacitor-0603",
+      "name": "SMD Capacitor — 0603",
+      "family": "passive-smd",
+      "kind": "capacitor",
+      "designation": "C_0603_1608Metric",
+      "sourceFile": "Capacitor_SMD.3dshapes/C_0603_1608Metric.step",
+      "description": "Generic 0603 ceramic capacitor body with nickel end terminals."
+    },
+    {
+      "slug": "resistor-0603",
+      "name": "SMD Resistor — 0603",
+      "family": "passive-smd",
+      "kind": "resistor",
+      "designation": "R_0603_1608Metric",
+      "sourceFile": "Resistor_SMD.3dshapes/R_0603_1608Metric.step",
+      "description": "Generic 0603 thick-film resistor visual reference."
+    },
+    {
+      "slug": "led-0603",
+      "name": "SMD LED — 0603",
+      "family": "passive-smd",
+      "kind": "led",
+      "designation": "LED_0603_1608Metric",
+      "sourceFile": "LED_SMD.3dshapes/LED_0603_1608Metric.step",
+      "description": "0603 indicator LED package with lens and terminals."
+    },
+    {
+      "slug": "crystal-0603-2pin",
+      "name": "Crystal — 0603, 2-pin",
+      "family": "passive-smd",
+      "kind": "crystal",
+      "designation": "Crystal_SMD_0603-2Pin_6.0x3.5mm",
+      "sourceFile": "Crystal.3dshapes/Crystal_SMD_0603-2Pin_6.0x3.5mm.step",
+      "description": "Two-terminal SMD quartz crystal package."
+    },
+    {
+      "slug": "heatsink-aavid-to263",
+      "name": "Heatsink — Aavid 573300D00010G",
+      "family": "thermal",
+      "kind": "heatsink",
+      "designation": "Heatsink_AAVID_573300D00010G_TO-263",
+      "sourceFile": "Heatsink.3dshapes/Heatsink_AAVID_573300D00010G_TO-263.step",
+      "description": "TO-263 power-device heatsink, 26.16 × 12.7 mm footprint."
+    },
+    {
+      "slug": "heatsink-aavid-25mm",
+      "name": "Heatsink — Aavid 531002B00000G",
+      "family": "thermal",
+      "kind": "heatsink",
+      "designation": "Heatsink_AAVID_Extruded_531002B00000G_34.9x12.7mm_H25.4mm",
+      "sourceFile": "Heatsink.3dshapes/Heatsink_AAVID_Extruded_531002B00000G_34.9x12.7mm_H25.4mm.step",
+      "description": "Extruded 25.4 mm tall heatsink for power and LED applications."
+    },
+    {
+      "slug": "relay-omron-g6k2f",
+      "name": "Relay — Omron G6K-2F",
+      "family": "electromechanical",
+      "kind": "relay",
+      "designation": "Relay_DPDT_Omron_G6K-2F",
+      "sourceFile": "Relay_SMD.3dshapes/Relay_DPDT_Omron_G6K-2F.step",
+      "description": "Surface-mount DPDT signal relay with sealed case."
+    },
+    {
+      "slug": "relay-frt5",
+      "name": "Relay — DPDT FRT5 SMD",
+      "family": "electromechanical",
+      "kind": "relay",
+      "designation": "Relay_DPDT_FRT5_SMD",
+      "sourceFile": "Relay_SMD.3dshapes/Relay_DPDT_FRT5_SMD.step",
+      "description": "Compact SMD DPDT relay reference model."
+    },
+    {
+      "slug": "buzzer-12x95",
+      "name": "Magnetic Buzzer — 12×9.5 mm",
+      "family": "electromechanical",
+      "kind": "buzzer",
+      "designation": "Buzzer_12x9.5RM7.6",
+      "sourceFile": "Buzzer_Beeper.3dshapes/Buzzer_12x9.5RM7.6.step",
+      "description": "Round 12 mm magnetic buzzer with 7.6 mm mounting radius."
+    },
+    {
+      "slug": "magnetic-buzzer-cui",
+      "name": "Magnetic Buzzer — CUI CST-931RP-A",
+      "family": "electromechanical",
+      "kind": "buzzer",
+      "designation": "MagneticBuzzer_CUI_CST-931RP-A",
+      "sourceFile": "Buzzer_Beeper.3dshapes/MagneticBuzzer_CUI_CST-931RP-A.step",
+      "description": "SMD magnetic buzzer reference model for audible indicators."
+    },
+    {
+      "slug": "slide-switch-omron-a6s110x",
+      "name": "Slide Switch — Omron A6S-110x",
+      "family": "electromechanical",
+      "kind": "switch",
+      "designation": "SW_DIP_SPSTx01_Slide_Omron_A6S-110x_W8.9mm_P2.54mm",
+      "sourceFile": "Button_Switch_SMD.3dshapes/SW_DIP_SPSTx01_Slide_Omron_A6S-110x_W8.9mm_P2.54mm.step",
+      "description": "Single-pole slide switch with actuator and through-hole terminals."
+    },
+    {
+      "slug": "coral-edge-tpu",
+      "name": "Module — Google Coral Edge TPU",
+      "family": "module",
+      "kind": "module",
+      "designation": "Google_Coral_SMT_TPU_Module",
+      "sourceFile": "Module.3dshapes/Google_Coral_SMT_TPU_Module.step",
+      "description": "15 × 10 mm machine-learning accelerator module with board-to-board connector."
+    },
+    {
+      "slug": "raspberry-pi-pico",
+      "name": "Module — Raspberry Pi Pico",
+      "family": "module",
+      "kind": "module",
+      "designation": "RaspberryPi_Pico",
+      "sourceFile": "Module.3dshapes/RaspberryPi_Pico.step",
+      "description": "Raspberry Pi Pico board outline with castellated pads and USB connector."
+    },
+    {
+      "slug": "raspberry-pi-pico-w",
+      "name": "Module — Raspberry Pi Pico W",
+      "family": "module",
+      "kind": "module",
+      "designation": "RaspberryPi_Pico_W",
+      "sourceFile": "Module.3dshapes/RaspberryPi_Pico_W.step",
+      "description": "Wireless Raspberry Pi Pico W board reference model."
+    },
+    {
+      "slug": "raspberry-pi-pico-headers",
+      "name": "Module — Raspberry Pi Pico with Headers",
+      "family": "module",
+      "kind": "module",
+      "designation": "RaspberryPi_Pico_AddedHeaders_H2.54mm",
+      "sourceFile": "Module.3dshapes/RaspberryPi_Pico_AddedHeaders_H2.54mm.step",
+      "description": "Raspberry Pi Pico assembly including 2.54 mm pin headers."
+    }
+  ]
+}

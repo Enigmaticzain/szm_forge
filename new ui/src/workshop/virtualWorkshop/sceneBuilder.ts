@@ -1,10 +1,10 @@
 /**
  * Three.js scene construction for the virtual workshop.
  *
- * Everything is procedural — no external model files — so the workshop can be
- * instantiated anywhere, including inside a WebXR session, and every machine is
- * drawn to its real catalogue footprint so layout and clearance checks are
- * meaningful.
+ * Built-in equipment is procedural so the workshop can be instantiated offline,
+ * including inside WebXR. Mesh-backed library items use these shapes as immediate
+ * fallbacks; the viewport replaces them with the bundled STL/GLB when loaded.
+ * Every item is drawn to its catalogue footprint so layout checks stay meaningful.
  */
 import * as THREE from 'three';
 import type { CatalogItem } from './types';

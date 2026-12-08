@@ -4,6 +4,69 @@
  * acceptance tests and telemetry behave like the physical machine.
  */
 import type { CatalogItem } from './types';
+import {
+  COMPONENT_LIBRARY,
+  FAMILY_LABELS,
+  libraryFootprint,
+} from '../../components/library/componentLibrary.ts';
+import {
+  PARAMETRIC_DEFINITIONS,
+  defaultParametricConfig,
+  parametricEnvelope,
+} from '../../components/library/parametricComponents.ts';
+
+/** Real mesh-backed entries; mass stays unknown rather than being invented. */
+const LIBRARY_CATALOG_ITEMS: CatalogItem[] = COMPONENT_LIBRARY
+  .filter(model => model.category !== 'reference')
+  .map(model => ({
+    id: model.id,
+    sku: `3D-${model.id.replace(/^asset-/, '').toUpperCase()}`,
+    name: model.name,
+    category: 'component',
+    shape: 'box',
+    description: model.description,
+    footprint: libraryFootprint(model),
+    massKg: 0,
+    color: model.category === 'robotics' ? '#d08a35' : model.category === 'electronics' ? '#73b58b' : '#8fb8c8',
+    material: 'Visual mesh',
+    assetId: model.id,
+    specs: {
+      format: model.format.toUpperCase(),
+      family: FAMILY_LABELS[model.family] ?? model.family,
+      ...(model.designation ? { designation: model.designation } : {}),
+      sourceUnits: model.units,
+      license: model.source.license,
+      ...(model.source.dataset ? { dataset: model.source.dataset.id } : {}),
+      massKg: 'unknown',
+      visualOnly: true,
+    },
+  }));
+
+/** Editable standard parts use a default metric recipe and a metre footprint. */
+const PARAMETRIC_CATALOG_ITEMS: CatalogItem[] = PARAMETRIC_DEFINITIONS.map(definition => {
+  const config = defaultParametricConfig(definition.kind);
+  const envelope = parametricEnvelope(config);
+  return {
+    id: `editable-${definition.kind}`,
+    sku: `PARAM-${definition.kind.toUpperCase()}`,
+    name: definition.name,
+    category: 'component',
+    shape: definition.kind === 'key' || definition.kind === 'spur-gear' ? 'box' : 'cylinder',
+    description: `${definition.description} Edit dimensions and specifications after placement.`,
+    footprint: { x: envelope.x / 1000, y: envelope.y / 1000, z: envelope.z / 1000 },
+    massKg: 0,
+    color: '#79b8d1',
+    material: String(config.values.materialGrade),
+    parametricKind: definition.kind,
+    specs: {
+      family: definition.family,
+      standard: definition.standard,
+      editable: true,
+      visualOnly: true,
+      massKg: 'estimated per instance',
+    },
+  };
+});
 
 export const CATALOG: CatalogItem[] = [
   // ── Machine tools ──────────────────────────────────────────────────────────
@@ -434,6 +497,12 @@ export const CATALOG: CatalogItem[] = [
     material: 'Steel',
     specs: { shelves: 4, contents: 'Glasses, gloves, helmets, vests', stocked: true },
   },
+
+  // ── Real 3D component library (STL / GLB) ──────────────────────────────────
+  ...LIBRARY_CATALOG_ITEMS,
+
+  // ── Editable parametric mechanical components ─────────────────────────────
+  ...PARAMETRIC_CATALOG_ITEMS,
 ];
 
 const catalogIndex = new Map(CATALOG.map(item => [item.id, item]));

@@ -5,7 +5,8 @@
  *  - VR / AR: WebXR session with controller rays, select and thumbstick locomotion
  *  - Simulated HMD: eye-height (1.6 m) rehearsal mode for headless hardware
  *
- * Everything is procedural Three.js; no model downloads, no backend required.
+ * Built-in equipment is procedural Three.js; library components load their
+ * bundled STL/GLB files locally. No backend or external model host is required.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
@@ -20,10 +21,13 @@ import {
   WORKSHOP_FLOOR_SIZE,
 } from '../workshop/virtualWorkshop/sceneBuilder';
 import { getCatalogItem } from '../workshop/virtualWorkshop/catalog';
+import { loadCatalogModelGroup } from './library/modelLoader';
+import { createParametricGeometry } from './library/parametricGeometry';
+import { parametricEnvelope } from './library/parametricComponents';
+import type { PlacedItem } from '../workshop/virtualWorkshop/types';
 import { XRSessionManager } from '../workshop/virtualWorkshop/xr';
 import type { Vec3 } from '../workshop/virtualWorkshop/session';
 import type {
-  PlacedItem,
   WorkshopSession,
   XRMode,
   XRSupport,
@@ -56,6 +60,20 @@ function instanceIdOf(object: THREE.Object3D): string | null {
     node = node.parent;
   }
   return null;
+}
+
+function buildParametricPlacedMesh(placed: PlacedItem, color: string): THREE.Group {
+  if (!placed.parametric) throw new Error('No parametric recipe is attached.');
+  const geometry = createParametricGeometry(placed.parametric);
+  const material = new THREE.MeshStandardMaterial({ color, metalness: 0.5, roughness: 0.35 });
+  const model = new THREE.Mesh(geometry, material);
+  model.scale.setScalar(0.001); // CAD millimetres → workshop metres.
+  model.castShadow = true;
+  model.receiveShadow = true;
+  const group = new THREE.Group();
+  group.name = `parametric:${placed.catalogId}`;
+  group.add(model);
+  return group;
 }
 
 export const VirtualWorkshopViewport: React.FC<Props> = ({
@@ -402,6 +420,7 @@ export const VirtualWorkshopViewport: React.FC<Props> = ({
   useEffect(() => {
     const group = itemsGroupRef.current;
     if (!group) return;
+    let cancelled = false;
     while (group.children.length > 0) {
       const child = group.children[0];
       group.remove(child);
@@ -412,17 +431,80 @@ export const VirtualWorkshopViewport: React.FC<Props> = ({
     for (const placed of session.placed) {
       const item = getCatalogItem(placed.catalogId);
       if (!item) continue;
-      const mesh = buildItemMesh(item);
+      // Parametric parts are generated directly from their saved recipe;
+      // static assets retain a procedural fallback until their file loads.
+      let mesh: THREE.Group;
+      if (placed.parametric) {
+        try {
+          mesh = buildParametricPlacedMesh(placed, item.color);
+          mesh.userData.catalogId = item.id;
+          mesh.userData.modelLoaded = true;
+        } catch (error) {
+          callbacksRef.current.onError(`Could not regenerate ${placed.name}: ${error instanceof Error ? error.message : String(error)}`);
+          mesh = buildItemMesh(item);
+        }
+      } else {
+        mesh = buildItemMesh(item);
+      }
       mesh.position.set(placed.position.x, placed.position.y, placed.position.z);
       mesh.rotation.y = THREE.MathUtils.degToRad(placed.rotationDeg);
       mesh.userData.instanceId = placed.instanceId;
-      const beacon = buildStatusBeacon(item.footprint.y);
+      const beacon = buildStatusBeacon(placed.parametric ? parametricEnvelope(placed.parametric).y / 1000 : item.footprint.y);
       mesh.add(beacon);
       mesh.userData.beacon = beacon;
       group.add(mesh);
       itemMeshesRef.current.set(placed.instanceId, mesh);
     }
+
+    const modelLoads = session.placed.flatMap(placed => {
+      const item = getCatalogItem(placed.catalogId);
+      if (!item?.assetId) return [];
+      return [{
+        placed,
+        item,
+        promise: loadCatalogModelGroup(item).then(model => {
+          if (cancelled) {
+            disposeObject(model);
+            return;
+          }
+          const mesh = itemMeshesRef.current.get(placed.instanceId);
+          if (!mesh || mesh.userData.catalogId !== item.id) {
+            disposeObject(model);
+            return;
+          }
+          const beacon = mesh.userData.beacon as THREE.Group | undefined;
+          while (mesh.children.length > 0) {
+            const child = mesh.children[0];
+            mesh.remove(child);
+            disposeObject(child);
+          }
+          model.traverse(object => {
+            if (object instanceof THREE.Mesh) {
+              object.castShadow = true;
+              object.receiveShadow = true;
+              object.userData.catalogId = item.id;
+            }
+          });
+          mesh.add(model);
+          if (beacon) mesh.add(beacon);
+          mesh.userData.modelLoaded = true;
+          applySelection();
+        }).catch((error: unknown) => {
+          if (cancelled) return;
+          callbacksRef.current.onError(
+            `Could not load 3D model "${item.name}" — placeholder retained. ${error instanceof Error ? error.message : String(error)}`,
+          );
+        }),
+      }];
+    });
+
     applySelection();
+    return () => {
+      cancelled = true;
+      // Loads already in flight dispose themselves when they settle. Loads
+      // that completed are owned by the item group and disposed above/on unmount.
+      void Promise.allSettled(modelLoads.map(load => load.promise));
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session.placed]);
 

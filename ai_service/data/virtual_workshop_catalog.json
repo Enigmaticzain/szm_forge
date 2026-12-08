@@ -629,5 +629,1540 @@
       "contents": "Glasses, gloves, helmets, vests",
       "stocked": true
     }
+  },
+  {
+    "id": "asset-bracket",
+    "sku": "3D-BRACKET",
+    "name": "L-Bracket",
+    "category": "component",
+    "shape": "box",
+    "description": "Generated 80 × 40 × 40 mm angle bracket with mounting holes.",
+    "footprint": {
+      "x": 0.08,
+      "y": 0.04,
+      "z": 0.04
+    },
+    "massKg": 0,
+    "color": "#8fb8c8",
+    "material": "Visual mesh",
+    "assetId": "asset-bracket",
+    "specs": {
+      "format": "STL",
+      "family": "Structural",
+      "sourceUnits": "mm",
+      "license": "Project-generated geometry",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-flange",
+    "sku": "3D-FLANGE",
+    "name": "Mounting Flange",
+    "category": "component",
+    "shape": "box",
+    "description": "Generated Ø80 mm six-bolt mounting flange, 10 mm thick.",
+    "footprint": {
+      "x": 0.08,
+      "y": 0.01,
+      "z": 0.0799751
+    },
+    "massKg": 0,
+    "color": "#8fb8c8",
+    "material": "Visual mesh",
+    "assetId": "asset-flange",
+    "specs": {
+      "format": "STL",
+      "family": "Power transmission",
+      "sourceUnits": "mm",
+      "license": "Project-generated geometry",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-gear",
+    "sku": "3D-GEAR",
+    "name": "Spur Gear",
+    "category": "component",
+    "shape": "box",
+    "description": "Generated 20-tooth spur gear, 10 mm thick, with a central bore.",
+    "footprint": {
+      "x": 0.0432,
+      "y": 0.01,
+      "z": 0.043199
+    },
+    "massKg": 0,
+    "color": "#8fb8c8",
+    "material": "Visual mesh",
+    "assetId": "asset-gear",
+    "specs": {
+      "format": "STL",
+      "family": "Power transmission",
+      "sourceUnits": "mm",
+      "license": "Project-generated geometry",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-housing",
+    "sku": "3D-HOUSING",
+    "name": "Gearbox Housing",
+    "category": "component",
+    "shape": "box",
+    "description": "Generated 120 × 80 × 60 mm enclosed housing reference mesh.",
+    "footprint": {
+      "x": 0.12,
+      "y": 0.06,
+      "z": 0.08
+    },
+    "massKg": 0,
+    "color": "#8fb8c8",
+    "material": "Visual mesh",
+    "assetId": "asset-housing",
+    "specs": {
+      "format": "STL",
+      "family": "Structural",
+      "sourceUnits": "mm",
+      "license": "Project-generated geometry",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-plate",
+    "sku": "3D-PLATE",
+    "name": "Mounting Plate",
+    "category": "component",
+    "shape": "box",
+    "description": "Generated 200 × 100 × 5 mm plate with a hole pattern.",
+    "footprint": {
+      "x": 0.2,
+      "y": 0.005,
+      "z": 0.1
+    },
+    "massKg": 0,
+    "color": "#8fb8c8",
+    "material": "Visual mesh",
+    "assetId": "asset-plate",
+    "specs": {
+      "format": "STL",
+      "family": "Structural",
+      "sourceUnits": "mm",
+      "license": "Project-generated geometry",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-shaft",
+    "sku": "3D-SHAFT",
+    "name": "Stepped Shaft",
+    "category": "component",
+    "shape": "box",
+    "description": "Generated Ø20 × 100 mm shaft reference mesh with a keyway.",
+    "footprint": {
+      "x": 0.0199955,
+      "y": 0.1,
+      "z": 0.019682500000000002
+    },
+    "massKg": 0,
+    "color": "#8fb8c8",
+    "material": "Visual mesh",
+    "assetId": "asset-shaft",
+    "specs": {
+      "format": "STL",
+      "family": "Power transmission",
+      "sourceUnits": "mm",
+      "license": "Project-generated geometry",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-kuka-iiwa",
+    "sku": "3D-KUKA-IIWA",
+    "name": "KUKA LBR iiwa 7 R800",
+    "category": "component",
+    "shape": "box",
+    "description": "Seven-link KUKA LBR iiwa visual assembly converted from the vendored URDF/STL meshes.",
+    "footprint": {
+      "x": 0.25725,
+      "y": 1.30602,
+      "z": 0.25349
+    },
+    "massKg": 0,
+    "color": "#d08a35",
+    "material": "Visual mesh",
+    "assetId": "asset-kuka-iiwa",
+    "specs": {
+      "format": "GLB",
+      "family": "Articulated arm",
+      "sourceUnits": "m",
+      "license": "BSD-3-Clause",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-husky",
+    "sku": "3D-HUSKY",
+    "name": "Clearpath Husky UGV",
+    "category": "component",
+    "shape": "box",
+    "description": "Four-wheel Clearpath Husky visual assembly converted from the vendored URDF/STL meshes.",
+    "footprint": {
+      "x": 0.98653,
+      "y": 0.39092,
+      "z": 0.68526
+    },
+    "massKg": 0,
+    "color": "#d08a35",
+    "material": "Visual mesh",
+    "assetId": "asset-husky",
+    "specs": {
+      "format": "GLB",
+      "family": "Mobile robot",
+      "sourceUnits": "m",
+      "license": "BSD-3-Clause",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-kicad-usb-c-gct-usb4105",
+    "sku": "3D-KICAD-USB-C-GCT-USB4105",
+    "name": "USB-C Receptacle — GCT USB4105",
+    "category": "component",
+    "shape": "box",
+    "description": "16-pin top-mount horizontal USB-C receptacle, 8.94 × 7.78 mm body. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+    "footprint": {
+      "x": 0.00894,
+      "y": 0.00426,
+      "z": 0.0077800000000000005
+    },
+    "massKg": 0,
+    "color": "#73b58b",
+    "material": "Visual mesh",
+    "assetId": "asset-kicad-usb-c-gct-usb4105",
+    "specs": {
+      "format": "GLB",
+      "family": "USB connectors",
+      "designation": "USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal",
+      "sourceUnits": "mm",
+      "license": "CC-BY-SA-4.0",
+      "dataset": "codepawl/kicad-3d-glb",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-kicad-usb-c-amphenol-12401610e4-2a",
+    "sku": "3D-KICAD-USB-C-AMPHENOL-12401610E4-2A",
+    "name": "USB-C Receptacle — Amphenol 12401610E4-2A",
+    "category": "component",
+    "shape": "box",
+    "description": "Horizontal USB-C receptacle from Amphenol for board-level connector envelopes. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+    "footprint": {
+      "x": 0.0092,
+      "y": 0.00418,
+      "z": 0.0105
+    },
+    "massKg": 0,
+    "color": "#73b58b",
+    "material": "Visual mesh",
+    "assetId": "asset-kicad-usb-c-amphenol-12401610e4-2a",
+    "specs": {
+      "format": "GLB",
+      "family": "USB connectors",
+      "designation": "USB_C_Receptacle_Amphenol_12401610E4-2A",
+      "sourceUnits": "mm",
+      "license": "CC-BY-SA-4.0",
+      "dataset": "codepawl/kicad-3d-glb",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-kicad-usb-c-gct-usb4085",
+    "sku": "3D-KICAD-USB-C-GCT-USB4085",
+    "name": "USB-C Receptacle — GCT USB4085",
+    "category": "component",
+    "shape": "box",
+    "description": "Compact USB-C receptacle reference model with real pin and shell geometry. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+    "footprint": {
+      "x": 0.00894,
+      "y": 0.00556,
+      "z": 0.00917
+    },
+    "massKg": 0,
+    "color": "#73b58b",
+    "material": "Visual mesh",
+    "assetId": "asset-kicad-usb-c-gct-usb4085",
+    "specs": {
+      "format": "GLB",
+      "family": "USB connectors",
+      "designation": "USB_C_Receptacle_GCT_USB4085",
+      "sourceUnits": "mm",
+      "license": "CC-BY-SA-4.0",
+      "dataset": "codepawl/kicad-3d-glb",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-kicad-usb-a-molex-67643",
+    "sku": "3D-KICAD-USB-A-MOLEX-67643",
+    "name": "USB-A Receptacle — Molex 67643",
+    "category": "component",
+    "shape": "box",
+    "description": "Horizontal USB-A receptacle for through-hole board layouts. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+    "footprint": {
+      "x": 0.016099889000000003,
+      "y": 0.011526418,
+      "z": 0.01526
+    },
+    "massKg": 0,
+    "color": "#73b58b",
+    "material": "Visual mesh",
+    "assetId": "asset-kicad-usb-a-molex-67643",
+    "specs": {
+      "format": "GLB",
+      "family": "USB connectors",
+      "designation": "USB_A_Molex_67643_Horizontal",
+      "sourceUnits": "mm",
+      "license": "CC-BY-SA-4.0",
+      "dataset": "codepawl/kicad-3d-glb",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-kicad-usb-micro-b-molex-47346",
+    "sku": "3D-KICAD-USB-MICRO-B-MOLEX-47346",
+    "name": "USB Micro-B — Molex 47346-0001",
+    "category": "component",
+    "shape": "box",
+    "description": "Micro-USB receptacle with shell, latch and five signal contacts. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+    "footprint": {
+      "x": 0.007977076,
+      "y": 0.002936579,
+      "z": 0.005417505
+    },
+    "massKg": 0,
+    "color": "#73b58b",
+    "material": "Visual mesh",
+    "assetId": "asset-kicad-usb-micro-b-molex-47346",
+    "specs": {
+      "format": "GLB",
+      "family": "USB connectors",
+      "designation": "USB_Micro-B_Molex_47346-0001",
+      "sourceUnits": "mm",
+      "license": "CC-BY-SA-4.0",
+      "dataset": "codepawl/kicad-3d-glb",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-kicad-usb-mini-b-lumberg-2486",
+    "sku": "3D-KICAD-USB-MINI-B-LUMBERG-2486",
+    "name": "USB Mini-B — Lumberg 2486 01",
+    "category": "component",
+    "shape": "box",
+    "description": "Horizontal Mini-USB receptacle reference model. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+    "footprint": {
+      "x": 0.0099,
+      "y": 0.0049957940000000004,
+      "z": 0.0092
+    },
+    "massKg": 0,
+    "color": "#73b58b",
+    "material": "Visual mesh",
+    "assetId": "asset-kicad-usb-mini-b-lumberg-2486",
+    "specs": {
+      "format": "GLB",
+      "family": "USB connectors",
+      "designation": "USB_Mini-B_Lumberg_2486_01_Horizontal",
+      "sourceUnits": "mm",
+      "license": "CC-BY-SA-4.0",
+      "dataset": "codepawl/kicad-3d-glb",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-kicad-rj45-molex-9346520x",
+    "sku": "3D-KICAD-RJ45-MOLEX-9346520X",
+    "name": "RJ45 Jack — Molex 9346520x",
+    "category": "component",
+    "shape": "box",
+    "description": "Horizontal shielded RJ45 Ethernet jack with through-hole pins. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+    "footprint": {
+      "x": 0.01623,
+      "y": 0.0174,
+      "z": 0.0254
+    },
+    "massKg": 0,
+    "color": "#73b58b",
+    "material": "Visual mesh",
+    "assetId": "asset-kicad-rj45-molex-9346520x",
+    "specs": {
+      "format": "GLB",
+      "family": "Board & power connectors",
+      "designation": "RJ45_Molex_9346520x_Horizontal",
+      "sourceUnits": "mm",
+      "license": "CC-BY-SA-4.0",
+      "dataset": "codepawl/kicad-3d-glb",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-kicad-rj45-amphenol-rjhse538x",
+    "sku": "3D-KICAD-RJ45-AMPHENOL-RJHSE538X",
+    "name": "RJ45 Jack — Amphenol RJHSE538X",
+    "category": "component",
+    "shape": "box",
+    "description": "Side-entry Ethernet connector envelope for PCB assemblies. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+    "footprint": {
+      "x": 0.01651,
+      "y": 0.018677734999999997,
+      "z": 0.016050000000000002
+    },
+    "massKg": 0,
+    "color": "#73b58b",
+    "material": "Visual mesh",
+    "assetId": "asset-kicad-rj45-amphenol-rjhse538x",
+    "specs": {
+      "format": "GLB",
+      "family": "Board & power connectors",
+      "designation": "RJ45_Amphenol_RJHSE538X",
+      "sourceUnits": "mm",
+      "license": "CC-BY-SA-4.0",
+      "dataset": "codepawl/kicad-3d-glb",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-kicad-barrel-jack-horizontal",
+    "sku": "3D-KICAD-BARREL-JACK-HORIZONTAL",
+    "name": "Barrel Power Jack — Horizontal",
+    "category": "component",
+    "shape": "box",
+    "description": "Generic horizontal DC barrel jack with mounting pins. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+    "footprint": {
+      "x": 0.014199999999999999,
+      "y": 0.0146,
+      "z": 0.009300000000000001
+    },
+    "massKg": 0,
+    "color": "#73b58b",
+    "material": "Visual mesh",
+    "assetId": "asset-kicad-barrel-jack-horizontal",
+    "specs": {
+      "format": "GLB",
+      "family": "Board & power connectors",
+      "designation": "BarrelJack_Horizontal",
+      "sourceUnits": "mm",
+      "license": "CC-BY-SA-4.0",
+      "dataset": "codepawl/kicad-3d-glb",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-kicad-barrel-jack-cui-pj063ah",
+    "sku": "3D-KICAD-BARREL-JACK-CUI-PJ063AH",
+    "name": "Barrel Power Jack — CUI PJ-063AH",
+    "category": "component",
+    "shape": "box",
+    "description": "Horizontal 2.1 mm DC power jack reference model. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+    "footprint": {
+      "x": 0.01,
+      "y": 0.012,
+      "z": 0.013000000000000001
+    },
+    "massKg": 0,
+    "color": "#73b58b",
+    "material": "Visual mesh",
+    "assetId": "asset-kicad-barrel-jack-cui-pj063ah",
+    "specs": {
+      "format": "GLB",
+      "family": "Board & power connectors",
+      "designation": "BarrelJack_CUI_PJ-063AH_Horizontal",
+      "sourceUnits": "mm",
+      "license": "CC-BY-SA-4.0",
+      "dataset": "codepawl/kicad-3d-glb",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-kicad-header-1x04-p254-v",
+    "sku": "3D-KICAD-HEADER-1X04-P254-V",
+    "name": "Pin Header — 1×4, 2.54 mm",
+    "category": "component",
+    "shape": "box",
+    "description": "Four-position vertical through-hole header on a 2.54 mm pitch. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+    "footprint": {
+      "x": 0.00254,
+      "y": 0.01154,
+      "z": 0.01016
+    },
+    "massKg": 0,
+    "color": "#73b58b",
+    "material": "Visual mesh",
+    "assetId": "asset-kicad-header-1x04-p254-v",
+    "specs": {
+      "format": "GLB",
+      "family": "Board & power connectors",
+      "designation": "PinHeader_1x04_P2.54mm_Vertical",
+      "sourceUnits": "mm",
+      "license": "CC-BY-SA-4.0",
+      "dataset": "codepawl/kicad-3d-glb",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-kicad-header-1x08-p254-v",
+    "sku": "3D-KICAD-HEADER-1X08-P254-V",
+    "name": "Pin Header — 1×8, 2.54 mm",
+    "category": "component",
+    "shape": "box",
+    "description": "Eight-position vertical through-hole header for prototyping and I/O. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+    "footprint": {
+      "x": 0.00254,
+      "y": 0.01154,
+      "z": 0.020319999
+    },
+    "massKg": 0,
+    "color": "#73b58b",
+    "material": "Visual mesh",
+    "assetId": "asset-kicad-header-1x08-p254-v",
+    "specs": {
+      "format": "GLB",
+      "family": "Board & power connectors",
+      "designation": "PinHeader_1x08_P2.54mm_Vertical",
+      "sourceUnits": "mm",
+      "license": "CC-BY-SA-4.0",
+      "dataset": "codepawl/kicad-3d-glb",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-kicad-header-2x05-p254-v",
+    "sku": "3D-KICAD-HEADER-2X05-P254-V",
+    "name": "Pin Header — 2×5, 2.54 mm",
+    "category": "component",
+    "shape": "box",
+    "description": "Ten-position dual-row programming and debug header. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+    "footprint": {
+      "x": 0.00508,
+      "y": 0.01154,
+      "z": 0.0127
+    },
+    "massKg": 0,
+    "color": "#73b58b",
+    "material": "Visual mesh",
+    "assetId": "asset-kicad-header-2x05-p254-v",
+    "specs": {
+      "format": "GLB",
+      "family": "Board & power connectors",
+      "designation": "PinHeader_2x05_P2.54mm_Vertical",
+      "sourceUnits": "mm",
+      "license": "CC-BY-SA-4.0",
+      "dataset": "codepawl/kicad-3d-glb",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-kicad-dvi-d-molex-74320",
+    "sku": "3D-KICAD-DVI-D-MOLEX-74320",
+    "name": "DVI-D Connector — Molex 74320-4004",
+    "category": "component",
+    "shape": "box",
+    "description": "Horizontal DVI-D receptacle with shell and contact geometry. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+    "footprint": {
+      "x": 0.036830001,
+      "y": 0.01225,
+      "z": 0.018029999
+    },
+    "massKg": 0,
+    "color": "#73b58b",
+    "material": "Visual mesh",
+    "assetId": "asset-kicad-dvi-d-molex-74320",
+    "specs": {
+      "format": "GLB",
+      "family": "Video connectors",
+      "designation": "DVI-D_Molex_74320-4004_Horizontal",
+      "sourceUnits": "mm",
+      "license": "CC-BY-SA-4.0",
+      "dataset": "codepawl/kicad-3d-glb",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-kicad-hdmi-a-molex-208658",
+    "sku": "3D-KICAD-HDMI-A-MOLEX-208658",
+    "name": "HDMI-A Connector — Molex 208658-1001",
+    "category": "component",
+    "shape": "box",
+    "description": "Horizontal HDMI-A receptacle for high-density board layouts. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+    "footprint": {
+      "x": 0.012150000000000001,
+      "y": 0.00839,
+      "z": 0.015
+    },
+    "massKg": 0,
+    "color": "#73b58b",
+    "material": "Visual mesh",
+    "assetId": "asset-kicad-hdmi-a-molex-208658",
+    "specs": {
+      "format": "GLB",
+      "family": "Video connectors",
+      "designation": "HDMI_A_Molex_208658-1001_Horizontal",
+      "sourceUnits": "mm",
+      "license": "CC-BY-SA-4.0",
+      "dataset": "codepawl/kicad-3d-glb",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-kicad-dip16-w762",
+    "sku": "3D-KICAD-DIP16-W762",
+    "name": "IC Package — DIP-16, 7.62 mm",
+    "category": "component",
+    "shape": "box",
+    "description": "Sixteen-pin through-hole dual-inline package with formed leads. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+    "footprint": {
+      "x": 0.007873999999999999,
+      "y": 0.006980000000000001,
+      "z": 0.019177
+    },
+    "massKg": 0,
+    "color": "#73b58b",
+    "material": "Visual mesh",
+    "assetId": "asset-kicad-dip16-w762",
+    "specs": {
+      "format": "GLB",
+      "family": "IC packages",
+      "designation": "DIP-16_W7.62mm",
+      "sourceUnits": "mm",
+      "license": "CC-BY-SA-4.0",
+      "dataset": "codepawl/kicad-3d-glb",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-kicad-dip8-w762",
+    "sku": "3D-KICAD-DIP8-W762",
+    "name": "IC Package — DIP-8, 7.62 mm",
+    "category": "component",
+    "shape": "box",
+    "description": "Eight-pin through-hole dual-inline package reference mesh. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+    "footprint": {
+      "x": 0.007873999999999999,
+      "y": 0.006980000000000001,
+      "z": 0.00927
+    },
+    "massKg": 0,
+    "color": "#73b58b",
+    "material": "Visual mesh",
+    "assetId": "asset-kicad-dip8-w762",
+    "specs": {
+      "format": "GLB",
+      "family": "IC packages",
+      "designation": "DIP-8_W7.62mm",
+      "sourceUnits": "mm",
+      "license": "CC-BY-SA-4.0",
+      "dataset": "codepawl/kicad-3d-glb",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-kicad-soic8-p127",
+    "sku": "3D-KICAD-SOIC8-P127",
+    "name": "IC Package — SOIC-8, 1.27 mm",
+    "category": "component",
+    "shape": "box",
+    "description": "Eight-lead small-outline package with gull-wing terminations. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+    "footprint": {
+      "x": 0.006,
+      "y": 0.00175,
+      "z": 0.004900000000000001
+    },
+    "massKg": 0,
+    "color": "#73b58b",
+    "material": "Visual mesh",
+    "assetId": "asset-kicad-soic8-p127",
+    "specs": {
+      "format": "GLB",
+      "family": "IC packages",
+      "designation": "SOIC-8_3.9x4.9mm_P1.27mm",
+      "sourceUnits": "mm",
+      "license": "CC-BY-SA-4.0",
+      "dataset": "codepawl/kicad-3d-glb",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-kicad-tssop8-p065",
+    "sku": "3D-KICAD-TSSOP8-P065",
+    "name": "IC Package — TSSOP-8, 0.65 mm",
+    "category": "component",
+    "shape": "box",
+    "description": "Thin small-outline package for compact controller and driver ICs. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+    "footprint": {
+      "x": 0.004900000000000001,
+      "y": 0.0011,
+      "z": 0.003
+    },
+    "massKg": 0,
+    "color": "#73b58b",
+    "material": "Visual mesh",
+    "assetId": "asset-kicad-tssop8-p065",
+    "specs": {
+      "format": "GLB",
+      "family": "IC packages",
+      "designation": "TSSOP-8_3x3mm_P0.65mm",
+      "sourceUnits": "mm",
+      "license": "CC-BY-SA-4.0",
+      "dataset": "codepawl/kicad-3d-glb",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-kicad-lqfp32-p080",
+    "sku": "3D-KICAD-LQFP32-P080",
+    "name": "IC Package — LQFP-32, 7×7 mm",
+    "category": "component",
+    "shape": "box",
+    "description": "Thirty-two-pin low-profile quad flat package on a 0.8 mm pitch. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+    "footprint": {
+      "x": 0.009000000000000001,
+      "y": 0.0015,
+      "z": 0.009000000000000001
+    },
+    "massKg": 0,
+    "color": "#73b58b",
+    "material": "Visual mesh",
+    "assetId": "asset-kicad-lqfp32-p080",
+    "specs": {
+      "format": "GLB",
+      "family": "IC packages",
+      "designation": "LQFP-32_7x7mm_P0.8mm",
+      "sourceUnits": "mm",
+      "license": "CC-BY-SA-4.0",
+      "dataset": "codepawl/kicad-3d-glb",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-kicad-lqfp48-p050",
+    "sku": "3D-KICAD-LQFP48-P050",
+    "name": "IC Package — LQFP-48, 7×7 mm",
+    "category": "component",
+    "shape": "box",
+    "description": "Forty-eight-pin quad flat package for microcontrollers and peripherals. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+    "footprint": {
+      "x": 0.009000000000000001,
+      "y": 0.0015,
+      "z": 0.009000000000000001
+    },
+    "massKg": 0,
+    "color": "#73b58b",
+    "material": "Visual mesh",
+    "assetId": "asset-kicad-lqfp48-p050",
+    "specs": {
+      "format": "GLB",
+      "family": "IC packages",
+      "designation": "LQFP-48_7x7mm_P0.5mm",
+      "sourceUnits": "mm",
+      "license": "CC-BY-SA-4.0",
+      "dataset": "codepawl/kicad-3d-glb",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-kicad-lqfp176-p040",
+    "sku": "3D-KICAD-LQFP176-P040",
+    "name": "IC Package — LQFP-176, 20×20 mm",
+    "category": "component",
+    "shape": "box",
+    "description": "High-pin-count processor package with 0.4 mm lead pitch. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+    "footprint": {
+      "x": 0.022,
+      "y": 0.0015,
+      "z": 0.022
+    },
+    "massKg": 0,
+    "color": "#73b58b",
+    "material": "Visual mesh",
+    "assetId": "asset-kicad-lqfp176-p040",
+    "specs": {
+      "format": "GLB",
+      "family": "IC packages",
+      "designation": "LQFP-176_20x20mm_P0.4mm",
+      "sourceUnits": "mm",
+      "license": "CC-BY-SA-4.0",
+      "dataset": "codepawl/kicad-3d-glb",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-kicad-capacitor-0603",
+    "sku": "3D-KICAD-CAPACITOR-0603",
+    "name": "SMD Capacitor — 0603",
+    "category": "component",
+    "shape": "box",
+    "description": "Generic 0603 ceramic capacitor body with nickel end terminals. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+    "footprint": {
+      "x": 0.0016,
+      "y": 0.0008,
+      "z": 0.0008
+    },
+    "massKg": 0,
+    "color": "#73b58b",
+    "material": "Visual mesh",
+    "assetId": "asset-kicad-capacitor-0603",
+    "specs": {
+      "format": "GLB",
+      "family": "SMD passives",
+      "designation": "C_0603_1608Metric",
+      "sourceUnits": "mm",
+      "license": "CC-BY-SA-4.0",
+      "dataset": "codepawl/kicad-3d-glb",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-kicad-resistor-0603",
+    "sku": "3D-KICAD-RESISTOR-0603",
+    "name": "SMD Resistor — 0603",
+    "category": "component",
+    "shape": "box",
+    "description": "Generic 0603 thick-film resistor visual reference. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+    "footprint": {
+      "x": 0.0016,
+      "y": 0.00045000000000000004,
+      "z": 0.0008
+    },
+    "massKg": 0,
+    "color": "#73b58b",
+    "material": "Visual mesh",
+    "assetId": "asset-kicad-resistor-0603",
+    "specs": {
+      "format": "GLB",
+      "family": "SMD passives",
+      "designation": "R_0603_1608Metric",
+      "sourceUnits": "mm",
+      "license": "CC-BY-SA-4.0",
+      "dataset": "codepawl/kicad-3d-glb",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-kicad-led-0603",
+    "sku": "3D-KICAD-LED-0603",
+    "name": "SMD LED — 0603",
+    "category": "component",
+    "shape": "box",
+    "description": "0603 indicator LED package with lens and terminals. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+    "footprint": {
+      "x": 0.0016,
+      "y": 0.0011,
+      "z": 0.0008
+    },
+    "massKg": 0,
+    "color": "#73b58b",
+    "material": "Visual mesh",
+    "assetId": "asset-kicad-led-0603",
+    "specs": {
+      "format": "GLB",
+      "family": "SMD passives",
+      "designation": "LED_0603_1608Metric",
+      "sourceUnits": "mm",
+      "license": "CC-BY-SA-4.0",
+      "dataset": "codepawl/kicad-3d-glb",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-kicad-crystal-0603-2pin",
+    "sku": "3D-KICAD-CRYSTAL-0603-2PIN",
+    "name": "Crystal — 0603, 2-pin",
+    "category": "component",
+    "shape": "box",
+    "description": "Two-terminal SMD quartz crystal package. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+    "footprint": {
+      "x": 0.006,
+      "y": 0.00113,
+      "z": 0.0035
+    },
+    "massKg": 0,
+    "color": "#73b58b",
+    "material": "Visual mesh",
+    "assetId": "asset-kicad-crystal-0603-2pin",
+    "specs": {
+      "format": "GLB",
+      "family": "SMD passives",
+      "designation": "Crystal_SMD_0603-2Pin_6.0x3.5mm",
+      "sourceUnits": "mm",
+      "license": "CC-BY-SA-4.0",
+      "dataset": "codepawl/kicad-3d-glb",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-kicad-heatsink-aavid-to263",
+    "sku": "3D-KICAD-HEATSINK-AAVID-TO263",
+    "name": "Heatsink — Aavid 573300D00010G",
+    "category": "component",
+    "shape": "box",
+    "description": "TO-263 power-device heatsink, 26.16 × 12.7 mm footprint. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+    "footprint": {
+      "x": 0.02616,
+      "y": 0.010358541,
+      "z": 0.0127
+    },
+    "massKg": 0,
+    "color": "#73b58b",
+    "material": "Visual mesh",
+    "assetId": "asset-kicad-heatsink-aavid-to263",
+    "specs": {
+      "format": "GLB",
+      "family": "Thermal management",
+      "designation": "Heatsink_AAVID_573300D00010G_TO-263",
+      "sourceUnits": "mm",
+      "license": "CC-BY-SA-4.0",
+      "dataset": "codepawl/kicad-3d-glb",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-kicad-heatsink-aavid-25mm",
+    "sku": "3D-KICAD-HEATSINK-AAVID-25MM",
+    "name": "Heatsink — Aavid 531002B00000G",
+    "category": "component",
+    "shape": "box",
+    "description": "Extruded 25.4 mm tall heatsink for power and LED applications. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+    "footprint": {
+      "x": 0.034918839,
+      "y": 0.0254,
+      "z": 0.01270039
+    },
+    "massKg": 0,
+    "color": "#73b58b",
+    "material": "Visual mesh",
+    "assetId": "asset-kicad-heatsink-aavid-25mm",
+    "specs": {
+      "format": "GLB",
+      "family": "Thermal management",
+      "designation": "Heatsink_AAVID_Extruded_531002B00000G_34.9x12.7mm_H25.4mm",
+      "sourceUnits": "mm",
+      "license": "CC-BY-SA-4.0",
+      "dataset": "codepawl/kicad-3d-glb",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-kicad-relay-omron-g6k2f",
+    "sku": "3D-KICAD-RELAY-OMRON-G6K2F",
+    "name": "Relay — Omron G6K-2F",
+    "category": "component",
+    "shape": "box",
+    "description": "Surface-mount DPDT signal relay with sealed case. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+    "footprint": {
+      "x": 0.0078,
+      "y": 0.00558,
+      "z": 0.01
+    },
+    "massKg": 0,
+    "color": "#73b58b",
+    "material": "Visual mesh",
+    "assetId": "asset-kicad-relay-omron-g6k2f",
+    "specs": {
+      "format": "GLB",
+      "family": "Relays, switches & buzzers",
+      "designation": "Relay_DPDT_Omron_G6K-2F",
+      "sourceUnits": "mm",
+      "license": "CC-BY-SA-4.0",
+      "dataset": "codepawl/kicad-3d-glb",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-kicad-relay-frt5",
+    "sku": "3D-KICAD-RELAY-FRT5",
+    "name": "Relay — DPDT FRT5 SMD",
+    "category": "component",
+    "shape": "box",
+    "description": "Compact SMD DPDT relay reference model. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+    "footprint": {
+      "x": 0.0115,
+      "y": 0.00568,
+      "z": 0.014
+    },
+    "massKg": 0,
+    "color": "#73b58b",
+    "material": "Visual mesh",
+    "assetId": "asset-kicad-relay-frt5",
+    "specs": {
+      "format": "GLB",
+      "family": "Relays, switches & buzzers",
+      "designation": "Relay_DPDT_FRT5_SMD",
+      "sourceUnits": "mm",
+      "license": "CC-BY-SA-4.0",
+      "dataset": "codepawl/kicad-3d-glb",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-kicad-buzzer-12x95",
+    "sku": "3D-KICAD-BUZZER-12X95",
+    "name": "Magnetic Buzzer — 12×9.5 mm",
+    "category": "component",
+    "shape": "box",
+    "description": "Round 12 mm magnetic buzzer with 7.6 mm mounting radius. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+    "footprint": {
+      "x": 0.012,
+      "y": 0.01253,
+      "z": 0.012
+    },
+    "massKg": 0,
+    "color": "#73b58b",
+    "material": "Visual mesh",
+    "assetId": "asset-kicad-buzzer-12x95",
+    "specs": {
+      "format": "GLB",
+      "family": "Relays, switches & buzzers",
+      "designation": "Buzzer_12x9.5RM7.6",
+      "sourceUnits": "mm",
+      "license": "CC-BY-SA-4.0",
+      "dataset": "codepawl/kicad-3d-glb",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-kicad-magnetic-buzzer-cui",
+    "sku": "3D-KICAD-MAGNETIC-BUZZER-CUI",
+    "name": "Magnetic Buzzer — CUI CST-931RP-A",
+    "category": "component",
+    "shape": "box",
+    "description": "SMD magnetic buzzer reference model for audible indicators. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+    "footprint": {
+      "x": 0.009000000000000001,
+      "y": 0.00903,
+      "z": 0.010750000000000001
+    },
+    "massKg": 0,
+    "color": "#73b58b",
+    "material": "Visual mesh",
+    "assetId": "asset-kicad-magnetic-buzzer-cui",
+    "specs": {
+      "format": "GLB",
+      "family": "Relays, switches & buzzers",
+      "designation": "MagneticBuzzer_CUI_CST-931RP-A",
+      "sourceUnits": "mm",
+      "license": "CC-BY-SA-4.0",
+      "dataset": "codepawl/kicad-3d-glb",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-kicad-slide-switch-omron-a6s110x",
+    "sku": "3D-KICAD-SLIDE-SWITCH-OMRON-A6S110X",
+    "name": "Slide Switch — Omron A6S-110x",
+    "category": "component",
+    "shape": "box",
+    "description": "Single-pole slide switch with actuator and through-hole terminals. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+    "footprint": {
+      "x": 0.009800000000000001,
+      "y": 0.003075,
+      "z": 0.00348
+    },
+    "massKg": 0,
+    "color": "#73b58b",
+    "material": "Visual mesh",
+    "assetId": "asset-kicad-slide-switch-omron-a6s110x",
+    "specs": {
+      "format": "GLB",
+      "family": "Relays, switches & buzzers",
+      "designation": "SW_DIP_SPSTx01_Slide_Omron_A6S-110x_W8.9mm_P2.54mm",
+      "sourceUnits": "mm",
+      "license": "CC-BY-SA-4.0",
+      "dataset": "codepawl/kicad-3d-glb",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-kicad-coral-edge-tpu",
+    "sku": "3D-KICAD-CORAL-EDGE-TPU",
+    "name": "Module — Google Coral Edge TPU",
+    "category": "component",
+    "shape": "box",
+    "description": "15 × 10 mm machine-learning accelerator module with board-to-board connector. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+    "footprint": {
+      "x": 0.015,
+      "y": 0.0015500000000000002,
+      "z": 0.01
+    },
+    "massKg": 0,
+    "color": "#73b58b",
+    "material": "Visual mesh",
+    "assetId": "asset-kicad-coral-edge-tpu",
+    "specs": {
+      "format": "GLB",
+      "family": "Processor modules",
+      "designation": "Google_Coral_SMT_TPU_Module",
+      "sourceUnits": "mm",
+      "license": "CC-BY-SA-4.0",
+      "dataset": "codepawl/kicad-3d-glb",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-kicad-raspberry-pi-pico",
+    "sku": "3D-KICAD-RASPBERRY-PI-PICO",
+    "name": "Module — Raspberry Pi Pico",
+    "category": "component",
+    "shape": "box",
+    "description": "Raspberry Pi Pico board outline with castellated pads and USB connector. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+    "footprint": {
+      "x": 0.021,
+      "y": 0.0037,
+      "z": 0.052299999
+    },
+    "massKg": 0,
+    "color": "#73b58b",
+    "material": "Visual mesh",
+    "assetId": "asset-kicad-raspberry-pi-pico",
+    "specs": {
+      "format": "GLB",
+      "family": "Processor modules",
+      "designation": "RaspberryPi_Pico",
+      "sourceUnits": "mm",
+      "license": "CC-BY-SA-4.0",
+      "dataset": "codepawl/kicad-3d-glb",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-kicad-raspberry-pi-pico-w",
+    "sku": "3D-KICAD-RASPBERRY-PI-PICO-W",
+    "name": "Module — Raspberry Pi Pico W",
+    "category": "component",
+    "shape": "box",
+    "description": "Wireless Raspberry Pi Pico W board reference model. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+    "footprint": {
+      "x": 0.021,
+      "y": 0.0037,
+      "z": 0.052299999
+    },
+    "massKg": 0,
+    "color": "#73b58b",
+    "material": "Visual mesh",
+    "assetId": "asset-kicad-raspberry-pi-pico-w",
+    "specs": {
+      "format": "GLB",
+      "family": "Processor modules",
+      "designation": "RaspberryPi_Pico_W",
+      "sourceUnits": "mm",
+      "license": "CC-BY-SA-4.0",
+      "dataset": "codepawl/kicad-3d-glb",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "asset-kicad-raspberry-pi-pico-headers",
+    "sku": "3D-KICAD-RASPBERRY-PI-PICO-HEADERS",
+    "name": "Module — Raspberry Pi Pico with Headers",
+    "category": "component",
+    "shape": "box",
+    "description": "Raspberry Pi Pico assembly including 2.54 mm pin headers. Real-scale KiCad model selected from the CodePawl KiCad GLB dataset.",
+    "footprint": {
+      "x": 0.021,
+      "y": 0.01259,
+      "z": 0.052299999
+    },
+    "massKg": 0,
+    "color": "#73b58b",
+    "material": "Visual mesh",
+    "assetId": "asset-kicad-raspberry-pi-pico-headers",
+    "specs": {
+      "format": "GLB",
+      "family": "Processor modules",
+      "designation": "RaspberryPi_Pico_AddedHeaders_H2.54mm",
+      "sourceUnits": "mm",
+      "license": "CC-BY-SA-4.0",
+      "dataset": "codepawl/kicad-3d-glb",
+      "massKg": "unknown",
+      "visualOnly": true
+    }
+  },
+  {
+    "id": "editable-hex-bolt",
+    "sku": "PARAM-HEX-BOLT",
+    "name": "Hex Bolt",
+    "category": "component",
+    "shape": "cylinder",
+    "description": "Metric hex-head bolt with editable length, pitch, head, material and finish. Edit dimensions and specifications after placement.",
+    "footprint": {
+      "x": 0.01,
+      "y": 0.034,
+      "z": 0.011547005383792516
+    },
+    "massKg": 0,
+    "color": "#79b8d1",
+    "material": "Class 8.8",
+    "parametricKind": "hex-bolt",
+    "specs": {
+      "family": "bolts",
+      "standard": "ISO 4017",
+      "editable": true,
+      "visualOnly": true,
+      "massKg": "estimated per instance"
+    }
+  },
+  {
+    "id": "editable-socket-head-screw",
+    "sku": "PARAM-SOCKET-HEAD-SCREW",
+    "name": "Socket Head Cap Screw",
+    "category": "component",
+    "shape": "cylinder",
+    "description": "Cylindrical socket-head screw with editable socket, thread and head dimensions. Edit dimensions and specifications after placement.",
+    "footprint": {
+      "x": 0.01,
+      "y": 0.036,
+      "z": 0.01
+    },
+    "massKg": 0,
+    "color": "#79b8d1",
+    "material": "Class 12.9",
+    "parametricKind": "socket-head-screw",
+    "specs": {
+      "family": "screws",
+      "standard": "ISO 4762",
+      "editable": true,
+      "visualOnly": true,
+      "massKg": "estimated per instance"
+    }
+  },
+  {
+    "id": "editable-set-screw",
+    "sku": "PARAM-SET-SCREW",
+    "name": "Hex Socket Set Screw",
+    "category": "component",
+    "shape": "cylinder",
+    "description": "Headless socket set screw with editable thread, length and socket. Edit dimensions and specifications after placement.",
+    "footprint": {
+      "x": 0.006,
+      "y": 0.006,
+      "z": 0.006
+    },
+    "massKg": 0,
+    "color": "#79b8d1",
+    "material": "Class 12.9",
+    "parametricKind": "set-screw",
+    "specs": {
+      "family": "screws",
+      "standard": "ISO 4026",
+      "editable": true,
+      "visualOnly": true,
+      "massKg": "estimated per instance"
+    }
+  },
+  {
+    "id": "editable-hex-nut",
+    "sku": "PARAM-HEX-NUT",
+    "name": "Hex Nut",
+    "category": "component",
+    "shape": "cylinder",
+    "description": "Metric hex nut with editable across-flats, height, pitch and thread display. Edit dimensions and specifications after placement.",
+    "footprint": {
+      "x": 0.01,
+      "y": 0.005,
+      "z": 0.011547005383792516
+    },
+    "massKg": 0,
+    "color": "#79b8d1",
+    "material": "Class 8.8",
+    "parametricKind": "hex-nut",
+    "specs": {
+      "family": "nuts",
+      "standard": "ISO 4032",
+      "editable": true,
+      "visualOnly": true,
+      "massKg": "estimated per instance"
+    }
+  },
+  {
+    "id": "editable-lock-nut",
+    "sku": "PARAM-LOCK-NUT",
+    "name": "Nylon Insert Lock Nut",
+    "category": "component",
+    "shape": "cylinder",
+    "description": "Lock nut with optional visual nylon insert and editable thread and dimensions. Edit dimensions and specifications after placement.",
+    "footprint": {
+      "x": 0.01,
+      "y": 0.005,
+      "z": 0.011547005383792516
+    },
+    "massKg": 0,
+    "color": "#79b8d1",
+    "material": "Class 8.8",
+    "parametricKind": "lock-nut",
+    "specs": {
+      "family": "nuts",
+      "standard": "ISO 10511",
+      "editable": true,
+      "visualOnly": true,
+      "massKg": "estimated per instance"
+    }
+  },
+  {
+    "id": "editable-washer",
+    "sku": "PARAM-WASHER",
+    "name": "Flat Washer",
+    "category": "component",
+    "shape": "cylinder",
+    "description": "Flat washer with editable inside/outside diameter, thickness and chamfer. Edit dimensions and specifications after placement.",
+    "footprint": {
+      "x": 0.012,
+      "y": 0.0016,
+      "z": 0.012
+    },
+    "massKg": 0,
+    "color": "#79b8d1",
+    "material": "A2-70",
+    "parametricKind": "washer",
+    "specs": {
+      "family": "washers",
+      "standard": "ISO 7089",
+      "editable": true,
+      "visualOnly": true,
+      "massKg": "estimated per instance"
+    }
+  },
+  {
+    "id": "editable-flat-head-screw",
+    "sku": "PARAM-FLAT-HEAD-SCREW",
+    "name": "Flat Head Socket Screw",
+    "category": "component",
+    "shape": "cylinder",
+    "description": "Countersunk socket screw with editable head, socket, length and thread. Edit dimensions and specifications after placement.",
+    "footprint": {
+      "x": 0.012,
+      "y": 0.02,
+      "z": 0.012
+    },
+    "massKg": 0,
+    "color": "#79b8d1",
+    "material": "A2-70",
+    "parametricKind": "flat-head-screw",
+    "specs": {
+      "family": "screws",
+      "standard": "ISO 10642",
+      "editable": true,
+      "visualOnly": true,
+      "massKg": "estimated per instance"
+    }
+  },
+  {
+    "id": "editable-shaft",
+    "sku": "PARAM-SHAFT",
+    "name": "Stepped Shaft",
+    "category": "component",
+    "shape": "cylinder",
+    "description": "Stepped shaft with editable diameters, lengths, keyway and chamfer. Edit dimensions and specifications after placement.",
+    "footprint": {
+      "x": 0.02,
+      "y": 0.1,
+      "z": 0.02
+    },
+    "massKg": 0,
+    "color": "#79b8d1",
+    "material": "C45",
+    "parametricKind": "shaft",
+    "specs": {
+      "family": "shafts",
+      "standard": "Custom",
+      "editable": true,
+      "visualOnly": true,
+      "massKg": "estimated per instance"
+    }
+  },
+  {
+    "id": "editable-spacer",
+    "sku": "PARAM-SPACER",
+    "name": "Tube Spacer",
+    "category": "component",
+    "shape": "cylinder",
+    "description": "Hollow cylindrical spacer with editable bore, outside diameter and length. Edit dimensions and specifications after placement.",
+    "footprint": {
+      "x": 0.012,
+      "y": 0.02,
+      "z": 0.012
+    },
+    "massKg": 0,
+    "color": "#79b8d1",
+    "material": "Brass",
+    "parametricKind": "spacer",
+    "specs": {
+      "family": "spacers",
+      "standard": "Custom",
+      "editable": true,
+      "visualOnly": true,
+      "massKg": "estimated per instance"
+    }
+  },
+  {
+    "id": "editable-flange",
+    "sku": "PARAM-FLANGE",
+    "name": "Bolted Flange",
+    "category": "component",
+    "shape": "cylinder",
+    "description": "Circular flange with editable bore, bolt circle, hole count and thickness. Edit dimensions and specifications after placement.",
+    "footprint": {
+      "x": 0.08,
+      "y": 0.01,
+      "z": 0.08
+    },
+    "massKg": 0,
+    "color": "#79b8d1",
+    "material": "Cast iron",
+    "parametricKind": "flange",
+    "specs": {
+      "family": "flanges",
+      "standard": "Custom",
+      "editable": true,
+      "visualOnly": true,
+      "massKg": "estimated per instance"
+    }
+  },
+  {
+    "id": "editable-spur-gear",
+    "sku": "PARAM-SPUR-GEAR",
+    "name": "Spur Gear",
+    "category": "component",
+    "shape": "box",
+    "description": "Involute-style visual spur gear controlled by module, tooth count, face width and bore. Edit dimensions and specifications after placement.",
+    "footprint": {
+      "x": 0.044,
+      "y": 0.01,
+      "z": 0.044
+    },
+    "massKg": 0,
+    "color": "#79b8d1",
+    "material": "20MnCr5",
+    "parametricKind": "spur-gear",
+    "specs": {
+      "family": "gears",
+      "standard": "Custom",
+      "editable": true,
+      "visualOnly": true,
+      "massKg": "estimated per instance"
+    }
+  },
+  {
+    "id": "editable-bearing",
+    "sku": "PARAM-BEARING",
+    "name": "Deep Groove Ball Bearing",
+    "category": "component",
+    "shape": "cylinder",
+    "description": "Visual ball bearing with editable bore, outside diameter, width and ball count. Edit dimensions and specifications after placement.",
+    "footprint": {
+      "x": 0.03,
+      "y": 0.009,
+      "z": 0.03
+    },
+    "massKg": 0,
+    "color": "#79b8d1",
+    "material": "52100",
+    "parametricKind": "bearing",
+    "specs": {
+      "family": "bearings",
+      "standard": "6200 reference",
+      "editable": true,
+      "visualOnly": true,
+      "massKg": "estimated per instance"
+    }
+  },
+  {
+    "id": "editable-key",
+    "sku": "PARAM-KEY",
+    "name": "Parallel Key",
+    "category": "component",
+    "shape": "box",
+    "description": "Parallel key with editable width, height, length and chamfer. Edit dimensions and specifications after placement.",
+    "footprint": {
+      "x": 0.008,
+      "y": 0.04,
+      "z": 0.007
+    },
+    "massKg": 0,
+    "color": "#79b8d1",
+    "material": "C45",
+    "parametricKind": "key",
+    "specs": {
+      "family": "keys",
+      "standard": "DIN 6885",
+      "editable": true,
+      "visualOnly": true,
+      "massKg": "estimated per instance"
+    }
+  },
+  {
+    "id": "editable-dowel-pin",
+    "sku": "PARAM-DOWEL-PIN",
+    "name": "Hardened Dowel Pin",
+    "category": "component",
+    "shape": "cylinder",
+    "description": "Cylindrical dowel pin with editable diameter, length, chamfer and fit reference. Edit dimensions and specifications after placement.",
+    "footprint": {
+      "x": 0.006,
+      "y": 0.02,
+      "z": 0.006
+    },
+    "massKg": 0,
+    "color": "#79b8d1",
+    "material": "52100",
+    "parametricKind": "dowel-pin",
+    "specs": {
+      "family": "pins",
+      "standard": "ISO 2338",
+      "editable": true,
+      "visualOnly": true,
+      "massKg": "estimated per instance"
+    }
   }
 ]

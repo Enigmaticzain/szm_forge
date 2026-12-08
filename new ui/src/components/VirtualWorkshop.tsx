@@ -56,6 +56,12 @@ import {
   workshopReducer,
 } from '../workshop/virtualWorkshop';
 import { createTestRun, probeXRSupport, syncSessionToBackend } from '../services/virtualWorkshopApi';
+import { COMPONENT_LIBRARY, FAMILY_LABELS, getLibraryModel } from './library/componentLibrary';
+import { defaultParametricConfig, materialDensity, parametricDesignation, parametricEnvelope, type ParametricConfig } from './library/parametricComponents';
+import { createParametricGeometry, geometryVolumeMm3 } from './library/parametricGeometry';
+import { generateParametricPart } from './library/parametricScene';
+import { ParametricObjectEditor } from './library/ParametricObjectEditor';
+import type { SceneObject } from './BodyDesign/InteractivePartEditor';
 
 const STARTER_LAYOUT = [
   'mac-cnc-mill',
@@ -67,6 +73,10 @@ const STARTER_LAYOUT = [
   'sf-extinguisher',
   'sf-eyewash',
 ];
+
+const LIBRARY_FAMILIES = Array.from(new Set(
+  COMPONENT_LIBRARY.filter(model => model.category !== 'reference').map(model => model.family),
+));
 
 const CATEGORY_ICONS: Record<ItemCategory, React.ReactNode> = {
   machine: <Cpu size={12} />,
@@ -111,6 +121,7 @@ export const VirtualWorkshop: React.FC = () => {
   );
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [category, setCategory] = useState<ItemCategory>('machine');
+  const [family, setFamily] = useState('all');
   const [search, setSearch] = useState('');
   const [rightTab, setRightTab] = useState<RightTab>('test');
   const [xrSupport, setXrSupport] = useState<XRSupport | null>(null);
@@ -157,6 +168,60 @@ export const VirtualWorkshop: React.FC = () => {
     [session.placed, selectedId],
   );
 
+  const selectedParametricObject = useMemo<SceneObject | null>(() => {
+    if (!selected?.parametric) return null;
+    try {
+      const geometry = createParametricGeometry(selected.parametric);
+      const envelope = parametricEnvelope(selected.parametric);
+      return {
+        id: selected.instanceId,
+        name: selected.name,
+        type: 'custom',
+        // Workshop placement is edited in the viewport, not this CAD form.
+        position: { x: 0, y: 0, z: 0 },
+        size: envelope,
+        parametric: selected.parametric,
+        customGeometry: geometry,
+      };
+    } catch {
+      return null;
+    }
+    // Moving a placed item must not regenerate its mesh on every drag frame.
+  }, [selected?.instanceId, selected?.name, selected?.parametric]);
+  useEffect(() => () => selectedParametricObject?.customGeometry?.dispose(), [selectedParametricObject]);
+
+  const placeCatalogItem = (item: CatalogItem) => {
+    if (item.parametricKind) {
+      try {
+        const config = defaultParametricConfig(item.parametricKind);
+        const generated = generateParametricPart(config);
+        generated.geometry.dispose();
+        dispatch({ type: 'place', catalogId: item.id, parametric: config, massKg: generated.massKg });
+        store.showToast(`Issued editable ${item.name}. Select it in the workshop to modify its specifications.`);
+        addEvent('import', `Issued editable ${item.name}: ${parametricDesignation(config)}`, 'success');
+      } catch (error) {
+        store.showToast(`Could not generate ${item.name}: ${error instanceof Error ? error.message : String(error)}`);
+      }
+      return;
+    }
+    dispatch({ type: 'place', catalogId: item.id });
+    addEvent('import', `Issued ${item.name} to workshop`, 'success');
+  };
+
+  const updateSelectedParametric = (config: ParametricConfig) => {
+    if (!selected || !selectedParametricObject) return;
+    try {
+      const geometry = createParametricGeometry(config);
+      const massKg = geometryVolumeMm3(geometry) * materialDensity(String(config.values.materialGrade)) / 1e9;
+      geometry.dispose();
+      dispatch({ type: 'updateParametric', instanceId: selected.instanceId, parametric: config, massKg });
+      addEvent('import', `Updated workshop component: ${parametricDesignation(config)}`, 'success');
+    } catch (error) {
+      store.showToast(`Specification not applied: ${error instanceof Error ? error.message : String(error)}`);
+      throw error;
+    }
+  };
+
   const machines = useMemo(() => session.placed.filter(canTest), [session.placed]);
   const testMachineId = canTest(selected) ? selected?.instanceId ?? machines[0]?.instanceId ?? '' : machines[0]?.instanceId ?? '';
   const testMachine = session.placed.find(p => p.instanceId === testMachineId) ?? null;
@@ -165,13 +230,15 @@ export const VirtualWorkshop: React.FC = () => {
 
   const filteredCatalog = useMemo(() => {
     const needle = search.trim().toLowerCase();
-    return listCatalog(category).filter(item =>
-      !needle ||
-      item.name.toLowerCase().includes(needle) ||
-      item.sku.toLowerCase().includes(needle) ||
-      item.description.toLowerCase().includes(needle),
-    );
-  }, [category, search, customItems]);
+    return listCatalog(category).filter(item => {
+      const model = item.assetId ? getLibraryModel(item.assetId) : undefined;
+      if (family !== 'all' && model?.family !== family) return false;
+      return !needle ||
+        item.name.toLowerCase().includes(needle) ||
+        item.sku.toLowerCase().includes(needle) ||
+        item.description.toLowerCase().includes(needle);
+    });
+  }, [category, family, search, customItems]);
 
   const buildMachine = () => {
     const item = createCustomMachine(builder);
@@ -449,7 +516,7 @@ export const VirtualWorkshop: React.FC = () => {
               {catalogCategories().map(cat => (
                 <button
                   key={cat}
-                  onClick={() => setCategory(cat)}
+                  onClick={() => { setCategory(cat); setFamily('all'); }}
                   className={`flex items-center gap-1 px-2 py-1 rounded text-[9px] font-mono tracking-wider border transition-colors ${
                     category === cat
                       ? 'border-forge-accent/50 text-forge-accent bg-forge-accent/10'
@@ -461,6 +528,26 @@ export const VirtualWorkshop: React.FC = () => {
                 </button>
               ))}
             </div>
+            {category === 'component' && (
+              <div className="mt-2 border-t border-forge-border/30 pt-2">
+                <div className="text-[8px] font-mono text-forge-text-muted mb-1">3D COMPONENT FAMILY</div>
+                <div className="flex flex-wrap gap-1">
+                  {[{ id: 'all', label: 'ALL' }, ...LIBRARY_FAMILIES.map(id => ({ id, label: FAMILY_LABELS[id] ?? id }))].map(option => (
+                    <button
+                      key={option.id}
+                      onClick={() => setFamily(option.id)}
+                      className={`px-2 py-1 rounded text-[8px] font-mono border transition-colors ${
+                        family === option.id
+                          ? 'border-forge-purple/50 text-forge-purple bg-forge-purple/10'
+                          : 'border-forge-border/40 text-forge-text-muted hover:text-forge-text'
+                      }`}
+                    >
+                      {option.label.toUpperCase()}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
           <div className="flex-1 overflow-y-auto p-2 space-y-1.5">
             {filteredCatalog.length === 0 && (
@@ -471,10 +558,7 @@ export const VirtualWorkshop: React.FC = () => {
                 key={item.id}
                 item={item}
                 custom={Boolean(item.specs.custom)}
-                onAdd={() => {
-                  dispatch({ type: 'place', catalogId: item.id });
-                  addEvent('import', `Issued ${item.name} to workshop`, 'success');
-                }}
+                onAdd={() => placeCatalogItem(item)}
               />
             ))}
           </div>
@@ -526,6 +610,11 @@ export const VirtualWorkshop: React.FC = () => {
           </div>
 
           <div className="flex-1 overflow-y-auto min-h-0">
+            {selectedParametricObject && (
+              <div className="border-b border-forge-border/30 p-2">
+                <ParametricObjectEditor object={selectedParametricObject} onChange={updateSelectedParametric} />
+              </div>
+            )}
             {rightTab === 'layout' && (
               <LayoutPanel
                 session={session}
@@ -608,12 +697,23 @@ const CatalogCard: React.FC<{ item: CatalogItem; custom?: boolean; onAdd: () => 
             MACHINE
           </span>
         )}
+        {item.parametricKind && (
+          <span className="px-1.5 py-0.5 rounded bg-forge-green/15 text-forge-green text-[8px] font-mono">EDITABLE</span>
+        )}
+        {item.assetId && (
+          <span
+            className="px-1.5 py-0.5 rounded bg-forge-purple/15 text-forge-purple text-[8px] font-mono"
+            title={getLibraryModel(item.assetId)?.notes}
+          >
+            3D {item.specs.format}
+          </span>
+        )}
       </div>
     </div>
     <p className="text-[9px] font-sans text-forge-text-dim mt-1 line-clamp-2">{item.description}</p>
     <div className="flex items-center justify-between mt-1.5">
       <span className="text-[8px] font-mono text-forge-text-muted">
-        {item.footprint.x.toFixed(1)}×{item.footprint.z.toFixed(1)} m · {item.massKg} kg
+        {item.footprint.x.toFixed(3)}×{item.footprint.z.toFixed(3)} m · {item.parametricKind ? 'mass estimated on add' : item.massKg > 0 ? `${item.massKg} kg` : 'mass unknown'}
         {item.powerKw ? ` · ${item.powerKw} kW` : ''}
       </span>
       <button

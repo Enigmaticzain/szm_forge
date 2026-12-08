@@ -18,6 +18,8 @@ import type { Joint } from '../components/BodyDesign/BodyDesignLayout';
 import type { StructuralMember } from '../workshop/structuralAssembly';
 import type { FurniturePart, ProjectState } from '../workshop/furnitureEngine';
 import type { CustomMaterial } from '../store/ProjectContext';
+import { isParametricConfig, type ParametricConfig } from '../components/library/parametricComponents';
+import { createParametricGeometry } from '../components/library/parametricGeometry';
 
 const STORAGE_KEY = 'szm_forge_project_v1';
 export const PROJECT_SCHEMA_VERSION = 1;
@@ -31,6 +33,8 @@ export interface PersistedSceneObject {
   size: { x: number; y: number; z: number };
   bendAngle?: number;
   bendAxis?: 'x' | 'y' | 'z';
+  /** Editable component recipe; geometry is regenerated on load. */
+  parametric?: ParametricConfig;
   /** THREE.BufferGeometry.toJSON() output, if the object had custom geometry. */
   customGeometryJson?: Record<string, unknown>;
   /** Geometry that failed to round-trip is dropped; the part name lands here. */
@@ -117,6 +121,12 @@ function serializeSceneObject(
   };
   if (obj.bendAngle !== undefined) out.bendAngle = obj.bendAngle;
   if (obj.bendAxis) out.bendAxis = obj.bendAxis;
+  if (obj.parametric) {
+    if (!isParametricConfig(obj.parametric)) throw new Error(`Invalid parametric recipe for ${obj.name}.`);
+    // The compact recipe is sufficient and avoids storing a large derived mesh.
+    out.parametric = { kind: obj.parametric.kind, values: { ...obj.parametric.values } };
+    return out;
+  }
 
   if (obj.customGeometry && !stripCustomGeometry) {
     try {
@@ -147,6 +157,16 @@ function deserializeSceneObject(
     bendAxis: p.bendAxis,
     materialId: p.materialId,
   };
+  if (p.parametric) {
+    if (!isParametricConfig(p.parametric)) throw new Error(`Invalid parametric recipe for "${p.name}".`);
+    const geometry = createParametricGeometry(p.parametric);
+    geometry.computeBoundingBox();
+    const size = geometry.boundingBox!.getSize(new THREE.Vector3());
+    obj.parametric = { kind: p.parametric.kind, values: { ...p.parametric.values } };
+    obj.customGeometry = geometry;
+    obj.size = { x: size.x, y: size.y, z: size.z };
+    return obj;
+  }
   if (p.customGeometryJson) {
     try {
       if (strict) validateGeometryJson(p.customGeometryJson);
@@ -298,6 +318,7 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
     && (row.materialId === undefined || typeof row.materialId === 'string')
     && (row.bendAngle === undefined || Number.isFinite(row.bendAngle))
     && (row.bendAxis === undefined || coordinates.some(axis => axis === row.bendAxis))
+    && (row.parametric === undefined || isParametricConfig(row.parametric))
     && (row.customGeometryJson === undefined || isRecord(row.customGeometryJson))
     && (row.droppedCustomGeometry === undefined || row.droppedCustomGeometry === true), true);
   validateRows(payload.bodyJoints, 'bodyJoints', row =>

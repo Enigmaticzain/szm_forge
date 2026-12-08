@@ -1,8 +1,12 @@
 import React, { useState } from 'react';
 import * as THREE from 'three';
-import { Box, Circle, Cylinder, Maximize, Minus, Move, Scissors, Square, Activity, Copy, Magnet, Undo2, Redo2, Type } from 'lucide-react';
+import { Box, Circle, Cylinder, Maximize, Minus, Move, Scissors, Square, Activity, Copy, Magnet, Undo2, Redo2, Type, Ruler, X } from 'lucide-react';
 import { InteractivePartEditor } from './InteractivePartEditor';
 import type { BooleanOperation, DeformSelectionMode, SceneObject, ShapeType } from './InteractivePartEditor';
+import { ParametricComponentPanel } from '../library/ParametricComponentPanel';
+import { ParametricObjectEditor } from '../library/ParametricObjectEditor';
+import { bakeParametricScale, generateParametricPart, regenerateParametricObject } from '../library/parametricScene';
+import type { ParametricConfig } from '../library/parametricComponents';
 
 interface Props {
   parts: SceneObject[];
@@ -19,6 +23,7 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
   const [deformBrushSize, setDeformBrushSize] = useState(120);
 
   // Pending Creation State
+  const [showParametricLibrary, setShowParametricLibrary] = useState(false);
   const [pendingPrimitive, setPendingPrimitive] = useState<ShapeType | null>(null);
   const [pendingSize, setPendingSize] = useState<{x:number, y:number, z:number}>({x: 100, y: 100, z: 100});
 
@@ -106,15 +111,34 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
     setPendingPrimitive(null);
   };
 
+  const handleAddParametric = (config: ParametricConfig) => {
+    const { object } = generateParametricPart(config, objects);
+    handleSetObjects(previous => [...previous, object]);
+    setSelectedId(object.id);
+    setShowParametricLibrary(false);
+    setTransformMode('translate');
+  };
+
+  const handleParametricChange = (config: ParametricConfig) => {
+    if (!selectedId) return;
+    const current = objects.find(object => object.id === selectedId);
+    if (!current?.parametric) return;
+    const updated = regenerateParametricObject(current, config);
+    handleSetObjects(previous => previous.map(object => object.id === updated.id ? updated : object));
+  };
+
   const handleObjectChange = (id: string, newSize: {x:number, y:number, z:number}, newPos: {x:number, y:number, z:number}) => {
-    handleSetObjects(prev => prev.map(obj => 
-      obj.id === id ? { ...obj, size: newSize, position: newPos } : obj
-    ));
+    handleSetObjects(prev => prev.map(obj => {
+      if (obj.id !== id) return obj;
+      if (obj.parametric && transformMode === 'scale') return bakeParametricScale(obj, newSize);
+      return { ...obj, size: newSize, position: newPos };
+    }));
   };
 
   const handleGeometryChange = (id: string, geometry: THREE.BufferGeometry, newSize: {x:number, y:number, z:number}) => {
-    handleSetObjects(prev => prev.map(obj => 
-      obj.id === id ? { ...obj, customGeometry: geometry, bendAngle: 0, size: newSize } : obj
+    geometry.userData.isPreScaled = true;
+    handleSetObjects(prev => prev.map(obj =>
+      obj.id === id ? { ...obj, customGeometry: geometry, parametric: undefined, bendAngle: 0, size: newSize } : obj
     ));
   };
 
@@ -163,7 +187,8 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
       if (resultGeo) {
         handleSetObjects(prev => {
           const filtered = prev.filter(o => o.id !== toolId);
-          return filtered.map(o => o.id === targetId ? { ...o, customGeometry: resultGeo } : o);
+          resultGeo.userData.isPreScaled = true;
+          return filtered.map(o => o.id === targetId ? { ...o, customGeometry: resultGeo, parametric: undefined } : o);
         });
       }
     }
@@ -175,8 +200,9 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
     if (typeof (window as any)._performSnip === 'function') {
       const resultGeo = (window as any)._performSnip(selectedId, markedPoint, snipAxis);
       if (resultGeo) {
-        handleSetObjects(prev => prev.map(obj => 
-          obj.id === selectedId ? { ...obj, customGeometry: resultGeo } : obj
+        resultGeo.userData.isPreScaled = true;
+        handleSetObjects(prev => prev.map(obj =>
+          obj.id === selectedId ? { ...obj, customGeometry: resultGeo, parametric: undefined } : obj
         ));
       }
     }
@@ -188,8 +214,9 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
     if (typeof (window as any)._bakeBend === 'function') {
       const bakedGeo = (window as any)._bakeBend(selectedId);
       if (bakedGeo) {
-        handleSetObjects(prev => prev.map(obj => 
-          obj.id === selectedId ? { ...obj, customGeometry: bakedGeo, bendAngle: 0 } : obj
+        bakedGeo.userData.isPreScaled = true;
+        handleSetObjects(prev => prev.map(obj =>
+          obj.id === selectedId ? { ...obj, customGeometry: bakedGeo, parametric: undefined, bendAngle: 0 } : obj
         ));
       }
     }
@@ -215,7 +242,10 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
         y: selectedObj.position.y + 20, 
         z: selectedObj.position.z + 20 
       },
-      customGeometry: selectedObj.customGeometry ? selectedObj.customGeometry.clone() : undefined
+      customGeometry: selectedObj.customGeometry ? selectedObj.customGeometry.clone() : undefined,
+      parametric: selectedObj.parametric
+        ? { kind: selectedObj.parametric.kind, values: { ...selectedObj.parametric.values } }
+        : undefined,
     };
 
     handleSetObjects(prev => [...prev, newObj]);
@@ -315,6 +345,13 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
               </div>
             </div>
           )}
+
+          <button
+            onClick={() => setShowParametricLibrary(true)}
+            className="mb-4 flex w-full items-center justify-center gap-2 rounded border border-forge-accent/40 bg-forge-accent/10 p-2 font-mono text-[9px] font-bold text-forge-accent hover:bg-forge-accent/20"
+          >
+            <Ruler size={13} /> BOLTS, NUTS, SHAFTS…
+          </button>
 
           <h3 className="text-[10px] font-bold tracking-widest text-forge-text-dim mb-3 px-1">OPERATIONS</h3>
           <button 
@@ -432,13 +469,26 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
                 >
                   {obj.type === 'box' || obj.type === 'plate' ? <Box size={10} /> : <Cylinder size={10} />}
                   <span className="truncate">{obj.name}</span>
-                  {obj.customGeometry && <span title="Modified by CSG" className="ml-auto flex"><Activity size={10} className="text-forge-red" /></span>}
+                  {obj.parametric && <span title="Editable parametric component" className="ml-auto flex"><Ruler size={10} className="text-forge-accent" /></span>}
+                  {obj.customGeometry && !obj.parametric && <span title="Static custom mesh" className="ml-auto flex"><Activity size={10} className="text-forge-red" /></span>}
                 </button>
               ))}
             </div>
           )}
         </div>
       </div>
+
+      {showParametricLibrary && (
+        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-label="Editable mechanical component library">
+          <div className="max-h-[92vh] w-[390px] overflow-y-auto rounded border border-forge-accent/40 bg-forge-panel p-3 shadow-2xl">
+            <div className="mb-2 flex items-center justify-between">
+              <h3 className="font-mono text-[11px] font-bold tracking-wider text-forge-accent">STANDARD MECHANICAL COMPONENTS</h3>
+              <button onClick={() => setShowParametricLibrary(false)} aria-label="Close component library" className="text-forge-text-muted hover:text-forge-text"><X size={16} /></button>
+            </div>
+            <ParametricComponentPanel onAdd={handleAddParametric} />
+          </div>
+        </div>
+      )}
 
       {/* Main viewport */}
       <div className="flex-1 flex flex-col relative overflow-hidden">
@@ -550,9 +600,16 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
 
         {/* Floating properties panel */}
         {selectedObject && !booleanToolMode && (
-          <div className="absolute top-4 right-4 bg-forge-panel border border-forge-border rounded p-3 z-20 shadow-lg w-[200px]">
+          <div className="absolute top-4 right-4 bg-forge-panel border border-forge-border rounded p-3 z-20 shadow-lg w-[260px]">
             <h4 className="text-[10px] font-bold tracking-widest text-forge-accent mb-1 uppercase truncate">{selectedObject.name}</h4>
-            
+            {selectedObject.parametric && (
+              <ParametricObjectEditor
+                object={selectedObject}
+                onChange={handleParametricChange}
+                onDetach={() => handleSetObjects(previous => previous.map(object => object.id === selectedObject.id ? { ...object, parametric: undefined } : object))}
+              />
+            )}
+            {!selectedObject.parametric && <>
             <div className="text-[8px] font-mono text-forge-text-muted mb-2 mt-3 border-b border-forge-border pb-1">DIMENSIONS (mm)</div>
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
@@ -636,7 +693,7 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
                 </div>
               </>
             )}
-
+            </>}
 
             <div className="text-[8px] font-mono text-forge-text-muted mb-2 mt-4 border-b border-forge-border pb-1">POSITION (X,Y,Z)</div>
             <div className="space-y-1.5">

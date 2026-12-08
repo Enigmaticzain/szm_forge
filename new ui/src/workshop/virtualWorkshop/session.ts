@@ -6,6 +6,7 @@
 import { getCatalogItem, isMachine } from './catalog';
 import { getProfile } from './profiles';
 import { WORKSHOP_STORAGE_KEY } from './types';
+import { isParametricConfig, parametricEnvelope, type ParametricConfig } from '../../components/library/parametricComponents';
 import type {
   MachineState,
   PlacedItem,
@@ -23,7 +24,8 @@ export interface Vec3 {
 export type WorkshopAction =
   | { type: 'rename'; name: string }
   | { type: 'setXRMode'; mode: XRMode }
-  | { type: 'place'; catalogId: string; position?: Vec3 }
+  | { type: 'place'; catalogId: string; position?: Vec3; parametric?: ParametricConfig; massKg?: number }
+  | { type: 'updateParametric'; instanceId: string; parametric: ParametricConfig; massKg?: number }
   | { type: 'move'; instanceId: string; position: Vec3 }
   | { type: 'rotate'; instanceId: string; deltaDeg: number }
   | { type: 'remove'; instanceId: string }
@@ -105,8 +107,9 @@ export function findFreeSlot(
     };
     const clash = placed.some(p => {
       const other = getCatalogItem(p.catalogId);
-      const hx = other ? other.footprint.x / 2 : 0.5;
-      const hz = other ? other.footprint.z / 2 : 0.5;
+      const envelope = p.parametric ? parametricEnvelope(p.parametric) : undefined;
+      const hx = envelope ? envelope.x / 2000 : other ? other.footprint.x / 2 : 0.5;
+      const hz = envelope ? envelope.z / 2000 : other ? other.footprint.z / 2 : 0.5;
       return overlaps(rect, rectFor(p, hx, hz), margin);
     });
     if (!clash) {
@@ -117,7 +120,7 @@ export function findFreeSlot(
   return { x: 0, y: 0, z: 0 };
 }
 
-function makePlacedItem(catalogId: string, position: Vec3): PlacedItem {
+function makePlacedItem(catalogId: string, position: Vec3, parametric?: ParametricConfig, massKg?: number): PlacedItem {
   const item = getCatalogItem(catalogId);
   const count = 1 + instanceCounter;
   return {
@@ -128,6 +131,8 @@ function makePlacedItem(catalogId: string, position: Vec3): PlacedItem {
     position,
     rotationDeg: 0,
     state: 'idle',
+    parametric,
+    massKg,
   };
 }
 
@@ -146,11 +151,24 @@ export function workshopReducer(state: WorkshopSession, action: WorkshopAction):
     case 'place': {
       const item = getCatalogItem(action.catalogId);
       if (!item) return state;
-      const halfX = item.footprint.x / 2;
-      const halfZ = item.footprint.z / 2;
+      const envelope = action.parametric ? parametricEnvelope(action.parametric) : undefined;
+      const halfX = envelope ? envelope.x / 2000 : item.footprint.x / 2;
+      const halfZ = envelope ? envelope.z / 2000 : item.footprint.z / 2;
       const position = action.position ?? findFreeSlot(state.placed, halfX, halfZ);
-      const placed = makePlacedItem(action.catalogId, position);
+      const parametric = action.parametric && isParametricConfig(action.parametric)
+        ? { kind: action.parametric.kind, values: { ...action.parametric.values } }
+        : undefined;
+      const placed = makePlacedItem(action.catalogId, position, parametric, action.massKg);
       return touch({ ...state, placed: [...state.placed, placed] });
+    }
+
+    case 'updateParametric': {
+      if (!isParametricConfig(action.parametric)) return state;
+      const parametric = { kind: action.parametric.kind, values: { ...action.parametric.values } };
+      const placed = state.placed.map(p => p.instanceId === action.instanceId && p.parametric?.kind === parametric.kind
+        ? { ...p, parametric, massKg: action.massKg }
+        : p);
+      return touch({ ...state, placed });
     }
 
     case 'move': {
@@ -232,6 +250,8 @@ export function loadSession(): WorkshopSession | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as WorkshopSession;
     if (!parsed || !Array.isArray(parsed.placed) || !Array.isArray(parsed.runs)) return null;
+    if (parsed.placed.some(item => (item.parametric !== undefined && !isParametricConfig(item.parametric))
+      || (item.massKg !== undefined && !Number.isFinite(item.massKg)))) return null;
     return parsed;
   } catch {
     return null;
@@ -258,6 +278,10 @@ export function parseSession(json: string): WorkshopSession {
   if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.placed) || !Array.isArray(parsed.runs)) {
     throw new Error('Not a valid workshop session file');
   }
+  if (parsed.placed.some(item => (item.parametric !== undefined && !isParametricConfig(item.parametric))
+    || (item.massKg !== undefined && !Number.isFinite(item.massKg)))) {
+    throw new Error('Workshop contains an invalid parametric component.');
+  }
   const now = new Date().toISOString();
   return {
     ...createSession(parsed.name ?? 'Imported Workshop'),
@@ -282,13 +306,13 @@ export function inventorySummary(session: WorkshopSession) {
     const item = getCatalogItem(p.catalogId);
     if (!item) continue;
     byCategory[item.category] = (byCategory[item.category] ?? 0) + 1;
-    totalMassKg += item.massKg;
+    totalMassKg += p.massKg ?? item.massKg;
     totalPowerKw += item.powerKw ?? 0;
   }
   return {
     placedCount: session.placed.length,
     byCategory,
-    totalMassKg: Math.round(totalMassKg),
+    totalMassKg: Math.round(totalMassKg * 1000) / 1000,
     totalPowerKw: Number(totalPowerKw.toFixed(2)),
     testRuns: session.runs.length,
     passedRuns: session.runs.filter(r => r.status === 'passed').length,

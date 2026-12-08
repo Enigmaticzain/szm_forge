@@ -4,6 +4,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
 import { Evaluator, Brush, SUBTRACTION, ADDITION, INTERSECTION } from 'three-bvh-csg';
 import { ViewportGuard } from '../viewport/ViewportGuard';
+import type { ParametricConfig } from '../library/parametricComponents';
 
 const disposeObjectTree = (obj: THREE.Object3D) => {
   if (obj instanceof THREE.Mesh || obj instanceof THREE.LineSegments || obj instanceof THREE.Line) {
@@ -54,6 +55,8 @@ export interface SceneObject {
   bendAngle?: number; // 0 to Math.PI * 2
   bendAxis?: 'x' | 'y' | 'z';
   customGeometry?: THREE.BufferGeometry; // For storing CSG/deformed results
+  /** Authoritative editable recipe; geometry can be regenerated after reload. */
+  parametric?: ParametricConfig;
   materialId?: string;
 }
 
@@ -883,7 +886,7 @@ export const InteractivePartEditor: React.FC<Props> = ({
       if (!isBeingDragged && mesh) {
         mesh.position.set(obj.position.x, obj.position.y, obj.position.z);
         
-        if (!mesh.geometry.userData.isPreScaled) {
+        if (!mesh.geometry.userData.isPreScaled && !obj.customGeometry) {
           let targetScaleX = obj.size.x;
           let targetScaleY = obj.size.y;
           let targetScaleZ = obj.size.z;

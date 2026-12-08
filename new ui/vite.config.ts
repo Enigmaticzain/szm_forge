@@ -28,7 +28,12 @@ export default defineConfig({
     port: 3000,
   },
   resolve: {
+    // CSG and loaders must share the exact Three.js module instance.
+    dedupe: ['three'],
     alias: {
+      // Use the package's ESM entry in Vitest as well as the browser build;
+      // its CJS main otherwise loads a second copy of Three.js in tests.
+      "three-bvh-csg": path.resolve(__dirname, "node_modules/three-bvh-csg/src/index.js"),
       "@": path.resolve(__dirname, "src"),
       "@kb": path.resolve(__dirname, "../data/knowledge"),
     },

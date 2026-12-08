@@ -63,6 +63,47 @@ describe('VirtualWorkshop workspace', () => {
     expect(screen.getByText(/1 ITEMS/)).toBeInTheDocument();
   });
 
+  it('exposes real 3D components under categorized store-room families', () => {
+    render(<VirtualWorkshop />);
+    fireEvent.click(screen.getByRole('button', { name: /COMPONENTS/i }));
+    expect(screen.getByText('L-Bracket')).toBeInTheDocument();
+    expect(screen.getByText('KUKA LBR iiwa 7 R800')).toBeInTheDocument();
+    expect(screen.getAllByText(/3D (STL|GLB)/).length).toBeGreaterThan(5);
+
+    fireEvent.click(screen.getByRole('button', { name: /POWER TRANSMISSION/i }));
+    expect(screen.getByText('Mounting Flange')).toBeInTheDocument();
+    expect(screen.getByText('Spur Gear')).toBeInTheDocument();
+    expect(screen.queryByText('L-Bracket')).not.toBeInTheDocument();
+  });
+
+  it('exposes attributed KiCad electronics through workshop family filters', () => {
+    render(<VirtualWorkshop />);
+    fireEvent.click(screen.getByRole('button', { name: /COMPONENTS/i }));
+    fireEvent.click(screen.getByRole('button', { name: /USB CONNECTORS/i }));
+    expect(screen.getByText('USB-C Receptacle — GCT USB4105')).toBeInTheDocument();
+    expect(screen.getByText('USB-A Receptacle — Molex 67643')).toBeInTheDocument();
+    expect(screen.queryByText('L-Bracket')).not.toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText('Search store room'), { target: { value: 'USB4105' } });
+    fireEvent.click(screen.getByRole('button', { name: 'ADD' }));
+    fireEvent.click(screen.getByRole('button', { name: /LAYOUT/i }));
+    expect(screen.getByText(/USB-C Receptacle — GCT USB4105 #/)).toBeInTheDocument();
+  });
+
+  it('places and edits a parametric fastener in the workshop', async () => {
+    render(<VirtualWorkshop />);
+    fireEvent.click(screen.getByRole('button', { name: /COMPONENTS/i }));
+    fireEvent.change(screen.getByPlaceholderText('Search store room'), { target: { value: 'Hex Bolt' } });
+    fireEvent.click(screen.getByRole('button', { name: 'ADD' }));
+    fireEvent.click(screen.getByRole('button', { name: /LAYOUT/i }));
+    fireEvent.click(screen.getByText(/Hex Bolt #/));
+    expect(screen.getByTestId('parametric-object-editor')).toBeInTheDocument();
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Length under head' }), { target: { value: '50' } });
+    await waitFor(() => {
+      const saved = JSON.parse(localStorage.getItem('szm-virtual-workshop/v1')!);
+      expect(saved.placed[0].parametric.values.length).toBe(50);
+    });
+  });
+
   it('runs a virtual acceptance test and reports a verdict', async () => {
     render(<VirtualWorkshop />);
     fireEvent.click(screen.getByRole('button', { name: /STARTER LAYOUT/i }));

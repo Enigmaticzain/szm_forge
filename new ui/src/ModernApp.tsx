@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
+import { ChevronRight } from 'lucide-react';
 import * as THREE from 'three';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
 import { useForgeStore } from './store/ForgeStoreContext';
@@ -700,8 +701,21 @@ const ModernApp: React.FC = () => {
                 </p>
                 {projectFileError && <p role="alert" className="text-forge-red text-xs">{projectFileError}</p>}
               </div>
+              <button
+                onClick={() => {
+                  store.setImportDialogOpen(false);
+                  store.setWorkspace('components');
+                }}
+                className="flex items-center justify-between gap-3 rounded-lg border border-forge-purple/40 bg-forge-purple/10 px-3 py-2.5 text-left hover:bg-forge-purple/15"
+              >
+                <span>
+                  <span className="block font-mono text-xs text-forge-purple">OPEN 3D COMPONENT LIBRARY</span>
+                  <span className="mt-0.5 block text-[10px] text-forge-text-dim">Bundled mechanical parts and robots, organized by category.</span>
+                </span>
+                <ChevronRight size={16} className="shrink-0 text-forge-purple" />
+              </button>
               <p className="text-forge-text-dim font-sans text-xs">
-                Import STEP or STL into the active scene. STEP solids are triangulated by the embedded OpenCascade kernel (mm → m); STL loads mesh geometry. DXF (2D profiles) is not yet supported — no placeholder will be created.
+                Import STEP or STL into the active scene. STEP solids are triangulated by the embedded OpenCascade kernel (mm → m); STL loads mesh geometry. DXF imports editable 2D profiles into Sketch.
               </p>
               <input
                 ref={importInputRef}
