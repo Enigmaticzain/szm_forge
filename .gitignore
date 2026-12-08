@@ -77,3 +77,6 @@ ai_service/data/workshop_sessions.tmp.json
 
 # Dedicated local CAD bridge environment
 .venv-cad/
+
+# Historical local CMake build directory
+/build2/
