@@ -1,4 +1,5 @@
 #include "CADImporter.hpp"
+#include "CAD/CADIntegration.hpp"
 #include "FEA/CalculiXPipeline.hpp"
 #include <algorithm>
 #include <cctype>
@@ -445,19 +446,27 @@ namespace SZM::Workshop3D {
             return nullptr;
         }
 
+        CAD::CADMesh mesh;
+        std::string error;
+        if (!CAD::CADIntegration::Import(filepath, 0.1, mesh, error)) {
+            std::cerr << "[CADImporter] STEP import failed: " << error << "\n";
+            return nullptr;
+        }
         auto part = std::make_shared<Part>(fs::path(filepath).stem().string());
         Part::Properties props = part->GetProperties();
         props.sourcePath = filepath;
         props.referencePath = filepath;
         props.material = options.materialName;
-        props.description = "STEP placeholder import. Native tessellation is not available in this build, so SZM Forge created a proxy volume for workshop layout and simulation setup.";
+        props.description = "OpenCascade CAD import";
         props.density = MaterialDensityFor(props.material);
         props.color = 0xFFC7C7D2U;
         part->SetProperties(props);
-
-        const Vector3 halfExtents = FallbackHalfExtentsFor(filepath, "step") * options.scale;
-        CreateBoxMesh(part, halfExtents);
-        CalculateNormals(part->GetVertices(), part->GetIndices(), part->GetNormals());
+        part->GetVertices() = std::move(mesh.vertices);
+        for (auto& vertex : part->GetVertices()) vertex = vertex * options.scale;
+        part->GetIndices() = std::move(mesh.indices);
+        part->GetNormals() = std::move(mesh.normals);
+        // Retain per-face normals: merging shared vertices would smooth sharp edges.
+        part->CalculateBounds();
         part->CalculateMass(props.density);
         return part;
     }
@@ -604,7 +613,7 @@ namespace SZM::Workshop3D {
         const ImportOptions& options
     ) {
         const std::string extension = ToLowerCopy(fs::path(filepath).extension().string());
-        if (extension == ".step" || extension == ".stp") return ImportSTEP(filepath, options);
+        if (extension == ".step" || extension == ".stp" || extension == ".iges" || extension == ".igs") return ImportSTEP(filepath, options);
         if (extension == ".geo") return ImportGEO(filepath, options);
         if (extension == ".stl") return ImportSTL(filepath, options);
         if (extension == ".obj") return ImportOBJ(filepath, options);

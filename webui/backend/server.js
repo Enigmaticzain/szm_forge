@@ -8,6 +8,7 @@ const path = require('path');
 const socketIo = require('socket.io');
 const axios = require('axios');
 const morgan = require('morgan');
+const { createEcsInspector } = require('./ecsInspector');
 
 const app = express();
 const server = http.createServer(app);
@@ -2135,6 +2136,18 @@ app.post('/api/components', (req, res) => {
   });
 });
 
+// ---- Plan 06: ECS inspector (EnTT registry mirror) ---------------------
+// The C++ engine serves the authoritative registry on port 8000; this backend
+// derives an equivalent snapshot from the catalog/assembly data so the web
+// dashboard works standalone. Shape-compatible with src/WebAPI/EcsApi.cpp.
+const ecsInspector = createEcsInspector({
+  getComponents: () => componentCatalog,
+  getInstances: () => assemblyInstances,
+  getAssemblies: () => assemblies,
+  getMaterials: () => materials,
+});
+ecsInspector.registerRoutes(app);
+
 app.get('/api/assemblies', (req, res) => {
   res.json(assemblies.map((assembly) => buildAssemblySummary(assembly)));
 });
@@ -2635,6 +2648,15 @@ app.all('/api/cad/*', async (req, res) => {
     res.status(upstream.status);
     if (upstream.headers['content-type']) res.set('content-type', upstream.headers['content-type']);
     if (upstream.headers['content-disposition']) res.set('content-disposition', upstream.headers['content-disposition']);
+    for (const header of [
+      'x-szm-mesh-cache',
+      'x-szm-mesh-cache-limit',
+      'x-szm-source-revision',
+      'x-szm-mesh-role',
+      'x-szm-volume-fea-mesh',
+    ]) {
+      if (upstream.headers[header]) res.set(header, upstream.headers[header]);
+    }
     res.send(Buffer.from(upstream.data));
   } catch (err) {
     res.status(502).json({
@@ -2661,6 +2683,10 @@ const AI_PROXY_PREFIXES = [
   '/api/training/',
   '/api/workflow/',
   '/api/corpus/',
+  '/api/chemistry/',
+  '/api/mechanical/',
+  '/api/electrical/',
+  '/api/matdb/',
 ];
 const AI_PROXY_EXACT = ['/api/batch-simulate', '/api/estimate-materials', '/api/ingest-data'];
 

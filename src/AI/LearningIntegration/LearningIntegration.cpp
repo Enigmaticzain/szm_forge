@@ -74,17 +74,7 @@ void LearningIntegration::Shutdown() {
 void LearningIntegration::SetConfig(const LearningConfig& config) {
     m_Config = config;
     
-    // Apply mode-specific settings
-    switch (config.mode) {
-        case LearningMode::PASSIVE:
-            m_ObservationSystem.StartObserving();
-            break;
-        case LearningMode::TEACHING:
-            m_ObservationSystem.StartObserving();
-            break;
-        default:
-            break;
-    }
+
 }
 
 void LearningIntegration::SetLearningMode(LearningMode mode) {
@@ -100,12 +90,7 @@ void LearningIntegration::SetLearningMode(LearningMode mode) {
     }
     std::cout << std::endl;
     
-    // Update observation state based on mode
-    if (mode == LearningMode::PASSIVE || mode == LearningMode::TEACHING) {
-        if (!m_ObservationSystem.IsObserving()) {
-            m_ObservationSystem.StartObserving();
-        }
-    }
+
 }
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -127,15 +112,6 @@ void LearningIntegration::Update() {
     
     uint64_t now = std::chrono::system_clock::now().time_since_epoch().count() / 1000000; // ms
     
-    // Process observation loop
-    ProcessObservationLoop();
-    
-    // Analyze screen periodically
-    if (now - m_LastScreenAnalysisTime > SCREEN_ANALYSIS_INTERVAL_MS) {
-        AnalyzeScreenPeriodically();
-        m_LastScreenAnalysisTime = now;
-    }
-    
     // Update pattern confidence
     UpdatePatternConfidence();
     
@@ -149,17 +125,6 @@ void LearningIntegration::Update() {
     if (m_Config.mode == LearningMode::ACTIVE || 
         m_Config.mode == LearningMode::AUTONOMOUS) {
         GenerateSuggestionsFromPatterns();
-    }
-}
-
-void LearningIntegration::ProcessObservationLoop() {
-    // This is where you'd integrate with the actual application
-    // to capture real user actions. In a real implementation, this
-    // would hook into the application's event system.
-    
-    // For now, we just ensure the observation system is running
-    if (!m_ObservationSystem.IsObserving()) {
-        m_ObservationSystem.StartObserving();
     }
 }
 

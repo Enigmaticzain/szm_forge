@@ -1,9 +1,6 @@
 #include "LegendaryCore/ModificationSystem.hpp"
 #include <algorithm>
 #include <ctime>
-#include <filesystem>
-#include <fstream>
-#include <sstream>
 
 namespace SZM::AI::Legendary {
 
@@ -23,10 +20,6 @@ ModificationProposal ModificationSystem::CreateProposal(
     proposal.description = description;
     proposal.diffs = diffs;
     proposal.approval_status = ApprovalStatus::PENDING;
-
-    for (const auto& diff : diffs) {
-        // Count lines from diffs
-    }
 
     proposals.push_back(proposal);
     return proposal;
@@ -88,55 +81,27 @@ void ModificationSystem::RequestRevision(const std::string& proposal_id, const s
     }
 }
 
-bool ModificationSystem::TestInSandbox(const ModificationProposal& proposal) {
-    // Simulate sandbox testing
-    return proposal.risk_score < 0.7f;
+bool ModificationSystem::TestInSandbox(const ModificationProposal&) {
+    return false;
 }
 
 json ModificationSystem::GetSandboxResults(const std::string& proposal_id) {
-    json results;
-    results["proposal_id"] = proposal_id;
-    results["test_passed"] = true;
-    results["errors"] = json::array();
-    return results;
+    return json{{"proposal_id", proposal_id}, {"status", "unavailable"},
+                {"test_passed", false}, {"errors", {"No isolated code runner is configured"}}};
 }
 
 ModificationResult ModificationSystem::ApplyModification(const ModificationProposal& proposal) {
     ModificationResult result;
     result.proposal_id = proposal.id;
-
-    if (proposal.approval_status != ApprovalStatus::APPROVED) {
-        result.success = false;
-        result.error_message = "Proposal not approved";
-        return result;
-    }
-
-    // Apply changes by writing new_content to disk if path is provided
-    for (const auto& diff : proposal.diffs) {
-        if (!diff.file_path.empty()) {
-            tracked_files.insert(diff.file_path);
-        }
-        if (!diff.file_path.empty() && !diff.new_content.empty()) {
-            std::ofstream out(diff.file_path);
-            if (out) {
-                out << diff.new_content;
-            } else {
-                result.validation_warnings.push_back("Failed to write to file: " + diff.file_path);
-            }
-        }
-    }
-
-    result.success = true;
-    result.confidence = 1.0f - proposal.risk_score;
-
+    result.success = false;
+    result.error_message = "Source preview only. Isolated testing and reviewed promotion are unavailable.";
     modification_history.push_back(result);
     return result;
 }
 
 void ModificationSystem::ValidateModification(ModificationResult& result) {
-    // Validate the applied modification
-    result.validation_errors.clear();
-    result.validation_warnings.clear();
+    result.success = false;
+    result.validation_errors = {"No isolated code runner is configured"};
 }
 
 Snapshot ModificationSystem::CreateSnapshot(const std::string& description) {
@@ -144,55 +109,12 @@ Snapshot ModificationSystem::CreateSnapshot(const std::string& description) {
     snapshot.id = "snap_" + std::to_string(snapshots.size());
     snapshot.description = description;
     snapshot.timestamp = std::to_string(std::time(nullptr));
-
-    std::set<std::string> candidateFiles = tracked_files;
-    for (const auto& prop : proposals) {
-        for (const auto& diff : prop.diffs) {
-            if (!diff.file_path.empty()) {
-                candidateFiles.insert(diff.file_path);
-            }
-        }
-    }
-
-    std::error_code ec;
-    for (const auto& filePath : candidateFiles) {
-        if (std::filesystem::is_regular_file(filePath, ec)) {
-            std::ifstream in(filePath, std::ios::binary);
-            if (in) {
-                std::ostringstream buffer;
-                buffer << in.rdbuf();
-                snapshot.file_contents[filePath] = buffer.str();
-                continue;
-            }
-        }
-        for (auto it = proposals.rbegin(); it != proposals.rend(); ++it) {
-            bool found = false;
-            for (const auto& diff : it->diffs) {
-                if (diff.file_path == filePath && !diff.old_content.empty()) {
-                    snapshot.file_contents[filePath] = diff.old_content;
-                    found = true;
-                    break;
-                }
-            }
-            if (found) break;
-        }
-    }
-
     snapshots.push_back(snapshot);
     return snapshot;
 }
 
-void ModificationSystem::RollbackToSnapshot(const std::string& snapshot_id) {
-    auto it = std::find_if(snapshots.begin(), snapshots.end(),
-                          [&snapshot_id](const Snapshot& s) { return s.id == snapshot_id; });
-    if (it != snapshots.end()) {
-        for (const auto& [filePath, content] : it->file_contents) {
-            std::ofstream out(filePath, std::ios::binary);
-            if (out) {
-                out << content;
-            }
-        }
-    }
+void ModificationSystem::RollbackToSnapshot(const std::string&) {
+    // Preview snapshots contain metadata only and never perform file writes.
 }
 
 std::vector<Snapshot> ModificationSystem::GetSnapshotHistory() {
@@ -200,7 +122,7 @@ std::vector<Snapshot> ModificationSystem::GetSnapshotHistory() {
 }
 
 void ModificationSystem::CommitChanges(const std::string& proposal_id, const std::string& message) {
-    Snapshot commitSnap = CreateSnapshot("Commit: " + message + " (Proposal: " + proposal_id + ")");
+    CreateSnapshot("Review note: " + message + " (Proposal: " + proposal_id + ")");
 }
 
 std::string ModificationSystem::GetGitDiff(const ModificationProposal& proposal) {

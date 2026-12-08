@@ -2,276 +2,273 @@
 #include <fstream>
 #include <sstream>
 #include <iostream>
+#include <iomanip>
 #include <cmath>
 #include <algorithm>
 #include <filesystem>
 #include <numeric>
+#include <cstdlib>
+#include <unistd.h>
 
 namespace SZM::FEA {
 
+namespace {
+std::string FindCalculiXOnPath() {
+    const char* pathEnv = std::getenv("PATH");
+    if (!pathEnv) return {};
+    std::istringstream paths(pathEnv);
+    std::string dir;
+    while (std::getline(paths, dir, ':')) {
+        if (dir.empty()) continue;
+        for (const char* bin : {"ccx", "ccx_2.22", "ccx_2.21", "ccx_2.20", "ccx_2.17", "calculix"}) {
+            const std::string full = (std::filesystem::path(dir) / bin).string();
+            if (::access(full.c_str(), X_OK) == 0 && std::filesystem::is_regular_file(full)) {
+                return full;
+            }
+        }
+    }
+    return {};
+}
+} // namespace
+
 std::string CalculiXThermalSolver::GenerateThermalInputFile(const CalculiXThermalConfig& config) {
     std::ostringstream inp;
+    inp << std::setprecision(17);
+    const double L = config.slab_length_m > 0.0 ? config.slab_length_m : 0.1;
+    const double side = config.slab_area_m2 > 0.0 ? std::sqrt(config.slab_area_m2) : 0.1;
 
-    // Define geometry: 0.1m x 0.1m x 0.1m cube
-    inp << "*NODE\n";
+    // CalculiX temperatures are in Kelvin internally unless *INITIAL CONDITIONS / *BOUNDARY
+    // use absolute Kelvin. Convert incoming degC explicitly so units are unambiguous.
+    const double ambientK = config.ambientTemperature + 273.15;
+
+    inp << "*NODE, NSET=NALL\n";
     inp << " 1, 0.0, 0.0, 0.0\n";
-    inp << " 2, 0.1, 0.0, 0.0\n";
-    inp << " 3, 0.1, 0.1, 0.0\n";
-    inp << " 4, 0.0, 0.1, 0.0\n";
-    inp << " 5, 0.0, 0.0, 0.1\n";
-    inp << " 6, 0.1, 0.0, 0.1\n";
-    inp << " 7, 0.1, 0.1, 0.1\n";
-    inp << " 8, 0.0, 0.1, 0.1\n";
+    inp << " 2, " << L << ", 0.0, 0.0\n";
+    inp << " 3, " << L << ", " << side << ", 0.0\n";
+    inp << " 4, 0.0, " << side << ", 0.0\n";
+    inp << " 5, 0.0, 0.0, " << side << "\n";
+    inp << " 6, " << L << ", 0.0, " << side << "\n";
+    inp << " 7, " << L << ", " << side << ", " << side << "\n";
+    inp << " 8, 0.0, " << side << ", " << side << "\n";
 
-    // Define 8-node thermal element
-    inp << "*ELEMENT, TYPE=DC3D8, ELSET=EALL\n";
-    inp << " 1, 1,2,3,4,5,6,7,8\n";
+    inp << "*ELEMENT, TYPE=DC3D8, ELSET=EALL\n 1, 1,2,3,4,5,6,7,8\n";
+    // Plan 04 fix: NSET=NALL was previously referenced by *NODE PRINT without ever being defined.
+    inp << "*NSET, NSET=NALL\n 1,2,3,4,5,6,7,8\n";
 
-    // Material definition
-    inp << "*MATERIAL, NAME=THERMAL_MAT\n";
-    inp << "*DENSITY\n";
-    inp << " " << config.density << "\n";
-    inp << "*CONDUCTIVITY\n";
-    inp << " " << config.thermalConductivity << "\n";
-    
+    inp << "*MATERIAL, NAME=THERMAL_MAT\n*DENSITY\n " << config.density << "\n";
+    inp << "*CONDUCTIVITY\n " << config.thermalConductivity << "\n";
     if (config.mode == CalculiXThermalConfig::TRANSIENT) {
-        inp << "*SPECIFIC HEAT\n";
-        inp << " " << config.specificHeat << "\n";
+        inp << "*SPECIFIC HEAT\n " << config.specificHeat << "\n";
     }
-
     inp << "*SOLID SECTION, ELSET=EALL, MATERIAL=THERMAL_MAT\n";
 
-    // Initial conditions
-    inp << "*INITIAL CONDITIONS, TYPE=TEMPERATURE\n";
-    for (int i = 1; i <= 8; ++i) {
-        inp << " " << i << ", " << config.ambientTemperature << "\n";
-    }
-
-    // Boundary conditions (fixed temperature on bottom face or configured nodes)
+    inp << "*INITIAL CONDITIONS, TYPE=TEMPERATURE\n NALL, " << ambientK << "\n";
     inp << "*BOUNDARY\n";
     if (!config.fixedTemperatures.empty()) {
-        for (const auto& [nodeId, tempVal] : config.fixedTemperatures) {
-            inp << " " << nodeId << ", 11, 11, " << tempVal << "\n";
+        for (const auto& [nodeId, tempC] : config.fixedTemperatures) {
+            inp << " " << nodeId << ", 11, 11, " << (tempC + 273.15) << "\n";
         }
     } else {
-        inp << " 1, 11, 11, " << config.ambientTemperature << "\n";
+        for (int nid : {1, 4, 5, 8}) inp << " " << nid << ", 11, 11, " << ambientK << "\n";
     }
 
-    // Step and loading
-    double heatPerNode = config.heatInput / 4.0;  // Distribute over 4 top nodes
-    
+    const double heatPerNode = config.heatInput / 4.0;
     if (config.mode == CalculiXThermalConfig::TRANSIENT) {
         const int steps = std::max(1, config.timeSteps);
-        inp << "*STEP, INC=" << steps << "\n";
-        inp << "*HEAT TRANSFER\n";
-        inp << " " << (config.duration / steps) << ", " << config.duration << "\n";
+        inp << "*STEP, INC=" << steps << "\n*HEAT TRANSFER\n "
+            << (config.duration / steps) << ", " << config.duration << "\n";
     } else {
-        inp << "*STEP\n";
-        inp << "*HEAT TRANSFER, STEADY STATE\n";
+        inp << "*STEP\n*HEAT TRANSFER, STEADY STATE\n";
     }
-
-    // Convection boundary condition (CalculiX uses *FILM)
-    inp << "*FILM\n";
-    inp << " 1, F1, " << config.ambientTemperature << ", " << config.convectionCoefficient << "\n";
-
-    // Heat source (applied to top nodes)
-    inp << "*CFLUX\n";
-    inp << " 5, 11, " << heatPerNode << "\n";
-    inp << " 6, 11, " << heatPerNode << "\n";
-    inp << " 7, 11, " << heatPerNode << "\n";
-    inp << " 8, 11, " << heatPerNode << "\n";
-
-    // Output requests
-    inp << "*NODE PRINT, NSET=NALL\n";
-    inp << " NT\n";
-    inp << "*EL PRINT, ELSET=EALL\n";
-    inp << " HFL\n";  // Heat flux
-    inp << "*END STEP\n";
-
+    // *CFLUX in CalculiX heat transfer is positive INTO the node (W).
+    inp << "*CFLUX\n 2, 11, " << heatPerNode << "\n 3, 11, " << heatPerNode
+        << "\n 6, 11, " << heatPerNode << "\n 7, 11, " << heatPerNode << "\n";
+    inp << "*NODE PRINT, NSET=NALL\n NT\n*EL PRINT, ELSET=EALL\n HFL\n*END STEP\n";
     return inp.str();
 }
 
 ThermalAnalysisResult CalculiXThermalSolver::RunThermalAnalysis(const CalculiXThermalConfig& config) {
-    ThermalAnalysisResult result;
-    
-    // Try to find CalculiX
-    std::vector<std::string> ccxBinaries = {"ccx", "ccx_2.17", "ccx_2.20", "calculix"};
-    bool ccxFound = false;
-    std::string ccxBinary;
-
-    for (const auto& bin : ccxBinaries) {
-        int ret = system(("which " + bin + " > /dev/null 2>&1").c_str());
-        if (ret == 0) {
-            ccxBinary = bin;
-            ccxFound = true;
-            break;
+    auto applyDanger = [&config](ThermalAnalysisResult& r) {
+        if (std::isfinite(config.maxServiceTemperatureC)) {
+            r.dangerEvaluated = true;
+            r.isDangerous = r.maxTemperature > config.maxServiceTemperatureC;
+        } else {
+            r.dangerEvaluated = false;
+            r.isDangerous = false;
         }
+    };
+
+    if (!(config.thermalConductivity > 0.0) || !(config.density > 0.0) ||
+        config.ambientTemperature <= -273.15 || !std::isfinite(config.heatInput)) {
+        ThermalAnalysisResult r;
+        r.errorCode = "OUT_OF_RANGE";
+        r.message = "Require k > 0, rho > 0, ambientTemperature > -273.15 C, finite heatInput";
+        return r;
     }
 
-    if (!ccxFound) {
-        result = SolveAnalytical(config);
-        result.engineUsed = "Analytical (CalculiX not found)";
-        return result;
+    if (!ProbeCalculiX()) {
+        auto r = SolveAnalytical(config);
+        applyDanger(r);
+        return r;
     }
 
-    result.engineUsed = ccxBinary;
-    
-    // Generate input file
-    std::string inputContent = GenerateThermalInputFile(config);
-
-    // Create temporary directory and write input file
     const std::filesystem::path tempDirPath =
         std::filesystem::temp_directory_path() / "szm_thermal_analysis";
     std::error_code ec;
     std::filesystem::create_directories(tempDirPath, ec);
-    const std::string tempDir = tempDirPath.string();
-
-    std::string inputPath = (tempDirPath / "thermal_job.inp").string();
-    std::ofstream inputFile(inputPath);
-    if (!inputFile.is_open()) {
-        result.success = false;
-        result.message = "Failed to create input file";
-        return result;
-    }
-    
-    inputFile << inputContent;
-    inputFile.close();
-
-    // Run CalculiX
-    std::string cmd = "cd " + tempDir + " && " + ccxBinary + " -i thermal_job > thermal_job.log 2>&1";
-    int ret = system(cmd.c_str());
-
-    if (ret != 0) {
-        result = SolveAnalytical(config);
-        result.engineUsed = ccxBinary + " (fallback, CalculiX run failed)";
-        return result;
+    const std::string inputPath = (tempDirPath / "thermal_job.inp").string();
+    {
+        std::ofstream inputFile(inputPath);
+        if (!inputFile.is_open()) {
+            ThermalAnalysisResult r;
+            r.errorCode = "ADAPTER_PROTOCOL_ERROR";
+            r.message = "Failed to create thermal input file";
+            return r;
+        }
+        inputFile << GenerateThermalInputFile(config);
     }
 
-    // Parse results
-    result = ParseThermalResults((tempDirPath / "thermal_job.dat").string());
+    const std::string cmd = "cd \"" + tempDirPath.string() + "\" && \"" + m_CalculiXBinary +
+                            "\" -i thermal_job > thermal_job.log 2>&1";
+    if (std::system(cmd.c_str()) != 0) {
+        if (config.useSlabIdealization && config.mode == CalculiXThermalConfig::STEADY_STATE) {
+            auto r = SolveAnalytical(config);
+            applyDanger(r);
+            return r;
+        }
+        ThermalAnalysisResult r;
+        r.errorCode = "NOT_CONVERGED";
+        r.message = "CalculiX thermal execution failed; see thermal_job.log";
+        return r;
+    }
+
+    auto result = ParseThermalResults((tempDirPath / "thermal_job.dat").string());
     if (!result.success) {
-        ThermalAnalysisResult fallback = SolveAnalytical(config);
-        fallback.engineUsed = ccxBinary + " (fallback, result parse failed)";
-        fallback.message = result.message;
-        return fallback;
+        if (config.useSlabIdealization && config.mode == CalculiXThermalConfig::STEADY_STATE) {
+            auto r = SolveAnalytical(config);
+            applyDanger(r);
+            return r;
+        }
+        result.errorCode = "ADAPTER_PROTOCOL_ERROR";
+        return result;
     }
-    result.engineUsed = ccxBinary;
-    
+    // CalculiX NT output is in Kelvin; convert to legacy degC fields on this struct.
+    for (double& t : result.temperatureField) t -= 273.15;
+    result.maxTemperature -= 273.15;
+    result.minTemperature -= 273.15;
+    result.averageTemperature -= 273.15;
+    result.temperatureRise = result.maxTemperature - result.minTemperature;
+    result.engineUsed = m_CalculiXBinary + " (adapter lacks Plan 04 golden fixtures)";
+    applyDanger(result);
     return result;
 }
 
 ThermalAnalysisResult CalculiXThermalSolver::ParseThermalResults(const std::string& outputPath) {
     ThermalAnalysisResult result;
-    
     std::ifstream file(outputPath);
     if (!file.is_open()) {
-        result.success = false;
+        result.errorCode = "ADAPTER_PROTOCOL_ERROR";
         result.message = "Could not open result file";
         return result;
     }
 
-    std::vector<double> temperatures;
+    std::vector<double> temperaturesK;
     std::string line;
-    bool inTempSection = false;
-
+    bool inSection = false;
     while (std::getline(file, line)) {
-        if (line.find("temperatures") != std::string::npos ||
-            line.find("NT") != std::string::npos ||
-            line.find("TEMP") != std::string::npos) {
-            inTempSection = true;
-            // Also accept inline synthetic values such as "NT11 45.2"
-            std::istringstream iss(line);
-            std::string label;
-            double inlineVal = 0.0;
-            while (iss >> label) {
-                try {
-                    size_t pos = 0;
-                    double v = std::stod(label, &pos);
-                    if (pos == label.size()) {
-                        inlineVal = v;
-                        temperatures.push_back(inlineVal);
-                    }
-                } catch (...) {}
+        // CalculiX .dat header: " temperatures  for set NALL and time ..."
+        if (!inSection) {
+            if (line.find("temperatures") != std::string::npos && line.find("set") != std::string::npos) {
+                inSection = true;
             }
             continue;
         }
-        if (inTempSection) {
-            std::istringstream iss(line);
-            int nodeId = 0;
-            double temp = 0.0;
-            if (iss >> nodeId >> temp) {
-                temperatures.push_back(temp);
-            } else if (!temperatures.empty() && line.find_first_not_of(" \t\r\n") != std::string::npos) {
-                inTempSection = false;
+        if (line.find_first_not_of(" \t\r\n") == std::string::npos) {
+            if (!temperaturesK.empty()) break;
+            continue;
+        }
+        std::istringstream iss(line);
+        int nodeId = 0;
+        double tempK = 0.0;
+        if (iss >> nodeId >> tempK) {
+            if (!(tempK > 0.0) || !std::isfinite(tempK)) {
+                result.errorCode = "OUTPUT_VALIDATION_FAILED";
+                result.message = "Non-physical absolute temperature parsed (<= 0 K)";
+                return result;
             }
+            temperaturesK.push_back(tempK);
+        } else if (!temperaturesK.empty()) {
+            break;
         }
     }
 
-    file.close();
-
-    if (!temperatures.empty()) {
-        result.maxTemperature = *std::max_element(temperatures.begin(), temperatures.end());
-        result.minTemperature = *std::min_element(temperatures.begin(), temperatures.end());
-        result.averageTemperature = 
-            std::accumulate(temperatures.begin(), temperatures.end(), 0.0) / temperatures.size();
-        result.temperatureRise = result.maxTemperature - result.minTemperature;
-        result.temperatureField = temperatures;
-        result.isDangerous = result.maxTemperature > 100.0;
-        result.success = true;
-    } else {
-        result.success = false;
-        result.message = "No nodal temperatures found in CalculiX output";
+    if (temperaturesK.empty()) {
+        result.errorCode = "ADAPTER_PROTOCOL_ERROR";
+        result.message = "No nodal temperatures section found in CalculiX .dat output";
+        return result;
     }
-
+    // NOTE: temperatures here are absolute Kelvin (converted to degC by RunThermalAnalysis).
+    result.maxTemperature = *std::max_element(temperaturesK.begin(), temperaturesK.end());
+    result.minTemperature = *std::min_element(temperaturesK.begin(), temperaturesK.end());
+    result.averageTemperature = std::accumulate(temperaturesK.begin(), temperaturesK.end(), 0.0) / temperaturesK.size();
+    result.temperatureRise = result.maxTemperature - result.minTemperature;
+    result.temperatureField = temperaturesK;
+    result.success = true;
     return result;
 }
 
 ThermalAnalysisResult CalculiXThermalSolver::SolveAnalytical(const CalculiXThermalConfig& config) {
     ThermalAnalysisResult result;
+    result.isIdealized1DSlab = true;
+    result.engineUsed = "Analytical 1D Steady Slab (Fourier + optional Newton convection)";
 
-    // Analytical solution: simple 1D heat conduction
-    // Q = k*A*dT/dx  =>  dT = Q*dx / (k*A)
-    
-    double thickness = 0.1;  // m
-    double area = 0.01;      // m² (0.1 x 0.1)
-    double k = std::max(0.1, config.thermalConductivity);
-    
-    double deltaT = (config.heatInput * thickness) / (k * area);
-    double maxTemp = config.ambientTemperature + deltaT;
-
-    result.maxTemperature = maxTemp;
-    result.minTemperature = config.ambientTemperature;
-    result.averageTemperature = (maxTemp + config.ambientTemperature) / 2.0;
-    result.temperatureRise = deltaT;
-    result.isDangerous = maxTemp > 100.0;
-    result.success = true;
-    result.engineUsed = "Analytical";
-    
-    // Generate synthetic temperature field (8 nodes)
-    for (int i = 0; i < 8; ++i) {
-        // Simple distribution: nodes 1-4 at ambient, nodes 5-8 at max
-        if (i < 4) {
-            result.temperatureField.push_back(config.ambientTemperature);
-        } else {
-            result.temperatureField.push_back(maxTemp);
-        }
+    if (!config.useSlabIdealization || config.mode != CalculiXThermalConfig::STEADY_STATE) {
+        result.errorCode = config.mode != CalculiXThermalConfig::STEADY_STATE ? "UNSUPPORTED_CAPABILITY" : "INVALID_INPUT";
+        result.message = "3D/transient thermal analysis requires validated CalculiX execution. "
+                         "For 1D steady slab, set useSlabIdealization=true with slab_length_m > 0 and slab_area_m2 > 0.";
+        return result;
+    }
+    if (!(config.slab_length_m > 0.0) || !(config.slab_area_m2 > 0.0) || !(config.thermalConductivity > 0.0)) {
+        result.errorCode = "OUT_OF_RANGE";
+        result.message = "Slab idealization requires slab_length_m > 0, slab_area_m2 > 0, thermalConductivity > 0";
+        return result;
+    }
+    if (config.cold_face_convection && !(config.convectionCoefficient > 0.0)) {
+        result.errorCode = "SINGULAR_SYSTEM";
+        result.message = "cold_face_convection=true requires convectionCoefficient > 0 (otherwise no steady heat sink)";
+        return result;
     }
 
+    const double L = config.slab_length_m;
+    const double A = config.slab_area_m2;
+    const double k = config.thermalConductivity;
+    const double Q = config.heatInput;
+    const double rCond = L / (k * A);
+    const double rConv = config.cold_face_convection ? 1.0 / (config.convectionCoefficient * A) : 0.0;
+    const double tCold = config.ambientTemperature + Q * rConv;
+    const double tHot = tCold + Q * rCond;
+
+    // Exact linear profile at the 8 deck nodes (x=0 cold face: 1,4,5,8; x=L hot face: 2,3,6,7).
+    result.temperatureField = {tCold, tHot, tHot, tCold, tCold, tHot, tHot, tCold};
+    result.heatFluxField = {Q / A};
+    result.maxTemperature = std::max(tCold, tHot);
+    result.minTemperature = std::min(tCold, tHot);
+    result.averageTemperature = 0.5 * (tCold + tHot);
+    result.temperatureRise = std::abs(tHot - tCold);
+    result.assumptions = {
+        "1D steady conduction through uniform slab (adiabatic lateral faces)",
+        config.cold_face_convection
+            ? "Cold face convects to ambient with h*A thermal resistance in series"
+            : "Cold face held at ambientTemperature (Dirichlet sink)",
+        "Constant thermal conductivity; no contact resistance or radiation"
+    };
+    result.success = true;
     return result;
 }
 
 bool CalculiXThermalSolver::ProbeCalculiX() {
-    std::vector<std::string> ccxBinaries = {"ccx", "ccx_2.17", "ccx_2.20", "calculix"};
-    
-    for (const auto& bin : ccxBinaries) {
-        int ret = system(("which " + bin + " > /dev/null 2>&1").c_str());
-        if (ret == 0) {
-            m_CalculiXBinary = bin;
-            return true;
-        }
-    }
-    
-    return false;
+    m_CalculiXBinary = FindCalculiXOnPath();
+    return !m_CalculiXBinary.empty();
 }
 
 } // namespace SZM::FEA

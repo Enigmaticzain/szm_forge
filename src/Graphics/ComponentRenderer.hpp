@@ -60,6 +60,15 @@ public:
     );
 
     /**
+     * @brief Displacement exaggeration applied to FEA result surfaces.
+     *
+     * 1.0 renders true-scale deformation (metres). The scale is never applied
+     * silently: the value is exposed to the UI so exaggerated views can be labelled.
+     */
+    static void SetFeaDeformationScale(float scale);
+    static float GetFeaDeformationScale();
+
+    /**
      * @brief Render a cube at specified position
      * @param pos Position in world space
      * @param scale Scale factors (width, height, depth)

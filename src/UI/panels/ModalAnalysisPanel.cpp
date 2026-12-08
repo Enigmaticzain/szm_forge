@@ -166,7 +166,7 @@ void ModalAnalysisPanel::RenderFrequencySection() {
             ImGui::NextColumn();
             ImGui::Text("Freq (Hz)");
             ImGui::NextColumn();
-            ImGui::Text("Wavelength (m)");
+            ImGui::Text("Period (s)");
             ImGui::NextColumn();
             ImGui::Separator();
 
@@ -175,8 +175,12 @@ void ModalAnalysisPanel::RenderFrequencySection() {
                 ImGui::NextColumn();
                 ImGui::Text("%.4f", m_LastResults.naturalFrequencies[i]);
                 ImGui::NextColumn();
-                double wavelength = 1.0 / (m_LastResults.naturalFrequencies[i] + 0.001);
-                ImGui::Text("%.6f", wavelength);
+                // 1/f is a period in seconds. A standing bending mode has no
+                // travelling wavelength; displaying metres here was wrong.
+                const double period = m_LastResults.naturalFrequencies[i] > 0.0
+                    ? 1.0 / m_LastResults.naturalFrequencies[i]
+                    : 0.0;
+                ImGui::Text("%.6f", period);
                 ImGui::NextColumn();
             }
 
@@ -210,8 +214,9 @@ void ModalAnalysisPanel::RenderModeShapesSection() {
         ImGui::TextColored(ImVec4(0.7f, 0.7f, 1.0f, 1.0f), "Mode Properties");
         ImGui::Text("Mode Number:      %d", modeShape.modeNumber);
         ImGui::Text("Frequency:        %.4f Hz", modeShape.frequency);
-        ImGui::Text("Wavelength:       %.6f m", modeShape.wavelength);
-        ImGui::Text("Damping Ratio:    %.2f%%", modeShape.dampingRatio);
+        ImGui::Text("Period (1/f):     %.6f s", modeShape.period_s);
+        ImGui::Text("Damping Ratio:    %.2f%% (undamped eigenvalue solve; not predicted)",
+                    modeShape.dampingRatio);
 
         ImGui::Separator();
         ImGui::TextColored(ImVec4(0.7f, 0.7f, 1.0f, 1.0f), "Nodal Displacements");

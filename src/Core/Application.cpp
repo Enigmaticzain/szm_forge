@@ -19,6 +19,7 @@
 #include "../UI/panels/CadToolsPanel.hpp"
 #include "../UI/panels/MeshToolsPanel.hpp"
 #include "../UI/panels/FeaToolsPanel.hpp"
+#include "../UI/panels/EcsInspectorPanel.hpp"
 #include "../Workshop3D/WorkshopManager.hpp"
 #include "../Workshop3D/WorkshopPanels.hpp"
 #include "../Workshop3D/ComponentBrowserPanel.hpp"
@@ -27,6 +28,7 @@
 #include "../WebAPI/FastAPIBridge.hpp"
 #include "../WebAPI/TableProjectService.hpp"
 #include "../AI/AIEngine.hpp"
+#include "../AI/MachineLearningSystem/MachineLearningSystem.hpp"
 #include "../Thermal/ThermalSolver.hpp"
 #include "../Electrical/CircuitSolver.hpp"
 #include <glad/gl.h>
@@ -177,6 +179,9 @@ void Application::Init(const WindowConfig& config) {
     std::string reactUIPath = config.ThemePath.empty() ? std::string(SZM_REACT_UI_PATH) : config.ThemePath;
 
     WebAPI::APIManager::GetInstance().Initialize(8000, reactUIPath + "/dist");
+    // Plan 5: machine-learning system (ingests ./machine_data + learns patterns).
+    // After SimulationEngine::Init() so an ECS Scene exists for generated machines.
+    SZM::AI::Machines::MachineLearningSystem::GetInstance().Initialize();
     AI::AIEngine::GetInstance().Init();
     Thermal::ThermalSolver::GetInstance().Init();
     Electrical::CircuitSolver::GetInstance().Init();
@@ -240,6 +245,7 @@ void Application::Init(const WindowConfig& config) {
         auto workshopAssembly = std::make_shared<Workshop3D::AssemblyPanel>();
         auto workshopViewport = std::make_shared<Workshop3D::WorkshopViewportPanel>();
         auto workshopSimulation = std::make_shared<Workshop3D::SimulationSetupPanel>();
+        auto ecsInspector = std::make_shared<UI::EcsInspectorPanel>();
 
         m_UIManager.RegisterPanel(consolePanel);
         m_UIManager.RegisterPanel(sceneOutliner);
@@ -260,6 +266,7 @@ void Application::Init(const WindowConfig& config) {
         m_UIManager.RegisterPanel(workshopAssembly);
         m_UIManager.RegisterPanel(workshopViewport);
         m_UIManager.RegisterPanel(workshopSimulation);
+        m_UIManager.RegisterPanel(ecsInspector);
 
         m_UIManager.ApplyWorkspacePreset(WorkspacePreset::Build);
 
@@ -402,6 +409,7 @@ void Application::Run() {
 
 // --------------------------------------------------------------- Shutdown --
 void Application::Shutdown() {
+    SZM::AI::Machines::MachineLearningSystem::GetInstance().Shutdown();
     m_Phase5PhysicsIntegration.Shutdown();
     Workshop3D::WorkshopManager::GetInstance().Shutdown();
     WebAPI::APIManager::GetInstance().Shutdown();

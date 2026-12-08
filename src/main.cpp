@@ -360,7 +360,7 @@ int main(int argc, char** argv) {
 
         SZM::DigitalTwinManager::GetInstance().Shutdown();
         SZM::SensorTelemetry::GetInstance().Shutdown();
-        // MachineLearningSystem doesn't have Shutdown right now, leaving it.
+        SZM::AI::Machines::MachineLearningSystem::GetInstance().Shutdown();
         SZM::SimulationEngine::GetInstance().Shutdown();
         app.Shutdown();
 

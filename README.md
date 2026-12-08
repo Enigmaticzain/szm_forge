@@ -2,10 +2,11 @@
 
 **Physics-Driven Engineering Platform — C++20**
 
-**STATUS: Phase 1 Demo Ready — AI Integrated**
+**Status: active engineering prototype; not a certified simulation or production design tool.**
 
-**VISION:** Build machines like LEGO + simulate real physics + predict failures
-**THIS PHASE:** Working stress and thermal safety simulation + autonomous AI assistant
+SZM Forge aims to combine CAD, mechanical construction, validated physics, engineering AI and digital twins in a unified project workflow. The integrated baseline is documented in [the integration report](docs/reports/INTEGRATED_BASELINE_REPORT.md); verify its exact commit and CI evidence before treating a capability as ready.
+
+Contributors and agents: read [AGENTS.md](AGENTS.md), the [validation guide](docs/development/VALIDATION_AND_HANDOFF.md), [roadmap](agent_plans/roadmap_2026-12-06/plan.md) and [feature registry](agent_plans/roadmap_2026-12-06/FEATURE_REGISTRY.md). Unsupported or unvalidated functionality must be clearly identified.
 
 ---
 
@@ -62,6 +63,8 @@ Dev UI only: `cd "new ui" && npm run dev` → http://localhost:3000
 Legacy ImGui workshop fallback: `SZM_NATIVE_WORKSHOP_UI=1 ./build/SZM_Forge`  
 Older UI snapshots: see [old_versions/README.md](old_versions/README.md)
 
+For the local OpenCascade bridge, native CAD import and boolean API, see [CAD bridge setup](docs/CAD_BRIDGE.md).
+
 ## Project Structure
 
 ```
@@ -90,9 +93,33 @@ szm_forge/
                                         VolumetricMesher (Gmsh)
 ```
 
+### Web / UI layer (`new ui/src`)
+
+```
+new ui/src/
+├── workshop/virtualWorkshop/      ← Virtual Workshop domain core (AR/VR)
+│   ├── types.ts                   ← session / run / telemetry / XR contracts
+│   ├── catalog.ts                 ← virtual store room (22 SKUs)
+│   ├── profiles.ts                ← acceptance & commissioning procedures
+│   ├── telemetry.ts               ← deterministic machine simulator + evaluator
+│   ├── session.ts                 ← reducer, free-slot layout, persistence
+│   ├── xr.ts                      ← WebXR probe + session lifecycle
+│   └── sceneBuilder.ts            ← procedural Three.js workshop + machines
+├── components/VirtualWorkshop.tsx        ← workspace chrome
+├── components/VirtualWorkshopViewport.tsx ← Three.js viewport + WebXR
+└── services/virtualWorkshopApi.ts        ← offline-first API + backend sync
+
+ai_service/
+├── virtual_workshop_engine.py    ← dependency-free engine (same physics)
+├── virtual_workshop.py            ← FastAPI router: catalog/evaluate/sessions
+└── data/virtual_workshop_*.json   ← snapshots generated from the TS source
+```
+
 ---
 
-## Module Status — v0.3.0
+## Historical module inventory — v0.3.0
+
+This historical inventory is not current validation evidence. Consult the feature registry and test reports.
 
 | ID  | Module                    | Domain        | Status      | Library                   | v    |
 |-----|---------------------------|---------------|-------------|---------------------------|------|
@@ -171,6 +198,31 @@ cmake --build build-full --parallel
 | **Physics accuracy** | Inertia tensors computed analytically from mesh via signed-tetrahedron integration |
 
 ---
+
+## New in v0.4.0 — Virtual Workshop (AR / VR)
+
+**Build machines in a virtual workshop, then test them like a real commissioning bay.**
+
+- **Immersive workshop** — procedural 3D bay with floor grid, lighting, safety
+  markings and fixed furniture; desktop orbit, **WebXR VR/AR**, and a
+  **Simulated HMD** (1.6 m eye height) rehearsal mode when no headset exists
+- **Virtual store room** — 22 SKUs across machines, tools, material stock,
+  components and safety, each with real footprint, mass, power and capability data
+- **Build your own machine** — specify axes, spindle, power, accuracy, envelope
+  and payload in the store-room builder; the custom machine is placed, powered and
+  tested like any catalogue machine
+- **Real layout work** — place, drag, rotate and remove equipment with
+  collision-aware free-slot placement and per-item status beacons
+- **Acceptance testing** — named procedures (run-in, ISO 10791 acceptance,
+  thermal soak, overload ride-through), live RPM/temperature/power/vibration
+  telemetry, fault injection, and a per-check pass/fail report
+- **Deterministic & reproducible** — seeded physics model; browser and Python
+  engines produce identical samples for the same seed
+- **Offline-first with optional backend** — autosaves to the browser, exports /
+  imports JSON, and can sync sessions + delegate evaluation to
+  `/api/workshop/*` (FastAPI)
+
+See [docs/guides/VIRTUAL_WORKSHOP.md](docs/guides/VIRTUAL_WORKSHOP.md).
 
 ## New in v0.3.0
 

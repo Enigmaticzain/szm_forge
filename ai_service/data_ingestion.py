@@ -69,6 +69,9 @@ class SourceDocument:
     extracted_entities: List[str] = field(default_factory=list)
     extracted_relations: List[Dict[str, str]] = field(default_factory=list)
     
+    # Metadata bag (journal, manufacturer, failure details, …)
+    metadata: Dict[str, Any] = field(default_factory=dict)
+
     # Quality metrics
     quality_score: float = 0.0  # 0-1
     relevance_score: float = 0.0  # 0-1 to design/engineering

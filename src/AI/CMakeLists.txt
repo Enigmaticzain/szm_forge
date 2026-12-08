@@ -54,6 +54,7 @@ target_link_libraries(SZM_AI_Module PUBLIC
     Threads::Threads 
     nlohmann_json::nlohmann_json
     entt
+    SZM_Omniverse_Module
 )
 
 if(UNIX AND NOT APPLE)

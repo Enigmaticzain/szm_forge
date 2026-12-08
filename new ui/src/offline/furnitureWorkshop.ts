@@ -3,31 +3,6 @@ import type { StructuralMember } from '../workshop/structuralAssembly';
 import { presetChair, presetLadder, presetTable } from '../workshop/structuralAssembly';
 import { solveStructural } from './structuralSolver';
 import { getMaterialLabel } from './materials';
-import { loadJson, saveJson } from './storage';
-
-const PROJECT_KEY = 'project';
-
-export function loadProject(): ProjectState | null {
-  return loadJson<ProjectState | null>(PROJECT_KEY, null);
-}
-
-export function saveProject(state: ProjectState): void {
-  saveJson(PROJECT_KEY, state);
-}
-
-export function createProject(name: string): ProjectState {
-  const state: ProjectState = {
-    projectName: name,
-    hasFurniture: false,
-    furnitureType: null,
-    materialId: 'MAT-STEEL-STRUCT',
-    material: getMaterialLabel('MAT-STEEL-STRUCT'),
-    loadKg: 200,
-    aiImproved: false,
-  };
-  saveProject(state);
-  return state;
-}
 
 export function createFurnitureOffline(
   type: FurnitureType,
@@ -50,7 +25,6 @@ export function createFurnitureOffline(
     loadKg,
     aiImproved: false,
   };
-  saveProject(project);
   return { project, members, parts: solved.parts };
 }
 

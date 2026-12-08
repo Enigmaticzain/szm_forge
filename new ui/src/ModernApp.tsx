@@ -34,13 +34,14 @@ import { Resizer } from './components/Resizer';
 import { WorkspaceLayout } from './components/WorkspaceLayout';
 import { useBackend } from './store/BackendContext';
 import { useProject } from './store/ProjectContext';
+import { MAX_PROJECT_FILE_BYTES } from './offline/projectPersistence';
 import { useTooltips } from './store/TooltipContext';
 import { tooltips } from './data/tooltips';
 import { useAuth } from './store/AuthContext';
 import { LoginScreen } from './components/LoginScreen';
 import { KnowledgeWorkspace } from './components/KnowledgeWorkspace';
-import { ActionObserver } from './components/ActionObserver';
 import { RoboticsWorkspace } from './components/RoboticsWorkspace';
+import { VirtualWorkshop } from './components/VirtualWorkshop';
 
 const ModernApp: React.FC = () => {
   const [loading, setLoading] = useState(true);
@@ -57,7 +58,9 @@ const ModernApp: React.FC = () => {
     members,
     measureLimits,
     solveAssembly,
-    refresh: refreshProject,
+    gearboxStudy,
+    exportProjectFile,
+    openProjectFile,
     bodyParts,
     bodyJoints,
     setBodyParts,
@@ -71,6 +74,77 @@ const ModernApp: React.FC = () => {
   const [forceSketchMode, setForceSketchMode] = useState(false);
   const [importDragging, setImportDragging] = useState(false);
   const importInputRef = useRef<HTMLInputElement>(null);
+  const projectInputRef = useRef<HTMLInputElement>(null);
+  const importDialogRef = useRef<HTMLDialogElement>(null);
+  const [projectFileError, setProjectFileError] = useState<string | null>(null);
+  const [readingProjectFile, setReadingProjectFile] = useState(false);
+  const [projectViewVersion, setProjectViewVersion] = useState(0);
+  const solverPending = useRef(false);
+  const cadImportPending = useRef(false);
+  const projectReadPending = useRef(false);
+
+  useEffect(() => {
+    const dialog = importDialogRef.current;
+    if (!store.importDialogOpen || !dialog) return;
+    const trigger = document.activeElement;
+    dialog.showModal();
+    return () => {
+      dialog.close();
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus();
+    };
+  }, [store.importDialogOpen]);
+
+  const closeFileDialog = () => {
+    if (projectReadPending.current || cadImportPending.current) return;
+    store.setImportDialogOpen(false);
+    setImportFile(null);
+    setProjectFileError(null);
+  };
+
+  const saveProject = () => {
+    setProjectFileError(null);
+    try {
+      const url = URL.createObjectURL(new Blob([exportProjectFile()], { type: 'application/json' }));
+      const link = document.createElement('a');
+      const name = project?.projectName.replace(/[^a-zA-Z0-9_-]+/g, '-').slice(0, 80);
+      link.href = url;
+      link.download = `${name || 'szm-forge'}.szm-project.json`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      store.setImportDialogOpen(false);
+      store.showToast('Project file downloaded.');
+    } catch (error) {
+      setProjectFileError(error instanceof Error ? error.message : 'Could not save project.');
+    }
+  };
+
+  const openProject = async (file: File) => {
+    if (projectReadPending.current) return;
+    projectReadPending.current = true;
+    setProjectFileError(null);
+    setReadingProjectFile(true);
+    try {
+      if (file.size > MAX_PROJECT_FILE_BYTES) throw new Error('Project files are limited to 20 MiB.');
+      const raw = await file.text();
+      if (solverPending.current || cadImportPending.current) {
+        throw new Error('Wait for the current analysis or component import to finish.');
+      }
+      openProjectFile(raw);
+      setProjectViewVersion(version => version + 1);
+      store.setSelectedNode(null);
+      store.setSimulationStatus('idle');
+      store.setSolverProgress(0);
+      setForceSketchMode(false);
+      setImportFile(null);
+      store.setImportDialogOpen(false);
+      store.showToast('Project file opened. Run a new analysis for this project.');
+    } catch (error) {
+      setProjectFileError(error instanceof Error ? error.message : 'Could not open project.');
+    } finally {
+      projectReadPending.current = false;
+      setReadingProjectFile(false);
+    }
+  };
 
   useEffect(() => {
     let frames = 0;
@@ -115,6 +189,7 @@ const ModernApp: React.FC = () => {
   }, [store]);
 
   const addImportedToScene = useCallback(async () => {
+    if (cadImportPending.current || projectReadPending.current) return;
     if (!importFile) {
       store.showToast('Select a CAD file first');
       return;
@@ -122,6 +197,7 @@ const ModernApp: React.FC = () => {
     const ext = importFile.name.split('.').pop()?.toLowerCase() ?? '';
     const id = `import_${Date.now()}`;
     const name = importFile.name.replace(/\.[^.]+$/, '');
+    cadImportPending.current = true;
 
     try {
       if (ext === 'stl') {
@@ -218,6 +294,8 @@ const ModernApp: React.FC = () => {
     } catch (e: unknown) {
       store.showToast(`Import failed: ${e instanceof Error ? e.message : String(e)}`);
       addEvent('import', `Import failed: ${name}`, 'critical');
+    } finally {
+      cadImportPending.current = false;
     }
   }, [importFile, setBodyParts, store]);
 
@@ -266,22 +344,27 @@ const ModernApp: React.FC = () => {
       return;
     }
 
-    store.setSimulationStatus('solving');
-    store.setSolverProgress(0);
-    for (let i = 1; i <= 10; i++) {
-      await new Promise(r => setTimeout(r, 80));
-      if (store.simulationPaused) return;
-      store.setSolverProgress(i * 10);
+    if (solverPending.current) return;
+    solverPending.current = true;
+    try {
+      store.setSimulationStatus('solving');
+      store.setSolverProgress(0);
+      for (let i = 1; i <= 10; i++) {
+        await new Promise(r => setTimeout(r, 80));
+        if (store.simulationPaused) return;
+        store.setSolverProgress(i * 10);
+      }
+      await refresh();
+      if (members.length) {
+        await solveAssembly(project?.materialId ?? 'MAT-STEEL-STRUCT', project?.loadKg ?? 200);
+      } else if (project?.hasFurniture) {
+        await measureLimits();
+      }
+      store.setSimulationStatus('complete');
+      store.showToast('Solver finished');
+    } finally {
+      solverPending.current = false;
     }
-    await refresh();
-    await refreshProject();
-    if (members.length) {
-      await solveAssembly(project?.materialId ?? 'MAT-STEEL-STRUCT', project?.loadKg ?? 200);
-    } else if (project?.hasFurniture) {
-      await measureLimits();
-    }
-    store.setSimulationStatus('complete');
-    store.showToast('Solver finished');
   };
 
   const renderMainContent = () => {
@@ -443,6 +526,14 @@ const ModernApp: React.FC = () => {
             showRight={false}
           />
         );
+      case 'virtual-workshop':
+        return (
+          <WorkspaceLayout
+            showLeft={false}
+            center={<VirtualWorkshop />}
+            showRight={false}
+          />
+        );
       case 'engineering':
       default:
         return (
@@ -467,7 +558,6 @@ const ModernApp: React.FC = () => {
 
   return (
     <div className="w-full h-full flex flex-col bg-forge-black overflow-hidden">
-      <ActionObserver />
       <TopCommandBar
         workspace={store.workspace}
         setWorkspace={store.setWorkspace}
@@ -489,7 +579,7 @@ const ModernApp: React.FC = () => {
       />
 
       <div className="flex-1 flex flex-col overflow-hidden min-h-0">
-        <div className="flex-1 flex overflow-hidden min-h-0">{renderMainContent()}</div>
+        <div key={projectViewVersion} className="flex-1 flex overflow-hidden min-h-0">{renderMainContent()}</div>
 
         {showBottomTimeline && store.showTimeline && (
           <>
@@ -561,18 +651,55 @@ const ModernApp: React.FC = () => {
       <DockingWorkspaceManager isOpen={showWorkspaces} onClose={() => setShowWorkspaces(false)} />
 
       {store.importDialogOpen && (
-        <div className="fixed inset-0 z-[200] bg-black/60 flex items-center justify-center p-8 backdrop-blur-sm">
+        <dialog
+          ref={importDialogRef}
+          aria-labelledby="project-files-title"
+          className="m-auto w-[calc(100%-2rem)] max-w-2xl bg-transparent backdrop:bg-black/60 backdrop:backdrop-blur-sm"
+          onCancel={event => { event.preventDefault(); closeFileDialog(); }}
+        >
           <div className="bg-forge-dark/95 border border-forge-border/40 rounded-xl w-full max-w-2xl overflow-hidden shadow-2xl flex flex-col">
             <div className="flex items-center justify-between p-4 border-b border-forge-border/30">
-              <h2 className="text-forge-text font-mono text-sm tracking-wider">IMPORT COMPONENT / MATERIAL</h2>
+              <h2 id="project-files-title" className="text-forge-text font-mono text-sm tracking-wider">PROJECT AND COMPONENT FILES</h2>
               <button
-                onClick={() => { store.setImportDialogOpen(false); setImportFile(null); }}
+                onClick={closeFileDialog}
+                disabled={readingProjectFile}
+                aria-label="Close files dialog"
                 className="text-forge-text-muted hover:text-forge-red transition-colors"
               >
                 ✕
               </button>
             </div>
             <div className="p-6 flex flex-col gap-4">
+              <div className="flex flex-col gap-2">
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    className="px-3 py-2 border border-forge-border rounded text-xs text-forge-text"
+                    disabled={readingProjectFile || (!project && !gearboxStudy && !members.length && !bodyParts.length)}
+                    onClick={saveProject}
+                  >Save project file</button>
+                  <button
+                    className="px-3 py-2 border border-forge-border rounded text-xs text-forge-text"
+                    disabled={readingProjectFile}
+                    onClick={() => projectInputRef.current?.click()}
+                  >{readingProjectFile ? 'Opening project…' : 'Open project file'}</button>
+                  <input
+                    ref={projectInputRef}
+                    aria-label="Project file"
+                    type="file"
+                    accept=".json,application/json"
+                    className="hidden"
+                    onChange={event => {
+                      const file = event.currentTarget.files?.[0];
+                      event.currentTarget.value = '';
+                      if (file) void openProject(file);
+                    }}
+                  />
+                </div>
+                <p className="text-forge-text-dim text-xs">
+                  Opening a project replaces the active project. Save it first to keep a copy.
+                </p>
+                {projectFileError && <p role="alert" className="text-forge-red text-xs">{projectFileError}</p>}
+              </div>
               <p className="text-forge-text-dim font-sans text-xs">
                 Import STEP or STL into the active scene. STEP solids are triangulated by the embedded OpenCascade kernel (mm → m); STL loads mesh geometry. DXF (2D profiles) is not yet supported — no placeholder will be created.
               </p>
@@ -608,21 +735,22 @@ const ModernApp: React.FC = () => {
             </div>
             <div className="p-4 border-t border-forge-border/30 bg-forge-surface/50 flex justify-end gap-2">
               <button
-                onClick={() => { store.setImportDialogOpen(false); setImportFile(null); }}
+                onClick={closeFileDialog}
+                disabled={readingProjectFile}
                 className="px-4 py-2 text-forge-text-muted border border-forge-border/40 rounded hover:text-forge-text text-xs font-bold font-mono transition-all"
               >
                 CANCEL
               </button>
               <button
                 onClick={addImportedToScene}
-                disabled={!importFile}
+                disabled={!importFile || readingProjectFile}
                 className="px-4 py-2 bg-forge-accent/20 text-forge-accent border border-forge-accent/40 rounded hover:bg-forge-accent/30 text-xs font-bold font-mono transition-all disabled:opacity-40"
               >
                 ADD TO SCENE
               </button>
             </div>
           </div>
-        </div>
+        </dialog>
       )}
     </div>
   );

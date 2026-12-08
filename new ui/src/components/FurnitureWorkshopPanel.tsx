@@ -24,6 +24,7 @@ export const FurnitureWorkshopPanel: React.FC<FurnitureWorkshopPanelProps> = ({ 
   const {
     project,
     parts,
+    members,
     limits,
     aiInsights,
     loading,
@@ -211,13 +212,24 @@ export const FurnitureWorkshopPanel: React.FC<FurnitureWorkshopPanelProps> = ({ 
         </div>
       )}
 
+      {project?.hasFurniture && parts.length === 0 && members.length > 0 && (
+        <div className="space-y-0.5">
+          {members.map(m => (
+            <div key={m.id} className="flex justify-between text-[8px] font-mono">
+              <span className="text-forge-text-dim">{m.name}</span>
+              <span className="text-forge-text-muted">Not solved</span>
+            </div>
+          ))}
+        </div>
+      )}
+
       {limits.length > 0 && (
         <div className="border-t border-forge-border/40 pt-1">
           <span className="text-[8px] font-mono text-forge-text-muted">Limit sweep</span>
           {limits.slice(0, 4).map(row => (
             <div key={row.loadKg} className="flex justify-between text-[8px] font-mono">
               <span>{row.loadKg} kg</span>
-              <span className={statusColor(row.status)}>{row.worstUtilization.toFixed(0)}%</span>
+              <span className={statusColor(row.status)}>{(row.worstUtilization * 100).toFixed(0)}%</span>
             </div>
           ))}
         </div>

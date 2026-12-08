@@ -75,12 +75,14 @@ namespace SZM::Workshop3D {
 
     void WorkshopManager::Shutdown() {
         ClearWorkshopSimulationComponents();
+        if (m_Simulation && m_Simulation->GetScene()) m_SceneSync.Clear(*m_Simulation->GetScene());
         m_PartLibrary.ClearAll();
         m_AssemblyManager = AssemblyManager();
         m_SelectedPartId = UUID::Null();
         m_SelectedInstanceId = 0U;
         m_Code8Directory.clear();
         m_IsInitialized = false;
+        m_FrameSelectionPending = false;
     }
 
     std::shared_ptr<Part> WorkshopManager::ImportPart(const std::string& filepath, const std::string& name) {
@@ -96,9 +98,7 @@ namespace SZM::Workshop3D {
         }
 
         m_PartLibrary.RegisterPart(part);
-        if (m_SelectedPartId.IsNull()) {
-            m_SelectedPartId = part->GetID();
-        }
+        m_SelectedPartId = part->GetID();
         return part;
     }
 
@@ -132,7 +132,13 @@ namespace SZM::Workshop3D {
             instance->SetTransform(position);
         }
         m_SelectedInstanceId = instanceId;
+        SyncScene();
         return instanceId;
+    }
+
+    void WorkshopManager::SyncScene() {
+        if (m_Simulation && m_Simulation->GetScene())
+            m_SceneSync.Sync(*m_Simulation->GetScene(), GetActiveAssembly());
     }
 
     void WorkshopManager::RenderActiveAssembly() {
@@ -257,6 +263,7 @@ namespace SZM::Workshop3D {
     }
 
     bool WorkshopManager::LoadWorkshop(const std::string& dirpath) {
+        if (m_Simulation && m_Simulation->GetScene()) m_SceneSync.Clear(*m_Simulation->GetScene());
         const bool libraryLoaded = m_PartLibrary.LoadLibrary((fs::path(dirpath) / "parts").string());
         const bool assembliesLoaded = m_AssemblyManager.LoadAllAssemblies((fs::path(dirpath) / "assemblies").string(), m_PartLibrary);
 

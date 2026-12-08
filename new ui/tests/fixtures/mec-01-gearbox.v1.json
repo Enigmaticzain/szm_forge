@@ -1,0 +1,19 @@
+{
+  "benchmark": "MEC-01",
+  "fixtureVersion": 1,
+  "input": {
+    "inputRpm": 1440,
+    "inputTorqueNm": 10,
+    "efficiency": 0.95
+  },
+  "expected": {
+    "reduction": 6,
+    "outputRpm": 240,
+    "direction": "same",
+    "inputPowerW": 1507.9644737231006,
+    "outputPowerW": 1432.5662500369456,
+    "idealOutputTorqueNm": 60,
+    "outputTorqueNm": 57
+  },
+  "relativeTolerance": 1e-9
+}

@@ -1,13 +1,11 @@
 {
   "mcpServers": {
     "code-review-graph": {
-      "command": "/home/szm7226/.local/share/pipx/venvs/code-review-graph/bin/python",
+      "command": "code-review-graph",
       "args": [
-        "-m",
-        "code_review_graph",
         "serve"
       ],
-      "cwd": "/mnt/D/projects/szm_forge",
+      "cwd": ".",
       "type": "stdio"
     }
   }
