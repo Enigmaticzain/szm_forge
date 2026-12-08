@@ -8,9 +8,12 @@ import json
 import tempfile
 import unittest
 import uuid
+from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
 
+import numpy as np
+import trimesh
 from fastapi.testclient import TestClient
 
 from cad_service import main
@@ -41,6 +44,38 @@ class CadServiceContractTests(unittest.TestCase):
         self.assertEqual(health["kernel"], KERNEL)
         self.assertEqual(health["step_capable"], STEP_CAPABLE)
         self.assertEqual(STEP_CAPABLE, KERNEL == "opencascade")
+
+    def test_exported_m8_rods_have_opposite_winding_and_specified_pitch(self):
+        pitch_mm = 1.25
+        for left_hand in (False, True):
+            with self.subTest(left_hand=left_hand):
+                part = self.client.post("/cad/standard-part", json={
+                    "part": "threaded_rod",
+                    "params": {"size": "M8", "length": 20, "left_hand": left_hand},
+                })
+                self.assertEqual(part.status_code, 200, part.text)
+                exported = self.client.post("/cad/export", json={
+                    "spec": part.json()["spec"], "format": "ply",
+                })
+                self.assertEqual(exported.status_code, 200)
+                mesh = trimesh.load_mesh(BytesIO(exported.content), file_type="ply")
+                self.assertTrue(mesh.is_volume)
+                np.testing.assert_allclose(mesh.extents, [8, 8, 20], atol=0.01, rtol=0)
+
+                # Follow the crest for a full turn near both ends and in the middle.
+                for start_turn in (0.5, 8, 14.5):
+                    angles = []
+                    for quarter_turn in range(5):
+                        z_mm = (start_turn + quarter_turn / 4) * pitch_mm
+                        section = trimesh.intersections.mesh_plane(mesh, [0, 0, 1], [0, 0, z_mm])
+                        xy = section.reshape(-1, 3)[:, :2]
+                        crest = xy[np.linalg.norm(xy, axis=1) > 3.97]
+                        self.assertGreater(len(crest), 0, f"No M8 crest at {z_mm} mm")
+                        x, y = crest.mean(axis=0)
+                        angles.append(np.arctan2(y, x))
+                    expected_step = -np.pi / 2 if left_hand else np.pi / 2
+                    np.testing.assert_allclose(np.diff(np.unwrap(angles)), expected_step,
+                                               atol=np.deg2rad(5), rtol=0)
 
     def test_box_fixture_and_fea_mesh_separation(self):
         response = self.client.post("/cad/mass-properties", json={
