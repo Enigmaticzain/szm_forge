@@ -31,6 +31,10 @@ from material_synthesis import MaterialSynthesisEngine
 from benchmarking import AIBenchmarker
 from sandbox import EvolutionSandbox
 from auth.auth_routes import router as auth_router
+from chemistry_endpoints import router as chemistry_router
+from mechanical_endpoints import router as mechanical_router
+from electrical_endpoints import router as electrical_router
+from materials_db import router as materials_db_router
 from ai.llm_provider import (
     generate as llm_generate,
     provider_status as llm_provider_status,
@@ -447,7 +451,17 @@ class SZMForgeAIService:
         Supported sources: patent, paper, standard, datasheet, failure_analysis
         """
         try:
-            source = SourceType[source_type.upper()]
+            # Resolve by enum VALUE first ('paper'), then by NAME ('TECHNICAL_PAPER')
+            try:
+                source = SourceType(str(source_type).strip().lower())
+            except ValueError:
+                try:
+                    source = SourceType[str(source_type).strip().upper()]
+                except KeyError:
+                    return {
+                        "error": f"Unsupported source_type '{source_type}'. "
+                        f"Valid types: {[t.value for t in SourceType]}"
+                    }
             
             if source == SourceType.PATENT:
                 doc = self.data_pipeline.ingest_patent(
@@ -614,13 +628,10 @@ app.add_middleware(
 )
 
 app.include_router(auth_router)
-
-# Mechanical component library (Plan 03A): versioned part/port contract.
-try:
-    from mechanical_library_endpoints import router as mechanical_library_router
-    app.include_router(mechanical_library_router)
-except Exception as exc:  # pragma: no cover — catalogue mount must not kill startup
-    logger.warning("Mechanical library routes not mounted: %s", exc)
+app.include_router(chemistry_router)
+app.include_router(mechanical_router)
+app.include_router(electrical_router)
+app.include_router(materials_db_router)
 
 # Mount the engineering-stack router (step import, crawlers, reports, …).
 # These were previously defined but never registered, so the endpoints 404'd.
@@ -629,6 +640,14 @@ try:
     register_engine_routes(app)
 except Exception as exc:  # pragma: no cover — startup must not die on router import issues
     logger.warning("Engine routes not mounted: %s", exc)
+
+# Mount the Virtual Workshop router (catalogue, acceptance-test evaluation,
+# session persistence). Optional: the browser engine works without it.
+try:
+    from virtual_workshop import router as virtual_workshop_router
+    app.include_router(virtual_workshop_router)
+except Exception as exc:  # pragma: no cover — startup must not die on router import issues
+    logger.warning("Virtual workshop routes not mounted: %s", exc)
 
 # Initialize services
 szm_ai = SZMForgeAIService()  # New integrated AI service
@@ -1004,17 +1023,26 @@ async def generate_cnc_toolpath(request: CNCToolpathRequest):
     )
 
 # ======================== Machine Learning Pipeline Endpoints ========================
+def _default_ml_data_dir() -> str:
+    """Repo machine_data/ directory, independent of the process cwd."""
+    from pathlib import Path as _Path
+    repo_data = _Path(__file__).resolve().parent.parent / "machine_data"
+    return str(repo_data) if repo_data.is_dir() else "./machine_data"
+
+
 try:
     from machine_learning_training import MachineLearningPipeline
-    ml_pipeline = MachineLearningPipeline('./machine_data')
+    ml_pipeline = MachineLearningPipeline(_default_ml_data_dir())
 except ImportError as e:
     logger.warning(f"Could not import MachineLearningPipeline: {e}")
     ml_pipeline = None
 
 class MLGenerateRequest(BaseModel):
-    machine_type: str
+    machine_type: str = "cnc_mill"
+    # Plan 5 alias: clients may send {"type": ..., "parameters": {...}}
+    type: Optional[str] = None
     count: int = 1
-    parameters: Optional[Dict[str, float]] = None
+    parameters: Optional[Dict[str, Any]] = None
 
 @app.post("/api/ml/ingest")
 async def ml_ingest():
@@ -1037,7 +1065,8 @@ async def ml_generate(req: MLGenerateRequest):
     """Generate C++ code for new machines"""
     if not ml_pipeline:
         raise HTTPException(status_code=503, detail="ML Pipeline not initialized")
-    machines = ml_pipeline.generate_machines(req.machine_type, req.count, req.parameters)
+    machine_type = req.type or req.machine_type
+    machines = ml_pipeline.generate_machines(machine_type, req.count, req.parameters)
     results = []
     for m in machines:
         code = ml_pipeline.generate_code(m)
@@ -1046,11 +1075,59 @@ async def ml_generate(req: MLGenerateRequest):
             "name": m.name,
             "machine_type": m.machine_type,
             "confidence": m.confidence_score,
+            "specification": m.specification,
             "header": code.get("header_content", ""),
             "source": code.get("source_content", ""),
             "cmake": code.get("cmake_snippet", "")
         })
     return {"status": "success", "generated": results}
+
+# Plan 5 endpoints (same pipeline, plan-shaped paths/bodies)
+class AITrainRequest(BaseModel):
+    data_dir: Optional[str] = None
+
+class AIGenerateRequest(BaseModel):
+    machine_type: str = "cnc_mill"
+    type: Optional[str] = None
+    count: int = 1
+    parameters: Optional[Dict[str, Any]] = None
+    capabilities: Optional[List[str]] = None
+
+@app.post("/ai/train")
+async def ai_train(req: Optional[AITrainRequest] = None):
+    """Ingest machine_data and learn patterns (Plan 5: POST /ai/train)."""
+    if not ml_pipeline:
+        raise HTTPException(status_code=503, detail="ML Pipeline not initialized")
+    if req and req.data_dir:
+        from pathlib import Path as _Path
+        ml_pipeline.data_dir = _Path(req.data_dir)
+    count = ml_pipeline.ingest_data()
+    if count == 0:
+        raise HTTPException(status_code=400, detail="No machine data found")
+    pattern_count = ml_pipeline.learn_patterns()
+    return {"status": "success", "machines_ingested": count, "count": count,
+            "patterns_learned": pattern_count}
+
+@app.post("/ai/generate")
+async def ai_generate(req: AIGenerateRequest):
+    """Generate a machine definition from type+parameters (Plan 5: POST /ai/generate)."""
+    if not ml_pipeline:
+        raise HTTPException(status_code=503, detail="ML Pipeline not initialized")
+    machine_type = req.type or req.machine_type
+    machines = ml_pipeline.generate_machines(machine_type, req.count, req.parameters)
+    if not machines:
+        raise HTTPException(status_code=400, detail="Failed to generate machine")
+    generated = [{
+        "id": m.id,
+        "name": m.name,
+        "machine_type": m.machine_type,
+        "confidence": m.confidence_score,
+        "specification": m.specification,
+    } for m in machines]
+    return {"status": "success", "machine_type": machine_type,
+            "specification": machines[0].specification,
+            "confidence": machines[0].confidence_score,
+            "generated": generated}
 
 # ======================== Evolution Endpoints ========================
 
@@ -1075,6 +1152,8 @@ async def ingest_data(request: DataIngestionRequest):
         content=request.content,
         metadata=request.metadata
     )
+    if isinstance(result, dict) and result.get("error"):
+        raise HTTPException(status_code=400, detail=result["error"])
     return result
 
 @app.get("/api/corpus/stats")
