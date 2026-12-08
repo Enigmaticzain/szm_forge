@@ -186,9 +186,9 @@ void Application::Init(const WindowConfig& config) {
     Thermal::ThermalSolver::GetInstance().Init();
     Electrical::CircuitSolver::GetInstance().Init();
 
-    // --- New UI (new ui/) — Theme 1 Classic + Theme 2 Modern with 3D visualization ---
+    // --- New UI (desktop-ui/) — Theme 1 Classic + Theme 2 Modern with 3D visualization ---
 #if defined(SZM_USE_REACT_WEBVIEW)
-    std::cout << "[SZM Forge] Initializing new React UI (new ui/)...\n";
+    std::cout << "[SZM Forge] Initializing new React UI (desktop-ui/)...\n";
     WebViewer::ReactUIManager& reactUI = WebViewer::ReactUIManager::GetInstance();
     
     if (reactUI.Initialize(reactUIPath)) {

@@ -2050,7 +2050,7 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
                     res.set_content(ss.str(), "text/html");
                 } else {
                     res.status = 404;
-                    res.set_content("React UI not found. Please run 'npm run build' in 'new ui'.", "text/plain");
+                    res.set_content("React UI not found. Please run 'npm run build' in 'desktop-ui'.", "text/plain");
                 }
             });
 

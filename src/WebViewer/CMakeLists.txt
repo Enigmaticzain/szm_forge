@@ -30,7 +30,7 @@ if(SZM_ENABLE_THREEJS_INTEGRATION)
 endif()
 
 # React UI integration
-set(SZM_REACT_UI_PATH "${CMAKE_SOURCE_DIR}/new ui")
+set(SZM_REACT_UI_PATH "${CMAKE_SOURCE_DIR}/desktop-ui")
 target_compile_definitions(SZM_WebViewer_Module PUBLIC SZM_REACT_UI_PATH="${SZM_REACT_UI_PATH}")
 
 # Webview dependencies (only needed for desktop window)

@@ -272,7 +272,7 @@ if response.get("status") != "unavailable":
 PY
 done
 
-SZM_PLAYWRIGHT_BASE_URL="$api_url" npm --prefix "new ui" run test:e2e -- \
+SZM_PLAYWRIGHT_BASE_URL="$api_url" npm --prefix "desktop-ui" run test:e2e -- \
     --reporter=line --output="$work_dir/playwright-results"
 
 if ! stop_app; then

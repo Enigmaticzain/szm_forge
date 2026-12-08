@@ -65,7 +65,7 @@ option(
 
 option(
     SZM_USE_REACT_WEBVIEW
-    "Launch React dashboard from new ui/ in embedded webview (Theme 1 + Theme 2)"
+    "Launch React dashboard from desktop-ui/ in embedded webview (Theme 1 + Theme 2)"
     ON
 )
 
@@ -349,7 +349,7 @@ else()
             message(STATUS "Found npm: ${NPM_COMMAND}")
             
             # Build React UI
-            set(REACT_UI_PATH "${CMAKE_SOURCE_DIR}/new ui")
+            set(REACT_UI_PATH "${CMAKE_SOURCE_DIR}/desktop-ui")
             
             # Run npm install if node_modules doesn't exist
             if(NOT EXISTS "${REACT_UI_PATH}/node_modules")

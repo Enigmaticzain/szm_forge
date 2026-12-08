@@ -35,7 +35,7 @@ Kernel replacement is high risk; do not replace a working path without comparati
 
 ## References / evidence
 
-- Local: `new ui/package.json` includes `occt-import-js`, `three-bvh-csg`, Three.js; root CMake has geometry integration options. Presence is not proof of an editable native B-rep pipeline.
+- Local: `desktop-ui/package.json` includes `occt-import-js`, `three-bvh-csg`, Three.js; root CMake has geometry integration options. Presence is not proof of an editable native B-rep pipeline.
 - OCCT overview: https://dev.opencascade.org/doc/overview/html/
 - FreeCAD Sketcher workflow reference: https://wiki.freecad.org/Sketcher_Workbench
 - CadQuery docs: https://cadquery.readthedocs.io/

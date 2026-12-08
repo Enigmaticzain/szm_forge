@@ -95,8 +95,8 @@ jobs:
           npm ci
           npm run build
 
-      - name: Build and test new ui (Workshop 3D)
-        working-directory: "new ui"
+      - name: Build and test desktop-ui (Workshop 3D)
+        working-directory: "desktop-ui"
         run: |
           npm ci
           npm run build
@@ -177,7 +177,7 @@ jobs:
         run: |
           mkdir -p AppDir/usr/bin AppDir/usr/share/szm_forge/ui AppDir/usr/share/applications AppDir/usr/share/icons/hicolor/256x256/apps
           cp build-final/SZM_Forge AppDir/usr/bin/SZM_Forge
-          cp -a "new ui/dist/." AppDir/usr/share/szm_forge/ui/
+          cp -a "desktop-ui/dist/." AppDir/usr/share/szm_forge/ui/
           cp szm-forge.desktop AppDir/usr/share/applications/szm-forge.desktop
           sed -i 's|Exec=.*|Exec=SZM_Forge|g; s|Icon=.*|Icon=szm-forge|g' AppDir/usr/share/applications/szm-forge.desktop
           ICON_SOURCE=""
@@ -225,8 +225,8 @@ jobs:
         with:
           name: full-build-diagnostics
           path: |
-            new ui/playwright-report/
-            new ui/test-results/
+            desktop-ui/playwright-report/
+            desktop-ui/test-results/
             ${{ runner.temp }}/szm-forge-smoke.*/app.log
             ${{ runner.temp }}/szm-forge-smoke.*/playwright-results/
           if-no-files-found: ignore

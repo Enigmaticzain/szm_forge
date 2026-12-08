@@ -2,7 +2,7 @@
 
 ## Scope and ownership
 
-Use root CMake + src/ for native changes, new ui/ for the active React desktop frontend, webui/ for dashboard/backend, ai_service/ and cad_service/ for Python. The roadmap defines contracts and feature readiness. Reference projects, generated assets and archived code require dependency and provenance review before deletion.
+Use root CMake + src/ for native changes, desktop-ui/ for the active React desktop frontend, webui/ for dashboard/backend, ai_service/ and cad_service/ for Python. The roadmap defines contracts and feature readiness. Reference projects, generated assets and archived code require dependency and provenance review before deletion.
 
 ## Reproducible checks
 
@@ -12,7 +12,7 @@ Use a separate worktree, Python 3.12 virtual environment and Node.js 22. Install
 
 | Gate | Command / location |
 |---|---|
-| React desktop | In `new ui`: `npx tsc --noEmit`, `npm test`, `npm run build`, `npx playwright install chromium`, `npm run test:e2e` |
+| React desktop | In `desktop-ui`: `npx tsc --noEmit`, `npm test`, `npm run build`, `npx playwright install chromium`, `npm run test:e2e` |
 | Dashboard/backend and lightweight C++ | From root: install webui and webui/backend dependencies with npm ci, then `bash scripts/run_ci_checks.sh` |
 | Python | Install ai_service/requirements.txt plus pytest and compatible httpx; from root: `PYTHONPATH=.:ai_service python -m pytest ai_service/tests -q --tb=short` |
 | Full desktop | Use Full App Build & Release workflow on a candidate SHA, with tests and AppImage enabled. Native and packaged smoke must pass; inspect logs and artifacts. |

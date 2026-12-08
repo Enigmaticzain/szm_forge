@@ -1,12 +1,12 @@
 # SZM Forge — Archived UI Versions
 
-This folder keeps **superseded** user-interface code after the **new ui/** React app became the primary desktop experience (May 2026).
+This folder keeps **superseded** user-interface code after the **desktop-ui/** React app became the primary desktop experience (May 2026).
 
 ## Current (active) UI
 
 | Location | Description |
 |----------|-------------|
-| `../../new ui/` | **Primary** — Vite + React 19, Theme 1 (Classic) + Theme 2 (Modern), 3D viewport, tooltips, codes/ integration help |
+| `../../desktop-ui/` | **Primary** — Vite + React 19, Theme 1 (Classic) + Theme 2 (Modern), 3D viewport, tooltips, codes/ integration help |
 | `../../src/Workshop3D/` | C++ workshop backend (parts, assemblies, simulation bridge) — still used by the engine |
 | `../../src/UI/` | ImGui fallback when `SZM_NATIVE_WORKSHOP_UI=1` or React build fails |
 
@@ -14,7 +14,7 @@ This folder keeps **superseded** user-interface code after the **new ui/** React
 
 | Folder | What it was |
 |--------|-------------|
-| `react-app_webviewer_legacy/` | Earlier React dashboard under `src/WebViewer/react-app` (replaced by `new ui/`) |
+| `react-app_webviewer_legacy/` | Earlier React dashboard under `src/WebViewer/react-app` (replaced by `desktop-ui/`) |
 | `imgui_native_workshop_manifest.md` | Index of native ImGui workshop panels (still in `src/` for fallback only) |
 
 ## Build flags
@@ -30,7 +30,7 @@ SZM_NATIVE_WORKSHOP_UI=1 ./build/SZM_Forge
 ## Dev server
 
 ```bash
-cd "new ui" && npm run dev
+cd "desktop-ui" && npm run dev
 # http://localhost:3000 — loaded by desktop webview when production build is missing
 ```
 
