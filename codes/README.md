@@ -13,7 +13,7 @@ This is the existing vendor source store. The original upstream directory names,
 | three.js-dev | external/three.js |
 | fastapi-master | external/fastapi |
 | Babylon.js-master | external/babylon |
-| flecs-main | external/flecs |
+| flecs-master | external/flecs |
 | mayo-develop | external/mayo |
 | platformio-core-develop | external/platformio |
 | plotly.py-main | external/plotly |
