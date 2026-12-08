@@ -83,6 +83,30 @@ describe('sceneToUsda', () => {
     expect(usda).toContain('float3[] extent = [(-0.05, -0.05, -0.05), (0.05, 0.05, 0.05)]');
   });
 
+  it.each(['m', 'mm'] as const)('converts tagged geometry and placement into a %s stage', units => {
+    const expectedHalfWidth = units === 'm' ? '0.05' : '50';
+    const mmPart: SceneObject = { ...makeBox(), lengthUnit: 'mm',
+      size: { x: 100, y: 100, z: 100 }, position: { x: 50, y: 0, z: 0 } };
+    const mPart: SceneObject = { ...makeBox('custom', 'Mesh'), lengthUnit: 'm',
+      customGeometry: new THREE.BoxGeometry(0.1, 0.1, 0.1), position: { x: 0.05, y: 0, z: 0 } };
+    const { usda, warnings } = sceneToUsda([mmPart, mPart], { units });
+    expect(warnings).toEqual([]);
+    expect(usda.split(`float3 xformOp:translate = (${expectedHalfWidth}, 0, 0)`)).toHaveLength(3);
+    const extent = `float3[] extent = [(-${expectedHalfWidth}, -${expectedHalfWidth}, -${expectedHalfWidth}), (${expectedHalfWidth}, ${expectedHalfWidth}, ${expectedHalfWidth})]`;
+    expect(usda.split(extent)).toHaveLength(3);
+    const pointArrays = usda.match(/point3f\[\] points = [^\n]+/g)!;
+    expect(pointArrays).toHaveLength(2);
+    for (const line of pointArrays) expect(line).toContain(`(${expectedHalfWidth}, ${expectedHalfWidth}, ${expectedHalfWidth})`);
+  });
+
+  it('preserves historical stage-space coordinates and warns for untagged parts', () => {
+    for (const units of ['mm', 'm'] as const) {
+      const result = sceneToUsda([makeBox()], { units });
+      expect(result.usda).toContain('float3 xformOp:translate = (0.5, 0, -0.25)');
+      expect(result.warnings.join(' ')).toMatch(/Bracket A.*unit/i);
+    }
+  });
+
   it('throws on an empty scene instead of emitting a fake file', () => {
     expect(() => sceneToUsda([])).toThrow(/nothing to export/i);
   });

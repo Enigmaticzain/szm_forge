@@ -93,8 +93,8 @@ function fmt(n: number): string {
   return Number.isFinite(v) ? String(v) : '0';
 }
 
-function vec3(attr: THREE.TypedArray, i: number): string {
-  return `(${fmt(Number(attr[i * 3]))}, ${fmt(Number(attr[i * 3 + 1]))}, ${fmt(Number(attr[i * 3 + 2]))})`;
+function vec3(attr: THREE.TypedArray, i: number, scale = 1): string {
+  return `(${fmt(Number(attr[i * 3]) * scale)}, ${fmt(Number(attr[i * 3 + 1]) * scale)}, ${fmt(Number(attr[i * 3 + 2]) * scale)})`;
 }
 
 export function sceneToUsda(
@@ -111,6 +111,7 @@ export function sceneToUsda(
   const usedNames = new Set<string>();
   const chunks: string[] = [];
   let triangleCount = 0;
+  let exportedParts = 0;
 
   chunks.push(
     '#usda 1.0',
@@ -135,6 +136,13 @@ export function sceneToUsda(
       warnings.push(`"${part.name}" skipped: ${e instanceof Error ? e.message : String(e)}`);
       return;
     }
+    // Older scene records have no physical unit. Keep their original stage coordinates.
+    const authoredMetresPerUnit = part.lengthUnit === 'mm' ? 0.001 : 1;
+    const scale = part.lengthUnit ? authoredMetresPerUnit / metersPerUnit : 1;
+    if (!part.lengthUnit) {
+      warnings.push(`"${part.name}" has no recorded length unit; exported using the selected stage unit (${units}).`);
+    }
+    exportedParts++;
     if ((part.bendAngle ?? 0) > 0) {
       warnings.push(`"${part.name}" has an active bend — exported unbent (viewport-only deformation).`);
     }
@@ -145,7 +153,7 @@ export function sceneToUsda(
     const faceCounts = new Array<string>(triCount).fill('3').join(', ');
     const faceIndices = Array.from(arrays.indices).join(', ');
     const points: string[] = [];
-    for (let v = 0; v < arrays.positions.length / 3; v++) points.push(vec3(arrays.positions, v));
+    for (let v = 0; v < arrays.positions.length / 3; v++) points.push(vec3(arrays.positions, v, scale));
     const normals: string[] = [];
     if (arrays.normals) {
       for (let v = 0; v < arrays.normals.length / 3; v++) normals.push(vec3(arrays.normals, v));
@@ -157,7 +165,7 @@ export function sceneToUsda(
       `        doc = "type=${part.type}${part.materialId ? ` material=${part.materialId}` : ''}"`,
       '    )',
       '    {',
-      `        float3 xformOp:translate = (${fmt(part.position.x)}, ${fmt(part.position.y)}, ${fmt(part.position.z)})`,
+      `        float3 xformOp:translate = (${fmt(part.position.x * scale)}, ${fmt(part.position.y * scale)}, ${fmt(part.position.z * scale)})`,
       '        uniform token[] xformOpOrder = ["xformOp:translate"]',
       '',
       '        def Mesh "Geom"',
@@ -168,7 +176,7 @@ export function sceneToUsda(
       ...(arrays.normals
         ? [`            normal3f[] normals = [${normals.join(', ')}] (`, '                interpolation = "vertex"', '            )']
         : []),
-      `            float3[] extent = [(${arrays.extentMin.map(fmt).join(', ')}), (${arrays.extentMax.map(fmt).join(', ')})]`,
+      `            float3[] extent = [(${arrays.extentMin.map(n => fmt(n * scale)).join(', ')}), (${arrays.extentMax.map(n => fmt(n * scale)).join(', ')})]`,
       '        }',
       '    }',
       '',
@@ -181,7 +189,7 @@ export function sceneToUsda(
   return {
     usda: chunks.join('\n'),
     fileName: opts.fileName ?? `${baseFile}.usda`,
-    partCount: parts.length - warnings.filter(w => w.includes('skipped')).length,
+    partCount: exportedParts,
     triangleCount,
     warnings,
   };

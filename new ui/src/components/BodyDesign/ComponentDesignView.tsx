@@ -92,6 +92,7 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
       type,
       position: { x: 0, y: 0, z: 0 },
       size: pendingSize,
+      lengthUnit: 'mm',
       bendAngle: 0
     };
 
@@ -118,12 +119,17 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
     ));
   };
 
+  // The inspector shows tagged objects in millimetres. Untagged files keep their raw values.
+  const selectedObject = objects.find(o => o.id === selectedId);
+  const millimetresPerUnit = selectedObject?.lengthUnit === 'm' ? 1000 : 1;
+  const inspectorUnit = selectedObject?.lengthUnit ? 'mm' : 'authored unit unknown';
+
   const handleSizeInput = (axis: 'x' | 'y' | 'z', value: string) => {
     if (!selectedId) return;
     const num = parseFloat(value);
     if (!isNaN(num) && num > 0) {
       handleSetObjects(prev => prev.map(obj => 
-        obj.id === selectedId ? { ...obj, size: { ...obj.size, [axis]: num } } : obj
+        obj.id === selectedId ? { ...obj, size: { ...obj.size, [axis]: num / millimetresPerUnit } } : obj
       ));
     }
   };
@@ -133,7 +139,7 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
     const num = parseFloat(value);
     if (!isNaN(num)) {
       handleSetObjects(prev => prev.map(obj => 
-        obj.id === selectedId ? { ...obj, position: { ...obj.position, [axis]: num } } : obj
+        obj.id === selectedId ? { ...obj, position: { ...obj.position, [axis]: num / millimetresPerUnit } } : obj
       ));
     }
   };
@@ -211,9 +217,9 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
       id,
       name,
       position: { 
-        x: selectedObj.position.x + 20, 
-        y: selectedObj.position.y + 20, 
-        z: selectedObj.position.z + 20 
+        x: selectedObj.position.x + 20 / millimetresPerUnit,
+        y: selectedObj.position.y + 20 / millimetresPerUnit,
+        z: selectedObj.position.z + 20 / millimetresPerUnit
       },
       customGeometry: selectedObj.customGeometry ? selectedObj.customGeometry.clone() : undefined
     };
@@ -236,7 +242,6 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
     setDeformSelectionMode(prev => prev === mode ? 'object' : mode);
   };
 
-  const selectedObject = objects.find(o => o.id === selectedId);
   const bendDegrees = selectedObject?.bendAngle ? (selectedObject.bendAngle * 180) / Math.PI : 0;
   const bendAxis = selectedObject?.bendAxis || 'x';
 
@@ -279,7 +284,7 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
 
           {pendingPrimitive && (
             <div className="mb-4 p-2 bg-forge-panel border border-forge-accent rounded shadow-lg">
-              <h4 className="text-[10px] font-bold tracking-widest text-forge-accent mb-2 uppercase">SET INITIAL SIZE</h4>
+              <h4 className="text-[10px] font-bold tracking-widest text-forge-accent mb-2 uppercase">SET INITIAL SIZE (mm)</h4>
               <div className="space-y-1.5 mb-2">
                 <div className="flex items-center justify-between">
                   <span className="text-[9px] font-mono text-forge-text-muted">WIDTH (X)</span>
@@ -553,13 +558,13 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
           <div className="absolute top-4 right-4 bg-forge-panel border border-forge-border rounded p-3 z-20 shadow-lg w-[200px]">
             <h4 className="text-[10px] font-bold tracking-widest text-forge-accent mb-1 uppercase truncate">{selectedObject.name}</h4>
             
-            <div className="text-[8px] font-mono text-forge-text-muted mb-2 mt-3 border-b border-forge-border pb-1">DIMENSIONS (mm)</div>
+            <div className="text-[8px] font-mono text-forge-text-muted mb-2 mt-3 border-b border-forge-border pb-1">DIMENSIONS ({inspectorUnit})</div>
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-[9px] font-mono text-forge-text-muted">{selectedObject.type === 'cylinder' ? 'DIA (X)' : 'WIDTH (X)'}</span>
                 <input 
                   type="number" 
-                  value={selectedObject.size.x.toFixed(1)} 
+                  value={(selectedObject.size.x * millimetresPerUnit).toFixed(1)}
                   onChange={(e) => handleSizeInput('x', e.target.value)}
                   disabled={!!selectedObject.customGeometry}
                   className="w-16 bg-forge-dark border border-forge-border rounded px-1.5 py-0.5 text-[10px] font-mono text-forge-text focus:outline-none focus:border-forge-accent text-right disabled:opacity-50"
@@ -569,7 +574,7 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
                 <span className="text-[9px] font-mono text-forge-text-muted">HEIGHT (Y)</span>
                 <input 
                   type="number" 
-                  value={selectedObject.size.y.toFixed(1)} 
+                  value={(selectedObject.size.y * millimetresPerUnit).toFixed(1)}
                   onChange={(e) => handleSizeInput('y', e.target.value)}
                   disabled={!!selectedObject.customGeometry}
                   className="w-16 bg-forge-dark border border-forge-border rounded px-1.5 py-0.5 text-[10px] font-mono text-forge-text focus:outline-none focus:border-forge-accent text-right disabled:opacity-50"
@@ -579,7 +584,7 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
                 <span className="text-[9px] font-mono text-forge-text-muted">{selectedObject.type === 'cylinder' ? 'DIA (Z)' : 'DEPTH (Z)'}</span>
                 <input 
                   type="number" 
-                  value={selectedObject.size.z.toFixed(1)} 
+                  value={(selectedObject.size.z * millimetresPerUnit).toFixed(1)}
                   onChange={(e) => handleSizeInput('z', e.target.value)}
                   disabled={!!selectedObject.customGeometry}
                   className="w-16 bg-forge-dark border border-forge-border rounded px-1.5 py-0.5 text-[10px] font-mono text-forge-text focus:outline-none focus:border-forge-accent text-right disabled:opacity-50"
@@ -638,13 +643,13 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
             )}
 
 
-            <div className="text-[8px] font-mono text-forge-text-muted mb-2 mt-4 border-b border-forge-border pb-1">POSITION (X,Y,Z)</div>
+            <div className="text-[8px] font-mono text-forge-text-muted mb-2 mt-4 border-b border-forge-border pb-1">POSITION ({inspectorUnit})</div>
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-[9px] font-mono text-forge-text-muted">POS X</span>
                 <input 
                   type="number" 
-                  value={selectedObject.position.x.toFixed(1)} 
+                  value={(selectedObject.position.x * millimetresPerUnit).toFixed(1)}
                   onChange={(e) => handlePositionInput('x', e.target.value)}
                   className="w-16 bg-forge-dark border border-forge-border rounded px-1.5 py-0.5 text-[10px] font-mono text-forge-text focus:outline-none focus:border-forge-accent text-right"
                 />
@@ -653,7 +658,7 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
                 <span className="text-[9px] font-mono text-forge-text-muted">POS Y</span>
                 <input 
                   type="number" 
-                  value={selectedObject.position.y.toFixed(1)} 
+                  value={(selectedObject.position.y * millimetresPerUnit).toFixed(1)}
                   onChange={(e) => handlePositionInput('y', e.target.value)}
                   className="w-16 bg-forge-dark border border-forge-border rounded px-1.5 py-0.5 text-[10px] font-mono text-forge-text focus:outline-none focus:border-forge-accent text-right"
                 />
@@ -662,7 +667,7 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
                 <span className="text-[9px] font-mono text-forge-text-muted">POS Z</span>
                 <input 
                   type="number" 
-                  value={selectedObject.position.z.toFixed(1)} 
+                  value={(selectedObject.position.z * millimetresPerUnit).toFixed(1)}
                   onChange={(e) => handlePositionInput('z', e.target.value)}
                   className="w-16 bg-forge-dark border border-forge-border rounded px-1.5 py-0.5 text-[10px] font-mono text-forge-text focus:outline-none focus:border-forge-accent text-right"
                 />
