@@ -389,6 +389,12 @@ if(BUILD_TESTING)
     target_link_libraries(test_mechanical_library PRIVATE SZM_Mechanical_Library)
     add_test(NAME test_mechanical_library COMMAND test_mechanical_library)
 
+    # Plan 03C: kinematics, canonical BOM/mass/inertia, save-reopen with stable ids.
+    add_executable(test_mechanical_kinematics_bom tests/test_mechanical_kinematics_bom.cpp)
+    target_include_directories(test_mechanical_kinematics_bom PRIVATE ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(test_mechanical_kinematics_bom PRIVATE SZM_Mechanical_Library)
+    add_test(NAME test_mechanical_kinematics_bom COMMAND test_mechanical_kinematics_bom)
+
     if(TARGET SZM_Mechanical_Assembly)
         # Plan 03B: snapping, placement history, joints and DOF diagnosis.
         add_executable(test_mechanical_snap_joints tests/test_mechanical_snap_joints.cpp)

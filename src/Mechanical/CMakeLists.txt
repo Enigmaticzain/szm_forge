@@ -9,6 +9,13 @@ add_library(SZM_Mechanical_Library STATIC
     Compatibility.cpp
     Library.cpp
     Json.cpp
+    # Plan 03C — none of these need a linear-algebra backend, so they stay in
+    # the Eigen-free library. Snap.cpp belongs here too: it is pure vector
+    # geometry, and Bom/Persistence use Transform3 from it.
+    Snap.cpp
+    Kinematics.cpp
+    Bom.cpp
+    Persistence.cpp
 )
 
 target_include_directories(SZM_Mechanical_Library PUBLIC
@@ -20,7 +27,7 @@ target_link_libraries(SZM_Mechanical_Library PUBLIC nlohmann_json::nlohmann_json
 target_compile_features(SZM_Mechanical_Library PUBLIC cxx_std_20)
 
 # ---------------------------------------------------------------------------
-#  Plan 03B — assembly-level layer (snapping, joints, placement history)
+#  Plan 03B — assembly-level layer (joints, mates, placement history)
 # ---------------------------------------------------------------------------
 # These sources need a linear algebra backend (Eigen) because they build mate
 # Jacobians and run rank-revealing decompositions. They are kept in a separate
@@ -28,7 +35,6 @@ target_compile_features(SZM_Mechanical_Library PUBLIC cxx_std_20)
 # only needs the port/compatibility contract.
 if(TARGET Eigen3::Eigen)
     add_library(SZM_Mechanical_Assembly STATIC
-        Snap.cpp
         Joints.cpp
         PortMates.cpp
         PlacementHistory.cpp
