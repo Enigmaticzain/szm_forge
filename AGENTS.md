@@ -10,6 +10,10 @@
 6. Run scoped checks using [developer quick start](docs/development/QUICKSTART.md) and [validation and handoff](docs/development/VALIDATION_AND_HANDOFF.md). Numerical features need independent reference cases; user-visible features need actual workflow and persistence tests. Missing dependencies and skips are explicit.
 7. Stage only intended paths, commit with scope, push your task branch, and open a draft PR against the approved integration target. No bulk staging, lock removal, force push, branch deletion, automatic merge to main or global Git changes. Only the release owner promotes a reviewed, verified candidate.
 
+## Active path convention
+
+The primary React application is `desktop-ui/` (formerly `new ui/`). Do not recreate the former folder. Reconcile old-branch edits through reviewed path-aware merges and preserve behavior. Archived and experimental trees are not active application source. Use lowercase descriptive names with hyphens for new top-level non-package directories; respect existing Python package and C++ module naming contracts.
+
 ## Shared ownership and resource limits
 
 - Plan 00: root CMake, CI, shared route registration, dependency and repository quality.

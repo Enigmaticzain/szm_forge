@@ -181,7 +181,7 @@ namespace SZM::WebAPI {
     public:
         static APIManager& GetInstance();
 
-        bool Initialize(uint16_t basePort = 8000, const std::string& uiDistPath = "new ui/dist");
+        bool Initialize(uint16_t basePort = 8000, const std::string& uiDistPath = "desktop-ui/dist");
         void Shutdown();
 
         SimulationAPI& GetSimulationAPI() { return m_SimulationAPI; }

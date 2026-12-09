@@ -25,8 +25,8 @@ echo "Copying C++ Engine..."
 cp "$BUILD_DIR/szm_forge" "$APPDIR/usr/bin/"
 
 echo "Copying React UI..."
-if [ -d "../new ui/dist" ]; then
-    cp -r ../new\ ui/dist/* "$APPDIR/usr/share/szm_forge/ui/"
+if [ -d "../desktop-ui/dist" ]; then
+    cp -r ../desktop-ui/dist/* "$APPDIR/usr/share/szm_forge/ui/"
 else
     echo "Warning: React UI dist not found. Did you run npm run build?"
 fi

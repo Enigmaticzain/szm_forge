@@ -24,7 +24,7 @@ A virtual workshop an engineer can use with AR/VR (or a desktop browser) to:
 
 | Layer | File | What it does |
 | --- | --- | --- |
-| Domain | `new ui/src/workshop/virtualWorkshop/types.ts` | session / placed item / telemetry / test run contracts |
+| Domain | `desktop-ui/src/workshop/virtualWorkshop/types.ts` | session / placed item / telemetry / test run contracts |
 | Data | `catalog.ts`, `profiles.ts` | 22-SKU store room + 4 acceptance procedures |
 | Physics | `telemetry.ts` | deterministic machine simulator + acceptance evaluator |
 | State | `session.ts` | reducer, free-slot placement, localStorage, import/export |

@@ -40,7 +40,7 @@ if [[ ! -x "$BINARY" ]]; then
   exit 1
 fi
 
-for req in "${PROJECT_ROOT}/webui/dist/index.html" "${PROJECT_ROOT}/new ui/dist/index.html"; do
+for req in "${PROJECT_ROOT}/webui/dist/index.html" "${PROJECT_ROOT}/desktop-ui/dist/index.html"; do
   if [[ ! -f "$req" ]]; then
     echo "Error: missing built frontend artifact: $req" >&2
     exit 1
@@ -59,9 +59,9 @@ cp "$BINARY" "${BUNDLE_DIR}/SZM_Forge"
 chmod +x "${BUNDLE_DIR}/SZM_Forge"
 
 # Built React frontends
-mkdir -p "${BUNDLE_DIR}/webui/dist" "${BUNDLE_DIR}/new ui/dist"
+mkdir -p "${BUNDLE_DIR}/webui/dist" "${BUNDLE_DIR}/desktop-ui/dist"
 cp -a "${PROJECT_ROOT}/webui/dist/." "${BUNDLE_DIR}/webui/dist/"
-cp -a "${PROJECT_ROOT}/new ui/dist/." "${BUNDLE_DIR}/new ui/dist/"
+cp -a "${PROJECT_ROOT}/desktop-ui/dist/." "${BUNDLE_DIR}/desktop-ui/dist/"
 
 # Node.js integration backend (production dependencies only)
 mkdir -p "${BUNDLE_DIR}/webui/backend"

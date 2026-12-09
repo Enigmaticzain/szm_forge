@@ -17,8 +17,8 @@ class ForgeDevTests(unittest.TestCase):
     def test_ui_paths_with_spaces_are_single_arguments(self):
         root = Path("/tmp/forge repo")
         commands = forge_dev.commands("ui", 2, root)
-        self.assertEqual(commands[0][0], str(root / "new ui/node_modules/.bin/tsc"))
-        self.assertEqual(commands[1][2], str(root / "new ui"))
+        self.assertEqual(commands[0][0], str(root / "desktop-ui/node_modules/.bin/tsc"))
+        self.assertEqual(commands[1][2], str(root / "desktop-ui"))
 
     def test_native_jobs_bounded_by_argument(self):
         argv = forge_dev.commands("native", 3)

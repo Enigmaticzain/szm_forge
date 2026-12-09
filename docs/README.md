@@ -13,3 +13,5 @@ Start with [the repository README](../README.md) and [current roadmap](../agent_
 | History | [history/](history/), [Phase6/](Phase6/) — reference only |
 
 Age is not evidence of obsolescence. Older engineering specifications remain where they are referenced; verify current implementation and limits before use.
+
+**Current application path:** `desktop-ui/` is the former `new ui/` folder. Historical test reports and archived material may preserve the paths at the original commit. Use the current repository map for work.

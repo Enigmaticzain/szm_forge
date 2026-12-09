@@ -1,4 +1,4 @@
-// Transplanted from new ui/src/offline/materials.ts.
+// Transplanted from desktop-ui/src/offline/materials.ts.
 // Change: bundled knowledge base is now webui/src/data/materials.json
 // (copied from repo data/knowledge/materials.json) instead of the `@kb` vite alias,
 // and MaterialDto is declared locally instead of imported from services/forgeApi.
