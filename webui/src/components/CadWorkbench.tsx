@@ -21,6 +21,7 @@ import {
   type CadApiError,
   type DerivedState,
 } from '../utils/cadDocument';
+import ThreadInspector, { type ThreadSelection } from './ThreadInspector';
 
 type Kind = 'box' | 'cylinder' | 'sphere' | 'tube' | 'sketch' | 'boolean' | 'revolve' | 'library';
 
@@ -119,10 +120,10 @@ interface BomResult {
   total: {
     count: number;
     mass_kg: number | null;
-    known_mass_kg?: number;
+    known_mass_kg: number;
     volume_mm3: number;
-    mass_complete?: boolean;
-    unknown_density_item_indices?: number[];
+    mass_complete: boolean;
+    unknown_density_item_indices: number[];
   };
 }
 
@@ -281,6 +282,8 @@ export default function CadWorkbench() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [props, setProps] = useState<Record<string, any> | null>(null);
+  const [threadSelection, setThreadSelection] = useState<ThreadSelection | null>(null);
+  const [threadReference, setThreadReference] = useState<ThreadSelection | null>(null);
   const [kernel, setKernel] = useState<{ kernel: string; step_capable: boolean } | null>(null);
   const [exportCapabilities, setExportCapabilities] = useState<{
     specKey: string;
@@ -507,6 +510,11 @@ export default function CadWorkbench() {
       setKind('library');
       setLibSpec(saved);
       setAsmBom(null);
+    }
+    if (saved.kind === 'fastener' || saved.kind === 'thread') {
+      setKind('library');
+      setLibSpec(saved);
+      setLibComputed(null);
     }
     if (saved.kind === 'box') setDims(d => ({ ...d, length: saved.length, width: saved.width, height: saved.height }));
     if (saved.kind === 'cylinder') setDims(d => ({ ...d, radius: saved.radius, height: saved.height }));
@@ -754,6 +762,7 @@ export default function CadWorkbench() {
     setLibErr(null);
     try {
       const j = await postStandardPart(libCurrent.part, libParams);
+      setLoadedSpec(null);
       setLibSpec(j.spec as Record<string, unknown>);
       setLibComputed((j.computed ?? null) as Record<string, unknown> | null);
       setPartName(j.spec?.part ? `${j.spec.part}-${j.spec.size ?? ''}` : libCurrent.part);
@@ -773,20 +782,23 @@ export default function CadWorkbench() {
     setLibErr(null);
     try {
       const { route, part } = presetRoute(pre);
+      let builtSpec = pre.spec;
       if (route === 'assembly') {
         setLibSpec(pre.spec);
         setLoadedSpec(null);
         setLibComputed(null);
       } else {
         const j = await postStandardPart(String(part), pre.spec as Record<string, unknown>);
-        setLibSpec(j.spec as Record<string, unknown>);
+        builtSpec = j.spec as Record<string, unknown>;
+        setLibSpec(builtSpec);
         setLibComputed((j.computed ?? null) as Record<string, unknown> | null);
       }
       setPartName(pre.label.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40));
       setExplodeK(0);
       setAsmClash(null);
       setAsmBom(null);
-      await build(pre.spec);
+      setLoadedSpec(null);
+      await build(builtSpec);
     } catch (e) {
       setLibErr(e instanceof Error ? e.message : String(e));
     } finally {
@@ -981,13 +993,14 @@ export default function CadWorkbench() {
   ) => {
     setBusy(true);
     setErr(null);
+    setThreadSelection(null);
     try {
       const spec = specOverride ?? specFor();
       const density = densityOverride ?? getMaterialById(materialId)?.density_kg_m3;
       const post = (url: string, body: unknown) =>
         fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
       const meshDocument = documentRef ?? (
-        selectedDocumentId && loadedDocumentId === selectedDocumentId && loadedSpec
+        !specOverride && selectedDocumentId && loadedDocumentId === selectedDocumentId && loadedSpec
           ? { id: selectedDocumentId, revision: documentRevision }
           : undefined
       );
@@ -1035,6 +1048,8 @@ export default function CadWorkbench() {
         );
       }
       loadMeshFromSTL(await stlRes.arrayBuffer());
+      const partRecord = measurement.part_record ?? propsJson.part_record;
+      setThreadSelection(partRecord ? { record: partRecord, spec } : null);
       if (obstacle.showInPreview) void refreshObstacleMesh();
       return measurement;
     } catch (e) {
@@ -1409,6 +1424,7 @@ export default function CadWorkbench() {
                   </div>
                   <select
                     className={field}
+                    aria-label="Standard part"
                     value={libPart}
                     onChange={e => setLibPart(e.target.value)}
                   >
@@ -1426,6 +1442,7 @@ export default function CadWorkbench() {
                               <input
                                 type="number"
                                 className={field}
+                                aria-label={pm.label}
                                 value={String(libParams[pm.key] ?? '')}
                                 min={pm.min}
                                 max={pm.max}
@@ -1446,6 +1463,7 @@ export default function CadWorkbench() {
                               </label>
                               <select
                                 className={field}
+                                aria-label={pm.label}
                                 value={String(libParams[pm.key] ?? '')}
                                 onChange={e => setLibParams(prev => ({ ...prev, [pm.key]: e.target.value }))}
                               >
@@ -1928,6 +1946,16 @@ export default function CadWorkbench() {
             </div>
           )}
         </div>
+
+        {kind === 'library' && threadSelection && (
+          <ThreadInspector
+            key={`${threadSelection.record.revision}:${threadReference?.record.revision ?? ''}`}
+            current={threadSelection}
+            reference={threadReference}
+            setReference={setThreadReference}
+            meshSize={props?.bounding_box_mm?.size}
+          />
+        )}
 
         {/* ---- Standard part · computed engineering data ---- */}
         {kind === 'library' && libComputed && (

@@ -240,15 +240,21 @@ try:  # package context (uvicorn cad_service.main:app)
         ThreadSpec, FastenerSpec, GearSpec, GearPairSpec, SprocketSpec,
         PulleySpec, ShaftSpec, SpringSpec, BearingSpec, ProfileSpec, TSlotSpec,
         STANDARD_SPEC_KINDS, build_standard, CATALOG, SOURCES, _presets,
-        catalog_option_sets, catalog_parameter_ranges, m8_trace_records,
+        catalog_option_sets, catalog_parameter_ranges, m8_trace_records, thread_diameter_pitch,
     )
 except ImportError:  # flat context (uvicorn main:app inside cad_service/)
     from standard_parts import (  # type: ignore[no-redef]
         ThreadSpec, FastenerSpec, GearSpec, GearPairSpec, SprocketSpec,
         PulleySpec, ShaftSpec, SpringSpec, BearingSpec, ProfileSpec, TSlotSpec,
         STANDARD_SPEC_KINDS, build_standard, CATALOG, SOURCES, _presets,
-        catalog_option_sets, catalog_parameter_ranges, m8_trace_records,
+        catalog_option_sets, catalog_parameter_ranges, m8_trace_records, thread_diameter_pitch,
     )
+
+
+if __package__:
+    from .thread_records import check_thread_compatibility, describe_threaded_part
+else:
+    from thread_records import check_thread_compatibility, describe_threaded_part
 
 
 class ItemPattern(BaseModel):
@@ -435,6 +441,11 @@ class MassPropertiesRequest(BaseModel):
 class StandardPartRequest(BaseModel):
     part: str = Field(..., min_length=2)
     params: Dict[str, Any] = Field(default_factory=dict)
+
+
+class ThreadCompatibilityRequest(BaseModel):
+    a: FastenerSpec | ThreadSpec = Field(discriminator="kind")
+    b: FastenerSpec | ThreadSpec = Field(discriminator="kind")
 
 
 class AssemblyReportRequest(BaseModel):
@@ -746,7 +757,7 @@ def _mass_from_mesh(mesh: trimesh.Trimesh, density: Optional[float]) -> dict:
     com = mp["center_mass"]
     lo, hi = mesh.bounds
     out = {
-        "kernel": KERNEL,
+        "kernel": "manifold",
         "geometry_representation": "triangulated_solid",
         "measurement_method": "mesh_integration",
         "exact": False,
@@ -1009,9 +1020,25 @@ def _parameter_hints(entry: Dict[str, Any], params: Dict[str, Any],
             continue
         value = params.get(key)
         if prm["type"] == "select":
+            # A declared tolerance class is metadata, not a geometry selector;
+            # unsupported declarations remain visible and compare as unknown.
+            if key == "tolerance_class":
+                continue
             offered = [o["value"] for o in prm["options"]]
             if value in offered:
                 continue
+            if key == "size" and entry.get("spec_kind") in {"thread", "fastener"} and value is not None:
+                try:
+                    requested_diameter, requested_pitch = thread_diameter_pitch(str(value))
+                    equivalent = any(
+                        math.isclose(requested_diameter, thread_diameter_pitch(str(candidate))[0], rel_tol=0, abs_tol=1e-9)
+                        and math.isclose(requested_pitch, thread_diameter_pitch(str(candidate))[1], rel_tol=0, abs_tol=1e-9)
+                        for candidate in offered
+                    )
+                    if equivalent:
+                        continue
+                except HTTPException:
+                    pass
             # character-level similarity is enough for short designations;
             # below this ratio the "did you mean" line would be noise
             ranked = sorted(((o, _similarity(str(value), o)) for o in offered),
@@ -1201,6 +1228,12 @@ def catalog_contract():
     return result
 
 
+@app.post("/cad/thread-compatibility")
+def thread_compatibility(req: ThreadCompatibilityRequest):
+    """Compare authoritative, validated specs rather than accepting client-authored port limits."""
+    return check_thread_compatibility(describe_threaded_part(req.a), describe_threaded_part(req.b))
+
+
 @app.post("/cad/standard-part")
 def standard_part_build(req: StandardPartRequest):
     """Validate params against the catalog, build the spec, verify it meshes,
@@ -1213,7 +1246,10 @@ def standard_part_build(req: StandardPartRequest):
     if cls is None:
         raise HTTPException(500, f"no spec class for kind '{kind}'")
     allowed = {p["key"] for p in entry["params"]}
-    ignored = sorted(k for k in req.params if k not in allowed)
+    if kind in {"thread", "fastener"}:
+        allowed.add("starts")  # Explicit multi-start requests must fail, not be silently ignored.
+    # Preserve the documented compatibility contract: unknown keys are ignored,
+    # while explicitly supplied single-start fields are admitted and validated.
     params = {k: v for k, v in req.params.items() if k in allowed}
     hints = _parameter_hints(entry, params)
     if hints:
@@ -1255,6 +1291,9 @@ def standard_part_build(req: StandardPartRequest):
             "message": f"build failed: {type(exc).__name__}: {exc}",
             "part": req.part,
         }) from exc
+    record = describe_threaded_part(spec)
+    if record and not mesh.is_volume:
+        raise HTTPException(422, "Threaded part did not produce a closed positive-volume display mesh")
     if kind == "fastener" and spec.size == "M8":
         computed["trace"] = m8_trace_records().get(req.part)
         if computed["trace"] and req.part == "hex_bolt":
@@ -1263,6 +1302,7 @@ def standard_part_build(req: StandardPartRequest):
     return {
         "status": "success",
         "part": req.part,
+        **({"part_record": record} if record else {}),
         "spec": spec.model_dump(mode="json"),
         "computed": computed,
         "mesh_stats": {
@@ -1682,6 +1722,9 @@ def document_measurement_route(
             )
         spec = TypeAdapter(Spec).validate_python(document["spec"])
         measurement = _measure_spec(spec, document.get("density_kg_m3"))
+        record = describe_threaded_part(spec)
+        if record:
+            measurement["part_record"] = record
         stored = DOCUMENT_STORE.mark_results_current(document_id, expected_revision, measurement)
     except DocumentNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -1763,7 +1806,11 @@ def update_document_route(document_id: str, req: UpdateDocumentRequest, response
 @app.post("/cad/mass-properties")
 def mass_properties_route(req: MassPropertiesRequest):
     try:
-        return _measure_spec(req.spec, req.density_kg_m3)
+        result = _measure_spec(req.spec, req.density_kg_m3)
+        record = describe_threaded_part(req.spec)
+        if record:
+            result["part_record"] = record
+        return result
     except HTTPException:
         raise
     except Exception as exc:  # noqa: BLE001
@@ -1842,6 +1889,9 @@ def export_capabilities_route(req: ExportCapabilitiesRequest):
 
 @app.post("/cad/export")
 def export_route(req: ExportRequest):
+    mesh_only = isinstance(req.spec, STANDARD_SPEC_KINDS)
+    if req.format == "step" and mesh_only:
+        raise HTTPException(501, "This standard part has a display mesh only, not a STEP/B-Rep model")
     if req.format == "step" and not STEP_CAPABLE:
         caps = _get_capabilities()
         # One machine-readable 501: the per-spec capability fields (#34,
