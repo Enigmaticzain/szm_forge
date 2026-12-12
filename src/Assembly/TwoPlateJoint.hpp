@@ -24,8 +24,13 @@
  * Conventions:
  *   - All public quantities are in **millimetres** at the module boundary;
  *     internals convert to SI (metres) for the 03B machinery.
- *   - Plate local frame: origin at the hole centre on the MATING face; +Z
- *     points out of the plate material through the mating face.
+ *   - Plate local frame: origin at the hole centre on the BOTTOM face (the
+ *     minimum-z face); +Z points INTO the plate material (up the stack).
+ *     For the base plate (stack bottom) the mating face is the TOP face
+ *     (z = thicknessMm); for the moving plate (stack top) the mating face
+ *     is the BOTTOM face (z = 0).
+ *   - The mating face port axis points OUT of the plate material through the
+ *     mating face (base +Z, moving -Z) so the two faces are anti-parallel.
  *   - Hardware is modelled as occurrence frames, not geometry.
  *
  * Persistence: a joint document is a JSON file (version 1) recording the
@@ -78,7 +83,7 @@ struct JointOccurrence {
     std::string occurrenceId;   ///< stable, deterministic
     std::string partId;
     std::string role;           ///< "plate" | "bolt" | "washer" | "nut"
-    double zMm = 0.0;           ///< assembly elevation of the occurrence in the committed frame [mm]
+    double zMm = 0.0;           ///< plate: mating-face (stack interface) elevation; hardware: hole-centre elevation [mm]
     Eigen::Isometry3d pose;     ///< final (committed) pose
 };
 

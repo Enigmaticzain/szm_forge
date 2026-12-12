@@ -172,9 +172,12 @@ JointDoc BuildDoc(const PlateSpec& base, const PlateSpec& moving,
         ? FromTransform3(report.previewTransform) * moving.pose
         : moving.pose;
 
+    // Both plate occurrences are recorded with their mating face (the stack
+    // interface) elevation: base = top face = moving bottom face = thicknessMm.
     doc.occurrences.push_back(MakeOccurrence("plate", base.plateId, base.pose, base.thicknessMm));
+    const double interfaceZmm = committed ? base.thicknessMm : 0.0;
     doc.occurrences.push_back(MakeOccurrence("plate", moving.plateId, finalMovingPose,
-                                              2.0 * base.thicknessMm));
+                                              interfaceZmm));
 
     // Hardware occurrence frames (representative; see report re: geometry).
     const double holeCenterZmm = committed ? 2.0 * base.thicknessMm : 0.0;
