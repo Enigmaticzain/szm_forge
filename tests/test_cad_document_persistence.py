@@ -262,6 +262,39 @@ class TwoSessionConflictTests(DocumentTestCase):
         self.assertIn(final["spec"]["height"], {6 + index + 1 for index in range(4)})
 
 
+class StandardPartDocumentTests(DocumentTestCase):
+    def test_standard_part_spec_survives_the_geometry_validated_save_path(self):
+        """Write validation must not reject the catalogue-built non-primitive specs."""
+        built = self.client.post(
+            "/cad/standard-part", json={"part": "hex_bolt", "params": {"size": "M8", "length": 40}}
+        )
+        self.assertEqual(built.status_code, 200, built.text)
+        spec = built.json()["spec"]
+
+        created = self.client.post(
+            "/cad/documents",
+            json={"name": "hex-bolt", "spec": spec, "material_id": STEEL, "density_kg_m3": STEEL_DENSITY},
+        )
+        self.assertEqual(created.status_code, 201, created.text)
+        document_id = created.json()["id"]
+
+        edited = self.client.put(
+            f"/cad/documents/{document_id}",
+            json={"expected_revision": 1, "spec": {**spec, "length": 50}},
+        )
+        self.assertEqual(edited.status_code, 200, edited.text)
+        self.assertEqual(edited.json()["revision"], 2)
+        self.assertEqual(edited.json()["spec"]["length"], 50)
+
+        self.restart_service()
+        reopened = self.client.get(f"/cad/documents/{document_id}").json()
+        self.assertEqual(reopened["spec"]["part"], "hex_bolt")
+        self.assertEqual(reopened["spec"]["length"], 50)
+        measured = self.client.post(f"/cad/documents/{document_id}/mass-properties?expected_revision=2")
+        self.assertEqual(measured.status_code, 200, measured.text)
+        self.assertGreater(measured.json()["measurement"]["volume_mm3"], 0)
+
+
 class DerivedStalenessTests(DocumentTestCase):
     def test_measurement_is_derived_current_then_invalidated_by_edit(self):
         document_id = self.create_plate()["id"]

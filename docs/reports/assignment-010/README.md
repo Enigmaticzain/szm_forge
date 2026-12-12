@@ -103,7 +103,7 @@ additive: no existing field was renamed or removed, and every existing caller
 
 ### 4. Verification assets
 
-- `tests/test_cad_document_persistence.py` — 21 service- and store-level tests.
+- `tests/test_cad_document_persistence.py` — 22 service- and store-level tests.
 - `webui/tests/cadDocument.test.ts` — 7 unit tests for the UI rules
   (`node --test`, Node 22 type stripping).
 - `scripts/verify_cad_document_persistence.py` — standalone three-phase live
@@ -183,8 +183,9 @@ runtime. Python environment created with
 | --- | --- | --- | --- |
 | 1 | `python3 scripts/forge_dev.py doctor` | 0 | clean tree at `01ec46730` before work; `cmake`/`ctest` unavailable |
 | 2 | `.venv/bin/python -m pytest tests/test_cad_service_contract.py -q` (baseline before changes) | 0 | 8 passed, mesh fallback |
-| 3 | `.venv/bin/python -m pytest tests/ -q` | 0 | **33 passed** — `logs/pytest-all.txt` |
-| 4 | `.venv/bin/python -m pytest tests/test_cad_document_persistence.py -q` | 0 | **21 passed** — `logs/pytest-persistence.txt` |
+| 2b | catalogue round trip: `POST /cad/standard-part` (hex bolt M8×40) → document create/edit/measure | 0 | covered by `StandardPartDocumentTests`; create validated in ~0.15 s, rename-only edit skips the rebuild (~0.01 s) |
+| 3 | `.venv/bin/python -m pytest tests/ -q` | 0 | **34 passed** — `logs/pytest-all.txt` |
+| 4 | `.venv/bin/python -m pytest tests/test_cad_document_persistence.py -q` | 0 | **22 passed** — `logs/pytest-persistence.txt` |
 | 5 | `.venv/bin/python -m pytest tests/test_cad_service_contract.py -q` | 0 | **8 passed** (schema assertions updated to schema 2) — `logs/pytest-contract.txt` |
 | 6 | `node --test webui/tests/cadDocument.test.ts` | 0 | **7 passed** — `logs/webui-unit.txt` |
 | 7 | `./webui/node_modules/.bin/tsc -p webui/tsconfig.json --noEmit` | 2 | 14 errors, **identical to the pre-change baseline** (none in changed files) — `logs/tsc-webui.txt` |
@@ -270,7 +271,7 @@ blocker for a full `ui` profile pass, not a result of this change.
 git checkout arena/298c2539-szm-forge
 python3 -m venv .venv
 .venv/bin/pip install fastapi uvicorn pydantic numpy trimesh manifold3d shapely httpx pytest
-.venv/bin/python -m pytest tests/ -q                 # 33 passed
+.venv/bin/python -m pytest tests/ -q                 # 34 passed
 node --test webui/tests/cadDocument.test.ts          # 7 passed
 npm --prefix webui ci && npm --prefix webui run build
 

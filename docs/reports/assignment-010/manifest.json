@@ -32,12 +32,12 @@
     {
       "command": ".venv/bin/python -m pytest tests/ -q",
       "exit": 0,
-      "result": "33 passed"
+      "result": "34 passed"
     },
     {
       "command": ".venv/bin/python -m pytest tests/test_cad_document_persistence.py -q",
       "exit": 0,
-      "result": "21 passed"
+      "result": "22 passed"
     },
     {
       "command": ".venv/bin/python -m pytest tests/test_cad_service_contract.py -q",
