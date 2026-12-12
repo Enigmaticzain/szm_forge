@@ -1,0 +1,109 @@
+{
+  "assignment": "010-persist-cad-documents-and-expose-revision-conflicts",
+  "kit": "agent_plans/75-day-plan",
+  "branch": "arena/298c2539-szm-forge",
+  "planning_baseline": "01ec4673050d1b47bb5f8c9ba3a04b2523cbda41",
+  "base_commit": "01ec4673050d1b47bb5f8c9ba3a04b2523cbda41",
+  "head_commit": "see PR / handoff (this manifest is committed with the change set)",
+  "recorded_at": "2026-12-12T08:56:43.865793+00:00",
+  "environment": {
+    "python": "3.11.2",
+    "node": "22.22.3",
+    "os": "linux x86-64 sandbox",
+    "cad_kernel": "manifold3d + trimesh (cadquery/OCP unavailable: no system libGL)",
+    "browser": "unavailable (no Chromium/Chrome; Playwright browser CDN unreachable)"
+  },
+  "changed_paths": [
+    "cad_service/documents.py",
+    "cad_service/main.py",
+    "cad_service/README.md",
+    "tests/test_cad_service_contract.py",
+    "tests/test_cad_document_persistence.py",
+    "scripts/verify_cad_document_persistence.py",
+    "webui/src/components/CadWorkbench.tsx",
+    "webui/src/utils/cadDocument.ts",
+    "webui/tests/cadDocument.test.ts",
+    "docs/reports/assignment-010/README.md",
+    "docs/reports/assignment-010/manifest.json",
+    "docs/reports/assignment-010/logs/*.txt",
+    "docs/reports/assignment-010/handoff.txt"
+  ],
+  "commands": [
+    {
+      "command": ".venv/bin/python -m pytest tests/ -q",
+      "exit": 0,
+      "result": "33 passed"
+    },
+    {
+      "command": ".venv/bin/python -m pytest tests/test_cad_document_persistence.py -q",
+      "exit": 0,
+      "result": "21 passed"
+    },
+    {
+      "command": ".venv/bin/python -m pytest tests/test_cad_service_contract.py -q",
+      "exit": 0,
+      "result": "8 passed"
+    },
+    {
+      "command": "node --test webui/tests/cadDocument.test.ts",
+      "exit": 0,
+      "result": "7 passed"
+    },
+    {
+      "command": "./webui/node_modules/.bin/tsc -p webui/tsconfig.json --noEmit",
+      "exit": 2,
+      "result": "14 pre-existing errors, identical to the pre-change baseline"
+    },
+    {
+      "command": "npm --prefix webui run build",
+      "exit": 0,
+      "result": "single-file bundle built"
+    },
+    {
+      "command": ".venv/bin/python scripts/verify_cad_document_persistence.py --phase write",
+      "exit": 0,
+      "result": "19/19 checks"
+    },
+    {
+      "command": ".venv/bin/python scripts/verify_cad_document_persistence.py --phase verify --expect-revision 2 --expect-height 8",
+      "exit": 0,
+      "result": "8/8 checks after service restart"
+    },
+    {
+      "command": ".venv/bin/python scripts/verify_cad_document_persistence.py --phase reapply",
+      "exit": 0,
+      "result": "8/8 checks"
+    },
+    {
+      "command": ".venv/bin/python scripts/verify_cad_document_persistence.py --phase verify --expect-revision 4 --expect-height 10",
+      "exit": 0,
+      "result": "8/8 checks after second restart"
+    },
+    {
+      "command": ".venv/bin/python -m pyflakes cad_service/documents.py cad_service/main.py tests/test_cad_document_persistence.py scripts/verify_cad_document_persistence.py",
+      "exit": 0,
+      "result": "no findings"
+    },
+    {
+      "command": "git diff --check",
+      "exit": 0,
+      "result": "clean"
+    }
+  ],
+  "acceptance_checks": {
+    "stale_second_editor_conflict_and_persisted_6_to_8_mm": "pass (live service, restarted between phases)",
+    "failed_write_or_failed_build_preserves_last_valid_definition": "pass (live 422 + 500 scenarios, in-process os.replace failure, byte-identical record)"
+  },
+  "prerequisite_cards_not_integrated": [
+    "004",
+    "005",
+    "008"
+  ],
+  "not_verified": [
+    "browser interaction with the conflict banner (no browser available)",
+    "exact OpenCascade B-Rep measurement path (OCP cannot import on this host)",
+    "Windows msvcrt file-lock branch",
+    "packaged desktop / AppImage acceptance",
+    "webui production bundle committed to the repository (tracked bundle was already stale on main and was not rebuilt)"
+  ]
+}
