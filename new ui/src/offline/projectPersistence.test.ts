@@ -7,8 +7,11 @@ import {
   encodeProjectFile,
   loadPersistedProject,
   persistProject,
+  restoreProjectFile,
 } from './projectPersistence';
+import { contractFromSceneShapes, decodePartContract } from './partContract';
 import type { SceneObject } from '../components/BodyDesign/InteractivePartEditor';
+import contractFixture from '../../../tests/fixtures/005-part-contract.v1.json';
 
 const baseObject: SceneObject = {
   id: 'obj-1',
@@ -183,6 +186,59 @@ describe('PROJ-01 portable project round trip', () => {
     const payload = JSON.parse(encodeProjectFile(input));
     payload.bodyParts[0].customGeometryJson.data.index.array[0] = 0x10000;
     expect(() => decodeProjectFile(JSON.stringify(payload))).toThrow(/could not be restored/);
+  });
+
+  it('carries the part contract as an optional versioned section', () => {
+    const partContract = decodePartContract(contractFixture);
+    const raw = encodeProjectFile({ ...emptyInput, bodyParts: [baseObject], partContract });
+    const reopened = decodeProjectFile(raw);
+    expect(reopened.partContract).toBeDefined();
+    expect(reopened.partContract!.contractVersion).toBe(1);
+    expect(reopened.partContract!.occurrences.map(o => o.instanceId))
+      .toEqual(['occ-plate-left', 'occ-plate-right']);
+    // Authored numbers survive the project-file round trip untouched.
+    expect(reopened.partContract!.occurrences[1].placement.translation).toEqual({ x: 140, y: 0, z: 0 });
+
+    // A file written before the contract existed loads unchanged: the section
+    // is simply absent, and the legacy adapter records the previous
+    // interpretation (persisted SI metres) without touching any number.
+    const legacyRaw = encodeProjectFile({ ...emptyInput, bodyParts: [baseObject] });
+    const legacy = decodeProjectFile(legacyRaw);
+    expect(legacy.partContract ?? undefined).toBeUndefined();
+    const interpreted = contractFromSceneShapes(legacy.bodyParts);
+    expect(interpreted.defaultUnit).toBe('m');
+    expect(interpreted.occurrences[0].placement).toEqual({
+      frame: 'world', unit: 'm', translation: { ...baseObject.position },
+    });
+  });
+
+  it('refuses a future part-contract version without destroying the stored snapshot', () => {
+    persistProject({ ...emptyInput, bodyParts: [baseObject] });
+    const snapshotBefore = localStorage.getItem('szm_forge_project_v1')!;
+    expect(snapshotBefore).toContain('obj-1');
+
+    const future = JSON.parse(encodeProjectFile({
+      ...emptyInput,
+      bodyParts: [baseObject],
+      partContract: decodePartContract(contractFixture),
+    }));
+    future.partContract.contractVersion = 99;
+    const futureRaw = JSON.stringify(future);
+
+    expect(() => decodeProjectFile(futureRaw)).toThrow(/schema v99 unsupported/);
+    expect(() => restoreProjectFile(futureRaw)).toThrow(/schema v99 unsupported/);
+    // Non-destructive: the previously stored project is still exactly there.
+    expect(localStorage.getItem('szm_forge_project_v1')).toBe(snapshotBefore);
+  });
+
+  it('refuses an unknown future project schema without destroying the stored snapshot', () => {
+    persistProject({ ...emptyInput, bodyParts: [baseObject] });
+    const snapshotBefore = localStorage.getItem('szm_forge_project_v1')!;
+
+    const future = JSON.parse(encodeProjectFile({ ...emptyInput, bodyParts: [baseObject] }));
+    future.version = 999;
+    expect(() => restoreProjectFile(JSON.stringify(future))).toThrow(/unsupported/);
+    expect(localStorage.getItem('szm_forge_project_v1')).toBe(snapshotBefore);
   });
 
   it('reads the original v1 autosave and reports malformed collections safely', () => {

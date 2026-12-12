@@ -9,6 +9,15 @@ import {
   type PersistResult,
 } from '../offline/projectPersistence';
 import {
+  contractFromSceneShapes,
+  isResultCurrent,
+  reconcileContractWithBodyShapes,
+  updateOccurrencePlacement,
+  type PartContract,
+  type PartResult,
+  type Placement,
+} from '../offline/partContract';
+import {
   createFurniture,
   runAIImprove as apiAI,
   runLimitSweep as apiLimits,
@@ -93,6 +102,20 @@ interface ProjectContextValue {
   previewLoad: (loadKg: number) => void;
   gearboxStudy?: GearboxStudy;
   updateGearboxStudy: (input: GearboxStudyInput) => boolean;
+  /**
+   * Canonical part/revision contract (assignment 005): authored definitions,
+   * unit-bearing occurrences and shape/material-keyed results. Hydrated from
+   * the saved file, or interpreted from legacy rows when the file predates it.
+   */
+  partContract: PartContract | null;
+  /**
+   * Move one occurrence's placement. Only that occurrence changes (its
+   * revision increments); sibling occurrences, definitions and results keep
+   * their identity. Throws for unknown occurrences or invalid placements.
+   */
+  updateOccurrenceTransform: (instanceId: string, placement: Placement) => void;
+  /** True only when the result's shape/material revision key is still current. */
+  isPartResultCurrent: (result: PartResult) => boolean;
   exportProjectFile: () => string;
   openProjectFile: (raw: string) => void;
   customMaterials: CustomMaterial[];
@@ -167,6 +190,12 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [customMaterials, setCustomMaterials] = useState<CustomMaterial[]>(
     restored?.customMaterials?.length ? restored.customMaterials : DEFAULT_MATERIALS,
   );
+  // Part contract: read the persisted section when the file carries one,
+  // otherwise interpret the legacy rows in their previous (SI) interpretation.
+  // No authored number is changed by this hydration.
+  const [partContract, setPartContract] = useState<PartContract | null>(() =>
+    restored?.partContract ?? (restored ? contractFromSceneShapes(restored.bodyParts) : null),
+  );
   const [persistStatus, setPersistStatus] = useState({
     restored: restored !== null,
     restoredParts: (restored?.bodyParts?.length ?? 0) + (restored?.members?.length ?? 0),
@@ -190,11 +219,17 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       project !== null || gearboxStudy !== undefined ||
       members.length > 0 ||
       bodyParts.length > 0 ||
-      bodyJoints.length > 0;
+      bodyJoints.length > 0 ||
+      partContract !== null;
     if (!hasContent) return undefined;
 
     if (persistTimer.current) clearTimeout(persistTimer.current);
     persistTimer.current = setTimeout(() => {
+      // Reconcile keeps the contract a faithful authority for legacy rows:
+      // placements follow the rows, changed geometry/material bump revisions.
+      // reconcile is idempotent, so the state update below cannot loop.
+      const reconciled = partContract ? reconcileContractWithBodyShapes(partContract, bodyParts) : null;
+      if (reconciled !== partContract) setPartContract(reconciled);
       const result: PersistResult = persistProject({
         project,
         members,
@@ -203,6 +238,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
         parts: [],
         customMaterials,
         gearboxStudy,
+        partContract: reconciled,
       });
       setPersistStatus(prev => ({
         ...prev,
@@ -220,7 +256,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return () => {
       if (persistTimer.current) clearTimeout(persistTimer.current);
     };
-  }, [project, members, bodyParts, bodyJoints, customMaterials, gearboxStudy]);
+  }, [project, members, bodyParts, bodyJoints, customMaterials, gearboxStudy, partContract]);
 
   const clearSavedProject = useCallback(() => {
     clearPersistedProject();
@@ -270,9 +306,43 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return true;
   }, []);
 
+  const updateOccurrenceTransform = useCallback(
+    (instanceId: string, placement: Placement) => {
+      if (!partContract) {
+        throw new Error('This project has no part contract to update.');
+      }
+      // Throws on unknown occurrence or invalid placement — before any state
+      // changes. On success only this occurrence's revision increments.
+      const next = updateOccurrencePlacement(partContract, instanceId, placement);
+      const occurrence = partContract.occurrences.find(o => o.instanceId === instanceId)!;
+      const definition = partContract.definitions.find(
+        d => d.definitionId === occurrence.definitionId,
+      );
+      setPartContract(next);
+      if (definition && definition.source.kind === 'legacy-scene-object') {
+        // Legacy rows stay the transform authority for their own placement;
+        // keep the row in step so the next reconcile cannot revert the move.
+        const shapeId = definition.source.shapeId;
+        setBodyParts(previous => previous.map(part =>
+          part.id === shapeId ? { ...part, position: { ...placement.translation } } : part,
+        ));
+      }
+      setLastAction(
+        `Moved occurrence ${instanceId} — revision ${occurrence.revision} → ${occurrence.revision + 1}.`,
+      );
+    },
+    [partContract],
+  );
+
+  const isPartResultCurrent = useCallback(
+    (result: PartResult) => partContract !== null && isResultCurrent(result, partContract.definitions),
+    [partContract],
+  );
+
   const exportProjectFile = useCallback(() => encodeProjectFile({
     project, members, bodyParts, bodyJoints, parts: [], customMaterials, gearboxStudy,
-  }), [project, members, bodyParts, bodyJoints, customMaterials, gearboxStudy]);
+    partContract: partContract ? reconcileContractWithBodyShapes(partContract, bodyParts) : null,
+  }), [project, members, bodyParts, bodyJoints, customMaterials, gearboxStudy, partContract]);
 
   const invalidateStructuralResults = useCallback(() => {
     const revision = ++structuralRevision.current;
@@ -291,6 +361,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setMembers(data.members);
     setBodyParts(data.bodyParts);
     setBodyJoints(data.bodyJoints);
+    setPartContract(data.partContract ?? contractFromSceneShapes(data.bodyParts));
     setCustomMaterials(data.customMaterials.length ? data.customMaterials : DEFAULT_MATERIALS);
     setFurnitureType(data.project?.furnitureType ?? 'ladder');
     setSelectedMemberId(null);
@@ -350,6 +421,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setBodyJoints([]);
       setMembers([]);
       setSelectedMemberId(null);
+      setPartContract(null);
       setProject({
         projectName: name,
         hasFurniture: false,
@@ -676,6 +748,9 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
         previewLoad,
         gearboxStudy,
         updateGearboxStudy,
+        partContract,
+        updateOccurrenceTransform,
+        isPartResultCurrent,
         exportProjectFile,
         openProjectFile,
         customMaterials,

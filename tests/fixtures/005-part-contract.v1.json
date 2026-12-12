@@ -1,0 +1,77 @@
+{
+  "contractVersion": 1,
+  "fixture": "005-part-contract",
+  "description": "Assignment 005 canonical part/revision contract fixture: one authored CAD definition, two unit-bearing occurrences placed independently in the world frame, and one mass result keyed to the shape/material revision it was computed from. Geometry is 120x60x10 mm (72000 mm3) of material m1 (7870 kg/m3) = 0.56664 kg exactly.",
+  "defaultUnit": "mm",
+  "worldFrame": "world",
+  "definitions": [
+    {
+      "definitionId": "def-bolted-plate",
+      "name": "Bolted plate 120x60x10",
+      "source": {
+        "kind": "cad-document",
+        "documentId": "6f9619ff-8b86-d011-b42d-00c04fc964ff",
+        "documentRevision": 1
+      },
+      "shapeRevision": 2,
+      "material": {
+        "materialId": "m1",
+        "revision": 3,
+        "densityKgM3": 7870
+      },
+      "unit": "mm",
+      "frame": "definition-local",
+      "spec": {
+        "kind": "box",
+        "length": 120,
+        "width": 60,
+        "height": 10
+      }
+    }
+  ],
+  "occurrences": [
+    {
+      "instanceId": "occ-plate-left",
+      "definitionId": "def-bolted-plate",
+      "name": "Plate left",
+      "revision": 1,
+      "placement": {
+        "frame": "world",
+        "unit": "mm",
+        "translation": { "x": 0, "y": 0, "z": 0 },
+        "rotation": { "axis": { "x": 0, "y": 1, "z": 0 }, "angleDeg": 0 }
+      }
+    },
+    {
+      "instanceId": "occ-plate-right",
+      "definitionId": "def-bolted-plate",
+      "name": "Plate right",
+      "revision": 1,
+      "placement": {
+        "frame": "world",
+        "unit": "mm",
+        "translation": { "x": 140, "y": 0, "z": 0 },
+        "rotation": { "axis": { "x": 0, "y": 0, "z": 1 }, "angleDeg": 90 }
+      }
+    }
+  ],
+  "results": [
+    {
+      "resultId": "res-mass-bolted-plate",
+      "kind": "mass-properties",
+      "computedAt": "2026-12-13T00:00:00+00:00",
+      "key": {
+        "definitionId": "def-bolted-plate",
+        "shapeRevision": 2,
+        "materialId": "m1",
+        "materialRevision": 3,
+        "unit": "mm",
+        "frame": "definition-local"
+      },
+      "values": {
+        "volume_mm3": 72000,
+        "mass_kg": 0.56664
+      }
+    }
+  ]
+}
