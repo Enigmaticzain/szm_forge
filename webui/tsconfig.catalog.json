@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "skipLibCheck": true,
+    "types": [],
+    "allowJs": true,
+    "outDir": ".catalog-test",
+    "rootDir": "src/components",
+    "declaration": false,
+    "sourceMap": false,
+    "rewriteRelativeImportExtensions": true
+  },
+  "include": ["src/components/standardPartsCatalog.ts", "src/components/standardPartsCatalog.test.mjs"]
+}
