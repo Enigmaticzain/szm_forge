@@ -482,6 +482,11 @@ export default function CadWorkbench() {
     setLoadedSpec(saved);
     setLoadedDocumentId(data.id);
     setDocumentDerived(describeDerived(data));
+    if (saved.kind === 'extrusion') {
+      setExtrusionThickness(saved.thickness);
+      setExtrusionDirection(saved.direction);
+      setExtrusionSuppressed(saved.suppressed);
+    }
     if (['box', 'cylinder', 'sphere', 'tube', 'sketch', 'boolean', 'revolve', 'library'].includes(saved.kind)) {
       setKind(saved.kind as Kind);
     }
@@ -509,11 +514,17 @@ export default function CadWorkbench() {
       const data = await response.json().catch(() => null);
       if (!response.ok) throw parseCadError(response.status, data, `document open HTTP ${response.status}`);
       applyDocumentToEditor(data);
-      await build(
-        data.spec,
-        { id: data.id, revision: data.revision },
-        data.density_kg_m3 ?? getMaterialById(data.material_id || DEFAULT_MATERIAL)?.density_kg_m3,
-      );
+      if (data.spec.kind === 'extrusion' && data.spec.suppressed) {
+        const current = threeRef.current;
+        if (current?.current) { current.scene.remove(current.current); current.current = null; }
+        setProps(null);
+      } else {
+        await build(
+          data.spec,
+          { id: data.id, revision: data.revision },
+          data.density_kg_m3 ?? getMaterialById(data.material_id || DEFAULT_MATERIAL)?.density_kg_m3,
+        );
+      }
       setDocumentMessage(`Reopened ${data.name} · revision ${data.revision}; geometry recomputed from saved parameters`);
     } catch (e) {
       reportDocumentError(e, 'Open failed');
@@ -589,6 +600,50 @@ export default function CadWorkbench() {
       await refreshDocuments();
     } catch (e) {
       reportDocumentError(e, 'Reapply failed');
+    } finally {
+      setDocumentBusy(false);
+    }
+  };
+
+  const [extrusionThickness, setExtrusionThickness] = useState(6);
+  const [extrusionDirection, setExtrusionDirection] = useState<'positive' | 'negative' | 'symmetric'>('positive');
+  const [extrusionSuppressed, setExtrusionSuppressed] = useState(false);
+
+  const recomputeExtrusion = async (suppressed = extrusionSuppressed) => {
+    if (!selectedDocumentId || loadedDocumentId !== selectedDocumentId || !loadedSpec) return;
+    setDocumentBusy(true);
+    setDocumentMessage(null);
+    setDocumentConflict(null);
+    try {
+      const response = await fetch(`/api/cad/documents/${selectedDocumentId}/extrusion`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          expected_revision: documentRevision,
+          thickness: extrusionThickness,
+          direction: extrusionDirection,
+          suppressed,
+        }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw parseCadError(response.status, data, `extrusion HTTP ${response.status}`);
+      const document = data.document as Record<string, any>;
+      applyDocumentToEditor(document);
+      setDocumentDerived(describeDerived(document));
+      setExtrusionThickness(document.spec.thickness);
+      setExtrusionDirection(document.spec.direction);
+      setExtrusionSuppressed(document.spec.suppressed);
+      if (document.spec.suppressed) {
+        const current = threeRef.current;
+        if (current?.current) { current.scene.remove(current.current); current.current = null; }
+        setProps(null);
+      } else {
+        await build(document.spec, { id: document.id, revision: document.revision }, document.density_kg_m3);
+      }
+      setDocumentMessage(`Extrusion ${document.spec.suppressed ? 'suppressed' : 'recomputed'} · revision ${document.revision}`);
+      await refreshDocuments();
+    } catch (error) {
+      reportDocumentError(error, 'Extrusion failed');
     } finally {
       setDocumentBusy(false);
     }
@@ -1675,6 +1730,31 @@ export default function CadWorkbench() {
               </div>
             );
           })()}
+          <fieldset
+            data-testid="exact-extrusion-controls"
+            disabled={!selectedDocumentId || loadedDocumentId !== selectedDocumentId
+              || !loadedSpec || !['sketch', 'extrusion'].includes(String(loadedSpec.kind)) || documentBusy}
+            className="mt-2 space-y-1 border-t border-white/10 pt-2"
+          >
+            <legend className="text-xs">Exact sketch extrusion · mm</legend>
+            <label className="text-xs">Thickness (mm)
+              <input aria-label="Extrusion thickness (mm)" type="number" min="0.001" step="1"
+                className={field} value={extrusionThickness} onChange={e => setExtrusionThickness(Number(e.target.value))} />
+            </label>
+            <select aria-label="Extrusion direction" className={field} value={extrusionDirection}
+              onChange={e => setExtrusionDirection(e.target.value as typeof extrusionDirection)}>
+              <option value="positive">+Z</option><option value="negative">−Z</option><option value="symmetric">Symmetric about XY</option>
+            </select>
+            <button className="mr-2 text-xs text-cyan-200" onClick={() => void recomputeExtrusion()}>
+              CREATE / EDIT + RECOMPUTE
+            </button>
+            <button className="text-xs text-amber-200" onClick={() => void recomputeExtrusion(!extrusionSuppressed)}>
+              {extrusionSuppressed ? 'UNSUPPRESS' : 'SUPPRESS'}
+            </button>
+            <p className="text-[10px] text-slate-400">
+              Save a sketch first. Errors preserve saved inputs and the last valid solid. Reopen after a revision conflict.
+            </p>
+          </fieldset>
           {documentMessage && <div className="mt-1 text-[10px] text-cyan-200">{documentMessage}</div>}
         </div>
 
