@@ -692,9 +692,40 @@ def _compact_kernel_identity() -> dict:
     }
 
 
+def _measurement_metadata(density: Optional[float], *, exact: bool) -> dict:
+    # Acceptance thresholds for CAD-01, not error estimates for arbitrary shapes.
+    return {
+        "units": {"length": "mm", "volume": "mm^3", "area": "mm^2",
+                  "density": "kg/m^3", "mass": "kg", "inertia_kg_m2": "kg*m^2"},
+        "density_kg_m3": density,
+        "frame": {"handedness": "right", "center_of_mass": "world",
+                  "inertia_origin": "center_of_mass", "inertia_axes": "world_xyz"},
+        "absolute_tolerance": {
+            "scope": "CAD-01 planar box regression only",
+            "volume_mm3": 1e-6 if exact else 1e-4,
+            "surface_area_mm2": 1e-6 if exact else 1e-4,
+            "center_of_mass_mm": 1e-6 if exact else 1e-4,
+            "mass_kg": 1e-9 if exact else 1e-6,
+            "inertia_kg_m2": 1e-12,
+        },
+    }
+
+
+def _si_inertia(geometric_mm5, density_kg_m3: float) -> list:
+    # Volume contributes three powers of length and the moment arm two.
+    tensor = np.asarray(geometric_mm5) * density_kg_m3 * 1e-15
+    if not np.isfinite(tensor).all():
+        raise HTTPException(status_code=422, detail="non-finite inertia tensor")
+    return tensor.round(12).tolist()
+
 def _mass_from_mesh(mesh: trimesh.Trimesh, density: Optional[float]) -> dict:
-    if mesh is None or len(mesh.faces) == 0 or not mesh.is_watertight:
-        raise HTTPException(status_code=422, detail="mesh fallback result is empty or not watertight; mass properties are undefined")
+    if mesh is None or mesh.is_empty or not mesh.is_volume:
+        raise HTTPException(status_code=422, detail={
+            "geometry_representation": "triangulated_surface",
+            "measurement_method": "mesh_integration",
+            "solid_mass_suitable": False,
+            "reason": "mesh must be watertight, consistently wound and enclose positive volume",
+        })
     mp = mesh.mass_properties  # density=1 → volume-weighted
     volume = float(mp["volume"])
     if not math.isfinite(volume) or volume <= 0:
@@ -707,7 +738,7 @@ def _mass_from_mesh(mesh: trimesh.Trimesh, density: Optional[float]) -> dict:
         "measurement_method": "mesh_integration",
         "exact": False,
         "kernel_identity": _compact_kernel_identity(),
-        "units": {"length": "mm", "volume": "mm^3", "area": "mm^2"},
+        **_measurement_metadata(density, exact=False),
         "fea_mesh": {"status": "not_generated", "valid_for_fea": False, "volume_element_count": 0},
         "mesh_notice": "This triangulation is for surface display/mesh measurement only; it is not a volumetric finite-element mesh.",
         "volume_mm3": round(volume, 4),
@@ -721,18 +752,15 @@ def _mass_from_mesh(mesh: trimesh.Trimesh, density: Optional[float]) -> dict:
         "watertight": bool(mesh.is_watertight),
         "triangles": int(len(mesh.faces)),
     }
-    if density:
-        out["mass_kg"] = round(volume * 1e-9 * float(density), 6)
-    # inertia tensor about the centre of mass (density=1 → mm^5; scaled → kg·mm²)
-    try:
-        inertia = np.asarray(mesh.moment_inertia)
-        out["inertia_tensor_mm5"] = [[round(float(v), 2) for v in row] for row in inertia]
-        if density:
-            i_kg = inertia * float(density) * 1e-9
-            out["inertia_kg_mm2"] = [[round(float(v), 3) for v in row] for row in i_kg]
-            out["principal_inertia_kg_mm2"] = [round(float(v), 3) for v in np.linalg.eigvalsh(i_kg)]
-    except Exception:  # noqa: BLE001
-        pass
+    # Remove any mesh material multiplier before applying the request density.
+    inertia = np.asarray(mp["inertia"]) / mesh.density
+    out["inertia_tensor_mm5"] = inertia.round(2).tolist()
+    if density is not None:
+        out["mass_kg"] = round(volume * 1e-9 * density, 6)
+        out["inertia_kg_m2"] = _si_inertia(inertia, density)
+        i_kg = inertia * density * 1e-9
+        out["inertia_kg_mm2"] = i_kg.round(3).tolist()
+        out["principal_inertia_kg_mm2"] = np.linalg.eigvalsh(i_kg).round(3).tolist()
     return out
 
 
@@ -757,7 +785,7 @@ def _mass_from_brep(shape, density: Optional[float]) -> dict:
         "measurement_method": "OpenCascade_GProp",
         "exact": True,
         "kernel_identity": _compact_kernel_identity(),
-        "units": {"length": "mm", "volume": "mm^3", "area": "mm^2"},
+        **_measurement_metadata(density, exact=True),
         "volume_mm3": round(volume, 6),
         "surface_area_mm2": round(area, 6),
         "center_of_mass_mm": [round(float(v), 6) for v in center.toTuple()],
@@ -777,10 +805,7 @@ def _mass_from_brep(shape, density: Optional[float]) -> dict:
         out["mass_kg"] = round(volume * 1e-9 * float(density), 9)
         try:
             geometric_inertia = shape.matrixOfInertia(shape)
-            out["inertia_kg_m2"] = [
-                [round(float(v) * float(density) * 1e-15, 12) for v in row]
-                for row in geometric_inertia
-            ]
+            out["inertia_kg_m2"] = _si_inertia(geometric_inertia, density)
         except (AttributeError, NotImplementedError):
             out["inertia_status"] = "unavailable for this topology"
     return out
@@ -795,6 +820,10 @@ _EXACT_BREP_SPEC_TYPES = (BoxSpec, CylinderSpec, SphereSpec, TubeSpec, SketchSpe
 def _has_exact_brep_builder(spec: Spec) -> bool:
     if isinstance(spec, _EXACT_BREP_SPEC_TYPES):
         return True
+    if isinstance(spec, TranslateSpec):
+        return _has_exact_brep_builder(spec.spec)
+    if isinstance(spec, AssemblySpec):
+        return len(spec.items) == 1 and spec.items[0].pattern is None and _has_exact_brep_builder(spec.items[0].spec)
     if isinstance(spec, BooleanSpec):
         return _has_exact_brep_builder(spec.a) and _has_exact_brep_builder(spec.b)
     return False
@@ -1991,6 +2020,17 @@ if STEP_CAPABLE:
 
     def _cq_build(spec: Spec):  # exact B-Rep build (cadquery)
         try:
+            if isinstance(spec, TranslateSpec):
+                return _cq_build(spec.spec).translate((spec.x, spec.y, spec.z))
+            # A single placed part, not a union or a multi-body mass claim.
+            if isinstance(spec, AssemblySpec) and len(spec.items) == 1 and spec.items[0].pattern is None:
+                item = spec.items[0]
+                part = _cq_build(item.spec)
+                # Match _item_placement: active Rx, then Ry, then Rz, then T.
+                for axis, angle in (((1, 0, 0), item.rx), ((0, 1, 0), item.ry), ((0, 0, 1), item.rz)):
+                    if angle:
+                        part = part.rotate((0, 0, 0), axis, angle)
+                return part.translate((item.x, item.y, item.z))
             if isinstance(spec, ExtrusionSpec):
                 _validate_extrusion(spec)
                 if spec.suppressed:
