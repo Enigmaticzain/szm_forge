@@ -203,6 +203,22 @@ condition on `main` (14 errors in `AssemblyBomView`, `KnowledgeGraphExplorer`,
 `MechanicalView`, `Viewport3D`); the changed files add none. It is a known
 blocker for a full `ui` profile pass, not a result of this change.
 
+## CI status at handoff (not awaited)
+
+GitHub Actions on this branch (`gh run list --branch arena/298c2539-szm-forge`),
+observed 12 December 2026 ~09:15 UTC while the repository queue was congested
+with several parallel agent branches:
+
+| Workflow | Commit | State |
+| --- | --- | --- |
+| Verify Engineering Stack | `894de0c85` | **success** |
+| SZM Forge Integration Checks | `f58ac852f` | in progress, not awaited |
+| Full App Build & Release | `f58ac852f` | in progress, not awaited (the earlier `894de0c85` run was cancelled by the newer push) |
+| SZM Forge Pipeline | `f58ac852f` | queued, not awaited |
+
+A green isolated workflow is not acceptance for this card; the reviewer must
+rerun the local commands above on the branch head.
+
 ## Reused sources, licences and dependencies
 
 - Reused the existing Forge `DocumentStore` on-disk format, revisions and atomic

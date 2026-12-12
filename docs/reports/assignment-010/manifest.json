@@ -4,7 +4,7 @@
   "branch": "arena/298c2539-szm-forge",
   "planning_baseline": "01ec4673050d1b47bb5f8c9ba3a04b2523cbda41",
   "base_commit": "01ec4673050d1b47bb5f8c9ba3a04b2523cbda41",
-  "head_commit": "see PR / handoff (this manifest is committed with the change set)",
+  "head_commit": "f58ac852f8df0dfc9273cb9e51cbe4b70c242739 (report/manifest commit follows)",
   "recorded_at": "2026-12-12T08:56:43.865793+00:00",
   "environment": {
     "python": "3.11.2",
@@ -105,5 +105,31 @@
     "Windows msvcrt file-lock branch",
     "packaged desktop / AppImage acceptance",
     "webui production bundle committed to the repository (tracked bundle was already stale on main and was not rebuilt)"
-  ]
+  ],
+  "ci": {
+    "observed_at": "2026-12-12T09:15Z",
+    "branch": "arena/298c2539-szm-forge",
+    "runs": [
+      {
+        "workflow": "Verify Engineering Stack",
+        "head": "894de0c850c314367c6f9dab3c27e2fc762c0bcc",
+        "state": "success"
+      },
+      {
+        "workflow": "SZM Forge Integration Checks",
+        "head": "f58ac852f8df0dfc9273cb9e51cbe4b70c242739",
+        "state": "in_progress_not_awaited"
+      },
+      {
+        "workflow": "Full App Build & Release",
+        "head": "f58ac852f8df0dfc9273cb9e51cbe4b70c242739",
+        "state": "in_progress_not_awaited"
+      },
+      {
+        "workflow": "SZM Forge Pipeline",
+        "head": "f58ac852f8df0dfc9273cb9e51cbe4b70c242739",
+        "state": "queued_not_awaited"
+      }
+    ]
+  }
 }
