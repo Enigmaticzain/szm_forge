@@ -20,7 +20,7 @@ echo "[4/5] Running standard-parts catalogue contract (assignment 011)"
 # service. Needs the same Python dependencies the CAD service itself uses.
 if python3 -c "import fastapi, trimesh, shapely, manifold3d" >/dev/null 2>&1; then
   PYTHONPATH="$ROOT_DIR" python3 -m pytest "$ROOT_DIR/tests/test_cad_catalog_contract.py" -q --tb=short
-  npm --prefix "$ROOT_DIR/webui" run test:catalog
+  npm --prefix "$ROOT_DIR/webui" run --silent test:catalog
 else
   echo "::error::CAD service dependencies missing; catalogue contract cannot run" >&2
   exit 1
