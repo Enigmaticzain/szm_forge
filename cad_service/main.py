@@ -1883,7 +1883,12 @@ if STEP_CAPABLE:
             if isinstance(spec, BoxSpec):
                 return cq.Workplane("XY").box(spec.length, spec.width, spec.height)
             if isinstance(spec, CylinderSpec):
-                return cq.Workplane("XY").circle(spec.radius).extrude(spec.height)
+                return (
+                    cq.Workplane("XY")
+                    .circle(spec.radius)
+                    .extrude(spec.height)
+                    .translate((0, 0, -spec.height / 2.0))
+                )
             if isinstance(spec, SphereSpec):
                 return cq.Workplane("XY").sphere(spec.radius)
             if isinstance(spec, TubeSpec):
@@ -1892,6 +1897,7 @@ if STEP_CAPABLE:
                     .circle(spec.outer_radius)
                     .circle(spec.inner_radius)
                     .extrude(spec.height)
+                    .translate((0, 0, -spec.height / 2.0))
                 )
             if isinstance(spec, SketchSpec):
                 wp = cq.Workplane("XY").polyline([(p[0], p[1]) for p in spec.points]).close()
