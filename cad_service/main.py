@@ -201,14 +201,14 @@ try:  # package context (uvicorn cad_service.main:app)
         ThreadSpec, FastenerSpec, GearSpec, GearPairSpec, SprocketSpec,
         PulleySpec, ShaftSpec, SpringSpec, BearingSpec, ProfileSpec, TSlotSpec,
         STANDARD_SPEC_KINDS, build_standard, CATALOG, SOURCES, _presets,
-        catalog_option_sets, catalog_parameter_ranges,
+        catalog_option_sets, catalog_parameter_ranges, m8_trace_records,
     )
 except ImportError:  # flat context (uvicorn main:app inside cad_service/)
     from standard_parts import (  # type: ignore[no-redef]
         ThreadSpec, FastenerSpec, GearSpec, GearPairSpec, SprocketSpec,
         PulleySpec, ShaftSpec, SpringSpec, BearingSpec, ProfileSpec, TSlotSpec,
         STANDARD_SPEC_KINDS, build_standard, CATALOG, SOURCES, _presets,
-        catalog_option_sets, catalog_parameter_ranges,
+        catalog_option_sets, catalog_parameter_ranges, m8_trace_records,
     )
 
 
@@ -961,6 +961,8 @@ def standard_parts_catalog():
         "catalog": catalog,
         "presets": _presets(),
         "sources": SOURCES,
+        # Assignment 012 (#28): traceable nominal M8 values with their source.
+        "m8_trace_records": m8_trace_records(),
         "option_sets": catalog_option_sets(),
         "parameter_ranges": catalog_parameter_ranges(),
         "contract": {
@@ -1090,6 +1092,10 @@ def standard_part_build(req: StandardPartRequest):
             "message": f"build failed: {type(exc).__name__}: {exc}",
             "part": req.part,
         }) from exc
+    if kind == "fastener" and spec.size == "M8":
+        computed["trace"] = m8_trace_records().get(req.part)
+        if computed["trace"] and req.part == "hex_bolt":
+            computed["trace"]["property_class"] = spec.prop_class
     lo, hi = mesh.bounds
     return {
         "status": "success",
@@ -1108,7 +1114,7 @@ def standard_part_build(req: StandardPartRequest):
 @app.post("/cad/assembly-report")
 def assembly_report(req: AssemblyReportRequest):
     """Per-item mass properties, system COM, overall bbox and a grouped BOM."""
-    density = req.density_kg_m3 or 7850.0  # default: structural steel
+    density = req.density_kg_m3  # no implicit material or density
     # per-item overrides: label match wins over index match; fall back to the
     # assembly default density.
     by_index = {d.index: d.density_kg_m3 for d in req.item_densities if d.index is not None}
@@ -1157,7 +1163,7 @@ def assembly_report(req: AssemblyReportRequest):
         })
         # grouped BOM: identical specs collapse to one row with a quantity
         try:
-            key = it.spec.model_dump_json()
+            key = it.spec.model_dump_json() + ":density=" + str(item_density)
         except Exception:  # noqa: BLE001
             key = it.label or f"item-{idx}"
         row = bom.get(key)
@@ -1166,6 +1172,8 @@ def assembly_report(req: AssemblyReportRequest):
                 "label": (it.label or f"item-{idx}").split(" #")[0],
                 "spec_kind": getattr(it.spec, "kind", "?"),
                 "quantity": 1,
+                "density_kg_m3": item_density,
+                "density_status": "assumption" if item_density is not None else "unknown",
                 "unit_volume_mm3": round(vol, 2),
                 "unit_mass_kg": round(mass, 4) if mass else None,
                 "total_mass_kg": round(mass, 4) if mass else None,
@@ -1176,11 +1184,11 @@ def assembly_report(req: AssemblyReportRequest):
                 row["total_mass_kg"] = round(row["unit_mass_kg"] * row["quantity"], 4)
     return {
         "status": "success",
-        "density_kg_m3": req.density_kg_m3,  # None = default (steel) applied
+        "density_kg_m3": req.density_kg_m3,  # None means unknown
         "items": items_out,
         "bom": sorted(bom.values(), key=lambda r: -(r["total_mass_kg"] or 0)),
         "system": {
-            "center_of_mass_mm": [round(float(c), 2) for c in (com_acc / total_mass)] if total_mass else None,
+            "center_of_mass_mm": [round(float(c), 2) for c in (com_acc / total_mass)] if total_mass and all(i["mass_kg"] is not None for i in items_out) else None,
             "bbox_min_mm": [round(float(v), 2) for v in bbox_lo] if total_volume else None,
             "bbox_max_mm": [round(float(v), 2) for v in bbox_hi] if total_volume else None,
             "bbox_size_mm": [round(float(bbox_hi[i] - bbox_lo[i]), 2) for i in range(3)] if total_volume else None,
@@ -1188,7 +1196,8 @@ def assembly_report(req: AssemblyReportRequest):
         "total": {
             "count": len(items_out),
             "volume_mm3": round(total_volume, 2),
-            "mass_kg": round(total_mass, 4) if total_mass else None,
+            "mass_kg": round(total_mass, 4) if total_mass and all(i["mass_kg"] is not None for i in items_out) else None,
+            "mass_complete": all(i["mass_kg"] is not None for i in items_out),
             "note": "volumes summed without overlap correction — run /cad/assembly-clash for the full pairwise matrix",
         },
     }
