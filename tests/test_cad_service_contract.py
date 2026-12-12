@@ -5,6 +5,7 @@ explicit mesh-only fallback. They never treat that display mesh as a B-Rep or
 as a volumetric finite-element mesh.
 """
 import json
+import os
 import tempfile
 import unittest
 import uuid
@@ -167,8 +168,177 @@ class CadServiceContractTests(unittest.TestCase):
         if STEP_CAPABLE:
             self.assertEqual(response.status_code, 200)
             self.assertIn(b"ISO-10303-21", response.content[:512])
+            self.assertEqual(response.headers.get("x-szm-geometry-representation"), "exact_brep")
         else:
             self.assertEqual(response.status_code, 501)
+            detail = response.json()["detail"]
+            # Missing-capability must be explicit and machine-readable.
+            self.assertEqual(detail["code"], "exact_kernel_unavailable")
+            self.assertFalse(detail["step_capable"])
+            self.assertEqual(detail["representation"], "triangulated_solid")
+
+    def test_capability_endpoint_reports_probe_and_identity(self):
+        response = self.client.get("/cad/capabilities")
+        self.assertEqual(response.status_code, 200, response.text)
+        caps = response.json()
+        self.assertIn("capabilities", caps)
+        self.assertIn("native_libraries", caps)
+        self.assertIn("probes", caps)
+        self.assertIn("pinned_runtime", caps)
+        self.assertEqual(caps["pinned_runtime"]["cadquery"], "2.8.0")
+        self.assertEqual(caps["pinned_runtime"]["cadquery_ocp"], "7.9.3.1.1")
+        # Mesh fallback must remain usable regardless of exact-kernel status.
+        mesh_probe = caps["probes"]["mesh_fallback"]
+        self.assertTrue(mesh_probe["ok"])
+        self.assertAlmostEqual(mesh_probe["volume_mm3"], 1000.0, places=3)
+        # Representation must be honest.
+        if STEP_CAPABLE:
+            self.assertTrue(caps["capabilities"]["exact_brep"])
+            self.assertTrue(caps["capabilities"]["step_round_trip"])
+            self.assertEqual(caps["representation"], "exact_brep")
+        else:
+            self.assertFalse(caps["capabilities"]["exact_brep"])
+            self.assertFalse(caps["capabilities"]["step_export"])
+            self.assertEqual(caps["representation"], "triangulated_solid")
+
+    def test_health_exposes_kernel_identity_and_representation(self):
+        response = self.client.get("/cad/health")
+        self.assertEqual(response.status_code, 200)
+        health = response.json()
+        self.assertIn("kernel_identity", health)
+        self.assertIn("capabilities", health)
+        self.assertIn("representation", health)
+        ident = health["kernel_identity"]
+        self.assertIn("selected_backend", ident)
+        self.assertIn("exact_brep_available", ident)
+        self.assertIn("step_capable", ident)
+
+    def test_exact_cube_volume_and_step_round_trip_when_kernel_available(self):
+        """Acceptance: 10 mm cube exact volume 1000 mm^3 and STEP reopen in independent reader."""
+        if not STEP_CAPABLE:
+            self.skipTest("exact OpenCascade kernel not available in this runtime")
+
+        mass = self.client.post("/cad/mass-properties", json={
+            "spec": {"kind": "box", "length": 10, "width": 10, "height": 10},
+        })
+        self.assertEqual(mass.status_code, 200, mass.text)
+        body = mass.json()
+        self.assertEqual(body["geometry_representation"], "exact_brep")
+        self.assertTrue(body["exact"])
+        self.assertAlmostEqual(body["volume_mm3"], 1000.0, places=6)
+        self.assertEqual(body["kernel_identity"]["exact_brep_available"], True)
+
+        step = self.client.post("/cad/export", json={
+            "spec": {"kind": "box", "length": 10, "width": 10, "height": 10},
+            "format": "step",
+        })
+        self.assertEqual(step.status_code, 200, step.text)
+        self.assertIn(b"ISO-10303-21", step.content[:512])
+
+        # Independent reader: OCP STEPControl + BRepGProp, not the cadquery export path.
+        from OCP.BRepGProp import BRepGProp
+        from OCP.GProp import GProp_GProps
+        from OCP.IFSelect import IFSelect_RetDone
+        from OCP.STEPControl import STEPControl_Reader
+
+        fd, path = tempfile.mkstemp(suffix=".step")
+        os.close(fd)
+        try:
+            with open(path, "wb") as fh:
+                fh.write(step.content)
+            reader = STEPControl_Reader()
+            self.assertEqual(reader.ReadFile(path), IFSelect_RetDone)
+            reader.TransferRoots()
+            shape = reader.OneShape()
+            props = GProp_GProps()
+            BRepGProp.VolumeProperties_s(shape, props)
+            reopened_volume = float(props.Mass())
+        finally:
+            os.unlink(path)
+        self.assertAlmostEqual(reopened_volume, 1000.0, places=5)
+
+    def test_ocp_absent_exposes_missing_capability_and_mesh_exports_remain_usable(self):
+        """Acceptance: with OCP absent, exact operations expose missing capability; mesh export still works."""
+        absent_caps = {
+            "service": "SZM_CAD_Kernel",
+            "runtime": {"python": "test", "platform": "test", "machine": "test"},
+            "pinned_runtime": {"cadquery": "2.8.0", "cadquery_ocp": "7.9.3.1.1"},
+            "dependency_notices": {},
+            "native_libraries": {"all_required_present": False, "checks": []},
+            "probes": {
+                "exact_shape_creation": {"ok": False, "skipped": True, "reason": "cadquery/OCP import failed"},
+                "step_round_trip": {"ok": False, "skipped": True, "reason": "cadquery/OCP import failed"},
+                "mesh_fallback": {"ok": True, "operation": "mesh_fallback_box", "volume_mm3": 1000.0, "watertight": True},
+            },
+            "exact_kernel": {
+                "available": False,
+                "name": "opencascade_via_cadquery",
+                "cadquery_version": None,
+                "ocp_package_version": None,
+                "ocp_runtime_version": None,
+                "import_ok": False,
+                "import_error": "ImportError: libGL.so.1: cannot open shared object file: No such file or directory",
+            },
+            "capabilities": {
+                "exact_brep": False,
+                "step_export": False,
+                "step_round_trip": False,
+                "mesh_export": True,
+                "mesh_fallback": True,
+                "mass_properties_exact": False,
+                "mass_properties_mesh_fallback": True,
+            },
+            "selected_backend": "manifold",
+            "representation": "triangulated_solid",
+            "step_capable": False,
+        }
+
+        # Simulate OCP-absent runtime regardless of the actual environment.
+        with patch.object(main, "STEP_CAPABLE", False), \
+             patch.object(main, "KERNEL", "manifold"), \
+             patch.object(main, "cq", None), \
+             patch.object(main, "_get_capabilities", return_value=absent_caps):
+            health = self.client.get("/cad/health")
+            self.assertEqual(health.status_code, 200)
+            h = health.json()
+            self.assertEqual(h["kernel"], "manifold")
+            self.assertFalse(h["step_capable"])
+            self.assertFalse(h["capabilities"]["exact_brep"])
+            self.assertEqual(h["representation"], "triangulated_solid")
+
+            # Exact-geometry operation (STEP export) must expose missing capability.
+            step = self.client.post("/cad/export", json={
+                "spec": {"kind": "box", "length": 10, "width": 10, "height": 10},
+                "format": "step",
+            })
+            self.assertEqual(step.status_code, 501)
+            detail = step.json()["detail"]
+            self.assertEqual(detail["code"], "exact_kernel_unavailable")
+            self.assertFalse(detail["step_capable"])
+            self.assertFalse(detail["capabilities"]["exact_brep"])
+            self.assertIn("capabilities", detail)
+
+            # Mesh export must remain usable and declare representation.
+            stl = self.client.post("/cad/export", json={
+                "spec": {"kind": "box", "length": 10, "width": 10, "height": 10},
+                "format": "stl",
+            })
+            self.assertEqual(stl.status_code, 200, stl.text)
+            self.assertEqual(stl.headers.get("x-szm-geometry-representation"), "triangulated_solid_fallback")
+            self.assertEqual(stl.headers.get("x-szm-kernel"), "manifold")
+            self.assertGreater(len(stl.content), 80)
+
+            # Mass properties remain available but must declare non-exact representation.
+            mass = self.client.post("/cad/mass-properties", json={
+                "spec": {"kind": "box", "length": 10, "width": 10, "height": 10},
+            })
+            self.assertEqual(mass.status_code, 200, mass.text)
+            body = mass.json()
+            self.assertEqual(body["geometry_representation"], "triangulated_solid")
+            self.assertEqual(body["measurement_method"], "mesh_integration")
+            self.assertFalse(body["exact"])
+            self.assertFalse(body["kernel_identity"]["exact_brep_available"])
+            self.assertAlmostEqual(body["volume_mm3"], 1000.0, delta=2.0)
 
 
 if __name__ == "__main__":
