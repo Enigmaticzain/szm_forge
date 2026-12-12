@@ -106,8 +106,9 @@ class RevisionConflict(DocumentError):
                     "and rebuild geometry from it"
                 ),
                 "reapply": (
-                    f"PUT /cad/documents/{document_id} with expected_revision={self.current_revision} "
-                    "and on_conflict='reapply' to overwrite explicitly"
+                    f"PUT /cad/documents/{document_id} with on_conflict='reapply' to overwrite "
+                    f"revision {self.current_revision} explicitly; the discarded revision is "
+                    "recorded in write_audit"
                 ),
             },
         }
