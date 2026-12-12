@@ -19,6 +19,13 @@ This report records the source candidate above. The feature-registry/report comm
 - The active UI path on this main-based branch is still `new ui/`; no path remap was needed. PR #22 proposes a migration against a different integration branch and was not mixed into this candidate.
 - `git diff --check` passed. The tracked Vite `dist/index.html` output was restored after the build; generated build files are not part of the change.
 
+## Baseline captured before the reviewed repairs
+
+A temporary Vitest probe and CAD-service mesh export were run on the pinned base before applying the mailbox; the temporary probe file was removed afterward.
+
+- Before F02, the metre-stage USDA declared `metersPerUnit = 1` but emitted the manual 100 mm block with ±50 stage-unit extents and +50 translation. The imported 10 mm control's raw local mesh extents were ±0.005, but project save/reopen dropped both unit tags and the exporter emitted no warning.
+- Before F04, the 20 mm right-hand M8 fallback mesh had 8 mm extents and 8,724 triangles. The left-hand mesh had only about 6.4465 mm transverse width and 256 triangles, consistent with its thread ridge being trimmed away. Both meshes were reported watertight; the geometry-based cross-section check, not watertightness or metadata, distinguished the defect.
+
 ## F02 — browser save/reopen and independent OpenUSD inspection
 
 **Workflow replayed:** the E2E test creates a manual 100 × 100 × 100 mm `Box 1`, types a +50 mm X position, imports the actual 10 mm STEP control, saves the project file, opens that file in a new Chromium context, then exports USDA. It also opens a historical project with the block's `lengthUnit` field removed and checks the user-visible named warning.
