@@ -920,7 +920,12 @@ def assembly_bounds(req: AssemblyBoundsRequest):
     return {
         "status": "success",
         "frame": dict(_bounds.WORLD_FRAME),
-        "measurement": "transformed_vertices" if req.include_vertices else "transformed_local_boxes",
+        "measurement": (
+            "transformed_vertices"
+            if items and all(i["measurement"] == "transformed_vertices" for i in items)
+            else ("transformed_local_boxes" if not req.include_vertices
+                  else "mixed_or_transformed_local_boxes")
+        ),
         "items": items,
         "system": {"bounds": _bounds.envelope(_bounds.merge_boxes(boxes)) if boxes else None},
     }
