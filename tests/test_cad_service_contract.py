@@ -148,7 +148,10 @@ class CadServiceContractTests(unittest.TestCase):
         self.assertEqual(created.status_code, 201, created.text)
         doc = created.json()
         self.assertEqual(doc["revision"], 1)
-        self.assertEqual(doc["schema_version"], 1)
+        # Schema v2 stamps the unit/frame the spec numbers are authored in.
+        self.assertEqual(doc["schema_version"], 2)
+        self.assertEqual(doc["unit"], "mm")
+        self.assertEqual(doc["coordinate_frame"], "definition-local")
 
         # New store instance models a service restart; the saved editable spec
         # and material parameters must reconstruct from disk.
@@ -191,7 +194,11 @@ class CadServiceContractTests(unittest.TestCase):
         }), encoding="utf-8")
         migrated = self.client.get(f"/cad/documents/{old_id}")
         self.assertEqual(migrated.status_code, 200, migrated.text)
-        self.assertEqual(migrated.json()["schema_version"], 1)
+        self.assertEqual(migrated.json()["schema_version"], 2)
+        # The prototype format gains explicit units without touching geometry.
+        self.assertEqual(migrated.json()["unit"], "mm")
+        self.assertEqual(migrated.json()["spec"],
+                         {"kind": "box", "length": 10, "width": 8, "height": 4})
         self.assertEqual(migrated.json()["derived_mesh"]["state"], "invalidated_by_schema_migration")
         self.assertEqual(self.client.get("/cad/documents/not-a-uuid").status_code, 404)
 

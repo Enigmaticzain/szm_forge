@@ -13,6 +13,7 @@
 
 import * as THREE from 'three';
 import { isGearboxStudy, type GearboxStudy } from '../components/mechanical/gearboxOperatingPoint';
+import { decodePartContract, type PartContract } from './partContract';
 import type { SceneObject } from '../components/BodyDesign/InteractivePartEditor';
 import type { Joint } from '../components/BodyDesign/BodyDesignLayout';
 import type { StructuralMember } from '../workshop/structuralAssembly';
@@ -50,6 +51,12 @@ export interface PersistedProjectV1 {
   parts: FurniturePart[];
   customMaterials: CustomMaterial[];
   gearboxStudy?: GearboxStudy;
+  /**
+   * Canonical part/revision contract (assignment 005). Optional: files written
+   * before the contract existed load unchanged, and files carrying an unknown
+   * future contract version are refused before any storage write.
+   */
+  partContract?: PartContract | null;
 }
 
 export interface PersistInput {
@@ -60,6 +67,7 @@ export interface PersistInput {
   parts: FurniturePart[];
   customMaterials: CustomMaterial[];
   gearboxStudy?: GearboxStudy;
+  partContract?: PartContract | null;
 }
 
 export interface PersistResult {
@@ -187,6 +195,11 @@ function buildPayload(input: PersistInput, stripCustomGeometry: boolean) {
     customMaterials: input.customMaterials,
     gearboxStudy: input.gearboxStudy,
   };
+  if (input.partContract != null) {
+    // Re-validate on every write: an invalid or future contract version must
+    // refuse the save instead of producing a file this build cannot read back.
+    payload.partContract = decodePartContract(input.partContract);
+  }
   return { payload, droppedGeometry };
 }
 
@@ -317,6 +330,12 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
   if ('gearboxStudy' in payload && !isGearboxStudy(payload.gearboxStudy)) {
     throw new Error('Invalid gearbox operating study or revision.');
   }
+  if (payload.partContract != null) {
+    // Throws on malformed records and on unknown future contract versions —
+    // always before restoreProjectFile/decodeProjectFile can overwrite the
+    // stored snapshot, so an unreadable file is never a destructive save.
+    decodePartContract(payload.partContract);
+  }
   const validated = payload as unknown as PersistedProjectV1;
   const warnings: string[] = [];
   const bodyParts = validated.bodyParts.map(part => deserializeSceneObject(part, warnings, strict));
@@ -354,6 +373,19 @@ export function restoreProjectFile(raw: string): NonNullable<LoadResult['data']>
 export function persistProject(input: PersistInput): PersistResult {
   if (typeof localStorage === 'undefined') {
     return { ok: false, droppedGeometry: [], error: 'localStorage unavailable in this environment' };
+  }
+  if (input.partContract != null) {
+    // Fail honestly before touching storage: an invalid or future part
+    // contract must never be written (and must never crash the save loop).
+    try {
+      decodePartContract(input.partContract);
+    } catch (e) {
+      return {
+        ok: false,
+        droppedGeometry: [],
+        error: e instanceof Error ? e.message : String(e),
+      };
+    }
   }
 
   // Attempt 1: full payload including custom meshes.
