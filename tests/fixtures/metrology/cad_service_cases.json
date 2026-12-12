@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "endpoint": "POST /cad/mass-properties",
+  "units": "mm",
+  "cases": {
+    "control": {
+      "spec": {
+        "kind": "translate",
+        "spec": {
+          "kind": "box",
+          "length": 100,
+          "width": 60,
+          "height": 6
+        },
+        "z": 3
+      }
+    },
+    "drilled": {
+      "spec": {
+        "kind": "boolean",
+        "op": "cut",
+        "a": {
+          "kind": "translate",
+          "spec": {
+            "kind": "box",
+            "length": 100,
+            "width": 60,
+            "height": 6
+          },
+          "z": 3
+        },
+        "b": {
+          "kind": "translate",
+          "spec": {
+            "kind": "cylinder",
+            "radius": 4.5,
+            "height": 8
+          },
+          "z": 3
+        }
+      }
+    }
+  }
+}

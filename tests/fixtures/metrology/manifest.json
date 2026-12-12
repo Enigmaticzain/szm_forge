@@ -1,0 +1,277 @@
+{
+  "schema_version": 1,
+  "id": "SZM-MET-002-v1",
+  "frame": "right-handed XYZ, +Z bolt axis, origin at centre of lower plate bottom face",
+  "length_unit": "mm",
+  "inputs": {
+    "square_10mm.dxf": {
+      "sha256": "a4eeb7a86ae54374aeede1cf43e3fa0e6aea774d3a47fc8edccc015ec5ddb098",
+      "native_unit": "mm",
+      "bounds_mm": [
+        [
+          0,
+          0
+        ],
+        [
+          10,
+          10
+        ]
+      ],
+      "area_mm2": 100
+    },
+    "square_100mm.dxf": {
+      "sha256": "9831cd363ba4e2cfa88c27ad8509cfe047da2950a859d58d52c75a478bf51dd5",
+      "native_unit": "mm",
+      "bounds_mm": [
+        [
+          0,
+          0
+        ],
+        [
+          100,
+          100
+        ]
+      ],
+      "area_mm2": 10000
+    },
+    "square_1inch.dxf": {
+      "sha256": "9f60f7adb6576aecec495c0a32fd077b8441e36f7114ca7216df1a929568d589",
+      "native_unit": "inch",
+      "bounds_mm": [
+        [
+          0,
+          0
+        ],
+        [
+          25.4,
+          25.4
+        ]
+      ],
+      "area_mm2": 645.16
+    },
+    "cube_10mm.step": {
+      "sha256": "469cef0c6f3aa8de66b481ce9cd7c20ace90c61b1f970d9fdf49200fb9bf7e8a",
+      "native_unit": "mm",
+      "bounds_mm": [
+        [
+          0,
+          0,
+          0
+        ],
+        [
+          10,
+          10,
+          10
+        ]
+      ],
+      "volume_mm3": 1000
+    }
+  },
+  "plate": {
+    "length_mm": 100,
+    "width_mm": 60,
+    "thickness_mm": 6,
+    "hole_diameter_mm": 9,
+    "hole_center_mm": [
+      0,
+      0
+    ],
+    "control_bounds_mm": [
+      [
+        -50,
+        -30,
+        0
+      ],
+      [
+        50,
+        30,
+        6
+      ]
+    ],
+    "control_volume_mm3": 36000,
+    "drilled_bounds_mm": [
+      [
+        -50,
+        -30,
+        0
+      ],
+      [
+        50,
+        30,
+        6
+      ]
+    ],
+    "drilled_volume_mm3": 35618.29649258884
+  },
+  "assembly": {
+    "name": "two-plate-single-M8-through-fastener",
+    "handedness": "right-hand M8 x 1.25, nominal bolt length 25 mm; thread envelope only, no helical thread model",
+    "item_count": 6,
+    "world_bounds_mm": [
+      [
+        -50,
+        -30,
+        -6.9
+      ],
+      [
+        50,
+        30,
+        25
+      ]
+    ],
+    "items": [
+      {
+        "id": "plate_lower",
+        "part": "plate_drilled",
+        "origin_mm": [
+          0,
+          0,
+          0
+        ],
+        "bounds_mm": [
+          [
+            -50,
+            -30,
+            0
+          ],
+          [
+            50,
+            30,
+            6
+          ]
+        ]
+      },
+      {
+        "id": "plate_upper",
+        "part": "plate_drilled",
+        "origin_mm": [
+          0,
+          0,
+          6
+        ],
+        "bounds_mm": [
+          [
+            -50,
+            -30,
+            6
+          ],
+          [
+            50,
+            30,
+            12
+          ]
+        ]
+      },
+      {
+        "id": "bolt_M8x25_RH",
+        "part": "M8x1.25_hex_bolt",
+        "origin_mm": [
+          0,
+          0,
+          0
+        ],
+        "bounds_mm": [
+          [
+            -6.5,
+            -6.5,
+            -6.9
+          ],
+          [
+            6.5,
+            6.5,
+            25
+          ]
+        ]
+      },
+      {
+        "id": "washer_lower",
+        "part": "M8_flat_washer_8.4x16x1.6",
+        "origin_mm": [
+          0,
+          0,
+          -1.6
+        ],
+        "bounds_mm": [
+          [
+            -8,
+            -8,
+            -1.6
+          ],
+          [
+            8,
+            8,
+            0
+          ]
+        ]
+      },
+      {
+        "id": "washer_upper",
+        "part": "M8_flat_washer_8.4x16x1.6",
+        "origin_mm": [
+          0,
+          0,
+          12
+        ],
+        "bounds_mm": [
+          [
+            -8,
+            -8,
+            12
+          ],
+          [
+            8,
+            8,
+            13.6
+          ]
+        ]
+      },
+      {
+        "id": "nut_M8_RH",
+        "part": "M8x1.25_hex_nut",
+        "origin_mm": [
+          0,
+          0,
+          13.6
+        ],
+        "bounds_mm": [
+          [
+            -7.5,
+            -6.5,
+            13.6
+          ],
+          [
+            7.5,
+            6.5,
+            20.4
+          ]
+        ]
+      }
+    ]
+  },
+  "usd_reference": {
+    "file": "square_100mm.usda",
+    "prim": "/Scene/Square_100mm",
+    "meters_per_unit": 0.001,
+    "bounds_mm": [
+      [
+        0,
+        0,
+        0
+      ],
+      [
+        100,
+        100,
+        0
+      ]
+    ],
+    "item_count": 1
+  },
+  "tolerances": {
+    "exact_length_mm": 1e-06,
+    "exact_area_mm2": 1e-05,
+    "exact_volume_mm3": 1e-05,
+    "ui_length_mm": 0.05,
+    "tessellation_length_mm": 0.25,
+    "tessellation_volume_mm3": 3.0
+  }
+}
