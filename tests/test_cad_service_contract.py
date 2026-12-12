@@ -8,9 +8,12 @@ import json
 import tempfile
 import unittest
 import uuid
+from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
 
+import numpy as np
+import trimesh
 from fastapi.testclient import TestClient
 
 from cad_service import main
@@ -41,6 +44,88 @@ class CadServiceContractTests(unittest.TestCase):
         self.assertEqual(health["kernel"], KERNEL)
         self.assertEqual(health["step_capable"], STEP_CAPABLE)
         self.assertEqual(STEP_CAPABLE, KERNEL == "opencascade")
+
+    def test_mesh_native_thread_capabilities_are_format_specific(self):
+        response = self.client.post("/cad/export/capabilities", json={
+            "spec": {"kind": "thread", "size": "M8", "length": 20},
+        })
+        self.assertEqual(response.status_code, 200, response.text)
+        capability = response.json()
+        self.assertEqual(capability["spec_kind"], "thread")
+        self.assertEqual(capability["geometry_representation"], "mesh_native")
+        self.assertTrue(capability["exports"]["stl"]["supported"])
+        self.assertTrue(capability["exports"]["ply"]["supported"])
+        self.assertEqual(capability["exports"]["stl"]["representation"], "mesh_native")
+        for export_format in ("stl", "obj", "ply", "glb", "3mf", "dae", "off"):
+            self.assertEqual(
+                capability["exports"][export_format]["supported"],
+                export_format in trimesh.available_formats(),
+            )
+        self.assertFalse(capability["exports"]["step"]["supported"])
+        self.assertEqual(capability["exports"]["step"]["capability"], "exact_step_export")
+        self.assertEqual(capability["exports"]["step"]["reason_code"], "mesh_native_definition")
+
+        box = self.client.post("/cad/export/capabilities", json={
+            "spec": {"kind": "box", "length": 10, "width": 10, "height": 10},
+        })
+        self.assertEqual(box.status_code, 200, box.text)
+        self.assertEqual(box.json()["exports"]["step"]["supported"], STEP_CAPABLE)
+        if STEP_CAPABLE:
+            self.assertEqual(box.json()["geometry_representation"], "exact_brep")
+            self.assertEqual(box.json()["exports"]["step"]["representation"], "exact_brep")
+
+    def test_standard_part_stl_and_ply_use_mesh_builder_in_both_runtime_modes(self):
+        spec = {"kind": "thread", "size": "M8", "length": 20}
+        for runtime_kernel, step_capable in (("manifold", False), ("opencascade", True)):
+            with self.subTest(runtime_kernel=runtime_kernel):
+                with patch.object(main, "KERNEL", runtime_kernel), patch.object(
+                    main, "STEP_CAPABLE", step_capable
+                ), patch.object(main, "_cq_build", side_effect=AssertionError("mesh-native part reached B-Rep")):
+                    for export_format in ("stl", "ply"):
+                        response = self.client.post("/cad/export", json={
+                            "spec": spec,
+                            "format": export_format,
+                        })
+                        self.assertEqual(response.status_code, 200, response.text)
+                        self.assertEqual(response.headers["x-szm-geometry-representation"], "mesh_native")
+                        mesh = trimesh.load_mesh(BytesIO(response.content), file_type=export_format)
+                        self.assertTrue(mesh.is_volume)
+                        np.testing.assert_allclose(mesh.extents, [8, 8, 20], atol=0.01, rtol=0)
+                    measured = self.client.post("/cad/mass-properties", json={"spec": spec})
+                    self.assertEqual(measured.status_code, 200, measured.text)
+                    self.assertEqual(measured.json()["geometry_representation"], "triangulated_solid")
+
+    def test_exported_m8_rods_have_opposite_winding_and_specified_pitch(self):
+        pitch_mm = 1.25
+        for left_hand in (False, True):
+            with self.subTest(left_hand=left_hand):
+                part = self.client.post("/cad/standard-part", json={
+                    "part": "threaded_rod",
+                    "params": {"size": "M8", "length": 20, "left_hand": left_hand},
+                })
+                self.assertEqual(part.status_code, 200, part.text)
+                exported = self.client.post("/cad/export", json={
+                    "spec": part.json()["spec"], "format": "ply",
+                })
+                self.assertEqual(exported.status_code, 200, exported.text)
+                mesh = trimesh.load_mesh(BytesIO(exported.content), file_type="ply")
+                self.assertTrue(mesh.is_volume)
+                np.testing.assert_allclose(mesh.extents, [8, 8, 20], atol=0.01, rtol=0)
+
+                # Follow the crest for one turn near the ends and in the middle.
+                for start_turn in (0.5, 8, 14.5):
+                    angles = []
+                    for quarter_turn in range(5):
+                        z_mm = (start_turn + quarter_turn / 4) * pitch_mm
+                        section = trimesh.intersections.mesh_plane(mesh, [0, 0, 1], [0, 0, z_mm])
+                        xy = section.reshape(-1, 3)[:, :2]
+                        crest = xy[np.linalg.norm(xy, axis=1) > 3.97]
+                        self.assertGreater(len(crest), 0, f"No M8 crest at {z_mm} mm")
+                        x, y = crest.mean(axis=0)
+                        angles.append(np.arctan2(y, x))
+                    expected_step = -np.pi / 2 if left_hand else np.pi / 2
+                    np.testing.assert_allclose(np.diff(np.unwrap(angles)), expected_step,
+                                               atol=np.deg2rad(5), rtol=0)
 
     def test_box_fixture_and_fea_mesh_separation(self):
         response = self.client.post("/cad/mass-properties", json={
@@ -80,18 +165,36 @@ class CadServiceContractTests(unittest.TestCase):
         })
         self.assertEqual(crossed.status_code, 422)
 
-    def test_mesh_export_cache_is_parameter_keyed_and_bounded(self):
-        payload = {"spec": {"kind": "box", "length": 8, "width": 6, "height": 4}, "format": "stl"}
+    def test_mesh_export_cache_is_partitioned_by_representation_parameters_and_source_revision(self):
+        payload = {
+            "spec": {"kind": "box", "length": 8, "width": 6, "height": 4},
+            "format": "stl",
+            "source_revision": "document-a@1",
+        }
         first = self.client.post("/cad/export", json=payload)
         second = self.client.post("/cad/export", json=payload)
-        changed = self.client.post("/cad/export", json={
-            "spec": {"kind": "box", "length": 9, "width": 6, "height": 4}, "format": "stl",
+        changed_parameters = self.client.post("/cad/export", json={
+            "spec": {"kind": "box", "length": 9, "width": 6, "height": 4},
+            "format": "stl",
+            "source_revision": "document-a@1",
+        })
+        changed_revision = self.client.post("/cad/export", json={
+            **payload,
+            "source_revision": "document-a@2",
         })
         self.assertEqual(first.status_code, 200)
         self.assertEqual(first.headers["x-szm-mesh-cache"], "MISS")
         self.assertEqual(second.headers["x-szm-mesh-cache"], "HIT")
-        self.assertEqual(changed.headers["x-szm-mesh-cache"], "MISS")
+        self.assertEqual(changed_parameters.headers["x-szm-mesh-cache"], "MISS")
+        self.assertEqual(changed_revision.headers["x-szm-mesh-cache"], "MISS")
         self.assertEqual(first.content, second.content)
+        self.assertEqual(first.content, changed_revision.content)
+        self.assertEqual(first.headers["x-szm-source-revision-key"], "document-a@1")
+
+        request = main.ExportRequest.model_validate(payload)
+        mesh_key = main._mesh_cache_key(request, "mesh_native")
+        brep_key = main._mesh_cache_key(request, "exact_brep")
+        self.assertNotEqual(mesh_key, brep_key)
 
         bounded = main.BoundedExportCache(max_bytes=8, max_entry_bytes=6)
         bounded.put("first", b"12345")
@@ -145,6 +248,35 @@ class CadServiceContractTests(unittest.TestCase):
         })
         self.assertEqual(stale.status_code, 409)
 
+    def test_document_revision_partitions_mesh_cache_when_parameters_are_unchanged(self):
+        created = self.client.post("/cad/documents", json={
+            "name": "revision-key-check",
+            "spec": {"kind": "box", "length": 10, "width": 8, "height": 4},
+        })
+        self.assertEqual(created.status_code, 201, created.text)
+        document = created.json()
+        first = self.client.post(
+            f"/cad/documents/{document['id']}/mesh?expected_revision=1"
+        )
+        self.assertEqual(first.status_code, 200, first.text)
+        self.assertEqual(first.headers["x-szm-mesh-cache"], "MISS")
+        self.assertEqual(first.headers["x-szm-source-revision-key"], f"{document['id']}@1")
+
+        renamed = self.client.put(f"/cad/documents/{document['id']}", json={
+            "expected_revision": 1,
+            "name": "revision-key-check-renamed",
+        })
+        self.assertEqual(renamed.status_code, 200, renamed.text)
+        self.assertEqual(renamed.json()["revision"], 2)
+        second = self.client.post(
+            f"/cad/documents/{document['id']}/mesh?expected_revision=2"
+        )
+        self.assertEqual(second.status_code, 200, second.text)
+        self.assertEqual(second.headers["x-szm-mesh-cache"], "MISS")
+        self.assertEqual(second.headers["x-szm-source-revision"], "2")
+        self.assertEqual(second.headers["x-szm-source-revision-key"], f"{document['id']}@2")
+        self.assertEqual(first.content, second.content)
+
     def test_document_schema_v0_migrates_and_path_ids_are_validated(self):
         old_id = str(uuid.uuid4())
         old_file = Path(self.tempdir.name) / f"{old_id}.json"
@@ -167,8 +299,51 @@ class CadServiceContractTests(unittest.TestCase):
         if STEP_CAPABLE:
             self.assertEqual(response.status_code, 200)
             self.assertIn(b"ISO-10303-21", response.content[:512])
+            # Re-open through OCCT's independent STEP reader and verify the
+            # transferred solid's validity and analytic volume.
+            from OCP.BRepCheck import BRepCheck_Analyzer
+            from OCP.BRepGProp import BRepGProp
+            from OCP.GProp import GProp_GProps
+            from OCP.IFSelect import IFSelect_RetDone
+            from OCP.STEPControl import STEPControl_Reader
+
+            with tempfile.TemporaryDirectory(prefix="szm-step-roundtrip-") as temp_dir:
+                step_path = Path(temp_dir) / "box.step"
+                step_path.write_bytes(response.content)
+                reader = STEPControl_Reader()
+                self.assertEqual(reader.ReadFile(str(step_path)), IFSelect_RetDone)
+                self.assertGreater(reader.TransferRoots(), 0)
+                shape = reader.OneShape()
+                self.assertFalse(shape.IsNull())
+                self.assertTrue(BRepCheck_Analyzer(shape).IsValid())
+                props = GProp_GProps()
+                BRepGProp.VolumeProperties_s(shape, props)
+                self.assertAlmostEqual(props.Mass(), 1000.0, places=6)
         else:
             self.assertEqual(response.status_code, 501)
+            detail = response.json()["detail"]
+            self.assertEqual(detail["status"], "unsupported")
+            self.assertEqual(detail["capability"], "exact_step_export")
+            self.assertEqual(detail["reason_code"], "exact_kernel_unavailable")
+            self.assertEqual(detail["required_representation"], "exact_brep")
+
+    def test_mesh_native_rod_step_is_a_named_capability_error_even_with_ocp(self):
+        with patch.object(main, "STEP_CAPABLE", True), patch.object(
+            main, "KERNEL", "opencascade"
+        ), patch.object(main, "_cq_build", side_effect=AssertionError("unsupported STEP attempted B-Rep")):
+            response = self.client.post("/cad/export", json={
+                "spec": {"kind": "thread", "size": "M8", "length": 20},
+                "format": "step",
+            })
+        self.assertEqual(response.status_code, 501)
+        detail = response.json()["detail"]
+        self.assertEqual(detail["status"], "unsupported")
+        self.assertEqual(detail["capability"], "exact_step_export")
+        self.assertEqual(detail["spec_kind"], "thread")
+        self.assertEqual(detail["geometry_representation"], "mesh_native")
+        self.assertEqual(detail["reason_code"], "mesh_native_definition")
+        self.assertNotIn("content-disposition", response.headers)
+        self.assertEqual(main.MESH_EXPORT_CACHE.current_bytes, 0)
 
 
 if __name__ == "__main__":

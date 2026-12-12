@@ -326,8 +326,11 @@ def _helical_sweep(profile: np.ndarray, pitch: float, length: float,
     n_steps = max(int(math.ceil(turns * spt)), 12)
     n = len(profile)
     theta = np.linspace(0.0, turns * 2.0 * math.pi, n_steps + 1)
-    sign = -1.0 if left_hand else 1.0
-    zc = theta / (2.0 * math.pi) * pitch * sign
+    # Both hands progress toward the same positive-Z end; handedness changes
+    # the angular winding, not the axial extent of the swept ridge.
+    zc = theta / (2.0 * math.pi) * pitch
+    if left_hand:
+        theta = -theta
     verts: List[List[float]] = []
     for i in range(n_steps + 1):
         c, s = math.cos(theta[i]), math.sin(theta[i])
