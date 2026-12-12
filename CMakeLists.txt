@@ -345,6 +345,9 @@ if(SZM_BUILD_FULL_DESKTOP)
             COMMAND "${NPM_COMMAND}" run build -- --outDir "${SZM_UI_OUTPUT_DIR}" --emptyOutDir
             DEPENDS
                 "${SZM_UI_DEPS_STAMP}"
+                # Rewritten only when the commit or modified state changes, so
+                # the UI manifest always names the same revision as the binary.
+                "${CMAKE_BINARY_DIR}/generated/szm_native_build_info.h"
                 ${SZM_UI_SOURCES}
                 "${SZM_UI_SOURCE_DIR}/index.html"
                 "${SZM_UI_SOURCE_DIR}/vite.config.ts"
@@ -355,6 +358,7 @@ if(SZM_BUILD_FULL_DESKTOP)
             VERBATIM)
         add_custom_target(szm_desktop_ui ALL
             DEPENDS "${SZM_UI_OUTPUT_DIR}/index.html" "${SZM_UI_OUTPUT_DIR}/build-info.json")
+        add_dependencies(szm_desktop_ui szm_native_build_info)
         add_dependencies(SZM_Forge szm_desktop_ui)
     endif()
 else()
