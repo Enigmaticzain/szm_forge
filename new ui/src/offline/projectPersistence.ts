@@ -20,6 +20,17 @@ import type { StructuralMember } from '../workshop/structuralAssembly';
 import type { FurniturePart, ProjectState } from '../workshop/furnitureEngine';
 import type { CustomMaterial } from '../store/ProjectContext';
 
+export interface PersistedSketchModel {
+  name: string;
+  units: 'mm';
+  points: Record<string, { id: string; x: number; y: number; fixed?: boolean; construction?: boolean }>;
+  entities: Array<{ id: string; kind: 'line' | 'arc' | 'circle'; points: string[]; construction?: boolean }>;
+  constraints: Array<{ id: string; kind: string; refs: string[]; value?: number; label?: string }>;
+  parameters: Record<string, number>;
+  anchors: Record<string, [number, number]>;
+  counter: number;
+}
+
 const STORAGE_KEY = 'szm_forge_project_v1';
 export const PROJECT_SCHEMA_VERSION = 1;
 
@@ -57,6 +68,8 @@ export interface PersistedProjectV1 {
    * future contract version are refused before any storage write.
    */
   partContract?: PartContract | null;
+  /** Constrained sketch (assignment 013). Optional for backward compat. */
+  sketch?: PersistedSketchModel | null;
 }
 
 export interface PersistInput {
@@ -68,6 +81,7 @@ export interface PersistInput {
   customMaterials: CustomMaterial[];
   gearboxStudy?: GearboxStudy;
   partContract?: PartContract | null;
+  sketch?: PersistedSketchModel | null;
 }
 
 export interface PersistResult {
@@ -194,6 +208,7 @@ function buildPayload(input: PersistInput, stripCustomGeometry: boolean) {
     parts: input.parts,
     customMaterials: input.customMaterials,
     gearboxStudy: input.gearboxStudy,
+    sketch: input.sketch ?? null,
   };
   if (input.partContract != null) {
     // Re-validate on every write: an invalid or future contract version must
@@ -342,6 +357,14 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
     // always before restoreProjectFile/decodeProjectFile can overwrite the
     // stored snapshot, so an unreadable file is never a destructive save.
     decodePartContract(payload.partContract);
+  }
+  if ('sketch' in payload && payload.sketch !== undefined && payload.sketch !== null) {
+    const s = payload.sketch;
+    if (!isRecord(s) || typeof s.name !== 'string' || s.units !== 'mm'
+      || !isRecord(s.points) || !Array.isArray(s.entities) || !Array.isArray(s.constraints)
+      || !isRecord(s.parameters) || !isRecord(s.anchors) || !Number.isFinite(s.counter)) {
+      throw new Error('Invalid sketch data.');
+    }
   }
   const validated = payload as unknown as PersistedProjectV1;
   const warnings: string[] = [];

@@ -7,6 +7,7 @@ import {
   loadPersistedProject,
   persistProject,
   type PersistResult,
+  type PersistedSketchModel,
 } from '../offline/projectPersistence';
 import {
   contractFromSceneShapes,
@@ -141,6 +142,9 @@ interface ProjectContextValue {
   enqueueSketchImport: (payload: SketchImportPayload) => void;
   /** Read and clear the pending sketch import (single-shot handoff). */
   consumeSketchImport: () => SketchImportPayload | null;
+  /** Constrained sketch model (assignment 013) — persisted across reload. */
+  sketch: PersistedSketchModel | null;
+  setSketch: React.Dispatch<React.SetStateAction<PersistedSketchModel | null>>;
 }
 
 /**
@@ -195,6 +199,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const activeSolves = useRef(0);
   const structuralRevision = useRef(0);
   const [gearboxStudy, setGearboxStudy] = useState(restored?.gearboxStudy);
+  const [sketch, setSketch] = useState<PersistedSketchModel | null>(restored?.sketch ?? null);
   const [customMaterials, setCustomMaterials] = useState<CustomMaterial[]>(
     restored?.customMaterials?.length ? restored.customMaterials : DEFAULT_MATERIALS,
   );
@@ -228,7 +233,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       members.length > 0 ||
       bodyParts.length > 0 ||
       bodyJoints.length > 0 ||
-      partContract !== null;
+      partContract !== null || sketch !== null;
     if (!hasContent) return undefined;
 
     if (persistTimer.current) clearTimeout(persistTimer.current);
@@ -247,6 +252,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
         customMaterials,
         gearboxStudy,
         partContract: reconciled,
+        sketch,
       });
       setPersistStatus(prev => ({
         ...prev,
@@ -264,7 +270,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return () => {
       if (persistTimer.current) clearTimeout(persistTimer.current);
     };
-  }, [project, members, bodyParts, bodyJoints, customMaterials, gearboxStudy, partContract]);
+  }, [project, members, bodyParts, bodyJoints, customMaterials, gearboxStudy, partContract, sketch]);
 
   const clearSavedProject = useCallback(() => {
     clearPersistedProject();
@@ -340,9 +346,9 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
   );
 
   const exportProjectFile = useCallback(() => encodeProjectFile({
-    project, members, bodyParts, bodyJoints, parts: [], customMaterials, gearboxStudy,
+    project, members, bodyParts, bodyJoints, parts: [], customMaterials, gearboxStudy, sketch,
     partContract: partContract ? reconcileContractWithBodyShapes(partContract, bodyParts) : null,
-  }), [project, members, bodyParts, bodyJoints, customMaterials, gearboxStudy, partContract]);
+  }), [project, members, bodyParts, bodyJoints, customMaterials, gearboxStudy, partContract, sketch]);
 
   const invalidateStructuralResults = useCallback(() => {
     const revision = ++structuralRevision.current;
@@ -363,6 +369,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setBodyJoints(data.bodyJoints);
     setPartContract(data.partContract ?? contractFromSceneShapes(data.bodyParts));
     setCustomMaterials(data.customMaterials.length ? data.customMaterials : DEFAULT_MATERIALS);
+    setSketch(data.sketch ?? null);
     setFurnitureType(data.project?.furnitureType ?? 'ladder');
     setSelectedMemberId(null);
     setPendingSketchImport(null);
@@ -422,6 +429,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setMembers([]);
       setSelectedMemberId(null);
       setPartContract(null);
+      setSketch(null);
       setProject({
         projectName: name,
         hasFurniture: false,
@@ -761,6 +769,8 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
         pendingSketchImport,
         enqueueSketchImport,
         consumeSketchImport,
+        sketch,
+        setSketch,
       }}
     >
       {children}
