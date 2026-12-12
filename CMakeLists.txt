@@ -262,6 +262,7 @@ if(SZM_BUILD_FULL_DESKTOP)
     add_subdirectory(src/Core)
     add_subdirectory(src/Physics)
     add_subdirectory(src/Fluids)
+    add_subdirectory(src/Mechanical)
     add_subdirectory(src/Assembly)
     add_subdirectory(src/Thermal)
     add_subdirectory(src/Electrical)
@@ -319,6 +320,7 @@ else()
     add_subdirectory(src/Input)
     add_subdirectory(src/Data)
     add_subdirectory(src/Geometry)
+    add_subdirectory(src/Mechanical)
     add_subdirectory(src/Assembly)
     add_subdirectory(src/Knowledge)
     add_subdirectory(src/Materials)
@@ -478,6 +480,24 @@ if(BUILD_TESTING)
     add_test(NAME simulation_test COMMAND simulation_test)
 
     if(TARGET Eigen3::Eigen)
+        add_executable(test_mechanical_snap_joints tests/test_mechanical_snap_joints.cpp)
+        target_include_directories(test_mechanical_snap_joints PRIVATE
+            ${CMAKE_SOURCE_DIR}/src)
+        target_link_libraries(test_mechanical_snap_joints PRIVATE SZM_Mechanical_Port SZM_Assembly_Module Eigen3::Eigen)
+        add_test(NAME test_mechanical_snap_joints COMMAND test_mechanical_snap_joints)
+
+        add_executable(test_two_plate_joint tests/test_two_plate_joint.cpp)
+        target_include_directories(test_two_plate_joint PRIVATE
+            ${CMAKE_SOURCE_DIR}/src)
+        target_link_libraries(test_two_plate_joint PRIVATE SZM_Mechanical_Port SZM_Assembly_Module Eigen3::Eigen nlohmann_json::nlohmann_json)
+        add_test(NAME test_two_plate_joint COMMAND test_two_plate_joint)
+
+        add_executable(two_plate_joint_demo tools/two_plate_joint_demo.cpp)
+        target_include_directories(two_plate_joint_demo PRIVATE
+            ${CMAKE_SOURCE_DIR}/src)
+        target_link_libraries(two_plate_joint_demo PRIVATE
+            SZM_Mechanical_Port SZM_Assembly_Module Eigen3::Eigen nlohmann_json::nlohmann_json)
+
         add_executable(test_kinematic_solver_phase02 tests/test_kinematic_solver_phase02.cpp)
         target_include_directories(test_kinematic_solver_phase02 PRIVATE ${CMAKE_SOURCE_DIR}/src)
         target_link_libraries(test_kinematic_solver_phase02 PRIVATE SZM_Assembly_Module Eigen3::Eigen)

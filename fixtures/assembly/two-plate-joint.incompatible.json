@@ -1,0 +1,161 @@
+{
+  "basePlateId": "plate-A",
+  "dependencyOrder": [
+    "occ-plate-plate-A",
+    "occ-plate-plate-B"
+  ],
+  "diagnostics": [
+    "incompatible hardware: bolt (right) and nut (left) are opposite-handed"
+  ],
+  "hardware": {
+    "boltHand": "right",
+    "designation": "M8",
+    "headDiameterMm": 13.0,
+    "nutHand": "left",
+    "pitchMm": 1.25
+  },
+  "jointId": "joint-twoplate-31fbb47bab31",
+  "movingPlateId": "plate-B",
+  "occurrences": [
+    {
+      "occurrenceId": "occ-plate-plate-A",
+      "partId": "plate-A",
+      "pose": {
+        "positionMm": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "role": "plate",
+      "zMm": 6.0
+    },
+    {
+      "occurrenceId": "occ-plate-plate-B",
+      "partId": "plate-B",
+      "pose": {
+        "positionMm": [
+          30.0,
+          -20.0,
+          60.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.06975647374412529,
+          0.9975640502598243
+        ]
+      },
+      "role": "plate",
+      "zMm": 12.0
+    },
+    {
+      "occurrenceId": "occ-bolt-plate-A",
+      "partId": "plate-A",
+      "pose": {
+        "positionMm": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "role": "bolt",
+      "zMm": 0.0
+    },
+    {
+      "occurrenceId": "occ-washer-plate-A",
+      "partId": "plate-A",
+      "pose": {
+        "positionMm": [
+          0.0,
+          0.0,
+          0.5
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "role": "washer",
+      "zMm": 0.5
+    },
+    {
+      "occurrenceId": "occ-nut-plate-A",
+      "partId": "plate-A",
+      "pose": {
+        "positionMm": [
+          0.0,
+          0.0,
+          2.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "role": "nut",
+      "zMm": 2.0
+    }
+  ],
+  "placementToleranceMm": 0.05,
+  "plates": [
+    {
+      "heightMm": 60.0,
+      "holeDiameterMm": 9.0,
+      "plateId": "plate-A",
+      "pose": {
+        "positionMm": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "thicknessMm": 6.0,
+      "widthMm": 100.0
+    },
+    {
+      "heightMm": 60.0,
+      "holeDiameterMm": 9.0,
+      "plateId": "plate-B",
+      "pose": {
+        "positionMm": [
+          30.0,
+          -20.0,
+          60.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          0.06975647374412529,
+          0.9975640502598243
+        ]
+      },
+      "thicknessMm": 6.0,
+      "widthMm": 100.0
+    }
+  ],
+  "type": "two_plate_bolt",
+  "version": 1
+}
