@@ -7,6 +7,7 @@ import {
   encodeProjectFile,
   loadPersistedProject,
   persistProject,
+  restoreProjectFile,
 } from './projectPersistence';
 import type { SceneObject } from '../components/BodyDesign/InteractivePartEditor';
 
@@ -120,6 +121,17 @@ describe('projectPersistence', () => {
 });
 
 describe('PROJ-01 portable project round trip', () => {
+  it('preserves tagged lengths in files and recovery while keeping historical lengths untagged', () => {
+    const mm: SceneObject = { ...baseObject, id: 'mm', lengthUnit: 'mm' };
+    const m: SceneObject = { ...baseObject, id: 'm', lengthUnit: 'm' };
+    const raw = encodeProjectFile({ ...emptyInput, bodyParts: [mm, m, baseObject] });
+    expect(decodeProjectFile(raw).bodyParts.map(p => p.lengthUnit)).toEqual(['mm', 'm', undefined]);
+    restoreProjectFile(raw);
+    expect(loadPersistedProject().data?.bodyParts.map(p => p.lengthUnit)).toEqual(['mm', 'm', undefined]);
+    const invalid = raw.replace('"lengthUnit":"mm"', '"lengthUnit":"unrecognised"');
+    expect(() => decodeProjectFile(invalid)).toThrow(/bodyParts/);
+  });
+
   it('preserves IDs, SI dimensions, material, joints and the analytical box volume', () => {
     const size = { x: 0.2, y: 0.1, z: 0.05 };
     const geometry = new THREE.BoxGeometry(size.x, size.y, size.z);
