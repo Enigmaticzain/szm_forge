@@ -46,16 +46,26 @@ def test_invalid_density_rejected():
 
 
 def test_bom_unknown_and_separate_density_groups():
-    assembly = {'kind': 'assembly', 'items': [{'label': 'a', 'spec': BOX}, {'label': 'b', 'spec': BOX}]}
+    items = [{'label': 'light', 'spec': BOX}, {'label': 'dense', 'spec': BOX}]
+    assembly = {'kind': 'assembly', 'items': items}
     response = client.post('/cad/assembly-report', json={'spec': assembly})
     assert response.status_code == 200, response.text
     data = response.json()
     assert data['bom'][0]['density_status'] == 'unknown'
     assert data['bom'][0]['unit_mass_kg'] is None
     assert data['total']['mass_kg'] is None and not data['total']['mass_complete']
-    response = client.post('/cad/assembly-report', json={'spec': assembly, 'item_densities': [
-        {'index': 0, 'density_kg_m3': 1000}, {'index': 1, 'density_kg_m3': 9000}]})
-    assert response.status_code == 200, response.text
-    data = response.json()
-    assert sorted(row['unit_mass_kg'] for row in data['bom']) == pytest.approx([.001, .009])
-    assert data['total']['mass_kg'] == pytest.approx(.01)
+
+    density_by_label = [
+        {'label': 'light', 'density_kg_m3': 1000},
+        {'label': 'dense', 'density_kg_m3': 9000},
+    ]
+    # Order must not change per-part density assignment or the total BOM mass.
+    for ordered_items in (items, list(reversed(items))):
+        response = client.post('/cad/assembly-report', json={
+            'spec': {'kind': 'assembly', 'items': ordered_items},
+            'item_densities': density_by_label,
+        })
+        assert response.status_code == 200, response.text
+        data = response.json()
+        assert sorted(row['unit_mass_kg'] for row in data['bom']) == pytest.approx([.001, .009])
+        assert data['total']['mass_kg'] == pytest.approx(.01)
