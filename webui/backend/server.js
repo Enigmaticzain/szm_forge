@@ -20,6 +20,9 @@ const io = socketIo(server, {
 });
 
 const PORT = Number(process.env.PORT || 8000);
+// The backend controls a local CAD project; expose it to LAN clients only when
+// the operator explicitly chooses a host interface.
+const HOST = process.env.HOST || '127.0.0.1';
 const AI_SERVICE_URL = process.env.AI_SERVICE_URL || 'http://localhost:8001';
 const STARTED_AT = Date.now();
 
@@ -2749,8 +2752,8 @@ function stopJobWorker() {
 
 function startServer(port = PORT) {
   startJobWorker();
-  return server.listen(port, () => {
-    console.log(`SZM Forge backend listening on port ${port}`);
+  return server.listen(port, HOST, () => {
+    console.log(`SZM Forge backend listening on ${HOST}:${port}`);
     console.log(`WebSocket enabled on ws://localhost:${port}`);
   });
 }
