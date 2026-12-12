@@ -100,6 +100,62 @@ def thread_diameter_pitch(size: str) -> Tuple[float, float]:
     raise HTTPException(422, f"unknown thread size '{size}' (try 'M8', 'M10x1.25', '1/4-20')")
 
 
+def thread_base_designation(size: str) -> str:
+    """Head/table lookup key for a thread designation.
+
+    Metric fine designations (M8x1) share the coarse head of their nominal
+    diameter (M8); inch designations are used verbatim because the UNC and UNF
+    head tables are keyed by the full designation.
+    """
+    s = size.strip().upper()
+    if s.startswith("M"):
+        return re.split(r"[xX]", s)[0]
+    return s.replace(" ", "")
+
+
+# ASME B18.2.1 finished hex cap screws (inch series): thread designation ->
+# (s across flats mm, k head height mm). Basic (nominal) values from Table 1;
+# the same head geometry applies to UNC and UNF designations of one nominal
+# diameter. Shared by the builder and the catalogue so an advertised inch
+# hex-bolt designation always has a real head table entry.
+HEX_BOLT_HEAD_IMPERIAL = {
+    "1/4-20": (11.113, 4.140), "1/4-28": (11.113, 4.140),
+    "5/16-18": (12.700, 5.359), "5/16-24": (12.700, 5.359),
+    "3/8-16": (14.288, 6.172), "3/8-24": (14.288, 6.172),
+    "7/16-14": (15.875, 7.391), "7/16-20": (15.875, 7.391),
+    "1/2-13": (19.050, 8.204), "1/2-20": (19.050, 8.204),
+    "5/8-11": (23.813, 10.236), "5/8-18": (23.813, 10.236),
+    "3/4-10": (28.575, 12.268), "3/4-16": (28.575, 12.268),
+    "7/8-9": (33.338, 14.300), "1-8": (38.100, 15.926), "1-12": (38.100, 15.926),
+}
+# ASME B18.2.2 finished hex nuts (inch): designation -> (s across flats, m)
+HEX_NUT_IMPERIAL = {
+    "1/4-20": (11.113, 5.556), "1/4-28": (11.113, 5.556),
+    "5/16-18": (13.493, 6.985), "5/16-24": (13.493, 6.985),
+    "3/8-16": (15.875, 8.255), "3/8-24": (15.875, 8.255),
+    "7/16-14": (18.257, 9.525), "7/16-20": (18.257, 9.525),
+    "1/2-13": (19.050, 11.113), "1/2-20": (19.050, 11.113),
+    "5/8-11": (23.813, 13.492), "5/8-18": (23.813, 13.492),
+    "3/4-10": (28.575, 16.663), "3/4-16": (28.575, 16.663),
+}
+# ANSI/ASME B18.22.1 Type A plain washers (inch):
+# designation -> (d1 bore, d2 outer, s thickness) mm
+WASHER_B18_22_1 = {
+    "1/4-20": (7.14, 17.46, 1.65), "1/4-28": (7.14, 17.46, 1.65),
+    "5/16-18": (8.73, 20.64, 1.65), "5/16-24": (8.73, 20.64, 1.65),
+    "3/8-16": (10.31, 23.81, 2.06), "3/8-24": (10.31, 23.81, 2.06),
+    "7/16-14": (11.91, 26.99, 2.06), "7/16-20": (11.91, 26.99, 2.06),
+    "1/2-13": (13.49, 30.16, 2.77), "1/2-20": (13.49, 30.16, 2.77),
+    "5/8-11": (16.66, 34.93, 2.77), "5/8-18": (16.66, 34.93, 2.77),
+    "3/4-10": (20.64, 41.28, 3.68), "3/4-16": (20.64, 41.28, 3.68),
+}
+# ANSI/ASME B18.3 socket head cap screws, inch (basic): (dk, k, socket s) mm
+SHCS_IMPERIAL = {
+    "1/4-20": (9.525, 6.35, 4.763), "5/16-18": (11.113, 7.938, 5.556),
+    "3/8-16": (14.288, 9.525, 6.35), "7/16-14": (15.875, 11.113, 7.938),
+    "1/2-13": (19.050, 12.700, 9.525),
+}
+
 # ISO 4017 / DIN 933 hex bolt heads: size -> (s across flats, k head height)
 HEX_BOLT_HEAD = {
     "M3": (5.5, 2.4), "M4": (7.0, 2.8), "M5": (8.0, 3.5), "M6": (10.0, 4.0),
@@ -272,6 +328,26 @@ def _clean_poly(pts: List[Tuple[float, float]]) -> Polygon:
     return poly
 
 
+def _bore_hole(bore: float, rim_radius: float, what: str) -> Polygon:
+    """Circular bore for a rim of radius `rim_radius`, with an explicit refusal.
+
+    A bore that reaches the rim (tooling or a mistyped value) leaves no closed
+    cross-section; without this guard shapely silently returns a multipart
+    polygon and the failure surfaces later as 'extrude error: Vertices must be
+    (n,2)', which tells the operator nothing actionable.
+    """
+    if bore <= 0:
+        raise HTTPException(422, f"{what} bore must be > 0")
+    if rim_radius <= 0 or bore / 2.0 >= rim_radius:
+        raise HTTPException(
+            422,
+            f"{what} bore {bore:g} mm does not fit: it must be smaller than "
+            f"2 x the rim radius ({2 * rim_radius:g} mm); reduce the bore or "
+            "increase the module/teeth",
+        )
+    return Point(0, 0).buffer(bore / 2.0, resolution=48)
+
+
 def _extrude(poly: Polygon, height: float) -> trimesh.Trimesh:
     if height <= 0:
         raise HTTPException(422, "extrude height must be > 0")
@@ -409,8 +485,10 @@ def thread_solid(size: str, length: float, profile_kind: str = "iso",
                  clearance: float = 0.0) -> Tuple[trimesh.Trimesh, Dict[str, Any]]:
     """Threaded rod solid (core + ridge fused, ends trimmed flat)."""
     d, p = thread_diameter_pitch(size)
-    if length <= 0:
-        raise HTTPException(422, "thread length must be > 0")
+    # Primitive-level bound only: internal callers (nut taps, bolt thread
+    # sections) legitimately ask for threads shorter than a rod. The rod
+    # catalogue window is enforced on the API surface from the catalogue itself.
+    _check_length("thread", length, _THREAD_LENGTH_LIMIT_MM)
     solid = _thread_from_dp(d, p, length, profile_kind, left_hand, spt, clearance)
     _, r_maj_chk, r_min = _thread_profile(profile_kind, d + 2 * clearance, p)
     meta = {
@@ -420,6 +498,12 @@ def thread_solid(size: str, length: float, profile_kind: str = "iso",
     }
     del r_maj_chk
     return solid, meta
+
+
+def _check_length(what: str, length: float, window: Tuple[float, float]) -> None:
+    lo, hi = window
+    if not math.isfinite(length) or length < lo or length > hi:
+        raise HTTPException(422, f"{what} length must be {lo:g}..{hi:g} mm (got {length:g})")
 
 
 def _tensile_area(d: float, p: float) -> float:
@@ -442,14 +526,29 @@ def _partial_thread_len(d: float, length: float) -> float:
     return min(b, length - 2)
 
 
+def _hex_head_row(size: str) -> Tuple[float, float, str]:
+    """Resolve a bolt designation to (s across flats, k head height, standard)."""
+    key = thread_base_designation(size)
+    if key in HEX_BOLT_HEAD:
+        s, k = HEX_BOLT_HEAD[key]
+        return s, k, "ISO 4017 / DIN 933"
+    # callers pass exact imperial option strings, so look those up verbatim
+    imp = size.strip().upper().replace(" ", "")
+    if imp in HEX_BOLT_HEAD_IMPERIAL:
+        s, k = HEX_BOLT_HEAD_IMPERIAL[imp]
+        return s, k, "ASME B18.2.1"
+    raise HTTPException(
+        422,
+        f"no hex head table entry for '{size}': metric M3..M36 (ISO 4017) or inch "
+        f"{', '.join(sorted(HEX_BOLT_HEAD_IMPERIAL, key=_designation_sort_key))} "
+        "(ASME B18.2.1); use SHCS or a threaded rod for other threads",
+    )
+
+
 def build_hex_bolt(size: str, length: float, thread: str, prop_class: str) -> Tuple[trimesh.Trimesh, Dict]:
     d, p = thread_diameter_pitch(size)
-    if length < 8 or length > 400:
-        raise HTTPException(422, "bolt length must be 8..400 mm")
-    base_size = re.split(r"[xX]", size)[0].upper()
-    if base_size not in HEX_BOLT_HEAD:
-        raise HTTPException(422, f"hex head table covers M3..M36; '{size}' unsupported (use SHCS or threaded rod)")
-    s, k = HEX_BOLT_HEAD[base_size]
+    _check_length("bolt", length, HEX_BOLT_LENGTH_MM)
+    s, k, head_standard = _hex_head_row(size)
     head = _hex_prism(s, k, z0=length)
     _, r_maj, r_min = _thread_profile("iso", d, p)
     parts = [head]
@@ -484,42 +583,63 @@ def build_hex_bolt(size: str, length: float, thread: str, prop_class: str) -> Tu
         "As_mm2": round(As, 2),
         "proof_load_kN": round(proof * As / 1000.0, 1),
         "min_uts_load_kN": round(uts * As / 1000.0, 1),
-        "source": "ISO 4017/DIN 933 head, DIN 931 b, ISO 898-1 classes",
+        "head_standard": head_standard,
+        "source": f"{head_standard} head, DIN 931/ASME B18.2.1 thread length, ISO 898-1 / SAE J429 classes",
     }
     return mesh, meta
 
 
 def build_hex_nut(size: str) -> Tuple[trimesh.Trimesh, Dict]:
-    if size not in HEX_NUT:
-        raise HTTPException(422, f"nut table covers M3..M36; '{size}' unsupported")
-    s, m = HEX_NUT[size]
+    key = thread_base_designation(size)
+    imp = size.strip().upper().replace(" ", "")
+    if key in HEX_NUT:
+        s, m = HEX_NUT[key]
+        standard = "ISO 4032 / DIN 934 (typical values)"
+    elif imp in HEX_NUT_IMPERIAL:
+        s, m = HEX_NUT_IMPERIAL[imp]
+        standard = "ASME B18.2.2 finished hex nut"
+    else:
+        raise HTTPException(422, f"nut table covers metric M3..M36 and inch 1/4..3/4; '{size}' unsupported")
     d, p = thread_diameter_pitch(size)
     body = _hex_prism(s, m)
     tap, _ = thread_solid(size, m + 2 * p, clearance=0.08)
     tap.apply_translation([0, 0, -p])
     mesh = _cut(body, tap)
     meta = {"size": size, "s_mm": s, "m_mm": m, "pitch_mm": p,
-            "source": "ISO 4032 / DIN 934 (typical values)"}
+            "standard": standard, "source": standard}
     return mesh, meta
 
 
 def build_washer(size: str) -> Tuple[trimesh.Trimesh, Dict]:
-    if size not in WASHER_125A:
-        raise HTTPException(422, f"washer table covers M3..M36; '{size}' unsupported")
-    d1, d2, t = WASHER_125A[size]
+    key = thread_base_designation(size)
+    imp = size.strip().upper().replace(" ", "")
+    if key in WASHER_125A:
+        d1, d2, t = WASHER_125A[key]
+        standard = "DIN 125A"
+    elif imp in WASHER_B18_22_1:
+        d1, d2, t = WASHER_B18_22_1[imp]
+        standard = "ANSI/ASME B18.22.1 Type A"
+    else:
+        raise HTTPException(422, f"washer table covers metric M3..M36 and inch 1/4..3/4; '{size}' unsupported")
     mesh = trimesh.creation.annulus(r_min=d1 / 2.0, r_max=d2 / 2.0, height=t, sections=64)
     mesh.apply_translation([0, 0, t / 2.0])
     return mesh, {"size": size, "d1_mm": d1, "d2_mm": d2, "thickness_mm": t,
-                  "source": "DIN 125A"}
+                  "standard": standard, "source": standard}
 
 
 def build_shcs(size: str, length: float, thread: str) -> Tuple[trimesh.Trimesh, Dict]:
-    if size not in SHCS:
-        raise HTTPException(422, f"SHCS table covers M3..M24; '{size}' unsupported")
-    dk, k, s_sock = SHCS[size]
+    key = thread_base_designation(size)
+    imp = size.strip().upper().replace(" ", "")
+    if key in SHCS:
+        dk, k, s_sock = SHCS[key]
+        standard = "ISO 4762 / DIN 912"
+    elif imp in SHCS_IMPERIAL:
+        dk, k, s_sock = SHCS_IMPERIAL[imp]
+        standard = "ASME B18.3"
+    else:
+        raise HTTPException(422, f"SHCS table covers metric M3..M24 and inch 1/4..1/2; '{size}' unsupported")
     d, p = thread_diameter_pitch(size)
-    if length < 8 or length > 300:
-        raise HTTPException(422, "SHCS length must be 8..300 mm")
+    _check_length("SHCS", length, SHCS_LENGTH_MM)
     head = trimesh.creation.cylinder(radius=dk / 2.0, height=k, sections=64)
     head.apply_translation([0, 0, length + k / 2.0])
     socket = _hex_prism(s_sock, k * 0.55, z0=length + k * 0.5)
@@ -544,15 +664,19 @@ def build_shcs(size: str, length: float, thread: str) -> Tuple[trimesh.Trimesh, 
     mesh = _union([head, shank])
     meta = {"size": size, "length_mm": length, "dk_mm": dk, "k_mm": k,
             "socket_s_mm": s_sock, "thread": thread, "thread_len_mm": round(min(b, length), 1),
-            "source": "ISO 4762 / DIN 912"}
+            "standard": standard, "source": standard}
     return mesh, meta
 
 
+SET_SCREW_METRIC_SIZES = ("M3", "M4", "M5", "M6", "M8", "M10", "M12")
+SET_SCREW_IMPERIAL_SIZES = ("#8-32", "#10-24", "1/4-20", "5/16-18", "3/8-16", "1/2-13")
+
+
 def build_set_screw(size: str, length: float, point: str) -> Tuple[trimesh.Trimesh, Dict]:
-    if size not in ("M3", "M4", "M5", "M6", "M8", "M10", "M12"):
-        raise HTTPException(422, "set screws supported M3..M12")
-    if length < 5 or length > 100:
-        raise HTTPException(422, "set screw length 5..100 mm")
+    if thread_base_designation(size) not in SET_SCREW_METRIC_SIZES \
+            and size.strip().upper().replace(" ", "") not in SET_SCREW_IMPERIAL_SIZES:
+        raise HTTPException(422, "set screws supported metric M3..M12 and inch #8..1/2")
+    _check_length("set screw", length, SET_SCREW_LENGTH_MM)
     d, p = thread_diameter_pitch(size)
     # fully threaded rod IS the body
     mesh, _ = thread_solid(size, length)
@@ -647,7 +771,7 @@ def _gear_mesh(z: int, m: float, alpha_deg: float, face: float, bore: float,
                keyway: bool, backlash: float) -> trimesh.Trimesh:
     poly = gear_polygon(z, m, alpha_deg, backlash)
     if bore > 0:
-        hole = Point(0, 0).buffer(bore / 2.0, resolution=48)
+        hole = _bore_hole(bore, float(poly.bounds[2]), "gear")
         if keyway:
             b, h, t1 = key_for_shaft(bore)
             key_rect = Polygon([(-b / 2, 0), (b / 2, 0), (b / 2, bore / 2 + t1), (-b / 2, bore / 2 + t1)])
@@ -743,7 +867,7 @@ def build_sprocket(chain: str, teeth: int, thickness: float, bore: float):
             poly_pts.append((Ra * math.cos(t), Ra * math.sin(t)))
     poly = _clean_poly(poly_pts)
     if bore > 0:
-        poly = poly.difference(Point(0, 0).buffer(bore / 2.0, resolution=48))
+        poly = poly.difference(_bore_hole(bore, float(poly.bounds[2]), "sprocket"))
         if poly.geom_type == "MultiPolygon":
             poly = max(poly.geoms, key=lambda g2: g2.area)
     mesh = _extrude(poly, thickness)
@@ -1205,7 +1329,25 @@ def build_tslot(size: int, length: float, center_bore: float):
     if poly.geom_type == "MultiPolygon":
         poly = max(poly.geoms, key=lambda g: g.area)
     if center_bore > 0:
+        # the web between the four cavities is the wall a centre bore must fit
+        # inside; larger values cut the section into islands and used to fail
+        # later with "'MultiPolygon' object has no attribute 'exterior'".
+        web_clear = a / 2 - opening_d - cavity_d
+        max_bore = 2.0 * max(web_clear - 0.5, 0.0)
+        if center_bore > max_bore:
+            raise HTTPException(
+                422,
+                f"centre bore {center_bore:g} mm is too large for a {a:g} mm T-slot "
+                f"profile: keep it at or below {max_bore:g} mm",
+            )
         poly = poly.difference(Point(0, 0).buffer(center_bore / 2.0, resolution=32))
+        if poly.geom_type != "Polygon":
+            raise HTTPException(
+                422,
+                f"centre bore {center_bore:g} mm splits the {a:g} mm profile section",
+            )
+    if poly.is_empty or poly.geom_type != "Polygon":
+        raise HTTPException(422, "T-slot section is empty or multipart after boring")
     mesh = _extrude(poly, length)
     ext = list(poly.exterior.coords)
     if poly.interiors:
@@ -1383,13 +1525,103 @@ def build_standard(spec):
 # Catalog + presets for the frontend
 # ---------------------------------------------------------------------------
 
-_METRIC_SIZES = ["M3", "M4", "M5", "M6", "M8", "M10", "M12", "M14", "M16", "M18",
-                 "M20", "M22", "M24", "M27", "M30", "M33", "M36"]
+# ---------------------------------------------------------------------------
+# Catalogue option sets — generated from the same schema the builders read.
+#
+# Advertised designations are no longer hand-maintained lists: each family's
+# selectable options are derived from its dimension table (union of the
+# designation keys), so a table row and a catalogue option cannot drift apart.
+# The generator is memoised once per process and re-exported through
+# /cad/standard-parts and /cad/catalog-options (see main.py).
+# ---------------------------------------------------------------------------
+
+_METRIC_SIZES = [f"M{k}" for k in (3, 4, 5, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 27, 30, 33, 36)]
+
 _THREAD_SIZES = _METRIC_SIZES + ["M8x1", "M10x1.25", "M12x1.5", "M12x1.25", "M16x1.5",
                                  "M20x1.5", "M24x2", "M30x2", "M36x2",
                                  "1/4-20", "5/16-18", "3/8-16", "7/16-14", "1/2-13",
                                  "5/8-11", "3/4-10", "1-8", "1/4-28", "3/8-24",
                                  "1/2-20", "5/8-18", "3/4-16", "1-12"]
+
+
+def _thread_sort_key(designation: str) -> Tuple[int, float, int, float]:
+    """Order thread designations metric first, then by diameter, then pitch."""
+    s = designation.strip().upper()
+    m = re.fullmatch(r"M(\d+(?:\.\d+)?)(?:X(\d+(?:\.\d+)?))?", s)
+    if m:
+        return (0, float(m.group(1)), 0, -float(m.group(2) or 0.0))
+    d, p = thread_diameter_pitch(designation)
+    return (1, d, 1 if "-" in s and not s.startswith("#") else 0, p)
+
+
+def _designation_sort_key(designation: str) -> Tuple:
+    try:
+        return _thread_sort_key(designation)
+    except HTTPException:  # pragma: no cover - defensive for non-thread tables
+        return (2, 0.0, 0, 0.0)
+
+
+def _thread_sizes_for(table: Dict[str, Any]) -> List[str]:
+    """Designations a threaded family can actually build, ordered consistently.
+
+    The keys of the table are the contract: the builder raises for anything
+    outside them, so every returned option is buildable by construction.
+    """
+    out: List[str] = []
+    seen = set()
+    for key in table:
+        k = thread_base_designation(key)
+        if k in seen:
+            continue
+        seen.add(k)
+        out.append(key)
+    # a thread designation is only advertised if it also resolves to a pitch
+    ok: List[str] = []
+    for cand in out:
+        try:
+            thread_diameter_pitch(cand)
+        except HTTPException:
+            continue
+        ok.append(cand)
+    return sorted(ok, key=_designation_sort_key)
+
+
+def hex_bolt_size_options() -> List[str]:
+    """Hex-bolt designations with a real head table (metric and inch)."""
+    return _thread_sizes_for({**HEX_BOLT_HEAD, **HEX_BOLT_HEAD_IMPERIAL})
+
+
+def hex_nut_size_options() -> List[str]:
+    return _thread_sizes_for({**HEX_NUT, **HEX_NUT_IMPERIAL})
+
+
+def washer_size_options() -> List[str]:
+    return _thread_sizes_for({**WASHER_125A, **WASHER_B18_22_1})
+
+
+def shcs_size_options() -> List[str]:
+    return _thread_sizes_for({**SHCS, **SHCS_IMPERIAL})
+
+
+def set_screw_size_options() -> List[str]:
+    return _thread_sizes_for({k: True for k in SET_SCREW_METRIC_SIZES
+                              + SET_SCREW_IMPERIAL_SIZES})
+
+
+def threaded_rod_size_options() -> List[str]:
+    """Every resolvable thread designation — threaded rod has no head table."""
+    return _thread_sizes_for({**METRIC_PITCH, **FINE_PITCH, **IMPERIAL_THREAD})
+
+
+# Length windows are part of the same contract: the UI slider and the builder
+# validation both read these, so an advertised range cannot exceed the builder.
+_THREADED_ROD_LENGTH_MM = (5.0, 400.0)
+# Hard primitive bound for thread_solid; the rod window above is the narrower
+# catalogue promise validated on the API surface.
+_THREAD_LENGTH_LIMIT_MM = (0.1, 600.0)
+HEX_BOLT_LENGTH_MM = (8.0, 400.0)
+SHCS_LENGTH_MM = (8.0, 300.0)
+SET_SCREW_LENGTH_MM = (5.0, 100.0)
 
 def _n(key, label, default, mn, mx, step, unit="mm"):
     return {"key": key, "label": label, "type": "number", "default": default,
@@ -1417,36 +1649,36 @@ CATALOG: Dict[str, List[Dict[str, Any]]] = {
         {"part": "hex_bolt", "spec_kind": "fastener", "label": "Hex bolt (partial/full thread)",
          "source": "ISO 4017 / DIN 933 head · DIN 931 thread len · ISO 898-1 class",
          "params": [
-             _s("size", "Thread size", _THREAD_SIZES, "M8"),
-             _n("length", "Under-head length", 40, 8, 400, 5),
+             _s("size", "Thread size", hex_bolt_size_options(), "M8"),
+             _n("length", "Under-head length", 40, *HEX_BOLT_LENGTH_MM, 5),
              _s("thread", "Thread coverage", ["full", "partial", "none"], "partial"),
              _s("prop_class", "Property class", list(BOLT_CLASS), "8.8"),
          ]},
         {"part": "hex_nut", "spec_kind": "fastener", "label": "Hex nut (tapped)",
          "source": "ISO 4032 / DIN 934",
-         "params": [_s("size", "Thread size", _METRIC_SIZES, "M8")]},
+         "params": [_s("size", "Thread size", hex_nut_size_options(), "M8")]},
         {"part": "washer", "spec_kind": "fastener", "label": "Flat washer",
-         "source": "DIN 125A",
-         "params": [_s("size", "Thread size", _METRIC_SIZES, "M8")]},
+         "source": "DIN 125A (metric) · ASME B18.22.1 (inch)",
+         "params": [_s("size", "Thread size", washer_size_options(), "M8")]},
         {"part": "shcs", "spec_kind": "fastener", "label": "Socket head cap screw",
          "source": "ISO 4762 / DIN 912",
          "params": [
-             _s("size", "Thread size", list(SHCS), "M8"),
-             _n("length", "Under-head length", 30, 8, 300, 5),
+             _s("size", "Thread size", shcs_size_options(), "M8"),
+             _n("length", "Under-head length", 30, *SHCS_LENGTH_MM, 5),
              _s("thread", "Thread coverage", ["full", "partial", "none"], "partial"),
          ]},
         {"part": "set_screw", "spec_kind": "fastener", "label": "Set screw (grub)",
          "source": "DIN 913/914",
          "params": [
-             _s("size", "Thread size", ["M3", "M4", "M5", "M6", "M8", "M10", "M12"], "M6"),
-             _n("length", "Length", 10, 5, 100, 1),
+             _s("size", "Thread size", set_screw_size_options(), "M6"),
+             _n("length", "Length", 10, *SET_SCREW_LENGTH_MM, 1),
              _s("point", "Point", ["cone", "cup", "dog", "flat"], "cone"),
          ]},
         {"part": "threaded_rod", "spec_kind": "thread", "label": "Threaded rod / stud",
          "source": "ISO 261 · real helical thread mesh",
          "params": [
-             _s("size", "Thread size", _THREAD_SIZES, "M8"),
-             _n("length", "Length", 60, 5, 400, 5),
+             _s("size", "Thread size", threaded_rod_size_options(), "M8"),
+             _n("length", "Length", 60, *_THREADED_ROD_LENGTH_MM, 5),
              _s("profile", "Thread form", ["iso", "trapezoidal", "acme"], "iso"),
              _b("left_hand", "Left-hand", False),
          ]},
@@ -1630,4 +1862,42 @@ SOURCES = [
     "AGMA 2001 / ISO 21771 (involute gears)", "ISO 606 (roller chain)",
     "HTD/T/AT/XL/L/H belt courses", "EN 10034 (IPE)", "EN 10056 (HEA/HEB/UPN/L)",
     "EN 10219/10210/10220 (RHS/SHS/CHS)", "ISO 2904 (trapezoidal lead screws)",
+    "ASME B18.2.1 (inch hex cap screws)", "ASME B18.2.2 (inch hex nuts)",
+    "ANSI/ASME B18.22.1 (inch type A washers)", "ASME B18.3 (inch socket head cap screws)",
 ]
+
+
+# ---------------------------------------------------------------------------
+# Machine-readable catalogue option sets
+#
+# Consumers that cannot render the full UI schema (contract tests, scripting,
+# acceptance fixtures, the workbench's pre-flight check) read these directly.
+# Every list here is produced by the same generator the CATALOG uses, so the
+# endpoint and the human-facing select cannot disagree.
+# ---------------------------------------------------------------------------
+
+_CATALOG_OPTION_SETS: Dict[str, Any] = {
+    "fastener.hex_bolt.size": hex_bolt_size_options,
+    "fastener.hex_nut.size": hex_nut_size_options,
+    "fastener.washer.size": washer_size_options,
+    "fastener.shcs.size": shcs_size_options,
+    "fastener.set_screw.size": set_screw_size_options,
+    "fastener.threaded_rod.size": threaded_rod_size_options,
+}
+
+_CATALOG_RANGES: Dict[str, Tuple[float, float]] = {
+    "fastener.hex_bolt.length": HEX_BOLT_LENGTH_MM,
+    "fastener.shcs.length": SHCS_LENGTH_MM,
+    "fastener.set_screw.length": SET_SCREW_LENGTH_MM,
+    "fastener.threaded_rod.length": _THREADED_ROD_LENGTH_MM,
+}
+
+
+def catalog_option_sets() -> Dict[str, List[str]]:
+    """Generated option lists, keyed '<category>.<part>.<param>'."""
+    return {key: list(fn()) for key, fn in _CATALOG_OPTION_SETS.items()}
+
+
+def catalog_parameter_ranges() -> Dict[str, Dict[str, float]]:
+    """Builder-backed numeric windows, keyed '<category>.<part>.<param>'."""
+    return {key: {"min": lo, "max": hi} for key, (lo, hi) in _CATALOG_RANGES.items()}

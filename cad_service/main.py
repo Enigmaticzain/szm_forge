@@ -17,6 +17,7 @@ Run:  .venv/bin/uvicorn cad_service.main:app --host 0.0.0.0 --port 8010
 
 from __future__ import annotations
 
+import difflib
 import hashlib
 import io
 import json
@@ -25,7 +26,7 @@ import os
 import threading
 from collections import OrderedDict
 from pathlib import Path
-from typing import Annotated, Any, Dict, List, Literal, Optional, Union
+from typing import Annotated, Any, Dict, List, Literal, Optional, Tuple, Union
 
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
@@ -192,12 +193,14 @@ try:  # package context (uvicorn cad_service.main:app)
         ThreadSpec, FastenerSpec, GearSpec, GearPairSpec, SprocketSpec,
         PulleySpec, ShaftSpec, SpringSpec, BearingSpec, ProfileSpec, TSlotSpec,
         STANDARD_SPEC_KINDS, build_standard, CATALOG, SOURCES, _presets,
+        catalog_option_sets, catalog_parameter_ranges,
     )
 except ImportError:  # flat context (uvicorn main:app inside cad_service/)
     from standard_parts import (  # type: ignore[no-redef]
         ThreadSpec, FastenerSpec, GearSpec, GearPairSpec, SprocketSpec,
         PulleySpec, ShaftSpec, SpringSpec, BearingSpec, ProfileSpec, TSlotSpec,
         STANDARD_SPEC_KINDS, build_standard, CATALOG, SOURCES, _presets,
+        catalog_option_sets, catalog_parameter_ranges,
     )
 
 
@@ -643,6 +646,82 @@ def health():
 # Standard-parts library routes
 # ---------------------------------------------------------------------------
 
+def _parameter_hints(entry: Dict[str, Any], params: Dict[str, Any],
+                     include_all: bool = False) -> List[Dict[str, Any]]:
+    """Turn a rejected value into the closest advertised option and a next step.
+
+    Returns one record per rejected parameter: what was asked for, whether it
+    was advertised, and the nearest options the caller can retry with.
+    """
+    hints: List[Dict[str, Any]] = []
+    for prm in entry["params"]:
+        key = prm["key"]
+        if key not in params and not include_all:
+            continue
+        value = params.get(key)
+        if prm["type"] == "select":
+            offered = [o["value"] for o in prm["options"]]
+            if value in offered:
+                continue
+            # character-level similarity is enough for short designations;
+            # below this ratio the "did you mean" line would be noise
+            ranked = sorted(((o, _similarity(str(value), o)) for o in offered),
+                            key=lambda pair: -pair[1])
+            scored = [o for o, score in ranked if score >= 0.5][:5]
+            hints.append({
+                "parameter": key,
+                "requested": value,
+                "advertised": False,
+                "kind": "not_offered",
+                "message": (
+                    f"'{value}' is not an offered {prm['label'].lower()} for "
+                    f"{entry['part']}; offered values include {', '.join(offered[:6])}"
+                    f"{' ...' if len(offered) > 6 else ''}."
+                    + (f" Did you mean {', '.join(scored[:3])}?" if scored else "")
+                ),
+                "suggested": scored,
+                "offered": offered,
+            })
+        elif prm["type"] == "number" and value is not None:
+            try:
+                numeric = float(value)
+            except (TypeError, ValueError):
+                hints.append({
+                    "parameter": key, "requested": value, "advertised": False,
+                    "kind": "not_a_number",
+                    "message": f"{prm['label']} must be a number (got '{value}')",
+                })
+                continue
+            lo, hi = float(prm["min"]), float(prm["max"])
+            if lo <= numeric <= hi:
+                continue
+            clamped = min(max(numeric, lo), hi)
+            hints.append({
+                "parameter": key,
+                "requested": numeric,
+                "advertised": False,
+                "kind": "out_of_range",
+                "message": (
+                    f"{prm['label']} must be {lo:g}..{hi:g} {prm.get('unit') or ''}".rstrip()
+                    + f"; {numeric:g} is outside the builder range — try {clamped:g}"
+                ),
+                "suggested": clamped,
+                "min": lo,
+                "max": hi,
+            })
+    return hints
+
+
+def _similarity(a: str, b: str) -> float:
+    """Normalised similarity for short designations (0..1), stdlib difflib."""
+    a, b = a.strip().upper(), b.strip().upper()
+    if not a or not b:
+        return 0.0
+    if a == b:
+        return 1.0
+    return difflib.SequenceMatcher(None, a, b).ratio()
+
+
 _PART_INDEX: Dict[str, Dict[str, Any]] = {
     entry["part"]: entry for entries in CATALOG.values() for entry in entries
 }
@@ -654,10 +733,121 @@ _SPEC_CLASS_BY_KIND = {
 }
 
 
+def _catalog_part(category: str, entry: Dict[str, Any]) -> Dict[str, Any]:
+    """One catalog entry plus the builder contract behind its select options."""
+    out = dict(entry)
+    generated: Dict[str, Dict[str, Any]] = {}
+    widths: Dict[str, Tuple[float, float]] = {}
+    for prm in entry["params"]:
+        key = f"{category}.{entry['part']}.{prm['key']}"
+        if prm["type"] == "select":
+            width = {o["value"]: len(str(o["value"])) for o in prm["options"]}
+            longest = max(width.values()) if width else 0
+            generated[prm["key"]] = {
+                "count": len(prm["options"]),
+                "source": "dimension table (builder-backed)",
+                # the longest designation is the one a summary string truncates
+                "longest_option": max(width, key=width.get) if width else None,
+                "longest_option_chars": longest,
+            }
+        elif prm["type"] == "number" and prm["key"] == "length":
+            widths[prm["key"]] = (float(prm["min"]), float(prm["max"]))
+    if generated:
+        out["option_sets"] = generated
+    if widths:
+        out["length_window_mm"] = {" ".join(k for k in widths):
+                                   [widths[k][0], widths[k][1]] for k in widths}
+    return out
+
+
 @app.get("/cad/standard-parts")
 def standard_parts_catalog():
-    """Schema-driven catalog (categories → parts → params) + machine presets."""
-    return {"catalog": CATALOG, "presets": _presets(), "sources": SOURCES}
+    """Schema-driven catalog (categories → parts → params) + machine presets.
+
+    Every select option is generated from the same dimension table the builder
+    reads, so an advertised combination is buildable by construction.
+    """
+    catalog = {
+        category: [_catalog_part(category, entry) for entry in entries]
+        for category, entries in CATALOG.items()
+    }
+    return {
+        "catalog": catalog,
+        "presets": _presets(),
+        "sources": SOURCES,
+        "option_sets": catalog_option_sets(),
+        "parameter_ranges": catalog_parameter_ranges(),
+        "contract": {
+            "generated_from": "cad_service/standard_parts.py dimension tables",
+            "guarantee": "each advertised select option builds through POST /cad/standard-part",
+            "verify": "GET /cad/catalog-contract",
+        },
+    }
+
+
+@app.get("/cad/catalog-options")
+def catalog_options():
+    """Generated, builder-backed option sets and numeric windows only."""
+    return {
+        "option_sets": catalog_option_sets(),
+        "parameter_ranges": catalog_parameter_ranges(),
+        "sources": SOURCES,
+    }
+
+
+_CATALOG_CONTRACT_CACHE: Dict[str, Any] = {}
+
+
+@app.get("/cad/catalog-contract")
+def catalog_contract():
+    """Build every advertised select combination and report the matrix.
+
+    This is the catalogue-to-build contract as an endpoint: one row per
+    (part, parameter, option) with the builder's verdict. Results are cached
+    because a full sweep builds a few hundred meshes.
+    """
+    if _CATALOG_CONTRACT_CACHE:
+        return _CATALOG_CONTRACT_CACHE
+    rows: List[Dict[str, Any]] = []
+    checked = 0
+    failed: List[Dict[str, Any]] = []
+    for category, entries in CATALOG.items():
+        for entry in entries:
+            base = {prm["key"]: prm["default"] for prm in entry["params"]}
+            for prm in entry["params"]:
+                if prm["type"] != "select":
+                    continue
+                for opt in prm["options"]:
+                    params = dict(base)
+                    params[prm["key"]] = opt["value"]
+                    checked += 1
+                    try:
+                        cls = _SPEC_CLASS_BY_KIND[entry["spec_kind"]]
+                        spec = (cls(kind=entry["spec_kind"], part=entry["part"], **params)
+                                if entry["spec_kind"] == "fastener"
+                                else cls(kind=entry["spec_kind"], **params))
+                        mesh, _ = build_standard(spec)
+                        ok = mesh is not None and len(mesh.faces) > 0
+                        detail = ""
+                    except Exception as exc:  # noqa: BLE001
+                        ok = False
+                        detail = f"{type(exc).__name__}: {exc}"
+                    rows.append({"category": category, "part": entry["part"],
+                                 "param": prm["key"], "value": opt["value"],
+                                 "builds": ok, "detail": detail})
+                    if not ok:
+                        failed.append(rows[-1])
+    result = {
+        "status": "pass" if not failed else "fail",
+        "combinations_checked": checked,
+        "failures": len(failed),
+        "failed": failed,
+        "matrix": rows,
+        "note": "each option is combined with the part's default values for all other "
+                "parameters; thread-head families also fix the length to the default",
+    }
+    _CATALOG_CONTRACT_CACHE.update(result)
+    return result
 
 
 @app.post("/cad/standard-part")
@@ -672,18 +862,48 @@ def standard_part_build(req: StandardPartRequest):
     if cls is None:
         raise HTTPException(500, f"no spec class for kind '{kind}'")
     allowed = {p["key"] for p in entry["params"]}
+    ignored = sorted(k for k in req.params if k not in allowed)
     params = {k: v for k, v in req.params.items() if k in allowed}
+    hints = _parameter_hints(entry, params)
+    if hints:
+        code = ("invalid_parameters" if any(h["kind"] == "not_a_number" for h in hints)
+                else "unsupported_option")
+        raise HTTPException(422, {
+            "error": code,
+            "message": hints[0]["message"],
+            "part": req.part,
+            "hints": hints,
+        })
     try:
         spec = cls(kind=kind, part=req.part if kind == "fastener" else None, **params) \
             if kind == "fastener" else cls(kind=kind, **params)
     except Exception as exc:  # noqa: BLE001
-        raise HTTPException(422, f"invalid parameters: {exc}") from exc
+        raise HTTPException(422, {
+            "error": "invalid_parameters",
+            "message": f"invalid parameters: {exc}",
+            "part": req.part,
+            "hints": _parameter_hints(entry, params, include_all=True),
+        }) from exc
     try:
         mesh, computed = build_standard(spec)
-    except HTTPException:
+    except HTTPException as exc:
+        # Rewrite a bare string detail into the actionable envelope, keeping the
+        # original status code so existing clients still see 422.
+        if isinstance(exc.detail, str):
+            raise HTTPException(exc.status_code, {
+                "error": "unbuildable_combination",
+                "message": exc.detail,
+                "part": req.part,
+                "params": {k: v for k, v in params.items()},
+                "hints": _parameter_hints(entry, params, include_all=True),
+            }) from exc
         raise
     except Exception as exc:  # noqa: BLE001
-        raise HTTPException(422, f"build failed: {type(exc).__name__}: {exc}") from exc
+        raise HTTPException(422, {
+            "error": "build_failed",
+            "message": f"build failed: {type(exc).__name__}: {exc}",
+            "part": req.part,
+        }) from exc
     lo, hi = mesh.bounds
     return {
         "status": "success",

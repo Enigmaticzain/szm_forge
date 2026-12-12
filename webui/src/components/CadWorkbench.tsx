@@ -27,24 +27,16 @@ const KINDS: { id: Kind; label: string }[] = [
 ];
 
 // ---- standard-parts catalog types (mirror of /api/cad/standard-parts) ------
-interface CatParam {
-  key: string;
-  label: string;
-  type: 'number' | 'select' | 'bool';
-  default?: unknown;
-  min?: number;
-  max?: number;
-  step?: number;
-  unit?: string;
-  options?: { value: string; label: string }[];
-}
-interface CatPart {
-  part: string;
-  spec_kind: string;
-  label: string;
-  source: string;
-  params: CatParam[];
-}
+// The catalogue-to-build guard lives in standardPartsCatalog.ts so it can be
+// unit-tested with node --test (see standardPartsCatalog.test.mjs).
+import {
+  blockedReason,
+  defaultParamsFor,
+  describeLibError,
+  optionStatus,
+  type CatParam,
+  type CatPart,
+} from './standardPartsCatalog.ts';
 interface LibPreset {
   label: string;
   note?: string;
@@ -120,12 +112,6 @@ function parsePoints(text: string): number[][] {
     .filter(Boolean)
     .map(s => s.split(',').map(Number))
     .filter(p => p.length >= 2 && p.every(n => Number.isFinite(n)));
-}
-
-function defaultParamsFor(p: CatPart): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const pm of p.params) out[pm.key] = pm.default ?? '';
-  return out;
 }
 
 function fmtVal(v: unknown): string {
@@ -491,23 +477,40 @@ export default function CadWorkbench() {
   const libParts: CatPart[] = lib && libCat ? (lib.catalog[libCat] ?? []) : [];
   const libCurrent: CatPart | undefined = libParts.find(p => p.part === libPart);
 
+  // Pre-flight mirror of the service contract: a stale or hand-entered value
+  // keeps its row visible, is marked unavailable, and explains why Insert is
+  // disabled. See standardPartsCatalog.ts for the tested rules.
+  const libRows = (pm: CatParam) => optionStatus(pm, libParams[pm.key]);
+  const libBlocked = blockedReason(libCurrent, libParams);
+
   useEffect(() => {
     if (libCurrent) setLibParams(defaultParamsFor(libCurrent));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [libPart]);
+
+  /**
+   * Pre-flight mirror of the service contract: the catalogue only advertises
+   * options the builders accept, so a valid form should never reach a 422.
+   * When it does, this surfaces the rejected parameter (and the nearest
+   * supported value) instead of a generic failure line.
+   */
+  async function postStandardPart(part: string, params: Record<string, unknown>) {
+    const res = await fetch('/api/cad/standard-part', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ part, params }),
+    });
+    const j = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(describeLibError(res.status, j));
+    return j;
+  }
 
   async function insertStandardPart() {
     if (!libCurrent) return;
     setLibBusy(true);
     setLibErr(null);
     try {
-      const res = await fetch('/api/cad/standard-part', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ part: libCurrent.part, params: libParams }),
-      });
-      const j = await res.json().catch(() => null);
-      if (!res.ok) throw new Error(j?.detail ? JSON.stringify(j.detail).slice(0, 220) : `HTTP ${res.status}`);
+      const j = await postStandardPart(libCurrent.part, libParams);
       setLibSpec(j.spec as Record<string, unknown>);
       setLibComputed((j.computed ?? null) as Record<string, unknown> | null);
       setPartName(j.spec?.part ? `${j.spec.part}-${j.spec.size ?? ''}` : libCurrent.part);
@@ -531,13 +534,7 @@ export default function CadWorkbench() {
         setLibSpec(pre.spec);
         setLibComputed(null);
       } else {
-        const res = await fetch('/api/cad/standard-part', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ part, params: pre.spec }),
-        });
-        const j = await res.json().catch(() => null);
-        if (!res.ok) throw new Error(j?.detail ? JSON.stringify(j.detail).slice(0, 220) : `HTTP ${res.status}`);
+        const j = await postStandardPart(String(part), pre.spec as Record<string, unknown>);
         setLibSpec(j.spec as Record<string, unknown>);
         setLibComputed((j.computed ?? null) as Record<string, unknown> | null);
       }
@@ -1127,16 +1124,30 @@ export default function CadWorkbench() {
                           )}
                           {pm.type === 'select' && (
                             <>
-                              <label className={label}>{pm.label}</label>
+                              <label className={label}>
+                                {pm.label}
+                                {libCurrent?.option_sets?.[pm.key]?.count ? (
+                                  <span className="ml-1 normal-case text-slate-500">
+                                    ({libCurrent.option_sets[pm.key].count} buildable)
+                                  </span>
+                                ) : null}
+                              </label>
                               <select
                                 className={field}
                                 value={String(libParams[pm.key] ?? '')}
                                 onChange={e => setLibParams(prev => ({ ...prev, [pm.key]: e.target.value }))}
                               >
-                                {(pm.options ?? []).map(o => (
-                                  <option key={o.value} value={o.value}>{o.label}</option>
+                                {libRows(pm).map(o => (
+                                  <option key={o.value} value={o.value} disabled={!o.supported}>
+                                    {o.label}{o.supported ? '' : ' — not buildable (choose another)'}
+                                  </option>
                                 ))}
                               </select>
+                              {!libRows(pm).every(o => o.supported) && (
+                                <div className="text-[10px] text-amber-300">
+                                  current value is not offered by the builder
+                                </div>
+                              )}
                             </>
                           )}
                           {pm.type === 'bool' && (
@@ -1156,12 +1167,26 @@ export default function CadWorkbench() {
                   <div className="flex gap-2">
                     <button
                       onClick={insertStandardPart}
-                      disabled={libBusy}
+                      disabled={libBusy || Boolean(libBlocked)}
+                      title={libBlocked ?? 'Build and insert the selected standard part'}
                       className="flex-1 rounded bg-amber-500/80 px-2 py-1.5 text-[12px] font-semibold text-slate-900 hover:bg-amber-400 disabled:opacity-40"
                     >
                       {libBusy ? '…' : 'Insert standard part'}
                     </button>
                   </div>
+                  {libBlocked && libCurrent && (
+                    <div className="rounded border border-amber-400/40 bg-amber-500/10 px-2 py-1 text-[10px] text-amber-200">
+                      {libBlocked}
+                      {libCurrent.params.some(pm => pm.type === 'select') && (
+                        <button
+                          className="ml-2 underline decoration-dotted"
+                          onClick={() => setLibParams(defaultParamsFor(libCurrent))}
+                        >
+                          reset to buildable defaults
+                        </button>
+                      )}
+                    </div>
+                  )}
                   {libPresets && (
                     <div>
                       <div className={label}>Assembly presets</div>
@@ -1185,7 +1210,19 @@ export default function CadWorkbench() {
                       <span>source: {(libCurrent.source || '—')}</span>
                     ) : null}
                   </div>
-                  {libErr && <div className="text-[10px] text-rose-400">{libErr}</div>}
+                  {libErr && (
+                    <div className="flex items-start gap-2 rounded border border-rose-400/40 bg-rose-500/10 px-2 py-1 text-[10px] text-rose-300">
+                      <span className="flex-1">{libErr}</span>
+                      {libCurrent && (
+                        <button
+                          className="shrink-0 underline decoration-dotted"
+                          onClick={() => { setLibErr(null); setLibParams(defaultParamsFor(libCurrent)); }}
+                        >
+                          reset parameters
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </>
               ) : (
                 <div className="text-[11px] text-slate-500">
