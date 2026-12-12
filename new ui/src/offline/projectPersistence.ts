@@ -322,15 +322,11 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
   validateRows(payload.bodyJoints, 'bodyJoints', row =>
     hasFields(row, ['id', 'partAId', 'partBId', 'type'], ['size'])
     && hasFields(row.position, [], coordinates), true);
-  const bodyPartIds = new Set((payload.bodyParts as Array<{ id: string }>).map(part => part.id));
-  for (const joint of payload.bodyJoints as Array<{ id: string; partAId: string; partBId: string }>) {
-    for (const endpoint of ['partAId', 'partBId'] as const) {
-      const partId = joint[endpoint];
-      if (!bodyPartIds.has(partId)) {
-        throw new Error(`Joint "${joint.id}" references missing part "${partId}" at ${endpoint}.`);
-      }
-    }
-  }
+  const danglingJoint = findDanglingJointEndpoint(
+    payload.bodyParts as Array<{ id: string }>,
+    payload.bodyJoints as Array<{ id: string; partAId: string; partBId: string }>,
+  );
+  if (danglingJoint) throw new Error(danglingJoint);
   validateRows(payload.parts, 'parts', row =>
     hasFields(row, ['name', 'status'], ['stress_MPa', 'yield_MPa', 'stressRatio'])
     && (row.force_N === undefined || Number.isFinite(row.force_N))
@@ -354,7 +350,30 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
   return { data: { ...validated, bodyParts }, warnings };
 }
 
+/**
+ * Return a message for the first joint whose endpoint names a part that is not
+ * in the project, or null when every joint is anchored. Shared by load, save
+ * and export so an impossible joint can neither enter nor leave a project file.
+ */
+export function findDanglingJointEndpoint(
+  bodyParts: ReadonlyArray<{ id: string }>,
+  bodyJoints: ReadonlyArray<{ id: string; partAId: string; partBId: string }>,
+): string | null {
+  const bodyPartIds = new Set(bodyParts.map(part => part.id));
+  for (const joint of bodyJoints) {
+    for (const endpoint of ['partAId', 'partBId'] as const) {
+      const partId = joint[endpoint];
+      if (!bodyPartIds.has(partId)) {
+        return `Joint "${joint.id}" references missing part "${partId}" at ${endpoint}.`;
+      }
+    }
+  }
+  return null;
+}
+
 export function encodeProjectFile(input: PersistInput): string {
+  const danglingJoint = findDanglingJointEndpoint(input.bodyParts, input.bodyJoints);
+  if (danglingJoint) throw new Error(danglingJoint);
   const { payload, droppedGeometry } = buildPayload(input, false);
   if (droppedGeometry.length) throw new Error(`Could not save geometry for: ${droppedGeometry.join(', ')}.`);
   const raw = JSON.stringify(payload);
@@ -384,6 +403,11 @@ export function restoreProjectFile(raw: string): NonNullable<LoadResult['data']>
 export function persistProject(input: PersistInput): PersistResult {
   if (typeof localStorage === 'undefined') {
     return { ok: false, droppedGeometry: [], error: 'localStorage unavailable in this environment' };
+  }
+  const danglingJoint = findDanglingJointEndpoint(input.bodyParts, input.bodyJoints);
+  if (danglingJoint) {
+    // Refuse before touching storage so the last good snapshot is preserved.
+    return { ok: false, droppedGeometry: [], error: danglingJoint };
   }
   if (input.partContract != null) {
     // Fail honestly before touching storage: an invalid or future part

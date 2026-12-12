@@ -5,6 +5,7 @@ import {
   clearPersistedProject,
   decodeProjectFile,
   encodeProjectFile,
+  findDanglingJointEndpoint,
   loadPersistedProject,
   persistProject,
   restoreProjectFile,
@@ -289,6 +290,26 @@ describe('PROJ-01 portable project round trip', () => {
       expect(() => restoreProjectFile(raw)).toThrow(new RegExp(`joint-dangling.*${missingPartId}.*${endpoint}`));
       expect(localStorage.getItem('szm_forge_project_v1')).toBe(previousRecovery);
     }
+  });
+
+  it('refuses to save or export a dangling joint and keeps the last good snapshot', () => {
+    const partA = { ...baseObject, id: 'part-A' };
+    const partB = { ...baseObject, id: 'part-B' };
+    const joint = {
+      id: 'joint-1', partAId: partA.id, partBId: partB.id, type: 'bolt' as const, size: 0.01,
+      position: { x: 0, y: 0, z: 0 },
+    };
+    expect(persistProject({ ...emptyInput, bodyParts: [partA, partB], bodyJoints: [joint] }).ok).toBe(true);
+    const lastGood = localStorage.getItem('szm_forge_project_v1')!;
+
+    // Deleting part B leaves the joint pointing at nothing.
+    const result = persistProject({ ...emptyInput, bodyParts: [partA], bodyJoints: [joint] });
+    expect(result.ok).toBe(false);
+    expect(result.error).toMatch(/joint-1.*part-B.*partBId/);
+    expect(localStorage.getItem('szm_forge_project_v1')).toBe(lastGood);
+    expect(() => encodeProjectFile({ ...emptyInput, bodyParts: [partA], bodyJoints: [joint] }))
+      .toThrow(/joint-1.*part-B.*partBId/);
+    expect(findDanglingJointEndpoint([partA, partB], [joint])).toBeNull();
   });
 
   it('rejects duplicate joint IDs and non-finite joint positions', () => {
