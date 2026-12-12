@@ -294,6 +294,36 @@ it('refuses a future part contract without rewriting the stored snapshot', () =>
   })).toThrow(/no part contract/);
 });
 
+it('opens a historical v1 snapshot through the normal project API and retains a recovered gearbox study', () => {
+  const { result } = renderHook(useProject, { wrapper: ProjectProvider });
+  const historical = JSON.stringify({
+    version: 1, savedAt: 123,
+    gearboxStudy: {
+      id: 'gearbox-migrated', revision: 6, inputRpm: 720, inputTorqueNm: 10,
+      efficiency: 0.95, outputTeeth: 32,
+    },
+  });
+
+  act(() => result.current.openProjectFile(historical));
+  expect(result.current.gearboxStudy).toMatchObject({
+    id: 'gearbox-migrated', revision: 6, outputTeeth: 32, inputRpm: 720,
+  });
+  expect(result.current.bodyParts).toEqual([]);
+  const persisted = JSON.parse(localStorage.getItem('szm_forge_project_v1')!);
+  expect(persisted.gearboxStudy).toMatchObject({ id: 'gearbox-migrated', revision: 6, outputTeeth: 32 });
+  expect(persisted.bodyJoints).toEqual([]);
+});
+
+it('hydrates malformed historical snapshots with warnings instead of blocking app startup', () => {
+  localStorage.setItem('szm_forge_project_v1', JSON.stringify({
+    version: 1, savedAt: 123, bodyParts: [null],
+  }));
+  const { result } = renderHook(useProject, { wrapper: ProjectProvider });
+  expect(result.current.bodyParts).toEqual([]);
+  expect(result.current.persistStatus.restored).toBe(false);
+  expect(result.current.persistStatus.warnings.join(' ')).toMatch(/bodyParts/);
+});
+
 it('hydrates authored state without publishing legacy solver rows as current', () => {
   persistProject({
     project: null, members: [], bodyParts: [extrudedPart], bodyJoints: [], customMaterials: [],

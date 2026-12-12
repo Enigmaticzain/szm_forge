@@ -150,6 +150,9 @@ describe('PROJ-01 portable project round trip', () => {
       id: part.id, size, position: part.position, materialId: part.materialId,
     });
     expect(reopened.bodyJoints).toEqual([joint]);
+    const restoredTransaction = restoreProjectFile(raw);
+    expect(restoredTransaction.bodyJoints).toEqual([joint]);
+    expect(JSON.parse(localStorage.getItem('szm_forge_project_v1')!).bodyJoints).toEqual([joint]);
     const mesh = reopened.bodyParts[0].customGeometry!;
     expect(mesh.groups).toEqual(geometry.groups);
 
@@ -252,14 +255,76 @@ describe('PROJ-01 portable project round trip', () => {
     expect(localStorage.getItem('szm_forge_project_v1')).toBe(snapshotBefore);
   });
 
-  it('reads the original v1 autosave and reports malformed collections safely', () => {
+  it('reads historical v1 autosaves and safely warns for malformed snapshots', () => {
     localStorage.setItem('szm_forge_project_v1', JSON.stringify({
       version: 1, savedAt: 123, bodyParts: [baseObject],
     }));
     expect(loadPersistedProject().data?.bodyParts[0].id).toBe(baseObject.id);
-    localStorage.setItem('szm_forge_project_v1', JSON.stringify({
-      version: 1, savedAt: 123, bodyParts: {},
+
+    for (const malformed of [null, { version: 1, savedAt: 123, bodyParts: {} },
+      { version: 1, savedAt: 123, bodyParts: [null] }]) {
+      localStorage.setItem('szm_forge_project_v1', JSON.stringify(malformed));
+      const result = loadPersistedProject();
+      expect(result.data).toBeNull();
+      expect(result.warnings).toHaveLength(1);
+      expect(result.warnings[0]).toMatch(/corrupted|bodyParts/i);
+    }
+  });
+
+  it('rejects each dangling joint endpoint with its joint ID before changing recovery bytes', () => {
+    const previousRecovery = '{"known":"recovery-copy"}';
+    localStorage.setItem('szm_forge_project_v1', previousRecovery);
+    const validPart = { ...baseObject, id: 'part-A' };
+    for (const [endpoint, missingPartId] of [['partAId', 'missing-A'], ['partBId', 'missing-B']] as const) {
+      const joint = {
+        id: 'joint-dangling', partAId: validPart.id, partBId: validPart.id,
+        type: 'bolt', size: 0.01, position: { x: 0, y: 0, z: 0 },
+        [endpoint]: missingPartId,
+      };
+      const raw = JSON.stringify({
+        version: 1, savedAt: 123, project: null, members: [], bodyParts: [validPart],
+        bodyJoints: [joint], parts: [], customMaterials: [],
+      });
+      expect(() => decodeProjectFile(raw)).toThrow(new RegExp(`joint-dangling.*${missingPartId}.*${endpoint}`));
+      expect(() => restoreProjectFile(raw)).toThrow(new RegExp(`joint-dangling.*${missingPartId}.*${endpoint}`));
+      expect(localStorage.getItem('szm_forge_project_v1')).toBe(previousRecovery);
+    }
+  });
+
+  it('rejects duplicate joint IDs and non-finite joint positions', () => {
+    const partA = { ...baseObject, id: 'part-A' };
+    const partB = { ...baseObject, id: 'part-B' };
+    const joint = {
+      id: 'joint-1', partAId: partA.id, partBId: partB.id, type: 'bolt', size: 0.01,
+      position: { x: 0, y: 0, z: 0 },
+    };
+    const valid = JSON.parse(encodeProjectFile({
+      ...emptyInput, bodyParts: [partA, partB], bodyJoints: [joint],
     }));
-    expect(loadPersistedProject()).toEqual({ data: null, warnings: [expect.stringMatching(/bodyParts/)] });
+    expect(() => decodeProjectFile(JSON.stringify({
+      ...valid, bodyJoints: [joint, joint],
+    }))).toThrow(/duplicate ID/);
+    expect(() => decodeProjectFile(JSON.stringify({
+      ...valid, bodyJoints: [{ ...joint, position: { x: 0, y: null, z: 0 } }],
+    }))).toThrow(/bodyJoints/);
+  });
+
+  it('migrates a historical v1 file through restore and retains gearbox study identity and revision', () => {
+    const study = {
+      id: 'gearbox-historical', revision: 4, inputRpm: 720, inputTorqueNm: 10,
+      efficiency: 0.95, outputTeeth: 32,
+    };
+    // Historical v1 snapshots can omit empty arrays and the empty project object;
+    // the file-open path normalizes the same shape as autosave hydration.
+    const legacy = JSON.stringify({ version: 1, savedAt: 123, gearboxStudy: study });
+    const restored = restoreProjectFile(legacy);
+    expect(restored).toMatchObject({
+      project: null, members: [], bodyParts: [], bodyJoints: [], parts: [],
+      customMaterials: [], gearboxStudy: study,
+    });
+    const savedAgain = JSON.parse(localStorage.getItem('szm_forge_project_v1')!);
+    expect(savedAgain).toMatchObject({
+      version: 1, gearboxStudy: study, members: [], bodyParts: [], bodyJoints: [], customMaterials: [],
+    });
   });
 });
