@@ -274,8 +274,10 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
     throw new Error(`Saved project schema ${version} unsupported. Use a version 1 project.`);
   }
 
-  // Existing autosaves can omit empty collections. Portable files carry every collection.
-  const payload = strict ? value : {
+  // Historical v1 snapshots can omit empty collections. Normalize those fields
+  // at the decoder boundary so both autosave hydration and the normal file-open
+  // workflow migrate the same records into the complete current v1 shape.
+  const payload: Record<string, unknown> = {
     project: null, members: [], bodyParts: [], bodyJoints: [], parts: [], customMaterials: [], ...value,
   };
   if (!Number.isFinite(payload.savedAt)) throw new Error('Invalid project save timestamp.');
@@ -303,6 +305,15 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
   validateRows(payload.bodyJoints, 'bodyJoints', row =>
     hasFields(row, ['id', 'partAId', 'partBId', 'type'], ['size'])
     && hasFields(row.position, [], coordinates), true);
+  const bodyPartIds = new Set((payload.bodyParts as Array<{ id: string }>).map(part => part.id));
+  for (const joint of payload.bodyJoints as Array<{ id: string; partAId: string; partBId: string }>) {
+    for (const endpoint of ['partAId', 'partBId'] as const) {
+      const partId = joint[endpoint];
+      if (!bodyPartIds.has(partId)) {
+        throw new Error(`Joint "${joint.id}" references missing part "${partId}" at ${endpoint}.`);
+      }
+    }
+  }
   validateRows(payload.parts, 'parts', row =>
     hasFields(row, ['name', 'status'], ['stress_MPa', 'yield_MPa', 'stressRatio'])
     && (row.force_N === undefined || Number.isFinite(row.force_N))
