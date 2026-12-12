@@ -1,0 +1,45 @@
+{
+  "task": "001",
+  "state": "candidate_not_qualified",
+  "observed_at_utc": "2026-12-12",
+  "planning_baseline": "01ec4673050d1b47bb5f8c9ba3a04b2523cbda41",
+  "fetched_origin_main": "01ec4673050d1b47bb5f8c9ba3a04b2523cbda41",
+  "base_tree": "765ab5621275a1a53ca0ade3fd7a96eff86a7ea1",
+  "planning_baseline_is_ancestor": true,
+  "commits_since_planning_baseline": 0,
+  "accepted_prerequisites": {"note": "No newer accepted integration SHA was identified; roadmap's historical approved PR 16 baseline is not the selected base.", "roadmap_historical": "97e8582ef59e7df5b28eca50b4ed73f0a7828182"},
+  "task_branch": "arena/d746129e-szm-forge",
+  "desktop": {
+    "active_path": "new ui",
+    "entry_point": "new ui/src/main.tsx",
+    "development_command": "npm --prefix 'new ui' run dev",
+    "proposed_rename": "desktop-ui",
+    "rename_integrated": false,
+    "rename_source": "https://github.com/Enigmaticzain/szm_forge/pull/22",
+    "native_smoke": "blocked: build-final/SZM_Forge absent; cmake and xvfb-run unavailable"
+  },
+  "linux_release": {"workflow": ".github/workflows/full-build-release.yml", "workflow_ref": "01ec4673050d1b47bb5f8c9ba3a04b2523cbda41", "job": "build-full-app", "runner": "ubuntu-24.04", "outputs": ["dist/*.tar.gz", "dist/SZM_Forge-x86_64.AppImage (conditional)"], "executed_locally": false},
+  "prs": [
+    {"number": 19, "state_at_inspection": "OPEN", "base": "main", "head": "94dedc1a7d486eb9f59e5480f6d33af0b23b2753", "integrated": false, "path_inventory": "pr19-paths.txt", "areas": ["mechanical library", "ports and joints", "BOM", "CMake", "AI routes", "tests"]},
+    {"number": 22, "state_at_inspection": "OPEN", "base": "integration/forge-folder-layout", "head": "2b1e89f5e4f29e39e60f96d3927caf2417758eae", "integrated": false, "path_inventory": "pr22-paths.txt", "areas": ["desktop-ui rename", "workflows", "CMake", "docs"]}
+  ],
+  "overlap": {"paths": ["CMakeLists.txt", ".gitignore"], "interface": "root CMake integration", "decision_owner": "Plan 00 release integrator", "basis": "agent_plans/roadmap_2026-12-07/EXECUTION.md", "coordination": "proposed per existing ownership; owner acceptance not obtained"},
+  "cad": {"kernel": "manifold", "step_capable": false, "missing_optional_kernel": "cadquery/OCP not installed", "evidence": "cad-capability.txt", "limitation": "mesh fallback is not editable B-Rep or a volumetric FEA mesh; exact-kernel integration suite skipped"},
+  "checks": [
+    {"name": "doctor", "exit": 0, "evidence": "doctor.txt"},
+    {"name": "frontend typecheck and unit", "exit": 0, "result": "140 tests passed across 22 files", "evidence": "frontend.txt"},
+    {"name": "CAD contract first attempt", "exit": 2, "result": "missing uvicorn during collection", "evidence": "cad-contracts.txt"},
+    {"name": "CAD contracts retry", "exit": 0, "result": "10 passed, 1 skipped (real OpenCascade suite)", "evidence": "cad-contracts-retry.txt"},
+    {"name": "clean-profile desktop smoke", "exit": 2, "result": "executable missing; no profile or app launch occurred", "evidence": "desktop-smoke.txt"},
+    {"name": "browser e2e", "exit": 1, "result": "5 failures at launch; Playwright Chromium unavailable", "evidence": "e2e.txt"},
+    {"name": "independent second checkout and same interface", "status": "not performed; requires independent reviewer and working desktop dependencies"}
+  ],
+  "qualification_resources": [
+    {"resource": "physical VR headset", "person": null, "fallback": null, "reserved": false},
+    {"resource": "AR-capable device", "person": null, "fallback": null, "reserved": false},
+    {"resource": "Linux reference machine", "person": null, "fallback": null, "reserved": false},
+    {"resource": "domain reviewer", "person": null, "fallback": null, "reserved": false},
+    {"resource": "lab or rights-cleared measured dataset", "person": null, "fallback": null, "reserved": false}
+  ],
+  "release_owner_action": "Name primary and fallback for every resource and confirm reservations; appoint an independent reviewer, provide desktop build environment, and approve ownership."
+}

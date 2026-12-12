@@ -1,0 +1,2 @@
+Desktop executable not found or not executable: build-final/SZM_Forge
+EXIT_STATUS=2
