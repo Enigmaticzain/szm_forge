@@ -96,6 +96,9 @@ workbench and the independent verification script use.
 | Same script against a live service | `python3 scripts/verify_assembly_bounds_018.py --url http://127.0.0.1:8010` | 28/28 passed |
 | Native header test | `cmake -S tests/assembly_bounds -B build && cmake --build build && ctest --test-dir build` | passed |
 | Dashboard production build | `npm --prefix webui run build` | passed |
+| Dashboard backend routes | `npm --prefix webui/backend test` | 8 passed |
+| `ai_service` suite | `python3 -m pytest ai_service/tests -q` (httpx 0.27) | 179 passed, 17 skipped |
+| CI (PR #36, head `01eb35ca`) | Build C++ Engine, Build Full App (incl. CTest + desktop smoke), Build React Frontend, Test Python AI Engine, verify-stack, verify-group2 | all **pass** |
 
 The independent script does **not** import the service's bounds helper: it
 recomputes the envelope from corner rotation in plain Python and separately
