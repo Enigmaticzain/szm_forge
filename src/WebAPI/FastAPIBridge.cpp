@@ -1,3 +1,5 @@
+#include "../WebViewer/InstallLayout.hpp"
+#include <cstdlib>
 #include "FastAPIBridge.hpp"
 #include "UuidUtils.hpp"
 #include <iostream>
@@ -863,6 +865,9 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
                 j["capabilities"] = {
                     {"legacy_unvalidated_ml", "unavailable"}
                 };
+                // Which native and UI builds are actually running (testable).
+                j["build"] = WebViewer::BuildIdentityJson();
+                res.set_header("Cache-Control", "no-store");
                 res.set_content(j.dump(2), "application/json");
             });
 
@@ -2040,25 +2045,48 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
             });
 
             // ── Serve React UI ───────────────────────────────────────
-            g_Server->set_mount_point("/", uiDistPath);
+            if (!uiDistPath.empty()) {
+                // Static files (including "/" -> index.html) are served by the
+                // mount point before route handlers, so set no-store here too.
+                g_Server->set_mount_point("/", uiDistPath, {{"Cache-Control", "no-store"}});
+            }
             g_Server->Get("/", [uiDistPath](const httplib::Request&, httplib::Response& res) {
-                std::string indexPath = uiDistPath + "/index.html";
-                std::ifstream f(indexPath, std::ios::binary);
-                if (f) {
+                // Never let the WebView cache the shell: a rebuilt bundle must
+                // be what the next launch shows.
+                res.set_header("Cache-Control", "no-store");
+                std::ifstream f(uiDistPath.empty() ? std::string{} : uiDistPath + "/index.html", std::ios::binary);
+                if (!uiDistPath.empty() && f) {
                     std::ostringstream ss;
                     ss << f.rdbuf();
                     res.set_content(ss.str(), "text/html");
                 } else {
-                    res.status = 404;
-                    res.set_content("React UI not found. Please run 'npm run build' in 'new ui'.", "text/plain");
+                    res.status = 503;
+                    res.set_content(WebViewer::MissingUiPageHtml(), "text/html");
                 }
             });
 
             // Start server in background thread and wait for a healthy response
             m_Port = basePort;
-            g_ServerThread = std::make_unique<std::thread>([this]() {
-                std::cout << "[APIManager] HTTP Server listening on port " << m_Port << "\n";
-                g_Server->listen("0.0.0.0", m_Port);
+            // Loopback by default: the API controls the local project and must
+            // not be reachable from the network unless explicitly requested.
+            const char* hostEnv = std::getenv("SZM_API_HOST");
+            const std::string host = (hostEnv && *hostEnv) ? hostEnv : "127.0.0.1";
+            // httplib's default sets SO_REUSEPORT, which let two instances share
+            // the port and the kernel split requests between old and new builds.
+            g_Server->set_socket_options([](socket_t sock) {
+                int yes = 1;
+                setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char*>(&yes), sizeof(yes));
+            });
+            if (!g_Server->bind_to_port(host, m_Port)) {
+                m_IsReady = false;
+                std::cerr << "[APIManager] Cannot bind " << host << ":" << m_Port
+                          << " — another SZM Forge instance or program is using it.\n";
+                g_Server.reset();
+                return false;
+            }
+            g_ServerThread = std::make_unique<std::thread>([this, host]() {
+                std::cout << "[APIManager] HTTP Server listening on " << host << ":" << m_Port << "\n";
+                g_Server->listen_after_bind();
             });
 
             const auto waitUntilReady = [&]() {
