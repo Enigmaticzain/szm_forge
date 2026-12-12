@@ -10,3 +10,6 @@ numpy==2.4.6
 shapely==2.2.0
 trimesh==5.2.2
 uvicorn==0.55.0
+
+# Polygon triangulation for standard-part mesh extrusion (hex heads/nuts).
+mapbox-earcut==2.1.0

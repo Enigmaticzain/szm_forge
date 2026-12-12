@@ -78,18 +78,18 @@ IMPERIAL_THREAD = {
 
 def thread_diameter_pitch(size: str) -> Tuple[float, float]:
     """Resolve a thread designation to (major dia mm, pitch mm)."""
-    s = size.strip()
+    s = re.sub(r"\s+", "", size).replace("×", "x")
     m = re.fullmatch(r"M(\d+(?:\.\d+)?)(?:x(\d+(?:\.\d+)?))?", s, re.IGNORECASE)
     if m:
         d = float(m.group(1))
         if m.group(2):
             p = float(m.group(2))
-        elif s.upper() in FINE_PITCH:
-            return FINE_PITCH[s.upper()]
         else:
             p = METRIC_PITCH.get(s.upper())
             if p is None:
                 raise HTTPException(422, f"unknown thread size '{size}'")
+        if not all(math.isfinite(x) and x > 0 for x in (d, p)):
+            raise HTTPException(422, "thread diameter and pitch must be positive and finite")
         return d, p
     key = s.upper().replace(" ", "")
     if key in IMPERIAL_THREAD:
@@ -326,8 +326,9 @@ def _helical_sweep(profile: np.ndarray, pitch: float, length: float,
     n_steps = max(int(math.ceil(turns * spt)), 12)
     n = len(profile)
     theta = np.linspace(0.0, turns * 2.0 * math.pi, n_steps + 1)
-    sign = -1.0 if left_hand else 1.0
-    zc = theta / (2.0 * math.pi) * pitch * sign
+    zc = np.linspace(0.0, length, n_steps + 1)
+    if left_hand:
+        theta = -theta
     verts: List[List[float]] = []
     for i in range(n_steps + 1):
         c, s = math.cos(theta[i]), math.sin(theta[i])
@@ -357,6 +358,11 @@ def _helical_sweep(profile: np.ndarray, pitch: float, length: float,
     return mesh
 
 
+PROFILE_ANGLE_DEG = {"iso": 60.0, "trapezoidal": 30.0, "acme": 29.0}
+NUT_DISPLAY_CLEARANCE_MM = 0.08  # radial mesh allowance, not a fit tolerance
+ThreadDisplay = Literal["helical", "simplified"]
+
+
 def _thread_profile(kind: str, d: float, p: float) -> Tuple[np.ndarray, float, float]:
     """Axial cross-section (r, z) of one thread turn. Returns (profile, r_maj, r_min)."""
     r_maj = d / 2.0
@@ -364,19 +370,19 @@ def _thread_profile(kind: str, d: float, p: float) -> Tuple[np.ndarray, float, f
         h = 0.6134 * p
         r_min = r_maj - h
         crest_half = p / 16.0                      # crest flat ~ p/8
-        root_half = crest_half + h * math.tan(math.radians(30))
+        root_half = crest_half + h * math.tan(math.radians(PROFILE_ANGLE_DEG["iso"] / 2))
         root_half = min(root_half, p * 0.48)
     elif kind == "trapezoidal":  # Tr, 30 deg included (ISO 2901/2904)
         h = 0.5 * p + 0.25
         r_min = r_maj - h
         crest_half = p / 4.0
-        root_half = min(crest_half + h * math.tan(math.radians(15)), p * 0.48)
+        root_half = min(crest_half + h * math.tan(math.radians(PROFILE_ANGLE_DEG["trapezoidal"] / 2)), p * 0.48)
     elif kind == "acme":  # 29 deg included
         h = 0.5 * p
         r_min = r_maj - h
         crest_half = p * 0.371 / 2.0 * 0.5 * 2  # ~0.371p crest
         crest_half = p * 0.1855
-        root_half = min(crest_half + h * math.tan(math.radians(14.5)), p * 0.48)
+        root_half = min(crest_half + h * math.tan(math.radians(PROFILE_ANGLE_DEG["acme"] / 2)), p * 0.48)
     else:
         raise HTTPException(422, f"unknown thread profile '{kind}'")
     if r_min <= 0.2:
@@ -390,28 +396,40 @@ def _thread_profile(kind: str, d: float, p: float) -> Tuple[np.ndarray, float, f
 
 def _thread_from_dp(d: float, p: float, length: float, profile_kind: str = "iso",
                     left_hand: bool = False, spt: int = 16,
-                    clearance: float = 0.0) -> trimesh.Trimesh:
-    """Core thread builder from explicit (major dia, pitch)."""
-    d_use = d + 2.0 * clearance
-    prof, r_maj, r_min = _thread_profile(profile_kind, d_use, p)
+                    clearance: float = 0.0, display: ThreadDisplay = "helical") -> trimesh.Trimesh:
+    """Display proxy from explicit (major diameter, pitch); never a tolerance model."""
+    if (not all(math.isfinite(x) and x > 0 for x in (d, p, length))
+            or length / p > 2000):
+        raise HTTPException(422, "positive finite thread dimensions and at most 2000 turns required")
+    prof, r_maj, r_min = _thread_profile(profile_kind, d + 2 * clearance, p)
+    if display == "simplified":
+        # Nominal outer envelope for a male part; smooth minor bore for a nut.
+        return _axial_cylinder(r_min if clearance else r_maj, length)
+    # Embed the ridge at the root so the swept flats overlap the faceted core.
+    prof[[0, 3], 0] -= max(0.01, r_min * 0.003)
     ridge = _helical_sweep(prof, p, length + 2 * p, spt=spt, left_hand=left_hand)
-    ridge.apply_translation([0, 0, -p])  # overshoot both ends, trim after
-    core = trimesh.creation.cylinder(radius=max(r_min - 0.01, 0.05), height=length, sections=64)
-    core.apply_translation([0, 0, length / 2.0])
+    ridge.apply_translation([0, 0, -p])
+    core = _axial_cylinder(r_min, length)
+    # Stagger facet seams to avoid near-coincident vertices at sweep stations.
+    core.apply_transform(trimesh.transformations.rotation_matrix(math.pi / 97, [0, 0, 1]))
     solid = _union([core, ridge])
-    trim = trimesh.creation.cylinder(radius=r_maj + 0.5, height=length, sections=96)
-    trim.apply_translation([0, 0, length / 2.0])
-    return _intersect(solid, trim)
+    return _intersect(solid, _axial_cylinder(r_maj + 0.5, length, sections=96))
+
+
+def _axial_cylinder(radius: float, length: float, z0: float = 0.0, sections: int = 64):
+    mesh = trimesh.creation.cylinder(radius=radius, height=length, sections=sections)
+    mesh.apply_translation([0, 0, z0 + length / 2.0])
+    return mesh
 
 
 def thread_solid(size: str, length: float, profile_kind: str = "iso",
                  left_hand: bool = False, spt: int = 16,
-                 clearance: float = 0.0) -> Tuple[trimesh.Trimesh, Dict[str, Any]]:
+                 clearance: float = 0.0, display: ThreadDisplay = "helical") -> Tuple[trimesh.Trimesh, Dict[str, Any]]:
     """Threaded rod solid (core + ridge fused, ends trimmed flat)."""
     d, p = thread_diameter_pitch(size)
     if length <= 0:
         raise HTTPException(422, "thread length must be > 0")
-    solid = _thread_from_dp(d, p, length, profile_kind, left_hand, spt, clearance)
+    solid = _thread_from_dp(d, p, length, profile_kind, left_hand, spt, clearance, display)
     _, r_maj_chk, r_min = _thread_profile(profile_kind, d + 2 * clearance, p)
     meta = {
         "size": size, "d_major_mm": d, "pitch_mm": p, "d_minor_mm": round(2 * r_min, 3),
@@ -442,38 +460,45 @@ def _partial_thread_len(d: float, length: float) -> float:
     return min(b, length - 2)
 
 
-def build_hex_bolt(size: str, length: float, thread: str, prop_class: str) -> Tuple[trimesh.Trimesh, Dict]:
+def _fastener_base_size(size: str, table: dict) -> str:
+    normalized = re.sub(r"\s+", "", size.upper()).replace("×", "X")
+    base = normalized.split("X")[0]
+    if base not in table:
+        raise HTTPException(422, f"'{size}' has no dimensions in this fastener's head/body table")
+    if "X" in normalized:
+        _, pitch = thread_diameter_pitch(normalized)
+        fine = f"{base}x{pitch:g}"
+        if pitch != METRIC_PITCH[base] and FINE_PITCH.get(fine) != (float(base[1:]), pitch):
+            raise HTTPException(422, f"'{size}' is not a supported coarse/fine designation")
+    return base
+
+
+def _coverage_length(part: str, d: float, length: float, coverage: str) -> float:
+    if coverage == "full":
+        return length
+    if coverage == "partial":
+        return _partial_thread_len(d, length) if part == "hex_bolt" else min(2 * d, length - 2)
+    return 0.0
+
+
+def _bolt_shank(d: float, p: float, length: float, b: float, left_hand: bool, display: ThreadDisplay):
+    if not b or display == "simplified":
+        return _axial_cylinder(d / 2, length)
+    threaded = _thread_from_dp(d, p, b, left_hand=left_hand)
+    if b == length:
+        return threaded
+    return _union([threaded, _axial_cylinder(d / 2, length - b, z0=b)])
+
+
+def build_hex_bolt(size: str, length: float, thread: str, prop_class: str,
+                   left_hand: bool = False, display: ThreadDisplay = "helical") -> Tuple[trimesh.Trimesh, Dict]:
+    s, k = HEX_BOLT_HEAD[_fastener_base_size(size, HEX_BOLT_HEAD)]
     d, p = thread_diameter_pitch(size)
-    if length < 8 or length > 400:
+    if not 8 <= length <= 400:
         raise HTTPException(422, "bolt length must be 8..400 mm")
-    base_size = re.split(r"[xX]", size)[0].upper()
-    if base_size not in HEX_BOLT_HEAD:
-        raise HTTPException(422, f"hex head table covers M3..M36; '{size}' unsupported (use SHCS or threaded rod)")
-    s, k = HEX_BOLT_HEAD[base_size]
     head = _hex_prism(s, k, z0=length)
-    _, r_maj, r_min = _thread_profile("iso", d, p)
-    parts = [head]
-    b = 0.0
-    if thread == "partial":
-        b = _partial_thread_len(d, length)
-    elif thread == "full":
-        b = length
-    if b >= length - 0.5:
-        # fully threaded: the thread rod IS the shank
-        th, _ = thread_solid(size, length)
-        parts.append(th)
-    elif b > 0:
-        shank = trimesh.creation.cylinder(radius=d / 2.0, height=length, sections=64)
-        shank.apply_translation([0, 0, length / 2.0])
-        turn = trimesh.creation.annulus(r_min=r_min, r_max=d / 2.0 + 0.5, height=b + 1, sections=96)
-        turn.apply_translation([0, 0, (b + 1) / 2.0 - 0.5])
-        parts.append(_cut(shank, turn))
-        th, _ = thread_solid(size, b)
-        parts.append(th)
-    else:
-        shank = trimesh.creation.cylinder(radius=d / 2.0, height=length, sections=64)
-        shank.apply_translation([0, 0, length / 2.0])
-        parts.append(shank)
+    b = _coverage_length("hex_bolt", d, length, thread)
+    parts = [head, _bolt_shank(d, p, length, b, left_hand, display)]
     uts, proof = BOLT_CLASS[prop_class]
     As = _tensile_area(d, p)
     mesh = _union(parts)
@@ -489,13 +514,13 @@ def build_hex_bolt(size: str, length: float, thread: str, prop_class: str) -> Tu
     return mesh, meta
 
 
-def build_hex_nut(size: str) -> Tuple[trimesh.Trimesh, Dict]:
-    if size not in HEX_NUT:
-        raise HTTPException(422, f"nut table covers M3..M36; '{size}' unsupported")
-    s, m = HEX_NUT[size]
+def build_hex_nut(size: str, left_hand: bool = False,
+                  display: ThreadDisplay = "helical") -> Tuple[trimesh.Trimesh, Dict]:
+    s, m = HEX_NUT[_fastener_base_size(size, HEX_NUT)]
     d, p = thread_diameter_pitch(size)
     body = _hex_prism(s, m)
-    tap, _ = thread_solid(size, m + 2 * p, clearance=0.08)
+    tap = _thread_from_dp(d, p, m + 2 * p, left_hand=left_hand,
+                          clearance=NUT_DISPLAY_CLEARANCE_MM, display=display)
     tap.apply_translation([0, 0, -p])
     mesh = _cut(body, tap)
     meta = {"size": size, "s_mm": s, "m_mm": m, "pitch_mm": p,
@@ -513,34 +538,18 @@ def build_washer(size: str) -> Tuple[trimesh.Trimesh, Dict]:
                   "source": "DIN 125A"}
 
 
-def build_shcs(size: str, length: float, thread: str) -> Tuple[trimesh.Trimesh, Dict]:
-    if size not in SHCS:
-        raise HTTPException(422, f"SHCS table covers M3..M24; '{size}' unsupported")
-    dk, k, s_sock = SHCS[size]
+def build_shcs(size: str, length: float, thread: str, left_hand: bool = False,
+               display: ThreadDisplay = "helical") -> Tuple[trimesh.Trimesh, Dict]:
+    dk, k, s_sock = SHCS[_fastener_base_size(size, SHCS)]
     d, p = thread_diameter_pitch(size)
-    if length < 8 or length > 300:
+    if not 8 <= length <= 300:
         raise HTTPException(422, "SHCS length must be 8..300 mm")
     head = trimesh.creation.cylinder(radius=dk / 2.0, height=k, sections=64)
     head.apply_translation([0, 0, length + k / 2.0])
     socket = _hex_prism(s_sock, k * 0.55, z0=length + k * 0.5)
     head = _cut(head, socket)
-    _, r_maj, r_min = _thread_profile("iso", d, p)
-    b = 0.0
-    if thread == "partial":
-        b = min(2 * d, length - 2)
-    elif thread == "full":
-        b = length
-    if b >= length - 0.5:
-        shank, _ = thread_solid(size, length)
-    elif b > 0:
-        shank = trimesh.creation.cylinder(radius=d / 2.0, height=length, sections=64)
-        shank.apply_translation([0, 0, length / 2.0])
-        turn = trimesh.creation.annulus(r_min=r_min, r_max=d / 2.0 + 0.5, height=b + 1, sections=96)
-        turn.apply_translation([0, 0, (b + 1) / 2.0 - 0.5])
-        shank = _union([_cut(shank, turn), thread_solid(size, b)[0]])
-    else:
-        shank = trimesh.creation.cylinder(radius=d / 2.0, height=length, sections=64)
-        shank.apply_translation([0, 0, length / 2.0])
+    b = _coverage_length("shcs", d, length, thread)
+    shank = _bolt_shank(d, p, length, b, left_hand, display)
     mesh = _union([head, shank])
     meta = {"size": size, "length_mm": length, "dk_mm": dk, "k_mm": k,
             "socket_s_mm": s_sock, "thread": thread, "thread_len_mm": round(min(b, length), 1),
@@ -548,14 +557,15 @@ def build_shcs(size: str, length: float, thread: str) -> Tuple[trimesh.Trimesh, 
     return mesh, meta
 
 
-def build_set_screw(size: str, length: float, point: str) -> Tuple[trimesh.Trimesh, Dict]:
-    if size not in ("M3", "M4", "M5", "M6", "M8", "M10", "M12"):
+def build_set_screw(size: str, length: float, point: str, left_hand: bool = False,
+                    display: ThreadDisplay = "helical") -> Tuple[trimesh.Trimesh, Dict]:
+    if size not in _SET_SCREW_SIZES:
         raise HTTPException(422, "set screws supported M3..M12")
-    if length < 5 or length > 100:
+    if not 5 <= length <= 100:
         raise HTTPException(422, "set screw length 5..100 mm")
     d, p = thread_diameter_pitch(size)
     # fully threaded rod IS the body
-    mesh, _ = thread_solid(size, length)
+    mesh, _ = thread_solid(size, length, left_hand=left_hand, display=display)
     if point == "cone":
         cone = trimesh.creation.cone(radius=d / 2.0 * 0.9, height=d * 0.65, sections=48)
         cone.apply_transform(trimesh.transformations.rotation_matrix(math.pi, [1, 0, 0]))
@@ -1229,17 +1239,24 @@ def build_tslot(size: int, length: float, center_bore: float):
 
 class ThreadSpec(BaseModel):
     kind: Literal["thread"] = "thread"
-    size: str = "M8"
-    length: float = 30.0
+    size: str = Field(default="M8", max_length=64)
+    starts: Literal[1] = 1
+    length: float = Field(default=30.0, gt=0, le=400, allow_inf_nan=False)
     profile: Literal["iso", "trapezoidal", "acme"] = "iso"
     left_hand: bool = False
+    display: ThreadDisplay = "helical"
+    tolerance_class: str | None = Field(default=None, max_length=16)
 
 
 class FastenerSpec(BaseModel):
     kind: Literal["fastener"] = "fastener"
     part: Literal["hex_bolt", "hex_nut", "washer", "shcs", "set_screw", "threaded_rod"]
-    size: str = "M8"
-    length: float = 40.0
+    size: str = Field(default="M8", max_length=64)
+    starts: Literal[1] = 1
+    length: float = Field(default=40.0, gt=0, le=400, allow_inf_nan=False)
+    left_hand: bool = False
+    display: ThreadDisplay = "helical"
+    tolerance_class: str | None = Field(default=None, max_length=16)
     thread: Literal["full", "partial", "none"] = "partial"
     prop_class: Literal["4.6", "5.8", "8.8", "10.9", "12.9"] = "8.8"
     point: Literal["cone", "cup", "dog", "flat"] = "cone"
@@ -1338,20 +1355,20 @@ STANDARD_SPEC_KINDS = (ThreadSpec, FastenerSpec, GearSpec, GearPairSpec, Sprocke
 def build_standard(spec):
     """Dispatch a standard-part spec to its builder. Returns (mesh, meta)."""
     if isinstance(spec, ThreadSpec):
-        return thread_solid(spec.size, spec.length, spec.profile, spec.left_hand)
+        return thread_solid(spec.size, spec.length, spec.profile, spec.left_hand, display=spec.display)
     if isinstance(spec, FastenerSpec):
         if spec.part == "hex_bolt":
-            return build_hex_bolt(spec.size, spec.length, spec.thread, spec.prop_class)
+            return build_hex_bolt(spec.size, spec.length, spec.thread, spec.prop_class, spec.left_hand, spec.display)
         if spec.part == "hex_nut":
-            return build_hex_nut(spec.size)
+            return build_hex_nut(spec.size, spec.left_hand, spec.display)
         if spec.part == "washer":
             return build_washer(spec.size)
         if spec.part == "shcs":
-            return build_shcs(spec.size, spec.length, spec.thread)
+            return build_shcs(spec.size, spec.length, spec.thread, spec.left_hand, spec.display)
         if spec.part == "set_screw":
-            return build_set_screw(spec.size, spec.length, spec.point)
+            return build_set_screw(spec.size, spec.length, spec.point, spec.left_hand, spec.display)
         # threaded_rod
-        return thread_solid(spec.size, spec.length)
+        return thread_solid(spec.size, spec.length, left_hand=spec.left_hand, display=spec.display)
     if isinstance(spec, GearSpec):
         return build_gear(spec.module, spec.teeth, spec.pressure_angle_deg,
                           spec.face_width, spec.bore, spec.keyway, spec.backlash_mm)
@@ -1383,13 +1400,12 @@ def build_standard(spec):
 # Catalog + presets for the frontend
 # ---------------------------------------------------------------------------
 
-_METRIC_SIZES = ["M3", "M4", "M5", "M6", "M8", "M10", "M12", "M14", "M16", "M18",
-                 "M20", "M22", "M24", "M27", "M30", "M33", "M36"]
-_THREAD_SIZES = _METRIC_SIZES + ["M8x1", "M10x1.25", "M12x1.5", "M12x1.25", "M16x1.5",
-                                 "M20x1.5", "M24x2", "M30x2", "M36x2",
-                                 "1/4-20", "5/16-18", "3/8-16", "7/16-14", "1/2-13",
-                                 "5/8-11", "3/4-10", "1-8", "1/4-28", "3/8-24",
-                                 "1/2-20", "5/8-18", "3/4-16", "1-12"]
+def _metric_choices(table) -> list[str]:
+    return [*table, *(size for size in FINE_PITCH if size.split("x")[0] in table)]
+
+
+_SET_SCREW_SIZES = ("M3", "M4", "M5", "M6", "M8", "M10", "M12")
+_THREAD_SIZES = [*METRIC_PITCH, *FINE_PITCH, *IMPERIAL_THREAD]
 
 def _n(key, label, default, mn, mx, step, unit="mm"):
     return {"key": key, "label": label, "type": "number", "default": default,
@@ -1401,6 +1417,13 @@ def _s(key, label, options, default):
 
 def _b(key, label, default):
     return {"key": key, "label": label, "type": "bool", "default": default}
+
+
+def _thread_display_params(tolerance_class: str):
+    options = ["", tolerance_class] if tolerance_class else [""]
+    return [_b("left_hand", "Left-hand", False),
+            _s("display", "Thread geometry", ["helical", "simplified"], "helical"),
+            _s("tolerance_class", "Declared thread class (blank = unknown)", options, "")]
 
 
 def _profile_options() -> List[str]:
@@ -1417,38 +1440,41 @@ CATALOG: Dict[str, List[Dict[str, Any]]] = {
         {"part": "hex_bolt", "spec_kind": "fastener", "label": "Hex bolt (partial/full thread)",
          "source": "ISO 4017 / DIN 933 head · DIN 931 thread len · ISO 898-1 class",
          "params": [
-             _s("size", "Thread size", _THREAD_SIZES, "M8"),
+             _s("size", "Thread size", _metric_choices(HEX_BOLT_HEAD), "M8"),
              _n("length", "Under-head length", 40, 8, 400, 5),
              _s("thread", "Thread coverage", ["full", "partial", "none"], "partial"),
              _s("prop_class", "Property class", list(BOLT_CLASS), "8.8"),
+             *_thread_display_params("6g"),
          ]},
         {"part": "hex_nut", "spec_kind": "fastener", "label": "Hex nut (tapped)",
          "source": "ISO 4032 / DIN 934",
-         "params": [_s("size", "Thread size", _METRIC_SIZES, "M8")]},
+         "params": [_s("size", "Thread size", _metric_choices(HEX_NUT), "M8"), *_thread_display_params("6H")]},
         {"part": "washer", "spec_kind": "fastener", "label": "Flat washer",
          "source": "DIN 125A",
-         "params": [_s("size", "Thread size", _METRIC_SIZES, "M8")]},
+         "params": [_s("size", "Nominal size", list(WASHER_125A), "M8")]},
         {"part": "shcs", "spec_kind": "fastener", "label": "Socket head cap screw",
          "source": "ISO 4762 / DIN 912",
          "params": [
-             _s("size", "Thread size", list(SHCS), "M8"),
+             _s("size", "Thread size", _metric_choices(SHCS), "M8"),
              _n("length", "Under-head length", 30, 8, 300, 5),
              _s("thread", "Thread coverage", ["full", "partial", "none"], "partial"),
+             *_thread_display_params("6g"),
          ]},
         {"part": "set_screw", "spec_kind": "fastener", "label": "Set screw (grub)",
          "source": "DIN 913/914",
          "params": [
-             _s("size", "Thread size", ["M3", "M4", "M5", "M6", "M8", "M10", "M12"], "M6"),
+             _s("size", "Thread size", list(_SET_SCREW_SIZES), "M6"),
              _n("length", "Length", 10, 5, 100, 1),
              _s("point", "Point", ["cone", "cup", "dog", "flat"], "cone"),
+             *_thread_display_params("6g"),
          ]},
         {"part": "threaded_rod", "spec_kind": "thread", "label": "Threaded rod / stud",
-         "source": "ISO 261 · real helical thread mesh",
+         "source": "Forge metric and unified size tables · helical or smooth mesh proxy",
          "params": [
              _s("size", "Thread size", _THREAD_SIZES, "M8"),
              _n("length", "Length", 60, 5, 400, 5),
              _s("profile", "Thread form", ["iso", "trapezoidal", "acme"], "iso"),
-             _b("left_hand", "Left-hand", False),
+             *_thread_display_params("6g"),
          ]},
     ],
     "Power transmission": [
