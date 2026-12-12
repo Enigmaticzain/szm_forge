@@ -4,7 +4,8 @@
 **Mistakes register** F08 (Open → candidate fix on this branch, reviewer to close)
 **Implementation owner** Mechanical catalogue engineer (Arena session)
 **Base SHA** `01ec4673050d1b47bb5f8c9ba3a04b2523cbda41` (current main; no newer accepted integration SHA exists — PR #24 "Assignment 001" is still an open draft and was not used as a base)
-**Head SHA** `fbfe86b38f7c490bce31260aefebabdff475bdf6` on `arena/f1692b69-szm-forge`
+**Head SHA** `e6d4c40b562801cf3168f6d4f033b9f3abdaebe6` on `arena/f1692b69-szm-forge`
+**Pull request** https://github.com/Enigmaticzain/szm_forge/pull/42 (draft, base `main`)
 **Reference** https://github.com/Enigmaticzain/szm_forge/blob/docs/forge-75-day-agent-plan/agent_plans/75-day-plan/assignments/011-expose-only-buildable-catalogue-combinations.md
 **Branch** `arena/f1692b69-szm-forge` — isolated branch, single commit, draft PR against `main`
 
@@ -98,8 +99,9 @@ All commands run from the repository root unless noted; `PYTHONPATH=.` set for P
 | 9 | `npm --prefix webui/backend test` | 8 passed |
 | 10 | `PYTHONPATH=. python3 scripts/verify_catalog_contract.py --out docs/reports/ASSIGNMENT_011_CATALOG_MATRIX.md --json …json` | exit 0; **383 select combinations, 0 failures, 0 non-watertight**; 156 numeric window cases, 10 refused with a named limit, 0 silent failures |
 | 11 | live HTTP, `uvicorn cad_service.main:app --port 8011` + `curl` fixture | `1/4-20` bolt 200 (head 11.113/4.140, ASME B18.2.1), `M8` bolt 200, `1/4-20` rod 200 (watertight, 25 920 tris), `1/4-19` → 422 actionable envelope |
-| 12 | independent geometry, `trimesh` on the built mesh (`/tmp/geom_verify.py`) | measured across-flats and head height match the published table to 0.001 mm for all 9 imperial sizes + M8/M16; every mesh watertight |
-| 13 | UI chain: `vite` (3000) → `webui/backend` (8020) → `cad_service` (8010) | `GET /api/cad/standard-parts` 200, `POST /api/cad/standard-part` `1/4-20` 200 and `1/4-19` 422 envelope through the proxy; transformed `CadWorkbench.tsx` served by the dev server contains the guard |
+| 12 | push + GitHub Actions on `e6d4c40b` | `verify-stack`, `Build C++ Engine`, `Build React Frontend`, `Test Python AI Engine`, `tooling`, `verify-group2`, `Build Full App (Linux x86_64)` **all pass** |
+| 13 | independent geometry, `trimesh` on the built mesh (`/tmp/geom_verify.py`) | measured across-flats and head height match the published table to 0.001 mm for all 9 imperial sizes + M8/M16; every mesh watertight |
+| 14 | UI chain: `vite` (3000) → `webui/backend` (8020) → `cad_service` (8010) | `GET /api/cad/standard-parts` 200, `POST /api/cad/standard-part` `1/4-20` 200 and `1/4-19` 422 envelope through the proxy; transformed `CadWorkbench.tsx` served by the dev server contains the guard |
 
 Matrix artifact: [`ASSIGNMENT_011_CATALOG_MATRIX.md`](ASSIGNMENT_011_CATALOG_MATRIX.md)
 (human table) and [`ASSIGNMENT_011_CATALOG_MATRIX.json`](ASSIGNMENT_011_CATALOG_MATRIX.json)
@@ -154,6 +156,11 @@ Matrix artifact: [`ASSIGNMENT_011_CATALOG_MATRIX.md`](ASSIGNMENT_011_CATALOG_MAT
   *not* integrated on this base; the F04 left-hand-thread repair is absent here,
   so this branch does not claim it.
 - `webui/vite.config.ts` gained an env override; default behaviour is unchanged.
+- CI was updated to install the CAD dependencies in the integration job, to call
+  the unit test as `npm run test:catalog`, and to compile the guard with the
+  project `tsc` (`webui/scripts/catalog-test.mjs`, `tsconfig.catalog.json`) so it
+  runs on Node 20. Two earlier revisions of this branch failed `verify-stack`
+  for exactly those reasons; the fix is verified on a fresh clone and green in CI.
 
 ## Next action for the reviewer
 
