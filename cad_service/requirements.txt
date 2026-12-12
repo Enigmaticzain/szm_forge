@@ -1,7 +1,29 @@
-# CAD service tested on Python 3.11; kernel choice is CadQuery/OCP over OCCT.
-# OpenCascade B-Reps are enabled only when the target OS also provides the
-# native libraries required by OCP (notably libGL.so.1 in this environment).
-# The manifold3d + trimesh path is a mesh-only fallback, never a B-Rep authority.
+# SZM Forge CAD service runtime (qualified version set)
+# Python: 3.11.x (tested on CPython 3.11.2, Linux x86_64)
+#
+# Exact B-Rep kernel: CadQuery/OCP over OpenCascade Technology (OCCT).
+#   cadquery==2.8.0 targets the OCP 7.9.3.x line.
+#   cadquery-ocp==7.9.3.1.1 is an ABI-coupled wheel bundling OCCT 7.9.3.
+# Do NOT mix OCP wheels from a different OCCT minor without re-running the
+# STEP round-trip probe:  python -m cad_service.capability
+#
+# Native Linux libraries required for the exact OCP path:
+#   - libGL.so.1 (OpenGL loader; OCP/TKOpenGl dynamic link dependency).
+#     Debian/Ubuntu: apt-get install -y libgl1
+#     Headless B-Rep/STEP operations do not call GL, but the linker must
+#     resolve libGL.so.1 for cadquery/OCP import to succeed.
+#
+# When OCP is unavailable the service falls back to manifold3d+trimesh
+# (mesh-only, non-B-Rep, no STEP export). The fallback is explicit in API
+# responses (geometry_representation=triangulated_solid, exact=false).
+#
+# Dependency notices (ship with deployment):
+#   cadquery      Apache-2.0   https://github.com/CadQuery/cadquery
+#   cadquery-ocp  Apache-2.0 (bindings) + OCCT LGPL-2.1 w/ exception
+#                 https://github.com/CadQuery/OCP
+#                 https://dev.opencascade.org/
+#   manifold3d    Apache-2.0   https://github.com/elalish/manifold
+#   trimesh       MIT          https://github.com/mikedh/trimesh
 cadquery==2.8.0
 cadquery-ocp==7.9.3.1.1
 fastapi==0.165.2

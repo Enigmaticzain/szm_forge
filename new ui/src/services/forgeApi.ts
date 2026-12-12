@@ -186,6 +186,85 @@ export async function checkRemoteBackendHealth(timeoutMs = 2500): Promise<Remote
   }
 }
 
+export interface CadKernelCapabilities {
+  available: boolean;
+  detail: string;
+  kernel?: string;
+  representation?: string;
+  stepCapable?: boolean;
+  exactBrepAvailable?: boolean;
+  stepRoundTripQualified?: boolean;
+  cadqueryVersion?: string | null;
+  ocpPackageVersion?: string | null;
+  importError?: string | null;
+  meshFallbackAvailable?: boolean;
+}
+
+function cadServiceBase(): string {
+  const explicit = (import.meta.env.VITE_CAD_SERVICE_URL as string | undefined)?.replace(/\/$/, '');
+  if (explicit) return explicit;
+  // Default local dev: cad_service runs on 8010.
+  return 'http://localhost:8010';
+}
+
+export async function checkCadKernelCapabilities(timeoutMs = 2500): Promise<CadKernelCapabilities> {
+  const base = cadServiceBase();
+  const candidates = [`${base}/cad/capabilities`, `${base}/cad/health`];
+  // Also try proxied paths when running through the unified backend.
+  if (API_BASE) {
+    candidates.push(`${API_BASE}/cad/capabilities`, `${API_BASE}/api/cad/capabilities`);
+  }
+  let lastDetail = 'CAD kernel service not reachable';
+  for (const url of candidates) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, { signal: controller.signal, headers: { Accept: 'application/json' } });
+      if (!res.ok) {
+        lastDetail = `CAD kernel answered HTTP ${res.status}`;
+        continue;
+      }
+      const data = (await res.json().catch(() => null)) as any;
+      if (!data) {
+        lastDetail = 'CAD kernel returned invalid JSON';
+        continue;
+      }
+      const caps = data.capabilities ?? {};
+      const exact = data.exact_kernel ?? {};
+      const identity = data.kernel_identity ?? {};
+      const probes = data.probes ?? {};
+      const exactBrepAvailable = Boolean(caps.exact_brep ?? identity.exact_brep_available);
+      const stepRoundTripQualified = Boolean(caps.step_round_trip ?? identity.step_round_trip_qualified);
+      const meshFallbackAvailable = Boolean(caps.mesh_fallback ?? probes.mesh_fallback?.ok);
+      const representation = data.representation ?? identity.representation ?? (exactBrepAvailable ? 'exact_brep' : 'triangulated_solid');
+      const kernel = data.selected_backend ?? identity.selected_backend ?? data.kernel;
+      const stepCapable = Boolean(caps.step_export ?? data.step_capable ?? identity.step_capable);
+      const detail = exactBrepAvailable
+        ? `Exact B-Rep ready (${representation})`
+        : (exact.import_error ? `Exact kernel unavailable: ${exact.import_error}` : 'Exact kernel unavailable; mesh fallback only');
+      return {
+        available: true,
+        detail,
+        kernel,
+        representation,
+        stepCapable,
+        exactBrepAvailable,
+        stepRoundTripQualified,
+        cadqueryVersion: exact.cadquery_version ?? identity.cadquery_version ?? null,
+        ocpPackageVersion: exact.ocp_package_version ?? identity.ocp_package_version ?? null,
+        importError: exact.import_error ?? identity.import_error ?? null,
+        meshFallbackAvailable,
+      };
+    } catch (e) {
+      const timedOut = e instanceof DOMException && e.name === 'AbortError';
+      lastDetail = timedOut ? 'CAD kernel probe timed out' : 'CAD kernel service not reachable';
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return { available: false, detail: lastDetail };
+}
+
 export function isOfflineMode(): boolean {
   return !NETWORK_ENABLED;
 }
