@@ -1,0 +1,228 @@
+"""
+Assignment 013: Constrain the plate sketch in real units.
+
+Verifies the constrained-plate sketch model/solver (ported from tested CAD
+branch b823e123b423079952a4eb6fae13742354306248, cad_kernel/sketch.py +
+constraints.py) against the acceptance criteria:
+
+1. Editing width from 100 to 120 mm keeps height 60 mm and updates the
+   measured profile. Reopening reproduces both dimensions.
+2. A second incompatible width is identified and the original valid sketch
+   remains usable.
+
+Also verifies: rectangle, width, height, origin and centerline constraints are
+present with stable element references; DOF is reported.
+"""
+from __future__ import annotations
+
+import json
+import math
+import os
+import sys
+
+# Run from repo root.
+REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+if REPO_ROOT not in sys.path:
+    sys.path.insert(0, REPO_ROOT)
+
+from cad_kernel.sketch import Sketch  # noqa: E402
+
+
+def make_plate_sketch(width_mm: float = 100.0, height_mm: float = 60.0):
+    """Create the plate sketch with explicit, stable element references.
+
+    Constraints (assignment 013): rectangle, width, height, origin, centerline.
+    - origin: fixed construction point at (0,0) (anchor)
+    - centerlines: horizontal + vertical construction lines through origin,
+      with symmetric constraints centering the rectangle
+    - rectangle: 4 line entities in a closed loop
+    - width/height: distance constraints with stable IDs
+    """
+    sketch = Sketch(name="plate-100x60")
+
+    # Origin (fixed).
+    sketch.add_point(0.0, 0.0, fixed=True, name="origin")
+    # Centerline helper points (fixed, far away for stable direction).
+    sketch.add_point(-1000.0, 0.0, fixed=True, name="hL")
+    sketch.add_point(1000.0, 0.0, fixed=True, name="hR")
+    sketch.add_point(0.0, -1000.0, fixed=True, name="vB")
+    sketch.add_point(0.0, 1000.0, fixed=True, name="vT")
+
+    # Centerline construction entities.
+    hcl = sketch.add_line("hL", "hR", construction=True)
+    vcl = sketch.add_line("vB", "vT", construction=True)
+    # Give stable IDs by renaming (Sketch auto-ids; we record them).
+    # (The solver uses the entity objects/IDs as created.)
+
+    # Rectangle corners.
+    hw, hh = width_mm / 2.0, height_mm / 2.0
+    sketch.add_point(-hw, -hh, name="p1")
+    sketch.add_point(hw, -hh, name="p2")
+    sketch.add_point(hw, hh, name="p3")
+    sketch.add_point(-hw, hh, name="p4")
+
+    # Rectangle edges.
+    sketch.add_line("p1", "p2")  # bottom
+    sketch.add_line("p2", "p3")  # right
+    sketch.add_line("p3", "p4")  # top
+    sketch.add_line("p4", "p1")  # left
+
+    # Centerline constraints (symmetry about centerlines).
+    sketch.add_constraint("symmetric", ["p1", "p2", vcl])
+    sketch.add_constraint("symmetric", ["p4", "p3", vcl])
+    sketch.add_constraint("symmetric", ["p1", "p4", hcl])
+    sketch.add_constraint("symmetric", ["p2", "p3", hcl])
+
+    # Width / height dimensions.
+    cw = sketch.add_constraint("distance", ["p1", "p2"], value=width_mm)
+    ch = sketch.add_constraint("distance", ["p2", "p3"], value=height_mm)
+
+    return sketch, cw, ch, hcl, vcl
+
+
+def measure_profile(sketch: Sketch):
+    p1 = sketch.point("p1")
+    p2 = sketch.point("p2")
+    p3 = sketch.point("p3")
+    width = math.dist(p1, p2)
+    height = math.dist(p2, p3)
+    return width, height
+
+
+def test_plate_fully_constrained():
+    sketch, cw, ch, hcl, vcl = make_plate_sketch(100.0, 60.0)
+    sol = sketch.solve()
+    assert sol["status"] == "fully_constrained", sol
+    assert sol["dof"] == 0, sol
+    assert sol["converged"] is True
+    width, height = measure_profile(sketch)
+    assert math.isclose(width, 100.0, abs_tol=1e-6)
+    assert math.isclose(height, 60.0, abs_tol=1e-6)
+
+
+def test_plate_has_required_constraints_and_stable_refs():
+    sketch, cw, ch, hcl, vcl = make_plate_sketch(100.0, 60.0)
+    sol = sketch.solve()
+    assert sol["status"] == "fully_constrained"
+
+    kinds = {c.kind for c in sketch.constraints}
+    assert "distance" in kinds  # width/height
+    assert "symmetric" in kinds  # centerline constraints
+
+    # Origin is fixed (anchor) with stable id.
+    assert "origin" in sketch.anchors
+    assert sketch.anchors["origin"] == (0.0, 0.0)
+
+    # Centerlines are construction entities with stable refs.
+    centerlines = [e for e in sketch.entities if e.construction and e.kind == "line"]
+    assert len(centerlines) == 2
+    centerline_ids = {e.id for e in centerlines}
+    assert hcl in centerline_ids
+    assert vcl in centerline_ids
+
+    # Rectangle edges exist.
+    rect_lines = [e for e in sketch.entities if not e.construction and e.kind == "line"]
+    assert len(rect_lines) == 4
+
+    # Dimension constraints have stable IDs and reference the expected points.
+    constraints_by_id = {c.id: c for c in sketch.constraints}
+    assert cw in constraints_by_id
+    assert ch in constraints_by_id
+    assert constraints_by_id[cw].value == 100.0
+    assert constraints_by_id[ch].value == 60.0
+    assert constraints_by_id[cw].refs == ["p1", "p2"]
+    assert constraints_by_id[ch].refs == ["p2", "p3"]
+
+
+def test_edit_width_keeps_height_and_updates_profile():
+    sketch, cw, ch, _, _ = make_plate_sketch(100.0, 60.0)
+    sol = sketch.solve()
+    assert sol["status"] == "fully_constrained"
+
+    # Edit width from 100 -> 120 mm.
+    for c in sketch.constraints:
+        if c.id == cw:
+            c.value = 120.0
+            break
+    sol2 = sketch.solve()
+    assert sol2["status"] == "fully_constrained", sol2
+    assert sol2["dof"] == 0
+
+    width, height = measure_profile(sketch)
+    assert math.isclose(width, 120.0, abs_tol=1e-6), (width, height)
+    assert math.isclose(height, 60.0, abs_tol=1e-6), (width, height)
+
+
+def test_reopen_preserves_dimensions():
+    sketch, cw, ch, _, _ = make_plate_sketch(100.0, 60.0)
+    sketch.solve()
+    # Edit width.
+    for c in sketch.constraints:
+        if c.id == cw:
+            c.value = 120.0
+    sketch.solve()
+
+    payload = sketch.to_dict()
+    raw = json.dumps(payload)
+    reopened_payload = json.loads(raw)
+    sketch2 = Sketch.from_dict(reopened_payload)
+    sol = sketch2.solve()
+
+    assert sol["status"] == "fully_constrained", sol
+    width, height = measure_profile(sketch2)
+    assert math.isclose(width, 120.0, abs_tol=1e-6), (width, height)
+    assert math.isclose(height, 60.0, abs_tol=1e-6), (width, height)
+
+    # Dimensions (constraint values) survive the round trip.
+    constraints_by_id = {c.id: c for c in sketch2.constraints}
+    assert math.isclose(constraints_by_id[cw].value, 120.0, abs_tol=1e-9)
+    assert math.isclose(constraints_by_id[ch].value, 60.0, abs_tol=1e-9)
+
+
+def test_conflicting_width_identified_and_original_remains_usable():
+    sketch, cw, ch, _, _ = make_plate_sketch(100.0, 60.0)
+    sol = sketch.solve()
+    assert sol["status"] == "fully_constrained"
+
+    # Add a second incompatible width constraint (conflicts with 100mm width).
+    bad = sketch.add_constraint("distance", ["p3", "p4"], value=150.0)
+    sol2 = sketch.solve()
+
+    assert sol2["status"] == "over_constrained", sol2
+    assert sol2["converged"] is False
+    # The conflict is identified (the bad constraint is implicated).
+    all_conflicts = set(sol2["conflicting_constraints"])
+    assert len(all_conflicts) >= 1
+    assert bad in all_conflicts or cw in all_conflicts, (bad, all_conflicts)
+
+    # Original valid sketch remains usable: remove conflicting constraint and solve.
+    sketch.remove_constraint(bad)
+    sol3 = sketch.solve()
+    assert sol3["status"] == "fully_constrained", sol3
+    width, height = measure_profile(sketch)
+    assert math.isclose(width, 100.0, abs_tol=1e-6), (width, height)
+    assert math.isclose(height, 60.0, abs_tol=1e-6), (width, height)
+
+
+def test_underconstrained_without_dimensions():
+    """An under-constrained rectangle reports remaining DOF."""
+    sketch = Sketch()
+    sketch.add_point(0.0, 0.0, fixed=True, name="p1")
+    sketch.add_point(100.0, 0.0, name="p2")
+    sketch.add_point(100.0, 60.0, name="p3")
+    sketch.add_point(0.0, 60.0, name="p4")
+    l1 = sketch.add_line("p1", "p2")
+    l2 = sketch.add_line("p2", "p3")
+    l3 = sketch.add_line("p3", "p4")
+    l4 = sketch.add_line("p4", "p1")
+    sketch.add_constraint("horizontal", [l1])
+    sketch.add_constraint("vertical", [l2])
+    sketch.add_constraint("horizontal", [l3])
+    sketch.add_constraint("vertical", [l4])
+    # Only width, no height -> under-constrained.
+    sketch.add_constraint("distance", ["p1", "p2"], value=100.0)
+
+    sol = sketch.solve()
+    assert sol["status"] == "under_constrained", sol
+    assert sol["dof"] > 0
+    assert sol["converged"] is True

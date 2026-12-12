@@ -18,6 +18,10 @@ export default defineConfig({
     // Allow sandboxed remote preview hosts (e.g. *.e2b.app) in addition to localhost.
     allowedHosts: [".e2b.app", "localhost", "127.0.0.1"],
     proxy: {
+      "/api/sketch": {
+        target: "http://127.0.0.1:8010",
+        changeOrigin: true,
+      },
       "/api": {
         target: "http://127.0.0.1:8000",
         changeOrigin: true,

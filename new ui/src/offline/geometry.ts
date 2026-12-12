@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { STLExporter } from 'three/examples/jsm/exporters/STLExporter.js';
 import { assembleLoops } from './profileLoops';
+import { solveSketchModel, sketchToExtrudableEntities } from './sketchModel';
+import type { SketchModel } from './sketchModel';
 
 /** Endpoint snap tolerance when assembling unordered sketch segments (mm). */
 const SKETCH_SNAP_TOLERANCE_MM = 0.05;
@@ -369,7 +371,27 @@ export function createSketchRevolution(
 
 export function solveSketchOffline(sketch: {
   entities: SketchEntity[];
-}): { solved: boolean; dof: number; entities: SketchEntity[] } {
+  points?: Record<string, { id: string; x: number; y: number }>;
+  constraints?: Array<Record<string, unknown>>;
+  parameters?: Record<string, number>;
+  anchors?: Record<string, [number, number]>;
+}): { solved: boolean; dof: number; entities: SketchEntity[]; status?: string; diagnostics?: string[]; conflicting_constraints?: string[] } {
+  // Constrained sketch model path (real solver). Detected by presence of
+  // point map + parameters (the canonical cad_kernel-style sketch format).
+  if (sketch.points && sketch.parameters && Array.isArray(sketch.constraints)) {
+    const model = sketch as unknown as SketchModel;
+    const result = solveSketchModel(model, { rollbackOnConflict: false });
+    const flat = sketchToExtrudableEntities(model);
+    return {
+      solved: result.converged,
+      dof: result.dof,
+      entities: flat as unknown as SketchEntity[],
+      status: result.status,
+      diagnostics: result.diagnostics,
+      conflicting_constraints: result.conflicting_constraints,
+    };
+  }
+  // Legacy freehand path: no real constraints to solve.
   return { solved: true, dof: Math.max(0, sketch.entities.length * 2 - 4), entities: sketch.entities };
 }
 
