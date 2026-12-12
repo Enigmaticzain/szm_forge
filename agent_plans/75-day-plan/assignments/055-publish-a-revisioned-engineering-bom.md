@@ -1,0 +1,58 @@
+# SZM Forge · Assignment 055 · Publish a revisioned engineering BOM
+
+Day 28 · 07 Jan 2027 · Wave 2 · Part families, assembly and the gearbox
+
+**Implementation owner**  Manufacturing data engineer
+
+**Reviewer**  A second agent assigned by the release owner verifies the candidate independently.
+
+**Repository**  https://github.com/Enigmaticzain/szm_forge
+
+**Planning baseline**  `01ec4673050d1b47bb5f8c9ba3a04b2523cbda41`. Use the most recent accepted integration SHA for your actual work and record the difference.
+
+## Required inputs
+
+- 040 · Install and roll back verified library packs
+- 048 · Compute and label mass, center of mass and inertia
+- 051 · Construct the physical gearbox in the normal editor
+
+**Mistakes register**  F06. See [MISTAKES.md](../MISTAKES.md) for the reproduction and closure criteria.
+
+## User outcome
+
+Export the actual assembly bill with quantities, material, revision, mass evidence and coverage.
+
+## Start in these repository paths
+
+- webui/src/components/AssemblyBomView.tsx
+- cad_service/main.py
+- src/Assembly/AssemblyGraph.cpp
+
+## Implementation
+
+1. Reuse PR #19 grouping rules while preserving occurrence IDs for drill-down. Include definition revision, selected variant and material in grouping.
+2. Accumulate internal masses before rounding. Compare total known mass with the geometry-derived assembly mass and show incomplete coverage for missing weights.
+3. Generate an ordered CSV export and in-app bill from a single result. Invalidate both together when an occurrence material changes.
+
+## Sources to reuse
+
+- SZM Forge · Bom.cpp — Reuse existing bill and completeness states. https://github.com/Enigmaticzain/szm_forge/blob/94dedc1a7d486eb9f59e5480f6d33af0b23b2753/src/Mechanical/Bom.cpp
+- SZM Forge · main.py — Retain corrected mixed-density aggregation for the service. https://github.com/Enigmaticzain/szm_forge/blob/01ec4673050d1b47bb5f8c9ba3a04b2523cbda41/cad_service/main.py
+
+## Return to the release owner
+
+- BOM panel and deterministic CSV for both gearbox variants.
+- Order-invariance, unknown mass and light-component rounding tests.
+
+## Independent acceptance checks
+
+1. Reversing occurrence insertion order does not change line totals or known aggregate mass. Material-distinct parts produce distinguishable lines.
+2. Two identical geometry cubes with masses 0.001 and 0.009 kg export 0.010 kg combined; an unknown-density part appears with its quantity and missing mass.
+
+## Working agreement
+
+1. Read AGENTS.md and the current roadmap ownership file at agent_plans/roadmap_2026-12-07/EXECUTION.md or its successor. These 001–150 IDs belong to this kit. Run `python3 scripts/forge_dev.py doctor` and record the current base and accepted prerequisite SHAs. Use an isolated branch or worktree. Locate the current path of renamed modules before editing.
+2. Exercise the existing user path or closest existing fixture first. Capture the baseline. For a new capability, capture the current unsupported behavior and the proposed reference case.
+3. Prefer the existing SZM implementation, a tested branch or a small adapter around a compatible library. Pin reused code, datasets and model weights separately. Record upstream URL, version or hash, license and attribution. Use documented behavior and original implementation for closed-source references.
+4. Implement the specified slice through the normal entry point. Run the checks below on valid and failing inputs. Record units, tolerances, runtime, hardware, dependencies and unavailable capabilities where relevant.
+5. Use `python3 scripts/agent_handoff.py --task 055` for the repository handoff. Return the base and head SHA, scoped changes, exact commands and exit status, observed versus expected values, artifacts and any remaining limits. An independent reviewer reruns the acceptance checks on that SHA before dependent work is integrated.
