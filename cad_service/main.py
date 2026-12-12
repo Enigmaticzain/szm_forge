@@ -1891,7 +1891,10 @@ def export_capabilities_route(req: ExportCapabilitiesRequest):
 def export_route(req: ExportRequest):
     mesh_only = isinstance(req.spec, STANDARD_SPEC_KINDS)
     if req.format == "step" and mesh_only:
-        raise HTTPException(501, "This standard part has a display mesh only, not a STEP/B-Rep model")
+        # Standard catalogue parts may have a display mesh without a verified
+        # exact B-Rep builder. Keep the response machine-readable and consistent
+        # whether or not this runtime happens to have OCP installed.
+        raise HTTPException(status_code=501, detail=_unsupported_step_detail(req.spec))
     if req.format == "step" and not STEP_CAPABLE:
         caps = _get_capabilities()
         # One machine-readable 501: the per-spec capability fields (#34,
