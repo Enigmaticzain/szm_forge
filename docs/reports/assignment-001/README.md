@@ -33,3 +33,22 @@ The exact Linux packaging procedure is `.github/workflows/full-build-release.yml
 ## Independent acceptance and reservations — open
 
 A second agent must check out the candidate SHA independently, confirm the base tree, build/start the same interface in a clean profile, rerun the checks with the real kernel and record observed results on that SHA. No independent review has occurred. The release owner must name a primary and fallback and confirm reservations for **each** VR headset, AR device, Linux machine, domain reviewer and rights-cleared measured dataset/lab. All are unassigned, not reserved; no contacts or availability were invented. The release owner also needs to approve the integration owner and any later promotion.
+
+## Continuation checkpoint (2026-12-12)
+
+The same agent made a **sparse**, shared-object second checkout, detached at the base, and verified its commit and tree. Commands:
+
+```sh
+git clone --shared --no-checkout --no-local . build-assignment001-checkout
+git -C build-assignment001-checkout sparse-checkout init --no-cone
+printf '/new ui/\n/data/knowledge/\n' > build-assignment001-checkout/.git/info/sparse-checkout
+git -C build-assignment001-checkout checkout --detach 01ec4673050d1b47bb5f8c9ba3a04b2523cbda41
+PUPPETEER_SKIP_DOWNLOAD=1 npm --prefix 'build-assignment001-checkout/new ui' ci --no-audit --no-fund
+HOME=$(mktemp -d) npm --prefix 'build-assignment001-checkout/new ui' run dev -- --host 0.0.0.0 --port 3101 --strictPort
+# In another shell, curl http://127.0.0.1:3101/ and /src/main.tsx
+npm --prefix 'build-assignment001-checkout/new ui' run build
+```
+
+HTTP evidence is in `second-checkout-http.txt` and build output in `second-checkout-build.txt` (exit 0; build has warnings). The actual initial sparse specification included only `new ui`: Vite served HTML and the entrypoint but pre-transform reported missing `@kb` imports. Adding `data/knowledge` fixed the sparse checkout and the production build passed. HTTP checks preceded that correction and do not establish that a browser rendered the UI. The build can modify the checkout's tracked dist; inspect status before reuse. This is not an independent reviewer or full clean-profile desktop verification.
+
+At the captured snapshot, [GitHub Actions full-build job](https://github.com/Enigmaticzain/szm_forge/actions/runs/48954154098/job/150568088163) on candidate `ede8862b82440d891bbc6d114548cca0809ef2ba` reported successful frontend build/test (including Playwright), CTest, clean-profile desktop smoke and tar bundle steps; AppImage packaging was in progress. `github-full-build-job.json` is the API step-status snapshot, not the underlying smoke log. The sandbox could not retrieve the raw Actions logs (redirected log host unavailable), so inspect the linked job for actual smoke output. Other candidate CI jobs (C++ engine, React frontend, Python AI engine and integration verify-stack) reported success. These CI results are on the earlier candidate SHA, not on this subsequent evidence-only commit; recheck current PR checks for the latest SHA. The local failures, exact-kernel skip, independent review and resource reservation blockers above remain unresolved. Next: inspect the final Actions result/log and AppImage smoke, have a second agent rerun on the final head, and obtain all owner confirmations before qualification.
