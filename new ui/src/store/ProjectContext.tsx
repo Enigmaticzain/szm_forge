@@ -111,24 +111,32 @@ interface ProjectContextValue {
   clearSavedProject: () => void;
   /**
    * A 2D profile (from DXF import) waiting to be dropped into the Sketch
-   * workspace as line segments — sketch model coordinates (mm, y-up, centred).
+   * workspace as line segments — sketch model coordinates in **millimetres**,
+   * y-up, at the drawing's authored position (no viewport scaling).
    */
-  pendingSketchImport: {
-    name: string;
-    segments: { p1: [number, number]; p2: [number, number] }[];
-    warnings: string[];
-  } | null;
-  enqueueSketchImport: (payload: {
-    name: string;
-    segments: { p1: [number, number]; p2: [number, number] }[];
-    warnings: string[];
-  }) => void;
+  pendingSketchImport: SketchImportPayload | null;
+  enqueueSketchImport: (payload: SketchImportPayload) => void;
   /** Read and clear the pending sketch import (single-shot handoff). */
-  consumeSketchImport: () => {
-    name: string;
-    segments: { p1: [number, number]; p2: [number, number] }[];
-    warnings: string[];
-  } | null;
+  consumeSketchImport: () => SketchImportPayload | null;
+}
+
+/**
+ * Sketch import handoff payload. `segments` are physical millimetres; the unit
+ * decision made at the import boundary is carried along so the sketch can show
+ * it and the project can re-export in the authored frame.
+ */
+export interface SketchImportPayload {
+  name: string;
+  segments: { p1: [number, number]; p2: [number, number] }[];
+  warnings: string[];
+  /** Human-readable record of the unit conversion, e.g. "$INSUNITS=1 (inches) → ×25.4". */
+  unitNote?: string;
+  /** Unit the drawing was authored in. */
+  sourceUnit?: string;
+  /** Physical drawing extents in millimetres (drives the sketch camera fit). */
+  extentsMm?: { minX: number; minY: number; maxX: number; maxY: number; width: number; height: number };
+  /** Translation applied at import; invert it to recover authored coordinates. */
+  originOffsetMm?: [number, number];
 }
 
 // stressToParts removed since solveAssembly is removed.
@@ -237,19 +245,11 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, []);
 
   // —— DXF → Sketch single-shot import handoff ————————————————
-  const [pendingSketchImport, setPendingSketchImport] = useState<{
-    name: string;
-    segments: { p1: [number, number]; p2: [number, number] }[];
-    warnings: string[];
-  } | null>(null);
+  const [pendingSketchImport, setPendingSketchImport] = useState<SketchImportPayload | null>(null);
   const pendingSketchImportRef = useRef(pendingSketchImport);
   pendingSketchImportRef.current = pendingSketchImport;
 
-  const enqueueSketchImport = useCallback((payload: {
-    name: string;
-    segments: { p1: [number, number]; p2: [number, number] }[];
-    warnings: string[];
-  }) => {
+  const enqueueSketchImport = useCallback((payload: SketchImportPayload) => {
     setPendingSketchImport(payload);
   }, []);
 
