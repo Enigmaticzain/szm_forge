@@ -1,0 +1,13 @@
+PASS  another session moves the document first
+PASS  a stale save still conflicts
+PASS  explicit reapply is accepted
+PASS  reapply advanced the revision
+PASS  reapply wrote the local definition
+PASS  override is reported in the headers
+PASS  write audit records the reapply strategy
+PASS  write audit records the discarded revision
+
+DOCUMENT_ID=e05872a6-28ac-4c09-8962-f1a28535da06
+REVISION=4 HEIGHT=10
+
+8/8 checks passed

@@ -153,7 +153,7 @@ class CadDocumentAdapterTests(unittest.TestCase):
         definition = self.contract["definitions"][0]
         created = self.store.create(**document_payload_for_definition(definition))
 
-        self.assertEqual(created["schema_version"], 2)
+        self.assertEqual(created["schema_version"], DocumentStore.SCHEMA_VERSION)
         self.assertEqual(created["unit"], "mm")
         self.assertEqual(created["coordinate_frame"], "definition-local")
         self.assertEqual(created["material_id"], "m1")
@@ -223,7 +223,7 @@ class DocumentSchemaMigrationTests(unittest.TestCase):
 
         # Previous interpretation preserved: numbers, revision, material and
         # derived-mesh state untouched; only the explicit unit/frame stamped.
-        self.assertEqual(migrated["schema_version"], 2)
+        self.assertEqual(migrated["schema_version"], DocumentStore.SCHEMA_VERSION)
         self.assertEqual(migrated["unit"], "mm")
         self.assertEqual(migrated["coordinate_frame"], "definition-local")
         self.assertEqual(migrated["spec"], spec)
@@ -231,9 +231,9 @@ class DocumentSchemaMigrationTests(unittest.TestCase):
         self.assertEqual(migrated["material_id"], "MAT-STEEL-STRUCT")
         self.assertEqual(migrated["density_kg_m3"], 7850)
         self.assertEqual(migrated["derived_mesh"], {"state": "current", "source_revision": 7})
-        # Migration is persisted once, so a reopen sees schema 2 directly.
+        # Migration is persisted once, so a reopen sees the current schema directly.
         on_disk = json.loads(path.read_text(encoding="utf-8"))
-        self.assertEqual(on_disk["schema_version"], 2)
+        self.assertEqual(on_disk["schema_version"], DocumentStore.SCHEMA_VERSION)
         self.assertEqual(self.store.get(document_id), migrated)
 
     def test_v0_document_migrates_to_v2_with_explicit_units(self):
@@ -243,13 +243,13 @@ class DocumentSchemaMigrationTests(unittest.TestCase):
 
         migrated = self.store.get(document_id)
 
-        self.assertEqual(migrated["schema_version"], 2)
+        self.assertEqual(migrated["schema_version"], DocumentStore.SCHEMA_VERSION)
         self.assertEqual(migrated["unit"], "mm")
         self.assertEqual(migrated["coordinate_frame"], "definition-local")
         self.assertEqual(migrated["spec"], spec)
         self.assertEqual(migrated["revision"], 1)
         self.assertEqual(migrated["derived_mesh"]["state"], "invalidated_by_schema_migration")
-        self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["schema_version"], 2)
+        self.assertEqual(json.loads(path.read_text(encoding="utf-8"))["schema_version"], DocumentStore.SCHEMA_VERSION)
 
     def test_unknown_future_document_schema_is_refused_without_rewrite(self):
         document_id = str(uuid.uuid4())
@@ -273,13 +273,13 @@ class DocumentSchemaMigrationTests(unittest.TestCase):
         # get/list refuse; create only ever writes a new file, never rewrites
         # the future one — verify the future file stays untouched either way.
         document_id = str(uuid.uuid4())
-        path = self._write_raw({"schema_version": 3, "id": document_id,
+        path = self._write_raw({"schema_version": DocumentStore.SCHEMA_VERSION + 1, "id": document_id,
                                 "name": "future", "spec": {"kind": "box",
                                                            "length": 1, "width": 1, "height": 1}})
         before = path.read_bytes()
         created = self.store.create("new-record",
                                     {"kind": "box", "length": 2, "width": 2, "height": 2})
-        self.assertEqual(created["schema_version"], 2)
+        self.assertEqual(created["schema_version"], DocumentStore.SCHEMA_VERSION)
         self.assertEqual(path.read_bytes(), before)
 
 

@@ -1,0 +1,19 @@
+webui/src/components/AssemblyBomView.tsx(217,60): error TS2339: Property 'kernel_service' does not exist on type 'Bom'.
+webui/src/components/KnowledgeGraphExplorer.tsx(105,53): error TS2339: Property 'degree' does not exist on type 'string | KgNode'.
+  Property 'degree' does not exist on type 'string'.
+webui/src/components/KnowledgeGraphExplorer.tsx(105,71): error TS2339: Property 'degree' does not exist on type 'string | KgNode'.
+  Property 'degree' does not exist on type 'string'.
+webui/src/components/MechanicalView.tsx(530,79): error TS2322: Type 'unknown' is not assignable to type 'ReactNode'.
+webui/src/components/MechanicalView.tsx(531,79): error TS2322: Type 'unknown' is not assignable to type 'ReactNode'.
+webui/src/components/MechanicalView.tsx(532,84): error TS2322: Type 'unknown' is not assignable to type 'ReactNode'.
+webui/src/components/MechanicalView.tsx(533,82): error TS2322: Type 'unknown' is not assignable to type 'ReactNode'.
+webui/src/components/MechanicalView.tsx(642,16): error TS2345: Argument of type '(c: Record<string, unknown>) => CalculatorMeta' is not assignable to parameter of type '(value: unknown, index: number, array: unknown[]) => CalculatorMeta'.
+  Types of parameters 'c' and 'value' are incompatible.
+    Type 'unknown' is not assignable to type 'Record<string, unknown>'.
+webui/src/components/Viewport3D.tsx(182,33): error TS2554: Expected 3 arguments, but got 2.
+webui/src/components/Viewport3D.tsx(293,34): error TS2339: Property '__stress' does not exist on type 'StructuralMember'.
+webui/src/components/Viewport3D.tsx(294,29): error TS2339: Property '__stress' does not exist on type 'StructuralMember'.
+webui/src/components/Viewport3D.tsx(295,30): error TS2339: Property '__stress' does not exist on type 'StructuralMember'.
+webui/src/components/Viewport3D.tsx(296,32): error TS2339: Property '__stress' does not exist on type 'StructuralMember'.
+webui/src/components/Viewport3D.tsx(482,26): error TS2339: Property '__stress' does not exist on type 'StructuralMember'.
+exit=2 (pre-existing errors on main: 14)
