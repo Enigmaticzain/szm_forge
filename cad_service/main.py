@@ -2240,16 +2240,15 @@ def sketch_extrude_route(req: Dict[str, Any] = Body(...)):
                 if len(ordered) >= 3:
                     spec = SketchSpec(points=[[float(p[0]), float(p[1])] for p in ordered], height=float(distance_mm))
                     mesh = _build(spec)
-                    v, f = _as_arrays(mesh)
-                    props = _mesh_mass_properties(mesh, 7850.0)
+                    props = _mass_from_mesh(mesh, None)
                     return {
                         "ok": True,
                         "solved": True,
                         "status": solved.get("status"),
                         "dof": solved.get("dof"),
                         "volume_m3": props["volume_mm3"] / 1e9,
-                        "vertex_count": int(len(v)),
-                        "face_count": int(len(f)),
+                        "vertex_count": int(len(mesh.vertices)),
+                        "face_count": int(len(mesh.faces)),
                     }
             except Exception as exc:  # noqa: BLE001
                 # Fall through to generic handling.
@@ -2267,9 +2266,8 @@ def sketch_extrude_route(req: Dict[str, Any] = Body(...)):
             r = math.hypot(c["p2"][0]-c["p1"][0], c["p2"][1]-c["p1"][1])
             spec = CylinderSpec(radius=r, height=distance_mm)
             mesh = _build(spec)
-            v, f = _as_arrays(mesh)
-            props = _mesh_mass_properties(mesh, 7850.0)
-            return {"ok": True, "volume_m3": props["volume_mm3"] / 1e9, "vertex_count": int(len(v)), "face_count": int(len(f))}
+            props = _mass_from_mesh(mesh, None)
+            return {"ok": True, "volume_m3": props["volume_mm3"] / 1e9, "vertex_count": int(len(mesh.vertices)), "face_count": int(len(mesh.faces))}
         return {"ok": False, "error": "No extrudable profile"}
     # order points
     ordered = [line_ents[0]["p1"], line_ents[0]["p2"]]
@@ -2293,9 +2291,8 @@ def sketch_extrude_route(req: Dict[str, Any] = Body(...)):
         return {"ok": False, "error": "Profile not closed"}
     spec = SketchSpec(points=[[float(p[0]), float(p[1])] for p in ordered], height=float(distance_mm))
     mesh = _build(spec)
-    v, f = _as_arrays(mesh)
-    props = _mesh_mass_properties(mesh, 7850.0)
-    return {"ok": True, "volume_m3": props["volume_mm3"] / 1e9, "vertex_count": int(len(v)), "face_count": int(len(f))}
+    props = _mass_from_mesh(mesh, None)
+    return {"ok": True, "volume_m3": props["volume_mm3"] / 1e9, "vertex_count": int(len(mesh.vertices)), "face_count": int(len(mesh.faces))}
 
 
 @app.post("/cad/dxf/import")
