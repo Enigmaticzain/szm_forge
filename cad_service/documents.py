@@ -32,8 +32,8 @@ class DocumentStore:
 
     CAD solids and display meshes are deliberately not stored as authorities:
     the typed feature/spec input is persisted and the active geometry kernel
-    reconstructs the solid on reopen. Derived mesh revision stamps are cleared
-    whenever the source spec changes.
+    reconstructs the solid on reopen. Derived mesh and measurement stamps are
+    cleared whenever the source spec changes. No measured values are stored.
     """
 
     SCHEMA_VERSION = 1
@@ -94,6 +94,8 @@ class DocumentStore:
                 "derived_mesh": {"state": "invalidated_by_schema_migration", "source_revision": None},
             }
             self._write(document)
+        # Older v1 files have no measurement stamp.
+        document.setdefault("derived_measurements", {"state": "not_generated", "source_revision": None})
         return document
 
     def create(
@@ -115,6 +117,7 @@ class DocumentStore:
             "created_at": now,
             "updated_at": now,
             "derived_mesh": {"state": "not_generated", "source_revision": None},
+            "derived_measurements": {"state": "not_generated", "source_revision": None},
         }
         with self._lock:
             self._write(document)
@@ -133,22 +136,29 @@ class DocumentStore:
             records = [self._read_path(path) for path in self.root.glob("*.json")]
         return sorted(records, key=lambda record: record.get("updated_at", ""), reverse=True)
 
-    def mark_mesh_current(self, document_id: str, expected_revision: int) -> dict[str, Any]:
-        """Record a derived display export only if its source revision is current."""
+    def _mark_current(
+        self, document_id: str, expected_revision: int, product: str, **metadata: Any,
+    ) -> dict[str, Any]:
+        """Check again under the write lock: the source may have changed during compute."""
         with self._lock:
             document = self.get(document_id)
             if document["revision"] != expected_revision:
                 raise RevisionConflict(
-                    f"mesh source revision {expected_revision} is stale; current revision is {document['revision']}"
+                    f"{product} source revision {expected_revision} is stale; current revision is {document['revision']}"
                 )
-            document["derived_mesh"] = {
-                "state": "current",
-                "source_revision": expected_revision,
-                "role": "surface_rendering_only",
-                "valid_for_fea": False,
+            document[f"derived_{product}"] = {
+                "state": "current", "source_revision": expected_revision, **metadata,
             }
             self._write(document)
             return document
+
+    def mark_mesh_current(self, document_id: str, expected_revision: int) -> dict[str, Any]:
+        return self._mark_current(
+            document_id, expected_revision, "mesh", role="surface_rendering_only", valid_for_fea=False,
+        )
+
+    def mark_measurements_current(self, document_id: str, expected_revision: int) -> dict[str, Any]:
+        return self._mark_current(document_id, expected_revision, "measurements")
 
     def update(
         self,
@@ -184,9 +194,7 @@ class DocumentStore:
             if changed:
                 document["revision"] += 1
                 document["updated_at"] = self._now()
-                document["derived_mesh"] = {
-                    "state": "invalidated_by_source_revision",
-                    "source_revision": None,
-                }
+                for product in ("derived_mesh", "derived_measurements"):
+                    document[product] = {"state": "invalidated_by_source_revision", "source_revision": None}
                 self._write(document)
             return document

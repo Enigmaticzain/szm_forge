@@ -22,6 +22,7 @@ import io
 import json
 import math
 import os
+import tempfile
 import threading
 from collections import OrderedDict
 from pathlib import Path
@@ -30,7 +31,7 @@ from typing import Annotated, Any, Dict, List, Literal, Optional, Union
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
-from pydantic import BaseModel, Field, TypeAdapter, ValidationError, field_validator
+from pydantic import BaseModel, Field, TypeAdapter, ValidationError, field_validator, model_validator
 
 import numpy as np
 import trimesh
@@ -43,6 +44,7 @@ from cad_service.documents import (
     RevisionConflict,
     UnsupportedSchema,
 )
+from cad_service.plate import PlateHistory
 
 try:
     import manifold3d as _m3d
@@ -137,6 +139,21 @@ class SketchSpec(BaseModel):
         if any(not math.isfinite(coordinate) for point in value for coordinate in point):
             raise ValueError("sketch coordinates must be finite")
         return value
+
+
+class PlateSpec(BaseModel, extra="forbid"):
+    """Editable history over a sketch extrusion; legacy absolute holes stay separate."""
+
+    kind: Literal["plate"]
+    extrusion: SketchSpec
+    history: PlateHistory
+
+    @model_validator(mode="after")
+    def check_plate(self):
+        if self.extrusion.holes:
+            raise ValueError("start the plate history from an undrilled sketch")
+        self.history.validate_profile(self.extrusion.points)
+        return self
 
 
 class BooleanSpec(BaseModel):
@@ -240,7 +257,7 @@ class AssemblySpec(BaseModel):
 # forward refs resolve against the complete member list, not a stale prefix.
 # ---------------------------------------------------------------------------
 Spec = Union[
-    BoxSpec, CylinderSpec, SphereSpec, TubeSpec, SketchSpec,
+    BoxSpec, CylinderSpec, SphereSpec, TubeSpec, SketchSpec, PlateSpec,
     BooleanSpec, RevolveSpec, PatternSpec, TranslateSpec,
     ThreadSpec, FastenerSpec, GearSpec, GearPairSpec, SprocketSpec,
     PulleySpec, ShaftSpec, SpringSpec, BearingSpec, ProfileSpec, TSlotSpec,
@@ -444,7 +461,24 @@ MESH_EXPORT_CACHE = BoundedExportCache(
 # Kernel backends — everything returns a trimesh.Trimesh at the boundary
 # ---------------------------------------------------------------------------
 
+def _rebuild_plate(spec: PlateSpec):
+    if cq is None:
+        raise HTTPException(503, detail="Datum-referenced plates require the OpenCascade backend")
+    try:
+        solid = spec.history.apply(_cq_build(spec.extrusion), cq)
+        return solid, spec.history.measure_bore(solid.val())
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(422, detail=f"plate recompute failed: {exc}") from exc
+
+
 def _build_mesh(spec: Spec) -> trimesh.Trimesh:
+    if isinstance(spec, PlateSpec):
+        # Section, clash and non-STEP mesh exports must use the same resolved cut.
+        solid, _ = _rebuild_plate(spec)
+        vertices, faces = solid.val().tessellate(0.01, 0.1)
+        return trimesh.Trimesh(vertices=[v.toTuple() for v in vertices], faces=faces)
     if isinstance(spec, BoxSpec):
         return trimesh.creation.box(extents=(spec.length, spec.width, spec.height))
     if isinstance(spec, CylinderSpec):
@@ -851,10 +885,24 @@ def assembly_clash_route(req: AssemblyClashRequest):
     }
 
 
+def _document_response(document: dict) -> dict:
+    # Include repair information even when the kernel is offline. Never save
+    # dependency status or resolved coordinates as authored parameters.
+    spec = document["spec"]
+    if spec.get("kind") == "plate":
+        try:
+            history = PlateHistory.model_validate(spec.get("history"))
+        except ValidationError as exc:
+            raise HTTPException(422, detail=f"invalid saved plate history: {exc}") from exc
+        return {**document, "feature_report": history.report()}
+    return document
+
+
 @app.get("/cad/documents")
 def list_documents_route():
     try:
-        return {"documents": DOCUMENT_STORE.list(), "schema_version": DocumentStore.SCHEMA_VERSION}
+        return {"documents": [_document_response(doc) for doc in DOCUMENT_STORE.list()],
+                "schema_version": DocumentStore.SCHEMA_VERSION}
     except DocumentError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
@@ -862,12 +910,13 @@ def list_documents_route():
 @app.post("/cad/documents", status_code=201)
 def create_document_route(req: CreateDocumentRequest):
     try:
-        return DOCUMENT_STORE.create(
+        document = DOCUMENT_STORE.create(
             req.name,
             req.spec.model_dump(mode="json"),
             req.material_id,
             req.density_kg_m3,
         )
+        return _document_response(document)
     except (OSError, DocumentError) as exc:
         raise HTTPException(status_code=500, detail=f"could not save CAD document: {exc}") from exc
 
@@ -875,7 +924,7 @@ def create_document_route(req: CreateDocumentRequest):
 @app.get("/cad/documents/{document_id}")
 def get_document_route(document_id: str):
     try:
-        return DOCUMENT_STORE.get(document_id)
+        return _document_response(DOCUMENT_STORE.get(document_id))
     except DocumentNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except UnsupportedSchema as exc:
@@ -884,15 +933,35 @@ def get_document_route(document_id: str):
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
+def _document_source(document_id: str, expected_revision: int):
+    document = get_document_route(document_id)
+    if document["revision"] != expected_revision:
+        raise HTTPException(409, detail=(
+            f"source revision {expected_revision} is stale; current revision is {document['revision']}"
+        ))
+    try:
+        return TypeAdapter(Spec).validate_python(document["spec"]), document.get("density_kg_m3")
+    except ValidationError as exc:
+        raise HTTPException(422, detail=f"saved document is invalid: {exc}") from exc
+
+
+@app.post("/cad/documents/{document_id}/mass-properties")
+def document_mass_properties_route(document_id: str, expected_revision: int = Query(ge=1)):
+    spec, density = _document_source(document_id, expected_revision)
+    result = mass_properties_route(MassPropertiesRequest(spec=spec, density_kg_m3=density))
+    try:
+        DOCUMENT_STORE.mark_measurements_current(document_id, expected_revision)
+    except RevisionConflict as exc:
+        raise HTTPException(409, detail=str(exc)) from exc
+    except (DocumentError, OSError) as exc:
+        raise HTTPException(500, detail=str(exc)) from exc
+    return {**result, "document_id": document_id, "source_revision": expected_revision}
+
+
 @app.post("/cad/documents/{document_id}/mesh")
 def document_mesh_route(document_id: str, expected_revision: int = Query(ge=1)):
+    spec, _ = _document_source(document_id, expected_revision)
     try:
-        document = DOCUMENT_STORE.get(document_id)
-        if document["revision"] != expected_revision:
-            raise RevisionConflict(
-                f"mesh source revision {expected_revision} is stale; current revision is {document['revision']}"
-            )
-        spec = TypeAdapter(Spec).validate_python(document["spec"])
         exported = export_route(ExportRequest(spec=spec, format="stl"))
         DOCUMENT_STORE.mark_mesh_current(document_id, expected_revision)
         headers = {
@@ -919,7 +988,7 @@ def document_mesh_route(document_id: str, expected_revision: int = Query(ge=1)):
 @app.put("/cad/documents/{document_id}")
 def update_document_route(document_id: str, req: UpdateDocumentRequest):
     try:
-        return DOCUMENT_STORE.update(
+        document = DOCUMENT_STORE.update(
             document_id,
             req.expected_revision,
             name=req.name,
@@ -927,6 +996,7 @@ def update_document_route(document_id: str, req: UpdateDocumentRequest):
             material_id=req.material_id,
             density_kg_m3=req.density_kg_m3,
         )
+        return _document_response(document)
     except DocumentNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except RevisionConflict as exc:
@@ -942,6 +1012,10 @@ def update_document_route(document_id: str, req: UpdateDocumentRequest):
 @app.post("/cad/mass-properties")
 def mass_properties_route(req: MassPropertiesRequest):
     try:
+        if isinstance(req.spec, PlateSpec):
+            solid, bore = _rebuild_plate(req.spec)
+            result = _mass_from_brep(solid.val(), req.density_kg_m3)
+            return {**result, "feature_report": req.spec.history.report(), "bore": bore}
         if cq is not None:
             workplane = _cq_build(req.spec)
             return _mass_from_brep(workplane.val(), req.density_kg_m3)
@@ -993,17 +1067,15 @@ def export_route(req: ExportRequest):
             if STEP_CAPABLE and req.format in ("stl", "step"):
                 # Tessellate the authoritative B-Rep; the cache stores only
                 # these disposable bytes and never replaces the source shape.
-                wp = _cq_build(req.spec) if cq is not None else None
-                if wp is not None:
-                    buf = io.BytesIO()
-                    export_type = "STEP" if req.format == "step" else "STL"
-                    if export_type == "STL":
-                        exporters.export(wp.val(), buf, exportType="STL", tolerance=0.01, angularTolerance=0.1)
-                    else:
-                        exporters.export(wp.val(), buf, exportType="STEP")
-                    data = buf.getvalue()
-                else:
-                    raise RuntimeError("cadquery build failed")
+                shape = _cq_build(req.spec).val()
+                # CadQuery 2.8's OCCT STL and STEP writers require a filename, not BytesIO.
+                with tempfile.TemporaryDirectory(prefix="szm-export-") as directory:
+                    path = Path(directory) / f"part.{req.format}"
+                    exporters.export(shape, str(path), exportType=req.format.upper(),
+                                     tolerance=0.01, angularTolerance=0.1)
+                    data = path.read_bytes()
+                    if not data:
+                        raise ValueError("OpenCascade returned an empty export")
             else:
                 mesh = _build(req.spec)
                 data = mesh.export(file_type=req.format if req.format != "glb" else "glb")
@@ -1027,6 +1099,8 @@ if STEP_CAPABLE:
 
     def _cq_build(spec: Spec):  # exact B-Rep build (cadquery)
         try:
+            if isinstance(spec, PlateSpec):
+                return _rebuild_plate(spec)[0]
             if isinstance(spec, BoxSpec):
                 return cq.Workplane("XY").box(spec.length, spec.width, spec.height)
             if isinstance(spec, CylinderSpec):

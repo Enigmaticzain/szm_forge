@@ -12,8 +12,9 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 import { getMaterialById } from '../offline/materials';
 import { materialCatalog } from '../workshop/structuralAssembly';
+import PlateFeatures, { newPlate, plateReferences, type Bore, type Plate } from './PlateFeatures';
 
-type Kind = 'box' | 'cylinder' | 'sphere' | 'tube' | 'sketch' | 'boolean' | 'revolve' | 'library';
+type Kind = 'box' | 'cylinder' | 'sphere' | 'tube' | 'sketch' | 'plate' | 'boolean' | 'revolve' | 'library';
 
 const KINDS: { id: Kind; label: string }[] = [
   { id: 'box', label: 'Box' },
@@ -21,6 +22,7 @@ const KINDS: { id: Kind; label: string }[] = [
   { id: 'sphere', label: 'Sphere' },
   { id: 'tube', label: 'Tube' },
   { id: 'sketch', label: 'Sketch extrude' },
+  { id: 'plate', label: 'Plate + hole' },
   { id: 'boolean', label: 'Boolean' },
   { id: 'revolve', label: 'Lathe' },
   { id: 'library', label: 'Std library' },
@@ -144,6 +146,19 @@ function parseHoles(text: string): { center: number[]; radius: number }[] {
     .map(p => ({ center: [p[0], p[1]], radius: p[2] }));
 }
 
+function cadError(detail: any, fallback: string): string {
+  if (Array.isArray(detail)) {
+    // FastAPI's untagged Spec union can also list failures for unrelated primitives.
+    const issue = detail.find(item => String(item.loc).includes('PlateSpec') && !item.loc.includes('kind'))
+      ?? detail.find(item => !['literal_error', 'missing'].includes(item.type)) ?? detail[0];
+    const field = issue?.loc?.at(-1);
+    if (!issue?.msg) return fallback;
+    return field === 'diameter_mm' ? `Diameter (mm): ${issue.msg}` : issue.msg;
+  }
+  if (detail?.code === 'missing_feature_reference') return 'Missing reference. Repair the plate history first.';
+  return typeof detail === 'string' ? detail : fallback;
+}
+
 const chip =
   'rounded-md border border-white/10 bg-black/55 px-2.5 py-1.5 text-[11px] leading-tight text-slate-200 backdrop-blur';
 const field =
@@ -167,6 +182,10 @@ export default function CadWorkbench() {
   });
   const [sketchPts, setSketchPts] = useState('0,0; 60,0; 60,40; 0,40');
   const [sketchHoles, setSketchHoles] = useState('30,20,6');
+  const [plate, setPlate] = useState<Plate>(newPlate);
+  const [selectedFeature, setSelectedFeature] = useState(() => plateReferences(plate).hole!.id);
+  const needsRepair = kind === 'plate' && !!plateReferences(plate).broken;
+  const generation = useRef(0);
   const [boolOp, setBoolOp] = useState<'fuse' | 'cut' | 'intersect'>('cut');
   // lathe / revolve
   const [revolveProfile, setRevolveProfile] = useState(REVOLVE_PRESETS[0].profile);
@@ -307,7 +326,40 @@ export default function CadWorkbench() {
   );
   const catalog = materialCatalog().slice(0, 10);
 
+  function invalidateDerived() {
+    generation.current++;
+    clearPartMesh();
+    setProps(null);
+    setSection(null);
+    setBeamProps(null);
+    setClash(null);
+    setDfm(null);
+    setCam(null);
+    setErr(null);
+    setToolErr(null);
+    setMfgErr(null);
+    setBusy(false);
+  }
+
+  function editPlate(next: Plate) {
+    invalidateDerived();
+    setLoadedSpec(null);
+    setPlate(next);
+    setDocumentMessage('Unsaved edits · Recompute to measure');
+  }
+
+  async function drillSketch() {
+    const next = newPlate(parsePoints(sketchPts), dims.height);
+    if (await build(next)) {
+      setLoadedSpec(null);
+      setPlate(next);
+      setSelectedFeature(plateReferences(next).hole!.id);
+      setKind('plate');
+    }
+  }
+
   const setDim = (k: string) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    invalidateDerived();
     setLoadedSpec(null);
     setDims(d => ({ ...d, [k]: Number(e.target.value) }));
   };
@@ -322,6 +374,8 @@ export default function CadWorkbench() {
         return { kind: 'sphere', radius: dims.radius };
       case 'tube':
         return { kind: 'tube', outer_radius: dims.outer_radius, inner_radius: dims.inner_radius, height: dims.height };
+      case 'plate':
+        return plate;
       case 'sketch':
         return { kind: 'sketch', points: parsePoints(sketchPts), height: dims.height, holes: parseHoles(sketchHoles) };
       case 'boolean':
@@ -349,7 +403,7 @@ export default function CadWorkbench() {
   function specFor(): Record<string, unknown> {
     if (loadedSpec) return loadedSpec;
     const base = baseSpec();
-    if (patternOn) {
+    if (patternOn && kind !== 'plate') {
       return {
         kind: 'pattern',
         base,
@@ -400,13 +454,17 @@ export default function CadWorkbench() {
         }
       );
       const data = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(data?.detail ? String(data.detail) : `document save HTTP ${response.status}`);
+      if (response.status === 409) invalidateDerived();
+      if (!response.ok) throw new Error(cadError(data?.detail, `document save HTTP ${response.status}`));
       setSelectedDocumentId(data.id);
       setDocumentRevision(data.revision);
       setPartName(data.name);
       setLoadedSpec(data.spec);
       setLoadedDocumentId(data.id);
       setDocumentMessage(`Saved ${data.name} · revision ${data.revision}`);
+      if (data.spec.kind === 'plate' && !data.feature_report.needs_repair) {
+        await build(data.spec, { id: data.id, revision: data.revision });
+      }
       await refreshDocuments();
     } catch (e) {
       setDocumentMessage(e instanceof Error ? e.message : String(e));
@@ -417,6 +475,7 @@ export default function CadWorkbench() {
 
   const reopenDocument = async () => {
     if (!selectedDocumentId) return;
+    invalidateDerived();
     setDocumentBusy(true);
     setDocumentMessage(null);
     try {
@@ -430,25 +489,35 @@ export default function CadWorkbench() {
       setDocumentRevision(data.revision);
       setLoadedSpec(saved);
       setLoadedDocumentId(data.id);
-      if (['box', 'cylinder', 'sphere', 'tube', 'sketch', 'boolean', 'revolve', 'library'].includes(saved.kind)) {
+      if (KINDS.some(k => k.id === saved.kind)) {
         setKind(saved.kind as Kind);
       }
       if (saved.kind === 'box') setDims(d => ({ ...d, length: saved.length, width: saved.width, height: saved.height }));
       if (saved.kind === 'cylinder') setDims(d => ({ ...d, radius: saved.radius, height: saved.height }));
       if (saved.kind === 'sphere') setDims(d => ({ ...d, radius: saved.radius }));
       if (saved.kind === 'tube') setDims(d => ({ ...d, outer_radius: saved.outer_radius, inner_radius: saved.inner_radius, height: saved.height }));
+      if (saved.kind === 'plate') {
+        const next = saved as Plate;
+        const refs = plateReferences(next);
+        setPlate(next);
+        setSelectedFeature(refs.hole?.id ?? refs.target);
+        if (data.feature_report.needs_repair) {
+          setDocumentMessage(`Reopened ${data.name} · revision ${data.revision}; repair required`);
+          return;
+        }
+      }
       if (saved.kind === 'sketch') {
         setDims(d => ({ ...d, height: saved.height }));
         setSketchPts(saved.points.map((p: number[]) => p.join(',')).join('; '));
         setSketchHoles((saved.holes || []).map((h: { center: number[]; radius: number }) => [...h.center, h.radius].join(',')).join('; '));
       }
       if (saved.kind === 'boolean') setBoolOp(saved.op);
-      await build(
+      const result = await build(
         saved,
         { id: data.id, revision: data.revision },
         data.density_kg_m3 ?? getMaterialById(data.material_id || DEFAULT_MATERIAL)?.density_kg_m3,
       );
-      setDocumentMessage(`Reopened ${data.name} · revision ${data.revision}; geometry recomputed from saved parameters`);
+      setDocumentMessage(`Reopened ${data.name} · revision ${data.revision}; ${result ? 'geometry recomputed' : 'recompute failed'}`);
     } catch (e) {
       setDocumentMessage(e instanceof Error ? e.message : String(e));
     } finally {
@@ -613,6 +682,7 @@ export default function CadWorkbench() {
       cancelAnimationFrame(frame);
       ro.disconnect();
       controls.dispose();
+      clearPartMesh();
       renderer.dispose();
       if (renderer.domElement.parentElement === mount) mount.removeChild(renderer.domElement);
       threeRef.current = null;
@@ -641,7 +711,7 @@ export default function CadWorkbench() {
     t.camera.updateProjectionMatrix();
   }
 
-  function loadMeshFromSTL(buffer: ArrayBuffer) {
+  function clearPartMesh() {
     const t = threeRef.current;
     if (!t) return;
     if (t.current) {
@@ -655,6 +725,12 @@ export default function CadWorkbench() {
       });
       t.current = null;
     }
+  }
+
+  function loadMeshFromSTL(buffer: ArrayBuffer) {
+    const t = threeRef.current;
+    if (!t) return;
+    clearPartMesh();
     // STLLoader pattern reused from new ui GeometryWorkspace
     const geometry = new STLLoader().parse(buffer);
     geometry.computeVertexNormals();
@@ -673,6 +749,27 @@ export default function CadWorkbench() {
     t.current = group;
     fitCameraToObject(group);
   }
+
+  // The selection overlay follows the measured B-Rep wall, never an STL triangle index.
+  const bore: Bore | undefined = kind === 'plate' ? props?.bore : undefined;
+  useEffect(() => {
+    const scene = threeRef.current?.scene;
+    if (!scene || !bore || selectedFeature !== bore.feature_id) return;
+    const r = bore.diameter_mm / 2;
+    const geometry = new THREE.CylinderGeometry(r, r, bore.z_range_mm[1] - bore.z_range_mm[0], 96, 1, true);
+    const material = new THREE.MeshBasicMaterial({
+      color: 0x00e5ff, side: THREE.DoubleSide, transparent: true, opacity: 0.55, depthTest: false, depthWrite: false,
+    });
+    const highlight = new THREE.Mesh(geometry, material);
+    highlight.rotation.x = Math.PI / 2;
+    highlight.position.set(...bore.center_mm);
+    scene.add(highlight);
+    return () => {
+      scene.remove(highlight);
+      geometry.dispose();
+      material.dispose();
+    };
+  }, [bore, selectedFeature]);
 
   function renderObstacleMesh(buffer: ArrayBuffer) {
     const t = threeRef.current;
@@ -707,40 +804,46 @@ export default function CadWorkbench() {
     documentRef?: { id: string; revision: number },
     densityOverride?: number,
   ) => {
+    invalidateDerived();
+    const source = generation.current;
     setBusy(true);
-    setErr(null);
     try {
       const spec = specOverride ?? specFor();
       const density = densityOverride ?? getMaterialById(materialId)?.density_kg_m3;
       const post = (url: string, body: unknown) =>
         fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
       const meshDocument = documentRef ?? (
-        selectedDocumentId && loadedDocumentId === selectedDocumentId && loadedSpec
+        !specOverride && selectedDocumentId && loadedDocumentId === selectedDocumentId && loadedSpec
           ? { id: selectedDocumentId, revision: documentRevision }
           : undefined
       );
-      const stlRequest = meshDocument
-        ? fetch(`/api/cad/documents/${meshDocument.id}/mesh?expected_revision=${meshDocument.revision}`, { method: 'POST' })
-        : post('/api/cad/export', { spec, format: 'stl' });
+      const fromDocument = (doc: { id: string; revision: number }, product: string) =>
+        fetch(`/api/cad/documents/${doc.id}/${product}?expected_revision=${doc.revision}`, { method: 'POST' });
       const [mpRes, stlRes] = await Promise.all([
-        post('/api/cad/mass-properties', { spec, density_kg_m3: density }),
-        stlRequest,
+        meshDocument && spec.kind === 'plate'
+          ? fromDocument(meshDocument, 'mass-properties')
+          : post('/api/cad/mass-properties', { spec, density_kg_m3: density }),
+        meshDocument
+          ? fromDocument(meshDocument, 'mesh')
+          : post('/api/cad/export', { spec, format: 'stl' }),
       ]);
       if (!mpRes.ok) {
         const j = await mpRes.json().catch(() => null);
-        throw new Error(j?.detail ? JSON.stringify(j.detail) : `mass-properties HTTP ${mpRes.status}`);
+        throw new Error(cadError(j?.detail, `mass-properties HTTP ${mpRes.status}`));
       }
       if (!stlRes.ok) throw new Error(`STL export HTTP ${stlRes.status}`);
       const propsJson = (await mpRes.json()) as Record<string, any>;
+      const stl = await stlRes.arrayBuffer();
+      if (source !== generation.current) return null;
+      loadMeshFromSTL(stl);
       setProps(propsJson);
-      loadMeshFromSTL(await stlRes.arrayBuffer());
       if (obstacle.showInPreview) void refreshObstacleMesh();
       return propsJson;
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      if (source === generation.current) setErr(e instanceof Error ? e.message : String(e));
       return null;
     } finally {
-      setBusy(false);
+      if (source === generation.current) setBusy(false);
     }
   };
 
@@ -794,6 +897,7 @@ export default function CadWorkbench() {
   const runSection = async () => {
     setToolErr(null);
     setBeamProps(null);
+    const source = generation.current;
     try {
       const res = await fetch('/api/cad/section', {
         method: 'POST',
@@ -801,6 +905,7 @@ export default function CadWorkbench() {
         body: JSON.stringify({ spec: specFor(), plane: sectionPlane, offset: sectionOffset }),
       });
       const j = await res.json();
+      if (source !== generation.current) return;
       if (!res.ok) throw new Error(j?.detail ? String(j.detail) : `section HTTP ${res.status}`);
       if (!j.rings?.length) {
         setSection(null);
@@ -819,6 +924,7 @@ export default function CadWorkbench() {
         },
       });
     } catch (e) {
+      if (source !== generation.current) return;
       setToolErr(e instanceof Error ? e.message : String(e));
       setSection(null);
     }
@@ -830,6 +936,7 @@ export default function CadWorkbench() {
       return;
     }
     setToolErr(null);
+    const source = generation.current;
     try {
       const res = await fetch('/api/mechanical/section-properties', {
         method: 'POST',
@@ -837,9 +944,11 @@ export default function CadWorkbench() {
         body: JSON.stringify({ rings: section.rings.map(r => r.points) }),
       });
       const j = await res.json();
+      if (source !== generation.current) return;
       if (!res.ok) throw new Error(j?.detail ? String(j.detail) : `beam props HTTP ${res.status}`);
       setBeamProps(j);
     } catch (e) {
+      if (source !== generation.current) return;
       setToolErr(e instanceof Error ? e.message : String(e));
       setBeamProps(null);
     }
@@ -879,6 +988,8 @@ export default function CadWorkbench() {
       });
       const j = await res.json();
       if (!res.ok) throw new Error(j?.detail ? String(j.detail) : `DXF import HTTP ${res.status}`);
+      invalidateDerived();
+      setLoadedSpec(null);
       setKind('sketch');
       setSketchPts((j.points as number[][]).map(p => `${p[0]},${p[1]}`).join('; '));
       setSketchHoles((j.holes as { center: number[]; radius: number }[])
@@ -905,6 +1016,7 @@ export default function CadWorkbench() {
   const runClash = async () => {
     setToolErr(null);
     setClash(null);
+    const source = generation.current;
     try {
       const res = await fetch('/api/cad/interference', {
         method: 'POST',
@@ -912,9 +1024,11 @@ export default function CadWorkbench() {
         body: JSON.stringify({ a: specFor(), b: obstacleSpec(), search_length: 200 }),
       });
       const j = await res.json();
+      if (source !== generation.current) return;
       if (!res.ok) throw new Error(j?.detail ? String(j.detail) : `clash HTTP ${res.status}`);
       setClash(j);
     } catch (e) {
+      if (source !== generation.current) return;
       setToolErr(e instanceof Error ? e.message : String(e));
     }
   };
@@ -936,18 +1050,19 @@ export default function CadWorkbench() {
     if (!useProps) return;
     setDfmBusy(true);
     setMfgErr(null);
+    const source = generation.current;
     try {
       const size: number[] = useProps.bounding_box_mm?.size ?? [10, 10, 10];
       // validator expects metres (thickness default 0.05 == 50 mm)
       const m = size.map(v => Math.max(v, 0.1) / 1000);
-      setDfm(
-        await postMfg('/api/manufacturability/validate', {
-          component_name: partName || 'szm-part',
-          parameters: { thickness: Math.min(m[0], m[1], m[2]), length: m[0], width: m[1], height: m[2] },
-          process: 'CNC',
-        })
-      );
+      const result = await postMfg('/api/manufacturability/validate', {
+        component_name: partName || 'szm-part',
+        parameters: { thickness: Math.min(m[0], m[1], m[2]), length: m[0], width: m[1], height: m[2] },
+        process: 'CNC',
+      });
+      if (source === generation.current) setDfm(result);
     } catch (e) {
+      if (source !== generation.current) return;
       setMfgErr(e instanceof Error ? e.message : String(e));
     } finally {
       setDfmBusy(false);
@@ -959,19 +1074,20 @@ export default function CadWorkbench() {
     if (!useProps) return;
     setCamBusy(true);
     setMfgErr(null);
+    const source = generation.current;
     try {
       const size: number[] = useProps.bounding_box_mm?.size ?? [60, 40, 12];
       // generator's _bounds_mm expects metres by default (scales x1000 -> mm)
-      setCam(
-        await postMfg('/api/manufacturability/cnc-toolpath', {
-          component_name: partName || 'szm-part',
-          bounds: { length: size[0] / 1000, width: size[1] / 1000, height: size[2] / 1000 },
-          operation: 'pocket',
-          tool_diameter_mm: 10,
-          stepdown_mm: 2,
-        })
-      );
+      const result = await postMfg('/api/manufacturability/cnc-toolpath', {
+        component_name: partName || 'szm-part',
+        bounds: { length: size[0] / 1000, width: size[1] / 1000, height: size[2] / 1000 },
+        operation: 'pocket',
+        tool_diameter_mm: 10,
+        stepdown_mm: 2,
+      });
+      if (source === generation.current) setCam(result);
     } catch (e) {
+      if (source !== generation.current) return;
       setMfgErr(e instanceof Error ? e.message : String(e));
     } finally {
       setCamBusy(false);
@@ -1040,7 +1156,7 @@ export default function CadWorkbench() {
   const num = (k: string, text: string) => (
     <div>
       <div className={label}>{text}</div>
-      <input type="number" className={field} value={dims[k]} onChange={setDim(k)} step="any" />
+      <input type="number" aria-label={text} className={field} value={dims[k]} onChange={setDim(k)} step="any" />
     </div>
   );
 
@@ -1070,7 +1186,8 @@ export default function CadWorkbench() {
           {KINDS.map(k => (
             <button
               key={k.id}
-              onClick={() => { setLoadedSpec(null); setKind(k.id); }}
+              disabled={documentBusy}
+              onClick={() => { invalidateDerived(); setLoadedSpec(null); setKind(k.id); }}
               className={`rounded px-1.5 py-1 text-[11px] ${
                 kind === k.id ? 'bg-cyan-500/30 text-cyan-100' : 'bg-slate-800/70 text-slate-300 hover:bg-slate-700/70'
               }`}
@@ -1200,6 +1317,10 @@ export default function CadWorkbench() {
           {kind === 'tube' && (<> {num('outer_radius', 'Outer R')} {num('inner_radius', 'Inner R')} {num('height', 'Height')} </>)}
           {kind === 'boolean' && (<> {num('length', 'Box X')} {num('width', 'Box Y')} {num('height', 'Box Z')} {num('radius', 'Cyl R')} </>)}
           {kind === 'sketch' && num('height', 'Extrude height')}
+          {kind === 'plate' && (
+            <PlateFeatures plate={plate} selected={selectedFeature} onSelect={setSelectedFeature}
+              onEdit={editPlate} disabled={documentBusy} />
+          )}
           {kind === 'revolve' && (<> {num('sections', 'Revolve steps')} {num('angle', 'Sweep °')} </>)}
         </div>
 
@@ -1236,7 +1357,7 @@ export default function CadWorkbench() {
           </div>
         )}
 
-        {kind !== 'boolean' && (
+        {kind !== 'boolean' && kind !== 'plate' && (
           <div className="mb-2">
             <label className="flex items-center gap-2 text-[11px] text-slate-300">
               <input type="checkbox" checked={patternOn} onChange={e => setPatternOn(e.target.checked)} />
@@ -1309,18 +1430,27 @@ export default function CadWorkbench() {
           <div className="mb-2 space-y-2">
             <div>
               <div className={label}>Polygon points (x,y; x,y; …)</div>
-              <textarea className={`${field} h-16 font-mono`} value={sketchPts} onChange={e => { setLoadedSpec(null); setSketchPts(e.target.value); }} />
+              <textarea aria-label="Sketch points" className={`${field} h-16 font-mono`} value={sketchPts} onChange={e => { invalidateDerived(); setLoadedSpec(null); setSketchPts(e.target.value); }} />
             </div>
             <div>
               <div className={label}>Holes (cx,cy,r; …)</div>
-              <textarea className={`${field} h-10 font-mono`} value={sketchHoles} onChange={e => { setLoadedSpec(null); setSketchHoles(e.target.value); }} />
+              <textarea aria-label="Fixed sketch holes" className={`${field} h-10 font-mono`} value={sketchHoles} onChange={e => { invalidateDerived(); setLoadedSpec(null); setSketchHoles(e.target.value); }} />
             </div>
+            <button onClick={drillSketch} disabled={busy || documentBusy || !!sketchHoles.trim() || patternOn}
+              className="rounded bg-cyan-900/50 px-2 py-1 text-[11px] text-cyan-100 disabled:opacity-40">
+              Drill centered Ø9 mm hole
+            </button>
+            <div className="text-[10px] text-slate-400">Requires an XY rectangle without fixed holes or a pattern.</div>
           </div>
         )}
 
         <div className="mb-3">
           <div className={label}>Material (density for mass)</div>
-          <select className={field} value={materialId} onChange={e => setMaterialId(e.target.value)}>
+          <select className={field} value={materialId} disabled={documentBusy} onChange={e => {
+            invalidateDerived();
+            if (kind === 'plate') setLoadedSpec(null);
+            setMaterialId(e.target.value);
+          }}>
             {catalog.map(m => (
               <option key={m.id} value={m.id}>{m.label}</option>
             ))}
@@ -1329,9 +1459,12 @@ export default function CadWorkbench() {
 
         <div className="mb-2 rounded border border-white/10 bg-black/20 p-2">
           <div className={label}>Parametric document · schema v1</div>
+          <input aria-label="CAD document name" value={partName} disabled={documentBusy}
+            onChange={e => setPartName(e.target.value)} placeholder="part name" className={`${field} mt-1`} />
           <select
             className={`${field} mt-1`}
             aria-label="Saved CAD documents"
+            disabled={documentBusy}
             value={selectedDocumentId}
             onChange={e => {
               const id = e.target.value;
@@ -1346,7 +1479,7 @@ export default function CadWorkbench() {
           <div className="mt-1 flex gap-1">
             <button
               onClick={saveDocument}
-              disabled={documentBusy}
+              disabled={documentBusy || busy || (!!selectedDocumentId && selectedDocumentId !== loadedDocumentId)}
               className="flex-1 rounded bg-emerald-500/20 px-2 py-1 text-[10px] font-semibold text-emerald-100 disabled:opacity-40"
             >
               {documentBusy ? 'SAVING…' : selectedDocumentId ? 'SAVE REVISION' : 'SAVE NEW'}
@@ -1365,14 +1498,14 @@ export default function CadWorkbench() {
         <div className="mb-2 flex gap-2">
           <button
             onClick={() => void build()}
-            disabled={busy}
+            disabled={busy || documentBusy || needsRepair}
             className="flex-1 rounded bg-cyan-500/25 px-3 py-1.5 text-[12px] font-semibold text-cyan-100 hover:bg-cyan-500/40 disabled:opacity-40"
           >
-            {busy ? 'BUILDING…' : '⬢ BUILD PART'}
+            {busy ? 'BUILDING…' : kind === 'plate' ? 'Recompute plate' : '⬢ BUILD PART'}
           </button>
           <button
             onClick={downloadStep}
-            disabled={!kernel?.step_capable}
+            disabled={!kernel?.step_capable || needsRepair}
             title={kernel?.step_capable ? 'Download STEP (B-Rep)' : 'STEP needs the OpenCascade backend (system libGL)'}
             className="rounded bg-slate-800/70 px-3 py-1.5 text-[12px] text-slate-200 hover:bg-slate-700/70 disabled:opacity-40"
           >
@@ -1384,7 +1517,7 @@ export default function CadWorkbench() {
             <button
               key={f}
               onClick={() => downloadFormat(f)}
-              disabled={busy}
+              disabled={busy || needsRepair}
               className="rounded bg-slate-800/50 px-2 py-1 text-[10px] uppercase text-slate-300 hover:bg-slate-700/70 disabled:opacity-40"
             >
               ⬇ {f}
@@ -1392,12 +1525,12 @@ export default function CadWorkbench() {
           ))}
         </div>
 
-        {err && <div className="mb-2 rounded border border-red-500/40 bg-red-950/40 p-2 text-[11px] text-red-300">{err}</div>}
+        {err && <div role="alert" className="mb-2 rounded border border-red-500/40 bg-red-950/40 p-2 text-[11px] text-red-300">{err}</div>}
 
         {props && (
           <div className={`${chip} space-y-1 !bg-black/40`}>
-            <div className="font-semibold text-cyan-300">Mass properties</div>
-            <div>Volume: <span className="font-mono text-amber-200">{props.volume_mm3?.toLocaleString()} mm³</span></div>
+            <div className="font-semibold text-cyan-300">Mass properties{props.source_revision && ` · r${props.source_revision}`}</div>
+            <div>Volume: <span className="font-mono text-amber-200">{props.volume_mm3?.toLocaleString(undefined, { maximumFractionDigits: 6 })} mm³</span></div>
             <div>Surface: <span className="font-mono">{props.surface_area_mm2?.toLocaleString()} mm²</span></div>
             {props.mass_kg !== undefined && (
               <div>Mass @ {(getMaterialById(materialId)?.name ?? materialId)}: <span className="font-mono text-emerald-300">{props.mass_kg} kg</span></div>
@@ -1405,7 +1538,8 @@ export default function CadWorkbench() {
             <div>COM: <span className="font-mono">[{(props.center_of_mass_mm || []).map((v: number) => v.toFixed(1)).join(', ')}]</span> mm</div>
             <div>BBox: <span className="font-mono">[{(props.bounding_box_mm?.size || []).map((v: number) => v.toFixed(0)).join(' × ')}]</span></div>
             <div className="text-slate-400">
-              {props.watertight ? 'watertight ✓' : 'not watertight'} · {props.triangles} triangles
+              {props.brep_valid ? `Valid B-Rep · ${props.solid_count} solid(s)` :
+                `${props.watertight ? 'watertight ✓' : 'not watertight'} · ${props.triangles} triangles`}
             </div>
             <div className="text-amber-300">
               {props.geometry_representation === 'exact_brep' ? 'B-Rep measurements' : 'Mesh-derived measurement'} · FEA volume mesh: {props.fea_mesh?.valid_for_fea ? 'available' : 'not generated'}
@@ -1502,7 +1636,7 @@ export default function CadWorkbench() {
         )}
 
         {/* ---- Section · Assembly tools ---- */}
-        {isAssembly && (
+        {kind === 'library' && isAssembly && (
           <div className="mt-3 border-t border-white/10 pt-3">
             <div className="mb-1.5 flex items-center justify-between">
               <span className="text-[11px] font-semibold uppercase tracking-wide text-amber-300">
@@ -1642,6 +1776,7 @@ export default function CadWorkbench() {
             />
             <button
               onClick={runSection}
+              disabled={needsRepair}
               className="rounded bg-fuchsia-500/20 px-2 py-1.5 text-[11px] font-semibold text-fuchsia-100 hover:bg-fuchsia-500/35"
             >
               SLICE
@@ -1735,6 +1870,7 @@ export default function CadWorkbench() {
             <div className="mb-1.5 flex gap-1.5">
               <button
                 onClick={runClash}
+                disabled={needsRepair}
                 className="flex-1 rounded bg-red-500/20 px-2 py-1.5 text-[11px] font-semibold text-red-100 hover:bg-red-500/35"
               >
                 ⚠ CHECK CLASH
@@ -1770,12 +1906,6 @@ export default function CadWorkbench() {
         {/* ---- DFM & CAM ---- */}
         <div className="mt-3 border-t border-white/10 pt-3">
           <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-amber-300">DFM &amp; CAM</div>
-          <input
-            value={partName}
-            onChange={e => setPartName(e.target.value)}
-            placeholder="part name"
-            className={`${field} mb-1.5`}
-          />
           <div className="mb-2 flex gap-2">
             <button
               onClick={runDFM}
@@ -1862,7 +1992,12 @@ export default function CadWorkbench() {
       <div className="relative flex-1">
         <div ref={mountRef} className="h-full w-full" />
         <div className={`${chip} pointer-events-none absolute left-3 top-3`}>
-          Live kernel preview — orbit/zoom · STL tessellation of the built solid
+          {props ? 'STL preview · Orbit / zoom' : 'Build to preview the current dimensions'}
+          {bore && selectedFeature === bore.feature_id && (
+            <div className="mt-1 font-mono text-cyan-200" aria-label="Selected bore">
+              {bore.face_ref} · Ø{bore.diameter_mm} mm · center ({bore.center_mm.map(v => +v.toFixed(6)).join(', ')}) mm
+            </div>
+          )}
         </div>
       </div>
     </div>
