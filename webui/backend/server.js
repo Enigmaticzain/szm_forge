@@ -2651,6 +2651,8 @@ app.all('/api/cad/*', async (req, res) => {
     for (const header of [
       'x-szm-mesh-cache',
       'x-szm-mesh-cache-limit',
+      'x-szm-geometry-representation',
+      'x-szm-source-revision-key',
       'x-szm-source-revision',
       'x-szm-mesh-role',
       'x-szm-volume-fea-mesh',
