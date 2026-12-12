@@ -62,6 +62,7 @@ build_*/
 # Staging, runtime artifacts & caches
 /.staging_github/
 webui/node_modules/
+webui/.catalog-test/
 src/WebViewer/react-app/node_modules/
 *.log
 forge_pid.txt
