@@ -1,0 +1,55 @@
+# SZM Forge · Assignment 064 · Bind material properties and units to solve validity
+
+Day 32 · 11 Jan 2027 · Wave 3 · Validated solvers and the motor-driven fan
+
+**Implementation owner**  Materials and physics agent
+
+**Reviewer**  A second agent assigned by the release owner verifies the candidate independently.
+
+**Repository**  https://github.com/Enigmaticzain/szm_forge
+
+**Planning baseline**  `01ec4673050d1b47bb5f8c9ba3a04b2523cbda41`. Use the most recent accepted integration SHA for your actual work and record the difference.
+
+## Required inputs
+
+- 061 · Freeze the input snapshot for each experiment
+
+## User outcome
+
+Prevent a simulation from using guessed stiffness, density or thermal properties.
+
+## Start in these repository paths
+
+- ai_service/materials_db.py
+- ai_service/solvers/units.py
+- ai_service/solvers/contracts.py
+- src/Materials/MaterialDatabase.cpp
+
+## Implementation
+
+1. Map only the properties consumed by the first structural, thermal and fluid cases. Attach SI units, source, revision and temperature interval to each required property.
+2. Keep synthetic benchmark materials distinct from cited engineering data. Resolve overrides by instance ID and include the resolved record in the snapshot.
+3. Add validation at job submission for missing, nonfinite and out-of-range properties. Return actionable field and source IDs.
+
+## Sources to reuse
+
+- Forge implementation — Reuse the material registry and native overrides. https://github.com/Enigmaticzain/szm_forge/blob/01ec4673050d1b47bb5f8c9ba3a04b2523cbda41/ai_service/materials_db.py
+- CoolProp fluid-property API — Use unit and phase conventions when enabling optional fluid properties. https://coolprop.org/coolprop/HighLevelAPI.html
+
+## Return to the release owner
+
+- Resolved material record and submission validator
+- Golden fixtures for SI/MPa conversion and temperature ranges
+
+## Independent acceptance checks
+
+1. A synthetic E of 200,000 MPa normalizes to 200 GPa. Calculating EA for 100 mm² must return 20 MN.
+2. Missing E or a temperature outside the cited interval must give an explicit diagnostic; changing density must invalidate a mass-dependent result.
+
+## Working agreement
+
+1. Read AGENTS.md and the current roadmap ownership file at agent_plans/roadmap_2026-12-07/EXECUTION.md or its successor. These 001–150 IDs belong to this kit. Run `python3 scripts/forge_dev.py doctor` and record the current base and accepted prerequisite SHAs. Use an isolated branch or worktree. Locate the current path of renamed modules before editing.
+2. Exercise the existing user path or closest existing fixture first. Capture the baseline. For a new capability, capture the current unsupported behavior and the proposed reference case.
+3. Prefer the existing SZM implementation, a tested branch or a small adapter around a compatible library. Pin reused code, datasets and model weights separately. Record upstream URL, version or hash, license and attribution. Use documented behavior and original implementation for closed-source references.
+4. Implement the specified slice through the normal entry point. Run the checks below on valid and failing inputs. Record units, tolerances, runtime, hardware, dependencies and unavailable capabilities where relevant.
+5. Use `python3 scripts/agent_handoff.py --task 064` for the repository handoff. Return the base and head SHA, scoped changes, exact commands and exit status, observed versus expected values, artifacts and any remaining limits. An independent reviewer reruns the acceptance checks on that SHA before dependent work is integrated.

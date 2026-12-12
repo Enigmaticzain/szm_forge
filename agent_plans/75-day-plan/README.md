@@ -1,0 +1,90 @@
+# SZM Forge · 75 days to a verified engineering workbench
+
+**11 December 2026 to 23 February 2027.** Two numbered assignments per calendar day, 150 in total. Day 1 is an illustrative kickoff date. A later start shifts the dates together. The numbered dependencies and acceptance tests stay the same.
+
+## Start here
+
+Give [001 · Integration baseline](assignments/001-freeze-the-working-integration-base.md) and [002 · Independent measurements](assignments/002-build-a-metrology-fixture-other-agents-can-run.md) to separate agents in parallel. After both pass review, hand off [003 · Reviewed CAD repairs](assignments/003-integrate-the-reviewed-usd-and-thread-repairs.md) with the [three-commit mailbox](baselines/SZM-Forge-reviewed-CAD.mbox).
+
+[Browse the 150 briefs](assignments/) · [Track all 75 days](schedule.csv) · [Review F01–F10](MISTAKES.md) · [Choose sources](SOURCES.md)
+
+The assignment numbers belong to this schedule. Follow the [project roadmap](../roadmap_2026-12-07/plan.md) for the technical specifications and [ownership rules](../roadmap_2026-12-07/EXECUTION.md) for shared files.
+
+To build the offline version from a checkout, run `python3 agent_plans/75-day-plan/build_kit.py` from the repository root. Extract `SZM-Forge-75-day-agent-kit.zip` from the working directory and open `index.html` to search, filter, copy or print assignments. The ZIP also contains one combined Markdown file.
+
+## The Day 75 product
+
+A designer can describe a machine, choose sourced components, inspect geometry down to thread form, assemble and constrain it, ask the AI to propose a design change, run a real engineering experiment, compare alternatives and reopen the same project. Desktop is the primary workspace. AR and VR use the same parts, dimensions, revisions and results. The default design and reference experiments must have a free, locally runnable path.
+
+Use a bolted plate, a two-stage gearbox, a motor-driven fan and duct, and advanced benchmarks for a motorsport suspension corner, a cooling duct and a civil aerospace instrument mount to judge the product. The final reviewer also changes a requirement that the builders did not see. The AI must adapt the actual project or correctly explain the missing information. A narrated demo, catalogue count or language-model score alone cannot close the release.
+
+The 75 days target a usable release with a stated engineering envelope. Expert-equivalent design of an entire Formula 1 car or flight vehicle would require many additional disciplines, experimental data and qualification. Record precisely which loads, models, materials, boundary conditions, accuracy limits and devices passed. Expand from that evidence one engineering decision at a time.
+
+## What already exists
+
+Start from reviewed main `01ec4673050d1b47bb5f8c9ba3a04b2523cbda41`. It includes the promoted unified baseline. The reviewed F02/F04 repair is a separate three-commit mailbox included under `baselines/`. Its prior review passed 146 UI tests, nine CAD contract tests and independent mesh/OpenUSD checks. The agents must check whether upstream already contains equivalent changes before applying it. On the planning snapshot F10's decoder fix is on main. The other defect records are inputs to verification, not evidence of new work completed by this plan. [Main](https://github.com/Enigmaticzain/szm_forge/tree/01ec4673050d1b47bb5f8c9ba3a04b2523cbda41) · [Mistakes register](MISTAKES.md)
+
+Reuse the CAD kernel and STEP fixtures, mechanical port and gearbox work in PR #19, the external solver fixtures, the independent AI evaluation in PR #15, and the parametric-parts/KiCad branch before adding new systems. PR #22 proposes moving the desktop React UI from `new ui/` to `desktop-ui/`. Card paths are inspection points at the cited revision. Resolve moves using Git history and feature symbols. A branch report or an installed library establishes a starting point; the receiving agent must exercise the integrated application. [Mechanical PR](https://github.com/Enigmaticzain/szm_forge/pull/19) · [AI evaluation](https://github.com/Enigmaticzain/szm_forge/pull/15) · [UI path proposal](https://github.com/Enigmaticzain/szm_forge/pull/22)
+
+## Delivery calendar
+
+| Days and assignments | What the user must be able to do | Release owner's decision |
+| --- | --- | --- |
+| 1–15 · 001–030 · 11–25 Dec | Import a dimensioned drawing, edit a plate, place matching fasteners, and measure exported and reopened geometry. | Accept the bolted plate only if physical size, thread hand, joint identity, bounds and BOM agree with an independent measurement. |
+| 16–30 · 031–060 · 26 Dec–9 Jan | Search an offline parts library, inspect fits and tolerances, constrain a gearbox and drive it with actual input. | Accept a gear tooth edit only if geometry, gear ratio, BOM, collisions and affected results update together. |
+| 31–45 · 061–090 · 10–24 Jan | Send actual project geometry and loads through real solvers; compare a gearbox and a motor/fan experiment. | Accept each stated physics capability against its independent reference, convergence or conservation checks and declared envelope. |
+| 46–60 · 091–120 · 25 Jan–8 Feb | Ask the engineering AI to change the machine, inspect its evidence, approve or undo the edit, rerun a solve and examine manufacturing implications. | Accept on a blinded design challenge with a traceable tool result, not the model's description of what it did. |
+| 61–75 · 121–150 · 9–23 Feb | Exercise motorsport and civil aerospace cases, inspect at scale, replay measurements, and install and operate the app on a clean machine. | An independent reviewer accepts each capability on the packaged revision. Publish working scope, failed cases, measurements, supported hardware and reproduction instructions. |
+
+## How to assign the work
+
+1. Pick the earliest card whose prerequisite changes have passed review. In the offline browser use **Copy full assignment**, or send the corresponding Markdown file from `assignments/`. Each file contains the task, source links, repo paths, checks and evidence required. When a card names F01–F10, send the corresponding section of MISTAKES.md. For card 003, also send baselines/SZM-Forge-reviewed-CAD.mbox.
+2. Assign an implementation owner and a different reviewer. Coding agents, hosted assistants and local models are interchangeable if they can access the source, produce diffs and return evidence. Reserve the strongest reasoning or domain specialist for ambiguous units, numerical methods, AI evaluation and integration conflicts.
+3. Give each builder a separate branch or worktree on the accepted integration SHA. List the files it owns and coordinate edits to shared schema, command dispatch, routes and build files with the integration owner. Parallelize independent cards. If the second card depends on the first that day, review the first before integrating the second.
+4. In `schedule.csv`, move the row from Planned to Assigned, In review, then Accepted, Returned or Blocked. Fill in the actual head SHA and review artifact. The release owner advances only the cards that depend on accepted work. The remaining independent work can proceed.
+5. For each return, keep the same ID. Attach the smallest failing project, command, expected result with units and observed result. The builder fixes that case and reruns adjacent regressions. The reviewer runs a separate control, checks the actual user workflow and records the final decision. Track any new defect in the mistakes register under the responsible module.
+
+## Staffing, time and zero-cost operation
+
+The schedule assumes two implementation slots, an independent QA slot and a release/integration owner each day, including weekends. A person or provider can cover multiple roles at different times; the author cannot be the only approver of its change. For capacity planning, budget two six-hour implementation slots per day. Target roughly four to five productive agent-hours per card on average and leave the balance for integration and returns. Reserve reviewer availability daily and arrange domain reviewers, real-device access, representative hardware and measurement data in week one. Long numerical solves should run asynchronously, with a reproducible input deck and cancellation.
+
+A missed day is not a reason to mark a card complete. Keep the last passing release candidate, move a free agent to an independent card, and reforecast the blocked milestone from measured throughput. Prefer a reduced supported operating range with good evidence over silently relaxing the numerical tolerance. Publish a partial capability only as such. The date is a target; a failed final gate remains open.
+
+Run core editing, small reference solves and a small AI configuration on owned hardware. Use GitHub for code review and CI within available quotas. Use Colab or Kaggle only for optional public/synthetic evaluation or a licensed fine-tune; free compute can be unavailable, time-limited or quota-limited. Save checkpoints and hashes and maintain a local CPU smoke path. Preview measured download, CPU, RAM, disk and runtime before enabling larger packs. Report hosted fees, device purchases and human testing separately from the free software path.
+
+## Reuse order for every agent
+
+Start with Forge main, then an unmerged Forge branch with a relevant fixture. Run the same fixture on its original SHA and the receiving SHA. Next compare a maintained upstream package behind a narrow adapter. Vendor the smallest justified component only when packaging, offline use or measured performance requires it. Reuse CAD, meshing, numerical solvers, inference and file formats; keep project identity, units, edits, evidence and the user's workflow under Forge's control.
+
+Apply the team's Reverse Engineer Anything workflow to a closed-source reference by starting with a behavior specification. Observe a permitted public workflow, write its inputs, outputs, edge cases and exchange-format expectations, turn them into independent tests, then implement the behavior with licensed components or original code. Put observed behavior, inference and new implementation in distinct fields. Free access, a downloadable mesh, a public dataset, model weights and source code can each have different redistribution terms.
+
+A candidate source record includes URL, immutable release/hash, license and notices for code and for the actual data/assets/weights, local size, maintenance status, compatibility experiment, output comparison and an owner. In standards-based libraries, record the edition, units, tolerance system, permitted source for dimensions and derived geometry rules. Label computed variants and actual catalogue parts separately. Count unique supported family/size/grade/fit combinations only after the compatibility filters run. Ship only the rights-cleared subset and keep a manifest of omissions.
+
+## Day 75 acceptance scorecard
+
+| Capability | What the reviewer must hand back |
+| --- | --- |
+| Detailed catalogue | A target of at least 1,000 unique buildable choices across eight or more families, with a coverage manifest per family with supported sizes, materials, standards/editions, provenance and missing fields; a stratified dimensional audit of independently measured instances. For bolts, inspect diameter, pitch, lead, starts, hand, included angle, crest/root flats or radii, tolerance class, threaded length, drive/head, body material and derived mass where applicable. |
+| Geometry, assemblies and persistence | A clean-install screen recording and saved projects. Compare true lengths, joint endpoints, world bounds and mass/BOM before and after edits, save/reopen and exchange. Files with ambiguous units require a visible decision or warning. |
+| Engineering physics | Versioned mesh/deck, solver binary/version, material source/range, BCs, reference result, tolerance chosen before running, measured error and limitations. Check refinement, equilibrium or an appropriate independent invariant. An unsupported solver must fail visibly. |
+| Engineering AI | A held-out prompt/fixture set, model/provider and dataset revisions, structured tool traces, valid proposed edits, evidence citations, numerical accuracy, refusal/ambiguity cases, stale-input rejection and undo. Record failure rates by task; any critical wrong action blocks that action class. |
+| Scale and access | Desktop works on a documented machine and opens reference projects without a paid account. VR and AR claims require actual supported device measurements for scale, tracking loss, input and return to desktop. Record RAM, response times, storage and compute costs per profile. |
+| Advanced engineering | A reproducible suspension or duct case and an aerospace instrument-bracket case with an independent reference, operating limits and a reviewer qualified to assess the comparison. Identify which predictions are analytic, simulated, empirically correlated or still exploratory. |
+| Promotion | Immutable release SHA, build and packaged binary hashes, independent rerun, supported-feature matrix, license notices, known issues and rollback to the prior release. Replay all ten audit findings. At kickoff, seven require repair or triage, two repairs await integration, and one fix is on main. |
+
+## From the Day 75 release to full-system engineering
+
+Use the Day 75 evidence matrix to choose the next subsystem. Product scope, engineering evidence and machine-specific approval are separate decisions. Each row below has an owner, an independent comparison and a condition for advancing. Estimate the next release after measuring throughput on the first 150 cards.
+
+| Qualification stage | What agents implement or integrate | How the release owner accepts it |
+| --- | --- | --- |
+| Expand the component library · library and metrology leads | Extend the pack contract to bearings, seals, springs, belts, hydraulic components, motors, sensors and vendor-neutral controls. Record port types, temperature and load limits, performance curves and failure conditions. Use authorized supplier records where available, generated families otherwise. | For each new family reproduce a dimension, an interface and an operating-limit check from an independent source. Report distinct measured, manufacturer-specified and generated coverage. |
+| Extend the motorsport model · vehicle dynamics lead | Assemble four suspension corners, chassis, tires, steering and powertrain in a generic vehicle. Use [Chrono Vehicle](https://projectchrono.org/vehicle/) as the independent multibody comparison. Add one measured maneuver at a time, from steady-state to transient. | Freeze tire and vehicle configuration and separate calibration runs from held-out runs. Reproduce wheel travel, steering response, speed and uncertainty on the held-out maneuvers before claiming whole-vehicle dynamics within that envelope. |
+| Couple thermal, structural and aerodynamic systems · multiphysics lead | Reuse the qualified duct model for cooling, map thermal and pressure loads onto structural faces, and check units, coordinates and conservation through the transfer. Examine [preCICE](https://precice.org/) when the exchanged boundary or iteration needs it. | For each transfer, compare both sides of the interface and run mesh, time-step and sensitivity checks. Correlate predictions against the actual assembly on a permitted bench or wind-tunnel dataset. |
+| Expand civil aerospace coverage · space systems lead | Add instrument power budgets, enclosure heat paths, structural interfaces and time-dependent environmental cases to a civilian research payload. Use thermal balance data and modal tests for the actual configuration. Model an assembly change and trace which budgets and tests it invalidates. | An independent discipline reviewer approves each tested envelope. Spacecraft-level credit requires representative subsystem interfaces, held-out experiments and explicit uncertainty for the configuration being evaluated. |
+| Build the whole-machine design loop · AI and systems leads | Have the AI turn a measurable brief into competing architectures, interface and mass/power budgets, assembly alternatives, experiments, manufacturing constraints and explainable trade-offs. Reuse the existing agent tools, [OpenMDAO](https://openmdao.org/) and local inference adapters. | Blindly vary a requirement, include an infeasible brief and test a different machine family. A second team must reproduce the edits and final quantities from the saved project. Failed predictions become numbered defects with a new fixture. |
+| Qualify a domain for production use · domain owner and independent reviewer | Version the requirements, data, manufacturing assumptions, tolerances, operating envelope and verification matrix for a named machine and use case. Assign an accountable domain reviewer and resources for representative physical tests. | Release only the capabilities that passed the declared programme. Archive the exact evidence and operating limits so the next domain reuses proven components and earns its own accuracy claims. |
+
+## Return format for each assignment
+
+Return the card ID, base and head SHA, changed paths, reused source revisions and notices, setup and exact commands with exit codes, a minimal project fixture, and expected versus observed results with units. Include one passing case, one meaningful failure case, affected paths in the UI, resource measurements when applicable and remaining limitations. The reviewer records Accept, Return or Block with one evidence link. Use the same source files in a private handoff if the receiving AI cannot access the project Pages.
