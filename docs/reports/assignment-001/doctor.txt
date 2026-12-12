@@ -1,0 +1,24 @@
+Repository: /home/user/szm_forge
+Python: 3.11.2 (/usr/bin/python3)
+Tools (availability only, not a version or capability guarantee):
+  git: available
+  cmake: not found
+  ctest: not found
+  g++: available
+  node: available
+  npm: available
+  code-review-graph: not found
+  ccx: not found
+  ngspice: not found
+$ git rev-parse --show-toplevel
+/home/user/szm_forge
+$ git rev-parse --abbrev-ref HEAD
+arena/d746129e-szm-forge
+$ git rev-parse HEAD
+01ec4673050d1b47bb5f8c9ba3a04b2523cbda41
+$ git status --short --untracked-files=normal
+?? docs/reports/assignment-001/
+$ git worktree list
+/home/user/szm_forge  01ec46730 [arena/d746129e-szm-forge]
+Locally known origin/main (not fetched):
+01ec4673050d1b47bb5f8c9ba3a04b2523cbda41

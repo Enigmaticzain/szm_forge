@@ -22,6 +22,7 @@ import io
 import json
 import math
 import os
+import tempfile
 import threading
 from collections import OrderedDict
 from pathlib import Path
@@ -39,10 +40,17 @@ from shapely.geometry import Polygon
 from cad_service.documents import (
     DocumentError,
     DocumentNotFound,
+    DocumentStorageError,
     DocumentStore,
     RevisionConflict,
     UnsupportedSchema,
 )
+
+try:
+    from .capability import get_capabilities as _get_capabilities
+except ImportError:  # flat context (uvicorn main:app inside cad_service/)
+    from capability import get_capabilities as _get_capabilities  # type: ignore[no-redef]
+
 
 try:
     import manifold3d as _m3d
@@ -335,6 +343,15 @@ AssemblyReportRequest.model_rebuild()
 class ExportRequest(BaseModel):
     spec: Spec
     format: Literal["stl", "step", "obj", "ply", "glb", "3mf", "dae", "off"] = "stl"
+    source_revision: Optional[str] = Field(
+        default=None, min_length=1, max_length=200,
+        description="Optional source identity/revision used to invalidate derived exports",
+    )
+
+
+class ExportCapabilitiesRequest(BaseModel):
+    spec: Spec
+    source_revision: Optional[str] = Field(default=None, min_length=1, max_length=200)
 
 
 class SectionRequest(BaseModel):
@@ -364,6 +381,7 @@ class CreateDocumentRequest(BaseModel):
     spec: Spec
     material_id: Optional[str] = Field(default=None, max_length=120)
     density_kg_m3: Optional[PositiveDensity] = None
+    validate_geometry: bool = True
 
     @field_validator("name")
     @classmethod
@@ -379,6 +397,10 @@ class UpdateDocumentRequest(BaseModel):
     spec: Optional[Spec] = None
     material_id: Optional[str] = Field(default=None, max_length=120)
     density_kg_m3: Optional[PositiveDensity] = None
+    # Optimistic concurrency by default. "reapply" is the explicit overwrite of
+    # a stale editor; it is recorded in the document's write_audit.
+    on_conflict: Literal["fail", "reapply"] = "fail"
+    validate_geometry: bool = True
 
     @field_validator("name")
     @classmethod
@@ -386,6 +408,7 @@ class UpdateDocumentRequest(BaseModel):
         if value is not None and not value.strip():
             raise ValueError("document name must not be blank")
         return value
+
 
 
 DOCUMENT_STORE = DocumentStore(
@@ -531,6 +554,20 @@ def _build_mesh(spec: Spec) -> trimesh.Trimesh:
     raise HTTPException(status_code=400, detail="unknown spec kind")
 
 
+def _compact_kernel_identity() -> dict:
+    caps = _get_capabilities()
+    exact = caps.get("exact_kernel", {})
+    return {
+        "selected_backend": caps.get("selected_backend", KERNEL),
+        "exact_brep_available": bool(caps.get("capabilities", {}).get("exact_brep", False)),
+        "step_capable": bool(caps.get("capabilities", {}).get("step_export", STEP_CAPABLE)),
+        "step_round_trip_qualified": bool(caps.get("capabilities", {}).get("step_round_trip", False)),
+        "cadquery_version": exact.get("cadquery_version"),
+        "ocp_package_version": exact.get("ocp_package_version"),
+        "import_error": exact.get("import_error"),
+    }
+
+
 def _mass_from_mesh(mesh: trimesh.Trimesh, density: Optional[float]) -> dict:
     if mesh is None or len(mesh.faces) == 0 or not mesh.is_watertight:
         raise HTTPException(status_code=422, detail="mesh fallback result is empty or not watertight; mass properties are undefined")
@@ -544,6 +581,8 @@ def _mass_from_mesh(mesh: trimesh.Trimesh, density: Optional[float]) -> dict:
         "kernel": KERNEL,
         "geometry_representation": "triangulated_solid",
         "measurement_method": "mesh_integration",
+        "exact": False,
+        "kernel_identity": _compact_kernel_identity(),
         "units": {"length": "mm", "volume": "mm^3", "area": "mm^2"},
         "fea_mesh": {"status": "not_generated", "valid_for_fea": False, "volume_element_count": 0},
         "mesh_notice": "This triangulation is for surface display/mesh measurement only; it is not a volumetric finite-element mesh.",
@@ -592,6 +631,8 @@ def _mass_from_brep(shape, density: Optional[float]) -> dict:
         "kernel": "opencascade",
         "geometry_representation": "exact_brep",
         "measurement_method": "OpenCascade_GProp",
+        "exact": True,
+        "kernel_identity": _compact_kernel_identity(),
         "units": {"length": "mm", "volume": "mm^3", "area": "mm^2"},
         "volume_mm3": round(volume, 6),
         "surface_area_mm2": round(area, 6),
@@ -621,13 +662,148 @@ def _mass_from_brep(shape, density: Optional[float]) -> dict:
     return out
 
 
+# The exact implementation is deliberately explicit: adding a new spec to the
+# Spec union does not silently grant it an exact STEP path. Boolean operations
+# are exact only when every operand has an exact builder.
+_EXACT_BREP_SPEC_TYPES = (BoxSpec, CylinderSpec, SphereSpec, TubeSpec, SketchSpec)
+
+
+def _has_exact_brep_builder(spec: Spec) -> bool:
+    if isinstance(spec, _EXACT_BREP_SPEC_TYPES):
+        return True
+    if isinstance(spec, BooleanSpec):
+        return _has_exact_brep_builder(spec.a) and _has_exact_brep_builder(spec.b)
+    return False
+
+
+def _exact_step_supported(spec: Spec) -> bool:
+    return STEP_CAPABLE and _has_exact_brep_builder(spec)
+
+
+def _geometry_representation(spec: Spec) -> str:
+    """Representation that can authoritatively describe this spec at runtime."""
+    return "exact_brep" if _exact_step_supported(spec) else "mesh_native"
+
+
+def _step_capability(spec: Spec) -> dict:
+    supported = _exact_step_supported(spec)
+    if supported:
+        return {
+            "supported": True,
+            "capability": "exact_step_export",
+            "representation": "exact_brep",
+            "reason_code": None,
+            "message": "STEP is exported from a verified OpenCascade B-Rep builder.",
+        }
+    if not _has_exact_brep_builder(spec):
+        reason_code = "mesh_native_definition"
+        message = (
+            f"Exact STEP export is not implemented for the mesh-native '{getattr(spec, 'kind', type(spec).__name__)}' definition. "
+            "STL and PLY remain available from its native mesh builder."
+        )
+    else:
+        reason_code = "exact_kernel_unavailable"
+        message = "Exact STEP export requires the OpenCascade runtime; the active backend is mesh-only."
+    return {
+        "supported": False,
+        "capability": "exact_step_export",
+        "representation": None,
+        "reason_code": reason_code,
+        "message": message,
+    }
+
+
+def _unsupported_step_detail(spec: Spec) -> dict:
+    step = _step_capability(spec)
+    return {
+        "status": "unsupported",
+        "capability": step["capability"],
+        "format": "step",
+        "spec_kind": getattr(spec, "kind", type(spec).__name__),
+        "part": getattr(spec, "part", None),
+        "geometry_representation": _geometry_representation(spec),
+        "required_representation": "exact_brep",
+        "kernel": KERNEL,
+        "reason_code": step["reason_code"],
+        "message": step["message"],
+    }
+
+
+def _representation_for_export(spec: Spec, format: str) -> str:
+    if format in ("stl", "step") and _exact_step_supported(spec):
+        return "exact_brep"
+    return "mesh_native"
+
+
+def _export_representation_label(spec: Spec, format: str, representation: str) -> str:
+    """Header label for the geometry actually written by /cad/export."""
+    if format == "step":
+        return "exact_brep"
+    if representation == "exact_brep":
+        return "tessellated_from_exact_brep"
+    if _has_exact_brep_builder(spec):
+        return "triangulated_solid_fallback"
+    return "mesh_native"
+
+
+def _mesh_format_supported(spec: Spec, format: str) -> bool:
+    if format == "stl" and _exact_step_supported(spec):
+        return True  # CadQuery/OCP supplies this writer for the exact path.
+    return format in trimesh.available_formats()
+
+
+def _mesh_format_capability(spec: Spec, format: str) -> dict:
+    representation = _representation_for_export(spec, format)
+    if _mesh_format_supported(spec, format):
+        return {"supported": True, "representation": representation}
+    return {
+        "supported": False,
+        "representation": representation,
+        "capability": "mesh_export_format",
+        "reason_code": "mesh_exporter_unavailable",
+        "message": f"The active trimesh runtime has no {format.upper()} exporter.",
+    }
+
+
+def _unsupported_mesh_format_detail(spec: Spec, format: str) -> dict:
+    capability = _mesh_format_capability(spec, format)
+    return {
+        "status": "unsupported",
+        "capability": capability["capability"],
+        "format": format,
+        "spec_kind": getattr(spec, "kind", type(spec).__name__),
+        "geometry_representation": _geometry_representation(spec),
+        "kernel": KERNEL,
+        "reason_code": capability["reason_code"],
+        "message": capability["message"],
+    }
+
+
 # ---------------------------------------------------------------------------
 # Routes
 # ---------------------------------------------------------------------------
 
+def _kernel_identity() -> dict:
+    caps = _get_capabilities()
+    exact = caps.get("exact_kernel", {})
+    return {
+        "name": exact.get("name", "manifold_mesh_fallback"),
+        "selected_backend": caps.get("selected_backend", KERNEL),
+        "representation": caps.get("representation", "triangulated_solid" if KERNEL != "opencascade" else "exact_brep"),
+        "exact_brep_available": bool(caps.get("capabilities", {}).get("exact_brep", False)),
+        "step_capable": bool(caps.get("capabilities", {}).get("step_export", STEP_CAPABLE)),
+        "step_round_trip_qualified": bool(caps.get("capabilities", {}).get("step_round_trip", False)),
+        "cadquery_version": exact.get("cadquery_version"),
+        "ocp_package_version": exact.get("ocp_package_version"),
+        "ocp_runtime_version": exact.get("ocp_runtime_version"),
+        "import_error": exact.get("import_error"),
+    }
+
+
 @app.get("/health")
 @app.get("/cad/health")  # alias so the node proxy's /api/cad/health works
 def health():
+    caps = _get_capabilities()
     return {
         "status": "healthy",
         "service": "SZM_CAD_Kernel",
@@ -636,7 +812,17 @@ def health():
         "step_capable": STEP_CAPABLE,
         "units": "mm",
         "standard_parts": sum(len(v) for v in CATALOG.values()),
+        "kernel_identity": _kernel_identity(),
+        "capabilities": caps.get("capabilities", {}),
+        "representation": caps.get("representation"),
     }
+
+
+@app.get("/cad/capabilities")
+@app.get("/cad/info")
+def capabilities():
+    """Full capability/provenance/probe report for the CAD kernel runtime."""
+    return _get_capabilities()
 
 
 # ---------------------------------------------------------------------------
@@ -851,37 +1037,143 @@ def assembly_clash_route(req: AssemblyClashRequest):
     }
 
 
+def _document_error_detail(exc: DocumentError) -> Any:
+    """Return the machine-readable body for a document-store failure."""
+    if isinstance(exc, RevisionConflict):
+        return exc.payload()
+    return str(exc)
+
+
+def _document_write_failure_detail(exc: DocumentError, document_id: str) -> dict[str, Any]:
+    """Describe a failed write and expose the revision that is still on disk."""
+    current_revision: Optional[int] = None
+    current_updated_at: Optional[str] = None
+    try:
+        stored = DOCUMENT_STORE.get(document_id)
+        current_revision = stored["revision"]
+        current_updated_at = stored.get("updated_at")
+    except DocumentError:
+        current_revision = None
+    return {
+        "error": "write_failed",
+        "message": str(exc),
+        "document_id": document_id,
+        "current_revision": current_revision,
+        "current_updated_at": current_updated_at,
+        "note": "The write did not complete; the last valid definition is still on disk at current_revision.",
+    }
+
+
+def _measure_spec(spec: Spec, density: Optional[float]) -> dict[str, Any]:
+    """Measure one spec through the representation that actually describes it.
+
+    Specs with a verified B-Rep builder are measured on OpenCascade when it is
+    available (#38, assignment 004). Mesh-native standard parts and other specs
+    without an exact builder stay on their authoritative mesh path even when OCP
+    is installed (#34, assignment 009), and report a non-exact representation.
+    """
+    if cq is not None and _exact_step_supported(spec):
+        workplane = _cq_build(spec)
+        return _mass_from_brep(workplane.val(), density)
+    mesh = _build_mesh(spec)
+    return _mass_from_mesh(mesh, density)
+
+
+def _geometry_failure(spec: Spec, density: Optional[float]) -> Optional[str]:
+    """Return the kernel's complaint when a definition cannot build a solid."""
+    try:
+        measurement = _measure_spec(spec, density)
+    except HTTPException as exc:
+        return f"kernel rejected the definition: {exc.detail}"
+    except Exception as exc:  # noqa: BLE001 - kernel backends raise arbitrary types
+        return f"kernel error: {type(exc).__name__}: {exc}"
+    volume = measurement.get("volume_mm3")
+    if not isinstance(volume, (int, float)) or not math.isfinite(volume) or volume <= 0:
+        return "kernel produced no positive-volume solid"
+    return None
+
+
+def _geometry_failure_detail(
+    document_id: Optional[str],
+    expected_revision: Optional[int],
+    message: str,
+    *,
+    current_revision: Optional[int] = None,
+) -> dict[str, Any]:
+    return {
+        "error": "geometry_build_failed",
+        "message": message,
+        "document_id": document_id,
+        "expected_revision": expected_revision,
+        "current_revision": current_revision,
+        "note": "The definition was rejected before writing; the last valid revision is unchanged on disk.",
+    }
+
+
 @app.get("/cad/documents")
 def list_documents_route():
     try:
         return {"documents": DOCUMENT_STORE.list(), "schema_version": DocumentStore.SCHEMA_VERSION}
     except DocumentError as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise HTTPException(status_code=500, detail=_document_error_detail(exc)) from exc
 
 
 @app.post("/cad/documents", status_code=201)
-def create_document_route(req: CreateDocumentRequest):
+def create_document_route(req: CreateDocumentRequest, response: Response):
+    if req.validate_geometry:
+        failure = _geometry_failure(req.spec, req.density_kg_m3)
+        if failure is not None:
+            raise HTTPException(
+                status_code=422,
+                detail=_geometry_failure_detail(None, None, failure),
+            )
     try:
-        return DOCUMENT_STORE.create(
+        document = DOCUMENT_STORE.create(
             req.name,
             req.spec.model_dump(mode="json"),
             req.material_id,
             req.density_kg_m3,
         )
+    except DocumentStorageError as exc:
+        raise HTTPException(status_code=500, detail=_document_write_failure_detail(exc, "new")) from exc
     except (OSError, DocumentError) as exc:
         raise HTTPException(status_code=500, detail=f"could not save CAD document: {exc}") from exc
+    response.headers["X-SZM-Document-Revision"] = str(document["revision"])
+    return document
 
 
 @app.get("/cad/documents/{document_id}")
-def get_document_route(document_id: str):
+def get_document_route(document_id: str, response: Response):
     try:
-        return DOCUMENT_STORE.get(document_id)
+        document = DOCUMENT_STORE.get(document_id)
     except DocumentNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except UnsupportedSchema as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except DocumentError as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise HTTPException(status_code=500, detail=_document_error_detail(exc)) from exc
+    response.headers["X-SZM-Document-Revision"] = str(document["revision"])
+    return document
+
+
+@app.get("/cad/documents/{document_id}/revision")
+def document_revision_route(document_id: str):
+    """Cheap poll target for an open editor: has the stored revision moved?"""
+    try:
+        document = DOCUMENT_STORE.get(document_id)
+    except DocumentNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except UnsupportedSchema as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except DocumentError as exc:
+        raise HTTPException(status_code=500, detail=_document_error_detail(exc)) from exc
+    return {
+        "document_id": document["id"],
+        "revision": document["revision"],
+        "updated_at": document.get("updated_at"),
+        "derived_mesh": document.get("derived_mesh"),
+        "derived_results": document.get("derived_results"),
+    }
 
 
 @app.post("/cad/documents/{document_id}/mesh")
@@ -890,63 +1182,149 @@ def document_mesh_route(document_id: str, expected_revision: int = Query(ge=1)):
         document = DOCUMENT_STORE.get(document_id)
         if document["revision"] != expected_revision:
             raise RevisionConflict(
-                f"mesh source revision {expected_revision} is stale; current revision is {document['revision']}"
+                f"mesh source revision {expected_revision} is stale; current revision is {document['revision']}",
+                document_id=document["id"],
+                expected_revision=expected_revision,
+                current_revision=document["revision"],
+                current_updated_at=document.get("updated_at"),
             )
         spec = TypeAdapter(Spec).validate_python(document["spec"])
-        exported = export_route(ExportRequest(spec=spec, format="stl"))
+        exported = export_route(ExportRequest(
+            spec=spec,
+            format="stl",
+            source_revision=f"{document_id}@{expected_revision}",
+        ))
         DOCUMENT_STORE.mark_mesh_current(document_id, expected_revision)
         headers = {
             "X-SZM-Source-Revision": str(expected_revision),
             "X-SZM-Mesh-Role": "surface-rendering-only",
             "X-SZM-Volume-FEA-Mesh": "false",
         }
-        for name in ("x-szm-mesh-cache", "x-szm-mesh-cache-limit", "content-disposition"):
+        for name in (
+            "x-szm-mesh-cache",
+            "x-szm-mesh-cache-limit",
+            "x-szm-geometry-representation",
+            "x-szm-source-revision-key",
+            "content-disposition",
+        ):
             if exported.headers.get(name):
                 headers[name] = exported.headers[name]
         return Response(content=exported.body, media_type="model/stl", headers=headers)
     except DocumentNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except RevisionConflict as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from exc
+        raise HTTPException(status_code=409, detail=exc.payload()) from exc
     except UnsupportedSchema as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except ValidationError as exc:
         raise HTTPException(status_code=422, detail=f"saved document is invalid: {exc}") from exc
+    except DocumentStorageError as exc:
+        raise HTTPException(status_code=500, detail=_document_write_failure_detail(exc, document_id)) from exc
     except DocumentError as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise HTTPException(status_code=500, detail=_document_error_detail(exc)) from exc
 
 
-@app.put("/cad/documents/{document_id}")
-def update_document_route(document_id: str, req: UpdateDocumentRequest):
+@app.post("/cad/documents/{document_id}/mass-properties")
+def document_measurement_route(
+    document_id: str,
+    response: Response,
+    expected_revision: int = Query(ge=1),
+):
+    """Measure the saved definition at ``expected_revision`` and stamp it derived.
+
+    The measurement is a derived cache, never the authority: any later edit
+    invalidates it (``derived_results.state == invalidated_by_source_revision``).
+    """
     try:
-        return DOCUMENT_STORE.update(
-            document_id,
-            req.expected_revision,
-            name=req.name,
-            spec=req.spec.model_dump(mode="json") if req.spec is not None else None,
-            material_id=req.material_id,
-            density_kg_m3=req.density_kg_m3,
-        )
+        document = DOCUMENT_STORE.get(document_id)
+        if document["revision"] != expected_revision:
+            raise RevisionConflict(
+                f"measurement source revision {expected_revision} is stale; "
+                f"current revision is {document['revision']}",
+                document_id=document["id"],
+                expected_revision=expected_revision,
+                current_revision=document["revision"],
+                current_updated_at=document.get("updated_at"),
+            )
+        spec = TypeAdapter(Spec).validate_python(document["spec"])
+        measurement = _measure_spec(spec, document.get("density_kg_m3"))
+        stored = DOCUMENT_STORE.mark_results_current(document_id, expected_revision, measurement)
     except DocumentNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except RevisionConflict as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from exc
+        raise HTTPException(status_code=409, detail=exc.payload()) from exc
     except UnsupportedSchema as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except ValidationError as exc:
+        raise HTTPException(status_code=422, detail=f"saved document is invalid: {exc}") from exc
+    except HTTPException as exc:
+        raise HTTPException(
+            status_code=422,
+            detail=_geometry_failure_detail(
+                document_id, expected_revision, f"kernel rejected the definition: {exc.detail}"
+            ),
+        ) from exc
+    except DocumentStorageError as exc:
+        raise HTTPException(status_code=500, detail=_document_write_failure_detail(exc, document_id)) from exc
     except DocumentError as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise HTTPException(status_code=500, detail=_document_error_detail(exc)) from exc
+    response.headers["X-SZM-Source-Revision"] = str(expected_revision)
+    response.headers["X-SZM-Measurement-Authority"] = "derived"
+    return {
+        "document_id": stored["id"],
+        "source_revision": expected_revision,
+        "measurement": measurement,
+        "derived_results": stored.get("derived_results"),
+    }
+
+
+@app.put("/cad/documents/{document_id}")
+def update_document_route(document_id: str, req: UpdateDocumentRequest, response: Response):
+    spec_payload = req.spec.model_dump(mode="json") if req.spec is not None else None
+    try:
+        current = DOCUMENT_STORE.get(document_id)
+        if spec_payload is not None and req.validate_geometry and spec_payload != current["spec"]:
+            density = req.density_kg_m3 if req.density_kg_m3 is not None else current.get("density_kg_m3")
+            failure = _geometry_failure(req.spec, density)
+            if failure is not None:
+                raise HTTPException(
+                    status_code=422,
+                    detail=_geometry_failure_detail(
+                        document_id, req.expected_revision, failure, current_revision=current["revision"]
+                    ),
+                )
+        document = DOCUMENT_STORE.update(
+            document_id,
+            req.expected_revision,
+            name=req.name,
+            spec=spec_payload,
+            material_id=req.material_id,
+            density_kg_m3=req.density_kg_m3,
+            on_conflict=req.on_conflict,
+        )
+    except HTTPException:
+        raise
+    except DocumentNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except RevisionConflict as exc:
+        raise HTTPException(status_code=409, detail=exc.payload()) from exc
+    except UnsupportedSchema as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except DocumentStorageError as exc:
+        raise HTTPException(status_code=500, detail=_document_write_failure_detail(exc, document_id)) from exc
+    except DocumentError as exc:
+        raise HTTPException(status_code=500, detail=_document_error_detail(exc)) from exc
     except OSError as exc:
         raise HTTPException(status_code=500, detail=f"could not update CAD document: {exc}") from exc
+    response.headers["X-SZM-Document-Revision"] = str(document["revision"])
+    response.headers["X-SZM-Conflict-Override"] = "true" if req.on_conflict == "reapply" else "false"
+    return document
 
 
 @app.post("/cad/mass-properties")
 def mass_properties_route(req: MassPropertiesRequest):
     try:
-        if cq is not None:
-            workplane = _cq_build(req.spec)
-            return _mass_from_brep(workplane.val(), req.density_kg_m3)
-        mesh = _build(req.spec)
-        return _mass_from_mesh(mesh, req.density_kg_m3)
+        return _measure_spec(req.spec, req.density_kg_m3)
     except HTTPException:
         raise
     except Exception as exc:  # noqa: BLE001
@@ -965,47 +1343,139 @@ _MEDIA = {
 }
 
 
-def _mesh_cache_key(req: ExportRequest) -> str:
-    canonical = json.dumps(req.spec.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
-    # Include backend/version and tessellation settings so changing kernels or
-    # tolerances cannot reuse stale display geometry.
-    tessellation = "linear=0.01;angular=0.1;mesh-fallback-sections=64"
-    version = getattr(cq, "__version__", "none") if STEP_CAPABLE else trimesh.__version__
-    return hashlib.sha256(f"{KERNEL}|{version}|{req.format}|{tessellation}|{canonical}".encode()).hexdigest()
+_MESH_EXPORT_FORMATS = ("stl", "obj", "ply", "glb", "3mf", "dae", "off")
+
+
+def _effective_source_revision(source_revision: Optional[str]) -> str:
+    return source_revision or "unsaved"
+
+
+def _export_capabilities_report(spec: Spec, source_revision: Optional[str] = None) -> dict:
+    step = _step_capability(spec)
+    geometry_representation = _geometry_representation(spec)
+    exports = {
+        fmt: _mesh_format_capability(spec, fmt)
+        for fmt in _MESH_EXPORT_FORMATS
+    }
+    exports["step"] = step
+    return {
+        "status": "success",
+        "spec_kind": getattr(spec, "kind", type(spec).__name__),
+        "part": getattr(spec, "part", None),
+        "kernel": KERNEL,
+        "geometry_representation": geometry_representation,
+        "source_revision": _effective_source_revision(source_revision),
+        "exports": exports,
+    }
+
+
+def _mesh_cache_key(req: ExportRequest, representation: Optional[str] = None) -> str:
+    parameters = req.spec.model_dump(mode="json")
+    # Cache only disposable export bytes. Keep the builder representation,
+    # parameter set, and document/source revision separate in the identity so
+    # geometry edits, representation changes, or source revisions never alias.
+    export_representation = representation or _representation_for_export(req.spec, req.format)
+    if export_representation == "exact_brep":
+        builder_version = getattr(cq, "__version__", "none")
+    else:
+        builder_version = (
+            f"trimesh={trimesh.__version__};"
+            f"manifold={getattr(_m3d, '__version__', 'unknown')}"
+        )
+    identity = {
+        "kernel": KERNEL,
+        "builder_version": builder_version,
+        "format": req.format,
+        "representation": export_representation,
+        "parameters": parameters,
+        "source_revision": _effective_source_revision(req.source_revision),
+        "tessellation": "linear=0.01;angular=0.1;mesh-fallback-sections=64",
+    }
+    canonical = json.dumps(identity, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode()).hexdigest()
+
+
+@app.post("/cad/export/capabilities")
+def export_capabilities_route(req: ExportCapabilitiesRequest):
+    """Return per-spec, runtime-aware mesh and exact-exchange capabilities."""
+    return _export_capabilities_report(req.spec, req.source_revision)
 
 
 @app.post("/cad/export")
 def export_route(req: ExportRequest):
     if req.format == "step" and not STEP_CAPABLE:
+        caps = _get_capabilities()
+        # One machine-readable 501: the per-spec capability fields (#34,
+        # assignment 009) plus the runtime identity and remedy (#38, 004).
         raise HTTPException(
             status_code=501,
-            detail="STEP export needs the OpenCascade backend (system libGL). "
-                   "Use stl/obj/ply/glb, or run on a desktop with libGL installed.",
+            detail={
+                **_unsupported_step_detail(req.spec),
+                "code": "exact_kernel_unavailable",
+                "message": (
+                    "STEP export requires the exact OpenCascade B-Rep kernel (cadquery/OCP). "
+                    "The current runtime is using the mesh-only fallback."
+                ),
+                "requested_format": "step",
+                "kernel": KERNEL,
+                "representation": "triangulated_solid",
+                "step_capable": False,
+                "capabilities": caps.get("capabilities", {}),
+                "native_libraries": caps.get("native_libraries", {}),
+                "hint": (
+                    "Install the pinned runtime from cad_service/requirements.txt and ensure libGL.so.1 is present. "
+                    "Use stl/obj/ply/glb for mesh preview exports in fallback mode."
+                ),
+            },
         )
+    if req.format == "step" and not _exact_step_supported(req.spec):
+        # Runtime has OCP, but this spec class has no verified B-Rep builder.
+        raise HTTPException(status_code=501, detail=_unsupported_step_detail(req.spec))
+    if req.format != "step" and not _mesh_format_supported(req.spec, req.format):
+        raise HTTPException(
+            status_code=501,
+            detail=_unsupported_mesh_format_detail(req.spec, req.format),
+        )
+
+    representation = _representation_for_export(req.spec, req.format)
     cacheable = req.format != "step"
-    cache_key = _mesh_cache_key(req) if cacheable else None
+    cache_key = _mesh_cache_key(req, representation) if cacheable else None
+    source_revision = _effective_source_revision(req.source_revision)
     cache_status = "BYPASS"
     data = MESH_EXPORT_CACHE.get(cache_key) if cache_key is not None else None
     if data is not None:
         cache_status = "HIT"
     else:
         try:
-            if STEP_CAPABLE and req.format in ("stl", "step"):
-                # Tessellate the authoritative B-Rep; the cache stores only
-                # these disposable bytes and never replaces the source shape.
+            if req.format == "step" or (req.format == "stl" and representation == "exact_brep"):
+                # Only spec classes with a verified B-Rep builder can reach this
+                # path. STL is tessellated from that authoritative shape; STEP
+                # remains exact and is never synthesized from a mesh.
                 wp = _cq_build(req.spec) if cq is not None else None
-                if wp is not None:
-                    buf = io.BytesIO()
-                    export_type = "STEP" if req.format == "step" else "STL"
-                    if export_type == "STL":
-                        exporters.export(wp.val(), buf, exportType="STL", tolerance=0.01, angularTolerance=0.1)
+                if wp is None:
+                    raise RuntimeError("OpenCascade B-Rep builder is unavailable")
+                # CadQuery/OCP's writers require a filesystem path; a BytesIO
+                # is not accepted by the pinned exporter binding. Stage the
+                # temporary exchange file privately, then return its bytes.
+                with tempfile.TemporaryDirectory(prefix="szm-cad-export-") as temp_dir:
+                    target = Path(temp_dir) / f"szm-part.{req.format}"
+                    if req.format == "stl":
+                        exporters.export(
+                            wp.val(),
+                            str(target),
+                            exportType="STL",
+                            tolerance=0.01,
+                            angularTolerance=0.1,
+                        )
                     else:
-                        exporters.export(wp.val(), buf, exportType="STEP")
-                    data = buf.getvalue()
-                else:
-                    raise RuntimeError("cadquery build failed")
+                        exporters.export(wp.val(), str(target), exportType="STEP")
+                    if not target.is_file() or target.stat().st_size == 0:
+                        raise RuntimeError(f"OpenCascade produced an empty {req.format.upper()} export")
+                    data = target.read_bytes()
             else:
-                mesh = _build(req.spec)
+                # Standard parts and unsupported exact classes are native
+                # trimesh/manifold geometry even in an OCP-enabled process.
+                mesh = _build_mesh(req.spec)
                 data = mesh.export(file_type=req.format if req.format != "glb" else "glb")
                 if isinstance(data, str):
                     data = data.encode()
@@ -1016,10 +1486,21 @@ def export_route(req: ExportRequest):
             raise
         except Exception as exc:  # noqa: BLE001
             raise HTTPException(status_code=422, detail=f"export error: {exc}") from exc
-    headers = {"Content-Disposition": f'attachment; filename="szm-part.{req.format}"'}
+    headers = {
+        "Content-Disposition": f'attachment; filename="szm-part.{req.format}"',
+        "X-SZM-Source-Revision-Key": source_revision,
+    }
     if cacheable:
         headers["X-SZM-Mesh-Cache"] = cache_status
         headers["X-SZM-Mesh-Cache-Limit"] = str(MESH_EXPORT_CACHE.max_bytes)
+    # Representation is explicit and follows the builder that actually ran:
+    #   exact_brep                  STEP written from an OpenCascade shape
+    #   tessellated_from_exact_brep STL tessellated from that exact shape
+    #   triangulated_solid_fallback exact-capable definition, mesh fallback used
+    #   mesh_native                 definition that only has a mesh builder
+    # A mesh-native part on an OCP-enabled host must never claim exact origin.
+    headers["X-SZM-Kernel"] = KERNEL
+    headers["X-SZM-Geometry-Representation"] = _export_representation_label(req.spec, req.format, representation)
     return Response(content=data, media_type=_MEDIA[req.format], headers=headers)
 
 

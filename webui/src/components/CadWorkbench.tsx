@@ -12,6 +12,15 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 import { getMaterialById } from '../offline/materials';
 import { materialCatalog } from '../workshop/structuralAssembly';
+import {
+  conflictBanner,
+  describeDerived,
+  isCadApiError,
+  parseCadError,
+  saveFailureHint,
+  type CadApiError,
+  type DerivedState,
+} from '../utils/cadDocument';
 
 type Kind = 'box' | 'cylinder' | 'sphere' | 'tube' | 'sketch' | 'boolean' | 'revolve' | 'library';
 
@@ -102,6 +111,21 @@ interface CatalogJSON {
   presets: LibPreset[];
   sources: string[];
 }
+interface ExportFormatCapability {
+  supported: boolean;
+  representation?: string | null;
+  capability?: string;
+  reason_code?: string | null;
+  message?: string;
+}
+interface ExportCapabilities {
+  spec_kind: string;
+  part?: string | null;
+  kernel: string;
+  geometry_representation: string;
+  source_revision: string;
+  exports: Record<string, ExportFormatCapability>;
+}
 
 const REVOLVE_PRESETS: { label: string; profile: string }[] = [
   { label: 'Stepped shaft', profile: '0,0; 10,0; 10,5; 6,5; 6,20; 0,20' },
@@ -132,6 +156,34 @@ function fmtVal(v: unknown): string {
   if (typeof v !== 'number') return String(v ?? '—');
   if (Number.isInteger(v)) return String(v);
   return v >= 1000 ? v.toFixed(1) : v >= 1 ? v.toFixed(2) : v.toFixed(4);
+}
+
+function cadErrorMessage(detail: unknown, fallback: string): string {
+  if (typeof detail === 'string') return detail;
+  if (detail && typeof detail === 'object') {
+    const fields = detail as Record<string, unknown>;
+    const capability = typeof fields.capability === 'string' ? fields.capability : '';
+    const message = typeof fields.message === 'string' ? fields.message : '';
+    if (capability && message) return `${capability}: ${message}`;
+    if (message) return message;
+    try { return JSON.stringify(detail); } catch { /* use fallback below */ }
+  }
+  return fallback;
+}
+
+function saveBlob(blob: Blob, filename: string) {
+  if (!blob.size) throw new Error('Export returned an empty file');
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  try {
+    anchor.click();
+  } finally {
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+  }
 }
 
 function parseHoles(text: string): { center: number[]; radius: number }[] {
@@ -205,6 +257,11 @@ export default function CadWorkbench() {
   const [err, setErr] = useState<string | null>(null);
   const [props, setProps] = useState<Record<string, any> | null>(null);
   const [kernel, setKernel] = useState<{ kernel: string; step_capable: boolean } | null>(null);
+  const [exportCapabilities, setExportCapabilities] = useState<{
+    specKey: string;
+    sourceRevision: string;
+    data: ExportCapabilities;
+  } | null>(null);
   const [partName, setPartName] = useState('szm-part');
   const [dfm, setDfm] = useState<Record<string, any> | null>(null);
   const [cam, setCam] = useState<Record<string, any> | null>(null);
@@ -216,6 +273,8 @@ export default function CadWorkbench() {
   const [documentRevision, setDocumentRevision] = useState(0);
   const [documentBusy, setDocumentBusy] = useState(false);
   const [documentMessage, setDocumentMessage] = useState<string | null>(null);
+  const [documentConflict, setDocumentConflict] = useState<CadApiError | null>(null);
+  const [documentDerived, setDocumentDerived] = useState<DerivedState | null>(null);
   const [loadedSpec, setLoadedSpec] = useState<Record<string, unknown> | null>(null);
   const [loadedDocumentId, setLoadedDocumentId] = useState('');
   const [aiBusy, setAiBusy] = useState(false);
@@ -367,6 +426,15 @@ export default function CadWorkbench() {
     return base;
   }
 
+  function sourceRevisionForExport(): string | undefined {
+    return selectedDocumentId && documentRevision > 0
+      ? `${selectedDocumentId}@${documentRevision}`
+      : undefined;
+  }
+
+  const currentExportSpecKey = JSON.stringify(specFor());
+  const currentExportSourceRevision = sourceRevisionForExport() ?? 'unsaved';
+
   const refreshDocuments = async () => {
     try {
       const response = await fetch('/api/cad/documents');
@@ -378,9 +446,75 @@ export default function CadWorkbench() {
     }
   };
 
+  /**
+   * Report a failed CAD document call on the editing surface. A revision
+   * conflict keeps its structured data so the banner can offer RELOAD or
+   * REAPPLY; every other failure explains what is still on disk.
+   */
+  const reportDocumentError = (error: unknown, prefix: string) => {
+    if (isCadApiError(error)) {
+      setDocumentConflict(error.kind === 'revision_conflict' ? error : null);
+      setDocumentMessage(`${prefix}: ${error.message}. ${saveFailureHint(error)}`);
+      return;
+    }
+    setDocumentMessage(`${prefix}: ${error instanceof Error ? error.message : String(error)}`);
+  };
+
+  /** Apply a stored revision to the editing surface (no geometry work). */
+  const applyDocumentToEditor = (data: Record<string, any>) => {
+    const saved = data.spec as Record<string, any>;
+    setPartName(data.name);
+    setMaterialId(data.material_id || DEFAULT_MATERIAL);
+    setSelectedDocumentId(data.id);
+    setDocumentRevision(data.revision);
+    setLoadedSpec(saved);
+    setLoadedDocumentId(data.id);
+    setDocumentDerived(describeDerived(data));
+    if (['box', 'cylinder', 'sphere', 'tube', 'sketch', 'boolean', 'revolve', 'library'].includes(saved.kind)) {
+      setKind(saved.kind as Kind);
+    }
+    if (saved.kind === 'box') setDims(d => ({ ...d, length: saved.length, width: saved.width, height: saved.height }));
+    if (saved.kind === 'cylinder') setDims(d => ({ ...d, radius: saved.radius, height: saved.height }));
+    if (saved.kind === 'sphere') setDims(d => ({ ...d, radius: saved.radius }));
+    if (saved.kind === 'tube') setDims(d => ({ ...d, outer_radius: saved.outer_radius, inner_radius: saved.inner_radius, height: saved.height }));
+    if (saved.kind === 'sketch') {
+      setDims(d => ({ ...d, height: saved.height }));
+      setSketchPts(saved.points.map((p: number[]) => p.join(',')).join('; '));
+      setSketchHoles((saved.holes || []).map((h: { center: number[]; radius: number }) => [...h.center, h.radius].join(',')).join('; '));
+    }
+    if (saved.kind === 'boolean') setBoolOp(saved.op);
+  };
+
+  /** Open one stored revision and rebuild the geometry from its parameters. */
+  const openDocument = async (documentId?: string) => {
+    const id = documentId ?? selectedDocumentId;
+    if (!id) return;
+    setDocumentBusy(true);
+    setDocumentMessage(null);
+    setDocumentConflict(null);
+    try {
+      const response = await fetch(`/api/cad/documents/${id}`);
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw parseCadError(response.status, data, `document open HTTP ${response.status}`);
+      applyDocumentToEditor(data);
+      await build(
+        data.spec,
+        { id: data.id, revision: data.revision },
+        data.density_kg_m3 ?? getMaterialById(data.material_id || DEFAULT_MATERIAL)?.density_kg_m3,
+      );
+      setDocumentMessage(`Reopened ${data.name} · revision ${data.revision}; geometry recomputed from saved parameters`);
+    } catch (e) {
+      reportDocumentError(e, 'Open failed');
+    } finally {
+      setDocumentBusy(false);
+    }
+  };
+
+  /** Save with the revision this editor opened; a stale base is a conflict. */
   const saveDocument = async () => {
     setDocumentBusy(true);
     setDocumentMessage(null);
+    setDocumentConflict(null);
     try {
       const material = getMaterialById(materialId);
       const body: Record<string, unknown> = {
@@ -400,60 +534,59 @@ export default function CadWorkbench() {
         }
       );
       const data = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(data?.detail ? String(data.detail) : `document save HTTP ${response.status}`);
-      setSelectedDocumentId(data.id);
-      setDocumentRevision(data.revision);
-      setPartName(data.name);
-      setLoadedSpec(data.spec);
-      setLoadedDocumentId(data.id);
-      setDocumentMessage(`Saved ${data.name} · revision ${data.revision}`);
+      if (!response.ok) throw parseCadError(response.status, data, `document save HTTP ${response.status}`);
+      applyDocumentToEditor(data);
+      setDocumentMessage(
+        `Saved ${data.name} · revision ${data.revision}; ${describeDerived(data).label} (derived output rebuilt on the next build)`
+      );
       await refreshDocuments();
     } catch (e) {
-      setDocumentMessage(e instanceof Error ? e.message : String(e));
+      reportDocumentError(e, 'Save failed');
+      await refreshDocuments();
     } finally {
       setDocumentBusy(false);
     }
   };
 
-  const reopenDocument = async () => {
-    if (!selectedDocumentId) return;
+  /** Explicit overwrite of the stored revision with this editor's definition. */
+  const reapplyDocument = async () => {
+    if (!selectedDocumentId || documentRevision <= 0) return;
     setDocumentBusy(true);
     setDocumentMessage(null);
     try {
-      const response = await fetch(`/api/cad/documents/${selectedDocumentId}`);
+      const material = getMaterialById(materialId);
+      const response = await fetch(`/api/cad/documents/${selectedDocumentId}`, {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          expected_revision: documentRevision,
+          spec: specFor(),
+          name: partName.trim() || 'CAD Part',
+          material_id: materialId,
+          density_kg_m3: material?.density_kg_m3,
+          on_conflict: 'reapply',
+        }),
+      });
       const data = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(data?.detail ? String(data.detail) : `document load HTTP ${response.status}`);
-      const saved = data.spec as Record<string, any>;
-      setPartName(data.name);
-      setMaterialId(data.material_id || DEFAULT_MATERIAL);
-      setSelectedDocumentId(data.id);
-      setDocumentRevision(data.revision);
-      setLoadedSpec(saved);
-      setLoadedDocumentId(data.id);
-      if (['box', 'cylinder', 'sphere', 'tube', 'sketch', 'boolean', 'revolve', 'library'].includes(saved.kind)) {
-        setKind(saved.kind as Kind);
-      }
-      if (saved.kind === 'box') setDims(d => ({ ...d, length: saved.length, width: saved.width, height: saved.height }));
-      if (saved.kind === 'cylinder') setDims(d => ({ ...d, radius: saved.radius, height: saved.height }));
-      if (saved.kind === 'sphere') setDims(d => ({ ...d, radius: saved.radius }));
-      if (saved.kind === 'tube') setDims(d => ({ ...d, outer_radius: saved.outer_radius, inner_radius: saved.inner_radius, height: saved.height }));
-      if (saved.kind === 'sketch') {
-        setDims(d => ({ ...d, height: saved.height }));
-        setSketchPts(saved.points.map((p: number[]) => p.join(',')).join('; '));
-        setSketchHoles((saved.holes || []).map((h: { center: number[]; radius: number }) => [...h.center, h.radius].join(',')).join('; '));
-      }
-      if (saved.kind === 'boolean') setBoolOp(saved.op);
-      await build(
-        saved,
-        { id: data.id, revision: data.revision },
-        data.density_kg_m3 ?? getMaterialById(data.material_id || DEFAULT_MATERIAL)?.density_kg_m3,
+      if (!response.ok) throw parseCadError(response.status, data, `document reapply HTTP ${response.status}`);
+      applyDocumentToEditor(data);
+      const audit = Array.isArray(data.write_audit) ? data.write_audit[data.write_audit.length - 1] : null;
+      setDocumentMessage(
+        `Reapplied over revision ${audit?.superseded_revision ?? '?'} → revision ${data.revision}; the discarded revision is recorded in the write audit`
       );
-      setDocumentMessage(`Reopened ${data.name} · revision ${data.revision}; geometry recomputed from saved parameters`);
+      await refreshDocuments();
     } catch (e) {
-      setDocumentMessage(e instanceof Error ? e.message : String(e));
+      reportDocumentError(e, 'Reapply failed');
     } finally {
       setDocumentBusy(false);
     }
+  };
+
+  /** Discard local edits and reopen the revision that is actually stored. */
+  const reloadDocument = async () => {
+    if (!selectedDocumentId) return;
+    setDocumentConflict(null);
+    await openDocument(selectedDocumentId);
   };
 
   useEffect(() => { void refreshDocuments(); }, []);
@@ -627,6 +760,37 @@ export default function CadWorkbench() {
       .catch(() => setKernel(null));
   }, []);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    setExportCapabilities(null);
+    fetch('/api/cad/export/capabilities', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        spec: JSON.parse(currentExportSpecKey),
+        source_revision: currentExportSourceRevision,
+      }),
+      signal: controller.signal,
+    })
+      .then(response => {
+        if (!response.ok) throw new Error(`export capabilities HTTP ${response.status}`);
+        return response.json() as Promise<ExportCapabilities>;
+      })
+      .then(data => {
+        if (!controller.signal.aborted) {
+          setExportCapabilities({
+            specKey: currentExportSpecKey,
+            sourceRevision: currentExportSourceRevision,
+            data,
+          });
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setExportCapabilities(null);
+      });
+    return () => controller.abort();
+  }, [currentExportSpecKey, currentExportSourceRevision]);
+
   function fitCameraToObject(obj: THREE.Object3D) {
     const t = threeRef.current;
     if (!t) return;
@@ -721,21 +885,50 @@ export default function CadWorkbench() {
       );
       const stlRequest = meshDocument
         ? fetch(`/api/cad/documents/${meshDocument.id}/mesh?expected_revision=${meshDocument.revision}`, { method: 'POST' })
-        : post('/api/cad/export', { spec, format: 'stl' });
-      const [mpRes, stlRes] = await Promise.all([
-        post('/api/cad/mass-properties', { spec, density_kg_m3: density }),
-        stlRequest,
-      ]);
-      if (!mpRes.ok) {
-        const j = await mpRes.json().catch(() => null);
-        throw new Error(j?.detail ? JSON.stringify(j.detail) : `mass-properties HTTP ${mpRes.status}`);
+        : post('/api/cad/export', {
+          spec,
+          format: 'stl',
+          source_revision: sourceRevisionForExport() ?? 'unsaved',
+        });
+      // Measuring through the document route stamps the derived result against
+      // the stored revision, so a later edit visibly invalidates it.
+      const measurementRequest = meshDocument
+        ? fetch(
+            `/api/cad/documents/${meshDocument.id}/mass-properties?expected_revision=${meshDocument.revision}`,
+            { method: 'POST' }
+          )
+        : post('/api/cad/mass-properties', { spec, density_kg_m3: density });
+      const [mpRes, stlRes] = await Promise.all([measurementRequest, stlRequest]);
+      if (!mpRes.ok || !stlRes.ok) {
+        const failed = !mpRes.ok ? mpRes : stlRes;
+        const body = await failed.json().catch(() => null);
+        const error = parseCadError(failed.status, body, `build HTTP ${failed.status}`);
+        if (error.kind === 'revision_conflict') {
+          // Another session moved the stored revision; stop pretending the open
+          // document matches it and surface RELOAD/REAPPLY.
+          setDocumentConflict(error);
+          setLoadedDocumentId('');
+        }
+        // Keep the capability-qualified message for structured 501 details (#34).
+        throw new Error(error.kind === 'revision_conflict'
+          ? error.message
+          : cadErrorMessage(body?.detail, error.message));
       }
-      if (!stlRes.ok) throw new Error(`STL export HTTP ${stlRes.status}`);
       const propsJson = (await mpRes.json()) as Record<string, any>;
-      setProps(propsJson);
+      const measurement = (propsJson.measurement ?? propsJson) as Record<string, any>;
+      setProps(measurement);
+      if (meshDocument) {
+        setDocumentDerived(
+          describeDerived({
+            revision: meshDocument.revision,
+            derived_mesh: { state: 'current', source_revision: meshDocument.revision },
+            derived_results: propsJson.derived_results ?? { state: 'not_measured' },
+          })
+        );
+      }
       loadMeshFromSTL(await stlRes.arrayBuffer());
       if (obstacle.showInPreview) void refreshObstacleMesh();
-      return propsJson;
+      return measurement;
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
       return null;
@@ -747,21 +940,21 @@ export default function CadWorkbench() {
   const downloadStep = async () => {
     setErr(null);
     try {
+      const sourceRevision = sourceRevisionForExport() ?? 'unsaved';
       const res = await fetch('/api/cad/export', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ spec: specFor(), format: 'step' }),
+        body: JSON.stringify({
+          spec: specFor(),
+          format: 'step',
+          source_revision: sourceRevision,
+        }),
       });
       if (!res.ok) {
         const j = await res.json().catch(() => null);
-        throw new Error(j?.detail ? String(j.detail) : `STEP HTTP ${res.status}`);
+        throw new Error(cadErrorMessage(j?.detail, `STEP HTTP ${res.status}`));
       }
-      const blob = await res.blob();
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'szm-part.step';
-      a.click();
-      URL.revokeObjectURL(a.href);
+      saveBlob(await res.blob(), 'szm-part.step');
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
     }
@@ -770,21 +963,21 @@ export default function CadWorkbench() {
   const downloadFormat = async (format: string) => {
     setErr(null);
     try {
+      const sourceRevision = sourceRevisionForExport() ?? 'unsaved';
       const res = await fetch('/api/cad/export', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ spec: specFor(), format }),
+        body: JSON.stringify({
+          spec: specFor(),
+          format,
+          source_revision: sourceRevision,
+        }),
       });
       if (!res.ok) {
         const j = await res.json().catch(() => null);
-        throw new Error(j?.detail ? String(j.detail) : `${format.toUpperCase()} HTTP ${res.status}`);
+        throw new Error(cadErrorMessage(j?.detail, `${format.toUpperCase()} HTTP ${res.status}`));
       }
-      const blob = await res.blob();
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `szm-part.${format}`;
-      a.click();
-      URL.revokeObjectURL(a.href);
+      saveBlob(await res.blob(), `szm-part.${format}`);
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
     }
@@ -1036,6 +1229,14 @@ export default function CadWorkbench() {
       setAiBusy(false);
     }
   };
+
+  const activeExportCapabilities =
+    exportCapabilities?.specKey === currentExportSpecKey &&
+    exportCapabilities.sourceRevision === currentExportSourceRevision
+      ? exportCapabilities.data
+      : null;
+  const exportFormatCapabilities = activeExportCapabilities?.exports ?? null;
+  const stepCapability = exportFormatCapabilities?.step;
 
   const num = (k: string, text: string) => (
     <div>
@@ -1328,16 +1529,25 @@ export default function CadWorkbench() {
         </div>
 
         <div className="mb-2 rounded border border-white/10 bg-black/20 p-2">
-          <div className={label}>Parametric document · schema v1</div>
+          <div className={label}>Parametric document · schema v2 · revision-aware</div>
           <select
             className={`${field} mt-1`}
             aria-label="Saved CAD documents"
             value={selectedDocumentId}
             onChange={e => {
               const id = e.target.value;
-              setSelectedDocumentId(id);
+              setDocumentConflict(null);
+              if (!id) {
+                setSelectedDocumentId('');
+                setDocumentRevision(0);
+                setLoadedDocumentId('');
+                setDocumentDerived(null);
+                return;
+              }
               const doc = documents.find(item => item.id === id);
+              setSelectedDocumentId(id);
               setDocumentRevision(doc?.revision ?? 0);
+              void openDocument(id);
             }}
           >
             <option value="">New document</option>
@@ -1349,16 +1559,59 @@ export default function CadWorkbench() {
               disabled={documentBusy}
               className="flex-1 rounded bg-emerald-500/20 px-2 py-1 text-[10px] font-semibold text-emerald-100 disabled:opacity-40"
             >
-              {documentBusy ? 'SAVING…' : selectedDocumentId ? 'SAVE REVISION' : 'SAVE NEW'}
+              {documentBusy ? 'SAVING…' : selectedDocumentId ? `SAVE AS r${documentRevision + 1}` : 'SAVE NEW'}
             </button>
             <button
-              onClick={reopenDocument}
+              onClick={() => void openDocument(selectedDocumentId)}
               disabled={!selectedDocumentId || documentBusy}
               className="flex-1 rounded bg-slate-800 px-2 py-1 text-[10px] text-slate-200 disabled:opacity-40"
             >
               REOPEN + RECOMPUTE
             </button>
           </div>
+          {selectedDocumentId && (
+            <div className="mt-1 text-[10px] text-slate-400">
+              Editing revision <span className="font-mono text-slate-200">{documentRevision}</span>
+              {documentDerived && (
+                <>
+                  {' · '}
+                  <span className={documentDerived.stale ? 'text-amber-300' : 'text-emerald-300'}>
+                    {documentDerived.label}
+                  </span>
+                </>
+              )}
+            </div>
+          )}
+          {documentConflict && (() => {
+            const banner = conflictBanner(documentConflict, {
+              documentName: partName,
+              myRevision: documentRevision,
+            });
+            if (!banner) return null;
+            return (
+              <div className="mt-1 rounded border border-amber-400/50 bg-amber-950/40 p-2 text-[10px] text-amber-100">
+                <div className="font-semibold">{banner.title}</div>
+                <div className="mt-0.5">{banner.detail}</div>
+                <div className="mt-1 flex flex-col gap-1">
+                  {banner.actions.map(action => (
+                    <button
+                      key={action.id}
+                      title={action.hint}
+                      onClick={() => { void (action.id === 'reload' ? reloadDocument() : reapplyDocument()); }}
+                      disabled={documentBusy}
+                      className={
+                        action.id === 'reapply'
+                          ? 'rounded bg-amber-500/30 px-2 py-1 font-semibold text-amber-50 disabled:opacity-40'
+                          : 'rounded bg-slate-800 px-2 py-1 text-slate-100 disabled:opacity-40'
+                      }
+                    >
+                      {action.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
           {documentMessage && <div className="mt-1 text-[10px] text-cyan-200">{documentMessage}</div>}
         </div>
 
@@ -1372,24 +1625,43 @@ export default function CadWorkbench() {
           </button>
           <button
             onClick={downloadStep}
-            disabled={!kernel?.step_capable}
-            title={kernel?.step_capable ? 'Download STEP (B-Rep)' : 'STEP needs the OpenCascade backend (system libGL)'}
+            disabled={!stepCapability?.supported}
+            title={stepCapability?.supported
+              ? stepCapability.message ?? 'Download exact STEP from the B-Rep'
+              : stepCapability?.message ?? 'Checking exact STEP capability for this spec…'}
+            aria-label="Export exact STEP"
             className="rounded bg-slate-800/70 px-3 py-1.5 text-[12px] text-slate-200 hover:bg-slate-700/70 disabled:opacity-40"
           >
             STEP
           </button>
         </div>
+        <div className="mb-1 text-[10px] text-slate-500" role="status">
+          {activeExportCapabilities ? (
+            <>
+              <div>Representation: {activeExportCapabilities.geometry_representation} · {stepCapability?.supported ? 'exact STEP available' : stepCapability?.reason_code ?? 'STEP unsupported for this spec'}</div>
+              {!stepCapability?.supported && stepCapability?.message && (
+                <div className="mt-0.5 text-amber-300/80">{stepCapability.message}</div>
+              )}
+            </>
+          ) : 'Checking per-spec export capabilities…'}
+        </div>
         <div className="mb-2 flex flex-wrap gap-1">
-          {(['stl', 'obj', '3mf', 'ply', 'glb', 'dae', 'off'] as const).map(f => (
-            <button
-              key={f}
-              onClick={() => downloadFormat(f)}
-              disabled={busy}
-              className="rounded bg-slate-800/50 px-2 py-1 text-[10px] uppercase text-slate-300 hover:bg-slate-700/70 disabled:opacity-40"
-            >
-              ⬇ {f}
-            </button>
-          ))}
+          {(['stl', 'obj', '3mf', 'ply', 'glb', 'dae', 'off'] as const).map(f => {
+            const capability = exportFormatCapabilities?.[f];
+            return (
+              <button
+                key={f}
+                onClick={() => downloadFormat(f)}
+                disabled={busy || !capability?.supported}
+                title={capability?.supported
+                  ? `${f.toUpperCase()} via ${capability.representation ?? 'native mesh'}`
+                  : capability?.message ?? 'Checking export capability…'}
+                className="rounded bg-slate-800/50 px-2 py-1 text-[10px] uppercase text-slate-300 hover:bg-slate-700/70 disabled:opacity-40"
+              >
+                ⬇ {f}
+              </button>
+            );
+          })}
         </div>
 
         {err && <div className="mb-2 rounded border border-red-500/40 bg-red-950/40 p-2 text-[11px] text-red-300">{err}</div>}

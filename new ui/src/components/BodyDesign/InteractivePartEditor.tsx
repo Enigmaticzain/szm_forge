@@ -49,6 +49,8 @@ export interface SceneObject {
   id: string;
   name: string;
   type: ShapeType;
+  /** Authored unit of mesh vertices, size and placement. Older records may omit it. */
+  lengthUnit?: 'm' | 'mm';
   position: { x: number; y: number; z: number };
   size: { x: number; y: number; z: number };
   bendAngle?: number; // 0 to Math.PI * 2

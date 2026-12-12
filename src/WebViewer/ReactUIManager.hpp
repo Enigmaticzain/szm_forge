@@ -57,7 +57,7 @@ namespace SZM::WebViewer {
 
         std::string m_UIPath;
         std::string m_BuildPath = "dist";
-        std::string m_UIURL = "http://localhost:5173";
+        std::string m_UIURL = "http://127.0.0.1:5173";
         bool m_Available = false;
         bool m_DevServerRunning = false;
     };

@@ -9,6 +9,10 @@ import {
   extrudeSketch, solveSketch, SketchDto, SketchEntityDto, SketchSolveResult,
 } from '../../services/forgeApi';
 import { createSketchExtrusion, createSketchRevolution } from '../../offline/geometry';
+import {
+  SKETCH_PX_PER_MM, SKETCH_CANVAS_PX, fitViewBoxToExtents, sketchExtents, type SketchViewBox,
+} from './sketchView';
+import { sketchBoundsMm } from '../../offline/sketchPhysical';
 import type { SceneObject } from '../BodyDesign/InteractivePartEditor';
 import { useProject } from '../../store/ProjectContext';
 import { useSessionEvents } from '../../store/SessionEventContext';
@@ -24,10 +28,14 @@ type SketchTool =
   | 'trim'
   | 'pan';
 
-const BASE_W = 720;
-const BASE_H = 480;
-const GRID = 20;
-const SCALE = 2; // pixels per mm at zoom=1
+// Sketch model units are MILLIMETRES. The SVG canvas is a fixed content space
+// (SKETCH_CANVAS_PX at SKETCH_PX_PER_MM content pixels per millimetre); zoom and
+// pan only move the viewBox. Nothing here rescales model coordinates — see
+// assignment 006 / F01.
+const BASE_W = SKETCH_CANVAS_PX.width;
+const BASE_H = SKETCH_CANVAS_PX.height;
+const PX_PER_MM = SKETCH_PX_PER_MM;
+const GRID = 20; // millimetres
 
 function snap(v: number) {
   return Math.round(v / GRID) * GRID;
@@ -37,6 +45,25 @@ function dist(a: [number, number], b: [number, number]) {
   const dx = a[0] - b[0];
   const dy = a[1] - b[1];
   return Math.sqrt(dx * dx + dy * dy);
+}
+
+/** Format a millimetre length for display without losing small values. */
+function formatMm(value: number): string {
+  const abs = Math.abs(value);
+  if (abs >= 100) return value.toFixed(1);
+  if (abs >= 10) return value.toFixed(2).replace(/\.?0+$/, '');
+  return value.toFixed(3).replace(/\.?0+$/, '');
+}
+
+/** Persistent record of the last DXF import's unit decision and physical size. */
+interface ImportRecord {
+  name: string;
+  unitNote: string;
+  sourceUnit: string | null;
+  assumed: boolean;
+  sizeNote: string;
+  segmentCount: number;
+  warnings: string[];
 }
 
 function pointToSegDist(p: [number, number], a: [number, number], b: [number, number]) {
@@ -66,9 +93,10 @@ export const SketchEditor: React.FC = () => {
   const [extrudeDist, setExtrudeDist] = useState(10);
   const [extrudeResult, setExtrudeResult] = useState<Record<string, unknown> | null>(null);
   const [busy, setBusy] = useState(false);
-  const [viewBox, setViewBox] = useState({ x: 0, y: 0, w: BASE_W, h: BASE_H });
+  const [viewBox, setViewBox] = useState<SketchViewBox>({ x: 0, y: 0, w: BASE_W, h: BASE_H });
   const [spaceDown, setSpaceDown] = useState(false);
   const [dimensionText, setDimensionText] = useState<string | null>(null);
+  const [importRecord, setImportRecord] = useState<ImportRecord | null>(null);
   const [dimensions, setDimensions] = useState<Array<{
     id: number;
     p1: [number, number];
@@ -78,8 +106,18 @@ export const SketchEditor: React.FC = () => {
   const svgRef = useRef<SVGSVGElement>(null);
   const panRef = useRef<{ sx: number; sy: number; vx: number; vy: number } | null>(null);
 
+  /**
+   * Frame the sketch camera on the given model points (millimetres). Only the
+   * viewBox changes — the geometry keeps its physical coordinates.
+   */
+  const frameSketch = useCallback((points: [number, number][]) => {
+    setViewBox(fitViewBoxToExtents(sketchExtents(points), { width: BASE_W, height: BASE_H }));
+  }, []);
+
   // DXF import handoff: a profile pushed by the file importer materialises
-  // here as real, editable line segments (single-shot consume).
+  // here as real, editable line segments (single-shot consume). The segments
+  // are already millimetres at the authored drawing position — the camera is
+  // fitted to them, never the other way round.
   useEffect(() => {
     if (!pendingSketchImport) return;
     const payload = consumeSketchImport();
@@ -91,11 +129,26 @@ export const SketchEditor: React.FC = () => {
       p2: s.p2,
     }));
     setEntities(segs);
+    frameSketch(segs.flatMap(seg => [seg.p1, seg.p2]));
+    const bounds = sketchBoundsMm(segs);
+    const sizeNote = bounds
+      ? `${formatMm(bounds.width)} × ${formatMm(bounds.height)} mm`
+      : 'unknown size';
+    setImportRecord({
+      name: payload.name,
+      unitNote: payload.unitNote ?? 'Units: not recorded',
+      sourceUnit: payload.sourceUnit ?? null,
+      assumed: /assumed/i.test(payload.unitNote ?? ''),
+      sizeNote,
+      segmentCount: segs.length,
+      warnings: payload.warnings,
+    });
     setDimensionText(
-      `Imported ${payload.name}: ${segs.length} segments` +
+      `Imported ${payload.name}: ${segs.length} segments · ${sizeNote}` +
+      (payload.unitNote ? ` · ${payload.unitNote}` : '') +
       (payload.warnings.length ? ` — ${payload.warnings.join('; ')}` : ''),
     );
-  }, [pendingSketchImport, consumeSketchImport]);
+  }, [pendingSketchImport, consumeSketchImport, frameSketch]);
 
   const screenToSvg = useCallback((clientX: number, clientY: number): [number, number] => {
     const svg = svgRef.current;
@@ -112,13 +165,13 @@ export const SketchEditor: React.FC = () => {
   const svgToSketch = useCallback((sx: number, sy: number): [number, number] => {
     const cx = BASE_W / 2;
     const cy = BASE_H / 2;
-    return [(sx - cx) / SCALE, -(sy - cy) / SCALE];
+    return [(sx - cx) / PX_PER_MM, -(sy - cy) / PX_PER_MM];
   }, []);
 
   const sketchToSvg = useCallback((u: number, v: number): [number, number] => {
     const cx = BASE_W / 2;
     const cy = BASE_H / 2;
-    return [cx + u * SCALE, cy - v * SCALE];
+    return [cx + u * PX_PER_MM, cy - v * PX_PER_MM];
   }, []);
 
   const buildSketch = useCallback((): SketchDto => ({
@@ -136,7 +189,7 @@ export const SketchEditor: React.FC = () => {
   const pointerToSketch = (e: React.MouseEvent | MouseEvent): [number, number] => {
     const [sx, sy] = screenToSvg(e.clientX, e.clientY);
     const [u, v] = svgToSketch(sx, sy);
-    return [snap(u * SCALE) / SCALE, snap(v * SCALE) / SCALE];
+    return [snap(u * PX_PER_MM) / PX_PER_MM, snap(v * PX_PER_MM) / PX_PER_MM];
   };
 
   const handleWheel = (e: React.WheelEvent<SVGSVGElement>) => {
@@ -396,6 +449,7 @@ export const SketchEditor: React.FC = () => {
       const name = `Sketch Extrusion ${bodyParts.length + 1}`;
       const part: SceneObject = {
         id: `sketch_extrusion_${Date.now()}`,
+        lengthUnit: 'm',
         name,
         type: 'custom',
         position: { x: 0, y: 0, z: 0 },
@@ -439,6 +493,7 @@ export const SketchEditor: React.FC = () => {
     const name = `Sketch Revolution ${bodyParts.length + 1}`;
     const part: SceneObject = {
       id: `sketch_revolution_${Date.now()}`,
+      lengthUnit: 'm',
       name,
       type: 'custom',
       position: { x: 0, y: 0, z: 0 },
@@ -502,7 +557,7 @@ export const SketchEditor: React.FC = () => {
     while (delta > Math.PI) delta -= Math.PI * 2;
     const large = Math.abs(delta) > Math.PI ? 1 : 0;
     const sweep = delta < 0 ? 1 : 0; // SVG y is flipped via sketch mapping
-    return `M ${sx} ${sy} A ${r * SCALE} ${r * SCALE} 0 ${large} ${sweep} ${ex} ${ey}`;
+    return `M ${sx} ${sy} A ${r * PX_PER_MM} ${r * PX_PER_MM} 0 ${large} ${sweep} ${ex} ${ey}`;
   };
 
   const renderEntity = (ent: SketchEntityDto) => {
@@ -516,7 +571,7 @@ export const SketchEditor: React.FC = () => {
     }
     if (ent.type === 'circle' && ent.p2) {
       const [cx, cy] = sketchToSvg(ent.p1[0], ent.p1[1]);
-      const r = dist(ent.p1, ent.p2) * SCALE;
+      const r = dist(ent.p1, ent.p2) * PX_PER_MM;
       return (
         <circle key={ent.id} cx={cx} cy={cy} r={r} fill="none" stroke="#9d4edd"
           strokeWidth={2} vectorEffect="non-scaling-stroke" />
@@ -580,6 +635,22 @@ export const SketchEditor: React.FC = () => {
         </div>
 
         <div className="mt-auto flex flex-col gap-2">
+          <button
+            onClick={() => {
+              const points = entities.flatMap(ent => {
+                const pts: [number, number][] = [ent.p1];
+                if (ent.p2) pts.push(ent.p2);
+                if (ent.p3) pts.push(ent.p3);
+                return pts;
+              });
+              frameSketch(points);
+            }}
+            disabled={entities.length === 0}
+            title="Fit the view to the drawing's physical extents (geometry is never rescaled)"
+            className="flex items-center justify-center gap-1.5 py-1.5 rounded bg-forge-surface/40 text-forge-text-muted border border-forge-border/50 text-[8px] font-mono disabled:opacity-40"
+          >
+            <Ruler size={10} /> FIT VIEW
+          </button>
           <button onClick={runSolve} disabled={busy || entities.length === 0}
             className="flex items-center justify-center gap-1.5 py-2 rounded bg-forge-accent/20 text-forge-accent border border-forge-accent/50 text-[9px] font-bold font-mono disabled:opacity-40">
             <Play size={12} /> SOLVE SKETCH
@@ -605,6 +676,17 @@ export const SketchEditor: React.FC = () => {
       <div className="flex-1 flex flex-col min-w-0">
         <div className="h-8 border-b border-forge-border bg-forge-dark/60 px-3 flex items-center gap-4 text-[8px] font-mono text-forge-text-muted">
           <span>Entities: {entities.length}</span>
+          <span data-testid="sketch-units">Units: mm</span>
+          {importRecord && (
+            <span
+              data-testid="sketch-import-record"
+              className={importRecord.assumed ? 'text-forge-amber' : 'text-forge-text-muted'}
+              title={`${importRecord.unitNote}${importRecord.warnings.length ? ` · ${importRecord.warnings.join('; ')}` : ''}`}
+            >
+              {importRecord.name}: {importRecord.sizeNote}
+              {importRecord.assumed ? ' (unit assumed)' : ''}
+            </span>
+          )}
           <span>DOF: {solveResult?.dof ?? '—'}</span>
           <span>Solved: {solveResult?.solved != null ? (solveResult.solved ? 'yes' : 'no') : '—'}</span>
           {dimensionText && <span className="text-forge-accent">Dim: {dimensionText}</span>}
@@ -634,12 +716,12 @@ export const SketchEditor: React.FC = () => {
             onWheel={handleWheel}
             onContextMenu={e => e.preventDefault()}
           >
-            {Array.from({ length: Math.ceil(BASE_W / GRID) + 1 }).map((_, i) => (
-              <line key={`v${i}`} x1={i * GRID} y1={0} x2={i * GRID} y2={BASE_H}
+            {Array.from({ length: Math.ceil(BASE_W / (GRID * PX_PER_MM)) + 1 }).map((_, i) => (
+              <line key={`v${i}`} x1={i * GRID * PX_PER_MM} y1={0} x2={i * GRID * PX_PER_MM} y2={BASE_H}
                 stroke="#1a2332" strokeWidth={0.5} />
             ))}
-            {Array.from({ length: Math.ceil(BASE_H / GRID) + 1 }).map((_, i) => (
-              <line key={`h${i}`} x1={0} y1={i * GRID} x2={BASE_W} y2={i * GRID}
+            {Array.from({ length: Math.ceil(BASE_H / (GRID * PX_PER_MM)) + 1 }).map((_, i) => (
+              <line key={`h${i}`} x1={0} y1={i * GRID * PX_PER_MM} x2={BASE_W} y2={i * GRID * PX_PER_MM}
                 stroke="#1a2332" strokeWidth={0.5} />
             ))}
             <line x1={0} y1={BASE_H / 2} x2={BASE_W} y2={BASE_H / 2} stroke="#334155" strokeWidth={1} />
@@ -701,14 +783,14 @@ export const SketchEditor: React.FC = () => {
             )}
             {draft && tool === 'circle' && (() => {
               const [cx, cy] = sketchToSvg(draft.start[0], draft.start[1]);
-              const r = dist(draft.start, draft.end) * SCALE;
+              const r = dist(draft.start, draft.end) * PX_PER_MM;
               return <circle cx={cx} cy={cy} r={r} fill="none" stroke="#9d4edd" strokeWidth={1}
                 strokeDasharray="4 4" opacity={0.6} vectorEffect="non-scaling-stroke" />;
             })()}
             {draft && tool === 'arc' && (() => {
               if ((draft.stage ?? 0) === 0) {
                 const [cx, cy] = sketchToSvg(draft.start[0], draft.start[1]);
-                const r = dist(draft.start, draft.end) * SCALE;
+                const r = dist(draft.start, draft.end) * PX_PER_MM;
                 return <circle cx={cx} cy={cy} r={r} fill="none" stroke="#f59e0b" strokeWidth={1}
                   strokeDasharray="4 4" opacity={0.6} vectorEffect="non-scaling-stroke" />;
               }

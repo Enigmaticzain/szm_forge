@@ -40,7 +40,9 @@ if [[ ! -x "$BINARY" ]]; then
   exit 1
 fi
 
-for req in "${PROJECT_ROOT}/webui/dist/index.html" "${PROJECT_ROOT}/new ui/dist/index.html"; do
+# The desktop UI must be the bundle CMake built for *this* binary
+# (<build>/ui with its build-info.json), never a committed or stale dist.
+for req in "${PROJECT_ROOT}/webui/dist/index.html" "${BUILD_DIR}/ui/index.html" "${BUILD_DIR}/ui/build-info.json"; do
   if [[ ! -f "$req" ]]; then
     echo "Error: missing built frontend artifact: $req" >&2
     exit 1
@@ -58,10 +60,16 @@ echo "==> Staging SZM Forge bundle..."
 cp "$BINARY" "${BUNDLE_DIR}/SZM_Forge"
 chmod +x "${BUNDLE_DIR}/SZM_Forge"
 
-# Built React frontends
-mkdir -p "${BUNDLE_DIR}/webui/dist" "${BUNDLE_DIR}/new ui/dist"
+# Built React frontends. The desktop UI sits next to the executable (ui/),
+# which is where SZM_Forge looks first; the dashboard keeps its own dist.
+mkdir -p "${BUNDLE_DIR}/webui/dist" "${BUNDLE_DIR}/ui"
 cp -a "${PROJECT_ROOT}/webui/dist/." "${BUNDLE_DIR}/webui/dist/"
-cp -a "${PROJECT_ROOT}/new ui/dist/." "${BUNDLE_DIR}/new ui/dist/"
+cp -a "${BUILD_DIR}/ui/." "${BUNDLE_DIR}/ui/"
+
+# Engineering knowledge base read by the desktop API (resolved next to the
+# executable, so the bundle works from any working directory).
+mkdir -p "${BUNDLE_DIR}/data"
+cp -a "${PROJECT_ROOT}/data/knowledge" "${BUNDLE_DIR}/data/knowledge"
 
 # Node.js integration backend (production dependencies only)
 mkdir -p "${BUNDLE_DIR}/webui/backend"
@@ -203,6 +211,17 @@ SZM Forge — Prebuilt Full Application Bundle
    Requirements for web mode: Node.js (>=18) and Python 3 (first run installs
    FastAPI/CAD Python packages into local .venv/).
 EOF
+
+# Identity of what is being shipped: native commit, UI manifest and checksums.
+(
+  cd "$BUNDLE_DIR"
+  {
+    echo "source_git_sha=$(git -C "$PROJECT_ROOT" rev-parse HEAD 2>/dev/null || echo unknown)"
+    echo "source_dirty=$([[ -n "$(git -C "$PROJECT_ROOT" status --porcelain --untracked-files=no 2>/dev/null)" ]] && echo 1 || echo 0)"
+    echo "packaged_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  } > BUILD-IDENTITY.txt
+  sha256sum SZM_Forge ui/index.html ui/build-info.json > SHA256SUMS
+)
 
 OUT_ARCHIVE="${OUTPUT_DIR}/${ARCHIVE_NAME}"
 tar -C "$STAGE_PARENT" -czf "$OUT_ARCHIVE" "szm-forge"

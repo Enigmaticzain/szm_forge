@@ -1,0 +1,16 @@
+
+> szm-forge-dashboard@3.0.0 build
+> vite build
+
+vite v7.3.2 building client environment for production...
+transforming...
+✓ 75 modules transformed.
+rendering chunks...
+[plugin vite:singlefile] 
+
+[plugin vite:singlefile] Inlining: index-BMt0OeK0.js
+[plugin vite:singlefile] Inlining: style-DIAgqWDn.css
+computing gzip size...
+dist/index.html  5,588.07 kB │ gzip: 1,971.23 kB
+✓ built in 4.25s
+exit=0

@@ -3,6 +3,7 @@
 #include <cstdlib>
 #include <filesystem>
 #include <string>
+#include <system_error>
 #include <vector>
 
 namespace SZM::Knowledge {
@@ -14,6 +15,17 @@ namespace SZM::Knowledge {
     if (const char* env = std::getenv("SZM_FORGE_ROOT")) {
         roots.emplace_back(env);
     }
+
+#if defined(__linux__)
+    // Installed layouts: data next to the executable, or in <prefix>/share.
+    std::error_code ec;
+    const auto exeDir = std::filesystem::read_symlink("/proc/self/exe", ec).parent_path();
+    if (!ec && !exeDir.empty()) {
+        roots.push_back(exeDir);
+        roots.push_back(exeDir.parent_path() / "share" / "szm_forge");
+        roots.push_back(exeDir.parent_path());
+    }
+#endif
 
     roots.emplace_back(".");
     roots.emplace_back("..");

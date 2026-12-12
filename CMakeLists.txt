@@ -310,6 +310,57 @@ if(SZM_BUILD_FULL_DESKTOP)
         glad
         OpenGL::GL
     )
+
+    # ========================================================
+    #  Desktop UI bundle — built at *build* time from locked dependencies
+    # ========================================================
+    # Previously the full desktop build never built the React UI: the
+    # executable served whatever "new ui/dist" happened to contain (including a
+    # stale committed bundle). The bundle now goes next to the executable
+    # (<build>/ui, the same layout as the packaged app) and is rebuilt whenever
+    # UI sources, the knowledge base or the lockfile change. A failed install or
+    # build fails the build instead of continuing with an old bundle.
+    if(SZM_BUILD_WEBUI)
+        find_program(NPM_COMMAND npm)
+        if(NOT NPM_COMMAND)
+            message(FATAL_ERROR "SZM_BUILD_WEBUI=ON requires npm (Node.js 22). "
+                                "Install Node.js or configure with -DSZM_BUILD_WEBUI=OFF.")
+        endif()
+        set(SZM_UI_SOURCE_DIR "${CMAKE_SOURCE_DIR}/new ui")
+        set(SZM_UI_OUTPUT_DIR "${CMAKE_BINARY_DIR}/ui")
+        file(GLOB_RECURSE SZM_UI_SOURCES CONFIGURE_DEPENDS
+            "${SZM_UI_SOURCE_DIR}/src/*"
+            "${CMAKE_SOURCE_DIR}/data/knowledge/*")
+        set(SZM_UI_DEPS_STAMP "${CMAKE_BINARY_DIR}/ui-npm-ci.stamp")
+        add_custom_command(
+            OUTPUT "${SZM_UI_DEPS_STAMP}"
+            COMMAND "${NPM_COMMAND}" ci --no-audit --no-fund
+            COMMAND "${CMAKE_COMMAND}" -E touch "${SZM_UI_DEPS_STAMP}"
+            DEPENDS "${SZM_UI_SOURCE_DIR}/package-lock.json" "${SZM_UI_SOURCE_DIR}/package.json"
+            WORKING_DIRECTORY "${SZM_UI_SOURCE_DIR}"
+            COMMENT "Installing locked desktop UI dependencies (npm ci)"
+            VERBATIM)
+        add_custom_command(
+            OUTPUT "${SZM_UI_OUTPUT_DIR}/index.html" "${SZM_UI_OUTPUT_DIR}/build-info.json"
+            COMMAND "${NPM_COMMAND}" run build -- --outDir "${SZM_UI_OUTPUT_DIR}" --emptyOutDir
+            DEPENDS
+                "${SZM_UI_DEPS_STAMP}"
+                # Rewritten only when the commit or modified state changes, so
+                # the UI manifest always names the same revision as the binary.
+                "${CMAKE_BINARY_DIR}/generated/szm_native_build_info.h"
+                ${SZM_UI_SOURCES}
+                "${SZM_UI_SOURCE_DIR}/index.html"
+                "${SZM_UI_SOURCE_DIR}/vite.config.ts"
+                "${SZM_UI_SOURCE_DIR}/build-identity.ts"
+                "${SZM_UI_SOURCE_DIR}/tsconfig.json"
+            WORKING_DIRECTORY "${SZM_UI_SOURCE_DIR}"
+            COMMENT "Building desktop UI bundle into ${SZM_UI_OUTPUT_DIR}"
+            VERBATIM)
+        add_custom_target(szm_desktop_ui ALL
+            DEPENDS "${SZM_UI_OUTPUT_DIR}/index.html" "${SZM_UI_OUTPUT_DIR}/build-info.json")
+        add_dependencies(szm_desktop_ui szm_native_build_info)
+        add_dependencies(SZM_Forge szm_desktop_ui)
+    endif()
 else()
     message(STATUS "Configuring lightweight mechanical demo build.")
 

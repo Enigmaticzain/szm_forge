@@ -1,0 +1,635 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>SZM Forge · 75-day engineering plan</title>
+    <style>
+      :root {
+        --ink: #202d2d;
+        --muted: #4b6060;
+        --teal: #145d5a;
+        --line: #c8d4d1;
+        --paper: #fff;
+        --wash: #f1f6f4;
+        --warm: #f5f3eb;
+        color-scheme: light;
+        font:
+          16px/1.55 "Inter",
+          "Arial",
+          sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: var(--paper);
+      }
+      main,
+      header > div,
+      footer > div {
+        width: min(73rem, calc(100% - 3rem));
+        margin: auto;
+      }
+      a {
+        color: var(--teal);
+        text-underline-offset: 0.16em;
+        overflow-wrap: anywhere;
+      }
+      a:hover {
+        text-decoration-thickness: 2px;
+      }
+      header {
+        background: #143e3d;
+        color: #fff;
+        padding: 2.6rem 0 2.4rem;
+      }
+      header h1 {
+        font:
+          650 clamp(2rem, 5.5vw, 4.3rem) / 1.03 "Instrument Sans",
+          "Arial",
+          sans-serif;
+        letter-spacing: -0.045em;
+        max-width: 52rem;
+        margin: 0 0 0.8rem;
+      }
+      header p {
+        margin: 0;
+        color: #dcf2e9;
+        font-size: 1.05rem;
+      }
+      main {
+        padding: 1.5rem 0 4rem;
+      }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.7rem 1.2rem;
+        padding: 0 0 1.2rem;
+        border-bottom: 1px solid var(--line);
+      }
+      nav button,
+      .actions button,
+      .tools button,
+      .dialog button {
+        font: inherit;
+        font-weight: 600;
+        border: 1px solid var(--teal);
+        padding: 0.38rem 0.8rem;
+        background: white;
+        color: var(--teal);
+        border-radius: 0.26rem;
+        cursor: pointer;
+      }
+      button:hover {
+        background: var(--wash);
+      }
+      details.info {
+        background: var(--wash);
+        margin: 0.8rem 0;
+        border-radius: 0.28rem;
+      }
+      details.info > summary {
+        padding: 0.7rem 1rem;
+        font-weight: 650;
+        cursor: pointer;
+      }
+      details.info .notes {
+        padding: 0 1rem 0.8rem;
+        max-width: 76ch;
+      }
+      details.info p {
+        margin: 0.5rem 0 0.8rem;
+      }
+      details.info h3 {
+        margin: 1.1rem 0 0.25rem;
+        font-size: 1.1rem;
+      }
+      pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      .filters {
+        margin: 1.7rem 0 0.55rem;
+        display: grid;
+        grid-template-columns: minmax(14rem, 1.1fr) minmax(12rem, 1fr) minmax(10rem, 0.55fr);
+        gap: 0.8rem;
+      }
+      .filters label {
+        color: var(--muted);
+        font-size: 0.85rem;
+        font-weight: 650;
+      }
+      .filters input,
+      .filters select {
+        display: block;
+        width: 100%;
+        border: 1px solid #819692;
+        border-radius: 0.23rem;
+        margin-top: 0.19rem;
+        background: white;
+        color: var(--ink);
+        padding: 0.5rem;
+        font: inherit;
+        font-weight: 400;
+        font-size: 1rem;
+      }
+      .tools,
+      .actions {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem 1rem;
+        flex-wrap: wrap;
+      }
+      .tools {
+        justify-content: space-between;
+        margin: 0.55rem 0 1rem;
+      }
+      .tools > div {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+      }
+      .tools p {
+        color: var(--muted);
+        margin: 0;
+      }
+      .tools button {
+        font-size: 0.85rem;
+      }
+      .day {
+        margin: 1.6rem 0 2rem;
+        scroll-margin-top: 1rem;
+      }
+      .day h2 {
+        font-size: 1.3rem;
+        border-top: 2px solid var(--teal);
+        padding-top: 0.6rem;
+        margin: 0.35rem 0 0.45rem;
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0.5rem;
+      }
+      .day time {
+        font-size: 0.85rem;
+        font-weight: 500;
+        color: var(--muted);
+      }
+      .card {
+        border: 1px solid var(--line);
+        margin: 0.4rem 0;
+        border-radius: 0.22rem;
+        scroll-margin-top: 1rem;
+      }
+      .card > summary {
+        display: grid;
+        grid-template-columns: 2.9rem 1fr minmax(7rem, auto) 1rem;
+        align-items: baseline;
+        gap: 0.5rem 0.75rem;
+        padding: 0.8rem 1rem;
+        cursor: pointer;
+        list-style: none;
+      }
+      .card > summary::-webkit-details-marker {
+        display: none;
+      }
+      .card > summary:after {
+        content: "+";
+        font-weight: 600;
+        color: var(--teal);
+        text-align: right;
+      }
+      .card[open] > summary:after {
+        content: "−";
+      }
+      .card > summary:hover,
+      .card[open] > summary {
+        background: var(--wash);
+      }
+      .number {
+        color: var(--teal);
+        font:
+          600 0.95rem/1.4 "IBM Plex Mono",
+          "Consolas",
+          monospace;
+      }
+      .ctitle {
+        font-weight: 650;
+        line-height: 1.3;
+      }
+      .who {
+        font-size: 0.86rem;
+        color: var(--muted);
+        text-align: right;
+      }
+      .inside {
+        padding: 0.5rem 1.15rem 1.1rem;
+        max-width: 92ch;
+      }
+      .goal {
+        font-size: 1.05rem;
+        margin: 0.65rem 0;
+      }
+      .metadata {
+        display: flex;
+        gap: 1rem 2rem;
+        flex-wrap: wrap;
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 0.6rem;
+      }
+      .metadata dt {
+        color: var(--muted);
+        font-size: 0.8rem;
+      }
+      .metadata dd {
+        margin: 0;
+      }
+      .subsection h4 {
+        margin: 0.9rem 0 0.15rem;
+        font-size: 0.97rem;
+        color: #273e3a;
+      }
+      .subsection p,
+      .subsection ul,
+      .subsection ol {
+        margin: 0.1rem 0 0.55rem;
+      }
+      ul,
+      ol {
+        padding-left: 1.45rem;
+      }
+      li {
+        margin: 0.22rem 0;
+      }
+      .actions {
+        padding-top: 1rem;
+      }
+      .actions a {
+        font-size: 0.9rem;
+      }
+      .actions button {
+        background: var(--teal);
+        color: white;
+      }
+      .actions button:hover {
+        background: #0e4543;
+      }
+      code {
+        font:
+          0.91em/1.5 "IBM Plex Mono",
+          "Consolas",
+          monospace;
+        overflow-wrap: anywhere;
+      }
+      summary:focus-visible,
+      button:focus-visible,
+      a:focus-visible,
+      input:focus-visible,
+      select:focus-visible,
+      textarea:focus-visible {
+        outline: 3px solid #d69222;
+        outline-offset: 2px;
+      }
+      .scrolltable {
+        overflow-x: auto;
+      }
+      table {
+        border-collapse: collapse;
+        font-size: 0.9rem;
+      }
+      th,
+      td {
+        padding: 0.35rem 0.5rem;
+        border: 1px solid var(--line);
+        text-align: left;
+        vertical-align: top;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .dialog {
+        width: min(44rem, 95%);
+        border: 1px solid var(--line);
+        border-radius: 0.3rem;
+      }
+      .dialog textarea {
+        display: block;
+        width: 100%;
+        height: 14rem;
+        margin: 0.6rem 0 1rem;
+      }
+      .dialog::backdrop {
+        background: #102a2ab3;
+      }
+      #message {
+        position: fixed;
+        bottom: 1rem;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 0.45rem 0.85rem;
+        background: var(--ink);
+        color: white;
+        border-radius: 0.2rem;
+        text-align: center;
+      }
+      #message:empty {
+        display: none;
+      }
+      footer {
+        background: var(--warm);
+        padding: 1rem 0;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      @media (max-width: 720px) {
+        main,
+        header > div,
+        footer > div {
+          width: calc(100% - 1.4rem);
+        }
+        header {
+          padding: 1.7rem 0;
+        }
+        .filters {
+          grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+        }
+        .filters label:first-child {
+          grid-column: 1/-1;
+        }
+        .card > summary {
+          grid-template-columns: 2.1rem 1fr 0.8rem;
+          padding: 0.65rem;
+          column-gap: 0.45rem;
+        }
+        .who {
+          grid-column: 2;
+          grid-row: 2;
+          text-align: left;
+        }
+        .card > summary:after {
+          grid-column: 3;
+          grid-row: 1;
+        }
+        .inside {
+          padding: 0.4rem 0.8rem 1rem;
+        }
+        .day h2 {
+          font-size: 1.1rem;
+        }
+      }
+      @media print {
+        header {
+          background: white !important;
+          color: black !important;
+          padding: 0.3rem 0 0.9rem;
+        }
+        .card {
+          break-inside: auto;
+        }
+        .card > summary {
+          break-after: avoid;
+        }
+        .subsection h4,
+        .day h2 {
+          break-after: avoid;
+        }
+        main,
+        header > div,
+        footer > div {
+          width: auto;
+        }
+        header p,
+        .who {
+          color: #333;
+        }
+        header h1 {
+          font-size: 2rem;
+        }
+        .actions,
+        .tools,
+        .filters,
+        nav,
+        footer,
+        #message,
+        .dialog {
+          display: none !important;
+        }
+        .day {
+          margin: 1rem 0;
+        }
+        .card > summary:after {
+          display: none;
+        }
+        a {
+          color: #111;
+        }
+        main {
+          padding: 0;
+        }
+        details.info {
+          background: white;
+          border: 1px solid #aaa;
+        }
+        .inside {
+          max-width: none;
+        }
+        .card[open] > summary {
+          background: #eee;
+        }
+        body {
+          font-size: 10.5pt;
+        }
+      }
+      .inside pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        font: inherit;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h1>SZM Forge<br />75-day engineering plan</h1>
+        <p>@@DATE_RANGE@@ · 150 agent assignments</p>
+      </div>
+    </header>
+    <main>
+      <nav aria-label="Plan files and print">
+        <a href="#assignments">Assignments</a><a href="schedule.csv">Schedule CSV in kit</a
+        ><a href="all-assignments.md">Complete Markdown in kit</a
+        ><button type="button" id="print">Print complete plan</button>
+      </nav>
+      <details class="info" id="plan-guide">
+        <summary>Delivery strategy, milestones and release gates</summary>
+        <div class="notes">@@README@@</div>
+      </details>
+      <details class="info" id="mistakes-guide">
+        <summary>Mistakes register and repair assignments</summary>
+        <div class="notes">@@MISTAKES@@</div>
+      </details>
+      <details class="info" id="source-guide">
+        <summary>Source selection and reuse</summary>
+        <div class="notes">@@SOURCES@@</div>
+      </details>
+      <div id="assignments" class="filters">
+        <label
+          >Find an assignment<input
+            id="query"
+            type="search"
+            placeholder="Search title, source, defect ID or implementation"
+        /></label>
+        <label
+          >Delivery wave<select id="wave">
+            <option value="">All five waves</option>
+            @@WAVE_OPTIONS@@
+          </select></label
+        ><label
+          >Scheduled day<select id="day">
+            <option value="">All 75 days</option>
+            @@DAY_OPTIONS@@
+          </select></label
+        >
+      </div>
+      <div class="tools">
+        <p id="count" aria-live="polite">150 assignments</p>
+        <div>
+          <button type="button" id="expand">Expand visible</button
+          ><button type="button" id="collapse">Collapse visible</button
+          ><button type="button" id="clear">Clear filters</button>
+        </div>
+      </div>
+      <noscript
+        ><p>
+          Open any assignment below to read it. Filtering and one-click copying require JavaScript. The
+          Markdown handoffs are available in the ZIP.
+        </p></noscript
+      >
+      <div id="days">@@DAYS@@</div>
+      <dialog class="dialog" id="manual">
+        <h2>Copy assignment</h2>
+        <p>Select the assignment and use the copy command on your device.</p>
+        <textarea readonly aria-label="Assignment to copy"></textarea
+        ><button type="button" id="close">Close</button>
+      </dialog>
+      <div id="message" role="status"></div>
+    </main>
+    <footer><div>SZM Forge · 75-day execution kit</div></footer>
+    <script>
+      (function () {
+        const get = (id) => document.getElementById(id);
+        const cards = Array.from(document.querySelectorAll(".card")),
+          days = Array.from(document.querySelectorAll(".day")),
+          infos = Array.from(document.querySelectorAll("details.info"));
+        const textIndex = cards.map((card) => card.textContent.toLowerCase());
+        const q = get("query"),
+          w = get("wave"),
+          d = get("day"),
+          manual = get("manual"),
+          box = manual.querySelector("textarea");
+        function filter() {
+          const tokens = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+          let n = 0;
+          cards.forEach((c, i) => {
+            c.hidden = Boolean(
+              (w.value && c.dataset.wave !== w.value) ||
+                (d.value && c.dataset.day !== d.value) ||
+                tokens.some((t) => !textIndex[i].includes(t)),
+            );
+            if (!c.hidden) n++;
+          });
+          days.forEach(
+            (s) => (s.hidden = !Array.from(s.querySelectorAll(".card")).some((c) => !c.hidden)),
+          );
+          get("count").textContent =
+            n === 0
+              ? "No assignments match. Clear filters to restore the full plan."
+              : n + " assignment" + (n === 1 ? "" : "s");
+        }
+        [q, w, d].forEach((el) => el.addEventListener(el === q ? "input" : "change", filter));
+        get("clear").onclick = () => {
+          q.value = w.value = d.value = "";
+          filter();
+        };
+        for (const state of [
+          ["expand", true],
+          ["collapse", false],
+        ])
+          get(state[0]).onclick = () =>
+            cards.filter((c) => !c.hidden).forEach((c) => (c.open = state[1]));
+        function jump() {
+          if (!/^#p-\d{3}$/.test(location.hash)) return;
+          const c = document.querySelector(location.hash);
+          if (!c) return;
+          if (c.hidden) {
+            q.value = w.value = d.value = "";
+            filter();
+          }
+          c.open = true;
+          c.scrollIntoView({ block: "start" });
+        }
+        window.addEventListener("hashchange", jump);
+        jump();
+        let msgTimer;
+        function copied(id) {
+          get("message").textContent = "Assignment " + String(id).padStart(3, "0") + " copied";
+          clearTimeout(msgTimer);
+          msgTimer = setTimeout(() => {
+            get("message").textContent = "";
+          }, 1800);
+        }
+        get("days").onclick = async (e) => {
+          const button = e.target.closest("button.copy");
+          if (!button) return;
+          const id = button.dataset.id,
+            value = get("md-" + id).value;
+          try {
+            if (!navigator.clipboard) throw Error();
+            await navigator.clipboard.writeText(value);
+            copied(id);
+            return;
+          } catch {}
+          box.value = value;
+          manual.showModal();
+          box.focus();
+          box.select();
+          try {
+            if (document.execCommand("copy")) {
+              manual.close();
+              copied(id);
+            }
+          } catch {}
+        };
+        get("close").onclick = () => manual.close();
+        let restore;
+        function printAll() {
+          if (restore) return;
+          const flags = [...cards, ...infos].map((c) => c.open);
+          restore = () => {
+            [...cards, ...infos].forEach((c, i) => (c.open = flags[i]));
+            filter();
+            restore = null;
+          };
+          days.forEach((el) => (el.hidden = false));
+          cards.forEach((c) => {
+            c.hidden = false;
+            c.open = true;
+          });
+          infos.forEach((c) => (c.open = true));
+        }
+        window.addEventListener("beforeprint", printAll);
+        window.addEventListener("afterprint", () => {
+          if (restore) restore();
+        });
+        get("print").onclick = () => {
+          printAll();
+          window.print();
+          if (restore) restore();
+        };
+      })();
+    </script>
+  </body>
+</html>
