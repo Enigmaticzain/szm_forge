@@ -29,11 +29,12 @@ import importlib
 import importlib.metadata
 import importlib.util
 import json
+import math
 import os
 import platform
 import shutil
 import tempfile
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional, Sequence
 
 # Pinned version set this service was qualified against. The requirements.txt
 # is the source of truth for installation; this record makes the expected
@@ -141,15 +142,48 @@ def probe_native_libraries() -> Dict[str, Any]:
     }
 
 
+PROBE_CUBE_EDGE_MM = 10.0
+PROBE_CUBE_VOLUME_MM3 = PROBE_CUBE_EDGE_MM ** 3
+# Relative tolerance chosen before measurement: an exact B-Rep cube must agree
+# with the analytic value to well below one part per million.
+PROBE_RELATIVE_TOLERANCE = 1e-6
+
+
+def evaluate_probe_cube(volume_mm3: Optional[float], extents_mm: Optional[Sequence[float]]) -> List[str]:
+    """Return the reasons a measured probe cube does not match the 10 mm reference.
+
+    An empty list means the measurement passed. A wrong-size solid, a missing
+    shape (zero or absent volume) and wrong extents are all rejected so that the
+    probe cannot report a capability it did not demonstrate.
+    """
+    problems: List[str] = []
+    if volume_mm3 is None or not math.isfinite(volume_mm3) or volume_mm3 <= 0.0:
+        problems.append(f"no measurable solid (volume={volume_mm3!r})")
+    elif abs(volume_mm3 - PROBE_CUBE_VOLUME_MM3) > PROBE_RELATIVE_TOLERANCE * PROBE_CUBE_VOLUME_MM3:
+        problems.append(
+            f"volume {volume_mm3:.9g} mm3 differs from {PROBE_CUBE_VOLUME_MM3:g} mm3 reference"
+        )
+    if extents_mm is not None:
+        for axis, extent in zip("xyz", extents_mm):
+            if abs(float(extent) - PROBE_CUBE_EDGE_MM) > PROBE_RELATIVE_TOLERANCE * PROBE_CUBE_EDGE_MM:
+                problems.append(f"{axis} extent {float(extent):.9g} mm differs from {PROBE_CUBE_EDGE_MM:g} mm")
+    return problems
+
+
 def _probe_exact_cube(cq_module: Any) -> Dict[str, Any]:
     """Create a 10 mm cube and measure it via the exact B-Rep path."""
-    workplane = cq_module.Workplane("XY").box(10, 10, 10)
+    workplane = cq_module.Workplane("XY").box(PROBE_CUBE_EDGE_MM, PROBE_CUBE_EDGE_MM, PROBE_CUBE_EDGE_MM)
     shape = workplane.val()
     volume = float(shape.Volume())
     area = float(shape.Area())
     bb = shape.BoundingBox()
+    problems = evaluate_probe_cube(
+        volume, (bb.xmax - bb.xmin, bb.ymax - bb.ymin, bb.zmax - bb.zmin)
+    )
     return {
-        "ok": True,
+        "ok": not problems,
+        "problems": problems,
+        "relative_tolerance": PROBE_RELATIVE_TOLERANCE,
         "operation": "exact_brep_box",
         "volume_mm3": volume,
         "surface_area_mm2": area,
@@ -173,14 +207,27 @@ def _probe_step_round_trip(cq_module: Any) -> Dict[str, Any]:
     from OCP.IFSelect import IFSelect_RetDone
     from OCP.STEPControl import STEPControl_Reader
 
-    box = cq_module.Workplane("XY").box(10, 10, 10)
+    box = cq_module.Workplane("XY").box(PROBE_CUBE_EDGE_MM, PROBE_CUBE_EDGE_MM, PROBE_CUBE_EDGE_MM)
     td = tempfile.mkdtemp(prefix="szm-cad-probe-")
     path = os.path.join(td, "probe_cube.step")
     try:
         cq_module.exporters.export(box, path, exportType="STEP")
+        if not os.path.isfile(path) or os.path.getsize(path) == 0:
+            return {
+                "ok": False,
+                "operation": "step_round_trip",
+                "error": "STEP writer produced no file or an empty file",
+            }
         step_bytes = os.path.getsize(path)
         with open(path, "rb") as fh:
             header = fh.read(64)
+        if not header.startswith(b"ISO-10303-21"):
+            return {
+                "ok": False,
+                "operation": "step_round_trip",
+                "step_bytes": step_bytes,
+                "error": "STEP writer output is not an ISO-10303-21 exchange file",
+            }
         reader = STEPControl_Reader()
         status = reader.ReadFile(path)
         if status != IFSelect_RetDone:
@@ -189,13 +236,25 @@ def _probe_step_round_trip(cq_module: Any) -> Dict[str, Any]:
                 "operation": "step_round_trip",
                 "error": f"STEPControl_Reader.ReadFile returned status {status}",
             }
-        reader.TransferRoots()
+        transferred = int(reader.TransferRoots())
         shape = reader.OneShape()
+        if transferred <= 0 or shape is None or shape.IsNull():
+            return {
+                "ok": False,
+                "operation": "step_round_trip",
+                "step_bytes": step_bytes,
+                "transferred_roots": transferred,
+                "error": "STEP file contained no transferable shape",
+            }
         props = GProp_GProps()
         BRepGProp.VolumeProperties_s(shape, props)
         volume = float(props.Mass())
+        problems = evaluate_probe_cube(volume, None)
         return {
-            "ok": True,
+            "ok": not problems,
+            "problems": problems,
+            "relative_tolerance": PROBE_RELATIVE_TOLERANCE,
+            "transferred_roots": transferred,
             "operation": "step_round_trip",
             "step_bytes": step_bytes,
             "step_header_is_iso_10303_21": header.startswith(b"ISO-10303-21"),
