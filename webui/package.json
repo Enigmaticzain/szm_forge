@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test:catalog": "node --experimental-strip-types --test src/components/standardPartsCatalog.test.mjs",
+    "test:catalog": "node scripts/catalog-test.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

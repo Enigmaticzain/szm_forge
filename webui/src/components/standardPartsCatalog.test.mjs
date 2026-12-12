@@ -2,7 +2,7 @@
  * Tests for the standard-parts catalogue guard (assignment 011 / F08).
  *
  * Run from webui/:  npm run test:catalog
- * (node --test with TypeScript type stripping — no browser or bundler needed.)
+ * (npm run test:catalog compiles the module with tsc, then node --test.)
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
