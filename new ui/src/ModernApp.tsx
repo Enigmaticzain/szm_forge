@@ -245,6 +245,7 @@ const ModernApp: React.FC = () => {
               id: summary.parts.length > 1 ? `${id}_${i}` : id,
               name: p.name,
               type: 'custom' as const,
+              lengthUnit: 'm' as const,
               position: { x: 0, y: 0, z: 0 },
               size: { x: sx, y: sy, z: sz },
               customGeometry: p.geometry,
