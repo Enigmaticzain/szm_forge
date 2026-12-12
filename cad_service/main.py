@@ -201,6 +201,12 @@ except ImportError:  # flat context (uvicorn main:app inside cad_service/)
     )
 
 
+if __package__:
+    from .thread_records import check_thread_compatibility, describe_threaded_part
+else:
+    from thread_records import check_thread_compatibility, describe_threaded_part
+
+
 class ItemPattern(BaseModel):
     """Replicate one assembly item into an array of placed copies (bolt circles,
     linear banks). Polar copies rotate radially about the item position."""
@@ -307,6 +313,11 @@ class MassPropertiesRequest(BaseModel):
 class StandardPartRequest(BaseModel):
     part: str = Field(..., min_length=2)
     params: Dict[str, Any] = Field(default_factory=dict)
+
+
+class ThreadCompatibilityRequest(BaseModel):
+    a: FastenerSpec | ThreadSpec = Field(discriminator="kind")
+    b: FastenerSpec | ThreadSpec = Field(discriminator="kind")
 
 
 class AssemblyReportRequest(BaseModel):
@@ -541,7 +552,7 @@ def _mass_from_mesh(mesh: trimesh.Trimesh, density: Optional[float]) -> dict:
     com = mp["center_mass"]
     lo, hi = mesh.bounds
     out = {
-        "kernel": KERNEL,
+        "kernel": "manifold",
         "geometry_representation": "triangulated_solid",
         "measurement_method": "mesh_integration",
         "units": {"length": "mm", "volume": "mm^3", "area": "mm^2"},
@@ -660,6 +671,12 @@ def standard_parts_catalog():
     return {"catalog": CATALOG, "presets": _presets(), "sources": SOURCES}
 
 
+@app.post("/cad/thread-compatibility")
+def thread_compatibility(req: ThreadCompatibilityRequest):
+    """Compare authoritative, validated specs rather than accepting client-authored port limits."""
+    return check_thread_compatibility(describe_threaded_part(req.a), describe_threaded_part(req.b))
+
+
 @app.post("/cad/standard-part")
 def standard_part_build(req: StandardPartRequest):
     """Validate params against the catalog, build the spec, verify it meshes,
@@ -672,6 +689,8 @@ def standard_part_build(req: StandardPartRequest):
     if cls is None:
         raise HTTPException(500, f"no spec class for kind '{kind}'")
     allowed = {p["key"] for p in entry["params"]}
+    if kind in {"thread", "fastener"}:
+        allowed.add("starts")  # Explicit multi-start requests must fail, not be silently ignored.
     params = {k: v for k, v in req.params.items() if k in allowed}
     try:
         spec = cls(kind=kind, part=req.part if kind == "fastener" else None, **params) \
@@ -684,10 +703,14 @@ def standard_part_build(req: StandardPartRequest):
         raise
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(422, f"build failed: {type(exc).__name__}: {exc}") from exc
+    record = describe_threaded_part(spec)
+    if record and not mesh.is_volume:
+        raise HTTPException(422, "Threaded part did not produce a closed positive-volume display mesh")
     lo, hi = mesh.bounds
     return {
         "status": "success",
         "part": req.part,
+        **({"part_record": record} if record else {}),
         "spec": spec.model_dump(mode="json"),
         "computed": computed,
         "mesh_stats": {
@@ -942,11 +965,15 @@ def update_document_route(document_id: str, req: UpdateDocumentRequest):
 @app.post("/cad/mass-properties")
 def mass_properties_route(req: MassPropertiesRequest):
     try:
-        if cq is not None:
+        if cq is not None and not isinstance(req.spec, STANDARD_SPEC_KINDS):
             workplane = _cq_build(req.spec)
             return _mass_from_brep(workplane.val(), req.density_kg_m3)
         mesh = _build(req.spec)
-        return _mass_from_mesh(mesh, req.density_kg_m3)
+        result = _mass_from_mesh(mesh, req.density_kg_m3)
+        record = describe_threaded_part(req.spec)
+        if record:
+            result["part_record"] = record
+        return result
     except HTTPException:
         raise
     except Exception as exc:  # noqa: BLE001
@@ -976,6 +1003,9 @@ def _mesh_cache_key(req: ExportRequest) -> str:
 
 @app.post("/cad/export")
 def export_route(req: ExportRequest):
+    mesh_only = isinstance(req.spec, STANDARD_SPEC_KINDS)
+    if req.format == "step" and mesh_only:
+        raise HTTPException(501, "This standard part has a display mesh only, not a STEP/B-Rep model")
     if req.format == "step" and not STEP_CAPABLE:
         raise HTTPException(
             status_code=501,
@@ -990,7 +1020,7 @@ def export_route(req: ExportRequest):
         cache_status = "HIT"
     else:
         try:
-            if STEP_CAPABLE and req.format in ("stl", "step"):
+            if STEP_CAPABLE and not mesh_only and req.format in ("stl", "step"):
                 # Tessellate the authoritative B-Rep; the cache stores only
                 # these disposable bytes and never replaces the source shape.
                 wp = _cq_build(req.spec) if cq is not None else None

@@ -12,6 +12,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 import { getMaterialById } from '../offline/materials';
 import { materialCatalog } from '../workshop/structuralAssembly';
+import ThreadInspector, { type ThreadSelection } from './ThreadInspector';
 
 type Kind = 'box' | 'cylinder' | 'sphere' | 'tube' | 'sketch' | 'boolean' | 'revolve' | 'library';
 
@@ -204,6 +205,8 @@ export default function CadWorkbench() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [props, setProps] = useState<Record<string, any> | null>(null);
+  const [threadSelection, setThreadSelection] = useState<ThreadSelection | null>(null);
+  const [threadReference, setThreadReference] = useState<ThreadSelection | null>(null);
   const [kernel, setKernel] = useState<{ kernel: string; step_capable: boolean } | null>(null);
   const [partName, setPartName] = useState('szm-part');
   const [dfm, setDfm] = useState<Record<string, any> | null>(null);
@@ -433,6 +436,11 @@ export default function CadWorkbench() {
       if (['box', 'cylinder', 'sphere', 'tube', 'sketch', 'boolean', 'revolve', 'library'].includes(saved.kind)) {
         setKind(saved.kind as Kind);
       }
+      if (saved.kind === 'fastener' || saved.kind === 'thread') {
+        setKind('library');
+        setLibSpec(saved);
+        setLibComputed(null);
+      }
       if (saved.kind === 'box') setDims(d => ({ ...d, length: saved.length, width: saved.width, height: saved.height }));
       if (saved.kind === 'cylinder') setDims(d => ({ ...d, radius: saved.radius, height: saved.height }));
       if (saved.kind === 'sphere') setDims(d => ({ ...d, radius: saved.radius }));
@@ -508,6 +516,7 @@ export default function CadWorkbench() {
       });
       const j = await res.json().catch(() => null);
       if (!res.ok) throw new Error(j?.detail ? JSON.stringify(j.detail).slice(0, 220) : `HTTP ${res.status}`);
+      setLoadedSpec(null);
       setLibSpec(j.spec as Record<string, unknown>);
       setLibComputed((j.computed ?? null) as Record<string, unknown> | null);
       setPartName(j.spec?.part ? `${j.spec.part}-${j.spec.size ?? ''}` : libCurrent.part);
@@ -527,6 +536,7 @@ export default function CadWorkbench() {
     setLibErr(null);
     try {
       const { route, part } = presetRoute(pre);
+      let builtSpec = pre.spec;
       if (route === 'assembly') {
         setLibSpec(pre.spec);
         setLibComputed(null);
@@ -538,14 +548,16 @@ export default function CadWorkbench() {
         });
         const j = await res.json().catch(() => null);
         if (!res.ok) throw new Error(j?.detail ? JSON.stringify(j.detail).slice(0, 220) : `HTTP ${res.status}`);
-        setLibSpec(j.spec as Record<string, unknown>);
+        builtSpec = j.spec as Record<string, unknown>;
+        setLibSpec(builtSpec);
         setLibComputed((j.computed ?? null) as Record<string, unknown> | null);
       }
       setPartName(pre.label.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40));
       setExplodeK(0);
       setAsmClash(null);
       setAsmBom(null);
-      await build(pre.spec);
+      setLoadedSpec(null);
+      await build(builtSpec);
     } catch (e) {
       setLibErr(e instanceof Error ? e.message : String(e));
     } finally {
@@ -709,13 +721,14 @@ export default function CadWorkbench() {
   ) => {
     setBusy(true);
     setErr(null);
+    setThreadSelection(null);
     try {
       const spec = specOverride ?? specFor();
       const density = densityOverride ?? getMaterialById(materialId)?.density_kg_m3;
       const post = (url: string, body: unknown) =>
         fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
       const meshDocument = documentRef ?? (
-        selectedDocumentId && loadedDocumentId === selectedDocumentId && loadedSpec
+        !specOverride && selectedDocumentId && loadedDocumentId === selectedDocumentId && loadedSpec
           ? { id: selectedDocumentId, revision: documentRevision }
           : undefined
       );
@@ -734,6 +747,7 @@ export default function CadWorkbench() {
       const propsJson = (await mpRes.json()) as Record<string, any>;
       setProps(propsJson);
       loadMeshFromSTL(await stlRes.arrayBuffer());
+      setThreadSelection(propsJson.part_record ? { record: propsJson.part_record, spec } : null);
       if (obstacle.showInPreview) void refreshObstacleMesh();
       return propsJson;
     } catch (e) {
@@ -1100,6 +1114,7 @@ export default function CadWorkbench() {
                   </div>
                   <select
                     className={field}
+                    aria-label="Standard part"
                     value={libPart}
                     onChange={e => setLibPart(e.target.value)}
                   >
@@ -1117,6 +1132,7 @@ export default function CadWorkbench() {
                               <input
                                 type="number"
                                 className={field}
+                                aria-label={pm.label}
                                 value={String(libParams[pm.key] ?? '')}
                                 min={pm.min}
                                 max={pm.max}
@@ -1130,11 +1146,12 @@ export default function CadWorkbench() {
                               <label className={label}>{pm.label}</label>
                               <select
                                 className={field}
+                                aria-label={pm.label}
                                 value={String(libParams[pm.key] ?? '')}
                                 onChange={e => setLibParams(prev => ({ ...prev, [pm.key]: e.target.value }))}
                               >
                                 {(pm.options ?? []).map(o => (
-                                  <option key={o.value} value={o.value}>{o.label}</option>
+                                  <option key={o.value} value={o.value}>{o.label || 'Unknown'}</option>
                                 ))}
                               </select>
                             </>
@@ -1483,6 +1500,16 @@ export default function CadWorkbench() {
             </div>
           )}
         </div>
+
+        {kind === 'library' && threadSelection && (
+          <ThreadInspector
+            key={`${threadSelection.record.revision}:${threadReference?.record.revision ?? ''}`}
+            current={threadSelection}
+            reference={threadReference}
+            setReference={setThreadReference}
+            meshSize={props?.bounding_box_mm?.size}
+          />
+        )}
 
         {/* ---- Standard part · computed engineering data ---- */}
         {kind === 'library' && libComputed && (
