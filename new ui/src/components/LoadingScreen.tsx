@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Hexagon } from 'lucide-react';
+import { formatUiBuild } from '../buildInfo';
 
 interface Props {
   onComplete: () => void;
@@ -123,11 +124,9 @@ export const LoadingScreen: React.FC<Props> = ({ onComplete }) => {
 
       {/* Version info */}
       <div className="absolute bottom-6 flex items-center gap-4 text-[8px] font-mono text-forge-text-muted/50">
-        <span>v4.2.1-alpha</span>
+        <span data-testid="ui-build-identity">{formatUiBuild()}</span>
         <span>•</span>
         <span>WebGPU Runtime</span>
-        <span>•</span>
-        <span>Build 20260115</span>
         <span>•</span>
         <span>© SZM Systems</span>
       </div>
