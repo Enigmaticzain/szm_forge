@@ -36,7 +36,17 @@ class DocumentStore:
     whenever the source spec changes.
     """
 
-    SCHEMA_VERSION = 1
+    SCHEMA_VERSION = 2
+    # The kernel authors spec dimensions in millimetres (cad_service.main
+    # reports mm^3/mm^2), so every document is explicitly stamped with the unit
+    # its numbers are written in. Only units the current kernel truly
+    # interprets are accepted — accepting "m" would silently rescale nothing
+    # and report wrong masses.
+    SUPPORTED_UNITS = ("mm",)
+    DEFAULT_UNIT = "mm"
+    # Authored geometry lives in the document's own frame; occurrence
+    # placements (project side) move it into the world frame.
+    DEFAULT_COORDINATE_FRAME = "definition-local"
 
     def __init__(self, root: Path | str):
         self.root = Path(root).expanduser()
@@ -52,6 +62,23 @@ class DocumentStore:
             return str(uuid.UUID(document_id))
         except (ValueError, AttributeError, TypeError) as exc:
             raise DocumentNotFound("invalid CAD document id") from exc
+
+    @classmethod
+    def _validate_unit(cls, unit: str) -> str:
+        if unit not in cls.SUPPORTED_UNITS:
+            raise DocumentError(
+                f"unsupported CAD document unit {unit!r}; "
+                f"the kernel authors specs in {', '.join(cls.SUPPORTED_UNITS)}"
+            )
+        return unit
+
+    @staticmethod
+    def _validate_frame(coordinate_frame: str) -> str:
+        if not isinstance(coordinate_frame, str) or not coordinate_frame.strip():
+            raise DocumentError("coordinate frame must be a non-empty string")
+        if len(coordinate_frame) > 120:
+            raise DocumentError("coordinate frame must be at most 120 characters")
+        return coordinate_frame.strip()
 
     def _path(self, document_id: str) -> Path:
         return self.root / f"{self._validate_id(document_id)}.json"
@@ -78,7 +105,10 @@ class DocumentStore:
             raise DocumentError(f"cannot read CAD document {path.name}: {exc}") from exc
         version = int(document.get("schema_version", 0))
         if version > self.SCHEMA_VERSION:
+            # Unknown future schema: refuse before any write so a newer file is
+            # never destructively rewritten by an older build.
             raise UnsupportedSchema(f"document schema {version} is newer than supported schema {self.SCHEMA_VERSION}")
+        migrated = False
         if version == 0:
             # Migration from the initial prototype format: {id, name, spec}.
             document = {
@@ -93,6 +123,21 @@ class DocumentStore:
                 "updated_at": self._now(),
                 "derived_mesh": {"state": "invalidated_by_schema_migration", "source_revision": None},
             }
+            version = 1
+            migrated = True
+        if version == 1:
+            # v1 -> v2: stamp the unit/frame the spec numbers were already
+            # interpreted with (millimetres, definition-local). No number,
+            # revision or material reference changes — old documents keep
+            # their previous interpretation.
+            document = {
+                **document,
+                "schema_version": 2,
+                "unit": document.get("unit") or self.DEFAULT_UNIT,
+                "coordinate_frame": document.get("coordinate_frame") or self.DEFAULT_COORDINATE_FRAME,
+            }
+            migrated = True
+        if migrated:
             self._write(document)
         return document
 
@@ -102,7 +147,16 @@ class DocumentStore:
         spec: dict[str, Any],
         material_id: Optional[str] = None,
         density_kg_m3: Optional[float] = None,
+        unit: str = DEFAULT_UNIT,
+        coordinate_frame: str = DEFAULT_COORDINATE_FRAME,
     ) -> dict[str, Any]:
+        """Create an authored definition record (schema v2).
+
+        `unit` and `coordinate_frame` describe how `spec` numbers are
+        authored. They are immutable afterwards: `update` has no path that
+        changes them, because reinterpreting existing numbers in another unit
+        would silently rescale the model.
+        """
         now = self._now()
         document = {
             "schema_version": self.SCHEMA_VERSION,
@@ -110,6 +164,8 @@ class DocumentStore:
             "name": name.strip(),
             "revision": 1,
             "spec": spec,
+            "unit": self._validate_unit(unit),
+            "coordinate_frame": self._validate_frame(coordinate_frame),
             "material_id": material_id,
             "density_kg_m3": density_kg_m3,
             "created_at": now,
@@ -160,6 +216,12 @@ class DocumentStore:
         material_id: Optional[str] = None,
         density_kg_m3: Optional[float] = None,
     ) -> dict[str, Any]:
+        """Optimistic-concurrency edit of the mutable record fields.
+
+        `unit` and `coordinate_frame` are intentionally absent: they describe
+        how the stored spec numbers are interpreted and must not change in
+        place (that would silently rescale the authored model).
+        """
         with self._lock:
             document = self.get(document_id)
             if document["revision"] != expected_revision:

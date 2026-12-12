@@ -5,8 +5,10 @@ import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProjectProvider, useProject } from './ProjectContext';
 import { decodeProjectFile, encodeProjectFile, persistProject } from '../offline/projectPersistence';
+import { decodePartContract } from '../offline/partContract';
 import * as structuralApi from '../services/structuralApi';
 import type { SceneObject } from '../components/BodyDesign/InteractivePartEditor';
+import contractFixture from '../../../tests/fixtures/005-part-contract.v1.json';
 
 const extrudedPart: SceneObject = {
   id: 'obj-ext',
@@ -205,6 +207,91 @@ it('keeps the latest structural result when solves finish out of order and disca
   } finally {
     solver.mockRestore();
   }
+});
+
+it('hydrates the part contract and moves one occurrence without touching its sibling', () => {
+  const partContract = decodePartContract(contractFixture);
+  persistProject({
+    project: null, members: [], bodyParts: [], bodyJoints: [], parts: [], customMaterials: [],
+    partContract,
+  });
+  const { result } = renderHook(useProject, { wrapper: ProjectProvider });
+  expect(result.current.partContract?.occurrences).toHaveLength(2);
+  const siblingBefore = result.current.partContract!.occurrences[1];
+  const definitionsBefore = result.current.partContract!.definitions;
+
+  act(() => result.current.updateOccurrenceTransform('occ-plate-left', {
+    frame: 'world', unit: 'mm', translation: { x: 25, y: 5, z: 0 },
+    rotation: { axis: { x: 0, y: 1, z: 0 }, angleDeg: 45 },
+  }));
+
+  const contract = result.current.partContract!;
+  // Acceptance check 1: sibling placement untouched (same reference, same
+  // revision) and the moved occurrence's revision incremented.
+  expect(contract.occurrences[1]).toBe(siblingBefore);
+  expect(contract.occurrences[1].revision).toBe(1);
+  expect(contract.occurrences[1].placement.translation).toEqual({ x: 140, y: 0, z: 0 });
+  expect(contract.occurrences[0].revision).toBe(2);
+  expect(contract.occurrences[0].placement.translation).toEqual({ x: 25, y: 5, z: 0 });
+  expect(contract.definitions).toBe(definitionsBefore);
+
+  // The edited contract survives the project-file round trip.
+  const reopened = decodeProjectFile(result.current.exportProjectFile());
+  expect(reopened.partContract!.occurrences[0].revision).toBe(2);
+  expect(reopened.partContract!.occurrences[1].revision).toBe(1);
+  expect(reopened.partContract!.occurrences[1].placement.translation).toEqual({ x: 140, y: 0, z: 0 });
+});
+
+it('interprets legacy rows as occurrences and moves them without disturbing siblings', () => {
+  persistProject({
+    project: null, members: [], bodyParts: [extrudedPart, { ...extrudedPart, id: 'obj-2', name: 'Second' }],
+    bodyJoints: [], parts: [], customMaterials: [],
+  });
+  const { result } = renderHook(useProject, { wrapper: ProjectProvider });
+
+  const contract = result.current.partContract!;
+  // Old project without unit metadata: previous (SI) interpretation preserved,
+  // authored numbers copied verbatim.
+  expect(contract.defaultUnit).toBe('m');
+  expect(contract.occurrences.map(o => o.instanceId)).toEqual(['occ-obj-ext', 'occ-obj-2']);
+  expect(contract.occurrences[0].placement.translation).toEqual(extrudedPart.position);
+  const siblingOccurrence = contract.occurrences[1];
+  const siblingPart = result.current.bodyParts[1];
+
+  act(() => result.current.updateOccurrenceTransform('occ-obj-ext', {
+    frame: 'world', unit: 'm', translation: { x: 9, y: 0.05, z: 0 },
+  }));
+
+  const next = result.current.partContract!;
+  expect(next.occurrences[1]).toBe(siblingOccurrence);
+  expect(next.occurrences[1].revision).toBe(1);
+  expect(next.occurrences[0].revision).toBe(2);
+  expect(next.definitions[0]).toBe(contract.definitions[0]);
+  // The legacy row follows the move (it stays the row-level authority), while
+  // the sibling row keeps its identity.
+  expect(result.current.bodyParts[0].position).toEqual({ x: 9, y: 0.05, z: 0 });
+  expect(result.current.bodyParts[1]).toBe(siblingPart);
+});
+
+it('refuses a future part contract without rewriting the stored snapshot', () => {
+  const partContract = decodePartContract(contractFixture);
+  const raw = JSON.stringify({
+    ...JSON.parse(encodeProjectFile({
+      project: null, members: [], bodyParts: [], bodyJoints: [], parts: [], customMaterials: [],
+      partContract,
+    })),
+    partContract: { ...partContract, contractVersion: 99 },
+  });
+  localStorage.setItem('szm_forge_project_v1', raw);
+  const { result } = renderHook(useProject, { wrapper: ProjectProvider });
+
+  expect(result.current.partContract).toBeNull();
+  expect(result.current.persistStatus.warnings.join(' ')).toMatch(/schema v99 unsupported/);
+  // Hydration never rewrites a file it could not understand.
+  expect(localStorage.getItem('szm_forge_project_v1')).toBe(raw);
+  expect(() => result.current.updateOccurrenceTransform('occ-plate-left', {
+    frame: 'world', unit: 'mm', translation: { x: 0, y: 0, z: 0 },
+  })).toThrow(/no part contract/);
 });
 
 it('hydrates authored state without publishing legacy solver rows as current', () => {
