@@ -23,6 +23,8 @@ import json
 import math
 import os
 import threading
+import tempfile
+import uuid
 from collections import OrderedDict
 from pathlib import Path
 from typing import Annotated, Any, Dict, List, Literal, Optional, Union
@@ -122,11 +124,19 @@ class HoleSpec(BaseModel):
     center: List[float] = Field(..., min_length=2, max_length=2, description="[x, y] in mm")
     radius: PositiveMM
 
+    @field_validator("center")
+    @classmethod
+    def finite_center(cls, value):
+        if not all(math.isfinite(coordinate) for coordinate in value):
+            raise ValueError("hole center coordinates must be finite")
+        return value
+
 
 class SketchSpec(BaseModel):
     kind: Literal["sketch"] = "sketch"
     points: List[List[float]] = Field(..., min_length=3, description="closed polygon, mm")
     height: PositiveMM = 10.0
+    closed: bool = True
     holes: List[HoleSpec] = Field(default_factory=list)
 
     @field_validator("points")
@@ -137,6 +147,30 @@ class SketchSpec(BaseModel):
         if any(not math.isfinite(coordinate) for point in value for coordinate in point):
             raise ValueError("sketch coordinates must be finite")
         return value
+
+
+class SketchReference(BaseModel):
+    document_id: uuid.UUID
+    revision: int = Field(ge=1)
+
+
+class ExtrusionSpec(BaseModel):
+    """Single XY sketch feature; snapshot preserves the referenced input revision."""
+
+    kind: Literal["extrusion"] = "extrusion"
+    feature_id: uuid.UUID = Field(default_factory=uuid.uuid4)
+    sketch_ref: SketchReference
+    profile: SketchSpec
+    thickness: PositiveMM
+    direction: Literal["positive", "negative", "symmetric"] = "positive"
+    suppressed: bool = False
+
+
+class ExtrusionCommand(BaseModel):
+    expected_revision: int = Field(ge=1)
+    thickness: Optional[PositiveMM] = None
+    direction: Optional[Literal["positive", "negative", "symmetric"]] = None
+    suppressed: Optional[bool] = None
 
 
 class BooleanSpec(BaseModel):
@@ -240,7 +274,7 @@ class AssemblySpec(BaseModel):
 # forward refs resolve against the complete member list, not a stale prefix.
 # ---------------------------------------------------------------------------
 Spec = Union[
-    BoxSpec, CylinderSpec, SphereSpec, TubeSpec, SketchSpec,
+    BoxSpec, CylinderSpec, SphereSpec, TubeSpec, SketchSpec, ExtrusionSpec,
     BooleanSpec, RevolveSpec, PatternSpec, TranslateSpec,
     ThreadSpec, FastenerSpec, GearSpec, GearPairSpec, SprocketSpec,
     PulleySpec, ShaftSpec, SpringSpec, BearingSpec, ProfileSpec, TSlotSpec,
@@ -445,6 +479,10 @@ MESH_EXPORT_CACHE = BoundedExportCache(
 # ---------------------------------------------------------------------------
 
 def _build_mesh(spec: Spec) -> trimesh.Trimesh:
+    if isinstance(spec, ExtrusionSpec):
+        shape = _cq_build(spec).val()
+        vertices, faces = shape.tessellate(0.01, 0.1)
+        return trimesh.Trimesh(vertices=[v.toTuple() for v in vertices], faces=faces)
     if isinstance(spec, BoxSpec):
         return trimesh.creation.box(extents=(spec.length, spec.width, spec.height))
     if isinstance(spec, CylinderSpec):
@@ -884,6 +922,74 @@ def get_document_route(document_id: str):
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
 
+def _validate_extrusion(spec: ExtrusionSpec):
+    if not spec.profile.closed:
+        raise HTTPException(422, "open sketch perimeter: close the profile before extrusion")
+    poly = Polygon(spec.profile.points)
+    if not poly.is_valid or poly.is_empty or poly.area <= 0:
+        raise HTTPException(422, "sketch profile is self-intersecting or degenerate")
+    # Test circle radii analytically, not with polygonal circle approximations.
+    from shapely.geometry import Point
+    holes = spec.profile.holes
+    for i, hole in enumerate(holes):
+        center = Point(*hole.center)
+        if not poly.contains(center) or poly.boundary.distance(center) <= hole.radius:
+            raise HTTPException(422, "sketch hole must lie strictly inside the perimeter")
+        if any(math.dist(hole.center, other.center) <= hole.radius + other.radius for other in holes[:i]):
+            raise HTTPException(422, "sketch holes must not overlap or touch")
+    if not STEP_CAPABLE:
+        raise HTTPException(501, "parametric extrusion requires the exact OpenCascade kernel; mesh fallback is not permitted")
+
+
+def _extrusion_result(spec: ExtrusionSpec, density=None):
+    _validate_extrusion(spec)
+    if spec.suppressed:
+        return {"state": "suppressed", "solid_count": 0}
+    result = _mass_from_brep(_cq_build(spec).val(), density)
+    if result["solid_count"] != 1:
+        raise HTTPException(422, "extrusion must produce exactly one closed solid")
+    return result
+
+
+@app.post("/cad/documents/{document_id}/extrusion")
+def extrusion_command_route(document_id: str, req: ExtrusionCommand):
+    """Create/edit/suppress/recompute, committing only a validated candidate.
+
+    A saved legacy sketch is retained in the feature as an immutable snapshot,
+    with document identity and its pre-feature revision. No second store.
+    """
+    try:
+        document = DOCUMENT_STORE.get(document_id)
+        if document["revision"] != req.expected_revision:
+            raise RevisionConflict(f"stale document revision {req.expected_revision}; current revision is {document['revision']}")
+        current = TypeAdapter(Spec).validate_python(document["spec"])
+        if isinstance(current, SketchSpec):
+            if req.thickness is None:
+                raise HTTPException(422, "thickness in mm is required to create an extrusion")
+            candidate = ExtrusionSpec(
+                sketch_ref=SketchReference(document_id=document_id, revision=document["revision"]),
+                profile=current, thickness=req.thickness,
+            )
+        elif isinstance(current, ExtrusionSpec):
+            candidate = current.model_copy(deep=True)
+        else:
+            raise HTTPException(422, "extrusion requires a saved sketch or extrusion document")
+        for key in ("thickness", "direction", "suppressed"):
+            if getattr(req, key) is not None:
+                setattr(candidate, key, getattr(req, key))
+        properties = _extrusion_result(candidate, document.get("density_kg_m3"))
+        saved = DOCUMENT_STORE.update(document_id, req.expected_revision, spec=candidate.model_dump(mode="json"))
+        return {"document": saved, "properties": properties, "source_revision": saved["revision"]}
+    except DocumentNotFound as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except (RevisionConflict, UnsupportedSchema) as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except (DocumentError, OSError) as exc:
+        raise HTTPException(500, str(exc)) from exc
+    except ValidationError as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
 @app.post("/cad/documents/{document_id}/mesh")
 def document_mesh_route(document_id: str, expected_revision: int = Query(ge=1)):
     try:
@@ -919,6 +1025,10 @@ def document_mesh_route(document_id: str, expected_revision: int = Query(ge=1)):
 @app.put("/cad/documents/{document_id}")
 def update_document_route(document_id: str, req: UpdateDocumentRequest):
     try:
+        # Generic save must not bypass feature validation or overwrite a good
+        # solid with an invalid edited extrusion.
+        if isinstance(req.spec, ExtrusionSpec):
+            _extrusion_result(req.spec, req.density_kg_m3)
         return DOCUMENT_STORE.update(
             document_id,
             req.expected_revision,
@@ -995,13 +1105,15 @@ def export_route(req: ExportRequest):
                 # these disposable bytes and never replaces the source shape.
                 wp = _cq_build(req.spec) if cq is not None else None
                 if wp is not None:
-                    buf = io.BytesIO()
-                    export_type = "STEP" if req.format == "step" else "STL"
-                    if export_type == "STL":
-                        exporters.export(wp.val(), buf, exportType="STL", tolerance=0.01, angularTolerance=0.1)
-                    else:
-                        exporters.export(wp.val(), buf, exportType="STEP")
-                    data = buf.getvalue()
+                    shape = wp.val()
+                    _mass_from_brep(shape, None)  # never export an invalid solid
+                    # CadQuery's OCCT writers require a filename, not BytesIO.
+                    with tempfile.TemporaryDirectory(prefix="szm-cad-export-") as directory:
+                        path = str(Path(directory) / f"part.{req.format}")
+                        export_type = "STEP" if req.format == "step" else "STL"
+                        exporters.export(shape, path, exportType=export_type,
+                                         tolerance=0.01, angularTolerance=0.1)
+                        data = Path(path).read_bytes()
                 else:
                     raise RuntimeError("cadquery build failed")
             else:
@@ -1027,6 +1139,22 @@ if STEP_CAPABLE:
 
     def _cq_build(spec: Spec):  # exact B-Rep build (cadquery)
         try:
+            if isinstance(spec, ExtrusionSpec):
+                _validate_extrusion(spec)
+                if spec.suppressed:
+                    raise HTTPException(409, "extrusion is suppressed; unsuppress to generate a solid")
+                profile = spec.profile
+                height = spec.thickness
+                if spec.direction == "negative":
+                    height = -height
+                elif spec.direction == "symmetric":
+                    height /= 2
+                solid = cq.Workplane("XY").polyline([tuple(p) for p in profile.points]).close()
+                for hole in profile.holes:
+                    solid = solid.moveTo(*hole.center).circle(hole.radius)
+                solid = solid.extrude(height, both=spec.direction == "symmetric")
+                _mass_from_brep(solid.val(), None)
+                return solid
             if isinstance(spec, BoxSpec):
                 return cq.Workplane("XY").box(spec.length, spec.width, spec.height)
             if isinstance(spec, CylinderSpec):
@@ -1069,6 +1197,8 @@ if STEP_CAPABLE:
 else:
 
     def _cq_build(spec: Spec):  # pragma: no cover
+        if isinstance(spec, ExtrusionSpec):
+            _validate_extrusion(spec)
         raise HTTPException(status_code=501, detail="OpenCascade backend not active")
 
 

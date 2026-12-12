@@ -415,6 +415,40 @@ export default function CadWorkbench() {
     }
   };
 
+  const [extrusionThickness, setExtrusionThickness] = useState(6);
+  const [extrusionDirection, setExtrusionDirection] = useState('positive');
+  const [extrusionSuppressed, setExtrusionSuppressed] = useState(false);
+
+  const recomputeExtrusion = async (suppressed = extrusionSuppressed) => {
+    if (!selectedDocumentId || !documentRevision) return;
+    setDocumentBusy(true);
+    try {
+      const response = await fetch(`/api/cad/documents/${selectedDocumentId}/extrusion`, {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ expected_revision: documentRevision, thickness: extrusionThickness,
+          direction: extrusionDirection, suppressed }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(JSON.stringify(result.detail));
+      const doc = result.document;
+      setLoadedSpec(doc.spec);
+      setLoadedDocumentId(doc.id);
+      setDocumentRevision(doc.revision);
+      setExtrusionSuppressed(doc.spec.suppressed);
+      if (doc.spec.suppressed) {
+        const t = threeRef.current;
+        if (t?.current) { t.scene.remove(t.current); t.current = null; }
+        setProps(null);
+      } else {
+        await build(doc.spec, { id: doc.id, revision: doc.revision }, doc.density_kg_m3);
+      }
+      setDocumentMessage(`Extrusion ${doc.spec.suppressed ? 'suppressed' : 'recomputed'} · r${doc.revision}`);
+      await refreshDocuments();
+    } catch (e) {
+      setDocumentMessage(e instanceof Error ? e.message : String(e));
+    } finally { setDocumentBusy(false); }
+  };
+
   const reopenDocument = async () => {
     if (!selectedDocumentId) return;
     setDocumentBusy(true);
@@ -433,6 +467,11 @@ export default function CadWorkbench() {
       if (['box', 'cylinder', 'sphere', 'tube', 'sketch', 'boolean', 'revolve', 'library'].includes(saved.kind)) {
         setKind(saved.kind as Kind);
       }
+      if (saved.kind === 'extrusion') {
+        setExtrusionThickness(saved.thickness);
+        setExtrusionDirection(saved.direction);
+        setExtrusionSuppressed(saved.suppressed);
+      }
       if (saved.kind === 'box') setDims(d => ({ ...d, length: saved.length, width: saved.width, height: saved.height }));
       if (saved.kind === 'cylinder') setDims(d => ({ ...d, radius: saved.radius, height: saved.height }));
       if (saved.kind === 'sphere') setDims(d => ({ ...d, radius: saved.radius }));
@@ -443,7 +482,12 @@ export default function CadWorkbench() {
         setSketchHoles((saved.holes || []).map((h: { center: number[]; radius: number }) => [...h.center, h.radius].join(',')).join('; '));
       }
       if (saved.kind === 'boolean') setBoolOp(saved.op);
-      await build(
+      if (saved.kind === 'extrusion' && saved.suppressed) {
+        const t = threeRef.current;
+        if (t?.current) { t.scene.remove(t.current); t.current = null; }
+        setProps(null);
+      }
+      if (!(saved.kind === 'extrusion' && saved.suppressed)) await build(
         saved,
         { id: data.id, revision: data.revision },
         data.density_kg_m3 ?? getMaterialById(data.material_id || DEFAULT_MATERIAL)?.density_kg_m3,
@@ -1359,6 +1403,21 @@ export default function CadWorkbench() {
               REOPEN + RECOMPUTE
             </button>
           </div>
+          <fieldset disabled={!selectedDocumentId || loadedDocumentId !== selectedDocumentId || documentBusy} className="mt-2 space-y-1 border-t border-white/10 pt-2">
+            <legend className="text-xs">Exact sketch extrusion · mm</legend>
+            <label className="text-xs">Thickness (mm)
+              <input aria-label="Extrusion thickness (mm)" type="number" min="0.001" step="1"
+                className={field} value={extrusionThickness} onChange={e => setExtrusionThickness(Number(e.target.value))} />
+            </label>
+            <select aria-label="Extrusion direction" className={field} value={extrusionDirection} onChange={e => setExtrusionDirection(e.target.value)}>
+              <option value="positive">+Z</option><option value="negative">−Z</option><option value="symmetric">Symmetric about XY</option>
+            </select>
+            <button className="mr-2 text-xs text-cyan-200" onClick={() => void recomputeExtrusion()}>CREATE / EDIT + RECOMPUTE</button>
+            <button className="text-xs text-amber-200" onClick={() => void recomputeExtrusion(!extrusionSuppressed)}>
+              {extrusionSuppressed ? 'UNSUPPRESS' : 'SUPPRESS'}
+            </button>
+            <p className="text-[10px] text-slate-400">Save a sketch first. Errors preserve saved inputs and the last valid solid. Reopen after a revision conflict.</p>
+          </fieldset>
           {documentMessage && <div className="mt-1 text-[10px] text-cyan-200">{documentMessage}</div>}
         </div>
 
