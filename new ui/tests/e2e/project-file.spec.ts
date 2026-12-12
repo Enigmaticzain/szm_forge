@@ -20,6 +20,62 @@ async function saveFile(page: Page) {
   return readFile(await download.path());
 }
 
+test('opens a historical v1 project through the file dialog and preserves the gearbox study', async ({ page }) => {
+  const historicalProject = Buffer.from(JSON.stringify({
+    version: 1,
+    savedAt: 123,
+    gearboxStudy: {
+      id: 'gearbox-file-migration', revision: 6, inputRpm: 720, inputTorqueNm: 10,
+      efficiency: 0.95, outputTeeth: 32,
+    },
+  }));
+
+  await page.goto('/');
+  await openFile(page, 'historical-v1.szm-project.json', historicalProject);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('button', { name: 'CREATION MODULES' }).click();
+  await page.getByRole('button', { name: 'MECHANICAL', exact: true }).click();
+  await expect(page.getByText('Study revision 6', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('Output speed', { exact: true })).toHaveText('180 RPM');
+
+  await page.getByRole('button', { name: 'IMPORT / ADD' }).click();
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Save project file' }).click();
+  const reopened = JSON.parse((await readFile(await (await downloading).path())).toString());
+  expect(reopened).toMatchObject({
+    version: 1,
+    bodyParts: [],
+    bodyJoints: [],
+    gearboxStudy: { id: 'gearbox-file-migration', revision: 6, outputTeeth: 32 },
+  });
+});
+
+test('rejects dangling joint endpoints without replacing the recovery snapshot', async ({ page }) => {
+  const recoveryBytes = JSON.stringify({
+    version: 1, savedAt: 123, project: null, members: [], bodyParts: [], bodyJoints: [],
+    parts: [], customMaterials: [],
+  });
+  await page.addInitScript(bytes => {
+    localStorage.setItem('szm_forge_project_v1', bytes);
+  }, recoveryBytes);
+  await page.goto('/');
+  const before = await page.evaluate(() => localStorage.getItem('szm_forge_project_v1'));
+
+  const danglingProject = Buffer.from(JSON.stringify({
+    version: 1, savedAt: 456, project: null, members: [], bodyParts: [],
+    bodyJoints: [{
+      id: 'joint-e2e', partAId: 'part-A', partBId: 'part-B', type: 'bolt',
+      size: 0.01, position: { x: 0, y: 0, z: 0 },
+    }],
+    parts: [], customMaterials: [],
+  }));
+  await openFile(page, 'dangling-joint.szm-project.json', danglingProject);
+  await expect(page.getByRole('alert')).toContainText('joint-e2e');
+  await expect(page.getByRole('alert')).toContainText('part-A');
+  await expect(page.getByRole('alert')).toContainText('partAId');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('szm_forge_project_v1'))).toBe(before);
+});
+
 test('creates a part, shares it with assembly, and reopens its project in a fresh browser', async ({ page, browser }) => {
   test.setTimeout(60_000);
   await enterGeometry(page);
