@@ -1,0 +1,99 @@
+# Agent handoff (LOCAL; review before sharing)
+
+Task: "010"
+Branch: "arena/298c2539-szm-forge"
+HEAD: 01ec4673050d1b47bb5f8c9ba3a04b2523cbda41
+
+Changed paths (metadata only):
+     M cad_service/documents.py
+     M cad_service/main.py
+     M tests/test_cad_service_contract.py
+     M webui/src/components/CadWorkbench.tsx
+    ?? cad_service/README.md
+    ?? docs/reports/assignment-010/
+    ?? scripts/verify_cad_document_persistence.py
+    ?? tests/test_cad_document_persistence.py
+    ?? webui/src/utils/cadDocument.ts
+    ?? webui/tests/
+
+## Objective and acceptance criteria
+Card 010 (75-day kit). Let a user change a part safely across two sessions and
+preserve its source definition on disk.
+Acceptance 1: a stale second editor gets a conflict while the first editor's
+6 -> 8 mm change persists after a restart.
+Acceptance 2: a failed write or failed geometry build preserves the last valid
+definition and exposes its revision.
+
+## Completed work and relevant file ownership
+- cad_service/documents.py (CAD persistence owner): schema 2 record with
+  derived_mesh + derived_results stamps and a bounded write_audit; structured
+  RevisionConflict (document_id/expected/current/updated_at/next_actions);
+  explicit on_conflict="reapply" recorded as a superseded revision; atomic
+  staged write with directory fsync; DocumentStorageError; stale staging-file
+  purge; per-document OS lock (fcntl/msvcrt) with re-read under the lock so two
+  service processes cannot both accept the same base revision; schema 0/1 -> 2
+  migration; newer schemas refused without rewriting.
+- cad_service/main.py (CAD service routes): expected_revision + on_conflict +
+  validate_geometry on PUT, geometry validated before every create/edit,
+  structured 409/422/500 bodies with current revision, document-scoped
+  measurement route that stamps derived_results, revision probe, revision and
+  override headers, shared _measure_spec.
+- cad_service/README.md: endpoint, revision and failure-body contract.
+- webui/src/components/CadWorkbench.tsx + webui/src/utils/cadDocument.ts
+  (CAD workbench owner): select-to-open, revision-labelled save, conflict banner
+  with RELOAD / REAPPLY, derived staleness line, document-scoped measurement on
+  build, 409 handling during build.
+- tests/test_cad_document_persistence.py, tests/test_cad_service_contract.py,
+  webui/tests/cadDocument.test.ts, scripts/verify_cad_document_persistence.py.
+
+## Decisions and evidence
+- Verified: 21 persistence tests, 8 updated contract tests, 33 total Python
+  tests, 7 UI unit tests, production bundle build, and a live three-phase
+  service run with restarts (19/19, 8/8, 8/8, 8/8 checks).
+- Verified: unbuildable definition -> 422 geometry_build_failed with
+  current_revision and an unchanged record; read-only store -> 500 write_failed
+  with current_revision and an unchanged record; no .tmp debris remains.
+- Verified (new finding, fixed): before this change two DocumentStore instances
+  in one directory could both accept a save based on revision 1 (8/8 writers
+  "succeeded"); with the per-document OS lock exactly one wins and seven get
+  conflicts.
+- Assumption: the mesh fallback measures the same authored spec the exact kernel
+  would; the B-Rep path shares the routes but was not executed here.
+- Assumption: reload-or-reapply is the required conflict policy; no field-level
+  merge was added.
+
+## Tests run (commands, exit status, evidence references)
+All commands and exit statuses are tabulated in
+docs/reports/assignment-010/README.md and manifest.json. Logs:
+docs/reports/assignment-010/logs/{pytest-all,pytest-persistence,
+pytest-contract,webui-unit,tsc-webui,webui-build,live-phase-write,
+live-phase-verify-after-restart,live-phase-reapply,
+live-phase-verify-after-second-restart,live-failure-modes}.txt
+- .venv/bin/python -m pytest tests/ -q -> 33 passed, exit 0
+- node --test webui/tests/cadDocument.test.ts -> 7 passed, exit 0
+- tsc -p webui/tsconfig.json --noEmit -> exit 2 with 14 errors, identical to
+  the pre-change baseline (none in changed files)
+- npm --prefix webui run build -> exit 0
+- scripts/verify_cad_document_persistence.py (write/verify/reapply/verify) ->
+  exit 0 each phase
+Skipped or unavailable: browser workflow (no browser in this sandbox), exact
+OpenCascade kernel (OCP cannot import: no system libGL), full native build
+(cmake/ctest absent), packaged desktop acceptance, Windows lock branch.
+
+## Remaining steps, blockers, and exact next action
+1. Independent reviewer reruns commands 3-5 and 9-12 on the branch head and
+   records Accept/Return/Block.
+2. Prerequisites 004, 005 and 008 are not integrated; 005 also edits
+   cad_service/documents.py, so re-check this additive schema 2 before merging.
+3. Release owner rebuilds webui/dist (npm --prefix webui ci && npm --prefix
+   webui run build); the tracked bundle was already stale on main and was not
+   changed here.
+4. Browser-level confirmation of open/save/conflict/reapply remains open.
+
+## Cloud jobs / quota state
+None. No cloud jobs, paid APIs, model training, large downloads or new
+third-party dependencies. Local work only.
+
+## Next agent
+Recheck HEAD and status, preserve existing changes, inspect affected paths only,
+and independently verify.

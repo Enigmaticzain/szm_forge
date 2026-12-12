@@ -39,6 +39,7 @@ from shapely.geometry import Polygon
 from cad_service.documents import (
     DocumentError,
     DocumentNotFound,
+    DocumentStorageError,
     DocumentStore,
     RevisionConflict,
     UnsupportedSchema,
@@ -364,6 +365,7 @@ class CreateDocumentRequest(BaseModel):
     spec: Spec
     material_id: Optional[str] = Field(default=None, max_length=120)
     density_kg_m3: Optional[PositiveDensity] = None
+    validate_geometry: bool = True
 
     @field_validator("name")
     @classmethod
@@ -379,6 +381,10 @@ class UpdateDocumentRequest(BaseModel):
     spec: Optional[Spec] = None
     material_id: Optional[str] = Field(default=None, max_length=120)
     density_kg_m3: Optional[PositiveDensity] = None
+    # Optimistic concurrency by default. "reapply" is the explicit overwrite of
+    # a stale editor; it is recorded in the document's write_audit.
+    on_conflict: Literal["fail", "reapply"] = "fail"
+    validate_geometry: bool = True
 
     @field_validator("name")
     @classmethod
@@ -386,6 +392,7 @@ class UpdateDocumentRequest(BaseModel):
         if value is not None and not value.strip():
             raise ValueError("document name must not be blank")
         return value
+
 
 
 DOCUMENT_STORE = DocumentStore(
@@ -851,37 +858,137 @@ def assembly_clash_route(req: AssemblyClashRequest):
     }
 
 
+def _document_error_detail(exc: DocumentError) -> Any:
+    """Return the machine-readable body for a document-store failure."""
+    if isinstance(exc, RevisionConflict):
+        return exc.payload()
+    return str(exc)
+
+
+def _document_write_failure_detail(exc: DocumentError, document_id: str) -> dict[str, Any]:
+    """Describe a failed write and expose the revision that is still on disk."""
+    current_revision: Optional[int] = None
+    current_updated_at: Optional[str] = None
+    try:
+        stored = DOCUMENT_STORE.get(document_id)
+        current_revision = stored["revision"]
+        current_updated_at = stored.get("updated_at")
+    except DocumentError:
+        current_revision = None
+    return {
+        "error": "write_failed",
+        "message": str(exc),
+        "document_id": document_id,
+        "current_revision": current_revision,
+        "current_updated_at": current_updated_at,
+        "note": "The write did not complete; the last valid definition is still on disk at current_revision.",
+    }
+
+
+def _measure_spec(spec: Spec, density: Optional[float]) -> dict[str, Any]:
+    """Measure one spec through the active kernel (B-Rep or mesh fallback)."""
+    if cq is not None:
+        workplane = _cq_build(spec)
+        return _mass_from_brep(workplane.val(), density)
+    mesh = _build(spec)
+    return _mass_from_mesh(mesh, density)
+
+
+def _geometry_failure(spec: Spec, density: Optional[float]) -> Optional[str]:
+    """Return the kernel's complaint when a definition cannot build a solid."""
+    try:
+        measurement = _measure_spec(spec, density)
+    except HTTPException as exc:
+        return f"kernel rejected the definition: {exc.detail}"
+    except Exception as exc:  # noqa: BLE001 - kernel backends raise arbitrary types
+        return f"kernel error: {type(exc).__name__}: {exc}"
+    volume = measurement.get("volume_mm3")
+    if not isinstance(volume, (int, float)) or not math.isfinite(volume) or volume <= 0:
+        return "kernel produced no positive-volume solid"
+    return None
+
+
+def _geometry_failure_detail(
+    document_id: Optional[str],
+    expected_revision: Optional[int],
+    message: str,
+    *,
+    current_revision: Optional[int] = None,
+) -> dict[str, Any]:
+    return {
+        "error": "geometry_build_failed",
+        "message": message,
+        "document_id": document_id,
+        "expected_revision": expected_revision,
+        "current_revision": current_revision,
+        "note": "The definition was rejected before writing; the last valid revision is unchanged on disk.",
+    }
+
+
 @app.get("/cad/documents")
 def list_documents_route():
     try:
         return {"documents": DOCUMENT_STORE.list(), "schema_version": DocumentStore.SCHEMA_VERSION}
     except DocumentError as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise HTTPException(status_code=500, detail=_document_error_detail(exc)) from exc
 
 
 @app.post("/cad/documents", status_code=201)
-def create_document_route(req: CreateDocumentRequest):
+def create_document_route(req: CreateDocumentRequest, response: Response):
+    if req.validate_geometry:
+        failure = _geometry_failure(req.spec, req.density_kg_m3)
+        if failure is not None:
+            raise HTTPException(
+                status_code=422,
+                detail=_geometry_failure_detail(None, None, failure),
+            )
     try:
-        return DOCUMENT_STORE.create(
+        document = DOCUMENT_STORE.create(
             req.name,
             req.spec.model_dump(mode="json"),
             req.material_id,
             req.density_kg_m3,
         )
+    except DocumentStorageError as exc:
+        raise HTTPException(status_code=500, detail=_document_write_failure_detail(exc, "new")) from exc
     except (OSError, DocumentError) as exc:
         raise HTTPException(status_code=500, detail=f"could not save CAD document: {exc}") from exc
+    response.headers["X-SZM-Document-Revision"] = str(document["revision"])
+    return document
 
 
 @app.get("/cad/documents/{document_id}")
-def get_document_route(document_id: str):
+def get_document_route(document_id: str, response: Response):
     try:
-        return DOCUMENT_STORE.get(document_id)
+        document = DOCUMENT_STORE.get(document_id)
     except DocumentNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except UnsupportedSchema as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except DocumentError as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise HTTPException(status_code=500, detail=_document_error_detail(exc)) from exc
+    response.headers["X-SZM-Document-Revision"] = str(document["revision"])
+    return document
+
+
+@app.get("/cad/documents/{document_id}/revision")
+def document_revision_route(document_id: str):
+    """Cheap poll target for an open editor: has the stored revision moved?"""
+    try:
+        document = DOCUMENT_STORE.get(document_id)
+    except DocumentNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except UnsupportedSchema as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except DocumentError as exc:
+        raise HTTPException(status_code=500, detail=_document_error_detail(exc)) from exc
+    return {
+        "document_id": document["id"],
+        "revision": document["revision"],
+        "updated_at": document.get("updated_at"),
+        "derived_mesh": document.get("derived_mesh"),
+        "derived_results": document.get("derived_results"),
+    }
 
 
 @app.post("/cad/documents/{document_id}/mesh")
@@ -890,7 +997,11 @@ def document_mesh_route(document_id: str, expected_revision: int = Query(ge=1)):
         document = DOCUMENT_STORE.get(document_id)
         if document["revision"] != expected_revision:
             raise RevisionConflict(
-                f"mesh source revision {expected_revision} is stale; current revision is {document['revision']}"
+                f"mesh source revision {expected_revision} is stale; current revision is {document['revision']}",
+                document_id=document["id"],
+                expected_revision=expected_revision,
+                current_revision=document["revision"],
+                current_updated_at=document.get("updated_at"),
             )
         spec = TypeAdapter(Spec).validate_python(document["spec"])
         exported = export_route(ExportRequest(spec=spec, format="stl"))
@@ -907,46 +1018,118 @@ def document_mesh_route(document_id: str, expected_revision: int = Query(ge=1)):
     except DocumentNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except RevisionConflict as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from exc
+        raise HTTPException(status_code=409, detail=exc.payload()) from exc
     except UnsupportedSchema as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except ValidationError as exc:
         raise HTTPException(status_code=422, detail=f"saved document is invalid: {exc}") from exc
+    except DocumentStorageError as exc:
+        raise HTTPException(status_code=500, detail=_document_write_failure_detail(exc, document_id)) from exc
     except DocumentError as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise HTTPException(status_code=500, detail=_document_error_detail(exc)) from exc
 
 
-@app.put("/cad/documents/{document_id}")
-def update_document_route(document_id: str, req: UpdateDocumentRequest):
+@app.post("/cad/documents/{document_id}/mass-properties")
+def document_measurement_route(
+    document_id: str,
+    response: Response,
+    expected_revision: int = Query(ge=1),
+):
+    """Measure the saved definition at ``expected_revision`` and stamp it derived.
+
+    The measurement is a derived cache, never the authority: any later edit
+    invalidates it (``derived_results.state == invalidated_by_source_revision``).
+    """
     try:
-        return DOCUMENT_STORE.update(
-            document_id,
-            req.expected_revision,
-            name=req.name,
-            spec=req.spec.model_dump(mode="json") if req.spec is not None else None,
-            material_id=req.material_id,
-            density_kg_m3=req.density_kg_m3,
-        )
+        document = DOCUMENT_STORE.get(document_id)
+        if document["revision"] != expected_revision:
+            raise RevisionConflict(
+                f"measurement source revision {expected_revision} is stale; "
+                f"current revision is {document['revision']}",
+                document_id=document["id"],
+                expected_revision=expected_revision,
+                current_revision=document["revision"],
+                current_updated_at=document.get("updated_at"),
+            )
+        spec = TypeAdapter(Spec).validate_python(document["spec"])
+        measurement = _measure_spec(spec, document.get("density_kg_m3"))
+        stored = DOCUMENT_STORE.mark_results_current(document_id, expected_revision, measurement)
     except DocumentNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except RevisionConflict as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from exc
+        raise HTTPException(status_code=409, detail=exc.payload()) from exc
     except UnsupportedSchema as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except ValidationError as exc:
+        raise HTTPException(status_code=422, detail=f"saved document is invalid: {exc}") from exc
+    except HTTPException as exc:
+        raise HTTPException(
+            status_code=422,
+            detail=_geometry_failure_detail(
+                document_id, expected_revision, f"kernel rejected the definition: {exc.detail}"
+            ),
+        ) from exc
+    except DocumentStorageError as exc:
+        raise HTTPException(status_code=500, detail=_document_write_failure_detail(exc, document_id)) from exc
     except DocumentError as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise HTTPException(status_code=500, detail=_document_error_detail(exc)) from exc
+    response.headers["X-SZM-Source-Revision"] = str(expected_revision)
+    response.headers["X-SZM-Measurement-Authority"] = "derived"
+    return {
+        "document_id": stored["id"],
+        "source_revision": expected_revision,
+        "measurement": measurement,
+        "derived_results": stored.get("derived_results"),
+    }
+
+
+@app.put("/cad/documents/{document_id}")
+def update_document_route(document_id: str, req: UpdateDocumentRequest, response: Response):
+    spec_payload = req.spec.model_dump(mode="json") if req.spec is not None else None
+    try:
+        current = DOCUMENT_STORE.get(document_id)
+        if spec_payload is not None and req.validate_geometry and spec_payload != current["spec"]:
+            density = req.density_kg_m3 if req.density_kg_m3 is not None else current.get("density_kg_m3")
+            failure = _geometry_failure(req.spec, density)
+            if failure is not None:
+                raise HTTPException(
+                    status_code=422,
+                    detail=_geometry_failure_detail(
+                        document_id, req.expected_revision, failure, current_revision=current["revision"]
+                    ),
+                )
+        document = DOCUMENT_STORE.update(
+            document_id,
+            req.expected_revision,
+            name=req.name,
+            spec=spec_payload,
+            material_id=req.material_id,
+            density_kg_m3=req.density_kg_m3,
+            on_conflict=req.on_conflict,
+        )
+    except HTTPException:
+        raise
+    except DocumentNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except RevisionConflict as exc:
+        raise HTTPException(status_code=409, detail=exc.payload()) from exc
+    except UnsupportedSchema as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except DocumentStorageError as exc:
+        raise HTTPException(status_code=500, detail=_document_write_failure_detail(exc, document_id)) from exc
+    except DocumentError as exc:
+        raise HTTPException(status_code=500, detail=_document_error_detail(exc)) from exc
     except OSError as exc:
         raise HTTPException(status_code=500, detail=f"could not update CAD document: {exc}") from exc
+    response.headers["X-SZM-Document-Revision"] = str(document["revision"])
+    response.headers["X-SZM-Conflict-Override"] = "true" if req.on_conflict == "reapply" else "false"
+    return document
 
 
 @app.post("/cad/mass-properties")
 def mass_properties_route(req: MassPropertiesRequest):
     try:
-        if cq is not None:
-            workplane = _cq_build(req.spec)
-            return _mass_from_brep(workplane.val(), req.density_kg_m3)
-        mesh = _build(req.spec)
-        return _mass_from_mesh(mesh, req.density_kg_m3)
+        return _measure_spec(req.spec, req.density_kg_m3)
     except HTTPException:
         raise
     except Exception as exc:  # noqa: BLE001

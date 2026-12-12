@@ -1,0 +1,12 @@
+PASS  saved document reopens after the restart
+PASS  revision survived the restart as 4
+PASS  plate height survived the restart as 10.0 mm
+PASS  material identity survived the restart
+PASS  density survived the restart
+PASS  document revision header matches
+      derived_mesh={'role': 'surface_rendering_only', 'source_revision': None, 'state': 'invalidated_by_source_revision'}
+      derived_results={'authority': 'derived_measurement', 'source_revision': None, 'state': 'invalidated_by_source_revision'}
+PASS  re-measure the recovered revision
+PASS  recovered volume is 24000.0 mm^3
+
+8/8 checks passed

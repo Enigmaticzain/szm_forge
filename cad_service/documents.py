@@ -1,14 +1,63 @@
-"""Versioned persistence for parametric CAD definitions (not mesh authority)."""
+"""Versioned persistence for parametric CAD definitions (not mesh authority).
+
+The store owns authored input only: the typed feature/spec definition, its
+material identity and the revision counter. CAD solids and display meshes are
+rebuilt by the active geometry kernel on reopen. Two derived caches
+(``derived_mesh`` and ``derived_results``) record which source revision their
+output came from so a caller can see when a display mesh or a measurement has
+been invalidated by an edit.
+
+Writes are atomic (temporary file in the same directory, ``fsync``, then
+``os.replace``). A failed or interrupted write never mutates the previously
+saved definition; the leftover temporary file is removed or purged later.
+
+Concurrency is optimistic. Every write must carry the revision the editor
+opened (``expected_revision``). A stale writer gets a :class:`RevisionConflict`
+that names both revisions; it can reload the current definition or explicitly
+reapply its edit with ``on_conflict="reapply"``, which is recorded in a
+bounded ``write_audit`` list on the document.
+"""
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import tempfile
 import threading
+import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Iterator, Optional
+
+try:  # POSIX advisory locks keep two service processes on one directory safe.
+    import fcntl as _fcntl
+except ImportError:  # pragma: no cover - Windows
+    _fcntl = None
+
+try:  # pragma: no cover - Windows
+    import msvcrt as _msvcrt
+except ImportError:
+    _msvcrt = None
+
+TEMP_PREFIX = ".cad-doc-"
+TEMP_SUFFIX = ".tmp"
+# A temporary file older than this is treated as debris from an interrupted
+# write and removed on the next save attempt in the same directory.
+STALE_TEMP_SECONDS = 300.0
+MAX_WRITE_AUDIT = 20
+MEASUREMENT_SUMMARY_KEYS = (
+    "kernel",
+    "geometry_representation",
+    "measurement_method",
+    "units",
+    "volume_mm3",
+    "surface_area_mm2",
+    "mass_kg",
+    "center_of_mass_mm",
+    "bounding_box_mm",
+    "fea_mesh",
+)
 
 
 class DocumentError(Exception):
@@ -19,12 +68,102 @@ class DocumentNotFound(DocumentError):
     pass
 
 
+class DocumentStorageError(DocumentError):
+    """A durable write failed; the previous definition is unchanged on disk."""
+
+
 class RevisionConflict(DocumentError):
-    pass
+    """A write carried a revision other than the stored revision."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        document_id: Optional[str] = None,
+        expected_revision: Optional[int] = None,
+        current_revision: Optional[int] = None,
+        current_updated_at: Optional[str] = None,
+    ) -> None:
+        super().__init__(message)
+        self.document_id = document_id
+        self.expected_revision = expected_revision
+        self.current_revision = current_revision
+        self.current_updated_at = current_updated_at
+
+    def payload(self) -> dict[str, Any]:
+        """Machine-readable conflict body returned to the editing surface."""
+        document_id = self.document_id
+        return {
+            "error": "revision_conflict",
+            "message": str(self),
+            "document_id": document_id,
+            "expected_revision": self.expected_revision,
+            "current_revision": self.current_revision,
+            "current_updated_at": self.current_updated_at,
+            "next_actions": {
+                "reload": (
+                    f"GET /cad/documents/{document_id} to reopen revision {self.current_revision} "
+                    "and rebuild geometry from it"
+                ),
+                "reapply": (
+                    f"PUT /cad/documents/{document_id} with on_conflict='reapply' to overwrite "
+                    f"revision {self.current_revision} explicitly; the discarded revision is "
+                    "recorded in write_audit"
+                ),
+            },
+        }
 
 
 class UnsupportedSchema(DocumentError):
     pass
+
+
+class _DocumentLock:
+    """Cross-process advisory lock for one document's read-modify-write cycle.
+
+    The in-process :class:`threading.RLock` only serialises threads. Two
+    service workers (for example ``uvicorn --workers 2``) or two processes
+    pointed at the same document directory need an operating-system lock so a
+    stale writer cannot silently overwrite a newer revision.
+    """
+
+    def __init__(self, path: Path) -> None:
+        self.path = path
+        self._handle: Optional[Any] = None
+
+    def acquire(self) -> None:
+        self._handle = self.path.open("a+")
+        if _fcntl is not None:
+            _fcntl.flock(self._handle.fileno(), _fcntl.LOCK_EX)
+        elif _msvcrt is not None:  # pragma: no cover - Windows
+            import time as _time
+
+            while True:
+                try:
+                    self._handle.seek(0)
+                    _msvcrt.locking(self._handle.fileno(), _msvcrt.LK_LOCK, 1)
+                    break
+                except OSError:
+                    _time.sleep(0.05)
+
+    def release(self) -> None:
+        if self._handle is None:
+            return
+        try:
+            if _fcntl is not None:
+                _fcntl.flock(self._handle.fileno(), _fcntl.LOCK_UN)
+            elif _msvcrt is not None:  # pragma: no cover - Windows
+                try:
+                    self._handle.seek(0)
+                    _msvcrt.locking(self._handle.fileno(), _msvcrt.LK_UNLCK, 1)
+                except OSError:
+                    pass
+        finally:
+            try:
+                self._handle.close()
+            except OSError:  # pragma: no cover - defensive
+                pass
+            self._handle = None
 
 
 class DocumentStore:
@@ -32,16 +171,17 @@ class DocumentStore:
 
     CAD solids and display meshes are deliberately not stored as authorities:
     the typed feature/spec input is persisted and the active geometry kernel
-    reconstructs the solid on reopen. Derived mesh revision stamps are cleared
-    whenever the source spec changes.
+    reconstructs the solid on reopen. Derived mesh and measurement revision
+    stamps are cleared whenever the source spec changes.
     """
 
-    SCHEMA_VERSION = 1
+    SCHEMA_VERSION = 2
 
     def __init__(self, root: Path | str):
         self.root = Path(root).expanduser()
         self._lock = threading.RLock()
 
+    # -- helpers -----------------------------------------------------------
     @staticmethod
     def _now() -> str:
         return datetime.now(timezone.utc).isoformat()
@@ -56,34 +196,112 @@ class DocumentStore:
     def _path(self, document_id: str) -> Path:
         return self.root / f"{self._validate_id(document_id)}.json"
 
-    def _write(self, document: dict[str, Any]) -> None:
-        self.root.mkdir(parents=True, exist_ok=True)
-        target = self._path(document["id"])
-        fd, temporary = tempfile.mkstemp(prefix=".cad-doc-", suffix=".tmp", dir=self.root)
-        try:
-            with os.fdopen(fd, "w", encoding="utf-8") as stream:
-                json.dump(document, stream, sort_keys=True, separators=(",", ":"), allow_nan=False)
-                stream.flush()
-                os.fsync(stream.fileno())
-            os.replace(temporary, target)
-        finally:
-            if os.path.exists(temporary):
-                os.unlink(temporary)
+    @staticmethod
+    def _invalidated(reason: str, *, role: Optional[str] = None) -> dict[str, Any]:
+        state = {
+            "state": reason,
+            "source_revision": None,
+        }
+        if role:
+            state["role"] = role
+        return state
 
-    def _read_path(self, path: Path) -> dict[str, Any]:
+    @staticmethod
+    def _fresh_derived() -> dict[str, dict[str, Any]]:
+        return {
+            "derived_mesh": {
+                "state": "not_generated",
+                "source_revision": None,
+                "role": "surface_rendering_only",
+                "valid_for_fea": False,
+            },
+            "derived_results": {
+                "state": "not_measured",
+                "source_revision": None,
+                "authority": "derived_measurement",
+            },
+        }
+
+    def _purge_stale_temps(self) -> None:
+        """Best-effort removal of temporary files left by interrupted writes."""
         try:
-            with path.open("r", encoding="utf-8") as stream:
-                document = json.load(stream)
-        except (OSError, json.JSONDecodeError) as exc:
-            raise DocumentError(f"cannot read CAD document {path.name}: {exc}") from exc
-        version = int(document.get("schema_version", 0))
+            candidates = list(self.root.glob(f"{TEMP_PREFIX}*{TEMP_SUFFIX}"))
+        except OSError:
+            return
+        cutoff = time.time() - STALE_TEMP_SECONDS
+        for candidate in candidates:
+            try:
+                if candidate.stat().st_mtime < cutoff:
+                    candidate.unlink()
+            except OSError:
+                continue
+
+    def _fsync_directory(self) -> None:
+        """Best-effort durability for the rename on POSIX filesystems."""
+        try:
+            handle = os.open(self.root, os.O_RDONLY)
+        except OSError:
+            return
+        try:
+            os.fsync(handle)
+        except OSError:
+            pass
+        finally:
+            try:
+                os.close(handle)
+            except OSError:
+                pass
+
+    def _write(self, document: dict[str, Any]) -> None:
+        try:
+            self.root.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            raise DocumentStorageError(f"cannot create CAD document directory: {exc}") from exc
+        target = self._path(document["id"])
+        with self._lock:
+            self._purge_stale_temps()
+            try:
+                fd, temporary = tempfile.mkstemp(prefix=TEMP_PREFIX, suffix=TEMP_SUFFIX, dir=self.root)
+            except OSError as exc:
+                raise DocumentStorageError(f"cannot stage CAD document write: {exc}") from exc
+            try:
+                with os.fdopen(fd, "w", encoding="utf-8") as stream:
+                    json.dump(document, stream, sort_keys=True, separators=(",", ":"), allow_nan=False)
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                os.replace(temporary, target)
+            except (OSError, TypeError, ValueError) as exc:
+                raise DocumentStorageError(f"cannot write CAD document {document.get('id')}: {exc}") from exc
+            finally:
+                if os.path.exists(temporary):
+                    try:
+                        os.unlink(temporary)
+                    except OSError:
+                        pass
+            self._fsync_directory()
+
+    def _migrate(self, document: dict[str, Any], path: Path) -> tuple[dict[str, Any], bool]:
+        """Return a current-schema document and whether it must be rewritten."""
+        try:
+            version = int(document.get("schema_version", 0))
+        except (TypeError, ValueError) as exc:
+            raise DocumentError(f"cannot read CAD document {path.name}: invalid schema_version") from exc
         if version > self.SCHEMA_VERSION:
-            raise UnsupportedSchema(f"document schema {version} is newer than supported schema {self.SCHEMA_VERSION}")
+            raise UnsupportedSchema(
+                f"document schema {version} is newer than supported schema {self.SCHEMA_VERSION}"
+            )
+        migrated = False
         if version == 0:
             # Migration from the initial prototype format: {id, name, spec}.
+            if not isinstance(document.get("spec"), dict):
+                raise DocumentError(f"cannot read CAD document {path.name}: missing spec")
+            try:
+                document_id = str(uuid.UUID(document.get("id") or path.stem))
+            except (ValueError, AttributeError, TypeError) as exc:
+                raise DocumentError(f"cannot read CAD document {path.name}: invalid id") from exc
             document = {
-                "schema_version": 1,
-                "id": str(uuid.UUID(document.get("id") or path.stem)),
+                "schema_version": self.SCHEMA_VERSION,
+                "id": document_id,
                 "name": document.get("name") or "Imported CAD document",
                 "revision": 1,
                 "spec": document["spec"],
@@ -91,11 +309,123 @@ class DocumentStore:
                 "density_kg_m3": document.get("density_kg_m3"),
                 "created_at": document.get("created_at") or self._now(),
                 "updated_at": self._now(),
-                "derived_mesh": {"state": "invalidated_by_schema_migration", "source_revision": None},
+                "derived_mesh": self._invalidated(
+                    "invalidated_by_schema_migration", role="surface_rendering_only"
+                ),
+                "derived_results": {
+                    "state": "invalidated_by_schema_migration",
+                    "source_revision": None,
+                    "authority": "derived_measurement",
+                },
+                "write_audit": [],
             }
-            self._write(document)
+            return document, True
+
+        if version == 1:
+            # Schema 2 adds derived measurement stamps and the write audit.
+            document.setdefault(
+                "derived_results",
+                {
+                    "state": "invalidated_by_schema_migration",
+                    "source_revision": None,
+                    "authority": "derived_measurement",
+                },
+            )
+            document.setdefault("write_audit", [])
+            document["schema_version"] = self.SCHEMA_VERSION
+            migrated = True
+
+        if not isinstance(document.get("spec"), dict):
+            raise DocumentError(f"cannot read CAD document {path.name}: missing spec")
+        if "derived_mesh" not in document or not isinstance(document["derived_mesh"], dict):
+            document["derived_mesh"] = self._invalidated(
+                "invalidated_by_schema_migration", role="surface_rendering_only"
+            )
+            migrated = True
+        if "derived_results" not in document or not isinstance(document["derived_results"], dict):
+            document["derived_results"] = {
+                "state": "invalidated_by_schema_migration",
+                "source_revision": None,
+                "authority": "derived_measurement",
+            }
+            migrated = True
+        if not isinstance(document.get("write_audit"), list):
+            document["write_audit"] = []
+            migrated = True
+        try:
+            revision = int(document.get("revision", 1))
+        except (TypeError, ValueError) as exc:
+            raise DocumentError(f"cannot read CAD document {path.name}: invalid revision") from exc
+        if revision < 1:
+            raise DocumentError(f"cannot read CAD document {path.name}: invalid revision")
+        document["revision"] = revision
+        return document, migrated
+
+    def _read_path(self, path: Path) -> dict[str, Any]:
+        try:
+            with path.open("r", encoding="utf-8") as stream:
+                document = json.load(stream)
+        except (OSError, json.JSONDecodeError) as exc:
+            raise DocumentError(f"cannot read CAD document {path.name}: {exc}") from exc
+        if not isinstance(document, dict):
+            raise DocumentError(f"cannot read CAD document {path.name}: not a JSON object")
+        document, migrated = self._migrate(document, path)
+        if migrated:
+            try:
+                self._write(document)
+            except DocumentError:
+                # A read-only or failing store still returns the migrated
+                # in-memory record; the file is rewritten on the next save.
+                pass
         return document
 
+    @staticmethod
+    def _append_audit(document: dict[str, Any], entry: dict[str, Any]) -> None:
+        audit = document.get("write_audit")
+        if not isinstance(audit, list):
+            audit = []
+        audit.append(entry)
+        document["write_audit"] = audit[-MAX_WRITE_AUDIT:]
+
+    def _revision_conflict(self, document: dict[str, Any], expected_revision: int, *, reason: str) -> RevisionConflict:
+        return RevisionConflict(
+            f"{reason}: expected revision {expected_revision}; current revision is {document['revision']}",
+            document_id=document.get("id"),
+            expected_revision=expected_revision,
+            current_revision=document["revision"],
+            current_updated_at=document.get("updated_at"),
+        )
+
+    # -- locking and reading -----------------------------------------------
+    def _lock_path(self, document_id: str) -> Path:
+        return self.root / f"{TEMP_PREFIX}{self._validate_id(document_id)}.lock"
+
+    @contextlib.contextmanager
+    def _locked(self, document_id: str) -> Iterator[DocumentStore]:
+        """Serialise one document's read-modify-write cycle in and across processes."""
+        try:
+            self.root.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            raise DocumentStorageError(f"cannot create CAD document directory: {exc}") from exc
+        lock = _DocumentLock(self._lock_path(document_id))
+        with self._lock:
+            try:
+                lock.acquire()
+            except OSError as exc:
+                raise DocumentStorageError(f"cannot lock CAD document {document_id}: {exc}") from exc
+            try:
+                yield self
+            finally:
+                lock.release()
+
+    def _read_locked(self, document_id: str) -> dict[str, Any]:
+        """Read a document; caller holds this document's cross-process lock."""
+        path = self._path(document_id)
+        if not path.is_file():
+            raise DocumentNotFound("CAD document not found")
+        return self._read_path(path)
+
+    # -- public API --------------------------------------------------------
     def create(
         self,
         name: str,
@@ -104,7 +434,7 @@ class DocumentStore:
         density_kg_m3: Optional[float] = None,
     ) -> dict[str, Any]:
         now = self._now()
-        document = {
+        document: dict[str, Any] = {
             "schema_version": self.SCHEMA_VERSION,
             "id": str(uuid.uuid4()),
             "name": name.strip(),
@@ -114,18 +444,18 @@ class DocumentStore:
             "density_kg_m3": density_kg_m3,
             "created_at": now,
             "updated_at": now,
-            "derived_mesh": {"state": "not_generated", "source_revision": None},
+            **self._fresh_derived(),
+            "write_audit": [
+                {"at": now, "base_revision": None, "applied_revision": 1, "strategy": "create"}
+            ],
         }
-        with self._lock:
+        with self._locked(document["id"]):
             self._write(document)
         return document
 
     def get(self, document_id: str) -> dict[str, Any]:
-        with self._lock:
-            path = self._path(document_id)
-            if not path.is_file():
-                raise DocumentNotFound("CAD document not found")
-            return self._read_path(path)
+        with self._locked(document_id):
+            return self._read_locked(document_id)
 
     def list(self) -> list[dict[str, Any]]:
         with self._lock:
@@ -133,19 +463,43 @@ class DocumentStore:
             records = [self._read_path(path) for path in self.root.glob("*.json")]
         return sorted(records, key=lambda record: record.get("updated_at", ""), reverse=True)
 
+    def revision(self, document_id: str) -> int:
+        """Cheap "has anything changed?" probe for an open editor."""
+        return int(self.get(document_id)["revision"])
+
     def mark_mesh_current(self, document_id: str, expected_revision: int) -> dict[str, Any]:
         """Record a derived display export only if its source revision is current."""
-        with self._lock:
-            document = self.get(document_id)
+        with self._locked(document_id):
+            document = self._read_locked(document_id)
             if document["revision"] != expected_revision:
-                raise RevisionConflict(
-                    f"mesh source revision {expected_revision} is stale; current revision is {document['revision']}"
-                )
+                raise self._revision_conflict(document, expected_revision, reason="mesh source revision is stale")
             document["derived_mesh"] = {
                 "state": "current",
                 "source_revision": expected_revision,
                 "role": "surface_rendering_only",
                 "valid_for_fea": False,
+            }
+            self._write(document)
+            return document
+
+    def mark_results_current(
+        self,
+        document_id: str,
+        expected_revision: int,
+        measurement: dict[str, Any],
+    ) -> dict[str, Any]:
+        """Stamp a derived measurement as current for one source revision."""
+        summary = {key: measurement[key] for key in MEASUREMENT_SUMMARY_KEYS if key in measurement}
+        with self._locked(document_id):
+            document = self._read_locked(document_id)
+            if document["revision"] != expected_revision:
+                raise self._revision_conflict(document, expected_revision, reason="measurement source revision is stale")
+            document["derived_results"] = {
+                "state": "current",
+                "source_revision": expected_revision,
+                "authority": "derived_measurement",
+                "measured_at": self._now(),
+                "summary": summary,
             }
             self._write(document)
             return document
@@ -159,13 +513,26 @@ class DocumentStore:
         spec: Optional[dict[str, Any]] = None,
         material_id: Optional[str] = None,
         density_kg_m3: Optional[float] = None,
+        on_conflict: str = "fail",
     ) -> dict[str, Any]:
-        with self._lock:
-            document = self.get(document_id)
-            if document["revision"] != expected_revision:
-                raise RevisionConflict(
-                    f"stale document revision {expected_revision}; current revision is {document['revision']}"
-                )
+        """Apply an edit only on top of ``expected_revision``.
+
+        ``on_conflict="reapply"`` is the explicit overwrite path for a stale
+        editor: the edit is applied to the current revision and the discarded
+        revision is recorded in ``write_audit``. It is never the default.
+        """
+        if on_conflict not in {"fail", "reapply"}:
+            raise ValueError("on_conflict must be 'fail' or 'reapply'")
+        with self._locked(document_id):
+            # Re-read under the lock: another process may have written between
+            # this editor's open and its save.
+            document = self._read_locked(document_id)
+            current_revision = document["revision"]
+            reapplied = False
+            if current_revision != expected_revision:
+                if on_conflict != "reapply":
+                    raise self._revision_conflict(document, expected_revision, reason="stale document revision")
+                reapplied = True
             changed = False
             if name is not None:
                 cleaned = name.strip()
@@ -182,11 +549,25 @@ class DocumentStore:
                 document["density_kg_m3"] = density_kg_m3
                 changed = True
             if changed:
-                document["revision"] += 1
+                document["revision"] = current_revision + 1
                 document["updated_at"] = self._now()
-                document["derived_mesh"] = {
+                document["derived_mesh"] = self._invalidated(
+                    "invalidated_by_source_revision", role="surface_rendering_only"
+                )
+                document["derived_results"] = {
                     "state": "invalidated_by_source_revision",
                     "source_revision": None,
+                    "authority": "derived_measurement",
                 }
+                self._append_audit(
+                    document,
+                    {
+                        "at": document["updated_at"],
+                        "base_revision": expected_revision,
+                        "applied_revision": document["revision"],
+                        "strategy": "reapply" if reapplied else "direct",
+                        **({"superseded_revision": current_revision} if reapplied else {}),
+                    },
+                )
                 self._write(document)
             return document
