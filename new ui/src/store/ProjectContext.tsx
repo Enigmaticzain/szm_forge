@@ -228,7 +228,10 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       members.length > 0 ||
       bodyParts.length > 0 ||
       bodyJoints.length > 0 ||
-      partContract !== null;
+      // An empty contract (e.g. interpreted from an empty restored snapshot)
+      // is not content; persisting it would replace the recovery copy.
+      (partContract !== null &&
+        (partContract.definitions.length > 0 || partContract.occurrences.length > 0));
     if (!hasContent) return undefined;
 
     if (persistTimer.current) clearTimeout(persistTimer.current);

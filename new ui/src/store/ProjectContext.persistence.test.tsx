@@ -333,3 +333,19 @@ it('hydrates authored state without publishing legacy solver rows as current', (
   expect(result.current.bodyParts[0].id).toBe(extrudedPart.id);
   expect(result.current.parts).toEqual([]);
 });
+
+it('does not rewrite an empty recovery snapshot on startup (empty contract is not content)', async () => {
+  vi.useFakeTimers();
+  try {
+    const recovery = JSON.stringify({
+      version: 1, savedAt: 123, project: null, members: [], bodyParts: [], bodyJoints: [],
+      parts: [], customMaterials: [],
+    });
+    localStorage.setItem('szm_forge_project_v1', recovery);
+    renderHook(useProject, { wrapper: ProjectProvider });
+    await act(async () => { vi.advanceTimersByTime(2000); });
+    expect(localStorage.getItem('szm_forge_project_v1')).toBe(recovery);
+  } finally {
+    vi.useRealTimers();
+  }
+});
