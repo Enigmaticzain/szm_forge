@@ -68,11 +68,16 @@ novtk wheel experimentally; same failure, restored prescribed wheel.
 No native library stubs or untrusted binary downloads used.
 
 - `.venv/bin/python -m pytest tests/test_plate_extrusion.py tests/test_cad_service_contract.py -q`:
-  exit 0, **15 passed, 4 skipped**, approximately 1.1 seconds. Skips are exact
+  exit 0, **18 passed, 4 skipped**, approximately 1.2 seconds. Skips are exact
   volume/edit/persistence/suppress/mesh and three direction/STEP tests, not passes.
 - Exact acceptance has independent analytical oracle `100 * 60 * thickness`,
   absolute volume/bounds tolerance 1e-6 mm³/mm, expected 36,000 then 48,000 mm³.
   `SZM_REQUIRE_EXACT=1` turns unavailable-kernel skips into failures.
+- `SZM_REQUIRE_EXACT=1 .venv/bin/python -m pytest tests/test_plate_extrusion.py -q`:
+  exit 1, 10 passed / 4 failed at explicit runtime prerequisite assertion, proving
+  the mandatory exact gate cannot silently pass on this host.
+- `.venv/bin/python -m compileall -q cad_service/main.py tests/test_plate_extrusion.py`:
+  exit 0. `git diff --check`: exit 0.
 - `npm ci --prefix webui`: exit 0 (audit warnings; no unrelated dependency updates).
 - `npm run build --prefix webui`: exit 0, production bundle built (~4.5s).
 - `cd webui && npx tsc --noEmit`: exit 2, existing errors in AssemblyBomView,
@@ -100,3 +105,13 @@ No native library stubs or untrusted binary downloads used.
 
 Handoff generated using `python3 scripts/agent_handoff.py --task 014` (exit 0).
 PR/commit identity and CI updates are recorded in the PR and final report.
+
+## Candidate publication
+
+Draft PR: https://github.com/Enigmaticzain/szm_forge/pull/29
+
+Initial implementation commit: `e6f10869b4e3c028c5119657269322a357eaf825`.
+Follow-up adds analytic circular-hole clearance checks, hole-coordinate validation,
+invalid-hole tests and clearing stale preview when reopening a suppressed feature.
+Exact CI run https://github.com/Enigmaticzain/szm_forge/actions/runs/48954818307
+was still queued at local handoff; no remote pass is claimed.

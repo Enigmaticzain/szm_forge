@@ -482,6 +482,11 @@ export default function CadWorkbench() {
         setSketchHoles((saved.holes || []).map((h: { center: number[]; radius: number }) => [...h.center, h.radius].join(',')).join('; '));
       }
       if (saved.kind === 'boolean') setBoolOp(saved.op);
+      if (saved.kind === 'extrusion' && saved.suppressed) {
+        const t = threeRef.current;
+        if (t?.current) { t.scene.remove(t.current); t.current = null; }
+        setProps(null);
+      }
       if (!(saved.kind === 'extrusion' && saved.suppressed)) await build(
         saved,
         { id: data.id, revision: data.revision },

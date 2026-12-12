@@ -124,6 +124,13 @@ class HoleSpec(BaseModel):
     center: List[float] = Field(..., min_length=2, max_length=2, description="[x, y] in mm")
     radius: PositiveMM
 
+    @field_validator("center")
+    @classmethod
+    def finite_center(cls, value):
+        if not all(math.isfinite(coordinate) for coordinate in value):
+            raise ValueError("hole center coordinates must be finite")
+        return value
+
 
 class SketchSpec(BaseModel):
     kind: Literal["sketch"] = "sketch"
@@ -921,13 +928,14 @@ def _validate_extrusion(spec: ExtrusionSpec):
     poly = Polygon(spec.profile.points)
     if not poly.is_valid or poly.is_empty or poly.area <= 0:
         raise HTTPException(422, "sketch profile is self-intersecting or degenerate")
-    # Validate all circles are strictly inside the perimeter and disjoint.
+    # Test circle radii analytically, not with polygonal circle approximations.
     from shapely.geometry import Point
-    holes = [Point(*hole.center).buffer(hole.radius) for hole in spec.profile.holes]
+    holes = spec.profile.holes
     for i, hole in enumerate(holes):
-        if not poly.contains(hole) or not poly.boundary.disjoint(hole):
+        center = Point(*hole.center)
+        if not poly.contains(center) or poly.boundary.distance(center) <= hole.radius:
             raise HTTPException(422, "sketch hole must lie strictly inside the perimeter")
-        if any(not hole.disjoint(other) for other in holes[:i]):
+        if any(math.dist(hole.center, other.center) <= hole.radius + other.radius for other in holes[:i]):
             raise HTTPException(422, "sketch holes must not overlap or touch")
     if not STEP_CAPABLE:
         raise HTTPException(501, "parametric extrusion requires the exact OpenCascade kernel; mesh fallback is not permitted")

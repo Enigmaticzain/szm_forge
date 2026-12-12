@@ -124,3 +124,16 @@ def test_exact_direction_and_step(client, direction, zmin, zmax):
     result = client.post('/cad/export', json={'spec': data['document']['spec'], 'format': 'step'})
     assert result.status_code == 200, result.text
     assert b'ISO-10303-21' in result.content
+
+
+@pytest.mark.parametrize('holes', [
+    [{'center': [1, 1], 'radius': 2}],
+    [{'center': [30, 30], 'radius': 5}, {'center': [40, 30], 'radius': 5}],
+    [{'center': [50, 30], 'radius': 30}],
+])
+def test_invalid_holes_do_not_change_saved_sketch(client, holes):
+    doc = sketch(client, holes=holes)
+    response = command(client, doc, thickness=6)
+    assert response.status_code == 422, response.text
+    assert 'hole' in response.json()['detail']
+    assert main.DOCUMENT_STORE.get(doc['id']) == doc
