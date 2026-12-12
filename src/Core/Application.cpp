@@ -7,6 +7,7 @@
 #include "../Physics/PhysicsEngine.hpp"
 #include "../Graphics/GraphicsContext.hpp"
 #include "../WebViewer/ReactUIManager.hpp"
+#include "../WebViewer/InstallLayout.hpp"
 #include "../UI/panels/ConsolePanel.hpp"
 #include "../UI/panels/SceneOutliner.hpp"
 #include "../UI/panels/PropertiesPanel.hpp"
@@ -175,10 +176,30 @@ void Application::Init(const WindowConfig& config) {
     m_Phase5PhysicsIntegration.Initialize();
     Workshop3D::WorkshopManager::GetInstance().Init();
 
-    // --- Calculate React UI Path ---
-    std::string reactUIPath = config.ThemePath.empty() ? std::string(SZM_REACT_UI_PATH) : config.ThemePath;
+    // --- Locate the desktop UI bundle relative to the installed app ---
+    // An installed or packaged app must not silently serve a developer
+    // checkout, so the compile-time source path is only the last fallback.
+    const WebViewer::UiResolution uiBundle =
+        WebViewer::ResolveUiBundle(config.ThemePath, std::string(SZM_REACT_UI_PATH));
+    WebViewer::SetActiveUiResolution(uiBundle);
+    {
+        const auto identity = WebViewer::BuildIdentityJson();
+        std::cout << "[SZM Forge] Native build " << identity["native"]["git_sha"].get<std::string>()
+                  << (identity["native"]["dirty"].get<bool>() ? " (modified sources)" : "") << "\n";
+        if (uiBundle.distPath.empty()) {
+            std::cerr << "[SZM Forge] UI bundle NOT FOUND. Searched:\n";
+            for (const auto& candidate : uiBundle.searched) std::cerr << "  - " << candidate << "\n";
+        } else {
+            std::cout << "[SZM Forge] UI bundle (" << uiBundle.source << "): " << uiBundle.distPath.string()
+                      << " sha256=" << uiBundle.indexSha256 << "\n";
+        }
+        if (const auto warning = WebViewer::UiIdentityWarning(); !warning.empty()) {
+            std::cerr << "[SZM Forge] WARNING: " << warning << "\n";
+        }
+    }
 
-    WebAPI::APIManager::GetInstance().Initialize(8000, reactUIPath + "/dist");
+    constexpr uint16_t kApiPort = 8000;
+    const bool apiReady = WebAPI::APIManager::GetInstance().Initialize(kApiPort, uiBundle.distPath.string());
     // Plan 5: machine-learning system (ingests ./machine_data + learns patterns).
     // After SimulationEngine::Init() so an ECS Scene exists for generated machines.
     SZM::AI::Machines::MachineLearningSystem::GetInstance().Initialize();
@@ -188,23 +209,31 @@ void Application::Init(const WindowConfig& config) {
 
     // --- New UI (new ui/) — Theme 1 Classic + Theme 2 Modern with 3D visualization ---
 #if defined(SZM_USE_REACT_WEBVIEW)
-    std::cout << "[SZM Forge] Initializing new React UI (new ui/)...\n";
-    WebViewer::ReactUIManager& reactUI = WebViewer::ReactUIManager::GetInstance();
-    
-    if (reactUI.Initialize(reactUIPath)) {
-        if (reactUI.Build()) {
-            std::cout << "[SZM Forge] React UI built successfully\n";
+    const char* uiDev = std::getenv("SZM_UI_DEV");
+    if (!apiReady) {
+        // Never load whatever else owns the port: that is how an older
+        // instance's UI was shown. Explain the failure in the window instead.
+        m_UseWebview = true;
+        m_WebviewUrl = WebViewer::ErrorPageDataUrl(
+            "SZM Forge could not start its local server",
+            "127.0.0.1:" + std::to_string(kApiPort) + " is unavailable. Another SZM Forge window or "
+            "program is probably using it. Close it and start SZM Forge again.");
+        std::cerr << "[SZM Forge] ERROR: embedded server unavailable on port " << kApiPort << "\n";
+    } else if (uiDev && uiDev[0] == '1') {
+        // Development mode: hot-reloading Vite server for the source checkout.
+        std::cout << "[SZM Forge] SZM_UI_DEV=1 — using the Vite dev server for " << SZM_REACT_UI_PATH << "\n";
+        WebViewer::ReactUIManager& reactUI = WebViewer::ReactUIManager::GetInstance();
+        if (reactUI.Initialize(SZM_REACT_UI_PATH) && reactUI.StartDevServer()) {
             m_UseWebview = true;
-            m_WebviewUrl = "http://127.0.0.1:8000/";
+            m_WebviewUrl = reactUI.GetUIURL();
         } else {
-            std::cout << "[SZM Forge] React UI build failed, starting dev server...\n";
-            if (reactUI.StartDevServer()) {
-                m_UseWebview = true;
-                m_WebviewUrl = reactUI.GetUIURL();
-            }
+            std::cerr << "[SZM Forge] Dev server unavailable; using the native workshop UI\n";
         }
     } else {
-        std::cout << "[SZM Forge] React UI initialization failed, using native workshop UI\n";
+        // The embedded server serves the resolved bundle, or a diagnostic page
+        // naming every searched location when no bundle exists.
+        m_UseWebview = true;
+        m_WebviewUrl = "http://127.0.0.1:" + std::to_string(kApiPort) + "/";
     }
 #else
     std::cout << "[SZM Forge] Native 3D workshop UI enabled (ImGui + Workshop3D).\n";

@@ -175,9 +175,12 @@ jobs:
       - name: Package desktop AppImage (optional)
         if: github.event_name != 'workflow_dispatch' || inputs.build_appimage
         run: |
-          mkdir -p AppDir/usr/bin AppDir/usr/share/szm_forge/ui AppDir/usr/share/applications AppDir/usr/share/icons/hicolor/256x256/apps
+          mkdir -p AppDir/usr/bin AppDir/usr/share/szm_forge/ui AppDir/usr/share/szm_forge/data AppDir/usr/share/applications AppDir/usr/share/icons/hicolor/256x256/apps
           cp build-final/SZM_Forge AppDir/usr/bin/SZM_Forge
-          cp -a "new ui/dist/." AppDir/usr/share/szm_forge/ui/
+          # The UI CMake built for this binary (with build-info.json); the
+          # executable resolves ../share/szm_forge/ui relative to usr/bin.
+          cp -a build-final/ui/. AppDir/usr/share/szm_forge/ui/
+          cp -a data/knowledge AppDir/usr/share/szm_forge/data/knowledge
           cp szm-forge.desktop AppDir/usr/share/applications/szm-forge.desktop
           sed -i 's|Exec=.*|Exec=SZM_Forge|g; s|Icon=.*|Icon=szm-forge|g' AppDir/usr/share/applications/szm-forge.desktop
           ICON_SOURCE=""
