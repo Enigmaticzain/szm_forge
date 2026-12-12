@@ -22,6 +22,7 @@ import io
 import json
 import math
 import os
+import tempfile
 import threading
 from collections import OrderedDict
 from pathlib import Path
@@ -43,6 +44,12 @@ from cad_service.documents import (
     RevisionConflict,
     UnsupportedSchema,
 )
+
+try:
+    from .capability import get_capabilities as _get_capabilities
+except ImportError:  # flat context (uvicorn main:app inside cad_service/)
+    from capability import get_capabilities as _get_capabilities  # type: ignore[no-redef]
+
 
 try:
     import manifold3d as _m3d
@@ -531,6 +538,20 @@ def _build_mesh(spec: Spec) -> trimesh.Trimesh:
     raise HTTPException(status_code=400, detail="unknown spec kind")
 
 
+def _compact_kernel_identity() -> dict:
+    caps = _get_capabilities()
+    exact = caps.get("exact_kernel", {})
+    return {
+        "selected_backend": caps.get("selected_backend", KERNEL),
+        "exact_brep_available": bool(caps.get("capabilities", {}).get("exact_brep", False)),
+        "step_capable": bool(caps.get("capabilities", {}).get("step_export", STEP_CAPABLE)),
+        "step_round_trip_qualified": bool(caps.get("capabilities", {}).get("step_round_trip", False)),
+        "cadquery_version": exact.get("cadquery_version"),
+        "ocp_package_version": exact.get("ocp_package_version"),
+        "import_error": exact.get("import_error"),
+    }
+
+
 def _mass_from_mesh(mesh: trimesh.Trimesh, density: Optional[float]) -> dict:
     if mesh is None or len(mesh.faces) == 0 or not mesh.is_watertight:
         raise HTTPException(status_code=422, detail="mesh fallback result is empty or not watertight; mass properties are undefined")
@@ -544,6 +565,8 @@ def _mass_from_mesh(mesh: trimesh.Trimesh, density: Optional[float]) -> dict:
         "kernel": KERNEL,
         "geometry_representation": "triangulated_solid",
         "measurement_method": "mesh_integration",
+        "exact": False,
+        "kernel_identity": _compact_kernel_identity(),
         "units": {"length": "mm", "volume": "mm^3", "area": "mm^2"},
         "fea_mesh": {"status": "not_generated", "valid_for_fea": False, "volume_element_count": 0},
         "mesh_notice": "This triangulation is for surface display/mesh measurement only; it is not a volumetric finite-element mesh.",
@@ -592,6 +615,8 @@ def _mass_from_brep(shape, density: Optional[float]) -> dict:
         "kernel": "opencascade",
         "geometry_representation": "exact_brep",
         "measurement_method": "OpenCascade_GProp",
+        "exact": True,
+        "kernel_identity": _compact_kernel_identity(),
         "units": {"length": "mm", "volume": "mm^3", "area": "mm^2"},
         "volume_mm3": round(volume, 6),
         "surface_area_mm2": round(area, 6),
@@ -625,9 +650,27 @@ def _mass_from_brep(shape, density: Optional[float]) -> dict:
 # Routes
 # ---------------------------------------------------------------------------
 
+def _kernel_identity() -> dict:
+    caps = _get_capabilities()
+    exact = caps.get("exact_kernel", {})
+    return {
+        "name": exact.get("name", "manifold_mesh_fallback"),
+        "selected_backend": caps.get("selected_backend", KERNEL),
+        "representation": caps.get("representation", "triangulated_solid" if KERNEL != "opencascade" else "exact_brep"),
+        "exact_brep_available": bool(caps.get("capabilities", {}).get("exact_brep", False)),
+        "step_capable": bool(caps.get("capabilities", {}).get("step_export", STEP_CAPABLE)),
+        "step_round_trip_qualified": bool(caps.get("capabilities", {}).get("step_round_trip", False)),
+        "cadquery_version": exact.get("cadquery_version"),
+        "ocp_package_version": exact.get("ocp_package_version"),
+        "ocp_runtime_version": exact.get("ocp_runtime_version"),
+        "import_error": exact.get("import_error"),
+    }
+
+
 @app.get("/health")
 @app.get("/cad/health")  # alias so the node proxy's /api/cad/health works
 def health():
+    caps = _get_capabilities()
     return {
         "status": "healthy",
         "service": "SZM_CAD_Kernel",
@@ -636,7 +679,17 @@ def health():
         "step_capable": STEP_CAPABLE,
         "units": "mm",
         "standard_parts": sum(len(v) for v in CATALOG.values()),
+        "kernel_identity": _kernel_identity(),
+        "capabilities": caps.get("capabilities", {}),
+        "representation": caps.get("representation"),
     }
+
+
+@app.get("/cad/capabilities")
+@app.get("/cad/info")
+def capabilities():
+    """Full capability/provenance/probe report for the CAD kernel runtime."""
+    return _get_capabilities()
 
 
 # ---------------------------------------------------------------------------
@@ -977,10 +1030,26 @@ def _mesh_cache_key(req: ExportRequest) -> str:
 @app.post("/cad/export")
 def export_route(req: ExportRequest):
     if req.format == "step" and not STEP_CAPABLE:
+        caps = _get_capabilities()
         raise HTTPException(
             status_code=501,
-            detail="STEP export needs the OpenCascade backend (system libGL). "
-                   "Use stl/obj/ply/glb, or run on a desktop with libGL installed.",
+            detail={
+                "code": "exact_kernel_unavailable",
+                "message": (
+                    "STEP export requires the exact OpenCascade B-Rep kernel (cadquery/OCP). "
+                    "The current runtime is using the mesh-only fallback."
+                ),
+                "requested_format": "step",
+                "kernel": KERNEL,
+                "representation": "triangulated_solid",
+                "step_capable": False,
+                "capabilities": caps.get("capabilities", {}),
+                "native_libraries": caps.get("native_libraries", {}),
+                "hint": (
+                    "Install the pinned runtime from cad_service/requirements.txt and ensure libGL.so.1 is present. "
+                    "Use stl/obj/ply/glb for mesh preview exports in fallback mode."
+                ),
+            },
         )
     cacheable = req.format != "step"
     cache_key = _mesh_cache_key(req) if cacheable else None
@@ -991,17 +1060,27 @@ def export_route(req: ExportRequest):
     else:
         try:
             if STEP_CAPABLE and req.format in ("stl", "step"):
-                # Tessellate the authoritative B-Rep; the cache stores only
+                # Tessellate/export the authoritative B-Rep; the cache stores only
                 # these disposable bytes and never replaces the source shape.
                 wp = _cq_build(req.spec) if cq is not None else None
                 if wp is not None:
-                    buf = io.BytesIO()
                     export_type = "STEP" if req.format == "step" else "STL"
-                    if export_type == "STL":
-                        exporters.export(wp.val(), buf, exportType="STL", tolerance=0.01, angularTolerance=0.1)
-                    else:
-                        exporters.export(wp.val(), buf, exportType="STEP")
-                    data = buf.getvalue()
+                    suffix = ".step" if req.format == "step" else ".stl"
+                    fd, tmp_path = tempfile.mkstemp(prefix="szm-cad-export-", suffix=suffix)
+                    os.close(fd)
+                    try:
+                        if export_type == "STL":
+                            # cadquery>=2.x/OCP 7.9.x exporter expects a filename path.
+                            exporters.export(wp.val(), tmp_path, exportType="STL", tolerance=0.01, angularTolerance=0.1)
+                        else:
+                            exporters.export(wp.val(), tmp_path, exportType="STEP")
+                        with open(tmp_path, "rb") as fh:
+                            data = fh.read()
+                    finally:
+                        try:
+                            os.unlink(tmp_path)
+                        except OSError:
+                            pass
                 else:
                     raise RuntimeError("cadquery build failed")
             else:
@@ -1020,6 +1099,16 @@ def export_route(req: ExportRequest):
     if cacheable:
         headers["X-SZM-Mesh-Cache"] = cache_status
         headers["X-SZM-Mesh-Cache-Limit"] = str(MESH_EXPORT_CACHE.max_bytes)
+    # Representation is explicit: STEP is exact B-Rep; mesh formats are
+    # tessellated exports (from exact B-Rep when kernel is opencascade, or from
+    # the mesh-only fallback when kernel is manifold).
+    headers["X-SZM-Kernel"] = KERNEL
+    if req.format == "step":
+        headers["X-SZM-Geometry-Representation"] = "exact_brep"
+    elif STEP_CAPABLE:
+        headers["X-SZM-Geometry-Representation"] = "tessellated_from_exact_brep"
+    else:
+        headers["X-SZM-Geometry-Representation"] = "triangulated_solid_fallback"
     return Response(content=data, media_type=_MEDIA[req.format], headers=headers)
 
 
