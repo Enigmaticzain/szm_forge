@@ -261,7 +261,8 @@ export interface MaterialDto {
   poissonsRatio?: number;
   yieldStrength_MPa: number;
   ultimateStrength_MPa?: number;
-  density_kg_m3: number;
+  density_kg_m3: number | null;
+  provenance?: { source: string | null; registerRevision: string; sourceRevision: string | null; temperatureRangeC: null; rights: string };
   thermalExpansion_1_K?: number;
   thermalConductivity_W_mK?: number;
 }

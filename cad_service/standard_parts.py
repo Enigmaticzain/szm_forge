@@ -1631,3 +1631,36 @@ SOURCES = [
     "HTD/T/AT/XL/L/H belt courses", "EN 10034 (IPE)", "EN 10056 (HEA/HEB/UPN/L)",
     "EN 10219/10210/10220 (RHS/SHS/CHS)", "ISO 2904 (trapezoidal lead screws)",
 ]
+
+def m8_trace_records():
+    """Trace existing nominal geometry values, not certified standard limits."""
+    base = "https://github.com/Enigmaticzain/szm_forge/blob/01ec4673050d1b47bb5f8c9ba3a04b2523cbda41/cad_service/standard_parts.py"
+    source = {"url": base, "revision": "01ec4673050d1b47bb5f8c9ba3a04b2523cbda41",
+              "attribution": "SZM Forge existing standard_parts tables", "rights": "unknown; review required",
+              "upstream_revision": None}
+    def record(value):
+        return {"nominal": value, "unit": "mm", "limits": None, "measured": None,
+                "derived": None, "source": source}
+    def part(standard, fields):
+        return {"designation": "M8", "standard_reference": standard, "property_class": None,
+                "grade": None, "temperature_range_C": None,
+                "parameters": {name: record(value) for name, value in fields.items()}}
+    fixture_source = {"url": "https://github.com/Enigmaticzain/szm_forge/blob/348d560d3f4a54a01407f6afa309eeafca1a8ba9/agent_plans/75-day-plan/assignments/002-build-a-metrology-fixture-other-agents-can-run.md",
+                      "revision": "348d560d3f4a54a01407f6afa309eeafca1a8ba9",
+                      "attribution": "Assignment 002 design input", "rights": "unknown; review required", "upstream_revision": None}
+    def fixture_record(value):
+        return {**record(value), "source": fixture_source}
+    return {
+        "fixture_plate": {"designation": "M8 fixture plate", "standard_reference": None,
+                          "property_class": None, "grade": None, "temperature_range_C": None,
+                          "parameters": {name: fixture_record(value) for name, value in
+                                         {"length": 100, "width": 60, "thickness": 6, "hole_diameter": 9}.items()}},
+        "hex_bolt": part("ISO 4017 / DIN 933 (edition unverified)",
+                         {"diameter": 8.0, "pitch": METRIC_PITCH["M8"],
+                          "head_across_flats": HEX_BOLT_HEAD["M8"][0], "head_height": HEX_BOLT_HEAD["M8"][1]}),
+        "hex_nut": part("ISO 4032 / DIN 934 (typical, edition unverified)",
+                        {"diameter": 8.0, "pitch": METRIC_PITCH["M8"],
+                         "across_flats": HEX_NUT["M8"][0], "height": HEX_NUT["M8"][1]}),
+        "washer": part("DIN 125A (edition unverified)",
+                       dict(zip(("bore", "outside_diameter", "thickness"), WASHER_125A["M8"]))),
+    }
