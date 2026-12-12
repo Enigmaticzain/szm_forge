@@ -35,6 +35,14 @@ import { WorkspaceLayout } from './components/WorkspaceLayout';
 import { useBackend } from './store/BackendContext';
 import { useProject } from './store/ProjectContext';
 import { MAX_PROJECT_FILE_BYTES } from './offline/projectPersistence';
+import {
+  prepareDxfSketchImport,
+  sketchImportPayloadFrom,
+  unitLabel,
+  DXF_UNIT_CHOICES,
+  type DxfUnitPrompt,
+} from './offline/dxfSketchImport';
+import type { DxfUnitLabel } from './offline/dxfImport';
 import { useTooltips } from './store/TooltipContext';
 import { tooltips } from './data/tooltips';
 import { useAuth } from './store/AuthContext';
@@ -77,6 +85,11 @@ const ModernApp: React.FC = () => {
   const projectInputRef = useRef<HTMLInputElement>(null);
   const importDialogRef = useRef<HTMLDialogElement>(null);
   const [projectFileError, setProjectFileError] = useState<string | null>(null);
+  /** A DXF whose header declares no usable unit: chosen unit is required before geometry exists. */
+  const [dxfUnitPrompt, setDxfUnitPrompt] = useState<
+    { prompt: DxfUnitPrompt; bytes: Uint8Array } | null
+  >(null);
+  const [dxfUnitChoice, setDxfUnitChoice] = useState<DxfUnitLabel>('mm');
   const [readingProjectFile, setReadingProjectFile] = useState(false);
   const [projectViewVersion, setProjectViewVersion] = useState(0);
   const solverPending = useRef(false);
@@ -179,6 +192,7 @@ const ModernApp: React.FC = () => {
   }, [storeShowToast]);
 
   const handleImportFile = useCallback((file: File | null) => {
+    setDxfUnitPrompt(null);
     if (!file) return;
     const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
     if (!['step', 'stp', 'stl', 'dxf'].includes(ext)) {
@@ -187,6 +201,46 @@ const ModernApp: React.FC = () => {
     }
     setImportFile(file);
   }, [store]);
+
+  /**
+   * Hand a parsed DXF to the sketch workspace in real millimetres. `units`
+   * resolves a drawing whose header declares no usable unit; without it the
+   * import halts at a unit prompt instead of guessing.
+   */
+  const applyDxfImport = useCallback((bytes: Uint8Array, fileName: string, units?: DxfUnitLabel) => {
+    const prepared = prepareDxfSketchImport(bytes, fileName, { units });
+    if (prepared.status === 'error') {
+      store.showToast(`Import failed: ${prepared.message}`);
+      addEvent('import', `DXF import failed: ${fileName}`, 'critical');
+      return;
+    }
+    if (prepared.status === 'needs-unit') {
+      setDxfUnitChoice(prepared.prompt.suggested);
+      setDxfUnitPrompt({ prompt: prepared.prompt, bytes });
+      store.showToast(`${fileName}: the drawing declares no units — choose the unit to continue.`);
+      addEvent('import', `DXF waiting for a unit decision: ${fileName}`, 'warning');
+      return;
+    }
+
+    const payload = sketchImportPayloadFrom(prepared);
+    enqueueSketchImport(payload);
+    setDxfUnitPrompt(null);
+    store.setWorkspace('geometry');
+    setForceSketchMode(true);
+    store.showToast(
+      `DXF imported into SKETCH at ${prepared.extents.width.toFixed(1)} × ${prepared.extents.height.toFixed(1)} mm` +
+      ` (${prepared.unitNote})` +
+      (prepared.warnings.length ? ` — ${prepared.warnings.join('; ')}` : ''),
+    );
+    addEvent(
+      'import',
+      `DXF → Sketch: ${fileName} — ${payload.segments.length} segments, ${prepared.unitNote}` +
+      (prepared.warnings.length ? ', warnings emitted' : ''),
+      prepared.warnings.length ? 'warning' : 'success',
+    );
+    store.setImportDialogOpen(false);
+    setImportFile(null);
+  }, [addEvent, enqueueSketchImport, store]);
 
   const addImportedToScene = useCallback(async () => {
     if (cadImportPending.current || projectReadPending.current) return;
@@ -264,25 +318,11 @@ const ModernApp: React.FC = () => {
         );
       } else {
         // DXF: genuine 2D profile import into the Sketch workspace — parsed
-        // client-side (offline-first), converted to real editable segments.
+        // client-side (offline-first) at the drawing's physical size. If the
+        // file declares no usable unit we stop and ask before creating any
+        // geometry (assignment 006, acceptance check 2).
         const bytes = new Uint8Array(await importFile.arrayBuffer());
-        const { parseDxfBytes, profileToSketchSegments } = await import('./offline/dxfImport');
-        const parsed = parseDxfBytes(bytes, importFile.name);
-        const segments = profileToSketchSegments(parsed.profiles[0], 360, 240);
-        enqueueSketchImport({ name: importFile.name, segments, warnings: parsed.warnings });
-        store.setWorkspace('geometry');
-        setForceSketchMode(true);
-        store.showToast(
-          `DXF imported into SKETCH: ${segments.length} segments (${parsed.units})` +
-          (parsed.warnings.length ? ` — ${parsed.warnings.join('; ')}` : ''),
-        );
-        addEvent(
-          'import',
-          `DXF → Sketch: ${name} — ${segments.length} segments${parsed.warnings.length ? ', warnings emitted' : ''}`,
-          parsed.warnings.length ? 'warning' : 'success',
-        );
-        store.setImportDialogOpen(false);
-        setImportFile(null);
+        applyDxfImport(bytes, importFile.name, undefined /* ask when units are unknown */);
         return;
       }
       store.setWorkspace('geometry');
@@ -298,7 +338,7 @@ const ModernApp: React.FC = () => {
     } finally {
       cadImportPending.current = false;
     }
-  }, [importFile, setBodyParts, store]);
+  }, [applyDxfImport, importFile, setBodyParts, store]);
 
   const partStress = Object.fromEntries(parts.map(p => [p.name, p.stressRatio]));
   const hasModel = (project?.hasFurniture && parts.length > 0) || members.length > 0 || bodyParts.length > 0;
@@ -702,8 +742,60 @@ const ModernApp: React.FC = () => {
                 {projectFileError && <p role="alert" className="text-forge-red text-xs">{projectFileError}</p>}
               </div>
               <p className="text-forge-text-dim font-sans text-xs">
-                Import STEP or STL into the active scene. STEP solids are triangulated by the embedded OpenCascade kernel (mm → m); STL loads mesh geometry. DXF (2D profiles) is not yet supported — no placeholder will be created.
+                Import STEP or STL into the active scene. STEP solids are triangulated by the embedded OpenCascade kernel (mm → m); STL loads mesh geometry. DXF 2D profiles open in the Sketch workspace at their physical size in millimetres.
               </p>
+              {dxfUnitPrompt && (
+                <div
+                  role="group"
+                  aria-label="DXF drawing units"
+                  data-testid="dxf-unit-prompt"
+                  className="rounded-xl border border-forge-amber/50 bg-forge-amber/10 p-3 flex flex-col gap-2"
+                >
+                  <p className="text-forge-amber text-xs font-mono" role="alert">
+                    {dxfUnitPrompt.prompt.question}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {DXF_UNIT_CHOICES.map(unit => (
+                      <button
+                        key={unit}
+                        type="button"
+                        aria-pressed={dxfUnitChoice === unit}
+                        onClick={() => setDxfUnitChoice(unit)}
+                        className={`px-3 py-1.5 rounded border text-[10px] font-mono ${
+                          dxfUnitChoice === unit
+                            ? 'bg-forge-amber/30 text-forge-amber border-forge-amber/60'
+                            : 'bg-forge-surface/40 text-forge-text-muted border-forge-border/50'
+                        }`}
+                      >
+                        {unitLabel(unit)}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      className="px-3 py-1.5 rounded bg-forge-accent/20 text-forge-accent border border-forge-accent/40 text-[10px] font-bold font-mono"
+                      onClick={() => {
+                        const pending = dxfUnitPrompt;
+                        if (!pending) return;
+                        applyDxfImport(pending.bytes, pending.prompt.fileName, dxfUnitChoice);
+                      }}
+                    >
+                      IMPORT AS {unitLabel(dxfUnitChoice).toUpperCase()}
+                    </button>
+                    <button
+                      type="button"
+                      className="px-3 py-1.5 rounded border border-forge-border/50 text-forge-text-muted text-[10px] font-mono"
+                      onClick={() => {
+                        setDxfUnitPrompt(null);
+                        store.showToast('DXF import cancelled — no geometry was created.');
+                      }}
+                    >
+                      CANCEL IMPORT
+                    </button>
+                  </div>
+                </div>
+              )}
               <input
                 ref={importInputRef}
                 type="file"
