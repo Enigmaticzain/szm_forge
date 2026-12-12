@@ -112,7 +112,9 @@ class CadServiceContractTests(unittest.TestCase):
         self.assertEqual(created.status_code, 201, created.text)
         doc = created.json()
         self.assertEqual(doc["revision"], 1)
-        self.assertEqual(doc["schema_version"], 1)
+        # Schema 2 adds the derived measurement stamp and the write audit.
+        self.assertEqual(doc["schema_version"], DocumentStore.SCHEMA_VERSION)
+        self.assertEqual(doc["derived_results"]["state"], "not_measured")
 
         # New store instance models a service restart; the saved editable spec
         # and material parameters must reconstruct from disk.
@@ -155,8 +157,9 @@ class CadServiceContractTests(unittest.TestCase):
         }), encoding="utf-8")
         migrated = self.client.get(f"/cad/documents/{old_id}")
         self.assertEqual(migrated.status_code, 200, migrated.text)
-        self.assertEqual(migrated.json()["schema_version"], 1)
+        self.assertEqual(migrated.json()["schema_version"], DocumentStore.SCHEMA_VERSION)
         self.assertEqual(migrated.json()["derived_mesh"]["state"], "invalidated_by_schema_migration")
+        self.assertEqual(migrated.json()["derived_results"]["state"], "invalidated_by_schema_migration")
         self.assertEqual(self.client.get("/cad/documents/not-a-uuid").status_code, 404)
 
     def test_step_export_does_not_fabricate_a_mesh_as_step(self):
