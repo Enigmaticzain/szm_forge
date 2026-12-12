@@ -8,6 +8,10 @@ runs a separate mesh-only manifold3d/trimesh fallback. That fallback does not
 create editable B-Reps and never enables STEP export. Render meshes are never
 reported as volumetric finite-element meshes.
 
+Assembly bounds are measured in the assembly world frame: every placed
+occurrence is transformed before its extents are read (see cad_service/bounds.py
+and docs/validation/plan03/ASSEMBLY_WORLD_BOUNDS.md).
+
 Lengths are millimetres; density is kg/m^3. CadQuery is Apache-2.0 and the
 OCCT distribution has additional upstream licensing notices; deployers must
 ship the exact notices for their chosen OCP wheel and OCCT libraries.
@@ -43,6 +47,7 @@ from cad_service.documents import (
     RevisionConflict,
     UnsupportedSchema,
 )
+from cad_service import bounds as _bounds
 
 try:
     import manifold3d as _m3d
@@ -254,13 +259,12 @@ AssemblySpec.model_rebuild()
 
 
 def _item_placement(it: "AssemblyItem"):
-    """World transform for an assembly item: translate ∘ Rz ∘ Ry ∘ Rx (deg)."""
-    return (
-        trimesh.transformations.translation_matrix([float(it.x), float(it.y), float(it.z)])
-        @ trimesh.transformations.rotation_matrix(math.radians(it.rz), [0, 0, 1])
-        @ trimesh.transformations.rotation_matrix(math.radians(it.ry), [0, 1, 0])
-        @ trimesh.transformations.rotation_matrix(math.radians(it.rx), [1, 0, 0])
-    )
+    """World transform for an assembly item: translate ∘ Rz ∘ Ry ∘ Rx (deg).
+
+    Delegates to :mod:`cad_service.bounds` so assembly bounds, centre of mass
+    and clash detection share one placement convention.
+    """
+    return _bounds.placement_matrix(it.x, it.y, it.z, it.rx, it.ry, it.rz)
 
 
 _MAX_EXPANDED_ITEMS = 256
@@ -291,12 +295,81 @@ def _expand_items(spec: "AssemblySpec") -> List["AssemblyItem"]:
                 copy.y = it.y + k * pat.dy
                 copy.z = it.z + k * pat.dz
             copy.label = f"{base_label} #{k + 1}"
+            # record the pattern slot so reports can name the occurrence
+            copy._pattern_index = {  # type: ignore[attr-defined]
+                "index": k, "count": pat.count, "mode": pat.mode,
+            }
             out.append(copy)
             if len(out) > _MAX_EXPANDED_ITEMS:
                 raise HTTPException(
                     422, f"assembly expands to more than {_MAX_EXPANDED_ITEMS} placed items"
                 )
     return out
+
+
+def _occurrence_placement(it: "AssemblyItem") -> dict:
+    """Declared placement of one expanded occurrence, in the world frame.
+
+    Distinct from the *measured* world bounds: this is the authored transform.
+    """
+    pat = getattr(it, "_pattern_index", None) or {}
+    return {
+        "x": float(it.x),
+        "y": float(it.y),
+        "z": float(it.z),
+        "rx": float(it.rx),
+        "ry": float(it.ry),
+        "rz": float(it.rz),
+        "pattern_index": pat.get("index"),
+    }
+
+
+#: Above this many transformed vertices the exact vertex scan falls back to
+#: the transformed local box. The transformed box always contains the
+#: transformed geometry, so the fallback is a conservative upper bound and
+#: never under-reports an envelope.
+_MAX_BOUNDS_VERTICES = int(os.environ.get("SZM_CAD_BOUNDS_MAX_VERTICES", 2_000_000))
+
+
+def _measure_occurrences(
+    spec: "AssemblySpec", include_vertices: bool = True
+) -> List[dict]:
+    """Measure every expanded occurrence in the assembly world frame.
+
+    For each placed copy the local mesh is built once, its local bounds are
+    recorded *untransformed*, and its world bounds are measured from the
+    vertices after the placement transform. Nothing is measured from the
+    untransformed local box, which is what ignored rotation and translation.
+    """
+    measured: List[dict] = []
+    vertex_budget = _MAX_BOUNDS_VERTICES
+    for it in _expand_items(spec):
+        try:
+            mesh = _build_mesh(it.spec)
+        except HTTPException:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            raise HTTPException(422, f"item ({it.label or 'unlabelled'}) failed: {exc}") from exc
+        tf = _item_placement(it)
+        local_lo, local_hi = (np.asarray(v, dtype=float) for v in mesh.bounds)
+        vertex_count = int(len(mesh.vertices))
+        use_vertices = include_vertices and vertex_count > 0 and vertex_count <= vertex_budget
+        if use_vertices:
+            world_lo, world_hi = _bounds.aabb_of_transformed_points(mesh.vertices, tf)
+            vertex_budget -= vertex_count
+            method = "transformed_vertices"
+        else:
+            world_lo, world_hi = _bounds.aabb_of_transformed_box(local_lo, local_hi, tf)
+            method = "transformed_local_boxes"
+        measured.append({
+            "item": it,
+            "mesh": mesh,
+            "transform": tf,
+            "local_bounds": (local_lo, local_hi),
+            "world_bounds": (world_lo, world_hi),
+            "measurement": method,
+        })
+    return measured
 
 
 class MassPropertiesRequest(BaseModel):
@@ -318,6 +391,17 @@ class AssemblyReportRequest(BaseModel):
     item_densities: List["_ItemDensity"] = Field(
         default_factory=list,
         description="per-item density overrides, matched by index or label",
+    )
+
+
+class AssemblyBoundsRequest(BaseModel):
+    """Measure the world-frame envelope of an assembly and each occurrence."""
+
+    spec: AssemblySpec
+    include_vertices: bool = Field(
+        default=True,
+        description="transform mesh vertices for the exact envelope (skipped when false: "
+                    "falls back to transformed local boxes)",
     )
 
 
@@ -711,24 +795,24 @@ def assembly_report(req: AssemblyReportRequest):
     total_volume = 0.0
     total_mass = 0.0
     com_acc = np.zeros(3)
-    bbox_lo = np.full(3, np.inf)
-    bbox_hi = np.full(3, -np.inf)
+    world_boxes: List[Any] = []
     bom: Dict[str, dict] = {}
     try:
-        expanded = _expand_items(req.spec)
+        measured = _measure_occurrences(req.spec)
     except HTTPException:
         raise
-    for idx, it in enumerate(expanded):
-        try:
-            mesh = _build_mesh(it.spec)
-        except HTTPException:
-            raise
-        except Exception as exc:  # noqa: BLE001
-            raise HTTPException(422, f"item {idx} ({it.label or 'unlabelled'}) failed: {exc}") from exc
+    for idx, occ in enumerate(measured):
+        it = occ["item"]
+        mesh = occ["mesh"]
+        world_lo, world_hi = occ["world_bounds"]
+        local_lo, local_hi = occ["local_bounds"]
+        world_boxes.append((world_lo, world_hi))
+        tf = occ["transform"]
+        # free bodies translate and rotate: volume is invariant under the
+        # (rigid) placement, so it is measured on the local mesh once.
         mp = mesh.mass_properties
         vol = float(mp["volume"])
         com_local = np.asarray(mp["center_mass"], dtype=float)
-        tf = _item_placement(it)
         com = (tf[:3, :3] @ com_local) + tf[:3, 3]
         item_density = by_label.get(it.label, by_index.get(idx, density))
         mass = vol * 1e-9 * item_density if item_density else None
@@ -736,9 +820,6 @@ def assembly_report(req: AssemblyReportRequest):
         if mass:
             total_mass += mass
             com_acc += mass * com
-        lo, hi = mesh.bounds
-        bbox_lo = np.minimum(bbox_lo, lo)
-        bbox_hi = np.maximum(bbox_hi, hi)
         items_out.append({
             "index": idx,
             "label": it.label or f"item-{idx}",
@@ -746,7 +827,16 @@ def assembly_report(req: AssemblyReportRequest):
             "density_kg_m3": item_density,
             "mass_kg": round(mass, 4) if mass else None,
             "center_of_mass_mm": [round(float(c), 2) for c in com],
-            "bbox_size_mm": [round(float(hi[i] - lo[i]), 2) for i in range(3)],
+            # world-frame envelope of this placed occurrence
+            "world_bounds": _bounds.envelope((world_lo, world_hi)),
+            "bbox_size_mm": [round(float(world_hi[i] - world_lo[i]), 2) for i in range(3)],
+            # authored, untransformed size of the source geometry
+            "local_bounds": {
+                "size_mm": [round(float(local_hi[i] - local_lo[i]), 4) for i in range(3)],
+            },
+            "local_size_mm": [round(float(local_hi[i] - local_lo[i]), 4) for i in range(3)],
+            "placement": _occurrence_placement(it),
+            "pattern_index": _occurrence_placement(it)["pattern_index"],
             "triangles": int(len(mesh.faces)),
         })
         # grouped BOM: identical specs collapse to one row with a quantity
@@ -768,16 +858,19 @@ def assembly_report(req: AssemblyReportRequest):
             row["quantity"] += 1
             if mass is not None and row["unit_mass_kg"] is not None:
                 row["total_mass_kg"] = round(row["unit_mass_kg"] * row["quantity"], 4)
+    system_env = _bounds.envelope(_bounds.merge_boxes(world_boxes)) if world_boxes else None
     return {
         "status": "success",
+        "frame": dict(_bounds.WORLD_FRAME),
         "density_kg_m3": req.density_kg_m3,  # None = default (steel) applied
         "items": items_out,
         "bom": sorted(bom.values(), key=lambda r: -(r["total_mass_kg"] or 0)),
         "system": {
             "center_of_mass_mm": [round(float(c), 2) for c in (com_acc / total_mass)] if total_mass else None,
-            "bbox_min_mm": [round(float(v), 2) for v in bbox_lo] if total_volume else None,
-            "bbox_max_mm": [round(float(v), 2) for v in bbox_hi] if total_volume else None,
-            "bbox_size_mm": [round(float(bbox_hi[i] - bbox_lo[i]), 2) for i in range(3)] if total_volume else None,
+            "bounds": system_env,
+            "bbox_min_mm": system_env["min_mm"] if system_env else None,
+            "bbox_max_mm": system_env["max_mm"] if system_env else None,
+            "bbox_size_mm": system_env["size_mm"] if system_env else None,
         },
         "total": {
             "count": len(items_out),
@@ -785,6 +878,56 @@ def assembly_report(req: AssemblyReportRequest):
             "mass_kg": round(total_mass, 4) if total_mass else None,
             "note": "volumes summed without overlap correction — run /cad/assembly-clash for the full pairwise matrix",
         },
+        "bounds_note": (
+            "system.bounds is the envelope of every placed occurrence measured from its "
+            "transformed vertices in the declared frame; local_size_mm on each item keeps "
+            "the authored size of the source geometry"
+        ),
+    }
+
+
+@app.post("/cad/assembly-bounds")
+def assembly_bounds(req: AssemblyBoundsRequest):
+    """World-frame envelope of an assembly and of each placed occurrence.
+
+    The same measurement the assembly report uses, exposed on its own so a
+    reviewer or the workbench can ask for bounds without mass properties.
+    """
+    try:
+        measured = _measure_occurrences(req.spec, include_vertices=req.include_vertices)
+    except HTTPException:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(422, f"bounds measurement failed: {type(exc).__name__}: {exc}") from exc
+    items = []
+    boxes = []
+    for idx, occ in enumerate(measured):
+        it = occ["item"]
+        world_lo, world_hi = occ["world_bounds"]
+        local_lo, local_hi = occ["local_bounds"]
+        boxes.append((world_lo, world_hi))
+        pat = _occurrence_placement(it)
+        items.append({
+            "index": idx,
+            "label": it.label or f"item-{idx}",
+            "placement": pat,
+            "pattern_index": pat.get("pattern_index"),
+            "world_bounds": _bounds.envelope((world_lo, world_hi)),
+            "local_size_mm": [round(float(local_hi[i] - local_lo[i]), 4) for i in range(3)],
+            "measurement": occ["measurement"],
+            "triangles": int(len(occ["mesh"].faces)),
+        })
+    return {
+        "status": "success",
+        "frame": dict(_bounds.WORLD_FRAME),
+        "measurement": (
+            "transformed_vertices"
+            if items and all(i["measurement"] == "transformed_vertices" for i in items)
+            else ("transformed_local_boxes" if not req.include_vertices
+                  else "mixed_or_transformed_local_boxes")
+        ),
+        "items": items,
+        "system": {"bounds": _bounds.envelope(_bounds.merge_boxes(boxes)) if boxes else None},
     }
 
 

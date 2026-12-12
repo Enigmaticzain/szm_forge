@@ -472,6 +472,14 @@ if(BUILD_TESTING)
         add_test(NAME test_simulation_tet4_job COMMAND test_simulation_tet4_job)
     endif()
 
+    # ── Plan 03 / assignment 018: world-frame assembly bounds ─────────────
+    # Header-only measurement (Geometry/AABB + Assembly/WorldBounds.hpp), so it
+    # builds without Eigen, Eigen3::Eigen or any external solver.
+    add_executable(test_assembly_world_bounds tests/test_assembly_world_bounds.cpp)
+    target_include_directories(test_assembly_world_bounds PRIVATE ${CMAKE_SOURCE_DIR}/src)
+    target_compile_features(test_assembly_world_bounds PRIVATE cxx_std_20)
+    add_test(NAME test_assembly_world_bounds COMMAND test_assembly_world_bounds)
+
     add_executable(simulation_test tests/simulation_test.cpp)
     target_include_directories(simulation_test PRIVATE ${CMAKE_SOURCE_DIR}/src)
     target_link_libraries(simulation_test PRIVATE SZM_Simulation_Module)
