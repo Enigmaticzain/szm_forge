@@ -53,7 +53,6 @@ from cad_service.documents import (
 )
 from cad_service import bounds as _bounds
 from cad_service.assembly_report import build_assembly_report
-from cad_service.assembly_report import build_assembly_report
 
 try:
     from .capability import get_capabilities as _get_capabilities
