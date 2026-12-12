@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
-import { getMaterialById } from '../offline/materials';
+import { getAllMaterials, getMaterialById } from '../offline/materials';
 import { materialCatalog } from '../workshop/structuralAssembly';
 import {
   conflictBanner,
@@ -97,7 +97,10 @@ interface ReportItem {
   pattern_index?: number | null;
 }
 interface BomRow {
+  row_id: string; geometry_revision: string;
   label: string; spec_kind: string; quantity: number;
+  material_id: string | null; material_grade: string | null; density_kg_m3: number | null;
+  density_status?: string; item_indices: number[]; item_labels: string[];
   unit_volume_mm3: number; unit_mass_kg: number | null; total_mass_kg: number | null;
 }
 interface BomResult {
@@ -107,10 +110,20 @@ interface BomResult {
   bom: BomRow[];
   system: {
     center_of_mass_mm: number[] | null;
+    inertia_kg_m2?: number[][] | null;
+    bbox_min_mm?: number[] | null;
+    bbox_max_mm?: number[] | null;
     bbox_size_mm: number[] | null;
     bounds?: WorldEnvelope | null;
   };
-  total: { count: number; mass_kg: number | null; volume_mm3: number };
+  total: {
+    count: number;
+    mass_kg: number | null;
+    known_mass_kg?: number;
+    volume_mm3: number;
+    mass_complete?: boolean;
+    unknown_density_item_indices?: number[];
+  };
 }
 
 function fmtMm(values: number[] | null | undefined, digits = 1): string {
@@ -490,6 +503,11 @@ export default function CadWorkbench() {
     if (['box', 'cylinder', 'sphere', 'tube', 'sketch', 'boolean', 'revolve', 'library'].includes(saved.kind)) {
       setKind(saved.kind as Kind);
     }
+    if (saved.kind === 'assembly') {
+      setKind('library');
+      setLibSpec(saved);
+      setAsmBom(null);
+    }
     if (saved.kind === 'box') setDims(d => ({ ...d, length: saved.length, width: saved.width, height: saved.height }));
     if (saved.kind === 'cylinder') setDims(d => ({ ...d, radius: saved.radius, height: saved.height }));
     if (saved.kind === 'sphere') setDims(d => ({ ...d, radius: saved.radius }));
@@ -593,6 +611,17 @@ export default function CadWorkbench() {
       const data = await response.json().catch(() => null);
       if (!response.ok) throw parseCadError(response.status, data, `document reapply HTTP ${response.status}`);
       applyDocumentToEditor(data);
+      if (data.spec.kind === 'extrusion' && data.spec.suppressed) {
+        const current = threeRef.current;
+        if (current?.current) { current.scene.remove(current.current); current.current = null; }
+        setProps(null);
+      } else {
+        await build(
+          data.spec,
+          { id: data.id, revision: data.revision },
+          data.density_kg_m3 ?? getMaterialById(data.material_id || DEFAULT_MATERIAL)?.density_kg_m3,
+        );
+      }
       const audit = Array.isArray(data.write_audit) ? data.write_audit[data.write_audit.length - 1] : null;
       setDocumentMessage(
         `Reapplied over revision ${audit?.superseded_revision ?? '?'} → revision ${data.revision}; the discarded revision is recorded in the write audit`
@@ -746,6 +775,7 @@ export default function CadWorkbench() {
       const { route, part } = presetRoute(pre);
       if (route === 'assembly') {
         setLibSpec(pre.spec);
+        setLoadedSpec(null);
         setLibComputed(null);
       } else {
         const j = await postStandardPart(String(part), pre.spec as Record<string, unknown>);
@@ -1971,6 +2001,37 @@ export default function CadWorkbench() {
               />
             </div>
 
+            <div className="mb-2 space-y-1">
+              <div className="text-[10px] text-slate-400">Material per item (patterns share their source material)</div>
+              {((libSpec?.items as Record<string, unknown>[]) ?? []).map((item, index) => (
+                <label key={index} className="flex items-center gap-2 text-[10px] text-slate-300">
+                  <span className="min-w-0 flex-1 truncate">{String(item.label || `item-${index}`)}</span>
+                  <select aria-label={`Material for ${String(item.label || `item-${index}`)}`}
+                    value={String(item.material_id ?? '')}
+                    onChange={e => {
+                      const id = e.target.value;
+                      const material = getMaterialById(id);
+                      const items = ((libSpec?.items as Record<string, unknown>[]) ?? []).map((entry, i) => {
+                        if (i !== index) return entry;
+                        if (!id) {
+                          const { material_id: _id, material_grade: _grade, density_kg_m3: _density, ...rest } = entry;
+                          return rest;
+                        }
+                        return { ...entry, material_id: id, density_kg_m3: material?.density_kg_m3 ?? null };
+                      });
+                      const updated = { ...libSpec, items };
+                      setLibSpec(updated);
+                      if (loadedSpec?.kind === 'assembly') setLoadedSpec(updated);
+                      setAsmBom(null);
+                    }} className="max-w-[55%] rounded border border-white/10 bg-slate-900 px-1 py-0.5">
+                    <option value="">Default density</option>
+                    <option value="unknown">Unknown density</option>
+                    {getAllMaterials().map(m => <option key={m.id} value={m.id}>{m.name} · {m.density_kg_m3} kg/m³</option>)}
+                  </select>
+                </label>
+              ))}
+            </div>
+
             {asmErr && <div className="mb-1.5 text-[10px] text-rose-400">{asmErr}</div>}
 
             {asmClash && (
@@ -2009,8 +2070,9 @@ export default function CadWorkbench() {
               <div className="rounded border border-white/10 bg-black/30 p-2 text-[10px]">
                 <div className="mb-1 font-semibold text-slate-200">
                   Bill of materials · {asmBom.total.count} items ·{' '}
-                  {asmBom.total.mass_kg != null ? `${asmBom.total.mass_kg.toFixed(3)} kg` : 'mass —'}
+                  {asmBom.total.mass_kg != null ? `${asmBom.total.mass_kg.toFixed(6)} kg` : 'mass unavailable (unknown density)'}
                 </div>
+                {!asmBom.total.mass_complete && <div className="text-amber-300">Unknown density: item indices {asmBom.total.unknown_density_item_indices.join(', ')}</div>}
                 <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-2 gap-y-0.5">
                   <span className="text-slate-500">item</span>
                   <span className="text-right text-slate-500">qty</span>
@@ -2018,7 +2080,7 @@ export default function CadWorkbench() {
                   <span className="text-right text-slate-500">total kg</span>
                   {asmBom.bom.map((r, ix) => (
                     <div key={`b${ix}`} className="contents">
-                      <span className="truncate text-slate-300" title={`${r.label} (${r.spec_kind})`}>{r.label}</span>
+                      <span className="truncate text-slate-300" title={`${r.label} (${r.spec_kind})`}>{r.label} · {r.material_id ?? `${r.density_kg_m3 ?? 'unknown'} kg/m³`}</span>
                       <span className="text-right font-mono text-slate-300">{r.quantity}</span>
                       <span className="text-right font-mono text-slate-300">{r.unit_mass_kg != null ? r.unit_mass_kg.toFixed(4) : '—'}</span>
                       <span className="text-right font-mono text-slate-300">{r.total_mass_kg != null ? r.total_mass_kg.toFixed(4) : '—'}</span>

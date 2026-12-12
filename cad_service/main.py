@@ -52,6 +52,8 @@ from cad_service.documents import (
     UnsupportedSchema,
 )
 from cad_service import bounds as _bounds
+from cad_service.assembly_report import build_assembly_report
+from cad_service.assembly_report import build_assembly_report
 
 try:
     from .capability import get_capabilities as _get_capabilities
@@ -275,6 +277,9 @@ class AssemblyItem(BaseModel):
     ry: float = 0.0
     rz: float = 0.0
     pattern: Optional[ItemPattern] = None
+    material_id: Optional[str] = None
+    material_grade: Optional[str] = None
+    density_kg_m3: Optional[PositiveDensity] = None
 
 
 class AssemblySpec(BaseModel):
@@ -311,7 +316,7 @@ def _item_placement(it: "AssemblyItem"):
     return _bounds.placement_matrix(it.x, it.y, it.z, it.rx, it.ry, it.rz)
 
 
-_MAX_EXPANDED_ITEMS = 256
+_MAX_EXPANDED_ITEMS = 1024
 
 
 def _expand_items(spec: "AssemblySpec") -> List["AssemblyItem"]:
@@ -325,6 +330,8 @@ def _expand_items(spec: "AssemblySpec") -> List["AssemblyItem"]:
         pat = it.pattern
         if pat is None:
             out.append(it)
+            if len(out) > _MAX_EXPANDED_ITEMS:
+                raise HTTPException(422, f"assembly expands to more than {_MAX_EXPANDED_ITEMS} placed items")
             continue
         base_label = it.label or "item"
         for k in range(pat.count):
@@ -387,9 +394,14 @@ def _measure_occurrences(
     """
     measured: List[dict] = []
     vertex_budget = _MAX_BOUNDS_VERTICES
+    mesh_cache: dict[str, trimesh.Trimesh] = {}
     for it in _expand_items(spec):
+        geometry = json.dumps(it.spec.model_dump(mode="json"), sort_keys=True, separators=(",", ":"), allow_nan=False)
+        geometry_revision = hashlib.sha256(geometry.encode("utf-8")).hexdigest()
         try:
-            mesh = _build_mesh(it.spec)
+            if geometry_revision not in mesh_cache:
+                mesh_cache[geometry_revision] = _build_mesh(it.spec)
+            mesh = mesh_cache[geometry_revision]
         except HTTPException:
             raise
         except Exception as exc:  # noqa: BLE001
@@ -454,7 +466,9 @@ class _ItemDensity(BaseModel):
 
     label: Optional[str] = None
     index: Optional[int] = None
-    density_kg_m3: float = Field(gt=0, le=25000)
+    density_kg_m3: Optional[Annotated[float, Field(gt=0, le=25000, allow_inf_nan=False)]]  # null means unknown
+    material_id: Optional[str] = None
+    material_grade: Optional[str] = None
 
 
 AssemblyReportRequest.model_rebuild()
@@ -1263,108 +1277,21 @@ def standard_part_build(req: StandardPartRequest):
 
 @app.post("/cad/assembly-report")
 def assembly_report(req: AssemblyReportRequest):
-    """Per-item mass properties, system COM, overall bbox and a grouped BOM."""
-    density = req.density_kg_m3  # no implicit material or density
-    # per-item overrides: label match wins over index match; fall back to the
-    # assembly default density.
-    by_index = {d.index: d.density_kg_m3 for d in req.item_densities if d.index is not None}
-    by_label = {d.label: d.density_kg_m3 for d in req.item_densities if d.label}
-    items_out = []
-    total_volume = 0.0
-    total_mass = 0.0
-    com_acc = np.zeros(3)
-    world_boxes: List[Any] = []
-    bom: Dict[str, dict] = {}
+    """One pass supplies per-item measurements, the world envelope and BOM."""
     try:
-        measured = _measure_occurrences(req.spec)
+        occurrences = _measure_occurrences(req.spec)
+        return build_assembly_report(
+            req,
+            occurrences,
+            _measure_spec,
+            world_frame=_bounds.WORLD_FRAME,
+            envelope=_bounds.envelope,
+            merge_boxes=_bounds.merge_boxes,
+        )
     except HTTPException:
         raise
-    for idx, occ in enumerate(measured):
-        it = occ["item"]
-        mesh = occ["mesh"]
-        world_lo, world_hi = occ["world_bounds"]
-        local_lo, local_hi = occ["local_bounds"]
-        world_boxes.append((world_lo, world_hi))
-        tf = occ["transform"]
-        # free bodies translate and rotate: volume is invariant under the
-        # (rigid) placement, so it is measured on the local mesh once.
-        mp = mesh.mass_properties
-        vol = float(mp["volume"])
-        com_local = np.asarray(mp["center_mass"], dtype=float)
-        com = (tf[:3, :3] @ com_local) + tf[:3, 3]
-        item_density = by_label.get(it.label, by_index.get(idx, density))
-        mass = vol * 1e-9 * item_density if item_density else None
-        total_volume += vol
-        if mass:
-            total_mass += mass
-            com_acc += mass * com
-        items_out.append({
-            "index": idx,
-            "label": it.label or f"item-{idx}",
-            "volume_mm3": round(vol, 2),
-            "density_kg_m3": item_density,
-            "mass_kg": round(mass, 4) if mass else None,
-            "center_of_mass_mm": [round(float(c), 2) for c in com],
-            # world-frame envelope of this placed occurrence
-            "world_bounds": _bounds.envelope((world_lo, world_hi)),
-            "bbox_size_mm": [round(float(world_hi[i] - world_lo[i]), 2) for i in range(3)],
-            # authored, untransformed size of the source geometry
-            "local_bounds": {
-                "size_mm": [round(float(local_hi[i] - local_lo[i]), 4) for i in range(3)],
-            },
-            "local_size_mm": [round(float(local_hi[i] - local_lo[i]), 4) for i in range(3)],
-            "placement": _occurrence_placement(it),
-            "pattern_index": _occurrence_placement(it)["pattern_index"],
-            "triangles": int(len(mesh.faces)),
-        })
-        # grouped BOM: identical specs collapse to one row with a quantity
-        try:
-            key = it.spec.model_dump_json() + ":density=" + str(item_density)
-        except Exception:  # noqa: BLE001
-            key = it.label or f"item-{idx}"
-        row = bom.get(key)
-        if row is None:
-            bom[key] = {
-                "label": (it.label or f"item-{idx}").split(" #")[0],
-                "spec_kind": getattr(it.spec, "kind", "?"),
-                "quantity": 1,
-                "density_kg_m3": item_density,
-                "density_status": "assumption" if item_density is not None else "unknown",
-                "unit_volume_mm3": round(vol, 2),
-                "unit_mass_kg": round(mass, 4) if mass else None,
-                "total_mass_kg": round(mass, 4) if mass else None,
-            }
-        else:
-            row["quantity"] += 1
-            if mass is not None and row["unit_mass_kg"] is not None:
-                row["total_mass_kg"] = round(row["unit_mass_kg"] * row["quantity"], 4)
-    system_env = _bounds.envelope(_bounds.merge_boxes(world_boxes)) if world_boxes else None
-    return {
-        "status": "success",
-        "frame": dict(_bounds.WORLD_FRAME),
-        "density_kg_m3": req.density_kg_m3,  # None means unknown
-        "items": items_out,
-        "bom": sorted(bom.values(), key=lambda r: -(r["total_mass_kg"] or 0)),
-        "system": {
-            "center_of_mass_mm": [round(float(c), 2) for c in (com_acc / total_mass)] if total_mass and all(i["mass_kg"] is not None for i in items_out) else None,
-            "bounds": system_env,
-            "bbox_min_mm": system_env["min_mm"] if system_env else None,
-            "bbox_max_mm": system_env["max_mm"] if system_env else None,
-            "bbox_size_mm": system_env["size_mm"] if system_env else None,
-        },
-        "total": {
-            "count": len(items_out),
-            "volume_mm3": round(total_volume, 2),
-            "mass_kg": round(total_mass, 4) if total_mass and all(i["mass_kg"] is not None for i in items_out) else None,
-            "mass_complete": all(i["mass_kg"] is not None for i in items_out),
-            "note": "volumes summed without overlap correction — run /cad/assembly-clash for the full pairwise matrix",
-        },
-        "bounds_note": (
-            "system.bounds is the envelope of every placed occurrence measured from its "
-            "transformed vertices in the declared frame; local_size_mm on each item keeps "
-            "the authored size of the source geometry"
-        ),
-    }
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(422, f"assembly report failed: {type(exc).__name__}: {exc}") from exc
 
 
 @app.post("/cad/assembly-bounds")
@@ -1426,6 +1353,8 @@ def assembly_clash_route(req: AssemblyClashRequest):
     near contacts. Bounding-box prefilter keeps it cheap for big assemblies."""
     try:
         items = _expand_items(req.spec)
+        if len(items) > 256:
+            raise HTTPException(422, "clash checks are limited to 256 placed items")
         placed = []
         for idx, it in enumerate(items):
             mesh = _build_mesh(it.spec).apply_transform(_item_placement(it))
