@@ -226,6 +226,9 @@ class AssemblyItem(BaseModel):
     ry: float = 0.0
     rz: float = 0.0
     pattern: Optional[ItemPattern] = None
+    material_id: Optional[str] = None
+    material_grade: Optional[str] = None
+    density_kg_m3: Optional[PositiveDensity] = None
 
 
 class AssemblySpec(BaseModel):
@@ -263,7 +266,7 @@ def _item_placement(it: "AssemblyItem"):
     )
 
 
-_MAX_EXPANDED_ITEMS = 256
+_MAX_EXPANDED_ITEMS = 1024
 
 
 def _expand_items(spec: "AssemblySpec") -> List["AssemblyItem"]:
@@ -277,6 +280,8 @@ def _expand_items(spec: "AssemblySpec") -> List["AssemblyItem"]:
         pat = it.pattern
         if pat is None:
             out.append(it)
+            if len(out) > _MAX_EXPANDED_ITEMS:
+                raise HTTPException(422, f"assembly expands to more than {_MAX_EXPANDED_ITEMS} placed items")
             continue
         base_label = it.label or "item"
         for k in range(pat.count):
@@ -326,7 +331,9 @@ class _ItemDensity(BaseModel):
 
     label: Optional[str] = None
     index: Optional[int] = None
-    density_kg_m3: float = Field(gt=0, le=25000)
+    density_kg_m3: Optional[Annotated[float, Field(gt=0, le=25000, allow_inf_nan=False)]]  # null means unknown
+    material_id: Optional[str] = None
+    material_grade: Optional[str] = None
 
 
 AssemblyReportRequest.model_rebuild()
@@ -701,88 +708,115 @@ def standard_part_build(req: StandardPartRequest):
 
 @app.post("/cad/assembly-report")
 def assembly_report(req: AssemblyReportRequest):
-    """Per-item mass properties, system COM, overall bbox and a grouped BOM."""
-    density = req.density_kg_m3 or 7850.0  # default: structural steel
-    # per-item overrides: label match wins over index match; fall back to the
-    # assembly default density.
-    by_index = {d.index: d.density_kg_m3 for d in req.item_densities if d.index is not None}
-    by_label = {d.label: d.density_kg_m3 for d in req.item_densities if d.label}
+    """Report mesh-integrated masses in kg; placement does not alter geometry identity.
+
+    Geometry revision is the SHA-256 of the normalized consumed spec, not a
+    persisted document revision. Legacy callers without material use steel;
+    explicitly assigned material without a density is reported as unknown.
+    """
+    density = req.density_kg_m3 if req.density_kg_m3 is not None else 7850.0
+    by_index = {d.index: d for d in req.item_densities if d.index is not None}
+    by_label = {d.label: d for d in req.item_densities if d.label}
     items_out = []
-    total_volume = 0.0
-    total_mass = 0.0
-    com_acc = np.zeros(3)
+    volumes = []
+    masses = []
+    moments = [[], [], []]
     bbox_lo = np.full(3, np.inf)
     bbox_hi = np.full(3, -np.inf)
     bom: Dict[str, dict] = {}
-    try:
-        expanded = _expand_items(req.spec)
-    except HTTPException:
-        raise
+    mesh_cache: Dict[str, Any] = {}
+    expanded = _expand_items(req.spec)
     for idx, it in enumerate(expanded):
+        geometry = json.dumps(it.spec.model_dump(mode="json"), sort_keys=True, separators=(",", ":"), allow_nan=False)
+        revision = hashlib.sha256(geometry.encode()).hexdigest()
         try:
-            mesh = _build_mesh(it.spec)
+            if revision not in mesh_cache:
+                mesh_cache[revision] = _build_mesh(it.spec)
+            mesh = mesh_cache[revision]
         except HTTPException:
             raise
         except Exception as exc:  # noqa: BLE001
             raise HTTPException(422, f"item {idx} ({it.label or 'unlabelled'}) failed: {exc}") from exc
+        if len(mesh.faces) == 0 or not mesh.is_watertight:
+            raise HTTPException(422, f"item {idx} mesh is empty or not watertight; mass is undefined")
         mp = mesh.mass_properties
         vol = float(mp["volume"])
-        com_local = np.asarray(mp["center_mass"], dtype=float)
+        if not math.isfinite(vol) or vol <= 0:
+            raise HTTPException(422, f"item {idx} does not have positive finite volume")
         tf = _item_placement(it)
-        com = (tf[:3, :3] @ com_local) + tf[:3, 3]
-        item_density = by_label.get(it.label, by_index.get(idx, density))
-        mass = vol * 1e-9 * item_density if item_density else None
-        total_volume += vol
-        if mass:
-            total_mass += mass
-            com_acc += mass * com
-        lo, hi = mesh.bounds
+        com = (tf[:3, :3] @ np.asarray(mp["center_mass"], dtype=float)) + tf[:3, 3]
+        override = by_label.get(it.label, by_index.get(idx))
+        material_id = override.material_id if override and override.material_id is not None else it.material_id
+        grade = override.material_grade if override and override.material_grade is not None else it.material_grade
+        if override is not None:
+            item_density = override.density_kg_m3
+        elif it.density_kg_m3 is not None:
+            item_density = it.density_kg_m3
+        elif it.material_id is not None or it.material_grade is not None:
+            item_density = None
+        else:
+            item_density = density
+        mass = vol * 1e-9 * item_density if item_density is not None else None
+        volumes.append(vol)
+        if mass is not None:
+            masses.append(mass)
+            for axis in range(3):
+                moments[axis].append(mass * float(com[axis]))
+        # Transform vertices, not just the local bbox, to handle rotations.
+        placed_vertices = trimesh.transform_points(mesh.vertices, tf)
+        lo, hi = placed_vertices.min(axis=0), placed_vertices.max(axis=0)
         bbox_lo = np.minimum(bbox_lo, lo)
         bbox_hi = np.maximum(bbox_hi, hi)
+        identity = json.dumps([revision, material_id, grade, item_density], separators=(",", ":"), ensure_ascii=False)
+        row_id = hashlib.sha256(identity.encode()).hexdigest()
+        row = bom.get(row_id)
+        if row is None:
+            row = bom[row_id] = {
+                "row_id": row_id, "geometry_revision": revision,
+                "label": (it.label or f"item-{idx}").split(" #")[0],
+                "spec_kind": getattr(it.spec, "kind", "?"),
+                "material_id": material_id, "material_grade": grade,
+                "density_kg_m3": item_density, "quantity": 0,
+                "unit_volume_mm3": vol, "unit_mass_kg": mass,
+                "item_indices": [], "item_labels": [], "_masses": [],
+            }
+        label = it.label or f"item-{idx}"
+        row["quantity"] += 1
+        row["item_indices"].append(idx)
+        row["item_labels"].append(label)
+        if mass is not None:
+            row["_masses"].append(mass)
         items_out.append({
-            "index": idx,
-            "label": it.label or f"item-{idx}",
-            "volume_mm3": round(vol, 2),
-            "density_kg_m3": item_density,
-            "mass_kg": round(mass, 4) if mass else None,
+            "index": idx, "label": label, "bom_row_id": row_id,
+            "geometry_revision": revision, "material_id": material_id,
+            "material_grade": grade, "volume_mm3": vol,
+            "density_kg_m3": item_density, "mass_kg": mass,
             "center_of_mass_mm": [round(float(c), 2) for c in com],
             "bbox_size_mm": [round(float(hi[i] - lo[i]), 2) for i in range(3)],
             "triangles": int(len(mesh.faces)),
         })
-        # grouped BOM: identical specs collapse to one row with a quantity
-        try:
-            key = it.spec.model_dump_json()
-        except Exception:  # noqa: BLE001
-            key = it.label or f"item-{idx}"
-        row = bom.get(key)
-        if row is None:
-            bom[key] = {
-                "label": (it.label or f"item-{idx}").split(" #")[0],
-                "spec_kind": getattr(it.spec, "kind", "?"),
-                "quantity": 1,
-                "unit_volume_mm3": round(vol, 2),
-                "unit_mass_kg": round(mass, 4) if mass else None,
-                "total_mass_kg": round(mass, 4) if mass else None,
-            }
-        else:
-            row["quantity"] += 1
-            if mass is not None and row["unit_mass_kg"] is not None:
-                row["total_mass_kg"] = round(row["unit_mass_kg"] * row["quantity"], 4)
+    for row in bom.values():
+        contributions = row.pop("_masses")
+        row["total_mass_kg"] = math.fsum(contributions) if contributions else None
+    total_volume = math.fsum(volumes)
+    total_mass = math.fsum(masses)
+    unknown_indices = [it["index"] for it in items_out if it["density_kg_m3"] is None]
+    complete = not unknown_indices
     return {
-        "status": "success",
-        "density_kg_m3": req.density_kg_m3,  # None = default (steel) applied
-        "items": items_out,
-        "bom": sorted(bom.values(), key=lambda r: -(r["total_mass_kg"] or 0)),
+        "status": "success", "density_kg_m3": req.density_kg_m3,
+        "geometry_representation": "triangulated_solid", "measurement_method": "mesh_integration",
+        "items": items_out, "bom": sorted(bom.values(), key=lambda r: r["row_id"]),
         "system": {
-            "center_of_mass_mm": [round(float(c), 2) for c in (com_acc / total_mass)] if total_mass else None,
+            "center_of_mass_mm": [round(math.fsum(moments[i]) / total_mass, 2) for i in range(3)] if complete and total_mass else None,
             "bbox_min_mm": [round(float(v), 2) for v in bbox_lo] if total_volume else None,
             "bbox_max_mm": [round(float(v), 2) for v in bbox_hi] if total_volume else None,
             "bbox_size_mm": [round(float(bbox_hi[i] - bbox_lo[i]), 2) for i in range(3)] if total_volume else None,
         },
         "total": {
-            "count": len(items_out),
-            "volume_mm3": round(total_volume, 2),
-            "mass_kg": round(total_mass, 4) if total_mass else None,
+            "count": len(items_out), "volume_mm3": total_volume,
+            "mass_kg": total_mass if complete else None,
+            "known_mass_kg": total_mass, "mass_complete": complete,
+            "unknown_density_item_indices": unknown_indices,
             "note": "volumes summed without overlap correction — run /cad/assembly-clash for the full pairwise matrix",
         },
     }
@@ -802,6 +836,8 @@ def assembly_clash_route(req: AssemblyClashRequest):
     near contacts. Bounding-box prefilter keeps it cheap for big assemblies."""
     try:
         items = _expand_items(req.spec)
+        if len(items) > 256:
+            raise HTTPException(422, "clash checks are limited to 256 placed items")
         placed = []
         for idx, it in enumerate(items):
             mesh = _build_mesh(it.spec).apply_transform(_item_placement(it))

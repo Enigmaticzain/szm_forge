@@ -5,6 +5,7 @@ explicit mesh-only fallback. They never treat that display mesh as a B-Rep or
 as a volumetric finite-element mesh.
 """
 import json
+import math
 import tempfile
 import unittest
 import uuid
@@ -33,6 +34,103 @@ class CadServiceContractTests(unittest.TestCase):
     def tearDown(self):
         self.store_patch.stop()
         self.tempdir.cleanup()
+
+    def report(self, items, **extra):
+        response = self.client.post('/cad/assembly-report', json={
+            'spec': {'kind': 'assembly', 'items': items}, **extra,
+        })
+        self.assertEqual(response.status_code, 200, response.text)
+        return response.json()
+
+    def test_bom_mixed_densities_reconcile_in_either_order(self):
+        cube = {'kind': 'box', 'length': 10, 'width': 10, 'height': 10}
+        for values in ((1000, 9000), (9000, 1000)):
+            report = self.report([{'label': str(v), 'spec': cube} for v in values],
+                                 item_densities=[{'index': i, 'density_kg_m3': v}
+                                                 for i, v in enumerate(values)])
+            self.assertEqual(len(report['bom']), 2)
+            self.assertAlmostEqual(report['total']['mass_kg'], 0.010, places=12)
+            self.assertAlmostEqual(sum(r['total_mass_kg'] for r in report['bom']), 0.010, places=12)
+            for item in report['items']:
+                row = next(r for r in report['bom'] if r['row_id'] == item['bom_row_id'])
+                self.assertIn(item['index'], row['item_indices'])
+                self.assertEqual(row['density_kg_m3'], item['density_kg_m3'])
+
+    def test_bom_material_grade_revision_and_unknown(self):
+        cube = {'kind': 'box', 'length': 10, 'width': 10, 'height': 10}
+        different = {**cube, 'height': 11}
+        items = [
+            {'label': 'one', 'spec': cube, 'material_id': 'A', 'material_grade': 'g1', 'density_kg_m3': 1000},
+            {'label': 'two', 'spec': cube, 'material_id': 'A', 'material_grade': 'g1', 'density_kg_m3': 1000},
+            {'label': 'grade', 'spec': cube, 'material_id': 'A', 'material_grade': 'g2', 'density_kg_m3': 1000},
+            {'label': 'material', 'spec': cube, 'material_id': 'B', 'density_kg_m3': 1000},
+            {'label': 'revision', 'spec': different, 'material_id': 'A', 'material_grade': 'g1', 'density_kg_m3': 1000},
+            {'label': 'missing', 'spec': cube, 'material_id': 'unknown'},
+        ]
+        data = self.report(items)
+        self.assertEqual(sorted(r['quantity'] for r in data['bom']), [1, 1, 1, 1, 2])
+        self.assertEqual(data['items'][0]['bom_row_id'], data['items'][1]['bom_row_id'])
+        self.assertNotEqual(data['items'][0]['geometry_revision'], data['items'][4]['geometry_revision'])
+        self.assertFalse(data['total']['mass_complete'])
+        self.assertEqual(data['total']['unknown_density_item_indices'], [5])
+        self.assertIsNone(data['total']['mass_kg'])
+        self.assertIsNone(data['system']['center_of_mass_mm'])
+        self.assertAlmostEqual(data['total']['known_mass_kg'], 0.0051, places=12)
+        self.assertIsNone(next(r for r in data['bom'] if r['material_id'] == 'unknown')['total_mass_kg'])
+        reverse = self.report(list(reversed(items)))
+        self.assertEqual({r['row_id'] for r in data['bom']}, {r['row_id'] for r in reverse['bom']})
+        override = self.report([items[0]], item_densities=[{'index': 0, 'density_kg_m3': None}])
+        self.assertFalse(override['total']['mass_complete'])
+
+    def test_bom_thousand_light_washers_keep_precision(self):
+        # Independent reference: 64-sided annulus, outer radius 3.5 mm,
+        # inner radius 1.6 mm, thickness 0.5 mm, density 1000 kg/m³.
+        washer = {'kind': 'fastener', 'part': 'washer', 'size': 'M3'}
+        items = [{'label': f'batch-{i}', 'spec': washer,
+                  'material_id': 'light', 'density_kg_m3': 1000,
+                  'pattern': {'mode': 'linear', 'count': count}}
+                 for i, count in enumerate([64] * 15 + [40])]
+        data = self.report(items)
+        expected_each = 32 * math.sin(2 * math.pi / 64) * (3.5**2 - 1.6**2) * 0.5 * 1e-9 * 1000
+        self.assertEqual(data['total']['count'], 1000)
+        self.assertEqual(len(data['bom']), 1)
+        self.assertEqual(len(data['bom'][0]['item_indices']), 1000)
+        self.assertAlmostEqual(data['bom'][0]['unit_mass_kg'], expected_each, delta=1e-12)
+        self.assertAlmostEqual(data['bom'][0]['total_mass_kg'], 1000 * expected_each, delta=1e-10)
+        self.assertAlmostEqual(data['total']['mass_kg'], 1000 * expected_each, delta=1e-10)
+        self.assertNotEqual(data['total']['mass_kg'], round(expected_each, 4) * 1000)
+
+    def test_bom_invalid_density_and_expansion_limit(self):
+        box = {'kind': 'box', 'length': 10, 'width': 10, 'height': 10}
+        spec = {'kind': 'assembly', 'items': [{'spec': box}]}
+        for density in (0, -1):
+            response = self.client.post('/cad/assembly-report', json={
+                'spec': spec, 'item_densities': [{'index': 0, 'density_kg_m3': density}]})
+            self.assertEqual(response.status_code, 422)
+        spec['items'] = [{'spec': box, 'pattern': {'mode': 'linear', 'count': 64}} for _ in range(17)]
+        response = self.client.post('/cad/assembly-report', json={'spec': spec})
+        self.assertEqual(response.status_code, 422)
+        self.assertIn('1024', response.text)
+
+    def test_bom_document_round_trip_materials_and_revision(self):
+        spec = {'kind': 'assembly', 'items': [
+            {'label': 'plate', 'spec': {'kind': 'box', 'length': 10, 'width': 10, 'height': 10},
+             'material_id': 'MAT-AL-6061-T6', 'density_kg_m3': 2700}]}
+        created = self.client.post('/cad/documents', json={'name': 'plate', 'spec': spec})
+        self.assertEqual(created.status_code, 201, created.text)
+        document = created.json()
+        loaded = self.client.get('/cad/documents/' + document['id']).json()
+        self.assertEqual(loaded['spec']['items'][0]['material_id'], 'MAT-AL-6061-T6')
+        before = self.report(loaded['spec']['items'])
+        self.assertAlmostEqual(before['total']['mass_kg'], 0.0027, places=12)
+        loaded['spec']['items'][0]['spec']['height'] = 20
+        updated = self.client.put('/cad/documents/' + document['id'], json={
+            'expected_revision': document['revision'], 'spec': loaded['spec']})
+        self.assertEqual(updated.status_code, 200, updated.text)
+        self.assertEqual(updated.json()['revision'], document['revision'] + 1)
+        after = self.report(updated.json()['spec']['items'])
+        self.assertNotEqual(before['bom'][0]['geometry_revision'], after['bom'][0]['geometry_revision'])
+        self.assertAlmostEqual(after['total']['mass_kg'], 0.0054, places=12)
 
     def test_health_reports_exact_backend_capability(self):
         response = self.client.get("/cad/health")
