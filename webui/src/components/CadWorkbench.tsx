@@ -80,15 +80,41 @@ interface ClashResult {
   status: string; items: number; pairs_tested: number; clash_count: number;
   clashes: ClashPair[]; near_contacts: ClashPair[]; errors: ClashPair[]; note?: string;
 }
+/** World-frame box as published by /api/cad/assembly-report (mm). */
+interface WorldEnvelope {
+  min_mm: number[]; max_mm: number[]; size_mm: number[];
+  center_mm: number[]; diagonal_mm: number;
+}
+interface ReportFrame {
+  name: string; description?: string; units: string; angles?: string;
+}
+interface ReportItem {
+  index: number; label: string;
+  world_bounds?: WorldEnvelope;
+  local_size_mm?: number[];
+  placement?: { x: number; y: number; z: number; rx: number; ry: number; rz: number };
+  pattern_index?: number | null;
+}
 interface BomRow {
   label: string; spec_kind: string; quantity: number;
   unit_volume_mm3: number; unit_mass_kg: number | null; total_mass_kg: number | null;
 }
 interface BomResult {
   status: string;
+  frame?: ReportFrame;
+  items?: ReportItem[];
   bom: BomRow[];
-  system: { center_of_mass_mm: number[] | null; bbox_size_mm: number[] | null };
+  system: {
+    center_of_mass_mm: number[] | null;
+    bbox_size_mm: number[] | null;
+    bounds?: WorldEnvelope | null;
+  };
   total: { count: number; mass_kg: number | null; volume_mm3: number };
+}
+
+function fmtMm(values: number[] | null | undefined, digits = 1): string {
+  if (!values || values.length < 3) return '—';
+  return values.map(v => v.toFixed(digits)).join(' × ');
 }
 
 function presetRoute(p: LibPreset): { route: 'standard' | 'assembly'; part?: string } {
@@ -1614,6 +1640,39 @@ export default function CadWorkbench() {
                   <div className="mt-1 font-mono text-slate-400">
                     COM [{asmBom.system.center_of_mass_mm.map(v => v.toFixed(1)).join(', ')}] mm
                   </div>
+                )}
+                {asmBom.system.bounds && (
+                  <div className="mt-1.5 border-t border-white/10 pt-1 font-mono text-[10px] text-emerald-200/90">
+                    <div>
+                      world bounds {(asmBom.frame?.name ?? 'assembly_world')} mm ·{' '}
+                      {fmtMm(asmBom.system.bounds.size_mm)}
+                    </div>
+                    <div className="text-slate-400">
+                      min [{asmBom.system.bounds.min_mm.map(v => v.toFixed(1)).join(', ')}] · max [
+                      {asmBom.system.bounds.max_mm.map(v => v.toFixed(1)).join(', ')}]
+                    </div>
+                  </div>
+                )}
+                {asmBom.items && asmBom.items.length > 0 && (
+                  <details className="mt-1">
+                    <summary className="cursor-pointer text-slate-400">
+                      placed occurrences ({asmBom.items.length}) · world extents
+                    </summary>
+                    <div className="mt-0.5 grid grid-cols-[1fr_auto_auto] gap-x-2 gap-y-0.5 font-mono">
+                      <span className="text-slate-500">item</span>
+                      <span className="text-right text-slate-500">world mm</span>
+                      <span className="text-right text-slate-500">local mm</span>
+                      {asmBom.items.map(it => (
+                        <div key={`o${it.index}`} className="contents">
+                          <span className="truncate text-slate-300" title={it.label}>{it.label}</span>
+                          <span className="text-right text-slate-300">
+                            {fmtMm(it.world_bounds?.size_mm)}
+                          </span>
+                          <span className="text-right text-slate-500">{fmtMm(it.local_size_mm)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </details>
                 )}
               </div>
             )}
