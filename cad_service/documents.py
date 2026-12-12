@@ -10,6 +10,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Optional
 
+from cad_service.material_trace import material_snapshot
+
 
 class DocumentError(Exception):
     """Base exception for document-store failures."""
@@ -112,6 +114,7 @@ class DocumentStore:
             "spec": spec,
             "material_id": material_id,
             "density_kg_m3": density_kg_m3,
+            "material_snapshot": material_snapshot(material_id, density_kg_m3),
             "created_at": now,
             "updated_at": now,
             "derived_mesh": {"state": "not_generated", "source_revision": None},
@@ -167,6 +170,8 @@ class DocumentStore:
                     f"stale document revision {expected_revision}; current revision is {document['revision']}"
                 )
             changed = False
+            previous_material = document.get("material_id")
+            previous_density = document.get("density_kg_m3")
             if name is not None:
                 cleaned = name.strip()
                 if cleaned != document["name"]:
@@ -182,6 +187,10 @@ class DocumentStore:
                 document["density_kg_m3"] = density_kg_m3
                 changed = True
             if changed:
+                if material_id is not None and density_kg_m3 is None and material_id != (document.get("material_snapshot") or {}).get("material_id"):
+                    document["density_kg_m3"] = None
+                if (document.get("material_id"), document.get("density_kg_m3")) != (previous_material, previous_density):
+                    document["material_snapshot"] = material_snapshot(document.get("material_id"), document.get("density_kg_m3"))
                 document["revision"] += 1
                 document["updated_at"] = self._now()
                 document["derived_mesh"] = {

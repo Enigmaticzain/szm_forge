@@ -237,7 +237,7 @@ export default function CadWorkbench() {
   const [asmBom, setAsmBom] = useState<BomResult | null>(null);
   const [asmBusy, setAsmBusy] = useState<string | null>(null);
   const [asmErr, setAsmErr] = useState<string | null>(null);
-  const [bomDensity, setBomDensity] = useState(7850);
+  const [bomDensity, setBomDensity] = useState('');
   const explodeTimer = useRef<number | null>(null);
 
   const isAssembly = Boolean(libSpec && libSpec.kind === 'assembly');
@@ -281,7 +281,7 @@ export default function CadWorkbench() {
       const res = await fetch('/api/cad/assembly-report', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ spec: libSpec, density_kg_m3: bomDensity }),
+        body: JSON.stringify({ spec: libSpec, density_kg_m3: bomDensity === '' ? null : Number(bomDensity) }),
       });
       const j = await res.json().catch(() => null);
       if (!res.ok) throw new Error(j?.detail ? JSON.stringify(j.detail).slice(0, 200) : `HTTP ${res.status}`);
@@ -1546,12 +1546,12 @@ export default function CadWorkbench() {
               </button>
             </div>
             <div className="mb-2 flex items-center gap-1.5">
-              <span className="text-[10px] text-slate-400">density kg/m³</span>
+              <span className="text-[10px] text-slate-400">Assumed density kg/m³ (blank = unknown)</span>
               <input
                 type="number"
                 value={bomDensity}
                 step={10}
-                onChange={e => setBomDensity(Number(e.target.value) || 0)}
+                onChange={e => setBomDensity(e.target.value)}
                 className="w-24 rounded border border-white/10 bg-black/40 px-1.5 py-0.5 font-mono text-[10px] text-slate-200"
               />
             </div>
