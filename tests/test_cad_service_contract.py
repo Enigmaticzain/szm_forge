@@ -159,6 +159,111 @@ class CadServiceContractTests(unittest.TestCase):
         self.assertEqual(migrated.json()["derived_mesh"]["state"], "invalidated_by_schema_migration")
         self.assertEqual(self.client.get("/cad/documents/not-a-uuid").status_code, 404)
 
+    # ------------------------------------------------------------------
+    # Assignment 018 / F05 — assembly bounds in the world frame
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _report(client, spec):
+        response = client.post("/cad/assembly-report", json={"spec": spec})
+        assert response.status_code == 200, response.text
+        return response.json()
+
+    @staticmethod
+    def _cube(label, x=0.0, y=0.0, z=0.0, size=10.0, **placement):
+        return {"label": label, "x": x, "y": y, "z": z,
+                "spec": {"kind": "box", "length": size, "width": size, "height": size},
+                **placement}
+
+    def test_two_translated_cubes_report_the_true_world_envelope(self):
+        spec = {"kind": "assembly",
+                "items": [self._cube("a", x=0.0), self._cube("b", x=100.0)]}
+        data = self._report(self.client, spec)
+        bounds = data["system"]["bounds"]
+        self.assertEqual(bounds["min_mm"], [-5.0, -5.0, -5.0])
+        self.assertEqual(bounds["max_mm"], [105.0, 5.0, 5.0])
+        self.assertEqual(bounds["size_mm"], [110.0, 10.0, 10.0])
+        # legacy keys stay populated with the corrected world values
+        self.assertEqual(data["system"]["bbox_size_mm"], [110.0, 10.0, 10.0])
+        self.assertEqual(data["frame"]["name"], "assembly_world")
+        self.assertEqual(data["frame"]["units"], "mm")
+        # each placed part keeps its authored size and its own world box
+        self.assertEqual(data["items"][1]["local_size_mm"], [10.0, 10.0, 10.0])
+        self.assertEqual(data["items"][1]["world_bounds"]["min_mm"], [95.0, -5.0, -5.0])
+        self.assertEqual(data["items"][1]["placement"]["x"], 100.0)
+        # the reported box must contain every measured occurrence
+        for item in data["items"]:
+            for axis in range(3):
+                self.assertLessEqual(bounds["min_mm"][axis], item["world_bounds"]["min_mm"][axis])
+                self.assertGreaterEqual(bounds["max_mm"][axis], item["world_bounds"]["max_mm"][axis])
+
+    def test_reversing_insertion_order_does_not_change_assembly_bounds(self):
+        forward = {"kind": "assembly",
+                   "items": [self._cube("a", x=0.0), self._cube("b", x=100.0)]}
+        reversed_spec = {"kind": "assembly",
+                         "items": [self._cube("b", x=100.0), self._cube("a", x=0.0)]}
+        self.assertEqual(self._report(self.client, forward)["system"]["bounds"],
+                         self._report(self.client, reversed_spec)["system"]["bounds"])
+
+    def test_rotated_unequal_block_exchanges_x_and_y_extents_without_changing_volume(self):
+        spec = {"kind": "assembly", "items": [{
+            "label": "block", "rz": 90,
+            "spec": {"kind": "box", "length": 20, "width": 10, "height": 5},
+        }]}
+        data = self._report(self.client, spec)
+        bounds = data["system"]["bounds"]
+        self.assertEqual(bounds["size_mm"], [10.0, 20.0, 5.0])
+        self.assertEqual(data["items"][0]["local_size_mm"], [20.0, 10.0, 5.0])
+        self.assertAlmostEqual(data["items"][0]["volume_mm3"], 1000.0, places=2)
+
+        # 90 deg about Z is a permutation, so the volume is unchanged;
+        # rotations about the other axes must also widen the envelope.
+        tilted = {"kind": "assembly", "items": [{
+            "label": "block", "rz": 45,
+            "spec": {"kind": "box", "length": 20, "width": 10, "height": 5},
+        }]}
+        tilted_bounds = self._report(self.client, tilted)["system"]["bounds"]
+        self.assertGreater(tilted_bounds["size_mm"][0], 20.0)
+        self.assertAlmostEqual(tilted_bounds["size_mm"][0], tilted_bounds["size_mm"][1], places=3)
+
+    def test_pattern_occurrences_are_measured_where_they_are_placed(self):
+        linear = {"kind": "assembly", "items": [{
+            **self._cube("p"),
+            "pattern": {"mode": "linear", "count": 3, "dx": 50.0},
+        }]}
+        data = self._report(self.client, linear)
+        self.assertEqual(len(data["items"]), 3)
+        self.assertEqual([i["world_bounds"]["min_mm"][0] for i in data["items"]],
+                         [-5.0, 45.0, 95.0])
+        self.assertEqual(data["system"]["bounds"]["size_mm"], [110.0, 10.0, 10.0])
+        self.assertEqual(data["items"][2]["pattern_index"], 2)
+
+        polar = {"kind": "assembly", "items": [{
+            "label": "bolt",
+            "spec": {"kind": "cylinder", "radius": 2, "height": 6},
+            "pattern": {"mode": "polar", "count": 4, "radius": 50.0, "start_deg": 0.0},
+        }]}
+        polar_bounds = self._report(self.client, polar)["system"]["bounds"]
+        self.assertEqual(polar_bounds["size_mm"], [104.0, 104.0, 6.0])
+
+    def test_assembly_bounds_route_reports_the_same_envelope_and_frame(self):
+        spec = {"kind": "assembly", "items": [
+            self._cube("a", x=0.0, z=-2.5), self._cube("b", x=100.0, rz=30.0)]}
+        report = self._report(self.client, spec)
+        response = self.client.post("/cad/assembly-bounds", json={"spec": spec})
+        self.assertEqual(response.status_code, 200, response.text)
+        data = response.json()
+        self.assertEqual(data["frame"]["name"], "assembly_world")
+        self.assertEqual(data["measurement"], "transformed_vertices")
+        self.assertEqual(data["system"]["bounds"], report["system"]["bounds"])
+        # the analytic box fallback must not under-report a rotated part
+        fallback = self.client.post("/cad/assembly-bounds",
+                                    json={"spec": spec, "include_vertices": False}).json()
+        for axis in range(3):
+            self.assertLessEqual(fallback["system"]["bounds"]["min_mm"][axis],
+                                 data["system"]["bounds"]["min_mm"][axis] + 1e-6)
+            self.assertGreaterEqual(fallback["system"]["bounds"]["max_mm"][axis],
+                                    data["system"]["bounds"]["max_mm"][axis] - 1e-6)
+
     def test_step_export_does_not_fabricate_a_mesh_as_step(self):
         response = self.client.post("/cad/export", json={
             "spec": {"kind": "box", "length": 10, "width": 10, "height": 10},
