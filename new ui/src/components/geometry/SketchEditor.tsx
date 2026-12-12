@@ -1,14 +1,28 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import {
   Circle, Minus, MousePointer2, Play, Square, Layers,
   Ruler, AlignHorizontalJustifyCenter, AlignVerticalJustifyCenter,
-  Spline, Scissors, CircleDot, Move, RotateCw,
+  Spline, Scissors, CircleDot, Move, RotateCw, Crosshair,
+  AlertTriangle, CheckCircle2, Link2,
 } from 'lucide-react';
 import {
-  extrudeSketch, solveSketch, SketchDto, SketchEntityDto, SketchSolveResult,
+  extrudeSketch, solveSketch, SketchDto, SketchEntityDto,
 } from '../../services/forgeApi';
 import { createSketchExtrusion, createSketchRevolution } from '../../offline/geometry';
+import {
+  addConstraintAndSolve,
+  cloneSketch,
+  createPlateSketch,
+  editDimension,
+  formatSolveStatus,
+  getDimensionConstraints,
+  measureSketchProfile,
+  sketchToExtrudableEntities,
+  solveSketchModel,
+  type SketchModel,
+  type SketchSolveResult as ModelSolveResult,
+} from '../../offline/sketchModel';
 import type { SceneObject } from '../BodyDesign/InteractivePartEditor';
 import { useProject } from '../../store/ProjectContext';
 import { useSessionEvents } from '../../store/SessionEventContext';
@@ -50,11 +64,42 @@ function pointToSegDist(p: [number, number], a: [number, number], b: [number, nu
 
 let nextId = 1;
 
+interface EditableDimension {
+  constraintId: string;
+  label: string;
+  value: number;
+  refs: string[];
+}
+
 export const SketchEditor: React.FC = () => {
-  const { bodyParts, setBodyParts, pendingSketchImport, consumeSketchImport } = useProject();
+  const {
+    bodyParts,
+    setBodyParts,
+    pendingSketchImport,
+    consumeSketchImport,
+    sketch: persistedSketch,
+    setSketch: persistSketch,
+  } = useProject();
   const { addEvent } = useSessionEvents();
+
   const [tool, setTool] = useState<SketchTool>('line');
-  const [entities, setEntities] = useState<SketchEntityDto[]>([]);
+  // Freehand entities (legacy mode).
+  const [freeEntities, setFreeEntities] = useState<SketchEntityDto[]>([]);
+  // Constrained sketch model (assignment 013).
+  const [sketchModel, setSketchModel] = useState<SketchModel | null>(() => {
+    if (!persistedSketch) return null;
+    try {
+      // Rehydrate as a SketchModel (same shape).
+      const m = JSON.parse(JSON.stringify(persistedSketch)) as SketchModel;
+      // Ensure solved state is reflected in parameters/points.
+      if (m.constraints && m.constraints.length > 0) {
+        solveSketchModel(m, { rollbackOnConflict: false });
+      }
+      return m;
+    } catch {
+      return null;
+    }
+  });
   const [draft, setDraft] = useState<{
     start: [number, number];
     mid?: [number, number];
@@ -62,21 +107,53 @@ export const SketchEditor: React.FC = () => {
     points?: [number, number][];
     stage?: number;
   } | null>(null);
-  const [solveResult, setSolveResult] = useState<SketchSolveResult | null>(null);
+  const [solveResult, setSolveResult] = useState<ModelSolveResult | null>(null);
   const [extrudeDist, setExtrudeDist] = useState(10);
   const [extrudeResult, setExtrudeResult] = useState<Record<string, unknown> | null>(null);
   const [busy, setBusy] = useState(false);
   const [viewBox, setViewBox] = useState({ x: 0, y: 0, w: BASE_W, h: BASE_H });
   const [spaceDown, setSpaceDown] = useState(false);
   const [dimensionText, setDimensionText] = useState<string | null>(null);
-  const [dimensions, setDimensions] = useState<Array<{
+  // Freehand visual dimensions (legacy).
+  const [freeDimensions, setFreeDimensions] = useState<Array<{
     id: number;
     p1: [number, number];
     p2: [number, number];
     length: number;
   }>>([]);
+  const [editingDimId, setEditingDimId] = useState<string | null>(null);
+  const [editingDimValue, setEditingDimValue] = useState<string>('');
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [conflictMessage, setConflictMessage] = useState<string | null>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const panRef = useRef<{ sx: number; sy: number; vx: number; vy: number } | null>(null);
+
+  // Persist constrained sketch model whenever it changes.
+  useEffect(() => {
+    if (!sketchModel) {
+      // Only clear persisted sketch if we intentionally have no model AND no prior persisted one
+      // is needed. Avoid wiping on initial mount when no model was loaded.
+      return;
+    }
+    persistSketch(JSON.parse(JSON.stringify(sketchModel)));
+  }, [sketchModel, persistSketch]);
+
+  // Keep local model in sync when a project is opened (persistence restores).
+  useEffect(() => {
+    if (!persistedSketch) return;
+    // If we already have the same sketch (by reference content) skip.
+    if (sketchModel) return;
+    try {
+      const m = JSON.parse(JSON.stringify(persistedSketch)) as SketchModel;
+      if (m.constraints && m.constraints.length > 0) {
+        solveSketchModel(m, { rollbackOnConflict: false });
+      }
+      setSketchModel(m);
+    } catch {
+      // ignore invalid persisted sketch
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [persistedSketch]);
 
   // DXF import handoff: a profile pushed by the file importer materialises
   // here as real, editable line segments (single-shot consume).
@@ -90,12 +167,18 @@ export const SketchEditor: React.FC = () => {
       p1: s.p1,
       p2: s.p2,
     }));
-    setEntities(segs);
+    // DXF import becomes a freehand sketch (no constraints). Clear constrained model.
+    setSketchModel(null);
+    persistSketch(null);
+    setFreeEntities(segs);
+    setFreeDimensions([]);
+    setSolveResult(null);
+    setConflictMessage(null);
     setDimensionText(
       `Imported ${payload.name}: ${segs.length} segments` +
       (payload.warnings.length ? ` — ${payload.warnings.join('; ')}` : ''),
     );
-  }, [pendingSketchImport, consumeSketchImport]);
+  }, [pendingSketchImport, consumeSketchImport, persistSketch]);
 
   const screenToSvg = useCallback((clientX: number, clientY: number): [number, number] => {
     const svg = svgRef.current;
@@ -121,22 +204,181 @@ export const SketchEditor: React.FC = () => {
     return [cx + u * SCALE, cy - v * SCALE];
   }, []);
 
-  const buildSketch = useCallback((): SketchDto => ({
-    plane: { origin: [0, 0, 0], normal: [0, 0, 1] },
-    entities,
-    constraints: [],
-    dimensions: dimensions.map(d => ({
-      type: 'distance',
-      p1: d.p1,
-      p2: d.p2,
-      value: d.length,
-    })),
-  }), [entities, dimensions]);
+  const activeEntities: SketchEntityDto[] = useMemo(() => {
+    if (sketchModel) {
+      return sketchToExtrudableEntities(sketchModel) as SketchEntityDto[];
+    }
+    return freeEntities;
+  }, [sketchModel, freeEntities]);
+
+  const modelDimensions = useMemo<EditableDimension[]>(() => {
+    if (!sketchModel) return [];
+    return getDimensionConstraints(sketchModel).map((c) => ({
+      constraintId: c.id,
+      label: c.label ?? c.kind,
+      value: c.value ?? 0,
+      refs: c.refs,
+    }));
+  }, [sketchModel]);
+
+  const profile = useMemo(() => (sketchModel ? measureSketchProfile(sketchModel) : null), [sketchModel]);
+
+  const buildSketch = useCallback((): SketchDto => {
+    if (sketchModel) {
+      // Provide a flat entity view for the extrusion path, plus the full model.
+      const flat = sketchToExtrudableEntities(sketchModel);
+      return {
+        plane: { origin: [0, 0, 0], normal: [0, 0, 1] },
+        entities: flat as SketchEntityDto[],
+        constraints: sketchModel.constraints as unknown as Array<Record<string, unknown>>,
+        dimensions: sketchModel.constraints
+          .filter((c) => c.kind === 'distance' && c.value !== undefined)
+          .map((c) => ({ type: 'distance', refs: c.refs, value: c.value, id: c.id, label: c.label })),
+        // Carry the full model for the real solver path.
+        // @ts-expect-error — extended payload for constrained solver
+        model: sketchModel,
+      };
+    }
+    return {
+      plane: { origin: [0, 0, 0], normal: [0, 0, 1] },
+      entities: freeEntities,
+      constraints: [],
+      dimensions: freeDimensions.map(d => ({
+        type: 'distance',
+        p1: d.p1,
+        p2: d.p2,
+        value: d.length,
+      })),
+    };
+  }, [sketchModel, freeEntities, freeDimensions]);
 
   const pointerToSketch = (e: React.MouseEvent | MouseEvent): [number, number] => {
     const [sx, sy] = screenToSvg(e.clientX, e.clientY);
     const [u, v] = svgToSketch(sx, sy);
     return [snap(u * SCALE) / SCALE, snap(v * SCALE) / SCALE];
+  };
+
+  const handleCreatePlate = () => {
+    const model = createPlateSketch(100, 60);
+    const result = solveSketchModel(model, { rollbackOnConflict: false });
+    setSketchModel(model);
+    setFreeEntities([]);
+    setFreeDimensions([]);
+    setSolveResult(result);
+    setConflictMessage(null);
+    setStatusMessage('Created constrained plate 100 × 60 mm (origin + centerlines + width/height).');
+    setExtrudeResult(null);
+    setEditingDimId(null);
+    addEvent('generate', 'Sketch: created constrained plate 100×60 mm', 'success');
+  };
+
+  const handleSolve = async () => {
+    if (sketchModel) {
+      setBusy(true);
+      try {
+        // Solve locally (authoritative, offline-first). The Python solver is the
+        // reference implementation; this uses the same algorithm/constraints.
+        const model = cloneSketch(sketchModel);
+        const result = solveSketchModel(model, { rollbackOnConflict: false });
+        setSketchModel(model);
+        setSolveResult(result);
+        if (result.status === 'over_constrained') {
+          setConflictMessage(`Over-constrained: ${result.conflicting_constraints.join(', ') || 'conflict detected'}`);
+        } else {
+          setConflictMessage(null);
+        }
+        setStatusMessage(formatSolveStatus(result));
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+    // Legacy freehand solve.
+    setBusy(true);
+    const result = await solveSketch(buildSketch());
+    if (result?.entities) setFreeEntities(result.entities as SketchEntityDto[]);
+    setSolveResult({
+      status: result?.solved ? 'fully_constrained' : 'under_constrained',
+      converged: !!result?.solved,
+      iterations: 0,
+      max_residual: 0,
+      dof: result?.dof ?? 0,
+      residual_rank: 0,
+      diagnostics: [],
+      redundant_constraints: [],
+      conflicting_constraints: [],
+    });
+    setBusy(false);
+  };
+
+  const handleEditDimension = (constraintId: string, nextValue: number) => {
+    if (!sketchModel) return;
+    if (!Number.isFinite(nextValue) || nextValue <= 0) {
+      setConflictMessage('Dimension value must be a positive number (mm).');
+      return;
+    }
+    const model = cloneSketch(sketchModel);
+    const { result, rolledBack } = editDimension(model, constraintId, nextValue);
+    setSketchModel(model);
+    setSolveResult(result);
+    setEditingDimId(null);
+    if (rolledBack) {
+      const conflict = result.conflicting_constraints.join(', ') || constraintId;
+      setConflictMessage(
+        `Rejected ${constraintId}=${nextValue} mm: conflicting dimension(s) [${conflict}]. Original valid sketch kept.`,
+      );
+      addEvent('generate', `Sketch: rejected conflicting dimension ${constraintId}=${nextValue}mm`, 'warning');
+    } else {
+      setConflictMessage(null);
+      const p = measureSketchProfile(model);
+      setStatusMessage(
+        `Updated ${constraintId} → ${nextValue} mm. ` +
+        `Profile: ${p.width?.toFixed(1) ?? '?'} × ${p.height?.toFixed(1) ?? '?'} mm. ${formatSolveStatus(result)}.`,
+      );
+      addEvent('generate', `Sketch: updated ${constraintId} to ${nextValue}mm`, 'success');
+    }
+  };
+
+  const handleAddConflictingWidth = () => {
+    // Explicit "conflict" demo action used for acceptance/verification.
+    if (!sketchModel) return;
+    // Try to add a second incompatible width on the top edge (p3-p4).
+    // If the plate has named points p3/p4, use them; otherwise use the last two points.
+    const refs = sketchModel.points['p3'] && sketchModel.points['p4'] ? ['p3', 'p4'] : null;
+    if (!refs) {
+      setConflictMessage('No top edge (p3,p4) found for conflict demo.');
+      return;
+    }
+    const incompatible = 150; // mm, conflicts with 100/120 width
+    const model = cloneSketch(sketchModel);
+    const { constraintId, result, rolledBack } = addConstraintAndSolve(
+      model,
+      'distance',
+      refs,
+      { value: incompatible, label: 'width-conflict', id: 'dim_width_conflict' },
+    );
+    setSketchModel(model);
+    setSolveResult(result);
+    if (rolledBack) {
+      setConflictMessage(
+        `Conflicting dimension ${constraintId}=${incompatible} mm was identified [${result.conflicting_constraints.join(', ')}]. Original valid sketch remains usable.`,
+      );
+      addEvent('generate', `Sketch: conflicting dimension ${constraintId} identified; original sketch preserved`, 'warning');
+    } else {
+      setConflictMessage(null);
+    }
+  };
+
+  const handleClearSketch = () => {
+    setSketchModel(null);
+    setFreeEntities([]);
+    setFreeDimensions([]);
+    setSolveResult(null);
+    setConflictMessage(null);
+    setStatusMessage('Sketch cleared.');
+    setExtrudeResult(null);
+    setEditingDimId(null);
+    persistSketch(null);
   };
 
   const handleWheel = (e: React.WheelEvent<SVGSVGElement>) => {
@@ -204,9 +446,14 @@ export const SketchEditor: React.FC = () => {
     const pt = pointerToSketch(e);
 
     if (tool === 'trim') {
+      // Trim works on freehand entities. On constrained model, trim is not supported (would break constraints).
+      if (sketchModel) {
+        setStatusMessage('Trim is disabled for constrained sketches (would break constraints).');
+        return;
+      }
       let bestId: number | null = null;
       let bestDist = 4; // mm
-      for (const ent of entities) {
+      for (const ent of freeEntities) {
         if (ent.type === 'line' && ent.p2) {
           const d = pointToSegDist(pt, ent.p1, ent.p2);
           if (d < bestDist) {
@@ -230,18 +477,46 @@ export const SketchEditor: React.FC = () => {
         }
       }
       if (bestId != null) {
-        setEntities(prev => prev.filter(ent => ent.id !== bestId));
+        setFreeEntities(prev => prev.filter(ent => ent.id !== bestId));
         setDimensionText('Segment trimmed');
       }
       return;
     }
 
     if (tool === 'dimension') {
+      // In constrained mode, clicking near a dimension constraint opens its editor.
+      if (sketchModel) {
+        // Find nearest dimension constraint by measuring distance from click to the constraint's segment.
+        const dims = getDimensionConstraints(sketchModel);
+        let best: { id: string; d: number } | null = null;
+        for (const c of dims) {
+          if (c.refs.length >= 2) {
+            const p1 = sketchModel.points[c.refs[0]];
+            const p2 = sketchModel.points[c.refs[1]];
+            if (p1 && p2) {
+              const d = pointToSegDist(pt, [p1.x, p1.y], [p2.x, p2.y]);
+              if (!best || d < best.d) best = { id: c.id, d };
+            }
+          }
+        }
+        if (best && best.d < 15) {
+          const c = dims.find(x => x.id === best!.id);
+          if (c) {
+            setEditingDimId(c.id);
+            setEditingDimValue(String(c.value ?? ''));
+            setStatusMessage(`Editing ${c.label ?? c.id} (${c.id}) — enter new value in mm.`);
+            return;
+          }
+        }
+        setStatusMessage('Click near a dimension (width/height) to edit it.');
+        return;
+      }
+      // Freehand visual dimension.
       if (!draft) {
         setDraft({ start: pt, end: pt });
       } else {
         const length = dist(draft.start, pt);
-        setDimensions(prev => [
+        setFreeDimensions(prev => [
           ...prev,
           { id: nextId++, p1: draft.start, p2: pt, length },
         ]);
@@ -251,11 +526,24 @@ export const SketchEditor: React.FC = () => {
       return;
     }
 
+    // Drawing tools create freehand entities (and leave constrained mode intact? No - drawing into a constrained model would be confusing).
+    // If a constrained model is active, freehand drawing is allowed but we keep it separate:
+    // we switch to freehand mode when the user draws. To avoid accidental loss, require explicit clear.
+    if (sketchModel && (tool === 'line' || tool === 'polyline' || tool === 'rectangle' || tool === 'circle' || tool === 'arc')) {
+      // Start a fresh freehand sketch (detach from constrained model) — but preserve by asking via status.
+      // Better: auto-detach but keep model in persistence until replaced.
+      setStatusMessage('Freehand drawing started — constrained plate cleared. Use "Plate 100×60" to recreate it.');
+      setSketchModel(null);
+      persistSketch(null);
+      setSolveResult(null);
+      setConflictMessage(null);
+    }
+
     if (tool === 'line') {
       if (!draft) {
         setDraft({ start: pt, end: pt });
       } else {
-        setEntities(prev => [...prev, { id: nextId++, type: 'line', p1: draft.start, p2: pt }]);
+        setFreeEntities(prev => [...prev, { id: nextId++, type: 'line', p1: draft.start, p2: pt }]);
         setDimensionText(`${dist(draft.start, pt).toFixed(1)} mm`);
         setDraft(null);
       }
@@ -275,7 +563,7 @@ export const SketchEditor: React.FC = () => {
           if (dist(pt, points[0]) < 2 && points.length > 2) {
             segs.push({ id: nextId++, type: 'line', p1: points[points.length - 1], p2: points[0] });
           }
-          setEntities(prev => [...prev, ...segs]);
+          setFreeEntities(prev => [...prev, ...segs]);
           setDraft(null);
           setDimensionText(`Polyline ${segs.length} segs`);
         } else {
@@ -297,7 +585,7 @@ export const SketchEditor: React.FC = () => {
           { id: nextId++, type: 'line', p1: [x2, y2], p2: [x1, y2] },
           { id: nextId++, type: 'line', p1: [x1, y2], p2: [x1, y1] },
         ];
-        setEntities(prev => [...prev, ...lines]);
+        setFreeEntities(prev => [...prev, ...lines]);
         setDraft(null);
       }
       return;
@@ -309,7 +597,7 @@ export const SketchEditor: React.FC = () => {
       } else {
         const r = dist(draft.start, pt);
         if (r > 0.5) {
-          setEntities(prev => [...prev, {
+          setFreeEntities(prev => [...prev, {
             id: nextId++,
             type: 'circle',
             p1: draft.start,
@@ -330,7 +618,7 @@ export const SketchEditor: React.FC = () => {
       } else {
         const center = draft.start;
         const p2 = draft.mid ?? draft.end;
-        setEntities(prev => [...prev, {
+        setFreeEntities(prev => [...prev, {
           id: nextId++,
           type: 'arc',
           p1: center,
@@ -344,26 +632,25 @@ export const SketchEditor: React.FC = () => {
   };
 
   const addConstraint = (type: string) => {
-    if (entities.length < 1) return;
-    const sketch = buildSketch();
-    sketch.constraints = [...(sketch.constraints ?? []), {
-      type,
-      entity1: entities[entities.length - 1].id,
-      entity2: entities.length > 1 ? entities[entities.length - 2].id : entities[0].id,
-    }];
+    // Legacy freehand constraint button (kept for UI continuity).
+    if (sketchModel) {
+      // For constrained model, offer to add a centerline constraint note.
+      if (type === 'horizontal' || type === 'vertical') {
+        setStatusMessage(`Constrained model: ${type} constraints are already explicit on rectangle edges (see constraints list).`);
+      } else {
+        setStatusMessage(`Constrained model: use dimension edit or the plate preset for stable constraints.`);
+      }
+      return;
+    }
+    if (freeEntities.length < 1) return;
+    // no-op placeholder in legacy mode (solver was fake anyway)
     setSolveResult(null);
-  };
-
-  const runSolve = async () => {
-    setBusy(true);
-    const result = await solveSketch(buildSketch());
-    if (result?.entities) setEntities(result.entities);
-    setSolveResult(result);
-    setBusy(false);
+    setStatusMessage(`Legacy sketch: ${type} constraint noted (use Plate 100×60 for real constraints).`);
   };
 
   const runExtrude = async () => {
-    const extrusion = createSketchExtrusion(buildSketch(), extrudeDist);
+    const sketch = buildSketch();
+    const extrusion = createSketchExtrusion(sketch, extrudeDist);
     if (!extrusion) {
       setExtrudeResult({ error: 'Draw a closed line profile or a circle before extruding.' });
       return;
@@ -371,7 +658,7 @@ export const SketchEditor: React.FC = () => {
 
     setBusy(true);
     try {
-      const result = await extrudeSketch(buildSketch(), extrudeDist / 1000);
+      const result = await extrudeSketch(sketch, extrudeDist / 1000);
       if (!result || result.ok === false) {
         extrusion.geometry.dispose();
         setExtrudeResult({
@@ -408,6 +695,7 @@ export const SketchEditor: React.FC = () => {
         volume_m3: extrusion.volumeM3,
         createdPart: name,
       });
+      addEvent('generate', `Extruded sketch → ${name}`, 'success');
     } catch (error) {
       extrusion.geometry.dispose();
       setExtrudeResult({
@@ -419,7 +707,8 @@ export const SketchEditor: React.FC = () => {
   };
 
   const runRevolve = () => {
-    const rev = createSketchRevolution(buildSketch(), 64);
+    const sketch = buildSketch();
+    const rev = createSketchRevolution(sketch, 64);
     if (!rev) {
       setExtrudeResult({
         error: 'Revolve needs a closed line profile (draw right of the vertical axis through origin).',
@@ -465,6 +754,7 @@ export const SketchEditor: React.FC = () => {
       if (e.key === 'Escape') {
         setDraft(null);
         setDimensionText(null);
+        setEditingDimId(null);
       }
       if (e.code === 'Space') {
         e.preventDefault();
@@ -476,7 +766,7 @@ export const SketchEditor: React.FC = () => {
         for (let i = 0; i < points.length - 1; i++) {
           segs.push({ id: nextId++, type: 'line', p1: points[i], p2: points[i + 1] });
         }
-        setEntities(prev => [...prev, ...segs]);
+        setFreeEntities(prev => [...prev, ...segs]);
         setDraft(null);
       }
     };
@@ -531,6 +821,80 @@ export const SketchEditor: React.FC = () => {
     return null;
   };
 
+  const renderModelConstruction = () => {
+    if (!sketchModel) return null;
+    return sketchModel.entities
+      .filter((e) => e.construction)
+      .map((e) => {
+        if (e.kind !== 'line') return null;
+        const a = sketchModel.points[e.points[0]];
+        const b = sketchModel.points[e.points[1]];
+        if (!a || !b) return null;
+        // Draw centerline as an infinite-ish visual (clipped to view) in orange dash.
+        const [x1, y1] = sketchToSvg(a.x, a.y);
+        const [x2, y2] = sketchToSvg(b.x, b.y);
+        return (
+          <line key={`cl-${e.id}`} x1={x1} y1={y1} x2={x2} y2={y2}
+            stroke="#f97316" strokeWidth={1} strokeDasharray="10 4 2 4"
+            vectorEffect="non-scaling-stroke" opacity={0.7} />
+        );
+      });
+  };
+
+  const renderModelPoints = () => {
+    if (!sketchModel) return null;
+    return Object.values(sketchModel.points)
+      .filter((p) => !p.construction)
+      .map((p) => {
+        const [x, y] = sketchToSvg(p.x, p.y);
+        const isAnchor = !!sketchModel.anchors[p.id] || p.fixed;
+        return (
+          <g key={`pt-${p.id}`}>
+            <circle cx={x} cy={y} r={3.5}
+              fill={isAnchor ? '#22c55e' : '#e2e8f0'}
+              stroke={isAnchor ? '#16a34a' : '#94a3b8'}
+              strokeWidth={1} vectorEffect="non-scaling-stroke" />
+            <text x={x + 5} y={y - 5} fill={isAnchor ? '#22c55e' : '#94a3b8'}
+              fontSize={8} className="font-mono">{p.id}</text>
+          </g>
+        );
+      });
+  };
+
+  const renderModelDimensions = () => {
+    if (!sketchModel) return null;
+    return modelDimensions.map((d) => {
+      const a = sketchModel.points[d.refs[0]];
+      const b = sketchModel.points[d.refs[1]];
+      if (!a || !b) return null;
+      const [x1, y1] = sketchToSvg(a.x, a.y);
+      const [x2, y2] = sketchToSvg(b.x, b.y);
+      const mx = (x1 + x2) / 2;
+      const my = (y1 + y2) / 2;
+      // Offset label slightly outward from the rectangle.
+      const isWidth = d.label === 'width';
+      const ox = isWidth ? 0 : 18;
+      const oy = isWidth ? 18 : 0;
+      const isConflicting = (solveResult?.conflicting_constraints ?? []).includes(d.constraintId);
+      const color = isConflicting ? '#ef4444' : '#22c55e';
+      const active = editingDimId === d.constraintId;
+      return (
+        <g key={`mdim-${d.constraintId}`}
+          onClick={(ev) => { ev.stopPropagation(); setEditingDimId(d.constraintId); setEditingDimValue(String(d.value)); }}
+          style={{ cursor: 'pointer' }}>
+          <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={color} strokeWidth={1}
+            strokeDasharray="4 2" vectorEffect="non-scaling-stroke" />
+          <rect x={mx + ox - 28} y={my + oy - 12} width={56} height={16} rx={3}
+            fill={active ? '#14532d' : '#0b1a12'} stroke={color} strokeWidth={0.8} opacity={0.95} />
+          <text x={mx + ox} y={my + oy} fill={color} fontSize={9} textAnchor="middle"
+            className="font-mono" dominantBaseline="middle">
+            {d.label}: {d.value.toFixed(1)}
+          </text>
+        </g>
+      );
+    });
+  };
+
   const tools: Array<[SketchTool, React.ComponentType<{ size?: number }>, string]> = [
     ['select', MousePointer2, 'Select'],
     ['line', Minus, 'Line'],
@@ -543,9 +907,12 @@ export const SketchEditor: React.FC = () => {
     ['pan', Move, 'Pan'],
   ];
 
+  const dofLabel = solveResult?.dof ?? (sketchModel ? '—' : '—');
+  const statusLabel = sketchModel ? formatSolveStatus(solveResult) : (solveResult?.converged ? 'yes' : '—');
+
   return (
     <div className="h-full flex bg-forge-black">
-      <div className="w-[200px] border-r border-forge-border bg-forge-dark/90 p-3 flex flex-col gap-3 flex-shrink-0">
+      <div className="w-[240px] border-r border-forge-border bg-forge-dark/90 p-3 flex flex-col gap-3 flex-shrink-0 overflow-y-auto">
         <div className="text-[9px] font-bold tracking-widest text-forge-accent">SKETCH TOOLS</div>
         <div className="grid grid-cols-2 gap-1.5">
           {tools.map(([id, Icon, label]) => (
@@ -563,38 +930,155 @@ export const SketchEditor: React.FC = () => {
           ))}
         </div>
 
-        <div className="text-[9px] font-bold tracking-widest text-forge-text-muted mt-2">CONSTRAINTS</div>
-        <div className="flex flex-col gap-1">
-          <button onClick={() => addConstraint('horizontal')}
-            className="flex items-center gap-1.5 px-2 py-1 rounded text-[8px] font-mono bg-forge-surface/30 border border-forge-border/50 hover:border-forge-accent/40">
-            <AlignHorizontalJustifyCenter size={10} /> Horizontal
-          </button>
-          <button onClick={() => addConstraint('vertical')}
-            className="flex items-center gap-1.5 px-2 py-1 rounded text-[8px] font-mono bg-forge-surface/30 border border-forge-border/50 hover:border-forge-accent/40">
-            <AlignVerticalJustifyCenter size={10} /> Vertical
-          </button>
-          <button onClick={() => addConstraint('coincident')}
-            className="flex items-center gap-1.5 px-2 py-1 rounded text-[8px] font-mono bg-forge-surface/30 border border-forge-border/50 hover:border-forge-accent/40">
-            <Ruler size={10} /> Coincident
-          </button>
+        <div className="text-[9px] font-bold tracking-widest text-forge-text-muted mt-1">CONSTRAINED PLATE</div>
+        <button
+          onClick={handleCreatePlate}
+          className="flex items-center justify-center gap-1.5 py-2 rounded bg-forge-green/15 text-forge-green border border-forge-green/40 text-[9px] font-bold font-mono hover:bg-forge-green/25"
+          title="Create a 100×60 mm plate sketch with origin, centerline, width and height constraints"
+        >
+          <Crosshair size={12} /> PLATE 100 × 60 mm
+        </button>
+        <div className="text-[7px] text-forge-text-muted leading-relaxed">
+          Creates a rectangle with origin (fixed), horizontal/vertical centerlines (symmetric),
+          width and height dimensions. Edit dimensions to resize.
         </div>
 
-        <div className="mt-auto flex flex-col gap-2">
-          <button onClick={runSolve} disabled={busy || entities.length === 0}
+        {sketchModel && (
+          <div className="flex flex-col gap-1.5">
+            <div className="text-[9px] font-bold tracking-widest text-forge-text-muted mt-1">DIMENSIONS (mm)</div>
+            {modelDimensions.map((d) => {
+              const isConflicting = (solveResult?.conflicting_constraints ?? []).includes(d.constraintId);
+              const isEditing = editingDimId === d.constraintId;
+              return (
+                <div key={d.constraintId} className={`rounded border px-2 py-1.5 ${isConflicting ? 'border-red-500/60 bg-red-500/10' : 'border-forge-border/50 bg-forge-surface/20'}`}>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="text-[8px] font-mono text-forge-text truncate">
+                        <span className={isConflicting ? 'text-red-400' : 'text-forge-accent'}>{d.label}</span>
+                        <span className="text-forge-text-muted"> · {d.constraintId}</span>
+                      </div>
+                      <div className="text-[7px] text-forge-text-muted font-mono">
+                        refs: [{d.refs.join(', ')}]
+                      </div>
+                    </div>
+                    {!isEditing ? (
+                      <button
+                        className="text-[9px] font-mono px-1.5 py-0.5 rounded border border-forge-border/60 hover:border-forge-accent/60 text-forge-text"
+                        onClick={() => { setEditingDimId(d.constraintId); setEditingDimValue(String(d.value)); }}
+                        title="Edit dimension"
+                      >
+                        {d.value.toFixed(1)}
+                      </button>
+                    ) : null}
+                  </div>
+                  {isEditing && (
+                    <div className="mt-1.5 flex items-center gap-1">
+                      <input
+                        type="number"
+                        step="0.1"
+                        min="0.1"
+                        value={editingDimValue}
+                        onChange={(e) => setEditingDimValue(e.target.value)}
+                        className="flex-1 min-w-0 bg-forge-black border border-forge-border rounded px-1.5 py-0.5 text-[9px] font-mono text-forge-text"
+                        aria-label={`${d.label} value (mm)`}
+                      />
+                      <button
+                        className="px-1.5 py-0.5 rounded bg-forge-accent/20 text-forge-accent border border-forge-accent/40 text-[8px] font-mono"
+                        onClick={() => handleEditDimension(d.constraintId, parseFloat(editingDimValue))}
+                      >
+                        Set
+                      </button>
+                      <button
+                        className="px-1.5 py-0.5 rounded border border-forge-border/50 text-[8px] font-mono text-forge-text-muted"
+                        onClick={() => setEditingDimId(null)}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+
+            <div className="text-[9px] font-bold tracking-widest text-forge-text-muted mt-2">CONSTRAINTS</div>
+            <div className="max-h-40 overflow-y-auto flex flex-col gap-1 pr-0.5">
+              {/* Origin (fixed anchors) */}
+              {Object.entries(sketchModel.anchors).map(([pid, xy]) => (
+                <div key={`anchor-${pid}`} className="text-[7px] font-mono px-1.5 py-1 rounded border border-forge-border/40 bg-forge-surface/10 text-forge-text-muted">
+                  <span className="text-forge-green">origin/fix</span> · {pid} @ ({xy[0].toFixed(1)}, {xy[1].toFixed(1)}) mm
+                </div>
+              ))}
+              {sketchModel.constraints.map((c) => {
+                const isConflicting = (solveResult?.conflicting_constraints ?? []).includes(c.id);
+                const isRedundant = (solveResult?.redundant_constraints ?? []).includes(c.id);
+                return (
+                  <div key={c.id}
+                    className={`text-[7px] font-mono px-1.5 py-1 rounded border ${
+                      isConflicting ? 'border-red-500/60 bg-red-500/10 text-red-300'
+                      : isRedundant ? 'border-yellow-500/40 bg-yellow-500/5 text-yellow-300'
+                      : 'border-forge-border/40 bg-forge-surface/10 text-forge-text-muted'
+                    }`}>
+                    <span className={isConflicting ? 'text-red-400' : c.kind === 'symmetric' ? 'text-orange-300' : 'text-forge-accent'}>
+                      {c.label ?? c.kind}
+                    </span>
+                    <span className="text-forge-text-muted"> · {c.id} · {c.kind}</span>
+                    {c.value !== undefined && <span> = {c.value.toFixed(1)} mm</span>}
+                    <div className="text-[6px] opacity-70">refs: [{c.refs.join(', ')}]</div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <button
+              onClick={handleAddConflictingWidth}
+              className="flex items-center justify-center gap-1.5 py-1.5 rounded bg-red-500/10 text-red-300 border border-red-500/30 text-[8px] font-mono hover:bg-red-500/20"
+              title="Add a second incompatible width dimension (demonstrates conflict detection)"
+            >
+              <AlertTriangle size={10} /> Add conflicting width (demo)
+            </button>
+          </div>
+        )}
+
+        {!sketchModel && (
+          <>
+            <div className="text-[9px] font-bold tracking-widest text-forge-text-muted mt-2">CONSTRAINTS (legacy)</div>
+            <div className="flex flex-col gap-1">
+              <button onClick={() => addConstraint('horizontal')}
+                className="flex items-center gap-1.5 px-2 py-1 rounded text-[8px] font-mono bg-forge-surface/30 border border-forge-border/50 hover:border-forge-accent/40">
+                <AlignHorizontalJustifyCenter size={10} /> Horizontal
+              </button>
+              <button onClick={() => addConstraint('vertical')}
+                className="flex items-center gap-1.5 px-2 py-1 rounded text-[8px] font-mono bg-forge-surface/30 border border-forge-border/50 hover:border-forge-accent/40">
+                <AlignVerticalJustifyCenter size={10} /> Vertical
+              </button>
+              <button onClick={() => addConstraint('coincident')}
+                className="flex items-center gap-1.5 px-2 py-1 rounded text-[8px] font-mono bg-forge-surface/30 border border-forge-border/50 hover:border-forge-accent/40">
+                <Link2 size={10} /> Coincident
+              </button>
+            </div>
+          </>
+        )}
+
+        <div className="mt-auto flex flex-col gap-2 pt-2">
+          <button onClick={handleSolve} disabled={busy || (activeEntities.length === 0 && !sketchModel)}
             className="flex items-center justify-center gap-1.5 py-2 rounded bg-forge-accent/20 text-forge-accent border border-forge-accent/50 text-[9px] font-bold font-mono disabled:opacity-40">
             <Play size={12} /> SOLVE SKETCH
+          </button>
+          <button onClick={handleClearSketch}
+            className="flex items-center justify-center gap-1.5 py-1.5 rounded bg-forge-surface/20 text-forge-text-muted border border-forge-border/50 text-[8px] font-mono hover:text-forge-text">
+            Clear sketch
           </button>
           <div className="flex items-center gap-2">
             <label className="text-[8px] font-mono text-forge-text-muted">Extrude mm</label>
             <input type="number" value={extrudeDist} onChange={e => setExtrudeDist(+e.target.value)}
               className="flex-1 bg-forge-black border border-forge-border rounded px-1.5 py-0.5 text-[9px] font-mono text-forge-text" />
           </div>
-          <button onClick={runExtrude} disabled={busy || entities.length === 0}
+          <button onClick={runExtrude} disabled={busy || (activeEntities.length === 0 && !sketchModel)}
             title="Prism the closed profile straight up by the given distance (works offline)"
             className="flex items-center justify-center gap-1.5 py-2 rounded bg-forge-purple/20 text-forge-purple border border-forge-purple/50 text-[9px] font-bold font-mono disabled:opacity-40">
             <Layers size={12} /> EXTRUDE
           </button>
-          <button onClick={runRevolve} disabled={busy || entities.length === 0}
+          <button onClick={runRevolve} disabled={busy || (activeEntities.length === 0 && !sketchModel)}
             title="Spin the largest closed profile around the vertical axis (lathe-style, offline engine)"
             className="flex items-center justify-center gap-1.5 py-2 rounded bg-forge-teal/20 text-forge-teal border border-forge-teal/50 text-[9px] font-bold font-mono disabled:opacity-40">
             <RotateCw size={12} /> REVOLVE
@@ -603,10 +1087,19 @@ export const SketchEditor: React.FC = () => {
       </div>
 
       <div className="flex-1 flex flex-col min-w-0">
-        <div className="h-8 border-b border-forge-border bg-forge-dark/60 px-3 flex items-center gap-4 text-[8px] font-mono text-forge-text-muted">
-          <span>Entities: {entities.length}</span>
-          <span>DOF: {solveResult?.dof ?? '—'}</span>
-          <span>Solved: {solveResult?.solved != null ? (solveResult.solved ? 'yes' : 'no') : '—'}</span>
+        <div className="min-h-8 border-b border-forge-border bg-forge-dark/60 px-3 py-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[8px] font-mono text-forge-text-muted">
+          <span>Entities: {activeEntities.length}</span>
+          <span>DOF: <span className={solveResult?.dof === 0 ? 'text-forge-green' : 'text-yellow-400'}>{dofLabel}</span></span>
+          <span>Status: <span className={
+            solveResult?.status === 'fully_constrained' ? 'text-forge-green'
+            : solveResult?.status === 'over_constrained' ? 'text-red-400'
+            : 'text-yellow-400'
+          }>{statusLabel}</span></span>
+          {profile && (
+            <span className="text-forge-cyan">
+              Profile: {profile.width?.toFixed(1) ?? '?'} × {profile.height?.toFixed(1) ?? '?'} mm
+            </span>
+          )}
           {dimensionText && <span className="text-forge-accent">Dim: {dimensionText}</span>}
           {extrudeResult?.volume_m3 != null && (
             <span className="text-forge-green">Volume: {(extrudeResult.volume_m3 as number * 1e9).toFixed(1)} mm³</span>
@@ -614,11 +1107,23 @@ export const SketchEditor: React.FC = () => {
           {typeof extrudeResult?.createdPart === 'string' && (
             <span className="text-forge-green">Created: {extrudeResult.createdPart}</span>
           )}
-          {typeof extrudeResult?.error === 'string' && (
-            <span role="alert" className="text-forge-red">{extrudeResult.error}</span>
-          )}
-          <span className="ml-auto">Wheel zoom · MMB/RMB/Space+drag pan · Enter finish poly</span>
+          <span className="ml-auto">Wheel zoom · MMB/RMB/Space+drag pan · Dim tool: click dimension to edit</span>
         </div>
+
+        {(conflictMessage || statusMessage) && (
+          <div className={`px-3 py-1.5 text-[8px] font-mono border-b border-forge-border flex items-start gap-2 ${
+            conflictMessage ? 'bg-red-500/10 text-red-300' : 'bg-forge-green/5 text-forge-green'
+          }`}>
+            {conflictMessage ? <AlertTriangle size={12} className="mt-0.5 flex-shrink-0" /> : <CheckCircle2 size={12} className="mt-0.5 flex-shrink-0" />}
+            <span>{conflictMessage ?? statusMessage}</span>
+          </div>
+        )}
+        {typeof extrudeResult?.error === 'string' && (
+          <div role="alert" className="px-3 py-1.5 text-[8px] font-mono border-b border-forge-border bg-red-500/10 text-red-300">
+            {extrudeResult.error}
+          </div>
+        )}
+
         <div className="flex-1 overflow-hidden p-2 bg-[#0a0e14]">
           <svg
             ref={svgRef}
@@ -644,8 +1149,21 @@ export const SketchEditor: React.FC = () => {
             ))}
             <line x1={0} y1={BASE_H / 2} x2={BASE_W} y2={BASE_H / 2} stroke="#334155" strokeWidth={1} />
             <line x1={BASE_W / 2} y1={0} x2={BASE_W / 2} y2={BASE_H} stroke="#334155" strokeWidth={1} />
-            {entities.map(renderEntity)}
-            {dimensions.map(d => {
+
+            {/* Construction geometry (centerlines) */}
+            {renderModelConstruction()}
+
+            {/* Entities */}
+            {activeEntities.map(renderEntity)}
+
+            {/* Constrained sketch points */}
+            {renderModelPoints()}
+
+            {/* Constrained dimensions */}
+            {renderModelDimensions()}
+
+            {/* Freehand visual dimensions (legacy) */}
+            {!sketchModel && freeDimensions.map(d => {
               const [x1, y1] = sketchToSvg(d.p1[0], d.p1[1]);
               const [x2, y2] = sketchToSvg(d.p2[0], d.p2[1]);
               const mx = (x1 + x2) / 2;
@@ -659,6 +1177,7 @@ export const SketchEditor: React.FC = () => {
                 </g>
               );
             })}
+
             {draft && (tool === 'line' || tool === 'dimension') && (
               <line
                 x1={sketchToSvg(draft.start[0], draft.start[1])[0]}

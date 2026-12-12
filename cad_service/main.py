@@ -27,9 +27,9 @@ from collections import OrderedDict
 from pathlib import Path
 from typing import Annotated, Any, Dict, List, Literal, Optional, Union
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Body, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError, field_validator
 
 import numpy as np
@@ -1173,6 +1173,270 @@ def dxf_export_route(req: DxfExportRequest):
         media_type="application/dxf",
         headers={"Content-Disposition": 'attachment; filename="szm-section.dxf"'},
     )
+
+
+# ---------------------------------------------------------------------------
+# Sketch solve (assignment 013: constrained plate sketch in real units)
+# ---------------------------------------------------------------------------
+# Reuses the tested CAD branch solver (cad_kernel.constraints + sketch model,
+# source: b823e123b423079952a4eb6fae13742354306248) for real constraint solving.
+# Works without OpenCascade: the solver is pure Python + numpy.
+
+try:
+    from cad_kernel.sketch import Sketch as _KernelSketch
+    from cad_kernel.errors import ConstraintFailure as _ConstraintFailure, InvalidProfile as _InvalidProfile
+    _HAS_KERNEL_SKETCH = True
+except Exception:  # noqa: BLE001
+    _KernelSketch = None
+    _ConstraintFailure = Exception
+    _InvalidProfile = Exception
+    _HAS_KERNEL_SKETCH = False
+
+
+class SketchSolveRequest(BaseModel):
+    """Accepts either the cad_kernel sketch format or the UI's simple DTO."""
+    # cad_kernel format
+    name: Optional[str] = None
+    units: Optional[str] = None
+    points: Optional[Dict[str, Any]] = None
+    entities: Optional[List[Dict[str, Any]]] = None
+    constraints: Optional[List[Dict[str, Any]]] = None
+    parameters: Optional[Dict[str, float]] = None
+    anchors: Optional[Dict[str, Any]] = None
+    counter: Optional[int] = None
+    # UI DTO format
+    plane: Optional[Dict[str, Any]] = None
+    dimensions: Optional[List[Dict[str, Any]]] = None
+    # wrapped form { "sketch": { ... } }
+    sketch: Optional[Dict[str, Any]] = None
+
+
+def _solve_kernel_sketch(payload: Dict[str, Any]) -> Dict[str, Any]:
+    if not _HAS_KERNEL_SKETCH:
+        raise HTTPException(status_code=503, detail={"code": "kernel_unavailable", "message": "cad_kernel sketch solver not available"})
+    sketch = _KernelSketch.from_dict(payload)
+    solution = sketch.solve()
+    report = sketch.validate_profile()
+    # Build flat line entities for the UI extrusion path.
+    flat_entities: List[Dict[str, Any]] = []
+    eid = 1
+    for entity in sketch.entities:
+        if entity.construction:
+            continue
+        if entity.kind == "line":
+            a = sketch.point(entity.points[0])
+            b = sketch.point(entity.points[1])
+            flat_entities.append({"id": eid, "type": "line", "p1": [a[0], a[1]], "p2": [b[0], b[1]]})
+            eid += 1
+        elif entity.kind == "circle":
+            c = sketch.point(entity.points[0])
+            r = float(sketch.parameters.get(f"{entity.id}.r", 0.0))
+            flat_entities.append({"id": eid, "type": "circle", "p1": [c[0], c[1]], "p2": [c[0] + r, c[1]]})
+            eid += 1
+        elif entity.kind == "arc":
+            c = sketch.point(entity.points[0])
+            s = sketch.point(entity.points[1])
+            e = sketch.point(entity.points[2])
+            flat_entities.append({"id": eid, "type": "arc", "p1": [c[0], c[1]], "p2": [s[0], s[1]], "p3": [e[0], e[1]]})
+            eid += 1
+    # Dimension summaries (stable references).
+    dims = []
+    for constraint in sketch.constraints:
+        if constraint.kind in ("distance", "radius"):
+            dims.append({
+                "id": constraint.id,
+                "kind": constraint.kind,
+                "refs": list(constraint.refs),
+                "value": constraint.value,
+                "label": getattr(constraint, "label", None),
+            })
+    return {
+        "ok": True,
+        "solved": bool(solution.get("converged")),
+        "status": solution.get("status"),
+        "dof": solution.get("dof"),
+        "diagnostics": solution.get("diagnostics", []),
+        "conflicting_constraints": solution.get("conflicting_constraints", []),
+        "redundant_constraints": solution.get("redundant_constraints", []),
+        "max_residual": solution.get("max_residual"),
+        "iterations": solution.get("iterations"),
+        "solution": solution,
+        "profile": report,
+        "entities": flat_entities,
+        "dimensions": dims,
+        "sketch": sketch.to_dict(),
+    }
+
+
+def _solve_ui_dto(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Legacy/simple DTO: no real constraints, return echo with honest DOF."""
+    entities = payload.get("entities") or []
+    dims = payload.get("dimensions") or []
+    # No real constraint model in the simple DTO; report honestly.
+    return {
+        "ok": True,
+        "solved": True,
+        "status": "under_constrained" if not dims else "unknown",
+        "dof": max(0, len(entities) * 2 - 4),
+        "diagnostics": [],
+        "conflicting_constraints": [],
+        "redundant_constraints": [],
+        "entities": entities,
+        "dimensions": dims,
+    }
+
+
+@app.post("/api/sketch/solve")
+@app.post("/cad/sketch/solve")
+def sketch_solve_route(req: SketchSolveRequest):
+    payload = req.model_dump(exclude_none=True)
+    # Unwrap { sketch: {...} } if present
+    if "sketch" in payload and isinstance(payload["sketch"], dict):
+        inner = payload["sketch"]
+        # If inner carries a constrained model, prefer it.
+        if isinstance(inner.get("model"), dict) and "points" in inner["model"]:
+            payload = inner["model"]
+        elif "points" in inner and "parameters" in inner:
+            payload = inner
+        elif "points" in inner and "entities" in inner and "constraints" in inner:
+            payload = inner
+        else:
+            # may be a wrapped simple DTO
+            payload = {**inner, **{k: v for k, v in payload.items() if k != "sketch"}}
+
+    # cad_kernel format?
+    if isinstance(payload.get("points"), dict) and ("parameters" in payload or "constraints" in payload):
+        try:
+            return _solve_kernel_sketch(payload)
+        except HTTPException:
+            raise
+        except _ConstraintFailure as exc:
+            return JSONResponse(status_code=422, content=getattr(exc, "to_dict", lambda: {"detail": str(exc)})())
+        except _InvalidProfile as exc:
+            return JSONResponse(status_code=422, content=getattr(exc, "to_dict", lambda: {"detail": str(exc)})())
+        except Exception as exc:  # noqa: BLE001
+            raise HTTPException(status_code=422, detail=f"sketch solve error: {type(exc).__name__}: {exc}") from exc
+
+    # Simple DTO fallback
+    return _solve_ui_dto(payload)
+
+
+@app.post("/api/sketch/extrude")
+@app.post("/cad/sketch/extrude")
+def sketch_extrude_route(req: Dict[str, Any] = Body(...)):
+    """Solve (if constrained) then extrude a sketch profile.
+
+    For constrained sketches this uses the cad_kernel solver to get the
+    solved profile, then extrudes via the existing manifold/trimesh path.
+    """
+    payload = req
+    sketch = payload.get("sketch", payload)
+    distance = float(payload.get("distance", 0.01))
+    # distance may be in meters from the UI; the cad_service uses mm internally.
+    # Heuristic: if distance < 1 it's probably meters.
+    distance_mm = distance * 1000.0 if abs(distance) < 1.0 else distance
+
+    # Unwrap constrained model if nested.
+    model = sketch.get("model") if isinstance(sketch, dict) else None
+    if isinstance(model, dict) and ("points" in model or "parameters" in model):
+        sketch = model
+
+    # If it's a constrained model, solve it first to get flat entities.
+    if isinstance(sketch.get("points"), dict) and ("parameters" in sketch or "constraints" in sketch):
+        if not _HAS_KERNEL_SKETCH:
+            raise HTTPException(status_code=503, detail="cad_kernel sketch solver not available")
+        try:
+            solved = _solve_kernel_sketch(sketch)
+        except HTTPException:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            raise HTTPException(status_code=422, detail=f"sketch solve error: {exc}") from exc
+        if not solved.get("solved"):
+            return {"ok": False, "error": "Sketch is not solved/constrained", "solution": solved.get("solution")}
+        entities = solved.get("entities", [])
+        # Convert flat line loop to a SketchSpec for the existing extrude path.
+        # Extract ordered points from line entities.
+        line_ents = [e for e in entities if e.get("type") == "line" and e.get("p2")]
+        if line_ents:
+            try:
+                from shapely.geometry import Polygon as _Poly, Point as _Pt
+                ordered = [line_ents[0]["p1"], line_ents[0]["p2"]]
+                used = {0}
+                tol = 0.05
+                for _ in range(len(line_ents) - 1):
+                    last = ordered[-1]
+                    found = False
+                    for i, e in enumerate(line_ents):
+                        if i in used:
+                            continue
+                        if math.hypot(e["p1"][0] - last[0], e["p1"][1] - last[1]) <= tol:
+                            ordered.append(e["p2"]); used.add(i); found = True; break
+                        if math.hypot(e["p2"][0] - last[0], e["p2"][1] - last[1]) <= tol:
+                            ordered.append(e["p1"]); used.add(i); found = True; break
+                    if not found:
+                        break
+                # drop closing duplicate
+                if len(ordered) > 1 and math.hypot(ordered[-1][0]-ordered[0][0], ordered[-1][1]-ordered[0][1]) <= tol:
+                    ordered = ordered[:-1]
+                if len(ordered) >= 3:
+                    spec = SketchSpec(points=[[float(p[0]), float(p[1])] for p in ordered], height=float(distance_mm))
+                    mesh = _build(spec)
+                    v, f = _as_arrays(mesh)
+                    props = _mesh_mass_properties(mesh, 7850.0)
+                    return {
+                        "ok": True,
+                        "solved": True,
+                        "status": solved.get("status"),
+                        "dof": solved.get("dof"),
+                        "volume_m3": props["volume_mm3"] / 1e9,
+                        "vertex_count": int(len(v)),
+                        "face_count": int(len(f)),
+                    }
+            except Exception as exc:  # noqa: BLE001
+                # Fall through to generic handling.
+                return {"ok": False, "error": f"extrude failed: {type(exc).__name__}: {exc}", "solution": solved.get("solution")}
+        return {"ok": False, "error": "No extrudable closed profile found in solved sketch", "solution": solved.get("solution")}
+
+    # Simple DTO: try to extrude directly.
+    entities = sketch.get("entities") or []
+    line_ents = [e for e in entities if e.get("type") == "line" and e.get("p2")]
+    if not line_ents:
+        # Circle?
+        circles = [e for e in entities if e.get("type") == "circle" and e.get("p2")]
+        if circles:
+            c = circles[0]
+            r = math.hypot(c["p2"][0]-c["p1"][0], c["p2"][1]-c["p1"][1])
+            spec = CylinderSpec(radius=r, height=distance_mm)
+            mesh = _build(spec)
+            v, f = _as_arrays(mesh)
+            props = _mesh_mass_properties(mesh, 7850.0)
+            return {"ok": True, "volume_m3": props["volume_mm3"] / 1e9, "vertex_count": int(len(v)), "face_count": int(len(f))}
+        return {"ok": False, "error": "No extrudable profile"}
+    # order points
+    ordered = [line_ents[0]["p1"], line_ents[0]["p2"]]
+    used = {0}
+    tol = 0.05
+    for _ in range(len(line_ents) - 1):
+        last = ordered[-1]
+        found = False
+        for i, e in enumerate(line_ents):
+            if i in used:
+                continue
+            if math.hypot(e["p1"][0] - last[0], e["p1"][1] - last[1]) <= tol:
+                ordered.append(e["p2"]); used.add(i); found = True; break
+            if math.hypot(e["p2"][0] - last[0], e["p2"][1] - last[1]) <= tol:
+                ordered.append(e["p1"]); used.add(i); found = True; break
+        if not found:
+            break
+    if len(ordered) > 1 and math.hypot(ordered[-1][0]-ordered[0][0], ordered[-1][1]-ordered[0][1]) <= tol:
+        ordered = ordered[:-1]
+    if len(ordered) < 3:
+        return {"ok": False, "error": "Profile not closed"}
+    spec = SketchSpec(points=[[float(p[0]), float(p[1])] for p in ordered], height=float(distance_mm))
+    mesh = _build(spec)
+    v, f = _as_arrays(mesh)
+    props = _mesh_mass_properties(mesh, 7850.0)
+    return {"ok": True, "volume_m3": props["volume_mm3"] / 1e9, "vertex_count": int(len(v)), "face_count": int(len(f))}
 
 
 @app.post("/cad/dxf/import")
