@@ -342,6 +342,15 @@ AssemblyReportRequest.model_rebuild()
 class ExportRequest(BaseModel):
     spec: Spec
     format: Literal["stl", "step", "obj", "ply", "glb", "3mf", "dae", "off"] = "stl"
+    source_revision: Optional[str] = Field(
+        default=None, min_length=1, max_length=200,
+        description="Optional source identity/revision used to invalidate derived exports",
+    )
+
+
+class ExportCapabilitiesRequest(BaseModel):
+    spec: Spec
+    source_revision: Optional[str] = Field(default=None, min_length=1, max_length=200)
 
 
 class SectionRequest(BaseModel):
@@ -646,6 +655,123 @@ def _mass_from_brep(shape, density: Optional[float]) -> dict:
     return out
 
 
+# The exact implementation is deliberately explicit: adding a new spec to the
+# Spec union does not silently grant it an exact STEP path. Boolean operations
+# are exact only when every operand has an exact builder.
+_EXACT_BREP_SPEC_TYPES = (BoxSpec, CylinderSpec, SphereSpec, TubeSpec, SketchSpec)
+
+
+def _has_exact_brep_builder(spec: Spec) -> bool:
+    if isinstance(spec, _EXACT_BREP_SPEC_TYPES):
+        return True
+    if isinstance(spec, BooleanSpec):
+        return _has_exact_brep_builder(spec.a) and _has_exact_brep_builder(spec.b)
+    return False
+
+
+def _exact_step_supported(spec: Spec) -> bool:
+    return STEP_CAPABLE and _has_exact_brep_builder(spec)
+
+
+def _geometry_representation(spec: Spec) -> str:
+    """Representation that can authoritatively describe this spec at runtime."""
+    return "exact_brep" if _exact_step_supported(spec) else "mesh_native"
+
+
+def _step_capability(spec: Spec) -> dict:
+    supported = _exact_step_supported(spec)
+    if supported:
+        return {
+            "supported": True,
+            "capability": "exact_step_export",
+            "representation": "exact_brep",
+            "reason_code": None,
+            "message": "STEP is exported from a verified OpenCascade B-Rep builder.",
+        }
+    if not _has_exact_brep_builder(spec):
+        reason_code = "mesh_native_definition"
+        message = (
+            f"Exact STEP export is not implemented for the mesh-native '{getattr(spec, 'kind', type(spec).__name__)}' definition. "
+            "STL and PLY remain available from its native mesh builder."
+        )
+    else:
+        reason_code = "exact_kernel_unavailable"
+        message = "Exact STEP export requires the OpenCascade runtime; the active backend is mesh-only."
+    return {
+        "supported": False,
+        "capability": "exact_step_export",
+        "representation": None,
+        "reason_code": reason_code,
+        "message": message,
+    }
+
+
+def _unsupported_step_detail(spec: Spec) -> dict:
+    step = _step_capability(spec)
+    return {
+        "status": "unsupported",
+        "capability": step["capability"],
+        "format": "step",
+        "spec_kind": getattr(spec, "kind", type(spec).__name__),
+        "part": getattr(spec, "part", None),
+        "geometry_representation": _geometry_representation(spec),
+        "required_representation": "exact_brep",
+        "kernel": KERNEL,
+        "reason_code": step["reason_code"],
+        "message": step["message"],
+    }
+
+
+def _representation_for_export(spec: Spec, format: str) -> str:
+    if format in ("stl", "step") and _exact_step_supported(spec):
+        return "exact_brep"
+    return "mesh_native"
+
+
+def _export_representation_label(spec: Spec, format: str, representation: str) -> str:
+    """Header label for the geometry actually written by /cad/export."""
+    if format == "step":
+        return "exact_brep"
+    if representation == "exact_brep":
+        return "tessellated_from_exact_brep"
+    if _has_exact_brep_builder(spec):
+        return "triangulated_solid_fallback"
+    return "mesh_native"
+
+
+def _mesh_format_supported(spec: Spec, format: str) -> bool:
+    if format == "stl" and _exact_step_supported(spec):
+        return True  # CadQuery/OCP supplies this writer for the exact path.
+    return format in trimesh.available_formats()
+
+
+def _mesh_format_capability(spec: Spec, format: str) -> dict:
+    representation = _representation_for_export(spec, format)
+    if _mesh_format_supported(spec, format):
+        return {"supported": True, "representation": representation}
+    return {
+        "supported": False,
+        "representation": representation,
+        "capability": "mesh_export_format",
+        "reason_code": "mesh_exporter_unavailable",
+        "message": f"The active trimesh runtime has no {format.upper()} exporter.",
+    }
+
+
+def _unsupported_mesh_format_detail(spec: Spec, format: str) -> dict:
+    capability = _mesh_format_capability(spec, format)
+    return {
+        "status": "unsupported",
+        "capability": capability["capability"],
+        "format": format,
+        "spec_kind": getattr(spec, "kind", type(spec).__name__),
+        "geometry_representation": _geometry_representation(spec),
+        "kernel": KERNEL,
+        "reason_code": capability["reason_code"],
+        "message": capability["message"],
+    }
+
+
 # ---------------------------------------------------------------------------
 # Routes
 # ---------------------------------------------------------------------------
@@ -946,14 +1072,24 @@ def document_mesh_route(document_id: str, expected_revision: int = Query(ge=1)):
                 f"mesh source revision {expected_revision} is stale; current revision is {document['revision']}"
             )
         spec = TypeAdapter(Spec).validate_python(document["spec"])
-        exported = export_route(ExportRequest(spec=spec, format="stl"))
+        exported = export_route(ExportRequest(
+            spec=spec,
+            format="stl",
+            source_revision=f"{document_id}@{expected_revision}",
+        ))
         DOCUMENT_STORE.mark_mesh_current(document_id, expected_revision)
         headers = {
             "X-SZM-Source-Revision": str(expected_revision),
             "X-SZM-Mesh-Role": "surface-rendering-only",
             "X-SZM-Volume-FEA-Mesh": "false",
         }
-        for name in ("x-szm-mesh-cache", "x-szm-mesh-cache-limit", "content-disposition"):
+        for name in (
+            "x-szm-mesh-cache",
+            "x-szm-mesh-cache-limit",
+            "x-szm-geometry-representation",
+            "x-szm-source-revision-key",
+            "content-disposition",
+        ):
             if exported.headers.get(name):
                 headers[name] = exported.headers[name]
         return Response(content=exported.body, media_type="model/stl", headers=headers)
@@ -995,10 +1131,12 @@ def update_document_route(document_id: str, req: UpdateDocumentRequest):
 @app.post("/cad/mass-properties")
 def mass_properties_route(req: MassPropertiesRequest):
     try:
-        if cq is not None:
+        if cq is not None and _exact_step_supported(req.spec):
             workplane = _cq_build(req.spec)
             return _mass_from_brep(workplane.val(), req.density_kg_m3)
-        mesh = _build(req.spec)
+        # Mesh-native standard parts (and other specs without an exact builder)
+        # stay on their authoritative mesh path even when OCP is installed.
+        mesh = _build_mesh(req.spec)
         return _mass_from_mesh(mesh, req.density_kg_m3)
     except HTTPException:
         raise
@@ -1018,22 +1156,74 @@ _MEDIA = {
 }
 
 
-def _mesh_cache_key(req: ExportRequest) -> str:
-    canonical = json.dumps(req.spec.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
-    # Include backend/version and tessellation settings so changing kernels or
-    # tolerances cannot reuse stale display geometry.
-    tessellation = "linear=0.01;angular=0.1;mesh-fallback-sections=64"
-    version = getattr(cq, "__version__", "none") if STEP_CAPABLE else trimesh.__version__
-    return hashlib.sha256(f"{KERNEL}|{version}|{req.format}|{tessellation}|{canonical}".encode()).hexdigest()
+_MESH_EXPORT_FORMATS = ("stl", "obj", "ply", "glb", "3mf", "dae", "off")
+
+
+def _effective_source_revision(source_revision: Optional[str]) -> str:
+    return source_revision or "unsaved"
+
+
+def _export_capabilities_report(spec: Spec, source_revision: Optional[str] = None) -> dict:
+    step = _step_capability(spec)
+    geometry_representation = _geometry_representation(spec)
+    exports = {
+        fmt: _mesh_format_capability(spec, fmt)
+        for fmt in _MESH_EXPORT_FORMATS
+    }
+    exports["step"] = step
+    return {
+        "status": "success",
+        "spec_kind": getattr(spec, "kind", type(spec).__name__),
+        "part": getattr(spec, "part", None),
+        "kernel": KERNEL,
+        "geometry_representation": geometry_representation,
+        "source_revision": _effective_source_revision(source_revision),
+        "exports": exports,
+    }
+
+
+def _mesh_cache_key(req: ExportRequest, representation: Optional[str] = None) -> str:
+    parameters = req.spec.model_dump(mode="json")
+    # Cache only disposable export bytes. Keep the builder representation,
+    # parameter set, and document/source revision separate in the identity so
+    # geometry edits, representation changes, or source revisions never alias.
+    export_representation = representation or _representation_for_export(req.spec, req.format)
+    if export_representation == "exact_brep":
+        builder_version = getattr(cq, "__version__", "none")
+    else:
+        builder_version = (
+            f"trimesh={trimesh.__version__};"
+            f"manifold={getattr(_m3d, '__version__', 'unknown')}"
+        )
+    identity = {
+        "kernel": KERNEL,
+        "builder_version": builder_version,
+        "format": req.format,
+        "representation": export_representation,
+        "parameters": parameters,
+        "source_revision": _effective_source_revision(req.source_revision),
+        "tessellation": "linear=0.01;angular=0.1;mesh-fallback-sections=64",
+    }
+    canonical = json.dumps(identity, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode()).hexdigest()
+
+
+@app.post("/cad/export/capabilities")
+def export_capabilities_route(req: ExportCapabilitiesRequest):
+    """Return per-spec, runtime-aware mesh and exact-exchange capabilities."""
+    return _export_capabilities_report(req.spec, req.source_revision)
 
 
 @app.post("/cad/export")
 def export_route(req: ExportRequest):
     if req.format == "step" and not STEP_CAPABLE:
         caps = _get_capabilities()
+        # One machine-readable 501: the per-spec capability fields (#34,
+        # assignment 009) plus the runtime identity and remedy (#38, 004).
         raise HTTPException(
             status_code=501,
             detail={
+                **_unsupported_step_detail(req.spec),
                 "code": "exact_kernel_unavailable",
                 "message": (
                     "STEP export requires the exact OpenCascade B-Rep kernel (cadquery/OCP). "
@@ -1051,40 +1241,54 @@ def export_route(req: ExportRequest):
                 ),
             },
         )
+    if req.format == "step" and not _exact_step_supported(req.spec):
+        # Runtime has OCP, but this spec class has no verified B-Rep builder.
+        raise HTTPException(status_code=501, detail=_unsupported_step_detail(req.spec))
+    if req.format != "step" and not _mesh_format_supported(req.spec, req.format):
+        raise HTTPException(
+            status_code=501,
+            detail=_unsupported_mesh_format_detail(req.spec, req.format),
+        )
+
+    representation = _representation_for_export(req.spec, req.format)
     cacheable = req.format != "step"
-    cache_key = _mesh_cache_key(req) if cacheable else None
+    cache_key = _mesh_cache_key(req, representation) if cacheable else None
+    source_revision = _effective_source_revision(req.source_revision)
     cache_status = "BYPASS"
     data = MESH_EXPORT_CACHE.get(cache_key) if cache_key is not None else None
     if data is not None:
         cache_status = "HIT"
     else:
         try:
-            if STEP_CAPABLE and req.format in ("stl", "step"):
-                # Tessellate/export the authoritative B-Rep; the cache stores only
-                # these disposable bytes and never replaces the source shape.
+            if req.format == "step" or (req.format == "stl" and representation == "exact_brep"):
+                # Only spec classes with a verified B-Rep builder can reach this
+                # path. STL is tessellated from that authoritative shape; STEP
+                # remains exact and is never synthesized from a mesh.
                 wp = _cq_build(req.spec) if cq is not None else None
-                if wp is not None:
-                    export_type = "STEP" if req.format == "step" else "STL"
-                    suffix = ".step" if req.format == "step" else ".stl"
-                    fd, tmp_path = tempfile.mkstemp(prefix="szm-cad-export-", suffix=suffix)
-                    os.close(fd)
-                    try:
-                        if export_type == "STL":
-                            # cadquery>=2.x/OCP 7.9.x exporter expects a filename path.
-                            exporters.export(wp.val(), tmp_path, exportType="STL", tolerance=0.01, angularTolerance=0.1)
-                        else:
-                            exporters.export(wp.val(), tmp_path, exportType="STEP")
-                        with open(tmp_path, "rb") as fh:
-                            data = fh.read()
-                    finally:
-                        try:
-                            os.unlink(tmp_path)
-                        except OSError:
-                            pass
-                else:
-                    raise RuntimeError("cadquery build failed")
+                if wp is None:
+                    raise RuntimeError("OpenCascade B-Rep builder is unavailable")
+                # CadQuery/OCP's writers require a filesystem path; a BytesIO
+                # is not accepted by the pinned exporter binding. Stage the
+                # temporary exchange file privately, then return its bytes.
+                with tempfile.TemporaryDirectory(prefix="szm-cad-export-") as temp_dir:
+                    target = Path(temp_dir) / f"szm-part.{req.format}"
+                    if req.format == "stl":
+                        exporters.export(
+                            wp.val(),
+                            str(target),
+                            exportType="STL",
+                            tolerance=0.01,
+                            angularTolerance=0.1,
+                        )
+                    else:
+                        exporters.export(wp.val(), str(target), exportType="STEP")
+                    if not target.is_file() or target.stat().st_size == 0:
+                        raise RuntimeError(f"OpenCascade produced an empty {req.format.upper()} export")
+                    data = target.read_bytes()
             else:
-                mesh = _build(req.spec)
+                # Standard parts and unsupported exact classes are native
+                # trimesh/manifold geometry even in an OCP-enabled process.
+                mesh = _build_mesh(req.spec)
                 data = mesh.export(file_type=req.format if req.format != "glb" else "glb")
                 if isinstance(data, str):
                     data = data.encode()
@@ -1095,20 +1299,21 @@ def export_route(req: ExportRequest):
             raise
         except Exception as exc:  # noqa: BLE001
             raise HTTPException(status_code=422, detail=f"export error: {exc}") from exc
-    headers = {"Content-Disposition": f'attachment; filename="szm-part.{req.format}"'}
+    headers = {
+        "Content-Disposition": f'attachment; filename="szm-part.{req.format}"',
+        "X-SZM-Source-Revision-Key": source_revision,
+    }
     if cacheable:
         headers["X-SZM-Mesh-Cache"] = cache_status
         headers["X-SZM-Mesh-Cache-Limit"] = str(MESH_EXPORT_CACHE.max_bytes)
-    # Representation is explicit: STEP is exact B-Rep; mesh formats are
-    # tessellated exports (from exact B-Rep when kernel is opencascade, or from
-    # the mesh-only fallback when kernel is manifold).
+    # Representation is explicit and follows the builder that actually ran:
+    #   exact_brep                  STEP written from an OpenCascade shape
+    #   tessellated_from_exact_brep STL tessellated from that exact shape
+    #   triangulated_solid_fallback exact-capable definition, mesh fallback used
+    #   mesh_native                 definition that only has a mesh builder
+    # A mesh-native part on an OCP-enabled host must never claim exact origin.
     headers["X-SZM-Kernel"] = KERNEL
-    if req.format == "step":
-        headers["X-SZM-Geometry-Representation"] = "exact_brep"
-    elif STEP_CAPABLE:
-        headers["X-SZM-Geometry-Representation"] = "tessellated_from_exact_brep"
-    else:
-        headers["X-SZM-Geometry-Representation"] = "triangulated_solid_fallback"
+    headers["X-SZM-Geometry-Representation"] = _export_representation_label(req.spec, req.format, representation)
     return Response(content=data, media_type=_MEDIA[req.format], headers=headers)
 
 

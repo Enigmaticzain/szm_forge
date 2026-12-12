@@ -102,6 +102,21 @@ interface CatalogJSON {
   presets: LibPreset[];
   sources: string[];
 }
+interface ExportFormatCapability {
+  supported: boolean;
+  representation?: string | null;
+  capability?: string;
+  reason_code?: string | null;
+  message?: string;
+}
+interface ExportCapabilities {
+  spec_kind: string;
+  part?: string | null;
+  kernel: string;
+  geometry_representation: string;
+  source_revision: string;
+  exports: Record<string, ExportFormatCapability>;
+}
 
 const REVOLVE_PRESETS: { label: string; profile: string }[] = [
   { label: 'Stepped shaft', profile: '0,0; 10,0; 10,5; 6,5; 6,20; 0,20' },
@@ -132,6 +147,34 @@ function fmtVal(v: unknown): string {
   if (typeof v !== 'number') return String(v ?? '—');
   if (Number.isInteger(v)) return String(v);
   return v >= 1000 ? v.toFixed(1) : v >= 1 ? v.toFixed(2) : v.toFixed(4);
+}
+
+function cadErrorMessage(detail: unknown, fallback: string): string {
+  if (typeof detail === 'string') return detail;
+  if (detail && typeof detail === 'object') {
+    const fields = detail as Record<string, unknown>;
+    const capability = typeof fields.capability === 'string' ? fields.capability : '';
+    const message = typeof fields.message === 'string' ? fields.message : '';
+    if (capability && message) return `${capability}: ${message}`;
+    if (message) return message;
+    try { return JSON.stringify(detail); } catch { /* use fallback below */ }
+  }
+  return fallback;
+}
+
+function saveBlob(blob: Blob, filename: string) {
+  if (!blob.size) throw new Error('Export returned an empty file');
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  try {
+    anchor.click();
+  } finally {
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+  }
 }
 
 function parseHoles(text: string): { center: number[]; radius: number }[] {
@@ -205,6 +248,11 @@ export default function CadWorkbench() {
   const [err, setErr] = useState<string | null>(null);
   const [props, setProps] = useState<Record<string, any> | null>(null);
   const [kernel, setKernel] = useState<{ kernel: string; step_capable: boolean } | null>(null);
+  const [exportCapabilities, setExportCapabilities] = useState<{
+    specKey: string;
+    sourceRevision: string;
+    data: ExportCapabilities;
+  } | null>(null);
   const [partName, setPartName] = useState('szm-part');
   const [dfm, setDfm] = useState<Record<string, any> | null>(null);
   const [cam, setCam] = useState<Record<string, any> | null>(null);
@@ -366,6 +414,15 @@ export default function CadWorkbench() {
     }
     return base;
   }
+
+  function sourceRevisionForExport(): string | undefined {
+    return selectedDocumentId && documentRevision > 0
+      ? `${selectedDocumentId}@${documentRevision}`
+      : undefined;
+  }
+
+  const currentExportSpecKey = JSON.stringify(specFor());
+  const currentExportSourceRevision = sourceRevisionForExport() ?? 'unsaved';
 
   const refreshDocuments = async () => {
     try {
@@ -627,6 +684,37 @@ export default function CadWorkbench() {
       .catch(() => setKernel(null));
   }, []);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    setExportCapabilities(null);
+    fetch('/api/cad/export/capabilities', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        spec: JSON.parse(currentExportSpecKey),
+        source_revision: currentExportSourceRevision,
+      }),
+      signal: controller.signal,
+    })
+      .then(response => {
+        if (!response.ok) throw new Error(`export capabilities HTTP ${response.status}`);
+        return response.json() as Promise<ExportCapabilities>;
+      })
+      .then(data => {
+        if (!controller.signal.aborted) {
+          setExportCapabilities({
+            specKey: currentExportSpecKey,
+            sourceRevision: currentExportSourceRevision,
+            data,
+          });
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setExportCapabilities(null);
+      });
+    return () => controller.abort();
+  }, [currentExportSpecKey, currentExportSourceRevision]);
+
   function fitCameraToObject(obj: THREE.Object3D) {
     const t = threeRef.current;
     if (!t) return;
@@ -721,16 +809,23 @@ export default function CadWorkbench() {
       );
       const stlRequest = meshDocument
         ? fetch(`/api/cad/documents/${meshDocument.id}/mesh?expected_revision=${meshDocument.revision}`, { method: 'POST' })
-        : post('/api/cad/export', { spec, format: 'stl' });
+        : post('/api/cad/export', {
+          spec,
+          format: 'stl',
+          source_revision: sourceRevisionForExport() ?? 'unsaved',
+        });
       const [mpRes, stlRes] = await Promise.all([
         post('/api/cad/mass-properties', { spec, density_kg_m3: density }),
         stlRequest,
       ]);
       if (!mpRes.ok) {
         const j = await mpRes.json().catch(() => null);
-        throw new Error(j?.detail ? JSON.stringify(j.detail) : `mass-properties HTTP ${mpRes.status}`);
+        throw new Error(cadErrorMessage(j?.detail, `mass-properties HTTP ${mpRes.status}`));
       }
-      if (!stlRes.ok) throw new Error(`STL export HTTP ${stlRes.status}`);
+      if (!stlRes.ok) {
+        const j = await stlRes.json().catch(() => null);
+        throw new Error(cadErrorMessage(j?.detail, `STL export HTTP ${stlRes.status}`));
+      }
       const propsJson = (await mpRes.json()) as Record<string, any>;
       setProps(propsJson);
       loadMeshFromSTL(await stlRes.arrayBuffer());
@@ -747,21 +842,21 @@ export default function CadWorkbench() {
   const downloadStep = async () => {
     setErr(null);
     try {
+      const sourceRevision = sourceRevisionForExport() ?? 'unsaved';
       const res = await fetch('/api/cad/export', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ spec: specFor(), format: 'step' }),
+        body: JSON.stringify({
+          spec: specFor(),
+          format: 'step',
+          source_revision: sourceRevision,
+        }),
       });
       if (!res.ok) {
         const j = await res.json().catch(() => null);
-        throw new Error(j?.detail ? String(j.detail) : `STEP HTTP ${res.status}`);
+        throw new Error(cadErrorMessage(j?.detail, `STEP HTTP ${res.status}`));
       }
-      const blob = await res.blob();
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'szm-part.step';
-      a.click();
-      URL.revokeObjectURL(a.href);
+      saveBlob(await res.blob(), 'szm-part.step');
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
     }
@@ -770,21 +865,21 @@ export default function CadWorkbench() {
   const downloadFormat = async (format: string) => {
     setErr(null);
     try {
+      const sourceRevision = sourceRevisionForExport() ?? 'unsaved';
       const res = await fetch('/api/cad/export', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ spec: specFor(), format }),
+        body: JSON.stringify({
+          spec: specFor(),
+          format,
+          source_revision: sourceRevision,
+        }),
       });
       if (!res.ok) {
         const j = await res.json().catch(() => null);
-        throw new Error(j?.detail ? String(j.detail) : `${format.toUpperCase()} HTTP ${res.status}`);
+        throw new Error(cadErrorMessage(j?.detail, `${format.toUpperCase()} HTTP ${res.status}`));
       }
-      const blob = await res.blob();
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `szm-part.${format}`;
-      a.click();
-      URL.revokeObjectURL(a.href);
+      saveBlob(await res.blob(), `szm-part.${format}`);
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
     }
@@ -1036,6 +1131,14 @@ export default function CadWorkbench() {
       setAiBusy(false);
     }
   };
+
+  const activeExportCapabilities =
+    exportCapabilities?.specKey === currentExportSpecKey &&
+    exportCapabilities.sourceRevision === currentExportSourceRevision
+      ? exportCapabilities.data
+      : null;
+  const exportFormatCapabilities = activeExportCapabilities?.exports ?? null;
+  const stepCapability = exportFormatCapabilities?.step;
 
   const num = (k: string, text: string) => (
     <div>
@@ -1372,24 +1475,43 @@ export default function CadWorkbench() {
           </button>
           <button
             onClick={downloadStep}
-            disabled={!kernel?.step_capable}
-            title={kernel?.step_capable ? 'Download STEP (B-Rep)' : 'STEP needs the OpenCascade backend (system libGL)'}
+            disabled={!stepCapability?.supported}
+            title={stepCapability?.supported
+              ? stepCapability.message ?? 'Download exact STEP from the B-Rep'
+              : stepCapability?.message ?? 'Checking exact STEP capability for this spec…'}
+            aria-label="Export exact STEP"
             className="rounded bg-slate-800/70 px-3 py-1.5 text-[12px] text-slate-200 hover:bg-slate-700/70 disabled:opacity-40"
           >
             STEP
           </button>
         </div>
+        <div className="mb-1 text-[10px] text-slate-500" role="status">
+          {activeExportCapabilities ? (
+            <>
+              <div>Representation: {activeExportCapabilities.geometry_representation} · {stepCapability?.supported ? 'exact STEP available' : stepCapability?.reason_code ?? 'STEP unsupported for this spec'}</div>
+              {!stepCapability?.supported && stepCapability?.message && (
+                <div className="mt-0.5 text-amber-300/80">{stepCapability.message}</div>
+              )}
+            </>
+          ) : 'Checking per-spec export capabilities…'}
+        </div>
         <div className="mb-2 flex flex-wrap gap-1">
-          {(['stl', 'obj', '3mf', 'ply', 'glb', 'dae', 'off'] as const).map(f => (
-            <button
-              key={f}
-              onClick={() => downloadFormat(f)}
-              disabled={busy}
-              className="rounded bg-slate-800/50 px-2 py-1 text-[10px] uppercase text-slate-300 hover:bg-slate-700/70 disabled:opacity-40"
-            >
-              ⬇ {f}
-            </button>
-          ))}
+          {(['stl', 'obj', '3mf', 'ply', 'glb', 'dae', 'off'] as const).map(f => {
+            const capability = exportFormatCapabilities?.[f];
+            return (
+              <button
+                key={f}
+                onClick={() => downloadFormat(f)}
+                disabled={busy || !capability?.supported}
+                title={capability?.supported
+                  ? `${f.toUpperCase()} via ${capability.representation ?? 'native mesh'}`
+                  : capability?.message ?? 'Checking export capability…'}
+                className="rounded bg-slate-800/50 px-2 py-1 text-[10px] uppercase text-slate-300 hover:bg-slate-700/70 disabled:opacity-40"
+              >
+                ⬇ {f}
+              </button>
+            );
+          })}
         </div>
 
         {err && <div className="mb-2 rounded border border-red-500/40 bg-red-950/40 p-2 text-[11px] text-red-300">{err}</div>}
