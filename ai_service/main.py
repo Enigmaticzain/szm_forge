@@ -749,119 +749,73 @@ async def kg_graph(limit: int = 400):
 
 @app.post("/api/graphrag/query")
 async def graphrag_query(request: GraphRAGRequest):
-    """Query the knowledge base using GraphRAG, optionally synthesised by an LLM.
-
-    Grounding order: the seeded SZM ontology (in-memory KnowledgeGraph with
-    derived relationship edges) is searched first; the legacy Neo4j/mock
-    lookup remains as fallback.
-    """
-    # --- 1) grounded search over the seeded ontology ---
-    local_hits: List[Dict[str, Any]] = []
+    """Answer only from seeded ontology evidence, optionally synthesized by an LLM."""
     try:
         local_hits = szm_ai.knowledge_graph.search_entities(request.query, limit=8)
     except Exception as exc:  # noqa: BLE001
-        logger.warning("local KG search failed: %s", exc)
+        logger.warning("Grounded knowledge graph search failed: %s", exc)
+        raise HTTPException(
+            status_code=503,
+            detail="The engineering knowledge graph is unavailable; no answer was generated.",
+        ) from exc
 
-    if local_hits:
-        lines = [
-            f"SZM ontology — {len(local_hits)} matched entit"
-            f"{'y' if len(local_hits) == 1 else 'ies'} for \"{request.query}\":"
-        ]
-        context: List[Dict[str, Any]] = []
-        key_props = (
-            "yieldStrength_MPa", "ultimateStrength_MPa", "youngsModulus_GPa",
-            "density_kg_m3", "expression", "domain", "category", "grade",
-            "process", "parameters", "examples", "tags", "Sp_MPa", "Su_MPa",
+    if not local_hits:
+        raise HTTPException(
+            status_code=404,
+            detail="No grounded engineering ontology evidence was found for this query.",
         )
-        for ent in local_hits:
-            props = ent.get("properties") or {}
-            bits = [f"{k}={props[k]}" for k in key_props if k in props][:4]
-            lines.append(f"• {ent['name']} [{ent.get('type')}] — {ent.get('description', '')}"[:240])
-            if bits:
-                lines.append("    " + ", ".join(bits))
-            for r in (ent.get("relations") or [])[:3]:
-                lines.append(f"    {r}"[:240])
-            context.append({
-                "id": ent.get("id"),
-                "name": ent.get("name"),
-                "type": ent.get("type"),
-                "properties": props,
-                "relations": ent.get("relations") or [],
-                "score": ent.get("score"),
-            })
-        grounded_answer = "\n".join(lines)
 
-        # --- 2) optional LLM synthesis on top of the grounded context ---
-        llm_result = llm_generate(query=request.query, graphrag_context=grounded_answer)
-        if llm_result.generated:
-            return {
-                "query": request.query,
-                "answer": llm_result.text,
-                "context": context,
-                "confidence": 0.88,
-                "matchedTerms": [llm_result.provider, llm_result.model] + [e["name"] for e in local_hits[:3]],
-                "llm_provider": llm_result.provider,
-                "llm_generated": True,
-                "grounding": "seeded-ontology+llm",
-            }
-        return {
-            "query": request.query,
-            "answer": grounded_answer,
-            "context": context,
-            "confidence": 0.9,
-            "matchedTerms": [e["name"] for e in local_hits[:5]],
-            "llm_provider": llm_result.provider,
-            "llm_generated": False,
-            "grounding": "seeded-ontology",
-        }
+    lines = [
+        f"SZM ontology — {len(local_hits)} matched entit"
+        f"{'y' if len(local_hits) == 1 else 'ies'} for \"{request.query}\":"
+    ]
+    context: List[Dict[str, Any]] = []
+    key_props = (
+        "yieldStrength_MPa", "ultimateStrength_MPa", "youngsModulus_GPa",
+        "density_kg_m3", "expression", "domain", "category", "grade",
+        "process", "parameters", "examples", "tags", "Sp_MPa", "Su_MPa",
+    )
+    for ent in local_hits:
+        props = ent.get("properties") or {}
+        bits = [f"{k}={props[k]}" for k in key_props if k in props][:4]
+        lines.append(f"• {ent['name']} [{ent.get('type')}] — {ent.get('description', '')}"[:240])
+        if bits:
+            lines.append("    " + ", ".join(bits))
+        for relation in (ent.get("relations") or [])[:3]:
+            lines.append(f"    {relation}"[:240])
+        context.append({
+            "id": ent.get("id"),
+            "name": ent.get("name"),
+            "type": ent.get("type"),
+            "properties": props,
+            "relations": ent.get("relations") or [],
+            "score": ent.get("score"),
+        })
+    grounded_answer = "\n".join(lines)
 
-    # --- 3) fallback: legacy Neo4j/mock lookup ---
+    llm_result = None
     try:
-        result = szm_ai.neo4j_graph.graph_rag_lookup(request.query)
+        llm_result = llm_generate(query=request.query, graphrag_context=grounded_answer)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("GraphRAG synthesis unavailable: %s", exc)
 
-        # Build the GraphRAG-only answer (original behaviour)
-        graphrag_answer = f"{result['insight']}\n\n"
-        if result['context']:
-            graphrag_answer += "Context from Knowledge Graph:\n"
-            for item in result['context']:
-                graphrag_answer += f"- {item}\n"
-
-        matched_terms = (
-            ["GraphRAG", "Neo4j"]
-            + [
-                str(k)
-                for item in result['context']
-                for k in item.keys()
-                if k in ('name', 'type')
-            ][:3]
-        )
-
-        # --- LLM synthesis (new) ---
-        llm_result = llm_generate(
-            query=request.query,
-            graphrag_context=graphrag_answer,
-        )
-
-        if llm_result.generated:
-            answer = llm_result.text
-            confidence = 0.88
-            matched_terms = [llm_result.provider, llm_result.model] + matched_terms
-        else:
-            answer = graphrag_answer
-            confidence = 0.92
-
-        return {
-            "query": request.query,
-            "answer": answer,
-            "context": result['context'],
-            "confidence": confidence,
-            "matchedTerms": matched_terms,
-            "llm_provider": llm_result.provider,
-            "llm_generated": llm_result.generated,
-        }
-    except Exception as e:
-        logger.error(f"Error querying GraphRAG: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+    generated = bool(
+        llm_result
+        and llm_result.generated
+        and isinstance(llm_result.text, str)
+        and llm_result.text.strip()
+    )
+    return {
+        "query": request.query,
+        "answer": llm_result.text if generated else grounded_answer,
+        "context": context,
+        "matchedTerms": [entity["name"] for entity in local_hits[:5]],
+        "llm_provider": llm_result.provider if llm_result else None,
+        "llm_model": llm_result.model if llm_result else None,
+        "llm_generated": generated,
+        "synthesis_status": "generated" if generated else "unavailable",
+        "grounding": "seeded-ontology+llm" if generated else "seeded-ontology",
+    }
 
 
 @app.get("/api/llm/status")

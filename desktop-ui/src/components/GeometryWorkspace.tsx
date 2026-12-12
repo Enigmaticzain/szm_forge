@@ -174,6 +174,7 @@ export const GeometryWorkspace: React.FC = () => {
                     position: { x: 0, y: 0, z: 0 },
                     size: { x: s.x, y: s.y, z: s.z },
                     customGeometry: geo,
+                    lengthUnit: 'mm',
                   }], { projectName: `${partType} Part`, units: 'mm' });
                   downloadUsda(result);
                   store.showToast(`Exported ${result.fileName} — ${result.triangleCount} triangles of the generated ${partType}`);

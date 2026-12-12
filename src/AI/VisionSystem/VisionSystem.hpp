@@ -51,6 +51,8 @@ struct ScreenCapture {
     cv::Mat image;
     cv::Mat thumbnail;
     uint64_t timestamp;
+    bool available = false;
+    std::string error;
     std::vector<VisualElement> detected_elements;
     std::string window_title;
     std::string application_name;

@@ -6,7 +6,7 @@ interface Message {
   type: 'user' | 'ai';
   text: string;
   timestamp: string;
-  confidence?: number;
+  statusLabel?: string;
   matchedTerms?: string[];
 }
 
@@ -19,47 +19,6 @@ const actionChips = [
   "Summarize the current engineering context"
 ];
 
-const createLocalResponse = (query: string) => {
-  const normalized = query.toLowerCase();
-
-  if (normalized.includes('stress') || normalized.includes('failure') || normalized.includes('safety')) {
-    return [
-      'I would inspect the highest-stress regions first and verify that the load path stays continuous through each joint.',
-      'Recommended next step: add a hotspot review around the connection points and compare the current factor of safety against the target.',
-      'If you want, I can help you turn this into a concrete design review checklist.'
-    ].join('\n\n');
-  }
-
-  if (normalized.includes('material') || normalized.includes('steel') || normalized.includes('carbon')) {
-    return [
-      'For a first pass, compare density, stiffness, and manufacturability rather than only the headline strength value.',
-      'A helpful trade-off view is: lighter material vs. cost vs. thermal stability vs. ease of machining.',
-      'I can help rank likely candidates once you share the design constraints.'
-    ].join('\n\n');
-  }
-
-  if (normalized.includes('thermal') || normalized.includes('heat')) {
-    return [
-      'Thermal questions usually come down to heat path, boundary conditions, and expansion mismatch.',
-      'I would review whether the part is cooling through the intended contact surfaces and whether the temperature gradient is creating a reliability risk.',
-      'This is a good place to anchor the next simulation or design iteration.'
-    ].join('\n\n');
-  }
-
-  if (normalized.includes('optimiz') || normalized.includes('weight') || normalized.includes('mass')) {
-    return [
-      'The best optimization targets are usually the areas that are both structurally sensitive and materially expensive.',
-      'I would look for cutouts, wall thickness changes, and topology opportunities that preserve stiffness while dropping unnecessary mass.',
-      'I can help turn that into a ranked improvement plan.'
-    ].join('\n\n');
-  }
-
-  return [
-    'The local SZM reasoning model is ready to help with design reviews, simulation planning, and optimization ideas.',
-    'Try asking for a stress review, a material trade-off, a thermal check, or the next simulation step and I’ll structure the answer around the current engineering context.'
-  ].join('\n\n');
-};
-
 import { getApiBaseUrl } from '../services/forgeApi';
 
 // Knowledge Base logic now uses the Python backend GraphRAG API
@@ -69,7 +28,7 @@ export const AIChatBot: React.FC = () => {
     {
       id: 'msg-1',
       type: 'ai',
-      text: 'SZM AI Assistance initialized. Systems are online. Ask about stress hotspots, materials, thermal behavior, or the next simulation step.',
+      text: 'Ask a question about the engineering knowledge base. Answers are returned only when grounded ontology evidence is available.',
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     }
   ]);
@@ -81,7 +40,7 @@ export const AIChatBot: React.FC = () => {
     setMessages([{
       id: 'msg-1',
       type: 'ai',
-      text: `SZM AI Assistance initialized.\n\n🧠 Modes: design review, material trade-off, thermal analysis, optimization planning\n📚 Knowledge Layer: GraphRAG + local engineering heuristics\n\nAsk me about high-stress joints, materials, or the next simulation step and I’ll help you move forward.`,
+      text: 'Query the seeded SZM engineering ontology. If evidence or the knowledge service is unavailable, the assistant will say so rather than inventing an answer.',
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     }]);
   }, []);
@@ -110,9 +69,9 @@ export const AIChatBot: React.FC = () => {
 
     // Process AI response via Python backend GraphRAG
     const fetchResponse = async () => {
-      let responseText = createLocalResponse(text);
-      let confidence = 0.74;
-      let matchedTerms: string[] = ['local-guidance', 'engineering-assistant'];
+      let responseText = '';
+      let statusLabel = '';
+      let matchedTerms: string[] = [];
 
       try {
         const res = await fetch(`${getApiBaseUrl()}/api/graphrag/query`, {
@@ -122,18 +81,52 @@ export const AIChatBot: React.FC = () => {
         });
 
         if (res.ok) {
-          const data = await res.json();
-          responseText = data.answer || responseText;
-          confidence = data.confidence || 0.85;
-          matchedTerms = data.matchedTerms || matchedTerms;
+          const data: {
+            answer?: string;
+            matchedTerms?: string[];
+            grounding?: string;
+            synthesis_status?: string;
+            context?: unknown[];
+          } = await res.json();
+          const answer = typeof data.answer === 'string' ? data.answer.trim() : '';
+          const isGrounded = (
+            (data.grounding === 'seeded-ontology' || data.grounding === 'seeded-ontology+llm')
+            && Array.isArray(data.context)
+            && data.context.length > 0
+            && answer.length > 0
+          );
+          if (!isGrounded) {
+            responseText = 'GraphRAG returned no verifiable ontology evidence. No answer was presented.';
+            statusLabel = 'Ungrounded response rejected';
+          } else {
+            responseText = answer;
+            statusLabel = data.grounding === 'seeded-ontology+llm'
+              ? 'Grounded in SZM ontology; LLM synthesis generated'
+              : `Grounded in SZM ontology; LLM synthesis ${
+                  data.synthesis_status === 'unavailable' ? 'unavailable' : 'not used'
+                }`;
+            matchedTerms = Array.isArray(data.matchedTerms)
+              ? data.matchedTerms.filter((term): term is string => typeof term === 'string')
+              : [];
+          }
         } else {
-          responseText = createLocalResponse(text);
-          confidence = 0.74;
+          const errorData = await res.json().catch(() => ({}));
+          const detail = typeof errorData.detail === 'string' ? ` ${errorData.detail}` : '';
+          if (res.status === 404) {
+            responseText = `No grounded evidence was found. No answer was generated.${detail}`;
+            statusLabel = 'No ontology evidence';
+          } else if (res.status === 503) {
+            responseText = `The engineering knowledge graph is unavailable. No answer was generated.${detail}`;
+            statusLabel = 'Knowledge service unavailable';
+          } else {
+            responseText = `GraphRAG request failed (HTTP ${res.status}). No answer was generated.${detail}`;
+            statusLabel = 'GraphRAG request failed';
+          }
         }
       } catch (err) {
         console.error('GraphRAG fetch error:', err);
-        responseText = createLocalResponse(text);
-        confidence = 0.72;
+        responseText = 'The GraphRAG service is unreachable. No answer was generated.';
+        statusLabel = 'Knowledge service unreachable';
       }
 
       const newAiMsg: Message = {
@@ -141,7 +134,7 @@ export const AIChatBot: React.FC = () => {
         type: 'ai',
         text: responseText,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        confidence,
+        statusLabel,
         matchedTerms
       };
       setMessages(prev => [...prev, newAiMsg]);
@@ -172,22 +165,21 @@ export const AIChatBot: React.FC = () => {
           </div>
           <div>
             <div className="text-[11px] font-bold tracking-widest text-forge-text text-glow-purple">
-              SZM AI ASSISTANCE
+              SZM GROUNDED ASSISTANCE
             </div>
             <div className="text-[9px] font-mono text-forge-text-muted flex items-center gap-1.5">
-              <div className={`w-1.5 h-1.5 rounded-full bg-forge-green`} />
-              GRAPH RAG + LOCAL ASSISTANCE
+              GROUNDED ONTOLOGY RESPONSES
             </div>
           </div>
         </div>
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-forge-surface/50 border border-forge-border/50">
             <Database size={8} className="text-forge-accent" />
-            <span className="text-[8px] font-mono text-forge-text-muted">NEO4J LIVE</span>
+            <span className="text-[8px] font-mono text-forge-text-muted">SEEDED ONTOLOGY</span>
           </div>
           <div className="flex items-center gap-1 px-1.5 py-0.5 rounded bg-forge-surface/50 border border-forge-border/50">
             <BookOpen size={8} className="text-forge-purple" />
-            <span className="text-[8px] font-mono text-forge-text-muted">ONTOLOGY ACTIVE</span>
+            <span className="text-[8px] font-mono text-forge-text-muted">EVIDENCE ONLY</span>
           </div>
         </div>
       </div>
@@ -222,22 +214,11 @@ export const AIChatBot: React.FC = () => {
             >
               {msg.text}
             </div>
-            {/* Confidence bar and matched terms for AI messages */}
-            {msg.type === 'ai' && msg.confidence !== undefined && msg.confidence > 0 && (
-              <div className="mt-1.5 flex items-center gap-2">
-                <div className="flex items-center gap-1">
-                  <span className="text-[7px] text-forge-text-muted">Confidence:</span>
-                  <div className="w-16 h-1 bg-forge-surface rounded-full overflow-hidden">
-                    <div 
-                      className="h-full rounded-full transition-all" 
-                      style={{ 
-                        width: `${msg.confidence * 100}%`,
-                        backgroundColor: msg.confidence > 0.7 ? '#00ff88' : msg.confidence > 0.4 ? '#ffaa00' : '#ff3344'
-                      }} 
-                    />
-                  </div>
-                  <span className="text-[7px] font-mono text-forge-text-muted">{(msg.confidence * 100).toFixed(0)}%</span>
-                </div>
+            {msg.type === 'ai' && (msg.statusLabel || msg.matchedTerms?.length) && (
+              <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                {msg.statusLabel && (
+                  <span className="text-[7px] font-mono text-forge-text-muted">{msg.statusLabel}</span>
+                )}
                 {msg.matchedTerms && msg.matchedTerms.length > 0 && (
                   <div className="flex items-center gap-1 flex-wrap">
                     {msg.matchedTerms.slice(0, 4).map((term, i) => (

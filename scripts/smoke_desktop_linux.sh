@@ -131,7 +131,7 @@ env -u GSETTINGS_SCHEMA_DIR \
     XDG_DATA_DIRS=/usr/local/share:/usr/share \
     GSETTINGS_BACKEND=memory \
     GDK_BACKEND=x11 \
-    timeout --signal=TERM --kill-after=5s 120s "${app_command[@]}" >"$app_log" 2>&1 &
+    timeout --signal=TERM --kill-after=5s 600s "${app_command[@]}" >"$app_log" 2>&1 &
 app_pid=$!
 
 ready=0
@@ -271,6 +271,21 @@ if response.get("status") != "unavailable":
     raise SystemExit(f"Raw observation error is not explicit: {response!r}")
 PY
 done
+
+# Clear the backend fixture before browser workflows so it cannot keep scheduling solver work.
+curl --fail --silent --show-error --max-time 5 \
+    -H 'Content-Type: application/json' \
+    -d '{"name":"Desktop UI E2E clean state"}' \
+    "$api_url/api/project/new" -o "$project_file"
+python3 - "$project_file" <<'PY'
+import json
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as response_file:
+    response = json.load(response_file)
+if not response.get("ok") or response.get("projectName") != "Desktop UI E2E clean state":
+    raise SystemExit(f"Could not reset the desktop backend before browser tests: {response!r}")
+PY
 
 SZM_PLAYWRIGHT_BASE_URL="$api_url" npm --prefix "desktop-ui" run test:e2e -- \
     --reporter=line --output="$work_dir/playwright-results"

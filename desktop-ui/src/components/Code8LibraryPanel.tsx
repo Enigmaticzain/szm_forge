@@ -61,6 +61,7 @@ export const Code8LibraryPanel: React.FC = () => {
         type: isBeam ? 'cylinder' : 'box',
         position: { x: (prev.length % 4) * 70, y: 0, z: Math.floor(prev.length / 4) * 70 },
         size,
+        lengthUnit: 'mm',
         bendAngle: 0,
         materialId: 'steel',
       },

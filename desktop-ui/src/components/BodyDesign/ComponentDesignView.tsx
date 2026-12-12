@@ -92,6 +92,7 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
       type,
       position: { x: 0, y: 0, z: 0 },
       size: pendingSize,
+      lengthUnit: 'mm',
       bendAngle: 0
     };
 

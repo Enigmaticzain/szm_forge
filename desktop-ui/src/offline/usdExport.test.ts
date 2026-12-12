@@ -92,6 +92,29 @@ describe('sceneToUsda', () => {
     expect(usda).toContain('metersPerUnit = 0.001');
   });
 
+  it('converts authored millimetre geometry and transforms to the requested stage units', () => {
+    const mmPart: SceneObject = {
+      id: 'mm-part',
+      name: 'Authored mm',
+      type: 'custom',
+      position: { x: 100, y: 0, z: -50 },
+      size: { x: 10, y: 20, z: 30 },
+      lengthUnit: 'mm',
+      customGeometry: new THREE.BoxGeometry(10, 20, 30),
+    };
+
+    const meters = sceneToUsda([mmPart]);
+    expect(meters.usda).toContain('metersPerUnit = 1');
+    expect(meters.usda).toContain('float3 xformOp:translate = (0.1, 0, -0.05)');
+    expect(meters.usda).toContain('float3[] extent = [(-0.005, -0.01, -0.015), (0.005, 0.01, 0.015)]');
+    expect(meters.usda).toContain('point3f[] points = [(0.005, 0.01, 0.015)');
+
+    const millimeters = sceneToUsda([mmPart], { units: 'mm' });
+    expect(millimeters.usda).toContain('metersPerUnit = 0.001');
+    expect(millimeters.usda).toContain('float3 xformOp:translate = (100, 0, -50)');
+    expect(millimeters.usda).toContain('float3[] extent = [(-5, -10, -15), (5, 10, 15)]');
+  });
+
   it('skips degenerate parts but keeps the rest, with a named warning', () => {
     const bad: SceneObject = { id: 'bad', name: 'Empty Mesh', type: 'custom', position: { x: 0, y: 0, z: 0 }, size: { x: 1, y: 1, z: 1 }, customGeometry: new THREE.BufferGeometry() };
     const result = sceneToUsda([bad, makeBox()]);

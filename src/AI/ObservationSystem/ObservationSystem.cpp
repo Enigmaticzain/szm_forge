@@ -3,11 +3,50 @@
 #include <algorithm>
 #include <set>
 #include <fstream>
+#include <filesystem>
 #include <sstream>
 #include <iomanip>
 #include <random>
 
 namespace SZM::AI::Observation {
+
+namespace {
+
+const char* ActionTypeLabel(ActionType type) {
+    switch (type) {
+        case ActionType::MOUSE_CLICK: return "Mouse click";
+        case ActionType::MOUSE_DOUBLE_CLICK: return "Mouse double click";
+        case ActionType::MOUSE_RIGHT_CLICK: return "Mouse right click";
+        case ActionType::MOUSE_DRAG: return "Mouse drag";
+        case ActionType::MOUSE_MOVE: return "Mouse move";
+        case ActionType::MOUSE_HOVER: return "Mouse hover";
+        case ActionType::MOUSE_SCROLL: return "Mouse scroll";
+        case ActionType::KEYBOARD_TYPING: return "Keyboard typing";
+        case ActionType::KEYBOARD_SHORTCUT: return "Keyboard shortcut";
+        case ActionType::KEYBOARD_PRESS: return "Key press";
+        case ActionType::KEYBOARD_RELEASE: return "Key release";
+        case ActionType::BUTTON_CLICK: return "Button click";
+        case ActionType::TEXT_INPUT: return "Text input";
+        case ActionType::CHECKBOX_TOGGLE: return "Checkbox toggle";
+        case ActionType::DROPDOWN_SELECT: return "Dropdown selection";
+        case ActionType::MENU_SELECT: return "Menu selection";
+        case ActionType::TAB_SWITCH: return "Tab switch";
+        case ActionType::SLIDER_ADJUST: return "Slider adjustment";
+        case ActionType::TOGGLE_SWITCH: return "Toggle switch";
+        case ActionType::WINDOW_OPEN: return "Window open";
+        case ActionType::WINDOW_CLOSE: return "Window close";
+        case ActionType::WINDOW_MINIMIZE: return "Window minimize";
+        case ActionType::WINDOW_MAXIMIZE: return "Window maximize";
+        case ActionType::FILE_OPEN: return "File open";
+        case ActionType::FILE_SAVE: return "File save";
+        case ActionType::SCREEN_CAPTURE: return "Screen capture";
+        case ActionType::CUSTOM: return "Custom action";
+        case ActionType::UNKNOWN: return "Unknown action";
+    }
+    return "Unknown action";
+}
+
+}
 
 ObservationSystem& ObservationSystem::GetInstance() {
     static ObservationSystem instance;
@@ -28,6 +67,12 @@ void ObservationSystem::Shutdown() {
     if (!m_IsInitialized) return;
     
     StopObserving();
+    m_ConsentGranted = false;
+    m_RecordedActions.clear();
+    m_Sessions.clear();
+    m_LearnedPatterns.clear();
+    m_LastContext = ActionContext{};
+    m_LastScreenshot = cv::Mat{};
     m_IsInitialized = false;
     
     std::cout << "[ObservationSystem] Shutdown complete" << std::endl;
@@ -37,13 +82,59 @@ void ObservationSystem::Shutdown() {
 // OBSERVATION CONTROL
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-void ObservationSystem::StartObserving() {
-    if (!m_IsInitialized || m_IsObserving) return;
+bool ObservationSystem::SetConsentForCurrentSession(bool granted) {
+    if (!granted) return RevokeConsent();
+    m_ConsentGranted = true;
+    return true;
+}
+
+bool ObservationSystem::RevokeConsent() {
+    m_ConsentGranted = false;
+    m_IsObserving = false;
+    m_IsPaused = false;
+    m_CurrentSessionId.clear();
+    m_CurrentGoal.clear();
+    m_SessionStartTime = 0;
+    m_RecordedActions.clear();
+    m_Sessions.clear();
+    m_LearnedPatterns.clear();
+    m_LastContext = ActionContext{};
+    m_LastScreenshot = cv::Mat{};
+
+    bool removed_all_files = true;
+    const auto remove_owned_file = [&removed_all_files](std::string& path) {
+        if (path.empty()) return;
+        std::error_code error;
+        std::filesystem::remove(path, error);
+        if (error) {
+            std::cerr << "[ObservationSystem] Could not delete saved observation data at "
+                      << path << ": " << error.message() << std::endl;
+            removed_all_files = false;
+            return;
+        }
+        path.clear();
+    };
+    remove_owned_file(m_LastSavedObservationsPath);
+    remove_owned_file(m_LastSavedPatternsPath);
+    return removed_all_files;
+}
+
+bool ObservationSystem::StartObserving() {
+    if (!m_IsInitialized) {
+        std::cerr << "[ObservationSystem] Cannot observe before initialization" << std::endl;
+        return false;
+    }
+    if (!m_ConsentGranted) {
+        std::cerr << "[ObservationSystem] Observation requires explicit session consent" << std::endl;
+        return false;
+    }
+    if (m_IsObserving) return true;
     
     m_IsObserving = true;
     m_IsPaused = false;
     
     std::cout << "[ObservationSystem] Started observing" << std::endl;
+    return true;
 }
 
 void ObservationSystem::StopObserving() {
@@ -76,21 +167,25 @@ void ObservationSystem::ResumeObserving() {
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 void ObservationSystem::RecordAction(const UserAction& action) {
-    if (!m_IsObserving || m_IsPaused) return;
+    if (!m_ConsentGranted || !m_IsObserving || m_IsPaused) return;
     
     UserAction mutable_action = action;
     mutable_action.id = GenerateActionId();
     mutable_action.timestamp = std::chrono::system_clock::now().time_since_epoch().count();
-    
-    // Capture screenshots if VisionSystem is available
-    try {
-        auto& vision = Vision::VisionSystem::GetInstance();
-        if (vision.IsInitialized()) {
-            mutable_action.screenshot_before = vision.CaptureScreen().image;
-        }
-    } catch (...) {
-        // VisionSystem might not be initialized
-    }
+    mutable_action.description = ActionTypeLabel(action.type);
+    mutable_action.text_typed.clear();
+    mutable_action.key_combination = KeyCombination{};
+    mutable_action.position = MousePosition{};
+    mutable_action.start_position = MousePosition{};
+    mutable_action.context = ActionContext{};
+    mutable_action.screenshot_before = cv::Mat{};
+    mutable_action.screenshot_after = cv::Mat{};
+    mutable_action.screenshot_during = cv::Mat{};
+    mutable_action.result = ActionResult{};
+    mutable_action.confidence = 0.0f;
+    mutable_action.is_demonstrated = false;
+    mutable_action.is_learned = false;
+    mutable_action.related_concepts.clear();
     
     m_RecordedActions.push_back(mutable_action);
     
@@ -104,7 +199,8 @@ void ObservationSystem::RecordAction(const UserAction& action) {
         }
     }
     
-    std::cout << "[ObservationSystem] Recorded action: " << action.description << std::endl;
+    std::cout << "[ObservationSystem] Recorded action: "
+              << mutable_action.description << std::endl;
 }
 
 void ObservationSystem::RecordMouseClick(int x, int y, int button, int click_count,
@@ -116,30 +212,11 @@ void ObservationSystem::RecordMouseClick(int x, int y, int button, int click_cou
         action.type = ActionType::MOUSE_RIGHT_CLICK;
     }
     
-    action.position = {x, y, 1920, 1080}; // Would get actual screen dimensions
     action.click_count = click_count;
     action.context = context;
-    
-    // Find what element was clicked
-    try {
-        auto& vision = Vision::VisionSystem::GetInstance();
-        if (vision.IsInitialized()) {
-            auto elements = vision.DetectElements(vision.CaptureScreen().image);
-            for (const auto& elem : elements) {
-                if (elem.bounding_box.contains(cv::Point(x, y))) {
-                    action.description = "Clicked " + elem.text_content + " (" + 
-                                       std::to_string((int)elem.type) + ")";
-                    action.context.focused_element_id = elem.id;
-                    action.context.focused_element_type = std::to_string((int)elem.type);
-                    break;
-                }
-            }
-        }
-    } catch (...) {}
-    
-    if (action.description.empty()) {
-        action.description = "Mouse click at (" + std::to_string(x) + ", " + std::to_string(y) + ")";
-    }
+    action.description = "Mouse click";
+    (void)x;
+    (void)y;
     
     RecordAction(action);
 }
@@ -148,21 +225,21 @@ void ObservationSystem::RecordMouseDrag(int start_x, int start_y, int end_x, int
                                         const ActionContext& context) {
     UserAction action;
     action.type = ActionType::MOUSE_DRAG;
-    action.start_position = {start_x, start_y, 1920, 1080};
-    action.position = {end_x, end_y, 1920, 1080};
     action.context = context;
-    action.description = "Dragged from (" + std::to_string(start_x) + ", " + std::to_string(start_y) + 
-                        ") to (" + std::to_string(end_x) + ", " + std::to_string(end_y) + ")";
+    action.description = "Mouse drag";
+    (void)start_x;
+    (void)start_y;
+    (void)end_x;
+    (void)end_y;
     
     RecordAction(action);
 }
 
-void ObservationSystem::RecordKeyboardInput(const std::string& text, const ActionContext& context) {
+void ObservationSystem::RecordKeyboardInput(const std::string&, const ActionContext& context) {
     UserAction action;
     action.type = ActionType::KEYBOARD_TYPING;
-    action.text_typed = text;
     action.context = context;
-    action.description = "Typed: \"" + text + "\"";
+    action.description = "Keyboard typing";
     
     RecordAction(action);
 }
@@ -171,18 +248,20 @@ void ObservationSystem::RecordKeyboardShortcut(const KeyCombination& keys,
                                               const ActionContext& context) {
     UserAction action;
     action.type = ActionType::KEYBOARD_SHORTCUT;
-    action.key_combination = keys;
     action.context = context;
-    action.description = "Pressed: " + keys.to_string();
+    action.description = "Keyboard shortcut";
+    (void)keys;
     
     RecordAction(action);
 }
 
 void ObservationSystem::RecordActionOutcome(const std::string& action_id, 
                                              const ActionResult& result) {
+    if (!m_ConsentGranted) return;
     for (auto& action : m_RecordedActions) {
         if (action.id == action_id) {
-            action.result = result;
+            action.result = ActionResult{};
+            action.result.outcome = result.outcome;
             
             // Learn from outcome
             if (result.outcome == ActionOutcome::SUCCESS) {
@@ -190,14 +269,6 @@ void ObservationSystem::RecordActionOutcome(const std::string& action_id,
             } else if (result.outcome == ActionOutcome::FAILURE) {
                 LearnFromFailure(action_id, result.error_type);
             }
-            
-            // Capture after screenshot
-            try {
-                auto& vision = Vision::VisionSystem::GetInstance();
-                if (vision.IsInitialized()) {
-                    action.screenshot_after = vision.CaptureScreen().image;
-                }
-            } catch (...) {}
             
             break;
         }
@@ -208,24 +279,30 @@ void ObservationSystem::RecordActionOutcome(const std::string& action_id,
 // OBSERVATION SESSIONS
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-ObservationSession ObservationSystem::StartSession(const std::string& goal) {
+ObservationSession ObservationSystem::StartSession(const std::string&) {
     ObservationSession session;
+    if (!m_ConsentGranted) {
+        std::cerr << "[ObservationSystem] Cannot start a session without explicit consent"
+                  << std::endl;
+        return session;
+    }
     session.id = GenerateSessionId();
     session.start_time = std::chrono::system_clock::now().time_since_epoch().count();
-    session.goal = goal;
+    session.goal = "User-authorized observation session";
     
     m_CurrentSessionId = session.id;
     m_SessionStartTime = session.start_time;
-    m_CurrentGoal = goal;
+    m_CurrentGoal = session.goal;
     
     m_Sessions.push_back(session);
     
-    std::cout << "[ObservationSystem] Started session: " << goal << std::endl;
+    std::cout << "[ObservationSystem] Started observation session" << std::endl;
     
     return session;
 }
 
 void ObservationSystem::EndSession(const std::string& session_id) {
+    if (!m_ConsentGranted) return;
     for (auto& session : m_Sessions) {
         if (session.id == session_id) {
             session.end_time = std::chrono::system_clock::now().time_since_epoch().count();
@@ -282,6 +359,7 @@ std::vector<ObservationSession> ObservationSystem::GetRecentSessions(int count) 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 void ObservationSystem::AnalyzePatterns() {
+    if (!m_ConsentGranted) return;
     std::cout << "[ObservationSystem] Analyzing patterns..." << std::endl;
     
     // Detect various pattern types
@@ -568,10 +646,12 @@ std::vector<LearningPattern> ObservationSystem::DetectConditionalPatterns() {
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 void ObservationSystem::AddLearnedPattern(const LearningPattern& pattern) {
+    if (!m_ConsentGranted) return;
     m_LearnedPatterns.push_back(pattern);
 }
 
 void ObservationSystem::UpdatePattern(const LearningPattern& pattern) {
+    if (!m_ConsentGranted) return;
     for (auto& existing : m_LearnedPatterns) {
         if (existing.id == pattern.id) {
             existing = pattern;
@@ -705,64 +785,17 @@ float ObservationSystem::CalculatePatternMatch(const LearningPattern& pattern,
 
 ActionContext ObservationSystem::CaptureCurrentContext() {
     ActionContext context;
-    
-    // Get active window info
-#ifdef _WIN32
-    HWND hwnd = GetForegroundWindow();
-    if (hwnd) {
-        char title[256];
-        char class_name[256];
-        GetWindowText(hwnd, title, sizeof(title));
-        GetClassName(hwnd, class_name, sizeof(class_name));
-        context.window_title = title;
-        context.application_name = class_name;
-    }
-#endif
-    
-    // Capture screenshot for context
-    try {
-        auto& vision = Vision::VisionSystem::GetInstance();
-        if (vision.IsInitialized()) {
-            auto capture = vision.CaptureScreen();
-            context.ui_state = vision.AnalyzeScreenContent(capture.image);
-            
-            // Detect focused element
-            auto elements = vision.DetectElements(capture.image);
-#ifdef _WIN32
-            POINT cursor_pos;
-            GetCursorPos(&cursor_pos);
-            int cursor_x = cursor_pos.x;
-            int cursor_y = cursor_pos.y;
-#else
-            int cursor_x = 0;
-            int cursor_y = 0;
-#endif
-            
-            for (const auto& elem : elements) {
-                if (elem.bounding_box.contains(cv::Point(cursor_x, cursor_y))) {
-                    context.focused_element_id = elem.id;
-                    context.focused_element_type = std::to_string((int)elem.type);
-                    context.focused_element_text = elem.text_content;
-                    context.element_bounds = elem.bounding_box;
-                    break;
-                }
-            }
-        }
-    } catch (...) {}
-    
+    context.ui_state = {
+        {"status", "unavailable"},
+        {"reason", "Context capture is disabled until an application-scoped consent flow is available."},
+    };
     m_LastContext = context;
     return context;
 }
 
 void ObservationSystem::UpdateContextSnapshot() {
     m_LastContext = CaptureCurrentContext();
-    
-    try {
-        auto& vision = Vision::VisionSystem::GetInstance();
-        if (vision.IsInitialized()) {
-            m_LastScreenshot = vision.CaptureScreen().image;
-        }
-    } catch (...) {}
+    m_LastScreenshot = cv::Mat{};
 }
 
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -770,6 +803,7 @@ void ObservationSystem::UpdateContextSnapshot() {
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 void ObservationSystem::LearnFromSuccess(const std::string& action_id) {
+    if (!m_ConsentGranted) return;
     for (auto& action : m_RecordedActions) {
         if (action.id == action_id) {
             action.is_learned = true;
@@ -795,10 +829,11 @@ void ObservationSystem::LearnFromSuccess(const std::string& action_id) {
 }
 
 void ObservationSystem::LearnFromFailure(const std::string& action_id, const std::string& error) {
+    if (!m_ConsentGranted) return;
     for (auto& action : m_RecordedActions) {
         if (action.id == action_id) {
             action.result.outcome = ActionOutcome::FAILURE;
-            action.result.error_type = error;
+            action.result.error_type.clear();
             
             // Update pattern statistics
             for (auto& pattern : m_LearnedPatterns) {
@@ -818,9 +853,12 @@ void ObservationSystem::LearnFromFailure(const std::string& action_id, const std
             break;
         }
     }
+    (void)error;
 }
 
 void ObservationSystem::ProcessDemonstration(const std::vector<UserAction>& demonstration) {
+    if (!m_ConsentGranted || demonstration.empty()) return;
+
     // Mark all actions as demonstrated
     for (auto& action : m_RecordedActions) {
         for (const auto& demo_action : demonstration) {
@@ -838,7 +876,17 @@ void ObservationSystem::ProcessDemonstration(const std::vector<UserAction>& demo
     demo_session.id = "demo_" + std::to_string(m_Sessions.size());
     demo_session.start_time = demonstration.front().timestamp;
     demo_session.end_time = demonstration.back().timestamp;
-    demo_session.actions = demonstration;
+    demo_session.goal = "User-authorized demonstration";
+    for (const auto& action : demonstration) {
+        UserAction sanitized;
+        sanitized.type = action.type;
+        sanitized.description = ActionTypeLabel(action.type);
+        sanitized.timestamp = action.timestamp;
+        sanitized.duration_ms = action.duration_ms;
+        sanitized.result.outcome = action.result.outcome;
+        sanitized.is_demonstrated = true;
+        demo_session.actions.push_back(sanitized);
+    }
     demo_session.key_learning_points = {"User demonstration"};
     
     m_Sessions.push_back(demo_session);
@@ -898,6 +946,12 @@ std::map<ActionType, int> ObservationSystem::GetActionStatistics() {
 // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 void ObservationSystem::SaveObservations(const std::string& filepath) {
+    if (!m_ConsentGranted) {
+        std::cerr << "[ObservationSystem] Cannot save observations without explicit session consent"
+                  << std::endl;
+        return;
+    }
+
     json data;
     
     // Save patterns
@@ -934,12 +988,27 @@ void ObservationSystem::SaveObservations(const std::string& filepath) {
     
     // Save to file
     std::ofstream file(filepath);
+    if (!file.is_open()) {
+        std::cerr << "[ObservationSystem] Could not save observations to: " << filepath << std::endl;
+        return;
+    }
     file << data.dump(2);
+    file.close();
+    if (!file) {
+        std::cerr << "[ObservationSystem] Failed while writing observations to: " << filepath << std::endl;
+        return;
+    }
+    m_LastSavedObservationsPath = filepath;
     
     std::cout << "[ObservationSystem] Saved observations to: " << filepath << std::endl;
 }
 
 void ObservationSystem::LoadObservations(const std::string& filepath) {
+    if (!m_ConsentGranted) {
+        std::cerr << "[ObservationSystem] Cannot load observations without explicit session consent"
+                  << std::endl;
+        return;
+    }
     std::ifstream file(filepath);
     if (!file.is_open()) {
         std::cerr << "[ObservationSystem] Could not load observations from: " << filepath << std::endl;
@@ -972,6 +1041,12 @@ void ObservationSystem::LoadObservations(const std::string& filepath) {
 }
 
 void ObservationSystem::ExportPatterns(const std::string& filepath) {
+    if (!m_ConsentGranted) {
+        std::cerr << "[ObservationSystem] Cannot export patterns without explicit session consent"
+                  << std::endl;
+        return;
+    }
+
     json data = json::array();
     
     for (const auto& pattern : m_LearnedPatterns) {
@@ -994,13 +1069,28 @@ void ObservationSystem::ExportPatterns(const std::string& filepath) {
     }
     
     std::ofstream file(filepath);
+    if (!file.is_open()) {
+        std::cerr << "[ObservationSystem] Could not export patterns to: " << filepath << std::endl;
+        return;
+    }
     file << data.dump(2);
+    file.close();
+    if (!file) {
+        std::cerr << "[ObservationSystem] Failed while writing patterns to: " << filepath << std::endl;
+        return;
+    }
+    m_LastSavedPatternsPath = filepath;
     
     std::cout << "[ObservationSystem] Exported " << data.size() 
               << " patterns to: " << filepath << std::endl;
 }
 
 void ObservationSystem::ImportPatterns(const std::string& filepath) {
+    if (!m_ConsentGranted) {
+        std::cerr << "[ObservationSystem] Cannot import patterns without explicit session consent"
+                  << std::endl;
+        return;
+    }
     std::ifstream file(filepath);
     if (!file.is_open()) {
         std::cerr << "[ObservationSystem] Could not import patterns from: " << filepath << std::endl;

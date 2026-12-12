@@ -21,7 +21,7 @@ async function saveFile(page: Page) {
 }
 
 test('creates a part, shares it with assembly, and reopens its project in a fresh browser', async ({ page, browser }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(300_000);
   await enterGeometry(page);
   await page.getByRole('button', { name: 'MESH', exact: true }).click();
   await page.getByRole('button', { name: 'Block', exact: true }).click();

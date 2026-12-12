@@ -85,16 +85,21 @@ void AssistantInterface::UpdateState() {
                                   .value("total_actions", 0);
     
     // Update listening state based on learning mode
-    m_State.is_listening = (m_State.learning_mode == Learning::LearningMode::PASSIVE ||
-                           m_State.learning_mode == Learning::LearningMode::TEACHING);
+    m_State.is_listening = m_Learning.IsObserving();
     
     // Get current screen info
     try {
         auto understanding = m_Learning.AnalyzeCurrentScreen();
-        m_State.current_app = understanding.detected_apps.empty() ? 
-                              "Unknown" : understanding.detected_apps[0];
-    } catch (...) {
-        m_State.current_app = "Unknown";
+        if (understanding.availability_status != "available") {
+            m_State.current_app = "Screen capture unavailable";
+        } else {
+            m_State.current_app = understanding.detected_apps.empty()
+                ? "Unknown"
+                : understanding.detected_apps[0];
+        }
+    } catch (const std::exception& e) {
+        std::cerr << "[AssistantInterface] Screen status unavailable: " << e.what() << std::endl;
+        m_State.current_app = "Screen capture unavailable";
     }
 }
 
@@ -130,6 +135,8 @@ void AssistantInterface::RenderContent() {
     
     // Learning mode selector
     RenderLearningModeSelector();
+    ImGui::Spacing();
+    RenderObservationControls();
     ImGui::Spacing();
     
     // Quick actions
@@ -234,22 +241,65 @@ void AssistantInterface::RenderLearningModeSelector() {
     ImGui::BeginChild("ModeDesc", ImVec2(0, 50), true);
     switch (m_State.learning_mode) {
         case Learning::LearningMode::PASSIVE:
-            ImGui::TextWrapped("I watch your actions and learn patterns. No interference.");
+            ImGui::TextWrapped("No actions are recorded unless you grant consent and start observation below.");
             break;
         case Learning::LearningMode::ACTIVE:
-            ImGui::TextWrapped("I suggest actions based on learned patterns. You decide.");
+            ImGui::TextWrapped("Suggestions are read-only; no action is taken automatically.");
             break;
         case Learning::LearningMode::SUPERVISED:
-            ImGui::TextWrapped("I learn from your explicit guidance and corrections.");
+            ImGui::TextWrapped("Guided learning requires observation consent and an explicit observation session.");
             break;
         case Learning::LearningMode::AUTONOMOUS:
-            ImGui::TextWrapped("I take actions and learn from outcomes. Use with caution!");
+            ImGui::TextWrapped("Autonomous execution is unavailable; suggestions remain read-only.");
             break;
         case Learning::LearningMode::TEACHING:
-            ImGui::TextWrapped("Demonstrate tasks and I'll learn from your examples.");
+            ImGui::TextWrapped("Demonstrations are not recorded unless you grant consent and start observation below.");
             break;
     }
     ImGui::EndChild();
+}
+
+void AssistantInterface::RenderObservationControls() {
+    bool consent = m_Learning.HasObservationConsent();
+    if (ImGui::Checkbox("Allow action observation this session", &consent)) {
+        const bool updated = m_Learning.SetObservationConsent(consent);
+        if (!updated) {
+            AddMessage(
+                MessageRole::SYSTEM,
+                "Consent was revoked, but saved observation data could not all be deleted. Check the diagnostic log."
+            );
+        } else if (consent) {
+            AddMessage(
+                MessageRole::SYSTEM,
+                "Action observation consent granted for this session. Recording is still stopped."
+            );
+        } else {
+            AddMessage(
+                MessageRole::SYSTEM,
+                "Consent revoked. In-memory observation data and tracked saved observation files were deleted."
+            );
+        }
+    }
+
+    ImGui::TextWrapped(
+        "Screen content, typed text, window titles, and pointer coordinates are not retained. "
+        "Observation starts only when explicitly started."
+    );
+
+    if (!m_Learning.HasObservationConsent()) return;
+
+    if (m_Learning.IsObserving()) {
+        if (ImGui::Button("Stop action observation")) {
+            m_Learning.StopObservation();
+            AddMessage(MessageRole::SYSTEM, "Action observation stopped.");
+        }
+    } else if (ImGui::Button("Start action observation")) {
+        if (!m_Learning.StartObservation()) {
+            AddMessage(MessageRole::SYSTEM, "Action observation could not be started.");
+        } else {
+            AddMessage(MessageRole::SYSTEM, "Action observation started.");
+        }
+    }
 }
 
 void AssistantInterface::RenderQuickActions() {
@@ -259,8 +309,15 @@ void AssistantInterface::RenderQuickActions() {
     
     if (ImGui::Button("Capture Screen")) {
         auto capture = Vision::VisionSystem::GetInstance().CaptureScreen();
-        std::string desc = Vision::VisionSystem::GetInstance().DescribeScreen(capture.image);
-        AddMessage(MessageRole::ASSISTANT, "Screen captured: " + desc);
+        if (!capture.error.empty() || capture.image.empty()) {
+            AddMessage(
+                MessageRole::SYSTEM,
+                "Screen capture unavailable: " + capture.error
+            );
+        } else {
+            std::string desc = Vision::VisionSystem::GetInstance().DescribeScreen(capture.image);
+            AddMessage(MessageRole::ASSISTANT, "Screen captured: " + desc);
+        }
     }
     
     ImGui::SameLine();
@@ -475,7 +532,12 @@ void AssistantInterface::RenderSettings() {
     
     if (ImGui::Button("Save State")) {
         m_Learning.AutoSave();
-        AddMessage(MessageRole::SYSTEM, "State saved.");
+        AddMessage(
+            MessageRole::SYSTEM,
+            m_Learning.HasObservationConsent()
+                ? "State save requested; check the diagnostic log for persistence errors."
+                : "State was not saved. Explicit observation consent is required."
+        );
     }
 }
 
@@ -486,6 +548,11 @@ void AssistantInterface::RenderScreenPreview() {
     
     try {
         auto capture = Vision::VisionSystem::GetInstance().CaptureScreen();
+        if (!capture.error.empty() || capture.image.empty()) {
+            ImGui::TextWrapped("Unavailable: %s", capture.error.c_str());
+            ImGui::EndChild();
+            return;
+        }
         
         // Convert cv::Mat to ImGui texture
         // In production, you'd cache this texture
@@ -518,43 +585,16 @@ void AssistantInterface::SendMessage(const std::string& message) {
         m_OnMessageSent(message);
     }
     
-    // Generate response based on context
-    std::ostringstream response;
-    
-    // Simple response logic - in production this would use the actual AI
-    if (message.find("help") != std::string::npos) {
-        response << "I can help you by:\n";
-        response << "• Watching and learning from your actions\n";
-        response << "• Suggesting next steps based on patterns\n";
-        response << "• Automating repetitive tasks\n";
-        response << "• Answering questions about the current screen\n";
-        response << "\nTry switching to TEACHING mode and showing me a task!";
-    } else if (message.find("status") != std::string::npos) {
-        response << "Current status:\n";
-        response << "• Mode: " << (m_State.is_listening ? "Listening" : "Idle") << "\n";
-        response << "• Patterns learned: " << m_State.patterns_learned << "\n";
-        response << "• Actions observed: " << m_State.actions_observed << "\n";
-        response << "• Confidence: " << (int)(m_State.confidence * 100) << "%";
-    } else if (message.find("what") != std::string::npos && 
-               message.find("see") != std::string::npos) {
-        response << "I see: " << m_State.current_screen;
-        if (!m_State.detected_elements.empty()) {
-            response << "\n\nElements I can see:\n";
-            for (size_t i = 0; i < std::min((size_t)5, m_State.detected_elements.size()); i++) {
-                response << "• " << m_State.detected_elements[i] << "\n";
-            }
-        }
-    } else {
-        response << "I understand you're saying: \"" << message << "\"\n";
-        response << "\nI'm currently in " << (m_State.is_listening ? "watching" : "idle") << " mode.\n";
-        response << "Switch to ACTIVE mode to get suggestions or TEACHING mode to show me tasks.";
+    if (!m_OnMessageSent) {
+        AddMessage(
+            MessageRole::SYSTEM,
+            "No grounded response provider is connected. No answer was generated."
+        );
     }
-    
-    AddMessage(MessageRole::ASSISTANT, response.str());
 }
 
 void AssistantInterface::AcceptSuggestion(const std::string& suggestion_id) {
-    m_Learning.ApplySuggestion(suggestion_id);
+    const bool applied = m_Learning.ApplySuggestion(suggestion_id);
     
     // Remove from current suggestions
     m_CurrentSuggestions.erase(
@@ -565,9 +605,14 @@ void AssistantInterface::AcceptSuggestion(const std::string& suggestion_id) {
         m_CurrentSuggestions.end()
     );
     
-    AddMessage(MessageRole::SYSTEM, "Suggestion accepted and applied.");
-    
-    if (m_OnSuggestionAccepted) {
+    AddMessage(
+        MessageRole::SYSTEM,
+        applied
+            ? "Suggestion action completed."
+            : "Suggestion accepted for review; no action was executed."
+    );
+
+    if (applied && m_OnSuggestionAccepted) {
         m_OnSuggestionAccepted(suggestion_id);
     }
 }

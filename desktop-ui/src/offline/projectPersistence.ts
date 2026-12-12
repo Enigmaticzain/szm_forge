@@ -36,6 +36,7 @@ export interface PersistedSceneObject {
   /** Geometry that failed to round-trip is dropped; the part name lands here. */
   droppedCustomGeometry?: true;
   materialId?: string;
+  lengthUnit?: 'm' | 'mm';
 }
 
 export interface PersistedProjectV1 {
@@ -114,6 +115,7 @@ function serializeSceneObject(
     position: { ...obj.position },
     size: { ...obj.size },
     materialId: obj.materialId,
+    lengthUnit: obj.lengthUnit,
   };
   if (obj.bendAngle !== undefined) out.bendAngle = obj.bendAngle;
   if (obj.bendAxis) out.bendAxis = obj.bendAxis;
@@ -146,6 +148,7 @@ function deserializeSceneObject(
     bendAngle: p.bendAngle,
     bendAxis: p.bendAxis,
     materialId: p.materialId,
+    lengthUnit: p.lengthUnit,
   };
   if (p.customGeometryJson) {
     try {
@@ -296,6 +299,7 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
     && ['box', 'cylinder', 'plate', 'custom'].some(type => type === row.type)
     && hasFields(row.position, [], coordinates) && hasFields(row.size, [], coordinates)
     && (row.materialId === undefined || typeof row.materialId === 'string')
+    && (row.lengthUnit === undefined || row.lengthUnit === 'm' || row.lengthUnit === 'mm')
     && (row.bendAngle === undefined || Number.isFinite(row.bendAngle))
     && (row.bendAxis === undefined || coordinates.some(axis => axis === row.bendAxis))
     && (row.customGeometryJson === undefined || isRecord(row.customGeometryJson))
