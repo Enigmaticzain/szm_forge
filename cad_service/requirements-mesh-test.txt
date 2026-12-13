@@ -1,0 +1,3 @@
+# Mesh runtime plus TestClient transport; never install CadQuery/OCP here.
+-r requirements-mesh.txt
+httpx2==2.18.1

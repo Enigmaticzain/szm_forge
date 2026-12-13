@@ -2,6 +2,7 @@
 // Unifies jobs, workshop, assemblies, module status, scene data, and AI proxies.
 
 const express = require('express');
+const fs = require('node:fs');
 const cors = require('cors');
 const http = require('http');
 const path = require('path');
@@ -23,7 +24,7 @@ const PORT = Number(process.env.PORT || 8000);
 // The backend controls a local CAD project; expose it to LAN clients only when
 // the operator explicitly chooses a host interface.
 const HOST = process.env.HOST || '127.0.0.1';
-const AI_SERVICE_URL = process.env.AI_SERVICE_URL || 'http://localhost:8001';
+const AI_SERVICE_URL = process.env.AI_SERVICE_URL || 'http://127.0.0.1:8001';
 const STARTED_AT = Date.now();
 
 app.use(cors());
@@ -1840,11 +1841,10 @@ function resetState() {
 // Mutable collections (materials, component catalog, assemblies, instances)
 // survive restarts. Disabled under jest (NODE_ENV=test) and PERSIST_STATE=0.
 // ---------------------------------------------------------------------------
-const fs = require('fs');
 const writeFileAtomic = require('write-file-atomic');
 
 const PERSIST_ENABLED = process.env.NODE_ENV !== 'test' && process.env.PERSIST_STATE !== '0';
-const PERSIST_DIR = path.join(__dirname, 'data');
+const PERSIST_DIR = path.resolve(process.env.SZM_FORGE_DATA_DIR || path.join(__dirname, 'data'));
 const PERSIST_FILE = path.join(PERSIST_DIR, 'state.json');
 const persistenceState = { lastSavedAt: null, lastBytes: 0, lastError: null, loadError: null };
 let lastPersistedPayload = null;
@@ -2733,8 +2733,19 @@ AI_PROXY_EXACT.forEach(p => app.all(p, forwardToAiService));
 //   /workshop3d  -> new ui three.js workshop app ("Theme 2 — Modern")
 // Registered after all /api routes so API traffic is never shadowed.
 // ---------------------------------------------------------------------------
-const DASHBOARD_DIST = path.resolve(__dirname, '..', 'dist');
-const WORKSHOP3D_DIST = path.resolve(__dirname, '..', '..', 'new ui', 'dist');
+const BUNDLE_ROOT = path.resolve(__dirname, '..', '..');
+const DASHBOARD_DIST = path.resolve(
+  process.env.SZM_DASHBOARD_DIST || path.resolve(__dirname, '..', 'dist'),
+);
+const workshop3dCandidates = [
+  process.env.SZM_WORKSHOP3D_DIST ? path.resolve(process.env.SZM_WORKSHOP3D_DIST) : null,
+  path.join(BUNDLE_ROOT, 'ui'), // packaged tar/AppImage layout
+  path.join(BUNDLE_ROOT, 'new ui', 'dist'), // source checkout development fallback
+  path.join(BUNDLE_ROOT, 'desktop-ui', 'dist'), // approved UI rename fallback
+].filter((candidate) => candidate !== null);
+const WORKSHOP3D_DIST = workshop3dCandidates.find((candidate) =>
+  fs.existsSync(path.join(candidate, 'index.html')),
+) || workshop3dCandidates[0];
 
 app.use(express.static(DASHBOARD_DIST, { index: ['index.html'] }));
 app.use('/workshop3d', express.static(WORKSHOP3D_DIST, { index: ['index.html'] }));

@@ -44,6 +44,8 @@ def include(path: str) -> bool:
     if path.startswith("cad_kernel/"):
         return suffix == ".py"
     if path.startswith("cad_service/"):
+        if any(part in {"tests", "__pycache__"} for part in parts) or name.startswith("test_"):
+            return False
         return suffix == ".py" or path in {
             "cad_service/README.md",
             "cad_service/RUNTIME.md",

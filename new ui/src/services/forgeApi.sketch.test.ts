@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const rectangle = {
@@ -25,6 +26,7 @@ async function loadForgeApi(networkEnabled: boolean) {
 }
 
 afterEach(() => {
+  window.history.replaceState({}, '', '/');
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
   vi.resetModules();
@@ -58,6 +60,16 @@ describe('sketch extrusion API units and backend authority', () => {
     await api.extrudeSketch(rectangle, 6, 'mm');
     const request = JSON.parse(fetchMock.mock.calls[0][1].body as string);
     expect(request).toMatchObject({ distance: 6, distance_unit: 'mm' });
+  });
+
+  it('uses same-origin network sketch APIs on the packaged workshop route', async () => {
+    window.history.replaceState({}, '', '/workshop3d/');
+    const fetchMock = vi.fn().mockResolvedValue(jsonResponse({ ok: true, volume_m3: 0.000036 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const api = await loadForgeApi(false);
+    await api.extrudeSketch(rectangle, 0.006);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/sketch/extrude');
   });
 
   it('does not fall back to local extrusion when the network API rejects a request', async () => {

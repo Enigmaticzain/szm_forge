@@ -20,16 +20,20 @@ import {
 } from '../offline';
 import type { TextToCadResult } from '../offline/geometry';
 
-/** Network backend only when explicitly enabled */
-const NETWORK_ENABLED = import.meta.env.VITE_ENABLE_BACKEND === 'true';
+/** The packaged workshop is mounted by the Node backend and uses same-origin APIs. */
+const PACKAGED_WORKSHOP_MODE = typeof window !== 'undefined'
+  && window.location.pathname.startsWith('/workshop3d/');
 
-/** In dev with network enabled, Vite proxies /api → :8000 */
-const API_BASE = (
-  (import.meta.env.VITE_FORGE_API_URL as string | undefined)?.replace(/\/$/, '') ??
-  (import.meta.env.DEV && NETWORK_ENABLED ? '' : '')
-);
+/** Network backend is opt-in for development/desktop; packaged /workshop3d uses Node. */
+const NETWORK_ENABLED = import.meta.env.VITE_ENABLE_BACKEND === 'true' || PACKAGED_WORKSHOP_MODE;
 
-const CAN_USE_BACKEND = NETWORK_ENABLED && (Boolean(API_BASE) || import.meta.env.DEV);
+/** Vite dev and packaged /workshop3d proxy relative /api paths; hosted deployments may set an origin. */
+const API_BASE = (import.meta.env.VITE_FORGE_API_URL as string | undefined)?.replace(/\/$/, '') ?? '';
+const CAN_USE_BACKEND = NETWORK_ENABLED && (Boolean(API_BASE) || import.meta.env.DEV || PACKAGED_WORKSHOP_MODE);
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
 
 function requireBackend(feature: string): void {
   if (!CAN_USE_BACKEND) {
@@ -161,7 +165,8 @@ export async function checkRemoteBackendHealth(timeoutMs = 2500): Promise<Remote
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetch(`${API_BASE}/api/status`, {
+    const healthPath = PACKAGED_WORKSHOP_MODE ? '/api/system/health' : '/api/status';
+    const res = await fetch(`${API_BASE}${healthPath}`, {
       signal: controller.signal,
       headers: { Accept: 'application/json' },
     });
@@ -173,12 +178,27 @@ export async function checkRemoteBackendHealth(timeoutMs = 2500): Promise<Remote
         detail: `Backend answered HTTP ${res.status}${res.statusText ? ` ${res.statusText}` : ''}`,
       };
     }
-    const data = (await res.json().catch(() => null)) as ForgeStatus | null;
+    const payload: unknown = await res.json().catch(() => null);
+    if (!isRecord(payload)) {
+      return { enabled: true, reachable: false, statusCode: res.status, detail: 'Backend returned invalid JSON' };
+    }
+    if (PACKAGED_WORKSHOP_MODE) {
+      const backend = isRecord(payload.backend) ? payload.backend : {};
+      const ai = isRecord(payload.ai) ? payload.ai : {};
+      const cad = isRecord(payload.cad) ? payload.cad : {};
+      return {
+        enabled: true,
+        reachable: backend.status === 'online',
+        statusCode: res.status,
+        detail: `Node ${String(backend.status ?? 'unknown')} · AI ${String(ai.status ?? 'unknown')} · CAD ${String(cad.status ?? 'unknown')}`,
+      };
+    }
+    const engine = typeof payload.engine === 'string' ? payload.engine : null;
     return {
       enabled: true,
-      reachable: true,
+      reachable: payload.status === 'running',
       statusCode: res.status,
-      detail: data?.engine ? `Responding — ${data.engine}` : 'Responding',
+      detail: engine ? `Responding — ${engine}` : 'Responding',
     };
   } catch (e) {
     const timedOut = e instanceof DOMException && e.name === 'AbortError';
@@ -208,17 +228,20 @@ export interface CadKernelCapabilities {
 }
 
 function cadServiceBase(): string {
+  if (PACKAGED_WORKSHOP_MODE) return API_BASE;
   const explicit = (import.meta.env.VITE_CAD_SERVICE_URL as string | undefined)?.replace(/\/$/, '');
   if (explicit) return explicit;
-  // Default local dev: cad_service runs on 8010.
-  return 'http://localhost:8010';
+  // Default local development: the CAD service binds loopback on port 8010.
+  return 'http://127.0.0.1:8010';
 }
 
 export async function checkCadKernelCapabilities(timeoutMs = 2500): Promise<CadKernelCapabilities> {
   const base = cadServiceBase();
-  const candidates = [`${base}/cad/capabilities`, `${base}/cad/health`];
-  // Also try proxied paths when running through the unified backend.
-  if (API_BASE) {
+  const candidates = PACKAGED_WORKSHOP_MODE
+    ? [`${base}/api/cad/capabilities`, `${base}/api/cad/health`]
+    : [`${base}/cad/capabilities`, `${base}/cad/health`];
+  // Also try Node-proxied paths when the client has an explicit service origin.
+  if (API_BASE && !PACKAGED_WORKSHOP_MODE) {
     candidates.push(`${API_BASE}/cad/capabilities`, `${API_BASE}/api/cad/capabilities`);
   }
   let lastDetail = 'CAD kernel service not reachable';

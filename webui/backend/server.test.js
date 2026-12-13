@@ -1,4 +1,8 @@
 const axios = require('axios');
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+const request = require('supertest');
 const {
   app,
   advanceJobQueue,
@@ -421,5 +425,19 @@ describe('network-enabled sketch routes', () => {
     const response = await invokeProxy('/api/cad/sketch/extrude', { distance: 0.006 });
     expect(response.statusCode).toBe(200);
     expect(adapter.mock.calls[0][0].url).toBe('http://127.0.0.1:8010/cad/sketch/extrude');
+  });
+
+  test('serves the dashboard and workshop from separate build trees', async () => {
+    const dashboard = await request(app).get('/');
+    const workshop = await request(app).get('/workshop3d/');
+    const hash = (text) => crypto.createHash('sha256').update(text).digest('hex');
+    const dashboardFile = path.resolve(__dirname, '..', 'dist', 'index.html');
+    const workshopFile = path.resolve(__dirname, '..', '..', 'new ui', 'dist', 'index.html');
+
+    expect(dashboard.status).toBe(200);
+    expect(workshop.status).toBe(200);
+    expect(hash(dashboard.text)).toBe(hash(fs.readFileSync(dashboardFile, 'utf8')));
+    expect(hash(workshop.text)).toBe(hash(fs.readFileSync(workshopFile, 'utf8')));
+    expect(hash(dashboard.text)).not.toBe(hash(workshop.text));
   });
 });

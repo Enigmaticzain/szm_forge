@@ -23,11 +23,13 @@ def test_runtime_manifest_includes_required_modules_and_excludes_training_or_tes
         "cad_kernel/constraints.py",
         "cad_kernel/sketch.py",
         "cad_service/main.py",
+        "cad_service/documents.py",
         "ai_service/main.py",
         "machine_data/README.md",
         "machine_data/sample_cnc_mill.json",
         "machine_data/sample_cnc_mill_compact.json",
         "machine_data/sample_robot_arm.json",
+        "assets/splash/szm_forge_logo.ppm",
     }
     assert required <= paths
     forbidden = {
@@ -35,6 +37,7 @@ def test_runtime_manifest_includes_required_modules_and_excludes_training_or_tes
         "machine_data/val.jsonl",
         "machine_data/szm_unsloth_dataset.jsonl",
         "ai_service/test_geometry_engine.py",
+        "cad_service/test_smoke.py",
         "ai_service/geometry_output/assembly.step",
         "ai_service/evidence/workspace/index.html",
         "webui/backend/data/state.json",
