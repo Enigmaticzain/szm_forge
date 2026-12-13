@@ -128,15 +128,16 @@ def get(url):
 assert get(f'http://127.0.0.1:{ai}/health')[0] == 200
 cad_status, cad_health = get(f'http://127.0.0.1:{cad}/cad/health')
 assert cad_status == 200
-assert cad_health.get('exact_kernel', {}).get('available') is True, cad_health
+kernel = cad_health.get('kernel_identity', {})
+assert kernel.get('exact_brep_available') is True and kernel.get('step_round_trip_qualified') is True, cad_health
 system_status, system = get(f'http://127.0.0.1:{web}/api/system/health')
 assert system_status == 200 and system['backend']['status'] == 'online', system
 assert system['ai']['status'] == 'online' and system['cad']['status'] == 'online', system
 print('service health:', json.dumps({
     'ai': system['ai']['status'], 'cad': system['cad']['status'],
-    'kernel': cad_health.get('selected_backend'),
-    'cadquery': cad_health.get('exact_kernel', {}).get('cadquery_version'),
-    'ocp': cad_health.get('exact_kernel', {}).get('ocp_package_version'),
+    'kernel': kernel.get('selected_backend'),
+    'cadquery': kernel.get('cadquery_version'),
+    'ocp': kernel.get('ocp_package_version'),
 }, sort_keys=True))
 PY
 
