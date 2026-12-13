@@ -157,8 +157,10 @@ for port in "$web_port" "$ai_port" "$cad_port"; do
     fi
 done
 
-curl --fail --silent --show-error --max-time 10 "http://127.0.0.1:${web_port}/" -o "$work_dir/dashboard.html"
-curl --fail --silent --show-error --max-time 10 "http://127.0.0.1:${web_port}/workshop3d/" -o "$work_dir/workshop.html"
+# The workshop is a large single-file bundle (~12 MiB); cap static transfers at
+# 60s independently of service startup, browser and teardown deadlines.
+curl --fail --silent --show-error --max-time 60 "http://127.0.0.1:${web_port}/" -o "$work_dir/dashboard.html"
+curl --fail --silent --show-error --max-time 60 "http://127.0.0.1:${web_port}/workshop3d/" -o "$work_dir/workshop.html"
 dashboard_sha="$(sha256sum "$work_dir/dashboard.html" | awk '{print $1}')"
 workshop_sha="$(sha256sum "$work_dir/workshop.html" | awk '{print $1}')"
 expected_dashboard_sha="$(sha256sum "$release/webui/dist/index.html" | awk '{print $1}')"

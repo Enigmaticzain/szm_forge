@@ -11,6 +11,7 @@ if (process.env.CHROMIUM_PATH) options.executablePath = process.env.CHROMIUM_PAT
 const browser = await chromium.launch(options);
 const context = await browser.newContext();
 const page = await context.newPage();
+page.setDefaultNavigationTimeout(60_000); // The bundled Workshop HTML is a 12 MiB single-file document.
 const origin = new URL(baseUrl).origin;
 const assetErrors = [];
 let extrusionRequest = null;
