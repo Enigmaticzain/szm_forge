@@ -35,7 +35,12 @@ if ! command -v node >/dev/null 2>&1; then
     exit 1
 fi
 
-PYTHON_BIN="${SZM_PYTHON_BIN:-$(command -v python3.12 || true)}"
+requested_python="${SZM_PYTHON_BIN:-python3.12}"
+if [[ "$requested_python" == */* ]]; then
+    PYTHON_BIN="$requested_python"
+else
+    PYTHON_BIN="$(command -v "$requested_python" || true)"
+fi
 if [[ -z "$PYTHON_BIN" || ! -x "$PYTHON_BIN" ]]; then
     echo "Error: Python 3.12 is required for the pinned CAD/AI runtime environments." >&2
     exit 1
