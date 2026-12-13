@@ -16,6 +16,7 @@ def test_node_runtime_pruner_keeps_runtime_and_license_but_removes_test_and_type
     (package / "docs").mkdir()
     (package / "types").mkdir()
     (package / "lib/index.js").write_text("module.exports = 1;\n", encoding="utf-8")
+    (package / "lib/index.js.map").write_text("{}\n", encoding="utf-8")
     (package / "package.json").write_text('{"main":"lib/index.js"}\n', encoding="utf-8")
     (package / "LICENSE.txt").write_text("MIT notice\n", encoding="utf-8")
     (package / "test/index.js").write_text("fixture\n", encoding="utf-8")
@@ -33,6 +34,7 @@ def test_node_runtime_pruner_keeps_runtime_and_license_but_removes_test_and_type
     )
     assert "Pruned npm development artifacts" in result.stdout
     assert (package / "lib/index.js").is_file()
+    assert not (package / "lib/index.js.map").exists()
     assert (package / "package.json").is_file()
     assert (package / "LICENSE.txt").is_file()
     assert not (package / "test").exists()

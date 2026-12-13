@@ -45,11 +45,10 @@ for current, dirnames, filenames in __import__("os").walk(NODE_MODULES, topdown=
     for filename in filenames:
         path = current_path / filename
         lower = filename.lower()
-        suffixes = Path(filename).suffixes
-        suffix = "".join(suffixes[-2:]).lower() if len(suffixes) >= 2 else Path(filename).suffix.lower()
         is_notice = filename.upper().startswith(KEEP_NOTICE_PREFIXES)
         is_doc = filename.upper().startswith(DROP_DOC_PREFIXES) and not is_notice
-        if path == NODE_MODULES / ".package-lock.json" or suffix in DROP_SUFFIXES or is_doc:
+        has_non_runtime_suffix = any(lower.endswith(suffix) for suffix in DROP_SUFFIXES)
+        if path == NODE_MODULES / ".package-lock.json" or has_non_runtime_suffix or is_doc:
             path.unlink()
             removed_files += 1
 
