@@ -313,3 +313,42 @@ def test_constrained_plate_extrusion_rejects_invalid_depth_or_units(route, dista
         json={"sketch": sketch, "distance": distance, "distance_unit": unit},
     )
     assert response.status_code == 422, response.text
+
+
+@pytest.mark.parametrize("route", ["/api/sketch/extrude", "/cad/sketch/extrude"])
+@pytest.mark.parametrize("units", ["mm", "m"])
+@pytest.mark.parametrize("width_mm,height_mm,gap_mm", [
+    (10, 6, 0), (63, 17, 0), (100, 60, 1), (100, 60, 10),
+])
+def test_line_profile_validation_is_independent_of_length_unit(
+    route, units, width_mm, height_mm, gap_mm,
+):
+    # All dimensions and the analytic reference are authored in millimetres.
+    mm_per_unit = 1000 if units == "m" else 1
+    points = [
+        [x / mm_per_unit, y / mm_per_unit]
+        for x, y in ((0, 0), (width_mm, 0), (width_mm, height_mm),
+                     (0, height_mm), (0, gap_mm))
+    ]
+    edges = [
+        {"id": str(i), "type": "line", "p1": start, "p2": end}
+        for i, (start, end) in enumerate(zip(points, points[1:]))
+    ]
+    # Test a valid unordered loop with an independently reversed edge too.
+    if gap_mm == 0:
+        edges[1]["p1"], edges[1]["p2"] = edges[1]["p2"], edges[1]["p1"]
+        edges[1], edges[2] = edges[2], edges[1]
+    result = TestClient(app).post(route, json={
+        "sketch": {"units": units, "entities": edges},
+        "distance": 6, "distance_unit": "mm",
+    })
+    data = result.json()
+    if gap_mm:
+        assert result.status_code == 422, data
+        assert data["detail"]["code"] == "invalid_sketch_profile"
+        assert "volume_m3" not in data
+    else:
+        assert result.status_code == 200 and data["ok"] is True, data
+        assert data["volume_m3"] == pytest.approx(
+            width_mm * height_mm * 6 / 1e9, rel=1e-7, abs=1e-12,
+        )

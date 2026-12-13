@@ -2570,16 +2570,29 @@ def sketch_extrude_route(req: Dict[str, Any] = Body(...)):
             props = _mass_from_mesh(mesh, None)
             return {"ok": True, "volume_m3": props["volume_mm3"] / 1e9, "vertex_count": int(len(mesh.vertices)), "face_count": int(len(mesh.faces))}
         return {"ok": False, "error": "No extrudable profile"}
-    # Validate and order points into a closed loop
+    # The loop tolerance is expressed in mm. Normalize before both vertex
+    # matching and closure checks, without changing the caller's sketch.
+    def point_mm(point):
+        if (not isinstance(point, list) or len(point) != 2 or
+                any(type(value) not in (int, float) for value in point)):
+            raise ValueError("Expected two numeric coordinates")
+        xy = [float(value) * sketch_scale for value in point]
+        if not all(math.isfinite(value) for value in xy):
+            raise ValueError("Expected finite coordinates")
+        return xy
+
     try:
-        ordered = _validate_line_loop(line_ents)
-    except HTTPException:
-        raise
-    except Exception as exc:  # noqa: BLE001
-        raise HTTPException(status_code=422, detail={"code": "invalid_sketch_profile", "message": str(exc)}) from exc
-    # Scale coordinates to mm for internal representation
-    scaled_ordered = [[float(p[0]) * sketch_scale, float(p[1]) * sketch_scale] for p in ordered]
-    spec = SketchSpec(points=scaled_ordered, height=float(distance_mm))
+        lines_mm = [
+            {"p1": point_mm(edge.get("p1")), "p2": point_mm(edge.get("p2"))}
+            for edge in line_ents
+        ]
+        ordered_mm = _validate_line_loop(lines_mm)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "invalid_sketch_profile", "message": "Invalid line coordinates"},
+        ) from exc
+    spec = SketchSpec(points=ordered_mm, height=distance_mm)
     mesh = _build(spec)
     props = _mass_from_mesh(mesh, None)
     return {"ok": True, "volume_m3": props["volume_mm3"] / 1e9, "vertex_count": int(len(mesh.vertices)), "face_count": int(len(mesh.faces))}
