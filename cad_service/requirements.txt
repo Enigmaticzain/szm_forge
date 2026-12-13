@@ -1,5 +1,5 @@
 # SZM Forge CAD service runtime (qualified version set)
-# Python: 3.11.x (tested on CPython 3.11.2, Linux x86_64)
+# Python: 3.12.x (qualified on CPython 3.12.3, Linux x86_64)
 #
 # Exact B-Rep kernel: CadQuery/OCP over OpenCascade Technology (OCCT).
 #   cadquery==2.8.0 targets the OCP 7.9.3.x line.

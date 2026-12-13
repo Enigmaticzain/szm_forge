@@ -42,7 +42,7 @@ from typing import Any, Dict, List, Optional, Sequence
 PINNED_RUNTIME = {
     "cadquery": "2.8.0",
     "cadquery_ocp": "7.9.3.1.1",
-    "python": "3.11",
+    "python": "3.12",
     "abi_note": (
         "cadquery-ocp==7.9.3.1.1 is an ABI-coupled wheel bundling OCCT 7.9.3; "
         "cadquery 2.8.0 targets the OCP 7.9.3.x line. Do not mix OCP wheels "

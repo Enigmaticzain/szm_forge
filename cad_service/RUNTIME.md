@@ -10,7 +10,7 @@ authority and cannot export STEP.
 
 | Component | Version | Role |
 |---|---:|---|
-| Python | 3.11.x | runtime |
+| Python | 3.12.x | runtime |
 | cadquery | 2.8.0 | Python B-Rep API |
 | cadquery-ocp | 7.9.3.1.1 | OCP/OCCT 7.9.3 bindings (ABI-coupled wheel) |
 | manifold3d | 3.5.5 | mesh boolean fallback |
