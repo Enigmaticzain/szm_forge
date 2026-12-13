@@ -267,6 +267,24 @@ jobs:
           retention-days: 30
           if-no-files-found: error
 
+      - name: Retrieve uploaded package for an isolated installation
+        if: github.event_name != 'workflow_dispatch' || inputs.run_tests
+        uses: actions/download-artifact@v4
+        with:
+          name: szm-forge-linux-x86_64
+          path: ${{ runner.temp }}/szm-download
+
+      - name: Compare downloaded files and verify reinstall and rollback
+        if: github.event_name != 'workflow_dispatch' || inputs.run_tests
+        run: |
+          set -euo pipefail
+          for file in dist/*; do
+            cmp -- "$file" "$RUNNER_TEMP/szm-download/${file##*/}"
+            sha256sum "$file"
+          done
+          bash scripts/smoke_downloaded_release.sh \
+            "$RUNNER_TEMP/szm-download/szm-forge-linux-x86_64.tar.gz" "$(git rev-parse HEAD)"
+
       - name: Upload test and smoke diagnostics
         if: failure()
         uses: actions/upload-artifact@v4

@@ -1655,7 +1655,8 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
                 postJson(req, res, [&res](const nlohmann::json& body) {
                     auto reject = [&res](const std::string& code, const std::string& message) {
                         res.status = 422;
-                        return nlohmann::json{{"ok", false}, {"code", code}, {"error", message}};
+                        return nlohmann::json{{"ok", false}, {"code", code}, {"error", message},
+                                              {"detail", {{"code", code}, {"message", message}}}};
                     };
                     auto sketchJson = body.value("sketch", nlohmann::json::object());
                     if (!sketchJson.is_object()) {
@@ -1705,7 +1706,12 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
                         }
                         return true;
                     };
-                    if (sketchScale != 1.0) {
+                    // Validate metre inputs too. FromJSON supplies default coordinates
+                    // and skips unknown types, which are unsafe for an extrusion.
+                    if (sketchJson.contains("model") || sketchJson.contains("points")) {
+                        return reject("invalid_sketch_profile", "Use the CAD service for constrained model payloads");
+                    }
+                    {
                         if (sketchJson.contains("plane") && sketchJson["plane"].is_object()
                             && sketchJson["plane"].contains("origin")
                             && !scalePoint(sketchJson["plane"]["origin"], 3)) {
@@ -1717,6 +1723,20 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
                         for (auto& entity : sketchJson["entities"]) {
                             if (!entity.is_object()) {
                                 return reject("invalid_sketch_coordinates", "sketch entities must be objects");
+                            }
+                            if (entity.contains("construction") && !entity["construction"].is_boolean()) {
+                                return reject("invalid_sketch_profile", "Invalid construction flag");
+                            }
+                            if (!entity.value("construction", false) &&
+                                (!entity.contains("type") ||
+                                 (entity["type"] != "line" && entity["type"] != "circle") ||
+                                 !entity.contains("p1") || !entity.contains("p2"))) {
+                                return reject("invalid_sketch_profile", "Expected complete lines or a single circle");
+                            }
+                            // Legacy preview requests use string IDs without references.
+                            if (entity.contains("id") && entity["id"].is_string()
+                                && (!sketchJson.contains("constraints") || sketchJson["constraints"].empty())) {
+                                entity.erase("id");
                             }
                             for (const char* key : {"p1", "p2", "p3"}) {
                                 if (entity.contains(key) && !scalePoint(entity[key], 2)) {
@@ -1739,9 +1759,19 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
                         }
                     }
 
-                    auto sketch = SZM::Geometry::Sketch2D::FromJSON(sketchJson);
-                    sketch.Solve();
-                    auto profile = sketch.GenerateProfile();
+                    SZM::Geometry::SketchProfile profile;
+                    try {
+                        auto sketch = SZM::Geometry::Sketch2D::FromJSON(sketchJson);
+                        if (!sketch.Solve()) {
+                            return reject("invalid_sketch_profile", "Sketch constraints did not converge");
+                        }
+                        profile = sketch.GenerateExtrusionProfile();
+                    } catch (const nlohmann::json::exception&) {
+                        return reject("invalid_sketch_profile", "Invalid sketch entity or constraint");
+                    }
+                    if (!profile.IsValid()) {
+                        return reject("invalid_sketch_profile", "Expected one closed, simple contour");
+                    }
                     SZM::Geometry::ExtrudeParams params;
                     params.Distance = distance;
                     params.Direction = SZM::Geometry::Vector3{

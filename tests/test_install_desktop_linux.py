@@ -308,3 +308,18 @@ def test_installer_rejects_unsafe_archive_paths_before_prefix_switch(tmp_path: P
     assert result.returncode != 0
     assert "unsafe" in result.stderr.lower() or "unexpected" in result.stderr.lower()
     assert not (prefix / "current").exists()
+
+
+def test_downloaded_replay_with_moved_bundle(tmp_path: Path):
+    archive, _ = make_bundle(tmp_path, "A")
+    before = _sha(archive)
+    script = ROOT / "scripts/smoke_downloaded_release.sh"
+    replay = subprocess.run(
+        ["bash", str(script), str(archive), SOURCE_SHA],
+        cwd=tmp_path, text=True, capture_output=True, timeout=45,
+        env={**os.environ, "TMPDIR": str(tmp_path)},
+    )
+    assert replay.returncode == 0, replay.stdout + replay.stderr
+    assert "corruption refusal and rollback" in replay.stdout
+    assert _sha(archive) == before
+    assert not list(tmp_path.glob("szm-replay.*"))

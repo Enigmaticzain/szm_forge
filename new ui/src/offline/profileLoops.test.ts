@@ -132,3 +132,51 @@ describe('createSketchRevolution', () => {
     expect(r.error).toMatch(/closed line profile/i);
   });
 });
+
+describe('single-profile extrusion in physical units', () => {
+  const volume = (entities: SketchEntity[], units: 'm' | 'mm' = 'mm') => {
+    const result = createSketchExtrusion({ entities, units }, 7);
+    if (!result) return null;
+    result.geometry.dispose();
+    return result.volumeM3 * 1e9;
+  };
+
+  it('normalizes metre inputs and ignores only explicit construction geometry', () => {
+    const edges = toEntities(square(.037));
+    const before = JSON.stringify(edges);
+    const diagonal: SketchEntity = {
+      type: 'line', id: 5, p1: [0, 0], p2: [.037, .037], construction: true,
+    };
+    expect(volume(edges, 'm')).toBeCloseTo(37 * 37 * 7);
+    expect(volume([...edges, diagonal], 'm')).toBeCloseTo(37 * 37 * 7);
+    expect(JSON.stringify(edges)).toBe(before);
+    expect(volume([{ type: 'circle', id: 1, p1: [0, 0], p2: [.002, 0] }], 'm'))
+      .toBeCloseTo(Math.PI * 4 * 7);
+  });
+
+  it('accepts genuine joins at any origin, including the 0.05 mm boundary', () => {
+    for (const y of [0, .02, -38.625]) {
+      const edges = square(37, 0, y);
+      for (const gap of [.01, .05]) {
+        edges[3].p2 = [0, y + gap];
+        expect(volume(toEntities(shuffled(edges)))).toBeCloseTo(37 * 37 * 7);
+      }
+      edges[3].p2 = [0, y + .05001];
+      expect(volume(toEntities(edges))).toBeNull();
+    }
+  });
+
+  it('rejects a diagonal gap above tolerance even in the same rounding cell', () => {
+    const edges = square(37, -.02, -.02);
+    edges[1].p1 = [37.02, .02];
+    expect(volume(toEntities(edges))).toBeNull();
+    expect(volume(toEntities(shuffled(edges)))).toBeNull();
+  });
+
+  it('never discards extra lines, additional contours or crossings with nonzero signed area', () => {
+    expect(volume(toEntities([...square(37), ...square(3, 10, 10)]))).toBeNull();
+    expect(volume(toEntities([...square(37), { p1: [0, 0], p2: [5, 5] }]))).toBeNull();
+    const points: [number, number][] = [[0, 0], [8, 5], [0, 5], [3, 0], [0, 0]];
+    expect(volume(toEntities(points.slice(1).map((p2, i) => ({ p1: points[i], p2 }))))).toBeNull();
+  });
+});

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { STLExporter } from 'three/examples/jsm/exporters/STLExporter.js';
-import { assembleLoops } from './profileLoops';
+import { assembleLoops, singleProfileLoop, type Segment2 } from './profileLoops';
 import { solveSketchModel, sketchToExtrudableEntities } from './sketchModel';
 import type { SketchModel } from './sketchModel';
 
@@ -242,6 +242,7 @@ export function analyzePart(
 }
 
 export interface SketchEntity {
+  construction?: boolean;
   id: number;
   type: 'point' | 'line' | 'circle' | 'arc';
   p1: [number, number];
@@ -254,62 +255,45 @@ export interface SketchExtrusion {
   volumeM3: number;
 }
 
+type ExtrusionSketch = { entities: SketchEntity[]; units?: 'mm' | 'm' };
+
 export function createSketchExtrusion(
-  sketch: { entities: SketchEntity[] },
+  sketch: ExtrusionSketch,
   distanceMm: number,
 ): SketchExtrusion | null {
   if (!Number.isFinite(distanceMm) || distanceMm <= 0) return null;
 
+  if (sketch.units !== undefined && sketch.units !== 'm' && sketch.units !== 'mm') return null;
+  const scale = sketch.units === 'm' ? 1000 : 1;
+  const pointMm = (p?: [number, number]): [number, number] | null =>
+    Array.isArray(p) && p.length === 2 && p.every(n => Number.isFinite(n) && Number.isFinite(n * scale))
+      ? [p[0] * scale, p[1] * scale] : null;
+  const lines: Segment2[] = [];
+  const profile = sketch.entities.filter(e => e.construction !== true);
   const shape = new THREE.Shape();
-  const circles = sketch.entities.filter(e => e.type === 'circle' && e.p2);
-  const lines = sketch.entities.filter(e => e.type === 'line' && e.p2);
-  let areaMm2: number;
-
-  if (circles.length === 1 && lines.length === 0 && sketch.entities.length === 1) {
-    const circle = circles[0];
-    const radius = Math.hypot(circle.p2![0] - circle.p1[0], circle.p2![1] - circle.p1[1]);
-    if (radius <= 0) return null;
-    shape.absarc(circle.p1[0], circle.p1[1], radius, 0, Math.PI * 2, false);
-    areaMm2 = Math.PI * radius * radius;
-  } else if (lines.length >= 3 && lines.length === sketch.entities.length) {
-    // Fast path: entities already in draw order.
-    const first = lines[0];
-    const points: THREE.Vector2[] = [new THREE.Vector2(...first.p1)];
-    let previous = first.p1;
-    const closeEnough = (a: [number, number], b: [number, number]) =>
-      Math.hypot(a[0] - b[0], a[1] - b[1]) <= 1e-3;
-    let ordered = true;
-
-    for (const line of lines) {
-      if (!line.p2 || !closeEnough(line.p1, previous)) { ordered = false; break; }
-      points.push(new THREE.Vector2(...line.p2));
-      previous = line.p2;
-    }
-
-    if (ordered && closeEnough(previous, first.p1)) {
-      shape.moveTo(first.p1[0], first.p1[1]);
-      for (const line of lines) shape.lineTo(line.p2![0], line.p2![1]);
-      shape.closePath();
-      areaMm2 = Math.abs(THREE.ShapeUtils.area(points));
-      if (areaMm2 <= 0) return null;
-    } else {
-      // Order-agnostic path: snap endpoints and assemble closed loops
-      // (handles DXF imports and multi-stroke sketches).
-      const assembly = assembleLoops(
-        lines.map(l => ({ p1: l.p1, p2: l.p2! })),
-        SKETCH_SNAP_TOLERANCE_MM,
-      );
-      const loop = assembly.loops[0];
-      if (!loop) return null;
-      shape.moveTo(loop[0][0], loop[0][1]);
-      for (const pt of loop.slice(1)) shape.lineTo(pt[0], pt[1]);
-      shape.closePath();
-      areaMm2 = Math.abs(THREE.ShapeUtils.area(loop.map(p => new THREE.Vector2(p[0], p[1]))));
-      if (areaMm2 <= 0) return null;
-    }
-  } else {
-    return null;
+  let areaMm2 = 0;
+  for (const entity of profile) {
+    if (entity.construction !== undefined && entity.construction !== false) return null;
+    const p1 = pointMm(entity.p1), p2 = pointMm(entity.p2);
+    if (!p1 || !p2) return null;
+    if (entity.type === 'circle' && profile.length === 1) {
+      const radius = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+      if (!Number.isFinite(radius) || radius <= 0) return null;
+      shape.absarc(p1[0], p1[1], radius, 0, Math.PI * 2, false);
+      areaMm2 = Math.PI * radius * radius;
+    } else if (entity.type === 'line') {
+      lines.push({ p1, p2 });
+    } else return null;
   }
+  if (lines.length) {
+    const loop = singleProfileLoop(lines, SKETCH_SNAP_TOLERANCE_MM);
+    if (!loop) return null;
+    shape.moveTo(...loop[0]);
+    for (const pt of loop.slice(1)) shape.lineTo(...pt);
+    shape.closePath();
+    areaMm2 = Math.abs(THREE.ShapeUtils.area(loop.map(p => new THREE.Vector2(...p))));
+  }
+  if (!(areaMm2 > 0) || !Number.isFinite(areaMm2 * distanceMm)) return null;
 
   const geometry = new THREE.ExtrudeGeometry(shape, { depth: distanceMm, bevelEnabled: false });
   return { geometry, volumeM3: areaMm2 * distanceMm / 1e9 };
@@ -423,7 +407,7 @@ export function revolveSketchOffline(
 }
 
 export function extrudeSketchOffline(
-  sketch: { entities: SketchEntity[] },
+  sketch: ExtrusionSketch,
   distanceMm: number,
 ): { ok: boolean; volume_m3: number; vertex_count: number; face_count: number; error?: string } {
   const extrusion = createSketchExtrusion(sketch, distanceMm);
