@@ -575,5 +575,8 @@ if(BUILD_TESTING)
             Eigen3::Eigen
         )
         add_test(NAME main_test COMMAND main_test)
+        set_tests_properties(main_test PROPERTIES
+            ENVIRONMENT "SZM_CODE8_DIR=${CMAKE_SOURCE_DIR}/codes/code 8"
+        )
     endif()
 endif()
