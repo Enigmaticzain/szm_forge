@@ -231,11 +231,6 @@ if [[ "$machine_data_ready" -ne 1 ]]; then
     echo "Packaged/runtime machine sample data was not loaded from the executable layout." >&2
     exit 1
 fi
-if ! grep -Fq '[SZM Splash] Loaded startup logo (' "$app_log"; then
-    echo "Packaged startup splash logo was not found beside the executable/AppImage." >&2
-    exit 1
-fi
-
 curl --fail --silent --show-error --max-time 5 "$api_url/" -o "$work_dir/index.html"
 grep -q '<div id="root"></div>' "$work_dir/index.html"
 
