@@ -127,10 +127,10 @@ def test_cli_failure_is_machine_readable_with_nan_and_exit_one(tmp_path):
 
 
 def test_cad_service_control_and_drilled_cases_against_oracle(tmp_path):
-    # Real normal service entry point, with independently specified analytical
-    # volumes. The installed headless fallback tessellates the circle (64 sides).
+    # Select the expected result from the active kernel, independently of
+    # the HTTP payload. A fallback must never loosen the exact tolerance.
     from fastapi.testclient import TestClient
-    from cad_service.main import app
+    from cad_service.main import STEP_CAPABLE, app
     cases = json.loads((PACK / "cad_service_cases.json").read_text())["cases"]
     observed = sample_measurements()
     client = TestClient(app)
@@ -138,13 +138,25 @@ def test_cad_service_control_and_drilled_cases_against_oracle(tmp_path):
         response = client.post('/cad/mass-properties', json=cases[name])
         assert response.status_code == 200, response.text
         body = response.json()
-        assert body["watertight"]
+        assert body["exact"] is STEP_CAPABLE
+        if STEP_CAPABLE:
+            assert body["geometry_representation"] == "exact_brep"
+            assert body["measurement_method"] == "OpenCascade_GProp"
+            assert body["brep_valid"] is True
+            assert body["solid_count"] == 1
+        else:
+            assert body["geometry_representation"] == "triangulated_solid"
+            assert body["measurement_method"] == "mesh_integration"
+            assert body["watertight"] is True
         observed["parts"][name] = {
             "bounds_mm": [body["bounding_box_mm"]["min"], body["bounding_box_mm"]["max"]],
-            "volume_mm3": body["volume_mm3"], "method": "tessellated",
+            "volume_mm3": body["volume_mm3"],
+            "method": "exact" if STEP_CAPABLE else "tessellated",
         }
     path = tmp_path / "service_observed.json"
     path.write_text(json.dumps(observed))
-    assert run(PACK, measurements=path)["ok"]
+    report = run(PACK, measurements=path)
+    assert report["ok"], report["discrepancies"]
     assert abs(observed["parts"]["control"]["volume_mm3"] - 36000) < 1e-5
-    assert abs(observed["parts"]["drilled"]["volume_mm3"] - (36000 - math.pi*4.5**2*6)) < 3
+    tolerance = 1e-5 if STEP_CAPABLE else 3.0
+    assert abs(observed["parts"]["drilled"]["volume_mm3"] - (36000 - math.pi * 4.5**2 * 6)) < tolerance
