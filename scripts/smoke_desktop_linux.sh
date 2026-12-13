@@ -158,6 +158,7 @@ trap cleanup EXIT
         -u SZM_FORGE_ROOT \
         -u SZM_UI_DIST \
         HOME="$profile_dir" \
+        SZM_FORGE_PROFILE_DIR="$profile_dir" \
         XDG_CONFIG_HOME="$profile_dir/.config" \
         XDG_CACHE_HOME="$profile_dir/.cache" \
         XDG_DATA_HOME="$profile_dir/.local/share" \
