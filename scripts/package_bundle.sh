@@ -117,9 +117,9 @@ done < "$STAGE_PARENT/runtime-source-files.txt"
   cd "$BUNDLE_DIR/webui/backend"
   npm ci --omit=dev --ignore-scripts --no-audit --no-fund >/dev/null
 )
-# npm's command shims are not needed by the runtime server; removing them keeps
-# the payload link-free so the installer can reject all archive symlinks.
-find "$BUNDLE_DIR/webui/backend/node_modules" -type d -name .bin -prune -exec rm -rf -- {} +
+# Keep the locked production dependency graph and license notices, not its test,
+# type-check, documentation or cache artifacts. This also removes npm .bin shims.
+python3 "$PROJECT_ROOT/scripts/prune_node_runtime.py" "$BUNDLE_DIR"
 
 # Reject any unexpected symlink before producing an archive. Runtime manifests
 # and checksums cover regular files exactly; paths never resolve outside bundle.

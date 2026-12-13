@@ -128,7 +128,7 @@ jobs:
           import ai_service.main as ai
           print('CI AI routes:', len(ai.app.routes))
           "
-          python -m pytest tests/test_package_runtime_manifest.py tests/test_install_desktop_linux.py -q --tb=short
+          python -m pytest tests/test_package_runtime_manifest.py tests/test_prune_node_runtime.py tests/test_install_desktop_linux.py -q --tb=short
 
           # Keep the pinned AI runtime separate from the exact CAD venv. Their
           # FastAPI/NumPy pins differ; no environment may silently mix them.
