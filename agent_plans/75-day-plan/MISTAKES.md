@@ -14,9 +14,13 @@
 
 **Close when** these malformed cases return a structured 422 without a volume, the last valid project survives and a valid reversed or reordered loop still works. The F11 probe covers both basic failures. Add new adversarial cases independently.
 
+**Additional reproduction on [PR #47](https://github.com/Enigmaticzain/szm_forge/pull/47) at `c4f1164e5`.** A 37 × 13 × 7 mm extrusion with its last endpoint at (0, 0.01) mm returned 3367 mm³. Translating it by 0.02 mm in Y gave 422. An internal gap from (36.98, −0.02) to (37.02, 0.02) mm passed despite measuring 0.05657 mm. Cyclic reordering changed the verdict. Adding a real circle silently kept the whole rectangle. A construction diagonal blocked it. A single zero-radius circle returned 500. The offline editor could also extrude only the largest contour. Keep these cases in `tests/test_sketch_plate_013.py` and `new ui/src/offline/profileLoops.test.ts`. Require one unambiguous contour and check every endpoint pair in millimetres. Recheck the actual editor before closing.
+
 ## F13 · Missing release evidence on the repaired revision
 
 **Open · 001 and 029.** The [exact plate check](https://github.com/Enigmaticzain/szm_forge/actions/runs/49123307386) passed. The full release workflow's push filters exclude fix branches. No full Actions release run was listed on the reviewed #45 head. The author's local evidence is useful but needs an independent installed replay. Do not reuse a run from the parent revision.
+
+**Additional reproduction.** [Full build 49142674442](https://github.com/Enigmaticzain/szm_forge/actions/runs/49142674442) stopped before packaging on `c4f1164e5`. The mesh test environment lacked SciPy for `trimesh.body_count` in `test_mesh_hand_pitch_and_simplified_display`. Keep that dependency in the mesh test requirements. Re-run the full workflow and inspect the downloaded build, including the installer after moving the archive.
 
 **Close when** an independent reviewer verifies the proposed commit, clean native/UI identity, moved archive, launcher, tarball web services, AppImage, first-attempt browser results and rollback. Record an actual workflow or equivalent reproducible build log plus artifact hashes.
 

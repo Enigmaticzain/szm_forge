@@ -39,20 +39,28 @@ is specified. The 9 mm hole gives 0.5 mm nominal radial shank clearance.
 
 ## Run and consume
 
+The full suite includes a CAD service test. Run it once per backend using separate
+Python 3.12 environments. Keep the mesh environment free of CadQuery and OCP.
+These versions reproduced both nine-test runs on Linux x86_64.
+
 ```bash
-python3 -m venv .venv
-.venv/bin/pip install 'ezdxf==1.4.3' 'usd-core==25.11' 'pytest==8.4.2'
+set -e
 npm ci --prefix 'new ui' --ignore-scripts --no-audit --no-fund
-.venv/bin/python scripts/check_metrology.py --usd tests/fixtures/metrology/square_100mm.usda --json /tmp/metrology.json
-.venv/bin/python -m pytest tests/test_metrology_oracle.py -q
+for mode in exact mesh; do
+    requirements=cad_service/requirements-test.txt
+    if [ "$mode" = mesh ]; then requirements=cad_service/requirements-mesh-test.txt; fi
+    python3.12 -m venv ".venv-$mode"
+    py=".venv-$mode/bin/python"
+    "$py" -m pip install -r "$requirements" 'ezdxf==1.4.3' 'usd-core==26.11' 'pytest==9.2.0'
+    "$py" scripts/check_metrology.py --usd tests/fixtures/metrology/square_100mm.usda --json "/tmp/metrology-$mode.json"
+    "$py" -m pytest tests/test_metrology_oracle.py -q
+done
 ```
 
-STEP verification uses the already-declared UI dependency `occt-import-js@0.0.23`
-through `scripts/metrology_step_occt.cjs` and requires Node. For the optional
-CAD service smoke test, install the pinned `fastapi`, `httpx`, `manifold3d`,
-`trimesh`, `shapely` and `numpy` from `cad_service/requirements.txt` (no
-CadQuery needed for mesh-only verification). USD verification uses OpenUSD
-`usd-core==25.11` and is enabled with `--usd`. Missing dependencies or corrupt
+STEP verification uses the UI dependency `occt-import-js@0.0.23` through
+`scripts/metrology_step_occt.cjs` and requires Node. The standalone checker
+can run without the service. USD verification uses OpenUSD with `--usd`.
+Missing dependencies or corrupt
 files produce nonzero exit status, not a success-shaped skip. Test report JSON
 has `ok`, `discrepancies[]` with paths/codes/expected/actual/tolerance, and
 `measurements` for observed DXF/STEP/USD values. With `--json` it is also saved.
