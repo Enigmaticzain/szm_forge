@@ -426,3 +426,54 @@ def test_simple_profile_rejects_ambiguous_or_invalid_loops(preview):
     preview(_lines((0, 0), (37, 13), (0, 13), (37, 0), (0, 0)))
     preview(_lines((0, 0), (8, 0), (22, 0), (0, 0)))
     preview(_lines((0, 0), (37, 0), (37, 13), (0, .02), (0, 0)))
+
+
+@pytest.mark.parametrize("route", ["/api/sketch/extrude", "/cad/sketch/extrude"])
+@pytest.mark.parametrize("wrapped", [False, True])
+@pytest.mark.parametrize("case", [
+    "missing_edge", "two_edges", "disconnected", "circle", "unsupported", "construction",
+    "unknown_units", "metres", "legacy", "bad_flag",
+])
+def test_constrained_profile_contract(route, wrapped, case):
+    factor = .001 if case == "metres" else 1
+    model = make_plate_sketch(100 * factor, 60 * factor)[0]
+    if case == "missing_edge":
+        model.entities.pop()
+    if case == "two_edges":
+        model.entities = model.entities[:-2]
+    if case in ("disconnected", "construction"):
+        model.add_line("hL", "vT", construction=case == "construction")
+    if case == "circle":
+        model.add_circle("origin", 4.5)
+    dto = model.to_dict()
+    if case == "unsupported":
+        dto["entities"].append(dict(dto["entities"][-1], id="new", kind="spline"))
+    if case == "bad_flag":
+        dto["entities"][0]["construction"] = "false"
+    if case == "unknown_units":
+        dto["units"] = "ft"
+    if case == "metres":
+        dto["units"] = "m"
+    if case == "legacy":
+        dto.pop("units")
+    body = {"model": dto, "units": dto.get("units", "mm")} if wrapped else dto
+    res = TestClient(app).post(route, json={"sketch": body, "distance": .006})
+    if case in ("metres", "legacy", "construction"):
+        assert res.status_code == 200, res.text
+        assert res.json()["solved"] is True
+        assert res.json()["dof"] == 0
+        assert res.json()["volume_m3"] == pytest.approx(36_000 / 1e9, rel=1e-8)
+    else:
+        assert res.status_code == 422, res.text
+        code = "invalid_sketch_units" if case == "unknown_units" else "invalid_sketch_profile"
+        assert res.json()["detail"]["code"] == code
+        assert "volume_m3" not in res.json()
+
+
+@pytest.mark.parametrize("units", ["m", "ft", None])
+def test_constrained_profile_rejects_conflicting_wrapper_units(units):
+    sketch = {"model": make_plate_sketch()[0].to_dict(), "units": units}
+    res = TestClient(app).post("/api/sketch/extrude", json={"sketch": sketch})
+    assert res.status_code == 422
+    assert res.json()["detail"]["code"] == "invalid_sketch_units"
+    assert "volume_m3" not in res.json()

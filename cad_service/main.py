@@ -2426,6 +2426,37 @@ def _simple_profile(entities, scale, height_mm):
     return SketchSpec(points=_line_loop_mm(endpoints), height=height_mm)
 
 
+def _constrained_profile_mm(sketch, scale):
+    """Make a transient solver input. The kernel and its tolerances use mm."""
+    def length(value):
+        if type(value) not in (int, float) or not math.isfinite(value * scale):
+            raise ValueError("Expected a finite sketch length")
+        return value * scale
+
+    # Sketch.from_dict coerces flags to bool and the flattening step only
+    # handles these three entity types. Reject anything that would disappear.
+    for entity in sketch.get("entities", []):
+        if not isinstance(entity.get("construction", False), bool):
+            raise ValueError("Invalid construction flag")
+        if entity.get("kind") not in ("line", "circle", "arc"):
+            raise ValueError("Unsupported constrained entity")
+
+    return {
+        **sketch, "units": "mm",
+        "points": {key: {**p, "x": length(p["x"]), "y": length(p["y"])}
+                   for key, p in sketch["points"].items()},
+        "parameters": {key: length(v) if key.endswith((".x", ".y", ".r")) else v
+                       for key, v in sketch.get("parameters", {}).items()},
+        "anchors": {key: [length(x), length(y)]
+                    for key, (x, y) in sketch.get("anchors", {}).items()},
+        "constraints": [
+            {**c, "value": length(c["value"])}
+            if c.get("kind") in ("distance", "radius") and c.get("value") is not None else c
+            for c in sketch.get("constraints", [])
+        ],
+    }
+
+
 def _sketch_extrusion_distance_mm(payload: Dict[str, Any]) -> float:
     """Normalize the sketch endpoint's explicit depth contract to millimetres.
 
@@ -2484,89 +2515,48 @@ def sketch_extrude_route(req: Dict[str, Any] = Body(...)):
             status_code=422,
             detail={"code": "invalid_sketch_profile", "message": "Expected a sketch object"},
         )
-    # Unwrap constrained model if nested.
-    model = sketch.get("model")
-    if isinstance(model, dict) and ("points" in model or "parameters" in model):
-        sketch = model
-
-    # If it's a constrained model, solve it first to get flat entities.
-    if isinstance(sketch.get("points"), dict) and ("parameters" in sketch or "constraints" in sketch):
-        if not _HAS_KERNEL_SKETCH:
-            raise HTTPException(status_code=503, detail="cad_kernel sketch solver not available")
-        try:
-            solved = _solve_kernel_sketch(sketch)
-        except HTTPException:
-            raise
-        except Exception as exc:  # noqa: BLE001
-            raise HTTPException(status_code=422, detail=f"sketch solve error: {exc}") from exc
-        if not solved.get("solved"):
-            return {"ok": False, "error": "Sketch is not solved/constrained", "solution": solved.get("solution")}
-        entities = solved.get("entities", [])
-        # Convert flat line loop to a SketchSpec for the existing extrude path.
-        # Extract ordered points from line entities.
-        line_ents = [e for e in entities if e.get("type") == "line" and e.get("p2")]
-        if line_ents:
-            try:
-                from shapely.geometry import Polygon as _Poly, Point as _Pt
-                ordered = [line_ents[0]["p1"], line_ents[0]["p2"]]
-                used = {0}
-                tol = 0.05
-                for _ in range(len(line_ents) - 1):
-                    last = ordered[-1]
-                    found = False
-                    for i, e in enumerate(line_ents):
-                        if i in used:
-                            continue
-                        if math.hypot(e["p1"][0] - last[0], e["p1"][1] - last[1]) <= tol:
-                            ordered.append(e["p2"]); used.add(i); found = True; break
-                        if math.hypot(e["p2"][0] - last[0], e["p2"][1] - last[1]) <= tol:
-                            ordered.append(e["p1"]); used.add(i); found = True; break
-                    if not found:
-                        break
-                # drop closing duplicate
-                if len(ordered) > 1 and math.hypot(ordered[-1][0]-ordered[0][0], ordered[-1][1]-ordered[0][1]) <= tol:
-                    ordered = ordered[:-1]
-                if len(ordered) >= 3:
-                    spec = SketchSpec(points=[[float(p[0]), float(p[1])] for p in ordered], height=float(distance_mm))
-                    mesh = _build(spec)
-                    props = _mass_from_mesh(mesh, None)
-                    return {
-                        "ok": True,
-                        "solved": True,
-                        "status": solved.get("status"),
-                        "dof": solved.get("dof"),
-                        "volume_m3": props["volume_mm3"] / 1e9,
-                        "vertex_count": int(len(mesh.vertices)),
-                        "face_count": int(len(mesh.faces)),
-                    }
-            except Exception as exc:  # noqa: BLE001
-                # Fall through to generic handling.
-                return {"ok": False, "error": f"extrude failed: {type(exc).__name__}: {exc}", "solution": solved.get("solution")}
-        return {"ok": False, "error": "No extrudable closed profile found in solved sketch", "solution": solved.get("solution")}
-
-    # Simple DTO: try to extrude directly.
-    # Handle sketch.units for coordinate scaling.
-    # SketchSpec expects coordinates in mm. Legacy DTOs omit units, defaulting to mm.
-    # Callers with metre coordinates must send units: "m" (will be converted to mm).
-    sketch_units = sketch.get("units", "mm")
-    if sketch_units not in ("mm", "m"):
-        raise HTTPException(
-            status_code=422,
-            detail={"code": "invalid_sketch_units", "message": "sketch.units must be 'm' or 'mm'"},
-        )
-    # SketchSpec expects mm. Convert m to mm (1000x), mm stays as-is.
-    sketch_scale = 1.0 if sketch_units == "mm" else 1000.0
-
+    # A nested constrained model is authoritative. The editor's flat entities
+    # are a rendering cache. Conflicting unit tags cannot describe one model.
+    outer = sketch
+    if "model" in outer:
+        sketch = outer["model"]
+        if not isinstance(sketch, dict) or not isinstance(sketch.get("points"), dict):
+            raise HTTPException(status_code=422, detail={
+                "code": "invalid_sketch_profile", "message": "Expected a constrained model",
+            })
+    units = sketch.get("units", outer.get("units", "mm"))
+    if units not in ("mm", "m") or outer.get("units", units) != units:
+        raise HTTPException(status_code=422, detail={
+            "code": "invalid_sketch_units", "message": "Use matching 'm' or 'mm' sketch units",
+        })
+    scale = 1000.0 if units == "m" else 1.0
+    entities = sketch.get("entities")
+    metadata = {}
     try:
-        spec = _simple_profile(sketch.get("entities"), sketch_scale, distance_mm)
-    except (ValueError, OverflowError) as exc:
-        raise HTTPException(
-            status_code=422,
-            detail={"code": "invalid_sketch_profile", "message": str(exc)},
-        ) from exc
+        if isinstance(sketch.get("points"), dict):
+            solved = _solve_kernel_sketch(_constrained_profile_mm(sketch, scale))
+            if not solved.get("solved"):
+                raise ValueError("The sketch constraints did not converge")
+            if not solved["profile"]["valid"]:
+                raise ValueError("The solved sketch has an invalid or open profile")
+            metadata = {"solved": True, "status": solved.get("status"), "dof": solved.get("dof")}
+            entities = solved["entities"]
+            scale = 1.0  # Already normalized before solving.
+        spec = _simple_profile(entities, scale, distance_mm)
+    except HTTPException:
+        raise
+    except (KeyError, IndexError, AttributeError, TypeError, ValueError, ArithmeticError,
+            _ConstraintFailure, _InvalidProfile) as exc:
+        raise HTTPException(status_code=422, detail={
+            "code": "invalid_sketch_profile",
+            "message": str(exc) if isinstance(exc, ValueError) else "Invalid sketch data",
+        }) from exc
     mesh = _build(spec)
     props = _mass_from_mesh(mesh, None)
-    return {"ok": True, "volume_m3": props["volume_mm3"] / 1e9, "vertex_count": int(len(mesh.vertices)), "face_count": int(len(mesh.faces))}
+    return {
+        "ok": True, **metadata, "volume_m3": props["volume_mm3"] / 1e9,
+        "vertex_count": int(len(mesh.vertices)), "face_count": int(len(mesh.faces)),
+    }
 
 
 @app.post("/cad/dxf/import")

@@ -318,6 +318,10 @@ PY
 python3 "$PROJECT_ROOT/agent_plans/75-day-plan/check_sketch.py" --port "$cad_port"
 python3 "$PROJECT_ROOT/agent_plans/75-day-plan/check_sketch.py" --port "$web_port" --node
 
+python3 "$PROJECT_ROOT/scripts/check_sketch_profiles.py" --plate "$work_dir/plate-sketch.json" \
+    "http://127.0.0.1:$cad_port/api/sketch/extrude" "http://127.0.0.1:$cad_port/cad/sketch/extrude" \
+    "http://127.0.0.1:$web_port/api/sketch/extrude" "http://127.0.0.1:$web_port/api/cad/sketch/extrude"
+
 # Exercise the real package browser before shutting down the Node/CAD/AI stack.
 # This checks both packaged HTML trees, splash/Settings identity, same-origin
 # sketch traffic and same-origin asset/runtime failures.

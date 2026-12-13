@@ -378,6 +378,8 @@ if not response.get("ok") or not isinstance(observed, (int, float)) or not math.
 PY
 done
 
+python3 scripts/check_sketch_profiles.py "$api_url/api/sketch/extrude"
+
 for case in '0 m' '-0.006 m' 'nan m' '1 inch'; do
     read -r distance distance_unit <<< "$case"
     python3 - "$sketch_fixture" "$work_dir/native-sketch-request.json" "$distance" "$distance_unit" <<'PY'
