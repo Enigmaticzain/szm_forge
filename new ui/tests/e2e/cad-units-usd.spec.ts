@@ -25,7 +25,10 @@ async function downloadProjectFile(page: Page) {
 }
 
 test('preserves manual mm and imported STEP metres through fresh-browser save/reopen and USD export', async ({ page, browser }, testInfo) => {
-  test.setTimeout(120_000);
+  // A no-retry desktop trace reached the final historical-file reopen at 115s:
+  // first-load OCCT-WASM parsing plus two fresh-browser exports run at 1–3 FPS
+  // on this integrated-GPU host. Keep a finite measured 180s bound without sleeps.
+  test.setTimeout(180_000);
   await enterGeometry(page);
   await page.getByRole('button', { name: 'MESH', exact: true }).click();
   await page.getByRole('button', { name: 'Block', exact: true }).click();

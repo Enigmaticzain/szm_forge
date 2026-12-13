@@ -35,6 +35,7 @@ export interface ForgeState {
   toast: string | null;
   toastLevel: ToastLevel;
   showToast: (msg: string, level?: ToastLevel) => void;
+  dismissToast: () => void;
   activeTheme: 'theme1' | 'theme2';
   setTheme: (theme: 'theme1' | 'theme2') => void;
   floatingComponents: any[];
@@ -70,12 +71,23 @@ export const ForgeStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   const showToast = useCallback((msg: string, level: ToastLevel = 'info') => {
     if (toastTimeout.current !== null) clearTimeout(toastTimeout.current);
+    toastTimeout.current = null;
     setToast(msg);
     setToastLevel(level);
+    // Warnings and errors may contain actionable exported-content or service
+    // information. Keep them until dismissed or replaced; transient status
+    // messages retain the short automatic lifetime.
+    if (level === 'warning' || level === 'error') return;
     toastTimeout.current = setTimeout(() => {
       setToast(null);
       toastTimeout.current = null;
     }, 2800);
+  }, []);
+
+  const dismissToast = useCallback(() => {
+    if (toastTimeout.current !== null) clearTimeout(toastTimeout.current);
+    toastTimeout.current = null;
+    setToast(null);
   }, []);
 
   useEffect(() => () => {
@@ -145,6 +157,7 @@ export const ForgeStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     toast,
     toastLevel,
     showToast,
+    dismissToast,
     activeTheme,
     setTheme,
     floatingComponents,

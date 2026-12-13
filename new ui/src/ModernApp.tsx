@@ -694,7 +694,17 @@ const ModernApp: React.FC = () => {
                 : 'bg-forge-accent/20 border-forge-accent/50 text-forge-accent'
           }`}
         >
-          {store.toast}
+          <div className="flex items-center gap-3">
+            <span>{store.toast}</span>
+            <button
+              type="button"
+              aria-label="Dismiss notification"
+              onClick={store.dismissToast}
+              className="rounded px-1 text-current/70 hover:text-current focus-visible:outline focus-visible:outline-1"
+            >
+              ×
+            </button>
+          </div>
         </div>
       )}
 

@@ -30,6 +30,18 @@ describe('ForgeStore toast lifecycle', () => {
     // The first toast's original deadline has elapsed; the newer warning must remain.
     act(() => vi.advanceTimersByTime(800));
     expect(result.current.toast).toBe('"Box 1" has no recorded length unit');
+    expect(result.current.toastLevel).toBe('warning');
+    expect(vi.getTimerCount()).toBe(0);
+    unmount();
+  });
+
+  it('keeps actionable warnings until explicitly dismissed', () => {
+    const { result, unmount } = renderHook(() => useForgeStore(), { wrapper });
+    act(() => result.current.showToast('Export warning', 'warning'));
+    act(() => vi.advanceTimersByTime(60_000));
+    expect(result.current.toast).toBe('Export warning');
+    act(() => result.current.dismissToast());
+    expect(result.current.toast).toBeNull();
     unmount();
   });
 
