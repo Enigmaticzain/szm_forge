@@ -2330,6 +2330,102 @@ def sketch_solve_route(req: SketchSolveRequest):
     return _solve_ui_dto(payload)
 
 
+# Physical join tolerance for simple line profiles, in millimetres. The
+# allowance covers floating point roundoff at the inclusive 0.05 mm boundary.
+_JOIN_MM = 0.05 + 1e-12
+
+
+def _join_corner(a, a_far, b, b_far):
+    """Extend adjacent lines to a nearby intersection without moving exact joins."""
+    if a == b:
+        return a
+    ax, ay = a_far[0] - a[0], a_far[1] - a[1]
+    bx, by = b_far[0] - b[0], b_far[1] - b[1]
+    det = ax * by - ay * bx
+    if abs(det) > 1e-12 * math.hypot(ax, ay) * math.hypot(bx, by):
+        t = ((b[0] - a[0]) * by - (b[1] - a[1]) * bx) / det
+        intersection = (a[0] + t * ax, a[1] + t * ay)
+        if max(math.dist(intersection, a), math.dist(intersection, b)) <= _JOIN_MM:
+            return intersection
+    # Collinear or nearly parallel segments may meet arbitrarily far away.
+    return ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+
+
+def _line_loop_mm(endpoints):
+    """Pair adjacent endpoint indices, then walk exactly one simple polygon."""
+    if len(endpoints) < 6:
+        raise ValueError("Profile needs at least three lines")
+
+    # Buckets limit the search only. Every pair must meet the radial tolerance
+    # and have exactly one possible match, regardless of order or grid origin.
+    buckets = {}
+    partners = {}
+    for i, point in enumerate(endpoints):
+        x, y = (math.floor(v / (2 * _JOIN_MM)) for v in point)
+        for u in (x-1, x, x+1):
+            for v in (y-1, y, y+1):
+                for j in buckets.get((u, v), ()):
+                    if math.dist(point, endpoints[j]) > _JOIN_MM:
+                        continue
+                    if i // 2 == j // 2 or i in partners or j in partners:
+                        raise ValueError("Ambiguous or degenerate profile vertex")
+                    partners[i], partners[j] = j, i
+        buckets.setdefault((x, y), []).append(i)
+    if len(partners) != len(endpoints):
+        raise ValueError("Profile has an open vertex")
+
+    # Each consecutive pair is one input segment. Flipping bit 0 walks
+    # along that segment. Following its partner crosses to the next one.
+    corners = []
+    i = 0
+    while True:
+        j = partners[i]
+        a, b = sorted((i, j), key=endpoints.__getitem__)
+        corners.append(_join_corner(endpoints[a], endpoints[a ^ 1],
+                                    endpoints[b], endpoints[b ^ 1]))
+        i = j ^ 1
+        if i == 0:
+            break
+    if len(corners) * 2 != len(endpoints):
+        raise ValueError("Expected a single connected profile")
+    polygon = Polygon(corners)
+    if not polygon.is_valid or not math.isfinite(polygon.area) or polygon.area <= 0:
+        raise ValueError("Expected a simple polygon with positive area")
+    return corners
+
+
+def _simple_profile(entities, scale, height_mm):
+    """Accept one line loop or one circle. Never discard real geometry."""
+    def point_mm(point):
+        if (not isinstance(point, list) or len(point) != 2 or
+                any(type(value) not in (int, float) for value in point)):
+            raise ValueError("Expected two numeric coordinates")
+        xy = tuple(float(value) * scale for value in point)
+        if not all(math.isfinite(value) for value in xy):
+            raise ValueError("Expected finite coordinates")
+        return xy
+
+    if not isinstance(entities, list):
+        raise ValueError("Expected a list of sketch entities")
+    profile = []
+    for e in entities:
+        if not isinstance(e, dict) or not isinstance(e.get("construction", False), bool):
+            raise ValueError("Invalid sketch entity or construction flag")
+        if not e.get("construction"):
+            profile.append(e)
+
+    if len(profile) == 1 and profile[0].get("type") == "circle":
+        circle = profile[0]
+        radius = math.dist(point_mm(circle.get("p1")), point_mm(circle.get("p2")))
+        if not math.isfinite(radius) or radius <= 0:
+            raise ValueError("Circle radius must be finite and positive")
+        return CylinderSpec(radius=radius, height=height_mm)
+    if any(e.get("type") != "line" for e in profile):
+        raise ValueError("Only one line loop or one circle is supported")
+    endpoints = [point_mm(e.get(key)) for e in profile for key in ("p1", "p2")]
+    return SketchSpec(points=_line_loop_mm(endpoints), height=height_mm)
+
+
 def _sketch_extrusion_distance_mm(payload: Dict[str, Any]) -> float:
     """Normalize the sketch endpoint's explicit depth contract to millimetres.
 
@@ -2383,8 +2479,13 @@ def sketch_extrude_route(req: Dict[str, Any] = Body(...)):
     sketch = payload.get("sketch", payload)
     distance_mm = _sketch_extrusion_distance_mm(payload)
 
+    if not isinstance(sketch, dict):
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "invalid_sketch_profile", "message": "Expected a sketch object"},
+        )
     # Unwrap constrained model if nested.
-    model = sketch.get("model") if isinstance(sketch, dict) else None
+    model = sketch.get("model")
     if isinstance(model, dict) and ("points" in model or "parameters" in model):
         sketch = model
 
@@ -2456,143 +2557,13 @@ def sketch_extrude_route(req: Dict[str, Any] = Body(...)):
     # SketchSpec expects mm. Convert m to mm (1000x), mm stays as-is.
     sketch_scale = 1.0 if sketch_units == "mm" else 1000.0
 
-    entities = sketch.get("entities") or []
-
-    def _validate_line_loop(line_ents: list, tol: float = 0.05) -> list:
-        """Validate line entities form a single closed loop and return ordered points.
-        
-        Returns ordered points if valid, raises HTTPException with 422 if invalid.
-        """
-        if len(line_ents) < 3:
-            raise HTTPException(
-                status_code=422,
-                detail={"code": "invalid_sketch_profile", "message": "Profile must have at least 3 edges"},
-            )
-        
-        # Build adjacency: vertex -> list of (edge_index, is_p1)
-        # Use coordinate tuples rounded to tolerance for vertex identity
-        def key(pt):
-            return (round(pt[0] / tol) * tol, round(pt[1] / tol) * tol)
-        
-        adj = {}
-        for i, e in enumerate(line_ents):
-            p1_key = key(e["p1"])
-            p2_key = key(e["p2"])
-            for pt_key, is_p1 in [(p1_key, True), (p2_key, False)]:
-                if pt_key not in adj:
-                    adj[pt_key] = []
-                adj[pt_key].append((i, is_p1))
-        
-        # Each vertex in a closed loop must have degree 2
-        for pt_key, edges in adj.items():
-            if len(edges) != 2:
-                raise HTTPException(
-                    status_code=422,
-                    detail={"code": "invalid_sketch_profile", "message": f"Vertex {pt_key} has degree {len(edges)}, expected 2 for closed loop"},
-                )
-        
-        # Walk the loop - include starting vertex
-        ordered = [line_ents[0]["p1"]]
-        used = set()
-        # Start from first entity's p1
-        start_key = key(line_ents[0]["p1"])
-        current_key = start_key
-        prev_edge = None
-        
-        while True:
-            edges = adj[current_key]
-            # Find the next edge that's not the one we came from
-            next_edge = None
-            for edge_idx, is_p1 in edges:
-                if edge_idx == prev_edge:
-                    continue
-                next_edge = (edge_idx, is_p1)
-                break
-            
-            if next_edge is None:
-                raise HTTPException(
-                    status_code=422,
-                    detail={"code": "invalid_sketch_profile", "message": "Cannot traverse loop"},
-                )
-            
-            edge_idx, is_p1 = next_edge
-            if edge_idx in used:
-                # Completed the loop
-                break
-            
-            e = line_ents[edge_idx]
-            if is_p1:
-                ordered.append(e["p2"])
-            else:
-                ordered.append(e["p1"])
-            used.add(edge_idx)
-            prev_edge = edge_idx
-            current_key = key(e["p2"] if is_p1 else e["p1"])
-            
-            if len(ordered) > len(line_ents):
-                break
-        
-        if len(used) != len(line_ents):
-            raise HTTPException(
-                status_code=422,
-                detail={"code": "invalid_sketch_profile", "message": f"Disconnected edges: {len(used)}/{len(line_ents)} edges used"},
-            )
-        
-        # Verify loop closure: the last vertex should connect back to the first
-        # The first vertex is ordered[0], the last vertex should be within tol of it
-        if len(ordered) > 0:
-            first = ordered[0]
-            last = ordered[-1]
-            if math.hypot(first[0] - last[0], first[1] - last[1]) > tol:
-                raise HTTPException(
-                    status_code=422,
-                    detail={"code": "invalid_sketch_profile", "message": "Profile not closed"},
-                )
-        
-        if len(ordered) < 3:
-            raise HTTPException(
-                status_code=422,
-                detail={"code": "invalid_sketch_profile", "message": "Profile must have at least 3 vertices"},
-            )
-        
-        return ordered
-
-    entities = sketch.get("entities") or []
-    line_ents = [e for e in entities if e.get("type") == "line" and e.get("p2")]
-    if not line_ents:
-        # Circle?
-        circles = [e for e in entities if e.get("type") == "circle" and e.get("p2")]
-        if circles:
-            c = circles[0]
-            r = math.hypot(c["p2"][0]-c["p1"][0], c["p2"][1]-c["p1"][1]) * sketch_scale
-            spec = CylinderSpec(radius=r, height=distance_mm)
-            mesh = _build(spec)
-            props = _mass_from_mesh(mesh, None)
-            return {"ok": True, "volume_m3": props["volume_mm3"] / 1e9, "vertex_count": int(len(mesh.vertices)), "face_count": int(len(mesh.faces))}
-        return {"ok": False, "error": "No extrudable profile"}
-    # The loop tolerance is expressed in mm. Normalize before both vertex
-    # matching and closure checks, without changing the caller's sketch.
-    def point_mm(point):
-        if (not isinstance(point, list) or len(point) != 2 or
-                any(type(value) not in (int, float) for value in point)):
-            raise ValueError("Expected two numeric coordinates")
-        xy = [float(value) * sketch_scale for value in point]
-        if not all(math.isfinite(value) for value in xy):
-            raise ValueError("Expected finite coordinates")
-        return xy
-
     try:
-        lines_mm = [
-            {"p1": point_mm(edge.get("p1")), "p2": point_mm(edge.get("p2"))}
-            for edge in line_ents
-        ]
-        ordered_mm = _validate_line_loop(lines_mm)
-    except (TypeError, ValueError, OverflowError) as exc:
+        spec = _simple_profile(sketch.get("entities"), sketch_scale, distance_mm)
+    except (ValueError, OverflowError) as exc:
         raise HTTPException(
             status_code=422,
-            detail={"code": "invalid_sketch_profile", "message": "Invalid line coordinates"},
+            detail={"code": "invalid_sketch_profile", "message": str(exc)},
         ) from exc
-    spec = SketchSpec(points=ordered_mm, height=distance_mm)
     mesh = _build(spec)
     props = _mass_from_mesh(mesh, None)
     return {"ok": True, "volume_m3": props["volume_mm3"] / 1e9, "vertex_count": int(len(mesh.vertices)), "face_count": int(len(mesh.faces))}

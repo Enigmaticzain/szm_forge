@@ -157,3 +157,80 @@ function signedArea(loop: [number, number][]): number {
   }
   return a / 2;
 }
+
+type Point = Segment2['p1'];
+const distance = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+function joinCorner(a: Point, farA: Point, b: Point, farB: Point, limit: number): Point {
+  if (a[0] === b[0] && a[1] === b[1]) return a;
+  const ax = farA[0] - a[0], ay = farA[1] - a[1];
+  const bx = farB[0] - b[0], by = farB[1] - b[1];
+  const det = ax * by - ay * bx;
+  if (Math.abs(det) > 1e-12 * Math.hypot(ax, ay) * Math.hypot(bx, by)) {
+    const t = ((b[0] - a[0]) * by - (b[1] - a[1]) * bx) / det;
+    const corner: Point = [a[0] + t * ax, a[1] + t * ay];
+    if (Math.max(distance(corner, a), distance(corner, b)) <= limit) return corner;
+  }
+  return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+}
+
+function isSimple(loop: Point[]): boolean {
+  const turn = (a: Point, b: Point, c: Point) =>
+    Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+  const edges = loop.map((a, i) => {
+    const b = loop[(i + 1) % loop.length];
+    return { a, b, i, left: Math.min(a[0], b[0]), right: Math.max(a[0], b[0]),
+      bottom: Math.min(a[1], b[1]), top: Math.max(a[1], b[1]) };
+  }).sort((a, b) => a.left - b.left);
+  for (let i = 0; i < edges.length; i++) {
+    const e = edges[i];
+    for (let j = i + 1; j < edges.length && edges[j].left <= e.right; j++) {
+      const f = edges[j];
+      if (f.bottom > e.top || f.top < e.bottom) continue;
+      const separation = Math.abs(e.i - f.i);
+      if (separation === 1 || separation === loop.length - 1) continue;
+      if (turn(e.a, e.b, f.a) * turn(e.a, e.b, f.b) <= 0 &&
+          turn(f.a, f.b, e.a) * turn(f.a, f.b, e.b) <= 0) return false;
+    }
+  }
+  return true;
+}
+
+/** Extrusion requires all segments to form one simple polygon. Unlike the
+ * import preview it cannot keep just the largest loop. Mirrors _line_loop_mm. */
+export function singleProfileLoop(segments: Segment2[], toleranceMm: number): Point[] | null {
+  if (segments.length < 3) return null;
+  const limit = toleranceMm + 1e-12;
+  const points = segments.flatMap(s => [s.p1, s.p2]);
+  const buckets = new Map<string, number[]>();
+  const partner = new Int32Array(points.length).fill(-1);
+  for (const [i, p] of points.entries()) {
+    const x = Math.floor(p[0] / (2 * limit)), y = Math.floor(p[1] / (2 * limit));
+    for (const dx of [-1, 0, 1]) {
+      for (const dy of [-1, 0, 1]) {
+        for (const j of buckets.get(`${x + dx}:${y + dy}`) ?? []) {
+          if (distance(p, points[j]) > limit) continue;
+          if ((i ^ 1) === j || partner[i] !== -1 || partner[j] !== -1) return null;
+          partner[i] = j;
+          partner[j] = i;
+        }
+      }
+    }
+    const key = `${x}:${y}`;
+    const bucket = buckets.get(key) ?? [];
+    bucket.push(i);
+    buckets.set(key, bucket);
+  }
+  if (partner.includes(-1)) return null;
+
+  const loop: Point[] = [];
+  let i = 0;
+  do {
+    const j = partner[i];
+    const [a, b] = points[i][0] < points[j][0] ||
+      (points[i][0] === points[j][0] && points[i][1] <= points[j][1]) ? [i, j] : [j, i];
+    loop.push(joinCorner(points[a], points[a ^ 1], points[b], points[b ^ 1], limit));
+    i = j ^ 1; // Walk along the paired segment to its other endpoint.
+  } while (i !== 0);
+  return loop.length === segments.length && isSimple(loop) ? loop : null;
+}

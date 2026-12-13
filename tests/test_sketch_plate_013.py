@@ -352,3 +352,77 @@ def test_line_profile_validation_is_independent_of_length_unit(
         assert data["volume_m3"] == pytest.approx(
             width_mm * height_mm * 6 / 1e9, rel=1e-7, abs=1e-12,
         )
+
+
+@pytest.fixture(params=["/api/sketch/extrude", "/cad/sketch/extrude"])
+def preview(request):
+    """Submit the same authored millimetre geometry in both supported units."""
+    client = TestClient(app, raise_server_exceptions=False)
+
+    def check(entities, expected_mm3=None, *, rel=1e-8):
+        for units, scale in (("mm", 1), ("m", 1000)):
+            scaled = [
+                {k: [x / scale for x in v] if k in ("p1", "p2") else v
+                 for k, v in entity.items()}
+                for entity in entities
+            ]
+            result = client.post(request.param, json={
+                "sketch": {"units": units, "entities": scaled}, "distance": .007,
+            })
+            if expected_mm3 is None:
+                assert result.status_code == 422, result.text
+                assert result.json()["detail"]["code"] == "invalid_sketch_profile"
+                assert "volume_m3" not in result.json()
+            else:
+                assert result.status_code == 200, result.text
+                assert result.json()["ok"] is True
+                assert result.json()["volume_m3"] * 1e9 == pytest.approx(expected_mm3, rel=rel)
+
+    return check
+
+
+def _lines(*points):
+    return [{"type": "line", "p1": a, "p2": b} for a, b in zip(points, points[1:])]
+
+
+@pytest.mark.parametrize("origin", [0, .02, -38.625])
+@pytest.mark.parametrize("gap", [.01, .05, .05001])
+def test_simple_profile_gap_is_physical_at_every_corner(preview, origin, gap):
+    edges = _lines((0, origin), (37, origin), (37, origin+13), (0, origin+13), (0, origin+gap))
+    expected = 37 * 13 * 7 if gap <= .05 else None
+    preview(edges, expected)
+    edges[3]["p1"], edges[3]["p2"] = edges[3]["p2"], edges[3]["p1"]
+    preview([edges[i] for i in (1, 3, 2, 0)], expected)
+
+
+def test_simple_profile_rejects_internal_diagonal_gap(preview):
+    # Both endpoints round to (37, 0) but the gap is sqrt(2) * .04 > .05 mm.
+    edges = _lines((-.02, -.02), (36.98, -.02), (36.98, 12.98), (-.02, 12.98), (-.02, -.02))
+    edges[1]["p1"] = (37.02, .02)
+    preview(edges)
+    preview(edges[1:] + edges[:1])
+
+
+def test_simple_profile_classifies_every_entity(preview):
+    rect = _lines((0, 0), (37, 0), (37, 13), (0, 13), (0, 0))
+    circle = {"type": "circle", "p1": (5, 5), "p2": (7, 5)}
+    diagonal = {"type": "line", "p1": (0, 0), "p2": (37, 13), "construction": True}
+    preview(rect + [diagonal, dict(circle, construction=True)], 37 * 13 * 7)
+    preview([circle, diagonal], math.pi * 2**2 * 7, rel=.003)  # tessellated cylinder
+    preview(_lines((0, 0), (37, 0), (37, 5), (15, 5), (15, 13), (0, 13), (0, 0)), 2135)
+    preview([diagonal])
+    preview([circle, dict(circle, p1=(25, 5), p2=(27, 5))])
+    preview([dict(circle, p2=(5, 5))])
+    preview(rect + [circle])
+    preview(rect + [dict(circle, type="arc")])
+    preview(rect + [{"type": "line", "p1": (2, 6)}])
+    preview(rect + [dict(diagonal, construction="false")])
+
+
+def test_simple_profile_rejects_ambiguous_or_invalid_loops(preview):
+    rect = _lines((0, 0), (37, 0), (37, 13), (0, 13), (0, 0))
+    preview(rect + _lines((0, 0), (0, 0)))
+    preview(rect + _lines((2, 2), (3, 2), (3, 3), (2, 2)))
+    preview(_lines((0, 0), (37, 13), (0, 13), (37, 0), (0, 0)))
+    preview(_lines((0, 0), (8, 0), (22, 0), (0, 0)))
+    preview(_lines((0, 0), (37, 0), (37, 13), (0, .02), (0, 0)))
