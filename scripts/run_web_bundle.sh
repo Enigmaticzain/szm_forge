@@ -2,7 +2,7 @@
 # Run the installed dashboard + workshop + exact CAD + AI stack from a bundle.
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT="$(cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 install_only=0
 if [[ "${1:-}" == "--install-only" ]]; then
     install_only=1

@@ -2,7 +2,7 @@
 # Launch the adjacent native executable with a candidate-owned profile.
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT="$(cd -P -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 if [[ -n "${SZM_FORGE_PROFILE_DIR:-}" ]]; then
     PROFILE_ROOT="$SZM_FORGE_PROFILE_DIR"
 elif [[ "$(basename "$(dirname "$ROOT")")" == "releases" ]]; then
