@@ -119,19 +119,25 @@ cd "$XDG_DATA_HOME"
 PIDS=()
 cleanup() {
     local result=$?
-    local pid i
+    local pid i state shutdown_failed=0
     trap - EXIT INT TERM
     for pid in "${PIDS[@]}"; do kill -TERM "$pid" 2>/dev/null || true; done
     for pid in "${PIDS[@]}"; do
         for ((i = 0; i < TEARDOWN_GRACE_SECONDS * 10; i++)); do
             kill -0 "$pid" 2>/dev/null || break
-            state="$(ps -o stat= -p "$pid" 2>/dev/null | tr -d ' ')"
+            state="$(ps -o stat= -p "$pid" 2>/dev/null | tr -d ' ' || true)"
             [[ "$state" == Z* ]] && break
             sleep 0.1
         done
-        if kill -0 "$pid" 2>/dev/null; then kill -KILL "$pid" 2>/dev/null || true; fi
+        state="$(ps -o stat= -p "$pid" 2>/dev/null | tr -d ' ' || true)"
+        if kill -0 "$pid" 2>/dev/null && [[ "$state" != Z* ]]; then
+            echo "Service process $pid exceeded the ${TEARDOWN_GRACE_SECONDS}s shutdown grace." >&2
+            kill -KILL "$pid" 2>/dev/null || true
+            shutdown_failed=1
+        fi
         wait "$pid" 2>/dev/null || true
     done
+    if [[ "$shutdown_failed" -eq 1 ]]; then result=1; fi
     exit "$result"
 }
 trap cleanup EXIT

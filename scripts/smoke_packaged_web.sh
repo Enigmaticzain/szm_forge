@@ -53,26 +53,33 @@ for port in "$web_port" "$ai_port" "$cad_port" "$node_stopped_port"; do
 done
 
 stop_pid() {
-    local pid="$1" i state
+    local pid="$1" i state forced=0
     [[ -n "$pid" ]] || return 0
     if kill -0 "$pid" 2>/dev/null; then
         kill -TERM "$pid" 2>/dev/null || true
         for ((i = 0; i < teardown_grace * 10; i++)); do
             kill -0 "$pid" 2>/dev/null || break
-            state="$(ps -o stat= -p "$pid" 2>/dev/null | tr -d ' ')"
+            state="$(ps -o stat= -p "$pid" 2>/dev/null | tr -d ' ' || true)"
             [[ "$state" == Z* ]] && break
             sleep 0.1
         done
-        if kill -0 "$pid" 2>/dev/null; then kill -KILL "$pid" 2>/dev/null || true; fi
+        state="$(ps -o stat= -p "$pid" 2>/dev/null | tr -d ' ' || true)"
+        if kill -0 "$pid" 2>/dev/null && [[ "$state" != Z* ]]; then
+            echo "Process $pid exceeded the ${teardown_grace}s shutdown grace." >&2
+            kill -KILL "$pid" 2>/dev/null || true
+            forced=1
+        fi
     fi
     wait "$pid" 2>/dev/null || true
+    if [[ "$forced" -eq 1 ]]; then return 1; fi
+    return 0
 }
 cleanup() {
     local rc=$?
     trap - EXIT INT TERM
-    stop_pid "$node_pid"
-    stop_pid "$run_pid"
-    if [[ "$success" -eq 1 ]]; then
+    if ! stop_pid "$node_pid"; then rc=1; fi
+    if ! stop_pid "$run_pid"; then rc=1; fi
+    if [[ "$success" -eq 1 && "$rc" -eq 0 ]]; then
         rm -rf -- "$work_dir"
     else
         echo "Packaged web smoke failed; retained local diagnostics at $work_dir" >&2
