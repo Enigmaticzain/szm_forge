@@ -40,11 +40,18 @@ function requireBackend(feature: string): void {
 async function handleResponse<T = any>(res: Response): Promise<T> {
   if (!res.ok) {
     const errorData = await res.json().catch(() => ({}));
-    if (errorData.detail) {
-      // Pydantic validation error parsing
+    if (errorData.detail !== undefined) {
+      // Preserve both Pydantic validation arrays and structured capability/error envelopes.
       const msgs = Array.isArray(errorData.detail)
-        ? errorData.detail.map((e: any) => `${Array.isArray(e.loc) ? e.loc.join('.') : e.loc}: ${e.msg}`).join(', ')
-        : errorData.detail;
+        ? errorData.detail.map((e: unknown) => {
+          if (!e || typeof e !== 'object') return String(e);
+          const issue = e as { loc?: unknown; msg?: unknown };
+          const location = Array.isArray(issue.loc) ? issue.loc.join('.') : issue.loc;
+          return `${location ?? 'request'}: ${String(issue.msg ?? 'invalid value')}`;
+        }).join(', ')
+        : typeof errorData.detail === 'string'
+          ? errorData.detail
+          : JSON.stringify(errorData.detail);
       throw new Error(`API Error (${res.status}): ${msgs}`);
     }
     throw new Error(`HTTP Error ${res.status}: ${res.statusText}`);
@@ -560,6 +567,8 @@ export interface SketchEntityDto {
 }
 
 export interface SketchDto {
+  /** Sketch coordinates; the desktop editor authors all 2D points in mm. */
+  units?: 'mm' | 'm';
   plane?: { origin: [number, number, number]; normal: [number, number, number] };
   entities: SketchEntityDto[];
   constraints?: Array<Record<string, unknown>>;
@@ -573,33 +582,33 @@ export interface SketchSolveResult extends SketchDto {
 
 export async function solveSketch(sketch: SketchDto): Promise<SketchSolveResult | null> {
   if (CAN_USE_BACKEND) {
-    try {
-      const res = await fetch(`${API_BASE}/api/sketch/solve`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(sketch),
-      });
-      if (res.ok) return res.json();
-    } catch { /* fall through */ }
+    return postBackendJson<SketchSolveResult>('Sketch solving', '/api/sketch/solve', sketch);
   }
   return solveSketchOffline(sketch);
 }
 
+export type SketchDistanceUnit = 'm' | 'mm';
+
 export async function extrudeSketch(
   sketch: SketchDto,
   distance = 0.01,
+  distanceUnit: SketchDistanceUnit = 'm',
 ): Promise<Record<string, unknown> | null> {
-  if (CAN_USE_BACKEND) {
-    try {
-      const res = await fetch(`${API_BASE}/api/sketch/extrude`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sketch, distance }),
-      });
-      if (res.ok) return res.json();
-    } catch { /* fall through */ }
+  if (!Number.isFinite(distance) || distance <= 0) {
+    throw new Error('Sketch extrusion distance must be a finite positive value.');
   }
-  return extrudeSketchOffline(sketch, distance * 1000);
+  if (distanceUnit !== 'm' && distanceUnit !== 'mm') {
+    throw new Error('Sketch extrusion distance unit must be m or mm.');
+  }
+  if (CAN_USE_BACKEND) {
+    return postBackendJson<Record<string, unknown>>(
+      'Sketch extrusion',
+      '/api/sketch/extrude',
+      { sketch, distance, distance_unit: distanceUnit },
+    );
+  }
+  const distanceMm = distanceUnit === 'm' ? distance * 1000 : distance;
+  return extrudeSketchOffline(sketch, distanceMm);
 }
 
 export type CsgOperation = 'union' | 'difference' | 'intersection';

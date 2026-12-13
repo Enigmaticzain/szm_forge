@@ -293,6 +293,7 @@ export const SketchEditor: React.FC = () => {
       // Provide a flat entity view for the extrusion path, plus the full model.
       const flat = sketchToExtrudableEntities(sketchModel);
       return {
+        units: 'mm',
         plane: { origin: [0, 0, 0], normal: [0, 0, 1] },
         entities: flat as SketchEntityDto[],
         constraints: sketchModel.constraints as unknown as Array<Record<string, unknown>>,
@@ -305,6 +306,7 @@ export const SketchEditor: React.FC = () => {
       };
     }
     return {
+      units: 'mm',
       plane: { origin: [0, 0, 0], normal: [0, 0, 1] },
       entities: freeEntities,
       constraints: [],
@@ -731,6 +733,12 @@ export const SketchEditor: React.FC = () => {
         });
         return;
       }
+      const measuredVolume = result.volume_m3;
+      if (typeof measuredVolume !== 'number' || !Number.isFinite(measuredVolume) || measuredVolume <= 0) {
+        extrusion.geometry.dispose();
+        setExtrudeResult({ error: 'The selected extrusion engine returned no valid volume.' });
+        return;
+      }
 
       // Scene units are metres (STEP imports scale mm→m at import) — bake the
       // same conversion here so a 100mm profile is 0.1 scene units, not 100.
@@ -758,7 +766,7 @@ export const SketchEditor: React.FC = () => {
       setBodyParts(previous => [...previous, part]);
       setExtrudeResult({
         ...result,
-        volume_m3: extrusion.volumeM3,
+        volume_m3: measuredVolume,
         createdPart: name,
       });
       addEvent('generate', `Extruded sketch → ${name}`, 'success');
@@ -1153,7 +1161,7 @@ export const SketchEditor: React.FC = () => {
           </button>
           <div className="flex items-center gap-2">
             <label className="text-[8px] font-mono text-forge-text-muted">Extrude mm</label>
-            <input type="number" value={extrudeDist} onChange={e => setExtrudeDist(+e.target.value)}
+            <input type="number" aria-label="Extrusion depth (mm)" value={extrudeDist} onChange={e => setExtrudeDist(+e.target.value)}
               className="flex-1 bg-forge-black border border-forge-border rounded px-1.5 py-0.5 text-[9px] font-mono text-forge-text" />
           </div>
           <button onClick={runExtrude} disabled={busy || (activeEntities.length === 0 && !sketchModel)}
