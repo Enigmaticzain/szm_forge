@@ -81,7 +81,7 @@ test('preserves manual mm and imported STEP metres through fresh-browser save/re
     const historicalExport = reopened.waitForEvent('download');
     await reopened.getByRole('button', { name: 'EXPORT USD' }).click();
     await historicalExport;
-    const warning = reopened.locator('div.fixed.bottom-10');
+    const warning = reopened.getByRole('alert');
     await expect(warning).toContainText('"Box 1" has no recorded length unit');
 
     console.log('Assignment 003 browser round-trip:', JSON.stringify({

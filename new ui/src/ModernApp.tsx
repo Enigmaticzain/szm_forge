@@ -682,7 +682,18 @@ const ModernApp: React.FC = () => {
       </div>
 
       {store.toast && (
-        <div className="fixed bottom-10 left-1/2 -translate-x-1/2 z-[100] px-4 py-2 rounded-lg bg-forge-accent/20 border border-forge-accent/50 text-[11px] font-mono text-forge-accent shadow-lg">
+        <div
+          role={store.toastLevel === 'warning' || store.toastLevel === 'error' ? 'alert' : 'status'}
+          aria-live={store.toastLevel === 'warning' || store.toastLevel === 'error' ? 'assertive' : 'polite'}
+          aria-atomic="true"
+          className={`fixed bottom-10 left-1/2 -translate-x-1/2 z-[100] px-4 py-2 rounded-lg border text-[11px] font-mono shadow-lg ${
+            store.toastLevel === 'warning'
+              ? 'bg-amber-500/20 border-amber-400/60 text-amber-200'
+              : store.toastLevel === 'error'
+                ? 'bg-red-500/20 border-red-400/60 text-red-200'
+                : 'bg-forge-accent/20 border-forge-accent/50 text-forge-accent'
+          }`}
+        >
           {store.toast}
         </div>
       )}

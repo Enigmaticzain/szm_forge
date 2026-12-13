@@ -144,7 +144,10 @@ export const TopCommandBar: React.FC<Props> = ({
       const result = sceneToUsda(bodyParts, { projectName: project?.projectName ?? 'SZM Forge Scene' });
       downloadUsda(result);
       const warnSuffix = result.warnings.length ? ` — note: ${result.warnings.join('; ')}` : '';
-      showToast(`Exported ${result.partCount} part(s), ${result.triangleCount} triangles → ${result.fileName}${warnSuffix}`);
+      showToast(
+        `Exported ${result.partCount} part(s), ${result.triangleCount} triangles → ${result.fileName}${warnSuffix}`,
+        result.warnings.length ? 'warning' : 'success',
+      );
       addEvent(
         'export',
         `USD export: ${result.fileName} — ${result.partCount} part(s)${result.warnings.length ? ', warnings emitted' : ''}`,
