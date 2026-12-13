@@ -4,9 +4,13 @@
 
 ## Start here
 
-Give [001 · Integration baseline](assignments/001-freeze-the-working-integration-base.md) and [002 · Independent measurements](assignments/002-build-a-metrology-fixture-other-agents-can-run.md) to separate agents in parallel. After both pass review, hand off [003 · Reviewed CAD repairs](assignments/003-integrate-the-reviewed-usd-and-thread-repairs.md) with the [three-commit mailbox](baselines/SZM-Forge-reviewed-CAD.mbox).
+**Hold new numbered work until the receiving revision is verified.** On 13 December, [PR #45](https://github.com/Enigmaticzain/szm_forge/pull/45) contained 17 submitted assignments in its history. Cards 007, 015 and 020 were blocked. The other 130 cards were planned. No card had independent acceptance recorded. Dates describe a target pace, never permission to start.
 
-[Browse the 150 briefs](assignments/) · [Track all 75 days](schedule.csv) · [Review F01–F10](MISTAKES.md) · [Choose sources](SOURCES.md)
+1. Send [the sketch repair](REPAIR.md) to one builder. Reproduce F11 and F12 with [the independent probe](check_sketch.py). The repair branch already includes the earlier integration work.
+2. Give [the independent review](REVIEW.md) and the builder's exact PR and SHA to a different agent. Run the installed build checks in F13, then review 001 and 002 separately. F14 corrects how 002 handles exact measurements.
+3. Once these gates pass, verify the existing submissions for 003, 004 and 006. Only release dependent work once its listed inputs are accepted. Resume 007 after 003 and 005, and 015 after 013 and 014. Recheck 018 after 007. Keep 020 on hold until 008, 015, 017 and 018 pass. Card 021 needs 015, 017 and 020. Card 023 can proceed earlier if 004, 014, 015 and 016 pass.
+
+[Browse the 150 briefs](assignments/) · [Track all 75 days](schedule.csv) · [Review F01–F14](MISTAKES.md) · [Choose sources](SOURCES.md)
 
 The assignment numbers belong to this schedule. Follow the [project roadmap](../roadmap_2026-12-07/plan.md) for the technical specifications and [ownership rules](../roadmap_2026-12-07/EXECUTION.md) for shared files.
 
@@ -22,7 +26,9 @@ The 75 days target a usable release with a stated engineering envelope. Expert-e
 
 ## What already exists
 
-Start from reviewed main `01ec4673050d1b47bb5f8c9ba3a04b2523cbda41`. It includes the promoted unified baseline. The reviewed F02/F04 repair is a separate three-commit mailbox included under `baselines/`. Its prior review passed 146 UI tests, nine CAD contract tests and independent mesh/OpenUSD checks. The agents must check whether upstream already contains equivalent changes before applying it. On the planning snapshot F10's decoder fix is on main. The other defect records are inputs to verification, not evidence of new work completed by this plan. [Main](https://github.com/Enigmaticzain/szm_forge/tree/01ec4673050d1b47bb5f8c9ba3a04b2523cbda41) · [Mistakes register](MISTAKES.md)
+The December 13 review used `56e23a34bd31f726063f13ae99ca53b97a2b7509` on `fix/release-candidate-hardening-2026-12-13`. It contains [#44](https://github.com/Enigmaticzain/szm_forge/pull/44), the release candidate and 17 of the 20 submitted assignment heads listed in their cards. The old main snapshot `01ec46730` and the three-commit mailbox are historical references. Do not reapply the mailbox or remerge the source PRs. Inspect changes that reached the receiving tree and retest the actual workflows.
+
+Only the release owner changes [release.json](release.json) and [schedule.csv](schedule.csv). Set approved_base to the full common receiving SHA only after review, link approval_evidence and keep review_base as the historical checkpoint. To reinstate a hold, clear approved_base to JSON null and record why. Never substitute a PR number, a local working copy, an unreviewed merge or a branch label for the approved SHA.
 
 Reuse the CAD kernel and STEP fixtures, mechanical port and gearbox work in PR #19, the external solver fixtures, the independent AI evaluation in PR #15, and the parametric-parts/KiCad branch before adding new systems. PR #22 proposes moving the desktop React UI from `new ui/` to `desktop-ui/`. Card paths are inspection points at the cited revision. Resolve moves using Git history and feature symbols. A branch report or an installed library establishes a starting point; the receiving agent must exercise the integrated application. [Mechanical PR](https://github.com/Enigmaticzain/szm_forge/pull/19) · [AI evaluation](https://github.com/Enigmaticzain/szm_forge/pull/15) · [UI path proposal](https://github.com/Enigmaticzain/szm_forge/pull/22)
 
@@ -38,11 +44,11 @@ Reuse the CAD kernel and STEP fixtures, mechanical port and gearbox work in PR #
 
 ## How to assign the work
 
-1. Pick the earliest card whose prerequisite changes have passed review. In the offline browser use **Copy full assignment**, or send the corresponding Markdown file from `assignments/`. Each file contains the task, source links, repo paths, checks and evidence required. When a card names F01–F10, send the corresponding section of MISTAKES.md. For card 003, also send baselines/SZM-Forge-reviewed-CAD.mbox.
-2. Assign an implementation owner and a different reviewer. Coding agents, hosted assistants and local models are interchangeable if they can access the source, produce diffs and return evidence. Reserve the strongest reasoning or domain specialist for ambiguous units, numerical methods, AI evaluation and integration conflicts.
-3. Give each builder a separate branch or worktree on the accepted integration SHA. List the files it owns and coordinate edits to shared schema, command dispatch, routes and build files with the integration owner. Parallelize independent cards. If the second card depends on the first that day, review the first before integrating the second.
-4. In `schedule.csv`, move the row from Planned to Assigned, In review, then Accepted, Returned or Blocked. Fill in the actual head SHA and review artifact. The release owner advances only the cards that depend on accepted work. The remaining independent work can proceed.
-5. For each return, keep the same ID. Attach the smallest failing project, command, expected result with units and observed result. The builder fixes that case and reruns adjacent regressions. The reviewer runs a separate control, checks the actual user workflow and records the final decision. Track any new defect in the mistakes register under the responsible module.
+1. From the checkout, run `python3 agent_plans/75-day-plan/dispatch.py`. To inspect one card, add `--card 021`. The tool reads all 150 files, checks IDs and prerequisites and shows which inputs still need review. It does not fetch or change GitHub.
+2. For a ready card, use `python3 agent_plans/75-day-plan/dispatch.py --prompt 023` with the requested ID. This verifies prerequisite ancestry in Git before printing the brief. If the checkout is shallow, fetch the approved refs and history. Record the owner, reviewer and exclusive write paths, then move the card to Assigned. If already claimed or in review, resume that work. A saved copy from an older ZIP never authorizes a new start.
+3. Work in isolated branches. Share evidence, never a mutable worktree. Keep one writer per shared file. Concurrency is limited by available review time and disjoint ownership. Do not start 20 sessions to fill a calendar.
+4. The owner records the status as Planned, Assigned, In review, Accepted, Returned or Blocked. An Accepted row needs its actual integrated receiving commit under Head SHA and independent proof under Review evidence. If squashed, use the reviewed squash commit. Preserve the original PR link. A branch head or green unit test alone cannot close a card.
+5. For a failed review, return the same ID with the input, command, expected units, actual value, patch or log link and smallest next fix. Change a Blocked card to Returned only when its specific blocker has a resolution and the owner authorizes a retry. The checker still requires all prerequisites. Rebuild the offline kit after each decision. Old kits remain historical snapshots.
 
 ## Staffing, time and zero-cost operation
 
@@ -54,7 +60,7 @@ Run core editing, small reference solves and a small AI configuration on owned h
 
 ## Reuse order for every agent
 
-Start with Forge main, then an unmerged Forge branch with a relevant fixture. Run the same fixture on its original SHA and the receiving SHA. Next compare a maintained upstream package behind a narrow adapter. Vendor the smallest justified component only when packaging, offline use or measured performance requires it. Reuse CAD, meshing, numerical solvers, inference and file formats; keep project identity, units, edits, evidence and the user's workflow under Forge's control.
+Start with the verified receiving tree, then an unmerged Forge branch with a relevant fixture. Run the same fixture on its original SHA and the receiving SHA. Next compare a maintained upstream package behind a narrow adapter. Vendor the smallest justified component only when packaging, offline use or measured performance requires it. Reuse CAD, meshing, numerical solvers, inference and file formats; keep project identity, units, edits, evidence and the user's workflow under Forge's control.
 
 Apply the team's Reverse Engineer Anything workflow to a closed-source reference by starting with a behavior specification. Observe a permitted public workflow, write its inputs, outputs, edge cases and exchange-format expectations, turn them into independent tests, then implement the behavior with licensed components or original code. Put observed behavior, inference and new implementation in distinct fields. Free access, a downloadable mesh, a public dataset, model weights and source code can each have different redistribution terms.
 

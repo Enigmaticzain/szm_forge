@@ -11,6 +11,7 @@ Physics-driven engineering platform for CAD, assemblies, simulation, engineering
 | I want to… | Read / run |
 |---|---|
 | Work on a feature | [Current roadmap](agent_plans/roadmap_2026-12-07/plan.md) |
+| Run an assignment from 001–150 | [75-day plan and current dispatch rules](agent_plans/75-day-plan/README.md) · [Mistakes register](agent_plans/75-day-plan/MISTAKES.md) |
 | Assign an AI agent | [AGENTS.md](AGENTS.md) and [parallel execution](agent_plans/roadmap_2026-12-07/EXECUTION.md) |
 | Understand the repository | [Repository map](docs/development/REPOSITORY_MAP.md), [documentation index](docs/README.md) |
 | Build and test | [Developer quick start](docs/development/QUICKSTART.md) |

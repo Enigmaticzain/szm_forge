@@ -1,14 +1,36 @@
 # SZM Forge mistakes register
 
-Snapshot of the 8 December review. Each finding names its primary repair or regression assignment. The schedule also lists follow-on checks.
+**13 December 2026 · Hold.** The [reviewed repair](https://github.com/Enigmaticzain/szm_forge/pull/45) is based on the integration candidate. It already contains the earlier USD and threaded-rod work. Preserve the [historical mailbox](baselines/SZM-Forge-reviewed-CAD.mbox) for comparison only. Use [REPAIR.md](REPAIR.md) first, then [REVIEW.md](REVIEW.md) on the proposed fix.
 
-Last reviewed 8 December 2026. Two local repairs passed independent measurements and are ready for integration (F02 and F04). F10’s decoder fix reached main. Seven other findings remain in this register. The release decision for dimension-critical assembly is on hold pending integration and the assembled-product checks.
+## F11 · Sketch coordinates silently change scale
 
-**Review boundary.** The original review compared historical main `369402bb5`, the unified candidate `4e63a8aca`, and the independent AI evaluation branch. PR #16 promoted the candidate. The current review starts from main `01ec4673050d1b47bb5f8c9ba3a04b2523cbda41`. The checked CAD, UI source and CAD contract-test paths have no differences between the original candidate and this main revision. F09 concerns evaluation code on a separate branch. [Current main snapshot](https://github.com/Enigmaticzain/szm_forge/tree/01ec4673050d1b47bb5f8c9ba3a04b2523cbda41) · [Merged baseline](https://github.com/Enigmaticzain/szm_forge/pull/16) · [AI evaluation](https://github.com/Enigmaticzain/szm_forge/pull/15)
+**Open · 013 and 014.** On `56e23a34b`, changing a 100 × 60 mm rectangle to 0.1 × 0.06 m while keeping a 6 mm depth returns 3.6 × 10⁻¹¹ m³ instead of 3.6 × 10⁻⁵ m³. Both Python extrusion aliases return 200. They also accept an unsupported sketch unit and string depth. This is distinct from the 999 to 1000 mm depth discontinuity, which #45 repaired. Inspect cad_service/main.py, forgeApi.ts and FastAPIBridge.cpp. Keep stored millimetre records unchanged.
 
-**Review branch and patch.** The combined review head is `7d81b997e3f466eea81cbd3c55eabe07b0ae8046`, based on main `01ec4673050d1b47bb5f8c9ba3a04b2523cbda41`. Apply the mailbox on a review branch with `git am agent_plans/75-day-plan/baselines/SZM-Forge-reviewed-CAD.mbox` and rebuild the shipped UI. The final review passed all 146 frontend tests, all nine CAD contract tests and strict TypeScript checks. The production UI build and mixed-scene Chromium/OpenUSD replay passed. The repair package awaits GitHub integration and packaged desktop acceptance. [Download F02 and F04 reviewed Git patches](baselines/SZM-Forge-reviewed-CAD.mbox)
+**Close when** both CAD backends, both HTTP aliases and the actual editor agree on the reference volume and reject invalid units and types. Run `python3 agent_plans/75-day-plan/check_sketch.py --source` in each CAD environment. Test the installed Node routes with `--port 8000 --node`. The probe checks the transient editor payload. Test constrained geometry and the native bridge separately.
 
-# Engineering findings
+## F12 · Incomplete profiles produce solids
+
+**Open · 013 and 014.** Delete the fourth edge of the rectangle or add a disconnected line. Both requests returned a successful 36,000 mm³ solid. Validate closure, connectivity and complete consumption of profile edges before constructing geometry. Distinguish construction geometry from profile edges.
+
+**Close when** these malformed cases return a structured 422 without a volume, the last valid project survives and a valid reversed or reordered loop still works. The F11 probe covers both basic failures. Add new adversarial cases independently.
+
+## F13 · Missing release evidence on the repaired revision
+
+**Open · 001 and 029.** The [exact plate check](https://github.com/Enigmaticzain/szm_forge/actions/runs/49123307386) passed. The full release workflow's push filters exclude fix branches. No full Actions release run was listed on the reviewed #45 head. The author's local evidence is useful but needs an independent installed replay. Do not reuse a run from the parent revision.
+
+**Close when** an independent reviewer verifies the proposed commit, clean native/UI identity, moved archive, launcher, tarball web services, AppImage, first-attempt browser results and rollback. Record an actual workflow or equivalent reproducible build log plus artifact hashes.
+
+## F14 · Exact result rejected by the metrology test
+
+**Test corrected here · 002 awaits independent review.** The original tests/test_metrology_oracle.py read a mesh-only watertight field for an exact solid and labelled every result tessellated. Reproduced a KeyError in exact mode. The revised test checks one valid exact B-Rep or a watertight tessellated solid, the kernel identity and the relevant bounds and volume tolerances. It does not change application behavior. Drilled volume must match 36,000 − π × 4.5² × 6 mm³ within 0.00001 mm³ for exact or 3 mm³ for mesh.
+
+## Review evidence for 13 December
+
+After correcting F14, 163 focused tests and 282 subtests passed with the pinned CadQuery 2.8.0 and OCP 7.9.3.1.1 environment. All nine metrology checks also passed on the mesh stack. The new independent probe still failed 10 of 22 cases on each backend, five distinct inputs across two aliases. UI type checking and 254 tests passed. Backend Jest passed 12 tests and the dashboard TypeScript check passed. These runs did not include a new Linux desktop build or the physical installation.
+
+# Historical findings from 8 December
+
+These entries preserve original reproduction steps. Revalidate each one against the receiving SHA. The original baseline was main `01ec4673050d1b47bb5f8c9ba3a04b2523cbda41` after the promoted unified branch. The historical F02 and F04 review used `7d81b997e3f466eea81cbd3c55eabe07b0ae8046`. F09 refers to the separate AI evaluation work on PR #15.
 
 ## F01 · DXF import changes a drawing’s physical dimensions
 

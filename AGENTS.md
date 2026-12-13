@@ -1,5 +1,9 @@
 # SZM Forge — working agreement for coding agents
 
+## Assignments 001–150
+
+For [the 75-day plan](agent_plans/75-day-plan/README.md), first run `python3 agent_plans/75-day-plan/dispatch.py --card NNN` with the assigned ID. Follow the current release decision and the status of the existing submission. A schedule date or historical roadmap base cannot authorize a duplicate implementation. Work on a specifically assigned repair or independent check can proceed during a hold. Only the owner updates shared status or approves a receiving SHA.
+
 ## Start in this order
 
 1. Read [README.md](README.md), [current roadmap](agent_plans/roadmap_2026-12-07/plan.md), [execution and ownership](agent_plans/roadmap_2026-12-07/EXECUTION.md) and the assigned dated plan. The older numbered plans are technical references; their numbers are not interchangeable with current roadmap IDs.
