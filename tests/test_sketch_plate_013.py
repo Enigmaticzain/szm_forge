@@ -20,6 +20,8 @@ import math
 import os
 import sys
 
+import pytest
+
 # Run from repo root.
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if REPO_ROOT not in sys.path:
@@ -251,3 +253,55 @@ def test_sketch_service_solves_and_extrudes_the_constrained_plate_over_http():
     assert extruded.json()["ok"] is True, extruded.json()
     # 100 x 60 x 6 mm = 36,000 mm³ = 3.6e-5 m³ (no through-hole yet).
     assert abs(extruded.json()["volume_m3"] - 36_000 / 1e9) < 1e-9
+
+
+@pytest.mark.parametrize("route", ["/api/sketch/solve", "/cad/sketch/solve"])
+def test_constrained_plate_solve_aliases_return_zero_dof(route):
+    sketch = make_plate_sketch(100.0, 60.0)[0].to_dict()
+    response = TestClient(app).post(route, json=sketch)
+    assert response.status_code == 200, response.text
+    assert response.json()["status"] == "fully_constrained"
+    assert response.json()["dof"] == 0
+
+
+@pytest.mark.parametrize("route", ["/api/sketch/extrude", "/cad/sketch/extrude"])
+@pytest.mark.parametrize(
+    ("distance_m", "depth_mm"),
+    [(0.0005, 0.5), (0.006, 6.0), (0.999, 999.0), (1.0, 1000.0), (1.001, 1001.0)],
+)
+def test_constrained_plate_extrusion_distance_is_metres(route, distance_m, depth_mm):
+    sketch = make_plate_sketch(100.0, 60.0)[0].to_dict()
+    response = TestClient(app).post(route, json={"sketch": sketch, "distance": distance_m})
+    assert response.status_code == 200, response.text
+    expected_volume_m3 = 100.0 * 60.0 * depth_mm / 1e9
+    assert response.json()["ok"] is True, response.json()
+    assert response.json()["status"] == "fully_constrained"
+    assert response.json()["dof"] == 0
+    assert response.json()["volume_m3"] == pytest.approx(expected_volume_m3, rel=1e-8, abs=1e-12)
+
+
+@pytest.mark.parametrize("route", ["/api/sketch/extrude", "/cad/sketch/extrude"])
+@pytest.mark.parametrize(("distance", "unit", "depth_mm"), [(0.006, "mm", 0.006), (6.0, "mm", 6.0), (0.001, "m", 1.0)])
+def test_constrained_plate_extrusion_supports_explicit_distance_units(route, distance, unit, depth_mm):
+    sketch = make_plate_sketch(100.0, 60.0)[0].to_dict()
+    response = TestClient(app).post(
+        route,
+        json={"sketch": sketch, "distance": distance, "distance_unit": unit},
+    )
+    assert response.status_code == 200, response.text
+    expected_volume_m3 = 100.0 * 60.0 * depth_mm / 1e9
+    assert response.json()["volume_m3"] == pytest.approx(expected_volume_m3, rel=1e-8, abs=1e-12)
+
+
+@pytest.mark.parametrize("route", ["/api/sketch/extrude", "/cad/sketch/extrude"])
+@pytest.mark.parametrize(
+    ("distance", "unit"),
+    [(0.0, "m"), (-0.006, "m"), ("nan", "m"), ("inf", "m"), ("not-a-number", "m"), (1.0, "inch")],
+)
+def test_constrained_plate_extrusion_rejects_invalid_depth_or_units(route, distance, unit):
+    sketch = make_plate_sketch(100.0, 60.0)[0].to_dict()
+    response = TestClient(app).post(
+        route,
+        json={"sketch": sketch, "distance": distance, "distance_unit": unit},
+    )
+    assert response.status_code == 422, response.text
