@@ -189,6 +189,11 @@ public:
     void Shutdown();
     bool IsInitialized() const { return m_IsInitialized; }
 
+    // Resolve project sample inputs from an installed executable/AppImage or
+    // development checkout; user-generated learned patterns go to XDG data.
+    static std::string ResolveMachineDataDirectory();
+    static std::string ResolveLearnedPatternsPath();
+
     // ===== DATA INGESTION =====
     
     void IngestMachineData(const std::string& data_path);

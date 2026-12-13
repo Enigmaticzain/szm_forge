@@ -62,7 +62,28 @@ workshop save/load does not serialize mesh geometry. The React desktop UI has a
 separate offline OpenCascade WASM STEP importer and does not call this bridge;
 IGES browser import and a boolean UI are not wired.
 
-Tests (with `pytest`, `httpx<0.28`, and the CAD requirements installed):
+## Transient sketch extrusion DTO units
+
+The native embedded HTTP service and Python CAD service both accept
+`POST /api/sketch/extrude`; the Python service additionally keeps the legacy
+`/cad/sketch/extrude` alias. SketchEditor-authored 2D coordinates are
+millimetres. Native requests may state `sketch.units: "mm"`; older UI DTOs
+that omit that field retain their historical millimetre coordinates. Native
+callers with metre sketch coordinates must send `sketch.units: "m"`.
+
+A bare `distance` is metres for compatibility with the desktop UI (for example,
+`0.006` means 6 mm). Millimetre depths must be explicit with
+`distance_unit: "mm"`. Both services convert exactly once at the request
+boundary; zero, signed, non-finite and unsupported-unit depths are rejected.
+This preview API is transient and does not alter durable CAD document fields,
+which remain millimetres.
+
+The portable desktop launcher normally binds its embedded UI/API at loopback
+port 8000. To run another instance beside an existing Forge process, choose a
+free port, for example `SZM_API_PORT=18000 ./run-desktop.sh`; identity and UI
+resolution remain tied to that executable's adjacent bundle.
+
+Tests (with `pytest` and the selected CAD requirements installed):
 
 ```sh
 python -m pytest ai_service/tests/test_cad_bridge_contract.py ai_service/tests/test_cad_bridge.py

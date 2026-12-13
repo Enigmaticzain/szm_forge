@@ -1041,7 +1041,9 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
 
             std::function<nlohmann::json(const nlohmann::json&)> handleAiTrain =
                 [mlCollectDatasets, mlEnsureInitialized](const nlohmann::json& body) {
-                    const std::string dataDir = body.value("data_dir", std::string("./machine_data"));
+                    const std::string dataDir = body.contains("data_dir")
+                        ? body.value("data_dir", std::string{})
+                        : SZM::AI::Machines::MachineLearningSystem::ResolveMachineDataDirectory();
                     Json result;
                     bool pythonOk = false;
                     std::string pythonError;
@@ -1286,7 +1288,9 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
             // React UI names (forgeApi.ts mlIngestData/mlLearnPatterns/mlGenerateMachine)
             g_Server->Post("/api/ml/ingest", [&postJson, mlCollectDatasets, mlEnsureInitialized](const httplib::Request& req, httplib::Response& res) {
                 postJson(req, res, [mlCollectDatasets, mlEnsureInitialized](const nlohmann::json& body) {
-                    const std::string dataDir = body.value("data_dir", std::string("./machine_data"));
+                    const std::string dataDir = body.contains("data_dir")
+                        ? body.value("data_dir", std::string{})
+                        : SZM::AI::Machines::MachineLearningSystem::ResolveMachineDataDirectory();
                     auto& ml = mlEnsureInitialized();
                     auto datasets = mlCollectDatasets(dataDir);
                     ml.IngestMachineDataset(datasets);
@@ -1648,13 +1652,98 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
             });
 
             g_Server->Post("/api/sketch/extrude", [&postJson](const httplib::Request& req, httplib::Response& res) {
-                postJson(req, res, [](const nlohmann::json& body) {
-                    auto sketch = SZM::Geometry::Sketch2D::FromJSON(
-                        body.value("sketch", nlohmann::json::object()));
+                postJson(req, res, [&res](const nlohmann::json& body) {
+                    auto reject = [&res](const std::string& code, const std::string& message) {
+                        res.status = 422;
+                        return nlohmann::json{{"ok", false}, {"code", code}, {"error", message}};
+                    };
+                    auto sketchJson = body.value("sketch", nlohmann::json::object());
+                    if (!sketchJson.is_object()) {
+                        return reject("invalid_sketch", "sketch must be a JSON object");
+                    }
+
+                    // SketchEditor has always authored its 2D coordinates in mm.
+                    // Old UI DTOs omit units, so preserve that legacy meaning;
+                    // callers with metre coordinates must now say units: "m".
+                    if (sketchJson.contains("units") && !sketchJson["units"].is_string()) {
+                        return reject("invalid_sketch_units", "sketch.units must be 'm' or 'mm'");
+                    }
+                    const std::string sketchUnits = sketchJson.value("units", std::string("mm"));
+                    double sketchScale = 1.0;
+                    if (sketchUnits == "mm") sketchScale = 0.001;
+                    else if (sketchUnits != "m") {
+                        return reject("invalid_sketch_units", "sketch.units must be 'm' or 'mm'");
+                    }
+
+                    if (body.contains("distance_unit") && !body["distance_unit"].is_string()) {
+                        return reject("invalid_distance_unit", "distance_unit must be 'm' or 'mm'");
+                    }
+                    const std::string distanceUnit = body.value("distance_unit", std::string("m"));
+                    if (distanceUnit != "m" && distanceUnit != "mm") {
+                        return reject("invalid_distance_unit", "distance_unit must be 'm' or 'mm'");
+                    }
+                    const auto rawDistance = body.value("distance", nlohmann::json(0.01));
+                    if (!rawDistance.is_number()) {
+                        return reject("invalid_extrusion_distance", "distance must be a finite positive number");
+                    }
+                    double distance = rawDistance.get<double>();
+                    if (!std::isfinite(distance) || distance <= 0.0) {
+                        return reject("invalid_extrusion_distance", "distance must be a finite positive number");
+                    }
+                    if (distanceUnit == "mm") distance /= 1000.0;
+                    if (!std::isfinite(distance) || distance <= 0.0) {
+                        return reject("invalid_extrusion_distance", "normalized depth must be finite and positive");
+                    }
+
+                    auto scalePoint = [&sketchScale](nlohmann::json& point, std::size_t expected) {
+                        if (!point.is_array() || point.size() != expected) return false;
+                        for (auto& component : point) {
+                            if (!component.is_number()) return false;
+                            const double value = component.get<double>();
+                            if (!std::isfinite(value)) return false;
+                            component = value * sketchScale;
+                        }
+                        return true;
+                    };
+                    if (sketchScale != 1.0) {
+                        if (sketchJson.contains("plane") && sketchJson["plane"].is_object()
+                            && sketchJson["plane"].contains("origin")
+                            && !scalePoint(sketchJson["plane"]["origin"], 3)) {
+                            return reject("invalid_sketch_coordinates", "sketch plane origin must be finite xyz coordinates");
+                        }
+                        if (!sketchJson.contains("entities") || !sketchJson["entities"].is_array()) {
+                            return reject("invalid_sketch_coordinates", "sketch.entities must be an array");
+                        }
+                        for (auto& entity : sketchJson["entities"]) {
+                            if (!entity.is_object()) {
+                                return reject("invalid_sketch_coordinates", "sketch entities must be objects");
+                            }
+                            for (const char* key : {"p1", "p2", "p3"}) {
+                                if (entity.contains(key) && !scalePoint(entity[key], 2)) {
+                                    return reject("invalid_sketch_coordinates", "sketch points must be finite xy coordinates");
+                                }
+                            }
+                        }
+                        if (sketchJson.contains("dimensions") && sketchJson["dimensions"].is_array()) {
+                            for (auto& dimension : sketchJson["dimensions"]) {
+                                if (!dimension.is_object() || !dimension.contains("value")) continue;
+                                const auto kind = dimension.value("type", dimension.value("kind", std::string{}));
+                                if (kind == "distance" || kind == "radius") {
+                                    if (!dimension["value"].is_number()
+                                        || !std::isfinite(dimension["value"].get<double>())) {
+                                        return reject("invalid_sketch_dimension", "distance dimensions must be finite numbers");
+                                    }
+                                    dimension["value"] = dimension["value"].get<double>() * sketchScale;
+                                }
+                            }
+                        }
+                    }
+
+                    auto sketch = SZM::Geometry::Sketch2D::FromJSON(sketchJson);
                     sketch.Solve();
                     auto profile = sketch.GenerateProfile();
                     SZM::Geometry::ExtrudeParams params;
-                    params.Distance = body.value("distance", 0.01);
+                    params.Distance = distance;
                     params.Direction = SZM::Geometry::Vector3{
                         profile.PlaneNormal.x,
                         profile.PlaneNormal.y,

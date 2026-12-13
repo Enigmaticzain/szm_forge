@@ -41,7 +41,9 @@
 #include <iostream>
 #include <stdexcept>
 #include <algorithm>
+#include <charconv>
 #include <cmath>
+#include <cstdlib>
 #include <cctype>
 #include <cstdint>
 #include <filesystem>
@@ -81,6 +83,23 @@ bool ReadPPMToken(std::ifstream& input, std::string& outToken) {
         return true;
     }
     return false;
+}
+
+uint16_t ResolveEmbeddedApiPort() {
+    constexpr uint16_t defaultPort = 8000;
+    const char* raw = std::getenv("SZM_API_PORT");
+    if (!raw || !*raw) return defaultPort;
+
+    unsigned int parsed = 0;
+    const char* end = raw;
+    while (*end) ++end;
+    const auto result = std::from_chars(raw, end, parsed);
+    if (result.ec != std::errc{} || result.ptr != end || parsed < 1024 || parsed > 65535) {
+        std::cerr << "[SZM Forge] Invalid SZM_API_PORT='" << raw
+                  << "'; using default port " << defaultPort << "." << std::endl;
+        return defaultPort;
+    }
+    return static_cast<uint16_t>(parsed);
 }
 
 } // namespace
@@ -198,8 +217,9 @@ void Application::Init(const WindowConfig& config) {
         }
     }
 
-    constexpr uint16_t kApiPort = 8000;
+    const uint16_t kApiPort = ResolveEmbeddedApiPort();
     const bool apiReady = WebAPI::APIManager::GetInstance().Initialize(kApiPort, uiBundle.distPath.string());
+    std::cout << "[SZM Forge] Embedded API port: " << kApiPort << std::endl;
     // Plan 5: machine-learning system (ingests ./machine_data + learns patterns).
     // After SimulationEngine::Init() so an ECS Scene exists for generated machines.
     SZM::AI::Machines::MachineLearningSystem::GetInstance().Initialize();
@@ -511,11 +531,20 @@ void Application::TickSystems() {
 bool Application::LoadStartupLogoTexture() {
     ReleaseStartupLogoTexture();
 
-    const std::vector<std::filesystem::path> candidates = {
-        "assets/splash/szm_forge_logo.ppm",
-        "../assets/splash/szm_forge_logo.ppm",
-        "../../assets/splash/szm_forge_logo.ppm"
-    };
+    std::vector<std::filesystem::path> candidates;
+#if defined(__linux__)
+    std::error_code executableError;
+    const auto executable = std::filesystem::read_symlink("/proc/self/exe", executableError);
+    if (!executableError) {
+        const auto executableDirectory = executable.parent_path();
+        candidates.push_back(executableDirectory / "assets/splash/szm_forge_logo.ppm");
+        candidates.push_back(executableDirectory.parent_path() / "assets/splash/szm_forge_logo.ppm");
+        candidates.push_back(executableDirectory.parent_path() / "share/szm_forge/assets/splash/szm_forge_logo.ppm");
+    }
+#endif
+    candidates.emplace_back("assets/splash/szm_forge_logo.ppm");
+    candidates.emplace_back("../assets/splash/szm_forge_logo.ppm");
+    candidates.emplace_back("../../assets/splash/szm_forge_logo.ppm");
 
     std::filesystem::path logoPath;
     for (const auto& candidate : candidates) {
