@@ -41,6 +41,25 @@ A record whose `schema_version` is newer than the service supports is refused
 | `POST /cad/documents/{id}/mesh?expected_revision=N` | Display STL for the stored revision; stamps `derived_mesh`. |
 | `POST /cad/documents/{id}/mass-properties?expected_revision=N` | Measure the stored revision with its stored density; stamps `derived_results`. Returns `{document_id, source_revision, measurement, derived_results}`. |
 
+## Transient sketch preview unit contract
+
+`POST /api/sketch/solve` and `/cad/sketch/solve` accept the constrained
+`cad_kernel` sketch DTO; its point/parameter coordinates use millimetres.
+`POST /api/sketch/extrude` and `/cad/sketch/extrude` accept that DTO wrapped as
+`{"sketch": ...}` and a positive finite `distance`. A bare `distance` is
+interpreted as metres for backward compatibility with the desktop UI (including
+the historical `0.006` six-millimetre request). Millimetre callers must send
+`"distance_unit": "mm"`; otherwise `distance_unit` may be omitted or set to
+`"m"`. Units are validated and converted once at the service boundary. Values
+with an unsupported unit, zero/negative depths, and non-finite values return
+HTTP 422. No magnitude heuristic is used.
+
+This preview route does not persist a document. Durable `SketchSpec.points`,
+`SketchSpec.height`, and `ExtrusionSpec.thickness` remain millimetres in saved
+CAD document specs; their schema and existing records are not reinterpreted.
+Callers that previously sent a bare millimetre number to the transient route
+must migrate to `distance_unit: "mm"`.
+
 `expected_revision` is the revision the editor opened. It is re-checked under a
 per-document operating-system lock, so two service workers (or two processes on
 one document directory) cannot both accept a write based on the same revision.
