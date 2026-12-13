@@ -25,7 +25,7 @@ Build:     rc 0, --parallel 2
 CTest:     15/15 passed
 ```
 
-Build log: `/home/szm7226/.local/state/szm-forge-integration/build-native-final-merged.log`.
+The full local build log is retained outside the repository; no machine-local path is published.
 
 Build settings match `.github/workflows/full-build-release.yml` with the host’s `PKG_CONFIG_PATH` shim and repository-pinned GLFW/ImGui gitlinks. The sparse checkout lacks optional Three.js; CMake warned about that, but the full build passed.
 
@@ -44,9 +44,9 @@ The app reported native and UI commit `1fe3f14b9`, matching served UI bytes, and
 - CAD mesh suite: 91 passed, 5 exact-only skipped, 324 subtests passed.
 - The mesh-native STEP capability regression passed on both backends.
 - Dashboard Vite build passed (5,603.60 kB output); backend Jest passed 8/8.
-- Built bundle: `/mnt/D/projects/szm-forge-artifacts/release-bundle-1fe3f14b9/szm-forge-linux-x86_64.tar.gz` (16 MB); SHA-256 `99f2a5b1b9db2e4808a34637d48ea104f4021a307b6447c16808717b126d81b6`.
+- Built bundle: local verification artifact (16 MB); SHA-256 `99f2a5b1b9db2e4808a34637d48ea104f4021a307b6447c16808717b126d81b6`.
 - Installer validation used an isolated HOME/XDG profile and verified the versioned release symlink and desktop entry.
-- Packaged launch from `/tmp` passed API, root UI, `Cache-Control: no-store`, and identity checks. A bwrap run with the source checkout hidden also verified the packaged API/UI and matching manifest. Evidence is under `/mnt/D/projects/szm-forge-artifacts/packaged-smoke-1fe3f14b9/`.
+- Packaged launch from `/tmp` passed API, root UI, `Cache-Control: no-store`, and identity checks. A bwrap run with the source checkout hidden also verified the packaged API/UI and matching manifest. Detailed logs and profiles are retained locally outside the repository.
 
 The generated dashboard bundle differed from the tracked `webui/dist/index.html`; the tracked file was backed up and restored after packaging. Because packaging occurred while the generated file was present, `BUILD-IDENTITY.txt` records `source_dirty=1`; native and desktop UI identities are clean and match.
 
@@ -69,6 +69,12 @@ Do not characterize the complete desktop/E2E smoke as passed. The broader WebUI 
 - **Reproducible native dependencies:** repository gitlinks are GLFW `7482de6071d21db77a7236155da44c172a7f6c9e` and ImGui `a31071573b34d7b7e2e9e23857070e1f881b4ade`; the release workflow instead clones GLFW 3.3.10 and ImGui `b61e56346a92cfcaf1f43a545ca37b0b32239654`. CI and local builds should use one pinned source.
 - No independent reviewer has rerun the combined candidate. The 001–020 schedule marks implemented work **In review** and 007/015/020 **Blocked**; nothing is marked Accepted.
 
+## Follow-on repair branch
+
+The hashes and failure counts above describe the historical candidate build only; they are not evidence for the subsequent release-repair branch. The repair branch is based on the verified candidate tip and addresses the documented blockers with scoped fixes: explicit metre-default sketch preview depths plus explicit millimetre units, native bridge unit normalization, authoritative network errors, Node sketch forwarding, toast lifecycle/accessibility, dashboard type narrowing, executable-relative sample data, candidate-owned state paths, build-tree UI packaging, and installer content/checksum validation.
+
+The repair adds a Git-tracked runtime allowlist, a separate exact-CAD and mesh-only environment, downloaded-tarball route/browser checks, isolated installer A/A/B/rollback tests, and full-desktop smoke deadlines. The exact repair SHA, rerun results, artifact digest, and Actions links are recorded in the stacked draft repair PR; this historical report intentionally does not pin a moving branch tip.
+
 ## Recommendation
 
-Keep this as a review branch, not a release or mainline promotion. Resolve package data/dependency parity and the two browser checks, reconcile or explicitly defer assignments 007/015/020, and obtain an independent review before merge. The current branch does not close PR #44 or alter Agent A’s branch.
+Keep this as a review branch, not a release or mainline promotion. Assignments 007/015/020 remain blocked pending their separate acceptance evidence. Obtain independent review before merge. The repair branch does not close PR #44 or alter Agent A’s branch; only the release owner may approve promotion.
