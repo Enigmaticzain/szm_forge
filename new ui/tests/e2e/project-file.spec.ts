@@ -77,10 +77,10 @@ test('rejects dangling joint endpoints without replacing the recovery snapshot',
 });
 
 test('creates a part, shares it with assembly, and reopens its project in a fresh browser', async ({ page, browser }) => {
-  // Trace on the integrated-GPU desktop showed about 58s through the fresh
-  // browser's material/assembly transition at the 2 FPS test-host rate. Keep
-  // a finite 90s semantic-workflow bound; do not replace it with sleeps/retries.
-  test.setTimeout(90_000);
+  // Tracing the fresh-browser round trip on the integrated-GPU host exceeded
+  // 120s at the final project-file read-back (1–4 FPS across two editor views).
+  // Keep a finite 180s bound for this semantic workflow; no sleeps or retries.
+  test.setTimeout(180_000);
   await enterGeometry(page);
   await page.getByRole('button', { name: 'MESH', exact: true }).click();
   await page.getByRole('button', { name: 'Block', exact: true }).click();
