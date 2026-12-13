@@ -252,6 +252,58 @@ elif response.get("status") != "success" or response.get("engine_used") == "Anal
     raise SystemExit(f"Solver success did not come from CalculiX: {response!r}")
 PY
 
+# Native sketch DTOs carry XY coordinates in millimetres and an extrusion depth
+# in metres unless distance_unit is explicitly "mm". Verify the embedded C++
+# bridge independently of the browser-side Three.js volume estimate.
+sketch_fixture="$work_dir/native-sketch.json"
+cat > "$sketch_fixture" <<'JSON'
+{"units":"mm","plane":{"origin":[0,0,0],"normal":[0,0,1]},"entities":[
+  {"id":1,"type":"line","p1":[0,0],"p2":[100,0]},
+  {"id":2,"type":"line","p1":[100,0],"p2":[100,60]},
+  {"id":3,"type":"line","p1":[100,60],"p2":[0,60]},
+  {"id":4,"type":"line","p1":[0,60],"p2":[0,0]}
+]}
+JSON
+for case in '0.006 m 6' '0.999 m 999' '1 m 1000' '1.001 m 1001' '6 mm 6'; do
+    read -r distance distance_unit depth_mm <<< "$case"
+    python3 - "$sketch_fixture" "$work_dir/native-sketch-request.json" "$distance" "$distance_unit" <<'PY'
+import json, sys
+with open(sys.argv[1], encoding="utf-8") as source:
+    body = {"sketch": json.load(source), "distance": float(sys.argv[3])}
+if sys.argv[4] != "legacy":
+    body["distance_unit"] = sys.argv[4]
+with open(sys.argv[2], "w", encoding="utf-8") as output:
+    json.dump(body, output, allow_nan=False)
+PY
+    if [[ "$distance" == "0.006" && "$distance_unit" == "m" ]]; then
+        # Keep the historical bare-metre UI DTO covered.
+        python3 - "$sketch_fixture" "$work_dir/native-sketch-request.json" <<'PY'
+import json, sys
+with open(sys.argv[1], encoding="utf-8") as source:
+    body = {"sketch": json.load(source), "distance": 0.006}
+with open(sys.argv[2], "w", encoding="utf-8") as output:
+    json.dump(body, output, allow_nan=False)
+PY
+    fi
+    sketch_status="$(curl --silent --show-error --max-time 10 \
+        -H 'Content-Type: application/json' --data-binary "@$work_dir/native-sketch-request.json" \
+        -o "$project_file" -w '%{http_code}' "$api_url/api/sketch/extrude")"
+    if [[ "$sketch_status" != 200 ]]; then
+        echo "Native sketch extrusion failed (HTTP $sketch_status, distance=$distance $distance_unit)." >&2
+        cat "$project_file" >&2
+        exit 1
+    fi
+    python3 - "$project_file" "$depth_mm" <<'PY'
+import json, math, sys
+with open(sys.argv[1], encoding="utf-8") as response_file:
+    response = json.load(response_file)
+expected = 100.0 * 60.0 * float(sys.argv[2]) / 1e9
+observed = response.get("volume_m3")
+if not response.get("ok") or not isinstance(observed, (int, float)) or not math.isclose(observed, expected, rel_tol=1e-8, abs_tol=1e-12):
+    raise SystemExit(f"native sketch volume mismatch: expected {expected} m^3, got {response!r}")
+PY
+done
+
 # Native raw observation endpoints must fail closed, even if a caller bypasses the UI.
 for endpoint in start action; do
     observation_status="$(curl --silent --show-error --max-time 5 \
