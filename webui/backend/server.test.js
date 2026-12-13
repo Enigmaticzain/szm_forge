@@ -1,3 +1,4 @@
+const axios = require('axios');
 const {
   app,
   advanceJobQueue,
@@ -25,8 +26,17 @@ function createResponse() {
   return {
     statusCode: 200,
     body: null,
+    headers: {},
     status(code) {
       this.statusCode = code;
+      return this;
+    },
+    set(name, value) {
+      this.headers[name.toLowerCase()] = value;
+      return this;
+    },
+    send(payload) {
+      this.body = payload;
       return this;
     },
     json(payload) {
@@ -336,5 +346,80 @@ describe('Plan 06 ECS inspector routes', () => {
       params: { name: 'DoesNotExist' },
     });
     expect(missing.statusCode).toBe(404);
+  });
+});
+
+describe('network-enabled sketch routes', () => {
+  const originalAdapter = axios.defaults.adapter;
+  afterEach(() => {
+    axios.defaults.adapter = originalAdapter;
+  });
+
+  async function invokeProxy(path, body) {
+    const handler = getRouteHandler('post', path.startsWith('/api/sketch/') ? '/api/sketch/*' : '/api/cad/*');
+    const response = createResponse();
+    await handler({
+      originalUrl: path,
+      method: 'POST',
+      body,
+      headers: { 'content-type': 'application/json' },
+    }, response);
+    return response;
+  }
+
+  test('forwards the real sketch DTO and explicit metre units to the CAD service', async () => {
+    const upstreamBody = { ok: true, volume_m3: 0.000036 };
+    const adapter = jest.fn().mockImplementation(async (config) => ({
+      status: 200,
+      data: Buffer.from(JSON.stringify(upstreamBody)),
+      headers: { 'content-type': 'application/json' },
+      config,
+      request: {},
+    }));
+    axios.defaults.adapter = adapter;
+    const body = {
+      sketch: { units: 'mm', entities: [{ type: 'line', p1: [0, 0], p2: [100, 0] }] },
+      distance: 0.006,
+      distance_unit: 'm',
+    };
+
+    const response = await invokeProxy('/api/sketch/extrude', body);
+
+    expect(response.statusCode).toBe(200);
+    expect(JSON.parse(response.body.toString())).toEqual(upstreamBody);
+    expect(adapter).toHaveBeenCalledTimes(1);
+    expect(adapter.mock.calls[0][0].url).toBe('http://127.0.0.1:8010/api/sketch/extrude');
+    expect(JSON.parse(adapter.mock.calls[0][0].data)).toEqual(body);
+  });
+
+  test('preserves CAD validation status and body without local fallback', async () => {
+    const upstreamBody = { detail: { code: 'invalid_distance_unit', message: "distance_unit must be 'm' or 'mm'" } };
+    const adapter = jest.fn().mockImplementation(async (config) => ({
+      status: 422,
+      data: Buffer.from(JSON.stringify(upstreamBody)),
+      headers: { 'content-type': 'application/json' },
+      config,
+      request: {},
+    }));
+    axios.defaults.adapter = adapter;
+
+    const response = await invokeProxy('/api/sketch/extrude', { distance: 6, distance_unit: 'inch' });
+
+    expect(response.statusCode).toBe(422);
+    expect(JSON.parse(response.body.toString())).toEqual(upstreamBody);
+  });
+
+  test('keeps the existing /api/cad/sketch route mapping', async () => {
+    const adapter = jest.fn().mockImplementation(async (config) => ({
+      status: 200,
+      data: Buffer.from(JSON.stringify({ ok: true, volume_m3: 0.000036 })),
+      headers: { 'content-type': 'application/json' },
+      config,
+      request: {},
+    }));
+    axios.defaults.adapter = adapter;
+    const response = await invokeProxy('/api/cad/sketch/extrude', { distance: 0.006 });
+    expect(response.statusCode).toBe(200);
+    expect(adapter.mock.calls[0][0].url).toBe('http://127.0.0.1:8010/cad/sketch/extrude');
   });
 });

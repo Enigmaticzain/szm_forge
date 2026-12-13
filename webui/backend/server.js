@@ -2630,17 +2630,18 @@ function advanceJobQueue() {
 }
 
 // ---------------------------------------------------------------------------
-// CAD kernel proxy — forwards /api/cad/* to the cadquery/OpenCascade service
-// (cad_service/main.py, port 8010). Binary-safe (STEP/STL downloads).
+// CAD service proxy. Keep the established /api/cad/* -> /cad/* mapping and
+// expose the network-enabled desktop client's /api/sketch/* DTO unchanged.
+// Binary responses (STEP/STL) and JSON validation errors retain their status,
+// content type and body; there is no local geometry fallback here.
 // ---------------------------------------------------------------------------
 const CAD_SERVICE_URL = process.env.CAD_SERVICE_URL || 'http://127.0.0.1:8010';
 
-app.all('/api/cad/*', async (req, res) => {
+async function forwardToCadService(req, res, targetPath) {
   try {
-    const url = CAD_SERVICE_URL + req.originalUrl.replace(/^\/api/, '');
     const isBody = !['get', 'head'].includes(req.method.toLowerCase());
     const upstream = await axios({
-      url,
+      url: CAD_SERVICE_URL + targetPath,
       method: req.method,
       data: isBody ? req.body : undefined,
       responseType: 'arraybuffer',
@@ -2667,10 +2668,15 @@ app.all('/api/cad/*', async (req, res) => {
     res.status(502).json({
       error: 'CAD kernel service unreachable',
       detail: String(err && err.message ? err.message : err),
-      hint: `start it with: .venv/bin/uvicorn cad_service.main:app --host 0.0.0.0 --port 8010`,
+      hint: 'Start the local CAD service on the configured CAD_SERVICE_URL.',
     });
   }
-});
+}
+
+app.all('/api/cad/*', (req, res) =>
+  forwardToCadService(req, res, req.originalUrl.replace(/^\/api/, '')));
+app.all('/api/sketch/*', (req, res) =>
+  forwardToCadService(req, res, req.originalUrl));
 
 // ---------------------------------------------------------------------------
 // AI service proxy — forwards the ai_service API surface through :8000 so
