@@ -2330,20 +2330,58 @@ def sketch_solve_route(req: SketchSolveRequest):
     return _solve_ui_dto(payload)
 
 
+def _sketch_extrusion_distance_mm(payload: Dict[str, Any]) -> float:
+    """Normalize the sketch endpoint's explicit depth contract to millimetres.
+
+    For backwards compatibility, a bare ``distance`` (and the historical
+    omitted-distance default) is metres. Millimetre callers must send
+    ``distance_unit: "mm"``; magnitude is never used to guess a unit.
+    """
+    distance_unit = payload.get("distance_unit", "m")
+    if distance_unit not in ("m", "mm"):
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "invalid_distance_unit", "message": "distance_unit must be 'm' or 'mm'"},
+        )
+    raw_distance = payload.get("distance", 0.01)
+    if isinstance(raw_distance, bool):
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "invalid_extrusion_distance", "message": "distance must be a finite positive number"},
+        )
+    try:
+        distance = float(raw_distance)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "invalid_extrusion_distance", "message": "distance must be a finite positive number"},
+        ) from exc
+    if not math.isfinite(distance) or distance <= 0.0:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "invalid_extrusion_distance", "message": "distance must be a finite positive number"},
+        )
+    distance_mm = distance * 1000.0 if distance_unit == "m" else distance
+    if not math.isfinite(distance_mm) or distance_mm <= 0.0:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "invalid_extrusion_distance", "message": "normalized depth must be finite and positive"},
+        )
+    return distance_mm
+
+
 @app.post("/api/sketch/extrude")
 @app.post("/cad/sketch/extrude")
 def sketch_extrude_route(req: Dict[str, Any] = Body(...)):
-    """Solve (if constrained) then extrude a sketch profile.
+    """Solve then extrude a sketch. Bare depth values are metres; use
+    ``distance_unit: "mm"`` for explicit millimetre depths.
 
     For constrained sketches this uses the cad_kernel solver to get the
     solved profile, then extrudes via the existing manifold/trimesh path.
     """
     payload = req
     sketch = payload.get("sketch", payload)
-    distance = float(payload.get("distance", 0.01))
-    # distance may be in meters from the UI; the cad_service uses mm internally.
-    # Heuristic: if distance < 1 it's probably meters.
-    distance_mm = distance * 1000.0 if abs(distance) < 1.0 else distance
+    distance_mm = _sketch_extrusion_distance_mm(payload)
 
     # Unwrap constrained model if nested.
     model = sketch.get("model") if isinstance(sketch, dict) else None
