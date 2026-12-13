@@ -305,6 +305,12 @@ assert response.json()['detail']['code']=='exact_kernel_unavailable', response.t
 print('mesh-only STEP refusal:', response.status_code, response.json()['detail']['code'])
 PY
 
+# Exercise the real package browser before shutting down the Node/CAD/AI stack.
+# This checks both packaged HTML trees, splash/Settings identity, same-origin
+# sketch traffic and same-origin asset/runtime failures.
+SZM_PACKAGED_WEB_URL="http://127.0.0.1:${web_port}" \
+node "$PROJECT_ROOT/new ui/scripts/smoke_packaged_web.mjs"
+
 # The CAD/AI/Node processes are supervised by run-web.sh and must all exit cleanly.
 stop_pid "$run_pid"
 run_pid=""
@@ -348,11 +354,6 @@ if ss -ltnH "sport = :$node_stopped_port" | grep -q .; then
     echo "Node test server left a listener on port $node_stopped_port." >&2
     exit 1
 fi
-
-# The frontend smoke is isolated from desktop launch tests and checks local
-# resource failures plus the real network-enabled sketch request.
-SZM_PACKAGED_WEB_URL="http://127.0.0.1:${web_port}" \
-node "$PROJECT_ROOT/new ui/scripts/smoke_packaged_web.mjs"
 
 success=1
 echo "Portable tarball web smoke passed (archive hash, exact CAD/STEP, mesh refusal, Node routes, UI hashes, browser assets, loopback, and shutdown)."
