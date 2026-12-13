@@ -42,7 +42,9 @@ test('preserves manual mm and imported STEP metres through fresh-browser save/re
     name: 'Cube 10x10.stp', buffer: stepBytes, mimeType: 'application/step',
   });
   await page.getByRole('button', { name: 'ADD TO SCENE' }).click();
-  await expect(page.getByText(/Imported STEP: 1 solid/)).toBeVisible();
+  // The first local OCCT-WASM parse took 23.3s on the integrated-GPU test host;
+  // wait for its semantic completion state, not a fixed sleep or a 5s toast window.
+  await expect(page.getByText(/Imported STEP: 1 solid/)).toBeVisible({ timeout: 30_000 });
 
   const projectFile = await downloadProjectFile(page);
   const project = JSON.parse(projectFile.toString());

@@ -130,7 +130,7 @@ export const SettingsPanel: React.FC<Props> = ({ isOpen, onClose }) => {
             <span className="text-[12px] font-semibold text-forge-text">
               {tabs.find(t => t.id === activeTab)?.label} Settings
             </span>
-            <button onClick={onClose} className="p-1 rounded hover:bg-forge-surface text-forge-text-muted hover:text-forge-text-dim">
+            <button onClick={onClose} aria-label="Close settings" className="p-1 rounded hover:bg-forge-surface text-forge-text-muted hover:text-forge-text-dim">
               <X size={16} />
             </button>
           </div>
