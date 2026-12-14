@@ -1,12 +1,12 @@
 # Current project and repository status
 
-**Snapshot:** 2026-12-14T05:59:00.288901Z (UTC), from the read-only GitHub inventory. The inventory describes PR #50 at `58567d1163486b715453faf76bdec060ea17307a`; the subsequent status/inventory documentation commit advances the branch and therefore needs its own fresh hosted checks. This is an evidence snapshot, not release, merge, certification, or administrative approval.
+**Snapshot:** 2026-12-14T06:11:26.077042Z (UTC), from the read-only GitHub inventory. PR #50 was at `9f66fe9a04206c78d641039db5a2a5e6cc097819`; all nine summarized check rows passed and the release-publish job was skipped. This snapshot is captured before the status-only commit that contains it, so that new exact head must be checked separately. This is an evidence snapshot, not release, merge, certification, or administrative approval.
 
 ## Executive status
 
 - **Product:** active engineering prototype. The roadmap remains in progress; feature presence, a demo, one passing test, or one successful build does not establish end-to-end engineering capability. SZM Forge is not a certified design or safety tool.
 - **Canonical execution plan:** [December 7 roadmap](../../agent_plans/roadmap_2026-12-07/plan.md), [execution and ownership](../../agent_plans/roadmap_2026-12-07/EXECUTION.md), and [baseline gates](../../agent_plans/roadmap_2026-12-07/BASELINE_AND_GATES.md). Older plans/reports remain historical context, not a second assignment registry.
-- **Integration authority:** `main` remains at `01ec4673050d1b47bb5f8c9ba3a04b2523cbda41`. PR [#50](https://github.com/Enigmaticzain/szm_forge/pull/50) is open and draft against `main`; its path-organization head `58567d1163486b715453faf76bdec060ea17307a` passed all visible build/validation checks, with the release-publish job skipped. No review decision was reported. A later documentation-only commit advances PR #50; check its exact-head CI before promotion.
+- **Integration authority:** `main` remains at `01ec4673050d1b47bb5f8c9ba3a04b2523cbda41`. PR [#50](https://github.com/Enigmaticzain/szm_forge/pull/50) is open and draft against `main`; exact head `9f66fe9a04206c78d641039db5a2a5e6cc097819` passed all nine summarized hosted check rows, with the release-publish job skipped. No review decision was reported. The status/inventory commit made after this snapshot starts a fresh run; check the exact live head before promotion.
 - **No promotion:** no code was merged to `main`, no release was created, and no history was rewritten. Eleven branch refs with merged PRs and no unique commits/dependents were deleted after exact ref/PR/compare checks; no PR was closed or merged by this work.
 
 ## Repository structure and source organization
@@ -39,7 +39,7 @@ Use [README.md](../../README.md) as the navigation centre, [repository map](../d
 
 ## Remote branches and pull requests
 
-At the baseline/capture before cleanup, GitHub listed **73 branches, 52 PRs (34 open, 18 closed)**. The observed latest inventory at 05:59 lists **63 branches, 52 PRs (34 open, 18 closed)**. Eleven fully integrated task branches were deleted; between the 62-branch post-deletion observation at 05:51 and the 05:59 inventory, a new unassociated branch `arena/a7c07816-szm-forge` appeared and is preserved as unique work. Thus the net branch change is **−10**, not an unobserved deletion of that new branch. No PR was closed or merged during this work. Full exact refs, PR heads/bases, changes, checks, reviews, dependencies, and classifications are in [`BRANCH_PR_INVENTORY_2026-12-14.json`](BRANCH_PR_INVENTORY_2026-12-14.json).
+At the baseline/capture before cleanup, GitHub listed **73 branches, 52 PRs (34 open, 18 closed)**. The observed latest inventory at 06:11 lists **64 branches, 52 PRs (34 open, 18 closed)**. Eleven fully integrated task branches were deleted. Two new unassociated branches appeared after cleanup—`arena/a7c07816-szm-forge` (by 05:59) and `arena/4202e281-szm-forge` (by 06:11)—and both are preserved as unique work. The net branch change is **−9** (73→64), not an unobserved deletion of those new refs. No PR was closed or merged during this work. Full exact refs, PR heads/bases, changes, checks, reviews, dependencies, and classifications are in [`BRANCH_PR_INVENTORY_2026-12-14.json`](BRANCH_PR_INVENTORY_2026-12-14.json).
 
 The eleven deleted refs were each verified immediately before deletion as unprotected, at the expected head SHA, with zero commits ahead of `main`, no open PR head/base dependency, and an associated merged PR whose head ref/SHA matched:
 
@@ -76,7 +76,7 @@ CMake/CTest, pytest, Pillow, gTTS, ffmpeg/ffprobe, and the `new ui` npm dependen
 
 ### Hosted checks on the exact path-organization head
 
-On PR #50 head `58567d1163486b715453faf76bdec060ea17307a`, `gh pr checks 50 --watch --interval 15` completed successfully: **9 check rows passed**, including full Linux app build/package, C++ engine, React frontend, Python AI engine, Python/C++ validation, zero-dependency benchmarks, tooling, and stack/group verification. The `Publish tag release` job was **skipped**; no release was published. The visible PR rollup had successful checks and a skipped release job, no failures or pending checks, mergeable `CLEAN`, and no reported review decision. These results validate `58567…`; the later documentation/inventory commit receives a new CI run.
+On PR #50 head `9f66fe9a04206c78d641039db5a2a5e6cc097819`, `gh pr checks 50 --watch --interval 15` completed successfully: **9 summarized check rows passed**, including full Linux app build/package, C++ engine, React frontend, Python AI engine, Python/C++ validation, zero-dependency benchmarks, tooling, and stack/group verification. The `Publish tag release` job was **skipped**; no release was published. The visible PR rollup had successful checks and a skipped release job, no failures or pending checks, mergeable `CLEAN`, and no reported review decision. These results validate `9f66…`; the current status/inventory update itself is a new documentation-only commit and receives its own CI run.
 
 ## Remaining owner actions / blockers
 

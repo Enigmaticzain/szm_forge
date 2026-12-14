@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "captured_at_utc": "2026-12-14T05:59:00.288901+00:00",
+  "captured_at_utc": "2026-12-14T06:11:26.077042+00:00",
   "mode": "github-read-only",
   "repository": "Enigmaticzain/szm_forge",
   "default_branch": "main",
-  "branch_count": 63,
+  "branch_count": 64,
   "pull_request_count": 52,
   "open_pull_request_count": 34,
   "dependency_edges": [
@@ -303,6 +303,32 @@
         ]
       },
       "recommended_action": "Preserve; review exact diff, checks, approvals, and dependencies; do not auto-merge or delete."
+    },
+    {
+      "name": "arena/4202e281-szm-forge",
+      "head_sha": "c915f6f61682f7e34b8810bcbffb35d114f50b39",
+      "protected": false,
+      "purpose": "No PR title; purpose and owner need review.",
+      "purpose_source": "not established; commit messages omitted",
+      "dependencies": [],
+      "dependency_pr_numbers": [],
+      "dependent_pr_numbers": [],
+      "owner": "not recorded",
+      "status": "no associated PR found",
+      "classification": "unassociated unique changes",
+      "evidence": {
+        "compare_to_default": {
+          "status": "ahead",
+          "merge_base_sha": "01ec4673050d1b47bb5f8c9ba3a04b2523cbda41",
+          "ahead_by": 1,
+          "behind_by": 0,
+          "commits_reported": 1,
+          "changed_files_reported": 2,
+          "changed_file_count_may_be_capped": false
+        },
+        "associated_pr_numbers": []
+      },
+      "recommended_action": "Preserve; identify an owner and a PR/next action before any cleanup."
     },
     {
       "name": "arena/43769201-szm-forge",
@@ -822,9 +848,9 @@
     },
     {
       "name": "arena/b8e94723-szm-forge",
-      "head_sha": "58567d1163486b715453faf76bdec060ea17307a",
+      "head_sha": "9f66fe9a04206c78d641039db5a2a5e6cc097819",
       "protected": false,
-      "purpose": "chore(governance): add repository tooling and controls",
+      "purpose": "refactor: organize repository paths and contributor navigation",
       "purpose_source": "associated PR title",
       "dependencies": [
         "main"
@@ -838,9 +864,9 @@
         "compare_to_default": {
           "status": "ahead",
           "merge_base_sha": "01ec4673050d1b47bb5f8c9ba3a04b2523cbda41",
-          "ahead_by": 7,
+          "ahead_by": 8,
           "behind_by": 0,
-          "commits_reported": 7,
+          "commits_reported": 8,
           "changed_files_reported": 205,
           "changed_file_count_may_be_capped": false
         },
@@ -6996,12 +7022,12 @@
     },
     {
       "number": 50,
-      "title": "chore(governance): add repository tooling and controls",
+      "title": "refactor: organize repository paths and contributor navigation",
       "state": "open",
       "draft": true,
       "head": {
         "ref": "arena/b8e94723-szm-forge",
-        "sha": "58567d1163486b715453faf76bdec060ea17307a"
+        "sha": "9f66fe9a04206c78d641039db5a2a5e6cc097819"
       },
       "base": {
         "ref": "main",
@@ -7010,9 +7036,9 @@
       "owner": "Enigmaticzain",
       "status": "clean",
       "changed_files": 205,
-      "additions": 10274,
+      "additions": 9974,
       "deletions": 403,
-      "updated_at": "2026-12-14T05:49:17Z",
+      "updated_at": "2026-12-14T06:00:30Z",
       "url": "https://github.com/Enigmaticzain/szm_forge/pull/50",
       "dependencies": [
         "main"
@@ -7022,7 +7048,7 @@
       "review_decision": "not reported",
       "latest_reviews": [],
       "check_counts": {
-        "success": 13,
+        "success": 11,
         "failure": 0,
         "pending": 0,
         "other": 0
@@ -7034,91 +7060,77 @@
           "workflow": "Developer tooling checks",
           "status": "COMPLETED",
           "conclusion": "SUCCESS",
-          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49222290423/job/151426470701"
-        },
-        {
-          "name": "tooling",
-          "workflow": "Developer tooling checks",
-          "status": "COMPLETED",
-          "conclusion": "SUCCESS",
-          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49222286228/job/151426455392"
+          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49223649204/job/151430809468"
         },
         {
           "name": "Build Full App (Linux x86_64)",
           "workflow": "Full App Build & Release",
           "status": "COMPLETED",
           "conclusion": "SUCCESS",
-          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49222286180/job/151426455134"
+          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49223640922/job/151430784183"
         },
         {
           "name": "Zero-dependency Python benchmarks",
           "workflow": "Plan 04 Physics Validation",
           "status": "COMPLETED",
           "conclusion": "SUCCESS",
-          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49222290479/job/151426470674"
+          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49223649200/job/151430809949"
         },
         {
           "name": "verify-stack",
           "workflow": "SZM Forge Integration Checks",
           "status": "COMPLETED",
           "conclusion": "SUCCESS",
-          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49222290454/job/151426470234"
+          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49223649191/job/151430810108"
         },
         {
           "name": "verify-stack",
           "workflow": "SZM Forge Integration Checks",
           "status": "COMPLETED",
           "conclusion": "SUCCESS",
-          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49222286136/job/151426454931"
+          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49223640888/job/151430783825"
         },
         {
           "name": "Build C++ Engine",
           "workflow": "SZM Forge Pipeline",
           "status": "COMPLETED",
           "conclusion": "SUCCESS",
-          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49222290432/job/151426470603"
+          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49223649203/job/151430809855"
         },
         {
           "name": "verify-group2",
           "workflow": "Verify Engineering Stack",
           "status": "COMPLETED",
           "conclusion": "SUCCESS",
-          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49222290442/job/151426470483"
-        },
-        {
-          "name": "verify-group2",
-          "workflow": "Verify Engineering Stack",
-          "status": "COMPLETED",
-          "conclusion": "SUCCESS",
-          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49222286195/job/151426455245"
+          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49223649230/job/151430809623"
         },
         {
           "name": "Publish tag release",
           "workflow": "Full App Build & Release",
           "status": "COMPLETED",
           "conclusion": "SKIPPED",
-          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49222286180/job/151429989914"
+          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49223640922/job/151434875723"
         },
         {
           "name": "Python + C++ validation, containment & mutation checks",
           "workflow": "Plan 04 Physics Validation",
           "status": "COMPLETED",
           "conclusion": "SUCCESS",
-          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49222290479/job/151426470969"
+          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49223649200/job/151430809493"
         },
         {
           "name": "Test Python AI Engine",
           "workflow": "SZM Forge Pipeline",
           "status": "COMPLETED",
           "conclusion": "SUCCESS",
-          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49222290432/job/151426470376"
+          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49223649203/job/151430809991"
         },
         {
           "name": "Build React Frontend",
           "workflow": "SZM Forge Pipeline",
           "status": "COMPLETED",
           "conclusion": "SUCCESS",
-          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49222290432/job/151426470873"
+          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49223649203/job/151430809704"
         }
       ],
       "evidence": {
@@ -7128,14 +7140,14 @@
         "compare_to_base": {
           "status": "ahead",
           "merge_base_sha": "01ec4673050d1b47bb5f8c9ba3a04b2523cbda41",
-          "ahead_by": 7,
+          "ahead_by": 8,
           "behind_by": 0,
-          "commits_reported": 7,
+          "commits_reported": 8,
           "changed_files_reported": 205,
           "changed_file_count_may_be_capped": false
         },
         "base_sha": "01ec4673050d1b47bb5f8c9ba3a04b2523cbda41",
-        "head_sha": "58567d1163486b715453faf76bdec060ea17307a"
+        "head_sha": "9f66fe9a04206c78d641039db5a2a5e6cc097819"
       },
       "recommended_action": "Keep as draft until exact acceptance evidence, dependencies, and next owner are recorded."
     },
