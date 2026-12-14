@@ -274,6 +274,8 @@ have exactly **one** card. That means:
 - **20 agents cannot be used.** They would idle, or break dependency order and
   produce work that gets discarded.
 
+**Copy-ready text for each set:** [DISPATCH_TEXT.md](DISPATCH_TEXT.md)
+
 If you have 20+ agents and want them all productive, the honest use is
 **redundant independent review** — two reviewers per card who never compare notes
 until both have measured. That raises quality without breaking the graph.

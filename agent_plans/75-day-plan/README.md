@@ -29,7 +29,7 @@ no-op `libGL.so.1` linkage stub on a host without `libgl1`, and the 001
 hardware, device, dataset and engineering-review reservations are still
 unrecorded. No physical or measured-data capability is claimed.
 
-[Browse the 150 briefs](assignments/) · [Track all 75 days](schedule.csv) · **[Assign cards to agents](ASSIGNMENT_BOARD.md)** · **[Work set by set](WORK_SETS.md)** · [Review F01–F14](MISTAKES.md) · [Choose sources](SOURCES.md)
+[Browse the 150 briefs](assignments/) · [Track all 75 days](schedule.csv) · **[Assign cards to agents](ASSIGNMENT_BOARD.md)** · **[Work set by set](WORK_SETS.md)** · **[Copy-ready dispatch text](DISPATCH_TEXT.md)** · [Review F01–F14](MISTAKES.md) · [Choose sources](SOURCES.md)
 
 The assignment numbers belong to this schedule. Follow the [project roadmap](../roadmap_2026-12-07/plan.md) for the technical specifications and [ownership rules](../roadmap_2026-12-07/EXECUTION.md) for shared files.
 
