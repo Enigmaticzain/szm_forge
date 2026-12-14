@@ -1,4 +1,6 @@
-# Dispatch text — hand out one set at a time
+# Round index for the 150 assignments
+
+Use [the current board](ASSIGNMENT_BOARD.md) and [the 24 job briefs](PARALLEL.md) to assign work. This is a dependency forecast. A new implementation requires a valid prompt from the current dispatcher. 007 and 015 are blocked, 016 is in review and 018 awaits 007.
 
 **Approved base for every assignment:** `86967f4b900bfefca1635a841a4810d6dd13e23f`
 **Tree:** `a47ff477d175814a097c3e418a10571e999038ce`
@@ -25,7 +27,7 @@
 
 *9 assignments in this set, 4 still to do.*
 
-**Round 04** — ONE agent, cannot be split:
+**Round 04** — One remaining assignment, check its status first
 
 - **007** — Normalize mixed-unit viewport operations
   - owner: Desktop geometry engineer
@@ -34,14 +36,14 @@
 
 **Round 05** — all done (010, 017). Skip.
 
-**Round 06** — ONE agent, cannot be split:
+**Round 06** — One remaining assignment, check its status first
 
 - **018** — Compute assembly bounds in the world frame
   - owner: Assembly geometry engineer · **defects: F05**
 
   *already accepted: 014*
 
-**Round 07** — 2 agents, start all at once:
+**Round 07** — 2 assignments at this level, subject to individual checks
 
 - **015** — Drill a datum-referenced clearance hole
   - owner: Feature-history engineer
@@ -55,7 +57,7 @@
 
 *9 assignments in this set, 9 still to do.*
 
-**Round 08** — 3 agents, start all at once:
+**Round 08** — 3 assignments at this level, subject to individual checks
 
 - **019** — Reconcile BOM masses by material and revision
   - owner: BOM and materials engineer · **defects: F06**
@@ -64,7 +66,7 @@
 - **023** — Round-trip exact parts through STEP
   - owner: CAD exchange engineer
 
-**Round 09** — 4 agents, start all at once:
+**Round 09** — 4 assignments at this level, subject to individual checks
 
 - **021** — Pattern holes and fasteners from one definition
   - owner: Mechanical feature engineer
@@ -75,7 +77,7 @@
 - **026** — Generate a dimensioned plate drawing
   - owner: CAD drawing engineer
 
-**Round 10** — 2 agents, start all at once:
+**Round 10** — 2 assignments at this level, subject to individual checks
 
 - **025** — Invalidate and recompute dependent results
   - owner: Project graph engineer
@@ -89,22 +91,22 @@
 
 *8 assignments in this set, 8 still to do.*
 
-**Round 11** — ONE agent, cannot be split:
+**Round 11** — One remaining assignment, check its status first
 
 - **028** — Test undo, interruption and project restoration
   - owner: Reliability engineer · **defects: F03, F10**
 
-**Round 12** — ONE agent, cannot be split:
+**Round 12** — One remaining assignment, check its status first
 
 - **029** — Build and replay the Linux release candidate
   - owner: Release engineer · **defects: F02, F04, F10, F13**
 
-**Round 13** — ONE agent, cannot be split:
+**Round 13** — One remaining assignment, check its status first
 
 - **030** — Accept the bolted plate from a fresh installation
   - owner: Independent product acceptance lead · **defects: F01, F02, F03, F04, F05, F06, F08, F10, F11, F12, F13, F14**
 
-**Round 14** — 3 agents, start all at once:
+**Round 14** — 3 assignments at this level, subject to individual checks
 
 - **031** — Reconcile the mechanical branches
   - owner: Integration engineer
@@ -113,7 +115,7 @@
 - **062** — Recover and lock the real solver fixtures
   - owner: Solver infrastructure agent
 
-**Round 15** — 2 agents, start all at once:
+**Round 15** — 2 assignments at this level, subject to individual checks
 
 - **033** — Version family definitions and individual occurrences
   - owner: Project model engineer
@@ -127,7 +129,7 @@
 
 *8 assignments in this set, 8 still to do.*
 
-**Round 16** — 3 agents, start all at once:
+**Round 16** — 3 assignments at this level, subject to individual checks
 
 - **035** — Build a versioned family generator
   - owner: Parametric CAD engineer · **defects: F08**
@@ -136,7 +138,7 @@
 - **038** — Classify shaft fits from signed tolerance limits
   - owner: Mechanical metrology engineer
 
-**Round 17** — 5 agents, start all at once:
+**Round 17** — 5 assignments at this level, subject to individual checks
 
 - **037** — Switch between lightweight and detailed geometry
   - owner: CAD rendering engineer · **defects: F04**
@@ -156,7 +158,7 @@
 
 *8 assignments in this set, 8 still to do.*
 
-**Round 18** — 5 agents, start all at once:
+**Round 18** — 5 assignments at this level, subject to individual checks
 
 - **043** — Expose fixed, revolute and prismatic joints
   - owner: Mechanical constraints engineer · **defects: F03**
@@ -169,7 +171,7 @@
 - **047** — Parametrize the bearing housing and its mounting datums
   - owner: Mechanical CAD engineer
 
-**Round 19** — 3 agents, start all at once:
+**Round 19** — 3 assignments at this level, subject to individual checks
 
 - **048** — Compute and label mass, center of mass and inertia
   - owner: Mechanical properties engineer · **defects: F06**
@@ -185,14 +187,14 @@
 
 *10 assignments in this set, 10 still to do.*
 
-**Round 20** — 2 agents, start all at once:
+**Round 20** — 2 assignments at this level, subject to individual checks
 
 - **051** — Construct the physical gearbox in the normal editor
   - owner: Mechanical assembly engineer
 - **052** — Drive the gearbox by an input shaft
   - owner: Mechanism simulation engineer
 
-**Round 21** — 5 agents, start all at once:
+**Round 21** — 5 assignments at this level, subject to individual checks
 
 - **053** — Make a tooth change rebuild the housing layout
   - owner: Design-history engineer
@@ -205,7 +207,7 @@
 - **058** — Generate the first solver input from the physical assembly
   - owner: Simulation interface engineer
 
-**Round 22** — 3 agents, start all at once:
+**Round 22** — 3 assignments at this level, subject to individual checks
 
 - **057** — Connect operating-point and power-balance results
   - owner: Transmission engineer
@@ -221,17 +223,17 @@
 
 *10 assignments in this set, 10 still to do.*
 
-**Round 23** — ONE agent, cannot be split:
+**Round 23** — One remaining assignment, check its status first
 
 - **060** — Accept the editable functional gearbox
   - owner: Independent product acceptance lead · **defects: F02, F03, F04, F05, F06, F08**
 
-**Round 24** — ONE agent, cannot be split:
+**Round 24** — One remaining assignment, check its status first
 
 - **061** — Freeze the input snapshot for each experiment
   - owner: Simulation API agent
 
-**Round 25** — 4 agents, start all at once:
+**Round 25** — 4 assignments at this level, subject to individual checks
 
 - **063** — Conserve the applied load in the structural estimator
   - owner: Structural implementation agent · **defects: F07**
@@ -242,7 +244,7 @@
 - **066** — Run and cancel optional analysis jobs
   - owner: Solver lifecycle agent
 
-**Round 26** — 4 agents, start all at once:
+**Round 26** — 4 assignments at this level, subject to individual checks
 
 - **067** — Generate and qualify volumetric meshes
   - owner: Meshing agent
@@ -260,7 +262,7 @@
 
 *11 assignments in this set, 11 still to do.*
 
-**Round 27** — 4 agents, start all at once:
+**Round 27** — 4 assignments at this level, subject to individual checks
 
 - **069** — Map loads and supports into a CalculiX deck
   - owner: FEA interface agent
@@ -271,7 +273,7 @@
 - **078** — Assemble the motor, impeller and duct reference machine
   - owner: Mechanical workflow agent
 
-**Round 28** — 3 agents, start all at once:
+**Round 28** — 3 assignments at this level, subject to individual checks
 
 - **071** — Return CalculiX displacement, stress and reactions
   - owner: Structural solver agent
@@ -280,7 +282,7 @@
 - **080** — Build a versioned fan performance curve
   - owner: Fluid machinery agent
 
-**Round 29** — 4 agents, start all at once:
+**Round 29** — 4 assignments at this level, subject to individual checks
 
 - **073** — Establish mesh convergence for bending
   - owner: Numerical verification agent
@@ -298,7 +300,7 @@
 
 *9 assignments in this set, 9 still to do.*
 
-**Round 30** — 3 agents, start all at once:
+**Round 30** — 3 assignments at this level, subject to individual checks
 
 - **079** — Solve a gearbox mounting load case
   - owner: Structural application agent
@@ -307,24 +309,24 @@
 - **086** — Compare a bounded CFD reference to a closed form
   - owner: CFD validation agent
 
-**Round 31** — 2 agents, start all at once:
+**Round 31** — 2 assignments at this level, subject to individual checks
 
 - **083** — Inspect governed results across workspaces
   - owner: Scientific UX agent
 - **085** — Expose uncertainty and local design sensitivity
   - owner: Numerical methods agent
 
-**Round 32** — ONE agent, cannot be split:
+**Round 32** — One remaining assignment, check its status first
 
 - **087** — Replay measured or openly sourced response data
   - owner: Test and instrumentation agent
 
-**Round 33** — ONE agent, cannot be split:
+**Round 33** — One remaining assignment, check its status first
 
 - **088** — Publish reusable engineering result evidence for the AI
   - owner: AI data-contract agent
 
-**Round 34** — 2 agents, start all at once:
+**Round 34** — 2 assignments at this level, subject to individual checks
 
 - **089** — Exercise revisions, invalid jobs and replay on both machines
   - owner: Cross-domain QA agent
@@ -338,12 +340,12 @@
 
 *14 assignments in this set, 14 still to do.*
 
-**Round 35** — ONE agent, cannot be split:
+**Round 35** — One remaining assignment, check its status first
 
 - **090** — Accept the gearbox and fan reference experiments
   - owner: Independent engineering reviewer
 
-**Round 36** — 6 agents, start all at once:
+**Round 36** — 6 assignments at this level, subject to individual checks
 
 - **091** — Repair the numeric answer scorer
   - owner: AI evaluation engineer · **defects: F09**
@@ -358,7 +360,7 @@
 - **127** — Build the civil instrument-mount fixture
   - owner: Civil aerospace CAD agent
 
-**Round 37** — 7 agents, start all at once:
+**Round 37** — 7 assignments at this level, subject to individual checks
 
 - **093** — Build a blind engineering evaluation set
   - owner: Evaluation data steward
@@ -382,7 +384,7 @@
 
 *8 assignments in this set, 8 still to do.*
 
-**Round 38** — 3 agents, start all at once:
+**Round 38** — 3 assignments at this level, subject to individual checks
 
 - **095** — Retrieve evidence with source and revision filters
   - owner: Retrieval engineer
@@ -391,21 +393,21 @@
 - **114** — Calibrate a twin against a separate trace
   - owner: Digital twin validation engineer
 
-**Round 39** — 2 agents, start all at once:
+**Round 39** — 2 assignments at this level, subject to individual checks
 
 - **097** — Expose read-only engineering tools with typed results
   - owner: Tool integration engineer
 - **098** — Choose the initial inference and retrieval configuration
   - owner: Model evaluation lead
 
-**Round 40** — 2 agents, start all at once:
+**Round 40** — 2 assignments at this level, subject to individual checks
 
 - **099** — Create revision-bound edit proposals
   - owner: Project command engineer
 - **113** — Create an optional free-compute adaptation run
   - owner: ML systems engineer
 
-**Round 41** — ONE agent, cannot be split:
+**Round 41** — One remaining assignment, check its status first
 
 - **101** — Commit and undo confirmed assistant edits
   - owner: Project transaction engineer
@@ -417,7 +419,7 @@
 
 *10 assignments in this set, 10 still to do.*
 
-**Round 42** — 3 agents, start all at once:
+**Round 42** — 3 assignments at this level, subject to individual checks
 
 - **103** — Let the AI launch a real solver job
   - owner: Simulation integration engineer
@@ -426,21 +428,21 @@
 - **138** — Handoff a machine project between two engineers
   - owner: Project interchange engineer
 
-**Round 43** — 2 agents, start all at once:
+**Round 43** — 2 assignments at this level, subject to individual checks
 
 - **105** — Recover incomplete assistant actions without stale results
   - owner: Reliability engineer
 - **107** — Optimize a small gearbox design space with the real solver
   - owner: Optimization engineer
 
-**Round 44** — 2 agents, start all at once:
+**Round 44** — 2 assignments at this level, subject to individual checks
 
 - **109** — Compare Pareto alternatives under physical constraints
   - owner: Optimization engineer
 - **111** — Generate and compare candidate machines from a brief
   - owner: Engineering AI lead
 
-**Round 45** — 3 agents, start all at once:
+**Round 45** — 3 assignments at this level, subject to individual checks
 
 - **115** — Promote a tuned adapter only when it beats the baseline
   - owner: Model release engineer
@@ -456,7 +458,7 @@
 
 *8 assignments in this set, 8 still to do.*
 
-**Round 46** — 4 agents, start all at once:
+**Round 46** — 4 assignments at this level, subject to individual checks
 
 - **116** — Evaluate project-to-machine synthesis on unfamiliar briefs
   - owner: Independent AI reviewer · **defects: F09**
@@ -467,7 +469,7 @@
 - **139** — Measure interactive performance on a large project
   - owner: Performance engineer
 
-**Round 47** — 3 agents, start all at once:
+**Round 47** — 3 assignments at this level, subject to individual checks
 
 - **119** — Rebuild two AI-generated alternatives from independent evidence
   - owner: Engineering acceptance reviewer
@@ -476,7 +478,7 @@
 - **142** — Run a supervised first-use workshop
   - owner: Product QA and engineering pilot
 
-**Round 48** — ONE agent, cannot be split:
+**Round 48** — One remaining assignment, check its status first
 
 - **120** — Accept the requirement-to-verified-design workflow
   - owner: Release integrator and independent domain reviewer
@@ -488,14 +490,14 @@
 
 *10 assignments in this set, 10 still to do.*
 
-**Round 49** — 2 agents, start all at once:
+**Round 49** — 2 assignments at this level, subject to individual checks
 
 - **121** — Build an editable suspension corner
   - owner: Vehicle mechanisms agent
 - **122** — Lock reference measurements before tuning
   - owner: Validation data steward
 
-**Round 50** — 4 agents, start all at once:
+**Round 50** — 4 assignments at this level, subject to individual checks
 
 - **123** — Measure suspension motion against a second solver
   - owner: Kinematics reviewer
@@ -506,7 +508,7 @@
 - **143** — Freeze the release notices and provenance manifest
   - owner: Distribution engineer
 
-**Round 51** — 4 agents, start all at once:
+**Round 51** — 4 assignments at this level, subject to individual checks
 
 - **125** — Expose a suspension load-transfer experiment
   - owner: Vehicle dynamics agent
@@ -524,33 +526,33 @@
 
 *8 assignments in this set, 8 still to do.*
 
-**Round 52** — 2 agents, start all at once:
+**Round 52** — 2 assignments at this level, subject to individual checks
 
 - **132** — Compare suspension and duct design alternatives
   - owner: Vehicle dynamics engineer
 - **133** — Correlate bracket modes with a physical reference
   - owner: Structural validation engineer
 
-**Round 53** — 2 agents, start all at once:
+**Round 53** — 2 assignments at this level, subject to individual checks
 
 - **140** — Score the AI on sealed cross-domain requests
   - owner: Independent AI evaluator
 - **144** — Replay domain evidence on the packaged application
   - owner: Independent engineering reviewer
 
-**Round 54** — 2 agents, start all at once:
+**Round 54** — 2 assignments at this level, subject to individual checks
 
 - **145** — Close the mistakes register on the candidate
   - owner: Quality lead · **defects: F01, F02, F03, F04, F05, F06, F07, F08, F09, F10**
 - **148** — Publish reproducible examples and the engineering coverage matrix
   - owner: Documentation engineer
 
-**Round 55** — ONE agent, cannot be split:
+**Round 55** — One remaining assignment, check its status first
 
 - **147** — Run the unannounced machine design challenge
   - owner: Independent product acceptance lead
 
-**Round 56** — ONE agent, cannot be split:
+**Round 56** — One remaining assignment, check its status first
 
 - **149** — Freeze and independently reproduce the release candidate
   - owner: Integration and release lead
@@ -562,8 +564,7 @@
 
 *1 assignments in this set, 1 still to do.*
 
-**Round 57** — ONE agent, cannot be split:
+**Round 57** — One remaining assignment, check its status first
 
 - **150** — Decide release and hand over the engineering workbench
   - owner: Release owner and independent engineering reviewer
-

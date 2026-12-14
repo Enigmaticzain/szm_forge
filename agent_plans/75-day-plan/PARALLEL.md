@@ -1,0 +1,59 @@
+# Give 24 agents separate jobs
+
+**First priority** · Give P01 to the current architecture owner, P05 to the existing viewport owner, P11 to the feature-history specialist and P16 to an independent CAD reviewer. Fill the remaining jobs with distinct people or agents. If a job is already in progress, keep its owner. Evidence jobs can proceed at the same time. The 150-assignment schedule remains the only software acceptance record.
+
+[Integration findings with exact revisions](INTEGRATION_REVIEW.md) · [Assignment board](ASSIGNMENT_BOARD.md) · [150 briefs](assignments/) · [17 sets](WORK_SETS.md)
+
+## Copy into one agent tab
+
+Replace both P01 entries with **one** row ID. The prompt builder reads the local plan and checks the recorded decisions. A handoff is specific to this snapshot. Refresh the board if the source decision changes.
+
+```text
+Work only on P01 from Enigmaticzain/szm_forge, branch docs/parallel-review-2026-12-14, agent_plans/75-day-plan/PARALLEL.md. Read the common rules and the row for your ID. Check the source heads against INTEGRATION_REVIEW.md. Use python3 -B agent_plans/75-day-plan/parallel.py --brief P01 in that coordination checkout to get the full brief. If you only have GitHub read access, follow the same row and rules and return the runnable fixture with unexecuted checks marked. Preserve other agents' changes. Return your own evidence to me.
+```
+
+In the offline kit, open index.html and expand **Parallel review jobs** for a copy button per agent. For a terminal batch, run `python3 -B agent_plans/75-day-plan/parallel.py --all` once. Copy each complete block into one tab. Keep one assignment register outside the shared checkout with columns `job / agent / input SHA / started / last checkpoint / result / reviewer`. The script never launches an agent, reserves a job or edits shared progress.
+
+## Common rules for every job
+
+1. Use the current plan and [integration review](INTEGRATION_REVIEW.md) in the coordination checkout. Verify product `86967f4b900bfefca1635a841a4810d6dd13e23f` and your pinned review head with Git. Fetch only the required references into an isolated clone. Compare against [the recorded decisions](https://github.com/Enigmaticzain/szm_forge/tree/62c65fc68bfc74d971c2d8df0ee62d724863c758/agent_plans/75-day-plan). If a relevant head or decision has advanced, return the delta and request a refreshed job before attributing results to it.
+2. Read AGENTS.md, the scoped brief, its prerequisite evidence and cited defects in the current plan. Check `dispatch.py --card NNN` there for a numeric parent. These jobs authorize isolated proof, test fixtures and proposed diffs. Keep any proposed edits in a disposable copy. Only the existing owners may advance their assigned branches under their original authority. No new assignment implementation, writes to shared checkouts, status edits, releases, paid services, model downloads or other agents' pushes.
+3. Return one small evidence package named for your ID. Include the requested file, local reproduction command, tool versions, exact input SHA, exit codes, expected and observed values with units, a passing control and a deliberately failing case. Include the minimal input and a rerunnable check or a precise path-by-path diff. Cite reused sources and licenses. Never count a stub, skipped check or unavailable dependency as a pass. Limit concurrent builds to two per host.
+4. Checkpoint after the first reproduction and again before any long test. If blocked, return the first failing command, partial artifact, changed paths and smallest next action. Finish with PASS, RETURN or BLOCKED for your narrow check. Only an independent reviewer can recommend acceptance of a parent assignment. The owner alone records it.
+
+## Jobs
+
+The review column identifies the source being examined. Use #48 as the product control throughout. Test changes to #49 or #50 against the combined product before recommending integration. Preparatory fixtures for later work never count as acceptance.
+
+| Job | Parent | Review | Return file | Work and acceptance evidence |
+| --- | --- | --- | --- | --- |
+| P01 | Tools | #50 | routing.diff | Existing architecture owner. Keep roadmap batches and numeric assignments addressable in scripts/forge_dev.py. Exercise the four task tests in the integration review with and without dispatch.py. Verify 00B, 016, missing registry and blocked 015. Include the smallest diff and a coexistence regression. |
+| P02 | Tools | #50 | workflows.md | Compare .github/workflows/full-build-release.yml at #48 and the combined tree. Verify checkout depth, optional merge branch and build identity for a plain run and a two-input run. Trace the tag-only publication condition statically. No workflow dispatch or tag. |
+| P03 | Tools | #50 | handoff.py | Exercise scripts/agent_handoff.py in throwaway clean and dirty worktrees. Assert base, target, changed paths with spaces and unresolved checks are reported. Test an absent upstream. Return a reproducible harness and discrepancies. |
+| P04 | Tools | #50 | navigation.md | Follow README, AGENTS.md, CONTRIBUTING.md and agent workflow links in a temporary combined tree. Map the paths for a new 00B agent and an 016 reviewer. Identify any route that loses the approved product or directs work to old main. Propose exact link or wording edits. |
+| P05 | 007 | #49 | selection.diff | Existing viewport owner. Reproduce Chromium project-file.spec.ts line 36. Scope the editable target to its part list. Retain measurements and assert the selected ID, material and fresh-browser reopen. Include the failing and passing Playwright traces with no positional shortcut. |
+| P06 | 007 | #49 | picking.spec.ts | Write a browser fixture for ray picking the 100 mm manual block and 10 mm import at two zooms, equal depth, with unclipped bounds. Record camera type, depth, pixels, calibration and selected IDs. Explain whether the reported 10.62 is projection, clipping or scale. |
+| P07 | 007 | #49 | placement.test.ts | Drive +50 mm and −25 mm inspector edits on an m-tagged part. Inspect saved and reopened coordinates, occurrence revisions, undo and an untouched sibling. Expect net +0.025 m. Repeat on a manual mm-tagged control. |
+| P08 | 007 | #49 | export.py | Read artifacts/assignment-007/scene.usda using OpenUSD. Derive world widths independently of authored extent metadata and test both stage scales from 003. Expect 0.100 and 0.010 m. A metre-label corruption must fail. |
+| P09 | 007 | #49 | boolean.test.ts | Construct known mm/m operands and a legacy pair with one missing tag. Verify a valid cut in physical units and an explicit refusal with byte-identical sources for the legacy case. Include persistence after failure. |
+| P10 | 007 | #49 | conflicts.md | Compare all seven conflict paths in the integration review. Map 005 IDs, 008 migration behavior, 003 export scale and #48 sketch closure checks to their owning functions. Identify duplicate constants, necessary imports and retained tests. Return the resolution sequence for the existing author. |
+| P11 | 015 | #37 | adapter.md | Map the submitted PlateSpec and PlateHistory operations to #48 ExtrusionSpec, sketch_ref, feature_id and revision. Specify field names, units, invalidation and unresolved semantics with one example payload pair. Give the owner an adapter design without changing either model. |
+| P12 | 015 | #37 | source_fixture.py | Inspect cad_service/plate.py and tests/test_cad_plate_hole.py in #37. Capture the original centered-hole input, output, feature IDs and suppression history. Replay once with a missing supporting datum and capture the actual diagnostic. |
+| P13 | 015 | #48 | hole_oracle.py | Build a standard-library reference for Ø9 mm through a 100 × 60 × 6 mm plate. Repeat at 120 × 60 × 8 mm, recompute center in the chosen frame, subtract πr²t, then suppress. Include an off-center control that has correct volume but must fail the position check. |
+| P14 | 015 | #48 | revision_cases.json | Derive a two-session feature edit sequence from tests/test_cad_document_persistence.py and tests/test_plate_extrusion.py. Include stale expected_revision, datum deletion, invalid cut and reopen. Specify which stable IDs, bytes and derived-result states may change after each step. |
+| P15 | 015 | #37 | ui_flow.spec.ts | Use the submitted PlateFeatures and the receiver CadWorkbench paths to design a browser check for diameter, reselection, suppression and undo. Record selectors and exact missing receiver actions. Keep the proposed fixture separate from production components. |
+| P16 | 016 | #51 | independent_f15.py | A reviewer other than the fix author must author a fresh triangle fixture and compute its closed volume analytically before reading check_f15.py. Compare #48 and #51 exact and mesh paths for open, closed, translated and multi-item profiles. Require 422 and no solid measures for open inputs. |
+| P17 | 016 | #51 | persistence.py | Seed a legacy open document in a temporary store. Snapshot every saved JSON file, attempt measurement and reopen through a new store. Prove byte identity, no derived cache stamp, a named 422 and preservation of a separate valid document. |
+| P18 | 016 | #51 | mass_oracle.py | Derive SI mass, area, centroid and central inertia independently for 100 × 60 × 6 mm at 7,850 kg/m³. Translate and rotate it. Compare both backends against 0.2826 kg and the rotated tensor. Include zero or unavailable density behavior. |
+| P19 | 016 | #51 | route_matrix.py | Exercise the shared solid builders through STL, STEP and geometry-validated save with open and closed profiles. Confirm no invalid solid is exported. Distinguish a mesh-only 501 from a profile rejection. Verify intentionally stored drawings can still be read. |
+| P20 | 016 | #51 | precision.py | Compare a solid and a Ø9 mm drilled fixture via the 002 metrology pack. Compare analytic volume with exact and mesh tolerances separately. Introduce a unit-label error and confirm independent readers reject it. State any missing reader. |
+| P21 | 018 | #48 | bounds.py | Prepare a world-space reference using the eight corners, independently of scripts/verify_assembly_bounds_018.py. Check x = −5…105 mm for two cubes, insertion reversal and the 90° rotated 20 × 10 × 5 mm block. Hold final review for 007. |
+| P22 | 019 | #48 | bom.py | Prepare a decimal-arithmetic BOM control with two 10 mm cubes at 1,000 and 9,000 kg/m³. Require 0.010 kg in either order, 1,000 tiny occurrences summed before rounding, and explicit unknown material. Hold final review for 016. |
+| P23 | 020 | #48 | joint_cases.json | Prepare mating cases from accepted 008 and 017 only. Include aligned 6 mm plates, a wrong-hand nut, inverted mate direction and a missing occurrence ID. Give expected pass or refusal and exact state to preserve. No joint implementation or acceptance. |
+| P24 | 023 | #48 | exchange.py | Prepare an independent STEP reader check from the 002 cube and plate fixtures. Compute units, width, thickness and hole diameter from geometry. Include malformed STEP and a length-unit corruption. List required editable source checks once 015 and 016 clear. |
+
+## Reassemble the results
+
+- P01–P04 go to the architecture owner. Review the combined tree before promotion. P05–P10 go to one viewport owner, who must preserve the approved product's regressions. P11–P15 go to one adapter owner after the status decision.
+- P16–P20 go to an independent 016 reviewer. Return any failing inputs to the same ID. Recheck the product after combining fixes. P21–P24 are reusable acceptance inputs and should be held for the relevant dependency decisions.
+- Do not wait for a whole set when a dependency clears. Rerun the numeric dispatcher after each decision. Keep shared-file changes serial and evidence work parallel. If a source has moved, update the review input and rerun affected evidence before counting the result.

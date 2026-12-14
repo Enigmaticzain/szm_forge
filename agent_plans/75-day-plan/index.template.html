@@ -91,6 +91,12 @@
         margin: 0.8rem 0;
         border-radius: 0.28rem;
       }
+      .review-job {
+        padding: 12px 0;
+        border-top: 1px solid currentColor;
+        overflow-wrap: anywhere;
+      }
+      .review-job .actions { margin-top: 0; align-items: center; }
       details.info > summary {
         padding: 0.7rem 1rem;
         font-weight: 650;
@@ -487,6 +493,16 @@
         <p>@@ACTION@@</p>
         <p>Check the latest schedule in Git before assigning a card. This ZIP is a snapshot.</p>
       </section>
+      <details class="info" id="parallel-review">
+        <summary>Parallel review jobs · one brief per agent</summary>
+        <div class="notes">
+          <p>Use one job ID per agent. Keep the existing owners of PRs 49 and 50.
+            Check current GitHub heads before using this snapshot. A review job does not open a numbered assignment.</p>
+          <p><a href="PARALLEL.md">Job list</a> · <a href="INTEGRATION_REVIEW.md">Integration findings</a>
+            · <a href="ASSIGNMENT_BOARD.md">Assignment board</a></p>
+          @@REVIEW_JOBS@@
+        </div>
+      </details>
       <details class="info" id="repair" @@HIDE_RECOVERY@@>
         <summary>1 · Repair the sketch API — one builder</summary>
         <div class="notes">@@REPAIR@@</div>
@@ -620,7 +636,7 @@
         jump();
         let msgTimer;
         function copied(id) {
-          get("message").textContent = id === "repair" ? "Repair prompt copied" : id === "review" ? "Review prompt copied" : "Assignment " + id + " copied";
+          get("message").textContent = id === "repair" ? "Repair prompt copied" : id === "review" ? "Review prompt copied" : id.startsWith("P") ? "Review job " + id + " copied" : "Assignment " + id + " copied";
           clearTimeout(msgTimer);
           msgTimer = setTimeout(() => {
             get("message").textContent = "";

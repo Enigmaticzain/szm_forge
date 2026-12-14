@@ -8,9 +8,14 @@ from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile
 
 from dispatch import disposition, read_plan
+from parallel import brief, review_jobs
 
 ROOT = Path(__file__).resolve().parent
 PATCH = "baselines/SZM-Forge-reviewed-CAD.mbox"
+REVIEW_FILES = (
+    "ASSIGNMENT_BOARD.md", "INTEGRATION_REVIEW.md", "PARALLEL.md", "WORK_SETS.md",
+    "DISPATCH_TEXT.md", "SESSION_REPORT_2026-12-14.md", "GLOSSARY.md", "parallel.py", "check_f15.py",
+)
 GUIDES = ("README", "MISTAKES", "SOURCES")
 WAVES = ("Bolted plate", "Gearbox", "Solvers and fan", "Engineering AI", "Advanced engineering and release")
 REPO = "https://github.com/Enigmaticzain/szm_forge/blob/main/agent_plans/"
@@ -28,7 +33,7 @@ def inline(text):
         href = link or url
         if href == "assignments/":
             return f'<a href="#assignments">{caption}</a>'
-        if href.startswith(("https://", "http://", "assignments/", "baselines/", "#p-")) or href in {
+        if href in REVIEW_FILES or href.startswith(("https://", "http://", "assignments/", "baselines/", "#p-")) or href in {
             "MISTAKES.md", "SOURCES.md", "schedule.csv", "REPAIR.md", "REVIEW.md", "release.json", "check_sketch.py"
         }:
             return f'<a href="{href}">{caption or url}</a>'
@@ -89,11 +94,33 @@ def card(row, markdown, state, pending):
     </details>"""
 
 
+def review_panel(archive, cards, release):
+    """Allow offline reading after a plan change, but withhold stale job prompts."""
+    try:
+        jobs, rules = review_jobs(cards, release)
+    except (OSError, ValueError) as error:
+        return f'<p>Review prompts withheld. {escape(str(error))}</p>'
+    blocks = []
+    for key, item in jobs.items():
+        parent, pr, path, task = item
+        prompt = brief(key, item, cards, release, rules)
+        archive.writestr(f"review-jobs/{key}.txt", prompt + "\n")
+        blocks.append(
+            f'<section class="review-job"><div class="actions">'
+            f'<button type="button" class="copy" data-id="{key}">Copy {key}</button>'
+            f'<strong>{parent} · {pr}</strong><a href="review-jobs/{key}.txt">{escape(path)} brief</a>'
+            f'</div><p>{escape(task)}</p><textarea hidden id="md-{key}">{escape(prompt)}</textarea></section>'
+        )
+    return "".join(blocks)
+
+
 def build(archive):
     cards_by_id, release = read_plan()
     rows = list(cards_by_id.values())
     states = {n: disposition(row, cards_by_id, release) for n, row in cards_by_id.items()}
-    for extra in ("dispatch.py", "release.json", "REPAIR.md", "REVIEW.md", "check_sketch.py"):
+    for evidence in sorted((ROOT / "evidence").glob("*.md")):
+        archive.write(evidence, evidence.relative_to(ROOT))
+    for extra in REVIEW_FILES + ("dispatch.py", "release.json", "REPAIR.md", "REVIEW.md", "check_sketch.py"):
         archive.write(ROOT / extra, extra)
     if release["approved_base"]:
         decision = "Owner-approved revision " + release["approved_base"]
@@ -136,6 +163,7 @@ def build(archive):
         days.append(f'<section class="day">{heading}{"".join(cards)}</section>')
 
     values = {
+        "REVIEW_JOBS": review_panel(archive, cards_by_id, release),
         "HIDE_RECOVERY": "hidden" if release["approved_base"] else "",
         "DECISION": escape(decision), "ACTION": escape(action), "OVERVIEW": escape(overview),
         "STATE_OPTIONS": options_by_state,

@@ -4,32 +4,15 @@
 
 ## Start here
 
-**The hold is lifted within a stated scope.** On 14 December 2026 the release
-owner approved `86967f4b900bfefca1635a841a4810d6dd13e23f` (tree
-`a47ff477d175814a097c3e418a10571e999038ce`) as the common receiving revision
-and accepted assignments 001 through 005, 006, 008 through 014 and 017 on
-independent evidence. See [the assignment board](ASSIGNMENT_BOARD.md) for what
-is free to hand out now.
+**14 December 2026** · The [recorded decision](release.json) approves `86967f4b900bfefca1635a841a4810d6dd13e23f` for the tested Linux scope. The [assignment board](ASSIGNMENT_BOARD.md) has 14 accepted, three under review, three blocked and 130 waiting. No new numbered implementation is ready.
 
-1. Branch every assignment from the approved base. Do not start from `main`, an older
-   kit ZIP or a branch label, and do not replay the original assignment branches
-   or the divergent PR #46 head.
-2. Check an assignment with `python3 agent_plans/75-day-plan/dispatch.py --card NNN`
-   before assigning it. An assignment whose prerequisites are not `Accepted` will be
-   refused by `--prompt`, so an agent that skips this step wastes its session.
-3. Return a failed review to the same ID with the failing input, command,
-   expected units, actual value and smallest next fix. Never open a replacement
-   assignment number.
-4. Keep `schedule.csv`, `release.json` and `MISTAKES.md` under the release
-   owner only. Agents return evidence; they do not edit the schedule or mark
-   themselves Accepted.
+Start with the [24 independent jobs](PARALLEL.md) and the [integration review](INTEGRATION_REVIEW.md). Give one ID to each agent. Check the plan from this coordination checkout. Use the approved product for implementation and the specified PR heads for independent review. The product's embedded schedule predates the owner decision. The [original session report](SESSION_REPORT_2026-12-14.md) documents the prior snapshot.
 
-Two limits carried forward, both recorded in the board: 004 was verified with a
-no-op `libGL.so.1` linkage stub on a host without `libgl1`, and the 001
-hardware, device, dataset and engineering-review reservations are still
-unrecorded. No physical or measured-data capability is claimed.
+1. Run `python3 -B agent_plans/75-day-plan/dispatch.py --card NNN` here before assigning work. A new implementation requires a checked `--prompt NNN` and an available write scope. Read the listed prerequisite evidence and relevant defects first.
+2. Never overlay the divergent PR #46 head or launch a second implementation for an existing submission. Return failures with the original ID, failing input, command, expected and observed values and next test.
+3. The release owner alone updates `schedule.csv`, `release.json` and `MISTAKES.md`. The real system OpenGL library recheck for 004 passed. Reference hardware, AR and VR access, datasets and engineering review still need confirmation before physical claims.
 
-[Browse the 150 briefs](assignments/) · [Track all 75 days](schedule.csv) · **[Assign assignments to agents](ASSIGNMENT_BOARD.md)** · **[Work set by set](WORK_SETS.md)** · **[Copy-ready dispatch text](DISPATCH_TEXT.md) · **[Plain-English glossary](GLOSSARY.md)**** · [Review F01–F14](MISTAKES.md) · [Choose sources](SOURCES.md)
+[Browse the 150 briefs](assignments/) · [75-day schedule](schedule.csv) · [17 sets](WORK_SETS.md) · [Round index](DISPATCH_TEXT.md) · [Glossary](GLOSSARY.md) · [F01–F15](MISTAKES.md) · [Sources](SOURCES.md)
 
 The assignment numbers belong to this schedule. Follow the [project roadmap](../roadmap_2026-12-07/plan.md) for the technical specifications and [ownership rules](../roadmap_2026-12-07/EXECUTION.md) for shared files.
 

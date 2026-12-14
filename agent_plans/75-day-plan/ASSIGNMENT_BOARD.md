@@ -1,116 +1,41 @@
-# Assigning the 150 assignments to many agents
+# SZM Forge · December 14 handoff
 
-**Updated 14 December 2026.** Read this before sending anyone a link. The
-per-assignment brief is not the only thing an agent needs; it also needs the approved
-base, which assignments are free, and who writes which file.
+**14 accepted · 3 in review · 3 blocked · 130 waiting · 0 ready for new implementation**
 
-> **Looking for the set-by-set order?** See [WORK_SETS.md](WORK_SETS.md) — all
-> 150 assignments grouped into 17 sets and 57 verified parallel rounds.
+Use the [24 parallel jobs](PARALLEL.md) for current work and the [integration findings](INTEGRATION_REVIEW.md) when reviewing returns. The [17 sets](WORK_SETS.md) describe dependencies across all 150 assignments. A date, a round and a clean Git merge each tell you something different. Only a successful `dispatch.py --prompt NNN` on the current plan permits a new numbered implementation.
 
-## The one rule that decides everything
+## Which checkout to use
 
-`dispatch.py` will refuse an assignment whose prerequisites are not `Accepted`:
-
-```bash
-python3 agent_plans/75-day-plan/dispatch.py --card 015     # shows state
-python3 agent_plans/75-day-plan/dispatch.py --prompt 015   # refuses until ready
-```
-
-So **do not hand out an assignment by number and expect it to start**. Check it first,
-or the agent will spend its session reproducing the same refusal. Assignments unlock
-in dependency order, not by date.
-
-## What every agent gets
-
-Send exactly this, with the number filled in:
-
-1. **Approved base** — `86967f4b900bfefca1635a841a4810d6dd13e23f`, tree
-   `a47ff477d175814a097c3e418a10571e999038ce`. Every assignment must branch from
-   this, not from `main` and not from an older kit ZIP.
-2. **Its brief** — `agent_plans/75-day-plan/assignments/NNN-*.md` at that commit.
-3. **Its prerequisite evidence** — the accepted rows and `Head SHA` for its
-   listed inputs, plus the reviews in `agent_plans/75-day-plan/evidence/`.
-4. **Its defects** — anything named in the assignment's `Defect IDs`, read from
-   `MISTAKES.md` at F-number.
-5. **The return format** — base and head SHA, changed paths, exact commands with
-   exit codes, expected versus observed with units, one passing and one failing
-   case, and remaining limits.
-
-Do not send a copy of a brief from an older ZIP. A saved copy never authorizes
-a start.
-
-## Status right now
-
-```text
-Approved base: 86967f4b900bfefca1635a841a4810d6dd13e23f
-14 Accepted · 3 In review · 3 Blocked · 130 Waiting
-```
-
-Accepted: **001, 002, 003, 004, 005, 006, 008, 009, 010, 011, 012, 013, 014, 017**.
-
-## Assignable today — three assignments
-
-All their prerequisites are accepted. Each is gated only by its own work.
-
-| Assignment | Title | Why it is free | Note |
-| --- | --- | --- | --- |
-| **015** | Drill a datum-referenced clearance hole | 013 and 014 accepted | Strongest next pick — realistic scope, both plate inputs landed |
-| **016** | Verify mass properties and units against analytic shapes | 012 and 014 accepted | **Carries open defect F15** — the agent must close it |
-| **007** | Normalize mixed-unit viewport operations | 003 and 005 accepted | Currently `Blocked`; PR #25 is blocker documentation only, so a real implementation is still owed. Owner should move it to `Returned` before dispatch |
-
-Recommended first wave: send **015** to your most careful CAD agent, **016** to
-the one who will find the F15 bug, and **007** only after you move it to
-`Returned`.
-
-## What those three unlock
-
-| After | Assignments that open |
-| --- | --- |
-| 015 accepted | 020 still needs 017 and 018; 021 needs 015, 017, 020 |
-| 016 accepted with F15 closed | **019** (needs 012, 016) |
-| 007 accepted | **018** (needs 007, 010) |
-
-Then 018 → 020 becomes reachable, which is the first two-plate bolted joint and
-the real acceptance test for the plate chain.
-
-## What stays closed, and why
-
-| Assignment | Needs | Reason |
+| Purpose | Revision | Why |
 | --- | --- | --- |
-| 018 | 007, 010 | 007 has no implementation yet |
-| 019 | 012, 016 | waiting on 016 |
-| 020 | 015, 017, 018 | 015 and 018 not accepted |
-| 021+ | chain above | downstream of 020 |
+| Read decisions and run dispatch | The current coordination checkout containing this page. [Source record](https://github.com/Enigmaticzain/szm_forge/tree/62c65fc68bfc74d971c2d8df0ee62d724863c758/agent_plans/75-day-plan) | The source record lives on an older product line. This checkout carries its release decision, schedule, mistakes and evidence unchanged on top of #48. |
+| Reproduce the product and branch for approved changes | [86967f4b900bfefca1635a841a4810d6dd13e23f](https://github.com/Enigmaticzain/szm_forge/pull/48) | The approved Linux product tree is `a47ff477d175814a097c3e418a10571e999038ce`. Its embedded plan predates the decision and still prints HOLD. |
+| Review #37, #49, #50 or #51 | Exact review heads in [the findings](INTEGRATION_REVIEW.md) | Each is evidence for specific work. Only the release owner can promote a combined build. |
 
-## Writing rules that avoid collisions
+If the product checkout shows HOLD, keep it intact. Check the decision in the coordination checkout. Do not change any status to make a command pass. A stale ZIP, the tip of main or a draft PR is insufficient to start a new implementation.
 
-- One writer per shared file. `schedule.csv`, `release.json` and `MISTAKES.md`
-  are **release-owner only** — agents return evidence, they never edit these.
-- Agents work in isolated branches off the approved base. Share evidence, never
-  a live worktree.
-- An assignment's `status` stays `In review` until an independent reviewer adds
-  evidence. An agent may not mark itself `Accepted`.
-- If a review fails, the assignment returns with the failing input, the command, the
-  expected unit and value, the actual value, and the smallest next fix. Same ID,
-  never a new one.
-
-## Rebuild the kit after decisions
-
-```bash
-python3 agent_plans/75-day-plan/build_kit.py     # refresh the offline ZIP
+```sh
+# From the coordination checkout with Git history available
+python3 -B agent_plans/75-day-plan/dispatch.py
+python3 -B agent_plans/75-day-plan/dispatch.py --card 016
+python3 -B agent_plans/75-day-plan/parallel.py
+python3 -B agent_plans/75-day-plan/parallel.py --brief P01
 ```
 
-Old kits stay as historical snapshots. Do not redistribute a stale one.
+## Decisions for the next integration
 
-## Honest limits on the current acceptance
+| Existing assignment | Current evidence | Action and downstream effect |
+| --- | --- | --- |
+| 007 · Blocked | [#49](https://github.com/Enigmaticzain/szm_forge/pull/49) supersedes the old #25 blocker note. Seven paths conflict and two checks fail. | Keep one owner for #49. Repair the browser test and adapt to the 005 contract and 003 export code. Independently check projection, picking, movement and saved coordinates. Acceptance permits review of 018. |
+| 015 · Blocked | 013 and 014 passed. [#37](https://github.com/Enigmaticzain/szm_forge/pull/37) uses a different feature contract. | Prepare and check independent fixtures. Obtain a single adapter owner before editing shared files. Preserve feature IDs and document revisions across resize, suppression, missing datums and reopen. |
+| 016 · In review | [#51](https://github.com/Enigmaticzain/szm_forge/pull/51) proposes a repair for F15. The receiver suite is `tests/test_cad_mass_properties.py`. The recorded `tests/test_mass_properties_016.py` path is stale. | Assign an independent reviewer. Repeat both backends including malformed profiles, stored data, transformed inertia and density. Acceptance permits review of 019. |
+| 018 and 019 · In review | 018 needs 007. 019 needs 016. | Prepare independent controls now. Rerun the existing submissions on the accepted combined code before either decision. |
+| 020 · Blocked | 008 and 017 accepted. 015 and 018 missing. | Keep #39 separate. Prove configure, link, alignment, mating, undo and reopen before accepting the joint. |
+| 023 · Waiting | 004 and 014 accepted. 015 and 016 missing. | Check eligibility as soon as both clear. 020 is not a prerequisite. |
 
-These are recorded so no agent assumes more than was proven:
+## Owner and reviewer responsibilities
 
-- **004** was verified with a no-op `libGL.so.1` linkage stub because the review
-  host lacks `libgl1`. Headless B-Rep and STEP never call GL and two unrelated
-  readers reproduced the geometry, but it should be re-run on a host with the
-  real library before any release claim.
-- **001** step 4 hardware, device, dataset and engineering-review reservations
-  are still unrecorded. No physical or measured-data capability is claimed.
-- **015, 020** and everything downstream have never been exercised as assemblies.
-  The plate numbers prove parts and fixtures, not a bolted joint.
+- The original owner controls `schedule.csv`, `release.json` and `MISTAKES.md`. Only that owner records status changes, evidence or a new product SHA. A review package never increments the 150-assignment count.
+- The integrator checks current branches for competing work, grants one writer per path and replays evidence on the combined revision. Resolve the shared `cad_service/main.py` boundary between 015 and 016 before scheduling writes. Keep PR #50 tooling and the #49 viewport changes with their existing authors.
+- After each recorded decision, rerun the dispatcher. A returned assignment keeps its ID. Pass on failing input, exact command and exit, expected and actual values with tolerance, and smallest next fix. Resume from a checkpoint if an agent stops.
+- Approved scope covers tested Linux software. Hardware, measured-data permissions, device access and engineering review still need independent evidence. No physical qualification, full assembly signoff or release follows from this queue.
