@@ -63,6 +63,9 @@ class ForgeDevTests(unittest.TestCase):
         self.assertEqual(list(forge_dev.markdown_destinations(text)),
                          ["new ui/package.json", "../docs/file_(old).md#part"])
 
+    def test_markdown_link_parser_ignores_empty_capture_cxx_lambda(self):
+        self.assertEqual(list(forge_dev.markdown_destinations("auto callback = [](const std::any& value) {}")), [])
+
     def test_markdown_link_errors_detect_missing_and_escape(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

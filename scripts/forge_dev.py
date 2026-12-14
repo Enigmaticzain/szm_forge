@@ -17,7 +17,7 @@ from urllib.parse import quote, unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 PROFILES = ("ui", "ui-build", "e2e", "python", "native", "integration", "physics", "repo")
-MARKDOWN_LINK_START = re.compile(r"(?<!!)\[[^\]]*\]\(")
+MARKDOWN_LINK_START = re.compile(r"(?<!!)\[[^\]\n]+\]\(")
 INLINE_CODE = re.compile(r"(?<!`)`[^`]*`(?!`)")
 GITHUB_ACTION_REF = re.compile(r"^\s*(?:-\s*)?uses:\s*([^\s#]+)")
 JSON_CONFIG_ROOTS = (".agents", ".claude", ".continue", ".cursor", ".gemini", ".kiro", ".qoder", ".roo")
@@ -42,6 +42,9 @@ CANONICAL_MARKDOWN = (
     "CONTRIBUTING.md",
     "SECURITY.md",
     "docs/README.md",
+    "docs/architecture/README.md",
+    "docs/architecture/SYSTEM_OVERVIEW.md",
+    "docs/reports/CURRENT_STATUS.md",
     "docs/development/AGENT_WORKFLOW.md",
     "docs/development/AGENT_PORTABILITY.md",
     "docs/development/QUICKSTART.md",
