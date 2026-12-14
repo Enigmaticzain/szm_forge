@@ -611,6 +611,12 @@ MESH_EXPORT_CACHE = BoundedExportCache(
 # Kernel backends — everything returns a trimesh.Trimesh at the boundary
 # ---------------------------------------------------------------------------
 
+def _require_closed_profile(profile: SketchSpec) -> None:
+    # Polygon and Workplane.close() both implicitly join the first and last point.
+    if not profile.closed:
+        raise HTTPException(422, "open sketch perimeter: close the profile before extrusion")
+
+
 def _build_mesh(spec: Spec) -> trimesh.Trimesh:
     if isinstance(spec, ExtrusionSpec):
         shape = _cq_build(spec).val()
@@ -627,6 +633,7 @@ def _build_mesh(spec: Spec) -> trimesh.Trimesh:
             r_min=spec.inner_radius, r_max=spec.outer_radius, height=spec.height, sections=64
         )
     if isinstance(spec, SketchSpec):
+        _require_closed_profile(spec)
         if len(spec.points) < 3:
             raise HTTPException(status_code=422, detail="sketch needs >= 3 points")
         shell = [(p[0], p[1]) for p in spec.points]
@@ -1583,8 +1590,7 @@ def document_revision_route(document_id: str):
 
 
 def _validate_extrusion(spec: ExtrusionSpec):
-    if not spec.profile.closed:
-        raise HTTPException(422, "open sketch perimeter: close the profile before extrusion")
+    _require_closed_profile(spec.profile)
     poly = Polygon(spec.profile.points)
     if not poly.is_valid or poly.is_empty or poly.area <= 0:
         raise HTTPException(422, "sketch profile is self-intersecting or degenerate")
@@ -2048,6 +2054,7 @@ if STEP_CAPABLE:
                     .translate((0, 0, -spec.height / 2.0))
                 )
             if isinstance(spec, SketchSpec):
+                _require_closed_profile(spec)
                 wp = cq.Workplane("XY").polyline([(p[0], p[1]) for p in spec.points]).close()
                 solid = wp.extrude(spec.height)
                 for hole in spec.holes:
