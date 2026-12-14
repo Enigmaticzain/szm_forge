@@ -33,3 +33,22 @@ Cutoff: last Git modification before 2026-09-08. All ten module_* folders last c
 Root Markdown: 13 historical files (12 July 17; machine learning July 26). Eight redundant Legendary AI build/delivery/index/summary docs removed; five historical design/status docs relocated. Two newer November 12 specs/reports relocated to architecture/reports, not removed. Four July UI reports under docs/ reviewed: three detailed reports relocated; redundant summary removed. Geometry guide (Aug 25) retained because it describes active engineering service. 43 legacy technical plans retained because current crosswalk/contract references remain. Exact previous files are available at pre-cleanup SHA cafbe1346eb45384df89dac510650664a2e7056e.
 
 All relocations preserve exact original blobs. Historical links and code examples may describe their original checkout layout. No active source path, dependency, license, test or current roadmap renamed. Review remaining nested historical materials separately; age alone is not grounds for deletion.
+
+## Read-only inventory snapshot — 2026-12-14
+
+Measured against baseline commit `01ec4673050d1b47bb5f8c9ba3a04b2523cbda41` with `git ls-tree -r -l -z HEAD`; no file contents were moved or deleted.
+
+| Area | Evidence | Disposition |
+|---|---|---|
+| Whole Git tree | 184,089 entries: 184,087 blobs and 2 submodule gitlinks; 4,064,951,390 bytes of tracked blob content | Keep; use this count only as a snapshot, not an approval to compact history |
+| `codes/` | 182,426 blobs; 4,018,802,241 tracked bytes; root CMake and optional dependency lookup references remain | Keep and review licenses/upstream revisions per dependency; no broad vendor cleanup |
+| Identical blobs | 4,425 shared blob-object groups and 21,551 repeated path occurrences | Already shared by Git's object store; no claim of repository-storage savings and no duplicate-path deletion |
+| `external/glfw`, `external/imgui` | Two pinned gitlinks at `7482de6071d21db77a7236155da44c172a7f6c9e` and `a31071573b34d7b7e2e9e23857070e1f881b4ade`; both uninitialized in this checkout | Keep pins; do not initialize/download as a side effect |
+| `new ui/dist/`, `webui/dist/` | Tracked generated bundles participate in application packaging/launch; 5 and 2 AWS-access-key-shaped patterns respectively | Keep pending reproducible-build and provenance review; values were not emitted and authenticity is unknown; do not publish a credential conclusion from pattern matches |
+| `temp_offline_extract/` | 91 files; prior comparison found 45 blobs identical to active UI, 45 differing blobs, and a `ProjectStudio.tsx` not present in active UI | Review and preserve unique work; no deletion/relocation |
+| `old_versions/`, `upgrades/`, `visualization new/` | 36, 24, and 25 tracked files respectively; historical or unclear runtime/reference role | Retain until callers, assets, provenance, and restore paths are reviewed |
+| Root build/launch variants | Multiple tracked CMake/build/launch entry points with references in current guides and desktop configuration | Keep; consolidate only in a separate traced, tested PR |
+| `force_push.sh`, `push.sh` | Identical SHA-256 `93d283d443f48e7a2962c7115c339d01f33b170b514a0178599d1eac97ff1ad5`; both are disabled fail-closed helpers that exit 2 | Keep as disabled historical entry points; do not run or restore the former implementation |
+| `build2/` | Historical generated tree was removed in a prior documented cleanup; no new action in this snapshot | Do not rewrite history; preserve ignore rules and prior restore-point record |
+
+No cleanup, path migration, submodule initialization, branch deletion, force-push, or history rewrite was performed for this snapshot. See the [dated repository engineering audit](../reports/REPOSITORY_ENGINEERING_AUDIT_2026-12-14.md) and its [paginated branch/PR inventory](../reports/BRANCH_PR_INVENTORY_2026-12-14.json) for the remote reconciliation and remaining blockers.

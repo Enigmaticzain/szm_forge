@@ -1,0 +1,51 @@
+name: Feature or engineering task
+description: Propose scoped, evidence-based product work
+title: "[Task]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use a stable ID from the current 2026-12-07 roadmap. An open issue is coordination metadata, not approval to start, merge, release, or use paid/cloud resources.
+  - type: input
+    id: roadmap_id
+    attributes:
+      label: Roadmap plan and batch ID
+      description: "Example: Plan 02 / 02A. If no current batch fits, explain why a maintainer should add one."
+      placeholder: Plan NN / NNA
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: User or engineering problem
+      description: What workflow is blocked, and who is affected?
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Proposed scope and explicit non-goals
+      description: Reuse current source and authorities; avoid duplicate stores and static/mock substitutes.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria and evidence
+      description: Name real user flows, tests, engineering tolerances, provenance, and unsupported cases.
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies, owners, and write paths
+      description: Include related PRs and shared files requiring owner coordination.
+    validations:
+      required: true
+  - type: textarea
+    id: resources
+    attributes:
+      label: Resource, data, security, and license constraints
+      description: Note large downloads, external services, hardware, private data, or authorization needs. Do not include credentials.
+    validations:
+      required: false

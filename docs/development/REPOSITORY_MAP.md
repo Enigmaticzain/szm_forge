@@ -1,6 +1,6 @@
 # Repository map — active code and ownership
 
-The approved baseline is current fetched origin/main. For exact maturity, use the [current roadmap](../../agent_plans/roadmap_2026-12-07/plan.md) and [baseline evidence](../../agent_plans/roadmap_2026-12-07/BASELINE_AND_GATES.md).
+For new work, fetch and record the exact maintainer-approved base SHA; a cached `origin/main` ref is not approval to merge or release. For exact maturity, use the [current roadmap](../../agent_plans/roadmap_2026-12-07/plan.md) and [baseline evidence](../../agent_plans/roadmap_2026-12-07/BASELINE_AND_GATES.md).
 
 | Area | Start here | Owner |
 |---|---|---|

@@ -1,0 +1,29 @@
+## Task and scope
+
+- Roadmap batch / issue:
+- Owner:
+- Exact base SHA:
+- Target branch (maintainer-approved):
+- Related or dependent PRs (`Depends on #NN`):
+- Expected write paths / ownership coordination:
+- Acceptance criteria:
+
+## Implementation and evidence
+
+- User-visible or engineering workflow changed:
+- Relevant architecture, data, dependency, and license impact:
+- Known limitations / unsupported cases:
+
+| Command or CI run | Result | Evidence / limitation |
+|---|---|---|
+|  |  |  |
+
+## Review checklist
+
+- [ ] This is a scoped **draft** PR; the task, base/head SHA, target, dependencies, and next owner are explicit.
+- [ ] I inspected the exact diff and staged only intended paths; no unrelated/generated outputs, secrets, or private data are included.
+- [ ] Tests are reported as passed, failed, skipped, blocked, or not run; no result is inferred from a green mergeability state.
+- [ ] Documentation, compatibility, migration/rollback, and security implications are recorded where relevant.
+- [ ] No force-push, branch deletion, direct `main` change, or stable release was performed.
+
+A draft PR or passing check is not approval to merge or release. The release owner reviews and promotes the exact candidate.

@@ -1,0 +1,65 @@
+name: Maintainer task assignment
+description: Record an approved, bounded roadmap assignment before work begins
+title: "[Assignment]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Maintainer use. Record the approved task, owner, base, dependencies, write set, and gates. This issue does not authorize destructive cleanup, production credentials, paid/cloud work, merging to main, or a release.
+  - type: input
+    id: batch
+    attributes:
+      label: Current roadmap plan / batch ID
+      placeholder: Plan 00 / 00B
+    validations:
+      required: true
+  - type: input
+    id: owner
+    attributes:
+      label: Named owner
+      description: GitHub handle or responsible maintainer/team.
+    validations:
+      required: true
+  - type: input
+    id: base_sha
+    attributes:
+      label: Exact approved base SHA
+      description: Full 40-character commit ID; refresh and verify before creating a branch.
+      placeholder: Full commit SHA
+    validations:
+      required: true
+  - type: input
+    id: target
+    attributes:
+      label: Approved integration target
+      description: Do not assume main; record the exact target ref.
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies and related PRs
+      description: Use explicit `Depends on #NN` relationships for stacked work; list prerequisite gates.
+    validations:
+      required: true
+  - type: textarea
+    id: writeset
+    attributes:
+      label: Expected write paths and owners
+      description: Name overlapping/shared files and record coordination with their owner.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance checks and evidence
+      description: State real workflows, exact tests, expected results, limitations, and release exclusions.
+    validations:
+      required: true
+  - type: textarea
+    id: limits
+    attributes:
+      label: Resource and authorization limits
+      description: State build parallelism, data/model constraints, hardware/paid-service authorization, and safe stop conditions. Never paste secrets.
+    validations:
+      required: true

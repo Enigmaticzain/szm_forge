@@ -1,0 +1,3 @@
+# SZM Forge repository rules
+
+Follow the root [AGENTS.md](../../AGENTS.md) and [agent workflow](../../docs/development/AGENT_WORKFLOW.md). Read the current roadmap, the assigned batch, dependencies, write owners, and validation gates before editing. Preserve existing work and application behavior. Do not force-push, merge `main`, delete branches, expose credentials, or report unrun checks as passed. If optional graph tools are unavailable, use targeted source and test inspection.

@@ -2,7 +2,7 @@
 
 ## Start in this order
 
-1. Read [README.md](README.md), [current roadmap](agent_plans/roadmap_2026-12-07/plan.md), [execution and ownership](agent_plans/roadmap_2026-12-07/EXECUTION.md) and the assigned dated plan. The older numbered plans are technical references; their numbers are not interchangeable with current roadmap IDs.
+1. Read [README.md](README.md), [CONTRIBUTING.md](CONTRIBUTING.md), [current roadmap](agent_plans/roadmap_2026-12-07/plan.md), [execution and ownership](agent_plans/roadmap_2026-12-07/EXECUTION.md), the assigned dated plan, and the [agent task workflow](docs/development/AGENT_WORKFLOW.md). The older numbered plans are technical references; their numbers are not interchangeable with current roadmap IDs. A plan or task board on an unmerged branch is proposed, not an approved baseline.
 2. Run `python3 scripts/forge_dev.py doctor` (or equivalent read-only Git checks). Record HEAD, branch, dirty paths and worktrees. Fetch origin/main when authorized; use the current approved commit. Do not reset or clean an existing worktree.
 3. Scope one task to one isolated branch/worktree. Declare expected write paths, dependencies, relevant contracts and acceptance tests. Coordinate shared-file changes with the owner listed in the execution plan.
 4. Consult the [repository map](docs/development/REPOSITORY_MAP.md), applicable [architecture contract](agent_plans/roadmap_2026-12-06/ARCHITECTURE_CONTRACT.md) and [validation framework](agent_plans/roadmap_2026-12-06/VALIDATION_FRAMEWORK.md). Prefer installed and current Code Review Graph or relevant skills; otherwise use targeted source inspection. Never assume optional tool availability.

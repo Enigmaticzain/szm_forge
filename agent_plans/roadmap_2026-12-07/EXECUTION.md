@@ -2,7 +2,7 @@
 
 Arena is default implementation agent based on user-reported free access and successful prior outputs. Do not assume unlimited simultaneous sessions or provider guarantees. Reserve limited Codex/Copilot for architecture, local tooling, conflict resolution, promotion and independent review.
 
-Approved baseline: main after PR #16 (`97e8582ef59e7df5b28eca50b4ed73f0a7828182`). Fetch origin/main, inspect current refs, and record the exact task base SHA. The current dated roadmap is maintained alongside code. Do not branch from old integration or docs-only refs unless the release owner explicitly assigns recovery work. Local: inspect/preserve status and worktrees, then git worktree add -b feat/roadmap-<id>-<batch> ../forge-<id>-<batch> <approved-SHA>. In hosted Arena use separate sessions/branches with approved SHA; if it clones old main, fetch approved ref or restrict to isolated test fixtures. Never change another agent's worktree.
+Historical anchor: main after PR #16 (`97e8582ef59e7df5b28eca50b4ed73f0a7828182`) was the approved baseline on 2026-12-08; it is not a current task authorization. Fetch and inspect the current refs, then record the exact maintainer-approved task base SHA. For stacked work, use the explicitly approved dependency head. Do not branch from old integration or docs-only refs unless the release owner explicitly assigns recovery work. Local: inspect/preserve status and worktrees, then git worktree add -b feat/roadmap-<id>-<batch> ../forge-<id>-<batch> <approved-SHA>. In hosted Arena use separate sessions/branches with approved SHA; if it clones old main, fetch approved ref or restrict to isolated test fixtures. Never change another agent's worktree.
 
 ## Wave A — independent batches can start in parallel
 
@@ -34,6 +34,12 @@ After G0/G1, 01B adapters, 02B feature tree, 03B constraints and 04B meshing/res
 ## Ownership and review
 
 00 owns root CMake/workflows/.gitignore/.gitmodules and shared route registration in ai_service/main.py, external_engine_bridge.py and FastAPIBridge.cpp; domain agents submit scoped patches/tests. 01 owns ProjectContext/persistence/shared command/query/units/frame/shell decisions. 02 CAD; 03 assembly; 04 solvers; 05 domains; 06 AI; 07 manufacturing; 08 telemetry/assets/robotics; 09 workshop/platform; 10 acceptance; 11 compute/registry. Shared UI entrypoint via 01/00. Claim batch with base SHA, write paths/dependencies, tests and report. Push draft PR against approved integration base. Release owner resolves overlaps and verifies. Keep originals until equivalence/backup reviewed.
+
+## Task registry and coordination
+
+The stable plan/batch IDs are defined in `plan.md` and the individual plan files. `scripts/forge_dev.py tasks` reads these IDs without inventing owners or readiness. This is the canonical scope registry, not a second live assignment board. Record active assignment and ownership in the approved GitHub issue/PR: named owner, exact base SHA, approved target, dependencies (`Depends on #NN` for stacks), write paths, acceptance checks, resource limits, and next handoff. An open issue, date, green check, or clean `mergeable_state` alone is not authorization or proof of readiness.
+
+Before editing, inspect all active PRs and their base/head SHAs, confirm write ownership, and coordinate overlapping paths with the listed owner. Use one isolated branch/worktree per task; preserve an existing branch and worktree. Update the issue/PR when blocked or handing off. Never auto-merge, close, reassign, or delete another owner's work. `scripts/forge_dev.py inventory --github --compare` is a read-only snapshot and must not be treated as a cleanup or promotion command.
 
 ## Copy-ready assignment prompt
 

@@ -1,30 +1,85 @@
 name: Developer tooling checks
+
 on:
   push:
     paths:
       - 'scripts/forge_dev.py'
       - 'scripts/test_forge_dev.py'
+      - 'scripts/agent_handoff.py'
       - 'scripts/run_ci_checks.sh'
-      - '.github/workflows/developer-tooling.yml'
+      - 'AGENTS.md'
+      - 'CLAUDE.md'
+      - 'GEMINI.md'
+      - 'CONTRIBUTING.md'
+      - 'SECURITY.md'
+      - 'docs/development/**'
+      - 'agent_plans/roadmap_2026-12-07/**'
+      - '.github/**'
+      - '.agents/**'
+      - '.claude/**'
+      - '.continue/**'
+      - '.cursor/**'
+      - '.gemini/**'
+      - '.kiro/**'
+      - '.qoder/**'
+      - '.roo/**'
+      - '.cursorrules'
+      - '.windsurfrules'
+      - '.mcp.json'
+      - '.opencode.json'
+      - 'opencode.json'
   pull_request:
     paths:
       - 'scripts/forge_dev.py'
       - 'scripts/test_forge_dev.py'
+      - 'scripts/agent_handoff.py'
       - 'scripts/run_ci_checks.sh'
-      - '.github/workflows/developer-tooling.yml'
+      - 'AGENTS.md'
+      - 'CLAUDE.md'
+      - 'GEMINI.md'
+      - 'CONTRIBUTING.md'
+      - 'SECURITY.md'
+      - 'docs/development/**'
+      - 'agent_plans/roadmap_2026-12-07/**'
+      - '.github/**'
+      - '.agents/**'
+      - '.claude/**'
+      - '.continue/**'
+      - '.cursor/**'
+      - '.gemini/**'
+      - '.kiro/**'
+      - '.qoder/**'
+      - '.roo/**'
+      - '.cursorrules'
+      - '.windsurfrules'
+      - '.mcp.json'
+      - '.opencode.json'
+      - 'opencode.json'
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   tooling:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: '3.12'
-      - run: python -m unittest scripts.test_forge_dev -v
-      - run: python scripts/forge_dev.py doctor
-      - run: python scripts/forge_dev.py check native
-      - run: bash -n scripts/run_ci_checks.sh
+      - name: Test read-only developer tooling
+        run: python -m unittest scripts.test_forge_dev -v
+      - name: Validate repository policy and local links
+        run: python scripts/forge_dev.py validate
+      - name: Syntax-check first-party shell helpers
+        run: |
+          for script in scripts/*.sh .gemini/hooks/*.sh; do
+            test -f "$script" || continue
+            bash -n "$script"
+          done
+      - name: Inspect local environment (read-only)
+        run: python scripts/forge_dev.py doctor
+      - name: Preview the scoped native build
+        run: python scripts/forge_dev.py check native

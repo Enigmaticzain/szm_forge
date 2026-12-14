@@ -6,6 +6,7 @@
 
 - [Baseline evidence and dependency gates](BASELINE_AND_GATES.md)
 - [Parallel execution and agent assignments](EXECUTION.md)
+- [Agent task, branch, and review workflow](../../docs/development/AGENT_WORKFLOW.md)
 - [Legacy technical plan crosswalk](TECHNICAL_PLAN_CROSSWALK.md)
 - Prior supporting specs: [Product vision](../roadmap_2026-12-06/PRODUCT_VISION.md), [Architecture contract](../roadmap_2026-12-06/ARCHITECTURE_CONTRACT.md), [Validation framework](../roadmap_2026-12-06/VALIDATION_FRAMEWORK.md), [Agent execution protocol](../roadmap_2026-12-06/AGENT_EXECUTION_PROTOCOL.md), [Resource budget](../roadmap_2026-12-06/RESOURCE_BUDGET.md), [Feature registry](../roadmap_2026-12-06/FEATURE_REGISTRY.md). The integrated registry is linked in baseline evidence; the older main registry predates integration. Architecture decisions remain proposed until reviewed.
 

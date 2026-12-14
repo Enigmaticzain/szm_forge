@@ -16,11 +16,14 @@ Physics-driven engineering platform for CAD, assemblies, simulation, engineering
 | Build and test | [Developer quick start](docs/development/QUICKSTART.md) |
 | Check what actually works | [Baseline and gates](agent_plans/roadmap_2026-12-07/BASELINE_AND_GATES.md), [feature evidence](agent_plans/roadmap_2026-12-06/FEATURE_REGISTRY.md) |
 | Review engineering limitations | [Integration report](docs/reports/INTEGRATED_BASELINE_REPORT.md), [physics evidence](docs/validation/plan04/BENCHMARK_REPORT.md) |
+| Contribute safely | [Contribution guide](CONTRIBUTING.md), [agent workflow](docs/development/AGENT_WORKFLOW.md) |
+| Report a security issue | [Security policy](SECURITY.md) |
+| Release / rollback | [Release and rollback guidance](docs/development/RELEASE_AND_ROLLBACK.md) |
 | Check CI | [GitHub Actions](https://github.com/Enigmaticzain/szm_forge/actions) |
 
 ## Development quick start
 
-Use a current fetched `origin/main` commit in an isolated task branch. Start with read-only diagnostics (Python 3, Git):
+Use the maintainer-approved exact base SHA (normally a freshly fetched `origin/main`) in an isolated task branch. A cached ref is not merge or release approval. Start with read-only diagnostics (Python 3, Git):
 
 ```bash
 python3 scripts/forge_dev.py doctor
