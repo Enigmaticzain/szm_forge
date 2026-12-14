@@ -1,0 +1,70 @@
+diff --git a/new ui/src/components/BodyDesign/InteractivePartEditor.tsx b/new ui/src/components/BodyDesign/InteractivePartEditor.tsx
+index c7f6dfc73..a2f14eb68 100644
+--- a/new ui/src/components/BodyDesign/InteractivePartEditor.tsx	
++++ b/new ui/src/components/BodyDesign/InteractivePartEditor.tsx	
+@@ -28,11 +28,18 @@ const disposeObjectTree = (obj: THREE.Object3D) => {
+   obj.children.forEach(disposeObjectTree);
+ };
+ 
+-/** Apply a mesh's inverse world matrix so a display-frame result becomes local. */
+-const displayToLocal = (geo: THREE.BufferGeometry, mesh: THREE.Mesh): THREE.BufferGeometry => {
+-  const inverseMatrix = new THREE.Matrix4().copy(mesh.matrixWorld).invert();
+-  geo.applyMatrix4(inverseMatrix);
+-  return geo;
++/**
++ * Arm a CSG brush with a mesh's real world matrix. three-bvh-csg composes
++ * `b.matrixWorld * a.matrixWorld^-1`, so both operands must carry their world
++ * matrix; setting `matrix` alone leaves `matrixWorld` at identity.
++ */
++const armBrush = (mesh: THREE.Mesh): Brush => {
++  const brush = new Brush(mesh.geometry, mesh.material as THREE.Material);
++  brush.matrixAutoUpdate = false;
++  brush.matrix.copy(mesh.matrixWorld);
++  brush.matrixWorld.copy(mesh.matrixWorld);
++  brush.matrixWorldNeedsUpdate = false;
++  return brush;
+ };
+ 
+ const getGeometrySize = (geo: THREE.BufferGeometry): GeometrySize => {
+@@ -994,20 +1001,16 @@ export const InteractivePartEditor: React.FC<Props> = ({
+       targetMesh.updateMatrixWorld();
+       toolMesh.updateMatrixWorld();
+ 
+-      const brush1 = new Brush(targetMesh.geometry, targetMesh.material as THREE.Material);
+-      brush1.matrix.copy(targetMesh.matrixWorld);
+-      
+-      const brush2 = new Brush(toolMesh.geometry, toolMesh.material as THREE.Material);
+-      brush2.matrix.copy(toolMesh.matrixWorld);
++      const brush1 = armBrush(targetMesh);
++      const brush2 = armBrush(toolMesh);
+ 
+       const op = booleanOperationRef.current;
+       const csgOp = op === 'union' ? ADDITION : op === 'intersect' ? INTERSECTION : SUBTRACTION;
+ 
+       const evaluator = new Evaluator();
+       const result = evaluator.evaluate(brush1, brush2, csgOp);
+-      const finalGeo = displayToLocal(result.geometry.clone(), targetMesh);
+-      // Storage keeps authored numbers: undo the display scale of the target.
+-      return toAuthoredGeometry(finalGeo, targetObj);
++      // The result is already target-local; only the unit is re-authored.
++      return toAuthoredGeometry(result.geometry.clone(), targetObj);
+     };
+     
+     (window as any)._performSnip = (targetId: string, point: {x:number, y:number, z:number}, axis: 'x'|'y'|'z') => {
+@@ -1031,13 +1034,12 @@ export const InteractivePartEditor: React.FC<Props> = ({
+       
+       boxMesh.updateMatrixWorld();
+       
+-      const brush2 = new Brush(boxMesh.geometry, boxMesh.material as THREE.Material);
+-      brush2.matrix.copy(boxMesh.matrixWorld);
++      const brush2 = armBrush(boxMesh);
+ 
+       const evaluator = new Evaluator();
+       const result = evaluator.evaluate(brush1, brush2, SUBTRACTION);
+-      const finalGeo = displayToLocal(result.geometry.clone(), targetMesh);
+-      return toAuthoredGeometry(finalGeo, targetObj);
++      // The result is already target-local; only the unit is re-authored.
++      return toAuthoredGeometry(result.geometry.clone(), targetObj);
+     };
+ 
+     /**
