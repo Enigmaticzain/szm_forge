@@ -26,6 +26,7 @@ The repository [README](../README.md) is the navigation centre. This page indexe
 | Engineering/user guides | [guides/](guides/) |
 | Numerical and solver evidence | [validation/](validation/), [Plan 04 solver inventory](validation/plan04/SOLVER_INVENTORY.md), [benchmark report](validation/plan04/BENCHMARK_REPORT.md) |
 | Repository and project reports | [Current status](reports/CURRENT_STATUS.md), [integrated baseline report](reports/INTEGRATED_BASELINE_REPORT.md), [dated engineering audit](reports/REPOSITORY_ENGINEERING_AUDIT_2026-12-14.md), [reports index](reports/INDEX.md) |
+| Repository layout and developer tools | [Repository map](development/REPOSITORY_MAP.md), [hygiene inventory](development/REPOSITORY_HYGIENE.md), [scripts index](../scripts/README.md), [demo media inventory](../assets/demo-media/README.md) |
 | Third-party source provenance | [`codes/README.md`](../codes/README.md), [`external/README.md`](../external/README.md), [`external_projects/README.md`](../external_projects/README.md) |
 | Agent resource/compute work | [agent-resource-sharing/](agent-resource-sharing/), [resource plan](../agent_plans/roadmap_2026-12-06/RESOURCE_BUDGET.md) |
 

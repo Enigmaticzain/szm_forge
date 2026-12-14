@@ -27,7 +27,7 @@ These are investigation entry points, not proof that one shell, service, or proj
 
 ## Root-level organization
 
-The following labels describe the reviewed checkout, not a cleanup mandate.
+The following labels describe the current checkout after the 2026-12-14 root-file organization. The changes moved root-level helper scripts, test fixtures, imported bundles, superseded notes, offline UI material, and demo media into role-specific directories. Active C++/React/service module roots were deliberately kept stable because their build/package paths and cross-surface callers require a separate, validated migration.
 
 | Category | Paths | Disposition |
 |---|---|---|
@@ -36,10 +36,10 @@ The following labels describe the reviewed checkout, not a cleanup mandate.
 | Engineering tests and automation | `tests/`, `scripts/`, `.github/workflows/` | Preserve acceptance evidence. A scoped suite is not a product-wide release pass. |
 | Current plans and technical references | `agent_plans/`, `.planning/`, `docs/` | Current plan registry is `agent_plans/roadmap_2026-12-07/`; prior roadmap, numbered plans, and `.planning/` contents remain context, not a second assignment board. |
 | Third-party/reference source | `codes/`, `external/`, `external_projects/` | Retain source and license/notice files. `external/` and `external_projects/` aliases are documented in their own READMEs; no broad vendor cleanup. |
-| Data, assets, and generated examples | `data/`, `assets/`, `machine_data/`, `training/`, `notebooks/`, `generated/`, `webp_frames/` | Trace runtime/test use and provenance before changing; distinguish sample/generated output from verified input data. `training/DATASET_SOURCE_STATUS.md` records current dataset gaps. |
-| Historical/imported/experimental material | `old_versions/`, `upgrades/`, `temp_offline_extract/`, `experimental/`, `code`, `code2`, `code 3` | Preserve until unique work, inbound references, and provenance are reviewed. `experimental/cad_contract/` explicitly states its limits. `code 3` is an archived TypeScript manifest, not active extracted source. |
+| Data, assets, and generated examples | `data/`, `assets/` (including `assets/demo-media/`), `machine_data/`, `training/`, `notebooks/`, `generated/` | Trace runtime/test use and provenance before changing; distinguish sample/generated output from verified input data. `training/DATASET_SOURCE_STATUS.md` records current dataset gaps; [`assets/demo-media/README.md`](../../assets/demo-media/README.md) describes retained presentation media. |
+| Historical/imported/experimental material | `old_versions/` (including the preserved offline UI snapshot), `upgrades/`, `docs/history/imported_code/`, `experimental/` | Preserve until unique work, inbound references, and provenance are reviewed. `experimental/cad_contract/` explicitly states its limits. The archived import bundles are not active build inputs; `code 3` is retained as a TypeScript manifest under `docs/history/imported_code/`. |
 | Tool/agent configuration | `.agents/`, `.claude/`, `.continue/`, `.cursor/`, `.gemini/`, `.kiro/`, `.qoder/`, `.roo/`, `.github/` | Keep adapters thin and subordinate to [AGENTS.md](../../AGENTS.md); do not treat optional integrations as always installed. |
-| Root build/launch and presentation artifacts | Root `CMakeLists*`, `build*.sh`, launch scripts, `.mp3`/`.mp4` files, and root reports | `CMakeLists.txt` is the primary CMake entry point. Alternate helpers and media remain until callers, provenance, and clean-build paths are reviewed; do not execute unreviewed scripts. |
+| Root build/launch and presentation artifacts | Root `CMakeLists*`, `build*.sh`, launch scripts; presentation media is under `assets/demo-media/` | `CMakeLists.txt` is the primary CMake entry point. Alternate build/launch helpers remain until callers and clean-build paths are reviewed; inspect scripts before execution. Media provenance and generation limits are recorded in [`assets/demo-media/README.md`](../../assets/demo-media/README.md). |
 
 ## Keep reference code separate from active source mentally
 
@@ -47,6 +47,6 @@ The following labels describe the reviewed checkout, not a cleanup mandate.
 - `codes/` is a large set of upstream/reference snapshots. Exact upstream commit IDs are not established by folder names. Root licenses are not a substitute for each package's notices; see [`codes/README.md`](../../codes/README.md).
 - `external/glfw` and `external/imgui` are pinned gitlinks, uninitialized in the audited checkout. Do not initialize or bump them implicitly. Other `external/` links are local aliases; verify they resolve before relying on them.
 - `new ui/dist/` and other generated-looking bundles participate in existing packaging/launch paths. Preserve until reproducible clean-build packaging, launch, and provenance are verified.
-- `old_versions/`, `upgrades/`, `temp_offline_extract/`, and the import bundles are not cleanup-by-age candidates. The [hygiene inventory](REPOSITORY_HYGIENE.md) records counts, evidence, and deferred review criteria.
+- `old_versions/` (including `offline_ui_snapshot/`), `upgrades/`, and `docs/history/imported_code/` are not cleanup-by-age candidates. The [hygiene inventory](REPOSITORY_HYGIENE.md) records counts, evidence, and deferred review criteria.
 
 Do not rename active paths in bulk while other agents are using them. PR #22 proposes a `new ui/` to `desktop-ui/` migration, but its full-app job was cancelled before packaging verification; keep this migration unintegrated until a clean end-to-end path is demonstrated.

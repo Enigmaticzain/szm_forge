@@ -28,4 +28,4 @@ Each target is an in-repository directory. Verify its own README and license fil
 
 ## Validation
 
-Run `bash scripts/verify_imported_code_layout.sh` from the repository root to check required native source paths, the archival `code 3` manifest, and all recorded external aliases. That check validates path layout only; it does not compile or certify any third-party package.
+Run `bash scripts/verify_imported_code_layout.sh` from the repository root to check required native source paths, the archived `retired-typescript-bundle.txt` manifest (formerly root `code 3`), and all recorded external aliases. That check validates path layout only; it does not compile or certify any third-party package.

@@ -16,7 +16,7 @@ The provider owns authored state for the Mesh and Assembly views exercised here.
 | `src/main.cpp` via CMake | Lightweight terminal presentation and full desktop builds. Desktop can embed the modern React app or launch the native workshop. | Source-reviewed. Desktop package launch, accessibility and performance on a representative host remain unverified here. |
 | `webui/src/main.tsx` and `webui/backend/server.js` | Separate React dashboard and Express backend. | Source-reviewed. Shared project ownership and feature parity remain unverified. |
 | `src/WebViewer/react-app/src/main.tsx` and `website/src/main.tsx` | Additional checked-in React entry points. | Source-reviewed. Current user usage remains unknown. |
-| `server.py`, `cad_service.main:app` and `ai_service.main:app` | Standalone status service and separate CAD/AI services. The bundle script can start CAD and AI. | Source-reviewed. The project round trip runs in the browser with these services absent. |
+| `scripts/dev_server.py`, `cad_service.main:app` and `ai_service.main:app` | Standalone status service and separate CAD/AI services. The bundle script can start CAD and AI. | Source-reviewed. The project round trip runs in the browser with these services absent. |
 
 The roadmap was read at `d94375616`. Relevant architecture-cleanup, engineering-stack and mechanical-attachment branch tips were inspected for changes to the existing project persistence/provider. None supplied a newer implementation of those files. The Code Review Graph MCP tool was unavailable and the repository config points to an interpreter absent from this machine. Source and test tracing provided the evidence above.
 

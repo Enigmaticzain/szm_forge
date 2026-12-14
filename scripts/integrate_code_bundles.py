@@ -5,14 +5,20 @@ Intelligently extracts ~8,000 lines from code bundles and integrates them
 into the src/ module structure without removing anything.
 """
 
-import os
 import re
 from pathlib import Path
-from typing import List, Dict, Tuple
+from typing import Dict, List
+
+ARCHIVED_BUNDLE_FILES = (
+    "docs/history/imported_code/legacy-core-cmake.txt",
+    "docs/history/imported_code/legacy-cpp-bundle.txt",
+    "docs/history/imported_code/retired-typescript-bundle.txt",
+)
+
 
 class BundleIntegrator:
-    def __init__(self, project_root="/mnt/d/projects/szm_forge"):
-        self.project_root = Path(project_root)
+    def __init__(self, project_root=None):
+        self.project_root = Path(project_root or Path(__file__).resolve().parents[1]).resolve()
         self.src_dir = self.project_root / "src"
         self.stats = {
             'files_read': 0,
@@ -160,9 +166,9 @@ class BundleIntegrator:
         name = class_match.group(1) if class_match else (struct_match.group(1) if struct_match else 'Definitions')
         
         module_path = self.src_dir / module
-        module_path.mkdir(parents=True, exist_ok=True)
         
-        # Determine if header or implementation
+        # Determine if header or implementation. Directory creation happens only
+        # in safe_write_file after the explicit --write opt-in.
         if re.search(r'(void|int|bool|float|double|string|auto)\s+\w+\s*\([^)]*\)\s*{', section_content):
             # Has implementation
             return module_path / f"{name}.cpp"
@@ -170,16 +176,17 @@ class BundleIntegrator:
             # Header only
             return module_path / f"{name}.hpp"
     
-    def integrate_bundles(self):
-        """Main integration routine"""
-        bundle_files = ['code', 'code2', 'code 3']
+    def integrate_bundles(self, *, write: bool = False):
+        """Inspect archived bundles; modify active source only with write=True."""
+        # These historical bundles are evidence/fixtures, not authoritative input.
+        # Extraction is available only when the operator explicitly invokes this tool.
         total_sections = 0
         
         print("\n" + "="*80)
         print("STARTING CODE BUNDLE INTEGRATION")
         print("="*80 + "\n")
         
-        for bundle_file in bundle_files:
+        for bundle_file in ARCHIVED_BUNDLE_FILES:
             print(f"\nProcessing: {bundle_file}")
             print("-" * 80)
             
@@ -190,9 +197,9 @@ class BundleIntegrator:
                 module = self.categorize_section(section['content'])
                 target = self.get_file_target(module, section['content'])
                 
-                # Only write non-trivial sections
+                # Only write non-trivial sections, and only after explicit opt-in.
                 if len(section['content'].strip()) > 20:
-                    success = self.safe_write_file(target, section['content'])
+                    success = write and self.safe_write_file(target, section['content'])
                     if success:
                         print(f"  [{i+1:3d}] ✓ {target.relative_to(self.project_root)}")
             
@@ -202,7 +209,7 @@ class BundleIntegrator:
         print("\n" + "="*80)
         print("INTEGRATION SUMMARY")
         print("="*80)
-        print(f"Bundle files processed: {len(bundle_files)}")
+        print(f"Archived bundle files processed: {len(ARCHIVED_BUNDLE_FILES)}")
         print(f"Total sections extracted: {total_sections}")
         print(f"Lines processed: {self.stats['lines_processed']:,}")
         print(f"Classes found: {self.stats['classes_extracted']}")
@@ -212,5 +219,16 @@ class BundleIntegrator:
         print("="*80 + "\n")
 
 if __name__ == '__main__':
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Inspect archived code bundles and optionally integrate extracted sections.")
+    parser.add_argument(
+        "--write",
+        action="store_true",
+        help="write extracted sections into src/ (default is dry-run)",
+    )
+    args = parser.parse_args()
     integrator = BundleIntegrator()
-    integrator.integrate_bundles()
+    if not args.write:
+        print("Dry run only: pass --write to modify src/.")
+    integrator.integrate_bundles(write=args.write)

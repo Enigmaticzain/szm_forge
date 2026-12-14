@@ -23,14 +23,14 @@ for path in "${required_cpp_paths[@]}"; do
   [[ -f "$path" ]] || { echo "[error] missing: $path"; exit 1; }
 done
 
-echo "[check] validating the retired TypeScript import bundle as an archive manifest ..."
+echo "[check] validating the archived retired TypeScript import bundle ..."
 python3 - <<'PY'
 from pathlib import Path
 import re
 
-manifest = Path("code 3")
+manifest = Path("docs/history/imported_code/retired-typescript-bundle.txt")
 if not manifest.is_file():
-    raise SystemExit("[error] missing archived import manifest: code 3")
+    raise SystemExit(f"[error] missing archived import manifest: {manifest}")
 
 entries = []
 for line in manifest.read_text(encoding="utf-8", errors="replace").splitlines():
@@ -41,11 +41,11 @@ for line in manifest.read_text(encoding="utf-8", errors="replace").splitlines():
     parts = Path(path).parts
     if (not parts or ".." in parts
             or not re.fullmatch(r"module_[A-Za-z0-9_-]+", parts[0])):
-        raise SystemExit("[error] code 3 contains a non-archival or unsafe path marker")
+        raise SystemExit("[error] retired TypeScript bundle contains a non-archival or unsafe path marker")
     entries.append(path)
 
 if not entries:
-    raise SystemExit("[error] code 3 contains no archived module markers")
+    raise SystemExit("[error] retired TypeScript bundle contains no archived module markers")
 print(f"[ok] preserved {len(entries)} retired module_* manifest entries; no active extraction is expected.")
 PY
 

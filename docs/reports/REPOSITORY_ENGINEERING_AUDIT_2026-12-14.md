@@ -2,7 +2,7 @@
 
 **Status:** engineering work in progress; this is a dated, evidence-backed audit, not a release, merge, or cleanup approval.
 
-> **Snapshot chronology:** The detailed body below preserves its original `2026-12-14T02:41:55Z` branch/PR capture and worktree state. The machine-readable inventory was refreshed at `2026-12-14T05:33:19Z` (73 branches, 52 PRs, 34 open), including new stacked PRs #51 and #52. The current task worktree contains additional navigation, documentation, and alias-repair changes not included in the PR #50 head `e4df09d…` at that capture. Use the [current status report](CURRENT_STATUS.md) and refresh the inventory before remote actions; do not read the original snapshot prose below as current state.
+> **Snapshot chronology:** The detailed body below preserves its original `2026-12-14T02:41:55Z` branch/PR capture and worktree state. The machine-readable inventory was refreshed at `2026-12-14T05:33:19Z` (73 branches, 52 PRs, 34 open), including new stacked PRs #51 and #52. A later path-organization batch moved loose helpers, fixtures, demo media, imported bundles and the offline UI snapshot into role-specific directories; it reduced the tracked direct root tree from 102 entries (39 directories, 63 files) to 71 (37 directories, 34 files) while retaining the content. Those paths and local validation are summarized in [repository hygiene](../development/REPOSITORY_HYGIENE.md). The linked inventory is still the 05:33 remote snapshot, not final-head CI evidence. Use the [current status report](CURRENT_STATUS.md) and refresh the inventory before remote actions; do not read the original snapshot prose below as current state.
 
 ## Snapshot and scope
 
@@ -10,7 +10,7 @@
 - GitHub inventory captured at `2026-12-14T02:41:55.716186+00:00` using paginated branch/PR endpoints, per-PR detail/check/review queries, and exact-SHA GitHub compare requests. Full machine-readable evidence is in [BRANCH_PR_INVENTORY_2026-12-14.json](BRANCH_PR_INVENTORY_2026-12-14.json). This post-push point-in-time snapshot includes draft PR #50 at head `e512205bee1c96bfaa46d0d48159c733dbb542a8`; its 14 visible checks were pending. Re-run `python3 scripts/forge_dev.py inventory --github --compare --format json --output PATH` before acting.
 - Local tracked tree at the baseline contains 184,089 entries: 184,087 file blobs and two gitlinks; tracked blob bytes total 4,064,951,390. `codes/` accounts for 182,426 blobs and 4,018,802,241 bytes. There are 4,425 blob-object groups with 21,551 repeated path occurrences; Git already deduplicates identical blobs, so these counts are **not** claimed as repository-storage savings. `force_push.sh` and `push.sh` are byte-identical disabled fail-closed entry points (same SHA-256); neither was executed.
 - `external/glfw` and `external/imgui` are pinned gitlinks, uninitialized in this checkout. No submodule was downloaded or initialized.
-- This work preserves active native C++, React desktop, CAD/AI services, dashboard, assets, tests, and path layout. No source tree was relocated or deleted. The path-by-path disposition and bundle findings are in [REPOSITORY_HYGIENE.md](../development/REPOSITORY_HYGIENE.md).
+- At the original 02:41 audit point, active native C++, React desktop, CAD/AI services, dashboard, assets, tests, and path layout were preserved and no source tree was relocated. The later root-path organization is documented separately in [REPOSITORY_HYGIENE.md](../development/REPOSITORY_HYGIENE.md); this older statement does not describe the final tree.
 
 ## Remote branch reconciliation
 

@@ -552,7 +552,7 @@ src/Math/
 ### Documentation
 - [This file](PHASE7_MATH_MODULE_ENHANCEMENT.md)
 - `INTEGRATION_CHECKLIST.md` (historical file not present in this checkout) - Step 7
-- [Code Source](../../code) - Reference implementation
+- [Code Source](../history/imported_code/legacy-core-cmake.txt) - Reference implementation
 
 ---
 

@@ -56,6 +56,10 @@ CANONICAL_MARKDOWN = (
     "agent_plans/roadmap_2026-12-07/EXECUTION.md",
     "agent_plans/roadmap_2026-12-07/BASELINE_AND_GATES.md",
     "docs/reports/REPOSITORY_ENGINEERING_AUDIT_2026-12-14.md",
+    "scripts/README.md",
+    "assets/demo-media/README.md",
+    "docs/history/imported_code/README.md",
+    "old_versions/README.md",
 )
 
 

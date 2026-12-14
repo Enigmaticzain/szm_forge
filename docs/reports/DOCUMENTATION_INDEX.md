@@ -70,7 +70,7 @@
   - Output improvements
   - Usability checklist
 
-- **[IMPROVEMENTS_CHECKLIST.txt](../../IMPROVEMENTS_CHECKLIST.txt)** — Visual checklist
+- **[IMPROVEMENTS_CHECKLIST.txt](../history/legacy-root-docs/IMPROVEMENTS_CHECKLIST.txt)** — Visual checklist
   - All improvements at a glance
   - Before/after comparison
   - New executables

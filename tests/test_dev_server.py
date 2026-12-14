@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-import server
+from scripts import dev_server as server
 
 
 class ServerTests(unittest.TestCase):

@@ -56,7 +56,9 @@ The full desktop, browser, Python-service, dashboard, and physics gates are sepa
 | `cad_service/` | Separate CAD service surface | [service directory](cad_service/) |
 | `webui/` | Separate React dashboard and Node/Express backend | [web UI package](webui/package.json), [backend package](webui/backend/package.json) |
 | `website/`, `visualization new/`, `szm-autonomous-offline-system/` | Additional standalone front-end trees; their deployment/integration status is not inferred here | [repository map](docs/development/REPOSITORY_MAP.md) |
-| `tests/`, `scripts/`, `.github/workflows/` | Native/service/engineering tests, developer helpers, CI and packaging | [validation guide](docs/development/VALIDATION_AND_HANDOFF.md) |
+| `tests/`, `scripts/`, `.github/workflows/` | Native/service/engineering tests, developer helpers, CI and packaging | [validation guide](docs/development/VALIDATION_AND_HANDOFF.md), [script directory guide](scripts/README.md) |
+| `assets/demo-media/` | Retained demo videos, narration, and representative frame; not engineering validation | [media inventory and regeneration limits](assets/demo-media/README.md) |
+| `docs/history/`, `old_versions/` | Preserved historical notes, imported bundles, and offline UI snapshot | [history index](docs/history/README.md), [import bundle index](docs/history/imported_code/README.md), [archived UI index](old_versions/README.md) |
 | `agent_plans/`, `docs/` | Current execution plan, technical contracts, evidence, guides, reports, and history | [plan index](agent_plans/README.md), [docs index](docs/README.md) |
 | `codes/`, `external/`, `external_projects/` | Vendored/reference source snapshots, aliases, and pinned submodules; preserve upstream notices | [third-party inventory](codes/README.md), [external aliases](external/README.md) |
 

@@ -85,12 +85,32 @@ A targeted path audit found eight dangling symbolic links. Their tracked source 
 - `external/flecs` → `../codes/flecs-master` (the former `flecs-main` target did not exist)
 - `external_projects/{bullet3,sofa,simpylc,freecad,calculix_examples}` → `../codes/code 4` … `../codes/code 8`
 
-`external/README.md`, `external_projects/README.md`, and `codes/README.md` document the aliases, local license-file locations, and scope limits. `setup-integrations.sh` now agrees on the Flecs alias. `scripts/verify_imported_code_layout.sh` checks the actual targets and treats the 60 `module_*` records in root `code 3` as a preserved archive manifest; it no longer expects retired TypeScript prototypes to exist as active source files. This is a path/provenance check, not a C++ build or vendor test.
+`external/README.md`, `external_projects/README.md`, and `codes/README.md` document the aliases, local license-file locations, and scope limits. `setup-integrations.sh` now agrees on the Flecs alias. `scripts/verify_imported_code_layout.sh` checks the actual targets and treats the 60 `module_*` records in `docs/history/imported_code/retired-typescript-bundle.txt` (formerly root `code 3`) as a preserved archive manifest; it no longer expects retired TypeScript prototypes to exist as active source files. This is a path/provenance check, not a C++ build or vendor test.
 
 ### Documentation and legal boundaries
 
 A first-party Markdown-link scan (vendor trees excluded) found the historical relative-link breakage was concentrated in relocated pre-navigation documents and old report indexes. Links to files that still exist were corrected; links to absent source paths in the November workflow report are retained as code-form historical identifiers rather than misleading clickable links. The canonical current README/docs/architecture/status paths are checked by `python3 scripts/forge_dev.py validate`.
 
-No first-party root `LICENSE` was present in the audited tree. Third-party license files remain with their respective source directories; this does not establish a license for SZM Forge itself. Owner/legal review is required before choosing a first-party license or redistributing a combined artifact. Root alternative CMake/launch helpers, root media, imported bundles, and dataset artifacts are classified but not moved because their complete call-site/provenance review is unfinished.
+No first-party root `LICENSE` was present in the audited tree. Third-party license files remain with their respective source directories; this does not establish a license for SZM Forge itself. Owner/legal review is required before choosing a first-party license or redistributing a combined artifact. The original 05:33 inventory preceded the path organization recorded below; some loose scripts, demo media, and imported archive files have since been moved into role-specific directories without content deletion.
 
-No application source, vendor package, generated bundle, license, test evidence, submodule pin, branch, or history was deleted or relocated in this refresh. No submodule was initialized and no remote cleanup was performed.
+At that original read-only inventory point, no application source, vendor package, generated bundle, license, test evidence, submodule pin, branch, or history was deleted or relocated. No submodule was initialized and no remote cleanup was performed as part of that snapshot.
+
+## Path organization batch — 2026-12-14 (after the 05:33 inventory)
+
+This batch preserves the original tracked blobs while removing loose root-level material from the application entry-point area. Before/after counts use tracked direct root entries inferred from `git ls-files`, exclude `.git`, and count root folders once even though Git stores no directory objects:
+
+| Snapshot | Direct root entries | Directories | Files/symlinks |
+|---|---:|---:|---:|
+| Baseline PR #50 tree before this batch | 102 | 39 | 63 |
+| Working tree after this batch | 71 | 37 | 34 |
+
+Moved material (with content preserved):
+
+- Root `code`, `code2`, and `code 3` → `docs/history/imported_code/` with descriptive archive filenames and an index. Markdown references to the two bundle files were updated. The layout verifier now checks the archived manifest at its new path. Bundle-analysis scripts resolve the repository root from their own location; the optional integration tool defaults to a no-write inspection and requires `--write` to modify `src/`.
+- `server.py` → `scripts/dev_server.py`; its test was renamed to `tests/test_dev_server.py` and imports the new module path. The service API and default host/port behavior are unchanged.
+- Root diagnostic helpers → `scripts/diagnostics/`; the brace checker now derives its default C++ input from the repository root and accepts an explicit input path. The loose C++ sample and scene JSON → `tests/fixtures/`.
+- Root audio/video/demo-frame assets → `assets/demo-media/`, grouped under `voiceover/` and `video/`. The media scripts use repository-relative defaults; video conversion requires an operator-supplied source WebP, which was not included in the checkout. These assets are presentation material, not build inputs or engineering evidence.
+- Root generated-audio helpers → `scripts/media/`; archived root-era Python helpers → `scripts/archive/`; offline UI snapshot `temp_offline_extract/` → `old_versions/offline_ui_snapshot/` without dropping divergent or unique files.
+- Four superseded root notes and an alternate legacy CMake text file → `docs/history/legacy-root-docs/` and `docs/history/legacy-build-configs/`.
+
+No C++ module, active React/service source root, CMake target, third-party source, submodule, license, release artifact, test, or unique offline UI file was deleted. Active module roots and their configured paths remain stable because the cross-build/package migration has not yet been proven. The original point-in-time classifications above remain useful but must be read together with this later batch. Local tests and exact-head hosted checks are recorded in `CURRENT_STATUS.md` after publication.

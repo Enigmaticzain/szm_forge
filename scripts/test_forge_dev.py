@@ -16,6 +16,41 @@ class ForgeDevTests(unittest.TestCase):
         for profile in forge_dev.PROFILES:
             self.assertTrue(forge_dev.commands(profile, 2))
 
+    def test_brace_diagnostic_ignores_cpp_raw_strings_and_comments(self):
+        from scripts.diagnostics.check_braces import brace_errors
+
+        source = 'const char* payload = R"json({"text": "}"})json";\nvoid run() { /* } */ } // {\n'
+        self.assertEqual(brace_errors(source), [])
+        self.assertEqual(brace_errors("void incomplete() {\n"), [("{", 1)])
+
+    def test_archived_bundle_analyzer_resolves_repository_relative_inputs(self):
+        from scripts.analyze_code_bundles import ARCHIVED_BUNDLE_FILES, CodeExtractor
+
+        extractor = CodeExtractor()
+        self.assertEqual(extractor.project_root, forge_dev.ROOT.resolve())
+        self.assertEqual(tuple(extractor.extract_file_bundles()), ARCHIVED_BUNDLE_FILES)
+        for relative in ARCHIVED_BUNDLE_FILES:
+            self.assertTrue((forge_dev.ROOT / relative).is_file(), relative)
+
+    def test_bundle_integrator_is_dry_run_by_default_and_requires_opt_in(self):
+        from scripts.integrate_code_bundles import ARCHIVED_BUNDLE_FILES, BundleIntegrator
+
+        source = "#pragma once\nclass Foo {\npublic:\n    void Run() { }\n};\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for index, relative in enumerate(ARCHIVED_BUNDLE_FILES):
+                path = root / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(source if index == 0 else "", encoding="utf-8")
+
+            with contextlib.redirect_stdout(io.StringIO()):
+                BundleIntegrator(root).integrate_bundles()
+            self.assertFalse((root / "src").exists(), "default inspection must not create active source")
+
+            with contextlib.redirect_stdout(io.StringIO()):
+                BundleIntegrator(root).integrate_bundles(write=True)
+            self.assertTrue((root / "src/Core/Foo.cpp").is_file())
+
     def test_ui_paths_with_spaces_are_single_arguments(self):
         root = Path("/tmp/forge repo")
         commands = forge_dev.commands("ui", 2, root)
@@ -165,8 +200,12 @@ class ForgeDevTests(unittest.TestCase):
             for relative in forge_dev.CANONICAL_MARKDOWN:
                 path = root / relative
                 path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text("[root](../README.md)\n" if relative.startswith("docs/") else "# OK\n",
-                                encoding="utf-8")
+                if relative.startswith("docs/"):
+                    root_link = "../" * len(path.parent.relative_to(root).parts) + "README.md"
+                    text = f"[root]({root_link})\n"
+                else:
+                    text = "# OK\n"
+                path.write_text(text, encoding="utf-8")
             for relative in forge_dev.AGENT_ADAPTERS:
                 path = root / relative
                 path.parent.mkdir(parents=True, exist_ok=True)

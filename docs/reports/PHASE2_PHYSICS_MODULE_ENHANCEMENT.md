@@ -309,7 +309,7 @@ src/Physics/
 ### Documentation
 - [This file](PHASE2_PHYSICS_MODULE_ENHANCEMENT.md)
 - `INTEGRATION_CHECKLIST.md` (historical file not present in this checkout) - Step 2
-- [Code2 Source](../../code2) - Reference implementation
+- [Code2 Source](../history/imported_code/legacy-cpp-bundle.txt) - Reference implementation
 
 ---
 

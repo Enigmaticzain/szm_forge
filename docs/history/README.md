@@ -8,6 +8,8 @@ This directory preserves earlier design ideas, prototypes and user-visible findi
 - [May 2026 user-visible status](user-visible-status-2026-05-19.md)
 - [Legacy UI dashboard](legacy-ui/dashboard.md), [toolbar](legacy-ui/toolbar.md), [visualization](legacy-ui/visualization.md)
 - [Previous README](README_pre_navigation.md), [previous agent instructions](AGENTS_pre_navigation.md)
+- [Archived imported code bundles](imported_code/README.md), [relocated root notes](legacy-root-docs/), [legacy standalone CMake input](legacy-build-configs/)
+- [Offline UI snapshot](../../old_versions/offline_ui_snapshot/new%20ui/), retained for review and not used as the active desktop package
 
 ## Removed redundant historical material
 
