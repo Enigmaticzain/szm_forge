@@ -1,0 +1,79 @@
+diff --git a/scripts/forge_dev.py b/scripts/forge_dev.py
+index 19fcf58..d1d6d88 100644
+--- a/scripts/forge_dev.py
++++ b/scripts/forge_dev.py
+@@ -329,7 +329,7 @@ def roadmap_task_cards(root: Path = ROOT) -> list[dict[str, str]]:
+ def task_readiness(root: Path = ROOT, card: str | None = None, prompt: str | None = None) -> int:
+     """Read the canonical task registry; delegate only when a checkout provides its own dispatcher."""
+     dispatcher = root / "agent_plans" / "75-day-plan" / "dispatch.py"
+-    if dispatcher.is_file():
++    if dispatcher.is_file() and re.fullmatch(r"[0-9]{3}", card or prompt or ""):
+         argv = [sys.executable, str(dispatcher)]
+         if card:
+             argv += ["--card", card]
+diff --git a/scripts/test_forge_dev.py b/scripts/test_forge_dev.py
+index 7f0ee71..b0a1bd6 100644
+--- a/scripts/test_forge_dev.py
++++ b/scripts/test_forge_dev.py
+@@ -142,6 +142,61 @@ class ForgeDevTests(unittest.TestCase):
+         with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stderr(io.StringIO()):
+             self.assertEqual(forge_dev.task_readiness(Path(tmp), card="001"), 2)
+ 
++    def test_task_readiness_coexists_registries_and_dispatcher(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            root = Path(tmp)
++            plan_dir = root / "agent_plans" / "roadmap_2026-12-07" / "files"
++            plan_dir.mkdir(parents=True)
++            (plan_dir / "Plan_00_Release.md").write_text(
++                "# Plan 00 — Release Integration and Repository Quality\n\n"
++                "- **00A:** Stabilize the repository surface.\n"
++                "- **00B:** Keep roadmap batches addressable.\n",
++                encoding="utf-8")
++            dispatcher = root / "agent_plans" / "75-day-plan" / "dispatch.py"
++            dispatcher.parent.mkdir(parents=True)
++            dispatcher.write_text("# existing dispatcher\n", encoding="utf-8")
++
++            with patch("scripts.forge_dev.subprocess.run",
++                       return_value=subprocess.CompletedProcess([], 0)) as run:
++                # Both registries present: the unqualified listing stays roadmap-shaped.
++                output = io.StringIO()
++                with contextlib.redirect_stdout(output):
++                    self.assertEqual(forge_dev.task_readiness(root), 0)
++                run.assert_not_called()
++                self.assertIn("00A", output.getvalue())
++                self.assertIn("assignment state is not inferred", output.getvalue())
++
++                # Roadmap batches stay addressable without entering the dispatcher.
++                output = io.StringIO()
++                with contextlib.redirect_stdout(output):
++                    self.assertEqual(forge_dev.task_readiness(root, card="00B"), 0)
++                run.assert_not_called()
++                self.assertIn("Roadmap batch 00B", output.getvalue())
++
++                # Three-digit assignments and prompts go to the existing registry.
++                self.assertEqual(forge_dev.task_readiness(root, card="016"), 0)
++                self.assertEqual(run.call_args.args[0],
++                                 [sys.executable, str(dispatcher), "--card", "016"])
++                self.assertEqual(forge_dev.task_readiness(root, prompt="015"), 0)
++                self.assertEqual(run.call_args.args[0],
++                                 [sys.executable, str(dispatcher), "--prompt", "015"])
++
++                # Invalid three-digit IDs are refused by the registry, not inferred here.
++                run.return_value = subprocess.CompletedProcess([], 2)
++                with contextlib.redirect_stderr(io.StringIO()):
++                    self.assertEqual(forge_dev.task_readiness(root, card="999"), 2)
++                self.assertEqual(run.call_args.args[0],
++                                 [sys.executable, str(dispatcher), "--card", "999"])
++
++            # Missing registry: numeric requests fail closed; the listing still works.
++            dispatcher.unlink()
++            with contextlib.redirect_stderr(io.StringIO()):
++                self.assertEqual(forge_dev.task_readiness(root, card="016"), 2)
++            output = io.StringIO()
++            with contextlib.redirect_stdout(output):
++                self.assertEqual(forge_dev.task_readiness(root), 0)
++            self.assertIn("00A", output.getvalue())
++
+     def test_task_readiness_reads_current_roadmap_batch_without_claiming_it(self):
+         output = io.StringIO()
+         with contextlib.redirect_stdout(output):
