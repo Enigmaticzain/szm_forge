@@ -4,6 +4,9 @@
 per-card brief is not the only thing an agent needs; it also needs the approved
 base, which cards are free, and who writes which file.
 
+> **Looking for the set-by-set order?** See [WORK_SETS.md](WORK_SETS.md) — all
+> 150 cards grouped into 17 sets and 57 verified parallel rounds.
+
 ## The one rule that decides everything
 
 `dispatch.py` will refuse a card whose prerequisites are not `Accepted`:
