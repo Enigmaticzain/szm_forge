@@ -545,7 +545,7 @@ cat valgrind.log
 ### Code Quality Standards
 
 1. **C++ Standard:** C++20 (use modern features)
-2. **Naming Convention:** See [StyleGuide.hpp](src/Core/StyleGuide.hpp)
+2. **Naming Convention:** See [StyleGuide.hpp](../../src/Core/StyleGuide.hpp)
 3. **Documentation:** Use Doxygen comments (///) for public APIs
 4. **Error Handling:** Use exceptions for error conditions; log via Logger
 
@@ -578,7 +578,7 @@ git push origin feature/your-feature
 
 ### Pull Request Checklist
 
-- [ ] Code follows [StyleGuide.hpp](src/Core/StyleGuide.hpp) conventions
+- [ ] Code follows [StyleGuide.hpp](../../src/Core/StyleGuide.hpp) conventions
 - [ ] All functions documented with Doxygen comments
 - [ ] Error handling implemented (no silent failures)
 - [ ] Build passes: `cmake --build build`

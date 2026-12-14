@@ -1,37 +1,33 @@
-# External Projects (`code4` ... `code8`)
+# Optional external project aliases
 
-This folder gives clean, no-space entry points to the external source trees.
+This directory provides stable, no-space alias names for selected source trees stored under `codes/`. The symlinks preserve the original vendor/example trees in place; they do not copy, install, pin, or certify those projects. Package-specific licensing and version metadata remain with each target. See [`codes/README.md`](../codes/README.md) and [`external/README.md`](../external/README.md).
 
-- `bullet3` -> `../code 4`
-- `sofa` -> `../code 5`
-- `simpylc` -> `../code 6`
-- `freecad` -> `../code 7`
-- `calculix_examples` -> `../code 8`
+| Alias | Expected relative target | Source tree |
+|---|---|---|
+| `bullet3` | `../codes/code 4` | `codes/code 4/` (Bullet3) |
+| `sofa` | `../codes/code 5` | `codes/code 5/` (SOFA) |
+| `simpylc` | `../codes/code 6` | `codes/code 6/` (SimPyLC) |
+| `freecad` | `../codes/code 7` | `codes/code 7/` (FreeCAD) |
+| `calculix_examples` | `../codes/code 8` | `codes/code 8/` (CalculiX example inputs) |
 
-## Quick usage
+The source directories have spaces in their names; the alias names do not. Shell commands that use the original `codes/code N` paths must quote them. Optional dependencies and example data are not required or validated by the default application build.
 
-### Bullet (`code 4`)
+## Optional examples
+
 ```bash
-cmake -S external_projects/bullet3 -B external_projects/bullet3/build
-cmake --build external_projects/bullet3/build --parallel
+# Bullet3 source tree, only for an approved optional build configuration:
+cmake -S external_projects/bullet3 -B /tmp/szm-bullet-build
+
+# SimPyLC development install, only in an isolated Python environment:
+pip install -e external_projects/simpylc
 ```
 
-### SOFA (`code 5`)
+SOFA and FreeCAD have their own upstream build guides under their alias targets. The CalculiX example directory is indexed and staged by `src/FEA/CalculiXPipeline.cpp`; running an example requires an independently installed and validated solver/toolchain. Read the upstream license and instructions before use.
+
+Check alias targets with:
+
 ```bash
-cmake -S external_projects/sofa -B external_projects/sofa/build
-cmake --build external_projects/sofa/build --parallel
+bash scripts/verify_imported_code_layout.sh
 ```
 
-### SimPyLC (`code 6`)
-```bash
-pip3 install -e external_projects/simpylc
-```
-
-### FreeCAD (`code 7`)
-Use upstream build guide in `external_projects/freecad/README.md`.
-
-### CalculiX examples (`code 8`)
-```bash
-python3 external_projects/calculix_examples/run_all.py
-```
-
+That script checks link target names and their existence, not whether an optional library builds or is suitable for a given engineering workflow.

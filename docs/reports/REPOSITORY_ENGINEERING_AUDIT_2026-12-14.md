@@ -2,6 +2,8 @@
 
 **Status:** engineering work in progress; this is a dated, evidence-backed audit, not a release, merge, or cleanup approval.
 
+> **Snapshot chronology:** The detailed body below preserves its original `2026-12-14T02:41:55Z` branch/PR capture and worktree state. The machine-readable inventory was refreshed at `2026-12-14T05:33:19Z` (73 branches, 52 PRs, 34 open), including new stacked PRs #51 and #52. The current task worktree contains additional navigation, documentation, and alias-repair changes not included in the PR #50 head `e4df09d…` at that capture. Use the [current status report](CURRENT_STATUS.md) and refresh the inventory before remote actions; do not read the original snapshot prose below as current state.
+
 ## Snapshot and scope
 
 - Assigned work branch: `arena/b8e94723-szm-forge`; baseline `01ec4673050d1b47bb5f8c9ba3a04b2523cbda41`. A fetch confirmed `origin/main` at the same SHA. The task branch had no remote head or PR at the start of this work.

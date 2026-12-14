@@ -52,3 +52,45 @@ Measured against baseline commit `01ec4673050d1b47bb5f8c9ba3a04b2523cbda41` with
 | `build2/` | Historical generated tree was removed in a prior documented cleanup; no new action in this snapshot | Do not rewrite history; preserve ignore rules and prior restore-point record |
 
 No cleanup, path migration, submodule initialization, branch deletion, force-push, or history rewrite was performed for this snapshot. See the [dated repository engineering audit](../reports/REPOSITORY_ENGINEERING_AUDIT_2026-12-14.md) and its [paginated branch/PR inventory](../reports/BRANCH_PR_INVENTORY_2026-12-14.json) for the remote reconciliation and remaining blockers.
+
+## Directory-role classification refresh — 2026-12-14
+
+The baseline root contained 102 entries excluding `.git` (39 directories and 63 files). The current navigation and alias work adds files only below existing directories; it does not move or delete application code or reduce the root entry count. The tracked-tree inventory at the task PR head `e4df09db1e44cf8d3b82e22f50e53faf4570fec7` contained 184,107 entries (184,105 blobs plus two submodule gitlinks). Counts describe paths and uncompressed blobs, not repository download size. See [`CURRENT_STATUS.md`](../reports/CURRENT_STATUS.md) for the corresponding tracked-tree counts and captured GitHub state.
+
+| Area | Tracked inventory at the task PR head | Role and disposition |
+|---|---:|---|
+| `src/` | 539 blobs / 3,549,168 bytes | Native C++ modules. Root CMake has light/full-desktop source sets; keep source and acceptance tests. |
+| `new ui/` | 192 blobs / 14,808,791 bytes | Active React/Vite desktop UI, referenced by build/package configuration. Keep current path until a complete, reviewed rename/build/launch migration passes. |
+| `ai_service/` | 183 blobs / 5,811,670 bytes | Python service, routes, solvers, data, evidence, and tests. Optional package/runtime availability is separate. |
+| `cad_service/` | 4 blobs / 132,764 bytes | Distinct CAD service tree; relationship to native and Python surfaces must be traced per contract. |
+| `webui/` | 67 blobs / 6,720,965 bytes | Separate React dashboard and Node/Express backend. Do not assume shared project state with the desktop UI. |
+| `website/` | 19 blobs / 104,961 bytes | Separate Vite site package; deployment ownership was not established. |
+| `visualization new/` | 25 blobs / 288,107 bytes | Standalone Vite project; no default native build/release ownership was established. Retain pending review. |
+| `szm-autonomous-offline-system/` | 9 blobs / 160,662 bytes | Separate Vite project; not promoted into the active desktop surface. |
+| `experimental/` | 3 blobs / 11,458 bytes | Includes the isolated CAD contract; its README explicitly lists what it does not implement. Keep it labeled experimental. |
+| `generated/` | 4 blobs / 1,456 bytes | Timestamped generated CNC source and metadata/spec examples. No default CMake/test consumer was established by the path audit; retain as provenance/reference until generation is reproducible. |
+| `temp_offline_extract/` | 91 blobs / 1,615,871 bytes | Prior comparison found 45 blobs identical to active UI, 45 differing blobs, and one `ProjectStudio.tsx` absent from active UI. Preserve unique work pending source/provenance/reference review. |
+| `old_versions/` | 36 blobs / 698,135 bytes | README identifies superseded UI snapshots. Historical, not a current build authority. |
+| `upgrades/` | 24 blobs / 180,441 bytes | Imported code-drop files plus application map/summary; retain until duplicates, unique changes, source provenance, and call sites are reviewed. |
+| `codes/` | 182,426 blobs / 4,018,802,241 bytes | Large third-party/reference source collection. Every listed top-level package has local root license/notice metadata, but no complete license/version audit is claimed. See [`codes/README.md`](../../codes/README.md). |
+| `external/` | 12 blobs / 1,541,176 bytes plus submodule gitlinks | Tracked GLAD source, aliases, and GLFW/ImGui gitlinks. See [`external/README.md`](../../external/README.md). |
+| `external_projects/` | 6 blobs / 908 bytes | README plus five alias links into `codes/code 4` through `codes/code 8`; the actual trees remain under `codes/`. |
+
+### Alias repair and archive-test correction
+
+A targeted path audit found eight dangling symbolic links. Their tracked source trees already existed under `codes/`, so the aliases were corrected without moving, copying, or editing vendor source:
+
+- `external/fastapi` → `../codes/fastapi-master`
+- `external/three.js` → `../codes/three.js-dev`
+- `external/flecs` → `../codes/flecs-master` (the former `flecs-main` target did not exist)
+- `external_projects/{bullet3,sofa,simpylc,freecad,calculix_examples}` → `../codes/code 4` … `../codes/code 8`
+
+`external/README.md`, `external_projects/README.md`, and `codes/README.md` document the aliases, local license-file locations, and scope limits. `setup-integrations.sh` now agrees on the Flecs alias. `scripts/verify_imported_code_layout.sh` checks the actual targets and treats the 60 `module_*` records in root `code 3` as a preserved archive manifest; it no longer expects retired TypeScript prototypes to exist as active source files. This is a path/provenance check, not a C++ build or vendor test.
+
+### Documentation and legal boundaries
+
+A first-party Markdown-link scan (vendor trees excluded) found the historical relative-link breakage was concentrated in relocated pre-navigation documents and old report indexes. Links to files that still exist were corrected; links to absent source paths in the November workflow report are retained as code-form historical identifiers rather than misleading clickable links. The canonical current README/docs/architecture/status paths are checked by `python3 scripts/forge_dev.py validate`.
+
+No first-party root `LICENSE` was present in the audited tree. Third-party license files remain with their respective source directories; this does not establish a license for SZM Forge itself. Owner/legal review is required before choosing a first-party license or redistributing a combined artifact. Root alternative CMake/launch helpers, root media, imported bundles, and dataset artifacts are classified but not moved because their complete call-site/provenance review is unfinished.
+
+No application source, vendor package, generated bundle, license, test evidence, submodule pin, branch, or history was deleted or relocated in this refresh. No submodule was initialized and no remote cleanup was performed.
