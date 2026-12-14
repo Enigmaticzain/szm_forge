@@ -11,15 +11,15 @@ and accepted assignments 001 through 005, 006, 008 through 014 and 017 on
 independent evidence. See [the assignment board](ASSIGNMENT_BOARD.md) for what
 is free to hand out now.
 
-1. Branch every card from the approved base. Do not start from `main`, an older
+1. Branch every assignment from the approved base. Do not start from `main`, an older
    kit ZIP or a branch label, and do not replay the original assignment branches
    or the divergent PR #46 head.
-2. Check a card with `python3 agent_plans/75-day-plan/dispatch.py --card NNN`
-   before assigning it. A card whose prerequisites are not `Accepted` will be
+2. Check an assignment with `python3 agent_plans/75-day-plan/dispatch.py --card NNN`
+   before assigning it. An assignment whose prerequisites are not `Accepted` will be
    refused by `--prompt`, so an agent that skips this step wastes its session.
 3. Return a failed review to the same ID with the failing input, command,
    expected units, actual value and smallest next fix. Never open a replacement
-   card number.
+   assignment number.
 4. Keep `schedule.csv`, `release.json` and `MISTAKES.md` under the release
    owner only. Agents return evidence; they do not edit the schedule or mark
    themselves Accepted.
@@ -29,7 +29,7 @@ no-op `libGL.so.1` linkage stub on a host without `libgl1`, and the 001
 hardware, device, dataset and engineering-review reservations are still
 unrecorded. No physical or measured-data capability is claimed.
 
-[Browse the 150 briefs](assignments/) · [Track all 75 days](schedule.csv) · **[Assign cards to agents](ASSIGNMENT_BOARD.md)** · **[Work set by set](WORK_SETS.md)** · **[Copy-ready dispatch text](DISPATCH_TEXT.md)** · [Review F01–F14](MISTAKES.md) · [Choose sources](SOURCES.md)
+[Browse the 150 briefs](assignments/) · [Track all 75 days](schedule.csv) · **[Assign assignments to agents](ASSIGNMENT_BOARD.md)** · **[Work set by set](WORK_SETS.md)** · **[Copy-ready dispatch text](DISPATCH_TEXT.md) · **[Plain-English glossary](GLOSSARY.md)**** · [Review F01–F14](MISTAKES.md) · [Choose sources](SOURCES.md)
 
 The assignment numbers belong to this schedule. Follow the [project roadmap](../roadmap_2026-12-07/plan.md) for the technical specifications and [ownership rules](../roadmap_2026-12-07/EXECUTION.md) for shared files.
 
@@ -45,11 +45,11 @@ The 75 days target a usable release with a stated engineering envelope. Expert-e
 
 ## What already exists
 
-The December 13 review used `56e23a34bd31f726063f13ae99ca53b97a2b7509` on `fix/release-candidate-hardening-2026-12-13`. It contains [#44](https://github.com/Enigmaticzain/szm_forge/pull/44), the release candidate and 17 of the 20 submitted assignment heads listed in their cards. The old main snapshot `01ec46730` and the three-commit mailbox are historical references. Do not reapply the mailbox or remerge the source PRs. Inspect changes that reached the receiving tree and retest the actual workflows.
+The December 13 review used `56e23a34bd31f726063f13ae99ca53b97a2b7509` on `fix/release-candidate-hardening-2026-12-13`. It contains [#44](https://github.com/Enigmaticzain/szm_forge/pull/44), the release candidate and 17 of the 20 submitted assignment heads listed in their assignments. The old main snapshot `01ec46730` and the three-commit mailbox are historical references. Do not reapply the mailbox or remerge the source PRs. Inspect changes that reached the receiving tree and retest the actual workflows.
 
 Only the release owner changes [release.json](release.json) and [schedule.csv](schedule.csv). Set approved_base to the full common receiving SHA only after review, link approval_evidence and keep review_base as the historical checkpoint. To reinstate a hold, clear approved_base to JSON null and record why. Never substitute a PR number, a local working copy, an unreviewed merge or a branch label for the approved SHA.
 
-Reuse the CAD kernel and STEP fixtures, mechanical port and gearbox work in PR #19, the external solver fixtures, the independent AI evaluation in PR #15, and the parametric-parts/KiCad branch before adding new systems. PR #22 proposes moving the desktop React UI from `new ui/` to `desktop-ui/`. Card paths are inspection points at the cited revision. Resolve moves using Git history and feature symbols. A branch report or an installed library establishes a starting point; the receiving agent must exercise the integrated application. [Mechanical PR](https://github.com/Enigmaticzain/szm_forge/pull/19) · [AI evaluation](https://github.com/Enigmaticzain/szm_forge/pull/15) · [UI path proposal](https://github.com/Enigmaticzain/szm_forge/pull/22)
+Reuse the CAD kernel and STEP fixtures, mechanical port and gearbox work in PR #19, the external solver fixtures, the independent AI evaluation in PR #15, and the parametric-parts/KiCad branch before adding new systems. PR #22 proposes moving the desktop React UI from `new ui/` to `desktop-ui/`. Assignment paths are inspection points at the cited revision. Resolve moves using Git history and feature symbols. A branch report or an installed library establishes a starting point; the receiving agent must exercise the integrated application. [Mechanical PR](https://github.com/Enigmaticzain/szm_forge/pull/19) · [AI evaluation](https://github.com/Enigmaticzain/szm_forge/pull/15) · [UI path proposal](https://github.com/Enigmaticzain/szm_forge/pull/22)
 
 ## Delivery calendar
 
@@ -63,17 +63,17 @@ Reuse the CAD kernel and STEP fixtures, mechanical port and gearbox work in PR #
 
 ## How to assign the work
 
-1. From the checkout, run `python3 agent_plans/75-day-plan/dispatch.py`. To inspect one card, add `--card 021`. The tool reads all 150 files, checks IDs and prerequisites and shows which inputs still need review. It does not fetch or change GitHub.
-2. For a ready card, use `python3 agent_plans/75-day-plan/dispatch.py --prompt 023` with the requested ID. This verifies prerequisite ancestry in Git before printing the brief. If the checkout is shallow, fetch the approved refs and history. Record the owner, reviewer and exclusive write paths, then move the card to Assigned. If already claimed or in review, resume that work. A saved copy from an older ZIP never authorizes a new start.
+1. From the checkout, run `python3 agent_plans/75-day-plan/dispatch.py`. To inspect one assignment, add `--card 021`. The tool reads all 150 files, checks IDs and prerequisites and shows which inputs still need review. It does not fetch or change GitHub.
+2. For a ready assignment, use `python3 agent_plans/75-day-plan/dispatch.py --prompt 023` with the requested ID. This verifies prerequisite ancestry in Git before printing the brief. If the checkout is shallow, fetch the approved refs and history. Record the owner, reviewer and exclusive write paths, then move the assignment to Assigned. If already claimed or in review, resume that work. A saved copy from an older ZIP never authorizes a new start.
 3. Work in isolated branches. Share evidence, never a mutable worktree. Keep one writer per shared file. Concurrency is limited by available review time and disjoint ownership. Do not start 20 sessions to fill a calendar.
-4. The owner records the status as Planned, Assigned, In review, Accepted, Returned or Blocked. An Accepted row needs its actual integrated receiving commit under Head SHA and independent proof under Review evidence. If squashed, use the reviewed squash commit. Preserve the original PR link. A branch head or green unit test alone cannot close a card.
-5. For a failed review, return the same ID with the input, command, expected units, actual value, patch or log link and smallest next fix. Change a Blocked card to Returned only when its specific blocker has a resolution and the owner authorizes a retry. The checker still requires all prerequisites. Rebuild the offline kit after each decision. Old kits remain historical snapshots.
+4. The owner records the status as Planned, Assigned, In review, Accepted, Returned or Blocked. An Accepted row needs its actual integrated receiving commit under Head SHA and independent proof under Review evidence. If squashed, use the reviewed squash commit. Preserve the original PR link. A branch head or green unit test alone cannot close an assignment.
+5. For a failed review, return the same ID with the input, command, expected units, actual value, patch or log link and smallest next fix. Change a Blocked assignment to Returned only when its specific blocker has a resolution and the owner authorizes a retry. The checker still requires all prerequisites. Rebuild the offline kit after each decision. Old kits remain historical snapshots.
 
 ## Staffing, time and zero-cost operation
 
-The schedule assumes two implementation slots, an independent QA slot and a release/integration owner each day, including weekends. A person or provider can cover multiple roles at different times; the author cannot be the only approver of its change. For capacity planning, budget two six-hour implementation slots per day. Target roughly four to five productive agent-hours per card on average and leave the balance for integration and returns. Reserve reviewer availability daily and arrange domain reviewers, real-device access, representative hardware and measurement data in week one. Long numerical solves should run asynchronously, with a reproducible input deck and cancellation.
+The schedule assumes two implementation slots, an independent QA slot and a release/integration owner each day, including weekends. A person or provider can cover multiple roles at different times; the author cannot be the only approver of its change. For capacity planning, budget two six-hour implementation slots per day. Target roughly four to five productive agent-hours per assignment on average and leave the balance for integration and returns. Reserve reviewer availability daily and arrange domain reviewers, real-device access, representative hardware and measurement data in week one. Long numerical solves should run asynchronously, with a reproducible input deck and cancellation.
 
-A missed day is not a reason to mark a card complete. Keep the last passing release candidate, move a free agent to an independent card, and reforecast the blocked milestone from measured throughput. Prefer a reduced supported operating range with good evidence over silently relaxing the numerical tolerance. Publish a partial capability only as such. The date is a target; a failed final gate remains open.
+A missed day is not a reason to mark an assignment complete. Keep the last passing release candidate, move a free agent to an independent assignment, and reforecast the blocked milestone from measured throughput. Prefer a reduced supported operating range with good evidence over silently relaxing the numerical tolerance. Publish a partial capability only as such. The date is a target; a failed final gate remains open.
 
 Run core editing, small reference solves and a small AI configuration on owned hardware. Use GitHub for code review and CI within available quotas. Use Colab or Kaggle only for optional public/synthetic evaluation or a licensed fine-tune; free compute can be unavailable, time-limited or quota-limited. Save checkpoints and hashes and maintain a local CPU smoke path. Preview measured download, CPU, RAM, disk and runtime before enabling larger packs. Report hosted fees, device purchases and human testing separately from the free software path.
 
@@ -99,7 +99,7 @@ A candidate source record includes URL, immutable release/hash, license and noti
 
 ## From the Day 75 release to full-system engineering
 
-Use the Day 75 evidence matrix to choose the next subsystem. Product scope, engineering evidence and machine-specific approval are separate decisions. Each row below has an owner, an independent comparison and a condition for advancing. Estimate the next release after measuring throughput on the first 150 cards.
+Use the Day 75 evidence matrix to choose the next subsystem. Product scope, engineering evidence and machine-specific approval are separate decisions. Each row below has an owner, an independent comparison and a condition for advancing. Estimate the next release after measuring throughput on the first 150 assignments.
 
 | Qualification stage | What agents implement or integrate | How the release owner accepts it |
 | --- | --- | --- |
@@ -112,4 +112,4 @@ Use the Day 75 evidence matrix to choose the next subsystem. Product scope, engi
 
 ## Return format for each assignment
 
-Return the card ID, base and head SHA, changed paths, reused source revisions and notices, setup and exact commands with exit codes, a minimal project fixture, and expected versus observed results with units. Include one passing case, one meaningful failure case, affected paths in the UI, resource measurements when applicable and remaining limitations. The reviewer records Accept, Return or Block with one evidence link. Use the same source files in a private handoff if the receiving AI cannot access the project Pages.
+Return the assignment ID, base and head SHA, changed paths, reused source revisions and notices, setup and exact commands with exit codes, a minimal project fixture, and expected versus observed results with units. Include one passing case, one meaningful failure case, affected paths in the UI, resource measurements when applicable and remaining limitations. The reviewer records Accept, Return or Block with one evidence link. Use the same source files in a private handoff if the receiving AI cannot access the project Pages.

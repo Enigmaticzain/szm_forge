@@ -1,23 +1,23 @@
-# Assigning the 150 cards to many agents
+# Assigning the 150 assignments to many agents
 
 **Updated 14 December 2026.** Read this before sending anyone a link. The
-per-card brief is not the only thing an agent needs; it also needs the approved
-base, which cards are free, and who writes which file.
+per-assignment brief is not the only thing an agent needs; it also needs the approved
+base, which assignments are free, and who writes which file.
 
 > **Looking for the set-by-set order?** See [WORK_SETS.md](WORK_SETS.md) — all
-> 150 cards grouped into 17 sets and 57 verified parallel rounds.
+> 150 assignments grouped into 17 sets and 57 verified parallel rounds.
 
 ## The one rule that decides everything
 
-`dispatch.py` will refuse a card whose prerequisites are not `Accepted`:
+`dispatch.py` will refuse an assignment whose prerequisites are not `Accepted`:
 
 ```bash
 python3 agent_plans/75-day-plan/dispatch.py --card 015     # shows state
 python3 agent_plans/75-day-plan/dispatch.py --prompt 015   # refuses until ready
 ```
 
-So **do not hand out a card by number and expect it to start**. Check it first,
-or the agent will spend its session reproducing the same refusal. Cards unlock
+So **do not hand out an assignment by number and expect it to start**. Check it first,
+or the agent will spend its session reproducing the same refusal. Assignments unlock
 in dependency order, not by date.
 
 ## What every agent gets
@@ -25,12 +25,12 @@ in dependency order, not by date.
 Send exactly this, with the number filled in:
 
 1. **Approved base** — `86967f4b900bfefca1635a841a4810d6dd13e23f`, tree
-   `a47ff477d175814a097c3e418a10571e999038ce`. Every card must branch from
+   `a47ff477d175814a097c3e418a10571e999038ce`. Every assignment must branch from
    this, not from `main` and not from an older kit ZIP.
 2. **Its brief** — `agent_plans/75-day-plan/assignments/NNN-*.md` at that commit.
 3. **Its prerequisite evidence** — the accepted rows and `Head SHA` for its
    listed inputs, plus the reviews in `agent_plans/75-day-plan/evidence/`.
-4. **Its defects** — anything named in the card's `Defect IDs`, read from
+4. **Its defects** — anything named in the assignment's `Defect IDs`, read from
    `MISTAKES.md` at F-number.
 5. **The return format** — base and head SHA, changed paths, exact commands with
    exit codes, expected versus observed with units, one passing and one failing
@@ -48,11 +48,11 @@ Approved base: 86967f4b900bfefca1635a841a4810d6dd13e23f
 
 Accepted: **001, 002, 003, 004, 005, 006, 008, 009, 010, 011, 012, 013, 014, 017**.
 
-## Assignable today — three cards
+## Assignable today — three assignments
 
 All their prerequisites are accepted. Each is gated only by its own work.
 
-| Card | Title | Why it is free | Note |
+| Assignment | Title | Why it is free | Note |
 | --- | --- | --- | --- |
 | **015** | Drill a datum-referenced clearance hole | 013 and 014 accepted | Strongest next pick — realistic scope, both plate inputs landed |
 | **016** | Verify mass properties and units against analytic shapes | 012 and 014 accepted | **Carries open defect F15** — the agent must close it |
@@ -64,7 +64,7 @@ the one who will find the F15 bug, and **007** only after you move it to
 
 ## What those three unlock
 
-| After | Cards that open |
+| After | Assignments that open |
 | --- | --- |
 | 015 accepted | 020 still needs 017 and 018; 021 needs 015, 017, 020 |
 | 016 accepted with F15 closed | **019** (needs 012, 016) |
@@ -75,7 +75,7 @@ the real acceptance test for the plate chain.
 
 ## What stays closed, and why
 
-| Card | Needs | Reason |
+| Assignment | Needs | Reason |
 | --- | --- | --- |
 | 018 | 007, 010 | 007 has no implementation yet |
 | 019 | 012, 016 | waiting on 016 |
@@ -88,9 +88,9 @@ the real acceptance test for the plate chain.
   are **release-owner only** — agents return evidence, they never edit these.
 - Agents work in isolated branches off the approved base. Share evidence, never
   a live worktree.
-- A card's `status` stays `In review` until an independent reviewer adds
+- An assignment's `status` stays `In review` until an independent reviewer adds
   evidence. An agent may not mark itself `Accepted`.
-- If a review fails, the card returns with the failing input, the command, the
+- If a review fails, the assignment returns with the failing input, the command, the
   expected unit and value, the actual value, and the smallest next fix. Same ID,
   never a new one.
 

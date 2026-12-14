@@ -1,6 +1,6 @@
 # Dispatch text — hand out one set at a time
 
-**Approved base for every card:** `86967f4b900bfefca1635a841a4810d6dd13e23f`
+**Approved base for every assignment:** `86967f4b900bfefca1635a841a4810d6dd13e23f`
 **Tree:** `a47ff477d175814a097c3e418a10571e999038ce`
 
 ✔ = already accepted, skip it. Generated from `schedule.csv` on 14 Dec 2026.
@@ -10,7 +10,7 @@
 
 ## SET 1
 
-*9 cards in this set, 0 still to do.*
+*9 assignments in this set, 0 still to do.*
 
 **Round 01** — all done (001, 002). Skip.
 
@@ -23,7 +23,7 @@
 
 ## SET 2
 
-*9 cards in this set, 4 still to do.*
+*9 assignments in this set, 4 still to do.*
 
 **Round 04** — ONE agent, cannot be split:
 
@@ -53,7 +53,7 @@
 
 ## SET 3
 
-*9 cards in this set, 9 still to do.*
+*9 assignments in this set, 9 still to do.*
 
 **Round 08** — 3 agents, start all at once:
 
@@ -87,7 +87,7 @@
 
 ## SET 4
 
-*8 cards in this set, 8 still to do.*
+*8 assignments in this set, 8 still to do.*
 
 **Round 11** — ONE agent, cannot be split:
 
@@ -125,7 +125,7 @@
 
 ## SET 5
 
-*8 cards in this set, 8 still to do.*
+*8 assignments in this set, 8 still to do.*
 
 **Round 16** — 3 agents, start all at once:
 
@@ -154,7 +154,7 @@
 
 ## SET 6
 
-*8 cards in this set, 8 still to do.*
+*8 assignments in this set, 8 still to do.*
 
 **Round 18** — 5 agents, start all at once:
 
@@ -183,7 +183,7 @@
 
 ## SET 7
 
-*10 cards in this set, 10 still to do.*
+*10 assignments in this set, 10 still to do.*
 
 **Round 20** — 2 agents, start all at once:
 
@@ -219,7 +219,7 @@
 
 ## SET 8
 
-*10 cards in this set, 10 still to do.*
+*10 assignments in this set, 10 still to do.*
 
 **Round 23** — ONE agent, cannot be split:
 
@@ -258,7 +258,7 @@
 
 ## SET 9
 
-*11 cards in this set, 11 still to do.*
+*11 assignments in this set, 11 still to do.*
 
 **Round 27** — 4 agents, start all at once:
 
@@ -296,7 +296,7 @@
 
 ## SET 10
 
-*9 cards in this set, 9 still to do.*
+*9 assignments in this set, 9 still to do.*
 
 **Round 30** — 3 agents, start all at once:
 
@@ -336,7 +336,7 @@
 
 ## SET 11
 
-*14 cards in this set, 14 still to do.*
+*14 assignments in this set, 14 still to do.*
 
 **Round 35** — ONE agent, cannot be split:
 
@@ -380,7 +380,7 @@
 
 ## SET 12
 
-*8 cards in this set, 8 still to do.*
+*8 assignments in this set, 8 still to do.*
 
 **Round 38** — 3 agents, start all at once:
 
@@ -415,7 +415,7 @@
 
 ## SET 13
 
-*10 cards in this set, 10 still to do.*
+*10 assignments in this set, 10 still to do.*
 
 **Round 42** — 3 agents, start all at once:
 
@@ -454,7 +454,7 @@
 
 ## SET 14
 
-*8 cards in this set, 8 still to do.*
+*8 assignments in this set, 8 still to do.*
 
 **Round 46** — 4 agents, start all at once:
 
@@ -486,7 +486,7 @@
 
 ## SET 15
 
-*10 cards in this set, 10 still to do.*
+*10 assignments in this set, 10 still to do.*
 
 **Round 49** — 2 agents, start all at once:
 
@@ -522,7 +522,7 @@
 
 ## SET 16
 
-*8 cards in this set, 8 still to do.*
+*8 assignments in this set, 8 still to do.*
 
 **Round 52** — 2 agents, start all at once:
 
@@ -560,7 +560,7 @@
 
 ## SET 17
 
-*1 cards in this set, 1 still to do.*
+*1 assignments in this set, 1 still to do.*
 
 **Round 57** — ONE agent, cannot be split:
 
