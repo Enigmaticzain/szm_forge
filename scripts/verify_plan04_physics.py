@@ -457,7 +457,11 @@ def main() -> int:
     out_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     print("\n" + "=" * 60)
     print(f"Plan 04 verification: {'PASS' if summary['ok'] else 'FAIL'} in {summary['wall_time_s']:.1f}s")
-    print(f"Summary JSON: {out_path.relative_to(ROOT)}")
+    try:
+        display_path = out_path.relative_to(ROOT)
+    except ValueError:
+        display_path = out_path
+    print(f"Summary JSON: {display_path}")
     print("=" * 60)
     return 0 if summary["ok"] else 1
 
