@@ -1,3 +1,5 @@
+> **Historical reference.** The old planning files named below have been retired. Use the [single SZM Forge plan](../../agent_plans/README.md) for every current assignment.
+
 # Phase 2: Quick Start Guide
 
 **Goal:** Get the simulation UI panels running and integrated

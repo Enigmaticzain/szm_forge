@@ -1,3 +1,5 @@
+> **Historical reference.** The old planning files named below have been retired. Use the [single SZM Forge plan](../../agent_plans/README.md) for every current assignment.
+
 # 📚 SZM Forge Phase 6 — Complete Documentation Index
 
 **LOCATION:** `/mnt/D/projects/szm_forge/docs/Phase6/`  
