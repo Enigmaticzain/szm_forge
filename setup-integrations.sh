@@ -19,6 +19,7 @@ mkdir -p external
 ln -sf ../codes/three.js-dev external/three.js 2>/dev/null || true
 ln -sf ../codes/entt-main external/entt 2>/dev/null || true
 ln -sf ../codes/fastapi-master external/fastapi 2>/dev/null || true
+ln -sf ../codes/flecs-master external/flecs 2>/dev/null || true
 echo "✅ Symbolic links created"
 
 # Configure CMake
