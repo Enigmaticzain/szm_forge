@@ -4,13 +4,32 @@
 
 ## Start here
 
-**Hold new numbered work until the receiving revision is verified.** On 13 December, [PR #45](https://github.com/Enigmaticzain/szm_forge/pull/45) contained 17 submitted assignments in its history. Cards 007, 015 and 020 were blocked. The other 130 cards were planned. No card had independent acceptance recorded. Dates describe a target pace, never permission to start.
+**The hold is lifted within a stated scope.** On 14 December 2026 the release
+owner approved `86967f4b900bfefca1635a841a4810d6dd13e23f` (tree
+`a47ff477d175814a097c3e418a10571e999038ce`) as the common receiving revision
+and accepted assignments 001 through 005, 006, 008 through 014 and 017 on
+independent evidence. See [the assignment board](ASSIGNMENT_BOARD.md) for what
+is free to hand out now.
 
-1. Send [the sketch repair](REPAIR.md) to one builder. Reproduce F11 and F12 with [the independent probe](check_sketch.py). The repair branch already includes the earlier integration work.
-2. Give [the independent review](REVIEW.md) and the builder's exact PR and SHA to a different agent. Run the installed build checks in F13, then review 001 and 002 separately. F14 corrects how 002 handles exact measurements.
-3. Once these gates pass, verify the existing submissions for 003, 004 and 006. Only release dependent work once its listed inputs are accepted. Resume 007 after 003 and 005, and 015 after 013 and 014. Recheck 018 after 007. Keep 020 on hold until 008, 015, 017 and 018 pass. Card 021 needs 015, 017 and 020. Card 023 can proceed earlier if 004, 014, 015 and 016 pass.
+1. Branch every card from the approved base. Do not start from `main`, an older
+   kit ZIP or a branch label, and do not replay the original assignment branches
+   or the divergent PR #46 head.
+2. Check a card with `python3 agent_plans/75-day-plan/dispatch.py --card NNN`
+   before assigning it. A card whose prerequisites are not `Accepted` will be
+   refused by `--prompt`, so an agent that skips this step wastes its session.
+3. Return a failed review to the same ID with the failing input, command,
+   expected units, actual value and smallest next fix. Never open a replacement
+   card number.
+4. Keep `schedule.csv`, `release.json` and `MISTAKES.md` under the release
+   owner only. Agents return evidence; they do not edit the schedule or mark
+   themselves Accepted.
 
-[Browse the 150 briefs](assignments/) · [Track all 75 days](schedule.csv) · [Review F01–F14](MISTAKES.md) · [Choose sources](SOURCES.md)
+Two limits carried forward, both recorded in the board: 004 was verified with a
+no-op `libGL.so.1` linkage stub on a host without `libgl1`, and the 001
+hardware, device, dataset and engineering-review reservations are still
+unrecorded. No physical or measured-data capability is claimed.
+
+[Browse the 150 briefs](assignments/) · [Track all 75 days](schedule.csv) · **[Assign cards to agents](ASSIGNMENT_BOARD.md)** · [Review F01–F14](MISTAKES.md) · [Choose sources](SOURCES.md)
 
 The assignment numbers belong to this schedule. Follow the [project roadmap](../roadmap_2026-12-07/plan.md) for the technical specifications and [ownership rules](../roadmap_2026-12-07/EXECUTION.md) for shared files.
 
