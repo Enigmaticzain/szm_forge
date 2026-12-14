@@ -3,6 +3,12 @@ import * as THREE from 'three';
 import { Box, Circle, Cylinder, Maximize, Minus, Move, Scissors, Square, Activity, Copy, Magnet, Undo2, Redo2, Type } from 'lucide-react';
 import { InteractivePartEditor } from './InteractivePartEditor';
 import type { BooleanOperation, DeformSelectionMode, SceneObject, ShapeType } from './InteractivePartEditor';
+import {
+  authoredFromMillimetres,
+  millimetresFromAuthored,
+  resolveLengthUnit,
+  mixedUnitBooleanGate,
+} from '../../offline/viewportUnits';
 
 interface Props {
   parts: SceneObject[];
@@ -17,6 +23,7 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
   const [booleanOperation, setBooleanOperation] = useState<BooleanOperation>('subtract');
   const [isSnappingEnabled, setIsSnappingEnabled] = useState(false);
   const [deformBrushSize, setDeformBrushSize] = useState(120);
+  const [booleanMessage, setBooleanMessage] = useState<string | null>(null);
 
   // Pending Creation State
   const [pendingPrimitive, setPendingPrimitive] = useState<ShapeType | null>(null);
@@ -92,6 +99,8 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
       type,
       position: { x: 0, y: 0, z: 0 },
       size: pendingSize,
+      // Manual primitives are authored in millimetres — the inspector's unit.
+      lengthUnit: 'mm',
       bendAngle: 0
     };
 
@@ -118,13 +127,38 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
     ));
   };
 
+  // The inspector always speaks millimetres; storage keeps authored units.
+  // Selection is resolved before these handlers so edits go through the same
+  // boundary the viewport renders with (assignment 007).
+  const selectedObject = objects.find(o => o.id === selectedId);
+  const selectedUnit = selectedObject ? resolveLengthUnit(selectedObject) : null;
+  const selectedExtentMm = selectedObject
+    ? {
+        x: millimetresFromAuthored(selectedObject.size.x, resolveLengthUnit(selectedObject).unit),
+        y: millimetresFromAuthored(selectedObject.size.y, resolveLengthUnit(selectedObject).unit),
+        z: millimetresFromAuthored(selectedObject.size.z, resolveLengthUnit(selectedObject).unit),
+      }
+    : null;
+  const selectedPositionMm = selectedObject
+    ? {
+        x: millimetresFromAuthored(selectedObject.position.x, resolveLengthUnit(selectedObject).unit),
+        y: millimetresFromAuthored(selectedObject.position.y, resolveLengthUnit(selectedObject).unit),
+        z: millimetresFromAuthored(selectedObject.position.z, resolveLengthUnit(selectedObject).unit),
+      }
+    : null;
+  const inspectorUnit = selectedUnit
+    ? selectedUnit.known
+      ? 'mm'
+      : 'mm — unit not recorded'
+    : 'mm';
+
   const handleSizeInput = (axis: 'x' | 'y' | 'z', value: string) => {
     if (!selectedId) return;
     const num = parseFloat(value);
     if (!isNaN(num) && num > 0) {
-      handleSetObjects(prev => prev.map(obj => 
-        obj.id === selectedId ? { ...obj, size: { ...obj.size, [axis]: num } } : obj
-      ));
+      handleSetObjects(prev => prev.map(obj => obj.id === selectedId
+        ? { ...obj, size: { ...obj.size, [axis]: authoredFromMillimetres(num, resolveLengthUnit(obj).unit) } }
+        : obj));
     }
   };
 
@@ -132,9 +166,9 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
     if (!selectedId) return;
     const num = parseFloat(value);
     if (!isNaN(num)) {
-      handleSetObjects(prev => prev.map(obj => 
-        obj.id === selectedId ? { ...obj, position: { ...obj.position, [axis]: num } } : obj
-      ));
+      handleSetObjects(prev => prev.map(obj => obj.id === selectedId
+        ? { ...obj, position: { ...obj.position, [axis]: authoredFromMillimetres(num, resolveLengthUnit(obj).unit) } }
+        : obj));
     }
   };
 
@@ -158,14 +192,43 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
   };
 
   const handlePerformCut = (targetId: string, toolId: string) => {
+    const target = objects.find(o => o.id === targetId);
+    const tool = objects.find(o => o.id === toolId);
+    // Explicitly refuse operations whose operands cannot share one frame, and
+    // keep BOTH stored sources exactly as they were (assignment 007).
+    const gate = target && tool ? mixedUnitBooleanGate(target, tool) : null;
+    if (gate && !gate.ok) {
+      setBooleanMessage(gate.reason);
+      setBooleanToolMode(false);
+      return;
+    }
     if (typeof (window as any)._performCSG === 'function') {
       const resultGeo = (window as any)._performCSG(targetId, toolId);
       if (resultGeo) {
         handleSetObjects(prev => {
           const filtered = prev.filter(o => o.id !== toolId);
-          return filtered.map(o => o.id === targetId ? { ...o, customGeometry: resultGeo } : o);
+          return filtered.map(o => {
+            if (o.id !== targetId) return o;
+            const bounds = new THREE.Box3().setFromBufferAttribute(
+              resultGeo.getAttribute('position') as THREE.BufferAttribute,
+            );
+            const authoredUnit = resolveLengthUnit(o).unit;
+            return {
+              ...o,
+              customGeometry: resultGeo,
+              // Result geometry is authored-unit; size is its bbox in that unit.
+              size: {
+                x: bounds.max.x - bounds.min.x,
+                y: bounds.max.y - bounds.min.y,
+                z: bounds.max.z - bounds.min.z,
+              },
+              lengthUnit: authoredUnit,
+            };
+          });
         });
       }
+    } else {
+      setBooleanMessage('Boolean cancelled: the viewport is not ready — nothing was changed.');
     }
     setBooleanToolMode(false);
   };
@@ -173,6 +236,8 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
   const handleSnipSolid = () => {
     if (!selectedId || !markedPoint) return;
     if (typeof (window as any)._performSnip === 'function') {
+      // markedPoint comes from a raycast on the display frame (metres) — the
+      // viewport converts its result back to authored units for storage.
       const resultGeo = (window as any)._performSnip(selectedId, markedPoint, snipAxis);
       if (resultGeo) {
         handleSetObjects(prev => prev.map(obj => 
@@ -211,9 +276,9 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
       id,
       name,
       position: { 
-        x: selectedObj.position.x + 20, 
-        y: selectedObj.position.y + 20, 
-        z: selectedObj.position.z + 20 
+        x: selectedObj.position.x + authoredFromMillimetres(20, resolveLengthUnit(selectedObj).unit),
+        y: selectedObj.position.y + authoredFromMillimetres(20, resolveLengthUnit(selectedObj).unit),
+        z: selectedObj.position.z + authoredFromMillimetres(20, resolveLengthUnit(selectedObj).unit),
       },
       customGeometry: selectedObj.customGeometry ? selectedObj.customGeometry.clone() : undefined
     };
@@ -236,7 +301,6 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
     setDeformSelectionMode(prev => prev === mode ? 'object' : mode);
   };
 
-  const selectedObject = objects.find(o => o.id === selectedId);
   const bendDegrees = selectedObject?.bendAngle ? (selectedObject.bendAngle * 180) / Math.PI : 0;
   const bendAxis = selectedObject?.bendAxis || 'x';
 
@@ -279,7 +343,7 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
 
           {pendingPrimitive && (
             <div className="mb-4 p-2 bg-forge-panel border border-forge-accent rounded shadow-lg">
-              <h4 className="text-[10px] font-bold tracking-widest text-forge-accent mb-2 uppercase">SET INITIAL SIZE</h4>
+              <h4 className="text-[10px] font-bold tracking-widest text-forge-accent mb-2 uppercase">SET INITIAL SIZE (mm)</h4>
               <div className="space-y-1.5 mb-2">
                 <div className="flex items-center justify-between">
                   <span className="text-[9px] font-mono text-forge-text-muted">WIDTH (X)</span>
@@ -345,6 +409,12 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
                   {op}
                 </button>
               ))}
+            </div>
+          )}
+          {booleanMessage && !booleanToolMode && (
+            <div role="alert" className="text-[8px] font-mono text-forge-red mt-1 px-1 leading-tight mb-2">
+              {booleanMessage}
+              <button onClick={() => setBooleanMessage(null)} className="ml-1 underline">dismiss</button>
             </div>
           )}
           {booleanToolMode && (
@@ -553,13 +623,21 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
           <div className="absolute top-4 right-4 bg-forge-panel border border-forge-border rounded p-3 z-20 shadow-lg w-[200px]">
             <h4 className="text-[10px] font-bold tracking-widest text-forge-accent mb-1 uppercase truncate">{selectedObject.name}</h4>
             
-            <div className="text-[8px] font-mono text-forge-text-muted mb-2 mt-3 border-b border-forge-border pb-1">DIMENSIONS (mm)</div>
+            {selectedUnit && !selectedUnit.known && (
+              <div
+                role="status"
+                className="mt-2 p-1.5 rounded border border-forge-yellow/50 bg-forge-yellow/10 text-[8px] font-mono text-forge-yellow leading-tight"
+              >
+                Unit not recorded — this part is shown as metres. Confirm before editing: values are written back in metres.
+              </div>
+            )}
+            <div className="text-[8px] font-mono text-forge-text-muted mb-2 mt-3 border-b border-forge-border pb-1">DIMENSIONS ({inspectorUnit})</div>
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-[9px] font-mono text-forge-text-muted">{selectedObject.type === 'cylinder' ? 'DIA (X)' : 'WIDTH (X)'}</span>
                 <input 
                   type="number" 
-                  value={selectedObject.size.x.toFixed(1)} 
+                  value={(selectedExtentMm?.x ?? 0).toFixed(1)} 
                   onChange={(e) => handleSizeInput('x', e.target.value)}
                   disabled={!!selectedObject.customGeometry}
                   className="w-16 bg-forge-dark border border-forge-border rounded px-1.5 py-0.5 text-[10px] font-mono text-forge-text focus:outline-none focus:border-forge-accent text-right disabled:opacity-50"
@@ -569,7 +647,7 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
                 <span className="text-[9px] font-mono text-forge-text-muted">HEIGHT (Y)</span>
                 <input 
                   type="number" 
-                  value={selectedObject.size.y.toFixed(1)} 
+                  value={(selectedExtentMm?.y ?? 0).toFixed(1)} 
                   onChange={(e) => handleSizeInput('y', e.target.value)}
                   disabled={!!selectedObject.customGeometry}
                   className="w-16 bg-forge-dark border border-forge-border rounded px-1.5 py-0.5 text-[10px] font-mono text-forge-text focus:outline-none focus:border-forge-accent text-right disabled:opacity-50"
@@ -579,7 +657,7 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
                 <span className="text-[9px] font-mono text-forge-text-muted">{selectedObject.type === 'cylinder' ? 'DIA (Z)' : 'DEPTH (Z)'}</span>
                 <input 
                   type="number" 
-                  value={selectedObject.size.z.toFixed(1)} 
+                  value={(selectedExtentMm?.z ?? 0).toFixed(1)} 
                   onChange={(e) => handleSizeInput('z', e.target.value)}
                   disabled={!!selectedObject.customGeometry}
                   className="w-16 bg-forge-dark border border-forge-border rounded px-1.5 py-0.5 text-[10px] font-mono text-forge-text focus:outline-none focus:border-forge-accent text-right disabled:opacity-50"
@@ -638,13 +716,13 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
             )}
 
 
-            <div className="text-[8px] font-mono text-forge-text-muted mb-2 mt-4 border-b border-forge-border pb-1">POSITION (X,Y,Z)</div>
+            <div className="text-[8px] font-mono text-forge-text-muted mb-2 mt-4 border-b border-forge-border pb-1">POSITION ({inspectorUnit === 'mm' ? 'mm' : 'mm — unit not recorded'})</div>
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-[9px] font-mono text-forge-text-muted">POS X</span>
                 <input 
                   type="number" 
-                  value={selectedObject.position.x.toFixed(1)} 
+                  value={(selectedPositionMm?.x ?? 0).toFixed(1)} 
                   onChange={(e) => handlePositionInput('x', e.target.value)}
                   className="w-16 bg-forge-dark border border-forge-border rounded px-1.5 py-0.5 text-[10px] font-mono text-forge-text focus:outline-none focus:border-forge-accent text-right"
                 />
@@ -653,7 +731,7 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
                 <span className="text-[9px] font-mono text-forge-text-muted">POS Y</span>
                 <input 
                   type="number" 
-                  value={selectedObject.position.y.toFixed(1)} 
+                  value={(selectedPositionMm?.y ?? 0).toFixed(1)} 
                   onChange={(e) => handlePositionInput('y', e.target.value)}
                   className="w-16 bg-forge-dark border border-forge-border rounded px-1.5 py-0.5 text-[10px] font-mono text-forge-text focus:outline-none focus:border-forge-accent text-right"
                 />
@@ -662,7 +740,7 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
                 <span className="text-[9px] font-mono text-forge-text-muted">POS Z</span>
                 <input 
                   type="number" 
-                  value={selectedObject.position.z.toFixed(1)} 
+                  value={(selectedPositionMm?.z ?? 0).toFixed(1)} 
                   onChange={(e) => handlePositionInput('z', e.target.value)}
                   className="w-16 bg-forge-dark border border-forge-border rounded px-1.5 py-0.5 text-[10px] font-mono text-forge-text focus:outline-none focus:border-forge-accent text-right"
                 />

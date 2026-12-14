@@ -213,6 +213,8 @@ const ModernApp: React.FC = () => {
             id,
             name,
             type: 'box',
+            // STL files carry no unit; parsed vertex numbers are scene metres.
+            lengthUnit: 'm',
             position: { x: 0, y: 0, z: 0 },
             size: {
               x: Math.max(size.x, 1),
@@ -245,6 +247,8 @@ const ModernApp: React.FC = () => {
               id: summary.parts.length > 1 ? `${id}_${i}` : id,
               name: p.name,
               type: 'custom' as const,
+              // STEP is read in mm by OCCT and scaled to scene metres on import.
+              lengthUnit: 'm' as const,
               position: { x: 0, y: 0, z: 0 },
               size: { x: sx, y: sy, z: sz },
               customGeometry: p.geometry,

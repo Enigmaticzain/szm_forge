@@ -396,6 +396,8 @@ export const SketchEditor: React.FC = () => {
       const name = `Sketch Extrusion ${bodyParts.length + 1}`;
       const part: SceneObject = {
         id: `sketch_extrusion_${Date.now()}`,
+        // Geometry was scaled mm -> scene metres just above (same as STEP).
+        lengthUnit: 'm',
         name,
         type: 'custom',
         position: { x: 0, y: 0, z: 0 },
@@ -439,6 +441,8 @@ export const SketchEditor: React.FC = () => {
     const name = `Sketch Revolution ${bodyParts.length + 1}`;
     const part: SceneObject = {
       id: `sketch_revolution_${Date.now()}`,
+      // Geometry was scaled mm -> scene metres just above (same as STEP).
+      lengthUnit: 'm',
       name,
       type: 'custom',
       position: { x: 0, y: 0, z: 0 },

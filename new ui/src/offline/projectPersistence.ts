@@ -27,6 +27,12 @@ export interface PersistedSceneObject {
   id: string;
   name: string;
   type: SceneObject['type'];
+  /**
+   * Authored unit of size/position/mesh numbers (assignment 003). Absent on
+   * historical rows: the codec keeps them untagged so the UI can warn instead
+   * of guessing (assignment 007).
+   */
+  lengthUnit?: SceneObject['lengthUnit'];
   position: { x: number; y: number; z: number };
   size: { x: number; y: number; z: number };
   bendAngle?: number;
@@ -115,6 +121,8 @@ function serializeSceneObject(
     size: { ...obj.size },
     materialId: obj.materialId,
   };
+  // Only a real tag is written: never bless a legacy guess as data.
+  if (obj.lengthUnit) out.lengthUnit = obj.lengthUnit;
   if (obj.bendAngle !== undefined) out.bendAngle = obj.bendAngle;
   if (obj.bendAxis) out.bendAxis = obj.bendAxis;
 
@@ -146,6 +154,7 @@ function deserializeSceneObject(
     bendAngle: p.bendAngle,
     bendAxis: p.bendAxis,
     materialId: p.materialId,
+    lengthUnit: p.lengthUnit,
   };
   if (p.customGeometryJson) {
     try {
@@ -296,6 +305,7 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
     && ['box', 'cylinder', 'plate', 'custom'].some(type => type === row.type)
     && hasFields(row.position, [], coordinates) && hasFields(row.size, [], coordinates)
     && (row.materialId === undefined || typeof row.materialId === 'string')
+    && (row.lengthUnit === undefined || row.lengthUnit === 'm' || row.lengthUnit === 'mm')
     && (row.bendAngle === undefined || Number.isFinite(row.bendAngle))
     && (row.bendAxis === undefined || coordinates.some(axis => axis === row.bendAxis))
     && (row.customGeometryJson === undefined || isRecord(row.customGeometryJson))

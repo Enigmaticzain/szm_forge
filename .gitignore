@@ -80,3 +80,7 @@ ai_service/data/workshop_sessions.tmp.json
 
 # Historical local CMake build directory
 /build2/
+
+# Assignment demo artifacts (screenshots + downloaded USD) — regenerate with
+# scripts/assignment007-browser-demo.mjs
+artifacts/assignment-007/downloads/

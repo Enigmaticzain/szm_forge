@@ -196,3 +196,34 @@ describe('PROJ-01 portable project round trip', () => {
     expect(loadPersistedProject()).toEqual({ data: null, warnings: [expect.stringMatching(/bodyParts/)] });
   });
 });
+
+describe('authored length units (assignment 007)', () => {
+  it('round-trips mm and m tags without rewriting authored numbers', () => {
+    const manual = { ...baseObject, id: 'manual', name: 'Manual', lengthUnit: 'mm' as const,
+      size: { x: 100, y: 100, z: 100 }, position: { x: 50, y: 0, z: -300 } };
+    const imported = { ...baseObject, id: 'imported', name: 'Imported', lengthUnit: 'm' as const,
+      size: { x: 0.01, y: 0.01, z: 0.01 }, position: { x: 0, y: 0, z: 0 } };
+    const reopened = decodeProjectFile(encodeProjectFile({
+      project: null, members: [], bodyParts: [manual, imported], bodyJoints: [], parts: [], customMaterials: [],
+    }));
+    expect(reopened.bodyParts.map(p => p.lengthUnit)).toEqual(['mm', 'm']);
+    expect(reopened.bodyParts[0].size).toEqual({ x: 100, y: 100, z: 100 });
+    expect(reopened.bodyParts[0].position).toEqual({ x: 50, y: 0, z: -300 });
+    expect(reopened.bodyParts[1].size.x).toBeCloseTo(0.01, 12);
+  });
+
+  it('keeps historical untagged rows untagged (no invented unit)', () => {
+    const reopened = decodeProjectFile(encodeProjectFile({
+      project: null, members: [], bodyParts: [baseObject], bodyJoints: [], parts: [], customMaterials: [],
+    }));
+    expect(reopened.bodyParts[0].lengthUnit).toBeUndefined();
+  });
+
+  it('rejects an invalid unit tag instead of silently coercing it', () => {
+    const raw = JSON.parse(encodeProjectFile({
+      project: null, members: [], bodyParts: [baseObject], bodyJoints: [], parts: [], customMaterials: [],
+    }));
+    raw.bodyParts[0].lengthUnit = 'inch';
+    expect(() => decodeProjectFile(JSON.stringify(raw))).toThrow(/bodyParts/i);
+  });
+});
