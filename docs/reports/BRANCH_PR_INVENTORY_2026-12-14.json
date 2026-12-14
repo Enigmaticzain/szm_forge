@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "captured_at_utc": "2026-12-14T05:33:19.909147+00:00",
+  "captured_at_utc": "2026-12-14T05:59:00.288901+00:00",
   "mode": "github-read-only",
   "repository": "Enigmaticzain/szm_forge",
   "default_branch": "main",
-  "branch_count": 73,
+  "branch_count": 63,
   "pull_request_count": 52,
   "open_pull_request_count": 34,
   "dependency_edges": [
@@ -739,6 +739,32 @@
       "recommended_action": "Preserve until unique changes and recovery value are assessed."
     },
     {
+      "name": "arena/a7c07816-szm-forge",
+      "head_sha": "623bcdab886fb9c4bca51a7e27788ce8b2955ded",
+      "protected": false,
+      "purpose": "No PR title; purpose and owner need review.",
+      "purpose_source": "not established; commit messages omitted",
+      "dependencies": [],
+      "dependency_pr_numbers": [],
+      "dependent_pr_numbers": [],
+      "owner": "not recorded",
+      "status": "no associated PR found",
+      "classification": "unassociated unique changes",
+      "evidence": {
+        "compare_to_default": {
+          "status": "ahead",
+          "merge_base_sha": "01ec4673050d1b47bb5f8c9ba3a04b2523cbda41",
+          "ahead_by": 1,
+          "behind_by": 0,
+          "commits_reported": 1,
+          "changed_files_reported": 5,
+          "changed_file_count_may_be_capped": false
+        },
+        "associated_pr_numbers": []
+      },
+      "recommended_action": "Preserve; identify an owner and a PR/next action before any cleanup."
+    },
+    {
       "name": "arena/b542ccbc-szm-forge",
       "head_sha": "a13e79f04cf90c48a44556b0d0ba9665ca156d49",
       "protected": false,
@@ -796,7 +822,7 @@
     },
     {
       "name": "arena/b8e94723-szm-forge",
-      "head_sha": "e4df09db1e44cf8d3b82e22f50e53faf4570fec7",
+      "head_sha": "58567d1163486b715453faf76bdec060ea17307a",
       "protected": false,
       "purpose": "chore(governance): add repository tooling and controls",
       "purpose_source": "associated PR title",
@@ -812,10 +838,10 @@
         "compare_to_default": {
           "status": "ahead",
           "merge_base_sha": "01ec4673050d1b47bb5f8c9ba3a04b2523cbda41",
-          "ahead_by": 2,
+          "ahead_by": 7,
           "behind_by": 0,
-          "commits_reported": 2,
-          "changed_files_reported": 41,
+          "commits_reported": 7,
+          "changed_files_reported": 205,
           "changed_file_count_may_be_capped": false
         },
         "associated_pr_numbers": [
@@ -1283,66 +1309,6 @@
       "recommended_action": "Preserve; review exact diff, checks, approvals, and dependencies; do not auto-merge or delete."
     },
     {
-      "name": "docs/forge-roadmap-2026-12-07",
-      "head_sha": "42e51451e7e440297c094b47d8f4cb8e3e2c8b9f",
-      "protected": false,
-      "purpose": "docs: revised SZM Forge execution roadmap and parallel agent plan",
-      "purpose_source": "associated PR title",
-      "dependencies": [
-        "main"
-      ],
-      "dependency_pr_numbers": [],
-      "dependent_pr_numbers": [],
-      "owner": "Enigmaticzain",
-      "status": "PR #14 closed draft",
-      "classification": "already integrated",
-      "evidence": {
-        "compare_to_default": {
-          "status": "behind",
-          "merge_base_sha": "42e51451e7e440297c094b47d8f4cb8e3e2c8b9f",
-          "ahead_by": 0,
-          "behind_by": 79,
-          "commits_reported": 0,
-          "changed_files_reported": 0,
-          "changed_file_count_may_be_capped": false
-        },
-        "associated_pr_numbers": [
-          14
-        ]
-      },
-      "recommended_action": "Preserve history; cleanup only after ancestry, recovery references, and owner approval review."
-    },
-    {
-      "name": "docs/forge-roadmap-plans-2026-12-06",
-      "head_sha": "7f0984bb3303687677df4e2952fbb1004b07e090",
-      "protected": false,
-      "purpose": "Integrate Plan 00: verified stabilization and roadmap baseline",
-      "purpose_source": "associated PR title",
-      "dependencies": [
-        "main"
-      ],
-      "dependency_pr_numbers": [],
-      "dependent_pr_numbers": [],
-      "owner": "Enigmaticzain",
-      "status": "PR #5 closed",
-      "classification": "already integrated",
-      "evidence": {
-        "compare_to_default": {
-          "status": "behind",
-          "merge_base_sha": "7f0984bb3303687677df4e2952fbb1004b07e090",
-          "ahead_by": 0,
-          "behind_by": 81,
-          "commits_reported": 0,
-          "changed_files_reported": 0,
-          "changed_file_count_may_be_capped": false
-        },
-        "associated_pr_numbers": [
-          5
-        ]
-      },
-      "recommended_action": "Preserve history; cleanup only after ancestry, recovery references, and owner approval review."
-    },
-    {
       "name": "docs/parallel-review-2026-12-14",
       "head_sha": "6cc26c449ba58fa3313b8d367e790d21e7272c4b",
       "protected": false,
@@ -1399,66 +1365,6 @@
         "associated_pr_numbers": []
       },
       "recommended_action": "Preserve; identify an owner and a PR/next action before any cleanup."
-    },
-    {
-      "name": "feature/ai-vision-observation-machine-learning-system",
-      "head_sha": "da2a7166b8fdeebd3d219a30798a565445760834",
-      "protected": false,
-      "purpose": "feat: Add AI Vision, Observation, and Machine Learning Systems",
-      "purpose_source": "associated PR title",
-      "dependencies": [
-        "main"
-      ],
-      "dependency_pr_numbers": [],
-      "dependent_pr_numbers": [],
-      "owner": "Enigmaticzain",
-      "status": "PR #2 closed",
-      "classification": "already integrated",
-      "evidence": {
-        "compare_to_default": {
-          "status": "behind",
-          "merge_base_sha": "da2a7166b8fdeebd3d219a30798a565445760834",
-          "ahead_by": 0,
-          "behind_by": 147,
-          "commits_reported": 0,
-          "changed_files_reported": 0,
-          "changed_file_count_may_be_capped": false
-        },
-        "associated_pr_numbers": [
-          2
-        ]
-      },
-      "recommended_action": "Preserve history; cleanup only after ancestry, recovery references, and owner approval review."
-    },
-    {
-      "name": "feature/circuit-designer-chemistry-lab-views",
-      "head_sha": "54c8522ad7da64ee06f141eb5cbd6cd6d215c872",
-      "protected": false,
-      "purpose": "Add Circuit Designer and enhanced Chemistry Lab views",
-      "purpose_source": "associated PR title",
-      "dependencies": [
-        "main"
-      ],
-      "dependency_pr_numbers": [],
-      "dependent_pr_numbers": [],
-      "owner": "Enigmaticzain",
-      "status": "PR #1 closed",
-      "classification": "already integrated",
-      "evidence": {
-        "compare_to_default": {
-          "status": "behind",
-          "merge_base_sha": "54c8522ad7da64ee06f141eb5cbd6cd6d215c872",
-          "ahead_by": 0,
-          "behind_by": 146,
-          "commits_reported": 0,
-          "changed_files_reported": 0,
-          "changed_file_count_may_be_capped": false
-        },
-        "associated_pr_numbers": [
-          1
-        ]
-      },
-      "recommended_action": "Preserve history; cleanup only after ancestry, recovery references, and owner approval review."
     },
     {
       "name": "feature/mechanical-attachments-precision-placement",
@@ -1586,68 +1492,6 @@
       "recommended_action": "Preserve the stack; verify exact ancestry and dependency order before promotion."
     },
     {
-      "name": "infra/agent-resource-sharing",
-      "head_sha": "306f800290686167cc2b40ee436f0aa536229ab8",
-      "protected": false,
-      "purpose": "Add quota-aware agent handoffs and opt-in compute resources",
-      "purpose_source": "associated PR title",
-      "dependencies": [
-        "main"
-      ],
-      "dependency_pr_numbers": [],
-      "dependent_pr_numbers": [],
-      "owner": "Enigmaticzain",
-      "status": "PR #4 closed draft",
-      "classification": "already integrated",
-      "evidence": {
-        "compare_to_default": {
-          "status": "behind",
-          "merge_base_sha": "306f800290686167cc2b40ee436f0aa536229ab8",
-          "ahead_by": 0,
-          "behind_by": 92,
-          "commits_reported": 0,
-          "changed_files_reported": 0,
-          "changed_file_count_may_be_capped": false
-        },
-        "associated_pr_numbers": [
-          4
-        ]
-      },
-      "recommended_action": "Preserve history; cleanup only after ancestry, recovery references, and owner approval review."
-    },
-    {
-      "name": "integration/forge-ai-safety",
-      "head_sha": "4e63a8acadf881d2f556aff6be06f7390061c907",
-      "protected": false,
-      "purpose": "Promote the verified unified SZM Forge development baseline",
-      "purpose_source": "associated PR title",
-      "dependencies": [
-        "integration/forge-unified-hardening",
-        "main"
-      ],
-      "dependency_pr_numbers": [],
-      "dependent_pr_numbers": [],
-      "owner": "Enigmaticzain",
-      "status": "PR #16 closed; PR #13 closed draft",
-      "classification": "already integrated",
-      "evidence": {
-        "compare_to_default": {
-          "status": "behind",
-          "merge_base_sha": "4e63a8acadf881d2f556aff6be06f7390061c907",
-          "ahead_by": 0,
-          "behind_by": 12,
-          "commits_reported": 0,
-          "changed_files_reported": 0,
-          "changed_file_count_may_be_capped": false
-        },
-        "associated_pr_numbers": [
-          16,
-          13
-        ]
-      },
-      "recommended_action": "Preserve history; cleanup only after ancestry, recovery references, and owner approval review."
-    },
-    {
       "name": "integration/forge-desktop-ui-path",
       "head_sha": "2b1e89f5e4f29e39e60f96d3927caf2417758eae",
       "protected": false,
@@ -1710,96 +1554,6 @@
         ]
       },
       "recommended_action": "Preserve; review exact diff, checks, approvals, and dependencies; do not auto-merge or delete."
-    },
-    {
-      "name": "integration/forge-legacy-organization",
-      "head_sha": "d7f3357c988b392ffb517fe88e3c996aefeba77b",
-      "protected": false,
-      "purpose": "Retire obsolete July prototypes and organize historical documentation",
-      "purpose_source": "associated PR title",
-      "dependencies": [
-        "main"
-      ],
-      "dependency_pr_numbers": [],
-      "dependent_pr_numbers": [],
-      "owner": "Enigmaticzain",
-      "status": "PR #20 closed",
-      "classification": "already integrated",
-      "evidence": {
-        "compare_to_default": {
-          "status": "behind",
-          "merge_base_sha": "d7f3357c988b392ffb517fe88e3c996aefeba77b",
-          "ahead_by": 0,
-          "behind_by": 1,
-          "commits_reported": 0,
-          "changed_files_reported": 0,
-          "changed_file_count_may_be_capped": false
-        },
-        "associated_pr_numbers": [
-          20
-        ]
-      },
-      "recommended_action": "Preserve history; cleanup only after ancestry, recovery references, and owner approval review."
-    },
-    {
-      "name": "integration/forge-repository-cleanup",
-      "head_sha": "4d0571f05941b19e0b6dbf8023dc941370bdc9cb",
-      "protected": false,
-      "purpose": "Remove obsolete build cache and stale runtime files",
-      "purpose_source": "associated PR title",
-      "dependencies": [
-        "main"
-      ],
-      "dependency_pr_numbers": [],
-      "dependent_pr_numbers": [],
-      "owner": "Enigmaticzain",
-      "status": "PR #18 closed",
-      "classification": "already integrated",
-      "evidence": {
-        "compare_to_default": {
-          "status": "behind",
-          "merge_base_sha": "4d0571f05941b19e0b6dbf8023dc941370bdc9cb",
-          "ahead_by": 0,
-          "behind_by": 3,
-          "commits_reported": 0,
-          "changed_files_reported": 0,
-          "changed_file_count_may_be_capped": false
-        },
-        "associated_pr_numbers": [
-          18
-        ]
-      },
-      "recommended_action": "Preserve history; cleanup only after ancestry, recovery references, and owner approval review."
-    },
-    {
-      "name": "integration/forge-unified-baseline",
-      "head_sha": "f21e91cdcd4846c5a18fe7a67ecc9f3314d30ec0",
-      "protected": false,
-      "purpose": "feat(integration): SZM Forge unified verified baseline (Batches 1-8)",
-      "purpose_source": "associated PR title",
-      "dependencies": [
-        "main"
-      ],
-      "dependency_pr_numbers": [],
-      "dependent_pr_numbers": [],
-      "owner": "Enigmaticzain",
-      "status": "PR #11 closed draft",
-      "classification": "already integrated",
-      "evidence": {
-        "compare_to_default": {
-          "status": "behind",
-          "merge_base_sha": "f21e91cdcd4846c5a18fe7a67ecc9f3314d30ec0",
-          "ahead_by": 0,
-          "behind_by": 15,
-          "commits_reported": 0,
-          "changed_files_reported": 0,
-          "changed_file_count_may_be_capped": false
-        },
-        "associated_pr_numbers": [
-          11
-        ]
-      },
-      "recommended_action": "Preserve history; cleanup only after ancestry, recovery references, and owner approval review."
     },
     {
       "name": "integration/forge-unified-hardening",
@@ -2001,36 +1755,6 @@
       "recommended_action": "Preserve; review unique commits and recovery value; do not delete automatically."
     },
     {
-      "name": "maintenance/forge-developer-experience",
-      "head_sha": "b3998956853db7096a4cc0f048fb542cde64a1c0",
-      "protected": false,
-      "purpose": "Make SZM Forge easier to navigate, build, validate and assign to agents",
-      "purpose_source": "associated PR title",
-      "dependencies": [
-        "main"
-      ],
-      "dependency_pr_numbers": [],
-      "dependent_pr_numbers": [],
-      "owner": "Enigmaticzain",
-      "status": "PR #17 closed",
-      "classification": "already integrated",
-      "evidence": {
-        "compare_to_default": {
-          "status": "behind",
-          "merge_base_sha": "b3998956853db7096a4cc0f048fb542cde64a1c0",
-          "ahead_by": 0,
-          "behind_by": 5,
-          "commits_reported": 0,
-          "changed_files_reported": 0,
-          "changed_file_count_may_be_capped": false
-        },
-        "associated_pr_numbers": [
-          17
-        ]
-      },
-      "recommended_action": "Preserve history; cleanup only after ancestry, recovery references, and owner approval review."
-    },
-    {
       "name": "recovery/fix-f11-f12-2026-12-13",
       "head_sha": "c4f1164e520521d271626fa5faa396a608f6cd13",
       "protected": false,
@@ -2115,36 +1839,6 @@
       "recommended_action": "Preserve; identify an owner and a PR/next action before any cleanup."
     },
     {
-      "name": "recovery/plan-10-gearbox",
-      "head_sha": "2594e3483baaa74c687a6447955336495b6b64dd",
-      "protected": false,
-      "purpose": "Stage recovered Plan 01 and Plan 10 for combined regression testing",
-      "purpose_source": "associated PR title",
-      "dependencies": [
-        "arena/integration-2026-12-07"
-      ],
-      "dependency_pr_numbers": [],
-      "dependent_pr_numbers": [],
-      "owner": "Enigmaticzain",
-      "status": "PR #6 closed",
-      "classification": "already integrated",
-      "evidence": {
-        "compare_to_default": {
-          "status": "behind",
-          "merge_base_sha": "2594e3483baaa74c687a6447955336495b6b64dd",
-          "ahead_by": 0,
-          "behind_by": 68,
-          "commits_reported": 0,
-          "changed_files_reported": 0,
-          "changed_file_count_may_be_capped": false
-        },
-        "associated_pr_numbers": [
-          6
-        ]
-      },
-      "recommended_action": "Preserve history; cleanup only after ancestry, recovery references, and owner approval review."
-    },
-    {
       "name": "refactor/arch-cleanup",
       "head_sha": "ac252689b9c8e5f13a1bb447ad109980a2c12d7d",
       "protected": false,
@@ -2216,7 +1910,7 @@
       "changed_files": 4,
       "additions": 2319,
       "deletions": 164,
-      "updated_at": "2026-07-26T07:31:57Z",
+      "updated_at": "2026-12-14T05:51:06Z",
       "url": "https://github.com/Enigmaticzain/szm_forge/pull/1",
       "dependencies": [
         "main"
@@ -2284,7 +1978,7 @@
       "changed_files": 18,
       "additions": 9096,
       "deletions": 1,
-      "updated_at": "2026-07-27T14:21:26Z",
+      "updated_at": "2026-12-14T05:51:04Z",
       "url": "https://github.com/Enigmaticzain/szm_forge/pull/2",
       "dependencies": [
         "main"
@@ -2455,7 +2149,7 @@
       "changed_files": 8,
       "additions": 260,
       "deletions": 0,
-      "updated_at": "2026-12-08T01:34:27Z",
+      "updated_at": "2026-12-14T05:51:08Z",
       "url": "https://github.com/Enigmaticzain/szm_forge/pull/4",
       "dependencies": [
         "main"
@@ -2558,7 +2252,7 @@
       "changed_files": 54,
       "additions": 2159,
       "deletions": 507,
-      "updated_at": "2026-12-07T04:35:40Z",
+      "updated_at": "2026-12-14T05:51:03Z",
       "url": "https://github.com/Enigmaticzain/szm_forge/pull/5",
       "dependencies": [
         "main"
@@ -2654,7 +2348,7 @@
       "changed_files": 20,
       "additions": 1234,
       "deletions": 187,
-      "updated_at": "2026-12-07T04:36:43Z",
+      "updated_at": "2026-12-14T05:51:18Z",
       "url": "https://github.com/Enigmaticzain/szm_forge/pull/6",
       "dependencies": [
         "arena/integration-2026-12-07"
@@ -3071,7 +2765,7 @@
       "changed_files": 250,
       "additions": 59068,
       "deletions": 4188,
-      "updated_at": "2026-12-08T01:34:27Z",
+      "updated_at": "2026-12-14T05:51:14Z",
       "url": "https://github.com/Enigmaticzain/szm_forge/pull/11",
       "dependencies": [
         "main"
@@ -3184,7 +2878,7 @@
         "sha": "f21e91cdcd4846c5a18fe7a67ecc9f3314d30ec0"
       },
       "owner": "Enigmaticzain",
-      "status": "clean",
+      "status": "dirty",
       "changed_files": 25,
       "additions": 151,
       "deletions": 139,
@@ -3270,7 +2964,7 @@
         }
       ],
       "evidence": {
-        "mergeable_state": "clean",
+        "mergeable_state": "dirty",
         "details_endpoint_available": true,
         "check_review_query_available": true,
         "compare_to_base": {
@@ -3305,7 +2999,7 @@
       "changed_files": 10,
       "additions": 91,
       "deletions": 253,
-      "updated_at": "2026-12-08T01:40:20Z",
+      "updated_at": "2026-12-14T05:51:10Z",
       "url": "https://github.com/Enigmaticzain/szm_forge/pull/13",
       "dependencies": [
         "integration/forge-unified-hardening"
@@ -3485,7 +3179,7 @@
       "changed_files": 16,
       "additions": 479,
       "deletions": 0,
-      "updated_at": "2026-12-08T11:53:26Z",
+      "updated_at": "2026-12-14T05:51:01Z",
       "url": "https://github.com/Enigmaticzain/szm_forge/pull/14",
       "dependencies": [
         "main"
@@ -3677,7 +3371,7 @@
       "changed_files": 276,
       "additions": 59310,
       "deletions": 4580,
-      "updated_at": "2026-12-08T01:34:25Z",
+      "updated_at": "2026-12-14T05:51:10Z",
       "url": "https://github.com/Enigmaticzain/szm_forge/pull/16",
       "dependencies": [
         "main"
@@ -3857,7 +3551,7 @@
       "changed_files": 29,
       "additions": 1334,
       "deletions": 441,
-      "updated_at": "2026-12-08T11:53:24Z",
+      "updated_at": "2026-12-14T05:51:16Z",
       "url": "https://github.com/Enigmaticzain/szm_forge/pull/17",
       "dependencies": [
         "main"
@@ -3995,7 +3689,7 @@
       "changed_files": 170,
       "additions": 9,
       "deletions": 111517,
-      "updated_at": "2026-12-08T12:13:24Z",
+      "updated_at": "2026-12-14T05:51:13Z",
       "url": "https://github.com/Enigmaticzain/szm_forge/pull/18",
       "dependencies": [
         "main"
@@ -4222,7 +3916,7 @@
       "changed_files": 85,
       "additions": 73,
       "deletions": 5763,
-      "updated_at": "2026-12-08T14:07:17Z",
+      "updated_at": "2026-12-14T05:51:11Z",
       "url": "https://github.com/Enigmaticzain/szm_forge/pull/20",
       "dependencies": [
         "main"
@@ -7307,7 +7001,7 @@
       "draft": true,
       "head": {
         "ref": "arena/b8e94723-szm-forge",
-        "sha": "e4df09db1e44cf8d3b82e22f50e53faf4570fec7"
+        "sha": "58567d1163486b715453faf76bdec060ea17307a"
       },
       "base": {
         "ref": "main",
@@ -7315,10 +7009,10 @@
       },
       "owner": "Enigmaticzain",
       "status": "clean",
-      "changed_files": 41,
-      "additions": 8973,
-      "deletions": 75,
-      "updated_at": "2026-12-14T02:50:42Z",
+      "changed_files": 205,
+      "additions": 10274,
+      "deletions": 403,
+      "updated_at": "2026-12-14T05:49:17Z",
       "url": "https://github.com/Enigmaticzain/szm_forge/pull/50",
       "dependencies": [
         "main"
@@ -7328,7 +7022,7 @@
       "review_decision": "not reported",
       "latest_reviews": [],
       "check_counts": {
-        "success": 11,
+        "success": 13,
         "failure": 0,
         "pending": 0,
         "other": 0
@@ -7340,77 +7034,91 @@
           "workflow": "Developer tooling checks",
           "status": "COMPLETED",
           "conclusion": "SUCCESS",
-          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49200324483/job/151356148552"
+          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49222290423/job/151426470701"
+        },
+        {
+          "name": "tooling",
+          "workflow": "Developer tooling checks",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS",
+          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49222286228/job/151426455392"
         },
         {
           "name": "Build Full App (Linux x86_64)",
           "workflow": "Full App Build & Release",
           "status": "COMPLETED",
           "conclusion": "SUCCESS",
-          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49200318971/job/151356163064"
+          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49222286180/job/151426455134"
         },
         {
           "name": "Zero-dependency Python benchmarks",
           "workflow": "Plan 04 Physics Validation",
           "status": "COMPLETED",
           "conclusion": "SUCCESS",
-          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49200325721/job/151356243347"
+          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49222290479/job/151426470674"
         },
         {
           "name": "verify-stack",
           "workflow": "SZM Forge Integration Checks",
           "status": "COMPLETED",
           "conclusion": "SUCCESS",
-          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49200324498/job/151356148542"
+          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49222290454/job/151426470234"
         },
         {
           "name": "verify-stack",
           "workflow": "SZM Forge Integration Checks",
           "status": "COMPLETED",
           "conclusion": "SUCCESS",
-          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49200318979/job/151356130379"
+          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49222286136/job/151426454931"
         },
         {
           "name": "Build C++ Engine",
           "workflow": "SZM Forge Pipeline",
           "status": "COMPLETED",
           "conclusion": "SUCCESS",
-          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49200324435/job/151356148814"
+          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49222290432/job/151426470603"
         },
         {
           "name": "verify-group2",
           "workflow": "Verify Engineering Stack",
           "status": "COMPLETED",
           "conclusion": "SUCCESS",
-          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49200324538/job/151356148502"
+          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49222290442/job/151426470483"
+        },
+        {
+          "name": "verify-group2",
+          "workflow": "Verify Engineering Stack",
+          "status": "COMPLETED",
+          "conclusion": "SUCCESS",
+          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49222286195/job/151426455245"
         },
         {
           "name": "Publish tag release",
           "workflow": "Full App Build & Release",
           "status": "COMPLETED",
           "conclusion": "SKIPPED",
-          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49200318971/job/151359839363"
+          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49222286180/job/151429989914"
         },
         {
           "name": "Python + C++ validation, containment & mutation checks",
           "workflow": "Plan 04 Physics Validation",
           "status": "COMPLETED",
           "conclusion": "SUCCESS",
-          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49200325721/job/151356242857"
+          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49222290479/job/151426470969"
         },
         {
           "name": "Test Python AI Engine",
           "workflow": "SZM Forge Pipeline",
           "status": "COMPLETED",
           "conclusion": "SUCCESS",
-          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49200324435/job/151356148742"
+          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49222290432/job/151426470376"
         },
         {
           "name": "Build React Frontend",
           "workflow": "SZM Forge Pipeline",
           "status": "COMPLETED",
           "conclusion": "SUCCESS",
-          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49200324435/job/151356148416"
+          "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/49222290432/job/151426470873"
         }
       ],
       "evidence": {
@@ -7420,14 +7128,14 @@
         "compare_to_base": {
           "status": "ahead",
           "merge_base_sha": "01ec4673050d1b47bb5f8c9ba3a04b2523cbda41",
-          "ahead_by": 2,
+          "ahead_by": 7,
           "behind_by": 0,
-          "commits_reported": 2,
-          "changed_files_reported": 41,
+          "commits_reported": 7,
+          "changed_files_reported": 205,
           "changed_file_count_may_be_capped": false
         },
         "base_sha": "01ec4673050d1b47bb5f8c9ba3a04b2523cbda41",
-        "head_sha": "e4df09db1e44cf8d3b82e22f50e53faf4570fec7"
+        "head_sha": "58567d1163486b715453faf76bdec060ea17307a"
       },
       "recommended_action": "Keep as draft until exact acceptance evidence, dependencies, and next owner are recorded."
     },
