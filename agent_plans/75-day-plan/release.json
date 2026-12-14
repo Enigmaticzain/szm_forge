@@ -1,6 +1,6 @@
 {
   "review_base": "56e23a34bd31f726063f13ae99ca53b97a2b7509",
-  "approved_base": null,
-  "approval_evidence": null,
-  "reason": "Repair F11 and F12 on the PR 45 line. Independently verify the repaired product and packaged build under F13 before approving a common starting revision."
+  "approved_base": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+  "approval_evidence": "Owner ruling 2026-12-14 with reviewer evidence in agent_plans/75-day-plan/evidence/001-002-independent-review-2026-12-14.md and PR #48. Receiving commit 86967f4b900bfefca1635a841a4810d6dd13e23f, tree a47ff477d175814a097c3e418a10571e999038ce. Hosted full build https://github.com/Enigmaticzain/szm_forge/actions/runs/49174704825 first attempt; artifact 16702560457. Independent rerun 2026-12-14: tree identity, 9 metrology oracle tests, 42 UI DXF/USD/fixture tests, STEP 501 refusal with mesh fallback, OpenUSD width 0.1000 m and winding +-1.2498 mm pitch. Exclusions: exact OCP kernel not re-run (no libGL.so.1 in the review environment), graphical restart after rollback and cold install without source remain unverified.",
+  "reason": "Approved for the tested Linux build scope. Hardware, dataset, device and engineering-review reservations under 001 remain outstanding and must be recorded before any physical or measured-data claim."
 }

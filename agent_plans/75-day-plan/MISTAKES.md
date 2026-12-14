@@ -28,9 +28,35 @@
 
 ## F14 · Exact result rejected by the metrology test
 
-**Test corrected here · 002 awaits independent review.** The original tests/test_metrology_oracle.py read a mesh-only watertight field for an exact solid and labelled every result tessellated. Reproduced a KeyError in exact mode. The revised test checks one valid exact B-Rep or a watertight tessellated solid, the kernel identity and the relevant bounds and volume tolerances. It does not change application behavior. Drilled volume must match 36,000 − π × 4.5² × 6 mm³ within 0.00001 mm³ for exact or 3 mm³ for mesh.
+**Test corrected here · 002 accepted 14 December 2026.** The original tests/test_metrology_oracle.py read a mesh-only watertight field for an exact solid and labelled every result tessellated. Reproduced a KeyError in exact mode. The revised test checks one valid exact B-Rep or a watertight tessellated solid, the kernel identity and the relevant bounds and volume tolerances. It does not change application behavior. Drilled volume must match 36,000 − π × 4.5² × 6 mm³ within 0.00001 mm³ for exact or 3 mm³ for mesh.
 
-## Review evidence for 13 December
+## F15 · Open sketch profiles still produce solids through the measurement route
+
+**Open · 016.** Found 14 December 2026 on `86967f4b9` while reviewing 014.
+`POST /cad/mass-properties` ignores `SketchSpec.closed`. A three-point profile
+declared open and the same profile declared closed both return a successful
+solid of 18,000 mm³, which is the triangle the open chain silently forms. The
+editor extrusion route does reject the same input with
+`open sketch perimeter: close the profile before extrusion`, so the two entry
+points disagree.
+
+This is F12's failure mode on the measurement path rather than the editor, and
+it sits behind the same principle: never return a volume for a profile the
+caller declared incomplete.
+
+```python
+{"spec":{"kind":"sketch","points":[[0,0],[100,0],[100,60]],"closed":False,"height":6}}
+# -> 200 {"volume_mm3": 18000.0}
+```
+
+**Close when** `closed=false` on an unclosed chain is refused with a structured
+422 and no volume, the extrusion route keeps its current refusal, a closed
+identical chain still measures the same volume, and a saved document is left
+untouched by the rejected measurement. Add the case to
+`tests/test_sketch_plate_013.py` or a dedicated adjacent module and cover both
+CAD environments.
+
+# Review evidence for 13 December
 
 After correcting F14, 163 focused tests and 282 subtests passed with the pinned CadQuery 2.8.0 and OCP 7.9.3.1.1 environment. All nine metrology checks also passed on the mesh stack. The new independent probe still failed 10 of 22 cases on each backend, five distinct inputs across two aliases. UI type checking and 254 tests passed. Backend Jest passed 12 tests and the dashboard TypeScript check passed. These runs did not include a new Linux desktop build or the physical installation.
 
