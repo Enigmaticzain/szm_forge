@@ -1,29 +1,29 @@
 # Repository map — active code and ownership
 
-The approved baseline is current fetched origin/main. For exact maturity, use the [current roadmap](../../agent_plans/roadmap_2026-12-07/plan.md) and [baseline evidence](../../agent_plans/roadmap_2026-12-07/BASELINE_AND_GATES.md).
+Use [the single plan](../../agent_plans/README.md) on main for assignments. Its [owner decisions](../../agent_plans/record.json) specify the separate receiving product SHA.
 
 | Area | Start here | Owner |
 |---|---|---|
-| Native startup and shell | src/main.cpp, src/Core/Application.cpp, root CMakeLists.txt | 00/01 |
-| React desktop shell | new ui/src/ModernApp.tsx, new ui/src/store/ProjectContext.tsx | 01 |
-| Project persistence | new ui/src/offline/projectPersistence.ts; native WebAPI/project services; CAD document store | 01/02 |
-| CAD | cad_service/, ai_service/cad_kernel.py, ai_service/cad_mesher.py, src/Geometry/ | 02 |
-| Assembly and mechanical | src/Assembly/, src/Workshop3D/, new ui/src/workshop/ | 03 |
-| Validated physics | ai_service/solvers/, src/FEA/, src/Physics/, src/Simulation/, src/Thermal/ | 04 |
-| Multidisciplinary | ai_service/mechanical_endpoints.py, electrical_endpoints.py, chemistry_endpoints.py, materials_db.py | 05 |
-| Engineering AI | ai_service/main.py, src/AI/, React AI panels | 06 |
-| Robotics/twins | src/DigitalTwin/, ai_service/robotics_engine.py | 08 |
-| Virtual Workshop | new ui/src/workshop/virtualWorkshop/, ai_service/virtual_workshop_engine.py | 09 |
-| Dashboard/backend | webui/, webui/backend/ | 00/01 |
-| Shared API bridges | src/WebAPI/FastAPIBridge.cpp, ai_service/external_engine_bridge.py | 00 + domain owner |
-| Testing and packaging | tests/, ai_service/tests/, new ui/tests/, scripts/, .github/workflows/ | 00/10 |
-| Resources/handoffs | docs/agent-resource-sharing/, scripts/agent_handoff.py | 11 |
+| Native startup and shell | src/main.cpp, src/Core/Application.cpp, root CMakeLists.txt | Integration and project |
+| React desktop shell | new ui/src/ModernApp.tsx, new ui/src/store/ProjectContext.tsx | Project |
+| Project persistence | new ui/src/offline/projectPersistence.ts; native WebAPI/project services; CAD document store | Project and CAD |
+| CAD | cad_service/, ai_service/cad_kernel.py, ai_service/cad_mesher.py, src/Geometry/ | CAD |
+| Assembly and mechanical | src/Assembly/, src/Workshop3D/, new ui/src/workshop/ | Assembly |
+| Validated physics | ai_service/solvers/, src/FEA/, src/Physics/, src/Simulation/, src/Thermal/ | Solvers |
+| Multidisciplinary | ai_service/mechanical_endpoints.py, electrical_endpoints.py, chemistry_endpoints.py, materials_db.py | Domains |
+| Engineering AI | ai_service/main.py, src/AI/, React AI panels | AI |
+| Robotics/twins | src/DigitalTwin/, ai_service/robotics_engine.py | Digital twin |
+| Virtual Workshop | new ui/src/workshop/virtualWorkshop/, ai_service/virtual_workshop_engine.py | Workshop |
+| Dashboard/backend | webui/, webui/backend/ | Integration and project |
+| Shared API bridges | src/WebAPI/FastAPIBridge.cpp, ai_service/external_engine_bridge.py | Integration and domain owner |
+| Testing and packaging | tests/, ai_service/tests/, new ui/tests/, scripts/, .github/workflows/ | Release verification |
+| Resources/handoffs | docs/agent-resource-sharing/, scripts/agent_handoff.py | Resources |
 
 These are entry points, not proof of a single canonical project authority across all shells. Verify imports, call sites and runtime before changing contracts.
 
 ## Keep reference code separate from active source mentally
 
-- **agent_plans/roadmap_2026-12-07/**: current execution order; older plans are technical history and crosswalk.
+- **agent_plans/README.md** holds the only execution order. Read technical constraints in **docs/engineering/**.
 - **codes/** and **external_projects/**: mixed third-party references/dependencies; do not delete or relocate without build and license tracing. Root CMake directly searches codes/entt-main, and Bullet is optional.
 - **old_versions/**: historical UI snapshots. **upgrades/**, **temp_offline_extract/**: review before reuse or cleanup.
 - **build2/**: tracked historical build outputs/dependencies; inspect references and licenses before removal.

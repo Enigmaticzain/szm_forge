@@ -1,6 +1,6 @@
 # SZM Forge documentation
 
-Start with [the repository README](../README.md) and [current roadmap](../agent_plans/roadmap_2026-12-07/plan.md).
+Start with [the repository README](../README.md) and [single execution plan](../agent_plans/README.md).
 
 | Area | Location |
 |---|---|

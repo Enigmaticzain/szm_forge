@@ -1,0 +1,329 @@
+#!/usr/bin/env python3
+"""Issue work from exactly one SZM Forge set. Only the release owner records reviewed decisions."""
+import argparse
+from collections import defaultdict
+from dataclasses import dataclass
+import json
+from pathlib import Path, PurePosixPath
+import re
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[1]
+PLAN = ROOT / "agent_plans"
+PRODUCT = "86967f4b900bfefca1635a841a4810d6dd13e23f"
+URL = "https://github.com/Enigmaticzain/szm_forge"
+SHA = re.compile("[a-f0-9]{40}")
+ID = re.compile(r"([1-9]\d*)\.(\d{3})")
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def unique(pairs):
+    data = {}
+    for key, value in pairs:
+        require(key not in data, f"Repeated key {key}")
+        data[key] = value
+    return data
+
+
+@dataclass(frozen=True)
+class Job:
+    key: str
+    title: str
+    origin: str
+    owner: str
+    inputs: tuple
+    scope: tuple
+    text: str
+
+    @property
+    def group(self):
+        return int(self.key.split(".")[0])
+
+    @property
+    def path(self):
+        return f"sets/{self.group}/{self.key}.md"
+
+
+def read_jobs():
+    jobs = {}
+    for file in (PLAN / "sets").rglob("*.md"):
+        text = file.read_text(encoding="utf-8")
+        first = re.fullmatch(r"# ([1-9]\d*\.\d{3}) · (.+)", text.split("\n")[0])
+        require(first, f"Invalid heading in {file}")
+        key, title = first.groups()
+
+        def field(name):
+            values = re.findall(r"^\*\*" + name + r"\*\* (.+)$", text, re.M)
+            require(len(values) == 1, f"{key} needs exactly one {name}")
+            return values[0]
+
+        raw = field("Scope")
+        paths = tuple(re.findall("`([^`]+)`", raw))
+        require(paths and raw == " · ".join(f"`{p}`" for p in paths), f"{key} scope syntax")
+        job = Job(key, title, field("Origin"), field("Owner"), tuple(field("Inputs").split(", ")),
+                  paths, text)
+        require(file == PLAN / job.path and key not in jobs, f"Duplicate or misplaced {key}")
+        jobs[key] = job
+    return dict(sorted(jobs.items(), key=lambda item: (item[1].group, item[0])))
+
+
+def check_jobs(jobs, baseline):
+    scopes = defaultdict(dict)
+    origins = set(baseline)
+    previous = number = 0
+    for key, job in jobs.items():
+        require(key == job.key and ID.fullmatch(key), f"Invalid job {key}")
+        if job.group != previous:
+            require(job.group == previous + 1, f"Missing set before {key}")
+            number, previous = 0, job.group
+        number += 1
+        require(key == f"{job.group}.{number:03d}", f"Missing or repeated number at {key}")
+        require(job.origin not in origins, f"Duplicated source {job.origin}")
+        origins.add(job.origin)
+        require(job.inputs and len(set(job.inputs)) == len(job.inputs), f"{key} duplicate or missing input")
+        for dep in job.inputs:
+            if dep == "baseline":
+                require(job.group == 1 and len(job.inputs) == 1, f"{key} invalid baseline marker")
+            elif dep.startswith("accepted "):
+                require(dep[9:] in baseline, f"{key} unknown acceptance {dep}")
+            else:
+                require(dep in jobs and jobs[dep].group < job.group, f"{key} needs earlier input {dep}")
+        require(job.scope, f"{key} empty scope")
+        for path in job.scope:
+            p = PurePosixPath(path.casefold())
+            require(not p.is_absolute() and ".." not in p.parts and p.parts and "\\" not in path
+                    and str(p) == path.casefold(), f"{key} invalid path {path}")
+            for other, writer in scopes[job.group].items():
+                require(writer == key or not (p == other or p in other.parents or other in p.parents),
+                        f"Set {job.group} overlapping scope {path} with {writer}")
+            scopes[job.group][p] = key
+        if job.group == 1:
+            require(job.scope == (f"handoff/{key}",), f"{key} must deliver isolated evidence")
+    required = {f"{n:03d}" for n in range(1, 151)} | {f"P{n:02d}" for n in range(1, 25)}
+    require(origins == required and len(baseline) == 14, "Incomplete migration of outcomes or reviews")
+
+
+def evidence(entry, label):
+    require(isinstance(entry, dict) and SHA.fullmatch(entry["sha"]) and int(entry["sha"], 16)
+            and re.fullmatch(r"https://[^\s/]+/\S+", entry["evidence"]), f"{label} needs SHA and evidence URL")
+
+
+def current(jobs, record):
+    """Receipts form a prefix. A set of completed jobs still needs a separate close decision."""
+    accepted, closed = record["accepted"], record["closed"]
+    require(isinstance(accepted, dict) and isinstance(closed, dict), "Invalid decision record")
+    require(record["product"] == PRODUCT and record["approval"].strip(), "Missing approved product")
+    for n, item in record["baseline"].items():
+        require(item["sha"] == PRODUCT and item["evidence"].strip(), f"Missing evidence {n}")
+    total = max(job.group for job in jobs.values())
+    active = len(closed) + 1
+    require(set(closed) == {str(i) for i in range(1, active)} and active <= total + 1,
+            "Set decisions must be consecutive")
+    for k, item in closed.items():
+        evidence(item, f"Set {k}")
+    for k, item in accepted.items():
+        require(k in jobs and jobs[k].group <= active, f"Premature or unknown acceptance {k}")
+        evidence(item, k)
+        author, reviewer = item["author"].strip(), item["reviewer"].strip()
+        require(author and reviewer and author.casefold() != reviewer.casefold(),
+                f"{k} requires independent review")
+    for k, job in jobs.items():
+        require(job.group >= active or k in accepted, f"Cannot skip {k} when closing its set")
+    return active, closed[str(active - 1)]["sha"] if closed else PRODUCT
+
+
+def load():
+    for pattern in ("generate_plans.py", ".planning/ROADMAP.md", ".planning/phases/*/*-PLAN.md",
+                    "docs/Phase6/INTEGRATION_ROADMAP_PHASE6.md", "docs/reports/*_ROADMAP*.md",
+                    ".kiro/specs/expanded-shape-library/tasks.md"):
+        require(not any(ROOT.glob(pattern)), f"Retired planning entry found: {pattern}")
+    for path in PLAN.rglob("*"):
+        if path.is_file() and path.suffix.lower() in {".md", ".csv", ".json", ".py"}:
+            rel = path.relative_to(PLAN).as_posix()
+            require(rel in {"README.md", "record.json"} or (rel.startswith("sets/") and rel.endswith(".md")),
+                    f"Unexpected file beside the single plan: {rel}")
+    jobs = read_jobs()
+    record = json.loads((PLAN / "record.json").read_text(encoding="utf-8"), object_pairs_hook=unique)
+    check_jobs(jobs, record["baseline"])
+    current(jobs, record)
+    return jobs, record
+
+
+def available(jobs, record):
+    active, _ = current(jobs, record)
+    return [k for k, job in jobs.items() if job.group == active and k not in record["accepted"]]
+
+
+def prompt(key, jobs, record):
+    active, product = current(jobs, record)
+    require(key in jobs, "Choose a dotted ID listed in the single plan, for example 1.001")
+    require(jobs[key].group == active, f"{key} locked. Only set {active} can run.")
+    require(key not in record["accepted"], f"{key} is already accepted")
+    job = jobs[key]
+    return (f"Work only on SZM Forge {key} in set {active}. No other set may run concurrently.\n"
+            f"Read {URL}/blob/main/agent_plans/README.md and {URL}/blob/main/AGENTS.md first.\n"
+            f"Your brief is {URL}/blob/main/agent_plans/{job.path}\n"
+            f"Verify product commit {product} in an isolated worktree. "
+            "Keep the current main checkout for plan commands. "
+            "Ignore retired assignment instructions present on historical product branches. "
+            "Read each relevant defect, use licensed sources, and check prior submissions first. "
+            "Declare the job ID and files before editing. Keep proposed shared edits in your own handoff. "
+            "If the plan or review head changes, report the delta before proceeding. "
+            "Checkpoint after reproduction. Never self-approve, merge, delete branches or change owner records.\n\n"
+            + job.text)
+
+
+def git_ok(*args):
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True).returncode == 0
+
+
+def verify_checkout():
+    require(git_ok("rev-parse", "--verify", "origin/main"), "Fetch origin/main in the control checkout")
+    require(git_ok("diff", "--quiet", "origin/main", "--", "agent_plans", "scripts/plan.py"),
+            "Plan differs from origin/main. Fetch and use the current control checkout.")
+
+
+def record_decision(jobs, record, args):
+    active, product = current(jobs, record)
+    require(args.sha and args.evidence, "Supply --sha and --evidence")
+    entry = dict(sha=args.sha, evidence=args.evidence)
+    evidence(entry, "Owner decision")
+    require(git_ok("cat-file", "-e", args.sha + "^{commit}"), "Fetch the reviewed revision first")
+    if args.accept:
+        require(args.accept in available(jobs, record), "Only a current, unaccepted job may be signed off")
+        require(args.author and args.reviewer, "Identify --author and --reviewer")
+        entry.update(author=args.author, reviewer=args.reviewer)
+        record["accepted"][args.accept] = entry
+    else:
+        require(args.close == str(active) and any(j.group == active for j in jobs.values()),
+                "Only the active set can close")
+        require(not available(jobs, record), "Every job in this set needs acceptance first")
+        require(git_ok("merge-base", "--is-ancestor", product, args.sha),
+                "Fetch history and verify the combined product descends from the accepted base")
+        record["closed"][str(active)] = entry
+    current(jobs, record)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--prompt", metavar="N.XXX")
+    mode.add_argument("--all", action="store_true", help="Print only remaining prompts in the open set")
+    mode.add_argument("--check", action="store_true", help="Validate data and the published index")
+    mode.add_argument("--index", action="store_true", help="Refresh the GitHub index after a plan edit")
+    mode.add_argument("--accept", metavar="N.XXX", help="Owner only. Record one independent review locally")
+    mode.add_argument("--close", metavar="N", help="Owner only. Record a verified receiving product locally")
+    for name in ("sha", "evidence", "author", "reviewer"):
+        parser.add_argument("--" + name)
+    args = parser.parse_args()
+    jobs, record = load()
+    index = PLAN / "README.md"
+    if args.accept is not None or args.close is not None:
+        record_decision(jobs, record, args)
+        (PLAN / "record.json").write_text(json.dumps(record, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    rendered = render(jobs, record)
+    if args.index or args.accept is not None or args.close is not None:
+        index.write_text(rendered, encoding="utf-8")
+    require(index.read_text(encoding="utf-8") == rendered, "Stale index. Run scripts/plan.py --index")
+    if args.check:
+        print(f"Verified {len(jobs)} jobs in {max(j.group for j in jobs.values())} sequential sets")
+        return
+    active, base = current(jobs, record)
+    keys = available(jobs, record)
+    if args.prompt is not None or args.all:
+        requested = keys if args.all else [args.prompt]
+        require(requested, "No open jobs. Check set review or final signoff.")
+        packets = [prompt(k, jobs, record) for k in requested]
+        verify_checkout()
+        if active > 1:
+            require(git_ok("cat-file", "-e", base + "^{commit}"), "Fetch the approved product first")
+        print("\n\n-----\n\n".join(packets))
+        return
+    if active > max(j.group for j in jobs.values()):
+        print("All sets signed off.")
+    else:
+        print(f"Set {active} · {len(keys)} remaining · product {base}")
+        print("\n".join(f"{k}  {jobs[k].title}" for k in keys) or "Awaiting owner close decision.")
+
+
+def render(jobs, record):
+    active, base = current(jobs, record)
+    groups = defaultdict(list)
+    for job in jobs.values():
+        groups[job.group].append(job)
+    remaining = available(jobs, record)
+    headline = (f"Set {active} is open · {len(remaining)} jobs available" if remaining else
+                f"Set {active} awaits the owner's close decision" if active in groups else
+                "All sets signed off")
+    summary = f"""# SZM Forge · One execution plan
+
+**{headline}**
+
+Give each agent one different ID from the open set. All jobs in that set may run together. Finish the entire set, independently review every return and verify the combined result before starting any job in the next set. A failed or missing result keeps every later set locked.
+
+**One link to share** · [Current plan on main]({URL}/tree/main/agent_plans) · [How to work](#how-to-work) · [Owner decisions](#owner-decisions) · [Defects](../docs/engineering/DEFECTS.md) · [Acceptance criteria](../docs/engineering/QUALIFICATION.md)
+
+Use the part before the dot for the set and the three digits after it for one agent. Treat IDs as text. For example, `1.001` and `1.002` can run together. `2.001` must wait for all of Set 1. A single-job set runs alone.
+
+The starting record preserves {len(record['baseline'])} accepted outcomes from the original 150. The remaining 136 product jobs and 24 verification jobs share this sequence. The verification jobs do not add to the product count. The original 75 days are a target. Dates cannot unlock a set.
+
+"""
+    if remaining:
+        summary += f"""## Give an agent this prompt
+
+Replace `{remaining[0]}` with one available ID. Keep an existing owner on work already underway.
+
+```text
+Work only on SZM Forge {remaining[0]}. Use the current main branch of {URL} for agent_plans/README.md and scripts/plan.py. Fetch origin/main, then run python3 -B scripts/plan.py --prompt {remaining[0]} from a clean control checkout. Follow that brief on its specified product revision in an isolated worktree. If the command refuses, report the reason and stop. Preserve other agents' changes. Return tests, evidence, limitations and the exact revision. Do not begin another set.
+```
+
+"""
+    summary += "## Sets\n\n"
+    for n, items in groups.items():
+        status = "Signed off" if n < active else ("Open" if remaining else "Awaiting signoff") if n == active else "Locked"
+        summary += f"### Set {n} · {status}\n\n"
+        summary += "| Job | Assignment | Owner | State |\n| --- | --- | --- | --- |\n"
+        for j in items:
+            decision = record["accepted"].get(j.key)
+            state = f"[Reviewed]({decision['evidence']})" if decision else "Available" if n == active else "Locked"
+            summary += f"| [{j.key}]({j.path}) | {j.title} | {j.owner} | {state} |\n"
+        summary += "\n"
+    return summary + f"""## How to work
+
+1. Use a fresh checkout of `origin/main` for this plan. Run `git fetch origin main`, then `python3 -B scripts/plan.py`. Use `--prompt N.XXX` for one current job or `--all` to print the remaining briefs in this set. A historical checkout, branch description or ZIP cannot authorize work.
+2. Product for this set is `{base}`. Use a separate worktree for product checks. For the original Linux base, fetch `refs/pull/48/head` from origin and compare the full SHA before checkout. Check the current brief for any additional review head. Do not treat the default branch's product files as the verified Linux build.
+3. Record the ID, owner, base SHA, output paths and reviewer before dispatch. One agent owns each ID. Within the same set, only read shared inputs. Never depend on a peer's unreviewed output. The `Scope` line reserves exclusive paths. Submit proposed edits to other paths as diffs under `handoff/N.XXX/`. An integrator combines them after all returns.
+4. In Set 1 each agent returns an isolated evidence package or proposed fix. The architecture and viewport owners keep their existing work. A reproduced defect can satisfy a diagnostic brief. It remains a product defect until its repair is independently verified. For later sets, reuse the existing submission where one exists. Do not rebuild accepted work.
+5. Follow [AGENTS.md](../AGENTS.md), [architecture](../docs/engineering/ARCHITECTURE_CONTRACT.md), [validation](../docs/engineering/VALIDATION_FRAMEWORK.md), [source reuse](../docs/engineering/SOURCES.md) and [compute limits](../docs/engineering/RESOURCE_BUDGET.md). Check the actual entry point, unit conventions, provenance and licensing. Return the smallest reproducible fixture, commands and exit codes, measured versus expected results, one failure case, proof of persistence when relevant, and unsupported cases. Checkpoint after the first reproduction.
+6. A separate reviewer checks the returned revision. Resolve conflicts, run combined tests, and retain a single source of truth on integration. Do not restore legacy instructions, schedules or generators when incorporating older branches. The approved scope covers tested Linux software. Physical reference data, engineering signoff, AR and VR trials require their own evidence.
+
+## Owner decisions
+
+The release owner alone records decisions. Use an isolated branch of current main. Fetch the reviewed commits first. Replace the placeholders below. These commands update the local [evidence record](record.json) and this index, without committing or merging.
+
+```sh
+python3 -B scripts/plan.py --accept N.XXX --sha REVIEWED_SHA --author BUILDER --reviewer INDEPENDENT_REVIEWER --evidence HTTPS_REVIEW_URL
+python3 -B scripts/plan.py --close N --sha COMBINED_PRODUCT_SHA --evidence HTTPS_INTEGRATION_URL
+python3 -B scripts/plan.py --check
+```
+
+The first command records one passing job. Rerun it for each approved job using the matching ID. Return failures to the same owner and ID. Close the set only after checking **all** accepted revisions together. On a review-only set the product SHA can stay unchanged. On an implementation set check the receiving product includes every accepted change. Publish both updated files together through the normal GitHub review process before distributing the next set.
+
+## Completed before Set 1
+
+These outcomes are already accepted within their documented scope. They are inputs, never assignments. Historical numbers and commit links in the evidence record are for traceability only.
+
+""" + "".join(f"- {entry['title']}\n" for entry in record["baseline"].values())
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (ValueError, KeyError, OSError, IndexError, TypeError, AttributeError) as error:
+        print(f"Plan withheld. {error}", file=sys.stderr)
+        sys.exit(2)

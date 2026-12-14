@@ -1,6 +1,6 @@
 # Historical reference — not current capability claims
 
-This directory preserves earlier design ideas, prototypes and user-visible findings. Start with the [current roadmap](../../agent_plans/roadmap_2026-12-07/plan.md) and [current evidence](../../agent_plans/roadmap_2026-12-07/BASELINE_AND_GATES.md) instead. Archived source and documents may contain stale build commands, local paths, broken historical links and unsupported readiness claims. Never treat those as instructions or validation.
+This directory preserves earlier design ideas, prototypes and user-visible findings. Start with the [single execution plan](../../agent_plans/README.md) and [current evidence](../../agent_plans/record.json) instead. Archived source and documents may contain stale build commands, local paths, broken historical links and unsupported readiness claims. Never treat those as instructions or validation.
 
 ## Preserved historical documents
 - [Legacy AI architecture](legacy-ai/architecture.md), [vision](legacy-ai/vision.md), [machine-learning guide](legacy-ai/machine-learning-guide.md)

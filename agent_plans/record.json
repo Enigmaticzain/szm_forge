@@ -1,0 +1,79 @@
+{
+  "source": "6cc26c449ba58fa3313b8d367e790d21e7272c4b",
+  "product": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+  "approval": "Owner ruling 2026-12-14 with reviewer evidence in agent_plans/75-day-plan/evidence/001-002-independent-review-2026-12-14.md and PR #48. Receiving commit 86967f4b900bfefca1635a841a4810d6dd13e23f, tree a47ff477d175814a097c3e418a10571e999038ce. Hosted full build https://github.com/Enigmaticzain/szm_forge/actions/runs/49174704825 first attempt; artifact 16702560457. Independent rerun 2026-12-14: tree identity, 9 metrology oracle tests, 42 UI DXF/USD/fixture tests, STEP 501 refusal with mesh fallback, OpenUSD width 0.1000 m and winding +-1.2498 mm pitch. Exclusions: exact OCP kernel not re-run (no libGL.so.1 in the review environment), graphical restart after rollback and cold install without source remain unverified.",
+  "baseline": {
+    "001": {
+      "title": "Freeze the working integration base",
+      "sha": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+      "evidence": "tree a47ff477 at 86967f4b900b; tree identity resolved 2 ways and doctor entry point rerun 2026-12-14 · agent_plans/75-day-plan/evidence/001-002-independent-review-2026-12-14.md | Open: hardware, device, dataset and engineering-review reservations (step 4)"
+    },
+    "002": {
+      "title": "Build a metrology fixture other agents can run",
+      "sha": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+      "evidence": "9/9 oracle tests and independent ezdxf/occt-import-js measurement rerun 2026-12-14; drilled 35618.296492588837 mm3, delta 0.0; metre relabel rejected · agent_plans/75-day-plan/evidence/001-002-independent-review-2026-12-14.md | Scope: fixture only, assembly separate"
+    },
+    "003": {
+      "title": "Integrate the reviewed USD and thread repairs",
+      "sha": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+      "evidence": "Independent review 2026-12-14: OpenUSD width 0.1000 m at both stage units, 10 mm control 0.0100 m, named legacy warning; M8 lead +-1.2498 mm/turn opposite winding, quarter-turn +-0.3124 mm · agent_plans/75-day-plan/evidence/003-004-006-independent-review-2026-12-14.md"
+    },
+    "004": {
+      "title": "Qualify the exact CAD kernel runtime",
+      "sha": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+      "evidence": "Independent review 2026-12-14 both checks: (1) pinned cadquery 2.8.0 / OCP 7.9.3.1.1 built a 10 mm cube at 1000.000000000 mm3 and raw OCP STEPControl_Reader reopened it at delta 2.274e-13 mm3; occt-import-js and the service agree. (2) with OCP absent caps were exact_brep=false, STEP 501 exact_kernel_unavailable, STL 200. Exact mode: STEP 200 15426 bytes, geometry_representation=exact_brep; metrology oracle 9/9. ENVIRONMENT CAVEAT: review host lacks libgl1, so a documented 119-symbol no-op libGL.so.1 linkage stub was used. Headless B-Rep/STEP never executes GL (per cad_service/requirements.txt); reproduced independently by two other readers. Re-run once on a host with real libgl1. · agent_plans/75-day-plan/evidence/003-004-006-independent-review-2026-12-14.md"
+    },
+    "005": {
+      "title": "Define the canonical part and revision contract",
+      "sha": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+      "evidence": "Independent review 2026-12-14: 23 contract tests (11 TS + 12 py) pass; moving o1 bumped only its revision 3->4 with sibling o2 placement and revision unchanged and definitions byte-identical; v2 refused 'schema v2 unsupported'; LEGACY_PERSISTED_UNIT=m documented · agent_plans/75-day-plan/evidence/003-004-006-independent-review-2026-12-14.md"
+    },
+    "006": {
+      "title": "Repair physical dimensions on DXF import",
+      "sha": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+      "evidence": "Independent review 2026-12-14: edges 10.000000 / 100.000000 / 25.4000 mm preserved, no viewport factor, 22 repo DXF tests pass; unitless drawing warns '$INSUNITS not set - assuming millimetres' · agent_plans/75-day-plan/evidence/003-004-006-independent-review-2026-12-14.md"
+    },
+    "008": {
+      "title": "Reject dangling project references and recover valid saves",
+      "sha": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+      "evidence": "Independent review 2026-12-14: hand-crafted joint j between missing parts A/B refused with 'Joint \"j\" references missing part \"A\" at partAId.' and recovery bytes byte-identical; two-part joint j1:A-B survives save/reopen; null, {}, non-JSON and [] snapshots refused · agent_plans/75-day-plan/evidence/003-004-006-independent-review-2026-12-14.md"
+    },
+    "009": {
+      "title": "Route standard-part exports to their real geometry representation",
+      "sha": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+      "evidence": "Independent review 2026-12-14: M8 rod STL 366284 B -> watertight, winding-consistent, 7324 tris, major dia 8.000 mm, span 20.000 mm; exact STEP for the mesh-native rod refused 501 reason_code=mesh_native_definition while an OCP-enabled box exported valid STEP 15426 B · agent_plans/75-day-plan/evidence/009-013-independent-review-2026-12-14.md"
+    },
+    "010": {
+      "title": "Persist CAD documents and expose revision conflicts",
+      "sha": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+      "evidence": "Independent review 2026-12-14: editor1 6 mm commit -> revision 2; stale editor2 with revision 1 -> 409 'stale document revision 1; current revision is 2' and 6 mm persisted; invalid -5 mm -> 422 with revision 2 and thickness 6.0 intact · agent_plans/75-day-plan/evidence/009-013-independent-review-2026-12-14.md"
+    },
+    "011": {
+      "title": "Expose only buildable catalogue combinations",
+      "sha": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+      "evidence": "Independent review 2026-12-14: all 51 advertised hex-bolt sizes build with 51 distinct partIds (0 failures); 1/4-20 now carries real inch head data s=11.113 k=4.14 p=1.27 mm instead of the F08 422; invalid NOPE/M7x99 -> 422 unsupported_option; 1/4-20 rod and M8 bolt still build · agent_plans/75-day-plan/evidence/009-013-independent-review-2026-12-14.md"
+    },
+    "012": {
+      "title": "Attach traceable dimensions and material properties",
+      "sha": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+      "evidence": "Independent review 2026-12-14: identical 1000 mm3 box gave 0.001 kg at 1000 kg/m3 and 0.009 kg at 9000 kg/m3 on the exact kernel; with no density supplied density_kg_m3 and mass_kg are null rather than invented · agent_plans/75-day-plan/evidence/009-013-independent-review-2026-12-14.md"
+    },
+    "013": {
+      "title": "Constrain the plate sketch in real units",
+      "sha": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+      "evidence": "Independent review 2026-12-14: check_sketch.py --source 22/22 (11 per alias); 100 mm plate 36000.0 mm3 and 120 mm plate 43200.0 mm3 with height 60 held; degenerate 0-width sketch rejected 422 with the valid 100 mm sketch still usable 36000.0 mm3 · agent_plans/75-day-plan/evidence/009-013-independent-review-2026-12-14.md"
+    },
+    "014": {
+      "title": "Create an editable plate extrusion on the exact kernel",
+      "sha": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+      "evidence": "Independent review 2026-12-14: 100x60x6 extruded to exact 36000.0 mm3 (exact_brep), thickness 6->8 gave 48000.0 mm3; zero/negative thickness and stale revision rejected 422 and 6 mm stayed the valid solid; open perimeter rejected 'open sketch perimeter: close the profile before extrusion' · agent_plans/75-day-plan/evidence/009-013-independent-review-2026-12-14.md"
+    },
+    "017": {
+      "title": "Represent thread geometry and mating limits",
+      "sha": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+      "evidence": "Independent review 2026-12-14: 6g/6H pair compatible nominalMatch=true; undeclared class -> undetermined E_THREAD_CLASS_UNVERIFIED; M8x1.0 nut -> E_THREAD_PITCH_MISMATCH; left-hand nut -> E_THREAD_HAND_MISMATCH; lead 0.00125 m derived from pitch x starts · agent_plans/75-day-plan/evidence/009-013-independent-review-2026-12-14.md"
+    }
+  },
+  "accepted": {},
+  "closed": {}
+}
