@@ -1,0 +1,225 @@
+diff --git a/scripts/forge_dev.py b/scripts/forge_dev.py
+index f17d3da..409ce9b 100644
+--- a/scripts/forge_dev.py
++++ b/scripts/forge_dev.py
+@@ -312,70 +312,27 @@ def validate_repo(root: Path = ROOT) -> int:
+     return 0
+ 
+ 
+-def roadmap_task_cards(root: Path = ROOT) -> list[dict[str, str]]:
+-    """Read stable batch IDs from the current roadmap files; do not infer assignment state."""
+-    plan_dir = root / "agent_plans" / "roadmap_2026-12-07" / "files"
+-    cards: list[dict[str, str]] = []
+-    pattern = re.compile(r"^\s*[-*]\s+\*\*(\d{2}[A-Z]):\*\*\s*(.*)$")
+-    for path in sorted(plan_dir.glob("Plan_*.md")):
+-        try:
+-            lines = path.read_text(encoding="utf-8").splitlines()
+-        except (OSError, UnicodeError):
+-            continue
+-        title_match = re.match(r"^# Plan (\d{2})\s+—\s+(.+)$", lines[0]) if lines else None
+-        plan_id = title_match.group(1) if title_match else path.stem.split("_")[1]
+-        title = title_match.group(2) if title_match else path.stem
+-        for line in lines:
+-            match = pattern.match(line)
+-            if match:
+-                cards.append({"id": match.group(1), "plan_id": plan_id, "plan_title": title,
+-                              "path": str(path.relative_to(root)), "description": match.group(2).strip()})
+-    return cards
+-
+-
+ def task_readiness(root: Path = ROOT, card: str | None = None, prompt: str | None = None) -> int:
+-    """Read the canonical task registry; delegate only when a checkout provides its own dispatcher."""
+-    dispatcher = root / "agent_plans" / "75-day-plan" / "dispatch.py"
+-    if dispatcher.is_file():
+-        argv = [sys.executable, str(dispatcher)]
+-        if card:
+-            argv += ["--card", card]
+-        if prompt:
+-            argv += ["--prompt", prompt]
+-        try:
+-            return subprocess.run(argv, cwd=root).returncode
+-        except OSError as exc:
+-            print(f"Cannot run the repository task dispatcher: {exc}", file=sys.stderr)
+-            return 1
+-
+-    cards = roadmap_task_cards(root)
+-    requested = card or prompt
+-    if requested:
+-        match = next((item for item in cards if item["id"].casefold() == requested.casefold()), None)
+-        if not match:
+-            print(f"Unknown roadmap batch ID: {requested}", file=sys.stderr)
+-            print("Use `python3 scripts/forge_dev.py tasks` to list IDs on this checkout.", file=sys.stderr)
+-            return 2
+-        print(f"Roadmap batch {match['id']} — Plan {match['plan_id']}: {match['plan_title']}")
+-        print(f"Source: {match['path']}")
+-        print(f"Scope: {match['description']}")
+-        print("Read AGENTS.md, the plan, EXECUTION.md, and BASELINE_AND_GATES.md before claiming it.")
+-        print("This registry records planned scope only; it does not establish an owner, open slot, readiness, or approval.")
+-        if prompt:
+-            print("\nSafe task prompt:\n")
+-            print(f"Work only on roadmap batch {match['id']} from {match['path']}. Confirm an explicit owner, exact approved base SHA, dependencies, and non-overlapping write paths before editing. Preserve existing work. Implement the smallest real increment, run scoped checks, report exact evidence and blockers, then submit a draft PR to the approved integration target. Never force-push, delete branches, expose credentials, or merge main.")
+-        return 0
+-
+-    print("Current roadmap batches (planned scope only; assignment state is not inferred):")
+-    if not cards:
+-        print("  No batch IDs found in the current roadmap files.")
+-    for item in cards:
+-        first_sentence = item["description"].split(". ", 1)[0].rstrip(".")
+-        print(f"  {item['id']}\tPlan {item['plan_id']}\t{first_sentence}\t{item['path']}")
+-    print("\nSource of product scope: agent_plans/roadmap_2026-12-07/plan.md")
+-    print("Dependencies and write ownership: agent_plans/roadmap_2026-12-07/EXECUTION.md")
+-    print("Active ownership/readiness must be agreed and evidenced in the assigned issue/PR; this listing is not a reservation.")
+-    return 0
++    """Delegate task listing and prompts to the single plan; fail closed without scripts/plan.py."""
++    plan = root / "scripts" / "plan.py"
++    if not plan.is_file():
++        print("Plan withheld. scripts/plan.py is missing; use the current main control checkout "
++              "for the single plan.", file=sys.stderr)
++        return 2
++    argv = [sys.executable, "-B", str(plan)]
++    requested = card if card is not None else prompt
++    if requested is not None:
++        argv += ["--prompt", requested]
++    try:
++        result = subprocess.run(argv, cwd=root, text=True, capture_output=True)
++    except OSError as exc:
++        print(f"Cannot run the single plan: {exc}", file=sys.stderr)
++        return 2
++    if result.stdout:
++        print(result.stdout, end="")
++    if result.stderr:
++        print(result.stderr, end="", file=sys.stderr)
++    return result.returncode
+ 
+ 
+ def github_slug_from_remote(remote: str) -> str | None:
+@@ -784,10 +741,10 @@ def main() -> int:
+     checks.add_argument("--run", action="store_true", help="Execute commands instead of printing them")
+     checks.add_argument("--jobs", type=int, default=2, help="Native/physics parallelism (default: 2)")
+     sub.add_parser("validate", help="Validate canonical docs, agent JSON/adapters and disabled Git helpers")
+-    tasks = sub.add_parser("tasks", help="List current roadmap batch IDs without claiming assignment readiness")
++    tasks = sub.add_parser("tasks", help="Delegate listing or one dotted ID to the single plan (scripts/plan.py)")
+     task_group = tasks.add_mutually_exclusive_group()
+-    task_group.add_argument("--card", help="Inspect one current roadmap batch ID")
+-    task_group.add_argument("--prompt", help="Print a safe assignment prompt for a current batch ID")
++    task_group.add_argument("--card", help="Resolve one dotted ID through the single plan")
++    task_group.add_argument("--prompt", help="Print the agent prompt for one current dotted ID through the single plan")
+     inv = sub.add_parser("inventory", help="Read-only local or GitHub branches/PR inventory")
+     inv.add_argument("--github", action="store_true", help="Query paginated GitHub branch/PR metadata (read-only; requires gh and origin)")
+     inv.add_argument("--compare", action="store_true", help="Compare branches to default and PR heads to their exact base SHAs (requires --github)")
+diff --git a/scripts/test_forge_dev.py b/scripts/test_forge_dev.py
+index 8434fb8..8d2d926 100644
+--- a/scripts/test_forge_dev.py
++++ b/scripts/test_forge_dev.py
+@@ -165,34 +165,87 @@ class ForgeDevTests(unittest.TestCase):
+         self.assertEqual(label, "permanent baseline")
+         self.assertIn("reported unprotected", action)
+ 
+-    def test_task_readiness_delegates_to_existing_dispatcher(self):
++    def test_task_readiness_delegates_to_single_plan(self):
+         with tempfile.TemporaryDirectory() as tmp:
+             root = Path(tmp)
+-            dispatcher = root / "agent_plans/75-day-plan/dispatch.py"
+-            dispatcher.parent.mkdir(parents=True)
+-            dispatcher.write_text("# existing dispatcher\n", encoding="utf-8")
++            plan = root / "scripts/plan.py"
++            plan.parent.mkdir(parents=True)
++            plan.write_text("# single plan\n", encoding="utf-8")
+             with patch("scripts.forge_dev.subprocess.run",
+                        return_value=subprocess.CompletedProcess([], 0)) as run:
+-                self.assertEqual(forge_dev.task_readiness(root, card="021"), 0)
+-            self.assertEqual(run.call_args.args[0], [sys.executable, str(dispatcher), "--card", "021"])
+-
+-    def test_task_readiness_does_not_infer_when_registry_is_absent(self):
+-        with tempfile.TemporaryDirectory() as tmp, contextlib.redirect_stderr(io.StringIO()):
+-            self.assertEqual(forge_dev.task_readiness(Path(tmp), card="001"), 2)
+-
+-    def test_task_readiness_reads_current_roadmap_batch_without_claiming_it(self):
+-        output = io.StringIO()
+-        with contextlib.redirect_stdout(output):
+-            self.assertEqual(forge_dev.task_readiness(forge_dev.ROOT, card="00B"), 0)
+-        self.assertIn("Roadmap batch 00B", output.getvalue())
+-        self.assertIn("does not establish an owner", output.getvalue())
+-
+-    def test_task_listing_reports_planned_ids(self):
+-        output = io.StringIO()
+-        with contextlib.redirect_stdout(output):
+-            self.assertEqual(forge_dev.task_readiness(forge_dev.ROOT), 0)
+-        self.assertIn("00A", output.getvalue())
+-        self.assertIn("assignment state is not inferred", output.getvalue())
++                self.assertEqual(forge_dev.task_readiness(root), 0)
++                self.assertEqual(run.call_args.args[0], [sys.executable, "-B", str(plan)])
++                self.assertEqual(forge_dev.task_readiness(root, card="1.001"), 0)
++                self.assertEqual(run.call_args.args[0],
++                                 [sys.executable, "-B", str(plan), "--prompt", "1.001"])
++                self.assertEqual(forge_dev.task_readiness(root, prompt="1.001"), 0)
++                self.assertEqual(run.call_args.args[0],
++                                 [sys.executable, "-B", str(plan), "--prompt", "1.001"])
++                self.assertEqual(run.call_args.kwargs["cwd"], root)
++
++    def test_task_readiness_propagates_single_plan_refusals(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            root = Path(tmp)
++            plan = root / "scripts/plan.py"
++            plan.parent.mkdir(parents=True)
++            plan.write_text("# single plan\n", encoding="utf-8")
++            with patch("scripts.forge_dev.subprocess.run",
++                       return_value=subprocess.CompletedProcess([], 2)) as run, \
++                    contextlib.redirect_stderr(io.StringIO()):
++                for requested in ("00B", "P01", "007", "2.001"):
++                    with self.subTest(requested=requested):
++                        self.assertEqual(forge_dev.task_readiness(root, prompt=requested), 2)
++                        self.assertEqual(run.call_args.args[0],
++                                         [sys.executable, "-B", str(plan), "--prompt", requested])
++
++    def test_task_readiness_fails_closed_without_the_single_plan(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            root = Path(tmp)
++            files = root / "agent_plans/roadmap_2026-12-07/files"
++            files.mkdir(parents=True)
++            (files / "Plan_00_Release.md").write_text(
++                "# Plan 00 — Release Integration and Repository Quality\n\n"
++                "- **00A:** Dated roadmap fallback.\n",
++                encoding="utf-8")
++            for requested in (None, "00B", "1.001"):
++                with self.subTest(requested=requested), \
++                        contextlib.redirect_stdout(io.StringIO()) as output, \
++                        contextlib.redirect_stderr(io.StringIO()) as error, \
++                        patch("scripts.forge_dev.subprocess.run") as run:
++                    self.assertEqual(forge_dev.task_readiness(root, prompt=requested), 2)
++                    run.assert_not_called()
++                    self.assertNotIn("00A", output.getvalue())
++                    self.assertIn("scripts/plan.py", error.getvalue())
++
++    def test_task_listing_and_prompt_come_from_the_single_plan(self):
++        with tempfile.TemporaryDirectory() as tmp:
++            root = Path(tmp)
++            plan = root / "scripts/plan.py"
++            plan.parent.mkdir(parents=True)
++            plan.write_text(
++                "import sys\n"
++                "if '--prompt' in sys.argv:\n"
++                "    requested = sys.argv[sys.argv.index('--prompt') + 1]\n"
++                "    if requested != '1.001':\n"
++                "        print(f'Plan withheld. {requested} refused.', file=sys.stderr)\n"
++                "        raise SystemExit(2)\n"
++                "    print('Work only on SZM Forge 1.001 in set 1.')\n"
++                "else:\n"
++                "    print('Set 1 · 24 remaining · product 86967f4b900bfefca1635a841a4810d6dd13e23f')\n",
++                encoding="utf-8")
++            output = io.StringIO()
++            with contextlib.redirect_stdout(output):
++                self.assertEqual(forge_dev.task_readiness(root), 0)
++            self.assertIn("Set 1 · 24 remaining", output.getvalue())
++            output = io.StringIO()
++            with contextlib.redirect_stdout(output):
++                self.assertEqual(forge_dev.task_readiness(root, prompt="1.001"), 0)
++            self.assertIn("Work only on SZM Forge 1.001 in set 1.", output.getvalue())
++            stdout, stderr = io.StringIO(), io.StringIO()
++            with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
++                self.assertEqual(forge_dev.task_readiness(root, prompt="00B"), 2)
++            self.assertEqual(stdout.getvalue(), "")
++            self.assertIn("Plan withheld. 00B refused.", stderr.getvalue())
+ 
+     def test_validate_repo_accepts_canonical_surface_and_fail_closed_helpers(self):
+         with tempfile.TemporaryDirectory() as tmp:
