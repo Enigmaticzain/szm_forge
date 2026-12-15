@@ -1,0 +1,26 @@
+{
+  "kind": "plate",
+  "extrusion": {
+    "kind": "sketch",
+    "points": [[0, 0], [100, 0], [100, 60], [0, 60]],
+    "height": 6.0
+  },
+  "history": {
+    "extrusion_id": "pad-7",
+    "features": [
+      {
+        "kind": "hole",
+        "id": "bore-A",
+        "inputs": ["pad-7", "mid-4"],
+        "diameter_mm": 9.0,
+        "extent": "through_all",
+        "suppressed": false
+      },
+      {
+        "kind": "center_datum",
+        "id": "mid-4",
+        "inputs": ["pad-7"]
+      }
+    ]
+  }
+}

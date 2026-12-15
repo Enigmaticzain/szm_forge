@@ -1,0 +1,21 @@
+{
+  "source_model": "#37 PlateSpec @ a9474cdcc",
+  "target_model": "#48 ExtrusionSpec @ 86967f4b9",
+  "extrusion_id_str": "pad-7",
+  "minted_feature_id": "b14c5404-6216-537c-b6c9-861310b70464",
+  "dropped_identities": [
+    {
+      "role": "hole",
+      "id": "bore-A",
+      "reason": "ExtrusionSpec has no per-feature id"
+    },
+    {
+      "role": "center_datum",
+      "id": "mid-4",
+      "reason": "ExtrusionSpec has no datum features; resolved to absolute centre"
+    }
+  ],
+  "notes": [
+    "sketch_ref.revision is reconstructed as the document revision at conversion time; #37 stores no pre-feature sketch snapshot"
+  ]
+}

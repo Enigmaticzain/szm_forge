@@ -1,0 +1,83 @@
+{
+  "results": [
+    {
+      "name": "C1 plate payload valid under #37",
+      "ok": true,
+      "detail": "VALID under #37 Spec union"
+    },
+    {
+      "name": "C2 adapter output valid under #48",
+      "ok": true,
+      "detail": "VALID under #48 Spec union"
+    },
+    {
+      "name": "C3 round-trip valid under #37 + geometry preserved",
+      "ok": true,
+      "detail": "VALID under #37 Spec union"
+    },
+    {
+      "name": "C4 geometry equivalence within 0.5 mm^3",
+      "ok": true,
+      "detail": "{\"analytic_mm3\": 35618.296493, \"built_37_style_mm3\": 35618.334815, \"built_48_style_mm3\": 35618.334814, \"delta_37_mm3\": 0.038322, \"delta_48_mm3\": 0.038321, \"cross_delta_mm3\": 1e-06, \"hole_center_mm\": [50.0, 30.0], \"hole_diameter_mm\": 9.0, \"plate_mm\": [100, 60, 6.0]}"
+    },
+    {
+      "name": "F1a plate payload rejected by #48",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "F1b extrusion payload rejected by #37",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "F2 string feature_id rejected by #48",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "F3a direction=negative refused",
+      "ok": true,
+      "detail": "unsupported_direction: direction='negative': #37 has no direction field and always extrudes +Z over [0, height] m"
+    },
+    {
+      "name": "F3b suppressed extrusion refused",
+      "ok": true,
+      "detail": "extrusion_suppressed_unrepresentable: #37 has no extrusion-level suppression (only per-feature hole suppression)"
+    },
+    {
+      "name": "F4 off-centre hole refused",
+      "ok": true,
+      "detail": "offcenter_hole_unrepresentable: PlateHistory pins the bore to the live bbox centre (measure_bore abs_tol 1e-06 mm); hole centre (20, 15) mm is 33.541020"
+    },
+    {
+      "name": "S1 #37 store: revision CAS + invalidation + 503 kernel gate",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "name": "S2 #48 store: revision CAS + invalidation + 501 kernel gate",
+      "ok": true,
+      "detail": "ok"
+    }
+  ],
+  "geometry": {
+    "analytic_mm3": 35618.29649258884,
+    "built_37_style_mm3": 35618.33481482362,
+    "built_48_style_mm3": 35618.334814011665,
+    "delta_37_mm3": 0.038322234780935105,
+    "delta_48_mm3": 0.03832142282772111,
+    "cross_delta_mm3": 8.119532139971852e-07,
+    "hole_center_mm": [
+      50.0,
+      30.0
+    ],
+    "hole_diameter_mm": 9.0,
+    "plate_mm": [
+      100,
+      60,
+      6.0
+    ],
+    "within_tolerance": true
+  }
+}

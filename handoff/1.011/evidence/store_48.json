@@ -1,0 +1,47 @@
+{
+  "model": "48",
+  "create_status": 201,
+  "mesh_stamp_status": 200,
+  "mesh_stamp": {
+    "role": "surface_rendering_only",
+    "source_revision": 1,
+    "state": "current",
+    "valid_for_fea": false
+  },
+  "edit_status": 200,
+  "revision_before": 1,
+  "revision_after": 2,
+  "stamps_after_edit": {
+    "derived_results": {
+      "state": "invalidated_by_source_revision",
+      "source_revision": null,
+      "authority": "derived_measurement"
+    },
+    "derived_mesh": {
+      "state": "invalidated_by_source_revision",
+      "source_revision": null,
+      "role": "surface_rendering_only"
+    }
+  },
+  "write_audit_entries": 2,
+  "stale_put_status": 409,
+  "stale_put_detail": {
+    "error": "revision_conflict",
+    "message": "stale document revision: expected revision 1; current revision is 2",
+    "document_id": "43805bce-0a13-4528-9c6d-ca5ee0c2ca06",
+    "expected_revision": 1,
+    "current_revision": 2,
+    "current_updated_at": "2026-12-15T14:35:55.981654+00:00",
+    "next_actions": {
+      "reload": "GET /cad/documents/43805bce-0a13-4528-9c6d-ca5ee0c2ca06 to reopen revision 2 and rebuild geometry from it",
+      "reapply": "PUT /cad/documents/43805bce-0a13-4528-9c6d-ca5ee0c2ca06 with on_conflict='reapply' to overwrite revision 2 explicitly; the discarded revision is recorded in write_audit"
+    }
+  },
+  "revision_header": null,
+  "product_status": 501,
+  "product_detail": "parametric extrusion requires the exact OpenCascade kernel; mesh fallback is not permitted",
+  "store_unchanged_after_gate": true,
+  "expectations_met": true
+}
+/tmp/szm_venv/lib/python3.11/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa

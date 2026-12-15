@@ -1,0 +1,1 @@
+{"kind": "extrusion", "feature_id": "pad-7", "sketch_ref": {"document_id": "6f9a1c44-0e2b-4d57-8a13-9c0f2b7e5d11", "revision": 1}, "profile": {"kind": "sketch", "points": [[0.0, 0.0], [100.0, 0.0], [100.0, 60.0], [0.0, 60.0]], "height": 6.0, "closed": true, "holes": [{"center": [50.0, 30.0], "radius": 4.5}]}, "thickness": 6.0, "direction": "positive", "suppressed": false}

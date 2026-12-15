@@ -1,0 +1,4 @@
+37-written schema_version: 1 | revision: 1
+48-read of v1 doc: OK, migrated to schema_version 3 | revision 1 | unit mm
+48-written schema_version: 3
+37-read of v3 doc: UnsupportedSchema -> document schema 3 is newer than supported schema 1

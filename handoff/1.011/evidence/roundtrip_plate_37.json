@@ -1,0 +1,48 @@
+{
+  "kind": "plate",
+  "extrusion": {
+    "kind": "sketch",
+    "points": [
+      [
+        0.0,
+        0.0
+      ],
+      [
+        100.0,
+        0.0
+      ],
+      [
+        100.0,
+        60.0
+      ],
+      [
+        0.0,
+        60.0
+      ]
+    ],
+    "height": 6.0
+  },
+  "history": {
+    "extrusion_id": "b14c5404-6216-537c-b6c9-861310b70464",
+    "features": [
+      {
+        "kind": "hole",
+        "id": "f52caa3f-a195-56a4-b1e7-35edd7900935",
+        "inputs": [
+          "b14c5404-6216-537c-b6c9-861310b70464",
+          "8609332c-45fb-530c-8bdf-3c0f09c1ad8b"
+        ],
+        "diameter_mm": 9.0,
+        "extent": "through_all",
+        "suppressed": false
+      },
+      {
+        "kind": "center_datum",
+        "id": "8609332c-45fb-530c-8bdf-3c0f09c1ad8b",
+        "inputs": [
+          "b14c5404-6216-537c-b6c9-861310b70464"
+        ]
+      }
+    ]
+  }
+}
