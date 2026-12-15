@@ -1,0 +1,27 @@
+diff --git a/new ui/src/components/BodyDesign/MaterialSelectionView.tsx b/new ui/src/components/BodyDesign/MaterialSelectionView.tsx
+index d3c453f6a..967dffaea 100644
+--- a/new ui/src/components/BodyDesign/MaterialSelectionView.tsx	
++++ b/new ui/src/components/BodyDesign/MaterialSelectionView.tsx	
+@@ -84,7 +84,7 @@ export const MaterialSelectionView: React.FC = () => {
+         </div>
+ 
+         {/* Material BOM Overlay */}
+-        <div className="absolute bottom-4 right-4 bg-forge-panel border border-forge-border rounded shadow-lg w-[260px] z-20 flex flex-col max-h-[40%]">
++        <div role="region" aria-label="Material BOM" className="absolute bottom-4 right-4 bg-forge-panel border border-forge-border rounded shadow-lg w-[260px] z-20 flex flex-col max-h-[40%]">
+           <div className="p-3 border-b border-forge-border flex items-center gap-2">
+             <Layers size={12} className="text-forge-purple" />
+             <span className="text-[10px] font-bold tracking-widest text-forge-text-dim">MATERIAL BOM</span>
+diff --git a/new ui/tests/e2e/project-file.spec.ts b/new ui/tests/e2e/project-file.spec.ts
+index d13540ea6..23fb98fd5 100644
+--- a/new ui/tests/e2e/project-file.spec.ts	
++++ b/new ui/tests/e2e/project-file.spec.ts	
+@@ -33,7 +33,8 @@ test('creates a part, shares it with assembly, and reopens its project in a fres
+   await page.getByRole('button', { name: 'Redo', exact: true }).click();
+   await expect(createdPart).toBeVisible();
+   await page.getByRole('button', { name: 'FULL BODY & MATERIALS' }).click();
+-  await page.getByText('Box 1', { exact: true }).click();
++  await expect(page.getByTestId('scene-measurements').getByText('Box 1', { exact: true })).toBeVisible();
++  await page.getByRole('region', { name: 'Material BOM' }).getByText('Box 1', { exact: true }).click();
+   await page.getByText('Al 7075-T6', { exact: true }).click();
+   await expect(page.getByText('Al 7075-T6', { exact: true })).toHaveCount(2);
+ 
