@@ -1,0 +1,129 @@
+name: Set 2 independent qualification replay
+on:
+  push:
+    branches: ['review/set-2-qualification-2026-12-16']
+    paths:
+      - 'scripts/qualification/**'
+      - '.github/workflows/set-2-qualification.yml'
+permissions:
+  contents: read
+jobs:
+  cad:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        backend: [exact, mesh]
+    env:
+      PRODUCT: 8a43f4591851ccfb8272c0096625f5563aef1d23
+      BACKEND: ${{ matrix.backend }}
+      PIP_DISABLE_PIP_VERSION_CHECK: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: review
+          sparse-checkout: scripts/qualification
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.PRODUCT }}
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install isolated pinned CAD environment
+        working-directory: product
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libgl1
+          python -m venv "$RUNNER_TEMP/cad"
+          if [[ "$BACKEND" == exact ]]; then req=requirements-test.txt; else req=requirements-mesh-test.txt; fi
+          "$RUNNER_TEMP/cad/bin/python" -m pip install -r "cad_service/$req"
+          "$RUNNER_TEMP/cad/bin/python" -m pip check
+      - name: Run original independent oracles
+        working-directory: product
+        run: |
+          set -uo pipefail
+          test "$(git rev-parse HEAD)" = "$PRODUCT" || exit 2
+          mkdir -p "$RUNNER_TEMP/evidence" "$RUNNER_TEMP/documents"
+          export SZM_CAD_DOCUMENT_DIR="$RUNNER_TEMP/documents" PYTHONPATH="$PWD:$PWD/ai_service"
+          py="$RUNNER_TEMP/cad/bin/python"
+          q="$GITHUB_WORKSPACE/review/scripts/qualification"
+          out="$RUNNER_TEMP/evidence"
+          "$py" -m pip freeze > "$out/versions.txt"
+          failed=0
+          check() { local name="$1"; shift; "$@" > "$out/$name.log" 2>&1; local rc=$?; echo "$name: $rc"; tail -n 4 "$out/$name.log"; if [[ "$rc" != 0 ]]; then failed=1; fi; }
+          check 1.016 "$py" "$q/1.016/independent_f15.py" --product-root "$PWD" --expected-sha "$PRODUCT" --backend "$BACKEND" --output "$out/1.016.json"
+          check 1.017 "$py" "$q/1.017/persistence.py" --repo "$PWD" --json "$out/1.017.json"
+          check 1.018 "$py" "$q/1.018/mass_oracle.py" --check-api --backend "$BACKEND"
+          check 1.019 "$py" "$q/1.019/route_matrix.py" --backend "$BACKEND"
+          check 1.020 "$py" "$q/1.020/precision.py" "$BACKEND"
+          test -z "$(git status --porcelain -- cad_service)" || failed=1
+          exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: set2-${{ matrix.backend }}-evidence
+          path: ${{ runner.temp }}/evidence/
+          if-no-files-found: warn
+  viewport:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      PRODUCT: 8a43f4591851ccfb8272c0096625f5563aef1d23
+      PUPPETEER_SKIP_DOWNLOAD: 'true'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          path: review
+          sparse-checkout: scripts/qualification
+          persist-credentials: false
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.PRODUCT }}
+          path: product
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install locked UI and independent reader
+        working-directory: product/new ui
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          python -m pip install usd-core==26.11 ezdxf==1.4.3
+      - name: Replay calibrated ray picking and fresh USD export
+        working-directory: product/new ui
+        run: |
+          set -uo pipefail
+          test "$(git rev-parse HEAD)" = "$PRODUCT" || exit 2
+          out="$RUNNER_TEMP/evidence"
+          mkdir -p "$out"
+          export SZM_QUALIFICATION_OUT="$out"
+          q="$GITHUB_WORKSPACE/review/scripts/qualification"
+          cp "$q/1.006/picking.spec.ts" tests/e2e/qualification-picking.spec.ts
+          cp "$q/fresh-export.test.ts" src/offline/qualification-export.test.ts
+          failed=0
+          check() { local name="$1"; shift; "$@" > "$out/$name.log" 2>&1; local rc=$?; echo "$name: $rc"; tail -n 5 "$out/$name.log"; if [[ "$rc" != 0 ]]; then failed=1; fi; }
+          check picking npx playwright test qualification-picking.spec.ts --retries=0 --reporter=line --output="$out/playwright"
+          check fresh-export npx vitest run src/offline/qualification-export.test.ts
+          for units in m mm; do
+            check "fresh-$units" python "$q/1.008/export.py" --usda "$out/fresh-$units.usda" --expect Box_1=0.100 --expect Cube_10x10=0.010 --expect-ratio Box_1/Cube_10x10=10 --expect-stage-units "$units" --json "$out/fresh-$units.json"
+          done
+          cd ..
+          check historical-negative-matrix python "$q/1.008/export.py" --suite --scene-usda artifacts/assignment-007/scene.usda --square-control tests/fixtures/metrology/square_100mm.usda --json "$out/1.008.json"
+          check corrupted-units python "$q/1.020/precision.py" readers
+          exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: set2-viewport-evidence
+          path: ${{ runner.temp }}/evidence/
+          if-no-files-found: warn
