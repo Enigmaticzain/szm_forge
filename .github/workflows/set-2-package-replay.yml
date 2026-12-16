@@ -1,0 +1,37 @@
+name: Exact uploaded package replay
+on:
+  push:
+    branches: ['review/set-2-qualification-2026-12-16']
+    paths: ['.github/workflows/set-2-package-replay.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PRODUCT: 8a43f4591851ccfb8272c0096625f5563aef1d23
+      ARTIFACT_ID: '16988115151'
+      ARTIFACT_SHA256: 9102643ab52b335fcfb87c39bb3fecfd75eed8cf3f3d588076be601f8856ac0e
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ env.PRODUCT }}
+          sparse-checkout: scripts
+          persist-credentials: false
+      - name: Verify and retrieve the exact original upload
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$PRODUCT"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID" > "$RUNNER_TEMP/artifact.json"
+          jq -e --arg sha "$PRODUCT" --arg digest "sha256:$ARTIFACT_SHA256" '.workflow_run.id == 49772377447 and .workflow_run.head_sha == $sha and .digest == $digest and .expired == false' "$RUNNER_TEMP/artifact.json"
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" > "$RUNNER_TEMP/original.zip"
+          printf '%s  %s\n' "$ARTIFACT_SHA256" "$RUNNER_TEMP/original.zip" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/szm-download"
+          unzip -q "$RUNNER_TEMP/original.zip" -d "$RUNNER_TEMP/szm-download"
+          ls -lh "$RUNNER_TEMP/szm-download"
+      - name: Reinstall, validate identity, reject corruption and rollback
+        run: |
+          bash scripts/smoke_downloaded_release.sh "$RUNNER_TEMP/szm-download/szm-forge-linux-x86_64.tar.gz" "$PRODUCT"
