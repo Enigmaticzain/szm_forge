@@ -1,5 +1,0 @@
-blank_issues_enabled: true
-contact_links:
-  - name: Report a security vulnerability privately
-    url: https://github.com/Enigmaticzain/szm_forge/security/advisories/new
-    about: Do not post credentials, exploit details, private logs, or user data in a public issue.

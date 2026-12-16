@@ -1,3 +1,0 @@
--r base.txt
-urdfpy>=0.0.22
-pybullet>=3.2.6

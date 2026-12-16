@@ -1,1 +1,0 @@
-Align blinking_light and led_timer 

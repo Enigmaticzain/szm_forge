@@ -1,0 +1,486 @@
+{
+  "schema": 1,
+  "repository": "Enigmaticzain/szm_forge",
+  "date": "2026-12-16",
+  "purpose": "Git history preservation, not a product merge or release",
+  "main": "f97469811e95b8737da01b3d5977d121c1d7c639",
+  "branches": [
+    {
+      "name": "arena/a7c07816-szm-forge",
+      "sha": "623bcdab886fb9c4bca51a7e27788ce8b2955ded",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/a9802f68-szm-forge",
+      "sha": "954d4a5178f2fe27f9556e7262910a28e00ddabb",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/ac56bb82-szm-forge",
+      "sha": "189b0bd011547d079345be88d0bc0e7366515558",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/b8bfc406-szm-forge",
+      "sha": "94dedc1a7d486eb9f59e5480f6d33af0b23b2753",
+      "protected": false,
+      "open_pull_requests": [
+        19
+      ]
+    },
+    {
+      "name": "arena/b542ccbc-szm-forge",
+      "sha": "a13e79f04cf90c48a44556b0d0ba9665ca156d49",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/bcaac371-szm-forge",
+      "sha": "47dd0046e35ff8ed4673fc82e92bc736260212f8",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/bf7e9fb9-szm-forge",
+      "sha": "f2c84037225398b13c4f8db845440a729d4fac85",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/c9d0f295-szm-forge",
+      "sha": "ff5dd6d7b5e7f56ec916f2a96e6ac400d9591dca",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/c4164d50-szm-forge",
+      "sha": "13afdb1ab1b57ff063914d33ced7b9f3cc8e89ed",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/ca0fb500-szm-forge",
+      "sha": "64234e3628f6046537ec430856e5f1facc46c040",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/d1bde831-szm-forge",
+      "sha": "03b406e1d09a70b7f8a80ce2f0156a883d1e3712",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/d746129e-szm-forge",
+      "sha": "84a01c3931a14ebda2350f53c0293147799cd27d",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/ed5ec2e2-szm-forge",
+      "sha": "f8a694aed1f47b10a6e0c3a9b30d33b3b16cdbbb",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/f973d98c-szm-forge",
+      "sha": "0cdae32b83afb92f52c3ddeaafcfe052d0ed7092",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/f1692b69-szm-forge",
+      "sha": "5e00958cb8de48bb4983bf039c80b48af137ab48",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/f29572dc-szm-forge",
+      "sha": "9d5847571f795728a5bf888cb37d425398f7299c",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/ff641187-szm-forge",
+      "sha": "62c65fc68bfc74d971c2d8df0ee62d724863c758",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/integration-2026-12-07",
+      "sha": "4b744cef3103d126fedf00e7c8eb7b1943ee5edf",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/integration-plan04-2026-12-07",
+      "sha": "e7e3daa5ad55de37d4c58ebf93fd97e0af0dede1",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/1be7f4f2-szm-forge",
+      "sha": "5f61db6a2664c9415483dbd6c4c13ef092a02947",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/1db66fbd-szm-forge",
+      "sha": "ca476a7a1113d036d4be3cad38eb82924b9c9d4e",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/2ebcdba3-szm-forge",
+      "sha": "3db8206d0f629ffa5f3f7beee4ab03f3087be16c",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/2f0df64e-szm-forge",
+      "sha": "13de1f73a80e0f46d22802efacb3f4e31d242151",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/4c5c9dc6-szm-forge",
+      "sha": "3ca83fb14cdbdc695c3ea51422451ba2e819c427",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/4d08460e-szm-forge",
+      "sha": "c6edeffe2bfe1e3a8bdf66e904ad2f0c6da39674",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/4ea5fe8c-szm-forge",
+      "sha": "1c7946312cc8be3de4d2bc31aee3d29c1759e0af",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/4f7fb763-szm-forge",
+      "sha": "cb9b1d2dcc35f48fca86e22444553afccb790854",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/5bb794b8-szm-forge",
+      "sha": "9d7d17c68df66720dd19e3a02568d0ca0d6f1b3f",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/6b4ee989-szm-forge",
+      "sha": "6283cc2be774b172166bb4cd178732afeba65abc",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/7a4e3878-szm-forge",
+      "sha": "4a110c345d7d91c732effa680e567367c9a6669c",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/7af0cbe0-szm-forge",
+      "sha": "b823e123b423079952a4eb6fae13742354306248",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/9f419b37-szm-forge",
+      "sha": "e38699cfd8d6d7c48867be7d5fccaf262261ce9b",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/10fd5beb-szm-forge",
+      "sha": "8dff299cb581f84b251780239a518399be7a2f5a",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/53dbd695-szm-forge",
+      "sha": "598fcab80079d59fec0410769a9c38b3c7173da1",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/57c1b582-szm-forge",
+      "sha": "9d8a7a1a60e17c12a0316a57f0a04f495eb28380",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/80dc3b1f-szm-forge",
+      "sha": "94d73ee97b9a3de8c96a8c2180851c33f31fce0f",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/223c5171-szm-forge",
+      "sha": "0764efa49a6f81891f25d79a2b10325536506a5d",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/0265aca2-szm-forge",
+      "sha": "6ef50986b47fe8496447489570369900738e4ad2",
+      "protected": false,
+      "open_pull_requests": [
+        15
+      ]
+    },
+    {
+      "name": "arena/298c2539-szm-forge",
+      "sha": "48fe9156b5a938451d9393b832872c0ee566f487",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/508cf493-szm-forge",
+      "sha": "61b8e4414fbc747d0dcb5ddc2099b1a05e265392",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/744fa271-szm-forge",
+      "sha": "df860764cf11a3f90f653063d2d8b7bb8fb3d56a",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/785e19f4-szm-forge",
+      "sha": "e41bad5acb42e6ddc0550b4bb7a1ee0ccfb8e974",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/3795c59b-szm-forge",
+      "sha": "1f9d626492e9a4b03493fe49bb47af401bb0bb7f",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/4202e281-szm-forge",
+      "sha": "c915f6f61682f7e34b8810bcbffb35d114f50b39",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/6019f3ee-szm-forge",
+      "sha": "4e0439f4b238876ed42a7ac315af53c89a8c067f",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/7952f978-szm-forge",
+      "sha": "e844ec377e68ddeedbc2c095aa6f05e1b9b4ab8b",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/56452ae9-szm-forge",
+      "sha": "4305e861ebef6a02ec35b1bc89a5d499d2219db3",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/647563eb-szm-forge",
+      "sha": "45d3082f1464d7022eca22586be49a957657e97e",
+      "protected": false,
+      "open_pull_requests": [
+        39
+      ]
+    },
+    {
+      "name": "arena/3302204b-szm-forge",
+      "sha": "a9474cdccfae583483ab2ee634cef691738fd8b6",
+      "protected": false,
+      "open_pull_requests": [
+        37
+      ]
+    },
+    {
+      "name": "arena/4837937c-szm-forge",
+      "sha": "6e2a1077e764030fc93433d51fe6e74e9badcb45",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/7835035f-szm-forge",
+      "sha": "37819c08057750235bffa1fad7fb29b29f3fb6be",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/31110945-szm-forge",
+      "sha": "85726e7c5a654611f23029d7f6d69bff2e065461",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "arena/43769201-szm-forge",
+      "sha": "08a2e167f4c51fc472fdc7c2059463ab202eec84",
+      "protected": false,
+      "open_pull_requests": [
+        49
+      ]
+    },
+    {
+      "name": "arena/77000003-szm-forge",
+      "sha": "ebbcb20ca6e231c40a106753df21e6881234b786",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "cursor/engineering-stack-integration",
+      "sha": "75273e1e298cbec5100038ec37a40f78351fee6b",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "docs/assignment-readiness-2026-12-13",
+      "sha": "76fb563503c29277b20ba2ddcad1519dbd7ddc5c",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "docs/forge-75-day-agent-plan",
+      "sha": "348d560d3f4a54a01407f6afa309eeafca1a8ba9",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "docs/parallel-review-2026-12-14",
+      "sha": "6cc26c449ba58fa3313b8d367e790d21e7272c4b",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "feat/roadmap-00a-06a",
+      "sha": "bd80a47cec82bc4aa7fe142cbaf043125ff74b4d",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "feature/mechanical-attachments-precision-placement",
+      "sha": "bc5d8b215a87a60175a071060d297a5fb9a6c5ec",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "fix/f15-review-prototype-2026-12-14",
+      "sha": "0b4b565dff9994015572c969d137a73005969695",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "fix/release-candidate-hardening-2026-12-13",
+      "sha": "56e23a34bd31f726063f13ae99ca53b97a2b7509",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "fix/sketch-profile-closure-2026-12-13",
+      "sha": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+      "protected": false,
+      "open_pull_requests": [
+        48
+      ]
+    },
+    {
+      "name": "integration/forge-desktop-ui-path",
+      "sha": "142fd3b908f957bb3baa3ca8722a82891878683b",
+      "protected": false,
+      "open_pull_requests": [
+        22
+      ]
+    },
+    {
+      "name": "integration/full-desktop-continuation",
+      "sha": "7cba538ee31bef3d2bcbde27bbafa448db028418",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "integration/release-2026-12-12",
+      "sha": "9a6577cbde105abc64bcfb2ba58d53b1cbfa9362",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "integration/release-candidate-2026-12-13",
+      "sha": "ae7ce17495d4918715d130d86f26a181fd18c3e4",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "main",
+      "sha": "f97469811e95b8737da01b3d5977d121c1d7c639",
+      "protected": false,
+      "open_pull_requests": [
+        49,
+        39,
+        37,
+        22,
+        19,
+        15
+      ]
+    },
+    {
+      "name": "maintenance/agent-portability-2026-12-07",
+      "sha": "1e3b169354bfa58093f0f518bb3bfb08db29055a",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "recovery/fix-f11-f12-2026-12-13",
+      "sha": "c4f1164e520521d271626fa5faa396a608f6cd13",
+      "protected": false,
+      "open_pull_requests": [
+        48
+      ]
+    },
+    {
+      "name": "recovery/plan-01-unified-project",
+      "sha": "42f9d0a62ffb5b1f36e242c6cc5bc8e0af2ec71d",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "recovery/plan-06-grounded-ai",
+      "sha": "7d4b24d6383c216f800b96132cfd2a7cb5f54693",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "refactor/arch-cleanup",
+      "sha": "ac252689b9c8e5f13a1bb447ad109980a2c12d7d",
+      "protected": false,
+      "open_pull_requests": []
+    },
+    {
+      "name": "release/full-desktop-stable",
+      "sha": "369b24ff2c1168e05553d55b843e6af18c65b61c",
+      "protected": false,
+      "open_pull_requests": []
+    }
+  ],
+  "previously_pruned": {
+    "arena/b8e94723-szm-forge": "9bc060d92783bef115f0c5ca676c5df7b644f602",
+    "docs/single-plan-sets-2026-12-14": "ea23d807b755ffff6cdf64afe985678783a79e9c",
+    "docs/skills-and-reuse-briefs": "a71e7d5d72f6d891cb9a5257a9bf1ea668429ef0",
+    "integration/forge-unified-hardening": "8e99873d950ef6d43c9265ea677e35c75b4faf65",
+    "review/set-1-evidence-2026-12-16": "cca5b97da69671eaeb6c9d2da8eee43e3c1d3851",
+    "arena/c5180c44-szm-forge": "3c22483ab9c2777956da27b0527d6e0444fa6775",
+    "arena/1e8bd304-szm-forge": "4fd5f86ee9c50a3df0693af5a050169fa1cb0bfb",
+    "integration/forge-folder-layout": "73a331a973a69a87422b1fb39ba7009624f90970"
+  }
+}
