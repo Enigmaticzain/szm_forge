@@ -31,6 +31,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: full-build-${{ github.ref }}-${{ inputs.ref || 'default' }}
@@ -266,6 +267,7 @@ jobs:
         run: echo "::notice::Packaged AppImage launch smoke was skipped because workflow_dispatch input run_tests=false"
 
       - name: Upload build artifacts
+        id: package_upload
         uses: actions/upload-artifact@v4
         with:
           name: szm-forge-linux-x86_64
@@ -275,10 +277,35 @@ jobs:
 
       - name: Retrieve uploaded package for an isolated installation
         if: github.event_name != 'workflow_dispatch' || inputs.run_tests
-        uses: actions/download-artifact@v4
-        with:
-          name: szm-forge-linux-x86_64
-          path: ${{ runner.temp }}/szm-download
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ steps.package_upload.outputs.artifact-id }}
+          ARTIFACT_DIGEST: ${{ steps.package_upload.outputs.artifact-digest }}
+        run: |
+          set -euo pipefail
+          [[ "$ARTIFACT_ID" =~ ^[0-9]+$ ]]
+          [[ "$ARTIFACT_DIGEST" =~ ^[0-9a-f]{64}$ ]]
+          archive="$RUNNER_TEMP/szm-upload.zip"
+          endpoint="repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID"
+          # Upload metadata can take a few seconds to become visible.
+          # Retry only the exact artifact, never another run or local dist.
+          verified=false
+          for delay in 0 2 4 8 16 32; do
+            sleep "$delay"
+            if gh api "$endpoint" > "$RUNNER_TEMP/szm-upload.json" &&
+               jq -e --arg id "$ARTIFACT_ID" --arg run "$GITHUB_RUN_ID" --arg digest "sha256:$ARTIFACT_DIGEST" '
+                 (.id|tostring) == $id and (.workflow_run.id|tostring) == $run and
+                 .digest == $digest and .expired == false
+               ' "$RUNNER_TEMP/szm-upload.json" >/dev/null &&
+               gh api "$endpoint/zip" > "$archive" &&
+               printf '%s  %s\n' "$ARTIFACT_DIGEST" "$archive" | sha256sum -c -; then
+              verified=true
+              break
+            fi
+          done
+          [[ "$verified" == true ]] || { echo "::error::Exact uploaded artifact retrieval or integrity verification failed"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/szm-download"
+          unzip -q "$archive" -d "$RUNNER_TEMP/szm-download"
 
       - name: Compare downloaded files and verify reinstall and rollback
         if: github.event_name != 'workflow_dispatch' || inputs.run_tests

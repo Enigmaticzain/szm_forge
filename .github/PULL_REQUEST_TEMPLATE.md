@@ -23,6 +23,7 @@
 
 - [ ] This is a scoped **draft** PR; the task, base/head SHA, target, dependencies, and next owner are explicit.
 - [ ] I inspected the exact diff and staged only intended paths; no unrelated/generated outputs, secrets, or private data are included.
+- [ ] The repository guard and declared scope check passed; any approved exception is explained in a separate maintainer-reviewed change.
 - [ ] Tests are reported as passed, failed, skipped, blocked, or not run; no result is inferred from a green mergeability state.
 - [ ] Documentation, compatibility, migration/rollback, and security implications are recorded where relevant.
 - [ ] No force-push, branch deletion, direct `main` change, or stable release was performed.
