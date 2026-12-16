@@ -16,7 +16,7 @@ The 75 days target a usable release with a stated engineering envelope. Expert-e
 | Engineering AI | A held-out prompt/fixture set, model/provider and dataset revisions, structured tool traces, valid proposed edits, evidence citations, numerical accuracy, refusal/ambiguity cases, stale-input rejection and undo. Record failure rates by task; any critical wrong action blocks that action class. |
 | Scale and access | Desktop works on a documented machine and opens reference projects without a paid account. VR and AR claims require actual supported device measurements for scale, tracking loss, input and return to desktop. Record RAM, response times, storage and compute costs per profile. |
 | Advanced engineering | A reproducible suspension or duct case and an aerospace instrument-bracket case with an independent reference, operating limits and a reviewer qualified to assess the comparison. Identify which predictions are analytic, simulated, empirically correlated or still exploratory. |
-| Promotion | Immutable release SHA, build and packaged binary hashes, independent rerun, supported-feature matrix, license notices, known issues and rollback to the prior release. Replay all ten audit findings. At kickoff, seven require repair or triage, two repairs await integration, and one fix is on main. |
+| Promotion | Immutable release SHA, build and packaged binary hashes, independent rerun, supported-feature matrix, license notices, known issues and rollback to the prior release. Replay every applicable entry in the [live defect register](DEFECTS.md), including the Set 1 findings. Record unresolved items and the affected claims. |
 
 ## Evidence provenance
 

@@ -72,7 +72,61 @@ def read_jobs():
     return dict(sorted(jobs.items(), key=lambda item: (item[1].group, item[0])))
 
 
+# Keep the historical 150 outcomes and P01–P24 traceable separately.
+ADDITIONS = {"EXAMPLE", "INSPECT", "ANSWER", "COMPARE", "SECTION", "WALKTHROUGH",
+             "VEHICLE", "REACTIONS", "STUDY"}
+REFERENCES = "docs/engineering/REUSE.md"
+PIN = r"https://github\.com/[^/\s]+/[^/\s]+/blob/[a-f0-9]{40}/[^#\s)]+"
+SOURCE = PIN + r"#L[1-9][0-9]*"
+
+
+def source_index():
+    """Read the reviewed file, blob and terms triples without network access."""
+    data = (ROOT / REFERENCES).read_text(encoding="utf-8")
+    links = {}
+    for line in data.splitlines():
+        if not line.startswith("| ") or line.startswith("| Project |"):
+            continue
+        row = re.search(rf"\]\(({SOURCE})\) \| `([a-f0-9]{{40}})` \| \[[^]]+\]\(({PIN})\) \|$", line)
+        require(row, "Malformed reference in " + REFERENCES)
+        url, blob, terms = row.groups()
+        require(url not in links and int(blob, 16), f"Duplicate or empty reference {url}")
+        require(url.split("/blob/")[1][:40] == terms.split("/blob/")[1][:40]
+                and url.split("/blob/")[0] == terms.split("/blob/")[0],
+                f"Terms from another project or revision for {url}")
+        links[url] = terms
+    require(links, "Missing reviewed sources")
+    return links
+
+
+def check_reuse(job, sources):
+    """Validate the issuing instructions, independently of the product checkout."""
+    key = job.key
+    block = re.findall(r"^## Reuse and proof\n(.*?)^## Implementation$", job.text, re.S | re.M)
+    require(len(block) == 1, f"{key} needs one reuse and proof section")
+    for label in ("Skill", "Reuse", "Integration", "Prove"):
+        fields = re.findall(rf"^\*\*{label}\*\* (\S.*)$", block[0], re.M)
+        require(len(fields) == 1, f"{key} needs one {label} instruction")
+        if label == "Skill":
+            links = re.findall(r"\]\(([^)]+)\)", fields[0])
+            require(len(links) >= 2 and links[0] == "../../../.agents/skills/szm-feature-reconstruction/SKILL.md",
+                    f"{key} needs the Forge skill and a specialist skill")
+            for link in links:
+                if link.startswith("https:"):
+                    require(re.fullmatch(PIN, link) and link.endswith("/reverse-engineer-anything/SKILL.md"),
+                            f"{key} unpinned external skill")
+                else:
+                    require(re.fullmatch(r"\.\./\.\./\.\./\.(agents|claude)/skills/[\w-]+/(SKILL|skill)\.md", link)
+                            and (PLAN / job.path).parent.joinpath(link).is_file(), f"{key} missing skill {link}")
+    rows = [line for line in block[0].splitlines() if line.startswith("- ")]
+    require(rows, f"{key} needs a pinned implementation")
+    for line in rows:
+        links = re.findall(r"\]\(([^)]+)\)", line)
+        require(len(links) == 2 and sources.get(links[0]) == links[1], f"{key} unverified source or terms")
+
+
 def check_jobs(jobs, baseline):
+    sources = source_index()
     scopes = defaultdict(dict)
     origins = set(baseline)
     previous = number = 0
@@ -104,7 +158,9 @@ def check_jobs(jobs, baseline):
             scopes[job.group][p] = key
         if job.group == 1:
             require(job.scope == (f"handoff/{key}",), f"{key} must deliver isolated evidence")
-    required = {f"{n:03d}" for n in range(1, 151)} | {f"P{n:02d}" for n in range(1, 25)}
+        else:
+            check_reuse(job, sources)
+    required = ADDITIONS | {f"{n:03d}" for n in range(1, 151)} | {f"P{n:02d}" for n in range(1, 25)}
     require(origins == required and len(baseline) == 14, "Incomplete migration of outcomes or reviews")
 
 
@@ -182,6 +238,13 @@ def prompt(key, jobs, record):
             "Declare the job ID and files before editing. Keep proposed shared edits in your own handoff. "
             "If the plan or review head changes, report the delta before proceeding. "
             "Checkpoint after reproduction. Never self-approve, merge, delete branches or change owner records.\n\n"
+            + (f"Open skills from the CONTROL checkout ({URL}/tree/main). Use the named skills in the brief. "
+               f"Check {URL}/blob/main/{REFERENCES} for exact source blobs. "
+               "Reproduce the baseline, reuse the smallest compatible implementation and test the actual product path. "
+               "If a graph tool is missing, trace callers with git grep. For REA use only owned local artifacts. "
+               "Return skill action, source revision and terms, reuse decision, changed paths, runnable comparison, "
+               "actual versus expected values and a failing control in the PR. Leave unverified claims open.\n\n"
+               if job.group > 1 else "")
             + job.text)
 
 
@@ -191,7 +254,8 @@ def git_ok(*args):
 
 def verify_checkout():
     require(git_ok("rev-parse", "--verify", "origin/main"), "Fetch origin/main in the control checkout")
-    require(git_ok("diff", "--quiet", "origin/main", "--", "agent_plans", "scripts/plan.py"),
+    require(git_ok("diff", "--quiet", "origin/main", "--", "agent_plans", "scripts/plan.py",
+                   REFERENCES, ".agents/skills", ".claude/skills"),
             "Plan differs from origin/main. Fetch and use the current control checkout.")
 
 
@@ -308,21 +372,41 @@ def render(jobs, record):
 
 Give each agent one different ID from the open set. All jobs in that set may run together. Finish the entire set, independently review every return and verify the combined result before starting any job in the next set. A failed or missing result keeps every later set locked. From Set 2, the final accepted job opens the next set using the verified combined product.
 
-**One link to share** · [Current plan on main]({URL}/tree/main/agent_plans) · [How to work](#how-to-work) · [Owner decisions](#owner-decisions) · [Defects](../docs/engineering/DEFECTS.md) · [Acceptance criteria](../docs/engineering/QUALIFICATION.md)
+**One link to share** · [Current plan on main]({URL}/tree/main/agent_plans) · [Demonstrations](#what-to-demonstrate) · [Skills](../.agents/skills/szm-feature-reconstruction/SKILL.md) · [Code and licenses](../docs/engineering/REUSE.md) · [How to work](#how-to-work) · [Owner decisions](#owner-decisions) · [Defects](../docs/engineering/DEFECTS.md) · [Acceptance criteria](../docs/engineering/QUALIFICATION.md)
 
 Use the part before the dot for the set and the three digits after it for one agent. Treat IDs as text. For example, `1.001` and `1.002` can run together. `2.001` must wait for all of Set 1. A single-job set runs alone.
 
-The [Set 1 review](../docs/engineering/reviews/SET_1.md) links all 24 returns, proposed patches and unresolved findings. The starting record preserves {len(record['baseline'])} accepted outcomes from the original 150. The remaining 136 product jobs and 24 verification jobs share this sequence. The verification jobs do not add to the product count. The original 75 days are a target. Dates cannot unlock a set.
+The [Set 1 review](../docs/engineering/reviews/SET_1.md) links all 24 returns, proposed patches and unresolved findings. The starting record preserves {len(record['baseline'])} accepted outcomes from the original 150. This sequence contains the other 136 original jobs, 24 diagnostic jobs and {len(ADDITIONS)} added jobs. The diagnostics do not count as shipped features. The original 75 days are a target. Dates cannot unlock a set.
 
 """
     if remaining:
+        summary += "## Available now\n\n"
+        for key in remaining:
+            job = jobs[key]
+            summary += f"- [{key} · {job.title}]({job.path}) · {job.owner}\n"
+        summary += "\n"
         summary += f"""## Give an agent this prompt
 
 Replace `{remaining[0]}` with one available ID. Keep an existing owner on work already underway.
 
 ```text
-Work only on SZM Forge {remaining[0]}. Use the current main branch of {URL} for agent_plans/README.md and scripts/plan.py. Run git fetch origin main and git fetch origin {base}, then run python3 -B scripts/plan.py --prompt {remaining[0]} from a clean control checkout. Follow that brief on its specified product revision in an isolated worktree. If the command refuses, report the reason and stop. Preserve other agents' changes. Return tests, evidence, limitations and the exact revision. Do not begin another set.
+Work only on SZM Forge {remaining[0]}. Use the current main branch of {URL} for agent_plans/README.md and scripts/plan.py. Run git fetch origin main and git fetch origin {base}, then run python3 -B scripts/plan.py --prompt {remaining[0]} from a clean control checkout. Follow that brief on its specified product revision in an isolated worktree. If the command refuses, report the reason and stop. Preserve other agents' changes. Read and apply the linked skills from main. Show the upstream code you used, the actual Forge change, a comparison with the baseline and the exact tested revision. Do not begin another set.
 ```
+
+"""
+    summary += """## What to demonstrate
+
+Each row describes a future acceptance test. See the signed evidence for what works today.
+
+| After set | Show the owner |
+|---|---|
+| 2 | A mixed-unit selection with measured export widths, plus verified exact and mesh mass properties on the combined product. |
+| 3–4 | [Open an example](sets/3/3.002.md), [measure a part](sets/3/3.003.md), then [ask about its mass](sets/4/4.002.md) with no model installed. |
+| 5–7 | [Compare gear speeds](sets/5/5.003.md), [inspect a thread section](sets/6/6.003.md) and [replay the whole starter workflow](sets/7/7.003.md). |
+| 11, 15, 28 | Reopen a drilled assembly from the installer, measure an actual thread profile, then edit and drive a constrained gearbox. |
+| 43, 56 | Reproduce structural, electrical, thermal and flow results. Take a requirement through an approved AI edit, solve, evidence citation and undo. |
+| 58–60 | [Lay out four corners](sets/58/58.006.md), [check wheel reactions](sets/59/59.005.md) and [compare two chassis configurations](sets/60/60.003.md). |
+| 62–67 | Repeat on the packaged candidate, review every defect and publish only independently demonstrated claims after owner signoff. |
 
 """
     summary += "## Sets\n\n"
@@ -341,8 +425,10 @@ Work only on SZM Forge {remaining[0]}. Use the current main branch of {URL} for 
 2. Product for this set is `{base}`. Use a separate worktree for product checks. For the original Linux base, fetch `refs/pull/48/head` from origin and compare the full SHA before checkout. Check the current brief for any additional review head. Do not treat the default branch's product files as the verified Linux build.
 3. Record the ID, owner, base SHA, output paths and reviewer before dispatch. One agent owns each ID. Within the same set, only read shared inputs. Never depend on a peer's unreviewed output. The `Scope` line reserves exclusive paths. Submit proposed edits to other paths as diffs under `handoff/N.XXX/`. An integrator combines them after all returns.
 4. In Set 1 each agent returns an isolated evidence package or proposed fix. The architecture and viewport owners keep their existing work. A reproduced defect can satisfy a diagnostic brief. It remains a product defect until its repair is independently verified. For later sets, reuse the existing submission where one exists. Do not rebuild accepted work.
-5. Follow [AGENTS.md](../AGENTS.md), [architecture](../docs/engineering/ARCHITECTURE_CONTRACT.md), [validation](../docs/engineering/VALIDATION_FRAMEWORK.md), [source reuse](../docs/engineering/SOURCES.md) and [compute limits](../docs/engineering/RESOURCE_BUDGET.md). Check the actual entry point, unit conventions, provenance and licensing. Return the smallest reproducible fixture, commands and exit codes, measured versus expected results, one failure case, proof of persistence when relevant, and unsupported cases. Checkpoint after the first reproduction.
-6. A separate reviewer checks the returned revision. Resolve conflicts, run combined tests, and retain a single source of truth on integration. Do not restore legacy instructions, schedules or generators when incorporating older branches. The approved scope covers tested Linux software. Physical reference data, engineering signoff, AR and VR trials require their own evidence.
+5. For every job after Set 1 apply [szm-feature-reconstruction](../.agents/skills/szm-feature-reconstruction/SKILL.md) and the specialist skill linked in the brief. Read the [reviewed implementation files](../docs/engineering/REUSE.md) from main. Trace the running code, reproduce one failure or missing behavior and reuse an existing implementation where compatible. For an owned packaged artifact use the linked Reverse Engineer Anything procedure. For geometry use kernel or mesh readers.
+6. In the same PR include the actual skill action, upstream file and revision, licensing decision, changed Forge path and a runnable baseline versus result comparison. A second agent should replay the negative case and check that saved state and measurements survive reopening. No research-only completion for an implementation job. When a tool is missing, use the documented local fallback and mark any outstanding qualification.
+7. Follow [AGENTS.md](../AGENTS.md), [architecture](../docs/engineering/ARCHITECTURE_CONTRACT.md), [validation](../docs/engineering/VALIDATION_FRAMEWORK.md), [source reuse](../docs/engineering/SOURCES.md) and [compute limits](../docs/engineering/RESOURCE_BUDGET.md). Check the actual entry point, unit conventions, provenance and licensing. Return the smallest reproducible fixture, commands and exit codes, measured versus expected results, one failure case, proof of persistence when relevant, and unsupported cases. Checkpoint after the first reproduction.
+8. A separate reviewer checks the returned revision. Resolve conflicts, run combined tests, and retain a single source of truth on integration. Do not restore legacy instructions, schedules or generators when incorporating older branches. The approved scope covers tested Linux software. Physical reference data, engineering signoff, AR and VR trials require their own evidence.
 
 ## Owner decisions
 
