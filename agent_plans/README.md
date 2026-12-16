@@ -1,60 +1,60 @@
 # SZM Forge · One execution plan
 
-**Set 1 is open · 24 jobs available**
+**Set 2 is open · 2 jobs available**
 
-Give each agent one different ID from the open set. All jobs in that set may run together. Finish the entire set, independently review every return and verify the combined result before starting any job in the next set. A failed or missing result keeps every later set locked.
+Give each agent one different ID from the open set. All jobs in that set may run together. Finish the entire set, independently review every return and verify the combined result before starting any job in the next set. A failed or missing result keeps every later set locked. From Set 2, the final accepted job opens the next set using the verified combined product.
 
 **One link to share** · [Current plan on main](https://github.com/Enigmaticzain/szm_forge/tree/main/agent_plans) · [How to work](#how-to-work) · [Owner decisions](#owner-decisions) · [Defects](../docs/engineering/DEFECTS.md) · [Acceptance criteria](../docs/engineering/QUALIFICATION.md)
 
 Use the part before the dot for the set and the three digits after it for one agent. Treat IDs as text. For example, `1.001` and `1.002` can run together. `2.001` must wait for all of Set 1. A single-job set runs alone.
 
-The starting record preserves 14 accepted outcomes from the original 150. The remaining 136 product jobs and 24 verification jobs share this sequence. The verification jobs do not add to the product count. The original 75 days are a target. Dates cannot unlock a set.
+The [Set 1 review](../docs/engineering/reviews/SET_1.md) links all 24 returns, proposed patches and unresolved findings. The starting record preserves 14 accepted outcomes from the original 150. The remaining 136 product jobs and 24 verification jobs share this sequence. The verification jobs do not add to the product count. The original 75 days are a target. Dates cannot unlock a set.
 
 ## Give an agent this prompt
 
-Replace `1.001` with one available ID. Keep an existing owner on work already underway.
+Replace `2.001` with one available ID. Keep an existing owner on work already underway.
 
 ```text
-Work only on SZM Forge 1.001. Use the current main branch of https://github.com/Enigmaticzain/szm_forge for agent_plans/README.md and scripts/plan.py. Fetch origin/main, then run python3 -B scripts/plan.py --prompt 1.001 from a clean control checkout. Follow that brief on its specified product revision in an isolated worktree. If the command refuses, report the reason and stop. Preserve other agents' changes. Return tests, evidence, limitations and the exact revision. Do not begin another set.
+Work only on SZM Forge 2.001. Use the current main branch of https://github.com/Enigmaticzain/szm_forge for agent_plans/README.md and scripts/plan.py. Run git fetch origin main and git fetch origin 86967f4b900bfefca1635a841a4810d6dd13e23f, then run python3 -B scripts/plan.py --prompt 2.001 from a clean control checkout. Follow that brief on its specified product revision in an isolated worktree. If the command refuses, report the reason and stop. Preserve other agents' changes. Return tests, evidence, limitations and the exact revision. Do not begin another set.
 ```
 
 ## Sets
 
-### Set 1 · Open
+### Set 1 · Signed off
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [1.001](sets/1/1.001.md) | Check the architecture CLI against the single plan | Architecture owner | Available |
-| [1.002](sets/1/1.002.md) | Verify release workflow identity and publication controls | Release tooling reviewer | Available |
-| [1.003](sets/1/1.003.md) | Exercise agent handoffs in clean and dirty worktrees | Developer tooling tester | Available |
-| [1.004](sets/1/1.004.md) | Check navigation and prevent retired plans from returning | Repository navigation reviewer | Available |
-| [1.005](sets/1/1.005.md) | Repair ambiguous part selection in the browser test | Viewport owner | Available |
-| [1.006](sets/1/1.006.md) | Measure camera scale and ray picking at two zoom levels | 3D picking tester | Available |
-| [1.007](sets/1/1.007.md) | Verify inspector edits and occurrence identity on reopen | Project persistence tester | Available |
-| [1.008](sets/1/1.008.md) | Measure exported world widths with OpenUSD | Exchange engineer | Available |
-| [1.009](sets/1/1.009.md) | Check off-origin boolean placement and persistence | Geometry QA engineer | Available |
-| [1.010](sets/1/1.010.md) | Map the seven viewport conflicts to regression checks | UI integration reviewer | Available |
-| [1.011](sets/1/1.011.md) | Design the datum hole adapter for the current extrusion model | Feature history engineer | Available |
-| [1.012](sets/1/1.012.md) | Capture the original hole feature and suppression behavior | CAD fixture author | Available |
-| [1.013](sets/1/1.013.md) | Build an independent clearance hole reference | Independent metrology engineer | Available |
-| [1.014](sets/1/1.014.md) | Specify competing edits and invalidation after a failed cut | Revision contract tester | Available |
-| [1.015](sets/1/1.015.md) | Prepare the hole feature browser acceptance fixture | CAD workflow tester | Available |
-| [1.016](sets/1/1.016.md) | Independently check open and closed mass measurements | Independent CAD reviewer | Available |
-| [1.017](sets/1/1.017.md) | Verify rejected measurement leaves stored bytes unchanged | Persistence reviewer | Available |
-| [1.018](sets/1/1.018.md) | Calculate mass and transformed inertia in SI units | Mechanical verification engineer | Available |
-| [1.019](sets/1/1.019.md) | Check solid validation across exports and saves | CAD route tester | Available |
-| [1.020](sets/1/1.020.md) | Compare drilled shape precision on both CAD backends | Metrology reviewer | Available |
-| [1.021](sets/1/1.021.md) | Build independent world bounds controls | Assembly geometry reviewer | Available |
-| [1.022](sets/1/1.022.md) | Prepare unrounded material and BOM controls | Materials engineer | Available |
-| [1.023](sets/1/1.023.md) | Prepare valid and invalid bolted joint cases | Joint verification engineer | Available |
-| [1.024](sets/1/1.024.md) | Prepare independent STEP exchange checks | CAD exchange reviewer | Available |
+| [1.001](sets/1/1.001.md) | Check the architecture CLI against the single plan | Architecture owner | [Reviewed](https://github.com/Enigmaticzain/szm_forge/blob/5f61db6a2664c9415483dbd6c4c13ef092a02947/handoff/1.001/report.md) |
+| [1.002](sets/1/1.002.md) | Verify release workflow identity and publication controls | Release tooling reviewer | [Reviewed](https://github.com/Enigmaticzain/szm_forge/blob/6283cc2be774b172166bb4cd178732afeba65abc/handoff/1.002/report.md) |
+| [1.003](sets/1/1.003.md) | Exercise agent handoffs in clean and dirty worktrees | Developer tooling tester | [Reviewed](https://github.com/Enigmaticzain/szm_forge/blob/a687d10f2db0d6e8e5bead1409570e2c51826e57/handoff/1.003/report.md) |
+| [1.004](sets/1/1.004.md) | Check navigation and prevent retired plans from returning | Repository navigation reviewer | [Reviewed](https://github.com/Enigmaticzain/szm_forge/blob/6550d360107b5242b8878cc7a6315766f33dca9c/handoff/1.004/report.md) |
+| [1.005](sets/1/1.005.md) | Repair ambiguous part selection in the browser test | Viewport owner | [Reviewed](https://github.com/Enigmaticzain/szm_forge/blob/1a3183e267b432230c36aadb9fb8aaf4ebdba6dc/handoff/1.005/report.md) |
+| [1.006](sets/1/1.006.md) | Measure camera scale and ray picking at two zoom levels | 3D picking tester | [Reviewed](https://github.com/Enigmaticzain/szm_forge/blob/94d73ee97b9a3de8c96a8c2180851c33f31fce0f/handoff/1.006/report.md) |
+| [1.007](sets/1/1.007.md) | Verify inspector edits and occurrence identity on reopen | Project persistence tester | [Reviewed](https://github.com/Enigmaticzain/szm_forge/blob/966e12e574cb1a6027ba28b2d16ed4f39bc1db75/handoff/1.007/report.md) |
+| [1.008](sets/1/1.008.md) | Measure exported world widths with OpenUSD | Exchange engineer | [Reviewed](https://github.com/Enigmaticzain/szm_forge/blob/0e19caa5f53c2bd1a6d780cd82471a3d302c707c/handoff/1.008/report.md) |
+| [1.009](sets/1/1.009.md) | Check off-origin boolean placement and persistence | Geometry QA engineer | [Reviewed](https://github.com/Enigmaticzain/szm_forge/blob/a5e3bd2cceed8911c2f5e646d9cad3e522e8f51b/handoff/1.009/report.md) |
+| [1.010](sets/1/1.010.md) | Map the seven viewport conflicts to regression checks | UI integration reviewer | [Reviewed](https://github.com/Enigmaticzain/szm_forge/blob/7dc91a377c35bbf98c8e161a5ea993fdd77fffce/handoff/1.010/report.md) |
+| [1.011](sets/1/1.011.md) | Design the datum hole adapter for the current extrusion model | Feature history engineer | [Reviewed](https://github.com/Enigmaticzain/szm_forge/blob/81a495caf5b62316f8300fb79c29810c64656578/handoff/1.011/report.md) |
+| [1.012](sets/1/1.012.md) | Capture the original hole feature and suppression behavior | CAD fixture author | [Reviewed](https://github.com/Enigmaticzain/szm_forge/blob/35f4bbe097f69c476fa97995617346e7f0bb78fb/handoff/1.012/report.md) |
+| [1.013](sets/1/1.013.md) | Build an independent clearance hole reference | Independent metrology engineer | [Reviewed](https://github.com/Enigmaticzain/szm_forge/blob/9d5847571f795728a5bf888cb37d425398f7299c/handoff/1.013/report.md) |
+| [1.014](sets/1/1.014.md) | Specify competing edits and invalidation after a failed cut | Revision contract tester | [Reviewed](https://github.com/Enigmaticzain/szm_forge/blob/1c7946312cc8be3de4d2bc31aee3d29c1759e0af/handoff/1.014/report.md) |
+| [1.015](sets/1/1.015.md) | Prepare the hole feature browser acceptance fixture | CAD workflow tester | [Reviewed](https://github.com/Enigmaticzain/szm_forge/blob/c6edeffe2bfe1e3a8bdf66e904ad2f0c6da39674/handoff/1.015/report.md) |
+| [1.016](sets/1/1.016.md) | Independently check open and closed mass measurements | Independent CAD reviewer | [Reviewed](https://github.com/Enigmaticzain/szm_forge/blob/e41bad5acb42e6ddc0550b4bb7a1ee0ccfb8e974/handoff/1.016/report.md) |
+| [1.017](sets/1/1.017.md) | Verify rejected measurement leaves stored bytes unchanged | Persistence reviewer | [Reviewed](https://github.com/Enigmaticzain/szm_forge/blob/9d7d17c68df66720dd19e3a02568d0ca0d6f1b3f/handoff/1.017/report.md) |
+| [1.018](sets/1/1.018.md) | Calculate mass and transformed inertia in SI units | Mechanical verification engineer | [Reviewed](https://github.com/Enigmaticzain/szm_forge/blob/9d8a7a1a60e17c12a0316a57f0a04f495eb28380/handoff/1.018/report.md) |
+| [1.019](sets/1/1.019.md) | Check solid validation across exports and saves | CAD route tester | [Reviewed](https://github.com/Enigmaticzain/szm_forge/blob/1f9d626492e9a4b03493fe49bb47af401bb0bb7f/handoff/1.019/report.md) |
+| [1.020](sets/1/1.020.md) | Compare drilled shape precision on both CAD backends | Metrology reviewer | [Reviewed](https://github.com/Enigmaticzain/szm_forge/blob/cb9b1d2dcc35f48fca86e22444553afccb790854/handoff/1.020/report.md) |
+| [1.021](sets/1/1.021.md) | Build independent world bounds controls | Assembly geometry reviewer | [Reviewed](https://github.com/Enigmaticzain/szm_forge/blob/f8a694aed1f47b10a6e0c3a9b30d33b3b16cdbbb/handoff/1.021/report.md) |
+| [1.022](sets/1/1.022.md) | Prepare unrounded material and BOM controls | Materials engineer | [Reviewed](https://github.com/Enigmaticzain/szm_forge/blob/ca476a7a1113d036d4be3cad38eb82924b9c9d4e/handoff/1.022/report.md) |
+| [1.023](sets/1/1.023.md) | Prepare valid and invalid bolted joint cases | Joint verification engineer | [Reviewed](https://github.com/Enigmaticzain/szm_forge/blob/954d4a5178f2fe27f9556e7262910a28e00ddabb/handoff/1.023/report.md) |
+| [1.024](sets/1/1.024.md) | Prepare independent STEP exchange checks | CAD exchange reviewer | [Reviewed](https://github.com/Enigmaticzain/szm_forge/blob/189b0bd011547d079345be88d0bc0e7366515558/handoff/1.024/report.md) |
 
-### Set 2 · Locked
+### Set 2 · Open
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [2.001](sets/2/2.001.md) | Normalize mixed-unit viewport operations | Desktop geometry engineer | Locked |
-| [2.002](sets/2/2.002.md) | Verify mass properties and units against analytic shapes | Geometry verification engineer | Locked |
+| [2.001](sets/2/2.001.md) | Normalize mixed-unit viewport operations | Desktop geometry engineer | Available |
+| [2.002](sets/2/2.002.md) | Verify mass properties and units against analytic shapes | Geometry verification engineer | Available |
 
 ### Set 3 · Locked
 
@@ -526,15 +526,22 @@ Work only on SZM Forge 1.001. Use the current main branch of https://github.com/
 
 ## Owner decisions
 
-The release owner alone records decisions. Use an isolated branch of current main. Fetch the reviewed commits first. Replace the placeholders below. These commands update the local [evidence record](record.json) and this index, without committing or merging.
+The release owner records each independent review from an isolated branch of current main. Fetch the full history of the reviewed commits. Use the ID, author, reviewer, full commit SHA and HTTPS evidence link for each passing job. Return failures to the same owner and ID. A PR, a report or a successful isolated CI run alone cannot advance a set.
 
 ```sh
-python3 -B scripts/plan.py --accept N.XXX --sha REVIEWED_SHA --author BUILDER --reviewer INDEPENDENT_REVIEWER --evidence HTTPS_REVIEW_URL
-python3 -B scripts/plan.py --close N --sha COMBINED_PRODUCT_SHA --evidence HTTPS_INTEGRATION_URL
+python3 -B scripts/plan.py --accept N.XXX --sha REVIEWED_SHA --author BUILDER --reviewer REVIEWER --evidence HTTPS_REVIEW_URL
+```
+
+**The last acceptance in Sets 2–66 also signs off the combined tests and opens the next set.** Either job in Set 2 may finish first. If the final reviewed commit already includes every accepted change and the approved base, use the same command with its combined test report. For separate branches, use this form for the last job after testing the merge.
+
+```sh
+python3 -B scripts/plan.py --accept N.XXX --sha REVIEWED_SHA --author BUILDER --reviewer REVIEWER --evidence HTTPS_REVIEW_URL --combined-sha TESTED_MERGE_SHA --combined-evidence HTTPS_COMBINED_TEST_URL
 python3 -B scripts/plan.py --check
 ```
 
-The first command records one passing job. Rerun it for each approved job using the matching ID. Return failures to the same owner and ID. Close the set only after checking **all** accepted revisions together. On a review-only set the product SHA can stay unchanged. On an implementation set check the receiving product includes every accepted change. Publish both updated files together through the normal GitHub review process before distributing the next set.
+The dispatcher verifies ancestry against every reviewed commit and the previous product. For squashed changes, review the actual receiving commits. The reviewer must verify the evidence and combined behavior. A missing input or a rejected review leaves the last job open. Publish the [record](record.json) and this index together through the normal review process. The new prompts become available from updated main without a second close command. No application merge, agent launch or release happens automatically.
+
+The diagnostic Set 1 retained its product revision. Set 67 still requires the release owner's separate `--close 67 --sha FINAL_PRODUCT_SHA --evidence HTTPS_DECISION_URL` after final review. Only the release owner can authorize publication.
 
 ## Completed before Set 1
 

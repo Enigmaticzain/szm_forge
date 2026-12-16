@@ -1,7 +1,10 @@
 """Test the single plan offline. All simulated decisions live in memory."""
 from argparse import Namespace
 from dataclasses import replace
+from pathlib import Path
 import re
+import subprocess
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -32,7 +35,17 @@ class PlanTests(unittest.TestCase):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 plan.prompt(key, self.jobs, self.record)
 
-    def test_entire_sequence_including_the_last_job(self):
+    def acceptance(self, key, sha, combined=None):
+        return Namespace(accept=key, close=None, sha=sha, evidence="https://example.org/"+key,
+                         author="builder", reviewer="independent QA", combined_sha=combined,
+                         combined_evidence="https://example.org/combined" if combined else None)
+
+    def after_review(self, base):
+        return dict(self.record, accepted={k: self.receipt for k in plan.available(self.jobs, self.record)},
+                    closed={"1": dict(sha=base, evidence=self.receipt["evidence"])})
+
+    @patch.object(plan, "git_ok", return_value=True)
+    def test_entire_sequence_including_the_last_job(self, _git):
         seen = []
         for index in range(1, 68):
             keys = plan.available(self.jobs, self.record)
@@ -40,17 +53,80 @@ class PlanTests(unittest.TestCase):
             for key in reversed(keys):
                 self.assertTrue(key.startswith(f"{index}."))
                 self.assertIn(f"only on SZM Forge {key} ", plan.prompt(key, self.jobs, self.record))
-                self.record["accepted"][key] = self.receipt
+                with self.assertRaises(ValueError):
+                    plan.prompt(f"{index+1}.001", self.jobs, self.record)
+                sha = f"{len(seen)+1:040x}"
+                plan.record_decision(self.jobs, self.record, self.acceptance(key, sha))
                 seen.append(key)
                 with self.assertRaises(ValueError):
                     plan.prompt(key, self.jobs, self.record)
-            self.assertEqual(plan.available(self.jobs, self.record), [])
-            with self.assertRaises(ValueError):
-                plan.prompt(f"{index+1}.001", self.jobs, self.record)
-            self.record["closed"][str(index)] = self.receipt
+            if index in (1, 67):
+                self.assertEqual(plan.available(self.jobs, self.record), [])
+                self.assertNotIn(str(index), self.record["closed"])
+                args = Namespace(accept=None, close=str(index), sha=sha, evidence=self.receipt["evidence"])
+                plan.record_decision(self.jobs, self.record, args)
+            self.assertEqual(plan.current(self.jobs, self.record), (index+1, sha))
         self.assertEqual(set(seen), set(self.jobs))
         self.assertEqual(plan.available(self.jobs, self.record), [])
         self.assertEqual(self.jobs[seen[-1]].origin, "150")
+
+    def test_parallel_jobs_require_the_combined_commit_in_either_order(self):
+        # Create a real local graph without remotes, credentials or shared Git state.
+        with tempfile.TemporaryDirectory() as root, patch.object(plan, "ROOT", Path(root)):
+            def git(*args):
+                return subprocess.check_output(["git", "-c", "user.name=QA", "-c",
+                                                "user.email=qa@example.org", *args],
+                                               cwd=root, text=True).strip()
+            git("init", "-q")
+            tree = git("write-tree")
+            base = git("commit-tree", tree, "-m", "base")
+            a = git("commit-tree", tree, "-p", base, "-m", "viewport")
+            b = git("commit-tree", tree, "-p", base, "-m", "mass")
+            merged = git("commit-tree", tree, "-p", a, "-p", b, "-m", "combined")
+            for first, last in (("2.001", "2.002"), ("2.002", "2.001")):
+                state = self.after_review(base)
+                plan.record_decision(self.jobs, state, self.acceptance(first, a))
+                self.assertEqual(plan.available(self.jobs, state), [last])
+                with self.assertRaises(ValueError):
+                    plan.prompt("3.001", self.jobs, state)
+                for bad in (self.acceptance(first, a), self.acceptance(last, b),
+                            self.acceptance(last, b, a), self.acceptance(last, b, base),
+                            self.acceptance(last, b, "a"*40)):
+                    with self.assertRaises(ValueError):
+                        plan.record_decision(self.jobs, state, bad)
+                    self.assertEqual(plan.available(self.jobs, state), [last])
+                    self.assertNotIn("2", state["closed"])
+                plan.record_decision(self.jobs, state, self.acceptance(last, b, merged))
+                self.assertEqual(plan.available(self.jobs, state), ["3.001"])
+                self.assertIn(merged, plan.prompt("3.001", self.jobs, state))
+                self.assertEqual(state["closed"]["2"]["final_job"], last)
+                self.assertEqual(state["closed"]["2"]["evidence"], "https://example.org/combined")
+                with self.assertRaises(ValueError):
+                    plan.prompt("4.001", self.jobs, state)
+            state = self.after_review(base)
+            plan.record_decision(self.jobs, state, self.acceptance("2.001", a))
+            plan.record_decision(self.jobs, state, self.acceptance("2.002", merged))
+            self.assertEqual(plan.current(self.jobs, state), (3, merged))
+
+    @patch.object(plan, "git_ok", return_value=True)
+    def test_bad_last_review_is_atomic(self, _git):
+        state = self.after_review(plan.PRODUCT)
+        with self.assertRaises(ValueError):
+            plan.record_decision(self.jobs, state, self.acceptance("2.001", "1"*40, "3"*40))
+        plan.record_decision(self.jobs, state, self.acceptance("2.002", "1"*40))
+        for key, value in (("combined_evidence", None), ("reviewer", " Builder "),
+                           ("combined_sha", None), ("evidence", "missing")):
+            args = self.acceptance("2.001", "2"*40, "3"*40)
+            setattr(args, key, value)
+            with self.assertRaises(ValueError):
+                plan.record_decision(self.jobs, state, args)
+            self.assertEqual(plan.available(self.jobs, state), ["2.001"])
+        with self.assertRaises(ValueError):
+            plan.record_decision(self.jobs, state,
+                                 Namespace(accept=None, close="2", sha="3"*40, evidence=self.receipt["evidence"]))
+        state["accepted"]["2.001"] = self.receipt
+        with self.assertRaises(ValueError):
+            plan.current(self.jobs, state)
 
     def test_skips_and_premature_records_fail_closed(self):
         for updates in ({"accepted": {"2.001": self.receipt}}, {"closed": {"2": self.receipt}},

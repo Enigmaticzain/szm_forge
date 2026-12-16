@@ -114,7 +114,7 @@ def evidence(entry, label):
 
 
 def current(jobs, record):
-    """Receipts form a prefix. A set of completed jobs still needs a separate close decision."""
+    """Completed sets form a prefix. Each implementation set closes on its final review."""
     accepted, closed = record["accepted"], record["closed"]
     require(isinstance(accepted, dict) and isinstance(closed, dict), "Invalid decision record")
     require(record["product"] == PRODUCT and record["approval"].strip(), "Missing approved product")
@@ -126,6 +126,10 @@ def current(jobs, record):
             "Set decisions must be consecutive")
     for k, item in closed.items():
         evidence(item, f"Set {k}")
+        if 1 < int(k) < total:
+            final = item.get("final_job")
+            require(final in accepted and final in jobs and jobs[final].group == int(k),
+                    f"Set {k} needs the receipt that completed it")
     for k, item in accepted.items():
         require(k in jobs and jobs[k].group <= active, f"Premature or unknown acceptance {k}")
         evidence(item, k)
@@ -134,6 +138,9 @@ def current(jobs, record):
                 f"{k} requires independent review")
     for k, job in jobs.items():
         require(job.group >= active or k in accepted, f"Cannot skip {k} when closing its set")
+    if 1 < active < total:
+        require(any(job.group == active and k not in accepted for k, job in jobs.items()),
+                "Record the final acceptance and combined product together")
     return active, closed[str(active - 1)]["sha"] if closed else PRODUCT
 
 
@@ -189,24 +196,54 @@ def verify_checkout():
 
 
 def record_decision(jobs, record, args):
+    """Check a proposed update in memory. A failed last review cannot leave partial receipts."""
     active, product = current(jobs, record)
+    remaining = available(jobs, record)
+    automatic = 1 < active < max(job.group for job in jobs.values())
+    combined = getattr(args, "combined_sha", None)
+    combined_evidence = getattr(args, "combined_evidence", None)
     require(args.sha and args.evidence, "Supply --sha and --evidence")
     entry = dict(sha=args.sha, evidence=args.evidence)
     evidence(entry, "Owner decision")
     require(git_ok("cat-file", "-e", args.sha + "^{commit}"), "Fetch the reviewed revision first")
+    trial = dict(record, accepted=record["accepted"].copy(), closed=record["closed"].copy())
+    final_review = bool(args.accept and automatic and remaining == [args.accept])
+    require(final_review or (combined is None and combined_evidence is None),
+            "Combined inputs belong on the final implementation review only")
     if args.accept:
-        require(args.accept in available(jobs, record), "Only a current, unaccepted job may be signed off")
+        require(args.accept in remaining, "Only a current, unaccepted job may be signed off")
         require(args.author and args.reviewer, "Identify --author and --reviewer")
         entry.update(author=args.author, reviewer=args.reviewer)
-        record["accepted"][args.accept] = entry
+        trial["accepted"][args.accept] = entry
+        if final_review:
+            # A last job may itself be the tested integration commit. Parallel heads
+            # normally need a distinct merge SHA and its own combined test report.
+            require((combined is None) == (combined_evidence is None),
+                    "Supply --combined-sha and --combined-evidence together")
+            decision = dict(sha=combined if combined is not None else args.sha,
+                            evidence=combined_evidence if combined_evidence is not None else args.evidence,
+                            final_job=args.accept)
+            evidence(decision, f"Set {active} combined review")
+            sha = decision["sha"]
+            require(sha != product and git_ok("merge-base", "--is-ancestor", product, sha),
+                    "Fetch a new combined product descended from the previous approved revision")
+            for key, job in jobs.items():
+                if job.group == active:
+                    reviewed = trial["accepted"][key]["sha"]
+                    require(git_ok("merge-base", "--is-ancestor", reviewed, sha),
+                            f"Combined product must include {key} at {reviewed}. Fetch full history "
+                            "and pass --combined-sha and --combined-evidence on the last review.")
+            trial["closed"][str(active)] = decision
     else:
+        require(not automatic, "Implementation sets close automatically on the last accepted job")
         require(args.close == str(active) and any(j.group == active for j in jobs.values()),
                 "Only the active set can close")
-        require(not available(jobs, record), "Every job in this set needs acceptance first")
+        require(not remaining, "Every job in this set needs acceptance first")
         require(git_ok("merge-base", "--is-ancestor", product, args.sha),
                 "Fetch history and verify the combined product descends from the accepted base")
-        record["closed"][str(active)] = entry
-    current(jobs, record)
+        trial["closed"][str(active)] = entry
+    current(jobs, trial)
+    record.update(trial)
 
 
 def main():
@@ -218,9 +255,13 @@ def main():
     mode.add_argument("--index", action="store_true", help="Refresh the GitHub index after a plan edit")
     mode.add_argument("--accept", metavar="N.XXX", help="Owner only. Record one independent review locally")
     mode.add_argument("--close", metavar="N", help="Owner only. Record a verified receiving product locally")
+    parser.add_argument("--combined-sha", help="Tested integration commit for the last review")
+    parser.add_argument("--combined-evidence", help="HTTPS report for that integrated product")
     for name in ("sha", "evidence", "author", "reviewer"):
         parser.add_argument("--" + name)
     args = parser.parse_args()
+    require(args.accept or (args.combined_sha is None and args.combined_evidence is None),
+            "Combined inputs require --accept")
     jobs, record = load()
     index = PLAN / "README.md"
     if args.accept is not None or args.close is not None:
@@ -241,7 +282,8 @@ def main():
         packets = [prompt(k, jobs, record) for k in requested]
         verify_checkout()
         if active > 1:
-            require(git_ok("cat-file", "-e", base + "^{commit}"), "Fetch the approved product first")
+            require(git_ok("cat-file", "-e", base + "^{commit}"),
+                    f"Fetch the approved product with git fetch origin {base}, then retry")
         print("\n\n-----\n\n".join(packets))
         return
     if active > max(j.group for j in jobs.values()):
@@ -264,13 +306,13 @@ def render(jobs, record):
 
 **{headline}**
 
-Give each agent one different ID from the open set. All jobs in that set may run together. Finish the entire set, independently review every return and verify the combined result before starting any job in the next set. A failed or missing result keeps every later set locked.
+Give each agent one different ID from the open set. All jobs in that set may run together. Finish the entire set, independently review every return and verify the combined result before starting any job in the next set. A failed or missing result keeps every later set locked. From Set 2, the final accepted job opens the next set using the verified combined product.
 
 **One link to share** · [Current plan on main]({URL}/tree/main/agent_plans) · [How to work](#how-to-work) · [Owner decisions](#owner-decisions) · [Defects](../docs/engineering/DEFECTS.md) · [Acceptance criteria](../docs/engineering/QUALIFICATION.md)
 
 Use the part before the dot for the set and the three digits after it for one agent. Treat IDs as text. For example, `1.001` and `1.002` can run together. `2.001` must wait for all of Set 1. A single-job set runs alone.
 
-The starting record preserves {len(record['baseline'])} accepted outcomes from the original 150. The remaining 136 product jobs and 24 verification jobs share this sequence. The verification jobs do not add to the product count. The original 75 days are a target. Dates cannot unlock a set.
+The [Set 1 review](../docs/engineering/reviews/SET_1.md) links all 24 returns, proposed patches and unresolved findings. The starting record preserves {len(record['baseline'])} accepted outcomes from the original 150. The remaining 136 product jobs and 24 verification jobs share this sequence. The verification jobs do not add to the product count. The original 75 days are a target. Dates cannot unlock a set.
 
 """
     if remaining:
@@ -279,7 +321,7 @@ The starting record preserves {len(record['baseline'])} accepted outcomes from t
 Replace `{remaining[0]}` with one available ID. Keep an existing owner on work already underway.
 
 ```text
-Work only on SZM Forge {remaining[0]}. Use the current main branch of {URL} for agent_plans/README.md and scripts/plan.py. Fetch origin/main, then run python3 -B scripts/plan.py --prompt {remaining[0]} from a clean control checkout. Follow that brief on its specified product revision in an isolated worktree. If the command refuses, report the reason and stop. Preserve other agents' changes. Return tests, evidence, limitations and the exact revision. Do not begin another set.
+Work only on SZM Forge {remaining[0]}. Use the current main branch of {URL} for agent_plans/README.md and scripts/plan.py. Run git fetch origin main and git fetch origin {base}, then run python3 -B scripts/plan.py --prompt {remaining[0]} from a clean control checkout. Follow that brief on its specified product revision in an isolated worktree. If the command refuses, report the reason and stop. Preserve other agents' changes. Return tests, evidence, limitations and the exact revision. Do not begin another set.
 ```
 
 """
@@ -304,15 +346,22 @@ Work only on SZM Forge {remaining[0]}. Use the current main branch of {URL} for 
 
 ## Owner decisions
 
-The release owner alone records decisions. Use an isolated branch of current main. Fetch the reviewed commits first. Replace the placeholders below. These commands update the local [evidence record](record.json) and this index, without committing or merging.
+The release owner records each independent review from an isolated branch of current main. Fetch the full history of the reviewed commits. Use the ID, author, reviewer, full commit SHA and HTTPS evidence link for each passing job. Return failures to the same owner and ID. A PR, a report or a successful isolated CI run alone cannot advance a set.
 
 ```sh
-python3 -B scripts/plan.py --accept N.XXX --sha REVIEWED_SHA --author BUILDER --reviewer INDEPENDENT_REVIEWER --evidence HTTPS_REVIEW_URL
-python3 -B scripts/plan.py --close N --sha COMBINED_PRODUCT_SHA --evidence HTTPS_INTEGRATION_URL
+python3 -B scripts/plan.py --accept N.XXX --sha REVIEWED_SHA --author BUILDER --reviewer REVIEWER --evidence HTTPS_REVIEW_URL
+```
+
+**The last acceptance in Sets 2–66 also signs off the combined tests and opens the next set.** Either job in Set 2 may finish first. If the final reviewed commit already includes every accepted change and the approved base, use the same command with its combined test report. For separate branches, use this form for the last job after testing the merge.
+
+```sh
+python3 -B scripts/plan.py --accept N.XXX --sha REVIEWED_SHA --author BUILDER --reviewer REVIEWER --evidence HTTPS_REVIEW_URL --combined-sha TESTED_MERGE_SHA --combined-evidence HTTPS_COMBINED_TEST_URL
 python3 -B scripts/plan.py --check
 ```
 
-The first command records one passing job. Rerun it for each approved job using the matching ID. Return failures to the same owner and ID. Close the set only after checking **all** accepted revisions together. On a review-only set the product SHA can stay unchanged. On an implementation set check the receiving product includes every accepted change. Publish both updated files together through the normal GitHub review process before distributing the next set.
+The dispatcher verifies ancestry against every reviewed commit and the previous product. For squashed changes, review the actual receiving commits. The reviewer must verify the evidence and combined behavior. A missing input or a rejected review leaves the last job open. Publish the [record](record.json) and this index together through the normal review process. The new prompts become available from updated main without a second close command. No application merge, agent launch or release happens automatically.
+
+The diagnostic Set 1 retained its product revision. Set 67 still requires the release owner's separate `--close 67 --sha FINAL_PRODUCT_SHA --evidence HTTPS_DECISION_URL` after final review. Only the release owner can authorize publication.
 
 ## Completed before Set 1
 
