@@ -23,7 +23,7 @@ These are entry points, not proof of a single canonical project authority across
 
 ## Fast task discovery
 
-`python3 -B scripts/plan.py --context N.XXX` emits the open assignment's exact approved product SHA, scope, dependencies and brief path as JSON; it does not print every job or authorize later sets. Run `--prompt N.XXX` for the actual implementation requirements. Search within the listed scope first (for example `git grep -n -F 'symbol' -- 'new ui/src/offline'` in the issued product worktree). Follow imports/call sites only as needed; do not scan the entire repository by default.
+`python3 -B scripts/plan.py --context N.XXX` prints the selected assignment’s working SHA, approved baseline, scope, inputs and brief path as JSON. Every set is available. Use `--set N` for a complete batch and run one batch at a time. Use the same `--base FULL_HANDOFF_SHA` across agents when working from a newer combined handoff. Run `--prompt N.XXX` for the actual implementation requirements. Search within the listed scope first (for example `git grep -n -F 'symbol' -- 'new ui/src/offline'` in the issued product worktree). Follow imports/call sites only as needed; do not scan the entire repository by default.
 
 ## Supporting surfaces (not core desktop)
 

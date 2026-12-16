@@ -222,33 +222,50 @@ def available(jobs, record):
     return [k for k, job in jobs.items() if job.group == active and k not in record["accepted"]]
 
 
-def context_packet(key, jobs, record):
-    """Compact routing data from the same validated plan, never a second planner."""
-    active, product = current(jobs, record)
-    require(key in jobs, "Choose a dotted ID listed in the single plan, for example 1.001")
-    require(jobs[key].group == active, f"{key} locked. Only set {active} can run.")
-    require(key not in record["accepted"], f"{key} is already accepted")
+def set_keys(number, jobs):
+    """Explicit batches include the entire requested set, in plan order."""
+    keys = [key for key, job in jobs.items() if job.group == number]
+    require(keys, f"Unknown set {number}. Choose 1 through {max(j.group for j in jobs.values())}.")
+    return keys
+
+
+def context_packet(key, jobs, record, base=None):
+    """The owner schedules work. The decision record tracks independent acceptance."""
+    active, approved = current(jobs, record)
+    require(key in jobs, "Choose a dotted ID listed in the single plan, for example 2.001")
+    if base is not None:
+        require(SHA.fullmatch(base) and int(base, 16), "Use a full 40-character handoff commit for --base")
     job = jobs[key]
+    receipt = record["accepted"].get(key)
+    product = base or (receipt["sha"] if receipt else approved)
+    if receipt:
+        note = "Reviewed job. Use this brief for replay only. Preserve the recorded decision."
+    else:
+        note = "Run only the owner's selected set. Verify the listed inputs on the working commit before editing."
+        if job.group > active and base is None:
+            note += (" The recorded baseline may predate the preceding set. Use --base with its actual"
+                     " combined handoff SHA when available. You can dispatch while review is pending.")
+    if base is not None:
+        note += " The supplied handoff is a working revision and grants no new approval."
     return {
-        "task": key, "set": active, "title": job.title, "owner": job.owner,
-        "product_sha": product, "brief": "agent_plans/" + job.path,
-        "scope": list(job.scope), "inputs": list(job.inputs),
+        "task": key, "set": job.group, "title": job.title, "owner": job.owner,
+        "product_sha": product, "approved_product_sha": approved, "replay_only": bool(receipt),
+        "brief": "agent_plans/" + job.path, "scope": list(job.scope), "inputs": list(job.inputs),
         "rules": "AGENTS.md",
-        "next": f"python3 -B scripts/plan.py --prompt {key}",
-        "note": "Routing only. Read the full issued brief before editing. Use the exact product in an isolated worktree; no later-set dispatch."
+        "next": f"python3 -B scripts/plan.py --prompt {key}" + (f" --base {base}" if base else ""),
+        "note": note,
     }
 
 
-def prompt(key, jobs, record):
-    active, product = current(jobs, record)
-    require(key in jobs, "Choose a dotted ID listed in the single plan, for example 1.001")
-    require(jobs[key].group == active, f"{key} locked. Only set {active} can run.")
-    require(key not in record["accepted"], f"{key} is already accepted")
+def prompt(key, jobs, record, base=None):
+    packet = context_packet(key, jobs, record, base)
     job = jobs[key]
-    return (f"Work only on SZM Forge {key} in set {active}. No other set may run concurrently.\n"
+    product = packet["product_sha"]
+    return (f"Work only on SZM Forge {key} in set {job.group}. No other set may run concurrently.\n"
+            f"{packet['note']}\n"
             f"Read {URL}/blob/main/agent_plans/README.md and {URL}/blob/main/AGENTS.md first.\n"
             f"Your brief is {URL}/blob/main/agent_plans/{job.path}\n"
-            f"Verify product commit {product} in an isolated worktree. "
+            f"Fetch and verify working commit {product} in an isolated worktree. "
             "Keep the current main checkout for plan commands. "
             "Ignore retired assignment instructions present on historical product branches. "
             "Read each relevant defect, use licensed sources, and check prior submissions first. "
@@ -331,8 +348,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--prompt", metavar="N.XXX")
-    mode.add_argument("--context", metavar="N.XXX", help="Print only the validated current task routing packet as JSON")
-    mode.add_argument("--all", action="store_true", help="Print only remaining prompts in the open set")
+    mode.add_argument("--context", metavar="N.XXX", help="Print the requested job scope and working revision as JSON")
+    mode.add_argument("--set", type=int, metavar="N", help="Print every brief in one owner-selected set")
+    mode.add_argument("--all", action="store_true", help="Print remaining prompts in the first unsigned set")
+    parser.add_argument("--base", metavar="SHA", help="Use a working handoff commit for this dispatch only")
     mode.add_argument("--check", action="store_true", help="Validate data and the published index")
     mode.add_argument("--index", action="store_true", help="Refresh the GitHub index after a plan edit")
     mode.add_argument("--accept", metavar="N.XXX", help="Owner only. Record one independent review locally")
@@ -342,6 +361,8 @@ def main():
     for name in ("sha", "evidence", "author", "reviewer"):
         parser.add_argument("--" + name)
     args = parser.parse_args()
+    require(args.base is None or args.prompt is not None or args.context is not None
+            or args.set is not None or args.all, "--base applies only to dispatch")
     require(args.accept or (args.combined_sha is None and args.combined_evidence is None),
             "Combined inputs require --accept")
     jobs, record = load()
@@ -358,28 +379,24 @@ def main():
         return
     active, base = current(jobs, record)
     keys = available(jobs, record)
-    if args.context is not None:
-        packet = context_packet(args.context, jobs, record)
+    if args.context is not None or args.prompt is not None or args.all or args.set is not None:
         verify_checkout()
-        if active > 1:
-            require(git_ok("cat-file", "-e", base + "^{commit}"),
-                    f"Fetch the approved product with git fetch origin {base}, then retry")
-        print(json.dumps(packet, indent=2, ensure_ascii=False))
+        if args.context is not None:
+            packet = context_packet(args.context, jobs, record, args.base)
+            print(json.dumps(packet, indent=2, ensure_ascii=False))
+            return
+        if args.set is not None:
+            requested = set_keys(args.set, jobs)
+        else:
+            requested = keys if args.all else [args.prompt]
+        require(requested, "No pending reviews in the default set. Use --set N to select a set.")
+        print("\n\n-----\n\n".join(prompt(k, jobs, record, args.base) for k in requested))
         return
-    if args.prompt is not None or args.all:
-        requested = keys if args.all else [args.prompt]
-        require(requested, "No open jobs. Check set review or final signoff.")
-        packets = [prompt(k, jobs, record) for k in requested]
-        verify_checkout()
-        if active > 1:
-            require(git_ok("cat-file", "-e", base + "^{commit}"),
-                    f"Fetch the approved product with git fetch origin {base}, then retry")
-        print("\n\n-----\n\n".join(packets))
-        return
+    print("All sets unlocked. Run one set at a time. Use --set N or --prompt N.XXX.")
     if active > max(j.group for j in jobs.values()):
         print("All sets signed off.")
     else:
-        print(f"Set {active} · {len(keys)} remaining · product {base}")
+        print(f"Next review · Set {active} · {len(keys)} remaining · approved product {base}")
         print("\n".join(f"{k}  {jobs[k].title}" for k in keys) or "Awaiting owner close decision.")
 
 
@@ -389,34 +406,49 @@ def render(jobs, record):
     for job in jobs.values():
         groups[job.group].append(job)
     remaining = available(jobs, record)
-    headline = (f"Set {active} is open · {len(remaining)} jobs available" if remaining else
-                f"Set {active} awaits the owner's close decision" if active in groups else
-                "All sets signed off")
+    total = max(groups)
+    review = (f"Set {active} · {len(remaining)} pending reviews" if remaining else
+              f"Set {active} awaits owner signoff" if active in groups else "All sets signed off")
     summary = f"""# SZM Forge · One execution plan
 
-**{headline}**
+**All {total} sets unlocked · Run one set at a time**
 
-Give each agent one different ID from the open set. All jobs in that set may run together. Finish the entire set, independently review every return and verify the combined result before starting any job in the next set. A failed or missing result keeps every later set locked. From Set 2, the final accepted job opens the next set using the verified combined product.
+You control the order. Finish one set, hand off its combined work and move to the next number. Assign different IDs within the same set in parallel. You can issue any brief without waiting for a GitHub signoff. Review and release decisions are recorded separately.
+
+**Next review** · {review}
 
 **One link to share** · [Current plan on main]({URL}/tree/main/agent_plans) · [Demonstrations](#what-to-demonstrate) · [Skills](../.agents/skills/szm-feature-reconstruction/SKILL.md) · [Code and licenses](../docs/engineering/REUSE.md) · [How to work](#how-to-work) · [Owner decisions](#owner-decisions) · [Defects](../docs/engineering/DEFECTS.md) · [Acceptance criteria](../docs/engineering/QUALIFICATION.md)
 
-Use the part before the dot for the set and the three digits after it for one agent. Treat IDs as text. For example, `1.001` and `1.002` can run together. `2.001` must wait for all of Set 1. A single-job set runs alone.
+Use the part before the dot for the set and the three digits after it for one agent. Treat IDs as text. For example, `3.001`, `3.002` and `3.003` can run together. Finish that batch before starting Set 4.
 
-The [Set 1 review](../docs/engineering/reviews/SET_1.md) links all 24 returns, proposed patches and unresolved findings. The starting record preserves {len(record['baseline'])} accepted outcomes from the original 150. This sequence contains the other 136 original jobs, 24 diagnostic jobs and {len(ADDITIONS)} added jobs. The diagnostics do not count as shipped features. The original 75 days are a target. Dates cannot unlock a set.
+The [Set 1 review](../docs/engineering/reviews/SET_1.md) links all 24 returns, proposed patches and unresolved findings. The starting record preserves {len(record['baseline'])} accepted outcomes from the original 150. This sequence contains the other 136 original jobs, 24 diagnostic jobs and {len(ADDITIONS)} added jobs. The diagnostics do not count as shipped features. The original 75 days are a target.
+
+"""
+    summary += """## Get prompts for any set
+
+From a current main checkout, replace `3` with your set number. The first command prints the entire set. The next two read one assignment.
+
+```sh
+python3 -B scripts/plan.py --set 3
+python3 -B scripts/plan.py --prompt 3.001
+python3 -B scripts/plan.py --context 3.001
+```
+
+Use the same working commit for every agent in a batch. If the previous set is complete but its approval is pending, append `--base FULL_HANDOFF_SHA` to use its combined commit. Otherwise prompts default to the last recorded product. Confirm the actual inputs in the working tree. Reviewed jobs are available for replay.
 
 """
     if remaining:
-        summary += "## Available now\n\n"
+        summary += "## Pending in the review record\n\n"
         for key in remaining:
             job = jobs[key]
             summary += f"- [{key} · {job.title}]({job.path}) · {job.owner}\n"
         summary += "\n"
         summary += f"""## Give an agent this prompt
 
-Replace `{remaining[0]}` with one available ID. Keep an existing owner on work already underway.
+Replace `{remaining[0]}` with any ID in the set you selected. Add the handoff SHA as described above when needed. Keep an existing owner on work already underway.
 
 ```text
-Work only on SZM Forge {remaining[0]}. Use the current main branch of {URL} for agent_plans/README.md and scripts/plan.py. Run git fetch origin main and git fetch origin {base}, then run python3 -B scripts/plan.py --prompt {remaining[0]} from a clean control checkout. Follow that brief on its specified product revision in an isolated worktree. If the command refuses, report the reason and stop. Preserve other agents' changes. Read and apply the linked skills from main. Show the upstream code you used, the actual Forge change, a comparison with the baseline and the exact tested revision. Do not begin another set.
+Work only on SZM Forge {remaining[0]}. Use the current main branch of {URL} for agent_plans/README.md and scripts/plan.py. Run git fetch origin main, then run python3 -B scripts/plan.py --prompt {remaining[0]} from a clean control checkout. Fetch the working revision in the brief and verify it in an isolated worktree. Check each input and preserve prior work. If the command refuses, report the reason and stop. Preserve other agents' changes. Read and apply the linked skills from main. Show the upstream code you used, the actual Forge change, a comparison with the baseline and the exact tested revision. Do not begin another set.
 ```
 
 """
@@ -437,18 +469,18 @@ Each row describes a future acceptance test. See the signed evidence for what wo
 """
     summary += "## Sets\n\n"
     for n, items in groups.items():
-        status = "Signed off" if n < active else ("Open" if remaining else "Awaiting signoff") if n == active else "Locked"
+        status = "Signed off · Replay" if n < active else "Available"
         summary += f"### Set {n} · {status}\n\n"
         summary += "| Job | Assignment | Owner | State |\n| --- | --- | --- | --- |\n"
         for j in items:
             decision = record["accepted"].get(j.key)
-            state = f"[Reviewed]({decision['evidence']})" if decision else "Available" if n == active else "Locked"
+            state = f"[Reviewed]({decision['evidence']})" if decision else "Available"
             summary += f"| [{j.key}]({j.path}) | {j.title} | {j.owner} | {state} |\n"
         summary += "\n"
     return summary + f"""## How to work
 
-1. Use a fresh checkout of `origin/main` for this plan. Run `git fetch origin main`, then `python3 -B scripts/plan.py`. Use `--prompt N.XXX` for one current job or `--all` to print the remaining briefs in this set. A historical checkout, branch description or ZIP cannot authorize work.
-2. Product for this set is `{base}`. Use a separate worktree for product checks. For the original Linux base, fetch `refs/pull/48/head` from origin and compare the full SHA before checkout. Check the current brief for any additional review head. Do not treat the default branch's product files as the verified Linux build.
+1. Use a fresh checkout of `origin/main` for this plan. Run `git fetch origin main`, then `python3 -B scripts/plan.py`. Use `--set N` for your selected set, `--prompt N.XXX` for one job or `--all` for pending jobs in the first unsigned set. Explicit selection does not change the review record. A historical checkout, branch description or ZIP cannot authorize work.
+2. The latest approved product is `{base}`. Use a separate worktree for product checks. For the original Linux base, fetch `refs/pull/48/head` from origin and compare the full SHA before checkout. Check the current brief for any additional review head. Do not treat the default branch's product files as the verified Linux build.
 3. Record the ID, owner, base SHA, output paths and reviewer before dispatch. One agent owns each ID. Within the same set, only read shared inputs. Never depend on a peer's unreviewed output. The `Scope` line reserves exclusive paths. Submit proposed edits to other paths as diffs under `handoff/N.XXX/`. An integrator combines them after all returns.
 4. In Set 1 each agent returns an isolated evidence package or proposed fix. The architecture and viewport owners keep their existing work. A reproduced defect can satisfy a diagnostic brief. It remains a product defect until its repair is independently verified. For later sets, reuse the existing submission where one exists. Do not rebuild accepted work.
 5. For every job after Set 1 apply [szm-feature-reconstruction](../.agents/skills/szm-feature-reconstruction/SKILL.md) and the specialist skill linked in the brief. Read the [reviewed implementation files](../docs/engineering/REUSE.md) from main. Trace the running code, reproduce one failure or missing behavior and reuse an existing implementation where compatible. For an owned packaged artifact use the linked Reverse Engineer Anything procedure. For geometry use kernel or mesh readers.
@@ -458,20 +490,20 @@ Each row describes a future acceptance test. See the signed evidence for what wo
 
 ## Owner decisions
 
-The release owner records each independent review from an isolated branch of current main. Fetch the full history of the reviewed commits. Use the ID, author, reviewer, full commit SHA and HTTPS evidence link for each passing job. Return failures to the same owner and ID. A PR, a report or a successful isolated CI run alone cannot advance a set.
+The release owner records each independent review from an isolated branch of current main. Fetch the full history of the reviewed commits. Use the ID, author, reviewer, full commit SHA and HTTPS evidence link for each passing job. Return failures to the same owner and ID. Record acceptance in order. A PR, a report or a successful isolated CI run alone cannot establish acceptance.
 
 ```sh
 python3 -B scripts/plan.py --accept N.XXX --sha REVIEWED_SHA --author BUILDER --reviewer REVIEWER --evidence HTTPS_REVIEW_URL
 ```
 
-**The last acceptance in Sets 2–66 also signs off the combined tests and opens the next set.** Either job in Set 2 may finish first. If the final reviewed commit already includes every accepted change and the approved base, use the same command with its combined test report. For separate branches, use this form for the last job after testing the merge.
+**The last acceptance in Sets 2–66 records the combined tests and updates the default product for subsequent work.** Either job in Set 2 may finish first. If the final reviewed commit already includes every accepted change and the approved base, use the same command with its combined test report. For separate branches, use this form for the last job after testing the merge.
 
 ```sh
 python3 -B scripts/plan.py --accept N.XXX --sha REVIEWED_SHA --author BUILDER --reviewer REVIEWER --evidence HTTPS_REVIEW_URL --combined-sha TESTED_MERGE_SHA --combined-evidence HTTPS_COMBINED_TEST_URL
 python3 -B scripts/plan.py --check
 ```
 
-The dispatcher verifies ancestry against every reviewed commit and the previous product. For squashed changes, review the actual receiving commits. The reviewer must verify the evidence and combined behavior. A missing input or a rejected review leaves the last job open. Publish the [record](record.json) and this index together through the normal review process. The new prompts become available from updated main without a second close command. No application merge, agent launch or release happens automatically.
+The dispatcher verifies ancestry against every reviewed commit and the previous product. For squashed changes, review the actual receiving commits. The reviewer must verify the evidence and combined behavior. A missing input or a rejected review leaves the last job open. Publish the [record](record.json) and this index together through the normal review process. The default review advances without a second close command. All prompts remain available throughout. No application merge, agent launch or release happens automatically.
 
 The diagnostic Set 1 retained its product revision. Set 67 still requires the release owner's separate `--close 67 --sha FINAL_PRODUCT_SHA --evidence HTTPS_DECISION_URL` after final review. Only the release owner can authorize publication.
 

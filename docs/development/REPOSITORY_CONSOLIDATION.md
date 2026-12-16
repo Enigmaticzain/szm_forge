@@ -9,7 +9,7 @@
 - Closed 20 duplicate PRs only after proving their heads are ancestors of the designated product revision. Exact set: #24, #26, #27, #28, #29, #30, #31, #32, #33, #34, #35, #36, #38, #40, #41, #42, #43, #44, #45, #47. These are not independent main merges.
 - 44 open PRs became 11. No source branches, product code, acceptance record, or historical evidence were deleted.
 
-## Remaining integration (do not dispatch later sets)
+## Integration history and handoff
 
 | PR | Decision | Suggested descriptive branch name after safe retargeting |
 | --- | --- | --- |
@@ -22,10 +22,10 @@
 | [#25](https://github.com/Enigmaticzain/szm_forge/pull/25) | Historical baseline; compare unique test and report with #49 before disposition | `review/mixed-unit-baseline` |
 | [#22](https://github.com/Enigmaticzain/szm_forge/pull/22) | Stacked rename; defer until architecture consolidation and build verification | `refactor/desktop-ui-path` |
 | [#21](https://github.com/Enigmaticzain/szm_forge/pull/21) | Competing archive layout; reconcile with #50 before importing | `refactor/archive-layout` |
-| [#19](https://github.com/Enigmaticzain/szm_forge/pull/19) | Older mechanical integration; reconcile against issued plan when unlocked | `feat/mechanical-integration` |
+| [#19](https://github.com/Enigmaticzain/szm_forge/pull/19) | Older mechanical integration; reconcile against issued plan when assigned | `feat/mechanical-integration` |
 | [#15](https://github.com/Enigmaticzain/szm_forge/pull/15) | Older AI evaluation; preserve unique fixtures and check provenance | `test/grounded-ai-evaluation` |
 
-Order: finish Set 2's 2.001 and 2.002 from the pinned product, independently review combined result and record it via current main plan. Integrator reconciles #50/#21/#22 without importing retired plan files; stage moves separately from behavior changes. Promote only a combined, verified candidate. Later tasks remain locked as the plan directs.
+Order: finish Set 2's 2.001 and 2.002 from the pinned product, independently review combined result and record it via current main plan. Integrator reconciles #50/#21/#22 without importing retired plan files; stage moves separately from behavior changes. Promote only a combined, verified candidate. All prompts are available. The owner runs one numbered set at a time and records approvals separately.
 
 ## Naming and lifecycle
 

@@ -1,5 +1,9 @@
 """Test the single plan offline. All simulated decisions live in memory."""
 from argparse import Namespace
+from contextlib import redirect_stdout
+from copy import deepcopy
+from io import StringIO
+import json
 from dataclasses import replace
 from pathlib import Path
 import re
@@ -36,16 +40,67 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(p["product_sha"], plan.PRODUCT)
         self.assertEqual(p["brief"], "agent_plans/" + self.jobs["1.001"].path)
         self.assertNotIn("text", p)
-        with self.assertRaises(ValueError):
-            plan.context_packet("2.001", self.jobs, self.record)
+        later = plan.context_packet("67.001", self.jobs, self.record)
+        self.assertEqual(later["set"], 67)
+        self.assertFalse(later["replay_only"])
         accepted = dict(self.record, accepted={"1.001": self.receipt})
-        with self.assertRaises(ValueError):
-            plan.context_packet("1.001", self.jobs, accepted)
+        self.assertTrue(plan.context_packet("1.001", self.jobs, accepted)["replay_only"])
 
-    def test_malformed_obsolete_and_future_ids(self):
-        for key in ("P01", "001", "00B", "1", "1.1", "1.01", "1.000", "1.025", "01.001", "2.001", "67.001"):
+    def test_malformed_and_unknown_ids(self):
+        for key in ("P01", "001", "00B", "1", "1.1", "1.01", "1.000", "1.025", "01.001", "68.001"):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 plan.prompt(key, self.jobs, self.record)
+
+    def test_every_set_dispatches_separately_without_changing_receipts(self):
+        state = self.after_review(plan.PRODUCT)
+        before = deepcopy(state)
+        dispatched = []
+        for group in range(1, 68):
+            batch = plan.set_keys(group, self.jobs)
+            self.assertTrue(batch)
+            for key in batch:
+                packet = plan.context_packet(key, self.jobs, state)
+                self.assertEqual(packet["set"], group)
+                self.assertEqual(packet["replay_only"], group == 1)
+                self.assertIn(f"{key} in set {group}.", plan.prompt(key, self.jobs, state))
+            dispatched.extend(batch)
+        self.assertEqual(dispatched, list(self.jobs))
+        self.assertEqual(state, before)
+        for bad in (-1, 0, 68):
+            with self.assertRaises(ValueError):
+                plan.set_keys(bad, self.jobs)
+
+    @patch.object(plan, "verify_checkout")
+    def test_cli_dispatch_one_set_and_custom_base(self, verify):
+        def run(*args):
+            out = StringIO()
+            with patch("sys.argv", ["plan.py", *args]), redirect_stdout(out):
+                plan.main()
+            return out.getvalue()
+
+        base = "b"*40
+        text = run("--set", "3", "--base", base)
+        self.assertEqual(re.findall(r"^Work only on SZM Forge (\S+)", text, re.M),
+                         ["3.001", "3.002", "3.003"])
+        self.assertEqual(text.count("working commit " + base), 3)
+        route = json.loads(run("--context", "67.001", "--base", base))
+        self.assertEqual(route["product_sha"], base)
+        self.assertIn("--base " + base, route["next"])
+        self.assertIn("working commit " + base, run("--prompt", "67.001", "--base", base))
+        self.assertTrue(verify.called)
+        for bad in ("main", "b"*39, "0"*40):
+            with self.assertRaises(ValueError):
+                run("--prompt", "3.001", "--base", bad)
+        with self.assertRaises(ValueError):
+            run("--check", "--base", base)
+
+    def test_dispatch_does_not_approve_later_work(self):
+        state = self.after_review(plan.PRODUCT)
+        before = deepcopy(state)
+        self.assertIn("67.001 in set 67", plan.prompt("67.001", self.jobs, state))
+        with patch.object(plan, "git_ok", return_value=True), self.assertRaises(ValueError):
+            plan.record_decision(self.jobs, state, self.acceptance("67.001", "a"*40))
+        self.assertEqual(before, state)
 
     def acceptance(self, key, sha, combined=None):
         return Namespace(accept=key, close=None, sha=sha, evidence="https://example.org/"+key,
@@ -65,13 +120,12 @@ class PlanTests(unittest.TestCase):
             for key in reversed(keys):
                 self.assertTrue(key.startswith(f"{index}."))
                 self.assertIn(f"only on SZM Forge {key} ", plan.prompt(key, self.jobs, self.record))
-                with self.assertRaises(ValueError):
-                    plan.prompt(f"{index+1}.001", self.jobs, self.record)
+                if index < 67:
+                    self.assertIn(f"in set {index+1}.", plan.prompt(f"{index+1}.001", self.jobs, self.record))
                 sha = f"{len(seen)+1:040x}"
                 plan.record_decision(self.jobs, self.record, self.acceptance(key, sha))
                 seen.append(key)
-                with self.assertRaises(ValueError):
-                    plan.prompt(key, self.jobs, self.record)
+                self.assertIn("replay only", plan.prompt(key, self.jobs, self.record))
             if index in (1, 67):
                 self.assertEqual(plan.available(self.jobs, self.record), [])
                 self.assertNotIn(str(index), self.record["closed"])
@@ -99,8 +153,8 @@ class PlanTests(unittest.TestCase):
                 state = self.after_review(base)
                 plan.record_decision(self.jobs, state, self.acceptance(first, a))
                 self.assertEqual(plan.available(self.jobs, state), [last])
-                with self.assertRaises(ValueError):
-                    plan.prompt("3.001", self.jobs, state)
+                self.assertIn(base, plan.prompt("3.001", self.jobs, state))
+                self.assertIn("combined handoff", plan.prompt("3.001", self.jobs, state))
                 for bad in (self.acceptance(first, a), self.acceptance(last, b),
                             self.acceptance(last, b, a), self.acceptance(last, b, base),
                             self.acceptance(last, b, "a"*40)):
@@ -113,8 +167,7 @@ class PlanTests(unittest.TestCase):
                 self.assertIn(merged, plan.prompt("3.001", self.jobs, state))
                 self.assertEqual(state["closed"]["2"]["final_job"], last)
                 self.assertEqual(state["closed"]["2"]["evidence"], "https://example.org/combined")
-                with self.assertRaises(ValueError):
-                    plan.prompt("4.001", self.jobs, state)
+                self.assertIn(merged, plan.prompt("4.001", self.jobs, state))
             state = self.after_review(base)
             plan.record_decision(self.jobs, state, self.acceptance("2.001", a))
             plan.record_decision(self.jobs, state, self.acceptance("2.002", merged))

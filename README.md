@@ -8,11 +8,11 @@ Physics-driven engineering platform for CAD, assemblies, simulation, engineering
 
 ## Start here
 
-**[Open the single SZM Forge plan](agent_plans/README.md)** · Assign different IDs in the current set together. Every job in that set must be reviewed and the whole set signed off before the next one starts. Run `python3 -B scripts/plan.py` for the current IDs.
+**[Open the single SZM Forge plan](agent_plans/README.md)** · All sets are unlocked. Choose one set at a time in order. Run `python3 -B scripts/plan.py --set N` with your set number and assign one ID per agent. Reviews and release decisions are tracked separately.
 
 | I want to… | Read / run |
 |---|---|
-| Work on a feature | [Current set and individual briefs](agent_plans/README.md) |
+| Work on a feature | [All sets and individual briefs](agent_plans/README.md) |
 | Assign an AI agent | [Working rules](AGENTS.md) and [dispatch instructions](agent_plans/README.md#how-to-work) |
 | Understand the repository | [Repository map](docs/development/REPOSITORY_MAP.md), [documentation index](docs/README.md) |
 | Build and test | [Developer quick start](docs/development/QUICKSTART.md) |

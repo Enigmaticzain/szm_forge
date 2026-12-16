@@ -1,26 +1,40 @@
 # SZM Forge · One execution plan
 
-**Set 2 is open · 2 jobs available**
+**All 67 sets unlocked · Run one set at a time**
 
-Give each agent one different ID from the open set. All jobs in that set may run together. Finish the entire set, independently review every return and verify the combined result before starting any job in the next set. A failed or missing result keeps every later set locked. From Set 2, the final accepted job opens the next set using the verified combined product.
+You control the order. Finish one set, hand off its combined work and move to the next number. Assign different IDs within the same set in parallel. You can issue any brief without waiting for a GitHub signoff. Review and release decisions are recorded separately.
+
+**Next review** · Set 2 · 2 pending reviews
 
 **One link to share** · [Current plan on main](https://github.com/Enigmaticzain/szm_forge/tree/main/agent_plans) · [Demonstrations](#what-to-demonstrate) · [Skills](../.agents/skills/szm-feature-reconstruction/SKILL.md) · [Code and licenses](../docs/engineering/REUSE.md) · [How to work](#how-to-work) · [Owner decisions](#owner-decisions) · [Defects](../docs/engineering/DEFECTS.md) · [Acceptance criteria](../docs/engineering/QUALIFICATION.md)
 
-Use the part before the dot for the set and the three digits after it for one agent. Treat IDs as text. For example, `1.001` and `1.002` can run together. `2.001` must wait for all of Set 1. A single-job set runs alone.
+Use the part before the dot for the set and the three digits after it for one agent. Treat IDs as text. For example, `3.001`, `3.002` and `3.003` can run together. Finish that batch before starting Set 4.
 
-The [Set 1 review](../docs/engineering/reviews/SET_1.md) links all 24 returns, proposed patches and unresolved findings. The starting record preserves 14 accepted outcomes from the original 150. This sequence contains the other 136 original jobs, 24 diagnostic jobs and 9 added jobs. The diagnostics do not count as shipped features. The original 75 days are a target. Dates cannot unlock a set.
+The [Set 1 review](../docs/engineering/reviews/SET_1.md) links all 24 returns, proposed patches and unresolved findings. The starting record preserves 14 accepted outcomes from the original 150. This sequence contains the other 136 original jobs, 24 diagnostic jobs and 9 added jobs. The diagnostics do not count as shipped features. The original 75 days are a target.
 
-## Available now
+## Get prompts for any set
+
+From a current main checkout, replace `3` with your set number. The first command prints the entire set. The next two read one assignment.
+
+```sh
+python3 -B scripts/plan.py --set 3
+python3 -B scripts/plan.py --prompt 3.001
+python3 -B scripts/plan.py --context 3.001
+```
+
+Use the same working commit for every agent in a batch. If the previous set is complete but its approval is pending, append `--base FULL_HANDOFF_SHA` to use its combined commit. Otherwise prompts default to the last recorded product. Confirm the actual inputs in the working tree. Reviewed jobs are available for replay.
+
+## Pending in the review record
 
 - [2.001 · Normalize mixed-unit viewport operations](sets/2/2.001.md) · Desktop geometry engineer
 - [2.002 · Verify mass properties and units against analytic shapes](sets/2/2.002.md) · Geometry verification engineer
 
 ## Give an agent this prompt
 
-Replace `2.001` with one available ID. Keep an existing owner on work already underway.
+Replace `2.001` with any ID in the set you selected. Add the handoff SHA as described above when needed. Keep an existing owner on work already underway.
 
 ```text
-Work only on SZM Forge 2.001. Use the current main branch of https://github.com/Enigmaticzain/szm_forge for agent_plans/README.md and scripts/plan.py. Run git fetch origin main and git fetch origin 86967f4b900bfefca1635a841a4810d6dd13e23f, then run python3 -B scripts/plan.py --prompt 2.001 from a clean control checkout. Follow that brief on its specified product revision in an isolated worktree. If the command refuses, report the reason and stop. Preserve other agents' changes. Read and apply the linked skills from main. Show the upstream code you used, the actual Forge change, a comparison with the baseline and the exact tested revision. Do not begin another set.
+Work only on SZM Forge 2.001. Use the current main branch of https://github.com/Enigmaticzain/szm_forge for agent_plans/README.md and scripts/plan.py. Run git fetch origin main, then run python3 -B scripts/plan.py --prompt 2.001 from a clean control checkout. Fetch the working revision in the brief and verify it in an isolated worktree. Check each input and preserve prior work. If the command refuses, report the reason and stop. Preserve other agents' changes. Read and apply the linked skills from main. Show the upstream code you used, the actual Forge change, a comparison with the baseline and the exact tested revision. Do not begin another set.
 ```
 
 ## What to demonstrate
@@ -39,7 +53,7 @@ Each row describes a future acceptance test. See the signed evidence for what wo
 
 ## Sets
 
-### Set 1 · Signed off
+### Set 1 · Signed off · Replay
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
@@ -68,485 +82,485 @@ Each row describes a future acceptance test. See the signed evidence for what wo
 | [1.023](sets/1/1.023.md) | Prepare valid and invalid bolted joint cases | Joint verification engineer | [Reviewed](https://github.com/Enigmaticzain/szm_forge/blob/954d4a5178f2fe27f9556e7262910a28e00ddabb/handoff/1.023/report.md) |
 | [1.024](sets/1/1.024.md) | Prepare independent STEP exchange checks | CAD exchange reviewer | [Reviewed](https://github.com/Enigmaticzain/szm_forge/blob/189b0bd011547d079345be88d0bc0e7366515558/handoff/1.024/report.md) |
 
-### Set 2 · Open
+### Set 2 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
 | [2.001](sets/2/2.001.md) | Normalize mixed-unit viewport operations | Desktop geometry engineer | Available |
 | [2.002](sets/2/2.002.md) | Verify mass properties and units against analytic shapes | Geometry verification engineer | Available |
 
-### Set 3 · Locked
+### Set 3 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [3.001](sets/3/3.001.md) | Drill a datum-referenced clearance hole | Feature-history engineer | Locked |
-| [3.002](sets/3/3.002.md) | Open an editable mixed-unit example from File | Desktop onboarding engineer | Locked |
-| [3.003](sets/3/3.003.md) | Show live dimensions and measured mass on selection | CAD inspector engineer | Locked |
+| [3.001](sets/3/3.001.md) | Drill a datum-referenced clearance hole | Feature-history engineer | Available |
+| [3.002](sets/3/3.002.md) | Open an editable mixed-unit example from File | Desktop onboarding engineer | Available |
+| [3.003](sets/3/3.003.md) | Show live dimensions and measured mass on selection | CAD inspector engineer | Available |
 
-### Set 4 · Locked
+### Set 4 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [4.001](sets/4/4.001.md) | Compute assembly bounds in the world frame | Assembly geometry engineer | Locked |
-| [4.002](sets/4/4.002.md) | Ask the assistant about a real part without changing it | Assistant interface engineer | Locked |
+| [4.001](sets/4/4.001.md) | Compute assembly bounds in the world frame | Assembly geometry engineer | Available |
+| [4.002](sets/4/4.002.md) | Ask the assistant about a real part without changing it | Assistant interface engineer | Available |
 
-### Set 5 · Locked
+### Set 5 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [5.001](sets/5/5.001.md) | Reconcile BOM masses by material and revision | BOM and materials engineer | Locked |
-| [5.002](sets/5/5.002.md) | Assemble the first two-plate joint | Mechanical assembly engineer | Locked |
-| [5.003](sets/5/5.003.md) | Compare two gear ratios in the live isometric viewer | Mechanical visualization engineer | Locked |
+| [5.001](sets/5/5.001.md) | Reconcile BOM masses by material and revision | BOM and materials engineer | Available |
+| [5.002](sets/5/5.002.md) | Assemble the first two-plate joint | Mechanical assembly engineer | Available |
+| [5.003](sets/5/5.003.md) | Compare two gear ratios in the live isometric viewer | Mechanical visualization engineer | Available |
 
-### Set 6 · Locked
+### Set 6 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [6.001](sets/6/6.001.md) | Round-trip exact parts through STEP | CAD exchange engineer | Locked |
-| [6.002](sets/6/6.002.md) | Expose an assembly inspector in the desktop UI | Desktop workflow engineer | Locked |
-| [6.003](sets/6/6.003.md) | Inspect a bolt in an editable axial section | Fastener geometry engineer | Locked |
+| [6.001](sets/6/6.001.md) | Round-trip exact parts through STEP | CAD exchange engineer | Available |
+| [6.002](sets/6/6.002.md) | Expose an assembly inspector in the desktop UI | Desktop workflow engineer | Available |
+| [6.003](sets/6/6.003.md) | Inspect a bolt in an editable axial section | Fastener geometry engineer | Available |
 
-### Set 7 · Locked
+### Set 7 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [7.001](sets/7/7.001.md) | Invalidate and recompute dependent results | Project graph engineer | Locked |
-| [7.002](sets/7/7.002.md) | Measure the free offline desktop profile | Performance engineer | Locked |
-| [7.003](sets/7/7.003.md) | Replay the first visible engineering workflow from a clean profile | Desktop workflow tester | Locked |
+| [7.001](sets/7/7.001.md) | Invalidate and recompute dependent results | Project graph engineer | Available |
+| [7.002](sets/7/7.002.md) | Measure the free offline desktop profile | Performance engineer | Available |
+| [7.003](sets/7/7.003.md) | Replay the first visible engineering workflow from a clean profile | Desktop workflow tester | Available |
 
-### Set 8 · Locked
+### Set 8 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [8.001](sets/8/8.001.md) | Distinguish clearance, contact and interference | Geometry verification engineer | Locked |
-| [8.002](sets/8/8.002.md) | Test undo, interruption and project restoration | Reliability engineer | Locked |
+| [8.001](sets/8/8.001.md) | Distinguish clearance, contact and interference | Geometry verification engineer | Available |
+| [8.002](sets/8/8.002.md) | Test undo, interruption and project restoration | Reliability engineer | Available |
 
-### Set 9 · Locked
+### Set 9 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [9.001](sets/9/9.001.md) | Generate a dimensioned plate drawing | CAD drawing engineer | Locked |
+| [9.001](sets/9/9.001.md) | Generate a dimensioned plate drawing | CAD drawing engineer | Available |
 
-### Set 10 · Locked
+### Set 10 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [10.001](sets/10/10.001.md) | Pattern holes and fasteners from one definition | Mechanical feature engineer | Locked |
-| [10.002](sets/10/10.002.md) | Build and replay the Linux release candidate | Release engineer | Locked |
+| [10.001](sets/10/10.001.md) | Pattern holes and fasteners from one definition | Mechanical feature engineer | Available |
+| [10.002](sets/10/10.002.md) | Build and replay the Linux release candidate | Release engineer | Available |
 
-### Set 11 · Locked
+### Set 11 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [11.001](sets/11/11.001.md) | Accept the bolted plate from a fresh installation | Independent product acceptance lead | Locked |
+| [11.001](sets/11/11.001.md) | Accept the bolted plate from a fresh installation | Independent product acceptance lead | Available |
 
-### Set 12 · Locked
+### Set 12 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [12.001](sets/12/12.001.md) | Reconcile the mechanical branches | Integration engineer | Locked |
-| [12.002](sets/12/12.002.md) | Record redistribution rights for each part source | Library data engineer | Locked |
-| [12.003](sets/12/12.003.md) | Recover and lock the real solver fixtures | Solver infrastructure agent | Locked |
+| [12.001](sets/12/12.001.md) | Reconcile the mechanical branches | Integration engineer | Available |
+| [12.002](sets/12/12.002.md) | Record redistribution rights for each part source | Library data engineer | Available |
+| [12.003](sets/12/12.003.md) | Recover and lock the real solver fixtures | Solver infrastructure agent | Available |
 
-### Set 13 · Locked
+### Set 13 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [13.001](sets/13/13.001.md) | Version family definitions and individual occurrences | Project model engineer | Locked |
-| [13.002](sets/13/13.002.md) | Add provenance-aware materials to parts | Materials engineer | Locked |
+| [13.001](sets/13/13.001.md) | Version family definitions and individual occurrences | Project model engineer | Available |
+| [13.002](sets/13/13.002.md) | Add provenance-aware materials to parts | Materials engineer | Available |
 
-### Set 14 · Locked
+### Set 14 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [14.001](sets/14/14.001.md) | Build a versioned family generator | Parametric CAD engineer | Locked |
-| [14.002](sets/14/14.002.md) | Classify shaft fits from signed tolerance limits | Mechanical metrology engineer | Locked |
+| [14.001](sets/14/14.001.md) | Build a versioned family generator | Parametric CAD engineer | Available |
+| [14.002](sets/14/14.002.md) | Classify shaft fits from signed tolerance limits | Mechanical metrology engineer | Available |
 
-### Set 15 · Locked
+### Set 15 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [15.001](sets/15/15.001.md) | Specify and inspect a full thread profile | Fastener specialist | Locked |
-| [15.002](sets/15/15.002.md) | Install and roll back verified library packs | Library release engineer | Locked |
-| [15.003](sets/15/15.003.md) | Snap actual part ports in the assembly editor | Assembly interaction engineer | Locked |
+| [15.001](sets/15/15.001.md) | Specify and inspect a full thread profile | Fastener specialist | Available |
+| [15.002](sets/15/15.002.md) | Install and roll back verified library packs | Library release engineer | Available |
+| [15.003](sets/15/15.003.md) | Snap actual part ports in the assembly editor | Assembly interaction engineer | Available |
 
-### Set 16 · Locked
+### Set 16 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [16.001](sets/16/16.001.md) | Switch between lightweight and detailed geometry | CAD rendering engineer | Locked |
-| [16.002](sets/16/16.002.md) | Expose fixed, revolute and prismatic joints | Mechanical constraints engineer | Locked |
+| [16.001](sets/16/16.001.md) | Switch between lightweight and detailed geometry | CAD rendering engineer | Available |
+| [16.002](sets/16/16.002.md) | Expose fixed, revolute and prismatic joints | Mechanical constraints engineer | Available |
 
-### Set 17 · Locked
+### Set 17 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [17.001](sets/17/17.001.md) | Preserve mating references through parametric edits | CAD kernel engineer | Locked |
+| [17.001](sets/17/17.001.md) | Preserve mating references through parametric edits | CAD kernel engineer | Available |
 
-### Set 18 · Locked
+### Set 18 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [18.001](sets/18/18.001.md) | Validate keys, keyways and bearing seats | Mechanical interfaces engineer | Locked |
-| [18.002](sets/18/18.002.md) | Detect interference after moving and patterning parts | Geometry verification engineer | Locked |
+| [18.001](sets/18/18.001.md) | Validate keys, keyways and bearing seats | Mechanical interfaces engineer | Available |
+| [18.002](sets/18/18.002.md) | Detect interference after moving and patterning parts | Geometry verification engineer | Available |
 
-### Set 19 · Locked
+### Set 19 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [19.001](sets/19/19.001.md) | Parametrize the bearing housing and its mounting datums | Mechanical CAD engineer | Locked |
-| [19.002](sets/19/19.002.md) | Compute and label mass, center of mass and inertia | Mechanical properties engineer | Locked |
-| [19.003](sets/19/19.003.md) | Resolve the two gearbox definitions | Mechanical integration engineer | Locked |
+| [19.001](sets/19/19.001.md) | Parametrize the bearing housing and its mounting datums | Mechanical CAD engineer | Available |
+| [19.002](sets/19/19.002.md) | Compute and label mass, center of mass and inertia | Mechanical properties engineer | Available |
+| [19.003](sets/19/19.003.md) | Resolve the two gearbox definitions | Mechanical integration engineer | Available |
 
-### Set 20 · Locked
+### Set 20 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [20.001](sets/20/20.001.md) | Measure and constrain spur gear geometry | Gear geometry engineer | Locked |
+| [20.001](sets/20/20.001.md) | Measure and constrain spur gear geometry | Gear geometry engineer | Available |
 
-### Set 21 · Locked
+### Set 21 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [21.001](sets/21/21.001.md) | Provide a searchable offline part catalogue | Library UI engineer | Locked |
-| [21.002](sets/21/21.002.md) | Construct the physical gearbox in the normal editor | Mechanical assembly engineer | Locked |
+| [21.001](sets/21/21.001.md) | Provide a searchable offline part catalogue | Library UI engineer | Available |
+| [21.002](sets/21/21.002.md) | Construct the physical gearbox in the normal editor | Mechanical assembly engineer | Available |
 
-### Set 22 · Locked
+### Set 22 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [22.001](sets/22/22.001.md) | Drive the gearbox by an input shaft | Mechanism simulation engineer | Locked |
-| [22.002](sets/22/22.002.md) | Publish a revisioned engineering BOM | Manufacturing data engineer | Locked |
+| [22.001](sets/22/22.001.md) | Drive the gearbox by an input shaft | Mechanism simulation engineer | Available |
+| [22.002](sets/22/22.002.md) | Publish a revisioned engineering BOM | Manufacturing data engineer | Available |
 
-### Set 23 · Locked
+### Set 23 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [23.001](sets/23/23.001.md) | Make a tooth change rebuild the housing layout | Design-history engineer | Locked |
+| [23.001](sets/23/23.001.md) | Make a tooth change rebuild the housing layout | Design-history engineer | Available |
 
-### Set 24 · Locked
+### Set 24 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [24.001](sets/24/24.001.md) | Diagnose underconstrained and contradictory assemblies | Constraint diagnostics engineer | Locked |
-| [24.002](sets/24/24.002.md) | Connect operating-point and power-balance results | Transmission engineer | Locked |
-| [24.003](sets/24/24.003.md) | Generate the first solver input from the physical assembly | Simulation interface engineer | Locked |
+| [24.001](sets/24/24.001.md) | Diagnose underconstrained and contradictory assemblies | Constraint diagnostics engineer | Available |
+| [24.002](sets/24/24.002.md) | Connect operating-point and power-balance results | Transmission engineer | Available |
+| [24.003](sets/24/24.003.md) | Generate the first solver input from the physical assembly | Simulation interface engineer | Available |
 
-### Set 25 · Locked
+### Set 25 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [25.001](sets/25/25.001.md) | Report a dimensional tolerance stack | Dimensional analysis engineer | Locked |
+| [25.001](sets/25/25.001.md) | Report a dimensional tolerance stack | Dimensional analysis engineer | Available |
 
-### Set 26 · Locked
+### Set 26 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [26.001](sets/26/26.001.md) | Measure collision clearance throughout a cycle | Mechanical validation engineer | Locked |
-| [26.002](sets/26/26.002.md) | Ship a scalable rights-cleared catalogue pack | Parts library engineer | Locked |
+| [26.001](sets/26/26.001.md) | Measure collision clearance throughout a cycle | Mechanical validation engineer | Available |
+| [26.002](sets/26/26.002.md) | Ship a scalable rights-cleared catalogue pack | Parts library engineer | Available |
 
-### Set 27 · Locked
+### Set 27 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [27.001](sets/27/27.001.md) | Round-trip the gearbox across independent readers | Interoperability QA engineer | Locked |
+| [27.001](sets/27/27.001.md) | Round-trip the gearbox across independent readers | Interoperability QA engineer | Available |
 
-### Set 28 · Locked
+### Set 28 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [28.001](sets/28/28.001.md) | Accept the editable functional gearbox | Independent product acceptance lead | Locked |
+| [28.001](sets/28/28.001.md) | Accept the editable functional gearbox | Independent product acceptance lead | Available |
 
-### Set 29 · Locked
+### Set 29 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [29.001](sets/29/29.001.md) | Freeze the input snapshot for each experiment | Simulation API agent | Locked |
+| [29.001](sets/29/29.001.md) | Freeze the input snapshot for each experiment | Simulation API agent | Available |
 
-### Set 30 · Locked
+### Set 30 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [30.001](sets/30/30.001.md) | Conserve the applied load in the structural estimator | Structural implementation agent | Locked |
-| [30.002](sets/30/30.002.md) | Bind material properties and units to solve validity | Materials and physics agent | Locked |
-| [30.003](sets/30/30.003.md) | Carry real CAD faces into mesh groups | CAD-to-mesh agent | Locked |
-| [30.004](sets/30/30.004.md) | Run and cancel optional analysis jobs | Solver lifecycle agent | Locked |
+| [30.001](sets/30/30.001.md) | Conserve the applied load in the structural estimator | Structural implementation agent | Available |
+| [30.002](sets/30/30.002.md) | Bind material properties and units to solve validity | Materials and physics agent | Available |
+| [30.003](sets/30/30.003.md) | Carry real CAD faces into mesh groups | CAD-to-mesh agent | Available |
+| [30.004](sets/30/30.004.md) | Run and cancel optional analysis jobs | Solver lifecycle agent | Available |
 
-### Set 31 · Locked
+### Set 31 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [31.001](sets/31/31.001.md) | Generate and qualify volumetric meshes | Meshing agent | Locked |
-| [31.002](sets/31/31.002.md) | Solve a real DC circuit through the engineering UI | Circuit agent | Locked |
-| [31.003](sets/31/31.003.md) | Validate steady heat transfer and heat balance | Thermal agent | Locked |
-| [31.004](sets/31/31.004.md) | Validate duct pressure loss and flow regimes | Fluid systems agent | Locked |
+| [31.001](sets/31/31.001.md) | Generate and qualify volumetric meshes | Meshing agent | Available |
+| [31.002](sets/31/31.002.md) | Solve a real DC circuit through the engineering UI | Circuit agent | Available |
+| [31.003](sets/31/31.003.md) | Validate steady heat transfer and heat balance | Thermal agent | Available |
+| [31.004](sets/31/31.004.md) | Validate duct pressure loss and flow regimes | Fluid systems agent | Available |
 
-### Set 32 · Locked
+### Set 32 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [32.001](sets/32/32.001.md) | Map loads and supports into a CalculiX deck | FEA interface agent | Locked |
-| [32.002](sets/32/32.002.md) | Verify a steady brushed-DC motor model | Electromechanical agent | Locked |
-| [32.003](sets/32/32.003.md) | Assemble the motor, impeller and duct reference machine | Mechanical workflow agent | Locked |
+| [32.001](sets/32/32.001.md) | Map loads and supports into a CalculiX deck | FEA interface agent | Available |
+| [32.002](sets/32/32.002.md) | Verify a steady brushed-DC motor model | Electromechanical agent | Available |
+| [32.003](sets/32/32.003.md) | Assemble the motor, impeller and duct reference machine | Mechanical workflow agent | Available |
 
-### Set 33 · Locked
+### Set 33 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [33.001](sets/33/33.001.md) | Capture electrical transient time and energy | Electrical dynamics agent | Locked |
-| [33.002](sets/33/33.002.md) | Return CalculiX displacement, stress and reactions | Structural solver agent | Locked |
-| [33.003](sets/33/33.003.md) | Turn gearbox operation into bearing loads | Mechanics agent | Locked |
+| [33.001](sets/33/33.001.md) | Capture electrical transient time and energy | Electrical dynamics agent | Available |
+| [33.002](sets/33/33.002.md) | Return CalculiX displacement, stress and reactions | Structural solver agent | Available |
+| [33.003](sets/33/33.003.md) | Turn gearbox operation into bearing loads | Mechanics agent | Available |
 
-### Set 34 · Locked
+### Set 34 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [34.001](sets/34/34.001.md) | Establish mesh convergence for bending | Numerical verification agent | Locked |
-| [34.002](sets/34/34.002.md) | Build a versioned fan performance curve | Fluid machinery agent | Locked |
-| [34.003](sets/34/34.003.md) | Couple gearbox losses to a thermal boundary | Thermal coupling agent | Locked |
+| [34.001](sets/34/34.001.md) | Establish mesh convergence for bending | Numerical verification agent | Available |
+| [34.002](sets/34/34.002.md) | Build a versioned fan performance curve | Fluid machinery agent | Available |
+| [34.003](sets/34/34.003.md) | Couple gearbox losses to a thermal boundary | Thermal coupling agent | Available |
 
-### Set 35 · Locked
+### Set 35 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [35.001](sets/35/35.001.md) | Display fields on the geometry that generated them | Scientific visualization agent | Locked |
+| [35.001](sets/35/35.001.md) | Display fields on the geometry that generated them | Scientific visualization agent | Available |
 
-### Set 36 · Locked
+### Set 36 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [36.001](sets/36/36.001.md) | Solve a gearbox mounting load case | Structural application agent | Locked |
+| [36.001](sets/36/36.001.md) | Solve a gearbox mounting load case | Structural application agent | Available |
 
-### Set 37 · Locked
+### Set 37 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [37.001](sets/37/37.001.md) | Solve the fan and duct operating point | Fluid systems agent | Locked |
+| [37.001](sets/37/37.001.md) | Solve the fan and duct operating point | Fluid systems agent | Available |
 
-### Set 38 · Locked
+### Set 38 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [38.001](sets/38/38.001.md) | Inspect governed results across workspaces | Scientific UX agent | Locked |
-| [38.002](sets/38/38.002.md) | Close the motor–shaft–fan power balance | Multiphysics integration agent | Locked |
+| [38.001](sets/38/38.001.md) | Inspect governed results across workspaces | Scientific UX agent | Available |
+| [38.002](sets/38/38.002.md) | Close the motor–shaft–fan power balance | Multiphysics integration agent | Available |
 
-### Set 39 · Locked
+### Set 39 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [39.001](sets/39/39.001.md) | Expose uncertainty and local design sensitivity | Numerical methods agent | Locked |
-| [39.002](sets/39/39.002.md) | Compare a bounded CFD reference to a closed form | CFD validation agent | Locked |
+| [39.001](sets/39/39.001.md) | Expose uncertainty and local design sensitivity | Numerical methods agent | Available |
+| [39.002](sets/39/39.002.md) | Compare a bounded CFD reference to a closed form | CFD validation agent | Available |
 
-### Set 40 · Locked
+### Set 40 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [40.001](sets/40/40.001.md) | Replay measured or openly sourced response data | Test and instrumentation agent | Locked |
+| [40.001](sets/40/40.001.md) | Replay measured or openly sourced response data | Test and instrumentation agent | Available |
 
-### Set 41 · Locked
+### Set 41 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [41.001](sets/41/41.001.md) | Publish reusable engineering result evidence for the AI | AI data-contract agent | Locked |
+| [41.001](sets/41/41.001.md) | Publish reusable engineering result evidence for the AI | AI data-contract agent | Available |
 
-### Set 42 · Locked
+### Set 42 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [42.001](sets/42/42.001.md) | Exercise revisions, invalid jobs and replay on both machines | Cross-domain QA agent | Locked |
-| [42.002](sets/42/42.002.md) | Define and exercise a portable extension contract | Platform engineer | Locked |
+| [42.001](sets/42/42.001.md) | Exercise revisions, invalid jobs and replay on both machines | Cross-domain QA agent | Available |
+| [42.002](sets/42/42.002.md) | Define and exercise a portable extension contract | Platform engineer | Available |
 
-### Set 43 · Locked
+### Set 43 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [43.001](sets/43/43.001.md) | Accept the gearbox and fan reference experiments | Independent engineering reviewer | Locked |
+| [43.001](sets/43/43.001.md) | Accept the gearbox and fan reference experiments | Independent engineering reviewer | Available |
 
-### Set 44 · Locked
+### Set 44 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [44.001](sets/44/44.001.md) | Repair the numeric answer scorer | AI evaluation engineer | Locked |
-| [44.002](sets/44/44.002.md) | Expose immutable engineering evidence to the assistant | Project data engineer | Locked |
-| [44.003](sets/44/44.003.md) | Integrate an optional local model runtime | Inference engineer | Locked |
-| [44.004](sets/44/44.004.md) | Build the civil instrument-mount fixture | Civil aerospace CAD agent | Locked |
+| [44.001](sets/44/44.001.md) | Repair the numeric answer scorer | AI evaluation engineer | Available |
+| [44.002](sets/44/44.002.md) | Expose immutable engineering evidence to the assistant | Project data engineer | Available |
+| [44.003](sets/44/44.003.md) | Integrate an optional local model runtime | Inference engineer | Available |
+| [44.004](sets/44/44.004.md) | Build the civil instrument-mount fixture | Civil aerospace CAD agent | Available |
 
-### Set 45 · Locked
+### Set 45 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [45.001](sets/45/45.001.md) | Build a blind engineering evaluation set | Evaluation data steward | Locked |
-| [45.002](sets/45/45.002.md) | Translate requests into reviewable design requirements | AI workflow engineer | Locked |
-| [45.003](sets/45/45.003.md) | Replay recorded machine telemetry against model predictions | Digital twin engineer | Locked |
-| [45.004](sets/45/45.004.md) | Present the virtual workshop at true scale on desktop and WebXR | XR integration engineer | Locked |
-| [45.005](sets/45/45.005.md) | Build a parametric brake cooling duct | CAD and fluid integration agent | Locked |
-| [45.006](sets/45/45.006.md) | Run and refine the bracket modal analysis | Structural dynamics agent | Locked |
+| [45.001](sets/45/45.001.md) | Build a blind engineering evaluation set | Evaluation data steward | Available |
+| [45.002](sets/45/45.002.md) | Translate requests into reviewable design requirements | AI workflow engineer | Available |
+| [45.003](sets/45/45.003.md) | Replay recorded machine telemetry against model predictions | Digital twin engineer | Available |
+| [45.004](sets/45/45.004.md) | Present the virtual workshop at true scale on desktop and WebXR | XR integration engineer | Available |
+| [45.005](sets/45/45.005.md) | Build a parametric brake cooling duct | CAD and fluid integration agent | Available |
+| [45.006](sets/45/45.006.md) | Run and refine the bracket modal analysis | Structural dynamics agent | Available |
 
-### Set 46 · Locked
+### Set 46 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [46.001](sets/46/46.001.md) | Retrieve evidence with source and revision filters | Retrieval engineer | Locked |
-| [46.002](sets/46/46.002.md) | Define measured manufacturing profiles | Manufacturing engineer | Locked |
-| [46.003](sets/46/46.003.md) | Calibrate a twin against a separate trace | Digital twin validation engineer | Locked |
+| [46.001](sets/46/46.001.md) | Retrieve evidence with source and revision filters | Retrieval engineer | Available |
+| [46.002](sets/46/46.002.md) | Define measured manufacturing profiles | Manufacturing engineer | Available |
+| [46.003](sets/46/46.003.md) | Calibrate a twin against a separate trace | Digital twin validation engineer | Available |
 
-### Set 47 · Locked
+### Set 47 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [47.001](sets/47/47.001.md) | Expose read-only engineering tools with typed results | Tool integration engineer | Locked |
-| [47.002](sets/47/47.002.md) | Choose the initial inference and retrieval configuration | Model evaluation lead | Locked |
-| [47.003](sets/47/47.003.md) | Evaluate geometric design-for-manufacture rules | Manufacturing geometry engineer | Locked |
+| [47.001](sets/47/47.001.md) | Expose read-only engineering tools with typed results | Tool integration engineer | Available |
+| [47.002](sets/47/47.002.md) | Choose the initial inference and retrieval configuration | Model evaluation lead | Available |
+| [47.003](sets/47/47.003.md) | Evaluate geometric design-for-manufacture rules | Manufacturing geometry engineer | Available |
 
-### Set 48 · Locked
+### Set 48 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [48.001](sets/48/48.001.md) | Create revision-bound edit proposals | Project command engineer | Locked |
-| [48.002](sets/48/48.002.md) | Export a dimensioned manufacturing drawing | Drawing and exchange engineer | Locked |
-| [48.003](sets/48/48.003.md) | Simulate a plate toolpath against stock and fixtures | CAM verification engineer | Locked |
-| [48.004](sets/48/48.004.md) | Create an optional free-compute adaptation run | ML systems engineer | Locked |
+| [48.001](sets/48/48.001.md) | Create revision-bound edit proposals | Project command engineer | Available |
+| [48.002](sets/48/48.002.md) | Export a dimensioned manufacturing drawing | Drawing and exchange engineer | Available |
+| [48.003](sets/48/48.003.md) | Simulate a plate toolpath against stock and fixtures | CAM verification engineer | Available |
+| [48.004](sets/48/48.004.md) | Create an optional free-compute adaptation run | ML systems engineer | Available |
 
-### Set 49 · Locked
+### Set 49 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [49.001](sets/49/49.001.md) | Commit and undo confirmed assistant edits | Project transaction engineer | Locked |
+| [49.001](sets/49/49.001.md) | Commit and undo confirmed assistant edits | Project transaction engineer | Available |
 
-### Set 50 · Locked
+### Set 50 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [50.001](sets/50/50.001.md) | Let the AI launch a real solver job | Simulation integration engineer | Locked |
-| [50.002](sets/50/50.002.md) | Connect DFM findings to revisioned engineering changes | Manufacturing workflow engineer | Locked |
-| [50.003](sets/50/50.003.md) | Handoff a machine project between two engineers | Project interchange engineer | Locked |
+| [50.001](sets/50/50.001.md) | Let the AI launch a real solver job | Simulation integration engineer | Available |
+| [50.002](sets/50/50.002.md) | Connect DFM findings to revisioned engineering changes | Manufacturing workflow engineer | Available |
+| [50.003](sets/50/50.003.md) | Handoff a machine project between two engineers | Project interchange engineer | Available |
 
-### Set 51 · Locked
+### Set 51 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [51.001](sets/51/51.001.md) | Optimize a small gearbox design space with the real solver | Optimization engineer | Locked |
+| [51.001](sets/51/51.001.md) | Optimize a small gearbox design space with the real solver | Optimization engineer | Available |
 
-### Set 52 · Locked
+### Set 52 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [52.001](sets/52/52.001.md) | Recover incomplete assistant actions without stale results | Reliability engineer | Locked |
-| [52.002](sets/52/52.002.md) | Compare Pareto alternatives under physical constraints | Optimization engineer | Locked |
-| [52.003](sets/52/52.003.md) | Generate and compare candidate machines from a brief | Engineering AI lead | Locked |
+| [52.001](sets/52/52.001.md) | Recover incomplete assistant actions without stale results | Reliability engineer | Available |
+| [52.002](sets/52/52.002.md) | Compare Pareto alternatives under physical constraints | Optimization engineer | Available |
+| [52.003](sets/52/52.003.md) | Generate and compare candidate machines from a brief | Engineering AI lead | Available |
 
-### Set 53 · Locked
+### Set 53 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [53.001](sets/53/53.001.md) | Promote a tuned adapter only when it beats the baseline | Model release engineer | Locked |
-| [53.002](sets/53/53.002.md) | Inspect a machine and its evidence in the workshop | Spatial interaction engineer | Locked |
+| [53.001](sets/53/53.001.md) | Promote a tuned adapter only when it beats the baseline | Model release engineer | Available |
+| [53.002](sets/53/53.002.md) | Inspect a machine and its evidence in the workshop | Spatial interaction engineer | Available |
 
-### Set 54 · Locked
+### Set 54 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [54.001](sets/54/54.001.md) | Evaluate project-to-machine synthesis on unfamiliar briefs | Independent AI reviewer | Locked |
-| [54.002](sets/54/54.002.md) | Verify true-scale inspection on a VR headset | XR engineer and headset operator | Locked |
+| [54.001](sets/54/54.001.md) | Evaluate project-to-machine synthesis on unfamiliar briefs | Independent AI reviewer | Available |
+| [54.002](sets/54/54.002.md) | Verify true-scale inspection on a VR headset | XR engineer and headset operator | Available |
 
-### Set 55 · Locked
+### Set 55 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [55.001](sets/55/55.001.md) | Profile the complete free local engineering loop | Performance engineer | Locked |
-| [55.002](sets/55/55.002.md) | Rebuild two AI-generated alternatives from independent evidence | Engineering acceptance reviewer | Locked |
-| [55.003](sets/55/55.003.md) | Measure anchored AR placement and recovery | Mobile AR engineer and device operator | Locked |
+| [55.001](sets/55/55.001.md) | Profile the complete free local engineering loop | Performance engineer | Available |
+| [55.002](sets/55/55.002.md) | Rebuild two AI-generated alternatives from independent evidence | Engineering acceptance reviewer | Available |
+| [55.003](sets/55/55.003.md) | Measure anchored AR placement and recovery | Mobile AR engineer and device operator | Available |
 
-### Set 56 · Locked
+### Set 56 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [56.001](sets/56/56.001.md) | Accept the requirement-to-verified-design workflow | Release integrator and independent domain reviewer | Locked |
-| [56.002](sets/56/56.002.md) | Measure interactive performance on a large project | Performance engineer | Locked |
+| [56.001](sets/56/56.001.md) | Accept the requirement-to-verified-design workflow | Release integrator and independent domain reviewer | Available |
+| [56.002](sets/56/56.002.md) | Measure interactive performance on a large project | Performance engineer | Available |
 
-### Set 57 · Locked
+### Set 57 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [57.001](sets/57/57.001.md) | Build an editable suspension corner | Vehicle mechanisms agent | Locked |
-| [57.002](sets/57/57.002.md) | Lock reference measurements before tuning | Validation data steward | Locked |
-| [57.003](sets/57/57.003.md) | Prove the free offline install and optional packs | Release engineer | Locked |
+| [57.001](sets/57/57.001.md) | Build an editable suspension corner | Vehicle mechanisms agent | Available |
+| [57.002](sets/57/57.002.md) | Lock reference measurements before tuning | Validation data steward | Available |
+| [57.003](sets/57/57.003.md) | Prove the free offline install and optional packs | Release engineer | Available |
 
-### Set 58 · Locked
+### Set 58 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [58.001](sets/58/58.001.md) | Measure suspension motion against a second solver | Kinematics reviewer | Locked |
-| [58.002](sets/58/58.002.md) | Qualify the duct flow solver against measurements | CFD validation agent | Locked |
-| [58.003](sets/58/58.003.md) | Import a measured heating transient | Thermal data agent | Locked |
-| [58.004](sets/58/58.004.md) | Run a supervised first-use workshop | Product QA and engineering pilot | Locked |
-| [58.005](sets/58/58.005.md) | Freeze the release notices and provenance manifest | Distribution engineer | Locked |
-| [58.006](sets/58/58.006.md) | Assemble four editable suspension corners on one chassis | Vehicle assembly engineer | Locked |
+| [58.001](sets/58/58.001.md) | Measure suspension motion against a second solver | Kinematics reviewer | Available |
+| [58.002](sets/58/58.002.md) | Qualify the duct flow solver against measurements | CFD validation agent | Available |
+| [58.003](sets/58/58.003.md) | Import a measured heating transient | Thermal data agent | Available |
+| [58.004](sets/58/58.004.md) | Run a supervised first-use workshop | Product QA and engineering pilot | Available |
+| [58.005](sets/58/58.005.md) | Freeze the release notices and provenance manifest | Distribution engineer | Available |
+| [58.006](sets/58/58.006.md) | Assemble four editable suspension corners on one chassis | Vehicle assembly engineer | Available |
 
-### Set 59 · Locked
+### Set 59 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [59.001](sets/59/59.001.md) | Expose a suspension load-transfer experiment | Vehicle dynamics agent | Locked |
-| [59.002](sets/59/59.002.md) | Replay the motor-fan digital twin | Digital twin agent | Locked |
-| [59.003](sets/59/59.003.md) | Solve a thermal transient for the civil instrument bracket | Thermal analyst | Locked |
-| [59.004](sets/59/59.004.md) | Rehearse recovery and release rollback | Reliability engineer | Locked |
-| [59.005](sets/59/59.005.md) | Compute four static wheel reactions and a longitudinal sweep | Vehicle dynamics engineer | Locked |
+| [59.001](sets/59/59.001.md) | Expose a suspension load-transfer experiment | Vehicle dynamics agent | Available |
+| [59.002](sets/59/59.002.md) | Replay the motor-fan digital twin | Digital twin agent | Available |
+| [59.003](sets/59/59.003.md) | Solve a thermal transient for the civil instrument bracket | Thermal analyst | Available |
+| [59.004](sets/59/59.004.md) | Rehearse recovery and release rollback | Reliability engineer | Available |
+| [59.005](sets/59/59.005.md) | Compute four static wheel reactions and a longitudinal sweep | Vehicle dynamics engineer | Available |
 
-### Set 60 · Locked
+### Set 60 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [60.001](sets/60/60.001.md) | Compare suspension and duct design alternatives | Vehicle dynamics engineer | Locked |
-| [60.002](sets/60/60.002.md) | Correlate bracket modes with a physical reference | Structural validation engineer | Locked |
-| [60.003](sets/60/60.003.md) | Compare two chassis configurations and inspect the wheel loads | Vehicle study interface engineer | Locked |
+| [60.001](sets/60/60.001.md) | Compare suspension and duct design alternatives | Vehicle dynamics engineer | Available |
+| [60.002](sets/60/60.002.md) | Correlate bracket modes with a physical reference | Structural validation engineer | Available |
+| [60.003](sets/60/60.003.md) | Compare two chassis configurations and inspect the wheel loads | Vehicle study interface engineer | Available |
 
-### Set 61 · Locked
+### Set 61 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [61.001](sets/61/61.001.md) | Score the AI on sealed cross-domain requests | Independent AI evaluator | Locked |
+| [61.001](sets/61/61.001.md) | Score the AI on sealed cross-domain requests | Independent AI evaluator | Available |
 
-### Set 62 · Locked
+### Set 62 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [62.001](sets/62/62.001.md) | Replay domain evidence on the packaged application | Independent engineering reviewer | Locked |
+| [62.001](sets/62/62.001.md) | Replay domain evidence on the packaged application | Independent engineering reviewer | Available |
 
-### Set 63 · Locked
+### Set 63 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [63.001](sets/63/63.001.md) | Close the mistakes register on the candidate | Quality lead | Locked |
+| [63.001](sets/63/63.001.md) | Close the mistakes register on the candidate | Quality lead | Available |
 
-### Set 64 · Locked
+### Set 64 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [64.001](sets/64/64.001.md) | Run the unannounced machine design challenge | Independent product acceptance lead | Locked |
+| [64.001](sets/64/64.001.md) | Run the unannounced machine design challenge | Independent product acceptance lead | Available |
 
-### Set 65 · Locked
+### Set 65 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [65.001](sets/65/65.001.md) | Publish reproducible examples and the engineering coverage matrix | Documentation engineer | Locked |
+| [65.001](sets/65/65.001.md) | Publish reproducible examples and the engineering coverage matrix | Documentation engineer | Available |
 
-### Set 66 · Locked
+### Set 66 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [66.001](sets/66/66.001.md) | Freeze and independently reproduce the release candidate | Integration and release lead | Locked |
+| [66.001](sets/66/66.001.md) | Freeze and independently reproduce the release candidate | Integration and release lead | Available |
 
-### Set 67 · Locked
+### Set 67 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [67.001](sets/67/67.001.md) | Decide release and hand over the engineering workbench | Release owner and independent engineering reviewer | Locked |
+| [67.001](sets/67/67.001.md) | Decide release and hand over the engineering workbench | Release owner and independent engineering reviewer | Available |
 
 ## How to work
 
-1. Use a fresh checkout of `origin/main` for this plan. Run `git fetch origin main`, then `python3 -B scripts/plan.py`. Use `--prompt N.XXX` for one current job or `--all` to print the remaining briefs in this set. A historical checkout, branch description or ZIP cannot authorize work.
-2. Product for this set is `86967f4b900bfefca1635a841a4810d6dd13e23f`. Use a separate worktree for product checks. For the original Linux base, fetch `refs/pull/48/head` from origin and compare the full SHA before checkout. Check the current brief for any additional review head. Do not treat the default branch's product files as the verified Linux build.
+1. Use a fresh checkout of `origin/main` for this plan. Run `git fetch origin main`, then `python3 -B scripts/plan.py`. Use `--set N` for your selected set, `--prompt N.XXX` for one job or `--all` for pending jobs in the first unsigned set. Explicit selection does not change the review record. A historical checkout, branch description or ZIP cannot authorize work.
+2. The latest approved product is `86967f4b900bfefca1635a841a4810d6dd13e23f`. Use a separate worktree for product checks. For the original Linux base, fetch `refs/pull/48/head` from origin and compare the full SHA before checkout. Check the current brief for any additional review head. Do not treat the default branch's product files as the verified Linux build.
 3. Record the ID, owner, base SHA, output paths and reviewer before dispatch. One agent owns each ID. Within the same set, only read shared inputs. Never depend on a peer's unreviewed output. The `Scope` line reserves exclusive paths. Submit proposed edits to other paths as diffs under `handoff/N.XXX/`. An integrator combines them after all returns.
 4. In Set 1 each agent returns an isolated evidence package or proposed fix. The architecture and viewport owners keep their existing work. A reproduced defect can satisfy a diagnostic brief. It remains a product defect until its repair is independently verified. For later sets, reuse the existing submission where one exists. Do not rebuild accepted work.
 5. For every job after Set 1 apply [szm-feature-reconstruction](../.agents/skills/szm-feature-reconstruction/SKILL.md) and the specialist skill linked in the brief. Read the [reviewed implementation files](../docs/engineering/REUSE.md) from main. Trace the running code, reproduce one failure or missing behavior and reuse an existing implementation where compatible. For an owned packaged artifact use the linked Reverse Engineer Anything procedure. For geometry use kernel or mesh readers.
@@ -556,20 +570,20 @@ Each row describes a future acceptance test. See the signed evidence for what wo
 
 ## Owner decisions
 
-The release owner records each independent review from an isolated branch of current main. Fetch the full history of the reviewed commits. Use the ID, author, reviewer, full commit SHA and HTTPS evidence link for each passing job. Return failures to the same owner and ID. A PR, a report or a successful isolated CI run alone cannot advance a set.
+The release owner records each independent review from an isolated branch of current main. Fetch the full history of the reviewed commits. Use the ID, author, reviewer, full commit SHA and HTTPS evidence link for each passing job. Return failures to the same owner and ID. Record acceptance in order. A PR, a report or a successful isolated CI run alone cannot establish acceptance.
 
 ```sh
 python3 -B scripts/plan.py --accept N.XXX --sha REVIEWED_SHA --author BUILDER --reviewer REVIEWER --evidence HTTPS_REVIEW_URL
 ```
 
-**The last acceptance in Sets 2–66 also signs off the combined tests and opens the next set.** Either job in Set 2 may finish first. If the final reviewed commit already includes every accepted change and the approved base, use the same command with its combined test report. For separate branches, use this form for the last job after testing the merge.
+**The last acceptance in Sets 2–66 records the combined tests and updates the default product for subsequent work.** Either job in Set 2 may finish first. If the final reviewed commit already includes every accepted change and the approved base, use the same command with its combined test report. For separate branches, use this form for the last job after testing the merge.
 
 ```sh
 python3 -B scripts/plan.py --accept N.XXX --sha REVIEWED_SHA --author BUILDER --reviewer REVIEWER --evidence HTTPS_REVIEW_URL --combined-sha TESTED_MERGE_SHA --combined-evidence HTTPS_COMBINED_TEST_URL
 python3 -B scripts/plan.py --check
 ```
 
-The dispatcher verifies ancestry against every reviewed commit and the previous product. For squashed changes, review the actual receiving commits. The reviewer must verify the evidence and combined behavior. A missing input or a rejected review leaves the last job open. Publish the [record](record.json) and this index together through the normal review process. The new prompts become available from updated main without a second close command. No application merge, agent launch or release happens automatically.
+The dispatcher verifies ancestry against every reviewed commit and the previous product. For squashed changes, review the actual receiving commits. The reviewer must verify the evidence and combined behavior. A missing input or a rejected review leaves the last job open. Publish the [record](record.json) and this index together through the normal review process. The default review advances without a second close command. All prompts remain available throughout. No application merge, agent launch or release happens automatically.
 
 The diagnostic Set 1 retained its product revision. Set 67 still requires the release owner's separate `--close 67 --sha FINAL_PRODUCT_SHA --evidence HTTPS_DECISION_URL` after final review. Only the release owner can authorize publication.
 

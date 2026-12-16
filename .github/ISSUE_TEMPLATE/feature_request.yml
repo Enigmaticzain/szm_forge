@@ -10,7 +10,7 @@ body:
     id: roadmap_id
     attributes:
       label: Current plan assignment ID
-      description: "Example: 2.001. If no assignment fits, explain the proposed change without starting a locked set."
+      description: "Example: 2.001. If no assignment fits, explain the proposed change without starting another set."
       placeholder: N.XXX
     validations:
       required: true
