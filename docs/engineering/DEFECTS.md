@@ -2,7 +2,7 @@
 
 Use [the single plan](../../agent_plans/README.md) for assignments. F-numbers are defect references only. Descriptions below reproduce dated findings. Check them on the current receiving SHA before closing a regression.
 
-The approved Linux record includes the sketch repairs, unit, catalogue and metrology results within their tested scope. [PR 51](https://github.com/Enigmaticzain/szm_forge/pull/51) proposes the F15 fix. Its independent measurement checks belong to 1.016–1.020 and its product review to 2.002. The [off-origin boolean return](https://github.com/Enigmaticzain/szm_forge/blob/623bcdab886fb9c4bca51a7e27788ce8b2955ded/agent_plans/75-day-plan/evidence/P09/report.md) belongs to 1.009 and 2.001. Neither repair receives approval through this migration.
+The approved Linux record includes the sketch repairs, unit, catalogue and metrology results within their tested scope. [PR 51](https://github.com/Enigmaticzain/szm_forge/pull/51) closed without direct merge. Its F15 repair is present in the [Set 2 candidate](https://github.com/Enigmaticzain/szm_forge/commit/8a43f4591851ccfb8272c0096625f5563aef1d23) and still needs independent replay. Its independent measurement checks belong to 1.016–1.020 and its product review to 2.002. The [off-origin boolean return](https://github.com/Enigmaticzain/szm_forge/blob/623bcdab886fb9c4bca51a7e27788ce8b2955ded/agent_plans/75-day-plan/evidence/P09/report.md) belongs to 1.009 and 2.001. Neither repair receives approval through this migration.
 
 ## F01 · DXF import changes a drawing’s physical dimensions
 
@@ -126,16 +126,26 @@ CAD environments.
 
 **Receiving job** [2.001](../../agent_plans/sets/2/2.001.md) · [Reproduction 1.007](reviews/SET_1.md)
 
-On #48, two metre-tagged inspector edits preserve the final coordinate but leave the occurrence revision at 1 after both edits. #49 loses the occurrence contract. Require revisions 1 → 2 → 3, net +0.025 m, stable IDs and an unchanged sibling after reopen.
+On #48, two metre-tagged inspector edits preserve the final coordinate but leave the occurrence revision at 1 after both edits. The original #49 viewport input at `90cefe8c4` lost the occurrence contract. Recheck the combined head. Require revisions 1 → 2 → 3, net +0.025 m, stable IDs and an unchanged sibling after reopen.
 
 ## F17 · Off-origin cut moves the part
 
 **Receiving job** [2.001](../../agent_plans/sets/2/2.001.md) · [Reproduction 1.009](reviews/SET_1.md)
 
-A translated cut on #49 moves minimum X from the expected 0 mm to −50 mm. The proposed correction passes in isolation. Require all 12 controls on the integrated product, including centroid and persistence.
+A translated cut on the original #49 input at `90cefe8c4` moves minimum X from the expected 0 mm to −50 mm. The proposed correction passes in isolation. Require all 12 controls on the integrated product, including centroid and persistence.
 
 ## F18 · Malformed STEP inputs can terminate the JavaScript reader
 
 **Receiving job** [6.001](../../agent_plans/sets/6/6.001.md) · [Reproduction 1.024](reviews/SET_1.md)
 
 The reader raised WebAssembly runtime errors on three malformed fixtures. Run those cases in isolation. Require a bounded refusal, no partial geometry or project mutation and a successful valid import afterward. Retain the independent units and geometry checks.
+
+## F19 · Set 2 package retrieval failed after upload
+
+**Owner** Set 2 integrator for the combined review of [2.001](../../agent_plans/sets/2/2.001.md) and [2.002](../../agent_plans/sets/2/2.002.md). Cross-reference F13 and the later packaging replay in [10.002](../../agent_plans/sets/10/10.002.md).
+
+**Observed** The [Linux job](https://github.com/Enigmaticzain/szm_forge/actions/runs/49772377447/job/153334142978) for `8a43f4591851ccfb8272c0096625f5563aef1d23` passed the extracted tarball and AppImage smoke tests. It uploaded `szm-forge-linux-x86_64`. Step 23 then failed to retrieve that name. Step 24 skipped byte comparison, reinstall and rollback. The Actions run later listed [artifact 16988115151](https://github.com/Enigmaticzain/szm_forge/actions/runs/49772377447/artifacts/16988115151) at 101,999,223 bytes with ZIP SHA-256 `9102643ab52b335fcfb87c39bb3fecfd75eed8cf3f3d588076be601f8856ac0e`. This is the uploaded ZIP digest. Hash the enclosed tarball separately. The cause of the failed lookup remains unconfirmed.
+
+**Reproduce and resolve** Review the [upload and download steps](https://github.com/Enigmaticzain/szm_forge/blob/8a43f4591851ccfb8272c0096625f5563aef1d23/.github/workflows/full-build-release.yml#L268-L292). Check the exact run ID, head SHA, artifact ID, expiry and digest before extracting. Distinguish a missing or expired artifact from a failed name lookup. If reproducible, test a scoped workflow repair using the upload step’s artifact ID and a bounded retry for availability. Retain failure on an absent, substituted or corrupt download. Keep the original package smoke checks intact.
+
+**Close when** the integrator links a successful download for the final tested commit, verifies the ZIP digest, compares every extracted file with the producing build, and runs `scripts/smoke_downloaded_release.sh` on the retrieved tarball with that commit. Record installation, launch identity and rollback outcomes in the combined review. A local `dist/` smoke or a previous build is insufficient.
