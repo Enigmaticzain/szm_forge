@@ -24,7 +24,7 @@ Physics-driven engineering platform for CAD, assemblies, simulation, engineering
 
 - Get only the current task's allowed paths, owner, dependencies and product SHA: `python3 -B scripts/plan.py --context N.XXX`. Then run `--prompt N.XXX` for the full brief and validation instructions. Use the scope, not the entire repository, as the initial search boundary.
 - Start with the [short module map](docs/development/REPOSITORY_MAP.md) and inspect the nearest implementation and tests. Do not read the full vendor, historical or generated trees for routine tasks.
-- Optional resources: [website](webui/website/README.md), [compute notebook](training/notebooks/agent_compute_smoke.ipynb), [container configuration](config/docker/).
+- Optional resources: [website](webui/website/README.md), [compute notebook](training/notebooks/agent_compute_smoke.ipynb), [container configuration](scripts/deployment/docker/).
 
 ## Development quick start
 

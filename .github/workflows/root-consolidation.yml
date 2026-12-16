@@ -6,7 +6,7 @@ on:
     paths:
       - 'training/notebooks/**'
       - 'webui/website/**'
-      - 'config/docker/**'
+      - 'scripts/deployment/docker/**'
       - '.github/workflows/root-consolidation.yml'
 permissions:
   contents: read
@@ -25,17 +25,17 @@ jobs:
           test ! -d notebooks && test ! -d website && test ! -d docker
           test "$(git rev-parse HEAD:training/notebooks)" = e62e2d4e9826d755be1b94b0942b9eb71dcfa5dc
           test "$(git rev-parse HEAD:webui/website)" = 0bc9a696405ccab4bd1bbf4dbe238ebe4d06e1b1
-          test "$(git rev-parse HEAD:config/docker)" = 23a0bdec0b4268177c570aa21b4d5f5d693f8585
+          test "$(git rev-parse HEAD:scripts/deployment/docker)" = 23a0bdec0b4268177c570aa21b4d5f5d693f8585
       - name: Verify current layout, plan and metadata
         run: |
           set -euo pipefail
           test ! -d notebooks && test ! -d website && test ! -d docker
           test -f webui/website/package.json
-          test -f config/docker/docker-compose.stack.yml
+          test -f scripts/deployment/docker/docker-compose.stack.yml
           python3 -B scripts/plan.py --check
           python3 -B -m unittest scripts.test_plan scripts.test_forge_dev scripts.test_agent_handoff scripts.test_repo_guard -v
           python3 -m json.tool training/notebooks/agent_compute_smoke.ipynb >/dev/null
-          docker compose -f config/docker/docker-compose.stack.yml config --quiet
+          docker compose -f scripts/deployment/docker/docker-compose.stack.yml config --quiet
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

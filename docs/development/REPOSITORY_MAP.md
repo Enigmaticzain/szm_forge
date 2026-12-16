@@ -31,7 +31,7 @@ These are entry points, not proof of a single canonical project authority across
 |---|---|
 | `webui/website/` | Standalone website; independent package and lockfile, not the engineering dashboard |
 | `training/notebooks/` | Compute smoke notebook, not product runtime |
-| `config/docker/` | Optional infrastructure stack, not an instruction to start services |
+| `scripts/deployment/docker/` | Optional infrastructure stack, not an instruction to start services |
 
 ## Keep reference code separate from active source mentally
 
