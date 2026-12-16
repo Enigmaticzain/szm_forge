@@ -13,7 +13,7 @@
 ## Shared ownership and resource limits
 
 - One writer per dotted ID. Follow the brief's scope. Submit shared-path changes to the integrator as separate proposals. Workers cannot accept their own job or edit owner records.
-- The release owner controls shared registrations, CMake, CI, project schema, units, plan decisions and the integrated product SHA. Each set requires independent review of every return and an explicit close decision. Never mix sets.
+- The release owner controls shared registrations, CMake, CI, project schema, units, plan decisions and the integrated product SHA. Every job requires independent review. For Sets 2–66 the final acceptance includes the combined test decision and opens the next set once published on main. Set 67 requires separate release signoff. Never mix sets.
 - Keep local parallelism bounded (default two build jobs); never install heavyweight toolchains, download large datasets, train models, use paid APIs or start cloud work without approval. Consult the [resource budget](docs/engineering/RESOURCE_BUDGET.md) and [agent resource-sharing guide](docs/agent-resource-sharing/README.md).
 - Do not run historical bulk-push helpers, commit credentials, private logs, generated output, local model weights or unreviewed third-party data. Retain upstream licenses. Any deletion requires dependency and provenance review.
 

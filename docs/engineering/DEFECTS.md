@@ -96,6 +96,8 @@ The approved Linux record includes the sketch repairs, unit, catalogue and metro
 
 ## F15 · Open sketch profiles still produce solids through the measurement route
 
+**Set 1 retest** · [1.016–1.020](reviews/SET_1.md) reproduced the defect on #48 and verified the proposed #51 correction on both kernels. The exact route matrix went from 12 failures to zero. The mesh route matrix went from nine to zero. Keep F15 open until the integrated product passes 2.002.
+
 **Under review in 2.002.** Found 14 December 2026 on `86967f4b9` while reviewing 014.
 `POST /cad/mass-properties` ignores `SketchSpec.closed`. A three-point profile
 declared open and the same profile declared closed both return a successful
@@ -119,3 +121,21 @@ identical chain still measures the same volume, and a saved document is left
 untouched by the rejected measurement. Add the case to
 `tests/test_sketch_plate_013.py` or a dedicated adjacent module and cover both
 CAD environments.
+
+## F16 · Inspector edits lose occurrence revision history
+
+**Receiving job** [2.001](../../agent_plans/sets/2/2.001.md) · [Reproduction 1.007](reviews/SET_1.md)
+
+On #48, two metre-tagged inspector edits preserve the final coordinate but leave the occurrence revision at 1 after both edits. #49 loses the occurrence contract. Require revisions 1 → 2 → 3, net +0.025 m, stable IDs and an unchanged sibling after reopen.
+
+## F17 · Off-origin cut moves the part
+
+**Receiving job** [2.001](../../agent_plans/sets/2/2.001.md) · [Reproduction 1.009](reviews/SET_1.md)
+
+A translated cut on #49 moves minimum X from the expected 0 mm to −50 mm. The proposed correction passes in isolation. Require all 12 controls on the integrated product, including centroid and persistence.
+
+## F18 · Malformed STEP inputs can terminate the JavaScript reader
+
+**Receiving job** [6.001](../../agent_plans/sets/6/6.001.md) · [Reproduction 1.024](reviews/SET_1.md)
+
+The reader raised WebAssembly runtime errors on three malformed fixtures. Run those cases in isolation. Require a bounded refusal, no partial geometry or project mutation and a successful valid import afterward. Retain the independent units and geometry checks.

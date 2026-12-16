@@ -74,6 +74,156 @@
       "evidence": "Independent review 2026-12-14: 6g/6H pair compatible nominalMatch=true; undeclared class -> undetermined E_THREAD_CLASS_UNVERIFIED; M8x1.0 nut -> E_THREAD_PITCH_MISMATCH; left-hand nut -> E_THREAD_HAND_MISMATCH; lead 0.00125 m derived from pitch x starts · agent_plans/75-day-plan/evidence/009-013-independent-review-2026-12-14.md"
     }
   },
-  "accepted": {},
-  "closed": {}
+  "accepted": {
+    "1.001": {
+      "sha": "5f61db6a2664c9415483dbd6c4c13ef092a02947",
+      "evidence": "https://github.com/Enigmaticzain/szm_forge/blob/5f61db6a2664c9415483dbd6c4c13ef092a02947/handoff/1.001/report.md",
+      "author": "Arena Agent · Architecture owner",
+      "reviewer": "Codex · independent Set 1 review"
+    },
+    "1.002": {
+      "sha": "6283cc2be774b172166bb4cd178732afeba65abc",
+      "evidence": "https://github.com/Enigmaticzain/szm_forge/blob/6283cc2be774b172166bb4cd178732afeba65abc/handoff/1.002/report.md",
+      "author": "Enigmaticzain · Release tooling reviewer",
+      "reviewer": "Codex · independent Set 1 review"
+    },
+    "1.003": {
+      "sha": "a687d10f2db0d6e8e5bead1409570e2c51826e57",
+      "evidence": "https://github.com/Enigmaticzain/szm_forge/blob/a687d10f2db0d6e8e5bead1409570e2c51826e57/handoff/1.003/report.md",
+      "author": "Enigmaticzain · Developer tooling tester",
+      "reviewer": "Codex · independent Set 1 review"
+    },
+    "1.004": {
+      "sha": "6550d360107b5242b8878cc7a6315766f33dca9c",
+      "evidence": "https://github.com/Enigmaticzain/szm_forge/blob/6550d360107b5242b8878cc7a6315766f33dca9c/handoff/1.004/report.md",
+      "author": "Enigmaticzain · Repository navigation reviewer",
+      "reviewer": "Codex · independent Set 1 review"
+    },
+    "1.005": {
+      "sha": "1a3183e267b432230c36aadb9fb8aaf4ebdba6dc",
+      "evidence": "https://github.com/Enigmaticzain/szm_forge/blob/1a3183e267b432230c36aadb9fb8aaf4ebdba6dc/handoff/1.005/report.md",
+      "author": "Enigmaticzain · Viewport owner",
+      "reviewer": "Codex · independent Set 1 review"
+    },
+    "1.006": {
+      "sha": "94d73ee97b9a3de8c96a8c2180851c33f31fce0f",
+      "evidence": "https://github.com/Enigmaticzain/szm_forge/blob/94d73ee97b9a3de8c96a8c2180851c33f31fce0f/handoff/1.006/report.md",
+      "author": "Enigmaticzain · 3D picking tester",
+      "reviewer": "Codex · independent Set 1 review"
+    },
+    "1.007": {
+      "sha": "966e12e574cb1a6027ba28b2d16ed4f39bc1db75",
+      "evidence": "https://github.com/Enigmaticzain/szm_forge/blob/966e12e574cb1a6027ba28b2d16ed4f39bc1db75/handoff/1.007/report.md",
+      "author": "Enigmaticzain · Project persistence tester",
+      "reviewer": "Codex · independent Set 1 review"
+    },
+    "1.008": {
+      "sha": "0e19caa5f53c2bd1a6d780cd82471a3d302c707c",
+      "evidence": "https://github.com/Enigmaticzain/szm_forge/blob/0e19caa5f53c2bd1a6d780cd82471a3d302c707c/handoff/1.008/report.md",
+      "author": "Enigmaticzain · Exchange engineer",
+      "reviewer": "Codex · independent Set 1 review"
+    },
+    "1.009": {
+      "sha": "a5e3bd2cceed8911c2f5e646d9cad3e522e8f51b",
+      "evidence": "https://github.com/Enigmaticzain/szm_forge/blob/a5e3bd2cceed8911c2f5e646d9cad3e522e8f51b/handoff/1.009/report.md",
+      "author": "Enigmaticzain · Geometry QA engineer",
+      "reviewer": "Codex · independent Set 1 review"
+    },
+    "1.010": {
+      "sha": "7dc91a377c35bbf98c8e161a5ea993fdd77fffce",
+      "evidence": "https://github.com/Enigmaticzain/szm_forge/blob/7dc91a377c35bbf98c8e161a5ea993fdd77fffce/handoff/1.010/report.md",
+      "author": "Enigmaticzain · UI integration reviewer",
+      "reviewer": "Codex · independent Set 1 review"
+    },
+    "1.011": {
+      "sha": "81a495caf5b62316f8300fb79c29810c64656578",
+      "evidence": "https://github.com/Enigmaticzain/szm_forge/blob/81a495caf5b62316f8300fb79c29810c64656578/handoff/1.011/report.md",
+      "author": "Enigmaticzain · Feature history engineer",
+      "reviewer": "Codex · independent Set 1 review"
+    },
+    "1.012": {
+      "sha": "35f4bbe097f69c476fa97995617346e7f0bb78fb",
+      "evidence": "https://github.com/Enigmaticzain/szm_forge/blob/35f4bbe097f69c476fa97995617346e7f0bb78fb/handoff/1.012/report.md",
+      "author": "Enigmaticzain · CAD fixture author",
+      "reviewer": "Codex · independent Set 1 review"
+    },
+    "1.013": {
+      "sha": "9d5847571f795728a5bf888cb37d425398f7299c",
+      "evidence": "https://github.com/Enigmaticzain/szm_forge/blob/9d5847571f795728a5bf888cb37d425398f7299c/handoff/1.013/report.md",
+      "author": "Enigmaticzain · Independent metrology engineer",
+      "reviewer": "Codex · independent Set 1 review"
+    },
+    "1.014": {
+      "sha": "1c7946312cc8be3de4d2bc31aee3d29c1759e0af",
+      "evidence": "https://github.com/Enigmaticzain/szm_forge/blob/1c7946312cc8be3de4d2bc31aee3d29c1759e0af/handoff/1.014/report.md",
+      "author": "Enigmaticzain · Revision contract tester",
+      "reviewer": "Codex · independent Set 1 review"
+    },
+    "1.015": {
+      "sha": "c6edeffe2bfe1e3a8bdf66e904ad2f0c6da39674",
+      "evidence": "https://github.com/Enigmaticzain/szm_forge/blob/c6edeffe2bfe1e3a8bdf66e904ad2f0c6da39674/handoff/1.015/report.md",
+      "author": "Enigmaticzain · CAD workflow tester",
+      "reviewer": "Codex · independent Set 1 review"
+    },
+    "1.016": {
+      "sha": "e41bad5acb42e6ddc0550b4bb7a1ee0ccfb8e974",
+      "evidence": "https://github.com/Enigmaticzain/szm_forge/blob/e41bad5acb42e6ddc0550b4bb7a1ee0ccfb8e974/handoff/1.016/report.md",
+      "author": "Enigmaticzain · Independent CAD reviewer",
+      "reviewer": "Codex · independent Set 1 review"
+    },
+    "1.017": {
+      "sha": "9d7d17c68df66720dd19e3a02568d0ca0d6f1b3f",
+      "evidence": "https://github.com/Enigmaticzain/szm_forge/blob/9d7d17c68df66720dd19e3a02568d0ca0d6f1b3f/handoff/1.017/report.md",
+      "author": "Enigmaticzain · Persistence reviewer",
+      "reviewer": "Codex · independent Set 1 review"
+    },
+    "1.018": {
+      "sha": "9d8a7a1a60e17c12a0316a57f0a04f495eb28380",
+      "evidence": "https://github.com/Enigmaticzain/szm_forge/blob/9d8a7a1a60e17c12a0316a57f0a04f495eb28380/handoff/1.018/report.md",
+      "author": "Enigmaticzain · Mechanical verification engineer",
+      "reviewer": "Codex · independent Set 1 review"
+    },
+    "1.019": {
+      "sha": "1f9d626492e9a4b03493fe49bb47af401bb0bb7f",
+      "evidence": "https://github.com/Enigmaticzain/szm_forge/blob/1f9d626492e9a4b03493fe49bb47af401bb0bb7f/handoff/1.019/report.md",
+      "author": "Enigmaticzain · CAD route tester",
+      "reviewer": "Codex · independent Set 1 review"
+    },
+    "1.020": {
+      "sha": "cb9b1d2dcc35f48fca86e22444553afccb790854",
+      "evidence": "https://github.com/Enigmaticzain/szm_forge/blob/cb9b1d2dcc35f48fca86e22444553afccb790854/handoff/1.020/report.md",
+      "author": "Enigmaticzain · Metrology reviewer",
+      "reviewer": "Codex · independent Set 1 review"
+    },
+    "1.021": {
+      "sha": "f8a694aed1f47b10a6e0c3a9b30d33b3b16cdbbb",
+      "evidence": "https://github.com/Enigmaticzain/szm_forge/blob/f8a694aed1f47b10a6e0c3a9b30d33b3b16cdbbb/handoff/1.021/report.md",
+      "author": "Enigmaticzain · Assembly geometry reviewer",
+      "reviewer": "Codex · independent Set 1 review"
+    },
+    "1.022": {
+      "sha": "ca476a7a1113d036d4be3cad38eb82924b9c9d4e",
+      "evidence": "https://github.com/Enigmaticzain/szm_forge/blob/ca476a7a1113d036d4be3cad38eb82924b9c9d4e/handoff/1.022/report.md",
+      "author": "Enigmaticzain · Materials engineer",
+      "reviewer": "Codex · independent Set 1 review"
+    },
+    "1.023": {
+      "sha": "954d4a5178f2fe27f9556e7262910a28e00ddabb",
+      "evidence": "https://github.com/Enigmaticzain/szm_forge/blob/954d4a5178f2fe27f9556e7262910a28e00ddabb/handoff/1.023/report.md",
+      "author": "Enigmaticzain · Joint verification engineer",
+      "reviewer": "Codex · independent Set 1 review"
+    },
+    "1.024": {
+      "sha": "189b0bd011547d079345be88d0bc0e7366515558",
+      "evidence": "https://github.com/Enigmaticzain/szm_forge/blob/189b0bd011547d079345be88d0bc0e7366515558/handoff/1.024/report.md",
+      "author": "Enigmaticzain · CAD exchange reviewer",
+      "reviewer": "Codex · independent Set 1 review"
+    }
+  },
+  "closed": {
+    "1": {
+      "sha": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+      "evidence": "https://github.com/Enigmaticzain/szm_forge/blob/eec1a29e90c65096877b52552a1add6335535d48/docs/engineering/reviews/SET_1.md"
+    }
+  }
 }
