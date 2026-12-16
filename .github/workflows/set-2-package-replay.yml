@@ -32,6 +32,10 @@ jobs:
           mkdir -p "$RUNNER_TEMP/szm-download"
           unzip -q "$RUNNER_TEMP/original.zip" -d "$RUNNER_TEMP/szm-download"
           ls -lh "$RUNNER_TEMP/szm-download"
+      - name: Install documented Linux runtime dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-0 libgtk-3-0t64 libgl1 libglu1-mesa libxrandr2 libxi6 libxcursor1 libxinerama1 libxkbcommon0 libwayland-client0
       - name: Reinstall, validate identity, reject corruption and rollback
         run: |
           bash scripts/smoke_downloaded_release.sh "$RUNNER_TEMP/szm-download/szm-forge-linux-x86_64.tar.gz" "$PRODUCT"
