@@ -2,7 +2,7 @@
  * Regenerate the backend Virtual Workshop data snapshots from the TypeScript
  * source of truth.
  *
- *   cd "new ui" && node --experimental-strip-types scripts/export_workshop_data.mts
+ *   cd "desktop-ui" && node --experimental-strip-types scripts/export_workshop_data.mts
  *
  * Writes:
  *   ai_service/data/virtual_workshop_catalog.json
@@ -17,10 +17,10 @@ const repoRoot = path.resolve(here, '..', '..');
 const outDir = path.join(repoRoot, 'ai_service', 'data');
 
 const { CATALOG } = await import(
-  pathToFileURL(path.join(repoRoot, 'new ui', 'src', 'workshop', 'virtualWorkshop', 'catalog.ts')).href
+  pathToFileURL(path.join(repoRoot, 'desktop-ui', 'src', 'workshop', 'virtualWorkshop', 'catalog.ts')).href
 );
 const { TEST_PROFILES } = await import(
-  pathToFileURL(path.join(repoRoot, 'new ui', 'src', 'workshop', 'virtualWorkshop', 'profiles.ts')).href
+  pathToFileURL(path.join(repoRoot, 'desktop-ui', 'src', 'workshop', 'virtualWorkshop', 'profiles.ts')).href
 );
 
 fs.mkdirSync(outDir, { recursive: true });
