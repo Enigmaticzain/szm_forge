@@ -142,6 +142,8 @@ describe('sceneToUsda', () => {
     const mmPart: SceneObject = { ...makeBox(), lengthUnit: 'mm',
       size: { x: 100, y: 100, z: 100 }, position: { x: 50, y: 0, z: 0 } };
     const mPart: SceneObject = { ...makeBox('custom', 'Mesh'), lengthUnit: 'm',
+      // The fixture is a 100 mm cube: keep the authored size consistent with its mesh.
+      size: { x: 0.1, y: 0.1, z: 0.1 },
       customGeometry: new THREE.BoxGeometry(0.1, 0.1, 0.1), position: { x: 0.05, y: 0, z: 0 } };
     const { usda, warnings } = sceneToUsda([mmPart, mPart], { units });
     expect(warnings).toEqual([]);
