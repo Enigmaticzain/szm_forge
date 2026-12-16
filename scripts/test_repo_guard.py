@@ -1,4 +1,7 @@
 import unittest
+import subprocess
+import sys
+from pathlib import Path
 from scripts.repo_guard import violations, within, paths
 
 class GuardTests(unittest.TestCase):
@@ -18,6 +21,11 @@ class GuardTests(unittest.TestCase):
         self.assertEqual(paths(b'new ui/a\x00src/b\nfile\x00'), ['new ui/a', 'src/b\nfile'])
     def test_existing_vendor_not_blanket_excluded(self):
         self.assertEqual(len(violations(['codes/example/.venv/a'], [], {'codes'}, [])), 1)
+    def test_scope_only_requires_scope(self):
+        script = Path(__file__).resolve().with_name('repo_guard.py')
+        p = subprocess.run([sys.executable, str(script), '--base', 'HEAD', '--scope-only'], capture_output=True, text=True)
+        self.assertEqual(p.returncode, 2)
+        self.assertIn('--scope-only requires', p.stderr)
     def test_scope_accepts_exact_file(self):
         self.assertTrue(within('README.md', 'README.md'))
         self.assertFalse(within('README.md.bak', 'README.md'))

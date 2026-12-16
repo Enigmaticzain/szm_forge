@@ -43,7 +43,10 @@ def main() -> int:
     parser.add_argument("--base", required=True, help="Exact comparison base commit")
     parser.add_argument("--head", default="HEAD", help="Exact candidate commit")
     parser.add_argument("--scope", action="append", default=[], help="Optional permitted path, repeat for each path")
+    parser.add_argument("--scope-only", action="store_true", help="Local issued-product comparison; CI always checks policy entries")
     args = parser.parse_args()
+    if args.scope_only and not args.scope:
+        parser.error("--scope-only requires at least one explicit --scope")
     scopes = [s.rstrip("/") for s in args.scope]
     if any(not s or s.startswith("/") or ".." in PurePosixPath(s).parts or s == "." for s in scopes):
         parser.error("scope must be a specific repository-relative path")
@@ -53,7 +56,10 @@ def main() -> int:
         added = paths(git("diff", "--no-renames", "--diff-filter=A", "--name-only", "-z", base, head, "--"))
         changed = paths(git("diff", "--no-renames", "--name-only", "-z", base, head, "--"))
         problems = violations(added, changed, roots, scopes)
-        for path in ADAPTERS:
+        # A pinned historical product may predate control-branch agent adapters.
+        # Local scope-only still checks additions, roots, credentials and every changed path.
+        # CI invokes the default full-policy mode, never this local mode.
+        for path in (() if args.scope_only else ADAPTERS):
             try:
                 content = git("show", f"{head}:{path}")
             except subprocess.CalledProcessError:
