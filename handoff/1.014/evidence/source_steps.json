@@ -1,0 +1,374 @@
+{
+  "job": "1.014",
+  "leg": "source-datum",
+  "review_input": {
+    "pr": 37,
+    "sha": "a9474cdccfae583483ab2ee634cef691738fd8b6",
+    "role": "source branch: only executable datum-deletion form"
+  },
+  "source_tests": [
+    "tests/test_cad_plate_hole.py (datum deletion + repair)"
+  ],
+  "document_id": "2ef635d2-acda-46f3-b8e1-15e4f8b7d30c",
+  "kernel_step_capable": true,
+  "expected_plate_volume_mm3": 35618.29649258884,
+  "steps_ok": true,
+  "steps": [
+    {
+      "id": "S1.0",
+      "session": "-",
+      "title": "create plate document: datum + hole graph ready",
+      "request": {
+        "method": "POST",
+        "route": "/cad/documents",
+        "body": "plate 100x60x6 with center_datum mid-4 and hole bore-A"
+      },
+      "expected": {
+        "status": 201,
+        "revision": 1,
+        "feature_report": "ready (pad-7, mid-4, bore-A)",
+        "derived_measurements": "not_generated"
+      },
+      "changes": {
+        "may_change": [
+          "document_id minted",
+          "file digest E1 written"
+        ],
+        "must_not_change": []
+      },
+      "measured": {
+        "status": 201,
+        "revision": 1,
+        "report": {
+          "needs_repair": false,
+          "features": [
+            {
+              "id": "pad-7",
+              "kind": "extrusion",
+              "inputs": [],
+              "status": "ready"
+            },
+            {
+              "id": "mid-4",
+              "kind": "center_datum",
+              "inputs": [
+                "pad-7"
+              ],
+              "status": "ready"
+            },
+            {
+              "id": "bore-A",
+              "kind": "hole",
+              "inputs": [
+                "pad-7",
+                "mid-4"
+              ],
+              "status": "ready"
+            }
+          ]
+        },
+        "derived_measurements": "not_generated"
+      },
+      "ok": true
+    },
+    {
+      "id": "S1.1",
+      "session": "A",
+      "title": "measure exact bore at rev 1 (OCCT)",
+      "request": {
+        "method": "POST",
+        "route": "/cad/documents/2ef635d2-acda-46f3-b8e1-15e4f8b7d30c/mass-properties?expected_revision=1"
+      },
+      "expected": {
+        "status": 200,
+        "volume_mm3": 35618.296493,
+        "bore": {
+          "diameter_mm": 9.0,
+          "center_mm": [
+            50,
+            30,
+            3
+          ],
+          "face_ref": "bore-A/wall"
+        },
+        "derived_measurements": "current@1",
+        "revision": 1
+      },
+      "changes": {
+        "may_change": [
+          "digest (stamp fields)",
+          "derived_measurements -> current@1"
+        ],
+        "must_not_change": [
+          "revision",
+          "spec",
+          "feature ids",
+          "write_audit"
+        ]
+      },
+      "measured": {
+        "status": 200,
+        "volume_mm3": 35618.296493,
+        "bore": {
+          "feature_id": "bore-A",
+          "face_ref": "bore-A/wall",
+          "diameter_mm": 9.0,
+          "center_mm": [
+            50.0,
+            30.0,
+            3.0
+          ],
+          "z_range_mm": [
+            0.0,
+            6.0
+          ]
+        },
+        "derived_measurements": "current",
+        "derived_measurements_src": 1,
+        "revision": 1
+      },
+      "ok": true
+    },
+    {
+      "id": "S1.2",
+      "session": "B",
+      "title": "datum deletion: history saved, hole flagged for repair",
+      "request": {
+        "method": "PUT",
+        "route": "/cad/documents/2ef635d2-acda-46f3-b8e1-15e4f8b7d30c",
+        "body": {
+          "expected_revision": 1,
+          "spec": "plate history without center_datum"
+        }
+      },
+      "expected": {
+        "status": 200,
+        "revision": 2,
+        "feature_report": "needs_repair; bore-A blocked_by [mid-4]",
+        "derived stamps": "invalidated_by_source_revision"
+      },
+      "changes": {
+        "may_change": [
+          "revision 1->2",
+          "digest E2->E3 (spec history)",
+          "feature_report ready->needs_repair",
+          "derived stamps -> invalidated"
+        ],
+        "must_not_change": [
+          "document_id",
+          "feature ids (pad-7, bore-A authored ids)",
+          "hole diameter/extent",
+          "material"
+        ]
+      },
+      "measured": {
+        "status": 200,
+        "revision": 2,
+        "needs_repair": true,
+        "hole_row": {
+          "id": "bore-A",
+          "kind": "hole",
+          "inputs": [
+            "pad-7",
+            "mid-4"
+          ],
+          "status": "needs_repair",
+          "blocked_by": [
+            "mid-4"
+          ]
+        },
+        "derived_measurements": "invalidated_by_source_revision",
+        "derived_mesh": "invalidated_by_source_revision",
+        "digest_changed": true
+      },
+      "ok": true
+    },
+    {
+      "id": "S1.3",
+      "session": "A",
+      "title": "stale expected_revision=1 on measurement route after B's edit",
+      "request": {
+        "method": "POST",
+        "route": "/cad/documents/2ef635d2-acda-46f3-b8e1-15e4f8b7d30c/mass-properties?expected_revision=1"
+      },
+      "expected": {
+        "status": 409,
+        "digest": "unchanged",
+        "revision": 2
+      },
+      "changes": {
+        "may_change": [],
+        "must_not_change": [
+          "everything"
+        ]
+      },
+      "measured": {
+        "status": 409,
+        "detail": "source revision 1 is stale; current revision is 2",
+        "snapshot_unchanged": true
+      },
+      "ok": true
+    },
+    {
+      "id": "S1.4",
+      "session": "B",
+      "title": "invalid state blocks every product until repaired",
+      "request": {
+        "method": "POST",
+        "route": "/cad/documents/2ef635d2-acda-46f3-b8e1-15e4f8b7d30c/mass-properties?expected_revision=2 and .../mesh?expected_revision=2"
+      },
+      "expected": {
+        "status": 422,
+        "routes": "mass-properties and mesh",
+        "code": "missing_feature_reference",
+        "digest": "unchanged",
+        "revision": 2,
+        "stamps": "not written"
+      },
+      "changes": {
+        "may_change": [],
+        "must_not_change": [
+          "everything: digest, revision, spec, stamps"
+        ]
+      },
+      "measured": {
+        "mass_properties_status": 422,
+        "mesh_status": 422,
+        "detail_code": "missing_feature_reference",
+        "digest_unchanged": true,
+        "revision": 2
+      },
+      "ok": true
+    },
+    {
+      "id": "S1.5",
+      "session": "B",
+      "title": "repair: datum restored, graph ready again",
+      "request": {
+        "method": "PUT",
+        "route": "/cad/documents/2ef635d2-acda-46f3-b8e1-15e4f8b7d30c",
+        "body": {
+          "expected_revision": 2,
+          "spec": "full plate history"
+        }
+      },
+      "expected": {
+        "status": 200,
+        "revision": 3,
+        "feature_report": "ready",
+        "derived stamps": "invalidated_by_source_revision"
+      },
+      "changes": {
+        "may_change": [
+          "revision 2->3",
+          "digest E3->E4",
+          "feature_report needs_repair->ready",
+          "derived stamps -> invalidated"
+        ],
+        "must_not_change": [
+          "document_id",
+          "feature ids (pad-7, mid-4, bore-A identical)",
+          "hole diameter",
+          "material"
+        ]
+      },
+      "measured": {
+        "status": 200,
+        "revision": 3,
+        "needs_repair": false,
+        "ids": [
+          "pad-7",
+          "mid-4",
+          "bore-A"
+        ],
+        "derived_measurements": "invalidated_by_source_revision"
+      },
+      "ok": true
+    },
+    {
+      "id": "S1.6",
+      "session": "-",
+      "title": "reopen: repair and stable ids survive a fresh store",
+      "request": {
+        "method": "GET",
+        "route": "/cad/documents/2ef635d2-acda-46f3-b8e1-15e4f8b7d30c (new DocumentStore)"
+      },
+      "expected": {
+        "revision": 3,
+        "feature_report": "ready",
+        "ids": [
+          "pad-7",
+          "mid-4",
+          "bore-A"
+        ],
+        "digest": "byte-identical"
+      },
+      "changes": {
+        "may_change": [],
+        "must_not_change": [
+          "everything: read must not rewrite"
+        ]
+      },
+      "measured": {
+        "revision": 3,
+        "ids": [
+          "pad-7",
+          "mid-4",
+          "bore-A"
+        ],
+        "needs_repair": false,
+        "digest_unchanged": true
+      },
+      "ok": true
+    },
+    {
+      "id": "S1.7",
+      "session": "A",
+      "title": "post-reopen measurement equals pre-deletion measurement",
+      "request": {
+        "method": "POST",
+        "route": "/cad/documents/2ef635d2-acda-46f3-b8e1-15e4f8b7d30c/mass-properties?expected_revision=3"
+      },
+      "expected": {
+        "status": 200,
+        "volume_mm3": 35618.296493,
+        "bore": "identical to S1.1",
+        "derived_measurements": "current@3"
+      },
+      "changes": {
+        "may_change": [
+          "digest (stamp fields)",
+          "derived_measurements -> current@3"
+        ],
+        "must_not_change": [
+          "revision",
+          "spec",
+          "feature ids",
+          "volume",
+          "bore position"
+        ]
+      },
+      "measured": {
+        "status": 200,
+        "volume_mm3": 35618.296493,
+        "bore": {
+          "feature_id": "bore-A",
+          "face_ref": "bore-A/wall",
+          "diameter_mm": 9.0,
+          "center_mm": [
+            50.0,
+            30.0,
+            3.0
+          ],
+          "z_range_mm": [
+            0.0,
+            6.0
+          ]
+        },
+        "derived_measurements": "current",
+        "derived_measurements_src": 3
+      },
+      "ok": true
+    }
+  ]
+}

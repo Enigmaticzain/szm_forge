@@ -1,0 +1,579 @@
+{
+  "job": "1.014",
+  "leg": "product",
+  "review_input": {
+    "pr": 48,
+    "sha": "86967f4b900bfefca1635a841a4810d6dd13e23f"
+  },
+  "source_tests": [
+    "tests/test_cad_document_persistence.py",
+    "tests/test_plate_extrusion.py"
+  ],
+  "document_id": "7ccf0f90-07bb-490b-ac21-cc2aec20bba6",
+  "feature_id": "2eff1d88-204f-4e74-b3fb-62c0b6ba5830",
+  "kernel_step_capable": true,
+  "steps_ok": true,
+  "steps": [
+    {
+      "id": "P1.0",
+      "session": "-",
+      "title": "create sketch document (both sessions open at rev 1)",
+      "request": {
+        "method": "POST",
+        "route": "/cad/documents",
+        "body_spec": "sketch 100x60x6 closed"
+      },
+      "expected": {
+        "status": 201,
+        "revision": 1,
+        "derived_mesh": "not_generated",
+        "derived_results": "not_measured"
+      },
+      "changes": {
+        "may_change": [
+          "document_id minted",
+          "file digest D1 written",
+          "derived stamps initialised"
+        ],
+        "must_not_change": []
+      },
+      "measured": {
+        "revision": 1,
+        "derived_mesh": "not_generated",
+        "derived_results": "not_measured",
+        "sha256": "5c613ed04347e773716e9cde198c3501fc632ad54b3b5d375ac474abe82f96ed",
+        "spec_kind": "sketch"
+      },
+      "ok": true
+    },
+    {
+      "id": "P1.1",
+      "session": "A",
+      "title": "establish extrusion feature at base rev 1",
+      "request": {
+        "method": "POST",
+        "route": "/cad/documents/7ccf0f90-07bb-490b-ac21-cc2aec20bba6/extrusion",
+        "body": {
+          "expected_revision": 1,
+          "thickness": 6.0
+        }
+      },
+      "expected": {
+        "status": 200,
+        "revision": 2,
+        "volume_mm3": 36000.0,
+        "feature_id": "minted",
+        "sketch_ref.revision": 1,
+        "derived": "invalidated_by_source_revision",
+        "audit_len": 2
+      },
+      "changes": {
+        "may_change": [
+          "revision 1->2",
+          "spec sketch->extrusion",
+          "digest D1->D2",
+          "feature_id minted",
+          "audit +1",
+          "derived stamps -> invalidated"
+        ],
+        "must_not_change": [
+          "document_id",
+          "created_at",
+          "material/density",
+          "sketch_ref.document_id",
+          "sketch_ref.revision(=1)"
+        ]
+      },
+      "measured": {
+        "status": 200,
+        "revision": 2,
+        "volume_mm3": 36000.0,
+        "feature_id": "2eff1d88-204f-4e74-b3fb-62c0b6ba5830",
+        "sketch_ref": {
+          "document_id": "7ccf0f90-07bb-490b-ac21-cc2aec20bba6",
+          "revision": 1
+        },
+        "derived_mesh": "invalidated_by_source_revision",
+        "derived_results": "invalidated_by_source_revision",
+        "audit_len": 2,
+        "digest_changed": true
+      },
+      "ok": true
+    },
+    {
+      "id": "P1.2",
+      "session": "B",
+      "title": "stale expected_revision=1 rejected, nothing written",
+      "request": {
+        "method": "POST",
+        "route": "/cad/documents/7ccf0f90-07bb-490b-ac21-cc2aec20bba6/extrusion",
+        "body": {
+          "expected_revision": 1,
+          "thickness": 8.0
+        }
+      },
+      "expected": {
+        "status": 409,
+        "detail": "string: 'stale document revision 1; current revision is 2'",
+        "digest": "unchanged (D2)",
+        "revision": 2,
+        "audit_len": 2
+      },
+      "changes": {
+        "may_change": [],
+        "must_not_change": [
+          "everything: digest, revision, spec, feature_id, stamps, audit"
+        ]
+      },
+      "measured": {
+        "status": 409,
+        "detail_type": "str",
+        "detail": "stale document revision 1; current revision is 2",
+        "snapshot_unchanged": true
+      },
+      "ok": true
+    },
+    {
+      "id": "P1.3",
+      "session": "B",
+      "title": "invalid cut (10^3 box cut by 30^3 box) rejected before write",
+      "request": {
+        "method": "PUT",
+        "route": "/cad/documents/7ccf0f90-07bb-490b-ac21-cc2aec20bba6",
+        "body": {
+          "expected_revision": 2,
+          "spec": "boolean cut 10mm box by 30mm box"
+        }
+      },
+      "expected": {
+        "status": 422,
+        "error": "geometry_build_failed",
+        "current_revision": 2,
+        "digest": "unchanged (D2)",
+        "revision": 2,
+        "audit_len": 2
+      },
+      "changes": {
+        "may_change": [],
+        "must_not_change": [
+          "everything: digest, revision, spec, feature_id, stamps, audit"
+        ]
+      },
+      "measured": {
+        "status": 422,
+        "error": "geometry_build_failed",
+        "current_revision": 2,
+        "digest_unchanged": true,
+        "revision": 2,
+        "audit_len": 2
+      },
+      "ok": true
+    },
+    {
+      "id": "P1.4",
+      "session": "B",
+      "title": "open-profile save rejected, last valid solid untouched",
+      "request": {
+        "method": "PUT",
+        "route": "/cad/documents/7ccf0f90-07bb-490b-ac21-cc2aec20bba6",
+        "body": {
+          "expected_revision": 2,
+          "spec": "extrusion with profile.closed=false"
+        }
+      },
+      "expected": {
+        "status": 422,
+        "digest": "unchanged (D2)",
+        "revision": 2
+      },
+      "changes": {
+        "may_change": [],
+        "must_not_change": [
+          "everything: digest, revision, spec, feature_id, stamps, audit"
+        ]
+      },
+      "measured": {
+        "status": 422,
+        "detail": "open sketch perimeter: close the profile before extrusion",
+        "digest_unchanged": true,
+        "revision": 2
+      },
+      "ok": true
+    },
+    {
+      "id": "P1.5",
+      "session": "A",
+      "title": "valid feature edit 6->8 mm at base rev 2",
+      "request": {
+        "method": "POST",
+        "route": "/cad/documents/7ccf0f90-07bb-490b-ac21-cc2aec20bba6/extrusion",
+        "body": {
+          "expected_revision": 2,
+          "thickness": 8.0
+        }
+      },
+      "expected": {
+        "status": 200,
+        "revision": 3,
+        "volume_mm3": 48000.0,
+        "feature_id": "unchanged",
+        "sketch_ref": "unchanged",
+        "derived": "invalidated_by_source_revision",
+        "audit_len": 3
+      },
+      "changes": {
+        "may_change": [
+          "revision 2->3",
+          "thickness 6->8 mm",
+          "digest D2->D3",
+          "audit +1",
+          "derived stamps -> invalidated"
+        ],
+        "must_not_change": [
+          "document_id",
+          "feature_id",
+          "sketch_ref",
+          "created_at",
+          "material/density"
+        ]
+      },
+      "measured": {
+        "status": 200,
+        "revision": 3,
+        "volume_mm3": 48000.0,
+        "feature_id": "2eff1d88-204f-4e74-b3fb-62c0b6ba5830",
+        "sketch_ref": {
+          "document_id": "7ccf0f90-07bb-490b-ac21-cc2aec20bba6",
+          "revision": 1
+        },
+        "thickness": 8.0,
+        "derived_mesh": "invalidated_by_source_revision",
+        "audit_len": 3,
+        "digest_changed": true
+      },
+      "ok": true
+    },
+    {
+      "id": "P1.6",
+      "session": "B",
+      "title": "reload rev 3, measure; stamp current@3 without bumping revision",
+      "request": {
+        "method": "POST",
+        "route": "/cad/documents/7ccf0f90-07bb-490b-ac21-cc2aec20bba6/mass-properties?expected_revision=3"
+      },
+      "expected": {
+        "status": 200,
+        "source_revision": 3,
+        "volume_mm3": 48000.0,
+        "mass_kg": 0.3768,
+        "derived_results": "current@3",
+        "revision": "stays 3 (stamp write only)"
+      },
+      "changes": {
+        "may_change": [
+          "digest (derived_results stamp fields only)",
+          "derived_results not invalidated->current@3"
+        ],
+        "must_not_change": [
+          "revision",
+          "spec",
+          "feature_id",
+          "sketch_ref",
+          "write_audit",
+          "material"
+        ]
+      },
+      "measured": {
+        "status": 200,
+        "source_revision": 3,
+        "volume_mm3": 48000.0,
+        "mass_kg": 0.3768,
+        "derived_results": "current",
+        "derived_results_src": 3,
+        "revision": 3,
+        "digest_changed": true,
+        "audit_len": 3
+      },
+      "ok": true
+    },
+    {
+      "id": "P1.7",
+      "session": "B",
+      "title": "mesh export stamps derived_mesh current@3",
+      "request": {
+        "method": "POST",
+        "route": "/cad/documents/7ccf0f90-07bb-490b-ac21-cc2aec20bba6/mesh?expected_revision=3"
+      },
+      "expected": {
+        "status": 200,
+        "x-szm-source-revision": "3",
+        "derived_mesh": "current@3",
+        "revision": "stays 3"
+      },
+      "changes": {
+        "may_change": [
+          "digest (derived_mesh stamp fields only)",
+          "derived_mesh -> current@3"
+        ],
+        "must_not_change": [
+          "revision",
+          "spec",
+          "feature_id",
+          "write_audit"
+        ]
+      },
+      "measured": {
+        "status": 200,
+        "source_revision": "3",
+        "derived_mesh": "current",
+        "derived_mesh_src": 3,
+        "revision": 3,
+        "bytes": 684,
+        "digest_changed": true
+      },
+      "ok": true
+    },
+    {
+      "id": "P1.8",
+      "session": "-",
+      "title": "reopen: fresh store over the same directory",
+      "request": {
+        "method": "GET",
+        "route": "/cad/documents/7ccf0f90-07bb-490b-ac21-cc2aec20bba6 (new DocumentStore)"
+      },
+      "expected": {
+        "revision": 3,
+        "feature_id": "survives",
+        "sketch_ref": "survives",
+        "derived stamps": "current@3 survive",
+        "digest": "byte-identical (no rewrite)"
+      },
+      "changes": {
+        "may_change": [],
+        "must_not_change": [
+          "everything: read must not rewrite a v3 record"
+        ]
+      },
+      "measured": {
+        "revision": 3,
+        "feature_id": "2eff1d88-204f-4e74-b3fb-62c0b6ba5830",
+        "sketch_ref": {
+          "document_id": "7ccf0f90-07bb-490b-ac21-cc2aec20bba6",
+          "revision": 1
+        },
+        "derived_mesh": "current",
+        "derived_results": "current",
+        "digest_unchanged": true
+      },
+      "ok": true
+    },
+    {
+      "id": "P1.9",
+      "session": "B",
+      "title": "stale expected_revision=2 still rejected after reopen",
+      "request": {
+        "method": "POST",
+        "route": "/cad/documents/7ccf0f90-07bb-490b-ac21-cc2aec20bba6/extrusion",
+        "body": {
+          "expected_revision": 2,
+          "thickness": 10.0
+        }
+      },
+      "expected": {
+        "status": 409,
+        "detail": "string naming current revision 3",
+        "digest": "unchanged",
+        "revision": 3
+      },
+      "changes": {
+        "may_change": [],
+        "must_not_change": [
+          "everything"
+        ]
+      },
+      "measured": {
+        "status": 409,
+        "detail_type": "str",
+        "detail": "stale document revision 2; current revision is 3",
+        "snapshot_unchanged": true
+      },
+      "ok": true
+    },
+    {
+      "id": "P2.0",
+      "session": "B",
+      "title": "stale PUT reports the structured conflict payload",
+      "request": {
+        "method": "PUT",
+        "route": "/cad/documents/7ccf0f90-07bb-490b-ac21-cc2aec20bba6",
+        "body": {
+          "expected_revision": 2,
+          "spec": "current extrusion spec"
+        }
+      },
+      "expected": {
+        "status": 409,
+        "detail": {
+          "error": "revision_conflict",
+          "expected": 2,
+          "current": 3,
+          "next_actions": [
+            "reload",
+            "reapply"
+          ]
+        },
+        "digest": "unchanged",
+        "revision": 3
+      },
+      "changes": {
+        "may_change": [],
+        "must_not_change": [
+          "everything: digest, revision, spec, feature_id, stamps, audit"
+        ]
+      },
+      "measured": {
+        "status": 409,
+        "detail_type": "dict",
+        "error": "revision_conflict",
+        "expected_revision": 2,
+        "current_revision": 3,
+        "next_actions": [
+          "reapply",
+          "reload"
+        ],
+        "snapshot_unchanged": true
+      },
+      "ok": true
+    },
+    {
+      "id": "P2.1",
+      "session": "B",
+      "title": "explicit reapply overwrites rev 3 and is audited",
+      "request": {
+        "method": "PUT",
+        "route": "/cad/documents/7ccf0f90-07bb-490b-ac21-cc2aec20bba6",
+        "body": {
+          "expected_revision": 2,
+          "spec": "extrusion thickness 10",
+          "on_conflict": "reapply"
+        }
+      },
+      "expected": {
+        "status": 200,
+        "revision": 4,
+        "x-szm-conflict-override": "true",
+        "audit": {
+          "strategy": "reapply",
+          "base_revision": 2,
+          "superseded_revision": 3,
+          "applied_revision": 4
+        },
+        "derived": "invalidated_by_source_revision"
+      },
+      "changes": {
+        "may_change": [
+          "revision 3->4",
+          "thickness 8->10 mm",
+          "digest D3->D4",
+          "audit +1",
+          "derived stamps -> invalidated"
+        ],
+        "must_not_change": [
+          "document_id",
+          "feature_id",
+          "sketch_ref",
+          "created_at"
+        ]
+      },
+      "measured": {
+        "status": 200,
+        "revision": 4,
+        "conflict_override": "true",
+        "feature_id": "2eff1d88-204f-4e74-b3fb-62c0b6ba5830",
+        "thickness": 10.0,
+        "audit_last": {
+          "applied_revision": 4,
+          "at": "2026-12-16T06:50:02.704176+00:00",
+          "base_revision": 2,
+          "strategy": "reapply",
+          "superseded_revision": 3
+        },
+        "derived_results": "invalidated_by_source_revision"
+      },
+      "ok": true
+    },
+    {
+      "id": "P2.2",
+      "session": "A",
+      "title": "measure reapplied rev 4; audit and stamp survive reopen",
+      "request": {
+        "method": "POST",
+        "route": "/cad/documents/7ccf0f90-07bb-490b-ac21-cc2aec20bba6/mass-properties?expected_revision=4",
+        "then": "fresh DocumentStore over the same directory"
+      },
+      "expected": {
+        "status": 200,
+        "volume_mm3": 60000.0,
+        "revision_after_reopen": 4,
+        "audit strategy=reapply survives": true,
+        "derived_results": "current@4"
+      },
+      "changes": {
+        "may_change": [
+          "derived_results -> current@4"
+        ],
+        "must_not_change": [
+          "revision",
+          "spec",
+          "feature_id",
+          "audit content"
+        ]
+      },
+      "measured": {
+        "status": 200,
+        "volume_mm3": 60000.0,
+        "revision_after_reopen": 4,
+        "audit_last": {
+          "applied_revision": 4,
+          "at": "2026-12-16T06:50:02.704176+00:00",
+          "base_revision": 2,
+          "strategy": "reapply",
+          "superseded_revision": 3
+        },
+        "derived_results": "current",
+        "derived_results_src": 4
+      },
+      "ok": true
+    },
+    {
+      "id": "P3.1",
+      "session": "-",
+      "title": "MEANINGFUL FAILURE: PlateSpec+datum payload rejected by product",
+      "request": {
+        "method": "POST",
+        "route": "/cad/documents",
+        "body": "plate payload with center_datum history (PR #37)"
+      },
+      "expected": {
+        "status": 422,
+        "rejection": "kind plate not in #48 Spec union",
+        "files": "no new document file written"
+      },
+      "changes": {
+        "may_change": [],
+        "must_not_change": [
+          "document set (no file added)",
+          "existing document untouched"
+        ]
+      },
+      "measured": {
+        "status": 422,
+        "error_count": 35,
+        "files_after": [
+          "7ccf0f90-07bb-490b-ac21-cc2aec20bba6.json"
+        ]
+      },
+      "ok": true
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+[
+  {
+    "name": "P1+P2+P3 two-session product sequence",
+    "ok": true,
+    "detail": "  from starlette.testclient import TestClient as TestClient  # noqa"
+  },
+  {
+    "name": "S1 datum-deletion source sequence",
+    "ok": true,
+    "detail": "  from starlette.testclient import TestClient as TestClient  # noqa"
+  },
+  {
+    "name": "exact kernel gate active (STEP_CAPABLE=1)",
+    "ok": true,
+    "detail": "1"
+  }
+]
