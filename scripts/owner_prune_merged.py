@@ -38,11 +38,35 @@ def pr_refs():
         raise RuntimeError("Open PR enumeration may be incomplete")
     return {r[k] for r in rows for k in ("headRefName", "baseRefName")}
 
+# Reviewed historical provenance is not a live branch dependency. Only
+# these exact report/table lines, the example in the workflow description,
+# and the recorded assignment-001 base label may be disregarded.
+HISTORICAL_REPORT_BRANCHES = {
+    "arena/b542ccbc-szm-forge", "arena/bcaac371-szm-forge",
+    "arena/bf7e9fb9-szm-forge", "arena/c4164d50-szm-forge",
+    "arena/c5180c44-szm-forge", "arena/1e8bd304-szm-forge",
+    "arena/9f419b37-szm-forge", "arena/56452ae9-szm-forge",
+    "arena/4837937c-szm-forge", "recovery/plan-01-unified-project",
+    "refactor/arch-cleanup",
+}
+def historical_reference(name, path, line):
+    if path == "docs/reports/INTEGRATED_BASELINE_REPORT.md" and name in HISTORICAL_REPORT_BRANCHES:
+        return line.startswith("|") or line.startswith("- Unpublished Codex Plan 01")
+    if path == ".github/workflows/full-build-release.yml" and name == "arena/4837937c-szm-forge":
+        return line.strip().startswith('description: "Optional second branch to merge')
+    if path == "docs/reports/assignment-001/manifest.json" and name == "integration/forge-folder-layout":
+        return line.strip().rstrip(",") == '"base": "integration/forge-folder-layout"'
+    return False
+
 def references(name, revs):
     for rev in revs:
-        p = run("git", "grep", "-I", "-l", "-F", "-e", name, rev, "--", *SEARCH, allowed=(0,1))
-        if p.returncode == 0:
-            return p.stdout.splitlines()[0]
+        p = run("git", "grep", "-I", "-n", "-F", "-e", name, rev, "--", *SEARCH, allowed=(0,1))
+        for match in p.stdout.splitlines():
+            fields = match.split(":", 3)
+            if len(fields) == 4 and historical_reference(name, fields[1], fields[3]):
+                print("Historical provenance retained:", fields[1], name)
+                continue
+            return match
     return None
 
 def main():

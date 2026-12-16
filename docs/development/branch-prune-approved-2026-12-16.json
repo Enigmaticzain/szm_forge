@@ -1,9 +1,8 @@
 {
   "repository": "Enigmaticzain/szm_forge",
-  "approved_base": "317161a6c4d1b16024e591ebbb79023799e25d9f",
-  "scope": "one-time deletion of exact merged remote branch tips; no unique history removal or ref renaming",
+  "approved_base": "205d2e48a238a41663639f73f7ce3d64b1e7ddfd",
+  "scope": "second one-time pass: exact merged remote tips; reviewed historical provenance only; all other reference checks remain active",
   "branches": {
-    "arena/b8e94723-szm-forge": "9bc060d92783bef115f0c5ca676c5df7b644f602",
     "arena/b542ccbc-szm-forge": "a13e79f04cf90c48a44556b0d0ba9665ca156d49",
     "arena/bcaac371-szm-forge": "47dd0046e35ff8ed4673fc82e92bc736260212f8",
     "arena/bf7e9fb9-szm-forge": "f2c84037225398b13c4f8db845440a729d4fac85",
@@ -13,12 +12,8 @@
     "arena/9f419b37-szm-forge": "e38699cfd8d6d7c48867be7d5fccaf262261ce9b",
     "arena/56452ae9-szm-forge": "4305e861ebef6a02ec35b1bc89a5d499d2219db3",
     "arena/4837937c-szm-forge": "6e2a1077e764030fc93433d51fe6e74e9badcb45",
-    "docs/single-plan-sets-2026-12-14": "ea23d807b755ffff6cdf64afe985678783a79e9c",
-    "docs/skills-and-reuse-briefs": "a71e7d5d72f6d891cb9a5257a9bf1ea668429ef0",
     "integration/forge-folder-layout": "73a331a973a69a87422b1fb39ba7009624f90970",
-    "integration/forge-unified-hardening": "8e99873d950ef6d43c9265ea677e35c75b4faf65",
     "recovery/plan-01-unified-project": "42f9d0a62ffb5b1f36e242c6cc5bc8e0af2ec71d",
-    "refactor/arch-cleanup": "ac252689b9c8e5f13a1bb447ad109980a2c12d7d",
-    "review/set-1-evidence-2026-12-16": "cca5b97da69671eaeb6c9d2da8eee43e3c1d3851"
+    "refactor/arch-cleanup": "ac252689b9c8e5f13a1bb447ad109980a2c12d7d"
   }
 }

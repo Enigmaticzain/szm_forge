@@ -9,7 +9,7 @@ permissions:
   pull-requests: read
 jobs:
   prune:
-    if: github.repository == 'Enigmaticzain/szm_forge' && github.actor == 'Enigmaticzain' && github.event.before == '317161a6c4d1b16024e591ebbb79023799e25d9f'
+    if: github.repository == 'Enigmaticzain/szm_forge' && github.actor == 'Enigmaticzain' && github.event.before == '205d2e48a238a41663639f73f7ce3d64b1e7ddfd'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
