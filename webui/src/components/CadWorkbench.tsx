@@ -22,6 +22,7 @@ import {
   type DerivedState,
 } from '../utils/cadDocument';
 import ThreadInspector, { type ThreadSelection } from './ThreadInspector';
+import PlateFeatures, { makePlateFromExtrusion, type Plate } from './PlateFeatures';
 
 type Kind = 'box' | 'cylinder' | 'sphere' | 'tube' | 'sketch' | 'boolean' | 'revolve' | 'library';
 
@@ -189,8 +190,11 @@ function cadErrorMessage(detail: unknown, fallback: string): string {
   if (detail && typeof detail === 'object') {
     const fields = detail as Record<string, unknown>;
     const capability = typeof fields.capability === 'string' ? fields.capability : '';
+    const code = typeof fields.code === 'string' ? fields.code : '';
     const message = typeof fields.message === 'string' ? fields.message : '';
     if (capability && message) return `${capability}: ${message}`;
+    if (code && message) return `${code}: ${message}`;
+    if (code) return code;
     if (message) return message;
     try { return JSON.stringify(detail); } catch { /* use fallback below */ }
   }
@@ -305,6 +309,7 @@ export default function CadWorkbench() {
   const [documentDerived, setDocumentDerived] = useState<DerivedState | null>(null);
   const [loadedSpec, setLoadedSpec] = useState<Record<string, unknown> | null>(null);
   const [loadedDocumentId, setLoadedDocumentId] = useState('');
+  const [selectedPlateFeature, setSelectedPlateFeature] = useState('hole-1');
   const [aiBusy, setAiBusy] = useState(false);
   const [aiErr, setAiErr] = useState<string | null>(null);
 
@@ -503,6 +508,10 @@ export default function CadWorkbench() {
       setExtrusionDirection(saved.direction);
       setExtrusionSuppressed(saved.suppressed);
     }
+    if (saved.kind === 'plate') {
+      const hole = (saved.history?.features ?? []).find((f: { kind: string }) => f.kind === 'hole');
+      if (hole) setSelectedPlateFeature(hole.id);
+    }
     if (['box', 'cylinder', 'sphere', 'tube', 'sketch', 'boolean', 'revolve', 'library'].includes(saved.kind)) {
       setKind(saved.kind as Kind);
     }
@@ -681,6 +690,39 @@ export default function CadWorkbench() {
       await refreshDocuments();
     } catch (error) {
       reportDocumentError(error, 'Extrusion failed');
+    } finally {
+      setDocumentBusy(false);
+    }
+  };
+
+  /** Wrap the loaded extrusion feature in a plate history (datum + 9 mm through hole). */
+  const drillPlateFeatures = async () => {
+    if (!selectedDocumentId || loadedDocumentId !== selectedDocumentId || !loadedSpec || loadedSpec.kind !== 'extrusion') return;
+    setDocumentBusy(true);
+    setDocumentMessage(null);
+    setDocumentConflict(null);
+    try {
+      const plateSpec = makePlateFromExtrusion(loadedSpec as Record<string, unknown>);
+      const material = getMaterialById(materialId);
+      const response = await fetch(`/api/cad/documents/${selectedDocumentId}`, {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          expected_revision: documentRevision,
+          spec: plateSpec,
+          name: partName.trim() || 'CAD Part',
+          material_id: materialId,
+          density_kg_m3: material?.density_kg_m3,
+        }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw parseCadError(response.status, data, `plate HTTP ${response.status}`);
+      applyDocumentToEditor(data);
+      await build(data.spec, { id: data.id, revision: data.revision }, data.density_kg_m3 ?? getMaterialById(data.material_id || DEFAULT_MATERIAL)?.density_kg_m3);
+      setDocumentMessage(`Plate features attached · revision ${data.revision} · bore Ø9 mm on the center datum (history saved with stable extrusion id)`);
+      await refreshDocuments();
+    } catch (error) {
+      reportDocumentError(error, 'Plate feature creation failed');
     } finally {
       setDocumentBusy(false);
     }
@@ -1695,7 +1737,7 @@ export default function CadWorkbench() {
         </div>
 
         <div className="mb-2 rounded border border-white/10 bg-black/20 p-2">
-          <div className={label}>Parametric document · schema v2 · revision-aware</div>
+          <div className={label}>Parametric document · schema v3 · revision-aware</div>
           <select
             className={`${field} mt-1`}
             aria-label="Saved CAD documents"
@@ -1799,10 +1841,27 @@ export default function CadWorkbench() {
             <button className="text-xs text-amber-200" onClick={() => void recomputeExtrusion(!extrusionSuppressed)}>
               {extrusionSuppressed ? 'UNSUPPRESS' : 'SUPPRESS'}
             </button>
+            {loadedSpec?.kind === 'extrusion' && (
+              <button
+                className="mt-1 w-full rounded border border-cyan-400/40 bg-cyan-950/40 px-2 py-1 text-[11px] text-cyan-100 hover:bg-cyan-900/50 disabled:opacity-40"
+                onClick={() => void drillPlateFeatures()}
+              >
+                DRILL PLATE + CENTER 9 MM HOLE
+              </button>
+            )}
             <p className="text-[10px] text-slate-400">
               Save a sketch first. Errors preserve saved inputs and the last valid solid. Reopen after a revision conflict.
             </p>
           </fieldset>
+          {loadedSpec?.kind === 'plate' && (
+            <PlateFeatures
+              plate={loadedSpec as unknown as Plate}
+              selected={selectedPlateFeature}
+              onSelect={setSelectedPlateFeature}
+              onEdit={(next) => { setLoadedSpec(next as unknown as Record<string, unknown>); setLoadedDocumentId(''); }}
+              disabled={documentBusy}
+            />
+          )}
           {documentMessage && <div className="mt-1 text-[10px] text-cyan-200">{documentMessage}</div>}
         </div>
 
@@ -1812,7 +1871,7 @@ export default function CadWorkbench() {
             disabled={busy}
             className="flex-1 rounded bg-cyan-500/25 px-3 py-1.5 text-[12px] font-semibold text-cyan-100 hover:bg-cyan-500/40 disabled:opacity-40"
           >
-            {busy ? 'BUILDING…' : '⬢ BUILD PART'}
+            {busy ? 'BUILDING…' : loadedSpec?.kind === 'plate' ? 'RECOMPUTE PLATE' : '⬢ BUILD PART'}
           </button>
           <button
             onClick={downloadStep}
@@ -1873,6 +1932,16 @@ export default function CadWorkbench() {
             <div className="text-amber-300">
               {props.geometry_representation === 'exact_brep' ? 'B-Rep measurements' : 'Mesh-derived measurement'} · FEA volume mesh: {props.fea_mesh?.valid_for_fea ? 'available' : 'not generated'}
             </div>
+            {props.bore && (
+              <div className="text-emerald-300">
+                Selected bore · Ø{props.bore.diameter_mm?.toFixed?.(3) ?? props.bore.diameter_mm} mm · center ({(props.bore.center_mm || []).map((v: number) => v.toFixed(1)).join(', ')}) mm · <span className="font-mono">{props.bore.face_ref}</span>
+              </div>
+            )}
+            {props.feature_report?.needs_repair && (
+              <div className="text-amber-300">
+                Feature needs repair — the bore references a deleted datum. Products refuse to build until it is restored.
+              </div>
+            )}
             {props.principal_inertia_kg_mm2 && (
               <div className="text-slate-400">
                 I<sub>1..3</sub>: <span className="font-mono">{(props.principal_inertia_kg_mm2 as number[]).map(v => v.toExponential(2)).join(' / ')}</span>
