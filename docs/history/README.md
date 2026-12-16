@@ -41,3 +41,5 @@ All ten root module directories were last changed July 17, 2026. They are indepe
 Use the original commit to recover a specific file, not to revert the whole project. See [repository hygiene](../development/REPOSITORY_HYGIENE.md).
 
 See [historical root deliverables](legacy-root-docs/README.md) for four archived UI/AI delivery notes.
+
+[Imported legacy code bundles](imported_code/README.md) · [Historical layout migration inventory](../development/REPOSITORY_LAYOUT_CANDIDATE.md).

@@ -1,9 +1,9 @@
-# SZM Forge: Complete Project Status
+# Historical project status snapshot (phase-era report)
 
-**Version:** 0.3.0 (Phase 4 Complete)
-**Status:** ✅ **ALL PHASES COMPLETE**
-**Build:** `./build-full/SZM_Forge` (1.7 MB)
-**Tests:** 55/55 passing ✅
+> **Not current release or capability evidence.** This preserved report contains historical version `0.3.0`/phase claims, hard-coded build paths, and test/performance figures that have not been revalidated against the current checkout. The report itself also marks Phase 3 pending while using “all phases complete” elsewhere. Use the [current project status](CURRENT_STATUS.md), [current roadmap](../../agent_plans/roadmap_2026-12-07/plan.md), and exact CI/test evidence instead. The content below is retained for historical context, not silently deleted.
+
+**Historical version label:** 0.3.0 (phase-era snapshot)
+**Historical claims below:** not verified for the current repository state.
 
 ---
 
