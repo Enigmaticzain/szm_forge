@@ -20,6 +20,12 @@ Physics-driven engineering platform for CAD, assemblies, simulation, engineering
 | Review engineering limitations | [Integration report](docs/reports/INTEGRATED_BASELINE_REPORT.md), [physics evidence](docs/validation/plan04/BENCHMARK_REPORT.md) |
 | Check CI | [GitHub Actions](https://github.com/Enigmaticzain/szm_forge/actions) |
 
+## Fast navigation for people and agents
+
+- Get only the current task's allowed paths, owner, dependencies and product SHA: `python3 -B scripts/plan.py --context N.XXX`. Then run `--prompt N.XXX` for the full brief and validation instructions. Use the scope, not the entire repository, as the initial search boundary.
+- Start with the [short module map](docs/development/REPOSITORY_MAP.md) and inspect the nearest implementation and tests. Do not read the full vendor, historical or generated trees for routine tasks.
+- Optional resources: [website](webui/website/README.md), [compute notebook](training/notebooks/agent_compute_smoke.ipynb), [container configuration](config/docker/).
+
 ## Development quick start
 
 Use current `origin/main` for plan commands. For engineering work, use the exact product SHA issued by the plan in an isolated checkout. Start with read-only diagnostics (Python 3, Git):

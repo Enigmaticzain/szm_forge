@@ -2,6 +2,8 @@
 
 ## Start in this order
 
+**Minimize discovery context:** run `python3 -B scripts/plan.py --context N.XXX` for a compact, machine-readable task scope and product SHA, then `--prompt N.XXX` for the complete brief. Read only this brief, this agreement, the relevant contracts, the targeted source and its tests. Expand search only for a demonstrated dependency. Do not recursively dump `codes/`, `external/`, `archive/`, build output, model weights or all historical reports into agent context. A stale graph is not authoritative. Never trade required verification for token savings.
+
 1. Use the [single execution plan](agent_plans/README.md) on the current default branch. Fetch origin/main and run `python3 -B scripts/plan.py --prompt N.XXX` from a clean control checkout. Decline other ID formats, stale snapshots and later sets. Use the issued product SHA in a separate worktree. Never restore superseded plan files from a feature branch.
 2. Run `python3 scripts/forge_dev.py doctor` (or equivalent read-only Git checks). Record HEAD, branch, dirty paths and worktrees. Fetch origin/main when authorized; use the current approved commit. Do not reset or clean an existing worktree.
 3. Scope one task to one isolated branch/worktree. Declare expected write paths, dependencies, relevant contracts and acceptance tests. Coordinate shared-file changes with the owner listed in the execution plan.

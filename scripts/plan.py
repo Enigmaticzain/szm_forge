@@ -222,6 +222,23 @@ def available(jobs, record):
     return [k for k, job in jobs.items() if job.group == active and k not in record["accepted"]]
 
 
+def context_packet(key, jobs, record):
+    """Compact routing data from the same validated plan, never a second planner."""
+    active, product = current(jobs, record)
+    require(key in jobs, "Choose a dotted ID listed in the single plan, for example 1.001")
+    require(jobs[key].group == active, f"{key} locked. Only set {active} can run.")
+    require(key not in record["accepted"], f"{key} is already accepted")
+    job = jobs[key]
+    return {
+        "task": key, "set": active, "title": job.title, "owner": job.owner,
+        "product_sha": product, "brief": "agent_plans/" + job.path,
+        "scope": list(job.scope), "inputs": list(job.inputs),
+        "rules": "AGENTS.md",
+        "next": f"python3 -B scripts/plan.py --prompt {key}",
+        "note": "Routing only. Read the full issued brief before editing. Use the exact product in an isolated worktree; no later-set dispatch."
+    }
+
+
 def prompt(key, jobs, record):
     active, product = current(jobs, record)
     require(key in jobs, "Choose a dotted ID listed in the single plan, for example 1.001")
@@ -314,6 +331,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--prompt", metavar="N.XXX")
+    mode.add_argument("--context", metavar="N.XXX", help="Print only the validated current task routing packet as JSON")
     mode.add_argument("--all", action="store_true", help="Print only remaining prompts in the open set")
     mode.add_argument("--check", action="store_true", help="Validate data and the published index")
     mode.add_argument("--index", action="store_true", help="Refresh the GitHub index after a plan edit")
@@ -340,6 +358,14 @@ def main():
         return
     active, base = current(jobs, record)
     keys = available(jobs, record)
+    if args.context is not None:
+        packet = context_packet(args.context, jobs, record)
+        verify_checkout()
+        if active > 1:
+            require(git_ok("cat-file", "-e", base + "^{commit}"),
+                    f"Fetch the approved product with git fetch origin {base}, then retry")
+        print(json.dumps(packet, indent=2, ensure_ascii=False))
+        return
     if args.prompt is not None or args.all:
         requested = keys if args.all else [args.prompt]
         require(requested, "No open jobs. Check set review or final signoff.")

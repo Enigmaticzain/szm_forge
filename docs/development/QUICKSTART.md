@@ -8,7 +8,7 @@ git fetch origin
 python3 -B scripts/plan.py
 ```
 
-Choose one unclaimed job from the [single plan](../../agent_plans/README.md). Run `python3 -B scripts/plan.py --prompt N.XXX` with that ID. Create a new worktree at the product SHA in the brief. Keep existing worktrees intact.
+Choose one unclaimed job from the [single plan](../../agent_plans/README.md). Run `python3 -B scripts/plan.py --prompt N.XXX` with that ID. For a compact JSON routing packet first run `python3 -B scripts/plan.py --context N.XXX`. Read only the issued brief, the relevant contracts and scoped code/tests. Create a new worktree at the product SHA in the brief. Keep existing worktrees intact.
 
 ## 2. Choose the smallest validation profile
 

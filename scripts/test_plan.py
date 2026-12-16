@@ -30,6 +30,18 @@ class PlanTests(unittest.TestCase):
                 if not link.startswith("https://") and not link.startswith("http://"):
                     self.assertTrue((plan.PLAN / job.path).parent.joinpath(link).exists(), (key, link))
 
+    def test_context_packet_uses_authoritative_scope(self):
+        p = plan.context_packet("1.001", self.jobs, self.record)
+        self.assertEqual(p["scope"], list(self.jobs["1.001"].scope))
+        self.assertEqual(p["product_sha"], plan.PRODUCT)
+        self.assertEqual(p["brief"], "agent_plans/" + self.jobs["1.001"].path)
+        self.assertNotIn("text", p)
+        with self.assertRaises(ValueError):
+            plan.context_packet("2.001", self.jobs, self.record)
+        accepted = dict(self.record, accepted={"1.001": self.receipt})
+        with self.assertRaises(ValueError):
+            plan.context_packet("1.001", self.jobs, accepted)
+
     def test_malformed_obsolete_and_future_ids(self):
         for key in ("P01", "001", "00B", "1", "1.1", "1.01", "1.000", "1.025", "01.001", "2.001", "67.001"):
             with self.subTest(key=key), self.assertRaises(ValueError):

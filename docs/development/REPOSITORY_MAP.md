@@ -21,6 +21,18 @@ Use [the single plan](../../agent_plans/README.md) on main for assignments. Its 
 
 These are entry points, not proof of a single canonical project authority across all shells. Verify imports, call sites and runtime before changing contracts.
 
+## Fast task discovery
+
+`python3 -B scripts/plan.py --context N.XXX` emits the open assignment's exact approved product SHA, scope, dependencies and brief path as JSON; it does not print every job or authorize later sets. Run `--prompt N.XXX` for the actual implementation requirements. Search within the listed scope first (for example `git grep -n -F 'symbol' -- 'new ui/src/offline'` in the issued product worktree). Follow imports/call sites only as needed; do not scan the entire repository by default.
+
+## Supporting surfaces (not core desktop)
+
+| Directory | Responsibility |
+|---|---|
+| `webui/website/` | Standalone website; independent package and lockfile, not the engineering dashboard |
+| `training/notebooks/` | Compute smoke notebook, not product runtime |
+| `config/docker/` | Optional infrastructure stack, not an instruction to start services |
+
 ## Keep reference code separate from active source mentally
 
 - **agent_plans/README.md** holds the only execution order. Read technical constraints in **docs/engineering/**.
