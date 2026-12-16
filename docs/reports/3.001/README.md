@@ -2,7 +2,7 @@
 
 **Status:** engineering candidate for the release owner. This is evidence, not an acceptance decision. The acceptance record is untouched. Authored by the coding agent in this session; an independent reviewer (different from the author) is required before integration, and the release owner decides on merge.
 
-**Branch:** `arena/d8e1208b-szm-forge` (issued base) · **PR:** draft, stacked on `arena/43769201-szm-forge` (#49 head `999b7a9db195b078de492828cf5419fbb72f895f`) · **Report commit:** discoverable with `git log -1 --format=%H -- docs/reports/3.001/README.md`.
+**Branch:** `arena/d8e1208b-szm-forge` (issued base) · **PR:** [#73](https://github.com/Enigmaticzain/szm_forge/pull/73) (draft, stacked on `arena/43769201-szm-forge` (#49 head `999b7a9db195b078de492828cf5419fbb72f895f`)) · **Report commit:** discoverable with `git log -1 --format=%H -- docs/reports/3.001/README.md`.
 
 ## Base, source and reuse
 
