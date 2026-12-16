@@ -413,7 +413,7 @@ export function isResultCurrent(
     && current.frame === result.key.frame;
 }
 
-/** Millimetres per metre for the supported units (SI conversion helper). */
+/** Metres per authored unit for the supported units (SI conversion helper). */
 export function lengthUnitToMetres(unit: LengthUnit): number {
   return unit === 'mm' ? 0.001 : 1;
 }
@@ -610,6 +610,7 @@ export function reconcileContractWithBodyShapes(
       changed = true;
       occurrences.push({
         ...occurrence,
+        revision: occurrence.revision + 1,
         placement: { frame: contract.worldFrame, unit: definition.unit, translation },
       });
     } else {

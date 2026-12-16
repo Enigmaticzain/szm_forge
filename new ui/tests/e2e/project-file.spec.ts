@@ -92,7 +92,8 @@ test('creates a part, shares it with assembly, and reopens its project in a fres
   await page.getByRole('button', { name: 'Redo', exact: true }).click();
   await expect(createdPart).toBeVisible();
   await page.getByRole('button', { name: 'FULL BODY & MATERIALS' }).click();
-  await page.getByText('Box 1', { exact: true }).click();
+  await expect(page.getByTestId('scene-measurements').getByText('Box 1', { exact: true })).toBeVisible();
+  await page.getByRole('region', { name: 'Material BOM' }).getByText('Box 1', { exact: true }).click();
   await page.getByText('Al 7075-T6', { exact: true }).click();
   await expect(page.getByText('Al 7075-T6', { exact: true })).toHaveCount(2);
 

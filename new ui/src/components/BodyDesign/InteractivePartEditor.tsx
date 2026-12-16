@@ -28,11 +28,18 @@ const disposeObjectTree = (obj: THREE.Object3D) => {
   obj.children.forEach(disposeObjectTree);
 };
 
-/** Apply a mesh's inverse world matrix so a display-frame result becomes local. */
-const displayToLocal = (geo: THREE.BufferGeometry, mesh: THREE.Mesh): THREE.BufferGeometry => {
-  const inverseMatrix = new THREE.Matrix4().copy(mesh.matrixWorld).invert();
-  geo.applyMatrix4(inverseMatrix);
-  return geo;
+/**
+ * Arm both CSG operands with actual world transforms; the evaluator returns
+ * target-local geometry, so applying the target inverse again shifts the cut.
+ * Based on the independently replayed Set 1.009 proposal.
+ */
+const armBrush = (mesh: THREE.Mesh): Brush => {
+  const brush = new Brush(mesh.geometry, mesh.material as THREE.Material);
+  brush.matrixAutoUpdate = false;
+  brush.matrix.copy(mesh.matrixWorld);
+  brush.matrixWorld.copy(mesh.matrixWorld);
+  brush.matrixWorldNeedsUpdate = false;
+  return brush;
 };
 
 const getGeometrySize = (geo: THREE.BufferGeometry): GeometrySize => {
@@ -994,20 +1001,17 @@ export const InteractivePartEditor: React.FC<Props> = ({
       targetMesh.updateMatrixWorld();
       toolMesh.updateMatrixWorld();
 
-      const brush1 = new Brush(targetMesh.geometry, targetMesh.material as THREE.Material);
-      brush1.matrix.copy(targetMesh.matrixWorld);
+      const brush1 = armBrush(targetMesh);
       
-      const brush2 = new Brush(toolMesh.geometry, toolMesh.material as THREE.Material);
-      brush2.matrix.copy(toolMesh.matrixWorld);
+      const brush2 = armBrush(toolMesh);
 
       const op = booleanOperationRef.current;
       const csgOp = op === 'union' ? ADDITION : op === 'intersect' ? INTERSECTION : SUBTRACTION;
 
       const evaluator = new Evaluator();
       const result = evaluator.evaluate(brush1, brush2, csgOp);
-      const finalGeo = displayToLocal(result.geometry.clone(), targetMesh);
-      // Storage keeps authored numbers: undo the display scale of the target.
-      return toAuthoredGeometry(finalGeo, targetObj);
+      // Result is already target-local; only undo the display-unit scale.
+      return toAuthoredGeometry(result.geometry.clone(), targetObj);
     };
     
     (window as any)._performSnip = (targetId: string, point: {x:number, y:number, z:number}, axis: 'x'|'y'|'z') => {
@@ -1016,8 +1020,7 @@ export const InteractivePartEditor: React.FC<Props> = ({
       if (!targetMesh || !targetObj) return null;
 
       targetMesh.updateMatrixWorld();
-      const brush1 = new Brush(targetMesh.geometry, targetMesh.material as THREE.Material);
-      brush1.matrix.copy(targetMesh.matrixWorld);
+      const brush1 = armBrush(targetMesh);
 
       // Create a slicing box large in the display frame (metres), not raw units
       const boxGeo = new THREE.BoxGeometry(10, 10, 10);
@@ -1031,13 +1034,12 @@ export const InteractivePartEditor: React.FC<Props> = ({
       
       boxMesh.updateMatrixWorld();
       
-      const brush2 = new Brush(boxMesh.geometry, boxMesh.material as THREE.Material);
-      brush2.matrix.copy(boxMesh.matrixWorld);
+      const brush2 = armBrush(boxMesh);
 
       const evaluator = new Evaluator();
       const result = evaluator.evaluate(brush1, brush2, SUBTRACTION);
-      const finalGeo = displayToLocal(result.geometry.clone(), targetMesh);
-      return toAuthoredGeometry(finalGeo, targetObj);
+      // Result is already target-local; only undo the display-unit scale.
+      return toAuthoredGeometry(result.geometry.clone(), targetObj);
     };
 
     /**
