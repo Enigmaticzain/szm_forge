@@ -30,3 +30,5 @@ These are entry points, not proof of a single canonical project authority across
 - **new ui/dist/** and other built assets: currently involved in desktop packaging; do not remove until the build/launch contract is independently verified.
 
 The retired module_* prototypes are accessible through [historical references](../history/README.md). See [repository cleanup inventory](REPOSITORY_HYGIENE.md). Do not rename active paths in bulk while other agents are using them.
+
+For branch lifecycle, the 2026-12-16 audit and integration order, see [repository consolidation](REPOSITORY_CONSOLIDATION.md).
