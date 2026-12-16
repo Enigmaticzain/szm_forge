@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { SceneObject, createBendedGeometry } from './InteractivePartEditor';
+import { buildDisplayGeometry, fromDisplayVec, resolveLengthUnit, toDisplayVec } from '../../offline/viewportUnits';
 import { Joint } from './BodyDesignLayout';
 import { ViewportGuard } from '../viewport/ViewportGuard';
 
@@ -67,8 +68,9 @@ export const InteractiveAssemblyEditor: React.FC<Props> = ({
     scene.background = null;
     sceneRef.current = scene;
 
-    const camera = new THREE.PerspectiveCamera(50, el.clientWidth / Math.max(el.clientHeight, 1), 0.1, 1000);
-    camera.position.set(300, 200, 300);
+    // Display frame is metres (same boundary as the part editor).
+    const camera = new THREE.PerspectiveCamera(50, el.clientWidth / Math.max(el.clientHeight, 1), 0.001, 100);
+    camera.position.set(0.5, 0.35, 0.5);
     cameraRef.current = camera;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -100,11 +102,10 @@ export const InteractiveAssemblyEditor: React.FC<Props> = ({
     });
     transformControl.addEventListener('change', () => {
       if (proposedJointMeshRef.current) {
-        onProposedPositionChange({
-          x: proposedJointMeshRef.current.position.x,
-          y: proposedJointMeshRef.current.position.y,
-          z: proposedJointMeshRef.current.position.z,
-        });
+        // Gizmo works in display metres; the joint record is authored in mm.
+        const p = proposedJointMeshRef.current.position;
+        const mm = fromDisplayVec({ x: p.x, y: p.y, z: p.z }, 'mm');
+        onProposedPositionChange({ x: mm.x, y: mm.y, z: mm.z });
       }
     });
     scene.add(transformControl.getHelper());
@@ -164,8 +165,11 @@ export const InteractiveAssemblyEditor: React.FC<Props> = ({
             const partB = partsRef.current.find(p => p.id === joint.partBId);
             
             if (meshB && partB) {
-              const initialPos = new THREE.Vector3(partB.position.x, partB.position.y, partB.position.z);
-              const jointPos = new THREE.Vector3(joint.position.x, joint.position.y, joint.position.z);
+              const partPos = toDisplayVec(partB.position, resolveLengthUnit(partB).unit);
+              const initialPos = new THREE.Vector3(partPos.x, partPos.y, partPos.z);
+              // Joints are authored in millimetres.
+              const jointMm = toDisplayVec(joint.position, 'mm');
+              const jointPos = new THREE.Vector3(jointMm.x, jointMm.y, jointMm.z);
               const offset = initialPos.clone().sub(jointPos);
               
               if (joint.type === 'motor') {
@@ -187,7 +191,8 @@ export const InteractiveAssemblyEditor: React.FC<Props> = ({
             const meshB = meshMapRef.current.get(joint.partBId);
             const partB = partsRef.current.find(p => p.id === joint.partBId);
             if (meshB && partB) {
-                meshB.position.set(partB.position.x, partB.position.y, partB.position.z);
+                const rest = toDisplayVec(partB.position, resolveLengthUnit(partB).unit);
+                meshB.position.set(rest.x, rest.y, rest.z);
                 meshB.rotation.set(0, 0, 0);
             }
           }
@@ -279,7 +284,7 @@ export const InteractiveAssemblyEditor: React.FC<Props> = ({
           }
         }
 
-        const geometry = createBendedGeometry(obj);
+        const geometry = buildDisplayGeometry(obj, createBendedGeometry);
 
         const material = new THREE.MeshStandardMaterial({ 
           color: 0x4a4a5e, 
@@ -307,24 +312,11 @@ export const InteractiveAssemblyEditor: React.FC<Props> = ({
         mesh = existing;
       }
 
-      mesh.position.set(obj.position.x, obj.position.y, obj.position.z);
-      
-      let targetScaleX = 1;
-      let targetScaleY = 1;
-      let targetScaleZ = 1;
-
-      // Only scale if the geometry wasn't pre-scaled by createBendedGeometry
-      if (!mesh.geometry.userData.isPreScaled && !obj.customGeometry) {
-        targetScaleX = obj.size.x;
-        targetScaleY = obj.size.y;
-        targetScaleZ = obj.size.z;
-
-        if (obj.type === 'cylinder') {
-          targetScaleX = obj.size.x / 2;
-          targetScaleZ = obj.size.z / 2;
-        }
-      }
-      mesh.scale.set(targetScaleX, targetScaleY, targetScaleZ);
+      // Placement converts through the shared boundary; unit scale is baked
+      // into the geometry so the mesh always renders at scale 1.
+      const displayPos = toDisplayVec(obj.position, resolveLengthUnit(obj).unit);
+      mesh.position.set(displayPos.x, displayPos.y, displayPos.z);
+      mesh.scale.set(1, 1, 1);
       
       // Highlight selected objects
       if (mesh.material instanceof THREE.MeshStandardMaterial) {
@@ -371,10 +363,13 @@ export const InteractiveAssemblyEditor: React.FC<Props> = ({
       else if (joint.type === 'motor') color = 0xff3300;
       else if (joint.type === 'hinge') color = 0x00ff00;
 
-      const sphereGeo = new THREE.SphereGeometry(joint.size, 16, 16);
+      // Joints are authored in millimetres; draw them in the display frame.
+      const jointSize = toDisplayVec({ x: joint.size, y: joint.size, z: joint.size }, 'mm').x;
+      const jointPos = toDisplayVec(joint.position, 'mm');
+      const sphereGeo = new THREE.SphereGeometry(jointSize, 16, 16);
       const sphereMat = new THREE.MeshStandardMaterial({ color, metalness: 0.8, roughness: 0.2 });
       const sphere = new THREE.Mesh(sphereGeo, sphereMat);
-      sphere.position.set(joint.position.x, joint.position.y, joint.position.z);
+      sphere.position.set(jointPos.x, jointPos.y, jointPos.z);
       group.add(sphere);
     });
 
@@ -406,7 +401,7 @@ export const InteractiveAssemblyEditor: React.FC<Props> = ({
         
         // Add a sphere in the middle to represent the PROPOSED joint
         const midPoint = new THREE.Vector3().addVectors(posA, posB).multiplyScalar(0.5);
-        const sphereGeo = new THREE.SphereGeometry(proposedJointSize, 16, 16);
+        const sphereGeo = new THREE.SphereGeometry(toDisplayVec({ x: proposedJointSize, y: proposedJointSize, z: proposedJointSize }, 'mm').x, 16, 16);
         const sphereMat = new THREE.MeshStandardMaterial({ color, metalness: 0.8, roughness: 0.2 });
         const sphere = new THREE.Mesh(sphereGeo, sphereMat);
         sphere.position.copy(midPoint);
@@ -418,12 +413,9 @@ export const InteractiveAssemblyEditor: React.FC<Props> = ({
           transformControlRef.current.attach(sphere);
         }
 
-        // Set initial proposed position if not already dragging
-        onProposedPositionChange({
-          x: midPoint.x,
-          y: midPoint.y,
-          z: midPoint.z,
-        });
+        // Set initial proposed position (display metres -> authored millimetres)
+        const midMm = fromDisplayVec({ x: midPoint.x, y: midPoint.y, z: midPoint.z }, 'mm');
+        onProposedPositionChange({ x: midMm.x, y: midMm.y, z: midMm.z });
       }
     } else {
       onProposedPositionChange(null);

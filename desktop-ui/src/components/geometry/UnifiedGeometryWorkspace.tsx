@@ -10,6 +10,7 @@ import { TextToCADPanel } from '../TextToCADPanel';
 import { SketchEditor } from './SketchEditor';
 import { GeometryModeErrorBoundary } from './GeometryModeErrorBoundary';
 import { useProject } from '../../store/ProjectContext';
+import { buildDisplayScene, measureDisplayExtentsMm } from '../../offline/viewportUnits';
 
 type GeometryMode =
   | 'sketch'    // AutoCAD-like 2D parametric
@@ -185,6 +186,40 @@ export const UnifiedGeometryWorkspace: React.FC<UnifiedGeometryWorkspaceProps> =
               </div>
             ))}
           </div>
+        </div>
+      )}
+
+      {/* Scene measurement readout — the extents every viewport renders and
+          the USD export writes, in millimetres (assignment 007). */}
+      {mode === 'mesh' && bodyParts.length > 0 && (
+        <div
+          data-testid="scene-measurements"
+          className="border-b border-forge-border/40 bg-forge-dark/40 px-4 py-1 flex items-center gap-4 overflow-x-auto flex-shrink-0"
+        >
+          <span className="text-[7px] font-mono text-forge-text-muted tracking-wider flex-shrink-0">
+            MEASURED EXTENTS
+          </span>
+          {buildDisplayScene(bodyParts).parts.map(part => {
+            const mm = measureDisplayExtentsMm(part);
+            return (
+              <span
+                key={part.id}
+                data-part-id={part.id}
+                data-unit={part.unit}
+                data-unit-known={String(part.unitKnown)}
+                data-width-mm={mm.x.toFixed(3)}
+                className="text-[7px] font-mono text-forge-text-muted whitespace-nowrap"
+              >
+                <span className="text-forge-text">{part.name}</span>
+                {' · '}
+                {mm.x.toFixed(1)} × {mm.y.toFixed(1)} × {mm.z.toFixed(1)} mm
+                {' · '}
+                <span className={part.unitKnown ? 'text-forge-green' : 'text-forge-yellow'}>
+                  {part.unitKnown ? part.unit : 'unit not recorded'}
+                </span>
+              </span>
+            );
+          })}
         </div>
       )}
 

@@ -64,6 +64,8 @@ namespace SZM::Geometry {
 
         // Output
         SketchProfile GenerateProfile() const;
+        // Native preview in metres. Returns an invalid profile for any unused edge.
+        SketchProfile GenerateExtrusionProfile() const;
 
         // Accessors
         SketchEntity* GetEntity(uint32_t id);

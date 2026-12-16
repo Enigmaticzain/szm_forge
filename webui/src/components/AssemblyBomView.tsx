@@ -29,6 +29,7 @@ interface BomRow {
 interface Bom {
   assembly: { id: string; name: string; bounds?: string };
   unit_convention: string;
+  kernel_service: string;
   rows: BomRow[];
   totals: {
     line_items: number;

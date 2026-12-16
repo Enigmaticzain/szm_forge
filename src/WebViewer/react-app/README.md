@@ -2,7 +2,7 @@
 
 This React app was the **legacy** web dashboard. It has been archived to:
 
-`archive/legacy-ui/react-app_webviewer_legacy/`
+`old_versions/react-app_webviewer_legacy/`
 
 The active UI is **`desktop-ui/`** at the repository root:
 

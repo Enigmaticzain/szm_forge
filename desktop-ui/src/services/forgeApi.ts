@@ -20,16 +20,20 @@ import {
 } from '../offline';
 import type { TextToCadResult } from '../offline/geometry';
 
-/** Network backend only when explicitly enabled */
-const NETWORK_ENABLED = import.meta.env.VITE_ENABLE_BACKEND === 'true';
+/** The packaged workshop is mounted by the Node backend and uses same-origin APIs. */
+const PACKAGED_WORKSHOP_MODE = typeof window !== 'undefined'
+  && window.location.pathname.startsWith('/workshop3d/');
 
-/** In dev with network enabled, Vite proxies /api → :8000 */
-const API_BASE = (
-  (import.meta.env.VITE_FORGE_API_URL as string | undefined)?.replace(/\/$/, '') ??
-  (import.meta.env.DEV && NETWORK_ENABLED ? '' : '')
-);
+/** Network backend is opt-in for development/desktop; packaged /workshop3d uses Node. */
+const NETWORK_ENABLED = import.meta.env.VITE_ENABLE_BACKEND === 'true' || PACKAGED_WORKSHOP_MODE;
 
-const CAN_USE_BACKEND = NETWORK_ENABLED && (Boolean(API_BASE) || import.meta.env.DEV);
+/** Vite dev and packaged /workshop3d proxy relative /api paths; hosted deployments may set an origin. */
+const API_BASE = (import.meta.env.VITE_FORGE_API_URL as string | undefined)?.replace(/\/$/, '') ?? '';
+const CAN_USE_BACKEND = NETWORK_ENABLED && (Boolean(API_BASE) || import.meta.env.DEV || PACKAGED_WORKSHOP_MODE);
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
 
 function requireBackend(feature: string): void {
   if (!CAN_USE_BACKEND) {
@@ -40,11 +44,18 @@ function requireBackend(feature: string): void {
 async function handleResponse<T = any>(res: Response): Promise<T> {
   if (!res.ok) {
     const errorData = await res.json().catch(() => ({}));
-    if (errorData.detail) {
-      // Pydantic validation error parsing
+    if (errorData.detail !== undefined) {
+      // Preserve both Pydantic validation arrays and structured capability/error envelopes.
       const msgs = Array.isArray(errorData.detail)
-        ? errorData.detail.map((e: any) => `${Array.isArray(e.loc) ? e.loc.join('.') : e.loc}: ${e.msg}`).join(', ')
-        : errorData.detail;
+        ? errorData.detail.map((e: unknown) => {
+          if (!e || typeof e !== 'object') return String(e);
+          const issue = e as { loc?: unknown; msg?: unknown };
+          const location = Array.isArray(issue.loc) ? issue.loc.join('.') : issue.loc;
+          return `${location ?? 'request'}: ${String(issue.msg ?? 'invalid value')}`;
+        }).join(', ')
+        : typeof errorData.detail === 'string'
+          ? errorData.detail
+          : JSON.stringify(errorData.detail);
       throw new Error(`API Error (${res.status}): ${msgs}`);
     }
     throw new Error(`HTTP Error ${res.status}: ${res.statusText}`);
@@ -154,7 +165,8 @@ export async function checkRemoteBackendHealth(timeoutMs = 2500): Promise<Remote
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetch(`${API_BASE}/api/status`, {
+    const healthPath = PACKAGED_WORKSHOP_MODE ? '/api/system/health' : '/api/status';
+    const res = await fetch(`${API_BASE}${healthPath}`, {
       signal: controller.signal,
       headers: { Accept: 'application/json' },
     });
@@ -166,12 +178,27 @@ export async function checkRemoteBackendHealth(timeoutMs = 2500): Promise<Remote
         detail: `Backend answered HTTP ${res.status}${res.statusText ? ` ${res.statusText}` : ''}`,
       };
     }
-    const data = (await res.json().catch(() => null)) as ForgeStatus | null;
+    const payload: unknown = await res.json().catch(() => null);
+    if (!isRecord(payload)) {
+      return { enabled: true, reachable: false, statusCode: res.status, detail: 'Backend returned invalid JSON' };
+    }
+    if (PACKAGED_WORKSHOP_MODE) {
+      const backend = isRecord(payload.backend) ? payload.backend : {};
+      const ai = isRecord(payload.ai) ? payload.ai : {};
+      const cad = isRecord(payload.cad) ? payload.cad : {};
+      return {
+        enabled: true,
+        reachable: backend.status === 'online',
+        statusCode: res.status,
+        detail: `Node ${String(backend.status ?? 'unknown')} · AI ${String(ai.status ?? 'unknown')} · CAD ${String(cad.status ?? 'unknown')}`,
+      };
+    }
+    const engine = typeof payload.engine === 'string' ? payload.engine : null;
     return {
       enabled: true,
-      reachable: true,
+      reachable: payload.status === 'running',
       statusCode: res.status,
-      detail: data?.engine ? `Responding — ${data.engine}` : 'Responding',
+      detail: engine ? `Responding — ${engine}` : 'Responding',
     };
   } catch (e) {
     const timedOut = e instanceof DOMException && e.name === 'AbortError';
@@ -184,6 +211,88 @@ export async function checkRemoteBackendHealth(timeoutMs = 2500): Promise<Remote
   } finally {
     clearTimeout(timer);
   }
+}
+
+export interface CadKernelCapabilities {
+  available: boolean;
+  detail: string;
+  kernel?: string;
+  representation?: string;
+  stepCapable?: boolean;
+  exactBrepAvailable?: boolean;
+  stepRoundTripQualified?: boolean;
+  cadqueryVersion?: string | null;
+  ocpPackageVersion?: string | null;
+  importError?: string | null;
+  meshFallbackAvailable?: boolean;
+}
+
+function cadServiceBase(): string {
+  if (PACKAGED_WORKSHOP_MODE) return API_BASE;
+  const explicit = (import.meta.env.VITE_CAD_SERVICE_URL as string | undefined)?.replace(/\/$/, '');
+  if (explicit) return explicit;
+  // Default local development: the CAD service binds loopback on port 8010.
+  return 'http://127.0.0.1:8010';
+}
+
+export async function checkCadKernelCapabilities(timeoutMs = 2500): Promise<CadKernelCapabilities> {
+  const base = cadServiceBase();
+  const candidates = PACKAGED_WORKSHOP_MODE
+    ? [`${base}/api/cad/capabilities`, `${base}/api/cad/health`]
+    : [`${base}/cad/capabilities`, `${base}/cad/health`];
+  // Also try Node-proxied paths when the client has an explicit service origin.
+  if (API_BASE && !PACKAGED_WORKSHOP_MODE) {
+    candidates.push(`${API_BASE}/cad/capabilities`, `${API_BASE}/api/cad/capabilities`);
+  }
+  let lastDetail = 'CAD kernel service not reachable';
+  for (const url of candidates) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, { signal: controller.signal, headers: { Accept: 'application/json' } });
+      if (!res.ok) {
+        lastDetail = `CAD kernel answered HTTP ${res.status}`;
+        continue;
+      }
+      const data = (await res.json().catch(() => null)) as any;
+      if (!data) {
+        lastDetail = 'CAD kernel returned invalid JSON';
+        continue;
+      }
+      const caps = data.capabilities ?? {};
+      const exact = data.exact_kernel ?? {};
+      const identity = data.kernel_identity ?? {};
+      const probes = data.probes ?? {};
+      const exactBrepAvailable = Boolean(caps.exact_brep ?? identity.exact_brep_available);
+      const stepRoundTripQualified = Boolean(caps.step_round_trip ?? identity.step_round_trip_qualified);
+      const meshFallbackAvailable = Boolean(caps.mesh_fallback ?? probes.mesh_fallback?.ok);
+      const representation = data.representation ?? identity.representation ?? (exactBrepAvailable ? 'exact_brep' : 'triangulated_solid');
+      const kernel = data.selected_backend ?? identity.selected_backend ?? data.kernel;
+      const stepCapable = Boolean(caps.step_export ?? data.step_capable ?? identity.step_capable);
+      const detail = exactBrepAvailable
+        ? `Exact B-Rep ready (${representation})`
+        : (exact.import_error ? `Exact kernel unavailable: ${exact.import_error}` : 'Exact kernel unavailable; mesh fallback only');
+      return {
+        available: true,
+        detail,
+        kernel,
+        representation,
+        stepCapable,
+        exactBrepAvailable,
+        stepRoundTripQualified,
+        cadqueryVersion: exact.cadquery_version ?? identity.cadquery_version ?? null,
+        ocpPackageVersion: exact.ocp_package_version ?? identity.ocp_package_version ?? null,
+        importError: exact.import_error ?? identity.import_error ?? null,
+        meshFallbackAvailable,
+      };
+    } catch (e) {
+      const timedOut = e instanceof DOMException && e.name === 'AbortError';
+      lastDetail = timedOut ? 'CAD kernel probe timed out' : 'CAD kernel service not reachable';
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return { available: false, detail: lastDetail };
 }
 
 export function isOfflineMode(): boolean {
@@ -261,7 +370,8 @@ export interface MaterialDto {
   poissonsRatio?: number;
   yieldStrength_MPa: number;
   ultimateStrength_MPa?: number;
-  density_kg_m3: number;
+  density_kg_m3: number | null;
+  provenance?: { source: string | null; registerRevision: string; sourceRevision: string | null; temperatureRangeC: null; rights: string };
   thermalExpansion_1_K?: number;
   thermalConductivity_W_mK?: number;
 }
@@ -480,6 +590,8 @@ export interface SketchEntityDto {
 }
 
 export interface SketchDto {
+  /** Sketch coordinates; the desktop editor authors all 2D points in mm. */
+  units?: 'mm' | 'm';
   plane?: { origin: [number, number, number]; normal: [number, number, number] };
   entities: SketchEntityDto[];
   constraints?: Array<Record<string, unknown>>;
@@ -493,33 +605,33 @@ export interface SketchSolveResult extends SketchDto {
 
 export async function solveSketch(sketch: SketchDto): Promise<SketchSolveResult | null> {
   if (CAN_USE_BACKEND) {
-    try {
-      const res = await fetch(`${API_BASE}/api/sketch/solve`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(sketch),
-      });
-      if (res.ok) return res.json();
-    } catch { /* fall through */ }
+    return postBackendJson<SketchSolveResult>('Sketch solving', '/api/sketch/solve', sketch);
   }
   return solveSketchOffline(sketch);
 }
 
+export type SketchDistanceUnit = 'm' | 'mm';
+
 export async function extrudeSketch(
   sketch: SketchDto,
   distance = 0.01,
+  distanceUnit: SketchDistanceUnit = 'm',
 ): Promise<Record<string, unknown> | null> {
-  if (CAN_USE_BACKEND) {
-    try {
-      const res = await fetch(`${API_BASE}/api/sketch/extrude`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sketch, distance }),
-      });
-      if (res.ok) return res.json();
-    } catch { /* fall through */ }
+  if (!Number.isFinite(distance) || distance <= 0) {
+    throw new Error('Sketch extrusion distance must be a finite positive value.');
   }
-  return extrudeSketchOffline(sketch, distance * 1000);
+  if (distanceUnit !== 'm' && distanceUnit !== 'mm') {
+    throw new Error('Sketch extrusion distance unit must be m or mm.');
+  }
+  if (CAN_USE_BACKEND) {
+    return postBackendJson<Record<string, unknown>>(
+      'Sketch extrusion',
+      '/api/sketch/extrude',
+      { sketch, distance, distance_unit: distanceUnit },
+    );
+  }
+  const distanceMm = distanceUnit === 'm' ? distance * 1000 : distance;
+  return extrudeSketchOffline(sketch, distanceMm);
 }
 
 export type CsgOperation = 'union' | 'difference' | 'intersection';

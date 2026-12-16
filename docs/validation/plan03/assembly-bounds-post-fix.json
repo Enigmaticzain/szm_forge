@@ -1,0 +1,417 @@
+{
+  "checks": [
+    {
+      "check": "report HTTP status",
+      "expected": 200,
+      "observed": 200,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "check": "two cubes min",
+      "expected": [
+        -5.0,
+        -5.0,
+        -5.0
+      ],
+      "observed": [
+        -5.0,
+        -5.0,
+        -5.0
+      ],
+      "tolerance_mm": 0.0001,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "check": "two cubes max",
+      "expected": [
+        105.0,
+        5.0,
+        5.0
+      ],
+      "observed": [
+        105.0,
+        5.0,
+        5.0
+      ],
+      "tolerance_mm": 0.0001,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "check": "two cubes width",
+      "expected": [
+        110.0,
+        10.0,
+        10.0
+      ],
+      "observed": [
+        110.0,
+        10.0,
+        10.0
+      ],
+      "tolerance_mm": 0.0001,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "check": "frame label",
+      "expected": "assembly_world",
+      "observed": "assembly_world",
+      "pass": true,
+      "note": ""
+    },
+    {
+      "check": "item B keeps local size",
+      "expected": [
+        10.0,
+        10.0,
+        10.0
+      ],
+      "observed": [
+        10.0,
+        10.0,
+        10.0
+      ],
+      "tolerance_mm": 0.0001,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "check": "independent two-cube envelope",
+      "expected": [
+        110.0,
+        10.0,
+        10.0
+      ],
+      "observed": [
+        110.0,
+        10.0,
+        10.0
+      ],
+      "tolerance_mm": 0.0001,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "check": "reversed report HTTP status",
+      "expected": 200,
+      "observed": 200,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "check": "reversed bounds equal",
+      "expected": {
+        "min_mm": [
+          -5.0,
+          -5.0,
+          -5.0
+        ],
+        "max_mm": [
+          105.0,
+          5.0,
+          5.0
+        ],
+        "size_mm": [
+          110.0,
+          10.0,
+          10.0
+        ],
+        "center_mm": [
+          50.0,
+          0.0,
+          0.0
+        ],
+        "diagonal_mm": 110.9054
+      },
+      "observed": {
+        "min_mm": [
+          -5.0,
+          -5.0,
+          -5.0
+        ],
+        "max_mm": [
+          105.0,
+          5.0,
+          5.0
+        ],
+        "size_mm": [
+          110.0,
+          10.0,
+          10.0
+        ],
+        "center_mm": [
+          50.0,
+          0.0,
+          0.0
+        ],
+        "diagonal_mm": 110.9054
+      },
+      "pass": true,
+      "note": ""
+    },
+    {
+      "check": "rotated report HTTP status",
+      "expected": 200,
+      "observed": 200,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "check": "rotated 90 deg size",
+      "expected": [
+        10.0,
+        20.0,
+        5.0
+      ],
+      "observed": [
+        10.0,
+        20.0,
+        5.0
+      ],
+      "tolerance_mm": 0.0001,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "check": "rotated local size kept",
+      "expected": [
+        20.0,
+        10.0,
+        5.0
+      ],
+      "observed": [
+        20.0,
+        10.0,
+        5.0
+      ],
+      "tolerance_mm": 0.0001,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "check": "rotated volume preserved",
+      "expected": [
+        1000
+      ],
+      "observed": [
+        1000.0
+      ],
+      "tolerance_mm": 0.0001,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "check": "independent rotated envelope",
+      "expected": [
+        10.000000000000002,
+        20.0,
+        5.0
+      ],
+      "observed": [
+        10.0,
+        20.0,
+        5.0
+      ],
+      "tolerance_mm": 0.0001,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "check": "STL export HTTP status",
+      "expected": 200,
+      "observed": 200,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "check": "exported mesh extents match report",
+      "expected": [
+        110.0,
+        10.0,
+        10.0
+      ],
+      "observed": [
+        110.0,
+        10.0,
+        10.0
+      ],
+      "tolerance_mm": 0.001,
+      "pass": true,
+      "note": "binary STL floats are 32-bit"
+    },
+    {
+      "check": "exported mesh min matches report",
+      "expected": [
+        -5.0,
+        -5.0,
+        -5.0
+      ],
+      "observed": [
+        -5.0,
+        -5.0,
+        -5.0
+      ],
+      "tolerance_mm": 0.001,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "check": "exported mesh max matches report",
+      "expected": [
+        105.0,
+        5.0,
+        5.0
+      ],
+      "observed": [
+        105.0,
+        5.0,
+        5.0
+      ],
+      "tolerance_mm": 0.001,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "check": "linear pattern HTTP status",
+      "expected": 200,
+      "observed": 200,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "check": "linear pattern envelope",
+      "expected": [
+        110.0,
+        10.0,
+        10.0
+      ],
+      "observed": [
+        110.0,
+        10.0,
+        10.0
+      ],
+      "tolerance_mm": 0.0001,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "check": "linear pattern occurrence count",
+      "expected": 3,
+      "observed": 3,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "check": "linear pattern last copy min x",
+      "expected": [
+        95.0
+      ],
+      "observed": [
+        95.0
+      ],
+      "tolerance_mm": 0.0001,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "check": "polar pattern HTTP status",
+      "expected": 200,
+      "observed": 200,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "check": "polar pattern envelope",
+      "expected": [
+        104.0,
+        104.0,
+        6.0
+      ],
+      "observed": [
+        104.0,
+        104.0,
+        6.0
+      ],
+      "tolerance_mm": 0.0001,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "check": "bounds route HTTP status",
+      "expected": 200,
+      "observed": 200,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "check": "bounds route matches report",
+      "expected": {
+        "min_mm": [
+          -5.0,
+          -6.8301,
+          -7.5
+        ],
+        "max_mm": [
+          106.8301,
+          6.8301,
+          5.0
+        ],
+        "size_mm": [
+          111.8301,
+          13.6603,
+          12.5
+        ],
+        "center_mm": [
+          50.9151,
+          0.0,
+          -1.25
+        ],
+        "diagonal_mm": 113.3527
+      },
+      "observed": {
+        "min_mm": [
+          -5.0,
+          -6.8301,
+          -7.5
+        ],
+        "max_mm": [
+          106.8301,
+          6.8301,
+          5.0
+        ],
+        "size_mm": [
+          111.8301,
+          13.6603,
+          12.5
+        ],
+        "center_mm": [
+          50.9151,
+          0.0,
+          -1.25
+        ],
+        "diagonal_mm": 113.3527
+      },
+      "pass": true,
+      "note": ""
+    },
+    {
+      "check": "every occurrence inside assembly envelope",
+      "expected": true,
+      "observed": true,
+      "pass": true,
+      "note": ""
+    },
+    {
+      "check": "invalid geometry rejected",
+      "expected": 422,
+      "observed": 422,
+      "pass": true,
+      "note": "{'detail': [{'type': 'greater_than', 'loc': ['body', 'spec', 'items', 0, 'spec', 'BoxSpec', 'length'], 'msg': 'Input sho"
+    }
+  ],
+  "failures": 0,
+  "total": 28
+}

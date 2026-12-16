@@ -62,6 +62,7 @@ build_*/
 # Staging, runtime artifacts & caches
 /.staging_github/
 webui/node_modules/
+webui/.catalog-test/
 src/WebViewer/react-app/node_modules/
 *.log
 forge_pid.txt
@@ -80,3 +81,6 @@ ai_service/data/workshop_sessions.tmp.json
 
 # Historical local CMake build directory
 /build2/
+
+# Assignment demo downloads (regenerate locally)
+artifacts/assignment-007/downloads/

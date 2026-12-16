@@ -13,11 +13,23 @@
 
 import * as THREE from 'three';
 import { isGearboxStudy, type GearboxStudy } from '../components/mechanical/gearboxOperatingPoint';
+import { decodePartContract, type PartContract } from './partContract';
 import type { SceneObject } from '../components/BodyDesign/InteractivePartEditor';
 import type { Joint } from '../components/BodyDesign/BodyDesignLayout';
 import type { StructuralMember } from '../workshop/structuralAssembly';
 import type { FurniturePart, ProjectState } from '../workshop/furnitureEngine';
 import type { CustomMaterial } from '../store/ProjectContext';
+
+export interface PersistedSketchModel {
+  name: string;
+  units: 'mm';
+  points: Record<string, { id: string; x: number; y: number; fixed?: boolean; construction?: boolean }>;
+  entities: Array<{ id: string; kind: 'line' | 'arc' | 'circle'; points: string[]; construction?: boolean }>;
+  constraints: Array<{ id: string; kind: string; refs: string[]; value?: number; label?: string }>;
+  parameters: Record<string, number>;
+  anchors: Record<string, [number, number]>;
+  counter: number;
+}
 
 const STORAGE_KEY = 'szm_forge_project_v1';
 export const PROJECT_SCHEMA_VERSION = 1;
@@ -27,6 +39,7 @@ export interface PersistedSceneObject {
   id: string;
   name: string;
   type: SceneObject['type'];
+  lengthUnit?: SceneObject['lengthUnit'];
   position: { x: number; y: number; z: number };
   size: { x: number; y: number; z: number };
   bendAngle?: number;
@@ -49,6 +62,14 @@ export interface PersistedProjectV1 {
   parts: FurniturePart[];
   customMaterials: CustomMaterial[];
   gearboxStudy?: GearboxStudy;
+  /**
+   * Canonical part/revision contract (assignment 005). Optional: files written
+   * before the contract existed load unchanged, and files carrying an unknown
+   * future contract version are refused before any storage write.
+   */
+  partContract?: PartContract | null;
+  /** Constrained sketch (assignment 013). Optional for backward compat. */
+  sketch?: PersistedSketchModel | null;
 }
 
 export interface PersistInput {
@@ -59,6 +80,8 @@ export interface PersistInput {
   parts: FurniturePart[];
   customMaterials: CustomMaterial[];
   gearboxStudy?: GearboxStudy;
+  partContract?: PartContract | null;
+  sketch?: PersistedSketchModel | null;
 }
 
 export interface PersistResult {
@@ -114,6 +137,7 @@ function serializeSceneObject(
     position: { ...obj.position },
     size: { ...obj.size },
     materialId: obj.materialId,
+    lengthUnit: obj.lengthUnit,
   };
   if (obj.bendAngle !== undefined) out.bendAngle = obj.bendAngle;
   if (obj.bendAxis) out.bendAxis = obj.bendAxis;
@@ -146,6 +170,7 @@ function deserializeSceneObject(
     bendAngle: p.bendAngle,
     bendAxis: p.bendAxis,
     materialId: p.materialId,
+    lengthUnit: p.lengthUnit,
   };
   if (p.customGeometryJson) {
     try {
@@ -183,7 +208,13 @@ function buildPayload(input: PersistInput, stripCustomGeometry: boolean) {
     parts: input.parts,
     customMaterials: input.customMaterials,
     gearboxStudy: input.gearboxStudy,
+    sketch: input.sketch ?? null,
   };
+  if (input.partContract != null) {
+    // Re-validate on every write: an invalid or future contract version must
+    // refuse the save instead of producing a file this build cannot read back.
+    payload.partContract = decodePartContract(input.partContract);
+  }
   return { payload, droppedGeometry };
 }
 
@@ -274,8 +305,10 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
     throw new Error(`Saved project schema ${version} unsupported. Use a version 1 project.`);
   }
 
-  // Existing autosaves can omit empty collections. Portable files carry every collection.
-  const payload = strict ? value : {
+  // Historical v1 snapshots can omit empty collections. Normalize those fields
+  // at the decoder boundary so both autosave hydration and the normal file-open
+  // workflow migrate the same records into the complete current v1 shape.
+  const payload: Record<string, unknown> = {
     project: null, members: [], bodyParts: [], bodyJoints: [], parts: [], customMaterials: [], ...value,
   };
   if (!Number.isFinite(payload.savedAt)) throw new Error('Invalid project save timestamp.');
@@ -296,6 +329,7 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
     && ['box', 'cylinder', 'plate', 'custom'].some(type => type === row.type)
     && hasFields(row.position, [], coordinates) && hasFields(row.size, [], coordinates)
     && (row.materialId === undefined || typeof row.materialId === 'string')
+    && (row.lengthUnit === undefined || row.lengthUnit === 'm' || row.lengthUnit === 'mm')
     && (row.bendAngle === undefined || Number.isFinite(row.bendAngle))
     && (row.bendAxis === undefined || coordinates.some(axis => axis === row.bendAxis))
     && (row.customGeometryJson === undefined || isRecord(row.customGeometryJson))
@@ -303,6 +337,11 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
   validateRows(payload.bodyJoints, 'bodyJoints', row =>
     hasFields(row, ['id', 'partAId', 'partBId', 'type'], ['size'])
     && hasFields(row.position, [], coordinates), true);
+  const danglingJoint = findDanglingJointEndpoint(
+    payload.bodyParts as Array<{ id: string }>,
+    payload.bodyJoints as Array<{ id: string; partAId: string; partBId: string }>,
+  );
+  if (danglingJoint) throw new Error(danglingJoint);
   validateRows(payload.parts, 'parts', row =>
     hasFields(row, ['name', 'status'], ['stress_MPa', 'yield_MPa', 'stressRatio'])
     && (row.force_N === undefined || Number.isFinite(row.force_N))
@@ -313,6 +352,20 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
   if ('gearboxStudy' in payload && !isGearboxStudy(payload.gearboxStudy)) {
     throw new Error('Invalid gearbox operating study or revision.');
   }
+  if (payload.partContract != null) {
+    // Throws on malformed records and on unknown future contract versions —
+    // always before restoreProjectFile/decodeProjectFile can overwrite the
+    // stored snapshot, so an unreadable file is never a destructive save.
+    decodePartContract(payload.partContract);
+  }
+  if ('sketch' in payload && payload.sketch !== undefined && payload.sketch !== null) {
+    const s = payload.sketch;
+    if (!isRecord(s) || typeof s.name !== 'string' || s.units !== 'mm'
+      || !isRecord(s.points) || !Array.isArray(s.entities) || !Array.isArray(s.constraints)
+      || !isRecord(s.parameters) || !isRecord(s.anchors) || !Number.isFinite(s.counter)) {
+      throw new Error('Invalid sketch data.');
+    }
+  }
   const validated = payload as unknown as PersistedProjectV1;
   const warnings: string[] = [];
   const bodyParts = validated.bodyParts.map(part => deserializeSceneObject(part, warnings, strict));
@@ -320,7 +373,30 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
   return { data: { ...validated, bodyParts }, warnings };
 }
 
+/**
+ * Return a message for the first joint whose endpoint names a part that is not
+ * in the project, or null when every joint is anchored. Shared by load, save
+ * and export so an impossible joint can neither enter nor leave a project file.
+ */
+export function findDanglingJointEndpoint(
+  bodyParts: ReadonlyArray<{ id: string }>,
+  bodyJoints: ReadonlyArray<{ id: string; partAId: string; partBId: string }>,
+): string | null {
+  const bodyPartIds = new Set(bodyParts.map(part => part.id));
+  for (const joint of bodyJoints) {
+    for (const endpoint of ['partAId', 'partBId'] as const) {
+      const partId = joint[endpoint];
+      if (!bodyPartIds.has(partId)) {
+        return `Joint "${joint.id}" references missing part "${partId}" at ${endpoint}.`;
+      }
+    }
+  }
+  return null;
+}
+
 export function encodeProjectFile(input: PersistInput): string {
+  const danglingJoint = findDanglingJointEndpoint(input.bodyParts, input.bodyJoints);
+  if (danglingJoint) throw new Error(danglingJoint);
   const { payload, droppedGeometry } = buildPayload(input, false);
   if (droppedGeometry.length) throw new Error(`Could not save geometry for: ${droppedGeometry.join(', ')}.`);
   const raw = JSON.stringify(payload);
@@ -350,6 +426,24 @@ export function restoreProjectFile(raw: string): NonNullable<LoadResult['data']>
 export function persistProject(input: PersistInput): PersistResult {
   if (typeof localStorage === 'undefined') {
     return { ok: false, droppedGeometry: [], error: 'localStorage unavailable in this environment' };
+  }
+  const danglingJoint = findDanglingJointEndpoint(input.bodyParts, input.bodyJoints);
+  if (danglingJoint) {
+    // Refuse before touching storage so the last good snapshot is preserved.
+    return { ok: false, droppedGeometry: [], error: danglingJoint };
+  }
+  if (input.partContract != null) {
+    // Fail honestly before touching storage: an invalid or future part
+    // contract must never be written (and must never crash the save loop).
+    try {
+      decodePartContract(input.partContract);
+    } catch (e) {
+      return {
+        ok: false,
+        droppedGeometry: [],
+        error: e instanceof Error ? e.message : String(e),
+      };
+    }
   }
 
   // Attempt 1: full payload including custom meshes.

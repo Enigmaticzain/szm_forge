@@ -1,6 +1,7 @@
 #include "MachineConfig.hpp"
 #include <fstream>
 #include <filesystem>
+#include <cstdlib>
 
 namespace SZM::WebAPI {
 
@@ -48,12 +49,30 @@ MachineConfigRegistry& MachineConfigRegistry::Get() {
 }
 
 std::string MachineConfigRegistry::FilePath(const std::string& id) const {
-    std::filesystem::create_directories("machine_data");
-    return "machine_data/machine_" + id + ".json";
+    namespace fs = std::filesystem;
+    fs::path userData;
+    if (const char* overridePath = std::getenv("SZM_FORGE_DATA_DIR"); overridePath && *overridePath) {
+        userData = overridePath;
+    } else if (const char* xdg = std::getenv("XDG_DATA_HOME"); xdg && *xdg) {
+        userData = fs::path(xdg) / "szm-forge";
+    } else if (const char* home = std::getenv("HOME"); home && *home) {
+        userData = fs::path(home) / ".local" / "share" / "szm-forge";
+    } else {
+        userData = fs::current_path() / "machine_data";
+    }
+    auto directory = userData / "machine-configs";
+    fs::create_directories(directory);
+    return (directory / ("machine_" + id + ".json")).string();
 }
 
 MachineConfig MachineConfigRegistry::Load(const std::string& id) {
     std::ifstream f(FilePath(id));
+    if (!f.is_open()) {
+        // Read old source-checkout records without moving or rewriting them.
+        // New saves always go to the per-user application data directory.
+        f.clear();
+        f.open(std::filesystem::path("machine_data") / ("machine_" + id + ".json"));
+    }
     if (!f.is_open()) return MachineConfig{};
     try {
         return MachineConfig::FromJSON(nlohmann::json::parse(f));

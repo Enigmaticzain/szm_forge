@@ -15,7 +15,7 @@ This folder keeps **superseded or offline-captured** user-interface material. Th
 | Folder | What it was |
 |--------|-------------|
 | `react-app_webviewer_legacy/` | Earlier React dashboard under `src/WebViewer/react-app` (replaced by `desktop-ui/`) |
-| `offline_ui_snapshot/new ui/` | Preserved offline UI snapshot formerly at the root `temp_offline_extract/`; includes divergent and unique work, including a `ProjectStudio.tsx` not present in the active UI at the time of comparison. It is retained for review, not promoted as the current app. |
+| `offline_ui_snapshot/desktop-ui/` | Preserved offline UI snapshot formerly at the root `temp_offline_extract/`; includes divergent and unique work, including a `ProjectStudio.tsx` not present in the active UI at the time of comparison. It is retained for review, not promoted as the current app. |
 | `imgui_native_workshop_manifest.md` | Index of native ImGui workshop panels (still in `src/` for fallback only) |
 
 ## Build flags

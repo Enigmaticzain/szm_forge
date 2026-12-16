@@ -31,3 +31,5 @@ License: MIT (skill copy includes MIT terms). Treat standalone files as referenc
 
 ## Integration notes
 The skill is registered via repository-local `.claude/skills/anatomy-mechanical-visualization/skill.md` and `.gemini/skills/anatomy-mechanical-visualization/SKILL.md`. Antigravity should load it from these workspace paths; if not detected, verify by opening `.claude/skills/` in the Antigravity workspace settings and confirming the folder is indexed.
+
+> Path note: `desktop-ui/` is the migration candidate's active UI. Historical approved product revisions may still use `new ui/`; follow the exact issued revision and scope, not a path from another checkout.

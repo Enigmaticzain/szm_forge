@@ -13,3 +13,5 @@ Reuse existing components and approved sources. Preserve units, revisions, ident
 ## Review
 
 Stage only intended files, open a scoped draft PR against the authorized target, include exact base/head commits and tests. Never force-push, delete branches or merge to main as a task worker. Only the release owner accepts the independently reviewed candidate. Use [SECURITY.md](SECURITY.md) for private vulnerability reports.
+
+Before review, run the read-only repository guard with exact base/head and repeated `--scope` arguments for each authorized path. See [agent portability and hygiene](docs/development/AGENT_PORTABILITY.md). Preserve failed/partial work and state the next exact action; never bypass a failing check.

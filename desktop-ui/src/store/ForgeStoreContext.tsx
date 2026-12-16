@@ -1,5 +1,7 @@
-import React, { createContext, useCallback, useContext, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { WorkspaceMode, ViewportRenderMode, SimulationStatus } from '../types';
+
+export type ToastLevel = 'info' | 'success' | 'warning' | 'error';
 
 export interface ForgeState {
   workspace: WorkspaceMode;
@@ -31,7 +33,9 @@ export interface ForgeState {
   showViewportGrid: boolean;
   toggleViewportGrid: () => void;
   toast: string | null;
-  showToast: (msg: string, level?: 'info' | 'success' | 'warning' | 'error') => void;
+  toastLevel: ToastLevel;
+  showToast: (msg: string, level?: ToastLevel) => void;
+  dismissToast: () => void;
   activeTheme: 'theme1' | 'theme2';
   setTheme: (theme: 'theme1' | 'theme2') => void;
   floatingComponents: any[];
@@ -57,15 +61,40 @@ export const ForgeStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const [viewportZoom, setViewportZoom] = useState(1);
   const [showViewportGrid, setShowViewportGrid] = useState(true);
   const [toast, setToast] = useState<string | null>(null);
+  const [toastLevel, setToastLevel] = useState<ToastLevel>('info');
+  const toastTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [activeTheme, setActiveThemeState] = useState<'theme1' | 'theme2'>(() => {
     return (localStorage.getItem('szm-theme') as 'theme1' | 'theme2') || 'theme2';
   });
   const [floatingComponents, setFloatingComponents] = useState<any[]>([]);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
 
-  const showToast = useCallback((msg: string, _level?: 'info' | 'success' | 'warning' | 'error') => {
+  const showToast = useCallback((msg: string, level: ToastLevel = 'info') => {
+    if (toastTimeout.current !== null) clearTimeout(toastTimeout.current);
+    toastTimeout.current = null;
     setToast(msg);
-    setTimeout(() => setToast(null), 2800);
+    setToastLevel(level);
+    // Warnings and errors may contain actionable exported-content or service
+    // information. Keep them until dismissed or replaced; transient status
+    // messages retain the short automatic lifetime.
+    if (level === 'warning' || level === 'error') return;
+    toastTimeout.current = setTimeout(() => {
+      setToast(null);
+      toastTimeout.current = null;
+    }, 2800);
+  }, []);
+
+  const dismissToast = useCallback(() => {
+    if (toastTimeout.current !== null) clearTimeout(toastTimeout.current);
+    toastTimeout.current = null;
+    setToast(null);
+  }, []);
+
+  useEffect(() => () => {
+    if (toastTimeout.current !== null) {
+      clearTimeout(toastTimeout.current);
+      toastTimeout.current = null;
+    }
   }, []);
 
   const setTheme = useCallback((theme: 'theme1' | 'theme2') => {
@@ -126,7 +155,9 @@ export const ForgeStoreProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     showViewportGrid,
     toggleViewportGrid,
     toast,
+    toastLevel,
     showToast,
+    dismissToast,
     activeTheme,
     setTheme,
     floatingComponents,

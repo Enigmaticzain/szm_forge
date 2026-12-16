@@ -31,3 +31,5 @@ Root contains historical build scripts and reports, tracked logs, media, build2/
 ## Merge gates
 
 Review exact head SHA and target base. All relevant checks must pass for the combined tree, including full application build when runtime is touched. Do not merge on a stale successful run or suppress a failing job. Keep originals until integration and restore verification finish. A green CI result is not engineering certification.
+
+> Path note: `desktop-ui/` is the migration candidate's active UI. Historical approved product revisions may still use `new ui/`; follow the exact issued revision and scope, not a path from another checkout.

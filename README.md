@@ -65,3 +65,5 @@ Reuse validated open-source components; maintain one project authority and expli
 - [Archive](archive/README.md): previous versions, recovered snapshots and imported code drops.
 - [Experimental prototypes](experimental/README.md): isolated research applications, not the production UI.
 - [Contribution guide](CONTRIBUTING.md) and [security policy](SECURITY.md).
+
+> Path note: `desktop-ui/` is the migration candidate's active UI. Historical approved product revisions may still use `new ui/`; follow the exact issued revision and scope, not a path from another checkout.

@@ -1,212 +1,185 @@
 #!/usr/bin/env bash
-# Package the built SZM Forge full application (Desktop + WebUI + AI + CAD)
-# into a compact, self-contained tarball (~15 MB) ready to run on Linux x86_64.
-
+# Package the full Linux app from build-tree artifacts and a Git-tracked runtime allowlist.
 set -euo pipefail
 
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BUILD_DIR="${PROJECT_ROOT}/build-final"
+DASHBOARD_DIR=""
 OUTPUT_DIR="${PROJECT_ROOT}/dist"
 ARCHIVE_NAME="szm-forge-linux-x86_64.tar.gz"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --build-dir)
-      BUILD_DIR="$2"
-      shift 2
-      ;;
-    --output-dir)
-      OUTPUT_DIR="$2"
-      shift 2
-      ;;
-    --name)
-      ARCHIVE_NAME="$2"
-      shift 2
-      ;;
-    *)
-      echo "Unknown option: $1" >&2
-      exit 1
-      ;;
+    --build-dir) BUILD_DIR="$2"; shift 2 ;;
+    --dashboard-dir) DASHBOARD_DIR="$2"; shift 2 ;;
+    --output-dir) OUTPUT_DIR="$2"; shift 2 ;;
+    --name) ARCHIVE_NAME="$2"; shift 2 ;;
+    *) echo "Unknown option: $1" >&2; exit 2 ;;
   esac
 done
 
-# Resolve relative paths against PROJECT_ROOT
-[[ "$BUILD_DIR" != /* ]] && BUILD_DIR="${PROJECT_ROOT}/${BUILD_DIR}"
-[[ "$OUTPUT_DIR" != /* ]] && OUTPUT_DIR="${PROJECT_ROOT}/${OUTPUT_DIR}"
+resolve_from_root() {
+  case "$1" in
+    /*) printf '%s\n' "$1" ;;
+    *) printf '%s/%s\n' "$PROJECT_ROOT" "$1" ;;
+  esac
+}
+BUILD_DIR="$(resolve_from_root "$BUILD_DIR")"
+OUTPUT_DIR="$(resolve_from_root "$OUTPUT_DIR")"
+if [[ -z "$DASHBOARD_DIR" ]]; then
+  DASHBOARD_DIR="$BUILD_DIR/webui"
+else
+  DASHBOARD_DIR="$(resolve_from_root "$DASHBOARD_DIR")"
+fi
 
+if [[ "$ARCHIVE_NAME" == */* || -z "$ARCHIVE_NAME" ]]; then
+  echo "Error: --name must be a filename, not a path." >&2
+  exit 2
+fi
 BINARY="${BUILD_DIR}/SZM_Forge"
+UI_DIR="${BUILD_DIR}/ui"
+OUT_ARCHIVE="${OUTPUT_DIR}/${ARCHIVE_NAME}"
+OUT_CHECKSUM="${OUT_ARCHIVE}.sha256"
+
 if [[ ! -x "$BINARY" ]]; then
   echo "Error: compiled binary not found at $BINARY" >&2
   exit 1
 fi
-
-for req in "${PROJECT_ROOT}/webui/dist/index.html" "${PROJECT_ROOT}/desktop-ui/dist/index.html"; do
-  if [[ ! -f "$req" ]]; then
-    echo "Error: missing built frontend artifact: $req" >&2
+for required in "$UI_DIR/index.html" "$UI_DIR/build-info.json" "$DASHBOARD_DIR/index.html"; do
+  if [[ ! -f "$required" ]]; then
+    echo "Error: missing build-tree frontend artifact: $required" >&2
     exit 1
   fi
 done
+case "$DASHBOARD_DIR/" in
+  "$BUILD_DIR/"*) ;;
+  *) echo "Error: dashboard must be built under the selected build directory, not from tracked webui/dist." >&2; exit 1 ;;
+esac
 
-STAGE_PARENT="$(mktemp -d)"
-trap 'rm -rf "$STAGE_PARENT"' EXIT
+if ! git -C "$PROJECT_ROOT" rev-parse --verify HEAD >/dev/null 2>&1; then
+  echo "Error: packaging requires a Git checkout." >&2
+  exit 1
+fi
+source_sha="$(git -C "$PROJECT_ROOT" rev-parse HEAD)"
+source_status="$(git -C "$PROJECT_ROOT" status --porcelain --untracked-files=all)"
+if [[ -n "$source_status" ]]; then
+  echo "Error: refusing to package a dirty source tree; commit or resolve these paths first:" >&2
+  printf '%s\n' "$source_status" >&2
+  exit 1
+fi
 
+# Verify the UI manifest against the actual build bytes and the exact source SHA.
+python3 - "$UI_DIR/index.html" "$UI_DIR/build-info.json" "$source_sha" <<'PY'
+import hashlib, json, sys
+index_path, manifest_path, source_sha = sys.argv[1:]
+with open(index_path, 'rb') as f:
+    actual = hashlib.sha256(f.read()).hexdigest()
+with open(manifest_path, encoding='utf-8') as f:
+    manifest = json.load(f)
+if manifest.get('git_sha') != source_sha:
+    raise SystemExit(f"Desktop UI commit {manifest.get('git_sha')!r} != source {source_sha!r}")
+if manifest.get('dirty') is not False:
+    raise SystemExit(f"Desktop UI was built dirty: {manifest.get('dirty')!r}")
+if manifest.get('index_html_sha256') != actual:
+    raise SystemExit('Desktop UI build-info.json does not match the built index.html bytes')
+PY
+
+mkdir -p "$OUTPUT_DIR"
+if [[ -e "$OUT_ARCHIVE" || -e "$OUT_CHECKSUM" ]]; then
+  echo "Error: refusing to overwrite existing package artifact(s): $OUT_ARCHIVE" >&2
+  exit 1
+fi
+
+STAGE_PARENT="$(mktemp -d "${TMPDIR:-/tmp}/szm-forge-package.XXXXXX")"
+trap 'rm -rf -- "$STAGE_PARENT"' EXIT
 BUNDLE_DIR="${STAGE_PARENT}/szm-forge"
 mkdir -p "$BUNDLE_DIR"
-mkdir -p "$OUTPUT_DIR"
 
-echo "==> Staging SZM Forge bundle..."
-cp "$BINARY" "${BUNDLE_DIR}/SZM_Forge"
-chmod +x "${BUNDLE_DIR}/SZM_Forge"
+printf '==> Staging bundle from clean source SHA %s\n' "$source_sha"
+cp "$BINARY" "$BUNDLE_DIR/SZM_Forge"
+chmod 755 "$BUNDLE_DIR/SZM_Forge"
+mkdir -p "$BUNDLE_DIR/ui" "$BUNDLE_DIR/webui/dist"
+cp -a "$UI_DIR/." "$BUNDLE_DIR/ui/"
+cp -a "$DASHBOARD_DIR/." "$BUNDLE_DIR/webui/dist/"
 
-# Built React frontends
-mkdir -p "${BUNDLE_DIR}/webui/dist" "${BUNDLE_DIR}/desktop-ui/dist"
-cp -a "${PROJECT_ROOT}/webui/dist/." "${BUNDLE_DIR}/webui/dist/"
-cp -a "${PROJECT_ROOT}/desktop-ui/dist/." "${BUNDLE_DIR}/desktop-ui/dist/"
+# This allowlist is derived only from Git-tracked source/assets. It explicitly
+# excludes tests, generated geometry, caches, user state and training records.
+python3 "$PROJECT_ROOT/scripts/package_runtime_manifest.py" "$PROJECT_ROOT" > "$STAGE_PARENT/runtime-source-files.txt"
+while IFS= read -r relative_path; do
+  [[ -n "$relative_path" ]] || continue
+  destination="$BUNDLE_DIR/$relative_path"
+  mkdir -p "$(dirname "$destination")"
+  cp -p "$PROJECT_ROOT/$relative_path" "$destination"
+done < "$STAGE_PARENT/runtime-source-files.txt"
 
-# Node.js integration backend (production dependencies only)
-mkdir -p "${BUNDLE_DIR}/webui/backend"
-cp "${PROJECT_ROOT}/webui/backend/server.js" "${BUNDLE_DIR}/webui/backend/"
-cp "${PROJECT_ROOT}/webui/backend/package.json" "${BUNDLE_DIR}/webui/backend/"
-if [[ -f "${PROJECT_ROOT}/webui/backend/package-lock.json" ]]; then
-  cp "${PROJECT_ROOT}/webui/backend/package-lock.json" "${BUNDLE_DIR}/webui/backend/"
-fi
+# Install only the Node production dependency graph from the locked package.
 (
-  cd "${BUNDLE_DIR}/webui/backend"
-  if [[ -f package-lock.json ]]; then
-    npm ci --omit=dev --ignore-scripts >/dev/null
-  else
-    npm install --omit=dev --ignore-scripts >/dev/null
-  fi
+  cd "$BUNDLE_DIR/webui/backend"
+  npm ci --omit=dev --ignore-scripts --no-audit --no-fund >/dev/null
+)
+# Keep the locked production dependency graph and license notices, not its test,
+# type-check, documentation or cache artifacts. This also removes npm .bin shims.
+python3 "$PROJECT_ROOT/scripts/prune_node_runtime.py" "$BUNDLE_DIR"
+
+# Reject any unexpected symlink before producing an archive. Runtime manifests
+# and checksums cover regular files exactly; paths never resolve outside bundle.
+if find "$BUNDLE_DIR" -type l -print -quit | grep -q .; then
+  echo "Error: runtime payload contains a symlink; bundle paths must be self-contained." >&2
+  exit 1
+fi
+
+cp "$PROJECT_ROOT/scripts/run_desktop_bundle.sh" "$BUNDLE_DIR/run-desktop.sh"
+cp "$PROJECT_ROOT/scripts/run_web_bundle.sh" "$BUNDLE_DIR/run-web.sh"
+chmod 755 "$BUNDLE_DIR/run-desktop.sh" "$BUNDLE_DIR/run-web.sh"
+cat > "$BUNDLE_DIR/README.txt" <<'EOF'
+SZM Forge — portable Linux x86_64 bundle
+
+Desktop:
+  ./run-desktop.sh
+  This uses an SZM Forge-owned XDG profile, separate from other installs.
+  To keep two desktop instances' embedded APIs separate, use:
+    SZM_API_PORT=18000 ./run-desktop.sh
+
+Web platform (Node dashboard, Workshop 3D, AI and CAD services):
+  ./run-web.sh
+  The default service binds are loopback only: dashboard :8000, AI :8001, CAD :8010.
+  Set PORT, AI_PORT and CAD_PORT to distinct free ports to run alongside another app.
+  First run creates separate exact-CAD and AI Python environments in the user profile.
+
+The SHA256SUMS manifest covers all payload files except itself. The adjacent
+archive .sha256 checks transfer integrity; neither checksum is a digital
+signature or proof of publisher identity. Verify the source and release channel
+before trusting the bundle.
+EOF
+
+ui_sha="$(sha256sum "$BUNDLE_DIR/ui/index.html" | awk '{print $1}')"
+dashboard_sha="$(sha256sum "$BUNDLE_DIR/webui/dist/index.html" | awk '{print $1}')"
+cat > "$BUNDLE_DIR/BUILD-IDENTITY.txt" <<EOF
+source_git_sha=$source_sha
+source_dirty=0
+native_git_sha=$source_sha
+ui_git_sha=$source_sha
+ui_index_sha256=$ui_sha
+dashboard_index_sha256=$dashboard_sha
+packaged_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+EOF
+
+# Verify the staged executable resolves this exact exe-adjacent UI before it is
+# archived. The verifier is headless and performs no data writes.
+env -u SZM_UI_DIST "$BUNDLE_DIR/SZM_Forge" --verify-bundle "$source_sha" >/dev/null
+
+(
+  cd "$BUNDLE_DIR"
+  find . -type f ! -name RUNTIME-FILES.txt ! -name SHA256SUMS -printf '%P\n' | LC_ALL=C sort > RUNTIME-FILES.txt
+  find . -type f ! -name SHA256SUMS -print0 \
+    | LC_ALL=C sort -z \
+    | while IFS= read -r -d '' file; do sha256sum "$file"; done > SHA256SUMS
 )
 
-# Python CAD & AI services (excluding caches, tests, generated outputs)
-mkdir -p "${BUNDLE_DIR}/cad_service" "${BUNDLE_DIR}/ai_service"
-cp -a "${PROJECT_ROOT}/cad_service/." "${BUNDLE_DIR}/cad_service/"
-rsync -a \
-  --exclude '__pycache__' \
-  --exclude '*.pyc' \
-  --exclude '.pytest_cache' \
-  --exclude '.ruff_cache' \
-  --exclude 'geometry_output' \
-  --exclude 'evidence' \
-  --exclude 'tests' \
-  "${PROJECT_ROOT}/ai_service/" "${BUNDLE_DIR}/ai_service/"
-
-# Runtime assets & config
-if [[ -d "${PROJECT_ROOT}/assets" ]]; then
-  cp -a "${PROJECT_ROOT}/assets" "${BUNDLE_DIR}/assets"
-fi
-if [[ -d "${PROJECT_ROOT}/config" ]]; then
-  cp -a "${PROJECT_ROOT}/config" "${BUNDLE_DIR}/config"
-fi
-
-# Launcher: Desktop App
-cat > "${BUNDLE_DIR}/run-desktop.sh" << 'EOF'
-#!/usr/bin/env bash
-set -euo pipefail
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cd "$ROOT"
-exec ./SZM_Forge "$@"
-EOF
-chmod +x "${BUNDLE_DIR}/run-desktop.sh"
-
-# Launcher: Full Web Stack (CAD Kernel + AI Service + Unified Web Server)
-cat > "${BUNDLE_DIR}/run-web.sh" << 'EOF'
-#!/usr/bin/env bash
-set -euo pipefail
-
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-cd "$ROOT"
-
-VENV_DIR="${ROOT}/.venv"
-PYTHON_BIN=""
-for candidate in python3.12 python3.13 python3.11 python3; do
-  if command -v "$candidate" >/dev/null 2>&1; then
-    PYTHON_BIN="$(command -v "$candidate")"
-    break
-  fi
-done
-
-if [[ -z "$PYTHON_BIN" ]]; then
-  echo "Error: Python 3 is required for ai_service and cad_service." >&2
-  exit 1
-fi
-if ! command -v node >/dev/null 2>&1; then
-  echo "Error: Node.js is required for webui/backend/server.js." >&2
-  exit 1
-fi
-
-if [[ ! -x "${VENV_DIR}/bin/uvicorn" ]]; then
-  echo "==> First-run Python environment setup in ${VENV_DIR}..."
-  "$PYTHON_BIN" -m venv "$VENV_DIR"
-  "${VENV_DIR}/bin/pip" install --upgrade pip >/dev/null
-  "${VENV_DIR}/bin/pip" install \
-    fastapi uvicorn pydantic python-multipart \
-    numpy scipy networkx trimesh shapely manifold3d
-fi
-
-if [[ "${1:-}" == "--install-only" ]]; then
-  echo "Python environment ready at ${VENV_DIR}"
-  exit 0
-fi
-
-PIDS=()
-cleanup() {
-  for pid in "${PIDS[@]:-}"; do
-    kill "$pid" 2>/dev/null || true
-  done
-}
-trap cleanup EXIT INT TERM
-
-CAD_PORT="${CAD_PORT:-8010}"
-AI_PORT="${AI_PORT:-8001}"
-WEB_PORT="${PORT:-8000}"
-
-echo "==> Starting CAD Kernel on :${CAD_PORT}..."
-PYTHONPATH="${ROOT}:${ROOT}/ai_service" "${VENV_DIR}/bin/uvicorn" cad_service.main:app --host 0.0.0.0 --port "$CAD_PORT" &
-PIDS+=($!)
-
-echo "==> Starting AI Service on :${AI_PORT}..."
+tar -C "$STAGE_PARENT" -czf "$OUT_ARCHIVE" szm-forge
 (
-  cd "${ROOT}/ai_service"
-  exec "${VENV_DIR}/bin/uvicorn" main:app --host 0.0.0.0 --port "$AI_PORT"
-) &
-PIDS+=($!)
-
-echo "==> Starting Unified Web Backend on :${WEB_PORT}..."
-echo "    Dashboard:   http://localhost:${WEB_PORT}/"
-echo "    3D Workshop: http://localhost:${WEB_PORT}/workshop3d/"
-PORT="$WEB_PORT" \
-AI_SERVICE_URL="http://127.0.0.1:${AI_PORT}" \
-CAD_SERVICE_URL="http://127.0.0.1:${CAD_PORT}" \
-node "${ROOT}/webui/backend/server.js" &
-PIDS+=($!)
-
-wait -n "${PIDS[@]}"
-EOF
-chmod +x "${BUNDLE_DIR}/run-web.sh"
-
-# Quick README inside bundle
-cat > "${BUNDLE_DIR}/README.txt" << 'EOF'
-SZM Forge — Prebuilt Full Application Bundle
-=============================================
-
-1. Desktop Application (ImGui + OpenGL + WebView):
-     ./run-desktop.sh
-
-2. Full Web Platform (Dashboard + 3D Workshop + AI Service + CAD Kernel):
-     ./run-web.sh
-   Then open:
-     http://localhost:8000/            (Industrial Intelligence Platform)
-     http://localhost:8000/workshop3d/ (Workshop 3D Studio)
-
-   Requirements for web mode: Node.js (>=18) and Python 3 (first run installs
-   FastAPI/CAD Python packages into local .venv/).
-EOF
-
-OUT_ARCHIVE="${OUTPUT_DIR}/${ARCHIVE_NAME}"
-tar -C "$STAGE_PARENT" -czf "$OUT_ARCHIVE" "szm-forge"
-sha256sum "$OUT_ARCHIVE" > "${OUT_ARCHIVE}.sha256"
-
-echo "==> Bundle created: ${OUT_ARCHIVE}"
-ls -lh "$OUT_ARCHIVE" "${OUT_ARCHIVE}.sha256"
+  cd "$OUTPUT_DIR"
+  sha256sum "$ARCHIVE_NAME" > "${ARCHIVE_NAME}.sha256"
+)
+echo "==> Bundle created: $OUT_ARCHIVE"
+ls -lh "$OUT_ARCHIVE" "$OUT_CHECKSUM"

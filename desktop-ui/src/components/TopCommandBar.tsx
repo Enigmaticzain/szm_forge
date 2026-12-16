@@ -144,7 +144,10 @@ export const TopCommandBar: React.FC<Props> = ({
       const result = sceneToUsda(bodyParts, { projectName: project?.projectName ?? 'SZM Forge Scene' });
       downloadUsda(result);
       const warnSuffix = result.warnings.length ? ` — note: ${result.warnings.join('; ')}` : '';
-      showToast(`Exported ${result.partCount} part(s), ${result.triangleCount} triangles → ${result.fileName}${warnSuffix}`);
+      showToast(
+        `Exported ${result.partCount} part(s), ${result.triangleCount} triangles → ${result.fileName}${warnSuffix}`,
+        result.warnings.length ? 'warning' : 'success',
+      );
       addEvent(
         'export',
         `USD export: ${result.fileName} — ${result.partCount} part(s)${result.warnings.length ? ', warnings emitted' : ''}`,
@@ -302,7 +305,7 @@ export const TopCommandBar: React.FC<Props> = ({
             )}
           </button>
           <button onClick={onToggleAIPanel} className={`px-2 py-1 rounded text-[9px] font-mono border ${showAIPanel ? 'border-forge-accent/40 text-forge-accent' : 'border-transparent text-forge-text-muted'}`}>PANEL</button>
-          <button onClick={onOpenSettings} className="p-1.5 rounded text-forge-text-muted hover:text-forge-text-dim hover:bg-forge-surface">
+          <button onClick={onOpenSettings} aria-label="Settings" title="Settings" className="p-1.5 rounded text-forge-text-muted hover:text-forge-text-dim hover:bg-forge-surface">
             <Settings size={13} />
           </button>
         </div>

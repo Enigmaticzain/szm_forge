@@ -1,0 +1,29 @@
+# Agent handoff (LOCAL; review before sharing)
+
+Task: "001"
+Branch: "arena/d746129e-szm-forge"
+HEAD: 01ec4673050d1b47bb5f8c9ba3a04b2523cbda41
+
+Changed paths (metadata only):
+    ?? docs/reports/assignment-001/
+
+## Objective and acceptance criteria
+- [fill in]
+
+## Completed work and relevant file ownership
+- [fill in]
+
+## Decisions and evidence
+- [fill in; distinguish verified results from assumptions]
+
+## Tests run (commands, exit status, evidence references)
+- [fill in; no raw secret-bearing logs]
+
+## Remaining steps, blockers, and exact next action
+- [fill in]
+
+## Cloud jobs / quota state
+- [fill in; no credentials or session tokens]
+
+## Next agent
+Recheck HEAD and status, preserve existing changes, inspect affected paths only, and independently verify.

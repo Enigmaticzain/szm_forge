@@ -1,0 +1,12 @@
+PASS  saved document reopens after the restart
+PASS  revision survived the restart as 2
+PASS  plate height survived the restart as 8.0 mm
+PASS  material identity survived the restart
+PASS  density survived the restart
+PASS  document revision header matches
+      derived_mesh={'role': 'surface_rendering_only', 'source_revision': None, 'state': 'invalidated_by_source_revision'}
+      derived_results={'authority': 'derived_measurement', 'measured_at': '2026-12-12T08:54:55.519095+00:00', 'source_revision': 2, 'state': 'current', 'summary': {'bounding_box_mm': {'max': [30.0, 20.0, 4.0], 'min': [-30.0, -20.0, -4.0], 'size': [60.0, 40.0, 8.0]}, 'center_of_mass_mm': [0.0, 0.0, 0.0], 'fea_mesh': {'status': 'not_generated', 'valid_for_fea': False, 'volume_element_count': 0}, 'geometry_representation': 'triangulated_solid', 'kernel': 'manifold', 'mass_kg': 0.15072, 'measurement_method': 'mesh_integration', 'surface_area_mm2': 6400.0, 'units': {'area': 'mm^2', 'length': 'mm', 'volume': 'mm^3'}, 'volume_mm3': 19200.0}}
+PASS  re-measure the recovered revision
+PASS  recovered volume is 19200.0 mm^3
+
+8/8 checks passed

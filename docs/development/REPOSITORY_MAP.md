@@ -34,3 +34,5 @@ The retired module_* prototypes are accessible through [historical references](.
 For branch lifecycle, the 2026-12-16 audit and integration order, see [repository consolidation](REPOSITORY_CONSOLIDATION.md).
 
 Historical code bundles and demo assets: [layout migration candidate](REPOSITORY_LAYOUT_CANDIDATE.md).
+
+> Path note: `desktop-ui/` is the migration candidate's active UI. Historical approved product revisions may still use `new ui/`; follow the exact issued revision and scope, not a path from another checkout.

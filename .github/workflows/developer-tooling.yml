@@ -4,25 +4,25 @@ on:
     paths:
       - 'agent_plans/**'
       - 'scripts/plan.py'
-      - 'scripts/audit_desktop_paths.sh'
-      - 'desktop-ui/package.json'
-      - 'CMakeLists.txt'
       - 'scripts/test_plan.py'
       - 'scripts/forge_dev.py'
       - 'scripts/test_forge_dev.py'
+      - 'scripts/agent_handoff.py'
+      - 'scripts/test_agent_handoff.py'
       - 'scripts/run_ci_checks.sh'
+      - 'scripts/audit_desktop_paths.sh'
       - '.github/workflows/developer-tooling.yml'
   pull_request:
     paths:
       - 'agent_plans/**'
       - 'scripts/plan.py'
-      - 'scripts/audit_desktop_paths.sh'
-      - 'desktop-ui/package.json'
-      - 'CMakeLists.txt'
       - 'scripts/test_plan.py'
       - 'scripts/forge_dev.py'
       - 'scripts/test_forge_dev.py'
+      - 'scripts/agent_handoff.py'
+      - 'scripts/test_agent_handoff.py'
       - 'scripts/run_ci_checks.sh'
+      - 'scripts/audit_desktop_paths.sh'
       - '.github/workflows/developer-tooling.yml'
   workflow_dispatch:
 permissions:
@@ -37,8 +37,9 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -B scripts/plan.py --check
-      - run: python -B -m unittest scripts.test_plan scripts.test_forge_dev -v
+      - run: python -B -m unittest scripts.test_plan scripts.test_forge_dev scripts.test_agent_handoff -v
       - run: python scripts/forge_dev.py doctor
       - run: python scripts/forge_dev.py check native
       - run: bash -n scripts/run_ci_checks.sh
+
       - run: bash scripts/audit_desktop_paths.sh

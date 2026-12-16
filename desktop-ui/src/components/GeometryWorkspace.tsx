@@ -81,7 +81,13 @@ export const GeometryWorkspace: React.FC = () => {
         ) : stlUrl ? (
           <StlViewer url={stlUrl} />
         ) : (
-          <div className="flex-1 w-full h-full flex items-center justify-center bg-[url('/grid-pattern.svg')] opacity-30">
+          <div
+            className="flex-1 w-full h-full flex items-center justify-center opacity-30"
+            style={{
+              backgroundImage: 'linear-gradient(rgba(148,163,184,0.12) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,0.12) 1px, transparent 1px)',
+              backgroundSize: '24px 24px',
+            }}
+          >
             <div className="flex flex-col items-center opacity-50">
               <Maximize2 size={48} className="text-forge-accent mb-4" />
               <span className="text-forge-text font-mono text-sm tracking-wider">GEOMETRY ENGINE READY</span>
