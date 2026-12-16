@@ -11,6 +11,3 @@ node_modules/**
 # Binary artifacts (optional exclusions — safe)
 *.so
 *.a
-
-# Historical sources, not active authored code
-archive/**

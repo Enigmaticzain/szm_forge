@@ -2,37 +2,27 @@ name: Developer tooling checks
 on:
   push:
     paths:
+      - 'agent_plans/**'
+      - 'scripts/plan.py'
+      - 'scripts/audit_desktop_paths.sh'
+      - 'desktop-ui/package.json'
+      - 'CMakeLists.txt'
+      - 'scripts/test_plan.py'
       - 'scripts/forge_dev.py'
       - 'scripts/test_forge_dev.py'
       - 'scripts/run_ci_checks.sh'
-      - 'scripts/audit_repository_layout.sh'
-      - 'scripts/verify_imported_code_layout.sh'
-      - 'archive/**'
-      - 'experimental/**'
-      - 'external_projects/**'
-      - 'external/fastapi'
-      - 'external/three.js'
-      - 'desktop-ui/package.json'
-      - 'CMakeLists.txt'
-      - '.github/workflows/full-build-release.yml'
-      - '.github/workflows/szm_forge_pipeline.yml'
       - '.github/workflows/developer-tooling.yml'
   pull_request:
     paths:
+      - 'agent_plans/**'
+      - 'scripts/plan.py'
+      - 'scripts/audit_desktop_paths.sh'
+      - 'desktop-ui/package.json'
+      - 'CMakeLists.txt'
+      - 'scripts/test_plan.py'
       - 'scripts/forge_dev.py'
       - 'scripts/test_forge_dev.py'
       - 'scripts/run_ci_checks.sh'
-      - 'scripts/audit_repository_layout.sh'
-      - 'scripts/verify_imported_code_layout.sh'
-      - 'archive/**'
-      - 'experimental/**'
-      - 'external_projects/**'
-      - 'external/fastapi'
-      - 'external/three.js'
-      - 'desktop-ui/package.json'
-      - 'CMakeLists.txt'
-      - '.github/workflows/full-build-release.yml'
-      - '.github/workflows/szm_forge_pipeline.yml'
       - '.github/workflows/developer-tooling.yml'
   workflow_dispatch:
 permissions:
@@ -46,8 +36,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m unittest scripts.test_forge_dev -v
+      - run: python -B scripts/plan.py --check
+      - run: python -B -m unittest scripts.test_plan scripts.test_forge_dev -v
       - run: python scripts/forge_dev.py doctor
       - run: python scripts/forge_dev.py check native
       - run: bash -n scripts/run_ci_checks.sh
-      - run: bash scripts/audit_repository_layout.sh
+      - run: bash scripts/audit_desktop_paths.sh

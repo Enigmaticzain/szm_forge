@@ -2,7 +2,7 @@
 
 ## Recovery and integration
 
-Recovered all four original commits through `6a27df168` from the local `codex/plan-01-unified-project` worktree. The conversation records the original implementation and validation. Git inspection covered local and remote refs, all three worktrees, visible tracked and untracked changes, and the stash list. No stash or separate uncommitted implementation was found. The prior workflow and limitations remain in [the original record](../architecture/plan-01-project-file-slice.md).
+Recovered all four original commits through `6a27df168` from the local `codex/plan-01-unified-project` worktree. The conversation records the original implementation and validation. Git inspection covered local and remote refs, all three worktrees, visible tracked and untracked changes, and the stash list. No stash or separate uncommitted implementation was found. The prior workflow and limitations remain in [the original record](../architecture/project-file.md).
 
 Recovery branch `recovery/plan-01-unified-project` incorporates the published Plan 00 tip `7f0984bb`. The provider conflict was resolved to preserve both the correct furniture preset and explicit motor-analysis error from Plan 00 and the recovered request invalidation. Legacy saved solver rows are now suppressed at hydration and omitted from autosave because they have no matching input revision. The file codec retains compatibility with old v1 records. Plan 00's hosted desktop evidence applies to its own ref. This recovery verifies the React flow independently.
 

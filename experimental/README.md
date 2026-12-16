@@ -1,9 +1,9 @@
-# Experimental prototypes
+# Experimental engineering prototypes
 
-These are independent experiments, not the primary desktop application.
+These are independent research applications, not current production build inputs or evidence of released capabilities.
 
-- [cad_contract/](cad_contract/): isolated CAD history contract and tests; not integrated into the application.
-- [visualization-ui/](visualization-ui/): standalone React visualization prototype (formerly visualization new).
-- [autonomous-ai-ui/](autonomous-ai-ui/): standalone React AI interface prototype (formerly szm-autonomous-offline-system).
+- [CAD contract](cad_contract/README.md)
+- [Visualization prototype](visualization-ui/)
+- [Autonomous AI UI prototype](autonomous-ai-ui/)
 
-Each standalone project keeps its original package manifest and lockfile. Do not run installations or merge the prototypes into the active application without scoped review. No production capability is inferred from these folders.
+Each prototype retains its own source and package configuration. The active product paths are in [repository map](../docs/development/REPOSITORY_MAP.md).

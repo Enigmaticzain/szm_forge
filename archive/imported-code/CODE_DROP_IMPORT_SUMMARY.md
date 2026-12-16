@@ -1,6 +1,6 @@
 # Code Drop Import Summary
 
-## upgrades/code_drop_imports/code
+## archive/imported-code/code_drop_imports/code
 - `code/preamble_unlabeled.txt` (202 lines)
 - `code/src/core/geometry/operations/BooleanOp.cpp` (155 lines)
 - `code/src/core/geometry/operations/BooleanOp.hpp` (71 lines)
@@ -14,7 +14,7 @@
 - `code/standalone/UIManager.cpp` (853 lines)
 - `code/standalone/UIManager.h` (24 lines)
 
-## upgrades/code_drop_imports/code2
+## archive/imported-code/code_drop_imports/code2
 - `code2/include/core/fea/FEADataTypes.hpp` (50 lines)
 - `code2/include/core/fea/LinearSolver.hpp` (39 lines)
 - `code2/include/core/materials/IMaterial.hpp` (44 lines)

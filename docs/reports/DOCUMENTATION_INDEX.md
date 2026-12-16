@@ -1,4 +1,6 @@
-# SZM Forge — Documentation Index
+# SZM Forge — Historical Documentation Index
+
+> **Archived MVP-era index.** The interactive-menu, scenario, and capability descriptions below are historical and are not current acceptance evidence. Start with the [repository README](../../README.md), [current docs index](../README.md), and [current status](CURRENT_STATUS.md). References to retained old deliverables are preserved where possible.
 
 **Everything you need to know about using SZM Forge.**
 
@@ -7,7 +9,7 @@
 ## 🚀 Start Here
 
 ### For First-Time Users
-1. Read **[GETTING_STARTED.md](GETTING_STARTED.md)** (5 min read)
+1. Read **[GETTING_STARTED.md](../guides/GETTING_STARTED.md)** (5 min read)
 2. Run `./quick_start.sh` or `quick_start.bat`
 3. Select "Run Quick Demo" from the menu
 4. Explore individual scenarios
@@ -29,7 +31,7 @@
   - Troubleshooting
   - Material properties
 
-- **[GETTING_STARTED.md](GETTING_STARTED.md)** — Quick start guide
+- **[GETTING_STARTED.md](../guides/GETTING_STARTED.md)** — Quick start guide
   - Fastest way to run
   - What you'll see
   - Understanding output
@@ -37,7 +39,7 @@
   - Scenario descriptions
 
 ### Comprehensive Guides
-- **[USER_MANUAL.md](USER_MANUAL.md)** — Complete reference
+- **[USER_MANUAL.md](../guides/USER_MANUAL.md)** — Complete reference
   - System requirements
   - Installation
   - Running the application
@@ -68,7 +70,7 @@
   - Output improvements
   - Usability checklist
 
-- **[IMPROVEMENTS_CHECKLIST.txt](IMPROVEMENTS_CHECKLIST.txt)** — Visual checklist
+- **[IMPROVEMENTS_CHECKLIST.txt](../history/legacy-root-docs/IMPROVEMENTS_CHECKLIST.txt)** — Visual checklist
   - All improvements at a glance
   - Before/after comparison
   - New executables
@@ -76,7 +78,7 @@
   - Quick start steps
 
 ### Project Documentation
-- **[README.md](README.md)** — Project overview
+- **[README.md](../../README.md)** — Project overview
   - Vision and status
   - Quick start
   - Project structure
@@ -261,8 +263,8 @@ cmake --build . --parallel
 ## 📞 Getting Help
 
 1. **Quick answers:** Read [QUICK_REFERENCE.md](QUICK_REFERENCE.md)
-2. **Getting started:** Read [GETTING_STARTED.md](GETTING_STARTED.md)
-3. **Complete guide:** Read [USER_MANUAL.md](USER_MANUAL.md)
+2. **Getting started:** Read [GETTING_STARTED.md](../guides/GETTING_STARTED.md)
+3. **Complete guide:** Read [USER_MANUAL.md](../guides/USER_MANUAL.md)
 4. **Technical details:** Read [USABILITY_IMPROVEMENTS.md](USABILITY_IMPROVEMENTS.md)
 5. **In-app help:** Use the Help menu (option 4)
 
