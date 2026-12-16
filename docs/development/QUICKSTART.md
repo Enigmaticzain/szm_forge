@@ -5,10 +5,10 @@
 ```bash
 python3 scripts/forge_dev.py doctor
 git fetch origin
-git worktree add -b feat/roadmap-02-02a ../forge-02a origin/main
+python3 -B scripts/plan.py
 ```
 
-The worktree command is an example for a new, unused branch and destination; use `origin/main` only when the maintainer has approved that exact base. Keep existing dirty worktrees intact. Assign a real batch from the [current roadmap](../../agent_plans/roadmap_2026-12-07/plan.md). Do not create a second branch for an already claimed batch.
+Choose one unclaimed job from the [single plan](../../agent_plans/README.md). Run `python3 -B scripts/plan.py --prompt N.XXX` with that ID. Create a new worktree at the product SHA in the brief. Keep existing worktrees intact.
 
 ## 2. Choose the smallest validation profile
 
@@ -22,8 +22,7 @@ The helper is standard-library Python. It defaults to printing commands; `--run`
 | python | ai_service test suite with both package import roots | Python dependencies and pytest, HTTPX compatibility |
 | native | Lightweight configure, build and CTest | compiler, CMake, system headers; normal CMake dependency retrieval may occur |
 | integration | Existing dashboard/backend and lightweight C++ integration suite | npm ci in webui/ and webui/backend/, native dependencies |
-| physics | Plan 04 reference and negative tests | dependencies in physics workflow |
-| repo | Canonical links, agent JSON/adapters, machine-specific agent paths, disabled Git helpers | Python standard library only |
+| physics | Physics reference and negative tests | dependencies in physics workflow |
 
 Examples:
 
@@ -32,18 +31,7 @@ python3 scripts/forge_dev.py check ui
 python3 scripts/forge_dev.py check ui --run
 python3 scripts/forge_dev.py check native --run --jobs 2
 python3 scripts/forge_dev.py check physics --run --jobs 2
-python3 scripts/forge_dev.py validate
-python3 scripts/forge_dev.py tasks
-python3 scripts/forge_dev.py tasks --card 00B
 ```
-
-`tasks` reads planned batch IDs from the current roadmap; it is not a live assignment board, readiness decision, or reservation. GitHub branch/PR inventory is opt-in and read-only; it requires `gh` authentication and does not merge, close, or delete anything:
-
-```bash
-python3 scripts/forge_dev.py inventory --github --compare --format json --output /tmp/forge-inventory.json
-```
-
-The explicit `--output` path is written as JSON. Inventory is a point-in-time snapshot; verify current PR heads, checks, approvals, and target ancestry before acting.
 
 Do not interpret a scoped profile as a full release gate. A missing command, test failure or missing required dependency is a blocker, not a pass.
 

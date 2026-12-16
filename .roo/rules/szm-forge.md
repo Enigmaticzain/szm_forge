@@ -1,3 +1,0 @@
-# SZM Forge repository rules
-
-Follow the root [AGENTS.md](../../AGENTS.md) as the single repository-wide working agreement and the [agent workflow](../../docs/development/AGENT_WORKFLOW.md) for assignment, ownership, tests, and handoff. Preserve existing work. Do not force-push, merge `main`, delete branches, expose credentials, or mark unrun checks as passed. Prefer a small real implementation and targeted source/test inspection.

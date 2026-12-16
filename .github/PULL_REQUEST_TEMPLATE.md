@@ -1,12 +1,13 @@
 ## Task and scope
 
-- Roadmap batch / issue:
+- Dotted assignment ID / issue:
 - Owner:
 - Exact base SHA:
 - Target branch (maintainer-approved):
 - Related or dependent PRs (`Depends on #NN`):
 - Expected write paths / ownership coordination:
 - Acceptance criteria:
+- Approved product SHA and skill/reuse evidence:
 
 ## Implementation and evidence
 

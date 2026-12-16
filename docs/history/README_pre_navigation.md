@@ -1,12 +1,14 @@
+> **Historical reference.** The old planning files named below have been retired. Use the [single SZM Forge plan](../../agent_plans/README.md) for every current assignment.
+
 # SZM Forge
 
 **Physics-Driven Engineering Platform — C++20**
 
 **Status: active engineering prototype; not a certified simulation or production design tool.**
 
-SZM Forge aims to combine CAD, mechanical construction, validated physics, engineering AI and digital twins in a unified project workflow. The integrated baseline is documented in [the integration report](../reports/INTEGRATED_BASELINE_REPORT.md); verify its exact commit and CI evidence before treating a capability as ready.
+SZM Forge aims to combine CAD, mechanical construction, validated physics, engineering AI and digital twins in a unified project workflow. The integrated baseline is documented in [the integration report](docs/reports/INTEGRATED_BASELINE_REPORT.md); verify its exact commit and CI evidence before treating a capability as ready.
 
-Contributors and agents: read [AGENTS.md](../../AGENTS.md), the [validation guide](../development/VALIDATION_AND_HANDOFF.md), [roadmap](../../agent_plans/roadmap_2026-12-06/plan.md) and [feature registry](../../agent_plans/roadmap_2026-12-06/FEATURE_REGISTRY.md). Unsupported or unvalidated functionality must be clearly identified.
+Contributors and agents: read [AGENTS.md](AGENTS.md), the [validation guide](docs/development/VALIDATION_AND_HANDOFF.md), [roadmap](https://github.com/Enigmaticzain/szm_forge/blob/01ec4673050d1b47bb5f8c9ba3a04b2523cbda41/agent_plans/roadmap_2026-12-06/plan.md) and [feature registry](https://github.com/Enigmaticzain/szm_forge/blob/01ec4673050d1b47bb5f8c9ba3a04b2523cbda41/agent_plans/roadmap_2026-12-06/FEATURE_REGISTRY.md). Unsupported or unvalidated functionality must be clearly identified.
 
 ---
 
@@ -61,9 +63,9 @@ Then visit http://127.0.0.1:8000/health for a JSON health payload or http://127.
 Dev UI only: `cd "new ui" && npm run dev` → http://localhost:3000
 
 Legacy ImGui workshop fallback: `SZM_NATIVE_WORKSHOP_UI=1 ./build/SZM_Forge`  
-Older UI snapshots: see [old_versions/README.md](../../old_versions/README.md)
+Older UI snapshots: see [old_versions/README.md](old_versions/README.md)
 
-For the local OpenCascade bridge, native CAD import and boolean API, see [CAD bridge setup](../CAD_BRIDGE.md).
+For the local OpenCascade bridge, native CAD import and boolean API, see [CAD bridge setup](docs/CAD_BRIDGE.md).
 
 ## Project Structure
 
@@ -222,7 +224,7 @@ cmake --build build-full --parallel
   imports JSON, and can sync sessions + delegate evaluation to
   `/api/workshop/*` (FastAPI)
 
-See [docs/guides/VIRTUAL_WORKSHOP.md](../guides/VIRTUAL_WORKSHOP.md).
+See [docs/guides/VIRTUAL_WORKSHOP.md](docs/guides/VIRTUAL_WORKSHOP.md).
 
 ## New in v0.3.0
 
@@ -238,7 +240,7 @@ See [docs/guides/VIRTUAL_WORKSHOP.md](../guides/VIRTUAL_WORKSHOP.md).
   - Format conversion (STEP ↔ STL ↔ DXF ↔ OBJ)
   - Geometry analysis (interference, clearance, bounding box, DFM checks)
   - Assembly support with compound STEP export
-  - See [docs/GEOMETRY.md](../GEOMETRY.md) for full documentation
+  - See [docs/GEOMETRY.md](docs/GEOMETRY.md) for full documentation
 
 ## New in v0.2.0
 

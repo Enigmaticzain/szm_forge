@@ -28,36 +28,26 @@ def main():
     for line in status.splitlines() or ["(clean)"]:
         print("    " + line)
     print("""
-## Assignment and integration
-- Named owner / next owner: [fill in]
-- Roadmap plan and stable batch ID: [fill in]
-- Approved base SHA: [full SHA; do not infer from a stale local ref]
-- Exact head SHA (reported above): [confirm]
-- Approved target branch: [fill in]
-- Related/dependent PRs (`Depends on #NN`): [fill in]
-
-## Objective, acceptance criteria, and write ownership
+## Objective and acceptance criteria
 - [fill in]
-- Expected and actual changed paths; shared-file coordination: [fill in]
 
-## Completed work, decisions, and evidence
-- [distinguish verified results from assumptions; include licenses, provenance, user flow, limits]
+## Completed work and relevant file ownership
+- [fill in]
 
-## Tests and workflow evidence
-- Passed: [command, exit status, exact SHA]
-- Failed: [command, exit status, safe summary]
-- Skipped / blocked / not run: [reason; do not label as passed]
-- CI links and artifact IDs: [fill in; never paste raw secret-bearing logs]
+## Decisions and evidence
+- [fill in; distinguish verified results from assumptions]
+
+## Tests run (commands, exit status, evidence references)
+- [fill in; no raw secret-bearing logs]
 
 ## Remaining steps, blockers, and exact next action
-- [one safe next action and owner]
+- [fill in]
 
-## Resource / authorization state
-- Build parallelism, runtime, data/model use, cloud quota, or device reservation: [fill in]
-- [no credentials, session tokens, private data, or unsupported claims]
+## Cloud jobs / quota state
+- [fill in; no credentials or session tokens]
 
 ## Next agent
-Recheck branch, exact HEAD and status; preserve existing changes and other worktrees; inspect affected paths only; independently verify the evidence and current PR target.
+Recheck HEAD and status, preserve existing changes, inspect affected paths only, and independently verify.
 """.rstrip())
     return 0
 

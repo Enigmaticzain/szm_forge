@@ -17,8 +17,6 @@ Use a separate worktree, Python 3.12 virtual environment and Node.js 22. Install
 | Python | Install ai_service/requirements.txt plus pytest and compatible httpx; from root: `PYTHONPATH=.:ai_service python -m pytest ai_service/tests -q --tb=short` |
 | Full desktop | Use Full App Build & Release workflow on a candidate SHA, with tests and AppImage enabled. Native and packaged smoke must pass; inspect logs and artifacts. |
 | Physics (when present) | `python scripts/verify_plan04_physics.py --jobs 2`; inspect benchmark, containment, mutation and C++ reports. |
-| Repository policy/docs | `python3 scripts/forge_dev.py validate`; checks canonical local links, agent JSON/adapters, machine-specific paths, and disabled Git helpers. |
-| Branch/PR snapshot | `python3 scripts/forge_dev.py inventory --github --compare --format json --output /tmp/forge-inventory.json`; requires `gh` auth and is read-only. Verify current checks/approvals separately before action. |
 
 On resource-constrained machines use an external/ignored build directory and bounded parallelism. Builds can modify generated tracked files; inspect diff and stage source explicitly, never bulk-add.
 
@@ -32,4 +30,4 @@ Root contains historical build scripts and reports, tracked logs, media, build2/
 
 ## Merge gates
 
-Review exact head SHA and target base. All relevant checks must pass for the combined tree, including full application build when runtime is touched. Do not merge on a stale successful run or suppress a failing job. Keep originals until integration and restore verification finish. A green CI result is not engineering certification. Release, rollback, tag, artifact, and authorization requirements are in [release and rollback guidance](RELEASE_AND_ROLLBACK.md).
+Review exact head SHA and target base. All relevant checks must pass for the combined tree, including full application build when runtime is touched. Do not merge on a stale successful run or suppress a failing job. Keep originals until integration and restore verification finish. A green CI result is not engineering certification.

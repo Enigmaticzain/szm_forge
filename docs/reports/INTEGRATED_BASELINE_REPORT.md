@@ -1,13 +1,11 @@
 # SZM Forge — Integrated Baseline Report
 
-> **Historical integration snapshot (2026-12-07).** Branch names, SHAs, test/package evidence, and agent instructions below describe that earlier candidate, not the current integration authority. Do not use its old `integration/forge-unified-baseline` or divergent-`main` instructions for new work. Start with [current repository status](CURRENT_STATUS.md), the [current roadmap](../../agent_plans/roadmap_2026-12-07/plan.md), and [baseline gates](../../agent_plans/roadmap_2026-12-07/BASELINE_AND_GATES.md); verify the exact current SHA and gates before acting. The detailed report is retained as historical evidence.
-
 **Branch:** `integration/forge-unified-baseline`  
 **Verified Code & Build Baseline SHA:** `6dda44467a73a20e77f694b7effb57846d25f8eb` (Batch 8 — code, build, tests, desktop binary smoke, and AppImage packaging verified)  
 **Starting Baseline (Plan 00 Stabilization):** `docs/forge-roadmap-plans-2026-12-06` (`7f0984bb3303687677df4e2952fbb1004b07e090`, tagged locally as `backup/plan00-baseline-2026-12-07`)  
 **Legacy Divergent `main`:** local `659683126e0a12a4bde361011c3b22a435fff926` / `origin/main` `369402bb52d03288d541f0abe6dcf7fc0cbc72bc` (not used as integration base)  
 **Date:** 2026-12-07  
-**Registry Updated:** [`agent_plans/roadmap_2026-12-06/FEATURE_REGISTRY.md`](../../agent_plans/roadmap_2026-12-06/FEATURE_REGISTRY.md)
+**Registry Updated:** [`docs/engineering/FEATURE_REGISTRY.md`](../../docs/engineering/FEATURE_REGISTRY.md)
 
 ---
 
@@ -185,4 +183,4 @@ All agents should work exclusively from **`integration/forge-unified-baseline`**
      ```bash
      python3 scripts/agent_handoff.py --task <TASK-ID>
      ```
-   - Update [`agent_plans/roadmap_2026-12-06/FEATURE_REGISTRY.md`](../../agent_plans/roadmap_2026-12-06/FEATURE_REGISTRY.md) only with directly observed test/CI evidence.
+   - Update [`docs/engineering/FEATURE_REGISTRY.md`](../../docs/engineering/FEATURE_REGISTRY.md) only with directly observed test/CI evidence.

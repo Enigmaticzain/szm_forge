@@ -1,6 +1,0 @@
----
-description: Canonical SZM Forge repository rules for safe scoped engineering work
-alwaysApply: true
----
-
-Follow the root [AGENTS.md](../../AGENTS.md) and [agent workflow](../../docs/development/AGENT_WORKFLOW.md). Use the current roadmap and named write owners. Preserve existing changes and functionality; verify source references before moving paths. Never force-push, delete branches, merge `main`, expose credentials, or claim tests that were not run. Use targeted inspection when optional graph tools are unavailable.

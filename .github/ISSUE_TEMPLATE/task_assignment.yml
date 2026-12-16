@@ -1,5 +1,5 @@
 name: Maintainer task assignment
-description: Record an approved, bounded roadmap assignment before work begins
+description: Record an authorized assignment from the single execution plan before work begins
 title: "[Assignment]: "
 body:
   - type: markdown
@@ -9,8 +9,8 @@ body:
   - type: input
     id: batch
     attributes:
-      label: Current roadmap plan / batch ID
-      placeholder: Plan 00 / 00B
+      label: Current execution plan assignment ID
+      placeholder: N.XXX
     validations:
       required: true
   - type: input

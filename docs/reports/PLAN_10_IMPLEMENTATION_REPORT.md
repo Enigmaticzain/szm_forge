@@ -2,7 +2,7 @@
 
 ## Recovered and integrated
 
-The three existing gearbox commits through `e4a25aecf` were recovered from `codex/plan-10-gearbox`. The previous conversation identifies the implementation and the prior test results. Git inspection covered local and remote refs, commits, all visible worktrees, their tracked and untracked status and the stash list. No additional uncommitted gearbox implementation was found. The original benchmark and change history are in [the prior record](../architecture/plan-10-gearbox-demonstrator.md).
+The three existing gearbox commits through `e4a25aecf` were recovered from `codex/plan-10-gearbox`. The previous conversation identifies the implementation and the prior test results. Git inspection covered local and remote refs, commits, all visible worktrees, their tracked and untracked status and the stash list. No additional uncommitted gearbox implementation was found. The original benchmark and change history are in [the prior record](../architecture/gearbox-demonstrator.md).
 
 The recovery branch `recovery/plan-10-gearbox` integrates the Plan 01 recovery and Plan 00 at `7f0984bb`. The Mechanical workspace conflict was resolved by retaining Plan 00's Furniture Workshop and the existing gearbox study. Relevant published branches were inspected. The OCCT CAD, CalculiX and validation branches have independent functionality, with interfaces still to be reconciled for the gearbox.
 

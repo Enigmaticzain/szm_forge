@@ -11,7 +11,7 @@ body:
     attributes:
       label: Component and version / commit
       description: Include the affected path or released version and exact commit if known.
-      placeholder: new ui / SHA
+      placeholder: Component path / exact SHA
     validations:
       required: true
   - type: textarea
