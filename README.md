@@ -59,3 +59,9 @@ The [historical README](docs/history/README_pre_navigation.md) records earlier c
 Read [CONTRIBUTING.md](CONTRIBUTING.md) for the current human/agent workflow and [SECURITY.md](SECURITY.md) for security reporting.
 
 Reuse validated open-source components; maintain one project authority and explicit units, revisions and provenance; fail visibly for unavailable solvers; do not fabricate engineering results. Use scoped branches, independent tests, clear handoffs and reviewed integration. See [AGENTS.md](AGENTS.md).
+
+## Historical and experimental material
+
+- [Archive](archive/README.md): previous versions, recovered snapshots and imported code drops.
+- [Experimental prototypes](experimental/README.md): isolated research applications, not the production UI.
+- [Contribution guide](CONTRIBUTING.md) and [security policy](SECURITY.md).

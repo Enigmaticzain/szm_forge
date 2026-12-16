@@ -131,3 +131,7 @@ Current main: 03bd467badc9d82b7d60a0f5bf8a612ba163a1cc. Original architecture pr
 - The primary UI rename (#22), competing archive layout (#21), executable helpers, media-generator behavior, workflow/security changes, agent adapters, old dispatcher and submodule pin changes require a separate integrated review. Original #50 is a parent, so its entire history remains accessible. This candidate only implements the selected exact path changes and their consumers, not approval of every original proposal.
 
 Run dependency reference checks, the current plan check, developer tooling, all active build paths and a packaged launch before promoting. No new product approval has been made.
+
+## Hierarchy consolidation (#21 continuation)
+
+The follow-up preserves the entire original #21 history while basing its tree on the current #50 migration candidate. It moves four complete subtrees without discarding divergent contents: old_versions → archive/legacy-ui; upgrades → archive/imported-code; visualization new → experimental/visualization-ui; szm-autonomous-offline-system → experimental/autonomous-ai-ui. Two old workstation-specific media scripts move to archive/demo-tools. Index documents are updated separately. This is a migration candidate; check all active path references and full packaging before promotion. The primary UI and active service paths stay stable until Set 2 integration.

@@ -25,7 +25,7 @@ These are entry points, not proof of a single canonical project authority across
 
 - **agent_plans/README.md** holds the only execution order. Read technical constraints in **docs/engineering/**.
 - **codes/** and **external_projects/**: mixed third-party references/dependencies; do not delete or relocate without build and license tracing. Root CMake directly searches codes/entt-main, and Bullet is optional.
-- **old_versions/**: historical UI snapshots, including `old_versions/offline_ui_snapshot/`. **upgrades/**: review before reuse or cleanup.
+- **archive/**: historical UI under `archive/legacy-ui/`, imported code drops under `archive/imported-code/`, original media scripts under `archive/demo-tools/`. **experimental/**: isolated CAD contract and prototype apps. Neither directory is the current application.
 - **build2/**: tracked historical build outputs/dependencies; inspect references and licenses before removal.
 - **new ui/dist/** and other built assets: currently involved in desktop packaging; do not remove until the build/launch contract is independently verified.
 
