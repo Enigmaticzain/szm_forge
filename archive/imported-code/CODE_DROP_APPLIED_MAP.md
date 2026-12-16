@@ -6,8 +6,8 @@
 
 ## 2) Structured imports from raw `code` and `code2`
 - Imported snapshots: 22 files, 5197 lines
-- Location: `upgrades/code_drop_imports/`
-- Summary file: `upgrades/CODE_DROP_IMPORT_SUMMARY.md`
+- Location: `archive/imported-code/code_drop_imports/`
+- Summary file: `archive/imported-code/CODE_DROP_IMPORT_SUMMARY.md`
 
 ## 3) Active engine integrations (compiled)
 - `src/Geometry/SolidBody.cpp`

@@ -1,5 +1,7 @@
 # SZM Forge - Industry Standards Implementation Summary
 
+> **Historical report (2026-04-28).** The implementation and standards-alignment statements below are the original report's claims, not an independent or current compliance assessment. They have not been revalidated against the present source tree; check current implementation, tests, and domain-specific requirements before relying on them. See [current repository status](CURRENT_STATUS.md).
+
 **Project:** SZM Forge Physics Simulation Engine  
 **Status:** Successfully upgraded to industry standards  
 **Date:** April 28, 2026  
@@ -27,8 +29,8 @@ The SZM Forge project has been systematically improved across all 10 major dimen
 - Created inline documentation for complex operations
 
 ### Files Enhanced
-- [src/Physics/RigidBody.hpp](src/Physics/RigidBody.hpp) - **500+ lines** of documentation
-- [src/Physics/PhysicsEngine.hpp](src/Physics/PhysicsEngine.hpp) - **200+ lines** of documentation
+- [src/Physics/RigidBody.hpp](../../src/Physics/RigidBody.hpp) - **500+ lines** of documentation
+- [src/Physics/PhysicsEngine.hpp](../../src/Physics/PhysicsEngine.hpp) - **200+ lines** of documentation
 
 ### Key Features
 ```cpp
@@ -120,7 +122,7 @@ SZM_LOG_CRITICAL(msg, module)  // Critical failures
 
 ### Improvements Made
 - Added const versions of accessor methods
-- Updated [src/Simulation/SimulationEngine.hpp](src/Simulation/SimulationEngine.hpp):
+- Updated [src/Simulation/SimulationEngine.hpp](../../src/Simulation/SimulationEngine.hpp):
   ```cpp
   SimulationComponent* GetComponent(uint32_t id);       // Mutable access
   const SimulationComponent* GetComponent(uint32_t id) const;  // Const access
@@ -129,8 +131,8 @@ SZM_LOG_CRITICAL(msg, module)  // Critical failures
 - Updated documentation to emphasize const methods
 
 ### Files Modified
-- [src/Simulation/SimulationEngine.hpp](src/Simulation/SimulationEngine.hpp)
-- [src/Simulation/SimulationEngine.cpp](src/Simulation/SimulationEngine.cpp)
+- [src/Simulation/SimulationEngine.hpp](../../src/Simulation/SimulationEngine.hpp)
+- [src/Simulation/SimulationEngine.cpp](../../src/Simulation/SimulationEngine.cpp)
 
 ### Industry Alignment
 ✓ Const-correct API design  
@@ -173,7 +175,7 @@ namespace Config::Thermal {
 - Compile-time validation
 
 ### Files Updated
-- [src/Physics/RigidBody.cpp](src/Physics/RigidBody.cpp) - Uses Config constants
+- [src/Physics/RigidBody.cpp](../../src/Physics/RigidBody.cpp) - Uses Config constants
 - All future code can reference centralized values
 
 ### Industry Alignment
@@ -468,25 +470,25 @@ if (std::abs(det) < Config::Physics::MatrixSingularityThreshold) { /* handle */ 
 ## How to Use These Improvements
 
 ### For Contributors
-1. Read [StyleGuide.hpp](src/Core/StyleGuide.hpp) for code standards
-2. Read [BUILD_AND_DEVELOPMENT.md](BUILD_AND_DEVELOPMENT.md) for build setup
+1. Read [StyleGuide.hpp](../../src/Core/StyleGuide.hpp) for code standards
+2. Read [BUILD_AND_DEVELOPMENT.md](../guides/BUILD_AND_DEVELOPMENT.md) for build setup
 3. Use Logger instead of std::cout: `SZM_LOG_INFO(msg, module)`
 4. Use Config constants instead of magic numbers
 5. Add Doxygen comments to new code
 6. Use SZM_CHECK for runtime validation
 
 ### For Developers
-1. Review [ErrorHandling.hpp](src/Core/ErrorHandling.hpp) for exception patterns
-2. Review [RAIIGuards.hpp](src/Core/RAIIGuards.hpp) for resource management
-3. Review [ThreadSafety.hpp](src/Core/ThreadSafety.hpp) for concurrency
+1. Review [ErrorHandling.hpp](../../src/Core/ErrorHandling.hpp) for exception patterns
+2. Review [RAIIGuards.hpp](../../src/Core/RAIIGuards.hpp) for resource management
+3. Review [ThreadSafety.hpp](../../src/Core/ThreadSafety.hpp) for concurrency
 4. Build with sanitizers for development: `-fsanitize=address -fsanitize=thread`
 
 ### For Maintainers
-1. New code must follow [StyleGuide.hpp](src/Core/StyleGuide.hpp)
+1. New code must follow [StyleGuide.hpp](../../src/Core/StyleGuide.hpp)
 2. All public APIs require Doxygen documentation
 3. Run formatters: `clang-format -i file.cpp`
 4. Use Logger for all logging
-5. Extract constants to [ConfigConstants.hpp](src/Core/ConfigConstants.hpp)
+5. Extract constants to [ConfigConstants.hpp](../../src/Core/ConfigConstants.hpp)
 6. Document thread-safety level in class comments
 
 ---

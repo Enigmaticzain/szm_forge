@@ -1,6 +1,6 @@
 # Imported Module Files
 
-Generated from `code 3` file markers.
+Generated from file markers in the [archived retired TypeScript bundle](../history/imported_code/retired-typescript-bundle.txt), formerly root `code 3`.
 
 - `module_010_1/core/WindowManager.ts`
 - `module_010_1/index.ts`

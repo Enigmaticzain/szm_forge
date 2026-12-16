@@ -8,19 +8,21 @@ Physics-driven engineering platform for CAD, assemblies, simulation, engineering
 
 ## Start here
 
+**[Open the single SZM Forge plan](agent_plans/README.md)** · Assign different IDs in the current set together. Every job in that set must be reviewed and the whole set signed off before the next one starts. Run `python3 -B scripts/plan.py` for the current IDs.
+
 | I want to… | Read / run |
 |---|---|
-| Work on a feature | [Current roadmap](agent_plans/roadmap_2026-12-07/plan.md) |
-| Assign an AI agent | [AGENTS.md](AGENTS.md) and [parallel execution](agent_plans/roadmap_2026-12-07/EXECUTION.md) |
+| Work on a feature | [Current set and individual briefs](agent_plans/README.md) |
+| Assign an AI agent | [Working rules](AGENTS.md) and [dispatch instructions](agent_plans/README.md#how-to-work) |
 | Understand the repository | [Repository map](docs/development/REPOSITORY_MAP.md), [documentation index](docs/README.md) |
 | Build and test | [Developer quick start](docs/development/QUICKSTART.md) |
-| Check what actually works | [Baseline and gates](agent_plans/roadmap_2026-12-07/BASELINE_AND_GATES.md), [feature evidence](agent_plans/roadmap_2026-12-06/FEATURE_REGISTRY.md) |
+| Check what actually works | [Acceptance evidence](agent_plans/record.json), [feature inventory](docs/engineering/FEATURE_REGISTRY.md) and [failure cases](docs/engineering/DEFECTS.md) |
 | Review engineering limitations | [Integration report](docs/reports/INTEGRATED_BASELINE_REPORT.md), [physics evidence](docs/validation/plan04/BENCHMARK_REPORT.md) |
 | Check CI | [GitHub Actions](https://github.com/Enigmaticzain/szm_forge/actions) |
 
 ## Development quick start
 
-Use a current fetched `origin/main` commit in an isolated task branch. Start with read-only diagnostics (Python 3, Git):
+Use current `origin/main` for plan commands. For engineering work, use the exact product SHA issued by the plan in an isolated checkout. Start with read-only diagnostics (Python 3, Git):
 
 ```bash
 python3 scripts/forge_dev.py doctor
@@ -48,11 +50,18 @@ Full desktop verification uses the [full build workflow](.github/workflows/full-
 | `cad_service/` | CAD document and geometry service |
 | `webui/` | Separate dashboard and Node backend |
 | `tests/`, `scripts/`, `.github/workflows/` | Tests, developer tools, CI and packaging |
-| `agent_plans/`, `docs/` | Current plans, contracts, feature evidence and historical references |
-| `experimental/`, `archive/` | Isolated prototypes and historical material, not current app code |
+| `agent_plans/`, `docs/` | One execution plan, engineering contracts, validation and history |
 
-The original detailed README is preserved in [historical reference](docs/history/README_pre_navigation.md). The legacy numbered technical plans and December 6 roadmap are references, not the current execution sequence. Keep third-party licenses and pinned source revisions intact.
+The [historical README](docs/history/README_pre_navigation.md) records earlier context. Only [the execution plan](agent_plans/README.md) assigns work. Keep third-party licenses and pinned source revisions intact.
 
 ## Contribution principles
 
+Read [CONTRIBUTING.md](CONTRIBUTING.md) for the current human/agent workflow and [SECURITY.md](SECURITY.md) for security reporting.
+
 Reuse validated open-source components; maintain one project authority and explicit units, revisions and provenance; fail visibly for unavailable solvers; do not fabricate engineering results. Use scoped branches, independent tests, clear handoffs and reviewed integration. See [AGENTS.md](AGENTS.md).
+
+## Historical and experimental material
+
+- [Archive](archive/README.md): previous versions, recovered snapshots and imported code drops.
+- [Experimental prototypes](experimental/README.md): isolated research applications, not the production UI.
+- [Contribution guide](CONTRIBUTING.md) and [security policy](SECURITY.md).

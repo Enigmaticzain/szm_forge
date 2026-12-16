@@ -1,0 +1,51 @@
+name: Feature or engineering task
+description: Propose scoped, evidence-based product work
+title: "[Task]: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use the current single execution plan (agent_plans/README.md) and its dotted assignment ID. An open issue is coordination metadata, not approval to start, merge, release, or use paid/cloud resources.
+  - type: input
+    id: roadmap_id
+    attributes:
+      label: Current plan assignment ID
+      description: "Example: 2.001. If no assignment fits, explain the proposed change without starting a locked set."
+      placeholder: N.XXX
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: User or engineering problem
+      description: What workflow is blocked, and who is affected?
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Proposed scope and explicit non-goals
+      description: Reuse current source and authorities; avoid duplicate stores and static/mock substitutes.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria and evidence
+      description: Name real user flows, tests, engineering tolerances, provenance, and unsupported cases.
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies, owners, and write paths
+      description: Include related PRs and shared files requiring owner coordination.
+    validations:
+      required: true
+  - type: textarea
+    id: resources
+    attributes:
+      label: Resource, data, security, and license constraints
+      description: Note large downloads, external services, hardware, private data, or authorization needs. Do not include credentials.
+    validations:
+      required: false

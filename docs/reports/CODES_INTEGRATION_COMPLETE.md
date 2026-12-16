@@ -1,4 +1,6 @@
-# SZM Forge - Codes Integration Complete ✅
+# Historical codes-integration report (unverified as current)
+
+> This report preserves earlier integration descriptions, versions, and status claims; they are not current build or capability evidence. For the present vendor/source map see [`codes/README.md`](../../codes/README.md), and for current repository status see [CURRENT_STATUS.md](CURRENT_STATUS.md).
 
 ## Summary
 
@@ -418,7 +420,7 @@ szm_forge/
 
 - [Integration Setup Guide](CODES_INTEGRATION_README.md)
 - [Strategic Manifest](INTEGRATION_CODES_MANIFEST.md)
-- [Original README](README.md)
+- [Original README](../../README.md)
 
 ---
 

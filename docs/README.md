@@ -1,6 +1,6 @@
 # SZM Forge documentation
 
-Start with [the repository README](../README.md) and [current roadmap](../agent_plans/roadmap_2026-12-07/plan.md).
+Start with [the repository README](../README.md) and [single execution plan](../agent_plans/README.md).
 
 | Area | Location |
 |---|---|
@@ -9,7 +9,7 @@ Start with [the repository README](../README.md) and [current roadmap](../agent_
 | Engineering guides | [CAD bridge](CAD_BRIDGE.md), [geometry engine](GEOMETRY.md), [guides/](guides/) |
 | Reports and evidence | [reports/](reports/), [validation/](validation/), [November user workflow findings](reports/user-workflow-findings-2026-11-11.md) |
 | Agent resources | [agent-resource-sharing/](agent-resource-sharing/) |
-| Archived source and media | [archive/](../archive/), [experimental/](../experimental/) |
+| Historical code and prototypes | [Archive](../archive/README.md), [experimental](../experimental/README.md) |
 | History | [history/](history/), [Phase6/](Phase6/) — reference only |
 
 Age is not evidence of obsolescence. Older engineering specifications remain where they are referenced; verify current implementation and limits before use.

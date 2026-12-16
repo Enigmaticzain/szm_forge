@@ -1,5 +1,7 @@
 # Integration Implementation Progress Summary
 
+> **Historical phase-era snapshot (2026-08-16).** The module statuses, "production-ready" labels, machine-specific build example, and recommendations below are not current acceptance evidence. Re-check the current source and exact test/build scope; use the [current repository status](CURRENT_STATUS.md) and [current roadmap](../../agent_plans/roadmap_2026-12-07/plan.md) for present-day authority.
+
 **Date:** 2026-08-16  
 **Project:** SZM Forge Phase 3+ Integration  
 
@@ -73,15 +75,15 @@ cmake --build . --parallel 8
 ## File References
 
 ### Physics Module (Step 2)
-- [src/Physics/RigidBody.hpp](src/Physics/RigidBody.hpp) - Rigid body class
-- [src/Physics/RigidBody.cpp](src/Physics/RigidBody.cpp) - Implementation
-- [src/Physics/CollisionDetection.hpp](src/Physics/CollisionDetection.hpp) - Collision algorithm
-- [src/Physics/CollisionDetection.cpp](src/Physics/CollisionDetection.cpp) - Implementation
+- [src/Physics/RigidBody.hpp](../../src/Physics/RigidBody.hpp) - Rigid body class
+- [src/Physics/RigidBody.cpp](../../src/Physics/RigidBody.cpp) - Implementation
+- [src/Physics/CollisionDetection.hpp](../../src/Physics/CollisionDetection.hpp) - Collision algorithm
+- [src/Physics/CollisionDetection.cpp](../../src/Physics/CollisionDetection.cpp) - Implementation
 
 ### Math Module (Step 7)
-- [src/Math/ConstraintSolver.hpp](src/Math/ConstraintSolver.hpp) - Solver API
-- [src/Math/ConstraintSolver.cpp](src/Math/ConstraintSolver.cpp) - Newton-Raphson algorithm
-- [src/Math/constraints/DistanceConstraint.hpp](src/Math/constraints/DistanceConstraint.hpp) - Distance constraint
+- [src/Math/ConstraintSolver.hpp](../../src/Math/ConstraintSolver.hpp) - Solver API
+- [src/Math/ConstraintSolver.cpp](../../src/Math/ConstraintSolver.cpp) - Newton-Raphson algorithm
+- [src/Math/constraints/DistanceConstraint.hpp](../../src/Math/constraints/DistanceConstraint.hpp) - Distance constraint
 
 ---
 
@@ -248,7 +250,7 @@ if (solver.Solve()) {
 For questions about:
 - **Physics Integration:** See [PHASE2_PHYSICS_MODULE_ENHANCEMENT.md](PHASE2_PHYSICS_MODULE_ENHANCEMENT.md)
 - **Math Module:** See [PHASE7_MATH_MODULE_ENHANCEMENT.md](PHASE7_MATH_MODULE_ENHANCEMENT.md)
-- **Overall Status:** See [INTEGRATION_CHECKLIST.md](INTEGRATION_CHECKLIST.md)
+- **Overall Status:** See `INTEGRATION_CHECKLIST.md` (historical file not present in this checkout)
 
 ---
 
