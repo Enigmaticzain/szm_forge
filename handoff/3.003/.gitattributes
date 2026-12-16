@@ -1,0 +1,2 @@
+# Preserve the exact generated patch, including quoted paths and baseline context whitespace.
+candidate.patch -whitespace

@@ -1,0 +1,44 @@
+{
+  "browser": "143.0.7499.0",
+  "before": {
+    "displayedVolume": "1000 mm³",
+    "displayedMass": "7.8 g",
+    "rawVolume": 1000,
+    "rawMassKg": 0.0078,
+    "units": {
+      "length": "mm",
+      "volume": "mm^3",
+      "area": "mm^2",
+      "density": "kg/m^3",
+      "mass": "kg",
+      "inertia_kg_m2": "kg*m^2"
+    },
+    "method": "mesh_integration",
+    "fingerprint": "855e55a78726e6c9"
+  },
+  "after": {
+    "displayedVolume": "2000 mm³",
+    "displayedMass": "15.6 g",
+    "rawVolume": 2000,
+    "rawMassKg": 0.0156,
+    "units": {
+      "length": "mm",
+      "volume": "mm^3",
+      "area": "mm^2",
+      "density": "kg/m^3",
+      "mass": "kg",
+      "inertia_kg_m2": "kg*m^2"
+    },
+    "method": "mesh_integration",
+    "fingerprint": "294d6a3ab128c385"
+  },
+  "reopened": {
+    "displayedVolume": "2000 mm³",
+    "displayedMass": "15.6 g",
+    "rawVolume": 2000,
+    "rawMassKg": 0.0156,
+    "materialId": "MAT-SS-17-4PH",
+    "fingerprint": "294d6a3ab128c385"
+  },
+  "pageErrors": []
+}

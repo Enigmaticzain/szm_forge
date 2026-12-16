@@ -1,15 +1,37 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { Box, Circle, Cylinder, Maximize, Minus, Move, Scissors, Square, Activity, Copy, Magnet, Undo2, Redo2, Type } from 'lucide-react';
 import { InteractivePartEditor } from './InteractivePartEditor';
 import type { BooleanOperation, DeformSelectionMode, SceneObject, ShapeType } from './InteractivePartEditor';
+import { DEFAULT_MATERIALS, useProject } from '../../store/ProjectContext';
+import {
+  buildMaterialOptions, buildPartEvidenceInput, createPartEvidenceResolver, formatPartEvidenceNumber,
+  fromMillimetres, initialPartEvidence, inspectorUnit, toMillimetres,
+  type PartEvidence, type PartLengthUnit, type PartMaterial,
+} from './partEvidence';
 
 interface Props {
   parts: SceneObject[];
   setParts: React.Dispatch<React.SetStateAction<SceneObject[]>>;
+  /** Optional injection for standalone embedding/tests; the normal entry uses the project catalogue. */
+  materials?: readonly PartMaterial[];
+  evidenceFetcher?: typeof fetch;
+  evidenceEndpoint?: string;
 }
 
-export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts: setObjects }) => {
+// The editor is also embedded standalone (and tested that way). The project hook
+// currently throws without its provider; keep that existing contract while using
+// its catalogue whenever the normal app provides it.
+function useOptionalProjectMaterials(): readonly PartMaterial[] {
+  try {
+    return useProject().customMaterials;
+  } catch (error) {
+    if (error instanceof Error && error.message === 'useProject must be used within ProjectProvider') return DEFAULT_MATERIALS;
+    throw error;
+  }
+}
+
+export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts: setObjects, materials, evidenceFetcher, evidenceEndpoint }) => {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [transformMode, setTransformMode] = useState<'translate' | 'scale'>('scale');
   const [deformSelectionMode, setDeformSelectionMode] = useState<DeformSelectionMode>('object');
@@ -17,6 +39,11 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
   const [booleanOperation, setBooleanOperation] = useState<BooleanOperation>('subtract');
   const [isSnappingEnabled, setIsSnappingEnabled] = useState(false);
   const [deformBrushSize, setDeformBrushSize] = useState(120);
+  const projectMaterials = useOptionalProjectMaterials();
+  const materialOptions = useMemo(() => buildMaterialOptions(materials ?? projectMaterials), [materials, projectMaterials]);
+  const evidenceResolver = useMemo(() => createPartEvidenceResolver({ fetcher: evidenceFetcher, endpoint: evidenceEndpoint }), [evidenceFetcher, evidenceEndpoint]);
+  const [evidenceState, setEvidenceState] = useState<PartEvidence | null>(null);
+  const currentEvidenceRef = useRef<PartEvidence | null>(null);
 
   // Pending Creation State
   const [pendingPrimitive, setPendingPrimitive] = useState<ShapeType | null>(null);
@@ -86,12 +113,13 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
     const id = `obj_${Date.now()}`;
     const name = `${type.charAt(0).toUpperCase() + type.slice(1)} ${objects.length + 1}`;
     
-    const newObj: SceneObject = {
+    const newObj: SceneObject & { lengthUnit: PartLengthUnit } = {
       id,
       name,
       type,
       position: { x: 0, y: 0, z: 0 },
       size: pendingSize,
+      lengthUnit: 'mm',
       bendAngle: 0
     };
 
@@ -122,8 +150,8 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
     if (!selectedId) return;
     const num = parseFloat(value);
     if (!isNaN(num) && num > 0) {
-      handleSetObjects(prev => prev.map(obj => 
-        obj.id === selectedId ? { ...obj, size: { ...obj.size, [axis]: num } } : obj
+      handleSetObjects(prev => prev.map(obj =>
+        obj.id === selectedId ? { ...obj, size: { ...obj.size, [axis]: fromMillimetres(num, inspectorUnit(obj).unit) } } : obj
       ));
     }
   };
@@ -132,10 +160,20 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
     if (!selectedId) return;
     const num = parseFloat(value);
     if (!isNaN(num)) {
-      handleSetObjects(prev => prev.map(obj => 
-        obj.id === selectedId ? { ...obj, position: { ...obj.position, [axis]: num } } : obj
+      handleSetObjects(prev => prev.map(obj =>
+        obj.id === selectedId ? { ...obj, position: { ...obj.position, [axis]: fromMillimetres(num, inspectorUnit(obj).unit) } } : obj
       ));
     }
+  };
+
+  const handleMaterialChange = (materialId: string) => {
+    if (!selectedId) return;
+    handleSetObjects(prev => prev.map(obj => obj.id === selectedId ? { ...obj, materialId: materialId || undefined } : obj));
+  };
+
+  const handleLengthUnitChange = (unit: PartLengthUnit) => {
+    if (!selectedId) return;
+    handleSetObjects(prev => prev.map(obj => obj.id === selectedId ? Object.assign({}, obj, { lengthUnit: unit }) : obj));
   };
 
   const handleBendInput = (value: string) => {
@@ -237,6 +275,47 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
   };
 
   const selectedObject = objects.find(o => o.id === selectedId);
+  const selectedUnit = selectedObject ? inspectorUnit(selectedObject) : null;
+  const selectedExtentMm = selectedObject && selectedUnit ? {
+    x: toMillimetres(selectedObject.size.x, selectedUnit.unit),
+    y: toMillimetres(selectedObject.size.y, selectedUnit.unit),
+    z: toMillimetres(selectedObject.size.z, selectedUnit.unit),
+  } : null;
+  const selectedPositionMm = selectedObject && selectedUnit ? {
+    x: toMillimetres(selectedObject.position.x, selectedUnit.unit),
+    y: toMillimetres(selectedObject.position.y, selectedUnit.unit),
+    z: toMillimetres(selectedObject.position.z, selectedUnit.unit),
+  } : null;
+  const evidenceInput = buildPartEvidenceInput(selectedObject, materialOptions);
+  const evidenceFingerprint = evidenceInput?.fingerprint ?? null;
+  const evidenceRevision = evidenceInput?.revision ?? null;
+  const visibleEvidence = evidenceInput && evidenceState?.occurrenceId === evidenceInput.occurrenceId
+    && evidenceState.fingerprint === evidenceInput.fingerprint && evidenceState.revision === evidenceInput.revision
+    ? evidenceState : evidenceInput ? initialPartEvidence(evidenceInput) : null;
+  currentEvidenceRef.current = visibleEvidence;
+
+  useEffect(() => {
+    if (!selectedId || !evidenceInput) {
+      evidenceResolver.invalidate();
+      setEvidenceState(null);
+      return;
+    }
+    const controller = new AbortController();
+    setEvidenceState(initialPartEvidence(evidenceInput));
+    if (!evidenceInput.issue) {
+      void evidenceResolver.resolve(selectedId, selectedObject, materialOptions, controller.signal).then(result => {
+        if (!controller.signal.aborted && result && result.occurrenceId === selectedId && result.fingerprint === evidenceInput.fingerprint
+          && currentEvidenceRef.current?.occurrenceId === result.occurrenceId && currentEvidenceRef.current.fingerprint === result.fingerprint) {
+          setEvidenceState(result);
+        }
+      });
+    }
+    return () => {
+      controller.abort();
+      evidenceResolver.invalidate(selectedId);
+    };
+  }, [selectedId, evidenceFingerprint, evidenceRevision, evidenceResolver]);
+
   const bendDegrees = selectedObject?.bendAngle ? (selectedObject.bendAngle * 180) / Math.PI : 0;
   const bendAxis = selectedObject?.bendAxis || 'x';
 
@@ -550,16 +629,21 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
 
         {/* Floating properties panel */}
         {selectedObject && !booleanToolMode && (
-          <div className="absolute top-4 right-4 bg-forge-panel border border-forge-border rounded p-3 z-20 shadow-lg w-[200px]">
+          <div className="absolute top-4 right-4 bg-forge-panel border border-forge-border rounded p-3 z-20 shadow-lg w-[240px] max-h-[75vh] overflow-y-auto">
             <h4 className="text-[10px] font-bold tracking-widest text-forge-accent mb-1 uppercase truncate">{selectedObject.name}</h4>
-            
-            <div className="text-[8px] font-mono text-forge-text-muted mb-2 mt-3 border-b border-forge-border pb-1">DIMENSIONS (mm)</div>
+            {selectedUnit && !selectedUnit.known && (
+              <div className="mt-2 p-1.5 rounded border border-forge-yellow/50 bg-forge-yellow/10 text-[8px] font-mono text-forge-yellow leading-tight">
+                Unit not recorded — this part is shown as metres. Confirm before editing: values are written back in metres.
+              </div>
+            )}
+            <div className="text-[8px] font-mono text-forge-text-muted mb-2 mt-3 border-b border-forge-border pb-1">DIMENSIONS ({selectedUnit?.known ? 'mm' : 'mm — unit not recorded'})</div>
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-[9px] font-mono text-forge-text-muted">{selectedObject.type === 'cylinder' ? 'DIA (X)' : 'WIDTH (X)'}</span>
                 <input 
                   type="number" 
-                  value={selectedObject.size.x.toFixed(1)} 
+                  aria-label={selectedObject.type === 'cylinder' ? 'DIA (X)' : 'WIDTH (X)'}
+                  value={(selectedExtentMm?.x ?? 0).toFixed(1)}
                   onChange={(e) => handleSizeInput('x', e.target.value)}
                   disabled={!!selectedObject.customGeometry}
                   className="w-16 bg-forge-dark border border-forge-border rounded px-1.5 py-0.5 text-[10px] font-mono text-forge-text focus:outline-none focus:border-forge-accent text-right disabled:opacity-50"
@@ -569,7 +653,8 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
                 <span className="text-[9px] font-mono text-forge-text-muted">HEIGHT (Y)</span>
                 <input 
                   type="number" 
-                  value={selectedObject.size.y.toFixed(1)} 
+                  aria-label="HEIGHT (Y)"
+                  value={(selectedExtentMm?.y ?? 0).toFixed(1)}
                   onChange={(e) => handleSizeInput('y', e.target.value)}
                   disabled={!!selectedObject.customGeometry}
                   className="w-16 bg-forge-dark border border-forge-border rounded px-1.5 py-0.5 text-[10px] font-mono text-forge-text focus:outline-none focus:border-forge-accent text-right disabled:opacity-50"
@@ -579,13 +664,67 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
                 <span className="text-[9px] font-mono text-forge-text-muted">{selectedObject.type === 'cylinder' ? 'DIA (Z)' : 'DEPTH (Z)'}</span>
                 <input 
                   type="number" 
-                  value={selectedObject.size.z.toFixed(1)} 
+                  aria-label={selectedObject.type === 'cylinder' ? 'DIA (Z)' : 'DEPTH (Z)'}
+                  value={(selectedExtentMm?.z ?? 0).toFixed(1)}
                   onChange={(e) => handleSizeInput('z', e.target.value)}
                   disabled={!!selectedObject.customGeometry}
                   className="w-16 bg-forge-dark border border-forge-border rounded px-1.5 py-0.5 text-[10px] font-mono text-forge-text focus:outline-none focus:border-forge-accent text-right disabled:opacity-50"
                 />
               </div>
             </div>
+
+            {visibleEvidence && (
+              <section role="region" aria-label="Part evidence" data-fingerprint={visibleEvidence.fingerprint} className="mt-4 border-t border-forge-border pt-2 text-[9px] font-mono text-forge-text-muted">
+                <h5 className="text-[8px] font-bold tracking-widest text-forge-accent mb-2">PART EVIDENCE</h5>
+                <label className="flex flex-col gap-1 mb-2">
+                  <span>Material</span>
+                  <select
+                    aria-label="Material"
+                    value={selectedObject.materialId ?? ''}
+                    onChange={event => handleMaterialChange(event.target.value)}
+                    className="w-full bg-forge-dark border border-forge-border rounded px-1 py-1 text-forge-text focus:outline-none focus:border-forge-accent"
+                  >
+                    <option value="">Select material</option>
+                    {selectedObject.materialId && !materialOptions.some(material => material.id === selectedObject.materialId) && (
+                      <option value={selectedObject.materialId}>Unknown material ({selectedObject.materialId})</option>
+                    )}
+                    <optgroup label="Project materials">
+                      {materialOptions.filter(material => material.catalogue === 'project').map(material => <option key={material.id} value={material.id}>{material.name}</option>)}
+                    </optgroup>
+                    <optgroup label="Bundled materials">
+                      {materialOptions.filter(material => material.catalogue !== 'project').map(material => <option key={material.id} value={material.id}>{material.name}</option>)}
+                    </optgroup>
+                  </select>
+                </label>
+                {!selectedUnit?.known && (
+                  <label className="flex flex-col gap-1 mb-2">
+                    <span>Authored length unit</span>
+                    <select
+                      aria-label="Authored length unit"
+                      value=""
+                      onChange={event => { if (event.target.value === 'mm' || event.target.value === 'm') handleLengthUnitChange(event.target.value); }}
+                      className="w-full bg-forge-dark border border-forge-border rounded px-1 py-1 text-forge-text focus:outline-none focus:border-forge-accent"
+                    >
+                      <option value="">Choose unit (no guess)</option>
+                      <option value="mm">Millimetres (mm)</option>
+                      <option value="m">Metres (m)</option>
+                    </select>
+                    <span className="text-[8px] leading-tight">Interprets existing numbers; it does not rescale them.</span>
+                  </label>
+                )}
+                <div role="status" aria-live="polite" aria-atomic="true" className="space-y-1">
+                  <div className={visibleEvidence.status === 'ready' ? 'text-forge-green' : 'text-forge-yellow'}>{visibleEvidence.message}</div>
+                  <div className="flex justify-between gap-2"><span>Volume</span><span className="text-forge-text">{visibleEvidence.volume ? `${formatPartEvidenceNumber(visibleEvidence.volume.value)} mm³` : '—'}</span></div>
+                  <div className="flex justify-between gap-2"><span>Mass</span><span className="text-forge-text" title={visibleEvidence.raw?.massKg != null ? `CAD API: ${visibleEvidence.raw.massKg} kg` : undefined}>{visibleEvidence.mass ? `${formatPartEvidenceNumber(visibleEvidence.mass.value)} g` : '—'}</span></div>
+                  <div>Density: <span className="text-forge-text">{visibleEvidence.density.value === null ? 'Unavailable' : `${formatPartEvidenceNumber(visibleEvidence.density.value)} kg/m³`}</span></div>
+                  <div>Density source: <span className="text-forge-text">{visibleEvidence.densitySource ?? 'Not available'}</span></div>
+                  <div>Method: <span className="text-forge-text">{visibleEvidence.method ?? 'Not measured'}</span></div>
+                  <div>Confidence: <span className="text-forge-text">{visibleEvidence.confidence.label}</span></div>
+                  <div title={visibleEvidence.fingerprint}>Revision: <span className="text-forge-text">{visibleEvidence.revisionSource === 'occurrence' ? visibleEvidence.revision : `input ${visibleEvidence.fingerprint.slice(0, 8)}`}</span></div>
+                  {typeof visibleEvidence.raw?.absoluteTolerance?.scope === 'string' && <div className="text-[8px] leading-tight">Tolerance: {visibleEvidence.raw.absoluteTolerance.scope}</div>}
+                </div>
+              </section>
+            )}
 
             {(selectedObject.type === 'plate' || selectedObject.type === 'box') && (
               <>
@@ -638,13 +777,14 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
             )}
 
 
-            <div className="text-[8px] font-mono text-forge-text-muted mb-2 mt-4 border-b border-forge-border pb-1">POSITION (X,Y,Z)</div>
+            <div className="text-[8px] font-mono text-forge-text-muted mb-2 mt-4 border-b border-forge-border pb-1">POSITION (mm · X,Y,Z)</div>
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-[9px] font-mono text-forge-text-muted">POS X</span>
                 <input 
                   type="number" 
-                  value={selectedObject.position.x.toFixed(1)} 
+                  aria-label="POS X"
+                  value={(selectedPositionMm?.x ?? 0).toFixed(1)}
                   onChange={(e) => handlePositionInput('x', e.target.value)}
                   className="w-16 bg-forge-dark border border-forge-border rounded px-1.5 py-0.5 text-[10px] font-mono text-forge-text focus:outline-none focus:border-forge-accent text-right"
                 />
@@ -653,7 +793,8 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
                 <span className="text-[9px] font-mono text-forge-text-muted">POS Y</span>
                 <input 
                   type="number" 
-                  value={selectedObject.position.y.toFixed(1)} 
+                  aria-label="POS Y"
+                  value={(selectedPositionMm?.y ?? 0).toFixed(1)}
                   onChange={(e) => handlePositionInput('y', e.target.value)}
                   className="w-16 bg-forge-dark border border-forge-border rounded px-1.5 py-0.5 text-[10px] font-mono text-forge-text focus:outline-none focus:border-forge-accent text-right"
                 />
@@ -662,7 +803,8 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
                 <span className="text-[9px] font-mono text-forge-text-muted">POS Z</span>
                 <input 
                   type="number" 
-                  value={selectedObject.position.z.toFixed(1)} 
+                  aria-label="POS Z"
+                  value={(selectedPositionMm?.z ?? 0).toFixed(1)}
                   onChange={(e) => handlePositionInput('z', e.target.value)}
                   className="w-16 bg-forge-dark border border-forge-border rounded px-1.5 py-0.5 text-[10px] font-mono text-forge-text focus:outline-none focus:border-forge-accent text-right"
                 />

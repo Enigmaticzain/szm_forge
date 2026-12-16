@@ -1,0 +1,1066 @@
+diff --git a/new ui/src/components/BodyDesign/ComponentDesignView.tsx b/new ui/src/components/BodyDesign/ComponentDesignView.tsx
+index 195894607..2a871b636 100644
+--- a/new ui/src/components/BodyDesign/ComponentDesignView.tsx	
++++ b/new ui/src/components/BodyDesign/ComponentDesignView.tsx	
+@@ -1,4 +1,4 @@
+-import React, { useState } from 'react';
++import React, { useEffect, useMemo, useRef, useState } from 'react';
+ import * as THREE from 'three';
+ import { Box, Circle, Cylinder, Maximize, Minus, Move, Scissors, Square, Activity, Copy, Magnet, Undo2, Redo2, Type } from 'lucide-react';
+ import { InteractivePartEditor } from './InteractivePartEditor';
+@@ -9,13 +9,34 @@ import {
+   resolveLengthUnit,
+   mixedUnitBooleanGate,
+ } from '../../offline/viewportUnits';
++import { DEFAULT_MATERIALS, useProject } from '../../store/ProjectContext';
++import {
++  buildMaterialOptions, buildPartEvidenceInput, createPartEvidenceResolver, formatPartEvidenceNumber,
++  initialPartEvidence, type PartEvidence, type PartLengthUnit, type PartMaterial,
++} from './partEvidence';
+ 
+ interface Props {
+   parts: SceneObject[];
+   setParts: React.Dispatch<React.SetStateAction<SceneObject[]>>;
++  /** Optional injection for standalone embedding/tests; the normal entry uses the project catalogue. */
++  materials?: readonly PartMaterial[];
++  evidenceFetcher?: typeof fetch;
++  evidenceEndpoint?: string;
++}
++
++// The editor is also embedded standalone (and tested that way). The project hook
++// currently throws without its provider; keep that existing contract while using
++// its catalogue whenever the normal app provides it.
++function useOptionalProjectMaterials(): readonly PartMaterial[] {
++  try {
++    return useProject().customMaterials;
++  } catch (error) {
++    if (error instanceof Error && error.message === 'useProject must be used within ProjectProvider') return DEFAULT_MATERIALS;
++    throw error;
++  }
+ }
+ 
+-export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts: setObjects }) => {
++export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts: setObjects, materials, evidenceFetcher, evidenceEndpoint }) => {
+   const [selectedId, setSelectedId] = useState<string | null>(null);
+   const [transformMode, setTransformMode] = useState<'translate' | 'scale'>('scale');
+   const [deformSelectionMode, setDeformSelectionMode] = useState<DeformSelectionMode>('object');
+@@ -24,6 +45,11 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
+   const [isSnappingEnabled, setIsSnappingEnabled] = useState(false);
+   const [deformBrushSize, setDeformBrushSize] = useState(120);
+   const [booleanMessage, setBooleanMessage] = useState<string | null>(null);
++  const projectMaterials = useOptionalProjectMaterials();
++  const materialOptions = useMemo(() => buildMaterialOptions(materials ?? projectMaterials), [materials, projectMaterials]);
++  const evidenceResolver = useMemo(() => createPartEvidenceResolver({ fetcher: evidenceFetcher, endpoint: evidenceEndpoint }), [evidenceFetcher, evidenceEndpoint]);
++  const [evidenceState, setEvidenceState] = useState<PartEvidence | null>(null);
++  const currentEvidenceRef = useRef<PartEvidence | null>(null);
+ 
+   // Pending Creation State
+   const [pendingPrimitive, setPendingPrimitive] = useState<ShapeType | null>(null);
+@@ -172,6 +198,16 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
+     }
+   };
+ 
++  const handleMaterialChange = (materialId: string) => {
++    if (!selectedId) return;
++    handleSetObjects(prev => prev.map(obj => obj.id === selectedId ? { ...obj, materialId: materialId || undefined } : obj));
++  };
++
++  const handleLengthUnitChange = (unit: PartLengthUnit) => {
++    if (!selectedId) return;
++    handleSetObjects(prev => prev.map(obj => obj.id === selectedId ? Object.assign({}, obj, { lengthUnit: unit }) : obj));
++  };
++
+   const handleBendInput = (value: string) => {
+     if (!selectedId) return;
+     const num = parseFloat(value);
+@@ -301,6 +337,36 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
+     setDeformSelectionMode(prev => prev === mode ? 'object' : mode);
+   };
+ 
++  const evidenceInput = buildPartEvidenceInput(selectedObject, materialOptions);
++  const evidenceFingerprint = evidenceInput?.fingerprint ?? null;
++  const evidenceRevision = evidenceInput?.revision ?? null;
++  const visibleEvidence = evidenceInput && evidenceState?.occurrenceId === evidenceInput.occurrenceId
++    && evidenceState.fingerprint === evidenceInput.fingerprint && evidenceState.revision === evidenceInput.revision
++    ? evidenceState : evidenceInput ? initialPartEvidence(evidenceInput) : null;
++  currentEvidenceRef.current = visibleEvidence;
++
++  useEffect(() => {
++    if (!selectedId || !evidenceInput) {
++      evidenceResolver.invalidate();
++      setEvidenceState(null);
++      return;
++    }
++    const controller = new AbortController();
++    setEvidenceState(initialPartEvidence(evidenceInput));
++    if (!evidenceInput.issue) {
++      void evidenceResolver.resolve(selectedId, selectedObject, materialOptions, controller.signal).then(result => {
++        if (!controller.signal.aborted && result && result.occurrenceId === selectedId && result.fingerprint === evidenceInput.fingerprint
++          && currentEvidenceRef.current?.occurrenceId === result.occurrenceId && currentEvidenceRef.current.fingerprint === result.fingerprint) {
++          setEvidenceState(result);
++        }
++      });
++    }
++    return () => {
++      controller.abort();
++      evidenceResolver.invalidate(selectedId);
++    };
++  }, [selectedId, evidenceFingerprint, evidenceRevision, evidenceResolver]);
++
+   const bendDegrees = selectedObject?.bendAngle ? (selectedObject.bendAngle * 180) / Math.PI : 0;
+   const bendAxis = selectedObject?.bendAxis || 'x';
+ 
+@@ -620,7 +686,7 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
+ 
+         {/* Floating properties panel */}
+         {selectedObject && !booleanToolMode && (
+-          <div className="absolute top-4 right-4 bg-forge-panel border border-forge-border rounded p-3 z-20 shadow-lg w-[200px]">
++          <div className="absolute top-4 right-4 bg-forge-panel border border-forge-border rounded p-3 z-20 shadow-lg w-[240px] max-h-[75vh] overflow-y-auto">
+             <h4 className="text-[10px] font-bold tracking-widest text-forge-accent mb-1 uppercase truncate">{selectedObject.name}</h4>
+             
+             {selectedUnit && !selectedUnit.known && (
+@@ -637,7 +703,8 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
+                 <span className="text-[9px] font-mono text-forge-text-muted">{selectedObject.type === 'cylinder' ? 'DIA (X)' : 'WIDTH (X)'}</span>
+                 <input 
+                   type="number" 
+-                  value={(selectedExtentMm?.x ?? 0).toFixed(1)} 
++                  aria-label={selectedObject.type === 'cylinder' ? 'DIA (X)' : 'WIDTH (X)'}
++                  value={(selectedExtentMm?.x ?? 0).toFixed(1)}
+                   onChange={(e) => handleSizeInput('x', e.target.value)}
+                   disabled={!!selectedObject.customGeometry}
+                   className="w-16 bg-forge-dark border border-forge-border rounded px-1.5 py-0.5 text-[10px] font-mono text-forge-text focus:outline-none focus:border-forge-accent text-right disabled:opacity-50"
+@@ -647,7 +714,8 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
+                 <span className="text-[9px] font-mono text-forge-text-muted">HEIGHT (Y)</span>
+                 <input 
+                   type="number" 
+-                  value={(selectedExtentMm?.y ?? 0).toFixed(1)} 
++                  aria-label="HEIGHT (Y)"
++                  value={(selectedExtentMm?.y ?? 0).toFixed(1)}
+                   onChange={(e) => handleSizeInput('y', e.target.value)}
+                   disabled={!!selectedObject.customGeometry}
+                   className="w-16 bg-forge-dark border border-forge-border rounded px-1.5 py-0.5 text-[10px] font-mono text-forge-text focus:outline-none focus:border-forge-accent text-right disabled:opacity-50"
+@@ -657,7 +725,8 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
+                 <span className="text-[9px] font-mono text-forge-text-muted">{selectedObject.type === 'cylinder' ? 'DIA (Z)' : 'DEPTH (Z)'}</span>
+                 <input 
+                   type="number" 
+-                  value={(selectedExtentMm?.z ?? 0).toFixed(1)} 
++                  aria-label={selectedObject.type === 'cylinder' ? 'DIA (Z)' : 'DEPTH (Z)'}
++                  value={(selectedExtentMm?.z ?? 0).toFixed(1)}
+                   onChange={(e) => handleSizeInput('z', e.target.value)}
+                   disabled={!!selectedObject.customGeometry}
+                   className="w-16 bg-forge-dark border border-forge-border rounded px-1.5 py-0.5 text-[10px] font-mono text-forge-text focus:outline-none focus:border-forge-accent text-right disabled:opacity-50"
+@@ -665,6 +734,59 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
+               </div>
+             </div>
+ 
++            {visibleEvidence && (
++              <section role="region" aria-label="Part evidence" data-fingerprint={visibleEvidence.fingerprint} className="mt-4 border-t border-forge-border pt-2 text-[9px] font-mono text-forge-text-muted">
++                <h5 className="text-[8px] font-bold tracking-widest text-forge-accent mb-2">PART EVIDENCE</h5>
++                <label className="flex flex-col gap-1 mb-2">
++                  <span>Material</span>
++                  <select
++                    aria-label="Material"
++                    value={selectedObject.materialId ?? ''}
++                    onChange={event => handleMaterialChange(event.target.value)}
++                    className="w-full bg-forge-dark border border-forge-border rounded px-1 py-1 text-forge-text focus:outline-none focus:border-forge-accent"
++                  >
++                    <option value="">Select material</option>
++                    {selectedObject.materialId && !materialOptions.some(material => material.id === selectedObject.materialId) && (
++                      <option value={selectedObject.materialId}>Unknown material ({selectedObject.materialId})</option>
++                    )}
++                    <optgroup label="Project materials">
++                      {materialOptions.filter(material => material.catalogue === 'project').map(material => <option key={material.id} value={material.id}>{material.name}</option>)}
++                    </optgroup>
++                    <optgroup label="Bundled materials">
++                      {materialOptions.filter(material => material.catalogue !== 'project').map(material => <option key={material.id} value={material.id}>{material.name}</option>)}
++                    </optgroup>
++                  </select>
++                </label>
++                {!selectedUnit?.known && (
++                  <label className="flex flex-col gap-1 mb-2">
++                    <span>Authored length unit</span>
++                    <select
++                      aria-label="Authored length unit"
++                      value=""
++                      onChange={event => { if (event.target.value === 'mm' || event.target.value === 'm') handleLengthUnitChange(event.target.value); }}
++                      className="w-full bg-forge-dark border border-forge-border rounded px-1 py-1 text-forge-text focus:outline-none focus:border-forge-accent"
++                    >
++                      <option value="">Choose unit (no guess)</option>
++                      <option value="mm">Millimetres (mm)</option>
++                      <option value="m">Metres (m)</option>
++                    </select>
++                    <span className="text-[8px] leading-tight">Interprets existing numbers; it does not rescale them.</span>
++                  </label>
++                )}
++                <div role="status" aria-live="polite" aria-atomic="true" className="space-y-1">
++                  <div className={visibleEvidence.status === 'ready' ? 'text-forge-green' : 'text-forge-yellow'}>{visibleEvidence.message}</div>
++                  <div className="flex justify-between gap-2"><span>Volume</span><span className="text-forge-text">{visibleEvidence.volume ? `${formatPartEvidenceNumber(visibleEvidence.volume.value)} mm³` : '—'}</span></div>
++                  <div className="flex justify-between gap-2"><span>Mass</span><span className="text-forge-text" title={visibleEvidence.raw?.massKg != null ? `CAD API: ${visibleEvidence.raw.massKg} kg` : undefined}>{visibleEvidence.mass ? `${formatPartEvidenceNumber(visibleEvidence.mass.value)} g` : '—'}</span></div>
++                  <div>Density: <span className="text-forge-text">{visibleEvidence.density.value === null ? 'Unavailable' : `${formatPartEvidenceNumber(visibleEvidence.density.value)} kg/m³`}</span></div>
++                  <div>Density source: <span className="text-forge-text">{visibleEvidence.densitySource ?? 'Not available'}</span></div>
++                  <div>Method: <span className="text-forge-text">{visibleEvidence.method ?? 'Not measured'}</span></div>
++                  <div>Confidence: <span className="text-forge-text">{visibleEvidence.confidence.label}</span></div>
++                  <div title={visibleEvidence.fingerprint}>Revision: <span className="text-forge-text">{visibleEvidence.revisionSource === 'occurrence' ? visibleEvidence.revision : `input ${visibleEvidence.fingerprint.slice(0, 8)}`}</span></div>
++                  {typeof visibleEvidence.raw?.absoluteTolerance?.scope === 'string' && <div className="text-[8px] leading-tight">Tolerance: {visibleEvidence.raw.absoluteTolerance.scope}</div>}
++                </div>
++              </section>
++            )}
++
+             {(selectedObject.type === 'plate' || selectedObject.type === 'box') && (
+               <>
+                 <div className="text-[8px] font-mono text-forge-text-muted mb-2 mt-4 border-b border-forge-border pb-1">DEFORMATION</div>
+@@ -722,7 +844,8 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
+                 <span className="text-[9px] font-mono text-forge-text-muted">POS X</span>
+                 <input 
+                   type="number" 
+-                  value={(selectedPositionMm?.x ?? 0).toFixed(1)} 
++                  aria-label="POS X"
++                  value={(selectedPositionMm?.x ?? 0).toFixed(1)}
+                   onChange={(e) => handlePositionInput('x', e.target.value)}
+                   className="w-16 bg-forge-dark border border-forge-border rounded px-1.5 py-0.5 text-[10px] font-mono text-forge-text focus:outline-none focus:border-forge-accent text-right"
+                 />
+@@ -731,7 +854,8 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
+                 <span className="text-[9px] font-mono text-forge-text-muted">POS Y</span>
+                 <input 
+                   type="number" 
+-                  value={(selectedPositionMm?.y ?? 0).toFixed(1)} 
++                  aria-label="POS Y"
++                  value={(selectedPositionMm?.y ?? 0).toFixed(1)}
+                   onChange={(e) => handlePositionInput('y', e.target.value)}
+                   className="w-16 bg-forge-dark border border-forge-border rounded px-1.5 py-0.5 text-[10px] font-mono text-forge-text focus:outline-none focus:border-forge-accent text-right"
+                 />
+@@ -740,7 +864,8 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
+                 <span className="text-[9px] font-mono text-forge-text-muted">POS Z</span>
+                 <input 
+                   type="number" 
+-                  value={(selectedPositionMm?.z ?? 0).toFixed(1)} 
++                  aria-label="POS Z"
++                  value={(selectedPositionMm?.z ?? 0).toFixed(1)}
+                   onChange={(e) => handlePositionInput('z', e.target.value)}
+                   className="w-16 bg-forge-dark border border-forge-border rounded px-1.5 py-0.5 text-[10px] font-mono text-forge-text focus:outline-none focus:border-forge-accent text-right"
+                 />
+diff --git a/new ui/src/components/BodyDesign/partEvidence.ts b/new ui/src/components/BodyDesign/partEvidence.ts
+new file mode 100644
+index 000000000..b4ff1ec5e
+--- /dev/null
++++ b/new ui/src/components/BodyDesign/partEvidence.ts	
+@@ -0,0 +1,494 @@
++import materialsData from '@kb/materials.json';
++
++/** The scene's authored coordinates are explicit; the CAD service only accepts millimetres. */
++export type PartLengthUnit = 'mm' | 'm';
++export interface PartVector { x: number; y: number; z: number }
++
++/** Structural so this adapter also works with older SceneObject versions and occurrence records. */
++export interface PartEvidenceShape {
++  id: string;
++  name?: string;
++  type: string;
++  lengthUnit?: string;
++  unit?: string;
++  position?: PartVector;
++  size: PartVector;
++  materialId?: string;
++  revision?: number | string;
++  occurrenceRevision?: number | string;
++  shapeRevision?: number | string;
++  materialRevision?: number | string;
++  bendAngle?: number;
++  bendAxis?: 'x' | 'y' | 'z';
++  customGeometry?: unknown;
++}
++
++export interface PartMaterial {
++  id: string;
++  name: string;
++  density?: number | null;
++  densityKgM3?: number | null;
++  source?: string;
++  catalogue?: string;
++  revision?: number | string;
++}
++
++export interface MaterialOption extends PartMaterial {
++  density: number | null;
++  source: string;
++  catalogue: string;
++}
++
++interface CatalogueEntry {
++  id: string;
++  name: string;
++  density_kg_m3?: number;
++  source?: string;
++}
++
++const bundledMaterials = (materialsData as { entries?: CatalogueEntry[] }).entries ?? [];
++
++/** Project materials take precedence when an ID is also present in the bundled catalogue. */
++export function buildMaterialOptions(projectMaterials: readonly PartMaterial[] = []): MaterialOption[] {
++  const options = new Map<string, MaterialOption>();
++  for (const material of projectMaterials) {
++    if (!material.id || options.has(material.id)) continue;
++    options.set(material.id, {
++      ...material,
++      density: material.density ?? material.densityKgM3 ?? null,
++      source: material.source || 'Project material catalogue',
++      catalogue: material.catalogue || 'project',
++    });
++  }
++  for (const material of bundledMaterials) {
++    if (!material.id || options.has(material.id)) continue;
++    options.set(material.id, {
++      id: material.id,
++      name: material.name,
++      density: material.density_kg_m3 ?? null,
++      source: material.source || 'Bundled material catalogue (data/knowledge/materials.json)',
++      catalogue: 'bundled',
++    });
++  }
++  return [...options.values()];
++}
++
++export type CadMassSpec =
++  | { kind: 'box'; length: number; width: number; height: number }
++  | { kind: 'cylinder'; radius: number; height: number };
++
++export interface MassPropertiesRequest {
++  spec: CadMassSpec;
++  density_kg_m3?: number;
++}
++
++export type PartEvidenceIssue = 'unknown-units' | 'invalid-geometry' | 'unsupported';
++export type PartEvidenceStatus = 'idle' | 'loading' | 'ready' | 'missing-material' | PartEvidenceIssue | 'offline' | 'rejected' | 'invalid-response';
++
++export interface DensityEvidence {
++  materialId: string | null;
++  materialName: string | null;
++  source: string | null;
++  status: 'known' | 'missing' | 'not-found' | 'invalid';
++  value: number | null;
++  unit: 'kg/m³';
++}
++
++export interface PartEvidenceInput {
++  occurrenceId: string;
++  revision: number | string;
++  revisionSource: 'occurrence' | 'input-fingerprint';
++  fingerprint: string;
++  lengthUnit: PartLengthUnit | null;
++  dimensionsMm: PartVector | null;
++  spec: CadMassSpec | null;
++  density: DensityEvidence;
++  issue: { code: PartEvidenceIssue; message: string } | null;
++}
++
++export interface PartEvidenceValue { value: number; unit: 'mm³' | 'g' }
++export interface PartEvidenceConfidence {
++  level: 'high' | 'medium' | 'none';
++  label: string;
++  basis: string | null;
++}
++
++export interface PartEvidenceRaw {
++  volumeMm3: number;
++  massKg: number | null;
++  units: Record<string, unknown> | null;
++  densityKgM3: number | null;
++  geometryRepresentation: string | null;
++  measurementMethod: string | null;
++  absoluteTolerance: Record<string, unknown> | null;
++}
++
++export interface PartEvidence {
++  occurrenceId: string;
++  revision: number | string;
++  revisionSource: 'occurrence' | 'input-fingerprint';
++  fingerprint: string;
++  status: PartEvidenceStatus;
++  message: string;
++  method: string | null;
++  geometryRepresentation: string | null;
++  confidence: PartEvidenceConfidence;
++  density: DensityEvidence;
++  densitySource: string | null;
++  densityKgM3: number | null;
++  units: { length: 'mm'; volume: 'mm³'; mass: 'g'; density: 'kg/m³' };
++  dimensionsMm: PartVector | null;
++  volume: PartEvidenceValue | null;
++  mass: PartEvidenceValue | null;
++  volumeMm3: number | null;
++  massG: number | null;
++  value: number | null;
++  raw: PartEvidenceRaw | null;
++  httpStatus: number | null;
++}
++
++export const PART_EVIDENCE_ENDPOINT = '/api/cad/mass-properties';
++export const PART_EVIDENCE_UNITS = { length: 'mm', volume: 'mm³', mass: 'g', density: 'kg/m³' } as const;
++
++const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
++const finite = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
++const positive = (value: unknown): value is number => finite(value) && value > 0;
++const text = (value: unknown): string | null => typeof value === 'string' && value.trim() ? value.trim() : null;
++const revisionValue = (value: unknown): value is number | string => (Number.isSafeInteger(value) && (value as number) > 0) || (typeof value === 'string' && Boolean(value.trim()));
++
++function hash(text: string): string {
++  let a = 0xdeadbeef ^ text.length;
++  let b = 0x41c6ce57 ^ text.length;
++  for (let i = 0; i < text.length; i++) {
++    const code = text.charCodeAt(i);
++    a = Math.imul(a ^ code, 2654435761);
++    b = Math.imul(b ^ code, 1597334677);
++  }
++  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
++  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
++  return (b >>> 0).toString(16).padStart(8, '0') + (a >>> 0).toString(16).padStart(8, '0');
++}
++
++function arrayHash(value: unknown): string | null {
++  if (!value || typeof value !== 'object' || !('length' in value) || typeof value.length !== 'number') return null;
++  const array = value as ArrayLike<unknown>;
++  let result = 2166136261;
++  for (let i = 0; i < array.length; i++) {
++    const item = String(array[i]);
++    for (let j = 0; j < item.length; j++) result = Math.imul(result ^ item.charCodeAt(j), 16777619);
++    result = Math.imul(result ^ 44, 16777619);
++  }
++  return `${array.length}:${(result >>> 0).toString(16)}`;
++}
++
++function geometrySignature(geometry: unknown): unknown {
++  if (!geometry) return null;
++  if (!isRecord(geometry)) return { type: typeof geometry };
++  const position = typeof geometry.getAttribute === 'function' ? geometry.getAttribute('position') : null;
++  const index = typeof geometry.getIndex === 'function' ? geometry.getIndex() : geometry.index;
++  return {
++    uuid: text(geometry.uuid),
++    type: text(geometry.type),
++    position: isRecord(position) ? { count: position.count, itemSize: position.itemSize, hash: arrayHash(position.array) } : null,
++    index: isRecord(index) ? { count: index.count, hash: arrayHash(index.array) } : null,
++  };
++}
++
++function authoredUnit(part: PartEvidenceShape): PartLengthUnit | null {
++  const tags = [part.lengthUnit, part.unit].filter(value => value !== undefined && value !== null);
++  if (!tags.length) return null;
++  if (tags.some(value => value !== 'mm' && value !== 'm')) return null;
++  if (new Set(tags).size !== 1) return null;
++  return tags[0] as PartLengthUnit;
++}
++
++/** The viewport's legacy display assumption is only for display/editing, never for mass. */
++export function inspectorUnit(part: PartEvidenceShape): { unit: PartLengthUnit; known: boolean } {
++  const unit = authoredUnit(part);
++  return unit ? { unit, known: true } : { unit: 'm', known: false };
++}
++
++export function toMillimetres(value: number, unit: PartLengthUnit): number {
++  return unit === 'm' ? value * 1000 : value;
++}
++
++export function fromMillimetres(value: number, unit: PartLengthUnit): number {
++  return unit === 'm' ? value / 1000 : value;
++}
++
++function vectorToMm(vector: PartVector | undefined, unit: PartLengthUnit): PartVector | null {
++  if (!vector || !finite(vector.x) || !finite(vector.y) || !finite(vector.z)) return null;
++  return { x: toMillimetres(vector.x, unit), y: toMillimetres(vector.y, unit), z: toMillimetres(vector.z, unit) };
++}
++
++function densityFor(part: PartEvidenceShape, materials: readonly PartMaterial[]): DensityEvidence {
++  const materialId = text(part.materialId);
++  if (!materialId) return { materialId: null, materialName: null, source: null, status: 'missing', value: null, unit: 'kg/m³' };
++  const material = materials.find(entry => entry.id === materialId);
++  if (!material) return { materialId, materialName: null, source: null, status: 'not-found', value: null, unit: 'kg/m³' };
++  const value = material.density ?? material.densityKgM3 ?? null;
++  return {
++    materialId, materialName: material.name, source: material.source || 'Project material catalogue',
++    status: positive(value) ? 'known' : 'invalid', value: positive(value) ? value : null, unit: 'kg/m³',
++  };
++}
++
++function issueFor(part: PartEvidenceShape, unit: PartLengthUnit | null, dimensions: PartVector | null): { code: PartEvidenceIssue; message: string } | null {
++  if (!unit) return { code: 'unknown-units', message: 'Length unit unknown or not recorded; choose an authored unit before measuring.' };
++  if (!dimensions || !positive(dimensions.x) || !positive(dimensions.y) || !positive(dimensions.z)) {
++    return { code: 'invalid-geometry', message: 'Invalid geometry: a sheet or zero-thickness part has no solid volume.' };
++  }
++  if (part.customGeometry) return { code: 'unsupported', message: 'Unsupported geometry: a custom mesh, sheet or modified solid cannot be measured by this route; no mass is guessed.' };
++  if (part.bendAngle && part.bendAngle !== 0) return { code: 'unsupported', message: 'Unsupported geometry: a bent solid has no matching CAD spec; bake or use a supported primitive before measuring.' };
++  if (part.type !== 'box' && part.type !== 'plate' && part.type !== 'cylinder') {
++    return { code: 'unsupported', message: `Unsupported geometry (${part.type}): no solid CAD spec is available; no mass is guessed.` };
++  }
++  if (part.type === 'cylinder' && Math.abs(dimensions.x - dimensions.z) > Math.max(1e-9, Math.max(dimensions.x, dimensions.z) * 1e-9)) {
++    return { code: 'unsupported', message: 'Unsupported geometry: the CAD cylinder requires equal X and Z diameters; no mass is guessed.' };
++  }
++  return null;
++}
++
++export function buildPartEvidenceInput(part: PartEvidenceShape | null | undefined, materials: readonly PartMaterial[] = []): PartEvidenceInput | null {
++  if (!part?.id) return null;
++  const unit = authoredUnit(part);
++  const dimensions = unit ? vectorToMm(part.size, unit) : null;
++  const density = densityFor(part, materials);
++  const issue = issueFor(part, unit, dimensions);
++  const explicitRevision = [part.revision, part.occurrenceRevision].find(revisionValue);
++  const material = materials.find(entry => entry.id === density.materialId);
++  const fingerprint = hash(JSON.stringify({
++    id: part.id, type: part.type, unit, authoredUnit: part.lengthUnit ?? part.unit ?? null,
++    size: part.size, position: part.position ?? null, bendAngle: part.bendAngle ?? 0, bendAxis: part.bendAxis ?? null,
++    geometry: geometrySignature(part.customGeometry), revision: explicitRevision ?? null,
++    shapeRevision: part.shapeRevision ?? null, materialRevision: part.materialRevision ?? material?.revision ?? null,
++    materialId: density.materialId, materialName: density.materialName, density: density.value, densitySource: density.source,
++  }));
++  let spec: CadMassSpec | null = null;
++  if (!issue && dimensions) {
++    if (part.type === 'cylinder') spec = { kind: 'cylinder', radius: dimensions.x / 2, height: dimensions.y };
++    else spec = { kind: 'box', length: dimensions.x, width: dimensions.y, height: dimensions.z };
++  }
++  return {
++    occurrenceId: part.id, revision: explicitRevision ?? fingerprint,
++    revisionSource: explicitRevision === undefined ? 'input-fingerprint' : 'occurrence',
++    fingerprint, lengthUnit: unit, dimensionsMm: dimensions, spec, density, issue,
++  };
++}
++
++/** The request is intentionally read-only: no occurrence ID or derived cache is sent to the model. */
++export function buildPartEvidenceRequest(input: PartEvidenceInput): MassPropertiesRequest | null {
++  if (input.issue || !input.spec) return null;
++  return input.density.status === 'known' && input.density.value !== null
++    ? { spec: { ...input.spec }, density_kg_m3: input.density.value }
++    : { spec: { ...input.spec } };
++}
++
++function noConfidence(): PartEvidenceConfidence {
++  return { level: 'none', label: 'Unavailable', basis: null };
++}
++
++function densityMessage(density: DensityEvidence): string {
++  if (density.status === 'known') return 'Measuring solid properties.';
++  if (density.status === 'not-found') return 'Material ID is not in the catalogue; select a material to calculate mass.';
++  if (density.status === 'invalid') return 'The selected material has no finite positive density; select another material.';
++  return 'No material selected; select a material to calculate mass.';
++}
++
++export function initialPartEvidence(input: PartEvidenceInput): PartEvidence {
++  return {
++    occurrenceId: input.occurrenceId, revision: input.revision, revisionSource: input.revisionSource,
++    fingerprint: input.fingerprint, status: input.issue?.code ?? 'loading',
++    message: input.issue?.message ?? densityMessage(input.density), method: null, geometryRepresentation: null,
++    confidence: noConfidence(), density: input.density, densitySource: input.density.source, densityKgM3: input.density.value,
++    units: { ...PART_EVIDENCE_UNITS }, dimensionsMm: input.dimensionsMm,
++    volume: null, mass: null, volumeMm3: null, massG: null, value: null, raw: null, httpStatus: null,
++  };
++}
++
++function invalid(input: PartEvidenceInput, message: string, httpStatus: number | null = null): PartEvidence {
++  return { ...initialPartEvidence(input), status: 'invalid-response', message, httpStatus };
++}
++
++function normalUnit(value: unknown): string | null {
++  if (!text(value)) return null;
++  return (value as string).trim().toLowerCase().replace(/\s+/g, '').replace(/³/g, '^3').replace(/\*\*3/g, '^3').replace(/\^?3$/, '^3');
++}
++
++function compatibleUnit(value: unknown, accepted: readonly string[]): boolean {
++  if (value === undefined || value === null) return true; // Older service versions still identify units in field names.
++  const normalized = normalUnit(value);
++  return normalized !== null && accepted.includes(normalized);
++}
++
++function methodFor(raw: Record<string, unknown>): string | null {
++  const method = text(raw.measurement_method) ?? text(raw.method);
++  return method === 'OpenCascade_GProp' || method === 'mesh_integration' ? method : null;
++}
++
++function confidenceFor(method: string): PartEvidenceConfidence {
++  return method === 'OpenCascade_GProp'
++    ? { level: 'high', label: 'High — exact B-Rep', basis: 'OpenCascade GProp on a solid B-Rep' }
++    : { level: 'medium', label: 'Mesh — triangulated solid', basis: 'Mesh integration; curved geometry may be approximate' };
++}
++
++/** Parse only service-owned solid measures; a bounding box never supplies volume or mass. */
++export function parsePartEvidenceResponse(input: PartEvidenceInput, payload: unknown, httpStatus: number | null = null): PartEvidence {
++  if (input.issue) return initialPartEvidence(input);
++  if (!isRecord(payload)) return invalid(input, 'CAD service returned invalid measurement data (expected a solid result).', httpStatus);
++  // The issued service does not echo IDs; when a proxy or future service does,
++  // refuse a reply for another occurrence/input instead of displaying its mass.
++  const echoedId = payload.occurrence_id ?? payload.occurrenceId ?? payload.instance_id ?? payload.instanceId;
++  const echoedFingerprint = payload.input_fingerprint ?? payload.inputFingerprint ?? payload.fingerprint;
++  const echoedRevision = payload.revision ?? payload.occurrence_revision ?? payload.occurrenceRevision;
++  if ((echoedId !== undefined && echoedId !== null && echoedId !== input.occurrenceId)
++    || (echoedFingerprint !== undefined && echoedFingerprint !== null && echoedFingerprint !== input.fingerprint)
++    || (echoedRevision !== undefined && echoedRevision !== null && echoedRevision !== input.revision)) {
++    return invalid(input, 'CAD service reply belongs to a different occurrence, revision or input; no mass is displayed.', httpStatus);
++  }
++  const method = methodFor(payload);
++  if (!method) return invalid(input, 'CAD service did not identify a supported solid measurement method.', httpStatus);
++  const representation = text(payload.geometry_representation) ?? text(payload.representation);
++  if (representation && !['exact_brep', 'triangulated_solid'].includes(representation)) {
++    return invalid(input, 'CAD service did not return a solid representation; no mass is guessed.', httpStatus);
++  }
++  if (payload.solid_mass_suitable === false || payload.watertight === false || payload.brep_valid === false) {
++    return invalid(input, 'CAD service says this geometry is unsuitable for solid mass.', httpStatus);
++  }
++  if (representation === 'exact_brep' && method !== 'OpenCascade_GProp') return invalid(input, 'CAD service reported inconsistent solid method and representation.', httpStatus);
++  if (representation === 'triangulated_solid' && method !== 'mesh_integration') return invalid(input, 'CAD service reported inconsistent solid method and representation.', httpStatus);
++  const units = isRecord(payload.units) ? payload.units : null;
++  if (payload.units !== undefined && payload.units !== null && !units) return invalid(input, 'CAD service returned unknown units; no mass is guessed.', httpStatus);
++  if (units && (!compatibleUnit(units.length, ['mm', 'millimetre', 'millimetres', 'millimeter', 'millimeters'])
++    || !compatibleUnit(units.volume, ['mm^3', 'mm3', 'cubicmillimetre', 'cubicmillimetres', 'cubicmillimeter', 'cubicmillimeters'])
++    || !compatibleUnit(units.mass, ['kg', 'kilogram', 'kilograms'])
++    || !compatibleUnit(units.density, ['kg/m^3', 'kg/m3']))) {
++    return invalid(input, 'CAD service reported unknown or inconsistent units; no mass is guessed.', httpStatus);
++  }
++  if (!positive(payload.volume_mm3)) return invalid(input, 'CAD service did not return a positive solid volume.', httpStatus);
++  const volume = payload.volume_mm3;
++  const density = finite(payload.density_kg_m3) ? payload.density_kg_m3 : null;
++  if (input.density.status === 'known' && density !== null && Math.abs(density - input.density.value!) > Math.max(1e-9, input.density.value! * 1e-12)) {
++    return invalid(input, 'CAD service density differs from the selected catalogue density; no mass is guessed.', httpStatus);
++  }
++  const raw: PartEvidenceRaw = {
++    volumeMm3: volume, massKg: null, units, densityKgM3: density,
++    geometryRepresentation: representation, measurementMethod: method,
++    absoluteTolerance: isRecord(payload.absolute_tolerance) ? payload.absolute_tolerance : null,
++  };
++  const base = {
++    ...initialPartEvidence(input), method, geometryRepresentation: representation ?? (method === 'OpenCascade_GProp' ? 'exact_brep' : 'triangulated_solid'),
++    confidence: confidenceFor(method), volume: { value: volume, unit: 'mm³' as const }, volumeMm3: volume, raw, httpStatus,
++  };
++  if (input.density.status !== 'known') {
++    return { ...base, status: 'missing-material', message: densityMessage(input.density) };
++  }
++  if (!positive(payload.mass_kg)) {
++    return { ...base, status: 'invalid-response', message: 'CAD service did not return a positive mass for the selected density.' };
++  }
++  const expectedMass = volume * input.density.value! * 1e-9;
++  // The issued route rounds volume and mass separately; allow only their published
++  // precision, not a different density or an unrelated/guessed mass.
++  const rounding = method === 'mesh_integration'
++    ? 0.5e-6 + 0.5e-4 * input.density.value! * 1e-9
++    : 0.5e-9 + 0.5e-6 * input.density.value! * 1e-9;
++  if (Math.abs(payload.mass_kg - expectedMass) > rounding + Number.EPSILON * expectedMass * 8) {
++    return { ...base, status: 'invalid-response', message: 'CAD service mass is inconsistent with its solid volume and selected density.' };
++  }
++  raw.massKg = payload.mass_kg;
++  const mass = payload.mass_kg * 1000;
++  return { ...base, status: 'ready', message: 'Measured solid properties.', mass: { value: mass, unit: 'g' }, massG: mass, value: mass };
++}
++
++function errorText(payload: unknown): string | null {
++  if (typeof payload === 'string') return payload.slice(0, 300);
++  if (Array.isArray(payload)) return payload.map(errorText).filter(Boolean).join('; ').slice(0, 300) || null;
++  if (!isRecord(payload)) return null;
++  return errorText(payload.detail) ?? errorText(payload.message) ?? errorText(payload.reason) ?? errorText(payload.error) ?? errorText(payload.msg);
++}
++
++export interface PartEvidenceOptions {
++  fetcher?: typeof fetch;
++  endpoint?: string;
++  timeoutMs?: number;
++}
++
++export interface PartEvidenceResolver {
++  resolve: (occurrenceId: string, part: PartEvidenceShape | null | undefined, materials?: readonly PartMaterial[], signal?: AbortSignal) => Promise<PartEvidence | null>;
++  invalidate: (occurrenceId?: string) => void;
++}
++
++/** Reusable read-only resolver. The latest occurrence/input wins, even when fetch ignores abort. */
++export function createPartEvidenceResolver(options: PartEvidenceOptions = {}): PartEvidenceResolver {
++  const fetcher = options.fetcher ?? ((...args: Parameters<typeof fetch>) => globalThis.fetch(...args));
++  const endpoint = options.endpoint ?? PART_EVIDENCE_ENDPOINT;
++  const timeoutMs = options.timeoutMs ?? 5000;
++  let sequence = 0;
++  let latest: { token: number; occurrenceId: string; fingerprint: string; controller: AbortController } | null = null;
++
++  const invalidate = (occurrenceId?: string) => {
++    if (latest && (!occurrenceId || latest.occurrenceId === occurrenceId)) {
++      latest.controller.abort();
++      latest = null;
++      sequence++;
++    }
++  };
++
++  const resolve = async (occurrenceId: string, part: PartEvidenceShape | null | undefined, materials: readonly PartMaterial[] = [], externalSignal?: AbortSignal): Promise<PartEvidence | null> => {
++    if (!part || part.id !== occurrenceId) { invalidate(); return null; }
++    const input = buildPartEvidenceInput(part, materials);
++    if (!input) { invalidate(); return null; }
++    const token = ++sequence;
++    latest?.controller.abort();
++    const controller = new AbortController();
++    latest = { token, occurrenceId, fingerprint: input.fingerprint, controller };
++    const current = () => latest?.token === token && latest.occurrenceId === occurrenceId && latest.fingerprint === input.fingerprint;
++    const request = buildPartEvidenceRequest(input);
++    if (!request) return initialPartEvidence(input);
++    if (externalSignal?.aborted) return null;
++    const onAbort = () => controller.abort();
++    externalSignal?.addEventListener('abort', onAbort, { once: true });
++    let timedOut = false;
++    const timer = setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs);
++    try {
++      const response = await fetcher(endpoint, {
++        method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
++        body: JSON.stringify(request), signal: controller.signal,
++      });
++      if (!current()) return null;
++      if (!response.ok) {
++        const payload = await response.json().catch(() => null);
++        if (!current()) return null;
++        const detail = errorText(payload);
++        const offline = response.status === 404 || response.status >= 500;
++        return {
++          ...initialPartEvidence(input), status: offline ? 'offline' : 'rejected', httpStatus: response.status,
++          message: `${offline ? 'CAD service unavailable' : 'CAD service rejected the geometry'} (HTTP ${response.status})${detail ? `: ${detail}` : '.'}`,
++        };
++      }
++      const payload = await response.json().catch(() => null);
++      if (!current()) return null;
++      return parsePartEvidenceResponse(input, payload, response.status);
++    } catch (error) {
++      if (!current() || (externalSignal?.aborted && !timedOut)) return null;
++      if (controller.signal.aborted && !timedOut) return null;
++      return {
++        ...initialPartEvidence(input), status: 'offline',
++        message: timedOut ? 'CAD service unavailable: request timed out.' : `CAD service unavailable: ${error instanceof Error ? error.message : 'network request failed'}.`,
++      };
++    } finally {
++      clearTimeout(timer);
++      externalSignal?.removeEventListener('abort', onAbort);
++    }
++  };
++  return { resolve, invalidate };
++}
++
++export async function resolvePartEvidence(occurrenceId: string, part: PartEvidenceShape | null | undefined, materials: readonly PartMaterial[] = [], options: PartEvidenceOptions = {}): Promise<PartEvidence | null> {
++  return createPartEvidenceResolver(options).resolve(occurrenceId, part, materials);
++}
++
++export function formatPartEvidenceNumber(value: number): string {
++  if (!finite(value)) return '—';
++  return Number(value.toPrecision(12)).toString();
++}
+diff --git a/new ui/src/components/BodyDesign/partEvidence.test.ts b/new ui/src/components/BodyDesign/partEvidence.test.ts
+new file mode 100644
+index 000000000..71d302e47
+--- /dev/null
++++ b/new ui/src/components/BodyDesign/partEvidence.test.ts	
+@@ -0,0 +1,196 @@
++import { describe, expect, it, vi } from 'vitest';
++import {
++  buildMaterialOptions,
++  buildPartEvidenceInput,
++  buildPartEvidenceRequest,
++  createPartEvidenceResolver,
++  parsePartEvidenceResponse,
++  resolvePartEvidence,
++  type PartEvidenceShape,
++  type PartMaterial,
++} from './partEvidence';
++
++const steel: PartMaterial = { id: 'fixture-steel', name: 'Independent fixture steel', density: 7800, source: 'Independent fixture catalogue' };
++const cube = (overrides: Partial<PartEvidenceShape> = {}): PartEvidenceShape => ({
++  id: 'A', name: 'Cube A', type: 'box', lengthUnit: 'mm', revision: 4,
++  position: { x: 0, y: 0, z: 0 }, size: { x: 10, y: 10, z: 10 }, materialId: steel.id,
++  ...overrides,
++});
++
++function response(volume = 1000, mass = 0.0078, method = 'OpenCascade_GProp', extra: Record<string, unknown> = {}) {
++  return {
++    kernel: method === 'OpenCascade_GProp' ? 'opencascade' : 'manifold',
++    geometry_representation: method === 'OpenCascade_GProp' ? 'exact_brep' : 'triangulated_solid',
++    measurement_method: method,
++    units: { length: 'mm', volume: 'mm^3', density: 'kg/m^3', mass: 'kg' },
++    volume_mm3: volume,
++    mass_kg: mass,
++    density_kg_m3: 7800,
++    ...extra,
++  };
++}
++
++function json(payload: unknown, status = 200): Response {
++  return new Response(JSON.stringify(payload), { status, headers: { 'Content-Type': 'application/json' } });
++}
++
++function deferred<T>() {
++  let resolve!: (value: T) => void;
++  let reject!: (reason?: unknown) => void;
++  const promise = new Promise<T>((yes, no) => { resolve = yes; reject = no; });
++  return { promise, resolve, reject };
++}
++
++const success = () => vi.fn<typeof fetch>().mockImplementation(async () => json(response()));
++
++describe('part evidence adapter', () => {
++  it('builds a typed box request in millimetres and compares raw kg with displayed grams', async () => {
++    const fetcher = success();
++    const input = buildPartEvidenceInput(cube(), [steel]);
++    expect(input?.issue).toBeNull();
++    expect(input?.revision).toBe(4);
++    expect(input?.fingerprint).toMatch(/^[a-f0-9]{16}$/);
++    expect(buildPartEvidenceRequest(input!)).toEqual({
++      spec: { kind: 'box', length: 10, width: 10, height: 10 }, density_kg_m3: 7800,
++    });
++
++    const result = await resolvePartEvidence('A', cube(), [steel], { fetcher });
++    expect(fetcher).toHaveBeenCalledWith('/api/cad/mass-properties', expect.objectContaining({ method: 'POST' }));
++    const init = fetcher.mock.calls[0][1]!;
++    expect(JSON.parse(init.body as string)).toEqual({
++      spec: { kind: 'box', length: 10, width: 10, height: 10 }, density_kg_m3: 7800,
++    });
++    expect(result).toMatchObject({
++      occurrenceId: 'A', revision: 4, status: 'ready', method: 'OpenCascade_GProp',
++      densitySource: steel.source, densityKgM3: 7800, volumeMm3: 1000, massG: 7.8, value: 7.8,
++      volume: { value: 1000, unit: 'mm³' }, mass: { value: 7.8, unit: 'g' },
++      raw: { volumeMm3: 1000, massKg: 0.0078 }, confidence: { level: 'high' },
++    });
++    expect(result?.raw?.massKg).toBe(0.0078);
++    expect(result?.mass?.value).toBe(7.8);
++    expect(buildPartEvidenceInput(cube({ revision: 'rev-A' }), [steel])?.revision).toBe('rev-A');
++  });
++
++  it('converts an explicitly metre-tagged cube and doubles one dimension independently', async () => {
++    const fetcher = vi.fn()
++      .mockResolvedValueOnce(json(response()))
++      .mockResolvedValueOnce(json(response(2000, 0.0156)));
++    const metreCube = cube({ lengthUnit: 'm', size: { x: 0.01, y: 0.01, z: 0.01 } });
++    const first = await resolvePartEvidence('A', metreCube, [steel], { fetcher });
++    const doubled = await resolvePartEvidence('A', { ...metreCube, size: { x: 0.02, y: 0.01, z: 0.01 }, revision: 5 }, [steel], { fetcher });
++    expect(first?.massG).toBe(7.8);
++    expect(doubled?.massG).toBe(15.6);
++    expect(doubled?.raw?.massKg).toBe(0.0156);
++    expect(doubled?.fingerprint).not.toBe(first?.fingerprint);
++    expect(JSON.parse(fetcher.mock.calls[1][1].body).spec).toEqual({ kind: 'box', length: 20, width: 10, height: 10 });
++  });
++
++  it('uses the same route for mesh solids and does not invent mass when density is missing', async () => {
++    const fetcher = vi.fn<typeof fetch>().mockImplementation(async () => json(response(1000, undefined as unknown as number, 'mesh_integration', { mass_kg: null, density_kg_m3: null })));
++    const result = await resolvePartEvidence('A', cube({ materialId: undefined }), [steel], { fetcher });
++    expect(JSON.parse(fetcher.mock.calls[0][1]!.body as string)).toEqual({ spec: { kind: 'box', length: 10, width: 10, height: 10 } });
++    expect(result).toMatchObject({ status: 'missing-material', volumeMm3: 1000, mass: null, method: 'mesh_integration', confidence: { level: 'medium' } });
++    expect(result?.message).toMatch(/select a material/i);
++  });
++
++  it('does not measure unknown units, sheets, custom geometry or a non-circular cylinder', async () => {
++    const fetcher = success();
++    for (const [part, code] of [
++      [cube({ lengthUnit: undefined }), 'unknown-units'],
++      [cube({ lengthUnit: 'furlong' }), 'unknown-units'],
++      [cube({ type: 'plate', size: { x: 10, y: 0, z: 10 } }), 'invalid-geometry'],
++      [cube({ type: 'custom' }), 'unsupported'],
++      [cube({ customGeometry: { uuid: 'sheet', getAttribute: () => null } }), 'unsupported'],
++      [cube({ type: 'cylinder', size: { x: 10, y: 10, z: 20 } }), 'unsupported'],
++    ] as const) {
++      const result = await resolvePartEvidence('A', part, [steel], { fetcher });
++      expect(result?.status).toBe(code);
++      expect(result?.mass).toBeNull();
++    }
++    expect(fetcher).not.toHaveBeenCalled();
++  });
++
++  it('supports a positive solid plate and a circular cylinder without treating a bounding box as a solid', async () => {
++    const fetcher = success();
++    await resolvePartEvidence('A', cube({ type: 'plate', size: { x: 10, y: 2, z: 10 } }), [steel], { fetcher });
++    await resolvePartEvidence('A', cube({ type: 'cylinder', size: { x: 10, y: 20, z: 10 } }), [steel], { fetcher });
++    expect(JSON.parse(fetcher.mock.calls[0][1]!.body as string).spec).toEqual({ kind: 'box', length: 10, width: 2, height: 10 });
++    expect(JSON.parse(fetcher.mock.calls[1][1]!.body as string).spec).toEqual({ kind: 'cylinder', radius: 5, height: 20 });
++  });
++
++  it('rejects inconsistent units, unproven surfaces and unsolicited mass rather than guessing', async () => {
++    const input = buildPartEvidenceInput(cube(), [steel])!;
++    for (const raw of [
++      response(1000, 0.0078, 'OpenCascade_GProp', { units: { volume: 'm^3', mass: 'kg' } }),
++      response(1000, 0.0078, 'mesh_integration', { geometry_representation: 'triangulated_surface' }),
++      response(1000, 0.0078, 'mesh_integration', { solid_mass_suitable: false }),
++      response(1000, 0.0078, 'OpenCascade_GProp', { density_kg_m3: 9000 }),
++      response(1000, 0.008, 'OpenCascade_GProp'),
++      response(1000, 0.0078, 'OpenCascade_GProp', { measurement_method: 'bounding_box' }),
++      response(1000, 0.0078, 'OpenCascade_GProp', { occurrence_id: 'B' }),
++      response(1000, 0.0078, 'OpenCascade_GProp', { input_fingerprint: 'different' }),
++      response(1000, 0.0078, 'OpenCascade_GProp', { revision: 5 }),
++    ]) {
++      const parsed = parsePartEvidenceResponse(input, raw);
++      expect(parsed.status).toBe('invalid-response');
++      expect(parsed.mass).toBeNull();
++    }
++    const noMaterial = buildPartEvidenceInput(cube({ materialId: undefined }), [steel])!;
++    expect(parsePartEvidenceResponse(noMaterial, response()).mass).toBeNull();
++    expect(parsePartEvidenceResponse(input, response(1000, 0.0078, 'OpenCascade_GProp', { occurrence_id: 'A', input_fingerprint: input.fingerprint, revision: 4 })).massG).toBe(7.8);
++    expect(parsePartEvidenceResponse(input, response(1000, 0.0078, 'OpenCascade_GProp', { density_kg_m3: undefined })).massG).toBe(7.8);
++  });
++
++  it('allows independent service rounding but rejects mass outside that precision', () => {
++    const input = buildPartEvidenceInput(cube(), [steel])!;
++    const expected = 1000 * 7800 * 1e-9;
++    const meshRounding = 0.5e-6 + 0.5e-4 * 7800 * 1e-9;
++    const exactRounding = 0.5e-9 + 0.5e-6 * 7800 * 1e-9;
++    for (const [method, rounding] of [['mesh_integration', meshRounding], ['OpenCascade_GProp', exactRounding]] as const) {
++      expect(parsePartEvidenceResponse(input, response(1000, expected + rounding * 0.95, method)).status).toBe('ready');
++      expect(parsePartEvidenceResponse(input, response(1000, expected - rounding * 0.95, method)).status).toBe('ready');
++      expect(parsePartEvidenceResponse(input, response(1000, expected + rounding * 1.05, method)).status).toBe('invalid-response');
++      expect(parsePartEvidenceResponse(input, response(1000, expected - rounding * 1.05, method)).mass).toBeNull();
++    }
++  });
++
++  it('drops A delivered after B and a wrong-fingerprint reply, even when fetch ignores abort', async () => {
++    const a = deferred<Response>();
++    const b = deferred<Response>();
++    const fetcher = vi.fn().mockReturnValueOnce(a.promise).mockReturnValueOnce(b.promise);
++    const resolver = createPartEvidenceResolver({ fetcher });
++    const aPromise = resolver.resolve('A', cube(), [steel]);
++    const bPromise = resolver.resolve('B', cube({ id: 'B', revision: 2 }), [steel]);
++    b.resolve(json(response(2000, 0.0156)));
++    a.resolve(json(response()));
++    expect(await aPromise).toBeNull();
++    expect(await bPromise).toMatchObject({ occurrenceId: 'B', volumeMm3: 2000, massG: 15.6 });
++
++    const old = deferred<Response>();
++    const fresh = deferred<Response>();
++    const editedFetcher = vi.fn().mockReturnValueOnce(old.promise).mockReturnValueOnce(fresh.promise);
++    const editedResolver = createPartEvidenceResolver({ fetcher: editedFetcher });
++    const oldPromise = editedResolver.resolve('A', cube(), [steel]);
++    const freshPromise = editedResolver.resolve('A', cube({ size: { x: 20, y: 10, z: 10 }, revision: 5 }), [steel]);
++    fresh.resolve(json(response(2000, 0.0156)));
++    old.resolve(json(response()));
++    expect(await oldPromise).toBeNull();
++    expect(await freshPromise).toMatchObject({ occurrenceId: 'A', revision: 5, massG: 15.6 });
++  });
++
++  it('reports offline, HTTP errors and invalid JSON without a mass', async () => {
++    const offline = await resolvePartEvidence('A', cube(), [steel], { fetcher: vi.fn().mockRejectedValue(new TypeError('Failed to fetch')) });
++    expect(offline).toMatchObject({ status: 'offline', mass: null });
++    const rejected = await resolvePartEvidence('A', cube(), [steel], { fetcher: vi.fn(async () => json({ detail: { reason: 'mesh must be watertight' } }, 422)) });
++    expect(rejected).toMatchObject({ status: 'rejected', mass: null, httpStatus: 422 });
++    expect(rejected?.message).toContain('watertight');
++    const invalid = await resolvePartEvidence('A', cube(), [steel], { fetcher: vi.fn(async () => new Response('<html>not the service</html>', { status: 200 })) });
++    expect(invalid).toMatchObject({ status: 'invalid-response', mass: null });
++  });
++
++  it('exposes the existing project and bundled catalogues without duplicate IDs', () => {
++    const options = buildMaterialOptions([steel, { ...steel, name: 'duplicate' }]);
++    expect(options.filter(option => option.id === steel.id)).toHaveLength(1);
++    expect(options.find(option => option.id === 'MAT-SS-17-4PH')).toMatchObject({ density: 7800, source: 'Machine Creation KB Part 1' });
++  });
++});
+diff --git a/new ui/src/components/BodyDesign/partEvidenceView.test.tsx b/new ui/src/components/BodyDesign/partEvidenceView.test.tsx
+new file mode 100644
+index 000000000..96103df04
+--- /dev/null
++++ b/new ui/src/components/BodyDesign/partEvidenceView.test.tsx	
+@@ -0,0 +1,117 @@
++// @vitest-environment jsdom
++import { useState } from 'react';
++import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
++import '@testing-library/jest-dom/vitest';
++import { afterEach, describe, expect, it, vi } from 'vitest';
++import { ComponentDesignView } from './ComponentDesignView';
++import type { SceneObject } from './InteractivePartEditor';
++import type { PartEvidenceShape, PartMaterial } from './partEvidence';
++
++vi.mock('./InteractivePartEditor', () => ({
++  InteractivePartEditor: ({ objects, onSelect }: { objects: SceneObject[]; onSelect: (id: string | null) => void }) => (
++    <div data-testid="viewport">
++      {objects.map(part => <button key={part.id} onClick={() => onSelect(part.id)}>Pick {part.name}</button>)}
++      <button onClick={() => onSelect(null)}>Clear selection</button>
++    </div>
++  ),
++}));
++
++const steel: PartMaterial = { id: 'fixture-steel', name: 'Fixture steel', density: 7800, source: 'Independent fixture catalogue' };
++const cube = (overrides: Partial<PartEvidenceShape> = {}): PartEvidenceShape => ({
++  id: 'A', name: 'Cube A', type: 'box', lengthUnit: 'mm', revision: 1,
++  position: { x: 0, y: 0, z: 0 }, size: { x: 10, y: 10, z: 10 }, materialId: steel.id,
++  ...overrides,
++});
++
++function response(volume = 1000, mass = 0.0078) {
++  return new Response(JSON.stringify({
++    kernel: 'opencascade', geometry_representation: 'exact_brep', measurement_method: 'OpenCascade_GProp',
++    units: { length: 'mm', volume: 'mm^3', mass: 'kg', density: 'kg/m^3' },
++    volume_mm3: volume, mass_kg: mass, density_kg_m3: 7800,
++  }), { status: 200, headers: { 'Content-Type': 'application/json' } });
++}
++
++function deferred<T>() {
++  let resolve!: (value: T) => void;
++  const promise = new Promise<T>(yes => { resolve = yes; });
++  return { promise, resolve };
++}
++
++function Editor({ initial, fetcher }: { initial: PartEvidenceShape[]; fetcher: typeof fetch }) {
++  const [parts, setParts] = useState<SceneObject[]>(initial as SceneObject[]);
++  return <>
++    <ComponentDesignView parts={parts} setParts={setParts} materials={[steel]} evidenceFetcher={fetcher} />
++    <output data-testid="stored">{JSON.stringify(parts)}</output>
++  </>;
++}
++
++function evidence() { return screen.getByRole('region', { name: 'Part evidence' }); }
++function dimension(label: string) { return screen.getByText(label, { exact: true }).parentElement!.querySelector('input')!; }
++
++afterEach(() => { cleanup(); vi.restoreAllMocks(); });
++
++describe('selection inspector part evidence', () => {
++  it('selects an existing solid, announces 1000 mm³ and 7.8 g, and updates to 15.6 g on an edit', async () => {
++    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(response()).mockResolvedValueOnce(response(2000, 0.0156));
++    render(<Editor initial={[cube()]} fetcher={fetcher} />);
++    fireEvent.click(screen.getByRole('button', { name: 'Pick Cube A' }));
++    expect(await within(evidence()).findByText('7.8 g')).toBeInTheDocument();
++    expect(within(evidence()).getByText('1000 mm³')).toBeInTheDocument();
++    expect(within(evidence()).getByText('7.8 g')).toHaveAttribute('title', 'CAD API: 0.0078 kg');
++    expect(within(evidence()).getByText(/7800 kg\/m³/)).toBeInTheDocument();
++    expect(within(evidence()).getByText(/Independent fixture catalogue/)).toBeInTheDocument();
++    expect(within(evidence()).getByText(/OpenCascade_GProp/)).toBeInTheDocument();
++    expect(within(evidence()).getByText(/^High/)).toBeInTheDocument();
++    expect(dimension('WIDTH (X)').valueAsNumber).toBe(10);
++    fireEvent.change(dimension('WIDTH (X)'), { target: { value: '20' } });
++    expect(within(evidence()).queryByText('7.8 g')).not.toBeInTheDocument();
++    expect(await within(evidence()).findByText('15.6 g')).toBeInTheDocument();
++    expect(within(evidence()).getByText('2000 mm³')).toBeInTheDocument();
++    expect(JSON.parse(fetcher.mock.calls[1][1]!.body as string).spec).toEqual({ kind: 'box', length: 20, width: 10, height: 10 });
++  });
++
++  it('immediately hides A on B selection and ignores A delivered last', async () => {
++    const a = deferred<Response>();
++    const b = deferred<Response>();
++    const fetcher = vi.fn<typeof fetch>().mockReturnValueOnce(a.promise).mockReturnValueOnce(b.promise);
++    render(<Editor initial={[cube(), cube({ id: 'B', name: 'Cube B', revision: 2 })]} fetcher={fetcher} />);
++    fireEvent.click(screen.getByRole('button', { name: 'Pick Cube A' }));
++    fireEvent.click(screen.getByRole('button', { name: 'Pick Cube B' }));
++    await act(async () => { b.resolve(response(2000, 0.0156)); });
++    expect(await within(evidence()).findByText('15.6 g')).toBeInTheDocument();
++    await act(async () => { a.resolve(response()); });
++    expect(within(evidence()).queryByText('7.8 g')).not.toBeInTheDocument();
++    expect(within(evidence()).getByText('15.6 g')).toBeInTheDocument();
++  });
++
++  it('lets the user assign and clear material without persisting evidence', async () => {
++    const fetcher = vi.fn<typeof fetch>()
++      .mockResolvedValueOnce(new Response(JSON.stringify({ geometry_representation: 'exact_brep', measurement_method: 'OpenCascade_GProp', volume_mm3: 1000 }), { status: 200 }))
++      .mockResolvedValueOnce(response());
++    render(<Editor initial={[cube({ materialId: undefined })]} fetcher={fetcher} />);
++    fireEvent.click(screen.getByRole('button', { name: 'Pick Cube A' }));
++    expect(await within(evidence()).findByText(/select a material/i)).toBeInTheDocument();
++    expect(within(evidence()).queryByText('7.8 g')).not.toBeInTheDocument();
++    fireEvent.change(within(evidence()).getByRole('combobox', { name: 'Material' }), { target: { value: steel.id } });
++    expect(await within(evidence()).findByText('7.8 g')).toBeInTheDocument();
++    expect(JSON.parse(screen.getByTestId('stored').textContent!)[0].materialId).toBe(steel.id);
++    expect(screen.getByTestId('stored').textContent).not.toContain('massG');
++    expect(screen.getByTestId('stored').textContent).not.toContain('fingerprint');
++    fireEvent.change(within(evidence()).getByRole('combobox', { name: 'Material' }), { target: { value: '' } });
++    expect(within(evidence()).queryByText('7.8 g')).not.toBeInTheDocument();
++  });
++
++  it('shows explicit failure states for a sheet, unknown unit and offline service', async () => {
++    const fetcher = vi.fn<typeof fetch>().mockRejectedValue(new TypeError('offline'));
++    render(<Editor initial={[cube({ id: 'sheet', name: 'Sheet', type: 'custom' }), cube({ id: 'legacy', name: 'Legacy', lengthUnit: undefined }), cube({ id: 'offline', name: 'Offline' })]} fetcher={fetcher} />);
++    fireEvent.click(screen.getByRole('button', { name: 'Pick Sheet' }));
++    expect(within(evidence()).getByText(/unsupported/i)).toBeInTheDocument();
++    fireEvent.click(screen.getByRole('button', { name: 'Pick Legacy' }));
++    expect(within(evidence()).getByText(/unit.*unknown|unit.*not recorded/i)).toBeInTheDocument();
++    expect(within(evidence()).getByRole('combobox', { name: 'Authored length unit' })).toBeInTheDocument();
++    expect(fetcher).not.toHaveBeenCalled();
++    fireEvent.click(screen.getByRole('button', { name: 'Pick Offline' }));
++    expect(await within(evidence()).findByText(/CAD service unavailable/i)).toBeInTheDocument();
++    expect(within(evidence()).queryByText('7.8 g')).not.toBeInTheDocument();
++  });
++});

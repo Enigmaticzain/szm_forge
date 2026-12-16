@@ -1,0 +1,35 @@
+# Agent handoff (LOCAL; review before sharing)
+
+Task: "3.003"
+Branch: "DETACHED HEAD"
+HEAD: 999b7a9db195b078de492828cf5419fbb72f895f
+Base SHA: 999b7a9db195b078de492828cf5419fbb72f895f (explicit; confirm against issued assignment)
+Target branch: "main"
+Upstream: absent
+
+Changed paths (metadata only):
+     M "new ui/src/components/BodyDesign/ComponentDesignView.tsx"
+    ?? "new ui/node_modules"
+    ?? "new ui/src/components/BodyDesign/partEvidence.test.ts"
+    ?? "new ui/src/components/BodyDesign/partEvidence.ts"
+    ?? "new ui/src/components/BodyDesign/partEvidenceView.test.tsx"
+    ?? webui/backend/node_modules
+
+Committed paths since base (metadata only):
+    (clean)
+
+## Single-plan job ID (N.XXX) and authorized scope
+- Objective / acceptance criteria / owner: [fill in]
+- Approved write paths and dependencies: [fill in]
+- Decisions, source revisions, license and reuse: [fill in]
+
+## Verification
+- Passed: [exact commands, exit codes, evidence]
+- Failed: [fill in]
+- Skipped / blocked / not run: [fill in]
+- Dirty worktree: uncommitted changes remain; preserve them.
+- Unresolved: "Independent reviewer replay and acceptance pending; exact-kernel live runtime blocked by libGL.so.1."
+
+## Remaining steps and next agent
+- Exact next action, resource/quota state and blockers: [fill in; no secrets]
+- Recheck HEAD and status; preserve changes and independently verify. This template is not task acceptance.
