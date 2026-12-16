@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""Read-only repository hygiene check. No Git writes, network, or source-content logging."""
+from __future__ import annotations
+import argparse
+from pathlib import PurePosixPath
+import subprocess
+import sys
+
+APPROVED_NEW_ROOTS = frozenset({"apps", "engine", "services", "resources", "development", "third-party", "desktop-ui", "artifacts", "cad_kernel", "cmake", "CLAUDE.md", "GEMINI.md"})
+ADAPTERS = ("AGENTS.md", "CONTRIBUTING.md", "CLAUDE.md", "GEMINI.md", ".github/copilot-instructions.md", ".cursor/rules/00-szm-forge.mdc", ".kiro/steering/code-review-graph.md", ".continue/rules/szm-forge.md", ".windsurfrules", ".cursorrules", ".agent-skills.md")
+CACHE_DIRS = frozenset({"node_modules", "__pycache__", ".venv", ".pytest_cache", ".mypy_cache", ".ruff_cache", "playwright-report", "test-results"})
+SECRET_NAMES = frozenset({".env", "id_rsa", "id_ed25519", "credentials.json", "service-account.json", "kaggle.json"})
+
+def git(*args: str) -> bytes:
+    return subprocess.run(["git", *args], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE).stdout
+
+def resolve(ref: str) -> str:
+    return git("rev-parse", "--verify", "--end-of-options", ref + "^{commit}").decode().strip()
+
+def paths(raw: bytes) -> list[str]:
+    return [p.decode("utf-8", errors="surrogateescape") for p in raw.split(b"\0") if p]
+
+def within(path: str, scope: str) -> bool:
+    return path == scope or path.startswith(scope + "/")
+
+def violations(added: list[str], changed: list[str], roots: set[str], scopes: list[str]) -> list[str]:
+    problems = []
+    for path in added:
+        p = PurePosixPath(path)
+        if any(part in CACHE_DIRS for part in p.parts):
+            problems.append(f"generated dependency/cache path: {path!r}")
+        name = p.name.lower()
+        if name in SECRET_NAMES or name.endswith((".p12", ".pfx", ".key")) or (name.startswith(".env.") and name not in {".env.example", ".env.sample", ".env.template"}):
+            problems.append(f"potential credential path (review and use a safe external store): {path!r}")
+        if p.parts[0] not in roots and p.parts[0] not in APPROVED_NEW_ROOTS:
+            problems.append(f"unreviewed new top-level path: {path!r}")
+    if scopes:
+        problems.extend(f"outside declared write scope: {p!r}" for p in changed if not any(within(p, s) for s in scopes))
+    return problems
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--base", required=True, help="Exact comparison base commit")
+    parser.add_argument("--head", default="HEAD", help="Exact candidate commit")
+    parser.add_argument("--scope", action="append", default=[], help="Optional permitted path, repeat for each path")
+    args = parser.parse_args()
+    scopes = [s.rstrip("/") for s in args.scope]
+    if any(not s or s.startswith("/") or ".." in PurePosixPath(s).parts or s == "." for s in scopes):
+        parser.error("scope must be a specific repository-relative path")
+    try:
+        base, head = resolve(args.base), resolve(args.head)
+        roots = set(paths(git("ls-tree", "-z", "--name-only", base)))
+        added = paths(git("diff", "--no-renames", "--diff-filter=A", "--name-only", "-z", base, head, "--"))
+        changed = paths(git("diff", "--no-renames", "--name-only", "-z", base, head, "--"))
+        problems = violations(added, changed, roots, scopes)
+        for path in ADAPTERS:
+            try:
+                content = git("show", f"{head}:{path}")
+            except subprocess.CalledProcessError:
+                problems.append(f"missing required agent policy entry: {path}")
+                continue
+            if path != "AGENTS.md" and b"AGENTS.md" not in content:
+                problems.append(f"agent policy entry lacks canonical AGENTS.md reference: {path}")
+    except (OSError, subprocess.CalledProcessError):
+        print("Repository guard could not resolve or inspect the exact commits; no pass recorded.", file=sys.stderr)
+        return 2
+    for issue in problems:
+        print(issue, file=sys.stderr)
+    print(f"Repository guard: {base[:12]}..{head[:12]}, {len(changed)} changed paths, {len(added)} additions, {len(problems)} findings")
+    return int(bool(problems))
+
+if __name__ == "__main__":
+    sys.exit(main())

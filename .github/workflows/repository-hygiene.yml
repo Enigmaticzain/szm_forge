@@ -1,0 +1,32 @@
+name: Repository hygiene
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  repository-guard:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Unit tests
+        run: python3 -B -m unittest scripts.test_repo_guard -v
+      - name: Inspect exact candidate tree
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$BASE" =~ ^[0-9a-f]{40}$ ]] || [[ "$BASE" == 0000000000000000000000000000000000000000 ]]; then
+            echo "::error::Missing exact comparison base"
+            exit 2
+          fi
+          if ! git cat-file -e "$BASE^{commit}"; then
+            git fetch --no-tags --depth=1 origin "$BASE"
+          fi
+          python3 -B scripts/repo_guard.py --base "$BASE" --head HEAD

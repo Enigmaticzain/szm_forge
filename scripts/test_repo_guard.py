@@ -1,0 +1,26 @@
+import unittest
+from scripts.repo_guard import violations, within, paths
+
+class GuardTests(unittest.TestCase):
+    def test_nested_source(self):
+        self.assertEqual(violations(['src/Core/new.cpp'], ['src/Core/new.cpp'], {'src'}, ['src/Core']), [])
+    def test_scope_boundary_and_deleted_path(self):
+        self.assertFalse(within('src/PhysicsOther/a', 'src/Physics'))
+        self.assertEqual(len(violations([], ['src/PhysicsOther/a', 'README.md'], {'src'}, ['src/Physics'])), 2)
+    def test_root_control(self):
+        self.assertEqual(len(violations(['random-folder/a'], [], {'src'}, [])), 1)
+        self.assertFalse(violations(['desktop-ui/src/a'], [], {'src'}, []))
+    def test_credentials_and_templates(self):
+        self.assertEqual(len(violations(['src/.env', 'src/id_ed25519', 'src/.env.local', 'src/auth.key'], [], {'src'}, [])), 4)
+        self.assertFalse(violations(['src/.env.example'], [], {'src'}, []))
+    def test_caches_and_spaces(self):
+        self.assertEqual(len(violations(['new ui/node_modules/a', 'new ui/test-results/a'], [], {'new ui'}, [])), 2)
+        self.assertEqual(paths(b'new ui/a\x00src/b\nfile\x00'), ['new ui/a', 'src/b\nfile'])
+    def test_existing_vendor_not_blanket_excluded(self):
+        self.assertEqual(len(violations(['codes/example/.venv/a'], [], {'codes'}, [])), 1)
+    def test_scope_accepts_exact_file(self):
+        self.assertTrue(within('README.md', 'README.md'))
+        self.assertFalse(within('README.md.bak', 'README.md'))
+
+if __name__ == '__main__':
+    unittest.main()

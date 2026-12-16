@@ -11,3 +11,9 @@ The old force_push.sh and push.sh names are retained as disabled, fail-closed en
 Validation: parse changed JSON; run bash -n on the modified shell scripts and verify hooks under two separate worktrees with graph available/unavailable. Confirm MCP startup in each installed agent. Client-specific runtime verification is required before calling this fully validated.
 
 Upstream reference: https://github.com/tirth8205/code-review-graph
+
+## Consistent instructions and automated hygiene
+
+Root `AGENTS.md` is authoritative. Claude and Gemini entry points, Cursor always-on project rule, Copilot instructions, Kiro steering, Continue, legacy Cursor/Windsurf rules and skill discovery refer to it. OpenCode/Codex and other agents should read the canonical file directly; actual instruction loading depends on client version and workspace configuration. Verify in each client, rather than assuming that a file guarantees obedience.
+
+`python3 -B scripts/repo_guard.py --base BASE_SHA --head HEAD --scope path/to/owned/module` inspects committed changes, including rename source/target and deletions. Repeat scopes as needed. Repository hygiene CI checks new cache and likely credential paths, unexpected top-level additions, and canonical instruction entry points. Existing tracked legacy artifacts are not retroactively deleted. The guard is not a secret scanner, access control system, semantic reviewer, or proof of task acceptance. With main unprotected, it reports failures but cannot prevent authorized direct pushes or merges. Review the exact candidate and all checks independently.
