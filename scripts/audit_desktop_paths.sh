@@ -8,7 +8,7 @@ test ! -d "new ui"
 set +e
 git grep -I -n -F -e 'new ui' -e 'new%20ui' -e 'new\ ui' -- \
   CMakeLists.txt .gitignore .github/workflows src desktop-ui webui ai_service scripts tests \
-  ':(exclude)scripts/audit_desktop_paths.sh' ':(exclude)scripts/plan.py' \
+  ':(exclude)scripts/audit_desktop_paths.sh' ':(exclude)scripts/plan.py' ':(exclude)scripts/owner_prune_merged.py' \
   ':(exclude)scripts/test_plan.py' ':(exclude)desktop-ui/dist/**' \
   ':(exclude)webui/dist/**' ':(exclude)*package-lock.json'
 status=$?
