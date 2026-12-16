@@ -315,8 +315,8 @@ print('mesh-only STEP refusal:', response.status_code, response.json()['detail']
 PY
 
 # Check the transient editor contract on the actual installed runtime.
-python3 "$PROJECT_ROOT/agent_plans/75-day-plan/check_sketch.py" --port "$cad_port"
-python3 "$PROJECT_ROOT/agent_plans/75-day-plan/check_sketch.py" --port "$web_port" --node
+python3 "$PROJECT_ROOT/scripts/check_sketch_units.py" --port "$cad_port"
+python3 "$PROJECT_ROOT/scripts/check_sketch_units.py" --port "$web_port" --node
 
 python3 "$PROJECT_ROOT/scripts/check_sketch_profiles.py" --plate "$work_dir/plate-sketch.json" \
     "http://127.0.0.1:$cad_port/api/sketch/extrude" "http://127.0.0.1:$cad_port/cad/sketch/extrude" \
