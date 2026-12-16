@@ -1,0 +1,1928 @@
+{
+  "ok": true,
+  "status": "PASS",
+  "mode": "suite",
+  "openusd_version": [
+    0,
+    26,
+    11
+  ],
+  "inputs": {
+    "scene_usda": "artifacts/assignment-007/scene.usda",
+    "scene_usda_sha256_before": "3a06353195b7ce2cbf060f0d8ab1922f3b1ef4fe35a780cc123e148e13512761",
+    "scene_usda_sha256_after": "3a06353195b7ce2cbf060f0d8ab1922f3b1ef4fe35a780cc123e148e13512761",
+    "square_control": "tests/fixtures/metrology/square_100mm.usda",
+    "square_control_sha256_before": "dccc281e4157437830c68766f8555e830cd0ea6615f3563583d101d74905083c",
+    "square_control_sha256_after": "dccc281e4157437830c68766f8555e830cd0ea6615f3563583d101d74905083c",
+    "inputs_unchanged": true
+  },
+  "spoofed_extent_bbox_cache_diverged_as_expected": true,
+  "summary": {
+    "total_cases": 8,
+    "behaved_as_expected": 8,
+    "expected_pass_passed": 4,
+    "expected_fail_failed": 4
+  },
+  "cases": [
+    {
+      "case": "scene_stage_m",
+      "description": "Original artifacts/assignment-007/scene.usda with metersPerUnit=1 (m stage).",
+      "expected_status": "PASS",
+      "actual_status": "PASS",
+      "exit_code": 0,
+      "behaved_as_expected": true,
+      "variant": null,
+      "result": {
+        "ok": true,
+        "status": "PASS",
+        "input_path": "artifacts/assignment-007/scene.usda",
+        "sha256": "3a06353195b7ce2cbf060f0d8ab1922f3b1ef4fe35a780cc123e148e13512761",
+        "openusd_version": [
+          0,
+          26,
+          11
+        ],
+        "default_prim": "/Scene",
+        "up_axis": "Y",
+        "has_authored_meters_per_unit": true,
+        "meters_per_unit": 1.0,
+        "length_tolerance_m": 1e-07,
+        "ratio_tolerance": 1e-05,
+        "errors": [],
+        "parts": {
+          "Box_1": {
+            "prim_path": "/Scene/Box_1",
+            "mesh_paths": [
+              "/Scene/Box_1/Geom"
+            ],
+            "measurement_method": "UsdGeom.Mesh.points transformed by UsdGeom.XformCache.GetLocalToWorldTransform * metersPerUnit (extent ignored)",
+            "vertex_count": 24,
+            "unreferenced_vertex_count": 0,
+            "face_count": 12,
+            "triangle_count": 12,
+            "world_min_m": [
+              0.392000000923872,
+              -0.05000000074505806,
+              -0.4920000024139881
+            ],
+            "world_max_m": [
+              0.4920000024139881,
+              0.05000000074505806,
+              -0.392000000923872
+            ],
+            "world_spans_m": [
+              0.10000000149011612,
+              0.10000000149011612,
+              0.10000000149011612
+            ],
+            "world_spans_all_points_m": [
+              0.10000000149011612,
+              0.10000000149011612,
+              0.10000000149011612
+            ],
+            "width_x_m": 0.10000000149011612,
+            "world_center_m": [
+              0.44200000166893005,
+              0.0,
+              -0.44200000166893005
+            ],
+            "signed_volume_m3": 0.001000000044703481,
+            "diagnostic_authored_extent_spans_m": [
+              0.10000000149011612,
+              0.10000000149011612,
+              0.10000000149011612
+            ],
+            "diagnostic_extent_vs_vertices_max_diff_m": 0.0,
+            "diagnostic_extent_matches_vertices": true,
+            "diagnostic_bbox_cache_spans_m": [
+              0.10000000149011612,
+              0.10000000149011612,
+              0.10000000149011612
+            ]
+          },
+          "Cube_10x10": {
+            "prim_path": "/Scene/Cube_10x10",
+            "mesh_paths": [
+              "/Scene/Cube_10x10/Geom"
+            ],
+            "measurement_method": "UsdGeom.Mesh.points transformed by UsdGeom.XformCache.GetLocalToWorldTransform * metersPerUnit (extent ignored)",
+            "vertex_count": 24,
+            "unreferenced_vertex_count": 0,
+            "face_count": 12,
+            "triangle_count": 12,
+            "world_min_m": [
+              -0.44700000155717134,
+              0.0,
+              0.43700000178068876
+            ],
+            "world_max_m": [
+              -0.43700000178068876,
+              0.009999999776482582,
+              0.44700000155717134
+            ],
+            "world_spans_m": [
+              0.009999999776482582,
+              0.009999999776482582,
+              0.009999999776482582
+            ],
+            "world_spans_all_points_m": [
+              0.009999999776482582,
+              0.009999999776482582,
+              0.009999999776482582
+            ],
+            "width_x_m": 0.009999999776482582,
+            "world_center_m": [
+              -0.44200000166893005,
+              0.004999999888241291,
+              0.44200000166893005
+            ],
+            "signed_volume_m3": 9.99999932944754e-07,
+            "diagnostic_authored_extent_spans_m": [
+              0.009999999776482582,
+              0.009999999776482582,
+              0.009999999776482582
+            ],
+            "diagnostic_extent_vs_vertices_max_diff_m": 0.0,
+            "diagnostic_extent_matches_vertices": true,
+            "diagnostic_bbox_cache_spans_m": [
+              0.009999999776482582,
+              0.009999999776482582,
+              0.009999999776482582
+            ]
+          }
+        },
+        "checks": [
+          {
+            "name": "stage.has_authored_metersPerUnit",
+            "expected": true,
+            "measured": true,
+            "unit": "bool",
+            "status": "PASS"
+          },
+          {
+            "name": "stage.metersPerUnit_positive_finite",
+            "expected": "> 0 and finite",
+            "measured": 1.0,
+            "unit": "m/unit",
+            "status": "PASS"
+          },
+          {
+            "name": "stage.metersPerUnit",
+            "expected": 1.0,
+            "measured": 1.0,
+            "unit": "m/unit",
+            "status": "PASS",
+            "tolerance": 1e-12,
+            "abs_error": 0.0
+          },
+          {
+            "name": "Box_1.world_span_x",
+            "expected": 0.1,
+            "measured": 0.10000000149011612,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 1.4901161138336505e-09
+          },
+          {
+            "name": "Box_1.world_span_y",
+            "expected": 0.1,
+            "measured": 0.10000000149011612,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 1.4901161138336505e-09
+          },
+          {
+            "name": "Box_1.world_span_z",
+            "expected": 0.1,
+            "measured": 0.10000000149011612,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 1.4901161138336505e-09
+          },
+          {
+            "name": "Cube_10x10.world_span_x",
+            "expected": 0.01,
+            "measured": 0.009999999776482582,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 2.2351741811588166e-10
+          },
+          {
+            "name": "Cube_10x10.world_span_y",
+            "expected": 0.01,
+            "measured": 0.009999999776482582,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 2.2351741811588166e-10
+          },
+          {
+            "name": "Cube_10x10.world_span_z",
+            "expected": 0.01,
+            "measured": 0.009999999776482582,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 2.2351741811588166e-10
+          },
+          {
+            "name": "Box_1.world_center_x",
+            "expected": 0.442,
+            "measured": 0.44200000166893005,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 1.6689300497141346e-09
+          },
+          {
+            "name": "Box_1.world_center_y",
+            "expected": 0.0,
+            "measured": 0.0,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 0.0
+          },
+          {
+            "name": "Box_1.world_center_z",
+            "expected": -0.442,
+            "measured": -0.44200000166893005,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 1.6689300497141346e-09
+          },
+          {
+            "name": "Cube_10x10.world_center_x",
+            "expected": -0.442,
+            "measured": -0.44200000166893005,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 1.6689300497141346e-09
+          },
+          {
+            "name": "Cube_10x10.world_center_y",
+            "expected": 0.005,
+            "measured": 0.004999999888241291,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 1.1175870905794083e-10
+          },
+          {
+            "name": "Cube_10x10.world_center_z",
+            "expected": 0.442,
+            "measured": 0.44200000166893005,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 1.6689300497141346e-09
+          },
+          {
+            "name": "ratio.Box_1/Cube_10x10",
+            "expected": 10.0,
+            "measured": 10.000000372529039,
+            "unit": "ratio",
+            "status": "PASS",
+            "tolerance": 1e-05,
+            "abs_error": 3.725290387279756e-07
+          }
+        ]
+      }
+    },
+    {
+      "case": "scene_stage_mm",
+      "description": "Rescaled equivalent of scene.usda with metersPerUnit=0.001 (mm stage, coords x1000).",
+      "expected_status": "PASS",
+      "actual_status": "PASS",
+      "exit_code": 0,
+      "behaved_as_expected": true,
+      "variant": {
+        "source_path": "artifacts/assignment-007/scene.usda",
+        "variant_path": "/tmp/szm_1008_v_pzafg5/scene_stage_mm.usda",
+        "variant_sha256": "50eb21f32eab2316cf5ba7eb2b24831d39a64f0cd82d6cce947d146a7e9bc185",
+        "old_meters_per_unit": 1.0,
+        "target_meters_per_unit": 0.001,
+        "geometry_scale_factor": 1000.0,
+        "extent_scale_only_factor": 1.0
+      },
+      "result": {
+        "ok": true,
+        "status": "PASS",
+        "input_path": "/tmp/szm_1008_v_pzafg5/scene_stage_mm.usda",
+        "sha256": "50eb21f32eab2316cf5ba7eb2b24831d39a64f0cd82d6cce947d146a7e9bc185",
+        "openusd_version": [
+          0,
+          26,
+          11
+        ],
+        "default_prim": "/Scene",
+        "up_axis": "Y",
+        "has_authored_meters_per_unit": true,
+        "meters_per_unit": 0.001,
+        "length_tolerance_m": 1e-07,
+        "ratio_tolerance": 1e-05,
+        "errors": [],
+        "parts": {
+          "Box_1": {
+            "prim_path": "/Scene/Box_1",
+            "mesh_paths": [
+              "/Scene/Box_1/Geom"
+            ],
+            "measurement_method": "UsdGeom.Mesh.points transformed by UsdGeom.XformCache.GetLocalToWorldTransform * metersPerUnit (extent ignored)",
+            "vertex_count": 24,
+            "unreferenced_vertex_count": 0,
+            "face_count": 12,
+            "triangle_count": 12,
+            "world_min_m": [
+              0.392,
+              -0.05,
+              -0.492
+            ],
+            "world_max_m": [
+              0.492,
+              0.05,
+              -0.392
+            ],
+            "world_spans_m": [
+              0.09999999999999998,
+              0.1,
+              0.09999999999999998
+            ],
+            "world_spans_all_points_m": [
+              0.09999999999999998,
+              0.1,
+              0.09999999999999998
+            ],
+            "width_x_m": 0.09999999999999998,
+            "world_center_m": [
+              0.442,
+              0.0,
+              -0.442
+            ],
+            "signed_volume_m3": 0.000999999999999999,
+            "diagnostic_authored_extent_spans_m": [
+              0.09999999999999998,
+              0.1,
+              0.09999999999999998
+            ],
+            "diagnostic_extent_vs_vertices_max_diff_m": 0.0,
+            "diagnostic_extent_matches_vertices": true,
+            "diagnostic_bbox_cache_spans_m": [
+              0.1,
+              0.1,
+              0.1
+            ]
+          },
+          "Cube_10x10": {
+            "prim_path": "/Scene/Cube_10x10",
+            "mesh_paths": [
+              "/Scene/Cube_10x10/Geom"
+            ],
+            "measurement_method": "UsdGeom.Mesh.points transformed by UsdGeom.XformCache.GetLocalToWorldTransform * metersPerUnit (extent ignored)",
+            "vertex_count": 24,
+            "unreferenced_vertex_count": 0,
+            "face_count": 12,
+            "triangle_count": 12,
+            "world_min_m": [
+              -0.447,
+              0.0,
+              0.437
+            ],
+            "world_max_m": [
+              -0.437,
+              0.01,
+              0.447
+            ],
+            "world_spans_m": [
+              0.010000000000000009,
+              0.01,
+              0.010000000000000009
+            ],
+            "world_spans_all_points_m": [
+              0.010000000000000009,
+              0.01,
+              0.010000000000000009
+            ],
+            "width_x_m": 0.010000000000000009,
+            "world_center_m": [
+              -0.442,
+              0.005,
+              0.442
+            ],
+            "signed_volume_m3": 1.0000000000000048e-06,
+            "diagnostic_authored_extent_spans_m": [
+              0.010000000000000009,
+              0.01,
+              0.010000000000000009
+            ],
+            "diagnostic_extent_vs_vertices_max_diff_m": 0.0,
+            "diagnostic_extent_matches_vertices": true,
+            "diagnostic_bbox_cache_spans_m": [
+              0.01,
+              0.01,
+              0.01
+            ]
+          }
+        },
+        "checks": [
+          {
+            "name": "stage.has_authored_metersPerUnit",
+            "expected": true,
+            "measured": true,
+            "unit": "bool",
+            "status": "PASS"
+          },
+          {
+            "name": "stage.metersPerUnit_positive_finite",
+            "expected": "> 0 and finite",
+            "measured": 0.001,
+            "unit": "m/unit",
+            "status": "PASS"
+          },
+          {
+            "name": "stage.metersPerUnit",
+            "expected": 0.001,
+            "measured": 0.001,
+            "unit": "m/unit",
+            "status": "PASS",
+            "tolerance": 1e-12,
+            "abs_error": 0.0
+          },
+          {
+            "name": "Box_1.world_span_x",
+            "expected": 0.1,
+            "measured": 0.09999999999999998,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 2.7755575615628914e-17
+          },
+          {
+            "name": "Box_1.world_span_y",
+            "expected": 0.1,
+            "measured": 0.1,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 0.0
+          },
+          {
+            "name": "Box_1.world_span_z",
+            "expected": 0.1,
+            "measured": 0.09999999999999998,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 2.7755575615628914e-17
+          },
+          {
+            "name": "Cube_10x10.world_span_x",
+            "expected": 0.01,
+            "measured": 0.010000000000000009,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 8.673617379884035e-18
+          },
+          {
+            "name": "Cube_10x10.world_span_y",
+            "expected": 0.01,
+            "measured": 0.01,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 0.0
+          },
+          {
+            "name": "Cube_10x10.world_span_z",
+            "expected": 0.01,
+            "measured": 0.010000000000000009,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 8.673617379884035e-18
+          },
+          {
+            "name": "Box_1.world_center_x",
+            "expected": 0.442,
+            "measured": 0.442,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 0.0
+          },
+          {
+            "name": "Box_1.world_center_y",
+            "expected": 0.0,
+            "measured": 0.0,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 0.0
+          },
+          {
+            "name": "Box_1.world_center_z",
+            "expected": -0.442,
+            "measured": -0.442,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 0.0
+          },
+          {
+            "name": "Cube_10x10.world_center_x",
+            "expected": -0.442,
+            "measured": -0.442,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 0.0
+          },
+          {
+            "name": "Cube_10x10.world_center_y",
+            "expected": 0.005,
+            "measured": 0.005,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 0.0
+          },
+          {
+            "name": "Cube_10x10.world_center_z",
+            "expected": 0.442,
+            "measured": 0.442,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 0.0
+          },
+          {
+            "name": "ratio.Box_1/Cube_10x10",
+            "expected": 10.0,
+            "measured": 9.99999999999999,
+            "unit": "ratio",
+            "status": "PASS",
+            "tolerance": 1e-05,
+            "abs_error": 1.0658141036401503e-14
+          }
+        ]
+      }
+    },
+    {
+      "case": "scene_spoofed_extent_ignored",
+      "description": "Authored extent metadata inflated 1000x while mesh points remain untouched; vertex-derived widths still pass.",
+      "expected_status": "PASS",
+      "actual_status": "PASS",
+      "exit_code": 0,
+      "behaved_as_expected": true,
+      "variant": {
+        "source_path": "artifacts/assignment-007/scene.usda",
+        "variant_path": "/tmp/szm_1008_v_pzafg5/scene_spoofed_extent.usda",
+        "variant_sha256": "6b506035d2f2a7dc38b6402faf728925048b2108c539cb95cd324625f7a49376",
+        "old_meters_per_unit": 1.0,
+        "target_meters_per_unit": 1.0,
+        "geometry_scale_factor": 1.0,
+        "extent_scale_only_factor": 1000.0
+      },
+      "result": {
+        "ok": true,
+        "status": "PASS",
+        "input_path": "/tmp/szm_1008_v_pzafg5/scene_spoofed_extent.usda",
+        "sha256": "6b506035d2f2a7dc38b6402faf728925048b2108c539cb95cd324625f7a49376",
+        "openusd_version": [
+          0,
+          26,
+          11
+        ],
+        "default_prim": "/Scene",
+        "up_axis": "Y",
+        "has_authored_meters_per_unit": true,
+        "meters_per_unit": 1.0,
+        "length_tolerance_m": 1e-07,
+        "ratio_tolerance": 1e-05,
+        "errors": [],
+        "parts": {
+          "Box_1": {
+            "prim_path": "/Scene/Box_1",
+            "mesh_paths": [
+              "/Scene/Box_1/Geom"
+            ],
+            "measurement_method": "UsdGeom.Mesh.points transformed by UsdGeom.XformCache.GetLocalToWorldTransform * metersPerUnit (extent ignored)",
+            "vertex_count": 24,
+            "unreferenced_vertex_count": 0,
+            "face_count": 12,
+            "triangle_count": 12,
+            "world_min_m": [
+              0.392000000923872,
+              -0.05000000074505806,
+              -0.4920000024139881
+            ],
+            "world_max_m": [
+              0.4920000024139881,
+              0.05000000074505806,
+              -0.392000000923872
+            ],
+            "world_spans_m": [
+              0.10000000149011612,
+              0.10000000149011612,
+              0.10000000149011612
+            ],
+            "world_spans_all_points_m": [
+              0.10000000149011612,
+              0.10000000149011612,
+              0.10000000149011612
+            ],
+            "width_x_m": 0.10000000149011612,
+            "world_center_m": [
+              0.44200000166893005,
+              0.0,
+              -0.44200000166893005
+            ],
+            "signed_volume_m3": 0.001000000044703481,
+            "diagnostic_authored_extent_spans_m": [
+              100.0,
+              100.0,
+              100.0
+            ],
+            "diagnostic_extent_vs_vertices_max_diff_m": 49.94999999925494,
+            "diagnostic_extent_matches_vertices": false,
+            "diagnostic_bbox_cache_spans_m": [
+              100.0,
+              100.0,
+              100.0
+            ]
+          },
+          "Cube_10x10": {
+            "prim_path": "/Scene/Cube_10x10",
+            "mesh_paths": [
+              "/Scene/Cube_10x10/Geom"
+            ],
+            "measurement_method": "UsdGeom.Mesh.points transformed by UsdGeom.XformCache.GetLocalToWorldTransform * metersPerUnit (extent ignored)",
+            "vertex_count": 24,
+            "unreferenced_vertex_count": 0,
+            "face_count": 12,
+            "triangle_count": 12,
+            "world_min_m": [
+              -0.44700000155717134,
+              0.0,
+              0.43700000178068876
+            ],
+            "world_max_m": [
+              -0.43700000178068876,
+              0.009999999776482582,
+              0.44700000155717134
+            ],
+            "world_spans_m": [
+              0.009999999776482582,
+              0.009999999776482582,
+              0.009999999776482582
+            ],
+            "world_spans_all_points_m": [
+              0.009999999776482582,
+              0.009999999776482582,
+              0.009999999776482582
+            ],
+            "width_x_m": 0.009999999776482582,
+            "world_center_m": [
+              -0.44200000166893005,
+              0.004999999888241291,
+              0.44200000166893005
+            ],
+            "signed_volume_m3": 9.99999932944754e-07,
+            "diagnostic_authored_extent_spans_m": [
+              10.0,
+              10.0,
+              10.0
+            ],
+            "diagnostic_extent_vs_vertices_max_diff_m": 9.990000000223517,
+            "diagnostic_extent_matches_vertices": false,
+            "diagnostic_bbox_cache_spans_m": [
+              10.0,
+              10.0,
+              10.0
+            ]
+          }
+        },
+        "checks": [
+          {
+            "name": "stage.has_authored_metersPerUnit",
+            "expected": true,
+            "measured": true,
+            "unit": "bool",
+            "status": "PASS"
+          },
+          {
+            "name": "stage.metersPerUnit_positive_finite",
+            "expected": "> 0 and finite",
+            "measured": 1.0,
+            "unit": "m/unit",
+            "status": "PASS"
+          },
+          {
+            "name": "stage.metersPerUnit",
+            "expected": 1.0,
+            "measured": 1.0,
+            "unit": "m/unit",
+            "status": "PASS",
+            "tolerance": 1e-12,
+            "abs_error": 0.0
+          },
+          {
+            "name": "Box_1.world_span_x",
+            "expected": 0.1,
+            "measured": 0.10000000149011612,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 1.4901161138336505e-09
+          },
+          {
+            "name": "Box_1.world_span_y",
+            "expected": 0.1,
+            "measured": 0.10000000149011612,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 1.4901161138336505e-09
+          },
+          {
+            "name": "Box_1.world_span_z",
+            "expected": 0.1,
+            "measured": 0.10000000149011612,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 1.4901161138336505e-09
+          },
+          {
+            "name": "Cube_10x10.world_span_x",
+            "expected": 0.01,
+            "measured": 0.009999999776482582,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 2.2351741811588166e-10
+          },
+          {
+            "name": "Cube_10x10.world_span_y",
+            "expected": 0.01,
+            "measured": 0.009999999776482582,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 2.2351741811588166e-10
+          },
+          {
+            "name": "Cube_10x10.world_span_z",
+            "expected": 0.01,
+            "measured": 0.009999999776482582,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 2.2351741811588166e-10
+          },
+          {
+            "name": "Box_1.world_center_x",
+            "expected": 0.442,
+            "measured": 0.44200000166893005,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 1.6689300497141346e-09
+          },
+          {
+            "name": "Box_1.world_center_y",
+            "expected": 0.0,
+            "measured": 0.0,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 0.0
+          },
+          {
+            "name": "Box_1.world_center_z",
+            "expected": -0.442,
+            "measured": -0.44200000166893005,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 1.6689300497141346e-09
+          },
+          {
+            "name": "Cube_10x10.world_center_x",
+            "expected": -0.442,
+            "measured": -0.44200000166893005,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 1.6689300497141346e-09
+          },
+          {
+            "name": "Cube_10x10.world_center_y",
+            "expected": 0.005,
+            "measured": 0.004999999888241291,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 1.1175870905794083e-10
+          },
+          {
+            "name": "Cube_10x10.world_center_z",
+            "expected": 0.442,
+            "measured": 0.44200000166893005,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 1.6689300497141346e-09
+          },
+          {
+            "name": "ratio.Box_1/Cube_10x10",
+            "expected": 10.0,
+            "measured": 10.000000372529039,
+            "unit": "ratio",
+            "status": "PASS",
+            "tolerance": 1e-05,
+            "abs_error": 3.725290387279756e-07
+          }
+        ]
+      }
+    },
+    {
+      "case": "corruption_mm_coords_relabelled_m",
+      "description": "Metre-label corruption (F02): mm coordinates with metersPerUnit relabelled 0.001 -> 1 (measures 100 m and 10 m).",
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "exit_code": 1,
+      "behaved_as_expected": true,
+      "variant": {
+        "source_path": "/tmp/szm_1008_v_pzafg5/scene_stage_mm.usda",
+        "variant_path": "/tmp/szm_1008_v_pzafg5/scene_mm_relabelled_m.usda",
+        "variant_sha256": "3c68bd8921786feda840681502a5d38d89dbbbbbb9983b7422f11181223d823a",
+        "old_meters_per_unit": 0.001,
+        "target_meters_per_unit": 1.0,
+        "geometry_scale_factor": 1.0,
+        "extent_scale_only_factor": 1.0
+      },
+      "result": {
+        "ok": false,
+        "status": "FAIL",
+        "input_path": "/tmp/szm_1008_v_pzafg5/scene_mm_relabelled_m.usda",
+        "sha256": "3c68bd8921786feda840681502a5d38d89dbbbbbb9983b7422f11181223d823a",
+        "openusd_version": [
+          0,
+          26,
+          11
+        ],
+        "default_prim": "/Scene",
+        "up_axis": "Y",
+        "has_authored_meters_per_unit": true,
+        "meters_per_unit": 1.0,
+        "length_tolerance_m": 1e-07,
+        "ratio_tolerance": 1e-05,
+        "errors": [],
+        "parts": {
+          "Box_1": {
+            "prim_path": "/Scene/Box_1",
+            "mesh_paths": [
+              "/Scene/Box_1/Geom"
+            ],
+            "measurement_method": "UsdGeom.Mesh.points transformed by UsdGeom.XformCache.GetLocalToWorldTransform * metersPerUnit (extent ignored)",
+            "vertex_count": 24,
+            "unreferenced_vertex_count": 0,
+            "face_count": 12,
+            "triangle_count": 12,
+            "world_min_m": [
+              392.0,
+              -50.0,
+              -492.0
+            ],
+            "world_max_m": [
+              492.0,
+              50.0,
+              -392.0
+            ],
+            "world_spans_m": [
+              100.0,
+              100.0,
+              100.0
+            ],
+            "world_spans_all_points_m": [
+              100.0,
+              100.0,
+              100.0
+            ],
+            "width_x_m": 100.0,
+            "world_center_m": [
+              442.0,
+              0.0,
+              -442.0
+            ],
+            "signed_volume_m3": 999999.9999999999,
+            "diagnostic_authored_extent_spans_m": [
+              100.0,
+              100.0,
+              100.0
+            ],
+            "diagnostic_extent_vs_vertices_max_diff_m": 0.0,
+            "diagnostic_extent_matches_vertices": true,
+            "diagnostic_bbox_cache_spans_m": [
+              100.0,
+              100.0,
+              100.0
+            ]
+          },
+          "Cube_10x10": {
+            "prim_path": "/Scene/Cube_10x10",
+            "mesh_paths": [
+              "/Scene/Cube_10x10/Geom"
+            ],
+            "measurement_method": "UsdGeom.Mesh.points transformed by UsdGeom.XformCache.GetLocalToWorldTransform * metersPerUnit (extent ignored)",
+            "vertex_count": 24,
+            "unreferenced_vertex_count": 0,
+            "face_count": 12,
+            "triangle_count": 12,
+            "world_min_m": [
+              -447.0,
+              0.0,
+              437.0
+            ],
+            "world_max_m": [
+              -437.0,
+              10.0,
+              447.0
+            ],
+            "world_spans_m": [
+              10.0,
+              10.0,
+              10.0
+            ],
+            "world_spans_all_points_m": [
+              10.0,
+              10.0,
+              10.0
+            ],
+            "width_x_m": 10.0,
+            "world_center_m": [
+              -442.0,
+              5.0,
+              442.0
+            ],
+            "signed_volume_m3": 1000.0000000000011,
+            "diagnostic_authored_extent_spans_m": [
+              10.0,
+              10.0,
+              10.0
+            ],
+            "diagnostic_extent_vs_vertices_max_diff_m": 0.0,
+            "diagnostic_extent_matches_vertices": true,
+            "diagnostic_bbox_cache_spans_m": [
+              10.0,
+              10.0,
+              10.0
+            ]
+          }
+        },
+        "checks": [
+          {
+            "name": "stage.has_authored_metersPerUnit",
+            "expected": true,
+            "measured": true,
+            "unit": "bool",
+            "status": "PASS"
+          },
+          {
+            "name": "stage.metersPerUnit_positive_finite",
+            "expected": "> 0 and finite",
+            "measured": 1.0,
+            "unit": "m/unit",
+            "status": "PASS"
+          },
+          {
+            "name": "Box_1.world_span_x",
+            "expected": 0.1,
+            "measured": 100.0,
+            "unit": "m",
+            "status": "FAIL",
+            "tolerance": 1e-07,
+            "abs_error": 99.9
+          },
+          {
+            "name": "Box_1.world_span_y",
+            "expected": 0.1,
+            "measured": 100.0,
+            "unit": "m",
+            "status": "FAIL",
+            "tolerance": 1e-07,
+            "abs_error": 99.9
+          },
+          {
+            "name": "Box_1.world_span_z",
+            "expected": 0.1,
+            "measured": 100.0,
+            "unit": "m",
+            "status": "FAIL",
+            "tolerance": 1e-07,
+            "abs_error": 99.9
+          },
+          {
+            "name": "Cube_10x10.world_span_x",
+            "expected": 0.01,
+            "measured": 10.0,
+            "unit": "m",
+            "status": "FAIL",
+            "tolerance": 1e-07,
+            "abs_error": 9.99
+          },
+          {
+            "name": "Cube_10x10.world_span_y",
+            "expected": 0.01,
+            "measured": 10.0,
+            "unit": "m",
+            "status": "FAIL",
+            "tolerance": 1e-07,
+            "abs_error": 9.99
+          },
+          {
+            "name": "Cube_10x10.world_span_z",
+            "expected": 0.01,
+            "measured": 10.0,
+            "unit": "m",
+            "status": "FAIL",
+            "tolerance": 1e-07,
+            "abs_error": 9.99
+          },
+          {
+            "name": "Box_1.world_center_x",
+            "expected": 0.442,
+            "measured": 442.0,
+            "unit": "m",
+            "status": "FAIL",
+            "tolerance": 1e-07,
+            "abs_error": 441.558
+          },
+          {
+            "name": "Box_1.world_center_y",
+            "expected": 0.0,
+            "measured": 0.0,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 0.0
+          },
+          {
+            "name": "Box_1.world_center_z",
+            "expected": -0.442,
+            "measured": -442.0,
+            "unit": "m",
+            "status": "FAIL",
+            "tolerance": 1e-07,
+            "abs_error": 441.558
+          },
+          {
+            "name": "Cube_10x10.world_center_x",
+            "expected": -0.442,
+            "measured": -442.0,
+            "unit": "m",
+            "status": "FAIL",
+            "tolerance": 1e-07,
+            "abs_error": 441.558
+          },
+          {
+            "name": "Cube_10x10.world_center_y",
+            "expected": 0.005,
+            "measured": 5.0,
+            "unit": "m",
+            "status": "FAIL",
+            "tolerance": 1e-07,
+            "abs_error": 4.995
+          },
+          {
+            "name": "Cube_10x10.world_center_z",
+            "expected": 0.442,
+            "measured": 442.0,
+            "unit": "m",
+            "status": "FAIL",
+            "tolerance": 1e-07,
+            "abs_error": 441.558
+          },
+          {
+            "name": "ratio.Box_1/Cube_10x10",
+            "expected": 10.0,
+            "measured": 10.0,
+            "unit": "ratio",
+            "status": "PASS",
+            "tolerance": 1e-05,
+            "abs_error": 0.0
+          }
+        ]
+      }
+    },
+    {
+      "case": "corruption_m_coords_relabelled_mm",
+      "description": "Inverse unit-label corruption: metre coordinates with metersPerUnit relabelled 1 -> 0.001 (measures 0.0001 m and 0.00001 m).",
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "exit_code": 1,
+      "behaved_as_expected": true,
+      "variant": {
+        "source_path": "artifacts/assignment-007/scene.usda",
+        "variant_path": "/tmp/szm_1008_v_pzafg5/scene_m_relabelled_mm.usda",
+        "variant_sha256": "52e766dca60c3ad822b953fe861d7b8764d2eb0657007c97494118c6b4d03104",
+        "old_meters_per_unit": 1.0,
+        "target_meters_per_unit": 0.001,
+        "geometry_scale_factor": 1.0,
+        "extent_scale_only_factor": 1.0
+      },
+      "result": {
+        "ok": false,
+        "status": "FAIL",
+        "input_path": "/tmp/szm_1008_v_pzafg5/scene_m_relabelled_mm.usda",
+        "sha256": "52e766dca60c3ad822b953fe861d7b8764d2eb0657007c97494118c6b4d03104",
+        "openusd_version": [
+          0,
+          26,
+          11
+        ],
+        "default_prim": "/Scene",
+        "up_axis": "Y",
+        "has_authored_meters_per_unit": true,
+        "meters_per_unit": 0.001,
+        "length_tolerance_m": 1e-07,
+        "ratio_tolerance": 1e-05,
+        "errors": [],
+        "parts": {
+          "Box_1": {
+            "prim_path": "/Scene/Box_1",
+            "mesh_paths": [
+              "/Scene/Box_1/Geom"
+            ],
+            "measurement_method": "UsdGeom.Mesh.points transformed by UsdGeom.XformCache.GetLocalToWorldTransform * metersPerUnit (extent ignored)",
+            "vertex_count": 24,
+            "unreferenced_vertex_count": 0,
+            "face_count": 12,
+            "triangle_count": 12,
+            "world_min_m": [
+              0.000392000000923872,
+              -5.0000000745058064e-05,
+              -0.0004920000024139881
+            ],
+            "world_max_m": [
+              0.0004920000024139881,
+              5.0000000745058064e-05,
+              -0.000392000000923872
+            ],
+            "world_spans_m": [
+              0.00010000000149011607,
+              0.00010000000149011613,
+              0.00010000000149011607
+            ],
+            "world_spans_all_points_m": [
+              0.00010000000149011607,
+              0.00010000000149011613,
+              0.00010000000149011607
+            ],
+            "width_x_m": 0.00010000000149011607,
+            "world_center_m": [
+              0.0004420000016689301,
+              0.0,
+              -0.0004420000016689301
+            ],
+            "signed_volume_m3": 1.0000000447034832e-12,
+            "diagnostic_authored_extent_spans_m": [
+              0.00010000000149011607,
+              0.00010000000149011613,
+              0.00010000000149011607
+            ],
+            "diagnostic_extent_vs_vertices_max_diff_m": 0.0,
+            "diagnostic_extent_matches_vertices": true,
+            "diagnostic_bbox_cache_spans_m": [
+              0.00010000000149011613,
+              0.00010000000149011613,
+              0.00010000000149011613
+            ]
+          },
+          "Cube_10x10": {
+            "prim_path": "/Scene/Cube_10x10",
+            "mesh_paths": [
+              "/Scene/Cube_10x10/Geom"
+            ],
+            "measurement_method": "UsdGeom.Mesh.points transformed by UsdGeom.XformCache.GetLocalToWorldTransform * metersPerUnit (extent ignored)",
+            "vertex_count": 24,
+            "unreferenced_vertex_count": 0,
+            "face_count": 12,
+            "triangle_count": 12,
+            "world_min_m": [
+              -0.00044700000155717135,
+              0.0,
+              0.00043700000178068877
+            ],
+            "world_max_m": [
+              -0.00043700000178068877,
+              9.999999776482582e-06,
+              0.00044700000155717135
+            ],
+            "world_spans_m": [
+              9.999999776482587e-06,
+              9.999999776482582e-06,
+              9.999999776482587e-06
+            ],
+            "world_spans_all_points_m": [
+              9.999999776482587e-06,
+              9.999999776482582e-06,
+              9.999999776482587e-06
+            ],
+            "width_x_m": 9.999999776482587e-06,
+            "world_center_m": [
+              -0.0004420000016689301,
+              4.999999888241291e-06,
+              0.0004420000016689301
+            ],
+            "signed_volume_m3": 9.999999329445396e-16,
+            "diagnostic_authored_extent_spans_m": [
+              9.999999776482587e-06,
+              9.999999776482582e-06,
+              9.999999776482587e-06
+            ],
+            "diagnostic_extent_vs_vertices_max_diff_m": 0.0,
+            "diagnostic_extent_matches_vertices": true,
+            "diagnostic_bbox_cache_spans_m": [
+              9.999999776482582e-06,
+              9.999999776482582e-06,
+              9.999999776482582e-06
+            ]
+          }
+        },
+        "checks": [
+          {
+            "name": "stage.has_authored_metersPerUnit",
+            "expected": true,
+            "measured": true,
+            "unit": "bool",
+            "status": "PASS"
+          },
+          {
+            "name": "stage.metersPerUnit_positive_finite",
+            "expected": "> 0 and finite",
+            "measured": 0.001,
+            "unit": "m/unit",
+            "status": "PASS"
+          },
+          {
+            "name": "Box_1.world_span_x",
+            "expected": 0.1,
+            "measured": 0.00010000000149011607,
+            "unit": "m",
+            "status": "FAIL",
+            "tolerance": 1e-07,
+            "abs_error": 0.09989999999850989
+          },
+          {
+            "name": "Box_1.world_span_y",
+            "expected": 0.1,
+            "measured": 0.00010000000149011613,
+            "unit": "m",
+            "status": "FAIL",
+            "tolerance": 1e-07,
+            "abs_error": 0.09989999999850989
+          },
+          {
+            "name": "Box_1.world_span_z",
+            "expected": 0.1,
+            "measured": 0.00010000000149011607,
+            "unit": "m",
+            "status": "FAIL",
+            "tolerance": 1e-07,
+            "abs_error": 0.09989999999850989
+          },
+          {
+            "name": "Cube_10x10.world_span_x",
+            "expected": 0.01,
+            "measured": 9.999999776482587e-06,
+            "unit": "m",
+            "status": "FAIL",
+            "tolerance": 1e-07,
+            "abs_error": 0.009990000000223518
+          },
+          {
+            "name": "Cube_10x10.world_span_y",
+            "expected": 0.01,
+            "measured": 9.999999776482582e-06,
+            "unit": "m",
+            "status": "FAIL",
+            "tolerance": 1e-07,
+            "abs_error": 0.009990000000223518
+          },
+          {
+            "name": "Cube_10x10.world_span_z",
+            "expected": 0.01,
+            "measured": 9.999999776482587e-06,
+            "unit": "m",
+            "status": "FAIL",
+            "tolerance": 1e-07,
+            "abs_error": 0.009990000000223518
+          },
+          {
+            "name": "Box_1.world_center_x",
+            "expected": 0.442,
+            "measured": 0.0004420000016689301,
+            "unit": "m",
+            "status": "FAIL",
+            "tolerance": 1e-07,
+            "abs_error": 0.44155799999833106
+          },
+          {
+            "name": "Box_1.world_center_y",
+            "expected": 0.0,
+            "measured": 0.0,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 0.0
+          },
+          {
+            "name": "Box_1.world_center_z",
+            "expected": -0.442,
+            "measured": -0.0004420000016689301,
+            "unit": "m",
+            "status": "FAIL",
+            "tolerance": 1e-07,
+            "abs_error": 0.44155799999833106
+          },
+          {
+            "name": "Cube_10x10.world_center_x",
+            "expected": -0.442,
+            "measured": -0.0004420000016689301,
+            "unit": "m",
+            "status": "FAIL",
+            "tolerance": 1e-07,
+            "abs_error": 0.44155799999833106
+          },
+          {
+            "name": "Cube_10x10.world_center_y",
+            "expected": 0.005,
+            "measured": 4.999999888241291e-06,
+            "unit": "m",
+            "status": "FAIL",
+            "tolerance": 1e-07,
+            "abs_error": 0.004995000000111759
+          },
+          {
+            "name": "Cube_10x10.world_center_z",
+            "expected": 0.442,
+            "measured": 0.0004420000016689301,
+            "unit": "m",
+            "status": "FAIL",
+            "tolerance": 1e-07,
+            "abs_error": 0.44155799999833106
+          },
+          {
+            "name": "ratio.Box_1/Cube_10x10",
+            "expected": 10.0,
+            "measured": 10.000000372529028,
+            "unit": "ratio",
+            "status": "PASS",
+            "tolerance": 1e-05,
+            "abs_error": 3.7252902806983457e-07
+          }
+        ]
+      }
+    },
+    {
+      "case": "corruption_missing_metersPerUnit",
+      "description": "Unauthored metersPerUnit metadata removed (OpenUSD defaults to 0.01 m/unit).",
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "exit_code": 1,
+      "behaved_as_expected": true,
+      "variant": {
+        "source_path": "artifacts/assignment-007/scene.usda",
+        "variant_path": "/tmp/szm_1008_v_pzafg5/scene_missing_metersPerUnit.usda",
+        "variant_sha256": "757610c96541ffbbc02249479dcc97dfd2aa36cf90d718caba5d96dd8cf8b5d1",
+        "old_meters_per_unit": 1.0,
+        "target_meters_per_unit": null,
+        "geometry_scale_factor": 1.0,
+        "extent_scale_only_factor": 1.0
+      },
+      "result": {
+        "ok": false,
+        "status": "FAIL",
+        "input_path": "/tmp/szm_1008_v_pzafg5/scene_missing_metersPerUnit.usda",
+        "sha256": "757610c96541ffbbc02249479dcc97dfd2aa36cf90d718caba5d96dd8cf8b5d1",
+        "openusd_version": [
+          0,
+          26,
+          11
+        ],
+        "default_prim": "/Scene",
+        "up_axis": "Y",
+        "has_authored_meters_per_unit": false,
+        "meters_per_unit": 0.01,
+        "length_tolerance_m": 1e-07,
+        "ratio_tolerance": 1e-05,
+        "errors": [],
+        "parts": {
+          "Box_1": {
+            "prim_path": "/Scene/Box_1",
+            "mesh_paths": [
+              "/Scene/Box_1/Geom"
+            ],
+            "measurement_method": "UsdGeom.Mesh.points transformed by UsdGeom.XformCache.GetLocalToWorldTransform * metersPerUnit (extent ignored)",
+            "vertex_count": 24,
+            "unreferenced_vertex_count": 0,
+            "face_count": 12,
+            "triangle_count": 12,
+            "world_min_m": [
+              0.00392000000923872,
+              -0.0005000000074505806,
+              -0.004920000024139881
+            ],
+            "world_max_m": [
+              0.004920000024139881,
+              0.0005000000074505806,
+              -0.00392000000923872
+            ],
+            "world_spans_m": [
+              0.001000000014901161,
+              0.0010000000149011613,
+              0.001000000014901161
+            ],
+            "world_spans_all_points_m": [
+              0.001000000014901161,
+              0.0010000000149011613,
+              0.001000000014901161
+            ],
+            "width_x_m": 0.001000000014901161,
+            "world_center_m": [
+              0.0044200000166893,
+              0.0,
+              -0.0044200000166893
+            ],
+            "signed_volume_m3": 1.000000044703483e-09,
+            "diagnostic_authored_extent_spans_m": [
+              0.001000000014901161,
+              0.0010000000149011613,
+              0.001000000014901161
+            ],
+            "diagnostic_extent_vs_vertices_max_diff_m": 0.0,
+            "diagnostic_extent_matches_vertices": true,
+            "diagnostic_bbox_cache_spans_m": [
+              0.0010000000149011613,
+              0.0010000000149011613,
+              0.0010000000149011613
+            ]
+          },
+          "Cube_10x10": {
+            "prim_path": "/Scene/Cube_10x10",
+            "mesh_paths": [
+              "/Scene/Cube_10x10/Geom"
+            ],
+            "measurement_method": "UsdGeom.Mesh.points transformed by UsdGeom.XformCache.GetLocalToWorldTransform * metersPerUnit (extent ignored)",
+            "vertex_count": 24,
+            "unreferenced_vertex_count": 0,
+            "face_count": 12,
+            "triangle_count": 12,
+            "world_min_m": [
+              -0.004470000015571713,
+              0.0,
+              0.004370000017806888
+            ],
+            "world_max_m": [
+              -0.004370000017806888,
+              9.999999776482583e-05,
+              0.004470000015571713
+            ],
+            "world_spans_m": [
+              9.999999776482554e-05,
+              9.999999776482583e-05,
+              9.999999776482554e-05
+            ],
+            "world_spans_all_points_m": [
+              9.999999776482554e-05,
+              9.999999776482583e-05,
+              9.999999776482554e-05
+            ],
+            "width_x_m": 9.999999776482554e-05,
+            "world_center_m": [
+              -0.0044200000166893,
+              4.9999998882412914e-05,
+              0.0044200000166893
+            ],
+            "signed_volume_m3": 9.999999329447914e-13,
+            "diagnostic_authored_extent_spans_m": [
+              9.999999776482554e-05,
+              9.999999776482583e-05,
+              9.999999776482554e-05
+            ],
+            "diagnostic_extent_vs_vertices_max_diff_m": 0.0,
+            "diagnostic_extent_matches_vertices": true,
+            "diagnostic_bbox_cache_spans_m": [
+              9.999999776482583e-05,
+              9.999999776482583e-05,
+              9.999999776482583e-05
+            ]
+          }
+        },
+        "checks": [
+          {
+            "name": "stage.has_authored_metersPerUnit",
+            "expected": true,
+            "measured": false,
+            "unit": "bool",
+            "status": "FAIL"
+          },
+          {
+            "name": "stage.metersPerUnit_positive_finite",
+            "expected": "> 0 and finite",
+            "measured": 0.01,
+            "unit": "m/unit",
+            "status": "PASS"
+          },
+          {
+            "name": "Box_1.world_span_x",
+            "expected": 0.1,
+            "measured": 0.001000000014901161,
+            "unit": "m",
+            "status": "FAIL",
+            "tolerance": 1e-07,
+            "abs_error": 0.09899999998509884
+          },
+          {
+            "name": "Box_1.world_span_y",
+            "expected": 0.1,
+            "measured": 0.0010000000149011613,
+            "unit": "m",
+            "status": "FAIL",
+            "tolerance": 1e-07,
+            "abs_error": 0.09899999998509884
+          },
+          {
+            "name": "Box_1.world_span_z",
+            "expected": 0.1,
+            "measured": 0.001000000014901161,
+            "unit": "m",
+            "status": "FAIL",
+            "tolerance": 1e-07,
+            "abs_error": 0.09899999998509884
+          },
+          {
+            "name": "Cube_10x10.world_span_x",
+            "expected": 0.01,
+            "measured": 9.999999776482554e-05,
+            "unit": "m",
+            "status": "FAIL",
+            "tolerance": 1e-07,
+            "abs_error": 0.009900000002235175
+          },
+          {
+            "name": "Cube_10x10.world_span_y",
+            "expected": 0.01,
+            "measured": 9.999999776482583e-05,
+            "unit": "m",
+            "status": "FAIL",
+            "tolerance": 1e-07,
+            "abs_error": 0.009900000002235175
+          },
+          {
+            "name": "Cube_10x10.world_span_z",
+            "expected": 0.01,
+            "measured": 9.999999776482554e-05,
+            "unit": "m",
+            "status": "FAIL",
+            "tolerance": 1e-07,
+            "abs_error": 0.009900000002235175
+          },
+          {
+            "name": "Box_1.world_center_x",
+            "expected": 0.442,
+            "measured": 0.0044200000166893,
+            "unit": "m",
+            "status": "FAIL",
+            "tolerance": 1e-07,
+            "abs_error": 0.4375799999833107
+          },
+          {
+            "name": "Box_1.world_center_y",
+            "expected": 0.0,
+            "measured": 0.0,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 0.0
+          },
+          {
+            "name": "Box_1.world_center_z",
+            "expected": -0.442,
+            "measured": -0.0044200000166893,
+            "unit": "m",
+            "status": "FAIL",
+            "tolerance": 1e-07,
+            "abs_error": 0.4375799999833107
+          },
+          {
+            "name": "Cube_10x10.world_center_x",
+            "expected": -0.442,
+            "measured": -0.0044200000166893,
+            "unit": "m",
+            "status": "FAIL",
+            "tolerance": 1e-07,
+            "abs_error": 0.4375799999833107
+          },
+          {
+            "name": "Cube_10x10.world_center_y",
+            "expected": 0.005,
+            "measured": 4.9999998882412914e-05,
+            "unit": "m",
+            "status": "FAIL",
+            "tolerance": 1e-07,
+            "abs_error": 0.004950000001117587
+          },
+          {
+            "name": "Cube_10x10.world_center_z",
+            "expected": 0.442,
+            "measured": 0.0044200000166893,
+            "unit": "m",
+            "status": "FAIL",
+            "tolerance": 1e-07,
+            "abs_error": 0.4375799999833107
+          },
+          {
+            "name": "ratio.Box_1/Cube_10x10",
+            "expected": 10.0,
+            "measured": 10.000000372529065,
+            "unit": "ratio",
+            "status": "PASS",
+            "tolerance": 1e-05,
+            "abs_error": 3.725290653733282e-07
+          }
+        ]
+      }
+    },
+    {
+      "case": "control_square_100mm_stage_mm",
+      "description": "PR #48 passing control tests/fixtures/metrology/square_100mm.usda (metersPerUnit=0.001).",
+      "expected_status": "PASS",
+      "actual_status": "PASS",
+      "exit_code": 0,
+      "behaved_as_expected": true,
+      "variant": null,
+      "result": {
+        "ok": true,
+        "status": "PASS",
+        "input_path": "tests/fixtures/metrology/square_100mm.usda",
+        "sha256": "dccc281e4157437830c68766f8555e830cd0ea6615f3563583d101d74905083c",
+        "openusd_version": [
+          0,
+          26,
+          11
+        ],
+        "default_prim": "/Scene",
+        "up_axis": "Z",
+        "has_authored_meters_per_unit": true,
+        "meters_per_unit": 0.001,
+        "length_tolerance_m": 1e-07,
+        "ratio_tolerance": 1e-05,
+        "errors": [],
+        "parts": {
+          "Square_100mm": {
+            "prim_path": "/Scene/Square_100mm",
+            "mesh_paths": [
+              "/Scene/Square_100mm"
+            ],
+            "measurement_method": "UsdGeom.Mesh.points transformed by UsdGeom.XformCache.GetLocalToWorldTransform * metersPerUnit (extent ignored)",
+            "vertex_count": 4,
+            "unreferenced_vertex_count": 0,
+            "face_count": 2,
+            "triangle_count": 2,
+            "world_min_m": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "world_max_m": [
+              0.1,
+              0.1,
+              0.0
+            ],
+            "world_spans_m": [
+              0.1,
+              0.1,
+              0.0
+            ],
+            "world_spans_all_points_m": [
+              0.1,
+              0.1,
+              0.0
+            ],
+            "width_x_m": 0.1,
+            "world_center_m": [
+              0.05,
+              0.05,
+              0.0
+            ],
+            "signed_volume_m3": 0.0,
+            "diagnostic_authored_extent_spans_m": [
+              0.1,
+              0.1,
+              0.0
+            ],
+            "diagnostic_extent_vs_vertices_max_diff_m": 0.0,
+            "diagnostic_extent_matches_vertices": true,
+            "diagnostic_bbox_cache_spans_m": [
+              0.1,
+              0.1,
+              0.0
+            ]
+          }
+        },
+        "checks": [
+          {
+            "name": "stage.has_authored_metersPerUnit",
+            "expected": true,
+            "measured": true,
+            "unit": "bool",
+            "status": "PASS"
+          },
+          {
+            "name": "stage.metersPerUnit_positive_finite",
+            "expected": "> 0 and finite",
+            "measured": 0.001,
+            "unit": "m/unit",
+            "status": "PASS"
+          },
+          {
+            "name": "stage.metersPerUnit",
+            "expected": 0.001,
+            "measured": 0.001,
+            "unit": "m/unit",
+            "status": "PASS",
+            "tolerance": 1e-12,
+            "abs_error": 0.0
+          },
+          {
+            "name": "Square_100mm.world_span_x",
+            "expected": 0.1,
+            "measured": 0.1,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 0.0
+          },
+          {
+            "name": "Square_100mm.world_span_y",
+            "expected": 0.1,
+            "measured": 0.1,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 0.0
+          },
+          {
+            "name": "Square_100mm.world_span_z",
+            "expected": 0.0,
+            "measured": 0.0,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 0.0
+          }
+        ]
+      }
+    },
+    {
+      "case": "corruption_square_100mm_relabelled_m",
+      "description": "Metre-label corruption on PR #48 square_100mm.usda (metersPerUnit 0.001 -> 1; measures 100 m).",
+      "expected_status": "FAIL",
+      "actual_status": "FAIL",
+      "exit_code": 1,
+      "behaved_as_expected": true,
+      "variant": {
+        "source_path": "tests/fixtures/metrology/square_100mm.usda",
+        "variant_path": "/tmp/szm_1008_v_pzafg5/square_100mm_relabelled_m.usda",
+        "variant_sha256": "8c8413d63a3f4c3773e7cc47ed4e24e63d334f166a67dd22a186bdef9784b970",
+        "old_meters_per_unit": 0.001,
+        "target_meters_per_unit": 1.0,
+        "geometry_scale_factor": 1.0,
+        "extent_scale_only_factor": 1.0
+      },
+      "result": {
+        "ok": false,
+        "status": "FAIL",
+        "input_path": "/tmp/szm_1008_v_pzafg5/square_100mm_relabelled_m.usda",
+        "sha256": "8c8413d63a3f4c3773e7cc47ed4e24e63d334f166a67dd22a186bdef9784b970",
+        "openusd_version": [
+          0,
+          26,
+          11
+        ],
+        "default_prim": "/Scene",
+        "up_axis": "Z",
+        "has_authored_meters_per_unit": true,
+        "meters_per_unit": 1.0,
+        "length_tolerance_m": 1e-07,
+        "ratio_tolerance": 1e-05,
+        "errors": [],
+        "parts": {
+          "Square_100mm": {
+            "prim_path": "/Scene/Square_100mm",
+            "mesh_paths": [
+              "/Scene/Square_100mm"
+            ],
+            "measurement_method": "UsdGeom.Mesh.points transformed by UsdGeom.XformCache.GetLocalToWorldTransform * metersPerUnit (extent ignored)",
+            "vertex_count": 4,
+            "unreferenced_vertex_count": 0,
+            "face_count": 2,
+            "triangle_count": 2,
+            "world_min_m": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "world_max_m": [
+              100.0,
+              100.0,
+              0.0
+            ],
+            "world_spans_m": [
+              100.0,
+              100.0,
+              0.0
+            ],
+            "world_spans_all_points_m": [
+              100.0,
+              100.0,
+              0.0
+            ],
+            "width_x_m": 100.0,
+            "world_center_m": [
+              50.0,
+              50.0,
+              0.0
+            ],
+            "signed_volume_m3": 0.0,
+            "diagnostic_authored_extent_spans_m": [
+              100.0,
+              100.0,
+              0.0
+            ],
+            "diagnostic_extent_vs_vertices_max_diff_m": 0.0,
+            "diagnostic_extent_matches_vertices": true,
+            "diagnostic_bbox_cache_spans_m": [
+              100.0,
+              100.0,
+              0.0
+            ]
+          }
+        },
+        "checks": [
+          {
+            "name": "stage.has_authored_metersPerUnit",
+            "expected": true,
+            "measured": true,
+            "unit": "bool",
+            "status": "PASS"
+          },
+          {
+            "name": "stage.metersPerUnit_positive_finite",
+            "expected": "> 0 and finite",
+            "measured": 1.0,
+            "unit": "m/unit",
+            "status": "PASS"
+          },
+          {
+            "name": "Square_100mm.world_span_x",
+            "expected": 0.1,
+            "measured": 100.0,
+            "unit": "m",
+            "status": "FAIL",
+            "tolerance": 1e-07,
+            "abs_error": 99.9
+          },
+          {
+            "name": "Square_100mm.world_span_y",
+            "expected": 0.1,
+            "measured": 100.0,
+            "unit": "m",
+            "status": "FAIL",
+            "tolerance": 1e-07,
+            "abs_error": 99.9
+          },
+          {
+            "name": "Square_100mm.world_span_z",
+            "expected": 0.0,
+            "measured": 0.0,
+            "unit": "m",
+            "status": "PASS",
+            "tolerance": 1e-07,
+            "abs_error": 0.0
+          }
+        ]
+      }
+    }
+  ]
+}
