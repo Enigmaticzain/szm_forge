@@ -56,4 +56,6 @@ The [historical README](docs/history/README_pre_navigation.md) records earlier c
 
 ## Contribution principles
 
+Read [CONTRIBUTING.md](CONTRIBUTING.md) for the current human/agent workflow and [SECURITY.md](SECURITY.md) for security reporting.
+
 Reuse validated open-source components; maintain one project authority and explicit units, revisions and provenance; fail visibly for unavailable solvers; do not fabricate engineering results. Use scoped branches, independent tests, clear handoffs and reviewed integration. See [AGENTS.md](AGENTS.md).
