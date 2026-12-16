@@ -1,0 +1,30 @@
+name: Repository path inventory
+on:
+  push:
+    branches: ['review/set-2-qualification-2026-12-16']
+    paths: ['.github/workflows/repository-path-inventory.yml']
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      matrix:
+        sha: ['8df67e1105ad6a3b106d992fb52c2044e8bbcd29','8a43f4591851ccfb8272c0096625f5563aef1d23']
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ matrix.sha }}
+          persist-credentials: false
+      - name: Identify inbound path consumers (filenames only)
+        run: |
+          set -euo pipefail
+          for pattern in 'notebooks/' 'agent_compute_smoke.ipynb' 'generated_20260823_124232' 'generated/' 'website/' 'external_projects/' 'docker/' 'training/' 'machine_data/' 'new ui' 'new%20ui' 'new\ ui'; do
+            printf '\nPATTERN %s\n' "$pattern"
+            set +e
+            git grep -I -l -F -e "$pattern" -- . ':!codes/**' ':!external/**' ':!archive/**' ':!experimental/**' ':!assets/**' ':!data/**' ':!new ui/dist/**' ':!webui/dist/**' ':!*.lock' ':!*package-lock.json' ':!docs/history/**' ':!agent_plans/**'
+            rc=$?
+            set -e
+            [[ "$rc" == 0 || "$rc" == 1 ]] || exit "$rc"
+          done
