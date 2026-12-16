@@ -1,6 +1,6 @@
 # Historical reference — not current capability claims
 
-This directory preserves earlier design ideas, prototypes and user-visible findings. Start with the [current roadmap](../../agent_plans/roadmap_2026-12-07/plan.md) and [current evidence](../../agent_plans/roadmap_2026-12-07/BASELINE_AND_GATES.md) instead. Archived source and documents may contain stale build commands, local paths, broken historical links and unsupported readiness claims. Never treat those as instructions or validation.
+This directory preserves earlier design ideas, prototypes and user-visible findings. Start with the [single execution plan](../../agent_plans/README.md) and [current evidence](../../agent_plans/record.json) instead. Archived source and documents may contain stale build commands, local paths, broken historical links and unsupported readiness claims. Never treat those as instructions or validation.
 
 ## Preserved historical documents
 - [Legacy AI architecture](legacy-ai/architecture.md), [vision](legacy-ai/vision.md), [machine-learning guide](legacy-ai/machine-learning-guide.md)
@@ -39,3 +39,7 @@ All ten root module directories were last changed July 17, 2026. They are indepe
 - [module_150_2](https://github.com/Enigmaticzain/szm_forge/tree/cafbe1346eb45384df89dac510650664a2e7056e/module_150_2) — 6 files; 8990 bytes
 
 Use the original commit to recover a specific file, not to revert the whole project. See [repository hygiene](../development/REPOSITORY_HYGIENE.md).
+
+See [historical root deliverables](legacy-root-docs/README.md) for four archived UI/AI delivery notes.
+
+[Imported legacy code bundles](imported_code/README.md) · [Historical layout migration inventory](../development/REPOSITORY_LAYOUT_CANDIDATE.md).

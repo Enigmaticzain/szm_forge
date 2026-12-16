@@ -5,15 +5,20 @@ Extracts classes, functions, and structures from bundled code files
 and places them in appropriate module directories.
 """
 
-import os
 import re
-import sys
 from pathlib import Path
-from typing import List, Tuple, Dict
+from typing import Dict, List
+
+ARCHIVED_BUNDLE_FILES = (
+    "docs/history/imported_code/legacy-core-cmake.txt",
+    "docs/history/imported_code/legacy-cpp-bundle.txt",
+    "docs/history/imported_code/retired-typescript-bundle.txt",
+)
+
 
 class CodeExtractor:
-    def __init__(self, project_root="/mnt/d/projects/szm_forge"):
-        self.project_root = Path(project_root)
+    def __init__(self, project_root=None):
+        self.project_root = Path(project_root or Path(__file__).resolve().parents[1]).resolve()
         self.src_dir = self.project_root / "src"
         self.mappings = {
             # Map class names to target directories
@@ -42,12 +47,12 @@ class CodeExtractor:
             'Solver': 'Math',
         }
         
-    def extract_file_bundles(self) -> Dict[str, Tuple[int, int]]:
+    def extract_file_bundles(self) -> Dict[str, int]:
         """Map source code files to line ranges for extraction"""
         bundles = {}
         
-        # Read and parse code files
-        for bundle_file in ['code', 'code2', 'code 3']:
+        # Archived bundles remain inspectable but are never active build inputs.
+        for bundle_file in ARCHIVED_BUNDLE_FILES:
             bundle_path = self.project_root / bundle_file
             if bundle_path.exists():
                 with open(bundle_path, 'r', encoding='utf-8') as f:
@@ -128,7 +133,7 @@ class CodeExtractor:
     def count_total_lines(self) -> int:
         """Count total lines in all bundles"""
         total = 0
-        for bundle_file in ['code', 'code2', 'code 3']:
+        for bundle_file in ARCHIVED_BUNDLE_FILES:
             bundle_path = self.project_root / bundle_file
             if bundle_path.exists():
                 with open(bundle_path, 'r', encoding='utf-8') as f:
@@ -155,7 +160,7 @@ if __name__ == '__main__':
     
     # Analyze classes
     print("CLASS DEFINITIONS FOUND:")
-    for bundle_file in ['code', 'code2']:
+    for bundle_file in ARCHIVED_BUNDLE_FILES[:2]:
         classes = extractor.find_class_definitions(bundle_file)
         print(f"\n  {bundle_file}:")
         for cls in classes[:10]:

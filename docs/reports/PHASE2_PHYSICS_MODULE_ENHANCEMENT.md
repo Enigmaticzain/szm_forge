@@ -1,5 +1,7 @@
 # Implementation Plan 2: Physics Module Enhancement - Status Report
 
+> **Historical implementation report (2026-08-16).** The "substantially complete" status and implementation descriptions below are the original report's claims, not a current verification. Re-check the present source, independent references, tests, and exact build configuration before relying on them; see [current repository status](CURRENT_STATUS.md).
+
 **Date:** 2026-08-16  
 **Status:** ✅ SUBSTANTIALLY COMPLETE  
 **Phase:** Step 2 of Integration Checklist  
@@ -306,8 +308,8 @@ src/Physics/
 
 ### Documentation
 - [This file](PHASE2_PHYSICS_MODULE_ENHANCEMENT.md)
-- [INTEGRATION_CHECKLIST.md](INTEGRATION_CHECKLIST.md) - Step 2
-- [Code2 Source](code2) - Reference implementation
+- `INTEGRATION_CHECKLIST.md` (historical file not present in this checkout) - Step 2
+- [Code2 Source](../history/imported_code/legacy-cpp-bundle.txt) - Reference implementation
 
 ---
 

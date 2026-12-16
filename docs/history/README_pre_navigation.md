@@ -1,3 +1,5 @@
+> **Historical reference.** The old planning files named below have been retired. Use the [single SZM Forge plan](../../agent_plans/README.md) for every current assignment.
+
 # SZM Forge
 
 **Physics-Driven Engineering Platform — C++20**
@@ -6,7 +8,7 @@
 
 SZM Forge aims to combine CAD, mechanical construction, validated physics, engineering AI and digital twins in a unified project workflow. The integrated baseline is documented in [the integration report](docs/reports/INTEGRATED_BASELINE_REPORT.md); verify its exact commit and CI evidence before treating a capability as ready.
 
-Contributors and agents: read [AGENTS.md](AGENTS.md), the [validation guide](docs/development/VALIDATION_AND_HANDOFF.md), [roadmap](agent_plans/roadmap_2026-12-06/plan.md) and [feature registry](agent_plans/roadmap_2026-12-06/FEATURE_REGISTRY.md). Unsupported or unvalidated functionality must be clearly identified.
+Contributors and agents: read [AGENTS.md](AGENTS.md), the [validation guide](docs/development/VALIDATION_AND_HANDOFF.md), [roadmap](https://github.com/Enigmaticzain/szm_forge/blob/01ec4673050d1b47bb5f8c9ba3a04b2523cbda41/agent_plans/roadmap_2026-12-06/plan.md) and [feature registry](https://github.com/Enigmaticzain/szm_forge/blob/01ec4673050d1b47bb5f8c9ba3a04b2523cbda41/agent_plans/roadmap_2026-12-06/FEATURE_REGISTRY.md). Unsupported or unvalidated functionality must be clearly identified.
 
 ---
 

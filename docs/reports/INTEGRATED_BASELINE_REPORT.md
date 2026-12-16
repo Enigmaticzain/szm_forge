@@ -5,7 +5,7 @@
 **Starting Baseline (Plan 00 Stabilization):** `docs/forge-roadmap-plans-2026-12-06` (`7f0984bb3303687677df4e2952fbb1004b07e090`, tagged locally as `backup/plan00-baseline-2026-12-07`)  
 **Legacy Divergent `main`:** local `659683126e0a12a4bde361011c3b22a435fff926` / `origin/main` `369402bb52d03288d541f0abe6dcf7fc0cbc72bc` (not used as integration base)  
 **Date:** 2026-12-07  
-**Registry Updated:** [`agent_plans/roadmap_2026-12-06/FEATURE_REGISTRY.md`](../../agent_plans/roadmap_2026-12-06/FEATURE_REGISTRY.md)
+**Registry Updated:** [`docs/engineering/FEATURE_REGISTRY.md`](../../docs/engineering/FEATURE_REGISTRY.md)
 
 ---
 
@@ -183,4 +183,4 @@ All agents should work exclusively from **`integration/forge-unified-baseline`**
      ```bash
      python3 scripts/agent_handoff.py --task <TASK-ID>
      ```
-   - Update [`agent_plans/roadmap_2026-12-06/FEATURE_REGISTRY.md`](../../agent_plans/roadmap_2026-12-06/FEATURE_REGISTRY.md) only with directly observed test/CI evidence.
+   - Update [`docs/engineering/FEATURE_REGISTRY.md`](../../docs/engineering/FEATURE_REGISTRY.md) only with directly observed test/CI evidence.

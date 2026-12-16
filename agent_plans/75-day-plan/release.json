@@ -1,6 +1,0 @@
-{
-  "review_base": "56e23a34bd31f726063f13ae99ca53b97a2b7509",
-  "approved_base": null,
-  "approval_evidence": null,
-  "reason": "Repair F11 and F12 on the PR 45 line. Independently verify the repaired product and packaged build under F13 before approving a common starting revision."
-}

@@ -1,4 +1,6 @@
-# SZM Forge MVP — Master Index
+# SZM Forge MVP — Historical Index
+
+> **Archived navigation snapshot.** This index and the launch/readiness claims below describe an earlier MVP-era tree and have not been revalidated as current. Start with the [repository README](../../README.md), [current documentation index](../README.md), and [current project status](CURRENT_STATUS.md). The original links/content are retained for historical context.
 
 ## 🚀 START HERE
 
@@ -15,7 +17,7 @@ cd szm_forge
 ## 📚 Documentation Index
 
 ### For First-Time Users
-1. **[LAUNCH_GUIDE.md](LAUNCH_GUIDE.md)** — How to run the application
+1. **[LAUNCH_GUIDE.md](../guides/LAUNCH_GUIDE.md)** — How to run the application
    - Installation instructions
    - Build modes explained
    - Troubleshooting guide
@@ -125,7 +127,7 @@ szm_forge/
 ### I want to...
 
 #### Run the application
-→ [LAUNCH_GUIDE.md](LAUNCH_GUIDE.md)
+→ [LAUNCH_GUIDE.md](../guides/LAUNCH_GUIDE.md)
 
 #### Understand the architecture
 → [SIMULATION_MVP.md](SIMULATION_MVP.md)
@@ -173,7 +175,7 @@ The demo shows 3 scenarios:
 - `tests/simulation_test.cpp` — Usage examples
 
 ### Step 4: Read Documentation
-Start with [LAUNCH_GUIDE.md](LAUNCH_GUIDE.md) for detailed information.
+Start with [LAUNCH_GUIDE.md](../guides/LAUNCH_GUIDE.md) for detailed information.
 
 ---
 
@@ -238,7 +240,7 @@ cmake --build build --parallel
 ### Beginner
 1. Read [VISUAL_SUMMARY.md](VISUAL_SUMMARY.md)
 2. Run `./launch.sh`
-3. Read [LAUNCH_GUIDE.md](LAUNCH_GUIDE.md)
+3. Read [LAUNCH_GUIDE.md](../guides/LAUNCH_GUIDE.md)
 
 ### Intermediate
 1. Read [SIMULATION_MVP.md](SIMULATION_MVP.md)
@@ -311,13 +313,13 @@ All documentation is in the root directory as `.md` files.
 See `tests/simulation_test.cpp` for usage examples.
 
 ### Troubleshooting
-See [LAUNCH_GUIDE.md](LAUNCH_GUIDE.md) for common issues.
+See [LAUNCH_GUIDE.md](../guides/LAUNCH_GUIDE.md) for common issues.
 
 ---
 
 ## 📋 Checklist for First-Time Users
 
-- [ ] Read [LAUNCH_GUIDE.md](LAUNCH_GUIDE.md)
+- [ ] Read [LAUNCH_GUIDE.md](../guides/LAUNCH_GUIDE.md)
 - [ ] Run `./launch.sh`
 - [ ] Review the output
 - [ ] Read [VISUAL_SUMMARY.md](VISUAL_SUMMARY.md)
@@ -382,7 +384,7 @@ DELIVERABLES.md ← Complete checklist
 
 ## Quick Links
 
-- [Launch Guide](LAUNCH_GUIDE.md)
+- [Launch Guide](../guides/LAUNCH_GUIDE.md)
 - [Quick Reference](QUICK_REFERENCE.md)
 - [Visual Summary](VISUAL_SUMMARY.md)
 - [Simulation MVP](SIMULATION_MVP.md)

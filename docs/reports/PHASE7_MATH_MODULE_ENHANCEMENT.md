@@ -1,5 +1,7 @@
 # Implementation Plan 7: Math Module Enhancement - Status Report
 
+> **Historical implementation report (2026-08-16).** The "fully complete" status and implementation descriptions below are the original report's claims, not a current verification. Re-check the present source, independent references, tests, and exact build configuration before relying on them; see [current repository status](CURRENT_STATUS.md).
+
 **Date:** 2026-08-16  
 **Status:** ✅ FULLY COMPLETE  
 **Phase:** Step 7 of Integration Checklist  
@@ -549,8 +551,8 @@ src/Math/
 
 ### Documentation
 - [This file](PHASE7_MATH_MODULE_ENHANCEMENT.md)
-- [INTEGRATION_CHECKLIST.md](INTEGRATION_CHECKLIST.md) - Step 7
-- [Code Source](code) - Reference implementation
+- `INTEGRATION_CHECKLIST.md` (historical file not present in this checkout) - Step 7
+- [Code Source](../history/imported_code/legacy-core-cmake.txt) - Reference implementation
 
 ---
 

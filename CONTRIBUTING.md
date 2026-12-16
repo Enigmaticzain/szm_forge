@@ -1,0 +1,15 @@
+# Contributing to SZM Forge
+
+Start with [AGENTS.md](AGENTS.md), the [single execution plan](agent_plans/README.md), and [repository map](docs/development/REPOSITORY_MAP.md). The main branch owns the current plan; its owner record identifies the approved receiving product. Do not start a later set, restore a retired plan, or self-approve work.
+
+## One assignment, one branch
+
+Fetch current main, obtain the dotted assignment with `python3 -B scripts/plan.py --prompt N.XXX` and work in a separate checkout of the issued product SHA. Keep the existing assignment owner and branch if one exists. Use descriptive task-ID branch names and declare the write paths, dependencies, tests and acceptance evidence. Follow [branch lifecycle](docs/development/REPOSITORY_CONSOLIDATION.md).
+
+## Implement and verify
+
+Reuse existing components and approved sources. Preserve units, revisions, identity, licenses and persisted data. Run relevant checks from the [quick start](docs/development/QUICKSTART.md) and document every skip, failure and limitation. Real CAD, physics, UI and packaging evidence is required for corresponding claims. Do not download large resources or use paid services without authorization.
+
+## Review
+
+Stage only intended files, open a scoped draft PR against the authorized target, include exact base/head commits and tests. Never force-push, delete branches or merge to main as a task worker. Only the release owner accepts the independently reviewed candidate. Use [SECURITY.md](SECURITY.md) for private vulnerability reports.

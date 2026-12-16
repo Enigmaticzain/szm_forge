@@ -8,7 +8,7 @@ on:
         required: false
         default: ""
       merge_ref:
-        description: "Optional second branch to merge before building (e.g. arena/4837937c-szm-forge)"
+        description: "Optional secondary integration branch to merge in a temporary build"
         required: false
         default: ""
       run_tests:
@@ -30,7 +30,7 @@ on:
       - "v*"
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: full-build-${{ github.ref }}-${{ inputs.ref || 'default' }}
@@ -47,16 +47,22 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref || github.ref }}
-          fetch-depth: ${{ inputs.merge_ref != '' && 0 || 1 }}
+          fetch-depth: ${{ inputs.merge_ref != '' && '0' || '1' }}
           submodules: false
 
       - name: Merge secondary branch (optional)
-        if: inputs.merge_ref != ''
+        if: github.event_name == 'workflow_dispatch' && inputs.merge_ref != ''
+        env:
+          MERGE_REF: ${{ inputs.merge_ref }}
         run: |
+          if [[ "$MERGE_REF" == refs/* ]] || ! git check-ref-format "refs/heads/$MERGE_REF"; then
+            echo "::error::merge_ref must be a valid branch name"
+            exit 1
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch origin "${{ inputs.merge_ref }}"
-          git merge --no-edit FETCH_HEAD
+          git fetch --no-tags origin "refs/heads/$MERGE_REF:refs/remotes/origin/forge-build-input"
+          git merge --no-edit refs/remotes/origin/forge-build-input
 
       - name: Prepare pinned external C++ dependencies (gitlinks)
         run: |
@@ -297,8 +303,20 @@ jobs:
             ${{ runner.temp }}/szm-forge-smoke.*/playwright-results/
           if-no-files-found: ignore
 
-      - name: Create GitHub Release (on tag push)
-        if: startsWith(github.ref, 'refs/tags/v')
+  publish-release:
+    name: Publish verified tag release
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: build-full-app
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download verified build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: szm-forge-linux-x86_64
+          path: dist
+      - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           files: dist/*
