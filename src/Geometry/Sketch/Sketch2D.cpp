@@ -1,5 +1,6 @@
 #include "Sketch2D.hpp"
 #include "ConstraintSolver2D.hpp"
+#include <algorithm>
 #include <cmath>
 #include <nlohmann/json.hpp>
 
@@ -70,6 +71,95 @@ uint32_t Sketch2D::AddDimension(const ParametricDimension& dim) {
 
 bool Sketch2D::Solve(int maxIterations, double tolerance) {
     return ConstraintSolver2D::Solve(*this, maxIterations, tolerance);
+}
+
+// The preview endpoint can represent one simple contour. In particular, do
+// not use the general profile builder's implicit closing edge for open lines.
+SketchProfile Sketch2D::GenerateExtrusionProfile() const {
+    struct Point { double x, y; };
+    constexpr double limit = 0.05e-3 + 1e-15; // 0.05 mm in native metres
+    auto distance = [](Point a, Point b) { return std::hypot(a.x-b.x, a.y-b.y); };
+    std::vector<Point> points;
+    size_t circles = 0;
+    for (const auto& entity : m_Entities) {
+        if (entity->IsConstruction) continue;
+        Point a{entity->P1[0], entity->P1[1]}, b{entity->P2[0], entity->P2[1]};
+        if (!std::isfinite(distance(a, b))) return {};
+        if (entity->Type == SketchEntityType::Circle) {
+            if (distance(a, b) <= 1e-9) return {};
+            ++circles;
+        } else if (entity->Type == SketchEntityType::Line) {
+            points.push_back(a);
+            points.push_back(b);
+        } else return {};
+    }
+    if (circles == 1 && points.empty()) return GenerateProfile();
+    if (circles || points.size() < 6) return {};
+
+    // Every endpoint must have exactly one partner on a different edge.
+    const size_t missing = points.size();
+    std::vector<size_t> partner(points.size(), missing);
+    for (size_t i = 0; i < points.size(); ++i) {
+        for (size_t j = 0; j < i; ++j) {
+            if (distance(points[i], points[j]) > limit) continue;
+            if (i/2 == j/2 || partner[i] != missing || partner[j] != missing) return {};
+            partner[i] = j;
+            partner[j] = i;
+        }
+    }
+    if (std::find(partner.begin(), partner.end(), missing) != partner.end()) return {};
+
+    // Repeat the editor's local line intersection rule for tiny gaps. The
+    // opposite endpoint of an input segment is at the paired index (i ^ 1).
+    auto corner = [&](size_t i, size_t j) {
+        if (points[i].x > points[j].x ||
+            (points[i].x == points[j].x && points[i].y > points[j].y)) std::swap(i, j);
+        Point a = points[i], b = points[j], u = points[i ^ 1], v = points[j ^ 1];
+        if (a.x == b.x && a.y == b.y) return a;
+        const double ax = u.x-a.x, ay = u.y-a.y, bx = v.x-b.x, by = v.y-b.y;
+        const double det = ax*by - ay*bx;
+        if (std::abs(det) > 1e-12 * distance(a, u) * distance(b, v)) {
+            const double t = ((b.x-a.x)*by - (b.y-a.y)*bx) / det;
+            const Point intersection{a.x + t*ax, a.y + t*ay};
+            if (std::max(distance(intersection, a), distance(intersection, b)) <= limit)
+                return intersection;
+        }
+        return Point{(a.x+b.x)/2, (a.y+b.y)/2};
+    };
+    std::vector<Point> ring;
+    size_t current = 0;
+    do {
+        ring.push_back(corner(current, partner[current]));
+        current = partner[current] ^ 1;
+    } while (current != 0);
+    if (ring.size()*2 != points.size()) return {};
+
+    auto turn = [](Point a, Point b, Point c) {
+        return (b.x-a.x)*(c.y-a.y) - (b.y-a.y)*(c.x-a.x);
+    };
+    auto separate = [](double a, double b, double c, double d) {
+        return std::max(a,b) < std::min(c,d) || std::max(c,d) < std::min(a,b);
+    };
+    double twiceArea = 0;
+    const size_t n = ring.size();
+    for (size_t i = 0; i < n; ++i) {
+        const Point a = ring[i], b = ring[(i+1)%n];
+        twiceArea += turn(ring[0], a, b);
+        for (size_t j = i+2; j < n; ++j) {
+            if (i == 0 && j == n-1) continue;
+            const Point c = ring[j], d = ring[(j+1)%n];
+            if (separate(a.x,b.x,c.x,d.x) || separate(a.y,b.y,c.y,d.y)) continue;
+            if (turn(a,b,c)*turn(a,b,d) <= 0 && turn(c,d,a)*turn(c,d,b) <= 0) return {};
+        }
+    }
+    if (twiceArea == 0 || !std::isfinite(twiceArea)) return {};
+    if (twiceArea < 0) std::reverse(ring.begin(), ring.end());
+    SketchProfile profile;
+    profile.PlaneNormal = m_PlaneNormal;
+    profile.PlaneOrigin = m_PlaneOrigin;
+    auto& loop = profile.Loops.emplace_back();
+    for (const Point p : ring) loop.push_back(LocalToWorld(p.x, p.y));
+    return profile;
 }
 
 SketchProfile Sketch2D::GenerateProfile() const {

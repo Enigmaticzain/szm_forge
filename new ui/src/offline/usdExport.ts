@@ -13,7 +13,7 @@
 
 import * as THREE from 'three';
 import type { SceneObject } from '../components/BodyDesign/InteractivePartEditor';
-import { METRES_PER_UNIT, resolveLengthUnit } from './viewportUnits';
+import { authoredUnitGeometry, METRES_PER_UNIT, resolveLengthUnit } from './viewportUnits';
 
 export interface UsdExportResult {
   usda: string;
@@ -72,7 +72,11 @@ export function geometryToMeshArrays(geometry: THREE.BufferGeometry): MeshArrays
 
 /** Real geometry for a part: authored mesh or a low-segment primitive at true size. */
 function partToGeometry(obj: SceneObject): THREE.BufferGeometry {
-  if (obj.customGeometry) return obj.customGeometry;
+  if (obj.customGeometry) {
+    // Match the display frame's authored-size rule without mutating the source.
+    // Bends remain explicitly unbent in USD, as documented below.
+    return authoredUnitGeometry({ ...obj, bendAngle: 0 }, () => obj.customGeometry!.clone());
+  }
   switch (obj.type) {
     case 'cylinder': {
       const g = new THREE.CylinderGeometry(0.5, 0.5, 1, 32);

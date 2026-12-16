@@ -1,0 +1,537 @@
+From 876eeb9a1c1b2cb2ee06cebf32c057ae80f0fc09 Mon Sep 17 00:00:00 2001
+From: Codex <codex@openai.com>
+Date: Tue, 8 Dec 2026 11:52:14 +0000
+Subject: [PATCH 1/3] Fix left-hand CAD thread winding through the full rod
+ length
+
+---
+ cad_service/standard_parts.py      |  5 +++--
+ tests/test_cad_service_contract.py | 35 ++++++++++++++++++++++++++++++
+ 2 files changed, 38 insertions(+), 2 deletions(-)
+
+diff --git a/cad_service/standard_parts.py b/cad_service/standard_parts.py
+index edde379aa..49bc5e83b 100644
+--- a/cad_service/standard_parts.py
++++ b/cad_service/standard_parts.py
+@@ -326,8 +326,9 @@ def _helical_sweep(profile: np.ndarray, pitch: float, length: float,
+     n_steps = max(int(math.ceil(turns * spt)), 12)
+     n = len(profile)
+     theta = np.linspace(0.0, turns * 2.0 * math.pi, n_steps + 1)
+-    sign = -1.0 if left_hand else 1.0
+-    zc = theta / (2.0 * math.pi) * pitch * sign
++    zc = theta / (2.0 * math.pi) * pitch
++    if left_hand:
++        theta = -theta  # Reverse winding while advancing toward the same positive-Z end.
+     verts: List[List[float]] = []
+     for i in range(n_steps + 1):
+         c, s = math.cos(theta[i]), math.sin(theta[i])
+diff --git a/tests/test_cad_service_contract.py b/tests/test_cad_service_contract.py
+index a219bf347..9537edb13 100644
+--- a/tests/test_cad_service_contract.py
++++ b/tests/test_cad_service_contract.py
+@@ -8,9 +8,12 @@ import json
+ import tempfile
+ import unittest
+ import uuid
++from io import BytesIO
+ from pathlib import Path
+ from unittest.mock import patch
+ 
++import numpy as np
++import trimesh
+ from fastapi.testclient import TestClient
+ 
+ from cad_service import main
+@@ -42,6 +45,38 @@ class CadServiceContractTests(unittest.TestCase):
+         self.assertEqual(health["step_capable"], STEP_CAPABLE)
+         self.assertEqual(STEP_CAPABLE, KERNEL == "opencascade")
+ 
++    def test_exported_m8_rods_have_opposite_winding_and_specified_pitch(self):
++        pitch_mm = 1.25
++        for left_hand in (False, True):
++            with self.subTest(left_hand=left_hand):
++                part = self.client.post("/cad/standard-part", json={
++                    "part": "threaded_rod",
++                    "params": {"size": "M8", "length": 20, "left_hand": left_hand},
++                })
++                self.assertEqual(part.status_code, 200, part.text)
++                exported = self.client.post("/cad/export", json={
++                    "spec": part.json()["spec"], "format": "ply",
++                })
++                self.assertEqual(exported.status_code, 200)
++                mesh = trimesh.load_mesh(BytesIO(exported.content), file_type="ply")
++                self.assertTrue(mesh.is_volume)
++                np.testing.assert_allclose(mesh.extents, [8, 8, 20], atol=0.01, rtol=0)
++
++                # Follow the crest for a full turn near both ends and in the middle.
++                for start_turn in (0.5, 8, 14.5):
++                    angles = []
++                    for quarter_turn in range(5):
++                        z_mm = (start_turn + quarter_turn / 4) * pitch_mm
++                        section = trimesh.intersections.mesh_plane(mesh, [0, 0, 1], [0, 0, z_mm])
++                        xy = section.reshape(-1, 3)[:, :2]
++                        crest = xy[np.linalg.norm(xy, axis=1) > 3.97]
++                        self.assertGreater(len(crest), 0, f"No M8 crest at {z_mm} mm")
++                        x, y = crest.mean(axis=0)
++                        angles.append(np.arctan2(y, x))
++                    expected_step = -np.pi / 2 if left_hand else np.pi / 2
++                    np.testing.assert_allclose(np.diff(np.unwrap(angles)), expected_step,
++                                               atol=np.deg2rad(5), rtol=0)
++
+     def test_box_fixture_and_fea_mesh_separation(self):
+         response = self.client.post("/cad/mass-properties", json={
+             "spec": {"kind": "box", "length": 60, "width": 40, "height": 12},
+
+From 5779be7385234b38e2a3742baab5043c1f8d9ccf Mon Sep 17 00:00:00 2001
+From: Codex <codex@localhost>
+Date: Tue, 8 Dec 2026 16:51:54 +0000
+Subject: [PATCH 2/3] Preserve authored CAD lengths across project recovery and
+ USD export
+
+---
+ new ui/src/ModernApp.tsx                      |  1 +
+ .../BodyDesign/ComponentDesignView.tsx        | 35 +++++++------
+ .../ComponentDesignView.units.test.tsx        | 49 +++++++++++++++++++
+ .../BodyDesign/InteractivePartEditor.tsx      |  2 +
+ .../src/components/geometry/SketchEditor.tsx  |  2 +
+ new ui/src/offline/projectPersistence.test.ts | 12 +++++
+ new ui/src/offline/projectPersistence.ts      |  4 ++
+ new ui/src/offline/usdExport.test.ts          | 24 +++++++++
+ new ui/src/offline/usdExport.ts               | 20 +++++---
+ 9 files changed, 128 insertions(+), 21 deletions(-)
+ create mode 100644 new ui/src/components/BodyDesign/ComponentDesignView.units.test.tsx
+
+diff --git a/new ui/src/ModernApp.tsx b/new ui/src/ModernApp.tsx
+index 8afcc5589..c19323d00 100644
+--- a/new ui/src/ModernApp.tsx	
++++ b/new ui/src/ModernApp.tsx	
+@@ -245,6 +245,7 @@ const ModernApp: React.FC = () => {
+               id: summary.parts.length > 1 ? `${id}_${i}` : id,
+               name: p.name,
+               type: 'custom' as const,
++              lengthUnit: 'm' as const,
+               position: { x: 0, y: 0, z: 0 },
+               size: { x: sx, y: sy, z: sz },
+               customGeometry: p.geometry,
+diff --git a/new ui/src/components/BodyDesign/ComponentDesignView.tsx b/new ui/src/components/BodyDesign/ComponentDesignView.tsx
+index bd0e5a7bc..c4a4e87a9 100644
+--- a/new ui/src/components/BodyDesign/ComponentDesignView.tsx	
++++ b/new ui/src/components/BodyDesign/ComponentDesignView.tsx	
+@@ -92,6 +92,7 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
+       type,
+       position: { x: 0, y: 0, z: 0 },
+       size: pendingSize,
++      lengthUnit: 'mm',
+       bendAngle: 0
+     };
+ 
+@@ -118,12 +119,17 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
+     ));
+   };
+ 
++  // The inspector shows tagged objects in millimetres. Untagged files keep their raw values.
++  const selectedObject = objects.find(o => o.id === selectedId);
++  const millimetresPerUnit = selectedObject?.lengthUnit === 'm' ? 1000 : 1;
++  const inspectorUnit = selectedObject?.lengthUnit ? 'mm' : 'authored unit unknown';
++
+   const handleSizeInput = (axis: 'x' | 'y' | 'z', value: string) => {
+     if (!selectedId) return;
+     const num = parseFloat(value);
+     if (!isNaN(num) && num > 0) {
+       handleSetObjects(prev => prev.map(obj => 
+-        obj.id === selectedId ? { ...obj, size: { ...obj.size, [axis]: num } } : obj
++        obj.id === selectedId ? { ...obj, size: { ...obj.size, [axis]: num / millimetresPerUnit } } : obj
+       ));
+     }
+   };
+@@ -133,7 +139,7 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
+     const num = parseFloat(value);
+     if (!isNaN(num)) {
+       handleSetObjects(prev => prev.map(obj => 
+-        obj.id === selectedId ? { ...obj, position: { ...obj.position, [axis]: num } } : obj
++        obj.id === selectedId ? { ...obj, position: { ...obj.position, [axis]: num / millimetresPerUnit } } : obj
+       ));
+     }
+   };
+@@ -211,9 +217,9 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
+       id,
+       name,
+       position: { 
+-        x: selectedObj.position.x + 20, 
+-        y: selectedObj.position.y + 20, 
+-        z: selectedObj.position.z + 20 
++        x: selectedObj.position.x + 20 / millimetresPerUnit,
++        y: selectedObj.position.y + 20 / millimetresPerUnit,
++        z: selectedObj.position.z + 20 / millimetresPerUnit
+       },
+       customGeometry: selectedObj.customGeometry ? selectedObj.customGeometry.clone() : undefined
+     };
+@@ -236,7 +242,6 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
+     setDeformSelectionMode(prev => prev === mode ? 'object' : mode);
+   };
+ 
+-  const selectedObject = objects.find(o => o.id === selectedId);
+   const bendDegrees = selectedObject?.bendAngle ? (selectedObject.bendAngle * 180) / Math.PI : 0;
+   const bendAxis = selectedObject?.bendAxis || 'x';
+ 
+@@ -279,7 +284,7 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
+ 
+           {pendingPrimitive && (
+             <div className="mb-4 p-2 bg-forge-panel border border-forge-accent rounded shadow-lg">
+-              <h4 className="text-[10px] font-bold tracking-widest text-forge-accent mb-2 uppercase">SET INITIAL SIZE</h4>
++              <h4 className="text-[10px] font-bold tracking-widest text-forge-accent mb-2 uppercase">SET INITIAL SIZE (mm)</h4>
+               <div className="space-y-1.5 mb-2">
+                 <div className="flex items-center justify-between">
+                   <span className="text-[9px] font-mono text-forge-text-muted">WIDTH (X)</span>
+@@ -553,13 +558,13 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
+           <div className="absolute top-4 right-4 bg-forge-panel border border-forge-border rounded p-3 z-20 shadow-lg w-[200px]">
+             <h4 className="text-[10px] font-bold tracking-widest text-forge-accent mb-1 uppercase truncate">{selectedObject.name}</h4>
+             
+-            <div className="text-[8px] font-mono text-forge-text-muted mb-2 mt-3 border-b border-forge-border pb-1">DIMENSIONS (mm)</div>
++            <div className="text-[8px] font-mono text-forge-text-muted mb-2 mt-3 border-b border-forge-border pb-1">DIMENSIONS ({inspectorUnit})</div>
+             <div className="space-y-1.5">
+               <div className="flex items-center justify-between">
+                 <span className="text-[9px] font-mono text-forge-text-muted">{selectedObject.type === 'cylinder' ? 'DIA (X)' : 'WIDTH (X)'}</span>
+                 <input 
+                   type="number" 
+-                  value={selectedObject.size.x.toFixed(1)} 
++                  value={(selectedObject.size.x * millimetresPerUnit).toFixed(1)}
+                   onChange={(e) => handleSizeInput('x', e.target.value)}
+                   disabled={!!selectedObject.customGeometry}
+                   className="w-16 bg-forge-dark border border-forge-border rounded px-1.5 py-0.5 text-[10px] font-mono text-forge-text focus:outline-none focus:border-forge-accent text-right disabled:opacity-50"
+@@ -569,7 +574,7 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
+                 <span className="text-[9px] font-mono text-forge-text-muted">HEIGHT (Y)</span>
+                 <input 
+                   type="number" 
+-                  value={selectedObject.size.y.toFixed(1)} 
++                  value={(selectedObject.size.y * millimetresPerUnit).toFixed(1)}
+                   onChange={(e) => handleSizeInput('y', e.target.value)}
+                   disabled={!!selectedObject.customGeometry}
+                   className="w-16 bg-forge-dark border border-forge-border rounded px-1.5 py-0.5 text-[10px] font-mono text-forge-text focus:outline-none focus:border-forge-accent text-right disabled:opacity-50"
+@@ -579,7 +584,7 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
+                 <span className="text-[9px] font-mono text-forge-text-muted">{selectedObject.type === 'cylinder' ? 'DIA (Z)' : 'DEPTH (Z)'}</span>
+                 <input 
+                   type="number" 
+-                  value={selectedObject.size.z.toFixed(1)} 
++                  value={(selectedObject.size.z * millimetresPerUnit).toFixed(1)}
+                   onChange={(e) => handleSizeInput('z', e.target.value)}
+                   disabled={!!selectedObject.customGeometry}
+                   className="w-16 bg-forge-dark border border-forge-border rounded px-1.5 py-0.5 text-[10px] font-mono text-forge-text focus:outline-none focus:border-forge-accent text-right disabled:opacity-50"
+@@ -638,13 +643,13 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
+             )}
+ 
+ 
+-            <div className="text-[8px] font-mono text-forge-text-muted mb-2 mt-4 border-b border-forge-border pb-1">POSITION (X,Y,Z)</div>
++            <div className="text-[8px] font-mono text-forge-text-muted mb-2 mt-4 border-b border-forge-border pb-1">POSITION ({inspectorUnit})</div>
+             <div className="space-y-1.5">
+               <div className="flex items-center justify-between">
+                 <span className="text-[9px] font-mono text-forge-text-muted">POS X</span>
+                 <input 
+                   type="number" 
+-                  value={selectedObject.position.x.toFixed(1)} 
++                  value={(selectedObject.position.x * millimetresPerUnit).toFixed(1)}
+                   onChange={(e) => handlePositionInput('x', e.target.value)}
+                   className="w-16 bg-forge-dark border border-forge-border rounded px-1.5 py-0.5 text-[10px] font-mono text-forge-text focus:outline-none focus:border-forge-accent text-right"
+                 />
+@@ -653,7 +658,7 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
+                 <span className="text-[9px] font-mono text-forge-text-muted">POS Y</span>
+                 <input 
+                   type="number" 
+-                  value={selectedObject.position.y.toFixed(1)} 
++                  value={(selectedObject.position.y * millimetresPerUnit).toFixed(1)}
+                   onChange={(e) => handlePositionInput('y', e.target.value)}
+                   className="w-16 bg-forge-dark border border-forge-border rounded px-1.5 py-0.5 text-[10px] font-mono text-forge-text focus:outline-none focus:border-forge-accent text-right"
+                 />
+@@ -662,7 +667,7 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
+                 <span className="text-[9px] font-mono text-forge-text-muted">POS Z</span>
+                 <input 
+                   type="number" 
+-                  value={selectedObject.position.z.toFixed(1)} 
++                  value={(selectedObject.position.z * millimetresPerUnit).toFixed(1)}
+                   onChange={(e) => handlePositionInput('z', e.target.value)}
+                   className="w-16 bg-forge-dark border border-forge-border rounded px-1.5 py-0.5 text-[10px] font-mono text-forge-text focus:outline-none focus:border-forge-accent text-right"
+                 />
+diff --git a/new ui/src/components/BodyDesign/ComponentDesignView.units.test.tsx b/new ui/src/components/BodyDesign/ComponentDesignView.units.test.tsx
+new file mode 100644
+index 000000000..17ec41c3e
+--- /dev/null
++++ b/new ui/src/components/BodyDesign/ComponentDesignView.units.test.tsx	
+@@ -0,0 +1,49 @@
++// @vitest-environment jsdom
++import React, { useState } from 'react';
++import { cleanup, fireEvent, render, screen } from '@testing-library/react';
++import { afterEach, expect, it, vi } from 'vitest';
++import { ComponentDesignView } from './ComponentDesignView';
++import type { SceneObject } from './InteractivePartEditor';
++import { sceneToUsda } from '../../offline/usdExport';
++
++vi.mock('./InteractivePartEditor', () => ({
++  InteractivePartEditor: ({ onSelect, objects }: { onSelect: (id: string) => void; objects: SceneObject[] }) =>
++    <>{objects.map(o => <button key={o.id} onClick={() => onSelect(o.id)}>Select {o.name}</button>)}</>,
++}));
++
++afterEach(cleanup);
++
++function Editor({ initial = [] }: { initial?: SceneObject[] }) {
++  const [parts, setParts] = useState(initial);
++  return <>
++    <ComponentDesignView parts={parts} setParts={setParts} />
++    <output data-testid="usd">{parts.length ? sceneToUsda(parts).usda : ''}</output>
++  </>;
++}
++
++function inputFor(label: string): HTMLInputElement {
++  return screen.getByText(label).parentElement!.querySelector('input')!;
++}
++
++it('exports a manually spawned 100 mm block at the typed 50 mm placement', () => {
++  render(<Editor />);
++  fireEvent.click(screen.getByRole('button', { name: 'Block' }));
++  fireEvent.click(screen.getByRole('button', { name: 'SPAWN' }));
++  fireEvent.change(inputFor('POS X'), { target: { value: '50' } });
++  const stage = screen.getByTestId('usd').textContent;
++  expect(stage).toContain('float3[] extent = [(-0.05, -0.05, -0.05), (0.05, 0.05, 0.05)]');
++  expect(stage).toContain('float3 xformOp:translate = (0.05, 0, 0)');
++});
++
++it('reads and edits a metre-authored part through the millimetre inspector', () => {
++  render(<Editor initial={[{ id: 'metric', name: 'Metric', type: 'box', lengthUnit: 'm',
++    position: { x: 0.05, y: 0, z: 0 }, size: { x: 0.1, y: 0.1, z: 0.1 } }]} />);
++  fireEvent.click(screen.getByRole('button', { name: 'Select Metric' }));
++  expect(inputFor('WIDTH (X)').valueAsNumber).toBe(100);
++  expect(inputFor('POS X').valueAsNumber).toBe(50);
++  fireEvent.change(inputFor('POS X'), { target: { value: '25' } });
++  fireEvent.change(inputFor('WIDTH (X)'), { target: { value: '80' } });
++  const stage = screen.getByTestId('usd').textContent;
++  expect(stage).toContain('float3 xformOp:translate = (0.025, 0, 0)');
++  expect(stage).toContain('float3[] extent = [(-0.04, -0.05, -0.05), (0.04, 0.05, 0.05)]');
++});
+diff --git a/new ui/src/components/BodyDesign/InteractivePartEditor.tsx b/new ui/src/components/BodyDesign/InteractivePartEditor.tsx
+index 0e651a34a..77e35c717 100644
+--- a/new ui/src/components/BodyDesign/InteractivePartEditor.tsx	
++++ b/new ui/src/components/BodyDesign/InteractivePartEditor.tsx	
+@@ -49,6 +49,8 @@ export interface SceneObject {
+   id: string;
+   name: string;
+   type: ShapeType;
++  /** Authored unit of mesh vertices, size and placement. Older records may omit it. */
++  lengthUnit?: 'm' | 'mm';
+   position: { x: number; y: number; z: number };
+   size: { x: number; y: number; z: number };
+   bendAngle?: number; // 0 to Math.PI * 2
+diff --git a/new ui/src/components/geometry/SketchEditor.tsx b/new ui/src/components/geometry/SketchEditor.tsx
+index 3c77dbf64..4028a4c16 100644
+--- a/new ui/src/components/geometry/SketchEditor.tsx	
++++ b/new ui/src/components/geometry/SketchEditor.tsx	
+@@ -396,6 +396,7 @@ export const SketchEditor: React.FC = () => {
+       const name = `Sketch Extrusion ${bodyParts.length + 1}`;
+       const part: SceneObject = {
+         id: `sketch_extrusion_${Date.now()}`,
++        lengthUnit: 'm',
+         name,
+         type: 'custom',
+         position: { x: 0, y: 0, z: 0 },
+@@ -439,6 +440,7 @@ export const SketchEditor: React.FC = () => {
+     const name = `Sketch Revolution ${bodyParts.length + 1}`;
+     const part: SceneObject = {
+       id: `sketch_revolution_${Date.now()}`,
++      lengthUnit: 'm',
+       name,
+       type: 'custom',
+       position: { x: 0, y: 0, z: 0 },
+diff --git a/new ui/src/offline/projectPersistence.test.ts b/new ui/src/offline/projectPersistence.test.ts
+index bd8f6f26a..5754f84c4 100644
+--- a/new ui/src/offline/projectPersistence.test.ts	
++++ b/new ui/src/offline/projectPersistence.test.ts	
+@@ -7,6 +7,7 @@ import {
+   encodeProjectFile,
+   loadPersistedProject,
+   persistProject,
++  restoreProjectFile,
+ } from './projectPersistence';
+ import type { SceneObject } from '../components/BodyDesign/InteractivePartEditor';
+ 
+@@ -120,6 +121,17 @@ describe('projectPersistence', () => {
+ });
+ 
+ describe('PROJ-01 portable project round trip', () => {
++  it('preserves tagged lengths in files and recovery while keeping historical lengths untagged', () => {
++    const mm: SceneObject = { ...baseObject, id: 'mm', lengthUnit: 'mm' };
++    const m: SceneObject = { ...baseObject, id: 'm', lengthUnit: 'm' };
++    const raw = encodeProjectFile({ ...emptyInput, bodyParts: [mm, m, baseObject] });
++    expect(decodeProjectFile(raw).bodyParts.map(p => p.lengthUnit)).toEqual(['mm', 'm', undefined]);
++    restoreProjectFile(raw);
++    expect(loadPersistedProject().data?.bodyParts.map(p => p.lengthUnit)).toEqual(['mm', 'm', undefined]);
++    const invalid = raw.replace('"lengthUnit":"mm"', '"lengthUnit":"unrecognised"');
++    expect(() => decodeProjectFile(invalid)).toThrow(/bodyParts/);
++  });
++
+   it('preserves IDs, SI dimensions, material, joints and the analytical box volume', () => {
+     const size = { x: 0.2, y: 0.1, z: 0.05 };
+     const geometry = new THREE.BoxGeometry(size.x, size.y, size.z);
+diff --git a/new ui/src/offline/projectPersistence.ts b/new ui/src/offline/projectPersistence.ts
+index 3a6c332ea..41724437a 100644
+--- a/new ui/src/offline/projectPersistence.ts	
++++ b/new ui/src/offline/projectPersistence.ts	
+@@ -27,6 +27,7 @@ export interface PersistedSceneObject {
+   id: string;
+   name: string;
+   type: SceneObject['type'];
++  lengthUnit?: SceneObject['lengthUnit'];
+   position: { x: number; y: number; z: number };
+   size: { x: number; y: number; z: number };
+   bendAngle?: number;
+@@ -114,6 +115,7 @@ function serializeSceneObject(
+     position: { ...obj.position },
+     size: { ...obj.size },
+     materialId: obj.materialId,
++    lengthUnit: obj.lengthUnit,
+   };
+   if (obj.bendAngle !== undefined) out.bendAngle = obj.bendAngle;
+   if (obj.bendAxis) out.bendAxis = obj.bendAxis;
+@@ -146,6 +148,7 @@ function deserializeSceneObject(
+     bendAngle: p.bendAngle,
+     bendAxis: p.bendAxis,
+     materialId: p.materialId,
++    lengthUnit: p.lengthUnit,
+   };
+   if (p.customGeometryJson) {
+     try {
+@@ -296,6 +299,7 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
+     && ['box', 'cylinder', 'plate', 'custom'].some(type => type === row.type)
+     && hasFields(row.position, [], coordinates) && hasFields(row.size, [], coordinates)
+     && (row.materialId === undefined || typeof row.materialId === 'string')
++    && (row.lengthUnit === undefined || row.lengthUnit === 'm' || row.lengthUnit === 'mm')
+     && (row.bendAngle === undefined || Number.isFinite(row.bendAngle))
+     && (row.bendAxis === undefined || coordinates.some(axis => axis === row.bendAxis))
+     && (row.customGeometryJson === undefined || isRecord(row.customGeometryJson))
+diff --git a/new ui/src/offline/usdExport.test.ts b/new ui/src/offline/usdExport.test.ts
+index 23f47d492..b945aa2d6 100644
+--- a/new ui/src/offline/usdExport.test.ts	
++++ b/new ui/src/offline/usdExport.test.ts	
+@@ -83,6 +83,30 @@ describe('sceneToUsda', () => {
+     expect(usda).toContain('float3[] extent = [(-0.05, -0.05, -0.05), (0.05, 0.05, 0.05)]');
+   });
+ 
++  it.each(['m', 'mm'] as const)('converts tagged geometry and placement into a %s stage', units => {
++    const expectedHalfWidth = units === 'm' ? '0.05' : '50';
++    const mmPart: SceneObject = { ...makeBox(), lengthUnit: 'mm',
++      size: { x: 100, y: 100, z: 100 }, position: { x: 50, y: 0, z: 0 } };
++    const mPart: SceneObject = { ...makeBox('custom', 'Mesh'), lengthUnit: 'm',
++      customGeometry: new THREE.BoxGeometry(0.1, 0.1, 0.1), position: { x: 0.05, y: 0, z: 0 } };
++    const { usda, warnings } = sceneToUsda([mmPart, mPart], { units });
++    expect(warnings).toEqual([]);
++    expect(usda.split(`float3 xformOp:translate = (${expectedHalfWidth}, 0, 0)`)).toHaveLength(3);
++    const extent = `float3[] extent = [(-${expectedHalfWidth}, -${expectedHalfWidth}, -${expectedHalfWidth}), (${expectedHalfWidth}, ${expectedHalfWidth}, ${expectedHalfWidth})]`;
++    expect(usda.split(extent)).toHaveLength(3);
++    const pointArrays = usda.match(/point3f\[\] points = [^\n]+/g)!;
++    expect(pointArrays).toHaveLength(2);
++    for (const line of pointArrays) expect(line).toContain(`(${expectedHalfWidth}, ${expectedHalfWidth}, ${expectedHalfWidth})`);
++  });
++
++  it('preserves historical stage-space coordinates and warns for untagged parts', () => {
++    for (const units of ['mm', 'm'] as const) {
++      const result = sceneToUsda([makeBox()], { units });
++      expect(result.usda).toContain('float3 xformOp:translate = (0.5, 0, -0.25)');
++      expect(result.warnings.join(' ')).toMatch(/Bracket A.*unit/i);
++    }
++  });
++
+   it('throws on an empty scene instead of emitting a fake file', () => {
+     expect(() => sceneToUsda([])).toThrow(/nothing to export/i);
+   });
+diff --git a/new ui/src/offline/usdExport.ts b/new ui/src/offline/usdExport.ts
+index 0f421f630..c6fa7fe80 100644
+--- a/new ui/src/offline/usdExport.ts	
++++ b/new ui/src/offline/usdExport.ts	
+@@ -93,8 +93,8 @@ function fmt(n: number): string {
+   return Number.isFinite(v) ? String(v) : '0';
+ }
+ 
+-function vec3(attr: THREE.TypedArray, i: number): string {
+-  return `(${fmt(Number(attr[i * 3]))}, ${fmt(Number(attr[i * 3 + 1]))}, ${fmt(Number(attr[i * 3 + 2]))})`;
++function vec3(attr: THREE.TypedArray, i: number, scale = 1): string {
++  return `(${fmt(Number(attr[i * 3]) * scale)}, ${fmt(Number(attr[i * 3 + 1]) * scale)}, ${fmt(Number(attr[i * 3 + 2]) * scale)})`;
+ }
+ 
+ export function sceneToUsda(
+@@ -111,6 +111,7 @@ export function sceneToUsda(
+   const usedNames = new Set<string>();
+   const chunks: string[] = [];
+   let triangleCount = 0;
++  let exportedParts = 0;
+ 
+   chunks.push(
+     '#usda 1.0',
+@@ -135,6 +136,13 @@ export function sceneToUsda(
+       warnings.push(`"${part.name}" skipped: ${e instanceof Error ? e.message : String(e)}`);
+       return;
+     }
++    // Older scene records have no physical unit. Keep their original stage coordinates.
++    const authoredMetresPerUnit = part.lengthUnit === 'mm' ? 0.001 : 1;
++    const scale = part.lengthUnit ? authoredMetresPerUnit / metersPerUnit : 1;
++    if (!part.lengthUnit) {
++      warnings.push(`"${part.name}" has no recorded length unit; exported using the selected stage unit (${units}).`);
++    }
++    exportedParts++;
+     if ((part.bendAngle ?? 0) > 0) {
+       warnings.push(`"${part.name}" has an active bend — exported unbent (viewport-only deformation).`);
+     }
+@@ -145,7 +153,7 @@ export function sceneToUsda(
+     const faceCounts = new Array<string>(triCount).fill('3').join(', ');
+     const faceIndices = Array.from(arrays.indices).join(', ');
+     const points: string[] = [];
+-    for (let v = 0; v < arrays.positions.length / 3; v++) points.push(vec3(arrays.positions, v));
++    for (let v = 0; v < arrays.positions.length / 3; v++) points.push(vec3(arrays.positions, v, scale));
+     const normals: string[] = [];
+     if (arrays.normals) {
+       for (let v = 0; v < arrays.normals.length / 3; v++) normals.push(vec3(arrays.normals, v));
+@@ -157,7 +165,7 @@ export function sceneToUsda(
+       `        doc = "type=${part.type}${part.materialId ? ` material=${part.materialId}` : ''}"`,
+       '    )',
+       '    {',
+-      `        float3 xformOp:translate = (${fmt(part.position.x)}, ${fmt(part.position.y)}, ${fmt(part.position.z)})`,
++      `        float3 xformOp:translate = (${fmt(part.position.x * scale)}, ${fmt(part.position.y * scale)}, ${fmt(part.position.z * scale)})`,
+       '        uniform token[] xformOpOrder = ["xformOp:translate"]',
+       '',
+       '        def Mesh "Geom"',
+@@ -168,7 +176,7 @@ export function sceneToUsda(
+       ...(arrays.normals
+         ? [`            normal3f[] normals = [${normals.join(', ')}] (`, '                interpolation = "vertex"', '            )']
+         : []),
+-      `            float3[] extent = [(${arrays.extentMin.map(fmt).join(', ')}), (${arrays.extentMax.map(fmt).join(', ')})]`,
++      `            float3[] extent = [(${arrays.extentMin.map(n => fmt(n * scale)).join(', ')}), (${arrays.extentMax.map(n => fmt(n * scale)).join(', ')})]`,
+       '        }',
+       '    }',
+       '',
+@@ -181,7 +189,7 @@ export function sceneToUsda(
+   return {
+     usda: chunks.join('\n'),
+     fileName: opts.fileName ?? `${baseFile}.usda`,
+-    partCount: parts.length - warnings.filter(w => w.includes('skipped')).length,
++    partCount: exportedParts,
+     triangleCount,
+     warnings,
+   };
+
+From 7d81b997e3f466eea81cbd3c55eabe07b0ae8046 Mon Sep 17 00:00:00 2001
+From: Codex <codex@localhost>
+Date: Tue, 8 Dec 2026 16:52:54 +0000
+Subject: [PATCH 3/3] Keep CAD inspector regression clean under TypeScript
+ strict checks
+
+---
+ .../components/BodyDesign/ComponentDesignView.units.test.tsx    | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/new ui/src/components/BodyDesign/ComponentDesignView.units.test.tsx b/new ui/src/components/BodyDesign/ComponentDesignView.units.test.tsx
+index 17ec41c3e..58f02fc17 100644
+--- a/new ui/src/components/BodyDesign/ComponentDesignView.units.test.tsx	
++++ b/new ui/src/components/BodyDesign/ComponentDesignView.units.test.tsx	
+@@ -1,5 +1,5 @@
+ // @vitest-environment jsdom
+-import React, { useState } from 'react';
++import { useState } from 'react';
+ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+ import { afterEach, expect, it, vi } from 'vitest';
+ import { ComponentDesignView } from './ComponentDesignView';

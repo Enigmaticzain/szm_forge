@@ -39,6 +39,7 @@ import {
 } from './viewportUnits';
 import { createBendedGeometry, type SceneObject } from '../components/BodyDesign/InteractivePartEditor';
 import { sceneToUsda } from './usdExport';
+import { meshJsonToGeometry } from './stepImport';
 
 const manualCube: SceneObject = {
   id: 'manual',
@@ -325,5 +326,27 @@ describe('baseline fixture', () => {
     const v = { x: 1, y: 2, z: 3 };
     expect(toDisplayVec(v, 'mm')).toEqual({ x: 0.001, y: 0.002, z: 0.003 });
     expect(v).toEqual({ x: 1, y: 2, z: 3 });
+  });
+});
+
+describe('retained assignment 007 imported mesh regression', () => {
+  it('uses the production STEP adapter and keeps a resized mesh in display/export agreement', () => {
+    const raw = new THREE.BoxGeometry(10, 10, 10);
+    const imported = meshJsonToGeometry({
+      attributes: { position: { array: raw.attributes.position.array } },
+      index: { array: raw.index!.array },
+    });
+    raw.dispose();
+    imported.computeBoundingBox();
+    expect(imported.boundingBox!.max.x - imported.boundingBox!.min.x).toBeCloseTo(0.01, 7);
+    const part: SceneObject = { ...importedCube, type: 'custom', size: { x: 0.02, y: 0.01, z: 0.01 }, customGeometry: imported };
+    const geometry = buildDisplayGeometry(part, createBendedGeometry);
+    geometry.computeBoundingBox();
+    expect(geometry.boundingBox!.max.x - geometry.boundingBox!.min.x).toBeCloseTo(0.02, 7);
+    const result = sceneToUsda([part], { units: 'm' });
+    expect(result.usda).toContain('float3[] extent = [(-0.01, -0.005, -0.005), (0.01, 0.005, 0.005)]');
+    expect(imported.boundingBox!.max.x - imported.boundingBox!.min.x).toBeCloseTo(0.01, 7);
+    geometry.dispose();
+    imported.dispose();
   });
 });

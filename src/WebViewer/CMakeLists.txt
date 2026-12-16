@@ -7,12 +7,28 @@ add_library(SZM_WebViewer_Module STATIC
     ReactUIManager.cpp
     ExportToThreeJS.hpp
     ExportToThreeJS.cpp
+    InstallLayout.hpp
+    InstallLayout.cpp
 )
+
+# Native build identity, regenerated on every build (only rewritten on change)
+# so a running executable can report the commit it was built from.
+set(SZM_GENERATED_DIR "${CMAKE_BINARY_DIR}/generated")
+add_custom_target(szm_native_build_info
+    COMMAND ${CMAKE_COMMAND}
+        -DSZM_SOURCE_DIR=${CMAKE_SOURCE_DIR}
+        -DSZM_OUTPUT=${SZM_GENERATED_DIR}/szm_native_build_info.h
+        -P ${CMAKE_SOURCE_DIR}/cmake/szm_build_info.cmake
+    BYPRODUCTS ${SZM_GENERATED_DIR}/szm_native_build_info.h
+    COMMENT "Recording native build identity"
+    VERBATIM)
+add_dependencies(SZM_WebViewer_Module szm_native_build_info)
 
 target_include_directories(SZM_WebViewer_Module PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${CMAKE_SOURCE_DIR}/src
 )
+target_include_directories(SZM_WebViewer_Module PRIVATE ${SZM_GENERATED_DIR})
 
 target_compile_features(SZM_WebViewer_Module PUBLIC cxx_std_20)
 target_link_libraries(SZM_WebViewer_Module PUBLIC 
@@ -29,7 +45,9 @@ if(SZM_ENABLE_THREEJS_INTEGRATION)
     target_compile_definitions(SZM_WebViewer_Module PUBLIC SZM_HAS_THREEJS=1)
 endif()
 
-# React UI integration
+# React UI integration. This source path is only the developer fallback; the
+# installed and build-tree layouts are resolved relative to the executable
+# (see InstallLayout.hpp).
 set(SZM_REACT_UI_PATH "${CMAKE_SOURCE_DIR}/new ui")
 target_compile_definitions(SZM_WebViewer_Module PUBLIC SZM_REACT_UI_PATH="${SZM_REACT_UI_PATH}")
 

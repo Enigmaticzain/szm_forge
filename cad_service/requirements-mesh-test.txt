@@ -1,0 +1,5 @@
+# Mesh runtime plus TestClient transport; never install CadQuery/OCP here.
+-r requirements-mesh.txt
+httpx2==2.18.1
+# trimesh.body_count uses scipy.sparse.csgraph in the thread contract tests.
+scipy==1.18.1

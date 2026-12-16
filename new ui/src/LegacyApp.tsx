@@ -11,6 +11,7 @@ import DigitalTwinView from './legacy/components/DigitalTwinView';
 import ManufacturingView from './legacy/components/ManufacturingView';
 import ElectricalView from './legacy/components/ElectricalView';
 import LoadingScreen from './legacy/components/LoadingScreen';
+import { formatUiBuild } from './buildInfo';
 import { useSimulationData } from './legacy/hooks/useSimulationData';
 
 export default function LegacyApp() {
@@ -147,9 +148,7 @@ function StatusBar({ simulationTime, sensors }: { simulationTime: number; sensor
       
       <div className="flex-1" />
       
-      <span className="tracking-wider">SZM FORGE v2.4.0</span>
-      <span className="text-forge-accent">|</span>
-      <span className="tracking-wider">GPU: NVIDIA RTX 6000</span>
+      <span className="tracking-wider" data-testid="legacy-status-build-identity">SZM FORGE {formatUiBuild()}</span>
       <span className="text-forge-accent">|</span>
       <span className="tracking-wider">RENDER: WebGPU</span>
     </div>

@@ -5,6 +5,7 @@ import {
   Sun, Moon, Zap, HardDrive, Wifi, Globe, LayoutGrid
 } from 'lucide-react';
 import { useTheme } from '../store/ThemeContext';
+import { formatUiBuild } from '../buildInfo';
 import { useTooltips } from '../store/TooltipContext';
 import { HelpHint } from './ui/HelpHint';
 import { tooltips } from '../data/tooltips';
@@ -119,7 +120,7 @@ export const SettingsPanel: React.FC<Props> = ({ isOpen, onClose }) => {
             ))}
           </div>
           <div className="p-3 border-t border-forge-border/50">
-            <span className="text-[8px] font-mono text-forge-text-muted">SZM Forge v4.2.1</span>
+            <span className="text-[8px] font-mono text-forge-text-muted" data-testid="settings-build-identity">SZM Forge {formatUiBuild()}</span>
           </div>
         </div>
 
@@ -129,7 +130,7 @@ export const SettingsPanel: React.FC<Props> = ({ isOpen, onClose }) => {
             <span className="text-[12px] font-semibold text-forge-text">
               {tabs.find(t => t.id === activeTab)?.label} Settings
             </span>
-            <button onClick={onClose} className="p-1 rounded hover:bg-forge-surface text-forge-text-muted hover:text-forge-text-dim">
+            <button onClick={onClose} aria-label="Close settings" className="p-1 rounded hover:bg-forge-surface text-forge-text-muted hover:text-forge-text-dim">
               <X size={16} />
             </button>
           </div>

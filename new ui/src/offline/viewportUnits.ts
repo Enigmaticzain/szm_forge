@@ -32,12 +32,13 @@
 import * as THREE from 'three';
 import type { SceneObject } from '../components/BodyDesign/InteractivePartEditor';
 
-export type LengthUnit = 'm' | 'mm';
+import { lengthUnitToMetres, LEGACY_PERSISTED_UNIT, type LengthUnit } from './partContract';
+export type { LengthUnit } from './partContract';
 
 /** Metres per authored unit. Single source of truth for every conversion. */
 export const METRES_PER_UNIT: Readonly<Record<LengthUnit, number>> = Object.freeze({
-  m: 1,
-  mm: 0.001,
+  m: lengthUnitToMetres('m'),
+  mm: lengthUnitToMetres('mm'),
 });
 
 export const MILLIMETRES_PER_METRE = 1000;
@@ -50,7 +51,7 @@ export const DISPLAY_UNIT: LengthUnit = 'm';
  * project codec (scene units have always been metric metres) and assignment
  * 005's `LEGACY_PERSISTED_UNIT`, without writing a tag the file never had.
  */
-export const LEGACY_UNIT_ASSUMPTION: LengthUnit = 'm';
+export const LEGACY_UNIT_ASSUMPTION: LengthUnit = LEGACY_PERSISTED_UNIT;
 
 export interface Vec3 { x: number; y: number; z: number; }
 

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { formatUiBuild } from '../../buildInfo';
 
 interface LoadingScreenProps {
   onComplete: () => void;
@@ -89,7 +90,7 @@ export default function LoadingScreen({ onComplete }: LoadingScreenProps) {
 
         {/* System info */}
         <div className="flex items-center justify-center gap-6 text-[8px] text-forge-text-muted tracking-wider">
-          <span>ENGINE v2.4.0</span>
+          <span data-testid="legacy-ui-build-identity">{formatUiBuild()}</span>
           <span className="text-forge-border">|</span>
           <span>WebGPU RENDERER</span>
           <span className="text-forge-border">|</span>

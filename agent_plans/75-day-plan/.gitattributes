@@ -1,0 +1,2 @@
+# Mailboxes contain literal patch context and must keep their byte-level checksum.
+baselines/*.mbox -text -whitespace

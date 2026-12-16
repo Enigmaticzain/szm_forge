@@ -8,6 +8,8 @@
 #include <cctype>
 #include <filesystem>
 #include <iostream>
+#include <cstdlib>
+#include <system_error>
 
 #include "Simulation/SimulationEngine.hpp"
 #include "Scene/Scene.hpp"
@@ -128,6 +130,59 @@ MachineLearningSystem& MachineLearningSystem::GetInstance() {
     return instance;
 }
 
+std::string MachineLearningSystem::ResolveMachineDataDirectory() {
+    namespace fs = std::filesystem;
+    std::vector<fs::path> candidates;
+    if (const char* overridePath = std::getenv("SZM_MACHINE_DATA_DIR"); overridePath && *overridePath) {
+        candidates.emplace_back(overridePath);
+    }
+
+    fs::path executableDirectory;
+#if defined(__linux__)
+    std::error_code linkError;
+    const auto executable = fs::read_symlink("/proc/self/exe", linkError);
+    if (!linkError) executableDirectory = executable.parent_path();
+#endif
+    if (!executableDirectory.empty()) {
+        candidates.push_back(executableDirectory / "machine_data");
+        // Developer build: build-final/SZM_Forge is one directory below repo root.
+        candidates.push_back(executableDirectory.parent_path() / "machine_data");
+        // AppImage: AppDir/usr/bin/SZM_Forge with assets in usr/share/szm_forge.
+        candidates.push_back(executableDirectory.parent_path() / "share" / "szm_forge" / "machine_data");
+    }
+
+    std::error_code cwdError;
+    const auto cwd = fs::current_path(cwdError);
+    if (!cwdError) candidates.push_back(cwd / "machine_data");
+
+    for (const auto& candidate : candidates) {
+        std::error_code existsError;
+        if (fs::is_directory(candidate, existsError)) {
+            std::error_code canonicalError;
+            const auto canonical = fs::weakly_canonical(candidate, canonicalError);
+            return (canonicalError ? candidate : canonical).string();
+        }
+    }
+    return {};
+}
+
+std::string MachineLearningSystem::ResolveLearnedPatternsPath() {
+    namespace fs = std::filesystem;
+    fs::path dataHome;
+    if (const char* xdg = std::getenv("XDG_DATA_HOME"); xdg && *xdg) {
+        dataHome = xdg;
+    } else if (const char* home = std::getenv("HOME"); home && *home) {
+        dataHome = fs::path(home) / ".local" / "share";
+    } else {
+        return {};
+    }
+    dataHome /= "szm-forge";
+    std::error_code ec;
+    fs::create_directories(dataHome, ec);
+    if (ec) return {};
+    return (dataHome / "machine_learning_patterns.json").string();
+}
+
 void MachineLearningSystem::Initialize() {
     if (m_IsInitialized) return;
     
@@ -136,19 +191,27 @@ void MachineLearningSystem::Initialize() {
     // Initialize code templates for each component type
     InitializeCodeTemplates();
 
-    // Plan 5: learn from the repo machine_data/ datasets when present so
-    // generation patterns are available without an explicit train call.
-    const std::string dataDir = "./machine_data";
-    if (std::filesystem::is_directory(dataDir)) {
+    // Load the shipped, illustrative machine examples independently of the
+    // process working directory (source checkout, tar install or AppImage).
+    const std::string dataDir = ResolveMachineDataDirectory();
+    if (dataDir.empty()) {
+        std::cout << "[MachineLearningSystem] No machine_data runtime directory found; sample learning is unavailable."
+                  << std::endl;
+    } else {
         std::vector<std::string> datasets;
-        for (const auto& entry : std::filesystem::directory_iterator(dataDir)) {
-            if (entry.path().extension() == ".json") {
+        std::error_code ec;
+        for (const auto& entry : std::filesystem::directory_iterator(dataDir, ec)) {
+            if (ec) break;
+            if (entry.is_regular_file(ec) && entry.path().extension() == ".json") {
                 datasets.push_back(entry.path().string());
             }
         }
+        std::sort(datasets.begin(), datasets.end());
         if (!datasets.empty()) {
             IngestMachineDataset(datasets);
             LearnFromMachines();
+        } else {
+            std::cout << "[MachineLearningSystem] No runtime machine JSON examples found in " << dataDir << std::endl;
         }
     }
 
@@ -159,8 +222,15 @@ void MachineLearningSystem::Initialize() {
 void MachineLearningSystem::Shutdown() {
     if (!m_IsInitialized) return;
     
-    // Save learned patterns before shutdown
-    ExportLearnedPatterns("./machine_learning_patterns.json");
+    // Keep generated output in per-user data, never in an installed release or
+    // the caller's arbitrary working directory.
+    const std::string outputPath = ResolveLearnedPatternsPath();
+    if (!outputPath.empty()) {
+        ExportLearnedPatterns(outputPath);
+    } else {
+        std::cerr << "[MachineLearningSystem] No writable per-user data directory; learned patterns were not exported."
+                  << std::endl;
+    }
     
     m_IsInitialized = false;
     std::cout << "[MachineLearningSystem] Shutdown complete" << std::endl;

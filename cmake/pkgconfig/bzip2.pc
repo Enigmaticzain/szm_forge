@@ -1,0 +1,10 @@
+prefix=/usr
+exec_prefix=${prefix}
+libdir=${exec_prefix}/lib/x86_64-linux-gnu
+includedir=${prefix}/include
+
+Name: bzip2
+Description: bzip2 compression library (Ubuntu compatibility metadata)
+Version: 1.0.8
+Libs: -L${libdir} -lbz2
+Cflags: -I${includedir}
