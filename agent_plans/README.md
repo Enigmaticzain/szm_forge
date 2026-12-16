@@ -4,19 +4,38 @@
 
 Give each agent one different ID from the open set. All jobs in that set may run together. Finish the entire set, independently review every return and verify the combined result before starting any job in the next set. A failed or missing result keeps every later set locked. From Set 2, the final accepted job opens the next set using the verified combined product.
 
-**One link to share** · [Current plan on main](https://github.com/Enigmaticzain/szm_forge/tree/main/agent_plans) · [How to work](#how-to-work) · [Owner decisions](#owner-decisions) · [Defects](../docs/engineering/DEFECTS.md) · [Acceptance criteria](../docs/engineering/QUALIFICATION.md)
+**One link to share** · [Current plan on main](https://github.com/Enigmaticzain/szm_forge/tree/main/agent_plans) · [Demonstrations](#what-to-demonstrate) · [Skills](../.agents/skills/szm-feature-reconstruction/SKILL.md) · [Code and licenses](../docs/engineering/REUSE.md) · [How to work](#how-to-work) · [Owner decisions](#owner-decisions) · [Defects](../docs/engineering/DEFECTS.md) · [Acceptance criteria](../docs/engineering/QUALIFICATION.md)
 
 Use the part before the dot for the set and the three digits after it for one agent. Treat IDs as text. For example, `1.001` and `1.002` can run together. `2.001` must wait for all of Set 1. A single-job set runs alone.
 
-The [Set 1 review](../docs/engineering/reviews/SET_1.md) links all 24 returns, proposed patches and unresolved findings. The starting record preserves 14 accepted outcomes from the original 150. The remaining 136 product jobs and 24 verification jobs share this sequence. The verification jobs do not add to the product count. The original 75 days are a target. Dates cannot unlock a set.
+The [Set 1 review](../docs/engineering/reviews/SET_1.md) links all 24 returns, proposed patches and unresolved findings. The starting record preserves 14 accepted outcomes from the original 150. This sequence contains the other 136 original jobs, 24 diagnostic jobs and 9 added jobs. The diagnostics do not count as shipped features. The original 75 days are a target. Dates cannot unlock a set.
+
+## Available now
+
+- [2.001 · Normalize mixed-unit viewport operations](sets/2/2.001.md) · Desktop geometry engineer
+- [2.002 · Verify mass properties and units against analytic shapes](sets/2/2.002.md) · Geometry verification engineer
 
 ## Give an agent this prompt
 
 Replace `2.001` with one available ID. Keep an existing owner on work already underway.
 
 ```text
-Work only on SZM Forge 2.001. Use the current main branch of https://github.com/Enigmaticzain/szm_forge for agent_plans/README.md and scripts/plan.py. Run git fetch origin main and git fetch origin 86967f4b900bfefca1635a841a4810d6dd13e23f, then run python3 -B scripts/plan.py --prompt 2.001 from a clean control checkout. Follow that brief on its specified product revision in an isolated worktree. If the command refuses, report the reason and stop. Preserve other agents' changes. Return tests, evidence, limitations and the exact revision. Do not begin another set.
+Work only on SZM Forge 2.001. Use the current main branch of https://github.com/Enigmaticzain/szm_forge for agent_plans/README.md and scripts/plan.py. Run git fetch origin main and git fetch origin 86967f4b900bfefca1635a841a4810d6dd13e23f, then run python3 -B scripts/plan.py --prompt 2.001 from a clean control checkout. Follow that brief on its specified product revision in an isolated worktree. If the command refuses, report the reason and stop. Preserve other agents' changes. Read and apply the linked skills from main. Show the upstream code you used, the actual Forge change, a comparison with the baseline and the exact tested revision. Do not begin another set.
 ```
+
+## What to demonstrate
+
+Each row describes a future acceptance test. See the signed evidence for what works today.
+
+| After set | Show the owner |
+|---|---|
+| 2 | A mixed-unit selection with measured export widths, plus verified exact and mesh mass properties on the combined product. |
+| 3–4 | [Open an example](sets/3/3.002.md), [measure a part](sets/3/3.003.md), then [ask about its mass](sets/4/4.002.md) with no model installed. |
+| 5–7 | [Compare gear speeds](sets/5/5.003.md), [inspect a thread section](sets/6/6.003.md) and [replay the whole starter workflow](sets/7/7.003.md). |
+| 11, 15, 28 | Reopen a drilled assembly from the installer, measure an actual thread profile, then edit and drive a constrained gearbox. |
+| 43, 56 | Reproduce structural, electrical, thermal and flow results. Take a requirement through an approved AI edit, solve, evidence citation and undo. |
+| 58–60 | [Lay out four corners](sets/58/58.006.md), [check wheel reactions](sets/59/59.005.md) and [compare two chassis configurations](sets/60/60.003.md). |
+| 62–67 | Repeat on the packaged candidate, review every defect and publish only independently demonstrated claims after owner signoff. |
 
 ## Sets
 
@@ -61,12 +80,15 @@ Work only on SZM Forge 2.001. Use the current main branch of https://github.com/
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
 | [3.001](sets/3/3.001.md) | Drill a datum-referenced clearance hole | Feature-history engineer | Locked |
+| [3.002](sets/3/3.002.md) | Open an editable mixed-unit example from File | Desktop onboarding engineer | Locked |
+| [3.003](sets/3/3.003.md) | Show live dimensions and measured mass on selection | CAD inspector engineer | Locked |
 
 ### Set 4 · Locked
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
 | [4.001](sets/4/4.001.md) | Compute assembly bounds in the world frame | Assembly geometry engineer | Locked |
+| [4.002](sets/4/4.002.md) | Ask the assistant about a real part without changing it | Assistant interface engineer | Locked |
 
 ### Set 5 · Locked
 
@@ -74,6 +96,7 @@ Work only on SZM Forge 2.001. Use the current main branch of https://github.com/
 | --- | --- | --- | --- |
 | [5.001](sets/5/5.001.md) | Reconcile BOM masses by material and revision | BOM and materials engineer | Locked |
 | [5.002](sets/5/5.002.md) | Assemble the first two-plate joint | Mechanical assembly engineer | Locked |
+| [5.003](sets/5/5.003.md) | Compare two gear ratios in the live isometric viewer | Mechanical visualization engineer | Locked |
 
 ### Set 6 · Locked
 
@@ -81,6 +104,7 @@ Work only on SZM Forge 2.001. Use the current main branch of https://github.com/
 | --- | --- | --- | --- |
 | [6.001](sets/6/6.001.md) | Round-trip exact parts through STEP | CAD exchange engineer | Locked |
 | [6.002](sets/6/6.002.md) | Expose an assembly inspector in the desktop UI | Desktop workflow engineer | Locked |
+| [6.003](sets/6/6.003.md) | Inspect a bolt in an editable axial section | Fastener geometry engineer | Locked |
 
 ### Set 7 · Locked
 
@@ -88,6 +112,7 @@ Work only on SZM Forge 2.001. Use the current main branch of https://github.com/
 | --- | --- | --- | --- |
 | [7.001](sets/7/7.001.md) | Invalidate and recompute dependent results | Project graph engineer | Locked |
 | [7.002](sets/7/7.002.md) | Measure the free offline desktop profile | Performance engineer | Locked |
+| [7.003](sets/7/7.003.md) | Replay the first visible engineering workflow from a clean profile | Desktop workflow tester | Locked |
 
 ### Set 8 · Locked
 
@@ -456,6 +481,7 @@ Work only on SZM Forge 2.001. Use the current main branch of https://github.com/
 | [58.003](sets/58/58.003.md) | Import a measured heating transient | Thermal data agent | Locked |
 | [58.004](sets/58/58.004.md) | Run a supervised first-use workshop | Product QA and engineering pilot | Locked |
 | [58.005](sets/58/58.005.md) | Freeze the release notices and provenance manifest | Distribution engineer | Locked |
+| [58.006](sets/58/58.006.md) | Assemble four editable suspension corners on one chassis | Vehicle assembly engineer | Locked |
 
 ### Set 59 · Locked
 
@@ -465,6 +491,7 @@ Work only on SZM Forge 2.001. Use the current main branch of https://github.com/
 | [59.002](sets/59/59.002.md) | Replay the motor-fan digital twin | Digital twin agent | Locked |
 | [59.003](sets/59/59.003.md) | Solve a thermal transient for the civil instrument bracket | Thermal analyst | Locked |
 | [59.004](sets/59/59.004.md) | Rehearse recovery and release rollback | Reliability engineer | Locked |
+| [59.005](sets/59/59.005.md) | Compute four static wheel reactions and a longitudinal sweep | Vehicle dynamics engineer | Locked |
 
 ### Set 60 · Locked
 
@@ -472,6 +499,7 @@ Work only on SZM Forge 2.001. Use the current main branch of https://github.com/
 | --- | --- | --- | --- |
 | [60.001](sets/60/60.001.md) | Compare suspension and duct design alternatives | Vehicle dynamics engineer | Locked |
 | [60.002](sets/60/60.002.md) | Correlate bracket modes with a physical reference | Structural validation engineer | Locked |
+| [60.003](sets/60/60.003.md) | Compare two chassis configurations and inspect the wheel loads | Vehicle study interface engineer | Locked |
 
 ### Set 61 · Locked
 
@@ -521,8 +549,10 @@ Work only on SZM Forge 2.001. Use the current main branch of https://github.com/
 2. Product for this set is `86967f4b900bfefca1635a841a4810d6dd13e23f`. Use a separate worktree for product checks. For the original Linux base, fetch `refs/pull/48/head` from origin and compare the full SHA before checkout. Check the current brief for any additional review head. Do not treat the default branch's product files as the verified Linux build.
 3. Record the ID, owner, base SHA, output paths and reviewer before dispatch. One agent owns each ID. Within the same set, only read shared inputs. Never depend on a peer's unreviewed output. The `Scope` line reserves exclusive paths. Submit proposed edits to other paths as diffs under `handoff/N.XXX/`. An integrator combines them after all returns.
 4. In Set 1 each agent returns an isolated evidence package or proposed fix. The architecture and viewport owners keep their existing work. A reproduced defect can satisfy a diagnostic brief. It remains a product defect until its repair is independently verified. For later sets, reuse the existing submission where one exists. Do not rebuild accepted work.
-5. Follow [AGENTS.md](../AGENTS.md), [architecture](../docs/engineering/ARCHITECTURE_CONTRACT.md), [validation](../docs/engineering/VALIDATION_FRAMEWORK.md), [source reuse](../docs/engineering/SOURCES.md) and [compute limits](../docs/engineering/RESOURCE_BUDGET.md). Check the actual entry point, unit conventions, provenance and licensing. Return the smallest reproducible fixture, commands and exit codes, measured versus expected results, one failure case, proof of persistence when relevant, and unsupported cases. Checkpoint after the first reproduction.
-6. A separate reviewer checks the returned revision. Resolve conflicts, run combined tests, and retain a single source of truth on integration. Do not restore legacy instructions, schedules or generators when incorporating older branches. The approved scope covers tested Linux software. Physical reference data, engineering signoff, AR and VR trials require their own evidence.
+5. For every job after Set 1 apply [szm-feature-reconstruction](../.agents/skills/szm-feature-reconstruction/SKILL.md) and the specialist skill linked in the brief. Read the [reviewed implementation files](../docs/engineering/REUSE.md) from main. Trace the running code, reproduce one failure or missing behavior and reuse an existing implementation where compatible. For an owned packaged artifact use the linked Reverse Engineer Anything procedure. For geometry use kernel or mesh readers.
+6. In the same PR include the actual skill action, upstream file and revision, licensing decision, changed Forge path and a runnable baseline versus result comparison. A second agent should replay the negative case and check that saved state and measurements survive reopening. No research-only completion for an implementation job. When a tool is missing, use the documented local fallback and mark any outstanding qualification.
+7. Follow [AGENTS.md](../AGENTS.md), [architecture](../docs/engineering/ARCHITECTURE_CONTRACT.md), [validation](../docs/engineering/VALIDATION_FRAMEWORK.md), [source reuse](../docs/engineering/SOURCES.md) and [compute limits](../docs/engineering/RESOURCE_BUDGET.md). Check the actual entry point, unit conventions, provenance and licensing. Return the smallest reproducible fixture, commands and exit codes, measured versus expected results, one failure case, proof of persistence when relevant, and unsupported cases. Checkpoint after the first reproduction.
+8. A separate reviewer checks the returned revision. Resolve conflicts, run combined tests, and retain a single source of truth on integration. Do not restore legacy instructions, schedules or generators when incorporating older branches. The approved scope covers tested Linux software. Physical reference data, engineering signoff, AR and VR trials require their own evidence.
 
 ## Owner decisions
 

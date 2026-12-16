@@ -22,7 +22,7 @@ class PlanTests(unittest.TestCase):
         jobs, data = plan.load()
         self.assertEqual(plan.render(jobs, data), (plan.PLAN / "README.md").read_text(encoding="utf-8"))
         self.assertEqual(plan.available(self.jobs, self.record), [f"1.{i:03d}" for i in range(1, 25)])
-        self.assertEqual(len(self.jobs), 160)
+        self.assertEqual(len(self.jobs), 169)
         self.assertEqual(max(j.group for j in self.jobs.values()), 67)
         for key, job in jobs.items():
             self.assertIn(key, job.text.splitlines()[0])
@@ -97,7 +97,7 @@ class PlanTests(unittest.TestCase):
                     self.assertEqual(plan.available(self.jobs, state), [last])
                     self.assertNotIn("2", state["closed"])
                 plan.record_decision(self.jobs, state, self.acceptance(last, b, merged))
-                self.assertEqual(plan.available(self.jobs, state), ["3.001"])
+                self.assertEqual(plan.available(self.jobs, state), ["3.001", "3.002", "3.003"])
                 self.assertIn(merged, plan.prompt("3.001", self.jobs, state))
                 self.assertEqual(state["closed"]["2"]["final_job"], last)
                 self.assertEqual(state["closed"]["2"]["evidence"], "https://example.org/combined")
@@ -148,6 +148,26 @@ class PlanTests(unittest.TestCase):
             other["2.002"] = replace(other["2.002"], **updates)
             with self.subTest(updates=updates), self.assertRaises(ValueError):
                 plan.check_jobs(other, self.record["baseline"])
+
+    def test_reuse_instructions_fail_closed(self):
+        job = self.jobs["2.001"]
+        for before, after in (("**Skill**", ""), ("**Integration**", ""), ("**Prove**", ""),
+                              ("debug-issue/skill.md", "missing/skill.md"),
+                              ("/blob/"+plan.PRODUCT+"/codes/", "/blob/main/codes/"),
+                              ("[terms](https:", "[terms](http:")):
+            changed = job.text.replace(before, after, 1)
+            self.assertNotEqual(changed, job.text)
+            with self.subTest(before=before), self.assertRaises(ValueError):
+                plan.check_reuse(replace(job, text=changed), plan.source_index())
+
+    def test_every_job_has_specific_integration_and_proof(self):
+        cards = [j for j in self.jobs.values() if j.group > 1]
+        for label in ("Integration", "Prove"):
+            values = [re.search(rf"^\*\*{label}\*\* (.+)$", j.text, re.M)[1] for j in cards]
+            self.assertEqual(len(set(values)), len(cards))
+        prompt = plan.prompt("2.001", self.jobs, self.after_review(plan.PRODUCT))
+        for value in ("szm-feature-reconstruction", "Raycaster", plan.REFERENCES, "failing control"):
+            self.assertIn(value, prompt)
 
     def test_loss_of_origin_or_brief(self):
         for key in ("1.003", "67.001"):
