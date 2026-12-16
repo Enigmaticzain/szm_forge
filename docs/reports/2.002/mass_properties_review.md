@@ -4,7 +4,7 @@
 **Approved product baseline:** `86967f4b900bfefca1635a841a4810d6dd13e23f`
 **Reviewed candidate:** `8a43f4591851ccfb8272c0096625f5563aef1d23`
 **Candidate pin comparison:** exact match; no delta to the plan's pinned review head.
-**Current task branch:** `arena/fae2177b-szm-forge`, based at `8df67e1105ad6a3b106d992fb52c2044e8bbcd29`; only this handoff report and oracle are being added on the branch.
+**Current task branch:** `arena/fae2177b-szm-forge`, based at `8df67e1105ad6a3b106d992fb52c2044e8bbcd29`; only this review report and oracle are being added on the branch.
 **Review checkout:** detached worktree `../review-2.002-8a43f4591`.
 **Decision:** mesh-side verification on the pinned candidate passes the required F15 profile, persistence, mass and route matrices. Do not accept or close F15 yet: the exact backend could not load because this runner lacks system `libGL.so.1`, so all exact-path checks remain unavailable. No duplicate product edit is proposed.
 
@@ -23,7 +23,7 @@ Fetched `refs/pull/49/head`; verified the fetched SHA equals the specified candi
 
 ## Independent analytic oracle
 
-`handoff/2.002/analytic_oracle.py` is a dependency-free reference. It computes rectangular-prism volume, area, mass and centroidal inertia in SI; rotates the tensor as `Rz @ Ry @ Rx` and reports the COM as the translated world point. It is independent of the Forge service and CAD kernels. Command: `python3 handoff/2.002/analytic_oracle.py`.
+`docs/reports/2.002/analytic_oracle.py` is a dependency-free reference. It computes rectangular-prism volume, area, mass and centroidal inertia in SI; rotates the tensor as `Rz @ Ry @ Rx` and reports the COM as the translated world point. It is independent of the Forge service and CAD kernels. Command: `python3 docs/reports/2.002/analytic_oracle.py`.
 
 Calculated expectations (not service measurements):
 
