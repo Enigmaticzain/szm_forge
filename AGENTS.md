@@ -32,7 +32,7 @@ Follow the [repository consolidation and branch naming rules](docs/development/R
 
 ## Handoff
 
-Use `python3 scripts/agent_handoff.py --task N.XXX` to print a local template. Report the skill action, source revision, rights decision, adopted code or independent check, exact base/head SHA, changed paths, commands and exit codes, expected vs observed results, CI links, resource limits, assumptions, skipped tests, unresolved gaps and next owner. A push or green isolated test is not whole-plan completion.
+Use `python3 scripts/agent_handoff.py --task N.XXX --base APPROVED_SHA --target APPROVED_TARGET` to print a local template. Report the skill action, source revision, rights decision, adopted code or independent check, exact base/head SHA, changed paths, commands and exit codes, expected vs observed results, CI links, resource limits, assumptions, skipped tests, unresolved gaps and next owner. A push or green isolated test is not whole-plan completion.
 
 ## Reference
 
