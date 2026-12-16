@@ -1,0 +1,690 @@
+{
+  "fixture_schema": "szm-forge.handoff.1.023/1",
+  "job": "1.023",
+  "owner_role": "Joint verification engineer",
+  "independent_reviewer": "Not assigned; owner must appoint someone other than the author.",
+  "purpose": "Diagnostic fixture and expected outcomes only. Not a new product schema, joint implementation, or acceptance of 5.002.",
+  "control_sha": "3d753bb174c902f7de9cc3dc02c317d8dab2e944",
+  "product_sha": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+  "product_tree": "a47ff477d175814a097c3e418a10571e999038ce",
+  "review": {
+    "pull_request": 48,
+    "url": "https://github.com/Enigmaticzain/szm_forge/pull/48",
+    "observed_head_sha": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+    "changed_paths_from_pin": [],
+    "observed_at_utc": "2026-12-16T06:33:40Z"
+  },
+  "accepted_inputs": [
+    {
+      "id": "005",
+      "use": "Stable definition/occurrence IDs, unit-bearing placement, non-mutating missing-instance refusal.",
+      "evidence": "agent_plans/record.json#/baseline/005"
+    },
+    {
+      "id": "008",
+      "use": "Legacy body-joint referential integrity on import, save and reopen.",
+      "evidence": "agent_plans/record.json#/baseline/008",
+      "decision_url": "https://github.com/Enigmaticzain/szm_forge/pull/48#issuecomment-7684420178"
+    },
+    {
+      "id": "017",
+      "use": "Nominal M8 thread pair compatibility and explicit unsupported/undetermined results.",
+      "evidence": "agent_plans/record.json#/baseline/017",
+      "evidence_snapshot_sha": "6cc26c449ba58fa3313b8d367e790d21e7272c4b",
+      "evidence_path": "agent_plans/75-day-plan/evidence/009-013-independent-review-2026-12-14.md",
+      "decision_url": "https://github.com/Enigmaticzain/szm_forge/pull/48#issuecomment-7684479913"
+    }
+  ],
+  "units_and_scope": {
+    "body_parts": "m; sizes and positions are descriptor values, not measured CAD geometry",
+    "part_contract": "m; frame world, right-handed; plate local axes coincide with world axes",
+    "thread_spec_lengths": "mm; response port quantities are SI m, rad",
+    "legacy_joint_size": "0.008 is an authored SI test value; existing Joint has no unit field, so this is not a verified UI fastener-size conversion",
+    "holes": "Two proposed 9 mm clearance-axis datums only. No hole cut, topology reference, or persistence of a hole feature is asserted.",
+    "hardware": "M8 bolt and nut are independent authoritative spec inputs to the accepted thread comparison. No bolt, washer or nut occurrence has been installed in this project. Washer placement awaits 5.002.",
+    "no_claims": [
+      "physical fit",
+      "minimum engagement",
+      "load capacity",
+      "collision-free assembly",
+      "CAD placement tolerance",
+      "mate solve",
+      "undo",
+      "graphical desktop workflow"
+    ]
+  },
+  "arithmetic_tolerances": {
+    "length_abs_m": 1e-09,
+    "angle_abs_deg": 1e-06,
+    "unit_vector_abs": 1e-12,
+    "thread_quantity_abs_m": 1e-12,
+    "rationale": "Tight deterministic descriptor/spec arithmetic only, not machining or CAD placement qualification."
+  },
+  "fixed_clock_ms": 1797400800000,
+  "storage_key": "szm_forge_project_v1",
+  "project_before_joint": {
+    "version": 1,
+    "savedAt": 1797400800000,
+    "project": null,
+    "members": [],
+    "bodyParts": [
+      {
+        "id": "plate-lower",
+        "name": "Lower 100 x 60 x 6 mm plate descriptor",
+        "type": "box",
+        "lengthUnit": "m",
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": -0.003
+        },
+        "size": {
+          "x": 0.1,
+          "y": 0.06,
+          "z": 0.006
+        }
+      },
+      {
+        "id": "plate-upper",
+        "name": "Upper 100 x 60 x 6 mm plate descriptor",
+        "type": "box",
+        "lengthUnit": "m",
+        "position": {
+          "x": 0,
+          "y": 0,
+          "z": 0.003
+        },
+        "size": {
+          "x": 0.1,
+          "y": 0.06,
+          "z": 0.006
+        }
+      }
+    ],
+    "bodyJoints": [],
+    "parts": [],
+    "customMaterials": [],
+    "sketch": null,
+    "partContract": {
+      "contractVersion": 1,
+      "defaultUnit": "m",
+      "worldFrame": "world",
+      "definitions": [
+        {
+          "definitionId": "def-plate-lower",
+          "name": "Lower 100 x 60 x 6 mm plate descriptor",
+          "source": {
+            "kind": "legacy-scene-object",
+            "shapeId": "plate-lower",
+            "fingerprint": "f32-9b6cb428"
+          },
+          "shapeRevision": 2,
+          "material": {
+            "materialId": null,
+            "revision": 3
+          },
+          "unit": "m",
+          "frame": "definition-local"
+        },
+        {
+          "definitionId": "def-plate-upper",
+          "name": "Upper 100 x 60 x 6 mm plate descriptor",
+          "source": {
+            "kind": "legacy-scene-object",
+            "shapeId": "plate-upper",
+            "fingerprint": "f32-9b6cb428"
+          },
+          "shapeRevision": 2,
+          "material": {
+            "materialId": null,
+            "revision": 3
+          },
+          "unit": "m",
+          "frame": "definition-local"
+        }
+      ],
+      "occurrences": [
+        {
+          "instanceId": "occ-plate-lower",
+          "definitionId": "def-plate-lower",
+          "name": "Lower 100 x 60 x 6 mm plate descriptor",
+          "revision": 3,
+          "placement": {
+            "frame": "world",
+            "unit": "m",
+            "translation": {
+              "x": 0,
+              "y": 0,
+              "z": -0.003
+            }
+          }
+        },
+        {
+          "instanceId": "occ-plate-upper",
+          "definitionId": "def-plate-upper",
+          "name": "Upper 100 x 60 x 6 mm plate descriptor",
+          "revision": 7,
+          "placement": {
+            "frame": "world",
+            "unit": "m",
+            "translation": {
+              "x": 0,
+              "y": 0,
+              "z": 0.003
+            }
+          }
+        }
+      ],
+      "results": []
+    }
+  },
+  "control_joint": {
+    "id": "joint-1.023-control",
+    "partAId": "plate-lower",
+    "partBId": "plate-upper",
+    "type": "bolt",
+    "position": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+    },
+    "size": 0.008
+  },
+  "snapshot_recipes": {
+    "unmated": "project_before_joint passed to persistProject at fixed_clock_ms",
+    "known_good_joint": "deep copy of project_before_joint with bodyJoints set to [control_joint], passed to persistProject at fixed_clock_ms"
+  },
+  "identity_mapping": [
+    {
+      "legacy_body_id": "plate-lower",
+      "canonical_instance_id": "occ-plate-lower",
+      "definition_id": "def-plate-lower"
+    },
+    {
+      "legacy_body_id": "plate-upper",
+      "canonical_instance_id": "occ-plate-upper",
+      "definition_id": "def-plate-upper"
+    }
+  ],
+  "authored_datums": {
+    "frame": "world",
+    "unit": "m",
+    "status": "fixture expectations only; not persisted product ports",
+    "lower": {
+      "body_id": "plate-lower",
+      "instance_id": "occ-plate-lower",
+      "seat_origin": [
+        0,
+        0,
+        0
+      ],
+      "seat_outward_normal": [
+        0,
+        0,
+        1
+      ],
+      "clearance_axis_origin": [
+        0,
+        0,
+        0
+      ],
+      "clearance_axis_direction": [
+        0,
+        0,
+        1
+      ],
+      "proposed_clearance_diameter_m": 0.009
+    },
+    "upper": {
+      "body_id": "plate-upper",
+      "instance_id": "occ-plate-upper",
+      "seat_origin": [
+        0,
+        0,
+        0
+      ],
+      "seat_outward_normal": [
+        0,
+        0,
+        -1
+      ],
+      "clearance_axis_origin": [
+        0,
+        0,
+        0
+      ],
+      "clearance_axis_direction": [
+        0,
+        0,
+        1
+      ],
+      "proposed_clearance_diameter_m": 0.009
+    },
+    "direction_rule": "Selected seating normals must oppose. No silent auto-flip or instance swap; changing a preview must not change authored geometry."
+  },
+  "thread_pairs": {
+    "matching": {
+      "request": {
+        "a": {
+          "kind": "fastener",
+          "part": "hex_bolt",
+          "size": "M8",
+          "length": 25,
+          "thread": "full",
+          "left_hand": false,
+          "starts": 1,
+          "display": "helical",
+          "tolerance_class": "6g"
+        },
+        "b": {
+          "kind": "fastener",
+          "part": "hex_nut",
+          "size": "M8",
+          "left_hand": false,
+          "starts": 1,
+          "display": "helical",
+          "tolerance_class": "6H"
+        }
+      },
+      "expected": {
+        "http_status": 200,
+        "verdict": "compatible",
+        "nominalMatch": true,
+        "verifiedFit": false,
+        "fitClass": "undetermined",
+        "issue_codes": [],
+        "maxNominalOverlapM": 0.0065
+      }
+    },
+    "wrong_hand_nut": {
+      "request": {
+        "a": {
+          "kind": "fastener",
+          "part": "hex_bolt",
+          "size": "M8",
+          "length": 25,
+          "thread": "full",
+          "left_hand": false,
+          "starts": 1,
+          "display": "helical",
+          "tolerance_class": "6g"
+        },
+        "b": {
+          "kind": "fastener",
+          "part": "hex_nut",
+          "size": "M8",
+          "left_hand": true,
+          "starts": 1,
+          "display": "helical",
+          "tolerance_class": "6H"
+        }
+      },
+      "expected": {
+        "http_status": 200,
+        "verdict": "incompatible",
+        "nominalMatch": false,
+        "verifiedFit": false,
+        "fitClass": "undetermined",
+        "issue_codes": [
+          "E_THREAD_HAND_MISMATCH"
+        ],
+        "maxNominalOverlapM": null
+      }
+    },
+    "undeclared_nut_class": {
+      "request": {
+        "a": {
+          "kind": "fastener",
+          "part": "hex_bolt",
+          "size": "M8",
+          "length": 25,
+          "thread": "full",
+          "left_hand": false,
+          "starts": 1,
+          "display": "helical",
+          "tolerance_class": "6g"
+        },
+        "b": {
+          "kind": "fastener",
+          "part": "hex_nut",
+          "size": "M8",
+          "left_hand": false,
+          "starts": 1,
+          "display": "helical",
+          "tolerance_class": null
+        }
+      },
+      "expected": {
+        "http_status": 200,
+        "verdict": "undetermined",
+        "nominalMatch": true,
+        "verifiedFit": false,
+        "fitClass": "undetermined",
+        "issue_codes": [
+          "E_THREAD_CLASS_UNVERIFIED"
+        ],
+        "maxNominalOverlapM": 0.0065
+      }
+    },
+    "wrong_pitch_nut": {
+      "request": {
+        "a": {
+          "kind": "fastener",
+          "part": "hex_bolt",
+          "size": "M8",
+          "length": 25,
+          "thread": "full",
+          "left_hand": false,
+          "starts": 1,
+          "display": "helical",
+          "tolerance_class": "6g"
+        },
+        "b": {
+          "kind": "fastener",
+          "part": "hex_nut",
+          "size": "M8x1",
+          "left_hand": false,
+          "starts": 1,
+          "display": "helical",
+          "tolerance_class": "6H"
+        }
+      },
+      "expected": {
+        "http_status": 200,
+        "verdict": "incompatible",
+        "nominalMatch": false,
+        "verifiedFit": false,
+        "fitClass": "undetermined",
+        "issue_codes": [
+          "E_THREAD_PITCH_MISMATCH"
+        ],
+        "maxNominalOverlapM": null
+      }
+    }
+  },
+  "thread_anchors": {
+    "bolt_major_diameter_m": 0.008,
+    "bolt_pitch_m": 0.00125,
+    "bolt_lead_m": 0.00125,
+    "bolt_threaded_length_m": 0.025,
+    "nut_threaded_length_m": 0.0065,
+    "starts": 1,
+    "flank_angle_deg": 60,
+    "bolt_hand": "right",
+    "matching_nut_hand": "right",
+    "wrong_nut_hand": "left",
+    "verifiedFit": false
+  },
+  "preservation_requirements": {
+    "refused_operation": "Recovery string must be byte-identical to the named seeded snapshot; input JSON must be unchanged. No partial joint, ID replacement, placement edit, revision bump, geometry/material edit, or result-cache change.",
+    "exact_values": "All of project_before_joint (definitions at shape revision 2 and material revision 3; occurrences at revisions 3 and 7; translations -0.003 m and +0.003 m; both thicknesses 0.006 m; null material IDs; empty results) plus the named snapshot recipe bodyJoints.",
+    "successful_round_trip": "Retain all descriptor numbers, IDs, unit tags, canonical definitions, occurrence revisions, joint ID/endpoints/position/size/type. savedAt is fixed only for the probe; real successful saves may update it.",
+    "not_proven": "Unchanged storage after a read-only thread query or an unexecuted mate proposal is not proof of an atomic failed assembly transaction."
+  },
+  "cases": [
+    {
+      "id": "aligned_6mm_plates",
+      "expected_joint_outcome": "pass eligibility only, conditional on future supported hole/port placement and mate command",
+      "thread_pair": "matching",
+      "snapshot": "known_good_joint",
+      "expected_arithmetic": {
+        "plate_thicknesses_mm": [
+          6,
+          6
+        ],
+        "stack_thickness_mm": 12,
+        "seat_gap_mm": 0,
+        "axis_offset_mm": 0,
+        "axis_angle_deg": 0,
+        "seat_normal_dot": -1,
+        "seat_normal_angle_deg": 180
+      },
+      "expected_persistence": "persist, encode/decode, restore and reopen preserve the control_joint and the exact authored state",
+      "current_joint_check": "unavailable; persistence does not assemble hardware"
+    },
+    {
+      "id": "wrong_hand_nut",
+      "expected_joint_outcome": "refuse before commit; do not replace the RH nut automatically",
+      "thread_pair": "wrong_hand_nut",
+      "snapshot": "unmated",
+      "expected_diagnostic": "E_THREAD_HAND_MISMATCH, hand right versus left",
+      "current_joint_check": "thread refusal is measured; pre-commit assembly enforcement is unavailable"
+    },
+    {
+      "id": "inverted_mate_direction",
+      "expected_joint_outcome": "refuse before commit; require explicit corrected preview",
+      "thread_pair": "matching",
+      "snapshot": "unmated",
+      "upper_proposed_seat_normal_world": [
+        0,
+        0,
+        1
+      ],
+      "expected_arithmetic": {
+        "seat_normal_dot": 1,
+        "seat_normal_angle_deg": 0,
+        "error_from_opposed_deg": 180
+      },
+      "expected_diagnostic": "Name the candidate and inconsistent selected seating direction; no product error code is invented.",
+      "current_joint_check": "unavailable; ThreadCompatibilityRequest takes specs only and Joint has no mate-direction field"
+    },
+    {
+      "id": "missing_occurrence_id",
+      "expected_joint_outcome": "refuse before commit",
+      "snapshot": "unmated",
+      "instance_id": "occ-plate-missing",
+      "proposed_placement": {
+        "frame": "world",
+        "unit": "m",
+        "translation": {
+          "x": 0,
+          "y": 0,
+          "z": 0.003
+        }
+      },
+      "expected_diagnostic": "Unknown part occurrence \"occ-plate-missing\".",
+      "also_reject_body_id_as_instance_id": "plate-upper",
+      "current_joint_check": "accepted occurrence-placement helper exercised only; this is not a mate transaction"
+    },
+    {
+      "id": "missing_legacy_endpoint",
+      "defect": "F03",
+      "expected_joint_outcome": "refuse on decode/import, normal save and export",
+      "snapshot": "known_good_joint",
+      "missing_body_id": "plate-missing",
+      "variants": [
+        {
+          "joint_id": "joint-1.023-missing-A",
+          "field": "partAId"
+        },
+        {
+          "joint_id": "joint-1.023-missing-B",
+          "field": "partBId"
+        }
+      ],
+      "expected_diagnostic_template": "Joint \"{joint_id}\" references missing part \"plate-missing\" at {field}.",
+      "current_joint_check": "accepted legacy persistence guard exercised; no canonical/body-ID alias is assumed"
+    },
+    {
+      "id": "original_F03",
+      "defect": "F03",
+      "expected_joint_outcome": "refuse; retain known-good recovery bytes",
+      "snapshot": "known_good_joint",
+      "raw_project": {
+        "version": 1,
+        "savedAt": 123,
+        "project": null,
+        "members": [],
+        "bodyParts": [],
+        "bodyJoints": [
+          {
+            "id": "j",
+            "partAId": "A",
+            "partBId": "B",
+            "type": "bolt",
+            "size": 10,
+            "position": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            }
+          }
+        ],
+        "parts": [],
+        "customMaterials": []
+      },
+      "expected_diagnostic": "Joint \"j\" references missing part \"A\" at partAId.",
+      "size_note": "The historic raw size 10 is retained without assigning it a physical unit."
+    },
+    {
+      "id": "undeclared_nut_class",
+      "expected_joint_outcome": "no acceptance; require a supported declared class",
+      "thread_pair": "undeclared_nut_class",
+      "snapshot": "unmated",
+      "expected_diagnostic": "E_THREAD_CLASS_UNVERIFIED; nominalMatch alone is insufficient"
+    },
+    {
+      "id": "wrong_pitch_nut",
+      "expected_joint_outcome": "refuse before commit",
+      "thread_pair": "wrong_pitch_nut",
+      "snapshot": "unmated",
+      "expected_diagnostic": "E_THREAD_PITCH_MISMATCH, 1.25 mm versus 1.0 mm"
+    }
+  ],
+  "reference_observations": {
+    "product_sha": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+    "status": "Scoped fixture checks only; not an assembly acceptance result.",
+    "storage_snapshots": {
+      "unmated": {
+        "bytes": 1568,
+        "sha256": "2ea93395d4397955cf00a733a539230eac122c3fd0757655527c5755e86ec11c"
+      },
+      "known_good_joint": {
+        "bytes": 1702,
+        "sha256": "9fa72b563d5b037c4505ef00e068fe63b983f352eb8cb07b7ad2bcce5f708578"
+      }
+    },
+    "arithmetic": {
+      "aligned": {
+        "plate_thicknesses_mm": [
+          6,
+          6
+        ],
+        "stack_thickness_mm": 12,
+        "seat_gap_mm": 0,
+        "axis_offset_mm": 0,
+        "axis_angle_deg": 0,
+        "seat_normal_dot": -1,
+        "seat_normal_angle_deg": 180
+      },
+      "inverted": {
+        "seat_normal_dot": 1,
+        "seat_normal_angle_deg": 0,
+        "error_from_opposed_deg": 180
+      }
+    },
+    "thread_pairs": {
+      "matching": {
+        "http_status": 200,
+        "verdict": "compatible",
+        "issue_codes": [],
+        "parts": [
+          {
+            "partId": "CAD-hex_bolt-746915da77cf700f9d00d853",
+            "revision": "forge-cad-thread-data-v1:4409289669143d4aa0f21edc"
+          },
+          {
+            "partId": "CAD-hex_nut-44c715fad11e1a110e70625c",
+            "revision": "forge-cad-thread-data-v1:0a47920b474a14d3dc902680"
+          }
+        ]
+      },
+      "wrong_hand_nut": {
+        "http_status": 200,
+        "verdict": "incompatible",
+        "issue_codes": [
+          "E_THREAD_HAND_MISMATCH"
+        ],
+        "parts": [
+          {
+            "partId": "CAD-hex_bolt-746915da77cf700f9d00d853",
+            "revision": "forge-cad-thread-data-v1:4409289669143d4aa0f21edc"
+          },
+          {
+            "partId": "CAD-hex_nut-44c715fad11e1a110e70625c",
+            "revision": "forge-cad-thread-data-v1:932936afbb04f09abc2230af"
+          }
+        ]
+      },
+      "undeclared_nut_class": {
+        "http_status": 200,
+        "verdict": "undetermined",
+        "issue_codes": [
+          "E_THREAD_CLASS_UNVERIFIED"
+        ],
+        "parts": [
+          {
+            "partId": "CAD-hex_bolt-746915da77cf700f9d00d853",
+            "revision": "forge-cad-thread-data-v1:4409289669143d4aa0f21edc"
+          },
+          {
+            "partId": "CAD-hex_nut-44c715fad11e1a110e70625c",
+            "revision": "forge-cad-thread-data-v1:f61a97ecec2184c7df8d6924"
+          }
+        ]
+      },
+      "wrong_pitch_nut": {
+        "http_status": 200,
+        "verdict": "incompatible",
+        "issue_codes": [
+          "E_THREAD_PITCH_MISMATCH"
+        ],
+        "parts": [
+          {
+            "partId": "CAD-hex_bolt-746915da77cf700f9d00d853",
+            "revision": "forge-cad-thread-data-v1:4409289669143d4aa0f21edc"
+          },
+          {
+            "partId": "CAD-hex_nut-2544e036b9815827548cb4bb",
+            "revision": "forge-cad-thread-data-v1:d02d8f036a5d8b7399745ac3"
+          }
+        ]
+      }
+    },
+    "F03": {
+      "candidate_count": 3,
+      "refused_paths_per_candidate": [
+        "decodeProjectFile",
+        "restoreProjectFile",
+        "encodeProjectFile",
+        "persistProject"
+      ],
+      "prior_valid_recovery_bytes_preserved": true,
+      "invalid_autosave_warned_without_rewrite": true,
+      "valid_joint_reopened_in_fresh_jsdom_storage": true
+    },
+    "missing_occurrence": "Unknown part occurrence \"occ-plate-missing\".",
+    "inverted_direction_product_enforcement": "NOT RUN: no accepted direction/mate command supplied by these prerequisites.",
+    "environment": {
+      "python": "3.11.2",
+      "node": "22.22.3",
+      "npm": "10.9.8",
+      "esbuild": "0.27.7",
+      "vitest": "4.1.10",
+      "jsdom": "30.0.0",
+      "three": "0.185.1",
+      "kernel": "manifold",
+      "packages": {
+        "fastapi": "0.165.2",
+        "starlette": "1.10.0",
+        "pydantic": "2.14.4",
+        "httpx2": "2.18.1",
+        "numpy": "2.4.6",
+        "trimesh": "5.2.2",
+        "manifold3d": "3.5.5",
+        "shapely": "2.2.0",
+        "mapbox-earcut": "2.1.0"
+      }
+    }
+  }
+}
