@@ -1,5 +1,6 @@
 #include "Sketch2D.hpp"
 #include "ConstraintSolver2D.hpp"
+#include <algorithm>
 #include <cmath>
 #include <nlohmann/json.hpp>
 
@@ -78,10 +79,13 @@ SketchProfile Sketch2D::GenerateProfile() const {
     profile.PlaneOrigin = m_PlaneOrigin;
 
     struct Pt2 { double x, y; };
+    // Sketch coordinates at the API boundary are normalized to metres. Keep
+    // snapping substantially below a tenth of a millimetre so near-miss edges
+    // cannot be silently joined into a closed profile.
     auto near2 = [](const Pt2& a, const Pt2& b) {
         double dx = a.x - b.x;
         double dy = a.y - b.y;
-        return (dx * dx + dy * dy) <= 1e-8;
+        return (dx * dx + dy * dy) <= 1e-16;
     };
 
     std::vector<std::vector<Pt2>> chains;
@@ -94,7 +98,10 @@ SketchProfile Sketch2D::GenerateProfile() const {
             double dx = ent->P2[0] - cx;
             double dy = ent->P2[1] - cy;
             double r = std::sqrt(dx * dx + dy * dy);
-            if (r <= 1e-9) continue;
+            if (r <= 1e-12) {
+                profile.HasOpenChains = true;
+                continue;
+            }
 
             std::vector<Vector3> loop;
             const int steps = 36;
@@ -112,7 +119,10 @@ SketchProfile Sketch2D::GenerateProfile() const {
             double dx = ent->P2[0] - cx;
             double dy = ent->P2[1] - cy;
             double r = std::sqrt(dx * dx + dy * dy);
-            if (r <= 1e-9) continue;
+            if (r <= 1e-12) {
+                profile.HasOpenChains = true;
+                continue;
+            }
             double a0 = std::atan2(dy, dx);
             double a1 = std::atan2(ent->P3[1] - cy, ent->P3[0] - cx);
             while (a1 <= a0) a1 += 2.0 * 3.14159265359;
@@ -124,13 +134,52 @@ SketchProfile Sketch2D::GenerateProfile() const {
                 arcPts.push_back({cx + r * std::cos(t), cy + r * std::sin(t)});
             }
             chains.push_back(std::move(arcPts));
+        } else {
+            // Isolated points do not form a solid boundary and must not be
+            // silently ignored alongside an otherwise valid contour.
+            profile.HasUnsupportedEntities = true;
         }
     }
+
+    auto isSimpleLoop = [](const std::vector<Pt2>& loop) {
+        auto orient = [](const Pt2& a, const Pt2& b, const Pt2& c) {
+            return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+        };
+        auto onSegment = [](const Pt2& a, const Pt2& b, const Pt2& p) {
+            constexpr double eps = 1e-12;
+            return std::min(a.x, b.x) - eps <= p.x && p.x <= std::max(a.x, b.x) + eps &&
+                   std::min(a.y, b.y) - eps <= p.y && p.y <= std::max(a.y, b.y) + eps;
+        };
+        auto intersects = [&orient, &onSegment](const Pt2& a, const Pt2& b, const Pt2& c, const Pt2& d) {
+            constexpr double eps = 1e-12;
+            const double abC = orient(a, b, c), abD = orient(a, b, d);
+            const double cdA = orient(c, d, a), cdB = orient(c, d, b);
+            if (((abC > eps && abD < -eps) || (abC < -eps && abD > eps)) &&
+                ((cdA > eps && cdB < -eps) || (cdA < -eps && cdB > eps))) return true;
+            return (std::abs(abC) <= eps && onSegment(a, b, c)) ||
+                   (std::abs(abD) <= eps && onSegment(a, b, d)) ||
+                   (std::abs(cdA) <= eps && onSegment(c, d, a)) ||
+                   (std::abs(cdB) <= eps && onSegment(c, d, b));
+        };
+        for (size_t i = 0; i < loop.size(); ++i) {
+            const auto& a = loop[i];
+            const auto& b = loop[(i + 1) % loop.size()];
+            for (size_t j = i + 1; j < loop.size(); ++j) {
+                if (j == i + 1 || (i == 0 && j == loop.size() - 1)) continue;
+                if (intersects(a, b, loop[j], loop[(j + 1) % loop.size()])) return false;
+            }
+        }
+        return true;
+    };
 
     // Stitch line/arc chains by matching endpoints into separate loops.
     std::vector<bool> used(chains.size(), false);
     for (size_t i = 0; i < chains.size(); ++i) {
-        if (used[i] || chains[i].size() < 2) continue;
+        if (used[i]) continue;
+        if (chains[i].size() < 2) {
+            profile.HasOpenChains = true;
+            continue;
+        }
         used[i] = true;
         std::vector<Pt2> current = chains[i];
 
@@ -157,17 +206,25 @@ SketchProfile Sketch2D::GenerateProfile() const {
             }
         }
 
-        if (current.size() >= 3 && near2(current.front(), current.back())) {
-            current.pop_back();
+        const bool closed = near2(current.front(), current.back());
+        // Before removing the repeated closure point a valid ring has at least
+        // four samples (three distinct edges). Keep open or degenerate chains
+        // visible to IsValid instead of implicitly closing them at extrusion.
+        if (!closed || current.size() < 4) {
+            profile.HasOpenChains = true;
+            continue;
         }
-        if (current.size() >= 3) {
-            std::vector<Vector3> loop;
-            loop.reserve(current.size());
-            for (const auto& pt : current) {
-                loop.push_back(LocalToWorld(pt.x, pt.y));
-            }
-            profile.Loops.push_back(std::move(loop));
+        current.pop_back();
+        if (!isSimpleLoop(current)) {
+            profile.HasUnsupportedEntities = true;
+            continue;
         }
+        std::vector<Vector3> loop;
+        loop.reserve(current.size());
+        for (const auto& pt : current) {
+            loop.push_back(LocalToWorld(pt.x, pt.y));
+        }
+        profile.Loops.push_back(std::move(loop));
     }
 
     return profile;

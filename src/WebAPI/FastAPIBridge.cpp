@@ -1643,13 +1643,114 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
             });
 
             g_Server->Post("/api/sketch/extrude", [&postJson](const httplib::Request& req, httplib::Response& res) {
-                postJson(req, res, [](const nlohmann::json& body) {
-                    auto sketch = SZM::Geometry::Sketch2D::FromJSON(
-                        body.value("sketch", nlohmann::json::object()));
-                    sketch.Solve();
+                postJson(req, res, [&res](const nlohmann::json& body) {
+                    auto fail = [&res](const char* code, const char* message) {
+                        res.status = 422;
+                        return nlohmann::json{{"ok", false}, {"detail", {{"code", code}, {"message", message}}}};
+                    };
+                    if (!body.is_object() || !body.contains("sketch") || !body["sketch"].is_object()) {
+                        return fail("invalid_sketch", "sketch must be an object");
+                    }
+                    if (body.contains("distance") && !body["distance"].is_number()) {
+                        return fail("invalid_depth", "distance must be a number in metres");
+                    }
+                    const double distance = body.value("distance", 0.01);
+                    if (!std::isfinite(distance) || distance <= 0.0) {
+                        return fail("invalid_depth", "distance must be finite and greater than zero");
+                    }
+
+                    auto sketchJson = body["sketch"];
+                    if (sketchJson.contains("units") && !sketchJson["units"].is_string()) {
+                        return fail("unsupported_sketch_unit", "sketch units must be mm or m");
+                    }
+                    if (sketchJson.contains("plane") && !sketchJson["plane"].is_object()) {
+                        return fail("invalid_sketch", "plane must be an object");
+                    }
+                    const std::string units = sketchJson.value("units", "mm");
+                    if (units != "mm" && units != "m") {
+                        return fail("unsupported_sketch_unit", "sketch units must be mm or m");
+                    }
+                    const double scale = units == "mm" ? 0.001 : 1.0;
+                    auto scaleCoordinates = [scale](nlohmann::json& values, size_t expected) {
+                        if (!values.is_array() || values.size() != expected) return false;
+                        for (auto& value : values) {
+                            if (!value.is_number()) return false;
+                            const double number = value.get<double>();
+                            if (!std::isfinite(number)) return false;
+                            value = number * scale;
+                        }
+                        return true;
+                    };
+                    if (sketchJson.contains("plane") && sketchJson["plane"].is_object()) {
+                        if (sketchJson["plane"].contains("origin") &&
+                            !scaleCoordinates(sketchJson["plane"]["origin"], 3)) {
+                            return fail("invalid_sketch_coordinate", "plane origin must contain three finite numbers");
+                        }
+                        if (sketchJson["plane"].contains("normal")) {
+                            auto normal = sketchJson["plane"]["normal"];
+                            if (!normal.is_array() || normal.size() != 3 ||
+                                !std::all_of(normal.begin(), normal.end(), [](const auto& value) {
+                                    return value.is_number() && std::isfinite(value.get<double>());
+                                })) {
+                                return fail("invalid_sketch_coordinate", "plane normal must contain three finite numbers");
+                            }
+                        }
+                    }
+                    if (!sketchJson.contains("entities") || !sketchJson["entities"].is_array()) {
+                        return fail("invalid_sketch", "entities must be an array");
+                    }
+                    for (const char* collection : {"constraints", "dimensions"}) {
+                        if (sketchJson.contains(collection) && !sketchJson[collection].is_array()) {
+                            return fail("invalid_sketch", "constraints and dimensions must be arrays");
+                        }
+                        if (sketchJson.contains(collection) &&
+                            !std::all_of(sketchJson[collection].begin(), sketchJson[collection].end(),
+                                [](const auto& item) { return item.is_object(); })) {
+                            return fail("invalid_sketch", "constraint and dimension entries must be objects");
+                        }
+                    }
+                    for (auto& entity : sketchJson["entities"]) {
+                        if (!entity.is_object() || !entity.contains("type") || !entity["type"].is_string()) {
+                            return fail("invalid_sketch_entity", "each entity must have a type");
+                        }
+                        const auto type = entity["type"].get<std::string>();
+                        if (type != "point" && type != "line" && type != "circle" && type != "arc") {
+                            return fail("invalid_sketch_entity", "unsupported sketch entity type");
+                        }
+                        if (entity.contains("construction") && !entity["construction"].is_boolean()) {
+                            return fail("invalid_sketch_entity", "construction must be a boolean");
+                        }
+                        if (!entity.contains("p1") || !scaleCoordinates(entity["p1"], 2)) {
+                            return fail("invalid_sketch_coordinate", "entity p1 must contain two finite numbers");
+                        }
+                        if (type == "line" || type == "circle" || type == "arc") {
+                            if (!entity.contains("p2") || !scaleCoordinates(entity["p2"], 2)) {
+                                return fail("invalid_sketch_coordinate", "entity p2 must contain two finite numbers");
+                            }
+                        }
+                        if (type == "arc" && (!entity.contains("p3") || !scaleCoordinates(entity["p3"], 2))) {
+                            return fail("invalid_sketch_coordinate", "arc p3 must contain two finite numbers");
+                        }
+                    }
+                    if (sketchJson.contains("dimensions") && sketchJson["dimensions"].is_array()) {
+                        for (auto& dimension : sketchJson["dimensions"]) {
+                            if (dimension.is_object() && dimension.contains("value") && dimension["value"].is_number()) {
+                                dimension["value"] = dimension["value"].get<double>() * scale;
+                            }
+                        }
+                    }
+                    sketchJson["units"] = "m";
+
+                    auto sketch = SZM::Geometry::Sketch2D::FromJSON(sketchJson);
+                    if (!sketch.Solve()) {
+                        return fail("unsolved_sketch", "constrained sketch could not be solved");
+                    }
                     auto profile = sketch.GenerateProfile();
+                    if (!profile.IsValid()) {
+                        return fail("invalid_profile", "profile must be one complete, connected contour");
+                    }
                     SZM::Geometry::ExtrudeParams params;
-                    params.Distance = body.value("distance", 0.01);
+                    params.Distance = distance;
                     params.Direction = SZM::Geometry::Vector3{
                         profile.PlaneNormal.x,
                         profile.PlaneNormal.y,

@@ -242,6 +242,7 @@ export function analyzePart(
 export interface SketchEntity {
   id: number;
   type: 'point' | 'line' | 'circle' | 'arc';
+  construction?: boolean;
   p1: [number, number];
   p2?: [number, number];
   p3?: [number, number];
@@ -259,58 +260,76 @@ export function createSketchExtrusion(
   if (!Number.isFinite(distanceMm) || distanceMm <= 0) return null;
 
   const shape = new THREE.Shape();
-  const circles = sketch.entities.filter(e => e.type === 'circle' && e.p2);
-  const lines = sketch.entities.filter(e => e.type === 'line' && e.p2);
+  const profileEntities = sketch.entities.filter(e => !e.construction);
+  const circles = profileEntities.filter(e => e.type === 'circle' && e.p2);
+  const lines = profileEntities.filter(e => e.type === 'line' && e.p2);
   let areaMm2: number;
 
-  if (circles.length === 1 && lines.length === 0 && sketch.entities.length === 1) {
+  if (circles.length === 1 && lines.length === 0 && profileEntities.length === 1) {
     const circle = circles[0];
+    if (![...circle.p1, ...circle.p2!].every(Number.isFinite)) return null;
     const radius = Math.hypot(circle.p2![0] - circle.p1[0], circle.p2![1] - circle.p1[1]);
     if (radius <= 0) return null;
     shape.absarc(circle.p1[0], circle.p1[1], radius, 0, Math.PI * 2, false);
     areaMm2 = Math.PI * radius * radius;
-  } else if (lines.length >= 3 && lines.length === sketch.entities.length) {
-    // Fast path: entities already in draw order.
-    const first = lines[0];
-    const points: THREE.Vector2[] = [new THREE.Vector2(...first.p1)];
-    let previous = first.p1;
-    const closeEnough = (a: [number, number], b: [number, number]) =>
-      Math.hypot(a[0] - b[0], a[1] - b[1]) <= 1e-3;
-    let ordered = true;
+  } else if (
+    lines.length >= 3 &&
+    lines.length === profileEntities.length &&
+    lines.every(line => line.p2 && [...line.p1, ...line.p2].every(Number.isFinite))
+  ) {
+    // Always validate the complete edge set. Taking loops[0] alone used to
+    // turn malformed multi-contour sketches into plausible but incomplete solids.
+    const segments = lines.map(line => ({ p1: line.p1, p2: line.p2! }));
+    if (segments.some(({ p1, p2 }) => Math.hypot(p1[0] - p2[0], p1[1] - p2[1]) <= 1e-9)) return null;
+    const assembly = assembleLoops(segments, SKETCH_SNAP_TOLERANCE_MM);
+    if (assembly.loops.length !== 1 || assembly.openChains !== 0) return null;
 
-    for (const line of lines) {
-      if (!line.p2 || !closeEnough(line.p1, previous)) { ordered = false; break; }
-      points.push(new THREE.Vector2(...line.p2));
-      previous = line.p2;
-    }
-
-    if (ordered && closeEnough(previous, first.p1)) {
-      shape.moveTo(first.p1[0], first.p1[1]);
-      for (const line of lines) shape.lineTo(line.p2![0], line.p2![1]);
-      shape.closePath();
-      areaMm2 = Math.abs(THREE.ShapeUtils.area(points));
-      if (areaMm2 <= 0) return null;
-    } else {
-      // Order-agnostic path: snap endpoints and assemble closed loops
-      // (handles DXF imports and multi-stroke sketches).
-      const assembly = assembleLoops(
-        lines.map(l => ({ p1: l.p1, p2: l.p2! })),
-        SKETCH_SNAP_TOLERANCE_MM,
-      );
-      const loop = assembly.loops[0];
-      if (!loop) return null;
-      shape.moveTo(loop[0][0], loop[0][1]);
-      for (const pt of loop.slice(1)) shape.lineTo(pt[0], pt[1]);
-      shape.closePath();
-      areaMm2 = Math.abs(THREE.ShapeUtils.area(loop.map(p => new THREE.Vector2(p[0], p[1]))));
-      if (areaMm2 <= 0) return null;
-    }
+    const loop = assembly.loops[0];
+    // One edge must be consumed for each vertex in the sole simple boundary.
+    // This catches extra segments that the loop walker leaves unclassified.
+    if (segments.length !== loop.length || loop.length < 3 || !isSimpleSketchLoop(loop)) return null;
+    shape.moveTo(loop[0][0], loop[0][1]);
+    for (const pt of loop.slice(1)) shape.lineTo(pt[0], pt[1]);
+    shape.closePath();
+    areaMm2 = Math.abs(THREE.ShapeUtils.area(loop.map(p => new THREE.Vector2(p[0], p[1]))));
+    if (!Number.isFinite(areaMm2) || areaMm2 <= 0) return null;
   } else {
     return null;
   }
 
+  const volumeM3 = areaMm2 * distanceMm / 1e9;
+  if (!Number.isFinite(volumeM3) || volumeM3 <= 0) return null;
   const geometry = new THREE.ExtrudeGeometry(shape, { depth: distanceMm, bevelEnabled: false });
-  return { geometry, volumeM3: areaMm2 * distanceMm / 1e9 };
+  return { geometry, volumeM3 };
+}
+
+function isSimpleSketchLoop(loop: [number, number][]): boolean {
+  const orientation = (a: [number, number], b: [number, number], c: [number, number]) =>
+    (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  const onSegment = (a: [number, number], b: [number, number], p: [number, number]) =>
+    Math.min(a[0], b[0]) - 1e-9 <= p[0] && p[0] <= Math.max(a[0], b[0]) + 1e-9 &&
+    Math.min(a[1], b[1]) - 1e-9 <= p[1] && p[1] <= Math.max(a[1], b[1]) + 1e-9;
+  const intersects = (a: [number, number], b: [number, number], c: [number, number], d: [number, number]) => {
+    const abC = orientation(a, b, c);
+    const abD = orientation(a, b, d);
+    const cdA = orientation(c, d, a);
+    const cdB = orientation(c, d, b);
+    if ((abC > 0) !== (abD > 0) && (cdA > 0) !== (cdB > 0)) return true;
+    return (Math.abs(abC) <= 1e-9 && onSegment(a, b, c)) ||
+      (Math.abs(abD) <= 1e-9 && onSegment(a, b, d)) ||
+      (Math.abs(cdA) <= 1e-9 && onSegment(c, d, a)) ||
+      (Math.abs(cdB) <= 1e-9 && onSegment(c, d, b));
+  };
+
+  for (let i = 0; i < loop.length; i++) {
+    const a = loop[i];
+    const b = loop[(i + 1) % loop.length];
+    for (let j = i + 1; j < loop.length; j++) {
+      if (j === i + 1 || (i === 0 && j === loop.length - 1)) continue;
+      if (intersects(a, b, loop[j], loop[(j + 1) % loop.length])) return false;
+    }
+  }
+  return true;
 }
 
 export interface SketchRevolution {

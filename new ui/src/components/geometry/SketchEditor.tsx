@@ -122,6 +122,7 @@ export const SketchEditor: React.FC = () => {
   }, []);
 
   const buildSketch = useCallback((): SketchDto => ({
+    units: 'mm',
     plane: { origin: [0, 0, 0], normal: [0, 0, 1] },
     entities,
     constraints: [],

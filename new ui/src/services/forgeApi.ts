@@ -44,7 +44,9 @@ async function handleResponse<T = any>(res: Response): Promise<T> {
       // Pydantic validation error parsing
       const msgs = Array.isArray(errorData.detail)
         ? errorData.detail.map((e: any) => `${Array.isArray(e.loc) ? e.loc.join('.') : e.loc}: ${e.msg}`).join(', ')
-        : errorData.detail;
+        : typeof errorData.detail === 'object'
+          ? `${errorData.detail.code ?? 'error'}: ${errorData.detail.message ?? JSON.stringify(errorData.detail)}`
+          : errorData.detail;
       throw new Error(`API Error (${res.status}): ${msgs}`);
     }
     throw new Error(`HTTP Error ${res.status}: ${res.statusText}`);
@@ -480,6 +482,8 @@ export interface SketchEntityDto {
 }
 
 export interface SketchDto {
+  /** Coordinate unit for points and plane origin; the editor emits millimetres. */
+  units?: 'mm' | 'm';
   plane?: { origin: [number, number, number]; normal: [number, number, number] };
   entities: SketchEntityDto[];
   constraints?: Array<Record<string, unknown>>;
@@ -510,14 +514,14 @@ export async function extrudeSketch(
   distance = 0.01,
 ): Promise<Record<string, unknown> | null> {
   if (CAN_USE_BACKEND) {
-    try {
-      const res = await fetch(`${API_BASE}/api/sketch/extrude`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sketch, distance }),
-      });
-      if (res.ok) return res.json();
-    } catch { /* fall through */ }
+    const res = await fetch(`${API_BASE}/api/sketch/extrude`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sketch, distance }),
+    });
+    // The backend is authoritative when enabled. Never hide a rejected request
+    // or connectivity failure behind a locally generated solid.
+    return handleResponse<Record<string, unknown>>(res);
   }
   return extrudeSketchOffline(sketch, distance * 1000);
 }

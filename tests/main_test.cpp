@@ -37,6 +37,7 @@
 #include "Math/ConstraintSolver.hpp"
 #include "Math/constraints/DistanceConstraint.hpp"
 #include "Geometry/SolidBody.hpp"
+#include "Geometry/Sketch/Sketch2D.hpp"
 #include "Geometry/operations/ExtrudeOp.hpp"
 #include "Geometry/operations/RevolveOp.hpp"
 #include "Input/InputManager.hpp"
@@ -213,6 +214,48 @@ void Test_LinearExtrude() {
     SZM_ASSERT(std::abs(com.y) < 1e-4, "Extruded square CoM.y must be 0");
     SZM_ASSERT(std::abs(com.z - 2.5) < 1e-3,
                "Extruded square CoM.z must be 2.5");
+}
+
+// =====================================================================
+//  T05B — Sketch extrusion rejects incomplete or ambiguous contours
+// =====================================================================
+void Test_SketchProfileValidation() {
+    SZM_TEST("T05B — Sketch profile completeness");
+    using nlohmann::json;
+    const auto rect = json{
+        {"units", "m"},
+        {"entities", json::array({
+            {{"id", 1}, {"type", "line"}, {"p1", {0.0, 0.0}}, {"p2", {0.1, 0.0}}},
+            {{"id", 2}, {"type", "line"}, {"p1", {0.1, 0.0}}, {"p2", {0.1, 0.06}}},
+            {{"id", 3}, {"type", "line"}, {"p1", {0.1, 0.06}}, {"p2", {0.0, 0.06}}},
+            {{"id", 4}, {"type", "line"}, {"p1", {0.0, 0.06}}, {"p2", {0.0, 0.0}}}
+        })}
+    };
+    auto validProfile = SZM::Geometry::Sketch2D::FromJSON(rect).GenerateProfile();
+    SZM_ASSERT(validProfile.IsValid(), "A complete rectangular contour must be accepted");
+
+    auto missingEdge = rect;
+    missingEdge["entities"].erase(missingEdge["entities"].end() - 1);
+    auto missingProfile = SZM::Geometry::Sketch2D::FromJSON(missingEdge).GenerateProfile();
+    SZM_ASSERT(!missingProfile.IsValid(), "An open three-edge contour must be refused");
+
+    auto disconnected = rect;
+    disconnected["entities"].push_back({{"id", 5}, {"type", "line"}, {"p1", {0.2, 0.0}}, {"p2", {0.21, 0.0}}});
+    auto disconnectedProfile = SZM::Geometry::Sketch2D::FromJSON(disconnected).GenerateProfile();
+    SZM_ASSERT(!disconnectedProfile.IsValid(), "An unused disconnected edge must invalidate the profile");
+
+    auto construction = rect;
+    construction["entities"].push_back({{"id", 5}, {"type", "line"}, {"construction", true}, {"p1", {0.0, 0.0}}, {"p2", {0.1, 0.06}}});
+    auto constructionProfile = SZM::Geometry::Sketch2D::FromJSON(construction).GenerateProfile();
+    SZM_ASSERT(constructionProfile.IsValid(), "Construction geometry must not count as a profile edge");
+
+    auto multipleContours = rect;
+    multipleContours["entities"].push_back({{"id", 5}, {"type", "line"}, {"p1", {0.2, 0.0}}, {"p2", {0.21, 0.0}}});
+    multipleContours["entities"].push_back({{"id", 6}, {"type", "line"}, {"p1", {0.21, 0.0}}, {"p2", {0.21, 0.01}}});
+    multipleContours["entities"].push_back({{"id", 7}, {"type", "line"}, {"p1", {0.21, 0.01}}, {"p2", {0.2, 0.01}}});
+    multipleContours["entities"].push_back({{"id", 8}, {"type", "line"}, {"p1", {0.2, 0.01}}, {"p2", {0.2, 0.0}}});
+    auto multipleProfile = SZM::Geometry::Sketch2D::FromJSON(multipleContours).GenerateProfile();
+    SZM_ASSERT(!multipleProfile.IsValid(), "Two closed contours must not be silently reduced to one solid");
 }
 
 // =====================================================================
@@ -868,6 +911,7 @@ int main() {
     Test_SceneGraphSerialize();
     Test_ConstraintSolver();
     Test_LinearExtrude();
+    Test_SketchProfileValidation();
     Test_RevolveOp();
     Test_InputManager();
 

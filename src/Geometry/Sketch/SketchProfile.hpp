@@ -19,10 +19,15 @@ namespace SZM::Geometry {
         /// The origin of the sketch plane in 3D space
         Vector3 PlaneOrigin{0, 0, 0};
 
-        /// Check if the profile has at least one valid loop
+        /// True when any non-construction profile edge was left open or degenerate.
+        bool HasOpenChains = false;
+
+        /// True when an entity cannot be consumed as part of a profile boundary.
+        bool HasUnsupportedEntities = false;
+
+        /// Current linear extrusion supports exactly one complete contour.
         [[nodiscard]] bool IsValid() const {
-            if (Loops.empty()) return false;
-            return Loops[0].size() >= 3;
+            return !HasOpenChains && !HasUnsupportedEntities && Loops.size() == 1 && Loops[0].size() >= 3;
         }
     };
 
