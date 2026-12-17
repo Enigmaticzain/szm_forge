@@ -1,0 +1,312 @@
+{
+  "version": 1,
+  "savedAt": 1797475412533,
+  "project": null,
+  "members": [],
+  "bodyParts": [
+    {
+      "id": "plate-A",
+      "name": "plate-A",
+      "type": "plate",
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "size": {
+        "x": 100,
+        "y": 6,
+        "z": 60
+      },
+      "bendAngle": 0
+    },
+    {
+      "id": "plate-B",
+      "name": "plate-B",
+      "type": "plate",
+      "position": {
+        "x": 12,
+        "y": 20,
+        "z": -8
+      },
+      "size": {
+        "x": 100,
+        "y": 6,
+        "z": 60
+      },
+      "bendAngle": 0
+    }
+  ],
+  "bodyJoints": [
+    {
+      "id": "joint:two-plate-bolt:v1:plate-A:plate-B",
+      "partAId": "plate-A",
+      "partBId": "plate-B",
+      "type": "two_plate_bolt",
+      "position": {
+        "x": 0,
+        "y": 3,
+        "z": 0
+      },
+      "size": 8,
+      "jointSchema": "szm.two-plate-bolt/v1",
+      "committed": true,
+      "placementToleranceMm": 0.05,
+      "holeDiameterMm": 9,
+      "ports": {
+        "baseFace": {
+          "id": "mating-face",
+          "occurrenceId": "occ:joint:two-plate-bolt:v1:plate-A:plate-B:base-plate",
+          "localOriginMm": {
+            "x": 0,
+            "y": 3,
+            "z": 0
+          },
+          "axis": {
+            "x": 0,
+            "y": 1,
+            "z": 0
+          },
+          "referenceMm": {
+            "x": 1,
+            "y": 0,
+            "z": 0
+          }
+        },
+        "movingFace": {
+          "id": "mating-face",
+          "occurrenceId": "occ:joint:two-plate-bolt:v1:plate-A:plate-B:moving-plate",
+          "localOriginMm": {
+            "x": 0,
+            "y": -3,
+            "z": 0
+          },
+          "axis": {
+            "x": 0,
+            "y": -1,
+            "z": 0
+          },
+          "referenceMm": {
+            "x": 1,
+            "y": 0,
+            "z": 0
+          }
+        },
+        "baseHole": {
+          "id": "hole-axis",
+          "occurrenceId": "occ:joint:two-plate-bolt:v1:plate-A:plate-B:base-plate",
+          "localOriginMm": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "axis": {
+            "x": 0,
+            "y": 1,
+            "z": 0
+          },
+          "referenceMm": {
+            "x": 1,
+            "y": 0,
+            "z": 0
+          }
+        },
+        "movingHole": {
+          "id": "hole-axis",
+          "occurrenceId": "occ:joint:two-plate-bolt:v1:plate-A:plate-B:moving-plate",
+          "localOriginMm": {
+            "x": 0,
+            "y": 0,
+            "z": 0
+          },
+          "axis": {
+            "x": 0,
+            "y": 1,
+            "z": 0
+          },
+          "referenceMm": {
+            "x": 1,
+            "y": 0,
+            "z": 0
+          }
+        }
+      },
+      "hardware": {
+        "bolt": {
+          "designation": "M8",
+          "pitchMm": 1.25,
+          "hand": "right",
+          "lengthMm": 22,
+          "diameterMm": 8
+        },
+        "washer": {
+          "designation": "M8",
+          "outerDiameterMm": 16,
+          "innerDiameterMm": 8.4,
+          "thicknessMm": 1.6
+        },
+        "nut": {
+          "designation": "M8",
+          "pitchMm": 1.25,
+          "hand": "left",
+          "acrossFlatsMm": 13,
+          "heightMm": 6.5
+        }
+      },
+      "mateDiagnosis": {
+        "faceGapBeforeMm": 14,
+        "centerOffsetBeforeMm": 14.422205101855958,
+        "faceGapAfterMm": 0,
+        "centerOffsetAfterMm": 0,
+        "faceNormalAngleAfterRad": 0,
+        "holeAxisAngleAfterRad": 0,
+        "constraintRows": 5,
+        "estimatedRank": 5,
+        "remainingDofBefore": 6,
+        "remainingDofAfter": 1,
+        "remainingDof": 1,
+        "model": "five-row revolute port mate; ideal port geometry"
+      },
+      "authoredPositionsMm": {
+        "base": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "moving": {
+          "x": 12,
+          "y": 20,
+          "z": -8
+        }
+      },
+      "committedPositionsMm": {
+        "base": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "moving": {
+          "x": 0,
+          "y": 6,
+          "z": 0
+        }
+      },
+      "occurrences": [
+        {
+          "occurrenceId": "occ:joint:two-plate-bolt:v1:plate-A:plate-B:base-plate",
+          "partId": "plate-A",
+          "role": "base-plate",
+          "pose": {
+            "positionMm": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "axis": {
+              "x": 0,
+              "y": 1,
+              "z": 0
+            }
+          },
+          "dimensionsMm": {
+            "thicknessMm": 6
+          }
+        },
+        {
+          "occurrenceId": "occ:joint:two-plate-bolt:v1:plate-A:plate-B:moving-plate",
+          "partId": "plate-B",
+          "role": "moving-plate",
+          "pose": {
+            "positionMm": {
+              "x": 0,
+              "y": 6,
+              "z": 0
+            },
+            "axis": {
+              "x": 0,
+              "y": 1,
+              "z": 0
+            }
+          },
+          "dimensionsMm": {
+            "thicknessMm": 6
+          }
+        },
+        {
+          "occurrenceId": "occ:joint:two-plate-bolt:v1:plate-A:plate-B:bolt",
+          "partId": "builtin:M8x1.25:right:hex-bolt-22",
+          "role": "bolt",
+          "pose": {
+            "positionMm": {
+              "x": 0,
+              "y": -3,
+              "z": 0
+            },
+            "axis": {
+              "x": 0,
+              "y": 1,
+              "z": 0
+            }
+          },
+          "dimensionsMm": {
+            "diameterMm": 8,
+            "lengthMm": 22,
+            "headAcrossFlatsMm": 13,
+            "headHeightMm": 5.3
+          }
+        },
+        {
+          "occurrenceId": "occ:joint:two-plate-bolt:v1:plate-A:plate-B:washer",
+          "partId": "builtin:M8:plain-washer",
+          "role": "washer",
+          "pose": {
+            "positionMm": {
+              "x": 0,
+              "y": 9.8,
+              "z": 0
+            },
+            "axis": {
+              "x": 0,
+              "y": 1,
+              "z": 0
+            }
+          },
+          "dimensionsMm": {
+            "outerDiameterMm": 16,
+            "innerDiameterMm": 8.4,
+            "thicknessMm": 1.6
+          }
+        },
+        {
+          "occurrenceId": "occ:joint:two-plate-bolt:v1:plate-A:plate-B:nut",
+          "partId": "builtin:M8x1.25:right:hex-nut",
+          "role": "nut",
+          "pose": {
+            "positionMm": {
+              "x": 0,
+              "y": 13.85,
+              "z": 0
+            },
+            "axis": {
+              "x": 0,
+              "y": 1,
+              "z": 0
+            }
+          },
+          "dimensionsMm": {
+            "acrossFlatsMm": 13,
+            "heightMm": 6.5,
+            "threadDiameterMm": 8
+          }
+        }
+      ],
+      "diagnostics": [
+        "Nominal fit only: \u00d89 mm hole vs \u00d88 mm M8 shank gives 1 mm diametral clearance; ISO limit classes are not modeled.",
+        "The M8 \u00d7 22 mm bolt leaves 1.90 mm beyond the nut; thread engagement and locking are not validated.",
+        "A single centered fastener leaves rotation about its axis free. Clamp preload, friction, strength and fatigue are not evaluated."
+      ]
+    }
+  ],
+  "parts": [],
+  "customMaterials": []
+}

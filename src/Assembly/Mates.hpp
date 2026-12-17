@@ -2,6 +2,10 @@
 
 #include "KinematicTypes.hpp"
 
+#include <cmath>
+#include <memory>
+#include <string>
+
 namespace SZM::Assembly {
 
     // ----------------------------------------------------------------
@@ -200,10 +204,12 @@ namespace SZM::Assembly {
             residual(row + 0) = d.dot(basisU);
             residual(row + 1) = d.dot(basisV);
 
-            // Axis alignment in the same orthogonal basis.
-            const Eigen::Vector3d axisMisalign = wAxisA.cross(wAxisB);
-            residual(row + 2) = axisMisalign.dot(basisU);
-            residual(row + 3) = axisMisalign.dot(basisV);
+            // Require the moving axis to be orthogonal to both transverse
+            // basis vectors. Unlike axisA x axisB, these residuals retain a
+            // non-zero derivative at the aligned pose, so rank/DOF diagnosis
+            // and Newton steps do not lose an orientation equation.
+            residual(row + 2) = wAxisB.dot(basisU);
+            residual(row + 3) = wAxisB.dot(basisV);
         }
 
         void FillJacobian(Eigen::MatrixXd& J, int row,
@@ -231,9 +237,10 @@ namespace SZM::Assembly {
                     r(0) = d.dot(basisU);
                     r(1) = d.dot(basisV);
 
-                    const Eigen::Vector3d axisMisalign = wAxisA.cross(wAxisB);
-                    r(2) = axisMisalign.dot(basisU);
-                    r(3) = axisMisalign.dot(basisV);
+                    // This equivalent alignment residual remains first-order
+                    // sensitive when the axes are already coincident.
+                    r(2) = wAxisB.dot(basisU);
+                    r(3) = wAxisB.dot(basisV);
                     return r;
                 };
 
@@ -294,5 +301,256 @@ namespace SZM::Assembly {
             }
         }
     };
+
+    // ----------------------------------------------------------------
+    // Port-driven mate command for a single clearance-hole plate joint.
+    // Lengths are expressed in metres to match RigidBodyState transforms.
+    // Face normals are directed outward: the base face follows the bolt axis,
+    // the moving face opposes it, and both hole axes follow the same direction.
+    // ----------------------------------------------------------------
+    struct MatePortFrame {
+        Eigen::Vector3d LocalOriginMeters = Eigen::Vector3d::Zero();
+        Eigen::Vector3d LocalAxis = Eigen::Vector3d::UnitZ();
+        // In-plane reference completes the reusable local frame; it is not a
+        // fifth/sixth rotational lock for the single-bolt revolute mate.
+        Eigen::Vector3d LocalReferenceAxis = Eigen::Vector3d::UnitX();
+    };
+
+    struct TwoPlateMatePorts {
+        MatePortFrame BaseSeatingFace;
+        MatePortFrame MovingSeatingFace;
+        MatePortFrame BaseClearanceHole;
+        MatePortFrame MovingClearanceHole;
+    };
+
+    /**
+     * Five independent rows for the ideal two-plate revolute mate:
+     *   0       seating-face plane distance,
+     *   1,2     anti-parallel seating normals,
+     *   3,4     radial coincidence of clearance-hole axes.
+     *
+     * The planar tilt rows are intentionally not duplicated in the hole-axis
+     * constraint. A single bolt therefore leaves one relative spin DOF and
+     * does not trigger the legacy solver's redundant-row rejection.
+     */
+    class TwoPlateBoltMate final : public IMate3D {
+    public:
+        uint32_t BodyA, BodyB;
+        Eigen::Vector3d LocalFacePointA, LocalFaceNormalA;
+        Eigen::Vector3d LocalFacePointB, LocalFaceNormalB;
+        Eigen::Vector3d LocalHolePointA, LocalHoleAxisA;
+        Eigen::Vector3d LocalHolePointB, LocalHoleAxisB;
+        const RigidBodyState* StateA;
+        const RigidBodyState* StateB;
+
+        TwoPlateBoltMate(
+            uint32_t bodyA, uint32_t bodyB,
+            Eigen::Vector3d facePointA, Eigen::Vector3d faceNormalA,
+            Eigen::Vector3d facePointB, Eigen::Vector3d faceNormalB,
+            Eigen::Vector3d holePointA, Eigen::Vector3d holeAxisA,
+            Eigen::Vector3d holePointB, Eigen::Vector3d holeAxisB,
+            const RigidBodyState* stateA = nullptr,
+            const RigidBodyState* stateB = nullptr)
+            : BodyA(bodyA), BodyB(bodyB)
+            , LocalFacePointA(std::move(facePointA)), LocalFaceNormalA(std::move(faceNormalA))
+            , LocalFacePointB(std::move(facePointB)), LocalFaceNormalB(std::move(faceNormalB))
+            , LocalHolePointA(std::move(holePointA)), LocalHoleAxisA(std::move(holeAxisA))
+            , LocalHolePointB(std::move(holePointB)), LocalHoleAxisB(std::move(holeAxisB))
+            , StateA(stateA), StateB(stateB) {}
+
+        int GetConstraintCount() const override { return 5; }
+        uint32_t GetBodyA_ID() const override { return BodyA; }
+        uint32_t GetBodyB_ID() const override { return BodyB; }
+
+        void BindStates(const RigidBodyState* stateA, const RigidBodyState* stateB) override {
+            StateA = stateA;
+            StateB = stateB;
+        }
+
+        void EvaluateResidual(Eigen::VectorXd& residual, int startRow) const override {
+            if (!StateA || !StateB) return;
+            residual.segment<5>(startRow) = Evaluate(StateA->Transform, StateB->Transform);
+        }
+
+        void FillJacobian(Eigen::MatrixXd& J, int row, int colA, int colB) const override {
+            if (!StateA || !StateB) return;
+            const Eigen::Isometry3d& transformA = StateA->Transform;
+            const Eigen::Isometry3d& transformB = StateB->Transform;
+            const Eigen::Matrix<double, 5, 1> base = Evaluate(transformA, transformB);
+
+            Eigen::Vector3d faceNormalA = transformA.rotation() * LocalFaceNormalA;
+            Eigen::Vector3d holeAxisA = transformA.rotation() * LocalHoleAxisA;
+            if (faceNormalA.norm() <= 1e-12 || holeAxisA.norm() <= 1e-12) return;
+            faceNormalA.normalize();
+            holeAxisA.normalize();
+            const Eigen::Vector3d holeU = holeAxisA.unitOrthogonal();
+            const Eigen::Vector3d holeV = holeAxisA.cross(holeU).normalized();
+
+            if (colA >= 0) {
+                for (int axis = 0; axis < 3; ++axis) {
+                    J(row, colA + axis) = -faceNormalA(axis);
+                    J(row + 3, colA + axis) = -holeU(axis);
+                    J(row + 4, colA + axis) = -holeV(axis);
+                }
+            }
+            if (colB >= 0) {
+                for (int axis = 0; axis < 3; ++axis) {
+                    J(row, colB + axis) = faceNormalA(axis);
+                    J(row + 3, colB + axis) = holeU(axis);
+                    J(row + 4, colB + axis) = holeV(axis);
+                }
+            }
+
+            // World-axis finite differences for the rotational blocks. The
+            // translational entries above are analytic and scale-stable.
+            static constexpr double kEps = 1e-6;
+            for (int axis = 0; axis < 3; ++axis) {
+                Eigen::Vector3d worldAxis = Eigen::Vector3d::Zero();
+                worldAxis(axis) = 1.0;
+                const Eigen::Matrix3d deltaRotation =
+                    Eigen::AngleAxisd(kEps, worldAxis).toRotationMatrix();
+                if (colA >= 0) {
+                    Eigen::Isometry3d perturbedA = transformA;
+                    perturbedA.linear() = deltaRotation * perturbedA.linear();
+                    const auto derivative = (Evaluate(perturbedA, transformB) - base) / kEps;
+                    for (int constraint = 0; constraint < 5; ++constraint) {
+                        J(row + constraint, colA + 3 + axis) = derivative(constraint);
+                    }
+                }
+                if (colB >= 0) {
+                    Eigen::Isometry3d perturbedB = transformB;
+                    perturbedB.linear() = deltaRotation * perturbedB.linear();
+                    const auto derivative = (Evaluate(transformA, perturbedB) - base) / kEps;
+                    for (int constraint = 0; constraint < 5; ++constraint) {
+                        J(row + constraint, colB + 3 + axis) = derivative(constraint);
+                    }
+                }
+            }
+        }
+
+    private:
+        Eigen::Matrix<double, 5, 1> Evaluate(
+            const Eigen::Isometry3d& transformA,
+            const Eigen::Isometry3d& transformB) const
+        {
+            Eigen::Matrix<double, 5, 1> residual = Eigen::Matrix<double, 5, 1>::Zero();
+            Eigen::Vector3d faceNormalA = transformA.rotation() * LocalFaceNormalA;
+            Eigen::Vector3d faceNormalB = transformB.rotation() * LocalFaceNormalB;
+            Eigen::Vector3d holeAxisA = transformA.rotation() * LocalHoleAxisA;
+            if (faceNormalA.norm() <= 1e-12 || faceNormalB.norm() <= 1e-12
+                || holeAxisA.norm() <= 1e-12) return residual;
+            faceNormalA.normalize();
+            faceNormalB.normalize();
+            holeAxisA.normalize();
+
+            const Eigen::Vector3d faceU = faceNormalA.unitOrthogonal();
+            const Eigen::Vector3d faceV = faceNormalA.cross(faceU).normalized();
+            const Eigen::Vector3d holeU = holeAxisA.unitOrthogonal();
+            const Eigen::Vector3d holeV = holeAxisA.cross(holeU).normalized();
+            const Eigen::Vector3d worldFacePointA = transformA * LocalFacePointA;
+            const Eigen::Vector3d worldFacePointB = transformB * LocalFacePointB;
+            const Eigen::Vector3d worldHolePointA = transformA * LocalHolePointA;
+            const Eigen::Vector3d worldHolePointB = transformB * LocalHolePointB;
+
+            residual(0) = (worldFacePointB - worldFacePointA).dot(faceNormalA);
+            const Eigen::Vector3d faceNormalError = faceNormalB + faceNormalA;
+            residual(1) = faceNormalError.dot(faceU);
+            residual(2) = faceNormalError.dot(faceV);
+            const Eigen::Vector3d holeOffset = worldHolePointB - worldHolePointA;
+            residual(3) = holeOffset.dot(holeU);
+            residual(4) = holeOffset.dot(holeV);
+            return residual;
+        }
+    };
+
+    struct TwoPlateMateCommand {
+        std::shared_ptr<TwoPlateBoltMate> Mate;
+        // Retain the complete occurrence-local datums, including the in-plane
+        // reference axes that are not active constraint rows for a single bolt.
+        TwoPlateMatePorts Ports;
+        int GetConstraintRowCount() const { return Mate ? Mate->GetConstraintCount() : 0; }
+        int GetIdealConstraintRank() const { return Mate ? 5 : 0; }
+        int GetIdealRemainingRelativeDOF() const { return Mate ? 1 : 6; }
+    };
+
+    /**
+     * Build the reusable five-row mate command after checking directed port
+     * frames in the current world pose. Failure leaves `out` empty and returns
+     * a recoverable diagnostic; callers should not register a partial mate.
+     */
+    inline bool CreateTwoPlateMateCommand(
+        uint32_t bodyA,
+        uint32_t bodyB,
+        const TwoPlateMatePorts& ports,
+        const RigidBodyState* stateA,
+        const RigidBodyState* stateB,
+        TwoPlateMateCommand& out,
+        std::string& diagnostic,
+        double angularToleranceRad = 1e-6)
+    {
+        out = TwoPlateMateCommand{};
+        diagnostic.clear();
+        if (bodyA == bodyB || !stateA || !stateB || stateA->ID != bodyA || stateB->ID != bodyB) {
+            diagnostic = "E_MISSING_PART_REFERENCE: the mate requires two distinct registered body states.";
+            return false;
+        }
+        constexpr double kPi = 3.14159265358979323846;
+        if (!std::isfinite(angularToleranceRad) || angularToleranceRad <= 0.0
+            || angularToleranceRad >= kPi / 2.0) {
+            diagnostic = "E_MATE_TOLERANCE: angular tolerance must be finite and between zero and pi/2.";
+            return false;
+        }
+        if (!stateA->Transform.matrix().allFinite() || !stateB->Transform.matrix().allFinite()) {
+            diagnostic = "E_NONFINITE_PORT_FRAME: body transforms must be finite.";
+            return false;
+        }
+
+        const MatePortFrame* frames[] = {
+            &ports.BaseSeatingFace, &ports.MovingSeatingFace,
+            &ports.BaseClearanceHole, &ports.MovingClearanceHole,
+        };
+        for (const MatePortFrame* frame : frames) {
+            const double axisNorm = frame->LocalAxis.norm();
+            const double referenceNorm = frame->LocalReferenceAxis.norm();
+            if (!frame->LocalOriginMeters.allFinite() || !frame->LocalAxis.allFinite()
+                || !frame->LocalReferenceAxis.allFinite() || !std::isfinite(axisNorm)
+                || !std::isfinite(referenceNorm) || axisNorm <= 1e-12 || referenceNorm <= 1e-12) {
+                diagnostic = "E_MATE_PORT_REFERENCE: each local port needs a finite origin and two non-zero frame directions.";
+                return false;
+            }
+            if (std::abs(frame->LocalAxis.dot(frame->LocalReferenceAxis))
+                > std::sin(angularToleranceRad) * axisNorm * referenceNorm) {
+                diagnostic = "E_MATE_PORT_REFERENCE: each port reference direction must be orthogonal to its axis.";
+                return false;
+            }
+        }
+
+        const Eigen::Vector3d baseFaceAxis = ports.BaseSeatingFace.LocalAxis.normalized();
+        const Eigen::Vector3d movingFaceAxis = ports.MovingSeatingFace.LocalAxis.normalized();
+        const Eigen::Vector3d baseHoleAxis = ports.BaseClearanceHole.LocalAxis.normalized();
+        const Eigen::Vector3d movingHoleAxis = ports.MovingClearanceHole.LocalAxis.normalized();
+        const Eigen::Vector3d worldBaseFace = (stateA->Transform.rotation() * baseFaceAxis).normalized();
+        const Eigen::Vector3d worldMovingFace = (stateB->Transform.rotation() * movingFaceAxis).normalized();
+        const Eigen::Vector3d worldBaseHole = (stateA->Transform.rotation() * baseHoleAxis).normalized();
+        const Eigen::Vector3d worldMovingHole = (stateB->Transform.rotation() * movingHoleAxis).normalized();
+        const double cosTolerance = std::cos(angularToleranceRad);
+        if (worldBaseFace.dot(worldMovingFace) > -cosTolerance
+            || worldBaseHole.dot(worldMovingHole) < cosTolerance
+            || worldBaseFace.dot(worldBaseHole) < cosTolerance
+            || worldMovingFace.dot(worldMovingHole) > -cosTolerance) {
+            diagnostic = "E_MATE_DIRECTION_INCONSISTENT: seating normals must oppose and both hole axes must follow the same directed bolt axis.";
+            return false;
+        }
+
+        out.Mate = std::make_shared<TwoPlateBoltMate>(
+            bodyA, bodyB,
+            ports.BaseSeatingFace.LocalOriginMeters, baseFaceAxis,
+            ports.MovingSeatingFace.LocalOriginMeters, movingFaceAxis,
+            ports.BaseClearanceHole.LocalOriginMeters, baseHoleAxis,
+            ports.MovingClearanceHole.LocalOriginMeters, movingHoleAxis,
+            stateA, stateB);
+        out.Ports = ports;
+        return true;
+    }
 
 } // namespace SZM::Assembly
