@@ -206,10 +206,38 @@ jobs:
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
           SZM_SMOKE_TMP_DIR: ${{ runner.temp }}
+          SZM_SMOKE_BENCH_OUT: ${{ runner.temp }}/szm-forge-bench
+          SZM_SMOKE_BENCH_ENFORCE: "1"
+          SZM_SMOKE_ARTIFACT_REVISION: ${{ github.sha }}
         run: bash ./scripts/smoke_desktop_linux.sh dist/SZM_Forge-x86_64.AppImage
       - name: Report skipped packaged AppImage smoke
         if: github.event_name == 'workflow_dispatch' && inputs.build_appimage && !inputs.run_tests
         run: echo "::notice::Packaged AppImage launch smoke was skipped because workflow_dispatch input run_tests=false"
+
+      - name: Benchmark regression gate control (deliberate failure required)
+        if: always() && (github.event_name != 'workflow_dispatch' || (inputs.run_tests && inputs.build_appimage))
+        env:
+          BENCH_JSON: ${{ runner.temp }}/szm-forge-bench/bench.json
+        run: |
+          if [ ! -f "$BENCH_JSON" ]; then
+            echo "::error::bench.json was not produced by the AppImage benchmark smoke"
+            exit 1
+          fi
+          if SZM_SMOKE_BENCH_MAX_COLD_MS=1 bash ./scripts/smoke_desktop_linux.sh --bench-gate "$BENCH_JSON"; then
+            echo "::error::Gate control passed under a deliberately impossible cold-start budget; the regression gate is not enforcing"
+            exit 1
+          fi
+          echo "::notice::Gate control failed as required under a deliberately impossible budget"
+          bash ./scripts/smoke_desktop_linux.sh --bench-gate "$BENCH_JSON"
+
+      - name: Upload desktop resource benchmark
+        if: always() && (github.event_name != 'workflow_dispatch' || (inputs.run_tests && inputs.build_appimage))
+        uses: actions/upload-artifact@v4
+        with:
+          name: szm-forge-resource-bench
+          path: ${{ runner.temp }}/szm-forge-bench/
+          retention-days: 30
+          if-no-files-found: ignore
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
