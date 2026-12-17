@@ -36,7 +36,7 @@ class DocumentStore:
     whenever the source spec changes.
     """
 
-    SCHEMA_VERSION = 1
+    SCHEMA_VERSION = 2
 
     def __init__(self, root: Path | str):
         self.root = Path(root).expanduser()
@@ -94,6 +94,19 @@ class DocumentStore:
                 "derived_mesh": {"state": "invalidated_by_schema_migration", "source_revision": None},
             }
             self._write(document)
+            version = 1
+        if version == 1:
+            # Domain revisions let independent derived products stay current
+            # when an unrelated input (for example density vs geometry) changes.
+            document.setdefault("input_revisions", {
+                "geometry": int(document.get("revision", 1)),
+                "material": int(document.get("revision", 1)),
+                "placement": int(document.get("revision", 1)),
+                "membership": int(document.get("revision", 1)),
+            })
+            document.setdefault("derived_results", {})
+            document["schema_version"] = 2
+            self._write(document)
         return document
 
     def create(
@@ -115,6 +128,8 @@ class DocumentStore:
             "created_at": now,
             "updated_at": now,
             "derived_mesh": {"state": "not_generated", "source_revision": None},
+            "input_revisions": {"geometry": 1, "material": 1, "placement": 1, "membership": 1},
+            "derived_results": {},
         }
         with self._lock:
             self._write(document)
@@ -166,6 +181,8 @@ class DocumentStore:
                 raise RevisionConflict(
                     f"stale document revision {expected_revision}; current revision is {document['revision']}"
                 )
+            old_spec = document["spec"]
+            old_material = (document.get("material_id"), document.get("density_kg_m3"))
             changed = False
             if name is not None:
                 cleaned = name.strip()
@@ -184,9 +201,56 @@ class DocumentStore:
             if changed:
                 document["revision"] += 1
                 document["updated_at"] = self._now()
-                document["derived_mesh"] = {
-                    "state": "invalidated_by_source_revision",
-                    "source_revision": None,
-                }
+                revisions = document.setdefault("input_revisions", {
+                    "geometry": 1, "material": 1, "placement": 1, "membership": 1,
+                })
+                if document["spec"] != old_spec:
+                    old_geometry = {k: v for k, v in old_spec.items() if k not in {"placement", "children"}}
+                    new_geometry = {k: v for k, v in document["spec"].items() if k not in {"placement", "children"}}
+                    if new_geometry != old_geometry:
+                        revisions["geometry"] += 1
+                        document["derived_mesh"] = {
+                            "state": "invalidated_by_geometry_revision", "source_revision": None,
+                        }
+                    if document["spec"].get("placement") != old_spec.get("placement"):
+                        revisions["placement"] += 1
+                    if document["spec"].get("children") != old_spec.get("children"):
+                        revisions["membership"] += 1
+                if (document.get("material_id"), document.get("density_kg_m3")) != old_material:
+                    revisions["material"] += 1
+                # Each entry is immutable: retain the captured inputs and mark
+                # validity by comparing against current domain revisions.
                 self._write(document)
             return document
+
+    def put_derived_result(
+        self, document_id: str, result_id: str, kind: str, value: Any,
+        dependencies: list[str], expected_revisions: dict[str, int],
+        solver_version: str,
+    ) -> dict[str, Any]:
+        """Atomically publish an immutable result only for its captured inputs."""
+        allowed = {"geometry", "material", "placement", "membership"}
+        if not dependencies or not set(dependencies) <= allowed:
+            raise ValueError("derived result requires known input dependencies")
+        with self._lock:
+            document = self.get(document_id)
+            current = document.get("input_revisions", {})
+            captured = {key: expected_revisions.get(key) for key in dependencies}
+            if any(captured[key] != current.get(key) for key in dependencies):
+                raise RevisionConflict("derived result inputs changed while computation was pending")
+            results = document.setdefault("derived_results", {})
+            if result_id in results:
+                raise DocumentError("derived result references are immutable")
+            results[result_id] = {
+                "id": result_id, "kind": kind, "value": value,
+                "dependencies": sorted(dependencies), "input_revisions": captured,
+                "solver_version": solver_version, "created_at": self._now(),
+            }
+            self._write(document)
+            return results[result_id]
+
+    @staticmethod
+    def derived_result_valid(document: dict[str, Any], result: dict[str, Any]) -> bool:
+        current = document.get("input_revisions", {})
+        return all(current.get(key) == revision
+                   for key, revision in result.get("input_revisions", {}).items())

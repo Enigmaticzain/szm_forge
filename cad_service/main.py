@@ -373,6 +373,20 @@ class CreateDocumentRequest(BaseModel):
         return value
 
 
+class DerivedRecomputeRequest(BaseModel):
+    kind: Literal["mass", "volume", "envelope"]
+    result_id: str = Field(min_length=1, max_length=200)
+
+
+class DerivedResultRequest(BaseModel):
+    id: str = Field(min_length=1, max_length=200)
+    kind: str = Field(min_length=1, max_length=80)
+    value: Dict[str, Any]
+    dependencies: List[Literal["geometry", "material", "placement", "membership"]]
+    input_revisions: Dict[str, int]
+    solver_version: str = Field(min_length=1, max_length=120)
+
+
 class UpdateDocumentRequest(BaseModel):
     expected_revision: int = Field(ge=1)
     name: Optional[str] = Field(default=None, min_length=1, max_length=120)
@@ -882,6 +896,85 @@ def get_document_route(document_id: str):
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except DocumentError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+@app.post("/cad/documents/{document_id}/derived/recompute", status_code=201)
+def recompute_document_result_route(document_id: str, req: DerivedRecomputeRequest):
+    try:
+        document = DOCUMENT_STORE.get(document_id)
+        revisions = dict(document.get("input_revisions", {}))
+        spec = TypeAdapter(Spec).validate_python(document["spec"])
+        if req.kind == "volume":
+            dependencies = ["geometry"]
+            if cq is not None:
+                output = _mass_from_brep(_cq_build(spec).val(), None)
+            else:
+                output = _mass_from_mesh(_build(spec), None)
+            value = {"volume_mm3": output["volume_mm3"], "units": "mm^3",
+                     "method": output["measurement_method"], "kernel": output["kernel"]}
+        elif req.kind == "mass":
+            dependencies = ["geometry", "material", "placement", "membership"]
+            if cq is not None:
+                value = _mass_from_brep(_cq_build(spec).val(), document.get("density_kg_m3"))
+            else:
+                value = _mass_from_mesh(_build(spec), document.get("density_kg_m3"))
+        else:
+            dependencies = ["geometry", "placement", "membership"]
+            mesh = _build(spec)
+            lo, hi = mesh.bounds
+            value = {"min_mm": [float(v) for v in lo], "max_mm": [float(v) for v in hi],
+                     "size_mm": [float(hi[i] - lo[i]) for i in range(3)], "units": "mm",
+                     "method": "mesh_bounds", "kernel": KERNEL}
+        result = DOCUMENT_STORE.put_derived_result(
+            document_id, req.result_id, req.kind, value, dependencies, revisions, KERNEL
+        )
+        return {**result, "valid": True}
+    except DocumentNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except RevisionConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except ValidationError as exc:
+        raise HTTPException(status_code=422, detail=f"saved document is invalid: {exc}") from exc
+    except HTTPException:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=422, detail=f"recompute failed: {exc}") from exc
+
+
+@app.get("/cad/documents/{document_id}/derived")
+def document_derived_results_route(document_id: str):
+    try:
+        document = DOCUMENT_STORE.get(document_id)
+        return {
+            "input_revisions": document.get("input_revisions", {}),
+            "results": [
+                {**result, "valid": DOCUMENT_STORE.derived_result_valid(document, result)}
+                for result in document.get("derived_results", {}).values()
+            ],
+            "recompute_required": any(
+                not DOCUMENT_STORE.derived_result_valid(document, result)
+                for result in document.get("derived_results", {}).values()
+            ),
+        }
+    except DocumentNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except DocumentError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+@app.post("/cad/documents/{document_id}/derived", status_code=201)
+def publish_derived_result_route(document_id: str, req: DerivedResultRequest):
+    try:
+        return DOCUMENT_STORE.put_derived_result(
+            document_id, req.id, req.kind, req.value, req.dependencies,
+            req.input_revisions, req.solver_version,
+        )
+    except DocumentNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except RevisionConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except (DocumentError, ValueError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.post("/cad/documents/{document_id}/mesh")
