@@ -83,6 +83,23 @@ rendering (no GPU), p95 spread66.8–116.6 ms across the two CPU classes —
 which is why no GPU acceleration is claimed and the frame budget is a
 tripwire, not a latency promise.
 
+### Budget-derived defaults (display detail / thread mode)
+
+- **Default display detail stays at the shipped default.** Idle rendering is
+  vsync-locked (16.8 ms p95) and the scene view runs p9567–117 ms on the
+  software-GL reference profile — the default detail is already the
+  interactive ceiling for that machine; raising the default detail would
+  push scene frames past the180 ms budget where users can least afford it.
+  On GPU-equipped machines the same default is strictly cheaper.
+- **A detailed thread mode is opt-in only.** The scheduler already runs
+  `hardware_concurrency − 1` workers by default (3 workers observed on the
+ 4-core reference), the app's own VmHWM is18.3 MB, and the whole session
+  tree peaks ≈2.1 GB (webview + tooling). Extra parallel detail or render
+  workers would compete for the same cores that deliver ~9–15 fps scene
+  frames — measurable cost, no measurable benefit on the reference profile.
+  Any detailed mode must declare its added workers and memory per the
+  guardrails below and remain behind explicit opt-in.
+
 ### Fixtures and workload
 
 - **Plate:** rectangle sketch0.2×0.1 m with4 line entities and4
