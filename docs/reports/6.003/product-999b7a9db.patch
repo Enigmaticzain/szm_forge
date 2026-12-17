@@ -1,0 +1,2892 @@
+diff --git a/cad_service/standard_parts.py b/cad_service/standard_parts.py
+index b709ebc21..03ec057b2 100644
+--- a/cad_service/standard_parts.py
++++ b/cad_service/standard_parts.py
+@@ -31,9 +31,11 @@ Run context: imported by cad_service.main; builders return trimesh meshes.
+ 
+ from __future__ import annotations
+ 
++import hashlib
++import json
+ import math
+ import re
+-from typing import Any, Dict, List, Literal, Optional, Tuple
++from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple
+ 
+ import numpy as np
+ import trimesh
+@@ -400,6 +402,20 @@ def _intersect(a: trimesh.Trimesh, b: trimesh.Trimesh) -> trimesh.Trimesh:
+         raise HTTPException(422, f"intersect error: {exc}") from exc
+ 
+ 
++def _helix_phase_sign(left_hand: bool) -> float:
++    """Angular sign convention shared by _helical_sweep and axial section sampling.
++
++    Both hands advance in +Z by `pitch` per full turn. Right-hand sweeps +theta
++    (CCW viewed from +Z); left-hand sweeps -theta (CW viewed from +Z).
++    """
++    return -1.0 if left_hand else 1.0
++
++
++def _helix_turn_center_z(turn_index: int, pitch: float, angle_deg: float, left_hand: bool) -> float:
++    """Axial center Z (mm) where turn `turn_index` crosses radial azimuth `angle_deg`."""
++    return (turn_index + _helix_phase_sign(left_hand) * (angle_deg / 360.0)) * pitch
++
++
+ def _helical_sweep(profile: np.ndarray, pitch: float, length: float,
+                    spt: int = 16, left_hand: bool = False) -> trimesh.Trimesh:
+     """Sweep a closed (r, z) profile along a helix of the given pitch/length."""
+@@ -413,8 +429,7 @@ def _helical_sweep(profile: np.ndarray, pitch: float, length: float,
+     # At n_steps endpoints the angular sweep spans exactly length/pitch turns,
+     # so this advances to the requested positive-Z length for either hand.
+     zc = theta / (2.0 * math.pi) * pitch
+-    if left_hand:
+-        theta = -theta  # Reverse winding while advancing toward the same positive-Z end.
++    theta = theta * _helix_phase_sign(left_hand)  # Reverse winding while advancing toward +Z.
+     verts: List[List[float]] = []
+     for i in range(n_steps + 1):
+         c, s = math.cos(theta[i]), math.sin(theta[i])
+@@ -447,6 +462,19 @@ def _helical_sweep(profile: np.ndarray, pitch: float, length: float,
+ PROFILE_ANGLE_DEG = {"iso": 60.0, "trapezoidal": 30.0, "acme": 29.0}
+ NUT_DISPLAY_CLEARANCE_MM = 0.08  # radial mesh allowance, not a fit tolerance
+ ThreadDisplay = Literal["helical", "simplified"]
++THREAD_SECTION_SCHEMA = "szm.thread-axial-section/1"
++THREAD_SECTION_ANGLES_DEG: Tuple[float, ...] = (0.0, 45.0, 90.0, 135.0, 180.0, 225.0, 270.0, 315.0)
++_CQ_WAREHOUSE_ISO_REF: Dict[str, Any] = {
++    "project": "cq_warehouse",
++    "symbol": "IsoThread",
++    "revision": "a57bb7a24762d367d66369f280a24c38a64e73dd",
++    "license": "Apache-2.0",
++    "basis": (
++        "ISO 68-1 basic external profile: H = P/(2*tan(30 deg)), "
++        "d1 = d - 2*(5/8)*H, apex_width = P/8, root_width = 3*P/4"
++    ),
++    "reference_only": True,
++}
+ 
+ 
+ def _thread_profile(kind: str, d: float, p: float) -> Tuple[np.ndarray, float, float]:
+@@ -508,6 +536,504 @@ def _axial_cylinder(radius: float, length: float, z0: float = 0.0, sections: int
+     return mesh
+ 
+ 
++def _clip_axial_polyline(
++    points: Sequence[Tuple[float, float]],
++    z_min: float,
++    z_max: float,
++    r_sign: float,
++) -> List[List[float]]:
++    """Clip an ordered (z, r) half-profile polyline to [z_min, z_max] and sign r."""
++    out: List[Tuple[float, float]] = []
++
++    def _emit(zv: float, rv: float) -> None:
++        if out and abs(zv - out[-1][0]) < 1e-12 and abs(rv - out[-1][1]) < 1e-12:
++            return
++        out.append((zv, rv))
++
++    for idx in range(len(points) - 1):
++        z0, r0 = points[idx]
++        z1, r1 = points[idx + 1]
++        if (z0 < z_min and z1 < z_min) or (z0 > z_max and z1 > z_max):
++            continue
++        t0, t1 = 0.0, 1.0
++        dz = z1 - z0
++        if abs(dz) > 1e-15:
++            if z0 < z_min:
++                t0 = max(t0, (z_min - z0) / dz)
++            elif z0 > z_max:
++                t0 = max(t0, (z_max - z0) / dz)
++            if z1 < z_min:
++                t1 = min(t1, (z_min - z0) / dz)
++            elif z1 > z_max:
++                t1 = min(t1, (z_max - z0) / dz)
++        if t1 < t0 - 1e-12:
++            continue
++        t0 = min(max(t0, 0.0), 1.0)
++        t1 = min(max(t1, 0.0), 1.0)
++        _emit(z0 + t0 * dz, r0 + t0 * (r1 - r0))
++        _emit(z0 + t1 * dz, r0 + t1 * (r1 - r0))
++
++    return [[round(zv, 6), round(r_sign * rv, 6)] for zv, rv in out]
++
++
++def _extract_complete_crests(
++    half_pts: Sequence[Sequence[float]],
++    r_max: float,
++    r_min: float,
++) -> List[Tuple[float, float, float, float, float, float]]:
++    """Return complete interior teeth (z_a, r_a, z_b, z_c, z_d, r_d) from unsigned-r samples."""
++    depth = r_max - r_min
++    if depth <= 1e-6 or len(half_pts) < 4:
++        return []
++    tol = max(1e-4, depth * 1e-4)
++    teeth: List[Tuple[float, float, float, float, float, float]] = []
++    n = len(half_pts)
++    for i in range(1, n - 2):
++        zb, rb = half_pts[i]
++        zc, rc = half_pts[i + 1]
++        if rb >= r_max - tol and rc >= r_max - tol and zc > zb + 1e-6:
++            za, ra = half_pts[i - 1]
++            zd, rd = half_pts[i + 2]
++            if ra <= r_min + tol and rd <= r_min + tol:
++                teeth.append((za, ra, zb, zc, zd, rd))
++    return teeth
++
++
++def _measure_axial_slice(
++    upper_mm: Sequence[Sequence[float]],
++    lower_mm: Sequence[Sequence[float]],
++    z_min: float,
++    z_max: float,
++) -> Dict[str, Any]:
++    """Measure pitch, diameters, flank angle, and crests directly from sampled slice vertices."""
++    if not upper_mm or not lower_mm:
++        return {
++            "major_diameter_mm": None,
++            "minor_diameter_mm": None,
++            "thread_depth_mm": None,
++            "pitch_mm": None,
++            "profile_angle_deg": None,
++            "crest_width_mm": None,
++            "root_width_mm": None,
++            "crest_count": 0,
++            "crest_z_mm": [],
++            "crest_spacings_mm": [],
++            "opposite_crest_z_mm": [],
++            "opposite_side_offset_mm": None,
++        }
++    upper_r = [pt[1] for pt in upper_mm]
++    lower_abs = [[pt[0], abs(pt[1])] for pt in lower_mm]
++    lower_r = [pt[1] for pt in lower_abs]
++    r_max = max(max(upper_r), max(lower_r))
++    r_min = min(min(upper_r), min(lower_r))
++    depth = r_max - r_min
++
++    # Smooth envelope (no helical tooth relief)
++    if depth <= 1e-6:
++        return {
++            "major_diameter_mm": round(2.0 * r_max, 6),
++            "minor_diameter_mm": None,
++            "thread_depth_mm": 0.0,
++            "pitch_mm": None,
++            "profile_angle_deg": None,
++            "crest_width_mm": None,
++            "root_width_mm": None,
++            "crest_count": 0,
++            "crest_z_mm": [],
++            "crest_spacings_mm": [],
++            "opposite_crest_z_mm": [],
++            "opposite_side_offset_mm": None,
++        }
++
++    tol = max(1e-4, depth * 1e-4)
++    upper_teeth = _extract_complete_crests(upper_mm, r_max, r_min)
++    lower_teeth = _extract_complete_crests(lower_abs, r_max, r_min)
++
++    # Fallback: include crest flats whose flanks are not clipped even if one root touches window edge
++    if not upper_teeth:
++        for i in range(1, len(upper_mm) - 2):
++            zb, rb = upper_mm[i]
++            zc, rc = upper_mm[i + 1]
++            if rb >= r_max - tol and rc >= r_max - tol and zc > zb + 1e-6:
++                za, ra = upper_mm[i - 1]
++                zd, rd = upper_mm[i + 2]
++                if ra < rb - tol and rd < rc - tol:
++                    upper_teeth.append((za, ra, zb, zc, zd, rd))
++
++    crest_z = [0.5 * (t[2] + t[3]) for t in upper_teeth]
++    opp_crest_z = [0.5 * (t[2] + t[3]) for t in lower_teeth]
++    spacings = [crest_z[i + 1] - crest_z[i] for i in range(len(crest_z) - 1)]
++    pitch_meas = sum(spacings) / len(spacings) if spacings else None
++
++    angles: List[float] = []
++    crest_widths: List[float] = []
++    root_widths: List[float] = []
++    for za, ra, zb, zc, zd, rd in upper_teeth:
++        crest_widths.append(zc - zb)
++        dr_l = r_max - ra
++        dr_r = r_max - rd
++        if dr_l > 1e-6 and dr_r > 1e-6:
++            a_l = math.degrees(math.atan2(abs(zb - za), dr_l))
++            a_r = math.degrees(math.atan2(abs(zd - zc), dr_r))
++            angles.append(a_l + a_r)
++        if ra <= r_min + tol and rd <= r_min + tol:
++            root_widths.append(zd - za)
++
++    opp_offset: Optional[float] = None
++    if crest_z and opp_crest_z:
++        c_mid = crest_z[len(crest_z) // 2]
++        nearest = min(opp_crest_z, key=lambda co: (abs(co - c_mid), co))
++        opp_offset = nearest - c_mid
++
++    has_interior_root = any(
++        z_min - 1e-6 <= pt[0] <= z_max + 1e-6 and pt[1] <= r_min + tol
++        for pt in list(upper_mm) + lower_abs
++    )
++    return {
++        "major_diameter_mm": round(2.0 * r_max, 6),
++        "minor_diameter_mm": round(2.0 * r_min, 6) if has_interior_root else None,
++        "thread_depth_mm": round(depth, 6),
++        "pitch_mm": round(pitch_meas, 6) if pitch_meas is not None else None,
++        "profile_angle_deg": round(sum(angles) / len(angles), 6) if angles else None,
++        "crest_width_mm": round(sum(crest_widths) / len(crest_widths), 6) if crest_widths else None,
++        "root_width_mm": round(sum(root_widths) / len(root_widths), 6) if root_widths else None,
++        "crest_count": len(crest_z),
++        "crest_z_mm": [round(z, 6) for z in crest_z],
++        "crest_spacings_mm": [round(s, 6) for s in spacings],
++        "opposite_crest_z_mm": [round(z, 6) for z in opp_crest_z],
++        "opposite_side_offset_mm": round(opp_offset, 6) if opp_offset is not None else None,
++    }
++
++
++def _signed_crest_shift(
++    ref_crests: Sequence[float],
++    cur_crests: Sequence[float],
++    tie_sign: float,
++) -> Optional[float]:
++    """Nearest signed axial crest shift from ref_crests to cur_crests (mm)."""
++    if not ref_crests or not cur_crests:
++        return None
++    c0 = ref_crests[len(ref_crests) // 2]
++    deltas = [c - c0 for c in cur_crests]
++    best = min(deltas, key=lambda d: (round(abs(d), 9), -d * tie_sign))
++    return round(best, 6)
++
++
++def _measure_mesh_axial_check(
++    mesh: trimesh.Trimesh,
++    pitch: float,
++    r_maj: float,
++    r_min: float,
++    z_min: float,
++    z_max: float,
++    threaded_len: float,
++    spt: int,
++    left_hand: bool,
++) -> Optional[Dict[str, Any]]:
++    """Cross-check axial section directly against trimesh.intersections.mesh_plane (no scipy)."""
++    depth = max(r_maj - r_min, 1e-4)
++
++    scan_lo = max(0.0, z_min - 0.6 * pitch)
++    scan_hi = min(threaded_len, z_max + 0.6 * pitch)
++
++    def _slice_crests(phi_deg: float) -> Optional[Tuple[float, float, List[float]]]:
++        phi = math.radians(phi_deg)
++        u = np.array([math.cos(phi), math.sin(phi), 0.0])
++        n = np.array([-math.sin(phi), math.cos(phi), 0.0])
++        segs = trimesh.intersections.mesh_plane(mesh, plane_normal=n, plane_origin=[0.0, 0.0, 0.0])
++        if segs is None or len(segs) == 0:
++            return None
++        p0 = segs[:, 0, :]
++        p1 = segs[:, 1, :]
++        r0 = p0 @ u
++        r1 = p1 @ u
++        z0 = p0[:, 2]
++        z1 = p1[:, 2]
++        in_win = (
++            (np.maximum(r0, r1) > r_min * 0.5)
++            & (np.minimum(z0, z1) >= scan_lo - 1e-4)
++            & (np.maximum(z0, z1) <= scan_hi + 1e-4)
++        )
++        if not np.any(in_win):
++            return None
++        r_vals = np.concatenate([r0[in_win], r1[in_win]])
++        r_vals_pos = r_vals[(r_vals > r_min * 0.5) & (r_vals <= r_maj + 0.1 * depth)]
++        if len(r_vals_pos) == 0:
++            return None
++        r_obs_max = float(r_vals_pos.max())
++        r_obs_min = float(r_vals_pos.min())
++        # Collect segments lying along the crest plateau to avoid splitting wide flat crests
++        thresh = r_obs_max - 0.08 * depth
++        crest_mask = in_win & (r0 >= thresh) & (r1 >= thresh) & (r0 <= r_maj + 0.1 * depth)
++        intervals: List[Tuple[float, float]] = []
++        for a, b in zip(z0[crest_mask], z1[crest_mask]):
++            lo, hi = (float(a), float(b)) if a <= b else (float(b), float(a))
++            if hi - lo >= max(1e-5, pitch * 0.01):
++                intervals.append((lo, hi))
++        if not intervals:
++            return r_obs_max, r_obs_min, []
++        intervals.sort()
++        merged: List[List[float]] = [[intervals[0][0], intervals[0][1]]]
++        for lo, hi in intervals[1:]:
++            if lo <= merged[-1][1] + pitch * 0.08:
++                merged[-1][1] = max(merged[-1][1], hi)
++            else:
++                merged.append([lo, hi])
++        # Keep only complete interior crest plateaus inside [z_min, z_max]
++        inner = [
++            (lo, hi)
++            for lo, hi in merged
++            if lo > z_min + pitch * 0.05 and hi < z_max - pitch * 0.05
++        ]
++        if not inner:
++            return r_obs_max, r_obs_min, []
++        max_w = max(hi - lo for lo, hi in inner)
++        centers = [0.5 * (lo + hi) for lo, hi in inner if (hi - lo) >= 0.4 * max_w]
++        return r_obs_max, r_obs_min, centers
++
++    s0 = _slice_crests(0.0)
++    s90 = _slice_crests(90.0)
++    if s0 is None:
++        return None
++    r_obs_max, r_obs_min, c0 = s0
++    spacings = [c0[i + 1] - c0[i] for i in range(len(c0) - 1)]
++    shift_0_90 = (
++        _signed_crest_shift(c0, s90[2], _helix_phase_sign(left_hand))
++        if s90 is not None else None
++    )
++    return {
++        "method": "trimesh.intersections.mesh_plane",
++        "angles_deg": [0.0, 90.0],
++        "spt": spt,
++        "major_diameter_mm": round(2.0 * r_obs_max, 6),
++        "minor_diameter_mm": round(2.0 * r_obs_min, 6),
++        "pitch_mm": round(sum(spacings) / len(spacings), 6) if spacings else None,
++        "crest_z_0deg_mm": [round(z, 6) for z in c0],
++        "shift_0_to_90_mm": shift_0_90,
++        "note": (
++            "Measured directly on the triangulated display mesh; slight diameter differences "
++            "vs the generator profile reflect spt helical chord faceting and the 64-gon core."
++        ),
++    }
++
++
++def thread_axial_section(
++    size: str,
++    length: float,
++    *,
++    threaded_length: Optional[float] = None,
++    profile_kind: str = "iso",
++    left_hand: bool = False,
++    starts: int = 1,
++    clearance: float = 0.0,
++    display: str = "helical",
++    spt: int = 16,
++    angles_deg: Sequence[float] = THREAD_SECTION_ANGLES_DEG,
++    angle_deg: Optional[float] = None,
++    max_pitches: float = 5.0,
++    mesh: Optional[trimesh.Trimesh] = None,
++    part_label: Optional[str] = None,
++) -> Dict[str, Any]:
++    """Derive a dimensioned axial section strictly from _thread_profile and _helix_phase_sign.
++
++    Nominal inputs and measured slice values are kept separate. Represents simplified
++    geometry only (no tolerance class, fit verification, root fillet, or load rating).
++    """
++    if starts != 1:
++        raise HTTPException(422, "only single-start (starts=1) threads are supported")
++    if profile_kind not in PROFILE_ANGLE_DEG:
++        raise HTTPException(422, f"unknown thread profile '{profile_kind}'")
++    if display not in ("helical", "simplified"):
++        raise HTTPException(422, f"unknown thread display '{display}'")
++    if not (math.isfinite(length) and length > 0):
++        raise HTTPException(422, "thread length must be positive and finite")
++    if not (math.isfinite(clearance) and clearance >= 0):
++        raise HTTPException(422, "thread clearance must be non-negative and finite")
++    t_len = float(length if threaded_length is None else threaded_length)
++    if not (math.isfinite(t_len) and 0 < t_len <= length + 1e-9):
++        raise HTTPException(422, "threaded_length must be within (0, length]")
++    if not (math.isfinite(max_pitches) and max_pitches >= 1.0):
++        raise HTTPException(422, "max_pitches must be >= 1")
++
++    req_angles = [float(angle_deg)] if angle_deg is not None else [float(a) for a in angles_deg]
++    if not req_angles or any(not math.isfinite(a) for a in req_angles):
++        raise HTTPException(422, "section angles must be non-empty finite numbers (deg)")
++
++    d, p = thread_diameter_pitch(size)
++    d_use = d + 2.0 * clearance
++    prof, r_maj, r_min = _thread_profile(profile_kind, d_use, p)
++
++    margin = min(p, max(0.0, (t_len - 3.5 * p) * 0.5))
++    usable = max(t_len - 2.0 * margin, min(t_len, p))
++    span = min(usable, max_pitches * p)
++    z_mid = 0.5 * t_len
++    z_min = round(z_mid - 0.5 * span, 6)
++    z_max = round(z_mid + 0.5 * span, 6)
++
++    def _build_half_points(az_deg: float) -> List[Tuple[float, float]]:
++        k_start = math.floor(z_min / p) - 2
++        k_end = math.ceil(z_max / p) + 2
++        pts: List[Tuple[float, float]] = []
++        for k in range(k_start, k_end + 1):
++            zc = _helix_turn_center_z(k, p, az_deg, left_hand)
++            for pr, pz in prof:
++                pts.append((zc + float(pz), float(pr)))
++        return pts
++
++    # Build 0-deg reference crests so every slice can report signed shift from 0 deg
++    zero_crests: List[float] = []
++    if display == "helical":
++        u0 = _clip_axial_polyline(_build_half_points(0.0), z_min, z_max, 1.0)
++        l0 = _clip_axial_polyline(_build_half_points(180.0), z_min, z_max, -1.0)
++        zero_crests = _measure_axial_slice(u0, l0, z_min, z_max)["crest_z_mm"]
++
++    r_env = r_min if clearance > 0 else r_maj
++    sign = _helix_phase_sign(left_hand)
++    slices: List[Dict[str, Any]] = []
++    for ang in req_angles:
++        norm_ang = ang % 360.0
++        if display == "simplified":
++            upper = [[z_min, round(r_env, 6)], [z_max, round(r_env, 6)]]
++            lower = [[z_min, round(-r_env, 6)], [z_max, round(-r_env, 6)]]
++        else:
++            upper = _clip_axial_polyline(_build_half_points(norm_ang), z_min, z_max, 1.0)
++            lower = _clip_axial_polyline(_build_half_points(norm_ang + 180.0), z_min, z_max, -1.0)
++        meas = _measure_axial_slice(upper, lower, z_min, z_max)
++        shift_from_0 = (
++            _signed_crest_shift(zero_crests, meas["crest_z_mm"], sign)
++            if display == "helical" else None
++        )
++        meas["crest_shift_from_0deg_mm"] = shift_from_0
++        slices.append({
++            "angle_deg": round(norm_ang, 6),
++            "upper_azimuth_deg": round(norm_ang, 6),
++            "lower_azimuth_deg": round((norm_ang + 180.0) % 360.0, 6),
++            "upper_mm": upper,
++            "lower_mm": lower,
++            "measured": meas,
++        })
++
++    primary = next((s for s in slices if abs(s["angle_deg"]) < 1e-9), slices[0])
++    primary_meas = dict(primary["measured"])
++    if display == "helical":
++        s90 = next((s for s in slices if abs(s["angle_deg"] - 90.0) < 1e-9), None)
++        primary_meas["crest_shift_0_to_90_mm"] = (
++            s90["measured"]["crest_shift_from_0deg_mm"] if s90 is not None else None
++        )
++    else:
++        primary_meas["crest_shift_0_to_90_mm"] = None
++
++    is_metric = thread_base_designation(size).startswith("M")
++    designation = f"M{d:g} × {p:g}" if is_metric else thread_base_designation(size)
++    iso_d2: Optional[float] = None
++    iso_d1: Optional[float] = None
++    ref_cmp: Optional[Dict[str, Any]] = None
++    if profile_kind == "iso":
++        h_tri = (p / 2.0) / math.tan(math.radians(30.0))
++        iso_d2 = round(d - 0.75 * h_tri, 6)
++        iso_d1 = round(d - 2.0 * (5.0 / 8.0) * h_tri, 6)
++        iso_d3 = round(d - (17.0 / 12.0) * h_tri, 6)
++        if clearance == 0.0:
++            meas_d_min = primary_meas["minor_diameter_mm"]
++            ref_cmp = {
++                **_CQ_WAREHOUSE_ISO_REF,
++                "cq_h_triangle_mm": round(h_tri, 6),
++                "cq_minor_diameter_d1_mm": iso_d1,
++                "cq_minor_diameter_with_occt_offset_mm": round(iso_d1 - 0.002, 6),
++                "cq_apex_width_mm": round(p / 8.0, 6),
++                "cq_root_width_mm": round(0.75 * p, 6),
++                "iso_external_minor_d3_mm": iso_d3,
++                "delta_measured_minus_cq_d1_mm": (
++                    round(meas_d_min - iso_d1, 6) if meas_d_min is not None else None
++                ),
++                "delta_measured_minus_iso_d3_mm": (
++                    round(meas_d_min - iso_d3, 6) if meas_d_min is not None else None
++                ),
++                "explanation": (
++                    "Forge _thread_profile('iso') uses flat-root depth h = 0.6134*P "
++                    "(approximating external minor d3 = d - 17/12*H without a rounded R = H/6 root), "
++                    "whereas cq_warehouse IsoThread uses ISO 68-1 basic minor d1 = d - 5/4*H "
++                    "(plus a -0.001 mm radial OCCT overlap offset inside Thread)."
++                ),
++            }
++
++    mesh_check = (
++        _measure_mesh_axial_check(mesh, p, r_maj, r_min, z_min, z_max, t_len, spt, left_hand)
++        if (mesh is not None and display == "helical") else None
++    )
++
++    representation = "helical_simplified" if display == "helical" else "simplified_envelope"
++    fp_payload = {
++        "schema": THREAD_SECTION_SCHEMA,
++        "designation": designation,
++        "d": d,
++        "p": p,
++        "length": float(length),
++        "threaded_length": t_len,
++        "profile": profile_kind,
++        "left_hand": bool(left_hand),
++        "starts": starts,
++        "clearance": float(clearance),
++        "display": display,
++        "angles_deg": [s["angle_deg"] for s in slices],
++        "window_z_mm": [z_min, z_max],
++        "profile_samples": [[round(float(pr), 9), round(float(pz), 9)] for pr, pz in prof],
++    }
++    fingerprint = hashlib.sha256(
++        json.dumps(fp_payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
++    ).hexdigest()
++
++    return {
++        "schema": THREAD_SECTION_SCHEMA,
++        "fingerprint": fingerprint,
++        "representation": representation,
++        "simplified": True,
++        "source_generator": "_thread_profile + _helix_phase_sign",
++        "part_label": part_label,
++        "disclaimers": [
++            "Simplified flat-trapezoid thread representation derived from _thread_profile; "
++            "not a qualified B-Rep or ISO 68-1 rounded-root profile.",
++            "No root fillet radius (R = H/6), pitch/major/minor tolerance class limits, "
++            "fit verification, or load rating is claimed by this section.",
++        ],
++        "coordinates": {
++            "axial_axis": "+Z from thread start (z=0) toward shank/head (z=+length)",
++            "radial_axis": "+R along section azimuth phi in XY plane; -R along phi+180 deg",
++            "hand_convention": (
++                "right-hand advances +Z with +theta (CCW viewed from +Z); "
++                "left-hand advances +Z with -theta (CW viewed from +Z)"
++            ),
++            "window_z_mm": [z_min, z_max],
++            "threaded_z_mm": [0.0, round(t_len, 6)],
++            "generator_spt": spt,
++            "units": {"length": "mm", "angle": "deg"},
++        },
++        "nominal": {
++            "designation": designation,
++            "input_size": size,
++            "major_diameter_mm": round(d, 6),
++            "pitch_mm": round(p, 6),
++            "lead_mm": round(p * starts, 6),
++            "starts": starts,
++            "profile": profile_kind,
++            "profile_angle_deg": PROFILE_ANGLE_DEG[profile_kind],
++            "hand": "left" if left_hand else "right",
++            "hand_sign": int(sign),
++            "length_mm": round(float(length), 6),
++            "threaded_length_mm": round(t_len, 6),
++            "clearance_mm": round(float(clearance), 6),
++            "display": display,
++            "iso_basic_pitch_diameter_mm": iso_d2,
++            "iso_basic_minor_diameter_mm": iso_d1,
++        },
++        "measured": primary_meas,
++        "default_angle_deg": primary["angle_deg"],
++        "slices": slices,
++        "mesh_check": mesh_check,
++        "reference_comparison": ref_cmp,
++    }
++
++
+ def thread_solid(size: str, length: float, profile_kind: str = "iso",
+                  left_hand: bool = False, spt: int = 16,
+                  clearance: float = 0.0, display: ThreadDisplay = "helical") -> Tuple[trimesh.Trimesh, Dict[str, Any]]:
+@@ -523,6 +1049,12 @@ def thread_solid(size: str, length: float, profile_kind: str = "iso",
+         "size": size, "d_major_mm": d, "pitch_mm": p, "d_minor_mm": round(2 * r_min, 3),
+         "turns": round(length / p, 2), "profile": profile_kind,
+         "hand": "left" if left_hand else "right",
++        "thread_section": thread_axial_section(
++            size, length, profile_kind=profile_kind, left_hand=left_hand,
++            clearance=clearance, display=display, spt=spt,
++            mesh=solid if (clearance == 0.0 and display == "helical") else None,
++            part_label="threaded_rod",
++        ),
+     }
+     del r_maj_chk
+     return solid, meta
+@@ -622,6 +1154,12 @@ def build_hex_bolt(size: str, length: float, thread: str, prop_class: str,
+         "head_standard": head_standard,
+         "source": f"{head_standard} head, DIN 931/ASME B18.2.1 thread length, ISO 898-1 / SAE J429 classes",
+     }
++    if b > 0:
++        meta["thread_section"] = thread_axial_section(
++            size, length, threaded_length=b, profile_kind="iso",
++            left_hand=left_hand, display=display,
++            mesh=mesh if display == "helical" else None, part_label="hex_bolt",
++        )
+     return mesh, meta
+ 
+ 
+@@ -689,6 +1227,12 @@ def build_shcs(size: str, length: float, thread: str, left_hand: bool = False,
+     meta = {"size": size, "length_mm": length, "dk_mm": dk, "k_mm": k,
+             "socket_s_mm": s_sock, "thread": thread, "thread_len_mm": round(min(b, length), 1),
+             "standard": standard, "source": standard}
++    if b > 0:
++        meta["thread_section"] = thread_axial_section(
++            size, length, threaded_length=b, profile_kind="iso",
++            left_hand=left_hand, display=display,
++            mesh=mesh if display == "helical" else None, part_label="shcs",
++        )
+     return mesh, meta
+ 
+ 
+@@ -704,7 +1248,7 @@ def build_set_screw(size: str, length: float, point: str, left_hand: bool = Fals
+     _check_length("set screw", length, SET_SCREW_LENGTH_MM)
+     d, p = thread_diameter_pitch(size)
+     # fully threaded rod IS the body
+-    mesh, _ = thread_solid(size, length, left_hand=left_hand, display=display)
++    mesh = _thread_from_dp(d, p, length, left_hand=left_hand, display=display)
+     if point == "cone":
+         cone = trimesh.creation.cone(radius=d / 2.0 * 0.9, height=d * 0.65, sections=48)
+         cone.apply_transform(trimesh.transformations.rotation_matrix(math.pi, [1, 0, 0]))
+@@ -718,8 +1262,14 @@ def build_set_screw(size: str, length: float, point: str, left_hand: bool = Fals
+         dog = trimesh.creation.cylinder(radius=d * 0.25, height=d * 0.5, sections=24)
+         dog.apply_translation([0, 0, -d * 0.25])
+         mesh = _union([mesh, dog])
+-    meta = {"size": size, "length_mm": length, "point": point,
+-            "source": "DIN 913 (cup/cone point) / DIN 914 (dog)"}
++    meta = {
++        "size": size, "length_mm": length, "point": point,
++        "source": "DIN 913 (cup/cone point) / DIN 914 (dog)",
++        "thread_section": thread_axial_section(
++            size, length, profile_kind="iso", left_hand=left_hand, display=display,
++            mesh=mesh if display == "helical" else None, part_label="set_screw",
++        ),
++    }
+     return mesh, meta
+ 
+ 
+diff --git a/new ui/src/components/BodyDesign/ComponentDesignView.tsx b/new ui/src/components/BodyDesign/ComponentDesignView.tsx
+index 195894607..7c5729221 100644
+--- a/new ui/src/components/BodyDesign/ComponentDesignView.tsx	
++++ b/new ui/src/components/BodyDesign/ComponentDesignView.tsx	
+@@ -3,6 +3,8 @@ import * as THREE from 'three';
+ import { Box, Circle, Cylinder, Maximize, Minus, Move, Scissors, Square, Activity, Copy, Magnet, Undo2, Redo2, Type } from 'lucide-react';
+ import { InteractivePartEditor } from './InteractivePartEditor';
+ import type { BooleanOperation, DeformSelectionMode, SceneObject, ShapeType } from './InteractivePartEditor';
++import { Ruler } from 'lucide-react';
++import { ThreadSection } from './ThreadSection';
+ import {
+   authoredFromMillimetres,
+   millimetresFromAuthored,
+@@ -37,6 +39,7 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
+   // Undo/Redo State
+   const [history, setHistory] = useState<SceneObject[][]>([objects]);
+   const [historyIndex, setHistoryIndex] = useState(0);
++  const [threadSectionOpen, setThreadSectionOpen] = useState(false);
+ 
+   const handleSetObjects = (action: React.SetStateAction<SceneObject[]>) => {
+     setObjects(prev => {
+@@ -481,6 +484,22 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
+             <Copy size={14} />
+             <span className="text-[9px] font-mono font-bold">DUPLICATE SHAPE</span>
+           </button>
++
++          <h3 className="text-[10px] font-bold tracking-widest text-forge-text-dim mt-4 mb-2 px-1">FASTENER INSPECT</h3>
++          <button
++            type="button"
++            aria-label="Inspect thread axial section"
++            aria-pressed={threadSectionOpen}
++            onClick={() => setThreadSectionOpen(true)}
++            className={`w-full flex items-center justify-center gap-2 p-2 rounded transition-colors border ${
++              threadSectionOpen
++                ? 'bg-forge-accent/20 text-forge-accent border-forge-accent/50'
++                : 'bg-forge-surface/30 hover:bg-forge-surface text-forge-text-muted hover:text-forge-text border-forge-border/50 hover:border-forge-accent/50'
++            }`}
++          >
++            <Ruler size={14} />
++            <span className="text-[9px] font-mono font-bold">THREAD SECTION</span>
++          </button>
+         </div>
+ 
+         {/* Scene List */}
+@@ -784,6 +803,10 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
+             </span>
+           </div>
+         </div>
++
++        {threadSectionOpen && (
++          <ThreadSection onClose={() => setThreadSectionOpen(false)} />
++        )}
+       </div>
+     </div>
+   );
+diff --git a/new ui/src/components/BodyDesign/ThreadSection.test.tsx b/new ui/src/components/BodyDesign/ThreadSection.test.tsx
+new file mode 100644
+index 000000000..74a6a3d62
+--- /dev/null
++++ b/new ui/src/components/BodyDesign/ThreadSection.test.tsx	
+@@ -0,0 +1,391 @@
++// @vitest-environment jsdom
++import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
++import { afterEach, describe, expect, it, vi } from 'vitest';
++import {
++  extractErrorMessage,
++  formatMetricDesignation,
++  measureSignedCrestShift,
++  ThreadSection,
++  type ThreadAxialSection,
++} from './ThreadSection';
++
++vi.mock('./InteractivePartEditor', () => ({
++  InteractivePartEditor: () => <div data-testid="mock-part-editor" />,
++}));
++
++import { ComponentDesignView } from './ComponentDesignView';
++
++afterEach(() => {
++  cleanup();
++  vi.restoreAllMocks();
++});
++
++function makeJsonResponse(body: unknown, status = 200): Response {
++  return {
++    ok: status >= 200 && status < 300,
++    status,
++    text: async () => JSON.stringify(body),
++  } as Response;
++}
++
++function buildSectionFixture(opts: {
++  size: string;
++  d: number;
++  p: number;
++  leftHand?: boolean;
++  display?: 'helical' | 'simplified';
++  fingerprint: string;
++}): ThreadAxialSection {
++  const { size, d, p, leftHand = false, display = 'helical', fingerprint } = opts;
++  const rMaj = d / 2;
++  const h = 0.6134 * p;
++  const rMin = Number((rMaj - h).toFixed(6));
++  const crestHalf = p / 16;
++  const rootHalf = crestHalf + h * Math.tan(Math.PI / 6);
++  const sign = leftHand ? -1 : 1;
++  const zMin = 8.0;
++  const zMax = Number((8.0 + 4 * p).toFixed(6));
++
++  const makeHalf = (azDeg: number, rSign: number): { pts: [number, number][]; crests: number[] } => {
++    if (display === 'simplified') {
++      return {
++        pts: [
++          [zMin, rSign * rMaj],
++          [zMax, rSign * rMaj],
++        ],
++        crests: [],
++      };
++    }
++    const pts: [number, number][] = [];
++    const crests: number[] = [];
++    const kStart = Math.floor(zMin / p) - 1;
++    const kEnd = Math.ceil(zMax / p) + 1;
++    for (let k = kStart; k <= kEnd; k++) {
++      const zc = (k + sign * (azDeg / 360)) * p;
++      const tooth: [number, number][] = [
++        [zc - rootHalf, rSign * rMin],
++        [zc - crestHalf, rSign * rMaj],
++        [zc + crestHalf, rSign * rMaj],
++        [zc + rootHalf, rSign * rMin],
++      ];
++      if (tooth[0][0] >= zMin && tooth[3][0] <= zMax) {
++        crests.push(Number(zc.toFixed(6)));
++      }
++      for (const [zv, rv] of tooth) {
++        if (zv >= zMin && zv <= zMax) {
++          pts.push([Number(zv.toFixed(6)), Number(rv.toFixed(6))]);
++        }
++      }
++    }
++    if (pts.length === 0 || pts[0][0] > zMin) pts.unshift([zMin, rSign * rMin]);
++    if (pts[pts.length - 1][0] < zMax) pts.push([zMax, rSign * rMin]);
++    return { pts, crests };
++  };
++
++  const zero = makeHalf(0, 1);
++  const slices = [0, 45, 90, 180].map((angle) => {
++    const up = makeHalf(angle, 1);
++    const lo = makeHalf(angle + 180, -1);
++    const spacings = up.crests.slice(1).map((z, i) => Number((z - up.crests[i]).toFixed(6)));
++    const shift =
++      display === 'helical' ? measureSignedCrestShift(zero.crests, up.crests, sign)?.deltaZ ?? null : null;
++    const opp =
++      display === 'helical' ? measureSignedCrestShift(up.crests, lo.crests, 1)?.deltaZ ?? null : null;
++    return {
++      angle_deg: angle,
++      upper_azimuth_deg: angle,
++      lower_azimuth_deg: (angle + 180) % 360,
++      upper_mm: up.pts,
++      lower_mm: lo.pts,
++      measured: {
++        major_diameter_mm: d,
++        minor_diameter_mm: display === 'helical' ? Number((2 * rMin).toFixed(6)) : null,
++        thread_depth_mm: display === 'helical' ? Number(h.toFixed(6)) : 0,
++        pitch_mm: display === 'helical' && spacings.length > 0 ? p : null,
++        profile_angle_deg: display === 'helical' ? 60.0 : null,
++        crest_width_mm: display === 'helical' ? Number((p / 8).toFixed(6)) : null,
++        root_width_mm: display === 'helical' ? Number((2 * rootHalf).toFixed(6)) : null,
++        crest_count: up.crests.length,
++        crest_z_mm: up.crests,
++        crest_spacings_mm: spacings,
++        opposite_crest_z_mm: lo.crests,
++        opposite_side_offset_mm: opp,
++        crest_shift_from_0deg_mm: shift,
++      },
++    };
++  });
++
++  const hTri = (Math.sqrt(3) / 2) * p;
++  const d1 = Number((d - 1.25 * hTri).toFixed(6));
++  const d2 = Number((d - 0.75 * hTri).toFixed(6));
++  const d3 = Number((d - (17 / 12) * hTri).toFixed(6));
++  const dMin = Number((2 * rMin).toFixed(6));
++
++  return {
++    schema: 'szm.thread-axial-section/1',
++    fingerprint,
++    representation: display === 'helical' ? 'helical_simplified' : 'simplified_envelope',
++    simplified: true,
++    source_generator: '_thread_profile + _helix_phase_sign',
++    part_label: 'hex_bolt',
++    disclaimers: [
++      'Simplified flat-trapezoid thread representation derived from _thread_profile.',
++      'No root fillet radius, tolerance class limits, fit verification, or load rating is claimed.',
++    ],
++    coordinates: {
++      axial_axis: '+Z from z=0 toward head',
++      radial_axis: '+R along phi',
++      hand_convention: 'RH advances +Z with +theta',
++      window_z_mm: [zMin, zMax],
++      threaded_z_mm: [0, 22],
++      generator_spt: 16,
++      units: { length: 'mm', angle: 'deg' },
++    },
++    nominal: {
++      designation: `M${d} × ${p}`,
++      input_size: size,
++      major_diameter_mm: d,
++      pitch_mm: p,
++      lead_mm: p,
++      starts: 1,
++      profile: 'iso',
++      profile_angle_deg: 60,
++      hand: leftHand ? 'left' : 'right',
++      hand_sign: sign,
++      length_mm: 40,
++      threaded_length_mm: 22,
++      clearance_mm: 0,
++      display,
++      iso_basic_pitch_diameter_mm: d2,
++      iso_basic_minor_diameter_mm: d1,
++    },
++    measured: {
++      ...slices[0].measured,
++      crest_shift_0_to_90_mm: slices[2].measured.crest_shift_from_0deg_mm,
++    },
++    default_angle_deg: 0,
++    slices,
++    mesh_check:
++      display === 'helical'
++        ? {
++            method: 'trimesh.intersections.mesh_plane',
++            angles_deg: [0, 90],
++            spt: 16,
++            major_diameter_mm: d,
++            minor_diameter_mm: dMin,
++            pitch_mm: p,
++            crest_z_0deg_mm: slices[0].measured.crest_z_mm,
++            shift_0_to_90_mm: slices[2].measured.crest_shift_from_0deg_mm ?? null,
++            note: 'Measured on triangulated display mesh.',
++          }
++        : null,
++    reference_comparison: {
++      project: 'cq_warehouse',
++      symbol: 'IsoThread',
++      revision: 'a57bb7a24762d367d66369f280a24c38a64e73dd',
++      license: 'Apache-2.0',
++      basis: 'ISO 68-1 basic external profile',
++      reference_only: true,
++      cq_h_triangle_mm: Number(hTri.toFixed(6)),
++      cq_minor_diameter_d1_mm: d1,
++      cq_minor_diameter_with_occt_offset_mm: Number((d1 - 0.002).toFixed(6)),
++      cq_apex_width_mm: Number((p / 8).toFixed(6)),
++      cq_root_width_mm: Number((0.75 * p).toFixed(6)),
++      iso_external_minor_d3_mm: d3,
++      delta_measured_minus_cq_d1_mm: display === 'helical' ? Number((dMin - d1).toFixed(6)) : null,
++      delta_measured_minus_iso_d3_mm: display === 'helical' ? Number((dMin - d3).toFixed(6)) : null,
++      explanation: 'Forge uses h = 0.6134*P flat-root proxy vs cq_warehouse d1.',
++    },
++  };
++}
++
++describe('ThreadSection helpers', () => {
++  it('formats metric coarse and fine designations cleanly', () => {
++    expect(formatMetricDesignation(8, 1.25)).toBe('M8');
++    expect(formatMetricDesignation(8, 1.0)).toBe('M8x1');
++    expect(formatMetricDesignation(8, 1.001)).toBe('M8x1.001');
++    expect(formatMetricDesignation(10, 1.5)).toBe('M10');
++    expect(formatMetricDesignation(10, 1.25)).toBe('M10x1.25');
++  });
++
++  it('extracts backend error messages across main and product response shapes', () => {
++    expect(extractErrorMessage({ detail: 'unsupported metric pitch 1.001 mm for M8' }, 422)).toBe(
++      'unsupported metric pitch 1.001 mm for M8',
++    );
++    expect(
++      extractErrorMessage(
++        { detail: { error: 'unsupported_option', message: "'M8x1.001' is not offered" } },
++        422,
++      ),
++    ).toBe("'M8x1.001' is not offered");
++    expect(extractErrorMessage({ detail: [{ msg: 'Input should be 1' }] }, 422)).toBe(
++      'Input should be 1',
++    );
++    expect(extractErrorMessage(null, 503)).toBe('Request failed (HTTP 503)');
++  });
++});
++
++describe('ThreadSection component', () => {
++  it('renders M8x1.25 strictly from backend samples, separates nominal vs measured, and omits load ratings', async () => {
++    const m8 = buildSectionFixture({ size: 'M8', d: 8, p: 1.25, fingerprint: 'a'.repeat(64) });
++    const fetcher = vi.fn(async () =>
++      makeJsonResponse({
++        computed: {
++          size: 'M8',
++          proof_load_kN: 23.4,
++          min_uts_load_kN: 29.3,
++          thread_section: m8,
++        },
++        part_record: { revision: 'rev-5001-check' },
++      }),
++    );
++
++    render(<ThreadSection fetcher={fetcher as unknown as typeof fetch} />);
++
++    await waitFor(() => {
++      expect(screen.getByTestId('thread-section-svg')).toBeTruthy();
++    });
++
++    expect(fetcher).toHaveBeenCalledTimes(1);
++    const [url, init] = fetcher.mock.calls[0] as unknown as [string, RequestInit];
++    expect(url).toBe('/api/cad/standard-part');
++    expect(JSON.parse(String(init.body))).toEqual({
++      part: 'hex_bolt',
++      params: { size: 'M8', length: 40, left_hand: false, display: 'helical', thread: 'partial' },
++    });
++
++    // Vertex count of primary polyline matches backend slice samples verbatim
++    const upperPoly = screen.getByTestId('section-primary-upper');
++    const renderedPairs = (upperPoly.getAttribute('points') ?? '').trim().split(/\s+/);
++    expect(renderedPairs.length).toBe(m8.slices[0].upper_mm.length);
++
++    expect(screen.getByTestId('nominal-table')).toBeTruthy();
++    expect(screen.getByTestId('measured-table')).toBeTruthy();
++    expect(screen.getByTestId('measured-pitch').textContent).toBe('1.2500 mm');
++    expect(screen.getByTestId('measured-major').textContent).toBe('8.0000 mm');
++    expect(screen.getByTestId('measured-minor').textContent).toBe('6.4665 mm');
++    expect(screen.getByTestId('measured-angle').textContent).toBe('60.00°');
++    expect(screen.getByTestId('measured-compare-shift').textContent).toBe('+0.3125 mm');
++    expect(screen.getByTestId('simplified-badge').textContent).toMatch(/simplified/i);
++
++    // Must never display unsupported proof/UTS load ratings inside the section view
++    expect(screen.queryByText(/23\.4/)).toBeNull();
++    expect(screen.queryByText(/29\.3/)).toBeNull();
++  });
++
++  it('updates geometry and labels on pitch change and reverses shift sign on hand reversal', async () => {
++    const m8Rh = buildSectionFixture({ size: 'M8', d: 8, p: 1.25, leftHand: false, fingerprint: '1'.repeat(64) });
++    const m8Lh = buildSectionFixture({ size: 'M8', d: 8, p: 1.25, leftHand: true, fingerprint: '2'.repeat(64) });
++    const m8x1 = buildSectionFixture({ size: 'M8x1', d: 8, p: 1.0, leftHand: true, fingerprint: '3'.repeat(64) });
++
++    const fetcher = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
++      const body = JSON.parse(String(init?.body)) as { params: { size: string; left_hand: boolean } };
++      if (body.params.size === 'M8x1') return makeJsonResponse({ computed: { thread_section: m8x1 } });
++      return makeJsonResponse({ computed: { thread_section: body.params.left_hand ? m8Lh : m8Rh } });
++    });
++
++    render(<ThreadSection fetcher={fetcher as unknown as typeof fetch} />);
++    await waitFor(() => expect(screen.getByTestId('measured-pitch').textContent).toBe('1.2500 mm'));
++    const rhComparePts = screen.getByTestId('section-compare-upper').getAttribute('points');
++
++    // Reverse hand to LH -> pitch magnitude unchanged, 0->90 shift flips to -0.3125 mm
++    fireEvent.click(screen.getByRole('button', { name: 'Left-hand (LH)' }));
++    await waitFor(() => expect(screen.getByTestId('measured-compare-shift').textContent).toBe('-0.3125 mm'));
++    expect(screen.getByTestId('measured-pitch').textContent).toBe('1.2500 mm');
++    expect(screen.getByTestId('section-compare-upper').getAttribute('points')).not.toBe(rhComparePts);
++
++    // Inspect second angle (45 deg) -> -0.15625 mm formatted to -0.1563 mm
++    fireEvent.change(screen.getByLabelText('Compare overlay'), { target: { value: '45' } });
++    expect(screen.getByTestId('measured-compare-shift').textContent).toBe('-0.1563 mm');
++
++    // Change pitch to M8x1 -> both labels and geometry update
++    const beforePts = screen.getByTestId('section-primary-upper').getAttribute('points');
++    fireEvent.change(screen.getByLabelText('Supported size preset'), { target: { value: 'M8x1' } });
++    await waitFor(() => expect(screen.getByTestId('measured-pitch').textContent).toBe('1.0000 mm'));
++    expect(screen.getByTestId('measured-minor').textContent).toBe('6.7732 mm');
++    expect(screen.getByTestId('section-primary-upper').getAttribute('points')).not.toBe(beforePts);
++  });
++
++  it('rejects invalid pitches (422 and <= 0) without keeping stale or substitute SVG', async () => {
++    const m8 = buildSectionFixture({ size: 'M8', d: 8, p: 1.25, fingerprint: 'a'.repeat(64) });
++    const fetcher = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
++      const body = JSON.parse(String(init?.body)) as { params: { size: string } };
++      if (body.params.size === 'M8x1.001') {
++        return makeJsonResponse(
++          { detail: { error: 'unsupported_option', message: "'M8x1.001' is not an offered thread size" } },
++          422,
++        );
++      }
++      return makeJsonResponse({ computed: { thread_section: m8 } });
++    });
++
++    render(<ThreadSection fetcher={fetcher as unknown as typeof fetch} />);
++    await waitFor(() => expect(screen.getByTestId('thread-section-svg')).toBeTruthy());
++
++    // Unsupported positive pitch -> backend 422
++    fireEvent.change(screen.getByLabelText('Pitch (mm)'), { target: { value: '1.001' } });
++    fireEvent.click(screen.getByRole('button', { name: 'Update section' }));
++    await waitFor(() => {
++      expect(screen.getByRole('alert').textContent).toMatch(/M8x1\.001/);
++    });
++    expect(screen.queryByTestId('thread-section-svg')).toBeNull();
++
++    // Non-positive pitch -> rejected before issuing fetch
++    const callsBefore = fetcher.mock.calls.length;
++    fireEvent.change(screen.getByLabelText('Pitch (mm)'), { target: { value: '0' } });
++    fireEvent.click(screen.getByRole('button', { name: 'Update section' }));
++    expect(screen.getByRole('alert').textContent).toMatch(/positive finite/i);
++    expect(fetcher.mock.calls.length).toBe(callsBefore);
++    expect(screen.queryByTestId('thread-section-svg')).toBeNull();
++  });
++
++  it('never draws a substitute illustration on network failure, coverage=none, or simplified envelope', async () => {
++    const offlineFetch = vi.fn(async () => {
++      throw new Error('ECONNREFUSED');
++    });
++    render(<ThreadSection fetcher={offlineFetch as unknown as typeof fetch} />);
++    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(/ECONNREFUSED/));
++    expect(screen.queryByTestId('thread-section-svg')).toBeNull();
++
++    cleanup();
++
++    const simp = buildSectionFixture({ size: 'M8', d: 8, p: 1.25, display: 'simplified', fingerprint: 's'.repeat(64) });
++    const fetcher = vi.fn(async (_url: RequestInfo | URL, init?: RequestInit) => {
++      const body = JSON.parse(String(init?.body)) as { params: { thread?: string; display?: string } };
++      if (body.params.thread === 'none') return makeJsonResponse({ computed: { size: 'M8' } });
++      return makeJsonResponse({ computed: { thread_section: simp } });
++    });
++
++    render(<ThreadSection fetcher={fetcher as unknown as typeof fetch} />);
++    await waitFor(() => expect(screen.getByTestId('simplified-badge').textContent).toBe('Simplified envelope'));
++    expect(screen.getByText(/SMOOTH ENVELOPE/i)).toBeTruthy();
++    expect(screen.getByTestId('measured-pitch').textContent).toBe('—');
++
++    fireEvent.change(screen.getByLabelText('Coverage'), { target: { value: 'none' } });
++    await waitFor(() => expect(screen.getByRole('status').textContent).toMatch(/smooth shank/i));
++    expect(screen.queryByTestId('thread-section-svg')).toBeNull();
++  });
++});
++
++describe('ComponentDesignView integration', () => {
++  it('opens and closes the thread section inspector from the sidebar without mutating parts', async () => {
++    const setParts = vi.fn();
++    const m8 = buildSectionFixture({ size: 'M8', d: 8, p: 1.25, fingerprint: 'c'.repeat(64) });
++    const fetcher = vi.fn(async () => makeJsonResponse({ computed: { thread_section: m8 } }));
++    vi.stubGlobal('fetch', fetcher);
++
++    try {
++      render(<ComponentDesignView parts={[]} setParts={setParts} />);
++
++      expect(screen.queryByTestId('thread-section-panel')).toBeNull();
++      fireEvent.click(screen.getByRole('button', { name: 'Inspect thread axial section' }));
++      await waitFor(() => expect(screen.getByTestId('thread-section-svg')).toBeTruthy());
++
++      fireEvent.click(screen.getByRole('button', { name: 'Close thread section inspector' }));
++      expect(screen.queryByTestId('thread-section-panel')).toBeNull();
++      expect(setParts).not.toHaveBeenCalled();
++    } finally {
++      vi.unstubAllGlobals();
++    }
++  });
++});
+diff --git a/new ui/src/components/BodyDesign/ThreadSection.tsx b/new ui/src/components/BodyDesign/ThreadSection.tsx
+new file mode 100644
+index 000000000..04c3b934f
+--- /dev/null
++++ b/new ui/src/components/BodyDesign/ThreadSection.tsx	
+@@ -0,0 +1,1491 @@
++import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
++import { AlertTriangle, RefreshCw, Ruler, X } from 'lucide-react';
++
++export type FastenerPartKind = 'hex_bolt' | 'shcs' | 'threaded_rod';
++export type ThreadProfileKind = 'iso' | 'trapezoidal' | 'acme';
++export type ThreadDisplayKind = 'helical' | 'simplified';
++export type ThreadCoverageKind = 'partial' | 'full' | 'none';
++
++export interface ThreadSliceMeasured {
++  major_diameter_mm: number | null;
++  minor_diameter_mm: number | null;
++  thread_depth_mm: number | null;
++  pitch_mm: number | null;
++  profile_angle_deg: number | null;
++  crest_width_mm: number | null;
++  root_width_mm: number | null;
++  crest_count: number;
++  crest_z_mm: number[];
++  crest_spacings_mm: number[];
++  opposite_crest_z_mm: number[];
++  opposite_side_offset_mm: number | null;
++  crest_shift_from_0deg_mm?: number | null;
++  crest_shift_0_to_90_mm?: number | null;
++}
++
++export interface ThreadSectionSlice {
++  angle_deg: number;
++  upper_azimuth_deg: number;
++  lower_azimuth_deg: number;
++  upper_mm: [number, number][];
++  lower_mm: [number, number][];
++  measured: ThreadSliceMeasured;
++}
++
++export interface ThreadSectionNominal {
++  designation: string;
++  input_size: string;
++  major_diameter_mm: number;
++  pitch_mm: number;
++  lead_mm: number;
++  starts: number;
++  profile: ThreadProfileKind;
++  profile_angle_deg: number;
++  hand: 'right' | 'left';
++  hand_sign: number;
++  length_mm: number;
++  threaded_length_mm: number;
++  clearance_mm: number;
++  display: ThreadDisplayKind;
++  iso_basic_pitch_diameter_mm: number | null;
++  iso_basic_minor_diameter_mm: number | null;
++}
++
++export interface ThreadSectionMeshCheck {
++  method: string;
++  angles_deg: number[];
++  spt: number;
++  major_diameter_mm: number | null;
++  minor_diameter_mm: number | null;
++  pitch_mm: number | null;
++  crest_z_0deg_mm: number[];
++  shift_0_to_90_mm: number | null;
++  note: string;
++}
++
++export interface ThreadSectionReferenceComparison {
++  project: string;
++  symbol: string;
++  revision: string;
++  license: string;
++  basis: string;
++  reference_only: boolean;
++  cq_h_triangle_mm: number;
++  cq_minor_diameter_d1_mm: number;
++  cq_minor_diameter_with_occt_offset_mm: number;
++  cq_apex_width_mm: number;
++  cq_root_width_mm: number;
++  iso_external_minor_d3_mm: number;
++  delta_measured_minus_cq_d1_mm: number | null;
++  delta_measured_minus_iso_d3_mm: number | null;
++  explanation: string;
++}
++
++export interface ThreadAxialSection {
++  schema: string;
++  fingerprint: string;
++  representation: 'helical_simplified' | 'simplified_envelope';
++  simplified: boolean;
++  source_generator: string;
++  part_label: string | null;
++  disclaimers: string[];
++  coordinates: {
++    axial_axis: string;
++    radial_axis: string;
++    hand_convention: string;
++    window_z_mm: [number, number];
++    threaded_z_mm: [number, number];
++    generator_spt: number;
++    units: { length: string; angle: string };
++  };
++  nominal: ThreadSectionNominal;
++  measured: ThreadSliceMeasured;
++  default_angle_deg: number;
++  slices: ThreadSectionSlice[];
++  mesh_check: ThreadSectionMeshCheck | null;
++  reference_comparison: ThreadSectionReferenceComparison | null;
++}
++
++export interface ThreadSectionProps {
++  onClose?: () => void;
++  fetcher?: typeof fetch;
++  endpoint?: string;
++}
++
++interface SizePreset {
++  value: string;
++  label: string;
++  d: number;
++  p: number;
++  coarse: boolean;
++}
++
++const SIZE_PRESETS: SizePreset[] = [
++  { value: 'M6', label: 'M6 (Ø6 × 1.00 mm coarse)', d: 6, p: 1.0, coarse: true },
++  { value: 'M8', label: 'M8 (Ø8 × 1.25 mm coarse)', d: 8, p: 1.25, coarse: true },
++  { value: 'M8x1', label: 'M8×1 (Ø8 × 1.00 mm fine)', d: 8, p: 1.0, coarse: false },
++  { value: 'M10', label: 'M10 (Ø10 × 1.50 mm coarse)', d: 10, p: 1.5, coarse: true },
++  { value: 'M10x1.25', label: 'M10×1.25 (Ø10 × 1.25 mm fine)', d: 10, p: 1.25, coarse: false },
++  { value: 'M12', label: 'M12 (Ø12 × 1.75 mm coarse)', d: 12, p: 1.75, coarse: true },
++  { value: 'M12x1.5', label: 'M12×1.5 (Ø12 × 1.50 mm fine)', d: 12, p: 1.5, coarse: false },
++  { value: 'M12x1.25', label: 'M12×1.25 (Ø12 × 1.25 mm fine)', d: 12, p: 1.25, coarse: false },
++  { value: 'M16', label: 'M16 (Ø16 × 2.00 mm coarse)', d: 16, p: 2.0, coarse: true },
++  { value: 'M16x1.5', label: 'M16×1.5 (Ø16 × 1.50 mm fine)', d: 16, p: 1.5, coarse: false },
++  { value: 'M20', label: 'M20 (Ø20 × 2.50 mm coarse)', d: 20, p: 2.5, coarse: true },
++  { value: 'M20x1.5', label: 'M20×1.5 (Ø20 × 1.50 mm fine)', d: 20, p: 1.5, coarse: false },
++  { value: 'M24', label: 'M24 (Ø24 × 3.00 mm coarse)', d: 24, p: 3.0, coarse: true },
++];
++
++const METRIC_COARSE_MAP: Record<string, number> = {
++  '3': 0.5,
++  '4': 0.7,
++  '5': 0.8,
++  '6': 1.0,
++  '8': 1.25,
++  '10': 1.5,
++  '12': 1.75,
++  '14': 2.0,
++  '16': 2.0,
++  '18': 2.5,
++  '20': 2.5,
++  '22': 2.5,
++  '24': 3.0,
++  '27': 3.0,
++  '30': 3.5,
++  '33': 3.5,
++  '36': 4.0,
++};
++
++function trimNumber(n: number): string {
++  return Number.isInteger(n) ? String(n) : String(Number(n.toFixed(6)));
++}
++
++export function formatMetricDesignation(majorMm: number, pitchMm: number): string {
++  const dStr = trimNumber(majorMm);
++  const coarse = METRIC_COARSE_MAP[dStr];
++  if (coarse !== undefined && Math.abs(coarse - pitchMm) < 1e-9) {
++    return `M${dStr}`;
++  }
++  return `M${dStr}x${trimNumber(pitchMm)}`;
++}
++
++export function measureSignedCrestShift(
++  fromCrests: readonly number[],
++  toCrests: readonly number[],
++  handSign: number,
++): { fromZ: number; toZ: number; deltaZ: number } | null {
++  if (fromCrests.length === 0 || toCrests.length === 0) return null;
++  const fromZ = fromCrests[Math.floor(fromCrests.length / 2)];
++  let bestTo = toCrests[0];
++  let bestAbs = Math.abs(bestTo - fromZ);
++  let bestDelta = bestTo - fromZ;
++  for (const cand of toCrests.slice(1)) {
++    const delta = cand - fromZ;
++    const abs = Math.abs(delta);
++    const sameMag = Math.abs(abs - bestAbs) < 1e-9;
++    if (abs < bestAbs - 1e-9 || (sameMag && delta * handSign > bestDelta * handSign)) {
++      bestTo = cand;
++      bestAbs = abs;
++      bestDelta = delta;
++    }
++  }
++  return { fromZ, toZ: bestTo, deltaZ: Number(bestDelta.toFixed(6)) };
++}
++
++export function extractErrorMessage(body: unknown, status: number): string {
++  if (typeof body === 'string' && body.trim()) return body.trim();
++  if (body && typeof body === 'object') {
++    const rec = body as Record<string, unknown>;
++    const detail = rec.detail;
++    if (typeof detail === 'string' && detail.trim()) return detail.trim();
++    if (detail && typeof detail === 'object' && !Array.isArray(detail)) {
++      const msg = (detail as Record<string, unknown>).message;
++      if (typeof msg === 'string' && msg.trim()) return msg.trim();
++    }
++    if (Array.isArray(detail) && detail.length > 0) {
++      const parts = detail
++        .map((item) => {
++          if (item && typeof item === 'object') {
++            const msg = (item as Record<string, unknown>).msg;
++            if (typeof msg === 'string') return msg;
++          }
++          return null;
++        })
++        .filter((v): v is string => v !== null);
++      if (parts.length > 0) return parts.join('; ');
++    }
++    if (typeof rec.message === 'string' && rec.message.trim()) return rec.message.trim();
++    if (typeof rec.error === 'string' && rec.error.trim()) return rec.error.trim();
++  }
++  return `Request failed (HTTP ${status})`;
++}
++
++function fmtMm(v: number | null | undefined, digits = 3): string {
++  if (v === null || v === undefined || !Number.isFinite(v)) return '—';
++  return `${v.toFixed(digits)} mm`;
++}
++
++function fmtSignedMm(v: number | null | undefined, digits = 4): string {
++  if (v === null || v === undefined || !Number.isFinite(v)) return '—';
++  const sign = v > 1e-9 ? '+' : '';
++  return `${sign}${v.toFixed(digits)} mm`;
++}
++
++function fmtDeg(v: number | null | undefined, digits = 2): string {
++  if (v === null || v === undefined || !Number.isFinite(v)) return '—';
++  return `${v.toFixed(digits)}°`;
++}
++
++function fmtAngleShiftDeg(fromDeg: number, toDeg: number): string {
++  const diff = ((toDeg - fromDeg + 540) % 360) - 180;
++  const sign = diff > 0 ? '+' : '';
++  return `${sign}${diff}°`;
++}
++
++interface QueryParams {
++  part: FastenerPartKind;
++  size: string;
++  majorMm: number;
++  pitchMm: number;
++  lengthMm: number;
++  profile: ThreadProfileKind;
++  leftHand: boolean;
++  display: ThreadDisplayKind;
++  coverage: ThreadCoverageKind;
++}
++
++const DEFAULT_QUERY: QueryParams = {
++  part: 'hex_bolt',
++  size: 'M8',
++  majorMm: 8,
++  pitchMm: 1.25,
++  lengthMm: 40,
++  profile: 'iso',
++  leftHand: false,
++  display: 'helical',
++  coverage: 'partial',
++};
++
++const SVG_W = 540;
++const SVG_H = 316;
++const PAD_L = 78;
++const PAD_R = 78;
++const PAD_T = 58;
++const PAD_B = 40;
++
++export const ThreadSection: React.FC<ThreadSectionProps> = ({
++  onClose,
++  fetcher,
++  endpoint = '/api/cad/standard-part',
++}) => {
++  const uid = useId().replace(/:/g, '');
++  const hatchId = `thread-hatch-${uid}`;
++  const arrowId = `thread-arrow-${uid}`;
++  const arrowStartId = `thread-arrow-start-${uid}`;
++
++  const [part, setPart] = useState<FastenerPartKind>(DEFAULT_QUERY.part);
++  const [majorInput, setMajorInput] = useState<string>(String(DEFAULT_QUERY.majorMm));
++  const [pitchInput, setPitchInput] = useState<string>(String(DEFAULT_QUERY.pitchMm));
++  const [lengthInput, setLengthInput] = useState<string>(String(DEFAULT_QUERY.lengthMm));
++  const [profile, setProfile] = useState<ThreadProfileKind>(DEFAULT_QUERY.profile);
++  const [leftHand, setLeftHand] = useState<boolean>(DEFAULT_QUERY.leftHand);
++  const [display, setDisplay] = useState<ThreadDisplayKind>(DEFAULT_QUERY.display);
++  const [coverage, setCoverage] = useState<ThreadCoverageKind>(DEFAULT_QUERY.coverage);
++
++  const [activeQuery, setActiveQuery] = useState<QueryParams>(DEFAULT_QUERY);
++  const [angleDeg, setAngleDeg] = useState<number>(0);
++  const [compareAngleDeg, setCompareAngleDeg] = useState<number | null>(90);
++  const [showRefD1, setShowRefD1] = useState<boolean>(false);
++
++  const [loading, setLoading] = useState<boolean>(false);
++  const [error, setError] = useState<string | null>(null);
++  const [infoMessage, setInfoMessage] = useState<string | null>(null);
++  const [section, setSection] = useState<ThreadAxialSection | null>(null);
++  const [partRevision, setPartRevision] = useState<string | null>(null);
++
++  const requestSeqRef = useRef<number>(0);
++  const abortRef = useRef<AbortController | null>(null);
++
++  const runFetch = useCallback(
++    async (q: QueryParams) => {
++      const seq = ++requestSeqRef.current;
++      abortRef.current?.abort();
++      const controller = new AbortController();
++      abortRef.current = controller;
++
++      setLoading(true);
++      setError(null);
++      setInfoMessage(null);
++
++      const payloadParams: Record<string, unknown> = {
++        size: q.size,
++        length: q.lengthMm,
++        left_hand: q.leftHand,
++        display: q.display,
++      };
++      if (q.part === 'threaded_rod') {
++        payloadParams.profile = q.profile;
++      } else {
++        payloadParams.thread = q.coverage;
++      }
++
++      const fetchFn = fetcher ?? globalThis.fetch;
++      if (typeof fetchFn !== 'function') {
++        if (seq === requestSeqRef.current) {
++          setSection(null);
++          setPartRevision(null);
++          setError('Fetch API unavailable in this environment.');
++          setLoading(false);
++        }
++        return;
++      }
++
++      try {
++        const res = await fetchFn(endpoint, {
++          method: 'POST',
++          headers: { 'Content-Type': 'application/json' },
++          body: JSON.stringify({ part: q.part, params: payloadParams }),
++          signal: controller.signal,
++        });
++
++        let body: unknown = null;
++        const text = await res.text();
++        if (text) {
++          try {
++            body = JSON.parse(text);
++          } catch {
++            body = text;
++          }
++        }
++
++        if (seq !== requestSeqRef.current) return;
++
++        if (!res.ok) {
++          setSection(null);
++          setPartRevision(null);
++          setError(extractErrorMessage(body, res.status));
++          return;
++        }
++
++        const data = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
++        const computed = (
++          data.computed && typeof data.computed === 'object' ? data.computed : {}
++        ) as Record<string, unknown>;
++        const revObj =
++          data.part_record && typeof data.part_record === 'object'
++            ? (data.part_record as Record<string, unknown>)
++            : null;
++        setPartRevision(typeof revObj?.revision === 'string' ? revObj.revision : null);
++
++        const ts = computed.thread_section;
++        if (!ts || typeof ts !== 'object') {
++          setSection(null);
++          if (q.part !== 'threaded_rod' && q.coverage === 'none') {
++            setInfoMessage(
++              'Thread coverage is set to "none" (smooth shank). No axial thread section is generated.',
++            );
++          } else {
++            setError(
++              'Backend returned a part without thread_section metadata. No substitute illustration is drawn.',
++            );
++          }
++          return;
++        }
++
++        const parsed = ts as ThreadAxialSection;
++        if (!Array.isArray(parsed.slices) || parsed.slices.length === 0) {
++          setSection(null);
++          setError('Backend returned an empty thread_section slice list.');
++          return;
++        }
++        setSection(parsed);
++      } catch (err) {
++        if (seq !== requestSeqRef.current) return;
++        if (err instanceof DOMException && err.name === 'AbortError') return;
++        setSection(null);
++        setPartRevision(null);
++        setError(
++          err instanceof Error
++            ? `CAD service request failed: ${err.message}`
++            : 'CAD service request failed.',
++        );
++      } finally {
++        if (seq === requestSeqRef.current) {
++          setLoading(false);
++        }
++      }
++    },
++    [endpoint, fetcher],
++  );
++
++  useEffect(() => {
++    void runFetch(activeQuery);
++    return () => {
++      abortRef.current?.abort();
++    };
++  }, [activeQuery, runFetch]);
++
++  const submitDraft = useCallback(
++    (overrides?: Partial<{
++      part: FastenerPartKind;
++      majorInput: string;
++      pitchInput: string;
++      lengthInput: string;
++      profile: ThreadProfileKind;
++      leftHand: boolean;
++      display: ThreadDisplayKind;
++      coverage: ThreadCoverageKind;
++      explicitSize: string;
++    }>) => {
++      const nextPart = overrides?.part ?? part;
++      const nextMajorStr = overrides?.majorInput ?? majorInput;
++      const nextPitchStr = overrides?.pitchInput ?? pitchInput;
++      const nextLenStr = overrides?.lengthInput ?? lengthInput;
++      const nextProfile: ThreadProfileKind =
++        nextPart === 'threaded_rod' ? (overrides?.profile ?? profile) : 'iso';
++      const nextLeftHand = overrides?.leftHand ?? leftHand;
++      const nextDisplay = overrides?.display ?? display;
++      const nextCoverage = overrides?.coverage ?? coverage;
++
++      const majorMm = Number(nextMajorStr);
++      const pitchMm = Number(nextPitchStr);
++      const lengthMm = Number(nextLenStr);
++
++      if (!Number.isFinite(majorMm) || majorMm <= 0) {
++        abortRef.current?.abort();
++        requestSeqRef.current += 1;
++        setLoading(false);
++        setSection(null);
++        setPartRevision(null);
++        setError('Major diameter must be a positive finite number (mm).');
++        return;
++      }
++      if (!Number.isFinite(pitchMm) || pitchMm <= 0) {
++        abortRef.current?.abort();
++        requestSeqRef.current += 1;
++        setLoading(false);
++        setSection(null);
++        setPartRevision(null);
++        setError('Pitch must be a positive finite number (mm).');
++        return;
++      }
++      if (!Number.isFinite(lengthMm) || lengthMm <= 0) {
++        abortRef.current?.abort();
++        requestSeqRef.current += 1;
++        setLoading(false);
++        setSection(null);
++        setPartRevision(null);
++        setError('Length must be a positive finite number (mm).');
++        return;
++      }
++
++      const size = overrides?.explicitSize ?? formatMetricDesignation(majorMm, pitchMm);
++      setActiveQuery({
++        part: nextPart,
++        size,
++        majorMm,
++        pitchMm,
++        lengthMm,
++        profile: nextProfile,
++        leftHand: nextLeftHand,
++        display: nextDisplay,
++        coverage: nextCoverage,
++      });
++    },
++    [coverage, display, leftHand, lengthInput, majorInput, part, pitchInput, profile],
++  );
++
++  const handlePresetChange = (value: string) => {
++    const preset = SIZE_PRESETS.find((p) => p.value === value);
++    if (!preset) return;
++    setMajorInput(String(preset.d));
++    setPitchInput(String(preset.p));
++    submitDraft({
++      majorInput: String(preset.d),
++      pitchInput: String(preset.p),
++      explicitSize: preset.value,
++    });
++  };
++
++  const matchedPreset = useMemo(() => {
++    const d = Number(majorInput);
++    const p = Number(pitchInput);
++    if (!Number.isFinite(d) || !Number.isFinite(p)) return '';
++    return SIZE_PRESETS.find((item) => Math.abs(item.d - d) < 1e-9 && Math.abs(item.p - p) < 1e-9)?.value ?? '';
++  }, [majorInput, pitchInput]);
++
++  const primarySlice = useMemo(() => {
++    if (!section) return null;
++    return (
++      section.slices.find((s) => Math.abs(s.angle_deg - angleDeg) < 1e-6) ??
++      section.slices[0] ??
++      null
++    );
++  }, [angleDeg, section]);
++
++  const compareSlice = useMemo(() => {
++    if (!section || compareAngleDeg === null) return null;
++    if (primarySlice && Math.abs(compareAngleDeg - primarySlice.angle_deg) < 1e-6) return null;
++    return section.slices.find((s) => Math.abs(s.angle_deg - compareAngleDeg) < 1e-6) ?? null;
++  }, [compareAngleDeg, primarySlice, section]);
++
++  const compareShift = useMemo(() => {
++    if (!section || !primarySlice || !compareSlice) return null;
++    return measureSignedCrestShift(
++      primarySlice.measured.crest_z_mm,
++      compareSlice.measured.crest_z_mm,
++      section.nominal.hand_sign,
++    );
++  }, [compareSlice, primarySlice, section]);
++
++  // Strictly isotropic 1:1 SVG projection from backend (z, r) coordinates
++  const projection = useMemo(() => {
++    if (!section || !primarySlice) return null;
++    const [zMin, zMax] = section.coordinates.window_z_mm;
++    const rMax = Math.max(
++      section.nominal.major_diameter_mm / 2,
++      ...primarySlice.upper_mm.map((pt) => Math.abs(pt[1])),
++      ...primarySlice.lower_mm.map((pt) => Math.abs(pt[1])),
++    );
++    const spanZ = Math.max(zMax - zMin, 0.5);
++    const spanR = Math.max(2 * rMax, 0.5);
++    const plotW = SVG_W - PAD_L - PAD_R;
++    const plotH = SVG_H - PAD_T - PAD_B;
++    const scale = Math.min(plotW / spanZ, plotH / spanR);
++    const usedW = spanZ * scale;
++    const usedH = spanR * scale;
++    const ox = PAD_L + (plotW - usedW) / 2;
++    const oy = PAD_T + (plotH - usedH) / 2;
++    const zMid = (zMin + zMax) / 2;
++    const toX = (z: number) => ox + usedW / 2 + (z - zMid) * scale;
++    const toY = (r: number) => oy + usedH / 2 - r * scale;
++    const toPolyline = (pts: [number, number][]) =>
++      pts.map(([z, r]) => `${toX(z).toFixed(2)},${toY(r).toFixed(2)}`).join(' ');
++    const polygonPts = [
++      ...primarySlice.upper_mm,
++      ...[...primarySlice.lower_mm].reverse(),
++    ]
++      .map(([z, r]) => `${toX(z).toFixed(2)},${toY(r).toFixed(2)}`)
++      .join(' ');
++    return { zMin, zMax, rMax, scale, ox, oy, usedW, usedH, toX, toY, toPolyline, polygonPts };
++  }, [primarySlice, section]);
++
++  const activeMeasured = primarySlice?.measured ?? null;
++  const availableAngles = useMemo(
++    () => (section ? section.slices.map((s) => s.angle_deg) : [0, 45, 90, 135, 180, 225, 270, 315]),
++    [section],
++  );
++
++  // Pair of adjacent measured crests for the SVG pitch dimension callout
++  const pitchDimPair = useMemo(() => {
++    if (!activeMeasured || activeMeasured.crest_z_mm.length < 2) return null;
++    const mid = Math.max(0, Math.floor(activeMeasured.crest_z_mm.length / 2) - 1);
++    const z1 = activeMeasured.crest_z_mm[mid];
++    const z2 = activeMeasured.crest_z_mm[mid + 1];
++    return { z1, z2, spacing: z2 - z1 };
++  }, [activeMeasured]);
++
++  const refD1 = section?.reference_comparison?.cq_minor_diameter_d1_mm ?? null;
++  const isSimplifiedEnvelope = section?.representation === 'simplified_envelope';
++
++  return (
++    <section
++      aria-label="Bolt axial thread section inspector"
++      data-testid="thread-section-panel"
++      className="fixed inset-4 z-50 flex flex-col bg-forge-panel border border-forge-border-light rounded-md shadow-2xl overflow-hidden text-forge-text font-sans"
++    >
++      {/* Header */}
++      <header className="flex items-center justify-between px-4 py-2.5 bg-forge-dark border-b border-forge-border">
++        <div className="flex items-center gap-2.5 min-w-0">
++          <Ruler size={15} className="text-forge-accent shrink-0" />
++          <h2 className="text-xs font-mono font-bold tracking-wider uppercase truncate">
++            Fastener Axial Thread Section
++          </h2>
++          <span
++            data-testid="simplified-badge"
++            className="px-1.5 py-0.5 text-[9px] font-mono font-bold uppercase rounded bg-forge-yellow/15 text-forge-yellow border border-forge-yellow/40 shrink-0"
++          >
++            {isSimplifiedEnvelope ? 'Simplified envelope' : 'Simplified — not qualified'}
++          </span>
++        </div>
++        <div className="flex items-center gap-2">
++          <button
++            type="button"
++            onClick={() => void runFetch(activeQuery)}
++            disabled={loading}
++            className="flex items-center gap-1 px-2 py-1 text-[10px] font-mono rounded bg-forge-surface border border-forge-border hover:border-forge-accent/50 text-forge-text-dim hover:text-forge-text disabled:opacity-50"
++          >
++            <RefreshCw size={11} className={loading ? 'animate-spin' : ''} />
++            Refresh
++          </button>
++          {onClose && (
++            <button
++              type="button"
++              onClick={onClose}
++              aria-label="Close thread section inspector"
++              className="p-1 rounded bg-forge-surface border border-forge-border hover:border-forge-red/50 text-forge-text-dim hover:text-forge-text"
++            >
++              <X size={14} />
++            </button>
++          )}
++        </div>
++      </header>
++
++      {/* Body */}
++      <div className="flex-1 grid grid-cols-1 lg:grid-cols-[270px_1fr] min-h-0 overflow-hidden">
++        {/* Controls sidebar */}
++        <form
++          onSubmit={(e) => {
++            e.preventDefault();
++            submitDraft();
++          }}
++          className="p-3 bg-forge-dark/60 border-b lg:border-b-0 lg:border-r border-forge-border overflow-y-auto space-y-3"
++        >
++          <div>
++            <label htmlFor="ts-part" className="block text-[9px] font-mono uppercase text-forge-text-dim mb-1">
++              Fastener
++            </label>
++            <select
++              id="ts-part"
++              value={part}
++              onChange={(e) => {
++                const next = e.target.value as FastenerPartKind;
++                setPart(next);
++                if (next !== 'threaded_rod' && profile !== 'iso') setProfile('iso');
++                submitDraft({ part: next, profile: next === 'threaded_rod' ? profile : 'iso' });
++              }}
++              className="w-full px-2 py-1 text-[11px] font-mono bg-forge-surface border border-forge-border rounded text-forge-text focus:outline-none focus:border-forge-accent"
++            >
++              <option value="hex_bolt">Hex bolt (ISO 4017/4014)</option>
++              <option value="shcs">Socket head cap screw (ISO 4762)</option>
++              <option value="threaded_rod">Threaded rod / stud</option>
++            </select>
++          </div>
++
++          <div>
++            <label htmlFor="ts-preset" className="block text-[9px] font-mono uppercase text-forge-text-dim mb-1">
++              Supported size preset
++            </label>
++            <select
++              id="ts-preset"
++              value={matchedPreset}
++              onChange={(e) => handlePresetChange(e.target.value)}
++              className="w-full px-2 py-1 text-[11px] font-mono bg-forge-surface border border-forge-border rounded text-forge-text focus:outline-none focus:border-forge-accent"
++            >
++              <option value="" disabled>
++                Custom designation…
++              </option>
++              {SIZE_PRESETS.map((preset) => (
++                <option key={preset.value} value={preset.value}>
++                  {preset.label}
++                </option>
++              ))}
++            </select>
++          </div>
++
++          <div className="grid grid-cols-2 gap-2">
++            <div>
++              <label htmlFor="ts-major" className="block text-[9px] font-mono uppercase text-forge-text-dim mb-1">
++                Major Ø (mm)
++              </label>
++              <input
++                id="ts-major"
++                type="number"
++                step="any"
++                value={majorInput}
++                onChange={(e) => setMajorInput(e.target.value)}
++                className="w-full px-2 py-1 text-[11px] font-mono bg-forge-surface border border-forge-border rounded text-forge-text focus:outline-none focus:border-forge-accent"
++              />
++            </div>
++            <div>
++              <label htmlFor="ts-pitch" className="block text-[9px] font-mono uppercase text-forge-text-dim mb-1">
++                Pitch (mm)
++              </label>
++              <input
++                id="ts-pitch"
++                type="number"
++                step="any"
++                value={pitchInput}
++                onChange={(e) => setPitchInput(e.target.value)}
++                className="w-full px-2 py-1 text-[11px] font-mono bg-forge-surface border border-forge-border rounded text-forge-text focus:outline-none focus:border-forge-accent"
++              />
++            </div>
++          </div>
++
++          <div className="grid grid-cols-2 gap-2">
++            <div>
++              <label htmlFor="ts-length" className="block text-[9px] font-mono uppercase text-forge-text-dim mb-1">
++                Length (mm)
++              </label>
++              <input
++                id="ts-length"
++                type="number"
++                step="1"
++                value={lengthInput}
++                onChange={(e) => setLengthInput(e.target.value)}
++                className="w-full px-2 py-1 text-[11px] font-mono bg-forge-surface border border-forge-border rounded text-forge-text focus:outline-none focus:border-forge-accent"
++              />
++            </div>
++            <div>
++              <label htmlFor="ts-profile" className="block text-[9px] font-mono uppercase text-forge-text-dim mb-1">
++                Profile
++              </label>
++              <select
++                id="ts-profile"
++                value={profile}
++                onChange={(e) => {
++                  const next = e.target.value as ThreadProfileKind;
++                  setProfile(next);
++                  submitDraft({ profile: next });
++                }}
++                className="w-full px-2 py-1 text-[11px] font-mono bg-forge-surface border border-forge-border rounded text-forge-text focus:outline-none focus:border-forge-accent"
++              >
++                <option value="iso">ISO 60°</option>
++                <option value="trapezoidal" disabled={part !== 'threaded_rod'}>
++                  Trapezoidal 30°
++                </option>
++                <option value="acme" disabled={part !== 'threaded_rod'}>
++                  Acme 29°
++                </option>
++              </select>
++            </div>
++          </div>
++          {part !== 'threaded_rod' && (
++            <p className="text-[9px] text-forge-text-muted leading-snug -mt-1.5">
++              Trapezoidal and Acme forms are available when Fastener is set to Threaded rod / stud.
++            </p>
++          )}
++
++          <div>
++            <span className="block text-[9px] font-mono uppercase text-forge-text-dim mb-1">
++              Handedness
++            </span>
++            <div className="grid grid-cols-2 gap-1.5" role="group" aria-label="Thread handedness">
++              <button
++                type="button"
++                aria-pressed={!leftHand}
++                onClick={() => {
++                  setLeftHand(false);
++                  submitDraft({ leftHand: false });
++                }}
++                className={`py-1 text-[10px] font-mono font-bold rounded border transition-colors ${
++                  !leftHand
++                    ? 'bg-forge-accent/20 text-forge-accent border-forge-accent/60'
++                    : 'bg-forge-surface text-forge-text-dim border-forge-border hover:text-forge-text'
++                }`}
++              >
++                Right-hand (RH)
++              </button>
++              <button
++                type="button"
++                aria-pressed={leftHand}
++                onClick={() => {
++                  setLeftHand(true);
++                  submitDraft({ leftHand: true });
++                }}
++                className={`py-1 text-[10px] font-mono font-bold rounded border transition-colors ${
++                  leftHand
++                    ? 'bg-forge-accent/20 text-forge-accent border-forge-accent/60'
++                    : 'bg-forge-surface text-forge-text-dim border-forge-border hover:text-forge-text'
++                }`}
++              >
++                Left-hand (LH)
++              </button>
++            </div>
++          </div>
++
++          <div className="grid grid-cols-2 gap-2">
++            <div>
++              <label htmlFor="ts-display" className="block text-[9px] font-mono uppercase text-forge-text-dim mb-1">
++                Geometry
++              </label>
++              <select
++                id="ts-display"
++                value={display}
++                onChange={(e) => {
++                  const next = e.target.value as ThreadDisplayKind;
++                  setDisplay(next);
++                  submitDraft({ display: next });
++                }}
++                className="w-full px-2 py-1 text-[11px] font-mono bg-forge-surface border border-forge-border rounded text-forge-text focus:outline-none focus:border-forge-accent"
++              >
++                <option value="helical">Helical mesh</option>
++                <option value="simplified">Envelope only</option>
++              </select>
++            </div>
++            {part !== 'threaded_rod' && (
++              <div>
++                <label htmlFor="ts-coverage" className="block text-[9px] font-mono uppercase text-forge-text-dim mb-1">
++                  Coverage
++                </label>
++                <select
++                  id="ts-coverage"
++                  value={coverage}
++                  onChange={(e) => {
++                    const next = e.target.value as ThreadCoverageKind;
++                    setCoverage(next);
++                    submitDraft({ coverage: next });
++                  }}
++                  className="w-full px-2 py-1 text-[11px] font-mono bg-forge-surface border border-forge-border rounded text-forge-text focus:outline-none focus:border-forge-accent"
++                >
++                  <option value="partial">Partial</option>
++                  <option value="full">Full</option>
++                  <option value="none">None</option>
++                </select>
++              </div>
++            )}
++          </div>
++
++          <button
++            type="submit"
++            disabled={loading}
++            className="w-full py-1.5 text-[10px] font-mono font-bold uppercase tracking-wider rounded bg-forge-accent/20 text-forge-accent border border-forge-accent/60 hover:bg-forge-accent/30 disabled:opacity-50"
++          >
++            {loading ? 'Generating section…' : 'Update section'}
++          </button>
++
++          <hr className="border-forge-border" />
++
++          <div className="space-y-2">
++            <span className="block text-[9px] font-mono uppercase text-forge-text-dim">
++              Section cutting planes (φ)
++            </span>
++            <div className="grid grid-cols-2 gap-2">
++              <div>
++                <label htmlFor="ts-angle" className="block text-[9px] font-mono text-forge-text-muted mb-1">
++                  Primary plane
++                </label>
++                <select
++                  id="ts-angle"
++                  value={angleDeg}
++                  onChange={(e) => setAngleDeg(Number(e.target.value))}
++                  className="w-full px-2 py-1 text-[11px] font-mono bg-forge-surface border border-forge-border rounded text-forge-text"
++                >
++                  {availableAngles.map((a) => (
++                    <option key={a} value={a}>
++                      {a}°
++                    </option>
++                  ))}
++                </select>
++              </div>
++              <div>
++                <label htmlFor="ts-compare-angle" className="block text-[9px] font-mono text-forge-text-muted mb-1">
++                  Compare overlay
++                </label>
++                <select
++                  id="ts-compare-angle"
++                  value={compareAngleDeg === null ? 'none' : String(compareAngleDeg)}
++                  onChange={(e) =>
++                    setCompareAngleDeg(e.target.value === 'none' ? null : Number(e.target.value))
++                  }
++                  className="w-full px-2 py-1 text-[11px] font-mono bg-forge-surface border border-forge-border rounded text-forge-text"
++                >
++                  <option value="none">Off</option>
++                  {availableAngles.map((a) => (
++                    <option key={a} value={String(a)}>
++                      {a}°
++                    </option>
++                  ))}
++                </select>
++              </div>
++            </div>
++            {refD1 !== null && (
++              <label className="flex items-center gap-2 text-[10px] font-mono text-forge-text-dim cursor-pointer pt-1">
++                <input
++                  type="checkbox"
++                  checked={showRefD1}
++                  onChange={(e) => setShowRefD1(e.target.checked)}
++                  className="accent-forge-teal"
++                />
++                Show ISO 68-1 d₁ ({refD1.toFixed(3)} mm)
++              </label>
++            )}
++          </div>
++        </form>
++
++        {/* Main SVG viewport + readouts */}
++        <div className="p-4 overflow-y-auto space-y-3 bg-forge-black/50">
++          {/* Disclaimer strip */}
++          <div className="flex items-start gap-2 px-3 py-2 rounded bg-forge-yellow/10 border border-forge-yellow/30 text-[10px] text-forge-text-dim leading-snug">
++            <AlertTriangle size={13} className="text-forge-yellow shrink-0 mt-0.5" />
++            <div>
++              {section?.disclaimers && section.disclaimers.length > 0 ? (
++                section.disclaimers.map((line, idx) => <p key={idx}>{line}</p>)
++              ) : (
++                <p>
++                  Simplified flat-trapezoid thread preview from backend generator samples only.
++                  No root fillet, tolerance class, fit verification, or load rating is claimed.
++                </p>
++              )}
++            </div>
++          </div>
++
++          {/* Error / info / SVG drawing */}
++          {error && (
++            <div
++              role="alert"
++              className="px-3 py-3 rounded bg-forge-red/10 border border-forge-red/50 text-xs font-mono text-forge-red"
++            >
++              {error}
++            </div>
++          )}
++
++          {infoMessage && !error && (
++            <div
++              role="status"
++              className="px-3 py-3 rounded bg-forge-surface border border-forge-border-light text-xs font-mono text-forge-text-dim"
++            >
++              {infoMessage}
++            </div>
++          )}
++
++          {!error && !infoMessage && !section && (
++            <div
++              role="status"
++              className="h-[310px] flex items-center justify-center rounded bg-forge-dark border border-forge-border text-xs font-mono text-forge-text-muted"
++            >
++              {loading ? 'Waiting for backend generator section…' : 'No section data loaded.'}
++            </div>
++          )}
++
++          {section && primarySlice && projection && (
++            <div className="rounded bg-[#0b0c12] border border-forge-border-light p-2">
++              <div className="flex flex-wrap items-center justify-between gap-2 px-2 pb-1 text-[9px] font-mono text-forge-text-dim">
++                <span>
++                  AXIAL SECTION · {section.nominal.designation} · {section.nominal.profile.toUpperCase()} ·{' '}
++                  {section.nominal.hand === 'left' ? 'LH' : 'RH'} · φ = {primarySlice.angle_deg}°
++                  {compareSlice ? ` (compare φ = ${compareSlice.angle_deg}°)` : ''}
++                </span>
++                <span>
++                  1:1 ISOTROPIC · Z ∈ [{projection.zMin.toFixed(2)}, {projection.zMax.toFixed(2)}] mm ·{' '}
++                  {section.source_generator}
++                </span>
++              </div>
++
++              <svg
++                role="img"
++                data-testid="thread-section-svg"
++                aria-label={`Axial thread section for ${section.nominal.designation} at ${primarySlice.angle_deg} degrees`}
++                viewBox={`0 0 ${SVG_W} ${SVG_H}`}
++                className="w-full h-auto max-h-[340px] block select-none"
++              >
++                <defs>
++                  <pattern
++                    id={hatchId}
++                    width="8"
++                    height="8"
++                    patternUnits="userSpaceOnUse"
++                    patternTransform="rotate(45)"
++                  >
++                    <line x1="0" y1="0" x2="0" y2="8" stroke="#33455e" strokeWidth="1" />
++                  </pattern>
++                  <marker
++                    id={arrowId}
++                    markerWidth="6"
++                    markerHeight="6"
++                    refX="5"
++                    refY="3"
++                    orient="auto"
++                  >
++                    <path d="M0,0 L6,3 L0,6 Z" fill="#00d4ff" />
++                  </marker>
++                  <marker
++                    id={arrowStartId}
++                    markerWidth="6"
++                    markerHeight="6"
++                    refX="1"
++                    refY="3"
++                    orient="auto"
++                  >
++                    <path d="M6,0 L0,3 L6,6 Z" fill="#00d4ff" />
++                  </marker>
++                </defs>
++
++                {/* Subtle plot frame */}
++                <rect
++                  x={projection.ox}
++                  y={projection.oy}
++                  width={projection.usedW}
++                  height={projection.usedH}
++                  fill="#0e1118"
++                  stroke="#1c2330"
++                  strokeWidth="1"
++                />
++
++                {/* Solid cut polygon strictly from backend upper_mm + reversed lower_mm */}
++                <polygon
++                  data-testid="section-solid-polygon"
++                  points={projection.polygonPts}
++                  fill="#18212e"
++                />
++                <polygon points={projection.polygonPts} fill={`url(#${hatchId})`} />
++
++                {/* Optional ISO 68-1 d1 reference guide (cq_warehouse) */}
++                {showRefD1 && refD1 !== null && (
++                  <g data-testid="ref-d1-lines" stroke="#00ccaa" strokeWidth="1" strokeDasharray="3 3">
++                    <line
++                      x1={projection.ox}
++                      y1={projection.toY(refD1 / 2)}
++                      x2={projection.ox + projection.usedW}
++                      y2={projection.toY(refD1 / 2)}
++                    />
++                    <line
++                      x1={projection.ox}
++                      y1={projection.toY(-refD1 / 2)}
++                      x2={projection.ox + projection.usedW}
++                      y2={projection.toY(-refD1 / 2)}
++                    />
++                  </g>
++                )}
++
++                {/* Root diameter guides (measured) */}
++                {activeMeasured?.minor_diameter_mm !== null &&
++                  activeMeasured?.minor_diameter_mm !== undefined && (
++                    <g stroke="#4b5e78" strokeWidth="0.8" strokeDasharray="2 3">
++                      <line
++                        x1={projection.ox}
++                        y1={projection.toY(activeMeasured.minor_diameter_mm / 2)}
++                        x2={projection.ox + projection.usedW}
++                        y2={projection.toY(activeMeasured.minor_diameter_mm / 2)}
++                      />
++                      <line
++                        x1={projection.ox}
++                        y1={projection.toY(-activeMeasured.minor_diameter_mm / 2)}
++                        x2={projection.ox + projection.usedW}
++                        y2={projection.toY(-activeMeasured.minor_diameter_mm / 2)}
++                      />
++                    </g>
++                  )}
++
++                {/* Comparison plane overlay (dashed amber) */}
++                {compareSlice && (
++                  <g
++                    data-testid="section-compare-overlay"
++                    fill="none"
++                    stroke="#ffcc00"
++                    strokeWidth="1.2"
++                    strokeDasharray="4 3"
++                    opacity="0.9"
++                  >
++                    <polyline
++                      data-testid="section-compare-upper"
++                      points={projection.toPolyline(compareSlice.upper_mm)}
++                    />
++                    <polyline points={projection.toPolyline(compareSlice.lower_mm)} />
++                  </g>
++                )}
++
++                {/* Primary contour polylines */}
++                <polyline
++                  data-testid="section-primary-upper"
++                  points={projection.toPolyline(primarySlice.upper_mm)}
++                  fill="none"
++                  stroke="#e2ebf6"
++                  strokeWidth="1.7"
++                />
++                <polyline
++                  data-testid="section-primary-lower"
++                  points={projection.toPolyline(primarySlice.lower_mm)}
++                  fill="none"
++                  stroke="#e2ebf6"
++                  strokeWidth="1.7"
++                />
++                {/* Window cut end lines */}
++                {primarySlice.upper_mm.length > 0 && primarySlice.lower_mm.length > 0 && (
++                  <>
++                    <line
++                      x1={projection.toX(primarySlice.upper_mm[0][0])}
++                      y1={projection.toY(primarySlice.upper_mm[0][1])}
++                      x2={projection.toX(primarySlice.lower_mm[0][0])}
++                      y2={projection.toY(primarySlice.lower_mm[0][1])}
++                      stroke="#7b8fa8"
++                      strokeWidth="1"
++                      strokeDasharray="3 2"
++                    />
++                    <line
++                      x1={projection.toX(primarySlice.upper_mm[primarySlice.upper_mm.length - 1][0])}
++                      y1={projection.toY(primarySlice.upper_mm[primarySlice.upper_mm.length - 1][1])}
++                      x2={projection.toX(primarySlice.lower_mm[primarySlice.lower_mm.length - 1][0])}
++                      y2={projection.toY(primarySlice.lower_mm[primarySlice.lower_mm.length - 1][1])}
++                      stroke="#7b8fa8"
++                      strokeWidth="1"
++                      strokeDasharray="3 2"
++                    />
++                  </>
++                )}
++
++                {/* Axial centerline (r = 0) */}
++                <line
++                  x1={projection.ox - 10}
++                  y1={projection.toY(0)}
++                  x2={projection.ox + projection.usedW + 10}
++                  y2={projection.toY(0)}
++                  stroke="#6b7f99"
++                  strokeWidth="0.9"
++                  strokeDasharray="10 3 2 3"
++                />
++
++                {/* Measured axial pitch dimension callout */}
++                {pitchDimPair && activeMeasured?.major_diameter_mm !== null && activeMeasured?.major_diameter_mm !== undefined && (
++                  <g fontFamily="JetBrains Mono, monospace" fontSize="9.5" fill="#00d4ff">
++                    <line
++                      x1={projection.toX(pitchDimPair.z1)}
++                      y1={projection.toY(activeMeasured.major_diameter_mm / 2) - 2}
++                      x2={projection.toX(pitchDimPair.z1)}
++                      y2={projection.oy - 24}
++                      stroke="#00d4ff"
++                      strokeWidth="0.7"
++                      opacity="0.7"
++                    />
++                    <line
++                      x1={projection.toX(pitchDimPair.z2)}
++                      y1={projection.toY(activeMeasured.major_diameter_mm / 2) - 2}
++                      x2={projection.toX(pitchDimPair.z2)}
++                      y2={projection.oy - 24}
++                      stroke="#00d4ff"
++                      strokeWidth="0.7"
++                      opacity="0.7"
++                    />
++                    <line
++                      x1={projection.toX(pitchDimPair.z1)}
++                      y1={projection.oy - 19}
++                      x2={projection.toX(pitchDimPair.z2)}
++                      y2={projection.oy - 19}
++                      stroke="#00d4ff"
++                      strokeWidth="1"
++                      markerStart={`url(#${arrowStartId})`}
++                      markerEnd={`url(#${arrowId})`}
++                    />
++                    <text
++                      x={(projection.toX(pitchDimPair.z1) + projection.toX(pitchDimPair.z2)) / 2}
++                      y={projection.oy - 27}
++                      textAnchor="middle"
++                    >
++                      P = {pitchDimPair.spacing.toFixed(3)} mm
++                    </text>
++                  </g>
++                )}
++
++                {/* Signed helix shift indicator between primary and comparison plane */}
++                {compareShift &&
++                  compareSlice &&
++                  activeMeasured?.major_diameter_mm !== null &&
++                  activeMeasured?.major_diameter_mm !== undefined && (
++                    <g fontFamily="JetBrains Mono, monospace" fontSize="8.5" fill="#ffcc00">
++                      <line
++                        x1={projection.toX(compareShift.fromZ)}
++                        y1={projection.oy - 8}
++                        x2={projection.toX(compareShift.toZ)}
++                        y2={projection.oy - 8}
++                        stroke="#ffcc00"
++                        strokeWidth="1.4"
++                      />
++                      <circle cx={projection.toX(compareShift.fromZ)} cy={projection.oy - 8} r="2" fill="#e2ebf6" />
++                      <circle cx={projection.toX(compareShift.toZ)} cy={projection.oy - 8} r="2" fill="#ffcc00" />
++                      <text
++                        x={projection.ox + projection.usedW}
++                        y={projection.oy - 40}
++                        textAnchor="end"
++                      >
++                        Δz({primarySlice.angle_deg}°→{compareSlice.angle_deg}°) ={' '}
++                        {fmtSignedMm(compareShift.deltaZ, 4)}
++                      </text>
++                    </g>
++                  )}
++
++                {/* Measured major diameter callout (right) */}
++                {activeMeasured?.major_diameter_mm !== null &&
++                  activeMeasured?.major_diameter_mm !== undefined && (
++                    <g fontFamily="JetBrains Mono, monospace" fontSize="9" fill="#00d4ff">
++                      <line
++                        x1={projection.ox + projection.usedW + 4}
++                        y1={projection.toY(activeMeasured.major_diameter_mm / 2)}
++                        x2={projection.ox + projection.usedW + 24}
++                        y2={projection.toY(activeMeasured.major_diameter_mm / 2)}
++                        stroke="#00d4ff"
++                        strokeWidth="0.7"
++                        opacity="0.7"
++                      />
++                      <line
++                        x1={projection.ox + projection.usedW + 4}
++                        y1={projection.toY(-activeMeasured.major_diameter_mm / 2)}
++                        x2={projection.ox + projection.usedW + 24}
++                        y2={projection.toY(-activeMeasured.major_diameter_mm / 2)}
++                        stroke="#00d4ff"
++                        strokeWidth="0.7"
++                        opacity="0.7"
++                      />
++                      <line
++                        x1={projection.ox + projection.usedW + 18}
++                        y1={projection.toY(activeMeasured.major_diameter_mm / 2)}
++                        x2={projection.ox + projection.usedW + 18}
++                        y2={projection.toY(-activeMeasured.major_diameter_mm / 2)}
++                        stroke="#00d4ff"
++                        strokeWidth="1"
++                        markerStart={`url(#${arrowStartId})`}
++                        markerEnd={`url(#${arrowId})`}
++                      />
++                      <text
++                        x={projection.ox + projection.usedW + 26}
++                        y={projection.toY(0) + 3}
++                        textAnchor="start"
++                      >
++                        Ø{activeMeasured.major_diameter_mm.toFixed(3)}
++                      </text>
++                    </g>
++                  )}
++
++                {/* Measured minor diameter callout (left) */}
++                {activeMeasured?.minor_diameter_mm !== null &&
++                  activeMeasured?.minor_diameter_mm !== undefined && (
++                    <g fontFamily="JetBrains Mono, monospace" fontSize="9" fill="#9fb3cc">
++                      <line
++                        x1={projection.ox - 24}
++                        y1={projection.toY(activeMeasured.minor_diameter_mm / 2)}
++                        x2={projection.ox - 4}
++                        y2={projection.toY(activeMeasured.minor_diameter_mm / 2)}
++                        stroke="#9fb3cc"
++                        strokeWidth="0.7"
++                        opacity="0.7"
++                      />
++                      <line
++                        x1={projection.ox - 24}
++                        y1={projection.toY(-activeMeasured.minor_diameter_mm / 2)}
++                        x2={projection.ox - 4}
++                        y2={projection.toY(-activeMeasured.minor_diameter_mm / 2)}
++                        stroke="#9fb3cc"
++                        strokeWidth="0.7"
++                        opacity="0.7"
++                      />
++                      <line
++                        x1={projection.ox - 18}
++                        y1={projection.toY(activeMeasured.minor_diameter_mm / 2)}
++                        x2={projection.ox - 18}
++                        y2={projection.toY(-activeMeasured.minor_diameter_mm / 2)}
++                        stroke="#9fb3cc"
++                        strokeWidth="1"
++                      />
++                      <text x={projection.ox - 24} y={projection.toY(0) + 3} textAnchor="end">
++                        Ø{activeMeasured.minor_diameter_mm.toFixed(3)}
++                      </text>
++                    </g>
++                  )}
++
++                {/* Flank angle badge + coordinate legend */}
++                <text
++                  x={projection.ox}
++                  y={SVG_H - 14}
++                  fontFamily="JetBrains Mono, monospace"
++                  fontSize="8.5"
++                  fill="#8888a0"
++                >
++                  +Z (mm) → · +R (φ={primarySlice.angle_deg}°) ↑ · −R (φ={primarySlice.lower_azimuth_deg}°) ↓
++                </text>
++                {activeMeasured?.profile_angle_deg !== null &&
++                  activeMeasured?.profile_angle_deg !== undefined && (
++                    <text
++                      x={projection.ox + projection.usedW}
++                      y={SVG_H - 14}
++                      textAnchor="end"
++                      fontFamily="JetBrains Mono, monospace"
++                      fontSize="9"
++                      fill="#e2ebf6"
++                    >
++                      α = {activeMeasured.profile_angle_deg.toFixed(2)}°
++                    </text>
++                  )}
++                {isSimplifiedEnvelope && (
++                  <text
++                    x={projection.ox + projection.usedW / 2}
++                    y={projection.toY(0) - 6}
++                    textAnchor="middle"
++                    fontFamily="JetBrains Mono, monospace"
++                    fontSize="9.5"
++                    fill="#ffcc00"
++                  >
++                    SMOOTH ENVELOPE — NO HELICAL TEETH
++                  </text>
++                )}
++
++                {/* Compact end-view plane indicator (bottom-right outside plot) */}
++                {(() => {
++                  const cx = SVG_W - 34;
++                  const cy = 28;
++                  const r = 18;
++                  const pRad = (primarySlice.angle_deg * Math.PI) / 180;
++                  const px = Math.cos(pRad) * r;
++                  const py = -Math.sin(pRad) * r;
++                  const cRad = compareSlice ? (compareSlice.angle_deg * Math.PI) / 180 : null;
++                  return (
++                    <g aria-label="Section plane end view">
++                      <circle cx={cx} cy={cy} r={r} fill="#0e1118" stroke="#3a4a63" strokeWidth="1" />
++                      <circle cx={cx} cy={cy} r={r * 0.78} fill="none" stroke="#283548" strokeWidth="0.8" strokeDasharray="2 2" />
++                      {cRad !== null && (
++                        <line
++                          x1={cx - Math.cos(cRad) * r}
++                          y1={cy + Math.sin(cRad) * r}
++                          x2={cx + Math.cos(cRad) * r}
++                          y2={cy - Math.sin(cRad) * r}
++                          stroke="#ffcc00"
++                          strokeWidth="1"
++                          strokeDasharray="2 2"
++                        />
++                      )}
++                      <line
++                        x1={cx - px}
++                        y1={cy - py}
++                        x2={cx + px}
++                        y2={cy + py}
++                        stroke="#00d4ff"
++                        strokeWidth="1.2"
++                      />
++                      <circle cx={cx + px} cy={cy + py} r="2.2" fill="#00d4ff" />
++                      <text
++                        x={cx}
++                        y={cy + r + 10}
++                        textAnchor="middle"
++                        fontFamily="JetBrains Mono, monospace"
++                        fontSize="7"
++                        fill="#8888a0"
++                      >
++                        {section.nominal.hand === 'left' ? 'LH CW→+Z' : 'RH CCW→+Z'}
++                      </text>
++                    </g>
++                  );
++                })()}
++              </svg>
++            </div>
++          )}
++
++          {/* Nominal vs Measured tables */}
++          {section && primarySlice && activeMeasured && (
++            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
++              <div
++                data-testid="nominal-table"
++                className="rounded bg-forge-dark border border-forge-border p-3"
++              >
++                <h3 className="text-[10px] font-mono font-bold uppercase tracking-wider text-forge-text-dim mb-2 border-b border-forge-border pb-1">
++                  Nominal inputs
++                </h3>
++                <dl className="grid grid-cols-[1fr_auto] gap-y-1 gap-x-3 text-[11px] font-mono">
++                  <dt className="text-forge-text-muted">Designation</dt>
++                  <dd>{section.nominal.designation}</dd>
++                  <dt className="text-forge-text-muted">Axial pitch</dt>
++                  <dd>{fmtMm(section.nominal.pitch_mm, 3)}</dd>
++                  <dt className="text-forge-text-muted">Lead (starts = {section.nominal.starts})</dt>
++                  <dd>{fmtMm(section.nominal.lead_mm, 3)}</dd>
++                  <dt className="text-forge-text-muted">Major diameter</dt>
++                  <dd>{fmtMm(section.nominal.major_diameter_mm, 3)}</dd>
++                  <dt className="text-forge-text-muted">Profile / nominal angle</dt>
++                  <dd>
++                    {section.nominal.profile} · {fmtDeg(section.nominal.profile_angle_deg, 1)}
++                  </dd>
++                  <dt className="text-forge-text-muted">Hand</dt>
++                  <dd>{section.nominal.hand === 'left' ? 'Left-hand' : 'Right-hand'}</dd>
++                  <dt className="text-forge-text-muted">Threaded length</dt>
++                  <dd>
++                    {fmtMm(section.nominal.threaded_length_mm, 1)} / {fmtMm(section.nominal.length_mm, 1)}
++                  </dd>
++                  {section.nominal.iso_basic_pitch_diameter_mm !== null && (
++                    <>
++                      <dt className="text-forge-text-muted">ISO 68-1 basic d₂</dt>
++                      <dd>{fmtMm(section.nominal.iso_basic_pitch_diameter_mm, 4)}</dd>
++                    </>
++                  )}
++                  {section.nominal.iso_basic_minor_diameter_mm !== null && (
++                    <>
++                      <dt className="text-forge-text-muted">ISO 68-1 basic d₁</dt>
++                      <dd>{fmtMm(section.nominal.iso_basic_minor_diameter_mm, 4)}</dd>
++                    </>
++                  )}
++                </dl>
++              </div>
++
++              <div
++                data-testid="measured-table"
++                className="rounded bg-forge-dark border border-forge-border p-3"
++              >
++                <h3 className="text-[10px] font-mono font-bold uppercase tracking-wider text-forge-accent mb-2 border-b border-forge-border pb-1">
++                  Measured (section samples · φ = {primarySlice.angle_deg}°)
++                </h3>
++                <dl className="grid grid-cols-[1fr_auto] gap-y-1 gap-x-3 text-[11px] font-mono">
++                  <dt className="text-forge-text-muted">Axial pitch (mean)</dt>
++                  <dd data-testid="measured-pitch">{fmtMm(activeMeasured.pitch_mm, 4)}</dd>
++                  <dt className="text-forge-text-muted">Successive crests ({activeMeasured.crest_count})</dt>
++                  <dd className="text-right">
++                    {activeMeasured.crest_spacings_mm.length > 0
++                      ? activeMeasured.crest_spacings_mm.map((s) => s.toFixed(3)).join(', ') + ' mm'
++                      : '—'}
++                  </dd>
++                  <dt className="text-forge-text-muted">Major diameter</dt>
++                  <dd data-testid="measured-major">{fmtMm(activeMeasured.major_diameter_mm, 4)}</dd>
++                  <dt className="text-forge-text-muted">Minor diameter</dt>
++                  <dd data-testid="measured-minor">{fmtMm(activeMeasured.minor_diameter_mm, 4)}</dd>
++                  <dt className="text-forge-text-muted">Included flank angle</dt>
++                  <dd data-testid="measured-angle">{fmtDeg(activeMeasured.profile_angle_deg, 2)}</dd>
++                  <dt className="text-forge-text-muted">Crest flat width</dt>
++                  <dd>{fmtMm(activeMeasured.crest_width_mm, 4)}</dd>
++                  <dt className="text-forge-text-muted">Opposite-side offset</dt>
++                  <dd>{fmtSignedMm(activeMeasured.opposite_side_offset_mm, 4)}</dd>
++                  <dt className="text-forge-text-muted">Shift vs φ = 0°</dt>
++                  <dd data-testid="measured-shift-0">{fmtSignedMm(activeMeasured.crest_shift_from_0deg_mm, 4)}</dd>
++                  {compareSlice && (
++                    <>
++                      <dt className="text-forge-yellow">
++                        Shift {primarySlice.angle_deg}°→{compareSlice.angle_deg}° (Δφ{' '}
++                        {fmtAngleShiftDeg(primarySlice.angle_deg, compareSlice.angle_deg)})
++                      </dt>
++                      <dd data-testid="measured-compare-shift" className="text-forge-yellow">
++                        {fmtSignedMm(compareShift?.deltaZ, 4)}
++                      </dd>
++                    </>
++                  )}
++                </dl>
++              </div>
++            </div>
++          )}
++
++          {/* Independent cross-checks & fingerprint */}
++          {section && (
++            <details className="rounded bg-forge-dark/70 border border-forge-border px-3 py-2 text-[10px] font-mono text-forge-text-dim">
++              <summary className="cursor-pointer text-forge-text hover:text-forge-accent">
++                Verification trace &amp; independent comparison ({section.fingerprint.slice(0, 12)})
++              </summary>
++              <div className="mt-2 space-y-2 leading-relaxed">
++                <p>
++                  <span className="text-forge-text-muted">Schema:</span> {section.schema} ·{' '}
++                  <span className="text-forge-text-muted">Fingerprint:</span>{' '}
++                  <span data-testid="section-fingerprint">{section.fingerprint}</span>
++                  {partRevision ? ` · Part revision: ${partRevision}` : ''}
++                </p>
++                {section.mesh_check && (
++                  <p>
++                    <span className="text-forge-text-muted">Mesh-plane check ({section.mesh_check.method}, spt={section.mesh_check.spt}):</span>{' '}
++                    pitch {fmtMm(section.mesh_check.pitch_mm, 4)}, major{' '}
++                    {fmtMm(section.mesh_check.major_diameter_mm, 4)}, minor{' '}
++                    {fmtMm(section.mesh_check.minor_diameter_mm, 4)}, shift 0°→90°{' '}
++                    {fmtSignedMm(section.mesh_check.shift_0_to_90_mm, 4)}.{' '}
++                    {section.mesh_check.note}
++                  </p>
++                )}
++                {section.reference_comparison && (
++                  <p>
++                    <span className="text-forge-text-muted">
++                      Reference ({section.reference_comparison.project}.{section.reference_comparison.symbol} @{' '}
++                      {section.reference_comparison.revision.slice(0, 12)}, {section.reference_comparison.license}):
++                    </span>{' '}
++                    d₁ = {fmtMm(section.reference_comparison.cq_minor_diameter_d1_mm, 4)} (Forge − d₁ ={' '}
++                    {fmtSignedMm(section.reference_comparison.delta_measured_minus_cq_d1_mm, 4)}), ISO d₃ ={' '}
++                    {fmtMm(section.reference_comparison.iso_external_minor_d3_mm, 4)} (Forge − d₃ ={' '}
++                    {fmtSignedMm(section.reference_comparison.delta_measured_minus_iso_d3_mm, 4)}).{' '}
++                    {section.reference_comparison.explanation}
++                  </p>
++                )}
++              </div>
++            </details>
++          )}
++        </div>
++      </div>
++    </section>
++  );
++};
+diff --git a/tests/test_thread_section.py b/tests/test_thread_section.py
+new file mode 100644
+index 000000000..6c200f998
+--- /dev/null
++++ b/tests/test_thread_section.py
+@@ -0,0 +1,299 @@
++"""Regression tests for 6.003 bolt axial thread section inspection."""
++from __future__ import annotations
++
++import hashlib
++import json
++import math
++import re
++from typing import List, Tuple
++
++import pytest
++from fastapi import HTTPException
++from fastapi.testclient import TestClient
++
++from cad_service import main as cad_main
++from cad_service import standard_parts as sp
++
++
++CLIENT = TestClient(cad_main.app)
++
++
++def _post_standard(part: str, params: dict):
++    return CLIENT.post("/cad/standard-part", json={"part": part, "params": params})
++
++
++def _polyline_crest_centers(upper_mm: List[List[float]]) -> List[float]:
++    """Independently locate complete interior crest midpoints on an SVG polyline."""
++    rs = [pt[1] for pt in upper_mm]
++    r_max = max(rs)
++    r_min = min(rs)
++    tol = max(1e-4, (r_max - r_min) * 1e-4)
++    centers: List[float] = []
++    for i in range(1, len(upper_mm) - 2):
++        zb, rb = upper_mm[i]
++        zc, rc = upper_mm[i + 1]
++        if rb >= r_max - tol and rc >= r_max - tol and zc > zb + 1e-6:
++            if upper_mm[i - 1][1] <= r_min + tol and upper_mm[i + 2][1] <= r_min + tol:
++                centers.append(0.5 * (zb + zc))
++    return centers
++
++
++def test_m8_x_1_25_bolt_crests_and_dimensions() -> None:
++    resp = _post_standard(
++        "hex_bolt",
++        {"size": "M8", "length": 40, "thread": "partial", "left_hand": False},
++    )
++    assert resp.status_code == 200, resp.text
++    computed = resp.json()["computed"]
++    ts = computed["thread_section"]
++
++    assert ts["schema"] == "szm.thread-axial-section/1"
++    assert ts["simplified"] is True
++    assert ts["representation"] == "helical_simplified"
++    assert re.fullmatch(r"[0-9a-f]{64}", ts["fingerprint"])
++    assert "nominal" in ts and "measured" in ts
++    assert ts["nominal"] is not ts["measured"]
++
++    nom = ts["nominal"]
++    assert nom["major_diameter_mm"] == pytest.approx(8.0, abs=1e-6)
++    assert nom["pitch_mm"] == pytest.approx(1.25, abs=1e-6)
++    assert nom["lead_mm"] == pytest.approx(1.25, abs=1e-6)
++    assert nom["starts"] == 1
++    assert nom["profile"] == "iso"
++    assert nom["profile_angle_deg"] == pytest.approx(60.0, abs=1e-6)
++    assert nom["hand"] == "right"
++
++    meas = ts["measured"]
++    assert len(meas["crest_spacings_mm"]) >= 3
++    for spacing in meas["crest_spacings_mm"]:
++        assert spacing == pytest.approx(1.25, abs=1e-6)
++    assert meas["pitch_mm"] == pytest.approx(1.25, abs=1e-6)
++    assert meas["major_diameter_mm"] == pytest.approx(8.0, abs=1e-6)
++    assert meas["minor_diameter_mm"] == pytest.approx(6.4665, abs=1e-6)
++    assert meas["profile_angle_deg"] == pytest.approx(60.0, abs=1e-3)
++    assert meas["crest_width_mm"] == pytest.approx(1.25 / 8.0, abs=1e-6)
++    assert abs(meas["opposite_side_offset_mm"]) == pytest.approx(0.625, abs=1e-6)
++
++    # Verify raw polyline geometry matches reported labels
++    s0 = next(s for s in ts["slices"] if s["angle_deg"] == 0.0)
++    raw_crests = _polyline_crest_centers(s0["upper_mm"])
++    assert raw_crests == pytest.approx(meas["crest_z_mm"], abs=1e-6)
++    raw_spacings = [raw_crests[i + 1] - raw_crests[i] for i in range(len(raw_crests) - 1)]
++    assert all(abs(sp_mm - 1.25) < 1e-6 for sp_mm in raw_spacings)
++
++    # Disclaimers must clearly state simplified scope and exclude tolerance/fit/load claims
++    joined = " ".join(ts["disclaimers"]).lower()
++    assert "simplified" in joined
++    assert "tolerance" in joined
++    assert "fit" in joined
++    assert "load rating" in joined
++
++
++def test_pitch_and_profile_change_updates_geometry_and_labels() -> None:
++    cases: List[Tuple[str, dict, float, float, float]] = [
++        ("hex_bolt", {"size": "M8", "length": 40}, 8.0, 1.25, 60.0),
++        ("hex_bolt", {"size": "M8x1", "length": 40}, 8.0, 1.0, 60.0),
++        ("hex_bolt", {"size": "M10x1.25", "length": 40}, 10.0, 1.25, 60.0),
++        ("threaded_rod", {"size": "M12", "length": 20, "profile": "trapezoidal"}, 12.0, 1.75, 30.0),
++        ("threaded_rod", {"size": "M12", "length": 20, "profile": "acme"}, 12.0, 1.75, 29.0),
++    ]
++    fingerprints = set()
++    for part, params, exp_d, exp_p, exp_ang in cases:
++        resp = _post_standard(part, params)
++        assert resp.status_code == 200, (part, params, resp.text)
++        ts = resp.json()["computed"]["thread_section"]
++        fingerprints.add(ts["fingerprint"])
++        assert ts["nominal"]["major_diameter_mm"] == pytest.approx(exp_d, abs=1e-6)
++        assert ts["nominal"]["pitch_mm"] == pytest.approx(exp_p, abs=1e-6)
++        assert ts["measured"]["major_diameter_mm"] == pytest.approx(exp_d, abs=1e-6)
++        assert ts["measured"]["pitch_mm"] == pytest.approx(exp_p, abs=1e-6)
++        assert ts["measured"]["profile_angle_deg"] == pytest.approx(exp_ang, abs=1e-3)
++        s0 = next(s for s in ts["slices"] if s["angle_deg"] == 0.0)
++        raw = _polyline_crest_centers(s0["upper_mm"])
++        assert len(raw) >= 2
++        for i in range(len(raw) - 1):
++            assert raw[i + 1] - raw[i] == pytest.approx(exp_p, abs=1e-6)
++    assert len(fingerprints) == len(cases)
++
++    # M2 trapezoidal hits root_half = 0.48*P clamp; measured flank angle must stay truthful
++    ts_m2 = sp.thread_axial_section("M2", 10.0, profile_kind="trapezoidal")
++    assert ts_m2["nominal"]["profile_angle_deg"] == pytest.approx(30.0, abs=1e-6)
++    assert ts_m2["measured"]["profile_angle_deg"] < 24.0
++    assert ts_m2["measured"]["profile_angle_deg"] == pytest.approx(23.109, abs=0.05)
++
++
++def test_hand_reversal_at_two_angles_preserves_pitch_magnitude() -> None:
++    rh_resp = _post_standard("hex_bolt", {"size": "M8", "length": 40, "left_hand": False})
++    lh_resp = _post_standard("hex_bolt", {"size": "M8", "length": 40, "left_hand": True})
++    assert rh_resp.status_code == 200
++    assert lh_resp.status_code == 200
++
++    rh = rh_resp.json()["computed"]["thread_section"]
++    lh = lh_resp.json()["computed"]["thread_section"]
++    assert rh["fingerprint"] != lh["fingerprint"]
++    assert rh["nominal"]["hand"] == "right"
++    assert lh["nominal"]["hand"] == "left"
++
++    for angle_deg, expected_mag in [(45.0, 1.25 / 8.0), (90.0, 1.25 / 4.0)]:
++        s_rh = next(s for s in rh["slices"] if s["angle_deg"] == angle_deg)
++        s_lh = next(s for s in lh["slices"] if s["angle_deg"] == angle_deg)
++        assert s_rh["measured"]["pitch_mm"] == pytest.approx(1.25, abs=1e-6)
++        assert s_lh["measured"]["pitch_mm"] == pytest.approx(1.25, abs=1e-6)
++        assert s_rh["measured"]["crest_shift_from_0deg_mm"] == pytest.approx(+expected_mag, abs=1e-6)
++        assert s_lh["measured"]["crest_shift_from_0deg_mm"] == pytest.approx(-expected_mag, abs=1e-6)
++
++    # Arbitrary finite angle (30 deg) via direct Python API
++    arb_rh = sp.thread_axial_section("M8", 10.0, left_hand=False, angle_deg=30.0)
++    arb_lh = sp.thread_axial_section("M8", 10.0, left_hand=True, angle_deg=30.0)
++    assert arb_rh["measured"]["crest_shift_from_0deg_mm"] == pytest.approx(+1.25 / 12.0, abs=1e-6)
++    assert arb_lh["measured"]["crest_shift_from_0deg_mm"] == pytest.approx(-1.25 / 12.0, abs=1e-6)
++
++    # F04 regression: left-hand helical solid keeps full outer diameter and watertight mesh
++    m_rh, _ = sp.thread_solid("M8", 10.0, left_hand=False)
++    m_lh, _ = sp.thread_solid("M8", 10.0, left_hand=True)
++    assert m_lh.is_watertight
++    assert list(m_lh.extents) == pytest.approx([8.0, 8.0, 10.0], abs=0.05)
++    assert len(m_lh.faces) > 0.8 * len(m_rh.faces)
++
++
++@pytest.mark.parametrize(
++    "bad_size",
++    ["M8x1.001", "M8x0", "M8x-1", "M8xNaN", "M8xinf", "M0x1", "M99", "not-a-thread"],
++)
++def test_invalid_pitch_rejected(bad_size: str) -> None:
++    with pytest.raises(HTTPException) as exc_info:
++        sp.thread_diameter_pitch(bad_size)
++    assert exc_info.value.status_code == 422
++
++    resp = _post_standard("hex_bolt", {"size": bad_size, "length": 40})
++    assert resp.status_code == 422
++
++
++def test_invalid_section_arguments_rejected_and_unicode_accepted() -> None:
++    for kwargs in [
++        {"starts": 2},
++        {"profile_kind": "whitworth"},
++        {"display": "wireframe"},
++        {"angle_deg": float("nan")},
++        {"clearance": -0.1},
++    ]:
++        with pytest.raises(HTTPException) as exc_info:
++            sp.thread_axial_section("M8", 10.0, **kwargs)
++        assert exc_info.value.status_code == 422
++
++    with pytest.raises(HTTPException):
++        sp.thread_axial_section("M8", 0.0)
++    with pytest.raises(HTTPException):
++        sp.thread_axial_section("M8", -5.0)
++    with pytest.raises(HTTPException):
++        sp.thread_axial_section("M8", 10.0, threaded_length=12.0)
++
++    # Unicode multiply sign + spaces accepted
++    d, p = sp.thread_diameter_pitch("M8 × 1.25")
++    assert (d, p) == pytest.approx((8.0, 1.25), abs=1e-9)
++    ts_uni = sp.thread_axial_section("M8 × 1.25", 10.0)
++    assert ts_uni["measured"]["pitch_mm"] == pytest.approx(1.25, abs=1e-6)
++
++
++@pytest.mark.parametrize(
++    "part,params,exp_p,exp_shift90",
++    [
++        ("hex_bolt", {"size": "M8", "length": 40, "thread": "partial", "left_hand": False}, 1.25, +0.3125),
++        ("hex_bolt", {"size": "M8", "length": 40, "thread": "partial", "left_hand": True}, 1.25, -0.3125),
++        ("hex_bolt", {"size": "M8x1", "length": 40, "thread": "partial", "left_hand": False}, 1.0, +0.25),
++        ("threaded_rod", {"size": "M12", "length": 20, "profile": "trapezoidal"}, 1.75, +0.4375),
++        ("threaded_rod", {"size": "M12", "length": 20, "profile": "acme"}, 1.75, +0.4375),
++    ],
++)
++def test_section_matches_mesh_plane_cross_check(
++    part: str, params: dict, exp_p: float, exp_shift90: float
++) -> None:
++    resp = _post_standard(part, params)
++    assert resp.status_code == 200, resp.text
++    mc = resp.json()["computed"]["thread_section"]["mesh_check"]
++    assert mc is not None
++    assert mc["method"] == "trimesh.intersections.mesh_plane"
++    assert mc["pitch_mm"] == pytest.approx(exp_p, abs=0.005)
++    assert mc["shift_0_to_90_mm"] == pytest.approx(exp_shift90, abs=0.005)
++
++
++def test_cq_warehouse_iso_reference_comparison() -> None:
++    ts = sp.thread_axial_section("M8", 10.0)
++    ref = ts["reference_comparison"]
++    assert ref is not None
++    assert ref["project"] == "cq_warehouse"
++    assert ref["revision"] == "a57bb7a24762d367d66369f280a24c38a64e73dd"
++    assert ref["license"] == "Apache-2.0"
++    assert ref["reference_only"] is True
++
++    h_tri = math.sqrt(3.0) / 2.0 * 1.25
++    d1 = 8.0 - (5.0 / 4.0) * h_tri
++    d3 = 8.0 - (17.0 / 12.0) * h_tri
++    assert ref["cq_minor_diameter_d1_mm"] == pytest.approx(d1, abs=1e-6)
++    assert ref["iso_external_minor_d3_mm"] == pytest.approx(d3, abs=1e-6)
++    assert ref["delta_measured_minus_cq_d1_mm"] == pytest.approx(6.4665 - d1, abs=1e-6)
++    assert ref["delta_measured_minus_iso_d3_mm"] == pytest.approx(6.4665 - d3, abs=1e-6)
++
++    assert sp.thread_axial_section("M12", 20.0, profile_kind="trapezoidal")["reference_comparison"] is None
++    assert sp.thread_axial_section("M12", 20.0, profile_kind="acme")["reference_comparison"] is None
++
++
++def test_thread_none_simplified_and_other_fasteners() -> None:
++    none_resp = _post_standard("hex_bolt", {"size": "M8", "length": 40, "thread": "none"})
++    assert none_resp.status_code == 200
++    assert "thread_section" not in none_resp.json()["computed"]
++
++    simp_resp = _post_standard("hex_bolt", {"size": "M8", "length": 40, "display": "simplified"})
++    assert simp_resp.status_code == 200
++    ts = simp_resp.json()["computed"]["thread_section"]
++    assert ts["representation"] == "simplified_envelope"
++    assert ts["simplified"] is True
++    assert ts["measured"]["pitch_mm"] is None
++    assert ts["measured"]["profile_angle_deg"] is None
++    assert ts["measured"]["crest_z_mm"] == []
++    assert ts["mesh_check"] is None
++    assert len(ts["slices"][0]["upper_mm"]) == 2
++    assert ts["slices"][0]["upper_mm"][0][1] == pytest.approx(4.0, abs=1e-6)
++
++    for part, params in [
++        ("shcs", {"size": "M8", "length": 30}),
++        ("set_screw", {"size": "M6", "length": 10}),
++    ]:
++        r = _post_standard(part, params)
++        assert r.status_code == 200, (part, r.text)
++        assert "thread_section" in r.json()["computed"]
++
++    for part, params in [
++        ("washer", {"size": "M8"}),
++        ("hex_nut", {"size": "M8"}),
++    ]:
++        r = _post_standard(part, params)
++        assert r.status_code == 200, (part, r.text)
++        assert "thread_section" not in r.json()["computed"]
++
++
++def test_fingerprint_determinism_and_spec_revision_stability() -> None:
++    a = sp.thread_axial_section("M8", 40.0, threaded_length=22.0, left_hand=False)
++    b = sp.thread_axial_section("M8", 40.0, threaded_length=22.0, left_hand=False)
++    assert a == b
++
++    # FastenerSpec serialization fingerprint used by assembly_report (5.001) depends only on spec
++    spec_a = sp.FastenerSpec(part="hex_bolt", size="M8", length=40.0)
++    spec_b = sp.FastenerSpec(part="hex_bolt", size="M8", length=40.0)
++    spec_lh = sp.FastenerSpec(part="hex_bolt", size="M8", length=40.0, left_hand=True)
++    digest = lambda s: hashlib.sha256(
++        json.dumps(s.model_dump(mode="json"), sort_keys=True, separators=(",", ":")).encode()
++    ).hexdigest()
++    assert digest(spec_a) == digest(spec_b)
++    assert digest(spec_a) != digest(spec_lh)
++    # Build metadata does not mutate the spec object
++    _, meta = sp.build_standard(spec_a)
++    assert "thread_section" in meta
++    assert digest(spec_a) == digest(spec_b)
++
++    # Check catalog exposes left_hand & display for external fasteners
++    fasteners = {entry["part"]: {p["key"] for p in entry["params"]} for entry in sp.CATALOG["Fasteners"]}
++    for part in ("hex_bolt", "shcs", "set_screw"):
++        assert "left_hand" in fasteners[part]
++        assert "display" in fasteners[part]
++    assert {"left_hand", "display", "profile"}.issubset(fasteners["threaded_rod"])
