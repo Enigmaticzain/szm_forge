@@ -19,6 +19,10 @@ class DocumentNotFound(DocumentError):
     pass
 
 
+class DocumentStorageError(DocumentError):
+    """A durable write failed before replacing the last complete document."""
+
+
 class RevisionConflict(DocumentError):
     pass
 
@@ -56,19 +60,51 @@ class DocumentStore:
     def _path(self, document_id: str) -> Path:
         return self.root / f"{self._validate_id(document_id)}.json"
 
+    def _fsync_directory(self) -> None:
+        """Best-effort durability for the atomic rename on POSIX filesystems."""
+        try:
+            directory_fd = os.open(self.root, os.O_RDONLY)
+        except OSError:
+            return
+        try:
+            os.fsync(directory_fd)
+        except OSError:
+            pass
+        finally:
+            try:
+                os.close(directory_fd)
+            except OSError:
+                pass
+
     def _write(self, document: dict[str, Any]) -> None:
-        self.root.mkdir(parents=True, exist_ok=True)
+        try:
+            self.root.mkdir(parents=True, exist_ok=True)
+        except OSError as exc:
+            raise DocumentStorageError(f"cannot create CAD document directory: {exc}") from exc
         target = self._path(document["id"])
-        fd, temporary = tempfile.mkstemp(prefix=".cad-doc-", suffix=".tmp", dir=self.root)
+        try:
+            fd, temporary = tempfile.mkstemp(prefix=".cad-doc-", suffix=".tmp", dir=self.root)
+        except OSError as exc:
+            raise DocumentStorageError(
+                f"cannot stage CAD document {document.get('id')}; the previous complete revision is preserved: {exc}"
+            ) from exc
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as stream:
                 json.dump(document, stream, sort_keys=True, separators=(",", ":"), allow_nan=False)
                 stream.flush()
                 os.fsync(stream.fileno())
             os.replace(temporary, target)
+        except (OSError, TypeError, ValueError) as exc:
+            raise DocumentStorageError(
+                f"cannot write CAD document {document.get('id')}; the previous complete revision is preserved: {exc}"
+            ) from exc
         finally:
             if os.path.exists(temporary):
-                os.unlink(temporary)
+                try:
+                    os.unlink(temporary)
+                except OSError:
+                    pass
+        self._fsync_directory()
 
     def _read_path(self, path: Path) -> dict[str, Any]:
         try:
@@ -76,14 +112,30 @@ class DocumentStore:
                 document = json.load(stream)
         except (OSError, json.JSONDecodeError) as exc:
             raise DocumentError(f"cannot read CAD document {path.name}: {exc}") from exc
-        version = int(document.get("schema_version", 0))
+        if not isinstance(document, dict):
+            raise DocumentError(f"cannot read CAD document {path.name}: expected a JSON object")
+        try:
+            version = int(document.get("schema_version", 0))
+        except (TypeError, ValueError) as exc:
+            raise DocumentError(f"cannot read CAD document {path.name}: invalid schema_version") from exc
         if version > self.SCHEMA_VERSION:
             raise UnsupportedSchema(f"document schema {version} is newer than supported schema {self.SCHEMA_VERSION}")
+        if version < 0:
+            raise DocumentError(f"cannot read CAD document {path.name}: invalid schema_version")
         if version == 0:
             # Migration from the initial prototype format: {id, name, spec}.
+            if not isinstance(document.get("spec"), dict):
+                raise DocumentError(f"cannot read CAD document {path.name}: missing or invalid spec")
+            try:
+                document_id = str(uuid.UUID(document.get("id") or path.stem))
+                path_id = str(uuid.UUID(path.stem))
+            except (ValueError, AttributeError, TypeError) as exc:
+                raise DocumentError(f"cannot read CAD document {path.name}: invalid document id") from exc
+            if document_id != path_id:
+                raise DocumentError(f"cannot read CAD document {path.name}: document id does not match its filename")
             document = {
-                "schema_version": 1,
-                "id": str(uuid.UUID(document.get("id") or path.stem)),
+                "schema_version": self.SCHEMA_VERSION,
+                "id": document_id,
                 "name": document.get("name") or "Imported CAD document",
                 "revision": 1,
                 "spec": document["spec"],
@@ -94,6 +146,22 @@ class DocumentStore:
                 "derived_mesh": {"state": "invalidated_by_schema_migration", "source_revision": None},
             }
             self._write(document)
+            return document
+
+        if not isinstance(document.get("spec"), dict):
+            raise DocumentError(f"cannot read CAD document {path.name}: missing or invalid spec")
+        try:
+            document_id = str(uuid.UUID(document.get("id")))
+            path_id = str(uuid.UUID(path.stem))
+        except (ValueError, AttributeError, TypeError) as exc:
+            raise DocumentError(f"cannot read CAD document {path.name}: invalid document id") from exc
+        if document_id != path_id:
+            raise DocumentError(f"cannot read CAD document {path.name}: document id does not match its filename")
+        revision = document.get("revision", 1)
+        if type(revision) is not int or revision < 1:
+            raise DocumentError(f"cannot read CAD document {path.name}: invalid revision")
+        document["id"] = document_id
+        document["revision"] = revision
         return document
 
     def create(
