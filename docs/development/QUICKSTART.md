@@ -20,6 +20,7 @@ The helper is standard-library Python. It defaults to printing commands; `--run`
 | ui-build | React production build | npm ci in new ui/ |
 | e2e | Browser workflows | UI dependencies and Playwright Chromium installed |
 | python | ai_service test suite with both package import roots | Python dependencies and pytest, HTTPX compatibility |
+| cad | CAD service contract suite (`tests/test_cad_service_contract.py`) | `.venv-cad` from the bootstrap (pinned fastapi/cadquery) and libGL or its stub |
 | native | Lightweight configure, build and CTest | compiler, CMake, system headers; normal CMake dependency retrieval may occur |
 | integration | Existing dashboard/backend and lightweight C++ integration suite | npm ci in webui/ and webui/backend/, native dependencies |
 | physics | Physics reference and negative tests | dependencies in physics workflow |
@@ -59,6 +60,15 @@ source .venv/bin/activate
 python -m pip install -r ai_service/requirements.txt pytest 'httpx>=0.27,<0.28'
 python scripts/forge_dev.py check python --run
 ```
+
+For CAD service and exact-kernel work (contract suite, mass properties, STEP), use the one-shot bootstrap instead of the AI venv — the two requirement sets pin conflicting versions and must not share one environment:
+
+```bash
+source scripts/bootstrap_agent_env.sh
+python3 scripts/forge_dev.py check cad --run
+```
+
+The bootstrap creates `.venv-cad` from `cad_service/requirements.txt` (fastapi plus the pinned cadquery/OpenCascade pair), runs `npm ci` in `new ui/` with browser downloads skipped, and supplies a documented load-time `libGL` stub for hosts where `sudo apt-get install -y libgl1` is unavailable. The stub covers headless kernel paths only; visualization and packaged-desktop acceptance still require system GL. These installs are pre-approved by the working agreement — a missing module is a reason to install the pinned set, not a reason to stop.
 
 For native lightweight work on Ubuntu, the integration workflow installs libeigen3-dev, libglm-dev and libx11-dev. Install CMake, a C++20 compiler and any missing prerequisites according to the [integration workflow](../../.github/workflows/integration.yml). CMake may fetch dependencies. Do not automatically install optional solver/model stacks.
 
