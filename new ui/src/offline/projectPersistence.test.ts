@@ -7,6 +7,7 @@ import {
   encodeProjectFile,
   loadPersistedProject,
   persistProject,
+  restoreProjectFile,
 } from './projectPersistence';
 import type { SceneObject } from '../components/BodyDesign/InteractivePartEditor';
 
@@ -50,6 +51,14 @@ describe('projectPersistence', () => {
     expect(restored.id).toBe('obj-1');
     expect(restored.position).toEqual({ x: 1, y: 2, z: 3 });
     expect(restored.customGeometry).toBeUndefined();
+  });
+
+  it('preserves an explicit scene length unit across save and reopen', () => {
+    const metrePart = { ...baseObject, lengthUnit: 'm' as const };
+    const raw = encodeProjectFile({ ...emptyInput, bodyParts: [metrePart] });
+    expect(decodeProjectFile(raw).bodyParts[0].lengthUnit).toBe('m');
+    expect(persistProject({ ...emptyInput, bodyParts: [metrePart] }).ok).toBe(true);
+    expect(loadPersistedProject().data?.bodyParts[0].lengthUnit).toBe('m');
   });
 
   it('round-trips custom THREE.BufferGeometry (extrusion survives reload)', () => {
@@ -120,6 +129,32 @@ describe('projectPersistence', () => {
 });
 
 describe('PROJ-01 portable project round trip', () => {
+  it('rejects dangling joints before save or restore and preserves the recovery snapshot', () => {
+    const secondPart = { ...baseObject, id: 'obj-2', name: 'Plate B' };
+    const joint = {
+      id: 'j', partAId: baseObject.id, partBId: secondPart.id, type: 'bolt',
+      position: { x: 0, y: 0, z: 0 }, size: 8,
+    };
+    const validRaw = encodeProjectFile({
+      ...emptyInput, bodyParts: [baseObject, secondPart], bodyJoints: [joint],
+    });
+    localStorage.setItem('szm_forge_project_v1', validRaw);
+    const dangling = JSON.parse(validRaw);
+    dangling.bodyParts = [baseObject];
+    const incompatibleRaw = JSON.stringify(dangling);
+
+    expect(() => decodeProjectFile(incompatibleRaw)).toThrow(/Joint "j" references missing part "obj-2"/);
+    expect(() => restoreProjectFile(incompatibleRaw)).toThrow(/Joint "j" references missing part "obj-2"/);
+    expect(localStorage.getItem('szm_forge_project_v1')).toBe(validRaw);
+
+    const save = persistProject({ ...emptyInput, bodyParts: [baseObject], bodyJoints: [joint] });
+    expect(save.ok).toBe(false);
+    expect(save.error).toMatch(/Joint "j" references missing part "obj-2"/);
+    expect(() => encodeProjectFile({ ...emptyInput, bodyParts: [baseObject], bodyJoints: [joint] }))
+      .toThrow(/Joint "j" references missing part "obj-2"/);
+    expect(localStorage.getItem('szm_forge_project_v1')).toBe(validRaw);
+  });
+
   it('preserves IDs, SI dimensions, material, joints and the analytical box volume', () => {
     const size = { x: 0.2, y: 0.1, z: 0.05 };
     const geometry = new THREE.BoxGeometry(size.x, size.y, size.z);
@@ -183,6 +218,17 @@ describe('PROJ-01 portable project round trip', () => {
     const payload = JSON.parse(encodeProjectFile(input));
     payload.bodyParts[0].customGeometryJson.data.index.array[0] = 0x10000;
     expect(() => decodeProjectFile(JSON.stringify(payload))).toThrow(/could not be restored/);
+  });
+
+  it('normalizes omitted empty collections in portable v1 files', () => {
+    const raw = JSON.stringify({ version: 1, savedAt: 123, bodyParts: [baseObject] });
+    const restored = decodeProjectFile(raw);
+    expect(restored.bodyParts[0].id).toBe(baseObject.id);
+    expect(restored.project).toBeNull();
+    expect(restored.members).toEqual([]);
+    expect(restored.bodyJoints).toEqual([]);
+    expect(restored.parts).toEqual([]);
+    expect(restored.customMaterials).toEqual([]);
   });
 
   it('reads the original v1 autosave and reports malformed collections safely', () => {

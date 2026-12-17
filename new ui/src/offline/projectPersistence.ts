@@ -27,6 +27,7 @@ export interface PersistedSceneObject {
   id: string;
   name: string;
   type: SceneObject['type'];
+  lengthUnit?: SceneObject['lengthUnit'];
   position: { x: number; y: number; z: number };
   size: { x: number; y: number; z: number };
   bendAngle?: number;
@@ -111,6 +112,7 @@ function serializeSceneObject(
     id: obj.id,
     name: obj.name,
     type: obj.type,
+    lengthUnit: obj.lengthUnit,
     position: { ...obj.position },
     size: { ...obj.size },
     materialId: obj.materialId,
@@ -141,6 +143,7 @@ function deserializeSceneObject(
     id: p.id,
     name: p.name,
     type: p.type,
+    lengthUnit: p.lengthUnit,
     position: p.position ?? { x: 0, y: 0, z: 0 },
     size: p.size ?? { x: 0.1, y: 0.1, z: 0.1 },
     bendAngle: p.bendAngle,
@@ -172,6 +175,13 @@ function deserializeSceneObject(
 }
 
 function buildPayload(input: PersistInput, stripCustomGeometry: boolean) {
+  const danglingJoint = findDanglingJointEndpoint(input.bodyParts, input.bodyJoints);
+  if (danglingJoint) throw new Error(danglingJoint);
+  const incompatibleJoint = findIncompatibleTwoPlateJoint(
+    input.bodyParts as unknown as Array<Record<string, unknown>>,
+    input.bodyJoints as unknown as Array<Record<string, unknown>>,
+  );
+  if (incompatibleJoint) throw new Error(incompatibleJoint);
   const droppedGeometry: string[] = [];
   const payload: PersistedProjectV1 = {
     version: PROJECT_SCHEMA_VERSION,
@@ -261,6 +271,294 @@ function validateRows(
   });
 }
 
+/**
+ * Find the first project joint whose endpoint no longer resolves to a body
+ * occurrence. Shared by decode, save and export so dangling mates never enter
+ * a committed project and a failed restore cannot replace recovery bytes.
+ */
+export function findDanglingJointEndpoint(
+  bodyParts: ReadonlyArray<{ id: string }>,
+  bodyJoints: ReadonlyArray<{ id: string; partAId: string; partBId: string }>,
+): string | null {
+  const partIds = new Set(bodyParts.map(part => part.id));
+  for (const joint of bodyJoints) {
+    for (const endpoint of ['partAId', 'partBId'] as const) {
+      const partId = joint[endpoint];
+      if (!partIds.has(partId)) {
+        return `Joint "${joint.id}" references missing part "${partId}" at ${endpoint}.`;
+      }
+    }
+  }
+  return null;
+}
+
+/** Reject malformed or incompatible committed two-plate records on import/save. */
+function findIncompatibleTwoPlateJoint(
+  bodyParts: ReadonlyArray<Record<string, unknown>>,
+  bodyJoints: ReadonlyArray<Record<string, unknown>>,
+): string | null {
+  const partById = new Map(bodyParts.map(part => [part.id, part]));
+  const readVector = (value: unknown) => hasFields(value, [], coordinates)
+    ? { x: Number(value.x), y: Number(value.y), z: Number(value.z) } : null;
+  const dot = (a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }) =>
+    a.x * b.x + a.y * b.y + a.z * b.z;
+  const norm = (value: { x: number; y: number; z: number }) => Math.hypot(value.x, value.y, value.z);
+  const distance = (a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }) =>
+    Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+  const mismatch = (joint: Record<string, unknown>, code: string, message: string) =>
+    `${code}: Joint "${String(joint.id)}" ${message}`;
+
+  for (const joint of bodyJoints) {
+    if (joint.type !== 'two_plate_bolt' && joint.jointSchema !== 'szm.two-plate-bolt/v1') continue;
+    if (joint.type !== 'two_plate_bolt' || joint.jointSchema !== 'szm.two-plate-bolt/v1' || joint.committed !== true) {
+      return mismatch(joint, 'E_TWO_PLATE_SCHEMA', 'has an unknown or uncommitted two-plate schema.');
+    }
+    const tolerance = joint.placementToleranceMm;
+    if (!Number.isFinite(tolerance) || Number(tolerance) <= 0) {
+      return mismatch(joint, 'E_PLACEMENT_TOLERANCE', 'has no positive finite placement tolerance.');
+    }
+    if (joint.holeDiameterMm !== 9) {
+      return mismatch(joint, 'E_CLEARANCE_HOLE_SIZE', 'does not use the supported 9 mm M8 clearance port.');
+    }
+
+    const baseId = joint.partAId;
+    const movingId = joint.partBId;
+    if (typeof baseId !== 'string' || typeof movingId !== 'string' || baseId === movingId) {
+      return mismatch(joint, 'E_MISSING_PART_REFERENCE', 'must reference two distinct plate occurrences.');
+    }
+    const basePart = partById.get(baseId);
+    const movingPart = partById.get(movingId);
+    let baseThicknessMm = 0;
+    let movingThicknessMm = 0;
+    let baseThicknessAxis = '';
+    let movingThicknessAxis = '';
+    for (const [role, part] of [['base', basePart], ['moving', movingPart]] as const) {
+      if (!part || part.type !== 'plate') {
+        return mismatch(joint, 'E_MISSING_PART_REFERENCE', `references a missing or non-plate ${role} part.`);
+      }
+      const size = readVector(part.size);
+      if (!size || Object.values(size).some(value => value <= 0)) {
+        return mismatch(joint, 'E_PLATE_DIMENSIONS', `has invalid ${role} plate dimensions.`);
+      }
+      const dimensions = coordinates.map(axis => ({ axis, value: size[axis] })).sort((a, b) => a.value - b.value);
+      const [thickness, next] = dimensions;
+      if (Math.abs(next.value - thickness.value) <= 1e-9
+          || Math.abs(thickness.value - 6) > Number(tolerance)) {
+        return mismatch(joint, 'E_PLATE_THICKNESS', `has an ambiguous or incompatible ${role} plate thickness.`);
+      }
+      if (role === 'base') {
+        baseThicknessMm = thickness.value;
+        baseThicknessAxis = thickness.axis;
+      } else {
+        movingThicknessMm = thickness.value;
+        movingThicknessAxis = thickness.axis;
+      }
+      const inPlane = coordinates.filter(axis => axis !== thickness.axis);
+      if (inPlane.some(axis => size[axis] <= Number(joint.holeDiameterMm) + 2 * Number(tolerance))) {
+        return mismatch(joint, 'E_CLEARANCE_HOLE_EDGE', `has a 9 mm port that intersects the ${role} plate edge.`);
+      }
+    }
+
+    if (!isRecord(joint.hardware) || !isRecord(joint.hardware.bolt)
+        || !isRecord(joint.hardware.washer) || !isRecord(joint.hardware.nut)) {
+      return mismatch(joint, 'E_HARDWARE_REFERENCE', 'is missing bolt, washer or nut data.');
+    }
+    const { bolt, washer, nut } = joint.hardware;
+    if (bolt.designation !== 'M8' || bolt.pitchMm !== 1.25 || bolt.diameterMm !== 8
+        || bolt.hand !== 'right' || !Number.isFinite(bolt.lengthMm) || Number(bolt.lengthMm) <= 0
+        || nut.designation !== 'M8' || nut.pitchMm !== 1.25) {
+      return mismatch(joint, 'E_HARDWARE_REFERENCE', 'does not use the supported right-hand M8×1.25 bolt and nut.');
+    }
+    if (nut.hand !== bolt.hand) {
+      return mismatch(joint, 'E_THREAD_HAND_MISMATCH', 'has an opposite-handed nut; bolt and nut threads must match.');
+    }
+    if (washer.outerDiameterMm !== 16 || washer.innerDiameterMm !== 8.4 || washer.thicknessMm !== 1.6
+        || nut.acrossFlatsMm !== 13 || nut.heightMm !== 6.5) {
+      return mismatch(joint, 'E_HARDWARE_REFERENCE', 'has incompatible M8 washer or nut dimensions.');
+    }
+    const boltProjectionMm = Number(bolt.lengthMm) - baseThicknessMm - movingThicknessMm
+      - Number(washer.thicknessMm) - Number(nut.heightMm);
+    if (boltProjectionMm + Number(tolerance) < Number(bolt.pitchMm)) {
+      return mismatch(joint, 'E_BOLT_LENGTH_INCOMPATIBLE', 'does not leave at least one M8 thread pitch beyond the washer/nut grip stack.');
+    }
+    if (bolt.lengthMm !== 22) {
+      return mismatch(joint, 'E_HARDWARE_REFERENCE', 'does not match the supported M8×1.25×22 mm catalog bolt.');
+    }
+
+    const ports = joint.ports;
+    if (!isRecord(ports) || !isRecord(ports.baseFace) || !isRecord(ports.movingFace)
+        || !isRecord(ports.baseHole) || !isRecord(ports.movingHole)) {
+      return mismatch(joint, 'E_MATE_PORT_REFERENCE', 'is missing a seating-face or clearance-hole port.');
+    }
+    const frames = [ports.baseFace, ports.movingFace, ports.baseHole, ports.movingHole];
+    const frameIds = ['mating-face', 'mating-face', 'hole-axis', 'hole-axis'];
+    const frameOccurrences = [
+      `occ:${String(joint.id)}:base-plate`, `occ:${String(joint.id)}:moving-plate`,
+      `occ:${String(joint.id)}:base-plate`, `occ:${String(joint.id)}:moving-plate`,
+    ];
+    const parsed = frames.map((frame, index) => ({
+      id: frame.id,
+      occurrenceId: frame.occurrenceId,
+      origin: readVector(frame.localOriginMm),
+      axis: readVector(frame.axis),
+      reference: readVector(frame.referenceMm),
+      expectedId: frameIds[index],
+      expectedOccurrenceId: frameOccurrences[index],
+    }));
+    if (parsed.some(frame => frame.id !== frame.expectedId || frame.occurrenceId !== frame.expectedOccurrenceId
+        || !frame.origin || !frame.axis || !frame.reference
+        || !Number.isFinite(norm(frame.axis)) || !Number.isFinite(norm(frame.reference))
+        || norm(frame.axis) <= 1e-12 || norm(frame.reference) <= 1e-12
+        || Math.abs(dot(frame.axis!, frame.reference!)) > 1e-8 * norm(frame.axis!) * norm(frame.reference!))) {
+      return mismatch(joint, 'E_MATE_PORT_REFERENCE', 'contains a missing, unstable, non-finite, zero-direction or non-orthogonal occurrence-local port frame.');
+    }
+    const [baseFace, movingFace, baseHole, movingHole] = parsed;
+    const normalized = parsed.map(frame => {
+      const length = norm(frame.axis!);
+      return { x: frame.axis!.x / length, y: frame.axis!.y / length, z: frame.axis!.z / length };
+    });
+    const cosine = Math.cos(1e-6);
+    if (dot(normalized[0], normalized[1]) > -cosine
+        || dot(normalized[2], normalized[3]) < cosine
+        || dot(normalized[0], normalized[2]) < cosine
+        || dot(normalized[1], normalized[3]) > -cosine) {
+      return mismatch(joint, 'E_MATE_DIRECTION_INCONSISTENT', 'has inconsistent seating-face or hole-axis directions.');
+    }
+
+    const committed = joint.committedPositionsMm;
+    const authored = joint.authoredPositionsMm;
+    const baseCenter = isRecord(committed) ? readVector(committed.base) : null;
+    const movingCenter = isRecord(committed) ? readVector(committed.moving) : null;
+    const authoredBase = isRecord(authored) ? readVector(authored.base) : null;
+    const authoredMoving = isRecord(authored) ? readVector(authored.moving) : null;
+    if (!baseCenter || !movingCenter || !authoredBase || !authoredMoving) {
+      return mismatch(joint, 'E_COMMITTED_POSE', 'has missing or non-finite authored/committed plate positions.');
+    }
+    const basePartPosition = basePart ? readVector(basePart.position) : null;
+    const movingPartPosition = movingPart ? readVector(movingPart.position) : null;
+    if (!basePartPosition || !movingPartPosition
+        || distance(authoredBase, basePartPosition) > Number(tolerance)
+        || distance(authoredMoving, movingPartPosition) > Number(tolerance)
+        || distance(baseCenter, authoredBase) > Number(tolerance)) {
+      return mismatch(joint, 'E_COMMITTED_POSE', 'does not preserve authored part positions or the grounded base plate pose.');
+    }
+    const add = (a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }) =>
+      ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z });
+    const subtract = (a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }) =>
+      ({ x: a.x - b.x, y: a.y - b.y, z: a.z - b.z });
+    const scale = (a: { x: number; y: number; z: number }, factor: number) =>
+      ({ x: a.x * factor, y: a.y * factor, z: a.z * factor });
+    const baseFaceWorld = add(baseCenter, baseFace.origin!);
+    const movingFaceWorld = add(movingCenter, movingFace.origin!);
+    const jointPosition = readVector(joint.position);
+    if (!jointPosition || distance(jointPosition, baseFaceWorld) > Number(tolerance)) {
+      return mismatch(joint, 'E_COMMITTED_POSE', 'does not place the committed joint marker on the grounded base seating face.');
+    }
+    if (distance(baseFaceWorld, movingFaceWorld) > Number(tolerance)) {
+      return mismatch(joint, 'E_FACE_GAP', 'has mating faces separated beyond placement tolerance.');
+    }
+    const baseHoleWorld = add(baseCenter, baseHole.origin!);
+    const movingHoleWorld = add(movingCenter, movingHole.origin!);
+    const holeDelta = subtract(movingHoleWorld, baseHoleWorld);
+    const axial = dot(holeDelta, normalized[2]);
+    const radialOffset = Math.sqrt(Math.max(0, dot(holeDelta, holeDelta) - axial * axial));
+    if (radialOffset > Number(tolerance)) {
+      return mismatch(joint, 'E_HOLE_AXIS_OFFSET', 'has clearance-hole axes outside placement tolerance.');
+    }
+    const expectedHoleAxis = coordinates.map(axis => axis === baseThicknessAxis ? 1 : 0);
+    const holeAxisVector = normalized[2];
+    if (Math.abs(holeAxisVector.x * expectedHoleAxis[0] + holeAxisVector.y * expectedHoleAxis[1]
+        + holeAxisVector.z * expectedHoleAxis[2]) < cosine
+        || movingThicknessAxis !== baseThicknessAxis
+        || Math.abs(movingThicknessMm - baseThicknessMm) > Number(tolerance)) {
+      return mismatch(joint, 'E_PLATE_ORIENTATION', 'has nonparallel plate thickness axes or clearance bores that are not normal to the plates.');
+    }
+    const baseFaceDelta = subtract(baseFace.origin!, baseHole.origin!);
+    const movingFaceDelta = subtract(movingFace.origin!, movingHole.origin!);
+    const baseFaceAxial = dot(baseFaceDelta, normalized[2]);
+    const movingFaceAxial = dot(movingFaceDelta, normalized[2]);
+    const baseFaceRadial = Math.sqrt(Math.max(0, dot(baseFaceDelta, baseFaceDelta) - baseFaceAxial * baseFaceAxial));
+    const movingFaceRadial = Math.sqrt(Math.max(0, dot(movingFaceDelta, movingFaceDelta) - movingFaceAxial * movingFaceAxial));
+    if (baseFaceRadial > Number(tolerance) || movingFaceRadial > Number(tolerance)
+        || Math.abs(baseFaceAxial - baseThicknessMm / 2) > Number(tolerance)
+        || Math.abs(movingFaceAxial + movingThicknessMm / 2) > Number(tolerance)) {
+      return mismatch(joint, 'E_MATE_DATUM_OFFSET', 'does not place each occurrence-local clearance-hole axis at the center of its plate face datum.');
+    }
+    if (!Array.isArray(joint.occurrences) || joint.occurrences.length !== 5) {
+      return mismatch(joint, 'E_OCCURRENCE_IDENTITY', 'must preserve two plates and three hardware occurrences.');
+    }
+    const roles = ['base-plate', 'moving-plate', 'bolt', 'washer', 'nut'];
+    const occurrenceParts = [
+      baseId, movingId, 'builtin:M8x1.25:right:hex-bolt-22',
+      'builtin:M8:plain-washer', 'builtin:M8x1.25:right:hex-nut',
+    ];
+    const ids = new Set<string>();
+    const occurrencePositions: Array<{ x: number; y: number; z: number }> = [];
+    const occurrenceDimensions: Array<Record<string, unknown>> = [];
+    for (let index = 0; index < roles.length; index += 1) {
+      const occurrence = joint.occurrences[index];
+      if (!isRecord(occurrence) || occurrence.role !== roles[index]
+          || occurrence.occurrenceId !== `occ:${String(joint.id)}:${roles[index]}`
+          || occurrence.partId !== occurrenceParts[index]
+          || ids.has(String(occurrence.occurrenceId))
+          || !isRecord(occurrence.pose) || !readVector(occurrence.pose.positionMm)
+          || !readVector(occurrence.pose.axis) || !isRecord(occurrence.dimensionsMm)
+          || Object.values(occurrence.dimensionsMm).some(value => !Number.isFinite(value))) {
+        return mismatch(joint, 'E_OCCURRENCE_IDENTITY', `has an invalid or unstable ${roles[index]} occurrence.`);
+      }
+      ids.add(String(occurrence.occurrenceId));
+      const occurrencePosition = readVector(occurrence.pose.positionMm)!;
+      const occurrenceAxis = readVector(occurrence.pose.axis)!;
+      if (Math.abs(norm(occurrenceAxis) - 1) > 1e-8
+          || Math.abs(dot(occurrenceAxis, normalized[2])) < cosine) {
+        return mismatch(joint, 'E_OCCURRENCE_POSE', `has a non-unit or misdirected ${roles[index]} occurrence axis.`);
+      }
+      occurrencePositions.push(occurrencePosition);
+      occurrenceDimensions.push(occurrence.dimensionsMm);
+    }
+    const expectedPositions = [
+      baseCenter,
+      movingCenter,
+      add(baseCenter, scale(normalized[2], -baseThicknessMm / 2)),
+      add(movingCenter, scale(normalized[2], movingThicknessMm / 2 + Number(washer.thicknessMm) / 2)),
+      add(movingCenter, scale(normalized[2], movingThicknessMm / 2
+        + Number(washer.thicknessMm) + Number(nut.heightMm) / 2)),
+    ];
+    for (let index = 0; index < expectedPositions.length; index += 1) {
+      if (distance(occurrencePositions[index], expectedPositions[index]) > Number(tolerance)) {
+        return mismatch(joint, 'E_OCCURRENCE_POSE', `has a ${roles[index]} occurrence outside its committed stack position.`);
+      }
+    }
+    if (Math.abs(Number(occurrenceDimensions[0].thicknessMm) - baseThicknessMm) > Number(tolerance)
+        || Math.abs(Number(occurrenceDimensions[1].thicknessMm) - movingThicknessMm) > Number(tolerance)) {
+      return mismatch(joint, 'E_OCCURRENCE_POSE', 'has plate occurrence thicknesses inconsistent with the part references.');
+    }
+    if (Math.abs(Number(occurrenceDimensions[2].diameterMm) - Number(bolt.diameterMm)) > Number(tolerance)
+        || !Number.isFinite(occurrenceDimensions[2].lengthMm)
+        || Math.abs(Number(occurrenceDimensions[2].lengthMm) - Number(bolt.lengthMm)) > Number(tolerance)) {
+      return mismatch(joint, 'E_OCCURRENCE_POSE', 'has a bolt occurrence with incompatible shank diameter or length.');
+    }
+    if (Math.abs(Number(occurrenceDimensions[3].outerDiameterMm) - Number(washer.outerDiameterMm)) > Number(tolerance)
+        || Math.abs(Number(occurrenceDimensions[3].innerDiameterMm) - Number(washer.innerDiameterMm)) > Number(tolerance)
+        || Math.abs(Number(occurrenceDimensions[3].thicknessMm) - Number(washer.thicknessMm)) > Number(tolerance)) {
+      return mismatch(joint, 'E_OCCURRENCE_POSE', 'has an incompatible washer occurrence.');
+    }
+    if (Math.abs(Number(occurrenceDimensions[4].acrossFlatsMm) - Number(nut.acrossFlatsMm)) > Number(tolerance)
+        || Math.abs(Number(occurrenceDimensions[4].heightMm) - Number(nut.heightMm)) > Number(tolerance)) {
+      return mismatch(joint, 'E_OCCURRENCE_POSE', 'has an incompatible nut occurrence.');
+    }
+    if (!isRecord(joint.mateDiagnosis) || joint.mateDiagnosis.constraintRows !== 5
+        || joint.mateDiagnosis.estimatedRank !== 5 || joint.mateDiagnosis.remainingDofBefore !== 6
+        || joint.mateDiagnosis.remainingDofAfter !== 1 || joint.mateDiagnosis.remainingDof !== 1) {
+      return mismatch(joint, 'E_MATE_DIAGNOSIS', 'does not preserve the expected five-row, five-rank, one-spin diagnosis.');
+    }
+    if (!Array.isArray(joint.diagnostics) || !joint.diagnostics.every(item => typeof item === 'string')) {
+      return mismatch(joint, 'E_DIAGNOSTIC_RECORD', 'has malformed recovery diagnostics.');
+    }
+  }
+  return null;
+}
+
 function decodeProject(raw: string, strict: boolean): LoadResult {
   let value: unknown;
   try {
@@ -274,8 +572,10 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
     throw new Error(`Saved project schema ${version} unsupported. Use a version 1 project.`);
   }
 
-  // Existing autosaves can omit empty collections. Portable files carry every collection.
-  const payload = strict ? value : {
+  // Historical v1 snapshots (including portable files) can omit empty
+  // collections. Normalize them at the decoder boundary so autosave hydration,
+  // restore and ordinary file-open all migrate the same record shape.
+  const payload: Record<string, unknown> = {
     project: null, members: [], bodyParts: [], bodyJoints: [], parts: [], customMaterials: [], ...value,
   };
   if (!Number.isFinite(payload.savedAt)) throw new Error('Invalid project save timestamp.');
@@ -296,6 +596,7 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
     && ['box', 'cylinder', 'plate', 'custom'].some(type => type === row.type)
     && hasFields(row.position, [], coordinates) && hasFields(row.size, [], coordinates)
     && (row.materialId === undefined || typeof row.materialId === 'string')
+    && (row.lengthUnit === undefined || row.lengthUnit === 'm' || row.lengthUnit === 'mm')
     && (row.bendAngle === undefined || Number.isFinite(row.bendAngle))
     && (row.bendAxis === undefined || coordinates.some(axis => axis === row.bendAxis))
     && (row.customGeometryJson === undefined || isRecord(row.customGeometryJson))
@@ -303,6 +604,16 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
   validateRows(payload.bodyJoints, 'bodyJoints', row =>
     hasFields(row, ['id', 'partAId', 'partBId', 'type'], ['size'])
     && hasFields(row.position, [], coordinates), true);
+  const danglingJoint = findDanglingJointEndpoint(
+    payload.bodyParts as Array<{ id: string }>,
+    payload.bodyJoints as Array<{ id: string; partAId: string; partBId: string }>,
+  );
+  if (danglingJoint) throw new Error(danglingJoint);
+  const incompatibleJoint = findIncompatibleTwoPlateJoint(
+    payload.bodyParts as Array<Record<string, unknown>>,
+    payload.bodyJoints as Array<Record<string, unknown>>,
+  );
+  if (incompatibleJoint) throw new Error(incompatibleJoint);
   validateRows(payload.parts, 'parts', row =>
     hasFields(row, ['name', 'status'], ['stress_MPa', 'yield_MPa', 'stressRatio'])
     && (row.force_N === undefined || Number.isFinite(row.force_N))
@@ -351,6 +662,16 @@ export function persistProject(input: PersistInput): PersistResult {
   if (typeof localStorage === 'undefined') {
     return { ok: false, droppedGeometry: [], error: 'localStorage unavailable in this environment' };
   }
+  const danglingJoint = findDanglingJointEndpoint(input.bodyParts, input.bodyJoints);
+  if (danglingJoint) {
+    // Refuse before touching storage so the last good snapshot is preserved.
+    return { ok: false, droppedGeometry: [], error: danglingJoint };
+  }
+  const incompatibleJoint = findIncompatibleTwoPlateJoint(
+    input.bodyParts as unknown as Array<Record<string, unknown>>,
+    input.bodyJoints as unknown as Array<Record<string, unknown>>,
+  );
+  if (incompatibleJoint) return { ok: false, droppedGeometry: [], error: incompatibleJoint };
 
   // Attempt 1: full payload including custom meshes.
   let attempt = buildPayload(input, false);

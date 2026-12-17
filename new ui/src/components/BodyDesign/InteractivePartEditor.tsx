@@ -49,6 +49,8 @@ export interface SceneObject {
   id: string;
   name: string;
   type: ShapeType;
+  /** Physical unit for position/size coordinates when supplied by imported CAD. */
+  lengthUnit?: 'm' | 'mm';
   position: { x: number; y: number; z: number };
   size: { x: number; y: number; z: number };
   bendAngle?: number; // 0 to Math.PI * 2
