@@ -53,9 +53,9 @@ SCHEMA = "szm-forge.bench/1"
 
 
 # Budgets are set from the first enforced observations on the reference
-# machine (see docs/engineering/RESOURCE_BUDGET.md): cold780-4393 ms,
-# warm267 ms, app peak206 MB, scene p9567 ms, cancel57 ms, pattern7.8 ms.
-# Limits keep roughly3x headroom for shared-runner variance.
+# machine (see docs/engineering/RESOURCE_BUDGET.md): cold774-4393 ms,
+# warm261-529 ms, app VmHWM18-206 MB, scene p9567-117 ms, cancel54-57 ms,
+# pattern5-8 ms. Limits keep roughly3x headroom for shared-runner variance.
 def thresholds():
     return {
         "cold_ready_ms": int(os.environ.get("SZM_SMOKE_BENCH_MAX_COLD_MS", "12000")),
