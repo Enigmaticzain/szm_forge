@@ -1,0 +1,4 @@
+KERNEL= manifold
+STEP_CAPABLE= False
+DETAIL= manifold3d + trimesh 5.2.4 (headless; cadquery unavailable: ModuleNotFoundError)
+EXIT_STATUS=0

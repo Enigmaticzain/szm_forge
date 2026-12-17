@@ -165,7 +165,7 @@ export const MaterialLibrary: React.FC = () => {
                 </div>
                 <div className="text-[8px] text-forge-text-muted mb-1.5 truncate">{mat.category ?? '—'}</div>
                 <div className="flex items-center gap-3 text-[8px] font-mono flex-wrap">
-                  <span className="text-forge-text-dim">ρ: {mat.density_kg_m3}</span>
+                  <span className="text-forge-text-dim">ρ: {mat.density_kg_m3 ?? 'Unknown'}</span>
                   <span className="text-forge-text-dim">E: {mat.youngsModulus_GPa} GPa</span>
                   <span className="text-forge-text-dim">σy: {mat.yieldStrength_MPa} MPa</span>
                 </div>
@@ -208,7 +208,7 @@ export const MaterialLibrary: React.FC = () => {
                   <div className="flex justify-between"><span className="text-forge-text-dim">ν</span><span className="font-mono">{selected.poissonsRatio ?? '—'}</span></div>
                   <div className="flex justify-between"><span className="text-forge-text-dim">Yield</span><span className="font-mono">{selected.yieldStrength_MPa} MPa</span></div>
                   <div className="flex justify-between"><span className="text-forge-text-dim">UTS</span><span className="font-mono">{selected.ultimateStrength_MPa ?? '—'} MPa</span></div>
-                  <div className="flex justify-between"><span className="text-forge-text-dim">Density</span><span className="font-mono">{selected.density_kg_m3} kg/m³</span></div>
+                  <div className="flex justify-between"><span className="text-forge-text-dim">Density</span><span className="font-mono">{selected.density_kg_m3 == null ? 'Unknown' : `${selected.density_kg_m3} kg/m³`}</span></div>
                 </div>
               </div>
               <div className="p-3 rounded-lg border border-forge-border/50 bg-forge-surface/20">
@@ -223,6 +223,11 @@ export const MaterialLibrary: React.FC = () => {
               </div>
             </div>
 
+            <div className="p-3 mb-3 border border-forge-border text-[9px] font-mono text-forge-text-dim">
+              Density provenance: {selected.provenance?.source ?? 'Unknown'} (unverified register value).<br />
+              Source edition: {selected.provenance?.sourceRevision ?? 'Unknown'}; temperature range: Unknown; value range: Unknown.<br />
+              Register revision: {selected.provenance?.registerRevision ?? 'Unknown'}; rights: {selected.provenance?.rights ?? 'Unknown'}.
+            </div>
             {selected.tags && selected.tags.length > 0 && (
               <div className="flex flex-wrap gap-1 mb-3">
                 {selected.tags.map(tag => (

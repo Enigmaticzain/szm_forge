@@ -1,0 +1,53 @@
+TAP version 13
+# Subtest: a stale save is classified as a revision conflict with both resolutions
+ok 1 - a stale save is classified as a revision conflict with both resolutions
+  ---
+  duration_ms: 1.066511
+  type: 'test'
+  ...
+# Subtest: the conflict banner names both revisions and offers reload and reapply
+ok 2 - the conflict banner names both revisions and offers reload and reapply
+  ---
+  duration_ms: 0.852007
+  type: 'test'
+  ...
+# Subtest: non-conflict failures never offer an overwrite
+ok 3 - non-conflict failures never offer an overwrite
+  ---
+  duration_ms: 0.150355
+  type: 'test'
+  ...
+# Subtest: geometry rejection is not retryable and keeps the stored revision intact
+ok 4 - geometry rejection is not retryable and keeps the stored revision intact
+  ---
+  duration_ms: 0.228989
+  type: 'test'
+  ...
+# Subtest: a failed durable write is retryable and exposes the stored revision
+ok 5 - a failed durable write is retryable and exposes the stored revision
+  ---
+  duration_ms: 0.147791
+  type: 'test'
+  ...
+# Subtest: string, validation-array and transport failures stay readable
+ok 6 - string, validation-array and transport failures stay readable
+  ---
+  duration_ms: 0.367542
+  type: 'test'
+  ...
+# Subtest: derived mesh and measurement staleness is described honestly
+ok 7 - derived mesh and measurement staleness is described honestly
+  ---
+  duration_ms: 0.250922
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 110.367
+exit=0

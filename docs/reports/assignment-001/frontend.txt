@@ -1,0 +1,57 @@
+Working directory: /home/user/szm_forge
+$ '/home/user/szm_forge/new ui/node_modules/.bin/tsc' --noEmit -p '/home/user/szm_forge/new ui/tsconfig.json'
+$ npm --prefix '/home/user/szm_forge/new ui' test
+
+> react-vite-tailwind@0.0.0 test
+> vitest run --pool=forks --maxWorkers=1 --no-file-parallelism
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.10 [39m[90m/home/user/szm_forge/new ui[39m
+
+ [32m✓[39m src/store/ProjectContext.persistence.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[32m 69[2mms[22m[39m
+ [32m✓[39m src/workshop/virtualWorkshop/session.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m src/offline/projectPersistence.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 24[2mms[22m[39m
+ [32m✓[39m src/offline/dxfImport.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m src/offline/profileLoops.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+[90mstdout[2m | src/offline/stepImport.test.ts[2m > [22m[2mparseStepBytes (real WASM + real STEP)[2m > [22m[2mthrows honestly on garbage instead of returning a placeholder
+[22m[39m    ****    Interruption ReadFile par Exception :   ****
+NCollection_Array1::Create
+    Abandon
+
+ [32m✓[39m src/offline/stepImport.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 239[2mms[22m[39m
+ [32m✓[39m src/offline/usdExport.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m src/components/mechanical/IsometricGearViewer.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 576[2mms[22m[39m
+ [32m✓[39m src/workshop/virtualWorkshop/telemetry.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 31[2mms[22m[39m
+ [32m✓[39m src/components/mechanical/gearTrainModel.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+ [32m✓[39m src/components/VirtualWorkshop.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 960[2mms[22m[39m
+     [33m[2m✓[22m[39m starts empty and loads a starter layout on demand [33m 382[2mms[22m[39m
+ [32m✓[39m src/workshop/virtualWorkshop/customMachines.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/components/viewport/ViewportGuard.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[32m 131[2mms[22m[39m
+ [32m✓[39m src/components/mechanical/gearboxOperatingPoint.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 5[2mms[22m[39m
+ [32m✓[39m src/components/TestingLabWorkspace.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 206[2mms[22m[39m
+ [32m✓[39m src/workshop/virtualWorkshop/sceneBuilder.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 24[2mms[22m[39m
+ [32m✓[39m src/components/AIWorkspace.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 268[2mms[22m[39m
+ [32m✓[39m src/components/TimelineBar.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[32m 57[2mms[22m[39m
+ [32m✓[39m src/workshop/virtualWorkshop/catalog.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m src/components/CommandCenterWorkspace.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 105[2mms[22m[39m
+ [32m✓[39m src/offline/geometry.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m src/components/MechanicalWorkspace.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 385[2mms[22m[39m
+     [33m[2m✓[22m[39m renders the interactive isometric mechanical assembly viewer [33m 384[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m22 passed[39m[22m[90m (22)[39m
+[2m      Tests [22m [1m[32m140 passed[39m[22m[90m (140)[39m
+[2m   Start at [22m 08:45:59
+[2m   Duration [22m 13.97s[2m (transform 848ms, setup 0ms, import 3.07s, tests 3.15s, environment 5.35s)[22m
+
+Profile passed.
+EXIT_STATUS=0

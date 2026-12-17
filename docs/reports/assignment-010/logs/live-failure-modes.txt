@@ -1,0 +1,23 @@
+# Failure-mode transcript — live CAD service, SZM_CAD_DOCUMENT_DIR=/tmp/szm-doc-live
+# Document e05872a6-28ac-4c09-8962-f1a28535da06 at revision 4 (60 x 40 x 10 mm plate, MAT-STEEL-STRUCT)
+
+$ curl -X PUT /cad/documents/$DOC  (unbuildable boolean cut, expected_revision 4)
+HTTP 422
+{"detail":{"error":"geometry_build_failed","message":"kernel rejected the definition: mesh fallback result is empty or not watertight; mass properties are undefined","document_id":"e05872a6-28ac-4c09-8962-f1a28535da06","expected_revision":4,"current_revision":4,"note":"The definition was rejected before writing; the last valid revision is unchanged on disk."}}
+$ curl -s /cad/documents/$DOC
+revision 4 | height 10.0 | derived_results current
+
+# Make the document directory read-only so the atomic write cannot stage.
+$ chmod 555 /tmp/szm-doc-live
+$ curl -X PUT /cad/documents/$DOC  (6 mm plate, expected_revision 4, storage read-only)
+HTTP 500
+{"detail":{"error":"write_failed","message":"cannot stage CAD document write: [Errno 13] Permission denied: '/tmp/szm-doc-live/.cad-doc-qfx59vol.tmp'","document_id":"e05872a6-28ac-4c09-8962-f1a28535da06","current_revision":4,"current_updated_at":"2026-12-12T08:55:00.630225+00:00","note":"The write did not complete; the last valid definition is still on disk at current_revision."}}
+$ chmod 755 /tmp/szm-doc-live
+$ curl -s /cad/documents/$DOC
+revision 4 | height 10.0 | material MAT-STEEL-STRUCT
+
+$ ls -a /tmp/szm-doc-live   (no .cad-doc-*.tmp staging debris survives)
+.
+..
+.cad-doc-e05872a6-28ac-4c09-8962-f1a28535da06.lock
+e05872a6-28ac-4c09-8962-f1a28535da06.json

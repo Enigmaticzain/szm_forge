@@ -4,6 +4,16 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
 import { Evaluator, Brush, SUBTRACTION, ADDITION, INTERSECTION } from 'three-bvh-csg';
 import { ViewportGuard } from '../viewport/ViewportGuard';
+import {
+  buildDisplayGeometry,
+  mixedUnitBooleanGate,
+  resolveLengthUnit,
+  toAuthoredGeometry,
+  toDisplayVec,
+  fromDisplayVec,
+  toDisplayPart,
+  type LengthUnit,
+} from '../../offline/viewportUnits';
 
 const disposeObjectTree = (obj: THREE.Object3D) => {
   if (obj instanceof THREE.Mesh || obj instanceof THREE.LineSegments || obj instanceof THREE.Line) {
@@ -16,6 +26,20 @@ const disposeObjectTree = (obj: THREE.Object3D) => {
     }
   }
   obj.children.forEach(disposeObjectTree);
+};
+
+/**
+ * Arm both CSG operands with actual world transforms; the evaluator returns
+ * target-local geometry, so applying the target inverse again shifts the cut.
+ * Based on the independently replayed Set 1.009 proposal.
+ */
+const armBrush = (mesh: THREE.Mesh): Brush => {
+  const brush = new Brush(mesh.geometry, mesh.material as THREE.Material);
+  brush.matrixAutoUpdate = false;
+  brush.matrix.copy(mesh.matrixWorld);
+  brush.matrixWorld.copy(mesh.matrixWorld);
+  brush.matrixWorldNeedsUpdate = false;
+  return brush;
 };
 
 const getGeometrySize = (geo: THREE.BufferGeometry): GeometrySize => {
@@ -49,6 +73,8 @@ export interface SceneObject {
   id: string;
   name: string;
   type: ShapeType;
+  /** Authored unit of mesh vertices, size and placement. Older records omit it. */
+  lengthUnit?: LengthUnit;
   position: { x: number; y: number; z: number };
   size: { x: number; y: number; z: number };
   bendAngle?: number; // 0 to Math.PI * 2
@@ -248,7 +274,8 @@ const getFeatureInfluence = (
 
   if (rawWeight <= 0.0001) return 0;
 
-  const softness = clamp01((softnessValue - 5) / 195);
+  // softnessValue is a brush distance in display metres (metres 0.005..0.2).
+  const softness = clamp01((softnessValue * 1000 - 5) / 195);
   const sharpness = THREE.MathUtils.lerp(2.4, 0.85, softness);
   return Math.pow(rawWeight, sharpness);
 };
@@ -428,13 +455,15 @@ export const InteractivePartEditor: React.FC<Props> = ({
     if (kind === 'object' || !geometry.boundingBox) return false;
 
     const target = resolveDeformTarget(kind, geometry.boundingBox, anchorLocal);
+    // Display geometry is metric; the slider stays a 0..200 relative softness.
+    const brushM = deformBrushSizeRef.current * 0.001;
     const vertexWeights = new Float32Array(position.count);
     const vertex = new THREE.Vector3();
     let hasNonZeroWeight = false;
 
     for (let i = 0; i < position.count; i += 1) {
       vertex.fromBufferAttribute(position, i);
-      const weight = getFeatureInfluence(vertex, geometry.boundingBox, target, deformBrushSizeRef.current);
+      const weight = getFeatureInfluence(vertex, geometry.boundingBox, target, brushM);
       if (weight > 0) {
         vertexWeights[i] = weight;
         hasNonZeroWeight = true;
@@ -510,18 +539,18 @@ export const InteractivePartEditor: React.FC<Props> = ({
     controlsRef.current!.enabled = true;
 
     const sourceGeometry = drag.mesh.geometry as THREE.BufferGeometry;
-    const finalGeometry = sourceGeometry.clone();
-    finalGeometry.userData = { ...sourceGeometry.userData, isDeformed: true };
-
-    if (!sourceGeometry.userData.isPreScaled) {
-      finalGeometry.scale(drag.mesh.scale.x, drag.mesh.scale.y, drag.mesh.scale.z);
-      finalGeometry.userData.isPreScaled = true;
-    }
+    const dragObj = objectsRef.current.find(o => o.id === drag.objectId);
+    // The drag edits the display frame (metres); storage keeps authored numbers.
+    const finalGeometry = dragObj
+      ? toAuthoredGeometry(sourceGeometry, dragObj)
+      : sourceGeometry.clone();
+    finalGeometry.userData = { ...sourceGeometry.userData, isDeformed: true, isPreScaled: true };
 
     finalGeometry.computeVertexNormals();
     finalGeometry.computeBoundingBox();
     finalGeometry.computeBoundingSphere();
 
+    // finalGeometry is back in authored units, so its bbox IS the authored size.
     onGeometryChangeRef.current?.(drag.objectId, finalGeometry, getGeometrySize(finalGeometry));
     handleGroupRef.current.visible = true;
     rebuildDeformHandles();
@@ -541,8 +570,10 @@ export const InteractivePartEditor: React.FC<Props> = ({
     scene.background = null;
     sceneRef.current = scene;
 
-    const camera = new THREE.PerspectiveCamera(50, el.clientWidth / Math.max(el.clientHeight, 1), 0.1, 1000);
-    camera.position.set(200, 150, 200);
+    // The display frame is metres (viewportUnits): a 100 mm cube is 0.1 m, so
+    // the camera works at metre scale instead of the old raw-millimetre scale.
+    const camera = new THREE.PerspectiveCamera(50, el.clientWidth / Math.max(el.clientHeight, 1), 0.001, 100);
+    camera.position.set(0.35, 0.25, 0.35);
     cameraRef.current = camera;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -572,7 +603,7 @@ export const InteractivePartEditor: React.FC<Props> = ({
     ghostMeshRef.current = ghostMesh;
 
     scene.add(handleGroupRef.current);
-    raycasterRef.current.params.Line = { threshold: 8 };
+    raycasterRef.current.params.Line = { threshold: 0.008 };
 
     const transform = new TransformControls(camera, renderer.domElement);
     scene.add(transform.getHelper());
@@ -601,12 +632,19 @@ export const InteractivePartEditor: React.FC<Props> = ({
         });
         
         if (attachedId) {
-          const currentPos = mesh.position;
-          onObjectChangeRef.current(
-            attachedId,
-            { x: mesh.userData.sizeX, y: mesh.userData.sizeY, z: mesh.userData.sizeZ },
-            { x: currentPos.x, y: currentPos.y, z: currentPos.z }
-          );
+          // mesh.position is the display frame (metres); storage keeps authored units.
+          const attached = objectsRef.current.find(o => o.id === attachedId);
+          if (attached) {
+            const authoredPos = fromDisplayVec(
+              { x: mesh.position.x, y: mesh.position.y, z: mesh.position.z },
+              resolveLengthUnit(attached).unit,
+            );
+            onObjectChangeRef.current(
+              attachedId,
+              { x: mesh.userData.sizeX, y: mesh.userData.sizeY, z: mesh.userData.sizeZ },
+              authoredPos,
+            );
+          }
         }
       } else if (!isDragging && ghost) {
         ghost.visible = false;
@@ -744,23 +782,26 @@ export const InteractivePartEditor: React.FC<Props> = ({
       const obj = objectsRef.current.find(o => o.id === attachedId);
       if (!obj) return;
 
-      const currentScale = mesh.scale;
+      const authored = resolveLengthUnit(obj);
       const currentPos = mesh.position;
+
+      // Display extents are baked into the geometry (scale stays 1) so gizmo
+      // scale is measured against the display bbox, then re-authored exactly.
+      const display = toDisplayPart(obj);
+      const ratio = new THREE.Vector3(
+        mesh.scale.x || 1,
+        mesh.scale.y || 1,
+        mesh.scale.z || 1,
+      );
 
       let newX = obj.size.x;
       let newY = obj.size.y;
       let newZ = obj.size.z;
 
-      if (transformMode === 'scale' && !mesh.geometry.userData.isPreScaled) {
-        if (obj.type === 'cylinder') {
-          newX = currentScale.x * 2;
-          newY = currentScale.y;
-          newZ = currentScale.z * 2;
-        } else {
-          newX = currentScale.x;
-          newY = currentScale.y;
-          newZ = currentScale.z;
-        }
+      if (transformMode === 'scale') {
+        newX = display.size.x * ratio.x / display.scale;
+        newY = display.size.y * ratio.y / display.scale;
+        newZ = display.size.z * ratio.z / display.scale;
       }
 
       if (transformMode === 'translate' && isSnappingEnabled) {
@@ -768,7 +809,7 @@ export const InteractivePartEditor: React.FC<Props> = ({
         if (ghost) {
           const dragPoints = getSnapPoints(mesh);
           let bestOffset: THREE.Vector3 | null = null;
-          let minDistance = 15; // Snapping threshold
+          let minDistance = 0.015; // Snapping threshold in display metres (15 mm)
 
           meshMapRef.current.forEach((targetMesh, id) => {
             if (id === attachedId) return; // Don't snap to self
@@ -795,7 +836,11 @@ export const InteractivePartEditor: React.FC<Props> = ({
       }
 
       if (transform.axis && !ghostMeshRef.current?.visible) {
-        onObjectChangeRef.current(attachedId, { x: newX, y: newY, z: newZ }, { x: currentPos.x, y: currentPos.y, z: currentPos.z });
+        onObjectChangeRef.current(
+          attachedId,
+          { x: newX, y: newY, z: newZ },
+          fromDisplayVec({ x: currentPos.x, y: currentPos.y, z: currentPos.z }, authored.unit),
+        );
       }
     };
 
@@ -843,7 +888,8 @@ export const InteractivePartEditor: React.FC<Props> = ({
           disposeObjectTree(mesh);
         }
 
-        const geometry = createBendedGeometry(obj);
+        // Scene boundary: authored numbers -> common display frame (metres).
+        const geometry = buildDisplayGeometry(obj, createBendedGeometry);
         const material = new THREE.MeshStandardMaterial({ 
           color: 0x00d4ff, 
           metalness: 0.3, 
@@ -881,21 +927,11 @@ export const InteractivePartEditor: React.FC<Props> = ({
       const isBeingDragged = transform && transform.object === mesh && transform.dragging;
       
       if (!isBeingDragged && mesh) {
-        mesh.position.set(obj.position.x, obj.position.y, obj.position.z);
-        
-        if (!mesh.geometry.userData.isPreScaled) {
-          let targetScaleX = obj.size.x;
-          let targetScaleY = obj.size.y;
-          let targetScaleZ = obj.size.z;
-
-          if (obj.type === 'cylinder') {
-            targetScaleX = obj.size.x / 2;
-            targetScaleZ = obj.size.z / 2;
-          }
-          mesh.scale.set(targetScaleX, targetScaleY, targetScaleZ);
-        } else {
-          mesh.scale.set(1, 1, 1);
-        }
+        // Placement converts through the same boundary; the mesh itself always
+        // renders at scale 1 because the unit scale is baked into the geometry.
+        const displayPos = toDisplayVec(obj.position, resolveLengthUnit(obj).unit);
+        mesh.position.set(displayPos.x, displayPos.y, displayPos.z);
+        mesh.scale.set(1, 1, 1);
       }
       
       // Highlight selected object
@@ -942,72 +978,119 @@ export const InteractivePartEditor: React.FC<Props> = ({
   
   // Expose CSG and bend helpers for the parent panel.
   useEffect(() => {
+    /** Boolean gate + display-frame operands (assignment 007). */
     (window as any)._performCSG = (targetId: string, toolId: string) => {
       const targetMesh = meshMapRef.current.get(targetId);
       const toolMesh = meshMapRef.current.get(toolId);
-      if (!targetMesh || !toolMesh) return null;
+      const targetObj = objectsRef.current.find(o => o.id === targetId);
+      const toolObj = objectsRef.current.find(o => o.id === toolId);
+      if (!targetMesh || !toolMesh || !targetObj || !toolObj) return null;
+
+      // Mesh geometry and matrices are already in the common display frame
+      // because buildDisplayGeometry bakes each part's unit scale in. A
+      // mixed mm/m operand pair is therefore evaluated correctly in metres.
+      // A legacy operand has no recorded unit: refuse instead of guessing,
+      // leaving both stored sources untouched.
+      const gate = mixedUnitBooleanGate(targetObj, toolObj);
+      if (!gate.ok) {
+        (window as any).__lastBooleanGate = gate;
+        return null;
+      }
+      (window as any).__lastBooleanGate = gate;
 
       targetMesh.updateMatrixWorld();
       toolMesh.updateMatrixWorld();
 
-      const brush1 = new Brush(targetMesh.geometry, targetMesh.material as THREE.Material);
-      brush1.matrix.copy(targetMesh.matrixWorld);
+      const brush1 = armBrush(targetMesh);
       
-      const brush2 = new Brush(toolMesh.geometry, toolMesh.material as THREE.Material);
-      brush2.matrix.copy(toolMesh.matrixWorld);
+      const brush2 = armBrush(toolMesh);
 
       const op = booleanOperationRef.current;
       const csgOp = op === 'union' ? ADDITION : op === 'intersect' ? INTERSECTION : SUBTRACTION;
 
       const evaluator = new Evaluator();
       const result = evaluator.evaluate(brush1, brush2, csgOp);
-      const finalGeo = result.geometry.clone();
-      
-      const inverseMatrix = new THREE.Matrix4().copy(targetMesh.matrixWorld).invert();
-      finalGeo.applyMatrix4(inverseMatrix);
-      
-      return finalGeo;
+      // Result is already target-local; only undo the display-unit scale.
+      return toAuthoredGeometry(result.geometry.clone(), targetObj);
     };
     
     (window as any)._performSnip = (targetId: string, point: {x:number, y:number, z:number}, axis: 'x'|'y'|'z') => {
       const targetMesh = meshMapRef.current.get(targetId);
-      if (!targetMesh) return null;
+      const targetObj = objectsRef.current.find(o => o.id === targetId);
+      if (!targetMesh || !targetObj) return null;
 
       targetMesh.updateMatrixWorld();
-      const brush1 = new Brush(targetMesh.geometry, targetMesh.material as THREE.Material);
-      brush1.matrix.copy(targetMesh.matrixWorld);
+      const brush1 = armBrush(targetMesh);
 
-      // Create a huge slicing box
-      const boxGeo = new THREE.BoxGeometry(10000, 10000, 10000);
+      // Create a slicing box large in the display frame (metres), not raw units
+      const boxGeo = new THREE.BoxGeometry(10, 10, 10);
       const boxMesh = new THREE.Mesh(boxGeo, new THREE.MeshBasicMaterial());
       
       // Position the edge of the box exactly at the marked point along the chosen axis
       boxMesh.position.set(point.x, point.y, point.z);
-      if (axis === 'x') boxMesh.position.x += 5000;
-      if (axis === 'y') boxMesh.position.y += 5000;
-      if (axis === 'z') boxMesh.position.z += 5000;
+      if (axis === 'x') boxMesh.position.x += 5;
+      if (axis === 'y') boxMesh.position.y += 5;
+      if (axis === 'z') boxMesh.position.z += 5;
       
       boxMesh.updateMatrixWorld();
       
-      const brush2 = new Brush(boxMesh.geometry, boxMesh.material as THREE.Material);
-      brush2.matrix.copy(boxMesh.matrixWorld);
+      const brush2 = armBrush(boxMesh);
 
       const evaluator = new Evaluator();
       const result = evaluator.evaluate(brush1, brush2, SUBTRACTION);
-      const finalGeo = result.geometry.clone();
-      
-      const inverseMatrix = new THREE.Matrix4().copy(targetMesh.matrixWorld).invert();
-      finalGeo.applyMatrix4(inverseMatrix);
-      
-      return finalGeo;
+      // Result is already target-local; only undo the display-unit scale.
+      return toAuthoredGeometry(result.geometry.clone(), targetObj);
+    };
+
+    /**
+     * Measurement hook (assignment 007): projected width of every rendered part
+     * in CSS pixels, using the viewport's own camera and the meshes' world
+     * matrices. This is the number a user sees on screen, so acceptance can
+     * compare it with the USD export instead of guessing from screenshots.
+     */
+    (window as any)._measureViewportWidths = () => {
+      const camera = cameraRef.current;
+      const el = containerRef.current;
+      if (!camera || !el) return null;
+      const out: Array<{ id: string; widthPx: number; displayWidthM: number; unit?: string }> = [];
+      meshMapRef.current.forEach((mesh, id) => {
+        const authored = objectsRef.current.find(o => o.id === id);
+        if (authored) {
+          // Measure each silhouette as the camera sees it: the unit-scale
+          // display bbox projected through THIS mesh's world matrix.
+          mesh.updateMatrixWorld(true);
+          const geoBox = mesh.geometry.boundingBox;
+          if (!geoBox) return;
+          const corners: THREE.Vector3[] = [];
+          for (const x of [geoBox.min.x, geoBox.max.x]) {
+            for (const y of [geoBox.min.y, geoBox.max.y]) {
+              for (const z of [geoBox.min.z, geoBox.max.z]) {
+                corners.push(new THREE.Vector3(x, y, z).applyMatrix4(mesh.matrixWorld).project(camera));
+              }
+            }
+          }
+          const minX = Math.min(...corners.map(p => p.x));
+          const maxX = Math.max(...corners.map(p => p.x));
+          const widthPx = ((maxX - minX) / 2) * el.clientWidth;
+          const box = new THREE.Box3().setFromObject(mesh);
+          out.push({
+            id,
+            widthPx: +widthPx.toFixed(3),
+            displayWidthM: +(box.max.x - box.min.x).toFixed(6),
+            unit: resolveLengthUnit(authored).unit,
+          });
+        }
+      });
+      return out.sort((x, y) => y.widthPx - x.widthPx);
     };
 
     (window as any)._bakeBend = (targetId: string) => {
       const targetMesh = meshMapRef.current.get(targetId);
-      if (!targetMesh) return null;
-      const finalGeo = targetMesh.geometry.clone();
-      // Ensure the scale is baked in so we don't double scale
-      finalGeo.userData.isPreScaled = true;
+      const targetObj = objectsRef.current.find(o => o.id === targetId);
+      if (!targetMesh || !targetObj) return null;
+      // Display geometry -> authored numbers so storage keeps authored units.
+      const finalGeo = toAuthoredGeometry(targetMesh.geometry, targetObj);
+      finalGeo.userData = { ...finalGeo.userData, isPreScaled: true };
       return finalGeo;
     };
     
@@ -1015,6 +1098,7 @@ export const InteractivePartEditor: React.FC<Props> = ({
       delete (window as any)._performCSG;
       delete (window as any)._performSnip;
       delete (window as any)._bakeBend;
+      delete (window as any)._measureViewportWidths;
     };
   }, []);
 
