@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
-import { getMaterialById } from '../offline/materials';
+import { getAllMaterials, getMaterialById } from '../offline/materials';
 import { materialCatalog } from '../workshop/structuralAssembly';
 
 type Kind = 'box' | 'cylinder' | 'sphere' | 'tube' | 'sketch' | 'boolean' | 'revolve' | 'library';
@@ -81,14 +81,22 @@ interface ClashResult {
   clashes: ClashPair[]; near_contacts: ClashPair[]; errors: ClashPair[]; note?: string;
 }
 interface BomRow {
+  row_id: string; geometry_revision: string;
   label: string; spec_kind: string; quantity: number;
-  unit_volume_mm3: number; unit_mass_kg: number | null; total_mass_kg: number | null;
+  material_id: string | null; material_grade: string | null; density_kg_m3: number | null;
+  density_status: string; item_indices: number[]; item_labels: string[];
+  unit_volume_mm3: number; unit_mass_kg: number | null;
+  known_total_mass_kg: number; total_mass_kg: number | null;
 }
 interface BomResult {
   status: string;
   bom: BomRow[];
+  item_to_bom_row: Record<string, string>;
   system: { center_of_mass_mm: number[] | null; bbox_size_mm: number[] | null };
-  total: { count: number; mass_kg: number | null; volume_mm3: number };
+  total: {
+    count: number; mass_kg: number | null; known_mass_kg: number;
+    mass_complete: boolean; unknown_density_item_indices: number[]; volume_mm3: number;
+  };
 }
 
 function presetRoute(p: LibPreset): { route: 'standard' | 'assembly'; part?: string } {
@@ -292,6 +300,28 @@ export default function CadWorkbench() {
       setAsmBusy(null);
     }
   }
+
+  function setAssemblyItemMaterial(itemIndex: number, materialId: string) {
+    if (!libSpec || libSpec.kind !== 'assembly') return;
+    const items = [...((libSpec.items as Record<string, unknown>[]) ?? [])];
+    const item = { ...(items[itemIndex] ?? {}) };
+    if (!materialId) {
+      delete item.material_id;
+      delete item.density_kg_m3;
+      delete item.material_grade;
+    } else {
+      const material = getMaterialById(materialId);
+      if (!material) return;
+      item.material_id = material.id;
+      item.density_kg_m3 = material.density_kg_m3;
+      item.material_grade = undefined;
+    }
+    items[itemIndex] = item;
+    const updatedSpec = { ...libSpec, items };
+    setLibSpec(updatedSpec);
+    setLoadedSpec(previous => previous?.kind === 'assembly' ? updatedSpec : previous);
+    setAsmBom(null);
+  }
   const [aiPlan, setAiPlan] = useState<{
     success: boolean;
     reward: number;
@@ -430,6 +460,11 @@ export default function CadWorkbench() {
       setDocumentRevision(data.revision);
       setLoadedSpec(saved);
       setLoadedDocumentId(data.id);
+      if (saved.kind === 'assembly') {
+        setKind('library');
+        setLibSpec(saved);
+        setLibComputed(null);
+      }
       if (['box', 'cylinder', 'sphere', 'tube', 'sketch', 'boolean', 'revolve', 'library'].includes(saved.kind)) {
         setKind(saved.kind as Kind);
       }
@@ -528,6 +563,11 @@ export default function CadWorkbench() {
     try {
       const { route, part } = presetRoute(pre);
       if (route === 'assembly') {
+        setKind('library');
+        setLoadedSpec(null);
+        setLoadedDocumentId('');
+        setSelectedDocumentId('');
+        setDocumentRevision(0);
         setLibSpec(pre.spec);
         setLibComputed(null);
       } else {
@@ -1546,7 +1586,7 @@ export default function CadWorkbench() {
               </button>
             </div>
             <div className="mb-2 flex items-center gap-1.5">
-              <span className="text-[10px] text-slate-400">density kg/m³</span>
+              <span className="text-[10px] text-slate-400">default density kg/m³</span>
               <input
                 type="number"
                 value={bomDensity}
@@ -1554,6 +1594,27 @@ export default function CadWorkbench() {
                 onChange={e => setBomDensity(Number(e.target.value) || 0)}
                 className="w-24 rounded border border-white/10 bg-black/40 px-1.5 py-0.5 font-mono text-[10px] text-slate-200"
               />
+            </div>
+            <div className="mb-2 space-y-1 rounded border border-white/5 bg-black/20 p-1.5">
+              <div className="text-[10px] text-slate-400">Per-item BOM material (saved with the assembly)</div>
+              {(((libSpec?.items as Record<string, unknown>[]) ?? [])).map((item, index) => (
+                <label key={`${index}-${String(item.label ?? '')}`} className="flex items-center gap-2 text-[10px]">
+                  <span className="min-w-0 flex-1 truncate text-slate-300">
+                    {String(item.label || `Item ${index + 1}`)}
+                  </span>
+                  <select
+                    aria-label={`Material for ${String(item.label || `item ${index + 1}`)}`}
+                    value={String(item.material_id ?? '')}
+                    onChange={e => setAssemblyItemMaterial(index, e.target.value)}
+                    className="max-w-40 rounded border border-white/10 bg-slate-900 px-1.5 py-1 text-[10px] text-slate-200"
+                  >
+                    <option value="">Use assembly default</option>
+                    {getAllMaterials().map(material => (
+                      <option key={material.id} value={material.id}>{material.name}</option>
+                    ))}
+                  </select>
+                </label>
+              ))}
             </div>
 
             {asmErr && <div className="mb-1.5 text-[10px] text-rose-400">{asmErr}</div>}
@@ -1594,21 +1655,47 @@ export default function CadWorkbench() {
               <div className="rounded border border-white/10 bg-black/30 p-2 text-[10px]">
                 <div className="mb-1 font-semibold text-slate-200">
                   Bill of materials · {asmBom.total.count} items ·{' '}
-                  {asmBom.total.mass_kg != null ? `${asmBom.total.mass_kg.toFixed(3)} kg` : 'mass —'}
+                  {asmBom.total.mass_kg != null
+                    ? `${asmBom.total.mass_kg.toFixed(3)} kg`
+                    : `incomplete · known ${asmBom.total.known_mass_kg.toFixed(3)} kg`}
                 </div>
-                <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-2 gap-y-0.5">
+                {!asmBom.total.mass_complete && (
+                  <div className="mb-1 text-amber-300">
+                    Unknown density for item{asmBom.total.unknown_density_item_indices.length === 1 ? '' : 's'}{' '}
+                    {asmBom.total.unknown_density_item_indices.map(i => i + 1).join(', ')}; total mass and COM are not authoritative.
+                  </div>
+                )}
+                <div className="grid grid-cols-[minmax(5rem,1fr)_minmax(4rem,auto)_auto_auto_auto] gap-x-2 gap-y-0.5">
                   <span className="text-slate-500">item</span>
+                  <span className="text-slate-500">material</span>
                   <span className="text-right text-slate-500">qty</span>
                   <span className="text-right text-slate-500">unit kg</span>
                   <span className="text-right text-slate-500">total kg</span>
-                  {asmBom.bom.map((r, ix) => (
-                    <div key={`b${ix}`} className="contents">
-                      <span className="truncate text-slate-300" title={`${r.label} (${r.spec_kind})`}>{r.label}</span>
-                      <span className="text-right font-mono text-slate-300">{r.quantity}</span>
-                      <span className="text-right font-mono text-slate-300">{r.unit_mass_kg != null ? r.unit_mass_kg.toFixed(4) : '—'}</span>
-                      <span className="text-right font-mono text-slate-300">{r.total_mass_kg != null ? r.total_mass_kg.toFixed(4) : '—'}</span>
-                    </div>
-                  ))}
+                  {asmBom.bom.map((r, ix) => {
+                    const materialName = r.material_id
+                      ? (getMaterialById(r.material_id)?.name ?? r.material_id)
+                      : 'default';
+                    return (
+                      <div key={r.row_id || `b${ix}`} className="contents">
+                        <span
+                          className="truncate text-slate-300"
+                          title={`${r.label} (${r.spec_kind}) · ${r.geometry_revision} · ${r.item_labels.map((label, i) => `${r.item_indices[i] + 1}: ${label}`).join(', ')}`}
+                        >
+                          {r.label}
+                        </span>
+                        <span className="truncate text-slate-400" title={`${materialName}${r.material_grade ? ` · ${r.material_grade}` : ''} · ${r.density_status}`}>
+                          {r.material_grade ? `${materialName} · ${r.material_grade}` : materialName}
+                        </span>
+                        <span className="text-right font-mono text-slate-300">{r.quantity}</span>
+                        <span className="text-right font-mono text-slate-300">
+                          {r.unit_mass_kg != null ? r.unit_mass_kg.toFixed(6) : '—'}
+                        </span>
+                        <span className="text-right font-mono text-slate-300">
+                          {r.total_mass_kg != null ? r.total_mass_kg.toFixed(6) : '—'}
+                        </span>
+                      </div>
+                    );
+                  })}
                 </div>
                 {asmBom.system.center_of_mass_mm && (
                   <div className="mt-1 font-mono text-slate-400">
