@@ -1,0 +1,33 @@
+{
+  "recordedAt": "2026-12-17T10:42:25.651Z",
+  "measurements": [
+    {
+      "step": "S1",
+      "name": "UI build identity",
+      "value": "UI 86967f4b9 · 2026-12-17",
+      "unit": "",
+      "source": "data-testid=ui-build-identity"
+    },
+    {
+      "step": "S2",
+      "name": "CAD service probe",
+      "value": "reachable at http://127.0.0.1:8010 (backend=opencascade, exact_brep=true)",
+      "unit": "",
+      "source": "http://127.0.0.1:8010/cad/capabilities"
+    },
+    {
+      "step": "S2",
+      "name": "Status bar engine chip",
+      "value": "BACKEND LIVE",
+      "unit": "",
+      "source": "status bar · BackendContext.connected"
+    },
+    {
+      "step": "S2",
+      "name": "CAD kernel metric",
+      "value": "EXACT B-REP",
+      "unit": "",
+      "source": "Command Center · representation: exact_brep · cadquery 2.8.0 / OCP 7.9.3.1.1 · STEP qualified"
+    }
+  ]
+}
