@@ -79,6 +79,7 @@ ai_service/data/workshop_sessions.tmp.json
 # Dedicated local CAD bridge environment
 .venv-cad/
 .venv-ai/
+.native-deps/
 .glstub/
 
 # Historical local CMake build directory
