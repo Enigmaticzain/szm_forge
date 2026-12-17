@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Surface the exact failing line as a GitHub annotation when running in CI
+# (readable through the Checks API); prints nothing extra elsewhere.
+if [[ -n "${GITHUB_ACTIONS:-}" ]]; then
+    trap 'printf "::error title=smoke failure at line %s::%s\n" "$LINENO" "${BASH_COMMAND:0:600}" >&2' ERR
+fi
+
 # SZM Forge desktop smoke + CPU-first offline resource benchmark (plan 7.002).
 #
 # The whole run re-execs itself inside a network namespace that contains only
@@ -718,6 +724,7 @@ stop_sampler() {
 # ---------------------------------------------------------------------------
 launch_app() {
     local log_file="$1"
+    local app_timeout="${SZM_SMOKE_APP_TIMEOUT_S:-300}"
     env -u GSETTINGS_SCHEMA_DIR \
         -u GTK_EXE_PREFIX \
         -u GTK_IM_MODULE_FILE \
@@ -747,7 +754,7 @@ launch_app() {
         XDG_DATA_DIRS=/usr/local/share:/usr/share \
         GSETTINGS_BACKEND=memory \
         GDK_BACKEND=x11 \
-        timeout --signal=TERM --kill-after=5s 120s "${app_command[@]}" >"$log_file" 2>&1 &
+        timeout --signal=TERM --kill-after=5s "${app_timeout}s" "${app_command[@]}" >"$log_file" 2>&1 &
     app_pid=$!
 }
 

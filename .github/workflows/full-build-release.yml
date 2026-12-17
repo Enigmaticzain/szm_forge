@@ -160,9 +160,10 @@ jobs:
 
       - name: Smoke launch the full desktop application
         if: github.event_name != 'workflow_dispatch' || inputs.run_tests
+        shell: bash
         env:
           SZM_SMOKE_TMP_DIR: ${{ runner.temp }}
-        run: bash ./scripts/smoke_desktop_linux.sh build-final/SZM_Forge
+        run: bash ./scripts/smoke_desktop_linux.sh build-final/SZM_Forge 2>&1 | tee "${{ runner.temp }}/desktop-smoke-binary.log"
       - name: Report skipped desktop smoke
         if: github.event_name == 'workflow_dispatch' && !inputs.run_tests
         run: echo "::notice::Desktop launch smoke was skipped by workflow_dispatch input run_tests=false"
@@ -209,10 +210,30 @@ jobs:
           SZM_SMOKE_BENCH_OUT: ${{ runner.temp }}/szm-forge-bench
           SZM_SMOKE_BENCH_ENFORCE: "1"
           SZM_SMOKE_ARTIFACT_REVISION: ${{ github.sha }}
-        run: bash ./scripts/smoke_desktop_linux.sh dist/SZM_Forge-x86_64.AppImage
+        shell: bash
+        run: bash ./scripts/smoke_desktop_linux.sh dist/SZM_Forge-x86_64.AppImage 2>&1 | tee "${{ runner.temp }}/desktop-smoke-appimage.log"
       - name: Report skipped packaged AppImage smoke
         if: github.event_name == 'workflow_dispatch' && inputs.build_appimage && !inputs.run_tests
         run: echo "::notice::Packaged AppImage launch smoke was skipped because workflow_dispatch input run_tests=false"
+
+      - name: Annotate smoke failure details
+        if: failure()
+        env:
+          SMOKE_LOG_DIR: ${{ runner.temp }}
+        run: |
+          shopt -s nullglob
+          logs=("$SMOKE_LOG_DIR"/desktop-smoke-*.log)
+          if [ "${#logs[@]}" -eq 0 ]; then
+            echo "::error title=Smoke failure::Smoke failed before producing a log"
+            exit 0
+          fi
+          for log in "${logs[@]}"; do
+            echo "::group::$(basename "$log") (tail)"
+            tail -n 60 "$log"
+            echo "::endgroup::"
+            message=$(tail -c 4000 "$log" | tr '\n' '|')
+            echo "::error title=$(basename "$log") tail::$message"
+          done
 
       - name: Benchmark regression gate control (deliberate failure required)
         if: always() && (github.event_name != 'workflow_dispatch' || (inputs.run_tests && inputs.build_appimage))
