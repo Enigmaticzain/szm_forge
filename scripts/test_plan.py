@@ -225,6 +225,15 @@ class PlanTests(unittest.TestCase):
             with self.subTest(before=before), self.assertRaises(ValueError):
                 plan.check_reuse(replace(job, text=changed), plan.source_index())
 
+    def test_report_paths_do_not_create_an_unreviewed_root(self):
+        job = self.jobs["4.002"]
+        packet = plan.context_packet(job.key, self.jobs, self.record)
+        self.assertEqual(packet["report_path"], "docs/reports/4.002/")
+        self.assertEqual(tuple(packet["scope"]), job.scope)
+        bad = job.text.replace("`docs/reports/4.002/`", "`handoff/4.002/`")
+        with self.assertRaises(ValueError):
+            plan.check_reuse(replace(job, text=bad), plan.source_index())
+
     def test_every_job_has_specific_integration_and_proof(self):
         cards = [j for j in self.jobs.values() if j.group > 1]
         for label in ("Integration", "Prove"):

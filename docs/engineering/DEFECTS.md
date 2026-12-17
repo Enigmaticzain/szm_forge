@@ -149,3 +149,29 @@ The reader raised WebAssembly runtime errors on three malformed fixtures. Run th
 **Reproduce and resolve** Review the [upload and download steps](https://github.com/Enigmaticzain/szm_forge/blob/8a43f4591851ccfb8272c0096625f5563aef1d23/.github/workflows/full-build-release.yml#L268-L292). Check the exact run ID, head SHA, artifact ID, expiry and digest before extracting. Distinguish a missing or expired artifact from a failed name lookup. If reproducible, test a scoped workflow repair using the upload step’s artifact ID and a bounded retry for availability. Retain failure on an absent, substituted or corrupt download. Keep the original package smoke checks intact.
 
 **Close when** the integrator links a successful download for the final tested commit, verifies the ZIP digest, compares every extracted file with the producing build, and runs `scripts/smoke_downloaded_release.sh` on the retrieved tarball with that commit. Record installation, launch identity and rollback outcomes in the combined review. A local `dist/` smoke or a previous build is insufficient.
+
+**Replay update, 17 December 2026** · [The later Linux job](https://github.com/Enigmaticzain/szm_forge/actions/runs/49807079077/job/153453918618) on `999b7a9db` passed retrieval, comparison, reinstall and rollback. Keep the same checks on the combined product.
+
+## F20 · Assistant uses raw coordinates as millimetres
+
+**Receiving job** [4.002](../../agent_plans/sets/4/4.002.md) · [Measured comparison](reviews/SETS_2_5.md#reproduce-the-assistant-error)
+
+On `fef4d6d60` the 0.01 m cube at 7800 kg/m³ returns 7.8 × 10⁻⁹ g in chat. The 3.003 inspector sends a 10 mm box to CAD, which returns 0.0078 kg. A missing length unit still produces an answer. The fingerprint omits the authored unit.
+
+**Close when** both UIs resolve the same occurrence, revision, units, density and geometry through the 3.003 resolver. The two unit representations must each give 7.8 g. Reject unknown units, invalidate a unit-only edit, discard a late reply and verify that asking changes no project data.
+
+## F21 · Two-plate preview creates a hole independently of CAD
+
+**Receiving job** [5.002](../../agent_plans/sets/5/5.002.md) · [Source](https://github.com/Enigmaticzain/szm_forge/blob/a2c23509050f916f3a85850996aaecdc5d32c148/new%20ui/src/components/BodyDesign/InteractiveAssemblyEditor.tsx#L465-L502)
+
+The preview draws a centered opening with a default 9 mm diameter independently of the drilled plate. Its local positioning calculation and the native mate probe run separately. This cannot establish that the displayed joint follows the authored hole after a datum edit.
+
+**Close when** the same persistent hole and port references drive the preview, accepted constraint result and reopened assembly. Move the hole off center and verify alignment in world coordinates. Suppress the hole or select a wrong-hand nut and reject the commit atomically. Measure pose and DOF after undo and reopen.
+
+## F22 · Invalid placement and stale world-bounds display
+
+**Receiving job** [4.001](../../agent_plans/sets/4/4.001.md) · [Independent controls](https://github.com/Enigmaticzain/szm_forge/blob/f8a694aed1f47b10a6e0c3a9b30d33b3b16cdbbb/handoff/1.021/bounds.py)
+
+On `999b7a9db` the standard verifier passed 28/28, but the 1.021 audit reported HTTP 500 on a non-finite placement. It also found that the prebuilt dashboard lacked world-bounds markers and the C++ header had no production C++ callers. Browser display was not independently verified by this audit.
+
+**Close when** a non-finite placement is refused with HTTP 422 before serialization and the installed workbench displays the service’s world bounds for translated and rotated instances. Confirm the 110 mm envelope in either insertion order. Distinguish the native header test from actual application integration.
