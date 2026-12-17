@@ -103,13 +103,15 @@ interface BomRow {
   label: string; spec_kind: string; quantity: number;
   material_id: string | null; material_grade: string | null; density_kg_m3: number | null;
   density_status?: string; item_indices: number[]; item_labels: string[];
-  unit_volume_mm3: number; unit_mass_kg: number | null; total_mass_kg: number | null;
+  unit_volume_mm3: number; unit_mass_kg: number | null;
+  known_total_mass_kg: number; total_mass_kg: number | null;
 }
 interface BomResult {
   status: string;
   frame?: ReportFrame;
   items?: ReportItem[];
   bom: BomRow[];
+  item_to_bom_row: Record<string, string>;
   system: {
     center_of_mass_mm: number[] | null;
     inertia_kg_m2?: number[][] | null;
@@ -383,6 +385,28 @@ export default function CadWorkbench() {
     } finally {
       setAsmBusy(null);
     }
+  }
+
+  function setAssemblyItemMaterial(itemIndex: number, materialId: string) {
+    if (!libSpec || libSpec.kind !== 'assembly') return;
+    const items = [...((libSpec.items as Record<string, unknown>[]) ?? [])];
+    const item = { ...(items[itemIndex] ?? {}) };
+    if (!materialId) {
+      delete item.material_id;
+      delete item.density_kg_m3;
+      delete item.material_grade;
+    } else {
+      const material = getMaterialById(materialId);
+      if (!material) return;
+      item.material_id = material.id;
+      item.density_kg_m3 = material.density_kg_m3;
+      item.material_grade = undefined;
+    }
+    items[itemIndex] = item;
+    const updatedSpec = { ...libSpec, items };
+    setLibSpec(updatedSpec);
+    setLoadedSpec(previous => previous?.kind === 'assembly' ? updatedSpec : previous);
+    setAsmBom(null);
   }
   const [aiPlan, setAiPlan] = useState<{
     success: boolean;
@@ -826,6 +850,11 @@ export default function CadWorkbench() {
       const { route, part } = presetRoute(pre);
       let builtSpec = pre.spec;
       if (route === 'assembly') {
+        setKind('library');
+        setLoadedSpec(null);
+        setLoadedDocumentId('');
+        setSelectedDocumentId('');
+        setDocumentRevision(0);
         setLibSpec(pre.spec);
         setLoadedSpec(null);
         setLibComputed(null);
@@ -2097,6 +2126,27 @@ export default function CadWorkbench() {
                 className="w-24 rounded border border-white/10 bg-black/40 px-1.5 py-0.5 font-mono text-[10px] text-slate-200"
               />
             </div>
+            <div className="mb-2 space-y-1 rounded border border-white/5 bg-black/20 p-1.5">
+              <div className="text-[10px] text-slate-400">Per-item BOM material (saved with the assembly)</div>
+              {(((libSpec?.items as Record<string, unknown>[]) ?? [])).map((item, index) => (
+                <label key={`${index}-${String(item.label ?? '')}`} className="flex items-center gap-2 text-[10px]">
+                  <span className="min-w-0 flex-1 truncate text-slate-300">
+                    {String(item.label || `Item ${index + 1}`)}
+                  </span>
+                  <select
+                    aria-label={`Material for ${String(item.label || `item ${index + 1}`)}`}
+                    value={String(item.material_id ?? '')}
+                    onChange={e => setAssemblyItemMaterial(index, e.target.value)}
+                    className="max-w-40 rounded border border-white/10 bg-slate-900 px-1.5 py-1 text-[10px] text-slate-200"
+                  >
+                    <option value="">Use assembly default</option>
+                    {getAllMaterials().map(material => (
+                      <option key={material.id} value={material.id}>{material.name}</option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </div>
 
             <div className="mb-2 space-y-1">
               <div className="text-[10px] text-slate-400">Material per item (patterns share their source material)</div>
@@ -2172,6 +2222,7 @@ export default function CadWorkbench() {
                 {!asmBom.total.mass_complete && <div className="text-amber-300">Unknown density: item indices {asmBom.total.unknown_density_item_indices.join(', ')}</div>}
                 <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-2 gap-y-0.5">
                   <span className="text-slate-500">item</span>
+                  <span className="text-slate-500">material</span>
                   <span className="text-right text-slate-500">qty</span>
                   <span className="text-right text-slate-500">unit kg</span>
                   <span className="text-right text-slate-500">total kg</span>

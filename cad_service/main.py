@@ -298,15 +298,18 @@ class ItemPattern(BaseModel):
 
 
 class AssemblyItem(BaseModel):
-    """One placed component inside an assembly."""
+    """One placed component inside an assembly, including its BOM material."""
 
     label: str = ""
     spec: "Spec"  # ForwardRef — the union below resolves it after all classes exist
+    material_id: Optional[str] = Field(default=None, max_length=120)
+    material_grade: Optional[str] = Field(default=None, max_length=120)
+    density_kg_m3: Optional[float] = Field(default=None, gt=0, le=25000, allow_inf_nan=False)
     x: float = 0.0
     y: float = 0.0
     z: float = 0.0
     rx: float = 0.0  # deg
-    ry: float = 0.0
+    ry: float = 0.0  # deg
     rz: float = 0.0
     pattern: Optional[ItemPattern] = None
     material_id: Optional[str] = None
@@ -351,7 +354,9 @@ def _item_placement(it: "AssemblyItem"):
 _MAX_EXPANDED_ITEMS = 1024
 
 
-def _expand_items(spec: "AssemblySpec") -> List["AssemblyItem"]:
+def _expand_items(
+    spec: "AssemblySpec", *, max_items: int = _MAX_EXPANDED_ITEMS,
+) -> List["AssemblyItem"]:
     """Explode patterned items into individually placed copies with #k labels.
 
     Polar copies sit on a bolt circle of `radius` about the item position and
@@ -383,9 +388,9 @@ def _expand_items(spec: "AssemblySpec") -> List["AssemblyItem"]:
                 "index": k, "count": pat.count, "mode": pat.mode,
             }
             out.append(copy)
-            if len(out) > _MAX_EXPANDED_ITEMS:
+            if len(out) > max_items:
                 raise HTTPException(
-                    422, f"assembly expands to more than {_MAX_EXPANDED_ITEMS} placed items"
+                    422, f"assembly expands to more than {max_items} placed items"
                 )
     return out
 
@@ -479,7 +484,7 @@ class AssemblyReportRequest(BaseModel):
     """Compute per-item and total mass properties for an assembly spec."""
 
     spec: AssemblySpec
-    density_kg_m3: Optional[float] = Field(default=None, gt=0, le=25000,
+    density_kg_m3: Optional[float] = Field(default=None, gt=0, le=25000, allow_inf_nan=False,
                                             description="default density for items without override")
     item_densities: List["_ItemDensity"] = Field(
         default_factory=list,
@@ -499,7 +504,7 @@ class AssemblyBoundsRequest(BaseModel):
 
 
 class _ItemDensity(BaseModel):
-    """Density override for one assembly item (label or index)."""
+    """Material and density override for one assembly item (label or index)."""
 
     label: Optional[str] = None
     index: Optional[int] = None

@@ -46,6 +46,13 @@ class CadServiceContractTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200, response.text)
         return response.json()
 
+    def _assembly_report(self, items, **extra):
+        response = self.client.post("/cad/assembly-report", json={
+            "spec": {"kind": "assembly", "items": items}, **extra,
+        })
+        self.assertEqual(response.status_code, 200, response.text)
+        return response.json()
+
     def test_bom_mixed_densities_reconcile_in_either_order(self):
         cube = {'kind': 'box', 'length': 10, 'width': 10, 'height': 10}
         for values in ((1000, 9000), (9000, 1000)):
@@ -135,6 +142,165 @@ class CadServiceContractTests(unittest.TestCase):
         after = self.report(updated.json()['spec']['items'])
         self.assertNotEqual(before['bom'][0]['geometry_revision'], after['bom'][0]['geometry_revision'])
         self.assertAlmostEqual(after['total']['mass_kg'], 0.0054, places=12)
+
+    def test_bom_mixed_material_masses_reconcile_in_either_order(self):
+        cube = {"kind": "box", "length": 10, "width": 10, "height": 10}
+        candidates = [
+            {"label": "light", "spec": cube, "material_id": "MAT-LIGHT", "density_kg_m3": 1000},
+            {"label": "heavy", "spec": cube, "material_id": "MAT-HEAVY", "density_kg_m3": 9000},
+        ]
+        try:
+            import pint
+            units = pint.UnitRegistry()
+            unit_volume = units.Quantity(1000, "millimeter ** 3").to("meter ** 3")
+            expected = sum(
+                (unit_volume * units.Quantity(density, "kilogram / meter ** 3")).to("kilogram").magnitude
+                for density in (1000, 9000)
+            )
+        except ImportError:
+            # Same SI dimensional reduction as the optional Pint oracle.
+            expected = sum(1000 * 1e-9 * density for density in (1000, 9000))
+
+        reports = [self._assembly_report(items) for items in (candidates, list(reversed(candidates)))]
+        # Baseline control: the old geometry-only row multiplied its first
+        # rounded unit mass, yielding 0.002 kg or 0.018 kg by insertion order.
+        self.assertEqual(round(0.001, 4) * 2, 0.002)
+        self.assertEqual(round(0.009, 4) * 2, 0.018)
+        for report in reports:
+            self.assertEqual(len(report["bom"]), 2)
+            self.assertAlmostEqual(report["total"]["mass_kg"], expected, places=12)
+            self.assertAlmostEqual(
+                math.fsum(row["total_mass_kg"] for row in report["bom"]), expected, places=12,
+            )
+            self.assertTrue(report["total"]["mass_complete"])
+            self.assertEqual(len(report["item_to_bom_row"]), 2)
+        self.assertEqual(
+            {row["row_id"] for row in reports[0]["bom"]},
+            {row["row_id"] for row in reports[1]["bom"]},
+        )
+
+    def test_bom_duplicate_plate_then_material_change_reconciles_delta(self):
+        plate = {"kind": "box", "length": 10, "width": 10, "height": 10}
+        duplicate = [
+            {"label": "plate-1", "spec": plate, "x": 0, "material_id": "LIGHT", "density_kg_m3": 1000},
+            {"label": "plate-2", "spec": plate, "x": 100, "material_id": "LIGHT", "density_kg_m3": 1000},
+        ]
+        doubled = self._assembly_report(duplicate)
+        self.assertEqual(len(doubled["bom"]), 1)
+        self.assertEqual(doubled["bom"][0]["quantity"], 2)
+        self.assertAlmostEqual(doubled["total"]["mass_kg"], 0.002, places=12)
+
+        changed = [dict(duplicate[0]), {**duplicate[1], "material_id": "HEAVY", "density_kg_m3": 9000}]
+        reconciled = self._assembly_report(changed)
+        self.assertEqual(len(reconciled["bom"]), 2)
+        self.assertAlmostEqual(reconciled["total"]["mass_kg"], 0.010, places=12)
+        self.assertAlmostEqual(reconciled["total"]["mass_kg"] - doubled["total"]["mass_kg"], 0.008, places=12)
+        self.assertAlmostEqual(
+            math.fsum(row["total_mass_kg"] for row in reconciled["bom"]), 0.010, places=12,
+        )
+
+    def test_bom_groups_by_geometry_material_grade_and_density_revision(self):
+        cube = {"kind": "box", "length": 10, "width": 10, "height": 10}
+        items = [
+            {"label": "plate A", "spec": cube, "x": 0, "material_id": "AL", "material_grade": "6061-T6", "density_kg_m3": 2700},
+            {"label": "plate B", "spec": cube, "x": 20, "material_id": "AL", "material_grade": "6061-T6", "density_kg_m3": 2700},
+            {"label": "steel", "spec": cube, "material_id": "STEEL", "density_kg_m3": 7850},
+            {"label": "density revision", "spec": cube, "material_id": "AL", "material_grade": "6061-T6", "density_kg_m3": 2800},
+            {"label": "geometry revision", "spec": {**cube, "height": 11}, "material_id": "AL", "material_grade": "6061-T6", "density_kg_m3": 2700},
+            {"label": "grade revision", "spec": cube, "material_id": "AL", "material_grade": "7075-T6", "density_kg_m3": 2700},
+        ]
+        report = self._assembly_report(items)
+        self.assertEqual(sorted(row["quantity"] for row in report["bom"]), [1, 1, 1, 1, 2])
+        original_revision = report["items"][0]["geometry_revision"]
+        same_spec_rows = [
+            row for row in report["bom"]
+            if row["material_id"] == "AL" and row["material_grade"] == "6061-T6"
+            and row["geometry_revision"] == original_revision
+        ]
+        self.assertEqual(len(same_spec_rows), 2)
+        grouped = next(row for row in same_spec_rows if row["density_kg_m3"] == 2700)
+        self.assertEqual(grouped["quantity"], 2)
+        self.assertEqual(grouped["item_indices"], [0, 1])
+        self.assertEqual(report["items"][0]["bom_row_id"], report["items"][1]["bom_row_id"])
+        self.assertNotEqual(report["items"][0]["geometry_revision"], report["items"][4]["geometry_revision"])
+        self.assertNotEqual(report["items"][0]["bom_row_id"], report["items"][3]["bom_row_id"])
+
+    def test_bom_unknown_material_density_blocks_authoritative_total(self):
+        cube = {"kind": "box", "length": 10, "width": 10, "height": 10}
+        report = self._assembly_report([
+            {"label": "known", "spec": cube, "material_id": "STEEL", "density_kg_m3": 7850},
+            {"label": "unknown", "spec": cube, "material_id": "UNRESOLVED-MATERIAL"},
+        ])
+        self.assertFalse(report["total"]["mass_complete"])
+        self.assertEqual(report["total"]["unknown_density_item_indices"], [1])
+        self.assertIsNone(report["total"]["mass_kg"])
+        self.assertIsNone(report["system"]["center_of_mass_mm"])
+        unknown_row = next(row for row in report["bom"] if row["material_id"] == "UNRESOLVED-MATERIAL")
+        self.assertIsNone(unknown_row["unit_mass_kg"])
+        self.assertIsNone(unknown_row["total_mass_kg"])
+        self.assertAlmostEqual(report["total"]["known_mass_kg"], 0.00785, places=12)
+
+    def test_bom_thousand_light_washers_preserve_unrounded_mass(self):
+        washer = {"kind": "fastener", "part": "washer", "size": "M3"}
+        counts = [64] * 15 + [40]
+        items = [
+            {"label": f"batch-{index}", "spec": washer,
+             "material_id": "LIGHT", "density_kg_m3": 1000,
+             "pattern": {"mode": "linear", "count": count}}
+            for index, count in enumerate(counts)
+        ]
+        report = self._assembly_report(items)
+        expected_volume = 32 * math.sin(2 * math.pi / 64) * (3.5**2 - 1.6**2) * 0.5
+        try:
+            import pint
+            units = pint.UnitRegistry()
+            expected_each = (
+                units.Quantity(expected_volume, "millimeter ** 3")
+                .to("meter ** 3") * units.Quantity(1000, "kilogram / meter ** 3")
+            ).to("kilogram").magnitude
+        except ImportError:
+            expected_each = expected_volume * 1e-9 * 1000
+        self.assertEqual(report["total"]["count"], 1000)
+        self.assertEqual(len(report["bom"]), 1)
+        row = report["bom"][0]
+        self.assertEqual(row["quantity"], 1000)
+        self.assertAlmostEqual(row["unit_mass_kg"], expected_each, delta=1e-12)
+        self.assertAlmostEqual(row["total_mass_kg"], 1000 * expected_each, delta=1e-10)
+        self.assertAlmostEqual(report["total"]["mass_kg"], 1000 * expected_each, delta=1e-10)
+        self.assertNotEqual(report["total"]["mass_kg"], round(expected_each, 4) * 1000)
+        too_many = self.client.post("/cad/assembly-report", json={
+            "spec": {"kind": "assembly", "items": [
+                {"spec": washer, "pattern": {"mode": "linear", "count": 64}}
+                for _ in range(17)
+            ]},
+        })
+        self.assertEqual(too_many.status_code, 422)
+        self.assertIn("1024", too_many.text)
+
+    def test_bom_material_inputs_survive_document_reopen_and_density_edit(self):
+        assembly = {"kind": "assembly", "items": [
+            {"label": "plate", "spec": {"kind": "box", "length": 10, "width": 10, "height": 10},
+             "material_id": "MAT-AL-6061-T6", "material_grade": "6061-T6", "density_kg_m3": 2700},
+        ]}
+        created = self.client.post("/cad/documents", json={"name": "material BOM", "spec": assembly})
+        self.assertEqual(created.status_code, 201, created.text)
+        document = created.json()
+        reopened = self.client.get(f"/cad/documents/{document['id']}")
+        self.assertEqual(reopened.status_code, 200, reopened.text)
+        item = reopened.json()["spec"]["items"][0]
+        self.assertEqual(item["material_id"], "MAT-AL-6061-T6")
+        self.assertEqual(item["material_grade"], "6061-T6")
+        first = self._assembly_report(reopened.json()["spec"]["items"])
+        updated_spec = reopened.json()["spec"]
+        updated_spec["items"][0]["density_kg_m3"] = 2800
+        updated = self.client.put(f"/cad/documents/{document['id']}", json={
+            "expected_revision": 1, "spec": updated_spec,
+        })
+        self.assertEqual(updated.status_code, 200, updated.text)
+        second = self._assembly_report(updated.json()["spec"]["items"])
+        self.assertNotEqual(first["bom"][0]["row_id"], second["bom"][0]["row_id"])
+        self.assertAlmostEqual(first["total"]["mass_kg"], 0.0027, places=12)
+        self.assertAlmostEqual(second["total"]["mass_kg"], 0.0028, places=12)
 
     def test_health_reports_exact_backend_capability(self):
         response = self.client.get("/cad/health")

@@ -191,7 +191,10 @@ def build_assembly_report(
             row["_masses"].append(mass)
 
     for row in bom.values():
-        row["total_mass_kg"] = math.fsum(row.pop("_masses")) or None
+        known_total = math.fsum(row.pop("_masses"))
+        row["known_total_mass_kg"] = known_total
+        # Rows are keyed by density, so a row is uniformly known or unknown.
+        row["total_mass_kg"] = known_total if row["density_kg_m3"] is not None else None
 
     total_volume = math.fsum(volumes)
     known_mass = math.fsum(known_masses)
