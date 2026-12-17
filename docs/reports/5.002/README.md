@@ -6,7 +6,8 @@ This report records candidate and comparison evidence only. It is **not** an acc
 
 - Active work branch: `arena/1d26c06b-szm-forge`
 - Product baseline for the existing candidate: `2bb0fecd9decb22cb71b92cb85730fd5831b569f`
-- Earlier candidate commit: `a2c23509050f916f3a85850996aaecdc5d32c148` (pushed to `origin/arena/1d26c06b-szm-forge`)
+- Earlier implementation candidate: `a2c23509050f916f3a85850996aaecdc5d32c148` (pushed to `origin/arena/1d26c06b-szm-forge`)
+- Follow-up evidence/layout commit exercised: `7de9de0956bf9d222923ca1d9a00532c4a0a603f`
 - Approved product reference inspected: `86967f4b900bfefca1635a841a4810d6dd13e23f`
 - Set 2 comparison product: `999b7a9db195b078de492828cf5419fbb72f895f`
 - Current control review commit: `1210168c92e41c690a2d3568bb72335bcbf074e5`
@@ -137,6 +138,8 @@ g++ -std=c++20 -O0 -I src -I 'codes/code 4/examples/ThirdPartyLibs' \
 Observed outputs: solver `solved=1 dof=1 residual=0 translation=0 0 0.006` (metres); attachment `bolts=1 worldZ=5`; graph rejection threw and left `root_children=0`; concentric Jacobian `rank=4 sv=1 1 1 1`; invalid port reference returned `E_MATE_PORT_REFERENCE`. The invalid attachment pattern did not partially place bolts. These are isolated native tests, not proof of a full target or browser-to-native integration.
 
 The four UI fixtures are under `new ui/tests/fixtures/assembly/5.002/`; reproducible native sources are under `tests/assembly/5.002/probes/`.
+
+The read-only repository guard passed with **0 findings** on the follow-up commit using `--scope-only` (the 2bb0 product baseline predates current control-branch policy adapters). All pre-existing 5.002 implementation paths plus the report, moved fixtures, and probes were included in the declared scope. This is local scope/hygiene qualification, not integrated CI or semantic acceptance.
 
 ## Remaining gates and next owner
 
