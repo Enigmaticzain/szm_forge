@@ -546,13 +546,9 @@ repo_root="$(dirname "$script_dir")"
 # Network isolation: re-exec this script inside a namespace with only loopback.
 # ---------------------------------------------------------------------------
 if [[ "${SZM_SMOKE_NETNS:-}" != "1" && "${SZM_SMOKE_NETNS:-}" != "0" ]]; then
-    if command -v unshare >/dev/null 2>&1 && command -v ip >/dev/null 2>&1 \
-        && unshare -Urn true 2>/dev/null; then
-        echo "Re-executing inside an isolated network namespace (loopback only, no egress)."
-        exec unshare -Urn sh -c \
-            'ip link set lo up || exit 1; export SZM_SMOKE_NETNS=1; exec bash "$0" "$@"' \
-            "$0" "$@"
-    fi
+    # Preferred: a root-owned namespace with privileges dropped back to the
+    # calling user, so the application runs with its normal uid (the WebKit
+    # webview refuses to run as root).
     if command -v sudo >/dev/null 2>&1 && sudo -n -E true 2>/dev/null \
         && command -v unshare >/dev/null 2>&1 && command -v ip >/dev/null 2>&1 \
         && command -v setpriv >/dev/null 2>&1; then
@@ -561,7 +557,14 @@ if [[ "${SZM_SMOKE_NETNS:-}" != "1" && "${SZM_SMOKE_NETNS:-}" != "0" ]]; then
             'ip link set lo up || exit 1; u=$1; g=$2; shift 2; exec setpriv --reuid="$u" --regid="$g" --clear-groups env SZM_SMOKE_NETNS=1 bash "$0" "$@"' \
             "$0" "$(id -u)" "$(id -g)" "$@"
     fi
-    echo "Network isolation is unavailable: unshare -Urn failed and passwordless sudo is missing." >&2
+    if command -v unshare >/dev/null 2>&1 && command -v ip >/dev/null 2>&1 \
+        && unshare -Urn true 2>/dev/null; then
+        echo "Re-executing inside an isolated network namespace (loopback only, no egress)."
+        exec unshare -Urn sh -c \
+            'ip link set lo up || exit 1; export SZM_SMOKE_NETNS=1; exec bash "$0" "$@"' \
+            "$0" "$@"
+    fi
+    echo "Network isolation is unavailable: sudo -n -E unshare and unshare -Urn both failed." >&2
     echo "Set SZM_SMOKE_NETNS=0 to run without isolation (recorded as disabled and rejected by the budget gate)." >&2
     exit 2
 fi
@@ -838,11 +841,11 @@ cleanup() {
 
     if [[ -d "$bench_dir" ]]; then
         if [[ "$smoke_succeeded" -eq 1 ]]; then
-            if ! bench_tool finalize --enforce; then
+            if ! bench_tool finalize "$bench_dir" --enforce; then
                 gate_rc=1
             fi
         else
-            bench_tool finalize --best-effort || true
+            bench_tool finalize "$bench_dir" --best-effort || true
         fi
     fi
 

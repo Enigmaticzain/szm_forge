@@ -229,9 +229,9 @@ jobs:
           fi
           for log in "${logs[@]}"; do
             echo "::group::$(basename "$log") (tail)"
-            tail -n 60 "$log"
+            tail -n 200 "$log"
             echo "::endgroup::"
-            message=$(tail -c 4000 "$log" | tr '\n' '|')
+            message=$(tail -c 30000 "$log" | tr '\n' '|')
             echo "::error title=$(basename "$log") tail::$message"
           done
 
