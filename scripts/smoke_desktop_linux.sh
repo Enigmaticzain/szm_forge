@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
 
 # Surface the exact failing line as a GitHub annotation when running in CI
 # (readable through the Checks API); prints nothing extra elsewhere.
@@ -802,7 +802,7 @@ stop_app() {
     set -e
     t1=$(date +%s%3N)
     app_pid=""
-    bench_tool event "shutdown_${label}_ms" "$((t1 - t0))" || true
+    bench_tool event "$bench_dir" "shutdown_${label}_ms" "$((t1 - t0))" || true
 
     if [[ "$wait_status" -ne 0 && "$wait_status" -ne 124 && "$wait_status" -ne 143 ]]; then
         echo "Desktop smoke process exited with status $wait_status during shutdown." >&2
@@ -877,7 +877,7 @@ start_sampler
 if ! wait_api_ready; then
     exit 1
 fi
-bench_tool event cold_ready_ms "$READY_MS"
+bench_tool event "$bench_dir" cold_ready_ms "$READY_MS"
 
 # ---------------------------------------------------------------------------
 # Existing functional checks (unchanged semantics)
@@ -901,7 +901,7 @@ PY
 curl --fail --silent --show-error --max-time 5 "$api_url/" -o "$work_dir/index.html"
 grep -q '<div id="root"></div>' "$work_dir/index.html"
 
-bench_tool marker ready
+bench_tool marker "$bench_dir" ready
 
 curl --fail --silent --show-error --max-time 5 \
     -H 'Content-Type: application/json' \
@@ -1051,7 +1051,7 @@ done
 # ---------------------------------------------------------------------------
 # Benchmark workloads: plate, repeated mounting pattern, cancellation.
 # ---------------------------------------------------------------------------
-bench_tool marker workloads_start
+bench_tool marker "$bench_dir" workloads_start
 python3 - "$api_url" "$bench_dir" "${SZM_BENCH_PATTERN_COUNT:-8}" <<'PY'
 import json
 import math
@@ -1255,7 +1255,7 @@ cancel = {
 }
 write("cancel.json", cancel)
 PY
-bench_tool marker workloads_end
+bench_tool marker "$bench_dir" workloads_end
 
 # ---------------------------------------------------------------------------
 # UI probe: cold navigation, frame times, fixture save, project reopen.
@@ -1389,7 +1389,7 @@ if ! NODE_PATH="$repo_root/new ui/node_modules" node "$probe_script" "$api_url" 
     echo "Desktop UI benchmark probe failed." >&2
     exit 1
 fi
-bench_tool marker probe_end
+bench_tool marker "$bench_dir" probe_end
 
 # ---------------------------------------------------------------------------
 # Playwright end-to-end suite (existing checks, now running offline)
@@ -1397,12 +1397,12 @@ bench_tool marker probe_end
 SZM_PLAYWRIGHT_BASE_URL="$api_url" npm --prefix "$repo_root/new ui" run test:e2e -- \
     --reporter=line --output="$work_dir/playwright-results"
 
-bench_tool marker e2e_end
+bench_tool marker "$bench_dir" e2e_end
 
 # ---------------------------------------------------------------------------
 # Cold shutdown, then a warm restart against the same clean profile
 # ---------------------------------------------------------------------------
-bench_tool marker cold_stop
+bench_tool marker "$bench_dir" cold_stop
 if ! stop_app cold; then
     exit 1
 fi
@@ -1411,7 +1411,7 @@ launch_app "$app_warm_log"
 if ! wait_api_ready; then
     exit 1
 fi
-bench_tool event warm_ready_ms "$READY_MS"
+bench_tool event "$bench_dir" warm_ready_ms "$READY_MS"
 
 python3 - "$status_file" <<'PY'
 import json
@@ -1428,7 +1428,7 @@ PY
 warm_t0=$(date +%s%3N)
 curl --fail --silent --show-error --max-time 5 "$api_url/api/project" -o "$project_file"
 warm_t1=$(date +%s%3N)
-bench_tool event warm_project_readback_ms "$((warm_t1 - warm_t0))"
+bench_tool event "$bench_dir" warm_project_readback_ms "$((warm_t1 - warm_t0))"
 python3 - "$project_file" <<'PY'
 import json
 import sys
@@ -1444,5 +1444,5 @@ if ! stop_app warm; then
 fi
 
 smoke_succeeded=1
-bench_tool event smoke_succeeded 1
+bench_tool event "$bench_dir" smoke_succeeded 1
 echo "Desktop launch, health, project update, solver error, UI persistence, offline benchmark, and warm restart smoke passed."
