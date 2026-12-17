@@ -251,6 +251,84 @@ jobs:
           echo "::notice::Gate control failed as required under a deliberately impossible budget"
           bash ./scripts/smoke_desktop_linux.sh --bench-gate "$BENCH_JSON"
 
+      - name: Publish benchmark summary (Checks annotation)
+        if: always() && (github.event_name != 'workflow_dispatch' || (inputs.run_tests && inputs.build_appimage))
+        env:
+          BENCH_JSON: ${{ runner.temp }}/szm-forge-bench/bench.json
+        run: |
+          if [ ! -f "$BENCH_JSON" ]; then
+            echo "::notice title=SZM resource bench::bench.json not present"
+            exit 0
+          fi
+          python3 - "$BENCH_JSON" <<'PY'
+          import json
+          import sys
+
+          bench = json.load(open(sys.argv[1], encoding="utf-8"))
+          st = bench.get("startup") or {}
+          mem = bench.get("memory") or {}
+          fr = bench.get("frames") or {}
+          wl = bench.get("workloads") or {}
+          net = bench.get("network") or {}
+          plate = wl.get("plate") or {}
+          pattern = wl.get("pattern") or {}
+          cancel = wl.get("cancel") or {}
+          fea = wl.get("fea_unavailable") or {}
+          fixture = bench.get("fixture") or {}
+          ui = bench.get("ui_probe") or {}
+
+
+          def fmt(value):
+              if value is None:
+                  return "none"
+              if isinstance(value, float):
+                  return f"{value:g}"
+              return str(value)
+
+
+          def frame_block(name):
+              data = fr.get(name) or {}
+              return (
+                  f"{name}_p50={fmt(data.get('p50_ms'))}"
+                  f"/p95={fmt(data.get('p95_ms'))}"
+                  f"/max={fmt(data.get('max_ms'))}"
+              )
+
+
+          parts = [
+              f"cold_ms={fmt(st.get('cold_ready_ms'))}",
+              f"warm_ms={fmt(st.get('warm_ready_ms'))}",
+              f"shutdown_cold_ms={fmt(st.get('shutdown_cold_ms'))}",
+              f"shutdown_warm_ms={fmt(st.get('shutdown_warm_ms'))}",
+              f"warm_readback_ms={fmt(st.get('warm_project_readback_ms'))}",
+              f"ui_cold_ms={fmt(st.get('ui_cold_ready_ms'))}",
+              f"ui_reopen_ms={fmt(st.get('ui_reopen_ready_ms'))}",
+              f"app_peak_mb={fmt(mem.get('peak_app_rss_mb'))}",
+              f"app_idle_mb={fmt(mem.get('idle_app_rss_mb'))}",
+              f"app_steady_mb={fmt(mem.get('steady_app_rss_mb'))}",
+              f"tree_peak_mb={fmt(mem.get('peak_process_tree_rss_mb'))}",
+              f"browser_peak_mb={fmt(mem.get('peak_browser_rss_mb'))}",
+              f"app_cpu_s={fmt(mem.get('app_cpu_seconds'))}",
+              frame_block("idle"),
+              frame_block("scene"),
+              f"plate_total_ms={fmt(plate.get('total_ms'))}",
+              f"plate_volume_m3={fmt(plate.get('volume_m3'))}",
+              f"pattern_n={fmt(pattern.get('count'))}",
+              f"pattern_total_ms={fmt(pattern.get('total_ms'))}",
+              f"pattern_extrude_med_ms={fmt(pattern.get('extrude_ms_median'))}",
+              f"cancel_latency_ms={fmt(cancel.get('latency_ms'))}",
+              f"cancel_accept_ms={fmt(cancel.get('accept_ms'))}",
+              f"fea_http={fmt(fea.get('http_status'))}",
+              f"fixture_bytes={fmt((fixture.get('project') or {}).get('bytes'))}",
+              f"fixture_restored={fmt(ui.get('fixture_restored'))}",
+              f"network={fmt(net.get('isolation'))}",
+              f"external_ifaces={net.get('external_interfaces')}",
+              f"revision={bench.get('revision')}",
+              f"all_checks_ok={bench.get('all_checks_ok')}",
+          ]
+          print(f"::notice title=SZM resource bench::{' '.join(parts)}")
+          PY
+
       - name: Upload desktop resource benchmark
         if: always() && (github.event_name != 'workflow_dispatch' || (inputs.run_tests && inputs.build_appimage))
         uses: actions/upload-artifact@v4
