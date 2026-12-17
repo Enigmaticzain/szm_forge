@@ -52,14 +52,18 @@ from pathlib import Path
 SCHEMA = "szm-forge.bench/1"
 
 
+# Budgets are set from the first enforced observations on the reference
+# machine (see docs/engineering/RESOURCE_BUDGET.md): cold780-4393 ms,
+# warm267 ms, app peak206 MB, scene p9567 ms, cancel57 ms, pattern7.8 ms.
+# Limits keep roughly3x headroom for shared-runner variance.
 def thresholds():
     return {
-        "cold_ready_ms": int(os.environ.get("SZM_SMOKE_BENCH_MAX_COLD_MS", "30000")),
-        "warm_ready_ms": int(os.environ.get("SZM_SMOKE_BENCH_MAX_WARM_MS", "20000")),
-        "app_peak_rss_mb": int(os.environ.get("SZM_SMOKE_BENCH_MAX_APP_PEAK_MB", "2048")),
-        "frame_p95_ms": int(os.environ.get("SZM_SMOKE_BENCH_MAX_FRAME_P95_MS", "250")),
-        "cancel_latency_ms": int(os.environ.get("SZM_SMOKE_BENCH_MAX_CANCEL_MS", "1000")),
-        "pattern_total_ms": int(os.environ.get("SZM_SMOKE_BENCH_MAX_PATTERN_TOTAL_MS", "20000")),
+        "cold_ready_ms": int(os.environ.get("SZM_SMOKE_BENCH_MAX_COLD_MS", "12000")),
+        "warm_ready_ms": int(os.environ.get("SZM_SMOKE_BENCH_MAX_WARM_MS", "5000")),
+        "app_peak_rss_mb": int(os.environ.get("SZM_SMOKE_BENCH_MAX_APP_PEAK_MB", "512")),
+        "frame_p95_ms": int(os.environ.get("SZM_SMOKE_BENCH_MAX_FRAME_P95_MS", "180")),
+        "cancel_latency_ms": int(os.environ.get("SZM_SMOKE_BENCH_MAX_CANCEL_MS", "500")),
+        "pattern_total_ms": int(os.environ.get("SZM_SMOKE_BENCH_MAX_PATTERN_TOTAL_MS", "1000")),
     }
 
 
