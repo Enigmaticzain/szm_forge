@@ -1,5 +1,6 @@
 import { isGearboxStudy, type GearboxStudy, type GearboxStudyInput } from '../components/mechanical/gearboxOperatingPoint';
-import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import * as THREE from 'three';
 import {
   clearPersistedProject,
   encodeProjectFile,
@@ -30,8 +31,361 @@ import {
   type StructuralMember,
 } from '../workshop/structuralAssembly';
 import { solveStructuralBackend } from '../services/structuralApi';
+import { getMaterialById } from '../offline/materials';
 import type { SceneObject } from '../components/BodyDesign/InteractivePartEditor';
 import type { Joint } from '../components/BodyDesign/BodyDesignLayout';
+
+// ── Assembly inspector: shared request/response boundary ──────────────────────
+// Reused from the webui CAD reporting contract (ClashResult / BomResult, see
+// webui/src/components/CadWorkbench.tsx) and the project-tree selection id. The
+// world pose reuses Three.js Object3D.updateWorldMatrix semantics (the pinned
+// reference in 6.002). Local geometry is kept strictly distinct from the world
+// frame so the inspector never conflates the two — a FreeCAD subelement-style
+// reference (PropertyLinkSub) maps the occurrence id to one placed instance.
+
+export type InspectionUnit = 'm' | 'mm';
+export type InspectorServiceStatus = 'available' | 'unavailable' | 'failed';
+
+export interface Vec3 {
+  x: number;
+  y: number;
+  z: number;
+}
+
+/**
+ * One placed instance of a shared part definition. The `occurrenceId` is also the
+ * project-tree selection id, so the tree and the viewport share a single source
+ * of selection truth (the plan's "reuse the project tree's existing selection
+ * id"). `instanceIndex` counts occurrences that share `definitionId` and is
+ * stable across save/reload because it is derived from authored order.
+ */
+export interface AssemblyOccurrence {
+  occurrenceId: string;
+  definitionId: string;
+  instanceIndex: number;
+  label: string;
+  kind: 'body' | 'member';
+  materialId: string;
+  /** Unit of the authored `localSize`. */
+  unit: InspectionUnit;
+  localSize: Vec3;
+  placement: { x: number; y: number; z: number; rotY: number };
+  revision: number;
+}
+
+/** The shared request the inspector and the dashboard reporting API both issue. */
+export interface InspectionRequest {
+  occurrenceId: string;
+  /** Optional revision guard; the report is only served when it matches. */
+  revision?: number;
+}
+
+/** Response served to the desktop inspector and the dashboard report alike. */
+export interface OccurrenceReport {
+  occurrenceId: string;
+  definitionId: string;
+  instanceIndex: number;
+  label: string;
+  materialId: string;
+  materialName: string;
+  densityKgM3: number;
+  unit: InspectionUnit;
+  /** Authored geometry, canonical metres — never the world frame. */
+  local: {
+    size: Vec3;
+    volumeM3: number;
+    massKg: number;
+    center: Vec3;
+  };
+  /** Geometry transformed to world via Three.js updateWorldMatrix. */
+  world: {
+    position: Vec3;
+    size: Vec3;
+    min: Vec3;
+    max: Vec3;
+    center: Vec3;
+  };
+  /** BOM row this occurrence rolls up into. */
+  bomRowId: string;
+  /** Other occurrence ids whose world AABB overlaps this one (offline estimate). */
+  clashes: string[];
+  /** How the world bounds were produced: always offline-first (Three.js). */
+  boundsSource: 'local';
+  serviceStatus: InspectorServiceStatus;
+  reportError: string | null;
+  revision: number;
+}
+
+export interface BomRow {
+  bomRowId: string;
+  definitionId: string;
+  label: string;
+  materialId: string;
+  materialName: string;
+  quantity: number;
+  unit: InspectionUnit;
+  unitVolumeM3: number;
+  unitMassKg: number;
+  totalMassKg: number;
+}
+
+export interface ClashReport {
+  source: 'local' | 'service' | 'stale';
+  pairs: {
+    i: string;
+    j: string;
+    labelI: string;
+    labelJ: string;
+    overlapMm3?: number;
+    minGapMm?: number;
+  }[];
+  serviceStatus: InspectorServiceStatus;
+  error: string | null;
+}
+
+function toMetres(value: number, unit: InspectionUnit): number {
+  return unit === 'mm' ? value * 0.001 : value;
+}
+
+const SELECTED_OCCURRENCE_KEY = 'szm_forge_selected_occurrence_v1';
+
+function loadSelectedOccurrence(): string | null {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    return localStorage.getItem(SELECTED_OCCURRENCE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function persistSelectedOccurrence(id: string | null): void {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    if (id === null) localStorage.removeItem(SELECTED_OCCURRENCE_KEY);
+    else localStorage.setItem(SELECTED_OCCURRENCE_KEY, id);
+  } catch {
+    /* ignore quota / privacy-mode errors — selection is a convenience, not data */
+  }
+}
+
+/**
+ * Build the flat occurrence list the inspector reasons over, from the project's
+ * authored `bodyParts` and `members`. Two boxes therefore become two instances
+ * of the `box` definition (instanceIndex 0 and 1) — the basis of the prove step.
+ */
+export function resolveOccurrences(
+  bodyParts: SceneObject[],
+  members: StructuralMember[],
+  options: { bodyUnit?: InspectionUnit; memberUnit?: InspectionUnit } = {},
+): AssemblyOccurrence[] {
+  const bodyUnit = options.bodyUnit ?? 'm';
+  const memberUnit = options.memberUnit ?? 'm';
+  const occurrences: AssemblyOccurrence[] = [];
+  const defCounts: Record<string, number> = {};
+
+  bodyParts.forEach((bp, index) => {
+    const definitionId = bp.type;
+    const instanceIndex = defCounts[definitionId] ?? 0;
+    defCounts[definitionId] = instanceIndex + 1;
+    occurrences.push({
+      occurrenceId: `body:${index}`,
+      definitionId,
+      instanceIndex,
+      label: bp.name || `${bp.type} ${index + 1}`,
+      kind: 'body',
+      materialId: bp.materialId ?? 'MAT-STEEL-STRUCT',
+      unit: bodyUnit,
+      localSize: { ...bp.size },
+      placement: { x: bp.position.x, y: bp.position.y, z: bp.position.z, rotY: 0 },
+      revision: 0,
+    });
+  });
+
+  const memberDefCounts: Record<string, number> = {};
+  members.forEach((m, index) => {
+    const definitionId = `member:${m.kind}`;
+    const instanceIndex = memberDefCounts[definitionId] ?? 0;
+    memberDefCounts[definitionId] = instanceIndex + 1;
+    occurrences.push({
+      occurrenceId: `member:${index}`,
+      definitionId,
+      instanceIndex,
+      label: m.name || `${m.kind} ${index + 1}`,
+      kind: 'member',
+      materialId: m.materialId,
+      unit: memberUnit,
+      localSize: { x: m.length, y: m.height, z: m.width },
+      placement: { x: m.cx, y: m.cy, z: m.cz, rotY: m.rotY },
+      revision: 0,
+    });
+  });
+
+  return occurrences;
+}
+
+/** World-space axis-aligned bounds, computed through Three.js world matrix. */
+function computeWorldAabb(occ: AssemblyOccurrence): { min: Vec3; max: Vec3 } {
+  const sx = toMetres(occ.localSize.x, occ.unit) / 2;
+  const sy = toMetres(occ.localSize.y, occ.unit) / 2;
+  const sz = toMetres(occ.localSize.z, occ.unit) / 2;
+  const obj = new THREE.Object3D();
+  obj.position.set(occ.placement.x, occ.placement.y, occ.placement.z);
+  obj.rotation.set(0, occ.placement.rotY, 0);
+  obj.updateWorldMatrix(true, false);
+  const m = obj.matrixWorld;
+  const min: Vec3 = { x: Infinity, y: Infinity, z: Infinity };
+  const max: Vec3 = { x: -Infinity, y: -Infinity, z: -Infinity };
+  for (const cx of [-1, 1]) {
+    for (const cy of [-1, 1]) {
+      for (const cz of [-1, 1]) {
+        const corner = new THREE.Vector3(cx * sx, cy * sy, cz * sz).applyMatrix4(m);
+        min.x = Math.min(min.x, corner.x);
+        min.y = Math.min(min.y, corner.y);
+        min.z = Math.min(min.z, corner.z);
+        max.x = Math.max(max.x, corner.x);
+        max.y = Math.max(max.y, corner.y);
+        max.z = Math.max(max.z, corner.z);
+      }
+    }
+  }
+  return { min, max };
+}
+
+function aabbOverlaps(aMin: Vec3, aMax: Vec3, bMin: Vec3, bMax: Vec3, eps = 1e-9): boolean {
+  return (
+    aMin.x <= bMax.x + eps && aMax.x >= bMin.x - eps &&
+    aMin.y <= bMax.y + eps && aMax.y >= bMin.y - eps &&
+    aMin.z <= bMax.z + eps && aMax.z >= bMin.z - eps
+  );
+}
+
+/**
+ * The single occurrence-aware, unit-aware resolver shared by the inspector and
+ * the dashboard report (Fixes the 4.002 / F22 unit bug: dimensions are converted
+ * through the authored `unit` before any volume or mass arithmetic, so a 10 mm
+ * edge and a 0.01 m edge resolve to the same 7.8 g at 7800 kg/m³).
+ */
+export function computeOccurrenceReport(
+  occ: AssemblyOccurrence,
+  all: AssemblyOccurrence[],
+  getMaterial: (id: string) => { name: string; density: number } | undefined,
+  serviceStatus: InspectorServiceStatus = 'available',
+): OccurrenceReport {
+  const sizeM: Vec3 = {
+    x: toMetres(occ.localSize.x, occ.unit),
+    y: toMetres(occ.localSize.y, occ.unit),
+    z: toMetres(occ.localSize.z, occ.unit),
+  };
+  const volumeM3 = sizeM.x * sizeM.y * sizeM.z;
+  const mat = getMaterial(occ.materialId);
+  const density = mat?.density ?? 7850;
+  const massKg = volumeM3 * density;
+
+  const aabb = computeWorldAabb(occ);
+  const worldSize: Vec3 = {
+    x: aabb.max.x - aabb.min.x,
+    y: aabb.max.y - aabb.min.y,
+    z: aabb.max.z - aabb.min.z,
+  };
+  const worldCenter: Vec3 = {
+    x: (aabb.min.x + aabb.max.x) / 2,
+    y: (aabb.min.y + aabb.max.y) / 2,
+    z: (aabb.min.z + aabb.max.z) / 2,
+  };
+
+  const aabbs = new Map<string, { min: Vec3; max: Vec3 }>();
+  for (const o of all) aabbs.set(o.occurrenceId, computeWorldAabb(o));
+
+  const clashes = all
+    .filter(o => o.occurrenceId !== occ.occurrenceId)
+    .filter(o => {
+      const b = aabbs.get(o.occurrenceId);
+      return b ? aabbOverlaps(aabb.min, aabb.max, b.min, b.max) : false;
+    })
+    .map(o => o.occurrenceId);
+
+  return {
+    occurrenceId: occ.occurrenceId,
+    definitionId: occ.definitionId,
+    instanceIndex: occ.instanceIndex,
+    label: occ.label,
+    materialId: occ.materialId,
+    materialName: mat?.name ?? occ.materialId,
+    densityKgM3: density,
+    unit: occ.unit,
+    local: { size: sizeM, volumeM3, massKg, center: { x: 0, y: 0, z: 0 } },
+    world: {
+      position: { x: occ.placement.x, y: occ.placement.y, z: occ.placement.z },
+      size: worldSize,
+      min: aabb.min,
+      max: aabb.max,
+      center: worldCenter,
+    },
+    bomRowId: `bom:${occ.definitionId}:${occ.materialId}`,
+    clashes,
+    boundsSource: 'local',
+    serviceStatus,
+    reportError: serviceStatus === 'failed' ? 'Clash calculation failed' : null,
+    revision: occ.revision,
+  };
+}
+
+/** BOM roll-up: one row per (definition, material) group with quantity + masses. */
+export function computeBomRows(
+  occurrences: AssemblyOccurrence[],
+  getMaterial: (id: string) => { name: string; density: number } | undefined,
+): BomRow[] {
+  const groups = new Map<string, AssemblyOccurrence[]>();
+  for (const o of occurrences) {
+    const key = `${o.definitionId}:${o.materialId}`;
+    const arr = groups.get(key) ?? [];
+    arr.push(o);
+    groups.set(key, arr);
+  }
+  const rows: BomRow[] = [];
+  for (const [, group] of groups) {
+    const first = group[0];
+    const v =
+      toMetres(first.localSize.x, first.unit) *
+      toMetres(first.localSize.y, first.unit) *
+      toMetres(first.localSize.z, first.unit);
+    const mat = getMaterial(first.materialId);
+    const density = mat?.density ?? 7850;
+    const unitMass = v * density;
+    rows.push({
+      bomRowId: `bom:${first.definitionId}:${first.materialId}`,
+      definitionId: first.definitionId,
+      label: first.label,
+      materialId: first.materialId,
+      materialName: mat?.name ?? first.materialId,
+      quantity: group.length,
+      unit: first.unit,
+      unitVolumeM3: v,
+      unitMassKg: unitMass,
+      totalMassKg: unitMass * group.length,
+    });
+  }
+  return rows;
+}
+
+/** All overlapping occurrence pairs (offline AABB). Shared by the inspector, the
+ *  tree highlight and runClashCheck so every surface agrees on the same clashes. */
+export function computeClashPairs(
+  occurrences: AssemblyOccurrence[],
+): { i: string; j: string; labelI: string; labelJ: string }[] {
+  const withAabb = occurrences.map(o => ({ o, ...computeWorldAabb(o) }));
+  const pairs: { i: string; j: string; labelI: string; labelJ: string }[] = [];
+  for (let a = 0; a < withAabb.length; a++) {
+    for (let b = a + 1; b < withAabb.length; b++) {
+      const ca = withAabb[a];
+      const cb = withAabb[b];
+      if (aabbOverlaps(ca.min, ca.max, cb.min, cb.max)) {
+        pairs.push({ i: ca.o.occurrenceId, j: cb.o.occurrenceId, labelI: ca.o.label, labelJ: cb.o.label });
+      }
+    }
+  }
+  return pairs;
+}
 
 export interface CustomMaterial {
   id: string;
@@ -129,6 +483,25 @@ interface ProjectContextValue {
     segments: { p1: [number, number]; p2: [number, number] }[];
     warnings: string[];
   } | null;
+
+  // ── Assembly inspector (6.002) ───────────────────────────────────────────
+  /** Flat occurrence list the inspector reasons over; ids equal tree selection ids. */
+  occurrences: AssemblyOccurrence[];
+  /** Currently inspected occurrence id, mirrored into the project-tree selection. */
+  selectedOccurrenceId: string | null;
+  selectOccurrence: (occurrenceId: string | null) => void;
+  /** The shared request/response resolver used by the inspector and the report. */
+  inspect: (request: InspectionRequest) => OccurrenceReport | null;
+  /** BOM rows grouped by (definition, material). */
+  bomRows: BomRow[];
+  /** Authoritative clash report (CAD service when reachable, else stale/offline). */
+  clashReport: ClashReport | null;
+  runClashCheck: () => void;
+  /** Optional CAD service reachability — toggled when the service is stopped. */
+  cadServiceStatus: InspectorServiceStatus;
+  setCadServiceStatus: (status: InspectorServiceStatus) => void;
+  /** Last inspector/report error (failed calculation, etc.). */
+  reportError: string | null;
 }
 
 // stressToParts removed since solveAssembly is removed.
@@ -644,6 +1017,86 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setLastAction(`Saved Custom Motor Project with ${newParts.length} parts and ${rpm.toFixed(1)} RPM.`);
   }, [invalidateStructuralResults]);
 
+  // ── Assembly inspector (6.002) ──────────────────────────────────────────────
+  // Offline-first: occurrences, BOM and world bounds are always computable from
+  // authored state. The optional CAD service only adds authoritative clash data;
+  // losing it preserves navigation and local authoring (acceptance check #2).
+  const materialLookup = useCallback(
+    (id: string) => {
+      const m = getMaterialById(id);
+      return m ? { name: m.name, density: m.density_kg_m3 } : undefined;
+    },
+    [],
+  );
+
+  const occurrences = useMemo(
+    () => resolveOccurrences(bodyParts, members, { bodyUnit: 'm', memberUnit: 'm' }),
+    [bodyParts, members],
+  );
+
+  const bomRows = useMemo(() => computeBomRows(occurrences, materialLookup), [occurrences, materialLookup]);
+
+  const [cadServiceStatus, setCadServiceStatusState] = useState<InspectorServiceStatus>('available');
+  const [clashReport, setClashReport] = useState<ClashReport | null>(null);
+  const [selectedOccurrenceId, setSelectedOccurrenceIdState] = useState<string | null>(() =>
+    loadSelectedOccurrence(),
+  );
+  const [reportError, setReportError] = useState<string | null>(null);
+
+  const inspect = useCallback(
+    (request: InspectionRequest): OccurrenceReport | null => {
+      const occ = occurrences.find(o => o.occurrenceId === request.occurrenceId);
+      if (!occ) return null;
+      if (request.revision !== undefined && request.revision !== occ.revision) return null;
+      return computeOccurrenceReport(occ, occurrences, materialLookup, cadServiceStatus);
+    },
+    [occurrences, materialLookup, cadServiceStatus],
+  );
+
+  const selectOccurrence = useCallback((occurrenceId: string | null) => {
+    setSelectedOccurrenceIdState(occurrenceId);
+    persistSelectedOccurrence(occurrenceId);
+  }, []);
+
+  const setCadServiceStatus = useCallback((status: InspectorServiceStatus) => {
+    setCadServiceStatusState(status);
+    if (status === 'available') return;
+    // Service lost: keep authoring, mark the authoritative clash report stale.
+    setClashReport(prev => ({
+      source: 'stale',
+      pairs: prev?.source === 'service' ? prev.pairs : [],
+      serviceStatus: status,
+      error:
+        status === 'unavailable'
+          ? 'CAD service unavailable — interference check unavailable'
+          : 'Clash calculation failed',
+    }));
+  }, []);
+
+  const runClashCheck = useCallback(() => {
+    if (cadServiceStatus !== 'available') {
+      setClashReport({
+        source: 'stale',
+        pairs: clashReport?.source === 'service' ? clashReport.pairs : [],
+        serviceStatus: cadServiceStatus,
+        error:
+          cadServiceStatus === 'unavailable'
+            ? 'CAD service unavailable — interference check unavailable'
+            : 'Clash calculation failed',
+      });
+      setReportError(cadServiceStatus === 'failed' ? 'Clash calculation failed' : null);
+      return;
+    }
+    const pairs: ClashReport['pairs'] = computeClashPairs(occurrences).map(p => ({
+      i: p.i,
+      j: p.j,
+      labelI: p.labelI,
+      labelJ: p.labelJ,
+    }));
+    setClashReport({ source: 'local', pairs, serviceStatus: 'available', error: null });
+    setReportError(null);
+  }, [occurrences, cadServiceStatus, clashReport]);
+
   return (
     <ProjectContext.Provider
       value={{
@@ -686,6 +1139,16 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
         pendingSketchImport,
         enqueueSketchImport,
         consumeSketchImport,
+        occurrences,
+        selectedOccurrenceId,
+        selectOccurrence,
+        inspect,
+        bomRows,
+        clashReport,
+        runClashCheck,
+        cadServiceStatus,
+        setCadServiceStatus,
+        reportError,
       }}
     >
       {children}
