@@ -548,10 +548,12 @@ repo_root="$(dirname "$script_dir")"
 # Fetch the pinned Playwright browser build (chromium + headless shell) while
 # the network is still available; the run below re-execs into a namespace with
 # no egress, and the runner cache does not always carry the shell variant.
-# `playwright install` is a fast no-op when the browsers are already present.
-if [[ -z "${SZM_SMOKE_NETNS:-}" && -d "$repo_root/new ui/node_modules/playwright" ]] \
-    && command -v npx >/dev/null 2>&1; then
-    if ! (cd "$repo_root/new ui" && npx playwright install chromium); then
+# Invoke the pinned package's CLI directly: `npx playwright` resolves to
+# @playwright/test's newer nested copy, whose browser revision differs from
+# the playwright@1.52.0 that the probe loads via NODE_PATH.
+if [[ -z "${SZM_SMOKE_NETNS:-}" && -f "$repo_root/new ui/node_modules/playwright/cli.js" ]] \
+    && command -v node >/dev/null 2>&1; then
+    if ! node "$repo_root/new ui/node_modules/playwright/cli.js" install chromium; then
         echo "Playwright browser install failed; the UI probe will not be able to launch." >&2
         exit 2
     fi
