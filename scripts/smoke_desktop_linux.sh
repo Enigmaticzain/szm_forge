@@ -375,10 +375,13 @@ def build_bench(bench_dir):
             if ticks is not None:
                 previous = sample
 
+        app_rss_values = [v for v in (app_kb(s) for s in samples) if v]
         memory.update({
             "idle_app_rss_mb": round(app_kb(idle) / 1024, 1) if idle and app_kb(idle) else None,
             "steady_app_rss_mb": round(app_kb(steady) / 1024, 1) if steady and app_kb(steady) else None,
-            "peak_app_rss_mb": round(max((app_kb(s) or 0) for s in samples) / 1024, 1),
+            "peak_app_rss_mb": (
+                round(max(app_rss_values) / 1024, 1) if app_rss_values else None
+            ),
             "peak_app_vmrss_high_water_mb": round(
                 max((s.get("app_hwm_kb") or 0) for s in samples) / 1024, 1
             ),
@@ -434,8 +437,8 @@ def build_bench(bench_dir):
             "idle": probe.get("frames_idle_ms"),
             "scene": probe.get("frames_scene_ms"),
             "note": (
-                "rAF frame intervals in headless Chromium (SwiftShader WebGL) "
-                "on the declared reference machine; first two intervals dropped."
+                "rAF frame intervals in Chromium on the declared reference "
+                "machine (Xvfb display); first two intervals dropped."
             ),
         },
         "workloads": {
@@ -542,6 +545,18 @@ smoke_tmp_dir="${SZM_SMOKE_TMP_DIR:-${TMPDIR:-/tmp}}"
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 repo_root="$(dirname "$script_dir")"
 
+# Fetch the pinned Playwright browser build (chromium + headless shell) while
+# the network is still available; the run below re-execs into a namespace with
+# no egress, and the runner cache does not always carry the shell variant.
+# `playwright install` is a fast no-op when the browsers are already present.
+if [[ -z "${SZM_SMOKE_NETNS:-}" && -d "$repo_root/new ui/node_modules/playwright" ]] \
+    && command -v npx >/dev/null 2>&1; then
+    if ! (cd "$repo_root/new ui" && npx playwright install chromium); then
+        echo "Playwright browser install failed; the UI probe will not be able to launch." >&2
+        exit 2
+    fi
+fi
+
 # ---------------------------------------------------------------------------
 # Network isolation: re-exec this script inside a namespace with only loopback.
 # ---------------------------------------------------------------------------
@@ -622,7 +637,7 @@ bench_tool init "$bench_dir" "$binary" "${SZM_SMOKE_ARTIFACT_REVISION:-}" \
 # Background /proc sampler: process-tree RSS, app RSS/high-water, CPU ticks.
 # ---------------------------------------------------------------------------
 start_sampler() {
-    python3 - "$bench_dir/samples.jsonl" "$$" <<'PY' &
+    python3 - "$bench_dir/samples.jsonl" "$$" "${app_pid:-0}" <<'PY' &
 import json
 import os
 import sys
@@ -630,6 +645,9 @@ import time
 from pathlib import Path
 
 out_path, root_pid = Path(sys.argv[1]), int(sys.argv[2])
+# Second root: the app launcher (timeout) subtree, so the application stays
+# visible even if its parent chain detaches from the script.
+app_root = int(sys.argv[3]) if len(sys.argv) > 3 else 0
 clock_ticks = os.sysconf("SC_CLK_TCK") if hasattr(os, "sysconf") else 100
 BROWSER_NAMES = {"chrome", "chromium", "headless_shell", "chrome_crashpad_handler"}
 
@@ -652,7 +670,8 @@ def snapshot():
                         rss = int(line.split()[1])
                     elif line.startswith("VmHWM:"):
                         hwm = int(line.split()[1])
-                        break
+                        # NOTE: /proc/<pid>/status lists VmHWM before VmRSS;
+                        # never break here or VmRSS is never read.
             ticks = None
             with open(f"/proc/{pid}/stat", encoding="utf-8", errors="replace") as stream:
                 data = stream.read()
@@ -684,11 +703,13 @@ while True:
     try:
         procs = snapshot()
         members = tree_of(root_pid, procs)
+        if app_root:
+            members |= tree_of(app_root, procs)
         # The sampler itself is a child of the script; exclude it.
         members.discard(os.getpid())
         tree_kb = sum(procs[pid]["rss"] for pid in members if pid in procs)
         app_pids = [pid for pid in members
-                    if (procs[pid]["name"] or "").startswith("SZM_Forge")]
+                    if (procs[pid]["name"] or "").lower().startswith("szm_forge")]
         browser_kb = sum(procs[pid]["rss"] for pid in members
                          if (procs[pid]["name"] or "") in BROWSER_NAMES)
         xvfb_kb = sum(procs[pid]["rss"] for pid in members
@@ -705,6 +726,12 @@ while True:
             "app_hwm_kb": app["hwm"] if app else None,
             "app_ticks": app["ticks"] if app else None,
         }
+        if app is None and members:
+            # Diagnosis aid while the app cannot be identified: which process
+            # names are actually present in the tree.
+            row["member_names"] = sorted(
+                {(procs[pid]["name"] or "?") for pid in members if pid in procs}
+            )[:24]
         with open(out_path, "a", encoding="utf-8") as stream:
             stream.write(json.dumps(row, separators=(",", ":")) + "\n")
     except OSError:
@@ -1306,7 +1333,15 @@ async function sampleFrames(page, windowMs) {
 
 async function main() {
   const result = { schema: 'szm-forge.bench.probe/1' };
-  const browser = await chromium.launch();
+  let browser;
+  try {
+    browser = await chromium.launch();
+  } catch (error) {
+    // Fall back to the full chromium build on the Xvfb display when the
+    // headless-shell variant is missing from the runner cache.
+    if (!String(error).includes("Executable doesn't exist")) throw error;
+    browser = await chromium.launch({ headless: false });
+  }
   try {
     const context = await browser.newContext({ baseURL: BASE });
     await context.tracing.start({ screenshots: false, snapshots: false, sources: false });
