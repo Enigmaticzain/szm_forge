@@ -238,9 +238,15 @@ export default function CadWorkbench() {
   const [asmBusy, setAsmBusy] = useState<string | null>(null);
   const [asmErr, setAsmErr] = useState<string | null>(null);
   const [bomDensity, setBomDensity] = useState(7850);
+  // 6.002 assembly inspector: which assembly item is being inspected (occurrence).
+  const [selectedAsmItem, setSelectedAsmItem] = useState<number | null>(null);
   const explodeTimer = useRef<number | null>(null);
 
   const isAssembly = Boolean(libSpec && libSpec.kind === 'assembly');
+  // Flat occurrence list for the assembly inspector — mirrors the desktop
+  // ProjectContext.resolveOccurrences() request/response boundary (6.002).
+  const asmItems = (libSpec?.items as Record<string, unknown>[] | undefined) ?? [];
+  const cadServiceUp = asmErr == null;
 
   function onExplodeChange(k: number) {
     setExplodeK(k);
@@ -514,6 +520,7 @@ export default function CadWorkbench() {
       setExplodeK(0);
       setAsmClash(null);
       setAsmBom(null);
+      setSelectedAsmItem(null);
       await build({ ...(j.spec as Record<string, unknown>) });
     } catch (e) {
       setLibErr(e instanceof Error ? e.message : String(e));
@@ -545,6 +552,7 @@ export default function CadWorkbench() {
       setExplodeK(0);
       setAsmClash(null);
       setAsmBom(null);
+      setSelectedAsmItem(null);
       await build(pre.spec);
     } catch (e) {
       setLibErr(e instanceof Error ? e.message : String(e));
@@ -1617,6 +1625,84 @@ export default function CadWorkbench() {
                 )}
               </div>
             )}
+
+            {/* CAD service availability (acceptance #2): the optional kernel may be
+                stopped. We keep navigation + local authoring and mark the report stale. */}
+            {!cadServiceUp && (
+              <div role="alert" className="mb-2 rounded border border-amber-500/40 bg-amber-500/10 px-2 py-1.5 text-[10px] text-amber-300">
+                ⚠ CAD service unavailable — interference & BOM report is stale. Local part authoring and
+                placement are preserved.
+              </div>
+            )}
+
+            {/* Occurrence inspector — authored (local) vs world placement, BOM link.
+                Reuses the same request/response semantics as the desktop 6.002 inspector. */}
+            <div className="mt-3 border-t border-white/10 pt-2">
+              <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-amber-300">
+                🔍 Occurrence inspector
+              </div>
+              {asmItems.length === 0 ? (
+                <div className="text-[10px] text-slate-500">No items to inspect.</div>
+              ) : (
+                <>
+                  <div className="mb-2 flex flex-wrap gap-1">
+                    {asmItems.map((it, ix) => (
+                      <button
+                        key={ix}
+                        onClick={() => setSelectedAsmItem(ix)}
+                        className={`rounded border px-1.5 py-0.5 text-[10px] font-mono ${
+                          selectedAsmItem === ix
+                            ? 'border-amber-400 bg-amber-400/20 text-amber-200'
+                            : 'border-white/10 bg-white/5 text-slate-300'
+                        }`}
+                      >
+                        {String((it as Record<string, unknown>).label ?? (it as Record<string, unknown>).part ?? `#${ix + 1}`)}
+                      </button>
+                    ))}
+                  </div>
+                  {selectedAsmItem !== null && asmItems[selectedAsmItem] && (() => {
+                    const it = asmItems[selectedAsmItem] as Record<string, unknown>;
+                    const wx = Number(it.x ?? 0);
+                    const wy = Number(it.y ?? 0);
+                    const wz = Number(it.z ?? 0);
+                    const localDims = Object.entries(it)
+                      .filter(([k, v]) => typeof v === 'number' && v > 0 && !['x', 'y', 'z'].includes(k))
+                      .map(([k, v]) => `${k}=${v}`);
+                    const mat = String(it.material ?? it.material_id ?? '—');
+                    const label = String(it.label ?? it.part ?? `#${selectedAsmItem + 1}`);
+                    const bomRow = asmBom?.bom.find(b => b.label === label);
+                    return (
+                      <div className="rounded border border-white/10 bg-black/30 p-2 text-[10px]">
+                        <div className="mb-1 flex items-baseline justify-between">
+                          <span className="font-semibold text-slate-200">{label}</span>
+                          <span className="font-mono text-slate-500">item {selectedAsmItem + 1}/{asmItems.length}</span>
+                        </div>
+                        <div className="flex items-baseline justify-between">
+                          <span className="text-slate-400">World position</span>
+                          <span className="font-mono text-slate-200">({wx.toFixed(1)}, {wy.toFixed(1)}, {wz.toFixed(1)}) mm</span>
+                        </div>
+                        <div className="flex items-baseline justify-between">
+                          <span className="text-slate-400">Local dims</span>
+                          <span className="font-mono text-slate-200">{localDims.join(', ') || '—'}</span>
+                        </div>
+                        <div className="flex items-baseline justify-between">
+                          <span className="text-slate-400">Material</span>
+                          <span className="font-mono text-slate-200">{mat}</span>
+                        </div>
+                        <div className="flex items-baseline justify-between">
+                          <span className="text-slate-400">BOM row</span>
+                          <span className="font-mono text-slate-200">
+                            {bomRow
+                              ? `${bomRow.quantity}× · ${bomRow.total_mass_kg != null ? bomRow.total_mass_kg.toFixed(4) + ' kg' : '—'}`
+                              : 'run BOM & mass'}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </>
+              )}
+            </div>
           </div>
         )}
 
