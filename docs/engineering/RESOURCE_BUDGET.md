@@ -124,6 +124,10 @@ control (deliberate failure required)". Threshold overrides:
 `SZM_SMOKE_BENCH_MAX_COLD_MS`, `_WARM_MS`, `_APP_PEAK_MB`, `_FRAME_P95_MS`,
 `_CANCEL_MS`, `_PATTERN_TOTAL_MS`.
 
+**CI cost:** the binary smoke step took71 s and the AppImage smoke59 s of
+wall time on the reference runs (gate control, summary and upload ≈1 s
+together); the browser pre-install is a no-op once cached.
+
 ### Limits of these numbers
 
 - Shared-runner variance is real: cold start ranged774–4393 ms between runs;
