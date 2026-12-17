@@ -37,7 +37,7 @@ from typing import Annotated, Any, Dict, List, Literal, Optional, Tuple, Union
 from fastapi import Body, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
-from pydantic import BaseModel, Field, TypeAdapter, ValidationError, field_validator
+from pydantic import BaseModel, Field, TypeAdapter, ValidationError, field_validator, model_validator
 
 import numpy as np
 import trimesh
@@ -53,6 +53,7 @@ from cad_service.documents import (
 )
 from cad_service import bounds as _bounds
 from cad_service.assembly_report import build_assembly_report
+from cad_service.plate import PlateHistory
 
 try:
     from .capability import get_capabilities as _get_capabilities
@@ -187,6 +188,32 @@ class ExtrusionCommand(BaseModel):
     suppressed: Optional[bool] = None
 
 
+class PlateSpec(BaseModel):
+    """Editable plate history over the receiver's extrusion feature.
+
+    The extrusion is embedded as a full ExtrusionSpec snapshot (sketch snapshot,
+    thickness, direction and the stable ``feature_id`` the history references) —
+    the same feature stored in the document before drilling. ``history`` adds a
+    design datum on the extrusion's midplanes and at most one through hole.
+    No second document or shape store: this is one document in the store below.
+    """
+
+    kind: Literal["plate"] = "plate"
+    extrusion: ExtrusionSpec
+    history: PlateHistory
+
+    @model_validator(mode="after")
+    def check_plate(self):
+        if self.extrusion.profile.holes:
+            raise ValueError("start the plate history from an undrilled sketch")
+        if self.extrusion.suppressed:
+            raise ValueError("unsuppress the plate extrusion before drilling it")
+        self.history.validate_profile(self.extrusion.profile.points)
+        if self.history.extrusion_id != str(self.extrusion.feature_id):
+            raise ValueError("plate history must start from this extrusion's feature id")
+        return self
+
+
 class BooleanSpec(BaseModel):
     kind: Literal["boolean"] = "boolean"
     op: Literal["fuse", "cut", "intersect"]
@@ -299,7 +326,7 @@ class AssemblySpec(BaseModel):
 # forward refs resolve against the complete member list, not a stale prefix.
 # ---------------------------------------------------------------------------
 Spec = Union[
-    BoxSpec, CylinderSpec, SphereSpec, TubeSpec, SketchSpec, ExtrusionSpec,
+    BoxSpec, CylinderSpec, SphereSpec, TubeSpec, SketchSpec, ExtrusionSpec, PlateSpec,
     BooleanSpec, RevolveSpec, PatternSpec, TranslateSpec,
     ThreadSpec, FastenerSpec, GearSpec, GearPairSpec, SprocketSpec,
     PulleySpec, ShaftSpec, SpringSpec, BearingSpec, ProfileSpec, TSlotSpec,
@@ -617,7 +644,30 @@ def _require_closed_profile(profile: SketchSpec) -> None:
         raise HTTPException(422, "open sketch perimeter: close the profile before extrusion")
 
 
+def _rebuild_plate(spec: "PlateSpec"):
+    """Rebuild a plate from its feature history (exact path only).
+
+    Returns the placed solid and the re-selected bore description. A plate is
+    never synthesized from a mesh: without OpenCascade the request fails with
+    503 and the document is left exactly as stored.
+    """
+    if cq is None:
+        raise HTTPException(503, detail="Datum-referenced plates require the OpenCascade backend")
+    try:
+        solid = spec.history.apply(_cq_build(spec.extrusion), cq)
+        return solid, spec.history.measure_bore(solid.val())
+    except HTTPException:
+        raise
+    except Exception as exc:  # noqa: BLE001 - kernel backends raise arbitrary types
+        raise HTTPException(422, detail=f"plate recompute failed: {exc}") from exc
+
+
 def _build_mesh(spec: Spec) -> trimesh.Trimesh:
+    if isinstance(spec, PlateSpec):
+        # Section, clash and non-STEP exports see the same resolved cut as the exact path.
+        solid, _ = _rebuild_plate(spec)
+        vertices, faces = solid.val().tessellate(0.01, 0.1)
+        return trimesh.Trimesh(vertices=[v.toTuple() for v in vertices], faces=faces)
     if isinstance(spec, ExtrusionSpec):
         shape = _cq_build(spec).val()
         vertices, faces = shape.tessellate(0.01, 0.1)
@@ -845,7 +895,7 @@ def _mass_from_brep(shape, density: Optional[float]) -> dict:
 # The exact implementation is deliberately explicit: adding a new spec to the
 # Spec union does not silently grant it an exact STEP path. Boolean operations
 # are exact only when every operand has an exact builder.
-_EXACT_BREP_SPEC_TYPES = (BoxSpec, CylinderSpec, SphereSpec, TubeSpec, SketchSpec, ExtrusionSpec)
+_EXACT_BREP_SPEC_TYPES = (BoxSpec, CylinderSpec, SphereSpec, TubeSpec, SketchSpec, ExtrusionSpec, PlateSpec)
 
 
 def _has_exact_brep_builder(spec: Spec) -> bool:
@@ -1487,7 +1537,11 @@ def _measure_spec(spec: Spec, density: Optional[float]) -> dict[str, Any]:
     """
     if cq is not None and _exact_step_supported(spec):
         workplane = _cq_build(spec)
-        return _mass_from_brep(workplane.val(), density)
+        measurement = _mass_from_brep(workplane.val(), density)
+        if isinstance(spec, PlateSpec):
+            measurement["feature_report"] = spec.history.report()
+            measurement["bore"] = spec.history.measure_bore(workplane.val())
+        return measurement
     mesh = _build_mesh(spec)
     return _mass_from_mesh(mesh, density)
 
@@ -1497,7 +1551,13 @@ def _geometry_failure(spec: Spec, density: Optional[float]) -> Optional[str]:
     try:
         measurement = _measure_spec(spec, density)
     except HTTPException as exc:
-        return f"kernel rejected the definition: {exc.detail}"
+        detail = exc.detail
+        if isinstance(detail, dict) and detail.get("code") == "missing_feature_reference":
+            # A deliberately broken reference (for example a deleted datum) is an
+            # authored document state: save it, flag it for repair, and refuse
+            # to build products until the reference is restored.
+            return None
+        return f"kernel rejected the definition: {detail}"
     except Exception as exc:  # noqa: BLE001 - kernel backends raise arbitrary types
         return f"kernel error: {type(exc).__name__}: {exc}"
     volume = measurement.get("volume_mm3")
@@ -1523,10 +1583,28 @@ def _geometry_failure_detail(
     }
 
 
+def _document_response(document: dict) -> dict:
+    """Attach the computed plate feature report without persisting it.
+
+    Only authored input is stored. The report is a structural reading of the
+    spec at read time — never written back to the document.
+    """
+    spec = document.get("spec") or {}
+    if spec.get("kind") == "plate":
+        try:
+            history = PlateHistory.model_validate(spec.get("history"))
+        except ValidationError as exc:
+            raise HTTPException(422, detail=f"invalid saved plate history: {exc}") from exc
+        return {**document, "feature_report": history.report()}
+    return document
+
+
 @app.get("/cad/documents")
 def list_documents_route():
     try:
-        return {"documents": DOCUMENT_STORE.list(), "schema_version": DocumentStore.SCHEMA_VERSION}
+        return {"documents": [_document_response(doc) for doc in DOCUMENT_STORE.list()], "schema_version": DocumentStore.SCHEMA_VERSION}
+    except HTTPException:
+        raise
     except DocumentError as exc:
         raise HTTPException(status_code=500, detail=_document_error_detail(exc)) from exc
 
@@ -1552,7 +1630,7 @@ def create_document_route(req: CreateDocumentRequest, response: Response):
     except (OSError, DocumentError) as exc:
         raise HTTPException(status_code=500, detail=f"could not save CAD document: {exc}") from exc
     response.headers["X-SZM-Document-Revision"] = str(document["revision"])
-    return document
+    return _document_response(document)
 
 
 @app.get("/cad/documents/{document_id}")
@@ -1566,7 +1644,7 @@ def get_document_route(document_id: str, response: Response):
     except DocumentError as exc:
         raise HTTPException(status_code=500, detail=_document_error_detail(exc)) from exc
     response.headers["X-SZM-Document-Revision"] = str(document["revision"])
-    return document
+    return _document_response(document)
 
 
 @app.get("/cad/documents/{document_id}/revision")
@@ -1645,7 +1723,7 @@ def extrusion_command_route(document_id: str, req: ExtrusionCommand):
                 setattr(candidate, key, getattr(req, key))
         properties = _extrusion_result(candidate, document.get("density_kg_m3"))
         saved = DOCUMENT_STORE.update(document_id, req.expected_revision, spec=candidate.model_dump(mode="json"))
-        return {"document": saved, "properties": properties, "source_revision": saved["revision"]}
+        return {"document": _document_response(saved), "properties": properties, "source_revision": saved["revision"]}
     except DocumentNotFound as exc:
         raise HTTPException(404, str(exc)) from exc
     except (RevisionConflict, UnsupportedSchema) as exc:
@@ -1741,10 +1819,15 @@ def document_measurement_route(
     except ValidationError as exc:
         raise HTTPException(status_code=422, detail=f"saved document is invalid: {exc}") from exc
     except HTTPException as exc:
+        detail = exc.detail
+        if isinstance(detail, dict) and detail.get("code"):
+            # Feature-history failure bodies (missing_feature_reference) are part
+            # of the contract; do not rewrap them as geometry_build_failed.
+            raise HTTPException(status_code=exc.status_code, detail=detail) from exc
         raise HTTPException(
             status_code=422,
             detail=_geometry_failure_detail(
-                document_id, expected_revision, f"kernel rejected the definition: {exc.detail}"
+                document_id, expected_revision, f"kernel rejected the definition: {detail}"
             ),
         ) from exc
     except DocumentStorageError as exc:
@@ -1806,7 +1889,7 @@ def update_document_route(document_id: str, req: UpdateDocumentRequest, response
         raise HTTPException(status_code=500, detail=f"could not update CAD document: {exc}") from exc
     response.headers["X-SZM-Document-Revision"] = str(document["revision"])
     response.headers["X-SZM-Conflict-Override"] = "true" if req.on_conflict == "reapply" else "false"
-    return document
+    return _document_response(document)
 
 
 @app.post("/cad/mass-properties")
@@ -2007,6 +2090,8 @@ if STEP_CAPABLE:
 
     def _cq_build(spec: Spec):  # exact B-Rep build (cadquery)
         try:
+            if isinstance(spec, PlateSpec):
+                return _rebuild_plate(spec)[0]
             if isinstance(spec, TranslateSpec):
                 return _cq_build(spec.spec).translate((spec.x, spec.y, spec.z))
             # A single placed part, not a union or a multi-body mass claim.
@@ -2083,8 +2168,11 @@ if STEP_CAPABLE:
 else:
 
     def _cq_build(spec: Spec):  # pragma: no cover
-        if isinstance(spec, ExtrusionSpec):
-            _validate_extrusion(spec)
+        if isinstance(spec, (ExtrusionSpec, PlateSpec)):
+            if isinstance(spec, ExtrusionSpec):
+                _validate_extrusion(spec)
+            else:
+                PlateHistory.model_validate(spec.history.model_dump(mode="json"))
         raise HTTPException(status_code=501, detail="OpenCascade backend not active")
 
 
