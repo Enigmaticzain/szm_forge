@@ -197,7 +197,12 @@ def evaluate(bench, limits):
          "limit": limits["cold_ready_ms"]},
         {"name": "warm_ready_ms", "value": startup.get("warm_ready_ms"),
          "limit": limits["warm_ready_ms"]},
-        {"name": "app_peak_rss_mb", "value": memory.get("peak_app_rss_mb"),
+        # Gate on the kernel's VmHWM high-water mark:200 ms sampling can
+        # miss the short startup transient that the sampled peak undercounts.
+        {"name": "app_peak_rss_mb",
+         "value": (memory.get("peak_app_vmrss_high_water_mb")
+                   if memory.get("peak_app_vmrss_high_water_mb") is not None
+                   else memory.get("peak_app_rss_mb")),
          "limit": limits["app_peak_rss_mb"]},
         {"name": "frame_p95_ms", "value": frame_p95,
          "limit": limits["frame_p95_ms"]},
