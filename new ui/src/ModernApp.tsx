@@ -43,6 +43,7 @@ import {
   type DxfUnitPrompt,
 } from './offline/dxfSketchImport';
 import type { DxfUnitLabel } from './offline/dxfImport';
+import { buildMixedUnitExample } from './offline/mixedUnitExample';
 import { useTooltips } from './store/TooltipContext';
 import { tooltips } from './data/tooltips';
 import { useAuth } from './store/AuthContext';
@@ -91,6 +92,8 @@ const ModernApp: React.FC = () => {
   >(null);
   const [dxfUnitChoice, setDxfUnitChoice] = useState<DxfUnitLabel>('mm');
   const [readingProjectFile, setReadingProjectFile] = useState(false);
+  const [exampleConfirmOpen, setExampleConfirmOpen] = useState(false);
+  const [buildingExample, setBuildingExample] = useState(false);
   const [projectViewVersion, setProjectViewVersion] = useState(0);
   const solverPending = useRef(false);
   const cadImportPending = useRef(false);
@@ -112,22 +115,79 @@ const ModernApp: React.FC = () => {
     store.setImportDialogOpen(false);
     setImportFile(null);
     setProjectFileError(null);
+    setExampleConfirmOpen(false);
+  };
+
+  /** Serialize the active project exactly like Save project file, without side effects. */
+  const downloadProjectCopy = () => {
+    const url = URL.createObjectURL(new Blob([exportProjectFile()], { type: 'application/json' }));
+    const link = document.createElement('a');
+    const name = project?.projectName.replace(/[^a-zA-Z0-9_-]+/g, '-').slice(0, 80);
+    link.href = url;
+    link.download = `${name || 'szm-forge'}.szm-project.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const saveProject = () => {
     setProjectFileError(null);
     try {
-      const url = URL.createObjectURL(new Blob([exportProjectFile()], { type: 'application/json' }));
-      const link = document.createElement('a');
-      const name = project?.projectName.replace(/[^a-zA-Z0-9_-]+/g, '-').slice(0, 80);
-      link.href = url;
-      link.download = `${name || 'szm-forge'}.szm-project.json`;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      downloadProjectCopy();
       store.setImportDialogOpen(false);
       store.showToast('Project file downloaded.');
     } catch (error) {
       setProjectFileError(error instanceof Error ? error.message : 'Could not save project.');
+    }
+  };
+
+  /** Prompt action: keep a copy of the current project before it is replaced. */
+  const saveSeparateCopy = () => {
+    setProjectFileError(null);
+    try {
+      downloadProjectCopy();
+      store.showToast('Separate copy downloaded — the open project is unchanged.');
+    } catch (error) {
+      setProjectFileError(error instanceof Error ? error.message : 'Could not save project.');
+    }
+  };
+
+  const hasActiveDocument =
+    project !== null || members.length > 0 || bodyParts.length > 0 || gearboxStudy !== undefined;
+
+  /**
+   * Build the whole mixed-unit example first; only a complete, validated
+   * payload reaches openProjectFile, so a failed build (missing, corrupt or
+   * wrong-sized sample) leaves the current document untouched.
+   */
+  const openExampleProject = async () => {
+    if (projectReadPending.current || buildingExample) return;
+    projectReadPending.current = true;
+    setBuildingExample(true);
+    setProjectFileError(null);
+    try {
+      if (solverPending.current || cadImportPending.current) {
+        throw new Error('Wait for the current analysis or component import to finish.');
+      }
+      const { raw } = await buildMixedUnitExample();
+      openProjectFile(raw);
+      setProjectViewVersion(version => version + 1);
+      store.setSelectedNode(null);
+      store.setSimulationStatus('idle');
+      store.setSolverProgress(0);
+      setForceSketchMode(false);
+      setImportFile(null);
+      setExampleConfirmOpen(false);
+      store.setImportDialogOpen(false);
+      store.setWorkspace('geometry');
+      store.showToast('Mixed-unit example opened: 100 mm block + 10 mm STEP cube.');
+      addEvent('import', 'Mixed-unit example opened (100 mm block + 10 mm STEP cube)', 'success');
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : 'Could not open the example.';
+      setProjectFileError(reason);
+      addEvent('import', `Example open failed: ${reason}`, 'critical');
+    } finally {
+      projectReadPending.current = false;
+      setBuildingExample(false);
     }
   };
 
@@ -741,9 +801,18 @@ const ModernApp: React.FC = () => {
                   >Save project file</button>
                   <button
                     className="px-3 py-2 border border-forge-border rounded text-xs text-forge-text"
-                    disabled={readingProjectFile}
+                    disabled={readingProjectFile || buildingExample}
                     onClick={() => projectInputRef.current?.click()}
                   >{readingProjectFile ? 'Opening project…' : 'Open project file'}</button>
+                  <button
+                    className="px-3 py-2 border border-forge-green/50 rounded text-xs text-forge-green hover:bg-forge-green/10"
+                    disabled={readingProjectFile || buildingExample}
+                    onClick={() => {
+                      setProjectFileError(null);
+                      if (hasActiveDocument) setExampleConfirmOpen(true);
+                      else void openExampleProject();
+                    }}
+                  >{buildingExample ? 'Building example…' : 'Open example project'}</button>
                   <input
                     ref={projectInputRef}
                     aria-label="Project file"
@@ -760,6 +829,35 @@ const ModernApp: React.FC = () => {
                 <p className="text-forge-text-dim text-xs">
                   Opening a project replaces the active project. Save it first to keep a copy.
                 </p>
+                {exampleConfirmOpen && (
+                  <div
+                    role="group"
+                    aria-label="Open example confirmation"
+                    className="rounded border border-forge-yellow/40 bg-forge-yellow/10 p-3 flex flex-col gap-2"
+                  >
+                    <p className="text-forge-text-dim text-xs">
+                      The current project has unsaved changes. Opening the mixed-unit example
+                      replaces it — save a separate copy first to keep it.
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        className="px-3 py-2 border border-forge-border rounded text-xs text-forge-text"
+                        disabled={readingProjectFile || buildingExample}
+                        onClick={saveSeparateCopy}
+                      >Save a separate copy</button>
+                      <button
+                        className="px-3 py-2 border border-forge-border rounded text-xs text-forge-text-muted"
+                        disabled={buildingExample}
+                        onClick={() => setExampleConfirmOpen(false)}
+                      >Cancel</button>
+                      <button
+                        className="px-3 py-2 border border-forge-green/50 rounded text-xs font-bold text-forge-green hover:bg-forge-green/10"
+                        disabled={readingProjectFile || buildingExample}
+                        onClick={() => void openExampleProject()}
+                      >{buildingExample ? 'Building example…' : 'Open example'}</button>
+                    </div>
+                  </div>
+                )}
                 {projectFileError && <p role="alert" className="text-forge-red text-xs">{projectFileError}</p>}
               </div>
               <p className="text-forge-text-dim font-sans text-xs">
