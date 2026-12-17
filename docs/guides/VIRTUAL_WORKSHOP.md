@@ -1,6 +1,6 @@
 # Virtual Workshop (AR / VR) — Integration Guide
 
-**Status:** foundation implemented · **Layer:** `new ui/src/workshop/virtualWorkshop` + `ai_service/virtual_workshop*`
+**Status:** foundation implemented · **Layer:** `desktop-ui/src/workshop/virtualWorkshop` + `ai_service/virtual_workshop*`
 **Audience:** engineers building machines, and developers extending the workshop
 
 ---
@@ -35,7 +35,7 @@ The optional Python backend mirrors the catalogue, evaluates tests server-side
 ### UI (no backend required)
 
 ```bash
-cd "new ui"
+cd "desktop-ui"
 npm install
 npm run dev          # http://localhost:3000
 ```
@@ -53,7 +53,7 @@ python main.py                       # FastAPI on :8000
 curl localhost:8000/api/workshop/health
 ```
 
-Set `VITE_ENABLE_BACKEND=true` in `new ui/.env` to let the UI sync sessions and
+Set `VITE_ENABLE_BACKEND=true` in `desktop-ui/.env` to let the UI sync sessions and
 delegate test evaluation to the backend (it falls back to the browser engine on
 any failure).
 
@@ -62,7 +62,7 @@ any failure).
 ## 3. Architecture
 
 ```
-┌───────────────────────────── React UI (new ui/src) ─────────────────────────────┐
+┌───────────────────────────── React UI (desktop-ui/src) ─────────────────────────────┐
 │  components/VirtualWorkshop.tsx            ← workspace chrome                    │
 │    ├── catalogue panel   (store room)                                           │
 │    ├── ViewportGuard → VirtualWorkshopViewport.tsx                              │
@@ -92,7 +92,7 @@ any failure).
 
 ### One source of truth
 
-`new ui/src/workshop/virtualWorkshop/` is authoritative. The JSON snapshots in
+`desktop-ui/src/workshop/virtualWorkshop/` is authoritative. The JSON snapshots in
 `ai_service/data/` are generated from it, and the Python engine is a line-by-line
 port of `telemetry.ts`. A parity check confirms both engines produce **identical
 samples** for the same seed.
@@ -248,7 +248,7 @@ rather than pretending to be immersive.
 After editing `catalog.ts` or `profiles.ts`:
 
 ```bash
-cd "new ui" && node --experimental-strip-types scripts/export_workshop_data.mts
+cd "desktop-ui" && node --experimental-strip-types scripts/export_workshop_data.mts
 ```
 
 This rewrites `ai_service/data/virtual_workshop_catalog.json` and
@@ -261,7 +261,7 @@ lock-step; the test suite guards both.
 
 ```bash
 # browser domain + scene + workspace (vitest)
-cd "new ui" && npx vitest run src/workshop/virtualWorkshop src/components/VirtualWorkshop.test.tsx
+cd "desktop-ui" && npx vitest run src/workshop/virtualWorkshop src/components/VirtualWorkshop.test.tsx
 
 # backend engine (pytest or stdlib unittest)
 python -m unittest discover -s ai_service/tests -p 'test_virtual_workshop_engine.py'

@@ -4,11 +4,11 @@
  * Assembly strategy: this component is glue only. All heavy lifting is reused
  * existing code transplanted into this app:
  *   - three.js (MIT, npm)                        -> renderer/scene/controls
- *   - new ui/src/workshop/structuralAssembly.ts  -> preset kits (table/chair/ladder)
- *   - new ui/src/offline/structuralSolver.ts     -> beam/rod stress solver
- *   - new ui/src/offline/materials.ts            -> bundled knowledge-base materials
- *   - new ui/src/utils/viewportFurniture3d.ts    -> stress colormap (stressToRgb)
- *   - new ui/src/components/ViewportThree.tsx    -> heatmap GLSL (thermal mode)
+ *   - desktop-ui/src/workshop/structuralAssembly.ts  -> preset kits (table/chair/ladder)
+ *   - desktop-ui/src/offline/structuralSolver.ts     -> beam/rod stress solver
+ *   - desktop-ui/src/offline/materials.ts            -> bundled knowledge-base materials
+ *   - desktop-ui/src/utils/viewportFurniture3d.ts    -> stress colormap (stressToRgb)
+ *   - desktop-ui/src/components/ViewportThree.tsx    -> heatmap GLSL (thermal mode)
  *
  * Keeps the original props contract: { mode } so App.tsx is untouched.
  */
@@ -35,6 +35,7 @@ interface Viewport3DProps {
 interface MemberVisual {
   mesh: THREE.Mesh;
   member: StructuralMember;
+  stress: ReturnType<typeof solveStructural>['parts'][number] | undefined;
   baseColor: THREE.Color;
 }
 
@@ -70,7 +71,7 @@ function baseColorFor(materialId: string): THREE.Color {
   return new THREE.Color(0x8a93a0); // structural steel
 }
 
-/** Thermal heatmap GLSL — ported from new ui ViewportThree.tsx. */
+/** Thermal heatmap GLSL — ported from desktop-ui ViewportThree.tsx. */
 const HEAT_VERT = /* glsl */ `
   varying vec3 vWorldPosition;
   varying vec3 vNormal;
@@ -177,9 +178,11 @@ export default function Viewport3D({ mode }: Viewport3DProps) {
       );
       // real densities from the bundled materials knowledge base
       const density = getMaterialById(m.materialId)?.density_kg_m3 ?? 2500;
+      const rodRadius = Math.max(m.width / 2, 0.005);
+      const rodBorderRadius = Math.min(0.005, rodRadius / 2);
       const cd =
         m.kind === 'rod'
-          ? RAPIER.ColliderDesc.roundCylinder(m.length / 2, Math.max(m.width / 2, 0.005))
+          ? RAPIER.ColliderDesc.roundCylinder(m.length / 2, rodRadius, rodBorderRadius)
           : RAPIER.ColliderDesc.cuboid(
               Math.max(m.width / 2, 0.005),
               Math.max(m.length / 2, 0.005),
@@ -290,10 +293,10 @@ export default function Viewport3D({ mode }: Viewport3DProps) {
           if (mat.emissive) mat.emissive.setHex(0x224466);
           setHover({
             name: v.member.name,
-            stress_MPa: v.member.__stress?.stress_MPa ?? 0,
-            ratio: v.member.__stress?.stressRatio ?? 0,
-            status: v.member.__stress?.status ?? '—',
-            material: v.member.__stress?.material ?? '',
+            stress_MPa: v.stress?.stress_MPa ?? 0,
+            ratio: v.stress?.stressRatio ?? 0,
+            status: v.stress?.status ?? '—',
+            material: v.stress?.material ?? '',
             x: ev.clientX - rect.left,
             y: ev.clientY - rect.top,
           });
@@ -387,11 +390,10 @@ export default function Viewport3D({ mode }: Viewport3DProps) {
 
     const members = PRESETS[presetKey].build(materialId);
     const solved = solveStructural(members, materialId, loadKg);
-    const stressByName: Record<string, ReturnType<typeof solveStructural>['parts'][number]> = {};
+    const stressByName = new Map(solved.parts.map((part) => [part.name, part]));
     let maxR = 0;
-    for (const p of solved.parts) {
-      stressByName[p.name] = p;
-      maxR = Math.max(maxR, p.stressRatio);
+    for (const part of solved.parts) {
+      maxR = Math.max(maxR, part.stressRatio);
     }
     setMaxRatio(maxR);
 
@@ -399,7 +401,7 @@ export default function Viewport3D({ mode }: Viewport3DProps) {
     const box = new THREE.Box3();
 
     for (const m of members) {
-      const stress = stressByName[m.name];
+      const stress = stressByName.get(m.name);
       const ratio = stress?.stressRatio ?? 0.2;
       let geometry: THREE.BufferGeometry;
       if (m.kind === 'rod') {
@@ -446,11 +448,8 @@ export default function Viewport3D({ mode }: Viewport3DProps) {
       mesh.rotation.y = m.rotY;
       const baseY = m.kind === 'rod' ? m.cy : m.cy + m.length / 2;
       mesh.position.set(m.cx, baseY, m.cz);
-      // stash solver result for the hover tooltip (typed loosely on purpose)
-      (mesh.userData as { stress?: unknown }).stress = stress;
-      (m as StructuralMember & { __stress?: unknown }).__stress = stress;
       scene.add(mesh);
-      visualsRef.current.push({ mesh, member: m, baseColor: baseColorFor(m.materialId || materialId) });
+      visualsRef.current.push({ mesh, member: m, stress, baseColor: baseColorFor(m.materialId || materialId) });
       meshesRef.current.push(mesh);
       box.expandByObject(mesh);
     }
@@ -478,11 +477,11 @@ export default function Viewport3D({ mode }: Viewport3DProps) {
   }, [autoRotate]);
 
   const worst = useMemo(() => {
-    const entries = visualsRef.current
-      .map(v => v.member.__stress as { status?: string } | undefined)
-      .filter(Boolean);
-    if (entries.some(e => e?.status === 'FAIL')) return 'FAIL';
-    if (entries.some(e => e?.status === 'WARN')) return 'WARN';
+    const statuses = visualsRef.current
+      .map((visual) => visual.stress?.status)
+      .filter((status): status is string => typeof status === 'string');
+    if (statuses.some((status) => status === 'FAIL')) return 'FAIL';
+    if (statuses.some((status) => status === 'WARN')) return 'WARN';
     return 'SAFE';
   }, [maxRatio, presetKey, materialId, loadKg]);
 

@@ -102,7 +102,11 @@ export default function KnowledgeGraphExplorer() {
         'link',
         forceLink<KgNode, KgEdge>(edges)
           .id(d => d.id)
-          .distance(l => 46 + 6 * Math.min(l.source.degree + l.target.degree, 10))
+          .distance(l => {
+            const sourceDegree = typeof l.source === 'string' ? degree[l.source] ?? 0 : l.source.degree;
+            const targetDegree = typeof l.target === 'string' ? degree[l.target] ?? 0 : l.target.degree;
+            return 46 + 6 * Math.min(sourceDegree + targetDegree, 10);
+          })
           .strength(0.5)
       )
       .force('charge', forceManyBody<KgNode>().strength(-120))

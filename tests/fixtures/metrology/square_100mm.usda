@@ -1,0 +1,16 @@
+#usda 1.0
+(
+    defaultPrim = "Scene"
+    metersPerUnit = 0.001
+    upAxis = "Z"
+)
+def Xform "Scene"
+{
+    def Mesh "Square_100mm"
+    {
+        int[] faceVertexCounts = [3, 3]
+        int[] faceVertexIndices = [0, 1, 2, 0, 2, 3]
+        point3f[] points = [(0, 0, 0), (100, 0, 0), (100, 100, 0), (0, 100, 0)]
+        float3[] extent = [(0, 0, 0), (100, 100, 0)]
+    }
+}

@@ -27,7 +27,7 @@ interface InputSpec {
   min?: number;
   max?: number;
   step?: number;
-  options?: { value: string; label: string }[];
+  options?: { value: string | number; label: string }[];
   dynamic?: string; // 'coolprop_fluids'
 }
 
@@ -98,6 +98,103 @@ interface EngineStatus {
   openfoam?: boolean;
   elmer?: boolean;
   su2?: boolean;
+}
+
+interface RobotLinkResult {
+  name: string;
+  mass_kg: number | null;
+  com_m: number[] | null;
+}
+
+interface RobotJointResult {
+  name: string;
+  type: string;
+  parent: string | null;
+  child: string | null;
+  limits?: {
+    lower_rad?: number;
+    upper_rad?: number;
+    effort_n?: number;
+    velocity_rad_s?: number;
+  };
+}
+
+interface RobotUrdfResult {
+  status: 'success';
+  robot: string | null;
+  root_link: string | null;
+  link_count: number;
+  joint_count: number;
+  actuated_joints: number;
+  total_mass_kg: number;
+  links: RobotLinkResult[];
+  joints: RobotJointResult[];
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+function isInputSpec(value: unknown): value is InputSpec {
+  if (!isRecord(value)
+    || typeof value.key !== 'string'
+    || typeof value.label !== 'string'
+    || typeof value.unit !== 'string'
+    || (value.type !== 'number' && value.type !== 'select')) return false;
+  const defaultValue = value.default;
+  if (defaultValue !== undefined && defaultValue !== null
+    && typeof defaultValue !== 'string' && !isFiniteNumber(defaultValue)) return false;
+  if (value.dynamic !== undefined && typeof value.dynamic !== 'string') return false;
+  if (value.options !== undefined && (!Array.isArray(value.options) || !value.options.every(option =>
+    isRecord(option)
+      && (typeof option.value === 'string' || isFiniteNumber(option.value))
+      && typeof option.label === 'string'))) return false;
+  return ['min', 'max', 'step'].every(key => value[key] === undefined || isFiniteNumber(value[key]));
+}
+
+function isCalculatorMeta(value: unknown): value is CalculatorMeta {
+  return isRecord(value)
+    && typeof value.id === 'string'
+    && typeof value.name === 'string'
+    && typeof value.category === 'string'
+    && typeof value.description === 'string'
+    && Array.isArray(value.inputs)
+    && value.inputs.every(isInputSpec);
+}
+
+function isRobotLinkResult(value: unknown): value is RobotLinkResult {
+  return isRecord(value)
+    && typeof value.name === 'string'
+    && (value.mass_kg === null || isFiniteNumber(value.mass_kg))
+    && (value.com_m === null || (Array.isArray(value.com_m) && value.com_m.every(isFiniteNumber)));
+}
+
+function isRobotJointResult(value: unknown): value is RobotJointResult {
+  if (!isRecord(value) || typeof value.name !== 'string' || typeof value.type !== 'string'
+    || !(typeof value.parent === 'string' || value.parent === null)
+    || !(typeof value.child === 'string' || value.child === null)) return false;
+  const limits = value.limits;
+  if (limits === undefined) return true;
+  if (!isRecord(limits)) return false;
+  return ['lower_rad', 'upper_rad', 'effort_n', 'velocity_rad_s']
+    .every(key => limits[key] === undefined || isFiniteNumber(limits[key]));
+}
+
+function isRobotUrdfResult(value: unknown): value is RobotUrdfResult {
+  return isRecord(value)
+    && value.status === 'success'
+    && (typeof value.robot === 'string' || value.robot === null)
+    && (typeof value.root_link === 'string' || value.root_link === null)
+    && isFiniteNumber(value.link_count)
+    && isFiniteNumber(value.joint_count)
+    && isFiniteNumber(value.actuated_joints)
+    && isFiniteNumber(value.total_mass_kg)
+    && Array.isArray(value.links) && value.links.every(isRobotLinkResult)
+    && Array.isArray(value.joints) && value.joints.every(isRobotJointResult);
 }
 
 // Material field → input key convention
@@ -455,7 +552,7 @@ function RobotPanel() {
   const [simBusy, setSimBusy] = useState(false);
   const [simErr, setSimErr] = useState<string | null>(null);
   const [urdfText, setUrdfText] = useState(SAMPLE_URDF);
-  const [parsed, setParsed] = useState<Record<string, unknown> | null>(null);
+  const [parsed, setParsed] = useState<RobotUrdfResult | null>(null);
   const [parseErr, setParseErr] = useState<string | null>(null);
   const [parseBusy, setParseBusy] = useState(false);
 
@@ -491,8 +588,12 @@ function RobotPanel() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ content: urdfText }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.detail || `HTTP ${res.status}`);
+      const data: unknown = await res.json();
+      if (!res.ok) {
+        const detail = isRecord(data) && typeof data.detail === 'string' ? data.detail : `HTTP ${res.status}`;
+        throw new Error(detail);
+      }
+      if (!isRobotUrdfResult(data)) throw new Error('URDF service returned an invalid response.');
       setParsed(data);
     } catch (e) {
       setParseErr(e instanceof Error ? e.message : 'Parse failed');
@@ -500,8 +601,8 @@ function RobotPanel() {
     } finally { setParseBusy(false); }
   };
 
-  const links = (parsed?.links || []) as { name: string; mass_kg: number | null; com_m: number[] | null }[];
-  const joints = (parsed?.joints || []) as { name: string; type: string; parent: string; child: string; limits?: Record<string, number> }[];
+  const links = parsed?.links ?? [];
+  const joints = parsed?.joints ?? [];
 
   return (
     <div className="grid gap-4 xl:grid-cols-2">
@@ -636,12 +737,13 @@ export default function MechanicalView() {
       try {
         const res = await fetch('/api/mechanical/calculators');
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const data = await res.json();
-        const all: CalculatorMeta[] = Object.values(data.categories || {})
-          .flat()
-          .map((c: Record<string, unknown>) => c as unknown as CalculatorMeta);
+        const data: unknown = await res.json();
+        if (!isRecord(data) || !isRecord(data.categories)) {
+          throw new Error('Calculator service returned an invalid registry.');
+        }
+        const all = Object.values(data.categories).flat().filter(isCalculatorMeta);
         setCalculators(all);
-        setCategories(Object.keys(data.categories || {}));
+        setCategories(Object.keys(data.categories));
         if (all.length) setActiveId(all[0].id);
       } catch (e) {
         setLoadError(e instanceof Error ? e.message : 'Failed to load calculator registry');

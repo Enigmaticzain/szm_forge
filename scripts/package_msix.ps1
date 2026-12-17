@@ -33,8 +33,8 @@ if (Test-Path "..\build\Release\szm_forge.exe") {
     Write-Warning "szm_forge.exe not found in build\Release. Proceeding without it (for testing only)."
 }
 
-if (Test-Path "..\new ui\dist\*") {
-    Copy-Item "..\new ui\dist\*" -Destination "$StagingDir\ui\" -Recurse
+if (Test-Path "..\desktop-ui\dist\*") {
+    Copy-Item "..\desktop-ui\dist\*" -Destination "$StagingDir\ui\" -Recurse
 }
 if (Test-Path "..\ai_service\*") {
     Copy-Item "..\ai_service\*" -Destination "$StagingDir\ai_service\" -Recurse

@@ -135,3 +135,8 @@ Run dependency reference checks, the current plan check, developer tooling, all 
 ## Hierarchy consolidation (#21 continuation)
 
 The follow-up preserves the entire original #21 history while basing its tree on the current #50 migration candidate. It moves four complete subtrees without discarding divergent contents: old_versions → archive/legacy-ui; upgrades → archive/imported-code; visualization new → experimental/visualization-ui; szm-autonomous-offline-system → experimental/autonomous-ai-ui. Two old workstation-specific media scripts move to archive/demo-tools. Index documents are updated separately. This is a migration candidate; check all active path references and full packaging before promotion. The primary UI and active service paths stay stable until Set 2 integration.
+
+
+## Reconciled desktop migration
+
+The original #22 candidate is retained as a parent; this migration starts with the actual newer combined product `999b7a9db195b078de492828cf5419fbb72f895f`, not the older desktop tree. The exact UI subtree is relocated at the same depth and only path consumers are edited. No product fixes are discarded. Historical plan scopes remain tied to the old approved product. Promote only after the combined path audit, full release build and independent review; update active scopes in a separate coordinated owner decision.

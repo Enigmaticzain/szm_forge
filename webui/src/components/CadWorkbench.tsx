@@ -3,15 +3,25 @@
  *
  * Assembly strategy (no kernel/UI code written from scratch):
  *   - Geometry: /api/cad/* -> cad_service (OpenCascade OCP or manifold3d+trimesh)
- *   - 3D preview: three.js + STLLoader pattern reused from new ui GeometryWorkspace
+ *   - 3D preview: three.js + STLLoader pattern reused from desktop-ui GeometryWorkspace
  *   - Material densities: bundled knowledge base (offline/materials.ts)
  */
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
-import { getMaterialById } from '../offline/materials';
+import { getAllMaterials, getMaterialById } from '../offline/materials';
 import { materialCatalog } from '../workshop/structuralAssembly';
+import {
+  conflictBanner,
+  describeDerived,
+  isCadApiError,
+  parseCadError,
+  saveFailureHint,
+  type CadApiError,
+  type DerivedState,
+} from '../utils/cadDocument';
+import ThreadInspector, { type ThreadSelection } from './ThreadInspector';
 
 type Kind = 'box' | 'cylinder' | 'sphere' | 'tube' | 'sketch' | 'boolean' | 'revolve' | 'library';
 
@@ -27,24 +37,16 @@ const KINDS: { id: Kind; label: string }[] = [
 ];
 
 // ---- standard-parts catalog types (mirror of /api/cad/standard-parts) ------
-interface CatParam {
-  key: string;
-  label: string;
-  type: 'number' | 'select' | 'bool';
-  default?: unknown;
-  min?: number;
-  max?: number;
-  step?: number;
-  unit?: string;
-  options?: { value: string; label: string }[];
-}
-interface CatPart {
-  part: string;
-  spec_kind: string;
-  label: string;
-  source: string;
-  params: CatParam[];
-}
+// The catalogue-to-build guard lives in standardPartsCatalog.ts so it can be
+// unit-tested with node --test (see standardPartsCatalog.test.mjs).
+import {
+  blockedReason,
+  defaultParamsFor,
+  describeLibError,
+  optionStatus,
+  type CatParam,
+  type CatPart,
+} from './standardPartsCatalog.ts';
 interface LibPreset {
   label: string;
   note?: string;
@@ -80,15 +82,54 @@ interface ClashResult {
   status: string; items: number; pairs_tested: number; clash_count: number;
   clashes: ClashPair[]; near_contacts: ClashPair[]; errors: ClashPair[]; note?: string;
 }
+/** World-frame box as published by /api/cad/assembly-report (mm). */
+interface WorldEnvelope {
+  min_mm: number[]; max_mm: number[]; size_mm: number[];
+  center_mm: number[]; diagonal_mm: number;
+}
+interface ReportFrame {
+  name: string; description?: string; units: string; angles?: string;
+}
+interface ReportItem {
+  index: number; label: string;
+  world_bounds?: WorldEnvelope;
+  local_size_mm?: number[];
+  placement?: { x: number; y: number; z: number; rx: number; ry: number; rz: number };
+  pattern_index?: number | null;
+}
 interface BomRow {
+  row_id: string; geometry_revision: string;
   label: string; spec_kind: string; quantity: number;
+  material_id: string | null; material_grade: string | null; density_kg_m3: number | null;
+  density_status?: string; item_indices: number[]; item_labels: string[];
   unit_volume_mm3: number; unit_mass_kg: number | null; total_mass_kg: number | null;
 }
 interface BomResult {
   status: string;
+  frame?: ReportFrame;
+  items?: ReportItem[];
   bom: BomRow[];
-  system: { center_of_mass_mm: number[] | null; bbox_size_mm: number[] | null };
-  total: { count: number; mass_kg: number | null; volume_mm3: number };
+  system: {
+    center_of_mass_mm: number[] | null;
+    inertia_kg_m2?: number[][] | null;
+    bbox_min_mm?: number[] | null;
+    bbox_max_mm?: number[] | null;
+    bbox_size_mm: number[] | null;
+    bounds?: WorldEnvelope | null;
+  };
+  total: {
+    count: number;
+    mass_kg: number | null;
+    known_mass_kg: number;
+    volume_mm3: number;
+    mass_complete: boolean;
+    unknown_density_item_indices: number[];
+  };
+}
+
+function fmtMm(values: number[] | null | undefined, digits = 1): string {
+  if (!values || values.length < 3) return '—';
+  return values.map(v => v.toFixed(digits)).join(' × ');
 }
 
 function presetRoute(p: LibPreset): { route: 'standard' | 'assembly'; part?: string } {
@@ -101,6 +142,21 @@ interface CatalogJSON {
   catalog: Record<string, CatPart[]>;
   presets: LibPreset[];
   sources: string[];
+}
+interface ExportFormatCapability {
+  supported: boolean;
+  representation?: string | null;
+  capability?: string;
+  reason_code?: string | null;
+  message?: string;
+}
+interface ExportCapabilities {
+  spec_kind: string;
+  part?: string | null;
+  kernel: string;
+  geometry_representation: string;
+  source_revision: string;
+  exports: Record<string, ExportFormatCapability>;
 }
 
 const REVOLVE_PRESETS: { label: string; profile: string }[] = [
@@ -122,16 +178,38 @@ function parsePoints(text: string): number[][] {
     .filter(p => p.length >= 2 && p.every(n => Number.isFinite(n)));
 }
 
-function defaultParamsFor(p: CatPart): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const pm of p.params) out[pm.key] = pm.default ?? '';
-  return out;
-}
-
 function fmtVal(v: unknown): string {
   if (typeof v !== 'number') return String(v ?? '—');
   if (Number.isInteger(v)) return String(v);
   return v >= 1000 ? v.toFixed(1) : v >= 1 ? v.toFixed(2) : v.toFixed(4);
+}
+
+function cadErrorMessage(detail: unknown, fallback: string): string {
+  if (typeof detail === 'string') return detail;
+  if (detail && typeof detail === 'object') {
+    const fields = detail as Record<string, unknown>;
+    const capability = typeof fields.capability === 'string' ? fields.capability : '';
+    const message = typeof fields.message === 'string' ? fields.message : '';
+    if (capability && message) return `${capability}: ${message}`;
+    if (message) return message;
+    try { return JSON.stringify(detail); } catch { /* use fallback below */ }
+  }
+  return fallback;
+}
+
+function saveBlob(blob: Blob, filename: string) {
+  if (!blob.size) throw new Error('Export returned an empty file');
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = filename;
+  document.body.appendChild(anchor);
+  try {
+    anchor.click();
+  } finally {
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+  }
 }
 
 function parseHoles(text: string): { center: number[]; radius: number }[] {
@@ -204,7 +282,14 @@ export default function CadWorkbench() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [props, setProps] = useState<Record<string, any> | null>(null);
+  const [threadSelection, setThreadSelection] = useState<ThreadSelection | null>(null);
+  const [threadReference, setThreadReference] = useState<ThreadSelection | null>(null);
   const [kernel, setKernel] = useState<{ kernel: string; step_capable: boolean } | null>(null);
+  const [exportCapabilities, setExportCapabilities] = useState<{
+    specKey: string;
+    sourceRevision: string;
+    data: ExportCapabilities;
+  } | null>(null);
   const [partName, setPartName] = useState('szm-part');
   const [dfm, setDfm] = useState<Record<string, any> | null>(null);
   const [cam, setCam] = useState<Record<string, any> | null>(null);
@@ -216,6 +301,8 @@ export default function CadWorkbench() {
   const [documentRevision, setDocumentRevision] = useState(0);
   const [documentBusy, setDocumentBusy] = useState(false);
   const [documentMessage, setDocumentMessage] = useState<string | null>(null);
+  const [documentConflict, setDocumentConflict] = useState<CadApiError | null>(null);
+  const [documentDerived, setDocumentDerived] = useState<DerivedState | null>(null);
   const [loadedSpec, setLoadedSpec] = useState<Record<string, unknown> | null>(null);
   const [loadedDocumentId, setLoadedDocumentId] = useState('');
   const [aiBusy, setAiBusy] = useState(false);
@@ -237,7 +324,7 @@ export default function CadWorkbench() {
   const [asmBom, setAsmBom] = useState<BomResult | null>(null);
   const [asmBusy, setAsmBusy] = useState<string | null>(null);
   const [asmErr, setAsmErr] = useState<string | null>(null);
-  const [bomDensity, setBomDensity] = useState(7850);
+  const [bomDensity, setBomDensity] = useState('');
   const explodeTimer = useRef<number | null>(null);
 
   const isAssembly = Boolean(libSpec && libSpec.kind === 'assembly');
@@ -281,7 +368,7 @@ export default function CadWorkbench() {
       const res = await fetch('/api/cad/assembly-report', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ spec: libSpec, density_kg_m3: bomDensity }),
+        body: JSON.stringify({ spec: libSpec, density_kg_m3: bomDensity === '' ? null : Number(bomDensity) }),
       });
       const j = await res.json().catch(() => null);
       if (!res.ok) throw new Error(j?.detail ? JSON.stringify(j.detail).slice(0, 200) : `HTTP ${res.status}`);
@@ -367,6 +454,15 @@ export default function CadWorkbench() {
     return base;
   }
 
+  function sourceRevisionForExport(): string | undefined {
+    return selectedDocumentId && documentRevision > 0
+      ? `${selectedDocumentId}@${documentRevision}`
+      : undefined;
+  }
+
+  const currentExportSpecKey = JSON.stringify(specFor());
+  const currentExportSourceRevision = sourceRevisionForExport() ?? 'unsaved';
+
   const refreshDocuments = async () => {
     try {
       const response = await fetch('/api/cad/documents');
@@ -378,9 +474,96 @@ export default function CadWorkbench() {
     }
   };
 
+  /**
+   * Report a failed CAD document call on the editing surface. A revision
+   * conflict keeps its structured data so the banner can offer RELOAD or
+   * REAPPLY; every other failure explains what is still on disk.
+   */
+  const reportDocumentError = (error: unknown, prefix: string) => {
+    if (isCadApiError(error)) {
+      setDocumentConflict(error.kind === 'revision_conflict' ? error : null);
+      setDocumentMessage(`${prefix}: ${error.message}. ${saveFailureHint(error)}`);
+      return;
+    }
+    setDocumentMessage(`${prefix}: ${error instanceof Error ? error.message : String(error)}`);
+  };
+
+  /** Apply a stored revision to the editing surface (no geometry work). */
+  const applyDocumentToEditor = (data: Record<string, any>) => {
+    const saved = data.spec as Record<string, any>;
+    setPartName(data.name);
+    setMaterialId(data.material_id || DEFAULT_MATERIAL);
+    setSelectedDocumentId(data.id);
+    setDocumentRevision(data.revision);
+    setLoadedSpec(saved);
+    setLoadedDocumentId(data.id);
+    setDocumentDerived(describeDerived(data));
+    if (saved.kind === 'extrusion') {
+      setExtrusionThickness(saved.thickness);
+      setExtrusionDirection(saved.direction);
+      setExtrusionSuppressed(saved.suppressed);
+    }
+    if (['box', 'cylinder', 'sphere', 'tube', 'sketch', 'boolean', 'revolve', 'library'].includes(saved.kind)) {
+      setKind(saved.kind as Kind);
+    }
+    if (saved.kind === 'assembly') {
+      setKind('library');
+      setLibSpec(saved);
+      setAsmBom(null);
+    }
+    if (saved.kind === 'fastener' || saved.kind === 'thread') {
+      setKind('library');
+      setLibSpec(saved);
+      setLibComputed(null);
+    }
+    if (saved.kind === 'box') setDims(d => ({ ...d, length: saved.length, width: saved.width, height: saved.height }));
+    if (saved.kind === 'cylinder') setDims(d => ({ ...d, radius: saved.radius, height: saved.height }));
+    if (saved.kind === 'sphere') setDims(d => ({ ...d, radius: saved.radius }));
+    if (saved.kind === 'tube') setDims(d => ({ ...d, outer_radius: saved.outer_radius, inner_radius: saved.inner_radius, height: saved.height }));
+    if (saved.kind === 'sketch') {
+      setDims(d => ({ ...d, height: saved.height }));
+      setSketchPts(saved.points.map((p: number[]) => p.join(',')).join('; '));
+      setSketchHoles((saved.holes || []).map((h: { center: number[]; radius: number }) => [...h.center, h.radius].join(',')).join('; '));
+    }
+    if (saved.kind === 'boolean') setBoolOp(saved.op);
+  };
+
+  /** Open one stored revision and rebuild the geometry from its parameters. */
+  const openDocument = async (documentId?: string) => {
+    const id = documentId ?? selectedDocumentId;
+    if (!id) return;
+    setDocumentBusy(true);
+    setDocumentMessage(null);
+    setDocumentConflict(null);
+    try {
+      const response = await fetch(`/api/cad/documents/${id}`);
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw parseCadError(response.status, data, `document open HTTP ${response.status}`);
+      applyDocumentToEditor(data);
+      if (data.spec.kind === 'extrusion' && data.spec.suppressed) {
+        const current = threeRef.current;
+        if (current?.current) { current.scene.remove(current.current); current.current = null; }
+        setProps(null);
+      } else {
+        await build(
+          data.spec,
+          { id: data.id, revision: data.revision },
+          data.density_kg_m3 ?? getMaterialById(data.material_id || DEFAULT_MATERIAL)?.density_kg_m3,
+        );
+      }
+      setDocumentMessage(`Reopened ${data.name} · revision ${data.revision}; geometry recomputed from saved parameters`);
+    } catch (e) {
+      reportDocumentError(e, 'Open failed');
+    } finally {
+      setDocumentBusy(false);
+    }
+  };
+
+  /** Save with the revision this editor opened; a stale base is a conflict. */
   const saveDocument = async () => {
     setDocumentBusy(true);
     setDocumentMessage(null);
+    setDocumentConflict(null);
     try {
       const material = getMaterialById(materialId);
       const body: Record<string, unknown> = {
@@ -400,60 +583,114 @@ export default function CadWorkbench() {
         }
       );
       const data = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(data?.detail ? String(data.detail) : `document save HTTP ${response.status}`);
-      setSelectedDocumentId(data.id);
-      setDocumentRevision(data.revision);
-      setPartName(data.name);
-      setLoadedSpec(data.spec);
-      setLoadedDocumentId(data.id);
-      setDocumentMessage(`Saved ${data.name} · revision ${data.revision}`);
+      if (!response.ok) throw parseCadError(response.status, data, `document save HTTP ${response.status}`);
+      applyDocumentToEditor(data);
+      setDocumentMessage(
+        `Saved ${data.name} · revision ${data.revision}; ${describeDerived(data).label} (derived output rebuilt on the next build)`
+      );
       await refreshDocuments();
     } catch (e) {
-      setDocumentMessage(e instanceof Error ? e.message : String(e));
+      reportDocumentError(e, 'Save failed');
+      await refreshDocuments();
     } finally {
       setDocumentBusy(false);
     }
   };
 
-  const reopenDocument = async () => {
-    if (!selectedDocumentId) return;
+  /** Explicit overwrite of the stored revision with this editor's definition. */
+  const reapplyDocument = async () => {
+    if (!selectedDocumentId || documentRevision <= 0) return;
     setDocumentBusy(true);
     setDocumentMessage(null);
     try {
-      const response = await fetch(`/api/cad/documents/${selectedDocumentId}`);
+      const material = getMaterialById(materialId);
+      const response = await fetch(`/api/cad/documents/${selectedDocumentId}`, {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          expected_revision: documentRevision,
+          spec: specFor(),
+          name: partName.trim() || 'CAD Part',
+          material_id: materialId,
+          density_kg_m3: material?.density_kg_m3,
+          on_conflict: 'reapply',
+        }),
+      });
       const data = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(data?.detail ? String(data.detail) : `document load HTTP ${response.status}`);
-      const saved = data.spec as Record<string, any>;
-      setPartName(data.name);
-      setMaterialId(data.material_id || DEFAULT_MATERIAL);
-      setSelectedDocumentId(data.id);
-      setDocumentRevision(data.revision);
-      setLoadedSpec(saved);
-      setLoadedDocumentId(data.id);
-      if (['box', 'cylinder', 'sphere', 'tube', 'sketch', 'boolean', 'revolve', 'library'].includes(saved.kind)) {
-        setKind(saved.kind as Kind);
+      if (!response.ok) throw parseCadError(response.status, data, `document reapply HTTP ${response.status}`);
+      applyDocumentToEditor(data);
+      if (data.spec.kind === 'extrusion' && data.spec.suppressed) {
+        const current = threeRef.current;
+        if (current?.current) { current.scene.remove(current.current); current.current = null; }
+        setProps(null);
+      } else {
+        await build(
+          data.spec,
+          { id: data.id, revision: data.revision },
+          data.density_kg_m3 ?? getMaterialById(data.material_id || DEFAULT_MATERIAL)?.density_kg_m3,
+        );
       }
-      if (saved.kind === 'box') setDims(d => ({ ...d, length: saved.length, width: saved.width, height: saved.height }));
-      if (saved.kind === 'cylinder') setDims(d => ({ ...d, radius: saved.radius, height: saved.height }));
-      if (saved.kind === 'sphere') setDims(d => ({ ...d, radius: saved.radius }));
-      if (saved.kind === 'tube') setDims(d => ({ ...d, outer_radius: saved.outer_radius, inner_radius: saved.inner_radius, height: saved.height }));
-      if (saved.kind === 'sketch') {
-        setDims(d => ({ ...d, height: saved.height }));
-        setSketchPts(saved.points.map((p: number[]) => p.join(',')).join('; '));
-        setSketchHoles((saved.holes || []).map((h: { center: number[]; radius: number }) => [...h.center, h.radius].join(',')).join('; '));
-      }
-      if (saved.kind === 'boolean') setBoolOp(saved.op);
-      await build(
-        saved,
-        { id: data.id, revision: data.revision },
-        data.density_kg_m3 ?? getMaterialById(data.material_id || DEFAULT_MATERIAL)?.density_kg_m3,
+      const audit = Array.isArray(data.write_audit) ? data.write_audit[data.write_audit.length - 1] : null;
+      setDocumentMessage(
+        `Reapplied over revision ${audit?.superseded_revision ?? '?'} → revision ${data.revision}; the discarded revision is recorded in the write audit`
       );
-      setDocumentMessage(`Reopened ${data.name} · revision ${data.revision}; geometry recomputed from saved parameters`);
+      await refreshDocuments();
     } catch (e) {
-      setDocumentMessage(e instanceof Error ? e.message : String(e));
+      reportDocumentError(e, 'Reapply failed');
     } finally {
       setDocumentBusy(false);
     }
+  };
+
+  const [extrusionThickness, setExtrusionThickness] = useState(6);
+  const [extrusionDirection, setExtrusionDirection] = useState<'positive' | 'negative' | 'symmetric'>('positive');
+  const [extrusionSuppressed, setExtrusionSuppressed] = useState(false);
+
+  const recomputeExtrusion = async (suppressed = extrusionSuppressed) => {
+    if (!selectedDocumentId || loadedDocumentId !== selectedDocumentId || !loadedSpec) return;
+    setDocumentBusy(true);
+    setDocumentMessage(null);
+    setDocumentConflict(null);
+    try {
+      const response = await fetch(`/api/cad/documents/${selectedDocumentId}/extrusion`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          expected_revision: documentRevision,
+          thickness: extrusionThickness,
+          direction: extrusionDirection,
+          suppressed,
+        }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw parseCadError(response.status, data, `extrusion HTTP ${response.status}`);
+      const document = data.document as Record<string, any>;
+      applyDocumentToEditor(document);
+      setDocumentDerived(describeDerived(document));
+      setExtrusionThickness(document.spec.thickness);
+      setExtrusionDirection(document.spec.direction);
+      setExtrusionSuppressed(document.spec.suppressed);
+      if (document.spec.suppressed) {
+        const current = threeRef.current;
+        if (current?.current) { current.scene.remove(current.current); current.current = null; }
+        setProps(null);
+      } else {
+        await build(document.spec, { id: document.id, revision: document.revision }, document.density_kg_m3);
+      }
+      setDocumentMessage(`Extrusion ${document.spec.suppressed ? 'suppressed' : 'recomputed'} · revision ${document.revision}`);
+      await refreshDocuments();
+    } catch (error) {
+      reportDocumentError(error, 'Extrusion failed');
+    } finally {
+      setDocumentBusy(false);
+    }
+  };
+
+  /** Discard local edits and reopen the revision that is actually stored. */
+  const reloadDocument = async () => {
+    if (!selectedDocumentId) return;
+    setDocumentConflict(null);
+    await openDocument(selectedDocumentId);
   };
 
   useEffect(() => { void refreshDocuments(); }, []);
@@ -491,23 +728,41 @@ export default function CadWorkbench() {
   const libParts: CatPart[] = lib && libCat ? (lib.catalog[libCat] ?? []) : [];
   const libCurrent: CatPart | undefined = libParts.find(p => p.part === libPart);
 
+  // Pre-flight mirror of the service contract: a stale or hand-entered value
+  // keeps its row visible, is marked unavailable, and explains why Insert is
+  // disabled. See standardPartsCatalog.ts for the tested rules.
+  const libRows = (pm: CatParam) => optionStatus(pm, libParams[pm.key]);
+  const libBlocked = blockedReason(libCurrent, libParams);
+
   useEffect(() => {
     if (libCurrent) setLibParams(defaultParamsFor(libCurrent));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [libPart]);
+
+  /**
+   * Pre-flight mirror of the service contract: the catalogue only advertises
+   * options the builders accept, so a valid form should never reach a 422.
+   * When it does, this surfaces the rejected parameter (and the nearest
+   * supported value) instead of a generic failure line.
+   */
+  async function postStandardPart(part: string, params: Record<string, unknown>) {
+    const res = await fetch('/api/cad/standard-part', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ part, params }),
+    });
+    const j = await res.json().catch(() => null);
+    if (!res.ok) throw new Error(describeLibError(res.status, j));
+    return j;
+  }
 
   async function insertStandardPart() {
     if (!libCurrent) return;
     setLibBusy(true);
     setLibErr(null);
     try {
-      const res = await fetch('/api/cad/standard-part', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ part: libCurrent.part, params: libParams }),
-      });
-      const j = await res.json().catch(() => null);
-      if (!res.ok) throw new Error(j?.detail ? JSON.stringify(j.detail).slice(0, 220) : `HTTP ${res.status}`);
+      const j = await postStandardPart(libCurrent.part, libParams);
+      setLoadedSpec(null);
       setLibSpec(j.spec as Record<string, unknown>);
       setLibComputed((j.computed ?? null) as Record<string, unknown> | null);
       setPartName(j.spec?.part ? `${j.spec.part}-${j.spec.size ?? ''}` : libCurrent.part);
@@ -527,25 +782,23 @@ export default function CadWorkbench() {
     setLibErr(null);
     try {
       const { route, part } = presetRoute(pre);
+      let builtSpec = pre.spec;
       if (route === 'assembly') {
         setLibSpec(pre.spec);
+        setLoadedSpec(null);
         setLibComputed(null);
       } else {
-        const res = await fetch('/api/cad/standard-part', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ part, params: pre.spec }),
-        });
-        const j = await res.json().catch(() => null);
-        if (!res.ok) throw new Error(j?.detail ? JSON.stringify(j.detail).slice(0, 220) : `HTTP ${res.status}`);
-        setLibSpec(j.spec as Record<string, unknown>);
+        const j = await postStandardPart(String(part), pre.spec as Record<string, unknown>);
+        builtSpec = j.spec as Record<string, unknown>;
+        setLibSpec(builtSpec);
         setLibComputed((j.computed ?? null) as Record<string, unknown> | null);
       }
       setPartName(pre.label.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40));
       setExplodeK(0);
       setAsmClash(null);
       setAsmBom(null);
-      await build(pre.spec);
+      setLoadedSpec(null);
+      await build(builtSpec);
     } catch (e) {
       setLibErr(e instanceof Error ? e.message : String(e));
     } finally {
@@ -627,6 +880,37 @@ export default function CadWorkbench() {
       .catch(() => setKernel(null));
   }, []);
 
+  useEffect(() => {
+    const controller = new AbortController();
+    setExportCapabilities(null);
+    fetch('/api/cad/export/capabilities', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        spec: JSON.parse(currentExportSpecKey),
+        source_revision: currentExportSourceRevision,
+      }),
+      signal: controller.signal,
+    })
+      .then(response => {
+        if (!response.ok) throw new Error(`export capabilities HTTP ${response.status}`);
+        return response.json() as Promise<ExportCapabilities>;
+      })
+      .then(data => {
+        if (!controller.signal.aborted) {
+          setExportCapabilities({
+            specKey: currentExportSpecKey,
+            sourceRevision: currentExportSourceRevision,
+            data,
+          });
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setExportCapabilities(null);
+      });
+    return () => controller.abort();
+  }, [currentExportSpecKey, currentExportSourceRevision]);
+
   function fitCameraToObject(obj: THREE.Object3D) {
     const t = threeRef.current;
     if (!t) return;
@@ -655,7 +939,7 @@ export default function CadWorkbench() {
       });
       t.current = null;
     }
-    // STLLoader pattern reused from new ui GeometryWorkspace
+    // STLLoader pattern reused from desktop-ui GeometryWorkspace
     const geometry = new STLLoader().parse(buffer);
     geometry.computeVertexNormals();
     const mesh = new THREE.Mesh(
@@ -709,33 +993,65 @@ export default function CadWorkbench() {
   ) => {
     setBusy(true);
     setErr(null);
+    setThreadSelection(null);
     try {
       const spec = specOverride ?? specFor();
       const density = densityOverride ?? getMaterialById(materialId)?.density_kg_m3;
       const post = (url: string, body: unknown) =>
         fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
       const meshDocument = documentRef ?? (
-        selectedDocumentId && loadedDocumentId === selectedDocumentId && loadedSpec
+        !specOverride && selectedDocumentId && loadedDocumentId === selectedDocumentId && loadedSpec
           ? { id: selectedDocumentId, revision: documentRevision }
           : undefined
       );
       const stlRequest = meshDocument
         ? fetch(`/api/cad/documents/${meshDocument.id}/mesh?expected_revision=${meshDocument.revision}`, { method: 'POST' })
-        : post('/api/cad/export', { spec, format: 'stl' });
-      const [mpRes, stlRes] = await Promise.all([
-        post('/api/cad/mass-properties', { spec, density_kg_m3: density }),
-        stlRequest,
-      ]);
-      if (!mpRes.ok) {
-        const j = await mpRes.json().catch(() => null);
-        throw new Error(j?.detail ? JSON.stringify(j.detail) : `mass-properties HTTP ${mpRes.status}`);
+        : post('/api/cad/export', {
+          spec,
+          format: 'stl',
+          source_revision: sourceRevisionForExport() ?? 'unsaved',
+        });
+      // Measuring through the document route stamps the derived result against
+      // the stored revision, so a later edit visibly invalidates it.
+      const measurementRequest = meshDocument
+        ? fetch(
+            `/api/cad/documents/${meshDocument.id}/mass-properties?expected_revision=${meshDocument.revision}`,
+            { method: 'POST' }
+          )
+        : post('/api/cad/mass-properties', { spec, density_kg_m3: density });
+      const [mpRes, stlRes] = await Promise.all([measurementRequest, stlRequest]);
+      if (!mpRes.ok || !stlRes.ok) {
+        const failed = !mpRes.ok ? mpRes : stlRes;
+        const body = await failed.json().catch(() => null);
+        const error = parseCadError(failed.status, body, `build HTTP ${failed.status}`);
+        if (error.kind === 'revision_conflict') {
+          // Another session moved the stored revision; stop pretending the open
+          // document matches it and surface RELOAD/REAPPLY.
+          setDocumentConflict(error);
+          setLoadedDocumentId('');
+        }
+        // Keep the capability-qualified message for structured 501 details (#34).
+        throw new Error(error.kind === 'revision_conflict'
+          ? error.message
+          : cadErrorMessage(body?.detail, error.message));
       }
-      if (!stlRes.ok) throw new Error(`STL export HTTP ${stlRes.status}`);
       const propsJson = (await mpRes.json()) as Record<string, any>;
-      setProps(propsJson);
+      const measurement = (propsJson.measurement ?? propsJson) as Record<string, any>;
+      setProps(measurement);
+      if (meshDocument) {
+        setDocumentDerived(
+          describeDerived({
+            revision: meshDocument.revision,
+            derived_mesh: { state: 'current', source_revision: meshDocument.revision },
+            derived_results: propsJson.derived_results ?? { state: 'not_measured' },
+          })
+        );
+      }
       loadMeshFromSTL(await stlRes.arrayBuffer());
+      const partRecord = measurement.part_record ?? propsJson.part_record;
+      setThreadSelection(partRecord ? { record: partRecord, spec } : null);
       if (obstacle.showInPreview) void refreshObstacleMesh();
-      return propsJson;
+      return measurement;
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
       return null;
@@ -747,21 +1063,21 @@ export default function CadWorkbench() {
   const downloadStep = async () => {
     setErr(null);
     try {
+      const sourceRevision = sourceRevisionForExport() ?? 'unsaved';
       const res = await fetch('/api/cad/export', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ spec: specFor(), format: 'step' }),
+        body: JSON.stringify({
+          spec: specFor(),
+          format: 'step',
+          source_revision: sourceRevision,
+        }),
       });
       if (!res.ok) {
         const j = await res.json().catch(() => null);
-        throw new Error(j?.detail ? String(j.detail) : `STEP HTTP ${res.status}`);
+        throw new Error(cadErrorMessage(j?.detail, `STEP HTTP ${res.status}`));
       }
-      const blob = await res.blob();
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'szm-part.step';
-      a.click();
-      URL.revokeObjectURL(a.href);
+      saveBlob(await res.blob(), 'szm-part.step');
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
     }
@@ -770,21 +1086,21 @@ export default function CadWorkbench() {
   const downloadFormat = async (format: string) => {
     setErr(null);
     try {
+      const sourceRevision = sourceRevisionForExport() ?? 'unsaved';
       const res = await fetch('/api/cad/export', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ spec: specFor(), format }),
+        body: JSON.stringify({
+          spec: specFor(),
+          format,
+          source_revision: sourceRevision,
+        }),
       });
       if (!res.ok) {
         const j = await res.json().catch(() => null);
-        throw new Error(j?.detail ? String(j.detail) : `${format.toUpperCase()} HTTP ${res.status}`);
+        throw new Error(cadErrorMessage(j?.detail, `${format.toUpperCase()} HTTP ${res.status}`));
       }
-      const blob = await res.blob();
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `szm-part.${format}`;
-      a.click();
-      URL.revokeObjectURL(a.href);
+      saveBlob(await res.blob(), `szm-part.${format}`);
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
     }
@@ -1037,6 +1353,14 @@ export default function CadWorkbench() {
     }
   };
 
+  const activeExportCapabilities =
+    exportCapabilities?.specKey === currentExportSpecKey &&
+    exportCapabilities.sourceRevision === currentExportSourceRevision
+      ? exportCapabilities.data
+      : null;
+  const exportFormatCapabilities = activeExportCapabilities?.exports ?? null;
+  const stepCapability = exportFormatCapabilities?.step;
+
   const num = (k: string, text: string) => (
     <div>
       <div className={label}>{text}</div>
@@ -1100,6 +1424,7 @@ export default function CadWorkbench() {
                   </div>
                   <select
                     className={field}
+                    aria-label="Standard part"
                     value={libPart}
                     onChange={e => setLibPart(e.target.value)}
                   >
@@ -1117,6 +1442,7 @@ export default function CadWorkbench() {
                               <input
                                 type="number"
                                 className={field}
+                                aria-label={pm.label}
                                 value={String(libParams[pm.key] ?? '')}
                                 min={pm.min}
                                 max={pm.max}
@@ -1127,16 +1453,31 @@ export default function CadWorkbench() {
                           )}
                           {pm.type === 'select' && (
                             <>
-                              <label className={label}>{pm.label}</label>
+                              <label className={label}>
+                                {pm.label}
+                                {libCurrent?.option_sets?.[pm.key]?.count ? (
+                                  <span className="ml-1 normal-case text-slate-500">
+                                    ({libCurrent.option_sets[pm.key].count} buildable)
+                                  </span>
+                                ) : null}
+                              </label>
                               <select
                                 className={field}
+                                aria-label={pm.label}
                                 value={String(libParams[pm.key] ?? '')}
                                 onChange={e => setLibParams(prev => ({ ...prev, [pm.key]: e.target.value }))}
                               >
-                                {(pm.options ?? []).map(o => (
-                                  <option key={o.value} value={o.value}>{o.label}</option>
+                                {libRows(pm).map(o => (
+                                  <option key={o.value} value={o.value} disabled={!o.supported}>
+                                    {o.label}{o.supported ? '' : ' — not buildable (choose another)'}
+                                  </option>
                                 ))}
                               </select>
+                              {!libRows(pm).every(o => o.supported) && (
+                                <div className="text-[10px] text-amber-300">
+                                  current value is not offered by the builder
+                                </div>
+                              )}
                             </>
                           )}
                           {pm.type === 'bool' && (
@@ -1156,12 +1497,26 @@ export default function CadWorkbench() {
                   <div className="flex gap-2">
                     <button
                       onClick={insertStandardPart}
-                      disabled={libBusy}
+                      disabled={libBusy || Boolean(libBlocked)}
+                      title={libBlocked ?? 'Build and insert the selected standard part'}
                       className="flex-1 rounded bg-amber-500/80 px-2 py-1.5 text-[12px] font-semibold text-slate-900 hover:bg-amber-400 disabled:opacity-40"
                     >
                       {libBusy ? '…' : 'Insert standard part'}
                     </button>
                   </div>
+                  {libBlocked && libCurrent && (
+                    <div className="rounded border border-amber-400/40 bg-amber-500/10 px-2 py-1 text-[10px] text-amber-200">
+                      {libBlocked}
+                      {libCurrent.params.some(pm => pm.type === 'select') && (
+                        <button
+                          className="ml-2 underline decoration-dotted"
+                          onClick={() => setLibParams(defaultParamsFor(libCurrent))}
+                        >
+                          reset to buildable defaults
+                        </button>
+                      )}
+                    </div>
+                  )}
                   {libPresets && (
                     <div>
                       <div className={label}>Assembly presets</div>
@@ -1185,7 +1540,19 @@ export default function CadWorkbench() {
                       <span>source: {(libCurrent.source || '—')}</span>
                     ) : null}
                   </div>
-                  {libErr && <div className="text-[10px] text-rose-400">{libErr}</div>}
+                  {libErr && (
+                    <div className="flex items-start gap-2 rounded border border-rose-400/40 bg-rose-500/10 px-2 py-1 text-[10px] text-rose-300">
+                      <span className="flex-1">{libErr}</span>
+                      {libCurrent && (
+                        <button
+                          className="shrink-0 underline decoration-dotted"
+                          onClick={() => { setLibErr(null); setLibParams(defaultParamsFor(libCurrent)); }}
+                        >
+                          reset parameters
+                        </button>
+                      )}
+                    </div>
+                  )}
                 </>
               ) : (
                 <div className="text-[11px] text-slate-500">
@@ -1328,16 +1695,25 @@ export default function CadWorkbench() {
         </div>
 
         <div className="mb-2 rounded border border-white/10 bg-black/20 p-2">
-          <div className={label}>Parametric document · schema v1</div>
+          <div className={label}>Parametric document · schema v2 · revision-aware</div>
           <select
             className={`${field} mt-1`}
             aria-label="Saved CAD documents"
             value={selectedDocumentId}
             onChange={e => {
               const id = e.target.value;
-              setSelectedDocumentId(id);
+              setDocumentConflict(null);
+              if (!id) {
+                setSelectedDocumentId('');
+                setDocumentRevision(0);
+                setLoadedDocumentId('');
+                setDocumentDerived(null);
+                return;
+              }
               const doc = documents.find(item => item.id === id);
+              setSelectedDocumentId(id);
               setDocumentRevision(doc?.revision ?? 0);
+              void openDocument(id);
             }}
           >
             <option value="">New document</option>
@@ -1349,16 +1725,84 @@ export default function CadWorkbench() {
               disabled={documentBusy}
               className="flex-1 rounded bg-emerald-500/20 px-2 py-1 text-[10px] font-semibold text-emerald-100 disabled:opacity-40"
             >
-              {documentBusy ? 'SAVING…' : selectedDocumentId ? 'SAVE REVISION' : 'SAVE NEW'}
+              {documentBusy ? 'SAVING…' : selectedDocumentId ? `SAVE AS r${documentRevision + 1}` : 'SAVE NEW'}
             </button>
             <button
-              onClick={reopenDocument}
+              onClick={() => void openDocument(selectedDocumentId)}
               disabled={!selectedDocumentId || documentBusy}
               className="flex-1 rounded bg-slate-800 px-2 py-1 text-[10px] text-slate-200 disabled:opacity-40"
             >
               REOPEN + RECOMPUTE
             </button>
           </div>
+          {selectedDocumentId && (
+            <div className="mt-1 text-[10px] text-slate-400">
+              Editing revision <span className="font-mono text-slate-200">{documentRevision}</span>
+              {documentDerived && (
+                <>
+                  {' · '}
+                  <span className={documentDerived.stale ? 'text-amber-300' : 'text-emerald-300'}>
+                    {documentDerived.label}
+                  </span>
+                </>
+              )}
+            </div>
+          )}
+          {documentConflict && (() => {
+            const banner = conflictBanner(documentConflict, {
+              documentName: partName,
+              myRevision: documentRevision,
+            });
+            if (!banner) return null;
+            return (
+              <div className="mt-1 rounded border border-amber-400/50 bg-amber-950/40 p-2 text-[10px] text-amber-100">
+                <div className="font-semibold">{banner.title}</div>
+                <div className="mt-0.5">{banner.detail}</div>
+                <div className="mt-1 flex flex-col gap-1">
+                  {banner.actions.map(action => (
+                    <button
+                      key={action.id}
+                      title={action.hint}
+                      onClick={() => { void (action.id === 'reload' ? reloadDocument() : reapplyDocument()); }}
+                      disabled={documentBusy}
+                      className={
+                        action.id === 'reapply'
+                          ? 'rounded bg-amber-500/30 px-2 py-1 font-semibold text-amber-50 disabled:opacity-40'
+                          : 'rounded bg-slate-800 px-2 py-1 text-slate-100 disabled:opacity-40'
+                      }
+                    >
+                      {action.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            );
+          })()}
+          <fieldset
+            data-testid="exact-extrusion-controls"
+            disabled={!selectedDocumentId || loadedDocumentId !== selectedDocumentId
+              || !loadedSpec || !['sketch', 'extrusion'].includes(String(loadedSpec.kind)) || documentBusy}
+            className="mt-2 space-y-1 border-t border-white/10 pt-2"
+          >
+            <legend className="text-xs">Exact sketch extrusion · mm</legend>
+            <label className="text-xs">Thickness (mm)
+              <input aria-label="Extrusion thickness (mm)" type="number" min="0.001" step="1"
+                className={field} value={extrusionThickness} onChange={e => setExtrusionThickness(Number(e.target.value))} />
+            </label>
+            <select aria-label="Extrusion direction" className={field} value={extrusionDirection}
+              onChange={e => setExtrusionDirection(e.target.value as typeof extrusionDirection)}>
+              <option value="positive">+Z</option><option value="negative">−Z</option><option value="symmetric">Symmetric about XY</option>
+            </select>
+            <button className="mr-2 text-xs text-cyan-200" onClick={() => void recomputeExtrusion()}>
+              CREATE / EDIT + RECOMPUTE
+            </button>
+            <button className="text-xs text-amber-200" onClick={() => void recomputeExtrusion(!extrusionSuppressed)}>
+              {extrusionSuppressed ? 'UNSUPPRESS' : 'SUPPRESS'}
+            </button>
+            <p className="text-[10px] text-slate-400">
+              Save a sketch first. Errors preserve saved inputs and the last valid solid. Reopen after a revision conflict.
+            </p>
+          </fieldset>
           {documentMessage && <div className="mt-1 text-[10px] text-cyan-200">{documentMessage}</div>}
         </div>
 
@@ -1372,24 +1816,43 @@ export default function CadWorkbench() {
           </button>
           <button
             onClick={downloadStep}
-            disabled={!kernel?.step_capable}
-            title={kernel?.step_capable ? 'Download STEP (B-Rep)' : 'STEP needs the OpenCascade backend (system libGL)'}
+            disabled={!stepCapability?.supported}
+            title={stepCapability?.supported
+              ? stepCapability.message ?? 'Download exact STEP from the B-Rep'
+              : stepCapability?.message ?? 'Checking exact STEP capability for this spec…'}
+            aria-label="Export exact STEP"
             className="rounded bg-slate-800/70 px-3 py-1.5 text-[12px] text-slate-200 hover:bg-slate-700/70 disabled:opacity-40"
           >
             STEP
           </button>
         </div>
+        <div className="mb-1 text-[10px] text-slate-500" role="status">
+          {activeExportCapabilities ? (
+            <>
+              <div>Representation: {activeExportCapabilities.geometry_representation} · {stepCapability?.supported ? 'exact STEP available' : stepCapability?.reason_code ?? 'STEP unsupported for this spec'}</div>
+              {!stepCapability?.supported && stepCapability?.message && (
+                <div className="mt-0.5 text-amber-300/80">{stepCapability.message}</div>
+              )}
+            </>
+          ) : 'Checking per-spec export capabilities…'}
+        </div>
         <div className="mb-2 flex flex-wrap gap-1">
-          {(['stl', 'obj', '3mf', 'ply', 'glb', 'dae', 'off'] as const).map(f => (
-            <button
-              key={f}
-              onClick={() => downloadFormat(f)}
-              disabled={busy}
-              className="rounded bg-slate-800/50 px-2 py-1 text-[10px] uppercase text-slate-300 hover:bg-slate-700/70 disabled:opacity-40"
-            >
-              ⬇ {f}
-            </button>
-          ))}
+          {(['stl', 'obj', '3mf', 'ply', 'glb', 'dae', 'off'] as const).map(f => {
+            const capability = exportFormatCapabilities?.[f];
+            return (
+              <button
+                key={f}
+                onClick={() => downloadFormat(f)}
+                disabled={busy || !capability?.supported}
+                title={capability?.supported
+                  ? `${f.toUpperCase()} via ${capability.representation ?? 'native mesh'}`
+                  : capability?.message ?? 'Checking export capability…'}
+                className="rounded bg-slate-800/50 px-2 py-1 text-[10px] uppercase text-slate-300 hover:bg-slate-700/70 disabled:opacity-40"
+              >
+                ⬇ {f}
+              </button>
+            );
+          })}
         </div>
 
         {err && <div className="mb-2 rounded border border-red-500/40 bg-red-950/40 p-2 text-[11px] text-red-300">{err}</div>}
@@ -1484,6 +1947,16 @@ export default function CadWorkbench() {
           )}
         </div>
 
+        {kind === 'library' && threadSelection && (
+          <ThreadInspector
+            key={`${threadSelection.record.revision}:${threadReference?.record.revision ?? ''}`}
+            current={threadSelection}
+            reference={threadReference}
+            setReference={setThreadReference}
+            meshSize={props?.bounding_box_mm?.size}
+          />
+        )}
+
         {/* ---- Standard part · computed engineering data ---- */}
         {kind === 'library' && libComputed && (
           <div className="mt-3 border-t border-white/10 pt-3">
@@ -1546,14 +2019,45 @@ export default function CadWorkbench() {
               </button>
             </div>
             <div className="mb-2 flex items-center gap-1.5">
-              <span className="text-[10px] text-slate-400">density kg/m³</span>
+              <span className="text-[10px] text-slate-400">Assumed density kg/m³ (blank = unknown)</span>
               <input
                 type="number"
                 value={bomDensity}
                 step={10}
-                onChange={e => setBomDensity(Number(e.target.value) || 0)}
+                onChange={e => setBomDensity(e.target.value)}
                 className="w-24 rounded border border-white/10 bg-black/40 px-1.5 py-0.5 font-mono text-[10px] text-slate-200"
               />
+            </div>
+
+            <div className="mb-2 space-y-1">
+              <div className="text-[10px] text-slate-400">Material per item (patterns share their source material)</div>
+              {((libSpec?.items as Record<string, unknown>[]) ?? []).map((item, index) => (
+                <label key={index} className="flex items-center gap-2 text-[10px] text-slate-300">
+                  <span className="min-w-0 flex-1 truncate">{String(item.label || `item-${index}`)}</span>
+                  <select aria-label={`Material for ${String(item.label || `item-${index}`)}`}
+                    value={String(item.material_id ?? '')}
+                    onChange={e => {
+                      const id = e.target.value;
+                      const material = getMaterialById(id);
+                      const items = ((libSpec?.items as Record<string, unknown>[]) ?? []).map((entry, i) => {
+                        if (i !== index) return entry;
+                        if (!id) {
+                          const { material_id: _id, material_grade: _grade, density_kg_m3: _density, ...rest } = entry;
+                          return rest;
+                        }
+                        return { ...entry, material_id: id, density_kg_m3: material?.density_kg_m3 ?? null };
+                      });
+                      const updated = { ...libSpec, items };
+                      setLibSpec(updated);
+                      if (loadedSpec?.kind === 'assembly') setLoadedSpec(updated);
+                      setAsmBom(null);
+                    }} className="max-w-[55%] rounded border border-white/10 bg-slate-900 px-1 py-0.5">
+                    <option value="">Default density</option>
+                    <option value="unknown">Unknown density</option>
+                    {getAllMaterials().map(m => <option key={m.id} value={m.id}>{m.name} · {m.density_kg_m3} kg/m³</option>)}
+                  </select>
+                </label>
+              ))}
             </div>
 
             {asmErr && <div className="mb-1.5 text-[10px] text-rose-400">{asmErr}</div>}
@@ -1594,8 +2098,9 @@ export default function CadWorkbench() {
               <div className="rounded border border-white/10 bg-black/30 p-2 text-[10px]">
                 <div className="mb-1 font-semibold text-slate-200">
                   Bill of materials · {asmBom.total.count} items ·{' '}
-                  {asmBom.total.mass_kg != null ? `${asmBom.total.mass_kg.toFixed(3)} kg` : 'mass —'}
+                  {asmBom.total.mass_kg != null ? `${asmBom.total.mass_kg.toFixed(6)} kg` : 'mass unavailable (unknown density)'}
                 </div>
+                {!asmBom.total.mass_complete && <div className="text-amber-300">Unknown density: item indices {asmBom.total.unknown_density_item_indices.join(', ')}</div>}
                 <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-2 gap-y-0.5">
                   <span className="text-slate-500">item</span>
                   <span className="text-right text-slate-500">qty</span>
@@ -1603,7 +2108,7 @@ export default function CadWorkbench() {
                   <span className="text-right text-slate-500">total kg</span>
                   {asmBom.bom.map((r, ix) => (
                     <div key={`b${ix}`} className="contents">
-                      <span className="truncate text-slate-300" title={`${r.label} (${r.spec_kind})`}>{r.label}</span>
+                      <span className="truncate text-slate-300" title={`${r.label} (${r.spec_kind})`}>{r.label} · {r.material_id ?? `${r.density_kg_m3 ?? 'unknown'} kg/m³`}</span>
                       <span className="text-right font-mono text-slate-300">{r.quantity}</span>
                       <span className="text-right font-mono text-slate-300">{r.unit_mass_kg != null ? r.unit_mass_kg.toFixed(4) : '—'}</span>
                       <span className="text-right font-mono text-slate-300">{r.total_mass_kg != null ? r.total_mass_kg.toFixed(4) : '—'}</span>
@@ -1614,6 +2119,39 @@ export default function CadWorkbench() {
                   <div className="mt-1 font-mono text-slate-400">
                     COM [{asmBom.system.center_of_mass_mm.map(v => v.toFixed(1)).join(', ')}] mm
                   </div>
+                )}
+                {asmBom.system.bounds && (
+                  <div className="mt-1.5 border-t border-white/10 pt-1 font-mono text-[10px] text-emerald-200/90">
+                    <div>
+                      world bounds {(asmBom.frame?.name ?? 'assembly_world')} mm ·{' '}
+                      {fmtMm(asmBom.system.bounds.size_mm)}
+                    </div>
+                    <div className="text-slate-400">
+                      min [{asmBom.system.bounds.min_mm.map(v => v.toFixed(1)).join(', ')}] · max [
+                      {asmBom.system.bounds.max_mm.map(v => v.toFixed(1)).join(', ')}]
+                    </div>
+                  </div>
+                )}
+                {asmBom.items && asmBom.items.length > 0 && (
+                  <details className="mt-1">
+                    <summary className="cursor-pointer text-slate-400">
+                      placed occurrences ({asmBom.items.length}) · world extents
+                    </summary>
+                    <div className="mt-0.5 grid grid-cols-[1fr_auto_auto] gap-x-2 gap-y-0.5 font-mono">
+                      <span className="text-slate-500">item</span>
+                      <span className="text-right text-slate-500">world mm</span>
+                      <span className="text-right text-slate-500">local mm</span>
+                      {asmBom.items.map(it => (
+                        <div key={`o${it.index}`} className="contents">
+                          <span className="truncate text-slate-300" title={it.label}>{it.label}</span>
+                          <span className="text-right text-slate-300">
+                            {fmtMm(it.world_bounds?.size_mm)}
+                          </span>
+                          <span className="text-right text-slate-500">{fmtMm(it.local_size_mm)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </details>
                 )}
               </div>
             )}

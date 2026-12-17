@@ -2,6 +2,7 @@
 // Unifies jobs, workshop, assemblies, module status, scene data, and AI proxies.
 
 const express = require('express');
+const fs = require('node:fs');
 const cors = require('cors');
 const http = require('http');
 const path = require('path');
@@ -20,7 +21,10 @@ const io = socketIo(server, {
 });
 
 const PORT = Number(process.env.PORT || 8000);
-const AI_SERVICE_URL = process.env.AI_SERVICE_URL || 'http://localhost:8001';
+// The backend controls a local CAD project; expose it to LAN clients only when
+// the operator explicitly chooses a host interface.
+const HOST = process.env.HOST || '127.0.0.1';
+const AI_SERVICE_URL = process.env.AI_SERVICE_URL || 'http://127.0.0.1:8001';
 const STARTED_AT = Date.now();
 
 app.use(cors());
@@ -1837,11 +1841,10 @@ function resetState() {
 // Mutable collections (materials, component catalog, assemblies, instances)
 // survive restarts. Disabled under jest (NODE_ENV=test) and PERSIST_STATE=0.
 // ---------------------------------------------------------------------------
-const fs = require('fs');
 const writeFileAtomic = require('write-file-atomic');
 
 const PERSIST_ENABLED = process.env.NODE_ENV !== 'test' && process.env.PERSIST_STATE !== '0';
-const PERSIST_DIR = path.join(__dirname, 'data');
+const PERSIST_DIR = path.resolve(process.env.SZM_FORGE_DATA_DIR || path.join(__dirname, 'data'));
 const PERSIST_FILE = path.join(PERSIST_DIR, 'state.json');
 const persistenceState = { lastSavedAt: null, lastBytes: 0, lastError: null, loadError: null };
 let lastPersistedPayload = null;
@@ -2627,17 +2630,18 @@ function advanceJobQueue() {
 }
 
 // ---------------------------------------------------------------------------
-// CAD kernel proxy — forwards /api/cad/* to the cadquery/OpenCascade service
-// (cad_service/main.py, port 8010). Binary-safe (STEP/STL downloads).
+// CAD service proxy. Keep the established /api/cad/* -> /cad/* mapping and
+// expose the network-enabled desktop client's /api/sketch/* DTO unchanged.
+// Binary responses (STEP/STL) and JSON validation errors retain their status,
+// content type and body; there is no local geometry fallback here.
 // ---------------------------------------------------------------------------
 const CAD_SERVICE_URL = process.env.CAD_SERVICE_URL || 'http://127.0.0.1:8010';
 
-app.all('/api/cad/*', async (req, res) => {
+async function forwardToCadService(req, res, targetPath) {
   try {
-    const url = CAD_SERVICE_URL + req.originalUrl.replace(/^\/api/, '');
     const isBody = !['get', 'head'].includes(req.method.toLowerCase());
     const upstream = await axios({
-      url,
+      url: CAD_SERVICE_URL + targetPath,
       method: req.method,
       data: isBody ? req.body : undefined,
       responseType: 'arraybuffer',
@@ -2651,6 +2655,8 @@ app.all('/api/cad/*', async (req, res) => {
     for (const header of [
       'x-szm-mesh-cache',
       'x-szm-mesh-cache-limit',
+      'x-szm-geometry-representation',
+      'x-szm-source-revision-key',
       'x-szm-source-revision',
       'x-szm-mesh-role',
       'x-szm-volume-fea-mesh',
@@ -2662,10 +2668,15 @@ app.all('/api/cad/*', async (req, res) => {
     res.status(502).json({
       error: 'CAD kernel service unreachable',
       detail: String(err && err.message ? err.message : err),
-      hint: `start it with: .venv/bin/uvicorn cad_service.main:app --host 0.0.0.0 --port 8010`,
+      hint: 'Start the local CAD service on the configured CAD_SERVICE_URL.',
     });
   }
-});
+}
+
+app.all('/api/cad/*', (req, res) =>
+  forwardToCadService(req, res, req.originalUrl.replace(/^\/api/, '')));
+app.all('/api/sketch/*', (req, res) =>
+  forwardToCadService(req, res, req.originalUrl));
 
 // ---------------------------------------------------------------------------
 // AI service proxy — forwards the ai_service API surface through :8000 so
@@ -2719,11 +2730,22 @@ AI_PROXY_EXACT.forEach(p => app.all(p, forwardToAiService));
 // ---------------------------------------------------------------------------
 // Assembled frontends — reuse the existing pre-built React apps (no rebuild):
 //   /            -> webui dashboard  ("Industrial Intelligence Platform")
-//   /workshop3d  -> new ui three.js workshop app ("Theme 2 — Modern")
+//   /workshop3d  -> desktop-ui three.js workshop app ("Theme 2 — Modern")
 // Registered after all /api routes so API traffic is never shadowed.
 // ---------------------------------------------------------------------------
-const DASHBOARD_DIST = path.resolve(__dirname, '..', 'dist');
-const WORKSHOP3D_DIST = path.resolve(__dirname, '..', '..', 'new ui', 'dist');
+const BUNDLE_ROOT = path.resolve(__dirname, '..', '..');
+const DASHBOARD_DIST = path.resolve(
+  process.env.SZM_DASHBOARD_DIST || path.resolve(__dirname, '..', 'dist'),
+);
+const workshop3dCandidates = [
+  process.env.SZM_WORKSHOP3D_DIST ? path.resolve(process.env.SZM_WORKSHOP3D_DIST) : null,
+  path.join(BUNDLE_ROOT, 'ui'), // packaged tar/AppImage layout
+  path.join(BUNDLE_ROOT, 'desktop-ui', 'dist'), // source checkout development fallback
+  path.join(BUNDLE_ROOT, 'desktop-ui', 'dist'), // approved UI rename fallback
+].filter((candidate) => candidate !== null);
+const WORKSHOP3D_DIST = workshop3dCandidates.find((candidate) =>
+  fs.existsSync(path.join(candidate, 'index.html')),
+) || workshop3dCandidates[0];
 
 app.use(express.static(DASHBOARD_DIST, { index: ['index.html'] }));
 app.use('/workshop3d', express.static(WORKSHOP3D_DIST, { index: ['index.html'] }));
@@ -2747,8 +2769,8 @@ function stopJobWorker() {
 
 function startServer(port = PORT) {
   startJobWorker();
-  return server.listen(port, () => {
-    console.log(`SZM Forge backend listening on port ${port}`);
+  return server.listen(port, HOST, () => {
+    console.log(`SZM Forge backend listening on ${HOST}:${port}`);
     console.log(`WebSocket enabled on ws://localhost:${port}`);
   });
 }

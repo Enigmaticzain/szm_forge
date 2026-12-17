@@ -1,7 +1,7 @@
 """Virtual Workshop engine — dependency-free core.
 
 This module mirrors the browser engine in
-``new ui/src/workshop/virtualWorkshop/telemetry.ts`` exactly: same PRNG, same
+``desktop-ui/src/workshop/virtualWorkshop/telemetry.ts`` exactly: same PRNG, same
 physics, same acceptance checks. It is deliberately free of FastAPI/Pydantic so
 it can be used headlessly (batch evaluation, digital-twin feeds, tests).
 

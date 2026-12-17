@@ -21,7 +21,9 @@ export default defineConfig({
     port: 3000,
     allowedHosts: [".e2b.app"],
     proxy: {
-      "/api": { target: "http://127.0.0.1:8000", changeOrigin: true },
+      // SZM_BACKEND_URL lets the dev server point at an alternate dashboard
+      // backend port (e.g. when 8000 is already taken by a native engine run).
+      "/api": { target: process.env.SZM_BACKEND_URL ?? "http://127.0.0.1:8000", changeOrigin: true },
       "/socket.io": { target: "http://127.0.0.1:8000", changeOrigin: true, ws: true },
     },
   },

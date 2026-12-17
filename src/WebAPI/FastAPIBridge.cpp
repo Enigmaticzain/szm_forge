@@ -1,3 +1,5 @@
+#include "../WebViewer/InstallLayout.hpp"
+#include <cstdlib>
 #include "FastAPIBridge.hpp"
 #include "UuidUtils.hpp"
 #include <iostream>
@@ -863,6 +865,9 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
                 j["capabilities"] = {
                     {"legacy_unvalidated_ml", "unavailable"}
                 };
+                // Which native and UI builds are actually running (testable).
+                j["build"] = WebViewer::BuildIdentityJson();
+                res.set_header("Cache-Control", "no-store");
                 res.set_content(j.dump(2), "application/json");
             });
 
@@ -1036,7 +1041,9 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
 
             std::function<nlohmann::json(const nlohmann::json&)> handleAiTrain =
                 [mlCollectDatasets, mlEnsureInitialized](const nlohmann::json& body) {
-                    const std::string dataDir = body.value("data_dir", std::string("./machine_data"));
+                    const std::string dataDir = body.contains("data_dir")
+                        ? body.value("data_dir", std::string{})
+                        : SZM::AI::Machines::MachineLearningSystem::ResolveMachineDataDirectory();
                     Json result;
                     bool pythonOk = false;
                     std::string pythonError;
@@ -1281,7 +1288,9 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
             // React UI names (forgeApi.ts mlIngestData/mlLearnPatterns/mlGenerateMachine)
             g_Server->Post("/api/ml/ingest", [&postJson, mlCollectDatasets, mlEnsureInitialized](const httplib::Request& req, httplib::Response& res) {
                 postJson(req, res, [mlCollectDatasets, mlEnsureInitialized](const nlohmann::json& body) {
-                    const std::string dataDir = body.value("data_dir", std::string("./machine_data"));
+                    const std::string dataDir = body.contains("data_dir")
+                        ? body.value("data_dir", std::string{})
+                        : SZM::AI::Machines::MachineLearningSystem::ResolveMachineDataDirectory();
                     auto& ml = mlEnsureInitialized();
                     auto datasets = mlCollectDatasets(dataDir);
                     ml.IngestMachineDataset(datasets);
@@ -1643,13 +1652,128 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
             });
 
             g_Server->Post("/api/sketch/extrude", [&postJson](const httplib::Request& req, httplib::Response& res) {
-                postJson(req, res, [](const nlohmann::json& body) {
-                    auto sketch = SZM::Geometry::Sketch2D::FromJSON(
-                        body.value("sketch", nlohmann::json::object()));
-                    sketch.Solve();
-                    auto profile = sketch.GenerateProfile();
+                postJson(req, res, [&res](const nlohmann::json& body) {
+                    auto reject = [&res](const std::string& code, const std::string& message) {
+                        res.status = 422;
+                        return nlohmann::json{{"ok", false}, {"code", code}, {"error", message},
+                                              {"detail", {{"code", code}, {"message", message}}}};
+                    };
+                    auto sketchJson = body.value("sketch", nlohmann::json::object());
+                    if (!sketchJson.is_object()) {
+                        return reject("invalid_sketch", "sketch must be a JSON object");
+                    }
+
+                    // SketchEditor has always authored its 2D coordinates in mm.
+                    // Old UI DTOs omit units, so preserve that legacy meaning;
+                    // callers with metre coordinates must now say units: "m".
+                    if (sketchJson.contains("units") && !sketchJson["units"].is_string()) {
+                        return reject("invalid_sketch_units", "sketch.units must be 'm' or 'mm'");
+                    }
+                    const std::string sketchUnits = sketchJson.value("units", std::string("mm"));
+                    double sketchScale = 1.0;
+                    if (sketchUnits == "mm") sketchScale = 0.001;
+                    else if (sketchUnits != "m") {
+                        return reject("invalid_sketch_units", "sketch.units must be 'm' or 'mm'");
+                    }
+
+                    if (body.contains("distance_unit") && !body["distance_unit"].is_string()) {
+                        return reject("invalid_distance_unit", "distance_unit must be 'm' or 'mm'");
+                    }
+                    const std::string distanceUnit = body.value("distance_unit", std::string("m"));
+                    if (distanceUnit != "m" && distanceUnit != "mm") {
+                        return reject("invalid_distance_unit", "distance_unit must be 'm' or 'mm'");
+                    }
+                    const auto rawDistance = body.value("distance", nlohmann::json(0.01));
+                    if (!rawDistance.is_number()) {
+                        return reject("invalid_extrusion_distance", "distance must be a finite positive number");
+                    }
+                    double distance = rawDistance.get<double>();
+                    if (!std::isfinite(distance) || distance <= 0.0) {
+                        return reject("invalid_extrusion_distance", "distance must be a finite positive number");
+                    }
+                    if (distanceUnit == "mm") distance /= 1000.0;
+                    if (!std::isfinite(distance) || distance <= 0.0) {
+                        return reject("invalid_extrusion_distance", "normalized depth must be finite and positive");
+                    }
+
+                    auto scalePoint = [&sketchScale](nlohmann::json& point, std::size_t expected) {
+                        if (!point.is_array() || point.size() != expected) return false;
+                        for (auto& component : point) {
+                            if (!component.is_number()) return false;
+                            const double value = component.get<double>();
+                            if (!std::isfinite(value)) return false;
+                            component = value * sketchScale;
+                        }
+                        return true;
+                    };
+                    // Validate metre inputs too. FromJSON supplies default coordinates
+                    // and skips unknown types, which are unsafe for an extrusion.
+                    if (sketchJson.contains("model") || sketchJson.contains("points")) {
+                        return reject("invalid_sketch_profile", "Use the CAD service for constrained model payloads");
+                    }
+                    {
+                        if (sketchJson.contains("plane") && sketchJson["plane"].is_object()
+                            && sketchJson["plane"].contains("origin")
+                            && !scalePoint(sketchJson["plane"]["origin"], 3)) {
+                            return reject("invalid_sketch_coordinates", "sketch plane origin must be finite xyz coordinates");
+                        }
+                        if (!sketchJson.contains("entities") || !sketchJson["entities"].is_array()) {
+                            return reject("invalid_sketch_coordinates", "sketch.entities must be an array");
+                        }
+                        for (auto& entity : sketchJson["entities"]) {
+                            if (!entity.is_object()) {
+                                return reject("invalid_sketch_coordinates", "sketch entities must be objects");
+                            }
+                            if (entity.contains("construction") && !entity["construction"].is_boolean()) {
+                                return reject("invalid_sketch_profile", "Invalid construction flag");
+                            }
+                            if (!entity.value("construction", false) &&
+                                (!entity.contains("type") ||
+                                 (entity["type"] != "line" && entity["type"] != "circle") ||
+                                 !entity.contains("p1") || !entity.contains("p2"))) {
+                                return reject("invalid_sketch_profile", "Expected complete lines or a single circle");
+                            }
+                            // Legacy preview requests use string IDs without references.
+                            if (entity.contains("id") && entity["id"].is_string()
+                                && (!sketchJson.contains("constraints") || sketchJson["constraints"].empty())) {
+                                entity.erase("id");
+                            }
+                            for (const char* key : {"p1", "p2", "p3"}) {
+                                if (entity.contains(key) && !scalePoint(entity[key], 2)) {
+                                    return reject("invalid_sketch_coordinates", "sketch points must be finite xy coordinates");
+                                }
+                            }
+                        }
+                        if (sketchJson.contains("dimensions") && sketchJson["dimensions"].is_array()) {
+                            for (auto& dimension : sketchJson["dimensions"]) {
+                                if (!dimension.is_object() || !dimension.contains("value")) continue;
+                                const auto kind = dimension.value("type", dimension.value("kind", std::string{}));
+                                if (kind == "distance" || kind == "radius") {
+                                    if (!dimension["value"].is_number()
+                                        || !std::isfinite(dimension["value"].get<double>())) {
+                                        return reject("invalid_sketch_dimension", "distance dimensions must be finite numbers");
+                                    }
+                                    dimension["value"] = dimension["value"].get<double>() * sketchScale;
+                                }
+                            }
+                        }
+                    }
+
+                    SZM::Geometry::SketchProfile profile;
+                    try {
+                        auto sketch = SZM::Geometry::Sketch2D::FromJSON(sketchJson);
+                        if (!sketch.Solve()) {
+                            return reject("invalid_sketch_profile", "Sketch constraints did not converge");
+                        }
+                        profile = sketch.GenerateExtrusionProfile();
+                    } catch (const nlohmann::json::exception&) {
+                        return reject("invalid_sketch_profile", "Invalid sketch entity or constraint");
+                    }
+                    if (!profile.IsValid()) {
+                        return reject("invalid_sketch_profile", "Expected one closed, simple contour");
+                    }
                     SZM::Geometry::ExtrudeParams params;
-                    params.Distance = body.value("distance", 0.01);
+                    params.Distance = distance;
                     params.Direction = SZM::Geometry::Vector3{
                         profile.PlaneNormal.x,
                         profile.PlaneNormal.y,
@@ -2040,25 +2164,48 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
             });
 
             // ── Serve React UI ───────────────────────────────────────
-            g_Server->set_mount_point("/", uiDistPath);
+            if (!uiDistPath.empty()) {
+                // Static files (including "/" -> index.html) are served by the
+                // mount point before route handlers, so set no-store here too.
+                g_Server->set_mount_point("/", uiDistPath, {{"Cache-Control", "no-store"}});
+            }
             g_Server->Get("/", [uiDistPath](const httplib::Request&, httplib::Response& res) {
-                std::string indexPath = uiDistPath + "/index.html";
-                std::ifstream f(indexPath, std::ios::binary);
-                if (f) {
+                // Never let the WebView cache the shell: a rebuilt bundle must
+                // be what the next launch shows.
+                res.set_header("Cache-Control", "no-store");
+                std::ifstream f(uiDistPath.empty() ? std::string{} : uiDistPath + "/index.html", std::ios::binary);
+                if (!uiDistPath.empty() && f) {
                     std::ostringstream ss;
                     ss << f.rdbuf();
                     res.set_content(ss.str(), "text/html");
                 } else {
-                    res.status = 404;
-                    res.set_content("React UI not found. Please run 'npm run build' in 'new ui'.", "text/plain");
+                    res.status = 503;
+                    res.set_content(WebViewer::MissingUiPageHtml(), "text/html");
                 }
             });
 
             // Start server in background thread and wait for a healthy response
             m_Port = basePort;
-            g_ServerThread = std::make_unique<std::thread>([this]() {
-                std::cout << "[APIManager] HTTP Server listening on port " << m_Port << "\n";
-                g_Server->listen("0.0.0.0", m_Port);
+            // Loopback by default: the API controls the local project and must
+            // not be reachable from the network unless explicitly requested.
+            const char* hostEnv = std::getenv("SZM_API_HOST");
+            const std::string host = (hostEnv && *hostEnv) ? hostEnv : "127.0.0.1";
+            // httplib's default sets SO_REUSEPORT, which let two instances share
+            // the port and the kernel split requests between old and new builds.
+            g_Server->set_socket_options([](socket_t sock) {
+                int yes = 1;
+                setsockopt(sock, SOL_SOCKET, SO_REUSEADDR, reinterpret_cast<const char*>(&yes), sizeof(yes));
+            });
+            if (!g_Server->bind_to_port(host, m_Port)) {
+                m_IsReady = false;
+                std::cerr << "[APIManager] Cannot bind " << host << ":" << m_Port
+                          << " — another SZM Forge instance or program is using it.\n";
+                g_Server.reset();
+                return false;
+            }
+            g_ServerThread = std::make_unique<std::thread>([this, host]() {
+                std::cout << "[APIManager] HTTP Server listening on " << host << ":" << m_Port << "\n";
+                g_Server->listen_after_bind();
             });
 
             const auto waitUntilReady = [&]() {

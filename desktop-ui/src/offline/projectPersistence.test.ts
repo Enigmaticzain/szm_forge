@@ -1,0 +1,382 @@
+// @vitest-environment jsdom
+import { describe, expect, it, beforeEach, afterEach } from 'vitest';
+import * as THREE from 'three';
+import {
+  clearPersistedProject,
+  decodeProjectFile,
+  encodeProjectFile,
+  findDanglingJointEndpoint,
+  loadPersistedProject,
+  persistProject,
+  restoreProjectFile,
+} from './projectPersistence';
+import { contractFromSceneShapes, decodePartContract } from './partContract';
+import type { SceneObject } from '../components/BodyDesign/InteractivePartEditor';
+import contractFixture from '../../../tests/fixtures/005-part-contract.v1.json';
+
+const baseObject: SceneObject = {
+  id: 'obj-1',
+  name: 'Sketch Extrusion 1',
+  type: 'box',
+  position: { x: 1, y: 2, z: 3 },
+  size: { x: 0.1, y: 0.1, z: 0.05 },
+  materialId: 'm1',
+};
+
+const emptyInput = {
+  project: null,
+  members: [],
+  bodyParts: [] as SceneObject[],
+  bodyJoints: [],
+  parts: [],
+  customMaterials: [],
+};
+
+beforeEach(() => localStorage.clear());
+afterEach(() => localStorage.clear());
+
+describe('projectPersistence', () => {
+  it('returns null when nothing was saved', () => {
+    const { data, warnings } = loadPersistedProject();
+    expect(data).toBeNull();
+    expect(warnings).toEqual([]);
+  });
+
+  it('round-trips plain scene objects', () => {
+    const save = persistProject({ ...emptyInput, bodyParts: [baseObject] });
+    expect(save.ok).toBe(true);
+    expect(save.droppedGeometry).toEqual([]);
+
+    const { data, warnings } = loadPersistedProject();
+    expect(warnings).toEqual([]);
+    expect(data?.bodyParts).toHaveLength(1);
+    const restored = data!.bodyParts[0];
+    expect(restored.id).toBe('obj-1');
+    expect(restored.position).toEqual({ x: 1, y: 2, z: 3 });
+    expect(restored.customGeometry).toBeUndefined();
+  });
+
+  it('round-trips custom THREE.BufferGeometry (extrusion survives reload)', () => {
+    const custom: SceneObject = {
+      ...baseObject,
+      id: 'obj-geo',
+      name: 'CSG Result',
+      customGeometry: new THREE.BoxGeometry(0.2, 0.1, 0.05),
+    };
+    const save = persistProject({ ...emptyInput, bodyParts: [custom] });
+    expect(save.ok).toBe(true);
+
+    const { data, warnings } = loadPersistedProject();
+    expect(warnings).toEqual([]);
+    const restored = data!.bodyParts[0];
+    expect(restored.customGeometry).toBeInstanceOf(THREE.BufferGeometry);
+    const attr = restored.customGeometry!.getAttribute('position');
+    expect(attr.count).toBeGreaterThan(0);
+  });
+
+  it('ignores corrupted payloads instead of crashing', () => {
+    localStorage.setItem('szm_forge_project_v1', '{not json');
+    const { data, warnings } = loadPersistedProject();
+    expect(data).toBeNull();
+    expect(warnings[0]).toMatch(/corrupted/i);
+  });
+
+  it('rejects unsupported schema versions', () => {
+    localStorage.setItem('szm_forge_project_v1', JSON.stringify({ version: 999 }));
+    const { data, warnings } = loadPersistedProject();
+    expect(data).toBeNull();
+    expect(warnings[0]).toMatch(/unsupported/i);
+  });
+
+  it('degrades honestly when the quota is exceeded: custom meshes dropped, part kept', () => {
+    const custom: SceneObject = {
+      ...baseObject,
+      customGeometry: new THREE.BoxGeometry(1, 1, 1),
+    };
+    const realSet = Storage.prototype.setItem;
+    let calls = 0;
+    // Fail the first write (full payload), allow the retry (stripped payload).
+    Storage.prototype.setItem = function (...args) {
+      calls += 1;
+      if (calls === 1) throw new DOMException('quota', 'QuotaExceededError');
+      return realSet.apply(this, args as [string, string]);
+    };
+    try {
+      const save = persistProject({ ...emptyInput, bodyParts: [custom] });
+      expect(save.ok).toBe(true);
+      expect(save.degraded).toBe(true);
+      expect(save.droppedGeometry).toContain(baseObject.name);
+
+      const { data, warnings } = loadPersistedProject();
+      const restored = data!.bodyParts[0];
+      expect(restored.customGeometry).toBeUndefined();
+      expect(warnings.some(w => w.includes(baseObject.name))).toBe(true);
+    } finally {
+      Storage.prototype.setItem = realSet;
+    }
+  });
+
+  it('clearPersistedProject removes the snapshot', () => {
+    persistProject({ ...emptyInput, bodyParts: [baseObject] });
+    clearPersistedProject();
+    expect(loadPersistedProject().data).toBeNull();
+  });
+});
+
+describe('PROJ-01 portable project round trip', () => {
+  it('preserves tagged lengths in files and recovery while keeping historical lengths untagged', () => {
+    const mm: SceneObject = { ...baseObject, id: 'mm', lengthUnit: 'mm' };
+    const m: SceneObject = { ...baseObject, id: 'm', lengthUnit: 'm' };
+    const raw = encodeProjectFile({ ...emptyInput, bodyParts: [mm, m, baseObject] });
+    expect(decodeProjectFile(raw).bodyParts.map(p => p.lengthUnit)).toEqual(['mm', 'm', undefined]);
+    restoreProjectFile(raw);
+    expect(loadPersistedProject().data?.bodyParts.map(p => p.lengthUnit)).toEqual(['mm', 'm', undefined]);
+    const invalid = raw.replace('"lengthUnit":"mm"', '"lengthUnit":"unrecognised"');
+    expect(() => decodeProjectFile(invalid)).toThrow(/bodyParts/);
+  });
+
+  it('preserves IDs, SI dimensions, material, joints and the analytical box volume', () => {
+    const size = { x: 0.2, y: 0.1, z: 0.05 };
+    const geometry = new THREE.BoxGeometry(size.x, size.y, size.z);
+    const part = { ...baseObject, size, customGeometry: geometry };
+    const joint = {
+      id: 'joint-1', partAId: part.id, partBId: 'obj-2', type: 'bolt',
+      position: part.position, size: 0.01,
+    };
+    const raw = encodeProjectFile({
+      ...emptyInput, bodyParts: [part, { ...baseObject, id: joint.partBId }], bodyJoints: [joint],
+    });
+    const reopened = decodeProjectFile(raw);
+    expect(reopened.bodyParts[0]).toMatchObject({
+      id: part.id, size, position: part.position, materialId: part.materialId,
+    });
+    expect(reopened.bodyJoints).toEqual([joint]);
+    const restoredTransaction = restoreProjectFile(raw);
+    expect(restoredTransaction.bodyJoints).toEqual([joint]);
+    expect(JSON.parse(localStorage.getItem('szm_forge_project_v1')!).bodyJoints).toEqual([joint]);
+    const mesh = reopened.bodyParts[0].customGeometry!;
+    expect(mesh.groups).toEqual(geometry.groups);
+
+    // Closed, oriented triangle mesh volume via the divergence theorem.
+    const positions = mesh.getAttribute('position');
+    const indices = mesh.index!;
+    const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+    let sixTimesVolume = 0;
+    for (let i = 0; i < indices.count; i += 3) {
+      a.fromBufferAttribute(positions, indices.getX(i));
+      b.fromBufferAttribute(positions, indices.getX(i + 1));
+      c.fromBufferAttribute(positions, indices.getX(i + 2));
+      sixTimesVolume += a.dot(b.cross(c));
+    }
+    const expectedVolumeM3 = 0.001;
+    expect(Math.abs(Math.abs(sixTimesVolume) / 6 - expectedVolumeM3)).toBeLessThan(1e-9);
+  });
+
+  it('rejects malformed, future and degraded portable files', () => {
+    const payload = JSON.parse(encodeProjectFile({ ...emptyInput, bodyParts: [baseObject] }));
+    expect(() => decodeProjectFile('null')).toThrow(/corrupted/);
+    expect(() => decodeProjectFile(JSON.stringify({ ...payload, version: 2 }))).toThrow(/unsupported/);
+    expect(() => decodeProjectFile(JSON.stringify({ ...payload, members: {} }))).toThrow(/members/);
+    expect(() => decodeProjectFile(JSON.stringify({
+      ...payload, bodyParts: [baseObject, baseObject],
+    }))).toThrow(/duplicate ID/);
+    expect(() => decodeProjectFile(JSON.stringify({
+      ...payload, bodyParts: [{ ...baseObject, droppedCustomGeometry: true }],
+    }))).toThrow(/not saved/);
+  });
+
+  it('rejects mesh buffers that are not represented as numeric arrays', () => {
+    const input = {
+      ...emptyInput, bodyParts: [{ ...baseObject, customGeometry: new THREE.BoxGeometry() }],
+    };
+    const payload = JSON.parse(encodeProjectFile(input));
+    payload.bodyParts[0].customGeometryJson.data.attributes.position.array = { length: 3 };
+    expect(() => decodeProjectFile(JSON.stringify(payload))).toThrow(/could not be restored/);
+  });
+
+  it('rejects invalid mesh indices before typed-array conversion can wrap them', () => {
+    const input = {
+      ...emptyInput, bodyParts: [{ ...baseObject, customGeometry: new THREE.BoxGeometry() }],
+    };
+    const payload = JSON.parse(encodeProjectFile(input));
+    payload.bodyParts[0].customGeometryJson.data.index.array[0] = 0x10000;
+    expect(() => decodeProjectFile(JSON.stringify(payload))).toThrow(/could not be restored/);
+  });
+
+  it('carries the part contract as an optional versioned section', () => {
+    const partContract = decodePartContract(contractFixture);
+    const raw = encodeProjectFile({ ...emptyInput, bodyParts: [baseObject], partContract });
+    const reopened = decodeProjectFile(raw);
+    expect(reopened.partContract).toBeDefined();
+    expect(reopened.partContract!.contractVersion).toBe(1);
+    expect(reopened.partContract!.occurrences.map(o => o.instanceId))
+      .toEqual(['occ-plate-left', 'occ-plate-right']);
+    // Authored numbers survive the project-file round trip untouched.
+    expect(reopened.partContract!.occurrences[1].placement.translation).toEqual({ x: 140, y: 0, z: 0 });
+
+    // A file written before the contract existed loads unchanged: the section
+    // is simply absent, and the legacy adapter records the previous
+    // interpretation (persisted SI metres) without touching any number.
+    const legacyRaw = encodeProjectFile({ ...emptyInput, bodyParts: [baseObject] });
+    const legacy = decodeProjectFile(legacyRaw);
+    expect(legacy.partContract ?? undefined).toBeUndefined();
+    const interpreted = contractFromSceneShapes(legacy.bodyParts);
+    expect(interpreted.defaultUnit).toBe('m');
+    expect(interpreted.occurrences[0].placement).toEqual({
+      frame: 'world', unit: 'm', translation: { ...baseObject.position },
+    });
+  });
+
+  it('refuses a future part-contract version without destroying the stored snapshot', () => {
+    persistProject({ ...emptyInput, bodyParts: [baseObject] });
+    const snapshotBefore = localStorage.getItem('szm_forge_project_v1')!;
+    expect(snapshotBefore).toContain('obj-1');
+
+    const future = JSON.parse(encodeProjectFile({
+      ...emptyInput,
+      bodyParts: [baseObject],
+      partContract: decodePartContract(contractFixture),
+    }));
+    future.partContract.contractVersion = 99;
+    const futureRaw = JSON.stringify(future);
+
+    expect(() => decodeProjectFile(futureRaw)).toThrow(/schema v99 unsupported/);
+    expect(() => restoreProjectFile(futureRaw)).toThrow(/schema v99 unsupported/);
+    // Non-destructive: the previously stored project is still exactly there.
+    expect(localStorage.getItem('szm_forge_project_v1')).toBe(snapshotBefore);
+  });
+
+  it('refuses an unknown future project schema without destroying the stored snapshot', () => {
+    persistProject({ ...emptyInput, bodyParts: [baseObject] });
+    const snapshotBefore = localStorage.getItem('szm_forge_project_v1')!;
+
+    const future = JSON.parse(encodeProjectFile({ ...emptyInput, bodyParts: [baseObject] }));
+    future.version = 999;
+    expect(() => restoreProjectFile(JSON.stringify(future))).toThrow(/unsupported/);
+    expect(localStorage.getItem('szm_forge_project_v1')).toBe(snapshotBefore);
+  });
+
+  it('reads historical v1 autosaves and safely warns for malformed snapshots', () => {
+    localStorage.setItem('szm_forge_project_v1', JSON.stringify({
+      version: 1, savedAt: 123, bodyParts: [baseObject],
+    }));
+    expect(loadPersistedProject().data?.bodyParts[0].id).toBe(baseObject.id);
+
+    for (const malformed of [null, { version: 1, savedAt: 123, bodyParts: {} },
+      { version: 1, savedAt: 123, bodyParts: [null] }]) {
+      localStorage.setItem('szm_forge_project_v1', JSON.stringify(malformed));
+      const result = loadPersistedProject();
+      expect(result.data).toBeNull();
+      expect(result.warnings).toHaveLength(1);
+      expect(result.warnings[0]).toMatch(/corrupted|bodyParts/i);
+    }
+  });
+
+  it('rejects each dangling joint endpoint with its joint ID before changing recovery bytes', () => {
+    const previousRecovery = '{"known":"recovery-copy"}';
+    localStorage.setItem('szm_forge_project_v1', previousRecovery);
+    const validPart = { ...baseObject, id: 'part-A' };
+    for (const [endpoint, missingPartId] of [['partAId', 'missing-A'], ['partBId', 'missing-B']] as const) {
+      const joint = {
+        id: 'joint-dangling', partAId: validPart.id, partBId: validPart.id,
+        type: 'bolt', size: 0.01, position: { x: 0, y: 0, z: 0 },
+        [endpoint]: missingPartId,
+      };
+      const raw = JSON.stringify({
+        version: 1, savedAt: 123, project: null, members: [], bodyParts: [validPart],
+        bodyJoints: [joint], parts: [], customMaterials: [],
+      });
+      expect(() => decodeProjectFile(raw)).toThrow(new RegExp(`joint-dangling.*${missingPartId}.*${endpoint}`));
+      expect(() => restoreProjectFile(raw)).toThrow(new RegExp(`joint-dangling.*${missingPartId}.*${endpoint}`));
+      expect(localStorage.getItem('szm_forge_project_v1')).toBe(previousRecovery);
+    }
+  });
+
+  it('refuses to save or export a dangling joint and keeps the last good snapshot', () => {
+    const partA = { ...baseObject, id: 'part-A' };
+    const partB = { ...baseObject, id: 'part-B' };
+    const joint = {
+      id: 'joint-1', partAId: partA.id, partBId: partB.id, type: 'bolt' as const, size: 0.01,
+      position: { x: 0, y: 0, z: 0 },
+    };
+    expect(persistProject({ ...emptyInput, bodyParts: [partA, partB], bodyJoints: [joint] }).ok).toBe(true);
+    const lastGood = localStorage.getItem('szm_forge_project_v1')!;
+
+    // Deleting part B leaves the joint pointing at nothing.
+    const result = persistProject({ ...emptyInput, bodyParts: [partA], bodyJoints: [joint] });
+    expect(result.ok).toBe(false);
+    expect(result.error).toMatch(/joint-1.*part-B.*partBId/);
+    expect(localStorage.getItem('szm_forge_project_v1')).toBe(lastGood);
+    expect(() => encodeProjectFile({ ...emptyInput, bodyParts: [partA], bodyJoints: [joint] }))
+      .toThrow(/joint-1.*part-B.*partBId/);
+    expect(findDanglingJointEndpoint([partA, partB], [joint])).toBeNull();
+  });
+
+  it('rejects duplicate joint IDs and non-finite joint positions', () => {
+    const partA = { ...baseObject, id: 'part-A' };
+    const partB = { ...baseObject, id: 'part-B' };
+    const joint = {
+      id: 'joint-1', partAId: partA.id, partBId: partB.id, type: 'bolt', size: 0.01,
+      position: { x: 0, y: 0, z: 0 },
+    };
+    const valid = JSON.parse(encodeProjectFile({
+      ...emptyInput, bodyParts: [partA, partB], bodyJoints: [joint],
+    }));
+    expect(() => decodeProjectFile(JSON.stringify({
+      ...valid, bodyJoints: [joint, joint],
+    }))).toThrow(/duplicate ID/);
+    expect(() => decodeProjectFile(JSON.stringify({
+      ...valid, bodyJoints: [{ ...joint, position: { x: 0, y: null, z: 0 } }],
+    }))).toThrow(/bodyJoints/);
+  });
+
+  it('migrates a historical v1 file through restore and retains gearbox study identity and revision', () => {
+    const study = {
+      id: 'gearbox-historical', revision: 4, inputRpm: 720, inputTorqueNm: 10,
+      efficiency: 0.95, outputTeeth: 32,
+    };
+    // Historical v1 snapshots can omit empty arrays and the empty project object;
+    // the file-open path normalizes the same shape as autosave hydration.
+    const legacy = JSON.stringify({ version: 1, savedAt: 123, gearboxStudy: study });
+    const restored = restoreProjectFile(legacy);
+    expect(restored).toMatchObject({
+      project: null, members: [], bodyParts: [], bodyJoints: [], parts: [],
+      customMaterials: [], gearboxStudy: study,
+    });
+    const savedAgain = JSON.parse(localStorage.getItem('szm_forge_project_v1')!);
+    expect(savedAgain).toMatchObject({
+      version: 1, gearboxStudy: study, members: [], bodyParts: [], bodyJoints: [], customMaterials: [],
+    });
+  });
+});
+
+describe('authored length units (assignment 007)', () => {
+  it('round-trips mm and m tags without rewriting authored numbers', () => {
+    const manual = { ...baseObject, id: 'manual', name: 'Manual', lengthUnit: 'mm' as const,
+      size: { x: 100, y: 100, z: 100 }, position: { x: 50, y: 0, z: -300 } };
+    const imported = { ...baseObject, id: 'imported', name: 'Imported', lengthUnit: 'm' as const,
+      size: { x: 0.01, y: 0.01, z: 0.01 }, position: { x: 0, y: 0, z: 0 } };
+    const reopened = decodeProjectFile(encodeProjectFile({
+      project: null, members: [], bodyParts: [manual, imported], bodyJoints: [], parts: [], customMaterials: [],
+    }));
+    expect(reopened.bodyParts.map(p => p.lengthUnit)).toEqual(['mm', 'm']);
+    expect(reopened.bodyParts[0].size).toEqual({ x: 100, y: 100, z: 100 });
+    expect(reopened.bodyParts[0].position).toEqual({ x: 50, y: 0, z: -300 });
+    expect(reopened.bodyParts[1].size.x).toBeCloseTo(0.01, 12);
+  });
+
+  it('keeps historical untagged rows untagged (no invented unit)', () => {
+    const reopened = decodeProjectFile(encodeProjectFile({
+      project: null, members: [], bodyParts: [baseObject], bodyJoints: [], parts: [], customMaterials: [],
+    }));
+    expect(reopened.bodyParts[0].lengthUnit).toBeUndefined();
+  });
+
+  it('rejects an invalid unit tag instead of silently coercing it', () => {
+    const raw = JSON.parse(encodeProjectFile({
+      project: null, members: [], bodyParts: [baseObject], bodyJoints: [], parts: [], customMaterials: [],
+    }));
+    raw.bodyParts[0].lengthUnit = 'inch';
+    expect(() => decodeProjectFile(JSON.stringify(raw))).toThrow(/bodyParts/i);
+  });
+});

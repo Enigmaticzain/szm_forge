@@ -16,7 +16,7 @@ PROFILES = ("ui", "ui-build", "e2e", "python", "native", "integration", "physics
 
 def commands(profile: str, jobs: int, root: Path = ROOT) -> list[list[str]]:
     """Return argv lists (no shell evaluation)."""
-    ui = root / "new ui"
+    ui = root / "desktop-ui"
     build = root / "build-dev-lightweight"
     npm = ["npm", "--prefix", str(ui)]
     options = {

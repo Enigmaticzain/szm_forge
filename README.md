@@ -51,7 +51,7 @@ Full desktop verification uses the [full build workflow](.github/workflows/full-
 | Path | Responsibility |
 |---|---|
 | `src/`, `CMakeLists.txt` | C++20 native desktop, geometry, assembly, simulation, ECS and WebAPI |
-| `new ui/` | Active React desktop interface and browser-side engineering tools |
+| `desktop-ui/` | Active React desktop interface and browser-side engineering tools |
 | `ai_service/` | Python engineering solvers and AI services |
 | `cad_service/` | CAD document and geometry service |
 | `webui/` | Separate dashboard and Node backend |
@@ -71,3 +71,5 @@ Reuse validated open-source components; maintain one project authority and expli
 - [Archive](archive/README.md): previous versions, recovered snapshots and imported code drops.
 - [Experimental prototypes](experimental/README.md): isolated research applications, not the production UI.
 - [Contribution guide](CONTRIBUTING.md) and [security policy](SECURITY.md).
+
+> Path note: `desktop-ui/` is the migration candidate's active UI. Historical approved product revisions may still use `new ui/`; follow the exact issued revision and scope, not a path from another checkout.
