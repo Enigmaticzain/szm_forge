@@ -175,8 +175,8 @@ describe('first two-plate bolted mate', () => {
     }
   });
 
-  it('reopens the valid handoff file and refuses each intentionally incompatible fixture', () => {
-    const fixtures = path.resolve(process.cwd(), '..', 'handoff/5.002/fixtures');
+  it('reopens the valid test-tree fixture and refuses each intentionally incompatible fixture', () => {
+    const fixtures = path.resolve(process.cwd(), 'tests/fixtures/assembly/5.002');
     const read = (name: string) => readFileSync(path.join(fixtures, name), 'utf8');
     const valid = decodeProjectFile(read('two_plate_valid.v1.json'));
     expect(valid.bodyParts.map(part => part.id)).toEqual(['plate-A', 'plate-B']);
