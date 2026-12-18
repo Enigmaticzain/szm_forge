@@ -1,0 +1,26 @@
+{
+  "dependencies_verified": 1,
+  "diagnostic_codes": [
+    "scene_adapter_required",
+    "engineering_properties_unknown"
+  ],
+  "eligible": {
+    "collision": false,
+    "dynamics": false,
+    "manufacture": false,
+    "preview": false,
+    "redistribute": true
+  },
+  "manifest_sha256": "0d3cd7f915b2ca50c36d2e790fa04ba20e9cf49d0d7db1a576e5e030a32782a3",
+  "manifest_url": "fixture://owned/bearing_a01/r1",
+  "package_id": "simready.hf.owned.simready-fixtures.bearing_a01.r1",
+  "project_id": "owned/simready-fixtures/bearing_a01@r1",
+  "root_path": "simready_usd/owned_bearing.usda",
+  "root_sha256": "2a9dcfa534d72bbbe39baade2b4559d20235a5dcd52f5b33426180a7d97fc4da",
+  "status": "resolved",
+  "translation_m": [
+    0.1,
+    0.0,
+    0.0
+  ]
+}

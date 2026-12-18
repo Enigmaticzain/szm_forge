@@ -1,0 +1,7 @@
+{
+  "format_version": "1.0",
+  "description": "Owned synthetic root selection fixture",
+  "entries": [
+    "simready_usd/owned_bearing.usda"
+  ]
+}

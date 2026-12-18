@@ -1,0 +1,38 @@
+{
+  "submission": {
+    "repo_id": "owned/simready-fixtures",
+    "revision": "r1",
+    "asset_name": "bearing_a01",
+    "manifest_path": "bearing_a01/com.nvidia.simready.packaging.json",
+    "url": "fixture://owned/bearing_a01/r1"
+  },
+  "package_rights": {
+    "view": "allowed",
+    "redistribute": "allowed"
+  },
+  "dependency_rights": {
+    "simready_usd/payloads/bearing.usda": {
+      "view": "allowed",
+      "redistribute": "allowed"
+    }
+  },
+  "source_frame": {
+    "metres_per_unit": 0.01,
+    "up": "Z",
+    "hand": "right"
+  },
+  "occurrences": [
+    {
+      "path": "/OwnedBearing",
+      "prototype": "BearingPrototype",
+      "parent": null,
+      "translation_m": [0.1, 0.0, 0.0],
+      "rotation_xyzw": [0.0, 0.0, 0.0, 1.0],
+      "scale": [1.0, 1.0, 1.0]
+    }
+  ],
+  "attribution": {
+    "author": "SZM Forge fixture authors",
+    "notice": "Owned synthetic test fixture; no third-party payload."
+  }
+}
