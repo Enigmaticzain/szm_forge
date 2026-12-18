@@ -274,8 +274,9 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
     throw new Error(`Saved project schema ${version} unsupported. Use a version 1 project.`);
   }
 
-  // Existing autosaves can omit empty collections. Portable files carry every collection.
-  const payload = strict ? value : {
+  // Historical v1 project files and autosaves may omit empty collections.
+  // Normalize both at the codec boundary so open/recovery uses one safe shape.
+  const payload: Record<string, unknown> = {
     project: null, members: [], bodyParts: [], bodyJoints: [], parts: [], customMaterials: [], ...value,
   };
   if (!Number.isFinite(payload.savedAt)) throw new Error('Invalid project save timestamp.');
@@ -303,6 +304,13 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
   validateRows(payload.bodyJoints, 'bodyJoints', row =>
     hasFields(row, ['id', 'partAId', 'partBId', 'type'], ['size'])
     && hasFields(row.position, [], coordinates), true);
+  const danglingJoint = findDanglingJointEndpoint(
+    payload.bodyParts as Array<{ id: string }>,
+    payload.bodyJoints as Array<{ id: string; partAId: string; partBId: string }>,
+  );
+  if (danglingJoint) {
+    throw new Error(`${danglingJoint} Existing recovery snapshot was not changed.`);
+  }
   validateRows(payload.parts, 'parts', row =>
     hasFields(row, ['name', 'status'], ['stress_MPa', 'yield_MPa', 'stressRatio'])
     && (row.force_N === undefined || Number.isFinite(row.force_N))
@@ -320,7 +328,26 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
   return { data: { ...validated, bodyParts }, warnings };
 }
 
+/** Identify the first joint endpoint that does not resolve to a scene part. */
+export function findDanglingJointEndpoint(
+  bodyParts: ReadonlyArray<{ id: string }>,
+  bodyJoints: ReadonlyArray<{ id: string; partAId: string; partBId: string }>,
+): string | null {
+  const bodyPartIds = new Set(bodyParts.map(part => part.id));
+  for (const joint of bodyJoints) {
+    for (const endpoint of ['partAId', 'partBId'] as const) {
+      const partId = joint[endpoint];
+      if (!bodyPartIds.has(partId)) {
+        return `Joint "${joint.id}" references missing part "${partId}" at ${endpoint}.`;
+      }
+    }
+  }
+  return null;
+}
+
 export function encodeProjectFile(input: PersistInput): string {
+  const danglingJoint = findDanglingJointEndpoint(input.bodyParts, input.bodyJoints);
+  if (danglingJoint) throw new Error(`${danglingJoint} Existing recovery snapshot was not changed.`);
   const { payload, droppedGeometry } = buildPayload(input, false);
   if (droppedGeometry.length) throw new Error(`Could not save geometry for: ${droppedGeometry.join(', ')}.`);
   const raw = JSON.stringify(payload);
@@ -335,21 +362,67 @@ export function decodeProjectFile(raw: string): NonNullable<LoadResult['data']> 
 
 /** Replace the recovery snapshot only after the complete file has been validated. */
 export function restoreProjectFile(raw: string): NonNullable<LoadResult['data']> {
-  const decoded = decodeProjectFile(raw);
+  let decoded: NonNullable<LoadResult['data']>;
+  try {
+    decoded = decodeProjectFile(raw);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(
+      `Could not open project file: ${reason} The active project remains unchanged; the previous recovery snapshot was preserved.`,
+    );
+  }
+
   // Old files can contain solver output with no recorded input revision.
   const data = { ...decoded, savedAt: Date.now(), parts: [] };
-  const snapshot = encodeProjectFile(data);
+  let snapshot: string;
+  try {
+    snapshot = encodeProjectFile(data);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(
+      `Could not prepare project file for recovery (${reason}). The active project remains unchanged; the previous recovery snapshot was preserved.`,
+    );
+  }
   try {
     localStorage.setItem(STORAGE_KEY, snapshot);
-  } catch {
-    throw new Error('Could not store the project in this browser. Free storage and try again.');
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(
+      `Could not store the opened project in this browser (${reason}). The active project remains unchanged; the previous recovery snapshot was preserved. Free storage and try again.`,
+    );
   }
   return data;
+}
+
+function isStorageQuotaError(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  const candidate = error as { name?: unknown; code?: unknown };
+  return candidate.name === 'QuotaExceededError'
+    || candidate.name === 'NS_ERROR_DOM_QUOTA_REACHED'
+    || candidate.code === 22
+    || candidate.code === 1014;
+}
+
+function persistFailure(error: unknown, droppedGeometry: string[] = []): PersistResult {
+  const message = error instanceof Error ? error.message : String(error);
+  return {
+    ok: false,
+    droppedGeometry,
+    error: `Could not persist project: ${message}. The previous recovery snapshot was preserved.`,
+  };
 }
 
 export function persistProject(input: PersistInput): PersistResult {
   if (typeof localStorage === 'undefined') {
     return { ok: false, droppedGeometry: [], error: 'localStorage unavailable in this environment' };
+  }
+  const danglingJoint = findDanglingJointEndpoint(input.bodyParts, input.bodyJoints);
+  if (danglingJoint) {
+    return {
+      ok: false,
+      droppedGeometry: [],
+      error: `${danglingJoint} Existing recovery snapshot was preserved.`,
+    };
   }
 
   // Attempt 1: full payload including custom meshes.
@@ -362,28 +435,28 @@ export function persistProject(input: PersistInput): PersistResult {
       droppedGeometry: attempt.droppedGeometry,
       savedAt: attempt.payload.savedAt,
     };
-  } catch {
-    // Attempt 2 (quota / serialization size): retry without custom meshes and
-    // report the degradation honestly to the caller.
-    attempt = buildPayload(input, true);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(attempt.payload));
-      return {
-        ok: true,
-        degraded: true,
-        droppedGeometry: attempt.droppedGeometry,
-        error: attempt.droppedGeometry.length
-          ? 'Storage limit hit — custom meshes were not saved'
-          : 'Storage limit hit — saved without custom meshes',
-        savedAt: attempt.payload.savedAt,
-      };
-    } catch (e) {
-      return {
-        ok: false,
-        droppedGeometry: attempt.droppedGeometry,
-        error: `Could not persist project: ${e instanceof Error ? e.message : String(e)}`,
-      };
-    }
+  } catch (error) {
+    // Only storage quota exhaustion justifies replacing a rich snapshot with
+    // a geometry-stripped one. A generic I/O failure or interruption must not
+    // turn into a successful but lossy save on a second attempt.
+    if (!isStorageQuotaError(error)) return persistFailure(error, attempt.droppedGeometry);
+  }
+
+  // Attempt 2 is deliberately limited to quota failures and reports any loss.
+  attempt = buildPayload(input, true);
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(attempt.payload));
+    return {
+      ok: true,
+      degraded: true,
+      droppedGeometry: attempt.droppedGeometry,
+      error: attempt.droppedGeometry.length
+        ? 'Storage limit hit — custom meshes were not saved'
+        : 'Storage limit hit — saved without custom meshes',
+      savedAt: attempt.payload.savedAt,
+    };
+  } catch (error) {
+    return persistFailure(error, attempt.droppedGeometry);
   }
 }
 
