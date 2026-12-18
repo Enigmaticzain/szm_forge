@@ -1,5 +1,18 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Bot, User, Sparkles, Command, ArrowRight, Loader, Database, BookOpen } from 'lucide-react';
+import { useProject } from '../store/ProjectContext';
+import { useForgeStore } from '../store/ForgeStoreContext';
+import {
+  answerPartMass,
+  describePartAnswer,
+  formatPartNumber,
+  isPartMassQuestion,
+  parseDensityFollowUp,
+  type PartAnswerResult,
+  type PartDensityAssumption,
+  type PartMeasurement,
+} from '../ai/partAnswer';
+import { buildPartEvidenceInput, inspectorUnit } from './BodyDesign/partEvidence';
 
 interface Message {
   id: string;
@@ -8,6 +21,22 @@ interface Message {
   timestamp: string;
   confidence?: number;
   matchedTerms?: string[];
+  partAnswer?: PartAnswerResult;
+}
+
+export interface AIChatBotProps {
+  /**
+   * Optional live measurement authority — normally the accepted 3.003 CAD
+   * resolver. Without it the answer is the local analytic solid, so a part
+   * fact never needs a model, a network call or a project write.
+   */
+  measurement?: PartMeasurement;
+}
+
+interface DensityFollowUp {
+  occurrenceId: string;
+  partFingerprint: string;
+  partName: string;
 }
 
 const actionChips = [
@@ -64,7 +93,12 @@ import { getApiBaseUrl } from '../services/forgeApi';
 
 // Knowledge Base logic now uses the Python backend GraphRAG API
 
-export const AIChatBot: React.FC = () => {
+export const AIChatBot: React.FC<AIChatBotProps> = ({ measurement }) => {
+  const { bodyParts, customMaterials } = useProject();
+  const { setWorkspace } = useForgeStore();
+
+  const [selectedPartId, setSelectedPartId] = useState(() => bodyParts[0]?.id ?? '');
+  const [densityFollowUp, setDensityFollowUp] = useState<DensityFollowUp | null>(null);
   const [messages, setMessages] = useState<Message[]>([
     {
       id: 'msg-1',
@@ -76,6 +110,9 @@ export const AIChatBot: React.FC = () => {
   const [inputValue, setInputValue] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const requestRef = useRef<{ token: number; controller: AbortController } | null>(null);
+  const requestSequence = useRef(0);
+
   useEffect(() => {
     // Update welcome message
     setMessages([{
@@ -94,6 +131,97 @@ export const AIChatBot: React.FC = () => {
     scrollToBottom();
   }, [messages, isTyping]);
 
+  /** Occurrence revisions for the live project, computed through the 3.003 adapter. */
+  const currentFingerprints = useMemo(() => {
+    const fingerprints: Record<string, string> = {};
+    for (const part of bodyParts) {
+      const input = buildPartEvidenceInput(part, customMaterials);
+      if (input) fingerprints[part.id] = input.fingerprint;
+    }
+    return fingerprints;
+  }, [bodyParts, customMaterials]);
+
+  const fingerprintsRef = useRef(currentFingerprints);
+  fingerprintsRef.current = currentFingerprints;
+
+  /** Any project input change invalidates an in-flight part answer. */
+  const projectIdentity = useMemo(
+    () => JSON.stringify(currentFingerprints),
+    [currentFingerprints],
+  );
+
+  useEffect(() => {
+    requestRef.current?.controller.abort();
+    requestRef.current = null;
+  }, [projectIdentity]);
+
+  useEffect(() => () => {
+    requestRef.current?.controller.abort();
+  }, []);
+
+  useEffect(() => {
+    if (!bodyParts.some(part => part.id === selectedPartId)) {
+      setSelectedPartId(bodyParts[0]?.id ?? '');
+    }
+  }, [bodyParts, selectedPartId]);
+
+  const pushPartAnswer = (result: PartAnswerResult) => {
+    const answer: Message = {
+      id: `part-answer-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      type: 'ai',
+      text: describePartAnswer(result),
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      matchedTerms: ['local-calculation', 'part-mass'],
+      partAnswer: result,
+    };
+    setMessages(previous => [...previous, answer]);
+  };
+
+  /**
+   * Resolve one occurrence locally. A new question aborts the previous request,
+   * and a reply whose identity is no longer current is dropped before it can
+   * replace the newer answer.
+   */
+  const askPartMass = async (occurrenceId: string, density?: PartDensityAssumption) => {
+    requestRef.current?.controller.abort();
+    const controller = new AbortController();
+    const token = requestSequence.current + 1;
+    requestSequence.current = token;
+    requestRef.current = { token, controller };
+
+    const part = bodyParts.find(candidate => candidate.id === occurrenceId);
+    const result = await answerPartMass(part, {
+      materials: customMaterials,
+      density,
+      signal: controller.signal,
+      measure: measurement,
+    });
+
+    if (controller.signal.aborted || token !== requestSequence.current) return;
+    if (result.status === 'unavailable' && result.issue === 'cancelled') return;
+    if (result.status === 'resolved' && fingerprintsRef.current[result.occurrenceId] !== result.partFingerprint) return;
+
+    requestRef.current = null;
+    if (result.status === 'needs-density') {
+      setDensityFollowUp({
+        occurrenceId: result.occurrenceId,
+        partFingerprint: result.partFingerprint,
+        partName: result.partName,
+      });
+    } else {
+      setDensityFollowUp(null);
+    }
+    pushPartAnswer(result);
+  };
+
+  const recalculate = (result: PartAnswerResult) => {
+    if (result.status === 'unavailable') return;
+    const assumption: PartDensityAssumption | undefined = result.density?.assumed
+      ? { densityKgM3: result.density.value, source: result.density.source }
+      : undefined;
+    void askPartMass(result.occurrenceId, assumption);
+  };
+
   const handleSend = (text: string) => {
     if (!text.trim()) return;
 
@@ -106,9 +234,51 @@ export const AIChatBot: React.FC = () => {
 
     setMessages(prev => [...prev, newUserMsg]);
     setInputValue('');
+
+    if (densityFollowUp) {
+      const waitingPart = bodyParts.find(part => part.id === densityFollowUp.occurrenceId);
+      const currentFingerprint = waitingPart
+        ? buildPartEvidenceInput(waitingPart, customMaterials)?.fingerprint ?? null
+        : null;
+      const unchanged = currentFingerprint !== null && currentFingerprint === densityFollowUp.partFingerprint;
+      const density = parseDensityFollowUp(text);
+
+      if (density !== null && unchanged) {
+        setDensityFollowUp(null);
+        void askPartMass(densityFollowUp.occurrenceId, {
+          densityKgM3: density,
+          source: `User-provided follow-up: ${formatPartNumber(density)} kg/m³ (not saved)`,
+        });
+        return;
+      }
+
+      setDensityFollowUp(null);
+      if (density !== null) {
+        // The value arrived after the occurrence changed; it is never applied to another part.
+        pushPartAnswer({
+          status: 'unavailable',
+          issue: 'cancelled',
+          method: { id: 'analytic-solid', label: 'Local density follow-up' },
+          message: 'The selected part changed while its density was being clarified. Ask about its mass again to use the current project inputs. No material was assumed.',
+          occurrenceId: densityFollowUp.occurrenceId,
+          partName: densityFollowUp.partName,
+          evidenceRevision: `part-${densityFollowUp.partFingerprint}`,
+        });
+        return;
+      }
+      // Not a density value: fall through to the normal question routes.
+    }
+
+    // The requested project fact is resolved locally before any canned answer
+    // or GraphRAG request can run.
+    if (isPartMassQuestion(text)) {
+      void askPartMass(selectedPartId);
+      return;
+    }
+
     setIsTyping(true);
 
-    // Process AI response via Python backend GraphRAG
+    // Non-part questions continue to use the existing local guidance and remote path.
     const fetchResponse = async () => {
       let responseText = createLocalResponse(text);
       let confidence = 0.74;
@@ -125,7 +295,7 @@ export const AIChatBot: React.FC = () => {
           const data = await res.json();
           responseText = data.answer || responseText;
           confidence = data.confidence || 0.85;
-          matchedTerms = data.matchedTerms || matchedTerms;
+          matchedTerms = data.matchedTerms || ['graphrag'];
         } else {
           responseText = createLocalResponse(text);
           confidence = 0.74;
@@ -147,7 +317,7 @@ export const AIChatBot: React.FC = () => {
       setMessages(prev => [...prev, newAiMsg]);
       setIsTyping(false);
     };
-    
+
     fetchResponse();
   };
 
@@ -155,6 +325,81 @@ export const AIChatBot: React.FC = () => {
     if (e.key === 'Enter') {
       handleSend(inputValue);
     }
+  };
+
+  const nameCounts = bodyParts.reduce<Record<string, number>>((counts, part) => {
+    counts[part.name] = (counts[part.name] ?? 0) + 1;
+    return counts;
+  }, {});
+  const selectedPart = bodyParts.find(part => part.id === selectedPartId);
+  const selectedUnit = selectedPart ? inspectorUnit(selectedPart) : null;
+
+  const renderEvidenceCard = (result: PartAnswerResult) => {
+    if (result.status === 'resolved') {
+      const currentFingerprint = currentFingerprints[result.occurrenceId];
+      const isHistorical = currentFingerprint === undefined || currentFingerprint !== result.partFingerprint;
+      return (
+        <div className="mt-2 w-full rounded border border-forge-accent/30 bg-forge-surface/40 p-2 text-[9px] font-mono" data-testid="part-answer-evidence">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-forge-green">LOCAL CALCULATION</span>
+            <span className={isHistorical ? 'text-forge-yellow' : 'text-forge-text-muted'}>{isHistorical ? 'HISTORICAL' : 'CURRENT'}</span>
+          </div>
+          <div className="mt-1 text-forge-text">
+            {formatPartNumber(result.massG)} {result.mass.unit} = {formatPartNumber(result.volumeMm3)} {result.units.volume} × {formatPartNumber(result.density.value)} {result.density.unit}
+          </div>
+          <div className="text-forge-text-muted">
+            Dimensions: {formatPartNumber(result.geometry.dimensionsMm.x)} × {formatPartNumber(result.geometry.dimensionsMm.y)} × {formatPartNumber(result.geometry.dimensionsMm.z)} {result.units.dimensions} (authored {result.units.authored})
+          </div>
+          <div className="text-forge-text-muted">Occurrence: {result.occurrenceId}</div>
+          <div className="text-forge-text-muted">Method: {result.method.label}</div>
+          <div className="text-forge-text-muted">
+            Density source: {result.density.source}
+            <span className={result.density.sourceKind === 'explicit-assumption' ? 'ml-1 text-forge-yellow' : 'ml-1 text-forge-accent'}>
+              {result.density.sourceKind === 'explicit-assumption' ? 'EXPLICIT ASSUMPTION — not stored' : 'STORED MATERIAL'}
+            </span>
+          </div>
+          <div className="text-forge-text-muted" title={result.inputFingerprint}>
+            Evidence revision: {result.evidenceRevision} · part revision: {result.revision}
+          </div>
+          {result.notes.map(note => <div key={note} className="text-forge-text-dim">{note}</div>)}
+          {isHistorical && (
+            <div className="mt-1 text-forge-yellow">
+              Project inputs changed or this occurrence was removed; this answer is historical.
+            </div>
+          )}
+          <div className="mt-2 flex gap-2">
+            {isHistorical && (
+              <button type="button" onClick={() => recalculate(result)} className="text-forge-accent underline">
+                Recalculate with current inputs
+              </button>
+            )}
+            <button type="button" onClick={() => setWorkspace('geometry')} className="text-forge-accent underline">
+              Inspect in Geometry Studio
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    return (
+      <div className="mt-2 w-full rounded border border-forge-accent/30 bg-forge-surface/40 p-2 text-[9px] font-mono" data-testid="part-answer-evidence">
+        <div className={result.status === 'needs-density' ? 'text-forge-yellow' : 'text-forge-red'}>
+          {result.status === 'needs-density' ? 'LOCAL LOOKUP · DENSITY NEEDED' : 'LOCAL RESULT · UNAVAILABLE'}
+        </div>
+        <div className="mt-1 text-forge-text-muted">Method: {result.method.label}</div>
+        {'occurrenceId' in result && result.occurrenceId && <div className="text-forge-text-muted">Occurrence: {result.occurrenceId}</div>}
+        {'evidenceRevision' in result && result.evidenceRevision && (
+          <div className="text-forge-text-muted" title={result.evidenceRevision}>
+            Evidence revision: {result.evidenceRevision}
+          </div>
+        )}
+        {'occurrenceId' in result && result.occurrenceId && (
+          <button type="button" onClick={() => setWorkspace('geometry')} className="mt-2 text-forge-accent underline">
+            Inspect in Geometry Studio
+          </button>
+        )}
+      </div>
+    );
   };
 
   return (
@@ -222,18 +467,19 @@ export const AIChatBot: React.FC = () => {
             >
               {msg.text}
             </div>
+            {msg.partAnswer && renderEvidenceCard(msg.partAnswer)}
             {/* Confidence bar and matched terms for AI messages */}
             {msg.type === 'ai' && msg.confidence !== undefined && msg.confidence > 0 && (
               <div className="mt-1.5 flex items-center gap-2">
                 <div className="flex items-center gap-1">
                   <span className="text-[7px] text-forge-text-muted">Confidence:</span>
                   <div className="w-16 h-1 bg-forge-surface rounded-full overflow-hidden">
-                    <div 
-                      className="h-full rounded-full transition-all" 
-                      style={{ 
+                    <div
+                      className="h-full rounded-full transition-all"
+                      style={{
                         width: `${msg.confidence * 100}%`,
                         backgroundColor: msg.confidence > 0.7 ? '#00ff88' : msg.confidence > 0.4 ? '#ffaa00' : '#ff3344'
-                      }} 
+                      }}
                     />
                   </div>
                   <span className="text-[7px] font-mono text-forge-text-muted">{(msg.confidence * 100).toFixed(0)}%</span>
@@ -268,6 +514,38 @@ export const AIChatBot: React.FC = () => {
 
       {/* Input Area */}
       <div className="p-4 border-t border-forge-border/40 bg-forge-dark/50 backdrop-blur-sm z-10">
+        {/* Explicit occurrence picker: live selection in the mesh editor is local to that view. */}
+        <div className="mb-3 flex items-center gap-2 text-[9px] font-mono text-forge-text-muted">
+          <label className="flex min-w-0 flex-1 items-center gap-2" htmlFor="part-mass-picker">
+            PART FOR LOCAL MASS QUESTIONS
+            <select
+              id="part-mass-picker"
+              aria-label="Part for local mass questions"
+              value={selectedPartId}
+              onChange={(event) => setSelectedPartId(event.target.value)}
+              className="min-w-0 flex-1 rounded border border-forge-border bg-forge-surface px-2 py-1 text-[10px] text-forge-text"
+            >
+              {bodyParts.length === 0 && <option value="">No project parts</option>}
+              {bodyParts.map(part => (
+                <option key={part.id} value={part.id}>
+                  {nameCounts[part.name] > 1 ? `${part.name} — ${part.id}` : part.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <span
+            className={selectedUnit && !selectedUnit.known ? 'text-forge-yellow' : 'text-forge-text-dim'}
+            title="Authored length unit recorded on this occurrence"
+            data-testid="part-unit"
+          >
+            {selectedPart ? (selectedUnit?.known ? `UNIT: ${selectedUnit.unit}` : 'UNIT NOT RECORDED') : 'NO PART'}
+          </span>
+        </div>
+        {densityFollowUp && (
+          <div className="mb-2 text-[9px] text-forge-yellow">
+            Density clarification is for occurrence {densityFollowUp.occurrenceId}; reply with a value in kg/m³ only.
+          </div>
+        )}
         {/* Quick Actions */}
         <div className="flex flex-wrap gap-2 mb-3">
           {actionChips.map((chip, i) => (
