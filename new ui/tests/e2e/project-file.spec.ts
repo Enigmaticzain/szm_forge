@@ -137,11 +137,27 @@ test('creates a part, shares it with assembly, and reopens its project in a fres
     await expect(reopened.getByRole('button', { name: 'Box 1', exact: true })).toBeVisible();
     await reopened.getByRole('button', { name: 'FULL BODY & MATERIALS' }).click();
     await expect(reopened.getByText('Al 7075-T6', { exact: true })).toHaveCount(2);
+    const catalog = process.env.SZM_STARTER_STRICT === '1'
+      ? reopened.waitForResponse(res => new URL(res.url()).pathname === '/api/cad/documents')
+      : undefined;
     await reopened.getByRole('button', { name: 'ASSEMBLY', exact: true }).click();
+    if (catalog) {
+      const response = await catalog;
+      expect(response.status()).toBe(200);
+      expect(Array.isArray((await response.json()).documents)).toBe(true);
+      await expect(reopened.getByRole('button', { name: 'Refresh CAD bores' })).toBeEnabled();
+      await expect(reopened.getByText('CAD service unavailable. Saved poses remain visible.')).toHaveCount(0);
+      if (process.env.SZM_PLAYWRIGHT_REQUIRE_NATIVE_IDENTITY === '1') {
+        const foreign = await reopened.request.get('/api/cad/documents', {
+          headers: { Origin: 'https://example.org', 'Sec-Fetch-Site': 'cross-site' },
+        });
+        expect(foreign.status()).toBe(403);
+      }
+    }
     await expect(reopened.getByText('Box 1', { exact: true })).toBeVisible();
 
     await openFile(reopened, 'invalid.szm-project.json', Buffer.from('null'));
-    await expect(reopened.getByRole('alert')).toContainText('corrupted');
+    await expect(reopened.getByRole('dialog').getByRole('alert')).toContainText('corrupted');
     await reopened.keyboard.press('Escape');
     await expect(reopened.getByRole('dialog')).toHaveCount(0);
     await expect(reopened.getByRole('button', { name: 'IMPORT / ADD' })).toBeFocused();

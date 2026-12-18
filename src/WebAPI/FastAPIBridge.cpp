@@ -1640,9 +1640,8 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
             });
 
             // ── 2D Sketch solve + extrude ───────────────────────────
-            // Only the read-only workshop calculations are exposed on the desktop.
             // The optional kernel runs on loopback. Never forward caller-selected
-            // URLs, credentials, document operations or arbitrary paths.
+            // URLs, credentials, document writes or arbitrary paths.
             auto forwardCad = [](const httplib::Request& req, httplib::Response& res) {
                 if (req.body.size() > 8 * 1024 * 1024) {
                     res.status = 413;
@@ -1671,6 +1670,22 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
                 res.status = result->status;
                 res.set_content(result->body, "application/json");
             };
+            // Assembly reads saved bore sources. This private list is only for
+            // the same-origin local Workshop, even if SZM_API_HOST is changed.
+            g_Server->Get("/api/cad/documents", [basePort, forwardCad](const httplib::Request& req, httplib::Response& res) {
+                const auto host = req.get_header_value("Host");
+                const std::string port = ":" + std::to_string(basePort);
+                const auto origin = req.get_header_value("Origin");
+                if (req.remote_addr != "127.0.0.1" ||
+                    (host != "127.0.0.1" + port && host != "localhost" + port) ||
+                    req.get_header_value("Sec-Fetch-Site") != "same-origin" ||
+                    (!origin.empty() && origin != "http://" + host)) {
+                    res.status = 403;
+                    res.set_content(R"({"error":"Local Workshop required"})", "application/json");
+                    return;
+                }
+                forwardCad(req, res);
+            });
             g_Server->Get("/api/cad/health", forwardCad);
             g_Server->Get("/api/cad/capabilities", forwardCad);
             g_Server->Get("/api/cad/standard-parts", forwardCad);
