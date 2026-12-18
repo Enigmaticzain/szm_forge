@@ -1,20 +1,12 @@
 --- a/tests/test_cad_service_contract.py
 +++ b/tests/test_cad_service_contract.py
-@@ -112,7 +112,7 @@
-         self.assertEqual(created.status_code, 201, created.text)
-         doc = created.json()
+@@ -114,3 +114,3 @@
          self.assertEqual(doc["revision"], 1)
 -        self.assertEqual(doc["schema_version"], 1)
 +        self.assertEqual(doc["schema_version"], 3)
  
-         # New store instance models a service restart; the saved editable spec
-         # and material parameters must reconstruct from disk.
-@@ -155,7 +155,7 @@
-         }), encoding="utf-8")
-         migrated = self.client.get(f"/cad/documents/{old_id}")
+@@ -157,3 +157,3 @@
          self.assertEqual(migrated.status_code, 200, migrated.text)
 -        self.assertEqual(migrated.json()["schema_version"], 1)
 +        self.assertEqual(migrated.json()["schema_version"], 3)
          self.assertEqual(migrated.json()["derived_mesh"]["state"], "invalidated_by_schema_migration")
-         self.assertEqual(self.client.get("/cad/documents/not-a-uuid").status_code, 404)
- 
