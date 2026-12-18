@@ -99,3 +99,12 @@ unknown adapter rejected: no registered adapter for 'nope'; known: ['gazebo_sdf'
 ## Resource costs
 
 pytest runs ≤ 0.1 s per suite; overlay worktree checkout ~30 s (repository size, not the job). Provider fetch: 1,342 B + 26,020 B into `/tmp` only. No training, paid APIs or large downloads.
+
+## Addendum · 2026-12-18 — re-verified on the Set 9 combined handoff (issue #91 resolution)
+
+The blocker in [issue #91](https://github.com/Enigmaticzain/szm_forge/issues/91) (Set 9 combined handoff unavailable) was resolved after this job's return: the handoff is published as combined SHA `25379344472159be142972e98e4043b49e1a0f4d` on branch `set-9-combined-handoff` (drawing `5b1f7992c` independently reviewed and merged into the integrated product `6c89ea7b9`; evidence `docs/reports/9.001/combined_handoff.md` on that branch). Per the brief's “start from the owner's single Set 9 handoff”, this 10.018 return was then replayed against that combined tree:
+
+- `git merge origin/arena/eb1e5627-szm-forge` onto `253793444` (merge-base `1210168c9`): **clean merge, zero conflicts** — the scope is purely additive (`ai_service/assets/sdf.py`, `tests/test_sdf_scene.py`, `tests/fixtures/sdf_scene/**`, `docs/reports/10.018/**`).
+- `python3 -B -m pytest -q tests/test_sdf_scene.py` on the merged tree: **19 passed, 4 skipped** (provider payload not present in that environment; the provider leg remains as recorded above).
+
+No change to the adapter, tests or fixtures was needed. The registration proposal in `registration.patch` is unchanged and remains for 11.002.
