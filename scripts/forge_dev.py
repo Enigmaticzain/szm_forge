@@ -9,9 +9,10 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-PROFILES = ("ui", "ui-build", "e2e", "python", "native", "integration", "physics")
+PROFILES = ("ui", "ui-build", "e2e", "python", "native", "integration", "physics", "bench")
 
 
 def commands(profile: str, jobs: int, root: Path = ROOT) -> list[list[str]]:
@@ -33,6 +34,10 @@ def commands(profile: str, jobs: int, root: Path = ROOT) -> list[list[str]]:
         ],
         "integration": [["bash", "scripts/run_ci_checks.sh"]],
         "physics": [[sys.executable, "scripts/verify_plan04_physics.py", "--jobs", str(jobs)]],
+        # Repeatable offline desktop profile from Set 7.002; the script enforces
+        # network isolation and records the machine-readable bench.json receipt.
+        "bench": [["bash", str(root / "scripts" / "smoke_desktop_linux.sh"),
+                   str(root / "build-final" / "SZM_Forge")]],
     }
     return options[profile]
 
@@ -40,6 +45,38 @@ def commands(profile: str, jobs: int, root: Path = ROOT) -> list[list[str]]:
 def doctor(root: Path = ROOT) -> int:
     print(f"Repository: {root}")
     print(f"Python: {sys.version.split()[0]} ({sys.executable})")
+    # Read-only host summary useful for interpreting resource benchmark receipts.
+    os_pretty = "unknown"
+    try:
+        with open("/etc/os-release", encoding="utf-8") as stream:
+            for line in stream:
+                if line.startswith("PRETTY_NAME="):
+                    os_pretty = line.split("=", 1)[1].strip().strip('"')
+                    break
+    except OSError:
+        pass
+    cpu_model = "unknown"
+    try:
+        with open("/proc/cpuinfo", encoding="utf-8", errors="replace") as stream:
+            for line in stream:
+                if line.startswith("model name"):
+                    cpu_model = line.split(":", 1)[1].strip()
+                    break
+    except OSError:
+        pass
+    ram_kib = None
+    try:
+        with open("/proc/meminfo", encoding="ascii") as stream:
+            for line in stream:
+                if line.startswith("MemTotal:"):
+                    ram_kib = int(line.split()[1])
+                    break
+    except (OSError, ValueError, IndexError):
+        pass
+    print("Machine (read-only; not a capability guarantee):")
+    print(f"  os: {os_pretty}")
+    print(f"  cpu: {cpu_model} ({os.cpu_count()} logical cores)")
+    print(f"  ram: {ram_kib} KiB" if ram_kib else "  ram: unknown")
     print("Tools (availability only, not a version or capability guarantee):")
     for name in ("git", "cmake", "ctest", "g++", "node", "npm", "code-review-graph", "ccx", "ngspice"):
         print(f"  {name}: {'available' if shutil.which(name) else 'not found'}")
@@ -67,6 +104,10 @@ def check(profile: str, jobs: int, run: bool, root: Path = ROOT) -> int:
         print("PYTHONPATH=" + shlex.quote(env["PYTHONPATH"]))
     if profile in ("native", "integration", "physics"):
         print(f"Build jobs: {jobs}; native configuration can fetch CMake dependencies.")
+    if profile == "bench":
+        env.setdefault("SZM_SMOKE_BENCH_OUT", str(Path(tempfile.gettempdir()) / "szm-forge-bench"))
+        print("Benchmark requires build-final/SZM_Forge, xvfb-run, network namespace support and Playwright browsers.")
+        print("Receipt: " + str(Path(env["SZM_SMOKE_BENCH_OUT"]) / "bench.json"))
     print(f"Working directory: {root}")
     for argv in commands(profile, jobs, root):
         print("$ " + shlex.join(argv), flush=True)

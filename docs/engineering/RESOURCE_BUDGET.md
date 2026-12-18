@@ -25,6 +25,18 @@ For each profile, measure cold/warm startup, idle resident memory, project-open 
 
 Establish a baseline before freezing numeric absolute limits. Keep measurements in CI artifacts or a benchmark report; do not infer resource cost from dependency size alone.
 
+## Benchmark command and receipt
+
+The repeatable Set 7.002 desktop benchmark is exposed through the existing developer CLI:
+
+```sh
+python3 -B scripts/forge_dev.py check bench --run
+```
+
+Preview first by omitting `--run`. The command runs `scripts/smoke_desktop_linux.sh build-final/SZM_Forge`; it requires the built executable, `xvfb-run`, network namespace isolation and Playwright browser dependencies. It writes `bench.json` under `${SZM_SMOKE_BENCH_OUT:-${TMPDIR:-/tmp}/szm-forge-bench}`. Pass `SZM_SMOKE_BENCH_OUT=/path/to/output` to retain a specific receipt. The script, not the preview command, is authoritative for isolation, workload execution and thresholds; a failed prerequisite or skipped workload is not a passing benchmark. Keep application high-water RSS, process-tree peak and browser footprint separate in interpretation: the browser and WebKit child processes dominate the process-tree total.
+
+The benchmark implementation is based on the reviewed Set 7.002 PR #82 source at `151e0e0905e7e99309cb17b0a0e778fe36b1d2bf`. It emits a machine-readable `bench.json`, verifies network isolation and fixture restoration, separates application RSS from process-tree and browser memory, and includes a standalone budget gate. On the final combined package, retain the exact package SHA, result JSON, isolation proof, restoration and failing-control output in the job report. The local execution environment must support network namespaces, a display, the built desktop binary and UI dependencies; if any prerequisite is unavailable, the run is blocked and must not be represented as a successful measurement.
+
 ## Initial guardrails (proposed, require benchmark confirmation)
 
 - Reserve at least 30% of physical RAM for OS/other processes by default; refuse or warn before a job if its estimated peak would consume that reserve.
