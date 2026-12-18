@@ -165,7 +165,7 @@ def footer(job):
 
 def focus(n):
     if n == 10:
-        return """Use [the 24-return map](../../../docs/engineering/reviews/SET_10.md) and refresh PR #111 first. Check for later fixes. The Set 9 carry-over in #110 is only a starting point. Integrate missing deltas once. Keep shared CAD routes, schema migration, drawings, patterns and both frontends intact.
+        return """Start with [the integration checkpoint](../../../docs/reports/10B.001/progress.md). Use [the 24-return map](../../../docs/engineering/reviews/SET_10.md) and refresh PR #111 first. Check for later fixes. The Set 9 carry-over in #110 is only a starting point. Integrate missing deltas once. Keep shared CAD routes, schema migration, drawings, patterns and both frontends intact.
 
 Replay from an empty profile and again after saving and reopening. Measure 100 mm as 0.1 m in USD and 10 mm steel as 7.8 g. Export both M8 hands, inspect the actual section, edit and remove a mate, move the assembly and compare local and world bounds. Reproduce malformed storage recovery. Verify the edited BOM at 10.5 g, missing density as unknown, and the 240 to 360 RPM edit. Require exact STEP readback with the real service and an honest mesh fallback. Re-run each provider and rights test from 10.015–10.022. Label offline fixtures and live access separately. Record offline budgets using 10.024. Replace the preliminary 10.002 report with measured combined evidence in the review PR."""
     if n == 11:
@@ -199,14 +199,26 @@ sha256sum "$ARCHIVE"
 bash scripts/smoke_downloaded_release.sh "$ARCHIVE" "$TESTED_SHA"
 ```
 
-Use the paired checksum file beside the archive. Inspect the bundled UI digest and source SHA with `scripts/verify_workshop_identity.py --help` and the 10.023 procedure. Launch the installed executable offline outside the source tree. Compare About/build ID with the manifest, open the example, edit, save, exit, reopen and export. Check the prior install still runs after rollback and a damaged download is refused. Attach the artifact URL, digest and replay evidence. Check that the agent is testing the newly installed path, without an old server, cache or dev preview.
+Use the paired checksum file beside the archive. Set `DECLARED_UI_DIGEST` from the trusted build notice or `python3 -B scripts/verify_workshop_identity.py --print-declared-digest build-final/ui` on the clean build host. Never derive the expected value from the downloaded package. Use an empty scratch directory for extraction. Retain the JSON report.
+
+```sh
+python3 -B scripts/verify_workshop_identity.py --candidate-sha "$TESTED_SHA" --build-id "$TESTED_SHA" --declared-ui-digest "$DECLARED_UI_DIGEST" --package "$ARCHIVE" --extract-dir "$(mktemp -d)" --json
+```
+Launch the installed executable offline outside the source tree. Compare About/build ID with the manifest, open the example, edit, save, exit, reopen and export. Check the prior install still runs after rollback and a damaged download is refused. Attach the artifact URL, digest and replay evidence. Check that the agent is testing the newly installed path, without an old server, cache or dev preview.
 """
+
+
+def acceptance(job):
+    checks = job.text.partition("## Independent acceptance checks\n")[2].partition("\n## ")[0].strip()
+    check(checks, f"Missing independent acceptance checks for {job.key}")
+    return f"### {job.key} · {job.title}\n\n{checks}"
 
 
 def card(n, jobs):
     key = f"{n}B.001"
     rows = [j for j in jobs.values() if j.group == n]
     matrix = "\n".join(f"| [{j.key}](../{n}/{j.key}.md) | {j.title} | {j.owner} |" for j in rows)
+    replays = "\n\n".join(acceptance(j) for j in rows)
     base = ("Use the recorded common Set 9 base from the return map. Confirm ancestry."
             if n == FIRST else f"Use the product in `{report_path(n-1)}` as the shared input.")
     finish = (f"Verify that `--next` issues **Set {n+1}** with this exact product in every prompt. "
@@ -248,6 +260,12 @@ python3 -B scripts/plan.py --check
 ## Verify the integrated result
 
 {focus(n)}
+
+## Independent replays for this set
+
+{replays}
+
+## Combined checks
 
 Run the commands and negative controls in **every** linked brief. Keep raw evidence outside the source tree and retain durable sanitized links. In the integrated worktree run the following baseline plus affected native, Python, CAD, UI, solver and end-to-end workflows. Use pinned environments per AGENTS.md and at most two local build jobs.
 

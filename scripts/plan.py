@@ -563,7 +563,7 @@ Run [10B](sets/10B/10B.001.md) → [11](sets/11) → [11B](sets/11B/11B.001.md) 
 
 **Start here** · [Set 10 returns and blockers](../docs/engineering/reviews/SET_10.md) · [All sets](#sets) · [Final checks and builds](#final-checks-and-builds)
 
-**Next review** · {review}
+**Oldest outstanding owner review** · {review}
 
 [Engineering review through Set 7 and Set 8 checks](../docs/engineering/reviews/SET_7.md) · [Repair owners](../docs/engineering/DEFECTS.md#f23--mixed-unit-example-loses-its-coordinate-frame) · [Asset contract](#asset-contract) · [Study contract](#study-contract)
 
@@ -714,14 +714,14 @@ The release owner records each independent review from an isolated branch of cur
 python3 -B scripts/plan.py --accept N.XXX --sha REVIEWED_SHA --author BUILDER --reviewer REVIEWER --evidence HTTPS_REVIEW_URL
 ```
 
-**The last acceptance in Sets 2–66 records the combined tests and updates the default product for subsequent work.** Either job in Set 2 may finish first. If the final reviewed commit already includes every accepted change and the approved base, use the same command with its combined test report. For separate branches, use this form for the last job after testing the merge.
+**The last acceptance in Sets 2–66 records the combined tests and updates the approved product in the review ledger.** Either job in Set 2 may finish first. If the final reviewed commit already includes every accepted change and the approved base, use the same command with its combined test report. For separate branches, use this form for the last job after testing the merge.
 
 ```sh
 python3 -B scripts/plan.py --accept N.XXX --sha REVIEWED_SHA --author BUILDER --reviewer REVIEWER --evidence HTTPS_REVIEW_URL --combined-sha TESTED_MERGE_SHA --combined-evidence HTTPS_COMBINED_TEST_URL
 python3 -B scripts/plan.py --check
 ```
 
-The dispatcher verifies ancestry against every reviewed commit and the previous product. For squashed changes, review the actual receiving commits. The reviewer must verify the evidence and combined behavior. A missing input or a rejected review leaves the last job open. Publish the [record](record.json) and this index together through the normal review process. The default review advances without a second close command. All prompts remain available throughout. No application merge, agent launch or release happens automatically.
+The dispatcher verifies ancestry against every reviewed commit and the previous product. For squashed changes, review the actual receiving commits. The reviewer must verify the evidence and combined behavior. A missing input or a rejected review leaves the last job open. Publish the [record](record.json) and this index together through the normal review process. The default review advances without a second close command. From Set 11, the B handoff chooses the working SHA for unsigned jobs. All prompts remain available throughout. No application merge, agent launch or release happens automatically.
 
 The diagnostic Set 1 retained its product revision. Set 67 still requires the release owner's separate `--close 67 --sha FINAL_PRODUCT_SHA --evidence HTTPS_DECISION_URL` after final review. Only the release owner can authorize publication.
 

@@ -49,6 +49,8 @@ class CycleTests(unittest.TestCase):
             self.assertEqual(re.findall(r"^\| \[([0-9.]+)\]", text, re.M), plan.set_keys(n, self.jobs))
             for link in re.findall(r"\]\(([^)#]+)", text):
                 self.assertTrue((path.parent / link).exists(), (key, link))
+            for task in plan.set_keys(n, self.jobs):
+                self.assertIn(cycle.acceptance(self.jobs[task]), text)
             if n in cycle.PACKAGED:
                 self.assertIn(cycle.LAPTOP, text)
                 self.assertIn("smoke_downloaded_release.sh", text)
