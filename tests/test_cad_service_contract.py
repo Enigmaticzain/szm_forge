@@ -111,6 +111,16 @@ class CadServiceContractTests(unittest.TestCase):
         self.assertAlmostEqual(data['total']['mass_kg'], 1000 * expected_each, delta=1e-10)
         self.assertNotEqual(data['total']['mass_kg'], round(expected_each, 4) * 1000)
 
+    def test_rejects_out_of_contract_occurrence_material_before_write(self):
+        for key, value in (("material_id", "a" * 121), ("material_grade", "b" * 121),
+                           ("density_kg_m3", 25001)):
+            with self.subTest(field=key):
+                spec = {"kind": "assembly", "items": [{"spec": {"kind": "box"}, key: value}]}
+                report = self.client.post("/cad/assembly-report", json={"spec": spec})
+                self.assertEqual(report.status_code, 422, report.text)
+                saved = self.client.post("/cad/documents", json={"name": "Invalid", "spec": spec})
+                self.assertEqual(saved.status_code, 422, saved.text)
+
     def test_bom_invalid_density_and_expansion_limit(self):
         box = {'kind': 'box', 'length': 10, 'width': 10, 'height': 10}
         spec = {'kind': 'assembly', 'items': [{'spec': box}]}

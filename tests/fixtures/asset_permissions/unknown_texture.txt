@@ -1,0 +1,2 @@
+UNKNOWN-TEXTURE-v1
+# synthetic texture with unknown rights

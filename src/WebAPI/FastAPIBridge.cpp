@@ -1640,6 +1640,46 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
             });
 
             // ── 2D Sketch solve + extrude ───────────────────────────
+            // Only the read-only workshop calculations are exposed on the desktop.
+            // The optional kernel runs on loopback. Never forward caller-selected
+            // URLs, credentials, document operations or arbitrary paths.
+            auto forwardCad = [](const httplib::Request& req, httplib::Response& res) {
+                if (req.body.size() > 8 * 1024 * 1024) {
+                    res.status = 413;
+                    res.set_content(R"({"error":"CAD payload too large"})", "application/json");
+                    return;
+                }
+                httplib::Client kernel("127.0.0.1", 8010);
+                kernel.set_connection_timeout(1);
+                kernel.set_read_timeout(30);
+                kernel.set_write_timeout(5);
+                const std::string path = req.path.substr(4); // remove /api
+                auto result = req.method == "GET" ? kernel.Get(path.c_str())
+                    : kernel.Post(path.c_str(), req.body, "application/json");
+                res.set_header("Cache-Control", "no-store");
+                if (!result) {
+                    res.status = 503;
+                    res.set_content(R"({"status":"unavailable","detail":"Local CAD kernel offline"})", "application/json");
+                    return;
+                }
+                const auto payload = nlohmann::json::parse(result->body, nullptr, false);
+                if (payload.is_discarded()) {
+                    res.status = 502;
+                    res.set_content(R"({"error":"Invalid CAD response"})", "application/json");
+                    return;
+                }
+                res.status = result->status;
+                res.set_content(result->body, "application/json");
+            };
+            g_Server->Get("/api/cad/health", forwardCad);
+            g_Server->Get("/api/cad/capabilities", forwardCad);
+            g_Server->Get("/api/cad/standard-parts", forwardCad);
+            g_Server->Post("/api/cad/standard-part", forwardCad);
+            g_Server->Post("/api/cad/mass-properties", forwardCad);
+            g_Server->Post("/api/cad/assembly-report", forwardCad);
+            g_Server->Post("/api/cad/assembly-bounds", forwardCad);
+            g_Server->Post("/api/cad/assembly-clash", forwardCad);
+
             g_Server->Post("/api/sketch/solve", [&postJson](const httplib::Request& req, httplib::Response& res) {
                 postJson(req, res, [](const nlohmann::json& body) {
                     auto sketch = SZM::Geometry::Sketch2D::FromJSON(body);

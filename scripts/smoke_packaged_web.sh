@@ -327,6 +327,11 @@ python3 "$PROJECT_ROOT/scripts/check_sketch_profiles.py" --plate "$work_dir/plat
 # sketch traffic and same-origin asset/runtime failures.
 SZM_PACKAGED_WEB_URL="http://127.0.0.1:${web_port}" \
 node "$PROJECT_ROOT/new ui/scripts/smoke_packaged_web.mjs"
+SZM_DASHBOARD_URL="http://127.0.0.1:${web_port}" \
+SZM_PLAYWRIGHT_BASE_URL="http://127.0.0.1:${web_port}" \
+SZM_CAD_SERVICE_URL="http://127.0.0.1:${cad_port}" \
+npm --prefix "$PROJECT_ROOT/new ui" run test:e2e -- world-bounds.spec.ts \
+    --reporter=line --retries=0 --output="$work_dir/world-bounds"
 
 # The CAD/AI/Node processes are supervised by run-web.sh and must all exit cleanly.
 stop_pid "$run_pid"

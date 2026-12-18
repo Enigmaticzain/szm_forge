@@ -197,8 +197,9 @@ export const ProjectHierarchy: React.FC<Props> = ({ selectedNode, setSelectedNod
       : null;
 
   // Assembly occurrences reuse the project-tree selection id: each leaf's `id`
-  // equals its occurrenceId, so selecting here drives the inspector and matches
-  // the viewport (acceptance check #1) — one shared selection truth.
+  // equals its occurrenceId, so selecting here resolves to the inspected
+  // occurrence and back (10.007 — both directions). Warning dots flag the
+  // offline AABB overlap ESTIMATE only; live values live in the inspector.
   const clashing = useMemo(() => {
     const set = new Set<string>();
     for (const p of computeClashPairs(occurrences)) {
@@ -215,16 +216,16 @@ export const ProjectHierarchy: React.FC<Props> = ({ selectedNode, setSelectedNod
     const children: TreeNode[] = occurrences.map(o => ({
       id: o.occurrenceId,
       label: `${o.label} · ${o.instanceIndex + 1}/${counts[o.definitionId]}`,
-      type: 'part',
-      status: clashing.has(o.occurrenceId) ? 'warning' : 'active',
+      type: 'part' as const,
+      status: clashing.has(o.occurrenceId) ? ('warning' as const) : ('active' as const),
     }));
     return [
       {
         id: 'assembly-occurrences',
         label: 'Assembly occurrences',
-        type: 'assembly',
+        type: 'assembly' as const,
         expanded: true,
-        status: 'active',
+        status: 'active' as const,
         children,
       },
     ];

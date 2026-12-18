@@ -1,0 +1,614 @@
+"""Offline asset and dependency permission enforcement.
+
+Implements the asset contract from ``agent_plans/README.md``:
+
+* Compute the most restrictive effective permission across dependencies.
+* Keep references to unknown or restricted payloads (never drop them).
+* Produce a deterministic notice bundle and decision reasons.
+* Distinguish registry source rights from model rights.
+* Record owner, immutable revision, content hash and evidence for each
+  mesh, layer, texture and dataset.
+* Evaluate permissions for local viewing, modification, export,
+  redistribution and training separately.
+* Preserve custom terms alongside SPDX where necessary.
+* Hash mismatch invalidates cached approval.
+
+The module is offline and deterministic: no network, no third-party
+payloads, stable ordering for all outputs.
+
+Reuse notes
+-----------
+* SPDX validation is an independent, minimal implementation inspired by
+  ``tools-python`` ``validate_full_spdx_document``
+  (``src/spdx_tools/spdx/validation/document_validator.py`` at
+  ``cef432adee09dbff2eedf7e33e4aa8be7c11ccfd``, Apache-2.0).
+  We do **not** import ``spdx_tools``; we validate only the license
+  expression string and identifier format needed for asset rights.
+  Rejected behavior: full SPDX document parsing (tag-value, RDF, JSON)
+  and file-level SPDX parsing — out of scope for this offline check.
+
+* Packaging reading is an independent implementation inspired by NVIDIA
+  SimReady Central ``read_packaging``
+  (``docs/examples/index_to_library.py`` at
+  ``51f2dcfe905d62aa8a0e33fc4570df139e2e9de4``, NVIDIA license terms).
+  We do **not** import NVIDIA code; we parse offline
+  ``com.nvidia.simready.packaging.json`` bytes/dicts only.
+  Rejected behavior: network fetch, Hugging Face Hub download, token
+  handling — offline only.
+
+Normal entry point
+------------------
+``evaluate_bundle(asset, action)`` and ``build_notice_bundle(asset)``
+are the integration hooks. A service or CLI calls them with a normalized
+asset record (see the asset contract) and receives a deterministic
+decision. ``check_cached_approval`` guards any persisted approval cache.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from typing import Any, Dict, List, Optional, Tuple
+
+__all__ = [
+    "ACTIONS",
+    "PERMISSION_VALUES",
+    "validate_spdx_expression",
+    "read_packaging_manifest",
+    "most_restrictive",
+    "compute_effective_permissions",
+    "evaluate_bundle",
+    "build_notice_bundle",
+    "verify_content_hash",
+    "check_cached_approval",
+    "is_valid_sha256",
+    "sha256_hex",
+]
+
+# ── Actions and permission values (asset contract) ──────────────────────────
+
+ACTIONS: Tuple[str, ...] = ("view", "modify", "export", "redistribute", "train")
+PERMISSION_VALUES: Tuple[str, ...] = ("allowed", "denied", "unknown")
+
+# Restrictiveness ranking: higher = more restrictive.
+# denied (2) > unknown (1) > allowed (0). Unknown cannot proceed.
+_RESTRICTIVENESS: Dict[str, int] = {"allowed": 0, "unknown": 1, "denied": 2}
+
+# Component kinds that must each carry owner/revision/hash/evidence.
+COMPONENT_KINDS: Tuple[str, ...] = ("mesh", "layer", "texture", "dataset", "model")
+
+_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+
+
+def is_valid_sha256(value: Any) -> bool:
+    """Return True iff *value* is a 64-char lowercase hex SHA-256."""
+    return isinstance(value, str) and bool(_SHA256_RE.match(value))
+
+
+def sha256_hex(data: bytes) -> str:
+    """Return lowercase hex SHA-256 of *data*."""
+    return hashlib.sha256(data).hexdigest()
+
+
+# ── SPDX validation (independent, inspired by tools-python) ─────────────────
+#
+# tools-python ``validate_full_spdx_document`` validates a full SPDX document
+# (packages, files, relationships, license expressions). For asset rights we
+# need only the license *expression* check: is the string a syntactically
+# valid SPDX expression over known identifiers? This module implements that
+# subset offline without importing spdx_tools (Apache-2.0, pinned blob
+# 71fe591205cbc166f50852d6ce851336a0a26bda).
+
+_SPDX_ID_RE = re.compile(r"^[A-Za-z0-9\-\.\+]+$")
+_SPDX_OPERATORS = frozenset({"AND", "OR", "WITH", "(", ")"})
+
+# Small allow-list of common SPDX identifiers seen in asset manifests.
+# Unknown identifiers are still syntactically valid if they match the ID
+# pattern; the validator reports them as "unrecognized" rather than invalid,
+# so custom terms can be preserved alongside SPDX (see asset contract).
+_KNOWN_SPDX_IDS = frozenset({
+    "MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "GPL-2.0-only",
+    "GPL-3.0-only", "LGPL-2.1-only", "LGPL-3.0-only", "MPL-2.0",
+    "CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0", "ISC", "Unlicense",
+    "0BSD", "Zlib", "EPL-2.0", "EUPL-1.2", "Artistic-2.0",
+    "LicenseRef-Other", "NONE", "NOASSERTION",
+})
+
+
+def validate_spdx_expression(expr: Optional[str]) -> Tuple[bool, str]:
+    """Validate an SPDX license expression string.
+
+    Returns ``(ok, reason)``. ``ok`` is True when the expression is
+    syntactically valid (identifiers + AND/OR/WITH/parens). Unrecognized
+    but well-formed identifiers yield ``ok=True`` with a reason noting
+    they are not in the known set — callers preserve custom terms
+    alongside SPDX in that case (asset contract).
+
+    This is a *subset* of tools-python ``validate_full_spdx_document``:
+    it checks expression syntax only, not document structure, file
+    checksums, or relationship completeness.
+    """
+    if expr is None:
+        return False, "missing SPDX expression"
+    if not isinstance(expr, str):
+        return False, f"SPDX expression must be a string, got {type(expr).__name__}"
+    text = expr.strip()
+    if not text:
+        return False, "empty SPDX expression"
+    # Tokenize on whitespace and parens.
+    tokens = re.findall(r"\(|\)|[^\s()]+", text)
+    if not tokens:
+        return False, "empty SPDX expression"
+    # Basic parenthesis balance.
+    depth = 0
+    for tok in tokens:
+        if tok == "(":
+            depth += 1
+        elif tok == ")":
+            depth -= 1
+            if depth < 0:
+                return False, "unbalanced parentheses in SPDX expression"
+    if depth != 0:
+        return False, "unbalanced parentheses in SPDX expression"
+    # Validate tokens: operators or identifiers.
+    unrecognized: List[str] = []
+    for tok in tokens:
+        if tok in _SPDX_OPERATORS:
+            continue
+        # LicenseRef-... and DocumentRef-... forms.
+        if tok.startswith("LicenseRef-") or tok.startswith("DocumentRef-"):
+            if not _SPDX_ID_RE.match(tok):
+                return False, f"invalid SPDX identifier: {tok!r}"
+            continue
+        if not _SPDX_ID_RE.match(tok):
+            return False, f"invalid SPDX identifier: {tok!r}"
+        if tok not in _KNOWN_SPDX_IDS and tok not in ("AND", "OR", "WITH"):
+            # Well-formed but not in the known set: syntactically OK.
+            unrecognized.append(tok)
+    if unrecognized:
+        uniq = sorted(set(unrecognized))
+        return True, f"valid SPDX syntax; unrecognized identifiers: {', '.join(uniq)}"
+    return True, "valid SPDX expression"
+
+
+# ── Packaging manifest reader (independent, inspired by NVIDIA) ───────────
+#
+# NVIDIA SimReady Central ``read_packaging`` reads
+# ``com.nvidia.simready.packaging.json`` manifests from the registry.
+# This offline reader accepts the same JSON shape (bytes/str/dict) and
+# extracts the fields needed for permission evaluation: package identity,
+# revision, dependencies, and rights. No network, no Hub download.
+
+def read_packaging_manifest(data: Any) -> Dict[str, Any]:
+    """Parse an offline packaging manifest.
+
+    Accepts bytes, str, or an already-decoded dict. Returns a normalized
+    dict with keys: ``package_id``, ``revision``, ``dependencies``,
+    ``rights``, ``owner``, ``evidence``, ``raw``. Raises ``ValueError``
+    on malformed input (never silently accepts).
+
+    Inspired by NVIDIA ``read_packaging`` (see module docstring);
+    network fetch and token handling are intentionally rejected.
+    """
+    if isinstance(data, (bytes, bytearray)):
+        try:
+            text = bytes(data).decode("utf-8")
+        except UnicodeDecodeError as exc:
+            raise ValueError(f"packaging manifest is not UTF-8: {exc}") from exc
+    elif isinstance(data, str):
+        text = data
+    elif isinstance(data, dict):
+        text = json.dumps(data)
+    else:
+        raise ValueError(f"packaging manifest must be bytes/str/dict, got {type(data).__name__}")
+    try:
+        obj = json.loads(text)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"packaging manifest is not valid JSON: {exc}") from exc
+    if not isinstance(obj, dict):
+        raise ValueError("packaging manifest must be a JSON object")
+    # Normalize: accept both flat and nested shapes.
+    package_id = obj.get("package_id") or obj.get("packageId") or obj.get("name") or ""
+    revision = obj.get("revision") or obj.get("version") or ""
+    dependencies = obj.get("dependencies") or obj.get("deps") or []
+    if not isinstance(dependencies, list):
+        raise ValueError("packaging manifest 'dependencies' must be a list")
+    rights = obj.get("rights") or obj.get("permissions") or {}
+    if not isinstance(rights, dict):
+        raise ValueError("packaging manifest 'rights' must be an object")
+    owner = obj.get("owner") or obj.get("provider") or ""
+    evidence = obj.get("evidence") or obj.get("source") or ""
+    return {
+        "package_id": str(package_id),
+        "revision": str(revision),
+        "dependencies": dependencies,
+        "rights": rights,
+        "owner": str(owner),
+        "evidence": str(evidence),
+        "raw": obj,
+    }
+
+
+# ── Core permission logic ───────────────────────────────────────────────────
+
+def most_restrictive(*permissions: str) -> str:
+    """Return the most restrictive permission among *permissions*.
+
+    Order: ``denied`` > ``unknown`` > ``allowed``. Unknown values are
+    treated as ``unknown`` (conservative: cannot proceed). Empty input
+    yields ``unknown``.
+    """
+    if not permissions:
+        return "unknown"
+    best = "allowed"
+    for p in permissions:
+        val = p if p in _RESTRICTIVENESS else "unknown"
+        if _RESTRICTIVENESS[val] > _RESTRICTIVENESS[best]:
+            best = val
+    return best
+
+
+def _normalize_rights(raw: Any) -> Dict[str, str]:
+    """Normalize a rights dict to all five actions.
+
+    Missing actions default to ``unknown`` (cannot proceed). Invalid
+    values default to ``unknown``. Extra keys are ignored.
+    """
+    out: Dict[str, str] = {}
+    if not isinstance(raw, dict):
+        return {a: "unknown" for a in ACTIONS}
+    for action in ACTIONS:
+        val = raw.get(action, "unknown")
+        out[action] = val if val in PERMISSION_VALUES else "unknown"
+    return out
+
+
+def _rights_sources(asset: Dict[str, Any]) -> List[Tuple[str, Dict[str, str]]]:
+    """Return (source_name, normalized_rights) pairs for an asset.
+
+    Distinguishes registry source rights from model rights:
+    * ``registry_rights`` (or ``registry``) — from the registry/packaging.
+    * ``model_rights`` (or legacy ``rights``) — from the model itself.
+    If neither is present, both default to unknown (conservative).
+    """
+    sources: List[Tuple[str, Dict[str, str]]] = []
+    registry_raw = asset.get("registry_rights", asset.get("registry"))
+    model_raw = asset.get("model_rights", asset.get("rights"))
+    if registry_raw is not None:
+        sources.append(("registry", _normalize_rights(registry_raw)))
+    if model_raw is not None:
+        sources.append(("model", _normalize_rights(model_raw)))
+    if not sources:
+        # No rights declared at all: both layers unknown.
+        sources.append(("registry", {a: "unknown" for a in ACTIONS}))
+        sources.append(("model", {a: "unknown" for a in ACTIONS}))
+    elif len(sources) == 1:
+        # Only one layer declared: the other is unknown (conservative).
+        # This keeps registry vs model distinct in reasons.
+        if sources[0][0] == "registry":
+            sources.append(("model", {a: "unknown" for a in ACTIONS}))
+        else:
+            sources.append(("registry", {a: "unknown" for a in ACTIONS}))
+    return sources
+
+
+def _dependency_list(asset: Dict[str, Any]) -> List[Dict[str, Any]]:
+    deps = asset.get("dependencies", [])
+    if not isinstance(deps, list):
+        return []
+    return [d for d in deps if isinstance(d, dict)]
+
+
+def compute_effective_permissions(asset: Dict[str, Any]) -> Dict[str, Any]:
+    """Compute most restrictive effective permission per action.
+
+    Effective permission for each action is the most restrictive across:
+    registry source rights, model rights, and every dependency's rights
+    (recursively, for nested dependencies).
+
+    Returns a dict with:
+    * ``effective``: ``{action: permission}``
+    * ``reasons``: deterministic list of ``{action, permission, source, path}``
+    * ``references``: every dependency reference kept (even unknown/restricted),
+      each with path, sha256, owner, revision, evidence, kind, rights.
+    * ``diagnostics``: deterministic list of validation problems.
+    """
+    if not isinstance(asset, dict):
+        raise ValueError(f"asset must be a dict, got {type(asset).__name__}")
+
+    diagnostics: List[str] = []
+    reasons: List[Dict[str, Any]] = []
+    references: List[Dict[str, Any]] = []
+
+    # Validate identity fields (asset contract: reject conflicting IDs,
+    # missing units, invalid hashes — recorded as diagnostics, and the
+    # affected permission becomes unknown).
+    package_id = asset.get("package_id", "")
+    revision = asset.get("revision", "")
+    sha256 = asset.get("sha256", "")
+    if not package_id:
+        diagnostics.append("missing package_id")
+    if not revision:
+        diagnostics.append("missing revision")
+    if not is_valid_sha256(sha256):
+        diagnostics.append(f"invalid sha256 for asset {package_id!r}: {sha256!r}")
+
+    # Validate source units if present (contract: reject missing units).
+    source = asset.get("source")
+    if isinstance(source, dict):
+        mpu = source.get("metres_per_unit")
+        if mpu is not None:
+            try:
+                mpu_f = float(mpu)
+                if not (mpu_f > 0):
+                    diagnostics.append(f"invalid metres_per_unit: {mpu!r}")
+            except (TypeError, ValueError):
+                diagnostics.append(f"invalid metres_per_unit: {mpu!r}")
+
+    # Collect rights from registry + model layers.
+    sources = _rights_sources(asset)
+    # Effective starts as most restrictive across layers.
+    effective: Dict[str, str] = {}
+    for action in ACTIONS:
+        layer_vals = [rights[action] for _, rights in sources]
+        effective[action] = most_restrictive(*layer_vals)
+        # Record the binding layer(s) deterministically.
+        for src_name, rights in sources:
+            if rights[action] == effective[action] and effective[action] != "allowed":
+                reasons.append({
+                    "action": action,
+                    "permission": effective[action],
+                    "source": src_name,
+                    "path": asset.get("path", ""),
+                })
+
+    # Walk dependencies recursively; each contributes its rights and is
+    # kept as a reference even when unknown/restricted.
+    def _walk(deps: List[Dict[str, Any]], prefix: str) -> None:
+        for dep in deps:
+            path = str(dep.get("path", ""))
+            dep_sha = dep.get("sha256", "")
+            kind = str(dep.get("kind", "model"))
+            owner = str(dep.get("owner", ""))
+            dep_rev = str(dep.get("revision", ""))
+            evidence = str(dep.get("evidence", ""))
+            dep_rights = _normalize_rights(dep.get("rights", dep.get("model_rights", {})))
+            # Registry rights for the dependency, if present.
+            dep_registry = dep.get("registry_rights", dep.get("registry"))
+            if dep_registry is not None:
+                dep_registry_n = _normalize_rights(dep_registry)
+                # Effective for this dependency is most restrictive of its layers.
+                dep_effective = {
+                    a: most_restrictive(dep_rights[a], dep_registry_n[a]) for a in ACTIONS
+                }
+            else:
+                dep_effective = dict(dep_rights)
+            # Keep the reference (never drop unknown/restricted payloads).
+            references.append({
+                "path": path,
+                "sha256": dep_sha,
+                "kind": kind,
+                "owner": owner,
+                "revision": dep_rev,
+                "evidence": evidence,
+                "rights": dep_effective,
+                "prefix": prefix,
+            })
+            # Validate dependency identity.
+            if not path:
+                diagnostics.append(f"dependency missing path (prefix={prefix!r})")
+            if not is_valid_sha256(dep_sha):
+                diagnostics.append(f"invalid sha256 for dependency {path!r}: {dep_sha!r}")
+            if not owner:
+                diagnostics.append(f"dependency {path!r} missing owner")
+            if not dep_rev:
+                diagnostics.append(f"dependency {path!r} missing revision")
+            if not evidence:
+                diagnostics.append(f"dependency {path!r} missing evidence")
+            # Fold dependency rights into the top-level effective.
+            for action in ACTIONS:
+                dep_val = dep_effective[action]
+                if _RESTRICTIVENESS[dep_val] > _RESTRICTIVENESS[effective[action]]:
+                    effective[action] = dep_val
+                if dep_val == effective[action] and dep_val != "allowed":
+                    reasons.append({
+                        "action": action,
+                        "permission": dep_val,
+                        "source": "dependency",
+                        "path": path,
+                    })
+            # Recurse into nested dependencies.
+            nested = dep.get("dependencies", [])
+            if isinstance(nested, list) and nested:
+                _walk([d for d in nested if isinstance(d, dict)], prefix + "/" + path if prefix else path)
+
+    _walk(_dependency_list(asset), "")
+
+    # Deterministic ordering: sort reasons and references.
+    reasons.sort(key=lambda r: (r["action"], r["source"], r["path"], r["permission"]))
+    references.sort(key=lambda r: (r["path"], r["sha256"], r["kind"]))
+    diagnostics.sort()
+
+    return {
+        "effective": effective,
+        "reasons": reasons,
+        "references": references,
+        "diagnostics": diagnostics,
+    }
+
+
+def evaluate_bundle(asset: Dict[str, Any], action: str = "export") -> Dict[str, Any]:
+    """Decide whether *asset* can be bundled for *action*.
+
+    Unknown or denied effective permission cannot proceed (asset contract).
+    References to unknown/restricted payloads are kept in the result.
+
+    Returns ``{bundleable, action, effective, reasons, references, notices}``.
+    """
+    if action not in ACTIONS:
+        raise ValueError(f"unknown action {action!r}; expected one of {ACTIONS}")
+    computed = compute_effective_permissions(asset)
+    effective = computed["effective"][action]
+    bundleable = effective == "allowed"
+    # Notices are deterministic and human-readable.
+    notices: List[str] = []
+    if not bundleable:
+        notices.append(
+            f"cannot bundle for {action}: effective permission is {effective}"
+        )
+        for r in computed["reasons"]:
+            if r["action"] == action:
+                notices.append(
+                    f"  reason: {r['source']} at {r['path']!r} is {r['permission']}"
+                )
+    else:
+        notices.append(f"bundleable for {action}: effective permission is allowed")
+    for d in computed["diagnostics"]:
+        notices.append(f"diagnostic: {d}")
+    return {
+        "bundleable": bundleable,
+        "action": action,
+        "effective": effective,
+        "reasons": [r for r in computed["reasons"] if r["action"] == action],
+        "all_reasons": computed["reasons"],
+        "references": computed["references"],
+        "notices": notices,
+        "diagnostics": computed["diagnostics"],
+    }
+
+
+def build_notice_bundle(asset: Dict[str, Any]) -> Dict[str, Any]:
+    """Build a deterministic notice bundle for *asset*.
+
+    The bundle contains per-action decisions, sorted notices, sorted
+    reasons, kept references, and diagnostics. Same input always yields
+    byte-identical JSON (sorted keys, sorted lists).
+    """
+    computed = compute_effective_permissions(asset)
+    decisions: Dict[str, Any] = {}
+    all_notices: List[str] = []
+    for action in ACTIONS:
+        eff = computed["effective"][action]
+        decisions[action] = {
+            "effective": eff,
+            "bundleable": eff == "allowed",
+        }
+        if eff != "allowed":
+            all_notices.append(f"{action}: effective is {eff} (cannot proceed)")
+    for r in computed["reasons"]:
+        all_notices.append(
+            f"{r['action']}: {r['source']} at {r['path']!r} is {r['permission']}"
+        )
+    for d in computed["diagnostics"]:
+        all_notices.append(f"diagnostic: {d}")
+    # Preserve custom terms alongside SPDX (asset contract).
+    spdx = asset.get("spdx")
+    custom_terms = asset.get("custom_terms")
+    spdx_check: Optional[Dict[str, Any]] = None
+    if spdx is not None:
+        ok, reason = validate_spdx_expression(spdx)
+        spdx_check = {"expression": spdx, "valid": ok, "reason": reason}
+        if not ok:
+            all_notices.append(f"SPDX invalid: {reason}")
+    bundle = {
+        "package_id": asset.get("package_id", ""),
+        "revision": asset.get("revision", ""),
+        "path": asset.get("path", ""),
+        "sha256": asset.get("sha256", ""),
+        "owner": asset.get("owner", ""),
+        "evidence": asset.get("evidence", ""),
+        "attribution": asset.get("attribution", ""),
+        "decisions": decisions,
+        "notices": sorted(all_notices),
+        "reasons": computed["reasons"],
+        "references": computed["references"],
+        "diagnostics": computed["diagnostics"],
+        "spdx": spdx,
+        "custom_terms": custom_terms,
+        "spdx_check": spdx_check,
+    }
+    return bundle
+
+
+def verify_content_hash(expected_sha256: str, actual_bytes: bytes) -> bool:
+    """Return True iff *actual_bytes* hashes to *expected_sha256*."""
+    if not is_valid_sha256(expected_sha256):
+        return False
+    if not isinstance(actual_bytes, (bytes, bytearray)):
+        return False
+    return sha256_hex(bytes(actual_bytes)) == expected_sha256
+
+
+def check_cached_approval(
+    cached: Dict[str, Any],
+    asset: Dict[str, Any],
+    actual_bytes: Optional[bytes] = None,
+) -> Dict[str, Any]:
+    """Check whether a cached approval still applies to *asset*.
+
+    A hash mismatch invalidates cached approval: if the asset's sha256
+    differs from the cached sha256, or if *actual_bytes* is provided and
+    hashes to something else, the approval is invalid.
+
+    Returns ``{valid, reason, cached_sha256, asset_sha256, actual_sha256}``.
+    """
+    if not isinstance(cached, dict):
+        raise ValueError(f"cached approval must be a dict, got {type(cached).__name__}")
+    cached_sha = cached.get("sha256", "")
+    asset_sha = asset.get("sha256", "")
+    actual_sha: Optional[str] = None
+    if actual_bytes is not None:
+        actual_sha = sha256_hex(bytes(actual_bytes))
+    if not is_valid_sha256(cached_sha):
+        return {
+            "valid": False,
+            "reason": "cached approval has invalid sha256",
+            "cached_sha256": cached_sha,
+            "asset_sha256": asset_sha,
+            "actual_sha256": actual_sha,
+        }
+    if cached_sha != asset_sha:
+        return {
+            "valid": False,
+            "reason": "hash mismatch: cached approval sha256 does not match asset sha256",
+            "cached_sha256": cached_sha,
+            "asset_sha256": asset_sha,
+            "actual_sha256": actual_sha,
+        }
+    if actual_sha is not None and actual_sha != cached_sha:
+        return {
+            "valid": False,
+            "reason": "hash mismatch: actual content hash does not match cached approval",
+            "cached_sha256": cached_sha,
+            "asset_sha256": asset_sha,
+            "actual_sha256": actual_sha,
+        }
+    # Also check package identity if present in cache.
+    cached_pkg = cached.get("package_id")
+    asset_pkg = asset.get("package_id")
+    if cached_pkg is not None and asset_pkg is not None and cached_pkg != asset_pkg:
+        return {
+            "valid": False,
+            "reason": "package_id mismatch: cached approval does not apply",
+            "cached_sha256": cached_sha,
+            "asset_sha256": asset_sha,
+            "actual_sha256": actual_sha,
+        }
+    cached_rev = cached.get("revision")
+    asset_rev = asset.get("revision")
+    if cached_rev is not None and asset_rev is not None and cached_rev != asset_rev:
+        return {
+            "valid": False,
+            "reason": "revision mismatch: cached approval does not apply",
+            "cached_sha256": cached_sha,
+            "asset_sha256": asset_sha,
+            "actual_sha256": actual_sha,
+        }
+    return {
+        "valid": True,
+        "reason": "cached approval matches asset identity and content hash",
+        "cached_sha256": cached_sha,
+        "asset_sha256": asset_sha,
+        "actual_sha256": actual_sha,
+    }

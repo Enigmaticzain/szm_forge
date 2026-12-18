@@ -1630,7 +1630,7 @@ bench_tool marker "$bench_dir" probe_end
 # ---------------------------------------------------------------------------
 timeout --signal=TERM --kill-after="${teardown_grace_seconds}s" "${playwright_timeout_seconds}s" \
     env SZM_PLAYWRIGHT_BASE_URL="$api_url" SZM_PLAYWRIGHT_REQUIRE_NATIVE_IDENTITY=1 \
-    npm --prefix "$repo_root/new ui" run test:e2e -- \
+    bash "$repo_root/scripts/with_cad_service.sh" npm --prefix "$repo_root/new ui" run test:e2e -- \
     --reporter=line --output="$work_dir/playwright-results" --retries=0 --trace=retain-on-failure
 
 bench_tool marker "$bench_dir" e2e_end

@@ -1,0 +1,11 @@
+@@ELF@@ SZM Forge synthetic executable fixture for job 10.023. Not a real
+ELF object: byte scans only read this file, nothing executes it.
+@@NUL@@
+@UI_PATH@
+@@NUL@@
+SZM_BUILD_ID=@BUILD_ID@
+@@NUL@@
+API mount: set_mount_point("/", <frontend>/dist) serves the packaged bytes
+over http://127.0.0.1:8000/ exactly like src/WebAPI/FastAPIBridge.cpp.
+@@NUL@@
+padding padding padding padding padding padding padding padding

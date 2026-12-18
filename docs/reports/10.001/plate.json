@@ -1,0 +1,1 @@
+{"kind":"assembly","items":[{"id":"plate","label":"Plate","spec":{"kind":"box","length":120,"width":80,"height":8}}],"mounting":{"definition_id":"mount","pitch_mm":40,"count":2,"diameter_mm":6}}

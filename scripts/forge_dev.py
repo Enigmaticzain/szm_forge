@@ -134,7 +134,7 @@ def check(profile: str, jobs: int, run: bool, root: Path = ROOT) -> int:
             str(Path(tempfile.gettempdir()) / "szm-forge-bench"),
         )
         print("Benchmark profile: needs a built build-final/SZM_Forge, xvfb-run,")
-        print("network isolation (unshare or passwordless sudo) and Playwright browsers.")
+        print("an isolated network namespace (unshare or passwordless sudo) and Playwright browsers.")
         print("Results: " + env["SZM_SMOKE_BENCH_OUT"] + "/bench.json")
     print(f"Working directory: {root}")
     for argv in commands(profile, jobs, root):

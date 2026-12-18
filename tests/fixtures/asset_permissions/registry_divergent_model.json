@@ -1,0 +1,32 @@
+{
+  "attribution": "SZM Forge owned fixture",
+  "custom_terms": "Registry terms require separate redistribution approval; preserved alongside SPDX.",
+  "dependencies": [],
+  "evidence": "tests/fixtures/asset_permissions/owned_model.usda",
+  "model_rights": {
+    "export": "allowed",
+    "modify": "allowed",
+    "redistribute": "allowed",
+    "train": "allowed",
+    "view": "allowed"
+  },
+  "owner": "szm-forge",
+  "package_id": "box",
+  "path": "part.usda",
+  "provider": "owned",
+  "registry_rights": {
+    "export": "allowed",
+    "modify": "allowed",
+    "redistribute": "denied",
+    "train": "unknown",
+    "view": "allowed"
+  },
+  "revision": "r1",
+  "sha256": "3d2c6d310c8569e1e9c82794a95d486e4d9e3438cdad73e3eef614101dbe54bc",
+  "source": {
+    "hand": "right",
+    "metres_per_unit": 0.001,
+    "up": "Z"
+  },
+  "spdx": "Apache-2.0"
+}

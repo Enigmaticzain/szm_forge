@@ -1,0 +1,9 @@
+#usda 1.0
+(
+    defaultPrim = "box"
+)
+{
+    def Xform "box" {
+        double3 xformOp:translate = (0.1, 0, 0)
+    }
+}

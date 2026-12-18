@@ -333,8 +333,8 @@ describe('retained assignment 007 imported mesh regression', () => {
   it('uses the production STEP adapter and keeps a resized mesh in display/export agreement', () => {
     const raw = new THREE.BoxGeometry(10, 10, 10);
     const imported = meshJsonToGeometry({
-      attributes: { position: { array: raw.attributes.position.array } },
-      index: { array: raw.index!.array },
+      attributes: { position: { array: Array.from(raw.attributes.position.array) } },
+      index: { array: Array.from(raw.index!.array) },
     });
     raw.dispose();
     imported.computeBoundingBox();

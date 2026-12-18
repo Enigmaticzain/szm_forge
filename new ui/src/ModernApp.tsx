@@ -33,24 +33,9 @@ import { DockingWorkspaceManager } from './components/DockingWorkspaceManager';
 import { Resizer } from './components/Resizer';
 import { WorkspaceLayout } from './components/WorkspaceLayout';
 import { useBackend } from './store/BackendContext';
-import { useProject } from './store/ProjectContext';
-import type {
-  AssemblyOccurrence,
-  InspectionRequest,
-  OccurrenceReport,
-  BomRow,
-  ClashReport,
-  InspectorServiceStatus,
-} from './store/ProjectContext';
-import {
-  Box,
-  Ruler,
-  Palette,
-  AlertTriangle,
-  Link2,
-  RefreshCw,
-  WifiOff,
-} from 'lucide-react';
+import { useProject, useTreeSelectionLink } from './store/ProjectContext';
+import type { AssemblyLiveState } from './store/ProjectContext';
+import { Box, Ruler, Palette, Link2, RefreshCw, WifiOff, Activity } from 'lucide-react';
 import { MAX_PROJECT_FILE_BYTES } from './offline/projectPersistence';
 import {
   prepareDxfSketchImport,
@@ -91,15 +76,6 @@ const ModernApp: React.FC = () => {
     bodyJoints,
     setBodyParts,
     enqueueSketchImport,
-    occurrences,
-    selectedOccurrenceId,
-    selectOccurrence,
-    inspect,
-    bomRows,
-    clashReport,
-    runClashCheck,
-    cadServiceStatus,
-    setCadServiceStatus,
   } = useProject();
   const furnitureLoadKg = project?.loadKg ?? 0;
   const { t } = useTooltips();
@@ -277,28 +253,7 @@ const ModernApp: React.FC = () => {
     });
   }, [storeShowToast]);
 
-  // The inspector and the project tree share one selection id (`selectedNode`).
-  // This keeps the persisted inspector selection and the tree in lock-step, so the
-  // same occurrence and transform survive save/reload (6.002 prove step) and the
-  // viewport (which also writes selectedNode) drives the inspector.
-  useEffect(() => {
-    const id = store.selectedNode;
-    if (id && occurrences.some(o => o.occurrenceId === id)) {
-      if (id !== selectedOccurrenceId) selectOccurrence(id);
-    } else if (selectedOccurrenceId && id !== selectedOccurrenceId) {
-      store.setSelectedNode(selectedOccurrenceId);
-    }
-  }, [store, store.selectedNode, selectedOccurrenceId, occurrences, selectOccurrence]);
-
-  const handleSelectNode = useCallback(
-    (id: string | null) => {
-      store.setSelectedNode(id);
-      if (id && occurrences.some(o => o.occurrenceId === id)) {
-        selectOccurrence(id);
-      }
-    },
-    [store, occurrences, selectOccurrence],
-  );
+  const handleSelectNode = useTreeSelectionLink(store.selectedNode, store.setSelectedNode);
 
   const handleImportFile = useCallback((file: File | null) => {
     setDxfUnitPrompt(null);
@@ -480,16 +435,7 @@ const ModernApp: React.FC = () => {
         />
       </div>
       <PropertyInspector selectedNode={store.selectedNode} />
-      <AssemblyInspector
-        selectedOccurrenceId={selectedOccurrenceId}
-        occurrences={occurrences}
-        inspect={inspect}
-        bomRows={bomRows}
-        clashReport={clashReport}
-        runClashCheck={runClashCheck}
-        cadServiceStatus={cadServiceStatus}
-        setCadServiceStatus={setCadServiceStatus}
-      />
+      <AssemblyInspector />
     </>
   );
 
@@ -1036,40 +982,56 @@ function fmtKg(kg: number): string {
   return `${kg.toFixed(3)} kg`;
 }
 
-function fmtVec(v: { x: number; y: number; z: number }, scaleMm: boolean): string {
-  if (scaleMm) return `(${fmtMm(v.x)}, ${fmtMm(v.y)}, ${fmtMm(v.z)})`;
-  return `(${v.x.toFixed(4)}, ${v.y.toFixed(4)}, ${v.z.toFixed(4)}) m`;
+function fmtVecMm(v: { x: number; y: number; z: number }): string {
+  return `(${fmtMm(v.x)}, ${fmtMm(v.y)}, ${fmtMm(v.z)})`;
 }
 
-interface AssemblyInspectorProps {
-  selectedOccurrenceId: string | null;
-  occurrences: AssemblyOccurrence[];
-  inspect: (r: InspectionRequest) => OccurrenceReport | null;
-  bomRows: BomRow[];
-  clashReport: ClashReport | null;
-  runClashCheck: () => void;
-  cadServiceStatus: InspectorServiceStatus;
-  setCadServiceStatus: (s: InspectorServiceStatus) => void;
+function fmtMmTriple(v: [number, number, number]): string {
+  return `(${v[0].toFixed(2)}, ${v[1].toFixed(2)}, ${v[2].toFixed(2)}) mm`;
+}
+
+function serviceChip(live: AssemblyLiveState, hasCurrentLive: boolean): {
+  text: string;
+  className: string;
+} {
+  switch (live.status) {
+    case 'pending':
+      return { text: 'SYNCING…', className: 'border-forge-accent/50 text-forge-accent' };
+    case 'available':
+      return hasCurrentLive
+        ? { text: `CAD LIVE · REV ${live.revision ?? '?'}`, className: 'border-forge-green/40 text-forge-green' }
+        : { text: 'CAD LIVE · VALUES STALE', className: 'border-forge-yellow/50 text-forge-yellow' };
+    case 'unavailable':
+      return { text: 'CAD OFFLINE', className: 'border-forge-yellow/50 text-forge-yellow' };
+    case 'failed':
+      return { text: 'REPORT FAILED', className: 'border-forge-red/50 text-forge-red' };
+    default:
+      return { text: 'NO LIVE DATA', className: 'border-forge-border/40 text-forge-text-muted' };
+  }
 }
 
 /**
- * Desktop assembly inspector (6.002). Reads the shared project-tree selection id
- * and renders one occurrence's authored (local) and world (Three.js) geometry,
- * material, mass and clashes side by side, links it to its BOM row, and surfaces
- * CAD-service unavailability without disturbing local authoring.
+ * Desktop assembly inspector (10.007 · F25). Selection resolves by occurrence
+ * ID in both directions with the project tree. Estimates (offline, Three.js
+ * world matrices) stay distinctly labeled from live service values, which are
+ * only fed when revision-matched; pending responses after edits or disconnects
+ * are discarded and only recomputed values become current.
  */
-const AssemblyInspector: React.FC<AssemblyInspectorProps> = ({
-  selectedOccurrenceId,
-  inspect,
-  bomRows,
-  clashReport,
-  runClashCheck,
-  cadServiceStatus,
-  setCadServiceStatus,
-}) => {
-  const report = selectedOccurrenceId ? inspect({ occurrenceId: selectedOccurrenceId }) : null;
-  const bomRow = report ? bomRows.find(r => r.bomRowId === report.bomRowId) ?? null : null;
-  const serviceDown = cadServiceStatus !== 'available';
+const AssemblyInspector: React.FC = () => {
+  const {
+    occurrences,
+    selectedOccurrenceId,
+    inspect,
+    assemblyLive,
+    assemblyRevision,
+    refreshAssemblyReport,
+    disconnectAssemblyService,
+  } = useProject();
+  const report = selectedOccurrenceId
+    ? inspect({ occurrenceId: selectedOccurrenceId })
+    : null;
+  const live = report?.live ?? null;
+  const chip = serviceChip(assemblyLive, live !== null);
 
   return (
     <div className="border-t border-forge-border/40 glass-panel max-h-[46%] overflow-y-auto">
@@ -1080,28 +1042,37 @@ const AssemblyInspector: React.FC<AssemblyInspectorProps> = ({
             ASSEMBLY INSPECTOR
           </span>
         </div>
-        <button
-          onClick={() => setCadServiceStatus(serviceDown ? 'available' : 'unavailable')}
-          title="Toggle the optional CAD service to demonstrate service-unavailable handling"
-          className={`flex items-center gap-1 px-2 py-1 rounded text-[9px] font-mono border ${
-            serviceDown
-              ? 'border-forge-yellow/50 text-forge-yellow'
-              : 'border-forge-green/40 text-forge-green'
-          }`}
-        >
-          {serviceDown ? (
-            <WifiOff size={10} />
-          ) : (
-            <span className="w-1.5 h-1.5 rounded-full bg-forge-green" />
-          )}
-          {serviceDown ? 'CAD OFFLINE' : 'CAD LIVE'}
-        </button>
+        <div className="flex items-center gap-1">
+          <span
+            data-testid="assembly-service-chip"
+            className={`flex items-center gap-1 px-2 py-1 rounded text-[9px] font-mono border ${chip.className}`}
+          >
+            {assemblyLive.status === 'unavailable' ? <WifiOff size={10} /> : <Activity size={10} />}
+            {chip.text}
+          </span>
+          <button
+            onClick={() => void refreshAssemblyReport()}
+            title="Request live assembly values from the CAD service (POST /cad/assembly-report)"
+            className="flex items-center gap-1 px-2 py-1 rounded text-[9px] font-mono border border-forge-border/40 text-forge-text hover:border-forge-accent/40"
+          >
+            <RefreshCw size={10} /> REFRESH
+          </button>
+          <button
+            onClick={disconnectAssemblyService}
+            title="Kill the CAD service: pending and live values are discarded; estimates remain"
+            className="flex items-center gap-1 px-2 py-1 rounded text-[9px] font-mono border border-forge-border/40 text-forge-text-muted hover:border-forge-red/40 hover:text-forge-red"
+          >
+            <WifiOff size={10} /> DISCONNECT
+          </button>
+        </div>
       </div>
 
       {!report ? (
         <div className="p-4 text-center">
           <p className="text-[10px] text-forge-text-muted leading-relaxed">
-            Select a part in the project tree to inspect its dimensions, material, mass and clashes.
+            {occurrences.length === 0
+              ? 'No assembly occurrences yet — add parts or members to inspect their bounds, mass and BOM.'
+              : 'Select an assembly occurrence in the project tree to inspect its dimensions, material, mass and BOM.'}
           </p>
         </div>
       ) : (
@@ -1109,11 +1080,11 @@ const AssemblyInspector: React.FC<AssemblyInspectorProps> = ({
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-mono text-forge-text">{report.label}</span>
             <span className="text-[9px] font-mono text-forge-text-muted">
-              {report.definitionId} · #{report.instanceIndex + 1}
+              {report.occurrenceId} · {report.definitionId} · #{report.instanceIndex + 1} · REV {report.revision}
             </span>
           </div>
 
-          <Section icon={<Ruler size={9} className="text-forge-accent" />} title="LOCAL (AUTHORED)">
+          <Section icon={<Ruler size={9} className="text-forge-accent" />} title="LOCAL (AUTHORED) · ESTIMATE">
             <Row
               label="Size"
               value={`${fmtMm(report.local.size.x)} × ${fmtMm(report.local.size.y)} × ${fmtMm(report.local.size.z)}`}
@@ -1122,67 +1093,60 @@ const AssemblyInspector: React.FC<AssemblyInspectorProps> = ({
             <Row label="Mass" value={fmtKg(report.local.massKg)} highlight />
           </Section>
 
-          <Section icon={<Ruler size={9} className="text-forge-cyan" />} title="WORLD (TRANSFORMED)">
-            <Row label="Position" value={fmtVec(report.world.position, false)} />
+          <Section icon={<Ruler size={9} className="text-forge-cyan" />} title="WORLD (TRANSFORMED) · ESTIMATE">
+            <Row label="Position" value={fmtVecMm(report.world.position)} />
             <Row
               label="AABB size"
               value={`${fmtMm(report.world.size.x)} × ${fmtMm(report.world.size.y)} × ${fmtMm(report.world.size.z)}`}
             />
-            <Row label="Bounds min" value={fmtVec(report.world.min, false)} />
-            <Row label="Bounds max" value={fmtVec(report.world.max, false)} />
+            <Row label="Bounds min" value={fmtVecMm(report.world.min)} />
+            <Row label="Bounds max" value={fmtVecMm(report.world.max)} />
           </Section>
 
-          <Section icon={<Palette size={9} className="text-forge-purple" />} title="MATERIAL">
+          <Section icon={<Palette size={9} className="text-forge-purple" />} title="MATERIAL · ESTIMATE">
             <Row label="Name" value={report.materialName} />
             <Row label="Density" value={`${report.densityKgM3.toLocaleString()} kg/m³`} />
-            <Row label="Revision" value={report.revision > 0 ? `rev ${report.revision}` : 'local authoring'} />
           </Section>
 
-          <Section icon={<Link2 size={9} className="text-forge-teal" />} title="BOM ROW">
-            {bomRow ? (
+          <Section icon={<Link2 size={9} className="text-forge-teal" />} title="LIVE (SERVICE) · REVISION-MATCHED">
+            {live ? (
               <>
-                <Row label="Qty" value={String(bomRow.quantity)} />
-                <Row label="Unit mass" value={fmtKg(bomRow.unitMassKg)} />
-                <Row label="Total mass" value={fmtKg(bomRow.totalMassKg)} highlight />
+                <Row label="ID" value={report.occurrenceId} />
+                <Row label="Density" value={live.densityKgM3 === null ? 'Unknown' : `${live.densityKgM3.toLocaleString()} kg/m³`} />
+                <Row label="Mass" value={live.massKg !== null ? fmtKg(live.massKg) : '—'} highlight />
+                <Row label="Volume" value={`${(live.volumeMm3 / 1000).toFixed(3)} cm³`} />
+                <Row label="World COM" value={fmtMmTriple(live.centerOfMassMm)} />
+                <Row label="Bounds (svc)" value={fmtMmTriple(live.bboxSizeMm)} />
+                {live.bomRow ? (
+                  <>
+                    <Row label={`BOM · ${live.bomRow.label}`} value={`qty ${live.bomRow.quantity}`} />
+                    <Row
+                      label="BOM unit / total"
+                      value={`${live.bomRow.unitMassKg !== null ? fmtKg(live.bomRow.unitMassKg) : '—'} / ${
+                        live.bomRow.totalMassKg !== null ? fmtKg(live.bomRow.totalMassKg) : '—'
+                      }`}
+                      highlight
+                    />
+                  </>
+                ) : (
+                  <p className="text-[10px] text-forge-text-muted">No matching live BOM row.</p>
+                )}
+                <p className="text-[9px] text-forge-text-muted leading-relaxed pt-1">
+                  World bounds and mass from CAD revision {live.revision}.
+                </p>
               </>
             ) : (
-              <p className="text-[10px] text-forge-text-muted">No matching BOM row.</p>
+              <p className="text-[10px] text-forge-text-muted leading-relaxed">
+                {assemblyLive.status === 'pending'
+                  ? 'Requesting live values from the CAD service…'
+                  : assemblyLive.lastSyncedRevision !== null
+                    ? `Live values discarded (edited at rev ${assemblyRevision} after rev ${assemblyLive.lastSyncedRevision}) — press REFRESH to recompute.`
+                    : 'No live values yet — press REFRESH to request them from the CAD service.'}
+              </p>
             )}
-          </Section>
-
-          <Section icon={<AlertTriangle size={9} className="text-forge-yellow" />} title="CLASHES & SERVICE">
-            <div className="flex items-center justify-between py-1">
-              <span className="text-[10px] text-forge-text-muted">Interference (offline AABB)</span>
-              <span
-                className={`text-[10px] font-mono ${report.clashes.length ? 'text-forge-red' : 'text-forge-green'}`}
-              >
-                {report.clashes.length ? `${report.clashes.length} clash(es)` : 'clear'}
-              </span>
-            </div>
-            {report.clashes.length > 0 && (
-              <div className="pl-2 flex flex-wrap gap-1">
-                {report.clashes.map(c => (
-                  <span key={c} className="text-[9px] font-mono text-forge-red bg-forge-red/10 rounded px-1">
-                    {c}
-                  </span>
-                ))}
-              </div>
-            )}
-            <div className="flex items-center justify-between pt-1">
-              <button
-                onClick={runClashCheck}
-                className="flex items-center gap-1 px-2 py-1 rounded text-[9px] font-mono border border-forge-border/40 text-forge-text hover:border-forge-accent/40"
-              >
-                <RefreshCw size={9} /> Run clash check
-              </button>
-              <span className="text-[9px] font-mono text-forge-text-muted">
-                {clashReport ? clashReport.source : 'not run'}
-              </span>
-            </div>
-            {serviceDown && (
+            {assemblyLive.error && (
               <p role="alert" className="text-[9px] text-forge-yellow leading-relaxed pt-1">
-                CAD service {cadServiceStatus}: interference check unavailable. Local bounds, material and mass are
-                preserved.
+                {assemblyLive.error}
               </p>
             )}
           </Section>

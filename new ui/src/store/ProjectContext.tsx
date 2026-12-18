@@ -45,16 +45,28 @@ import { getMaterialById } from '../offline/materials';
 import type { SceneObject } from '../components/BodyDesign/InteractivePartEditor';
 import type { Joint } from '../components/BodyDesign/BodyDesignLayout';
 
-// ── Assembly inspector: shared request/response boundary ──────────────────────
-// Reused from the webui CAD reporting contract (ClashResult / BomResult, see
-// webui/src/components/CadWorkbench.tsx) and the project-tree selection id. The
-// world pose reuses Three.js Object3D.updateWorldMatrix semantics (the pinned
-// reference in 6.002). Local geometry is kept strictly distinct from the world
-// frame so the inspector never conflates the two — a FreeCAD subelement-style
-// reference (PropertyLinkSub) maps the occurrence id to one placed instance.
+// ── Assembly inspector: shared request/response boundary (10.007 · F25) ───────
+// Ported by function from 6.002 (#79 @ 20f9a07a9) and upgraded: the inspector is
+// fed with revision-matched bounds and BOM data from the REAL assembly report
+// endpoint traced on this base — `POST /cad/assembly-report`
+// (cad_service/main.py:702, handler `assembly_report(req: AssemblyReportRequest)`).
+// The node backend proxies `/api/cad/assembly-report` → `${CAD_SERVICE_URL}/cad/…`
+// (webui/backend/server.js:2637 strips the `/api` prefix), which is the same
+// request/response boundary the webui CadWorkbench already uses.
+//
+// Service-state transitions come from real requests (idle → pending →
+// available | unavailable | failed). Offline values are always labeled
+// estimates; pending responses are discarded after edits or disconnects and
+// only recomputed values become current (7.001 invalidation semantics).
+// World bounds reuse Three.js `Object3D.updateWorldMatrix(updateParents, …)`
+// (pinned reference, MIT — codes/three.js-dev/src/core/Object3D.js) with Euler
+// order 'ZYX', which composes Rz·Ry·Rx exactly like the service placement
+// `translate ∘ Rz ∘ Ry ∘ Rx` (cad_service/main.py `_item_placement`).
 
 export type InspectionUnit = 'm' | 'mm';
-export type InspectorServiceStatus = 'available' | 'unavailable' | 'failed';
+export type InspectorServiceStatus = 'idle' | 'pending' | 'available' | 'unavailable' | 'failed';
+/** How one value block was produced. Estimates are always distinctly labeled. */
+export type ReportValueSource = 'estimate' | 'service';
 
 export interface Vec3 {
   x: number;
@@ -63,11 +75,17 @@ export interface Vec3 {
 }
 
 /**
- * One placed instance of a shared part definition. The `occurrenceId` is also the
- * project-tree selection id, so the tree and the viewport share a single source
- * of selection truth (the plan's "reuse the project tree's existing selection
- * id"). `instanceIndex` counts occurrences that share `definitionId` and is
- * stable across save/reload because it is derived from authored order.
+ * One placed instance of a shared part definition. The `occurrenceId` is also
+ * the project-tree leaf id, so tree selection resolves to the inspected
+ * occurrence in both directions. `instanceIndex` counts occurrences sharing
+ * `definitionId` and is stable across save/reload (derived from authored order).
+ *
+ * Placement rotation is stored in DEGREES to match the traced service contract
+ * (`AssemblyItem.rx/ry/rz` are degrees; cad_service `_item_placement` applies
+ * `math.radians`). The authored `StructuralMember.rotY` has no pinned unit in
+ * this tree (no production writer sets it non-zero), so it is mapped to `ry`
+ * degrees; the radians reading used implicitly by #79 is rejected here because
+ * the live request/response boundary is authoritative for this integration.
  */
 export interface AssemblyOccurrence {
   occurrenceId: string;
@@ -79,18 +97,89 @@ export interface AssemblyOccurrence {
   /** Unit of the authored `localSize`. */
   unit: InspectionUnit;
   localSize: Vec3;
-  placement: { x: number; y: number; z: number; rotY: number };
-  revision: number;
+  /** Canonical metres plus degrees — one conversion point for THREE and the service. */
+  placement: {
+    x: number;
+    y: number;
+    z: number;
+    rotationDeg: { x: number; y: number; z: number };
+  };
 }
 
-/** The shared request the inspector and the dashboard reporting API both issue. */
+/** The shared request the inspector issues against the report boundary. */
 export interface InspectionRequest {
   occurrenceId: string;
   /** Optional revision guard; the report is only served when it matches. */
   revision?: number;
 }
 
-/** Response served to the desktop inspector and the dashboard report alike. */
+/** BOM row as returned by the live service (`bom` entries of the response). */
+export interface LiveBomRow {
+  rowId: string;
+  label: string;
+  specKind: string;
+  quantity: number;
+  unitVolumeMm3: number;
+  unitMassKg: number | null;
+  totalMassKg: number | null;
+}
+
+/** System bounds block of the live response (`system`). */
+export interface LiveSystemBounds {
+  centerOfMassMm: number[] | null;
+  bboxMinMm: number[] | null;
+  bboxMaxMm: number[] | null;
+  bboxSizeMm: number[] | null;
+}
+
+/** One per-item row of the live response (`items`), normalized from the wire. */
+export interface LiveAssemblyItem {
+  occurrenceId: string;
+  materialId: string;
+  bomRowId: string;
+  index: number;
+  label: string;
+  volumeMm3: number;
+  densityKgM3: number | null;
+  massKg: number | null;
+  centerOfMassMm: [number, number, number];
+  bboxSizeMm: [number, number, number];
+  triangles: number;
+}
+
+/** Normalized `POST /cad/assembly-report` response (see cad_service/main.py:702). */
+export interface AssemblyReportData {
+  status: string;
+  densityKgM3: number | null;
+  items: LiveAssemblyItem[];
+  bom: LiveBomRow[];
+  system: LiveSystemBounds;
+  total: { count: number; volumeMm3: number; massKg: number | null };
+}
+
+/**
+ * Revision-matched live values for one occurrence. Present only when an accepted
+ * service response matches the current assembly revision; estimates stay visible
+ * and labeled either way.
+ */
+export interface LiveOccurrenceValues {
+  /** Assembly revision the accepted response was computed for. */
+  revision: number;
+  /** Response item index (matches the request order). */
+  index: number;
+  label: string;
+  volumeMm3: number;
+  densityKgM3: number | null;
+  massKg: number | null;
+  /** World center of mass (mm) — the response transforms this by the item placement. */
+  centerOfMassMm: [number, number, number];
+  /** Local bounds size (mm) as reported by the service (F05: untransformed). */
+  bboxSizeMm: [number, number, number];
+  bomRow: LiveBomRow | null;
+  system: LiveSystemBounds;
+}
+
+/** Response served to the desktop inspector (and any dashboard report alike). */
 export interface OccurrenceReport {
   occurrenceId: string;
   definitionId: string;
@@ -100,14 +189,14 @@ export interface OccurrenceReport {
   materialName: string;
   densityKgM3: number;
   unit: InspectionUnit;
-  /** Authored geometry, canonical metres — never the world frame. */
+  /** Authored geometry, canonical metres — estimate. */
   local: {
     size: Vec3;
     volumeM3: number;
     massKg: number;
     center: Vec3;
   };
-  /** Geometry transformed to world via Three.js updateWorldMatrix. */
+  /** Geometry transformed to world via Three.js updateWorldMatrix — estimate. */
   world: {
     position: Vec3;
     size: Vec3;
@@ -115,14 +204,22 @@ export interface OccurrenceReport {
     max: Vec3;
     center: Vec3;
   };
-  /** BOM row this occurrence rolls up into. */
+  /** BOM row this occurrence rolls up into (estimate grouping). */
   bomRowId: string;
-  /** Other occurrence ids whose world AABB overlaps this one (offline estimate). */
+  /** Overlapping occurrence ids (offline AABB estimate). */
   clashes: string[];
-  /** How the world bounds were produced: always offline-first (Three.js). */
-  boundsSource: 'local';
+  /** Distinct labeling of every value block (F25). */
+  valueSources: {
+    local: ReportValueSource;
+    world: ReportValueSource;
+    mass: ReportValueSource;
+    bom: ReportValueSource;
+  };
+  /** Revision-matched live values from the service, or null (estimates only). */
+  live: LiveOccurrenceValues | null;
   serviceStatus: InspectorServiceStatus;
   reportError: string | null;
+  /** Assembly revision this report was computed at. */
   revision: number;
 }
 
@@ -139,23 +236,14 @@ export interface BomRow {
   totalMassKg: number;
 }
 
-export interface ClashReport {
-  source: 'local' | 'service' | 'stale';
-  pairs: {
-    i: string;
-    j: string;
-    labelI: string;
-    labelJ: string;
-    overlapMm3?: number;
-    minGapMm?: number;
-  }[];
-  serviceStatus: InspectorServiceStatus;
-  error: string | null;
-}
-
 function toMetres(value: number, unit: InspectionUnit): number {
   return unit === 'mm' ? value * 0.001 : value;
 }
+
+const DEFAULT_DENSITY_KG_M3 = 7850;
+
+/** mm per canonical metre for the mm-based service contract. */
+const M_TO_MM = 1000;
 
 const SELECTED_OCCURRENCE_KEY = 'szm_forge_selected_occurrence_v1';
 
@@ -181,7 +269,7 @@ function persistSelectedOccurrence(id: string | null): void {
 /**
  * Build the flat occurrence list the inspector reasons over, from the project's
  * authored `bodyParts` and `members`. Two boxes therefore become two instances
- * of the `box` definition (instanceIndex 0 and 1) — the basis of the prove step.
+ * of the `box` definition (instanceIndex 0 and 1). Ported from 6.002.
  */
 export function resolveOccurrences(
   bodyParts: SceneObject[],
@@ -198,16 +286,21 @@ export function resolveOccurrences(
     const instanceIndex = defCounts[definitionId] ?? 0;
     defCounts[definitionId] = instanceIndex + 1;
     occurrences.push({
-      occurrenceId: `body:${index}`,
+      occurrenceId: `body:${bp.id}`,
       definitionId,
       instanceIndex,
       label: bp.name || `${bp.type} ${index + 1}`,
       kind: 'body',
       materialId: bp.materialId ?? 'MAT-STEEL-STRUCT',
-      unit: bodyUnit,
+      unit: bp.lengthUnit ?? bodyUnit,
       localSize: { ...bp.size },
-      placement: { x: bp.position.x, y: bp.position.y, z: bp.position.z, rotY: 0 },
-      revision: 0,
+      // SceneObject carries no rotation on this base — placed axis-aligned.
+      placement: {
+        x: toMetres(bp.position.x, bp.lengthUnit ?? bodyUnit),
+        y: toMetres(bp.position.y, bp.lengthUnit ?? bodyUnit),
+        z: toMetres(bp.position.z, bp.lengthUnit ?? bodyUnit),
+        rotationDeg: { x: 0, y: 0, z: 0 },
+      },
     });
   });
 
@@ -217,7 +310,7 @@ export function resolveOccurrences(
     const instanceIndex = memberDefCounts[definitionId] ?? 0;
     memberDefCounts[definitionId] = instanceIndex + 1;
     occurrences.push({
-      occurrenceId: `member:${index}`,
+      occurrenceId: `member:${m.id}`,
       definitionId,
       instanceIndex,
       label: m.name || `${m.kind} ${index + 1}`,
@@ -225,22 +318,38 @@ export function resolveOccurrences(
       materialId: m.materialId,
       unit: memberUnit,
       localSize: { x: m.length, y: m.height, z: m.width },
-      placement: { x: m.cx, y: m.cy, z: m.cz, rotY: m.rotY },
-      revision: 0,
+      placement: {
+        x: m.cx,
+        y: m.cy,
+        z: m.cz,
+        // Authored rotY maps to the service `ry` axis (degrees) — see note above.
+        rotationDeg: { x: 0, y: m.rotY, z: 0 },
+      },
     });
   });
 
   return occurrences;
 }
 
-/** World-space axis-aligned bounds, computed through Three.js world matrix. */
-function computeWorldAabb(occ: AssemblyOccurrence): { min: Vec3; max: Vec3 } {
+/**
+ * World-space axis-aligned bounds through the pinned Three.js world-matrix
+ * path. Euler order 'ZYX' reproduces the service placement composition
+ * (translate ∘ Rz ∘ Ry ∘ Rx), so a rotated occurrence resolves to the same
+ * pose the report endpoint applies before transforming centres of mass.
+ */
+export function computeWorldAabb(occ: AssemblyOccurrence): { min: Vec3; max: Vec3 } {
   const sx = toMetres(occ.localSize.x, occ.unit) / 2;
   const sy = toMetres(occ.localSize.y, occ.unit) / 2;
   const sz = toMetres(occ.localSize.z, occ.unit) / 2;
   const obj = new THREE.Object3D();
   obj.position.set(occ.placement.x, occ.placement.y, occ.placement.z);
-  obj.rotation.set(0, occ.placement.rotY, 0);
+  obj.rotation.order = 'ZYX'; // Rz·Ry·Rx — same composition as _item_placement
+  obj.rotation.set(
+    (occ.placement.rotationDeg.x * Math.PI) / 180,
+    (occ.placement.rotationDeg.y * Math.PI) / 180,
+    (occ.placement.rotationDeg.z * Math.PI) / 180,
+    'ZYX',
+  );
   obj.updateWorldMatrix(true, false);
   const m = obj.matrixWorld;
   const min: Vec3 = { x: Infinity, y: Infinity, z: Infinity };
@@ -270,16 +379,20 @@ function aabbOverlaps(aMin: Vec3, aMax: Vec3, bMin: Vec3, bMax: Vec3, eps = 1e-9
 }
 
 /**
- * The single occurrence-aware, unit-aware resolver shared by the inspector and
- * the dashboard report (Fixes the 4.002 / F22 unit bug: dimensions are converted
- * through the authored `unit` before any volume or mass arithmetic, so a 10 mm
- * edge and a 0.01 m edge resolve to the same 7.8 g at 7800 kg/m³).
+ * The single occurrence-aware, unit-aware estimator shared by the inspector and
+ * the report (unit fix from 6.002: dimensions convert through the authored
+ * `unit` before any volume or mass arithmetic). Every value it computes is an
+ * ESTIMATE — `valueSources` labels it as such; `live` carries the revision-
+ * matched service values separately.
  */
 export function computeOccurrenceReport(
   occ: AssemblyOccurrence,
   all: AssemblyOccurrence[],
-  getMaterial: (id: string) => { name: string; density: number | null | undefined } | undefined,
-  serviceStatus: InspectorServiceStatus = 'available',
+  getMaterial: (id: string) => { name: string; density: number } | undefined,
+  live: LiveOccurrenceValues | null = null,
+  serviceStatus: InspectorServiceStatus = 'idle',
+  reportError: string | null = null,
+  revision = 0,
 ): OccurrenceReport {
   const sizeM: Vec3 = {
     x: toMetres(occ.localSize.x, occ.unit),
@@ -288,7 +401,7 @@ export function computeOccurrenceReport(
   };
   const volumeM3 = sizeM.x * sizeM.y * sizeM.z;
   const mat = getMaterial(occ.materialId);
-  const density = mat?.density ?? 7850;
+  const density = mat?.density ?? DEFAULT_DENSITY_KG_M3;
   const massKg = volumeM3 * density;
 
   const aabb = computeWorldAabb(occ);
@@ -333,17 +446,23 @@ export function computeOccurrenceReport(
     },
     bomRowId: `bom:${occ.definitionId}:${occ.materialId}`,
     clashes,
-    boundsSource: 'local',
+    valueSources: {
+      local: 'estimate',
+      world: 'estimate',
+      mass: 'estimate',
+      bom: live?.bomRow ? 'service' : 'estimate',
+    },
+    live,
     serviceStatus,
-    reportError: serviceStatus === 'failed' ? 'Clash calculation failed' : null,
-    revision: occ.revision,
+    reportError,
+    revision,
   };
 }
 
-/** BOM roll-up: one row per (definition, material) group with quantity + masses. */
+/** BOM roll-up estimate: one row per (definition, material) group. Ported from 6.002. */
 export function computeBomRows(
   occurrences: AssemblyOccurrence[],
-  getMaterial: (id: string) => { name: string; density: number | null | undefined } | undefined,
+  getMaterial: (id: string) => { name: string; density: number } | undefined,
 ): BomRow[] {
   const groups = new Map<string, AssemblyOccurrence[]>();
   for (const o of occurrences) {
@@ -360,7 +479,7 @@ export function computeBomRows(
       toMetres(first.localSize.y, first.unit) *
       toMetres(first.localSize.z, first.unit);
     const mat = getMaterial(first.materialId);
-    const density = mat?.density ?? 7850;
+    const density = mat?.density ?? DEFAULT_DENSITY_KG_M3;
     const unitMass = v * density;
     rows.push({
       bomRowId: `bom:${first.definitionId}:${first.materialId}`,
@@ -378,8 +497,7 @@ export function computeBomRows(
   return rows;
 }
 
-/** All overlapping occurrence pairs (offline AABB). Shared by the inspector, the
- *  tree highlight and runClashCheck so every surface agrees on the same clashes. */
+/** All overlapping occurrence pairs (offline AABB estimate). Ported from 6.002. */
 export function computeClashPairs(
   occurrences: AssemblyOccurrence[],
 ): { i: string; j: string; labelI: string; labelJ: string }[] {
@@ -396,6 +514,243 @@ export function computeClashPairs(
   }
   return pairs;
 }
+
+// ── Live assembly report: request builder + response parser ───────────────────
+// Wire shapes mirror cad_service/main.py on this base (AssemblyReportRequest /
+// AssemblySpec / AssemblyItem / _ItemDensity and the `assembly_report` payload).
+
+export interface AssemblyItemSpecWire {
+  kind: string;
+  [key: string]: unknown;
+}
+
+export interface AssemblyItemWire {
+  id: string;
+  material_id: string;
+  label: string;
+  spec: AssemblyItemSpecWire;
+  /** mm — the service mesh frame is millimetre-based. */
+  x: number;
+  y: number;
+  z: number;
+  /** degrees — `AssemblyItem.rx/ry/rz` (cad_service `_item_placement`). */
+  rx: number;
+  ry: number;
+  rz: number;
+}
+
+export interface AssemblyReportRequestWire {
+  spec: { kind: 'assembly'; items: AssemblyItemWire[] };
+  density_kg_m3?: number;
+  item_densities: { index: number; density_kg_m3: number }[];
+}
+
+/**
+ * Occurrences that map onto a service `Spec`. Body `custom` geometry has no
+ * service spec and is therefore estimate-only (never silently fabricated).
+ * The list order defines the request/response `index` mapping.
+ */
+export function mappableOccurrences(occurrences: AssemblyOccurrence[]): AssemblyOccurrence[] {
+  return occurrences.filter(o => {
+    if (o.kind === 'member') return true;
+    return o.definitionId === 'box' || o.definitionId === 'plate' || o.definitionId === 'cylinder';
+  });
+}
+
+function occurrenceToSpec(occ: AssemblyOccurrence): AssemblyItemSpecWire {
+  const sxMm = toMetres(occ.localSize.x, occ.unit) * M_TO_MM;
+  const syMm = toMetres(occ.localSize.y, occ.unit) * M_TO_MM;
+  const szMm = toMetres(occ.localSize.z, occ.unit) * M_TO_MM;
+  if (occ.definitionId === 'cylinder') {
+    // Service cylinders are Z-axis (trimesh.creation.cylinder); the occurrence
+    // frame keeps height on Y. Radius/height/mass still reconcile; the live
+    // bbox axis order follows the service convention (documented limit).
+    return { kind: 'cylinder', radius: Math.min(sxMm, szMm) / 2, height: syMm };
+  }
+  // Box extents map axis-for-axis: trimesh.creation.box(extents=(length,width,height))
+  // spans x/y/z exactly like the occurrence's canonical local box.
+  return { kind: 'box', length: sxMm, width: syMm, height: szMm };
+}
+
+/** Build the exact `POST /cad/assembly-report` body for the current occurrences. */
+export function buildAssemblyReportRequest(
+  occurrences: AssemblyOccurrence[],
+  getMaterial: (id: string) => { name: string; density: number } | undefined,
+): { request: AssemblyReportRequestWire; sentOccurrenceIds: string[] } {
+  const sent = mappableOccurrences(occurrences);
+  const items: AssemblyItemWire[] = sent.map(occ => ({
+    id: occ.occurrenceId,
+    material_id: occ.materialId,
+    label: occ.label,
+    spec: occurrenceToSpec(occ),
+    x: occ.placement.x * M_TO_MM,
+    y: occ.placement.y * M_TO_MM,
+    z: occ.placement.z * M_TO_MM,
+    rx: occ.placement.rotationDeg.x,
+    ry: occ.placement.rotationDeg.y,
+    rz: occ.placement.rotationDeg.z,
+  }));
+  const item_densities = sent.map((occ, index) => ({
+    index,
+    density_kg_m3: getMaterial(occ.materialId)?.density ?? DEFAULT_DENSITY_KG_M3,
+  }));
+  return {
+    request: {
+      spec: { kind: 'assembly', items },
+      item_densities,
+    },
+    sentOccurrenceIds: sent.map(o => o.occurrenceId),
+  };
+}
+
+function num(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+function mmTriple(value: unknown): [number, number, number] | null {
+  if (!Array.isArray(value) || value.length < 3) return null;
+  const a = num(value[0]);
+  const b = num(value[1]);
+  const c = num(value[2]);
+  return a === null || b === null || c === null ? null : [a, b, c];
+}
+
+/**
+ * Validate and normalize a `POST /cad/assembly-report` response. Returns null
+ * for malformed payloads so the caller can mark the service 'failed' without
+ * corrupting prior work (failing-control path).
+ */
+export function parseAssemblyReportResponse(json: unknown): AssemblyReportData | null {
+  if (typeof json !== 'object' || json === null) return null;
+  const raw = json as Record<string, unknown>;
+  if (raw.status !== 'success') return null;
+  if (!Array.isArray(raw.items) || !Array.isArray(raw.bom)) return null;
+  const items: LiveAssemblyItem[] = [];
+  for (const entry of raw.items) {
+    if (typeof entry !== 'object' || entry === null) return null;
+    const e = entry as Record<string, unknown>;
+    const index = num(e.index);
+    const volumeMm3 = num(e.volume_mm3);
+    const com = mmTriple(e.center_of_mass_mm);
+    const bbox = mmTriple(e.bbox_size_mm);
+    if (index === null || volumeMm3 === null || com === null || bbox === null) return null;
+    if (typeof e.occurrence_id !== 'string' || typeof e.material_id !== 'string'
+        || typeof e.bom_row_id !== 'string' || index !== items.length) return null;
+    items.push({
+      occurrenceId: e.occurrence_id,
+      materialId: e.material_id,
+      bomRowId: e.bom_row_id,
+      index,
+      label: typeof e.label === 'string' ? e.label : `item-${index}`,
+      volumeMm3,
+      densityKgM3: num(e.density_kg_m3),
+      massKg: num(e.mass_kg),
+      centerOfMassMm: com,
+      bboxSizeMm: bbox,
+      triangles: num(e.triangles) ?? 0,
+    });
+  }
+  const bom: LiveBomRow[] = [];
+  for (const entry of raw.bom) {
+    if (typeof entry !== 'object' || entry === null) return null;
+    const e = entry as Record<string, unknown>;
+    if (typeof e.label !== 'string' || typeof e.quantity !== 'number') return null;
+    if (typeof e.row_id !== 'string') return null;
+    bom.push({
+      rowId: e.row_id,
+      label: e.label,
+      specKind: typeof e.spec_kind === 'string' ? e.spec_kind : '?',
+      quantity: e.quantity,
+      unitVolumeMm3: num(e.unit_volume_mm3) ?? 0,
+      unitMassKg: num(e.unit_mass_kg),
+      totalMassKg: num(e.total_mass_kg),
+    });
+  }
+  const systemRaw = (typeof raw.system === 'object' && raw.system !== null ? raw.system : {}) as Record<string, unknown>;
+  const totalRaw = (typeof raw.total === 'object' && raw.total !== null ? raw.total : {}) as Record<string, unknown>;
+  return {
+    status: raw.status,
+    densityKgM3: num(raw.density_kg_m3),
+    items,
+    bom,
+    system: {
+      centerOfMassMm: Array.isArray(systemRaw.center_of_mass_mm) ? systemRaw.center_of_mass_mm.map(v => num(v) ?? 0) : null,
+      bboxMinMm: Array.isArray(systemRaw.bbox_min_mm) ? systemRaw.bbox_min_mm.map(v => num(v) ?? 0) : null,
+      bboxMaxMm: Array.isArray(systemRaw.bbox_max_mm) ? systemRaw.bbox_max_mm.map(v => num(v) ?? 0) : null,
+      bboxSizeMm: Array.isArray(systemRaw.bbox_size_mm) ? systemRaw.bbox_size_mm.map(v => num(v) ?? 0) : null,
+    },
+    total: {
+      count: num(totalRaw.count) ?? items.length,
+      volumeMm3: num(totalRaw.volume_mm3) ?? 0,
+      massKg: num(totalRaw.mass_kg),
+    },
+  };
+}
+
+/** Match one occurrence's row in an accepted response (index order + BOM roll-up). */
+export function liveValuesForOccurrence(
+  occ: AssemblyOccurrence,
+  occurrences: AssemblyOccurrence[],
+  data: AssemblyReportData,
+  revision: number,
+  _getMaterial: (id: string) => { name: string; density: number } | undefined,
+): LiveOccurrenceValues | null {
+  const sent = mappableOccurrences(occurrences);
+  const requestIndex = sent.findIndex(o => o.occurrenceId === occ.occurrenceId);
+  if (requestIndex < 0) return null;
+  const item = data.items.find(i => i.index === requestIndex) ?? null;
+  if (!item) return null;
+
+  // Resolve the service's row ID. Equal masses and labels can refer to different parts.
+  if (item.occurrenceId !== occ.occurrenceId || item.materialId !== occ.materialId) return null;
+  const bomRow = data.bom.find(row => row.rowId === item.bomRowId) ?? null;
+
+  return {
+    revision,
+    index: item.index,
+    label: item.label,
+    volumeMm3: item.volumeMm3,
+    densityKgM3: item.densityKgM3,
+    massKg: item.massKg,
+    centerOfMassMm: item.centerOfMassMm,
+    bboxSizeMm: item.bboxSizeMm,
+    bomRow,
+    system: data.system,
+  };
+}
+
+/**
+ * URL for the traced assembly report route. `VITE_CAD_SERVICE_URL` targets the
+ * kernel service directly (`POST {base}/cad/assembly-report`); otherwise the
+ * node-proxy convention is used (`/api/cad/assembly-report`, stripped to
+ * `/cad/…` by webui/backend/server.js:2637, or by the vite dev proxy target).
+ */
+export function assemblyReportUrl(): string {
+  const direct = (import.meta.env.VITE_CAD_SERVICE_URL as string | undefined)?.replace(/\/$/, '');
+  if (direct) return `${direct}/cad/assembly-report`;
+  const apiBase = (import.meta.env.VITE_FORGE_API_URL as string | undefined)?.replace(/\/$/, '') ?? '';
+  return `${apiBase}/api/cad/assembly-report`;
+}
+
+/** Accepted-response + request-pipeline state (real service transitions only). */
+export interface AssemblyLiveState {
+  status: InspectorServiceStatus;
+  /** Assembly revision of the accepted response, or null when none is current. */
+  revision: number | null;
+  /** Accepted response; cleared on edits and disconnects (only recomputed values become current). */
+  response: AssemblyReportData | null;
+  error: string | null;
+  /** Highest assembly revision that ever carried accepted live values (stale notes). */
+  lastSyncedRevision: number | null;
+}
+
+const IDLE_LIVE_STATE: AssemblyLiveState = {
+  status: 'idle',
+  revision: null,
+  response: null,
+  error: null,
+  lastSyncedRevision: null,
+};
 
 export interface CustomMaterial {
   id: string;
@@ -500,24 +855,24 @@ interface ProjectContextValue {
   sketch: PersistedSketchModel | null;
   setSketch: React.Dispatch<React.SetStateAction<PersistedSketchModel | null>>;
 
-  // ── Assembly inspector (6.002) ───────────────────────────────────────────
-  /** Flat occurrence list the inspector reasons over; ids equal tree selection ids. */
+  // ── Assembly inspector (10.007 · F25; ported from 6.002) ──────────────────
+  /** Flat occurrence list; ids equal project-tree leaf ids (both directions). */
   occurrences: AssemblyOccurrence[];
-  /** Currently inspected occurrence id, mirrored into the project-tree selection. */
+  /** Monotonic assembly revision — bumped by every authored edit (7.001 semantics). */
+  assemblyRevision: number;
+  /** Currently inspected occurrence id, mirrored with the project-tree selection. */
   selectedOccurrenceId: string | null;
   selectOccurrence: (occurrenceId: string | null) => void;
-  /** The shared request/response resolver used by the inspector and the report. */
+  /** Shared resolver: revision-matched estimates + live values for one occurrence. */
   inspect: (request: InspectionRequest) => OccurrenceReport | null;
-  /** BOM rows grouped by (definition, material). */
+  /** Offline BOM estimate rows (labeled estimates; live rows ride on the report). */
   bomRows: BomRow[];
-  /** Authoritative clash report (CAD service when reachable, else stale/offline). */
-  clashReport: ClashReport | null;
-  runClashCheck: () => void;
-  /** Optional CAD service reachability — toggled when the service is stopped. */
-  cadServiceStatus: InspectorServiceStatus;
-  setCadServiceStatus: (status: InspectorServiceStatus) => void;
-  /** Last inspector/report error (failed calculation, etc.). */
-  reportError: string | null;
+  /** Live request pipeline state (real service transitions only). */
+  assemblyLive: AssemblyLiveState;
+  /** Issue a real POST /cad/assembly-report for the current occurrences. */
+  refreshAssemblyReport: () => Promise<void>;
+  /** Kill the service from the UI/tests: discard pending + accepted live values. */
+  disconnectAssemblyService: () => void;
 }
 
 /**
@@ -551,8 +906,8 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
   const [project, setProject] = useState<ProjectState | null>(restored?.project ?? null);
   const [parts, setParts] = useState<FurniturePart[]>([]);
-  const [bodyParts, setBodyParts] = useState<SceneObject[]>(restored?.bodyParts ?? []);
-  const [bodyJoints, setBodyJoints] = useState<Joint[]>(restored?.bodyJoints ?? []);
+  const [bodyParts, setRawBodyParts] = useState<SceneObject[]>(restored?.bodyParts ?? []);
+  const [bodyJoints, setRawBodyJoints] = useState<Joint[]>(restored?.bodyJoints ?? []);
   const [limits, setLimits] = useState<LimitSweepRow[]>([]);
   const [aiInsights, setAiInsights] = useState<AIInsightDto[]>([]);
   const [loading, setLoading] = useState(false);
@@ -567,7 +922,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const n = (restored.bodyParts?.length ?? 0) + (restored.members?.length ?? 0);
     return n > 0 ? `Restored saved project — ${n} component(s) recovered.` : null;
   });
-  const [members, setMembers] = useState<StructuralMember[]>(restored?.members ?? []);
+  const [members, setRawMembers] = useState<StructuralMember[]>(restored?.members ?? []);
   const [selectedMemberId, setSelectedMemberId] = useState<string | null>(null);
   const activeSolves = useRef(0);
   const structuralRevision = useRef(0);
@@ -591,6 +946,213 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     error: null as string | null,
   });
   const persistTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // ── Assembly inspector live pipeline (10.007 · F25) ────────────────────────
+  // Every authored edit bumps `assemblyRevision` and discards accepted live
+  // values; every disconnect bumps `disconnectEpoch` and discards pending AND
+  // accepted values. Responses carry (revision, epoch) captured at issue time
+  // and are only accepted when both still match — late responses after edits or
+  // disconnects are dropped, so only recomputed values become current.
+  const [assemblyRevision, setAssemblyRevision] = useState(0);
+  const assemblyRevisionRef = useRef(0);
+  const disconnectEpochRef = useRef(0);
+  const pendingRequestRef = useRef<{
+    revision: number;
+    epoch: number;
+    controller: AbortController;
+  } | null>(null);
+  const [assemblyLive, setAssemblyLive] = useState<AssemblyLiveState>(IDLE_LIVE_STATE);
+
+  const bumpAssemblyRevision = useCallback(() => {
+    assemblyRevisionRef.current += 1;
+    setAssemblyRevision(assemblyRevisionRef.current);
+    // A changed input invalidates dependent results (7.001): the accepted
+    // response is no longer revision-matched and must not be fed to the
+    // inspector. Reachability is untouched — values simply go stale.
+    pendingRequestRef.current?.controller.abort();
+    setAssemblyLive(prev => ({
+      ...prev, response: null, revision: null, status: prev.status === 'pending' ? 'idle' : prev.status,
+    }));
+  }, []);
+
+  /** Wrapped so every authored edit invalidates revision-matched live values. */
+  const setBodyParts = useCallback<React.Dispatch<React.SetStateAction<SceneObject[]>>>(
+    action => {
+      bumpAssemblyRevision();
+      setRawBodyParts(action);
+    },
+    [bumpAssemblyRevision],
+  );
+
+  const setBodyJoints = useCallback<React.Dispatch<React.SetStateAction<Joint[]>>>(
+    action => {
+      bumpAssemblyRevision();
+      setRawBodyJoints(action);
+    },
+    [bumpAssemblyRevision],
+  );
+
+  const materialLookup = useCallback((id: string) => {
+    const local = customMaterials.find(mat => mat.id === id);
+    if (local) return { name: local.name, density: local.density };
+    const m = getMaterialById(id);
+    return m && m.density_kg_m3 != null && Number.isFinite(m.density_kg_m3) && m.density_kg_m3 > 0
+      ? { name: m.name, density: m.density_kg_m3 } : undefined;
+  }, [customMaterials]);
+
+  const occurrences = useMemo(
+    () => resolveOccurrences(bodyParts, members, { bodyUnit: 'm', memberUnit: 'm' }),
+    [bodyParts, members],
+  );
+  // Latest-value ref: lets refreshAssemblyReport detect a stale closure whose
+  // snapshot predates an edit (its request would carry pre-edit content).
+  const occurrencesRef = useRef(occurrences);
+  occurrencesRef.current = occurrences;
+
+  const bomRows = useMemo(
+    () => computeBomRows(occurrences, materialLookup),
+    [occurrences, materialLookup],
+  );
+
+  const [selectedOccurrenceId, setSelectedOccurrenceIdState] = useState<string | null>(() =>
+    loadSelectedOccurrence(),
+  );
+
+  const selectOccurrence = useCallback((occurrenceId: string | null) => {
+    setSelectedOccurrenceIdState(occurrenceId);
+    persistSelectedOccurrence(occurrenceId);
+  }, []);
+
+  const disconnectAssemblyService = useCallback(() => {
+    // The epoch guard makes every request issued before this point unaccepted,
+    // whenever its response arrives — "discard late values on reconnect" (F25).
+    disconnectEpochRef.current += 1;
+    pendingRequestRef.current?.controller.abort();
+    setAssemblyLive(prev => ({
+      status: 'unavailable',
+      revision: null,
+      response: null,
+      error: 'CAD service disconnected — live values discarded; estimates remain available.',
+      lastSyncedRevision: prev.lastSyncedRevision,
+    }));
+  }, []);
+
+  const refreshAssemblyReport = useCallback(async () => {
+    if (occurrences.length === 0) {
+      setAssemblyLive(prev => ({ ...prev, status: 'idle', response: null, revision: null, error: null }));
+      return;
+    }
+    if (occurrencesRef.current !== occurrences) return; // stale closure — never request pre-edit content
+    const { request, sentOccurrenceIds } = buildAssemblyReportRequest(occurrences, materialLookup);
+    if (!sentOccurrenceIds.length) {
+      setAssemblyLive({ ...IDLE_LIVE_STATE, error: 'No supported assembly geometry.' });
+      return;
+    }
+    pendingRequestRef.current?.controller.abort();
+    const revision = assemblyRevisionRef.current;
+    const epoch = disconnectEpochRef.current;
+    const controller = new AbortController();
+    pendingRequestRef.current = { revision, epoch, controller };
+    setAssemblyLive(prev => ({ ...prev, status: 'pending', error: null }));
+
+    const superseded = () =>
+      pendingRequestRef.current?.controller !== controller ||
+      epoch !== disconnectEpochRef.current || // disconnect mid-flight → discard
+      revision !== assemblyRevisionRef.current; // edit mid-flight → discard
+
+    const timer = setTimeout(() => controller.abort(), 15000);
+    try {
+      const res = await fetch(assemblyReportUrl(), {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', accept: 'application/json' },
+        body: JSON.stringify(request),
+        signal: controller.signal,
+      });
+      if (superseded()) return; // late after disconnect → discard silently
+      if (!res.ok) {
+        if (revision !== assemblyRevisionRef.current) return; // late after edit → discard
+        setAssemblyLive(prev => ({
+          ...prev,
+          status: 'failed',
+          response: null,
+          revision: null,
+          error: `Assembly report request rejected (HTTP ${res.status})`,
+        }));
+        return;
+      }
+      const json: unknown = await res.json().catch(() => null);
+      const parsed = parseAssemblyReportResponse(json);
+      if (superseded()) return; // late after disconnect → discard silently
+      if (revision !== assemblyRevisionRef.current) return; // late after edit → discard
+      if (!parsed || parsed.items.length !== sentOccurrenceIds.length ||
+          parsed.items.some((item, i) => item.occurrenceId !== sentOccurrenceIds[i] ||
+            item.materialId !== request.spec.items[i].material_id)) {
+        setAssemblyLive(prev => ({
+          ...prev,
+          status: 'failed',
+          response: null,
+          revision: null,
+          error: 'Malformed assembly report response — values discarded.',
+        }));
+        return;
+      }
+      setAssemblyLive({
+        status: 'available',
+        revision,
+        response: parsed,
+        error: null,
+        lastSyncedRevision: revision,
+      });
+    } catch (cause) {
+      if (superseded()) return; // cancelled/late — never surface fabricated state
+      const aborted =
+        (cause instanceof DOMException && cause.name === 'AbortError') ||
+        (cause instanceof Error && cause.name === 'TimeoutError');
+      setAssemblyLive(prev => ({
+        ...prev,
+        status: 'unavailable',
+        response: null,
+        revision: null,
+        error: aborted
+          ? 'Assembly report request timed out — service unreachable.'
+          : 'CAD service unreachable — live assembly values unavailable.',
+      }));
+    } finally {
+      clearTimeout(timer);
+      if (pendingRequestRef.current?.controller === controller) pendingRequestRef.current = null;
+    }
+  }, [occurrences, materialLookup]);
+
+  const inspect = useCallback(
+    (request: InspectionRequest): OccurrenceReport | null => {
+      const occ = occurrences.find(o => o.occurrenceId === request.occurrenceId);
+      if (!occ) return null;
+      if (request.revision !== undefined && request.revision !== assemblyRevision) return null;
+      // Revision-matched live values only; estimates are always available and labeled.
+      const live =
+        assemblyLive.response !== null && assemblyLive.revision === assemblyRevision
+          ? liveValuesForOccurrence(occ, occurrences, assemblyLive.response, assemblyRevision, materialLookup)
+          : null;
+      return computeOccurrenceReport(
+        occ,
+        occurrences,
+        materialLookup,
+        live,
+        assemblyLive.status,
+        assemblyLive.error,
+        assemblyRevision,
+      );
+    },
+    [occurrences, assemblyRevision, assemblyLive, materialLookup],
+  );
+
+  const setMembers = useCallback<React.Dispatch<React.SetStateAction<StructuralMember[]>>>(
+    action => {
+      bumpAssemblyRevision();
+      setRawMembers(action);
+    },
+    [bumpAssemblyRevision],
+  );
 
   const addMaterial = useCallback((mat: Omit<CustomMaterial, 'id'>) => {
     setCustomMaterials(prev => [...prev, { ...mat, id: `mat_${Date.now()}` }]);
@@ -1101,86 +1663,6 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setLastAction(`Saved Custom Motor Project with ${newParts.length} parts and ${rpm.toFixed(1)} RPM.`);
   }, [invalidateStructuralResults]);
 
-  // ── Assembly inspector (6.002) ──────────────────────────────────────────────
-  // Offline-first: occurrences, BOM and world bounds are always computable from
-  // authored state. The optional CAD service only adds authoritative clash data;
-  // losing it preserves navigation and local authoring (acceptance check #2).
-  const materialLookup = useCallback(
-    (id: string) => {
-      const m = getMaterialById(id);
-      return m ? { name: m.name, density: m.density_kg_m3 } : undefined;
-    },
-    [],
-  );
-
-  const occurrences = useMemo(
-    () => resolveOccurrences(bodyParts, members, { bodyUnit: 'm', memberUnit: 'm' }),
-    [bodyParts, members],
-  );
-
-  const bomRows = useMemo(() => computeBomRows(occurrences, materialLookup), [occurrences, materialLookup]);
-
-  const [cadServiceStatus, setCadServiceStatusState] = useState<InspectorServiceStatus>('available');
-  const [clashReport, setClashReport] = useState<ClashReport | null>(null);
-  const [selectedOccurrenceId, setSelectedOccurrenceIdState] = useState<string | null>(() =>
-    loadSelectedOccurrence(),
-  );
-  const [reportError, setReportError] = useState<string | null>(null);
-
-  const inspect = useCallback(
-    (request: InspectionRequest): OccurrenceReport | null => {
-      const occ = occurrences.find(o => o.occurrenceId === request.occurrenceId);
-      if (!occ) return null;
-      if (request.revision !== undefined && request.revision !== occ.revision) return null;
-      return computeOccurrenceReport(occ, occurrences, materialLookup, cadServiceStatus);
-    },
-    [occurrences, materialLookup, cadServiceStatus],
-  );
-
-  const selectOccurrence = useCallback((occurrenceId: string | null) => {
-    setSelectedOccurrenceIdState(occurrenceId);
-    persistSelectedOccurrence(occurrenceId);
-  }, []);
-
-  const setCadServiceStatus = useCallback((status: InspectorServiceStatus) => {
-    setCadServiceStatusState(status);
-    if (status === 'available') return;
-    // Service lost: keep authoring, mark the authoritative clash report stale.
-    setClashReport(prev => ({
-      source: 'stale',
-      pairs: prev?.source === 'service' ? prev.pairs : [],
-      serviceStatus: status,
-      error:
-        status === 'unavailable'
-          ? 'CAD service unavailable — interference check unavailable'
-          : 'Clash calculation failed',
-    }));
-  }, []);
-
-  const runClashCheck = useCallback(() => {
-    if (cadServiceStatus !== 'available') {
-      setClashReport({
-        source: 'stale',
-        pairs: clashReport?.source === 'service' ? clashReport.pairs : [],
-        serviceStatus: cadServiceStatus,
-        error:
-          cadServiceStatus === 'unavailable'
-            ? 'CAD service unavailable — interference check unavailable'
-            : 'Clash calculation failed',
-      });
-      setReportError(cadServiceStatus === 'failed' ? 'Clash calculation failed' : null);
-      return;
-    }
-    const pairs: ClashReport['pairs'] = computeClashPairs(occurrences).map(p => ({
-      i: p.i,
-      j: p.j,
-      labelI: p.labelI,
-      labelJ: p.labelJ,
-    }));
-    setClashReport({ source: 'local', pairs, serviceStatus: 'available', error: null });
-    setReportError(null);
-  }, [occurrences, cadServiceStatus, clashReport]);
-
   return (
     <ProjectContext.Provider
       value={{
@@ -1229,15 +1711,14 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
         sketch,
         setSketch,
         occurrences,
+        assemblyRevision,
         selectedOccurrenceId,
         selectOccurrence,
         inspect,
         bomRows,
-        clashReport,
-        runClashCheck,
-        cadServiceStatus,
-        setCadServiceStatus,
-        reportError,
+        assemblyLive,
+        refreshAssemblyReport,
+        disconnectAssemblyService,
       }}
     >
       {children}
@@ -1249,4 +1730,84 @@ export function useProject() {
   const ctx = useContext(ProjectContext);
   if (!ctx) throw new Error('useProject must be used within ProjectProvider');
   return ctx;
+}
+
+/**
+ * Two-way link between the project-tree selection id and the inspected
+ * occurrence id (10.007: "resolve selection by occurrence ID in both
+ * directions"). Tree leaves carry `occurrenceId` as their node id, so:
+ *
+ * - tree → inspector: a tree/viewport selection that resolves to an occurrence
+ *   becomes the inspected occurrence; a non-occurrence node clears the
+ *   inspector WITHOUT hijacking the tree selection (navigation is preserved —
+ *   the forcing revert from #79 is deliberately rejected here).
+ * - inspector → tree: selecting an occurrence mirrors the same id back to the
+ *   tree so the leaf highlights.
+ *
+ * First selection also connects the tree to live assembly results: when no
+ * request has been made yet (`status === 'idle'`) and occurrences exist, a real
+ * `POST /cad/assembly-report` is issued.
+ *
+ * Returns the click handler to pass to the tree (`setSelectedNode`).
+ */
+export function useTreeSelectionLink(
+  treeSelectedNode: string | null,
+  setTreeSelectedNode: (id: string | null) => void,
+): (id: string | null) => void {
+  const {
+    occurrences,
+    selectedOccurrenceId,
+    selectOccurrence,
+    assemblyLive,
+    refreshAssemblyReport,
+  } = useProject();
+  const occurrenceIds = useMemo(
+    () => new Set(occurrences.map(o => o.occurrenceId)),
+    [occurrences],
+  );
+  // Latest-value mirror so the effects below never capture stale callbacks.
+  const refreshRef = useRef(refreshAssemblyReport);
+  refreshRef.current = refreshAssemblyReport;
+  const liveStatusRef = useRef(assemblyLive.status);
+  liveStatusRef.current = assemblyLive.status;
+
+  // Each direction reacts only to a REAL change of its own input (change
+  // detection via previous-value refs). Without this, the two mirrors chase
+  // each other's writes and flip-flop forever.
+  const prevTreeRef = useRef(treeSelectedNode);
+  const prevOccRef = useRef(selectedOccurrenceId);
+
+  // tree → inspector (covers clicks and viewport-driven store updates alike)
+  useEffect(() => {
+    const prev = prevTreeRef.current;
+    prevTreeRef.current = treeSelectedNode;
+    if (prev === treeSelectedNode) return; // not a tree change — ignore the echo
+    const target = treeSelectedNode !== null && occurrenceIds.has(treeSelectedNode) ? treeSelectedNode : null;
+    if (target !== selectedOccurrenceId) selectOccurrence(target);
+  }, [treeSelectedNode, occurrenceIds, selectedOccurrenceId, selectOccurrence]);
+
+  // inspector → tree
+  useEffect(() => {
+    const prev = prevOccRef.current;
+    prevOccRef.current = selectedOccurrenceId;
+    if (prev === selectedOccurrenceId) return; // not an occurrence change — ignore the echo
+    if (selectedOccurrenceId === null) return; // clearing never hijacks the tree
+    if (treeSelectedNode !== selectedOccurrenceId) setTreeSelectedNode(selectedOccurrenceId);
+  }, [selectedOccurrenceId, treeSelectedNode, setTreeSelectedNode]);
+
+  // connect tree selection to live assembly results (first connection only)
+  useEffect(() => {
+    if (selectedOccurrenceId === null) return;
+    if (occurrences.length === 0) return;
+    if (liveStatusRef.current !== 'idle') return;
+    void refreshRef.current();
+  }, [selectedOccurrenceId, occurrences]);
+
+  return useCallback(
+    (id: string | null) => {
+      setTreeSelectedNode(id);
+      selectOccurrence(id !== null && occurrenceIds.has(id) ? id : null);
+    },
+    [setTreeSelectedNode, selectOccurrence, occurrenceIds],
+  );
 }

@@ -11,7 +11,23 @@ export type PlateAxis = 'x' | 'y' | 'z';
 export type ThreadHand = 'right' | 'left';
 export type AssemblyVec3 = { x: number; y: number; z: number };
 
+/** Snapshot of one stable CAD bore in the authored plate's local XY plane. */
+export interface DrilledPlate {
+  documentId: string;
+  revision: number;
+  featureId: string;
+  datumId: string;
+  widthMm: number;
+  heightMm: number;
+  thicknessMm: number;
+  xMm: number;
+  yMm: number;
+  diameterMm: number;
+  spinDeg: number;
+}
+
 export interface TwoPlateJointOptions {
+  holes?: { base: DrilledPlate; moving: DrilledPlate };
   nutHand?: ThreadHand;
   /** Flip the complete directed port set, keeping face and hole axes coherent. */
   reverseAssemblyAxis?: boolean;
@@ -73,6 +89,8 @@ export interface TwoPlateJoint extends Joint {
   committed: true;
   placementToleranceMm: number;
   holeDiameterMm: number;
+  /** Absent only on legacy v1 joints, whose accepted pose remains viewable. */
+  holes?: TwoPlateJointOptions['holes'];
   ports: {
     baseFace: TwoPlatePortFrame;
     movingFace: TwoPlatePortFrame;
@@ -224,13 +242,34 @@ export function validateTwoPlateMateDirections(
   return [];
 }
 
-/**
- * Pure pre-commit check for the supported first joint: two unrotated, simple
- * 6 mm plates with centered M8 clearance ports. All dimensions/positions in
- * this editor are millimetres. The app's part records do not carry a general
- * rotation or an authored hole datum, so the operation refuses other geometry
- * instead of guessing a frame or claiming to have measured a custom mesh.
- */
+function validBore(hole: DrilledPlate, plate: PlateDimensions, margin: number): boolean {
+  return Boolean(hole.documentId && hole.featureId && hole.datumId)
+    && Number.isSafeInteger(hole.revision) && hole.revision > 0
+    && Number.isFinite(hole.spinDeg)
+    && hole.diameterMm === TWO_PLATE_HOLE_DIAMETER_MM
+    && Math.abs(hole.widthMm - plate.widthMm) <= margin
+    && Math.abs(hole.heightMm - plate.heightMm) <= margin
+    && Math.abs(hole.thicknessMm - plate.thicknessMm) <= margin
+    && Math.abs(hole.xMm) + hole.diameterMm / 2 + margin < plate.widthMm / 2
+    && Math.abs(hole.yMm) + hole.diameterMm / 2 + margin < plate.heightMm / 2;
+}
+
+// The joint codec stores occurrence-local offsets in axes parallel to world.
+// Apply the same right-handed spin to the plate geometry and its port offsets.
+function plateRotation(dimensions: PlateDimensions, spinDeg: number) {
+  const a = unitVector(dimensions.axis);
+  return new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(a.x, a.y, a.z), THREE.MathUtils.degToRad(spinDeg));
+}
+
+function boreOrigin(hole: DrilledPlate, plate: PlateDimensions): AssemblyVec3 {
+  const origin = new THREE.Vector3();
+  origin[plate.inPlaneAxes[0]] = hole.xMm;
+  origin[plate.inPlaneAxes[1]] = hole.yMm;
+  origin.applyQuaternion(plateRotation(plate, hole.spinDeg));
+  return cloneVec(origin);
+}
+
+/** Solve two parallel, drilled 6 mm plates in mm. Each plate may spin in its plane. */
 export function previewTwoPlateJoint(
   parts: readonly SceneObject[],
   selectedPartIds: readonly string[],
@@ -299,7 +338,14 @@ export function previewTwoPlateJoint(
         || baseDimensions.heightMm <= TWO_PLATE_HOLE_DIAMETER_MM + toleranceMm * 2
         || movingDimensions.widthMm <= TWO_PLATE_HOLE_DIAMETER_MM + toleranceMm * 2
         || movingDimensions.heightMm <= TWO_PLATE_HOLE_DIAMETER_MM + toleranceMm * 2)) {
-    issues.push({ code: 'E_CLEARANCE_HOLE_EDGE', message: 'The centered 9 mm clearance opening would intersect a plate edge.' });
+    issues.push({ code: 'E_CLEARANCE_HOLE_EDGE', message: 'The 9 mm clearance opening would intersect a plate edge.' });
+  }
+  const holes = options.holes;
+  if (!holes?.base || !holes?.moving) {
+    issues.push({ code: 'E_MISSING_DRILL_REFERENCE', message: 'Select a saved, active CAD bore for each plate.' });
+  } else if (baseDimensions && movingDimensions && (!validBore(holes.base, baseDimensions, toleranceMm)
+      || !validBore(holes.moving, movingDimensions, toleranceMm))) {
+    issues.push({ code: 'E_INCOMPATIBLE_BORE', message: 'Check the CAD revision, plate dimensions, Ø9 bore and edge clearance.' });
   }
   if (nutHand !== 'right' && nutHand !== 'left') {
     issues.push({ code: 'E_THREAD_HAND_UNVERIFIED', message: 'The selected nut handedness is not recognized.' });
@@ -311,7 +357,7 @@ export function previewTwoPlateJoint(
       || (joint.partAId === base.id && joint.partBId === moving.id && joint.type === 'two_plate_bolt'))) {
     issues.push({ code: 'E_DUPLICATE_MATE', message: 'These two plate occurrences already have a committed two-plate bolt mate.' });
   }
-  if (issues.length || !baseDimensions || !movingDimensions) return makePreviewFailure(issues);
+  if (issues.length || !baseDimensions || !movingDimensions || !holes) return makePreviewFailure(issues);
 
   const axis = unitVector(baseDimensions.axis, reverseAssemblyAxis ? -1 : 1);
   const movingFaceAxis = unitVector(baseDimensions.axis, reverseAssemblyAxis ? 1 : -1);
@@ -324,19 +370,20 @@ export function previewTwoPlateJoint(
     }]);
   }
 
-  const referenceAxis = baseDimensions.inPlaneAxes[0];
-  const reference = unitVector(referenceAxis);
+  const baseOrigin = boreOrigin(holes.base, baseDimensions);
+  const movingOrigin = boreOrigin(holes.moving, movingDimensions);
+  const reference = boreOrigin({ ...holes.base, xMm: 1, yMm: 0 }, baseDimensions);
+  const movingReference = boreOrigin({ ...holes.moving, xMm: 1, yMm: 0 }, movingDimensions);
   const basePosition = cloneVec(base.position);
   const authoredMovingPosition = cloneVec(moving.position);
-  const movingPositionMm = cloneVec(authoredMovingPosition);
-  movingPositionMm[baseDimensions.axis] = basePosition[baseDimensions.axis]
-    + axis[baseDimensions.axis] * (baseDimensions.thicknessMm / 2 + movingDimensions.thicknessMm / 2);
-  movingPositionMm[baseDimensions.inPlaneAxes[0]] = basePosition[baseDimensions.inPlaneAxes[0]];
-  movingPositionMm[baseDimensions.inPlaneAxes[1]] = basePosition[baseDimensions.inPlaneAxes[1]];
-
-  const baseTop = addAlong(basePosition, axis, baseDimensions.thicknessMm / 2);
-  const movingBottomBefore = addAlong(authoredMovingPosition, axis, -movingDimensions.thicknessMm / 2);
-  const movingBottomAfter = addAlong(movingPositionMm, axis, -movingDimensions.thicknessMm / 2);
+  const baseBore = addAlong(basePosition, baseOrigin, 1);
+  const movingBoreBefore = addAlong(authoredMovingPosition, movingOrigin, 1);
+  const baseTop = addAlong(baseBore, axis, baseDimensions.thicknessMm / 2);
+  const targetBore = addAlong(baseTop, axis, movingDimensions.thicknessMm / 2);
+  const movingPositionMm = addAlong(targetBore, movingOrigin, -1);
+  const movingBore = addAlong(movingPositionMm, movingOrigin, 1);
+  const movingBottomBefore = addAlong(movingBoreBefore, axis, -movingDimensions.thicknessMm / 2);
+  const movingBottomAfter = addAlong(movingBore, axis, -movingDimensions.thicknessMm / 2);
   const faceGapBeforeMm = vecDot(
     { x: movingBottomBefore.x - baseTop.x, y: movingBottomBefore.y - baseTop.y, z: movingBottomBefore.z - baseTop.z },
     axis,
@@ -345,14 +392,13 @@ export function previewTwoPlateJoint(
     { x: movingBottomAfter.x - baseTop.x, y: movingBottomAfter.y - baseTop.y, z: movingBottomAfter.z - baseTop.z },
     axis,
   );
-  const beforeOffset = { x: authoredMovingPosition.x - basePosition.x, y: authoredMovingPosition.y - basePosition.y, z: authoredMovingPosition.z - basePosition.z };
-  const afterOffset = { x: movingPositionMm.x - basePosition.x, y: movingPositionMm.y - basePosition.y, z: movingPositionMm.z - basePosition.z };
-  const centerOffsetBeforeMm = Math.hypot(
-    ...baseDimensions.inPlaneAxes.map(inPlaneAxis => beforeOffset[inPlaneAxis]),
-  );
-  const centerOffsetAfterMm = Math.hypot(
-    ...baseDimensions.inPlaneAxes.map(inPlaneAxis => afterOffset[inPlaneAxis]),
-  );
+  const radialGap = (b: AssemblyVec3) => Math.hypot(...baseDimensions.inPlaneAxes.map(k => b[k] - baseBore[k]));
+  const centerOffsetBeforeMm = radialGap(movingBoreBefore);
+  const centerOffsetAfterMm = radialGap(movingBore);
+  if (![centerOffsetBeforeMm, centerOffsetAfterMm, faceGapBeforeMm, faceGapAfterMm].every(Number.isFinite)
+      || Math.abs(faceGapAfterMm) > toleranceMm || centerOffsetAfterMm > toleranceMm) {
+    return makePreviewFailure([{ code: 'E_MATE_RESIDUAL', message: 'Bore axes or seating faces exceed placement tolerance.' }]);
+  }
   const metrics: TwoPlateMateMetrics = {
     faceGapBeforeMm,
     centerOffsetBeforeMm,
@@ -371,8 +417,8 @@ export function previewTwoPlateJoint(
 
   const jointPosition = baseTop;
   const jointBaseToken = jointId;
-  const baseBottom = addAlong(basePosition, axis, -baseDimensions.thicknessMm / 2);
-  const movingTop = addAlong(movingPositionMm, axis, movingDimensions.thicknessMm / 2);
+  const baseBottom = addAlong(baseBore, axis, -baseDimensions.thicknessMm / 2);
+  const movingTop = addAlong(movingBore, axis, movingDimensions.thicknessMm / 2);
   const washerThicknessMm = 1.6;
   const nutHeightMm = 6.5;
   const boltHeadHeightMm = 5.3;
@@ -392,14 +438,13 @@ export function previewTwoPlateJoint(
   const nutCenter = addAlong(movingTop, axis, washerThicknessMm + nutHeightMm / 2);
   const boltRoot = baseBottom;
 
-  const localOrigin = { x: 0, y: 0, z: 0 };
-  const baseFaceLocal = addAlong(localOrigin, axis, baseDimensions.thicknessMm / 2);
-  const movingFaceLocal = addAlong(localOrigin, axis, -movingDimensions.thicknessMm / 2);
+  const baseFaceLocal = addAlong(baseOrigin, axis, baseDimensions.thicknessMm / 2);
+  const movingFaceLocal = addAlong(movingOrigin, axis, -movingDimensions.thicknessMm / 2);
   const ports = {
     baseFace: makePort('mating-face', `occ:${jointId}:base-plate`, baseFaceLocal, baseFaceAxis, reference),
-    movingFace: makePort('mating-face', `occ:${jointId}:moving-plate`, movingFaceLocal, movingFaceAxis, reference),
-    baseHole: makePort('hole-axis', `occ:${jointId}:base-plate`, localOrigin, axis, reference),
-    movingHole: makePort('hole-axis', `occ:${jointId}:moving-plate`, localOrigin, axis, reference),
+    movingFace: makePort('mating-face', `occ:${jointId}:moving-plate`, movingFaceLocal, movingFaceAxis, movingReference),
+    baseHole: makePort('hole-axis', `occ:${jointId}:base-plate`, baseOrigin, axis, reference),
+    movingHole: makePort('hole-axis', `occ:${jointId}:moving-plate`, movingOrigin, axis, movingReference),
   };
   const directionIssues = validateTwoPlateMateDirections({
     baseFaceNormal: ports.baseFace.axis,
@@ -426,7 +471,7 @@ export function previewTwoPlateJoint(
   const diagnostics = [
     'Nominal fit only: Ø9 mm hole vs Ø8 mm M8 shank gives 1 mm diametral clearance; ISO limit classes are not modeled.',
     `The M8 × 22 mm bolt leaves ${boltProjectionMm.toFixed(2)} mm beyond the nut; thread engagement and locking are not validated.`,
-    'A single centered fastener leaves rotation about its axis free. Clamp preload, friction, strength and fatigue are not evaluated.',
+    'A single fastener leaves rotation about its axis free. Clamp preload, friction, strength and fatigue are not evaluated.',
   ];
   const joint: TwoPlateJoint = {
     id: jointId,
@@ -438,7 +483,8 @@ export function previewTwoPlateJoint(
     jointSchema: 'szm.two-plate-bolt/v1',
     committed: true,
     placementToleranceMm: toleranceMm,
-    holeDiameterMm: TWO_PLATE_HOLE_DIAMETER_MM,
+    holes: { base: { ...holes.base }, moving: { ...holes.moving } },
+    holeDiameterMm: holes.base.diameterMm,
     ports,
     hardware: {
       bolt: { designation: 'M8', pitchMm: 1.25, hand: 'right', lengthMm: 22, diameterMm: M8_NOMINAL_DIAMETER_MM },
@@ -463,15 +509,12 @@ export function isTwoPlateJoint(joint: Joint): joint is TwoPlateJoint {
       && (candidate.committedPositionsMm as Record<string, unknown>).moving);
 }
 
-export function createPerforatedPlateGeometry(part: SceneObject, holeDiameterMm = TWO_PLATE_HOLE_DIAMETER_MM): THREE.BufferGeometry {
+export function createPerforatedPlateGeometry(part: SceneObject, bore: DrilledPlate): THREE.BufferGeometry {
   const dimensions = getPlateDimensions(part);
   if (!dimensions || part.type !== 'plate' || part.lengthUnit === 'm'
-      || part.customGeometry || (part.bendAngle ?? 0) !== 0) {
-    throw new Error('A centered clearance hole can only be generated for a simple, unbent plate with an unambiguous thickness axis.');
-  }
-  if (!Number.isFinite(holeDiameterMm) || holeDiameterMm <= 0
-      || dimensions.widthMm <= holeDiameterMm || dimensions.heightMm <= holeDiameterMm) {
-    throw new Error('The centered clearance opening must be finite, positive and fit inside the plate face.');
+      || part.customGeometry || (part.bendAngle ?? 0) !== 0
+      || !validBore(bore, dimensions, TWO_PLATE_PLACEMENT_TOLERANCE_MM)) {
+    throw new Error('Plate and authored through-hole are incompatible.');
   }
   const shape = new THREE.Shape();
   const halfWidth = dimensions.widthMm / 2;
@@ -482,7 +525,7 @@ export function createPerforatedPlateGeometry(part: SceneObject, holeDiameterMm 
   shape.lineTo(-halfWidth, halfHeight);
   shape.closePath();
   const hole = new THREE.Path();
-  hole.absarc(0, 0, holeDiameterMm / 2, 0, Math.PI * 2, true);
+  hole.absarc(bore.xMm, bore.yMm, bore.diameterMm / 2, 0, Math.PI * 2, true);
   shape.holes.push(hole);
 
   const geometry = new THREE.ExtrudeGeometry(shape, {
@@ -498,9 +541,10 @@ export function createPerforatedPlateGeometry(part: SceneObject, holeDiameterMm 
   const localZ = localX.clone().cross(localY).normalize();
   geometry.applyMatrix4(new THREE.Matrix4().makeBasis(localX, localY, localZ));
   geometry.computeVertexNormals();
-  geometry.computeBoundingBox();
   geometry.userData.isPreScaled = true;
-  geometry.userData.centeredClearanceHoleDiameterMm = holeDiameterMm;
+  geometry.applyQuaternion(plateRotation(dimensions, bore.spinDeg));
+  geometry.computeBoundingBox();
+  geometry.userData.featureId = bore.featureId;
   return geometry;
 }
 
@@ -562,7 +606,9 @@ function createWasherGeometry(outerDiameterMm: number, innerDiameterMm: number, 
 
 function makeAxisGroup(positionMm: AssemblyVec3, axisValue: AssemblyVec3): THREE.Group {
   const group = new THREE.Group();
-  group.position.set(positionMm.x, positionMm.y, positionMm.z);
+  const center = toDisplayVec(positionMm, 'mm');
+  group.position.set(center.x, center.y, center.z);
+  group.scale.setScalar(toDisplayVec({ x: 1, y: 0, z: 0 }, 'mm').x);
   group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(axisValue.x, axisValue.y, axisValue.z).normalize());
   return group;
 }
@@ -801,29 +847,28 @@ export const InteractiveAssemblyEditor: React.FC<Props> = ({
     });
     removeIds.forEach(id => meshMapRef.current.delete(id));
 
-    const committedMates = joints.filter(isTwoPlateJoint);
-    const holeDiameterByPart = new Map<string, number>();
+    const bores = new Map<string, DrilledPlate>();
     const positionOverrides = new Map<string, AssemblyVec3>();
-    committedMates.forEach(joint => {
-      holeDiameterByPart.set(joint.partAId, joint.holeDiameterMm);
-      holeDiameterByPart.set(joint.partBId, joint.holeDiameterMm);
+    const previewJoint = activeFastener === 'bolt' && resolvedTwoPlatePreview.canCommit
+      ? resolvedTwoPlatePreview.joint : null;
+    const mates = joints.filter(isTwoPlateJoint);
+    if (previewJoint) mates.push(previewJoint);
+    mates.forEach(joint => {
+      if (joint.holes?.base && joint.holes?.moving) {
+        bores.set(joint.partAId, joint.holes.base);
+        bores.set(joint.partBId, joint.holes.moving);
+      }
       positionOverrides.set(joint.partAId, joint.committedPositionsMm.base);
       positionOverrides.set(joint.partBId, joint.committedPositionsMm.moving);
     });
-    const previewJoint = activeFastener === 'bolt' && resolvedTwoPlatePreview.canCommit
-      ? resolvedTwoPlatePreview.joint : null;
-    if (previewJoint) {
-      holeDiameterByPart.set(previewJoint.partAId, previewJoint.holeDiameterMm);
-      holeDiameterByPart.set(previewJoint.partBId, previewJoint.holeDiameterMm);
-      positionOverrides.set(previewJoint.partAId, previewJoint.committedPositionsMm.base);
-      positionOverrides.set(previewJoint.partBId, previewJoint.committedPositionsMm.moving);
-    }
 
     parts.forEach(part => {
       const existing = meshMapRef.current.get(part.id);
-      const holeDiameterMm = holeDiameterByPart.get(part.id) ?? 0;
-      const canCutPreviewHole = holeDiameterMm > 0 && part.type === 'plate'
-        && !part.customGeometry && (part.bendAngle ?? 0) === 0;
+      const bore = bores.get(part.id);
+      const dims = getPlateDimensions(part);
+      const canCutPreviewHole = bore && dims && validBore(bore, dims, TWO_PLATE_PLACEMENT_TOLERANCE_MM)
+        && part.type === 'plate' && part.lengthUnit !== 'm' && !part.customGeometry && (part.bendAngle ?? 0) === 0;
+      const boreKey = canCutPreviewHole ? JSON.stringify(bore) : null;
       const geometryIsPreScaled = Boolean(existing?.geometry.userData.isPreScaled);
       const sizeChanged = existing && (existing.userData.sizeX !== part.size.x
         || existing.userData.sizeY !== part.size.y || existing.userData.sizeZ !== part.size.z);
@@ -831,7 +876,7 @@ export const InteractiveAssemblyEditor: React.FC<Props> = ({
         || existing.userData.bendAngle !== part.bendAngle
         || existing.userData.type !== part.type
         || existing.userData.customGeometry !== part.customGeometry
-        || existing.userData.holeDiameterMm !== (canCutPreviewHole ? holeDiameterMm : 0)
+        || existing.userData.boreKey !== boreKey
         || (sizeChanged && (canCutPreviewHole || (part.bendAngle ?? 0) > 0))
         || (geometryIsPreScaled && sizeChanged);
 
@@ -843,7 +888,7 @@ export const InteractiveAssemblyEditor: React.FC<Props> = ({
         }
 
         const geometry = canCutPreviewHole
-          ? authoredGeometryToDisplay(createPerforatedPlateGeometry(part, holeDiameterMm), part)
+          ? authoredGeometryToDisplay(createPerforatedPlateGeometry(part, bore), part)
           : buildDisplayGeometry(part, createBendedGeometry);
         if (canCutPreviewHole) geometry.userData.displayScaled = true;
         const material = new THREE.MeshStandardMaterial({ color: 0x4a4a5e, metalness: 0.5, roughness: 0.6 });
@@ -855,7 +900,7 @@ export const InteractiveAssemblyEditor: React.FC<Props> = ({
           sizeX: part.size.x,
           sizeY: part.size.y,
           sizeZ: part.size.z,
-          holeDiameterMm: canCutPreviewHole ? holeDiameterMm : 0,
+          boreKey,
         };
         const edges = new THREE.EdgesGeometry(geometry);
         const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({
@@ -873,7 +918,7 @@ export const InteractiveAssemblyEditor: React.FC<Props> = ({
       // into the geometry so the mesh always renders at scale 1. Committed
       // two-plate previews override the authored position (authored millimetres).
       const authoredPosition = positionOverrides.get(part.id) ?? part.position;
-      const displayPos = toDisplayVec(authoredPosition, resolveLengthUnit(part).unit);
+      const displayPos = toDisplayVec(authoredPosition, positionOverrides.has(part.id) ? 'mm' : resolveLengthUnit(part).unit);
       mesh.position.set(displayPos.x, displayPos.y, displayPos.z);
       mesh.scale.set(1, 1, 1);
 

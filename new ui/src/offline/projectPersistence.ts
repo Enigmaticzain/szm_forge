@@ -4,9 +4,7 @@
  * "Created scene geometry is not persisted as a project").
  *
  * Design rules:
- *  - Honest degradation: if a geometry cannot be serialized or storage quota
- *    is exceeded, the caller is told exactly what was dropped. Nothing fails
- *    silently.
+ *  - A failed write must leave the previous complete snapshot intact.
  *  - Versioned payload so future schema changes can migrate instead of
  *    corrupting state.
  */
@@ -128,7 +126,6 @@ function toAttributeGeometryJson(geo: THREE.BufferGeometry): Record<string, unkn
 function serializeSceneObject(
   obj: SceneObject,
   dropped: string[],
-  stripCustomGeometry = false,
 ): PersistedSceneObject {
   const out: PersistedSceneObject = {
     id: obj.id,
@@ -142,16 +139,13 @@ function serializeSceneObject(
   if (obj.bendAngle !== undefined) out.bendAngle = obj.bendAngle;
   if (obj.bendAxis) out.bendAxis = obj.bendAxis;
 
-  if (obj.customGeometry && !stripCustomGeometry) {
+  if (obj.customGeometry) {
     try {
       out.customGeometryJson = toAttributeGeometryJson(obj.customGeometry);
     } catch {
       dropped.push(obj.name);
       out.droppedCustomGeometry = true;
     }
-  } else if (obj.customGeometry && stripCustomGeometry) {
-    dropped.push(obj.name);
-    out.droppedCustomGeometry = true;
   }
   return out;
 }
@@ -196,7 +190,7 @@ function deserializeSceneObject(
   return obj;
 }
 
-function buildPayload(input: PersistInput, stripCustomGeometry: boolean) {
+function buildPayload(input: PersistInput) {
   const danglingJoint = findDanglingJointEndpoint(input.bodyParts, input.bodyJoints);
   if (danglingJoint) throw new Error(`${danglingJoint} Existing recovery snapshot was not changed.`);
   const incompatibleJoint = findIncompatibleTwoPlateJoint(
@@ -210,7 +204,7 @@ function buildPayload(input: PersistInput, stripCustomGeometry: boolean) {
     savedAt: Date.now(),
     project: input.project,
     members: input.members,
-    bodyParts: input.bodyParts.map(o => serializeSceneObject(o, droppedGeometry, stripCustomGeometry)),
+    bodyParts: input.bodyParts.map(o => serializeSceneObject(o, droppedGeometry)),
     bodyJoints: input.bodyJoints,
     parts: input.parts,
     customMaterials: input.customMaterials,
@@ -310,6 +304,7 @@ export function findDanglingJointEndpoint(
 ): string | null {
   const partIds = new Set(bodyParts.map(part => part.id));
   for (const joint of bodyJoints) {
+    if (joint.partAId === joint.partBId) return `Joint "${joint.id}" references the same part twice.`;
     for (const endpoint of ['partAId', 'partBId'] as const) {
       const partId = joint[endpoint];
       if (!partIds.has(partId)) {
@@ -384,6 +379,35 @@ function findIncompatibleTwoPlateJoint(
       const inPlane = coordinates.filter(axis => axis !== thickness.axis);
       if (inPlane.some(axis => size[axis] <= Number(joint.holeDiameterMm) + 2 * Number(tolerance))) {
         return mismatch(joint, 'E_CLEARANCE_HOLE_EDGE', `has a 9 mm port that intersects the ${role} plate edge.`);
+      }
+      // Earlier v1 projects had no drilled-plate metadata. When present, the
+      // recorded CAD datum and the occurrence-local port must describe one bore.
+      if (joint.holes !== undefined) {
+        const bore = isRecord(joint.holes) ? joint.holes[role] : null;
+        const ids = ['documentId', 'datumId', 'featureId'];
+        const fields = ['revision', 'xMm', 'yMm', 'diameterMm', 'widthMm', 'heightMm', 'thicknessMm', 'spinDeg'];
+        const margin = Math.min(0.05, Number(tolerance));
+        const [u, v] = inPlane;
+        if (!hasFields(bore, ids, fields) || ids.some(key => !String(bore[key]).trim())
+            || !Number.isSafeInteger(bore.revision) || Number(bore.revision) < 1
+            || bore.diameterMm !== joint.holeDiameterMm
+            || Math.abs(Number(bore.widthMm) - size[u]) > margin
+            || Math.abs(Number(bore.heightMm) - size[v]) > margin
+            || Math.abs(Number(bore.thicknessMm) - thickness.value) > margin
+            || Math.abs(Number(bore.xMm)) + Number(bore.diameterMm) / 2 + margin >= size[u] / 2
+            || Math.abs(Number(bore.yMm)) + Number(bore.diameterMm) / 2 + margin >= size[v] / 2) {
+          return mismatch(joint, 'E_MATE_BORE_REFERENCE', `has invalid ${role} drilled-plate metadata.`);
+        }
+        // The in-plane axes are x,z for a Y-normal plate, so their handedness reverses.
+        const angle = Number(bore.spinDeg) * (Math.PI / 180) * (thickness.axis === 'y' ? -1 : 1);
+        const expected = { x: 0, y: 0, z: 0 };
+        expected[u] = Number(bore.xMm) * Math.cos(angle) - Number(bore.yMm) * Math.sin(angle);
+        expected[v] = Number(bore.xMm) * Math.sin(angle) + Number(bore.yMm) * Math.cos(angle);
+        const port = isRecord(joint.ports) ? joint.ports[role + 'Hole'] : null;
+        const origin = isRecord(port) ? readVector(port.localOriginMm) : null;
+        if (!origin || distance(origin, expected) > margin) {
+          return mismatch(joint, 'E_MATE_BORE_REFERENCE', `has a ${role} bore inconsistent with its rotated datum.`);
+        }
       }
     }
 
@@ -547,9 +571,9 @@ function findIncompatibleTwoPlateJoint(
     const expectedPositions = [
       baseCenter,
       movingCenter,
-      add(baseCenter, scale(normalized[2], -baseThicknessMm / 2)),
-      add(movingCenter, scale(normalized[2], movingThicknessMm / 2 + Number(washer.thicknessMm) / 2)),
-      add(movingCenter, scale(normalized[2], movingThicknessMm / 2
+      add(baseHoleWorld, scale(normalized[2], -baseThicknessMm / 2)),
+      add(movingHoleWorld, scale(normalized[2], movingThicknessMm / 2 + Number(washer.thicknessMm) / 2)),
+      add(movingHoleWorld, scale(normalized[2], movingThicknessMm / 2
         + Number(washer.thicknessMm) + Number(nut.heightMm) / 2)),
     ];
     for (let index = 0; index < expectedPositions.length; index += 1) {
@@ -619,6 +643,13 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
     && ['beam', 'rod', 'plate', 'block'].some(kind => kind === row.kind)
     && ['start', 'end', 'top', 'side'].some(end => end === row.attachEnd)
     && (row.attachTo === null || typeof row.attachTo === 'string'), true);
+  const members = payload.members as StructuralMember[];
+  const memberIds = new Set(members.map(m => m.id));
+  for (const [i, member] of members.entries()) {
+    if (member.attachTo !== null && (!memberIds.has(member.attachTo) || member.attachTo === member.id)) {
+      throw new Error(`Invalid project reference at members[${i}].attachTo.`);
+    }
+  }
   validateRows(payload.bodyParts, 'bodyParts', row =>
     hasFields(row, ['id', 'name', 'type'], [])
     && ['box', 'cylinder', 'plate', 'custom'].some(type => type === row.type)
@@ -673,14 +704,19 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
   return { data: { ...validated, bodyParts }, warnings };
 }
 
-export function encodeProjectFile(input: PersistInput): string {
-  const danglingJoint = findDanglingJointEndpoint(input.bodyParts, input.bodyJoints);
-  if (danglingJoint) throw new Error(`${danglingJoint} Existing recovery snapshot was not changed.`);
-  const { payload, droppedGeometry } = buildPayload(input, false);
-  if (droppedGeometry.length) throw new Error(`Could not save geometry for: ${droppedGeometry.join(', ')}.`);
+function validatedSnapshot(input: PersistInput, dropped: string[]) {
+  const { payload, droppedGeometry } = buildPayload(input);
+  if (droppedGeometry.length) {
+    dropped.push(...droppedGeometry);
+    throw new Error(`Could not save geometry for: ${droppedGeometry.join(', ')}.`);
+  }
   const raw = JSON.stringify(payload);
-  if (new Blob([raw]).size > MAX_PROJECT_FILE_BYTES) throw new Error('Project files are limited to 20 MiB.');
-  return raw;
+  decodeProjectFile(raw);
+  return { raw, savedAt: payload.savedAt };
+}
+
+export function encodeProjectFile(input: PersistInput): string {
+  return validatedSnapshot(input, []).raw;
 }
 
 export function decodeProjectFile(raw: string): NonNullable<LoadResult['data']> {
@@ -722,15 +758,6 @@ export function restoreProjectFile(raw: string): NonNullable<LoadResult['data']>
   return data;
 }
 
-function isStorageQuotaError(error: unknown): boolean {
-  if (typeof error !== 'object' || error === null) return false;
-  const candidate = error as { name?: unknown; code?: unknown };
-  return candidate.name === 'QuotaExceededError'
-    || candidate.name === 'NS_ERROR_DOM_QUOTA_REACHED'
-    || candidate.code === 22
-    || candidate.code === 1014;
-}
-
 function persistFailure(error: unknown, droppedGeometry: string[] = []): PersistResult {
   const message = error instanceof Error ? error.message : String(error);
   return {
@@ -741,65 +768,14 @@ function persistFailure(error: unknown, droppedGeometry: string[] = []): Persist
 }
 
 export function persistProject(input: PersistInput): PersistResult {
-  if (typeof localStorage === 'undefined') {
-    return { ok: false, droppedGeometry: [], error: 'localStorage unavailable in this environment' };
-  }
-  const danglingJoint = findDanglingJointEndpoint(input.bodyParts, input.bodyJoints);
-  if (danglingJoint) {
-    // Refuse before touching storage so the last good snapshot is preserved.
-    return { ok: false, droppedGeometry: [], error: `${danglingJoint} Existing recovery snapshot was preserved.` };
-  }
-  if (input.partContract != null) {
-    // Fail honestly before touching storage: an invalid or future part
-    // contract must never be written (and must never crash the save loop).
-    try {
-      decodePartContract(input.partContract);
-    } catch (e) {
-      return {
-        ok: false,
-        droppedGeometry: [],
-        error: e instanceof Error ? e.message : String(e),
-      };
-    }
-  }
-  const incompatibleJoint = findIncompatibleTwoPlateJoint(
-    input.bodyParts as unknown as Array<Record<string, unknown>>,
-    input.bodyJoints as unknown as Array<Record<string, unknown>>,
-  );
-  if (incompatibleJoint) return { ok: false, droppedGeometry: [], error: incompatibleJoint };
-
-  // Attempt 1: full payload including custom meshes.
-  let attempt = buildPayload(input, false);
+  const droppedGeometry: string[] = [];
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(attempt.payload));
-    return {
-      ok: true,
-      degraded: attempt.droppedGeometry.length > 0,
-      droppedGeometry: attempt.droppedGeometry,
-      savedAt: attempt.payload.savedAt,
-    };
+    const { raw, savedAt } = validatedSnapshot(input, droppedGeometry);
+    // Replace only with the complete staged value, including after quota errors.
+    localStorage.setItem(STORAGE_KEY, raw);
+    return { ok: true, degraded: false, droppedGeometry, savedAt };
   } catch (error) {
-    // Only storage quota exhaustion justifies replacing a rich snapshot with
-    // a geometry-stripped one. A generic I/O failure or interruption must not
-    // turn into a successful but lossy save on a second attempt.
-    if (!isStorageQuotaError(error)) return persistFailure(error, attempt.droppedGeometry);
-  }
-
-  // Attempt 2 is deliberately limited to quota failures and reports any loss.
-  attempt = buildPayload(input, true);
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(attempt.payload));
-    return {
-      ok: true,
-      degraded: true,
-      droppedGeometry: attempt.droppedGeometry,
-      error: attempt.droppedGeometry.length
-        ? 'Storage limit hit — custom meshes were not saved'
-        : 'Storage limit hit — saved without custom meshes',
-      savedAt: attempt.payload.savedAt,
-    };
-  } catch (error) {
-    return persistFailure(error, attempt.droppedGeometry);
+    return persistFailure(error, droppedGeometry);
   }
 }
 
