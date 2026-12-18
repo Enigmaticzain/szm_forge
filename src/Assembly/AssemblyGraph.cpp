@@ -55,24 +55,28 @@ std::shared_ptr<InstanceNode> AssemblyGraphManager::InstantiateAssetImpl(
         throw std::invalid_argument("[SZM Assembly] InstantiateAsset: parent node must not be null.");
     }
 
-    auto instance = std::make_shared<InstanceNode>(instanceName, assetUUID, type, transform);
-    parent->AddChild(instance);
-
+    // Build and validate the complete subtree before attaching it to the live
+    // scene graph. In the old order a missing part/template (or a cycle in a
+    // nested template) threw only after AddChild(), leaving a dangling,
+    // externally visible instance behind the failed command.
     if (type == AssetType::Part) {
-        if (m_PartRegistry.find(assetUUID) == m_PartRegistry.end())
+        if (m_PartRegistry.find(assetUUID) == m_PartRegistry.end()) {
             throw std::runtime_error("[SZM Assembly] InstantiateAsset: UUID not registered in part library.");
+        }
     } else if (type == AssetType::Assembly) {
         if (!activeTemplates.insert(assetUUID).second) {
             throw std::runtime_error("[SZM Assembly] InstantiateAsset: cyclic assembly template detected.");
         }
-
-        auto it = m_TemplateRegistry.find(assetUUID);
-        if (it == m_TemplateRegistry.end()) {
+        if (m_TemplateRegistry.find(assetUUID) == m_TemplateRegistry.end()) {
             activeTemplates.erase(assetUUID);
             throw std::runtime_error("[SZM Assembly] InstantiateAsset: UUID not registered in template library.");
         }
+    }
 
-        const auto& templ = it->second;
+    auto instance = std::make_shared<InstanceNode>(instanceName, assetUUID, type, transform);
+
+    if (type == AssetType::Assembly) {
+        const auto& templ = m_TemplateRegistry.at(assetUUID);
         try {
             for (size_t i = 0; i < templ->Components.size(); ++i) {
                 const auto& comp = templ->Components[i];
@@ -91,6 +95,9 @@ std::shared_ptr<InstanceNode> AssemblyGraphManager::InstantiateAssetImpl(
         activeTemplates.erase(assetUUID);
     }
 
+    // This is the only mutation of the caller-visible graph. All registry,
+    // cycle and descendant checks above have succeeded before reaching it.
+    parent->AddChild(instance);
     return instance;
 }
 

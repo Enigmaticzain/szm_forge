@@ -1,0 +1,3 @@
+# Runtime requirements plus the Starlette TestClient transport used by the CAD contract suite.
+-r requirements.txt
+httpx2==2.18.1

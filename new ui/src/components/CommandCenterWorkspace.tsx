@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowRight,
   Brain,
@@ -13,6 +13,7 @@ import { useForgeStore } from '../store/ForgeStoreContext';
 import { useBackend } from '../store/BackendContext';
 import { useProject } from '../store/ProjectContext';
 import { WorkspaceMode } from '../types';
+import { checkCadKernelCapabilities, type CadKernelCapabilities } from '../services/forgeApi';
 
 const focusAreas: Array<{
   title: string;
@@ -72,6 +73,17 @@ export const CommandCenterWorkspace: React.FC = () => {
   const store = useForgeStore();
   const backend = useBackend();
   const { project, bodyParts, members } = useProject();
+  const [cadKernel, setCadKernel] = useState<CadKernelCapabilities | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    checkCadKernelCapabilities().then((result) => {
+      if (!cancelled) setCadKernel(result);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Health metrics derived from real state only — no fabricated percentages.
   const loadedParts = bodyParts.length + members.length;
@@ -94,10 +106,27 @@ export const CommandCenterWorkspace: React.FC = () => {
         ? { value: 'UNREACHABLE', tone: 'text-forge-red', sub: backend.remoteDetail }
         : { value: 'CHECKING', tone: 'text-forge-yellow', sub: '' };
 
+  const cadMetric = !cadKernel
+    ? { value: 'CHECKING', tone: 'text-forge-yellow', sub: 'probing CAD kernel runtime' }
+    : !cadKernel.available
+      ? { value: 'UNREACHABLE', tone: 'text-forge-text-muted', sub: cadKernel.detail }
+      : cadKernel.exactBrepAvailable
+        ? {
+            value: 'EXACT B-REP',
+            tone: 'text-forge-green',
+            sub: `representation: exact_brep · cadquery ${cadKernel.cadqueryVersion ?? '?'} / OCP ${cadKernel.ocpPackageVersion ?? '?'} · STEP ${cadKernel.stepRoundTripQualified ? 'qualified' : 'capable'}`,
+          }
+        : {
+            value: 'MESH FALLBACK',
+            tone: 'text-forge-yellow',
+            sub: `representation: ${cadKernel.representation ?? 'triangulated_solid'} · ${cadKernel.importError ? `exact unavailable: ${cadKernel.importError}` : cadKernel.detail}`,
+          };
+
   const healthMetrics: Array<{ label: string; value: string; tone: string; sub?: string }> = [
     { label: 'Model', tone: modelMetric.tone, value: modelMetric.value, sub: modelMetric.sub },
     { label: 'Local engine', value: 'READY', tone: 'text-forge-green', sub: backend.engineName },
     { label: 'Backend bridge', value: backendMetric.value, tone: backendMetric.tone, sub: backendMetric.sub },
+    { label: 'CAD kernel', value: cadMetric.value, tone: cadMetric.tone, sub: cadMetric.sub },
   ];
 
   const navigate = (mode: WorkspaceMode) => {

@@ -1,5 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Bot, User, Sparkles, Command, ArrowRight, Loader, Database, BookOpen } from 'lucide-react';
+import { useProject } from '../store/ProjectContext';
+import { useForgeStore } from '../store/ForgeStoreContext';
+import { answerPartMass, formatPartNumber, isPartMassQuestion, parseDensityFollowUp, partProjectFingerprint, type PartAnswerResult } from '../ai/partAnswer';
 
 interface Message {
   id: string;
@@ -8,6 +11,12 @@ interface Message {
   timestamp: string;
   confidence?: number;
   matchedTerms?: string[];
+  partAnswer?: PartAnswerResult;
+}
+
+interface DensityFollowUp {
+  partId: string;
+  projectFingerprint: string;
 }
 
 const actionChips = [
@@ -65,6 +74,10 @@ import { getApiBaseUrl } from '../services/forgeApi';
 // Knowledge Base logic now uses the Python backend GraphRAG API
 
 export const AIChatBot: React.FC = () => {
+  const { bodyParts, customMaterials } = useProject();
+  const { setWorkspace } = useForgeStore();
+  const [selectedPartId, setSelectedPartId] = useState(() => bodyParts[0]?.id ?? '');
+  const [densityFollowUp, setDensityFollowUp] = useState<DensityFollowUp | null>(null);
   const [messages, setMessages] = useState<Message[]>([
     {
       id: 'msg-1',
@@ -76,6 +89,12 @@ export const AIChatBot: React.FC = () => {
   const [inputValue, setInputValue] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!bodyParts.some(part => part.id === selectedPartId)) {
+      setSelectedPartId(bodyParts[0]?.id ?? '');
+    }
+  }, [bodyParts, selectedPartId]);
+
   useEffect(() => {
     // Update welcome message
     setMessages([{
@@ -94,6 +113,36 @@ export const AIChatBot: React.FC = () => {
     scrollToBottom();
   }, [messages, isTyping]);
 
+  const pushLocalPartAnswer = (result: PartAnswerResult) => {
+    const text = result.status === 'resolved'
+      ? `“${result.partName}” weighs ${formatPartNumber(result.massGrams)} g. Volume: ${formatPartNumber(result.volumeMm3)} mm³. Density: ${formatPartNumber(result.densityKgM3)} kg/m³.`
+      : result.message;
+    const answer: Message = {
+      id: `part-answer-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      type: 'ai', text, timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      partAnswer: result,
+    };
+    setMessages(previous => [...previous, answer]);
+  };
+
+  const handlePartMassQuestion = (density?: number, targetPartId = selectedPartId) => {
+    const selectedPart = bodyParts.find(part => part.id === targetPartId);
+    const result = answerPartMass(
+      selectedPart,
+      customMaterials,
+      density === undefined ? undefined : {
+        densityKgM3: density,
+        source: `User-provided follow-up: ${formatPartNumber(density)} kg/m³ (not saved)`,
+      },
+    );
+    if (result.status === 'needs-density') {
+      setDensityFollowUp({ partId: result.partId, projectFingerprint: result.projectFingerprint });
+    } else {
+      setDensityFollowUp(null);
+    }
+    pushLocalPartAnswer(result);
+  };
+
   const handleSend = (text: string) => {
     if (!text.trim()) return;
 
@@ -106,9 +155,40 @@ export const AIChatBot: React.FC = () => {
 
     setMessages(prev => [...prev, newUserMsg]);
     setInputValue('');
-    setIsTyping(true);
 
-    // Process AI response via Python backend GraphRAG
+    // The requested project fact is resolved synchronously and locally, before
+    // any canned response or GraphRAG request can run.
+    if (densityFollowUp) {
+      const waitingPart = bodyParts.find(part => part.id === densityFollowUp.partId);
+      const stillSameInputs = waitingPart
+        && partProjectFingerprint(waitingPart, customMaterials) === densityFollowUp.projectFingerprint;
+      const density = parseDensityFollowUp(text);
+      if (stillSameInputs && density !== null && selectedPartId === densityFollowUp.partId) {
+        handlePartMassQuestion(density);
+      } else {
+        setDensityFollowUp(null);
+        if (isPartMassQuestion(text)) {
+          handlePartMassQuestion();
+        } else {
+          pushLocalPartAnswer({
+            status: 'unavailable', partId: densityFollowUp.partId,
+            partName: waitingPart?.name, method: 'Local density follow-up',
+            message: stillSameInputs
+              ? 'Please reply with a positive density and explicit kg/m³ units, such as 7800 kg/m³. No material was assumed.'
+              : 'The selected part changed while density was being clarified. Ask about its mass again to use current project inputs.',
+          });
+        }
+      }
+      return;
+    }
+
+    if (isPartMassQuestion(text)) {
+      handlePartMassQuestion();
+      return;
+    }
+
+    setIsTyping(true);
+    // Non-part questions continue to use the existing local guidance and remote path.
     const fetchResponse = async () => {
       let responseText = createLocalResponse(text);
       let confidence = 0.74;
@@ -156,6 +236,10 @@ export const AIChatBot: React.FC = () => {
       handleSend(inputValue);
     }
   };
+  const nameCounts = bodyParts.reduce<Record<string, number>>((counts, part) => {
+    counts[part.name] = (counts[part.name] ?? 0) + 1;
+    return counts;
+  }, {});
 
   return (
     <div className="h-full flex flex-col border-l border-forge-border/50 bg-forge-black relative">
@@ -222,6 +306,41 @@ export const AIChatBot: React.FC = () => {
             >
               {msg.text}
             </div>
+            {msg.partAnswer && (
+              <div className="mt-2 w-full rounded border border-forge-accent/30 bg-forge-surface/40 p-2 text-[9px] font-mono" data-testid="part-answer-evidence">
+                {msg.partAnswer.status === 'resolved' ? (() => {
+                  const result = msg.partAnswer;
+                  const currentPart = bodyParts.find(part => part.id === result.partId);
+                  const isHistorical = !currentPart
+                    || partProjectFingerprint(currentPart, customMaterials) !== result.projectFingerprint;
+                  return (
+                    <>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-forge-green">LOCAL CALCULATION</span>
+                        <span className="text-forge-text-muted">{isHistorical ? 'HISTORICAL' : 'CURRENT'}</span>
+                      </div>
+                      <div className="mt-1 text-forge-text">{formatPartNumber(result.volumeMm3)} mm³ × {formatPartNumber(result.densityKgM3)} kg/m³ = {formatPartNumber(result.massGrams)} g</div>
+                      <div className="text-forge-text-muted">Occurrence: {result.partId}</div>
+                      <div className="mt-1 text-forge-text-muted">Method: {result.method}</div>
+                      <div className="text-forge-text-muted">Density source: {result.densitySource}</div>
+                      <div className="text-forge-text-muted" title={result.inputFingerprint}>Evidence revision: {result.evidenceRevision} · input {result.inputFingerprint}</div>
+                      {isHistorical && <div className="mt-1 text-forge-yellow">Project inputs changed or this occurrence was removed; this answer is historical.</div>}
+                      <div className="mt-2 flex gap-2">
+                        {isHistorical && <button type="button" onClick={() => handlePartMassQuestion(undefined, result.partId)} className="text-forge-accent underline">Recalculate with current inputs</button>}
+                        <button type="button" onClick={() => setWorkspace('geometry')} className="text-forge-accent underline">Inspect in Geometry Studio</button>
+                      </div>
+                    </>
+                  );
+                })() : (
+                  <>
+                    <div className="text-forge-yellow">{msg.partAnswer.status === 'needs-density' ? 'LOCAL LOOKUP · DENSITY NEEDED' : 'LOCAL RESULT · UNAVAILABLE'}</div>
+                    <div className="mt-1 text-forge-text-muted">Method: {msg.partAnswer.method}</div>
+                    {msg.partAnswer.projectFingerprint && <div className="text-forge-text-muted">Input revision: part-{msg.partAnswer.projectFingerprint}</div>}
+                    {msg.partAnswer.partId && <button type="button" onClick={() => setWorkspace('geometry')} className="mt-2 text-forge-accent underline">Inspect in Geometry Studio</button>}
+                  </>
+                )}
+              </div>
+            )}
             {/* Confidence bar and matched terms for AI messages */}
             {msg.type === 'ai' && msg.confidence !== undefined && msg.confidence > 0 && (
               <div className="mt-1.5 flex items-center gap-2">
@@ -263,11 +382,29 @@ export const AIChatBot: React.FC = () => {
             </div>
           </div>
         )}
-        <div ref={messagesEndRef} />
+          <div ref={messagesEndRef} />
       </div>
 
       {/* Input Area */}
       <div className="p-4 border-t border-forge-border/40 bg-forge-dark/50 backdrop-blur-sm z-10">
+        <label className="mb-2 flex items-center gap-2 text-[9px] font-mono text-forge-text-muted" htmlFor="part-mass-picker">
+          PART FOR LOCAL MASS QUESTIONS
+          <select
+            id="part-mass-picker"
+            aria-label="Part for local mass questions"
+            value={selectedPartId}
+            onChange={event => setSelectedPartId(event.target.value)}
+            className="min-w-0 flex-1 rounded border border-forge-border bg-forge-surface px-2 py-1 text-[10px] text-forge-text"
+          >
+            {bodyParts.length === 0 && <option value="">No project parts</option>}
+            {bodyParts.map(part => (
+              <option key={part.id} value={part.id}>
+                {nameCounts[part.name] > 1 ? `${part.name} — ${part.id}` : part.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        {densityFollowUp && <div className="mb-2 text-[9px] text-forge-yellow">Density clarification is for occurrence {densityFollowUp.partId}; reply with a value in kg/m³ only.</div>}
         {/* Quick Actions */}
         <div className="flex flex-wrap gap-2 mb-3">
           {actionChips.map((chip, i) => (

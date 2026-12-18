@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import ctypes.util
+import importlib.util
 import os
 from pathlib import Path
 import shlex
@@ -11,7 +13,8 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-PROFILES = ("ui", "ui-build", "e2e", "python", "native", "integration", "physics")
+PROFILES = ("ui", "ui-build", "e2e", "python", "cad", "native", "integration", "physics")
+CAD_BOOTSTRAP = "source scripts/bootstrap_agent_env.sh"
 
 
 def commands(profile: str, jobs: int, root: Path = ROOT) -> list[list[str]]:
@@ -25,6 +28,7 @@ def commands(profile: str, jobs: int, root: Path = ROOT) -> list[list[str]]:
         "ui-build": [npm + ["run", "build"]],
         "e2e": [npm + ["run", "test:e2e"]],
         "python": [[sys.executable, "-m", "pytest", "ai_service/tests", "-q", "--tb=short"]],
+        "cad": [[sys.executable, "-m", "pytest", "tests/test_cad_service_contract.py", "-q", "--tb=short"]],
         "native": [
             ["cmake", "-S", str(root), "-B", str(build), "-DCMAKE_BUILD_TYPE=Release",
              "-DSZM_BUILD_FULL_DESKTOP=OFF", "-DBUILD_TESTING=ON"],
@@ -43,6 +47,25 @@ def doctor(root: Path = ROOT) -> int:
     print("Tools (availability only, not a version or capability guarantee):")
     for name in ("git", "cmake", "ctest", "g++", "node", "npm", "code-review-graph", "ccx", "ngspice"):
         print(f"  {name}: {'available' if shutil.which(name) else 'not found'}")
+    print("Python packages (importable in this interpreter; never auto-installed):")
+    for module, hint in (
+        ("fastapi", "CAD/AI service contract suite needs it"),
+        ("pytest", "test runner"),
+        ("cadquery", "exact OpenCascade kernel (pinned by cad_service/requirements.txt)"),
+        ("httpx", "FastAPI TestClient transport"),
+    ):
+        try:
+            found = importlib.util.find_spec(module) is not None
+        except (ImportError, ValueError):
+            found = False
+        note = "available" if found else f"MISSING -> {hint}"
+        print(f"  {module}: {note}")
+    gl_library = ctypes.util.find_library("GL") or ctypes.util.find_library("OpenGL")
+    if not gl_library:
+        print("  libGL.so.1: not found (exact kernel cannot load yet)")
+        print(f"    -> system: sudo apt-get install -y libgl1   (preferred)")
+        print(f"    -> or headless stub: scripts/build_libgl_stub.sh (visualization untested)")
+    print(f"  One-shot environment setup: {CAD_BOOTSTRAP}")
     if not shutil.which("git"):
         return 1
     for args in (["rev-parse", "--show-toplevel"], ["rev-parse", "--abbrev-ref", "HEAD"],

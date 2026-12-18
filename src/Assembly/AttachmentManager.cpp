@@ -4,10 +4,32 @@
 #include <fstream>
 #include <sstream>
 #include <cmath>
+#include <stdexcept>
 
 namespace SZM::Assembly {
 
 namespace {
+bool IsFiniteVector(const Geometry::Vector3& value) {
+    return std::isfinite(value.x) && std::isfinite(value.y) && std::isfinite(value.z);
+}
+
+Geometry::Vector3 ValidateBoltPlacement(const SurfaceReference& surface, const BoltSpec& spec) {
+    if (!IsFiniteVector(surface.worldPosition) || !IsFiniteVector(surface.surfaceNormal)
+        || !std::isfinite(surface.offset) || !std::isfinite(surface.u) || !std::isfinite(surface.v)) {
+        throw std::invalid_argument("[SZM Assembly] E_NONFINITE_ATTACHMENT: bolt surface coordinates must be finite.");
+    }
+    const double normalLength = surface.surfaceNormal.Magnitude();
+    if (normalLength <= 1e-12) {
+        throw std::invalid_argument("[SZM Assembly] E_ZERO_ATTACHMENT_NORMAL: a bolt placement needs a non-zero surface normal.");
+    }
+    if (!std::isfinite(spec.thread.nominalDiameter) || spec.thread.nominalDiameter <= 0.0f
+        || !std::isfinite(spec.thread.pitch) || spec.thread.pitch <= 0.0f
+        || !std::isfinite(spec.length) || spec.length <= 0.0f) {
+        throw std::invalid_argument("[SZM Assembly] E_INVALID_BOLT_SPEC: thread diameter, pitch and bolt length must be positive and finite.");
+    }
+    return surface.surfaceNormal * (1.0 / normalLength);
+}
+
 float PointToLineDistance(
     const Geometry::Vector3& point,
     const Geometry::Vector3& lineStart,
@@ -33,26 +55,30 @@ UUID AttachmentManager::PlaceBolt(
     const SurfaceReference& surface,
     const BoltSpec& spec
 ) {
+    // Validate and normalize before creating an ID or mutating manager state.
+    // A caller can recover from the diagnostic without leaving a partial bolt.
+    const Geometry::Vector3 normal = ValidateBoltPlacement(surface, spec);
     BoltInstance bolt;
     bolt.id = GenerateUUID();
     bolt.ownerInstanceId = ownerInstanceId;
     bolt.surfaceRef = surface;
+    bolt.surfaceRef.surfaceNormal = normal;
     bolt.spec = spec;
     bolt.isVisible = true;
     bolt.isInstalled = false;
-    
-    // Calculate dimensions from thread specification
+
+    // Calculate dimensions from thread specification.
     bolt.spec.CalculateFromThread();
-    
-    // Calculate world position
-    bolt.surfaceRef.worldPosition = surface.worldPosition + 
-                                    surface.surfaceNormal * surface.offset;
-    
+
+    // Keep the sampled surface point un-offset; BoltInstance::GetWorldPosition
+    // applies the signed offset exactly once when the world pose is requested.
+    bolt.surfaceRef.worldPosition = surface.worldPosition;
+
     m_Data.bolts.push_back(bolt);
-    
-    // Register with kinematic system
+
+    // Register with kinematic system.
     RegisterBoltConstraints(m_Data.bolts.back());
-    
+
     return bolt.id;
 }
 
@@ -63,19 +89,26 @@ std::vector<UUID> AttachmentManager::PlaceBoltPattern(
     const BoltPattern& pattern
 ) {
     std::vector<UUID> ids;
-    
-    // Get pattern positions in local space
-    auto localPositions = pattern.GetPositions();
-    
-    // Transform to world space and place bolts
+    const auto localPositions = pattern.GetPositions();
+    std::vector<SurfaceReference> surfaces;
+    surfaces.reserve(localPositions.size());
+
+    // Validate the entire pattern before placing the first bolt. Otherwise a
+    // malformed later point would leave an externally visible partial set.
     for (const auto& localPos : localPositions) {
+        if (!IsFiniteVector(localPos)) {
+            throw std::invalid_argument("[SZM Assembly] E_NONFINITE_ATTACHMENT: bolt-pattern positions must be finite.");
+        }
         SurfaceReference surface = baseSurface;
         surface.worldPosition = baseSurface.worldPosition + localPos;
-        
-        UUID id = PlaceBolt(ownerInstanceId, surface, spec);
-        ids.push_back(id);
+        surface.surfaceNormal = ValidateBoltPlacement(surface, spec);
+        surfaces.push_back(surface);
     }
-    
+
+    ids.reserve(surfaces.size());
+    for (const auto& surface : surfaces) {
+        ids.push_back(PlaceBolt(ownerInstanceId, surface, spec));
+    }
     return ids;
 }
 
@@ -86,22 +119,28 @@ std::vector<UUID> AttachmentManager::PlaceBoltPatternCentered(
     const BoltSpec& spec,
     const BoltPattern& pattern
 ) {
-    std::vector<UUID> ids;
-    
-    auto localPositions = pattern.GetPositions();
-    
+    const auto localPositions = pattern.GetPositions();
+    std::vector<SurfaceReference> surfaces;
+    surfaces.reserve(localPositions.size());
     for (const auto& localPos : localPositions) {
+        if (!IsFiniteVector(localPos)) {
+            throw std::invalid_argument("[SZM Assembly] E_NONFINITE_ATTACHMENT: bolt-pattern positions must be finite.");
+        }
         SurfaceReference surface;
         surface.instanceId = ownerInstanceId;
         surface.worldPosition = center + localPos;
         surface.surfaceNormal = surfaceNormal;
         surface.offset = 0.0f;
         surface.snapTarget = SurfaceReference::SnapTarget::None;
-        
-        UUID id = PlaceBolt(ownerInstanceId, surface, spec);
-        ids.push_back(id);
+        surface.surfaceNormal = ValidateBoltPlacement(surface, spec);
+        surfaces.push_back(surface);
     }
-    
+
+    std::vector<UUID> ids;
+    ids.reserve(surfaces.size());
+    for (const auto& surface : surfaces) {
+        ids.push_back(PlaceBolt(ownerInstanceId, surface, spec));
+    }
     return ids;
 }
 

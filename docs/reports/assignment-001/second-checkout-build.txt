@@ -1,0 +1,20 @@
+
+> react-vite-tailwind@0.0.0 build
+> vite build
+
+vite v7.3.2 building client environment for production...
+transforming...
+
+/grid-pattern.svg referenced in /grid-pattern.svg didn't resolve at build time, it will remain unchanged to be resolved at runtime
+[plugin vite:resolve] Module "path" has been externalized for browser compatibility, imported by "/home/user/szm_forge/build-assignment001-checkout/new ui/node_modules/occt-import-js/dist/occt-import-js.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+[plugin vite:resolve] Module "crypto" has been externalized for browser compatibility, imported by "/home/user/szm_forge/build-assignment001-checkout/new ui/node_modules/occt-import-js/dist/occt-import-js.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+✓ 2630 modules transformed.
+rendering chunks...
+[plugin vite:singlefile]
+
+[plugin vite:singlefile] Inlining: index-B7PHyXsl.js
+[plugin vite:singlefile] Inlining: style-DYg6UdEs.css
+computing gzip size...
+dist/index.html  12,404.85 kB │ gzip: 4,712.96 kB
+✓ built in 8.26s
+EXIT_STATUS=0

@@ -11,7 +11,8 @@ interface MaterialEntry {
   poissonsRatio?: number;
   yieldStrength_MPa: number;
   ultimateStrength_MPa?: number;
-  density_kg_m3: number;
+  density_kg_m3?: number | null;
+  source?: string;
   thermalExpansion_1_K?: number;
   thermalConductivity_W_mK?: number;
 }
@@ -27,7 +28,8 @@ function toDto(e: MaterialEntry): MaterialDto {
     poissonsRatio: e.poissonsRatio,
     yieldStrength_MPa: e.yieldStrength_MPa,
     ultimateStrength_MPa: e.ultimateStrength_MPa,
-    density_kg_m3: e.density_kg_m3,
+    density_kg_m3: e.density_kg_m3 ?? null,
+    provenance: { source: e.source ?? null, registerRevision: "01ec4673050d1b47bb5f8c9ba3a04b2523cbda41", sourceRevision: null, temperatureRangeC: null, rights: "Unknown; review required" },
     thermalExpansion_1_K: e.thermalExpansion_1_K,
     thermalConductivity_W_mK: e.thermalConductivity_W_mK,
   };

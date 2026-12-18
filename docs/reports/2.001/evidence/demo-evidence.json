@@ -1,0 +1,128 @@
+[
+  {
+    "name": "measured-extents",
+    "extents": [
+      {
+        "name": "Box 1",
+        "unit": "mm",
+        "unitKnown": true,
+        "widthMm": 100,
+        "text": "Box 1 · 100.0 × 100.0 × 100.0 mm · mm"
+      },
+      {
+        "name": "Cube 10x10",
+        "unit": "m",
+        "unitKnown": true,
+        "widthMm": 10,
+        "text": "Cube 10x10 · 10.0 × 10.0 × 10.0 mm · m"
+      }
+    ]
+  },
+  {
+    "name": "readout-ratio",
+    "manualWidthMm": 100,
+    "importedWidthMm": 10,
+    "ratio": 10
+  },
+  {
+    "name": "stored-authored-numbers",
+    "stored": [
+      {
+        "name": "Box 1",
+        "lengthUnit": "mm",
+        "size": {
+          "x": 100,
+          "y": 100,
+          "z": 100
+        },
+        "position": {
+          "x": 442,
+          "y": 0,
+          "z": -442
+        }
+      },
+      {
+        "name": "Cube 10x10",
+        "lengthUnit": "m",
+        "size": {
+          "x": 0.009999999776482582,
+          "y": 0.009999999776482582,
+          "z": 0.009999999776482582
+        },
+        "position": {
+          "x": -0.442,
+          "y": 0,
+          "z": 0.442
+        }
+      }
+    ]
+  },
+  {
+    "name": "usd-export",
+    "file": "szm_forge_scene.usda",
+    "metersPerUnit": "1",
+    "widthsMetres": [
+      0.1,
+      0.01
+    ],
+    "ratio": 10
+  },
+  {
+    "name": "rendered-widths",
+    "zoom1": {
+      "manual": 110.474,
+      "imported": 11.067
+    },
+    "zoom2": {
+      "manual": 943.35,
+      "imported": 88.835
+    },
+    "ratioZoom1": 9.982,
+    "ratioZoom2": 10.619,
+    "zoomGrewManual": 8.539,
+    "displayWidthsM": [
+      0.1,
+      0.01
+    ]
+  },
+  {
+    "name": "inspector-move",
+    "partUnit": "m",
+    "shownBeforeMm": 0,
+    "storedBeforeMetres": 0,
+    "typedMm": 50,
+    "shownAfterMm": 50,
+    "storedAfterMetres": 0.05,
+    "expectedStoredMetres": 0.05,
+    "deltaStoredMetres": 0.05
+  },
+  {
+    "name": "legacy-readout",
+    "legacyExtents": [
+      {
+        "name": "Box 1",
+        "unit": "m",
+        "unitKnown": false,
+        "widthMm": 100000,
+        "text": "Box 1 · 100000.0 × 100000.0 × 100000.0 mm · unit not recorded"
+      },
+      {
+        "name": "Legacy imported cube",
+        "unit": "m",
+        "unitKnown": false,
+        "widthMm": 10,
+        "text": "Legacy imported cube · 10.0 × 10.0 × 10.0 mm · unit not recorded"
+      }
+    ]
+  },
+  {
+    "name": "legacy-warning",
+    "warningText": "Unit not recorded — this part is shown as metres. Confirm before editing: values are written back in metres."
+  },
+  {
+    "name": "mixed-unit-boolean",
+    "path": "BOOLEAN (CSG) tool mode opened with untagged tool available",
+    "sourcesUnchanged": true,
+    "proof": "jsdom: ComponentDesignView.units.test.tsx (real handler)"
+  }
+]
