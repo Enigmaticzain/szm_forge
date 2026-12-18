@@ -1,0 +1,53 @@
+#usda 1.0
+(
+    defaultPrim = "World"
+    metersPerUnit = 1
+    upAxis = "Y"
+)
+
+def Xform "World"
+{
+    def Xform "Assembly"
+    {
+        double3 xformOp:translate = (0.2, 0.03, 0)
+        uniform token[] xformOpOrder = ["xformOp:translate"]
+
+        def Xform "Occurrence" (
+            instanceable = true
+            prepend references = </Prototypes/Box>
+        )
+        {
+            float xformOp:rotateY = 90
+            double3 xformOp:translate = (0.1, 0.02, 0)
+            uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateY"]
+        }
+    }
+}
+
+def "Prototypes"
+{
+    def Xform "Leaf"
+    {
+        def Cube "Visible"
+        {
+            double size = 0.1
+            float3 xformOp:scale = (1, 2, 3)
+            uniform token[] xformOpOrder = ["xformOp:scale"]
+        }
+
+        def Cube "Collider" (
+            prepend apiSchemas = ["PhysicsCollisionAPI"]
+        )
+        {
+            uniform token purpose = "guide"
+            double size = 0.1
+        }
+    }
+
+    def Xform "Box" (
+        instanceable = true
+        prepend references = </Prototypes/Leaf>
+    )
+    {
+    }
+}

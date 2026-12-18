@@ -1,0 +1,38 @@
+--- a/ai_service/routes/engine_routes.py
++++ b/ai_service/routes/engine_routes.py
+@@ -125,0 +126,8 @@
++class UsdSceneImportRequest(BaseModel):
++    stage_path: str
++    package_id: Optional[str] = None
++    permitted_dependencies: List[str] = Field(default_factory=list)
++    load_payloads: bool = False
++    rights: Dict[str, str] = Field(default_factory=dict)
++
++
+@@ -434,0 +443,26 @@
++
++
++@router.post("/api/import/usd")
++def import_usd_scene_route(req: UsdSceneImportRequest):
++    """Read a workspace-local USD stage without mutating the project store."""
++    from assets.usd_scene import import_usd_scene
++
++    stage_path = Path(_resolve_safe_path(req.stage_path, must_exist=True))
++    if stage_path.suffix.lower() not in {".usd", ".usda", ".usdc"}:
++        raise HTTPException(status_code=415, detail="Expected a USD stage (.usd, .usda or .usdc)")
++    if stage_path.stat().st_size > 128 * 1024 * 1024:
++        raise HTTPException(status_code=413, detail="USD root layer exceeds 128 MiB limit")
++    dependencies = [
++        Path(_resolve_safe_path(raw, must_exist=True))
++        for raw in req.permitted_dependencies
++    ]
++    result = import_usd_scene(
++        stage_path,
++        package_id=req.package_id,
++        permitted_dependencies=dependencies,
++        load_payloads=req.load_payloads,
++        rights=req.rights,
++    )
++    if result.status == "unavailable":
++        raise HTTPException(status_code=503, detail=result.to_dict())
++    return result.to_dict()
