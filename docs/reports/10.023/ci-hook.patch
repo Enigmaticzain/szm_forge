@@ -1,0 +1,200 @@
+--- a/.github/workflows/full-build-release.yml
++++ b/.github/workflows/full-build-release.yml
+@@ -82,7 +82,8 @@
+             imagemagick \
+             libeigen3-dev libglm-dev libgl1-mesa-dev libglu1-mesa-dev \
+             libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libxxf86vm-dev \
+-            libgtk-3-dev libwebkit2gtk-4.1-dev libcurl4-openssl-dev curl xvfb xauth
++            libgtk-3-dev libwebkit2gtk-4.1-dev libcurl4-openssl-dev curl xvfb xauth \
++            squashfs-tools
+ 
+       - name: Set up Node.js 22
+         uses: actions/setup-node@v4
+@@ -144,6 +145,7 @@
+             -DCMAKE_BUILD_TYPE=Release \
+             -DSZM_BUILD_FULL_DESKTOP=ON \
+             -DSZM_BUILD_WEBUI=ON \
++            -DSZM_BUILD_ID="${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}.${GITHUB_SHA}" \
+             -DSZM_USE_REACT_WEBVIEW=ON \
+             -DSZM_ENABLE_THREEJS_INTEGRATION=ON \
+             -DSZM_ENABLE_ENTT_ECS=ON \
+@@ -168,16 +170,44 @@
+         run: echo "::notice::Desktop launch smoke was skipped by workflow_dispatch input run_tests=false"
+ 
+       - name: Package full-app bundle (.tar.gz)
++        env:
++          SZM_CANDIDATE_SHA: ${{ github.sha }}
++          SZM_BUILD_ID: ${{ format('{0}.{1}.{2}', github.run_id, github.run_attempt, github.sha) }}
+         run: |
+           chmod +x scripts/package_bundle.sh
+           ./scripts/package_bundle.sh --build-dir build-final --output-dir dist
+ 
++      - name: Verify packaged bundle identity against the checkout (10.023)
++        run: |
++          UI_DIGEST="$(python3 -B scripts/verify_workshop_identity.py --print-declared-digest 'new ui/dist')"
++          printf '%s' "${UI_DIGEST}" > "${RUNNER_TEMP}/szm-ui-digest.txt"
++          python3 -B scripts/verify_workshop_identity.py \
++            --candidate-sha "${GITHUB_SHA}" \
++            --package dist/szm-forge-linux-x86_64.tar.gz \
++            --declared-ui-digest "${UI_DIGEST}" \
++            --extract-dir "${RUNNER_TEMP}/szm-identity-extract" \
++            --json
++
+       - name: Package desktop AppImage (optional)
+         if: github.event_name != 'workflow_dispatch' || inputs.build_appimage
+         run: |
+           mkdir -p AppDir/usr/bin AppDir/usr/share/szm_forge/ui AppDir/usr/share/applications AppDir/usr/share/icons/hicolor/256x256/apps
+           cp build-final/SZM_Forge AppDir/usr/bin/SZM_Forge
+           cp -a "new ui/dist/." AppDir/usr/share/szm_forge/ui/
++          mkdir -p AppDir/usr/share/szm_forge/identity
++          UI_DIGEST="$(cat "${RUNNER_TEMP}/szm-ui-digest.txt")"
++          cat > AppDir/usr/share/szm_forge/identity/manifest.json <<SZM_MANIFEST_EOF
++          {
++            "schema": "szm-forge-workshop-identity/v1",
++            "candidate_sha": "${GITHUB_SHA}",
++            "build_id": "${GITHUB_RUN_ID}.${GITHUB_RUN_ATTEMPT}.${GITHUB_SHA}",
++            "served_ui": {
++              "path": "ui",
++              "algorithm": "sha256-tree-v1",
++              "digest": "${UI_DIGEST}"
++            }
++          }
++          SZM_MANIFEST_EOF
+           cp szm-forge.desktop AppDir/usr/share/applications/szm-forge.desktop
+           sed -i 's|Exec=.*|Exec=SZM_Forge|g; s|Icon=.*|Icon=szm-forge|g' AppDir/usr/share/applications/szm-forge.desktop
+           ICON_SOURCE=""
+@@ -211,6 +241,16 @@
+         if: github.event_name == 'workflow_dispatch' && inputs.build_appimage && !inputs.run_tests
+         run: echo "::notice::Packaged AppImage launch smoke was skipped because workflow_dispatch input run_tests=false"
+ 
++      - name: Verify packaged AppImage identity (10.023)
++        if: github.event_name != 'workflow_dispatch' || inputs.build_appimage
++        run: |
++          python3 -B scripts/verify_workshop_identity.py \
++            --candidate-sha "${GITHUB_SHA}" \
++            --package dist/SZM_Forge-x86_64.AppImage \
++            --declared-ui-digest "$(cat "${RUNNER_TEMP}/szm-ui-digest.txt")" \
++            --extract-dir "${RUNNER_TEMP}/szm-identity-appimage-extract" \
++            --json
++
+       - name: Upload build artifacts
+         uses: actions/upload-artifact@v4
+         with:
+--- a/scripts/package_bundle.sh
++++ b/scripts/package_bundle.sh
+@@ -63,6 +63,61 @@
+ cp -a "${PROJECT_ROOT}/webui/dist/." "${BUNDLE_DIR}/webui/dist/"
+ cp -a "${PROJECT_ROOT}/new ui/dist/." "${BUNDLE_DIR}/new ui/dist/"
+ 
++# Identity manifest (job 10.023): binds the candidate SHA, the build id and
++# the digest of the frontend the desktop executable serves. Verification is
++# read-only: scripts/verify_workshop_identity.py (checkout unavailable).
++SZM_CANDIDATE_SHA="${SZM_CANDIDATE_SHA:-$(git -C "${PROJECT_ROOT}" rev-parse HEAD 2>/dev/null || true)}"
++SZM_BUILD_ID_VALUE="${SZM_BUILD_ID:-}"
++if ! [[ "${SZM_CANDIDATE_SHA}" =~ ^[0-9a-f]{40}$ ]]; then
++  echo "Error: SZM_CANDIDATE_SHA must be a 40-hex commit SHA (export it in CI)." >&2
++  exit 1
++fi
++if [[ -z "${SZM_BUILD_ID_VALUE}" ]]; then
++  echo "Error: SZM_BUILD_ID must be set (CI passes <run_id>.<attempt>.<sha>)." >&2
++  exit 1
++fi
++UI_DIGEST="$(python3 - "${BUNDLE_DIR}/new ui/dist" <<'SZM_DIGEST_EOF'
++import hashlib
++import os
++import sys
++
++root = sys.argv[1]
++records = []
++for dirpath, dirnames, filenames in os.walk(root):
++    dirnames.sort()
++    for name in filenames:
++        path = os.path.join(dirpath, name)
++        rel = os.path.relpath(path, root).replace(os.sep, "/")
++        digest = hashlib.sha256()
++        with open(path, "rb") as handle:
++            for block in iter(lambda: handle.read(1048576), b""):
++                digest.update(block)
++        records.append((rel, digest.hexdigest()))
++records.sort()
++out = hashlib.sha256()
++for rel, digest in records:
++    out.update(rel.encode("utf-8"))
++    out.update(b"\0")
++    out.update(digest.encode("ascii"))
++    out.update(b"\0")
++print(out.hexdigest())
++SZM_DIGEST_EOF
++)"
++mkdir -p "${BUNDLE_DIR}/identity"
++cat > "${BUNDLE_DIR}/identity/manifest.json" <<SZM_MANIFEST_EOF
++{
++  "schema": "szm-forge-workshop-identity/v1",
++  "candidate_sha": "${SZM_CANDIDATE_SHA}",
++  "build_id": "${SZM_BUILD_ID_VALUE}",
++  "served_ui": {
++    "path": "new ui/dist",
++    "algorithm": "sha256-tree-v1",
++    "digest": "${UI_DIGEST}"
++  }
++}
++SZM_MANIFEST_EOF
++echo "==> identity manifest written: candidate_sha=${SZM_CANDIDATE_SHA} ui_digest=${UI_DIGEST}"
++
+ # Node.js integration backend (production dependencies only)
+ mkdir -p "${BUNDLE_DIR}/webui/backend"
+ cp "${PROJECT_ROOT}/webui/backend/server.js" "${BUNDLE_DIR}/webui/backend/"
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -70,6 +70,19 @@
+ )
+ 
+ # ============================================================
++#  Release identity (job 10.023)
++# ============================================================
++# The workflow passes -DSZM_BUILD_ID=<run>.<attempt>.<sha>; the default keeps
++# local builds working. scripts/verify_workshop_identity.py matches the
++# embedded value against identity/manifest.json in the package.
++set(
++    SZM_BUILD_ID
++    "dev"
++    CACHE STRING
++    "Build identity embedded as SZM_BUILD_ID=... in the desktop executable"
++)
++
++# ============================================================
+ #  Platform Definitions
+ # ============================================================
+ if(WIN32)
+--- a/src/Core/CMakeLists.txt
++++ b/src/Core/CMakeLists.txt
+@@ -38,3 +38,7 @@
+ endif()
+ 
+ target_compile_features(SZM_Core PUBLIC cxx_std_20)
++
++# Job 10.023: embed the build identity so the packaged executable can be
++# matched to identity/manifest.json with the checkout unavailable.
++target_compile_definitions(SZM_Core PRIVATE SZM_BUILD_ID="${SZM_BUILD_ID}")
+--- a/src/Core/Application.cpp
++++ b/src/Core/Application.cpp
+@@ -1,4 +1,8 @@
+ #include "Application.hpp"
++
++#ifndef SZM_BUILD_ID
++#define SZM_BUILD_ID "dev"
++#endif
+ #include "EventBus.hpp"
+ #include "../Input/InputManager.hpp"
+ #include "../Input/Event.hpp"
+@@ -91,6 +95,10 @@
+ 
+ // ------------------------------------------------------------------ Init ---
+ void Application::Init(const WindowConfig& config) {
++    // Job 10.023: surface the build identity in the startup log so a
++    // launched package reports the same value verify_workshop_identity.py
++    // reads from the executable bytes.
++    std::cout << "[SZM Forge] build id: " << SZM_BUILD_ID << std::endl;
+     if (!glfwInit()) {
+         throw std::runtime_error("SZM_FATAL: Failed to initialize GLFW.");
+     }

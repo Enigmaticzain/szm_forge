@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Enigmaticzain/szm_forge/szm-forge-workshop-identity/v1",
+  "title": "SZM Forge in-package identity manifest",
+  "description": "Written at package time by the 10.023 CI hook proposal (docs/reports/10.023/ci-hook.patch). Lives at <package-root>/identity/manifest.json. Verified read-only by scripts/verify_workshop_identity.py with the checkout unavailable.",
+  "type": "object",
+  "required": ["schema", "candidate_sha", "build_id", "served_ui"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "szm-forge-workshop-identity/v1"
+    },
+    "candidate_sha": {
+      "description": "Full 40-hex commit SHA the package was built from.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "build_id": {
+      "description": "Opaque build identity; must equal the SZM_BUILD_ID= marker embedded in the packaged SZM_Forge executable.",
+      "type": "string",
+      "minLength": 1
+    },
+    "served_ui": {
+      "type": "object",
+      "required": ["path", "digest", "algorithm"],
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "description": "Frontend dist directory relative to the directory containing identity/ (bundle: 'new ui/dist'; AppImage: 'ui').",
+          "type": "string",
+          "minLength": 1
+        },
+        "algorithm": {
+          "const": "sha256-tree-v1"
+        },
+        "digest": {
+          "description": "sha256-tree-v1 digest over the packaged served bytes.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+VERDICT: verified (exit 0)
+package: tar.gz sha256=bc6ec576ad9515b29aa44f9cda18deadc65a01c1c3139b0117f4359fa45f6fdb bytes=15673623
+executable: szm-forge/SZM_Forge frontend='new ui' build_id='50130655084.1.1f637b3bcbd6ff347fdfca6ea4f142bb3523fcd5'
+served_ui: new ui/dist layout=bundle measured=8157321a832423c83d83b7cb93f184db5fb51638e59b80439cf007bc8dd72a7f declared=8157321a832423c83d83b7cb93f184db5fb51638e59b80439cf007bc8dd72a7f files=1 bytes=12337277
+manifest: szm-forge/identity/manifest.json candidate_sha=1f637b3bcbd6ff347fdfca6ea4f142bb3523fcd5 build_id='50130655084.1.1f637b3bcbd6ff347fdfca6ea4f142bb3523fcd5'
+  [ok] candidate_sha_matches_manifest: expected='1f637b3bcbd6ff347fdfca6ea4f142bb3523fcd5' observed='1f637b3bcbd6ff347fdfca6ea4f142bb3523fcd5'
+  [ok] served_path_matches_manifest: expected='new ui/dist' observed='new ui/dist'
+  [ok] served_digest_matches_manifest: expected='8157321a832423c83d83b7cb93f184db5fb51638e59b80439cf007bc8dd72a7f' observed='8157321a832423c83d83b7cb93f184db5fb51638e59b80439cf007bc8dd72a7f'
+  [ok] served_digest_matches_declared: expected='8157321a832423c83d83b7cb93f184db5fb51638e59b80439cf007bc8dd72a7f' observed='8157321a832423c83d83b7cb93f184db5fb51638e59b80439cf007bc8dd72a7f'
+  [ok] manifest_digest_matches_declared: expected='8157321a832423c83d83b7cb93f184db5fb51638e59b80439cf007bc8dd72a7f' observed='8157321a832423c83d83b7cb93f184db5fb51638e59b80439cf007bc8dd72a7f'
+  [ok] build_id_matches_manifest: expected='50130655084.1.1f637b3bcbd6ff347fdfca6ea4f142bb3523fcd5' observed='50130655084.1.1f637b3bcbd6ff347fdfca6ea4f142bb3523fcd5'
+limitation: static read-only inspection; the package is never executed
+limitation: runtime config.ThemePath overrides are not observable statically
