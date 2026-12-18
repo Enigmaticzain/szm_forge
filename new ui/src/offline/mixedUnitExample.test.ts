@@ -25,6 +25,7 @@ import {
 } from './mixedUnitExample';
 import { MM_TO_SCENE } from './stepImport';
 import { decodeProjectFile } from './projectPersistence';
+import { toDisplayPart, measureDisplayDistanceMm, setPartPositionMm, resolveLengthUnit } from './viewportUnits';
 
 // new ui/src/offline → repository root is three levels up.
 const REPO_ROOT = join(__dirname, '../../..');
@@ -89,6 +90,8 @@ describe('buildMixedUnitExample', () => {
 
     // Manual block: the normal primitive recipe, authored in millimetres.
     expect(manual.type).toBe('box');
+    expect(manual.lengthUnit).toBe('mm');
+    expect(imported.lengthUnit).toBe('m');
     expect(manual.size).toEqual({ x: MANUAL_BLOCK_MM, y: MANUAL_BLOCK_MM, z: MANUAL_BLOCK_MM });
     const manualPhysical = physicalMm(manual.size, 'mm');
     expect(manualPhysical).toEqual({ x: 100, y: 100, z: 100 });
@@ -99,6 +102,9 @@ describe('buildMixedUnitExample', () => {
     const geometry = imported.customGeometry!;
     geometry.computeBoundingBox();
     const bbox = geometry.boundingBox!;
+    expect((bbox.min.x + bbox.max.x) / 2).toBeCloseTo(0, 8);
+    expect((bbox.min.y + bbox.max.y) / 2).toBeCloseTo(0, 8);
+    expect((bbox.min.z + bbox.max.z) / 2).toBeCloseTo(0, 8);
     const extent = {
       x: bbox.max.x - bbox.min.x,
       y: bbox.max.y - bbox.min.y,
@@ -123,19 +129,19 @@ describe('buildMixedUnitExample', () => {
     expect(cubePhysical.z).toBeCloseTo(10, 5);
     expect(MANUAL_BLOCK_MM / IMPORTED_CUBE_MM).toBe(10); // physical 10:1 pair
 
-    // Placement: separated only along X, equal Y and Z (equal depth),
-    // non-overlapping in the stored frame.
-    expect(manual.position).toEqual({ ...MANUAL_BLOCK_POSITION });
-    expect(imported.position).toEqual({ ...IMPORTED_CUBE_POSITION });
-    expect(imported.position.y).toBe(manual.position.y);
-    expect(imported.position.z).toBe(manual.position.z);
-    const manualHalf = MANUAL_BLOCK_MM / 2;
-    const cubeHalf = imported.size.x / 2;
-    expect(manual.position.x + manualHalf).toBeLessThan(imported.position.x - cubeHalf);
+    // Compare only after projecting both authored frames into metres.
+    expect(manual.position).toEqual({ x: -100, y: 0, z: 0 });
+    expect(imported.position).toEqual({ x: 0.1, y: 0, z: 0 });
+    expect(measureDisplayDistanceMm(toDisplayPart(manual), toDisplayPart(imported))).toBeCloseTo(200, 8);
+    expect(toDisplayPart(manual).position.x + toDisplayPart(manual).size.x / 2)
+      .toBeLessThan(toDisplayPart(imported).position.x - toDisplayPart(imported).size.x / 2);
+    expect(setPartPositionMm(imported, { x: 150, y: 0, z: 0 }).position.x).toBeCloseTo(0.15, 12);
 
     // The decoded copy preserves IDs, positions, sizes and geometry.
     const decodedManual = decoded.bodyParts.find(part => part.id === manual.id)!;
     const decodedImported = decoded.bodyParts.find(part => part.id === imported.id)!;
+    expect(decodedManual.lengthUnit).toBe('mm');
+    expect(decodedImported.lengthUnit).toBe('m');
     expect(decodedManual.position).toEqual(manual.position);
     expect(decodedManual.size).toEqual(manual.size);
     expect(decodedImported.position).toEqual(imported.position);
@@ -224,9 +230,14 @@ describe('buildManualBlock', () => {
       id: 'occ_manual_probe',
       name: MANUAL_BLOCK_NAME,
       type: 'box',
+      lengthUnit: 'mm',
       position: { ...MANUAL_BLOCK_POSITION },
       size: { x: 100, y: 100, z: 100 },
       bendAngle: 0,
     });
   });
+});
+
+it('keeps genuinely untagged documents unknown', () => {
+  expect(resolveLengthUnit({})).toEqual({ unit: 'm', known: false });
 });
