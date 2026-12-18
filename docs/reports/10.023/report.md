@@ -3,7 +3,7 @@
 **Job** 10.023 (BUILD-DIFF) · **Owner role** Artifact investigator
 **Status** Submitted for independent review — never self-approved.
 **Base** `1f637b3bcbd6ff347fdfca6ea4f142bb3523fcd5` (origin/main at dispatch, clean worktree)
-**Head** `080a25b603e4310256b0baa3188073e5dd3ca397` (branch `arena/624c6428-szm-forge`, PR [#93](https://github.com/Enigmaticzain/szm_forge/pull/93))
+**Head** `9462013e61ea11b7d2c51a20f5d606446666f6a6` — deliverable head carrying the CLI, tests, fixtures, evidence and this report (branch `arena/624c6428-szm-forge`, PR [#93](https://github.com/Enigmaticzain/szm_forge/pull/93)). The code landed in `080a25b603e4310256b0baa3188073e5dd3ca397`; any later docs-only amendment is recorded in the PR.
 **Date** 18 December 2026 (UTC)
 
 ## Scope actually written
@@ -229,16 +229,37 @@ Original errors, re-fetched from the API on 2026-12-18
   inaccessible-log condition SET_7 recorded. The failing **step names,
   conclusions and head** above are therefore the preserved original errors.
 
-New combined rerun on this head (`080a25b603e4310256b0baa3188073e5dd3ca397`,
-no product files changed by this job):
+New combined rerun on the deliverable head `9462013e61ea11b7d2c51a20f5d606446666f6a6`
+(no product files changed by this job — only the three in-scope additions
+plus this evidence directory):
 
-- Linux: [run 50227747203](https://github.com/Enigmaticzain/szm_forge/actions/runs/50227747203)
-  — **PENDING**
-- Frontend: [run 50227791594](https://github.com/Enigmaticzain/szm_forge/actions/runs/50227791594)
-  — **PENDING**
+- **Linux** — [run 50228175100](https://github.com/Enigmaticzain/szm_forge/actions/runs/50228175100)
+  “Full App Build & Release”, job *Build Full App (Linux x86_64)*:
+  **success, 27/27 steps, 0 failed** (04:55:03Z → 05:05:53Z). Uploads
+  artifact `szm-forge-linux-x86_64`, 97,733,202 bytes, ZIP digest
+  `sha256:14c6712022604c2235b90e247d0636b1eec3cf6162fd90e3d9a4d623bbbd7f57`
+  (artifact id 17196428497) — the package digest half of F28.
+- **Frontend** — [run 50228181642](https://github.com/Enigmaticzain/szm_forge/actions/runs/50228181642)
+  “SZM Forge Pipeline”: **success** — *Build React Frontend* 11/11 steps
+  (includes “Test UI (E2E)”, the step that failed on #84), *Test Python AI
+  Engine* 9/9, *Build C++ Engine* 7/7, 0 failed.
+- Same-head checks: [Repository hygiene](https://github.com/Enigmaticzain/szm_forge/actions/runs/50228181646)
+  success, [Verify Engineering Stack](https://github.com/Enigmaticzain/szm_forge/actions/runs/50228181685)
+  success, [SZM Forge Integration Checks](https://github.com/Enigmaticzain/szm_forge/actions/runs/50228175141)
+  success.
+- Process note (preserved, not hidden): the first Linux run on
+  `080a25b60` ([50227747203](https://github.com/Enigmaticzain/szm_forge/actions/runs/50227747203))
+  was **cancelled** by the workflow’s `cancel-in-progress` concurrency
+  group when the report commit pushed minutes later; its frontend
+  counterpart [50227791594](https://github.com/Enigmaticzain/szm_forge/actions/runs/50227791594)
+  had already completed **success** (3/3 jobs) on that head. The reruns
+  above are the clean combined Linux + frontend pair for the deliverable.
 
-*(Results to be recorded below at completion; if either fails, the first
-failing step and its original error are appended verbatim — never suppressed.)*
+Both original #84 failing steps (“Test UI (E2E)”, “Build and test new ui
+(Workshop 3D)”) now pass on this head; the run links above are the rerun
+evidence F28 asks for. F28 itself stays open until the integrator repeats
+these on the *combined* Set 10 SHA together with the starter, offline
+budget and rollback replays.
 
 ## Exact integration steps
 
