@@ -27,11 +27,18 @@ Validation used a detached worktree at `/tmp/szm-integrated-review`, based on th
 | `webui` production build | **Passed** |
 | `webui/backend` Jest | **12 tests passed** |
 | Python compilation, shell syntax, conflict-marker scan, `git diff --check` | **Passed** |
-| Playwright discovery | **18 tests in 9 files discovered; not executed** |
+| Playwright discovery | **18 tests in 9 files discovered** |
+| Playwright browser replay (post-handoff) | **13 passed, 4 failed, 1 skipped; not a passing gate** |
 
 A full mesh-only CAD invocation also ran `tests/test_cad_plate_hole.py`: **14 failed, 100 passed, 17 skipped, 328 subtests passed**. Every failure reports `Datum-referenced plates require the OpenCascade backend`; this host has the mesh-only environment and no usable OpenCascade/`libGL` runtime. A separate detached control at the unmodified `origin/main` reproduced the same failures in the representative upstream-missing-input and bad-hole-edit cases, so these are baseline environment failures rather than a newly introduced regression. Those exact-kernel tests are not counted as passing or as a successful exact-geometry gate. The non-plate run above is the applicable mesh-only regression result, not exact-kernel certification.
 
-Playwright browser installation was attempted but failed with `ECONNRESET` while downloading Chrome for Testing from `cdn.playwright.dev`. No browser E2E result is claimed. Full desktop/AppImage/package/downloaded-artifact smoke evidence was not produced in this pass; the previously missing native package prerequisites and display tooling are not replaced by the lightweight binary or frontend builds.
+The initial Playwright browser installation failed with `ECONNRESET` while downloading Chrome for Testing from `cdn.playwright.dev`. A later local replay used an npm-distributed Chromium binary and a temporary configuration; it produced the failing browser result recorded in [browser-e2e-review.md](browser-e2e-review.md). The remote frontend pipeline also reached and failed its E2E step. No passing browser-E2E or packaged-app claim is made. Full desktop/AppImage/package/downloaded-artifact smoke evidence was not produced in this pass; the previously missing native package prerequisites and display tooling are not replaced by the lightweight binary or frontend builds.
+
+## Post-handoff CI and browser findings
+
+At commit `7d899689850e23e027fa1f98fbbc9f8d344ad75a`, the full-app run `50288799233` failed at step 8 (`Build and test new ui (Workshop 3D)`), and the React frontend run `50288821322` failed at step 8 (`Test UI (E2E)`). The local replay's four failures are detailed in [browser-e2e-review.md](browser-e2e-review.md): two reproduce the known F23 mixed-unit frame defect, and two expose connected-starter locator problems. The remote log archives remained inaccessible, so the remote assertion text is not inferred from the local run.
+
+F23 is owned by 10.003 and the connected-starter corrections by 10.010; neither owner-scoped repair is applied by this 10.002 handoff. The draft remains blocked pending those repairs and the independent/package acceptance work below.
 
 ## Open 10.002 acceptance work
 
