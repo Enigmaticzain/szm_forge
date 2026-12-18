@@ -8,7 +8,7 @@ Physics-driven engineering platform for CAD, assemblies, simulation, engineering
 
 ## Start here
 
-**[Open the single SZM Forge plan](agent_plans/README.md)** · All sets are unlocked. Choose one set at a time in order. Run `python3 -B scripts/plan.py --set N` with your set number and assign one ID per agent. Reviews and release decisions are tracked separately.
+**[Open the single SZM Forge plan](agent_plans/README.md)** · Run `python3 -B scripts/plan.py --next` on current main. Follow [10B](agent_plans/sets/10B/10B.001.md) → 11 → 11B → 12 → 12B through **67B**. Run one set at a time. After each numbered batch, give `--set NB` (for example `--set 11B`) to one integrator. The plan marks laptop and device jobs. Reviews and release decisions are tracked separately.
 
 | I want to… | Read / run |
 |---|---|
