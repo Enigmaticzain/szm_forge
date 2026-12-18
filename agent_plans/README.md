@@ -4,7 +4,7 @@
 
 You control the order. Finish one set, hand off its combined work and move to the next number. Assign different IDs within the same set in parallel. You can issue any brief without waiting for a GitHub signoff. Review and release decisions are recorded separately.
 
-**Next review** · Set 2 · 2 pending reviews
+**Next review** · Set 3 · 1 pending reviews
 
 [Sets 2–5 integration review](../docs/engineering/reviews/SETS_2_5.md) · The 17 December audit found separate submissions, nine conflicting files and three open defects. Use the actual combined handoff SHA for Set 6. Keep one working revision across all three agents.
 
@@ -28,15 +28,14 @@ Use the same working commit for every agent in a batch. If the previous set is c
 
 ## Pending in the review record
 
-- [2.001 · Normalize mixed-unit viewport operations](sets/2/2.001.md) · Desktop geometry engineer
-- [2.002 · Verify mass properties and units against analytic shapes](sets/2/2.002.md) · Geometry verification engineer
+- [3.002 · Open an editable mixed-unit example from File](sets/3/3.002.md) · Desktop onboarding engineer
 
 ## Give an agent this prompt
 
-Replace `2.001` with any ID in the set you selected. Add the handoff SHA as described above when needed. Keep an existing owner on work already underway.
+Replace `3.002` with any ID in the set you selected. Add the handoff SHA as described above when needed. Keep an existing owner on work already underway.
 
 ```text
-Work only on SZM Forge 2.001. Use the current main branch of https://github.com/Enigmaticzain/szm_forge for agent_plans/README.md and scripts/plan.py. Run git fetch origin main, then run python3 -B scripts/plan.py --prompt 2.001 from a clean control checkout. Fetch the working revision in the brief and verify it in an isolated worktree. Check each input and preserve prior work. If the command refuses, report the reason and stop. Preserve other agents' changes. Read and apply the linked skills from main. Show the upstream code you used, the actual Forge change, a comparison with the baseline and the exact tested revision. Do not begin another set.
+Work only on SZM Forge 3.002. Use the current main branch of https://github.com/Enigmaticzain/szm_forge for agent_plans/README.md and scripts/plan.py. Run git fetch origin main, then run python3 -B scripts/plan.py --prompt 3.002 from a clean control checkout. Fetch the working revision in the brief and verify it in an isolated worktree. Check each input and preserve prior work. If the command refuses, report the reason and stop. Preserve other agents' changes. Read and apply the linked skills from main. Show the upstream code you used, the actual Forge change, a comparison with the baseline and the exact tested revision. Do not begin another set.
 ```
 
 ## What to demonstrate
@@ -84,20 +83,20 @@ Each row describes a future acceptance test. See the signed evidence for what wo
 | [1.023](sets/1/1.023.md) | Prepare valid and invalid bolted joint cases | Joint verification engineer | [Reviewed](https://github.com/Enigmaticzain/szm_forge/blob/954d4a5178f2fe27f9556e7262910a28e00ddabb/handoff/1.023/report.md) |
 | [1.024](sets/1/1.024.md) | Prepare independent STEP exchange checks | CAD exchange reviewer | [Reviewed](https://github.com/Enigmaticzain/szm_forge/blob/189b0bd011547d079345be88d0bc0e7366515558/handoff/1.024/report.md) |
 
-### Set 2 · Available
+### Set 2 · Signed off · Replay
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [2.001](sets/2/2.001.md) | Normalize mixed-unit viewport operations | Desktop geometry engineer | Available |
-| [2.002](sets/2/2.002.md) | Verify mass properties and units against analytic shapes | Geometry verification engineer | Available |
+| [2.001](sets/2/2.001.md) | Normalize mixed-unit viewport operations | Desktop geometry engineer | [Reviewed](https://github.com/Enigmaticzain/szm_forge/blob/8aaa55bb73a2af175d66d8fab29121433a69fb16/docs/engineering/reviews/SET_7.md) |
+| [2.002](sets/2/2.002.md) | Verify mass properties and units against analytic shapes | Geometry verification engineer | [Reviewed](https://github.com/Enigmaticzain/szm_forge/blob/8aaa55bb73a2af175d66d8fab29121433a69fb16/docs/engineering/reviews/SET_7.md) |
 
 ### Set 3 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
-| [3.001](sets/3/3.001.md) | Drill a datum-referenced clearance hole | Feature-history engineer | Available |
+| [3.001](sets/3/3.001.md) | Drill a datum-referenced clearance hole | Feature-history engineer | [Reviewed](https://github.com/Enigmaticzain/szm_forge/blob/8aaa55bb73a2af175d66d8fab29121433a69fb16/docs/engineering/reviews/SET_7.md) |
 | [3.002](sets/3/3.002.md) | Open an editable mixed-unit example from File | Desktop onboarding engineer | Available |
-| [3.003](sets/3/3.003.md) | Show live dimensions and measured mass on selection | CAD inspector engineer | Available |
+| [3.003](sets/3/3.003.md) | Show live dimensions and measured mass on selection | CAD inspector engineer | [Reviewed](https://github.com/Enigmaticzain/szm_forge/blob/8aaa55bb73a2af175d66d8fab29121433a69fb16/docs/engineering/reviews/SET_7.md) |
 
 ### Set 4 · Available
 
@@ -562,7 +561,7 @@ Each row describes a future acceptance test. See the signed evidence for what wo
 ## How to work
 
 1. Use a fresh checkout of `origin/main` for this plan. Run `git fetch origin main`, then `python3 -B scripts/plan.py`. Use `--set N` for your selected set, `--prompt N.XXX` for one job or `--all` for pending jobs in the first unsigned set. Explicit selection does not change the review record. A historical checkout, branch description or ZIP cannot authorize work.
-2. The latest approved product is `86967f4b900bfefca1635a841a4810d6dd13e23f`. Use a separate worktree for product checks. For the original Linux base, fetch `refs/pull/48/head` from origin and compare the full SHA before checkout. Check the current brief for any additional review head. Do not treat the default branch's product files as the verified Linux build.
+2. The latest approved product is `999b7a9db195b078de492828cf5419fbb72f895f`. Use a separate worktree for product checks. For the original Linux base, fetch `refs/pull/48/head` from origin and compare the full SHA before checkout. Check the current brief for any additional review head. Do not treat the default branch's product files as the verified Linux build.
 3. Record the ID, owner, base SHA, output paths and reviewer before dispatch. One agent owns each ID. Within the same set, only read shared inputs. Never depend on a peer's unreviewed output. The `Scope` line reserves exclusive paths. For Sets 2 onward use `docs/reports/N.XXX/` for review evidence or proposed diffs outside the product scope. Declare this specific directory as an additional `--scope` only when writing evidence. Keep test fixtures beside the approved tests and include the exact fixture path in the agreed scope. The historical Set 1 receipts remain unchanged. An integrator combines them after all returns.
 4. In Set 1 each agent returns an isolated evidence package or proposed fix. The architecture and viewport owners keep their existing work. A reproduced defect can satisfy a diagnostic brief. It remains a product defect until its repair is independently verified. For later sets, reuse the existing submission where one exists. Do not rebuild accepted work.
 5. For every job after Set 1 apply [szm-feature-reconstruction](../.agents/skills/szm-feature-reconstruction/SKILL.md) and the specialist skill linked in the brief. Read the [reviewed implementation files](../docs/engineering/REUSE.md) from main. Trace the running code, reproduce one failure or missing behavior and reuse an existing implementation where compatible. For an owned packaged artifact use the linked Reverse Engineer Anything procedure. For geometry use kernel or mesh readers.
