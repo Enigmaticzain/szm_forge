@@ -217,6 +217,7 @@ class ItemPattern(BaseModel):
 class AssemblyItem(BaseModel):
     """One placed component inside an assembly."""
 
+    id: Optional[str] = Field(default=None, min_length=1, max_length=120)
     label: str = ""
     spec: "Spec"  # ForwardRef — the union below resolves it after all classes exist
     x: float = 0.0
@@ -228,11 +229,20 @@ class AssemblyItem(BaseModel):
     pattern: Optional[ItemPattern] = None
 
 
+class MateRule(BaseModel):
+    """Explicitly mark a pair whose touching state is an intended mate."""
+
+    occurrence_a: str = Field(..., min_length=1, max_length=120)
+    occurrence_b: str = Field(..., min_length=1, max_length=120)
+    allow_touching: Literal[True] = True
+
+
 class AssemblySpec(BaseModel):
     """Compound of placed parts — the kernel's assembly primitive."""
 
     kind: Literal["assembly"] = "assembly"
     items: List[AssemblyItem] = Field(..., min_length=1, max_length=64)
+    mate_rules: List[MateRule] = Field(default_factory=list, max_length=256)
 
 
 # Single final Spec union — must come AFTER every class that forward-references
@@ -291,6 +301,8 @@ def _expand_items(spec: "AssemblySpec") -> List["AssemblyItem"]:
                 copy.y = it.y + k * pat.dy
                 copy.z = it.z + k * pat.dz
             copy.label = f"{base_label} #{k + 1}"
+            if it.id:
+                copy.id = f"{it.id}#{k + 1}"
             out.append(copy)
             if len(out) > _MAX_EXPANDED_ITEMS:
                 raise HTTPException(
@@ -789,65 +801,140 @@ def assembly_report(req: AssemblyReportRequest):
 
 
 class AssemblyClashRequest(BaseModel):
-    """Full pairwise interference check for an assembly."""
+    """Placement-aware pairwise contact check for an assembly."""
 
-    spec: AssemblySpec
+    spec: Optional[AssemblySpec] = None
+    document_id: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    expected_revision: Optional[int] = Field(default=None, ge=1)
+    revision: Optional[Union[str, int]] = None
+    tolerance_mm: float = Field(0.01, gt=0, le=1.0, allow_inf_nan=False,
+                                description="linear classification tolerance in mm")
     search_length: float = Field(25.0, gt=0, le=500,
                                  description="max gap (mm) reported as a near-contact")
 
 
 @app.post("/cad/assembly-clash")
 def assembly_clash_route(req: AssemblyClashRequest):
-    """N-body clash matrix: overlap volume for interfering pairs, min gap for
-    near contacts. Bounding-box prefilter keeps it cheap for big assemblies."""
+    """Classify placed mesh pairs; tolerance is linear and all lengths are mm."""
+    revision = req.revision
+    assembly = req.spec
+    if req.document_id:
+        if req.spec is not None:
+            raise HTTPException(422, "provide either spec or document_id, not both")
+        if req.expected_revision is None:
+            raise HTTPException(422, "expected_revision is required for a saved assembly")
+        try:
+            document = DOCUMENT_STORE.get(req.document_id)
+        except DocumentNotFound as exc:
+            raise HTTPException(404, detail=str(exc)) from exc
+        except DocumentError as exc:
+            raise HTTPException(500, detail=str(exc)) from exc
+        if document["revision"] != req.expected_revision:
+            raise HTTPException(409, detail=f"stale assembly revision {req.expected_revision}; current revision is {document['revision']}")
+        try:
+            assembly = TypeAdapter(AssemblySpec).validate_python(document["spec"])
+        except ValidationError as exc:
+            raise HTTPException(422, detail="saved document is not a valid assembly") from exc
+        revision = document["revision"]
+    elif assembly is None:
+        raise HTTPException(422, "spec or document_id is required")
     try:
-        items = _expand_items(req.spec)
+        items = _expand_items(assembly)
+        occurrence_ids = {item.id for item in items if item.id}
+        allowed_mates = set()
+        for rule in assembly.mate_rules:
+            if rule.occurrence_a not in occurrence_ids or rule.occurrence_b not in occurrence_ids:
+                raise HTTPException(422, "mate rule references an unknown occurrence ID")
+            if rule.occurrence_a == rule.occurrence_b:
+                raise HTTPException(422, "mate rule must reference two different occurrences")
+            allowed_mates.add(frozenset((rule.occurrence_a, rule.occurrence_b)))
         placed = []
+        exact_available = STEP_CAPABLE
         for idx, it in enumerate(items):
-            mesh = _build_mesh(it.spec).apply_transform(_item_placement(it))
-            placed.append((it.label or f"item-{idx}", mesh))
+            transform = _item_placement(it)
+            mesh = _build_mesh(it.spec).apply_transform(transform)
+            exact_shape = None
+            if exact_available:
+                try:
+                    exact_shape = _placed_exact_shape(it)
+                except Exception:  # unsupported exact builder: disclose/use mesh fallback
+                    exact_available = False
+            placed.append({
+                "id": it.id or f"occurrence-{idx}",
+                "label": it.label or f"item-{idx}",
+                "transform": transform.tolist(),
+                "mesh": mesh,
+                "exact_shape": exact_shape,
+            })
     except HTTPException:
         raise
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(422, f"build failed: {type(exc).__name__}: {exc}") from exc
 
-    n = len(placed)
     clashes: List[dict] = []
-    near_contacts: List[dict] = []
+    contacts: List[dict] = []
+    mate_exclusions: List[dict] = []
+    clearances: List[dict] = []
     errors: List[dict] = []
     pairs_tested = 0
-    for i in range(n):
-        lo_i, hi_i = placed[i][1].bounds
-        for j in range(i + 1, n):
-            lo_j, hi_j = placed[j][1].bounds
+    for i, left in enumerate(placed):
+        lo_i, hi_i = left["mesh"].bounds
+        for j in range(i + 1, len(placed)):
+            right = placed[j]
+            lo_j, hi_j = right["mesh"].bounds
             if (np.any(hi_i + req.search_length < lo_j)
                     or np.any(hi_j + req.search_length < lo_i)):
-                continue  # bboxes farther apart than the search radius
+                continue
             pairs_tested += 1
-            row = {"i": i, "j": j, "label_i": placed[i][0], "label_j": placed[j][0]}
+            row = {
+                "i": i, "j": j,
+                "occurrence_id_i": left["id"], "occurrence_id_j": right["id"],
+                "label_i": left["label"], "label_j": right["label"],
+                "transform_i": left["transform"], "transform_j": right["transform"],
+                "revision": revision,
+            }
             try:
-                a = _to_manifold(placed[i][1])
-                b = _to_manifold(placed[j][1])
-                overlap = a ^ b
-                vol = 0.0 if overlap.is_empty() else float(overlap.volume())
-                if vol > 1e-6:
-                    clashes.append({**row, "overlap_volume_mm3": round(vol, 3)})
+                if exact_available:
+                    a_exact, b_exact = left["exact_shape"], right["exact_shape"]
+                    gap = float(a_exact.distance(b_exact))
+                    common = a_exact.intersect(b_exact)
+                    volume = sum(max(0.0, float(solid.Volume())) for solid in common.Solids())
                 else:
+                    a = _to_manifold(left["mesh"])
+                    b = _to_manifold(right["mesh"])
+                    common = a ^ b
+                    volume = 0.0 if common.is_empty() else max(0.0, float(common.volume()))
+                    gap = None
+                # A positive common volume is the defining penetration signal;
+                # distance alone cannot distinguish tangency from penetration.
+                if volume > max(1e-9, req.tolerance_mm ** 3 * 1e-6):
+                    clashes.append({**row, "classification": "intersecting",
+                                    "overlap_volume_mm3": volume})
+                    continue
+                if gap is None:
                     gap = float(a.min_gap(b, req.search_length))
-                    if gap < req.search_length:
-                        near_contacts.append({**row, "min_gap_mm": round(gap, 4)})
+                if gap <= req.tolerance_mm:
+                    contact = {**row, "classification": "touching", "distance_mm": gap}
+                    if frozenset((left["id"], right["id"])) in allowed_mates:
+                        mate_exclusions.append({**contact, "excluded_by_mate_rule": True})
+                    else:
+                        contacts.append(contact)
+                elif gap < req.search_length:
+                    clearances.append({**row, "classification": "separated",
+                                       "clearance_mm": gap})
             except Exception as exc:  # noqa: BLE001
                 errors.append({**row, "error": f"{type(exc).__name__}: {exc}"})
     return {
-        "status": "success",
-        "items": n,
-        "pairs_tested": pairs_tested,
-        "clash_count": len(clashes),
-        "clashes": clashes,
-        "near_contacts": near_contacts,
-        "errors": errors,
-        "note": ("overlap > 1 mm³ = real interference; near contacts within "
-                 f"{req.search_length:g} mm are assembly clearances"),
+        "status": "success", "items": len(placed), "pairs_tested": pairs_tested,
+        "clash_count": len(clashes), "clashes": clashes,
+        "contacts": contacts, "mate_exclusions": mate_exclusions,
+        "near_contacts": clearances, "errors": errors,
+        "revision": revision, "document_id": req.document_id,
+        "tolerance_mm": req.tolerance_mm,
+        "geometry_representation": "opencascade_brep" if exact_available else "triangulated_solid",
+        "note": ("OCCT exact B-Rep distance and common-solid volume; all lengths in mm."
+                 if exact_available else
+                 "Mesh fallback classification; overlap volume in mm³, distance/tolerance in mm."),
     }
 
 
@@ -1070,6 +1157,19 @@ else:
 
     def _cq_build(spec: Spec):  # pragma: no cover
         raise HTTPException(status_code=501, detail="OpenCascade backend not active")
+
+
+def _placed_exact_shape(item: AssemblyItem):
+    """Build and place one exact OCCT shape using the mesh assembly convention."""
+    shape = _cq_build(item.spec).val()
+    # Trimesh cylinders/tubes are centered about z=0 while the CadQuery
+    # extrusion constructors start at z=0; align their local origins first.
+    if isinstance(item.spec, (CylinderSpec, TubeSpec)):
+        shape = shape.translate((0, 0, -float(item.spec.height) / 2))
+    shape = shape.rotate((0, 0, 0), (1, 0, 0), float(item.rx))
+    shape = shape.rotate((0, 0, 0), (0, 1, 0), float(item.ry))
+    shape = shape.rotate((0, 0, 0), (0, 0, 1), float(item.rz))
+    return shape.translate((float(item.x), float(item.y), float(item.z)))
 
 
 # ---------------------------------------------------------------------------
