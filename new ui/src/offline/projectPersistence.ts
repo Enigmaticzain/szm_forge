@@ -303,6 +303,26 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
   validateRows(payload.bodyJoints, 'bodyJoints', row =>
     hasFields(row, ['id', 'partAId', 'partBId', 'type'], ['size'])
     && hasFields(row.position, [], coordinates), true);
+
+  // Validate the authored dependency graph before a snapshot can replace the
+  // last recoverable project. IDs are the authority; a revision copied onto a
+  // computed row cannot make a dangling reference current.
+  const members = payload.members as StructuralMember[];
+  const authoredParts = payload.bodyParts as PersistedSceneObject[];
+  const bodyJoints = payload.bodyJoints as Joint[];
+  const memberIds = new Set(members.map(member => member.id));
+  for (const [index, member] of members.entries()) {
+    if (member.attachTo !== null && (!memberIds.has(member.attachTo) || member.attachTo === member.id)) {
+      throw new Error(`Invalid project reference at members[${index}].attachTo.`);
+    }
+  }
+  const partIds = new Set(authoredParts.map(part => part.id));
+  for (const [index, joint] of bodyJoints.entries()) {
+    if (!partIds.has(joint.partAId) || !partIds.has(joint.partBId) || joint.partAId === joint.partBId) {
+      throw new Error(`Invalid project reference at bodyJoints[${index}].`);
+    }
+  }
+
   validateRows(payload.parts, 'parts', row =>
     hasFields(row, ['name', 'status'], ['stress_MPa', 'yield_MPa', 'stressRatio'])
     && (row.force_N === undefined || Number.isFinite(row.force_N))
@@ -325,6 +345,7 @@ export function encodeProjectFile(input: PersistInput): string {
   if (droppedGeometry.length) throw new Error(`Could not save geometry for: ${droppedGeometry.join(', ')}.`);
   const raw = JSON.stringify(payload);
   if (new Blob([raw]).size > MAX_PROJECT_FILE_BYTES) throw new Error('Project files are limited to 20 MiB.');
+  decodeProject(raw, true);
   return raw;
 }
 
@@ -352,38 +373,33 @@ export function persistProject(input: PersistInput): PersistResult {
     return { ok: false, droppedGeometry: [], error: 'localStorage unavailable in this environment' };
   }
 
-  // Attempt 1: full payload including custom meshes.
-  let attempt = buildPayload(input, false);
+  // Stage and validate the entire authored snapshot before touching storage.
+  // localStorage.setItem replaces one key atomically; never retry a quota error
+  // with a lossy payload because that would destroy the previous recovery point.
+  let staged: ReturnType<typeof buildPayload> | null = null;
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(attempt.payload));
+    staged = buildPayload(input, false);
+    if (staged.droppedGeometry.length) {
+      throw new Error(`Could not serialize custom geometry for: ${staged.droppedGeometry.join(', ')}.`);
+    }
+    const raw = JSON.stringify(staged.payload);
+    if (new Blob([raw]).size > MAX_PROJECT_FILE_BYTES) {
+      throw new Error('Project files are limited to 20 MiB.');
+    }
+    decodeProject(raw, true);
+    localStorage.setItem(STORAGE_KEY, raw);
     return {
       ok: true,
-      degraded: attempt.droppedGeometry.length > 0,
-      droppedGeometry: attempt.droppedGeometry,
-      savedAt: attempt.payload.savedAt,
+      degraded: false,
+      droppedGeometry: [],
+      savedAt: staged.payload.savedAt,
     };
-  } catch {
-    // Attempt 2 (quota / serialization size): retry without custom meshes and
-    // report the degradation honestly to the caller.
-    attempt = buildPayload(input, true);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(attempt.payload));
-      return {
-        ok: true,
-        degraded: true,
-        droppedGeometry: attempt.droppedGeometry,
-        error: attempt.droppedGeometry.length
-          ? 'Storage limit hit — custom meshes were not saved'
-          : 'Storage limit hit — saved without custom meshes',
-        savedAt: attempt.payload.savedAt,
-      };
-    } catch (e) {
-      return {
-        ok: false,
-        droppedGeometry: attempt.droppedGeometry,
-        error: `Could not persist project: ${e instanceof Error ? e.message : String(e)}`,
-      };
-    }
+  } catch (error) {
+    return {
+      ok: false,
+      droppedGeometry: staged?.droppedGeometry ?? [],
+      error: `Could not persist project: ${error instanceof Error ? error.message : String(error)}`,
+    };
   }
 }
 
