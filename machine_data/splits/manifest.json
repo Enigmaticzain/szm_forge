@@ -1,0 +1,68 @@
+{
+  "disclaimer": "Splits partition the existing machine_data rows only; content provenance is unchanged. Synthetic rows are labelled, never promoted to validated.",
+  "generator": "training/dataset_splits.py",
+  "labels_defined": {
+    "needs_review": "row content not independently verified",
+    "synthetic": "generated fixture; never training evidence",
+    "validated": "row carries verified='verified' provenance"
+  },
+  "leakage": {
+    "gate": "leak_free gates on normalized/exact instruction overlap; output-text overlap is a warning",
+    "leak_free": true,
+    "pairwise": {
+      "train|heldout": {
+        "exact_instruction_overlap": [],
+        "normalized_instruction_overlap": [],
+        "output_text_overlap": []
+      },
+      "train|val": {
+        "exact_instruction_overlap": [],
+        "normalized_instruction_overlap": [],
+        "output_text_overlap": []
+      },
+      "val|heldout": {
+        "exact_instruction_overlap": [],
+        "normalized_instruction_overlap": [],
+        "output_text_overlap": []
+      }
+    },
+    "warnings": []
+  },
+  "schema_version": 1,
+  "seed": 42,
+  "sources": [
+    {
+      "path": "machine_data/train.jsonl",
+      "rows": 31,
+      "sha256": "f600e18d9ad8d0458dbace7727f643e7e4067e04a6ab818a4b843dd38614866b"
+    },
+    {
+      "path": "machine_data/val.jsonl",
+      "rows": 7,
+      "sha256": "46fd4085b1ed788cf4cf55b7e867ec2d96d8e45942d7c19deb94f31428e8fa49"
+    }
+  ],
+  "summary": {
+    "heldout": {
+      "labels": {
+        "needs_review": 5,
+        "validated": 1
+      },
+      "rows": 6
+    },
+    "train": {
+      "labels": {
+        "needs_review": 10,
+        "validated": 16
+      },
+      "rows": 26
+    },
+    "val": {
+      "labels": {
+        "needs_review": 1,
+        "validated": 5
+      },
+      "rows": 6
+    }
+  }
+}
