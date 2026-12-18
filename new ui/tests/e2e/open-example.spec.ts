@@ -28,6 +28,7 @@ interface SavedPart {
   id: string;
   name: string;
   type: string;
+  lengthUnit: 'mm' | 'm';
   position: { x: number; y: number; z: number };
   size: { x: number; y: number; z: number };
   customGeometryJson?: {
@@ -41,7 +42,7 @@ const partsOf = (raw: Buffer): SavedPart[] => JSON.parse(raw.toString('utf8')).b
 function measureMm(part: SavedPart): number {
   // The STEP reader stores the imported cube in scene metres (0.01 = 10 mm);
   // the manual block follows the mm primitive recipe (100 = 100 mm).
-  return part.type === 'custom' ? part.size.x * 1000 : part.size.x;
+  return part.size.x * (part.lengthUnit === 'm' ? 1000 : 1);
 }
 
 /** Axis extents of the stored mesh, in millimetres, computed from vertices. */
@@ -163,18 +164,24 @@ test('opens the mixed-unit example from File, measures 100 mm and 10 mm, edits t
   expect(extents.x).toBeCloseTo(10, 4);
   expect(extents.y).toBeCloseTo(10, 4);
   expect(extents.z).toBeCloseTo(10, 4);
-  // Non-overlapping, equal-depth placement.
+  expect(block.lengthUnit).toBe('mm');
+  expect(imported.lengthUnit).toBe('m');
+  expect(block.position.x).toBe(-100);
+  expect(imported.position.x).toBeCloseTo(0.1, 12);
+  // Compare centres in one physical frame, not raw authored coordinates.
   expect(imported.position.y).toBe(block.position.y);
   expect(imported.position.z).toBe(block.position.z);
-  expect(Math.abs(imported.position.x - block.position.x)).toBeGreaterThan(50);
+  expect(imported.position.x * 1000 - block.position.x).toBeCloseTo(200, 8);
 
   // Move the metre-tagged object (the cube stores metres) by 50 mm → +0.05.
   await cube.click();
+  await expect(page.getByText('DIMENSIONS (mm)', { exact: true })).toBeVisible();
+  await expect(widthXInput(page)).toHaveValue('10.0');
   await expect(posXInput(page)).toHaveValue('100.0');
-  await posXInput(page).fill('100.05');
+  await posXInput(page).fill('150');
   const moved = await saveFileFromWorkspace(page);
   const movedCube = partsOf(moved).find(part => part.name === 'Imported Cube 10 mm')!;
-  expect(movedCube.position.x).toBeCloseTo(100.05, 10);
+  expect(movedCube.position.x).toBeCloseTo(0.15, 10);
 
   // Reopen in a fresh browser profile; compare dimensions, units and IDs.
   const baseURL = new URL(page.url()).origin;
@@ -188,10 +195,15 @@ test('opens the mixed-unit example from File, measures 100 mm and 10 mm, edits t
       .setInputFiles({ name: 'mixed-unit-example.szm-project.json', buffer: moved, mimeType: 'application/json' });
     await expect(reopened.getByRole('dialog')).toHaveCount(0);
 
+    await enterMeshEditor(reopened);
+    await reopened.getByRole('button', { name: 'Imported Cube 10 mm', exact: true }).click();
+    await expect(posXInput(reopened)).toHaveValue('150.0');
     const again = await saveFileFromWorkspace(reopened);
     const againParts = partsOf(again);
     const againBlock = againParts.find(part => part.name === 'Manual Block 100 mm')!;
     const againCube = againParts.find(part => part.name === 'Imported Cube 10 mm')!;
+    expect(againBlock.lengthUnit).toBe('mm');
+    expect(againCube.lengthUnit).toBe('m');
     // IDs survive the round trip.
     expect(againBlock.id).toBe(block.id);
     expect(againCube.id).toBe(imported.id);
@@ -203,7 +215,7 @@ test('opens the mixed-unit example from File, measures 100 mm and 10 mm, edits t
     expect(againExtents.y).toBeCloseTo(10, 4);
     expect(againExtents.z).toBeCloseTo(10, 4);
     // The edit survived; the sibling is untouched.
-    expect(againCube.position.x).toBeCloseTo(100.05, 10);
+    expect(againCube.position.x).toBeCloseTo(0.15, 10);
     expect(againBlock.position).toEqual(block.position);
     // Source units: the sample on disk is still byte-identical to the fixture.
     const sample = await reopened.request.get('/examples/szm-cube.step');
@@ -220,16 +232,16 @@ test('cancel and a corrupt sample leave the edited document unchanged; reopening
   test.setTimeout(120_000);
   await page.goto('/');
 
-  // Open the example, then edit the cube by +0.05 (50 mm in its metre frame).
+  // Open the example, then enter 150 mm (stored as 0.150 m).
   await openExampleFreshProfile(page);
   await enterMeshEditor(page);
   await page.getByRole('button', { name: 'Imported Cube 10 mm', exact: true }).click();
-  await posXInput(page).fill('100.05');
+  await posXInput(page).fill('150');
   const edited = await saveFileFromWorkspace(page);
   const editedHash = documentHash(edited);
   const editedCube = partsOf(edited).find(part => part.name === 'Imported Cube 10 mm')!;
   const editedBlock = partsOf(edited).find(part => part.name === 'Manual Block 100 mm')!;
-  expect(editedCube.position.x).toBeCloseTo(100.05, 10);
+  expect(editedCube.position.x).toBeCloseTo(0.15, 10);
 
   // 1) Cancel the replacement: the document stays byte-identical.
   await openFilesDialog(page);
@@ -270,7 +282,7 @@ test('cancel and a corrupt sample leave the edited document unchanged; reopening
   const restartedParts = partsOf(restarted);
   const restartedCube = restartedParts.find(part => part.name === 'Imported Cube 10 mm')!;
   const restartedBlock = restartedParts.find(part => part.name === 'Manual Block 100 mm')!;
-  expect(restartedCube.position.x).toBe(100); // original, not the +0.05 edit
+  expect(restartedCube.position.x).toBe(0.1); // original, not the +0.05 m edit
   expect(restartedCube.id).not.toBe(editedCube.id); // fresh occurrence IDs
   expect(restartedBlock.id).not.toBe(editedBlock.id);
   expect(measureMm(restartedBlock)).toBeCloseTo(100, 6);
