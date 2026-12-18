@@ -1,0 +1,12 @@
+{
+  "recordedAt": "2026-12-17T10:41:15.289Z",
+  "measurements": [
+    {
+      "step": "X1",
+      "name": "CAD service probe",
+      "value": "unreachable at http://127.0.0.1:8010 (fetch failed)",
+      "unit": "",
+      "source": "http://127.0.0.1:8010/cad/capabilities"
+    }
+  ]
+}

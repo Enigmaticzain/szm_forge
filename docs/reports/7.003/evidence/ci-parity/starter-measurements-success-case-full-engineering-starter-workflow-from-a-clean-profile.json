@@ -1,0 +1,33 @@
+{
+  "recordedAt": "2026-12-17T10:39:12.617Z",
+  "measurements": [
+    {
+      "step": "S1",
+      "name": "UI build identity",
+      "value": "not displayed on this build",
+      "unit": "",
+      "source": "data-testid=ui-build-identity"
+    },
+    {
+      "step": "S2",
+      "name": "CAD service probe",
+      "value": "unreachable at http://127.0.0.1:8010 (fetch failed)",
+      "unit": "",
+      "source": "http://127.0.0.1:8010/cad/capabilities"
+    },
+    {
+      "step": "S2",
+      "name": "Status bar engine chip",
+      "value": "BACKEND LIVE",
+      "unit": "",
+      "source": "status bar · BackendContext.connected"
+    },
+    {
+      "step": "S2",
+      "name": "CAD kernel metric",
+      "value": "not displayed on this build",
+      "unit": "",
+      "source": "Command Center health metrics"
+    }
+  ]
+}
