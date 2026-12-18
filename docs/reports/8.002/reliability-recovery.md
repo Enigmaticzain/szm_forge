@@ -5,6 +5,7 @@
 **Run date:** 2026-12-17 (UTC)
 **Branch:** `arena/890195ad-szm-forge`
 **Checkout base:** `1210168c92e41c690a2d3568bb72335bcbf074e5`
+**Tested implementation commit:** `a927f84452030f32d0da5a159c0dbd73c03cbea1`
 **Scope:** project-file import/autosave, scene undo/redo, CAD document persistence, and derived-result invalidation.
 
 ## Changes and observed behavior
@@ -27,17 +28,16 @@ The direct `DocumentStore` regression marks source revision 1 current, edits to 
 | `cd 'new ui' && npm test` | **147 passed** across 23 files. Existing jsdom canvas warnings were non-fatal. |
 | `cd 'new ui' && npx tsc --noEmit` | **Passed.** |
 | `cd 'new ui' && npm run build` | **Passed**, 2,630 modules. Vite reported the existing unresolved `/grid-pattern.svg` reference and browser externalization warnings for `path`/`crypto` in `occt-import-js`; output was produced. |
-| `python -m unittest discover -s tests -p 'test_cad_document_recovery.py' -v` | **4 passed**: legacy migration, corrupt/future-schema rejection, interrupted atomic write, and derived-mesh invalidation. These tests import `DocumentStore` directly and do not require FastAPI. |
-| `cd 'new ui' && LD_LIBRARY_PATH=/tmp/al2023/lib npx playwright test --config=.tmp-playwright-chromium.config.ts tests/e2e/project-file.spec.ts` | **4 passed**: save/reopen and undo/redo, historical v1 normalization, orphan-joint rejection, and interrupted autosave recovery. Executed using a temporary `@sparticuz/chromium@137.0.1` package/config with its single-process/no-zygote flags removed; temporary test-only files were deleted after the run. |
+| `.venv/bin/python -m unittest discover -s tests -p 'test_cad_*.py' -v` | **12 passed** across `test_cad_document_recovery.py` and `test_cad_service_contract.py` (4 direct store regressions and 8 FastAPI `TestClient` contract cases). The isolated test venv used FastAPI 0.165.2, httpx 0.29.0, NumPy 2.4.6, trimesh 5.2.2, Shapely 2.2.0, and manifold3d 3.5.5; CadQuery/OCP was not installed, so CAD service checks exercised the documented mesh-only fallback. Starlette emitted a non-fatal httpx deprecation warning. |
+| `cd 'new ui' && LD_LIBRARY_PATH=/tmp/al2023/lib npx playwright test --config=.tmp-playwright-chromium.config.ts` | **8 passed** across all E2E specs, including the four Plan 8.002 project-file cases. Used a temporary `@sparticuz/chromium@137.0.1` package/config with its single-process/no-zygote flags removed; temporary test-only files were deleted after the run. |
 | `git diff --check` | **Passed.** |
 
-A broader all-file Playwright attempt was not clean (4/8 passed). It included an API-dependent test while no service was listening on `127.0.0.1:8000`, and the temporary single-process Chromium configuration closed browser contexts. After correcting that temporary launch configuration, all four Plan 8.002 project-file cases passed. The remaining unrelated E2E files were not re-run under the corrected configuration; the complete browser suite is therefore **not claimed as green**.
+After reinstalling the UI dependencies and re-extracting Chromium's temporary runtime libraries, the complete E2E suite passed 8/8. Vite logged a connection-refused proxy warning for `/api/simulation/optimize` because no backend server was listening on `127.0.0.1:8000`; the corresponding offline/“no validated optimizer” test passed. The browser setup and libraries were temporary and were removed after verification.
 
 ## Limits and follow-up
 
-- `tests/test_cad_service_contract.py` was not run: FastAPI is not installed in this checkout (`ModuleNotFoundError`). The direct `DocumentStore` tests do not validate HTTP routing/status mapping.
+- The FastAPI service contract was exercised in-process with `TestClient`, but no long-running HTTP service was started. The native CadQuery/OpenCascade path was not installed or exercised; CAD contract tests used the manifold3d mesh-only fallback. External solver backends remain unverified.
 - The Plan 3.002 STEP example referenced for replay (`tests/fixtures/metrology/cube_10mm.step`) and the corresponding public example are absent from this checkout. The tested dimensions above are the live editor's numeric values and saved JSON; this run does not claim an independent metrology comparison or a replay of that fixture.
 - Plan 8.002 lists `5.002` and `7.001` as inputs, but neither appears in `agent_plans/record.json`'s accepted records in this checkout. The acceptance record was left unchanged. The specified separate reviewer/replay was not available in this run.
-- Browser API/service integration, external solver backends, and the full E2E suite remain unverified.
 
 This is scoped regression evidence only; it does not mark Plan 8.002 accepted.
