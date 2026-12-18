@@ -1,0 +1,76 @@
+diff --git a/webui/src/components/CadWorkbench.tsx b/webui/src/components/CadWorkbench.tsx
+index fe17b392d..1f023f2ec 100644
+--- a/webui/src/components/CadWorkbench.tsx
++++ b/webui/src/components/CadWorkbench.tsx
+@@ -87,7 +87,12 @@ interface BomRow {
+ interface BomResult {
+   status: string;
+   bom: BomRow[];
+-  system: { center_of_mass_mm: number[] | null; bbox_size_mm: number[] | null };
++  system: {
++    center_of_mass_mm: number[] | null;
++    bbox_size_mm: number[] | null;
++    bounds: { min_mm: number[] | null; max_mm: number[] | null; size_mm: number[] | null } | null;
++  };
++  items: Array<{ index: number; label: string; local_size_mm: number[] }>;
+   total: { count: number; mass_kg: number | null; volume_mm3: number };
+ }
+ 
+@@ -1529,6 +1534,39 @@ export default function CadWorkbench() {
+               />
+             </label>
+ 
++            {isAssembly && Array.isArray((libSpec as { items?: unknown[] })?.items) && (
++              <div className="mb-2">
++                <div className="mb-0.5 text-[10px] text-slate-400">
++                  move items · x (mm) — world bounds follow the placement
++                </div>
++                <div className="flex flex-wrap gap-1">
++                  {((libSpec as { items: Array<Record<string, unknown>> }).items).map((row, ix) => (
++                    <label
++                      key={`mv${ix}`}
++                      className="flex items-center gap-1 rounded bg-black/30 px-1 py-0.5 text-[10px] text-slate-300"
++                    >
++                      <span className="max-w-[7rem] truncate" title={String(row.label ?? `item ${ix}`)}>
++                        {String(row.label ?? `item ${ix}`)}
++                      </span>
++                      <input
++                        type="number"
++                        step={10}
++                        defaultValue={Number(row.x) || 0}
++                        onChange={e => {
++                          const items = (libSpec as { items: Array<Record<string, unknown>> }).items.map(
++                            (r, rx) => (rx === ix ? { ...r, x: Number(e.target.value) || 0 } : r),
++                          );
++                          setLibSpec({ ...libSpec, items });
++                          setAsmBom(null);
++                        }}
++                        className="w-16 rounded border border-white/10 bg-black/40 px-1 py-0.5 font-mono text-[10px] text-slate-200"
++                      />
++                    </label>
++                  ))}
++                </div>
++              </div>
++            )}
++
+             <div className="mb-1.5 grid grid-cols-2 gap-1.5">
+               <button
+                 onClick={() => void runAsmClash()}
+@@ -1615,6 +1653,17 @@ export default function CadWorkbench() {
+                     COM [{asmBom.system.center_of_mass_mm.map(v => v.toFixed(1)).join(', ')}] mm
+                   </div>
+                 )}
++                {asmBom.system.bounds?.size_mm && (
++                  <div className="mt-1 font-mono text-emerald-300">
++                    world bounds [{asmBom.system.bounds.size_mm.map(v => v.toFixed(1)).join(', ')}] mm
++                    <span className="text-slate-500"> · assembly_world</span>
++                  </div>
++                )}
++                {asmBom.items?.length ? (
++                  <div className="mt-0.5 font-mono text-slate-500">
++                    local item size [{asmBom.items[0].local_size_mm.map(v => v.toFixed(1)).join(', ')}] mm
++                  </div>
++                ) : null}
+               </div>
+             )}
+           </div>
