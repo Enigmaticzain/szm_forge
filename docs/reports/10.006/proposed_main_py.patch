@@ -1,0 +1,165 @@
+diff --git a/cad_service/main.py b/cad_service/main.py
+index 31646b512..b3fcb1d5d 100644
+--- a/cad_service/main.py
++++ b/cad_service/main.py
+@@ -36,6 +36,11 @@ import numpy as np
+ import trimesh
+ from shapely.geometry import Polygon
+ 
++from cad_service import bounds as _bounds
++from cad_service.assembly_report import (
++    assembly_bounds_response,
++    assembly_report_response,
++)
+ from cad_service.documents import (
+     DocumentError,
+     DocumentNotFound,
+@@ -263,6 +268,20 @@ def _item_placement(it: "AssemblyItem"):
+     )
+ 
+ 
++def _validated_item_placement(it: "AssemblyItem"):
++    """World transform for an assembly item that refuses a non-finite placement.
++
++    The six authored scalars are validated *before* the matrix is composed, so a
++    NaN/inf placement can never reach a report, a serialization or a document
++    write. Finite scalars that overflow while transforming are caught later by
++    the vertex/box measurement in :mod:`cad_service.bounds`.
++    """
++    x, y, z, rx, ry, rz = _bounds.validate_placement(
++        it.x, it.y, it.z, it.rx, it.ry, it.rz
++    )
++    return _bounds.placement_matrix(x, y, z, rx, ry, rz)
++
++
+ _MAX_EXPANDED_ITEMS = 256
+ 
+ 
+@@ -701,91 +720,42 @@ def standard_part_build(req: StandardPartRequest):
+ 
+ @app.post("/cad/assembly-report")
+ def assembly_report(req: AssemblyReportRequest):
+-    """Per-item mass properties, system COM, overall bbox and a grouped BOM."""
+-    density = req.density_kg_m3 or 7850.0  # default: structural steel
+-    # per-item overrides: label match wins over index match; fall back to the
+-    # assembly default density.
+-    by_index = {d.index: d.density_kg_m3 for d in req.item_densities if d.index is not None}
+-    by_label = {d.label: d.density_kg_m3 for d in req.item_densities if d.label}
+-    items_out = []
+-    total_volume = 0.0
+-    total_mass = 0.0
+-    com_acc = np.zeros(3)
+-    bbox_lo = np.full(3, np.inf)
+-    bbox_hi = np.full(3, -np.inf)
+-    bom: Dict[str, dict] = {}
+-    try:
+-        expanded = _expand_items(req.spec)
+-    except HTTPException:
+-        raise
+-    for idx, it in enumerate(expanded):
+-        try:
+-            mesh = _build_mesh(it.spec)
+-        except HTTPException:
+-            raise
+-        except Exception as exc:  # noqa: BLE001
+-            raise HTTPException(422, f"item {idx} ({it.label or 'unlabelled'}) failed: {exc}") from exc
+-        mp = mesh.mass_properties
+-        vol = float(mp["volume"])
+-        com_local = np.asarray(mp["center_mass"], dtype=float)
+-        tf = _item_placement(it)
+-        com = (tf[:3, :3] @ com_local) + tf[:3, 3]
+-        item_density = by_label.get(it.label, by_index.get(idx, density))
+-        mass = vol * 1e-9 * item_density if item_density else None
+-        total_volume += vol
+-        if mass:
+-            total_mass += mass
+-            com_acc += mass * com
+-        lo, hi = mesh.bounds
+-        bbox_lo = np.minimum(bbox_lo, lo)
+-        bbox_hi = np.maximum(bbox_hi, hi)
+-        items_out.append({
+-            "index": idx,
+-            "label": it.label or f"item-{idx}",
+-            "volume_mm3": round(vol, 2),
+-            "density_kg_m3": item_density,
+-            "mass_kg": round(mass, 4) if mass else None,
+-            "center_of_mass_mm": [round(float(c), 2) for c in com],
+-            "bbox_size_mm": [round(float(hi[i] - lo[i]), 2) for i in range(3)],
+-            "triangles": int(len(mesh.faces)),
+-        })
+-        # grouped BOM: identical specs collapse to one row with a quantity
+-        try:
+-            key = it.spec.model_dump_json()
+-        except Exception:  # noqa: BLE001
+-            key = it.label or f"item-{idx}"
+-        row = bom.get(key)
+-        if row is None:
+-            bom[key] = {
+-                "label": (it.label or f"item-{idx}").split(" #")[0],
+-                "spec_kind": getattr(it.spec, "kind", "?"),
+-                "quantity": 1,
+-                "unit_volume_mm3": round(vol, 2),
+-                "unit_mass_kg": round(mass, 4) if mass else None,
+-                "total_mass_kg": round(mass, 4) if mass else None,
+-            }
+-        else:
+-            row["quantity"] += 1
+-            if mass is not None and row["unit_mass_kg"] is not None:
+-                row["total_mass_kg"] = round(row["unit_mass_kg"] * row["quantity"], 4)
+-    return {
+-        "status": "success",
+-        "density_kg_m3": req.density_kg_m3,  # None = default (steel) applied
+-        "items": items_out,
+-        "bom": sorted(bom.values(), key=lambda r: -(r["total_mass_kg"] or 0)),
+-        "system": {
+-            "center_of_mass_mm": [round(float(c), 2) for c in (com_acc / total_mass)] if total_mass else None,
+-            "bbox_min_mm": [round(float(v), 2) for v in bbox_lo] if total_volume else None,
+-            "bbox_max_mm": [round(float(v), 2) for v in bbox_hi] if total_volume else None,
+-            "bbox_size_mm": [round(float(bbox_hi[i] - bbox_lo[i]), 2) for i in range(3)] if total_volume else None,
+-        },
+-        "total": {
+-            "count": len(items_out),
+-            "volume_mm3": round(total_volume, 2),
+-            "mass_kg": round(total_mass, 4) if total_mass else None,
+-            "note": "volumes summed without overlap correction — run /cad/assembly-clash for the full pairwise matrix",
+-        },
+-    }
++    """Per-item mass properties, world-frame envelope and a grouped BOM.
++
++    Bounds and mass properties come from one shared world-frame measurement
++    (:mod:`cad_service.assembly_report`). A non-finite placement, or a finite
++    one that overflows while transforming, is refused with 422 before the
++    report is composed, serialized or written.
++    """
++    return assembly_report_response(
++        req,
++        build_mesh=_build_mesh,
++        expand_items=_expand_items,
++        item_placement=_validated_item_placement,
++    )
++
++
++class AssemblyBoundsRequest(BaseModel):
++    """World-frame envelope of an assembly and of each placed occurrence."""
++
++    spec: AssemblySpec
++    include_vertices: bool = Field(
++        True,
++        description="measure from transformed mesh vertices (exact); above "
++        "SZM_CAD_BOUNDS_MAX_VERTICES the transformed local box is used instead",
++    )
++
++
++@app.post("/cad/assembly-bounds")
++def assembly_bounds(req: AssemblyBoundsRequest):
++    """World-frame envelope only, without mass properties or BOM."""
++    return assembly_bounds_response(
++        req,
++        build_mesh=_build_mesh,
++        expand_items=_expand_items,
++        include_vertices=req.include_vertices,
++        item_placement=_validated_item_placement,
++    )
+ 
+ 
+ class AssemblyClashRequest(BaseModel):
