@@ -17,7 +17,7 @@ new file mode 100644
 index 0000000..e1d3b4c
 --- /dev/null
 +++ b/ai_service/assets/registry.py
-@@ -0,0 +1,34 @@
+@@ -0,0 +1,30 @@
 +"""Provider registry for asset-contract adapters.
 +
 +Registration point for the Set 10 asset providers (11.002). Each adapter maps a
