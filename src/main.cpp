@@ -19,6 +19,7 @@
 #include <cstdlib>
 #include <thread>
 #include <chrono>
+#include <nlohmann/json.hpp>
 
 // Mode selection via preprocessor
 #if defined(SZM_MODE_DESKTOP)
@@ -38,6 +39,7 @@
     #include "Workshop3D/ComponentWeightTablePanel.hpp"
     #include "Workshop3D/WorkshopPanels.hpp"
     #include "WebViewer/ReactUIManager.hpp"
+    #include "WebViewer/InstallLayout.hpp"
 #elif defined(SZM_MODE_INTERACTIVE)
     #include "CLI/InteractiveMenu.hpp"
 #else
@@ -333,6 +335,26 @@ void RunPhase4Demo() {
 int main(int argc, char** argv) {
     try {
 #if defined(SZM_MODE_DESKTOP)
+        if (argc >= 2 && std::string(argv[1]) == "--verify-bundle") {
+            const std::string expectedSha = argc >= 3 ? argv[2] : std::string{};
+            const auto ui = SZM::WebViewer::ResolveUiBundle({}, {});
+            SZM::WebViewer::SetActiveUiResolution(ui);
+            const auto identity = SZM::WebViewer::BuildIdentityJson();
+            const auto native = identity.value("native", nlohmann::json::object());
+            const auto uiIdentity = identity.value("ui", nlohmann::json::object());
+            const std::string nativeSha = native.value("git_sha", std::string{});
+            const bool valid =
+                (expectedSha.empty() || nativeSha == expectedSha)
+                && native.value("dirty", true) == false
+                && uiIdentity.value("found", false)
+                && uiIdentity.value("same_commit_as_native", false)
+                && uiIdentity.value("manifest_matches_served_bytes", false)
+                && uiIdentity.value("manifest", nlohmann::json::object()).value("dirty", true) == false
+                && identity.value("warning", std::string("missing warning field")).empty();
+            std::cout << identity.dump(2) << std::endl;
+            return valid ? 0 : 3;
+        }
+
         // Desktop mode - Full GUI with React UI
         std::cout << "[SZM Forge] Starting desktop application with React UI...\n";
 

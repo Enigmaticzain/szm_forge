@@ -29,6 +29,7 @@
 #include <cmath>
 #include <algorithm>
 #include <filesystem>
+#include <limits>
 
 // --- Module headers ---------------------------------------------------
 #include "Data/UUID.hpp"
@@ -47,6 +48,7 @@
 #include "Physics/BulletPhysicsAdapter.hpp"
 #endif
 #include "Assembly/AssemblyGraph.hpp"
+#include "Assembly/AttachmentManager.hpp"
 #include "Assembly/InterferenceCheck.hpp"
 #include "Assembly/KinematicSolver.hpp"
 #include "Assembly/Mates.hpp"
@@ -494,6 +496,19 @@ void Test_AssemblyGraph() {
     mgr.InstantiateAsset(root, partA->PartID, SZM::Assembly::AssetType::Part, tx, "Bracket_02"); // 2x same part
     mgr.InstantiateAsset(root, partB->PartID, SZM::Assembly::AssetType::Part, tx, "Bolt_01");
 
+    // F03: a failed instantiate must not leave a partially attached occurrence.
+    const auto childrenBeforeFailure = root->GetChildren().size();
+    const SZM::UUID missingPartID = SZM::UUIDGenerator::Generate();
+    bool missingPartRejected = false;
+    try {
+        mgr.InstantiateAsset(root, missingPartID, SZM::Assembly::AssetType::Part, tx, "MissingPart");
+    } catch (const std::runtime_error&) {
+        missingPartRejected = true;
+    }
+    SZM_ASSERT(missingPartRejected, "unregistered part reference must be rejected");
+    SZM_ASSERT(root->GetChildren().size() == childrenBeforeFailure,
+               "failed instantiation must not mutate the caller-visible assembly graph");
+
     auto bom = mgr.GenerateBOM();
     SZM_ASSERT(bom.size() == 2,               "BOM must have 2 unique parts");
 
@@ -828,6 +843,160 @@ void Test_KinematicSolverMate() {
 }
 
 // =====================================================================
+//  T15B — Port-driven two-plate bolt mate
+// =====================================================================
+void Test_TwoPlateMateCommand() {
+    SZM_TEST("T15B — Port-driven two-plate bolt mate");
+    using namespace SZM::Assembly;
+
+    auto concentricBase = std::make_shared<RigidBodyState>(91, true);
+    auto concentricMoving = std::make_shared<RigidBodyState>(92, false);
+    ConcentricMate alignedConcentric(
+        91, 92, Eigen::Vector3d::Zero(), Eigen::Vector3d::UnitZ(),
+        Eigen::Vector3d::Zero(), Eigen::Vector3d::UnitZ(),
+        concentricBase.get(), concentricMoving.get());
+    Eigen::MatrixXd concentricJacobian = Eigen::MatrixXd::Zero(4, 6);
+    alignedConcentric.FillJacobian(concentricJacobian, 0, -1, 0);
+    Eigen::JacobiSVD<Eigen::MatrixXd> concentricSvd(concentricJacobian);
+    SZM_ASSERT(concentricSvd.rank() == 4,
+               "aligned concentric port Jacobian retains all four independent rows");
+
+    auto base = std::make_shared<RigidBodyState>(101, true);
+    auto moving = std::make_shared<RigidBodyState>(102, false);
+    base->Transform = Eigen::Isometry3d::Identity();
+    moving->Transform = Eigen::Isometry3d::Identity();
+    moving->Transform.translation() = Eigen::Vector3d(0.01, -0.02, 0.01);
+
+    TwoPlateMatePorts ports;
+    ports.BaseSeatingFace.LocalOriginMeters = Eigen::Vector3d(0.0, 0.0, 0.006);
+    ports.BaseSeatingFace.LocalAxis = Eigen::Vector3d::UnitZ();
+    ports.MovingSeatingFace.LocalOriginMeters = Eigen::Vector3d::Zero();
+    ports.MovingSeatingFace.LocalAxis = -Eigen::Vector3d::UnitZ();
+    ports.BaseClearanceHole.LocalOriginMeters = Eigen::Vector3d(0.0, 0.0, 0.006);
+    ports.BaseClearanceHole.LocalAxis = Eigen::Vector3d::UnitZ();
+    ports.MovingClearanceHole.LocalOriginMeters = Eigen::Vector3d::Zero();
+    ports.MovingClearanceHole.LocalAxis = Eigen::Vector3d::UnitZ();
+
+    TwoPlateMateCommand command;
+    std::string diagnostic;
+    const bool created = CreateTwoPlateMateCommand(
+        101, 102, ports, base.get(), moving.get(), command, diagnostic);
+    SZM_ASSERT(created, "coherent face and hole ports produce a mate command");
+    SZM_ASSERT(command.GetConstraintRowCount() == 5, "the revolute mate uses five independent rows");
+    SZM_ASSERT(command.GetIdealConstraintRank() == 5, "ideal two-plate mate rank is five");
+    SZM_ASSERT(command.GetIdealRemainingRelativeDOF() == 1, "one spin DOF remains about the bolt axis");
+    SZM_ASSERT(command.Ports.BaseSeatingFace.LocalReferenceAxis.isApprox(
+                   ports.BaseSeatingFace.LocalReferenceAxis),
+               "native mate command retains reusable occurrence-local port frames");
+
+    if (created) {
+        KinematicSolver solver;
+        solver.AddBody(base);
+        solver.AddBody(moving);
+        solver.AddMate(command.Mate);
+        const bool converged = solver.Solve(80, 1e-8);
+        SZM_ASSERT(converged, "five-row two-plate mate solves without redundant-row rejection");
+        SZM_ASSERT(solver.GetSystemDOF() == 1, "solver reports the expected remaining spin DOF");
+        Eigen::VectorXd mateResidual = Eigen::VectorXd::Zero(5);
+        command.Mate->EvaluateResidual(mateResidual, 0);
+        SZM_ASSERT(mateResidual.norm() < 1e-5, "face gap and hole center residuals converge");
+    }
+
+    TwoPlateMatePorts malformedFramePorts = ports;
+    malformedFramePorts.BaseClearanceHole.LocalReferenceAxis = Eigen::Vector3d::UnitZ();
+    TwoPlateMateCommand malformedFrameCommand;
+    SZM_ASSERT(!CreateTwoPlateMateCommand(
+                    101, 102, malformedFramePorts, base.get(), moving.get(),
+                    malformedFrameCommand, diagnostic),
+               "non-orthogonal reusable port frame is rejected before command creation");
+    SZM_ASSERT(diagnostic.find("E_MATE_PORT_REFERENCE") != std::string::npos,
+               "malformed frame reports a recoverable port-reference diagnostic");
+
+    TwoPlateMatePorts reversedPorts;
+    reversedPorts.BaseSeatingFace.LocalOriginMeters = Eigen::Vector3d::Zero();
+    reversedPorts.BaseSeatingFace.LocalAxis = -Eigen::Vector3d::UnitZ();
+    reversedPorts.MovingSeatingFace.LocalOriginMeters = Eigen::Vector3d::Zero();
+    reversedPorts.MovingSeatingFace.LocalAxis = Eigen::Vector3d::UnitZ();
+    reversedPorts.BaseClearanceHole.LocalOriginMeters = Eigen::Vector3d::Zero();
+    reversedPorts.BaseClearanceHole.LocalAxis = -Eigen::Vector3d::UnitZ();
+    reversedPorts.MovingClearanceHole.LocalOriginMeters = Eigen::Vector3d::Zero();
+    reversedPorts.MovingClearanceHole.LocalAxis = -Eigen::Vector3d::UnitZ();
+    auto reverseBase = std::make_shared<RigidBodyState>(103, true);
+    auto reverseMoving = std::make_shared<RigidBodyState>(104, false);
+    TwoPlateMateCommand reversedCommand;
+    SZM_ASSERT(CreateTwoPlateMateCommand(
+                   103, 104, reversedPorts, reverseBase.get(), reverseMoving.get(),
+                   reversedCommand, diagnostic),
+               "reversing the complete directed port set remains valid");
+
+    reversedPorts.MovingClearanceHole.LocalAxis = Eigen::Vector3d::UnitZ();
+    TwoPlateMateCommand rejectedCommand;
+    SZM_ASSERT(!CreateTwoPlateMateCommand(
+                    103, 104, reversedPorts, reverseBase.get(), reverseMoving.get(),
+                    rejectedCommand, diagnostic),
+               "reversing only one hole axis is rejected before command creation");
+    SZM_ASSERT(diagnostic.find("E_MATE_DIRECTION_INCONSISTENT") != std::string::npos,
+               "inconsistent direction diagnostic is recoverable and specific");
+    SZM_ASSERT(!rejectedCommand.Mate, "rejected port command leaves no partial mate");
+}
+
+// =====================================================================
+//  T15C — AttachmentManager pre-commit validation
+// =====================================================================
+void Test_AttachmentManagerBoltValidation() {
+    SZM_TEST("T15C — AttachmentManager bolt validation");
+    using namespace SZM::Assembly;
+    AttachmentManager manager;
+    BoltSpec spec;
+    spec.thread.nominalDiameter = 8.0f;
+    spec.thread.pitch = 1.25f;
+    spec.length = 22.0f;
+
+    SurfaceReference invalidSurface;
+    invalidSurface.instanceId = 201;
+    invalidSurface.worldPosition = SZM::Geometry::Vector3(1.0, 2.0, 3.0);
+    invalidSurface.surfaceNormal = SZM::Geometry::Vector3(0.0, 0.0, 0.0);
+    bool rejectedZeroNormal = false;
+    try {
+        manager.PlaceBolt(201, invalidSurface, spec);
+    } catch (const std::invalid_argument& error) {
+        rejectedZeroNormal = std::string(error.what()).find("E_ZERO_ATTACHMENT_NORMAL") != std::string::npos;
+    }
+    SZM_ASSERT(rejectedZeroNormal, "zero surface normal returns a recoverable diagnostic");
+    SZM_ASSERT(manager.GetBoltCount() == 0, "invalid single bolt placement is atomic");
+
+    SurfaceReference surface;
+    surface.instanceId = 201;
+    surface.worldPosition = SZM::Geometry::Vector3(1.0, 2.0, 3.0);
+    surface.surfaceNormal = SZM::Geometry::Vector3(0.0, 0.0, 2.0);
+    surface.offset = 2.0f;
+    const auto boltId = manager.PlaceBolt(201, surface, spec);
+    const BoltInstance* placed = manager.GetBolt(boltId);
+    SZM_ASSERT(placed != nullptr, "valid M8 bolt is placed");
+    if (placed) {
+        SZM_ASSERT(std::abs(placed->surfaceRef.surfaceNormal.Magnitude() - 1.0) < 1e-9,
+                   "stored surface normal is unit length");
+        SZM_ASSERT(std::abs(placed->GetWorldPosition().z - 5.0) < 1e-9,
+                   "surface offset is applied exactly once");
+    }
+
+    BoltPattern malformedPattern;
+    malformedPattern.type = PatternType::Custom;
+    malformedPattern.customPositions = {
+        SZM::Geometry::Vector3(0.0, 0.0, 0.0),
+        SZM::Geometry::Vector3(std::numeric_limits<double>::quiet_NaN(), 0.0, 0.0),
+    };
+    bool rejectedPattern = false;
+    try {
+        manager.PlaceBoltPattern(201, surface, spec, malformedPattern);
+    } catch (const std::invalid_argument& error) {
+        rejectedPattern = std::string(error.what()).find("E_NONFINITE_ATTACHMENT") != std::string::npos;
+    }
+    SZM_ASSERT(rejectedPattern, "invalid pattern returns a recoverable diagnostic");
+    SZM_ASSERT(manager.GetBoltCount() == 1, "invalid bolt pattern cannot leave a partial set");
+}
+
+// =====================================================================
 //  T16 — SpaceMouse simulated input path
 // =====================================================================
 void Test_SpaceMouseDriver() {
@@ -889,6 +1058,8 @@ int main() {
     Test_Code8PipelineStaging();
     Test_InterferenceChecker();
     Test_KinematicSolverMate();
+    Test_TwoPlateMateCommand();
+    Test_AttachmentManagerBoltValidation();
     Test_SpaceMouseDriver();
 
     std::cout << "\n============================================\n";

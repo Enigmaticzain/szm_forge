@@ -8,6 +8,10 @@ runs a separate mesh-only manifold3d/trimesh fallback. That fallback does not
 create editable B-Reps and never enables STEP export. Render meshes are never
 reported as volumetric finite-element meshes.
 
+Assembly bounds are measured in the assembly world frame: every placed
+occurrence is transformed before its extents are read (see cad_service/bounds.py
+and docs/validation/plan03/ASSEMBLY_WORLD_BOUNDS.md).
+
 Lengths are millimetres; density is kg/m^3. CadQuery is Apache-2.0 and the
 OCCT distribution has additional upstream licensing notices; deployers must
 ship the exact notices for their chosen OCP wheel and OCCT libraries.
@@ -17,20 +21,23 @@ Run:  .venv/bin/uvicorn cad_service.main:app --host 0.0.0.0 --port 8010
 
 from __future__ import annotations
 
+import difflib
 import hashlib
 import io
 import json
 import math
 import os
+import tempfile
 import threading
+import uuid
 from collections import OrderedDict
 from pathlib import Path
-from typing import Annotated, Any, Dict, List, Literal, Optional, Union
+from typing import Annotated, Any, Dict, List, Literal, Optional, Tuple, Union
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Body, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response
-from pydantic import BaseModel, Field, TypeAdapter, ValidationError, field_validator
+from fastapi.responses import JSONResponse, Response
+from pydantic import BaseModel, Field, TypeAdapter, ValidationError, field_validator, model_validator
 
 import numpy as np
 import trimesh
@@ -39,10 +46,20 @@ from shapely.geometry import Polygon
 from cad_service.documents import (
     DocumentError,
     DocumentNotFound,
+    DocumentStorageError,
     DocumentStore,
     RevisionConflict,
     UnsupportedSchema,
 )
+from cad_service import bounds as _bounds
+from cad_service.assembly_report import build_assembly_report
+from cad_service.plate import PlateHistory
+
+try:
+    from .capability import get_capabilities as _get_capabilities
+except ImportError:  # flat context (uvicorn main:app inside cad_service/)
+    from capability import get_capabilities as _get_capabilities  # type: ignore[no-redef]
+
 
 try:
     import manifold3d as _m3d
@@ -122,11 +139,19 @@ class HoleSpec(BaseModel):
     center: List[float] = Field(..., min_length=2, max_length=2, description="[x, y] in mm")
     radius: PositiveMM
 
+    @field_validator("center")
+    @classmethod
+    def finite_center(cls, value):
+        if not all(math.isfinite(coordinate) for coordinate in value):
+            raise ValueError("hole center coordinates must be finite")
+        return value
+
 
 class SketchSpec(BaseModel):
     kind: Literal["sketch"] = "sketch"
     points: List[List[float]] = Field(..., min_length=3, description="closed polygon, mm")
     height: PositiveMM = 10.0
+    closed: bool = True
     holes: List[HoleSpec] = Field(default_factory=list)
 
     @field_validator("points")
@@ -137,6 +162,56 @@ class SketchSpec(BaseModel):
         if any(not math.isfinite(coordinate) for point in value for coordinate in point):
             raise ValueError("sketch coordinates must be finite")
         return value
+
+
+class SketchReference(BaseModel):
+    document_id: uuid.UUID
+    revision: int = Field(ge=1)
+
+
+class ExtrusionSpec(BaseModel):
+    """Single XY sketch feature; snapshot preserves the referenced input revision."""
+
+    kind: Literal["extrusion"] = "extrusion"
+    feature_id: uuid.UUID = Field(default_factory=uuid.uuid4)
+    sketch_ref: SketchReference
+    profile: SketchSpec
+    thickness: PositiveMM
+    direction: Literal["positive", "negative", "symmetric"] = "positive"
+    suppressed: bool = False
+
+
+class ExtrusionCommand(BaseModel):
+    expected_revision: int = Field(ge=1)
+    thickness: Optional[PositiveMM] = None
+    direction: Optional[Literal["positive", "negative", "symmetric"]] = None
+    suppressed: Optional[bool] = None
+
+
+class PlateSpec(BaseModel):
+    """Editable plate history over the receiver's extrusion feature.
+
+    The extrusion is embedded as a full ExtrusionSpec snapshot (sketch snapshot,
+    thickness, direction and the stable ``feature_id`` the history references) —
+    the same feature stored in the document before drilling. ``history`` adds a
+    design datum on the extrusion's midplanes and at most one through hole.
+    No second document or shape store: this is one document in the store below.
+    """
+
+    kind: Literal["plate"] = "plate"
+    extrusion: ExtrusionSpec
+    history: PlateHistory
+
+    @model_validator(mode="after")
+    def check_plate(self):
+        if self.extrusion.profile.holes:
+            raise ValueError("start the plate history from an undrilled sketch")
+        if self.extrusion.suppressed:
+            raise ValueError("unsuppress the plate extrusion before drilling it")
+        self.history.validate_profile(self.extrusion.profile.points)
+        if self.history.extrusion_id != str(self.extrusion.feature_id):
+            raise ValueError("plate history must start from this extrusion's feature id")
+        return self
 
 
 class BooleanSpec(BaseModel):
@@ -192,13 +267,21 @@ try:  # package context (uvicorn cad_service.main:app)
         ThreadSpec, FastenerSpec, GearSpec, GearPairSpec, SprocketSpec,
         PulleySpec, ShaftSpec, SpringSpec, BearingSpec, ProfileSpec, TSlotSpec,
         STANDARD_SPEC_KINDS, build_standard, CATALOG, SOURCES, _presets,
+        catalog_option_sets, catalog_parameter_ranges, m8_trace_records, thread_diameter_pitch,
     )
 except ImportError:  # flat context (uvicorn main:app inside cad_service/)
     from standard_parts import (  # type: ignore[no-redef]
         ThreadSpec, FastenerSpec, GearSpec, GearPairSpec, SprocketSpec,
         PulleySpec, ShaftSpec, SpringSpec, BearingSpec, ProfileSpec, TSlotSpec,
         STANDARD_SPEC_KINDS, build_standard, CATALOG, SOURCES, _presets,
+        catalog_option_sets, catalog_parameter_ranges, m8_trace_records, thread_diameter_pitch,
     )
+
+
+if __package__:
+    from .thread_records import check_thread_compatibility, describe_threaded_part
+else:
+    from thread_records import check_thread_compatibility, describe_threaded_part
 
 
 class ItemPattern(BaseModel):
@@ -215,17 +298,23 @@ class ItemPattern(BaseModel):
 
 
 class AssemblyItem(BaseModel):
-    """One placed component inside an assembly."""
+    """One placed component inside an assembly, including its BOM material."""
 
     label: str = ""
     spec: "Spec"  # ForwardRef — the union below resolves it after all classes exist
+    material_id: Optional[str] = Field(default=None, max_length=120)
+    material_grade: Optional[str] = Field(default=None, max_length=120)
+    density_kg_m3: Optional[float] = Field(default=None, gt=0, le=25000, allow_inf_nan=False)
     x: float = 0.0
     y: float = 0.0
     z: float = 0.0
     rx: float = 0.0  # deg
-    ry: float = 0.0
+    ry: float = 0.0  # deg
     rz: float = 0.0
     pattern: Optional[ItemPattern] = None
+    material_id: Optional[str] = None
+    material_grade: Optional[str] = None
+    density_kg_m3: Optional[PositiveDensity] = None
 
 
 class AssemblySpec(BaseModel):
@@ -240,7 +329,7 @@ class AssemblySpec(BaseModel):
 # forward refs resolve against the complete member list, not a stale prefix.
 # ---------------------------------------------------------------------------
 Spec = Union[
-    BoxSpec, CylinderSpec, SphereSpec, TubeSpec, SketchSpec,
+    BoxSpec, CylinderSpec, SphereSpec, TubeSpec, SketchSpec, ExtrusionSpec, PlateSpec,
     BooleanSpec, RevolveSpec, PatternSpec, TranslateSpec,
     ThreadSpec, FastenerSpec, GearSpec, GearPairSpec, SprocketSpec,
     PulleySpec, ShaftSpec, SpringSpec, BearingSpec, ProfileSpec, TSlotSpec,
@@ -254,19 +343,20 @@ AssemblySpec.model_rebuild()
 
 
 def _item_placement(it: "AssemblyItem"):
-    """World transform for an assembly item: translate ∘ Rz ∘ Ry ∘ Rx (deg)."""
-    return (
-        trimesh.transformations.translation_matrix([float(it.x), float(it.y), float(it.z)])
-        @ trimesh.transformations.rotation_matrix(math.radians(it.rz), [0, 0, 1])
-        @ trimesh.transformations.rotation_matrix(math.radians(it.ry), [0, 1, 0])
-        @ trimesh.transformations.rotation_matrix(math.radians(it.rx), [1, 0, 0])
-    )
+    """World transform for an assembly item: translate ∘ Rz ∘ Ry ∘ Rx (deg).
+
+    Delegates to :mod:`cad_service.bounds` so assembly bounds, centre of mass
+    and clash detection share one placement convention.
+    """
+    return _bounds.placement_matrix(it.x, it.y, it.z, it.rx, it.ry, it.rz)
 
 
-_MAX_EXPANDED_ITEMS = 256
+_MAX_EXPANDED_ITEMS = 1024
 
 
-def _expand_items(spec: "AssemblySpec") -> List["AssemblyItem"]:
+def _expand_items(
+    spec: "AssemblySpec", *, max_items: int = _MAX_EXPANDED_ITEMS,
+) -> List["AssemblyItem"]:
     """Explode patterned items into individually placed copies with #k labels.
 
     Polar copies sit on a bolt circle of `radius` about the item position and
@@ -277,6 +367,8 @@ def _expand_items(spec: "AssemblySpec") -> List["AssemblyItem"]:
         pat = it.pattern
         if pat is None:
             out.append(it)
+            if len(out) > _MAX_EXPANDED_ITEMS:
+                raise HTTPException(422, f"assembly expands to more than {_MAX_EXPANDED_ITEMS} placed items")
             continue
         base_label = it.label or "item"
         for k in range(pat.count):
@@ -291,12 +383,86 @@ def _expand_items(spec: "AssemblySpec") -> List["AssemblyItem"]:
                 copy.y = it.y + k * pat.dy
                 copy.z = it.z + k * pat.dz
             copy.label = f"{base_label} #{k + 1}"
+            # record the pattern slot so reports can name the occurrence
+            copy._pattern_index = {  # type: ignore[attr-defined]
+                "index": k, "count": pat.count, "mode": pat.mode,
+            }
             out.append(copy)
-            if len(out) > _MAX_EXPANDED_ITEMS:
+            if len(out) > max_items:
                 raise HTTPException(
-                    422, f"assembly expands to more than {_MAX_EXPANDED_ITEMS} placed items"
+                    422, f"assembly expands to more than {max_items} placed items"
                 )
     return out
+
+
+def _occurrence_placement(it: "AssemblyItem") -> dict:
+    """Declared placement of one expanded occurrence, in the world frame.
+
+    Distinct from the *measured* world bounds: this is the authored transform.
+    """
+    pat = getattr(it, "_pattern_index", None) or {}
+    return {
+        "x": float(it.x),
+        "y": float(it.y),
+        "z": float(it.z),
+        "rx": float(it.rx),
+        "ry": float(it.ry),
+        "rz": float(it.rz),
+        "pattern_index": pat.get("index"),
+    }
+
+
+#: Above this many transformed vertices the exact vertex scan falls back to
+#: the transformed local box. The transformed box always contains the
+#: transformed geometry, so the fallback is a conservative upper bound and
+#: never under-reports an envelope.
+_MAX_BOUNDS_VERTICES = int(os.environ.get("SZM_CAD_BOUNDS_MAX_VERTICES", 2_000_000))
+
+
+def _measure_occurrences(
+    spec: "AssemblySpec", include_vertices: bool = True
+) -> List[dict]:
+    """Measure every expanded occurrence in the assembly world frame.
+
+    For each placed copy the local mesh is built once, its local bounds are
+    recorded *untransformed*, and its world bounds are measured from the
+    vertices after the placement transform. Nothing is measured from the
+    untransformed local box, which is what ignored rotation and translation.
+    """
+    measured: List[dict] = []
+    vertex_budget = _MAX_BOUNDS_VERTICES
+    mesh_cache: dict[str, trimesh.Trimesh] = {}
+    for it in _expand_items(spec):
+        geometry = json.dumps(it.spec.model_dump(mode="json"), sort_keys=True, separators=(",", ":"), allow_nan=False)
+        geometry_revision = hashlib.sha256(geometry.encode("utf-8")).hexdigest()
+        try:
+            if geometry_revision not in mesh_cache:
+                mesh_cache[geometry_revision] = _build_mesh(it.spec)
+            mesh = mesh_cache[geometry_revision]
+        except HTTPException:
+            raise
+        except Exception as exc:  # noqa: BLE001
+            raise HTTPException(422, f"item ({it.label or 'unlabelled'}) failed: {exc}") from exc
+        tf = _item_placement(it)
+        local_lo, local_hi = (np.asarray(v, dtype=float) for v in mesh.bounds)
+        vertex_count = int(len(mesh.vertices))
+        use_vertices = include_vertices and vertex_count > 0 and vertex_count <= vertex_budget
+        if use_vertices:
+            world_lo, world_hi = _bounds.aabb_of_transformed_points(mesh.vertices, tf)
+            vertex_budget -= vertex_count
+            method = "transformed_vertices"
+        else:
+            world_lo, world_hi = _bounds.aabb_of_transformed_box(local_lo, local_hi, tf)
+            method = "transformed_local_boxes"
+        measured.append({
+            "item": it,
+            "mesh": mesh,
+            "transform": tf,
+            "local_bounds": (local_lo, local_hi),
+            "world_bounds": (world_lo, world_hi),
+            "measurement": method,
+        })
+    return measured
 
 
 class MassPropertiesRequest(BaseModel):
@@ -309,11 +475,16 @@ class StandardPartRequest(BaseModel):
     params: Dict[str, Any] = Field(default_factory=dict)
 
 
+class ThreadCompatibilityRequest(BaseModel):
+    a: FastenerSpec | ThreadSpec = Field(discriminator="kind")
+    b: FastenerSpec | ThreadSpec = Field(discriminator="kind")
+
+
 class AssemblyReportRequest(BaseModel):
     """Compute per-item and total mass properties for an assembly spec."""
 
     spec: AssemblySpec
-    density_kg_m3: Optional[float] = Field(default=None, gt=0, le=25000,
+    density_kg_m3: Optional[float] = Field(default=None, gt=0, le=25000, allow_inf_nan=False,
                                             description="default density for items without override")
     item_densities: List["_ItemDensity"] = Field(
         default_factory=list,
@@ -321,12 +492,25 @@ class AssemblyReportRequest(BaseModel):
     )
 
 
+class AssemblyBoundsRequest(BaseModel):
+    """Measure the world-frame envelope of an assembly and each occurrence."""
+
+    spec: AssemblySpec
+    include_vertices: bool = Field(
+        default=True,
+        description="transform mesh vertices for the exact envelope (skipped when false: "
+                    "falls back to transformed local boxes)",
+    )
+
+
 class _ItemDensity(BaseModel):
-    """Density override for one assembly item (label or index)."""
+    """Material and density override for one assembly item (label or index)."""
 
     label: Optional[str] = None
     index: Optional[int] = None
-    density_kg_m3: float = Field(gt=0, le=25000)
+    density_kg_m3: Optional[Annotated[float, Field(gt=0, le=25000, allow_inf_nan=False)]]  # null means unknown
+    material_id: Optional[str] = None
+    material_grade: Optional[str] = None
 
 
 AssemblyReportRequest.model_rebuild()
@@ -335,6 +519,15 @@ AssemblyReportRequest.model_rebuild()
 class ExportRequest(BaseModel):
     spec: Spec
     format: Literal["stl", "step", "obj", "ply", "glb", "3mf", "dae", "off"] = "stl"
+    source_revision: Optional[str] = Field(
+        default=None, min_length=1, max_length=200,
+        description="Optional source identity/revision used to invalidate derived exports",
+    )
+
+
+class ExportCapabilitiesRequest(BaseModel):
+    spec: Spec
+    source_revision: Optional[str] = Field(default=None, min_length=1, max_length=200)
 
 
 class SectionRequest(BaseModel):
@@ -359,11 +552,94 @@ class DxfImportRequest(BaseModel):
     content: str = Field(..., min_length=10)
 
 
+# ---------------------------------------------------------------------------
+# Dimensioned drawing metadata (authored dimension references + tolerances)
+# ---------------------------------------------------------------------------
+
+class DrawingDimensionRef(BaseModel):
+    """One authored dimension reference: which model feature to dimension.
+
+    References follow TechDraw's model-reference discipline: a dimension is
+    bound to a specific authored feature (outline extent, thickness, hole[i]).
+    When that feature disappears the reference resolves to `stale` instead of
+    silently dimensioning a different edge.
+    """
+
+    key: Literal[
+        "width", "height", "thickness",
+        "hole_diameter", "hole_location_x", "hole_location_y",
+    ]
+    feature: Literal["outline", "thickness", "hole"]
+    index: int = Field(default=0, ge=0, le=63, description="hole index for feature='hole'")
+    axis: Optional[Literal["x", "y"]] = None
+    tolerance: Optional[float] = Field(
+        default=None, ge=0, le=1000,
+        description="user-provided ± tolerance in mm, retained across regeneration",
+    )
+
+    @model_validator(mode="after")
+    def reference_matches_key(self):
+        expected = {
+            "width": ("outline", "x"),
+            "height": ("outline", "y"),
+            "thickness": ("thickness", None),
+            "hole_diameter": ("hole", None),
+            "hole_location_x": ("hole", "x"),
+            "hole_location_y": ("hole", "y"),
+        }[self.key]
+        if self.feature != expected[0] or self.axis != expected[1]:
+            raise ValueError(
+                f"dimension '{self.key}' must reference feature={expected[0]!r} axis={expected[1]!r}"
+            )
+        return self
+
+
+def default_dimension_refs() -> List[DrawingDimensionRef]:
+    """Standard plate dimension set: width, height, thickness, hole ⌀ + location."""
+    return [
+        DrawingDimensionRef(key="width", feature="outline", axis="x"),
+        DrawingDimensionRef(key="height", feature="outline", axis="y"),
+        DrawingDimensionRef(key="thickness", feature="thickness"),
+        DrawingDimensionRef(key="hole_diameter", feature="hole", index=0),
+        DrawingDimensionRef(key="hole_location_x", feature="hole", index=0, axis="x"),
+        DrawingDimensionRef(key="hole_location_y", feature="hole", index=0, axis="y"),
+    ]
+
+
+class DrawingMeta(BaseModel):
+    """Persisted drawing sheet metadata: identity, units, scale, references."""
+
+    part_id: str = Field(min_length=1, max_length=64)
+    revision: str = Field(min_length=1, max_length=16)
+    units: Literal["mm"] = "mm"  # authored units; the model units are always mm
+    scale: float = Field(default=1.0, gt=0, le=10, description="view scale factor (1.0 = 1:1)")
+    dimensions: List[DrawingDimensionRef] = Field(default_factory=default_dimension_refs)
+
+    @field_validator("part_id", "revision")
+    @classmethod
+    def identity_is_not_blank(cls, value: str):
+        if not value.strip():
+            raise ValueError("part_id and revision must not be blank")
+        return value.strip()
+
+    @field_validator("dimensions")
+    @classmethod
+    def dimensions_are_unique_and_non_empty(cls, value: List[DrawingDimensionRef]):
+        if not value:
+            raise ValueError("at least one dimension reference is required")
+        keys = [ref.key for ref in value]
+        if len(set(keys)) != len(keys):
+            raise ValueError("duplicate dimension keys are not allowed")
+        return value
+
+
 class CreateDocumentRequest(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     spec: Spec
     material_id: Optional[str] = Field(default=None, max_length=120)
     density_kg_m3: Optional[PositiveDensity] = None
+    validate_geometry: bool = True
+    drawing: Optional[DrawingMeta] = None
 
     @field_validator("name")
     @classmethod
@@ -379,6 +655,11 @@ class UpdateDocumentRequest(BaseModel):
     spec: Optional[Spec] = None
     material_id: Optional[str] = Field(default=None, max_length=120)
     density_kg_m3: Optional[PositiveDensity] = None
+    # Optimistic concurrency by default. "reapply" is the explicit overwrite of
+    # a stale editor; it is recorded in the document's write_audit.
+    on_conflict: Literal["fail", "reapply"] = "fail"
+    validate_geometry: bool = True
+    drawing: Optional[DrawingMeta] = None
 
     @field_validator("name")
     @classmethod
@@ -386,6 +667,31 @@ class UpdateDocumentRequest(BaseModel):
         if value is not None and not value.strip():
             raise ValueError("document name must not be blank")
         return value
+
+
+class DrawingExportRequest(BaseModel):
+    """Generate (or regenerate) a dimensioned top+side drawing sheet.
+
+    Provide either a raw `spec` for a one-off sheet, or `document_id` with its
+    `expected_revision` to regenerate from the saved editable model — the
+    revision guard mirrors /cad/documents/{id}/mesh so a stale client cannot
+    silently regenerate against an older revision than it believes it edited.
+    """
+
+    spec: Optional[Spec] = None
+    drawing: Optional[DrawingMeta] = None
+    document_id: Optional[str] = Field(default=None, max_length=64)
+    expected_revision: Optional[int] = Field(default=None, ge=1)
+
+    @model_validator(mode="after")
+    def source_is_unambiguous(self):
+        if self.document_id is None and self.spec is None:
+            raise ValueError("provide spec or document_id")
+        if self.document_id is not None and self.expected_revision is None:
+            raise ValueError("expected_revision is required with document_id")
+        if self.document_id is None and self.expected_revision is not None:
+            raise ValueError("expected_revision applies only to document_id")
+        return self
 
 
 DOCUMENT_STORE = DocumentStore(
@@ -444,7 +750,40 @@ MESH_EXPORT_CACHE = BoundedExportCache(
 # Kernel backends — everything returns a trimesh.Trimesh at the boundary
 # ---------------------------------------------------------------------------
 
+def _require_closed_profile(profile: SketchSpec) -> None:
+    # Polygon and Workplane.close() both implicitly join the first and last point.
+    if not profile.closed:
+        raise HTTPException(422, "open sketch perimeter: close the profile before extrusion")
+
+
+def _rebuild_plate(spec: "PlateSpec"):
+    """Rebuild a plate from its feature history (exact path only).
+
+    Returns the placed solid and the re-selected bore description. A plate is
+    never synthesized from a mesh: without OpenCascade the request fails with
+    503 and the document is left exactly as stored.
+    """
+    if cq is None:
+        raise HTTPException(503, detail="Datum-referenced plates require the OpenCascade backend")
+    try:
+        solid = spec.history.apply(_cq_build(spec.extrusion), cq)
+        return solid, spec.history.measure_bore(solid.val())
+    except HTTPException:
+        raise
+    except Exception as exc:  # noqa: BLE001 - kernel backends raise arbitrary types
+        raise HTTPException(422, detail=f"plate recompute failed: {exc}") from exc
+
+
 def _build_mesh(spec: Spec) -> trimesh.Trimesh:
+    if isinstance(spec, PlateSpec):
+        # Section, clash and non-STEP exports see the same resolved cut as the exact path.
+        solid, _ = _rebuild_plate(spec)
+        vertices, faces = solid.val().tessellate(0.01, 0.1)
+        return trimesh.Trimesh(vertices=[v.toTuple() for v in vertices], faces=faces)
+    if isinstance(spec, ExtrusionSpec):
+        shape = _cq_build(spec).val()
+        vertices, faces = shape.tessellate(0.01, 0.1)
+        return trimesh.Trimesh(vertices=[v.toTuple() for v in vertices], faces=faces)
     if isinstance(spec, BoxSpec):
         return trimesh.creation.box(extents=(spec.length, spec.width, spec.height))
     if isinstance(spec, CylinderSpec):
@@ -456,6 +795,7 @@ def _build_mesh(spec: Spec) -> trimesh.Trimesh:
             r_min=spec.inner_radius, r_max=spec.outer_radius, height=spec.height, sections=64
         )
     if isinstance(spec, SketchSpec):
+        _require_closed_profile(spec)
         if len(spec.points) < 3:
             raise HTTPException(status_code=422, detail="sketch needs >= 3 points")
         shell = [(p[0], p[1]) for p in spec.points]
@@ -531,9 +871,54 @@ def _build_mesh(spec: Spec) -> trimesh.Trimesh:
     raise HTTPException(status_code=400, detail="unknown spec kind")
 
 
+def _compact_kernel_identity() -> dict:
+    caps = _get_capabilities()
+    exact = caps.get("exact_kernel", {})
+    return {
+        "selected_backend": caps.get("selected_backend", KERNEL),
+        "exact_brep_available": bool(caps.get("capabilities", {}).get("exact_brep", False)),
+        "step_capable": bool(caps.get("capabilities", {}).get("step_export", STEP_CAPABLE)),
+        "step_round_trip_qualified": bool(caps.get("capabilities", {}).get("step_round_trip", False)),
+        "cadquery_version": exact.get("cadquery_version"),
+        "ocp_package_version": exact.get("ocp_package_version"),
+        "import_error": exact.get("import_error"),
+    }
+
+
+def _measurement_metadata(density: Optional[float], *, exact: bool) -> dict:
+    # Acceptance thresholds for CAD-01, not error estimates for arbitrary shapes.
+    return {
+        "units": {"length": "mm", "volume": "mm^3", "area": "mm^2",
+                  "density": "kg/m^3", "mass": "kg", "inertia_kg_m2": "kg*m^2"},
+        "density_kg_m3": density,
+        "frame": {"handedness": "right", "center_of_mass": "world",
+                  "inertia_origin": "center_of_mass", "inertia_axes": "world_xyz"},
+        "absolute_tolerance": {
+            "scope": "CAD-01 planar box regression only",
+            "volume_mm3": 1e-6 if exact else 1e-4,
+            "surface_area_mm2": 1e-6 if exact else 1e-4,
+            "center_of_mass_mm": 1e-6 if exact else 1e-4,
+            "mass_kg": 1e-9 if exact else 1e-6,
+            "inertia_kg_m2": 1e-12,
+        },
+    }
+
+
+def _si_inertia(geometric_mm5, density_kg_m3: float) -> list:
+    # Volume contributes three powers of length and the moment arm two.
+    tensor = np.asarray(geometric_mm5) * density_kg_m3 * 1e-15
+    if not np.isfinite(tensor).all():
+        raise HTTPException(status_code=422, detail="non-finite inertia tensor")
+    return tensor.round(12).tolist()
+
 def _mass_from_mesh(mesh: trimesh.Trimesh, density: Optional[float]) -> dict:
-    if mesh is None or len(mesh.faces) == 0 or not mesh.is_watertight:
-        raise HTTPException(status_code=422, detail="mesh fallback result is empty or not watertight; mass properties are undefined")
+    if mesh is None or mesh.is_empty or not mesh.is_volume:
+        raise HTTPException(status_code=422, detail={
+            "geometry_representation": "triangulated_surface",
+            "measurement_method": "mesh_integration",
+            "solid_mass_suitable": False,
+            "reason": "mesh must be watertight, consistently wound and enclose positive volume",
+        })
     mp = mesh.mass_properties  # density=1 → volume-weighted
     volume = float(mp["volume"])
     if not math.isfinite(volume) or volume <= 0:
@@ -541,10 +926,12 @@ def _mass_from_mesh(mesh: trimesh.Trimesh, density: Optional[float]) -> dict:
     com = mp["center_mass"]
     lo, hi = mesh.bounds
     out = {
-        "kernel": KERNEL,
+        "kernel": "manifold",
         "geometry_representation": "triangulated_solid",
         "measurement_method": "mesh_integration",
-        "units": {"length": "mm", "volume": "mm^3", "area": "mm^2"},
+        "exact": False,
+        "kernel_identity": _compact_kernel_identity(),
+        **_measurement_metadata(density, exact=False),
         "fea_mesh": {"status": "not_generated", "valid_for_fea": False, "volume_element_count": 0},
         "mesh_notice": "This triangulation is for surface display/mesh measurement only; it is not a volumetric finite-element mesh.",
         "volume_mm3": round(volume, 4),
@@ -558,18 +945,15 @@ def _mass_from_mesh(mesh: trimesh.Trimesh, density: Optional[float]) -> dict:
         "watertight": bool(mesh.is_watertight),
         "triangles": int(len(mesh.faces)),
     }
-    if density:
-        out["mass_kg"] = round(volume * 1e-9 * float(density), 6)
-    # inertia tensor about the centre of mass (density=1 → mm^5; scaled → kg·mm²)
-    try:
-        inertia = np.asarray(mesh.moment_inertia)
-        out["inertia_tensor_mm5"] = [[round(float(v), 2) for v in row] for row in inertia]
-        if density:
-            i_kg = inertia * float(density) * 1e-9
-            out["inertia_kg_mm2"] = [[round(float(v), 3) for v in row] for row in i_kg]
-            out["principal_inertia_kg_mm2"] = [round(float(v), 3) for v in np.linalg.eigvalsh(i_kg)]
-    except Exception:  # noqa: BLE001
-        pass
+    # Remove any mesh material multiplier before applying the request density.
+    inertia = np.asarray(mp["inertia"]) / mesh.density
+    out["inertia_tensor_mm5"] = inertia.round(2).tolist()
+    if density is not None:
+        out["mass_kg"] = round(volume * 1e-9 * density, 6)
+        out["inertia_kg_m2"] = _si_inertia(inertia, density)
+        i_kg = inertia * density * 1e-9
+        out["inertia_kg_mm2"] = i_kg.round(3).tolist()
+        out["principal_inertia_kg_mm2"] = np.linalg.eigvalsh(i_kg).round(3).tolist()
     return out
 
 
@@ -592,7 +976,9 @@ def _mass_from_brep(shape, density: Optional[float]) -> dict:
         "kernel": "opencascade",
         "geometry_representation": "exact_brep",
         "measurement_method": "OpenCascade_GProp",
-        "units": {"length": "mm", "volume": "mm^3", "area": "mm^2"},
+        "exact": True,
+        "kernel_identity": _compact_kernel_identity(),
+        **_measurement_metadata(density, exact=True),
         "volume_mm3": round(volume, 6),
         "surface_area_mm2": round(area, 6),
         "center_of_mass_mm": [round(float(v), 6) for v in center.toTuple()],
@@ -612,22 +998,158 @@ def _mass_from_brep(shape, density: Optional[float]) -> dict:
         out["mass_kg"] = round(volume * 1e-9 * float(density), 9)
         try:
             geometric_inertia = shape.matrixOfInertia(shape)
-            out["inertia_kg_m2"] = [
-                [round(float(v) * float(density) * 1e-15, 12) for v in row]
-                for row in geometric_inertia
-            ]
+            out["inertia_kg_m2"] = _si_inertia(geometric_inertia, density)
         except (AttributeError, NotImplementedError):
             out["inertia_status"] = "unavailable for this topology"
     return out
+
+
+# The exact implementation is deliberately explicit: adding a new spec to the
+# Spec union does not silently grant it an exact STEP path. Boolean operations
+# are exact only when every operand has an exact builder.
+_EXACT_BREP_SPEC_TYPES = (BoxSpec, CylinderSpec, SphereSpec, TubeSpec, SketchSpec, ExtrusionSpec, PlateSpec)
+
+
+def _has_exact_brep_builder(spec: Spec) -> bool:
+    if isinstance(spec, _EXACT_BREP_SPEC_TYPES):
+        return True
+    if isinstance(spec, TranslateSpec):
+        return _has_exact_brep_builder(spec.spec)
+    if isinstance(spec, AssemblySpec):
+        return len(spec.items) == 1 and spec.items[0].pattern is None and _has_exact_brep_builder(spec.items[0].spec)
+    if isinstance(spec, BooleanSpec):
+        return _has_exact_brep_builder(spec.a) and _has_exact_brep_builder(spec.b)
+    return False
+
+
+def _exact_step_supported(spec: Spec) -> bool:
+    return STEP_CAPABLE and _has_exact_brep_builder(spec)
+
+
+def _geometry_representation(spec: Spec) -> str:
+    """Representation that can authoritatively describe this spec at runtime."""
+    return "exact_brep" if _exact_step_supported(spec) else "mesh_native"
+
+
+def _step_capability(spec: Spec) -> dict:
+    supported = _exact_step_supported(spec)
+    if supported:
+        return {
+            "supported": True,
+            "capability": "exact_step_export",
+            "representation": "exact_brep",
+            "reason_code": None,
+            "message": "STEP is exported from a verified OpenCascade B-Rep builder.",
+        }
+    if not _has_exact_brep_builder(spec):
+        reason_code = "mesh_native_definition"
+        message = (
+            f"Exact STEP export is not implemented for the mesh-native '{getattr(spec, 'kind', type(spec).__name__)}' definition. "
+            "STL and PLY remain available from its native mesh builder."
+        )
+    else:
+        reason_code = "exact_kernel_unavailable"
+        message = "Exact STEP export requires the OpenCascade runtime; the active backend is mesh-only."
+    return {
+        "supported": False,
+        "capability": "exact_step_export",
+        "representation": None,
+        "reason_code": reason_code,
+        "message": message,
+    }
+
+
+def _unsupported_step_detail(spec: Spec) -> dict:
+    step = _step_capability(spec)
+    return {
+        "status": "unsupported",
+        "capability": step["capability"],
+        "format": "step",
+        "spec_kind": getattr(spec, "kind", type(spec).__name__),
+        "part": getattr(spec, "part", None),
+        "geometry_representation": _geometry_representation(spec),
+        "required_representation": "exact_brep",
+        "kernel": KERNEL,
+        "reason_code": step["reason_code"],
+        "message": step["message"],
+    }
+
+
+def _representation_for_export(spec: Spec, format: str) -> str:
+    if format in ("stl", "step") and _exact_step_supported(spec):
+        return "exact_brep"
+    return "mesh_native"
+
+
+def _export_representation_label(spec: Spec, format: str, representation: str) -> str:
+    """Header label for the geometry actually written by /cad/export."""
+    if format == "step":
+        return "exact_brep"
+    if representation == "exact_brep":
+        return "tessellated_from_exact_brep"
+    if _has_exact_brep_builder(spec):
+        return "triangulated_solid_fallback"
+    return "mesh_native"
+
+
+def _mesh_format_supported(spec: Spec, format: str) -> bool:
+    if format == "stl" and _exact_step_supported(spec):
+        return True  # CadQuery/OCP supplies this writer for the exact path.
+    return format in trimesh.available_formats()
+
+
+def _mesh_format_capability(spec: Spec, format: str) -> dict:
+    representation = _representation_for_export(spec, format)
+    if _mesh_format_supported(spec, format):
+        return {"supported": True, "representation": representation}
+    return {
+        "supported": False,
+        "representation": representation,
+        "capability": "mesh_export_format",
+        "reason_code": "mesh_exporter_unavailable",
+        "message": f"The active trimesh runtime has no {format.upper()} exporter.",
+    }
+
+
+def _unsupported_mesh_format_detail(spec: Spec, format: str) -> dict:
+    capability = _mesh_format_capability(spec, format)
+    return {
+        "status": "unsupported",
+        "capability": capability["capability"],
+        "format": format,
+        "spec_kind": getattr(spec, "kind", type(spec).__name__),
+        "geometry_representation": _geometry_representation(spec),
+        "kernel": KERNEL,
+        "reason_code": capability["reason_code"],
+        "message": capability["message"],
+    }
 
 
 # ---------------------------------------------------------------------------
 # Routes
 # ---------------------------------------------------------------------------
 
+def _kernel_identity() -> dict:
+    caps = _get_capabilities()
+    exact = caps.get("exact_kernel", {})
+    return {
+        "name": exact.get("name", "manifold_mesh_fallback"),
+        "selected_backend": caps.get("selected_backend", KERNEL),
+        "representation": caps.get("representation", "triangulated_solid" if KERNEL != "opencascade" else "exact_brep"),
+        "exact_brep_available": bool(caps.get("capabilities", {}).get("exact_brep", False)),
+        "step_capable": bool(caps.get("capabilities", {}).get("step_export", STEP_CAPABLE)),
+        "step_round_trip_qualified": bool(caps.get("capabilities", {}).get("step_round_trip", False)),
+        "cadquery_version": exact.get("cadquery_version"),
+        "ocp_package_version": exact.get("ocp_package_version"),
+        "ocp_runtime_version": exact.get("ocp_runtime_version"),
+        "import_error": exact.get("import_error"),
+    }
+
+
 @app.get("/health")
 @app.get("/cad/health")  # alias so the node proxy's /api/cad/health works
 def health():
+    caps = _get_capabilities()
     return {
         "status": "healthy",
         "service": "SZM_CAD_Kernel",
@@ -636,12 +1158,114 @@ def health():
         "step_capable": STEP_CAPABLE,
         "units": "mm",
         "standard_parts": sum(len(v) for v in CATALOG.values()),
+        "kernel_identity": _kernel_identity(),
+        "capabilities": caps.get("capabilities", {}),
+        "representation": caps.get("representation"),
     }
+
+
+@app.get("/cad/capabilities")
+@app.get("/cad/info")
+def capabilities():
+    """Full capability/provenance/probe report for the CAD kernel runtime."""
+    return _get_capabilities()
 
 
 # ---------------------------------------------------------------------------
 # Standard-parts library routes
 # ---------------------------------------------------------------------------
+
+def _parameter_hints(entry: Dict[str, Any], params: Dict[str, Any],
+                     include_all: bool = False) -> List[Dict[str, Any]]:
+    """Turn a rejected value into the closest advertised option and a next step.
+
+    Returns one record per rejected parameter: what was asked for, whether it
+    was advertised, and the nearest options the caller can retry with.
+    """
+    hints: List[Dict[str, Any]] = []
+    for prm in entry["params"]:
+        key = prm["key"]
+        if key not in params and not include_all:
+            continue
+        value = params.get(key)
+        if prm["type"] == "select":
+            # A declared tolerance class is metadata, not a geometry selector;
+            # unsupported declarations remain visible and compare as unknown.
+            if key == "tolerance_class":
+                continue
+            offered = [o["value"] for o in prm["options"]]
+            if value in offered:
+                continue
+            if key == "size" and entry.get("spec_kind") in {"thread", "fastener"} and value is not None:
+                try:
+                    requested_diameter, requested_pitch = thread_diameter_pitch(str(value))
+                    equivalent = any(
+                        math.isclose(requested_diameter, thread_diameter_pitch(str(candidate))[0], rel_tol=0, abs_tol=1e-9)
+                        and math.isclose(requested_pitch, thread_diameter_pitch(str(candidate))[1], rel_tol=0, abs_tol=1e-9)
+                        for candidate in offered
+                    )
+                    if equivalent:
+                        continue
+                except HTTPException:
+                    pass
+            # character-level similarity is enough for short designations;
+            # below this ratio the "did you mean" line would be noise
+            ranked = sorted(((o, _similarity(str(value), o)) for o in offered),
+                            key=lambda pair: -pair[1])
+            scored = [o for o, score in ranked if score >= 0.5][:5]
+            hints.append({
+                "parameter": key,
+                "requested": value,
+                "advertised": False,
+                "kind": "not_offered",
+                "message": (
+                    f"'{value}' is not an offered {prm['label'].lower()} for "
+                    f"{entry['part']}; offered values include {', '.join(offered[:6])}"
+                    f"{' ...' if len(offered) > 6 else ''}."
+                    + (f" Did you mean {', '.join(scored[:3])}?" if scored else "")
+                ),
+                "suggested": scored,
+                "offered": offered,
+            })
+        elif prm["type"] == "number" and value is not None:
+            try:
+                numeric = float(value)
+            except (TypeError, ValueError):
+                hints.append({
+                    "parameter": key, "requested": value, "advertised": False,
+                    "kind": "not_a_number",
+                    "message": f"{prm['label']} must be a number (got '{value}')",
+                })
+                continue
+            lo, hi = float(prm["min"]), float(prm["max"])
+            if lo <= numeric <= hi:
+                continue
+            clamped = min(max(numeric, lo), hi)
+            hints.append({
+                "parameter": key,
+                "requested": numeric,
+                "advertised": False,
+                "kind": "out_of_range",
+                "message": (
+                    f"{prm['label']} must be {lo:g}..{hi:g} {prm.get('unit') or ''}".rstrip()
+                    + f"; {numeric:g} is outside the builder range — try {clamped:g}"
+                ),
+                "suggested": clamped,
+                "min": lo,
+                "max": hi,
+            })
+    return hints
+
+
+def _similarity(a: str, b: str) -> float:
+    """Normalised similarity for short designations (0..1), stdlib difflib."""
+    a, b = a.strip().upper(), b.strip().upper()
+    if not a or not b:
+        return 0.0
+    if a == b:
+        return 1.0
+    return difflib.SequenceMatcher(None, a, b).ratio()
+
 
 _PART_INDEX: Dict[str, Dict[str, Any]] = {
     entry["part"]: entry for entries in CATALOG.values() for entry in entries
@@ -654,10 +1278,129 @@ _SPEC_CLASS_BY_KIND = {
 }
 
 
+def _catalog_part(category: str, entry: Dict[str, Any]) -> Dict[str, Any]:
+    """One catalog entry plus the builder contract behind its select options."""
+    out = dict(entry)
+    generated: Dict[str, Dict[str, Any]] = {}
+    widths: Dict[str, Tuple[float, float]] = {}
+    for prm in entry["params"]:
+        key = f"{category}.{entry['part']}.{prm['key']}"
+        if prm["type"] == "select":
+            width = {o["value"]: len(str(o["value"])) for o in prm["options"]}
+            longest = max(width.values()) if width else 0
+            generated[prm["key"]] = {
+                "count": len(prm["options"]),
+                "source": "dimension table (builder-backed)",
+                # the longest designation is the one a summary string truncates
+                "longest_option": max(width, key=width.get) if width else None,
+                "longest_option_chars": longest,
+            }
+        elif prm["type"] == "number" and prm["key"] == "length":
+            widths[prm["key"]] = (float(prm["min"]), float(prm["max"]))
+    if generated:
+        out["option_sets"] = generated
+    if widths:
+        out["length_window_mm"] = {" ".join(k for k in widths):
+                                   [widths[k][0], widths[k][1]] for k in widths}
+    return out
+
+
 @app.get("/cad/standard-parts")
 def standard_parts_catalog():
-    """Schema-driven catalog (categories → parts → params) + machine presets."""
-    return {"catalog": CATALOG, "presets": _presets(), "sources": SOURCES}
+    """Schema-driven catalog (categories → parts → params) + machine presets.
+
+    Every select option is generated from the same dimension table the builder
+    reads, so an advertised combination is buildable by construction.
+    """
+    catalog = {
+        category: [_catalog_part(category, entry) for entry in entries]
+        for category, entries in CATALOG.items()
+    }
+    return {
+        "catalog": catalog,
+        "presets": _presets(),
+        "sources": SOURCES,
+        # Assignment 012 (#28): traceable nominal M8 values with their source.
+        "m8_trace_records": m8_trace_records(),
+        "option_sets": catalog_option_sets(),
+        "parameter_ranges": catalog_parameter_ranges(),
+        "contract": {
+            "generated_from": "cad_service/standard_parts.py dimension tables",
+            "guarantee": "each advertised select option builds through POST /cad/standard-part",
+            "verify": "GET /cad/catalog-contract",
+        },
+    }
+
+
+@app.get("/cad/catalog-options")
+def catalog_options():
+    """Generated, builder-backed option sets and numeric windows only."""
+    return {
+        "option_sets": catalog_option_sets(),
+        "parameter_ranges": catalog_parameter_ranges(),
+        "sources": SOURCES,
+    }
+
+
+_CATALOG_CONTRACT_CACHE: Dict[str, Any] = {}
+
+
+@app.get("/cad/catalog-contract")
+def catalog_contract():
+    """Build every advertised select combination and report the matrix.
+
+    This is the catalogue-to-build contract as an endpoint: one row per
+    (part, parameter, option) with the builder's verdict. Results are cached
+    because a full sweep builds a few hundred meshes.
+    """
+    if _CATALOG_CONTRACT_CACHE:
+        return _CATALOG_CONTRACT_CACHE
+    rows: List[Dict[str, Any]] = []
+    checked = 0
+    failed: List[Dict[str, Any]] = []
+    for category, entries in CATALOG.items():
+        for entry in entries:
+            base = {prm["key"]: prm["default"] for prm in entry["params"]}
+            for prm in entry["params"]:
+                if prm["type"] != "select":
+                    continue
+                for opt in prm["options"]:
+                    params = dict(base)
+                    params[prm["key"]] = opt["value"]
+                    checked += 1
+                    try:
+                        cls = _SPEC_CLASS_BY_KIND[entry["spec_kind"]]
+                        spec = (cls(kind=entry["spec_kind"], part=entry["part"], **params)
+                                if entry["spec_kind"] == "fastener"
+                                else cls(kind=entry["spec_kind"], **params))
+                        mesh, _ = build_standard(spec)
+                        ok = mesh is not None and len(mesh.faces) > 0
+                        detail = ""
+                    except Exception as exc:  # noqa: BLE001
+                        ok = False
+                        detail = f"{type(exc).__name__}: {exc}"
+                    rows.append({"category": category, "part": entry["part"],
+                                 "param": prm["key"], "value": opt["value"],
+                                 "builds": ok, "detail": detail})
+                    if not ok:
+                        failed.append(rows[-1])
+    result = {
+        "status": "pass" if not failed else "fail",
+        "combinations_checked": checked,
+        "failures": len(failed),
+        "failed": failed,
+        "matrix": rows,
+        "note": "each option is combined with the part's default values for all other "
+                "parameters; thread-head families also fix the length to the default",
+    }
+    _CATALOG_CONTRACT_CACHE.update(result)
+    return result
+
+
+@app.post("/cad/thread-compatibility")
+def thread_compatibility(req: ThreadCompatibilityRequest):
+    """Compare authoritative, validated specs rather than accepting client-authored port limits."""
+    return check_thread_compatibility(describe_threaded_part(req.a), describe_threaded_part(req.b))
 
 
 @app.post("/cad/standard-part")
@@ -672,22 +1415,63 @@ def standard_part_build(req: StandardPartRequest):
     if cls is None:
         raise HTTPException(500, f"no spec class for kind '{kind}'")
     allowed = {p["key"] for p in entry["params"]}
+    if kind in {"thread", "fastener"}:
+        allowed.add("starts")  # Explicit multi-start requests must fail, not be silently ignored.
+    # Preserve the documented compatibility contract: unknown keys are ignored,
+    # while explicitly supplied single-start fields are admitted and validated.
     params = {k: v for k, v in req.params.items() if k in allowed}
+    hints = _parameter_hints(entry, params)
+    if hints:
+        code = ("invalid_parameters" if any(h["kind"] == "not_a_number" for h in hints)
+                else "unsupported_option")
+        raise HTTPException(422, {
+            "error": code,
+            "message": hints[0]["message"],
+            "part": req.part,
+            "hints": hints,
+        })
     try:
         spec = cls(kind=kind, part=req.part if kind == "fastener" else None, **params) \
             if kind == "fastener" else cls(kind=kind, **params)
     except Exception as exc:  # noqa: BLE001
-        raise HTTPException(422, f"invalid parameters: {exc}") from exc
+        raise HTTPException(422, {
+            "error": "invalid_parameters",
+            "message": f"invalid parameters: {exc}",
+            "part": req.part,
+            "hints": _parameter_hints(entry, params, include_all=True),
+        }) from exc
     try:
         mesh, computed = build_standard(spec)
-    except HTTPException:
+    except HTTPException as exc:
+        # Rewrite a bare string detail into the actionable envelope, keeping the
+        # original status code so existing clients still see 422.
+        if isinstance(exc.detail, str):
+            raise HTTPException(exc.status_code, {
+                "error": "unbuildable_combination",
+                "message": exc.detail,
+                "part": req.part,
+                "params": {k: v for k, v in params.items()},
+                "hints": _parameter_hints(entry, params, include_all=True),
+            }) from exc
         raise
     except Exception as exc:  # noqa: BLE001
-        raise HTTPException(422, f"build failed: {type(exc).__name__}: {exc}") from exc
+        raise HTTPException(422, {
+            "error": "build_failed",
+            "message": f"build failed: {type(exc).__name__}: {exc}",
+            "part": req.part,
+        }) from exc
+    record = describe_threaded_part(spec)
+    if record and not mesh.is_volume:
+        raise HTTPException(422, "Threaded part did not produce a closed positive-volume display mesh")
+    if kind == "fastener" and spec.size == "M8":
+        computed["trace"] = m8_trace_records().get(req.part)
+        if computed["trace"] and req.part == "hex_bolt":
+            computed["trace"]["property_class"] = spec.prop_class
     lo, hi = mesh.bounds
     return {
         "status": "success",
         "part": req.part,
+        **({"part_record": record} if record else {}),
         "spec": spec.model_dump(mode="json"),
         "computed": computed,
         "mesh_stats": {
@@ -701,90 +1485,65 @@ def standard_part_build(req: StandardPartRequest):
 
 @app.post("/cad/assembly-report")
 def assembly_report(req: AssemblyReportRequest):
-    """Per-item mass properties, system COM, overall bbox and a grouped BOM."""
-    density = req.density_kg_m3 or 7850.0  # default: structural steel
-    # per-item overrides: label match wins over index match; fall back to the
-    # assembly default density.
-    by_index = {d.index: d.density_kg_m3 for d in req.item_densities if d.index is not None}
-    by_label = {d.label: d.density_kg_m3 for d in req.item_densities if d.label}
-    items_out = []
-    total_volume = 0.0
-    total_mass = 0.0
-    com_acc = np.zeros(3)
-    bbox_lo = np.full(3, np.inf)
-    bbox_hi = np.full(3, -np.inf)
-    bom: Dict[str, dict] = {}
+    """One pass supplies per-item measurements, the world envelope and BOM."""
     try:
-        expanded = _expand_items(req.spec)
+        occurrences = _measure_occurrences(req.spec)
+        return build_assembly_report(
+            req,
+            occurrences,
+            _measure_spec,
+            world_frame=_bounds.WORLD_FRAME,
+            envelope=_bounds.envelope,
+            merge_boxes=_bounds.merge_boxes,
+        )
     except HTTPException:
         raise
-    for idx, it in enumerate(expanded):
-        try:
-            mesh = _build_mesh(it.spec)
-        except HTTPException:
-            raise
-        except Exception as exc:  # noqa: BLE001
-            raise HTTPException(422, f"item {idx} ({it.label or 'unlabelled'}) failed: {exc}") from exc
-        mp = mesh.mass_properties
-        vol = float(mp["volume"])
-        com_local = np.asarray(mp["center_mass"], dtype=float)
-        tf = _item_placement(it)
-        com = (tf[:3, :3] @ com_local) + tf[:3, 3]
-        item_density = by_label.get(it.label, by_index.get(idx, density))
-        mass = vol * 1e-9 * item_density if item_density else None
-        total_volume += vol
-        if mass:
-            total_mass += mass
-            com_acc += mass * com
-        lo, hi = mesh.bounds
-        bbox_lo = np.minimum(bbox_lo, lo)
-        bbox_hi = np.maximum(bbox_hi, hi)
-        items_out.append({
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(422, f"assembly report failed: {type(exc).__name__}: {exc}") from exc
+
+
+@app.post("/cad/assembly-bounds")
+def assembly_bounds(req: AssemblyBoundsRequest):
+    """World-frame envelope of an assembly and of each placed occurrence.
+
+    The same measurement the assembly report uses, exposed on its own so a
+    reviewer or the workbench can ask for bounds without mass properties.
+    """
+    try:
+        measured = _measure_occurrences(req.spec, include_vertices=req.include_vertices)
+    except HTTPException:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(422, f"bounds measurement failed: {type(exc).__name__}: {exc}") from exc
+    items = []
+    boxes = []
+    for idx, occ in enumerate(measured):
+        it = occ["item"]
+        world_lo, world_hi = occ["world_bounds"]
+        local_lo, local_hi = occ["local_bounds"]
+        boxes.append((world_lo, world_hi))
+        pat = _occurrence_placement(it)
+        items.append({
             "index": idx,
             "label": it.label or f"item-{idx}",
-            "volume_mm3": round(vol, 2),
-            "density_kg_m3": item_density,
-            "mass_kg": round(mass, 4) if mass else None,
-            "center_of_mass_mm": [round(float(c), 2) for c in com],
-            "bbox_size_mm": [round(float(hi[i] - lo[i]), 2) for i in range(3)],
-            "triangles": int(len(mesh.faces)),
+            "placement": pat,
+            "pattern_index": pat.get("pattern_index"),
+            "world_bounds": _bounds.envelope((world_lo, world_hi)),
+            "local_size_mm": [round(float(local_hi[i] - local_lo[i]), 4) for i in range(3)],
+            "measurement": occ["measurement"],
+            "triangles": int(len(occ["mesh"].faces)),
         })
-        # grouped BOM: identical specs collapse to one row with a quantity
-        try:
-            key = it.spec.model_dump_json()
-        except Exception:  # noqa: BLE001
-            key = it.label or f"item-{idx}"
-        row = bom.get(key)
-        if row is None:
-            bom[key] = {
-                "label": (it.label or f"item-{idx}").split(" #")[0],
-                "spec_kind": getattr(it.spec, "kind", "?"),
-                "quantity": 1,
-                "unit_volume_mm3": round(vol, 2),
-                "unit_mass_kg": round(mass, 4) if mass else None,
-                "total_mass_kg": round(mass, 4) if mass else None,
-            }
-        else:
-            row["quantity"] += 1
-            if mass is not None and row["unit_mass_kg"] is not None:
-                row["total_mass_kg"] = round(row["unit_mass_kg"] * row["quantity"], 4)
     return {
         "status": "success",
-        "density_kg_m3": req.density_kg_m3,  # None = default (steel) applied
-        "items": items_out,
-        "bom": sorted(bom.values(), key=lambda r: -(r["total_mass_kg"] or 0)),
-        "system": {
-            "center_of_mass_mm": [round(float(c), 2) for c in (com_acc / total_mass)] if total_mass else None,
-            "bbox_min_mm": [round(float(v), 2) for v in bbox_lo] if total_volume else None,
-            "bbox_max_mm": [round(float(v), 2) for v in bbox_hi] if total_volume else None,
-            "bbox_size_mm": [round(float(bbox_hi[i] - bbox_lo[i]), 2) for i in range(3)] if total_volume else None,
-        },
-        "total": {
-            "count": len(items_out),
-            "volume_mm3": round(total_volume, 2),
-            "mass_kg": round(total_mass, 4) if total_mass else None,
-            "note": "volumes summed without overlap correction — run /cad/assembly-clash for the full pairwise matrix",
-        },
+        "frame": dict(_bounds.WORLD_FRAME),
+        "measurement": (
+            "transformed_vertices"
+            if items and all(i["measurement"] == "transformed_vertices" for i in items)
+            else ("transformed_local_boxes" if not req.include_vertices
+                  else "mixed_or_transformed_local_boxes")
+        ),
+        "items": items,
+        "system": {"bounds": _bounds.envelope(_bounds.merge_boxes(boxes)) if boxes else None},
     }
 
 
@@ -802,6 +1561,8 @@ def assembly_clash_route(req: AssemblyClashRequest):
     near contacts. Bounding-box prefilter keeps it cheap for big assemblies."""
     try:
         items = _expand_items(req.spec)
+        if len(items) > 256:
+            raise HTTPException(422, "clash checks are limited to 256 placed items")
         placed = []
         for idx, it in enumerate(items):
             mesh = _build_mesh(it.spec).apply_transform(_item_placement(it))
@@ -851,37 +1612,239 @@ def assembly_clash_route(req: AssemblyClashRequest):
     }
 
 
+def _document_error_detail(exc: DocumentError) -> Any:
+    """Return the machine-readable body for a document-store failure."""
+    if isinstance(exc, RevisionConflict):
+        return exc.payload()
+    return str(exc)
+
+
+def _document_write_failure_detail(exc: DocumentError, document_id: str) -> dict[str, Any]:
+    """Describe a failed write and expose the revision that is still on disk."""
+    current_revision: Optional[int] = None
+    current_updated_at: Optional[str] = None
+    try:
+        stored = DOCUMENT_STORE.get(document_id)
+        current_revision = stored["revision"]
+        current_updated_at = stored.get("updated_at")
+    except DocumentError:
+        current_revision = None
+    return {
+        "error": "write_failed",
+        "message": str(exc),
+        "document_id": document_id,
+        "current_revision": current_revision,
+        "current_updated_at": current_updated_at,
+        "note": "The write did not complete; the last valid definition is still on disk at current_revision.",
+    }
+
+
+def _measure_spec(spec: Spec, density: Optional[float]) -> dict[str, Any]:
+    """Measure one spec through the representation that actually describes it.
+
+    Specs with a verified B-Rep builder are measured on OpenCascade when it is
+    available (#38, assignment 004). Mesh-native standard parts and other specs
+    without an exact builder stay on their authoritative mesh path even when OCP
+    is installed (#34, assignment 009), and report a non-exact representation.
+    """
+    if cq is not None and _exact_step_supported(spec):
+        workplane = _cq_build(spec)
+        measurement = _mass_from_brep(workplane.val(), density)
+        if isinstance(spec, PlateSpec):
+            measurement["feature_report"] = spec.history.report()
+            measurement["bore"] = spec.history.measure_bore(workplane.val())
+        return measurement
+    mesh = _build_mesh(spec)
+    return _mass_from_mesh(mesh, density)
+
+
+def _geometry_failure(spec: Spec, density: Optional[float]) -> Optional[str]:
+    """Return the kernel's complaint when a definition cannot build a solid."""
+    try:
+        measurement = _measure_spec(spec, density)
+    except HTTPException as exc:
+        detail = exc.detail
+        if isinstance(detail, dict) and detail.get("code") == "missing_feature_reference":
+            # A deliberately broken reference (for example a deleted datum) is an
+            # authored document state: save it, flag it for repair, and refuse
+            # to build products until the reference is restored.
+            return None
+        return f"kernel rejected the definition: {detail}"
+    except Exception as exc:  # noqa: BLE001 - kernel backends raise arbitrary types
+        return f"kernel error: {type(exc).__name__}: {exc}"
+    volume = measurement.get("volume_mm3")
+    if not isinstance(volume, (int, float)) or not math.isfinite(volume) or volume <= 0:
+        return "kernel produced no positive-volume solid"
+    return None
+
+
+def _geometry_failure_detail(
+    document_id: Optional[str],
+    expected_revision: Optional[int],
+    message: str,
+    *,
+    current_revision: Optional[int] = None,
+) -> dict[str, Any]:
+    return {
+        "error": "geometry_build_failed",
+        "message": message,
+        "document_id": document_id,
+        "expected_revision": expected_revision,
+        "current_revision": current_revision,
+        "note": "The definition was rejected before writing; the last valid revision is unchanged on disk.",
+    }
+
+
+def _document_response(document: dict) -> dict:
+    """Attach the computed plate feature report without persisting it.
+
+    Only authored input is stored. The report is a structural reading of the
+    spec at read time — never written back to the document.
+    """
+    spec = document.get("spec") or {}
+    if spec.get("kind") == "plate":
+        try:
+            history = PlateHistory.model_validate(spec.get("history"))
+        except ValidationError as exc:
+            raise HTTPException(422, detail=f"invalid saved plate history: {exc}") from exc
+        return {**document, "feature_report": history.report()}
+    return document
+
+
 @app.get("/cad/documents")
 def list_documents_route():
     try:
-        return {"documents": DOCUMENT_STORE.list(), "schema_version": DocumentStore.SCHEMA_VERSION}
+        return {"documents": [_document_response(doc) for doc in DOCUMENT_STORE.list()], "schema_version": DocumentStore.SCHEMA_VERSION}
+    except HTTPException:
+        raise
     except DocumentError as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise HTTPException(status_code=500, detail=_document_error_detail(exc)) from exc
 
 
 @app.post("/cad/documents", status_code=201)
-def create_document_route(req: CreateDocumentRequest):
+def create_document_route(req: CreateDocumentRequest, response: Response):
+    if req.validate_geometry:
+        failure = _geometry_failure(req.spec, req.density_kg_m3)
+        if failure is not None:
+            raise HTTPException(
+                status_code=422,
+                detail=_geometry_failure_detail(None, None, failure),
+            )
     try:
-        return DOCUMENT_STORE.create(
+        document = DOCUMENT_STORE.create(
             req.name,
             req.spec.model_dump(mode="json"),
             req.material_id,
             req.density_kg_m3,
+            drawing=req.drawing.model_dump(mode="json") if req.drawing is not None else None,
         )
+    except DocumentStorageError as exc:
+        raise HTTPException(status_code=500, detail=_document_write_failure_detail(exc, "new")) from exc
     except (OSError, DocumentError) as exc:
         raise HTTPException(status_code=500, detail=f"could not save CAD document: {exc}") from exc
+    response.headers["X-SZM-Document-Revision"] = str(document["revision"])
+    return _document_response(document)
 
 
 @app.get("/cad/documents/{document_id}")
-def get_document_route(document_id: str):
+def get_document_route(document_id: str, response: Response):
     try:
-        return DOCUMENT_STORE.get(document_id)
+        document = DOCUMENT_STORE.get(document_id)
     except DocumentNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except UnsupportedSchema as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except DocumentError as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise HTTPException(status_code=500, detail=_document_error_detail(exc)) from exc
+    response.headers["X-SZM-Document-Revision"] = str(document["revision"])
+    return _document_response(document)
+
+
+@app.get("/cad/documents/{document_id}/revision")
+def document_revision_route(document_id: str):
+    """Cheap poll target for an open editor: has the stored revision moved?"""
+    try:
+        document = DOCUMENT_STORE.get(document_id)
+    except DocumentNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except UnsupportedSchema as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except DocumentError as exc:
+        raise HTTPException(status_code=500, detail=_document_error_detail(exc)) from exc
+    return {
+        "document_id": document["id"],
+        "revision": document["revision"],
+        "updated_at": document.get("updated_at"),
+        "derived_mesh": document.get("derived_mesh"),
+        "derived_results": document.get("derived_results"),
+    }
+
+
+def _validate_extrusion(spec: ExtrusionSpec):
+    _require_closed_profile(spec.profile)
+    poly = Polygon(spec.profile.points)
+    if not poly.is_valid or poly.is_empty or poly.area <= 0:
+        raise HTTPException(422, "sketch profile is self-intersecting or degenerate")
+    # Test circle radii analytically, not with polygonal circle approximations.
+    from shapely.geometry import Point
+    holes = spec.profile.holes
+    for i, hole in enumerate(holes):
+        center = Point(*hole.center)
+        if not poly.contains(center) or poly.boundary.distance(center) <= hole.radius:
+            raise HTTPException(422, "sketch hole must lie strictly inside the perimeter")
+        if any(math.dist(hole.center, other.center) <= hole.radius + other.radius for other in holes[:i]):
+            raise HTTPException(422, "sketch holes must not overlap or touch")
+    if not STEP_CAPABLE:
+        raise HTTPException(501, "parametric extrusion requires the exact OpenCascade kernel; mesh fallback is not permitted")
+
+
+def _extrusion_result(spec: ExtrusionSpec, density=None):
+    _validate_extrusion(spec)
+    if spec.suppressed:
+        return {"state": "suppressed", "solid_count": 0}
+    result = _mass_from_brep(_cq_build(spec).val(), density)
+    if result["solid_count"] != 1:
+        raise HTTPException(422, "extrusion must produce exactly one closed solid")
+    return result
+
+
+@app.post("/cad/documents/{document_id}/extrusion")
+def extrusion_command_route(document_id: str, req: ExtrusionCommand):
+    """Create/edit/suppress/recompute, committing only a validated candidate.
+
+    A saved legacy sketch is retained in the feature as an immutable snapshot,
+    with document identity and its pre-feature revision. No second store.
+    """
+    try:
+        document = DOCUMENT_STORE.get(document_id)
+        if document["revision"] != req.expected_revision:
+            raise RevisionConflict(f"stale document revision {req.expected_revision}; current revision is {document['revision']}")
+        current = TypeAdapter(Spec).validate_python(document["spec"])
+        if isinstance(current, SketchSpec):
+            if req.thickness is None:
+                raise HTTPException(422, "thickness in mm is required to create an extrusion")
+            candidate = ExtrusionSpec(
+                sketch_ref=SketchReference(document_id=document_id, revision=document["revision"]),
+                profile=current, thickness=req.thickness,
+            )
+        elif isinstance(current, ExtrusionSpec):
+            candidate = current.model_copy(deep=True)
+        else:
+            raise HTTPException(422, "extrusion requires a saved sketch or extrusion document")
+        for key in ("thickness", "direction", "suppressed"):
+            if getattr(req, key) is not None:
+                setattr(candidate, key, getattr(req, key))
+        properties = _extrusion_result(candidate, document.get("density_kg_m3"))
+        saved = DOCUMENT_STORE.update(document_id, req.expected_revision, spec=candidate.model_dump(mode="json"))
+        return {"document": _document_response(saved), "properties": properties, "source_revision": saved["revision"]}
+    except DocumentNotFound as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except (RevisionConflict, UnsupportedSchema) as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except (DocumentError, OSError) as exc:
+        raise HTTPException(500, str(exc)) from exc
+    except ValidationError as exc:
+        raise HTTPException(422, str(exc)) from exc
 
 
 @app.post("/cad/documents/{document_id}/mesh")
@@ -890,63 +1853,167 @@ def document_mesh_route(document_id: str, expected_revision: int = Query(ge=1)):
         document = DOCUMENT_STORE.get(document_id)
         if document["revision"] != expected_revision:
             raise RevisionConflict(
-                f"mesh source revision {expected_revision} is stale; current revision is {document['revision']}"
+                f"mesh source revision {expected_revision} is stale; current revision is {document['revision']}",
+                document_id=document["id"],
+                expected_revision=expected_revision,
+                current_revision=document["revision"],
+                current_updated_at=document.get("updated_at"),
             )
         spec = TypeAdapter(Spec).validate_python(document["spec"])
-        exported = export_route(ExportRequest(spec=spec, format="stl"))
+        exported = export_route(ExportRequest(
+            spec=spec,
+            format="stl",
+            source_revision=f"{document_id}@{expected_revision}",
+        ))
         DOCUMENT_STORE.mark_mesh_current(document_id, expected_revision)
         headers = {
             "X-SZM-Source-Revision": str(expected_revision),
             "X-SZM-Mesh-Role": "surface-rendering-only",
             "X-SZM-Volume-FEA-Mesh": "false",
         }
-        for name in ("x-szm-mesh-cache", "x-szm-mesh-cache-limit", "content-disposition"):
+        for name in (
+            "x-szm-mesh-cache",
+            "x-szm-mesh-cache-limit",
+            "x-szm-geometry-representation",
+            "x-szm-source-revision-key",
+            "content-disposition",
+        ):
             if exported.headers.get(name):
                 headers[name] = exported.headers[name]
         return Response(content=exported.body, media_type="model/stl", headers=headers)
     except DocumentNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except RevisionConflict as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from exc
+        raise HTTPException(status_code=409, detail=exc.payload()) from exc
     except UnsupportedSchema as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except ValidationError as exc:
         raise HTTPException(status_code=422, detail=f"saved document is invalid: {exc}") from exc
+    except DocumentStorageError as exc:
+        raise HTTPException(status_code=500, detail=_document_write_failure_detail(exc, document_id)) from exc
     except DocumentError as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise HTTPException(status_code=500, detail=_document_error_detail(exc)) from exc
 
 
-@app.put("/cad/documents/{document_id}")
-def update_document_route(document_id: str, req: UpdateDocumentRequest):
+@app.post("/cad/documents/{document_id}/mass-properties")
+def document_measurement_route(
+    document_id: str,
+    response: Response,
+    expected_revision: int = Query(ge=1),
+):
+    """Measure the saved definition at ``expected_revision`` and stamp it derived.
+
+    The measurement is a derived cache, never the authority: any later edit
+    invalidates it (``derived_results.state == invalidated_by_source_revision``).
+    """
     try:
-        return DOCUMENT_STORE.update(
-            document_id,
-            req.expected_revision,
-            name=req.name,
-            spec=req.spec.model_dump(mode="json") if req.spec is not None else None,
-            material_id=req.material_id,
-            density_kg_m3=req.density_kg_m3,
-        )
+        document = DOCUMENT_STORE.get(document_id)
+        if document["revision"] != expected_revision:
+            raise RevisionConflict(
+                f"measurement source revision {expected_revision} is stale; "
+                f"current revision is {document['revision']}",
+                document_id=document["id"],
+                expected_revision=expected_revision,
+                current_revision=document["revision"],
+                current_updated_at=document.get("updated_at"),
+            )
+        spec = TypeAdapter(Spec).validate_python(document["spec"])
+        measurement = _measure_spec(spec, document.get("density_kg_m3"))
+        record = describe_threaded_part(spec)
+        if record:
+            measurement["part_record"] = record
+        stored = DOCUMENT_STORE.mark_results_current(document_id, expected_revision, measurement)
     except DocumentNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except RevisionConflict as exc:
-        raise HTTPException(status_code=409, detail=str(exc)) from exc
+        raise HTTPException(status_code=409, detail=exc.payload()) from exc
     except UnsupportedSchema as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except ValidationError as exc:
+        raise HTTPException(status_code=422, detail=f"saved document is invalid: {exc}") from exc
+    except HTTPException as exc:
+        detail = exc.detail
+        if isinstance(detail, dict) and detail.get("code"):
+            # Feature-history failure bodies (missing_feature_reference) are part
+            # of the contract; do not rewrap them as geometry_build_failed.
+            raise HTTPException(status_code=exc.status_code, detail=detail) from exc
+        raise HTTPException(
+            status_code=422,
+            detail=_geometry_failure_detail(
+                document_id, expected_revision, f"kernel rejected the definition: {detail}"
+            ),
+        ) from exc
+    except DocumentStorageError as exc:
+        raise HTTPException(status_code=500, detail=_document_write_failure_detail(exc, document_id)) from exc
     except DocumentError as exc:
-        raise HTTPException(status_code=500, detail=str(exc)) from exc
+        raise HTTPException(status_code=500, detail=_document_error_detail(exc)) from exc
+    response.headers["X-SZM-Source-Revision"] = str(expected_revision)
+    response.headers["X-SZM-Measurement-Authority"] = "derived"
+    return {
+        "document_id": stored["id"],
+        "source_revision": expected_revision,
+        "measurement": measurement,
+        "derived_results": stored.get("derived_results"),
+    }
+
+
+@app.put("/cad/documents/{document_id}")
+def update_document_route(document_id: str, req: UpdateDocumentRequest, response: Response):
+    spec_payload = req.spec.model_dump(mode="json") if req.spec is not None else None
+    try:
+        current = DOCUMENT_STORE.get(document_id)
+        if isinstance(req.spec, ExtrusionSpec):
+            # A generic edit must not bypass the exact feature's validation or
+            # replace the last valid persisted solid with invalid parameters.
+            density = req.density_kg_m3 if req.density_kg_m3 is not None else current.get("density_kg_m3")
+            _extrusion_result(req.spec, density)
+        if spec_payload is not None and req.validate_geometry and spec_payload != current["spec"]:
+            density = req.density_kg_m3 if req.density_kg_m3 is not None else current.get("density_kg_m3")
+            failure = _geometry_failure(req.spec, density)
+            if failure is not None:
+                raise HTTPException(
+                    status_code=422,
+                    detail=_geometry_failure_detail(
+                        document_id, req.expected_revision, failure, current_revision=current["revision"]
+                    ),
+                )
+        document = DOCUMENT_STORE.update(
+            document_id,
+            req.expected_revision,
+            name=req.name,
+            spec=spec_payload,
+            material_id=req.material_id,
+            density_kg_m3=req.density_kg_m3,
+            drawing=req.drawing.model_dump(mode="json") if req.drawing is not None else None,
+            on_conflict=req.on_conflict,
+        )
+    except HTTPException:
+        raise
+    except DocumentNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except RevisionConflict as exc:
+        raise HTTPException(status_code=409, detail=exc.payload()) from exc
+    except UnsupportedSchema as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except DocumentStorageError as exc:
+        raise HTTPException(status_code=500, detail=_document_write_failure_detail(exc, document_id)) from exc
+    except DocumentError as exc:
+        raise HTTPException(status_code=500, detail=_document_error_detail(exc)) from exc
     except OSError as exc:
         raise HTTPException(status_code=500, detail=f"could not update CAD document: {exc}") from exc
+    response.headers["X-SZM-Document-Revision"] = str(document["revision"])
+    response.headers["X-SZM-Conflict-Override"] = "true" if req.on_conflict == "reapply" else "false"
+    return _document_response(document)
 
 
 @app.post("/cad/mass-properties")
 def mass_properties_route(req: MassPropertiesRequest):
     try:
-        if cq is not None:
-            workplane = _cq_build(req.spec)
-            return _mass_from_brep(workplane.val(), req.density_kg_m3)
-        mesh = _build(req.spec)
-        return _mass_from_mesh(mesh, req.density_kg_m3)
+        result = _measure_spec(req.spec, req.density_kg_m3)
+        record = describe_threaded_part(req.spec)
+        if record:
+            result["part_record"] = record
+        return result
     except HTTPException:
         raise
     except Exception as exc:  # noqa: BLE001
@@ -965,47 +2032,146 @@ _MEDIA = {
 }
 
 
-def _mesh_cache_key(req: ExportRequest) -> str:
-    canonical = json.dumps(req.spec.model_dump(mode="json"), sort_keys=True, separators=(",", ":"))
-    # Include backend/version and tessellation settings so changing kernels or
-    # tolerances cannot reuse stale display geometry.
-    tessellation = "linear=0.01;angular=0.1;mesh-fallback-sections=64"
-    version = getattr(cq, "__version__", "none") if STEP_CAPABLE else trimesh.__version__
-    return hashlib.sha256(f"{KERNEL}|{version}|{req.format}|{tessellation}|{canonical}".encode()).hexdigest()
+_MESH_EXPORT_FORMATS = ("stl", "obj", "ply", "glb", "3mf", "dae", "off")
+
+
+def _effective_source_revision(source_revision: Optional[str]) -> str:
+    return source_revision or "unsaved"
+
+
+def _export_capabilities_report(spec: Spec, source_revision: Optional[str] = None) -> dict:
+    step = _step_capability(spec)
+    geometry_representation = _geometry_representation(spec)
+    exports = {
+        fmt: _mesh_format_capability(spec, fmt)
+        for fmt in _MESH_EXPORT_FORMATS
+    }
+    exports["step"] = step
+    return {
+        "status": "success",
+        "spec_kind": getattr(spec, "kind", type(spec).__name__),
+        "part": getattr(spec, "part", None),
+        "kernel": KERNEL,
+        "geometry_representation": geometry_representation,
+        "source_revision": _effective_source_revision(source_revision),
+        "exports": exports,
+    }
+
+
+def _mesh_cache_key(req: ExportRequest, representation: Optional[str] = None) -> str:
+    parameters = req.spec.model_dump(mode="json")
+    # Cache only disposable export bytes. Keep the builder representation,
+    # parameter set, and document/source revision separate in the identity so
+    # geometry edits, representation changes, or source revisions never alias.
+    export_representation = representation or _representation_for_export(req.spec, req.format)
+    if export_representation == "exact_brep":
+        builder_version = getattr(cq, "__version__", "none")
+    else:
+        builder_version = (
+            f"trimesh={trimesh.__version__};"
+            f"manifold={getattr(_m3d, '__version__', 'unknown')}"
+        )
+    identity = {
+        "kernel": KERNEL,
+        "builder_version": builder_version,
+        "format": req.format,
+        "representation": export_representation,
+        "parameters": parameters,
+        "source_revision": _effective_source_revision(req.source_revision),
+        "tessellation": "linear=0.01;angular=0.1;mesh-fallback-sections=64",
+    }
+    canonical = json.dumps(identity, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode()).hexdigest()
+
+
+@app.post("/cad/export/capabilities")
+def export_capabilities_route(req: ExportCapabilitiesRequest):
+    """Return per-spec, runtime-aware mesh and exact-exchange capabilities."""
+    return _export_capabilities_report(req.spec, req.source_revision)
 
 
 @app.post("/cad/export")
 def export_route(req: ExportRequest):
+    mesh_only = isinstance(req.spec, STANDARD_SPEC_KINDS)
+    if req.format == "step" and mesh_only:
+        # Standard catalogue parts may have a display mesh without a verified
+        # exact B-Rep builder. Keep the response machine-readable and consistent
+        # whether or not this runtime happens to have OCP installed.
+        raise HTTPException(status_code=501, detail=_unsupported_step_detail(req.spec))
     if req.format == "step" and not STEP_CAPABLE:
+        caps = _get_capabilities()
+        # One machine-readable 501: the per-spec capability fields (#34,
+        # assignment 009) plus the runtime identity and remedy (#38, 004).
         raise HTTPException(
             status_code=501,
-            detail="STEP export needs the OpenCascade backend (system libGL). "
-                   "Use stl/obj/ply/glb, or run on a desktop with libGL installed.",
+            detail={
+                **_unsupported_step_detail(req.spec),
+                "code": "exact_kernel_unavailable",
+                "message": (
+                    "STEP export requires the exact OpenCascade B-Rep kernel (cadquery/OCP). "
+                    "The current runtime is using the mesh-only fallback."
+                ),
+                "requested_format": "step",
+                "kernel": KERNEL,
+                "representation": "triangulated_solid",
+                "step_capable": False,
+                "capabilities": caps.get("capabilities", {}),
+                "native_libraries": caps.get("native_libraries", {}),
+                "hint": (
+                    "Install the pinned runtime from cad_service/requirements.txt and ensure libGL.so.1 is present. "
+                    "Use stl/obj/ply/glb for mesh preview exports in fallback mode."
+                ),
+            },
         )
+    if req.format == "step" and not _exact_step_supported(req.spec):
+        # Runtime has OCP, but this spec class has no verified B-Rep builder.
+        raise HTTPException(status_code=501, detail=_unsupported_step_detail(req.spec))
+    if req.format != "step" and not _mesh_format_supported(req.spec, req.format):
+        raise HTTPException(
+            status_code=501,
+            detail=_unsupported_mesh_format_detail(req.spec, req.format),
+        )
+
+    representation = _representation_for_export(req.spec, req.format)
     cacheable = req.format != "step"
-    cache_key = _mesh_cache_key(req) if cacheable else None
+    cache_key = _mesh_cache_key(req, representation) if cacheable else None
+    source_revision = _effective_source_revision(req.source_revision)
     cache_status = "BYPASS"
     data = MESH_EXPORT_CACHE.get(cache_key) if cache_key is not None else None
     if data is not None:
         cache_status = "HIT"
     else:
         try:
-            if STEP_CAPABLE and req.format in ("stl", "step"):
-                # Tessellate the authoritative B-Rep; the cache stores only
-                # these disposable bytes and never replaces the source shape.
+            if req.format == "step" or (req.format == "stl" and representation == "exact_brep"):
+                # Only spec classes with a verified B-Rep builder can reach this
+                # path. STL is tessellated from that authoritative shape; STEP
+                # remains exact and is never synthesized from a mesh.
                 wp = _cq_build(req.spec) if cq is not None else None
-                if wp is not None:
-                    buf = io.BytesIO()
-                    export_type = "STEP" if req.format == "step" else "STL"
-                    if export_type == "STL":
-                        exporters.export(wp.val(), buf, exportType="STL", tolerance=0.01, angularTolerance=0.1)
+                if wp is None:
+                    raise RuntimeError("OpenCascade B-Rep builder is unavailable")
+                shape = wp.val()
+                _mass_from_brep(shape, None)  # never export an invalid solid
+                # CadQuery/OCP writers require a file path; check the writer
+                # actually produced a non-empty file before returning bytes.
+                with tempfile.TemporaryDirectory(prefix="szm-cad-export-") as temp_dir:
+                    target = Path(temp_dir) / f"szm-part.{req.format}"
+                    if req.format == "stl":
+                        exporters.export(
+                            shape,
+                            str(target),
+                            exportType="STL",
+                            tolerance=0.01,
+                            angularTolerance=0.1,
+                        )
                     else:
-                        exporters.export(wp.val(), buf, exportType="STEP")
-                    data = buf.getvalue()
-                else:
-                    raise RuntimeError("cadquery build failed")
+                        exporters.export(shape, str(target), exportType="STEP")
+                    if not target.is_file() or target.stat().st_size == 0:
+                        raise RuntimeError(f"OpenCascade produced an empty {req.format.upper()} export")
+                    data = target.read_bytes()
             else:
-                mesh = _build(req.spec)
+                # Standard parts and unsupported exact classes are native
+                # trimesh/manifold geometry even in an OCP-enabled process.
+                mesh = _build_mesh(req.spec)
                 data = mesh.export(file_type=req.format if req.format != "glb" else "glb")
                 if isinstance(data, str):
                     data = data.encode()
@@ -1016,10 +2182,21 @@ def export_route(req: ExportRequest):
             raise
         except Exception as exc:  # noqa: BLE001
             raise HTTPException(status_code=422, detail=f"export error: {exc}") from exc
-    headers = {"Content-Disposition": f'attachment; filename="szm-part.{req.format}"'}
+    headers = {
+        "Content-Disposition": f'attachment; filename="szm-part.{req.format}"',
+        "X-SZM-Source-Revision-Key": source_revision,
+    }
     if cacheable:
         headers["X-SZM-Mesh-Cache"] = cache_status
         headers["X-SZM-Mesh-Cache-Limit"] = str(MESH_EXPORT_CACHE.max_bytes)
+    # Representation is explicit and follows the builder that actually ran:
+    #   exact_brep                  STEP written from an OpenCascade shape
+    #   tessellated_from_exact_brep STL tessellated from that exact shape
+    #   triangulated_solid_fallback exact-capable definition, mesh fallback used
+    #   mesh_native                 definition that only has a mesh builder
+    # A mesh-native part on an OCP-enabled host must never claim exact origin.
+    headers["X-SZM-Kernel"] = KERNEL
+    headers["X-SZM-Geometry-Representation"] = _export_representation_label(req.spec, req.format, representation)
     return Response(content=data, media_type=_MEDIA[req.format], headers=headers)
 
 
@@ -1027,10 +2204,44 @@ if STEP_CAPABLE:
 
     def _cq_build(spec: Spec):  # exact B-Rep build (cadquery)
         try:
+            if isinstance(spec, PlateSpec):
+                return _rebuild_plate(spec)[0]
+            if isinstance(spec, TranslateSpec):
+                return _cq_build(spec.spec).translate((spec.x, spec.y, spec.z))
+            # A single placed part, not a union or a multi-body mass claim.
+            if isinstance(spec, AssemblySpec) and len(spec.items) == 1 and spec.items[0].pattern is None:
+                item = spec.items[0]
+                part = _cq_build(item.spec)
+                # Match _item_placement: active Rx, then Ry, then Rz, then T.
+                for axis, angle in (((1, 0, 0), item.rx), ((0, 1, 0), item.ry), ((0, 0, 1), item.rz)):
+                    if angle:
+                        part = part.rotate((0, 0, 0), axis, angle)
+                return part.translate((item.x, item.y, item.z))
+            if isinstance(spec, ExtrusionSpec):
+                _validate_extrusion(spec)
+                if spec.suppressed:
+                    raise HTTPException(409, "extrusion is suppressed; unsuppress to generate a solid")
+                profile = spec.profile
+                height = spec.thickness
+                if spec.direction == "negative":
+                    height = -height
+                elif spec.direction == "symmetric":
+                    height /= 2
+                solid = cq.Workplane("XY").polyline([tuple(p) for p in profile.points]).close()
+                for hole in profile.holes:
+                    solid = solid.moveTo(*hole.center).circle(hole.radius)
+                solid = solid.extrude(height, both=spec.direction == "symmetric")
+                _mass_from_brep(solid.val(), None)
+                return solid
             if isinstance(spec, BoxSpec):
                 return cq.Workplane("XY").box(spec.length, spec.width, spec.height)
             if isinstance(spec, CylinderSpec):
-                return cq.Workplane("XY").circle(spec.radius).extrude(spec.height)
+                return (
+                    cq.Workplane("XY")
+                    .circle(spec.radius)
+                    .extrude(spec.height)
+                    .translate((0, 0, -spec.height / 2.0))
+                )
             if isinstance(spec, SphereSpec):
                 return cq.Workplane("XY").sphere(spec.radius)
             if isinstance(spec, TubeSpec):
@@ -1039,8 +2250,10 @@ if STEP_CAPABLE:
                     .circle(spec.outer_radius)
                     .circle(spec.inner_radius)
                     .extrude(spec.height)
+                    .translate((0, 0, -spec.height / 2.0))
                 )
             if isinstance(spec, SketchSpec):
+                _require_closed_profile(spec)
                 wp = cq.Workplane("XY").polyline([(p[0], p[1]) for p in spec.points]).close()
                 solid = wp.extrude(spec.height)
                 for hole in spec.holes:
@@ -1069,6 +2282,11 @@ if STEP_CAPABLE:
 else:
 
     def _cq_build(spec: Spec):  # pragma: no cover
+        if isinstance(spec, (ExtrusionSpec, PlateSpec)):
+            if isinstance(spec, ExtrusionSpec):
+                _validate_extrusion(spec)
+            else:
+                PlateHistory.model_validate(spec.history.model_dump(mode="json"))
         raise HTTPException(status_code=501, detail="OpenCascade backend not active")
 
 
@@ -1175,6 +2393,381 @@ def dxf_export_route(req: DxfExportRequest):
     )
 
 
+# ---------------------------------------------------------------------------
+# Sketch solve (assignment 013: constrained plate sketch in real units)
+# ---------------------------------------------------------------------------
+# Reuses the tested CAD branch solver (cad_kernel.constraints + sketch model,
+# source: b823e123b423079952a4eb6fae13742354306248) for real constraint solving.
+# Works without OpenCascade: the solver is pure Python + numpy.
+
+try:
+    from cad_kernel.sketch import Sketch as _KernelSketch
+    from cad_kernel.errors import ConstraintFailure as _ConstraintFailure, InvalidProfile as _InvalidProfile
+    _HAS_KERNEL_SKETCH = True
+except Exception:  # noqa: BLE001
+    _KernelSketch = None
+    _ConstraintFailure = Exception
+    _InvalidProfile = Exception
+    _HAS_KERNEL_SKETCH = False
+
+
+class SketchSolveRequest(BaseModel):
+    """Accepts either the cad_kernel sketch format or the UI's simple DTO."""
+    # cad_kernel format
+    name: Optional[str] = None
+    units: Optional[str] = None
+    points: Optional[Dict[str, Any]] = None
+    entities: Optional[List[Dict[str, Any]]] = None
+    constraints: Optional[List[Dict[str, Any]]] = None
+    parameters: Optional[Dict[str, float]] = None
+    anchors: Optional[Dict[str, Any]] = None
+    counter: Optional[int] = None
+    # UI DTO format
+    plane: Optional[Dict[str, Any]] = None
+    dimensions: Optional[List[Dict[str, Any]]] = None
+    # wrapped form { "sketch": { ... } }
+    sketch: Optional[Dict[str, Any]] = None
+
+
+def _solve_kernel_sketch(payload: Dict[str, Any]) -> Dict[str, Any]:
+    if not _HAS_KERNEL_SKETCH:
+        raise HTTPException(status_code=503, detail={"code": "kernel_unavailable", "message": "cad_kernel sketch solver not available"})
+    sketch = _KernelSketch.from_dict(payload)
+    solution = sketch.solve()
+    report = sketch.validate_profile()
+    # Build flat line entities for the UI extrusion path.
+    flat_entities: List[Dict[str, Any]] = []
+    eid = 1
+    for entity in sketch.entities:
+        if entity.construction:
+            continue
+        if entity.kind == "line":
+            a = sketch.point(entity.points[0])
+            b = sketch.point(entity.points[1])
+            flat_entities.append({"id": eid, "type": "line", "p1": [a[0], a[1]], "p2": [b[0], b[1]]})
+            eid += 1
+        elif entity.kind == "circle":
+            c = sketch.point(entity.points[0])
+            r = float(sketch.parameters.get(f"{entity.id}.r", 0.0))
+            flat_entities.append({"id": eid, "type": "circle", "p1": [c[0], c[1]], "p2": [c[0] + r, c[1]]})
+            eid += 1
+        elif entity.kind == "arc":
+            c = sketch.point(entity.points[0])
+            s = sketch.point(entity.points[1])
+            e = sketch.point(entity.points[2])
+            flat_entities.append({"id": eid, "type": "arc", "p1": [c[0], c[1]], "p2": [s[0], s[1]], "p3": [e[0], e[1]]})
+            eid += 1
+    # Dimension summaries (stable references).
+    dims = []
+    for constraint in sketch.constraints:
+        if constraint.kind in ("distance", "radius"):
+            dims.append({
+                "id": constraint.id,
+                "kind": constraint.kind,
+                "refs": list(constraint.refs),
+                "value": constraint.value,
+                "label": getattr(constraint, "label", None),
+            })
+    return {
+        "ok": True,
+        "solved": bool(solution.get("converged")),
+        "status": solution.get("status"),
+        "dof": solution.get("dof"),
+        "diagnostics": solution.get("diagnostics", []),
+        "conflicting_constraints": solution.get("conflicting_constraints", []),
+        "redundant_constraints": solution.get("redundant_constraints", []),
+        "max_residual": solution.get("max_residual"),
+        "iterations": solution.get("iterations"),
+        "solution": solution,
+        "profile": report,
+        "entities": flat_entities,
+        "dimensions": dims,
+        "sketch": sketch.to_dict(),
+    }
+
+
+def _solve_ui_dto(payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Legacy/simple DTO: no real constraints, return echo with honest DOF."""
+    entities = payload.get("entities") or []
+    dims = payload.get("dimensions") or []
+    # No real constraint model in the simple DTO; report honestly.
+    return {
+        "ok": True,
+        "solved": True,
+        "status": "under_constrained" if not dims else "unknown",
+        "dof": max(0, len(entities) * 2 - 4),
+        "diagnostics": [],
+        "conflicting_constraints": [],
+        "redundant_constraints": [],
+        "entities": entities,
+        "dimensions": dims,
+    }
+
+
+@app.post("/api/sketch/solve")
+@app.post("/cad/sketch/solve")
+def sketch_solve_route(req: SketchSolveRequest):
+    payload = req.model_dump(exclude_none=True)
+    # Unwrap { sketch: {...} } if present
+    if "sketch" in payload and isinstance(payload["sketch"], dict):
+        inner = payload["sketch"]
+        # If inner carries a constrained model, prefer it.
+        if isinstance(inner.get("model"), dict) and "points" in inner["model"]:
+            payload = inner["model"]
+        elif "points" in inner and "parameters" in inner:
+            payload = inner
+        elif "points" in inner and "entities" in inner and "constraints" in inner:
+            payload = inner
+        else:
+            # may be a wrapped simple DTO
+            payload = {**inner, **{k: v for k, v in payload.items() if k != "sketch"}}
+
+    # cad_kernel format?
+    if isinstance(payload.get("points"), dict) and ("parameters" in payload or "constraints" in payload):
+        try:
+            return _solve_kernel_sketch(payload)
+        except HTTPException:
+            raise
+        except _ConstraintFailure as exc:
+            return JSONResponse(status_code=422, content=getattr(exc, "to_dict", lambda: {"detail": str(exc)})())
+        except _InvalidProfile as exc:
+            return JSONResponse(status_code=422, content=getattr(exc, "to_dict", lambda: {"detail": str(exc)})())
+        except Exception as exc:  # noqa: BLE001
+            raise HTTPException(status_code=422, detail=f"sketch solve error: {type(exc).__name__}: {exc}") from exc
+
+    # Simple DTO fallback
+    return _solve_ui_dto(payload)
+
+
+# Physical join tolerance for simple line profiles, in millimetres. The
+# allowance covers floating point roundoff at the inclusive 0.05 mm boundary.
+_JOIN_MM = 0.05 + 1e-12
+
+
+def _join_corner(a, a_far, b, b_far):
+    """Extend adjacent lines to a nearby intersection without moving exact joins."""
+    if a == b:
+        return a
+    ax, ay = a_far[0] - a[0], a_far[1] - a[1]
+    bx, by = b_far[0] - b[0], b_far[1] - b[1]
+    det = ax * by - ay * bx
+    if abs(det) > 1e-12 * math.hypot(ax, ay) * math.hypot(bx, by):
+        t = ((b[0] - a[0]) * by - (b[1] - a[1]) * bx) / det
+        intersection = (a[0] + t * ax, a[1] + t * ay)
+        if max(math.dist(intersection, a), math.dist(intersection, b)) <= _JOIN_MM:
+            return intersection
+    # Collinear or nearly parallel segments may meet arbitrarily far away.
+    return ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+
+
+def _line_loop_mm(endpoints):
+    """Pair adjacent endpoint indices, then walk exactly one simple polygon."""
+    if len(endpoints) < 6:
+        raise ValueError("Profile needs at least three lines")
+
+    # Buckets limit the search only. Every pair must meet the radial tolerance
+    # and have exactly one possible match, regardless of order or grid origin.
+    buckets = {}
+    partners = {}
+    for i, point in enumerate(endpoints):
+        x, y = (math.floor(v / (2 * _JOIN_MM)) for v in point)
+        for u in (x-1, x, x+1):
+            for v in (y-1, y, y+1):
+                for j in buckets.get((u, v), ()):
+                    if math.dist(point, endpoints[j]) > _JOIN_MM:
+                        continue
+                    if i // 2 == j // 2 or i in partners or j in partners:
+                        raise ValueError("Ambiguous or degenerate profile vertex")
+                    partners[i], partners[j] = j, i
+        buckets.setdefault((x, y), []).append(i)
+    if len(partners) != len(endpoints):
+        raise ValueError("Profile has an open vertex")
+
+    # Each consecutive pair is one input segment. Flipping bit 0 walks
+    # along that segment. Following its partner crosses to the next one.
+    corners = []
+    i = 0
+    while True:
+        j = partners[i]
+        a, b = sorted((i, j), key=endpoints.__getitem__)
+        corners.append(_join_corner(endpoints[a], endpoints[a ^ 1],
+                                    endpoints[b], endpoints[b ^ 1]))
+        i = j ^ 1
+        if i == 0:
+            break
+    if len(corners) * 2 != len(endpoints):
+        raise ValueError("Expected a single connected profile")
+    polygon = Polygon(corners)
+    if not polygon.is_valid or not math.isfinite(polygon.area) or polygon.area <= 0:
+        raise ValueError("Expected a simple polygon with positive area")
+    return corners
+
+
+def _simple_profile(entities, scale, height_mm):
+    """Accept one line loop or one circle. Never discard real geometry."""
+    def point_mm(point):
+        if (not isinstance(point, list) or len(point) != 2 or
+                any(type(value) not in (int, float) for value in point)):
+            raise ValueError("Expected two numeric coordinates")
+        xy = tuple(float(value) * scale for value in point)
+        if not all(math.isfinite(value) for value in xy):
+            raise ValueError("Expected finite coordinates")
+        return xy
+
+    if not isinstance(entities, list):
+        raise ValueError("Expected a list of sketch entities")
+    profile = []
+    for e in entities:
+        if not isinstance(e, dict) or not isinstance(e.get("construction", False), bool):
+            raise ValueError("Invalid sketch entity or construction flag")
+        if not e.get("construction"):
+            profile.append(e)
+
+    if len(profile) == 1 and profile[0].get("type") == "circle":
+        circle = profile[0]
+        radius = math.dist(point_mm(circle.get("p1")), point_mm(circle.get("p2")))
+        if not math.isfinite(radius) or radius <= 0:
+            raise ValueError("Circle radius must be finite and positive")
+        return CylinderSpec(radius=radius, height=height_mm)
+    if any(e.get("type") != "line" for e in profile):
+        raise ValueError("Only one line loop or one circle is supported")
+    endpoints = [point_mm(e.get(key)) for e in profile for key in ("p1", "p2")]
+    return SketchSpec(points=_line_loop_mm(endpoints), height=height_mm)
+
+
+def _constrained_profile_mm(sketch, scale):
+    """Make a transient solver input. The kernel and its tolerances use mm."""
+    def length(value):
+        if type(value) not in (int, float) or not math.isfinite(value * scale):
+            raise ValueError("Expected a finite sketch length")
+        return value * scale
+
+    # Sketch.from_dict coerces flags to bool and the flattening step only
+    # handles these three entity types. Reject anything that would disappear.
+    for entity in sketch.get("entities", []):
+        if not isinstance(entity.get("construction", False), bool):
+            raise ValueError("Invalid construction flag")
+        if entity.get("kind") not in ("line", "circle", "arc"):
+            raise ValueError("Unsupported constrained entity")
+
+    return {
+        **sketch, "units": "mm",
+        "points": {key: {**p, "x": length(p["x"]), "y": length(p["y"])}
+                   for key, p in sketch["points"].items()},
+        "parameters": {key: length(v) if key.endswith((".x", ".y", ".r")) else v
+                       for key, v in sketch.get("parameters", {}).items()},
+        "anchors": {key: [length(x), length(y)]
+                    for key, (x, y) in sketch.get("anchors", {}).items()},
+        "constraints": [
+            {**c, "value": length(c["value"])}
+            if c.get("kind") in ("distance", "radius") and c.get("value") is not None else c
+            for c in sketch.get("constraints", [])
+        ],
+    }
+
+
+def _sketch_extrusion_distance_mm(payload: Dict[str, Any]) -> float:
+    """Normalize the sketch endpoint's explicit depth contract to millimetres.
+
+    For backwards compatibility, a bare ``distance`` (and the historical
+    omitted-distance default) is metres. Millimetre callers must send
+    ``distance_unit: "mm"``; magnitude is never used to guess a unit.
+    """
+    distance_unit = payload.get("distance_unit", "m")
+    if distance_unit not in ("m", "mm"):
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "invalid_distance_unit", "message": "distance_unit must be 'm' or 'mm'"},
+        )
+    raw_distance = payload.get("distance", 0.01)
+    if isinstance(raw_distance, bool) or isinstance(raw_distance, str):
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "invalid_extrusion_distance", "message": "distance must be a finite positive number"},
+        )
+    try:
+        distance = float(raw_distance)
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "invalid_extrusion_distance", "message": "distance must be a finite positive number"},
+        ) from exc
+    if not math.isfinite(distance) or distance <= 0.0:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "invalid_extrusion_distance", "message": "distance must be a finite positive number"},
+        )
+    distance_mm = distance * 1000.0 if distance_unit == "m" else distance
+    if not math.isfinite(distance_mm) or distance_mm <= 0.0:
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "invalid_extrusion_distance", "message": "normalized depth must be finite and positive"},
+        )
+    return distance_mm
+
+
+@app.post("/api/sketch/extrude")
+@app.post("/cad/sketch/extrude")
+def sketch_extrude_route(req: Dict[str, Any] = Body(...)):
+    """Solve then extrude a sketch. Bare depth values are metres; use
+    ``distance_unit: "mm"`` for explicit millimetre depths.
+
+    For constrained sketches this uses the cad_kernel solver to get the
+    solved profile, then extrudes via the existing manifold/trimesh path.
+    """
+    payload = req
+    sketch = payload.get("sketch", payload)
+    distance_mm = _sketch_extrusion_distance_mm(payload)
+
+    if not isinstance(sketch, dict):
+        raise HTTPException(
+            status_code=422,
+            detail={"code": "invalid_sketch_profile", "message": "Expected a sketch object"},
+        )
+    # A nested constrained model is authoritative. The editor's flat entities
+    # are a rendering cache. Conflicting unit tags cannot describe one model.
+    outer = sketch
+    if "model" in outer:
+        sketch = outer["model"]
+        if not isinstance(sketch, dict) or not isinstance(sketch.get("points"), dict):
+            raise HTTPException(status_code=422, detail={
+                "code": "invalid_sketch_profile", "message": "Expected a constrained model",
+            })
+    units = sketch.get("units", outer.get("units", "mm"))
+    if units not in ("mm", "m") or outer.get("units", units) != units:
+        raise HTTPException(status_code=422, detail={
+            "code": "invalid_sketch_units", "message": "Use matching 'm' or 'mm' sketch units",
+        })
+    scale = 1000.0 if units == "m" else 1.0
+    entities = sketch.get("entities")
+    metadata = {}
+    try:
+        if isinstance(sketch.get("points"), dict):
+            solved = _solve_kernel_sketch(_constrained_profile_mm(sketch, scale))
+            if not solved.get("solved"):
+                raise ValueError("The sketch constraints did not converge")
+            if not solved["profile"]["valid"]:
+                raise ValueError("The solved sketch has an invalid or open profile")
+            metadata = {"solved": True, "status": solved.get("status"), "dof": solved.get("dof")}
+            entities = solved["entities"]
+            scale = 1.0  # Already normalized before solving.
+        spec = _simple_profile(entities, scale, distance_mm)
+    except HTTPException:
+        raise
+    except (KeyError, IndexError, AttributeError, TypeError, ValueError, ArithmeticError,
+            _ConstraintFailure, _InvalidProfile) as exc:
+        raise HTTPException(status_code=422, detail={
+            "code": "invalid_sketch_profile",
+            "message": str(exc) if isinstance(exc, ValueError) else "Invalid sketch data",
+        }) from exc
+    mesh = _build(spec)
+    props = _mass_from_mesh(mesh, None)
+    return {
+        "ok": True, **metadata, "volume_m3": props["volume_mm3"] / 1e9,
+        "vertex_count": int(len(mesh.vertices)), "face_count": int(len(mesh.faces)),
+    }
+
+
 @app.post("/cad/dxf/import")
 def dxf_import_route(req: DxfImportRequest):
     """Parse DXF text → largest closed polyline = sketch outline, inner loops/circles = holes."""
@@ -1239,3 +2832,519 @@ def dxf_import_route(req: DxfImportRequest):
         raise
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(status_code=422, detail=f"DXF import error: {type(exc).__name__}: {exc}") from exc
+
+
+# ---------------------------------------------------------------------------
+# Dimensioned drawing sheet: top + side views with authored references
+#
+# Design follows two pinned implementations (see docs/engineering/REUSE.md):
+#   - FreeCAD TechDraw DrawViewDimension::execute (LGPL-2.1): every dimension
+#     resolves its model references on recompute and reports instead of
+#     guessing when a referenced feature is gone.
+#   - ezdxf LinearDimension/dimension rendering (MIT): DIMENSION entities with
+#     extension-line geometry, $INSUNITS and audit in the test path.
+# ---------------------------------------------------------------------------
+
+_DRAWING_DIMENSION_KEYS = ("width", "height", "thickness",
+                           "hole_diameter", "hole_location_x", "hole_location_y")
+
+
+def _outline_bbox_authored(spec: Spec) -> Optional[tuple]:
+    """(min_x, min_y, max_x, max_y) mm of the authored outline, or None.
+
+    Only spec kinds whose outline is directly authored resolve here; results
+    whose outline is not authored (e.g. boolean with a cutter escaping the
+    base) return None so dimensions report `stale` instead of guessing.
+    """
+    if isinstance(spec, SketchSpec):
+        xs = [float(p[0]) for p in spec.points]
+        ys = [float(p[1]) for p in spec.points]
+        return (min(xs), min(ys), max(xs), max(ys))
+    if isinstance(spec, BoxSpec):
+        return (-spec.length / 2.0, -spec.width / 2.0, spec.length / 2.0, spec.width / 2.0)
+    if isinstance(spec, CylinderSpec):
+        return (-spec.radius, -spec.radius, spec.radius, spec.radius)
+    if isinstance(spec, TranslateSpec):
+        base = _outline_bbox_authored(spec.spec)
+        if base is None:
+            return None
+        return (base[0] + spec.x, base[1] + spec.y, base[2] + spec.x, base[3] + spec.y)
+    if isinstance(spec, BooleanSpec):
+        a = _outline_bbox_authored(spec.a)
+        if a is None:
+            return None
+        if spec.op == "fuse":
+            b = _outline_bbox_authored(spec.b)
+            if b is None:
+                return a
+            return (min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3]))
+        if spec.op == "intersect":
+            b = _outline_bbox_authored(spec.b)
+            if b is None:
+                return None
+            box = (max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3]))
+            return box if box[0] < box[2] and box[1] < box[3] else None
+        # cut: authored only while the cutter stays inside the base outline
+        b = _outline_bbox_authored(spec.b)
+        if b is None:
+            return a
+        inside = (a[0] - 1e-9 <= b[0] and a[1] - 1e-9 <= b[1]
+                  and b[2] <= a[2] + 1e-9 and b[3] <= a[3] + 1e-9)
+        return a if inside else None
+    return None
+
+
+def _thickness_authored(spec: Spec) -> Optional[float]:
+    """Authored plate thickness (mm) for spec kinds that state it directly."""
+    if isinstance(spec, (SketchSpec, BoxSpec, CylinderSpec, TubeSpec)):
+        return float(spec.height)
+    if isinstance(spec, TranslateSpec):
+        return _thickness_authored(spec.spec)
+    return None
+
+
+def _authored_holes(spec: Spec) -> Optional[List[tuple]]:
+    """Authored holes as (center_x, center_y, radius) mm.
+
+    None means 'this spec kind has no authored hole references'; an empty list
+    means 'this instance has no holes'. Both make hole dimensions stale, with
+    different reasons.
+    """
+    if isinstance(spec, SketchSpec):
+        return [(float(h.center[0]), float(h.center[1]), float(h.radius)) for h in spec.holes]
+    if isinstance(spec, TranslateSpec):
+        holes = _authored_holes(spec.spec)
+        if holes is None:
+            return None
+        return [(cx + spec.x, cy + spec.y, r) for cx, cy, r in holes]
+    return None
+
+
+def _format_dim_text(value: float, tolerance: Optional[float], diameter: bool = False) -> str:
+    body = f"%%c{value:g}" if diameter else f"{value:g}"
+    if tolerance is not None:
+        body = f"{body} ±{tolerance:g}"
+    return body
+
+
+def _resolve_drawing_dimensions(spec: Spec, refs: List[DrawingDimensionRef]) -> List[dict]:
+    """Resolve each authored dimension reference against the current spec.
+
+    Modeled on TechDraw's reference recompute: a reference that cannot be
+    resolved is reported `stale` with the reason; it is never re-pointed at a
+    different edge.
+    """
+    kind = type(spec).__name__
+    outline = _outline_bbox_authored(spec)
+    thickness = _thickness_authored(spec)
+    holes = _authored_holes(spec)
+    resolved: List[dict] = []
+    for ref in refs:
+        rec: dict = {
+            "key": ref.key, "feature": ref.feature, "index": ref.index,
+            "axis": ref.axis, "tolerance": ref.tolerance,
+            "status": "stale", "value": None, "text": None,
+            "reference": None, "reason": None,
+            "dimtype": None,
+        }
+        value: Optional[float] = None
+        if ref.key in ("width", "height"):
+            if outline is None:
+                rec["reason"] = f"no authored outline reference for spec kind '{kind}'"
+            else:
+                value = (outline[2] - outline[0]) if ref.key == "width" else (outline[3] - outline[1])
+                rec["reference"] = "authored outline x extent" if ref.key == "width" else "authored outline y extent"
+        elif ref.key == "thickness":
+            if thickness is None:
+                rec["reason"] = f"no authored thickness reference for spec kind '{kind}'"
+            else:
+                value = thickness
+                rec["reference"] = "authored extrusion height"
+        else:  # hole_* keys
+            if holes is None:
+                rec["reason"] = f"spec kind '{kind}' has no authored hole references"
+            elif ref.index >= len(holes):
+                rec["reason"] = (
+                    f"referenced hole[{ref.index}] not found — spec has {len(holes)} hole(s)"
+                )
+            else:
+                cx, cy, radius = holes[ref.index]
+                if ref.key == "hole_diameter":
+                    value = 2.0 * radius
+                    rec["reference"] = f"spec.holes[{ref.index}].radius × 2"
+                elif outline is None:
+                    rec["reason"] = f"hole location needs an authored outline; spec kind '{kind}' has none"
+                elif ref.key == "hole_location_x":
+                    value = cx - outline[0]
+                    rec["reference"] = f"spec.holes[{ref.index}].center.x − outline.min_x"
+                else:
+                    value = cy - outline[1]
+                    rec["reference"] = f"spec.holes[{ref.index}].center.y − outline.min_y"
+        if value is not None:
+            rec["status"] = "ok"
+            rec["value"] = round(float(value), 6)
+            rec["text"] = _format_dim_text(value, ref.tolerance,
+                                           diameter=(ref.key == "hole_diameter"))
+        resolved.append(rec)
+    return resolved
+
+
+def _canonical_section_rings(mesh: trimesh.Trimesh, plane: str, offset: float) -> List[dict]:
+    """Section rings in the plane's canonical model frame (mm).
+
+    Reuses the mesh.section + planar-projection path of `_slice_rings`, but
+    maps every vertex back through the to_3D transform so coordinates stay in
+    the authored model frame ((x,y) for xy, (x,z) for xz, (y,z) for yz), and
+    reads closed paths via planar.discrete (networkx) instead of
+    polygons_full (rtree) — rtree is not in the service CI dependency set and
+    is not needed for this path.
+    """
+    normals = {"xy": (0, 0, 1), "xz": (0, 1, 0), "yz": (1, 0, 0)}
+    axes = {"xy": (0, 1), "xz": (0, 2), "yz": (1, 2)}
+    normal = normals[plane]
+    origin = [0.0, 0.0, 0.0]
+    origin[int(np.argmax(np.abs(normal)))] = float(offset)
+    section = mesh.section(plane_origin=origin, plane_normal=normal)
+    if section is None:
+        return []
+    planar, to_3D = section.to_2D() if hasattr(section, "to_2D") else section.to_planar()
+    try:
+        matrix = np.asarray(to_3D, dtype=float)
+    except Exception:  # noqa: BLE001 - ezdxf-style Matrix44 fallback
+        matrix = np.array(to_3D.tolist(), dtype=float)
+    if matrix.shape != (4, 4):
+        raise HTTPException(status_code=500, detail="section projection transform is not 4×4")
+    axis = axes[plane]
+    rings: List[dict] = []
+    for pts2 in planar.discrete:
+        if len(pts2) < 3:
+            continue
+        flat = np.hstack([
+            np.asarray(pts2, dtype=float),
+            np.zeros((len(pts2), 1)),
+            np.ones((len(pts2), 1)),
+        ])
+        pts3 = flat @ matrix.T
+        canon = pts3[:, list(axis)]
+        poly = Polygon(canon)
+        area = abs(poly.area) if poly.is_valid else poly.buffer(0).area
+        if area <= 1e-9:
+            continue
+        rings.append({"area": area, "points": canon})
+    if not rings:
+        return []
+    rings.sort(key=lambda ring: -ring["area"])
+    outline = rings[0]["points"]
+    ox0, oy0 = outline.min(axis=0)
+    ox1, oy1 = outline.max(axis=0)
+    out: List[dict] = []
+    for index, ring in enumerate(rings):
+        pts = ring["points"]
+        x0, y0 = pts.min(axis=0)
+        x1, y1 = pts.max(axis=0)
+        interior = index > 0 and (
+            x0 >= ox0 - 1e-6 and x1 <= ox1 + 1e-6
+            and y0 >= oy0 - 1e-6 and y1 <= oy1 + 1e-6
+        )
+        cleaned = [[round(float(x), 6), round(float(y), 6)] for x, y in pts]
+        if len(cleaned) > 1 and cleaned[0] == cleaned[-1]:
+            cleaned.pop()
+        out.append({"hole": interior, "points": cleaned})
+    return out
+
+
+def _ring_center_radius(points: List[List[float]]) -> tuple:
+    xs = [p[0] for p in points]
+    ys = [p[1] for p in points]
+    cx = (min(xs) + max(xs)) / 2.0
+    cy = (min(ys) + max(ys)) / 2.0
+    radius = ((max(xs) - min(xs)) + (max(ys) - min(ys))) / 4.0
+    return cx, cy, radius
+
+
+def _scale_label(scale: float) -> str:
+    if abs(scale - 1.0) < 1e-9:
+        return "1:1"
+    if scale < 1.0:
+        return f"1:{round(1.0 / scale, 6):g}"
+    return f"{scale:g}:1"
+
+
+def _generate_dimensioned_dxf(spec: Spec, meta: DrawingMeta, source: dict) -> dict:
+    """Build the dimensioned top+side DXF sheet from the editable model."""
+    try:
+        import ezdxf
+    except ImportError:
+        raise HTTPException(status_code=501, detail="ezdxf not installed")
+
+    mesh = _build(spec)
+    lo, hi = mesh.bounds
+    z_mid = (float(lo[2]) + float(hi[2])) / 2.0
+    y_mid = (float(lo[1]) + float(hi[1])) / 2.0
+    top_rings = _canonical_section_rings(mesh, "xy", z_mid)
+    if not top_rings:
+        raise HTTPException(status_code=422, detail="top view section produced no closed rings")
+    side_rings = _canonical_section_rings(mesh, "xz", y_mid)
+    if not side_rings:
+        raise HTTPException(status_code=422, detail="side view section produced no closed rings")
+
+    dimensions = _resolve_drawing_dimensions(spec, meta.dimensions)
+    scale = float(meta.scale)
+
+    # ---- sheet layout (all offsets scale with the declared view scale) -----
+    top_outline = top_rings[0]["points"]
+    tminx = min(p[0] for p in top_outline)
+    tmaxx = max(p[0] for p in top_outline)
+    tminy = min(p[1] for p in top_outline)
+    tmaxy = max(p[1] for p in top_outline)
+    sxs = [p[0] for ring in side_rings for p in ring["points"]]
+    szs = [p[1] for ring in side_rings for p in ring["points"]]
+    sminx, smaxx = min(sxs), max(sxs)
+    szmin, szmax = min(szs), max(szs)
+
+    gap = 30.0 * scale          # space between top and side view
+    offset = 14.0 * scale       # dimension-line offset
+    side_top_y = -gap
+
+    def sheet_top(x: float, y: float) -> tuple:
+        return ((x - tminx) * scale, (y - tminy) * scale)
+
+    def sheet_side(x: float, z: float) -> tuple:
+        return ((x - sminx) * scale, side_top_y - (szmax - z) * scale)
+
+    top_w = (tmaxx - tminx) * scale
+    top_h = (tmaxy - tminy) * scale
+    side_w = (smaxx - sminx) * scale
+    side_bottom_y = side_top_y - (szmax - szmin) * scale
+
+    # ---- ezdxf document ----------------------------------------------------
+    doc = ezdxf.new("R2010", setup=True)
+    doc.header["$INSUNITS"] = 4       # millimetres
+    doc.header["$MEASUREMENT"] = 1     # metric
+    for layer_name, color in (("VIEWS", 7), ("DIMENSIONS", 3), ("NOTES", 1), ("HIDDEN", 8)):
+        if layer_name not in doc.layers:
+            doc.layers.add(layer_name, color=color)
+    if "HIDDEN" not in doc.linetypes:
+        doc.linetypes.add("HIDDEN", pattern=[0.6, 0.3])
+    msp = doc.modelspace()
+
+    # views: top = XY section rings; side = projected silhouette of the XZ
+    # section (union bbox) with interior section edges drawn as hidden lines.
+    for ring in top_rings:
+        msp.add_lwpolyline([sheet_top(x, y) for x, y in ring["points"]],
+                           close=True, dxfattribs={"layer": "VIEWS"})
+    silhouette = [(sminx, szmin), (smaxx, szmin), (smaxx, szmax), (sminx, szmax)]
+    msp.add_lwpolyline([sheet_side(x, z) for x, z in silhouette],
+                       close=True, dxfattribs={"layer": "VIEWS"})
+    hidden_segments = 0
+    sil = (sminx, szmin, smaxx, szmax)
+
+    def _segment_on_silhouette_boundary(a, b, box, tol=1e-6) -> bool:
+        x0, y0, x1, y1 = box
+        on_v = abs(a[0] - b[0]) <= tol and (abs(a[0] - x0) <= tol or abs(a[0] - x1) <= tol)
+        on_h = abs(a[1] - b[1]) <= tol and (abs(a[1] - y0) <= tol or abs(a[1] - y1) <= tol)
+        return bool(on_v or on_h)
+
+    for ring in side_rings:
+        pts = ring["points"]
+        closed = pts + [pts[0]]
+        for a, b in zip(closed, closed[1:]):
+            if _segment_on_silhouette_boundary(a, b, sil):
+                continue  # already drawn by the silhouette outline
+            msp.add_lwpolyline([sheet_side(*a), sheet_side(*b)],
+                               dxfattribs={"layer": "HIDDEN", "linetype": "HIDDEN"})
+            hidden_segments += 1
+
+    # authored holes become exact circles; unmatched interior section rings
+    # (geometry holes with no authored reference) stay polylines so nothing
+    # measured is silently dropped.
+    holes = _authored_holes(spec) or []
+    interior = [ring for ring in top_rings if ring["hole"]]
+    match_tol = 0.05
+    matched_rings = set()
+    for hole_index, (cx, cy, radius) in enumerate(holes):
+        for ring_index, ring in enumerate(interior):
+            if ring_index in matched_rings:
+                continue
+            rcx, rcy, rr = _ring_center_radius(ring["points"])
+            if (abs(rcx - cx) <= match_tol and abs(rcy - cy) <= match_tol
+                    and abs(rr - radius) <= max(match_tol, 0.02 * radius)):
+                matched_rings.add(ring_index)
+        msp.add_circle(sheet_top(cx, cy), radius * scale, dxfattribs={"layer": "VIEWS"})
+    for ring_index, ring in enumerate(interior):
+        if ring_index not in matched_rings:
+            msp.add_lwpolyline([sheet_top(x, y) for x, y in ring["points"]],
+                               close=True, dxfattribs={"layer": "VIEWS"})
+
+    # ---- dimensions from resolved authored references -----------------------
+    def add_linear(rec: dict, p1: tuple, p2: tuple, base: tuple, angle: float) -> None:
+        # angle is the dimension-line direction: ezdxf measures the projection
+        # of p1→p2 onto it, so vertical dimensions must declare angle=90.
+        override = msp.add_linear_dim(base=base, p1=p1, p2=p2, angle=angle, dimstyle="EZDXF",
+                                      text=rec["text"], dxfattribs={"layer": "DIMENSIONS"})
+        dim = override.dimension
+        dim.dxf.actual_measurement = float(rec["value"])  # real model size, scale-independent
+        dim.dxf.text = rec["text"]
+        override.render()
+        rec["dimtype"] = int(dim.dimtype)
+
+    by_key = {rec["key"]: rec for rec in dimensions}
+    for key in _DRAWING_DIMENSION_KEYS:
+        rec = by_key.get(key)
+        if rec is None or rec["status"] != "ok":
+            continue
+        if key == "width":
+            add_linear(rec, (0.0, top_h), (top_w, top_h), (0.0, top_h + offset), 0.0)
+        elif key == "height":
+            add_linear(rec, (0.0, 0.0), (0.0, top_h), (-offset, 0.0), 90.0)
+        elif key == "thickness":
+            add_linear(rec, (side_w, side_top_y), (side_w, side_bottom_y),
+                       (side_w + offset, side_bottom_y), 90.0)
+        elif key == "hole_diameter":
+            hole = holes[rec["index"]]
+            hc = sheet_top(hole[0], hole[1])
+            override = msp.add_diameter_dim(center=hc, radius=hole[2] * scale, angle=45,
+                                            dimstyle="EZDXF", text=rec["text"],
+                                            dxfattribs={"layer": "DIMENSIONS"})
+            dim = override.dimension
+            dim.dxf.actual_measurement = float(rec["value"])
+            dim.dxf.text = rec["text"]
+            override.render()
+            rec["dimtype"] = int(dim.dimtype)
+        else:  # hole_location_x / hole_location_y
+            hole = holes[rec["index"]]
+            hc = sheet_top(hole[0], hole[1])
+            if key == "hole_location_x":
+                add_linear(rec, (0.0, hc[1]), (hc[0], hc[1]), (0.0, hc[1] - offset), 0.0)
+            else:
+                add_linear(rec, (hc[0], 0.0), (hc[0], hc[1]), (hc[0] + offset, 0.0), 90.0)
+
+    # ---- consistency cross-check: authored value vs section measurement -----
+    measured: dict = {
+        "width": tmaxx - tminx,
+        "height": tmaxy - tminy,
+        "thickness": szmax - szmin,
+    }
+    if interior:
+        rcx, rcy, rr = _ring_center_radius(interior[0]["points"])
+        measured["hole_diameter"] = 2.0 * rr
+        measured["hole_location_x"] = rcx - tminx
+        measured["hole_location_y"] = rcy - tminy
+    warnings: List[str] = []
+    for rec in dimensions:
+        if rec["status"] != "ok" or rec["key"] not in measured:
+            continue
+        target = measured[rec["key"]]
+        rec["measured"] = round(float(target), 6)
+        rec["consistent"] = abs(target - rec["value"]) <= max(0.01, 1e-4 * abs(rec["value"]))
+        if not rec["consistent"]:
+            warnings.append(
+                f"{rec['key']}: authored {rec['value']:g} mm vs section-measured {target:g} mm"
+            )
+
+    # ---- title block + stale notes ----------------------------------------
+    scale_label = _scale_label(scale)
+    title_y = side_bottom_y - 16.0 * scale
+    title_lines = [
+        f"PART {meta.part_id}   REV {meta.revision}",
+        f"UNITS: mm (authored = model)   SCALE {scale_label}   DOC REV {source.get('revision', '-')}",
+        f"VIEWS: top (XY section @ z={z_mid:g}) + side (XZ section @ y={y_mid:g}) — regenerated from editable spec",
+    ]
+    for line_index, line in enumerate(title_lines):
+        msp.add_text(line, dxfattribs={
+            "height": 4.0 * scale, "layer": "NOTES",
+            "insert": (0.0, title_y - line_index * 6.0 * scale),
+        })
+    stale = [rec["key"] for rec in dimensions if rec["status"] != "ok"]
+    for stale_index, rec in enumerate(d for d in dimensions if d["status"] != "ok"):
+        msp.add_text(f"STALE {rec['key']}: {rec['reason']}", dxfattribs={
+            "height": 3.5 * scale, "layer": "NOTES", "color": 1,
+            "insert": (0.0, title_y - (len(title_lines) + stale_index) * 5.5 * scale),
+        })
+
+    auditor = doc.audit()
+    stream = io.StringIO()
+    doc.write(stream)
+
+    return {
+        "status": "success_with_stale" if stale else "success",
+        "part_id": meta.part_id,
+        "revision": meta.revision,
+        "units": meta.units,               # authored units
+        "model_units": "mm",               # service model units
+        "scale": scale,
+        "scale_label": scale_label,
+        "source": source,
+        "dimensions": dimensions,
+        "stale": stale,
+        "warnings": warnings,
+        "views": {
+            "top": {
+                "section": {"plane": "xy", "offset_mm": round(z_mid, 6)},
+                "rings": len(top_rings),
+                "bbox_model_mm": [round(tminx, 6), round(tminy, 6), round(tmaxx, 6), round(tmaxy, 6)],
+                "bbox_sheet_mm": [0.0, 0.0, round(top_w, 6), round(top_h, 6)],
+            },
+            "side": {
+                "section": {"plane": "xz", "offset_mm": round(y_mid, 6)},
+                "rings": len(side_rings),
+                "hidden_segments": hidden_segments,
+                "drawn_as": "projected silhouette; interior section edges as HIDDEN lines",
+                "bbox_model_mm": [round(sminx, 6), round(szmin, 6), round(smaxx, 6), round(szmax, 6)],
+                "bbox_sheet_mm": [0.0, round(side_bottom_y, 6), round(side_w, 6), round(side_top_y, 6)],
+            },
+        },
+        "audit": {"errors": len(auditor.errors), "fixes": len(auditor.fixes)},
+        "dxf": stream.getvalue(),
+    }
+
+
+@app.post("/cad/drawing/export")
+def drawing_export_route(req: DrawingExportRequest, response: Response):
+    """Generate the dimensioned top+side drawing sheet (DXF text in JSON).
+
+    With `document_id` + `expected_revision` this is the regeneration command:
+    the sheet is rebuilt from the saved editable model at its current revision
+    and the authored dimension references are re-resolved (stale references
+    are reported, never re-pointed).
+    """
+    try:
+        if req.document_id is not None:
+            try:
+                document = DOCUMENT_STORE.get(req.document_id)
+            except DocumentNotFound as exc:
+                raise HTTPException(status_code=404, detail=str(exc)) from exc
+            except UnsupportedSchema as exc:
+                raise HTTPException(status_code=409, detail=str(exc)) from exc
+            if document["revision"] != req.expected_revision:
+                raise HTTPException(
+                    status_code=409,
+                    detail=(f"drawing source revision {req.expected_revision} is stale; "
+                            f"current revision is {document['revision']}"),
+                )
+            try:
+                spec = TypeAdapter(Spec).validate_python(document["spec"])
+            except ValidationError as exc:
+                raise HTTPException(
+                    status_code=422, detail=f"saved document is invalid: {exc}"
+                ) from exc
+            stored = document.get("drawing")
+            try:
+                meta = req.drawing or (DrawingMeta.model_validate(stored) if stored else None)
+            except ValidationError as exc:
+                raise HTTPException(
+                    status_code=422, detail=f"stored drawing metadata is invalid: {exc}"
+                ) from exc
+            if meta is None:
+                meta = DrawingMeta(part_id=document["name"][:64], revision=str(document["revision"]))
+            source = {"document_id": document["id"], "revision": document["revision"]}
+            response.headers["X-SZM-Source-Revision"] = str(document["revision"])
+        else:
+            spec = req.spec  # validated by the request model
+            meta = req.drawing or DrawingMeta(part_id="SZM-PART", revision="A")
+            source = {"spec_only": True}
+        return _generate_dimensioned_dxf(spec, meta, source)
+    except HTTPException:
+        raise
+    except DocumentError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc

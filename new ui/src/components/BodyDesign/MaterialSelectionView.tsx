@@ -84,7 +84,7 @@ export const MaterialSelectionView: React.FC = () => {
         </div>
 
         {/* Material BOM Overlay */}
-        <div className="absolute bottom-4 right-4 bg-forge-panel border border-forge-border rounded shadow-lg w-[260px] z-20 flex flex-col max-h-[40%]">
+        <div role="region" aria-label="Material BOM" className="absolute bottom-4 right-4 bg-forge-panel border border-forge-border rounded shadow-lg w-[260px] z-20 flex flex-col max-h-[40%]">
           <div className="p-3 border-b border-forge-border flex items-center gap-2">
             <Layers size={12} className="text-forge-purple" />
             <span className="text-[10px] font-bold tracking-widest text-forge-text-dim">MATERIAL BOM</span>

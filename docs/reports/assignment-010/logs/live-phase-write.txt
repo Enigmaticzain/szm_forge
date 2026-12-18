@@ -1,0 +1,25 @@
+PASS  service answers /cad/health
+      kernel=manifold
+PASS  create the 6 mm plate fixture
+PASS  plate spec is 60 x 40 x 6 mm
+PASS  session A saves 6 -> 8 mm
+PASS  derived mesh invalidated by the edit
+PASS  derived measurements invalidated by the edit
+PASS  session B gets HTTP 409
+PASS  conflict names the expected revision
+PASS  conflict names the current revision
+PASS  conflict offers reload and reapply
+PASS  stale write did not change the stored spec
+PASS  stored revision is still 2
+PASS  document revision header echoes the store
+PASS  revision probe reports 2
+PASS  measure the 8 mm revision
+PASS  8 mm plate volume is 19200 mm^3
+PASS  measurement stamp is derived, not authority
+PASS  measurement record is current at revision 2
+PASS  measuring a stale revision is refused
+
+DOCUMENT_ID=e05872a6-28ac-4c09-8962-f1a28535da06
+REVISION=2 HEIGHT=8
+
+19/19 checks passed

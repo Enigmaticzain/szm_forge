@@ -7,6 +7,12 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import type { StructuralMember } from '../workshop/structuralAssembly';
 import { membersToViewportBoxes } from '../workshop/structuralAssembly';
 import { SceneObject, createBendedGeometry } from './BodyDesign/InteractivePartEditor';
+import {
+  buildDisplayGeometry,
+  resolveLengthUnit,
+  toDisplayVec,
+  toDisplayPart,
+} from '../offline/viewportUnits';
 import { Joint } from './BodyDesign/BodyDesignLayout';
 import type { FurnitureType } from '../workshop/furnitureEngine';
 import {
@@ -313,13 +319,14 @@ export const ViewportThree: React.FC<Props> = ({
         }
 
         if (bodyParts && bodyParts.length > 0) {
-          const cadScale = 0.01;
-
           for (const obj of bodyParts) {
             if (!mountedRef.current || buildVersion !== buildVersionRef.current) return;
-            const geo = createBendedGeometry(obj);
+            // Same boundary as the part editor: authored numbers render in the
+            // common display frame (metres), whichever unit the part was made in.
+            const geo = buildDisplayGeometry(obj, createBendedGeometry);
             const partRatio = partStress[obj.id] ?? 0.2;
-            
+            const display = toDisplayPart(obj);
+
             const color = stressRatioToHex(partRatio);
             geo.computeBoundingBox();
             const bbox = geo.boundingBox;
@@ -327,33 +334,13 @@ export const ViewportThree: React.FC<Props> = ({
               renderMode,
               color,
               partRatio,
-              (bbox?.min.y ?? -1) * 0.01 + obj.position.y * 0.01,
-              (bbox?.max.y ?? 1) * 0.01 + obj.position.y * 0.01
+              (bbox?.min.y ?? -0.1) + display.position.y,
+              (bbox?.max.y ?? 0.1) + display.position.y
             );
 
             const mesh = new THREE.Mesh(geo, mat);
-            mesh.position.set(obj.position.x * cadScale, obj.position.y * cadScale, obj.position.z * cadScale);
-
-            let targetScaleX = 1;
-            let targetScaleY = 1;
-            let targetScaleZ = 1;
-
-            if (!geo.userData.isPreScaled && !obj.customGeometry) {
-              targetScaleX = obj.size.x * cadScale;
-              targetScaleY = obj.size.y * cadScale;
-              targetScaleZ = obj.size.z * cadScale;
-
-              if (obj.type === 'cylinder') {
-                targetScaleX = (obj.size.x / 2) * cadScale;
-                targetScaleZ = (obj.size.z / 2) * cadScale;
-              }
-            } else {
-              mesh.scale.set(cadScale, cadScale, cadScale);
-            }
-
-            if (!geo.userData.isPreScaled && !obj.customGeometry) {
-              mesh.scale.set(targetScaleX, targetScaleY, targetScaleZ);
-            }
+            mesh.position.set(display.position.x, display.position.y, display.position.z);
+            mesh.scale.set(1, 1, 1);
 
             scene.add(mesh);
             meshesRef.current.push(mesh);
@@ -361,7 +348,6 @@ export const ViewportThree: React.FC<Props> = ({
         }
 
         if (bodyJoints && bodyJoints.length > 0) {
-          const cadScale = 0.01;
           for (const joint of bodyJoints) {
             if (!mountedRef.current || buildVersion !== buildVersionRef.current) return;
             let color = 0xffffff;
@@ -369,10 +355,13 @@ export const ViewportThree: React.FC<Props> = ({
             else if (joint.type === 'glue') color = 0xff00ff;
             else if (joint.type.includes('weld')) color = 0x00d4ff;
 
-            const sphereGeo = new THREE.SphereGeometry(joint.size * cadScale, 16, 16);
+            // Joints are authored in millimetres (the assembly panel says so).
+            const jointUnit = resolveLengthUnit({ lengthUnit: 'mm' }).unit;
+            const sphereGeo = new THREE.SphereGeometry(toDisplayVec({ x: joint.size, y: joint.size, z: joint.size }, jointUnit).x, 16, 16);
             const sphereMat = new THREE.MeshStandardMaterial({ color, metalness: 0.8, roughness: 0.2 });
             const sphere = new THREE.Mesh(sphereGeo, sphereMat);
-            sphere.position.set(joint.position.x * cadScale, joint.position.y * cadScale, joint.position.z * cadScale);
+            const jointPos = toDisplayVec(joint.position, jointUnit);
+            sphere.position.set(jointPos.x, jointPos.y, jointPos.z);
 
             scene.add(sphere);
             meshesRef.current.push(sphere);

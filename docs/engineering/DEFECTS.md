@@ -219,3 +219,17 @@ The preview draws a centered opening with a default 9 mm diameter independently 
 On `999b7a9db` the standard verifier passed 28/28, but the 1.021 audit reported HTTP 500 on a non-finite placement. It also found that the prebuilt dashboard lacked world-bounds markers and the C++ header had no production C++ callers. Browser display was not independently verified by this audit.
 
 **Close when** a non-finite placement is refused with HTTP 422 before serialization and the installed workbench displays the service’s world bounds for translated and rotated instances. Confirm the 110 mm envelope in either insertion order. Distinguish the native header test from actual application integration.
+
+## Integration note · 17 December 2026 · Sets 2–5 combined head
+
+The Sets 2–5 integration branch combines the Set 2 candidate `999b7a9db`
+(PR #49) with jobs 3.001, 3.002, 3.003, 4.002, 5.001, 5.002, 5.003 and the
+2.001 evidence return (PR #70, `d2abab11f`). F16, F17, F20 and F21 now sit
+on that combined head; their receiving-job evidence is carried in
+`docs/reports/<job>/` on the same branch. F15 and F19 keep their existing
+conditions against this head. **No defect is closed by the integration:**
+each entry still requires the independent replay it names, and acceptance
+remains with the release owner. The full CI script
+(`scripts/run_ci_checks.sh`) and both application suites were run on the
+combined head; the exact commands and results are in the pull request
+description.

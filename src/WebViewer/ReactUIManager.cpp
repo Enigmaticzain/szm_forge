@@ -108,7 +108,9 @@ bool ReactUIManager::StartDevServer() {
         
         if (pid == 0) {
             // Child process
-            std::string devCmd = "cd \"" + m_UIPath + "\" && npm run dev";
+            // Pin the port the native window will load; vite.config.ts alone
+            // would choose 3000 (and silently move if it is busy).
+            std::string devCmd = "cd \"" + m_UIPath + "\" && npm run dev -- --port 5173 --strictPort --host 127.0.0.1";
             execl("/bin/bash", "bash", "-c", devCmd.c_str(), nullptr);
             exit(1);
         } else if (pid > 0) {

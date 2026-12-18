@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { useProject } from '../store/ProjectContext';
 import { createBendedGeometry } from './BodyDesign/InteractivePartEditor';
+import { buildDisplayGeometry, toDisplayPart } from '../offline/viewportUnits';
 import { ViewportGuard } from './viewport/ViewportGuard';
 
 interface Props {
@@ -68,40 +69,20 @@ export const InteractivePhysicsViewport: React.FC<Props> = ({ isPlaying, gravity
         const restitution = assignedMat ? assignedMat.restitution : 0.5;
         const mass = assignedMat ? (assignedMat.density * 0.001) : 1.0;
 
-        const geo = createBendedGeometry(part);
+        // Shared display frame (metres): the same numbers the other viewports show.
+        const geo = buildDisplayGeometry(part, createBendedGeometry);
         const mat = new THREE.MeshStandardMaterial({ color, metalness: 0.4, roughness: 0.4 });
         const mesh = new THREE.Mesh(geo, mat);
-
-        const cadScale = 0.01;
-        
-        let targetScaleX = 1;
-        let targetScaleY = 1;
-        let targetScaleZ = 1;
-
-        if (!geo.userData.isPreScaled && !part.customGeometry) {
-          targetScaleX = part.size.x * cadScale;
-          targetScaleY = part.size.y * cadScale;
-          targetScaleZ = part.size.z * cadScale;
-
-          if (part.type === 'cylinder') {
-            targetScaleX = (part.size.x / 2) * cadScale;
-            targetScaleZ = (part.size.z / 2) * cadScale;
-          }
-        } else {
-           mesh.scale.set(cadScale, cadScale, cadScale);
-        }
-        
-        if (!geo.userData.isPreScaled && !part.customGeometry) {
-           mesh.scale.set(targetScaleX, targetScaleY, targetScaleZ);
-        }
+        const display = toDisplayPart(part);
+        mesh.scale.set(1, 1, 1);
 
         // Initialize position based on part position, elevated slightly so they can drop
-        mesh.position.set(part.position.x * cadScale, Math.max(part.position.y * cadScale, 0) + 5, part.position.z * cadScale);
+        mesh.position.set(display.position.x, Math.max(display.position.y, 0) + 5, display.position.z);
         
         scene.add(mesh);
         
         // Approximate radius for simple floor collision based on the bounding size
-        const radius = Math.max(part.size.x, part.size.y, part.size.z) * cadScale / 2;
+        const radius = Math.max(display.size.x, display.size.y, display.size.z) / 2;
 
         bodiesRef.current.push({
           mesh,
