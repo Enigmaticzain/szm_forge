@@ -1,0 +1,39 @@
+<mujoco model="owned_two_link_arm">
+  <compiler angle="radian" autolimits="true"/>
+  <default>
+    <joint damping="0.01"/>
+    <default class="hinge_limited">
+      <joint limited="true" range="-1.5707963267948966 1.5707963267948966"/>
+    </default>
+  </default>
+  <worldbody>
+    <body name="base">
+      <geom name="base_visual" type="box" size="0.01 0.01 0.005" mass="0"
+            contype="0" conaffinity="0" rgba="0.25 0.3 0.4 1"/>
+      <body name="link1">
+        <joint name="shoulder" class="hinge_limited" type="hinge" axis="0 0 1"/>
+        <inertial pos="0.05 0 0" mass="1" diaginertia="0.0005 0.0005 0.001"/>
+        <geom name="link1_visual" type="capsule" fromto="0 0 0 0.1 0 0" size="0.004"
+              mass="0" contype="0" conaffinity="0" rgba="0.8 0.2 0.1 1"/>
+        <geom name="link1_collision" type="capsule" fromto="0 0 0 0.1 0 0" size="0.004"
+              mass="0" contype="1" conaffinity="1" rgba="0.8 0.2 0.1 1"/>
+        <site name="arm_tip" pos="0.1 0 0" size="0.002"/>
+        <body name="link2" pos="0.1 0 0">
+          <joint name="elbow" type="hinge" axis="0 0 1" limited="true" range="-1 1"/>
+          <inertial pos="0.05 0 0" mass="0.25" diaginertia="0.000125 0.000125 0.00025"/>
+          <geom name="link2_visual" type="capsule" fromto="0 0 0 0.1 0 0" size="0.003"
+                mass="0" contype="0" conaffinity="0" rgba="0.2 0.6 0.3 1"/>
+          <geom name="link2_collision" type="capsule" fromto="0 0 0 0.1 0 0" size="0.003"
+                mass="0" contype="1" conaffinity="1" rgba="0.2 0.6 0.3 1"/>
+        </body>
+      </body>
+      <body name="visual_only">
+        <geom name="unmodeled_mass_visual" type="sphere" size="0.005" density="1000"
+              contype="0" conaffinity="0"/>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <motor name="shoulder_motor" joint="shoulder" gear="1"/>
+  </actuator>
+</mujoco>
