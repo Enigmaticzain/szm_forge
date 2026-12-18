@@ -218,12 +218,41 @@
       "evidence": "https://github.com/Enigmaticzain/szm_forge/blob/189b0bd011547d079345be88d0bc0e7366515558/handoff/1.024/report.md",
       "author": "Enigmaticzain · CAD exchange reviewer",
       "reviewer": "Codex · independent Set 1 review"
+    },
+    "2.001": {
+      "sha": "999b7a9db195b078de492828cf5419fbb72f895f",
+      "evidence": "https://github.com/Enigmaticzain/szm_forge/blob/8aaa55bb73a2af175d66d8fab29121433a69fb16/docs/engineering/reviews/SET_7.md",
+      "author": "Enigmaticzain (GitHub return)",
+      "reviewer": "Codex independent engineering review"
+    },
+    "2.002": {
+      "sha": "999b7a9db195b078de492828cf5419fbb72f895f",
+      "evidence": "https://github.com/Enigmaticzain/szm_forge/blob/8aaa55bb73a2af175d66d8fab29121433a69fb16/docs/engineering/reviews/SET_7.md",
+      "author": "Enigmaticzain (GitHub return)",
+      "reviewer": "Codex independent engineering review"
+    },
+    "3.001": {
+      "sha": "cdae3ab3acc5b3222dca15a586f67d209bf77c14",
+      "evidence": "https://github.com/Enigmaticzain/szm_forge/blob/8aaa55bb73a2af175d66d8fab29121433a69fb16/docs/engineering/reviews/SET_7.md",
+      "author": "Enigmaticzain (GitHub return)",
+      "reviewer": "Codex independent engineering review"
+    },
+    "3.003": {
+      "sha": "67ee5ea330d31e039a39e8d4cd0b0843d4e227ee",
+      "evidence": "https://github.com/Enigmaticzain/szm_forge/blob/8aaa55bb73a2af175d66d8fab29121433a69fb16/docs/engineering/reviews/SET_7.md",
+      "author": "Enigmaticzain (GitHub return)",
+      "reviewer": "Codex independent engineering review"
     }
   },
   "closed": {
     "1": {
       "sha": "86967f4b900bfefca1635a841a4810d6dd13e23f",
       "evidence": "https://github.com/Enigmaticzain/szm_forge/blob/eec1a29e90c65096877b52552a1add6335535d48/docs/engineering/reviews/SET_1.md"
+    },
+    "2": {
+      "sha": "999b7a9db195b078de492828cf5419fbb72f895f",
+      "evidence": "https://github.com/Enigmaticzain/szm_forge/blob/8aaa55bb73a2af175d66d8fab29121433a69fb16/docs/engineering/reviews/SET_7.md",
+      "final_job": "2.002"
     }
   }
 }
