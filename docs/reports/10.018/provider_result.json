@@ -1,0 +1,244 @@
+{
+  "attribution": {
+    "license": "CC-BY-3.0",
+    "note": "nested mesh attribution unconfirmed; redistribution unknown",
+    "notice": "Gazebo model database gear_part, Copyright 2012 Nathan Koenig"
+  },
+  "dependencies": [
+    {
+      "kind": null,
+      "path": "arm_part/materials/scripts",
+      "rights": {
+        "redistribute": "unknown",
+        "view": "unknown"
+      },
+      "sha256": null,
+      "status": "unavailable",
+      "uri": "model://arm_part/materials/scripts"
+    },
+    {
+      "kind": null,
+      "path": "arm_part/materials/textures",
+      "rights": {
+        "redistribute": "unknown",
+        "view": "unknown"
+      },
+      "sha256": null,
+      "status": "unavailable",
+      "uri": "model://arm_part/materials/textures"
+    }
+  ],
+  "diagnostics": [
+    {
+      "code": "unresolved_dependency",
+      "detail": {
+        "uri": "model://arm_part/materials/scripts"
+      },
+      "message": "dependency 'model://arm_part/materials/scripts' is unavailable (kept visible; no payload fetched)",
+      "path": "gear_part/model.sdf",
+      "severity": "warning"
+    },
+    {
+      "code": "unresolved_dependency",
+      "detail": {
+        "uri": "model://arm_part/materials/textures"
+      },
+      "message": "dependency 'model://arm_part/materials/textures' is unavailable (kept visible; no payload fetched)",
+      "path": "gear_part/model.sdf",
+      "severity": "warning"
+    }
+  ],
+  "eligible": {
+    "collision": true,
+    "dynamics": true,
+    "manufacture": false,
+    "preview": true,
+    "redistribution": false
+  },
+  "joints": [],
+  "occurrences": [
+    {
+      "approximations": [],
+      "collider": {
+        "frame": null,
+        "origin": null,
+        "source": "missing",
+        "status": "unknown",
+        "value": null
+      },
+      "com_m": {
+        "frame": "inertial",
+        "origin": null,
+        "source": "missing",
+        "status": "unknown",
+        "value": null
+      },
+      "display_mesh": {
+        "frame": null,
+        "origin": null,
+        "source": "missing",
+        "status": "unknown",
+        "value": null
+      },
+      "engineering_solid": {
+        "frame": "link",
+        "origin": null,
+        "source": "missing",
+        "status": "unknown",
+        "value": null
+      },
+      "inertia_kgm2": {
+        "frame": "inertial",
+        "origin": null,
+        "source": "missing",
+        "status": "unknown",
+        "value": null
+      },
+      "kind": "model",
+      "mass_kg": {
+        "frame": "inertial",
+        "origin": null,
+        "source": "missing",
+        "status": "unknown",
+        "value": null
+      },
+      "parent": null,
+      "path": "/gear_part",
+      "pose_status": "ok",
+      "prototype": "model:gear_part",
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "translation_m": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "approximations": [
+        {
+          "approximation": "mesh",
+          "origin": "declared",
+          "role": "display_mesh",
+          "status": "resolved"
+        },
+        {
+          "approximation": "primitive_cylinder",
+          "origin": "declared",
+          "role": "collider",
+          "status": "resolved"
+        }
+      ],
+      "collider": {
+        "approximation": "primitive_cylinder",
+        "length_m": 0.012,
+        "origin": "declared",
+        "radius_m": 0.0392125,
+        "source": "declared",
+        "status": "resolved"
+      },
+      "com_m": {
+        "frame": "link",
+        "origin": "/gear_part/link/inertial/pose",
+        "source": "declared",
+        "status": "valid",
+        "value": [
+          0.0,
+          0.0,
+          0.005875
+        ]
+      },
+      "display_mesh": {
+        "approximation": "mesh",
+        "origin": "declared",
+        "path": "gear_part/meshes/gear.dae",
+        "resolved": "gear_part/meshes/gear.dae",
+        "scale": [
+          0.25,
+          0.25,
+          0.25
+        ],
+        "sha256": "6b0078df2072ea6f83c7ca391c1a85dc4375bcf00dca7932b9e2da4b52eacc3e",
+        "source": "declared",
+        "status": "resolved",
+        "uri": "model://gear_part/meshes/gear.dae"
+      },
+      "engineering_solid": {
+        "frame": "link",
+        "origin": null,
+        "source": "missing",
+        "status": "unknown",
+        "value": null
+      },
+      "inertia_kgm2": {
+        "frame": "inertial",
+        "origin": "/gear_part/link/inertial/inertia",
+        "source": "declared",
+        "status": "valid",
+        "value": {
+          "ixx": 0.00019820251,
+          "ixy": 0.0,
+          "ixz": 0.0,
+          "iyy": 0.00019820251,
+          "iyz": 0.0,
+          "izz": 0.00038440503
+        }
+      },
+      "kind": "link",
+      "mass_kg": {
+        "frame": "inertial",
+        "origin": "/gear_part/link/inertial/mass",
+        "source": "declared",
+        "status": "valid",
+        "value": 0.5
+      },
+      "parent": "/gear_part",
+      "path": "/gear_part/link",
+      "pose_status": "ok",
+      "prototype": "link:gear_part:link",
+      "rotation_xyzw": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "scale": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "translation_m": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "package_id": "gear_part",
+  "path": "gear_part/model.sdf",
+  "properties": {
+    "model_name": "gear_part",
+    "sdf_version": "1.6"
+  },
+  "provider": "gazebo_models",
+  "revision": "8163eb4b5e7e21985c6591d1c0bfb56468c0093f",
+  "rights": {
+    "redistribute": "unknown",
+    "view": "allowed"
+  },
+  "sha256": "bfa166af8cffca79979bef986d7cb66a093f9dcb9acac5f9efff70a7676d449f",
+  "source": {
+    "hand": "right",
+    "metres_per_unit": 1.0,
+    "up": "Z"
+  }
+}
