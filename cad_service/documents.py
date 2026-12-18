@@ -57,17 +57,31 @@ class DocumentStore:
         return self.root / f"{self._validate_id(document_id)}.json"
 
     def _write(self, document: dict[str, Any]) -> None:
+        # Serialize the full candidate in memory first. Validation/encoding
+        # errors therefore cannot truncate or otherwise touch the last good
+        # recovery record.
+        serialized = json.dumps(document, sort_keys=True, separators=(",", ":"), allow_nan=False)
         self.root.mkdir(parents=True, exist_ok=True)
         target = self._path(document["id"])
         fd, temporary = tempfile.mkstemp(prefix=".cad-doc-", suffix=".tmp", dir=self.root)
+        replaced = False
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as stream:
-                json.dump(document, stream, sort_keys=True, separators=(",", ":"), allow_nan=False)
+                stream.write(serialized)
                 stream.flush()
                 os.fsync(stream.fileno())
             os.replace(temporary, target)
+            replaced = True
+            # Persist the directory entry too: fsync(file) alone does not make
+            # the rename durable across a sudden power loss on POSIX filesystems.
+            if hasattr(os, "O_DIRECTORY"):
+                directory_fd = os.open(self.root, os.O_RDONLY | os.O_DIRECTORY)
+                try:
+                    os.fsync(directory_fd)
+                finally:
+                    os.close(directory_fd)
         finally:
-            if os.path.exists(temporary):
+            if not replaced and os.path.exists(temporary):
                 os.unlink(temporary)
 
     def _read_path(self, path: Path) -> dict[str, Any]:

@@ -176,6 +176,26 @@ it('opens a portable project transactionally and drops solver output from anothe
   expect(reopened.result.current.bodyParts[0].id).toBe(replacement.id);
 });
 
+it('rejects an orphaned mate without changing live state or the recovery snapshot', () => {
+  const prior = {
+    project: null, members: [], bodyParts: [extrudedPart], bodyJoints: [], parts: [], customMaterials: [],
+  };
+  expect(persistProject(prior).ok).toBe(true);
+  const snapshot = localStorage.getItem('szm_forge_project_v1');
+  const { result } = renderHook(useProject, { wrapper: ProjectProvider });
+  const invalid = JSON.parse(encodeProjectFile({
+    ...prior, bodyParts: [{ ...extrudedPart, id: 'part-a' }, { ...extrudedPart, id: 'part-b' }],
+  }));
+  invalid.bodyJoints = [{
+    id: 'mate-stable-id', partAId: 'part-a', partBId: 'deleted-part', type: 'bolt',
+    position: { x: 0, y: 0, z: 0 }, size: 0.01,
+  }];
+
+  expect(() => result.current.openProjectFile(JSON.stringify(invalid))).toThrow(/bodyJoints/);
+  expect(result.current.bodyParts[0].id).toBe(extrudedPart.id);
+  expect(localStorage.getItem('szm_forge_project_v1')).toBe(snapshot);
+});
+
 it('keeps the latest structural result when solves finish out of order and discards results after reset', async () => {
   const { result } = renderHook(useProject, { wrapper: ProjectProvider });
   const solves: Array<(value: structuralApi.StructuralSolveResult) => void> = [];
