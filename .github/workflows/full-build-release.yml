@@ -296,7 +296,8 @@ jobs:
             echo "::group::$(basename "$log") (tail)"
             tail -n 200 "$log"
             echo "::endgroup::"
-            message=$(tail -c 30000 "$log" | tr '\n' '|')
+            # GitHub truncates annotations at 4096 bytes. Preserve the failure at the tail.
+            message=$(tail -c 3400 "$log" | tr '\n' '|')
             echo "::error title=$(basename "$log") tail::$message"
           done
 

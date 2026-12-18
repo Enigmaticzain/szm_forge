@@ -1329,6 +1329,7 @@ def approx(actual, expected, rel_tol):
 
 # --- Plate: 200 x 100 mm rectangle, 5 mm extrusion, metres -----------------
 plate_sketch = {
+    "units": "m",
     "entities": [
         {"id": 1, "type": "line", "p1": [0.0, 0.0], "p2": [0.2, 0.0]},
         {"id": 2, "type": "line", "p1": [0.2, 0.0], "p2": [0.2, 0.1]},
@@ -1355,7 +1356,7 @@ plate = {
 }
 expected_plate_volume = 0.2 * 0.1 * 0.005
 code, extrude, extrude_ms = post(
-    "/api/sketch/extrude", {"sketch": plate_sketch, "distance": 0.005}
+    "/api/sketch/extrude", {"sketch": plate_sketch, "distance": 0.005, "distance_unit": "m"}
 )
 if code != 200 or not extrude.get("ok"):
     raise SystemExit(f"plate extrude HTTP {code}: {extrude!r}")
@@ -1385,6 +1386,7 @@ for index in range(mounts):
     cx = 0.03 + (index % 4) * 0.04
     cy = 0.03 + (index // 4) * 0.04
     sketch = {
+        "units": "m",
         "entities": [
             {"id": 1, "type": "circle", "p1": [cx, cy], "p2": [cx + radius_m, cy]}
         ]
@@ -1393,7 +1395,7 @@ for index in range(mounts):
     if code != 200:
         raise SystemExit(f"pattern[{index}] solve HTTP {code}: {solve!r}")
     code, extrude, extrude_ms = post(
-        "/api/sketch/extrude", {"sketch": sketch, "distance": height_m}
+        "/api/sketch/extrude", {"sketch": sketch, "distance": height_m, "distance_unit": "m"}
     )
     if code != 200 or not extrude.get("ok"):
         raise SystemExit(f"pattern[{index}] extrude HTTP {code}: {extrude!r}")
