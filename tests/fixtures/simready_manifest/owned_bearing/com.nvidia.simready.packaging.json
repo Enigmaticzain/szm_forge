@@ -1,0 +1,19 @@
+{
+  "format_version": "1.0",
+  "package_id": "simready.hf.owned.simready-fixtures.bearing_a01.r1",
+  "license": "LicenseRef-SZM-Forge-Owned-Fixture",
+  "metadata": [
+    {
+      "name": "com.nvidia.simready.root_usds.json",
+      "hash": {
+        "sha256": "1cb2a14dbba13d300192af7ed43cdc4c6dfd606282a6d60627e4114e23e58df4"
+      }
+    },
+    {
+      "name": "com.nvidia.simready.packaging.bom.json",
+      "hash": {
+        "sha256": "4ad730324756e4ff01689bd6a36565aba30f0eaab07d4d6a81fd0ac86637b396"
+      }
+    }
+  ]
+}

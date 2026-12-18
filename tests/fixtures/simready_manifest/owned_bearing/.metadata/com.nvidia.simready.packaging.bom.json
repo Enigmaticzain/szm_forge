@@ -1,0 +1,19 @@
+{
+  "format_version": "1.0",
+  "items": [
+    {
+      "relative_path": "simready_usd/owned_bearing.usda",
+      "size": 211,
+      "hash": {
+        "sha256": "2a9dcfa534d72bbbe39baade2b4559d20235a5dcd52f5b33426180a7d97fc4da"
+      }
+    },
+    {
+      "relative_path": "simready_usd/payloads/bearing.usda",
+      "size": 239,
+      "hash": {
+        "sha256": "a531c4cf4e86f20ef90d21585afbabb4dbaa59b7b67de99628469ba118bc198b"
+      }
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+diff --git a/ai_service/assets/__init__.py b/ai_service/assets/__init__.py
+new file mode 100644
+--- /dev/null
++++ b/ai_service/assets/__init__.py
+@@ -0,0 +1,5 @@
++"""Public asset-adapter hooks; registration is owned by the 11.002 integrator."""
++
++from .simready import Submission, authorize, replay_local_package, resolve_nvidia_bearing
++
++__all__ = ["Submission", "authorize", "replay_local_package", "resolve_nvidia_bearing"]

@@ -1,0 +1,78 @@
+{
+  "asset_load_attempted": false,
+  "asset_name": "consumable_bearing_ball_a01",
+  "huggingface_hub_version": "2.8.0",
+  "manifest": {
+    "asset_name": "consumable_bearing_ball_a01",
+    "attribution": {
+      "author": null,
+      "license": null,
+      "notice": null,
+      "source_url": "https://huggingface.co/datasets/nvidia/simready-assets/resolve/653d91e182011f357cf1644013cc94ddf194d349/consumable_bearing_ball_a01/com.nvidia.simready.packaging.json"
+    },
+    "declared_hashes": {
+      "content_hash": null,
+      "package_hash": null,
+      "status": "not_computed"
+    },
+    "dependencies": [],
+    "diagnostics": [
+      {
+        "code": "provider_unavailable",
+        "message": "The pinned manifest was unavailable; payload transfer remains locked.",
+        "severity": "warning"
+      }
+    ],
+    "eligible": {
+      "collision": false,
+      "dynamics": false,
+      "manufacture": false,
+      "preview": false,
+      "redistribute": false
+    },
+    "format_version": null,
+    "manifest_path": "consumable_bearing_ball_a01/com.nvidia.simready.packaging.json",
+    "manifest_sha256": null,
+    "manifest_status": "unavailable",
+    "manifest_url": "https://huggingface.co/datasets/nvidia/simready-assets/resolve/653d91e182011f357cf1644013cc94ddf194d349/consumable_bearing_ball_a01/com.nvidia.simready.packaging.json",
+    "metadata": [],
+    "occurrences": [],
+    "package_id": null,
+    "path": null,
+    "project_id": "nvidia/simready-assets/consumable_bearing_ball_a01@653d91e182011f357cf1644013cc94ddf194d349",
+    "properties": {},
+    "provider": "nvidia",
+    "resolution_scope": "manifest-and-file-integrity",
+    "revision": "653d91e182011f357cf1644013cc94ddf194d349",
+    "rights": {
+      "redistribute": "unknown",
+      "view": "unknown"
+    },
+    "schema": "szm-forge.asset-exchange.v1",
+    "sha256": null,
+    "source": {
+      "hand": null,
+      "metres_per_unit": null,
+      "up": null
+    },
+    "status": "locked"
+  },
+  "manifest_path": "consumable_bearing_ball_a01/com.nvidia.simready.packaging.json",
+  "manifest_url": "https://huggingface.co/datasets/nvidia/simready-assets/resolve/653d91e182011f357cf1644013cc94ddf194d349/consumable_bearing_ball_a01/com.nvidia.simready.packaging.json",
+  "provider": "huggingface",
+  "repo_id": "nvidia/simready-assets",
+  "repository": {
+    "error_type": "ConnectError",
+    "http_status": null,
+    "message": "Request failed; raw provider messages are not retained because they can contain credentials.",
+    "status": "unavailable"
+  },
+  "revision": "653d91e182011f357cf1644013cc94ddf194d349",
+  "single_asset_load": {
+    "reason": "Requires separate explicit payload permission and nested rights; no asset payload was requested.",
+    "status": "not_run"
+  },
+  "snapshot_downloaded": false,
+  "terms_accepted": false,
+  "token_used": false
+}
