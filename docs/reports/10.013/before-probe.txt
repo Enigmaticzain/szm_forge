@@ -1,0 +1,61 @@
+/home/user/szm_forge/.venv/lib/python3.11/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+kernel: manifold step_capable: False
+contact_classification module present: False
+--- spacing 10.5 mm -> HTTP 200
+{
+ "clash_count": 0,
+ "clashes": [],
+ "errors": [],
+ "items": 2,
+ "near_contacts": [
+  {
+   "i": 0,
+   "j": 1,
+   "label_i": "cube-a",
+   "label_j": "cube-b",
+   "min_gap_mm": 0.5
+  }
+ ],
+ "note": "overlap > 1 mm\u00b3 = real interference; near contacts within 25 mm are assembly clearances",
+ "pairs_tested": 1,
+ "status": "success"
+}
+--- spacing 10.0 mm -> HTTP 200
+{
+ "clash_count": 0,
+ "clashes": [],
+ "errors": [],
+ "items": 2,
+ "near_contacts": [
+  {
+   "i": 0,
+   "j": 1,
+   "label_i": "cube-a",
+   "label_j": "cube-b",
+   "min_gap_mm": 0.0
+  }
+ ],
+ "note": "overlap > 1 mm\u00b3 = real interference; near contacts within 25 mm are assembly clearances",
+ "pairs_tested": 1,
+ "status": "success"
+}
+--- spacing 9.5 mm -> HTTP 200
+{
+ "clash_count": 1,
+ "clashes": [
+  {
+   "i": 0,
+   "j": 1,
+   "label_i": "cube-a",
+   "label_j": "cube-b",
+   "overlap_volume_mm3": 50.0
+  }
+ ],
+ "errors": [],
+ "items": 2,
+ "near_contacts": [],
+ "note": "overlap > 1 mm\u00b3 = real interference; near contacts within 25 mm are assembly clearances",
+ "pairs_tested": 1,
+ "status": "success"
+}

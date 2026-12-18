@@ -1,0 +1,172 @@
+diff --git a/cad_service/main.py b/cad_service/main.py
+index 31646b512..d877290c5 100644
+--- a/cad_service/main.py
++++ b/cad_service/main.py
+@@ -36,6 +36,7 @@ import numpy as np
+ import trimesh
+ from shapely.geometry import Polygon
+ 
++from cad_service import contact_classification
+ from cad_service.documents import (
+     DocumentError,
+     DocumentNotFound,
+@@ -217,6 +218,7 @@ class ItemPattern(BaseModel):
+ class AssemblyItem(BaseModel):
+     """One placed component inside an assembly."""
+ 
++    id: Optional[str] = Field(default=None, min_length=1, max_length=120)
+     label: str = ""
+     spec: "Spec"  # ForwardRef — the union below resolves it after all classes exist
+     x: float = 0.0
+@@ -228,11 +230,20 @@ class AssemblyItem(BaseModel):
+     pattern: Optional[ItemPattern] = None
+ 
+ 
++class MateRule(BaseModel):
++    """Explicitly mark a pair whose touching state is an intended mate."""
++
++    occurrence_a: str = Field(..., min_length=1, max_length=120)
++    occurrence_b: str = Field(..., min_length=1, max_length=120)
++    allow_touching: Literal[True] = True
++
++
+ class AssemblySpec(BaseModel):
+     """Compound of placed parts — the kernel's assembly primitive."""
+ 
+     kind: Literal["assembly"] = "assembly"
+     items: List[AssemblyItem] = Field(..., min_length=1, max_length=64)
++    mate_rules: List[MateRule] = Field(default_factory=list, max_length=256)
+ 
+ 
+ # Single final Spec union — must come AFTER every class that forward-references
+@@ -291,6 +302,8 @@ def _expand_items(spec: "AssemblySpec") -> List["AssemblyItem"]:
+                 copy.y = it.y + k * pat.dy
+                 copy.z = it.z + k * pat.dz
+             copy.label = f"{base_label} #{k + 1}"
++            if it.id:
++                copy.id = f"{it.id}#{k + 1}"
+             out.append(copy)
+             if len(out) > _MAX_EXPANDED_ITEMS:
+                 raise HTTPException(
+@@ -789,66 +802,71 @@ def assembly_report(req: AssemblyReportRequest):
+ 
+ 
+ class AssemblyClashRequest(BaseModel):
+-    """Full pairwise interference check for an assembly."""
+-
+-    spec: AssemblySpec
++    """Placement-aware pairwise contact check for an assembly."""
++
++    spec: Optional[AssemblySpec] = None
++    document_id: Optional[str] = Field(default=None, min_length=1, max_length=120)
++    expected_revision: Optional[int] = Field(default=None, ge=1)
++    revision: Optional[Union[str, int]] = None
++    tolerance_mm: float = Field(0.01, gt=0, le=1.0, allow_inf_nan=False,
++                                description="linear classification tolerance in mm")
+     search_length: float = Field(25.0, gt=0, le=500,
+                                  description="max gap (mm) reported as a near-contact")
+ 
+ 
+ @app.post("/cad/assembly-clash")
+ def assembly_clash_route(req: AssemblyClashRequest):
+-    """N-body clash matrix: overlap volume for interfering pairs, min gap for
+-    near contacts. Bounding-box prefilter keeps it cheap for big assemblies."""
++    """Classify placed occurrence pairs; tolerance is linear, lengths are mm.
++
++    Delegates the classification itself to cad_service.contact_classification
++    (the #85 port) so the HTTP surface and the qualified core stay separate.
++    """
++    revision = req.revision
++    assembly = req.spec
++    if req.document_id:
++        if req.spec is not None:
++            raise HTTPException(422, "provide either spec or document_id, not both")
++        if req.expected_revision is None:
++            raise HTTPException(422, "expected_revision is required for a saved assembly")
++        try:
++            document = DOCUMENT_STORE.get(req.document_id)
++        except DocumentNotFound as exc:
++            raise HTTPException(404, detail=str(exc)) from exc
++        except DocumentError as exc:
++            raise HTTPException(500, detail=str(exc)) from exc
++        if document["revision"] != req.expected_revision:
++            raise HTTPException(
++                409,
++                detail=(f"stale assembly revision {req.expected_revision}; "
++                        f"current revision is {document['revision']}"),
++            )
++        try:
++            assembly = TypeAdapter(AssemblySpec).validate_python(document["spec"])
++        except ValidationError as exc:
++            raise HTTPException(422, detail="saved document is not a valid assembly") from exc
++        revision = document["revision"]
++    elif assembly is None:
++        raise HTTPException(422, "spec or document_id is required")
+     try:
+-        items = _expand_items(req.spec)
+-        placed = []
+-        for idx, it in enumerate(items):
+-            mesh = _build_mesh(it.spec).apply_transform(_item_placement(it))
+-            placed.append((it.label or f"item-{idx}", mesh))
++        return contact_classification.classify_assembly(
++            assembly,
++            tolerance_mm=req.tolerance_mm,
++            search_length_mm=req.search_length,
++            revision=revision,
++            document_id=req.document_id,
++            mate_rules=[
++                (rule.occurrence_a, rule.occurrence_b)
++                for rule in assembly.mate_rules
++            ],
++        )
++    except contact_classification.ClassificationInputError as exc:
++        raise HTTPException(422, str(exc)) from exc
+     except HTTPException:
+         raise
+     except Exception as exc:  # noqa: BLE001
+-        raise HTTPException(422, f"build failed: {type(exc).__name__}: {exc}") from exc
+-
+-    n = len(placed)
+-    clashes: List[dict] = []
+-    near_contacts: List[dict] = []
+-    errors: List[dict] = []
+-    pairs_tested = 0
+-    for i in range(n):
+-        lo_i, hi_i = placed[i][1].bounds
+-        for j in range(i + 1, n):
+-            lo_j, hi_j = placed[j][1].bounds
+-            if (np.any(hi_i + req.search_length < lo_j)
+-                    or np.any(hi_j + req.search_length < lo_i)):
+-                continue  # bboxes farther apart than the search radius
+-            pairs_tested += 1
+-            row = {"i": i, "j": j, "label_i": placed[i][0], "label_j": placed[j][0]}
+-            try:
+-                a = _to_manifold(placed[i][1])
+-                b = _to_manifold(placed[j][1])
+-                overlap = a ^ b
+-                vol = 0.0 if overlap.is_empty() else float(overlap.volume())
+-                if vol > 1e-6:
+-                    clashes.append({**row, "overlap_volume_mm3": round(vol, 3)})
+-                else:
+-                    gap = float(a.min_gap(b, req.search_length))
+-                    if gap < req.search_length:
+-                        near_contacts.append({**row, "min_gap_mm": round(gap, 4)})
+-            except Exception as exc:  # noqa: BLE001
+-                errors.append({**row, "error": f"{type(exc).__name__}: {exc}"})
+-    return {
+-        "status": "success",
+-        "items": n,
+-        "pairs_tested": pairs_tested,
+-        "clash_count": len(clashes),
+-        "clashes": clashes,
+-        "near_contacts": near_contacts,
+-        "errors": errors,
+-        "note": ("overlap > 1 mm³ = real interference; near contacts within "
+-                 f"{req.search_length:g} mm are assembly clearances"),
+-    }
++        raise HTTPException(
++            422, f"classification error: {type(exc).__name__}: {exc}"
++        ) from exc
+ 
+ 
+ @app.get("/cad/documents")
