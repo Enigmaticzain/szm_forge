@@ -2,6 +2,7 @@
 
 ## Revision and scope
 
+- GitHub tracking: [PR #100](https://github.com/Enigmaticzain/szm_forge/pull/100) · [issue #101](https://github.com/Enigmaticzain/szm_forge/issues/101).
 - Issued base: `1f637b3bcbd6ff347fdfca6ea4f142bb3523fcd5` (`main`); working branch: `arena/aa069599-szm-forge`.
 - The changes in this report are an uncommitted worktree overlay on that base; there is not yet a commit SHA for the overlay.
 - Changed production paths: `new ui/src/offline/projectPersistence.ts` and `cad_service/documents.py` (the latter is an out-of-scope proposed shared-writer patch).
