@@ -868,6 +868,49 @@ export default function CadWorkbench() {
     }
   };
 
+  const downloadDrawingDxf = async () => {
+    setToolErr(null);
+    try {
+      const docRef =
+        selectedDocumentId && loadedDocumentId === selectedDocumentId && loadedSpec
+          ? { id: selectedDocumentId, revision: documentRevision }
+          : undefined;
+      // Saved documents carry their authored drawing metadata (part ID,
+      // revision, tolerances); one-off sheets take it from the part name.
+      const body: Record<string, unknown> = docRef
+        ? { document_id: docRef.id, expected_revision: docRef.revision }
+        : {
+            spec: specFor(),
+            drawing: {
+              part_id: partName.trim() || 'szm-part',
+              revision: 'A',
+              units: 'mm',
+              scale: 1,
+            },
+          };
+      const res = await fetch('/api/cad/drawing/export', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const j = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(j?.detail ? String(j.detail) : `drawing HTTP ${res.status}`);
+      if (Array.isArray(j.stale) && j.stale.length > 0) {
+        setToolErr(
+          `Stale dimension references: ${j.stale.join(', ')} — regenerated without re-pointing them (see STALE notes on the sheet)`
+        );
+      }
+      const blob = new Blob([j.dxf as string], { type: 'application/dxf' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${partName || 'szm-part'}-drawing.dxf`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    } catch (e) {
+      setToolErr(e instanceof Error ? e.message : String(e));
+    }
+  };
+
   const importDxf = async (file: File) => {
     setToolErr(null);
     try {
@@ -1667,6 +1710,13 @@ export default function CadWorkbench() {
               className="rounded bg-slate-800/70 px-2 py-1 text-[11px] text-slate-200 hover:bg-slate-700/70 disabled:opacity-40"
             >
               ⬇ section DXF
+            </button>
+            <button
+              onClick={downloadDrawingDxf}
+              title="Dimensioned top + side drawing (DXF) with width/height/thickness/hole dimensions from the saved document or current spec"
+              className="rounded bg-slate-800/70 px-2 py-1 text-[11px] text-slate-200 hover:bg-slate-700/70"
+            >
+              ⬇ drawing DXF
             </button>
             <button
               onClick={() => dxfInputRef.current?.click()}
