@@ -1,0 +1,19 @@
+{
+  "recordedAt": "2026-12-18T06:24:53.656Z",
+  "strict": true,
+  "serviceOff": false,
+  "revision": "1f637b3bcbd6ff347fdfca6ea4f142bb3523fcd5",
+  "tally": {
+    "passed": 0,
+    "failed": 0,
+    "blocked": 1
+  },
+  "outcomes": [
+    {
+      "step": "F0",
+      "status": "blocked",
+      "note": "service-off degradation runs explicitly — rerun with SZM_STARTER_SERVICE_OFF=1 (and VITE_ENABLE_BACKEND=true, cad service stopped); skipped here, counted in the report"
+    }
+  ],
+  "measurements": []
+}

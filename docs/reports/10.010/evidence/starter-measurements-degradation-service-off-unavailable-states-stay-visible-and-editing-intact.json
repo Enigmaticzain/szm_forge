@@ -1,0 +1,98 @@
+{
+  "recordedAt": "2026-12-18T06:16:36.201Z",
+  "strict": true,
+  "serviceOff": true,
+  "revision": "1f637b3bcbd6ff347fdfca6ea4f142bb3523fcd5",
+  "tally": {
+    "passed": 4,
+    "failed": 0,
+    "blocked": 0
+  },
+  "outcomes": [
+    {
+      "step": "F0",
+      "status": "pass",
+      "note": "unreachable at http://127.0.0.1:8010 (fetch failed)"
+    },
+    {
+      "step": "F1",
+      "status": "pass",
+      "note": "UNREACHABLE · Backend answered HTTP 500 Internal Server Error"
+    },
+    {
+      "step": "F2",
+      "status": "pass",
+      "note": "edited 42 mm and saved with the service off"
+    },
+    {
+      "step": "F3",
+      "status": "pass",
+      "note": "local reply with the service off"
+    }
+  ],
+  "measurements": [
+    {
+      "step": "F0",
+      "name": "CAD service probe with service off",
+      "value": "unreachable at http://127.0.0.1:8010 (fetch failed)",
+      "unit": "",
+      "source": "http://127.0.0.1:8010/cad/health"
+    },
+    {
+      "step": "S1",
+      "name": "Served entry digest (sha256)",
+      "value": "837ec2b6ad79ab665c1a92f41f0e875fcafa5fbdb1a4bd6230d098ce2569374b",
+      "unit": "",
+      "source": "GET / response body"
+    },
+    {
+      "step": "S1",
+      "name": "Tested revision label",
+      "value": "1f637b3bcbd6ff347fdfca6ea4f142bb3523fcd5",
+      "unit": "",
+      "source": "SZM_STARTER_REVISION"
+    },
+    {
+      "step": "S1",
+      "name": "UI build identity",
+      "value": "not displayed on this build",
+      "unit": "",
+      "source": "data-testid=ui-build-identity"
+    },
+    {
+      "step": "F1",
+      "name": "Status bar engine chip",
+      "value": "BACKEND LIVE",
+      "unit": "",
+      "source": "status bar"
+    },
+    {
+      "step": "F1",
+      "name": "Backend bridge with service off",
+      "value": "UNREACHABLE",
+      "unit": "",
+      "source": "Command Center · Backend answered HTTP 500 Internal Server Error"
+    },
+    {
+      "step": "F2",
+      "name": "Edited width with service off",
+      "value": "42",
+      "unit": "mm",
+      "source": "inspector WIDTH (X)"
+    },
+    {
+      "step": "F2",
+      "name": "Saved width with service off",
+      "value": "42",
+      "unit": "mm",
+      "source": "downloaded project file"
+    },
+    {
+      "step": "F3",
+      "name": "Assistant reply with service off",
+      "value": "The local SZM reasoning model is ready to help with design reviews, simulation planning, and optimization ideas.\n\nTry as",
+      "unit": "",
+      "source": "SZM AI local fallback"
+    }
+  ]
+}

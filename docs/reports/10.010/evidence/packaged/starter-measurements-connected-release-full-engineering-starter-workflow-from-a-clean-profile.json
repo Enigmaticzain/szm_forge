@@ -1,0 +1,213 @@
+{
+  "recordedAt": "2026-12-18T05:52:16.621Z",
+  "strict": true,
+  "serviceOff": false,
+  "revision": "1f637b3bcbd6ff347fdfca6ea4f142bb3523fcd5",
+  "tally": {
+    "passed": 9,
+    "failed": 5,
+    "blocked": 0
+  },
+  "outcomes": [
+    {
+      "step": "S0",
+      "status": "pass",
+      "note": "fresh context, no cookies or stored origins"
+    },
+    {
+      "step": "S1",
+      "status": "pass",
+      "note": "served entry sha256 36f8190d107f5435…"
+    },
+    {
+      "step": "S2",
+      "status": "pass",
+      "note": "reachable at http://127.0.0.1:8010 (backend=manifold, exact_brep=false)"
+    },
+    {
+      "step": "S3",
+      "status": "fail",
+      "note": "first failed step: S3 — open the example from the File dialog · missing control on this build; input 3.002 is not integrated · owner: Desktop onboarding engineer · CAD service: reachable at http://127.0.0.1:8010 (backend=manifold, exact_brep=false) · tested revision: 1f637b3bcbd6ff347fdfca6ea4f142bb3523fcd5"
+    },
+    {
+      "step": "S4",
+      "status": "pass",
+      "note": "100 / 10 mm → 10.0000 :1"
+    },
+    {
+      "step": "S5",
+      "status": "fail",
+      "note": "first failed step: S5 — show measured mass in the selection inspector · missing control on this build; input 3.003 is not integrated · owner: CAD inspector engineer · CAD service: reachable at http://127.0.0.1:8010 (backend=manifold, exact_brep=false) · tested revision: 1f637b3bcbd6ff347fdfca6ea4f142bb3523fcd5"
+    },
+    {
+      "step": "S5b",
+      "status": "pass",
+      "note": "primitive 10 mm @ 7870 kg/m³ → 7.87 g (real kernel)"
+    },
+    {
+      "step": "S6",
+      "status": "fail",
+      "note": "first failed step: S6 — ask the assistant what the selected part weighs · missing control on this build; input 4.002 is not integrated · owner: Assistant interface engineer · CAD service: reachable at http://127.0.0.1:8010 (backend=manifold, exact_brep=false) · tested revision: 1f637b3bcbd6ff347fdfca6ea4f142bb3523fcd5"
+    },
+    {
+      "step": "S6b",
+      "status": "pass",
+      "note": "local reply arrived; mass citation gated with S6"
+    },
+    {
+      "step": "S7",
+      "status": "pass",
+      "note": "edit 100→200 mm persisted in the inspector (mass change gated with S5)"
+    },
+    {
+      "step": "S8",
+      "status": "pass",
+      "note": "saved 200/10 mm + material m1; reopened 200/10 mm"
+    },
+    {
+      "step": "S9",
+      "status": "fail",
+      "note": "first failed step: S9 — compare two gear ratios with a pinned baseline · missing control on this build; input 5.003 is not integrated · owner: Mechanical visualization engineer · CAD service: reachable at http://127.0.0.1:8010 (backend=manifold, exact_brep=false) · tested revision: 1f637b3bcbd6ff347fdfca6ea4f142bb3523fcd5"
+    },
+    {
+      "step": "S9b",
+      "status": "pass",
+      "note": "gear study 240 → 360 RPM (6:1 → 4:1)"
+    },
+    {
+      "step": "S10",
+      "status": "fail",
+      "note": "first failed step: S10 — inspect the M8 axial thread section · missing control on this build; input 6.003 is not integrated · owner: Fastener geometry engineer · CAD service: reachable at http://127.0.0.1:8010 (backend=manifold, exact_brep=false) · tested revision: 1f637b3bcbd6ff347fdfca6ea4f142bb3523fcd5"
+    }
+  ],
+  "measurements": [
+    {
+      "step": "S1",
+      "name": "Served entry digest (sha256)",
+      "value": "36f8190d107f5435bad6a5c5b025b65873083c20e6a3c3fbeb4c07f1aa1f4453",
+      "unit": "",
+      "source": "GET / response body"
+    },
+    {
+      "step": "S1",
+      "name": "Tested revision label",
+      "value": "1f637b3bcbd6ff347fdfca6ea4f142bb3523fcd5",
+      "unit": "",
+      "source": "SZM_STARTER_REVISION"
+    },
+    {
+      "step": "S1",
+      "name": "UI build identity",
+      "value": "not displayed on this build",
+      "unit": "",
+      "source": "data-testid=ui-build-identity"
+    },
+    {
+      "step": "S2",
+      "name": "CAD service probe",
+      "value": "reachable at http://127.0.0.1:8010 (backend=manifold, exact_brep=false)",
+      "unit": "",
+      "source": "http://127.0.0.1:8010/cad/health"
+    },
+    {
+      "step": "S2",
+      "name": "Status bar engine chip",
+      "value": "BACKEND LIVE",
+      "unit": "",
+      "source": "status bar · BackendContext.connected"
+    },
+    {
+      "step": "S2",
+      "name": "Backend bridge metric",
+      "value": "OFFLINE MODE",
+      "unit": "",
+      "source": "Command Center · in-browser engine"
+    },
+    {
+      "step": "S4",
+      "name": "Box 1 width before editing",
+      "value": "100",
+      "unit": "mm",
+      "expected": "100 mm",
+      "source": "inspector WIDTH (X)"
+    },
+    {
+      "step": "S4",
+      "name": "Box 2 width before editing",
+      "value": "10",
+      "unit": "mm",
+      "expected": "10 mm",
+      "source": "inspector WIDTH (X)"
+    },
+    {
+      "step": "S4",
+      "name": "Width ratio before editing",
+      "value": "10.0000",
+      "unit": ":1",
+      "expected": "10 :1",
+      "source": "inspector WIDTH (X)"
+    },
+    {
+      "step": "S5b",
+      "name": "Selected material on 10 mm primitive",
+      "value": "AISI 1020 Steel · 7870 kg/m³",
+      "unit": "",
+      "source": "FULL BODY & MATERIALS catalogue card"
+    },
+    {
+      "step": "S5b",
+      "name": "10 mm steel primitive mass via real kernel",
+      "value": "7.87",
+      "unit": "g",
+      "expected": "7.869999999999999",
+      "source": "POST http://127.0.0.1:8010/cad/mass-properties · UI width 10 mm × UI density 7870 kg/m³ · method=mesh_integration"
+    },
+    {
+      "step": "S6b",
+      "name": "Assistant local reply (mass value not yet verifiable)",
+      "value": "The local SZM reasoning model is ready to help with design reviews, simulation planning, and optimization ideas.\n\nTry asking for a stress review, a material tra",
+      "unit": "",
+      "source": "SZM AI local fallback · picker absent (4.002)"
+    },
+    {
+      "step": "S7",
+      "name": "Block width after edit",
+      "value": "200",
+      "unit": "mm",
+      "expected": "200 mm",
+      "source": "inspector WIDTH (X)"
+    },
+    {
+      "step": "S8",
+      "name": "Saved widths (large / primitive)",
+      "value": "200 / 10",
+      "unit": "mm",
+      "expected": "200 / 10",
+      "source": "downloaded project file · bodyParts"
+    },
+    {
+      "step": "S8",
+      "name": "Reopened widths (large / primitive)",
+      "value": "200 / 10",
+      "unit": "mm",
+      "expected": "200 / 10",
+      "source": "inspector WIDTH (X) after reopen"
+    },
+    {
+      "step": "S9b",
+      "name": "Output speed at G4=48T",
+      "value": "240",
+      "unit": "RPM",
+      "expected": "240",
+      "source": "Gearbox study · Output speed"
+    },
+    {
+      "step": "S9b",
+      "name": "Output speed at G4=32T",
+      "value": "360",
+      "unit": "RPM",
+      "expected": "360",
+      "source": "Gearbox study · Output speed"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "recordedAt": "2026-12-18T06:14:36.709Z",
+  "strict": false,
+  "serviceOff": false,
+  "revision": "1f637b3bcbd6ff347fdfca6ea4f142bb3523fcd5",
+  "tally": {
+    "passed": 0,
+    "failed": 0,
+    "blocked": 1
+  },
+  "outcomes": [
+    {
+      "step": "N1",
+      "status": "blocked",
+      "note": "first failed step: N1 — save the project from the File dialog · missing control on this build; input negative-control (action hidden on purpose) is not integrated · owner: independent desktop tester · CAD service: reachable at http://127.0.0.1:8010 (backend=manifold, exact_brep=false) · tested revision: 1f637b3bcbd6ff347fdfca6ea4f142bb3523fcd5"
+    }
+  ],
+  "measurements": [
+    {
+      "step": "N1",
+      "name": "Red control produced by hiding one action",
+      "value": "first failed step: N1 — save the project from the File dialog · missing control on this build; input negative-control (action hidden on purpose) is not integrated · owner: independent desktop tester · CAD service: reachable at http://127.0.0.1:8010 (backend=manifold, exact_brep=false) · tested revision: 1f637b3bcbd6ff347fdfca6ea4f142bb3523fcd5",
+      "unit": "",
+      "expected": "message starts with \"first failed step: N1\"",
+      "source": "gateControl on a display:none button"
+    }
+  ]
+}

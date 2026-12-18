@@ -1,0 +1,51 @@
+{
+  "recordedAt": "2026-12-18T06:14:32.237Z",
+  "strict": false,
+  "serviceOff": false,
+  "revision": "1f637b3bcbd6ff347fdfca6ea4f142bb3523fcd5",
+  "tally": {
+    "passed": 1,
+    "failed": 0,
+    "blocked": 0
+  },
+  "outcomes": [
+    {
+      "step": "X1",
+      "status": "pass",
+      "note": "10 mm @ 7800 kg/m³ → 7.8 g (mesh_integration, manifold)"
+    }
+  ],
+  "measurements": [
+    {
+      "step": "X1",
+      "name": "CAD service probe",
+      "value": "reachable at http://127.0.0.1:8010 (backend=manifold, exact_brep=false)",
+      "unit": "",
+      "source": "http://127.0.0.1:8010/cad/health"
+    },
+    {
+      "step": "X1",
+      "name": "10 mm steel primitive (7800 kg/m³)",
+      "value": "7.8",
+      "unit": "g",
+      "expected": "7.8",
+      "source": "POST http://127.0.0.1:8010/cad/mass-properties · method=mesh_integration · kernel=manifold"
+    },
+    {
+      "step": "X1",
+      "name": "Service mass for 10 mm cube at 7800 kg/m³",
+      "value": "0.0078",
+      "unit": "kg",
+      "expected": "0.0078000000000000005",
+      "source": "POST http://127.0.0.1:8010/cad/mass-properties · method=mesh_integration · kernel=manifold"
+    },
+    {
+      "step": "X1",
+      "name": "Service mass for doubled 10×10×20 mm cube",
+      "value": "0.0156",
+      "unit": "kg",
+      "expected": "0.015600000000000001",
+      "source": "POST http://127.0.0.1:8010/cad/mass-properties · method=mesh_integration"
+    }
+  ]
+}
