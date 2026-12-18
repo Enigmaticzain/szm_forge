@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "d8de66f4-f375-4828-80ac-7364d2d3a011",
+  "name": "schema 1 persisted plate",
+  "revision": 4,
+  "spec": {
+    "kind": "box",
+    "length": 100,
+    "width": 60,
+    "height": 6
+  },
+  "material_id": "MAT-STEEL",
+  "density_kg_m3": 7850,
+  "derived_mesh": {
+    "state": "current",
+    "source_revision": 4,
+    "role": "surface_rendering_only",
+    "valid_for_fea": false
+  }
+}
