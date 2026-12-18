@@ -160,9 +160,10 @@ jobs:
 
       - name: Smoke launch the full desktop application
         if: github.event_name != 'workflow_dispatch' || inputs.run_tests
+        shell: bash
         env:
           SZM_SMOKE_TMP_DIR: ${{ runner.temp }}
-        run: bash ./scripts/smoke_desktop_linux.sh build-final/SZM_Forge
+        run: bash ./scripts/smoke_desktop_linux.sh build-final/SZM_Forge 2>&1 | tee "${{ runner.temp }}/desktop-smoke-binary.log"
       - name: Report skipped desktop smoke
         if: github.event_name == 'workflow_dispatch' && !inputs.run_tests
         run: echo "::notice::Desktop launch smoke was skipped by workflow_dispatch input run_tests=false"
@@ -206,10 +207,153 @@ jobs:
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
           SZM_SMOKE_TMP_DIR: ${{ runner.temp }}
-        run: bash ./scripts/smoke_desktop_linux.sh dist/SZM_Forge-x86_64.AppImage
+          SZM_SMOKE_BENCH_OUT: ${{ runner.temp }}/szm-forge-bench
+          SZM_SMOKE_BENCH_ENFORCE: "1"
+          SZM_SMOKE_ARTIFACT_REVISION: ${{ github.sha }}
+        shell: bash
+        run: bash ./scripts/smoke_desktop_linux.sh dist/SZM_Forge-x86_64.AppImage 2>&1 | tee "${{ runner.temp }}/desktop-smoke-appimage.log"
       - name: Report skipped packaged AppImage smoke
         if: github.event_name == 'workflow_dispatch' && inputs.build_appimage && !inputs.run_tests
         run: echo "::notice::Packaged AppImage launch smoke was skipped because workflow_dispatch input run_tests=false"
+
+      - name: Annotate smoke failure details
+        if: failure()
+        env:
+          SMOKE_LOG_DIR: ${{ runner.temp }}
+        run: |
+          shopt -s nullglob
+          logs=("$SMOKE_LOG_DIR"/desktop-smoke-*.log)
+          if [ "${#logs[@]}" -eq 0 ]; then
+            echo "::error title=Smoke failure::Smoke failed before producing a log"
+            exit 0
+          fi
+          for log in "${logs[@]}"; do
+            echo "::group::$(basename "$log") (tail)"
+            tail -n 200 "$log"
+            echo "::endgroup::"
+            message=$(tail -c 30000 "$log" | tr '\n' '|')
+            echo "::error title=$(basename "$log") tail::$message"
+          done
+
+      - name: Benchmark regression gate control (deliberate failure required)
+        if: always() && (github.event_name != 'workflow_dispatch' || (inputs.run_tests && inputs.build_appimage))
+        env:
+          BENCH_JSON: ${{ runner.temp }}/szm-forge-bench/bench.json
+        run: |
+          if [ ! -f "$BENCH_JSON" ]; then
+            echo "::error::bench.json was not produced by the AppImage benchmark smoke"
+            exit 1
+          fi
+          if SZM_SMOKE_BENCH_MAX_COLD_MS=1 bash ./scripts/smoke_desktop_linux.sh --bench-gate "$BENCH_JSON"; then
+            echo "::error::Gate control passed under a deliberately impossible cold-start budget; the regression gate is not enforcing"
+            exit 1
+          fi
+          echo "::notice::Gate control failed as required under a deliberately impossible budget"
+          bash ./scripts/smoke_desktop_linux.sh --bench-gate "$BENCH_JSON"
+
+      - name: Publish benchmark summary (Checks annotation)
+        if: always() && (github.event_name != 'workflow_dispatch' || (inputs.run_tests && inputs.build_appimage))
+        env:
+          BENCH_JSON: ${{ runner.temp }}/szm-forge-bench/bench.json
+        run: |
+          if [ ! -f "$BENCH_JSON" ]; then
+            echo "::notice title=SZM resource bench::bench.json not present"
+            exit 0
+          fi
+          python3 - "$BENCH_JSON" <<'PY'
+          import json
+          import sys
+
+          bench = json.load(open(sys.argv[1], encoding="utf-8"))
+          st = bench.get("startup") or {}
+          mem = bench.get("memory") or {}
+          fr = bench.get("frames") or {}
+          wl = bench.get("workloads") or {}
+          net = bench.get("network") or {}
+          mach = bench.get("machine") or {}
+          art = bench.get("artifact") or {}
+          limits = bench.get("thresholds") or {}
+          plate = wl.get("plate") or {}
+          pattern = wl.get("pattern") or {}
+          cancel = wl.get("cancel") or {}
+          fea = wl.get("fea_unavailable") or {}
+          fixture = bench.get("fixture") or {}
+          ui = bench.get("ui_probe") or {}
+
+
+          def fmt(value):
+              if value is None:
+                  return "none"
+              if isinstance(value, float):
+                  return f"{value:g}"
+              return str(value)
+
+
+          def frame_block(name):
+              data = fr.get(name) or {}
+              return (
+                  f"{name}_p50={fmt(data.get('p50_ms'))}"
+                  f"/p95={fmt(data.get('p95_ms'))}"
+                  f"/max={fmt(data.get('max_ms'))}"
+              )
+
+
+          parts = [
+              f"cold_ms={fmt(st.get('cold_ready_ms'))}",
+              f"warm_ms={fmt(st.get('warm_ready_ms'))}",
+              f"shutdown_cold_ms={fmt(st.get('shutdown_cold_ms'))}",
+              f"shutdown_warm_ms={fmt(st.get('shutdown_warm_ms'))}",
+              f"warm_readback_ms={fmt(st.get('warm_project_readback_ms'))}",
+              f"ui_cold_ms={fmt(st.get('ui_cold_ready_ms'))}",
+              f"ui_reopen_ms={fmt(st.get('ui_reopen_ready_ms'))}",
+              f"app_peak_mb={fmt(mem.get('peak_app_rss_mb'))}",
+              f"app_hwm_mb={fmt(mem.get('peak_app_vmrss_high_water_mb'))}",
+              f"app_idle_mb={fmt(mem.get('idle_app_rss_mb'))}",
+              f"app_steady_mb={fmt(mem.get('steady_app_rss_mb'))}",
+              f"tree_peak_mb={fmt(mem.get('peak_process_tree_rss_mb'))}",
+              f"browser_peak_mb={fmt(mem.get('peak_browser_rss_mb'))}",
+              f"app_cpu_s={fmt(mem.get('app_cpu_seconds'))}",
+              frame_block("idle"),
+              frame_block("scene"),
+              f"plate_total_ms={fmt(plate.get('total_ms'))}",
+              f"plate_volume_m3={fmt(plate.get('volume_m3'))}",
+              f"pattern_n={fmt(pattern.get('count'))}",
+              f"pattern_total_ms={fmt(pattern.get('total_ms'))}",
+              f"pattern_extrude_med_ms={fmt(pattern.get('extrude_ms_median'))}",
+              f"cancel_latency_ms={fmt(cancel.get('latency_ms'))}",
+              f"cancel_accept_ms={fmt(cancel.get('accept_ms'))}",
+              f"fea_http={fmt(fea.get('http_status'))}",
+              f"fixture_new_b={fmt(((fixture.get('project') or {}).get('project_new') or {}).get('bytes'))}",
+              f"fixture_load_b={fmt(((fixture.get('project') or {}).get('project_load') or {}).get('bytes'))}",
+              f"fixture_ui_b={fmt((fixture.get('ui_snapshot') or {}).get('bytes'))}",
+              f"fixture_restored={fmt(ui.get('fixture_restored'))}",
+              f"network={fmt(net.get('isolation'))}",
+              f"external_ifaces={net.get('external_interfaces')}",
+              f"machine={mach.get('cpu_model')} x{mach.get('cpu_cores')}"
+              f" ram_gb={round((mach.get('ram_bytes') or 0) / 2**30, 1)}"
+              f" os={mach.get('os')}",
+              f"artifact_mb={round((art.get('size_bytes') or 0) / 2**20, 1)}"
+              f" artifact_sha={(art.get('sha256') or 'none')[:12]}",
+              f"limits=cold:{limits.get('cold_ready_ms')}"
+              f"/warm:{limits.get('warm_ready_ms')}"
+              f"/peak:{limits.get('app_peak_rss_mb')}"
+              f"/frame:{limits.get('frame_p95_ms')}"
+              f"/cancel:{limits.get('cancel_latency_ms')}"
+              f"/pattern:{limits.get('pattern_total_ms')}",
+              f"revision={bench.get('revision')}",
+              f"all_checks_ok={bench.get('all_checks_ok')}",
+          ]
+          print(f"::notice title=SZM resource bench::{' '.join(parts)}")
+          PY
+
+      - name: Upload desktop resource benchmark
+        if: always() && (github.event_name != 'workflow_dispatch' || (inputs.run_tests && inputs.build_appimage))
+        uses: actions/upload-artifact@v4
+        with:
+          name: szm-forge-resource-bench
+          path: ${{ runner.temp }}/szm-forge-bench/
+          retention-days: 30
+          if-no-files-found: ignore
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
