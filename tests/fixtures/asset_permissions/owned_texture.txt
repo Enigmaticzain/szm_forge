@@ -1,0 +1,2 @@
+OWNED-TEXTURE-v1
+# synthetic owned texture placeholder
