@@ -74,11 +74,17 @@ function explodeSpec(spec: Record<string, unknown> | null, k: number): Record<st
 
 interface ClashPair {
   i: number; j: number; label_i: string; label_j: string;
-  overlap_volume_mm3?: number; min_gap_mm?: number; error?: string;
+  occurrence_id_i?: string; occurrence_id_j?: string;
+  classification?: 'intersecting' | 'touching' | 'separated';
+  overlap_volume_mm3?: number; clearance_mm?: number; min_gap_mm?: number; distance_mm?: number;
+  transform_i?: number[][]; transform_j?: number[][];
+  revision?: string | number | null; error?: string;
 }
 interface ClashResult {
   status: string; items: number; pairs_tested: number; clash_count: number;
-  clashes: ClashPair[]; near_contacts: ClashPair[]; errors: ClashPair[]; note?: string;
+  clashes: ClashPair[]; contacts: ClashPair[]; mate_exclusions?: ClashPair[];
+  near_contacts: ClashPair[]; errors: ClashPair[]; revision?: string | number | null; tolerance_mm?: number;
+  geometry_representation?: string; note?: string;
 }
 interface BomRow {
   label: string; spec_kind: string; quantity: number;
@@ -257,10 +263,17 @@ export default function CadWorkbench() {
     setAsmErr(null);
     setAsmClash(null);
     try {
+      const persisted = Boolean(
+        selectedDocumentId && documentRevision > 0 && loadedDocumentId === selectedDocumentId &&
+        loadedSpec?.kind === 'assembly' && JSON.stringify(loadedSpec) === JSON.stringify(libSpec)
+      );
+      const body = persisted
+        ? { document_id: selectedDocumentId, expected_revision: documentRevision, search_length: 5 }
+        : { spec: libSpec, search_length: 5 };
       const res = await fetch('/api/cad/assembly-clash', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ spec: libSpec, search_length: 5 }),
+        body: JSON.stringify(body),
       });
       const j = await res.json().catch(() => null);
       if (!res.ok) throw new Error(j?.detail ? JSON.stringify(j.detail).slice(0, 200) : `HTTP ${res.status}`);
@@ -383,9 +396,16 @@ export default function CadWorkbench() {
     setDocumentMessage(null);
     try {
       const material = getMaterialById(materialId);
+      const savedSpec = specFor();
+      if (savedSpec.kind === 'assembly' && Array.isArray(savedSpec.items)) {
+        savedSpec.items = savedSpec.items.map((item: Record<string, unknown>) => ({
+          ...item, id: item.id || crypto.randomUUID(),
+        }));
+        setLibSpec(savedSpec);
+      }
       const body: Record<string, unknown> = {
         name: partName.trim() || 'CAD Part',
-        spec: specFor(),
+        spec: savedSpec,
         material_id: materialId,
         density_kg_m3: material?.density_kg_m3,
       };
@@ -406,6 +426,7 @@ export default function CadWorkbench() {
       setPartName(data.name);
       setLoadedSpec(data.spec);
       setLoadedDocumentId(data.id);
+      if (data.spec?.kind === 'assembly') setLibSpec(data.spec as Record<string, unknown>);
       setDocumentMessage(`Saved ${data.name} · revision ${data.revision}`);
       await refreshDocuments();
     } catch (e) {
@@ -430,6 +451,7 @@ export default function CadWorkbench() {
       setDocumentRevision(data.revision);
       setLoadedSpec(saved);
       setLoadedDocumentId(data.id);
+      if (saved.kind === 'assembly') setLibSpec(saved);
       if (['box', 'cylinder', 'sphere', 'tube', 'sketch', 'boolean', 'revolve', 'library'].includes(saved.kind)) {
         setKind(saved.kind as Kind);
       }
@@ -1573,6 +1595,27 @@ export default function CadWorkbench() {
                     <span className="shrink-0 font-mono">{c.overlap_volume_mm3 != null ? c.overlap_volume_mm3.toFixed(1) + ' mm³' : ''}</span>
                   </div>
                 ))}
+                {asmClash.contacts?.length > 0 && (
+                  <details className="mt-1">
+                    <summary className="cursor-pointer text-amber-300">touching ({asmClash.contacts.length})</summary>
+                    {asmClash.contacts.map((c, ix) => (
+                      <div key={`t${ix}`} className="flex items-baseline justify-between gap-2 text-amber-200">
+                        <span className="truncate" title={`${c.occurrence_id_i ?? c.label_i} ↔ ${c.occurrence_id_j ?? c.label_j}`}>{c.label_i} ↔ {c.label_j}</span>
+                        <span className="shrink-0 font-mono">{c.distance_mm?.toFixed(4)} mm</span>
+                      </div>
+                    ))}
+                  </details>
+                )}
+                {(asmClash.mate_exclusions?.length ?? 0) > 0 && (
+                  <details className="mt-1">
+                    <summary className="cursor-pointer text-emerald-300">intentional mate contacts ({asmClash.mate_exclusions!.length})</summary>
+                    {asmClash.mate_exclusions!.map((c, ix) => (
+                      <div key={`m${ix}`} className="text-emerald-200/80">
+                        {c.label_i} ↔ {c.label_j} · excluded by explicit mate rule
+                      </div>
+                    ))}
+                  </details>
+                )}
                 {asmClash.near_contacts.length > 0 && (
                   <details className="mt-1">
                     <summary className="cursor-pointer text-slate-400">
@@ -1581,11 +1624,16 @@ export default function CadWorkbench() {
                     {asmClash.near_contacts.map((c, ix) => (
                       <div key={`n${ix}`} className="flex items-baseline justify-between gap-2 text-slate-300">
                         <span className="truncate" title={`${c.label_i} ↔ ${c.label_j}`}>{c.label_i} ↔ {c.label_j}</span>
-                        <span className="shrink-0 font-mono">{c.min_gap_mm != null ? c.min_gap_mm.toFixed(2) + ' mm' : ''}</span>
+                        <span className="shrink-0 font-mono">{(c.clearance_mm ?? c.min_gap_mm) != null ? (c.clearance_mm ?? c.min_gap_mm)!.toFixed(2) + ' mm' : ''}</span>
                       </div>
                     ))}
                   </details>
                 )}
+                <div className="mt-1 text-slate-500">
+                  {asmClash.geometry_representation ?? 'unknown representation'}
+                  {asmClash.tolerance_mm != null ? ` · tolerance ${asmClash.tolerance_mm} mm` : ''}
+                  {asmClash.revision != null ? ` · revision ${asmClash.revision}` : ''}
+                </div>
                 {asmClash.note && <div className="mt-1 text-slate-500">{asmClash.note}</div>}
               </div>
             )}
