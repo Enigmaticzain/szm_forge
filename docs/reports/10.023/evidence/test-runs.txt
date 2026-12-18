@@ -1,0 +1,28 @@
+# Test runs — 10.023 (2026-12-18, host: Python 3.11.2, pytest 9.2.0 in /tmp/venv10023)
+
+## Baseline surrounding suite BEFORE the change (no 10.023 files present)
+$ python -B -m pytest -q scripts/
+43 passed, 23 subtests passed in 5.03s  (exit 0)
+
+## Focused suite (the brief's exact command, project venv supplied by pytest install)
+$ python -B -m pytest -q scripts/test_workshop_identity.py
+........................                                                 [100%]
+24 passed in 1.41s
+exit=0
+
+## Full scripts/ suite AFTER the change
+$ python -B -m pytest -q scripts/
+..................                                                       [100%]
+67 passed, 23 subtests passed in 6.24s
+exit=0
+
+## Same focused suite under unittest (no pytest dependency)
+$ python3 -B -m unittest scripts.test_workshop_identity
+Ran 24 tests in 1.289s
+
+OK
+exit=0
+
+Skips: 0 on this host (the AppImage-without-unsquashfs test runs here;
+it self-skips only when unsquashfs is installed, i.e. on CI after the
+squashfs-tools hook, where live extraction belongs to the integration replay).

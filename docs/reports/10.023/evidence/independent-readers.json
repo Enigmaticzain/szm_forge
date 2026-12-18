@@ -1,0 +1,38 @@
+{
+  "python_members": [
+    "szm-forge",
+    "szm-forge/SZM_Forge",
+    "szm-forge/identity",
+    "szm-forge/identity/manifest.json",
+    "szm-forge/new ui",
+    "szm-forge/new ui/dist",
+    "szm-forge/new ui/dist/assets",
+    "szm-forge/new ui/dist/assets/app.js",
+    "szm-forge/new ui/dist/index.html",
+    "szm-forge/webui",
+    "szm-forge/webui/dist",
+    "szm-forge/webui/dist/index.html"
+  ],
+  "gnu_members": [
+    "szm-forge/",
+    "szm-forge/SZM_Forge",
+    "szm-forge/identity/",
+    "szm-forge/identity/manifest.json",
+    "szm-forge/new ui/",
+    "szm-forge/new ui/dist/",
+    "szm-forge/new ui/dist/assets/",
+    "szm-forge/new ui/dist/assets/app.js",
+    "szm-forge/new ui/dist/index.html",
+    "szm-forge/webui/",
+    "szm-forge/webui/dist/",
+    "szm-forge/webui/dist/index.html"
+  ],
+  "member_lists_equal": false,
+  "index_html_sha256_python": "c0569d5bae5428fd0884144febd2426f12b7e35419c1600d6ecfb7e9925d1c7d",
+  "index_html_sha256_gnu": "c0569d5bae5428fd0884144febd2426f12b7e35419c1600d6ecfb7e9925d1c7d",
+  "index_equal": true,
+  "package_sha256_python": "9d9b6e758be23e14423886ae1f64423975feca91823a10e19de0b6e062349222",
+  "package_sha256_gnu": "9d9b6e758be23e14423886ae1f64423975feca91823a10e19de0b6e062349222",
+  "package_equal": true,
+  "gnu_tar_version": "tar (GNU tar) 1.34"
+}

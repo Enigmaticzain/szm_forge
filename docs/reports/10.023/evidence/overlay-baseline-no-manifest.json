@@ -1,0 +1,42 @@
+{
+  "candidate_sha": "1f637b3bcbd6ff347fdfca6ea4f142bb3523fcd5",
+  "comparisons": [],
+  "executable": {
+    "build_id": null,
+    "embedded_frontend_strings": [
+      "/ci/overlay/build/new ui"
+    ],
+    "frontend": "new ui",
+    "path": "szm-forge/SZM_Forge"
+  },
+  "exit_code": 3,
+  "extract_dir": "/tmp/overlay10023/extract-nomani",
+  "fallbacks": [],
+  "incomplete": [
+    "identity manifest unavailable: no identity/manifest.json inside the package (CI hook proposal writes it at build time)"
+  ],
+  "job": "10.023",
+  "limitations": [
+    "static read-only inspection; the package is never executed",
+    "runtime config.ThemePath overrides are not observable statically"
+  ],
+  "manifest": null,
+  "package": {
+    "bytes": 15615384,
+    "format": "tar.gz",
+    "path": "/tmp/overlay10023/no-manifest.tar.gz",
+    "sha256": "2d382736fa2adba259eac9f7d1da6795dd806bb6863a5b198ab6b37eb044ee8a"
+  },
+  "reasons": [],
+  "served_ui": {
+    "algorithm": "sha256-tree-v1",
+    "declared_digest": "8157321a832423c83d83b7cb93f184db5fb51638e59b80439cf007bc8dd72a7f",
+    "file_count": 1,
+    "layout": "bundle",
+    "measured_digest": "8157321a832423c83d83b7cb93f184db5fb51638e59b80439cf007bc8dd72a7f",
+    "package_path": "szm-forge/new ui/dist",
+    "path": null,
+    "total_bytes": 12337277
+  },
+  "verdict": "incomplete"
+}
