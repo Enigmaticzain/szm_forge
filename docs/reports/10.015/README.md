@@ -1,6 +1,6 @@
 # 10.015 — Resolve a pinned NVIDIA SimReady package on demand
 
-**Verdict: PARTIAL — offline implementation and replay verified; real-provider manifest and separately permitted single-asset load are blocked by network access. Integration registration is proposed, not wired. Not self-approved.**
+**Verdict: 10.015 HANDOFF COMPLETE WITH AN EXPLICIT ACCESS BLOCK — owned offline replay and real manifest identity are verified through the read-only web path; direct `hf_hub_download` remains network-blocked and no real-asset pass is claimed. Registration, desktop insertion, and the supplier pilot remain owned by their later plans. Not self-approved.**
 
 ## Identity
 
@@ -25,7 +25,7 @@ New files only:
 - `ai_service/assets/simready.py` — fail-closed public resolver and offline verifier.
 - `tests/test_simready_manifest.py` — 33 owned contract/negative tests.
 - `tests/fixtures/simready_manifest/` — 2,493 bytes across six small owned synthetic files; no third-party payload.
-- `docs/reports/10.015/` — provider probe/result, stdlib replay/result, proposed registration patch, and this report.
+- `docs/reports/10.015/` — direct provider probe/result, read-only web manifest evidence and byte-verification replay, stdlib owned replay/result, proposed registration patch, and this report. Raw NVIDIA manifest and asset payloads are not committed.
 
 Public entry points: `parse_submission_line`, `parse_packaging_manifest`, `resolve_pinned_manifest`, `resolve_nvidia_bearing`, `replay_local_package`, and `authorize`.
 
@@ -59,7 +59,7 @@ The dry-run metadata response must agree with the requested full commit and path
 
 ## Caller trace and registration
 
-Scoped symbol/path searches and inspection of `ai_service/__init__.py`, `ai_service/material_synthesis.py`, `ai_service/machine_learning_training.py`, adjacent Set 10 plans, the assigned tree, and the fetched PR 87 tree found **no existing active SimReady caller**. PR 84 metadata was inspected, but its tree was not fetched or compared, so no claim is made about its contents. The new module is intentionally not imported by production code at this head. Consequently, a normal user action cannot yet invoke it from the product; only the explicit replay and the proposed hook overlay were exercised. This is the principal remaining integration gap.
+Scoped symbol/path searches and inspection of `ai_service/__init__.py`, `ai_service/main.py`, `ai_service/tool_registry.py`, `ai_service/material_synthesis.py`, `ai_service/machine_learning_training.py`, adjacent Set 10 plans, the assigned tree, and the fetched PR 87 tree found **no existing active SimReady caller or generic asset-registry entry point**. PR 84 metadata was inspected, but its tree was not fetched or compared, so no claim is made about its contents. The new module is intentionally not imported by production code at this head. Consequently, a normal product menu/action cannot yet invoke it; the explicit owned replay and proposed hook overlay were exercised instead. The later plans explicitly assign registry registration to 11.002, desktop insertion to 12.004, and the real supplier pilot to 14.003, so those shared files were not taken over by this brief.
 
 Planned ownership remains:
 
@@ -126,7 +126,7 @@ These are baseline/development/environment failures, not counts to add to the fi
 cd /home/user/szm_forge
 source /tmp/szm-10.015-venv/bin/activate
 python3 -B -m pytest -q tests/test_simready_manifest.py
-# 33 passed in 0.11s; 0 failed; 0 skipped
+# 33 passed in 0.09s; 0 failed; 0 skipped
 
 python3 -B -m pytest -q -rs \
   tests/test_simready_manifest.py \
@@ -134,7 +134,7 @@ python3 -B -m pytest -q -rs \
   tests/test_server.py \
   tests/test_cad_service_contract.py \
   ai_service/tests/test_hf_datasets_integration.py
-# 47 passed, 1 skipped in 2.66s; 0 failed
+# 47 passed, 1 skipped in 2.42s; 0 failed
 ```
 
 The single skip is `ai_service/tests/test_hf_datasets_integration.py:15`: `optional HF dataset integration requires datasets`. It is a pre-existing optional dependency skip, not a SimReady test. An intermediate focused + HF + material run was 36 passed, 1 skipped; adding the root server and CAD fallback contract suites gives the final expanded 47/1 count. No full-repository or vendored-code suite was run.
@@ -145,13 +145,15 @@ python3 -B docs/reports/10.015/replay_offline.py
 
 /tmp/szm-10.015-venv/bin/ruff check --isolated --line-length 120 --select E,F,I \
   ai_service/assets/simready.py tests/test_simready_manifest.py \
-  docs/reports/10.015/replay_offline.py docs/reports/10.015/provider_probe.py
+  docs/reports/10.015/replay_offline.py docs/reports/10.015/provider_probe.py \
+  docs/reports/10.015/verify_manifest_bytes.py
 # All checks passed
 
 /tmp/szm-10.015-venv/bin/ruff format --line-length 120 --check \
   ai_service/assets/simready.py tests/test_simready_manifest.py \
-  docs/reports/10.015/replay_offline.py docs/reports/10.015/provider_probe.py
-# 4 files already formatted
+  docs/reports/10.015/replay_offline.py docs/reports/10.015/provider_probe.py \
+  docs/reports/10.015/verify_manifest_bytes.py
+# 5 files already formatted
 
 python3 -B scripts/plan.py --check
 # Verified 231 jobs in 67 sequential sets
@@ -182,7 +184,9 @@ The replay loads the owned packaging JSON, both registered `.metadata` sidecars,
 
 Negative controls cover path escape (including backslash, absolute, drive, dot, symlink and symlink-parent cases), digest and size mismatch, missing rights, missing metadata before any payload read, malformed JSON/types, duplicate/ambiguous roots, unsupported units, unsafe submission URLs and credentials, bad ports, downloader argument pinning, dry-run identity mismatch, cancellation, provider exceptions, and unknown/unauthorized capabilities.
 
-## Separate real-provider result
+## Separate provider results
+
+### Direct Hub downloader attempt — explicit access block
 
 The exact anonymous repository-metadata and manifest-only probe was attempted twice (initial investigation and publication retry) with `token=False`, ambient HF token variables cleared, a five-second timeout, and no asset load:
 
@@ -192,19 +196,34 @@ HF_TOKEN= HUGGING_FACE_HUB_TOKEN= \
 # exit 2 means the manifest did not verify; inspect the JSON verdict
 ```
 
-Both attempts observed repository `HfApi.dataset_info` raising `ConnectError`; the manifest resolver returned `status=locked`, `manifest_status=unavailable`, diagnostic `provider_unavailable`. The initial attempt reported TLS/SSL connection EOF and Hub retries. HTTP status was unavailable. The full sanitized verdict is `docs/reports/10.015/provider-result.json`; the publication retry produced byte-identical JSON.
+Both attempts observed repository `HfApi.dataset_info` raising `ConnectError`; the manifest resolver returned `status=locked`, `manifest_status=unavailable`, diagnostic `provider_unavailable`. The initial attempt reported TLS/SSL connection EOF and Hub retries; a later direct `curl` attempt failed with `SSL_ERROR_SYSCALL`. HTTP status was unavailable. The full sanitized direct-path verdict is `docs/reports/10.015/provider-result.json`; the publication retry produced byte-identical JSON. An offline smoke run with `HF_HUB_OFFLINE=1` also exited 2 with `asset_load_attempted=false` and `snapshot_downloaded=false`.
 
-**No real manifest bytes or real manifest SHA-256 were obtained. No repository card, gated status, license, dependency list, or access terms were verified. This is a network/access block, not evidence of an NVIDIA denial.** No real asset load was attempted. The real-provider acceptance criterion remains unmet.
+This is a **direct-socket access block**, not evidence of an NVIDIA denial. The implementation still uses the required `hf_hub_download` path; no alternate downloader was substituted in product code.
 
-The checked-in probe is reproducible and exits 2 unless the pinned manifest verifies:
+### Read-only Hub web evidence — real manifest identity, not a downloader pass
 
-```bash
-HF_TOKEN= HUGGING_FACE_HUB_TOKEN= \
-  /tmp/szm-10.015-venv/bin/python -B docs/reports/10.015/provider_probe.py
-# expected in this sandbox: exit 2, locked JSON
+A separate read-only web retrieval succeeded for the repository card, pinned revision API, bearing file listing, and raw packaging JSON. The card/API reported `private=false`, `gated=false`, `disabled=false`, and Dataset Viewer disabled; the card did not supply a license value. The file listing reported the packaging JSON as **572 bytes** with Git blob OID `6a28d1cd94c1ed018b0f135a63188473c63cbb86`.
+
+The raw representation was checked against both provider values and then parsed by `parse_packaging_manifest`. Its computed SHA-256 is:
+
+```text
+6aed0e20835b00224abee149ed629ed1ff318e72a51416d8a5f4addb3cc72e09
 ```
 
-An offline smoke run with `HF_HUB_OFFLINE=1` also exited 2 with `provider_unavailable`, `asset_load_attempted=false`, and `snapshot_downloaded=false`. A later permitted real pass must record the actual manifest digest and then obtain separate explicit permission for exactly one asset load after nested rights review.
+The validated declarations are package ID `simready.hf.nvidia.simready-assets.consumable_bearing_ball_a01.2026.10.08_234656699329`, license `CC-BY-4.0`, format `1.0`, and one `.metadata/com.nvidia.simready.packaging.bom.json` reference with SHA-256 `29c82843fe6215b32d5d383945bdc13f886d2253ae35c91b1fade83533feb444`. The BOM and every asset payload remain not downloaded and unverified. The declared license is preserved, but nested terms and per-use rights remain `unknown`; no redistribution or preview permission is inferred.
+
+Replay the byte check with a reviewer-supplied raw file (the raw file is intentionally not committed):
+
+```bash
+python3 -B docs/reports/10.015/verify_manifest_bytes.py /path/to/com.nvidia.simready.packaging.json
+# status=verified_web_manifest; exit 0
+```
+
+The script checks size, Git blob OID, SHA-256, submission identity, and manifest fields without network access. A one-byte mutation was rejected with exit 2. Its metadata-only output is `docs/reports/10.015/provider-web-result.json`; `evidence_type` explicitly says this is **not an `hf_hub_download` pass**.
+
+### Real-pass boundary
+
+No single-asset load was attempted. A real-asset pass still requires separate explicit payload permission, nested-rights review, and a scene adapter; the real supplier pilot is owned by 14.003. The access block and the independent manifest-identity evidence are recorded separately as required, and neither is represented as a real-asset pass.
 
 ## Sources and license decisions
 
@@ -214,7 +233,7 @@ Reference-only sources were inspected and hash-verified; no reference payload wa
 - NVIDIA SimReady Foundation `c3bd1d8ff0ce3968c9099c2b059cb404595a48a4`: sample packaging blob `1ff92c947ee723f4e0f05aab0ca7f84fbd247dca`, root metadata `b7d845b6f777bfae0fe3eacc3ed3a3c45fb106e2`, BOM `0179c7e714445573031389e0dabb29ed20fe1073`, root requirements `cf08cf1eb53ec89a0a3ce54fb62570e6aaf53aaa`, packaging requirements `9632bb865e40e594c7de9fdabade2794f2745333`, and `LICENSE.txt` `001a3281169d6ade30cd1a44544029254ba490a8`.
 - Hugging Face Hub `efaae9d6ae9eb24b03208a91480ed88c4a7be4e1`: `file_download.py` blob `b34601bd…`, `pyproject.toml` blob `149cf05e…`.
 
-Those repositories' Apache-2.0 reference licenses do not grant rights in the bearing asset or accept Hub terms. The owned fixture uses `LicenseRef-SZM-Forge-Owned-Fixture` and an explicit owned-fixture notice; it makes no CC0 dedication and contains no NVIDIA bytes. No new third-party dependency manifest was changed. Installation of `huggingface_hub` remains an integration/dependency decision for 11.002.
+Those repositories' Apache-2.0 reference licenses do not grant rights in the bearing asset or accept Hub terms. Separately, the pinned bearing manifest declares `CC-BY-4.0`; that declaration is recorded with its exact source and digest, but it is not treated as proof of nested terms or per-use permission. The owned fixture uses `LicenseRef-SZM-Forge-Owned-Fixture` and an explicit owned-fixture notice; it makes no CC0 dedication and contains no NVIDIA bytes. No raw NVIDIA manifest, BOM, or asset payload is committed, and no new third-party dependency manifest was changed. Installation of `huggingface_hub` remains an integration/dependency decision for 11.002.
 
 ## Skills / repository actions
 
@@ -222,11 +241,11 @@ Read and applied the asset intake, reuse, and delivery-proof guidance: scoped re
 
 ## Remaining defects / limits and next actions
 
-1. **Real provider unverified (blocking real-pass credit):** network TLS/ConnectError prevented card, terms, manifest, and digest inspection. Retry only in an environment with permitted Hugging Face access; never bypass with tokens or terms acceptance.
-2. **Single-asset load not run:** requires separate explicit permission, actual manifest/nested dependency rights, and a scene adapter. No fidelity or engineering-property claim is made.
-3. **No active production caller:** apply/review the registration patch in 11.002, insert the desktop action in 12.004, and pilot in 14.003. Standalone replay alone is partial credit.
+1. **Direct downloader access block:** TLS/ConnectError prevents the required live `hf_hub_download` path in this sandbox. The independent read-only web path verified the manifest identity and declarations, but is not represented as a downloader pass. Retry only with permitted Hub access; never bypass with tokens or terms acceptance.
+2. **Single-asset load not run:** requires separate explicit permission, actual manifest/nested dependency rights, and a scene adapter. No fidelity or engineering-property claim is made; 14.003 owns the real supplier pilot.
+3. **No active production caller on the assigned tree:** the exact registration patch and isolated hook replay are supplied. Apply/review registration in 11.002, insert the desktop action in 12.004, and run the supplier pilot in 14.003; those product-level actions are not claimed here.
 4. **Scene semantics remain separate:** this adapter validates declared metadata and bytes, not USD composition/rendering. Root discovery follows the documented top-level/one-directory-down convention and is not recursive.
 5. **Dependency declaration pending:** the implementation imports `huggingface_hub` lazily for remote use; offline replay needs only stdlib. The owning integrator must pin/review the appropriate Hub dependency rather than assuming installed 2.8.0 equals the inspected source pin.
-6. **Evidence limits:** no full-repository suite, live desktop action, real provider pass, merge, or owner approval was performed. Publication does not change those limits.
+6. **Evidence limits:** no full-repository suite, live desktop action, real-asset pass, merge, or owner approval was performed. All GitHub checks on PR #99 passed at the previous head; new evidence commits require their own checks.
 
 Next integrator: review this report and `git show --stat 5be3136bd46a11b44358569905d07ffa6755a81d`, rerun the commands above, resolve registration/dependency ownership, and obtain explicit real-payload permission before any asset transfer. Do not treat this report as approval.

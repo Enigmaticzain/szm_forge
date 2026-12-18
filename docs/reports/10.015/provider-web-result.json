@@ -1,0 +1,32 @@
+{
+  "asset_payload_downloaded": false,
+  "bom_downloaded": false,
+  "content_hash": "cc67f117a4ea50e15213989b9b37c085dc54997e89ff1d3113e6a782a3ab95bd",
+  "evidence_type": "read-only raw web representation; not an hf_hub_download pass",
+  "format_version": "1.0",
+  "identity": {
+    "git_blob_oid": "6a28d1cd94c1ed018b0f135a63188473c63cbb86",
+    "sha256": "6aed0e20835b00224abee149ed629ed1ff318e72a51416d8a5f4addb3cc72e09",
+    "size": 572
+  },
+  "license_declared": "CC-BY-4.0",
+  "manifest_url": "https://huggingface.co/datasets/nvidia/simready-assets/resolve/653d91e182011f357cf1644013cc94ddf194d349/consumable_bearing_ball_a01/com.nvidia.simready.packaging.json",
+  "metadata_references": [
+    {
+      "path": ".metadata/com.nvidia.simready.packaging.bom.json",
+      "sha256": "29c82843fe6215b32d5d383945bdc13f886d2253ae35c91b1fade83533feb444",
+      "status": "not_downloaded"
+    }
+  ],
+  "metadata_url": "https://huggingface.co/api/datasets/nvidia/simready-assets/tree/653d91e182011f357cf1644013cc94ddf194d349/consumable_bearing_ball_a01",
+  "package_hash": "ab09e1fe7e7b5a227e82ef3c3d4139fb1d1044da7604a97055d2131ffbaedb2c",
+  "package_id": "simready.hf.nvidia.simready-assets.consumable_bearing_ball_a01.2026.10.08_234656699329",
+  "raw_manifest_committed": false,
+  "rights": {
+    "reason": "Declared license is preserved; nested terms and per-use permission were not inspected.",
+    "redistribute": "unknown",
+    "view": "unknown"
+  },
+  "single_asset_load": "not_run",
+  "status": "verified_web_manifest"
+}
