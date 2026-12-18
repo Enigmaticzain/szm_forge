@@ -7,7 +7,7 @@ export default defineConfig({
   retries: process.env.CI ? 2 : 0,
   workers: 1,
   timeout: 120_000,
-  reporter: 'html',
+  reporter: process.env.GITHUB_ACTIONS ? [['github'], ['html', { open: 'never' }]] : 'html',
   use: {
     baseURL: process.env.SZM_PLAYWRIGHT_BASE_URL ?? 'http://localhost:3000',
     navigationTimeout: 120_000,
