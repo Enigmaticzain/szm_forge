@@ -74,17 +74,18 @@ function explodeSpec(spec: Record<string, unknown> | null, k: number): Record<st
 
 interface ClashPair {
   i: number; j: number; label_i: string; label_j: string;
-  overlap_volume_mm3?: number; min_gap_mm?: number; error?: string;
+  overlap_volume_mm3?: number; clearance_mm?: number; error?: string;
 }
 interface ClashResult {
   status: string; items: number; pairs_tested: number; clash_count: number;
-  clashes: ClashPair[]; near_contacts: ClashPair[]; errors: ClashPair[]; note?: string;
+  clashes: ClashPair[]; contacts: ClashPair[]; near_contacts: ClashPair[]; errors: ClashPair[]; note?: string;
 }
 interface BomRow {
   label: string; spec_kind: string; quantity: number;
   unit_volume_mm3: number; unit_mass_kg: number | null; total_mass_kg: number | null;
 }
 interface BomResult {
+  items: { occurrence_id: string | null; world_matrix: number[][] }[];
   status: string;
   bom: BomRow[];
   system: { center_of_mass_mm: number[] | null; bbox_size_mm: number[] | null };
@@ -213,6 +214,7 @@ export default function CadWorkbench() {
   const [mfgErr, setMfgErr] = useState<string | null>(null);
   const [documents, setDocuments] = useState<Record<string, any>[]>([]);
   const [selectedDocumentId, setSelectedDocumentId] = useState('');
+  const [documentSchema, setDocumentSchema] = useState<number>();
   const [documentRevision, setDocumentRevision] = useState(0);
   const [documentBusy, setDocumentBusy] = useState(false);
   const [documentMessage, setDocumentMessage] = useState<string | null>(null);
@@ -240,7 +242,26 @@ export default function CadWorkbench() {
   const [bomDensity, setBomDensity] = useState(7850);
   const explodeTimer = useRef<number | null>(null);
 
-  const isAssembly = Boolean(libSpec && libSpec.kind === 'assembly');
+  const isAssembly = Boolean(kind === 'library' && libSpec && libSpec.kind === 'assembly');
+
+  const mount = libSpec?.mounting as { pitch_mm: number; radius_mm: number; diameter_mm: number; count: number; suppressed: number[]; mode: 'linear' | 'polar' } | undefined;
+  const mountDimension = mount?.mode === 'polar' ? 'radius_mm' : 'pitch_mm';
+  const [previousMount, setPreviousMount] = useState<Record<string, unknown> | null>(null);
+
+  function applyMount(next: Record<string, unknown>) {
+    setPreviousMount(mount ? libSpec : null);
+    setDocumentMessage('Mounting changed · unsaved');
+    setAsmErr(null);
+    setAsmBom(null);
+    setAsmClash(null);
+    setLoadedDocumentId('');
+    setLoadedSpec(next);
+    setLibSpec(next);
+    setLibComputed(null);
+    setPatternOn(false);
+    setExplodeK(0);
+    void build(next);
+  }
 
   function onExplodeChange(k: number) {
     setExplodeK(k);
@@ -249,6 +270,12 @@ export default function CadWorkbench() {
     explodeTimer.current = window.setTimeout(() => {
       void build(explodeSpec(libSpec, k) as Record<string, unknown>);
     }, 250);
+  }
+
+  function assemblySource() {
+    return loadedDocumentId && loadedDocumentId === selectedDocumentId && loadedSpec?.kind === 'assembly'
+      ? { document_id: loadedDocumentId, expected_revision: documentRevision }
+      : { spec: libSpec };
   }
 
   async function runAsmClash() {
@@ -260,7 +287,7 @@ export default function CadWorkbench() {
       const res = await fetch('/api/cad/assembly-clash', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ spec: libSpec, search_length: 5 }),
+        body: JSON.stringify({ ...assemblySource(), search_length: 5 }),
       });
       const j = await res.json().catch(() => null);
       if (!res.ok) throw new Error(j?.detail ? JSON.stringify(j.detail).slice(0, 200) : `HTTP ${res.status}`);
@@ -281,7 +308,7 @@ export default function CadWorkbench() {
       const res = await fetch('/api/cad/assembly-report', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ spec: libSpec, density_kg_m3: bomDensity }),
+        body: JSON.stringify({ ...assemblySource(), density_kg_m3: bomDensity }),
       });
       const j = await res.json().catch(() => null);
       if (!res.ok) throw new Error(j?.detail ? JSON.stringify(j.detail).slice(0, 200) : `HTTP ${res.status}`);
@@ -372,6 +399,7 @@ export default function CadWorkbench() {
       const response = await fetch('/api/cad/documents');
       if (!response.ok) throw new Error(`document list HTTP ${response.status}`);
       const data = await response.json();
+      setDocumentSchema(data.schema_version);
       setDocuments(Array.isArray(data.documents) ? data.documents : []);
     } catch (e) {
       setDocumentMessage(e instanceof Error ? e.message : String(e));
@@ -429,6 +457,11 @@ export default function CadWorkbench() {
       setSelectedDocumentId(data.id);
       setDocumentRevision(data.revision);
       setLoadedSpec(saved);
+      setPreviousMount(null);
+      setAsmBom(null);
+      setAsmClash(null);
+      setLibSpec(saved.kind === 'assembly' ? saved : null);
+      if (saved.kind === 'assembly') setKind('library');
       setLoadedDocumentId(data.id);
       if (['box', 'cylinder', 'sphere', 'tube', 'sketch', 'boolean', 'revolve', 'library'].includes(saved.kind)) {
         setKind(saved.kind as Kind);
@@ -443,11 +476,12 @@ export default function CadWorkbench() {
         setSketchHoles((saved.holes || []).map((h: { center: number[]; radius: number }) => [...h.center, h.radius].join(',')).join('; '));
       }
       if (saved.kind === 'boolean') setBoolOp(saved.op);
-      await build(
+      const rebuilt = await build(
         saved,
         { id: data.id, revision: data.revision },
         data.density_kg_m3 ?? getMaterialById(data.material_id || DEFAULT_MATERIAL)?.density_kg_m3,
       );
+      if (!rebuilt) throw new Error('Document loaded, but geometry recomputation failed');
       setDocumentMessage(`Reopened ${data.name} · revision ${data.revision}; geometry recomputed from saved parameters`);
     } catch (e) {
       setDocumentMessage(e instanceof Error ? e.message : String(e));
@@ -498,6 +532,8 @@ export default function CadWorkbench() {
 
   async function insertStandardPart() {
     if (!libCurrent) return;
+    setLoadedSpec(null);
+    setPreviousMount(null);
     setLibBusy(true);
     setLibErr(null);
     try {
@@ -523,6 +559,8 @@ export default function CadWorkbench() {
   }
 
   async function insertPreset(pre: LibPreset) {
+    setLoadedSpec(null);
+    setPreviousMount(null);
     setLibBusy(true);
     setLibErr(null);
     try {
@@ -715,7 +753,7 @@ export default function CadWorkbench() {
       const post = (url: string, body: unknown) =>
         fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
       const meshDocument = documentRef ?? (
-        selectedDocumentId && loadedDocumentId === selectedDocumentId && loadedSpec
+        !specOverride && selectedDocumentId && loadedDocumentId === selectedDocumentId && loadedSpec
           ? { id: selectedDocumentId, revision: documentRevision }
           : undefined
       );
@@ -861,6 +899,49 @@ export default function CadWorkbench() {
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = `${partName || 'szm-part'}-section.dxf`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    } catch (e) {
+      setToolErr(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  const downloadDrawingDxf = async () => {
+    setToolErr(null);
+    try {
+      const docRef =
+        selectedDocumentId && loadedDocumentId === selectedDocumentId && loadedSpec
+          ? { id: selectedDocumentId, revision: documentRevision }
+          : undefined;
+      // Saved documents carry their authored drawing metadata (part ID,
+      // revision, tolerances); one-off sheets take it from the part name.
+      const body: Record<string, unknown> = docRef
+        ? { document_id: docRef.id, expected_revision: docRef.revision }
+        : {
+            spec: specFor(),
+            drawing: {
+              part_id: partName.trim() || 'szm-part',
+              revision: 'A',
+              units: 'mm',
+              scale: 1,
+            },
+          };
+      const res = await fetch('/api/cad/drawing/export', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const j = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(j?.detail ? String(j.detail) : `drawing HTTP ${res.status}`);
+      if (Array.isArray(j.stale) && j.stale.length > 0) {
+        setToolErr(
+          `Stale dimension references: ${j.stale.join(', ')} — regenerated without re-pointing them (see STALE notes on the sheet)`
+        );
+      }
+      const blob = new Blob([j.dxf as string], { type: 'application/dxf' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${partName || 'szm-part'}-drawing.dxf`;
       a.click();
       URL.revokeObjectURL(a.href);
     } catch (e) {
@@ -1162,6 +1243,55 @@ export default function CadWorkbench() {
                       {libBusy ? '…' : 'Insert standard part'}
                     </button>
                   </div>
+                  <button className={label} disabled={busy || !!asmBusy || documentBusy} onClick={() => applyMount({
+                    kind: 'assembly', items: [{ id: 'plate', label: 'Plate', spec: { kind: 'box', length: 120, width: 80, height: 8 } }],
+                    mounting: { definition_id: 'mount', mode: 'linear', count: 2, pitch_mm: 40, radius_mm: 20, diameter_mm: 6, suppressed: [] },
+                  })}>Insert plate with linked bolts</button>
+                  {mount && libSpec && (
+                    <fieldset disabled={busy || !!asmBusy || documentBusy} className="space-y-2 text-xs">
+                      <label>Mounting layout<select className={field} value={mount.mode}
+                        onChange={e => {
+                          const layout = e.target.value === 'polar'
+                            ? { mode: 'polar', count: 4, x: 5, y: 4, radius_mm: 20 }
+                            : { mode: 'linear', count: 2, x: -20, y: 0 };
+                          applyMount({ ...libSpec, mounting: { ...mount, ...layout,
+                            suppressed: mount.suppressed.filter(i => i <= layout.count) } });
+                        }}>
+                        <option value="linear">Linear row</option>
+                        <option value="polar">Bolt circle</option>
+                      </select></label>
+                      <label>Positions<select className={field} value={mount.count}
+                        onChange={e => applyMount({ ...libSpec, mounting: { ...mount, count: +e.target.value,
+                          suppressed: mount.suppressed.filter(i => i <= +e.target.value) } })}>
+                        {Array.from({ length: Math.max(mount.count, mount.mode === 'polar' ? 4 : 2) }, (_, i) =>
+                          <option key={i} value={i + 1}>{i + 1}</option>)}
+                      </select></label>
+                      <label key={`${mountDimension}:${mount[mountDimension]}`}>
+                        {mount.mode === 'polar' ? 'Circle radius' : 'Pitch'} (mm)
+                        <input className={field} type="number" required step="any" min={14} max={mount.mode === 'polar' ? 29 : 70}
+                          defaultValue={mount[mountDimension]} onBlur={e => {
+                            if (!e.target.validity.valid) {
+                              e.target.value = String(mount[mountDimension]);
+                              setAsmErr('Outside preset limits. Previous dimension retained.');
+                            } else if (+e.target.value !== mount[mountDimension]) {
+                              applyMount({ ...libSpec, mounting: { ...mount, [mountDimension]: +e.target.value } });
+                            }
+                          }} />
+                      </label>
+                      <label>Bolt diameter<select className={field} value={mount.diameter_mm}
+                        onChange={e => applyMount({ ...libSpec, mounting: { ...mount, diameter_mm: +e.target.value } })}>
+                        {[3,4,5,6,8,10,12].map(d => <option key={d} value={d}>M{d}</option>)}
+                      </select></label>
+                      {Array.from({ length: mount.count }, (_, i) => i + 1).map(index => (
+                        <label className="block" key={index}>
+                          <input type="checkbox" checked={mount.suppressed.includes(index)}
+                            onChange={e => applyMount({ ...libSpec, mounting: { ...mount, suppressed: e.target.checked
+                              ? [...mount.suppressed, index] : mount.suppressed.filter(i => i !== index) } })} /> Suppress position {index}
+                        </label>
+                      ))}
+                      {previousMount && <button className={label} onClick={() => applyMount(previousMount)}>Undo mounting edit</button>}
+                    </fieldset>
+                  )}
                   {libPresets && (
                     <div>
                       <div className={label}>Assembly presets</div>
@@ -1328,7 +1458,7 @@ export default function CadWorkbench() {
         </div>
 
         <div className="mb-2 rounded border border-white/10 bg-black/20 p-2">
-          <div className={label}>Parametric document · schema v1</div>
+          <div className={label}>Parametric document{documentSchema && ` · schema v${documentSchema}`}</div>
           <select
             className={`${field} mt-1`}
             aria-label="Saved CAD documents"
@@ -1509,7 +1639,7 @@ export default function CadWorkbench() {
                 🧩 Assembly tools
               </span>
               <span className="text-[9px] text-slate-500">
-                {(libSpec?.items as unknown[] | undefined)?.length ?? 0} items
+                {mount ? `${mount.count - mount.suppressed.length} active positions` : `${(libSpec?.items as unknown[] | undefined)?.length ?? 0} items`}
               </span>
             </div>
 
@@ -1523,6 +1653,7 @@ export default function CadWorkbench() {
                 min={0}
                 max={1.5}
                 step={0.05}
+                disabled={!!mount}
                 value={explodeK}
                 onChange={e => onExplodeChange(parseFloat(e.target.value))}
                 className="w-full accent-amber-400"
@@ -1551,7 +1682,7 @@ export default function CadWorkbench() {
                 type="number"
                 value={bomDensity}
                 step={10}
-                onChange={e => setBomDensity(Number(e.target.value) || 0)}
+                onChange={e => { setAsmBom(null); setBomDensity(Number(e.target.value) || 0); }}
                 className="w-24 rounded border border-white/10 bg-black/40 px-1.5 py-0.5 font-mono text-[10px] text-slate-200"
               />
             </div>
@@ -1560,7 +1691,8 @@ export default function CadWorkbench() {
 
             {asmClash && (
               <div className="mb-2 rounded border border-white/10 bg-black/30 p-2 text-[10px]">
-                {asmClash.clash_count > 0 ? (
+                {asmClash.contacts.map((c, i) => <div key={i}>Touching: {c.label_i} / {c.label_j}</div>)}
+                {asmClash.errors.length > 0 ? <div>Incomplete check: {asmClash.errors.length} pair errors</div> : asmClash.clash_count > 0 ? (
                   <div className="mb-1 font-semibold text-rose-300">
                     ✖ {asmClash.clash_count} interference{asmClash.clash_count > 1 ? 's' : ''} detected
                   </div>
@@ -1581,7 +1713,7 @@ export default function CadWorkbench() {
                     {asmClash.near_contacts.map((c, ix) => (
                       <div key={`n${ix}`} className="flex items-baseline justify-between gap-2 text-slate-300">
                         <span className="truncate" title={`${c.label_i} ↔ ${c.label_j}`}>{c.label_i} ↔ {c.label_j}</span>
-                        <span className="shrink-0 font-mono">{c.min_gap_mm != null ? c.min_gap_mm.toFixed(2) + ' mm' : ''}</span>
+                        <span className="shrink-0 font-mono">{c.clearance_mm != null ? c.clearance_mm.toFixed(2) + ' mm' : ''}</span>
                       </div>
                     ))}
                   </details>
@@ -1590,6 +1722,9 @@ export default function CadWorkbench() {
               </div>
             )}
 
+            {mount && asmBom?.items.map(item => <div className="text-xs" key={item.occurrence_id}>
+              {item.occurrence_id}: {item.world_matrix.slice(0, 3).map(row => row[3].toFixed(2)).join(', ')} mm
+            </div>)}
             {asmBom && (
               <div className="rounded border border-white/10 bg-black/30 p-2 text-[10px]">
                 <div className="mb-1 font-semibold text-slate-200">
@@ -1667,6 +1802,13 @@ export default function CadWorkbench() {
               className="rounded bg-slate-800/70 px-2 py-1 text-[11px] text-slate-200 hover:bg-slate-700/70 disabled:opacity-40"
             >
               ⬇ section DXF
+            </button>
+            <button
+              onClick={downloadDrawingDxf}
+              title="Dimensioned top + side drawing (DXF) with width/height/thickness/hole dimensions from the saved document or current spec"
+              className="rounded bg-slate-800/70 px-2 py-1 text-[11px] text-slate-200 hover:bg-slate-700/70"
+            >
+              ⬇ drawing DXF
             </button>
             <button
               onClick={() => dxfInputRef.current?.click()}

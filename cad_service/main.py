@@ -30,7 +30,7 @@ from typing import Annotated, Any, Dict, List, Literal, Optional, Union
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
-from pydantic import BaseModel, Field, TypeAdapter, ValidationError, field_validator
+from pydantic import BaseModel, Field, TypeAdapter, ValidationError, field_validator, model_validator
 
 import numpy as np
 import trimesh
@@ -157,7 +157,7 @@ class RevolveSpec(BaseModel):
     sections: int = 64
 
 
-class ArrayPattern(BaseModel):
+class ArrayPattern(BaseModel, allow_inf_nan=False):
     mode: Literal["polar", "linear"] = "polar"
     count: int = 6
     circle_radius: float = 30.0  # polar: bolt-circle radius
@@ -175,7 +175,7 @@ class PatternSpec(BaseModel):
     pattern: ArrayPattern = ArrayPattern()
 
 
-class TranslateSpec(BaseModel):
+class TranslateSpec(BaseModel, allow_inf_nan=False):
     """Place any solid at an offset (assembly positioning / clash tests)."""
 
     kind: Literal["translate"] = "translate"
@@ -201,12 +201,12 @@ except ImportError:  # flat context (uvicorn main:app inside cad_service/)
     )
 
 
-class ItemPattern(BaseModel):
+class ItemPattern(BaseModel, allow_inf_nan=False):
     """Replicate one assembly item into an array of placed copies (bolt circles,
     linear banks). Polar copies rotate radially about the item position."""
 
     mode: Literal["polar", "linear"] = "polar"
-    count: int = Field(2, ge=2, le=64)
+    count: int = Field(2, ge=1, le=64)
     radius: float = Field(0.0, ge=0)   # polar: bolt-circle radius (mm) about the item position
     start_deg: float = 0.0             # polar: angle of copy #1
     dx: float = 0.0                    # linear: step per copy (mm)
@@ -214,9 +214,10 @@ class ItemPattern(BaseModel):
     dz: float = 0.0
 
 
-class AssemblyItem(BaseModel):
+class AssemblyItem(BaseModel, allow_inf_nan=False):
     """One placed component inside an assembly."""
 
+    id: Optional[str] = Field(default=None, min_length=1, max_length=120)
     label: str = ""
     spec: "Spec"  # ForwardRef — the union below resolves it after all classes exist
     x: float = 0.0
@@ -228,11 +229,33 @@ class AssemblyItem(BaseModel):
     pattern: Optional[ItemPattern] = None
 
 
+class MateRule(BaseModel):
+    """Explicitly mark a pair whose touching state is an intended mate."""
+
+    occurrence_a: str = Field(..., min_length=1, max_length=120)
+    occurrence_b: str = Field(..., min_length=1, max_length=120)
+    allow_touching: Literal[True] = True
+
+
+class MountPattern(BaseModel, allow_inf_nan=False, extra="forbid"):
+    definition_id: str = Field(min_length=1, max_length=100)
+    mode: Literal["linear", "polar"] = "linear"
+    count: int = Field(2, ge=1, le=64)
+    pitch_mm: float = Field(40, gt=0)
+    radius_mm: float = Field(20, gt=0)
+    x: float = -20
+    y: float = 0
+    diameter_mm: Literal[3, 4, 5, 6, 8, 10, 12] = 6
+    suppressed: list[int] = Field(default_factory=list, max_length=64)
+
+
 class AssemblySpec(BaseModel):
     """Compound of placed parts — the kernel's assembly primitive."""
 
     kind: Literal["assembly"] = "assembly"
     items: List[AssemblyItem] = Field(..., min_length=1, max_length=64)
+    mounting: Optional[MountPattern] = None
+    mate_rules: List[MateRule] = Field(default_factory=list, max_length=256)
 
 
 # Single final Spec union — must come AFTER every class that forward-references
@@ -255,6 +278,8 @@ AssemblySpec.model_rebuild()
 
 def _item_placement(it: "AssemblyItem"):
     """World transform for an assembly item: translate ∘ Rz ∘ Ry ∘ Rx (deg)."""
+    if not all(math.isfinite(v) for v in (it.x, it.y, it.z, it.rx, it.ry, it.rz)):
+        raise HTTPException(422, "non-finite assembly placement")
     return (
         trimesh.transformations.translation_matrix([float(it.x), float(it.y), float(it.z)])
         @ trimesh.transformations.rotation_matrix(math.radians(it.rz), [0, 0, 1])
@@ -272,6 +297,8 @@ def _expand_items(spec: "AssemblySpec") -> List["AssemblyItem"]:
     Polar copies sit on a bolt circle of `radius` about the item position and
     rotate radially (start angle `start_deg`); linear copies step by (dx,dy,dz).
     """
+    if spec.mounting:
+        return _mount_items(spec.items, spec.mounting)
     out: List[AssemblyItem] = []
     for it in spec.items:
         pat = it.pattern
@@ -280,7 +307,7 @@ def _expand_items(spec: "AssemblySpec") -> List["AssemblyItem"]:
             continue
         base_label = it.label or "item"
         for k in range(pat.count):
-            copy = it.model_copy(deep=True)
+            copy = it.model_copy(update={"pattern": None})
             if pat.mode == "polar":
                 ang = math.radians(pat.start_deg + 360.0 * k / pat.count)
                 copy.x = it.x + pat.radius * math.cos(ang)
@@ -291,12 +318,55 @@ def _expand_items(spec: "AssemblySpec") -> List["AssemblyItem"]:
                 copy.y = it.y + k * pat.dy
                 copy.z = it.z + k * pat.dz
             copy.label = f"{base_label} #{k + 1}"
+            if it.id:
+                copy.id = f"{it.id}#{k + 1}"
             out.append(copy)
             if len(out) > _MAX_EXPANDED_ITEMS:
                 raise HTTPException(
                     422, f"assembly expands to more than {_MAX_EXPANDED_ITEMS} placed items"
                 )
+    if len(out) > _MAX_EXPANDED_ITEMS:
+        raise HTTPException(422, "too many placed items")
+    for item in out:
+        _item_placement(item)
     return out
+
+
+def _mount_items(items: list[AssemblyItem], mount: MountPattern) -> list[AssemblyItem]:
+    """Expand once; both the tool and the bolt use the same indexed world axes."""
+    plate = items[0]
+    box = plate.spec
+    if (len(items) != 1 or not isinstance(box, BoxSpec) or plate.pattern
+            or not np.array_equal(_item_placement(plate), np.eye(4)) or box.height > 400):
+        raise HTTPException(422, "mounting requires one centered, unrotated box up to 400 mm thick")
+    if len(set(mount.suppressed)) != len(mount.suppressed):
+        raise HTTPException(422, "suppressed indices must be unique")
+    if any(i < 1 or i > mount.count for i in mount.suppressed):
+        raise HTTPException(422, "suppressed indices must be within the pattern")
+    bolt = FastenerSpec(part="hex_bolt", size=f"M{mount.diameter_mm}",
+                        length=max(8, box.height), thread="none")
+    seed = AssemblyItem(id=mount.definition_id, label=bolt.size, spec=bolt,
+                        x=mount.x, y=mount.y, z=box.height / 2 - bolt.length,
+                        pattern=ItemPattern(mode=mount.mode, count=mount.count,
+                                            dx=mount.pitch_mm, radius=mount.radius_mm))
+    bolts = _expand_items(AssemblySpec(items=[seed]))
+    tool = CylinderSpec(radius=(mount.diameter_mm + 1) / 2, height=box.height + 2)
+    cuts, active = [], []
+    for index, item in enumerate(bolts, 1):
+        if index in mount.suppressed:
+            continue
+        if (abs(item.x) + tool.radius >= box.length / 2
+                or abs(item.y) + tool.radius >= box.width / 2
+                or any(math.hypot(item.x - b.x, item.y - b.y) <= 2 * tool.radius for b in active)):
+            raise HTTPException(422, "mounting holes must be separate and inside the plate")
+        active.append(item)
+        cuts.append(item.model_copy(update={"spec": tool, "z": 0}))
+    if any(item.id == plate.id for item in active):
+        raise HTTPException(422, "plate and bolt IDs must be distinct")
+    if not cuts:
+        return [plate]
+    drilled = BooleanSpec(op="cut", a=box, b=AssemblySpec(items=cuts))
+    return [plate.model_copy(update={"spec": drilled}), *active]
 
 
 class MassPropertiesRequest(BaseModel):
@@ -309,10 +379,16 @@ class StandardPartRequest(BaseModel):
     params: Dict[str, Any] = Field(default_factory=dict)
 
 
-class AssemblyReportRequest(BaseModel):
+class AssemblySource(BaseModel):
+    spec: Optional[AssemblySpec] = None
+    document_id: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    expected_revision: Optional[int] = Field(default=None, ge=1)
+    revision: Optional[Union[str, int]] = None
+
+
+class AssemblyReportRequest(AssemblySource):
     """Compute per-item and total mass properties for an assembly spec."""
 
-    spec: AssemblySpec
     density_kg_m3: Optional[float] = Field(default=None, gt=0, le=25000,
                                             description="default density for items without override")
     item_densities: List["_ItemDensity"] = Field(
@@ -359,11 +435,93 @@ class DxfImportRequest(BaseModel):
     content: str = Field(..., min_length=10)
 
 
+# ---------------------------------------------------------------------------
+# Dimensioned drawing metadata (authored dimension references + tolerances)
+# ---------------------------------------------------------------------------
+
+class DrawingDimensionRef(BaseModel):
+    """One authored dimension reference: which model feature to dimension.
+
+    References follow TechDraw's model-reference discipline: a dimension is
+    bound to a specific authored feature (outline extent, thickness, hole[i]).
+    When that feature disappears the reference resolves to `stale` instead of
+    silently dimensioning a different edge.
+    """
+
+    key: Literal[
+        "width", "height", "thickness",
+        "hole_diameter", "hole_location_x", "hole_location_y",
+    ]
+    feature: Literal["outline", "thickness", "hole"]
+    index: int = Field(default=0, ge=0, le=63, description="hole index for feature='hole'")
+    axis: Optional[Literal["x", "y"]] = None
+    tolerance: Optional[float] = Field(
+        default=None, ge=0, le=1000,
+        description="user-provided ± tolerance in mm, retained across regeneration",
+    )
+
+    @model_validator(mode="after")
+    def reference_matches_key(self):
+        expected = {
+            "width": ("outline", "x"),
+            "height": ("outline", "y"),
+            "thickness": ("thickness", None),
+            "hole_diameter": ("hole", None),
+            "hole_location_x": ("hole", "x"),
+            "hole_location_y": ("hole", "y"),
+        }[self.key]
+        if self.feature != expected[0] or self.axis != expected[1]:
+            raise ValueError(
+                f"dimension '{self.key}' must reference feature={expected[0]!r} axis={expected[1]!r}"
+            )
+        return self
+
+
+def default_dimension_refs() -> List[DrawingDimensionRef]:
+    """Standard plate dimension set: width, height, thickness, hole ⌀ + location."""
+    return [
+        DrawingDimensionRef(key="width", feature="outline", axis="x"),
+        DrawingDimensionRef(key="height", feature="outline", axis="y"),
+        DrawingDimensionRef(key="thickness", feature="thickness"),
+        DrawingDimensionRef(key="hole_diameter", feature="hole", index=0),
+        DrawingDimensionRef(key="hole_location_x", feature="hole", index=0, axis="x"),
+        DrawingDimensionRef(key="hole_location_y", feature="hole", index=0, axis="y"),
+    ]
+
+
+class DrawingMeta(BaseModel):
+    """Persisted drawing sheet metadata: identity, units, scale, references."""
+
+    part_id: str = Field(min_length=1, max_length=64)
+    revision: str = Field(min_length=1, max_length=16)
+    units: Literal["mm"] = "mm"  # authored units; the model units are always mm
+    scale: float = Field(default=1.0, gt=0, le=10, description="view scale factor (1.0 = 1:1)")
+    dimensions: List[DrawingDimensionRef] = Field(default_factory=default_dimension_refs)
+
+    @field_validator("part_id", "revision")
+    @classmethod
+    def identity_is_not_blank(cls, value: str):
+        if not value.strip():
+            raise ValueError("part_id and revision must not be blank")
+        return value.strip()
+
+    @field_validator("dimensions")
+    @classmethod
+    def dimensions_are_unique_and_non_empty(cls, value: List[DrawingDimensionRef]):
+        if not value:
+            raise ValueError("at least one dimension reference is required")
+        keys = [ref.key for ref in value]
+        if len(set(keys)) != len(keys):
+            raise ValueError("duplicate dimension keys are not allowed")
+        return value
+
+
 class CreateDocumentRequest(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     spec: Spec
     material_id: Optional[str] = Field(default=None, max_length=120)
     density_kg_m3: Optional[PositiveDensity] = None
+    drawing: Optional[DrawingMeta] = None
 
     @field_validator("name")
     @classmethod
@@ -373,12 +531,27 @@ class CreateDocumentRequest(BaseModel):
         return value
 
 
+class DerivedRecomputeRequest(BaseModel):
+    kind: Literal["mass", "volume", "envelope"]
+    result_id: str = Field(min_length=1, max_length=200)
+
+
+class DerivedResultRequest(BaseModel):
+    id: str = Field(min_length=1, max_length=200)
+    kind: str = Field(min_length=1, max_length=80)
+    value: Dict[str, Any]
+    dependencies: List[Literal["geometry", "material", "placement", "membership"]]
+    input_revisions: Dict[str, int]
+    solver_version: str = Field(min_length=1, max_length=120)
+
+
 class UpdateDocumentRequest(BaseModel):
     expected_revision: int = Field(ge=1)
     name: Optional[str] = Field(default=None, min_length=1, max_length=120)
     spec: Optional[Spec] = None
     material_id: Optional[str] = Field(default=None, max_length=120)
     density_kg_m3: Optional[PositiveDensity] = None
+    drawing: Optional[DrawingMeta] = None
 
     @field_validator("name")
     @classmethod
@@ -386,6 +559,31 @@ class UpdateDocumentRequest(BaseModel):
         if value is not None and not value.strip():
             raise ValueError("document name must not be blank")
         return value
+
+
+class DrawingExportRequest(BaseModel):
+    """Generate (or regenerate) a dimensioned top+side drawing sheet.
+
+    Provide either a raw `spec` for a one-off sheet, or `document_id` with its
+    `expected_revision` to regenerate from the saved editable model — the
+    revision guard mirrors /cad/documents/{id}/mesh so a stale client cannot
+    silently regenerate against an older revision than it believes it edited.
+    """
+
+    spec: Optional[Spec] = None
+    drawing: Optional[DrawingMeta] = None
+    document_id: Optional[str] = Field(default=None, max_length=64)
+    expected_revision: Optional[int] = Field(default=None, ge=1)
+
+    @model_validator(mode="after")
+    def source_is_unambiguous(self):
+        if self.document_id is None and self.spec is None:
+            raise ValueError("provide spec or document_id")
+        if self.document_id is not None and self.expected_revision is None:
+            raise ValueError("expected_revision is required with document_id")
+        if self.document_id is None and self.expected_revision is not None:
+            raise ValueError("expected_revision applies only to document_id")
+        return self
 
 
 DOCUMENT_STORE = DocumentStore(
@@ -699,6 +897,32 @@ def standard_part_build(req: StandardPartRequest):
     }
 
 
+def _assembly_source(req: AssemblySource):
+    revision = req.revision
+    assembly = req.spec
+    if req.document_id:
+        if req.spec is not None:
+            raise HTTPException(422, "provide either spec or document_id, not both")
+        if req.expected_revision is None:
+            raise HTTPException(422, "expected_revision is required for a saved assembly")
+        try:
+            document = DOCUMENT_STORE.get(req.document_id)
+        except DocumentNotFound as exc:
+            raise HTTPException(404, detail=str(exc)) from exc
+        except DocumentError as exc:
+            raise HTTPException(500, detail=str(exc)) from exc
+        if document["revision"] != req.expected_revision:
+            raise HTTPException(409, detail=f"stale assembly revision {req.expected_revision}; current revision is {document['revision']}")
+        try:
+            assembly = TypeAdapter(AssemblySpec).validate_python(document["spec"])
+        except ValidationError as exc:
+            raise HTTPException(422, detail="saved document is not a valid assembly") from exc
+        revision = document["revision"]
+    elif assembly is None:
+        raise HTTPException(422, "spec or document_id is required")
+    return assembly, revision
+
+
 @app.post("/cad/assembly-report")
 def assembly_report(req: AssemblyReportRequest):
     """Per-item mass properties, system COM, overall bbox and a grouped BOM."""
@@ -714,10 +938,8 @@ def assembly_report(req: AssemblyReportRequest):
     bbox_lo = np.full(3, np.inf)
     bbox_hi = np.full(3, -np.inf)
     bom: Dict[str, dict] = {}
-    try:
-        expanded = _expand_items(req.spec)
-    except HTTPException:
-        raise
+    assembly, revision = _assembly_source(req)
+    expanded = _expand_items(assembly)
     for idx, it in enumerate(expanded):
         try:
             mesh = _build_mesh(it.spec)
@@ -736,11 +958,13 @@ def assembly_report(req: AssemblyReportRequest):
         if mass:
             total_mass += mass
             com_acc += mass * com
-        lo, hi = mesh.bounds
+        lo, hi = mesh.apply_transform(tf).bounds
         bbox_lo = np.minimum(bbox_lo, lo)
         bbox_hi = np.maximum(bbox_hi, hi)
         items_out.append({
             "index": idx,
+            "occurrence_id": it.id,
+            "world_matrix": tf.tolist(),
             "label": it.label or f"item-{idx}",
             "volume_mm3": round(vol, 2),
             "density_kg_m3": item_density,
@@ -772,6 +996,8 @@ def assembly_report(req: AssemblyReportRequest):
         "status": "success",
         "density_kg_m3": req.density_kg_m3,  # None = default (steel) applied
         "items": items_out,
+        "revision": revision,
+        "document_id": req.document_id,
         "bom": sorted(bom.values(), key=lambda r: -(r["total_mass_kg"] or 0)),
         "system": {
             "center_of_mass_mm": [round(float(c), 2) for c in (com_acc / total_mass)] if total_mass else None,
@@ -788,66 +1014,116 @@ def assembly_report(req: AssemblyReportRequest):
     }
 
 
-class AssemblyClashRequest(BaseModel):
-    """Full pairwise interference check for an assembly."""
+class AssemblyClashRequest(AssemblySource):
+    """Placement-aware pairwise contact check for an assembly."""
 
-    spec: AssemblySpec
+    tolerance_mm: float = Field(0.01, gt=0, le=1.0, allow_inf_nan=False,
+                                description="linear classification tolerance in mm")
     search_length: float = Field(25.0, gt=0, le=500,
                                  description="max gap (mm) reported as a near-contact")
 
 
 @app.post("/cad/assembly-clash")
 def assembly_clash_route(req: AssemblyClashRequest):
-    """N-body clash matrix: overlap volume for interfering pairs, min gap for
-    near contacts. Bounding-box prefilter keeps it cheap for big assemblies."""
+    """Classify placed mesh pairs; tolerance is linear and all lengths are mm."""
+    assembly, revision = _assembly_source(req)
     try:
-        items = _expand_items(req.spec)
+        items = _expand_items(assembly)
+        occurrence_ids = {item.id for item in items if item.id}
+        allowed_mates = set()
+        for rule in assembly.mate_rules:
+            if rule.occurrence_a not in occurrence_ids or rule.occurrence_b not in occurrence_ids:
+                raise HTTPException(422, "mate rule references an unknown occurrence ID")
+            if rule.occurrence_a == rule.occurrence_b:
+                raise HTTPException(422, "mate rule must reference two different occurrences")
+            allowed_mates.add(frozenset((rule.occurrence_a, rule.occurrence_b)))
         placed = []
+        exact_available = STEP_CAPABLE
         for idx, it in enumerate(items):
-            mesh = _build_mesh(it.spec).apply_transform(_item_placement(it))
-            placed.append((it.label or f"item-{idx}", mesh))
+            transform = _item_placement(it)
+            mesh = _build_mesh(it.spec).apply_transform(transform)
+            exact_shape = None
+            if exact_available:
+                try:
+                    exact_shape = _placed_exact_shape(it)
+                except Exception:  # unsupported exact builder: disclose/use mesh fallback
+                    exact_available = False
+            placed.append({
+                "id": it.id or f"occurrence-{idx}",
+                "label": it.label or f"item-{idx}",
+                "transform": transform.tolist(),
+                "mesh": mesh,
+                "exact_shape": exact_shape,
+            })
     except HTTPException:
         raise
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(422, f"build failed: {type(exc).__name__}: {exc}") from exc
 
-    n = len(placed)
     clashes: List[dict] = []
-    near_contacts: List[dict] = []
+    contacts: List[dict] = []
+    mate_exclusions: List[dict] = []
+    clearances: List[dict] = []
     errors: List[dict] = []
     pairs_tested = 0
-    for i in range(n):
-        lo_i, hi_i = placed[i][1].bounds
-        for j in range(i + 1, n):
-            lo_j, hi_j = placed[j][1].bounds
+    for i, left in enumerate(placed):
+        lo_i, hi_i = left["mesh"].bounds
+        for j in range(i + 1, len(placed)):
+            right = placed[j]
+            lo_j, hi_j = right["mesh"].bounds
             if (np.any(hi_i + req.search_length < lo_j)
                     or np.any(hi_j + req.search_length < lo_i)):
-                continue  # bboxes farther apart than the search radius
+                continue
             pairs_tested += 1
-            row = {"i": i, "j": j, "label_i": placed[i][0], "label_j": placed[j][0]}
+            row = {
+                "i": i, "j": j,
+                "occurrence_id_i": left["id"], "occurrence_id_j": right["id"],
+                "label_i": left["label"], "label_j": right["label"],
+                "transform_i": left["transform"], "transform_j": right["transform"],
+                "revision": revision,
+            }
             try:
-                a = _to_manifold(placed[i][1])
-                b = _to_manifold(placed[j][1])
-                overlap = a ^ b
-                vol = 0.0 if overlap.is_empty() else float(overlap.volume())
-                if vol > 1e-6:
-                    clashes.append({**row, "overlap_volume_mm3": round(vol, 3)})
+                if exact_available:
+                    a_exact, b_exact = left["exact_shape"], right["exact_shape"]
+                    gap = float(a_exact.distance(b_exact))
+                    common = a_exact.intersect(b_exact)
+                    volume = sum(max(0.0, float(solid.Volume())) for solid in common.Solids())
                 else:
+                    a = _to_manifold(left["mesh"])
+                    b = _to_manifold(right["mesh"])
+                    common = a ^ b
+                    volume = 0.0 if common.is_empty() else max(0.0, float(common.volume()))
+                    gap = None
+                # A positive common volume is the defining penetration signal;
+                # distance alone cannot distinguish tangency from penetration.
+                if volume > max(1e-9, req.tolerance_mm ** 3 * 1e-6):
+                    clashes.append({**row, "classification": "intersecting",
+                                    "overlap_volume_mm3": volume})
+                    continue
+                if gap is None:
                     gap = float(a.min_gap(b, req.search_length))
-                    if gap < req.search_length:
-                        near_contacts.append({**row, "min_gap_mm": round(gap, 4)})
+                if gap <= req.tolerance_mm:
+                    contact = {**row, "classification": "touching", "distance_mm": gap}
+                    if frozenset((left["id"], right["id"])) in allowed_mates:
+                        mate_exclusions.append({**contact, "excluded_by_mate_rule": True})
+                    else:
+                        contacts.append(contact)
+                elif gap < req.search_length:
+                    clearances.append({**row, "classification": "separated",
+                                       "clearance_mm": gap})
             except Exception as exc:  # noqa: BLE001
                 errors.append({**row, "error": f"{type(exc).__name__}: {exc}"})
     return {
-        "status": "success",
-        "items": n,
-        "pairs_tested": pairs_tested,
-        "clash_count": len(clashes),
-        "clashes": clashes,
-        "near_contacts": near_contacts,
-        "errors": errors,
-        "note": ("overlap > 1 mm³ = real interference; near contacts within "
-                 f"{req.search_length:g} mm are assembly clearances"),
+        "status": "success", "items": len(placed), "pairs_tested": pairs_tested,
+        "clash_count": len(clashes), "clashes": clashes,
+        "contacts": contacts, "mate_exclusions": mate_exclusions,
+        "near_contacts": clearances, "errors": errors,
+        "revision": revision, "document_id": req.document_id,
+        "tolerance_mm": req.tolerance_mm,
+        "geometry_representation": "opencascade_brep" if exact_available else "triangulated_solid",
+        "note": ("OCCT exact B-Rep distance and common-solid volume; all lengths in mm."
+                 if exact_available else
+                 "Mesh fallback classification; overlap volume in mm³, distance/tolerance in mm."),
     }
 
 
@@ -862,11 +1138,14 @@ def list_documents_route():
 @app.post("/cad/documents", status_code=201)
 def create_document_route(req: CreateDocumentRequest):
     try:
+        if isinstance(req.spec, AssemblySpec):
+            _expand_items(req.spec)
         return DOCUMENT_STORE.create(
             req.name,
             req.spec.model_dump(mode="json"),
             req.material_id,
             req.density_kg_m3,
+            drawing=req.drawing.model_dump(mode="json") if req.drawing is not None else None,
         )
     except (OSError, DocumentError) as exc:
         raise HTTPException(status_code=500, detail=f"could not save CAD document: {exc}") from exc
@@ -882,6 +1161,85 @@ def get_document_route(document_id: str):
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     except DocumentError as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+@app.post("/cad/documents/{document_id}/derived/recompute", status_code=201)
+def recompute_document_result_route(document_id: str, req: DerivedRecomputeRequest):
+    try:
+        document = DOCUMENT_STORE.get(document_id)
+        revisions = dict(document.get("input_revisions", {}))
+        spec = TypeAdapter(Spec).validate_python(document["spec"])
+        if req.kind == "volume":
+            dependencies = ["geometry"]
+            if cq is not None and not isinstance(spec, AssemblySpec):
+                output = _mass_from_brep(_cq_build(spec).val(), None)
+            else:
+                output = _mass_from_mesh(_build(spec), None)
+            value = {"volume_mm3": output["volume_mm3"], "units": "mm^3",
+                     "method": output["measurement_method"], "kernel": output["kernel"]}
+        elif req.kind == "mass":
+            dependencies = ["geometry", "material", "placement", "membership"]
+            if cq is not None and not isinstance(spec, AssemblySpec):
+                value = _mass_from_brep(_cq_build(spec).val(), document.get("density_kg_m3"))
+            else:
+                value = _mass_from_mesh(_build(spec), document.get("density_kg_m3"))
+        else:
+            dependencies = ["geometry", "placement", "membership"]
+            mesh = _build(spec)
+            lo, hi = mesh.bounds
+            value = {"min_mm": [float(v) for v in lo], "max_mm": [float(v) for v in hi],
+                     "size_mm": [float(hi[i] - lo[i]) for i in range(3)], "units": "mm",
+                     "method": "mesh_bounds", "kernel": KERNEL}
+        result = DOCUMENT_STORE.put_derived_result(
+            document_id, req.result_id, req.kind, value, dependencies, revisions, KERNEL
+        )
+        return {**result, "valid": True}
+    except DocumentNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except RevisionConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except ValidationError as exc:
+        raise HTTPException(status_code=422, detail=f"saved document is invalid: {exc}") from exc
+    except HTTPException:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(status_code=422, detail=f"recompute failed: {exc}") from exc
+
+
+@app.get("/cad/documents/{document_id}/derived")
+def document_derived_results_route(document_id: str):
+    try:
+        document = DOCUMENT_STORE.get(document_id)
+        return {
+            "input_revisions": document.get("input_revisions", {}),
+            "results": [
+                {**result, "valid": DOCUMENT_STORE.derived_result_valid(document, result)}
+                for result in document.get("derived_results", {}).values()
+            ],
+            "recompute_required": any(
+                not DOCUMENT_STORE.derived_result_valid(document, result)
+                for result in document.get("derived_results", {}).values()
+            ),
+        }
+    except DocumentNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except DocumentError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
+@app.post("/cad/documents/{document_id}/derived", status_code=201)
+def publish_derived_result_route(document_id: str, req: DerivedResultRequest):
+    try:
+        return DOCUMENT_STORE.put_derived_result(
+            document_id, req.id, req.kind, req.value, req.dependencies,
+            req.input_revisions, req.solver_version,
+        )
+    except DocumentNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except RevisionConflict as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except (DocumentError, ValueError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @app.post("/cad/documents/{document_id}/mesh")
@@ -919,6 +1277,8 @@ def document_mesh_route(document_id: str, expected_revision: int = Query(ge=1)):
 @app.put("/cad/documents/{document_id}")
 def update_document_route(document_id: str, req: UpdateDocumentRequest):
     try:
+        if isinstance(req.spec, AssemblySpec):
+            _expand_items(req.spec)
         return DOCUMENT_STORE.update(
             document_id,
             req.expected_revision,
@@ -926,6 +1286,7 @@ def update_document_route(document_id: str, req: UpdateDocumentRequest):
             spec=req.spec.model_dump(mode="json") if req.spec is not None else None,
             material_id=req.material_id,
             density_kg_m3=req.density_kg_m3,
+            drawing=req.drawing.model_dump(mode="json") if req.drawing is not None else None,
         )
     except DocumentNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
@@ -942,7 +1303,7 @@ def update_document_route(document_id: str, req: UpdateDocumentRequest):
 @app.post("/cad/mass-properties")
 def mass_properties_route(req: MassPropertiesRequest):
     try:
-        if cq is not None:
+        if cq is not None and not isinstance(req.spec, AssemblySpec):
             workplane = _cq_build(req.spec)
             return _mass_from_brep(workplane.val(), req.density_kg_m3)
         mesh = _build(req.spec)
@@ -990,7 +1351,7 @@ def export_route(req: ExportRequest):
         cache_status = "HIT"
     else:
         try:
-            if STEP_CAPABLE and req.format in ("stl", "step"):
+            if STEP_CAPABLE and (req.format == "step" or (req.format == "stl" and not isinstance(req.spec, AssemblySpec))):
                 # Tessellate the authoritative B-Rep; the cache stores only
                 # these disposable bytes and never replaces the source shape.
                 wp = _cq_build(req.spec) if cq is not None else None
@@ -1070,6 +1431,19 @@ else:
 
     def _cq_build(spec: Spec):  # pragma: no cover
         raise HTTPException(status_code=501, detail="OpenCascade backend not active")
+
+
+def _placed_exact_shape(item: AssemblyItem):
+    """Build and place one exact OCCT shape using the mesh assembly convention."""
+    shape = _cq_build(item.spec).val()
+    # Trimesh cylinders/tubes are centered about z=0 while the CadQuery
+    # extrusion constructors start at z=0; align their local origins first.
+    if isinstance(item.spec, (CylinderSpec, TubeSpec)):
+        shape = shape.translate((0, 0, -float(item.spec.height) / 2))
+    shape = shape.rotate((0, 0, 0), (1, 0, 0), float(item.rx))
+    shape = shape.rotate((0, 0, 0), (0, 1, 0), float(item.ry))
+    shape = shape.rotate((0, 0, 0), (0, 0, 1), float(item.rz))
+    return shape.translate((float(item.x), float(item.y), float(item.z)))
 
 
 # ---------------------------------------------------------------------------
@@ -1239,3 +1613,519 @@ def dxf_import_route(req: DxfImportRequest):
         raise
     except Exception as exc:  # noqa: BLE001
         raise HTTPException(status_code=422, detail=f"DXF import error: {type(exc).__name__}: {exc}") from exc
+
+
+# ---------------------------------------------------------------------------
+# Dimensioned drawing sheet: top + side views with authored references
+#
+# Design follows two pinned implementations (see docs/engineering/REUSE.md):
+#   - FreeCAD TechDraw DrawViewDimension::execute (LGPL-2.1): every dimension
+#     resolves its model references on recompute and reports instead of
+#     guessing when a referenced feature is gone.
+#   - ezdxf LinearDimension/dimension rendering (MIT): DIMENSION entities with
+#     extension-line geometry, $INSUNITS and audit in the test path.
+# ---------------------------------------------------------------------------
+
+_DRAWING_DIMENSION_KEYS = ("width", "height", "thickness",
+                           "hole_diameter", "hole_location_x", "hole_location_y")
+
+
+def _outline_bbox_authored(spec: Spec) -> Optional[tuple]:
+    """(min_x, min_y, max_x, max_y) mm of the authored outline, or None.
+
+    Only spec kinds whose outline is directly authored resolve here; results
+    whose outline is not authored (e.g. boolean with a cutter escaping the
+    base) return None so dimensions report `stale` instead of guessing.
+    """
+    if isinstance(spec, SketchSpec):
+        xs = [float(p[0]) for p in spec.points]
+        ys = [float(p[1]) for p in spec.points]
+        return (min(xs), min(ys), max(xs), max(ys))
+    if isinstance(spec, BoxSpec):
+        return (-spec.length / 2.0, -spec.width / 2.0, spec.length / 2.0, spec.width / 2.0)
+    if isinstance(spec, CylinderSpec):
+        return (-spec.radius, -spec.radius, spec.radius, spec.radius)
+    if isinstance(spec, TranslateSpec):
+        base = _outline_bbox_authored(spec.spec)
+        if base is None:
+            return None
+        return (base[0] + spec.x, base[1] + spec.y, base[2] + spec.x, base[3] + spec.y)
+    if isinstance(spec, BooleanSpec):
+        a = _outline_bbox_authored(spec.a)
+        if a is None:
+            return None
+        if spec.op == "fuse":
+            b = _outline_bbox_authored(spec.b)
+            if b is None:
+                return a
+            return (min(a[0], b[0]), min(a[1], b[1]), max(a[2], b[2]), max(a[3], b[3]))
+        if spec.op == "intersect":
+            b = _outline_bbox_authored(spec.b)
+            if b is None:
+                return None
+            box = (max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3]))
+            return box if box[0] < box[2] and box[1] < box[3] else None
+        # cut: authored only while the cutter stays inside the base outline
+        b = _outline_bbox_authored(spec.b)
+        if b is None:
+            return a
+        inside = (a[0] - 1e-9 <= b[0] and a[1] - 1e-9 <= b[1]
+                  and b[2] <= a[2] + 1e-9 and b[3] <= a[3] + 1e-9)
+        return a if inside else None
+    return None
+
+
+def _thickness_authored(spec: Spec) -> Optional[float]:
+    """Authored plate thickness (mm) for spec kinds that state it directly."""
+    if isinstance(spec, (SketchSpec, BoxSpec, CylinderSpec, TubeSpec)):
+        return float(spec.height)
+    if isinstance(spec, TranslateSpec):
+        return _thickness_authored(spec.spec)
+    return None
+
+
+def _authored_holes(spec: Spec) -> Optional[List[tuple]]:
+    """Authored holes as (center_x, center_y, radius) mm.
+
+    None means 'this spec kind has no authored hole references'; an empty list
+    means 'this instance has no holes'. Both make hole dimensions stale, with
+    different reasons.
+    """
+    if isinstance(spec, SketchSpec):
+        return [(float(h.center[0]), float(h.center[1]), float(h.radius)) for h in spec.holes]
+    if isinstance(spec, TranslateSpec):
+        holes = _authored_holes(spec.spec)
+        if holes is None:
+            return None
+        return [(cx + spec.x, cy + spec.y, r) for cx, cy, r in holes]
+    return None
+
+
+def _format_dim_text(value: float, tolerance: Optional[float], diameter: bool = False) -> str:
+    body = f"%%c{value:g}" if diameter else f"{value:g}"
+    if tolerance is not None:
+        body = f"{body} ±{tolerance:g}"
+    return body
+
+
+def _resolve_drawing_dimensions(spec: Spec, refs: List[DrawingDimensionRef]) -> List[dict]:
+    """Resolve each authored dimension reference against the current spec.
+
+    Modeled on TechDraw's reference recompute: a reference that cannot be
+    resolved is reported `stale` with the reason; it is never re-pointed at a
+    different edge.
+    """
+    kind = type(spec).__name__
+    outline = _outline_bbox_authored(spec)
+    thickness = _thickness_authored(spec)
+    holes = _authored_holes(spec)
+    resolved: List[dict] = []
+    for ref in refs:
+        rec: dict = {
+            "key": ref.key, "feature": ref.feature, "index": ref.index,
+            "axis": ref.axis, "tolerance": ref.tolerance,
+            "status": "stale", "value": None, "text": None,
+            "reference": None, "reason": None,
+            "dimtype": None,
+        }
+        value: Optional[float] = None
+        if ref.key in ("width", "height"):
+            if outline is None:
+                rec["reason"] = f"no authored outline reference for spec kind '{kind}'"
+            else:
+                value = (outline[2] - outline[0]) if ref.key == "width" else (outline[3] - outline[1])
+                rec["reference"] = "authored outline x extent" if ref.key == "width" else "authored outline y extent"
+        elif ref.key == "thickness":
+            if thickness is None:
+                rec["reason"] = f"no authored thickness reference for spec kind '{kind}'"
+            else:
+                value = thickness
+                rec["reference"] = "authored extrusion height"
+        else:  # hole_* keys
+            if holes is None:
+                rec["reason"] = f"spec kind '{kind}' has no authored hole references"
+            elif ref.index >= len(holes):
+                rec["reason"] = (
+                    f"referenced hole[{ref.index}] not found — spec has {len(holes)} hole(s)"
+                )
+            else:
+                cx, cy, radius = holes[ref.index]
+                if ref.key == "hole_diameter":
+                    value = 2.0 * radius
+                    rec["reference"] = f"spec.holes[{ref.index}].radius × 2"
+                elif outline is None:
+                    rec["reason"] = f"hole location needs an authored outline; spec kind '{kind}' has none"
+                elif ref.key == "hole_location_x":
+                    value = cx - outline[0]
+                    rec["reference"] = f"spec.holes[{ref.index}].center.x − outline.min_x"
+                else:
+                    value = cy - outline[1]
+                    rec["reference"] = f"spec.holes[{ref.index}].center.y − outline.min_y"
+        if value is not None:
+            rec["status"] = "ok"
+            rec["value"] = round(float(value), 6)
+            rec["text"] = _format_dim_text(value, ref.tolerance,
+                                           diameter=(ref.key == "hole_diameter"))
+        resolved.append(rec)
+    return resolved
+
+
+def _canonical_section_rings(mesh: trimesh.Trimesh, plane: str, offset: float) -> List[dict]:
+    """Section rings in the plane's canonical model frame (mm).
+
+    Reuses the mesh.section + planar-projection path of `_slice_rings`, but
+    maps every vertex back through the to_3D transform so coordinates stay in
+    the authored model frame ((x,y) for xy, (x,z) for xz, (y,z) for yz), and
+    reads closed paths via planar.discrete (networkx) instead of
+    polygons_full (rtree) — rtree is not in the service CI dependency set and
+    is not needed for this path.
+    """
+    normals = {"xy": (0, 0, 1), "xz": (0, 1, 0), "yz": (1, 0, 0)}
+    axes = {"xy": (0, 1), "xz": (0, 2), "yz": (1, 2)}
+    normal = normals[plane]
+    origin = [0.0, 0.0, 0.0]
+    origin[int(np.argmax(np.abs(normal)))] = float(offset)
+    section = mesh.section(plane_origin=origin, plane_normal=normal)
+    if section is None:
+        return []
+    planar, to_3D = section.to_2D() if hasattr(section, "to_2D") else section.to_planar()
+    try:
+        matrix = np.asarray(to_3D, dtype=float)
+    except Exception:  # noqa: BLE001 - ezdxf-style Matrix44 fallback
+        matrix = np.array(to_3D.tolist(), dtype=float)
+    if matrix.shape != (4, 4):
+        raise HTTPException(status_code=500, detail="section projection transform is not 4×4")
+    axis = axes[plane]
+    rings: List[dict] = []
+    for pts2 in planar.discrete:
+        if len(pts2) < 3:
+            continue
+        flat = np.hstack([
+            np.asarray(pts2, dtype=float),
+            np.zeros((len(pts2), 1)),
+            np.ones((len(pts2), 1)),
+        ])
+        pts3 = flat @ matrix.T
+        canon = pts3[:, list(axis)]
+        poly = Polygon(canon)
+        area = abs(poly.area) if poly.is_valid else poly.buffer(0).area
+        if area <= 1e-9:
+            continue
+        rings.append({"area": area, "points": canon})
+    if not rings:
+        return []
+    rings.sort(key=lambda ring: -ring["area"])
+    outline = rings[0]["points"]
+    ox0, oy0 = outline.min(axis=0)
+    ox1, oy1 = outline.max(axis=0)
+    out: List[dict] = []
+    for index, ring in enumerate(rings):
+        pts = ring["points"]
+        x0, y0 = pts.min(axis=0)
+        x1, y1 = pts.max(axis=0)
+        interior = index > 0 and (
+            x0 >= ox0 - 1e-6 and x1 <= ox1 + 1e-6
+            and y0 >= oy0 - 1e-6 and y1 <= oy1 + 1e-6
+        )
+        cleaned = [[round(float(x), 6), round(float(y), 6)] for x, y in pts]
+        if len(cleaned) > 1 and cleaned[0] == cleaned[-1]:
+            cleaned.pop()
+        out.append({"hole": interior, "points": cleaned})
+    return out
+
+
+def _ring_center_radius(points: List[List[float]]) -> tuple:
+    xs = [p[0] for p in points]
+    ys = [p[1] for p in points]
+    cx = (min(xs) + max(xs)) / 2.0
+    cy = (min(ys) + max(ys)) / 2.0
+    radius = ((max(xs) - min(xs)) + (max(ys) - min(ys))) / 4.0
+    return cx, cy, radius
+
+
+def _scale_label(scale: float) -> str:
+    if abs(scale - 1.0) < 1e-9:
+        return "1:1"
+    if scale < 1.0:
+        return f"1:{round(1.0 / scale, 6):g}"
+    return f"{scale:g}:1"
+
+
+def _generate_dimensioned_dxf(spec: Spec, meta: DrawingMeta, source: dict) -> dict:
+    """Build the dimensioned top+side DXF sheet from the editable model."""
+    try:
+        import ezdxf
+    except ImportError:
+        raise HTTPException(status_code=501, detail="ezdxf not installed")
+
+    mesh = _build(spec)
+    lo, hi = mesh.bounds
+    z_mid = (float(lo[2]) + float(hi[2])) / 2.0
+    y_mid = (float(lo[1]) + float(hi[1])) / 2.0
+    top_rings = _canonical_section_rings(mesh, "xy", z_mid)
+    if not top_rings:
+        raise HTTPException(status_code=422, detail="top view section produced no closed rings")
+    side_rings = _canonical_section_rings(mesh, "xz", y_mid)
+    if not side_rings:
+        raise HTTPException(status_code=422, detail="side view section produced no closed rings")
+
+    dimensions = _resolve_drawing_dimensions(spec, meta.dimensions)
+    scale = float(meta.scale)
+
+    # ---- sheet layout (all offsets scale with the declared view scale) -----
+    top_outline = top_rings[0]["points"]
+    tminx = min(p[0] for p in top_outline)
+    tmaxx = max(p[0] for p in top_outline)
+    tminy = min(p[1] for p in top_outline)
+    tmaxy = max(p[1] for p in top_outline)
+    sxs = [p[0] for ring in side_rings for p in ring["points"]]
+    szs = [p[1] for ring in side_rings for p in ring["points"]]
+    sminx, smaxx = min(sxs), max(sxs)
+    szmin, szmax = min(szs), max(szs)
+
+    gap = 30.0 * scale          # space between top and side view
+    offset = 14.0 * scale       # dimension-line offset
+    side_top_y = -gap
+
+    def sheet_top(x: float, y: float) -> tuple:
+        return ((x - tminx) * scale, (y - tminy) * scale)
+
+    def sheet_side(x: float, z: float) -> tuple:
+        return ((x - sminx) * scale, side_top_y - (szmax - z) * scale)
+
+    top_w = (tmaxx - tminx) * scale
+    top_h = (tmaxy - tminy) * scale
+    side_w = (smaxx - sminx) * scale
+    side_bottom_y = side_top_y - (szmax - szmin) * scale
+
+    # ---- ezdxf document ----------------------------------------------------
+    doc = ezdxf.new("R2010", setup=True)
+    doc.header["$INSUNITS"] = 4       # millimetres
+    doc.header["$MEASUREMENT"] = 1     # metric
+    for layer_name, color in (("VIEWS", 7), ("DIMENSIONS", 3), ("NOTES", 1), ("HIDDEN", 8)):
+        if layer_name not in doc.layers:
+            doc.layers.add(layer_name, color=color)
+    if "HIDDEN" not in doc.linetypes:
+        doc.linetypes.add("HIDDEN", pattern=[0.6, 0.3])
+    msp = doc.modelspace()
+
+    # views: top = XY section rings; side = projected silhouette of the XZ
+    # section (union bbox) with interior section edges drawn as hidden lines.
+    for ring in top_rings:
+        msp.add_lwpolyline([sheet_top(x, y) for x, y in ring["points"]],
+                           close=True, dxfattribs={"layer": "VIEWS"})
+    silhouette = [(sminx, szmin), (smaxx, szmin), (smaxx, szmax), (sminx, szmax)]
+    msp.add_lwpolyline([sheet_side(x, z) for x, z in silhouette],
+                       close=True, dxfattribs={"layer": "VIEWS"})
+    hidden_segments = 0
+    sil = (sminx, szmin, smaxx, szmax)
+
+    def _segment_on_silhouette_boundary(a, b, box, tol=1e-6) -> bool:
+        x0, y0, x1, y1 = box
+        on_v = abs(a[0] - b[0]) <= tol and (abs(a[0] - x0) <= tol or abs(a[0] - x1) <= tol)
+        on_h = abs(a[1] - b[1]) <= tol and (abs(a[1] - y0) <= tol or abs(a[1] - y1) <= tol)
+        return bool(on_v or on_h)
+
+    for ring in side_rings:
+        pts = ring["points"]
+        closed = pts + [pts[0]]
+        for a, b in zip(closed, closed[1:]):
+            if _segment_on_silhouette_boundary(a, b, sil):
+                continue  # already drawn by the silhouette outline
+            msp.add_lwpolyline([sheet_side(*a), sheet_side(*b)],
+                               dxfattribs={"layer": "HIDDEN", "linetype": "HIDDEN"})
+            hidden_segments += 1
+
+    # authored holes become exact circles; unmatched interior section rings
+    # (geometry holes with no authored reference) stay polylines so nothing
+    # measured is silently dropped.
+    holes = _authored_holes(spec) or []
+    interior = [ring for ring in top_rings if ring["hole"]]
+    match_tol = 0.05
+    matched_rings = set()
+    for hole_index, (cx, cy, radius) in enumerate(holes):
+        for ring_index, ring in enumerate(interior):
+            if ring_index in matched_rings:
+                continue
+            rcx, rcy, rr = _ring_center_radius(ring["points"])
+            if (abs(rcx - cx) <= match_tol and abs(rcy - cy) <= match_tol
+                    and abs(rr - radius) <= max(match_tol, 0.02 * radius)):
+                matched_rings.add(ring_index)
+        msp.add_circle(sheet_top(cx, cy), radius * scale, dxfattribs={"layer": "VIEWS"})
+    for ring_index, ring in enumerate(interior):
+        if ring_index not in matched_rings:
+            msp.add_lwpolyline([sheet_top(x, y) for x, y in ring["points"]],
+                               close=True, dxfattribs={"layer": "VIEWS"})
+
+    # ---- dimensions from resolved authored references -----------------------
+    def add_linear(rec: dict, p1: tuple, p2: tuple, base: tuple, angle: float) -> None:
+        # angle is the dimension-line direction: ezdxf measures the projection
+        # of p1→p2 onto it, so vertical dimensions must declare angle=90.
+        override = msp.add_linear_dim(base=base, p1=p1, p2=p2, angle=angle, dimstyle="EZDXF",
+                                      text=rec["text"], dxfattribs={"layer": "DIMENSIONS"})
+        dim = override.dimension
+        dim.dxf.actual_measurement = float(rec["value"])  # real model size, scale-independent
+        dim.dxf.text = rec["text"]
+        override.render()
+        rec["dimtype"] = int(dim.dimtype)
+
+    by_key = {rec["key"]: rec for rec in dimensions}
+    for key in _DRAWING_DIMENSION_KEYS:
+        rec = by_key.get(key)
+        if rec is None or rec["status"] != "ok":
+            continue
+        if key == "width":
+            add_linear(rec, (0.0, top_h), (top_w, top_h), (0.0, top_h + offset), 0.0)
+        elif key == "height":
+            add_linear(rec, (0.0, 0.0), (0.0, top_h), (-offset, 0.0), 90.0)
+        elif key == "thickness":
+            add_linear(rec, (side_w, side_top_y), (side_w, side_bottom_y),
+                       (side_w + offset, side_bottom_y), 90.0)
+        elif key == "hole_diameter":
+            hole = holes[rec["index"]]
+            hc = sheet_top(hole[0], hole[1])
+            override = msp.add_diameter_dim(center=hc, radius=hole[2] * scale, angle=45,
+                                            dimstyle="EZDXF", text=rec["text"],
+                                            dxfattribs={"layer": "DIMENSIONS"})
+            dim = override.dimension
+            dim.dxf.actual_measurement = float(rec["value"])
+            dim.dxf.text = rec["text"]
+            override.render()
+            rec["dimtype"] = int(dim.dimtype)
+        else:  # hole_location_x / hole_location_y
+            hole = holes[rec["index"]]
+            hc = sheet_top(hole[0], hole[1])
+            if key == "hole_location_x":
+                add_linear(rec, (0.0, hc[1]), (hc[0], hc[1]), (0.0, hc[1] - offset), 0.0)
+            else:
+                add_linear(rec, (hc[0], 0.0), (hc[0], hc[1]), (hc[0] + offset, 0.0), 90.0)
+
+    # ---- consistency cross-check: authored value vs section measurement -----
+    measured: dict = {
+        "width": tmaxx - tminx,
+        "height": tmaxy - tminy,
+        "thickness": szmax - szmin,
+    }
+    if interior:
+        rcx, rcy, rr = _ring_center_radius(interior[0]["points"])
+        measured["hole_diameter"] = 2.0 * rr
+        measured["hole_location_x"] = rcx - tminx
+        measured["hole_location_y"] = rcy - tminy
+    warnings: List[str] = []
+    for rec in dimensions:
+        if rec["status"] != "ok" or rec["key"] not in measured:
+            continue
+        target = measured[rec["key"]]
+        rec["measured"] = round(float(target), 6)
+        rec["consistent"] = abs(target - rec["value"]) <= max(0.01, 1e-4 * abs(rec["value"]))
+        if not rec["consistent"]:
+            warnings.append(
+                f"{rec['key']}: authored {rec['value']:g} mm vs section-measured {target:g} mm"
+            )
+
+    # ---- title block + stale notes ----------------------------------------
+    scale_label = _scale_label(scale)
+    title_y = side_bottom_y - 16.0 * scale
+    title_lines = [
+        f"PART {meta.part_id}   REV {meta.revision}",
+        f"UNITS: mm (authored = model)   SCALE {scale_label}   DOC REV {source.get('revision', '-')}",
+        f"VIEWS: top (XY section @ z={z_mid:g}) + side (XZ section @ y={y_mid:g}) — regenerated from editable spec",
+    ]
+    for line_index, line in enumerate(title_lines):
+        msp.add_text(line, dxfattribs={
+            "height": 4.0 * scale, "layer": "NOTES",
+            "insert": (0.0, title_y - line_index * 6.0 * scale),
+        })
+    stale = [rec["key"] for rec in dimensions if rec["status"] != "ok"]
+    for stale_index, rec in enumerate(d for d in dimensions if d["status"] != "ok"):
+        msp.add_text(f"STALE {rec['key']}: {rec['reason']}", dxfattribs={
+            "height": 3.5 * scale, "layer": "NOTES", "color": 1,
+            "insert": (0.0, title_y - (len(title_lines) + stale_index) * 5.5 * scale),
+        })
+
+    auditor = doc.audit()
+    stream = io.StringIO()
+    doc.write(stream)
+
+    return {
+        "status": "success_with_stale" if stale else "success",
+        "part_id": meta.part_id,
+        "revision": meta.revision,
+        "units": meta.units,               # authored units
+        "model_units": "mm",               # service model units
+        "scale": scale,
+        "scale_label": scale_label,
+        "source": source,
+        "dimensions": dimensions,
+        "stale": stale,
+        "warnings": warnings,
+        "views": {
+            "top": {
+                "section": {"plane": "xy", "offset_mm": round(z_mid, 6)},
+                "rings": len(top_rings),
+                "bbox_model_mm": [round(tminx, 6), round(tminy, 6), round(tmaxx, 6), round(tmaxy, 6)],
+                "bbox_sheet_mm": [0.0, 0.0, round(top_w, 6), round(top_h, 6)],
+            },
+            "side": {
+                "section": {"plane": "xz", "offset_mm": round(y_mid, 6)},
+                "rings": len(side_rings),
+                "hidden_segments": hidden_segments,
+                "drawn_as": "projected silhouette; interior section edges as HIDDEN lines",
+                "bbox_model_mm": [round(sminx, 6), round(szmin, 6), round(smaxx, 6), round(szmax, 6)],
+                "bbox_sheet_mm": [0.0, round(side_bottom_y, 6), round(side_w, 6), round(side_top_y, 6)],
+            },
+        },
+        "audit": {"errors": len(auditor.errors), "fixes": len(auditor.fixes)},
+        "dxf": stream.getvalue(),
+    }
+
+
+@app.post("/cad/drawing/export")
+def drawing_export_route(req: DrawingExportRequest, response: Response):
+    """Generate the dimensioned top+side drawing sheet (DXF text in JSON).
+
+    With `document_id` + `expected_revision` this is the regeneration command:
+    the sheet is rebuilt from the saved editable model at its current revision
+    and the authored dimension references are re-resolved (stale references
+    are reported, never re-pointed).
+    """
+    try:
+        if req.document_id is not None:
+            try:
+                document = DOCUMENT_STORE.get(req.document_id)
+            except DocumentNotFound as exc:
+                raise HTTPException(status_code=404, detail=str(exc)) from exc
+            except UnsupportedSchema as exc:
+                raise HTTPException(status_code=409, detail=str(exc)) from exc
+            if document["revision"] != req.expected_revision:
+                raise HTTPException(
+                    status_code=409,
+                    detail=(f"drawing source revision {req.expected_revision} is stale; "
+                            f"current revision is {document['revision']}"),
+                )
+            try:
+                spec = TypeAdapter(Spec).validate_python(document["spec"])
+            except ValidationError as exc:
+                raise HTTPException(
+                    status_code=422, detail=f"saved document is invalid: {exc}"
+                ) from exc
+            stored = document.get("drawing")
+            try:
+                meta = req.drawing or (DrawingMeta.model_validate(stored) if stored else None)
+            except ValidationError as exc:
+                raise HTTPException(
+                    status_code=422, detail=f"stored drawing metadata is invalid: {exc}"
+                ) from exc
+            if meta is None:
+                meta = DrawingMeta(part_id=document["name"][:64], revision=str(document["revision"]))
+            source = {"document_id": document["id"], "revision": document["revision"]}
+            response.headers["X-SZM-Source-Revision"] = str(document["revision"])
+        else:
+            spec = req.spec  # validated by the request model
+            meta = req.drawing or DrawingMeta(part_id="SZM-PART", revision="A")
+            source = {"spec_only": True}
+        return _generate_dimensioned_dxf(spec, meta, source)
+    except HTTPException:
+        raise
+    except DocumentError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
