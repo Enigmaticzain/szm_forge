@@ -1,0 +1,60 @@
+diff --git a/new ui/src/components/ViewportShell.tsx b/new ui/src/components/ViewportShell.tsx
+index e5901ce40..cf3c3d20d 100644
+--- a/new ui/src/components/ViewportShell.tsx	
++++ b/new ui/src/components/ViewportShell.tsx
+@@ -8,6 +8,8 @@ import { useForgeStore } from '../store/ForgeStoreContext';
+ 
+ import { SceneObject } from './BodyDesign/InteractivePartEditor';
+ import { Joint } from './BodyDesign/BodyDesignLayout';
++import { GltfPreview, type GltfSource } from './assets/GltfPreview';
++import type { AssetRecord } from './assets/gltfMetrics';
+ 
+ interface Props {
+   renderMode: ViewportRenderMode;
+@@ -18,16 +20,29 @@ interface Props {
+   partStress?: Record<string, number>;
+   loadKg?: number;
+   hasModel?: boolean;
++  /** Optional attributed asset (10.019): when present, an ASSET overlay
++   *  button mounts the visual-only glTF preview over this viewport. */
++  assetPreview?: { record: AssetRecord; source: GltfSource };
+ }
+ 
+ /** Switches between Three.js (codes/) and canvas isometric fallback. */
+ export const ViewportShell: React.FC<Props> = props => {
+   const [engine, setEngine] = useState<'three' | 'canvas'>('three');
++  const [assetPreviewOpen, setAssetPreviewOpen] = useState(false);
+   const { showToast } = useForgeStore();
+ 
+   return (
+     <div className="relative w-full h-full flex flex-col">
+       <div className="absolute top-2 right-2 z-20 flex gap-1">
++        {props.assetPreview && (
++          <button
++            type="button"
++            onClick={() => setAssetPreviewOpen(true)}
++            className="px-2 py-0.5 rounded text-[7px] font-mono border border-forge-border text-forge-text-muted"
++          >
++            ASSET
++          </button>
++        )}
+         <button
+           type="button"
+           onClick={() => setEngine('three')}
+@@ -57,6 +72,16 @@ export const ViewportShell: React.FC<Props> = props => {
+           <Viewport3D {...props} />
+         )}
+       </div>
++      {assetPreviewOpen && props.assetPreview && (
++        <div className="absolute inset-0 z-30 p-4 bg-black/60" role="dialog" aria-label="Asset preview overlay">
++          <GltfPreview
++            record={props.assetPreview.record}
++            source={props.assetPreview.source}
++            onClose={() => setAssetPreviewOpen(false)}
++            className="max-w-2xl mx-auto h-full"
++          />
++        </div>
++      )}
+     </div>
+   );
+ };
