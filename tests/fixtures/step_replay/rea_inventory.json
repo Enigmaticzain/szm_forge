@@ -1,0 +1,7 @@
+{
+  "artifact": "ai_service/geometry_output/plate.step",
+  "sha256": "5c5b15b1ffbbdfa0a5b5970188c53ac6da2623613cf39dfb427408c981d3dd86",
+  "status": "unavailable",
+  "returncode": null,
+  "reason": "REA CLI not found at /home/szm7226/.npm/_npx/9b9809298fe40d2c/node_modules/rea-agents/scripts/rea.mjs"
+}

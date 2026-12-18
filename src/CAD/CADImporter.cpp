@@ -5,12 +5,62 @@
 #include <chrono>
 #include <algorithm>
 #include <vector>
+#include <string_view>
 #include <httplib.h>
 #include <nlohmann/json.hpp>
 #include "STEPLoader.hpp"
 #include "IGESLoader.hpp"
 
 namespace SZM::CAD {
+
+namespace {
+
+// Bounded STEP envelope check (10.011): exchange magic at the start of the
+// file, complete-file footer at the end. Used to pre-validate imports before
+// any bridge/mock geometry work — a truncated or non-STEP payload must be
+// refused instead of answered with fabricated geometry.
+bool stepEnvelopeOk(const std::string& filePath, std::string& error) {
+    std::ifstream file(filePath, std::ios::binary);
+    if (!file) {
+        error = "cannot open file: " + filePath;
+        return false;
+    }
+    char head[64] = {};
+    file.read(head, sizeof(head));
+    std::string headStr(head, static_cast<size_t>(file.gcount()));
+    size_t pos = 0;
+    if (headStr.size() >= 3 &&
+        static_cast<unsigned char>(headStr[0]) == 0xEF) {
+        pos = 3; // UTF-8 BOM
+    }
+    pos = headStr.find_first_not_of(" \t\r\n", pos);
+    if (pos == std::string::npos ||
+        headStr.compare(pos, 13, "ISO-10303-21;") != 0) {
+        error = "not a STEP exchange file (missing ISO-10303-21 header): " + filePath;
+        return false;
+    }
+    file.clear();
+    file.seekg(0, std::ios::end);
+    const std::streamoff size = static_cast<std::streamoff>(file.tellg());
+    constexpr std::streamoff kTailCap = 512;
+    const std::streamoff tailLen = size > kTailCap ? kTailCap : size;
+    if (tailLen > 0) {
+        file.seekg(-tailLen, std::ios::end);
+        std::string tail(static_cast<size_t>(tailLen), '\0');
+        file.read(tail.data(), tailLen);
+        tail.resize(static_cast<size_t>(file.gcount()));
+        if (tail.find("END-ISO-10303-21;") == std::string::npos) {
+            error = "truncated STEP file (missing END-ISO-10303-21 footer): " + filePath;
+            return false;
+        }
+    } else {
+        error = "truncated STEP file (missing END-ISO-10303-21 footer): " + filePath;
+        return false;
+    }
+    return true;
+}
+
+} // namespace
 
 // ============================================================================
 // CADImporter Implementation
@@ -87,6 +137,14 @@ CADImporter::ImportResult CADImporter::ImportFile(const std::string& filePath, c
 
 CADImporter::ImportResult CADImporter::ImportSTEP(const std::string& filePath, const ImportConfig& config) {
     ImportResult result;
+    // Import pre-validation (10.011): never hand a non-STEP or truncated
+    // payload to the bridge — bounded magic + footer check first.
+    std::string envelopeError;
+    if (!stepEnvelopeOk(filePath, envelopeError)) {
+        result.success = false;
+        result.errorMessage = envelopeError;
+        return result;
+    }
     result.success = CADIntegration::Import(filePath, config.meshTolerance, result.mesh, result.errorMessage);
     if (result.success) {
         result.componentCount = 1;
@@ -284,35 +342,16 @@ bool CADExporter::ExportToSTEP(const std::string& outputPath) {
 }
 
 bool CADExporter::ExportToSTEP(const std::string& outputPath, const ExportConfig& config) {
-    try {
-        std::cout << "[CADExporter] Exporting to STEP: " << outputPath << "\n";
-        std::ofstream file(outputPath);
-        if (!file) return false;
-
-        file << "ISO-10303-21;\n"
-             << "HEADER;\n"
-             << "FILE_DESCRIPTION(('SZM Forge CADExporter STEP'),'2;1');\n"
-             << "FILE_NAME('" << outputPath << "','2026-10-23T18:00:00',('SZM'),('SZM Forge'),'SZM CADExporter','SZM Forge','');\n"
-             << "FILE_SCHEMA(('CONFIG_CONTROL_DESIGN'));\n"
-             << "ENDSEC;\n"
-             << "DATA;\n"
-             << "#1 = APPLICATION_CONTEXT('mechanical design');\n"
-             << "#10 = CARTESIAN_POINT('Origin',(0.,0.,0.));\n"
-             << "#11 = DIRECTION('ZAxis',(0.,0.,1.));\n"
-             << "#12 = DIRECTION('XAxis',(1.,0.,0.));\n"
-             << "#13 = AXIS2_PLACEMENT_3D('Placement',#10,#11,#12);\n"
-             << "#20 = MANIFOLD_SOLID_BREP('SZM_Solid',#13);\n"
-             << "ENDSEC;\n"
-             << "END-ISO-10303-21;\n";
-        file.close();
-
-        std::cout << "[CADExporter] STEP export complete: " << outputPath << "\n";
-        return true;
-    }
-    catch (const std::exception& e) {
-        std::cerr << "[CADExporter] STEP export failed: " << e.what() << "\n";
-        return false;
-    }
+    (void)config;
+    // Honest export refusal (10.011 / report §7 gate 9): no OCCT/STEP writer
+    // is linked into this build. The previous code wrote a placeholder
+    // "STEP" file whose MANIFOLD_SOLID_BREP has no shell — exchange readers
+    // either reject it or recover no geometry. Refuse explicitly (return
+    // false, no file created) instead of emitting fake exchange bytes.
+    std::cerr << "[CADExporter] STEP export REFUSED for '" << outputPath
+              << "': no STEP writer kernel is linked in this build; "
+              << "returning false without writing placeholder bytes.\n";
+    return false;
 }
 
 bool CADExporter::ExportToSTL(const std::string& outputPath) {
@@ -362,35 +401,13 @@ bool CADExporter::ExportToSTL(const std::string& outputPath, const ExportConfig&
 }
 
 bool CADExporter::ExportComponentToSTEP(uint32_t componentId, const std::string& outputPath) {
-    try {
-        std::cout << "[CADExporter] Exporting component " << componentId << " to STEP: " << outputPath << "\n";
-        std::ofstream file(outputPath);
-        if (!file) return false;
-
-        file << "ISO-10303-21;\n"
-             << "HEADER;\n"
-             << "FILE_DESCRIPTION(('SZM Forge CADExporter Single Component STEP'),'2;1');\n"
-             << "FILE_NAME('" << outputPath << "','2026-10-23T18:00:00',('SZM'),('SZM Forge'),'SZM CADExporter','SZM Forge','');\n"
-             << "FILE_SCHEMA(('CONFIG_CONTROL_DESIGN'));\n"
-             << "ENDSEC;\n"
-             << "DATA;\n"
-             << "#1 = APPLICATION_CONTEXT('mechanical design');\n"
-             << "#10 = CARTESIAN_POINT('Origin',(0.,0.,0.));\n"
-             << "#11 = DIRECTION('ZAxis',(0.,0.,1.));\n"
-             << "#12 = DIRECTION('XAxis',(1.,0.,0.));\n"
-             << "#13 = AXIS2_PLACEMENT_3D('Placement',#10,#11,#12);\n"
-             << "#20 = MANIFOLD_SOLID_BREP('Component_" << componentId << "',#13);\n"
-             << "ENDSEC;\n"
-             << "END-ISO-10303-21;\n";
-        file.close();
-
-        std::cout << "[CADExporter] Component export complete: " << outputPath << "\n";
-        return true;
-    }
-    catch (const std::exception& e) {
-        std::cerr << "[CADExporter] Component export failed: " << e.what() << "\n";
-        return false;
-    }
+    // Same honest refusal as ExportToSTEP (10.011): no STEP writer kernel,
+    // no placeholder bytes.
+    std::cerr << "[CADExporter] component " << componentId
+              << " STEP export REFUSED for '" << outputPath
+              << "': no STEP writer kernel is linked in this build; "
+              << "returning false without writing placeholder bytes.\n";
+    return false;
 }
 
 // ============================================================================
@@ -398,15 +415,108 @@ bool CADExporter::ExportComponentToSTEP(uint32_t componentId, const std::string&
 // ============================================================================
 
 STEPLoader::StepMetadata STEPLoader::ParseHeader(const std::string& filePath) {
+    // Real, bounded header read (10.011 / report §7): no more fabricated
+    // "SZM Engineer" / entityCount=1024. Missing or unparseable fields stay
+    // EMPTY (honest), and entityCount counts the entity instances that are
+    // actually present — including in a truncated file.
     StepMetadata meta;
-    meta.author = "SZM Engineer";
-    meta.organization = "SZM Forge Corporation";
-    meta.timestamp = "2026-05-23T12:00:00Z";
-    meta.entityCount = 1024;
+    std::ifstream file(filePath, std::ios::binary);
+    if (!file) {
+        std::cerr << "[STEPLoader] ParseHeader: cannot open '" << filePath << "'\n";
+        return meta;
+    }
+
+    // --- HEADER section: bounded 64 KiB read ---
+    constexpr std::streamsize kHeaderCap = 64 * 1024;
+    std::string head;
+    head.resize(static_cast<size_t>(kHeaderCap));
+    file.read(head.data(), kHeaderCap);
+    head.resize(static_cast<size_t>(file.gcount()));
+
+    const std::string_view fnKey("FILE_NAME(");
+    const size_t fn = head.find(fnKey);
+    if (fn != std::string::npos) {
+        // Collect quoted strings of FILE_NAME by parenthesis depth:
+        // depth 1 = direct args (name, timestamp), depth 2 = (authors) then
+        // (organizations).
+        size_t i = fn + fnKey.size();
+        int depth = 1;
+        std::vector<std::string> direct;
+        std::vector<std::vector<std::string>> lists;
+        while (i < head.size() && depth > 0) {
+            const char c = head[i];
+            if (c == '(') {
+                ++depth;
+                if (depth == 2) lists.emplace_back();
+            } else if (c == ')') {
+                --depth;
+            } else if (c == '\'') {
+                std::string value;
+                ++i;
+                while (i < head.size()) {
+                    if (head[i] == '\'' && i + 1 < head.size() && head[i + 1] == '\'') {
+                        value.push_back('\'');
+                        i += 2;
+                        continue;
+                    }
+                    if (head[i] == '\'') break;
+                    value.push_back(head[i]);
+                    ++i;
+                }
+                if (depth == 1) direct.push_back(value);
+                else if (depth >= 2 && !lists.empty()) lists.back().push_back(value);
+            }
+            ++i;
+        }
+        if (direct.size() >= 2) meta.timestamp = direct[1];
+        if (lists.size() >= 1) {
+            for (size_t k = 0; k < lists[0].size(); ++k) {
+                if (k) meta.author += ", ";
+                meta.author += lists[0][k];
+            }
+        }
+        if (lists.size() >= 2) {
+            for (size_t k = 0; k < lists[1].size(); ++k) {
+                if (k) meta.organization += ", ";
+                meta.organization += lists[1][k];
+            }
+        }
+    }
+
+    // --- entityCount: stream the DATA section, count `#<id> =` instances ---
+    file.clear();
+    file.seekg(0, std::ios::beg);
+    bool inData = false;
+    std::string line;
+    while (std::getline(file, line)) {
+        const size_t first = line.find_first_not_of(" \t\r");
+        if (first == std::string::npos) continue;
+        if (!inData) {
+            if (line.compare(first, 5, "DATA;") == 0) inData = true;
+            continue;
+        }
+        if (line.compare(first, 7, "ENDSEC;") == 0) break;
+        if (line[first] != '#') continue;
+        size_t p = first + 1;
+        while (p < line.size() && line[p] >= '0' && line[p] <= '9') ++p;
+        if (p == first + 1) continue;
+        const size_t eq = line.find_first_not_of(" \t", p);
+        if (eq != std::string::npos && line[eq] == '=') ++meta.entityCount;
+    }
     return meta;
 }
 
 std::shared_ptr<Geometry::SolidBody> STEPLoader::GenerateMockBody(const std::string& filePath) {
+    // Import pre-validation (10.011): never fabricate geometry for a file
+    // that is not a complete STEP exchange envelope.
+    std::string envelopeError;
+    if (!stepEnvelopeOk(filePath, envelopeError)) {
+        std::cerr << "[STEPLoader] GenerateMockBody REFUSED: " << envelopeError << "\n";
+        return nullptr;
+    }
+    std::cerr << "[STEPLoader] no B-Rep kernel linked; returning PLACEHOLDER "
+              << "unit box for '" << filePath << "' (mock geometry, not the "
+              << "file's real shape).\n";
     auto body = std::make_shared<Geometry::SolidBody>();
     // Generate a valid closed unit box
     const Geometry::Vector3 v[8] = {
