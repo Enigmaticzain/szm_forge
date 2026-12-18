@@ -1,0 +1,119 @@
+--- a/cad_service/documents.py
++++ b/cad_service/documents.py
+@@ -8,7 +8,14 @@
+ import uuid
+ from datetime import datetime, timezone
+ from pathlib import Path
+-from typing import Any, Optional
++from typing import Any, Optional, Sequence
++
++from cad_service.result_validity import (
++    ResultRequest,
++    ResultRequestRegistry,
++    migrate_result_validity,
++    result_is_current,
++)
+
+
+ class DocumentError(Exception):
+@@ -41,6 +48,7 @@
+     def __init__(self, root: Path | str):
+         self.root = Path(root).expanduser()
+         self._lock = threading.RLock()
++        self._result_requests = ResultRequestRegistry()
+
+     @staticmethod
+     def _now() -> str:
+@@ -85,6 +93,7 @@
+         if version == 0:
+             # Migration from the initial prototype format: {id, name, spec}.
+             document = {
++                **{k: document[k] for k in ("derived_results", "derived_result_records", "result_validity_version") if k in document},
+                 "schema_version": 1,
+                 "id": str(uuid.UUID(document.get("id") or path.stem)),
+                 "name": document.get("name") or "Imported CAD document",
+@@ -97,8 +106,10 @@
+                 "updated_at": self._now(),
+                 "derived_mesh": {"state": "invalidated_by_schema_migration", "source_revision": None},
+             }
+-            self._write(document)
+-        return document
++        result_ready = migrate_result_validity(document)
++        if version == 0 or result_ready != document:
++            self._write(result_ready)
++        return result_ready
+
+     def create(
+         self,
+@@ -133,6 +144,63 @@
+                 raise DocumentNotFound("CAD document not found")
+             return self._read_path(path)
+
++    def begin_result_request(
++        self,
++        document_id: str,
++        kind: str,
++        *,
++        request_id: Optional[str] = None,
++        dependencies: Optional[Sequence[str]] = None,
++    ) -> ResultRequest:
++        """Capture a result request from the latest saved document inputs."""
++        with self._lock:
++            document = self.get(document_id)
++            return self._result_requests.begin(
++                document, kind, request_id=request_id, dependencies=dependencies
++            )
++
++    def publish_result_request(
++        self, document_id: str, request: ResultRequest, value: Any
++    ) -> dict[str, Any]:
++        """Persist only a completion still bound to the active saved inputs."""
++        with self._lock:
++            document = self.get(document_id)
++            records = document.get("derived_result_records", {})
++            if not isinstance(records, (dict, list)):
++                raise DocumentError("derived_result_records must be an object or array")
++            if isinstance(records, dict) and request.request_id in records:
++                raise DocumentError("derived result request IDs are immutable")
++            if isinstance(records, list) and any(
++                isinstance(record, dict) and record.get("request_id") == request.request_id
++                for record in records
++            ):
++                raise DocumentError("derived result request IDs are immutable")
++            result = self._result_requests.publish(document, request, value)
++            if isinstance(records, dict):
++                records[result["request_id"]] = result
++            else:
++                records.append(result)
++            document["derived_result_records"] = records
++            self._write(document)
++            return result
++
++    def get_derived_results(self, document_id: str) -> list[dict[str, Any]]:
++        """Read records with validity computed from the current document."""
++        with self._lock:
++            document = self.get(document_id)
++            records = document.get("derived_result_records", {})
++            if isinstance(records, dict):
++                values = records.values()
++            elif isinstance(records, list):
++                values = records
++            else:
++                values = ()
++            return [
++                {**record, "valid": result_is_current(document, record)}
++                for record in values
++                if isinstance(record, dict)
++            ]
++
+     def list(self) -> list[dict[str, Any]]:
+         with self._lock:
+             self.root.mkdir(parents=True, exist_ok=True)
+@@ -198,5 +266,7 @@
+                     "state": "invalidated_by_source_revision",
+                     "source_revision": None,
+                 }
++                document = migrate_result_validity(document)
+                 self._write(document)
++                self._result_requests.invalidate_document(document_id)
+             return document

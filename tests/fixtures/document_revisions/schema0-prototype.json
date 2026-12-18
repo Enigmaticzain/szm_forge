@@ -1,0 +1,10 @@
+{
+  "id": "d8de66f4-f375-4828-80ac-7364d2d3a010",
+  "name": "schema 0 prototype plate",
+  "spec": {
+    "kind": "box",
+    "length": 100,
+    "width": 60,
+    "height": 6
+  }
+}
