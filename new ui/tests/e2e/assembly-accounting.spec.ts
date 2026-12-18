@@ -222,8 +222,11 @@ async function savedStudyIdFromPage(page: Page): Promise<string> {
 }
 
 function assertBaselineBom(project: SavedProject, report: AssemblyReport): void {
-  expect(report.geometry_representation).toBe('exact_brep');
-  expect(report.measurement_method).toBe('OpenCascade_GProp');
+  // The isolated mesh job and the exact desktop replay must each prove their promised reader.
+  // Choose the expected method from the job contract, never from the measured response.
+  const mesh = process.env.SZM_REQUIRE_MESH === '1';
+  expect(report.geometry_representation).toBe(mesh ? 'triangulated_solid' : 'exact_brep');
+  expect(report.measurement_method).toBe(mesh ? 'mesh_integration' : 'OpenCascade_GProp');
   expect(report.total.count).toBe(2);
   expect(report.total.mass_complete).toBe(true);
   expect(report.total.mass_kg).not.toBeNull();

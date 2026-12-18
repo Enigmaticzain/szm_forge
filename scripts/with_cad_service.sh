@@ -45,6 +45,8 @@ for attempt in range(90):
         assert result["status"] == "healthy" and result["service"] == "SZM_CAD_Kernel"
         if os.environ.get("SZM_REQUIRE_EXACT") == "1":
             assert result["step_capable"], result
+        if os.environ.get("SZM_REQUIRE_MESH") == "1":
+            assert not result["step_capable"] and result["kernel"] == "manifold", result
         print("CAD reader", result["kernel"], result["detail"])
         break
     except OSError:

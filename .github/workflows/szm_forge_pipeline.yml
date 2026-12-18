@@ -75,4 +75,4 @@ jobs:
         working-directory: "new ui"
         run: |
           python -m pip install -r ../cad_service/requirements-mesh-test.txt
-          bash ../scripts/with_cad_service.sh npm run test:e2e
+          SZM_REQUIRE_MESH=1 bash ../scripts/with_cad_service.sh npm run test:e2e
