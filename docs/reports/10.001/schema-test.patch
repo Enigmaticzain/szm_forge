@@ -4,7 +4,7 @@
          self.assertEqual(doc["revision"], 1)
 -        self.assertEqual(doc["schema_version"], 1)
 +        self.assertEqual(doc["schema_version"], 3)
- 
+
 @@ -157,3 +157,3 @@
          self.assertEqual(migrated.status_code, 200, migrated.text)
 -        self.assertEqual(migrated.json()["schema_version"], 1)
