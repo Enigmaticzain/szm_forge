@@ -68,6 +68,9 @@ def test_mount(tmp_path, monkeypatch):
     mount['count'] = 4
     assert check(6, axes) == before
     assert client.post(url + '/mesh?expected_revision=6').is_success
+    mount['diameter_mm'] = 10
+    after = check(7, axes)
+    assert next(r['label'] for r in after if r['spec_kind'] == 'fastener') == 'M10'
     mount['pitch_mm'] = 'Infinity'
     assert client.post('/cad/assembly-report', json={'spec': spec}).status_code == 422
 
@@ -83,7 +86,7 @@ def test_suppress_seed_and_reject_invalid_edits(tmp_path, monkeypatch):
     report = client.post('/cad/assembly-report', json=source).json()
     assert [item['occurrence_id'] for item in report['items']] == ['plate', 'mount#2']
     assert report['items'][1]['world_matrix'][0][3] == 20
-    for changes in ({'pitch_mm': 90}, {'suppressed': [3]}, {'pitch_mm': 2, 'suppressed': []}):
+    for changes in ({'pitch_mm': 90}, {'suppressed': [1, 1]}, {'suppressed': [3]}, {'pitch_mm': 2, 'suppressed': []}):
         invalid = dict(spec, mounting={**spec['mounting'], **changes})
         assert client.put(url, json={'expected_revision': 1, 'spec': invalid}).status_code == 422
         assert client.get(url).json() == doc

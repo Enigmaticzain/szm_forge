@@ -244,7 +244,8 @@ export default function CadWorkbench() {
 
   const isAssembly = Boolean(kind === 'library' && libSpec && libSpec.kind === 'assembly');
 
-  const mount = libSpec?.mounting as { pitch_mm: number; diameter_mm: number; count: number; suppressed: number[]; mode: string } | undefined;
+  const mount = libSpec?.mounting as { pitch_mm: number; radius_mm: number; diameter_mm: number; count: number; suppressed: number[]; mode: 'linear' | 'polar' } | undefined;
+  const mountDimension = mount?.mode === 'polar' ? 'radius_mm' : 'pitch_mm';
   const [previousMount, setPreviousMount] = useState<Record<string, unknown> | null>(null);
 
   function applyMount(next: Record<string, unknown>) {
@@ -1244,27 +1245,50 @@ export default function CadWorkbench() {
                   </div>
                   <button className={label} disabled={busy || !!asmBusy || documentBusy} onClick={() => applyMount({
                     kind: 'assembly', items: [{ id: 'plate', label: 'Plate', spec: { kind: 'box', length: 120, width: 80, height: 8 } }],
-                    mounting: { definition_id: 'mount', mode: 'linear', count: 2, pitch_mm: 40, diameter_mm: 6, suppressed: [] },
+                    mounting: { definition_id: 'mount', mode: 'linear', count: 2, pitch_mm: 40, radius_mm: 20, diameter_mm: 6, suppressed: [] },
                   })}>Insert plate with linked bolts</button>
-                  {mount?.mode === 'linear' && libSpec && (
+                  {mount && libSpec && (
                     <fieldset disabled={busy || !!asmBusy || documentBusy} className="space-y-2 text-xs">
+                      <label>Mounting layout<select className={field} value={mount.mode}
+                        onChange={e => {
+                          const layout = e.target.value === 'polar'
+                            ? { mode: 'polar', count: 4, x: 5, y: 4, radius_mm: 20 }
+                            : { mode: 'linear', count: 2, x: -20, y: 0 };
+                          applyMount({ ...libSpec, mounting: { ...mount, ...layout,
+                            suppressed: mount.suppressed.filter(i => i <= layout.count) } });
+                        }}>
+                        <option value="linear">Linear row</option>
+                        <option value="polar">Bolt circle</option>
+                      </select></label>
                       <label>Positions<select className={field} value={mount.count}
                         onChange={e => applyMount({ ...libSpec, mounting: { ...mount, count: +e.target.value,
                           suppressed: mount.suppressed.filter(i => i <= +e.target.value) } })}>
-                        {[1, 2].map(n => <option key={n} value={n}>{n}</option>)}
+                        {Array.from({ length: Math.max(mount.count, mount.mode === 'polar' ? 4 : 2) }, (_, i) =>
+                          <option key={i} value={i + 1}>{i + 1}</option>)}
                       </select></label>
-                      <label>Pitch (mm)<input className={field} type="number" min={14} max={70} key={mount.pitch_mm}
-                        defaultValue={mount.pitch_mm} onBlur={e => {
-                          if (e.target.validity.valid && e.target.value && +e.target.value !== mount.pitch_mm)
-                            applyMount({ ...libSpec, mounting: { ...mount, pitch_mm: +e.target.value } });
-                        }} /></label>
+                      <label key={`${mountDimension}:${mount[mountDimension]}`}>
+                        {mount.mode === 'polar' ? 'Circle radius' : 'Pitch'} (mm)
+                        <input className={field} type="number" required step="any" min={14} max={mount.mode === 'polar' ? 29 : 70}
+                          defaultValue={mount[mountDimension]} onBlur={e => {
+                            if (!e.target.validity.valid) {
+                              e.target.value = String(mount[mountDimension]);
+                              setAsmErr('Outside preset limits. Previous dimension retained.');
+                            } else if (+e.target.value !== mount[mountDimension]) {
+                              applyMount({ ...libSpec, mounting: { ...mount, [mountDimension]: +e.target.value } });
+                            }
+                          }} />
+                      </label>
                       <label>Bolt diameter<select className={field} value={mount.diameter_mm}
                         onChange={e => applyMount({ ...libSpec, mounting: { ...mount, diameter_mm: +e.target.value } })}>
                         {[3,4,5,6,8,10,12].map(d => <option key={d} value={d}>M{d}</option>)}
                       </select></label>
-                      <label><input type="checkbox" checked={mount.suppressed.includes(2)} disabled={mount.count < 2}
-                        onChange={e => applyMount({ ...libSpec, mounting: { ...mount, suppressed: e.target.checked
-                          ? [...mount.suppressed, 2] : mount.suppressed.filter(i => i !== 2) } })} /> Suppress position 2</label>
+                      {Array.from({ length: mount.count }, (_, i) => i + 1).map(index => (
+                        <label className="block" key={index}>
+                          <input type="checkbox" checked={mount.suppressed.includes(index)}
+                            onChange={e => applyMount({ ...libSpec, mounting: { ...mount, suppressed: e.target.checked
+                              ? [...mount.suppressed, index] : mount.suppressed.filter(i => i !== index) } })} /> Suppress position {index}
+                        </label>
+                      ))}
                       {previousMount && <button className={label} onClick={() => applyMount(previousMount)}>Undo mounting edit</button>}
                     </fieldset>
                   )}

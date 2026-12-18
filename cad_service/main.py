@@ -339,6 +339,8 @@ def _mount_items(items: list[AssemblyItem], mount: MountPattern) -> list[Assembl
     if (len(items) != 1 or not isinstance(box, BoxSpec) or plate.pattern
             or not np.array_equal(_item_placement(plate), np.eye(4)) or box.height > 400):
         raise HTTPException(422, "mounting requires one centered, unrotated box up to 400 mm thick")
+    if len(set(mount.suppressed)) != len(mount.suppressed):
+        raise HTTPException(422, "suppressed indices must be unique")
     if any(i < 1 or i > mount.count for i in mount.suppressed):
         raise HTTPException(422, "suppressed indices must be within the pattern")
     bolt = FastenerSpec(part="hex_bolt", size=f"M{mount.diameter_mm}",

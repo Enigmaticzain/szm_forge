@@ -1,3 +1,25 @@
+## 10.001 · Final implementation report
+
+**Ready for independent review, not release approval.** In CadWorkbench → Std library → Insert plate with linked bolts, edit pitch, layout, count, circle radius, diameter or individual suppression. The same document drives drilling, hardware, revision-aware BOM and saved STL. The preset supports two linear or up to four polar positions; the API accepts up to 64 within geometric limits. The plate is a centered, unrotated box. Hardware is mesh-based, unthreaded, with 1 mm diametral clearance.
+
+| Check | Observed result |
+|---|---|
+| Linear pitch | 40 → 45 mm; second X 20 → 25 mm, first X −20 mm |
+| Suppress and reopen | 2 → 1 bolt, original ID preserved; both suppression directions tested |
+| Polar center (5,4), radius 20 mm | (25,4), (5,24), (−15,4), (5,−16), no duplicate seed |
+| Count and undo | 4 → 2 → 4, restored BOM and occurrence references |
+| Diameter-only revision | M8 → M10 at fixed axes; STL bore radii 4.5 → 5.5 mm on both faces, 0.00001 mm rim tolerance |
+| Invalid edits | Duplicate suppression, overlap, out-of-plate and nonfinite input rejected; stale report HTTP 409 |
+| Chromium | Linear workflow followed by polar edit, count undo, save r4, reopen and verify all four positions passed |
+| Regression replay | 24 passed in 2.05 s including prior recovery, contact and drawing fixtures, with proposed schema assertions in temporary test copy |
+| Web | Scoped strict TypeScript passed; production build passed in 3.97 s |
+
+**Reproduce:** Run `PYTHONPATH=. python -m pytest -q docs/reports/10.001/test_mount.py` with the mesh test dependencies. For browser replay, open CadWorkbench against an isolated service with `/api/cad` mapped to `/cad` and call `await verifyMounting(page)` from `workflow.mjs` using Playwright. This creates a test document. `plate.json` is the seed fixture.
+
+**Integration limits:** Two unchanged legacy assertions expect schema 1; use `schema-test.patch` for schema 3. Apply `requirements.patch` for drawing dependencies. Both are proposals per ownership rules. Full-dashboard unrelated TypeScript diagnostics, native OCCT, desktop inspector and release-owner combined Set 9 approval remain open. No tests were removed. Earlier checkpoints follow for provenance; this table supersedes their UI limits and test counts.
+
+---
+
 # 10.001 · provisional integration, review required
 
 Arena base 1f637b3bcbd6ff347fdfca6ea4f142bb3523fcd5. Dispatcher default 999b7a9db195b078de492828cf5419fbb72f895f lacked drawings. Reissued context/prompt with #87 5b1f7992c0324054ddebbedf292a5506ab6217ec and ported its three scoped files on this branch. This is not a certified combined Set 9 product.
