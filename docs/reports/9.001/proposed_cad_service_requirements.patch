@@ -1,0 +1,16 @@
+diff --git a/cad_service/requirements.txt b/cad_service/requirements.txt
+--- a/cad_service/requirements.txt
++++ b/cad_service/requirements.txt
+@@ -4,9 +4,12 @@
+ # The manifold3d + trimesh path is a mesh-only fallback, never a B-Rep authority.
+ cadquery==2.8.0
+ cadquery-ocp==7.9.3.1.1
++ezdxf==1.4.5
+ fastapi==0.165.2
+ manifold3d==3.5.5
++networkx==3.6.1
+ numpy==2.4.6
++scipy==1.17.1
+ shapely==2.2.0
+ trimesh==5.2.2
+ uvicorn==0.55.0

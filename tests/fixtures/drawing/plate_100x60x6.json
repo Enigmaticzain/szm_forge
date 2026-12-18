@@ -1,0 +1,45 @@
+{
+  "note": "9.001 acceptance plate: 100 x 60 x 6 mm with a central 9 mm bore (radius 4.5 at 50,30). edited_spec changes only the bore radius to 5 mm (10 mm diameter).",
+  "spec": {
+    "kind": "sketch",
+    "points": [[0, 0], [100, 0], [100, 60], [0, 60]],
+    "height": 6,
+    "holes": [{"center": [50, 30], "radius": 4.5}]
+  },
+  "edited_spec": {
+    "kind": "sketch",
+    "points": [[0, 0], [100, 0], [100, 60], [0, 60]],
+    "height": 6,
+    "holes": [{"center": [50, 30], "radius": 5.0}]
+  },
+  "removed_hole_spec": {
+    "kind": "sketch",
+    "points": [[0, 0], [100, 0], [100, 60], [0, 60]],
+    "height": 6,
+    "holes": []
+  },
+  "drawing": {
+    "part_id": "PLATE-001",
+    "revision": "A",
+    "units": "mm",
+    "scale": 1.0,
+    "dimensions": [
+      {"key": "width", "feature": "outline", "axis": "x", "tolerance": 0.1},
+      {"key": "height", "feature": "outline", "axis": "y"},
+      {"key": "thickness", "feature": "thickness"},
+      {"key": "hole_diameter", "feature": "hole", "index": 0, "tolerance": 0.05},
+      {"key": "hole_location_x", "feature": "hole", "index": 0, "axis": "x"},
+      {"key": "hole_location_y", "feature": "hole", "index": 0, "axis": "y"}
+    ]
+  },
+  "expected": {
+    "width": 100.0,
+    "height": 60.0,
+    "thickness": 6.0,
+    "hole_diameter": 9.0,
+    "hole_location_x": 50.0,
+    "hole_location_y": 30.0
+  },
+  "expected_edited_hole_diameter": 10.0,
+  "tolerances": {"width": 0.1, "hole_diameter": 0.05}
+}
