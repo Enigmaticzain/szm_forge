@@ -174,6 +174,9 @@ nlohmann::json BuildIdentityJson() {
     const UiResolution& ui = ActiveUiResolution();
     nlohmann::json native = {
         {"git_sha", SZM_NATIVE_GIT_SHA},
+        // Also readable offline without running a downloaded executable.
+        {"workshop_identity", "SZM_BUILD_ID=" SZM_NATIVE_GIT_SHA},
+        {"workshop_layout", "SZM_UI_LAYOUT=installed-v1"},
         {"dirty", SZM_NATIVE_DIRTY != 0},
         {"build_time", SZM_NATIVE_BUILD_TIME},
         {"executable_dir", ExecutableDirectory().string()},

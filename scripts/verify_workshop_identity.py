@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
 """Read-only identity verification for an installed SZM Forge package.
 
-Job 10.023 (BUILD-DIFF).  The desktop executable is compiled with the
-frontend it will serve (``SZM_REACT_UI_PATH``, default ``<source>/new ui``)
-and mounts that directory's ``dist`` at ``http://127.0.0.1:8000/``
-(``src/Core/Application.cpp`` -> ``APIManager::Initialize`` ->
-``set_mount_point``).  This CLI proves, with the checkout unavailable and
-without executing anything from the package, which frontend bytes the
-installed package would serve and whether they belong to the declared build.
+Job 10.023 (BUILD-DIFF). The native InstallLayout resolver prefers an
+exe-adjacent ui directory and then ../share/szm_forge/ui on Linux.
+Legacy packages have a frontend-specific dist directory. Verify the
+installed layout with no user overrides and compare the shipped bytes with
+an independently declared build digest. No package code runs here.
 
 Helper mode: ``--print-declared-digest DIST_DIR`` prints the
 sha256-tree-v1 digest of a checkout dist directory (the value the CI hook
@@ -523,8 +521,21 @@ def verify(args: argparse.Namespace, report: dict[str, Any]) -> int:
     extract_package(package, fmt, extract_dir, report)
 
     executable = find_executable(extract_dir)
-    token, examples = embedded_frontends(executable)
-    served_root, layout = find_served_root(extract_dir, token)
+    if b"SZM_UI_LAYOUT=installed-v1" in executable.read_bytes():
+        # Mirror ResolveUiBundle with no env/config override. A dashboard
+        # or a stale checkout/dist must never become the measured Workshop.
+        token, examples = "new ui", ["SZM_UI_LAYOUT=installed-v1"]
+        served_root = executable.parent / "ui"
+        layout = "exe-adjacent"
+        if not (served_root / "index.html").is_file():
+            served_root = executable.parent.parent / "share" / "szm_forge" / "ui"
+            layout = "installed-share"
+        if (not served_root.resolve().is_relative_to(extract_dir.resolve())
+                or not (served_root / "index.html").is_file()):
+            raise Incomplete("Missing installed Workshop UI for the native resolver")
+    else:
+        token, examples = embedded_frontends(executable)
+        served_root, layout = find_served_root(extract_dir, token)
     measured_digest, file_count, total_bytes = tree_digest(served_root)
     served_in_package = served_root.relative_to(extract_dir).as_posix()
 
@@ -609,6 +620,9 @@ def verify(args: argparse.Namespace, report: dict[str, Any]) -> int:
             "build_id_matches_expected",
             args.build_id, build_id,
         )
+
+    if layout in {"exe-adjacent", "installed-share"}:
+        _compare(comparisons, reasons, "installed_binary_matches_commit", candidate_sha, build_id)
 
     report["comparisons"] = comparisons
     report["reasons"] = reasons

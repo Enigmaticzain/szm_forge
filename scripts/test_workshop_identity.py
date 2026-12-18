@@ -199,6 +199,37 @@ class WorkshopIdentityTests(unittest.TestCase):
 
     # ── positive paths ──────────────────────────────────────────────────────
 
+    def test_installed_layout_reads_actual_tree_and_rejects_stale_payload(self) -> None:
+        from write_workshop_identity import write_identity
+
+        for name, exe_rel, base_rel in (("tar", "SZM_Forge", "."),
+                                        ("appdir", "usr/bin/SZM_Forge", "usr/share/szm_forge")):
+            root = self.tmp / name
+            stage = root / "szm-forge"
+            executable = stage / exe_rel
+            executable.parent.mkdir(parents=True)
+            executable.write_bytes(b"SZM_UI_LAYOUT=installed-v1\x00SZM_BUILD_ID=" + CANDIDATE_SHA.encode() + b"\x00")
+            build = root / "build"
+            shutil.copytree(FIXTURES / "ui" / "fresh" / "dist", build)
+            info = dict(git_sha=CANDIDATE_SHA, dirty=False,
+                        index_html_sha256=hashlib.sha256((build / "index.html").read_bytes()).hexdigest())
+            (build / "build-info.json").write_text(json.dumps(info))
+            base = stage / base_rel
+            shutil.copytree(build, base / "ui")
+            shutil.copytree(FIXTURES / "ui" / "webui" / "dist", stage / "webui" / "dist")
+            declared = write_identity(build, base, CANDIDATE_SHA)
+            self.assertEqual(declared, ref_tree_digest(build))
+            for stale in (False, True):
+                if stale:
+                    (base / "ui" / "assets" / "app.js").write_text("stale")
+                    with self.assertRaises(ValueError):
+                        write_identity(build, base, CANDIDATE_SHA)
+                pkg = pack_tar(stage, root / f"bundle-{stale}.tar.gz")
+                args = cli_args(pkg, root / f"extract-{stale}", declared)
+                proc = run_cli(*args, cwd=str(self.tmp))
+                self.assertEqual(proc.returncode, 1 if stale else 0, proc.stdout + proc.stderr)
+                self.assertEqual(json.loads(proc.stdout)["served_ui"]["path"], "ui")
+
     def test_verified_bundle_from_outside_checkout(self) -> None:
         bundle, declared = stage_bundle(self.tmp / "stage")
         write_manifest(bundle, digest=declared)

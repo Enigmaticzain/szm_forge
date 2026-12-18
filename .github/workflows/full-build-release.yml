@@ -137,6 +137,7 @@ jobs:
           import ai_service.main as ai
           print('CI AI routes:', len(ai.app.routes))
           "
+          python -B -m unittest scripts.test_workshop_identity
           python -m pytest tests/test_package_runtime_manifest.py tests/test_prune_node_runtime.py tests/test_install_desktop_linux.py -q --tb=short
 
           # Keep the pinned AI runtime separate from the exact CAD venv. Their
@@ -237,6 +238,7 @@ jobs:
           # The UI CMake built for this binary (with build-info.json); the
           # executable resolves ../share/szm_forge/ui relative to usr/bin.
           cp -a build-final/ui/. AppDir/usr/share/szm_forge/ui/
+          python3 -B scripts/write_workshop_identity.py build-final/ui AppDir/usr/share/szm_forge "$(git rev-parse HEAD)"
           cp -a data/knowledge/. AppDir/usr/share/szm_forge/data/knowledge/
           cp -a assets/. AppDir/usr/share/szm_forge/assets/
           cp machine_data/sample_cnc_mill.json machine_data/sample_cnc_mill_compact.json machine_data/sample_robot_arm.json machine_data/README.md AppDir/usr/share/szm_forge/machine_data/
@@ -467,6 +469,13 @@ jobs:
             cmp -- "$file" "$RUNNER_TEMP/szm-download/${file##*/}"
             sha256sum "$file"
           done
+          tested_sha="$(git rev-parse HEAD)"
+          declared="$(python3 -B scripts/verify_workshop_identity.py --print-declared-digest build-final/ui)"
+          echo "::notice title=Workshop identity::commit=$tested_sha ui_sha256_tree_v1=$declared"
+          python3 -B scripts/verify_workshop_identity.py --candidate-sha "$tested_sha" \
+            --build-id "$tested_sha" --declared-ui-digest "$declared" \
+            --extract-dir "$RUNNER_TEMP/szm-identity" \
+            --package "$RUNNER_TEMP/szm-download/szm-forge-linux-x86_64.tar.gz" --json
           bash scripts/smoke_downloaded_release.sh \
             "$RUNNER_TEMP/szm-download/szm-forge-linux-x86_64.tar.gz" "$(git rev-parse HEAD)"
 
