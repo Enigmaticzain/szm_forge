@@ -1,0 +1,28 @@
+{
+  "recordedAt": "2026-12-17T10:44:17.242Z",
+  "measurements": [
+    {
+      "step": "X1",
+      "name": "CAD service probe",
+      "value": "reachable at http://127.0.0.1:8010 (backend=opencascade, exact_brep=true)",
+      "unit": "",
+      "source": "http://127.0.0.1:8010/cad/capabilities"
+    },
+    {
+      "step": "X1",
+      "name": "Service mass for 10 mm cube at 7800 kg/m³",
+      "value": "0.0078",
+      "unit": "kg",
+      "expected": "0.0078000000000000005",
+      "source": "POST http://127.0.0.1:8010/cad/mass-properties · method=OpenCascade_GProp · kernel=opencascade"
+    },
+    {
+      "step": "X1",
+      "name": "Service mass for doubled 10×10×20 mm cube",
+      "value": "0.0156",
+      "unit": "kg",
+      "expected": "0.015600000000000001",
+      "source": "POST http://127.0.0.1:8010/cad/mass-properties · method=OpenCascade_GProp"
+    }
+  ]
+}

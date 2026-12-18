@@ -319,13 +319,15 @@ class DocumentStore:
             version = int(document.get("schema_version", 0))
         except (TypeError, ValueError) as exc:
             raise DocumentError(f"cannot read CAD document {path.name}: invalid schema_version") from exc
+        if version < 0:
+            raise DocumentError(f"cannot read CAD document {path.name}: invalid schema_version")
         if version > self.SCHEMA_VERSION:
             raise UnsupportedSchema(
                 f"document schema {version} is newer than supported schema {self.SCHEMA_VERSION}"
             )
         migrated = False
-        # Schema v1 documents written before drawing metadata existed report an
-        # explicit null so API consumers always see the key.
+        # Drawing metadata was added after schema v3; expose an
+        # explicit null when opening an older saved document.
         document.setdefault("drawing", None)
         if version == 0:
             # Migration from the initial prototype format: {id, name, spec}.
@@ -399,6 +401,14 @@ class DocumentStore:
         if revision < 1:
             raise DocumentError(f"cannot read CAD document {path.name}: invalid revision")
         document["revision"] = revision
+        try:
+            document_id = str(uuid.UUID(str(document.get("id"))))
+            path_id = str(uuid.UUID(path.stem))
+        except (ValueError, AttributeError, TypeError) as exc:
+            raise DocumentError(f"cannot read CAD document {path.name}: invalid document id") from exc
+        if document_id != path_id:
+            raise DocumentError(f"cannot read CAD document {path.name}: document id does not match its filename")
+        document["id"] = document_id
         return document, migrated
 
     def _read_path(self, path: Path) -> dict[str, Any]:

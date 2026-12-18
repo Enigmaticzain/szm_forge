@@ -34,6 +34,23 @@ import { Resizer } from './components/Resizer';
 import { WorkspaceLayout } from './components/WorkspaceLayout';
 import { useBackend } from './store/BackendContext';
 import { useProject } from './store/ProjectContext';
+import type {
+  AssemblyOccurrence,
+  InspectionRequest,
+  OccurrenceReport,
+  BomRow,
+  ClashReport,
+  InspectorServiceStatus,
+} from './store/ProjectContext';
+import {
+  Box,
+  Ruler,
+  Palette,
+  AlertTriangle,
+  Link2,
+  RefreshCw,
+  WifiOff,
+} from 'lucide-react';
 import { MAX_PROJECT_FILE_BYTES } from './offline/projectPersistence';
 import {
   prepareDxfSketchImport,
@@ -74,6 +91,15 @@ const ModernApp: React.FC = () => {
     bodyJoints,
     setBodyParts,
     enqueueSketchImport,
+    occurrences,
+    selectedOccurrenceId,
+    selectOccurrence,
+    inspect,
+    bomRows,
+    clashReport,
+    runClashCheck,
+    cadServiceStatus,
+    setCadServiceStatus,
   } = useProject();
   const furnitureLoadKg = project?.loadKg ?? 0;
   const { t } = useTooltips();
@@ -251,6 +277,29 @@ const ModernApp: React.FC = () => {
     });
   }, [storeShowToast]);
 
+  // The inspector and the project tree share one selection id (`selectedNode`).
+  // This keeps the persisted inspector selection and the tree in lock-step, so the
+  // same occurrence and transform survive save/reload (6.002 prove step) and the
+  // viewport (which also writes selectedNode) drives the inspector.
+  useEffect(() => {
+    const id = store.selectedNode;
+    if (id && occurrences.some(o => o.occurrenceId === id)) {
+      if (id !== selectedOccurrenceId) selectOccurrence(id);
+    } else if (selectedOccurrenceId && id !== selectedOccurrenceId) {
+      store.setSelectedNode(selectedOccurrenceId);
+    }
+  }, [store, store.selectedNode, selectedOccurrenceId, occurrences, selectOccurrence]);
+
+  const handleSelectNode = useCallback(
+    (id: string | null) => {
+      store.setSelectedNode(id);
+      if (id && occurrences.some(o => o.occurrenceId === id)) {
+        selectOccurrence(id);
+      }
+    },
+    [store, occurrences, selectOccurrence],
+  );
+
   const handleImportFile = useCallback((file: File | null) => {
     setDxfUnitPrompt(null);
     if (!file) return;
@@ -427,10 +476,20 @@ const ModernApp: React.FC = () => {
       <div className="flex-1 overflow-hidden min-h-0">
         <ProjectHierarchy
           selectedNode={store.selectedNode}
-          setSelectedNode={store.setSelectedNode}
+          setSelectedNode={handleSelectNode}
         />
       </div>
       <PropertyInspector selectedNode={store.selectedNode} />
+      <AssemblyInspector
+        selectedOccurrenceId={selectedOccurrenceId}
+        occurrences={occurrences}
+        inspect={inspect}
+        bomRows={bomRows}
+        clashReport={clashReport}
+        runClashCheck={runClashCheck}
+        cadServiceStatus={cadServiceStatus}
+        setCadServiceStatus={setCadServiceStatus}
+      />
     </>
   );
 
@@ -967,5 +1026,199 @@ const ModernApp: React.FC = () => {
     </div>
   );
 };
+
+function fmtMm(metres: number): string {
+  return `${(metres * 1000).toFixed(2)} mm`;
+}
+
+function fmtKg(kg: number): string {
+  if (kg < 1) return `${(kg * 1000).toFixed(2)} g`;
+  return `${kg.toFixed(3)} kg`;
+}
+
+function fmtVec(v: { x: number; y: number; z: number }, scaleMm: boolean): string {
+  if (scaleMm) return `(${fmtMm(v.x)}, ${fmtMm(v.y)}, ${fmtMm(v.z)})`;
+  return `(${v.x.toFixed(4)}, ${v.y.toFixed(4)}, ${v.z.toFixed(4)}) m`;
+}
+
+interface AssemblyInspectorProps {
+  selectedOccurrenceId: string | null;
+  occurrences: AssemblyOccurrence[];
+  inspect: (r: InspectionRequest) => OccurrenceReport | null;
+  bomRows: BomRow[];
+  clashReport: ClashReport | null;
+  runClashCheck: () => void;
+  cadServiceStatus: InspectorServiceStatus;
+  setCadServiceStatus: (s: InspectorServiceStatus) => void;
+}
+
+/**
+ * Desktop assembly inspector (6.002). Reads the shared project-tree selection id
+ * and renders one occurrence's authored (local) and world (Three.js) geometry,
+ * material, mass and clashes side by side, links it to its BOM row, and surfaces
+ * CAD-service unavailability without disturbing local authoring.
+ */
+const AssemblyInspector: React.FC<AssemblyInspectorProps> = ({
+  selectedOccurrenceId,
+  inspect,
+  bomRows,
+  clashReport,
+  runClashCheck,
+  cadServiceStatus,
+  setCadServiceStatus,
+}) => {
+  const report = selectedOccurrenceId ? inspect({ occurrenceId: selectedOccurrenceId }) : null;
+  const bomRow = report ? bomRows.find(r => r.bomRowId === report.bomRowId) ?? null : null;
+  const serviceDown = cadServiceStatus !== 'available';
+
+  return (
+    <div className="border-t border-forge-border/40 glass-panel max-h-[46%] overflow-y-auto">
+      <div className="px-4 py-3 border-b border-forge-border/40 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <Box size={14} className="text-forge-blue" />
+          <span className="text-[11px] font-semibold tracking-widest text-forge-text-dim">
+            ASSEMBLY INSPECTOR
+          </span>
+        </div>
+        <button
+          onClick={() => setCadServiceStatus(serviceDown ? 'available' : 'unavailable')}
+          title="Toggle the optional CAD service to demonstrate service-unavailable handling"
+          className={`flex items-center gap-1 px-2 py-1 rounded text-[9px] font-mono border ${
+            serviceDown
+              ? 'border-forge-yellow/50 text-forge-yellow'
+              : 'border-forge-green/40 text-forge-green'
+          }`}
+        >
+          {serviceDown ? (
+            <WifiOff size={10} />
+          ) : (
+            <span className="w-1.5 h-1.5 rounded-full bg-forge-green" />
+          )}
+          {serviceDown ? 'CAD OFFLINE' : 'CAD LIVE'}
+        </button>
+      </div>
+
+      {!report ? (
+        <div className="p-4 text-center">
+          <p className="text-[10px] text-forge-text-muted leading-relaxed">
+            Select a part in the project tree to inspect its dimensions, material, mass and clashes.
+          </p>
+        </div>
+      ) : (
+        <div className="p-2 space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-mono text-forge-text">{report.label}</span>
+            <span className="text-[9px] font-mono text-forge-text-muted">
+              {report.definitionId} · #{report.instanceIndex + 1}
+            </span>
+          </div>
+
+          <Section icon={<Ruler size={9} className="text-forge-accent" />} title="LOCAL (AUTHORED)">
+            <Row
+              label="Size"
+              value={`${fmtMm(report.local.size.x)} × ${fmtMm(report.local.size.y)} × ${fmtMm(report.local.size.z)}`}
+            />
+            <Row label="Volume" value={`${report.local.volumeM3.toExponential(3)} m³`} />
+            <Row label="Mass" value={fmtKg(report.local.massKg)} highlight />
+          </Section>
+
+          <Section icon={<Ruler size={9} className="text-forge-cyan" />} title="WORLD (TRANSFORMED)">
+            <Row label="Position" value={fmtVec(report.world.position, false)} />
+            <Row
+              label="AABB size"
+              value={`${fmtMm(report.world.size.x)} × ${fmtMm(report.world.size.y)} × ${fmtMm(report.world.size.z)}`}
+            />
+            <Row label="Bounds min" value={fmtVec(report.world.min, false)} />
+            <Row label="Bounds max" value={fmtVec(report.world.max, false)} />
+          </Section>
+
+          <Section icon={<Palette size={9} className="text-forge-purple" />} title="MATERIAL">
+            <Row label="Name" value={report.materialName} />
+            <Row label="Density" value={`${report.densityKgM3.toLocaleString()} kg/m³`} />
+            <Row label="Revision" value={report.revision > 0 ? `rev ${report.revision}` : 'local authoring'} />
+          </Section>
+
+          <Section icon={<Link2 size={9} className="text-forge-teal" />} title="BOM ROW">
+            {bomRow ? (
+              <>
+                <Row label="Qty" value={String(bomRow.quantity)} />
+                <Row label="Unit mass" value={fmtKg(bomRow.unitMassKg)} />
+                <Row label="Total mass" value={fmtKg(bomRow.totalMassKg)} highlight />
+              </>
+            ) : (
+              <p className="text-[10px] text-forge-text-muted">No matching BOM row.</p>
+            )}
+          </Section>
+
+          <Section icon={<AlertTriangle size={9} className="text-forge-yellow" />} title="CLASHES & SERVICE">
+            <div className="flex items-center justify-between py-1">
+              <span className="text-[10px] text-forge-text-muted">Interference (offline AABB)</span>
+              <span
+                className={`text-[10px] font-mono ${report.clashes.length ? 'text-forge-red' : 'text-forge-green'}`}
+              >
+                {report.clashes.length ? `${report.clashes.length} clash(es)` : 'clear'}
+              </span>
+            </div>
+            {report.clashes.length > 0 && (
+              <div className="pl-2 flex flex-wrap gap-1">
+                {report.clashes.map(c => (
+                  <span key={c} className="text-[9px] font-mono text-forge-red bg-forge-red/10 rounded px-1">
+                    {c}
+                  </span>
+                ))}
+              </div>
+            )}
+            <div className="flex items-center justify-between pt-1">
+              <button
+                onClick={runClashCheck}
+                className="flex items-center gap-1 px-2 py-1 rounded text-[9px] font-mono border border-forge-border/40 text-forge-text hover:border-forge-accent/40"
+              >
+                <RefreshCw size={9} /> Run clash check
+              </button>
+              <span className="text-[9px] font-mono text-forge-text-muted">
+                {clashReport ? clashReport.source : 'not run'}
+              </span>
+            </div>
+            {serviceDown && (
+              <p role="alert" className="text-[9px] text-forge-yellow leading-relaxed pt-1">
+                CAD service {cadServiceStatus}: interference check unavailable. Local bounds, material and mass are
+                preserved.
+              </p>
+            )}
+          </Section>
+        </div>
+      )}
+    </div>
+  );
+};
+
+function Section({
+  icon,
+  title,
+  children,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div>
+      <div className="flex items-center gap-1 mb-1">
+        {icon}
+        <span className="text-[9px] font-semibold tracking-wider text-forge-text-dim">{title}</span>
+      </div>
+      <div className="pl-4 space-y-0.5">{children}</div>
+    </div>
+  );
+}
+
+function Row({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) {
+  return (
+    <div className="flex items-center justify-between py-0.5">
+      <span className="text-[10px] text-forge-text-muted">{label}</span>
+      <span className={`text-[10px] font-mono ${highlight ? 'text-forge-accent' : 'text-forge-text'}`}>{value}</span>
+    </div>
+  );
+}
 
 export default ModernApp;

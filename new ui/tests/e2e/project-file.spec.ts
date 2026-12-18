@@ -20,6 +20,10 @@ async function saveFile(page: Page) {
   return readFile(await download.path());
 }
 
+function inspectorInput(page: Page, label: string) {
+  return page.getByText(label, { exact: true }).locator('xpath=..').locator('input[type="number"]');
+}
+
 test('opens a historical v1 project through the file dialog and preserves the gearbox study', async ({ page }) => {
   const historicalProject = Buffer.from(JSON.stringify({
     version: 1,
@@ -91,6 +95,22 @@ test('creates a part, shares it with assembly, and reopens its project in a fres
   await expect(createdPart).toHaveCount(0);
   await page.getByRole('button', { name: 'Redo', exact: true }).click();
   await expect(createdPart).toBeVisible();
+
+  const width = inspectorInput(page, 'WIDTH (X)');
+  const positionX = inspectorInput(page, 'POS X');
+  await width.fill('120');
+  await expect(width).toHaveValue('120.0');
+  await positionX.fill('50');
+  await expect(positionX).toHaveValue('50.0');
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(positionX).toHaveValue('0.0');
+  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await expect(width).toHaveValue('100.0');
+  await page.getByRole('button', { name: 'Redo', exact: true }).click();
+  await expect(width).toHaveValue('120.0');
+  await page.getByRole('button', { name: 'Redo', exact: true }).click();
+  await expect(positionX).toHaveValue('50.0');
+
   await page.getByRole('button', { name: 'FULL BODY & MATERIALS' }).click();
   await expect(page.getByTestId('scene-measurements').getByText('Box 1', { exact: true })).toBeVisible();
   await page.getByRole('region', { name: 'Material BOM' }).getByText('Box 1', { exact: true }).click();
@@ -103,7 +123,8 @@ test('creates a part, shares it with assembly, and reopens its project in a fres
   const project = JSON.parse(original.toString());
   expect(project.bodyParts).toHaveLength(1);
   expect(project.bodyParts[0]).toMatchObject({
-    id: expect.any(String), name: 'Box 1', size: { x: 100, y: 100, z: 100 }, materialId: 'm2',
+    id: expect.any(String), name: 'Box 1', size: { x: 120, y: 100, z: 100 },
+    position: { x: 50, y: 0, z: 0 }, materialId: 'm2',
   });
 
   const baseURL = new URL(page.url()).origin;
@@ -128,5 +149,154 @@ test('creates a part, shares it with assembly, and reopens its project in a fres
     expect(roundTrip.bodyParts).toEqual(project.bodyParts);
   } finally {
     await reopened.close();
+  }
+});
+
+test('opens a historical v1 project with omitted collections and normalizes its recovery snapshot', async ({ page }) => {
+  const historical = Buffer.from(JSON.stringify({
+    version: 1,
+    savedAt: 123,
+    bodyParts: [{
+      id: 'legacy-part', name: 'Box 1', type: 'box',
+      position: { x: 0, y: 0, z: 0 }, size: { x: 25.4, y: 12.7, z: 6 }, materialId: 'm1',
+    }],
+  }));
+  await enterGeometry(page);
+  await openFile(page, 'historical-v1.szm-project.json', historical);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Box 1', exact: true })).toBeVisible();
+
+  const recovered = JSON.parse((await saveFile(page)).toString());
+  expect(recovered.bodyParts.map((part: { id: string }) => part.id)).toEqual(['legacy-part']);
+  expect(recovered.bodyJoints).toEqual([]);
+  expect(recovered.members).toEqual([]);
+  expect(recovered.parts).toEqual([]);
+  expect(recovered.customMaterials.length).toBeGreaterThan(0);
+});
+
+test('cancels and rejects orphan-joint imports without losing the last good assembly', async ({ page, browser }) => {
+  const partA = {
+    id: 'plate-left', name: 'Box 1', type: 'box',
+    position: { x: 0, y: 0, z: 0 }, size: { x: 100, y: 20, z: 100 }, materialId: 'm1',
+  };
+  const partB = {
+    id: 'plate-right', name: 'Box 2', type: 'box',
+    position: { x: 200, y: 0, z: 0 }, size: { x: 100, y: 20, z: 100 }, materialId: 'm2',
+  };
+  const validJoint = {
+    id: 'joint-good', partAId: partA.id, partBId: partB.id, type: 'bolt',
+    size: 10, position: { x: 100, y: 0, z: 0 },
+  };
+  const savedProject = {
+    version: 1, savedAt: 123, project: null, members: [], bodyParts: [partA, partB],
+    bodyJoints: [validJoint], parts: [], customMaterials: [],
+  };
+  const savedBytes = Buffer.from(JSON.stringify(savedProject));
+  await page.addInitScript(raw => localStorage.setItem('szm_forge_project_v1', raw), savedBytes.toString());
+  await enterGeometry(page);
+  await expect(page.getByRole('button', { name: 'Box 1', exact: true })).toBeVisible();
+  await page.waitForFunction(() => {
+    const raw = localStorage.getItem('szm_forge_project_v1');
+    return !!raw && JSON.parse(raw).savedAt > 123;
+  });
+  const lastGoodBytes = await page.evaluate(() => localStorage.getItem('szm_forge_project_v1'));
+
+  await page.getByRole('button', { name: 'IMPORT / ADD' }).click();
+  await page.getByRole('button', { name: 'CANCEL', exact: true }).click();
+  expect(await page.evaluate(() => localStorage.getItem('szm_forge_project_v1'))).toBe(lastGoodBytes);
+
+  const orphan = Buffer.from(JSON.stringify({
+    ...savedProject,
+    savedAt: 456,
+    bodyParts: [partA],
+    bodyJoints: [{ ...validJoint, partBId: 'missing-part-B' }],
+  }));
+  await openFile(page, 'orphan-joint.szm-project.json', orphan);
+  await expect(page.getByRole('alert')).toContainText('joint-good');
+  await expect(page.getByRole('alert')).toContainText('missing-part-B');
+  await expect(page.getByRole('alert')).toContainText('recovery snapshot was not changed');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('szm_forge_project_v1'))).toBe(lastGoodBytes);
+  await page.getByRole('button', { name: 'CANCEL', exact: true }).click();
+
+  const original = await saveFile(page);
+  const originalProject = JSON.parse(original.toString());
+  expect(originalProject.bodyParts.map((part: { id: string }) => part.id)).toEqual(['plate-left', 'plate-right']);
+  expect(originalProject.bodyJoints).toEqual([validJoint]);
+
+  const baseURL = new URL(page.url()).origin;
+  await page.close();
+  const reopened = await browser.newPage({ baseURL });
+  try {
+    await enterGeometry(reopened);
+    await openFile(reopened, 'valid-joint.szm-project.json', original);
+    await expect(reopened.getByRole('dialog')).toHaveCount(0);
+    const roundTrip = JSON.parse((await saveFile(reopened)).toString());
+    expect(roundTrip.bodyParts.map((part: { id: string }) => part.id)).toEqual(['plate-left', 'plate-right']);
+    expect(roundTrip.bodyJoints).toEqual([validJoint]);
+  } finally {
+    await reopened.close();
+  }
+});
+
+test('an interrupted autosave keeps the previous complete project in a fresh context', async ({ page, browser }) => {
+  test.setTimeout(180_000);
+  const recoveryPart = {
+    id: 'last-good-part', name: 'Box 1', type: 'box',
+    position: { x: 0, y: 0, z: 0 }, size: { x: 100, y: 100, z: 100 }, materialId: 'm1',
+  };
+  const recovery = {
+    version: 1, savedAt: 123, project: null, members: [], bodyParts: [recoveryPart],
+    bodyJoints: [], parts: [], customMaterials: [],
+  };
+  await page.addInitScript(raw => localStorage.setItem('szm_forge_project_v1', raw), JSON.stringify(recovery));
+  await enterGeometry(page);
+  await expect(page.getByRole('button', { name: 'Box 1', exact: true })).toBeVisible();
+  await page.waitForFunction(() => {
+    const raw = localStorage.getItem('szm_forge_project_v1');
+    return !!raw && JSON.parse(raw).savedAt > 123;
+  });
+  const lastGoodBytes = await page.evaluate(() => localStorage.getItem('szm_forge_project_v1'));
+
+  await page.evaluate((partCount) => {
+    const state = { attempts: 0 };
+    (window as unknown as { __szmInterruptedSave: typeof state }).__szmInterruptedSave = state;
+    const originalSetItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'szm_forge_project_v1' && (JSON.parse(value).bodyParts?.length ?? 0) > partCount) {
+        state.attempts += 1;
+        if (state.attempts === 1) throw new Error('simulated interrupted save');
+      }
+      return originalSetItem.call(this, key, value);
+    };
+  }, 1);
+
+  await page.getByRole('button', { name: 'MESH', exact: true }).click();
+  await page.getByRole('button', { name: 'Block', exact: true }).click();
+  await page.getByRole('button', { name: 'SPAWN' }).click();
+  await expect(page.getByRole('button', { name: 'Box 2', exact: true })).toBeVisible();
+  await expect.poll(() => page.evaluate(() =>
+    (window as unknown as { __szmInterruptedSave: { attempts: number } }).__szmInterruptedSave.attempts,
+  )).toBe(1);
+  expect(await page.evaluate(() => localStorage.getItem('szm_forge_project_v1'))).toBe(lastGoodBytes);
+
+  const storageState = await page.context().storageState();
+  const baseURL = new URL(page.url()).origin;
+  await page.close();
+  const recovered = await browser.newPage({ baseURL, storageState });
+  try {
+    await enterGeometry(recovered);
+    await expect(recovered.getByRole('button', { name: 'Box 1', exact: true })).toBeVisible();
+    await expect(recovered.getByRole('button', { name: 'Box 2', exact: true })).toHaveCount(0);
+    const reopenedSnapshot = await recovered.evaluate(() => localStorage.getItem('szm_forge_project_v1'));
+    expect(reopenedSnapshot).not.toBeNull();
+    const reopenedProject = JSON.parse(reopenedSnapshot!);
+    const lastGoodProject = JSON.parse(lastGoodBytes!);
+    expect(reopenedProject).toMatchObject({
+      ...lastGoodProject,
+      savedAt: expect.any(Number),
+    });
+    expect(reopenedProject.bodyParts.map((part: { id: string }) => part.id)).toEqual(['last-good-part']);
+  } finally {
+    await recovered.close();
   }
 });

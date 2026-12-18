@@ -64,26 +64,33 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
   const [history, setHistory] = useState<SceneObject[][]>([objects]);
   const [historyIndex, setHistoryIndex] = useState(0);
 
-  const handleSetObjects = (action: React.SetStateAction<SceneObject[]>) => {
-    setObjects(prev => {
-      const next = typeof action === 'function' ? (action as any)(prev) : action;
-      
-      // Prevent saving if no actual change (optional optimization)
-      if (JSON.stringify(prev) === JSON.stringify(next)) return prev;
+  // A project opened by the surrounding context is a new history baseline,
+  // not a change that can be undone into a different project.
+  useEffect(() => {
+    if (history[historyIndex] === objects) return;
+    setHistory([objects]);
+    setHistoryIndex(0);
+  }, [history, historyIndex, objects]);
 
-      const newHistory = history.slice(0, historyIndex + 1);
-      newHistory.push(next);
-      
-      // Limit history size to 50
-      if (newHistory.length > 50) {
-        newHistory.shift();
-      }
-      
-      setHistory(newHistory);
-      setHistoryIndex(newHistory.length - 1);
-      
-      return next;
-    });
+  const handleSetObjects = (action: React.SetStateAction<SceneObject[]>) => {
+    const next = typeof action === 'function'
+      ? (action as (prev: SceneObject[]) => SceneObject[])(objects)
+      : action;
+
+    // Prevent saving if no actual change (optional optimization)
+    if (JSON.stringify(objects) === JSON.stringify(next)) return;
+
+    const newHistory = history.slice(0, historyIndex + 1);
+    newHistory.push(next);
+
+    // Limit history size to 50
+    if (newHistory.length > 50) {
+      newHistory.shift();
+    }
+
+    setHistory(newHistory);
+    setHistoryIndex(newHistory.length - 1);
+    setObjects(next);
   };
 
   const handleUndo = () => {

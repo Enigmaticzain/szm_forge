@@ -11,9 +11,10 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-PROFILES = ("ui", "ui-build", "e2e", "python", "cad", "native", "integration", "physics")
+PROFILES = ("ui", "ui-build", "e2e", "python", "cad", "native", "integration", "physics", "bench")
 CAD_BOOTSTRAP = "source scripts/bootstrap_agent_env.sh"
 
 
@@ -37,6 +38,12 @@ def commands(profile: str, jobs: int, root: Path = ROOT) -> list[list[str]]:
         ],
         "integration": [["bash", "scripts/run_ci_checks.sh"]],
         "physics": [[sys.executable, "scripts/verify_plan04_physics.py", "--jobs", str(jobs)]],
+        # CPU-first offline desktop benchmark (plan 7.002): clean-profile smoke
+        # with network isolation, RSS/CPU sampling, frame times and workloads.
+        # Requires a built build-final/SZM_Forge, xvfb-run and Playwright
+        # browsers; results land in SZM_SMOKE_BENCH_OUT (set below if unset).
+        "bench": [["bash", str(root / "scripts" / "smoke_desktop_linux.sh"),
+                   str(root / "build-final" / "SZM_Forge")]],
     }
     return options[profile]
 
@@ -44,6 +51,37 @@ def commands(profile: str, jobs: int, root: Path = ROOT) -> list[list[str]]:
 def doctor(root: Path = ROOT) -> int:
     print(f"Repository: {root}")
     print(f"Python: {sys.version.split()[0]} ({sys.executable})")
+    print("Machine (declared benchmark reference, read-only):")
+    os_pretty = "unknown"
+    try:
+        with open("/etc/os-release", encoding="utf-8") as stream:
+            for line in stream:
+                if line.startswith("PRETTY_NAME="):
+                    os_pretty = line.split("=", 1)[1].strip().strip('"')
+                    break
+    except OSError:
+        pass
+    cpu_model = "unknown"
+    try:
+        with open("/proc/cpuinfo", encoding="utf-8", errors="replace") as stream:
+            for line in stream:
+                if line.startswith("model name"):
+                    cpu_model = line.split(":", 1)[1].strip()
+                    break
+    except OSError:
+        pass
+    ram_kib = None
+    try:
+        with open("/proc/meminfo", encoding="ascii") as stream:
+            for line in stream:
+                if line.startswith("MemTotal:"):
+                    ram_kib = int(line.split()[1])
+                    break
+    except OSError:
+        pass
+    print(f"  os: {os_pretty}")
+    print(f"  cpu: {cpu_model} ({os.cpu_count()} logical cores)")
+    print(f"  ram: {ram_kib} KiB" if ram_kib else "  ram: unknown")
     print("Tools (availability only, not a version or capability guarantee):")
     for name in ("git", "cmake", "ctest", "g++", "node", "npm", "code-review-graph", "ccx", "ngspice"):
         print(f"  {name}: {'available' if shutil.which(name) else 'not found'}")
@@ -90,6 +128,14 @@ def check(profile: str, jobs: int, run: bool, root: Path = ROOT) -> int:
         print("PYTHONPATH=" + shlex.quote(env["PYTHONPATH"]))
     if profile in ("native", "integration", "physics"):
         print(f"Build jobs: {jobs}; native configuration can fetch CMake dependencies.")
+    if profile == "bench":
+        env.setdefault(
+            "SZM_SMOKE_BENCH_OUT",
+            str(Path(tempfile.gettempdir()) / "szm-forge-bench"),
+        )
+        print("Benchmark profile: needs a built build-final/SZM_Forge, xvfb-run,")
+        print("network isolation (unshare or passwordless sudo) and Playwright browsers.")
+        print("Results: " + env["SZM_SMOKE_BENCH_OUT"] + "/bench.json")
     print(f"Working directory: {root}")
     for argv in commands(profile, jobs, root):
         print("$ " + shlex.join(argv), flush=True)

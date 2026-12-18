@@ -198,7 +198,7 @@ function deserializeSceneObject(
 
 function buildPayload(input: PersistInput, stripCustomGeometry: boolean) {
   const danglingJoint = findDanglingJointEndpoint(input.bodyParts, input.bodyJoints);
-  if (danglingJoint) throw new Error(danglingJoint);
+  if (danglingJoint) throw new Error(`${danglingJoint} Existing recovery snapshot was not changed.`);
   const incompatibleJoint = findIncompatibleTwoPlateJoint(
     input.bodyParts as unknown as Array<Record<string, unknown>>,
     input.bodyJoints as unknown as Array<Record<string, unknown>>,
@@ -636,7 +636,7 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
     payload.bodyParts as Array<{ id: string }>,
     payload.bodyJoints as Array<{ id: string; partAId: string; partBId: string }>,
   );
-  if (danglingJoint) throw new Error(danglingJoint);
+  if (danglingJoint) throw new Error(`${danglingJoint} Existing recovery snapshot was not changed.`);
   const incompatibleJoint = findIncompatibleTwoPlateJoint(
     payload.bodyParts as Array<Record<string, unknown>>,
     payload.bodyJoints as Array<Record<string, unknown>>,
@@ -675,7 +675,7 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
 
 export function encodeProjectFile(input: PersistInput): string {
   const danglingJoint = findDanglingJointEndpoint(input.bodyParts, input.bodyJoints);
-  if (danglingJoint) throw new Error(danglingJoint);
+  if (danglingJoint) throw new Error(`${danglingJoint} Existing recovery snapshot was not changed.`);
   const { payload, droppedGeometry } = buildPayload(input, false);
   if (droppedGeometry.length) throw new Error(`Could not save geometry for: ${droppedGeometry.join(', ')}.`);
   const raw = JSON.stringify(payload);
@@ -690,16 +690,54 @@ export function decodeProjectFile(raw: string): NonNullable<LoadResult['data']> 
 
 /** Replace the recovery snapshot only after the complete file has been validated. */
 export function restoreProjectFile(raw: string): NonNullable<LoadResult['data']> {
-  const decoded = decodeProjectFile(raw);
+  let decoded: NonNullable<LoadResult['data']>;
+  try {
+    decoded = decodeProjectFile(raw);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(
+      `Could not open project file: ${reason} The active project remains unchanged; the previous recovery snapshot was preserved.`,
+    );
+  }
+
   // Old files can contain solver output with no recorded input revision.
   const data = { ...decoded, savedAt: Date.now(), parts: [] };
-  const snapshot = encodeProjectFile(data);
+  let snapshot: string;
+  try {
+    snapshot = encodeProjectFile(data);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(
+      `Could not prepare project file for recovery (${reason}). The active project remains unchanged; the previous recovery snapshot was preserved.`,
+    );
+  }
   try {
     localStorage.setItem(STORAGE_KEY, snapshot);
-  } catch {
-    throw new Error('Could not store the project in this browser. Free storage and try again.');
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(
+      `Could not store the opened project in this browser (${reason}). The active project remains unchanged; the previous recovery snapshot was preserved. Free storage and try again.`,
+    );
   }
   return data;
+}
+
+function isStorageQuotaError(error: unknown): boolean {
+  if (typeof error !== 'object' || error === null) return false;
+  const candidate = error as { name?: unknown; code?: unknown };
+  return candidate.name === 'QuotaExceededError'
+    || candidate.name === 'NS_ERROR_DOM_QUOTA_REACHED'
+    || candidate.code === 22
+    || candidate.code === 1014;
+}
+
+function persistFailure(error: unknown, droppedGeometry: string[] = []): PersistResult {
+  const message = error instanceof Error ? error.message : String(error);
+  return {
+    ok: false,
+    droppedGeometry,
+    error: `Could not persist project: ${message}. The previous recovery snapshot was preserved.`,
+  };
 }
 
 export function persistProject(input: PersistInput): PersistResult {
@@ -709,7 +747,7 @@ export function persistProject(input: PersistInput): PersistResult {
   const danglingJoint = findDanglingJointEndpoint(input.bodyParts, input.bodyJoints);
   if (danglingJoint) {
     // Refuse before touching storage so the last good snapshot is preserved.
-    return { ok: false, droppedGeometry: [], error: danglingJoint };
+    return { ok: false, droppedGeometry: [], error: `${danglingJoint} Existing recovery snapshot was preserved.` };
   }
   if (input.partContract != null) {
     // Fail honestly before touching storage: an invalid or future part
@@ -740,28 +778,28 @@ export function persistProject(input: PersistInput): PersistResult {
       droppedGeometry: attempt.droppedGeometry,
       savedAt: attempt.payload.savedAt,
     };
-  } catch {
-    // Attempt 2 (quota / serialization size): retry without custom meshes and
-    // report the degradation honestly to the caller.
-    attempt = buildPayload(input, true);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(attempt.payload));
-      return {
-        ok: true,
-        degraded: true,
-        droppedGeometry: attempt.droppedGeometry,
-        error: attempt.droppedGeometry.length
-          ? 'Storage limit hit — custom meshes were not saved'
-          : 'Storage limit hit — saved without custom meshes',
-        savedAt: attempt.payload.savedAt,
-      };
-    } catch (e) {
-      return {
-        ok: false,
-        droppedGeometry: attempt.droppedGeometry,
-        error: `Could not persist project: ${e instanceof Error ? e.message : String(e)}`,
-      };
-    }
+  } catch (error) {
+    // Only storage quota exhaustion justifies replacing a rich snapshot with
+    // a geometry-stripped one. A generic I/O failure or interruption must not
+    // turn into a successful but lossy save on a second attempt.
+    if (!isStorageQuotaError(error)) return persistFailure(error, attempt.droppedGeometry);
+  }
+
+  // Attempt 2 is deliberately limited to quota failures and reports any loss.
+  attempt = buildPayload(input, true);
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(attempt.payload));
+    return {
+      ok: true,
+      degraded: true,
+      droppedGeometry: attempt.droppedGeometry,
+      error: attempt.droppedGeometry.length
+        ? 'Storage limit hit — custom meshes were not saved'
+        : 'Storage limit hit — saved without custom meshes',
+      savedAt: attempt.payload.savedAt,
+    };
+  } catch (error) {
+    return persistFailure(error, attempt.droppedGeometry);
   }
 }
 

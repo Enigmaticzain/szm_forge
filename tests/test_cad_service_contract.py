@@ -670,6 +670,123 @@ class CadServiceContractTests(unittest.TestCase):
             self.assertGreaterEqual(fallback["system"]["bounds"]["max_mm"][axis],
                                     data["system"]["bounds"]["max_mm"][axis] - 1e-6)
 
+    def test_assembly_clash_distinguishes_clearance_contact_and_interference(self):
+        def check(second_x, tolerance=0.01):
+            response = self.client.post("/cad/assembly-clash", json={
+                "revision": 7,
+                "tolerance_mm": tolerance,
+                "search_length": 2,
+                "spec": {"kind": "assembly", "items": [
+                    {"id": "plate-a", "label": "Plate A", "spec": {
+                        "kind": "box", "length": 10, "width": 10, "height": 10}},
+                    {"id": "plate-b", "label": "Plate B", "x": second_x, "spec": {
+                        "kind": "box", "length": 10, "width": 10, "height": 10}},
+                ]},
+            })
+            self.assertEqual(response.status_code, 200, response.text)
+            return response.json()
+
+        gap = check(10.5)
+        self.assertEqual(gap["near_contacts"][0]["classification"], "separated")
+        self.assertAlmostEqual(gap["near_contacts"][0]["clearance_mm"], 0.5, places=3)
+        contact = check(10.0)
+        self.assertEqual(contact["contacts"][0]["classification"], "touching")
+        self.assertEqual(contact["contacts"][0]["occurrence_id_i"], "plate-a")
+        self.assertEqual(contact["contacts"][0]["occurrence_id_j"], "plate-b")
+        self.assertEqual(contact["contacts"][0]["revision"], 7)
+        self.assertEqual(contact["contacts"][0]["transform_j"][0][3], 10.0)
+        overlap = check(9.5)
+        self.assertEqual(overlap["clashes"][0]["classification"], "intersecting")
+        self.assertAlmostEqual(overlap["clashes"][0]["overlap_volume_mm3"], 50.0, places=3)
+        self.assertEqual(overlap["clashes"][0]["occurrence_id_i"], "plate-a")
+        self.assertEqual(overlap["clashes"][0]["occurrence_id_j"], "plate-b")
+        swapped = self.client.post("/cad/assembly-clash", json={
+            "search_length": 2,
+            "spec": {"kind": "assembly", "items": [
+                {"id": "plate-b", "label": "Plate B", "x": 9.5, "spec": {
+                    "kind": "box", "length": 10, "width": 10, "height": 10}},
+                {"id": "plate-a", "label": "Plate A", "spec": {
+                    "kind": "box", "length": 10, "width": 10, "height": 10}},
+            ]},
+        }).json()
+        self.assertAlmostEqual(swapped["clashes"][0]["overlap_volume_mm3"],
+                               overlap["clashes"][0]["overlap_volume_mm3"], places=6)
+
+        # A sub-tolerance gap is touching; a larger gap remains separated.
+        self.assertEqual(check(10.005, 0.01)["contacts"][0]["classification"], "touching")
+        self.assertEqual(check(10.02, 0.01)["near_contacts"][0]["classification"], "separated")
+
+    def test_assembly_clash_uses_saved_occurrence_revision_and_rejects_stale_request(self):
+        saved = self.client.post("/cad/documents", json={
+            "name": "saved-assembly",
+            "spec": {"kind": "assembly", "items": [
+                {"id": "occ-a", "label": "A", "spec": {
+                    "kind": "box", "length": 10, "width": 10, "height": 10}},
+                {"id": "occ-b", "label": "B", "x": 10, "spec": {
+                    "kind": "box", "length": 10, "width": 10, "height": 10}},
+            ]},
+        })
+        self.assertEqual(saved.status_code, 201, saved.text)
+        document = saved.json()
+        stale = self.client.post("/cad/assembly-clash", json={
+            "document_id": document["id"], "expected_revision": 2,
+        })
+        self.assertEqual(stale.status_code, 409)
+        missing_revision = self.client.post("/cad/assembly-clash", json={
+            "document_id": document["id"],
+        })
+        self.assertEqual(missing_revision.status_code, 422)
+        result = self.client.post("/cad/assembly-clash", json={
+            "document_id": document["id"], "expected_revision": 1,
+        })
+        self.assertEqual(result.status_code, 200, result.text)
+        contact = result.json()["contacts"][0]
+        self.assertEqual(result.json()["revision"], 1)
+        self.assertEqual(contact["occurrence_id_i"], "occ-a")
+        self.assertEqual(contact["occurrence_id_j"], "occ-b")
+        self.assertEqual(contact["revision"], 1)
+
+    def test_mate_rule_excludes_only_declared_touching_pair(self):
+        base = {"kind": "assembly", "items": [
+            {"id": "a", "spec": {"kind": "box", "length": 10, "width": 10, "height": 10}},
+            {"id": "b", "x": 10, "spec": {"kind": "box", "length": 10, "width": 10, "height": 10}},
+        ]}
+        base["mate_rules"] = [{"occurrence_a": "a", "occurrence_b": "b"}]
+        contact = self.client.post("/cad/assembly-clash", json={"spec": base}).json()
+        self.assertEqual(contact["contacts"], [])
+        self.assertEqual(len(contact["mate_exclusions"]), 1)
+        self.assertTrue(contact["mate_exclusions"][0]["excluded_by_mate_rule"])
+
+        base["items"][1]["x"] = 9
+        overlap = self.client.post("/cad/assembly-clash", json={"spec": base}).json()
+        self.assertEqual(overlap["clash_count"], 1)
+        self.assertEqual(overlap["mate_exclusions"], [])
+
+        base["mate_rules"] = [{"occurrence_a": "a", "occurrence_b": "missing"}]
+        invalid = self.client.post("/cad/assembly-clash", json={"spec": base})
+        self.assertEqual(invalid.status_code, 422)
+
+    def test_assembly_clash_nominal_clearance_hole_and_offset_interference(self):
+        def inspect(bolt_x):
+            response = self.client.post("/cad/assembly-clash", json={
+                "search_length": 2,
+                "spec": {"kind": "assembly", "items": [
+                    {"id": "hole-plate", "label": "9 mm hole", "spec": {
+                        "kind": "tube", "outer_radius": 10, "inner_radius": 4.5, "height": 10}},
+                    {"id": "bolt", "label": "8 mm bolt", "x": bolt_x, "spec": {
+                        "kind": "cylinder", "radius": 4, "height": 10}},
+                ]},
+            })
+            self.assertEqual(response.status_code, 200, response.text)
+            return response.json()
+
+        centered = inspect(0)
+        self.assertEqual(centered["near_contacts"][0]["classification"], "separated")
+        self.assertAlmostEqual(centered["near_contacts"][0]["clearance_mm"], 0.5, delta=0.08)
+        offset = inspect(1)
+        self.assertEqual(offset["clashes"][0]["classification"], "intersecting")
+        self.assertGreater(offset["clashes"][0]["overlap_volume_mm3"], 0)
+
     def test_step_export_does_not_fabricate_a_mesh_as_step(self):
         response = self.client.post("/cad/export", json={
             "spec": {"kind": "box", "length": 10, "width": 10, "height": 10},

@@ -77,11 +77,17 @@ function explodeSpec(spec: Record<string, unknown> | null, k: number): Record<st
 
 interface ClashPair {
   i: number; j: number; label_i: string; label_j: string;
-  overlap_volume_mm3?: number; min_gap_mm?: number; error?: string;
+  occurrence_id_i?: string; occurrence_id_j?: string;
+  classification?: 'intersecting' | 'touching' | 'separated';
+  overlap_volume_mm3?: number; clearance_mm?: number; min_gap_mm?: number; distance_mm?: number;
+  transform_i?: number[][]; transform_j?: number[][];
+  revision?: string | number | null; error?: string;
 }
 interface ClashResult {
   status: string; items: number; pairs_tested: number; clash_count: number;
-  clashes: ClashPair[]; near_contacts: ClashPair[]; errors: ClashPair[]; note?: string;
+  clashes: ClashPair[]; contacts: ClashPair[]; mate_exclusions?: ClashPair[];
+  near_contacts: ClashPair[]; errors: ClashPair[]; revision?: string | number | null; tolerance_mm?: number;
+  geometry_representation?: string; note?: string;
 }
 /** World-frame box as published by /api/cad/assembly-report (mm). */
 interface WorldEnvelope {
@@ -332,9 +338,15 @@ export default function CadWorkbench() {
   const [asmBusy, setAsmBusy] = useState<string | null>(null);
   const [asmErr, setAsmErr] = useState<string | null>(null);
   const [bomDensity, setBomDensity] = useState('');
+  // 6.002 assembly inspector: which assembly item is being inspected (occurrence).
+  const [selectedAsmItem, setSelectedAsmItem] = useState<number | null>(null);
   const explodeTimer = useRef<number | null>(null);
 
   const isAssembly = Boolean(libSpec && libSpec.kind === 'assembly');
+  // Flat occurrence list for the assembly inspector — mirrors the desktop
+  // ProjectContext.resolveOccurrences() request/response boundary (6.002).
+  const asmItems = (libSpec?.items as Record<string, unknown>[] | undefined) ?? [];
+  const cadServiceUp = asmErr == null;
 
   function onExplodeChange(k: number) {
     setExplodeK(k);
@@ -351,10 +363,17 @@ export default function CadWorkbench() {
     setAsmErr(null);
     setAsmClash(null);
     try {
+      const persisted = Boolean(
+        selectedDocumentId && documentRevision > 0 && loadedDocumentId === selectedDocumentId &&
+        loadedSpec?.kind === 'assembly' && JSON.stringify(loadedSpec) === JSON.stringify(libSpec)
+      );
+      const body = persisted
+        ? { document_id: selectedDocumentId, expected_revision: documentRevision, search_length: 5 }
+        : { spec: libSpec, search_length: 5 };
       const res = await fetch('/api/cad/assembly-clash', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ spec: libSpec, search_length: 5 }),
+        body: JSON.stringify(body),
       });
       const j = await res.json().catch(() => null);
       if (!res.ok) throw new Error(j?.detail ? JSON.stringify(j.detail).slice(0, 200) : `HTTP ${res.status}`);
@@ -599,9 +618,16 @@ export default function CadWorkbench() {
     setDocumentConflict(null);
     try {
       const material = getMaterialById(materialId);
+      const savedSpec = specFor();
+      if (savedSpec.kind === 'assembly' && Array.isArray(savedSpec.items)) {
+        savedSpec.items = savedSpec.items.map((item: Record<string, unknown>) => ({
+          ...item, id: item.id || crypto.randomUUID(),
+        }));
+        setLibSpec(savedSpec);
+      }
       const body: Record<string, unknown> = {
         name: partName.trim() || 'CAD Part',
-        spec: specFor(),
+        spec: savedSpec,
         material_id: materialId,
         density_kg_m3: material?.density_kg_m3,
       };
@@ -835,6 +861,7 @@ export default function CadWorkbench() {
       setExplodeK(0);
       setAsmClash(null);
       setAsmBom(null);
+      setSelectedAsmItem(null);
       await build({ ...(j.spec as Record<string, unknown>) });
     } catch (e) {
       setLibErr(e instanceof Error ? e.message : String(e));
@@ -869,6 +896,7 @@ export default function CadWorkbench() {
       setAsmClash(null);
       setAsmBom(null);
       setLoadedSpec(null);
+      setSelectedAsmItem(null);
       await build(builtSpec);
     } catch (e) {
       setLibErr(e instanceof Error ? e.message : String(e));
@@ -2239,6 +2267,27 @@ export default function CadWorkbench() {
                     <span className="shrink-0 font-mono">{c.overlap_volume_mm3 != null ? c.overlap_volume_mm3.toFixed(1) + ' mm³' : ''}</span>
                   </div>
                 ))}
+                {asmClash.contacts?.length > 0 && (
+                  <details className="mt-1">
+                    <summary className="cursor-pointer text-amber-300">touching ({asmClash.contacts.length})</summary>
+                    {asmClash.contacts.map((c, ix) => (
+                      <div key={`t${ix}`} className="flex items-baseline justify-between gap-2 text-amber-200">
+                        <span className="truncate" title={`${c.occurrence_id_i ?? c.label_i} ↔ ${c.occurrence_id_j ?? c.label_j}`}>{c.label_i} ↔ {c.label_j}</span>
+                        <span className="shrink-0 font-mono">{c.distance_mm?.toFixed(4)} mm</span>
+                      </div>
+                    ))}
+                  </details>
+                )}
+                {(asmClash.mate_exclusions?.length ?? 0) > 0 && (
+                  <details className="mt-1">
+                    <summary className="cursor-pointer text-emerald-300">intentional mate contacts ({asmClash.mate_exclusions!.length})</summary>
+                    {asmClash.mate_exclusions!.map((c, ix) => (
+                      <div key={`m${ix}`} className="text-emerald-200/80">
+                        {c.label_i} ↔ {c.label_j} · excluded by explicit mate rule
+                      </div>
+                    ))}
+                  </details>
+                )}
                 {asmClash.near_contacts.length > 0 && (
                   <details className="mt-1">
                     <summary className="cursor-pointer text-slate-400">
@@ -2247,11 +2296,16 @@ export default function CadWorkbench() {
                     {asmClash.near_contacts.map((c, ix) => (
                       <div key={`n${ix}`} className="flex items-baseline justify-between gap-2 text-slate-300">
                         <span className="truncate" title={`${c.label_i} ↔ ${c.label_j}`}>{c.label_i} ↔ {c.label_j}</span>
-                        <span className="shrink-0 font-mono">{c.min_gap_mm != null ? c.min_gap_mm.toFixed(2) + ' mm' : ''}</span>
+                        <span className="shrink-0 font-mono">{(c.clearance_mm ?? c.min_gap_mm) != null ? (c.clearance_mm ?? c.min_gap_mm)!.toFixed(2) + ' mm' : ''}</span>
                       </div>
                     ))}
                   </details>
                 )}
+                <div className="mt-1 text-slate-500">
+                  {asmClash.geometry_representation ?? 'unknown representation'}
+                  {asmClash.tolerance_mm != null ? ` · tolerance ${asmClash.tolerance_mm} mm` : ''}
+                  {asmClash.revision != null ? ` · revision ${asmClash.revision}` : ''}
+                </div>
                 {asmClash.note && <div className="mt-1 text-slate-500">{asmClash.note}</div>}
               </div>
             )}
@@ -2318,6 +2372,84 @@ export default function CadWorkbench() {
                 )}
               </div>
             )}
+
+            {/* CAD service availability (acceptance #2): the optional kernel may be
+                stopped. We keep navigation + local authoring and mark the report stale. */}
+            {!cadServiceUp && (
+              <div role="alert" className="mb-2 rounded border border-amber-500/40 bg-amber-500/10 px-2 py-1.5 text-[10px] text-amber-300">
+                ⚠ CAD service unavailable — interference & BOM report is stale. Local part authoring and
+                placement are preserved.
+              </div>
+            )}
+
+            {/* Occurrence inspector — authored (local) vs world placement, BOM link.
+                Reuses the same request/response semantics as the desktop 6.002 inspector. */}
+            <div className="mt-3 border-t border-white/10 pt-2">
+              <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-amber-300">
+                🔍 Occurrence inspector
+              </div>
+              {asmItems.length === 0 ? (
+                <div className="text-[10px] text-slate-500">No items to inspect.</div>
+              ) : (
+                <>
+                  <div className="mb-2 flex flex-wrap gap-1">
+                    {asmItems.map((it, ix) => (
+                      <button
+                        key={ix}
+                        onClick={() => setSelectedAsmItem(ix)}
+                        className={`rounded border px-1.5 py-0.5 text-[10px] font-mono ${
+                          selectedAsmItem === ix
+                            ? 'border-amber-400 bg-amber-400/20 text-amber-200'
+                            : 'border-white/10 bg-white/5 text-slate-300'
+                        }`}
+                      >
+                        {String((it as Record<string, unknown>).label ?? (it as Record<string, unknown>).part ?? `#${ix + 1}`)}
+                      </button>
+                    ))}
+                  </div>
+                  {selectedAsmItem !== null && asmItems[selectedAsmItem] && (() => {
+                    const it = asmItems[selectedAsmItem] as Record<string, unknown>;
+                    const wx = Number(it.x ?? 0);
+                    const wy = Number(it.y ?? 0);
+                    const wz = Number(it.z ?? 0);
+                    const localDims = Object.entries(it)
+                      .filter(([k, v]) => typeof v === 'number' && v > 0 && !['x', 'y', 'z'].includes(k))
+                      .map(([k, v]) => `${k}=${v}`);
+                    const mat = String(it.material ?? it.material_id ?? '—');
+                    const label = String(it.label ?? it.part ?? `#${selectedAsmItem + 1}`);
+                    const bomRow = asmBom?.bom.find(b => b.label === label);
+                    return (
+                      <div className="rounded border border-white/10 bg-black/30 p-2 text-[10px]">
+                        <div className="mb-1 flex items-baseline justify-between">
+                          <span className="font-semibold text-slate-200">{label}</span>
+                          <span className="font-mono text-slate-500">item {selectedAsmItem + 1}/{asmItems.length}</span>
+                        </div>
+                        <div className="flex items-baseline justify-between">
+                          <span className="text-slate-400">World position</span>
+                          <span className="font-mono text-slate-200">({wx.toFixed(1)}, {wy.toFixed(1)}, {wz.toFixed(1)}) mm</span>
+                        </div>
+                        <div className="flex items-baseline justify-between">
+                          <span className="text-slate-400">Local dims</span>
+                          <span className="font-mono text-slate-200">{localDims.join(', ') || '—'}</span>
+                        </div>
+                        <div className="flex items-baseline justify-between">
+                          <span className="text-slate-400">Material</span>
+                          <span className="font-mono text-slate-200">{mat}</span>
+                        </div>
+                        <div className="flex items-baseline justify-between">
+                          <span className="text-slate-400">BOM row</span>
+                          <span className="font-mono text-slate-200">
+                            {bomRow
+                              ? `${bomRow.quantity}× · ${bomRow.total_mass_kg != null ? bomRow.total_mass_kg.toFixed(4) + ' kg' : '—'}`
+                              : 'run BOM & mass'}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </>
+              )}
+            </div>
           </div>
         )}
 
