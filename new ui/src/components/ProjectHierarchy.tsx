@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { TreeNode } from '../types';
 import { useProject } from '../store/ProjectContext';
+import { computeClashPairs } from '../store/ProjectContext';
 import {
   ChevronRight, ChevronDown, Box, Link2, Palette,
   Cpu, Radio, Brain, Layers, FolderOpen, Search, Filter,
@@ -184,7 +185,7 @@ function buildFurnitureTree(
 
 export const ProjectHierarchy: React.FC<Props> = ({ selectedNode, setSelectedNode }) => {
   const { t } = useTooltips();
-  const { project, parts, furnitureType } = useProject();
+  const { project, parts, furnitureType, occurrences } = useProject();
 
   const hasFurniture = project?.hasFurniture ?? false;
   const furnitureLabel =
@@ -194,6 +195,41 @@ export const ProjectHierarchy: React.FC<Props> = ({ selectedNode, setSelectedNod
     hasFurniture && parts.length > 0
       ? buildFurnitureTree(project!.projectName, furnitureLabel, parts)
       : null;
+
+  // Assembly occurrences reuse the project-tree selection id: each leaf's `id`
+  // equals its occurrenceId, so selecting here resolves to the inspected
+  // occurrence and back (10.007 — both directions). Warning dots flag the
+  // offline AABB overlap ESTIMATE only; live values live in the inspector.
+  const clashing = useMemo(() => {
+    const set = new Set<string>();
+    for (const p of computeClashPairs(occurrences)) {
+      set.add(p.i);
+      set.add(p.j);
+    }
+    return set;
+  }, [occurrences]);
+
+  const assemblyTree: TreeNode[] = useMemo(() => {
+    if (occurrences.length === 0) return [];
+    const counts: Record<string, number> = {};
+    for (const o of occurrences) counts[o.definitionId] = (counts[o.definitionId] ?? 0) + 1;
+    const children: TreeNode[] = occurrences.map(o => ({
+      id: o.occurrenceId,
+      label: `${o.label} · ${o.instanceIndex + 1}/${counts[o.definitionId]}`,
+      type: 'part' as const,
+      status: clashing.has(o.occurrenceId) ? ('warning' as const) : ('active' as const),
+    }));
+    return [
+      {
+        id: 'assembly-occurrences',
+        label: 'Assembly occurrences',
+        type: 'assembly' as const,
+        expanded: true,
+        status: 'active' as const,
+        children,
+      },
+    ];
+  }, [occurrences, clashing]);
 
   const partCount = parts.length;
 
@@ -235,7 +271,7 @@ export const ProjectHierarchy: React.FC<Props> = ({ selectedNode, setSelectedNod
 
       {/* Tree */}
       <div className="flex-1 overflow-y-auto py-1">
-        {tree === null ? (
+        {tree === null && assemblyTree.length === 0 ? (
           <div className="p-4 text-center border border-dashed border-forge-border/50 rounded-lg m-3">
             <Layers size={16} className="mx-auto text-forge-text-muted mb-2" />
             <p className="text-[10px] text-forge-text-muted leading-relaxed">
@@ -243,15 +279,26 @@ export const ProjectHierarchy: React.FC<Props> = ({ selectedNode, setSelectedNod
             </p>
           </div>
         ) : (
-          tree.map(node => (
-            <TreeItem
-              key={node.id}
-              node={node}
-              depth={0}
-              selectedNode={selectedNode}
-              setSelectedNode={setSelectedNode}
-            />
-          ))
+          <>
+            {tree?.map(node => (
+              <TreeItem
+                key={node.id}
+                node={node}
+                depth={0}
+                selectedNode={selectedNode}
+                setSelectedNode={setSelectedNode}
+              />
+            ))}
+            {assemblyTree.map(node => (
+              <TreeItem
+                key={node.id}
+                node={node}
+                depth={0}
+                selectedNode={selectedNode}
+                setSelectedNode={setSelectedNode}
+              />
+            ))}
+          </>
         )}
       </div>
 
