@@ -24,14 +24,22 @@ proposal**: `docs/reports/10.023/ci-hook.patch` (200 lines; `.github/workflows/f
 
 The dispatcher’s default working commit was `999b7a9db…` (the Set 2 approved
 product, `refs/pull/49/head`). It predates the Set 9 drawing and the combined
-product, and **no combined Set 9 handoff exists yet** (9.001 is still open as
-PR #87; the plan says the Set 9 integrator identifies the combined commit
-after that return). While review is pending the plan allows dispatch, so this
-job ran on the newest published product, `1f637b3bc`, which contains the
-Set 7 review, the defect register and the Set 10 assignments (#86). 10.023’s
-scope consumes no Set 9 drawing bytes; if a later combined handoff supersedes
-`1f637b3bc`, re-run the commands below against that SHA — nothing in the CLI
-depends on the base beyond fixture paths.
+product, and at dispatch time **no combined Set 9 handoff existed yet** (9.001
+was still open as PR #87). While review is pending the plan allows dispatch, so
+this job ran on the newest published product, `1f637b3bc`, which contains the
+Set 7 review, the defect register and the Set 10 assignments (#86).
+
+**Update (2026-12-18): the combined handoff landed.** Issue #91 was solved after
+an independent review of PR #84 (integrated Sets 2–5 product) and PR #87 (Set 9
+drawing), a three-file union merge, and publication to `main` as
+**`3cf23cb9059df6066145b50d64f2f23224df7cdf`** (both PR heads are ancestors of
+`main`; PR #84 and PR #87 are MERGED). Full review, conflict-resolution log and
+replay commands: [`set9-handoff-review.md`](set9-handoff-review.md). The brief’s
+re-run against that SHA was executed on this branch with the handoff merged in:
+`scripts/test_workshop_identity.py` → **24 passed**, full `scripts/` suite →
+**67 passed + 23 subtests** (identical to the `1f637b3bc` results — nothing in
+the CLI depends on the base beyond fixture paths), `scripts/plan.py --check` →
+231 jobs / 67 sets.
 
 ## Outcome against the brief
 
@@ -356,5 +364,8 @@ budget and rollback replays.
 - `scripts/repo_guard.py` run for the declared scopes at handoff (result
   recorded in the PR).
 - CI: PR [#93](https://github.com/Enigmaticzain/szm_forge/pull/93) (draft).
+- Set 9 combined handoff review + publication (issue #91):
+  [`set9-handoff-review.md`](set9-handoff-review.md), handoff SHA
+  `3cf23cb9059df6066145b50d64f2f23224df7cdf` on `main`.
 - **This report does not accept the job.** Review and acceptance are
   recorded separately by the release owner per the plan.
