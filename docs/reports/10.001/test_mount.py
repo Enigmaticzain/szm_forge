@@ -1,8 +1,11 @@
+import io
 import json
 import math
 from pathlib import Path
 
+import numpy as np
 import pytest
+import trimesh
 from fastapi.testclient import TestClient
 from cad_service import main
 
@@ -22,7 +25,12 @@ def test_mount(tmp_path, monkeypatch):
             assert response.is_success, response.text
         saved = client.get(url).json()
         assert saved['revision'] == rev
-        report = client.post('/cad/assembly-report', json={'spec': saved['spec']}).json()
+        source = {'document_id': saved['id'], 'expected_revision': rev}
+        report = client.post('/cad/assembly-report', json=source).json()
+        assert report['revision'] == rev
+        if rev > 1:
+            stale = dict(source, expected_revision=rev - 1)
+            assert client.post('/cad/assembly-report', json=stale).status_code == 409
         assert next(r for r in report['bom'] if r['spec_kind'] == 'fastener')['quantity'] == len(axes)
         plate, *bolts = report['items']
         assert [b['occurrence_id'] for b in bolts] == [f'mount#{i+1}' for i in range(len(axes))]
@@ -31,6 +39,18 @@ def test_mount(tmp_path, monkeypatch):
         radius = (mount['diameter_mm'] + 1) / 2
         expected = 76800 - len(axes) * math.pi * radius**2 * 8
         assert plate['volume_mm3'] == pytest.approx(expected, abs=0.002*(76800-expected))
+        # Read back the saved STL independently of report matrices. The largest
+        # connected shell is the plate. Both faces must have every bore rim.
+        response = client.post(f'{url}/mesh?expected_revision={rev}')
+        mesh = trimesh.load_mesh(io.BytesIO(response.content), file_type='stl')
+        body = max(mesh.split(), key=lambda shell: shell.volume)
+        for z in (-4, 4):
+            face = body.vertices[np.isclose(body.vertices[:, 2], z), :2]
+            for center in axes:
+                distances = np.linalg.norm(face - center, axis=1)
+                rim = face[np.isclose(distances, radius, atol=1e-5, rtol=0)]
+                assert len(rim) >= 32
+                assert (rim.min(axis=0) + rim.max(axis=0)) / 2 == pytest.approx(center, abs=1e-5)
         return report['bom']
 
     check(1, [(-20, 0), (20, 0)])
@@ -50,3 +70,33 @@ def test_mount(tmp_path, monkeypatch):
     assert client.post(url + '/mesh?expected_revision=6').is_success
     mount['pitch_mm'] = 'Infinity'
     assert client.post('/cad/assembly-report', json={'spec': spec}).status_code == 422
+
+
+def test_suppress_seed_and_reject_invalid_edits(tmp_path, monkeypatch):
+    monkeypatch.setattr(main, 'DOCUMENT_STORE', main.DocumentStore(tmp_path))
+    client = TestClient(main.app)
+    spec = json.loads(Path(__file__).with_name('plate.json').read_text())
+    spec['mounting']['suppressed'] = [1]
+    doc = client.post('/cad/documents', json={'name': 'Seed', 'spec': spec}).json()
+    url = '/cad/documents/' + doc['id']
+    source = {'document_id': doc['id'], 'expected_revision': 1}
+    report = client.post('/cad/assembly-report', json=source).json()
+    assert [item['occurrence_id'] for item in report['items']] == ['plate', 'mount#2']
+    assert report['items'][1]['world_matrix'][0][3] == 20
+    for changes in ({'pitch_mm': 90}, {'suppressed': [3]}, {'pitch_mm': 2, 'suppressed': []}):
+        invalid = dict(spec, mounting={**spec['mounting'], **changes})
+        assert client.put(url, json={'expected_revision': 1, 'spec': invalid}).status_code == 422
+        assert client.get(url).json() == doc
+
+
+def test_world_bounds_and_finite_placement():
+    client = TestClient(main.app)
+    item = {'spec': {'kind': 'box', 'length': 10, 'width': 4, 'height': 2},
+            'x': 20, 'y': -1, 'z': 3, 'rz': 90}
+    payload = {'spec': {'kind': 'assembly', 'items': [item]}}
+    bounds = client.post('/cad/assembly-report', json=payload).json()['system']
+    assert bounds['bbox_min_mm'] == [18, -6, 2]
+    assert bounds['bbox_max_mm'] == [22, 4, 4]
+    for field in ('x', 'y', 'z', 'rx', 'ry', 'rz'):
+        payload['spec']['items'] = [{**item, field: 'Infinity'}]
+        assert client.post('/cad/assembly-report', json=payload).status_code == 422

@@ -377,10 +377,16 @@ class StandardPartRequest(BaseModel):
     params: Dict[str, Any] = Field(default_factory=dict)
 
 
-class AssemblyReportRequest(BaseModel):
+class AssemblySource(BaseModel):
+    spec: Optional[AssemblySpec] = None
+    document_id: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    expected_revision: Optional[int] = Field(default=None, ge=1)
+    revision: Optional[Union[str, int]] = None
+
+
+class AssemblyReportRequest(AssemblySource):
     """Compute per-item and total mass properties for an assembly spec."""
 
-    spec: AssemblySpec
     density_kg_m3: Optional[float] = Field(default=None, gt=0, le=25000,
                                             description="default density for items without override")
     item_densities: List["_ItemDensity"] = Field(
@@ -889,6 +895,32 @@ def standard_part_build(req: StandardPartRequest):
     }
 
 
+def _assembly_source(req: AssemblySource):
+    revision = req.revision
+    assembly = req.spec
+    if req.document_id:
+        if req.spec is not None:
+            raise HTTPException(422, "provide either spec or document_id, not both")
+        if req.expected_revision is None:
+            raise HTTPException(422, "expected_revision is required for a saved assembly")
+        try:
+            document = DOCUMENT_STORE.get(req.document_id)
+        except DocumentNotFound as exc:
+            raise HTTPException(404, detail=str(exc)) from exc
+        except DocumentError as exc:
+            raise HTTPException(500, detail=str(exc)) from exc
+        if document["revision"] != req.expected_revision:
+            raise HTTPException(409, detail=f"stale assembly revision {req.expected_revision}; current revision is {document['revision']}")
+        try:
+            assembly = TypeAdapter(AssemblySpec).validate_python(document["spec"])
+        except ValidationError as exc:
+            raise HTTPException(422, detail="saved document is not a valid assembly") from exc
+        revision = document["revision"]
+    elif assembly is None:
+        raise HTTPException(422, "spec or document_id is required")
+    return assembly, revision
+
+
 @app.post("/cad/assembly-report")
 def assembly_report(req: AssemblyReportRequest):
     """Per-item mass properties, system COM, overall bbox and a grouped BOM."""
@@ -904,10 +936,8 @@ def assembly_report(req: AssemblyReportRequest):
     bbox_lo = np.full(3, np.inf)
     bbox_hi = np.full(3, -np.inf)
     bom: Dict[str, dict] = {}
-    try:
-        expanded = _expand_items(req.spec)
-    except HTTPException:
-        raise
+    assembly, revision = _assembly_source(req)
+    expanded = _expand_items(assembly)
     for idx, it in enumerate(expanded):
         try:
             mesh = _build_mesh(it.spec)
@@ -964,6 +994,8 @@ def assembly_report(req: AssemblyReportRequest):
         "status": "success",
         "density_kg_m3": req.density_kg_m3,  # None = default (steel) applied
         "items": items_out,
+        "revision": revision,
+        "document_id": req.document_id,
         "bom": sorted(bom.values(), key=lambda r: -(r["total_mass_kg"] or 0)),
         "system": {
             "center_of_mass_mm": [round(float(c), 2) for c in (com_acc / total_mass)] if total_mass else None,
@@ -980,13 +1012,9 @@ def assembly_report(req: AssemblyReportRequest):
     }
 
 
-class AssemblyClashRequest(BaseModel):
+class AssemblyClashRequest(AssemblySource):
     """Placement-aware pairwise contact check for an assembly."""
 
-    spec: Optional[AssemblySpec] = None
-    document_id: Optional[str] = Field(default=None, min_length=1, max_length=120)
-    expected_revision: Optional[int] = Field(default=None, ge=1)
-    revision: Optional[Union[str, int]] = None
     tolerance_mm: float = Field(0.01, gt=0, le=1.0, allow_inf_nan=False,
                                 description="linear classification tolerance in mm")
     search_length: float = Field(25.0, gt=0, le=500,
@@ -996,28 +1024,7 @@ class AssemblyClashRequest(BaseModel):
 @app.post("/cad/assembly-clash")
 def assembly_clash_route(req: AssemblyClashRequest):
     """Classify placed mesh pairs; tolerance is linear and all lengths are mm."""
-    revision = req.revision
-    assembly = req.spec
-    if req.document_id:
-        if req.spec is not None:
-            raise HTTPException(422, "provide either spec or document_id, not both")
-        if req.expected_revision is None:
-            raise HTTPException(422, "expected_revision is required for a saved assembly")
-        try:
-            document = DOCUMENT_STORE.get(req.document_id)
-        except DocumentNotFound as exc:
-            raise HTTPException(404, detail=str(exc)) from exc
-        except DocumentError as exc:
-            raise HTTPException(500, detail=str(exc)) from exc
-        if document["revision"] != req.expected_revision:
-            raise HTTPException(409, detail=f"stale assembly revision {req.expected_revision}; current revision is {document['revision']}")
-        try:
-            assembly = TypeAdapter(AssemblySpec).validate_python(document["spec"])
-        except ValidationError as exc:
-            raise HTTPException(422, detail="saved document is not a valid assembly") from exc
-        revision = document["revision"]
-    elif assembly is None:
-        raise HTTPException(422, "spec or document_id is required")
+    assembly, revision = _assembly_source(req)
     try:
         items = _expand_items(assembly)
         occurrence_ids = {item.id for item in items if item.id}
