@@ -22,12 +22,11 @@
  * declaration, the block keeps its authored 100 mm numbers, and neither is
  * rewritten on save/reopen (the v1 project codec round-trips both verbatim).
  *
- * Placement: separation only along X, identical Y and Z (equal depth), wide
- * enough that the pair cannot overlap under either existing render path —
- * InteractivePartEditor scales primitives by raw `size` while ViewportThree
- * multiplies by its cadScale (0.01); both keep |Δx| = 200 > 50 clear.
+ * Placement is checked in the viewport's common metre frame: the block is
+ * centred at -100 mm and the cube at +0.100 m, 200 mm apart.
  */
 
+import { toDisplayPart } from './viewportUnits';
 import { looksLikeStep, parseStepBytes, MM_TO_SCENE } from './stepImport';
 import { encodeProjectFile, type PersistInput } from './projectPersistence';
 import type { SceneObject } from '../components/BodyDesign/InteractivePartEditor';
@@ -51,7 +50,7 @@ export const IMPORTED_CUBE_MM = 10;
 
 /** Stored frame positions: X-separated, Y and Z identical (equal depth). */
 export const MANUAL_BLOCK_POSITION = { x: -100, y: 0, z: 0 } as const;
-export const IMPORTED_CUBE_POSITION = { x: 100, y: 0, z: 0 } as const;
+export const IMPORTED_CUBE_POSITION = { x: 0.100, y: 0, z: 0 } as const;
 
 /** Cube extent in the scene frame after the reader's mm → m scaling. */
 export const CUBE_EXTENT_SCENE = IMPORTED_CUBE_MM * MM_TO_SCENE; // 0.01
@@ -115,6 +114,7 @@ export function buildManualBlock(occurrenceId: string): SceneObject {
     id: occurrenceId,
     name: MANUAL_BLOCK_NAME,
     type: 'box',
+    lengthUnit: 'mm',
     position: { ...MANUAL_BLOCK_POSITION },
     size: { x: MANUAL_BLOCK_MM, y: MANUAL_BLOCK_MM, z: MANUAL_BLOCK_MM },
     bendAngle: 0,
@@ -157,10 +157,14 @@ export async function stepBytesToCubePart(
       );
     }
   }
+  // STEP geometry is authored from 0 to 10 mm; centre its local vertices so
+  // position denotes the physical centre, as it does for the primitive.
+  geometry.center();
   return {
     id: occurrenceId,
     name: IMPORTED_CUBE_NAME,
     type: 'custom',
+    lengthUnit: 'm',
     position: { ...IMPORTED_CUBE_POSITION },
     size: extent,
     customGeometry: geometry,
@@ -170,20 +174,20 @@ export async function stepBytesToCubePart(
 
 /**
  * Refuse to hand the caller a project whose two objects would sit on top of
- * each other or at different depths. Checked in the stored frame using the
- * same bounds both existing render paths derive from.
+ * each other or at different depths. Convert both authored frames to the
+ * same metre frame used by the viewport before comparing bounds.
  */
 function assertPlacement(pair: readonly SceneObject[]): void {
-  const [a, b] = pair;
-  const bounds = (obj: SceneObject) => {
+  const [a, b] = pair.map(toDisplayPart);
+  const bounds = (obj: typeof a) => {
     const half = { x: obj.size.x / 2, y: obj.size.y / 2, z: obj.size.z / 2 };
-    if (obj.customGeometry) {
-      obj.customGeometry.computeBoundingBox();
-      const bbox = obj.customGeometry.boundingBox;
+    if (obj.authored.customGeometry) {
+      obj.authored.customGeometry.computeBoundingBox();
+      const bbox = obj.authored.customGeometry.boundingBox;
       if (bbox) {
-        half.x = Math.max(half.x, (bbox.max.x - bbox.min.x) / 2);
-        half.y = Math.max(half.y, (bbox.max.y - bbox.min.y) / 2);
-        half.z = Math.max(half.z, (bbox.max.z - bbox.min.z) / 2);
+        half.x = Math.max(half.x, (bbox.max.x - bbox.min.x) * obj.scale / 2);
+        half.y = Math.max(half.y, (bbox.max.y - bbox.min.y) * obj.scale / 2);
+        half.z = Math.max(half.z, (bbox.max.z - bbox.min.z) * obj.scale / 2);
       }
     }
     return {
