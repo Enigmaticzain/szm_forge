@@ -16,6 +16,12 @@
  *     Display fitting now belongs to the sketch camera (see `sketchView.ts`).
  *   - Authored DXF coordinates are preserved by default (`origin: 'authored'`);
  *     the returned transform can invert any recentring for re-export.
+ * Drawing sheets additionally report:
+ *
+ *   - DIMENSION entities (group 42 actual measurement → mm, group 1 text
+ *     override, group 70 dimension type, group 8 layer) so a reopened sheet
+ *     can be checked against the model it was generated from
+ *   - CIRCLE entities (10/20/40 → centre + radius in mm), e.g. holes
  *
  * Honesty rules (USER_WORKFLOW_FINDINGS doctrine):
  *   - Binary DXF ("AutoCAD Binary DXF" magic) is REJECTED with guidance —
@@ -176,6 +182,27 @@ export interface DxfUnitInfo {
   scaleToMm: number;
 }
 
+/**
+ * One DIMENSION entity reopened from a drawing sheet.
+ * `measurement` is the DXF group-42 actual measurement scaled to millimetres —
+ * the real model size, independent of the view scale the sheet was drawn at.
+ */
+export interface DxfDimension {
+  measurement: number | null;
+  /** Text override (group 1) when the writer set one, else ''. */
+  text: string;
+  /** DXF dimtype (group 70 low bits): 0 = linear, 3 = diameter, 4 = radius … */
+  dimtype: number;
+  layer: string;
+}
+
+/** One CIRCLE entity (e.g. a hole on a drawing sheet), scaled to millimetres. */
+export interface DxfCircle {
+  center: [number, number];
+  radius: number;
+  layer: string;
+}
+
 export interface DxfImportResult {
   profiles: DxfProfile[];
   warnings: string[];
@@ -183,6 +210,10 @@ export interface DxfImportResult {
   units: 'mm';
   /** Structured record of the single unit conversion applied at this boundary. */
   unitInfo: DxfUnitInfo;
+  /** DIMENSION entities found in the ENTITIES section (empty for plain sketches). */
+  dimensions: DxfDimension[];
+  /** CIRCLE entities found in the ENTITIES section (empty for plain sketches). */
+  circles: DxfCircle[];
 }
 
 export interface DxfParseOptions {
@@ -340,6 +371,8 @@ export function parseDxfText(
 
   // ---- entities ----
   const profiles: DxfProfile[] = [];
+  const dimensions: DxfDimension[] = [];
+  const circles: DxfCircle[] = [];
   let sawUnsupportedCurve = false;
   let sawBulge = false;
   let inEntities = false;
@@ -411,6 +444,60 @@ export function parseDxfText(
       continue;
     }
 
+    if (code === 0 && v === 'DIMENSION') {
+      // Drawing-sheet dimension: keep the group-42 actual measurement (the
+      // real model size, independent of view scale) plus its text override.
+      let measurement: number | null = null;
+      let text = '';
+      let dimtype = 0;
+      let layer = '0';
+      i++;
+      while (i < pairs.length && pairs[i].code !== 0) {
+        const c = pairs[i].code;
+        const val = pairs[i].value.trim();
+        if (c === 42) {
+          const parsed = parseFloat(val);
+          measurement = Number.isFinite(parsed) ? parsed : null;
+        } else if (c === 1) text = val;
+        else if (c === 70) dimtype = (parseInt(val, 10) || 0) & 7; // low bits = dimension type
+        else if (c === 8) layer = val;
+        i++;
+      }
+      dimensions.push({
+        measurement: measurement === null ? null : measurement * unitMmFactor,
+        text,
+        dimtype,
+        layer,
+      });
+      continue;
+    }
+
+    if (code === 0 && v === 'CIRCLE') {
+      let cx: number | null = null;
+      let cy: number | null = null;
+      let radius: number | null = null;
+      let layer = '0';
+      i++;
+      while (i < pairs.length && pairs[i].code !== 0) {
+        const c = pairs[i].code;
+        const val = pairs[i].value.trim();
+        if (c === 10) cx = parseFloat(val);
+        else if (c === 20) cy = parseFloat(val);
+        else if (c === 40) radius = parseFloat(val);
+        else if (c === 8) layer = val;
+        i++;
+      }
+      if (cx !== null && cy !== null && radius !== null
+          && Number.isFinite(cx) && Number.isFinite(cy) && Number.isFinite(radius)) {
+        circles.push({
+          center: [cx * unitMmFactor, cy * unitMmFactor],
+          radius: radius * unitMmFactor,
+          layer,
+        });
+      }
+      continue;
+    }
+
     if (code === 0 && (v === 'SPLINE' || v === 'ELLIPSE')) {
       sawUnsupportedCurve = true;
       i++;
@@ -440,7 +527,7 @@ export function parseDxfText(
     warnings.push(`${profiles.length} profiles found — importing the largest; review the sketch`);
   }
 
-  return { profiles, warnings, units: 'mm', unitInfo };
+  return { profiles, warnings, units: 'mm', unitInfo, dimensions, circles };
 }
 
 function scalePt(factor: number) {

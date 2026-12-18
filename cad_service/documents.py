@@ -324,6 +324,9 @@ class DocumentStore:
                 f"document schema {version} is newer than supported schema {self.SCHEMA_VERSION}"
             )
         migrated = False
+        # Schema v1 documents written before drawing metadata existed report an
+        # explicit null so API consumers always see the key.
+        document.setdefault("drawing", None)
         if version == 0:
             # Migration from the initial prototype format: {id, name, spec}.
             if not isinstance(document.get("spec"), dict):
@@ -340,6 +343,7 @@ class DocumentStore:
                 "spec": document["spec"],
                 "material_id": document.get("material_id"),
                 "density_kg_m3": document.get("density_kg_m3"),
+                "drawing": document.get("drawing"),
                 "created_at": document.get("created_at") or self._now(),
                 "updated_at": self._now(),
                 "derived_mesh": self._invalidated(
@@ -470,6 +474,7 @@ class DocumentStore:
         density_kg_m3: Optional[float] = None,
         unit: str = DEFAULT_UNIT,
         coordinate_frame: str = DEFAULT_COORDINATE_FRAME,
+        drawing: Optional[dict[str, Any]] = None,
     ) -> dict[str, Any]:
         """Create an authored definition record (schema v2).
 
@@ -490,6 +495,7 @@ class DocumentStore:
             "material_id": material_id,
             "density_kg_m3": density_kg_m3,
             "material_snapshot": material_snapshot(material_id, density_kg_m3),
+            "drawing": drawing,
             "created_at": now,
             "updated_at": now,
             **self._fresh_derived(),
@@ -562,6 +568,7 @@ class DocumentStore:
         material_id: Optional[str] = None,
         density_kg_m3: Optional[float] = None,
         on_conflict: str = "fail",
+        drawing: Optional[dict[str, Any]] = None,
     ) -> dict[str, Any]:
         """Apply an edit only on top of ``expected_revision``.
 
@@ -601,6 +608,9 @@ class DocumentStore:
                 changed = True
             if density_kg_m3 is not None and density_kg_m3 != document.get("density_kg_m3"):
                 document["density_kg_m3"] = density_kg_m3
+                changed = True
+            if drawing is not None and drawing != document.get("drawing"):
+                document["drawing"] = drawing
                 changed = True
             if changed:
                 if material_id is not None and density_kg_m3 is None and material_id != (document.get("material_snapshot") or {}).get("material_id"):
