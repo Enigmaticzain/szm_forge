@@ -1,18 +1,20 @@
 # SZM Forge · One execution plan
 
-**All 67 sets unlocked · Run one set at a time**
+**All 67 sets unlocked · 231 briefs · Run one set at a time**
 
 You control the order. Finish one set, hand off its combined work and move to the next number. Assign different IDs within the same set in parallel. You can issue any brief without waiting for a GitHub signoff. Review and release decisions are recorded separately.
 
-**Next review** · Set 3 · 1 pending reviews
+**Next review** · Set 3 · 1 pending review
 
-[Sets 2–5 integration review](../docs/engineering/reviews/SETS_2_5.md) · The 17 December audit found separate submissions, nine conflicting files and three open defects. Use the actual combined handoff SHA for Set 6. Keep one working revision across all three agents.
+[Engineering review through Set 7 and Set 8 checks](../docs/engineering/reviews/SET_7.md) · [Repair owners](../docs/engineering/DEFECTS.md#f23--mixed-unit-example-loses-its-coordinate-frame) · [Asset contract](#asset-contract) · [Study contract](#study-contract)
+
+The next review identifies the oldest missing receipt. For current work, follow the set selected by the owner. The Set 9 work in progress at this review keeps its scope. [Set 10](sets/10) has 24 parallel owners. Use one combined handoff for the batch. No agent needs to restart the earlier sets.
 
 **One link to share** · [Current plan on main](https://github.com/Enigmaticzain/szm_forge/tree/main/agent_plans) · [Demonstrations](#what-to-demonstrate) · [Skills](../.agents/skills/szm-feature-reconstruction/SKILL.md) · [Code and licenses](../docs/engineering/REUSE.md) · [How to work](#how-to-work) · [Owner decisions](#owner-decisions) · [Defects](../docs/engineering/DEFECTS.md) · [Acceptance criteria](../docs/engineering/QUALIFICATION.md)
 
 Use the part before the dot for the set and the three digits after it for one agent. Treat IDs as text. For example, `3.001`, `3.002` and `3.003` can run together. Finish that batch before starting Set 4.
 
-The [Set 1 review](../docs/engineering/reviews/SET_1.md) links all 24 returns, proposed patches and unresolved findings. The starting record preserves 14 accepted outcomes from the original 150. This sequence contains the other 136 original jobs, 24 diagnostic jobs and 9 added jobs. The diagnostics do not count as shipped features. The original 75 days are a target.
+The [Set 1 review](../docs/engineering/reviews/SET_1.md) links all 24 returns, proposed patches and unresolved findings. The starting record preserves 14 accepted outcomes from the original 150. This sequence contains the other 136 original jobs, 24 diagnostic jobs and 71 added jobs. The diagnostics do not count as shipped features. The original 75 days are a target.
 
 ## Get prompts for any set
 
@@ -26,13 +28,68 @@ python3 -B scripts/plan.py --context 3.001
 
 Use the same working commit for every agent in a batch. If the previous set is complete but its approval is pending, append `--base FULL_HANDOFF_SHA` to use its combined commit. Otherwise prompts default to the last recorded product. Confirm the actual inputs in the working tree. Reviewed jobs are available for replay.
 
+## Dispatch Set 10 after Set 9
+
+Keep current main as the control checkout. The Set 9 integrator identifies one fetched, combined commit containing the drawing and the integrated product. Verify the upstream submissions against [the return comparison](../docs/engineering/reviews/SET_7.md). #84 is a comparison point with known failures. An isolated drawing branch, a control checkout and the earlier approved Set 2 build each lack required inputs.
+
+```sh
+# Replace the value with the full commit supplied by the Set 9 integrator.
+HANDOFF=FULL_COMBINED_SET_9_SHA
+git cat-file -e "$HANDOFF^{commit}" &&
+python3 -B scripts/plan.py --check &&
+python3 -B scripts/plan.py --set 10 --base "$HANDOFF"
+```
+
+Split the output at the separator lines. Give one brief to each agent. For one worker replace `--set 10` with `--prompt 10.003` or the appropriate ID. All 24 can start together after the handoff. Within a batch the named inputs refer to existing evidence, including returned defects. Repair owners may reproduce their own missing function on the combined base. If an unrelated prerequisite is absent, identify that gap before building on it. No worker waits for a same-set output.
+
+| IDs | Deliverable on the combined build |
+|---|---|
+| [10.001](sets/10/10.001.md) and [10.002](sets/10/10.002.md) | Sole shared CAD route and packaging writers. Keep drawings, patterns, schema and CI intact. |
+| 10.003–10.009 | Correct units, assistant mass, real mates, bounds, service inspector, thread section and recovery in one editor. |
+| 10.010–10.014 | Connected starter, exact STEP round-trip, dependency rules, contact and BOM checks. |
+| 10.015–10.022 | Eight independent provider, preview and permission components using the asset contract below. |
+| 10.023–10.024 | Package identity and measured offline performance. |
+
+**Integrator after all returns** · Retain the frozen base, compare every change to its declared parent and incorporate each fix once. Work through shared hooks in dependency order. Port helpers before registrations, then wire the store and UI, then run the tests. Keep the newest schema and retain both sides’ regression cases. Rebuild the delivered artifact from that merged SHA. Repeat the strict starter, real service, mesh fallback, package identity, offline budget, rollback and provider tests. Record each failed check and first affected ID. Hold the handoff for a broken mandatory path. Record a provider access block separately from an offline adapter result. Only the next set can consume the combined handoff.
+
+## Asset contract
+
+All asset workers use the current project authority. A normalized record contains provider, package ID, revision, asset path, SHA-256, dependency paths and hashes, attribution and per-use decisions. Store the source length unit, up axis, handedness, local-to-parent transform, occurrence path and prototype separately. Normalize translation and geometry to metres exactly once at the scene boundary. Display entered engineering units. Preserve native geometry for re-export.
+
+Use the same exchange shape for independent adapter tests. Reuse existing equivalent fields via a mapper. Keep this exchange format outside the persistent project schema.
+
+```json
+{
+  "provider": "owned", "package_id": "box", "revision": "r1",
+  "path": "part.usda", "sha256": "REPLACE_WITH_64_LOWERCASE_HEX",
+  "dependencies": [], "source": {"metres_per_unit": 0.001, "up": "Z", "hand": "right"},
+  "occurrences": [{"path": "/box", "prototype": "p1", "parent": null,
+    "translation_m": [0.1, 0, 0], "rotation_xyzw": [0, 0, 0, 1], "scale": [1, 1, 1]}],
+  "properties": {}, "rights": {"view": "allowed", "redistribute": "unknown"},
+  "eligible": {"preview": true, "collision": false, "dynamics": false, "manufacture": false},
+  "diagnostics": []
+}
+```
+
+The hash placeholder is deliberately invalid. Hash the actual fixture bytes before use. Reject conflicting IDs and missing units. Each dependency has its own path, digest and permission record. Use `allowed`, `denied` or `unknown` per action. Unknown actions cannot proceed. Quaternions are unit length with scalar last. Preserve non-rigid transforms or reject them explicitly.
+
+Use separate fields for display mesh, collider, engineering solid, joint, mass in kg, center of mass in m and inertia in kg·m² with frame and origin. Every field needs a source and status. Missing properties remain unknown. Adapter inputs are read-only local files or manifest bytes with a bounded approved resolver. Return a record, diagnostics and capability flags for preview, collision, dynamics, manufacture and redistribution. Resolve nested terms before transferring payloads. Use [pinned sources](../docs/engineering/REUSE.md#asset-discovery-and-physical-models). Register the adapters together in 11.002, then demonstrate insertion in 12.004 and a real supplier pilot in 14.003.
+
+## Study contract
+
+Each study consumes the project and occurrence revisions, input hashes, units, coordinate frame, assumptions, stated validity domain, numerical method and immutable measurement references. The output names the actual solver and version, numeric result, tolerance and its rationale, residuals, uncertainty, evidence type and unavailable states. Expose the result in the normal study, inspection or assistant workflow. Save and reopen the same evidence. A changed input invalidates dependent results.
+
+Use one integration path per batch. Expose validated Python studies through the existing solver and evidence registry and add their UI commands to the active workspace. The owner of a shared file handles that file. When a file is outside every brief, the release integrator owns registration after the parallel returns. Each proposed hook must identify its tested caller, input and result types, an example request and expected result, plus a minimal patch against the common base. Require a combined replay from the actual menu or assistant tool. Do not accept unused adapters.
+
+Keep analytical verification, comparison with another implementation, synthetic data and physical validation distinct. Freeze measured validation cases and thresholds before fitting. Split by physical machine and time. Report rejected examples, failures and denominator. No data means the corresponding physical claim stays unverified. Use local CPU checks first. Optional model adaptation remains in 48.004 with its consent, data rights and budget conditions. A model must beat the deterministic baseline on sealed cases to justify promotion.
+
 ## Pending in the review record
 
 - [3.002 · Open an editable mixed-unit example from File](sets/3/3.002.md) · Desktop onboarding engineer
 
-## Give an agent this prompt
+## Replay a pending review
 
-Replace `3.002` with any ID in the set you selected. Add the handoff SHA as described above when needed. Keep an existing owner on work already underway.
+This example is for review only. Keep the current execution set separate. For new work use the selected set with its handoff SHA above.
 
 ```text
 Work only on SZM Forge 3.002. Use the current main branch of https://github.com/Enigmaticzain/szm_forge for agent_plans/README.md and scripts/plan.py. Run git fetch origin main, then run python3 -B scripts/plan.py --prompt 3.002 from a clean control checkout. Fetch the working revision in the brief and verify it in an isolated worktree. Check each input and preserve prior work. If the command refuses, report the reason and stop. Preserve other agents' changes. Read and apply the linked skills from main. Show the upstream code you used, the actual Forge change, a comparison with the baseline and the exact tested revision. Do not begin another set.
@@ -47,9 +104,13 @@ Each row describes a future acceptance test. See the signed evidence for what wo
 | 2 | A mixed-unit selection with measured export widths, plus verified exact and mesh mass properties on the combined product. |
 | 3–4 | [Open an example](sets/3/3.002.md), [measure a part](sets/3/3.003.md), then [ask about its mass](sets/4/4.002.md) with no model installed. |
 | 5–7 | [Compare gear speeds](sets/5/5.003.md), [inspect a thread section](sets/6/6.003.md) and [replay the whole starter workflow](sets/7/7.003.md). |
+| 10–14 | Open the recovered starter and insert a permission-checked scene item. Verify the real NVIDIA result separately from an offline fixture. |
 | 11, 15, 28 | Reopen a drilled assembly from the installer, measure an actual thread profile, then edit and drive a constrained gearbox. |
+| 30–42 | Trace an alloy state, water properties, material loss and stress cycles to a part. Inspect uncertainty and a held-out life evaluation. |
 | 43, 56 | Reproduce structural, electrical, thermal and flow results. Take a requirement through an approved AI edit, solve, evidence citation and undo. |
+| 45–56 | Compare stage positioning and optical response, a civil ventilation branch and instrument cooling. Inspect a manufactured deviation, service history and an AI-proposed alternative. |
 | 58–60 | [Lay out four corners](sets/58/58.006.md), [check wheel reactions](sets/59/59.005.md) and [compare two chassis configurations](sets/60/60.003.md). |
+| 60–62 | Replay the vehicle duty cycle and the machine history after reinstall. Challenge the assistant with missing evidence and unseen serials. |
 | 62–67 | Repeat on the packaged candidate, review every defect and publish only independently demonstrated claims after owner signoff. |
 
 ## Sets
@@ -148,12 +209,36 @@ Each row describes a future acceptance test. See the signed evidence for what wo
 | --- | --- | --- | --- |
 | [10.001](sets/10/10.001.md) | Pattern holes and fasteners from one definition | Mechanical feature engineer | Available |
 | [10.002](sets/10/10.002.md) | Build and replay the Linux release candidate | Release engineer | Available |
+| [10.003](sets/10/10.003.md) | Repair the editable example at the unit boundary | Desktop import engineer | Available |
+| [10.004](sets/10/10.004.md) | Make the assistant cite the live part measurement | Assistant integration engineer | Available |
+| [10.005](sets/10/10.005.md) | Constrain the fastener to the actual drilled hole | Joint solver engineer | Available |
+| [10.006](sets/10/10.006.md) | Reject nonfinite placements and verify installed world bounds | Geometry API reviewer | Available |
+| [10.007](sets/10/10.007.md) | Connect tree selection to live assembly results | Desktop state engineer | Available |
+| [10.008](sets/10/10.008.md) | Keep thread section and mass inspection in one editor | Fastener UI engineer | Available |
+| [10.009](sets/10/10.009.md) | Reconcile recovery with unit and dependency history | Persistence engineer | Available |
+| [10.010](sets/10/10.010.md) | Expose the first failing step of the installed starter | Independent desktop tester | Available |
+| [10.011](sets/10/10.011.md) | Recover the independent STEP transfer and negative cases | Exchange engineer | Available |
+| [10.012](sets/10/10.012.md) | Migrate old documents without reviving stale results | CAD history engineer | Available |
+| [10.013](sets/10/10.013.md) | Qualify contact classification under transformed geometry | Contact mechanics engineer | Available |
+| [10.014](sets/10/10.014.md) | Replay the edited BOM and gear train after reopening | Assembly acceptance tester | Available |
+| [10.015](sets/10/10.015.md) | Resolve a pinned NVIDIA SimReady package on demand | Hugging Face ingestion engineer | Available |
+| [10.016](sets/10/10.016.md) | Import an OpenUSD hierarchy at engineering scale | Scene exchange engineer | Available |
+| [10.017](sets/10/10.017.md) | Read a jointed MuJoCo reference assembly | Robot library engineer | Available |
+| [10.018](sets/10/10.018.md) | Separate Gazebo visual, inertial and collision geometry | Industrial model importer | Available |
+| [10.019](sets/10/10.019.md) | Render attributed glTF previews without inventing mechanics | Viewer engineer | Available |
+| [10.020](sets/10/10.020.md) | Enforce asset and dependency permissions offline | Provenance engineer | Available |
+| [10.021](sets/10/10.021.md) | Keep NVIDIA appearance separate from engineering properties | Material library engineer | Available |
+| [10.022](sets/10/10.022.md) | Normalize two independent gripper package indexes | Supplier catalogue engineer | Available |
+| [10.023](sets/10/10.023.md) | Prove which frontend the installed executable contains | Artifact investigator | Available |
+| [10.024](sets/10/10.024.md) | Recover the resource benchmark and detect skipped workloads | Performance engineer | Available |
 
 ### Set 11 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
 | [11.001](sets/11/11.001.md) | Accept the bolted plate from a fresh installation | Independent product acceptance lead | Available |
+| [11.002](sets/11/11.002.md) | Unify scene adapters behind one local catalogue query | Import integration engineer | Available |
+| [11.003](sets/11/11.003.md) | Retest the seven-set workflow on the downloaded build | Independent package verifier | Available |
 
 ### Set 12 · Available
 
@@ -162,6 +247,8 @@ Each row describes a future acceptance test. See the signed evidence for what wo
 | [12.001](sets/12/12.001.md) | Reconcile the mechanical branches | Integration engineer | Available |
 | [12.002](sets/12/12.002.md) | Record redistribution rights for each part source | Library data engineer | Available |
 | [12.003](sets/12/12.003.md) | Recover and lock the real solver fixtures | Solver infrastructure agent | Available |
+| [12.004](sets/12/12.004.md) | Search, preview and insert an asset from the normal desktop | Library UI engineer | Available |
+| [12.005](sets/12/12.005.md) | Independently audit a package before allowing physics | Asset metrology engineer | Available |
 
 ### Set 13 · Available
 
@@ -169,6 +256,7 @@ Each row describes a future acceptance test. See the signed evidence for what wo
 | --- | --- | --- | --- |
 | [13.001](sets/13/13.001.md) | Version family definitions and individual occurrences | Project model engineer | Available |
 | [13.002](sets/13/13.002.md) | Add provenance-aware materials to parts | Materials engineer | Available |
+| [13.003](sets/13/13.003.md) | Preserve source and eligibility when exchanging projects | Asset persistence engineer | Available |
 
 ### Set 14 · Available
 
@@ -176,6 +264,7 @@ Each row describes a future acceptance test. See the signed evidence for what wo
 | --- | --- | --- | --- |
 | [14.001](sets/14/14.001.md) | Build a versioned family generator | Parametric CAD engineer | Available |
 | [14.002](sets/14/14.002.md) | Classify shaft fits from signed tolerance limits | Mechanical metrology engineer | Available |
+| [14.003](sets/14/14.003.md) | Demonstrate one real supplier asset in a working scene | Supplier integration reviewer | Available |
 
 ### Set 15 · Available
 
@@ -225,6 +314,7 @@ Each row describes a future acceptance test. See the signed evidence for what wo
 | --- | --- | --- | --- |
 | [21.001](sets/21/21.001.md) | Provide a searchable offline part catalogue | Library UI engineer | Available |
 | [21.002](sets/21/21.002.md) | Construct the physical gearbox in the normal editor | Mechanical assembly engineer | Available |
+| [21.003](sets/21/21.003.md) | Replace a display bearing with a measured parametric part | Mechanical catalogue engineer | Available |
 
 ### Set 22 · Available
 
@@ -259,6 +349,7 @@ Each row describes a future acceptance test. See the signed evidence for what wo
 | --- | --- | --- | --- |
 | [26.001](sets/26/26.001.md) | Measure collision clearance throughout a cycle | Mechanical validation engineer | Available |
 | [26.002](sets/26/26.002.md) | Ship a scalable rights-cleared catalogue pack | Parts library engineer | Available |
+| [26.003](sets/26/26.003.md) | Test a rights-filtered library under real search load | Catalogue performance engineer | Available |
 
 ### Set 27 · Available
 
@@ -277,6 +368,7 @@ Each row describes a future acceptance test. See the signed evidence for what wo
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
 | [29.001](sets/29/29.001.md) | Freeze the input snapshot for each experiment | Simulation API agent | Available |
+| [29.002](sets/29/29.002.md) | Define the machine history consumed by engineering studies | Digital thread engineer | Available |
 
 ### Set 30 · Available
 
@@ -286,6 +378,10 @@ Each row describes a future acceptance test. See the signed evidence for what wo
 | [30.002](sets/30/30.002.md) | Bind material properties and units to solve validity | Materials and physics agent | Available |
 | [30.003](sets/30/30.003.md) | Carry real CAD faces into mesh groups | CAD-to-mesh agent | Available |
 | [30.004](sets/30/30.004.md) | Run and cancel optional analysis jobs | Solver lifecycle agent | Available |
+| [30.005](sets/30/30.005.md) | Calculate an alloy equilibrium with explicit data rights | Computational metallurgy engineer | Available |
+| [30.006](sets/30/30.006.md) | Validate water properties and phase boundaries | Thermophysical engineer | Available |
+| [30.007](sets/30/30.007.md) | Extract fatigue cycles from signed stress histories | Durability engineer | Available |
+| [30.008](sets/30/30.008.md) | Track measured corrosion and remaining wall thickness | Materials reliability engineer | Available |
 
 ### Set 31 · Available
 
@@ -295,6 +391,7 @@ Each row describes a future acceptance test. See the signed evidence for what wo
 | [31.002](sets/31/31.002.md) | Solve a real DC circuit through the engineering UI | Circuit agent | Available |
 | [31.003](sets/31/31.003.md) | Validate steady heat transfer and heat balance | Thermal agent | Available |
 | [31.004](sets/31/31.004.md) | Validate duct pressure loss and flow regimes | Fluid systems agent | Available |
+| [31.005](sets/31/31.005.md) | Expose phase, fluid and degradation evidence in the material card | Material workbench engineer | Available |
 
 ### Set 32 · Available
 
@@ -319,6 +416,7 @@ Each row describes a future acceptance test. See the signed evidence for what wo
 | [34.001](sets/34/34.001.md) | Establish mesh convergence for bending | Numerical verification agent | Available |
 | [34.002](sets/34/34.002.md) | Build a versioned fan performance curve | Fluid machinery agent | Available |
 | [34.003](sets/34/34.003.md) | Couple gearbox losses to a thermal boundary | Thermal coupling agent | Available |
+| [34.004](sets/34/34.004.md) | Calculate cumulative damage with an auditable material curve | Fatigue specialist | Available |
 
 ### Set 35 · Available
 
@@ -351,18 +449,21 @@ Each row describes a future acceptance test. See the signed evidence for what wo
 | --- | --- | --- | --- |
 | [39.001](sets/39/39.001.md) | Expose uncertainty and local design sensitivity | Numerical methods agent | Available |
 | [39.002](sets/39/39.002.md) | Compare a bounded CFD reference to a closed form | CFD validation agent | Available |
+| [39.003](sets/39/39.003.md) | Propagate duty and material uncertainty into damage intervals | Reliability analyst | Available |
 
 ### Set 40 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
 | [40.001](sets/40/40.001.md) | Replay measured or openly sourced response data | Test and instrumentation agent | Available |
+| [40.002](sets/40/40.002.md) | Align sensor streams with simulated operating points | Telemetry engineer | Available |
 
 ### Set 41 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
 | [41.001](sets/41/41.001.md) | Publish reusable engineering result evidence for the AI | AI data-contract agent | Available |
+| [41.002](sets/41/41.002.md) | Inspect service history and remaining-life assumptions on the machine | Twin dashboard engineer | Available |
 
 ### Set 42 · Available
 
@@ -370,6 +471,7 @@ Each row describes a future acceptance test. See the signed evidence for what wo
 | --- | --- | --- | --- |
 | [42.001](sets/42/42.001.md) | Exercise revisions, invalid jobs and replay on both machines | Cross-domain QA agent | Available |
 | [42.002](sets/42/42.002.md) | Define and exercise a portable extension contract | Platform engineer | Available |
+| [42.003](sets/42/42.003.md) | Backtest a remaining-life estimate on held-out equipment | Independent reliability reviewer | Available |
 
 ### Set 43 · Available
 
@@ -396,6 +498,9 @@ Each row describes a future acceptance test. See the signed evidence for what wo
 | [45.004](sets/45/45.004.md) | Present the virtual workshop at true scale on desktop and WebXR | XR integration engineer | Available |
 | [45.005](sets/45/45.005.md) | Build a parametric brake cooling duct | CAD and fluid integration agent | Available |
 | [45.006](sets/45/45.006.md) | Run and refine the bracket modal analysis | Structural dynamics agent | Available |
+| [45.007](sets/45/45.007.md) | Build an editable precision-positioning stage for an optics bench | Precision machinery engineer | Available |
+| [45.008](sets/45/45.008.md) | Create a civil aircraft ventilation branch with replaceable filters | Environmental systems engineer | Available |
+| [45.009](sets/45/45.009.md) | Model a spacecraft instrument enclosure and thermal interfaces | Space hardware thermal engineer | Available |
 
 ### Set 46 · Available
 
@@ -404,6 +509,10 @@ Each row describes a future acceptance test. See the signed evidence for what wo
 | [46.001](sets/46/46.001.md) | Retrieve evidence with source and revision filters | Retrieval engineer | Available |
 | [46.002](sets/46/46.002.md) | Define measured manufacturing profiles | Manufacturing engineer | Available |
 | [46.003](sets/46/46.003.md) | Calibrate a twin against a separate trace | Digital twin validation engineer | Available |
+| [46.004](sets/46/46.004.md) | Convert thermal and vibration response into positioning error | Controls and metrology engineer | Available |
+| [46.005](sets/46/46.005.md) | Show how stage motion changes an optical measurement | Optical simulation engineer | Available |
+| [46.006](sets/46/46.006.md) | Detect filter fouling using pressure and flow residuals | Aircraft subsystem twin engineer | Available |
+| [46.007](sets/46/46.007.md) | Correlate a thermal cycle with a separate bench trace | Thermal verification engineer | Available |
 
 ### Set 47 · Available
 
@@ -412,6 +521,8 @@ Each row describes a future acceptance test. See the signed evidence for what wo
 | [47.001](sets/47/47.001.md) | Expose read-only engineering tools with typed results | Tool integration engineer | Available |
 | [47.002](sets/47/47.002.md) | Choose the initial inference and retrieval configuration | Model evaluation lead | Available |
 | [47.003](sets/47/47.003.md) | Evaluate geometric design-for-manufacture rules | Manufacturing geometry engineer | Available |
+| [47.004](sets/47/47.004.md) | Propagate stage motion into optical inspection results | System integration engineer | Available |
+| [47.005](sets/47/47.005.md) | Create an as-built record from the manufacturing route | Manufacturing systems engineer | Available |
 
 ### Set 48 · Available
 
@@ -421,12 +532,14 @@ Each row describes a future acceptance test. See the signed evidence for what wo
 | [48.002](sets/48/48.002.md) | Export a dimensioned manufacturing drawing | Drawing and exchange engineer | Available |
 | [48.003](sets/48/48.003.md) | Simulate a plate toolpath against stock and fixtures | CAM verification engineer | Available |
 | [48.004](sets/48/48.004.md) | Create an optional free-compute adaptation run | ML systems engineer | Available |
+| [48.005](sets/48/48.005.md) | Compare uncertain measurements with drawing limits | Quality engineer | Available |
 
 ### Set 49 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
 | [49.001](sets/49/49.001.md) | Commit and undo confirmed assistant edits | Project transaction engineer | Available |
+| [49.002](sets/49/49.002.md) | Reconcile simulated stock, measured part and the released BOM | Manufacturing verification engineer | Available |
 
 ### Set 50 · Available
 
@@ -435,12 +548,14 @@ Each row describes a future acceptance test. See the signed evidence for what wo
 | [50.001](sets/50/50.001.md) | Let the AI launch a real solver job | Simulation integration engineer | Available |
 | [50.002](sets/50/50.002.md) | Connect DFM findings to revisioned engineering changes | Manufacturing workflow engineer | Available |
 | [50.003](sets/50/50.003.md) | Handoff a machine project between two engineers | Project interchange engineer | Available |
+| [50.004](sets/50/50.004.md) | Connect maintenance evidence to the physical serial | Service engineering lead | Available |
 
 ### Set 51 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
 | [51.001](sets/51/51.001.md) | Optimize a small gearbox design space with the real solver | Optimization engineer | Available |
+| [51.002](sets/51/51.002.md) | Let the assistant compare engineering alternatives with traceable tools | AI tool engineer | Available |
 
 ### Set 52 · Available
 
@@ -449,6 +564,7 @@ Each row describes a future acceptance test. See the signed evidence for what wo
 | [52.001](sets/52/52.001.md) | Recover incomplete assistant actions without stale results | Reliability engineer | Available |
 | [52.002](sets/52/52.002.md) | Compare Pareto alternatives under physical constraints | Optimization engineer | Available |
 | [52.003](sets/52/52.003.md) | Generate and compare candidate machines from a brief | Engineering AI lead | Available |
+| [52.004](sets/52/52.004.md) | Compare manufacturable designs across cost, life and performance | Systems optimization engineer | Available |
 
 ### Set 53 · Available
 
@@ -456,6 +572,7 @@ Each row describes a future acceptance test. See the signed evidence for what wo
 | --- | --- | --- | --- |
 | [53.001](sets/53/53.001.md) | Promote a tuned adapter only when it beats the baseline | Model release engineer | Available |
 | [53.002](sets/53/53.002.md) | Inspect a machine and its evidence in the workshop | Spatial interaction engineer | Available |
+| [53.003](sets/53/53.003.md) | Inspect an as-built deviation in desktop and immersive views | XR evidence engineer | Available |
 
 ### Set 54 · Available
 
@@ -486,6 +603,7 @@ Each row describes a future acceptance test. See the signed evidence for what wo
 | [57.001](sets/57/57.001.md) | Build an editable suspension corner | Vehicle mechanisms agent | Available |
 | [57.002](sets/57/57.002.md) | Lock reference measurements before tuning | Validation data steward | Available |
 | [57.003](sets/57/57.003.md) | Prove the free offline install and optional packs | Release engineer | Available |
+| [57.004](sets/57/57.004.md) | Model a closed-course wheel brake thermal transient | Vehicle thermodynamics engineer | Available |
 
 ### Set 58 · Available
 
@@ -497,6 +615,7 @@ Each row describes a future acceptance test. See the signed evidence for what wo
 | [58.004](sets/58/58.004.md) | Run a supervised first-use workshop | Product QA and engineering pilot | Available |
 | [58.005](sets/58/58.005.md) | Freeze the release notices and provenance manifest | Distribution engineer | Available |
 | [58.006](sets/58/58.006.md) | Assemble four editable suspension corners on one chassis | Vehicle assembly engineer | Available |
+| [58.007](sets/58/58.007.md) | Bind tyre measurements to a four-corner model | Vehicle dynamics engineer | Available |
 
 ### Set 59 · Available
 
@@ -507,6 +626,7 @@ Each row describes a future acceptance test. See the signed evidence for what wo
 | [59.003](sets/59/59.003.md) | Solve a thermal transient for the civil instrument bracket | Thermal analyst | Available |
 | [59.004](sets/59/59.004.md) | Rehearse recovery and release rollback | Reliability engineer | Available |
 | [59.005](sets/59/59.005.md) | Compute four static wheel reactions and a longitudinal sweep | Vehicle dynamics engineer | Available |
+| [59.006](sets/59/59.006.md) | Connect braking, tyres and suspension to one measured cycle | Vehicle systems engineer | Available |
 
 ### Set 60 · Available
 
@@ -515,18 +635,21 @@ Each row describes a future acceptance test. See the signed evidence for what wo
 | [60.001](sets/60/60.001.md) | Compare suspension and duct design alternatives | Vehicle dynamics engineer | Available |
 | [60.002](sets/60/60.002.md) | Correlate bracket modes with a physical reference | Structural validation engineer | Available |
 | [60.003](sets/60/60.003.md) | Compare two chassis configurations and inspect the wheel loads | Vehicle study interface engineer | Available |
+| [60.004](sets/60/60.004.md) | Turn repeated duty into a traceable component comparison | Vehicle durability engineer | Available |
 
 ### Set 61 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
 | [61.001](sets/61/61.001.md) | Score the AI on sealed cross-domain requests | Independent AI evaluator | Available |
+| [61.002](sets/61/61.002.md) | Challenge the assistant on unfamiliar engineering failures | Independent evaluation lead | Available |
 
 ### Set 62 · Available
 
 | Job | Assignment | Owner | State |
 | --- | --- | --- | --- |
 | [62.001](sets/62/62.001.md) | Replay domain evidence on the packaged application | Independent engineering reviewer | Available |
+| [62.002](sets/62/62.002.md) | Prove the full machine record survives export and reinstall | Clean-machine verification engineer | Available |
 
 ### Set 63 · Available
 
@@ -561,7 +684,7 @@ Each row describes a future acceptance test. See the signed evidence for what wo
 ## How to work
 
 1. Use a fresh checkout of `origin/main` for this plan. Run `git fetch origin main`, then `python3 -B scripts/plan.py`. Use `--set N` for your selected set, `--prompt N.XXX` for one job or `--all` for pending jobs in the first unsigned set. Explicit selection does not change the review record. A historical checkout, branch description or ZIP cannot authorize work.
-2. The latest approved product is `999b7a9db195b078de492828cf5419fbb72f895f`. Use a separate worktree for product checks. For the original Linux base, fetch `refs/pull/48/head` from origin and compare the full SHA before checkout. Check the current brief for any additional review head. Do not treat the default branch's product files as the verified Linux build.
+2. The latest approved product is `999b7a9db195b078de492828cf5419fbb72f895f`. Use a separate worktree for product checks. For the original Linux base fetch `refs/pull/48/head`. For the reviewed Set 2 build fetch `refs/pull/49/head`. Always compare the full SHA before checkout. Check the current brief for any additional review head. Do not treat the default branch's product files as the verified Linux build.
 3. Record the ID, owner, base SHA, output paths and reviewer before dispatch. One agent owns each ID. Within the same set, only read shared inputs. Never depend on a peer's unreviewed output. The `Scope` line reserves exclusive paths. For Sets 2 onward use `docs/reports/N.XXX/` for review evidence or proposed diffs outside the product scope. Declare this specific directory as an additional `--scope` only when writing evidence. Keep test fixtures beside the approved tests and include the exact fixture path in the agreed scope. The historical Set 1 receipts remain unchanged. An integrator combines them after all returns.
 4. In Set 1 each agent returns an isolated evidence package or proposed fix. The architecture and viewport owners keep their existing work. A reproduced defect can satisfy a diagnostic brief. It remains a product defect until its repair is independently verified. For later sets, reuse the existing submission where one exists. Do not rebuild accepted work.
 5. For every job after Set 1 apply [szm-feature-reconstruction](../.agents/skills/szm-feature-reconstruction/SKILL.md) and the specialist skill linked in the brief. Read the [reviewed implementation files](../docs/engineering/REUSE.md) from main. Trace the running code, reproduce one failure or missing behavior and reuse an existing implementation where compatible. For an owned packaged artifact use the linked Reverse Engineer Anything procedure. For geometry use kernel or mesh readers.

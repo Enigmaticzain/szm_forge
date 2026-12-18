@@ -26,13 +26,44 @@ class PlanTests(unittest.TestCase):
         jobs, data = plan.load()
         self.assertEqual(plan.render(jobs, data), (plan.PLAN / "README.md").read_text(encoding="utf-8"))
         self.assertEqual(plan.available(self.jobs, self.record), [f"1.{i:03d}" for i in range(1, 25)])
-        self.assertEqual(len(self.jobs), 169)
+        self.assertEqual(len(self.jobs), 231)
         self.assertEqual(max(j.group for j in self.jobs.values()), 67)
         for key, job in jobs.items():
             self.assertIn(key, job.text.splitlines()[0])
             for link in re.findall(r"\]\(([^)#]+)(?:#[^)]*)?\)", job.text):
                 if not link.startswith("https://") and not link.startswith("http://"):
                     self.assertTrue((plan.PLAN / job.path).parent.joinpath(link).exists(), (key, link))
+
+    def test_parallel_repair_batch_and_later_proof(self):
+        keys = plan.set_keys(10, self.jobs)
+        self.assertEqual(keys, [f"10.{i:03d}" for i in range(1, 25)])
+        for key in keys:
+            packet = plan.context_packet(key, self.jobs, self.record, "b"*40)
+            self.assertEqual(packet["product_sha"], "b"*40)
+            self.assertIn("Set 9 handoff", plan.prompt(key, self.jobs, self.record, "b"*40))
+        self.assertIn("nvidia/simready-assets", self.jobs["10.015"].text)
+        self.assertIn("14.003", self.jobs["62.002"].inputs)
+        self.assertIn("62.002", self.jobs["63.001"].inputs)
+        self.assertIn("62.002", self.jobs["67.001"].inputs)
+        for key in plan.EXTENSIONS:
+            self.assertEqual(self.jobs[key].origin, plan.EXTENSIONS[key])
+            self.assertIn("```sh", self.jobs[key].text)
+
+    def test_detached_study_cannot_be_forgotten_at_release(self):
+        jobs = dict(self.jobs)
+        for key, job in list(jobs.items()):
+            if "42.003" in job.inputs:
+                jobs[key] = replace(job, inputs=tuple(k for k in job.inputs if k != "42.003"))
+        with self.assertRaisesRegex(ValueError, "Release review cannot reach.*42.003"):
+            plan.check_jobs(jobs, self.record["baseline"])
+
+    def test_swapping_repair_outcomes_is_rejected(self):
+        jobs = dict(self.jobs)
+        a, b = jobs["10.003"], jobs["10.004"]
+        jobs[a.key] = replace(a, origin=b.origin)
+        jobs[b.key] = replace(b, origin=a.origin)
+        with self.assertRaisesRegex(ValueError, "lost its assigned outcome"):
+            plan.check_jobs(jobs, self.record["baseline"])
 
     def test_context_packet_uses_authoritative_scope(self):
         p = plan.context_packet("1.001", self.jobs, self.record)

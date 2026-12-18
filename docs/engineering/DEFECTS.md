@@ -2,7 +2,45 @@
 
 Use [the single plan](../../agent_plans/README.md) for assignments. F-numbers are defect references only. Descriptions below reproduce dated findings. Check them on the current receiving SHA before closing a regression.
 
-The approved Linux record includes the sketch repairs, unit, catalogue and metrology results within their tested scope. [PR 51](https://github.com/Enigmaticzain/szm_forge/pull/51) closed without direct merge. Its F15 repair is present in the [Set 2 candidate](https://github.com/Enigmaticzain/szm_forge/commit/8a43f4591851ccfb8272c0096625f5563aef1d23) and still needs independent replay. Its independent measurement checks belong to 1.016–1.020 and its product review to 2.002. The [off-origin boolean return](https://github.com/Enigmaticzain/szm_forge/blob/623bcdab886fb9c4bca51a7e27788ce8b2955ded/agent_plans/75-day-plan/evidence/P09/report.md) belongs to 1.009 and 2.001. Neither repair receives approval through this migration.
+The approved Linux record includes the sketch repairs, unit, catalogue and metrology results within their tested scope. [PR 51](https://github.com/Enigmaticzain/szm_forge/pull/51) closed without direct merge. Its F15 repair is present in the [Set 2 candidate](https://github.com/Enigmaticzain/szm_forge/commit/8a43f4591851ccfb8272c0096625f5563aef1d23). See the subsequent Set 2 decision below. Its independent measurement checks belong to 1.016–1.020 and its product review to 2.002. The [off-origin boolean return](https://github.com/Enigmaticzain/szm_forge/blob/623bcdab886fb9c4bca51a7e27788ce8b2955ded/agent_plans/75-day-plan/evidence/P09/report.md) belongs to 1.009 and 2.001. Neither repair receives approval through this migration.
+
+**18 December decision** · [Tests, exact heads and known limits](reviews/SET_7.md). F15, F16, F17 and F19 passed their Set 2 development review on `999b7a9db`. Repeat them on every new integration. Keep F18 open for the STEP reader. F20–F28 require a new product replay. A reference to a repair job is an assignment, never proof of a fix.
+
+## F23 · Mixed-unit example loses its coordinate frame
+
+**High · 3.002 → 10.003 and 10.010.** In [the sample producer](https://github.com/Enigmaticzain/szm_forge/blob/6c89ea7b9f2013a88797ccb5a8ef85075208d378/new%20ui/src/offline/mixedUnitExample.ts#L113-L168) both objects lack `lengthUnit`. The sample compares raw coordinates across different frames. In Chromium the block showed `DIMENSIONS (mm — unit not recorded)`. [The second test](https://github.com/Enigmaticzain/szm_forge/blob/6c89ea7b9f2013a88797ccb5a8ef85075208d378/new%20ui/tests/e2e/open-example.spec.ts#L227-L232) entered 100.05 in an mm editor and expected 100.05 stored, but received 0.10005. Do not patch only the selector or remove the warning from legacy files.
+
+**Close when** new objects carry explicit units. Use centers −100 mm and +0.100 m. Display a 200 mm separation, enter +150 mm on the cube and measure +0.150 m after reopening. Compare mesh extents, physical size and persistent IDs. Cancel and corrupt input leave the previous document intact. Both example tests and the connected starter must pass.
+
+## F24 · Exact STEP exchange lacks a traceable return
+
+**Evidence gap · 6.001 → 10.011.** No dedicated 6.001 return found in the reviewed snapshot. Earlier fixtures alone cannot show a two-pass interchange of the newly drilled plate.
+
+**Close when** identify the existing return or supply it, measure dimensions, axis and volume with an independent reader after two exports, and demonstrate a bounded refusal on malformed input without losing the editable project. Record flattening and distinguish exact from display meshes.
+
+## F25 · Inspector can show a local estimate without live agreement
+
+**High · 6.002 → 10.007 and 10.001.** [#79 limitations](https://github.com/Enigmaticzain/szm_forge/blob/20f9a07a9f7e6b5b9074b3983d10f84d7ffddbbf/docs/reports/6.002/report.md) describe an offline approximation. Hook tests exercise a simulated status. They cannot validate server bounds, contact or mass.
+
+**Close when** select the second of two rotated occurrences. Reconcile its live ID, revision, world bounds and mass with its BOM row. Disconnect and edit. Preserve navigation, explicitly label estimates and discard late values on reconnect.
+
+## F26 · Document contract diverges across the invalidation and recovery branches
+
+**High · 7.001 and 8.002 → 10.001, 10.009 and 10.012.** `tests/test_cad_service_contract.py` on #80 adds a migration failure at line 158. The old test expects schema 1 and receives 2. [#84](https://github.com/Enigmaticzain/szm_forge/pull/84) already uses schema 3. #83 uses schema 1. All three versions change the same document path. Three other failures were already present on the parent.
+
+**Close when** preserve the newest supported schema, migrate actual versioned fixtures, reject future versions safely, restore after interrupted writes and verify edit-specific invalidation. Deliver a delayed solve after undo and reopen. It must never replace the current result. Re-run the full service contract with the exact kernel.
+
+## F27 · A passing check can skip the first complete engineering workflow
+
+**High · 7.003 → 10.010 and 11.001.** [#81](https://github.com/Enigmaticzain/szm_forge/pull/81) stopped at the missing File action in strict mode. Its default mode skipped the same path. The combined product has the action but fails F23.
+
+**Close when** `SZM_STARTER_STRICT=1` completes the full starter with a real service and the installed UI at the declared SHA, including measurement, local answer, pitch, gear edit and reopen. A hidden control must make the run fail. Service-off checks run separately. Zero unexpected skips.
+
+## F28 · Integrated product differs from the worker checkouts
+
+**Release blocker · 10.002, 10.023 and 10.024.** #84 has two failed jobs despite passing focused tests. #79, #80, #82, #83 and #85 diffs failed to apply cleanly to that product. [Comparison and CI evidence](reviews/SET_7.md#integration-evidence). The job logs did not establish a common cause.
+
+**Close when** record one combined SHA, ancestry or tested replacement for every returned feature, actual pass/fail counts and the original errors. Rebuild both UIs, run the frontend and Linux jobs, match the installed build ID and package digest, then replay the starter, offline benchmark and rollback. Never force a green result by suppressing a test.
 
 ## F01 · DXF import changes a drawing’s physical dimensions
 
@@ -154,6 +192,8 @@ The reader raised WebAssembly runtime errors on three malformed fixtures. Run th
 
 ## F20 · Assistant uses raw coordinates as millimetres
 
+**Current repair** 10.004. On #84 the same 0.01 m cube still returned 7.800000000000002e−9 g. An unknown unit was accepted.
+
 **Receiving job** [4.002](../../agent_plans/sets/4/4.002.md) · [Measured comparison](reviews/SETS_2_5.md#reproduce-the-assistant-error)
 
 On `fef4d6d60` the 0.01 m cube at 7800 kg/m³ returns 7.8 × 10⁻⁹ g in chat. The 3.003 inspector sends a 10 mm box to CAD, which returns 0.0078 kg. A missing length unit still produces an answer. The fingerprint omits the authored unit.
@@ -162,6 +202,8 @@ On `fef4d6d60` the 0.01 m cube at 7800 kg/m³ returns 7.8 × 10⁻⁹ g in chat.
 
 ## F21 · Two-plate preview creates a hole independently of CAD
 
+**Current repair** 10.005. On #84 the default diameter and centered arc persist at lines 466–503.
+
 **Receiving job** [5.002](../../agent_plans/sets/5/5.002.md) · [Source](https://github.com/Enigmaticzain/szm_forge/blob/a2c23509050f916f3a85850996aaecdc5d32c148/new%20ui/src/components/BodyDesign/InteractiveAssemblyEditor.tsx#L465-L502)
 
 The preview draws a centered opening with a default 9 mm diameter independently of the drilled plate. Its local positioning calculation and the native mate probe run separately. This cannot establish that the displayed joint follows the authored hole after a datum edit.
@@ -169,6 +211,8 @@ The preview draws a centered opening with a default 9 mm diameter independently 
 **Close when** the same persistent hole and port references drive the preview, accepted constraint result and reopened assembly. Move the hole off center and verify alignment in world coordinates. Suppress the hole or select a wrong-hand nut and reject the commit atomically. Measure pose and DOF after undo and reopen.
 
 ## F22 · Invalid placement and stale world-bounds display
+
+**Current repair** 10.001 and 10.006. #79 covers a different code path. Check the live HTTP response and installed dashboard.
 
 **Receiving job** [4.001](../../agent_plans/sets/4/4.001.md) · [Independent controls](https://github.com/Enigmaticzain/szm_forge/blob/f8a694aed1f47b10a6e0c3a9b30d33b3b16cdbbb/handoff/1.021/bounds.py)
 

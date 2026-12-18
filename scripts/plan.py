@@ -72,9 +72,75 @@ def read_jobs():
     return dict(sorted(jobs.items(), key=lambda item: (item[1].group, item[0])))
 
 
+# Stable IDs for the integration repairs, licensed asset adapters and machine studies.
+EXTENSIONS = {
+    "10.003": "EXAMPLE-UNITS",
+    "10.004": "ANSWER-UNITS",
+    "10.005": "MATE-FEATURE",
+    "10.006": "BOUNDS-FINITE",
+    "10.007": "LIVE-INSPECTOR",
+    "10.008": "CONNECTED-SECTION",
+    "10.009": "RECOVERY-PORT",
+    "10.010": "STRICT-STARTER",
+    "10.011": "STEP-REPLAY",
+    "10.012": "DEPENDENCY-PORT",
+    "10.013": "CONTACT-PORT",
+    "10.014": "BOM-GEAR",
+    "10.015": "SIMREADY-INDEX",
+    "10.016": "USD-UNITS",
+    "10.017": "MJCF-MODEL",
+    "10.018": "SDF-MODEL",
+    "10.019": "GLTF-PREVIEW",
+    "10.020": "ASSET-RIGHTS",
+    "10.021": "SHADER-METAL",
+    "10.022": "OEM-PACKAGES",
+    "10.023": "BUILD-DIFF",
+    "10.024": "BENCH-TOOLS",
+    "11.002": "ASSET-REGISTRY",
+    "11.003": "STARTER-EXIT",
+    "12.004": "ASSET-SHELF",
+    "12.005": "ASSET-MEASURE",
+    "13.003": "ASSET-LINK",
+    "14.003": "ASSET-PILOT",
+    "21.003": "BEARING-SWAP",
+    "26.003": "DEPOT-SCALE",
+    "29.002": "SERVICE-HISTORY",
+    "30.005": "ALLOY-STATE",
+    "30.006": "FLUID-STATE",
+    "30.007": "CYCLE-COUNTS",
+    "30.008": "SURFACE-LOSS",
+    "31.005": "MATERIAL-STUDY",
+    "34.004": "FATIGUE-DAMAGE",
+    "39.003": "DEGRADATION-UQ",
+    "40.002": "SENSOR-ALIGN",
+    "41.002": "HEALTH-VIEW",
+    "42.003": "LIFE-BACKTEST",
+    "45.007": "FIXTURE-STAGE",
+    "45.008": "CABIN-DUCT",
+    "45.009": "INSTRUMENT-LOOP",
+    "46.004": "STAGE-ERROR",
+    "46.005": "BENCH-OPTICS",
+    "46.006": "DUCT-TWIN",
+    "46.007": "THERMAL-CYCLE",
+    "47.004": "STAGE-CORRELATE",
+    "47.005": "LOT-TRAVELER",
+    "48.005": "INSPECTION-GUARD",
+    "49.002": "SHOP-REPLAY",
+    "50.004": "SERVICE-DECISION",
+    "51.002": "ENGINEERING-TOOLS",
+    "52.004": "MACHINE-TRADEOFF",
+    "53.003": "WORKSHOP-LIFE",
+    "57.004": "BRAKE-THERMAL",
+    "58.007": "TYRE-DATA",
+    "59.006": "VEHICLE-CYCLE",
+    "60.004": "LIFE-CHASSIS",
+    "61.002": "BLIND-DOMAINS",
+    "62.002": "THREAD-REPLAY",
+}
+
 # Keep the historical 150 outcomes and P01–P24 traceable separately.
 ADDITIONS = {"EXAMPLE", "INSPECT", "ANSWER", "COMPARE", "SECTION", "WALKTHROUGH",
-             "VEHICLE", "REACTIONS", "STUDY"}
+             "VEHICLE", "REACTIONS", "STUDY"} | set(EXTENSIONS.values())
 REFERENCES = "docs/engineering/REUSE.md"
 PIN = r"https://github\.com/[^/\s]+/[^/\s]+/blob/[a-f0-9]{40}/[^#\s)]+"
 SOURCE = PIN + r"#L[1-9][0-9]*"
@@ -140,6 +206,8 @@ def check_jobs(jobs, baseline):
         number += 1
         require(key == f"{job.group}.{number:03d}", f"Missing or repeated number at {key}")
         require(job.origin not in origins, f"Duplicated source {job.origin}")
+        if key in EXTENSIONS:
+            require(job.origin == EXTENSIONS[key], f"{key} lost its assigned outcome")
         origins.add(job.origin)
         require(job.inputs and len(set(job.inputs)) == len(job.inputs), f"{key} duplicate or missing input")
         for dep in job.inputs:
@@ -162,6 +230,17 @@ def check_jobs(jobs, baseline):
             require(job.scope == (f"handoff/{key}",), f"{key} must deliver isolated evidence")
         else:
             check_reuse(job, sources)
+    require(set(EXTENSIONS) <= set(jobs), "Missing integration or lifecycle brief")
+    # Historical diagnostics are evidence. Every implementation must reach release review.
+    reachable = set()
+    pending = [f"{previous}.001"]
+    while pending:
+        key = pending.pop()
+        if key in jobs and key not in reachable:
+            reachable.add(key)
+            pending.extend(jobs[key].inputs)
+    missing = [k for k, job in jobs.items() if job.group > 1 and k not in reachable]
+    require(not missing, f"Release review cannot reach {missing}")
     required = ADDITIONS | {f"{n:03d}" for n in range(1, 151)} | {f"P{n:02d}" for n in range(1, 25)}
     require(origins == required and len(baseline) == 14, "Incomplete migration of outcomes or reviews")
 
@@ -264,10 +343,17 @@ def prompt(key, jobs, record, base=None):
     packet = context_packet(key, jobs, record, base)
     job = jobs[key]
     product = packet["product_sha"]
+    dispatch = ""
+    if job.group == 10:
+        dispatch = (f"Use the shared Set 9 handoff for all workers. Check {URL}/blob/main/docs/engineering/reviews/SET_7.md "
+                    "and compare prior returns before editing. The integrator retests the combined artifact after all returns.\n")
+        if base is None and not packet["replay_only"]:
+            dispatch += ("Check that this default commit contains the actual Set 9 drawing and combined product. "
+                         "If it predates them, obtain the handoff and reissue this brief with --base before editing.\n")
     return (f"Work only on SZM Forge {key} in set {job.group}. No other set may run concurrently.\n"
             f"{packet['note']}\n"
             f"Read {URL}/blob/main/agent_plans/README.md and {URL}/blob/main/AGENTS.md first.\n"
-            f"Your brief is {URL}/blob/main/agent_plans/{job.path}\n"
+            f"{dispatch}Your brief is {URL}/blob/main/agent_plans/{job.path}\n"
             f"Fetch and verify working commit {product} in an isolated worktree. "
             "Keep the current main checkout for plan commands. "
             "Ignore retired assignment instructions present on historical product branches. "
@@ -410,17 +496,19 @@ def render(jobs, record):
         groups[job.group].append(job)
     remaining = available(jobs, record)
     total = max(groups)
-    review = (f"Set {active} · {len(remaining)} pending reviews" if remaining else
+    review = (f"Set {active} · {len(remaining)} pending review{'s' if len(remaining) != 1 else ''}" if remaining else
               f"Set {active} awaits owner signoff" if active in groups else "All sets signed off")
     summary = f"""# SZM Forge · One execution plan
 
-**All {total} sets unlocked · Run one set at a time**
+**All {total} sets unlocked · {len(jobs)} briefs · Run one set at a time**
 
 You control the order. Finish one set, hand off its combined work and move to the next number. Assign different IDs within the same set in parallel. You can issue any brief without waiting for a GitHub signoff. Review and release decisions are recorded separately.
 
 **Next review** · {review}
 
-[Sets 2–5 integration review](../docs/engineering/reviews/SETS_2_5.md) · The 17 December audit found separate submissions, nine conflicting files and three open defects. Use the actual combined handoff SHA for Set 6. Keep one working revision across all three agents.
+[Engineering review through Set 7 and Set 8 checks](../docs/engineering/reviews/SET_7.md) · [Repair owners](../docs/engineering/DEFECTS.md#f23--mixed-unit-example-loses-its-coordinate-frame) · [Asset contract](#asset-contract) · [Study contract](#study-contract)
+
+The next review identifies the oldest missing receipt. For current work, follow the set selected by the owner. The Set 9 work in progress at this review keeps its scope. [Set 10](sets/10) has 24 parallel owners. Use one combined handoff for the batch. No agent needs to restart the earlier sets.
 
 **One link to share** · [Current plan on main]({URL}/tree/main/agent_plans) · [Demonstrations](#what-to-demonstrate) · [Skills](../.agents/skills/szm-feature-reconstruction/SKILL.md) · [Code and licenses](../docs/engineering/REUSE.md) · [How to work](#how-to-work) · [Owner decisions](#owner-decisions) · [Defects](../docs/engineering/DEFECTS.md) · [Acceptance criteria](../docs/engineering/QUALIFICATION.md)
 
@@ -441,6 +529,61 @@ python3 -B scripts/plan.py --context 3.001
 
 Use the same working commit for every agent in a batch. If the previous set is complete but its approval is pending, append `--base FULL_HANDOFF_SHA` to use its combined commit. Otherwise prompts default to the last recorded product. Confirm the actual inputs in the working tree. Reviewed jobs are available for replay.
 
+## Dispatch Set 10 after Set 9
+
+Keep current main as the control checkout. The Set 9 integrator identifies one fetched, combined commit containing the drawing and the integrated product. Verify the upstream submissions against [the return comparison](../docs/engineering/reviews/SET_7.md). #84 is a comparison point with known failures. An isolated drawing branch, a control checkout and the earlier approved Set 2 build each lack required inputs.
+
+```sh
+# Replace the value with the full commit supplied by the Set 9 integrator.
+HANDOFF=FULL_COMBINED_SET_9_SHA
+git cat-file -e "$HANDOFF^{commit}" &&
+python3 -B scripts/plan.py --check &&
+python3 -B scripts/plan.py --set 10 --base "$HANDOFF"
+```
+
+Split the output at the separator lines. Give one brief to each agent. For one worker replace `--set 10` with `--prompt 10.003` or the appropriate ID. All 24 can start together after the handoff. Within a batch the named inputs refer to existing evidence, including returned defects. Repair owners may reproduce their own missing function on the combined base. If an unrelated prerequisite is absent, identify that gap before building on it. No worker waits for a same-set output.
+
+| IDs | Deliverable on the combined build |
+|---|---|
+| [10.001](sets/10/10.001.md) and [10.002](sets/10/10.002.md) | Sole shared CAD route and packaging writers. Keep drawings, patterns, schema and CI intact. |
+| 10.003–10.009 | Correct units, assistant mass, real mates, bounds, service inspector, thread section and recovery in one editor. |
+| 10.010–10.014 | Connected starter, exact STEP round-trip, dependency rules, contact and BOM checks. |
+| 10.015–10.022 | Eight independent provider, preview and permission components using the asset contract below. |
+| 10.023–10.024 | Package identity and measured offline performance. |
+
+**Integrator after all returns** · Retain the frozen base, compare every change to its declared parent and incorporate each fix once. Work through shared hooks in dependency order. Port helpers before registrations, then wire the store and UI, then run the tests. Keep the newest schema and retain both sides’ regression cases. Rebuild the delivered artifact from that merged SHA. Repeat the strict starter, real service, mesh fallback, package identity, offline budget, rollback and provider tests. Record each failed check and first affected ID. Hold the handoff for a broken mandatory path. Record a provider access block separately from an offline adapter result. Only the next set can consume the combined handoff.
+
+## Asset contract
+
+All asset workers use the current project authority. A normalized record contains provider, package ID, revision, asset path, SHA-256, dependency paths and hashes, attribution and per-use decisions. Store the source length unit, up axis, handedness, local-to-parent transform, occurrence path and prototype separately. Normalize translation and geometry to metres exactly once at the scene boundary. Display entered engineering units. Preserve native geometry for re-export.
+
+Use the same exchange shape for independent adapter tests. Reuse existing equivalent fields via a mapper. Keep this exchange format outside the persistent project schema.
+
+```json
+{
+  "provider": "owned", "package_id": "box", "revision": "r1",
+  "path": "part.usda", "sha256": "REPLACE_WITH_64_LOWERCASE_HEX",
+  "dependencies": [], "source": {"metres_per_unit": 0.001, "up": "Z", "hand": "right"},
+  "occurrences": [{"path": "/box", "prototype": "p1", "parent": null,
+    "translation_m": [0.1, 0, 0], "rotation_xyzw": [0, 0, 0, 1], "scale": [1, 1, 1]}],
+  "properties": {}, "rights": {"view": "allowed", "redistribute": "unknown"},
+  "eligible": {"preview": true, "collision": false, "dynamics": false, "manufacture": false},
+  "diagnostics": []
+}
+```
+
+The hash placeholder is deliberately invalid. Hash the actual fixture bytes before use. Reject conflicting IDs and missing units. Each dependency has its own path, digest and permission record. Use `allowed`, `denied` or `unknown` per action. Unknown actions cannot proceed. Quaternions are unit length with scalar last. Preserve non-rigid transforms or reject them explicitly.
+
+Use separate fields for display mesh, collider, engineering solid, joint, mass in kg, center of mass in m and inertia in kg·m² with frame and origin. Every field needs a source and status. Missing properties remain unknown. Adapter inputs are read-only local files or manifest bytes with a bounded approved resolver. Return a record, diagnostics and capability flags for preview, collision, dynamics, manufacture and redistribution. Resolve nested terms before transferring payloads. Use [pinned sources](../docs/engineering/REUSE.md#asset-discovery-and-physical-models). Register the adapters together in 11.002, then demonstrate insertion in 12.004 and a real supplier pilot in 14.003.
+
+## Study contract
+
+Each study consumes the project and occurrence revisions, input hashes, units, coordinate frame, assumptions, stated validity domain, numerical method and immutable measurement references. The output names the actual solver and version, numeric result, tolerance and its rationale, residuals, uncertainty, evidence type and unavailable states. Expose the result in the normal study, inspection or assistant workflow. Save and reopen the same evidence. A changed input invalidates dependent results.
+
+Use one integration path per batch. Expose validated Python studies through the existing solver and evidence registry and add their UI commands to the active workspace. The owner of a shared file handles that file. When a file is outside every brief, the release integrator owns registration after the parallel returns. Each proposed hook must identify its tested caller, input and result types, an example request and expected result, plus a minimal patch against the common base. Require a combined replay from the actual menu or assistant tool. Do not accept unused adapters.
+
+Keep analytical verification, comparison with another implementation, synthetic data and physical validation distinct. Freeze measured validation cases and thresholds before fitting. Split by physical machine and time. Report rejected examples, failures and denominator. No data means the corresponding physical claim stays unverified. Use local CPU checks first. Optional model adaptation remains in 48.004 with its consent, data rights and budget conditions. A model must beat the deterministic baseline on sealed cases to justify promotion.
+
 """
     if remaining:
         summary += "## Pending in the review record\n\n"
@@ -448,9 +591,9 @@ Use the same working commit for every agent in a batch. If the previous set is c
             job = jobs[key]
             summary += f"- [{key} · {job.title}]({job.path}) · {job.owner}\n"
         summary += "\n"
-        summary += f"""## Give an agent this prompt
+        summary += f"""## Replay a pending review
 
-Replace `{remaining[0]}` with any ID in the set you selected. Add the handoff SHA as described above when needed. Keep an existing owner on work already underway.
+This example is for review only. Keep the current execution set separate. For new work use the selected set with its handoff SHA above.
 
 ```text
 Work only on SZM Forge {remaining[0]}. Use the current main branch of {URL} for agent_plans/README.md and scripts/plan.py. Run git fetch origin main, then run python3 -B scripts/plan.py --prompt {remaining[0]} from a clean control checkout. Fetch the working revision in the brief and verify it in an isolated worktree. Check each input and preserve prior work. If the command refuses, report the reason and stop. Preserve other agents' changes. Read and apply the linked skills from main. Show the upstream code you used, the actual Forge change, a comparison with the baseline and the exact tested revision. Do not begin another set.
@@ -466,9 +609,13 @@ Each row describes a future acceptance test. See the signed evidence for what wo
 | 2 | A mixed-unit selection with measured export widths, plus verified exact and mesh mass properties on the combined product. |
 | 3–4 | [Open an example](sets/3/3.002.md), [measure a part](sets/3/3.003.md), then [ask about its mass](sets/4/4.002.md) with no model installed. |
 | 5–7 | [Compare gear speeds](sets/5/5.003.md), [inspect a thread section](sets/6/6.003.md) and [replay the whole starter workflow](sets/7/7.003.md). |
+| 10–14 | Open the recovered starter and insert a permission-checked scene item. Verify the real NVIDIA result separately from an offline fixture. |
 | 11, 15, 28 | Reopen a drilled assembly from the installer, measure an actual thread profile, then edit and drive a constrained gearbox. |
+| 30–42 | Trace an alloy state, water properties, material loss and stress cycles to a part. Inspect uncertainty and a held-out life evaluation. |
 | 43, 56 | Reproduce structural, electrical, thermal and flow results. Take a requirement through an approved AI edit, solve, evidence citation and undo. |
+| 45–56 | Compare stage positioning and optical response, a civil ventilation branch and instrument cooling. Inspect a manufactured deviation, service history and an AI-proposed alternative. |
 | 58–60 | [Lay out four corners](sets/58/58.006.md), [check wheel reactions](sets/59/59.005.md) and [compare two chassis configurations](sets/60/60.003.md). |
+| 60–62 | Replay the vehicle duty cycle and the machine history after reinstall. Challenge the assistant with missing evidence and unseen serials. |
 | 62–67 | Repeat on the packaged candidate, review every defect and publish only independently demonstrated claims after owner signoff. |
 
 """
@@ -485,7 +632,7 @@ Each row describes a future acceptance test. See the signed evidence for what wo
     return summary + f"""## How to work
 
 1. Use a fresh checkout of `origin/main` for this plan. Run `git fetch origin main`, then `python3 -B scripts/plan.py`. Use `--set N` for your selected set, `--prompt N.XXX` for one job or `--all` for pending jobs in the first unsigned set. Explicit selection does not change the review record. A historical checkout, branch description or ZIP cannot authorize work.
-2. The latest approved product is `{base}`. Use a separate worktree for product checks. For the original Linux base, fetch `refs/pull/48/head` from origin and compare the full SHA before checkout. Check the current brief for any additional review head. Do not treat the default branch's product files as the verified Linux build.
+2. The latest approved product is `{base}`. Use a separate worktree for product checks. For the original Linux base fetch `refs/pull/48/head`. For the reviewed Set 2 build fetch `refs/pull/49/head`. Always compare the full SHA before checkout. Check the current brief for any additional review head. Do not treat the default branch's product files as the verified Linux build.
 3. Record the ID, owner, base SHA, output paths and reviewer before dispatch. One agent owns each ID. Within the same set, only read shared inputs. Never depend on a peer's unreviewed output. The `Scope` line reserves exclusive paths. For Sets 2 onward use `docs/reports/N.XXX/` for review evidence or proposed diffs outside the product scope. Declare this specific directory as an additional `--scope` only when writing evidence. Keep test fixtures beside the approved tests and include the exact fixture path in the agreed scope. The historical Set 1 receipts remain unchanged. An integrator combines them after all returns.
 4. In Set 1 each agent returns an isolated evidence package or proposed fix. The architecture and viewport owners keep their existing work. A reproduced defect can satisfy a diagnostic brief. It remains a product defect until its repair is independently verified. For later sets, reuse the existing submission where one exists. Do not rebuild accepted work.
 5. For every job after Set 1 apply [szm-feature-reconstruction](../.agents/skills/szm-feature-reconstruction/SKILL.md) and the specialist skill linked in the brief. Read the [reviewed implementation files](../docs/engineering/REUSE.md) from main. Trace the running code, reproduce one failure or missing behavior and reuse an existing implementation where compatible. For an owned packaged artifact use the linked Reverse Engineer Anything procedure. For geometry use kernel or mesh readers.
