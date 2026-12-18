@@ -6,15 +6,15 @@
 
 - Issued branch began at `1f637b3bcbd6ff347fdfca6ea4f142bb3523fcd5`. It had neither `ai_service/assets/usd_scene.py` nor `tests/test_usd_scene.py`; the plan's supplied `999b7a9db195b078de492828cf5419fbb72f895f` also lacked these paths.
 - The one Set 9 return found was [PR #87](https://github.com/Enigmaticzain/szm_forge/pull/87), at `5b1f7992c0324054ddebbedf292a5506ab6217ec`. It was open and awaiting independent review; it was not treated as approved.
-- To unblock **this task only**, I carried its product commit `e8295b09536359d1bafb0557c05da4d0f2a19005` and its handoff commit `5b1f7992c0324054ddebbedf292a5506ab6217ec` onto the current main base, yielding the task-local Set 9 working base `8fe8c6935f4f2bf0691bcf72c700543f2c2855e3`. These are recorded as commits `10b6141ed` and `8fe8c6935` on this branch. The return was compared before reuse: the PR changes 11 paths, and `1f637b3` changes 85 paths relative to its cited base `1210168c9`; **there are no overlapping changed paths**. The Set 9 Python, UI, typecheck and dashboard build checks were replayed on this combined tree.
-- Reissued the prompt with `python3 -B scripts/plan.py --prompt 10.016 --base 8fe8c6935f4f2bf0691bcf72c700543f2c2855e3`. The plan correctly identifies that working SHA while retaining approved product `999b7a9d`; this derived base grants no new approval. The public main branch and PR #87 remain unchanged. Do not infer that Set 9 is accepted or merged from this task-local replay.
+- To unblock **this task only**, I carried its product commit `e8295b09536359d1bafb0557c05da4d0f2a19005` and its handoff commit `5b1f7992c0324054ddebbedf292a5506ab6217ec` onto the current main base, yielding the task-local Set 9 working base `8fe8c6935dee50f18ac9b5705ed90edb3ef61474`. These are recorded as commits `10b6141ed` and `8fe8c6935dee` on this branch. The return was compared before reuse: the PR changes 11 paths, and `1f637b3` changes 85 paths relative to its cited base `1210168c9`; **there are no overlapping changed paths**. The Set 9 Python, UI, typecheck and dashboard build checks were replayed on this combined tree.
+- Reissued the prompt with `python3 -B scripts/plan.py --prompt 10.016 --base 8fe8c6935dee50f18ac9b5705ed90edb3ef61474`. The plan correctly identifies that working SHA while retaining approved product `999b7a9d`; this derived base grants no new approval. The public main branch and PR #87 remain unchanged. Do not infer that Set 9 is accepted or merged from this task-local replay.
 
 This resolves the missing-input blocker for this 10.016 working branch, not for every Set 10 job. A later worker should use the published task-local base only after checking its own prerequisites and coordinating with the Set 9 owner. The open PR #87 still needs an independent owner review.
 
 ## Reproduction and implementation
 
 **Tested code head:** `05f77118fe6a9d85ce7cc5a2c9f05faa7c5184df`
-**Task base:** `8fe8c6935f4f2bf0691bcf72c700543f2c2855e3`
+**Task base:** `8fe8c6935dee50f18ac9b5705ed90edb3ef61474`
 **Changed code/test paths:**
 
 - `ai_service/assets/__init__.py`
