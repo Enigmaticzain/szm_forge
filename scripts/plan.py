@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Issue work from exactly one SZM Forge set. Only the release owner records reviewed decisions."""
+"""Issue one dependency-safe SZM Forge batch. Only the release owner records reviewed decisions."""
 import argparse
 from collections import defaultdict
 from dataclasses import dataclass
@@ -57,8 +57,7 @@ class Job:
 def read_jobs():
     jobs = {}
     for file in (PLAN / "sets").rglob("*.md"):
-        n = cycle.LABELS.get(file.parent.name)
-        if n and file == PLAN / cycle.card_path(n):
+        if re.fullmatch(r"[1-9]\d*B", file.parent.name) and file.name == f"{file.parent.name}.001.md":
             continue
         text = file.read_text(encoding="utf-8")
         first = re.fullmatch(r"# ([1-9]\d*\.\d{3}) · (.+)", text.split("\n")[0])
@@ -199,8 +198,17 @@ def check_reuse(job, sources):
     key = job.key
     require(f"`docs/reports/{key}/`" in job.text and f"`handoff/{key}/`" not in job.text,
             f"{key} needs its own report directory under docs/reports")
-    block = re.findall(r"^## Reuse and proof\n(.*?)^## Implementation$", job.text, re.S | re.M)
+    report_only = job.scope == (f"docs/reports/{key}",)
+    boundary = "Replay protocol" if report_only else "Implementation"
+    block = re.findall(
+        rf"^## Reuse and proof\n(.*?)^## {re.escape(boundary)}$",
+        job.text, re.S | re.M,
+    )
     require(len(block) == 1, f"{key} needs one reuse and proof section")
+    if report_only:
+        require("This assignment is report-only." in job.text
+                and "Do not edit code" in job.text,
+                f"{key} report-only replay must forbid product edits")
     for label in ("Skill", "Reuse", "Integration", "Prove"):
         fields = re.findall(rf"^\*\*{label}\*\* (\S.*)$", block[0], re.M)
         require(len(fields) == 1, f"{key} needs one {label} instruction")
@@ -286,7 +294,8 @@ def current(jobs, record):
     require(record["product"] == PRODUCT and record["approval"].strip(), "Missing approved product")
     for n, item in record["baseline"].items():
         require(item["sha"] == PRODUCT and item["evidence"].strip(), f"Missing evidence {n}")
-    total = max(job.group for job in jobs.values())
+    batches = cycle.execution_batches(jobs)
+    total = max(batches)
     active = len(closed) + 1
     require(set(closed) == {str(i) for i in range(1, active)} and active <= total + 1,
             "Set decisions must be consecutive")
@@ -294,18 +303,22 @@ def current(jobs, record):
         evidence(item, f"Set {k}")
         if 1 < int(k) < total:
             final = item.get("final_job")
-            require(final in accepted and final in jobs and jobs[final].group == int(k),
+            require(final in accepted and final in jobs
+                    and task_stage(jobs[final], batches) == int(k),
                     f"Set {k} needs the receipt that completed it")
     for k, item in accepted.items():
-        require(k in jobs and jobs[k].group <= active, f"Premature or unknown acceptance {k}")
+        require(k in jobs and task_stage(jobs[k], batches) <= active,
+                f"Premature or unknown acceptance {k}")
         evidence(item, k)
         author, reviewer = item["author"].strip(), item["reviewer"].strip()
         require(author and reviewer and author.casefold() != reviewer.casefold(),
                 f"{k} requires independent review")
     for k, job in jobs.items():
-        require(job.group >= active or k in accepted, f"Cannot skip {k} when closing its set")
+        require(task_stage(job, batches) >= active or k in accepted,
+                f"Cannot skip {k} when closing its set")
     if 1 < active < total:
-        require(any(job.group == active and k not in accepted for k, job in jobs.items()),
+        require(any(task_stage(job, batches) == active and k not in accepted
+                    for k, job in jobs.items()),
                 "Record the final acceptance and combined product together")
     return active, closed[str(active - 1)]["sha"] if closed else PRODUCT
 
@@ -329,13 +342,23 @@ def load():
 
 def available(jobs, record):
     active, _ = current(jobs, record)
-    return [k for k, job in jobs.items() if job.group == active and k not in record["accepted"]]
+    batches = cycle.execution_batches(jobs)
+    return [k for k, job in jobs.items()
+            if task_stage(job, batches) == active and k not in record["accepted"]]
+
+
+def task_stage(job, batches):
+    """Keep Sets 1–9 on their historical labels; schedule Set 10 onward by batch."""
+    return job.group if job.group < cycle.FIRST else cycle.batch_for_task(job.key, batches)
 
 
 def set_keys(number, jobs):
-    """Explicit batches include the entire requested set, in plan order."""
-    keys = [key for key, job in jobs.items() if job.group == number]
-    require(keys, f"Unknown set {number}. Choose 1 through {max(j.group for j in jobs.values())}.")
+    """Return one dependency-safe batch, preserving the original assignment IDs."""
+    batches = cycle.execution_batches(jobs)
+    if number in batches:
+        return batches[number]
+    keys = [key for key, job in jobs.items() if job.group == number and number < cycle.FIRST]
+    require(keys, f"Unknown execution batch {number}. Choose 1 through {max(batches)}.")
     return keys
 
 
@@ -347,14 +370,17 @@ def handoffs(jobs, published=False):
 def context_packet(key, jobs, record, base=None):
     """The owner schedules work. The decision record tracks independent acceptance."""
     active, approved = current(jobs, record)
-    if key in cycle.IDS:
-        n = cycle.IDS[key]
+    batches = cycle.execution_batches(jobs)
+    integration_ids = cycle.batch_ids(batches)
+    if key in integration_ids:
+        n = integration_ids[key]
         require(base is None or (SHA.fullmatch(base) and int(base, 16)), "Use a full 40-character handoff commit for --base")
         product = base or (cycle.START if n == cycle.FIRST else handoffs(jobs, True).get(n-1))
-        return dict(task=key, set=f"{n}B", title=cycle.title(n), owner="Integration lead",
+        return dict(task=key, set=f"{n}B", title=cycle.title(n, jobs, batches), owner="Integration lead",
                     product_sha=product, approved_product_sha=approved, replay_only=False,
                     brief="agent_plans/" + cycle.card_path(n), scope=[f"docs/reports/{key}/"],
-                    inputs=set_keys(n, jobs), rules="AGENTS.md", where=cycle.location(key),
+                    inputs=set_keys(n, jobs), rules="AGENTS.md",
+                    where=cycle.batch_location(n, jobs, batches),
                     report_path=f"docs/reports/{key}/",
                     next=f"python3 -B scripts/plan.py --prompt {key}" + (f" --base {base}" if base else ""),
                     note="Check the current return matrix before integration. Preserve the owner record.")
@@ -362,24 +388,26 @@ def context_packet(key, jobs, record, base=None):
     if base is not None:
         require(SHA.fullmatch(base) and int(base, 16), "Use a full 40-character handoff commit for --base")
     job = jobs[key]
+    batch = task_stage(job, batches)
     receipt = record["accepted"].get(key)
     product = base or (receipt["sha"] if receipt else approved)
-    if job.group > cycle.FIRST and not receipt and base is None:
-        product = handoffs(jobs, True).get(job.group-1)
+    if batch > cycle.FIRST and not receipt and base is None:
+        product = handoffs(jobs, True).get(batch-1)
     if receipt:
         note = "Reviewed job. Use this brief for replay only. Preserve the recorded decision."
     else:
         note = "Run only the owner's selected set. Verify the listed inputs on the working commit before editing."
         if not product:
-            note = (f"PREVIEW ONLY. Finish Set {job.group-1}B and publish its tested product, "
+            note = (f"PREVIEW ONLY. Finish execution batch {batch-1}B and publish its tested product, "
                     "or supply the owner's working SHA with --base before editing.")
-        elif job.group > active and job.group <= cycle.FIRST and base is None:
+        elif batch > active and job.group <= cycle.FIRST and base is None:
             note += (" The recorded baseline may predate the preceding set. Use --base with its actual"
                      " combined handoff SHA when available. You can dispatch while review is pending.")
     if base is not None:
         note += " The supplied handoff is a working revision and grants no new approval."
     return {
-        "task": key, "set": job.group, "title": job.title, "owner": job.owner, "where": cycle.location(key),
+        "task": key, "set": batch, "source_set": job.group, "title": job.title, "owner": job.owner,
+        "where": cycle.location(key),
         "product_sha": product, "approved_product_sha": approved, "replay_only": bool(receipt),
         "brief": "agent_plans/" + job.path, "scope": list(job.scope), "inputs": list(job.inputs),
         "rules": "AGENTS.md",
@@ -392,14 +420,34 @@ def context_packet(key, jobs, record, base=None):
 def prompt(key, jobs, record, base=None):
     packet = context_packet(key, jobs, record, base)
     product = packet["product_sha"]
-    if key in cycle.IDS:
-        n = cycle.IDS[key]
-        line = f"Shared input commit {product}." if product else f"PREVIEW ONLY. Obtain the {n-1}B handoff before editing."
-        return (f"Work only on SZM Forge {key} in set {n}B. {line}\n"
+    batches = cycle.execution_batches(jobs)
+    integration_ids = cycle.batch_ids(batches)
+    if key in integration_ids:
+        n = integration_ids[key]
+        line = f"Shared input commit {product}." if product else f"PREVIEW ONLY. Obtain execution batch {n-1}B handoff before editing."
+        return (f"Work only on SZM Forge {key} for execution batch {n}B. {line}\n"
                 f"Read {URL}/blob/main/AGENTS.md and {URL}/blob/main/{packet['brief']}.\n\n"
-                + cycle.card(n, jobs))
+                + cycle.card(n, jobs, batches))
     job = jobs[key]
+    batch = task_stage(job, batches)
     dispatch = ""
+    conflicts = [
+        item for item in batches.scope_conflicts.get(batch, ())
+        if key in item[:2]
+    ]
+    if conflicts:
+        partners = sorted({
+            right if left == key else left
+            for left, right, _, _ in conflicts
+        })
+        paths = sorted({path for _, _, left, right in conflicts for path in (left, right)})
+        dispatch += (
+            "This batch has other dependency-ready workers with overlapping write scopes: "
+            + ", ".join(partners) + ". "
+            "Use a separate worktree, edit only your assigned scope, and return proposed diffs "
+            "with exact hunks; do not merge or cherry-pick shared-file changes. The batch "
+            "integrator will reconcile the listed overlaps: " + ", ".join(paths) + ".\n"
+        )
     if job.group == 10:
         dispatch = (f"Use the shared Set 9 handoff for all workers. Check {URL}/blob/main/docs/engineering/reviews/SET_7.md "
                     "and compare prior returns before editing. The integrator retests the combined artifact after all returns.\n")
@@ -408,7 +456,8 @@ def prompt(key, jobs, record, base=None):
                          "If it predates them, obtain the handoff and reissue this brief with --base before editing.\n")
     work = (f"Fetch and verify working commit {product} in an isolated worktree. " if product else
             "No working commit issued. Read this brief for preparation only. ")
-    return (f"Work only on SZM Forge {key} in set {job.group}. No other set may run concurrently.\n"
+    return (f"Work only on SZM Forge {key} in execution batch {batch} (legacy source group {job.group}). "
+            "Do not start a later batch concurrently.\n"
             f"{packet['note']}\n"
             f"Read {URL}/blob/main/agent_plans/README.md and {URL}/blob/main/AGENTS.md first.\n"
             f"{dispatch}Your brief is {URL}/blob/main/agent_plans/{job.path}\n"
@@ -445,7 +494,8 @@ def record_decision(jobs, record, args):
     """Check a proposed update in memory. A failed last review cannot leave partial receipts."""
     active, product = current(jobs, record)
     remaining = available(jobs, record)
-    automatic = 1 < active < max(job.group for job in jobs.values())
+    batches = cycle.execution_batches(jobs)
+    automatic = 1 < active < max(batches)
     combined = getattr(args, "combined_sha", None)
     combined_evidence = getattr(args, "combined_evidence", None)
     require(args.sha and args.evidence, "Supply --sha and --evidence")
@@ -474,7 +524,7 @@ def record_decision(jobs, record, args):
             require(sha != product and git_ok("merge-base", "--is-ancestor", product, sha),
                     "Fetch a new combined product descended from the previous approved revision")
             for key, job in jobs.items():
-                if job.group == active:
+                if task_stage(job, batches) == active:
                     reviewed = trial["accepted"][key]["sha"]
                     require(git_ok("merge-base", "--is-ancestor", reviewed, sha),
                             f"Combined product must include {key} at {reviewed}. Fetch full history "
@@ -482,7 +532,8 @@ def record_decision(jobs, record, args):
             trial["closed"][str(active)] = decision
     else:
         require(not automatic, "Implementation sets close automatically on the last accepted job")
-        require(args.close == str(active) and any(j.group == active for j in jobs.values()),
+        require(args.close == str(active) and any(task_stage(j, batches) == active
+                                                  for j in jobs.values()),
                 "Only the active set can close")
         require(not remaining, "Every job in this set needs acceptance first")
         require(git_ok("merge-base", "--is-ancestor", product, args.sha),
@@ -498,8 +549,8 @@ def main():
     mode.add_argument("--prompt", metavar="N.XXX")
     mode.add_argument("--context", metavar="N.XXX", help="Print the requested job scope and working revision as JSON")
     mode.add_argument("--next", action="store_true", help="Print the next worker batch after published integration")
-    mode.add_argument("--template", choices=cycle.LABELS, metavar="NB", help="Print an unsigned handoff skeleton")
-    mode.add_argument("--set", metavar="N", help="Print every brief in one owner-selected set")
+    mode.add_argument("--template", metavar="NB", help="Print an unsigned handoff skeleton")
+    mode.add_argument("--set", metavar="N", help="Print every brief in one owner-selected execution batch")
     mode.add_argument("--all", action="store_true", help="Print remaining prompts in the first unsigned set")
     parser.add_argument("--base", metavar="SHA", help="Use a working handoff commit for this dispatch only")
     mode.add_argument("--check", action="store_true", help="Validate data and the published index")
@@ -516,6 +567,9 @@ def main():
     require(args.accept or (args.combined_sha is None and args.combined_evidence is None),
             "Combined inputs require --accept")
     jobs, record = load()
+    batches = cycle.execution_batches(jobs)
+    batch_labels = cycle.batch_labels(batches)
+    integration_ids = cycle.batch_ids(batches)
     index = PLAN / "README.md"
     if args.accept is not None or args.close is not None:
         record_decision(jobs, record, args)
@@ -524,22 +578,26 @@ def main():
     if args.index or args.accept is not None or args.close is not None:
         index.write_text(rendered, encoding="utf-8")
     require(index.read_text(encoding="utf-8") == rendered, "Stale index. Run scripts/plan.py --index")
-    cycle.sync(PLAN, jobs, args.index)
+    batches = cycle.execution_batches(jobs)
+    cycle.sync(PLAN, jobs, batches, args.index)
     if args.check:
         handoffs(jobs)
-        print(f"Verified {len(jobs)} worker jobs and {len(cycle.ORDER)} integration jobs "
-              f"in {cycle.LAST + len(cycle.ORDER)} sequential sets")
+        worker_batches = cycle.FIRST + len(batches) - 1
+        integration_batches = len(batches)
+        print(f"Verified {len(jobs)} worker assignments across {worker_batches} worker batches and "
+              f"{integration_batches} integration handoffs ({worker_batches + integration_batches} total sets)")
         return
     if args.template:
-        print(json.dumps(cycle.template(cycle.LABELS[args.template], jobs), indent=2))
+        require(args.template in batch_labels, "Choose an execution-batch handoff listed in the plan")
+        print(json.dumps(cycle.template(batch_labels[args.template], jobs, batches), indent=2))
         return
     active, base = current(jobs, record)
     keys = available(jobs, record)
     if args.next:
         verify_checkout()
-        args.set = cycle.route(handoffs(jobs, True))
+        args.set = cycle.route(handoffs(jobs, True), batches)
         if args.set is None:
-            print("End of plan at Set 67B. Refer to the release owner's decision.")
+            print(f"End of plan at Set {max(batches)}B. Refer to the release owner's decision.")
             return
     if args.context is not None or args.prompt is not None or args.all or args.set is not None:
         if not args.next:
@@ -549,7 +607,7 @@ def main():
             print(json.dumps(packet, indent=2, ensure_ascii=False))
             return
         if args.set is not None:
-            if args.set in cycle.LABELS:
+            if args.set in batch_labels:
                 requested = [args.set + ".001"]
             else:
                 require(re.fullmatch("[1-9][0-9]*", args.set), "Use a listed set number or integration set")
@@ -560,7 +618,7 @@ def main():
         print("\n\n-----\n\n".join(prompt(k, jobs, record, args.base) for k in requested))
         return
     print("Use --next for the working batch. After all workers return run --set NB. All sets unlocked.")
-    if active > max(j.group for j in jobs.values()):
+    if active > max(cycle.execution_batches(jobs)):
         print("All sets signed off.")
     else:
         print(f"Next review · Set {active} · {len(keys)} remaining · approved product {base}")
@@ -572,15 +630,19 @@ def render(jobs, record):
     groups = defaultdict(list)
     for job in jobs.values():
         groups[job.group].append(job)
+    batches = cycle.execution_batches(jobs)
     remaining = available(jobs, record)
-    total = max(groups)
+    worker_batches = cycle.FIRST + len(batches) - 1
+    integration_batches = len(batches)
+    total = worker_batches + integration_batches
     review = (f"Set {active} · {len(remaining)} pending review{'s' if len(remaining) != 1 else ''}" if remaining else
-              f"Set {active} awaits owner signoff" if active in groups else "All sets signed off")
+              f"Set {active} awaits owner signoff"
+              if active <= max(batches) else "All sets signed off")
     summary = f"""# SZM Forge · One execution plan
 
-**{total + len(cycle.ORDER)} sets · {len(jobs) + len(cycle.ORDER)} assignments · All unlocked · One set at a time**
+**{total} sets · {len(jobs) + integration_batches} assignments · Up to {cycle.MAX_PARALLEL} parallel workers · One dependency-safe batch at a time**
 
-Run [10B](sets/10B/10B.001.md) → [11](sets/11) → [11B](sets/11B/11B.001.md) → [12](sets/12) → 12B and continue through **67B**. Keep the original assignment numbers. The 58 new sets each have one integration assignment. The owner review ledger is separate.
+Run [10B](sets/10B/10B.001.md), then dependency-safe execution batches [11–{max(batches)}](#sets). Tasks retain their original IDs and briefs; independent tasks from different legacy groups share a batch, and any task that depends on a peer is scheduled later. Each batch has one integration handoff. The owner review ledger is separate.
 
 **Start here** · [Set 10 returns and blockers](../docs/engineering/reviews/SET_10.md) · [All sets](#sets) · [Final checks and builds](#final-checks-and-builds)
 
@@ -592,7 +654,7 @@ The review above identifies the oldest missing receipt. Use `--next` for current
 
 **One link to share** · [Current plan on main]({URL}/tree/main/agent_plans) · [Demonstrations](#what-to-demonstrate) · [Skills](../.agents/skills/szm-feature-reconstruction/SKILL.md) · [Code and licenses](../docs/engineering/REUSE.md) · [How to work](#how-to-work) · [Owner decisions](#owner-decisions) · [Defects](../docs/engineering/DEFECTS.md) · [Acceptance criteria](../docs/engineering/QUALIFICATION.md)
 
-Use the part before the dot for the set and the three digits after it for one agent. Treat IDs as text. For example, `3.001`, `3.002` and `3.003` can run together. Finish that batch before starting Set 4.
+Assignment IDs remain stable as historical task references. Use the generated execution batch number—not the ID prefix—to dispatch parallel work. The scheduler puts only tasks whose prerequisites are already complete into a batch, caps each batch at {cycle.MAX_PARALLEL}, and advances only after the integration handoff.
 
 The [Set 1 review](../docs/engineering/reviews/SET_1.md) links all 24 returns, proposed patches and unresolved findings. The starting record preserves {len(record['baseline'])} accepted outcomes from the original 150. This sequence contains the other 136 original jobs, 24 diagnostic jobs and {len(ADDITIONS)} added jobs. The diagnostics do not count as shipped features. The original 75 days are a target.
 
@@ -610,16 +672,13 @@ python3 -B scripts/plan.py --check
 python3 -B scripts/plan.py --next
 ```
 
-**Example** · `--set 11` prints three parallel prompts. `--context 11.001` gives one scope and `--prompt 11.001` gives its instructions. After all three return, `--set 11B` prints one normal integration assignment. The integrator owns branch recovery, fixes, CI, review coordination and the evidence PR. Until that handoff is on main, `--next` repeats the same batch. Check existing returns before assigning it again. For the migration, it starts with **10B**.
+**Example** · `--set 11` prints 24 parallel prompts. `--prompt 12.004` addresses a stable assignment ID. After all batch workers return, `--set 11B` prints that batch's integration assignment. Workers use isolated worktrees. When same-batch scopes overlap, the handoff lists every collision; workers submit proposals and the integrator resolves them before advancing. Until that handoff is on main, `--next` repeats the same batch. Check existing returns before assigning it again.
 
 Explicit selection stays unlocked. A preview has no working revision until the prior handoff is published or the owner supplies `--base FULL_TESTED_SHA`. A receipt is evidence for dispatch. It grants no acceptance, merge or release authority. The CLI prints instructions and never launches agents. If a gate fails, resume that same B assignment from its progress report. The validator checks structure, identities, commit ancestry and package continuity. The reviewer must open the evidence and verify results.
 
 ## Final checks and builds
 
-- **62–64B** replay the packaged domains, close or reopen every defect, then challenge the machine with unseen inputs.
-- **65 and 65B** cover examples and independent full regression before freezing.
-- **66 and 66B** perform with AI on your laptop. Build twice, compare, download, reinstall offline and roll back in a private profile.
-- **67 and 67B** perform with AI on your laptop. Verify the same bytes and the release owner's decision. Hand over checksums, operating limits and recovery instructions. No publication is automatic.
+Source assignments **65.001**, **66.001** and **67.001** remain ordered, dedicated end-of-roadmap gates: independent regression; reproducible build and rollback; then frozen-artifact and release-owner review. Their execution batches are **{cycle.batch_for_task("65.001", batches)}**, **{cycle.batch_for_task("66.001", batches)}** and **{cycle.batch_for_task("67.001", batches)}**. No release or publication is automatic.
 
 ## Set 10 evidence to retain
 
@@ -684,7 +743,7 @@ Work only on SZM Forge {remaining[0]}. Use the current main branch of {URL} for 
 
 Each row describes a future acceptance test. See the signed evidence for what works today.
 
-| After set | Show the owner |
+| Historical source-set milestone (not the execution-batch number) | Show the owner |
 |---|---|
 | 2 | A mixed-unit selection with measured export widths, plus verified exact and mesh mass properties on the combined product. |
 | 3–4 | [Open an example](sets/3/3.002.md), [measure a part](sets/3/3.003.md), then [ask about its mass](sets/4/4.002.md) with no model installed. |
@@ -699,10 +758,12 @@ Each row describes a future acceptance test. See the signed evidence for what wo
 | 62–67 | Repeat on the packaged candidate, review every defect and publish only independently demonstrated claims after owner signoff. |
 
 """
-    summary += "## Sets\n\n"
+    summary += "## Historical assignments completed before the batched schedule\n\n"
     for n, items in groups.items():
-        status = "Signed off · Replay" if n < active else "Available"
-        summary += f"### Set {n} · {status}\n\n"
+        if n >= cycle.FIRST:
+            continue
+        status = "Closed · replay only" if n < active else "Historical assignment"
+        summary += f"### Historical Set {n} · {status}\n\n"
         summary += "| Job | Assignment | Owner | State |\n| --- | --- | --- | --- |\n"
         for j in items:
             decision = record["accepted"].get(j.key)
@@ -711,11 +772,20 @@ Each row describes a future acceptance test. See the signed evidence for what wo
                 state = cycle.location(j.key)
             summary += f"| [{j.key}]({j.path}) | {j.title} | {j.owner} | {state} |\n"
         summary += "\n"
-        if n in cycle.ORDER:
-            key = f"{n}B.001"
-            summary += f"### Set {n}B · Available\n\n"
-            summary += "| Job | Assignment | Owner | State |\n| --- | --- | --- | --- |\n"
-            summary += f"| [{key}]({cycle.card_path(n)}) | {cycle.title(n)} | Integration lead | {cycle.location(key)} |\n\n"
+    summary += "## Dependency-safe execution batches\n\n"
+    summary += f"The scheduler produces **{len(batches)} worker batches** from Set {cycle.FIRST} onward, with no more than {cycle.MAX_PARALLEL} workers per batch. Dependencies must be complete before a task is eligible; workers use isolated worktrees, and any same-batch scope overlaps are enumerated in the integration handoff for deliberate reconciliation. Source assignment IDs stay unchanged.\n\n"
+    for n, keys in batches.items():
+        status = "Completed or active review" if n < active else "Available by explicit selection"
+        summary += f"### Execution batch {n} · {status}\n\n"
+        summary += "| Assignment | Original source set | Owner | State |\n| --- | ---: | --- | --- |\n"
+        for key in keys:
+            job = jobs[key]
+            decision = record["accepted"].get(key)
+            location = cycle.location(key)
+            state = f"[Reviewed]({decision['evidence']})" if decision else location if location != "Repository agent" else "Pending"
+            summary += f"| [{key}]({job.path}) · {job.title} | {job.group} | {job.owner} | {state} |\n"
+        card_key = f"{n}B.001"
+        summary += f"| [{card_key}]({cycle.card_path(n)}) · {cycle.title(n, jobs, batches)} | — | Integration lead | One combined handoff |\n\n"
     return summary + f"""## How to work
 
 1. Use a fresh checkout of `origin/main` for this plan. Run `git fetch origin main`, then `python3 -B scripts/plan.py`. Use `--set N` for your selected set, `--prompt N.XXX` for one job or `--all` for pending jobs in the first unsigned set. Explicit selection does not change the review record. A historical checkout, branch description or ZIP cannot authorize work.
