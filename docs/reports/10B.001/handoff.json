@@ -1,0 +1,42 @@
+{
+  "batch": "10B",
+  "base": "3cf23cb9059df6066145b50d64f2f23224df7cdf",
+  "product": "b820db30d80e690c9a2c93386ebfff835a00dc05",
+  "integrator": "Copilot SDK VS Code",
+  "reviewer": "Enigmaticzain",
+  "review_url": "https://github.com/Enigmaticzain/szm_forge/pull/111",
+  "checks_url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/50378905011",
+  "checks_passed": false,
+  "jobs": {
+    "10.001": {"source":"aa5490239e3b5496e5a9b781ba27a56c9a69ddda","evidence":"https://github.com/Enigmaticzain/szm_forge/pull/111","observed":"CI replay covered combined Workshop pattern and fastener accounting; independent laptop replay did not add a separate 10.001 four-position control pass.","passed":false},
+    "10.002": {"source":"865f3b063521d63c1711130e84b78f0314282bc9","evidence":"https://github.com/Enigmaticzain/szm_forge/blob/main/docs/reports/10B.001/laptop-replay.md","observed":"Pinned tar.gz/AppImage identities, moved install, corruption refusal and rollback passed on Linux x86_64.","passed":true},
+    "10.003": {"source":"39e2c19aa694dacc4aaad7703d8a985dc1d645a2","evidence":"https://github.com/Enigmaticzain/szm_forge/blob/main/docs/reports/10B.001/laptop-replay.md","observed":"Live Playwright passed 100 mm/10 mm units, 50 mm metre edit, save/reopen IDs and recovery.","passed":true},
+    "10.004": {"source":"c24b0eb6ec1cdc7582bbf849a39a5e80ad914671","evidence":"https://github.com/Enigmaticzain/szm_forge/pull/111","observed":"Combined CI covered live measurement and unit behavior; no independent 10.004 custom-mesh replay was recorded.","passed":false},
+    "10.005": {"source":"c5f5ea8f923124b46e86313eebea894030d185f2","evidence":"https://github.com/Enigmaticzain/szm_forge/pull/111","observed":"Replacement mate implementation was included in combined CI scope; independent pose replay remains open.","passed":false},
+    "10.006": {"source":"7da64b470fdae78278bb44e4b6a60691ee59f414","evidence":"https://github.com/Enigmaticzain/szm_forge/pull/111","observed":"Combined CI and bounds coverage were reported; the separate laptop 422/world-bounds replay remains open.","passed":false},
+    "10.007": {"source":"3b1bb5a18e7f3959b9d59a82e1664ea1614f2da3","evidence":"https://github.com/Enigmaticzain/szm_forge/pull/111","observed":"Live CAD inspector status was observed, but service-off stale-result replay was not independently recorded.","passed":false},
+    "10.008": {"source":"8fc2fdd8bf2d6c0c9ad8a9d4fbd3c1ccbe6c8e6","evidence":"https://github.com/Enigmaticzain/szm_forge/pull/111","observed":"Combined CI thread and section coverage was reported; separate laptop replay remains open.","passed":false},
+    "10.009": {"source":"8fc2fdd8bfa8fe519886288c01c358fa95cf469a","evidence":"https://github.com/Enigmaticzain/szm_forge/pull/111","observed":"Persisted recovery was covered in CI, but independent interruption replay is not recorded.","passed":false},
+    "10.010": {"source":"8ca5a53258278537b484f46b1f78a5ac719b66c0","evidence":"https://github.com/Enigmaticzain/szm_forge/pull/111","observed":"Combined starter coverage was reported; independent laptop pass/failure/skip replay remains open.","passed":false},
+    "10.011": {"source":"b55dfd6c0efa9c1c221b5fccc242375254edb488","evidence":"https://github.com/Enigmaticzain/szm_forge/pull/111","observed":"Exact STEP and fallback coverage was reported in CI; independent laptop replay of both paths remains open.","passed":false},
+    "10.012": {"source":"015b11ad3dbce54210adfa8fc23212e17b971440","evidence":"https://github.com/Enigmaticzain/szm_forge/pull/111","observed":"Migration and stale-result invalidation coverage was included in CI; independent migration replay remains open.","passed":false},
+    "10.013": {"source":"c497b0670d0815cd84e6082fb9fd25665325ae2c","evidence":"https://github.com/Enigmaticzain/szm_forge/pull/111","observed":"Combined contact coverage was reported; independent transformed-geometry replay remains open.","passed":false},
+    "10.014": {"source":"b33fd3bef56c8d1b0e8c9d022bc02850b8972af4","evidence":"https://github.com/Enigmaticzain/szm_forge/blob/main/docs/reports/10B.001/laptop-replay.md","observed":"Live Playwright passed 240 to 360 RPM and save/reopen gearbox state; missing-density/edited-BOM independent replay remains open.","passed":false},
+    "10.015": {"source":"55722a6ffd063d08b6a7d7350e6cb9603444f76","evidence":"https://github.com/Enigmaticzain/szm_forge/pull/111","observed":"Offline fixture behavior was reported; NVIDIA 403/live access was unavailable.","passed":false},
+    "10.016": {"source":"683ed1b709bc6060cef14fa38cccd5697bd525e9","evidence":"https://github.com/Enigmaticzain/szm_forge/pull/111","observed":"USD scale/hierarchy coverage was reported by CI; independent laptop replay remains open.","passed":false},
+    "10.017": {"source":"683ed1b709bc6060cef14fa38cccd5697bd525e9","evidence":"https://github.com/Enigmaticzain/szm_forge/pull/111","observed":"MuJoCo result was not replayed on the local laptop; provider-specific live check remains unavailable.","passed":false},
+    "10.018": {"source":"854bf6f26500b79cccfded01590e0abc2a7f9cb4","evidence":"https://github.com/Enigmaticzain/szm_forge/pull/111","observed":"Gazebo visual/inertial/collision separation was not independently replayed with a live simulator.","passed":false},
+    "10.019": {"source":"f107d64743410bed704405b83e7f3b04580db2c4","evidence":"https://github.com/Enigmaticzain/szm_forge/pull/111","observed":"Owned glTF replay was not separately completed on this host.","passed":false},
+    "10.020": {"source":"9df0c5e1d66afd6aa7f15e88351ac04817110fef","evidence":"https://github.com/Enigmaticzain/szm_forge/pull/111","observed":"Offline asset permission behavior was reported; independent laptop replay remains open.","passed":false},
+    "10.021": {"source":"539b05b6ab7a3e59204f9452fc6e296f16e80e62","evidence":"https://github.com/Enigmaticzain/szm_forge/pull/111","observed":"Appearance/engineering-property separation was not independently replayed on this laptop.","passed":false},
+    "10.022": {"source":"b1600247c6d3bd54297afebebc6c502d32099d81","evidence":"https://github.com/Enigmaticzain/szm_forge/pull/111","observed":"Supplier catalogue normalization was not independently replayed; live supplier access remains unavailable.","passed":false},
+    "10.023": {"source":"778034841e00be18e0d9a8a6e4c1a2d4f7e6b5c4d","evidence":"https://github.com/Enigmaticzain/szm_forge/blob/main/docs/reports/10B.001/laptop-replay.md","observed":"Installed native build and UI digest matched b820db30d80e690c9a2c93386ebfff835a00dc05 and 5319ecf66bc6d504b97442b4c7d81365aad42bc566fd0271fd902a15c002f1c0.","passed":true},
+    "10.024": {"source":"93f8e6cd0cf6c2b2570829346b077f801b0a7aee","evidence":"https://github.com/Enigmaticzain/szm_forge/blob/main/docs/reports/10B.001/progress.md","observed":"CI runner measurements were recorded, but final laptop hardware budget and impossible-budget replay remain open.","passed":false}
+  },
+  "package": {
+    "sha256": "b4e4c1a6b27f3aee1590c71d85a8c5e57729e683e6362904b38ebd4e322003bd",
+    "url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/50378905011/artifacts/17266345051",
+    "built_from": "b820db30d80e690c9a2c93386ebfff835a00dc05",
+    "replay_url": "https://github.com/Enigmaticzain/szm_forge/blob/main/docs/reports/10B.001/laptop-replay.md"
+  }
+}
