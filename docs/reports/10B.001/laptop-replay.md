@@ -43,4 +43,3 @@ The following checks ran against the extracted AppImage executable through the e
 - NVIDIA live access and real supplier rights were not exercised and remain unavailable.
 - External provider/service qualification is not inferred from offline fixtures.
 - The final resource budget requires a separately measured laptop report on the named host; CI runner measurements remain runner-specific.
-
