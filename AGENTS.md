@@ -1,44 +1,162 @@
-# SZM Forge — working agreement for coding agents
+# SZM Forge | How we work
+
+**Imagine Further. Build the Future.**
+
+SZM Forge is an engineering workbench for people who design, build and maintain machines. We want an inventor with a modest laptop to ask **“What happens if I change this part?”**, try it before spending money on hardware, and see why the answer is trustworthy.
+
+Our goal is **one editable project through the life of a machine**. Design parts, constrain assemblies, simulate duty cycles, compare alternatives, prepare for manufacture and connect the as-built machine to measurements, maintenance and life estimates. The desktop, AI assistant and immersive views should agree on the machine, revision and result.
+
+Forge is an **active engineering prototype**. The [vision](docs/engineering/PRODUCT_VISION.md) guides what to build. [Qualification](docs/engineering/QUALIFICATION.md) determines what we can claim today.
+
+**People and AI agents start here.** This file governs how we work. The [single plan](agent_plans/README.md) gives the order. Your assignment defines the outcome, scope and checks.
+
+[Start](#start-in-this-order) · [Find code](#find-the-right-place-to-work) · [Reuse](#choose-what-to-reuse) · [Skills](#use-skills-to-produce-evidence) · [Engineering](#protect-the-engineering-record) · [Budget](#work-within-the-budget) · [Proof](#prove-the-change) · [Team](#coordinate-the-work) · [Handoff](#handoff)
+
+## What good work looks like
+
+Suppose a designer edits the bolt in the [M8 thread test](tests/test_thread_section.py) from **M8 × 1.25** to **M8 × 1.0**. What should happen?
+
+- Preserve stable IDs. Track the new revision, profile angle, hand, fit, engagement, material and units. Show unknowns.
+- For an ideal single-start thread, four turns advance 5 mm before the edit and 4 mm after it. Check direction separately. Flag a mating thread still at 1.25 mm as incompatible.
+- Update the drawing and bill of materials. Invalidate only dependent results. Undo, redo, save, reopen and check the mate again.
+- Pitch establishes travel per turn here. Preload and fatigue life need their own inputs, models and evidence.
+
+**What changed, what depends on it, what stayed true, and how can someone else check?**
 
 ## Start in this order
 
-For the current sequence run `python3 -B scripts/plan.py --next` from updated clean main. The transition starts at 10B. After all workers in Set N return or stop, run `python3 -B scripts/plan.py --set NB` with the actual number, for example `--set 11B`. Give that one assignment to the integration lead. Preserve the workers' scopes, recover missing work, test the combined revision and publish independent evidence via PR. A preview grants no working base. A B handoff on main supplies the next working revision. Owner acceptance remains separate. Follow **Perform with AI on your laptop** labels for local or device work. Finish at 67B.
+**Identify the request.** For a review, report findings with evidence. For authorized maintenance, use the agreed base and scope. For scheduled work, use the issued ID. Check ownership, prior returns, open PRs and unresolved comments.
 
-**Minimize discovery context:** run `python3 -B scripts/plan.py --context N.XXX` for a compact, machine-readable task scope and product SHA, then `--prompt N.XXX` for the complete brief. Read only this brief, this agreement, the relevant contracts, the targeted source and its tests. Expand search only for a demonstrated dependency. Do not recursively dump `codes/`, `external/`, `archive/`, build output, model weights or all historical reports into agent context. A stale graph is not authoritative. Never trade required verification for token savings.
+**Protect existing work.** Keep a clean control checkout of current main with full history for instructions and tools. Use a separate worktree for the product under test. Record your initial state.
 
-1. Use the [single execution plan](agent_plans/README.md) on the current default branch. Fetch origin/main and run `python3 -B scripts/plan.py --prompt N.XXX` from a clean control checkout. All sets are unlocked. Follow the owner’s chosen set in numerical order, one set at a time. Use `--set N` to print the whole batch. Decline invalid IDs and stale snapshots. Use the exact working SHA in a separate worktree. A reviewed assignment is available for replay. Never restore superseded plan files from a feature branch. If a plan command refuses with `Plan differs from origin/main`, fetch and rerun it from a clean control checkout of current main; a `Stale index` refusal is owner-only (`--index`) — report it and stop. Any other refusal: report the exact message and stop.
-2. Run `python3 scripts/forge_dev.py doctor` (or equivalent read-only Git checks). Record HEAD, branch, dirty paths and worktrees. Fetch origin/main and verify the issued working commit. When the previous set has a newer combined handoff, pass its full SHA with `--base` on both `--context` and `--prompt`. Confirm the required inputs exist. Do not reset or clean an existing worktree.
-3. Scope one task to one isolated branch/worktree. Declare expected write paths, dependencies, relevant contracts and acceptance tests. Coordinate shared-file changes with the owner listed in the execution plan.
-4. Consult the [repository map](docs/development/REPOSITORY_MAP.md), [architecture contract](docs/engineering/ARCHITECTURE_CONTRACT.md) and [validation framework](docs/engineering/VALIDATION_FRAMEWORK.md). Apply [szm-feature-reconstruction](.agents/skills/szm-feature-reconstruction/SKILL.md) and the issued specialist skill from the control checkout. Check the [source files and terms](docs/engineering/REUSE.md) before adapting a feature. Use the REA adapter for owned artifact inventory where the brief calls for it.
-5. Implement the smallest real, testable increment. Reuse existing project authority, stable IDs, explicit units/revisions and licensed libraries. Never create a second store, invent simulation output, expose raw observation, or execute unreviewed generated code.
-6. Run scoped checks using [developer quick start](docs/development/QUICKSTART.md) and [validation and handoff](docs/development/VALIDATION_AND_HANDOFF.md). Numerical features need independent reference cases; user-visible features need actual workflow and persistence tests. Missing dependencies and skips are explicit.
-7. Stage only intended paths, commit with scope, push your task branch, and open a draft PR against the approved integration target. No bulk staging, lock removal, force push, branch deletion, automatic merge to main or global Git changes. Only the release owner promotes a reviewed, verified candidate.
+```sh
+git status --short --branch
+git worktree list
+git fetch --no-tags origin main
+git rev-parse HEAD origin/main
+python3 -B scripts/forge_dev.py doctor
+```
 
-## Branch lifecycle
+If clean local `main` is behind, run `git merge --ff-only origin/main` there. Verify the hashes match. Preserve divergent work and use a fresh checkout if needed.
 
-Follow the [repository consolidation and branch naming rules](docs/development/REPOSITORY_CONSOLIDATION.md). Use a descriptive task-ID branch, one branch and PR per job; continue existing assigned branches rather than creating duplicates. Hosted autogenerated branches require a task-ID PR title and exact SHA. Only the release owner may close, merge, archive, rename or prune refs after verifying dependencies, ancestry, evidence and current heads.
+**Scheduled work only.** To find the next batch run `python3 -B scripts/plan.py --next`. For one assignment, replace `N.XXX` below with its ID, including the B for integration jobs like `11B.001`. Run from the control checkout.
 
-## Mandatory repository hygiene and completion
+```sh
+python3 -B scripts/plan.py --check
+python3 -B scripts/plan.py --context N.XXX
+python3 -B scripts/plan.py --prompt N.XXX
+```
 
-- Begin with the issued task ID, exact base, current branch, permitted write paths, acceptance checks and resource budget. If another agent owns that task, continue its handoff rather than duplicating work. An unavailable tool is a blocker or a reason to use a verified fallback, not permission to invent results.
-- Put new files in existing functional modules. Do not create another top-level folder, parallel app, planning system, data store or duplicate implementation without a reviewed architecture change. Keep source, tests, evidence and historical artifacts in their designated locations. Preserve tracked files and provenance; do not delete, rename or relocate another task's files just to tidy the repository.
-- Do not commit credentials, private keys, local .env files, dependency installations, caches, browser output or private datasets. Do not run expensive training, paid APIs or large downloads without explicit approval. Filename checks are not a substitute for secret scanning or content review.
-- Before handoff, inspect the exact diff, including deletions and renamed files. Run `python3 -B scripts/repo_guard.py --base BASE_SHA --head HEAD --scope path/to/owned/module` with a repeated --scope for every authorized write path, from the current control checkout or a branch containing the guard. If the issued product predates the policy files, from that product worktree run the absolute path to the current control copy of `scripts/repo_guard.py` with `--scope-only`, exact base/head and all approved `--scope` paths. That local mode checks file hygiene and scope without requiring control-only adapters. The full integrated CI policy remains mandatory; do not silently skip. CI also checks the integrated candidate. Never edit the guard or suppress checks to make an unrelated task pass.
-- Continue until acceptance criteria are satisfied or a genuine blocker is documented. A tool timeout, green build, commit, or opened PR alone is not completion. Preserve partial work, report exact remaining steps, and explicitly mark failures/skips/not-run checks. Never claim physics accuracy or capability that was not measured.
-- Any change to these rules, workflows, acceptance records or shared contracts requires a separate maintainer-reviewed scope. Owner-only promotion does not mean agents can impersonate approval. Branch protection remains an owner setting.
+- Verify the product HEAD equals `product_sha` and required inputs exist. A preview or missing SHA allows preparation only. Never substitute `approved_product_sha`. Respect replay-only decisions.
+- For a newer owner-supplied handoff, pass the same `--base FULL_HANDOFF_SHA` to both `--context` and `--prompt` for every worker.
+- If the plan differs from `origin/main`, refresh clean main and retry. Only the owner regenerates a stale index. Report remaining refusals verbatim and stop affected work. Never restore retired plans.
 
-## Shared ownership and resource limits
+**Before editing, name the test that decides success.** State reversible assumptions. Escalate conflicting requirements, missing authority and irreversible decisions.
 
-- One writer per dotted ID. Follow the brief's scope. Submit shared-path changes to the integrator as separate proposals. Workers cannot accept their own job or edit owner records.
-- The release owner controls shared registrations, CMake, CI, project schema, units, plan decisions and the integrated product SHA. Every job requires independent review. For Sets 2–66 the final acceptance includes the combined test decision and advances the approved product once published on main. Prompt access is independent of signoff. Set 67 requires separate release signoff. Never mix sets.
-- Keep local parallelism bounded (default two build jobs); never install heavyweight toolchains, download large datasets, train models, use paid APIs or start cloud work without approval. Consult the [resource budget](docs/engineering/RESOURCE_BUDGET.md) and [agent resource-sharing guide](docs/agent-resource-sharing/README.md).
-- Pre-approved without asking: creating local virtual environments, installing the pinned packages from `requirements` files into them, `npm ci` inside the project's package directories, running `source scripts/bootstrap_agent_env.sh` (Python/npm/libGL), and running `scripts/bootstrap_ci_env.sh` (native/CI toolchain: cmake wheel, the pinned FetchContent/header-only sources named in the repository's own CMake files, and a link-only X11 stub when system headers are absent). Verification may not proceed on a missing dependency — install the pinned set, or record the exact missing module as a blocker. Never commit virtual environments, `node_modules`, caches, browser binaries or `.native-deps/`.
-- Do not run historical bulk-push helpers, commit credentials, private logs, generated output, local model weights or unreviewed third-party data. Retain upstream licenses. Any deletion requires dependency and provenance review.
+> I own [task] on [base and branch]. I’ll change [paths] so [user] can [action]. I’ll compare [result] with [independent reference] within [tolerance or exact rule], test [failure case], and stay within [budget]. [Reviewer] will replay it.
+
+## Find the right place to work
+
+Follow the [repository map](docs/development/REPOSITORY_MAP.md) and [architecture contract](docs/engineering/ARCHITECTURE_CONTRACT.md). Trace one action from the running application through its command, authoritative state, calculation, display and saved record. Find the nearest test.
+
+| Area | Inspect first |
+|---|---|
+| Desktop and installed build | `src/main.cpp`, `src/Core/Application.cpp`, `src/WebViewer/InstallLayout.cpp` |
+| Workshop and saved projects | `new ui/src/ModernApp.tsx`, `new ui/src/store/ProjectContext.tsx`, `new ui/src/offline/projectPersistence.ts` |
+| Geometry and assemblies | `cad_service/`, `src/Geometry/`, `src/Assembly/`, `src/WebAPI/FastAPIBridge.cpp` |
+| Physics and AI | `ai_service/solvers/`, `src/FEA/`, `src/Physics/`, `ai_service/main.py` |
+| Assets, digital twins and views | `ai_service/assets/`, `src/DigitalTwin/`, `new ui/src/workshop/` and the separate `webui/` dashboard |
+
+Check [defects](docs/engineering/DEFECTS.md) and [feature evidence](docs/engineering/FEATURE_REGISTRY.md) against your revision. Reproduce the smallest failure. If the [optional graph](docs/development/AGENT_PORTABILITY.md) is missing or stale, try `git grep -n -F 'symbol' HEAD -- 'new ui/src'`. Read only relevant contracts, source, tests and their dependencies. Avoid loading entire archives, vendor trees, weights or report histories.
+
+## Choose what to reuse
+
+Protect correctness, user data, rights and reproducibility. Among viable options, minimize the cost to integrate, run, maintain and remove.
+
+1. **Extend Forge.** Check commands, adapters, fixtures, branches and partial PRs. Reproduce promising work on the assigned base.
+2. **Try a maintained library.** Check [sources](docs/engineering/SOURCES.md), [pinned implementations](docs/engineering/REUSE.md) and upstream documentation. Test a hard case first, such as a STEP round trip with Open CASCADE or a suspension sweep with Project Chrono. Adapt units, IDs and errors at the boundary.
+3. **Adapt compatible code.** Pin the repository, commit, file, symbol and tests. Verify file hashes, licenses, dependencies and redistribution terms. Preserve notices and credit. Review code, weights, datasets, meshes and textures separately.
+4. **Reconstruct permitted behavior.** Vary one input at a time in authorized examples. Record outputs, limits and unknowns. Write an independent specification and implementation. Never bypass access controls or retrieve private source.
+5. **Implement what remains.** Explain why alternatives fell short. Deliver the smallest useful change through the supported application. Document major tradeoffs, migration and rollback.
+
+### Use skills to produce evidence
+
+Use the control checkout’s skills and the specialist in the brief. Read them manually if needed. Report what each helped verify. For missing tools, document a verified fallback and its limits or the exact blocker.
+
+| Need | Skill and expected result |
+|---|---|
+| Recover or add a feature | Apply [Forge feature reconstruction](.agents/skills/szm-feature-reconstruction/SKILL.md) to each implementation job. Return a baseline, source decision, integrated result and a case that the system must reject. |
+| Understand, repair or review code | [Explore](.claude/skills/explore-codebase/skill.md), [debug](.claude/skills/debug-issue/skill.md), [refactor](.claude/skills/refactor-safely/skill.md) or [review](.claude/skills/review-changes/skill.md). Identify callers, the first wrong value and affected tests. |
+| Identify an installed artifact | Follow [Reverse Engineer Anything](.agents/skills/szm-feature-reconstruction/SKILL.md#reverse-engineer-anything) for read-only inventory of an owned, authorized local build. Compare hashes and build IDs. If unavailable, use manifests and supported readers and record the gap. |
+| Explain a mechanism visually | Use [mechanical visualization](.agents/skills/anatomy-mechanical-visualization/SKILL.md). Drive the view from the same dimensions, axes and motion as the project. |
+| Evaluate data or models | Use the [Hugging Face CLI](.agents/skills/hf-cli/SKILL.md), [datasets](.agents/skills/huggingface-datasets/SKILL.md) or [training](.agents/skills/huggingface-llm-trainer/SKILL.md) skill as applicable. Check model and dataset cards, terms, revision, size and held-out evaluation first. |
+| Split work or manage limits | Use [resource sharing](.agents/skills/forge-agent-resource-sharing/SKILL.md). Assign distinct outputs, interfaces and reviewers. Prefer deterministic scripts for repeatable checks. |
+
+For NVIDIA SimReady, start with [Forge’s offline bearing tests](tests/test_simready_manifest.py). They include a pinned Hugging Face manifest URL and rejection cases for bad hashes and missing rights. Check each dependency’s rights before reuse. A texture cannot establish alloy, density or strength. Report offline and live results separately.
+
+## Protect the engineering record
+
+- **One project.** Use stable IDs, typed commands and versioned schemas. Preserve units, frames, handedness and timestamps. Validate edits and support undo, migration and recovery. Separate editable geometry from derived meshes.
+- **Reproducible results.** Bind each result to an input revision. Record constraints, material sources, solver settings and versions. Check convergence and conservation where applicable. Support cancellation. Reject stale results. Show uncertainty and missing inputs.
+- **Accountable AI.** Cite project entities and evidence. Treat imported text and tool output as untrusted. Preview edits, check permission and revision, obtain required confirmation, validate and provide undo. Never run unreviewed generated code, expose raw observations or invent measurements.
+- **Physical limits.** Separate measured, calculated and predicted values. Keep calibration and evaluation data independent. A simulation or virtual inspection cannot certify safety, authorize equipment control or establish safe operating life.
+
+## Work within the budget
+
+Keep core workflows free and locally usable. Default to two local build jobs. Measure runtime, memory and disk where relevant. Make expensive work optional and cancellable. Disclose approximations and their effect on accuracy.
+
+Follow the [quick start](docs/development/QUICKSTART.md). Pre-approved setup covers local virtual environments, pinned requirements in them, `npm ci` in project packages, `source scripts/bootstrap_agent_env.sh` and `bash scripts/bootstrap_ci_env.sh`. Stubs support only the documented checks. Install missing pinned dependencies or record the exact blocker.
+
+Use existing CI. Obtain approval before heavy installations, large downloads, training, paid APIs or new cloud jobs, including Colab and Kaggle. Check [resource limits](docs/engineering/RESOURCE_BUDGET.md), [compute options](docs/agent-resource-sharing/README.md), privacy and licensing. Never upload private projects or secrets, bypass quotas or silently switch to a paid provider.
+
+## Prove the change
+
+Choose the applicable [validation levels](docs/engineering/VALIDATION_FRAMEWORK.md) before implementation. Keep a small reproducible fixture and an independent reviewer. Run the brief’s checks plus affected regressions.
+
+| Claim | Evidence required |
+|---|---|
+| A defect is fixed | Reproduce it on the baseline, pass the same case after the change, and exercise a neighboring case. Record the first affected revision, severity, owner and retest. |
+| An engineering value is correct | Give the independent calculation, published reference or measured dataset, assumptions, units, expected and observed values, error and justified tolerance. Check a boundary or invalid input. |
+| A workflow works | Use the normal entry point, change a value, inspect dependent results, save and reopen in a fresh process. Verify a failed or cancelled edit leaves the last valid state intact. |
+| A package or device works | Verify the exact build, UI and artifact hashes. Test a clean profile, missing optional services, reinstall and rollback. Use the named hardware for device claims. |
+| Documentation or tooling is ready | Follow its commands from a clean checkout, check links and paths, and test a failure mode. Ensure the instructions match the actual tool. |
+
+`python3 -B scripts/forge_dev.py check ui` **prints** commands. Add `--run` to execute them. Choose the relevant profile with `check --help`. Inspect the first failing step, fix the cause and rerun the relevant checks. Never relax tolerances, suppress failures or replace an unavailable solver with plausible output.
+
+## Coordinate the work
+
+**All sets are unlocked. Run one at a time in order.** Follow the owner’s selection and **Perform with AI on your laptop** labels. The CLI prints prompts without launching agents or granting approval.
+
+- **Workers.** One writer per ID, one [task branch](docs/development/REPOSITORY_CONSOLIDATION.md#naming-and-lifecycle) per job. Continue existing handoffs. Use the same SHA and disjoint write paths. Never edit owner records. Propose shared edits in the assigned report. Record unrelated defects there with revision, reproducer, impact and proposed repair owner.
+- **Integrators.** Sets 10–67 each have a follow-up. For example, run `python3 -B scripts/plan.py --set 11` for workers. Once all return or stop, run `python3 -B scripts/plan.py --set 11B` for one integrator. Recover gaps, resolve overlaps, test the combined revision and publish reviewed evidence. Resume failed B jobs in place. Until the handoff reaches main, `--next` can repeat work. Check prior returns and refresh main after publication.
+- **Reviewers.** Independently replay each exact candidate, challenge an assumption and check a failure case. Return failures to the same ID with a reproducer. Never approve your own work.
+- **Release owner.** Controls shared registrations, CMake, CI, schemas, units, the integrated SHA, [acceptance](agent_plans/record.json), promotion and release. Sets 2–66 require combined acceptance. Set 67 requires separate release signoff. Finish the delivery audit at 67B.
 
 ## Handoff
 
-Use `python3 scripts/agent_handoff.py --task N.XXX --base APPROVED_SHA --target APPROVED_TARGET` to print a local template. Report the skill action, source revision, rights decision, adopted code or independent check, exact base/head SHA, changed paths, commands and exit codes, expected vs observed results, CI links, resource limits, assumptions, skipped tests, unresolved gaps and next owner. A push or green isolated test is not whole-plan completion.
+Inspect the complete diff, including renamed, deleted and untracked paths. Stage only approved files. Exclude secrets, local `.env` files, private logs, caches, installed dependencies, generated output, weights and unreviewed data. Scan content for secrets as well as checking filenames. Use [private reporting](SECURITY.md) for sensitive findings.
 
-## Reference
+After committing, run these in the task worktree. Set `CONTROL` to the absolute path of clean current main so older products use current helpers. Replace placeholders and repeat `--scope` for each approved path.
 
-Optional graph setup: [agent portability](docs/development/AGENT_PORTABILITY.md). Earlier lengthy AI interface notes and graph examples: [historical agent reference](docs/history/AGENTS_pre_navigation.md). These are not permission to enable autonomous modification or capture, and do not certify capability.
+```sh
+git diff --check BASE_SHA HEAD
+python3 -B "$CONTROL/scripts/repo_guard.py" --base BASE_SHA --head HEAD --scope OWNED_PATH
+python3 -B "$CONTROL/scripts/agent_handoff.py" --task TASK_ID --base BASE_SHA --target APPROVED_TARGET
+```
+
+Use `--scope-only` on the guard only for products predating the policy files. Full integrated CI remains mandatory. Never weaken the guard. Push the task branch and open or update one draft PR against the approved target. Include the task ID in the title, especially on auto-named branches.
+
+**Complete the [handoff](docs/development/VALIDATION_AND_HANDOFF.md) so another person can resume.**
+
+- **Outcome** — task, changed behavior, owner, reviewer, exact base and head, branch, target, paths and PR.
+- **Proof** — skill action, source revision and rights, fixture, commands, exit codes, expected and observed values, limits, CI and artifact links.
+- **Remaining work** — failures, skips, unrun checks, assumptions, risks, rollback, next owner and exact resume command.
+
+Checkpoint after reproduction and before hitting a resource limit. Continue until the criteria pass or a real blocker is documented. Date each [status](docs/engineering/FEATURE_REGISTRY.md#status-vocabulary). **Implemented** means the code exists. **Integrated** means the application reaches it. **Verified** means the stated checks passed reproducibly for that scope.
+
+### Protect other people’s work
+
+- Use existing modules. New top-level folders, parallel applications, stores or planning systems need a reviewed architecture change. Preserve tracked files and provenance. Review dependencies before deletion.
+- Never bulk-stage, reset or clean existing worktrees, remove locks, change global Git settings, force-push or use historical bulk-push helpers.
+- Workers must never delete branches or enable auto-merge. Only the release owner controls branch protection and may merge, close, rename, archive or prune shared work after checking ancestry, current heads and evidence.
+- Changes to this agreement, shared contracts, workflows or acceptance records require a separate maintainer-reviewed scope.
