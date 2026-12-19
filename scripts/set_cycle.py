@@ -165,7 +165,7 @@ def footer(job):
 
 def focus(n):
     if n == 10:
-        return """Start with [the integration checkpoint](../../../docs/reports/10B.001/progress.md). Use [the 24-return map](../../../docs/engineering/reviews/SET_10.md) and refresh PR #111 first. Check for later fixes. The Set 9 carry-over in #110 is only a starting point. Integrate missing deltas once. Keep shared CAD routes, schema migration, drawings, patterns and both frontends intact.
+        return """The software from #109, #110 and #111 is integrated. Use [the verified Linux build](../../../docs/reports/10B.001/progress.md) at `b820db30d80e690c9a2c93386ebfff835a00dc05`. Run `bash docs/reports/10B.001/replay.sh` from clean main on your Linux laptop. This handles the download, identity verification and private reinstall checks below for the pinned build. Preserve its evidence and complete the interactive and independent checks. Use [the 24-return map](../../../docs/engineering/reviews/SET_10.md) to inspect later changes. Do not remerge returned branches.
 
 Replay from an empty profile and again after saving and reopening. Measure 100 mm as 0.1 m in USD and 10 mm steel as 7.8 g. Export both M8 hands, inspect the actual section, edit and remove a mate, move the assembly and compare local and world bounds. Reproduce malformed storage recovery. Verify the edited BOM at 10.5 g, missing density as unknown, and the 240 to 360 RPM edit. Require exact STEP readback with the real service and an honest mesh fallback. Re-run each provider and rights test from 10.015–10.022. Label offline fixtures and live access separately. Record offline budgets using 10.024. Replace the preliminary 10.002 report with measured combined evidence in the review PR."""
     if n == 11:
@@ -211,6 +211,9 @@ Launch the installed executable offline outside the source tree. Compare About/b
 def acceptance(job):
     checks = job.text.partition("## Independent acceptance checks\n")[2].partition("\n## ")[0].strip()
     check(checks, f"Missing independent acceptance checks for {job.key}")
+    proof = re.search(r"^\*\*Prove\*\* (.+)$", job.text, re.M)
+    if proof:
+        checks = proof[1] + "\n\n" + checks
     return f"### {job.key} · {job.title}\n\n{checks}"
 
 
