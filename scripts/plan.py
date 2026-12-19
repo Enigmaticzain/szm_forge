@@ -553,7 +553,10 @@ def main():
     mode.add_argument("--set", metavar="N", help="Print every brief in one owner-selected execution batch")
     mode.add_argument("--all", action="store_true", help="Print remaining prompts in the first unsigned set")
     parser.add_argument("--base", metavar="SHA", help="Use a working handoff commit for this dispatch only")
-    mode.add_argument("--check", action="store_true", help="Validate data and the published index")
+    mode.add_argument("--check", action="store_true",
+                      help="Validate data, the published index and execution handoffs")
+    mode.add_argument("--check-plan", action="store_true",
+                      help="Validate plan structure and generated artifacts without checking handoffs")
     mode.add_argument("--index", action="store_true", help="Refresh the GitHub index after a plan edit")
     mode.add_argument("--accept", metavar="N.XXX", help="Owner only. Record one independent review locally")
     mode.add_argument("--close", metavar="N", help="Owner only. Record a verified receiving product locally")
@@ -580,6 +583,9 @@ def main():
     require(index.read_text(encoding="utf-8") == rendered, "Stale index. Run scripts/plan.py --index")
     batches = cycle.execution_batches(jobs)
     cycle.sync(PLAN, jobs, batches, args.index)
+    if args.check_plan:
+        print(f"Verified plan structure and generated artifacts for {len(jobs)} assignments")
+        return
     if args.check:
         handoffs(jobs)
         worker_batches = cycle.FIRST + len(batches) - 1

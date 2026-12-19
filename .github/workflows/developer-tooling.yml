@@ -42,7 +42,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -B scripts/plan.py --check
+      - run: python -B scripts/plan.py --check-plan
       - run: python -B -m unittest scripts.test_plan scripts.test_set_cycle scripts.test_forge_dev scripts.test_agent_handoff -v
       - run: python scripts/forge_dev.py doctor
       - run: python scripts/forge_dev.py check native

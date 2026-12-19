@@ -132,6 +132,14 @@ class PlanTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             run("--check", "--base", base)
 
+    @patch.object(plan, "handoffs", side_effect=AssertionError("handoffs are not a structural check"))
+    def test_check_plan_validates_structure_without_requiring_handoffs(self, handoffs):
+        out = StringIO()
+        with patch("sys.argv", ["plan.py", "--check-plan"]), redirect_stdout(out):
+            plan.main()
+        self.assertIn("Verified plan structure and generated artifacts for 252 assignments", out.getvalue())
+        handoffs.assert_not_called()
+
     def test_dispatch_does_not_approve_later_work(self):
         state = self.after_review(plan.PRODUCT)
         before = deepcopy(state)
