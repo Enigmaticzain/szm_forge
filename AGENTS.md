@@ -8,7 +8,7 @@ Our goal is **one editable project through the life of a machine**. Design parts
 
 Forge is an **active engineering prototype**. The [vision](docs/engineering/PRODUCT_VISION.md) guides what to build. [Qualification](docs/engineering/QUALIFICATION.md) determines what we can claim today.
 
-**People and AI agents start here.** This file governs how we work. The [single plan](agent_plans/README.md) gives the order. Your assignment defines the outcome, scope and checks.
+**People and AI agents start here.** This file governs how we work. For work already started, first open [the reporting and recovery guide](docs/reports/README.md) and [project knowledge](docs/engineering/PROJECT_MEMORY.md). The [single plan](agent_plans/README.md) gives the order. Your assignment defines the outcome, scope and checks.
 
 [Start](#start-in-this-order) · [Find code](#find-the-right-place-to-work) · [Reuse](#choose-what-to-reuse) · [Skills](#use-skills-to-produce-evidence) · [Engineering](#protect-the-engineering-record) · [Budget](#work-within-the-budget) · [Proof](#prove-the-change) · [Team](#coordinate-the-work) · [Handoff](#handoff)
 
@@ -125,14 +125,16 @@ Choose the applicable [validation levels](docs/engineering/VALIDATION_FRAMEWORK.
 
 ## Coordinate the work
 
-**All sets are unlocked. Run one at a time in order.** Follow the owner’s selection and **Perform with AI on your laptop** labels. The CLI prints prompts without launching agents or granting approval.
+**Execute one batch at a time.** Use the execution batch in `--context`. Job IDs stay fixed even when their prefix differs from the batch. For example, `67.001` runs in batch 57. An unlocked preview grants no working revision. Follow the owner’s selection and **Perform with AI on your laptop** labels. The CLI prints prompts without launching agents or granting approval.
 
-- **Workers.** One writer per ID, one [task branch](docs/development/REPOSITORY_CONSOLIDATION.md#naming-and-lifecycle) per job. Continue existing handoffs. Use the same SHA and disjoint write paths. Never edit owner records. Propose shared edits in the assigned report. Record unrelated defects there with revision, reproducer, impact and proposed repair owner.
-- **Integrators.** Sets 10–67 each have a follow-up. For example, run `python3 -B scripts/plan.py --set 11` for workers. Once all return or stop, run `python3 -B scripts/plan.py --set 11B` for one integrator. Recover gaps, resolve overlaps, test the combined revision and publish reviewed evidence. Resume failed B jobs in place. Until the handoff reaches main, `--next` can repeat work. Check prior returns and refresh main after publication.
+- **Workers.** One writer per ID, one [task branch](docs/development/REPOSITORY_CONSOLIDATION.md#naming-and-lifecycle) per job. Continue existing handoffs. Use the same SHA and disjoint write paths. When scopes overlap, keep proposed hunks in your own report directory. Only the integrator applies shared edits. Never edit owner records. Propose shared edits in the assigned report. Record unrelated defects there with revision, reproducer, impact and proposed repair owner.
+- **Integrators.** Batches 10–57 each have a follow-up. For example, run `python3 -B scripts/plan.py --set 11` for workers. Once all return or stop, run `python3 -B scripts/plan.py --set 11B` for one integrator. Recover gaps, resolve overlaps, test the combined revision and publish reviewed evidence. Resume failed B jobs in place. Until the handoff reaches main, `--next` can repeat work. Check prior returns and refresh main after publication.
 - **Reviewers.** Independently replay each exact candidate, challenge an assumption and check a failure case. Return failures to the same ID with a reproducer. Never approve your own work.
-- **Release owner.** Controls shared registrations, CMake, CI, schemas, units, the integrated SHA, [acceptance](agent_plans/record.json), promotion and release. Sets 2–66 require combined acceptance. Set 67 requires separate release signoff. Finish the delivery audit at 67B.
+- **Release owner.** Controls shared registrations, CMake, CI, schemas, units, the integrated SHA, [acceptance](agent_plans/record.json), promotion and release. Batches 2–56 require combined acceptance. Batch 57 requires separate release signoff. Finish the delivery audit at 57B.
 
 ## Handoff
+
+**Every new PR must leave a usable record.** Put `[ID]` first in the PR title. For unnumbered maintenance use a unique `[ops-name]`. Keep one `docs/reports/ID/return.json` with the work on its branch. This exact path is allowed in addition to your assigned scope. Run `python3 -B "$CONTROL/scripts/returns.py" new ID --base BASE_SHA` from the task worktree, then follow the [report and recovery procedure](docs/reports/README.md). Publish a draft checkpoint early, after reproduction and before stopping. Push updates to that PR. Record the next safe command even when blocked. A reviewer must be able to continue with GitHub alone.
 
 Inspect the complete diff, including renamed, deleted and untracked paths. Stage only approved files. Exclude secrets, local `.env` files, private logs, caches, installed dependencies, generated output, weights and unreviewed data. Scan content for secrets as well as checking filenames. Use [private reporting](SECURITY.md) for sensitive findings.
 
@@ -144,7 +146,7 @@ python3 -B "$CONTROL/scripts/repo_guard.py" --base BASE_SHA --head HEAD --scope 
 python3 -B "$CONTROL/scripts/agent_handoff.py" --task TASK_ID --base BASE_SHA --target APPROVED_TARGET
 ```
 
-Use `--scope-only` on the guard only for products predating the policy files. Full integrated CI remains mandatory. Never weaken the guard. Push the task branch and open or update one draft PR against the approved target. Include the task ID in the title, especially on auto-named branches.
+Use `--scope-only` on the guard only for products predating the policy files. Full integrated CI remains mandatory. Never weaken the guard. Push the task branch and open or update one draft PR against the approved target. Keep the bracketed ID even on auto-named branches.
 
 **Complete the [handoff](docs/development/VALIDATION_AND_HANDOFF.md) so another person can resume.**
 

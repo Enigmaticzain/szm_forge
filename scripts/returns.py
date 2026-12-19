@@ -1,0 +1,269 @@
+#!/usr/bin/env python3
+"""Create, check and discover durable task returns. Uses Git, stdlib and optional gh."""
+import argparse
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+TASK = r"(?:[1-9]\d*B?\.\d{3}|ops-[a-z0-9]+(?:-[a-z0-9]+)*)"
+TITLE = re.compile(rf"^\[({TASK})\]\s+\S")
+FILE = re.compile(rf"^docs/reports/({TASK})/return\.json$")
+SHA = re.compile("[a-f0-9]{40}")
+REPO = "Enigmaticzain/szm_forge"
+STATES = {"working", "blocked", "ready"}
+TEXT = ("owner", "summary", "skills", "sources_and_rights", "decisions", "defects",
+        "remaining", "next_owner", "resume", "rollback")
+
+
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+
+
+def git(*args):
+    proc = subprocess.run(["git", *args], capture_output=True, text=True, check=False)
+    require(proc.returncode == 0, "Git could not resolve " + " ".join(args) + ". Check refs and history.")
+    return proc.stdout.rstrip("\n")
+
+
+def path(task):
+    require(re.fullmatch(TASK, task), "Use a plan ID or a unique ops-name")
+    return Path("docs/reports") / task / "return.json"
+
+
+def template(task, base, tested):
+    return dict(task=task, status="working", base=base, tested=tested,
+                **dict.fromkeys(TEXT, ""), checks=[])
+
+
+def unique(pairs):
+    require(len(dict(pairs)) == len(pairs), "Duplicate JSON key")
+    return dict(pairs)
+
+
+def parse(raw):
+    require(len(raw) <= 65536, "Keep return.json under 64 KiB and link large evidence")
+    data = json.loads(raw, object_pairs_hook=unique)
+    require(isinstance(data, dict), "A return must be a JSON object")
+    return data
+
+
+def validate(data, task, *, ready=False):
+    require(data.keys() == template(task, "", "").keys(), f"{task} needs the fields in the new template")
+    require(data["task"] == task, f"Report ID must match {task}")
+    state = data["status"]
+    require(isinstance(state, str) and state in STATES, f"{task} needs working, blocked or ready")
+    require(not ready or state == "ready", f"{task} is unfinished. Keep its PR in draft.")
+    for k in ("base", "tested"):
+        v = data[k]
+        require(isinstance(v, str) and SHA.fullmatch(v) and int(v, 16), f"{task} needs full {k} SHA")
+
+    def filled(value):
+        return isinstance(value, str) and value.strip().casefold() not in {
+            "", "todo", "tbd", "...", "fill in", "pending", "-", "unknown"}
+
+    for key in TEXT:
+        require(filled(data[key]), f"{task} needs {key}. State what has not run and why.")
+    checks = data["checks"]
+    require(isinstance(checks, list) and checks, f"{task} needs checks")
+    for row in checks:
+        require(isinstance(row, dict) and row.keys() == {"command", "expected", "observed", "result"}
+                and all(filled(v) for v in row.values()), f"{task} needs command, expected, observed and result")
+        require(row["result"] in {"pass", "fail", "skip", "not-run"}, f"{task} invalid check result")
+    if state == "ready":
+        results = [row["result"] for row in checks]
+        require("pass" in results and "fail" not in results and "not-run" not in results,
+                f"{task} needs passing evidence. Resolve failures and unrun checks.")
+    return data
+
+
+def verify_git(data, head):
+    for parent, child in ((data["base"], data["tested"]), (data["tested"], head)):
+        require(subprocess.run(["git", "merge-base", "--is-ancestor", parent, child],
+                               capture_output=True).returncode == 0,
+                "Fetch history and check base → tested revision → PR head")
+    if data["status"] == "ready":
+        changes = git("diff", "--name-only", "-z", data["tested"], head, "--").split("\0")
+        require(all(not p or FILE.fullmatch(p) for p in changes),
+                "Code or evidence changed after testing. Retest and stamp the new commit.")
+
+
+def check_pr(base, head, title, draft):
+    """Inspect committed bytes in the PR, never execute instructions from a report."""
+    m = TITLE.match(title)
+    require(m, "Start the PR title with [ID] or [ops-name] followed by a description")
+    task = m[1]
+    if not task.startswith("ops-"):
+        folder = task.split(".")[0]
+        brief = f"agent_plans/sets/{folder}/{task}.md"
+        require(git("show", f"{base}:{brief}").startswith(f"# {task} · ")
+                and not git("show", f"{base}:{brief}").startswith(f"# {task} · Retired"),
+                f"Use an active assignment ID for {task}")
+    changed = set(git("diff", "--no-renames", "--name-only", "-z", f"{base}...{head}", "--").split("\0"))
+    require(str(path(task)) in changed, f"Commit {path(task)} on this PR, even if blocked")
+    for file in sorted(changed):
+        if not file.endswith("/return.json") or not file.startswith("docs/reports/"):
+            continue
+        match = FILE.fullmatch(file)
+        require(match, f"Invalid return path {file}")
+        key = match[1]
+        entry = git("ls-tree", head, "--", file)
+        require(entry.startswith("100644 blob "), f"Missing or non-regular report {file}")
+        data = validate(parse(git("show", f"{head}:{file}")), key, ready=not draft)
+        if key == task:
+            verify_git(data, head)
+        elif not (task.endswith("B.001") or task.startswith("ops-")):
+            raise ValueError(f"{task} must leave {key}'s return to its owner")
+    print(f"{task} has a checkpoint. Independent review and acceptance remain separate.")
+
+
+def require_batch(root, n, workers, previous, published):
+    # Workers through 10 predate returns. Their 24 rows remain mandatory in the receipt.
+    tasks = [f"{n}B.001"] + (list(workers) if n > 10 else [])
+    for key in tasks:
+        file = root / path(key)
+        require(file.is_file() and not file.is_symlink(), f"Missing {path(key)} for {n}B")
+        raw = file.read_bytes()
+        data = validate(parse(raw), key, ready=True)
+        if key in workers:
+            require(data["base"] == previous, f"{key} report does not use the batch input")
+        if published:
+            blob = subprocess.run(["git", "show", f"origin/main:{path(key)}"],
+                                  cwd=root, capture_output=True)
+            require(blob.returncode == 0 and blob.stdout == raw, f"Unpublished {key} return")
+
+
+def pull_requests():
+    output = subprocess.check_output(
+        ["gh", "api", "--paginate", f"repos/{REPO}/pulls?state=open&per_page=100",
+         "--jq", ".[] | [.number,.title,.head.sha,.html_url] | @json"], text=True)
+    found = {}
+    for line in output.splitlines():
+        number, title, sha, url = json.loads(line)
+        # Include legacy dotted-ID PRs with nonstandard titles, e.g. evidence/10B.
+        m = TITLE.match(title) or re.search(r"(?<![\w.])(\d+B?\.\d{3})(?![\d.])", title)
+        if m:
+            found.setdefault(m[1], []).append((number, sha, url))
+    return found
+
+
+def show(task, online):
+    """Display data, never run a command from another agent."""
+    file = path(task)
+    if file.is_file():
+        data = validate(parse(file.read_bytes()), task)
+        print(f"Local {file}")
+        print(json.dumps(data, indent=2))
+    if online:
+        for _, sha, url in pull_requests().get(task, []):
+            print(f"Open {url} at {sha}")
+            result = subprocess.run(["gh", "api", f"repos/{REPO}/contents/{file}?ref={sha}",
+                                     "-H", "Accept: application/vnd.github.raw+json"], capture_output=True)
+            if result.returncode:
+                print("Return unavailable. Inspect the PR and comments before assigning.")
+            else:
+                print(json.dumps(validate(parse(result.stdout), task), indent=2))
+    print("Review PR comments, diffs and commands before acting. Missing evidence never implies completion.")
+
+
+def board(number, online):
+    if __package__:
+        from . import plan
+    else:
+        import plan
+    plan.verify_checkout()
+    jobs, record = plan.load()
+    batches = plan.cycle.execution_batches(jobs)
+    trail = plan.handoffs(jobs, True)
+    route = plan.cycle.route(trail, batches)
+    print(f"Published handoffs: {len(trail)}. Next: {route or 'finished'}. Owner review is separate.")
+    if not route and number is None:
+        return
+    n = number if number is not None else int(route.rstrip("B"))
+    require(n in batches, f"Select a batch from 10 to {max(batches)}")
+    print(f"Batch {n}, {len(batches[n])} workers. Reports describe submissions, never approval.")
+    if n == 10:
+        print("Legacy worker evidence: docs/engineering/reviews/SET_10.md")
+    found = pull_requests() if online else {}
+    if not online:
+        print("Local reports only. Use --github or inspect open PRs before assigning.")
+    for task in [*batches[n], f"{n}B.001"]:
+        file = plan.ROOT / path(task)
+        state = "legacy" if n == 10 and task in jobs else "no merged return"
+        if file.exists():
+            data = validate(parse(file.read_bytes()), task)
+            state = f"{data['status']} → {data['next_owner']} ({file.relative_to(plan.ROOT)})"
+        if task in record["accepted"]:
+            state += " | owner receipt"
+        if (file.parent / "draft.json").is_file() and n not in trail:
+            state += " | unfinished draft"
+        if task.endswith("B.001") and n in trail:
+            state += " | published"
+        print(f"{task:9s} {state}")
+        prs = found.get(task, [])
+        if len(prs) > 1:
+            print("  Multiple candidates. Reconcile before assigning.")
+        for num, sha, url in prs:
+            print(f"  Open {url} at {sha} · inspect docs/reports/{task}/ on that head")
+    if route:
+        print("Run python3 -B scripts/plan.py --next on clean main. Resume existing work first.")
+
+
+def main():
+    cli = argparse.ArgumentParser(description=__doc__)
+    commands = cli.add_subparsers(required=True, dest="mode")
+    new = commands.add_parser("new", help="Write a blank return from the task worktree, never overwrite")
+    new.add_argument("task")
+    new.add_argument("--base", required=True)
+    for mode in ("check", "stamp"):
+        cmd = commands.add_parser(mode, help="Check the file" if mode == "check" else "Record the current tested commit")
+        cmd.add_argument("task")
+    view = commands.add_parser("board", help="Show merged reports and optionally open PRs")
+    view.add_argument("number", type=int, nargs="?")
+    view.add_argument("--github", action="store_true")
+    inspect = commands.add_parser("show", help="Read a local return and optionally open PR checkpoints")
+    inspect.add_argument("task")
+    inspect.add_argument("--github", action="store_true")
+    pr = commands.add_parser("pr", help="Validate a pull request against a GitHub event")
+    pr.add_argument("event", type=Path)
+    args = cli.parse_args()
+    if args.mode == "show":
+        show(args.task, args.github)
+        return
+    if args.mode == "board":
+        board(args.number, args.github)
+        return
+    if args.mode == "pr":
+        request = json.loads(args.event.read_text())["pull_request"]
+        check_pr(request["base"]["sha"], request["head"]["sha"], request["title"], request["draft"])
+        return
+    require(not git("rev-parse", "--show-prefix"), "Run at the root of the task worktree")
+    file = path(args.task)
+    require(not file.is_symlink() and not any(p.is_symlink() for p in file.parents), "Use a regular report path")
+    head = git("rev-parse", "HEAD")
+    if args.mode == "new":
+        base = git("rev-parse", "--verify", "--end-of-options", args.base + "^{commit}")
+        data = template(args.task, base, head)
+        data["checks"].append(dict(command="", expected="", observed="", result="not-run"))
+        file.parent.mkdir(parents=True, exist_ok=True)
+        with file.open("x", encoding="utf-8") as out:
+            out.write(json.dumps(data, indent=2) + "\n")
+        print(f"Fill {file}. Keep PR [{args.task}] in draft until ready.")
+    else:
+        data = parse(file.read_bytes())
+        if args.mode == "stamp":
+            data["tested"] = head
+        validate(data, args.task)
+        verify_git(data, head)
+        if args.mode == "stamp":
+            file.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        print(f"{file}: {data['status']} at {data['tested']}")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (ValueError, OSError, subprocess.CalledProcessError, KeyError) as exc:
+        sys.exit(f"Report check failed: {exc}")
