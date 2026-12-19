@@ -98,8 +98,8 @@ def check_pr(base, head, title, draft):
     if not task.startswith("ops-"):
         folder = task.split(".")[0]
         brief = f"agent_plans/sets/{folder}/{task}.md"
-        require(git("show", f"{base}:{brief}").startswith(f"# {task} · ")
-                and not git("show", f"{base}:{brief}").startswith(f"# {task} · Retired"),
+        heading = git("show", f"{base}:{brief}").splitlines()[0]
+        require(heading.startswith(f"# {task} · ") and "Retired integration alias" not in heading,
                 f"Use an active assignment ID for {task}")
     changed = set(git("diff", "--no-renames", "--name-only", "-z", f"{base}...{head}", "--").split("\0"))
     require(str(path(task)) in changed, f"Commit {path(task)} on this PR, even if blocked")
@@ -156,6 +156,12 @@ def show(task, online):
         data = validate(parse(file.read_bytes()), task)
         print(f"Local {file}")
         print(json.dumps(data, indent=2))
+    elif file.with_name("draft.json").is_file():
+        print(f"Unfinished evidence at {file.with_name('draft.json')}. No dispatch approval.")
+        if file.with_name("progress.md").exists():
+            print(f"Resume from {file.with_name('progress.md')}")
+    else:
+        print(f"No local return at {file}. Check open PRs and branches.")
     if online:
         for _, sha, url in pull_requests().get(task, []):
             print(f"Open {url} at {sha}")
@@ -198,7 +204,7 @@ def board(number, online):
         if task in record["accepted"]:
             state += " | owner receipt"
         if (file.parent / "draft.json").is_file() and n not in trail:
-            state += " | unfinished draft"
+            state += f" | unfinished draft at {file.with_name('draft.json').relative_to(plan.ROOT)}"
         if task.endswith("B.001") and n in trail:
             state += " | published"
         print(f"{task:9s} {state}")

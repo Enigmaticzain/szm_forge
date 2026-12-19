@@ -451,7 +451,8 @@ def prompt(key, jobs, record, base=None):
             "This batch has other dependency-ready workers with overlapping write scopes: "
             + ", ".join(partners) + ". "
             "Keep overlapping paths read-only. Use a separate worktree and return proposed diffs "
-            "with exact hunks; do not merge or cherry-pick shared-file changes. The batch "
+            "with exact hunks. Test the proposal in a disposable worktree at the same SHA and record "
+            "its digest. Do not merge or cherry-pick shared-file changes. The batch "
             "integrator will reconcile the listed overlaps: " + ", ".join(paths) + ".\n"
         )
     if job.group == 10:
