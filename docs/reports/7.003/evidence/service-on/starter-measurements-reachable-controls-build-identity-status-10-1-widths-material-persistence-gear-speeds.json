@@ -1,0 +1,110 @@
+{
+  "recordedAt": "2026-12-17T10:43:54.153Z",
+  "measurements": [
+    {
+      "step": "S1",
+      "name": "UI build identity",
+      "value": "UI 86967f4b9 · 2026-12-17",
+      "unit": "",
+      "source": "data-testid=ui-build-identity"
+    },
+    {
+      "step": "S2",
+      "name": "CAD service probe",
+      "value": "reachable at http://127.0.0.1:8010 (backend=opencascade, exact_brep=true)",
+      "unit": "",
+      "source": "http://127.0.0.1:8010/cad/capabilities"
+    },
+    {
+      "step": "S2",
+      "name": "Status bar engine chip",
+      "value": "BACKEND LIVE",
+      "unit": "",
+      "source": "status bar · BackendContext.connected"
+    },
+    {
+      "step": "S2",
+      "name": "CAD kernel metric",
+      "value": "EXACT B-REP",
+      "unit": "",
+      "source": "Command Center · representation: exact_brep · cadquery 2.8.0 / OCP 7.9.3.1.1 · STEP qualified"
+    },
+    {
+      "step": "S4",
+      "name": "Box 1 width",
+      "value": "100",
+      "unit": "mm",
+      "source": "inspector WIDTH (X)"
+    },
+    {
+      "step": "S4",
+      "name": "Box 2 width",
+      "value": "10",
+      "unit": "mm",
+      "source": "inspector WIDTH (X)"
+    },
+    {
+      "step": "S4",
+      "name": "Width ratio before editing",
+      "value": "10.0000",
+      "unit": ":1",
+      "expected": "10 :1",
+      "source": "inspector WIDTH (X)"
+    },
+    {
+      "step": "S7",
+      "name": "Width ratio after editing Box 2 to 20 mm",
+      "value": "5.0000",
+      "unit": ":1",
+      "expected": "5 :1",
+      "source": "inspector WIDTH (X)"
+    },
+    {
+      "step": "S5",
+      "name": "Selected material",
+      "value": "Al 7075-T6",
+      "unit": "",
+      "source": "FULL BODY & MATERIALS catalogue"
+    },
+    {
+      "step": "S8",
+      "name": "Saved widths (Box 1 / Box 2)",
+      "value": "100 / 20",
+      "unit": "mm",
+      "expected": "100 / 20",
+      "source": "downloaded project file · bodyParts"
+    },
+    {
+      "step": "S8",
+      "name": "Reopened widths (Box 1 / Box 2)",
+      "value": "100 / 20",
+      "unit": "mm",
+      "expected": "100 / 20",
+      "source": "inspector WIDTH (X) after reopen"
+    },
+    {
+      "step": "S9",
+      "name": "Output speed at G4=48T",
+      "value": "240",
+      "unit": "RPM",
+      "expected": "240",
+      "source": "Gearbox study · Output speed"
+    },
+    {
+      "step": "S9",
+      "name": "Output speed at G4=32T",
+      "value": "360",
+      "unit": "RPM",
+      "expected": "360",
+      "source": "Gearbox study · Output speed"
+    },
+    {
+      "step": "S9",
+      "name": "Reopened output speed at G4=32T",
+      "value": "360",
+      "unit": "RPM",
+      "expected": "360",
+      "source": "Gearbox study after reopen"
+    }
+  ]
+}

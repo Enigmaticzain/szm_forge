@@ -1,0 +1,131 @@
+{
+  "id": "SZM-STEP-REPLAY-10.011",
+  "schema_version": 1,
+  "created_utc": "2026-12-18T00:00:00Z",
+  "created_by": "tests/test_step_two_pass.py::write_plate_step (job 10.011)",
+  "provenance": "Deterministic AP214 export of the editable plate spec below, authored by the independent writer ported from handoff/1.024/exchange.py (branch head 189b0bd011547d079345be88d0bc0e7366515558, reviewed 1.024). Regenerate with tests/test_step_two_pass.py::write_plate_step; test_fixture_is_export_one_of_the_editable_spec proves byte identity.",
+  "spec": {
+    "product_name": "SZM_PLATE_100X60X6_D9",
+    "kind": "plate_with_through_hole",
+    "length_mm": 100.0,
+    "width_mm": 60.0,
+    "thickness_mm": 6.0,
+    "hole_diameter_mm": 9.0,
+    "hole_center_mm": [
+      50.0,
+      30.0
+    ],
+    "bounds_min_mm": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "bounds_max_mm": [
+      100.0,
+      60.0,
+      6.0
+    ],
+    "source": "3.001 datum hole on the 9.001 plate spec (100 x 60 x 6, D9 at 50,30)"
+  },
+  "expected": {
+    "unit": "mm",
+    "extents_mm": [
+      100.0,
+      60.0,
+      6.0
+    ],
+    "hole_diameter_mm": 9.0,
+    "hole_axis": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "hole_span_mm": 6.0,
+    "removed_volume_mm3": 381.703507,
+    "volume_mm3": 35618.296493,
+    "volume_formula": "100*60*6 - pi*4.5^2*6",
+    "volume_note": "35618.29649258884 rounded to 6 decimals"
+  },
+  "export": {
+    "format": "STEP (ISO 10303-21)",
+    "schema": "AP214IS",
+    "units": "mm",
+    "representation": "exact_brep",
+    "feature_history": "flattened",
+    "tessellation": "not exported",
+    "product_structure": "single product",
+    "flattening_disclosure": "STEP carries the exact B-Rep only: parametric feature history, datum references and sketch constraints are not representable and are not written. The editable source is the spec JSON in this manifest, never the STEP file."
+  },
+  "readers": {
+    "part21": "independent stdlib ISO-10303-21 parser + analytic evaluator (this job)",
+    "occt_js": "occt-import-js@0.0.23 (OCCT 7.6 WASM, tessellated cross-check)",
+    "ocp": "unavailable in this sandbox (libGL.so.1 absent) \u2014 probed, not skipped silently",
+    "freecad": "unavailable in this sandbox (FreeCADCmd not in PATH) \u2014 probed, not skipped silently"
+  },
+  "tolerances": {
+    "length_mm": 0.01,
+    "volume_mm3": 0.01,
+    "axis_direction": 1e-09,
+    "tessellated_display_volume_mm3": 3.0,
+    "rationale": "brief 10.011 proof thresholds; analytic B-Rep integration is exact to ~1e-9"
+  },
+  "negative_fixtures": {
+    "truncated.step": "missing_exchange_footer",
+    "syntax_garbage.step": "syntax_error",
+    "duplicate_id.step": "duplicate_entity_id",
+    "nonfinite_coord.step": "nonfinite_number",
+    "empty.step": "empty_file",
+    "missing_length_unit.step": "missing_length_unit",
+    "ambiguous_length_unit.step": "ambiguous_length_unit"
+  },
+  "files": [
+    {
+      "name": "plate_100x60x6_h9.step",
+      "bytes": 7892,
+      "sha256": "3f04745a86fff677b6ab900d5ca47b0f7a918cfd9f6a79323fc5e6541ab09fd8",
+      "role": "exact fixture (export #1)"
+    },
+    {
+      "name": "truncated.step",
+      "bytes": 4735,
+      "sha256": "784ffdbcaf692ef28fb329ff9487c188d7dbb44dd7b42f834b72a1b12651f443",
+      "role": "negative input (expected refusal)"
+    },
+    {
+      "name": "syntax_garbage.step",
+      "bytes": 7895,
+      "sha256": "b53b7adfbedd4770b124fe178e0908307c250c58bf3e8226847ee96307f48655",
+      "role": "negative input (expected refusal)"
+    },
+    {
+      "name": "duplicate_id.step",
+      "bytes": 7892,
+      "sha256": "a6ee5d4c442d4b39a2605185ffef5852594238e25e911dc4e9f2a0dc22e62410",
+      "role": "negative input (expected refusal)"
+    },
+    {
+      "name": "nonfinite_coord.step",
+      "bytes": 7893,
+      "sha256": "5e49fad1a6f98e32970bb8c928ba9983eedd410aedd748afd83b6366364c123a",
+      "role": "negative input (expected refusal)"
+    },
+    {
+      "name": "empty.step",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "role": "negative input (expected refusal)"
+    },
+    {
+      "name": "missing_length_unit.step",
+      "bytes": 7889,
+      "sha256": "64c99772bd7472ac081dc6adad2e6e6c801dca2224f3fdef28b8e1c2e79f5caf",
+      "role": "negative input (expected refusal)"
+    },
+    {
+      "name": "ambiguous_length_unit.step",
+      "bytes": 7956,
+      "sha256": "c4722b529dbba90cc02eb0428183f5b7b74c4e366819353f04cd8967278659d8",
+      "role": "negative input (expected refusal)"
+    }
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "recordedAt": "2026-12-17T10:41:15.248Z",
+  "measurements": [
+    {
+      "step": "F1",
+      "name": "CAD kernel with service off",
+      "value": "not displayed on this build",
+      "unit": "",
+      "source": "Command Center health metrics"
+    },
+    {
+      "step": "F2",
+      "name": "Edited width with service off",
+      "value": "42",
+      "unit": "mm",
+      "source": "inspector WIDTH (X)"
+    },
+    {
+      "step": "F2",
+      "name": "Saved width with service off",
+      "value": "42",
+      "unit": "mm",
+      "source": "downloaded project file"
+    },
+    {
+      "step": "F3",
+      "name": "Assistant reply with service off",
+      "value": "The local SZM reasoning model is ready to help with design reviews, simulation planning, and optimization ideas.\n\nTry as",
+      "unit": "",
+      "source": "SZM AI local fallback"
+    }
+  ]
+}

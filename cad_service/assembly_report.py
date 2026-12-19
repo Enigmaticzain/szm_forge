@@ -136,6 +136,8 @@ def build_assembly_report(
         )
         item_report = {
             "index": index,
+            "occurrence_id": item.id or f"occurrence-{index}",
+            "world_matrix": transform.tolist(),
             "label": label,
             "bom_row_id": row_id,
             "geometry_revision": geometry_revision,

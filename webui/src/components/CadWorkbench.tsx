@@ -77,11 +77,17 @@ function explodeSpec(spec: Record<string, unknown> | null, k: number): Record<st
 
 interface ClashPair {
   i: number; j: number; label_i: string; label_j: string;
-  overlap_volume_mm3?: number; min_gap_mm?: number; error?: string;
+  occurrence_id_i?: string; occurrence_id_j?: string;
+  classification?: 'intersecting' | 'touching' | 'separated';
+  overlap_volume_mm3?: number; clearance_mm?: number; min_gap_mm?: number; distance_mm?: number;
+  transform_i?: number[][]; transform_j?: number[][];
+  revision?: string | number | null; error?: string;
 }
 interface ClashResult {
   status: string; items: number; pairs_tested: number; clash_count: number;
-  clashes: ClashPair[]; near_contacts: ClashPair[]; errors: ClashPair[]; note?: string;
+  clashes: ClashPair[]; contacts: ClashPair[]; mate_exclusions?: ClashPair[];
+  near_contacts: ClashPair[]; errors: ClashPair[]; revision?: string | number | null; tolerance_mm?: number;
+  geometry_representation?: string; note?: string;
 }
 /** World-frame box as published by /api/cad/assembly-report (mm). */
 interface WorldEnvelope {
@@ -93,6 +99,11 @@ interface ReportFrame {
 }
 interface ReportItem {
   index: number; label: string;
+  occurrence_id?: string | null;
+  bom_row_id?: string;
+  material_id?: string | null;
+  mass_kg?: number | null;
+  world_matrix?: number[][];
   world_bounds?: WorldEnvelope;
   local_size_mm?: number[];
   placement?: { x: number; y: number; z: number; rx: number; ry: number; rz: number };
@@ -332,9 +343,62 @@ export default function CadWorkbench() {
   const [asmBusy, setAsmBusy] = useState<string | null>(null);
   const [asmErr, setAsmErr] = useState<string | null>(null);
   const [bomDensity, setBomDensity] = useState('');
+  // 6.002 assembly inspector: which assembly item is being inspected (occurrence).
+  const [selectedAsmItem, setSelectedAsmItem] = useState<number | null>(null);
   const explodeTimer = useRef<number | null>(null);
 
-  const isAssembly = Boolean(libSpec && libSpec.kind === 'assembly');
+  const isAssembly = kind === 'library' && libSpec?.kind === 'assembly';
+  const mount = libSpec?.mounting as {
+    pitch_mm: number; radius_mm: number; diameter_mm: number; count: number;
+    suppressed: number[]; mode: 'linear' | 'polar';
+  } | undefined;
+  const mountDimension = mount?.mode === 'polar' ? 'radius_mm' : 'pitch_mm';
+  const [previousMount, setPreviousMount] = useState<Record<string, unknown> | null>(null);
+  const assemblyBusy = busy || libBusy || documentBusy || asmBusy !== null;
+
+  // Preserve the selected document's optimistic revision on edits, but never
+  // query its old geometry for an unsaved placement or pattern.
+  function assemblySource() {
+    return selectedDocumentId && loadedDocumentId === selectedDocumentId && loadedSpec === libSpec
+      ? { document_id: selectedDocumentId, expected_revision: documentRevision }
+      : { spec: libSpec };
+  }
+
+  function editAssembly(next: Record<string, unknown>) {
+    setLoadedDocumentId('');
+    setLoadedSpec(next);
+    setLibSpec(next);
+    setAsmBom(null);
+    setAsmClash(null);
+    setDocumentDerived(null);
+    setDocumentMessage('Assembly changed · unsaved');
+    setAsmErr(null);
+    setLibErr(null);
+  }
+
+  async function rebuildAssembly(next: Record<string, unknown>, insert = false) {
+    if (explodeTimer.current) window.clearTimeout(explodeTimer.current);
+    if (!(await build(next))) return;
+    if (insert) {
+      setSelectedDocumentId('');
+      setDocumentRevision(0);
+      setPartName('linked-mounting-plate');
+    }
+    setPreviousMount(!insert && mount ? libSpec : null);
+    setSelectedAsmItem(null);
+    setLibComputed(null);
+    setPatternOn(false);
+    setExplodeK(0);
+    editAssembly(next);
+  }
+
+  // Flat occurrence list for the assembly inspector — mirrors the desktop
+  // ProjectContext.resolveOccurrences() request/response boundary (6.002).
+  const asmItems = (libSpec?.items as Record<string, unknown>[] | undefined) ?? [];
+  // Expanded rows, unlike their source definition, identify each patterned
+  // occurrence. Resolve the BOM using its row ID, never a nonunique label.
+  const inspectedItems = asmBom?.items?.length ? asmBom.items : asmItems;
+  const cadServiceUp = asmErr == null;
 
   function onExplodeChange(k: number) {
     setExplodeK(k);
@@ -351,10 +415,11 @@ export default function CadWorkbench() {
     setAsmErr(null);
     setAsmClash(null);
     try {
+      const body = { ...assemblySource(), search_length: 5 };
       const res = await fetch('/api/cad/assembly-clash', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ spec: libSpec, search_length: 5 }),
+        body: JSON.stringify(body),
       });
       const j = await res.json().catch(() => null);
       if (!res.ok) throw new Error(j?.detail ? JSON.stringify(j.detail).slice(0, 200) : `HTTP ${res.status}`);
@@ -375,7 +440,7 @@ export default function CadWorkbench() {
       const res = await fetch('/api/cad/assembly-report', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ spec: libSpec, density_kg_m3: bomDensity === '' ? null : Number(bomDensity) }),
+        body: JSON.stringify({ ...assemblySource(), density_kg_m3: bomDensity === '' ? null : Number(bomDensity) }),
       });
       const j = await res.json().catch(() => null);
       if (!res.ok) throw new Error(j?.detail ? JSON.stringify(j.detail).slice(0, 200) : `HTTP ${res.status}`);
@@ -395,6 +460,10 @@ export default function CadWorkbench() {
       delete item.material_id;
       delete item.density_kg_m3;
       delete item.material_grade;
+    } else if (materialId === 'unknown') {
+      item.material_id = 'unknown';
+      delete item.density_kg_m3;
+      delete item.material_grade;
     } else {
       const material = getMaterialById(materialId);
       if (!material) return;
@@ -403,10 +472,8 @@ export default function CadWorkbench() {
       item.material_grade = undefined;
     }
     items[itemIndex] = item;
-    const updatedSpec = { ...libSpec, items };
-    setLibSpec(updatedSpec);
-    setLoadedSpec(previous => previous?.kind === 'assembly' ? updatedSpec : previous);
-    setAsmBom(null);
+    editAssembly({ ...libSpec, items });
+    setPreviousMount(null);
   }
   const [aiPlan, setAiPlan] = useState<{
     success: boolean;
@@ -526,6 +593,15 @@ export default function CadWorkbench() {
     setDocumentRevision(data.revision);
     setLoadedSpec(saved);
     setLoadedDocumentId(data.id);
+    setAsmClash(null);
+    setAsmBom(null);
+    setAsmErr(null);
+    setPreviousMount(null);
+    setSelectedAsmItem(null);
+    setExplodeK(0);
+    setPatternOn(false);
+    setLibComputed(null);
+    setLibSpec(null);
     setDocumentDerived(describeDerived(data));
     if (saved.kind === 'extrusion') {
       setExtrusionThickness(saved.thickness);
@@ -542,7 +618,6 @@ export default function CadWorkbench() {
     if (saved.kind === 'assembly') {
       setKind('library');
       setLibSpec(saved);
-      setAsmBom(null);
     }
     if (saved.kind === 'fastener' || saved.kind === 'thread') {
       setKind('library');
@@ -578,11 +653,12 @@ export default function CadWorkbench() {
         if (current?.current) { current.scene.remove(current.current); current.current = null; }
         setProps(null);
       } else {
-        await build(
+        const rebuilt = await build(
           data.spec,
           { id: data.id, revision: data.revision },
           data.density_kg_m3 ?? getMaterialById(data.material_id || DEFAULT_MATERIAL)?.density_kg_m3,
         );
+        if (!rebuilt) throw new Error("Document loaded, but geometry recomputation failed");
       }
       setDocumentMessage(`Reopened ${data.name} · revision ${data.revision}; geometry recomputed from saved parameters`);
     } catch (e) {
@@ -599,9 +675,15 @@ export default function CadWorkbench() {
     setDocumentConflict(null);
     try {
       const material = getMaterialById(materialId);
+      const savedSpec = { ...specFor() };
+      if (savedSpec.kind === 'assembly' && Array.isArray(savedSpec.items)) {
+        savedSpec.items = savedSpec.items.map((item: Record<string, unknown>) => ({
+          ...item, id: item.id || crypto.randomUUID(),
+        }));
+      }
       const body: Record<string, unknown> = {
         name: partName.trim() || 'CAD Part',
-        spec: specFor(),
+        spec: savedSpec,
         material_id: materialId,
         density_kg_m3: material?.density_kg_m3,
       };
@@ -835,6 +917,8 @@ export default function CadWorkbench() {
       setExplodeK(0);
       setAsmClash(null);
       setAsmBom(null);
+      setSelectedAsmItem(null);
+      setPreviousMount(null);
       await build({ ...(j.spec as Record<string, unknown>) });
     } catch (e) {
       setLibErr(e instanceof Error ? e.message : String(e));
@@ -869,6 +953,8 @@ export default function CadWorkbench() {
       setAsmClash(null);
       setAsmBom(null);
       setLoadedSpec(null);
+      setSelectedAsmItem(null);
+      setPreviousMount(null);
       await build(builtSpec);
     } catch (e) {
       setLibErr(e instanceof Error ? e.message : String(e));
@@ -1611,7 +1697,7 @@ export default function CadWorkbench() {
                   <div className="flex gap-2">
                     <button
                       onClick={insertStandardPart}
-                      disabled={libBusy || Boolean(libBlocked)}
+                      disabled={assemblyBusy || Boolean(libBlocked)}
                       title={libBlocked ?? 'Build and insert the selected standard part'}
                       className="flex-1 rounded bg-amber-500/80 px-2 py-1.5 text-[12px] font-semibold text-slate-900 hover:bg-amber-400 disabled:opacity-40"
                     >
@@ -1631,6 +1717,55 @@ export default function CadWorkbench() {
                       )}
                     </div>
                   )}
+                  <button className="w-full rounded bg-cyan-700/40 p-2 text-xs text-cyan-100 disabled:opacity-50" disabled={assemblyBusy} onClick={() => void rebuildAssembly({
+                    kind: 'assembly', items: [{ id: 'plate', label: 'Plate', spec: { kind: 'box', length: 120, width: 80, height: 6 } }],
+                    mounting: { definition_id: 'mount', mode: 'linear', count: 2, pitch_mm: 40, radius_mm: 20, diameter_mm: 6, suppressed: [] },
+                  }, true)}>Insert plate with linked bolts</button>
+                  {mount && libSpec && (
+                    <fieldset disabled={assemblyBusy} className="grid grid-cols-2 gap-2 text-xs">
+                      <label>Mounting layout<select className={field} value={mount.mode}
+                        onChange={e => {
+                          const layout = e.target.value === 'polar'
+                            ? { mode: 'polar', count: 4, x: 5, y: 4, radius_mm: 20 }
+                            : { mode: 'linear', count: 2, x: -20, y: 0 };
+                          void rebuildAssembly({ ...libSpec, mounting: { ...mount, ...layout,
+                            suppressed: mount.suppressed.filter(i => i <= layout.count) } });
+                        }}>
+                        <option value="linear">Linear row</option>
+                        <option value="polar">Bolt circle</option>
+                      </select></label>
+                      <label>Positions<select className={field} value={mount.count}
+                        onChange={e => void rebuildAssembly({ ...libSpec, mounting: { ...mount, count: +e.target.value,
+                          suppressed: mount.suppressed.filter(i => i <= +e.target.value) } })}>
+                        {Array.from({ length: Math.max(mount.count, mount.mode === 'polar' ? 4 : 2) }, (_, i) =>
+                          <option key={i} value={i + 1}>{i + 1}</option>)}
+                      </select></label>
+                      <label key={`${mountDimension}:${mount[mountDimension]}`}>
+                        {mount.mode === 'polar' ? 'Circle radius' : 'Pitch'} (mm)
+                        <input className={field} type="number" required step="any" min={14} max={mount.mode === 'polar' ? 29 : 70}
+                          defaultValue={mount[mountDimension]} onBlur={e => {
+                            if (!e.target.validity.valid) {
+                              e.target.value = String(mount[mountDimension]);
+                              setLibErr('Outside preset limits. Previous dimension retained.');
+                            } else if (+e.target.value !== mount[mountDimension]) {
+                              void rebuildAssembly({ ...libSpec, mounting: { ...mount, [mountDimension]: +e.target.value } });
+                            }
+                          }} />
+                      </label>
+                      <label>Bolt diameter<select className={field} value={mount.diameter_mm}
+                        onChange={e => void rebuildAssembly({ ...libSpec, mounting: { ...mount, diameter_mm: +e.target.value } })}>
+                        {[3,4,5,6,8,10,12].map(d => <option key={d} value={d}>M{d}</option>)}
+                      </select></label>
+                      {Array.from({ length: mount.count }, (_, i) => i + 1).map(index => (
+                        <label className="block" key={index}>
+                          <input type="checkbox" checked={mount.suppressed.includes(index)}
+                            onChange={e => void rebuildAssembly({ ...libSpec, mounting: { ...mount, suppressed: e.target.checked
+                              ? [...mount.suppressed, index] : mount.suppressed.filter(i => i !== index) } })} /> Suppress position {index}
+                        </label>
+                      ))}
+                      {previousMount && <button className="col-span-2 rounded bg-slate-800 px-2 py-1" onClick={() => void rebuildAssembly(previousMount)}>Undo mounting edit</button>}
+                    </fieldset>
+                  )}
                   {libPresets && (
                     <div>
                       <div className={label}>Assembly presets</div>
@@ -1640,7 +1775,7 @@ export default function CadWorkbench() {
                             key={p.label}
                             title={p.note}
                             onClick={() => insertPreset(p)}
-                            disabled={libBusy}
+                            disabled={assemblyBusy}
                             className="rounded bg-slate-800/70 px-1.5 py-0.5 text-[10px] text-slate-300 hover:bg-slate-700/70 disabled:opacity-40"
                           >
                             {p.label}
@@ -1813,6 +1948,7 @@ export default function CadWorkbench() {
           <select
             className={`${field} mt-1`}
             aria-label="Saved CAD documents"
+            disabled={assemblyBusy}
             value={selectedDocumentId}
             onChange={e => {
               const id = e.target.value;
@@ -1836,14 +1972,14 @@ export default function CadWorkbench() {
           <div className="mt-1 flex gap-1">
             <button
               onClick={saveDocument}
-              disabled={documentBusy}
+              disabled={assemblyBusy}
               className="flex-1 rounded bg-emerald-500/20 px-2 py-1 text-[10px] font-semibold text-emerald-100 disabled:opacity-40"
             >
               {documentBusy ? 'SAVING…' : selectedDocumentId ? `SAVE AS r${documentRevision + 1}` : 'SAVE NEW'}
             </button>
             <button
               onClick={() => void openDocument(selectedDocumentId)}
-              disabled={!selectedDocumentId || documentBusy}
+              disabled={!selectedDocumentId || assemblyBusy}
               className="flex-1 rounded bg-slate-800 px-2 py-1 text-[10px] text-slate-200 disabled:opacity-40"
             >
               REOPEN + RECOMPUTE
@@ -2123,7 +2259,7 @@ export default function CadWorkbench() {
                 🧩 Assembly tools
               </span>
               <span className="text-[9px] text-slate-500">
-                {(libSpec?.items as unknown[] | undefined)?.length ?? 0} items
+                {mount ? `${mount.count - mount.suppressed.length} active positions` : `${asmItems.length} items`}
               </span>
             </div>
 
@@ -2138,6 +2274,7 @@ export default function CadWorkbench() {
                 max={1.5}
                 step={0.05}
                 value={explodeK}
+                disabled={!!mount || assemblyBusy}
                 onChange={e => onExplodeChange(parseFloat(e.target.value))}
                 className="w-full accent-amber-400"
               />
@@ -2146,14 +2283,14 @@ export default function CadWorkbench() {
             <div className="mb-1.5 grid grid-cols-2 gap-1.5">
               <button
                 onClick={() => void runAsmClash()}
-                disabled={asmBusy !== null}
+                disabled={assemblyBusy}
                 className="rounded border border-white/10 bg-white/5 px-2 py-1.5 text-[11px] text-slate-200 transition hover:bg-white/10 disabled:opacity-50"
               >
                 {asmBusy === 'clash' ? '⏳ checking…' : '⚠ Clash check'}
               </button>
               <button
                 onClick={() => void runAsmBom()}
-                disabled={asmBusy !== null}
+                disabled={assemblyBusy}
                 className="rounded border border-white/10 bg-white/5 px-2 py-1.5 text-[11px] text-slate-200 transition hover:bg-white/10 disabled:opacity-50"
               >
                 {asmBusy === 'bom' ? '⏳ weighing…' : '📋 BOM & mass'}
@@ -2165,7 +2302,8 @@ export default function CadWorkbench() {
                 type="number"
                 value={bomDensity}
                 step={10}
-                onChange={e => setBomDensity(e.target.value)}
+                disabled={assemblyBusy}
+                onChange={e => { setBomDensity(e.target.value); setAsmBom(null); }}
                 className="w-24 rounded border border-white/10 bg-black/40 px-1.5 py-0.5 font-mono text-[10px] text-slate-200"
               />
             </div>
@@ -2179,10 +2317,12 @@ export default function CadWorkbench() {
                   <select
                     aria-label={`Material for ${String(item.label || `item ${index + 1}`)}`}
                     value={String(item.material_id ?? '')}
+                    disabled={assemblyBusy}
                     onChange={e => setAssemblyItemMaterial(index, e.target.value)}
                     className="max-w-40 rounded border border-white/10 bg-slate-900 px-1.5 py-1 text-[10px] text-slate-200"
                   >
                     <option value="">Use assembly default</option>
+                    <option value="unknown">Unknown density</option>
                     {getAllMaterials().map(material => (
                       <option key={material.id} value={material.id}>{material.name}</option>
                     ))}
@@ -2191,42 +2331,40 @@ export default function CadWorkbench() {
               ))}
             </div>
 
-            <div className="mb-2 space-y-1">
-              <div className="text-[10px] text-slate-400">Material per item (patterns share their source material)</div>
-              {((libSpec?.items as Record<string, unknown>[]) ?? []).map((item, index) => (
-                <label key={index} className="flex items-center gap-2 text-[10px] text-slate-300">
-                  <span className="min-w-0 flex-1 truncate">{String(item.label || `item-${index}`)}</span>
-                  <select aria-label={`Material for ${String(item.label || `item-${index}`)}`}
-                    value={String(item.material_id ?? '')}
-                    onChange={e => {
-                      const id = e.target.value;
-                      const material = getMaterialById(id);
-                      const items = ((libSpec?.items as Record<string, unknown>[]) ?? []).map((entry, i) => {
-                        if (i !== index) return entry;
-                        if (!id) {
-                          const { material_id: _id, material_grade: _grade, density_kg_m3: _density, ...rest } = entry;
-                          return rest;
-                        }
-                        return { ...entry, material_id: id, density_kg_m3: material?.density_kg_m3 ?? null };
-                      });
-                      const updated = { ...libSpec, items };
-                      setLibSpec(updated);
-                      if (loadedSpec?.kind === 'assembly') setLoadedSpec(updated);
-                      setAsmBom(null);
-                    }} className="max-w-[55%] rounded border border-white/10 bg-slate-900 px-1 py-0.5">
-                    <option value="">Default density</option>
-                    <option value="unknown">Unknown density</option>
-                    {getAllMaterials().map(m => <option key={m.id} value={m.id}>{m.name} · {m.density_kg_m3} kg/m³</option>)}
-                  </select>
-                </label>
-              ))}
-            </div>
+            {!mount && libSpec && (
+              <fieldset disabled={assemblyBusy} className="mb-2 space-y-1 text-[10px] text-slate-300">
+                <legend>World placement · X (mm)</legend>
+                {asmItems.map((row, index) => {
+                  const id = String(row.id ?? row.label ?? index);
+                  const x = Number(row.x ?? 0);
+                  return (
+                    <label key={`${index}:${id}:${x}`} className="flex items-center justify-between gap-2">
+                      <span className="truncate">{String(row.label ?? id)}</span>
+                      <input aria-label={`X (mm) for ${id}`} type="number" step="any"
+                        className="w-24 rounded border border-white/10 bg-black/40 px-1 py-0.5 font-mono"
+                        defaultValue={x} required onBlur={e => {
+                          const value = e.target.valueAsNumber;
+                          if (!Number.isFinite(value)) {
+                            e.target.value = String(x);
+                            setLibErr('Enter a finite placement. Previous value retained.');
+                          } else if (value !== x) {
+                            const items = asmItems.map((other, i) => i === index ? { ...other, x: value } : other);
+                            void rebuildAssembly({ ...libSpec, items });
+                          }
+                        }}/>
+                    </label>
+                  );
+                })}
+              </fieldset>
+            )}
 
             {asmErr && <div className="mb-1.5 text-[10px] text-rose-400">{asmErr}</div>}
 
             {asmClash && (
               <div className="mb-2 rounded border border-white/10 bg-black/30 p-2 text-[10px]">
-                {asmClash.clash_count > 0 ? (
+                {asmClash.errors?.length > 0 ? (
+                  <div className="text-amber-300">Incomplete check · {asmClash.errors.length} pair errors</div>
+                ) : asmClash.clash_count > 0 ? (
                   <div className="mb-1 font-semibold text-rose-300">
                     ✖ {asmClash.clash_count} interference{asmClash.clash_count > 1 ? 's' : ''} detected
                   </div>
@@ -2239,6 +2377,27 @@ export default function CadWorkbench() {
                     <span className="shrink-0 font-mono">{c.overlap_volume_mm3 != null ? c.overlap_volume_mm3.toFixed(1) + ' mm³' : ''}</span>
                   </div>
                 ))}
+                {asmClash.contacts?.length > 0 && (
+                  <details className="mt-1">
+                    <summary className="cursor-pointer text-amber-300">touching ({asmClash.contacts.length})</summary>
+                    {asmClash.contacts.map((c, ix) => (
+                      <div key={`t${ix}`} className="flex items-baseline justify-between gap-2 text-amber-200">
+                        <span className="truncate" title={`${c.occurrence_id_i ?? c.label_i} ↔ ${c.occurrence_id_j ?? c.label_j}`}>{c.label_i} ↔ {c.label_j}</span>
+                        <span className="shrink-0 font-mono">{c.distance_mm?.toFixed(4)} mm</span>
+                      </div>
+                    ))}
+                  </details>
+                )}
+                {(asmClash.mate_exclusions?.length ?? 0) > 0 && (
+                  <details className="mt-1">
+                    <summary className="cursor-pointer text-emerald-300">intentional mate contacts ({asmClash.mate_exclusions!.length})</summary>
+                    {asmClash.mate_exclusions!.map((c, ix) => (
+                      <div key={`m${ix}`} className="text-emerald-200/80">
+                        {c.label_i} ↔ {c.label_j} · excluded by explicit mate rule
+                      </div>
+                    ))}
+                  </details>
+                )}
                 {asmClash.near_contacts.length > 0 && (
                   <details className="mt-1">
                     <summary className="cursor-pointer text-slate-400">
@@ -2247,11 +2406,16 @@ export default function CadWorkbench() {
                     {asmClash.near_contacts.map((c, ix) => (
                       <div key={`n${ix}`} className="flex items-baseline justify-between gap-2 text-slate-300">
                         <span className="truncate" title={`${c.label_i} ↔ ${c.label_j}`}>{c.label_i} ↔ {c.label_j}</span>
-                        <span className="shrink-0 font-mono">{c.min_gap_mm != null ? c.min_gap_mm.toFixed(2) + ' mm' : ''}</span>
+                        <span className="shrink-0 font-mono">{(c.clearance_mm ?? c.min_gap_mm) != null ? (c.clearance_mm ?? c.min_gap_mm)!.toFixed(2) + ' mm' : ''}</span>
                       </div>
                     ))}
                   </details>
                 )}
+                <div className="mt-1 text-slate-500">
+                  {asmClash.geometry_representation ?? 'unknown representation'}
+                  {asmClash.tolerance_mm != null ? ` · tolerance ${asmClash.tolerance_mm} mm` : ''}
+                  {asmClash.revision != null ? ` · revision ${asmClash.revision}` : ''}
+                </div>
                 {asmClash.note && <div className="mt-1 text-slate-500">{asmClash.note}</div>}
               </div>
             )}
@@ -2265,7 +2429,6 @@ export default function CadWorkbench() {
                 {!asmBom.total.mass_complete && <div className="text-amber-300">Unknown density: item indices {asmBom.total.unknown_density_item_indices.join(', ')}</div>}
                 <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-2 gap-y-0.5">
                   <span className="text-slate-500">item</span>
-                  <span className="text-slate-500">material</span>
                   <span className="text-right text-slate-500">qty</span>
                   <span className="text-right text-slate-500">unit kg</span>
                   <span className="text-right text-slate-500">total kg</span>
@@ -2285,7 +2448,7 @@ export default function CadWorkbench() {
                 )}
                 {asmBom.system.bounds && (
                   <div className="mt-1.5 border-t border-white/10 pt-1 font-mono text-[10px] text-emerald-200/90">
-                    <div>
+                    <div data-testid="assembly-world-bounds">
                       world bounds {(asmBom.frame?.name ?? 'assembly_world')} mm ·{' '}
                       {fmtMm(asmBom.system.bounds.size_mm)}
                     </div>
@@ -2295,6 +2458,13 @@ export default function CadWorkbench() {
                     </div>
                   </div>
                 )}
+                {mount && asmBom.items?.map(item => (
+                  <div key={item.index} data-testid="mount-position" className="font-mono text-slate-300">
+                    {item.occurrence_id ?? item.label} · {item.world_matrix
+                      ? item.world_matrix.slice(0, 3).map(row => row[3].toFixed(2)).join(', ') + ' mm'
+                      : 'position unavailable'}
+                  </div>
+                ))}
                 {asmBom.items && asmBom.items.length > 0 && (
                   <details className="mt-1">
                     <summary className="cursor-pointer text-slate-400">
@@ -2310,7 +2480,7 @@ export default function CadWorkbench() {
                           <span className="text-right text-slate-300">
                             {fmtMm(it.world_bounds?.size_mm)}
                           </span>
-                          <span className="text-right text-slate-500">{fmtMm(it.local_size_mm)}</span>
+                          <span data-testid="assembly-local-size" className="text-right text-slate-500">{fmtMm(it.local_size_mm)}</span>
                         </div>
                       ))}
                     </div>
@@ -2318,6 +2488,94 @@ export default function CadWorkbench() {
                 )}
               </div>
             )}
+
+            {/* CAD service availability (acceptance #2): the optional kernel may be
+                stopped. We keep navigation + local authoring and mark the report stale. */}
+            {!cadServiceUp && (
+              <div role="alert" className="mb-2 rounded border border-amber-500/40 bg-amber-500/10 px-2 py-1.5 text-[10px] text-amber-300">
+                ⚠ CAD service unavailable — interference & BOM report is stale. Local part authoring and
+                placement are preserved.
+              </div>
+            )}
+
+            {/* Occurrence inspector — authored (local) vs world placement, BOM link.
+                Reuses the same request/response semantics as the desktop 6.002 inspector. */}
+            <div className="mt-3 border-t border-white/10 pt-2">
+              <div className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-amber-300">
+                🔍 Occurrence inspector
+              </div>
+              {inspectedItems.length === 0 ? (
+                <div className="text-[10px] text-slate-500">No items to inspect.</div>
+              ) : (
+                <>
+                  <div className="mb-2 flex flex-wrap gap-1">
+                    {inspectedItems.map((it, ix) => (
+                      <button
+                        key={ix}
+                        onClick={() => setSelectedAsmItem(ix)}
+                        className={`rounded border px-1.5 py-0.5 text-[10px] font-mono ${
+                          selectedAsmItem === ix
+                            ? 'border-amber-400 bg-amber-400/20 text-amber-200'
+                            : 'border-white/10 bg-white/5 text-slate-300'
+                        }`}
+                      >
+                        {String((it as Record<string, unknown>).label ?? (it as Record<string, unknown>).part ?? `#${ix + 1}`)}
+                      </button>
+                    ))}
+                  </div>
+                  {selectedAsmItem !== null && inspectedItems[selectedAsmItem] && (() => {
+                    const it = inspectedItems[selectedAsmItem] as Record<string, unknown>;
+                    const report = asmBom?.items?.[selectedAsmItem];
+                    const wx = Number(report?.placement?.x ?? it.x ?? 0);
+                    const wy = Number(report?.placement?.y ?? it.y ?? 0);
+                    const wz = Number(report?.placement?.z ?? it.z ?? 0);
+                    const mat = String(it.material ?? it.material_id ?? '—');
+                    const label = String(it.label ?? it.part ?? report?.occurrence_id ?? '—');
+                    const bomRow = asmBom?.bom.find(b => b.row_id === report?.bom_row_id);
+                    return (
+                      <div className="rounded border border-white/10 bg-black/30 p-2 text-[10px]">
+                        <div className="mb-1 flex items-baseline justify-between">
+                          <span className="font-semibold text-slate-200">{label}</span>
+                          <span className="font-mono text-slate-500">item {selectedAsmItem + 1}/{inspectedItems.length}</span>
+                        </div>
+                        <div className="flex items-baseline justify-between">
+                          <span className="text-slate-400">World position</span>
+                          <span className="font-mono text-slate-200">({wx.toFixed(1)}, {wy.toFixed(1)}, {wz.toFixed(1)}) mm</span>
+                        </div>
+                        <div className="flex items-baseline justify-between">
+                          <span className="text-slate-400">Local dims</span>
+                          <span className="font-mono text-slate-200">{fmtMm(report?.local_size_mm)} mm</span>
+                        </div>
+                        <div className="flex items-baseline justify-between">
+                          <span className="text-slate-400">World extents</span>
+                          <span className="font-mono text-slate-200">{fmtMm(report?.world_bounds?.size_mm)} mm</span>
+                        </div>
+                        <div className="flex items-baseline justify-between">
+                          <span className="text-slate-400">Occurrence ID</span>
+                          <span className="font-mono text-slate-200">{report?.occurrence_id ?? String(it.id ?? '—')}</span>
+                        </div>
+                        <div className="flex items-baseline justify-between">
+                          <span className="text-slate-400">Occurrence mass</span>
+                          <span className="font-mono text-slate-200">{report?.mass_kg == null ? '—' : report.mass_kg.toFixed(6) + ' kg'}</span>
+                        </div>
+                        <div className="flex items-baseline justify-between">
+                          <span className="text-slate-400">Material</span>
+                          <span className="font-mono text-slate-200">{mat}</span>
+                        </div>
+                        <div className="flex items-baseline justify-between">
+                          <span className="text-slate-400">BOM row</span>
+                          <span className="font-mono text-slate-200">
+                            {bomRow
+                              ? `${bomRow.quantity}× · ${bomRow.total_mass_kg != null ? bomRow.total_mass_kg.toFixed(4) + ' kg' : '—'}`
+                              : 'run BOM & mass'}
+                          </span>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </>
+              )}
+            </div>
           </div>
         )}
 

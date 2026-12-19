@@ -1640,6 +1640,61 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
             });
 
             // ── 2D Sketch solve + extrude ───────────────────────────
+            // The optional kernel runs on loopback. Never forward caller-selected
+            // URLs, credentials, document writes or arbitrary paths.
+            auto forwardCad = [](const httplib::Request& req, httplib::Response& res) {
+                if (req.body.size() > 8 * 1024 * 1024) {
+                    res.status = 413;
+                    res.set_content(R"({"error":"CAD payload too large"})", "application/json");
+                    return;
+                }
+                httplib::Client kernel("127.0.0.1", 8010);
+                kernel.set_connection_timeout(1);
+                kernel.set_read_timeout(30);
+                kernel.set_write_timeout(5);
+                const std::string path = req.path.substr(4); // remove /api
+                auto result = req.method == "GET" ? kernel.Get(path.c_str())
+                    : kernel.Post(path.c_str(), req.body, "application/json");
+                res.set_header("Cache-Control", "no-store");
+                if (!result) {
+                    res.status = 503;
+                    res.set_content(R"({"status":"unavailable","detail":"Local CAD kernel offline"})", "application/json");
+                    return;
+                }
+                const auto payload = nlohmann::json::parse(result->body, nullptr, false);
+                if (payload.is_discarded()) {
+                    res.status = 502;
+                    res.set_content(R"({"error":"Invalid CAD response"})", "application/json");
+                    return;
+                }
+                res.status = result->status;
+                res.set_content(result->body, "application/json");
+            };
+            // Assembly reads saved bore sources. This private list is only for
+            // the same-origin local Workshop, even if SZM_API_HOST is changed.
+            g_Server->Get("/api/cad/documents", [basePort, forwardCad](const httplib::Request& req, httplib::Response& res) {
+                const auto host = req.get_header_value("Host");
+                const std::string port = ":" + std::to_string(basePort);
+                const auto origin = req.get_header_value("Origin");
+                if (req.remote_addr != "127.0.0.1" ||
+                    (host != "127.0.0.1" + port && host != "localhost" + port) ||
+                    req.get_header_value("Sec-Fetch-Site") != "same-origin" ||
+                    (!origin.empty() && origin != "http://" + host)) {
+                    res.status = 403;
+                    res.set_content(R"({"error":"Local Workshop required"})", "application/json");
+                    return;
+                }
+                forwardCad(req, res);
+            });
+            g_Server->Get("/api/cad/health", forwardCad);
+            g_Server->Get("/api/cad/capabilities", forwardCad);
+            g_Server->Get("/api/cad/standard-parts", forwardCad);
+            g_Server->Post("/api/cad/standard-part", forwardCad);
+            g_Server->Post("/api/cad/mass-properties", forwardCad);
+            g_Server->Post("/api/cad/assembly-report", forwardCad);
+            g_Server->Post("/api/cad/assembly-bounds", forwardCad);
+            g_Server->Post("/api/cad/assembly-clash", forwardCad);
+
             g_Server->Post("/api/sketch/solve", [&postJson](const httplib::Request& req, httplib::Response& res) {
                 postJson(req, res, [](const nlohmann::json& body) {
                     auto sketch = SZM::Geometry::Sketch2D::FromJSON(body);

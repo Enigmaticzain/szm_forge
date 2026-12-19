@@ -35,6 +35,8 @@ from pathlib import Path
 from typing import Annotated, Any, Dict, List, Literal, Optional, Tuple, Union
 
 from fastapi import Body, FastAPI, HTTPException, Query
+from fastapi.exceptions import RequestValidationError
+from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError, field_validator, model_validator
@@ -51,7 +53,7 @@ from cad_service.documents import (
     RevisionConflict,
     UnsupportedSchema,
 )
-from cad_service import bounds as _bounds
+from cad_service import bounds as _bounds, contact_classification, result_validity
 from cad_service.assembly_report import build_assembly_report
 from cad_service.plate import PlateHistory
 
@@ -100,6 +102,23 @@ app.add_middleware(
 
 PositiveMM = Annotated[float, Field(gt=0, allow_inf_nan=False, description="positive millimetres")]
 PositiveDensity = Annotated[float, Field(gt=0, allow_inf_nan=False, description="positive kg/m^3")]
+
+
+@app.exception_handler(_bounds.NonFinitePlacementError)
+async def _reject_nonfinite_transform(request, exc):
+    return JSONResponse(status_code=422, content={"detail": str(exc)})
+
+
+@app.exception_handler(RequestValidationError)
+async def _safe_validation_error(request, exc):
+    # JSON numbers such as 1e999 can parse as Infinity. Do not serialize that
+    # value in FastAPI's default request-validation response.
+    if any(error.get("type") == "finite_number" for error in exc.errors()):
+        return JSONResponse(status_code=422, content={"detail": "inputs must be finite numbers"})
+    try:
+        return await request_validation_exception_handler(request, exc)
+    except ValueError:
+        return JSONResponse(status_code=422, content={"detail": "invalid or non-finite input"})
 
 
 class BoxSpec(BaseModel):
@@ -232,7 +251,7 @@ class RevolveSpec(BaseModel):
     sections: int = 64
 
 
-class ArrayPattern(BaseModel):
+class ArrayPattern(BaseModel, allow_inf_nan=False):
     mode: Literal["polar", "linear"] = "polar"
     count: int = 6
     circle_radius: float = 30.0  # polar: bolt-circle radius
@@ -250,7 +269,7 @@ class PatternSpec(BaseModel):
     pattern: ArrayPattern = ArrayPattern()
 
 
-class TranslateSpec(BaseModel):
+class TranslateSpec(BaseModel, allow_inf_nan=False):
     """Place any solid at an offset (assembly positioning / clash tests)."""
 
     kind: Literal["translate"] = "translate"
@@ -284,12 +303,12 @@ else:
     from thread_records import check_thread_compatibility, describe_threaded_part
 
 
-class ItemPattern(BaseModel):
+class ItemPattern(BaseModel, allow_inf_nan=False):
     """Replicate one assembly item into an array of placed copies (bolt circles,
     linear banks). Polar copies rotate radially about the item position."""
 
     mode: Literal["polar", "linear"] = "polar"
-    count: int = Field(2, ge=2, le=64)
+    count: int = Field(2, ge=1, le=64)
     radius: float = Field(0.0, ge=0)   # polar: bolt-circle radius (mm) about the item position
     start_deg: float = 0.0             # polar: angle of copy #1
     dx: float = 0.0                    # linear: step per copy (mm)
@@ -300,6 +319,7 @@ class ItemPattern(BaseModel):
 class AssemblyItem(BaseModel):
     """One placed component inside an assembly, including its BOM material."""
 
+    id: Optional[str] = Field(default=None, min_length=1, max_length=120)
     label: str = ""
     spec: "Spec"  # ForwardRef — the union below resolves it after all classes exist
     material_id: Optional[str] = Field(default=None, max_length=120)
@@ -312,9 +332,34 @@ class AssemblyItem(BaseModel):
     ry: float = 0.0  # deg
     rz: float = 0.0
     pattern: Optional[ItemPattern] = None
-    material_id: Optional[str] = None
-    material_grade: Optional[str] = None
-    density_kg_m3: Optional[PositiveDensity] = None
+
+    @model_validator(mode="after")
+    def _finite_transform(self):
+        try:
+            _bounds.validate_placement(self.x, self.y, self.z, self.rx, self.ry, self.rz)
+        except _bounds.NonFinitePlacementError as exc:
+            raise HTTPException(422, f"{self.label or 'assembly item'}: {exc}") from exc
+        return self
+
+
+class MateRule(BaseModel):
+    """Explicitly mark a pair whose touching state is an intended mate."""
+
+    occurrence_a: str = Field(..., min_length=1, max_length=120)
+    occurrence_b: str = Field(..., min_length=1, max_length=120)
+    allow_touching: Literal[True] = True
+
+
+class MountPattern(BaseModel, allow_inf_nan=False, extra="forbid"):
+    definition_id: str = Field(min_length=1, max_length=100)
+    mode: Literal["linear", "polar"] = "linear"
+    count: int = Field(2, ge=1, le=64)
+    pitch_mm: float = Field(40, gt=0)
+    radius_mm: float = Field(20, gt=0)
+    x: float = -20
+    y: float = 0
+    diameter_mm: Literal[3, 4, 5, 6, 8, 10, 12] = 6
+    suppressed: list[int] = Field(default_factory=list, max_length=64)
 
 
 class AssemblySpec(BaseModel):
@@ -322,6 +367,8 @@ class AssemblySpec(BaseModel):
 
     kind: Literal["assembly"] = "assembly"
     items: List[AssemblyItem] = Field(..., min_length=1, max_length=64)
+    mounting: Optional[MountPattern] = None
+    mate_rules: List[MateRule] = Field(default_factory=list, max_length=256)
 
 
 # Single final Spec union — must come AFTER every class that forward-references
@@ -362,17 +409,19 @@ def _expand_items(
     Polar copies sit on a bolt circle of `radius` about the item position and
     rotate radially (start angle `start_deg`); linear copies step by (dx,dy,dz).
     """
+    if spec.mounting:
+        return _mount_items(spec.items, spec.mounting)
     out: List[AssemblyItem] = []
     for it in spec.items:
         pat = it.pattern
         if pat is None:
             out.append(it)
-            if len(out) > _MAX_EXPANDED_ITEMS:
-                raise HTTPException(422, f"assembly expands to more than {_MAX_EXPANDED_ITEMS} placed items")
+            if len(out) > max_items:
+                raise HTTPException(422, f"assembly expands to more than {max_items} placed items")
             continue
         base_label = it.label or "item"
         for k in range(pat.count):
-            copy = it.model_copy(deep=True)
+            copy = it.model_copy(deep=True, update={"pattern": None})
             if pat.mode == "polar":
                 ang = math.radians(pat.start_deg + 360.0 * k / pat.count)
                 copy.x = it.x + pat.radius * math.cos(ang)
@@ -387,12 +436,59 @@ def _expand_items(
             copy._pattern_index = {  # type: ignore[attr-defined]
                 "index": k, "count": pat.count, "mode": pat.mode,
             }
+            if it.id:
+                copy.id = f"{it.id}#{k + 1}"
             out.append(copy)
             if len(out) > max_items:
                 raise HTTPException(
                     422, f"assembly expands to more than {max_items} placed items"
                 )
+    for item in out:
+        try:
+            transform = _item_placement(item)
+            if isinstance(item.spec, BoxSpec):
+                half = np.asarray([item.spec.length, item.spec.width, item.spec.height]) / 2
+                _bounds.aabb_of_transformed_box(-half, half, transform)
+        except _bounds.NonFinitePlacementError as exc:
+            raise HTTPException(422, f"{item.label or 'assembly item'}: {exc}") from exc
     return out
+
+
+def _mount_items(items: list[AssemblyItem], mount: MountPattern) -> list[AssemblyItem]:
+    """Expand once; both the tool and the bolt use the same indexed world axes."""
+    plate = items[0]
+    box = plate.spec
+    if (len(items) != 1 or not isinstance(box, BoxSpec) or plate.pattern
+            or not np.array_equal(_item_placement(plate), np.eye(4)) or box.height > 400):
+        raise HTTPException(422, "mounting requires one centered, unrotated box up to 400 mm thick")
+    if len(set(mount.suppressed)) != len(mount.suppressed):
+        raise HTTPException(422, "suppressed indices must be unique")
+    if any(i < 1 or i > mount.count for i in mount.suppressed):
+        raise HTTPException(422, "suppressed indices must be within the pattern")
+    bolt = FastenerSpec(part="hex_bolt", size=f"M{mount.diameter_mm}",
+                        length=max(8, box.height), thread="none")
+    seed = AssemblyItem(id=mount.definition_id, label=bolt.size, spec=bolt,
+                        x=mount.x, y=mount.y, z=box.height / 2 - bolt.length,
+                        pattern=ItemPattern(mode=mount.mode, count=mount.count,
+                                            dx=mount.pitch_mm, radius=mount.radius_mm))
+    bolts = _expand_items(AssemblySpec(items=[seed]))
+    tool = CylinderSpec(radius=(mount.diameter_mm + 1) / 2, height=box.height + 2)
+    cuts, active = [], []
+    for index, item in enumerate(bolts, 1):
+        if index in mount.suppressed:
+            continue
+        if (abs(item.x) + tool.radius >= box.length / 2
+                or abs(item.y) + tool.radius >= box.width / 2
+                or any(math.hypot(item.x - b.x, item.y - b.y) <= 2 * tool.radius for b in active)):
+            raise HTTPException(422, "mounting holes must be separate and inside the plate")
+        active.append(item)
+        cuts.append(item.model_copy(update={"spec": tool, "z": 0}))
+    if any(item.id == plate.id for item in active):
+        raise HTTPException(422, "plate and bolt IDs must be distinct")
+    if not cuts:
+        return [plate]
+    drilled = BooleanSpec(op="cut", a=box, b=AssemblySpec(items=cuts))
+    return [plate.model_copy(update={"spec": drilled}), *active]
 
 
 def _occurrence_placement(it: "AssemblyItem") -> dict:
@@ -480,10 +576,16 @@ class ThreadCompatibilityRequest(BaseModel):
     b: FastenerSpec | ThreadSpec = Field(discriminator="kind")
 
 
-class AssemblyReportRequest(BaseModel):
+class AssemblySource(BaseModel):
+    spec: Optional[AssemblySpec] = None
+    document_id: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    expected_revision: Optional[int] = Field(default=None, ge=1)
+    revision: Optional[Union[str, int]] = None
+
+
+class AssemblyReportRequest(AssemblySource):
     """Compute per-item and total mass properties for an assembly spec."""
 
-    spec: AssemblySpec
     density_kg_m3: Optional[float] = Field(default=None, gt=0, le=25000, allow_inf_nan=False,
                                             description="default density for items without override")
     item_densities: List["_ItemDensity"] = Field(
@@ -1016,7 +1118,8 @@ def _has_exact_brep_builder(spec: Spec) -> bool:
     if isinstance(spec, TranslateSpec):
         return _has_exact_brep_builder(spec.spec)
     if isinstance(spec, AssemblySpec):
-        return len(spec.items) == 1 and spec.items[0].pattern is None and _has_exact_brep_builder(spec.items[0].spec)
+        return (spec.mounting is None and len(spec.items) == 1 and spec.items[0].pattern is None
+                and _has_exact_brep_builder(spec.items[0].spec))
     if isinstance(spec, BooleanSpec):
         return _has_exact_brep_builder(spec.a) and _has_exact_brep_builder(spec.b)
     return False
@@ -1483,12 +1586,39 @@ def standard_part_build(req: StandardPartRequest):
     }
 
 
+def _assembly_source(req: AssemblySource):
+    revision = req.revision
+    assembly = req.spec
+    if req.document_id:
+        if req.spec is not None:
+            raise HTTPException(422, "provide either spec or document_id, not both")
+        if req.expected_revision is None:
+            raise HTTPException(422, "expected_revision is required for a saved assembly")
+        try:
+            document = DOCUMENT_STORE.get(req.document_id)
+        except DocumentNotFound as exc:
+            raise HTTPException(404, detail=str(exc)) from exc
+        except DocumentError as exc:
+            raise HTTPException(500, detail=str(exc)) from exc
+        if document["revision"] != req.expected_revision:
+            raise HTTPException(409, detail=f"stale assembly revision {req.expected_revision}; current revision is {document['revision']}")
+        try:
+            assembly = TypeAdapter(AssemblySpec).validate_python(document["spec"])
+        except ValidationError as exc:
+            raise HTTPException(422, detail="saved document is not a valid assembly") from exc
+        revision = document["revision"]
+    elif assembly is None:
+        raise HTTPException(422, "spec or document_id is required")
+    return assembly, revision
+
+
 @app.post("/cad/assembly-report")
 def assembly_report(req: AssemblyReportRequest):
     """One pass supplies per-item measurements, the world envelope and BOM."""
     try:
-        occurrences = _measure_occurrences(req.spec)
-        return build_assembly_report(
+        assembly, revision = _assembly_source(req)
+        occurrences = _measure_occurrences(assembly)
+        report = build_assembly_report(
             req,
             occurrences,
             _measure_spec,
@@ -1496,6 +1626,7 @@ def assembly_report(req: AssemblyReportRequest):
             envelope=_bounds.envelope,
             merge_boxes=_bounds.merge_boxes,
         )
+        return {**report, "revision": revision, "document_id": req.document_id}
     except HTTPException:
         raise
     except Exception as exc:  # noqa: BLE001
@@ -1547,69 +1678,34 @@ def assembly_bounds(req: AssemblyBoundsRequest):
     }
 
 
-class AssemblyClashRequest(BaseModel):
-    """Full pairwise interference check for an assembly."""
+class AssemblyClashRequest(AssemblySource):
+    """Placement-aware pairwise contact check for an assembly."""
 
-    spec: AssemblySpec
+    tolerance_mm: float = Field(0.01, gt=0, le=1.0, allow_inf_nan=False,
+                                description="linear classification tolerance in mm")
     search_length: float = Field(25.0, gt=0, le=500,
                                  description="max gap (mm) reported as a near-contact")
 
 
 @app.post("/cad/assembly-clash")
 def assembly_clash_route(req: AssemblyClashRequest):
-    """N-body clash matrix: overlap volume for interfering pairs, min gap for
-    near contacts. Bounding-box prefilter keeps it cheap for big assemblies."""
+    """Classify pairs in the same revision and world frame as the BOM."""
+    assembly, revision = _assembly_source(req)
     try:
-        items = _expand_items(req.spec)
-        if len(items) > 256:
-            raise HTTPException(422, "clash checks are limited to 256 placed items")
-        placed = []
-        for idx, it in enumerate(items):
-            mesh = _build_mesh(it.spec).apply_transform(_item_placement(it))
-            placed.append((it.label or f"item-{idx}", mesh))
+        # Keep the existing pairwise-work limit, even for patterned input.
+        _expand_items(assembly, max_items=256)
+        return contact_classification.classify_assembly(
+            assembly,
+            tolerance_mm=req.tolerance_mm,
+            search_length_mm=req.search_length,
+            revision=revision,
+            document_id=req.document_id,
+            mate_rules=[(rule.occurrence_a, rule.occurrence_b) for rule in assembly.mate_rules],
+        )
     except HTTPException:
         raise
-    except Exception as exc:  # noqa: BLE001
-        raise HTTPException(422, f"build failed: {type(exc).__name__}: {exc}") from exc
-
-    n = len(placed)
-    clashes: List[dict] = []
-    near_contacts: List[dict] = []
-    errors: List[dict] = []
-    pairs_tested = 0
-    for i in range(n):
-        lo_i, hi_i = placed[i][1].bounds
-        for j in range(i + 1, n):
-            lo_j, hi_j = placed[j][1].bounds
-            if (np.any(hi_i + req.search_length < lo_j)
-                    or np.any(hi_j + req.search_length < lo_i)):
-                continue  # bboxes farther apart than the search radius
-            pairs_tested += 1
-            row = {"i": i, "j": j, "label_i": placed[i][0], "label_j": placed[j][0]}
-            try:
-                a = _to_manifold(placed[i][1])
-                b = _to_manifold(placed[j][1])
-                overlap = a ^ b
-                vol = 0.0 if overlap.is_empty() else float(overlap.volume())
-                if vol > 1e-6:
-                    clashes.append({**row, "overlap_volume_mm3": round(vol, 3)})
-                else:
-                    gap = float(a.min_gap(b, req.search_length))
-                    if gap < req.search_length:
-                        near_contacts.append({**row, "min_gap_mm": round(gap, 4)})
-            except Exception as exc:  # noqa: BLE001
-                errors.append({**row, "error": f"{type(exc).__name__}: {exc}"})
-    return {
-        "status": "success",
-        "items": n,
-        "pairs_tested": pairs_tested,
-        "clash_count": len(clashes),
-        "clashes": clashes,
-        "near_contacts": near_contacts,
-        "errors": errors,
-        "note": ("overlap > 1 mm³ = real interference; near contacts within "
-                 f"{req.search_length:g} mm are assembly clearances"),
-    }
+    except (ValueError, ArithmeticError) as exc:
+        raise HTTPException(422, f"classification error: {exc}") from exc
 
 
 def _document_error_detail(exc: DocumentError) -> Any:
@@ -1711,6 +1807,79 @@ def _document_response(document: dict) -> dict:
     return document
 
 
+class DerivedRecomputeRequest(BaseModel, extra="forbid"):
+    kind: Literal["mass", "volume", "envelope", "bounds", "bom"]
+    result_id: str = Field(min_length=1, max_length=200)
+    expected_revision: Optional[int] = Field(default=None, ge=1)
+
+
+def _derived_value(spec: Spec, kind: str, density: Optional[float]) -> dict:
+    if kind in ("bounds", "envelope"):
+        lo, hi = _build_mesh(spec).bounds
+        return {**_bounds.envelope((lo, hi)), "units": "mm", "method": "mesh_bounds"}
+    if isinstance(spec, AssemblySpec):
+        report = assembly_report(AssemblyReportRequest(spec=spec, density_kg_m3=density))
+        if kind == "bom":
+            return {"bom": report["bom"], "total": report["total"]}
+        values = report["total"]
+    elif kind == "bom":
+        raise HTTPException(422, "a BOM requires an assembly")
+    else:
+        values = _measure_spec(spec, density)
+    # Only store outputs covered by the selected dependency set. In particular,
+    # the mass record must not carry position-dependent centers or bounds.
+    if kind == "mass":
+        if values.get("mass_kg") is None:
+            raise HTTPException(422, "mass requires a known density for every item")
+        return {"mass_kg": values["mass_kg"], "units": "kg"}
+    return {"volume_mm3": values["volume_mm3"], "units": "mm^3"}
+
+
+@app.post("/cad/documents/{document_id}/derived/recompute", status_code=201)
+def recompute_document_result_route(document_id: str, req: DerivedRecomputeRequest):
+    try:
+        document = DOCUMENT_STORE.get(document_id)
+        spec = TypeAdapter(Spec).validate_python(document["spec"])
+        if req.expected_revision is not None and document["revision"] != req.expected_revision:
+            raise HTTPException(409, "stale document revision")
+        token = DOCUMENT_STORE.begin_result_request(
+            document_id, req.kind, expected_revision=document["revision"]
+        )
+        try:
+            value = _derived_value(spec, req.kind, document.get("density_kg_m3"))
+            result = DOCUMENT_STORE.publish_result_request(
+                document_id, token, {**value, "result_id": req.result_id}
+            )
+            return {**result, "valid": True}
+        finally:
+            DOCUMENT_STORE.cancel_result_request(token)
+    except DocumentNotFound as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except result_validity.StaleResultError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    except DocumentStorageError as exc:
+        raise HTTPException(500, str(exc)) from exc
+    except (ValueError, DocumentError) as exc:
+        raise HTTPException(422, str(exc)) from exc
+
+
+@app.get("/cad/documents/{document_id}/derived")
+def document_derived_results_route(document_id: str):
+    try:
+        results = DOCUMENT_STORE.get_derived_results(document_id)
+    except DocumentNotFound as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except DocumentError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    # A stale historical record remains visible after a newer solve succeeds.
+    def key(r):
+        value = r.get("value")
+        return (r.get("kind"), value.get("result_id") if isinstance(value, dict) else None)
+
+    current = {key(r) for r in results if r["valid"]}
+    return {"results": results, "recompute_required": any(key(r) not in current for r in results)}
+
+
 @app.get("/cad/documents")
 def list_documents_route():
     try:
@@ -1723,6 +1892,8 @@ def list_documents_route():
 
 @app.post("/cad/documents", status_code=201)
 def create_document_route(req: CreateDocumentRequest, response: Response):
+    if isinstance(req.spec, AssemblySpec):
+        _expand_items(req.spec)
     if req.validate_geometry:
         failure = _geometry_failure(req.spec, req.density_kg_m3)
         if failure is not None:
@@ -1959,6 +2130,8 @@ def document_measurement_route(
 
 @app.put("/cad/documents/{document_id}")
 def update_document_route(document_id: str, req: UpdateDocumentRequest, response: Response):
+    if isinstance(req.spec, AssemblySpec):
+        _expand_items(req.spec)
     spec_payload = req.spec.model_dump(mode="json") if req.spec is not None else None
     try:
         current = DOCUMENT_STORE.get(document_id)
@@ -2209,7 +2382,7 @@ if STEP_CAPABLE:
             if isinstance(spec, TranslateSpec):
                 return _cq_build(spec.spec).translate((spec.x, spec.y, spec.z))
             # A single placed part, not a union or a multi-body mass claim.
-            if isinstance(spec, AssemblySpec) and len(spec.items) == 1 and spec.items[0].pattern is None:
+            if isinstance(spec, AssemblySpec) and _has_exact_brep_builder(spec):
                 item = spec.items[0]
                 part = _cq_build(item.spec)
                 # Match _item_placement: active Rx, then Ry, then Rz, then T.
@@ -2288,6 +2461,19 @@ else:
             else:
                 PlateHistory.model_validate(spec.history.model_dump(mode="json"))
         raise HTTPException(status_code=501, detail="OpenCascade backend not active")
+
+
+def _placed_exact_shape(item: AssemblyItem):
+    """Build and place one exact OCCT shape using the mesh assembly convention."""
+    shape = _cq_build(item.spec).val()
+    # Trimesh cylinders/tubes are centered about z=0 while the CadQuery
+    # extrusion constructors start at z=0; align their local origins first.
+    if isinstance(item.spec, (CylinderSpec, TubeSpec)):
+        shape = shape.translate((0, 0, -float(item.spec.height) / 2))
+    shape = shape.rotate((0, 0, 0), (1, 0, 0), float(item.rx))
+    shape = shape.rotate((0, 0, 0), (0, 1, 0), float(item.ry))
+    shape = shape.rotate((0, 0, 0), (0, 0, 1), float(item.rz))
+    return shape.translate((float(item.x), float(item.y), float(item.z)))
 
 
 # ---------------------------------------------------------------------------

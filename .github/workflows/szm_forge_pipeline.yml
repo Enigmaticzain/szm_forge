@@ -68,6 +68,11 @@ jobs:
       - name: Test UI (Unit)
         working-directory: "new ui"
         run: npm run test
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
       - name: Test UI (E2E)
         working-directory: "new ui"
-        run: npm run test:e2e
+        run: |
+          python -m pip install -r ../cad_service/requirements-mesh-test.txt
+          SZM_REQUIRE_MESH=1 bash ../scripts/with_cad_service.sh npm run test:e2e

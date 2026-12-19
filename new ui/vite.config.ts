@@ -19,6 +19,12 @@ export default defineConfig({
     // Allow sandboxed remote preview hosts (e.g. *.e2b.app) in addition to localhost.
     allowedHosts: [".e2b.app", "localhost", "127.0.0.1"],
     proxy: {
+      // Match the packaged web backend's /api/cad/* → /cad/* route in development.
+      "/api/cad/": {
+        target: "http://127.0.0.1:8010",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api/, ""),
+      },
       "/api/sketch": {
         target: "http://127.0.0.1:8010",
         changeOrigin: true,

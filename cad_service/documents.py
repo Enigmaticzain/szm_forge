@@ -28,7 +28,7 @@ import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Iterator, Optional
+from typing import Any, Iterator, Optional, Sequence
 
 try:  # POSIX advisory locks keep two service processes on one directory safe.
     import fcntl as _fcntl
@@ -60,6 +60,10 @@ MEASUREMENT_SUMMARY_KEYS = (
 )
 
 from cad_service.material_trace import material_snapshot
+from cad_service.result_validity import (
+    RESULT_VALIDITY_VERSION, ResultRequest, ResultRequestRegistry, ResultValidityError,
+    StaleResultError, migrate_result_validity, result_is_current,
+)
 
 
 class DocumentError(Exception):
@@ -196,6 +200,7 @@ class DocumentStore:
     def __init__(self, root: Path | str):
         self.root = Path(root).expanduser()
         self._lock = threading.RLock()
+        self._result_requests = ResultRequestRegistry()
 
     # -- helpers -----------------------------------------------------------
     @staticmethod
@@ -313,19 +318,37 @@ class DocumentStore:
                         pass
             self._fsync_directory()
 
+    @staticmethod
+    def _verify_result_records(document: dict[str, Any]) -> dict[str, Any]:
+        # Keep the existing revision-stamped measurement summary distinct
+        # from older dictionaries of individually keyed solver results.
+        source = document.copy()
+        legacy = source.get("derived_results")
+        if isinstance(legacy, dict) and "state" in legacy:
+            del source["derived_results"]
+        try:
+            checked = migrate_result_validity(source)
+        except ResultValidityError as exc:
+            raise DocumentError(f"invalid saved result metadata: {exc}") from exc
+        if "derived_results" not in checked:
+            checked["derived_results"] = legacy
+        return checked
+
     def _migrate(self, document: dict[str, Any], path: Path) -> tuple[dict[str, Any], bool]:
         """Return a current-schema document and whether it must be rewritten."""
         try:
             version = int(document.get("schema_version", 0))
         except (TypeError, ValueError) as exc:
             raise DocumentError(f"cannot read CAD document {path.name}: invalid schema_version") from exc
+        if version < 0:
+            raise DocumentError(f"cannot read CAD document {path.name}: invalid schema_version")
         if version > self.SCHEMA_VERSION:
             raise UnsupportedSchema(
                 f"document schema {version} is newer than supported schema {self.SCHEMA_VERSION}"
             )
         migrated = False
-        # Schema v1 documents written before drawing metadata existed report an
-        # explicit null so API consumers always see the key.
+        # Drawing metadata was added after schema v3; expose an
+        # explicit null when opening an older saved document.
         document.setdefault("drawing", None)
         if version == 0:
             # Migration from the initial prototype format: {id, name, spec}.
@@ -336,6 +359,8 @@ class DocumentStore:
             except (ValueError, AttributeError, TypeError) as exc:
                 raise DocumentError(f"cannot read CAD document {path.name}: invalid id") from exc
             document = {
+                **{key: document[key] for key in ("derived_result_records", "result_validity_version")
+                   if key in document},
                 "schema_version": self.SCHEMA_VERSION,
                 "id": document_id,
                 "name": document.get("name") or "Imported CAD document",
@@ -399,7 +424,16 @@ class DocumentStore:
         if revision < 1:
             raise DocumentError(f"cannot read CAD document {path.name}: invalid revision")
         document["revision"] = revision
-        return document, migrated
+        try:
+            document_id = str(uuid.UUID(str(document.get("id"))))
+            path_id = str(uuid.UUID(path.stem))
+        except (ValueError, AttributeError, TypeError) as exc:
+            raise DocumentError(f"cannot read CAD document {path.name}: invalid document id") from exc
+        if document_id != path_id:
+            raise DocumentError(f"cannot read CAD document {path.name}: document id does not match its filename")
+        document["id"] = document_id
+        checked = self._verify_result_records(document)
+        return checked, migrated or checked != document
 
     def _read_path(self, path: Path) -> dict[str, Any]:
         try:
@@ -476,7 +510,7 @@ class DocumentStore:
         coordinate_frame: str = DEFAULT_COORDINATE_FRAME,
         drawing: Optional[dict[str, Any]] = None,
     ) -> dict[str, Any]:
-        """Create an authored definition record (schema v2).
+        """Create an authored definition record (schema v3).
 
         `unit` and `coordinate_frame` describe how `spec` numbers are
         authored. They are immutable afterwards: `update` has no path that
@@ -486,6 +520,7 @@ class DocumentStore:
         now = self._now()
         document: dict[str, Any] = {
             "schema_version": self.SCHEMA_VERSION,
+            "result_validity_version": RESULT_VALIDITY_VERSION,
             "id": str(uuid.uuid4()),
             "name": name.strip(),
             "revision": 1,
@@ -520,6 +555,57 @@ class DocumentStore:
     def revision(self, document_id: str) -> int:
         """Cheap "has anything changed?" probe for an open editor."""
         return int(self.get(document_id)["revision"])
+
+    def begin_result_request(
+        self, document_id: str, kind: str, *, request_id: Optional[str] = None,
+        dependencies: Optional[Sequence[str]] = None, expected_revision: Optional[int] = None,
+    ) -> ResultRequest:
+        """Issue the solver token under the same lock as edits to its inputs."""
+        with self._locked(document_id):
+            document = self._read_locked(document_id)
+            if expected_revision is not None and document["revision"] != expected_revision:
+                raise StaleResultError("source_revision_changed")
+            return self._result_requests.begin(
+                document, kind, request_id=request_id, dependencies=dependencies
+            )
+
+    def cancel_result_request(self, request: ResultRequest) -> None:
+        self._result_requests.cancel(request.document_id, request.kind, request_id=request.request_id)
+
+    def publish_result_request(
+        self, document_id: str, request: ResultRequest, value: Any
+    ) -> dict[str, Any]:
+        """Revalidate against the latest on-disk record before atomic publication."""
+        with self._locked(document_id):
+            document = self._read_locked(document_id)
+            records = document.setdefault("derived_result_records", {})
+            if not isinstance(records, (dict, list)):
+                raise DocumentError("derived_result_records must be an object or array")
+            if isinstance(records, dict) and request.request_id in records:
+                raise DocumentError("derived result request IDs are immutable")
+            if isinstance(records, list) and any(
+                isinstance(record, dict) and record.get("request_id") == request.request_id
+                for record in records
+            ):
+                raise DocumentError("derived result request IDs are immutable")
+            result = self._result_requests.publish(document, request, value)
+            if isinstance(records, dict):
+                records[result["request_id"]] = result
+            else:
+                records.append(result)
+            self._write(document)
+            return result
+
+    def get_derived_results(self, document_id: str) -> list[dict[str, Any]]:
+        document = self.get(document_id)
+        records = document.get("derived_result_records", {})
+        if not isinstance(records, (dict, list)):
+            raise DocumentError("derived_result_records must be an object or array")
+        values = records.values() if isinstance(records, dict) else records
+        return [
+            {**record, "valid": result_is_current(document, record)}
+            for record in values if isinstance(record, dict)
+        ]
 
     def mark_mesh_current(self, document_id: str, expected_revision: int) -> dict[str, Any]:
         """Record a derived display export only if its source revision is current."""
@@ -637,5 +723,7 @@ class DocumentStore:
                         **({"superseded_revision": current_revision} if reapplied else {}),
                     },
                 )
+                document = self._verify_result_records(document)
                 self._write(document)
+                self._result_requests.invalidate_document(document_id)
             return document

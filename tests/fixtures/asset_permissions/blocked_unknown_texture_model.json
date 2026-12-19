@@ -1,0 +1,48 @@
+{
+  "attribution": "SZM Forge owned fixture",
+  "custom_terms": null,
+  "dependencies": [
+    {
+      "evidence": "tests/fixtures/asset_permissions/unknown_texture.txt",
+      "kind": "texture",
+      "owner": "unknown",
+      "path": "unknown_texture.txt",
+      "revision": "unknown",
+      "rights": {
+        "export": "unknown",
+        "modify": "unknown",
+        "redistribute": "unknown",
+        "train": "unknown",
+        "view": "unknown"
+      },
+      "sha256": "527ddbfb536fbe486b217e0a58f955162c37d029dde8d6fe3d2a638cc6f8b136"
+    }
+  ],
+  "evidence": "tests/fixtures/asset_permissions/owned_model.usda",
+  "model_rights": {
+    "export": "allowed",
+    "modify": "allowed",
+    "redistribute": "allowed",
+    "train": "allowed",
+    "view": "allowed"
+  },
+  "owner": "szm-forge",
+  "package_id": "box",
+  "path": "part.usda",
+  "provider": "owned",
+  "registry_rights": {
+    "export": "allowed",
+    "modify": "allowed",
+    "redistribute": "allowed",
+    "train": "allowed",
+    "view": "allowed"
+  },
+  "revision": "r1",
+  "sha256": "3d2c6d310c8569e1e9c82794a95d486e4d9e3438cdad73e3eef614101dbe54bc",
+  "source": {
+    "hand": "right",
+    "metres_per_unit": 0.001,
+    "up": "Z"
+  },
+  "spdx": "MIT"
+}

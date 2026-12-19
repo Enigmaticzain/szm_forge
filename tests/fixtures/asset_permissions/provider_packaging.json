@@ -1,0 +1,30 @@
+{
+  "dependencies": [
+    {
+      "evidence": "provider manifest (synthetic)",
+      "kind": "mesh",
+      "owner": "nvidia/simready-assets",
+      "path": "mesh.usd",
+      "revision": "653d91e182011f357cf1644013cc94ddf194d349",
+      "rights": {
+        "export": "unknown",
+        "modify": "denied",
+        "redistribute": "denied",
+        "train": "unknown",
+        "view": "allowed"
+      },
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ],
+  "evidence": "synthetic offline provider result; no third-party payload fetched",
+  "owner": "nvidia/simready-assets",
+  "package_id": "consumable_bearing_ball_a01",
+  "revision": "653d91e182011f357cf1644013cc94ddf194d349",
+  "rights": {
+    "export": "unknown",
+    "modify": "denied",
+    "redistribute": "denied",
+    "train": "unknown",
+    "view": "allowed"
+  }
+}

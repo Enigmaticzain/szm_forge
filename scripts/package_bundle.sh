@@ -102,6 +102,9 @@ mkdir -p "$BUNDLE_DIR/ui" "$BUNDLE_DIR/webui/dist"
 cp -a "$UI_DIR/." "$BUNDLE_DIR/ui/"
 cp -a "$DASHBOARD_DIR/." "$BUNDLE_DIR/webui/dist/"
 
+# Bind the actual executable-adjacent Workshop tree to the source build.
+python3 -B "$PROJECT_ROOT/scripts/write_workshop_identity.py" "$UI_DIR" "$BUNDLE_DIR" "$source_sha"
+
 # This allowlist is derived only from Git-tracked source/assets. It explicitly
 # excludes tests, generated geometry, caches, user state and training records.
 python3 "$PROJECT_ROOT/scripts/package_runtime_manifest.py" "$PROJECT_ROOT" > "$STAGE_PARENT/runtime-source-files.txt"

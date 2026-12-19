@@ -96,32 +96,45 @@ describe('projectPersistence', () => {
     expect(warnings[0]).toMatch(/unsupported/i);
   });
 
-  it('degrades honestly when the quota is exceeded: custom meshes dropped, part kept', () => {
+  it('keeps the last complete snapshot byte-for-byte when quota blocks replacement', () => {
+    const prior = { ...emptyInput, bodyParts: [baseObject] };
+    expect(persistProject(prior).ok).toBe(true);
+    const before = localStorage.getItem('szm_forge_project_v1')!;
     const custom: SceneObject = {
       ...baseObject,
+      id: 'obj-next',
       customGeometry: new THREE.BoxGeometry(1, 1, 1),
     };
     const realSet = Storage.prototype.setItem;
-    let calls = 0;
-    // Fail the first write (full payload), allow the retry (stripped payload).
-    Storage.prototype.setItem = function (...args) {
-      calls += 1;
-      if (calls === 1) throw new DOMException('quota', 'QuotaExceededError');
-      return realSet.apply(this, args as [string, string]);
+    let attempts = 0;
+    Storage.prototype.setItem = function (key, value) {
+      if (++attempts === 1) throw new DOMException('quota', 'QuotaExceededError');
+      realSet.call(this, key, value);
     };
     try {
       const save = persistProject({ ...emptyInput, bodyParts: [custom] });
-      expect(save.ok).toBe(true);
-      expect(save.degraded).toBe(true);
-      expect(save.droppedGeometry).toContain(baseObject.name);
-
-      const { data, warnings } = loadPersistedProject();
-      const restored = data!.bodyParts[0];
-      expect(restored.customGeometry).toBeUndefined();
-      expect(warnings.some(w => w.includes(baseObject.name))).toBe(true);
+      expect(save.ok).toBe(false);
+      expect(save.error).toMatch(/quota/i);
+      expect(attempts).toBe(1);
+      expect(localStorage.getItem('szm_forge_project_v1')).toBe(before);
+      expect(loadPersistedProject().data?.bodyParts[0].id).toBe(baseObject.id);
     } finally {
       Storage.prototype.setItem = realSet;
     }
+  });
+
+  it('rejects dangling mate references before replacing a valid recovery snapshot', () => {
+    const prior = { ...emptyInput, bodyParts: [baseObject] };
+    expect(persistProject(prior).ok).toBe(true);
+    const before = localStorage.getItem('szm_forge_project_v1');
+    const invalidJoint = {
+      id: 'mate-1', partAId: baseObject.id, partBId: 'missing-part', type: 'bolt',
+      position: baseObject.position, size: 0.01,
+    };
+    const result = persistProject({ ...prior, bodyJoints: [invalidJoint] });
+    expect(result.ok).toBe(false);
+    expect(result.error).toMatch(/mate-1.*missing part/);
+    expect(localStorage.getItem('szm_forge_project_v1')).toBe(before);
   });
 
   it('clearPersistedProject removes the snapshot', () => {

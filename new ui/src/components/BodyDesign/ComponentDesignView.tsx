@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { Box, Circle, Cylinder, Maximize, Minus, Move, Scissors, Square, Activity, Copy, Magnet, Undo2, Redo2, Type } from 'lucide-react';
+import { Box, Circle, Cylinder, Maximize, Minus, Move, Scissors, Square, Activity, Copy, Magnet, Undo2, Redo2, Ruler, Type } from 'lucide-react';
+import { ThreadSection } from './ThreadSection';
 import { InteractivePartEditor } from './InteractivePartEditor';
 import type { BooleanOperation, DeformSelectionMode, SceneObject, ShapeType } from './InteractivePartEditor';
 import {
@@ -62,28 +63,36 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
 
   // Undo/Redo State
   const [history, setHistory] = useState<SceneObject[][]>([objects]);
+  const [threadSectionOpen, setThreadSectionOpen] = useState(false);
   const [historyIndex, setHistoryIndex] = useState(0);
 
-  const handleSetObjects = (action: React.SetStateAction<SceneObject[]>) => {
-    setObjects(prev => {
-      const next = typeof action === 'function' ? (action as any)(prev) : action;
-      
-      // Prevent saving if no actual change (optional optimization)
-      if (JSON.stringify(prev) === JSON.stringify(next)) return prev;
+  // A project opened by the surrounding context is a new history baseline,
+  // not a change that can be undone into a different project.
+  useEffect(() => {
+    if (history[historyIndex] === objects) return;
+    setHistory([objects]);
+    setHistoryIndex(0);
+  }, [history, historyIndex, objects]);
 
-      const newHistory = history.slice(0, historyIndex + 1);
-      newHistory.push(next);
-      
-      // Limit history size to 50
-      if (newHistory.length > 50) {
-        newHistory.shift();
-      }
-      
-      setHistory(newHistory);
-      setHistoryIndex(newHistory.length - 1);
-      
-      return next;
-    });
+  const handleSetObjects = (action: React.SetStateAction<SceneObject[]>) => {
+    const next = typeof action === 'function'
+      ? (action as (prev: SceneObject[]) => SceneObject[])(objects)
+      : action;
+
+    // Prevent saving if no actual change (optional optimization)
+    if (JSON.stringify(objects) === JSON.stringify(next)) return;
+
+    const newHistory = history.slice(0, historyIndex + 1);
+    newHistory.push(next);
+
+    // Limit history size to 50
+    if (newHistory.length > 50) {
+      newHistory.shift();
+    }
+
+    setHistory(newHistory);
+    setHistoryIndex(newHistory.length - 1);
+    setObjects(next);
   };
 
   const handleUndo = () => {
@@ -547,6 +556,22 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
             <Copy size={14} />
             <span className="text-[9px] font-mono font-bold">DUPLICATE SHAPE</span>
           </button>
+
+          <h3 className="text-[10px] font-bold tracking-widest text-forge-text-dim mt-4 mb-2 px-1">FASTENER INSPECT</h3>
+          <button
+            type="button"
+            aria-label="Inspect thread axial section"
+            aria-pressed={threadSectionOpen}
+            onClick={() => setThreadSectionOpen(true)}
+            className={`w-full flex items-center justify-center gap-2 p-2 rounded transition-colors border ${
+              threadSectionOpen
+                ? 'bg-forge-accent/20 text-forge-accent border-forge-accent/50'
+                : 'bg-forge-surface/30 hover:bg-forge-surface text-forge-text-muted hover:text-forge-text border-forge-border/50 hover:border-forge-accent/50'
+            }`}
+          >
+            <Ruler size={14} />
+            <span className="text-[9px] font-mono font-bold">THREAD SECTION</span>
+          </button>
         </div>
 
         {/* Scene List */}
@@ -909,6 +934,9 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
             </span>
           </div>
         </div>
+        {threadSectionOpen && (
+          <ThreadSection onClose={() => setThreadSectionOpen(false)} />
+        )}
       </div>
     </div>
   );

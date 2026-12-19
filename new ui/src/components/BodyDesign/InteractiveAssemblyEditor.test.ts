@@ -11,7 +11,7 @@ import {
   isTwoPlateJoint,
   previewTwoPlateJoint,
   validateTwoPlateMateDirections,
-  type TwoPlateJoint,
+  type TwoPlateJoint, type DrilledPlate, type TwoPlateJointOptions,
 } from './InteractiveAssemblyEditor';
 
 const plate = (
@@ -22,9 +22,21 @@ const plate = (
   id,
   name: `Plate ${id}`,
   type: 'plate',
+  lengthUnit: 'mm',
   position,
   size,
   bendAngle: 0,
+});
+
+const bore = (documentId: string, xMm = 0, spinDeg = 0): DrilledPlate => ({
+  documentId, featureId: 'mount#1', datumId: 'stock', revision: 3,
+  widthMm: 100, heightMm: 60, thicknessMm: 6, xMm, yMm: 0, diameterMm: 9, spinDeg,
+});
+
+const previewCentered = (
+  parts: SceneObject[], selection: string[], joints: Joint[] = [], options: TwoPlateJointOptions = {},
+) => previewTwoPlateJoint(parts, selection, joints, {
+  holes: { base: bore('base'), moving: bore('moving') }, ...options,
 });
 
 const input = (bodyParts: SceneObject[], bodyJoints: Joint[]) => ({
@@ -61,7 +73,7 @@ describe('first two-plate bolted mate', () => {
     const base = plate('plate-A', { x: 0, y: 0, z: 0 });
     const moving = plate('plate-B', { x: 12, y: 20, z: -8 });
     const before = JSON.stringify([base, moving]);
-    const preview = previewTwoPlateJoint([base, moving], ['plate-A', 'plate-B']);
+    const preview = previewCentered([base, moving], ['plate-A', 'plate-B']);
 
     expect(preview.canCommit).toBe(true);
     expect(preview.issues).toEqual([]);
@@ -91,7 +103,7 @@ describe('first two-plate bolted mate', () => {
   it('refuses metre-tagged parts instead of silently treating them as millimetres', () => {
     const base = { ...plate('plate-A', { x: 0, y: 0, z: 0 }), lengthUnit: 'm' as const };
     const moving = plate('plate-B', { x: 0, y: 10, z: 0 });
-    const preview = previewTwoPlateJoint([base, moving], ['plate-A', 'plate-B']);
+    const preview = previewCentered([base, moving], ['plate-A', 'plate-B']);
     expect(preview.canCommit).toBe(false);
     expect(preview.issues.map(issue => issue.code)).toContain('E_UNSUPPORTED_LENGTH_UNIT');
   });
@@ -99,7 +111,7 @@ describe('first two-plate bolted mate', () => {
   it('reverses the complete directed axis without making the mating ports inconsistent', () => {
     const base = plate('plate-A', { x: 0, y: 0, z: 0 });
     const moving = plate('plate-B', { x: 8, y: -20, z: 3 });
-    const preview = previewTwoPlateJoint([base, moving], ['plate-A', 'plate-B'], [], {
+    const preview = previewCentered([base, moving], ['plate-A', 'plate-B'], [], {
       reverseAssemblyAxis: true,
     });
 
@@ -116,18 +128,18 @@ describe('first two-plate bolted mate', () => {
     const base = plate('plate-A', { x: 0, y: 0, z: 0 });
     const moving = plate('plate-B', { x: 0, y: 10, z: 0 });
 
-    const wrongHand = previewTwoPlateJoint([base, moving], ['plate-A', 'plate-B'], [], { nutHand: 'left' });
+    const wrongHand = previewCentered([base, moving], ['plate-A', 'plate-B'], [], { nutHand: 'left' });
     expect(wrongHand.canCommit).toBe(false);
     expect(wrongHand.joint).toBeNull();
     expect(wrongHand.issues.map(issue => issue.code)).toContain('E_THREAD_HAND_MISMATCH');
 
     const turnedPlate = plate('plate-B', { x: 0, y: 10, z: 0 }, { x: 6, y: 100, z: 60 });
-    const mismatchedAxis = previewTwoPlateJoint([base, turnedPlate], ['plate-A', 'plate-B']);
+    const mismatchedAxis = previewCentered([base, turnedPlate], ['plate-A', 'plate-B']);
     expect(mismatchedAxis.canCommit).toBe(false);
     expect(mismatchedAxis.issues.map(issue => issue.code)).toContain('E_MATE_DIRECTION_INCONSISTENT');
 
-    const committed = previewTwoPlateJoint([base, moving], ['plate-A', 'plate-B']).joint!;
-    const duplicate = previewTwoPlateJoint([base, moving], ['plate-A', 'plate-B'], [committed]);
+    const committed = previewCentered([base, moving], ['plate-A', 'plate-B']).joint!;
+    const duplicate = previewCentered([base, moving], ['plate-A', 'plate-B'], [committed]);
     expect(duplicate.canCommit).toBe(false);
     expect(duplicate.issues.map(issue => issue.code)).toContain('E_DUPLICATE_MATE');
 
@@ -135,7 +147,7 @@ describe('first two-plate bolted mate', () => {
       id: 'legacy-mate', partAId: 'plate-A', partBId: 'deleted-part', type: 'bolt',
       position: { x: 0, y: 0, z: 0 }, size: 8,
     };
-    const missingReference = previewTwoPlateJoint([base, moving], ['plate-A', 'plate-B'], [dangling]);
+    const missingReference = previewCentered([base, moving], ['plate-A', 'plate-B'], [dangling]);
     expect(missingReference.canCommit).toBe(false);
     expect(missingReference.issues.some(issue => issue.code === 'E_MISSING_PART_REFERENCE'
       && issue.message.includes('deleted-part'))).toBe(true);
@@ -166,7 +178,7 @@ describe('first two-plate bolted mate', () => {
       { size: { x: 100, y: 60, z: 6 }, expected: new THREE.Vector3(100, 60, 6) },
     ];
     for (const { size, expected } of testCases) {
-      const geometry = createPerforatedPlateGeometry(plate(`hole-${size.x}-${size.y}-${size.z}`, { x: 0, y: 0, z: 0 }, size));
+      const geometry = createPerforatedPlateGeometry(plate(`hole-${size.x}-${size.y}-${size.z}`, { x: 0, y: 0, z: 0 }, size), bore("plate"));
       geometry.computeBoundingBox();
       expect(geometry.boundingBox!.getSize(new THREE.Vector3()).distanceTo(expected)).toBeLessThan(1e-9);
       const expectedVolume = size.x * size.y * size.z - Math.PI * (9 / 2) ** 2 * Math.min(size.x, size.y, size.z);
@@ -194,7 +206,7 @@ describe('first two-plate bolted mate', () => {
   it('rejects an intentionally incompatible saved assembly before restore or overwrite', () => {
     const base = plate('plate-A', { x: 0, y: 0, z: 0 });
     const moving = plate('plate-B', { x: 0, y: 12, z: 0 });
-    const joint = previewTwoPlateJoint([base, moving], ['plate-A', 'plate-B']).joint!;
+    const joint = previewCentered([base, moving], ['plate-A', 'plate-B']).joint!;
     const goodRaw = encodeProjectFile(input([base, moving], [joint]));
     const malformed = JSON.parse(goodRaw);
     malformed.bodyJoints[0].hardware.nut.hand = 'left';
@@ -224,7 +236,7 @@ describe('first two-plate bolted mate', () => {
   it('saves and reopens valid and reversed-axis assemblies without identity or pose drift', () => {
     const base = plate('plate-A', { x: 0, y: 0, z: 0 });
     const moving = plate('plate-B', { x: 10, y: 30, z: 5 });
-    const preview = previewTwoPlateJoint([base, moving], ['plate-A', 'plate-B']);
+    const preview = previewCentered([base, moving], ['plate-A', 'plate-B']);
     expect(preview.canCommit).toBe(true);
     const joint = preview.joint as TwoPlateJoint;
     const raw = encodeProjectFile(input([base, moving], [joint]));
@@ -240,7 +252,7 @@ describe('first two-plate bolted mate', () => {
     expect((restoredJoint as TwoPlateJoint).occurrences.map(occurrence => occurrence.occurrenceId))
       .toEqual(joint.occurrences.map(occurrence => occurrence.occurrenceId));
 
-    const reversed = previewTwoPlateJoint([base, moving], ['plate-A', 'plate-B'], [], {
+    const reversed = previewCentered([base, moving], ['plate-A', 'plate-B'], [], {
       reverseAssemblyAxis: true,
     });
     expect(reversed.canCommit).toBe(true);
@@ -252,4 +264,57 @@ describe('first two-plate bolted mate', () => {
     expect((reopenedReversed as TwoPlateJoint).ports.baseFace.occurrenceId)
       .toBe(reversedJoint.occurrences[0].occurrenceId);
   });
+});
+
+it('requires authored bores instead of inventing holes in two blank plates', () => {
+  const base = plate('A', { x: 0, y: 0, z: 0 });
+  const moving = plate('B', { x: 0, y: 0, z: 20 });
+  const result = previewTwoPlateJoint([base, moving], ['A', 'B']);
+  expect(result.canCommit).toBe(false);
+  expect(result.issues.map(issue => issue.code)).toContain('E_MISSING_DRILL_REFERENCE');
+});
+
+it('uses the same transformed bore in the mesh, solved plate, hardware and saved ports', () => {
+  const base = plate('A', { x: 20, y: 30, z: 5 }, { x: 100, y: 60, z: 6 });
+  const moving = plate('B', { x: 10, y: 10, z: 30 }, { x: 100, y: 60, z: 6 });
+  const holes = { base: bore('base', 12, 90), moving: bore('moving', -4) };
+  const result = previewTwoPlateJoint([base, moving], ['A', 'B'], [], { holes });
+  expect(result.canCommit).toBe(true);
+  const mate = result.joint!;
+  expect(mate.committedPositionsMm.base).toEqual(base.position);
+  expect(mate.committedPositionsMm.moving.x).toBeCloseTo(24, 8);
+  expect(mate.committedPositionsMm.moving.y).toBeCloseTo(42, 8);
+  expect(mate.committedPositionsMm.moving.z).toBeCloseTo(11, 8);
+  expect(mate.mateDiagnosis.centerOffsetAfterMm).toBeLessThan(0.01);
+  expect(mate.mateDiagnosis.remainingDof).toBe(1);
+  expect(mate.position.z).toBe(8);
+  for (const item of mate.occurrences.slice(2)) {
+    expect(item.pose.positionMm.x).toBeCloseTo(20, 8);
+    expect(item.pose.positionMm.y).toBeCloseTo(42, 8);
+  }
+  const geometry = createPerforatedPlateGeometry(base, holes.base);
+  const pos = geometry.getAttribute('position');
+  let wallVertices = 0;
+  for (let i = 0; i < pos.count; i++) {
+    if (Math.abs(pos.getX(i)) > 25 || Math.abs(pos.getY(i)) > 40) continue;
+    expect(Math.hypot(pos.getX(i), pos.getY(i) - 12)).toBeCloseTo(4.5, 4);
+    wallVertices++;
+  }
+  expect(wallVertices).toBeGreaterThan(50);
+  geometry.dispose();
+  const restored = decodeProjectFile(encodeProjectFile(input([base, moving], [mate])));
+  expect(restored.bodyJoints[0]).toEqual(mate);
+  const shifted = { ...holes, base: { ...holes.base, revision: 4, xMm: 15 } };
+  const changed = previewTwoPlateJoint([base, moving], ['A', 'B'], [], { holes: shifted });
+  expect(changed.joint?.position.y).toBeCloseTo(45, 8);
+  expect(changed.joint?.ports.baseHole.occurrenceId).toBe(mate.ports.baseHole.occurrenceId);
+  expect(mate.position.y).toBeCloseTo(42, 8);
+});
+
+it('rejects offsets through the edge, an incompatible feature, and nonfinite rotation', () => {
+  const parts = [plate('A', { x: 0, y: 0, z: 0 }), plate('B', { x: 0, y: 0, z: 10 })];
+  for (const change of [{ xMm: 46 }, { diameterMm: 8 }, { spinDeg: NaN }, { revision: 0 }, { datumId: '' }]) {
+    const holes = { base: { ...bore('base'), ...change }, moving: bore('moving') };
+    expect(previewTwoPlateJoint(parts, ['A', 'B'], [], { holes }).canCommit).toBe(false);
+  }
 });

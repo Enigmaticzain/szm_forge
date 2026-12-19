@@ -1,0 +1,33 @@
+{
+  "schema_version": 3,
+  "id": "d8de66f4-f375-4828-80ac-7364d2d3a014",
+  "name": "schema 3 integrated plate",
+  "revision": 4,
+  "spec": {
+    "kind": "box",
+    "length": 100,
+    "width": 60,
+    "height": 6
+  },
+  "unit": "mm",
+  "coordinate_frame": "definition-local",
+  "material_id": "MAT-STEEL",
+  "density_kg_m3": 7850,
+  "derived_mesh": {
+    "state": "current",
+    "source_revision": 4,
+    "role": "surface_rendering_only",
+    "valid_for_fea": false
+  },
+  "derived_results": {
+    "state": "current",
+    "source_revision": 4,
+    "authority": "derived_measurement",
+    "measured_at": "2026-12-18T00:00:00+00:00",
+    "summary": {
+      "volume_mm3": 36000,
+      "mass_kg": 0.2826
+    }
+  },
+  "write_audit": []
+}
