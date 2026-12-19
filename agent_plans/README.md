@@ -1,6 +1,6 @@
 # SZM Forge · One execution plan
 
-**125 sets · 289 assignments · All unlocked · One set at a time**
+**125 sets · 310 assignments · All unlocked · One set at a time**
 
 Run [10B](sets/10B/10B.001.md) → [11](sets/11) → [11B](sets/11B/11B.001.md) → [12](sets/12) → 12B and continue through **67B**. Keep the original assignment numbers. The 58 new sets each have one integration assignment. The owner review ledger is separate.
 
@@ -16,7 +16,7 @@ The review above identifies the oldest missing receipt. Use `--next` for current
 
 Use the part before the dot for the set and the three digits after it for one agent. Treat IDs as text. For example, `3.001`, `3.002` and `3.003` can run together. Finish that batch before starting Set 4.
 
-The [Set 1 review](../docs/engineering/reviews/SET_1.md) links all 24 returns, proposed patches and unresolved findings. The starting record preserves 14 accepted outcomes from the original 150. This sequence contains the other 136 original jobs, 24 diagnostic jobs and 71 added jobs. The diagnostics do not count as shipped features. The original 75 days are a target.
+The [Set 1 review](../docs/engineering/reviews/SET_1.md) links all 24 returns, proposed patches and unresolved findings. The starting record preserves 14 accepted outcomes from the original 150. This sequence contains the other 136 original jobs, 24 diagnostic jobs and 92 added jobs. The diagnostics do not count as shipped features. The original 75 days are a target.
 
 ## Get prompts for any set
 
@@ -247,6 +247,27 @@ Each row describes a future acceptance test. See the signed evidence for what wo
 | [11.001](sets/11/11.001.md) | Accept the bolted plate from a fresh installation | Independent product acceptance lead | Perform with AI on your laptop |
 | [11.002](sets/11/11.002.md) | Unify scene adapters behind one local catalogue query | Import integration engineer | Available |
 | [11.003](sets/11/11.003.md) | Retest the seven-set workflow on the downloaded build | Independent package verifier | Perform with AI on your laptop |
+| [11.004](sets/11/11.004.md) | Replay pattern positions and fastener quantities | Mechanical pattern reviewer | Available |
+| [11.005](sets/11/11.005.md) | Replay mixed units and USD export | Unit exchange reviewer | Available |
+| [11.006](sets/11/11.006.md) | Replay mate edits and cancellation | Assembly mate reviewer | Available |
+| [11.007](sets/11/11.007.md) | Replay finite placements and world bounds | Assembly bounds reviewer | Available |
+| [11.008](sets/11/11.008.md) | Replay live CAD inspector and service-off behavior | Desktop inspector reviewer | Available |
+| [11.009](sets/11/11.009.md) | Replay persistence recovery and stale jobs | Persistence recovery reviewer | Available |
+| [11.010](sets/11/11.010.md) | Replay exact STEP readback | STEP exchange reviewer | Available |
+| [11.011](sets/11/11.011.md) | Replay mesh fallback and exact reader selection | CAD fallback reviewer | Available |
+| [11.012](sets/11/11.012.md) | Replay BOM and missing-density behavior | Assembly accounting reviewer | Available |
+| [11.013](sets/11/11.013.md) | Replay gearbox cancellation and save/reopen | Gearbox acceptance reviewer | Available |
+| [11.014](sets/11/11.014.md) | Replay NVIDIA and SimReady access | Provider access reviewer | Available |
+| [11.015](sets/11/11.015.md) | Replay OpenUSD scale and hierarchy | OpenUSD exchange reviewer | Available |
+| [11.016](sets/11/11.016.md) | Replay MuJoCo joints and mass | MuJoCo exchange reviewer | Available |
+| [11.017](sets/11/11.017.md) | Replay Gazebo visual, collider and inertial geometry | SDF exchange reviewer | Available |
+| [11.018](sets/11/11.018.md) | Replay attributed glTF previews | glTF preview reviewer | Available |
+| [11.019](sets/11/11.019.md) | Replay asset dependency permissions | Asset rights reviewer | Available |
+| [11.020](sets/11/11.020.md) | Replay appearance and engineering material separation | Material appearance reviewer | Available |
+| [11.021](sets/11/11.021.md) | Replay two gripper supplier catalogues | Supplier catalogue reviewer | Available |
+| [11.022](sets/11/11.022.md) | Replay package identity and UI digest | Artifact identity reviewer | Available |
+| [11.023](sets/11/11.023.md) | Replay offline resource and cancellation budgets | Performance acceptance reviewer | Available |
+| [11.024](sets/11/11.024.md) | Reconcile all Set 11 defect closures | Independent defect acceptance reviewer | Available |
 
 ### Set 11B · Available
 
