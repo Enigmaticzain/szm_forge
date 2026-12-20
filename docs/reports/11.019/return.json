@@ -1,0 +1,48 @@
+{
+  "task": "11.019",
+  "status": "blocked",
+  "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "owner": "Asset rights reviewer",
+  "summary": "Report-only partial replay on the available base: unknown dependency rights correctly block export/redistribution and references are retained; root-content hash mismatch invalidates cache. A dependency-only hash change does not invalidate the cached root approval. The dispatcher still marks this job PREVIEW ONLY with no product_sha, so results are not verified against the issued batch-11 product. Details and exact fixture manifest are in docs/reports/11.019/replay.md.",
+  "skills": "Used szm-feature-reconstruction read-only to trace the fixture through evaluate_bundle/compute_effective_permissions and check_cached_approval. Applied review-changes manually to this narrow path; graph tools were unavailable. The pinned Playwright locator/tracing sources were not relevant to this offline Python replay and were not reused. No product files were modified.",
+  "sources_and_rights": "Only local SZM Forge sources and owned synthetic fixtures were read; no external source code, provider payload, or third-party asset was copied. replay.md records the exact package/dependency revisions, SHA-256 values, rights, and evidence paths. provider_packaging.json is explicitly synthetic and does not prove provider rights. The report-only replay has no changed product paths.",
+  "decisions": "Use the three local manifests as input, not as claims about external packages. The approved owned fixture allows all five actions on the model and texture. The unknown texture fixture has unknown dependency rights and must remain unbundleable for export/redistribution. The provider fixture denies modification and redistribution and leaves export/training unknown. Manually replayed normal evaluation and replacement notices pass on the available tree. Found a cache-binding gap: check_cached_approval validates only root package identity/revision/SHA and optional root bytes, so dependency SHA/tree changes with an unchanged root SHA retain a valid cached approval. Do not mark ready until replayed on the issued SHA and this nested dependency acceptance case is independently resolved/rechecked.",
+  "defects": "11.019 reproducer: load approved_owned_model.json; cache package_id, revision, sha256; change dependencies[0].sha256 while preserving package_id, revision, and root sha256; check_cached_approval(cache, changed_asset) returns valid=true. Adding a nested dependency with a changed hash has the same result. Expected under this assignment's nested-dependency/hash check: invalidate cached approval when an approved dependency changes. Severity: blocks acceptance; no product fix attempted because this assignment is report-only. Also, the mandatory pytest suite could not run because pytest is not installed.",
+  "remaining": "No issued batch-11 product SHA is available: plan context reports product_sha=null and PREVIEW ONLY; approved_product_sha 999b7a9db195b078de492828cf5419fbb72f895f is not present in this checkout. Local HEAD is 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd and is only a preparation/replay base. The full test file remains unrun (pytest missing); actual nested payload bytes and recomputed dependency digests were unavailable; no clean independent reviewer replay, browser replay, or combined 11B integration was performed. Do not infer permission from unknown rights.",
+  "next_owner": "Batch 11 owner/integrator to publish the tested 10B product or issue the exact owner-authorized working SHA; then the independent asset-rights reviewer should repeat 11.019 on that product.",
+  "resume": "First refresh assignment context with `python3 -B scripts/plan.py --context 11.019`; confirm product_sha is non-null and matches the owner's published handoff. If using an owner-authorized working SHA, run `python3 -B scripts/plan.py --context 11.019 --base \"$OWNER_WORKING_SHA\"`. On that exact product, run `python3 -B -m pytest -q tests/test_asset_permissions.py`, replay denied/approved manifests, replace each nested dependency and recompute its digest, and demonstrate cache invalidation for nested hash changes. Update docs/reports/11.019/return.json and replay.md with exact revision and outcomes.",
+  "rollback": "This submission changes only docs/reports/11.019/return.json and docs/reports/11.019/replay.md. To discard this report-only checkpoint, revert the report commit or restore those two report files; no product changes need rollback.",
+  "checks": [
+    {
+      "command": "python3 -B scripts/plan.py --context 11.019; git cat-file -e 999b7a9db195b078de492828cf5419fbb72f895f^{commit}",
+      "expected": "An issued product SHA is available and the approved product object is inspectable before acceptance replay.",
+      "observed": "Context says PREVIEW ONLY, product_sha=null; approved_product_sha=999b7a9db195b078de492828cf5419fbb72f895f is not in this checkout (git cat-file exit 128).",
+      "result": "fail"
+    },
+    {
+      "command": "python3 -B -m pytest -q tests/test_asset_permissions.py",
+      "expected": "Full tests/test_asset_permissions.py suite passes on the issued product.",
+      "observed": "Exit 1 before collection: /usr/bin/python3: No module named pytest. No test count; run was not completed.",
+      "result": "not-run"
+    },
+    {
+      "command": "Stdlib-only inline replay of approved_owned_model.json and blocked_unknown_texture_model.json using evaluate_bundle/build_notice_bundle; details in docs/reports/11.019/replay.md.",
+      "expected": "Unknown texture denied for export/redistribution with reference retained; approved owned replacement allowed; notices change.",
+      "observed": "Passed on local base: blocked fixture effective=unknown and bundleable=false for export/redistribution; approved fixture effective=allowed and bundleable=true; notice bundles differ.",
+      "result": "pass"
+    },
+    {
+      "command": "Stdlib-only inline replay: check_cached_approval with changed root actual_bytes, then change dependency SHA while preserving root package_id/revision/SHA; details in docs/reports/11.019/replay.md.",
+      "expected": "Both changed root bytes and changed nested dependency invalidate cached approval.",
+      "observed": "Changed root bytes invalidate cache; dependency-only SHA change (and synthetic nested dependency addition) leaves cache valid=true. Dependency-tree invalidation acceptance fails.",
+      "result": "fail"
+    },
+    {
+      "command": "Stdlib-only inline replay: add an in-memory nested dependency with unknown rights and call evaluate_bundle('export').",
+      "expected": "Unknown propagates to effective export and dependency reference is retained.",
+      "observed": "Passed on local base: effective=unknown, bundleable=false, nested reference retained. Synthetic mutation only; no payload bytes were available.",
+      "result": "pass"
+    }
+  ]
+}
