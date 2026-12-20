@@ -4,6 +4,8 @@ Start a job with its linked Forge fixture. Record what it does at the pinned com
 
 See the [pinned source files and inspection results](REUSE.md) and [Forge feature reconstruction skill](../../.agents/skills/szm-feature-reconstruction/SKILL.md). Assign work only through the [current set](../../agent_plans/README.md).
 
+For build speed, CAD evaluation, retrieval, training, JEPA, simulation and digital twins, open the [task guide](TECHNOLOGIES.md#choose-by-task) and [source and model register](research/REGISTER.md). Compare discovery revisions with the pins in the issued brief before adopting a change.
+
 ## Integration and independent checks
 
 | Need | Free sources to inspect | First integration experiment |
