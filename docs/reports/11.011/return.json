@@ -1,0 +1,126 @@
+{
+  "task": "11.011",
+  "status": "blocked",
+  "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "owner": "CAD fallback reviewer (repository agent)",
+  "summary": "Blocked for the issued-product verdict: plan context 11.011 has product_sha=null (PREVIEW ONLY) and the 10B handoff is unpublished, so batch 11 has no working SHA and the approved candidate 999b7a9db is absent from this checkout. Report-only scope honored (only docs/reports/11.011/** added; no product/test/fixture/registry edits). As preparatory baseline evidence on control checkout 6515c4fb1, a reusable harness (replay.sh) ran the full protocol matrix: exact config (cadquery 2.8.0 + OCP 7.9.3.1.1 behind a locally built libGL stub) and an independent mesh-only config (no CadQuery) started separately; 18/18 cases matched. Missing kernel cannot produce an exact-geometry pass: capability exit 2 + backend manifold, health step_capable=false, STEP export 501 exact_kernel_unavailable, mass properties mesh_integration/exact=false, SZM_REQUIRE_EXACT gate refused with AssertionError, exact-only tests skipped (7) not passed, and the pinned exact venv without libGL fails import on libGL.so.1. Occupied ports cannot answer stale CAD probes: a stale 127.0.0.1:8010 listener serving a fake step_capable=true answer was refused by with_cad_service.sh pre-bind (EADDRINUSE, exit 1) before any readiness probe reached it; an absent service answers only with connection refusal. Fallback visibility: headers tessellated_from_exact_brep vs triangulated_solid_fallback, representation triangulated_solid, and honest UNREACHABLE probing of the same /cad/capabilities|/cad/health endpoints the Command Center row consumes. Test verdicts: exact env 48 passed/0 skipped/7 subtests, mesh env 41 passed/7 skipped/7 subtests, both exit 0. Evidence in docs/reports/11.011/evidence/ (summary.txt + per-case logs). This is baseline evidence on an unissued revision, not the batch-11 replay verdict; re-run replay.sh on the issued SHA before ready.",
+  "skills": "szm-feature-reconstruction: read from the control checkout; it requires an issued product before any implementation claim and, for verification jobs, an independent replay with decision evidence. Actions: traced the probe path forgeApi.checkCadKernelCapabilities -> /cad/capabilities|/cad/health -> cad_service.capability.collect_capabilities -> exact_shape_creation/step_round_trip/mesh_fallback probes using git grep (no code-graph tool present), reproduced both kernel configurations from the pinned requirements, captured failing/expected controls (X1, G2), and delivered the 18-case differential replay as the verification evidence; no external code copied. review-changes: its knowledge-graph tools (detect_changes, get_affected_flows, query_graph, get_impact_radius) are unavailable in this environment and there is no product diff to review (report-only); substituted git status/diff scope inspection plus scripts/repo_guard.py --scope docs/reports/11.011 for the handoff, to be repeated by an independent reviewer.",
+  "sources_and_rights": "Playwright pins cited by the brief (page.ts locator, tracing.ts start at bc164873ac80976fdef1f27fa9ca05a376ab712b, terms linked in brief): not fetched, not used, no Playwright code entered the repository - browser download hosts are unreachable in this sandbox and new ui/node_modules is absent, so no browser tracing replay ran (recorded as skip below). In-repository assets used unmodified under the project's own terms: scripts/with_cad_service.sh (pre-bind occupied-port guard and SZM_REQUIRE_EXACT/SZM_REQUIRE_MESH readiness gates), scripts/build_libgl_stub.sh, cad_service/capability.py probe CLI, tests/test_cad_capability_probe.py, tests/test_cad_service_contract.py. Exact runtime installed from pinned cad_service/requirements.txt (cadquery==2.8.0 Apache-2.0; cadquery-ocp==7.9.3.1.1 Apache-2.0 bindings + OCCT LGPL-2.1-with-exception notices as recorded in cad_service/capability.py DEPENDENCY_NOTICES); mesh runtime from requirements-mesh.txt (manifold3d Apache-2.0, trimesh MIT). No root LICENSE file exists in the repository; no third-party source was copied into the report. Evidence fixtures are live service responses captured in evidence/ plus one exact STEP artifact (E3-box10-exact.step, 15426 bytes, OCCT 7.9 writer output).",
+  "decisions": "1) status=blocked, not ready: plan.py --context reports product_sha=null/PREVIEW ONLY and board 11 shows 0 published handoffs (next 10B); the issued-product replay cannot be claimed. 2) Executed the report-only replay protocol on control checkout 6515c4fb1 as preparatory baseline evidence rather than an empty record, because the protocol is service-configuration-level and the harness must exist for the issued re-run; every claim is labelled with that SHA and no acceptance is asserted. 3) Did not substitute approved_product_sha 999b7a9db195b078de492828cf5419fbb72f895f (git cat-file -t fails in this checkout; same decision recorded on 11.004/11.005/11.006). 4) Two separate venvs for exact (.venv-cad + .glstub from scripts/build_libgl_stub.sh, 119 no-op GL symbols) and mesh (.venv, CadQuery never installed) to match the pinned requirements.txt vs requirements-mesh.txt separation; a third control ran the pinned exact venv WITHOUT the stub (X1). 5) Environment deviations recorded, not papered over: host Python is 3.11.2 vs qualified 3.12.x; requirements-mesh-test.txt scipy==1.18.1 requires >=3.12 so local mesh venv uses scipy 1.17.1 (closest 3.11-compatible); no system libGL.so.1 so the documented headless stub was used (visualization/packaged acceptance still needs real libgl1). 6) Evidence kept to text logs plus one small STEP file; uvicorn document stores were created under /tmp and deleted; ports 18010/18011/18012/8010 used only during runs and released. 7) FastAPI returns compact JSON (no space after colon) and multi-line/binary bodies - harness writes status/headers/body to separate files so checks cannot be polluted (bug found and fixed during harness development; final run failures=0).",
+  "defects": "None observed in this baseline: all 18 replay cases matched expectations and both test verdicts exited 0, so no product behavior defect is asserted. Two environment/tooling limitations are recorded rather than hidden: (a) Python 3.11.2 host vs the pinned 3.12 qualification - re-confirm on 3.12 with the issued product; (b) the browser-level Command Center CAD kernel row was not replayed (no reachable browser tooling in this sandbox) - its data endpoints were exercised directly instead. No defect is denied for the not-yet-issued batch-11 product; the replay must be repeated there.",
+  "remaining": "Not run: (1) the issued-product replay of all 18 cases - blocked until 10B publishes its tested product or the owner supplies a working SHA with --base; (2) independent second-reviewer replay from a clean state (acceptance check 1) comparing exact/fallback selection case-by-case - harness docs/reports/11.011/replay.sh is ready for them; (3) Playwright/Chromium Command Center row tracing using the brief's pinned playwright refs (browser CDN unreachable here, node_modules absent); (4) real libgl1 visualization and packaged-desktop acceptance (stub is headless-only by design); (5) Python 3.12 requalification. Unknowns: whether batch-10 integration changes any capability/port behavior - that is exactly what the issued re-run must answer.",
+  "next_owner": "10B integrator/plan owner to publish the tested product (or the owner to pass a working SHA via plan.py --base); afterwards the 11.011 CAD fallback reviewer - or a different independent reviewer for acceptance replay. Never self-approved.",
+  "resume": "After the 10B handoff is published and `python3 -B scripts/plan.py --context 11.011` issues a non-null product_sha: check out that issued SHA, prepare the two environments (python3 -m venv .venv-cad && .venv-cad/bin/pip install -r cad_service/requirements.txt pytest 'httpx>=0.27,<0.28'; scripts/build_libgl_stub.sh; python3 -m venv .venv && .venv/bin/pip install -r cad_service/requirements-mesh.txt pytest 'httpx>=0.27,<0.28' 'scipy==1.17.1' on py3.11 or requirements-mesh-test.txt on py3.12), run `bash docs/reports/11.011/replay.sh`, require failures=0 with all 18 cases reproduced, then `python3 -B $CONTROL/scripts/returns.py stamp 11.011` and `... check 11.011`, update this return to ready only with the issued-SHA evidence, and hand the same harness to an independent reviewer.",
+  "rollback": "Report-only checkpoint: revert the docs/reports/11.011 commit to restore the prior state. No product state, service configuration, shared file, fixture or registry was modified; local venvs (.venv-cad, .venv) and .glstub are gitignored and can be deleted at will; all replay listeners were stopped.",
+  "checks": [
+    {
+      "command": "python3 -B scripts/plan.py --context 11.011",
+      "expected": "Issued working product SHA and replay prerequisites",
+      "observed": "Exit 0; product_sha=null; approved_product_sha=999b7a9db195b078de492828cf5419fbb72f895f; note PREVIEW ONLY requiring 10B completion or owner --base SHA; scope docs/reports/11.011.",
+      "result": "fail"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --prompt 11.011",
+      "expected": "Runnable assigned prompt with a working product",
+      "observed": "Exit 0; prompt says PREVIEW ONLY, 'No working commit issued. Read this brief for preparation only.'; no issued product to replay.",
+      "result": "fail"
+    },
+    {
+      "command": "python3 -B scripts/returns.py board 11 --github",
+      "expected": "Published handoff / batch readiness evidence",
+      "observed": "Exit 0; 'Published handoffs: 0. Next: 10B'; 24 batch-11 workers with no merged return; 11.011 no merged return. gh pr list shows no existing 11.011 PR.",
+      "result": "fail"
+    },
+    {
+      "command": "git cat-file -t 999b7a9db195b078de492828cf5419fbb72f895f",
+      "expected": "Approved-product candidate resolvable if it were to be used as fallback",
+      "observed": "fatal: git cat-file: could not get object info - SHA absent from this checkout; not substituted (consistent with 11.004/11.005/11.006).",
+      "result": "fail"
+    },
+    {
+      "command": "git status --short",
+      "expected": "Clean tree with only docs/reports/11.011/** added (report-only scope)",
+      "observed": "Only '?? docs/reports/11.011/'; no product, test, fixture, registry or shared file touched.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -m venv .venv-cad && .venv-cad/bin/pip install -r cad_service/requirements.txt pytest 'httpx>=0.27,<0.28'; scripts/build_libgl_stub.sh",
+      "expected": "Pinned exact runtime installs; libGL stub builds because no system libGL.so.1",
+      "observed": "Exit 0. cadquery 2.8.0, cadquery-ocp 7.9.3.1.1, fastapi 0.165.2, trimesh 5.2.2, uvicorn 0.55.0 installed (Python 3.11.2 host; qualified runtime is 3.12 - deviation recorded). ldconfig shows 0 libGL.so.1 matches; stub built at .glstub/libGL.so.1 with 119 no-op symbols from libTKOpenGl-b84f115f.so.7.9.3.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -m venv .venv && .venv/bin/pip install -r cad_service/requirements-mesh.txt pytest 'httpx>=0.27,<0.28' 'scipy==1.17.1'",
+      "expected": "Mesh-only runtime without CadQuery; closest scipy pin for Python 3.11",
+      "observed": "Exit 0; import cadquery -> ModuleNotFoundError (verified). Note: requirements-mesh-test.txt pins scipy==1.18.1 which requires Python >=3.12, so scipy 1.17.1 substituted locally (environment deviation, product files untouched).",
+      "result": "pass"
+    },
+    {
+      "command": "bash docs/reports/11.011/replay.sh",
+      "expected": "All 18 protocol cases match: exact config start, mesh config start, occupied-port refusal, absent-service refusal, honest fallback labels, exact-gate refusal; exit 0 / failures=0",
+      "observed": "Exit 0; failures=0; 18/18 PASS on revision 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd (evidence/summary.txt). Runs: exact service on 18010, mesh service on 18011, occupied 8010, absent 18012, all stopped afterwards; no leftover listeners from this replay.",
+      "result": "pass"
+    },
+    {
+      "command": "bash docs/reports/11.011/replay.sh (cases E1-E4, X1: exact configuration and missing-kernel control)",
+      "expected": "Exact config: capability exit 0 exact_brep/step_round_trip true backend opencascade; health kernel=opencascade step_capable=true; STEP export 200 ISO-10303-21 (15426 bytes); mass properties exact=true method=OpenCascade_GProp; STL header tessellated_from_exact_brep. Missing kernel control: pinned exact venv without libGL fails import on libGL.so.1 and capability exits 2 with exact_brep=false backend manifold.",
+      "observed": "E1 PASS (exit 0, all fields exact); E2 PASS (200, opencascade, true); E3a PASS (200, 15426 bytes, ISO-10303-21, saved E3-box10-exact.step); E3b PASS; E4 PASS (headers tessellated_from_exact_brep + opencascade); X1 PASS (ImportError libGL.so.1; exit 2; manifold). Evidence: E1-capability-exact.json, E2-health-exact.body, E3-*, E4-*.headers, X1-*.",
+      "result": "pass"
+    },
+    {
+      "command": "bash docs/reports/11.011/replay.sh (cases M1-M5: mesh configuration)",
+      "expected": "Mesh config without CadQuery: capability exit 2 exact_brep=false backend manifold representation=triangulated_solid mesh_fallback=true; health step_capable=false; STEP export 501 code=exact_kernel_unavailable step_capable=false; mass properties exact=false method=mesh_integration; STL header triangulated_solid_fallback + kernel manifold.",
+      "observed": "M1 PASS (exit 2, import_error ModuleNotFoundError: No module named 'cadquery'); M2 PASS; M3 PASS (501 with full capability envelope); M4 PASS; M5 PASS. Evidence: M1-capability-mesh.json, M2-health-mesh.body, M3-step-export-mesh.body, M4-mass-mesh.body, M5-stl-export-mesh.headers.",
+      "result": "pass"
+    },
+    {
+      "command": "bash docs/reports/11.011/replay.sh (case O1: occupied port with stale listener)",
+      "expected": "Stale occupant on 127.0.0.1:8010 answering /cad/health with fake step_capable=true is never reached by the product readiness probe; with_cad_service.sh refuses the occupied port",
+      "observed": "PASS: with_cad_service.sh exit 1 with 'Cannot start isolated CAD reader on 8010: [Errno 98] Address already in use'; occupant health-GET count = 1 (only this replay's own capture saved as O1-stale-answer.body showing the fake claim); readiness probe never sent. Evidence: O1-with-cad-service.out, O1-stale-dummy.log, O1-stale-answer.body.",
+      "result": "pass"
+    },
+    {
+      "command": "bash docs/reports/11.011/replay.sh (case A1: absent service probe)",
+      "expected": "Probe against a port with no service ends at connection-level failure with no capability payload",
+      "observed": "PASS: status ERR, body 'URLError: <urlopen error [Errno 111] Connection refused>', no step_capable field possible. Evidence: A1-absent-probe.body.",
+      "result": "pass"
+    },
+    {
+      "command": "bash docs/reports/11.011/replay.sh (cases G1-G3: SZM_REQUIRE_MESH / SZM_REQUIRE_EXACT readiness gates)",
+      "expected": "Mesh gate accepts honest fallback (exit 0); exact gate refuses missing kernel (non-zero, assertion on step_capable); exact gate accepts exact kernel (exit 0)",
+      "observed": "G1 PASS exit 0 ('CAD reader manifold manifold3d + trimesh 5.2.2 (headless; cadquery unavailable: ModuleNotFoundError)'); G2 PASS exit 1 AssertionError with payload step_capable False/kernel manifold; G3 PASS exit 0 ('CAD reader opencascade OpenCascade (OCP) via cadquery 2.8.0'). Evidence: G1/G2/G3 .out files.",
+      "result": "pass"
+    },
+    {
+      "command": "LD_LIBRARY_PATH=.glstub .venv-cad/bin/python -m pytest -q tests/test_cad_capability_probe.py tests/test_cad_service_contract.py",
+      "expected": "Exit 0 in exact configuration",
+      "observed": "Exit 0; 48 passed, 0 skipped, 7 subtests passed, 1 warning in 4.24s (evidence/E5-pytest-exact.txt).",
+      "result": "pass"
+    },
+    {
+      "command": ".venv/bin/python -m pytest -q tests/test_cad_capability_probe.py tests/test_cad_service_contract.py",
+      "expected": "Exit 0 in mesh configuration with exact-only cases visible as skipped, never passed",
+      "observed": "Exit 0; 41 passed, 7 skipped, 7 subtests passed in 2.59s (evidence/M6-pytest-mesh.txt). The 7 skips are ExactProbeFaultInjectionTests (skipIf cq is None) - unavailability stays in the verdict.",
+      "result": "pass"
+    },
+    {
+      "command": "Issued-product replay: bash docs/reports/11.011/replay.sh on the batch-11 working SHA",
+      "expected": "All 18 cases reproduce on the issued product",
+      "observed": "Not run: no issued product SHA exists (product_sha=null, PREVIEW ONLY, 10B handoff unpublished). Baseline on 6515c4fb1 is preparatory only.",
+      "result": "not-run"
+    },
+    {
+      "command": "Independent reviewer replay of exact/fallback selection (acceptance check 1)",
+      "expected": "A different reviewer repeats the matrix from a clean state and compares case-by-case",
+      "observed": "Not run: no acceptance can be claimed by the submitter; harness and evidence are prepared for the reviewer (docs/reports/11.011/replay.sh).",
+      "result": "not-run"
+    },
+    {
+      "command": "Playwright/Chromium Command Center CAD-kernel-row tracing with brief's pinned refs (bc164873ac80976fdef1f27fa9ca05a376ab712b)",
+      "expected": "Browser replay of the kernel row in exact, fallback and unreachable states",
+      "observed": "Skip: browser download hosts are not reachable in this sandbox and new ui/node_modules is absent; the row's data endpoints (/cad/capabilities, /cad/health, unreachable) were exercised directly in cases E2, M2 and A1 instead. No Playwright code fetched or committed.",
+      "result": "skip"
+    }
+  ]
+}
