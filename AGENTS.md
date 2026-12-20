@@ -25,6 +25,9 @@ Suppose a designer edits the bolt in the [M8 thread test](tests/test_thread_sect
 
 ## Start in this order
 
+**Resuming an existing tab or PR?** Preserve the local worktree. Replace `11.001` with your ID and run `git fetch --no-tags origin main && git show FETCH_HEAD:scripts/resume.sh | bash -s -- 11.001`. This uses current main in a separate control checkout if needed. Use the printed `CONTROL` path for tools. Execute the returned brief once. Continue the same branch and update its report, even if the last agent stopped before opening a PR.
+
+
 **Identify the request.** For a review, report findings with evidence. For authorized maintenance, use the agreed base and scope. For scheduled work, use the issued ID. Check ownership, prior returns, open PRs and unresolved comments.
 
 **Protect existing work.** Keep a clean control checkout of current main with full history for instructions and tools. Use a separate worktree for the product under test. Record your initial state.
@@ -39,7 +42,7 @@ python3 -B scripts/forge_dev.py doctor
 
 If clean local `main` is behind, run `git merge --ff-only origin/main` there. Verify the hashes match. Preserve divergent work and use a fresh checkout if needed.
 
-**Scheduled work only.** To find the next batch run `python3 -B scripts/plan.py --next`. For one assignment, replace `N.XXX` below with its ID, including the B for integration jobs like `11B.001`. Run from the control checkout.
+**Scheduled work only.** To find the next batch run `python3 -B scripts/plan.py --next --live`. For one assignment, replace `N.XXX` below with its ID, including the B for integration jobs like `11B.001`. Run from the control checkout.
 
 ```sh
 python3 -B scripts/plan.py --check
@@ -47,7 +50,7 @@ python3 -B scripts/plan.py --context N.XXX
 python3 -B scripts/plan.py --prompt N.XXX
 ```
 
-- Verify the product HEAD equals `product_sha` and required inputs exist. A preview or missing SHA allows preparation only. Never substitute `approved_product_sha`. Respect replay-only decisions.
+- Verify the working base equals `product_sha` and required inputs exist. For an existing branch compare its changes with that revision. Preserve local edits and replay a clean baseline separately. The working revision is independent of owner acceptance. Set 11 carries the remaining 10B review inside its briefs. A preview or missing SHA allows preparation only. Never substitute `approved_product_sha`. Respect replay-only decisions.
 - For a newer owner-supplied handoff, pass the same `--base FULL_HANDOFF_SHA` to both `--context` and `--prompt` for every worker.
 - If the plan differs from `origin/main`, refresh clean main and retry. Only the owner regenerates a stale index. Report remaining refusals verbatim and stop affected work. Never restore retired plans.
 
@@ -128,7 +131,7 @@ Choose the applicable [validation levels](docs/engineering/VALIDATION_FRAMEWORK.
 **Execute one batch at a time.** Use the execution batch in `--context`. Job IDs stay fixed even when their prefix differs from the batch. For example, `67.001` runs in batch 57. An unlocked preview grants no working revision. Follow the owner’s selection and **Perform with AI on your laptop** labels. The CLI prints prompts without launching agents or granting approval.
 
 - **Workers.** One writer per ID, one [task branch](docs/development/REPOSITORY_CONSOLIDATION.md#naming-and-lifecycle) per job. Continue existing handoffs. Use the same SHA and disjoint write paths. When scopes overlap, keep proposed hunks in your own report directory. Only the integrator applies shared edits. Never edit owner records. Propose shared edits in the assigned report. Record unrelated defects there with revision, reproducer, impact and proposed repair owner.
-- **Integrators.** Batches 10–57 each have a follow-up. For example, run `python3 -B scripts/plan.py --set 11` for workers. Once all return or stop, run `python3 -B scripts/plan.py --set 11B` for one integrator. Recover gaps, resolve overlaps, test the combined revision and publish reviewed evidence. Resume failed B jobs in place. Until the handoff reaches main, `--next` can repeat work. Check prior returns and refresh main after publication.
+- **Integrators.** Batches 10–57 each have a follow-up. For example, run `python3 -B scripts/plan.py --set 11` for workers. Once all return or stop, run `python3 -B scripts/plan.py --set 11B` for one integrator. Recover gaps, resolve overlaps, test the combined revision and publish reviewed evidence. Resume failed B jobs in place. Once all workers return, `--next --live` issues the integration brief. Merge the reviewed reports with the tested combined commit in history. The next batch automatically uses the B return’s `tested` SHA. The separate qualification evidence does not delay development.
 - **Reviewers.** Independently replay each exact candidate, challenge an assumption and check a failure case. Return failures to the same ID with a reproducer. Never approve your own work.
 - **Release owner.** Controls shared registrations, CMake, CI, schemas, units, the integrated SHA, [acceptance](agent_plans/record.json), promotion and release. Batches 2–56 require combined acceptance. Batch 57 requires separate release signoff. Finish the delivery audit at 57B.
 

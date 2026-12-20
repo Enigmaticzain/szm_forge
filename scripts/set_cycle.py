@@ -5,6 +5,11 @@ import subprocess
 from functools import lru_cache
 from urllib.parse import urlsplit
 
+if __package__:
+    from . import dispatch
+else:
+    import dispatch
+
 START = "3cf23cb9059df6066145b50d64f2f23224df7cdf"
 FIRST, LAST = 10, 67
 MAX_PARALLEL = 24
@@ -254,7 +259,12 @@ def history(root, jobs, unique, ancestor, *, published=False):
             check(content.returncode == 0 and content.stdout == path.read_bytes(),
                   f"Unpublished {n}B handoff. Use current main for dispatch.")
         data = json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique)
-        result[n] = validate(n, data, jobs, batches, result.get(n-1, START), ancestor)
+        prior = result.get(n-1, START)
+        # #111's archive and the Set 11 branch point differ only in docs and controls.
+        if n == dispatch.FIRST_BATCH and prior == dispatch.ARCHIVE and data.get("base") == dispatch.SOURCE:
+            check(ancestor(prior, dispatch.SOURCE), "Set 11 source must include the packaged product")
+            prior = dispatch.SOURCE
+        result[n] = validate(n, data, jobs, batches, prior, ancestor)
         if n == max(batches):
             check("package" in data and last_data is not None
                   and "package" in last_data
@@ -340,6 +350,13 @@ def card(n, jobs, batches):
         f"| [{j.key}](../{j.group}/{j.key}.md) | {j.title} | {j.owner} |" for j in batch_jobs
     )
     replays = "\n\n".join(acceptance(j) for j in batch_jobs)
+    if n == 11:
+        replays += ("\n\n## Outstanding 10B review carried into this integration\n\n"
+                    "Reconcile the [24 worker assignments and earlier PRs](../../../docs/engineering/reviews/SET_11.md) "
+                    "against the [previous evidence](../../../docs/reports/10B.001/progress.md). "
+                    "Reuse results only for the same source, fixture and build identity. Record open hardware "
+                    "and licensing limits, retain rejected cases and run each missing control below.\n\n"
+                    + "\n\n".join(acceptance(jobs[k]) for k in batches[10]))
     conflicts = batches.scope_conflicts.get(n, ())
     conflict_section = ""
     if conflicts:
@@ -366,11 +383,17 @@ These workers were dependency-ready but declare overlapping write scopes. Their 
         device_rows = "\n".join(f"- **{task}** · {device}" for task, device in devices.items())
         device_section = f"**Required device checks**\n\n{device_rows}\n\n"
     base = ("Use the recorded common Set 9 base from the return map. Confirm ancestry."
-            if n == FIRST else f"Use the product in `{report_path(n-1)}` as the shared input.")
+            if n == FIRST else f"Use `python3 -B scripts/plan.py --context {key}` for the shared input.")
+    if n == FIRST:
+        base += " Historical evidence review only. Carry unfinished checks into 11 and 11B."
+    elif n == 11:
+        base += f" Work from `{dispatch.SOURCE}`. Earlier Linux archive identity is `{dispatch.ARCHIVE}`."
     final = max(batches)
     finish = (f"Verify that `--next` issues **execution batch {n+1}** with this exact product. "
               f"After all worker returns run `--set {n+1}B`."
               if n < final else "Verify that `--next` reports the end of the plan. Deliver the signed decision separately.")
+    if n == FIRST:
+        finish = "Set 11 already has a development base. Reconcile these results in 11B."
     where = batch_location(n, jobs, batches)
     return f"""# {key} · {title(n, jobs, batches)}
 
@@ -433,8 +456,10 @@ For Workshop changes run `npm ci`, `npm test`, `npx tsc --noEmit` and `npm run b
 {PACKAGE if batch_has_package(n, jobs, batches) else ""}## Deliver and advance
 
 1. Push the integration branch and open or update a single PR with the matrix above. Have a different reviewer replay the combined changes and inspect every source, failure control and evidence link. Run `gh pr checks NUMBER --watch`. Fix failures and repeat affected and combined tests on the new SHA. Recheck main and the exact reviewed head before integration. Merge only with delegated authority and required reviews. If merge changes product content, rebuild and retest the receiving revision. Keep the actual tested product reachable from main. Record remaining limitations and rollback steps.
-2. From updated main create a separate evidence PR with the same bracketed ID. Update your return and retain the reviewed worker returns on main. Keep incomplete evidence in `draft.json`. Only a fully reviewed, passing receipt may use `handoff.json`. Run `python3 -B scripts/plan.py --template {n}B` and save the filled JSON at `{report_path(n)}`. Use full commit IDs for `base` (shared input), `product` (tested integrated revision) and each `source` (reviewed return or receiving fix). Give actual measured observations and permanent HTTPS evidence per row. Link the independent review and the CI run. Fill any package or device fields from the real replay. Only mark passed after verification. Keep `agent_plans/record.json` for the release owner's separate decisions.
-3. Run `python3 -B scripts/plan.py --check` with full Git history. Publish the reviewed evidence through the normal PR process. From a clean, updated main run `python3 -B scripts/plan.py --next`. {finish} If controls or history are stale, fetch full history, refresh the clean checkout and repeat. Never fabricate approval or publish a release.
+2. Retain one reviewed `return.json` per linked worker. For missing or stopped jobs recover the work, rerun its checks, keep the original evidence and record the repair in that same ID. Every worker report uses the issued input as `base`. Keep the combined source, tests, reviewed worker reports and supporting evidence in a tested commit descended from that input. Use an integration branch containing the latest main controls.
+3. Use the normal `docs/reports/{key}/return.json` on the same PR. Set `base` to the issued input, `tested` to the combined tested commit and `status` to `ready` only after checks and review. Use `python3 -B "$CONTROL/scripts/returns.py" stamp {key}` at that commit, then commit only the report. Keep `working` or `blocked` during repairs. Preserve tested history when merging. A changed product requires a new test and stamp.
+4. Run `python3 -B scripts/plan.py --check` and inspect the [automatic dispatch instructions](../../README.md#get-prompts-for-any-set) after merge. {finish} Keep the current review ledger and any unfinished evidence. Never make a worker wait for separate approval paperwork.
+5. Formal qualification is separate. Use `--template {n}B` for the independent review record. Save partial evidence as `draft.json`. Publish `{report_path(n)}` only with a contiguous chain, real reviewer, measured results, exact source revisions, evidence links and required package or device proofs. Keep approvals owner-only. A release needs the complete chain and a documented owner decision.
 """
 
 
@@ -468,13 +493,24 @@ def sync(plan, jobs, batches, write):
                             "Keep overlapping paths read-only and propose exact hunks in your report.")
         head = re.sub(r"(?<=\) · )Set \d+(?=\. Start only when the dispatcher)",
                       f"Execution batch {batch}", head)
+        extra = ""
+        if batch == 11:
+            extra = (f"**Set 11 source** `{dispatch.SOURCE}`. The prior Linux package was built from "
+                     f"`{dispatch.ARCHIVE}`. Keep those identities distinct. "
+                     "Use the [recovery map](../../../docs/engineering/reviews/SET_11.md) for earlier PRs "
+                     "and your remaining review checks. Continue now. Supersede old instructions to wait for "
+                     "a 10B receipt. Keep the previous evidence and never mark an unrun check passed.\n\n")
         worker_footer = (
-            f"\n## Execution and return\n\n**{location(j.key)}.** Use the product issued for execution "
-            f"batch {batch}. Use an isolated branch. Start the PR title with `[{j.key}]`. "
-            f"Follow the [report procedure](../../../docs/reports/README.md) and commit "
-            f"`docs/reports/{j.key}/return.json` even when blocked. Push early and update the same draft. "
-            f"After all returns, one integrator handles [{batch}B](../{batch}B/{batch}B.001.md). "
-            "Do not start the next batch yourself.\n"
+            f"\n\n## Execution and return\n\n**{location(j.key)}.** Use the product issued for execution "
+            f"batch {batch}. If you already ran the launcher, skip this command and execute the brief. Otherwise resume your branch with this command.\n\n"
+            f"```sh\ngit fetch --no-tags origin main && git show FETCH_HEAD:scripts/resume.sh | bash -s -- {j.key}\n```\n\n"
+            + extra +
+            f"Read the issued prompt once, then execute the assignment. Keep the same branch and PR. "
+            f"Use `[{j.key}]` first in the title. Update `docs/reports/{j.key}/return.json` using "
+            f"the [report procedure](../../../docs/reports/README.md). Keep existing evidence. "
+            f"Complete all available checks. Give any specific failed or unrun cases to "
+            f"[{batch}B](../{batch}B/{batch}B.001.md) for repair and independent review. "
+            "The dispatcher handles the next batch.\n"
         )
         expected = head + worker_footer
         if write:

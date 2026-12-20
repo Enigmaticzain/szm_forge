@@ -1,8 +1,15 @@
 # 10B.001 · Verify the merged Linux candidate
 
-**Perform with AI on your laptop. Keep 10B.001 open.** Resume this integration assignment with one integration lead and a different reviewer. The Linux package build passed. [PR #114](https://github.com/Enigmaticzain/szm_forge/pull/114) contributed a [partial laptop replay](laptop-replay.md), also included in [PR #115](https://github.com/Enigmaticzain/szm_forge/pull/115). Reuse those results as leads and avoid merging the same work twice.
+**The open checks now belong to the [Set 11 workers and 11B integrator](../../engineering/reviews/SET_11.md).** Continue on the development revision issued by current main. Use this page for evidence and replay instructions. No 10B receipt is needed to start Set 11.
 
-The [draft](draft.json) tracks observations for all 24 returns. Three had reported passes, 21 were open, and **all 24 require independent verification**. A draft never advances the dispatcher. Keep the actual receipt path absent until all checks pass. If a final receipt already exists on current main, inspect it and follow the current dispatcher instead of restarting this historical job.
+[PR #114](https://github.com/Enigmaticzain/szm_forge/pull/114) contributed a [partial laptop replay](laptop-replay.md), also included in [PR #115](https://github.com/Enigmaticzain/szm_forge/pull/115). The [draft](draft.json) preserves the original 24 rows. Three had reported passes and 21 were open. All 24 still require independent verification for formal acceptance.
+
+## Additional submissions · 20 December 2026
+
+- [PR #141](https://github.com/Enigmaticzain/szm_forge/pull/141) · [Checkpoint](https://github.com/Enigmaticzain/szm_forge/blob/9235474ba9ed46b4ebb498e1280dea40a8982bee/docs/reports/10B.001/return.json). The agent reported a successful pinned installer, identity and rollback run. One live NVIDIA packaging manifest was retrieved. Payload access and redistribution remained locked. Preserve the permission boundary in 11.014 and the installer evidence in 11.022.
+- [PR #142](https://github.com/Enigmaticzain/szm_forge/pull/142) · [Diagnostic run](https://github.com/Enigmaticzain/szm_forge/blob/b5b51e9d03be273d7362a33269456083bb12b0f8/docs/reports/10B.001/progress.md). Eight resource limits passed with a substituted Playwright version and mesh-only CAD. The run reported 19 browser passes and three skips. 11.023 and 11.024 must distinguish these diagnostics from pinned exact CAD results. Review the proposed autosave test with 11.001 before integrating. The required return was missing at capture.
+
+## Reference build
 
 | What to use | Exact reference |
 |---|---|
@@ -14,7 +21,7 @@ The [draft](draft.json) tracks observations for all 24 returns. Three had report
 | AppImage SHA-256 | `1fa74423a9aa56c2812d77531769bc00b4cdf0fa6f4c6544d3f2fc62ae9cf072` |
 | Workshop UI digest | `5319ecf66bc6d504b97442b4c7d81365aad42bc566fd0271fd902a15c002f1c0` using sha256-tree-v1 |
 
-## Resume on the reference laptop
+## Verify the package on the reference laptop
 
 Start in a clean control checkout of main with full history. Use Linux x86_64, Python 3.12, GitHub CLI and the desktop runtime dependencies in the [tested workflow](https://github.com/Enigmaticzain/szm_forge/blob/b820db30d80e690c9a2c93386ebfff835a00dc05/.github/workflows/full-build-release.yml). Check open integration PRs and the latest return before continuing. Keep the daily installation intact.
 
@@ -22,11 +29,10 @@ Start in a clean control checkout of main with full history. Use Linux x86_64, P
 git fetch --no-tags origin main
 git merge --ff-only origin/main
 python3 -B scripts/plan.py --check
-python3 -B scripts/plan.py --context 10B.001
-python3 -B scripts/plan.py --prompt 10B.001
+python3 -B scripts/plan.py --resume 11.001
 ```
 
-The Set 9 input in the context establishes ancestry. Replay the **combined product** pinned above. The [replay script](replay.sh) downloads both packages into a private folder, verifies all three file digests before launch and tests identity, reinstall, damaged bytes and rollback. Keep its output directory private.
+Use your own ID in place of 11.001. Keep the worker branch at its issued base. For package replay use the **combined product** pinned above. The [replay script](replay.sh) downloads both packages into a private folder, verifies all three file digests before launch and tests identity, reinstall, damaged bytes and rollback. Keep its output directory private.
 
 ```sh
 bash docs/reports/10B.001/replay.sh
@@ -48,7 +54,7 @@ Follow [all 24 independent replay specifications](../../../agent_plans/sets/10B/
 
 ## Replay the AppImage and budget checks
 
-Use an isolated product checkout at the tested commit. Prepare Node 22, `npm ci` in `new ui`, Playwright Chromium, and a dedicated Python 3.12 environment with `cad_service/requirements-test.txt` and pytest as in the tested workflow. Check the resource policy before any large installs. Set `REPLAY` to the private directory printed by the successful replay and `CAD_PYTHON` to the absolute interpreter path. Start with default benchmark limits and no network-isolation overrides. The smoke test uses the verified AppImage in extraction mode, so a FUSE mount failure remains a separate limitation.
+Use a separate disposable checkout at the build commit solely for this benchmark. Leave your worker checkout intact. Prepare Node 22, `npm ci` in `new ui`, Playwright Chromium, and a dedicated Python 3.12 environment with `cad_service/requirements-test.txt` and pytest as in the tested workflow. Check the resource policy before any large installs. Set `REPLAY` to the private directory printed by the successful replay and `CAD_PYTHON` to the absolute interpreter path. Start with default benchmark limits and no network-isolation overrides. The smoke test uses the verified AppImage in extraction mode, so a FUSE mount failure remains a separate limitation.
 
 ```sh
 (
@@ -91,16 +97,14 @@ If isolation, the exact CAD service, a required workload or the negative control
 - [The second package run](https://github.com/Enigmaticzain/szm_forge/actions/runs/50375494042) failed the full desktop smoke and benchmark control. The AppImage step was skipped. Use the later successful run above for package evidence. The native assembly view also needs the saved CAD bore list. Its unavailable warning collided with a global alert check for file recovery. Require a real document-list response, verify the local-only route rejects a foreign origin, then check the corruption alert inside the file dialog and confirm saved parts survive.
 
 - For #111 use the full build that matches the latest tested head. [The original run](https://github.com/Enigmaticzain/szm_forge/actions/runs/50371989056) passed the Workshop, Python, C++ and CTest stages but failed before packaging. The benchmark sent metre coordinates to a sketch endpoint whose default is millimetres. Its 200 × 100 × 5 mm plate measured 1e-10 m³. Explicit metre units on both sketches and depths restored 0.0001 m³ for the plate and about 2.50053e-7 m³ for each of eight circular mounts using the native extrusion code. Retain the original volume tolerances.
-- All 96 local adapter tests passed with the pinned Gazebo gear definition. No third-party payload was committed. The public SimReady bearing metadata request returned HTTP 403 in the integration environment and the adapter returned locked/provider_unavailable. Repeat the single-manifest request from an eligible host. Never use an offline sample as live-provider evidence.
+- All 96 local adapter tests passed with the pinned Gazebo gear definition. No third-party payload was committed. The public SimReady bearing metadata request returned HTTP 403 in the integration environment and the adapter returned locked/provider_unavailable. Compare that observation with the later live manifest result in #141. Never use an offline sample as live-provider evidence.
 
 - The initial mesh job expected exact OpenCascade output. Both mesh workflows now require mesh integration. The desktop replay still requires the exact reader. A stale listener on port 8010 now blocks the test.
 - The local mesh CAD suite passed 219 tests with five skips. The corrected mesh bill of materials test retained 10.5 g after reopen and withheld the total without density.
 - The previous identity reader looked for a legacy frontend path. The integrated writer records the clean build UI tree. The native marker, UI path and digest are checked offline. All 25 local identity tests passed, including a stale JavaScript rejection. A compiled resolver probe verified a small test archive.
-- Complete every row in [10B.001](../../../agent_plans/sets/10B/10B.001.md). Resolve review comments, test the downloaded package on a clean profile, measure offline budgets and demonstrate rollback. Confirm the reviewed product is part of main and repeat on the receiving revision if product files changed.
 
-## Save progress and advance
+## Record the review
 
-1. While blocked, update this file, the draft and the [required agent return](../README.md) in your evidence PR. Record completed rows, remaining cases, blockers, the next owner and the exact command to resume. Push sanitized evidence before changing agents. Keep private logs outside Git.
-2. When every check passes, compare the draft with `python3 -B scripts/plan.py --template 10B`. Replace provisional links and notes with immutable evidence, measured observations and the actual reviewed source for each row. Include an independent review URL, the real names of the integrator and reviewer, combined checks and laptop replay. Use the tested SHA for both `product` and `package.built_from`, and the tar.gz digest for `package.sha256`. A changed product requires a new tested package.
-3. Only then publish the completed `docs/reports/10B.001/handoff.json` through a reviewed evidence PR. Run `python3 -B scripts/plan.py --check` with full history and confirm the exact evidence before merge. Keep the release-owner ledger separate.
-4. After publication refresh clean main, run `python3 -B scripts/plan.py --next` and check that execution batch 11 contains **24 workers** on the same verified product. Assign once per ID. After all 24 return or stop, run `python3 -B scripts/plan.py --set 11B` for one integration lead.
+1. Record the measured evidence, skipped checks and next owner in the [assigned worker return](../README.md). Keep private logs outside Git. Attach sanitized evidence and source revisions.
+2. The 11B integrator reconciles [all 24 prior review rows](../../../agent_plans/sets/10B/10B.001.md#independent-replays-for-this-set) against the [Set 11 recovery map](../../engineering/reviews/SET_11.md) on the combined revision. Retain unresolved limits, independent replay results and reviewer identity. Verify the actual package again if product files change.
+3. Preserve the 10B draft until formal review is complete. Publish a formal receipt only with measured evidence and actual independent review. Development continues through the normal batch sequence. Leave the release-owner ledger untouched.

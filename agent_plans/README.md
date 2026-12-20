@@ -2,7 +2,11 @@
 
 **105 sets · 300 assignments · Up to 24 parallel workers · One dependency-safe batch at a time**
 
-Run [10B](sets/10B/10B.001.md), then dependency-safe execution batches [11–57](#dependency-safe-execution-batches). Tasks retain their original IDs and briefs; independent tasks from different legacy groups share a batch, and any task that depends on a peer is scheduled later. Each batch has one integration handoff. The owner review ledger is separate.
+**Start or resume work.** The [live dispatcher](https://github.com/Enigmaticzain/szm_forge/actions/workflows/forge-dispatch.yml) prepares one prompt per active assignment. Current main also works directly. For an existing Arena tab, replace `11.001` with its ID and give the following instruction to the agent.
+
+> Preserve this branch and all local changes. Run `git fetch --no-tags origin main && git show FETCH_HEAD:scripts/resume.sh | bash -s -- 11.001`. Read the returned brief and execute it here. Continue the existing checkpoint, do every available check, update the same PR and return the evidence.
+
+**Set 11 is issued for development.** All workers use `6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd`. The matching packaged application was built from `b820db30d80e690c9a2c93386ebfff835a00dc05`. Use the [per-worker recovery map](../docs/engineering/reviews/SET_11.md) and the [package and laptop evidence](../docs/reports/10B.001/progress.md). Finish outstanding 10B checks within 11 and 11B. Earlier stop messages about the missing review file are obsolete.
 
 **Start here** · [Reports and recovery](../docs/reports/README.md) · [Research and decisions](../docs/engineering/PROJECT_MEMORY.md) · [Set 10 returns and blockers](../docs/engineering/reviews/SET_10.md) · [All sets](#dependency-safe-execution-batches) · [Final checks and builds](#final-checks-and-builds)
 
@@ -14,28 +18,24 @@ The review above identifies the oldest missing receipt. Use `--next` for current
 
 **One link to share** · [Current plan on main](https://github.com/Enigmaticzain/szm_forge/tree/main/agent_plans) · [Demonstrations](#what-to-demonstrate) · [Skills](../.agents/skills/szm-feature-reconstruction/SKILL.md) · [Code and licenses](../docs/engineering/REUSE.md) · [How to work](#how-to-work) · [Owner decisions](#owner-decisions) · [Defects](../docs/engineering/DEFECTS.md) · [Acceptance criteria](../docs/engineering/QUALIFICATION.md)
 
-Assignment IDs remain stable as historical task references. Use the generated execution batch number for dispatch. The ID prefix identifies the original source group. The scheduler puts only tasks whose prerequisites are already complete into a batch, caps each batch at 24, and advances only after the integration handoff.
+Assignment IDs remain stable as historical task references. Use the generated execution batch number for dispatch. The ID prefix identifies the original source group. The scheduler puts only tasks whose prerequisites are already complete into a batch, caps each batch at 24, and advances after the reviewed integration reaches main.
 
 The [Set 1 review](../docs/engineering/reviews/SET_1.md) links all 24 returns, proposed patches and unresolved findings. The starting record preserves 14 accepted outcomes from the original 150. This sequence contains the other 136 original jobs, 24 diagnostic jobs and 92 added jobs. The diagnostics do not count as shipped features. The original 75 days are a target.
 
 ## Get prompts for any set
 
-Use a clean control checkout of main with full history. Give this instruction to your CLI agent each time.
-
-> Fetch origin, fast-forward clean main, read AGENTS.md and run `python3 -B scripts/plan.py --check`. Run `python3 -B scripts/plan.py --next`. Split the printed batch at the separators. Assign one agent per ID on the same SHA. Keep agents in isolated worktrees. When the numbered workers have returned or stopped, run `python3 -B scripts/plan.py --set NB` with N replaced by that number. Give the single B brief to one integration agent. Finish that check, publish the reviewed evidence, refresh main and use `--next` again. Run one set at a time. For a laptop assignment use the local CLI agent and the required device.
+**One command from any existing Forge worktree** uses current main for the plan while keeping unfinished files intact. Replace `next` with a job ID to resume that tab, `11` for every worker in that batch or `11B` for its integrator.
 
 ```sh
-git fetch origin main
-git merge --ff-only origin/main
-python3 -B scripts/plan.py --check
-python3 -B scripts/plan.py --next
+git fetch --no-tags origin main && git show FETCH_HEAD:scripts/resume.sh | bash -s -- next
 ```
 
-**Each new PR requires a checkpoint**, including a stopped task. Start its title with `[ID]`. Follow [the reporting procedure](../docs/reports/README.md). Run `python3 -B scripts/returns.py board --github` to find work before assigning it. After the workers return, retain all reviewed records in the combined revision. Leave unfinished receipts in `draft.json`. Only `handoff.json` advances the batch.
+From clean current main, `python3 -B scripts/plan.py --next --live` reads open PRs and local returns. `--next` alone is offline. Use `--resume 11.001` for one job, `--context 11.001` for the exact source and `--set 11` to reissue all 24 briefs. `--next --live --bundle EMPTY_DIRECTORY` exports the current prompts and status matrix. Refresh before acting on older packets.
 
-**Example** · `--set 11` prints 24 parallel prompts. `--prompt 12.004` addresses a stable assignment ID. After all batch workers return, `--set 11B` prints that batch's integration assignment. Workers use isolated worktrees. When same-batch scopes overlap, the handoff lists every collision; workers submit proposals and the integrator resolves them before advancing. Until that handoff is on main, `--next` repeats the same batch. Check existing returns before assigning it again.
-
-Explicit selection stays unlocked. A preview has no working revision until the prior handoff is published or the owner supplies `--base FULL_TESTED_SHA`. A receipt is evidence for dispatch. It grants no acceptance, merge or release authority. The CLI prints instructions and never launches agents. If a gate fails, resume that same B assignment from its progress report. The validator checks structure, identities, commit ancestry and package continuity. The reviewer must open the evidence and verify results.
+1. **Work.** One writer per ID on the same issued revision. Resume existing branches. Read the task’s tests, sources, skill actions and dependencies. Use the overlap matrix in the B card for shared files. Each PR starts with `[ID]` and carries [its return](../docs/reports/README.md#record-your-work). Continue unaffected checks when hardware or a provider is unavailable.
+2. **Review.** Once all workers submit ready or blocked reports, the dispatcher routes to one B integrator. A blocker becomes a repair assignment. Use `--set NB` with the actual batch number if an agent stops without a report. Inspect the exact PRs and branches, recover missing work, test the combined result and obtain independent review. Instructions and negative controls are in the B card itself.
+3. **Continue.** Keep the reviewed worker reports and the integrator’s regular ready return in the integration PR. Its tested commit must be in main’s history. The next batch uses that revision automatically after merge. There is no separate file to create for development dispatch. Preserve the tested commit when merging.
+4. **Qualify.** Collect measured evidence in parallel. A working revision never grants owner acceptance. The strict signed evidence chain, device trials, two clean builds and final release decision remain separate. Retain unresolved checks in the report and refuse unsupported claims.
 
 ## Final checks and builds
 
@@ -731,7 +731,7 @@ python3 -B scripts/plan.py --accept N.XXX --sha REVIEWED_SHA --author BUILDER --
 python3 -B scripts/plan.py --check
 ```
 
-The dispatcher verifies ancestry against every reviewed commit and the previous product. For squashed changes, review the actual receiving commits. The reviewer must verify the evidence and combined behavior. A missing input or a rejected review leaves the last job open. Publish the [record](record.json) and this index together through the normal review process. The default review advances without a second close command. From Set 11, the B handoff chooses the working SHA for unsigned jobs. All prompts remain available throughout. No application merge, agent launch or release happens automatically.
+The dispatcher verifies ancestry against every reviewed commit and the previous product. For squashed changes, review the actual receiving commits. The reviewer must verify the evidence and combined behavior. A missing input or a rejected review leaves the last job open. Publish the [record](record.json) and this index together through the normal review process. The default review advances without a second close command. The dispatcher selects working revisions from the merged integration returns. All prompts remain available throughout. No application merge, agent launch or release happens automatically.
 
 The diagnostic Set 1 retained its product revision. Batch 57 still requires the release owner's separate `--close 57 --sha FINAL_PRODUCT_SHA --evidence HTTPS_DECISION_URL` after final review. Only the release owner can authorize publication.
 

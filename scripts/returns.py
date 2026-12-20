@@ -182,9 +182,9 @@ def board(number, online):
     plan.verify_checkout()
     jobs, record = plan.load()
     batches = plan.cycle.execution_batches(jobs)
-    trail = plan.handoffs(jobs, True)
-    route = plan.cycle.route(trail, batches)
-    print(f"Published handoffs: {len(trail)}. Next: {route or 'finished'}. Owner review is separate.")
+    trail = plan.working_products(jobs)
+    route, _, _ = plan.next_stage(jobs, trail, live=online)
+    print(f"Next: {route or 'finished'}. Working source: {trail[max(trail)]}. Owner review is separate.")
     if not route and number is None:
         return
     n = number if number is not None else int(route.rstrip("B"))
@@ -203,10 +203,10 @@ def board(number, online):
             state = f"{data['status']} → {data['next_owner']} ({file.relative_to(plan.ROOT)})"
         if task in record["accepted"]:
             state += " | owner receipt"
-        if (file.parent / "draft.json").is_file() and n not in trail:
+        if (file.parent / "draft.json").is_file() and not (file.parent / "handoff.json").exists():
             state += f" | unfinished draft at {file.with_name('draft.json').relative_to(plan.ROOT)}"
         if task.endswith("B.001") and n in trail:
-            state += " | published"
+            state += " | working revision available"
         print(f"{task:9s} {state}")
         prs = found.get(task, [])
         if len(prs) > 1:
@@ -214,7 +214,7 @@ def board(number, online):
         for num, sha, url in prs:
             print(f"  Open {url} at {sha} · inspect docs/reports/{task}/ on that head")
     if route:
-        print("Run python3 -B scripts/plan.py --next on clean main. Resume existing work first.")
+        print("Run python3 -B scripts/plan.py --next --live on clean main. Resume existing work first.")
 
 
 def main():
