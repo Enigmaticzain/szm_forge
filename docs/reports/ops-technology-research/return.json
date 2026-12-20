@@ -1,23 +1,53 @@
 {
   "task": "ops-technology-research",
-  "status": "working",
+  "status": "ready",
   "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
-  "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "tested": "a424e2ef8bbfb57f7d83de49c0e22bab2d6193e8",
   "owner": "Forge research documentation maintainer",
-  "summary": "Map free and open technologies to existing tasks. Snapshot review found maximum-length padding and a row-wise fallback split in training/colab_finetune_workflow.py.",
-  "skills": "Used Forge reconstruction guidance to trace the actual training and inference entry points and compare with open work, including PR 119.",
-  "sources_and_rights": "Reviewed public upstream code and model card metadata. No weights, training rows, binaries or third-party code redistributed.",
-  "decisions": "Add an index via PROJECT_MEMORY and SOURCES, both already referenced by AGENTS.md. Keep the owner plan and agent policy untouched.",
-  "defects": "Direct Git transport fails TLS verification. Repository reads and writes use GitHub connector.",
-  "remaining": "Complete upstream audit, focused experiments, links and scope checks. Obtain independent review.",
-  "next_owner": "Research documentation maintainer",
-  "resume": "python3 -B scripts/returns.py check ops-technology-research",
-  "rollback": "Keep main unchanged and withdraw this documentation change from consideration.",
+  "summary": "PR #120 on docs/technology-research targets main. PROJECT_MEMORY.md and SOURCES.md route agents to TECHNOLOGIES.md and five topic pages in docs/engineering/research/. The task report includes an offline probe. No runtime, workflow, plan, AGENTS.md or dependency changes.",
+  "skills": "Applied the Forge source reuse procedure to trace the provider, training script, optimization callback, numerical functions and UI fixture. Checked model cards and split behavior before considering adaptation. Used the existing repo guard, return schema and handoff tools. No external training jobs.",
+  "sources_and_rights": "See docs/engineering/research/REGISTER.md for 67 source commits with license links and eight model file revisions. Restricted references are segregated. No external code, training data, binaries or weights bundled. Distribution and nested dependency review still belongs to the exact integration.",
+  "decisions": "Extend existing agent entry documents without overlapping PR #119. Keep the single plan. Compare against a CPU or model-off control before adding a dependency. Reserve JEPA for observable video tasks. No product performance claims from token counts or calculation counts.",
+  "defects": "Source findings at the base for owners of 45.001, 47.002, 48.004, 51.001 and 53.001. Inspect default SmolLM2 versus Qwen base selection and the license comment, input masks, row splits and formula-derived optimization history. Recheck on issued revisions before any fix. Direct Git transport here failed TLS certificate verification. Used the GitHub connector with verified blobs for the focused checks.",
+  "remaining": "Independent replay and owner review before merging. GitHub checks cover their own scopes. A full local checkout, native build, real training, installed UI, accelerator benchmarks and physical qualification were outside these focused controls. No scheduled job or model is promoted.",
+  "next_owner": "Independent documentation and engineering reviewer, then release owner for integration.",
+  "resume": "python3 -B docs/reports/ops-technology-research/probe.py && python3 -B scripts/returns.py check ops-technology-research",
+  "rollback": "Before merge keep main unchanged. After integration revert only this PR through a reviewed change, preserving any newer edits to PROJECT_MEMORY.md and SOURCES.md.",
   "checks": [
     {
-      "command": "Inspect training/colab_finetune_workflow.py at the recorded base via GitHub",
-      "expected": "Locate batch, loss and split choices.",
-      "observed": "Fixed padding to 256, train batch size 1, fallback train_test_split. No training initiated.",
+      "command": "python3 -B docs/reports/ops-technology-research/probe.py",
+      "expected": "Verify synthetic padding and lineage counts, stale retrieval, same-speed gear ambiguity, monotone thermal threshold and invalid inputs.",
+      "observed": "Exit 0 twice on Python 3.12.16 with SQLite 3.55.0. 10240 to 5760 positions, 5 to 0 overlapping groups, current evidence only, 10 and 30 W at -50 rad/s. Thermal h=87 in 9 vs 257 calls. Error below 0.002 K. Contradictory ratio, missing evidence, infeasible target and singular state handled. See EVIDENCE.md.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/forge_dev.py check PROFILE for native, ui, e2e and bench in preview mode",
+      "expected": "Profiles resolve and print their commands without starting installs, builds or services.",
+      "observed": "Exit 0 for all four previews. No claim about execution of the printed commands.",
+      "result": "pass"
+    },
+    {
+      "command": "Validate changed Markdown relative paths, anchors, code lines, table columns and source snapshot links against the GitHub file inventory.",
+      "expected": "Every new local link resolves, missing file is detected and upstream revisions match recorded evidence.",
+      "observed": "84 relative links to 42 destinations checked with zero findings. MISSING.md substitution rejected. Checked 136 upstream GitHub snapshot links against commit and license metadata. Opened eight immutable model listings without downloading model files.",
+      "result": "pass"
+    },
+    {
+      "command": "git diff --check, scripts/repo_guard.py with all ten scopes, scripts/agent_handoff.py and added-content credential pattern scan on an isolated projection of the relevant paths",
+      "expected": "Only eight new paths and two edits, canonical agent references retained, no whitespace or credential findings.",
+      "observed": "43 source files checked against Git blob IDs. Projection guard exit 0, ten paths and zero findings. Handoff printed the intended paths. Scans clean. Projection has its own local commit IDs. The recorded SHAs refer only to GitHub.",
+      "result": "pass"
+    },
+    {
+      "command": "Compare base and research commit through GitHub. Fetch and compare each published research file to tested bytes. Validate initial return as working and reject it as ready.",
+      "expected": "Nine guide and evidence paths plus a single scoped return. No writes outside the authorized paths.",
+      "observed": "All nine research files matched byte for byte. PR diff contained exactly ten paths. The working return failed ready validation as expected. The next commit changes the return alone.",
+      "result": "pass"
+    },
+    {
+      "command": "GitHub Actions repository hygiene and agent continuity at the tested commit",
+      "expected": "Full repository guard and the PR return metadata check succeed.",
+      "observed": "Both succeeded. https://github.com/Enigmaticzain/szm_forge/actions/runs/50604942931 and https://github.com/Enigmaticzain/szm_forge/actions/runs/50604942965. Recheck final head workflows independently.",
       "result": "pass"
     }
   ]
