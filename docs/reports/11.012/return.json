@@ -2,9 +2,9 @@
   "task": "11.012",
   "status": "blocked",
   "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
-  "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "tested": "42915a9e7b954d8f08f38be8b2852bca99a178bc",
   "owner": "Assembly accounting reviewer (repository agent)",
-  "summary": "Blocked, report-only checkpoint on arena/90c85e0a-szm-forge. The only changed path is docs/reports/11.012/return.json. The dispatcher has not issued a product SHA: context reports product_sha=null and the prompt is PREVIEW ONLY pending the 10B handoff or an owner-supplied working SHA. No product workflow was replayed; tested equals the control/base revision only and is not product-test evidence.",
+  "summary": "Blocked, report-only checkpoint on arena/90c85e0a-szm-forge, handed off in draft PR #130. The only changed path is docs/reports/11.012/return.json. The dispatcher has not issued a product SHA: context reports product_sha=null and the prompt is PREVIEW ONLY pending the 10B handoff or an owner-supplied working SHA. No product workflow was replayed; the tested field is a report-only checkpoint stamp, not product-test evidence.",
   "skills": "Read szm-feature-reconstruction and review-changes from the control tree. For reconstruction, inspected the 10.014 input, the existing BOM replay spec/helper and its independent reference equations to prepare the exact replay; did not claim their checks as run. For review-changes, no product diff existed and no graph tool was exposed, so detect_changes/get_affected_flows were not run; used scoped source searches and plan/return discovery instead. Result: the missing dispatch SHA is a workflow gate, not evidence of a BOM defect.",
   "sources_and_rights": "Inspected the pinned Playwright revision bc164873ac80976fdef1f27fa9ca05a376ab712b read-only. Git blob hashes match docs/engineering/REUSE.md: page.ts locator a3f9fc399cfc7baae5a94d1ce05dbea02ed78c01 and tracing.ts start f4152f85eacf68f6f983959e10ed1553f24a55e0; the pinned LICENSE is Apache-2.0. locator delegates to the main frame and tracing.start accepts snapshot/screenshot/source options. These are replay/evidence APIs only; no external code was copied or executed. Existing local references inspected (not executed) are tests/test_bom_density_replay.py and new ui/tests/e2e/assembly-accounting.spec.ts with support/assemblyAccounting.ts.",
   "decisions": "Followed the report-only scope: no product code, tests, fixtures, registries or shared files changed. Did not substitute current main, the plan's approved_product_sha, or an older integration branch for an issued product SHA. The live board reports zero published handoffs and next=10B; plan context has product_sha=null and the prompt explicitly says PREVIEW ONLY. Preserve this checkpoint as blocked until the 10B tested product is published or the release owner supplies an authorized full working SHA. The expected independent mass arithmetic is recorded separately from any product observation.",
@@ -18,7 +18,7 @@
     {
       "command": "python3 -B scripts/returns.py board 11 --github",
       "expected": "Identify the published prerequisite and any prior 11.012 checkpoint before work.",
-      "observed": "Exit 0: Published handoffs: 0; Next: 10B. No 11.012 merged return or open PR was listed; adjacent 11.004-11.006 checkpoints are open.",
+      "observed": "Exit 0 when queried before creating draft PR #130: Published handoffs: 0; Next: 10B. No earlier 11.012 return/open PR was listed; adjacent 11.004-11.006 checkpoints are open.",
       "result": "pass"
     },
     {
@@ -50,10 +50,16 @@
       "expected": "Unknown density remains explicit; the complete total is marked incomplete and no complete mass is fabricated.",
       "observed": "Not run: the product SHA and resulting project are unavailable. No UI capture or trace was produced.",
       "result": "not-run"
+    },
+    {
+      "command": "gh pr checks 130",
+      "expected": "Report PR validation and repository checks reach terminal states; this does not replace product replay.",
+      "observed": "At the last check, all listed checks remained pending/queued after a 180-second watch timeout: Build C++ Engine, Build Full App, Build React Frontend, Test Python AI Engine, repository-guard, required-return, tooling and verify-stack.",
+      "result": "not-run"
     }
   ],
   "defects": "No product defect was observed because the product replay could not start. The only confirmed issue is the missing 10B handoff/owner-issued product SHA; it is a dispatch blocker, not a finding that BOM totals or unknown-density handling are wrong.",
-  "remaining": "All product acceptance evidence remains open: create/edit the two-box BOM in the issued application; capture pre-edit 15.6 g and post-edit 10.5 g line totals; compare stable occurrence and BOM row IDs; save, quit, reopen in a fresh profile and recheck; then remove one density and verify visible incomplete accounting with no fabricated complete total. Preserve actual command output, test counts/skips and sanitized UI/trace evidence. The independent 15.6-to-10.5 g arithmetic above is only an oracle, not a substitute for those measurements.",
+  "remaining": "All product acceptance evidence remains open: create/edit the two-box BOM in the issued application; capture pre-edit 15.6 g and post-edit 10.5 g line totals; compare stable occurrence and BOM row IDs; save, quit, reopen in a fresh profile and recheck; then remove one density and verify visible incomplete accounting with no fabricated complete total. Preserve actual command output, test counts/skips and sanitized UI/trace evidence. GitHub checks on PR #130 were still queued at last check; inspect their current state, and do not treat them as product replay. The independent 15.6-to-10.5 g arithmetic above is only an oracle, not a substitute for those measurements.",
   "next_owner": "The 10B.001 integration lead/release owner must publish the tested handoff or authorize a full working SHA; then the Assembly accounting reviewer resumes 11.012 on that exact product revision.",
   "resume": "After refreshing the control checkout and confirming 10B is published, run `python3 -B scripts/plan.py --check`, `python3 -B scripts/plan.py --context 11.012`, and `python3 -B scripts/plan.py --prompt 11.012`; proceed only when the prompt is no longer PREVIEW ONLY and context supplies the exact product_sha. If the release owner instead supplies a working SHA, use that same full SHA with `python3 -B scripts/plan.py --context 11.012 --base FULL_OWNER_SHA` and `python3 -B scripts/plan.py --prompt 11.012 --base FULL_OWNER_SHA`; verify the product checkout equals the issued SHA before replay. Then run the two commands listed in the unrun test check and complete the missing-density UI/save/reopen check without changing product files.",
   "rollback": "No product changes or generated evidence need rollback. Keep this blocked report and its Git history. If the owner directs withdrawal or supersession, revert only the report commit with a new `git revert REPORT_COMMIT_SHA` on this branch; do not reset history or remove the branch."
