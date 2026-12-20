@@ -1,0 +1,60 @@
+{
+  "task": "11.012",
+  "status": "blocked",
+  "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "owner": "Assembly accounting reviewer (repository agent)",
+  "summary": "Blocked, report-only checkpoint on arena/90c85e0a-szm-forge. The only changed path is docs/reports/11.012/return.json. The dispatcher has not issued a product SHA: context reports product_sha=null and the prompt is PREVIEW ONLY pending the 10B handoff or an owner-supplied working SHA. No product workflow was replayed; tested equals the control/base revision only and is not product-test evidence.",
+  "skills": "Read szm-feature-reconstruction and review-changes from the control tree. For reconstruction, inspected the 10.014 input, the existing BOM replay spec/helper and its independent reference equations to prepare the exact replay; did not claim their checks as run. For review-changes, no product diff existed and no graph tool was exposed, so detect_changes/get_affected_flows were not run; used scoped source searches and plan/return discovery instead. Result: the missing dispatch SHA is a workflow gate, not evidence of a BOM defect.",
+  "sources_and_rights": "Inspected the pinned Playwright revision bc164873ac80976fdef1f27fa9ca05a376ab712b read-only. Git blob hashes match docs/engineering/REUSE.md: page.ts locator a3f9fc399cfc7baae5a94d1ce05dbea02ed78c01 and tracing.ts start f4152f85eacf68f6f983959e10ed1553f24a55e0; the pinned LICENSE is Apache-2.0. locator delegates to the main frame and tracing.start accepts snapshot/screenshot/source options. These are replay/evidence APIs only; no external code was copied or executed. Existing local references inspected (not executed) are tests/test_bom_density_replay.py and new ui/tests/e2e/assembly-accounting.spec.ts with support/assemblyAccounting.ts.",
+  "decisions": "Followed the report-only scope: no product code, tests, fixtures, registries or shared files changed. Did not substitute current main, the plan's approved_product_sha, or an older integration branch for an issued product SHA. The live board reports zero published handoffs and next=10B; plan context has product_sha=null and the prompt explicitly says PREVIEW ONLY. Preserve this checkpoint as blocked until the 10B tested product is published or the release owner supplies an authorized full working SHA. The expected independent mass arithmetic is recorded separately from any product observation.",
+  "checks": [
+    {
+      "command": "python3 -B scripts/plan.py --check",
+      "expected": "The current plan/index and assignment set validate structurally.",
+      "observed": "Exit 0: verified 252 worker assignments across 57 worker batches and 48 integration handoffs (105 total sets).",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/returns.py board 11 --github",
+      "expected": "Identify the published prerequisite and any prior 11.012 checkpoint before work.",
+      "observed": "Exit 0: Published handoffs: 0; Next: 10B. No 11.012 merged return or open PR was listed; adjacent 11.004-11.006 checkpoints are open.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --context 11.012 && python3 -B scripts/plan.py --prompt 11.012",
+      "expected": "A full, owner-authorized working product SHA and a runnable assignment prompt.",
+      "observed": "Context returns product_sha=null and replay_only=false. Prompt says PREVIEW ONLY until 10B is published or an owner supplies a working SHA. Product replay was not attempted.",
+      "result": "fail"
+    },
+    {
+      "command": "gh api 'repos/microsoft/playwright/contents/packages/playwright-core/src/client/page.ts?ref=bc164873ac80976fdef1f27fa9ca05a376ab712b' -H 'Accept: application/vnd.github.raw+json' | git hash-object --stdin; repeat for tracing.ts",
+      "expected": "Fetched source blobs match the pinned hashes in docs/engineering/REUSE.md.",
+      "observed": "locator=a3f9fc399cfc7baae5a94d1ce05dbea02ed78c01; tracing.start=f4152f85eacf68f6f983959e10ed1553f24a55e0. Read-only API inspection; no source imported.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B -c 'from decimal import Decimal as D; v=D(\"0.01\")**3; print(f\"before={2*D(7800)*v*1000} g; after={(D(7800)+D(2700))*v*1000} g\")'",
+      "expected": "Independent dimensional sum for two 10 mm cubes: 15.6 g at 7800 kg/m^3 each, then 10.5 g after changing one density to 2700 kg/m^3.",
+      "observed": "before=15.600000 g; after=10.500000 g. This is an independent arithmetic reference from the assigned dimensions/densities, not an observed Forge result.",
+      "result": "pass"
+    },
+    {
+      "command": "On the issued product SHA: python3 -B -m pytest -q tests/test_bom_density_replay.py; then (cd \"new ui\" && node_modules/.bin/playwright test tests/e2e/assembly-accounting.spec.ts --project chromium).",
+      "expected": "The exact-kernel and fresh-profile replay verifies stable occurrence/BOM IDs, baseline 15.6 g, edited 10.5 g, saved/reopened values, and the independent comparison.",
+      "observed": "Not run: no product SHA was issued. Test files were inspected read-only; no local-main result is represented as product evidence.",
+      "result": "not-run"
+    },
+    {
+      "command": "On the issued product, remove one occurrence's density, run BOM & mass, save/reopen, and inspect the visible total and unknown-density row.",
+      "expected": "Unknown density remains explicit; the complete total is marked incomplete and no complete mass is fabricated.",
+      "observed": "Not run: the product SHA and resulting project are unavailable. No UI capture or trace was produced.",
+      "result": "not-run"
+    }
+  ],
+  "defects": "No product defect was observed because the product replay could not start. The only confirmed issue is the missing 10B handoff/owner-issued product SHA; it is a dispatch blocker, not a finding that BOM totals or unknown-density handling are wrong.",
+  "remaining": "All product acceptance evidence remains open: create/edit the two-box BOM in the issued application; capture pre-edit 15.6 g and post-edit 10.5 g line totals; compare stable occurrence and BOM row IDs; save, quit, reopen in a fresh profile and recheck; then remove one density and verify visible incomplete accounting with no fabricated complete total. Preserve actual command output, test counts/skips and sanitized UI/trace evidence. The independent 15.6-to-10.5 g arithmetic above is only an oracle, not a substitute for those measurements.",
+  "next_owner": "The 10B.001 integration lead/release owner must publish the tested handoff or authorize a full working SHA; then the Assembly accounting reviewer resumes 11.012 on that exact product revision.",
+  "resume": "After refreshing the control checkout and confirming 10B is published, run `python3 -B scripts/plan.py --check`, `python3 -B scripts/plan.py --context 11.012`, and `python3 -B scripts/plan.py --prompt 11.012`; proceed only when the prompt is no longer PREVIEW ONLY and context supplies the exact product_sha. If the release owner instead supplies a working SHA, use that same full SHA with `python3 -B scripts/plan.py --context 11.012 --base FULL_OWNER_SHA` and `python3 -B scripts/plan.py --prompt 11.012 --base FULL_OWNER_SHA`; verify the product checkout equals the issued SHA before replay. Then run the two commands listed in the unrun test check and complete the missing-density UI/save/reopen check without changing product files.",
+  "rollback": "No product changes or generated evidence need rollback. Keep this blocked report and its Git history. If the owner directs withdrawal or supersession, revert only the report commit with a new `git revert REPORT_COMMIT_SHA` on this branch; do not reset history or remove the branch."
+}
