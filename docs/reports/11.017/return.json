@@ -1,0 +1,60 @@
+{
+  "task": "11.017",
+  "status": "blocked",
+  "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "tested": "b8982aea5d85776a0caa0f0fb8c5d78b74e6d7e5",
+  "owner": "SDF exchange reviewer",
+  "summary": "Blocked report-only checkpoint. Added preparation notes in docs/reports/11.017/preparation.md; no product code, tests, fixtures, registries, or shared files changed. The plan supplies no execution product SHA and 10B has published no handoff, so parser replay and independent acceptance were not run. Read-only inspection recorded fixture facts and expected checks without presenting them as measured parser results.",
+  "skills": "szm-feature-reconstruction: read the assignment and traced the owned SDF fixture/test and 10.018 handoff references read-only. Applied the skill's baseline/source/evidence discipline by separating literal fixture facts and test expectations from unexecuted behavior. review-changes: graph tools are unavailable in this sandbox; followed the AGENTS.md fallback with git ls-tree, direct fixture/test inspection, the pinned-source ledger, and GitHub PR/return-board inspection. No code review of a changed product was possible because no issued product revision exists.",
+  "sources_and_rights": "The only fixture inspected is repository-authored tests/fixtures/sdf_scene/owned_offset_scene/model.sdf (Git blob 1a5135ede34ab34844997785ebb1354ac925ea23) plus its repository-owned plate.stl; neither was changed or copied elsewhere. The plan's Playwright page.ts/tracing.ts references are pinned at bc164873ac80976fdef1f27fa9ca05a376ab712b and Apache-2.0 per the brief; not fetched or used. Input PR #89 cites Three.js Object3D.updateWorldMatrix at 86967f4b900bfefca1635a841a4810d6dd13e23f (MIT, per docs/engineering/REUSE.md); no code copied or executed. Gazebo gear_part is link-only in the reuse ledger and was not used. No external payload was downloaded or redistributed.",
+  "decisions": "Followed the plan and AGENTS.md: product_sha is null and the assignment explicitly says preview-only until 10B publishes a tested product or the owner supplies a working SHA with --base. Did not use approved_product_sha 999b7a9db195b078de492828cf5419fbb72f895f, a local branch tip, or the unapproved open 10.018 PR as a substitute. The 10B draft marks checks_passed false and 10.018 passed false; therefore the only safe outcome is a blocked, report-only preparation checkpoint. Fixture arithmetic and test assertions are recorded as expected values, not parser observations. No live Gazebo result is claimed.",
+  "defects": "No new runtime defect was observed because the parser was not executed. Static inspection only: fixture test assertions target missing_uri for missing display/collider URIs, invalid_inertia for diagonal (1,1,3) kg·m² (3 > 1+1), and collision_unavailable; these are expected assertions, not independently confirmed diagnostics. No conclusion about product correctness or defect severity is made.",
+  "remaining": "Blocked on 10B.001 publishing its reviewed handoff and the plan issuing a non-null product_sha for batch 11 (or owner supplying a working SHA with --base). Unrun: pytest tests/test_sdf_scene.py on issued product, direct independent calculation/replay against parser output, negative diagnostic verification, independent reviewer repetition of transform and mass accounting, and any live Gazebo execution. Preserve the distinction between parser-only tests and simulator evidence.",
+  "next_owner": "10B.001 integrator to publish the tested product and handoff; then SDF exchange reviewer (11.017) to replay on the issued SHA and obtain an independent reviewer for transform and mass accounting.",
+  "resume": "After 10B publishes its handoff, on clean current main run: python3 -B scripts/plan.py --check && python3 -B scripts/plan.py --context 11.017 && python3 -B scripts/plan.py --prompt 11.017. Verify non-null product_sha, required inputs, and exact source revision. Then run python3 -B -m pytest -q tests/test_sdf_scene.py on that product, record outputs, and request the separate transform/mass replay. Update this same draft return and PR; do not mark ready until all mandatory checks pass.",
+  "rollback": "Report-only changes are confined to docs/reports/11.017/. No product or shared paths changed. Roll back by reverting the report-only commit or closing the draft PR without merging; do not reset or alter the issued product.",
+  "checks": [
+    {
+      "command": "python3 -B scripts/plan.py --check",
+      "expected": "Plan index validates before assignment work.",
+      "observed": "Exit 0; verified 252 worker assignments across 57 worker batches and 48 integration handoffs (105 total sets).",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --context 11.017",
+      "expected": "A valid execution context with non-null product_sha and required inputs for batch 11.",
+      "observed": "Exit 0 but preview-only: product_sha=null; approved_product_sha=999b7a9db195b078de492828cf5419fbb72f895f; note requires finishing 10B or an owner-supplied working SHA. Approved SHA was not substituted.",
+      "result": "fail"
+    },
+    {
+      "command": "python3 -B scripts/returns.py board 11 --github",
+      "expected": "Check prior reports, open submissions, and whether 10B has published the required handoff.",
+      "observed": "Exit 0; 0 published handoffs, next 10B; board recognized the local 11.017 return as blocked with the stated next owner. Other visible batch-11 submissions include 11.004 (#121), 11.005 (#123), 11.006 (#122), 11.008 (#124), 11.010 (#126), 11.015 (#125), and 11.021 (#127); these are draft submissions, not accepted handoffs.",
+      "result": "pass"
+    },
+    {
+      "command": "Read docs/reports/10B.001/draft.json and gh pr view 89 --json title,state,headRefOid,body,files,reviews",
+      "expected": "Verify whether 10B and input 10.018 provide independently accepted prerequisites.",
+      "observed": "10B draft has checks_passed=false; its 10.018 row has passed=false and explicitly says live-simulator replay remains. Input PR #89 remains OPEN at 854bf6f26500b79cccfded01590e0abc2a7f9cb4 with no review. Its self-reported parser results were treated as upstream claims only.",
+      "result": "pass"
+    },
+    {
+      "command": "git ls-tree -r --name-only HEAD ai_service/assets/sdf.py tests/test_sdf_scene.py tests/fixtures/sdf_scene; git hash-object tests/fixtures/sdf_scene/owned_offset_scene/model.sdf; read fixture and relevant test assertions",
+      "expected": "Record read-only owned fixture identity and distinguish fixture expectations from executed results.",
+      "observed": "Exit 0; adapter, test and owned fixture are present at base; SDF blob 1a5135ede34ab34844997785ebb1354ac925ea23. Static read shows yaw 90 degrees, local +X offset 0.1 m, mesh/box/mass fields and missing/invalid negative inputs. No parser test or transform calculation was run.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B -m pytest -q tests/test_sdf_scene.py",
+      "expected": "Replay parser behavior, geometry-role separation, mass accounting, transform, and negative diagnostics against the exact issued batch-11 product.",
+      "observed": "Not run: no execution product SHA has been issued; running against the preview checkout would not satisfy the assigned revision requirement.",
+      "result": "not-run"
+    },
+    {
+      "command": "Independent reviewer replay of transform and mass accounting; optional live Gazebo run",
+      "expected": "Separate reviewer reproduces the 100 mm perpendicular shift and 2.0 kg once-only accounting; accurately state whether Gazebo was run.",
+      "observed": "Not run: blocked before product replay. No live Gazebo run is claimed.",
+      "result": "not-run"
+    }
+  ]
+}
