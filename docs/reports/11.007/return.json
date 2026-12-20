@@ -1,0 +1,60 @@
+{
+  "task": "11.007",
+  "status": "ready",
+  "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "owner": "Assembly bounds reviewer (repository agent)",
+  "summary": "Report-only replay of finite placements and world bounds on base 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd. Two 10 mm boxes 100 mm apart span 110 mm; quarter-turns exchange unequal sides (Z/Y/X) while local sizes and volume are preserved; NaN/Infinity/1e999 and finite-input overflow are rejected with HTTP 422 and explicit detail on both /cad/assembly-report and /cad/assembly-bounds; rejected writes leave stored document bytes unchanged (sha256 equal) and a second OS process reopens the saved document with bounds equal to an independent plain-Python envelope. 49/49 replay checks, 20/20 tests/test_finite_placements.py, and the C++ world-bounds header test passed. Only docs/reports/11.007/ was added.",
+  "skills": "szm-feature-reconstruction: traced POST /cad/assembly-report -> cad_service/main.py::_measure_occurrences -> cad_service/bounds.py -> assembly_report.py, reproduced the baseline and the failing control (local-only aggregation reports 10 mm), validated pinned source blobs, and recorded an independent replay. review-changes: the knowledge-graph tools were unavailable, so the review was done with git grep and direct source inspection (cad_service/bounds.py, main.py, assembly_report.py, CadWorkbench.tsx, world-bounds.spec.ts).",
+  "sources_and_rights": "Inspected only: microsoft/playwright @ bc164873ac80976fdef1f27fa9ca05a376ab712b packages/playwright-core/src/client/page.ts (Page.locator, git blob a3f9fc399cfc7baae5a94d1ce05dbea02ed78c01) and tracing.ts (Tracing.start, git blob f4152f85eacf68f6f983959e10ed1553f24a55e0), both Apache-2.0 (LICENSE blob df112373eb2e23e459bf93ec412be1764dc5a38b). No external code copied into Forge; values/blobs match docs/engineering/REUSE.md. scripts/verify_assembly_bounds_018.py reused as a pattern for the plain-Python reference.",
+  "decisions": "Scope kept to docs/reports/11.007 only; no product, test, fixture or shared file edited. Verified the positive contract (110 mm world span, local vs world labels, quarter-turns on X/Y/Z, insertion-order independence), the negative contract (NaN, Infinity, -Infinity, 1e999, and 1e308-box overflow at x=1.5e308 all rejected with 422 on both report and bounds routes), and persistence safety (byte-identical document after rejected updates; fresh-process reopen). The dispatcher issues no working product_sha (PREVIEW ONLY; 10B.001 unpublished), so the replay ran on the issued base revision as instructed. A fresh vite build of webui/src contains the assembly-world-bounds marker that the checked-in webui/dist/index.html lacks; recorded as a stale-bundle observation, not a bounds defect. Browser e2e spec skipped (SZM_DASHBOARD_URL unset; no runnable Chromium in sandbox) and the browser component live probe passed 13/13 instead.",
+  "defects": "No bounds or finite-placement defect observed on this base. Minor observation: checked-in webui/dist/index.html predates the assembly-world-bounds/local-size UI markers present in webui/src/components/CadWorkbench.tsx (a fresh vite build contains them) - a stale dashboard bundle, not a bounds-logic bug; owner: 10.006/11B integrator.",
+  "remaining": "Not verified: exact OpenCascade B-Rep/STEP bounds (cadquery unavailable here; manifold mesh fallback only); Chromium-driven Playwright e2e spec new ui/tests/e2e/world-bounds.spec.ts (3 skipped: no SZM_DASHBOARD_URL and no runnable Chromium binary due to missing libnss3/libnspr4); a later issued product_sha (plan showed product_sha=null, approved_product_sha=999b7a9db195b078de492828cf5419fbb72f895f PREVIEW ONLY); independent reviewer repetition of the analytical bounds.",
+  "next_owner": "Independent reviewer for 11.007, then the 11B.001 integrator once all Set 11 workers return.",
+  "resume": "On a clean checkout of the issued product SHA run: python3 -B docs/reports/11.007/replay.py --json /tmp/evidence.json (expects 49/49 PASS); python3 -B -m pytest -q tests/test_finite_placements.py (expects 20 passed); g++ -std=c++20 -I src tests/test_assembly_world_bounds.cpp -o /tmp/wb && /tmp/wb. Requires cad_service runtime deps (fastapi, numpy, trimesh, shapely, manifold3d).",
+  "rollback": "Report-only change confined to docs/reports/11.007/; revert the single report commit to remove it. No product state or user CAD document was modified (replay used a temporary document directory).",
+  "checks": [
+    {
+      "command": "python3 -B docs/reports/11.007/replay.py --json docs/reports/11.007/evidence.json",
+      "expected": "49/49 checks pass: 110 mm world span, 95..105 world box, local 10 mm kept, quarter-turns on Z/Y/X, independent plain-Python envelope agreement, 422 on NaN/Infinity/-Infinity/1e999/overflow, byte-identical document after rejected writes, fresh-process reopen bounds [50,10,10], failing control local-only aggregation = [10,10,10]",
+      "observed": "49/49 checks passed; evidence.json trace has 24 request/response entries (key_trace 8); kernel=manifold (mesh fallback)",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B -m pytest -q tests/test_finite_placements.py",
+      "expected": "All F22 placement/world-bounds tests pass on the base revision",
+      "observed": "20 passed in 0.60s (Python 3.11 venv with fastapi 0.165.2, numpy 2.4.6, trimesh 5.2.2, shapely 2.2.0, manifold3d 3.5.5)",
+      "result": "pass"
+    },
+    {
+      "command": "g++ -std=c++20 -I src tests/test_assembly_world_bounds.cpp -o /tmp/replay/worldbounds_test && /tmp/replay/worldbounds_test",
+      "expected": "[018] world-frame assembly bounds checks pass for the native header",
+      "observed": "[018] all world-frame bounds checks passed (exit 0; g++ 12.2.0 C++20; requires C++20 for std::span in WorldBounds.hpp)",
+      "result": "pass"
+    },
+    {
+      "command": "(cd \"new ui\" && node_modules/.bin/playwright test tests/e2e/world-bounds.spec.ts --project chromium)",
+      "expected": "Browser e2e spec exercises the served dashboard with a disposable document directory",
+      "observed": "3 skipped: SZM_DASHBOARD_URL not set (packaged dashboard server not installed in this sandbox) and no runnable Chromium binary (libnss3/libnspr4 absent). Spec was not modified.",
+      "result": "skip"
+    },
+    {
+      "command": "SZM_CAD_SERVICE_URL=http://127.0.0.1:8010 (cd \"new ui\" && node_modules/.bin/vitest run --pool=forks --maxWorkers=1 --no-file-parallelism src/store/ProjectContext.inspection.test.tsx)",
+      "expected": "Browser-side inspector contract agrees with the live /cad/assembly-report (IDs, mass, world extents) and with the 110 mm control",
+      "observed": "13 passed including the live probe 'agrees with the real /cad/assembly-report on ID, material, mass and world extents'; without SZM_CAD_SERVICE_URL 12 passed + 1 skipped",
+      "result": "pass"
+    },
+    {
+      "command": "uvicorn cad_service.main:app --host 127.0.0.1 --port 8010 then POST /cad/assembly-report with raw JSON (matches on 10 mm cubes at x=0/100, rz=90 block, x=NaN, x=1e999, 1e308 overflow) plus node proxy POST /api/cad/assembly-bounds through webui/backend/server.js",
+      "expected": "HTTP wire replay returns 200 with size_mm [110,10,10] / [10,20,5] and 422 with finite-placement detail; node proxy forwards the 110 mm bounds unchanged",
+      "observed": "live HTTP: report 200 [110,10,10]; bounds route 200 [110,10,10]; rz=90 200 [10,20,5] local [20,10,5]; NaN 422 'bad: placement x must be a finite millimetre value, got nan'; 1e999 422 'got inf'; 1e308 overflow 422 'huge: transformed coordinate overflowed to a non-finite millimetre value'; node proxy /api/cad/assembly-bounds -> [110,10,10]",
+      "result": "pass"
+    },
+    {
+      "command": "git status --short --branch; git rev-parse HEAD",
+      "expected": "Clean working branch at issued base before report-only additions",
+      "observed": "arena/84297932-szm-forge at 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd; only docs/reports/11.007/ untracked before commit; no product file touched",
+      "result": "pass"
+    }
+  ]
+}
