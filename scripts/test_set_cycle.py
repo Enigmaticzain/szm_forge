@@ -16,6 +16,7 @@ class CycleTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.jobs, cls.record = plan.load()
+        cls.batches = cycle.execution_batches(cls.jobs)
 
     def issue(self, *args):
         out = StringIO()
@@ -23,8 +24,41 @@ class CycleTests(unittest.TestCase):
             plan.main()
         return out.getvalue()
 
+    def test_execution_batches_preserve_dependencies_and_disclose_scope_overlaps(self):
+        batches = self.batches
+        self.assertEqual(len(batches[11]), cycle.MAX_PARALLEL)
+        self.assertEqual(len(batches), 48)
+        task_batch = {
+            key: number
+            for number, keys in batches.items()
+            for key in keys
+        }
+        for number, keys in batches.items():
+            self.assertLessEqual(len(keys), cycle.MAX_PARALLEL)
+            for key in keys:
+                job = self.jobs[key]
+                for dependency in job.inputs:
+                    if dependency in task_batch:
+                        self.assertLess(task_batch[dependency], number, (key, dependency))
+            card = cycle.card(number, self.jobs, batches)
+            conflicts = batches.scope_conflicts.get(number, ())
+            if conflicts:
+                self.assertIn("Parallel scope overlaps to reconcile", card)
+                for left, right, left_path, right_path in conflicts:
+                    self.assertIn(left, card)
+                    self.assertIn(right, card)
+                    self.assertIn(left_path, card)
+                    self.assertIn(right_path, card)
+                    left_prompt = plan.prompt(left, self.jobs, self.record, "a"*40)
+                    right_prompt = plan.prompt(right, self.jobs, self.record, "a"*40)
+                    self.assertIn("overlapping write scopes", left_prompt)
+                    self.assertIn("overlapping write scopes", right_prompt)
+        for offset, source_group in enumerate(cycle.TERMINAL_GROUPS, 1):
+            number = max(batches) - len(cycle.TERMINAL_GROUPS) + offset
+            self.assertEqual({self.jobs[key].group for key in batches[number]}, {source_group})
+
     def sample(self, n, prior, head):
-        row = cycle.template(n, self.jobs)
+        row = cycle.template(n, self.jobs, self.batches)
         link = "https://example.org/proof"
         row.update(base=prior, product=head, integrator="builder", reviewer="independent",
                    checks_passed=True, checks_url=link, review_url=link)
@@ -32,31 +66,36 @@ class CycleTests(unittest.TestCase):
             job.update(source=head, observed="fixture measured 10 mm", passed=True, evidence=link)
         if "package" in row:
             row["package"].update(sha256="c"*64, url=link, replay_url=link,
-                                  built_from=prior if n == 67 else head)
-        for key in ("device_test_url", "owner_decision_url"):
+                                  built_from=prior if n == max(self.batches) else head)
+        for key in ("owner_decision_url",):
             if key in row:
                 row[key] = link
+        for key in row.get("device_tests", {}):
+            row["device_tests"][key] = link
         return row
 
     def test_order_and_all_physical_links(self):
-        self.assertEqual(len(cycle.IDS), 58)
+        self.assertEqual(len(self.batches), 48)
         self.assertLessEqual(cycle.LOCAL, set(self.jobs))
-        cycle.sync(plan.PLAN, self.jobs, False)
-        for key, n in cycle.IDS.items():
+        cycle.sync(plan.PLAN, self.jobs, self.batches, False)
+        for n in self.batches:
+            key = f"{n}B.001"
             path = plan.PLAN / cycle.card_path(n)
             text = path.read_text()
             self.assertTrue(text.startswith(f"# {key} ·"))
-            self.assertEqual(re.findall(r"^\| \[([0-9.]+)\]", text, re.M), plan.set_keys(n, self.jobs))
+            matrix = text.partition("## Parallel scope overlaps to reconcile")[0]
+            self.assertEqual(re.findall(r"^\| \[([0-9.]+)\]", matrix, re.M), self.batches[n])
             for link in re.findall(r"\]\(([^)#]+)", text):
                 self.assertTrue((path.parent / link).exists(), (key, link))
-            for task in plan.set_keys(n, self.jobs):
+            for task in self.batches[n]:
                 self.assertIn(cycle.acceptance(self.jobs[task]), text)
-            if n in cycle.PACKAGED:
+            if cycle.batch_has_package(n, self.jobs, self.batches):
                 self.assertIn(cycle.LAPTOP, text)
                 self.assertIn("smoke_downloaded_release.sh", text)
-            if n in cycle.DEVICES:
-                self.assertIn(cycle.DEVICES[n], text)
-        self.assertIn("no Set 68", cycle.card(67, self.jobs))
+            if cycle.batch_devices(n, self.jobs, self.batches):
+                for device in cycle.batch_devices(n, self.jobs, self.batches).values():
+                    self.assertIn(device, text)
+        self.assertIn("final execution batch", cycle.card(max(self.batches), self.jobs, self.batches))
 
     def test_dispatch_is_separate_from_review(self):
         with patch.object(plan, "handoffs", return_value={}):
@@ -66,14 +105,14 @@ class CycleTests(unittest.TestCase):
             self.assertEqual(len(packet["inputs"]), 24)
             self.assertEqual(packet["product_sha"], cycle.START)
             text = self.issue("--set", "11")
-            self.assertEqual(text.count("PREVIEW ONLY"), 3)
+            self.assertEqual(text.count("PREVIEW ONLY"), 24)
             self.assertNotIn("working commit 999b7", text)
             self.assertIsNone(json.loads(self.issue("--context", "11.001"))["product_sha"])
             self.assertIn("PREVIEW ONLY", self.issue("--set", "11B"))
         with patch.object(plan, "handoffs", return_value={10: "d"*40}):
-            self.assertEqual(self.issue("--next").count("working commit " + "d"*40), 3)
+            self.assertEqual(self.issue("--next").count("working commit " + "d"*40), 24)
             self.assertIn("working commit " + "e"*40, self.issue("--prompt", "11.002", "--base", "e"*40))
-        with patch.object(plan, "handoffs", return_value={67: "f"*40}):
+        with patch.object(plan, "handoffs", return_value={max(self.batches): "f"*40}):
             self.assertIn("End of plan", self.issue("--next"))
         for bad in ("0", "010B", "9B", "11b", "68B", "11B.001", "11.001"):
             with self.assertRaises(ValueError):
@@ -84,32 +123,33 @@ class CycleTests(unittest.TestCase):
 
     def test_empty_templates_and_bad_proofs_are_refused(self):
         head = "b"*40
-        for n in cycle.ORDER:
-            data = cycle.template(n, self.jobs)
+        for n in self.batches:
+            data = cycle.template(n, self.jobs, self.batches)
             with self.assertRaises(ValueError):
-                cycle.validate(n, data, self.jobs, cycle.START, lambda *_: True)
+                cycle.validate(n, data, self.jobs, self.batches, cycle.START, lambda *_: True)
         for change in (lambda x: x.update(reviewer=" Builder "),
                        lambda x: x.update(product="main"),
                        lambda x: x.update(checks_passed=1),
                        lambda x: x.update(base="a"*40),
                        lambda x: x.update(review_url="file:///tmp/fake"),
-                       lambda x: x["jobs"].pop("10.024"),
-                       lambda x: x["jobs"]["10.002"].update(passed=False),
-                       lambda x: x["jobs"]["10.002"].update(observed=" "),
+                       lambda x: x["jobs"].pop(self.batches[10][-1]),
+                       lambda x: x["jobs"][self.batches[10][1]].update(passed=False),
+                       lambda x: x["jobs"][self.batches[10][1]].update(observed=" "),
                        lambda x: x["package"].update(sha256="bad"),
                        lambda x: x["package"].update(built_from=cycle.START)):
             data = self.sample(10, cycle.START, head)
             change(data)
             with self.assertRaises(ValueError):
-                cycle.validate(10, data, self.jobs, cycle.START, lambda *_: True)
+                cycle.validate(10, data, self.jobs, self.batches, cycle.START, lambda *_: True)
         with self.assertRaises(ValueError):
-            cycle.validate(10, self.sample(10, cycle.START, head), self.jobs, cycle.START, lambda *_: False)
+            cycle.validate(10, self.sample(10, cycle.START, head), self.jobs, self.batches,
+                           cycle.START, lambda *_: False)
 
     def test_continuity_to_last_set_and_frozen_bytes(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             previous = cycle.START
-            for n in cycle.ORDER:
+            for n in self.batches:
                 path = root / cycle.report_path(n)
                 path.parent.mkdir(parents=True)
                 head = f"{n:040x}"
@@ -117,7 +157,7 @@ class CycleTests(unittest.TestCase):
                 path.write_text(json.dumps(data))
                 previous = head
             read = lambda: cycle.history(root, self.jobs, plan.unique, lambda *_: True)
-            self.assertIsNone(cycle.route(read()))
+            self.assertIsNone(cycle.route(read(), self.batches))
             data["package"]["sha256"] = "d"*64
             path.write_text(json.dumps(data))
             with self.assertRaisesRegex(ValueError, "same bytes"):
@@ -147,6 +187,12 @@ class CycleTests(unittest.TestCase):
             with patch.object(plan, "ROOT", root), patch.object(cycle, "START", base):
                 with self.assertRaisesRegex(ValueError, "Unpublished"):
                     plan.handoffs(self.jobs, True)
+                with self.assertRaisesRegex(ValueError, "Missing docs/reports/10B.001/return.json"):
+                    plan.handoffs(self.jobs)
+                from scripts.test_returns import sample
+                checkpoint = path.with_name("return.json")
+                checkpoint.write_text(json.dumps(sample("10B.001", base, product)))
+                git("add", str(checkpoint))
                 self.assertEqual(plan.handoffs(self.jobs), {10: product})
                 git("add", cycle.report_path(10))
                 git("update-ref", "refs/remotes/origin/main", commit("receipt"))

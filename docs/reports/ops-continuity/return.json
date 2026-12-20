@@ -1,0 +1,42 @@
+{
+  "task": "ops-continuity",
+  "status": "ready",
+  "base": "5641bbdf0005b66aee6f66fb947fdd87469bb13a",
+  "tested": "833de946c5763d54c673b60744cf3f0b5b6f6751",
+  "owner": "Forge repository coordination",
+  "summary": "Resolved the plan PR conflict against the current handbook. Preserved 231 worker IDs, added 21 scoped replays, and kept 48 integration cards in the active plan. Added the report CLI, PR policy, tests, project memory and recovery guide. The product and decision ledger are unchanged.",
+  "skills": "Applied the Forge reconstruction procedure to the existing dispatcher and reporting helpers. Used Forge resource sharing for independent schedule review, laptop evidence audit, research notes and a separate review of the combined candidate.",
+  "sources_and_rights": "Repository contributions from https://github.com/Enigmaticzain/szm_forge/pull/115 at 912bcdfc701e4faa98054b5a3a1eec0977e51265 and https://github.com/Enigmaticzain/szm_forge/pull/114 at d64e42f2f38e0590325cbe67de8cb5ca1121f922. Retained ancestry and linked external references. No third-party source, asset or model imported.",
+  "decisions": "Retain stable IDs and use execution batches for order. Restore the strict CI check beside structural validation. Unverified evidence remains draft.json. Capture per-ID returns in Git and inspect open PRs without a server or a paid agent. Require the reviewed receipts and reports for onward dispatch.",
+  "defects": "Fixed four bad source refs, prior handoff write scope, outdated close command, missing device and replay obligations, overlap guidance and laptop over-assignment. Corrected initial test fixtures for mandatory returns. 10B defects remain with the original owners in docs/reports/10B.001/progress.md.",
+  "remaining": "No product changes or release signoff. Three observed laptop passes and 21 open rows still need independent verification as a group. Live providers, device trials and physical measurements were outside this maintenance change. PR status checks do not enforce direct-push restrictions.",
+  "next_owner": "10B.001 integration lead on the reference Linux laptop and a distinct reviewer",
+  "resume": "On clean current main run python3 -B scripts/returns.py board --github then python3 -B scripts/plan.py --next and follow docs/reports/10B.001/progress.md if 10B remains active.",
+  "rollback": "Revert this integration through a reviewed PR on main. Preserve any subsequent returns and map the execution batches before reverting if new handoffs exist.",
+  "checks": [
+    {
+      "command": "python3 -B scripts/plan.py --check",
+      "expected": "Validate the single schedule, prior assignments and strict handoff chain.",
+      "observed": "Exit 0. 252 worker jobs, 48 integrations, 105 total sets. No change to agent_plans/record.json.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B -m unittest scripts.test_returns scripts.test_plan scripts.test_set_cycle scripts.test_forge_dev scripts.test_agent_handoff scripts.test_repo_guard",
+      "expected": "Dry run the entire schedule and reject missing, duplicated, stale, unpublished and incomplete evidence.",
+      "observed": "Exit 0, 55 tests passed on Python 3.12. No job started and no acceptance written.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/returns.py board --github and python3 -B scripts/returns.py show 10B.001 --github",
+      "expected": "Identify legacy work even without a standardized return.",
+      "observed": "Exit 0 on a clean candidate checkout. Found PR 114, the unfinished draft and the recovery path.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --next, --set 11, --context 21.001 and --context 67.001 (run separately)",
+      "expected": "Resume 10B, withhold all Set 11 workers, disclose shared paths and map the final job to 57.",
+      "observed": "Exit 0 on the clean candidate. 10B.001 matched the issued prompt, all 24 previews remained unissued, 21.001 mapped to 15 with overlaps and 67.001 mapped to 57.",
+      "result": "pass"
+    }
+  ]
+}

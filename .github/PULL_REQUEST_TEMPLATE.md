@@ -1,3 +1,10 @@
+## Continuity
+
+- Start the title with `[ID]` or `[ops-name]`. Link the [committed return](https://github.com/Enigmaticzain/szm_forge/blob/main/docs/reports/README.md) at `docs/reports/ID/return.json` on this branch.
+- Last tested SHA, branch and exact resume command:
+- Working, blocked or ready for independent review:
+- Open issues, overlap proposals and next owner:
+
 ## Task and scope
 
 - Dotted assignment ID / issue:

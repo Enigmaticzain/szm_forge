@@ -26,8 +26,11 @@ class PlanTests(unittest.TestCase):
         jobs, data = plan.load()
         self.assertEqual(plan.render(jobs, data), (plan.PLAN / "README.md").read_text(encoding="utf-8"))
         self.assertEqual(plan.available(self.jobs, self.record), [f"1.{i:03d}" for i in range(1, 25)])
-        self.assertEqual(len(self.jobs), 231)
+        self.assertEqual(len(self.jobs), 252)
         self.assertEqual(max(j.group for j in self.jobs.values()), 67)
+        batches = plan.cycle.execution_batches(self.jobs)
+        self.assertEqual(len(batches), 48)
+        self.assertEqual(len(batches[11]), 24)
         for key, job in jobs.items():
             self.assertIn(key, job.text.splitlines()[0])
             for link in re.findall(r"\]\(([^)#]+)(?:#[^)]*)?\)", job.text):
@@ -47,7 +50,8 @@ class PlanTests(unittest.TestCase):
         self.assertIn("62.002", self.jobs["67.001"].inputs)
         for key in plan.EXTENSIONS:
             self.assertEqual(self.jobs[key].origin, plan.EXTENSIONS[key])
-            self.assertIn("```sh", self.jobs[key].text)
+            if self.jobs[key].scope != (f"docs/reports/{key}",):
+                self.assertIn("```sh", self.jobs[key].text)
 
     def test_detached_study_cannot_be_forgotten_at_release(self):
         jobs = dict(self.jobs)
@@ -71,8 +75,8 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(p["product_sha"], plan.PRODUCT)
         self.assertEqual(p["brief"], "agent_plans/" + self.jobs["1.001"].path)
         self.assertNotIn("text", p)
-        later = plan.context_packet("67.001", self.jobs, self.record)
-        self.assertEqual(later["set"], 67)
+        later = plan.context_packet("67.001", self.jobs, self.record, "b"*40)
+        self.assertEqual(later["set"], max(plan.cycle.execution_batches(self.jobs)))
         self.assertFalse(later["replay_only"])
         accepted = dict(self.record, accepted={"1.001": self.receipt})
         self.assertTrue(plan.context_packet("1.001", self.jobs, accepted)["replay_only"])
@@ -86,18 +90,21 @@ class PlanTests(unittest.TestCase):
         state = self.after_review(plan.PRODUCT)
         before = deepcopy(state)
         dispatched = []
-        for group in range(1, 68):
+        batches = plan.cycle.execution_batches(self.jobs)
+        for group in [*range(1, plan.cycle.FIRST), *batches]:
             batch = plan.set_keys(group, self.jobs)
             self.assertTrue(batch)
             for key in batch:
-                packet = plan.context_packet(key, self.jobs, state)
+                packet = plan.context_packet(key, self.jobs, state, "b"*40)
                 self.assertEqual(packet["set"], group)
                 self.assertEqual(packet["replay_only"], group == 1)
-                self.assertIn(f"{key} in set {group}.", plan.prompt(key, self.jobs, state))
+                self.assertIn(f"{key} in execution batch {packet['set']}",
+                              plan.prompt(key, self.jobs, state, "b"*40))
             dispatched.extend(batch)
-        self.assertEqual(dispatched, list(self.jobs))
+        self.assertEqual(set(dispatched), set(self.jobs))
+        self.assertEqual(len(dispatched), len(set(dispatched)))
         self.assertEqual(state, before)
-        for bad in (-1, 0, 68):
+        for bad in (-1, 0, 58, 68):
             with self.assertRaises(ValueError):
                 plan.set_keys(bad, self.jobs)
 
@@ -125,10 +132,19 @@ class PlanTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             run("--check", "--base", base)
 
+    @patch.object(plan, "handoffs", side_effect=AssertionError("handoffs are not a structural check"))
+    def test_check_plan_validates_structure_without_requiring_handoffs(self, handoffs):
+        out = StringIO()
+        with patch("sys.argv", ["plan.py", "--check-plan"]), redirect_stdout(out):
+            plan.main()
+        self.assertIn("Verified plan structure and generated artifacts for 252 assignments", out.getvalue())
+        handoffs.assert_not_called()
+
     def test_dispatch_does_not_approve_later_work(self):
         state = self.after_review(plan.PRODUCT)
         before = deepcopy(state)
-        self.assertIn("67.001 in set 67", plan.prompt("67.001", self.jobs, state))
+        self.assertIn("67.001 in execution batch 57",
+                      plan.prompt("67.001", self.jobs, state, "a"*40))
         with patch.object(plan, "git_ok", return_value=True), self.assertRaises(ValueError):
             plan.record_decision(self.jobs, state, self.acceptance("67.001", "a"*40))
         self.assertEqual(before, state)
@@ -145,19 +161,26 @@ class PlanTests(unittest.TestCase):
     @patch.object(plan, "git_ok", return_value=True)
     def test_entire_sequence_including_the_last_job(self, _git):
         seen = []
-        for index in range(1, 68):
+        batches = plan.cycle.execution_batches(self.jobs)
+        total = max(batches)
+        for index in range(1, total + 1):
             keys = plan.available(self.jobs, self.record)
             self.assertTrue(keys)
             for key in reversed(keys):
-                self.assertTrue(key.startswith(f"{index}."))
-                self.assertIn(f"only on SZM Forge {key} ", plan.prompt(key, self.jobs, self.record))
-                if index < 67:
-                    self.assertIn(f"in set {index+1}.", plan.prompt(f"{index+1}.001", self.jobs, self.record))
+                self.assertEqual(plan.task_stage(self.jobs[key], batches), index)
+                self.assertIn(f"only on SZM Forge {key} ",
+                              plan.prompt(key, self.jobs, self.record, "b"*40))
+                if index < total:
+                    next_key = batches[index+1][0] if index+1 in batches else next(
+                        key for key, job in self.jobs.items() if job.group == index+1
+                    )
+                    self.assertIn(f"in execution batch {index+1}",
+                                  plan.prompt(next_key, self.jobs, self.record, "b"*40))
                 sha = f"{len(seen)+1:040x}"
                 plan.record_decision(self.jobs, self.record, self.acceptance(key, sha))
                 seen.append(key)
                 self.assertIn("replay only", plan.prompt(key, self.jobs, self.record))
-            if index in (1, 67):
+            if index in (1, total):
                 self.assertEqual(plan.available(self.jobs, self.record), [])
                 self.assertNotIn(str(index), self.record["closed"])
                 args = Namespace(accept=None, close=str(index), sha=sha, evidence=self.receipt["evidence"])

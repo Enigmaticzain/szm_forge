@@ -8,7 +8,9 @@ Physics-driven engineering platform for CAD, assemblies, simulation, engineering
 
 ## Start here
 
-**[Open the single SZM Forge plan](agent_plans/README.md)** · Run `python3 -B scripts/plan.py --next` on current main. Follow [10B](agent_plans/sets/10B/10B.001.md) → 11 → 11B → 12 → 12B through **67B**. Run one set at a time. After each numbered batch, give `--set NB` (for example `--set 11B`) to one integrator. The plan marks laptop and device jobs. Reviews and release decisions are tracked separately.
+**[Continue work from GitHub](docs/reports/README.md)** · [Project knowledge and research](docs/engineering/PROJECT_MEMORY.md) · [Working agreement](AGENTS.md) · [Single execution plan](agent_plans/README.md)
+
+From updated clean main, run `python3 -B scripts/returns.py board --github` and `python3 -B scripts/plan.py --next`. Follow the execution batch shown, even when job IDs differ. Allow up to 24 workers, then one B integrator. The final audit is **57B**. Each new PR must carry a [resumable report](docs/reports/README.md#record-your-work). An independent review and a release owner's decision are separate.
 
 | I want to… | Read / run |
 |---|---|

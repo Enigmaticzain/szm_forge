@@ -1,0 +1,151 @@
+"""Offline tests for reports, PR events, older worktrees and release safeguards."""
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from scripts import plan, returns
+
+
+def sample(task, base, tested):
+    row = returns.template(task, base, tested)
+    row.update({key: "Documented in local test fixture" for key in returns.TEXT})
+    row.update(status="ready", checks=[dict(command="measure", expected="5 mm",
+                                            observed="5 mm, exit 0", result="pass")])
+    return row
+
+
+class ReportTests(unittest.TestCase):
+    def test_reject_traversal_duplicate_and_incomplete(self):
+        for key in ("../escape", "/tmp", "11/001", "11.1", "ops-x/y"):
+            with self.assertRaises(ValueError):
+                returns.path(key)
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            returns.parse('{"task": "11.001", "task": "11.002"}')
+        data = sample("11.001", "a"*40, "b"*40)
+        for patch_data in ({"task": "11.002"}, {"resume": ""}, {"checks": []}, {"base": "0"*40}):
+            with self.assertRaises(ValueError):
+                returns.validate({**data, **patch_data}, "11.001")
+        for result in ("fail", "skip", "not-run", "unknown"):
+            data["checks"][0]["result"] = result
+            with self.assertRaises(ValueError):
+                returns.validate(data, "11.001")
+
+    def test_ready_workers_required_after_transition(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            base = "a"*40
+            workers = ["11.001", "11.002"]
+            for key in ("11B.001", *workers):
+                with self.assertRaisesRegex(ValueError, key):
+                    returns.require_batch(root, 11, workers, base, False)
+                file = root / returns.path(key)
+                file.parent.mkdir(parents=True)
+                file.write_text(json.dumps(sample(key, base, "b"*40)))
+            returns.require_batch(root, 11, workers, base, False)
+            with self.assertRaisesRegex(ValueError, "batch input"):
+                returns.require_batch(root, 11, workers, "f"*40, False)
+            bad = sample("11.002", base, "b"*40)
+            bad["status"] = "blocked"
+            file.write_text(json.dumps(bad))
+            with self.assertRaisesRegex(ValueError, "unfinished"):
+                returns.require_batch(root, 11, workers, base, False)
+
+    def test_live_board_finds_legacy_and_duplicate_submissions(self):
+        rows = [[1, "docs: 10B.001 laptop replay", "a"*40, "URL1"],
+                [2, "[10B.001] Resume", "b"*40, "URL2"],
+                [3, "[ops-example] Maintenance", "c"*40, "URL3"]]
+        with patch.object(subprocess, "check_output", return_value="\n".join(map(json.dumps, rows))):
+            result = returns.pull_requests()
+        self.assertEqual([pr[0] for pr in result["10B.001"]], [1, 2])
+        self.assertEqual(result["ops-example"][0][-1], "URL3")
+
+    def test_workflow_on_an_isolated_product(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+
+            def git(*args):
+                return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
+
+            def commit(file):
+                git("add", "--", str(file))
+                git("-c", "user.name=Fixture", "-c", "user.email=test@example.org", "commit", "-qm", "fixture")
+                return git("rev-parse", "HEAD")
+
+            def run(*args, error=None):
+                result = subprocess.run([sys.executable, "-I", "-B", str(Path(returns.__file__).resolve()),
+                                         *args], cwd=root, text=True, capture_output=True)
+                if error:
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn(error, result.stderr)
+                else:
+                    self.assertEqual(result.returncode, 0, result.stderr)
+
+            git("init", "-q")
+            task = "11.004"
+            brief = root / "agent_plans/sets/11/11.004.md"
+            brief.parent.mkdir(parents=True)
+            brief.write_text("# 11.004 · Test assignment")
+            base = commit(brief)
+            run("new", task, "--base", base)
+            file = root / returns.path(task)
+            blank = file.read_bytes()
+            run("new", task, "--base", base, error="File exists")
+            self.assertEqual(file.read_bytes(), blank)
+            source = root / "work"
+            source.write_text("change")
+            head = commit(source)
+            event = root / "event.json"
+
+            def check(sha, draft, title="[11.004] Resume", error=None):
+                event.write_text(json.dumps({"pull_request": dict(base=dict(sha=base), head=dict(sha=sha),
+                                                                  title=title, draft=draft)}))
+                run("pr", str(event), error=error)
+
+            check(head, True, error="Commit docs/reports")
+            row = sample(task, base, head)
+            row["status"] = "blocked"
+            row["checks"][0]["result"] = "not-run"
+            file.write_text(json.dumps(row))
+            point = commit(file)
+            check(point, True)
+            check(point, False, error="unfinished")
+            check(point, True, title="missing", error="title")
+            check(point, True, title="[ops-fake] Other", error="Commit docs/reports")
+            file.write_text(json.dumps(sample(task, base, head)))
+            run("stamp", task)
+            run("check", task)
+            check(commit(file), False)
+            source.write_text("untested edits")
+            check(commit(source), False, error="Retest")
+            row = sample(task, base, "d"*40)
+            file.write_text(json.dumps(row))
+            run("check", task, error="Fetch history")
+
+    def test_numbering_focus_and_worker_location(self):
+        jobs, record = plan.load()
+        batches = plan.cycle.execution_batches(jobs)
+        index = plan.render(jobs, record)
+        self.assertIn("--close 57", index)
+        self.assertNotIn("--close 67", index)
+        self.assertNotIn("(#sets)", index)
+        self.assertNotIn("docs/reports/10B.001/handoff.json", jobs["11.001"].scope)
+        self.assertEqual(plan.cycle.location("11.002"), "Repository agent")
+        self.assertEqual(plan.cycle.location("11.023"), plan.cycle.LAPTOP)
+        both = plan.cycle.batch_location(44, jobs, batches)
+        for label in plan.cycle.DEVICE_GROUPS.values():
+            self.assertIn(label, both)
+        for n, marker in [(11, "bolted plate"), (53, "every open and closed defect"), (54, "sealed inputs")]:
+            self.assertIn(marker, plan.cycle.batch_focus(n, jobs, batches))
+        for n, keys in batches.items():
+            for key in keys:
+                self.assertIn(f"docs/reports/{key}/return.json", jobs[key].text)
+                self.assertIn(f"execution batch {n}.", jobs[key].text)
+            self.assertIn(f"docs/reports/{n}B.001/return.json", plan.cycle.card(n, jobs, batches))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -2,6 +2,10 @@
 
 Start with [AGENTS.md](AGENTS.md), the [single execution plan](agent_plans/README.md), and [repository map](docs/development/REPOSITORY_MAP.md). The main branch owns the current plan; its owner record identifies the approved receiving product. Do not start a later set, restore a retired plan, or self-approve work.
 
+## Preserve work across agents
+
+Read [reports and recovery](docs/reports/README.md) first. Every new PR starts with a bracketed assignment ID or `[ops-name]` and includes `docs/reports/ID/return.json`. Push a draft checkpoint before switching agents. A working or blocked report stays in draft.
+
 ## One assignment, one branch
 
 Fetch current main, obtain the dotted assignment with `python3 -B scripts/plan.py --prompt N.XXX` and work in a separate checkout of the issued product SHA. Keep the existing assignment owner and branch if one exists. Use descriptive task-ID branch names and declare the write paths, dependencies, tests and acceptance evidence. Follow [branch lifecycle](docs/development/REPOSITORY_CONSOLIDATION.md).
