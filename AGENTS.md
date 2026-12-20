@@ -12,6 +12,16 @@ Forge is an **active engineering prototype**. The [vision](docs/engineering/PROD
 
 [Start](#start-in-this-order) · [Find code](#find-the-right-place-to-work) · [Reuse](#choose-what-to-reuse) · [Skills](#use-skills-to-produce-evidence) · [Engineering](#protect-the-engineering-record) · [Budget](#work-within-the-budget) · [Proof](#prove-the-change) · [Team](#coordinate-the-work) · [Handoff](#handoff)
 
+## Deliver one observable result
+
+For implementation and repair, follow [the delivery loop](docs/development/AI_DELIVERY.md) inside the assigned scope. Keep the current plan, resource limits and release authority intact.
+
+- State the user's action, expected artifact or measurement and a failure that must leave prior work intact. Run the smallest real reproducer before editing.
+- Trace the first wrong value or missing action to its owner. Test existing Forge code and suitable upstream implementations before adding another engine. Record the actual reuse decision and evidence in the existing return.
+- After a failed attempt, change one hypothesis and run a discriminating check. After two attempts with the same observation, change the diagnostic approach. Continue independent work. A model's assertion of impossibility is insufficient evidence.
+- Replay on the combined revision. Label partial proof precisely. For the mixed-unit example run `python3 -B scripts/forge_check.py` from a clean committed checkout. This covers only two Chromium scenarios. Run the assigned live and installed-product checks separately.
+- Never trade accuracy for a green result. Preserve acceptance criteria, fixtures and negative controls. Document a genuinely incorrect test with independent evidence and request review of the changed contract.
+
 ## What good work looks like
 
 Suppose a designer edits the bolt in the [M8 thread test](tests/test_thread_section.py) from **M8 × 1.25** to **M8 × 1.0**. What should happen?
