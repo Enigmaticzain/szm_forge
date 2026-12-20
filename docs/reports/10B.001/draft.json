@@ -17,7 +17,7 @@
     "10.002": {
       "source": "865f3b063521d63c1711130e84b78f0314282bc9",
       "evidence": "https://github.com/Enigmaticzain/szm_forge/pull/114",
-      "observed": "Reported on the laptop. Pinned tar.gz/AppImage identities, moved install, corruption refusal and rollback passed on Linux x86_64. Independently check packaged M8 and USD exports, malformed JSON and missing-kernel handling.",
+      "observed": "Current-main replay.sh exited 0 on Linux x86_64: pinned tar.gz, sidecar and AppImage digests matched; identity verified for b820db30d80e690c9a2c93386ebfff835a00dc05 and the declared UI digest; moved install, idempotent reinstall, checksum refusal, altered-dashboard fixture, corrupted-release refusal and rollback passed. Still independently check packaged M8/USD exports, malformed JSON and missing-kernel handling.",
       "passed": false
     },
     "10.003": {
@@ -95,7 +95,7 @@
     "10.015": {
       "source": "55722a6ffd063d08b6a7bd7350e6cb9603444f76",
       "evidence": "https://github.com/Enigmaticzain/szm_forge/pull/111",
-      "observed": "Offline fixture behavior was reported; NVIDIA 403/live access was unavailable.",
+      "observed": "Current-main product resolver anonymously verified only the pinned 572-byte NVIDIA bearing manifest at revision 653d91e182011f357cf1644013cc94ddf194d349 (SHA-256 6aed0e20835b00224abee149ed629ed1ff318e72a51416d8a5f4addb3cc72e09; package ID simready.hf.nvidia.simready-assets.consumable_bearing_ball_a01.2026.10.08_234656699329; declared CC-BY-4.0). Result remains locked, view/redistribution rights unknown, all eligibility false; no BOM, root, dependency or payload fetched. Offline adapter suite: 33 passed. Live manifest resolution is not rights approval or row acceptance.",
       "passed": false
     },
     "10.016": {
@@ -143,7 +143,7 @@
     "10.023": {
       "source": "778034841e5a0cd55b3c15de098b0a52abdb6492",
       "evidence": "https://github.com/Enigmaticzain/szm_forge/pull/114",
-      "observed": "Reported on the laptop. Installed native build and UI digest matched b820db30d80e690c9a2c93386ebfff835a00dc05 and 5319ecf66bc6d504b97442b4c7d81365aad42bc566fd0271fd902a15c002f1c0. Independently reject stale UI, modified bytes and a mismatched candidate SHA.",
+      "observed": "Current-main identity replay verified the pinned archive's native build b820db30d80e690c9a2c93386ebfff835a00dc05 and declared UI tree digest 5319ecf66bc6d504b97442b4c7d81365aad42bc566fd0271fd902a15c002f1c0; installer corruption refusal and rollback also passed. Still independently reject stale UI and a mismatched candidate SHA through the 10.023 identity controls.",
       "passed": false
     },
     "10.024": {

@@ -1,0 +1,54 @@
+{
+  "task": "10B.001",
+  "status": "working",
+  "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "owner": "10B integration lead (Copilot SDK)",
+  "summary": "Continued the open 10B.001 laptop acceptance from current main. The exact pinned Linux package identity and isolated installer replay passed; the live pinned NVIDIA manifest and 33 offline adapter tests were verified. No acceptance row is closed.",
+  "skills": "Used the Hugging Face CLI skill to follow the pinned-source and rights workflow. The product resolver used token=False and fetched only the pinned packaging JSON; it did not read or forward a credential or retrieve package payloads.",
+  "sources_and_rights": "The NVIDIA source is nvidia/simready-assets at revision 653d91e182011f357cf1644013cc94ddf194d349. Its verified packaging JSON declares CC-BY-4.0, but package view and redistribution rights remain unknown. No BOM, root USD, dependency, or asset payload was fetched. The Linux package evidence uses the immutable artifact and digests recorded in progress.md.",
+  "decisions": "Keep all 24 draft pass flags false. Treat the package replay and live manifest as partial evidence only; neither establishes the missing interactive controls, exact CAD/STEP workflow, resource acceptance, supplier rights, or independent approval. Keep the 10B.001 handoff open.",
+  "defects": "No new product defect was demonstrated by this continuation. The host system Python is 3.14.4 and initially lacked pytest; the adapter suite ran successfully in a temporary venv with pytest 8.3.5. The required Python 3.12 CAD benchmark environment was not used.",
+  "remaining": "All 24 rows still require independent verification. Remaining work includes the interactive packaged CAD/export/recovery cases, exact OpenCascade/STEP readback and negative controls, other asset and supplier-rights checks, stale-UI and wrong-candidate identity controls, the Python 3.12 exact-CAD resource suite, remaining laptop hardware checks, and an independent reviewer. No handoff.json or owner acceptance exists.",
+  "next_owner": "The integration lead continues the missing row-by-row laptop checks; a different reviewer must replay the combined evidence before any row is accepted. The release owner retains promotion and acceptance authority.",
+  "resume": "From a clean current-main checkout with full history, run python3 -B scripts/plan.py --check and python3 -B scripts/plan.py --context 10B.001, then follow docs/reports/10B.001/progress.md and the 24 replay specifications. Prepare the required Python 3.12 exact-CAD environment before running the full AppImage budget command.",
+  "rollback": "No product files changed. If any observation fails review, correct or remove only the evidence changes in this draft PR; preserve the tested b820db30d80e690c9a2c93386ebfff835a00dc05 product and do not write or alter a handoff or owner decision.",
+  "checks": [
+    {
+      "command": "bash docs/reports/10B.001/replay.sh",
+      "expected": "Exit 0 after validating all pinned artifact digests, installed build identity, moved install, reinstall, corruption refusal, changed-byte fixture, and rollback.",
+      "observed": "Exit 0 on Linux x86_64. The tar.gz, sidecar, and AppImage matched their pinned SHA-256 values; identity verdict was verified for product b820db30d80e690c9a2c93386ebfff835a00dc05 and UI digest 5319ecf66bc6d504b97442b4c7d81365aad42bc566fd0271fd902a15c002f1c0. Reinstall was idempotent, altered archive bytes were refused, the separately re-hashed dashboard fixture installed, a subsequently corrupted installed release was refused, and rollback restored the original manifest-valid release.",
+      "result": "pass"
+    },
+    {
+      "command": "PYTEST_VENV=$(mktemp -d); python3 -m venv \"$PYTEST_VENV\"; \"$PYTEST_VENV/bin/python\" -m pip install pytest==8.3.5; PYTHONPATH=ai_service \"$PYTEST_VENV/bin/python\" -B -m pytest -q -p no:cacheprovider tests/test_simready_manifest.py",
+      "expected": "All offline SimReady adapter contract tests pass.",
+      "observed": "33 passed in 3.84 seconds under Python 3.14.4 using pytest 8.3.5 in a temporary venv. This is a supplemental adapter check, not a live-rights result or Python 3.12 acceptance.",
+      "result": "pass"
+    },
+    {
+      "command": "CACHE_DIR=\"$(mktemp -d)\" && CACHE_DIR=\"$CACHE_DIR\" PYTHONPATH=ai_service python3 -B -c 'import os; from ai_service.assets.simready import resolve_nvidia_bearing; resolve_nvidia_bearing(cache_dir=os.environ[\"CACHE_DIR\"], timeout=15.0)'",
+      "expected": "Only the pinned packaging JSON is fetched; verified metadata remains locked and rights stay unknown.",
+      "observed": "Manifest verified at the pinned revision and digest; status locked, rights unknown, all eligibility flags false, and no package payload fetched. The observed command used a private pre-created cache directory.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --check",
+      "expected": "Current-main plan and return structure pass validation.",
+      "observed": "Exit 0: verified 252 worker assignments across 57 worker batches and 48 integration handoffs (105 total sets).",
+      "result": "pass"
+    },
+    {
+      "command": "APPIMAGE_EXTRACT_AND_RUN=1 SZM_CAD_TEST_PYTHON=\"$CAD_PYTHON\" SZM_REQUIRE_EXACT=1 SZM_SMOKE_BENCH_ENFORCE=1 bash scripts/smoke_desktop_linux.sh \"$IMAGE\"",
+      "expected": "Run the full Python 3.12 exact-CAD AppImage budget suite and its required workload/negative controls.",
+      "observed": "Not run. This host has Python 3.14.4 and the exact Python 3.12 CAD/OCP environment is not configured; prior mesh-only diagnostics do not satisfy this control.",
+      "result": "not-run"
+    },
+    {
+      "command": "Launch the pinned extracted package in a private profile, open Geometry, spawn a 100 mm box, reload, and attempt USD export.",
+      "expected": "The package UI opens; the block dimensions persist after reload and a supported export workflow returns an owned artifact.",
+      "observed": "Observed UI build UI b820db30d and created Box 3 at 100.0 x 100.0 x 100.0 mm. Reload retained 3 live project parts. WebGL was unavailable, CAD kernel returned HTTP 503, and export emitted no download, so exact geometry/export is blocked rather than passing.",
+      "result": "fail"
+    }
+  ]
+}
