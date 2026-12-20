@@ -51,10 +51,31 @@ Have a separate reviewer inspect the proof. Publish the filled `python3 -B scrip
 | Downloaded release smoke | Moved install, reinstall, alternate bytes and rollback replay passed; mismatched/corrupt archive remained refused | pass |
 | Extracted executable | Linux x86_64 start, native/UI build identity, `/api/status` and `/api/project` HTTP responses succeeded in an isolated profile | pass |
 
-The live replay used the frozen artifact downloaded from [workflow run 50378905011](https://github.com/Enigmaticzain/szm_forge/actions/runs/50378905011). It did not use the dirty pre-existing release worktree. The `Code Review Graph` tool was not required for this evidence-only replay and the optional exact-CAD, Pytest/FastAPI and external-solver environment was not present.
+The live replay used the frozen artifact downloaded from [workflow run 50378905011](https://github.com/Enigmaticzain/szm_forge/actions/runs/50378905011). It did not use the dirty pre-existing release worktree. The `Code Review Graph` tool was not required for this evidence-only replay. Exact OCP and the external solver remain unavailable; the later isolated smoke used the prepared mesh-only CAD service.
+
+## Isolated package replay and resource budget · 20 December 2026
+
+**Result: all eight resource thresholds passed in a diagnostic run; no 10B.001 acceptance row is closed.** The downloaded executable was replayed in an unprivileged network namespace containing only loopback. `scripts/smoke_desktop_linux.sh` exited 0 with all eight benchmark checks passing. Its E2E command output (not serialized in `bench.json`) reported 19 passed and 3 skipped. The test runner used a temporary Playwright 1.62.1/Chromium 1234 substitution because pinned 1.52.0 rejects this Ubuntu 26.04 host, so this is not a pinned full-suite acceptance.
+
+| Measure | Observed | Gate | Result |
+|---|---:|---:|---|
+| Cold API ready | 1,149 ms | <=12,000 ms | pass |
+| Warm API ready | 2,437 ms | <=5,000 ms | pass |
+| App peak RSS | 170.3 MB | <=512 MB | pass |
+| Scene frame p95 | 100.1 ms | <=180 ms | pass |
+| Cancel acknowledgement | 59.68 ms | <=500 ms | pass |
+| Eight-mount pattern | 30.03 ms | <=1,000 ms | pass |
+| Project fixture after reopen | restored | true | pass |
+| Network isolation | `netns`, only `lo`, 0 external bytes | no external interfaces | pass |
+
+The measured executable SHA-256 was `67602a5f1c1f079af6df83ed5fbc3d6fab03a8837cda90d58e4d55937f3b43ae`; its candidate identity was `b820db30d80e690c9a2c93386ebfff835a00dc05`. The replay host was Ubuntu 26.04.1 LTS, x86_64, kernel `7.0.0-38-generic`, Intel Core i5-4210U (4 cores), 11.9 GB RAM and Intel Mesa HD Graphics 4400. UI cold readiness was 5,582 ms and fixture restoration after reload was 1,539 ms. The plate measured `0.00010000000000000003 m^3`; all eight repeated mounts remained within the benchmark's 1.5% volume tolerance. The unavailable CalculiX bridge returned an explicit HTTP 503.
+
+The local pinned Playwright 1.52.0 browser installer rejected Ubuntu 26.04.1 (`chromium` unsupported). For this run, the already installed Playwright 1.62.1 / Chromium 1234 used by the UI test dependency was selected temporarily, then the original package directory was restored. No dependency manifest changed. The CAD sidecar used the temporary Python 3.12 mesh-only environment (`manifold3d` + `trimesh` 5.2.2); exact OCP/STEP was not exercised. The command output reported 22 E2E tests, 19 passed, 3 skipped and no failures. Raw `bench.json` remains on the replay host at `/tmp/szm-10b-resource-bench-72148-pw162-final/bench.json` and records the resource checks, not the E2E counts; it is not committed.
+
+The interrupted-autosave E2E fault injector was tightened to keep rejecting changed snapshots throughout the interruption, instead of allowing a later debounced write to replace the recovery snapshot. That test passed in the diagnostic E2E output; the substituted browser and skipped checks still prevent treating the suite as a pinned acceptance pass.
 
 ## Remaining gate
 
-Do not mark rows 10.001-10.022 or 10.024 passed from CI or static inspection. The independent 24-row matrix in [10B.001](../../../agent_plans/sets/10B/10B.001.md) still requires separate replay. Live NVIDIA/provider rights, MuJoCo/Gazebo/glTF supplier checks and laptop resource measurements remain unavailable or not independently recorded on this host. Package 10.002 and frontend 10.023 static/laptop identity evidence are not a substitute for every independent control.
+Do not mark rows 10.001-10.024 passed. The independent 24-row matrix in [10B.001](../../../agent_plans/sets/10B/10B.001.md) still requires row-by-row replay and a separate reviewer; 10.024's thresholds are measured diagnostically but its pinned full-suite acceptance is outstanding. Live NVIDIA/provider/supplier rights checks remain unavailable (the earlier SimReady request returned HTTP 403), and exact OCP STEP readback remains unverified. The offline resource measurements do not substitute for the other acceptance controls. Package 10.002 and frontend 10.023 static/laptop identity evidence is not a substitute for every independent control.
 
-**Safe resume:** fetch full history, use the exact candidate and artifact above, run `bash docs/reports/10B.001/replay.sh` from clean `main`, then have a different reviewer repeat the matrix and publish only a filled, passing `handoff.json`.
+**Safe resume:** fetch full history, use the exact candidate and frozen artifact above, replay the downloaded executable with `bash scripts/smoke_desktop_linux.sh /absolute/path/to/extracted/SZM_Forge`, and complete the remaining row-by-row controls in [10B.001](../../../agent_plans/sets/10B/10B.001.md). Then have a different reviewer repeat the matrix and publish only a filled, passing `handoff.json`. There is no `docs/reports/10B.001/replay.sh` in this branch.
