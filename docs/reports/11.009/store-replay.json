@@ -1,0 +1,82 @@
+{
+ "task": "11.009",
+ "harness": "docs/reports/11.009/replay_store.py",
+ "product": "cad_service/documents.py (DocumentStore)",
+ "protocol": "hash prior saved document -> inject one recovery case -> compare reopened id/revision",
+ "cases": [
+  {
+   "case": "quota_exhaustion",
+   "prior_hash": "c10a62afbf874244391c3cab4444f64f7b9c8a86da7d01c536d6433d10df67c4",
+   "injected": "os.fsync -> OSError(28, 'No space left on device') during update",
+   "error": "cannot write CAD document 4397f9f2-911b-4fe4-8c7e-013e5ab4b763: [Errno 28] No space left on device",
+   "after_hash": "c10a62afbf874244391c3cab4444f64f7b9c8a86da7d01c536d6433d10df67c4",
+   "hash_preserved": true,
+   "leftovers": [],
+   "reopened_id": "4397f9f2-911b-4fe4-8c7e-013e5ab4b763",
+   "reopened_id_matches": true,
+   "reopened_revision": 1,
+   "reopened_material_id": "MAT-STEEL-STRUCT",
+   "reopened_spec": {
+    "height": 6.0,
+    "kind": "box",
+    "length": 100.0,
+    "width": 60.0
+   },
+   "prior_revision_recoverable": true
+  },
+  {
+   "case": "interrupted_write",
+   "prior_hash": "b07a12715306e98f92d7c17c7a389fa7284215f421f14bb557939db23c228875",
+   "injected": "os.replace -> OSError('simulated interrupted rename') before replacement",
+   "error": "cannot write CAD document 6e59ba6f-d3b2-4e98-bc1e-0300a38107c4: simulated interrupted rename",
+   "after_hash": "b07a12715306e98f92d7c17c7a389fa7284215f421f14bb557939db23c228875",
+   "hash_preserved": true,
+   "leftovers": [],
+   "reopened_id": "6e59ba6f-d3b2-4e98-bc1e-0300a38107c4",
+   "reopened_id_matches": true,
+   "reopened_revision": 1,
+   "reopened_material_id": "MAT-STEEL-STRUCT",
+   "reopened_spec": {
+    "height": 6.0,
+    "kind": "box",
+    "length": 100.0,
+    "width": 60.0
+   },
+   "prior_revision_recoverable": true
+  },
+  {
+   "case": "malformed_storage",
+   "prior_hash": "42d65e9ca611c650b78feeb4f5a6e377f24a8ea0733d5e80c8f567c6b64eb23d",
+   "injected": "bytes replaced by b'{not json' (corrupt) then by schema_version+1 JSON (future)",
+   "error": "cannot read CAD document 36fa5273-e9bf-4b01-a54f-2fe712bdb294.json: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)",
+   "future_schema_error": "document schema 4 is newer than supported schema 3",
+   "corrupt_bytes_preserved": true,
+   "future_bytes_preserved": true,
+   "silently_discarded": false,
+   "note": "Store refuses unreadable bytes in place: the write path is never invoked, the prior revision cannot be silently discarded because it is never replaced. Recovery of the valid prior revision is proven by the interruption/quota cases on identical saves."
+  },
+  {
+   "case": "stale_solver_completion",
+   "prior_hash": "e6015fe0862f6cbe813e5669c5d434d2ad396f93c141011f15f4ba9708452102",
+   "committed_hash_after_edit": "d253c9c0a6f11616c91965743602adba78a9882ea9af9d10db003bad3d72787c",
+   "injected": "mark_mesh_current(expected_revision=1) delivered after edit advanced revision 2",
+   "error": "mesh source revision is stale: expected revision 1; current revision is 2",
+   "after_hash": "d253c9c0a6f11616c91965743602adba78a9882ea9af9d10db003bad3d72787c",
+   "hash_preserved": true,
+   "edited_revision": 2,
+   "reopened_id": "7d2c2601-aa07-481e-9513-10d0ce6dad66",
+   "reopened_id_matches": true,
+   "reopened_revision": 2,
+   "reopened_spec": {
+    "height": 6.0,
+    "kind": "box",
+    "length": 120.0,
+    "width": 60.0
+   },
+   "derived_mesh_state": "invalidated_by_source_revision",
+   "derived_mesh_source_revision": null,
+   "late_stale_output_rejected": true
+  }
+ ],
+ "all_hashes_preserved": true
+}

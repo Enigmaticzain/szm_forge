@@ -1,0 +1,113 @@
+{
+ "task": "11.009",
+ "harness": "docs/reports/11.009/replay_snapshot.mjs",
+ "product": "new ui/src/offline/projectPersistence.ts + partContract.ts (bundled unmodified via esbuild)",
+ "protocol": "hash prior saved document -> inject one recovery case independently -> compare reopened units, ids, revisions",
+ "baseline_hash": "9b543f7ec983c89265a9b52422c15f1d305261e3706ba00e9e587ff7aa1ff3a8",
+ "cases": [
+  {
+   "case": "baseline_real_save",
+   "prior_hash": "9b543f7ec983c89265a9b52422c15f1d305261e3706ba00e9e587ff7aa1ff3a8",
+   "reopened_units": [
+    "mm",
+    "m"
+   ],
+   "reopened_ids": [
+    "manual",
+    "imported"
+   ],
+   "reopened_definition_revisions": [
+    {
+     "id": "def-manual",
+     "shapeRevision": 1,
+     "unit": "mm"
+    },
+    {
+     "id": "def-imported",
+     "shapeRevision": 1,
+     "unit": "m"
+    }
+   ],
+   "reopened_occurrence_revisions": [
+    {
+     "id": "occ-manual",
+     "revision": 1
+    },
+    {
+     "id": "occ-imported",
+     "revision": 1
+    }
+   ],
+   "units_ids_revisions_match": true
+  },
+  {
+   "case": "quota_exhaustion",
+   "prior_hash": "9b543f7ec983c89265a9b52422c15f1d305261e3706ba00e9e587ff7aa1ff3a8",
+   "injected": "localStorage.setItem throws DOMException QuotaExceededError on the one replacement attempt",
+   "ok": false,
+   "error": "Could not persist project: quota. The previous recovery snapshot was preserved.",
+   "after_hash": "9b543f7ec983c89265a9b52422c15f1d305261e3706ba00e9e587ff7aa1ff3a8",
+   "hash_preserved": true,
+   "reopened_ids": [
+    "manual",
+    "imported"
+   ],
+   "prior_revision_recoverable": true
+  },
+  {
+   "case": "dangling_reference",
+   "prior_hash": "9b543f7ec983c89265a9b52422c15f1d305261e3706ba00e9e587ff7aa1ff3a8",
+   "injected": "bodyJoints mate-1 -> partBId 'missing-part'",
+   "ok": false,
+   "error": "Could not persist project: Joint \"mate-1\" references missing part \"missing-part\" at partBId. Existing recovery snapshot was not changed.. The previous recovery snapshot was preserved.",
+   "after_hash": "9b543f7ec983c89265a9b52422c15f1d305261e3706ba00e9e587ff7aa1ff3a8",
+   "hash_preserved": true,
+   "rejected_with_visible_error": true
+  },
+  {
+   "case": "interrupted_serialization",
+   "prior_hash": "9b543f7ec983c89265a9b52422c15f1d305261e3706ba00e9e587ff7aa1ff3a8",
+   "injected": "customGeometry without positions -> encode fails before any storage write",
+   "ok": false,
+   "error": "Could not persist project: Could not save geometry for: Manual.. The previous recovery snapshot was preserved.",
+   "after_hash": "9b543f7ec983c89265a9b52422c15f1d305261e3706ba00e9e587ff7aa1ff3a8",
+   "hash_preserved": true,
+   "reopened_ids": [
+    "manual",
+    "imported"
+   ]
+  },
+  {
+   "case": "malformed_storage",
+   "prior_hash": "9b543f7ec983c89265a9b52422c15f1d305261e3706ba00e9e587ff7aa1ff3a8",
+   "injected": "restoreProjectFile('{not json') and load of a version-999 snapshot",
+   "restore_corrupt_error": "Could not open project file: Saved project was corrupted. Select a valid project JSON file. The active project remains unchanged; the previous recovery snapshot was preserved.",
+   "restore_future_error": "Could not open project file: Saved project schema v999 unsupported. Use a version 1 project. The active project remains unchanged; the previous recovery snapshot was preserved.",
+   "load_warnings_corrupt": [
+    "Saved project was corrupted. Select a valid project JSON file."
+   ],
+   "load_warnings_future": [
+    "Saved project schema v999 unsupported. Use a version 1 project."
+   ],
+   "stored_snapshot_after_failed_restore": "9b543f7ec983c89265a9b52422c15f1d305261e3706ba00e9e587ff7aa1ff3a8",
+   "hash_preserved": true,
+   "warning_visible_and_prior_kept": true
+  },
+  {
+   "case": "stale_solver_completion",
+   "prior_hash": "9b543f7ec983c89265a9b52422c15f1d305261e3706ba00e9e587ff7aa1ff3a8",
+   "injected": "portable file carries legacy solver rows + a result keyed to shapeRevision 999; late placement job for occ-manual",
+   "legacy_solver_rows_dropped_on_open": true,
+   "stale_result_rejected": true,
+   "current_result_accepted": true,
+   "moved_occurrence_revision": 2,
+   "sibling_occurrence_revision": 1,
+   "definitions_identity_kept": true,
+   "reopened_ids": [
+    "manual",
+    "imported"
+   ]
+  }
+ ],
+ "all_cases_pass": true
+}

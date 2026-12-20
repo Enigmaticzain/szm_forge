@@ -1,0 +1,72 @@
+{
+  "task": "11.009",
+  "status": "blocked",
+  "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "owner": "Persistence recovery reviewer (repository agent, report-only)",
+  "summary": "Replay of persistence recovery and stale jobs (PERSISTENCE-RECOVERY) complete on the current product tree 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd. All four brief cases were injected independently against real saves: quota exhaustion, write interruption before replacement, malformed storage (corrupt bytes + future schema), dangling mate references and stale solver completion. Every non-malformed case reopens the identical prior revision (sha256-identical bytes, same ID, revision, units mm/m tags and material identity); late stale output is rejected (RevisionConflict on mark_mesh_current, legacy solver rows dropped on open, stale shapeRevision fails isResultCurrent); every failure carries a visible warning and the prior valid revision is never silently discarded. Evidence in docs/reports/11.009/: replay.md (hash table, traces, exact revision), store-replay.json and snapshot-replay.json (per-case hashes and reopened units/IDs/revisions), traces.md (T1-T5 command output), replay_store.py and replay_snapshot.mjs (report-only harnesses). BLOCKED ON PRODUCT BINDING: plan.py context reports product_sha null (PREVIEW ONLY, 10B handoff unpublished, published handoffs 0); approved_product_sha was not substituted. Evidence is bound to 6515c4fb and must be re-stamped on the issued batch-11 product before acceptance. No product, test, fixture or registry file changed; scope is docs/reports/11.009 only.",
+  "skills": "szm-feature-reconstruction: traced the production save/reopen path (persistProject/loadPersistedProject/restoreProjectFile and DocumentStore.create/update/get/mark_mesh_current), verified both pinned playwright blobs with git hash-object against docs/engineering/REUSE.md (exact match), and reconstructed the brief's replay protocol as differential injections: one fresh real save per case, one fault each, hash before/after, compare reopened units/IDs/revisions. review-changes: risk-ordered review of the replacement boundary (os.replace, localStorage.setItem, staged encode before write) where a fault could destroy the prior revision; knowledge graph unavailable in this environment so callers were traced with git grep per the AGENTS.md fallback.",
+  "sources_and_rights": "Pinned reuse inspected, no code copied (report-only): playwright packages/playwright-core/src/client/page.ts (locator) at bc164873ac80976fdef1f27fa9ca05a376ab712b, git blob a3f9fc399cfc7baae5a94d1ce05dbea02ed78c01 verified equal to REUSE.md; playwright packages/playwright-core/src/client/tracing.ts (start) at the same revision, git blob f4152f85eacf68f6f983959e10ed1553f24a55e0 verified equal to REUSE.md; both Apache-2.0 (microsoft/playwright LICENSE). Product implementations exercised read-only and owned by this repository: cad_service/documents.py, new ui/src/offline/projectPersistence.ts, new ui/src/offline/partContract.ts. Tooling: pytest 9.2.0, fastapi 0.165.2 (version pinned from cad_service/requirements.txt), numpy/trimesh/shapely/mapbox-earcut/manifold3d wheels (Apache-2.0/MIT per requirements notices), vitest 4.1.10 from new ui/package.json, esbuild from the same install used only to bundle the unmodified product codec for the snapshot harness.",
+  "decisions": "1) Ran the replay on 6515c4fb (the checkout's own base and current origin/main) instead of substituting approved_product_sha or inventing a product SHA, and recorded the PREVIEW-ONLY plan gate prominently in replay.md and this summary. 2) Report-only harnesses (replay_store.py, replay_snapshot.mjs) live in docs/reports/11.009/ and drive unmodified product code, so the injection evidence exists independently of the shipped test suites and can be rerun verbatim on the issued product SHA. 3) Chose real saves (temp files and a localStorage snapshot) over synthetic fixtures so the hash protocol means the brief's 'hash the prior saved document' literally; each case gets a fresh save to keep injections independent. 4) Ran the recovery suite under two independent runners (pytest and stdlib unittest) so a runner defect cannot masquerade as a product result. 5) npm install used --ignore-scripts because puppeteer's postinstall browser download is network-blocked here; vitest/tsc/esbuild do not need it and the frontend suites passed. 6) Frontend stale-solver proof combines restoreProjectFile dropping legacy solver rows, partContract.isResultCurrent on a stale shapeRevision key, and the ProjectContext out-of-order solve test (T4) rather than re-implementing the job scheduler in the harness.",
+  "defects": "No product defect observed in the replayed paths: all 11 injected cases behaved as specified (2x quota, 2x interruption/serialization, 2x malformed storage, 2x dangling/stale references, 3x stale solver delivery) and the surrounding suites (T3 22 passed, T4 41 passed) show no regression at the tested revision. Known upstream gap inherited from input 10.009 (PR #100): no owner-provided combined Set 9 handoff exists in this checkout to compare units and mate IDs against; this replay's unit/ID/revision baseline is the codec's own contract (contractFromSceneShapes) instead. Environment note: the replay host is CPython 3.11.2 while cad_service/requirements.txt qualifies 3.12.3; persistence tests are version-agnostic stdlib code and the suites passed, but a reviewer on the qualified runtime is preferred for the repeat run.",
+  "remaining": "1) Product binding (blocking): batch 11 has no issued product SHA (plan --context 11.009 returns product_sha null; scripts/returns.py board reports published handoffs 0, next 10B). When 10B publishes its tested product or the owner supplies --base FULL_SHA, rerun every command in traces.md on that SHA and update base/tested here. 2) Independent acceptance check 1 not run by design: a separate reviewer must repeat the corruption and interruption cases (T1, T2 and replay_store.py cover them) on the exact tested revision and record the first failing assertion or measured output. 3) Independent acceptance check 2 is proven in replay.md (visible warnings, prior valid revision preserved) but still needs reviewer confirmation. 4) After product binding and independent repetition, this return flips to ready and the combined handoff 11B.001 can consume it; never self-approve.",
+  "next_owner": "Batch dispatcher or plan owner first (publish 10B product or supply --base so 11.009 can be re-stamped on the issued SHA), then an independent persistence reviewer who repeats the corruption and interruption cases.",
+  "resume": "From a clean checkout of the PR branch at the issued product SHA: run '/tmp/szm-replay-venv/bin/python -B -m pytest -q tests/test_cad_document_recovery.py -p no:cacheprovider' (venv: pytest, fastapi==0.165.2, numpy, trimesh, shapely, mapbox-earcut, manifold3d), 'python3 -B -m unittest tests.test_cad_document_recovery -v', '/tmp/szm-replay-venv/bin/python -B -m pytest -q tests/test_cad_document_persistence.py -p no:cacheprovider', 'cd new ui && npm install --ignore-scripts && node_modules/.bin/vitest run --pool=forks --maxWorkers=1 --no-file-parallelism src/offline/projectPersistence.test.ts src/store/ProjectContext.persistence.test.tsx', 'python3 -B docs/reports/11.009/replay_store.py', 'node docs/reports/11.009/replay_snapshot.mjs'. All six must exit 0 with the counts in traces.md (7, 7, 22, 41 passed). Then python3 -B scripts/returns.py stamp 11.009 to record the new tested HEAD, update the revision tables in replay.md, and keep the same draft PR current.",
+  "rollback": "This submission changes only docs/reports/11.009/** (report text, two harnesses, two JSON outputs, traces.md, return.json). Reverting its commits on the task branch, or closing the draft PR, returns the repository to base 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd exactly; no product file, test, fixture or registry was modified, so no product rollback is required.",
+  "checks": [
+    {
+      "command": "/tmp/szm-replay-venv/bin/python -B -m pytest -q tests/test_cad_document_recovery.py -p no:cacheprovider",
+      "expected": "All corruption, interruption, quota and stale-mesh recovery tests pass; exit 0",
+      "observed": "7 passed in 0.05s, exit 0 (traces.md T1)",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B -m unittest tests.test_cad_document_recovery -v",
+      "expected": "Same 7 recovery tests pass under an independent runner without pytest; exit 0",
+      "observed": "Ran 7 tests in 0.028s, OK, exit 0 (traces.md T2)",
+      "result": "pass"
+    },
+    {
+      "command": "/tmp/szm-replay-venv/bin/python -B -m pytest -q tests/test_cad_document_persistence.py -p no:cacheprovider",
+      "expected": "Surrounding FastAPI persistence suite passes on real temp-file saves; exit 0",
+      "observed": "22 passed in 1.57s (1 Starlette deprecation warning from pinned fastapi testclient), exit 0 (traces.md T3)",
+      "result": "pass"
+    },
+    {
+      "command": "cd 'new ui' && node_modules/.bin/vitest run --pool=forks --maxWorkers=1 --no-file-parallelism src/offline/projectPersistence.test.ts src/store/ProjectContext.persistence.test.tsx",
+      "expected": "Frontend persistence suites pass including dangling-mate, quota-snapshot, malformed-snapshot-warning, unit-tag and out-of-order solver cases; exit 0",
+      "observed": "2 test files passed, 41 tests passed (27 projectPersistence + 14 ProjectContext.persistence), exit 0 (traces.md T4)",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B docs/reports/11.009/replay_store.py > docs/reports/11.009/store-replay.json",
+      "expected": "Backend protocol: prior saved document hashed per case; quota/interruption preserve the hash and reopen revision 1; malformed bytes never rewritten; stale mark_mesh_current rejected at revision 2; exit 0",
+      "observed": "all_hashes_preserved=true; quota f3bbb87c...ab6b725 == after, reopened revision 1 id match; interruption 4ca4e1fe...4f029ec == after, reopened revision 1; malformed b'{not json' and schema-4 JSON refused and preserved byte-for-byte; stale mesh job rejected ('mesh source revision is stale: expected revision 1; current revision is 2') with committed hash 29e9bac1...38ff87a unchanged; exit 0 (store-replay.json)",
+      "result": "pass"
+    },
+    {
+      "command": "node docs/reports/11.009/replay_snapshot.mjs > docs/reports/11.009/snapshot-replay.json",
+      "expected": "Frontend protocol: baseline real save hashed; quota, dangling mate, failed staged encode, malformed restore and stale solver cases all preserve hash 5749d71b...9a550; reopened units/IDs/revisions compared; exit 0",
+      "observed": "all_cases_pass=true; baseline reopened units ['mm','m'], ids ['manual','imported'], definition shapeRevision 1, occurrence revision 1; every injection preserved the baseline hash; dangling mate rejected naming mate-1/missing-part; corrupt and v999 snapshots produce visible warnings and preserve prior bytes; legacy solver rows dropped on open; stale shapeRevision 999 result rejected while current passes; moved occurrence revision 2 with sibling at 1 and definitions identity kept; exit 0 (snapshot-replay.json)",
+      "result": "pass"
+    },
+    {
+      "command": "git hash-object /tmp/pinned/page.ts /tmp/pinned/tracing.ts  # fetched at pinned playwright revision bc164873ac80... via gh api",
+      "expected": "Blobs equal to docs/engineering/REUSE.md entries a3f9fc399cfc7baae5a94d1ce05dbea02ed78c01 and f4152f85eacf68f6f983959e10ed1553f24a55e0",
+      "observed": "a3f9fc399cfc7baae5a94d1ce05dbea02ed78c01 and f4152f85eacf68f6f983959e10ed1553f24a55e0 (exact match both)",
+      "result": "pass"
+    },
+    {
+      "command": "git status --short; git diff --name-only 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd --",
+      "expected": "Only docs/reports/11.009/** files changed; no product, test, fixture or registry edits",
+      "observed": "Changed paths: docs/reports/11.009/{replay.md,return.json,replay_store.py,replay_snapshot.mjs,store-replay.json,snapshot-replay.json,traces.md} only",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --context 11.009  # product binding gate",
+      "expected": "product_sha names the issued batch-11 product commit so the replay can bind and be re-stamped on it",
+      "observed": "product_sha null (PREVIEW ONLY; published handoffs 0; next 10B). Replay bound to 6515c4fb instead and recorded as a limitation; approved_product_sha not substituted",
+      "result": "not-run"
+    }
+  ]
+}
