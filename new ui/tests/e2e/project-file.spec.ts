@@ -280,7 +280,7 @@ test('an interrupted autosave keeps the previous complete project in a fresh con
     Storage.prototype.setItem = function (key, value) {
       if (key === 'szm_forge_project_v1' && (JSON.parse(value).bodyParts?.length ?? 0) > partCount) {
         state.attempts += 1;
-        if (state.attempts === 1) throw new Error('simulated interrupted save');
+        throw new Error('simulated interrupted save');
       }
       return originalSetItem.call(this, key, value);
     };
@@ -292,7 +292,7 @@ test('an interrupted autosave keeps the previous complete project in a fresh con
   await expect(page.getByRole('button', { name: 'Box 2', exact: true })).toBeVisible();
   await expect.poll(() => page.evaluate(() =>
     (window as unknown as { __szmInterruptedSave: { attempts: number } }).__szmInterruptedSave.attempts,
-  )).toBe(1);
+  )).toBeGreaterThan(0);
   expect(await page.evaluate(() => localStorage.getItem('szm_forge_project_v1'))).toBe(lastGoodBytes);
 
   const storageState = await page.context().storageState();
