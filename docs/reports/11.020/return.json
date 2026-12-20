@@ -1,0 +1,102 @@
+{
+  "task": "11.020",
+  "status": "ready",
+  "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "tested": "dd18ced08cb0f3ec317adb5e71cb91d04a1849c7",
+  "owner": "Material appearance reviewer",
+  "summary": "Report-only replay of input 10.021 (PR #92, OPEN at 539b05b6, product 6d9b5a737) in an isolated detached worktree. Browser evidence (docs/reports/11.020/browser-evidence.json, 22/22 assertions, four screenshots) shows: steel-looking owned shader on the aluminium MAT-AL-6061-T6 10 mm cube -> cube-mass 2.7 g at 2700 kg/m3, known; removing the engineering material -> mass unknown with reason while the appearance stays; provider appearance (no payload) -> all four maps as visible fallbacks while engineering values stay byte-identical; DOM negative assertions confirm no engineering property in the appearance panel and no shading property in the engineering panel. Independent pint and SI calculations agree (2.7000000000000006 g); 2.002 oracle convention matches. Focused vitest 19/19, full suite 23 files 159/159, tsc --noEmit exit 0 (registration applied only in the disposable worktree). Changed paths: docs/reports/11.020/ only (report.md, return.json, calc-evidence.md, browser-evidence.mjs, browser-evidence.json, four PNGs); no product file edited. Input PR: https://github.com/Enigmaticzain/szm_forge/pull/92",
+  "skills": "szm-feature-reconstruction: reproduced the existing path first (focused vitest + browser replay measurements saved before conclusions), then traced caller -> store -> output with git grep -n -F (graph MCP unavailable, skill's documented fallback): ModernApp case 'knowledge-base' -> KnowledgeWorkspace tab materials -> MaterialLibrary detail pane (10.021 registration.patch adds <SurfaceSample />) -> SurfaceSample/surfaceMetadata -> resolveEngineeringMaterial -> getMaterialById -> data/knowledge/materials.json; mass output cubeMass -> formatMass -> cube-mass node. Reused the single density authority, no second store. review-changes: graph tools unavailable, so reviewed product diff 1f637b3b..6d9b5a737 (4 files, +1215) with git diff/git grep plus programmatic interface scans: SurfaceAppearance holds no density/mass/strength term (NONE), EngineeringMaterial holds no roughness/metalness/baseColor/shader term (NONE), both shipped sample records clean, cubeMass takes no appearance argument, density flows only through getMaterialById -> resolveEngineeringMaterial -> {engineering panel, cubeMass}, bindSurface keeps appearanceId apart from materialId+revision; no coupling defect found.",
+  "sources_and_rights": "Reuse pins from the brief: playwright page.ts.locator @ bc164873 L770 and tracing.ts.start @ bc164873 L48 (MIT) used for evidence selectors and context.tracing.start/stop; playwright 1.52.0 drives Chromium 138.0.7204.0 from npm @sparticuz/chromium@138.0.2 (MIT, extracted to /tmp/chromium with AL2023 libs at /tmp/al2023/lib) because the Playwright CDN is unreachable here - same documented fallback as 10.002/2.001/7.003/8.002; pint 0.25.3 (BSD) in an isolated /tmp venv is comparison-only, not a product dependency. Repo sources: data/knowledge/materials.json + getMaterialById (density authority), docs/reports/2.002/analytic_oracle.py (convention), docs/reports/10.021/registration.patch (repo, applied only in the disposable worktree, git apply --check exit 0). No third-party payload committed; evidence is this repository's own screenshots/JSON/text; the Playwright trace (SHA-256 a903f64fc674adead1161956c5c523d019fe39c3d95d8ac890dd8e34d97376c4) stays session-local at /tmp/evidence11020/trace.zip because .gitignore has an explicit # Archives policy (*.zip, zero archives ever tracked) and this job does not override repo policy; browser-evidence.mjs regenerates it in about three minutes.",
+  "decisions": "Replay target is the input PR #92 head in a detached worktree (/home/user/wt-11020) because plan.py --context 11.020 is PREVIEW ONLY (batch 10B unpublished, product_sha null) and the brief is report-only: no PR92 commit merged into this branch, no product edit. State definitions for protocol step 1: appearance-only = engineering material removed (appearance concrete, mass unknown); engineering-only = provider appearance with no payload (all shading unknown, four visible fallbacks) so the only concrete rendered values are engineering - the registry cannot have zero appearances, which is recorded as a limit. Trace kept outside git rather than force-added past .gitignore; committed screenshots plus JSON carry the same observations. status=ready describes this report-only submission's evidence only; acceptance and approval remain with the owner via scripts/plan.py --accept, never self-written.",
+  "defects": "No product defect observed in this replay: separation held across 19 focused tests, 159 full-suite tests, 22 browser assertions and the interface scans. One benign console message: https://fonts.googleapis.com/css2 -> net::ERR_CONNECTION_CLOSED (Google Fonts outside the sandbox allowlist; UI falls back to system fonts, visible in screenshots); 0 page errors. No DEFECTS.md F-number claimed closed; no skip counted as a pass.",
+  "remaining": "PREVIEW ONLY stands: batch 10B has no published product, so no batch-11 product SHA exists - the owner/integrator must finish 10B or supply --base before any product dispatch; this return does not unblock it. The local clone is shallow (depth 1, .git/shallow), so PR92-vs-main ancestry is not locally verifiable; PR #92 is OPEN at 539b05b6 per gh, API mergeable UNKNOWN. The provider texture payload remains unavailable (release-asset host outside the allowlist; 10.015 owns ingestion), so the NVIDIA sample stays eligible.preview=false with visible fallbacks. The registration into MaterialLibrary.tsx was replayed only inside the disposable worktree and is not committed anywhere in this PR; the integrator owns that shared file. Playwright trace.zip is session-local (archive policy) with its hash recorded.",
+  "next_owner": "11.020 independent reviewer, then the 11B integrator after batch 10B publishes; the integrator also owns the MaterialLibrary.tsx registration decision",
+  "resume": "Read docs/reports/11.020/report.md and docs/reports/11.020/browser-evidence.json first. Rerun the focused suite in a PR92 worktree with the registration applied: cd '<worktree>/new ui' && node_modules/.bin/vitest run --maxWorkers=1 --no-file-parallelism src/components/assets/SurfaceSample.test.tsx (expect 19 pass). Rerun browser evidence with the command in report.md (dev server on 127.0.0.1:3000, chromium at SZM_CHROMIUM_PATH). For product dispatch, on refreshed main after 10B run python3 -B scripts/plan.py --context 11.020 and use the issued SHA.",
+  "rollback": "This branch adds only docs/reports/11.020/ via its two commits; revert them with a reviewed PR on main if the replay is rejected. No product file changed, so no product rollback is needed; the disposable worktree /home/user/wt-11020 and /tmp evidence can be deleted freely (git worktree remove) without touching the repository.",
+  "checks": [
+    {
+      "command": "python3 -B scripts/plan.py --context 11.020",
+      "expected": "Dispatch context for 11.020 with scope, inputs and product state.",
+      "observed": "Exit 0: PREVIEW ONLY, product_sha null, approved_product_sha 999b7a9db195b078de492828cf5419fbb72f895f, scope docs/reports/11.020, inputs 10.021, note to finish batch 10B or supply owner SHA. Recorded in remaining; no product edit attempted on this branch.",
+      "result": "pass"
+    },
+    {
+      "command": "gh pr view 92 --json state,headRefOid,mergeable,mergeStateStatus",
+      "expected": "Input 10.021 reachable at a known revision for replay.",
+      "observed": "Exit 0: state OPEN, headRefOid 539b05b6ab7a3e59204f9452fc6e296f16e80e62 (report commit), product commit 6d9b5a7378cd2ad4e9dde07f5a7bd08e0e2fca68, PR base 1f637b3bcbd6ff347fdfca6ea4f142bb3523fcd5, mergeable UNKNOWN at query time.",
+      "result": "pass"
+    },
+    {
+      "command": "git worktree add --detach /home/user/wt-11020 pr92 && (cd 'new ui' && PUPPETEER_SKIP_DOWNLOAD=1 PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm ci --no-audit --no-fund)",
+      "expected": "Isolated replay worktree at the PR head with dependencies installed and no browser downloads from blocked hosts.",
+      "observed": "Exit 0: worktree detached at 539b05b6a; 264 packages added; no CDN downloads attempted.",
+      "result": "pass"
+    },
+    {
+      "command": "git apply --check docs/reports/10.021/registration.patch && git apply docs/reports/10.021/registration.patch  # inside the disposable worktree only",
+      "expected": "Registration for the shared caller applies cleanly for the browser replay and never enters this branch.",
+      "observed": "Both exit 0; MaterialLibrary.tsx modified only in /home/user/wt-11020; this branch's commits contain no product path (repo_guard: 8 changed paths, all under docs/reports/11.020).",
+      "result": "pass"
+    },
+    {
+      "command": "cd 'new ui' && node_modules/.bin/vitest run --maxWorkers=1 --no-file-parallelism src/components/assets/SurfaceSample.test.tsx",
+      "expected": "Separation suite of input 10.021 replays green: 19 tests, no skips.",
+      "observed": "Exit 0: 1 file, 19 passed, 0 failed, 0 skipped (347 ms) at the PR92 head with registration applied.",
+      "result": "pass"
+    },
+    {
+      "command": "cd 'new ui' && node_modules/.bin/tsc --noEmit",
+      "expected": "Types clean with the registration applied.",
+      "observed": "Exit 0, no diagnostics.",
+      "result": "pass"
+    },
+    {
+      "command": "cd 'new ui' && node_modules/.bin/vitest run --pool=forks --maxWorkers=1 --no-file-parallelism",
+      "expected": "Full unit suite replays green: 23 files, 159 tests, 0 skips.",
+      "observed": "Exit 0: 23 files passed, 159 passed, 0 failed, 0 skipped (17.89 s).",
+      "result": "pass"
+    },
+    {
+      "command": "LD_LIBRARY_PATH=/tmp/al2023/lib SZM_CHROMIUM_PATH=/tmp/chromium SZM_EVIDENCE_DIR=/tmp/evidence11020 node docs/reports/11.020/browser-evidence.mjs  # run from the worktree 'new ui' against Vite on 127.0.0.1:3000",
+      "expected": "Browser states reproduce the proofs: 2.7 g on steel shader + aluminium 10 mm cube, unknown after removing engineering material, visible fallbacks for removed maps, no engineering property in the appearance panel and no shading property in the engineering panel; screenshots and JSON produced; exit 0.",
+      "observed": "Exit 0: 22 assertions, 0 failed, 4 states (A default 2.7 g known; B material removed -> unknown with reason, appearance intact; C provider appearance -> 4 map fallbacks, engineering unchanged 2700 kg/m3 / 2.7 g; D round trip restored). 0 page errors; 1 console message fonts.googleapis.com ERR_CONNECTION_CLOSED (allowlisted-host block, benign). Evidence: docs/reports/11.020/browser-evidence.json + four PNGs; trace.zip SHA-256 a903f64f... session-local per archive policy.",
+      "result": "pass"
+    },
+    {
+      "command": "/tmp/venv11020/bin/python  # pint 0.25.3 script in docs/reports/11.020/calc-evidence.md section 1",
+      "expected": "Independent unit-checked mass for 10 mm cube at 2700 kg/m3 within 1e-9 of 2.7 g.",
+      "observed": "Exit 0: volume 1.0000000000000002e-06 m3, mass 2.7000000000000006 gram = 0.0027 kilogram; assert abs(m-2.7)<1e-9 passed.",
+      "result": "pass"
+    },
+    {
+      "command": "python3  # plain SI script in docs/reports/11.020/calc-evidence.md section 2",
+      "expected": "Stdlib arithmetic agrees at the product's 6-significant-digit formatMass convention; no density yields no number.",
+      "observed": "Exit 0: 0.0027000000000000006 kg = 2.7000000000000006 g, rounded 2.7 g; None*volume raises TypeError (no mass can be fabricated).",
+      "result": "pass"
+    },
+    {
+      "command": "python3 docs/reports/2.002/analytic_oracle.py",
+      "expected": "Named input 2.002 confirms the rho*V SI convention used by cubeMass.",
+      "observed": "Exit 0: 10_mm_cube_mass_kg=0.0078 (7800 kg/m3), mass_kg=0.2826 for the 100x60x6 mm plate (7850 kg/m3) - same convention.",
+      "result": "pass"
+    },
+    {
+      "command": "git diff/grep review of 1f637b3b..6d9b5a737 (review-changes skill, graph tools unavailable -> git fallback)",
+      "expected": "No coupling defect: appearance record carries no engineering property, engineering record carries no shading property, mass function takes no appearance argument.",
+      "observed": "4 files, +1215; programmatic scan of both interfaces and both sample records returned NONE for forbidden terms; cubeMass appearance/shader/texture grep false; density path only via getMaterialById. Matches the 19-test invariants.",
+      "result": "pass"
+    },
+    {
+      "command": "git diff --check 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd HEAD && python3 -B scripts/repo_guard.py --base 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd --head HEAD --scope docs/reports/11.020 && python3 -B scripts/agent_handoff.py --task 11.020 --base 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd --target main",
+      "expected": "Handoff checks pass: no whitespace errors, scope guard finds nothing outside docs/reports/11.020, handoff metadata prints.",
+      "observed": "All three exit 0 on the evidence commit dd18ced08cb0f3ec317adb5e71cb91d04a1849c7: repo_guard '8 changed paths, 8 additions, 0 findings'; agent_handoff lists branch arena/5148c6de-szm-forge, base 6515c4fb, target main.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/returns.py check 11.020  # after stamp, before the report-only commit",
+      "expected": "This return validates: template fields, filled text, check rows, base -> tested ancestry.",
+      "observed": "Exit 0 after fill and stamp: docs/reports/11.020/return.json ready at tested dd18ced08cb0f3ec317adb5e71cb91d04a1849c7 (base 6515c4fb is its parent).",
+      "result": "pass"
+    }
+  ]
+}
