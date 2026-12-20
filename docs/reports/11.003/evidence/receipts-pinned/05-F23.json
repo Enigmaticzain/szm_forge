@@ -1,0 +1,57 @@
+{
+  "build": {
+    "artifact_url": "https://github.com/Enigmaticzain/szm_forge/actions/runs/50378905011/artifacts/17266345051",
+    "build_id": "b820db30d80e690c9a2c93386ebfff835a00dc05",
+    "built_from": "b820db30d80e690c9a2c93386ebfff835a00dc05",
+    "candidate_sha": "b820db30d80e690c9a2c93386ebfff835a00dc05",
+    "job_code": "set10B/linux-x86_64/tar.gz",
+    "ledger": "/home/user/szm_forge/docs/reports/11.003/build-ledger.json",
+    "package_sha256": "b4e4c1a6b27f3aee1590c71d85a8c5e57729e683e6362904b38ebd4e322003bd",
+    "ui_digest": "5319ecf66bc6d504b97442b4c7d81365aad42bc566fd0271fd902a15c002f1c0"
+  },
+  "check": "F23",
+  "decision": "candidate",
+  "evidence_links": [],
+  "failures": [
+    "assembly: no --assembly was supplied: no edited assembly was inspected"
+  ],
+  "job": "11.003",
+  "note": "candidate only: an independent reviewer must reproduce every observation and the release owner decides promotion",
+  "observations": [
+    {
+      "description": "100 mm block and 10 mm witness measured through the inspector",
+      "id": "S4",
+      "satisfied": false,
+      "source": "starter"
+    },
+    {
+      "description": "a +150 mm edit stores +0.150 m and survives reopen",
+      "id": "R23-offset",
+      "satisfied": false,
+      "source": "supplemental"
+    },
+    {
+      "description": "every persisted part resolves to a known unit",
+      "gate": "assembly",
+      "id": "R23-units",
+      "satisfied": false,
+      "source": "assembly",
+      "status": "unavailable"
+    }
+  ],
+  "order": 5,
+  "promotion": "withheld",
+  "receiving_tasks": [
+    "10.003"
+  ],
+  "reviewer": "independent package verifier (11.003, this run)",
+  "schema": "szm-forge-starter-receipt-candidate/v1",
+  "self_approved": false,
+  "severity": "high",
+  "status": "withheld",
+  "title": "Mixed-unit example keeps its coordinate frame",
+  "unevidenced": [
+    "S4: no connected evidence row",
+    "R23-offset: not supplied by another track"
+  ]
+}

@@ -1,0 +1,27 @@
+# 11.003 · reserved test suite
+
+Environment: .venv-cad (git-ignored local virtual environment; the project bootstrap
+creates it and puts it on PATH. Only pytest is needed for this suite: the verifier
+imports the 10.023 reader and the standard library, nothing else.)
+
+$ source scripts/bootstrap_agent_env.sh   # or: python3 -m venv .venv-cad && .venv-cad/bin/pip install pytest
+$ python3 -B -m pytest -q tests/test_starter_package.py
+.............................                                            [100%]
+29 passed in 1.98s
+
+$ python3 -B -m pytest -q tests/test_starter_package.py --collect-only -q | tail -n 2
+
+29 tests collected in 0.11s
+
+Counts for the reserved suite: 29 collected, 29 passed, 0 failed, 0 skipped, 0 deselected.
+
+Surrounding suite that shares this change (the verifier imports 10.023's reader):
+$ python3 -B -m pytest -q scripts/test_workshop_identity.py tests/test_package_runtime_manifest.py
+25 passed, 1 passed — 26 passed, 0 failed, 0 skipped.
+
+Not run here: the CAD contract suite and every native/CMake test (no exact kernel or
+toolchain on this host), and the Playwright starter itself (no browser: see
+01-artifact-download.txt). Both limitations are repeated in return.json.
+
+Python 3.11.2
+pytest 9.2.0

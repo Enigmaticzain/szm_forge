@@ -1,0 +1,258 @@
+{
+  "build": {
+    "artifact_url": null,
+    "build_id": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "built_from": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "candidate_sha": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "job_code": "fallback/local-checkout/tar.gz",
+    "ledger": "/tmp/szm-fallback/ledger.json",
+    "package_sha256": "534892f3f61c78e26d21a0c8002ce06c6c8bff49e2c1a0cf6b424046651cf6d3",
+    "ui_digest": "bea2b2b829056e5a34f60a5b7c9814f81916af80d6f0b2cd30a571d3c694eec6"
+  },
+  "decision_record": {
+    "path": "agent_plans/record.json",
+    "sha256_after": "f5e12f6385eae106832c5edfd512e7fbb3e931b478a84699748c8e8ed7f79f47",
+    "sha256_before": "f5e12f6385eae106832c5edfd512e7fbb3e931b478a84699748c8e8ed7f79f47",
+    "untouched": true,
+    "written": false
+  },
+  "exit_code": 3,
+  "failures": [],
+  "gates": {
+    "assembly": {
+      "gate": "assembly",
+      "reasons": [
+        "no --assembly was supplied: no edited assembly was inspected"
+      ],
+      "status": "unavailable"
+    },
+    "connected": {
+      "gate": "replay:connected",
+      "reasons": [
+        "no connected starter evidence was supplied; the service-on replay did not run"
+      ],
+      "status": "unavailable"
+    },
+    "package": {
+      "candidate_sha": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "comparisons": [
+        {
+          "actual": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+          "expected": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+          "name": "candidate_sha_matches_manifest",
+          "ok": true
+        },
+        {
+          "actual": "ui",
+          "expected": "ui",
+          "name": "served_path_matches_manifest",
+          "ok": true
+        },
+        {
+          "actual": "bea2b2b829056e5a34f60a5b7c9814f81916af80d6f0b2cd30a571d3c694eec6",
+          "expected": "bea2b2b829056e5a34f60a5b7c9814f81916af80d6f0b2cd30a571d3c694eec6",
+          "name": "served_digest_matches_manifest",
+          "ok": true
+        },
+        {
+          "actual": "bea2b2b829056e5a34f60a5b7c9814f81916af80d6f0b2cd30a571d3c694eec6",
+          "expected": "bea2b2b829056e5a34f60a5b7c9814f81916af80d6f0b2cd30a571d3c694eec6",
+          "name": "served_digest_matches_declared",
+          "ok": true
+        },
+        {
+          "actual": "bea2b2b829056e5a34f60a5b7c9814f81916af80d6f0b2cd30a571d3c694eec6",
+          "expected": "bea2b2b829056e5a34f60a5b7c9814f81916af80d6f0b2cd30a571d3c694eec6",
+          "name": "manifest_digest_matches_declared",
+          "ok": true
+        },
+        {
+          "actual": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+          "expected": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+          "name": "build_id_matches_manifest",
+          "ok": true
+        },
+        {
+          "actual": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+          "expected": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+          "name": "build_id_matches_expected",
+          "ok": true
+        },
+        {
+          "actual": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+          "expected": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+          "name": "installed_binary_matches_commit",
+          "ok": true
+        }
+      ],
+      "executable": {
+        "build_id": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+        "embedded_frontend_strings": [
+          "SZM_UI_LAYOUT=installed-v1"
+        ],
+        "frontend": "new ui",
+        "path": "SZM Forge/SZM_Forge"
+      },
+      "exit_code": 0,
+      "extract_dir": "/tmp/szm-fallback/extracted",
+      "fallbacks": [],
+      "incomplete": [],
+      "job": "11.003",
+      "ledger": {
+        "artifact_url": null,
+        "build_id": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+        "built_from": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+        "candidate_sha": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+        "job_code": "fallback/local-checkout/tar.gz",
+        "package_sha256": "534892f3f61c78e26d21a0c8002ce06c6c8bff49e2c1a0cf6b424046651cf6d3",
+        "ui_digest": "bea2b2b829056e5a34f60a5b7c9814f81916af80d6f0b2cd30a571d3c694eec6"
+      },
+      "ledger_package_sha256": "534892f3f61c78e26d21a0c8002ce06c6c8bff49e2c1a0cf6b424046651cf6d3",
+      "limitations": [
+        "static read-only inspection; the package is never executed",
+        "runtime config.ThemePath overrides are not observable statically"
+      ],
+      "manifest": {
+        "build_id": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+        "candidate_sha": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+        "served_ui": {
+          "algorithm": "sha256-tree-v1",
+          "digest": "bea2b2b829056e5a34f60a5b7c9814f81916af80d6f0b2cd30a571d3c694eec6",
+          "path": "ui"
+        },
+        "source": "SZM Forge/identity/manifest.json"
+      },
+      "measured_package_sha256": "534892f3f61c78e26d21a0c8002ce06c6c8bff49e2c1a0cf6b424046651cf6d3",
+      "package": {
+        "bytes": 4731392,
+        "format": "tar.gz",
+        "path": "/tmp/szm-fallback/szm-forge-local-checkout.tar.gz",
+        "sha256": "534892f3f61c78e26d21a0c8002ce06c6c8bff49e2c1a0cf6b424046651cf6d3"
+      },
+      "reasons": [],
+      "served_ui": {
+        "algorithm": "sha256-tree-v1",
+        "declared_digest": "bea2b2b829056e5a34f60a5b7c9814f81916af80d6f0b2cd30a571d3c694eec6",
+        "file_count": 2,
+        "layout": "exe-adjacent",
+        "measured_digest": "bea2b2b829056e5a34f60a5b7c9814f81916af80d6f0b2cd30a571d3c694eec6",
+        "package_path": "SZM Forge/ui",
+        "path": "ui",
+        "total_bytes": 12415522
+      },
+      "status": "pass",
+      "verdict": "verified"
+    },
+    "service_off": {
+      "gate": "replay:service_off",
+      "reasons": [
+        "no service_off starter evidence was supplied; the service-off replay did not run"
+      ],
+      "status": "unavailable"
+    }
+  },
+  "job": "11.003",
+  "limitations": [
+    "static read-only inspection of an owned package; the package is never executed",
+    "a receipt candidate is evidence for dispatch, not an acceptance",
+    "supplied evidence files are hashed and bound to the resolved build digest",
+    "resolved from job code 'fallback/local-checkout/tar.gz' before any starter result was read",
+    "receipt candidates never promote a task; the release owner decides"
+  ],
+  "observations": {
+    "count": 0,
+    "path": null
+  },
+  "receipts": {
+    "closed_candidates": 0,
+    "count": 10,
+    "decision": "candidate-only",
+    "decision_record": "agent_plans/record.json",
+    "decision_record_written": false,
+    "job": "11.003",
+    "path": "/tmp/szm-fallback/receipts/receipts-index.json",
+    "promotion": "withheld",
+    "receipts": [
+      {
+        "check": "F18",
+        "file": "01-F18.json",
+        "order": 1,
+        "sha256": "ac297c08d43d3712cb22ca3ee39a461ad91104e4208d33df069ffa52253141b8",
+        "status": "withheld"
+      },
+      {
+        "check": "F20",
+        "file": "02-F20.json",
+        "order": 2,
+        "sha256": "0f1f16ac1e3697f86c03869f11fb44b141f44c7a62e951e98c36d34609a1a91f",
+        "status": "withheld"
+      },
+      {
+        "check": "F21",
+        "file": "03-F21.json",
+        "order": 3,
+        "sha256": "b230c0a5bb54998bd6a6adbf2926e9bbbde0818dfaa17cdfe520b74f51533de2",
+        "status": "withheld"
+      },
+      {
+        "check": "F22",
+        "file": "04-F22.json",
+        "order": 4,
+        "sha256": "fc9d59cf7c86d397f7ec734cd51bf632091e4101cc74b2b6d89f0116b1d3ac7b",
+        "status": "withheld"
+      },
+      {
+        "check": "F23",
+        "file": "05-F23.json",
+        "order": 5,
+        "sha256": "0e9ebb4c2b5a93abd360fb6638ce2708271a675a75a7b8f4816b47865ae37a5c",
+        "status": "withheld"
+      },
+      {
+        "check": "F24",
+        "file": "06-F24.json",
+        "order": 6,
+        "sha256": "713c945f7c75a0f7257cb1854117700e721a265be242199f514d06a8137c3dae",
+        "status": "withheld"
+      },
+      {
+        "check": "F25",
+        "file": "07-F25.json",
+        "order": 7,
+        "sha256": "588522fde2f3818315643d8524407cb3162bb321c7e489e5ecf6afdb67421cd6",
+        "status": "withheld"
+      },
+      {
+        "check": "F26",
+        "file": "08-F26.json",
+        "order": 8,
+        "sha256": "6393b5fd8f8fe7935b08ef0ab7d90fd0114c4465f50c73ebd0c6fa66a77a164b",
+        "status": "withheld"
+      },
+      {
+        "check": "F27",
+        "file": "09-F27.json",
+        "order": 9,
+        "sha256": "4ee004d827eeb6298f02a60864309a6b3a6eb6d34083da93e39bcb790b68eacd",
+        "status": "withheld"
+      },
+      {
+        "check": "F28",
+        "file": "10-F28.json",
+        "order": 10,
+        "sha256": "1ad8b693e7028705e027401d61f0a08a926b7f5acfa8c0c81ac5056743e0cad4",
+        "status": "withheld"
+      }
+    ],
+    "schema": "szm-forge-starter-receipt-index/v1",
+    "sha256": "14b726e3dd1de5ac5f76f10ff32928bb48b35d2e30fe646d855afde0ee044bc4",
+    "withheld": 10
+  },
+  "schema": "szm-forge-starter-package-verdict/v1",
+  "unavailable": [
+    "connected: no connected starter evidence was supplied; the service-on replay did not run",
+    "service_off: no service_off starter evidence was supplied; the service-off replay did not run",
+    "assembly: no --assembly was supplied: no edited assembly was inspected"
+  ],
+  "verdict": "incomplete"
+}
