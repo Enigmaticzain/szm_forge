@@ -1,0 +1,42 @@
+{
+  "task": "ops-dispatch",
+  "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "tested": "c25cca5ee2c807a2de9cc4a413f3ff8427d7a62e",
+  "status": "ready",
+  "owner": "Forge workflow maintenance",
+  "summary": "Resume Set 11 at the shared worker source even while 10B evidence remains incomplete. Update plan prompts, the live return board, reviewer cards, restart helper and automatic GitHub assignment packets. No product or acceptance changes.",
+  "skills": "Used the repository recovery and resource-sharing procedure. Independent agents inspected the live submissions, launch conditions and dispatcher implementation. Reproduced the failure with isolated Git worktrees and preserved a local checkpoint.",
+  "sources_and_rights": "Existing Forge controls and submissions #121–142, including #141 and #142 as partial evidence. No new asset, solver or model license. GitHub Actions use pinned official checkout and upload-artifact commits.",
+  "decisions": "Keep the common worker base 6515c4fb1 and the original package b820db30d separate. Use the regular reviewed B return for development, carry missed replays into 11B, and require the signed chain for qualification. Never approve a result automatically. Use a new maintenance return for later evidence.",
+  "defects": "Missing 10B receipt forced 24 repeated previews. Old controls on worker branches and an unconditional preflight compounded this. The restart helper preserves unfinished work and fetches a clean control checkout. CI simulates real Git ancestry and tests incomplete, unpublished and mismatched revisions.",
+  "remaining": "Physical, provider and independent qualification checks remain in the 11/11B briefs. Existing PRs and private agent sessions must run their updated assignments. Forge dispatch creates prompts, not new sessions on an external service.",
+  "next_owner": "Existing Set 11 workers and one 11B integration lead",
+  "resume": "From current main run python3 -B scripts/plan.py --next --live. On the existing worker branch use the launcher printed in its brief.",
+  "rollback": "Revert the workflow PR through normal review. Preserve all submitted returns, source pins and outstanding review evidence.",
+  "checks": [
+    {
+      "command": "python3 -B -m unittest scripts.test_dispatch scripts.test_returns scripts.test_plan scripts.test_set_cycle scripts.test_forge_dev scripts.test_agent_handoff scripts.test_repo_guard",
+      "expected": "No regression in plan validation, working progression, report or approval policy.",
+      "observed": "61 tests passed on Python 3.12, exit 0. Simulated 11B → 12 while independent review was outstanding, offline fallback and immutable evidence updates.",
+      "result": "pass"
+    },
+    {
+      "command": "git fetch --no-tags origin main && git show FETCH_HEAD:scripts/resume.sh | bash -s -- 11.001",
+      "expected": "Use a current control checkout and preserve the older task branch, modified tracked file and untracked checkpoint.",
+      "observed": "Exit 0 in isolated candidate rehearsal. The same worker HEAD, branch and byte-identical files remained. The prompt issued 6515c4fb1 without a 10B receipt.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --next --live --bundle EMPTY_DIRECTORY",
+      "expected": "Read open PR status and issue only active workers.",
+      "observed": "Exit 0. 17 blocked for retry, 4 to check locally, 3 ready for review. 21 active prompts and 24 worker records. Explicit --set 11 supplied all 24 prompts.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --check and git diff --check",
+      "expected": "One valid plan and unchanged owner ledger.",
+      "observed": "Exit 0 on both. 252 worker IDs, 48 integrations, 105 sets. 2,489 relative links checked and no missing targets.",
+      "result": "pass"
+    }
+  ]
+}

@@ -98,22 +98,32 @@ class CycleTests(unittest.TestCase):
         self.assertIn("final execution batch", cycle.card(max(self.batches), self.jobs, self.batches))
 
     def test_dispatch_is_separate_from_review(self):
-        with patch.object(plan, "handoffs", return_value={}):
-            self.assertEqual(self.issue("--next"), self.issue("--set", "10B"))
+        with patch.object(plan, "working_products", return_value={10: plan.flow.SOURCE}), \
+                patch.object(plan, "handoffs", side_effect=AssertionError("dispatch waited for review")):
+            text = self.issue("--set", "11")
+            self.assertEqual(text.count("working commit " + plan.flow.SOURCE), 24)
+            self.assertNotIn("PREVIEW ONLY", text)
+            self.assertNotIn("Do not begin until", text)
+            self.assertEqual(self.issue("--next").count("working commit " + plan.flow.SOURCE), 24)
             self.assertEqual(self.issue("--set", "10B"), self.issue("--prompt", "10B.001"))
             packet = json.loads(self.issue("--context", "10B.001"))
             self.assertEqual(len(packet["inputs"]), 24)
             self.assertEqual(packet["product_sha"], cycle.START)
-            text = self.issue("--set", "11")
-            self.assertEqual(text.count("PREVIEW ONLY"), 24)
-            self.assertNotIn("working commit 999b7", text)
-            self.assertIsNone(json.loads(self.issue("--context", "11.001"))["product_sha"])
-            self.assertIn("PREVIEW ONLY", self.issue("--set", "11B"))
-        with patch.object(plan, "handoffs", return_value={10: "d"*40}):
-            self.assertEqual(self.issue("--next").count("working commit " + "d"*40), 24)
+            packet = json.loads(self.issue("--context", "11.001"))
+            self.assertEqual(packet["product_sha"], plan.flow.SOURCE)
+            self.assertEqual(packet["package_source_sha"], plan.flow.ARCHIVE)
+            self.assertIn("Start now", self.issue("--resume", "11.001"))
+            self.assertIn(plan.flow.SOURCE, self.issue("--set", "11B"))
+            self.assertIn("PREVIEW ONLY", self.issue("--set", "12"))
             self.assertIn("working commit " + "e"*40, self.issue("--prompt", "11.002", "--base", "e"*40))
-        with patch.object(plan, "handoffs", return_value={max(self.batches): "f"*40}):
-            self.assertIn("End of plan", self.issue("--next"))
+        final = {max(self.batches): "f"*40}
+        with patch.object(plan, "working_products", return_value=final):
+            with patch.object(plan, "handoffs", return_value={}):
+                self.assertIn("57B.001", self.issue("--next"))
+            with patch.object(plan, "handoffs", return_value={max(self.batches): "a"*40}):
+                self.assertIn("57B.001", self.issue("--next"))
+            with patch.object(plan, "handoffs", return_value=final):
+                self.assertIn("End of plan", self.issue("--next"))
         for bad in ("0", "010B", "9B", "11b", "68B", "11B.001", "11.001"):
             with self.assertRaises(ValueError):
                 self.issue("--set", bad)
