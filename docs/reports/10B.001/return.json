@@ -2,7 +2,7 @@
   "task": "10B.001",
   "status": "working",
   "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
-  "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "tested": "68ca56b05a6e51145f070e5a8992dbc8d4b93d4e",
   "owner": "10B integration lead (Copilot SDK)",
   "summary": "Continued the open 10B.001 laptop acceptance from current main. The exact pinned Linux package identity and isolated installer replay passed; the live pinned NVIDIA manifest and 33 offline adapter tests were verified. No acceptance row is closed.",
   "skills": "Used the Hugging Face CLI skill to follow the pinned-source and rights workflow. The product resolver used token=False and fetched only the pinned packaging JSON; it did not read or forward a credential or retrieve package payloads.",
