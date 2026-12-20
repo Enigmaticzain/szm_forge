@@ -3,7 +3,7 @@
   "task": "11.023",
   "recorded_at": "2026-12-20T11:12:00+00:00",
   "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
-  "tested": null,
+  "tested": "19fc7501b2b0943c023d806ed0b9987869116555",
   "report_only": true,
   "product_files_changed": [],
   "host_context_file": "docs/reports/11.023/machine.json",
