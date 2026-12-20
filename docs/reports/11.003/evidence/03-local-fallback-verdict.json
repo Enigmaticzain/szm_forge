@@ -205,7 +205,7 @@
         "check": "F23",
         "file": "05-F23.json",
         "order": 5,
-        "sha256": "0e9ebb4c2b5a93abd360fb6638ce2708271a675a75a7b8f4816b47865ae37a5c",
+        "sha256": "5d77d7d37ef4cd498da75c3845d98d828fda9d36a109c3519ae5eb77aad90bd5",
         "status": "withheld"
       },
       {
@@ -245,7 +245,7 @@
       }
     ],
     "schema": "szm-forge-starter-receipt-index/v1",
-    "sha256": "14b726e3dd1de5ac5f76f10ff32928bb48b35d2e30fe646d855afde0ee044bc4",
+    "sha256": "dd99c018b9af329bdf7f61d3df625ab58c160be0c327122b27703f5b7f602923",
     "withheld": 10
   },
   "schema": "szm-forge-starter-package-verdict/v1",

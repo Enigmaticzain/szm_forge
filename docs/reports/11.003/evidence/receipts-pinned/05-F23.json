@@ -36,7 +36,8 @@
       "id": "R23-units",
       "satisfied": false,
       "source": "assembly",
-      "status": "unavailable"
+      "status": "unavailable",
+      "units_known": null
     }
   ],
   "order": 5,
