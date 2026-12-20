@@ -1,0 +1,54 @@
+{
+  "task": "11.010",
+  "status": "blocked",
+  "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "owner": "STEP exchange reviewer",
+  "summary": "Report-only replay completed on the current checkout, but this task is blocked from acceptance: the dispatcher explicitly issued no working product commit (product_sha=null; approved_product_sha=999b7a9db195b078de492828cf5419fbb72f895f, unavailable locally), and required input 10.011 has no docs/reports/10.011/return.json. The current-tree fixture reads as 100 x 60 x 6 mm, one through Ø9 mm hole at (50,30,0), and 35618.29649258883 mm3. The checked-in UI parser refuses truncated input then accepts the valid fixture on its next call. This is preparatory evidence only, not a replay on the issued product or an independent acceptance/reviewer signoff.",
+  "skills": "Read .agents/skills/szm-feature-reconstruction/SKILL.md and .claude/skills/review-changes/skill.md. Followed the report-only/test-first path: kept product files unchanged, replayed the owned fixture with the repository's independent Part 21 analytic reader and OCCT WASM mesh reader, and checked the malformed-then-valid parser scenario. No graph tools were exposed in this session; the review skill's graph queries therefore did not run. No implementation or source reuse was performed.",
+  "sources_and_rights": "Used only the repository-owned STEP replay fixtures, manifest, and existing tests/test_step_two_pass.py and new ui/src/offline/stepImport.test.ts. The fixture manifest attributes the independent Part 21 reader/writer to reviewed handoff 1.024 (189b0bd011547d079345be88d0bc0e7366515558) and identifies occt-import-js@0.0.23 as the mesh reader. No code was copied or new dependency declared. Installed the existing new-ui lockfile dependencies for the local Vitest replay; no license claim beyond the repository's pinned dependency records is made. The optional CadQuery exact-kernel check was unavailable and skipped.",
+  "decisions": "Do not substitute approved_product_sha for a missing working product SHA, and do not claim acceptance from this preview checkout. The exact Part 21 analytic reader gives volume 35618.29649258883 mm3 versus 35618.29649258884 mm3 from 100*60*6 - pi*4.5^2*6. OCCT WASM independently confirms exact fixture bounds and the Ø9 circle fit, but its tessellated volume (35618.33604018183 mm3) is a display-mesh result, not the exact-volume oracle. Keep both readings distinct. Parser-level sequential recovery passed; actual app workflow and a distinct reviewer replay remain outstanding.",
+  "defects": "No product defect established by this report-only replay. The blocking schedule/input gaps are: plan.py --context 11.010 returns PREVIEW ONLY with product_sha=null and says finish 10B or supply the owner's working SHA; the referenced approved SHA is not present in the local object database; docs/reports/10.011/return.json is absent. The active parser test exercises parseStepBytes sequentially, not the full application state/UI after a file-picker failure. The required independent reviewer is not available in this session.",
+  "remaining": "All measurements and test results below are from current HEAD 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd, not a dispatched product revision. Independent exact-kernel check skipped because CadQuery is unavailable; FreeCADCmd/OCP are unavailable per the fixture manifest. No separate human reviewer or actual UI file-picker flow was exercised. Do not mark ready until the owner supplies the working 11.010 product SHA, the 10.011 handoff is published/verified, and another reviewer repeats the exact readback and malformed-then-valid check on that product.",
+  "next_owner": "Set 11 owner / 10B integration lead to publish the tested product and resolve the missing 10.011 input; then a distinct STEP exchange reviewer",
+  "resume": "After the owner publishes the working handoff and docs/reports/10.011/return.json, run python3 -B scripts/plan.py --context 11.010 --base FULL_OWNER_SHA and python3 -B scripts/plan.py --prompt 11.010 --base FULL_OWNER_SHA from clean current main; verify the returned product_sha equals FULL_OWNER_SHA. Replay python3 -B -m pytest -q tests/test_step_two_pass.py and (cd 'new ui' && node_modules/.bin/vitest run --maxWorkers=1 --no-file-parallelism src/offline/stepImport.test.ts), add/record a separate reviewer replay and actual app recovery evidence, then update this return on the same task branch.",
+  "rollback": "Report-only change. To discard this checkpoint before publication, remove only docs/reports/11.010/return.json; no product files, tests, fixtures or registries were changed. Preserve the current branch and all existing work.",
+  "checks": [
+    {
+      "command": "python3 -B scripts/plan.py --context 11.010",
+      "expected": "Confirm an issued product revision and required input handoff before replay.",
+      "observed": "Exit 0, but dispatcher states PREVIEW ONLY; product_sha is null, approved_product_sha is 999b7a9db195b078de492828cf5419fbb72f895f, and note says finish 10B or supply the owner's working SHA. git cat-file cannot find the approved SHA. docs/reports/10.011/return.json is absent. Current HEAD is 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd. This prevents issued-product acceptance.",
+      "result": "not-run"
+    },
+    {
+      "command": ".venv/bin/python -B -m pytest -q -rs tests/test_step_two_pass.py",
+      "expected": "Replay the exact STEP fixture, second pass, independent reader, and bounded malformed-input refusal/recovery checks.",
+      "observed": "Exit 0 on current HEAD: 24 passed, 1 skipped in 10.16 s. Skip: tests/test_step_two_pass.py:1727, CadQuery unavailable for additional exact STEP round trip. This is not the missing issued-product run.",
+      "result": "pass"
+    },
+    {
+      "command": "(cd 'new ui' && node_modules/.bin/vitest run --maxWorkers=1 --no-file-parallelism src/offline/stepImport.test.ts)",
+      "expected": "Exercise browser-side STEP structural gate, real OCCT WASM parsing, truncated-file rejection, then valid-file parsing.",
+      "observed": "Exit 0 on current HEAD: 1 test file passed, 22 tests passed. The sequential test rejects truncated.step with missing_exchange_footer and the next valid plate parse returns one mesh with nonzero triangles and expected 0.1 x 0.06 x 0.006 scene-meter bounds. This is parser-level, not the full app file-picker/UI flow, and not an issued-product run.",
+      "result": "pass"
+    },
+    {
+      "command": ".venv/bin/python -B - <<'PY' (direct read_plate_model + run_occt_probe on tests/fixtures/step_replay/plate_100x60x6_h9.step; see this report's observed output)\nPY",
+      "expected": "Independent analytic readback within 0.01 mm and 0.01 mm3; OCCT WASM cross-check of exact bounds and hole fit.",
+      "observed": "Part 21: unit mm; extents [100.0,60.0,6.0] mm; hole Ø9.0 mm at [50.0,30.0], axis [0,0,1], span 6.0 mm, through=true; volume 35618.29649258883 mm3; manifold=true; one solid. OCCT WASM: bounds [0,0,0]..[100,60,6] mm, fitted radius 4.5 mm (1012 points; max residual 1.24e-14 mm), display mesh volume 35618.33604018183 mm3 (not the exact-volume claim). Analytic reference is 35618.29649258884 mm3. Both dimensions and exact analytic volume are within tolerance on this current-tree fixture.",
+      "result": "pass"
+    },
+    {
+      "command": "isolated_read(tests/fixtures/step_replay/truncated.step) and sha256sum tests/fixtures/step_replay/*.step",
+      "expected": "Explicit bounded failure without crash; preserve exact fixture identity in the handoff.",
+      "observed": "Truncated reader subprocess exited normally with {ok:false, code:missing_exchange_footer, message:'file truncated: END-ISO-10303-21 footer absent'}. Fixture SHA-256: plate_100x60x6_h9.step 3f04745a86fff677b6ab900d5ca47b0f7a918cfd9f6a79323fc5e6541ab09fd8; truncated.step 784ffdbcaf692ef28fb329ff9487c188d7dbb44dd7b42f834b72a1b12651f443; ambiguous_length_unit.step c4722b529dbba90cc02eb0428183f5b7b74c4e366819353f04cd8967278659d8; duplicate_id.step a6ee5d4c442d4b39a2605185ffef5852594238e25e911dc4e9f2a0dc22e62410; empty.step e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855; missing_length_unit.step 64c99772bd7472ac081dc6adad2e6e6c801dca2224f3fdef28b8e1c2e79f5caf; nonfinite_coord.step 5e49fad1a6f98e32970bb8c928ba9983eedd410aedd748afd83b6366364c123a; syntax_garbage.step b53b7adfbedd4770b124fe178e0908307c250c58bf3e8226847ee96307f48655.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -m pip install --user pytest (initial attempt)",
+      "expected": "Make pytest available to run the required replay without modifying tracked product files.",
+      "observed": "Exited 1 because Python is externally managed (PEP 668). Resolved without changing repository files by installing pytest into ignored local .venv and rerunning the test suite successfully.",
+      "result": "pass"
+    }
+  ]
+}
