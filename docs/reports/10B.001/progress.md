@@ -34,3 +34,27 @@ If a later revision exists, use its build. If the run failed, inspect the first 
 - Complete every row in [10B.001](../../../agent_plans/sets/10B/10B.001.md). Resolve review comments, test the downloaded package on a clean profile, measure offline budgets and demonstrate rollback. Confirm the reviewed product is part of main and repeat on the receiving revision if product files changed.
 
 Have a separate reviewer inspect the proof. Publish the filled `python3 -B scripts/plan.py --template 10B` output through the evidence PR and refresh clean main. Run `python3 -B scripts/plan.py --next`. It should issue **11.001, 11.002 and 11.003** on one commit. If 10B still appears, check publication, fetch full history and resume this ID. Never change historical approvals to force a transition.
+
+## Local continuation replay · 20 December 2026
+
+**Status: blocked for handoff.** The combined candidate, package identity and downloaded-release negative controls replay successfully on this Linux laptop, but the 24-row independent acceptance matrix remains incomplete and a final receipt must not be issued.
+
+| Check | Observed | Result |
+|---|---|---|
+| Candidate | `b820db30d80e690c9a2c93386ebfff835a00dc05` | pass |
+| Full Build workflow | Run 50378905011 completed successfully at the exact candidate SHA | pass |
+| Plan tooling | `python3 -B -m unittest scripts.test_plan scripts.test_set_cycle scripts.test_agent_handoff scripts.test_repo_guard scripts.test_forge_dev` ran 48 tests | pass |
+| Plan consistency | `python3 -B scripts/plan.py --check` | pass |
+| Diff whitespace | `git diff --check origin/main...HEAD` | pass |
+| Package checksum | `b4e4c1a6b27f3aee1590c71d85a8c5e57729e683e6362904b38ebd4e322003bd` for `szm-forge-linux-x86_64.tar.gz` | pass |
+| Workshop identity | Declared and measured digest `5319ecf66bc6d504b97442b4c7d81365aad42bc566fd0271fd902a15c002f1c0` | pass |
+| Downloaded release smoke | Moved install, reinstall, alternate bytes and rollback replay passed; mismatched/corrupt archive remained refused | pass |
+| Extracted executable | Linux x86_64 start, native/UI build identity, `/api/status` and `/api/project` HTTP responses succeeded in an isolated profile | pass |
+
+The live replay used the frozen artifact downloaded from [workflow run 50378905011](https://github.com/Enigmaticzain/szm_forge/actions/runs/50378905011). It did not use the dirty pre-existing release worktree. The `Code Review Graph` tool was not required for this evidence-only replay and the optional exact-CAD, Pytest/FastAPI and external-solver environment was not present.
+
+## Remaining gate
+
+Do not mark rows 10.001-10.022 or 10.024 passed from CI or static inspection. The independent 24-row matrix in [10B.001](../../../agent_plans/sets/10B/10B.001.md) still requires separate replay. Live NVIDIA/provider rights, MuJoCo/Gazebo/glTF supplier checks and laptop resource measurements remain unavailable or not independently recorded on this host. Package 10.002 and frontend 10.023 static/laptop identity evidence are not a substitute for every independent control.
+
+**Safe resume:** fetch full history, use the exact candidate and artifact above, run `bash docs/reports/10B.001/replay.sh` from clean `main`, then have a different reviewer repeat the matrix and publish only a filled, passing `handoff.json`.
