@@ -1,0 +1,36 @@
+{
+  "task": "11.015",
+  "status": "blocked",
+  "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "owner": "OpenUSD exchange reviewer",
+  "summary": "Report-only independent replay of the two owned engineering-scale fixtures. Both stages imported as complete, retained their authored units and hierarchy/prototype chain, and produced matching visible/collider world bounds within tolerance. Missing units produced review_required with an explicit diagnostic. Full pytest suite remains blocked by an unavailable test-client dependency; no product files were changed.",
+  "skills": "Used szm-feature-reconstruction to trace the local importer and inspect actual stage output, and review-changes as a read-only scope/risk review (no graph tool is configured here). Read-only inspection of ai_service/assets/usd_scene.py and tests/test_usd_scene.py; no implementation edits.",
+  "sources_and_rights": "OpenUSD source pointers in 11.015/11.016 identify GetStageMetersPerUnit and ComputeWorldBound at Pixar OpenUSD revision 002504b4341baec8941d6dd83f6e3c9804f7ed28, governed by that repository's LICENSE.txt. The actual replay used the installed usd-core Python package as an independent stage reader; it read only repository-owned fixtures. No external sample asset or source code was copied. Fixture authorship/rights remain as recorded in this repository.",
+  "decisions": "Used the two owned USDA fixtures tests/fixtures/usd_scene/engineering_scale_y_up.usda (metersPerUnit=1, Y-up) and engineering_scale_z_up_cm.usda (metersPerUnit=0.01, Z-up). The paired geometry describes a 100 mm cube with differing local scale/orientation so the transformed world AABB can be compared independently. Compared bounds from importer results rather than assuming stage units. The visible bounds in Forge metres were [0.14999999776482587,-0.05000000074505811,-0.05000000149011613]..[0.4500000022351742,0.05000000074505813,0.1500000014901161] for Y-up and [0.15,-0.05000000000000004,-0.05]..[0.45,0.05000000000000004,0.15] for Z-up cm. Largest coordinate difference was 2.2351742e-9 m (0.0000022351742 mm), below the 0.01 mm (1e-5 m) tolerance. Collider world bounds were [0.24999999925494198,-0.050000000745058074,-7.450580680190557e-10]..[0.3500000007450581,0.050000000745058094,0.10000000074505808] and [0.25,-0.05000000000000001,0]..[0.35000000000000003,0.05000000000000001,0.1], also within tolerance. Both readers reported occurrence hierarchy /World → /World/Assembly → /World/Assembly/Occurrence and prototype chain (/Prototypes/Box, /Prototypes/Leaf); occurrence translations were (0.1, approximately 0, 0.02) m and the rotated occurrence quaternion was approximately (0,0,0.7071067812,0.7071067812). The missing_scale.usda negative control returned review_required and missing_meters_per_unit_metadata; no silent scale assumption was made.",
+  "defects": "None newly identified in the measured USD scale/hierarchy/bounds behavior. The required suite has one environment-blocked test, recorded below; this report does not claim full suite completion.",
+  "remaining": "The product-shaped FastAPI/TestClient acceptance test did not complete because the isolated temporary test environment lacks httpx2, required by the current Starlette TestClient. Initial system Python also lacked pytest and pxr; pytest and usd-core were installed only under /tmp/usd-replay for this replay. The requested independent second reviewer has not yet replayed these results.",
+  "next_owner": "Independent OpenUSD reviewer / integrator",
+  "resume": "Install the repository's supported test dependencies (including the compatible Starlette TestClient transport) in a disposable environment, then run PYTHONPATH=/tmp/usd-replay python -B -m pytest -q tests/test_usd_scene.py from the repository root; independently rerun import_usd_scene for the two fixtures and missing_scale.usda, comparing all six AABB coordinates in metres against 1e-5 m tolerance. Record exact reader and package versions before upgrading status.",
+  "rollback": "Report-only change: remove docs/reports/11.015/return.json to return to the unchanged product tree; no source, test, fixture, or registry paths were modified.",
+  "checks": [
+    {
+      "command": "PYTHONPATH=/tmp/usd-replay python -B - <<'PY' ... import_usd_scene on engineering_scale_y_up.usda, engineering_scale_z_up_cm.usda, missing_scale.usda ... PY (temporary usd-core runtime)",
+      "expected": "Both authored-unit stages complete; hierarchy/prototype identity retained; transformed geometry bounds agree within 0.01 mm; missing units visibly require review.",
+      "observed": "PASS: source metadata preserved as 1.0 m/unit Y-up and 0.01 m/unit Z-up. Visible and collider AABBs matched within maximum 2.2351742e-9 m (0.0000022351742 mm); occurrence hierarchy and prototype chain were present in both. Negative control returned review_required with missing_meters_per_unit_metadata.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B -m pytest -q tests/test_usd_scene.py",
+      "expected": "All tests in tests/test_usd_scene.py pass.",
+      "observed": "Could not start: system Python reports /usr/bin/python3: No module named pytest (exit 1).",
+      "result": "skip"
+    },
+    {
+      "command": "PYTHONPATH=/tmp/usd-replay python -B -m pytest -q tests/test_usd_scene.py (pytest and usd-core installed in /tmp/usd-replay; FastAPI installed there for test path)",
+      "expected": "All tests in tests/test_usd_scene.py pass, including product-shaped FastAPI/TestClient import hook.",
+      "observed": "7 passed, 1 failed (exit 1). Failure is test_isolated_fastapi_import_hook_returns_provider_result: TestClient cannot import its transport and raises RuntimeError that httpx2 is required. No assertion failed in the seven executed tests.",
+      "result": "fail"
+    }
+  ]
+}
