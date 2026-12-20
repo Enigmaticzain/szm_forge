@@ -1,0 +1,129 @@
+{
+  "schema": "szm-forge.replay-measurements/1",
+  "task": "11.023",
+  "recorded_at": "2026-12-20T11:12:00+00:00",
+  "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "tested": null,
+  "report_only": true,
+  "product_files_changed": [],
+  "host_context_file": "docs/reports/11.023/machine.json",
+  "host_context_note": "Machine context of the recording runner (Debian 12, 2 cores, no GPU, no display server). Per the assignment rule, runner numbers are not treated as reference-host capability; no performance figure below is claimed for any laptop or reference host.",
+  "live_package_measurements": {
+    "status": "not-run",
+    "target": "Downloaded release package of run 50378905011 (szm-forge-linux-x86_64.tar.gz sha256 b4e4c1a6b27f3aee1590c71d85a8c5e57729e683e6362904b38ebd4e322003bd, SZM_Forge-x86_64.AppImage sha256 1fa74423a9aa56c2812d77531769bc00b4cdf0fa6f4c6544d3f2fc62ae9cf072, pins from docs/reports/10B.001/progress.md)",
+    "metrics": {
+      "cold_ready_ms": null,
+      "warm_ready_ms": null,
+      "idle_rss_mb": null,
+      "project_open_ms": null,
+      "project_open_rss_mb": null,
+      "frame_idle_p50_ms": null,
+      "frame_idle_p95_ms": null,
+      "frame_scene_p50_ms": null,
+      "frame_scene_p95_ms": null,
+      "cancel_latency_ms": null
+    },
+    "runs": 0,
+    "median": null,
+    "worst": null,
+    "blockers": [
+      {
+        "id": "B1-package-bytes-unreachable",
+        "observed": "gh run download 50378905011 for both artifacts failed: GET https://productionresultssa1.blob.core.windows.net/actions-results/... -> EOF (curl probe of that host returns 000). Artifact metadata via api.github.com succeeded: szm-forge-linux-x86_64 = 102198410 bytes expired=false; szm-forge-resource-bench = 21277 bytes expired=false.",
+        "effect": "No package bytes and no CI bench.json available in this sandbox; digest verification of the downloaded archive cannot be performed here."
+      },
+      {
+        "id": "B2-no-display-server",
+        "observed": "command -v xvfb-run Xvfb Xorg all empty; DISPLAY unset; no /dev/dri. bash scripts/smoke_desktop_linux.sh /bin/true (stand-in path, environment probe) re-executed into the loopback netns successfully then exited 2 with: 'A display server or xvfb-run is required for the desktop smoke test.' apt-get update failed (permission denied as uid 1001) and http://deb.debian.org is unreachable (probe 000), so Xvfb cannot be installed.",
+        "effect": "The desktop application cannot be launched, so cold/warm startup, idle and project-open memory, and frame timings cannot be measured on this runner."
+      },
+      {
+        "id": "B3-no-browser-for-ui-probe",
+        "observed": "new ui/node_modules absent; no chromium/chrome/headless_shell binary anywhere on the runner; https://cdn.playwright.dev and https://playwright.azureedge.net probes return 000, so 'playwright install chromium' cannot fetch a browser.",
+        "effect": "The Playwright UI probe (first usable UI, rAF frame percentiles, fixture restore) cannot run."
+      },
+      {
+        "id": "B4-no-issued-product",
+        "observed": "python3 -B scripts/plan.py --context 11.023 reports product_sha null with note 'PREVIEW ONLY. Finish execution batch 10B and publish its tested product, or supply the owner's working SHA with --base before editing.'; docs/reports/10B.001/handoff.json is absent.",
+        "effect": "No batch-11 product revision exists to measure against; this report records controls and blockers only."
+      }
+    ]
+  },
+  "package_acquisition_attempts": [
+    {
+      "command": "gh run download 50378905011 --repo Enigmaticzain/szm_forge --name szm-forge-resource-bench --dir /tmp/szm-11.023/bench-artifact",
+      "expected": "bench artifact zip downloaded for gate replay",
+      "observed": "exit 1: Get \"https://productionresultssa1.blob.core.windows.net/...\": EOF",
+      "result": "fail"
+    },
+    {
+      "command": "gh run download 50378905011 --repo Enigmaticzain/szm_forge --name szm-forge-linux-x86_64 --dir /tmp/szm-11.023/pkg",
+      "expected": "package zip downloaded, then sha256 checked against pins in docs/reports/10B.001/progress.md",
+      "observed": "exit 1: Get \"https://productionresultssa1.blob.core.windows.net/...\": EOF; /tmp/szm-11.023/pkg empty; digests not verified",
+      "result": "fail"
+    }
+  ],
+  "gate_controls": {
+    "note": "Gate controls run against SYNTHETIC control receipts in docs/reports/11.023/controls/, whose values are copied from scripts/test_bench_profile.py::sample_receipt (input 10.024). They prove gate behavior only; they are not measurements of this or any host. Raw output: docs/reports/11.023/controls/gate-run.txt.",
+    "results": [
+      {
+        "id": "C1-complete-offline",
+        "command": "bash scripts/smoke_desktop_linux.sh --bench-gate docs/reports/11.023/controls/complete-offline.json",
+        "expected_exit": 0,
+        "observed_exit": 0,
+        "observed": "Gate passed; all 8 checks OK (cold 783 <= 12000, warm 267 <= 5000, peak 18.3 <= 512, frame p95 116.6 <= 180, cancel 54.18 <= 500, pattern 5.93 <= 1000, netns isolation, fixture restored).",
+        "result": "pass"
+      },
+      {
+        "id": "C2-impossible-1ms-budget",
+        "command": "SZM_SMOKE_BENCH_MAX_COLD_MS=1 bash scripts/smoke_desktop_linux.sh --bench-gate docs/reports/11.023/controls/complete-offline.json",
+        "expected_exit": 1,
+        "observed_exit": 1,
+        "observed": "Gate FAILED. [FAIL] cold_ready_ms: 783 (limit 1); all other checks OK.",
+        "result": "pass"
+      },
+      {
+        "id": "C3-missing-field",
+        "command": "bash scripts/smoke_desktop_linux.sh --bench-gate docs/reports/11.023/controls/missing-frame.json",
+        "expected_exit": 1,
+        "observed_exit": 1,
+        "observed": "Gate FAILED. [FAIL] frame_p95_ms: None (limit 180).",
+        "result": "pass"
+      },
+      {
+        "id": "C4-skipped-workload",
+        "command": "bash scripts/smoke_desktop_linux.sh --bench-gate docs/reports/11.023/controls/skipped-pattern.json",
+        "expected_exit": 1,
+        "observed_exit": 1,
+        "observed": "Gate FAILED. [FAIL] pattern_total_ms: None (limit 1000).",
+        "result": "pass"
+      },
+      {
+        "id": "C5-skipped-restore",
+        "command": "bash scripts/smoke_desktop_linux.sh --bench-gate docs/reports/11.023/controls/skipped-restore.json",
+        "expected_exit": 1,
+        "observed_exit": 1,
+        "observed": "Gate FAILED. [FAIL] fixture_restored_after_reopen: False (limit True).",
+        "result": "pass"
+      },
+      {
+        "id": "C6-online-run",
+        "command": "bash scripts/smoke_desktop_linux.sh --bench-gate docs/reports/11.023/controls/online-run.json",
+        "expected_exit": 1,
+        "observed_exit": 1,
+        "observed": "Gate FAILED. [FAIL] network_isolation: disabled (external interfaces: []) (limit netns with no external interfaces).",
+        "result": "pass"
+      }
+    ]
+  },
+  "input_test_suite": {
+    "command": "python3 -B -m pytest -q scripts/test_bench_profile.py",
+    "expected": "input 10.024 bench gate suite passes, including the negative gate cases",
+    "observed": "exit 0: 8 passed in 0.30s (pytest 9.2.0, Python 3.11.2)",
+    "result": "pass"
+  },
+  "independent_reviewer_repeat": {
+    "status": "not-run",
+    "reason": "First replay is incomplete (no package, no display, no browser); a separate reviewer on a clean profile is required by the assignment and has not happened."
+  }
+}
