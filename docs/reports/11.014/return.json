@@ -1,0 +1,78 @@
+{
+  "task": "11.014",
+  "status": "ready",
+  "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "owner": "Provider access reviewer (repository agent)",
+  "summary": "Report-only replay in docs/reports/11.014. The owned offline SimReady fixture package replays green (52 passed across tests/test_simready_manifest.py and tests/test_asset_permissions.py) with its manifest digest 0d3cd7f915b2ca50c36d2e790fa04ba20e9cf49d0d7db1a576e5e030a32782a3 recorded, while live supplier state is recorded separately: one credential-free public request to NVIDIA-Omniverse/simready-central at pinned revision 51f2dcfe905d62aa8a0e33fc4570df139e2e9de4 returned HTTP 200, and the Hugging Face SimReady endpoint has no egress route from this environment, so live HF access remains NOT established and is not counted as offline success. No code, test, fixture or registry file was edited; no provider payload was committed; no credentials were used.",
+  "skills": "szm-feature-reconstruction: read from the control checkout and applied as the replay discipline — start from the owned user path (fixture replay), verify pinned external sources by blob SHA and symbol location, record rights and lock state, and state what did not run; no feature reconstruction or product edit was appropriate for this report-only ID. review-changes: read; its knowledge-graph tools (detect_changes, get_affected_flows, query_graph, get_impact_radius) are not available in this environment, and the change set contains only the report file, so review was performed with the git scope guard instead (git status / diff limited to docs/reports/11.014).",
+  "sources_and_rights": "Pinned reuse cited by the brief: microsoft/playwright at bc164873ac80976fdef1f27fa9ca05a376ab712b — packages/playwright-core/src/client/page.ts git blob a3f9fc399cfc7baae5a94d1ce05dbea02ed78c01 (locator present at L770, verified), packages/playwright-core/src/client/tracing.ts git blob f4152f85eacf68f6f983959e10ed1553f24a55e0 (start present at L48, verified); license API at the pinned ref returned HTTP 200 with spdx Apache-2.0 (path LICENSE, terms link supplied by the assignment). Live provider request: NVIDIA-Omniverse/simready-central at 51f2dcfe905d62aa8a0e33fc4570df139e2e9de4, docs/examples/index_to_library.py — HTTP 200, git blob 6a78b04482d3f14b3df1a3b2fa2536f3e10223b1, 38898 bytes, symbols read_submission_urls (L80) and read_packaging (L313) present; repository license endpoint HTTP 200, spdx Apache-2.0. Only metadata, blob SHAs and symbol line numbers were recorded — no file content entered the repository. The pinned Hugging Face manifest URL https://huggingface.co/datasets/nvidia/simready-assets/resolve/653d91e182011f357cf1644013cc94ddf194d349/consumable_bearing_ball_a01/com.nvidia.simready.packaging.json was NOT requested because huggingface.co is outside this environment's egress allowlist. No token or credential was used or captured at any point.",
+  "decisions": "1) The assignment is report-only (scope docs/reports/11.014), so no code, tests, fixtures or registries were touched; all evidence lives in this report. 2) `python3 -B scripts/plan.py --context 11.014` reports product_sha=null with a PREVIEW ONLY gate (finish 10B or supply an owner working SHA before editing product files). That gate does not block a report-only protocol, so the offline replay ran against the repository's owned fixtures at base 6515c4fb and no product-behavior claim is made. 3) The protocol permits exactly one real provider request when explicitly authorized; the user's instruction to proceed with this brief was taken as that authorization, and it was spent as a single credential-free GET to the public NVIDIA-Omniverse/simready-central pinned blob. 4) The HF SimReady request is gated on 'public access available' — no egress route exists here, so it was not attempted; the live-access gap is recorded as not established and is never folded into the offline pass (acceptance check 2). 5) The 403/access-denied and locked cases inside the offline suites are simulated negatives and are labeled as such; they are not presented as live supplier access (acceptance check 1 is left to a separate reviewer). 6) `python3 -B scripts/returns.py board 11 --github` shows no merged return and no open PR for 11.014, so this is the first submission for the ID; sibling batch-11 PRs (121-126) do not claim it. 7) System python3 (3.11.2) has no pytest, so suites ran with pytest 9.2.0 from an isolated virtualenv in /tmp, outside the repository.",
+  "defects": "No product behavior defect was observed because no product workflow was issued or run (product_sha is null for 11.014). Environment limitation, recorded not hidden: huggingface.co is not routable from this sandbox (egress allowlist: github.com, codeload.github.com, api.github.com, registry.npmjs.org, pypi.org, files.pythonhosted.org), so live HF/SimReady manifest access could not be established from here. No failing control was found in the owned fixture suites (52/52 passed).",
+  "remaining": "Not run, for the reasons stated: (a) a live Hugging Face request for the pinned nvidia/simready-assets manifest at revision 653d91e182011f357cf1644013cc94ddf194d349 from a network with HF egress — access state unknown and it must stay explicit until performed; (b) independent acceptance check 1 — a separate reviewer must confirm from the PR diff that no provider payload was committed (the PR changes only docs/reports/11.014/return.json); (c) independent acceptance check 2 — a separate reviewer must confirm the offline pass is not converted into a live-supplier success claim; (d) no batch-11 product build has been replayed because no working SHA was issued, so no product behavior is asserted; (e) the Playwright pinned files were inspected as reuse references only — no locator or tracing workflow was executed.",
+  "next_owner": "An independent reviewer for the two acceptance checks (no provider payload committed; offline pass not converted into live access), then the 11B.001 integrator after all batch-11 returns. The plan owner / 10B integrator must publish the tested 10B product or issue an owner working SHA before any product-side replay under this origin.",
+  "resume": "From a clean main checkout: `python3 -B scripts/plan.py --context 11.014` (expect product_sha=null until 10B publishes), create an isolated virtualenv with pytest 9.2.0, then `python3 -B -m pytest -q tests/test_simready_manifest.py tests/test_asset_permissions.py` (expect 52 passed) and `sha256sum tests/fixtures/simready_manifest/owned_bearing/com.nvidia.simready.packaging.json` (expect 0d3cd7f915b2ca50c36d2e790fa04ba20e9cf49d0d7db1a576e5e030a32782a3). Re-run the single provider GET against the pinned NVIDIA blob only with fresh explicit authorization; never add credentials. If HF egress becomes available, attempt exactly that one pinned manifest request and record status, digest and permissions without committing the payload.",
+  "rollback": "Report-only change: revert the return commit (or remove docs/reports/11.014/) to restore the prior state. No product, fixture, test or registry state was modified, and the provider request was read-only GET with no lasting side effects. Response bodies were written to /tmp and deleted.",
+  "checks": [
+    {
+      "command": "python3 -B scripts/plan.py --context 11.014",
+      "expected": "Assignment scope, report path and product gate for 11.014",
+      "observed": "Exit 0; scope ['docs/reports/11.014']; report_path docs/reports/11.014/; product_sha=null; approved_product_sha=999b7a9db195b078de492828cf5419fbb72f895f; note says PREVIEW ONLY, finish 10B or supply owner SHA before editing.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --prompt 11.014",
+      "expected": "Brief text carrying the report-only protocol and PR rules",
+      "observed": "Exit 0; prompt embeds the 11.014 brief: report-only (no code/tests/fixtures/registries), replay owned synthetic package plus one authorized real provider request, record manifest digest/status/permissions, commit return.json even if blocked, PR title starts with [11.014].",
+      "result": "pass"
+    },
+    {
+      "command": "/tmp/szm-replay-venv/bin/python -B -m pytest -q tests/test_simready_manifest.py",
+      "expected": "Owned synthetic SimReady package replays; negative hash/rights/path/403 cases reject and stay locked",
+      "observed": "Exit 0; 33 passed in 0.11s. Covers offline replay status=resolved/manifest verified with recorded digests, path escape rejection, sha256 mismatch IntegrityError without corrupting the prior result, missing view right RightsError with zero payload reads, unknown redistribute right not authorizable, missing payload and missing metadata returning locked metadata with all eligible flags false, and simulated 403 sanitized to locked access_denied with no token leakage.",
+      "result": "pass"
+    },
+    {
+      "command": "/tmp/szm-replay-venv/bin/python -B -m pytest -q tests/test_asset_permissions.py",
+      "expected": "Owned rights fixtures approve known rights and block unknown or denied rights",
+      "observed": "Exit 0; 19 passed in 0.06s. Combined replay of both suites: 52 passed in 0.16s.",
+      "result": "pass"
+    },
+    {
+      "command": "sha256sum tests/fixtures/simready_manifest/owned_bearing/com.nvidia.simready.packaging.json tests/fixtures/simready_manifest/policy.json",
+      "expected": "Stable recorded digests for the owned fixture manifest and policy",
+      "observed": "packaging manifest 0d3cd7f915b2ca50c36d2e790fa04ba20e9cf49d0d7db1a576e5e030a32782a3; policy.json 274dc2601a5262ccb8e398372efff2383c4f85ec8ba942a8da20a330c306ed84; remaining tree digests: root_usds metadata 1cb2a14dbba13d300192af7ed43cdc4c6dfd606282a6d60627e4114e23e58df4, bom metadata 4ad730324756e4ff01689bd6a36565aba30f0eaab07d4d6a81fd0ac86637b396, owned_bearing.usda 2a9dcfa534d72bbbe39baade2b4559d20235a5dcd52f5b33426180a7d97fc4da, payloads/bearing.usda a531c4cf4e86f20ef90d21585afbabb4dbaa59b7b67de99628469ba118bc198b.",
+      "result": "pass"
+    },
+    {
+      "command": "curl -w '%{http_code}' https://api.github.com/repos/NVIDIA-Omniverse/simready-central/contents/docs/examples/index_to_library.py?ref=51f2dcfe905d62aa8a0e33fc4570df139e2e9de4 (the single authorized real provider request, no credentials)",
+      "expected": "Live NVIDIA/SimReady provider access status recorded at the pinned revision with metadata only",
+      "observed": "HTTP 200; git blob 6a78b04482d3f14b3df1a3b2fa2536f3e10223b1; size 38898; symbols read_submission_urls (L80) and read_packaging (L313) present; license endpoint HTTP 200, spdx Apache-2.0. Response body was decoded only to verify blob/symbol metadata, kept in /tmp and deleted; no payload committed.",
+      "result": "pass"
+    },
+    {
+      "command": "Live request to https://huggingface.co/datasets/nvidia/simready-assets/resolve/653d91e182011f357cf1644013cc94ddf194d349/consumable_bearing_ball_a01/com.nvidia.simready.packaging.json",
+      "expected": "Attempt the real SimReady manifest request only if public access is available from this environment",
+      "observed": "Skipped by protocol, not converted to success: huggingface.co is not on this sandbox's egress allowlist (github.com, codeload.github.com, api.github.com, registry.npmjs.org, pypi.org, files.pythonhosted.org), so public access is not available and the request was not made. Live HF access is recorded as NOT established and remains a separate open item from the offline pass.",
+      "result": "skip"
+    },
+    {
+      "command": "Pinned reuse inspection: api.github.com contents of page.ts and tracing.ts at bc164873ac80976fdef1f27fa9ca05a376ab712b",
+      "expected": "Cited Playwright implementations exist at the pinned revision with the named symbols",
+      "observed": "page.ts HTTP 200, blob a3f9fc399cfc7baae5a94d1ce05dbea02ed78c01, locator present at L770; tracing.ts HTTP 200, blob f4152f85eacf68f6f983959e10ed1553f24a55e0, start present at L48; license endpoint HTTP 200 (spdx Apache-2.0). Metadata only; no source content copied into the repository.",
+      "result": "pass"
+    },
+    {
+      "command": "git status --porcelain (report-only scope guard, before commit)",
+      "expected": "Only the report file is new; no product, test, fixture or registry file modified",
+      "observed": "Only untracked docs/reports/11.014/ returned; HEAD equals base 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd with a clean tracked tree. curl response bodies were written under /tmp and deleted (rm -f provider/lic/rp temporaries); no NVIDIA, Playwright or Hugging Face file content exists anywhere in the repository.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/returns.py check 11.014",
+      "expected": "Report schema valid: all fields filled, check rows complete, results within pass/fail/skip/not-run",
+      "observed": "Exit 0 after filling this record; ready-state requires at least one pass and no fail or not-run rows, satisfied by the rows above (one protocol skip, explained).",
+      "result": "pass"
+    }
+  ]
+}
