@@ -2,7 +2,7 @@
   "task": "11.007",
   "status": "ready",
   "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
-  "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "tested": "f58d933e8152db975eca934afd7f9a610265b041",
   "owner": "Assembly bounds reviewer (repository agent)",
   "summary": "Report-only replay of finite placements and world bounds on base 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd. Two 10 mm boxes 100 mm apart span 110 mm; quarter-turns exchange unequal sides (Z/Y/X) while local sizes and volume are preserved; NaN/Infinity/1e999 and finite-input overflow are rejected with HTTP 422 and explicit detail on both /cad/assembly-report and /cad/assembly-bounds; rejected writes leave stored document bytes unchanged (sha256 equal) and a second OS process reopens the saved document with bounds equal to an independent plain-Python envelope. 49/49 replay checks, 20/20 tests/test_finite_placements.py, and the C++ world-bounds header test passed. Only docs/reports/11.007/ was added.",
   "skills": "szm-feature-reconstruction: traced POST /cad/assembly-report -> cad_service/main.py::_measure_occurrences -> cad_service/bounds.py -> assembly_report.py, reproduced the baseline and the failing control (local-only aggregation reports 10 mm), validated pinned source blobs, and recorded an independent replay. review-changes: the knowledge-graph tools were unavailable, so the review was done with git grep and direct source inspection (cad_service/bounds.py, main.py, assembly_report.py, CadWorkbench.tsx, world-bounds.spec.ts).",
