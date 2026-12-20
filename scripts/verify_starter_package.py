@@ -62,7 +62,7 @@ import re
 import shutil
 import subprocess
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable, Optional, Sequence
 
@@ -1264,10 +1264,10 @@ def verify_package(
 # ── optional execution of the real replay ────────────────────────────────────
 
 
-def replay_command(ui_root: Path, service_off: bool, strict: bool) -> list[str]:
+def replay_command(ui_root: Path) -> list[str]:
+    """The exact command the real replay runs; printed when it cannot run."""
     binary = ui_root / "node_modules" / ".bin" / "playwright"
-    command = [str(binary), "test", STARTER_SPEC, "--reporter=line", "--retries=0"]
-    return command
+    return [str(binary), "test", STARTER_SPEC, "--reporter=line", "--retries=0"]
 
 
 def run_replay(
@@ -1288,7 +1288,7 @@ def run_replay(
         raise Incomplete(
             f"Playwright is not installed in {ui_root}: no node_modules/.bin/playwright. "
             "Run `npm ci` in 'new ui' and install the Chromium browser; the replay did not run. "
-            f"Command that would run: {' '.join(replay_command(ui_root, service_off, strict))}"
+            f"Command that would run: {' '.join(replay_command(ui_root))}"
         )
     evidence_dir = evidence_dir.expanduser().resolve()
     evidence_dir.mkdir(parents=True, exist_ok=True)
@@ -1303,7 +1303,7 @@ def run_replay(
         environment["SZM_CAD_SERVICE_URL"] = cad_service_url
     if chromium:
         environment["SZM_CHROMIUM_PATH"] = chromium
-    command = replay_command(ui_root, service_off, strict)
+    command = replay_command(ui_root)
     proc = subprocess.run(command, cwd=ui_root, env=environment, capture_output=True,
                           text=True, timeout=timeout, check=False)
     return {
@@ -1317,13 +1317,6 @@ def run_replay(
 
 
 # ── receipt candidates ───────────────────────────────────────────────────────
-
-
-def _gate_status(gates: dict[str, Any], name: str) -> str:
-    gate = gates.get(name)
-    if gate is None:
-        return "unavailable"
-    return str(gate.get("status", "unavailable"))
 
 
 def build_receipts(
@@ -1622,11 +1615,6 @@ def run(args: argparse.Namespace, report: dict[str, Any]) -> int:
         return EXIT_INCOMPLETE
     report["verdict"] = "verified"
     return EXIT_VERIFIED
-
-
-REASON_LABELS = {
-    "F25": "F25 · Inspector and live agreement",
-}
 
 
 def new_report() -> dict[str, Any]:
