@@ -1,0 +1,24 @@
+{
+  "task": "ops-technology-research",
+  "status": "working",
+  "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "owner": "Forge research documentation maintainer",
+  "summary": "Map free and open technologies to existing tasks. Snapshot review found maximum-length padding and a row-wise fallback split in training/colab_finetune_workflow.py.",
+  "skills": "Used Forge reconstruction guidance to trace the actual training and inference entry points and compare with open work, including PR 119.",
+  "sources_and_rights": "Reviewed public upstream code and model card metadata. No weights, training rows, binaries or third-party code redistributed.",
+  "decisions": "Add an index via PROJECT_MEMORY and SOURCES, both already referenced by AGENTS.md. Keep the owner plan and agent policy untouched.",
+  "defects": "Direct Git transport fails TLS verification. Repository reads and writes use GitHub connector.",
+  "remaining": "Complete upstream audit, focused experiments, links and scope checks. Obtain independent review.",
+  "next_owner": "Research documentation maintainer",
+  "resume": "python3 -B scripts/returns.py check ops-technology-research",
+  "rollback": "Keep main unchanged and withdraw this documentation change from consideration.",
+  "checks": [
+    {
+      "command": "Inspect training/colab_finetune_workflow.py at the recorded base via GitHub",
+      "expected": "Locate batch, loss and split choices.",
+      "observed": "Fixed padding to 256, train batch size 1, fallback train_test_split. No training initiated.",
+      "result": "pass"
+    }
+  ]
+}
