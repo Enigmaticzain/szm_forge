@@ -101,6 +101,12 @@ class DispatchTests(unittest.TestCase):
                 for key in self.batches[12]:
                     self.assertEqual(plan.context_packet(key, self.jobs, self.record,
                                                         products=trail)["product_sha"], tested)
+                evidence = file.with_name("draft.json")
+                evidence.write_text("{}")
+                git("add", str(evidence))
+                later = commit("separate review evidence")
+                git("update-ref", "refs/remotes/origin/main", later)
+                self.assertEqual(dispatch.working(root, self.batches, ok), trail)
                 data["base"] = package
                 file.write_text(json.dumps(data))
                 with self.assertRaisesRegex(ValueError, "issued base"):
@@ -109,6 +115,18 @@ class DispatchTests(unittest.TestCase):
                 data["status"] = "blocked"
                 file.write_text(json.dumps(data))
                 self.assertEqual(dispatch.working(root, self.batches, ok), {10: source})
+
+    def test_board_works_when_github_is_unavailable(self):
+        import contextlib
+        import io
+        buf = io.StringIO()
+        with patch.object(returns, "pull_requests", side_effect=OSError("offline")), \
+                patch.object(plan, "verify_checkout"), \
+                patch.object(plan, "working_products", return_value={10: dispatch.SOURCE}), \
+                contextlib.redirect_stdout(buf):
+            returns.board(None, True)
+        self.assertIn("Next: 11.", buf.getvalue())
+        self.assertIn("Local reports only", buf.getvalue())
 
     def test_bundle_has_one_prompt_per_active_worker_and_never_overwrites(self):
         with tempfile.TemporaryDirectory() as folder:

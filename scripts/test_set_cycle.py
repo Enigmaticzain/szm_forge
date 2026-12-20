@@ -120,6 +120,8 @@ class CycleTests(unittest.TestCase):
         with patch.object(plan, "working_products", return_value=final):
             with patch.object(plan, "handoffs", return_value={}):
                 self.assertIn("57B.001", self.issue("--next"))
+            with patch.object(plan, "handoffs", return_value={max(self.batches): "a"*40}):
+                self.assertIn("57B.001", self.issue("--next"))
             with patch.object(plan, "handoffs", return_value=final):
                 self.assertIn("End of plan", self.issue("--next"))
         for bad in ("0", "010B", "9B", "11b", "68B", "11B.001", "11.001"):

@@ -109,6 +109,10 @@ def check_pr(base, head, title, draft):
         match = FILE.fullmatch(file)
         require(match, f"Invalid return path {file}")
         key = match[1]
+        if key.endswith("B.001") and git("ls-tree", base, "--", file):
+            prior = parse(git("show", f"{base}:{file}"))
+            require(prior.get("status") != "ready",
+                    f"Keep published {key} stable. Use [ops-qualify-{key.split('.')[0].lower()}] for later evidence.")
         entry = git("ls-tree", head, "--", file)
         require(entry.startswith("100644 blob "), f"Missing or non-regular report {file}")
         data = validate(parse(git("show", f"{head}:{file}")), key, ready=not draft)
@@ -192,7 +196,10 @@ def board(number, online):
     print(f"Batch {n}, {len(batches[n])} workers. Reports describe submissions, never approval.")
     if n == 10:
         print("Legacy worker evidence: docs/engineering/reviews/SET_10.md")
-    found = pull_requests() if online else {}
+    try:
+        found = pull_requests() if online else {}
+    except (OSError, ValueError, subprocess.SubprocessError):
+        found, online = {}, False
     if not online:
         print("Local reports only. Use --github or inspect open PRs before assigning.")
     for task in [*batches[n], f"{n}B.001"]:

@@ -76,7 +76,7 @@ def snapshot(root, n, keys, base, *, live=False):
     pending = []
     for key in keys:
         file = root / returns.path(key)
-        status = "unclaimed"
+        status = "check-local"
         if file.is_file():
             row = returns.validate(returns.parse(file.read_bytes()), key)
             status = row["status"] if row["base"] == base else "wrong-base"
@@ -110,7 +110,11 @@ def next_work(root, batches, products, *, live=False, signed=False):
 
 def recovery(key, row):
     refs = ", ".join(f"{LINK}/pull/{p['number']} at {p['head']}" for p in row["prs"])
-    prefix = f"{key} · {row['state']}. " + (f"Inspect {refs}. " if refs else "")
+    action = {"blocked": "Resume the reported blocker and retry on the issued source",
+              "ready": "Independently review the submitted result",
+              "check-local": "Check for local edits and continue this assignment",
+              "reconcile": "Reconcile the competing submissions"}.get(row["state"], "Continue existing work")
+    prefix = f"{key} · {action}. " + (f"Inspect {refs}. " if refs else "")
     return (prefix + "Preserve local edits and the existing PR. Read the prior return as history. "
             "Replace obsolete waiting instructions with the current brief. Continue the assigned checks. "
             "For missing hardware or provider access, finish independent checks and record only the remaining "
@@ -126,7 +130,9 @@ def summary(label, keys, rows, product):
     for key in keys:
         row = rows.get(key, {"state": "integrate", "prs": []})
         urls = " ".join(f"[#{p['number']}]({LINK}/pull/{p['number']})" for p in row["prs"])
-        lines.append(f"| {key} | {row['state']} | {urls} |")
+        action = {"blocked": "Resume and retest", "check-local": "Check local work and start",
+                  "working": "Continue current PR", "integrate": "Integrate and review"}.get(row["state"], row["state"])
+        lines.append(f"| {key} | {action} | {urls} |")
     lines.extend(["", "Download the assignment packet from this run. It contains one prompt per active ID "
                   "and the worker status matrix. Confirm the current SHA before editing."])
     return "\n".join(lines) + "\n"

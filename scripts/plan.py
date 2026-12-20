@@ -379,7 +379,10 @@ def working_products(jobs, *, published=True):
 def next_stage(jobs, products, *, live=False):
     batches = cycle.execution_batches(jobs)
     final = max(batches)
-    signed = (final in products and final in handoffs(jobs, True))
+    signed = False
+    if final in products:
+        qualified = handoffs(jobs, True)
+        signed = all(qualified.get(n) == products[n] for n in products if n >= flow.FIRST_BATCH)
     return flow.next_work(ROOT, batches, products, live=live, signed=signed)
 
 
@@ -684,7 +687,7 @@ def main():
         else:
             print("\n\n-----\n\n".join(prompts))
         return
-    print("Use --next for the working batch. After all workers return run --set NB. All sets unlocked.")
+    print("Use --next --live for active work, --resume ID for an existing branch. Owner reviews follow separately.")
     if active > max(cycle.execution_batches(jobs)):
         print("All sets signed off.")
     else:
