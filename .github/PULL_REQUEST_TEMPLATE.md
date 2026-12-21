@@ -5,6 +5,12 @@
 - Working, blocked or ready for independent review:
 - Open issues, overlap proposals and next owner:
 
+## Finish on main
+
+- [ ] Match each requirement to its check, including an invalid case and regression evidence. Fix failures and retest here.
+- [ ] Name the independent reviewer and link the exact replayed head, results and resolved findings.
+- [ ] Follow the [delivery procedure](https://github.com/Enigmaticzain/szm_forge/blob/main/docs/reports/README.md#finish-on-main). Keep this PR with its owner through main verification.
+
 ## Task and scope
 
 - Dotted assignment ID / issue:
@@ -35,4 +41,4 @@
 - [ ] Documentation, compatibility, migration/rollback, and security implications are recorded where relevant.
 - [ ] No force-push, branch deletion, direct `main` change, or stable release was performed.
 
-A draft PR or passing check is not approval to merge or release. The release owner reviews and promotes the exact candidate.
+A draft PR or passing check is not approval to merge or release. Use delegated integration for reviewed numbered work. Release decisions stay with the release owner.

@@ -343,6 +343,18 @@ def acceptance(job):
     return f"### {job.key} · {job.title}\n\n{checks}"
 
 
+def finish_instructions(key):
+    return f"""## Finish this assignment on main
+
+Keep one owner, branch and PR for `[{key}]`. Preserve existing work. Read [the completion procedure](../../../docs/reports/README.md#finish-on-main). The owner coordinates review and integration in this assignment.
+
+1. In the task worktree use `python3 -B "$CONTROL/scripts/returns.py" criteria {key}`. New returns already include these rows. Map every requested outcome to the implementation and tests. Measure each expected result and a deliberately failing control. Check relevant regressions, scope, sources, rights and the complete diff.
+2. Reproduce any failure, fix the cause, add a regression and rerun affected checks. Log failed attempts in `defects`. Keep required gaps in draft with evidence and a named recovery agent. Continue independent work. Stamp the tested commit, commit only the return, push and update the same PR. Never claim a skipped test passed.
+3. Request independent replay on this head. Run `python3 -B "$CONTROL/scripts/finish.py" NUMBER` with the PR number. Resolve comments, CI failures and conflicts on this branch. Retest and renew review after changes. Have the delegated integrator run `python3 -B "$CONTROL/scripts/finish.py" NUMBER --integrate REVIEWED_HEAD --watch`. On a shared GitHub login, use the independent reviewer record with `--replay` as documented above. Never self-approve. If access is missing, route this PR and command to the batch lead.
+4. Verify the merge and main checks. Report `DONE` with PR, tested and merge SHAs, measurements and remaining limits. A draft, a passing local test or a ready return alone is unfinished. If integrated through a combined PR, link its verified result and the worker evidence. Preserve completed IDs and record later regressions separately.
+"""
+
+
 def card(n, jobs, batches):
     key = f"{n}B.001"
     batch_jobs = [jobs[task] for task in batches[n]]
@@ -352,6 +364,8 @@ def card(n, jobs, batches):
     replays = "\n\n".join(acceptance(j) for j in batch_jobs)
     if n == 11:
         replays += ("\n\n## Outstanding 10B review carried into this integration\n\n"
+                    "Read [PR #141](https://github.com/Enigmaticzain/szm_forge/pull/141) and [PR #142](https://github.com/Enigmaticzain/szm_forge/pull/142) together. "
+                    "Preserve the resource results as diagnostics and retest the autosave failure case with the pinned browser and real CAD service. "
                     "Reconcile the [24 worker assignments and earlier PRs](../../../docs/engineering/reviews/SET_11.md) "
                     "against the [previous evidence](../../../docs/reports/10B.001/progress.md). "
                     "Reuse results only for the same source, fixture and build identity. Record open hardware "
@@ -453,7 +467,8 @@ git rev-parse HEAD
 
 For Workshop changes run `npm ci`, `npm test`, `npx tsc --noEmit` and `npm run build` in `new ui`. Use the same CAD-backed Playwright invocation as the full build workflow. Run the relevant pytest and native suites against the real dependencies. Record exit codes, measurements, skipped checks, platform and version. An absent required dependency, skipped mandatory check, red CI or lost capability keeps this set open.
 
-{PACKAGE if batch_has_package(n, jobs, batches) else ""}## Deliver and advance
+{PACKAGE if batch_has_package(n, jobs, batches) else ""}{finish_instructions(key)}
+## Deliver and advance
 
 1. Push the integration branch and open or update a single PR with the matrix above. Have a different reviewer replay the combined changes and inspect every source, failure control and evidence link. Run `gh pr checks NUMBER --watch`. Fix failures and repeat affected and combined tests on the new SHA. Recheck main and the exact reviewed head before integration. Merge only with delegated authority and required reviews. If merge changes product content, rebuild and retest the receiving revision. Keep the actual tested product reachable from main. Record remaining limitations and rollback steps.
 2. Retain one reviewed `return.json` per linked worker. For missing or stopped jobs recover the work, rerun its checks, keep the original evidence and record the repair in that same ID. Every worker report uses the issued input as `base`. Keep the combined source, tests, reviewed worker reports and supporting evidence in a tested commit descended from that input. Use an integration branch containing the latest main controls.
@@ -508,9 +523,9 @@ def sync(plan, jobs, batches, write):
             f"Read the issued prompt once, then execute the assignment. Keep the same branch and PR. "
             f"Use `[{j.key}]` first in the title. Update `docs/reports/{j.key}/return.json` using "
             f"the [report procedure](../../../docs/reports/README.md). Keep existing evidence. "
-            f"Complete all available checks. Give any specific failed or unrun cases to "
-            f"[{batch}B](../{batch}B/{batch}B.001.md) for repair and independent review. "
-            "The dispatcher handles the next batch.\n"
+            f"Coordinate shared changes and unavailable resources with "
+            f"[{batch}B](../{batch}B/{batch}B.001.md). Keep responsibility through verified integration.\n\n"
+            + finish_instructions(j.key)
         )
         expected = head + worker_footer
         if write:

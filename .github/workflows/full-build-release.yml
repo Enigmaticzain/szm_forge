@@ -34,7 +34,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: full-build-${{ github.ref }}-${{ inputs.ref || 'default' }}
+  group: full-build-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}-${{ inputs.ref || 'default' }}
   cancel-in-progress: true
 
 jobs:

@@ -59,7 +59,14 @@ def remote_status(item):
         if result.returncode:
             return "inspect"
         row = returns.validate(returns.parse(result.stdout), key)
-        return row["status"] if row["base"] == base else "wrong-base"
+        if row["base"] != base:
+            return "wrong-base"
+        if row["status"] == "ready":
+            try:
+                returns.coverage(row, returns.checklist(key))
+            except ValueError:
+                return "refresh-evidence"
+        return row["status"]
     except (OSError, subprocess.TimeoutExpired, ValueError):
         return "inspect"
 
@@ -80,8 +87,12 @@ def snapshot(root, n, keys, base, *, live=False):
         if file.is_file():
             row = returns.validate(returns.parse(file.read_bytes()), key)
             status = row["status"] if row["base"] == base else "wrong-base"
+            if status == "ready":
+                status = "published"
         prs = found.get(key, [])
-        if len(prs) > 1:
+        if status == "published":
+            pass
+        elif len(prs) > 1:
             status = "reconcile"
         elif prs:
             pending.append((key, prs[0][1], base))
@@ -100,21 +111,26 @@ def next_work(root, batches, products, *, live=False, signed=False):
     number = last + 1
     keys = batches[number]
     rows = snapshot(root, number, keys, products[last], live=live)
-    remaining = [k for k in keys if rows[k]["state"] not in ("ready", "blocked")]
+    remaining = [k for k in keys if rows[k]["state"] not in ("ready", "blocked", "published")]
     # Reissue blocked workers while siblings are still running. When the full batch
     # has returned, the lead owns recovery of every unresolved row in one place.
     if remaining:
-        return str(number), [k for k in keys if rows[k]["state"] != "ready"], rows
+        return str(number), [k for k in keys if rows[k]["state"] not in ("ready", "published")], rows
     return f"{number}B", [f"{number}B.001"], rows
 
 
 def recovery(key, row):
     refs = ", ".join(f"{LINK}/pull/{p['number']} at {p['head']}" for p in row["prs"])
+    if row["state"] == "published":
+        return f"{key} · Return on main. Preserve it, verify integration and reuse the result. No new worker.\n"
     action = {"blocked": "Resume the reported blocker and retry on the issued source",
+              "refresh-evidence": "Keep existing results and complete the missing criteria on this PR",
               "ready": "Independently review the submitted result",
               "check-local": "Check for local edits and continue this assignment",
               "reconcile": "Reconcile the competing submissions"}.get(row["state"], "Continue existing work")
     prefix = f"{key} · {action}. " + (f"Inspect {refs}. " if refs else "")
+    if len(row["prs"]) == 1:
+        prefix += f"Track this PR with python3 -B \"$CONTROL/scripts/finish.py\" {row['prs'][0]['number']}. "
     return (prefix + "Preserve local edits and the existing PR. Read the prior return as history. "
             "Replace obsolete waiting instructions with the current brief. Continue the assigned checks. "
             "For missing hardware or provider access, finish independent checks and record only the remaining "
@@ -133,6 +149,11 @@ def summary(label, keys, rows, product):
         action = {"blocked": "Resume and retest", "check-local": "Check local work and start",
                   "working": "Continue current PR", "integrate": "Integrate and review"}.get(row["state"], row["state"])
         lines.append(f"| {key} | {action} | {urls} |")
+    queue = [(key, p["number"]) for key, row in rows.items() if row["state"] == "ready" for p in row["prs"]]
+    if queue:
+        lines.extend(["", "## Keep these PRs with their current owners through review and merge", ""])
+        for key, number in queue:
+            lines.append(f"- {key} · [#{number}]({LINK}/pull/{number}) · `python3 -B scripts/finish.py {number}`")
     lines.extend(["", "Download the assignment packet from this run. It contains one prompt per active ID "
                   "and the worker status matrix. Confirm the current SHA before editing."])
     return "\n".join(lines) + "\n"

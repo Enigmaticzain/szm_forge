@@ -128,6 +128,10 @@ Choose the applicable [validation levels](docs/engineering/VALIDATION_FRAMEWORK.
 
 ## Coordinate the work
 
+**Own each assignment through delivery.** Read [Finish on main](docs/reports/README.md#finish-on-main). The original agent maps every requirement to evidence, self-reviews, repairs failures and reruns checks, coordinates independent replay and remains responsible through integration and main verification. Resume the existing PR, even after an interruption. Keep a named replacement for missing access. The dispatcher must never assign a second implementation of published work.
+
+**Every future brief** uses the same plan generator and completion procedure. Write a measurable `**Prove**` line, numbered independent acceptance checks, a failure control, dependencies, exclusive scope, device requirements, reuse sources, rights and relevant regression IDs. Regenerate with `python3 -B scripts/plan.py --index` and run `--check` plus the tooling tests. Avoid a second plan or separate per-job signoff paperwork.
+
 **Execute one batch at a time.** Use the execution batch in `--context`. Job IDs stay fixed even when their prefix differs from the batch. For example, `67.001` runs in batch 57. An unlocked preview grants no working revision. Follow the owner’s selection and **Perform with AI on your laptop** labels. The CLI prints prompts without launching agents or granting approval.
 
 - **Workers.** One writer per ID, one [task branch](docs/development/REPOSITORY_CONSOLIDATION.md#naming-and-lifecycle) per job. Continue existing handoffs. Use the same SHA and disjoint write paths. When scopes overlap, keep proposed hunks in your own report directory. Only the integrator applies shared edits. Never edit owner records. Propose shared edits in the assigned report. Record unrelated defects there with revision, reproducer, impact and proposed repair owner.
@@ -163,5 +167,5 @@ Checkpoint after reproduction and before hitting a resource limit. Continue unti
 
 - Use existing modules. New top-level folders, parallel applications, stores or planning systems need a reviewed architecture change. Preserve tracked files and provenance. Review dependencies before deletion.
 - Never bulk-stage, reset or clean existing worktrees, remove locks, change global Git settings, force-push or use historical bulk-push helpers.
-- Workers must never delete branches or enable auto-merge. Only the release owner controls branch protection and may merge, close, rename, archive or prune shared work after checking ancestry, current heads and evidence.
+- Workers must never delete branches, self-approve or enable repository auto-merge. The owner delegates integration of in-scope numbered work through `scripts/finish.py` to an authorized agent after independent review, passing checks and conflict resolution. The owner retains release decisions, branch protection, shared branch cleanup and exceptions. Maintenance and policy PRs still need separate maintainer review.
 - Changes to this agreement, shared contracts, workflows or acceptance records require a separate maintainer-reviewed scope.
