@@ -687,7 +687,7 @@ def main():
             header = flow.recovery(key, rows[key]) if key in rows else ""
             if key.endswith("B.001") and args.next:
                 header += "Reconcile the following submissions before integration. Recheck every claim.\n"
-                header += "".join(flow.recovery(k, row) for k, row in rows.items())
+                header += "".join(flow.recovery(k, row) for k, row in rows.items() if k != key)
             prompts.append(header + prompt(key, jobs, record, args.base, products=products))
         if args.bundle:
             source = products[max(products)]

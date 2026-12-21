@@ -90,12 +90,11 @@ def snapshot(root, n, keys, base, *, live=False):
             if status == "ready":
                 status = "published"
         prs = found.get(key, [])
-        if status == "published":
-            pass
-        elif len(prs) > 1:
-            status = "reconcile"
-        elif prs:
-            pending.append((key, prs[0][1], base))
+        if status != "published":
+            if len(prs) > 1:
+                status = "reconcile"
+            elif prs:
+                pending.append((key, prs[0][1], base))
         rows[key] = {"state": status, "prs": [{"number": number, "head": sha} for number, sha, _ in prs]}
     with ThreadPoolExecutor(max_workers=4) as workers:
         for (key, _, _), status in zip(pending, workers.map(remote_status, pending)):
@@ -116,7 +115,12 @@ def next_work(root, batches, products, *, live=False, signed=False):
     # has returned, the lead owns recovery of every unresolved row in one place.
     if remaining:
         return str(number), [k for k in keys if rows[k]["state"] not in ("ready", "published")], rows
-    return f"{number}B", [f"{number}B.001"], rows
+    lead = f"{number}B.001"
+    if live:
+        checkpoint = snapshot(root, number, [lead], products[last], live=True)[lead]
+        if checkpoint["prs"]:
+            rows[lead] = checkpoint
+    return f"{number}B", [lead], rows
 
 
 def recovery(key, row):
@@ -140,7 +144,8 @@ def recovery(key, row):
 def summary(label, keys, rows, product):
     lines = ["# SZM Forge · " + (f"Batch {label}" if label else "Plan complete"), "",
              f"Working revision `{product}`. No acceptance or release is implied.", "",
-             "Use one agent per listed ID. Resume open branches before creating work.",
+             "One owner per ID. Each linked PR stays with its current owner. Never dispatch a duplicate.",
+             "A packet supplies the development revision. Check Verify delivery on main before relying on a merged batch.",
              "If this is a B batch, one integrator recovers every blocked or failed result.", "",
              "| ID | Action | Existing PRs |", "|---|---|---|"]
     for key in keys:

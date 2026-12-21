@@ -167,6 +167,15 @@ class CoverageTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "negative"):
             returns.coverage(row, expected)
 
+    def test_live_integration_continues_existing_pr(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            prs = {TASK: [(1, HEAD, "url")], "11B.001": [(2, MERGE, "url")]}
+            with patch.object(returns, "pull_requests", return_value=prs), \
+                    patch.object(dispatch, "remote_status", side_effect=["ready", "working"]):
+                stage, ids, rows = dispatch.next_work(Path(tmp), {11: [TASK]}, {10: dispatch.SOURCE}, live=True)
+            self.assertEqual((stage, ids), ("11B", ["11B.001"]))
+            self.assertIn('finish.py" 2', dispatch.recovery(ids[0], rows[ids[0]]))
+
     def test_published_return_does_not_reissue_even_with_stale_pr(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
