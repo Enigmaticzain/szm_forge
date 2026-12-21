@@ -1,0 +1,66 @@
+{
+  "task": "11.010",
+  "status": "ready",
+  "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "tested": "fce13975f9a29698d6d7a2f0ab783f2c16b26022",
+  "owner": "STEP exchange reviewer",
+  "summary": "Report-only replay of the owned exact STEP fixture on the issued Set 11 source 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd (isolated worktree) and on current main d460619d3b59452c34334a6e7846a3cb313b80fb, whose STEP-scope blobs are identical. Twice-fresh-process readback: 100x60x6 mm, one through 9 mm hole at (50,30), exact volume 35618.29649258883 mm3 (brief target 35618.296493, delta -4.1e-07 mm3), export-again byte-identical. Truncated input is refused explicitly (missing_exchange_footer) with no crash and the next valid import succeeds at both the Python isolated-reader and real-WASM parseStepBytes levels. Supersedes the blocked checkpoint on PR #126 (b8a568d2a937bb612bbe803cd208d284affb89e1), whose measurements were re-derived fresh and agree; no product files changed.",
+  "skills": "Read .agents/skills/szm-feature-reconstruction/SKILL.md and .claude/skills/review-changes/skill.md from the control checkout. Reconstruction path: traced the real app call ModernApp.tsx file input -> parseStepBytes (new ui/src/offline/stepImport.ts) with git grep, reproduced on the issued source in an isolated worktree, and kept the repository's two independent readers (Part 21 analytic port from reviewed handoff 1.024; occt-import-js@0.0.23 WASM) as the metrology oracles. Review-changes graph tools are not exposed in this session, so call-site/test tracing used git grep instead (per skill fallback). No implementation was written; report-only scope docs/reports/11.010 held (replay_step.py, evidence.json, README.md added there). Playwright locator/tracing pins from the brief were inspected for the app file-picker flow, but browser binaries cannot be downloaded in this sandbox (see remaining).",
+  "sources_and_rights": "Used only repository-owned artifacts: tests/fixtures/step_replay/* (manifest attributes the Part 21 reader/writer to reviewed handoff 1.024 at 189b0bd011547d079345be88d0bc0e7366515558, PR #65), tests/test_step_two_pass.py, new ui/src/offline/stepImport.ts and its tests, and ModernApp.tsx. No code copied, no new dependency declared in tracked files (sandbox-only .venv pytest and npm ci per lockfile; occt-import-js@0.0.23 already pinned in new ui). The brief's Playwright pins (page.ts locator @bc164873, tracing.ts start @bc164873, MIT terms) were read as references for app-level replay only; nothing was vendored. Prior blocked evidence on PR #126 cited, not rewritten.",
+  "decisions": "1) Test the issued source directly: checked out 6515c4fb in an isolated detached worktree (per resume prompt) instead of waiting for a 10B receipt or a 10.011 signoff file. Verified STEP-scope git blobs identical at 6515c4fb, packaged build b820db30d80e690c9a2c93386ebfff835a00dc05, and main d460619, so main-checkout reruns measure identical product bytes; identities kept distinct in the record. 2) Exact-volume oracle is the Part 21 analytic integration/formula 100*60*6-pi*4.5^2*6=35618.29649258884 mm3; OCCT tessellated mesh volume 35618.33604018183 mm3 is reported only as a display-mesh cross-check, never as the exact claim. 3) Truncated recovery is claimed at the levels actually exercised: isolated subprocess reader, real WASM parseStepBytes sequential calls in one module instance, plus inspected app handler (try/catch toast, setBodyParts only on success). The full Chromium picker flow is listed under remaining for the integrator, not claimed. 4) Status ready means ready for independent GitHub review on this head; it is not self-approval or acceptance.",
+  "defects": "No product defect found by this replay. Environment failures encountered and worked around without tracked changes: (a) pytest absent / PEP 668 externally-managed Python - resolved with sandbox .venv (pip install pytest 9.2.0); (b) npm ci postinstall Puppeteer browser download TLS-reset - resolved with PUPPETEER_SKIP_DOWNLOAD=1 npm ci (264 packages, occt-import-js 0.0.23 present); (c) Playwright chromium download ECONNRESET to browser CDN - unresolved in this sandbox, so the full app file-picker e2e did not run (see remaining). The upstream pytest case test_exact_reader_when_available skips (CadQuery unavailable); that skip is the suite's own explicit skip, not a hidden pass, and no check row below claims the CadQuery result.",
+  "remaining": "For the independent reviewer/integrator on the reviewed head: (1) distinct-reviewer GitHub replay/approval and delegated-integrator merge remain outstanding - this return does not self-approve; run finish.py for the new PR number after review. (2) Full Chromium app file-picker flow (truncated setInputFiles -> failure toast/state retained -> valid setInputFiles -> Imported STEP toast) was not runnable here because Playwright/Puppeteer browser downloads are blocked (TLS reset); the existing new ui/tests/e2e/cad-units-usd.spec.ts covers valid STEP import in-app and is the template to extend on a host with browsers. (3) CadQuery/OCP/FreeCAD exact-kernel readers unavailable in this sandbox (1 explicit pytest skip). (4) docs/reports/10.011/return.json is absent on main; the 10.011 input is satisfied in-tree by its committed fixture manifest/spec and tests/test_step_two_pass.py, per the resume instruction not to wait on a signoff file.",
+  "next_owner": "Independent STEP reviewer (distinct from this session) to replay on the PR head with: .venv/bin/python -B docs/reports/11.010/replay_step.py . ; .venv/bin/python -B -m pytest -q tests/test_step_two_pass.py ; (cd 'new ui' && node_modules/.bin/vitest run --maxWorkers=1 --no-file-parallelism src/offline/stepImport.test.ts). Then the delegated integrator via python3 -B scripts/finish.py NUMBER --integrate REVIEWED_HEAD --watch, including the Chromium file-picker check on a host with browsers.",
+  "resume": "From this branch head: run .venv/bin/python -B docs/reports/11.010/replay_step.py /home/user/szm_forge (or pass an isolated worktree path of 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd), .venv/bin/python -B -m pytest -q tests/test_step_two_pass.py, and (cd 'new ui' && PUPPETEER_SKIP_DOWNLOAD=1 npm ci --no-audit --no-fund && node_modules/.bin/vitest run --maxWorkers=1 --no-file-parallelism src/offline/stepImport.test.ts). Prerequisites: Python 3 with pytest in an ignored .venv, Node 22, npm registry access.",
+  "rollback": "Report-only change. Discard by removing docs/reports/11.010/ (return.json, evidence.json, README.md, replay_step.py) and the two commits on this branch; no product, test, fixture or registry files were modified. Prior PR #126 remains untouched as history.",
+  "checks": [
+    {
+      "command": ".venv/bin/python -B docs/reports/11.010/replay_step.py /tmp/forge-11010-6515 (isolated worktree at 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd), run twice in fresh processes; same script on main d460619d3b59452c34334a6e7846a3cb313b80fb",
+      "expected": "[C1] 100x60x6 mm, 9 mm hole and 35618.296493 mm3 remain within 0.01 unit tolerances.",
+      "observed": "Exit 0 all three runs, identical measurements. Part 21 pass1+pass2: unit mm, extents [100.0,60.0,6.0] mm, bounds [0,0,0]..[100,60,6], hole diameter 9.0 mm at center [50.0,30.0], axis [0,0,1], span 6.0 mm, through=true, 1 solid/8 faces (6 planar+2 cylindrical), manifold=true, volume 35618.29649258883 mm3. Delta vs separately computed formula 100*60*6-pi*4.5^2*6=35618.29649258884 mm3 is -7.3e-12 mm3; delta vs brief 35618.296493 mm3 is -4.1e-07 mm3; all within 0.01 mm/mm3. Pass2 export byte-identical to fixture (sha256 3f04745a86fff677b6ab900d5ca47b0f7a918cfd9f6a79323fc5e6541ab09fd8). Full outputs in docs/reports/11.010/evidence.json.",
+      "result": "pass"
+    },
+    {
+      "command": "Second reader run_occt_probe (occt-import-js@0.0.23 WASM) over fixture + pass2 inside replay_step.py; plus this separate-agent session independently re-deriving PR #126 blocked-return claims from raw fixture bytes",
+      "expected": "[C2] A separate reviewer independently reads dimensions and volume.",
+      "observed": "OCCT WASM on both passes: ok=true, bounds min [0,0,0] max [100,60,6] mm, Kasa bore fit radius 4.5 mm at [50,30] (1012 points, max radial residual 1.24e-14 mm), 1024 triangles; display-mesh volume 35618.33604018183 mm3 explicitly not used as exact claim. Agreements with Part 21 analytic reader are within 0.01 mm. Prior PR #126 session reported the same values (35618.29649258883 mm3, OCCT fit 4.5 mm); re-derived fresh here, not copied. This is reader/session independence; distinct-reviewer GitHub approval before merge is still required and not claimed.",
+      "result": "pass"
+    },
+    {
+      "command": "isolated_read(tests/fixtures/step_replay/truncated.step) via replay_step.py; vitest parseStepBytes sequence in src/offline/stepImport.test.ts ('a truncated file cannot crash the app; the next valid import succeeds')",
+      "expected": "[C3] Truncated input returns explicit failure and no crash.",
+      "observed": "Isolated subprocess (30s timeout) exited normally: {ok:false, code:missing_exchange_footer, message:'file truncated: END-ISO-10303-21 footer absent'} - no crash/hang. Vitest: parseStepBytes(truncated) rejects StepParseError code missing_exchange_footer, next parseStepBytes(valid plate) on same module instance returns 1 part, >0 triangles, bbox 100x60x6 mm in scene units (x0.01). App handler inspected: ModernApp.tsx catches, toasts 'Import failed: ...', setBodyParts only on success. Full Chromium picker flow not run (browser download blocked, see remaining).",
+      "result": "pass"
+    },
+    {
+      "command": "replay_step.py ambiguous-unit control + pytest TestNegativeCases (all 7 fixtures isolated) + vitest NEGATIVES gate; sha256sum tests/fixtures/step_replay/*.step before/after",
+      "expected": "[negative] Reject a deliberately invalid case and retain the last good state or result",
+      "observed": "All 7 negative fixtures refused with typed codes (empty_file, missing_exchange_footer, syntax_error, duplicate_entity_id, nonfinite_number, missing_length_unit, ambiguous_length_unit) in both readers' gates; ambiguous case correctly rejected before WASM instead of OCCT's silent 1000x metre mis-scale (observed in raw-kernel pytest probe as 100000 mm extent). Next valid import after all refusals succeeds (100x60x6, volume within 0.01). Fixture SHA-256s unchanged after runs (plate 3f04745a..., truncated 784ffdbcaf..., others in evidence.json) - last-good bytes/state retained.",
+      "result": "pass"
+    },
+    {
+      "command": ".venv/bin/python -B -m pytest -q -rs tests/test_step_two_pass.py",
+      "expected": "Upstream two-pass suite passes on the tested tree (regression + provenance + negative cases)",
+      "observed": "Exit 0: 24 passed, 1 skipped in 9.64s (rerun on tested commit fce13975f9a29698d6d7a2f0ab783f2c16b26022: 24 passed, 1 skipped in 9.88s). Sole skip tests/test_step_two_pass.py:1727 CadQuery unavailable for exact-kernel round trip - recorded here, not counted as a pass for that kernel.",
+      "result": "pass"
+    },
+    {
+      "command": "(cd 'new ui' && node_modules/.bin/vitest run --maxWorkers=1 --no-file-parallelism src/offline/stepImport.test.ts) and same over src/offline/",
+      "expected": "Browser-side importer and offline neighbourhood regressions pass with real WASM",
+      "observed": "stepImport.test.ts: 22 passed (exit 0). Full src/offline/: 17 files, 202 passed (exit 0), including metrologyFixture/mixedUnitExample/usdExport suites that also call parseStepBytes.",
+      "result": "pass"
+    },
+    {
+      "command": "Deliberately failing control inside replay_step.py: assert |formula_volume + 1.0 mm3 - brief_target| > 0.01 must be detected; plus ambiguous_length_unit.step must be refused",
+      "expected": "A wrong expected value breaches tolerance and is detected (tolerance is not vacuous)",
+      "observed": "failing_control_detected=true (1.0 mm3 error >> 0.01 tolerance); ambiguous_length_unit isolated read {ok:false, code:ambiguous_length_unit, message:'conflicting length units: mm (1 mm), m (1000 mm)'}. Script exits 1 if either control fails; observed exit 0 with controls detected.",
+      "result": "pass"
+    },
+    {
+      "command": "git rev-parse 6515c4fb...:<path> vs b820db30...:<path> vs HEAD:<path> for STEP-scope paths; sha256sum tests/fixtures/step_replay/*.step vs manifest.json",
+      "expected": "Issued-source identity verified and fixture hashes match the 10.011 manifest exactly",
+      "observed": "Blobs identical at all three revisions for plate_100x60x6_h9.step (62534081e24acdbc32520720f68725f59ff28605), manifest.json, tests/test_step_two_pass.py, stepImport.ts, stepImport.test.ts. All 8 fixture SHA-256s match manifest.json (plate 3f04745a86fff677b6ab900d5ca47b0f7a918cfd9f6a79323fc5e6541ab09fd8, truncated 784ffdbcaf692ef28fb329ff9487c188d7dbb44dd7b42f834b72a1b12651f443, empty e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855, etc.; full list in evidence.json). Distinct identities preserved: issued source 6515c4fb, packaged build b820db30, branch base d460619.",
+      "result": "pass"
+    }
+  ]
+}
