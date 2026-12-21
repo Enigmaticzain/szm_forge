@@ -65,7 +65,7 @@
     {
       "command": "git diff --name-only 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd...HEAD ; python3 -B scripts/repo_guard.py --base 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd --head HEAD --scope docs/reports/11.007 --scope-only",
       "expected": "[scope] Report-only scope: PR diff touches only docs/reports/11.007/ and the repo scope guard reports 0 findings",
-      "observed": "git diff --name-only over the branch lists only docs/reports/11.007/{return.json,handoff.md,replay.py,evidence.json,live-http-trace.json}; no product, test, fixture, registry or shared file changed; repo_guard --scope-only returned 0 findings. Working tree clean apart from this report commit.",
+      "observed": "git diff --name-only 6515c4fb1...HEAD lists only docs/reports/11.007/{return.json,handoff.md,replay.py,evidence.json,live-http-trace.json} (5 paths); no product, test, fixture, registry or shared file changed; repo_guard.py --scope-only reported 0 findings (5 changed paths, 5 additions). Working tree clean at the tested commit.",
       "result": "pass"
     }
   ]
