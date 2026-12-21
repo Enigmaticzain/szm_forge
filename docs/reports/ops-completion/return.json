@@ -1,0 +1,42 @@
+{
+  "task": "ops-completion",
+  "status": "ready",
+  "base": "456920f253879e898cb8bd07933ea05ed6939da6",
+  "tested": "dcc174d4d6071a42ad3cd8dec43bc9b65a90bc38",
+  "owner": "Forge continuity maintainer",
+  "summary": "Keep one accountable owner across implementation, evidence, independent review, authorized merge and delivery verification. Update active plan generation, return policy, dispatch queue, PR guidance and CI. Retain all IDs and acceptance history.",
+  "skills": "Inspected current controls and workflow behavior, reproduced each failure with live read-only queries or isolated Git fixtures and requested separate agent review. No product reconstruction or asset reuse.",
+  "sources_and_rights": "Forge-owned plan, workflow and report controls. Python standard library, Git and GitHub CLI. Reused the repository checkout action pin. No imported assets or new external dependencies.",
+  "decisions": "Use measured criteria in the existing return. Scope merge writes to a delegated agent on a verified numbered PR. Shared owner login requires a separate agent replay supplied outside the PR and preserved in the merge commit. No unattended write workflow. Reviewer review_finish checked the candidate and fixes and recommended merge after green CI.",
+  "defects": "Old tabs waited on historic evidence. PR 142 lacked its draft checkpoint. Older reports could omit criteria. Concurrent workflows could cancel independent builds. Review caught unrelated branch runs on the same SHA, postmerge provenance checks and shell quoting. All corrected and retested. The diagnostic PR remains unqualified.",
+  "remaining": "Agents must actually run the repair loop. Shared logins cannot prove independent identities. Existing 11.001 local edits and device trials are outside this maintainer scope. Observe the hosted delivery workflow after its first main push. Development packets can precede final build verification.",
+  "next_owner": "Delegated maintainer for PR checks and postmerge monitoring, then the original Set 11 owners and 11B integration lead.",
+  "resume": "On refreshed main run python3 -B scripts/plan.py --next --live and follow the current PR links. Check the merged policy PR with python3 -B scripts/finish.py NUMBER. Preserve the published ledger.",
+  "rollback": "Revert this maintenance PR in a separate reviewed PR, preserving all worker evidence and the unchanged owner record.",
+  "checks": [
+    {
+      "command": "python3 -B scripts/plan.py --index then --check, git diff --check and local Markdown link scan",
+      "expected": "One reproducible schedule, complete criteria, valid local links and unchanged acceptance record",
+      "observed": "252 workers, 57 execution batches, 48 integration handoffs, 257 regenerated cards, 2678 local links with no issues. Ledger unchanged.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B -m unittest scripts.test_dispatch scripts.test_finish scripts.test_returns scripts.test_plan scripts.test_set_cycle scripts.test_forge_dev scripts.test_agent_handoff scripts.test_repo_guard",
+      "expected": "Pass dispatch, release, evidence, repair, stale-review, permissions and idempotence tests",
+      "observed": "71 tests passed. The merge routine is tested against simulated GitHub responses with no live assignment merge.",
+      "result": "pass"
+    },
+    {
+      "command": "Run scripts/resume.sh in a detached controls worktree from the original Set 11 base, with local edits and an uncommitted 11.001 report. Generate --next --live --bundle in an empty folder.",
+      "expected": "Continue 11.001 without a historic receipt or disturbing the task branch. Retain the live PRs.",
+      "observed": "Both local file checksums, branch and HEAD preserved. 24 prompts on 6515c4fb. 17 blocked, 3 need refreshed evidence and 4 require local inspection.",
+      "result": "pass"
+    },
+    {
+      "command": "Parse YAML, bash -n, scoped scripts/repo_guard.py, read-only scripts/finish.py 142 and replay the delivery workflow shell against PR 143",
+      "expected": "No scope violations. Recognize incomplete and merged PRs independently.",
+      "observed": "Zero findings across 274 pre-report paths. #142 REPAIR, draft with diagnostic evidence. #143 DONE with main CI and tested history verified.",
+      "result": "pass"
+    }
+  ]
+}

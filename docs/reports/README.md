@@ -90,6 +90,50 @@ Follow the [scope guard and handoff checks](../../AGENTS.md#handoff), including 
 
 A stopped task can document a `not-run` check with the reason and next step. Leave it in draft. A ready submission needs passing evidence, no outstanding failed or unrun checks and no missing mandatory checks. The [PR check](../../.github/workflows/agent-return.yml) verifies the record, title, revisions and changes since testing. It cannot verify a physical observation or prevent a direct push by an administrator. Reviewers must reject missing evidence and inspect any skipped test.
 
+## Finish on main
+
+**One assignment has one accountable owner through delivery.** The owner may delegate replay and integration to other agents. They use the same ID, checkpoint and PR. Never send a routine test failure, missing receipt or conflict back to the dispatcher as a new assignment. Preserve a stopped agent’s evidence and hand off only the unfinished steps. An agent that can only edit locally must save its branch and identify a writer who can push it. GitHub cannot see an unpushed Arena tab.
+
+### Implement, check and repair
+
+1. Compare the live branch, brief and all unresolved comments. Check the issued base and identify the actual installed executable, service or fixture. Keep shared writes with the integration lead. If a task just returned a blocker, reproduce it against the current controls first.
+2. The `new` template generates rows from the brief. On an existing branch, run `python3 -B "$CONTROL/scripts/returns.py" criteria ID`. Copy missing rows into `checks` and preserve existing evidence. Keep the generated `expected` strings unchanged. Use additional rows for subcases, tolerances, regressions and product tests. For workers `[C1]` starts with the proof, followed by numbered checks. For integration, each worker has a replay row and `[combined]` covers the combined result. For `[negative]` a pass means the invalid case was correctly rejected. Record the actual command or procedure and observed values or an accessible evidence link. Never fill results by inference.
+3. Run each check, inspect the full diff and exercise the real path. On failure, record the reproducer and expected versus actual in `defects`, repair the cause, add a regression, and repeat affected and combined checks. Keep a history of failed attempts. Do not repeat the same failing command without a changed condition. If two attempts fail identically, bring in the appropriate specialist on this PR and continue other checks. Record unavailable mandatory trials with the exact dependency and next owner, keep a draft, and route to a capable agent. An explicit optional exclusion belongs in `remaining`.
+4. Run `stamp` and `check` as above. Push the report-only commit after the tested commit. Mark the same PR ready and request a **different** reviewer. They must compare each requirement with the actual diff, run an independent reproduction and invalid case, inspect licensing, scope, tests and rollback, and resolve concerns on the exact head. Repeat affected work after any new commit. A fresh head invalidates old approval.
+
+### Review and integrate
+
+Use the current clean control checkout. Replace `NUMBER` and `REVIEWED_HEAD` with the PR number and full reviewed head. Inspect first. A delegated integrator can watch the same candidate through eligible merge and the resulting build.
+
+```sh
+python3 -B "$CONTROL/scripts/finish.py" NUMBER
+python3 -B "$CONTROL/scripts/finish.py" NUMBER --integrate REVIEWED_HEAD --watch
+```
+
+For separate accounts, obtain an independent GitHub approval on this head from a reviewer with write access. For a **shared owner login**, the independent AI reviewer sends a short JSON record directly to the delegated integrator in a trusted channel outside the PR. Use distinct agent identities. The integrator validates the reviewer’s work, saves the record outside the repository and appends `--replay /absolute/path/review.json` to the integration command. The record becomes public in the merge commit. Keep it free of secrets or private traces. It is a maintainer attestation of another agent's work. A shared login cannot prove two people or sessions are distinct. Never generate your own approval or load this file from an untrusted branch. GitHub-required reviews, change requests and unresolved threads still apply.
+
+| Required JSON key | Value supplied by the independent reviewer |
+|---|---|
+| `task`, `head` | Exact assignment ID and 40-character reviewed PR head |
+| `reviewer` | Distinct reviewer identity, different from the return owner |
+| `replay` | Command, measurements, expected result and stable evidence location |
+| `negative` | Invalid input and observed rejection |
+| `scope` | Paths, rights, regressions and all requirement findings |
+| `verdict` | `pass` only when all required outcomes were independently confirmed |
+
+The helper uses the current repository, checks tracked evidence against trusted controls, refreshes head and main, and requests a normal merge on that exact reviewed head. No administrative override, branch deletion or release. Keep one writer for overlapping changes. For an integrated delivery, retain the original worker commits and reviewed returns in the tested combined history. Link the combined PR and its verified merge to the worker evidence. Do not merge the worker again.
+
+| Result | Agent action within this assignment |
+|---|---|
+| `REPAIR` | Inspect logs, resolve conflicts or review findings, fix and retest. For a failure after merge, preserve the original ID and open a linked fix under a unique `ops-` ID. Verify the fix on main. |
+| `WAIT_CI`, `REVIEW` | Monitor the existing PR and secure independent review. Check `gh pr checks NUMBER` and the run logs for missing or cancelled jobs. |
+| `ROUTE`, `CHECK` | Refresh controls, verify GitHub access and route exact PR, head, results and next command to the authorized integration agent. Never bypass a protection. |
+| `ELIGIBLE` | Only the delegated integration agent runs the integration command. A new main or head requires a fresh comparison. |
+| `VERIFY_MAIN` | Keep watching the original merge. Do not repeat the merge. |
+| `DONE` | Return the PR link, tested and merge SHAs, verified workflows and limitations. Stop dispatching this ID. Release qualification is independent. |
+
+Only `DONE` exits zero. `--watch` polls every 40 seconds for up to one hour. After an interruption or timeout, inspect the PR again. [Verify delivery on main](../../.github/workflows/verify-delivery.yml) also checks the exact merge after the Linux build and writes a GitHub run summary. It has read-only access. The assignment owner handles any failure. A batch lead checks these results before using the next working revision. A passing main check cannot certify hardware, safety, supplier rights or a release.
+
 ## Publish a combined handoff
 
 1. The [GitHub workflow](../../.github/workflows/forge-dispatch.yml) watches main and PR returns. Its `forge-next` artifact contains an active prompt for each open assignment and a status matrix. The plan remains the authority. A ready PR is for independent review, a blocked return requires repair. Neither is approval.

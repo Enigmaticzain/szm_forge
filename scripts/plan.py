@@ -501,7 +501,7 @@ def prompt(key, jobs, record, base=None, *, products=None):
             f"Start the PR title with [{key}]. Commit docs/reports/{key}/return.json even if stopped. "
             f"Read {URL}/blob/main/docs/reports/README.md and check existing returns before editing. "
             "If the plan or review head changes, report the delta before proceeding. "
-            "Checkpoint after reproduction. Never self-approve, merge, delete branches or change owner records.\n\n"
+            "Checkpoint after reproduction. Own repairs through verified merge with a delegated integrator. Never self-approve, delete branches or change owner records.\n\n"
             + (f"Open skills from the CONTROL checkout ({URL}/tree/main). Use the named skills in the brief. "
                f"Check {URL}/blob/main/{REFERENCES} for exact source blobs. "
                "Reproduce the baseline, reuse the smallest compatible implementation and test the actual product path. "
@@ -509,7 +509,7 @@ def prompt(key, jobs, record, base=None, *, products=None):
                "Return skill action, source revision and terms, reuse decision, changed paths, runnable comparison, "
                "actual versus expected values and a failing control in the PR. Leave unverified claims open.\n\n"
                if job.group > 1 else "")
-            + job.text)
+            + job.text + ("\n" + cycle.finish_instructions(key) if job.group < cycle.FIRST else ""))
 
 
 def git_ok(*args):
@@ -519,7 +519,7 @@ def git_ok(*args):
 def verify_checkout():
     require(git_ok("rev-parse", "--verify", "origin/main"), "Fetch origin/main in the control checkout")
     require(git_ok("diff", "--quiet", "origin/main", "--", "agent_plans", "scripts/plan.py",
-                   "scripts/set_cycle.py", "scripts/returns.py", "scripts/dispatch.py", "scripts/resume.sh",
+                   "scripts/set_cycle.py", "scripts/returns.py", "scripts/dispatch.py", "scripts/finish.py", "scripts/resume.sh",
                    ":(glob)docs/reports/*/return.json", "AGENTS.md", ":(glob)docs/reports/*B.001/handoff.json",
                    REFERENCES, ".agents/skills", ".claude/skills"),
             "Plan differs from origin/main. Fetch and use the current control checkout.")
@@ -675,10 +675,19 @@ def main():
         require(requested, "No pending reviews in the default set. Use --set N to select a set.")
         prompts = []
         for key in requested:
+            path = ROOT / returns.path(key)
+            if path.is_file() and returns.validate(returns.parse(path.read_bytes()), key)["status"] == "ready":
+                prompts.append(f"{key} · Published return on main. Verify the original merge with finish.py NUMBER. "
+                               "Do not repeat implementation or create a new worker PR. Use a linked ops PR for a "
+                               "regression or remaining release evidence.")
+                continue
+            if key in rows and rows[key]["state"] == "ready":
+                prompts.append(flow.recovery(key, rows[key]) + cycle.finish_instructions(key))
+                continue
             header = flow.recovery(key, rows[key]) if key in rows else ""
             if key.endswith("B.001") and args.next:
                 header += "Reconcile the following submissions before integration. Recheck every claim.\n"
-                header += "".join(flow.recovery(k, row) for k, row in rows.items())
+                header += "".join(flow.recovery(k, row) for k, row in rows.items() if k != key)
             prompts.append(header + prompt(key, jobs, record, args.base, products=products))
         if args.bundle:
             source = products[max(products)]
@@ -741,10 +750,12 @@ The [Set 1 review](../docs/engineering/reviews/SET_1.md) links all 24 returns, p
 git fetch --no-tags origin main && git show FETCH_HEAD:scripts/resume.sh | bash -s -- next
 ```
 
-From clean current main, `python3 -B scripts/plan.py --next --live` reads open PRs and local returns. `--next` alone is offline. Use `--resume 11.001` for one job, `--context 11.001` for the exact source and `--set 11` to reissue all 24 briefs. `--next --live --bundle EMPTY_DIRECTORY` exports the current prompts and status matrix. Refresh before acting on older packets.
+From clean current main, `python3 -B scripts/plan.py --next --live` reads open PRs and local returns. `--next` alone is offline. Use `--resume 11.001` for one job, `--context 11.001` for the exact source and `--set 11` to inspect the full batch of 24. `--next --live --bundle EMPTY_DIRECTORY` exports the current prompts and status matrix. Refresh before acting on older packets.
+
+**Assign once.** The same agent owns the result until its merge on main is verified. Follow [the finish procedure](../docs/reports/README.md#finish-on-main) on every current and future assignment. Preserve published IDs. A new packet updates instructions on an existing PR.
 
 1. **Work.** One writer per ID on the same issued revision. Resume existing branches. Read the task’s tests, sources, skill actions and dependencies. Use the overlap matrix in the B card for shared files. Each PR starts with `[ID]` and carries [its return](../docs/reports/README.md#record-your-work). Continue unaffected checks when hardware or a provider is unavailable.
-2. **Review.** Once all workers submit ready or blocked reports, the dispatcher routes to one B integrator. A blocker becomes a repair assignment. Use `--set NB` with the actual batch number if an agent stops without a report. Inspect the exact PRs and branches, recover missing work, test the combined result and obtain independent review. Instructions and negative controls are in the B card itself.
+2. **Review.** Once all workers submit ready or blocked reports, the dispatcher routes to one B integrator. The same owner fixes failures on the existing PR. The lead takes over if that agent stops. Use `--set NB` with the actual batch number if an agent stops without a report. Inspect the exact PRs and branches, recover missing work, test the combined result and obtain independent review. Instructions and negative controls are in the B card itself.
 3. **Continue.** Keep the reviewed worker reports and the integrator’s regular ready return in the integration PR. Its tested commit must be in main’s history. The next batch uses that revision automatically after merge. There is no separate file to create for development dispatch. Preserve the tested commit when merging.
 4. **Qualify.** Collect measured evidence in parallel. A working revision never grants owner acceptance. The strict signed evidence chain, device trials, two clean builds and final release decision remain separate. Retain unresolved checks in the report and refuse unsupported claims.
 
