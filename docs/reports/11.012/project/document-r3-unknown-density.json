@@ -1,0 +1,108 @@
+{
+  "coordinate_frame": "definition-local",
+  "created_at": "2026-12-21T16:14:53.958262+00:00",
+  "density_kg_m3": 7800,
+  "derived_mesh": {
+    "state": "invalidated_by_source_revision",
+    "source_revision": null,
+    "role": "surface_rendering_only"
+  },
+  "drawing": null,
+  "id": "2e89d4d6-e413-453f-b760-54df7cbd8c6a",
+  "material_id": "MAT-SS-17-4PH",
+  "material_snapshot": {
+    "density": {
+      "range": null,
+      "rights": "unknown; review required",
+      "source": "Machine Creation KB Part 1",
+      "source_revision": null,
+      "status": "register_unverified",
+      "temperature_range_C": null,
+      "unit": "kg/m3",
+      "value": 7800
+    },
+    "grade": null,
+    "material_id": "MAT-SS-17-4PH",
+    "name": "17-4 PH Stainless",
+    "register_revision": "01ec4673050d1b47bb5f8c9ba3a04b2523cbda41",
+    "register_url": "https://github.com/Enigmaticzain/szm_forge/blob/01ec4673050d1b47bb5f8c9ba3a04b2523cbda41/data/knowledge/materials.json"
+  },
+  "name": "11.012-Two-10mm-Cubes",
+  "result_validity_version": 1,
+  "revision": 3,
+  "schema_version": 3,
+  "spec": {
+    "kind": "assembly",
+    "items": [
+      {
+        "id": "cube-a",
+        "label": "box-a",
+        "spec": {
+          "kind": "box",
+          "length": 10,
+          "width": 10,
+          "height": 10
+        },
+        "material_id": "MAT-SS-17-4PH",
+        "material_grade": null,
+        "density_kg_m3": 7800,
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "rx": 0,
+        "ry": 0,
+        "rz": 0,
+        "pattern": null
+      },
+      {
+        "id": "cube-b",
+        "label": "box-b",
+        "spec": {
+          "kind": "box",
+          "length": 10,
+          "width": 10,
+          "height": 10
+        },
+        "material_id": "unknown",
+        "material_grade": null,
+        "density_kg_m3": null,
+        "x": 20,
+        "y": 0,
+        "z": 0,
+        "rx": 0,
+        "ry": 0,
+        "rz": 0,
+        "pattern": null
+      }
+    ],
+    "mounting": null,
+    "mate_rules": []
+  },
+  "unit": "mm",
+  "updated_at": "2026-12-21T16:15:41.442123+00:00",
+  "write_audit": [
+    {
+      "applied_revision": 1,
+      "at": "2026-12-21T16:14:53.958262+00:00",
+      "base_revision": null,
+      "strategy": "create"
+    },
+    {
+      "applied_revision": 2,
+      "at": "2026-12-21T16:15:13.083531+00:00",
+      "base_revision": 1,
+      "strategy": "direct"
+    },
+    {
+      "at": "2026-12-21T16:15:41.442123+00:00",
+      "base_revision": 2,
+      "applied_revision": 3,
+      "strategy": "direct"
+    }
+  ],
+  "derived_results": {
+    "state": "invalidated_by_source_revision",
+    "source_revision": null,
+    "authority": "derived_measurement"
+  }
+}
