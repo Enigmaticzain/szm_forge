@@ -364,7 +364,7 @@ def card(n, jobs, batches):
     replays = "\n\n".join(acceptance(j) for j in batch_jobs)
     if n == 11:
         replays += ("\n\n## Outstanding 10B review carried into this integration\n\n"
-                    "Read [PR #141](https://github.com/Enigmaticzain/szm_forge/pull/141) and [PR #142](https://github.com/Enigmaticzain/szm_forge/pull/142) together. "
+                    "Read PR #141 and PR #142 together. "
                     "Preserve the resource results as diagnostics and retest the autosave failure case with the pinned browser and real CAD service. "
                     "Reconcile the [24 worker assignments and earlier PRs](../../../docs/engineering/reviews/SET_11.md) "
                     "against the [previous evidence](../../../docs/reports/10B.001/progress.md). "

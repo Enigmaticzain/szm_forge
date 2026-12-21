@@ -35,5 +35,5 @@ jobs:
             echo "No single merged PR identified for $MERGE. No delivery recorded." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          echo "### Checking PR #$pr on `$MERGE`" >> "$GITHUB_STEP_SUMMARY"
+          printf '### Checking PR #%s on %s\n' "$pr" "$MERGE" >> "$GITHUB_STEP_SUMMARY"
           python3 -B scripts/finish.py "$pr" --watch --attempts 12 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"

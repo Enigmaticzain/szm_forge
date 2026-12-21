@@ -209,7 +209,9 @@ def follow(number, integrate=None, replay=None, *, expected=None):
             returns.require(head["oid"] == sha, "Unexpected PR revision after merge.")
             review = None
             body = commit["messageBody"]
-            if body.startswith(PREFIX) and (pr["mergedBy"] or {}).get("login") == REPO.split("/")[0]:
+            if (body.startswith(PREFIX) and (pr["mergedBy"] or {}).get("login") == REPO.split("/")[0]
+                    and (pr["author"] or {}).get("login") == REPO.split("/")[0]
+                    and (pr["headRepository"] or {}).get("nameWithOwner") == REPO):
                 review = replay_record(returns.parse(body[len(PREFIX):]), task, sha, data["owner"])
             check = ci(head, False) or approval(pr, sha, bool(review))
             if check:

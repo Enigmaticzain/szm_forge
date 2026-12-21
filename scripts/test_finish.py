@@ -37,7 +37,7 @@ class FinishTests(unittest.TestCase):
         self.repo = {"ref": {"target": {"oid": MAIN}}, "viewerPermission": "ADMIN"}
         self.pr = dict(title="[11.001] Replay", headRefOid=HEAD, isDraft=False, state="OPEN",
                        mergeable="MERGEABLE", mergeStateStatus="CLEAN", mergeCommit=None,
-                       author={"login": LOGIN}, mergedBy={"login": LOGIN},
+                       headRepository={"nameWithOwner": returns.REPO}, author={"login": LOGIN}, mergedBy={"login": LOGIN},
                        reviewThreads=connection([]), latestOpinionatedReviews=connection([]),
                        commits={"nodes": [{"commit": self.head}]}, reviewDecision=None)
         self.record = dict(head=HEAD, task=TASK, reviewer="independent agent B",
@@ -118,6 +118,9 @@ class FinishTests(unittest.TestCase):
         self.assertEqual(finish.follow(7)[0], "REVIEW")
         merge = self.pr["mergeCommit"]
         merge["messageBody"] = args[-1].removeprefix("commit_message=")
+        self.pr["author"] = {"login": "someone-else"}
+        self.assertEqual(finish.follow(7)[0], "REVIEW")
+        self.pr["author"] = {"login": LOGIN}
         rows = merge["statusCheckRollup"]["contexts"]["nodes"]
         other = run("verify-stack", "FAILURE", main=True)
         other["checkSuite"]["branch"]["name"] = "different-branch"
