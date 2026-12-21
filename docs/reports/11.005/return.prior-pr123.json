@@ -1,0 +1,66 @@
+{
+  "task": "11.005",
+  "status": "blocked",
+  "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "owner": "Unit exchange reviewer",
+  "summary": "Blocked before product replay: execution batch 11 has no issued product SHA because the 10B handoff is not published. No product edits were made. The current checkout is the control/preview revision and is not a substitute for the issued product. No USDA export bytes or parsed project values are claimed.",
+  "skills": "Read szm-feature-reconstruction and review-changes. Applied the reconstruction workflow by checking the dispatcher context/prompt, current batch board, linked 10B recovery report and the available task-scoped UI test definitions; stopped before replay because no batch-11 product revision was issued. The graph tooling required by review-changes is not available in this environment, so no graph-based change analysis was run. No product change exists to review.",
+  "sources_and_rights": "Task references pinned Playwright page.ts locator and tracing.ts start at bc164873ac80976fdef1f27fa9ca05a376ab712b, with the linked Playwright license. These were not fetched or incorporated because this is a report-only replay and the missing product SHA prevents execution. No third-party code or assets were copied. Current-tree test files were read for possible replay commands only; their observations are not evidence for the unissued product.",
+  "decisions": "Do not use the locally visible UI source or its tests as a substitute for the requested issued build. `scripts/plan.py --context 11.005` returned `product_sha: null`, identified itself as PREVIEW ONLY, and named the approved-product candidate 999b7a9db195b078de492828cf5419fbb72f895f. That commit is not present in this checkout (`git cat-file -t` returned exit 128). The live batch board reports zero published handoffs and no merged returns for batch 11; 10B.001 remains the next handoff. Per the task instructions, do not fabricate bytes/values or mutate shared product files.",
+  "defects": "No product defect was observed because the required product replay did not run. Blocker: batch-11 product revision is unissued. The dispatcher board reports 0 published handoffs; all 24 batch-11 entries and 11B.001 have no merged return. This is an execution prerequisite, not a product defect.",
+  "remaining": "Not run: live browser workflow; 100 mm manual-object retention; imported 10 mm = 0.01 m through USD export; 50 mm move = 0.05 m at stable IDs; save/reopen; USDA bytes and independent parsing; stale/corrupt/cancelled import non-mutation. Consequently no export file, byte digest, parsed USDA values, or stable-ID comparison is available. Independent acceptance review is also not run. Do not mark ready until all are replayed on the issued batch-11 product and a different reviewer compares the exported units and stored values.",
+  "next_owner": "10B.001 integration lead to publish the approved handoff, then the 11.005 unit exchange reviewer; independent reviewer for acceptance",
+  "resume": "On a clean current-main control checkout, run `python3 -B scripts/returns.py board 10 --github`, inspect and complete 10B.001 per docs/reports/10B.001/progress.md, and publish its reviewed handoff. Then run `python3 -B scripts/plan.py --context 11.005` and `python3 -B scripts/plan.py --prompt 11.005`; proceed only when the prompt issues a non-null product SHA. Verify that SHA exists and is the approved product before creating the product worktree. From the product root, install the locked UI dependencies, run `(cd 'new ui' && node_modules/.bin/playwright test tests/e2e/cad-units-usd.spec.ts --project chromium)` if that test is present at the issued revision, and exercise the task's 50 mm edit and stale/corrupt/cancel cases in the live browser path. Save the actual downloaded USDA bytes and parse them independently; record the SHA-256, project IDs, mm/m dimensions, USD metersPerUnit, and stored translation in this report. Ask a separate reviewer to repeat the comparison before changing status to ready.",
+  "rollback": "No product files were changed. To discard this blocked checkpoint, remove only docs/reports/11.005/return.json and any other files within docs/reports/11.005 after preserving the report in Git history as directed by the maintainer. Do not alter the assigned product or dispatcher records.",
+  "checks": [
+    {
+      "command": "python3 -B scripts/plan.py --check",
+      "expected": "Validate the current execution plan structure.",
+      "observed": "Exit 0: verified 252 worker assignments across 57 worker batches and 48 integration handoffs (105 total sets). This is structural validation only and does not issue a product revision.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --context 11.005",
+      "expected": "Resolve an issued batch-11 product SHA and prerequisite state.",
+      "observed": "Exit 0, but context explicitly says PREVIEW ONLY; `product_sha` is null, `approved_product_sha` is 999b7a9db195b078de492828cf5419fbb72f895f, and the note requires completion of 10B or an owner working SHA before editing.",
+      "result": "fail"
+    },
+    {
+      "command": "git cat-file -t 999b7a9db195b078de492828cf5419fbb72f895f",
+      "expected": "Confirm the preview's approved candidate is available locally before any replay.",
+      "observed": "Exit 128: `fatal: git cat-file: could not get object info`; candidate is not available in this shallow checkout.",
+      "result": "fail"
+    },
+    {
+      "command": "python3 -B scripts/returns.py board 11 --github",
+      "expected": "Check the live batch board and ensure the assigned work is not already returned or superseded.",
+      "observed": "Exit 0: `Published handoffs: 0. Next: 10B.` All 24 batch-11 worker IDs and 11B.001 show no merged return.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/returns.py show 11.005 --github",
+      "expected": "Find any existing report or open submission before continuing.",
+      "observed": "Exit 0: no local return and instruction to check open PRs/branches; no prior 11.005 return was supplied by this call.",
+      "result": "pass"
+    },
+    {
+      "command": "Replay live browser project save/reopen and export; independently parse downloaded USDA",
+      "expected": "On the issued product, retain 100 mm, encode the 10 mm import as 0.01 m, encode the 50 mm move as 0.05 m at stable IDs, and verify reopened values and USDA bytes.",
+      "observed": "Not run: no product SHA was issued and the approved candidate object is absent. No browser session, export, bytes, digest, parsed values, or stable IDs were produced.",
+      "result": "not-run"
+    },
+    {
+      "command": "Replay stale, corrupt, and cancelled edit/import controls against saved project content",
+      "expected": "Each rejected or cancelled operation leaves prior project content unchanged.",
+      "observed": "Not run: blocked on the missing issued product revision. No mutation-safety claim is made.",
+      "result": "not-run"
+    },
+    {
+      "command": "Independent reviewer compares exported units and stored values",
+      "expected": "A separate reviewer confirms the actual downloaded USDA and reopened project values on the same tested revision.",
+      "observed": "Not run: no export artifact or tested product revision exists for review.",
+      "result": "not-run"
+    }
+  ]
+}
