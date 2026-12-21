@@ -1,0 +1,36 @@
+{
+  "task": "10B.001",
+  "status": "blocked",
+  "base": "3cf23cb9059df6066145b50d64f2f23224df7cdf",
+  "tested": "b5b51e9d03be273d7362a33269456083bb12b0f8",
+  "owner": "PR 142 diagnostic replay agent, checkpoint reconstructed by the continuity maintainer",
+  "summary": "Keep the original interrupted-autosave fault injector change and Ubuntu 26.04.1 resource diagnostics. The branch passed its GitHub Linux build. This entry records existing evidence, with no new desktop trial or release signoff.",
+  "skills": "Recovered the existing replay notes, inspected the changed test and checked the pinned input ancestry. No additional skill execution is claimed for the original operator.",
+  "sources_and_rights": "Repository-owned controls and GitHub build evidence from PR #142. The earlier Linux package is b820db30d80e690c9a2c93386ebfff835a00dc05. Live supplier and provider rights remain unverified.",
+  "decisions": "Count eight resource checks only as diagnostic. Keep this PR in draft and carry its evidence into the active 11B review alongside PR #141. Set 11 development uses the issued source independently.",
+  "defects": "The first version omitted its return. Pinned Playwright rejected the host. The diagnostic run substituted Playwright 1.62.1 and Chromium 1234 with a mesh-only CAD service. Three cases were skipped.",
+  "remaining": "Reconcile both drafts. Independently replay the 24 rows, pinned Playwright suite, real OCP/STEP, provider and supplier rights checks, then document independent review.",
+  "next_owner": "Set 11B integration lead with the independent Linux replay agent",
+  "resume": "Read docs/engineering/reviews/SET_11.md on current main. Compare #141 and #142 first. On the reference Linux laptop run bash docs/reports/10B.001/replay.sh per the retained progress notes. Continue Set 11 work without waiting for that review.",
+  "rollback": "Leave this draft out of main if not reproduced. Preserve the diagnostic record and compare the test against 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd.",
+  "checks": [
+    {
+      "command": "git diff --check 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd...b5b51e9d03be273d7362a33269456083bb12b0f8",
+      "expected": "No whitespace errors in the two reported paths",
+      "observed": "Exit 0 in the checkpoint review",
+      "result": "pass"
+    },
+    {
+      "command": "scripts/smoke_desktop_linux.sh as documented in docs/reports/10B.001/progress.md",
+      "expected": "Resource measurements from the isolated diagnostic run",
+      "observed": "Prior operator recorded 8 of 8 resource thresholds passed, 19 E2E passed and 3 skipped using substituted tools. No acceptance rows closed.",
+      "result": "pass"
+    },
+    {
+      "command": "Independent 24-row replay per current 11B card with pinned browser, exact CAD and live rights checks",
+      "expected": "Complete matrix on the required versions with independent evidence",
+      "observed": "Open. See remaining for the missing controls.",
+      "result": "not-run"
+    }
+  ]
+}
