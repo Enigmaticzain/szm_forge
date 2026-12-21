@@ -1,0 +1,102 @@
+{
+  "task": "11.008",
+  "status": "blocked",
+  "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "tested": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+  "owner": "Desktop inspector reviewer",
+  "summary": "Blocked report-only continuation of PR #124. The prior 10B receipt blocker is superseded: issued source is 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd and package build is b820db30d80e690c9a2c93386ebfff835a00dc05. Offline inspector suite: 12 passed, 1 live probe skipped. No live desktop replay or independent review yet. Existing PR uses another branch; this session cannot push to it.",
+  "skills": "szm-feature-reconstruction: traced active call path from ModernApp.tsx -> useTreeSelectionLink -> ProjectContext.tsx -> POST /cad/assembly-report (cad_service/main.py:1615 -> cad_service/assembly_report.py:13) and checked existing unit test coverage in ProjectContext.inspection.test.tsx. review-changes: code graph tools (detect_changes, get_affected_flows, query_graph) are unavailable in this sandbox; applied AGENTS.md fallback using git grep and direct file inspection to identify callers, contract alignment, and gaps without editing product files.",
+  "sources_and_rights": "Playwright pinned references checked in docs/engineering/REUSE.md (Apache-2.0, no code fetched or copied): microsoft/playwright@bc164873ac80976fdef1f27fa9ca05a376ab712b packages/playwright-core/src/client/page.ts#L770 (blob a3f9fc399cfc7baae5a94d1ce05dbea02ed78c01) and packages/playwright-core/src/client/tracing.ts#L48 (blob f4152f85eacf68f6f983959e10ed1553f24a55e0). Existing Forge code inspected read-only at 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd.",
+  "decisions": "Followed AGENTS.md rule that a preview/missing product_sha allows preparation only and must never substitute approved_product_sha (999b7a9db195b078de492828cf5419fbb72f895f). Did not install new ui/node_modules or fake a live CAD service replay in this sandbox because 10B has not issued a working SHA and live OCP/trimesh/Playwright runtimes are absent. Recorded static findings and exact live-replay steps in docs/reports/11.008/preparation.md for the next owner. Historical 10B waiting decision superseded by current 11.008 instructions; continue on issued source without waiting. Installed lockfile UI dependencies locally with PUPPETEER_SKIP_DOWNLOAD=1 for offline diagnostic; this does not prove packaged live behavior.",
+  "defects": "No new runtime failure executed due to missing 10B product_sha and live CAD/Playwright runtime. Static inspection at 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd found three documentation/contract observations (report-only, no edits made): (1) low/UX: ModernApp.tsx:1142-1143 shows 'Live values discarded (edited at rev X after rev Y)' whenever live === null and lastSyncedRevision !== null, including after disconnectAssemblyService() before an edit (chip still correctly shows CAD OFFLINE); (2) medium/verification-gap: no matches for document_id in new ui/src/ — ProjectContext.tsx sends spec without document_id and parseAssemblyReportResponse does not check document_id or top-level revision returned by cad_service/main.py:1629; (3) low/docs: comments in ProjectContext.tsx:52,150 and ProjectContext.inspection.test.tsx:9,41 still cite cad_service/main.py:702 and untransformed F05 bounds while cad_service/assembly_report.py:151 computes transformed world bbox_size_mm and world_bounds. Proposed owner: 10B.001 integrator / 10.007 desktop state engineer.",
+  "remaining": "Desktop inspector reviewer and 11B integrator: run the exact packaged Linux build with exact CAD service and browser/desktop runtime, record rotated occurrence identity/material/mass/world extents, stop/move/restart and stale response control, save/reopen, and obtain separate independent reviewer. This environment has no installed exact CAD runtime or Chromium; live probe skipped. Existing PR #124 is on arena/1d7c0941-szm-forge, while this session is restricted to arena/432b2126-szm-forge; original owner must incorporate this checkpoint into the existing PR.",
+  "next_owner": "Desktop inspector reviewer (PR #124 owner), assisted by 11B integrator for runtime and independent reviewer.",
+  "resume": "On PR #124 branch preserve prior evidence and incorporate this checkpoint; use issued source 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd and verified package built from b820db30d80e690c9a2c93386ebfff835a00dc05. Follow the replay protocol in preparation.md except its historical 10B waiting condition; run python3 -B \"$CONTROL/scripts/finish.py\" 124 and arrange independent review.",
+  "rollback": "Report-only branch adding only docs/reports/11.008/return.json and docs/reports/11.008/preparation.md. No product files modified; rollback is reverting or closing this draft PR without merging.",
+  "checks": [
+    {
+      "command": "python3 -B scripts/plan.py --check && python3 -B scripts/plan.py --next",
+      "expected": "Plan index valid; batch 11 issued if 10B handoff is published",
+      "observed": "exit 0; verified 252 worker assignments across 57 worker batches and 48 integration handoffs (105 total sets); --next returned 10B.001 (shared input commit 3cf23cb9059df6066145b50d64f2f23224df7cdf)",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --context 11.008",
+      "expected": "Non-null product_sha issued for execution batch 11",
+      "observed": "exit 0; product_sha is null, approved_product_sha is 999b7a9db195b078de492828cf5419fbb72f895f (not substituted), note states 'PREVIEW ONLY. Finish execution batch 10B and publish its tested product, or supply the owner's working SHA with --base before editing.'",
+      "result": "fail"
+    },
+    {
+      "command": "python3 -B scripts/returns.py board 11 --github",
+      "expected": "Check existing returns and open PRs for 11.008 and input status",
+      "observed": "exit 0; 0 published handoffs, Next: 10B; no merged or open return for 11.008 (parallel draft PR #121 exists for 11.004 at 940d3da9fea9c1f136c4c4d2ab1912640fcc9cfa)",
+      "result": "pass"
+    },
+    {
+      "command": "python3 --version; node --version; ls -la \"new ui/node_modules\"; python3 -c \"import OCP\"; python3 -c \"import playwright\"; python3 -B -c \"import fastapi, trimesh, numpy\"",
+      "expected": "Node 22 with new ui/node_modules, Playwright, and CAD Python dependencies available for live replay",
+      "observed": "Python 3.11.2, Node v22.22.3; no new ui/node_modules, no OCP, no python playwright, ModuleNotFoundError: No module named 'fastapi'",
+      "result": "fail"
+    },
+    {
+      "command": "git grep -n \"document_id\" -- \"new ui/src/\"; git grep -n \"cad_service/main.py:702\" -- \"new ui/src/\"; direct read of ProjectContext.tsx, ModernApp.tsx, ProjectContext.inspection.test.tsx, cad_service/main.py:1605-1645, cad_service/assembly_report.py",
+      "expected": "Confirm active caller, endpoint contract alignment, and staleness guards read-only",
+      "observed": "exit 0; active endpoint is cad_service/main.py:1615 -> cad_service/assembly_report.py:13 (transformed world bounds + document_id echo); 0 matches for document_id in new ui/src/; 4 stale cad_service/main.py:702 comments; epoch+revision discard guards verified statically; ModernApp.tsx:1142-1143 disconnect wording nuance noted",
+      "result": "pass"
+    },
+    {
+      "command": "(cd \"new ui\" && node_modules/.bin/vitest run --maxWorkers=1 --no-file-parallelism src/store/ProjectContext.inspection.test.tsx)",
+      "expected": "All 10.007 inspector tests pass (offline and with SZM_CAD_SERVICE_URL live probe)",
+      "observed": "Not run: blocked by missing 10B product_sha, absent new ui/node_modules, and absent Python CAD runtime",
+      "result": "not-run"
+    },
+    {
+      "command": "Live Playwright replay of rotated second occurrence selection, real CAD service kill/move/restart/stale response delivery, and save/reopen navigation check with tracing.start",
+      "expected": "Only recomputed live values become current; stale/service-off responses are visibly unavailable; navigation and project state survive reopen; independent reviewer repeats",
+      "observed": "Not run: blocked by missing issued batch-11 product_sha (10B.001 unpublished, 10.007 passed=false in draft.json) and absent Playwright/Chromium + exact CAD runtime in sandbox",
+      "result": "not-run"
+    },
+    {
+      "command": "git diff --quiet 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd HEAD -- 'new ui' cad_service; git diff --quiet b820db30d80e690c9a2c93386ebfff835a00dc05 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd -- 'new ui' cad_service",
+      "expected": "UI and CAD source paths match issued source and package source",
+      "observed": "both commands exit 0; path comparison only, not packaged binary identity",
+      "result": "pass"
+    },
+    {
+      "command": "cd \"new ui\" && PUPPETEER_SKIP_DOWNLOAD=1 npm ci --no-audit --no-fund && npm test -- src/store/ProjectContext.inspection.test.tsx",
+      "expected": "Offline inspector tests pass; report skipped live probe separately",
+      "observed": "npm ci exit 0; Vitest exit 0: 12 passed, 1 skipped of 13; mocked/offline diagnostic only",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/finish.py 124",
+      "expected": "Determine existing PR integration status",
+      "observed": "exit 2: REPAIR; complete return and local checks before marking ready",
+      "result": "pass"
+    },
+    {
+      "command": "Pending live replay per docs/reports/11.008/preparation.md and current brief; independent reviewer as applicable",
+      "expected": "[C1] Only recomputed values become current and stale responses are visibly unavailable.",
+      "observed": "Not run: requires packaged live CAD replay and/or an independent reviewer; see remaining and PR #124.",
+      "result": "not-run"
+    },
+    {
+      "command": "Pending live replay per docs/reports/11.008/preparation.md and current brief; independent reviewer as applicable",
+      "expected": "[C2] A separate reviewer repeats selection and service recovery.",
+      "observed": "Not run: requires packaged live CAD replay and/or an independent reviewer; see remaining and PR #124.",
+      "result": "not-run"
+    },
+    {
+      "command": "Pending live replay per docs/reports/11.008/preparation.md and current brief; independent reviewer as applicable",
+      "expected": "[C3] Service-off never presents stale values as current.",
+      "observed": "Not run: requires packaged live CAD replay and/or an independent reviewer; see remaining and PR #124.",
+      "result": "not-run"
+    },
+    {
+      "command": "Pending live replay per docs/reports/11.008/preparation.md and current brief; independent reviewer as applicable",
+      "expected": "[negative] Reject a deliberately invalid case and retain the last good state or result",
+      "observed": "Not run: requires packaged live CAD replay and/or an independent reviewer; see remaining and PR #124.",
+      "result": "not-run"
+    }
+  ]
+}
