@@ -1,0 +1,121 @@
+{
+  "negatives": [
+    {
+      "name": "corrupt STEP junk bytes via stepBytesToCubePart",
+      "rejected": true,
+      "message": "STEP file is truncated (missing END-ISO-10303-21 footer).",
+      "priorContentUnchanged": true
+    },
+    {
+      "name": "corrupt packaged sample via buildMixedUnitExample fetch",
+      "rejected": true,
+      "message": "The packaged example STEP is not a valid ISO-10303-21 file.",
+      "priorContentUnchanged": true
+    },
+    {
+      "name": "cancelled/failed sample fetch HTTP 404 via buildMixedUnitExample",
+      "rejected": true,
+      "message": "Example STEP unavailable (HTTP 404).",
+      "priorContentUnchanged": true
+    },
+    {
+      "name": "corrupt project JSON via decodeProjectFile",
+      "rejected": true,
+      "message": "Saved project was corrupted. Select a valid project JSON file.",
+      "priorContentUnchanged": true
+    },
+    {
+      "name": "unsupported future schema version via decodeProjectFile",
+      "rejected": true,
+      "message": "Saved project schema v999 unsupported. Use a version 1 project.",
+      "priorContentUnchanged": true
+    },
+    {
+      "name": "duplicate part ID (stale/tampered edit) via decodeProjectFile",
+      "rejected": true,
+      "message": "Missing or duplicate ID at bodyParts[1].",
+      "priorContentUnchanged": true
+    }
+  ],
+  "stepFixture": {
+    "path": "tests/fixtures/metrology/cube_10mm.step",
+    "sha256": "469cef0c6f3aa8de66b481ce9cd7c20ace90c61b1f970d9fdf49200fb9bf7e8a",
+    "bytes": 5868
+  },
+  "beforeSave": [
+    {
+      "id": "occ_5cc4973f-a217-450d-b5d1-6a4e7f3ac26d",
+      "name": "Manual Block 100 mm",
+      "lengthUnit": "mm",
+      "size": {
+        "x": 100,
+        "y": 100,
+        "z": 100
+      },
+      "position": {
+        "x": 50,
+        "y": 0,
+        "z": 0
+      }
+    },
+    {
+      "id": "occ_872e95d7-efc2-464c-b2bf-824d7d9f3b90",
+      "name": "Imported Cube 10 mm",
+      "lengthUnit": "m",
+      "size": {
+        "x": 0.009999999776482582,
+        "y": 0.009999999776482582,
+        "z": 0.009999999776482582
+      },
+      "position": {
+        "x": 0.15,
+        "y": 0,
+        "z": 0
+      }
+    }
+  ],
+  "savedProject": {
+    "sha256": "d3585216c7afc93be3154f4c4363850b705a8c2eafa2a640e99fe5a337d0f5f8",
+    "bytes": 2947
+  },
+  "afterReopen": [
+    {
+      "id": "occ_5cc4973f-a217-450d-b5d1-6a4e7f3ac26d",
+      "name": "Manual Block 100 mm",
+      "lengthUnit": "mm",
+      "size": {
+        "x": 100,
+        "y": 100,
+        "z": 100
+      },
+      "position": {
+        "x": 50,
+        "y": 0,
+        "z": 0
+      }
+    },
+    {
+      "id": "occ_872e95d7-efc2-464c-b2bf-824d7d9f3b90",
+      "name": "Imported Cube 10 mm",
+      "lengthUnit": "m",
+      "size": {
+        "x": 0.009999999776482582,
+        "y": 0.009999999776482582,
+        "z": 0.009999999776482582
+      },
+      "position": {
+        "x": 0.15,
+        "y": 0,
+        "z": 0
+      }
+    }
+  ],
+  "usda": {
+    "fileName": "mixed_unit_example_11_005.usda",
+    "partCount": 2,
+    "triangleCount": 24,
+    "warnings": [],
+    "sha256": "3e5537bc6381b5f73cab43f1dcf5edc56bee77848b14fd356b7ef95528365806",
+    "bytes": 3187
+  }
+}

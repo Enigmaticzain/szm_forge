@@ -1,0 +1,170 @@
+{
+  "file": "docs/reports/11.005/export.usda",
+  "pass": true,
+  "parsed": {
+    "metersPerUnit": 1.0,
+    "prims": {
+      "Scene": {},
+      "Manual_Block_100_mm": {
+        "translate_authored": [
+          0.05,
+          0.0,
+          0.0
+        ],
+        "extent_authored": [
+          [
+            -0.05,
+            -0.05,
+            -0.05
+          ],
+          [
+            0.05,
+            0.05,
+            0.05
+          ]
+        ],
+        "extent_size_authored": [
+          0.1,
+          0.1,
+          0.1
+        ],
+        "points_bounds_size_authored": [
+          0.1,
+          0.1,
+          0.1
+        ],
+        "point_count": 24,
+        "translate_m": [
+          0.05,
+          0.0,
+          0.0
+        ],
+        "extent_size_m": [
+          0.1,
+          0.1,
+          0.1
+        ],
+        "points_bounds_size_m": [
+          0.1,
+          0.1,
+          0.1
+        ]
+      },
+      "Imported_Cube_10_mm": {
+        "translate_authored": [
+          0.15,
+          0.0,
+          0.0
+        ],
+        "extent_authored": [
+          [
+            -0.005,
+            -0.005,
+            -0.005
+          ],
+          [
+            0.005,
+            0.005,
+            0.005
+          ]
+        ],
+        "extent_size_authored": [
+          0.01,
+          0.01,
+          0.01
+        ],
+        "points_bounds_size_authored": [
+          0.01,
+          0.01,
+          0.01
+        ],
+        "point_count": 24,
+        "translate_m": [
+          0.15,
+          0.0,
+          0.0
+        ],
+        "extent_size_m": [
+          0.01,
+          0.01,
+          0.01
+        ],
+        "points_bounds_size_m": [
+          0.01,
+          0.01,
+          0.01
+        ]
+      }
+    }
+  },
+  "checks": [
+    {
+      "check": "metersPerUnit == 1",
+      "pass": true,
+      "observed": 1.0
+    },
+    {
+      "check": "manual extent == 0.1 m (100 mm)",
+      "pass": true,
+      "observed": [
+        0.1,
+        0.1,
+        0.1
+      ]
+    },
+    {
+      "check": "manual points bounds == 0.1 m",
+      "pass": true,
+      "observed": [
+        0.1,
+        0.1,
+        0.1
+      ]
+    },
+    {
+      "check": "manual translate == (0.05,0,0) m (50 mm edit)",
+      "pass": true,
+      "observed": [
+        0.05,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "check": "imported extent == 0.01 m (10 mm)",
+      "pass": true,
+      "observed": [
+        0.01,
+        0.01,
+        0.01
+      ]
+    },
+    {
+      "check": "imported points bounds == 0.01 m",
+      "pass": true,
+      "observed": [
+        0.01,
+        0.01,
+        0.01
+      ]
+    },
+    {
+      "check": "imported translate == (0.15,0,0) m (0.10 + 0.05 move)",
+      "pass": true,
+      "observed": [
+        0.15,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "check": "CONTROL imported extent == 0.1 m must fail",
+      "pass": true,
+      "observed": [
+        0.01,
+        0.01,
+        0.01
+      ]
+    }
+  ]
+}
