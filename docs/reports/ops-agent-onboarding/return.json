@@ -1,0 +1,42 @@
+{
+  "task": "ops-agent-onboarding",
+  "status": "working",
+  "base": "456920f253879e898cb8bd07933ea05ed6939da6",
+  "tested": "a6f1dce7c28ac869bf56becd35d9feffa0f967a2",
+  "owner": "Repository documentation maintenance contributor; independent maintainer review is required.",
+  "summary": "Provide a provider-neutral start route when the owner supplies just the repository URL and a task. Added docs/development/AGENT_ONBOARDING.md and linked it from AGENTS.md, README.md, docs/README.md and docs/reports/README.md. The guide describes product intent, canonical context, task classification, targeted code discovery, evidence/reuse/resource rules and continuation. No application code, plan/acceptance records or provider-specific configuration changed.",
+  "skills": "Applied the existing AGENTS.md working agreement, repository map, portability, recovery and handoff procedures by inspecting their current-main source via GitHub. Documentation-only task; no engineering implementation or feature reconstruction execution claimed.",
+  "sources_and_rights": "Existing repository material at the pinned base: AGENTS.md, README.md, docs/engineering/PRODUCT_VISION.md, ARCHITECTURE_CONTRACT.md, PROJECT_MEMORY.md, QUALIFICATION.md, docs/development/REPOSITORY_MAP.md, AGENT_PORTABILITY.md and docs/reports/README.md. Owner's requested project-level goals are summarized as directions, not new acceptance or license terms. No external source, model, dataset or asset imported.",
+  "decisions": "Keep AGENTS.md canonical and the single plan unchanged; add a subordinate guide in existing docs/development/ rather than duplicate the plan or expand the root. Distinguish explicit ad hoc tasks, numbered assignments, generic continuation, read-only requests and conflicts. Existing #119 updates another AGENTS.md section and #120 owns the detailed technology research; preserve both and request maintainer reconciliation if future integration overlaps. Do not expose personal accounts, private chats or secrets in the public repository.",
+  "defects": "Existing prompt for a new agent in docs/reports/README.md routed any task without an ID to next scheduled work; an explicit custom task could therefore be replaced incorrectly. Corrected the prompt and linked the classification guide. No product defects tested or claimed.",
+  "remaining": "Documentation content/link and commit-scope checks passed via GitHub; local clean-checkout repo_guard.py, agent_handoff.py, git diff --check and returns.py check have not run in this connector-only repository session. Independent maintainer review and CI remain required. No product runtime or release claims changed. Test onboarding behavior under an unfamiliar agent/client before claiming universal automatic instruction loading.",
+  "next_owner": "Independent maintainer/reviewer: inspect the onboarding branch and confirm explicit-task routing, accuracy and compatibility with active policy PRs, especially #119. Run the recorded clean-checkout checks and update this return before moving out of draft.",
+  "resume": "From a clean control checkout fetch `git fetch --no-tags origin main docs/agent-onboarding`; inspect `git log --oneline origin/main..origin/docs/agent-onboarding` and the branch diff. Use an isolated task worktree at origin/docs/agent-onboarding, set CONTROL to the clean current-main checkout, execute the AGENTS.md handoff guard and returns.py check for ops-agent-onboarding, then independently review the five documents and prior PR #119. Update this return on the same branch/PR.",
+  "rollback": "No runtime changes. Decline or revert this scoped documentation PR after maintainer review; preserve the durable return and prior agent instructions. No shared branch reset, force push, or deletion.",
+  "checks": [
+    {
+      "command": "GitHub fetch_file at pinned base: verify all distinct linked onboarding targets and entry documents; compare three referenced section headings.",
+      "expected": "All 22 paths resolve and all three heading anchors exist.",
+      "observed": "22/22 paths returned successfully; 3/3 referenced headings matched; no missing link targets found.",
+      "result": "pass"
+    },
+    {
+      "command": "GitHub compare_commits base 456920f253879e898cb8bd07933ea05ed6939da6 .. tested a6f1dce7c28ac869bf56becd35d9feffa0f967a2; fetch all five changed files at tested SHA.",
+      "expected": "One documentation commit, exactly five scoped paths, actual committed contents match the authored draft and no newly added trailing whitespace.",
+      "observed": "One commit ahead, five paths (four modified Markdown files and one new Markdown file); 5/5 contents matched; no newly added line with trailing whitespace detected. No product/source/plan changes.",
+      "result": "pass"
+    },
+    {
+      "command": "Static reading walkthrough of the five onboarding routing cases and four entry point links.",
+      "expected": "Scheduled job uses issued SHA; explicit custom task is not substituted; generic continuation routes to active batch; review/research remains read-only unless authorized; conflict preserves work; all four entry documents link to guide.",
+      "observed": "All five cases distinguished in the committed guide and 4/4 entry points link to it. This is a documentation walkthrough, not execution of an AI client's automatic instruction loading.",
+      "result": "pass"
+    },
+    {
+      "command": "git diff --check BASE_SHA HEAD; python3 -B \"$CONTROL/scripts/repo_guard.py\" --base BASE_SHA --head HEAD --scope AGENTS.md --scope README.md --scope docs/README.md --scope docs/development/AGENT_ONBOARDING.md --scope docs/reports/README.md --scope docs/reports/ops-agent-onboarding; python3 -B \"$CONTROL/scripts/returns.py\" check ops-agent-onboarding; python3 -B \"$CONTROL/scripts/agent_handoff.py\" --task ops-agent-onboarding --base BASE_SHA --target main",
+      "expected": "Clean-checkout official guards, report validation and handoff checks pass.",
+      "observed": "Not run against a local repository checkout; GitHub connector used to avoid downloading the large repository. Keep the submission in draft and run these checks in clean worktrees/CI before readiness.",
+      "result": "not-run"
+    }
+  ]
+}
