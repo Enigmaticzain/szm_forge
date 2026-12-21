@@ -8,11 +8,11 @@ Physics-driven engineering platform for CAD, assemblies, simulation, engineering
 
 ## Start here
 
-**[Continue work from GitHub](docs/reports/README.md)** · [Project knowledge and research](docs/engineering/PROJECT_MEMORY.md) · [Working agreement](AGENTS.md) · [Single execution plan](agent_plans/README.md)
+**[New agent? Start here](docs/development/AGENT_ONBOARDING.md)** · [Continue work from GitHub](docs/reports/README.md) · [Project knowledge and research](docs/engineering/PROJECT_MEMORY.md) · [Working agreement](AGENTS.md) · [Single execution plan](agent_plans/README.md)
 
 **[Latest assignment packets](https://github.com/Enigmaticzain/szm_forge/actions/workflows/forge-dispatch.yml)** · [Set 11 recovery map](docs/engineering/reviews/SET_11.md)
 
-From any existing Forge checkout run the following. Substitute your ID for `next` to resume one tab. Keep that tab’s branch and edits. Read and execute the returned assignment.
+If you are continuing the scheduled execution plan from an existing Forge checkout, use the following. Substitute your ID for `next` to resume one tab. Keep that tab’s branch and edits. Read and execute the returned assignment. For a separate task from the owner, follow the new-agent onboarding route instead.
 
 ```sh
 git fetch --no-tags origin main && git show FETCH_HEAD:scripts/resume.sh | bash -s -- next
@@ -23,7 +23,7 @@ One batch runs at a time. Set 11 uses the same source as the existing worker bra
 | I want to… | Read / run |
 |---|---|
 | Work on a feature | [All sets and individual briefs](agent_plans/README.md) |
-| Assign an AI agent | [Working rules](AGENTS.md) and [dispatch instructions](agent_plans/README.md#how-to-work) |
+| Assign an AI agent | [New-agent onboarding](docs/development/AGENT_ONBOARDING.md), [working rules](AGENTS.md) and [dispatch instructions](agent_plans/README.md#how-to-work) |
 | Understand the repository | [Repository map](docs/development/REPOSITORY_MAP.md), [documentation index](docs/README.md) |
 | Build and test | [Developer quick start](docs/development/QUICKSTART.md) |
 | Check what actually works | [Acceptance evidence](agent_plans/record.json), [feature inventory](docs/engineering/FEATURE_REGISTRY.md) and [failure cases](docs/engineering/DEFECTS.md) |

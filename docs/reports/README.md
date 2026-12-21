@@ -2,11 +2,11 @@
 
 **Start here if the previous agent is gone.** The project can be run with Git, Python 3.12 and any capable coding agent. GitHub CLI adds live PR discovery. No prior conversation or model subscription is needed.
 
-[Working agreement](../../AGENTS.md) · [Project knowledge and research](../engineering/PROJECT_MEMORY.md) · [Execution plan](../../agent_plans/README.md) · [Open PRs](https://github.com/Enigmaticzain/szm_forge/pulls) · [Defects](../engineering/DEFECTS.md) · [Owner decisions](../../agent_plans/record.json)
+[New-agent onboarding](../development/AGENT_ONBOARDING.md) · [Working agreement](../../AGENTS.md) · [Project knowledge and research](../engineering/PROJECT_MEMORY.md) · [Execution plan](../../agent_plans/README.md) · [Open PRs](https://github.com/Enigmaticzain/szm_forge/pulls) · [Defects](../engineering/DEFECTS.md) · [Owner decisions](../../agent_plans/record.json)
 
 ## Give this to a new agent
 
-> Read AGENTS.md and docs/reports/README.md from current main. Check the live board, existing branches, earlier returns and review comments. Continue my assigned ID on its issued revision. If no ID is given, identify the next unclaimed work in the current batch and coordinate one writer per ID. Publish an early checkpoint and keep the report on the same PR current. Verify the actual workflow, record what failed and leave the next safe action. Preserve existing work and never approve your own submission.
+> Read AGENTS.md and docs/development/AGENT_ONBOARDING.md from current main, then docs/reports/README.md. Check the live board, existing branches, earlier returns and review comments. Continue my assigned task on its issued or explicitly agreed revision. If I provide a custom task with no ID, match it to existing work or clarify an authorized maintenance scope; do not substitute another task. If I ask to continue the execution plan without an ID, identify the next unclaimed eligible work in the current batch and coordinate one writer per ID. Publish an early checkpoint and keep the report on the same PR current. Verify the actual workflow, record what failed and leave the next safe action. Preserve existing work and never approve your own submission.
 
 ## Find the current work
 

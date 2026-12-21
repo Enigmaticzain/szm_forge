@@ -1,6 +1,6 @@
 # SZM Forge documentation
 
-Start with [the repository README](../README.md) and [single execution plan](../agent_plans/README.md).
+Start with [the repository README](../README.md), [new-agent onboarding](development/AGENT_ONBOARDING.md) and [single execution plan](../agent_plans/README.md).
 
 | Area | Location |
 |---|---|
