@@ -83,8 +83,14 @@
     {
       "command": "bash scripts/run_ci_checks.sh (local cmake/ctest + webui backend + webui build + catalogue contract profile)",
       "expected": "The repository's official CI profile runs locally as an extra regression gate",
-      "observed": "Not run locally: cmake/ctest are not installed in this sandbox (which cmake -> not found) and webui node_modules are absent. The same profile runs on this PR through .github/workflows/integration.yml (on: pull_request) with Python 3.12 and full dependencies; CI results are recorded on the PR after push.",
+      "observed": "Not run locally: cmake/ctest are not installed in this sandbox (which cmake -> not found) and webui node_modules are absent. The same profile runs on this PR through .github/workflows/integration.yml (on: pull_request) with Python 3.12 and full dependencies; its verify-stack job passed on PR #149 at head de5acf3ed (see the CI row).",
       "result": "not-run"
+    },
+    {
+      "command": "GitHub Actions on PR #149 at head de5acf3edb3484ac643bc51ac35e1a1be9f415fc: required-return (agent-return.yml), repository-guard, tooling (developer-tooling.yml), verify-stack (integration.yml running scripts/run_ci_checks.sh), Build C++ Engine, Test Python AI Engine, Build React Frontend, Build Full App (Linux x86_64)",
+      "expected": "The committed return validates, the repository scope guard is clean, tooling tests pass and the official CI profile plus build jobs succeed on this head",
+      "observed": "All required checks passed at de5acf3ed: required-return 52s, repository-guard 1m9s, tooling 1m19s, verify-stack 6m39s (this is the run_ci_checks.sh profile unavailable locally for lack of cmake), Build C++ Engine 3m42s, Test Python AI Engine 2m3s, Build React Frontend 6m9s, Build Full App (Linux x86_64) 23m59s; 'Publish verified tag release' skipped as expected for a pull request. Evidence: PR #149 checks.",
+      "result": "pass"
     }
   ]
 }
