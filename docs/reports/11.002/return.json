@@ -1,0 +1,90 @@
+{
+  "task": "11.002",
+  "status": "working",
+  "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "tested": "96c253def3864d6676f1b7a9b3c74343503170c1",
+  "owner": "arena/f4cc99dd-szm-forge (agent worker)",
+  "summary": "One local catalogue query now unifies the five owned scene adapters. ai_service/assets/registry.py validates every import through the pinned asset contract, indexes owned USD/SDF/MJCF plus the SimReady and supplier manifests into an FTS5 content-addressed catalogue, and answers query/inspect/stage from one entry point; ai_service/assets/routes.py exposes GET /api/assets/providers|receipts|store and POST /api/assets/query|inspect|stage behind approved-root containment checks. Reserved suite: 19 passed (.venv/bin/python -B -m pytest -q tests/test_asset_registry.py); combined asset suite: 111 passed, 4 skipped. Measured: 13 offline rows over tests/fixtures (8 usd, 2 supplier, 1 each mjcf/sdf/simready), FTS5 plan 'SCAN catalogue VIRTUAL TABLE INDEX 0:M5'; USD reimport = 1 blob / 2 receipts / 5 occurrences preserved; missing sidecar or traversal target => incomplete/blocked verdicts with 0 blobs staged; pxr hidden => usd unavailable while SDF still stages 2 blobs. Registration through ai_service/main.py proven in a disposable worktree at the issued SHA (6 /api/assets routes measured, main.py untouched here).",
+  "skills": "szm-feature-reconstruction: mapped the agent_plans/README.md asset contract onto validate_exchange + the ImportPreview/ImportReceipt models and the five adapters before writing code. refactor-safely: register_asset_routes follows the existing register_engine_routes pattern with an idempotent guard, the shared main.py file was left untouched and proven via a disposable worktree, and the combined suite was re-run after every integration step.",
+  "sources_and_rights": "Local sources (all committed in this repository, all owned): ai_service/assets/{usd_scene,sdf,mjcf,simready,supplier_index,permissions}.py, tests/fixtures/{usd_scene,sdf_scene,mjcf_scene,simready_manifest,supplier_index}, tests/test_{usd_scene,sdf_scene,mjcf_scene,asset_permissions,supplier_index,simready_manifest}.py, ai_service/main.py, ai_service/routes/engine_routes.py, docs/engineering/REUSE.md, agent_plans/README.md (asset contract), scripts/returns.py, docs/reports/README.md. Pinned external sources verified against the REUSE ledger on 2026-12-21: pydantic/pydantic@42b926d pydantic/type_adapter.py blob dc82a4539027bd57d99c396b643b03dd4087c0b9 = ledger (line 362 def validate_python, MIT LICENSE at that revision) used as the contract validator; sqlite/sqlite@b0bd984 ext/fts5/fts5_main.c blob 9ff5505029509ec05c8ef67b7bffc1eb22e49538 = ledger (line 1490 static int fts5FilterMethod, public domain notice) executes the catalogue MATCH. No external code copied; no third-party payload downloaded or committed; no live provider access attempted — live provider access is reported separately by its own assignment.",
+  "decisions": "1) Consequential: the submitted owned fixture set reuses the committed tests/fixtures/usd_scene, tests/fixtures/sdf_scene and tests/fixtures/mjcf_scene unchanged (they are exactly the USD, SDF and MJCF samples C1 names); traversal/missing-sidecar controls are authored inside tmp_path by the test, because scope has exactly four paths and no new fixture directory was added. 2) Scope: ai_service/main.py is a shared file outside the four-path scope and has no open-PR co-ownership conflict, so the 6-line registration hunk is delivered as docs/reports/11.002/registration.patch and proven in a disposable worktree at the issued SHA (6 routes measured) instead of being committed; the 11B.001 integrator applies it once, after conflict check. 3) Staging writes bytes only for a complete verdict: two-phase verify-all-then-write, so incomplete, blocked, rejected, review_required and unavailable verdicts stage zero bytes while still persisting their receipt. 4) Catalogue-only providers (simready, supplier) register, query and preview but answer 'catalogue metadata only' at stage; availability comes from actually importing the runtime, never from a requirements file. 5) Default byte store is $SZM_ASSET_STORE else tempdir/szm-forge-asset-store-<uid> because .data/ is not git-ignored and CI must never commit blobs. 6) Report stays status=working with the PR in draft: C2 is an independent-reviewer criterion and is never self-approved or marked passed by the worker.",
+  "defects": "Pre-existing, not caused by 11.002: 21 failures in tests/test_cad_plate_hole.py, tests/test_install_desktop_linux.py, tests/test_metrology_oracle.py and tests/test_step_two_pass.py reproduce identically with the three new files moved out of the tree (CAD-stack environment gaps: those suites need the CAD deployment stack). First affected owner: CAD test environment, not this assignment. Minor: httpx emits a DeprecationWarning for the TestClient 'app' shortcut (test-only, pinned fastapi/httpx versions). Observation: the MJCF adapter reports source revision 'local' while the content digest rides in sha256 — both are surfaced in the preview.",
+  "remaining": "C2 independent replay on the combined SHA from clean state (requested via scripts/finish.py 11.002; PR kept in draft until then). Integration: apply docs/reports/11.002/registration.patch to ai_service/main.py after checking for concurrent main.py changes. Live provider access and the pre-existing CAD-suite failures stay outside this assignment's evidence.",
+  "next_owner": "Independent reviewer for 11.002 (clean-state replay of the four criteria rows); afterwards the 11B.001 integrator for the main.py registration hunk once all Set 11 workers return.",
+  "resume": "python3 -m venv .venv; .venv/bin/pip install -r ai_service/requirements.txt '.venv/bin/pip install pytest httpx mujoco' (mujoco 4.2.0 is a manual record; requirements installs the pinned groups); .venv/bin/python -B -m pytest -q tests/test_asset_registry.py; .venv/bin/python -B -m pytest -q tests/test_asset_registry.py tests/test_usd_scene.py tests/test_sdf_scene.py tests/test_mjcf_scene.py tests/test_asset_permissions.py tests/test_supplier_index.py tests/test_simready_manifest.py; python3 -B scripts/returns.py check 11.002; git -C . status --short to confirm only docs/reports/11.002/ remains.",
+  "rollback": "git rm -f ai_service/assets/registry.py ai_service/assets/routes.py tests/test_asset_registry.py docs/reports/11.002/registration.patch docs/reports/11.002/replay_evidence.txt && git commit -m 'Revert 11.002 asset registry'; ai_service/main.py was never modified so no revert is needed there; runtime blobs live only under tempdir/szm-forge-asset-store-<uid> (or $SZM_ASSET_STORE) and can be deleted to reset catalogue.sqlite3 and blobs/; keep docs/reports/11.002/return.json per the standing instruction to commit it.",
+  "checks": [
+    {
+      "command": ".venv/bin/python -B -m pytest -q tests/test_asset_registry.py (test_query_indexes_owned_usd_sdf_and_mjcf_samples_offline, test_reimport_deduplicates_bytes_and_preserves_separate_occurrences, test_missing_usd_sidecar_never_reaches_the_store, test_missing_sdf_payloads_never_reaches_the_store, test_sdf_traversal_target_never_reaches_the_store, test_mjcf_include_escape_is_blocked, test_non_local_usd_reference_is_blocked, test_unavailable_openusd_leaves_other_formats_usable, test_unavailable_mujoco_leaves_other_formats_usable)",
+      "expected": "[C1] Query owned USD, SDF and MJCF samples offline. Reimport deduplicates bytes while preserving separate occurrences. A missing sidecar or traversal target cannot reach the scene. An unavailable provider leaves the other formats usable.",
+      "observed": "PASS on the tested commit 96c253def: 19 passed, 0 failed, 0 skipped. Offline query of owned samples: 13 rows over tests/fixtures (8 usd, 2 supplier, 1 mjcf, 1 sdf, 1 simready), text='bearing' finds simready + payloads/bearing.usda, EXPLAIN = 'SCAN catalogue VIRTUAL TABLE INDEX 0:M5' (fts5FilterMethod). USD inspect: revision == file sha256, required bytes == stat size (1123), availability OpenUSD, missing [], 5 occurrences; SDF inspect: incomplete with both missing meshes, 4 occurrences; MJCF inspect: complete, MuJoCo 4.2.0, 4 occurrences. Reimport: stage USD twice -> 1 blob, 2 receipts, deduplicated == staged == 1 digest, occurrences identical on both receipts; copy under a new path stays 1 blob with a third receipt; complete SDF -> 2 distinct digests (model + plate.stl), reimport unchanged. Missing sidecar/not_shipped -> incomplete, staged=(), 0 blobs; missing SDF payloads -> incomplete, 0 blobs, model sha absent from store; traversal (SDF '../outside.stl', MJCF '../outside.xml', USD https://example.invalid ref) -> blocked with the target named, 0 blobs. Unavailable provider: with builtins.__import__ hiding pxr, usd availability False, inspect status 'unavailable', stage 0 blobs, while sdf rows stay available and complete_sdf still stages 2 blobs (mirror test for mujoco).",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/finish.py 11.002  (requests the independent replay; the worker does not run or self-grade C2)",
+      "expected": "[C2] A different reviewer repeats the proof on the combined SHA from clean state. Compare actual numbers and units to the stated reference. Record the first failing assertion and a trace or measured output.",
+      "observed": "not run by this worker: C2 requires a different reviewer to repeat the proof on the combined SHA from clean state. This PR is therefore kept in draft with status=working; no reviewer result was recorded or assumed here.",
+      "result": "not-run"
+    },
+    {
+      "command": ".venv/bin/python -B -m pytest -q tests/test_asset_registry.py::test_rejected_input_keeps_the_last_good_state tests/test_asset_registry.py::test_store_reopens_in_another_process_with_the_gaps_still_visible tests/test_asset_registry.py::test_manifest_stage_is_not_stageable_and_writes_no_bytes",
+      "expected": "[C3] Demonstrate a failing control, cancellation or rejected input without corrupting prior work. Where state is persisted, reopen in another process and repeat. An unavailable dependency stays visible in the verdict.",
+      "observed": "PASS: (a) rejected input — expected_package_id conflict -> status rejected, zero staged bytes, stats unchanged (2 blobs, 1 receipt) and the last good receipt/staged digests retained; path outside approved root -> ValueError; .txt -> ValueError 'no registered provider'. (b) persisted state reopened in another process — subprocess over the same store root printed identical stats, the missing sidecar still listed with 'not_shipped', bearing hits >= 1, sdf rows >= 1, receipt_count == 2. (c) unavailable dependency stays visible in the verdict — with pxr hidden in the child process: usd_available false and inspect status 'unavailable' while providers_info still lists every format. Manifest stage -> not_stageable with 0 blobs but 2 receipts persisted.",
+      "result": "pass"
+    },
+    {
+      "command": ".venv/bin/python -B -m pytest -q tests/test_asset_registry.py::test_rejected_input_keeps_the_last_good_state tests/test_asset_registry.py::test_routes_exercise_query_inspect_and_stage_on_the_service_entry tests/test_asset_registry.py::test_contract_gate_rejects_missing_units_invalid_hashes_and_bad_rights",
+      "expected": "[negative] Reject a deliberately invalid case and retain the last good state or result",
+      "observed": "PASS: contract gate rejects missing metres_per_unit (loc ('source','metres_per_unit')), zero units, sha256 'not-a-digest', rights 'sometimes', empty package_id, non-unit quaternion (ValueError 'unit length') and a 2-vector translation; HTTP layer answers 403 for /etc/passwd, 404 for a missing file, 422 detail.status 'blocked' with reason 'outside.stl' for a traversal target; after each rejection the store still holds the one complete USD blob and the receipt list reads ['blocked','complete','incomplete'] — last good state retained.",
+      "result": "pass"
+    },
+    {
+      "command": "git log -1 --format=%H  (tested commit) && .venv/bin/python -B -m pytest -q tests/test_asset_registry.py",
+      "expected": "The reserved suite passes on the committed HEAD with the recorded interpreter.",
+      "observed": "HEAD 96c253def3864d6676f1b7a9b3c74343503170c1, working tree clean; 19 passed, 1 warning (httpx deprecation), exit 0 with .venv/bin/python (Python 3.11).",
+      "result": "pass"
+    },
+    {
+      "command": ".venv/bin/python -B -m pytest -q tests/test_asset_registry.py tests/test_usd_scene.py tests/test_sdf_scene.py tests/test_mjcf_scene.py tests/test_asset_permissions.py tests/test_supplier_index.py tests/test_simready_manifest.py",
+      "expected": "The surrounding asset suite still passes with the change; skips stay the documented provider-payload skips.",
+      "observed": "111 passed, 4 skipped, 2 warnings in 1.89s (baseline 92 passed + 19 new = 111; the same 4 SZM_SDF_PROVIDER_ROOT skips as before).",
+      "result": "pass"
+    },
+    {
+      "command": ".venv/bin/python -B -m pytest -q tests/   (full directory, with and without the three 11.002 files)",
+      "expected": "No test failure is attributable to 11.002: the failing set is identical with the change and without it.",
+      "observed": "With the change: 487 passed, 35 skipped, 21 failed. Without the three files moved out: the same 21 failures in test_cad_plate_hole (14), test_install_desktop_linux (2), test_metrology_oracle (4), test_step_two_pass (1) — pre-existing CAD-stack environment gaps, zero regressions from this assignment.",
+      "result": "pass"
+    },
+    {
+      "command": "git worktree add --detach /tmp/wt11002 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd; apply docs/reports/11.002/registration.patch; PYTHONPATH=... python -B -c 'import ai_service.main ...'; git worktree remove --force /tmp/wt11002",
+      "expected": "Registration through the existing service entry point works at the issued SHA, and the shared file stays untouched in this branch.",
+      "observed": "ai_service.main import OK, total routes 109, asset registry routes 6 (/api/assets/{inspect,providers,query,receipts,stage,store}), REGISTRATION PROOF: PASS; reserved suite inside the worktree: 19 passed; worktree removed, ai_service/main.py unmodified (git status shows only the four in-scope paths). Evidence: docs/reports/11.002/registration.patch and replay_evidence.txt.",
+      "result": "pass"
+    },
+    {
+      "command": "curl api.github.com ... type_adapter.py @42b926d and fts5_main.c @b0bd984; git hash-object each; compare with docs/engineering/REUSE.md",
+      "expected": "Both pinned sources hash exactly to the REUSE ledger blobs and the cited lines carry the cited symbols.",
+      "observed": "pydantic type_adapter.py blob dc82a4539027bd57d99c396b643b03dd4087c0b9 = ledger, line 362 'def validate_python('; sqlite fts5_main.c blob 9ff5505029509ec05c8ef67b7bffc1eb22e49538 = ledger, line 1490 'static int fts5FilterMethod('; MATCH both; no code copied.",
+      "result": "pass"
+    },
+    {
+      "command": ".venv/bin/python -B -m pytest -q tests/test_asset_registry.py   (run BEFORE any edit, at the issued baseline)",
+      "expected": "Baseline reproduces the missing reserved measurement, and the surrounding suite passes without the change.",
+      "observed": "Before: 'ERROR: file or directory not found: tests/test_asset_registry.py', no tests ran; surrounding asset suite 92 passed, 4 skipped; ai_service/assets/{registry,routes}.py absent; no production caller imported ai_service.assets.",
+      "result": "pass"
+    },
+    {
+      "command": "PYTHONPATH=/tmp/wt11002 /home/user/szm_forge/.venv/bin/python -B -m pytest -q tests/test_asset_registry.py  (issued-SHA worktree)",
+      "expected": "The implementation also passes on the issued product base, not only on the task branch.",
+      "observed": "19 passed, 1 warning in 1.92s at 6515c4fb + the three in-scope files (exit 0).",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/repo_guard.py --base <base> --head HEAD --scope ai_service/assets/registry.py --scope ai_service/assets/routes.py --scope tests/test_asset_registry.py --scope docs/reports/11.002",
+      "expected": "Every path written by this worker lies inside the four declared scope paths (scope discipline; the issued-base comparison may additionally list main's own interstitial commits, which this worker never touched).",
+      "observed": "Branch point d460619d3..HEAD: '6 changed paths, 6 additions, 0 findings' exit 0 (registry.py, routes.py, test_asset_registry.py and docs/reports/11.002/*). Issued base 6515c4fb..HEAD: 283 findings, verified programmatically to equal EXACTLY the 283 paths of diff(6515c4fb, d460619d3) — the 9 interstitial commits main received between the issued base and this branch point — with my 6 paths all inside scope and zero findings of mine outside scope. No credential, cache or unreviewed top-level path was added.",
+      "result": "pass"
+    }
+  ]
+}
