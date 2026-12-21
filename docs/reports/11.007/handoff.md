@@ -4,7 +4,7 @@
 **Scope** `docs/reports/11.007/` only — report-only job. No product, test, fixture, registry or shared file was edited.
 **Base / tested** `6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd` (branch `arena/84297932-szm-forge`)
 **Kernel under test** `manifold` (mesh fallback; `cadquery` unavailable — `STEP_CAPABLE=false`; no B-Rep/STEP claim)
-**Status** `ready` — all checks below ran and passed against the base revision.
+**Status** `blocked` — all owner-run checks below passed against the base revision; blocked only on `[C2]` independent reviewer repeat (the owner must not self-approve). Aligned to main's criteria policy (PR #145, `d460619d3`) on 2026-12-21.
 
 ## What was verified
 
@@ -40,9 +40,12 @@ python3 -B -m pytest -q tests/test_finite_placements.py
 g++ -std=c++20 -I src tests/test_assembly_world_bounds.cpp -o /tmp/worldbounds_test && /tmp/worldbounds_test
 #    -> [018] all world-frame bounds checks passed
 
-# 4. Existing browser spec (dashboard channel)
-(cd "new ui" && node_modules/.bin/playwright test tests/e2e/world-bounds.spec.ts --project chromium)
-#    -> 3 skipped (SZM_DASHBOARD_URL not set; no Chromium binary in this sandbox)
+# 4. Existing browser spec (dashboard channel, live local dashboard + CAD service)
+SZM_DASHBOARD_URL=http://127.0.0.1:8000 SZM_CAD_SERVICE_URL=http://127.0.0.1:8010 \
+  (cd "new ui" && node_modules/.bin/playwright test tests/e2e/world-bounds.spec.ts --project chromium --reporter=list)
+#    -> 1 passed (request-only case: rz=90 -> world [10,30,5], local [30,10,5]; x=1e999 -> 422 on both routes)
+#       2 page-driven cases fail at browserType.launch (no Chromium executable; CDN unreachable; no libnss3)
+#       With SZM_DASHBOARD_URL unset: 3 skipped
 
 # 5. Browser-component live probe against a running service
 SZM_CAD_SERVICE_URL=http://127.0.0.1:8010 (cd "new ui" && node_modules/.bin/vitest run \
@@ -55,6 +58,15 @@ SZM_CAD_SERVICE_URL=http://127.0.0.1:8010 (cd "new ui" && node_modules/.bin/vite
 entries). `live-http-trace.json` is a real unauthenticated HTTP replay against a
 `uvicorn cad_service.main:app` process on `127.0.0.1:8010` (loopback), showing
 the same numbers and the same 422 bodies over the wire.
+
+## Criteria map (returns.py criteria 11.007)
+
+| Criterion | Owner evidence | Result |
+|---|---|---|
+| `[C1]` Nonfinite placement returns explicit rejection; two boxes 100 mm apart span 110 mm. | replay.py 49/49, live uvicorn wire trace, node proxy | pass |
+| `[C2]` A separate reviewer repeats the analytical bounds. | not run — needs distinct reviewer identity (no self-approval) | not-run |
+| `[C3]` Invalid placement does not write stale or corrupt project state. | rejected create/PUT leave no file / identical sha256; rev stays 1; stale rev 409; second-process reopen rev 2 `[50,10,10]` | pass |
+| `[negative]` Reject a deliberately invalid case and retain the last good state or result | NaN/Inf/1e999/overflow/-5 length -> 422; stale -> 409; last good state retained; failing control local-only = `[10,10,10]` | pass |
 
 ## Independent acceptance checks
 
@@ -89,24 +101,33 @@ fresh implementation of that idea scoped to the 11.007 brief.
 - The exact B-Rep/OpenCascade kernel (`cadquery`) is not installed in this
   sandbox, so every number is from the `manifold3d`+`trimesh` mesh fallback.
   B-Rep/STEP bounds are not claimed here.
-- The browser e2e spec `new ui/tests/e2e/world-bounds.spec.ts` skipped because
-  `SZM_DASHBOARD_URL` is unset and no Chromium binary is available in this
-  environment (`@sparticuz/chromium` downloaded but cannot start — missing
-  system `libnss3`/`libnspr4`). The browser *component* path was exercised via
-  the live vitest probe (13 passed) instead.
+- The browser e2e spec `new ui/tests/e2e/world-bounds.spec.ts`: with a live
+  local dashboard (`webui/backend/server.js` on `:8000`, proxying the CAD
+  service on `:8010`) the request-only case **passed** (`rz=90` 30x10x5 box ->
+  local `[30,10,5]`, world `[10,30,5]`; raw `x=1e999` -> 422 on both routes).
+  The two page-driven cases fail at `browserType.launch`: the
+  `chromium_headless_shell-1234` executable is absent, `cdn.playwright.dev` and
+  `storage.googleapis.com` are unreachable from this sandbox, and there is no
+  system `libnss3`/`libnspr4`. With `SZM_DASHBOARD_URL` unset all 3 skip. The
+  spec was not modified (report-only). The browser *component* path was
+  exercised via the live vitest probe (13 passed) instead.
 - The checked-in dashboard bundle `webui/dist/index.html` at the base revision
   predates the `assembly-world-bounds` marker in `webui/src/components/CadWorkbench.tsx`
   (a fresh `vite build` of the same source contains the marker; the committed
   bundle does not). That is a stale-bundle observation, not a bounds-logic
   defect; recorded here for the integrator.
-- The plan reports `product_sha = null` / `approved_product_sha = 999b7a9…`
-  with a `PREVIEW ONLY` note because 10B.001 has no published handoff. This
-  replay ran on the assigned base revision `6515c4fb…` exactly as the branch
-  was issued; a later issued product SHA should be preferred if the dispatcher
-  provides one.
+- `plan.py --context 11.007` on main `d460619d3` issues `product_sha =
+  6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd` (the base used here);
+  `approved_product_sha = 999b7a9db195b078de492828cf5419fbb72f895f` remains
+  upstream-only. Product trees are unchanged between `6515c4fb1` and current
+  main `d460619d3` (`git diff` over `cad_service src webui "new ui" tests` is
+  empty), so the measurements carry over to main unchanged.
 
 ## Next owner
 
-Integrator for `11B.001` once all Set 11 workers have returned. This report is
-a submission, not an acceptance; an independent reviewer must repeat the
-replay on the combined product.
+Independent reviewer (distinct from the Assembly bounds reviewer) for `[C2]`
+on this PR head, then the delegated integrator:
+`python3 -B "$CONTROL/scripts/finish.py" 136 --integrate REVIEWED_HEAD --watch`
+(shared login: add `--replay /absolute/path/review.json` from the independent
+reviewer). This report is a submission, not an acceptance; the owner keeps
+PR #136 through review and never self-approves or merges.
