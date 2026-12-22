@@ -1,6 +1,8 @@
 """Offline tests for reports, PR events, older worktrees and release safeguards."""
+import contextlib
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -16,6 +18,18 @@ def sample(task, base, tested):
     row.update(status="ready", checks=[dict(command="measure", expected="5 mm",
                                             observed="5 mm, exit 0", result="pass")])
     return row
+
+
+@contextlib.contextmanager
+def isolated_reports():
+    """Give plan commands an empty docs/reports so published returns cannot change a test."""
+    with tempfile.TemporaryDirectory() as folder:
+        root = Path(folder)
+        (root / "docs/reports").mkdir(parents=True)
+        (root / plan.REFERENCES).parent.mkdir(parents=True)
+        shutil.copy(plan.ROOT / plan.REFERENCES, root / plan.REFERENCES)
+        with patch.object(plan, "ROOT", root):
+            yield root
 
 
 class ReportTests(unittest.TestCase):
