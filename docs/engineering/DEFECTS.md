@@ -244,11 +244,15 @@ Evidence and PR dispositions are in the [delivery audit](../reports/ops-readines
 
 **Close when** both tests use an isolated report tree and the suite passes with batches 11 and 12 simulated as published.
 
+**In review** · [#152](https://github.com/Enigmaticzain/szm_forge/pull/152): both tests use an isolated report tree; the simulated batches pass.
+
 ## F30 · Cached asset approval ignores dependency changes
 
 **High (rights) · 11.019.** `check_cached_approval` compares only the root SHA-256, package ID and revision. Changing `dependencies[0].sha256` in the approved fixture, or adding a nested dependency, keeps the approval valid. No service calls it yet.
 
 **Close when** a changed, added, removed or re-rated dependency invalidates the cache, an unchanged asset stays valid, and 11.019 replays it.
+
+**In review** · [#152](https://github.com/Enigmaticzain/szm_forge/pull/152): `approval_fingerprint` covers the dependency closure and rights. 11.019 still has to replay it.
 
 ## F31 · The reviewer's row blocks `ready`
 
@@ -256,14 +260,28 @@ Evidence and PR dispositions are in the [delivery audit](../reports/ops-readines
 
 **Close when** a ready return can leave the reviewer row `not-run`, and merging still requires an independent replay that covers it on the exact head.
 
+**In review** · [#152](https://github.com/Enigmaticzain/szm_forge/pull/152): implemented with tests; needs maintainer review as a policy change.
+
 ## F32 · Dispatch starts one Git process per published return
 
-**Medium (scale).** `working_products` runs `git show` for every worker return. A synthetic 10,400-assignment plan takes 136 s in 11,639 processes; the dispatch job stops at 10 minutes. See [the benchmark](../reports/ops-readiness-2027/bench_scale.py).
+**Medium (scale).** `working_products` runs `git show` for every worker return. A synthetic 10,400-assignment plan takes 141 s in 11,639 processes; the dispatch job stops at 10 minutes. See [the benchmark](../reports/ops-readiness-2027/bench_scale.py).
 
 **Close when** the same benchmark uses a few processes per batch and missing or altered returns are still refused.
+
+**In review** · [#152](https://github.com/Enigmaticzain/szm_forge/pull/152): 12.5 s and 1,295 processes on the same benchmark.
 
 ## F33 · Malformed dependencies are dropped and the asset is allowed
 
 **High (rights) · 10.020 and 11.019.** A dependency written as a path string, or `dependencies` written as an object, is skipped without a diagnostic. `evaluate_bundle(asset, "redistribute")` then returns `allowed`, against the contract that unknown dependencies cannot bundle.
 
 **Close when** every unreadable entry makes all actions `unknown`, keeps a reference and records a diagnostic.
+
+**In review** · [#152](https://github.com/Enigmaticzain/szm_forge/pull/152): unreadable entries block every action. 11.019 still has to replay it.
+
+## F34 · Closing dev mode kills unrelated processes
+
+**High (data loss on the user's machine) · desktop with `SZM_UI_DEV=1`.** `ReactUIManager::StopDevServer` ran `pkill -f 'vite'`, so exiting the app killed every process whose command line contained "vite": other dev servers, test runners, an editor open on `vite.config.ts`.
+
+**Close when** only the server the app started is stopped, a decoy process with "vite" in its name survives, and Ctrl+C still stops the server.
+
+**In review** · [#152](https://github.com/Enigmaticzain/szm_forge/pull/152): the app launches Vite directly and signals that PID; a `g++` harness shows the decoy surviving.
