@@ -15,6 +15,11 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
+          # codes/ is 4 GB of vendored references that this job never reads.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/codes/
       - name: Unit tests
         run: python3 -B -m unittest scripts.test_repo_guard -v
       - name: Inspect exact candidate tree
