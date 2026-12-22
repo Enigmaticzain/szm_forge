@@ -188,9 +188,29 @@ def check_pr(base, head, title, draft):
     print(f"{task} has a checkpoint. Independent review and acceptance remain separate.")
 
 
+def main_blobs(root, files):
+    """Bytes of each file on origin/main, or None if absent. One Git process for any number of files."""
+    files = list(files)
+    query = "".join(f"origin/main:{file}\n" for file in files).encode()
+    proc = subprocess.run(["git", "cat-file", "--batch"], cwd=root, input=query, capture_output=True)
+    require(proc.returncode == 0, "Git could not read origin/main. Check refs and history.")
+    data, blobs, at = proc.stdout, [], 0
+    for _ in files:
+        end = data.index(b"\n", at)
+        head, at = data[at:end].split(), end + 1
+        if head[-1] == b"missing":
+            blobs.append(None)
+            continue
+        size = int(head[2])
+        blobs.append(data[at:at + size] if head[1] == b"blob" else None)
+        at += size + 1
+    return blobs
+
+
 def require_batch(root, n, workers, previous, published):
     # Workers through 10 predate returns. Their 24 rows remain mandatory in the receipt.
     tasks = [f"{n}B.001"] + (list(workers) if n > 10 else [])
+    on_main = dict(zip(tasks, main_blobs(root, map(path, tasks)))) if published else {}
     for key in tasks:
         file = root / path(key)
         require(file.is_file() and not file.is_symlink(), f"Missing {path(key)} for {n}B")
@@ -199,9 +219,7 @@ def require_batch(root, n, workers, previous, published):
         if key in workers:
             require(data["base"] == previous, f"{key} report does not use the batch input")
         if published:
-            blob = subprocess.run(["git", "show", f"origin/main:{path(key)}"],
-                                  cwd=root, capture_output=True)
-            require(blob.returncode == 0 and blob.stdout == raw, f"Unpublished {key} return")
+            require(on_main[key] == raw, f"Unpublished {key} return")
 
 
 def pull_requests():

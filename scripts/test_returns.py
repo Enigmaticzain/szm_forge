@@ -171,6 +171,50 @@ class ReportTests(unittest.TestCase):
             file.write_text(json.dumps(row))
             run("check", task, error="Fetch history")
 
+    def test_published_returns_are_compared_with_main_in_one_read(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            workers = [f"11.{i:03}" for i in range(1, 25)]
+            base = "a"*40
+
+            def git(*args):
+                return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
+
+            git("init", "-q")
+            git("config", "user.name", "Fixture")
+            git("config", "user.email", "test@example.org")
+            for key in ("11B.001", *workers):
+                file = root / returns.path(key)
+                file.parent.mkdir(parents=True)
+                file.write_text(json.dumps(sample(key, base, "b"*40)))
+            git("add", "--all")
+            git("commit", "-qm", "fixture")
+            git("update-ref", "refs/remotes/origin/main", "HEAD")
+            real, calls = subprocess.run, []
+
+            def counted(command, **kwargs):
+                calls.append(command)
+                return real(command, **kwargs)
+
+            with patch.object(subprocess, "run", side_effect=counted):
+                returns.require_batch(root, 11, workers, base, True)
+            self.assertEqual(calls, [["git", "cat-file", "--batch"]])
+            file = root / returns.path("11.007")
+            published = file.read_bytes()
+            for altered in (published + b"\n", published.replace(b'"ready"', b'"ready" ')):
+                file.write_bytes(altered)
+                with self.assertRaisesRegex(ValueError, "Unpublished 11.007"):
+                    returns.require_batch(root, 11, workers, base, True)
+            file.write_bytes(published)
+            git("rm", "-q", "--cached", str(returns.path("11.009")))
+            git("commit", "-qm", "unpublish")
+            git("update-ref", "refs/remotes/origin/main", "HEAD")
+            with self.assertRaisesRegex(ValueError, "Unpublished 11.009"):
+                returns.require_batch(root, 11, workers, base, True)
+            git("update-ref", "-d", "refs/remotes/origin/main")
+            with self.assertRaisesRegex(ValueError, "Unpublished 11B.001"):
+                returns.require_batch(root, 11, workers, base, True)
+
     def test_numbering_focus_and_worker_location(self):
         jobs, record = plan.load()
         batches = plan.cycle.execution_batches(jobs)
