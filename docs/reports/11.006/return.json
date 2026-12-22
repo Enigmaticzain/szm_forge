@@ -1,0 +1,42 @@
+{
+  "task": "11.006",
+  "status": "blocked",
+  "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "owner": "Assembly mate reviewer",
+  "summary": "Report-only checkpoint: batch 11 has no issued product; no mate replay was performed. Only docs/reports/11.006/return.json changed.",
+  "skills": "Read szm-feature-reconstruction and review-changes; their product tracing and review steps remain unrun because no product has been issued. No graph tools were available in this session.",
+  "sources_and_rights": "Brief pins Playwright page.ts locator and tracing.ts start at bc164873ac80976fdef1f27fa9ca05a376ab712b and its LICENSE; source inspection and license verification are pending. No external code copied.",
+  "decisions": "Stopped at dispatcher preview gate; did not substitute approved_product_sha or use the control revision as the product. Current control HEAD and origin/main both 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd.",
+  "defects": "No product defect established; mate behavior not evaluated.",
+  "remaining": "10B.001 has unfinished evidence and no dispatch approval. Inputs 10.005 and 10.013 and the batch 11 product remain unverified. Fixture, before/after state hashes, reference edit, wrong-hand and orphan rejection, cancellation, removal, undo/reopen and independent endpoint/pose measurement are all pending.",
+  "next_owner": "10B integrator and owner to publish the tested handoff; then assembly mate reviewer and independent reviewer.",
+  "resume": "On refreshed clean main run python3 -B scripts/plan.py --context 11.006 and python3 -B scripts/plan.py --prompt 11.006; proceed only after product_sha is issued or the owner supplies a working SHA under the documented --base procedure. Verify inputs and replay the brief on that exact product.",
+  "rollback": "Report-only checkpoint; revert its report commit if necessary. No product files changed.",
+  "checks": [
+    {
+      "command": "python3 -B scripts/plan.py --check",
+      "expected": "Plan validates",
+      "observed": "exit 0: Verified 252 worker assignments across 57 worker batches and 48 integration handoffs",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --context 11.006",
+      "expected": "Issued product_sha for batch 11",
+      "observed": "exit 0, product_sha null; PREVIEW ONLY until batch 10B publishes tested product or owner supplies working SHA",
+      "result": "fail"
+    },
+    {
+      "command": "python3 -B scripts/returns.py show 10B.001 --github",
+      "expected": "Published handoff",
+      "observed": "exit 0: unfinished evidence at docs/reports/10B.001/draft.json, no dispatch approval",
+      "result": "fail"
+    },
+    {
+      "command": "Replay actual assembly mate workflow, mutation hashes, undo and reopen",
+      "expected": "Stable endpoint IDs and pose; rejected invalid hand and orphan references; no stale constraints",
+      "observed": "Not run: no issued product SHA or verified prerequisite returns. No fixture or state hashes claimed. Independent review also pending.",
+      "result": "not-run"
+    }
+  ]
+}
