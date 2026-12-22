@@ -256,7 +256,7 @@ Evidence and PR dispositions are in the [delivery audit](../reports/ops-readines
 
 ## F31 · The reviewer's row blocks `ready`
 
-**High (delivery) · Sets 11–67.** A ready return needs every brief row to pass, including `[C2] A separate reviewer repeats…`, but the procedure asks for that reviewer only after the PR is ready, and `finish.py` refuses drafts. #130, #136, #146, #147, #149 and #150 are held at `not-run`; #148 filled the row with a second method from its own session.
+**High (delivery) · Sets 11–67.** A ready return needs every brief row to pass, including `[C2] A separate reviewer repeats…`, but the procedure asks for that reviewer only after the PR is ready, and `finish.py` refuses drafts. #146 and #150 are held by the reviewer row alone; #130, #136, #147 and #149 also have other unrun or failed rows. #148 filled the row with a second method from its own session.
 
 **Close when** a ready return can leave the reviewer row `not-run`, and merging still requires an independent replay that covers it on the exact head.
 
