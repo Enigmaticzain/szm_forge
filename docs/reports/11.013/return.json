@@ -1,0 +1,48 @@
+{
+  "task": "11.013",
+  "status": "blocked",
+  "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "owner": "Gearbox acceptance reviewer",
+  "summary": "Source review supports the expected gearbox arithmetic and cancellation/update semantics, but the requested browser replay, saved project bytes, trace, and independent save/reopen check could not be performed. The dispatcher is PREVIEW ONLY (product_sha null; approved_product_sha 999b7a9db195b078de492828cf5419fbb72f895f), and a usable browser runtime is unavailable: Playwright browser download failed with TLS ECONNRESET, apt package indexes are unreachable, and the fallback Chromium lacks system libraries. No product changes were made; this report is limited to docs/reports/11.013.",
+  "skills": "szm-feature-reconstruction: traced the existing gearbox UI, arithmetic helper, update reducer, persistence workflow, and existing unit/e2e expectations without modifying shared code. review-changes: compared cancel and commit mutation paths and identified the missing required independent replay. No browser-level skill checks were completed.",
+  "sources_and_rights": "Task brief: agent_plans/sets/11/11.013.md; input: agent_plans/sets/10/10.014.md; procedure: docs/reports/README.md. Internal source evidence inspected at the branch base: new/ui/src/components/mechanical/gearTrainModel.ts, gearboxOperatingPoint.ts, new/ui/src/components/MechanicalWorkspace.tsx, new/ui/src/store/ProjectContext.tsx, and existing gearbox/assembly e2e specs and helper. No external sources or third-party assets used. Chromium fallback package @sparticuz/chromium 152.0.0 is MIT but could not execute because runtime dependencies are absent; no package files were added to repository scope.",
+  "decisions": "Followed the report-only scope and did not change application code or tests. Did not treat source inspection or existing test assertions as proof of the required user workflow. Did not fabricate a trace, project artifact, or tested revision. Stopped before browser replay because no approved product SHA was issued and browser launch was blocked by missing libnspr4/libnss3 libraries; apt indexes could not be fetched. Preserve this blocked report and resume only on a published/owner-supplied product revision with a working Chromium environment.",
+  "defects": "No product defect independently reproduced. Required acceptance evidence is missing: actual 240 RPM browser state, interactive 32-tooth cancel and separate commit, saved project bytes, reopened stable study ID/revision, and independent reviewer replay. This is an execution/evidence blocker, not a claim that the product is defective.",
+  "remaining": "Must obtain the owner's working product SHA (the dispatcher currently has product_sha null; approved_product_sha is 999b7a9db195b078de492828cf5419fbb72f895f), then run the full browser protocol: baseline 1440 RPM input at 6:1 => 240 RPM; compare/edit G4=32, cancel and verify unchanged study; independently apply G4=32 => 360 RPM; save/reopen and compare stable study ID and revision. Capture browser trace and exact project bytes in this report folder, have an independent reviewer repeat arithmetic and save/reopen/cancel checks, then update and stamp the return. No local browser trace or project bytes exist.",
+  "next_owner": "Gearbox acceptance reviewer / owner supplying the approved working product revision; then an independent reviewer for required duplicate checks.",
+  "resume": "After owner provides a working product SHA and a Chromium runtime with required shared libraries, run python3 -B scripts/plan.py --context 11.013 and verify the issued SHA; start the app from new/ui on port 3000, replay the required workflow in Chromium, save trace and exact project bytes under docs/reports/11.013/, then update this return, run returns.py stamp/check, and request independent review. Keep all changes within docs/reports/11.013.",
+  "rollback": "Report-only change: restore docs/reports/11.013/return.json to the prior blank working template from the branch base if this checkpoint must be discarded. No application or test files were changed.",
+  "checks": [
+    {
+      "command": "python3 -B scripts/plan.py --context 11.013",
+      "expected": "An issued working product SHA for authorized replay.",
+      "observed": "PREVIEW ONLY; product_sha is null; approved_product_sha is 999b7a9db195b078de492828cf5419fbb72f895f; note directs waiting for batch 10B or owner-supplied --base.",
+      "result": "fail"
+    },
+    {
+      "command": "Source review of new/ui/src/components/mechanical/gearboxOperatingPoint.ts and new/ui/src/components/mechanical/gearTrainModel.ts; arithmetic oracle in new/ui/tests/e2e/support/assemblyAccounting.ts",
+      "expected": "Verify 1440*(20/40)*(16/48)=240 RPM and 1440*(20/40)*(16/32)=360 RPM.",
+      "observed": "Source formula yields 240 RPM for G4=48 (6:1) and 360 RPM for G4=32 (4:1). Source inspection only; no UI replay.",
+      "result": "pass"
+    },
+    {
+      "command": "Review MechanicalWorkspace.tsx cancel/apply handlers and ProjectContext.tsx updateGearboxStudy",
+      "expected": "Cancel leaves existing study unchanged; apply preserves ID and increments revision once.",
+      "observed": "cancelComparison clears comparison state and does not call updateGearboxStudy; applyComparison calls update once; update preserves previous ID and increments revision. Source inspection only; behavior not browser-verified.",
+      "result": "pass"
+    },
+    {
+      "command": "cd 'new ui' && npx playwright test tests/e2e/gearbox-study.spec.ts tests/e2e/assembly-accounting.spec.ts",
+      "expected": "Run the browser acceptance scenarios and produce trace/evidence.",
+      "observed": "not run: Playwright browser download was blocked by TLS ECONNRESET; fallback Chromium /tmp/chromium fails to launch because libnspr4.so and libnss3.so are missing; apt package index access is blocked. No trace or project bytes produced.",
+      "result": "not-run"
+    },
+    {
+      "command": "Independent reviewer repeats arithmetic, cancel preservation, and save/reopen stability",
+      "expected": "Independent confirmation using the actual application and saved project bytes.",
+      "observed": "not run; no browser replay or project bytes available.",
+      "result": "not-run"
+    }
+  ]
+}
