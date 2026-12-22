@@ -1,6 +1,6 @@
 {
  "status": "PROPOSAL. Nothing was deleted or closed. Owner approval is required (AGENTS.md).",
- "recovery_manifest_sha256": "cecefb4bc91c483cc732661bfdd298eef2fbb9204f4ef64e9bb1ea02bbe05986",
+ "recovery_manifest_sha256": "eab41eba7394751f504d68e233c4ec7e9252c9db36f36a76bc3c3fdf7cb02e73",
  "preconditions": [
   "no open PR head or base and no reference in active docs or automation (re-check)",
   "re-read each ref and refuse if its SHA differs from this manifest",

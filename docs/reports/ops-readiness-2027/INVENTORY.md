@@ -39,11 +39,11 @@ Machine readable: [inventory.json](inventory.json) · [recovery manifest](recove
 | 11.003 | #134 | externally-blocked | installed-build browser run; artifact host unreachable in sandbox |
 | 11.004 | #149 | partial | C2 replay, browser drive, 20 environment-gap pytest failures |
 | 11.005 | #147 | partial | C2 replay, C3 browser project path |
-| 11.006 | #146 | ready-pending-review | C2 independent replay |
+| 11.006 | #146 | ready-pending-review | C2 independent replay; its one red verify-stack run was apt exit 100 on the runner, the push run passed |
 | 11.007 | #136 | partial | C2 replay, 2 browser-driven world-bounds cases |
 | 11.008 | #124 | needs-replay | stopped on an obsolete 10B wait; live probes not run |
 | 11.009 | #138 | needs-repair | replayed on 6515c4fb (the issued source); restamp obsolete SHA row, then review |
-| 11.010 | #148 | ready | tooling check red only because of F29 test defect; then review |
+| 11.010 | #148 | ready | tooling red only because of F29; its C2 pass is the author's own second method, so an independent replay is still needed |
 | 11.011 | #139 | needs-replay | stopped on an obsolete 10B wait; browser row not run |
 | 11.012 | #130 | ready-pending-review | C2 independent replay |
 | 11.013 | #132 | needs-replay | browser scenarios never ran |

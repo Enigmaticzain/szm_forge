@@ -5732,7 +5732,7 @@
    "unique_value": true,
    "disposition": "ready-pending-review",
    "canonical_pr": null,
-   "note": "C2 independent replay"
+   "note": "C2 independent replay; its one red verify-stack run was apt exit 100 on the runner, the push run passed"
   },
   {
    "number": 147,
@@ -5824,7 +5824,7 @@
    "unique_value": true,
    "disposition": "ready",
    "canonical_pr": null,
-   "note": "tooling check red only because of F29 test defect; then review"
+   "note": "tooling red only because of F29; its C2 pass is the author's own second method, so an independent replay is still needed"
   },
   {
    "number": 149,
