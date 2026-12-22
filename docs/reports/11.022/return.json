@@ -1,0 +1,60 @@
+{
+  "task": "11.022",
+  "status": "blocked",
+  "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "owner": "Artifact identity reviewer (Arena agent)",
+  "summary": "Execution is blocked before package replay: the current dispatcher has issued no working product SHA for 11.022. The 10B.001 handoff is still unpublished and the plan explicitly marks this prompt PREVIEW ONLY. No product files were changed. A prior 10B package is documented, but it is not accepted as the issued batch-11 candidate and has not been downloaded or independently replayed here.",
+  "skills": "Read .agents/skills/szm-feature-reconstruction/SKILL.md and .claude/skills/review-changes/skill.md. Applied the reconstruction skill's owned-artifact, exact-identity, and evidence requirements by stopping before inspecting or executing unissued bytes. The review skill's graph steps were not run because no graph tools are available in this environment; there are no code changes to review.",
+  "sources_and_rights": "The assignment nominates Playwright at bc164873ac80976fdef1f27fa9ca05a376ab712b (packages/playwright-core/src/client/page.ts locator and tracing.ts start) with its LICENSE. Those source files and terms were not fetched or reused because replay did not start. Existing candidate lead only: docs/reports/10B.001/progress.md names artifact https://github.com/Enigmaticzain/szm_forge/actions/runs/50378905011/artifacts/17266345051, package-build SHA b820db30d80e690c9a2c93386ebfff835a00dc05, tar.gz SHA-256 b4e4c1a6b27f3aee1590c71d85a8c5e57729e683e6362904b38ebd4e322003bd, AppImage SHA-256 1fa74423a9aa56c2812d77531769bc00b4cdf0fa6f4c6544d3f2fc62ae9cf072, and declared Workshop UI digest 5319ecf66bc6d504b97442b4c7d81365aad42bc566fd0271fd902a15c002f1c0. These are copied declarations from the report, not measurements in this return; do not treat them as validated batch-11 evidence.",
+  "decisions": "Followed report-only scope and made no code, tests, fixtures, registry, or shared-file changes. `scripts/plan.py --context 11.022` reports product_sha=null, approved_product_sha=999b7a9db195b078de492828cf5419fbb72f895f and a note to finish 10B or supply the owner's working SHA; `scripts/plan.py --prompt 11.022` says PREVIEW ONLY and no working commit issued. `scripts/returns.py board 11 --github` reports zero published handoffs, identifies 10B as next, and shows 11.022 has no merged return or existing PR. The approved SHA is not present in this checkout's object database. I did not substitute the earlier b820db30 package: it is a 10B package SHA, not the unissued approved candidate SHA. The 10B progress file itself says all 24 rows require independent verification. Result: no artifact identity claim can safely be made, so leave this checkpoint blocked and do not self-approve.",
+  "defects": "No product defect was observed because the required candidate was not available for replay. Blocking process gap: no batch-11 working SHA/package is issued while 10B.001 remains unpublished. Severity: task-blocking. Proposed owner: release/integration owner to complete and publish 10B.001 and issue the candidate SHA plus artifact URL, or provide an explicitly authorized working SHA.",
+  "remaining": "Not run: download and validate exact issued archive; launch extracted/installed executable outside source with a clean profile; compare package SHA, embedded build ID, manifest and served UI digest; wrong-SHA, wrong-UI, mismatched archive and corrupted-byte negatives; stale server/cache exclusion; independent reviewer replay. The prior 10B artifact URL is a lead only and is not proof for the batch-11 candidate. No independent reviewer or tested package evidence is available in this checkpoint.",
+  "next_owner": "Release/integration owner for 10B.001, then the 11.022 artifact identity reviewer and a separate reviewer.",
+  "resume": "After the 10B.001 handoff is published, refresh the approved control checkout and run `python3 -B scripts/plan.py --context 11.022` and `python3 -B scripts/plan.py --prompt 11.022`. Confirm the issued product SHA and package URL. On the designated laptop, download only that package, verify its trusted archive digest before extraction, and perform all three replay protocol steps plus independent digest/build-ID review. Update this same return with observed outputs and links; do not infer expected values from the download itself.",
+  "rollback": "No product change to roll back. If the report-only checkpoint is withdrawn, revert only the 11.022 report commit; preserve the branch and all upstream 10B evidence. Never delete or rewrite shared history.",
+  "checks": [
+    {
+      "command": "python3 -B scripts/plan.py --check",
+      "expected": "Current plan structure and assignment catalog validate.",
+      "observed": "Exit 0: Verified 252 worker assignments across 57 worker batches and 48 integration handoffs (105 total sets). This structural check does not issue a product SHA or validate a package.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --context 11.022",
+      "expected": "A working batch-11 product SHA and authorized execution input are issued.",
+      "observed": "Exit 0, but context reports product_sha=null, approved_product_sha=999b7a9db195b078de492828cf5419fbb72f895f and PREVIEW ONLY; it instructs completion/publication of 10B.001 or provision of the owner's working SHA before editing.",
+      "result": "fail"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --prompt 11.022",
+      "expected": "Executable task prompt backed by a working commit.",
+      "observed": "Exit 0, prompt explicitly says PREVIEW ONLY and 'No working commit issued'; cannot authorize replay against an unissued candidate.",
+      "result": "fail"
+    },
+    {
+      "command": "python3 -B scripts/returns.py board 11 --github",
+      "expected": "Inspect current handoffs and existing 11.022 submission before work.",
+      "observed": "Exit 0; zero published handoffs, next is 10B, 11.022 has no merged return and no existing PR. Multiple other worker PRs are listed but none is 11.022.",
+      "result": "pass"
+    },
+    {
+      "command": "git cat-file -t 999b7a9db195b078de492828cf5419fbb72f895f",
+      "expected": "Approved candidate revision exists locally so its relationship can be checked.",
+      "observed": "Git reports 'could not get object info'; candidate object is unavailable in this checkout.",
+      "result": "fail"
+    },
+    {
+      "command": "Replay exact issued package and run extracted/installed executable plus wrong-SHA, wrong-UI, archive-mismatch and tamper negatives",
+      "expected": "Package digest, embedded build ID and UI digest match the trusted manifest; all tampered/stale controls fail closed.",
+      "observed": "Not run: no batch-11 working SHA or issued artifact; 10B handoff remains unpublished. The old 10B package declaration was not substituted or downloaded.",
+      "result": "not-run"
+    },
+    {
+      "command": "Independent reviewer repeats digest and build-ID checks and rules out stale server/cache",
+      "expected": "Separate reviewer confirms candidate identity on a clean replay.",
+      "observed": "Not run: no eligible issued candidate or independent reviewer evidence.",
+      "result": "not-run"
+    }
+  ]
+}
