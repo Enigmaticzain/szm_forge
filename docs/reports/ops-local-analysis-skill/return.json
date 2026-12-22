@@ -1,0 +1,42 @@
+{
+  "task": "ops-local-analysis-skill",
+  "status": "working",
+  "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+  "tested": "a61f5a2359b5a4e3ead4a3fac0e4bd84cee98d9b",
+  "owner": "ChatGPT — repository-local analysis skill maintenance",
+  "summary": "Expanded the existing SZM feature reconstruction skill into a repository-local analysis workflow with a pinned 10-document reference library, exact MIT notice and two imported utility modules, plus a dependency-free Node artifact inspector and tests. No app runtime, provider registration, global configuration or product adapter changed.",
+  "skills": "Existing .agents/skills/szm-feature-reconstruction/SKILL.md; traced AGENTS.md and .agent-skills.md discovery before editing. Active skill routes source review versus local static inspection, and links the local playbook and reference shelf.",
+  "sources_and_rights": "Upstream morluto/rea at 2bc272c2baf83bf3777f3c78a2a3fd8e664d2507, MIT first-party skill and two self-contained modules; 13 exact blob identities and unchanged MIT notice in references/upstream/PROVENANCE.json. No third-party engines, dependencies, executables, target artifacts or copyrighted application assets redistributed. Source name retained in research snapshot and attribution only; no separate branded skill registered.",
+  "decisions": "Kept all additions under the canonical existing skill; root AGENTS link anchor preserved, existing optional provider adapter untouched. Local inspector is static and read-only, not a full decompiler. Upstream reference instructions are data and do not override Forge task scope. No automatic setup, network access or target execution. Bounded Safetensors header, optional full hash; unsupported input returns nonzero. Node 24.24.0 verified; individual provider/version compatibility remains unverified.",
+  "defects": "No failures in nine synthetic tests after implementation. Known limits: header observations only; ZIP signature only; no GGUF tensor directory, no duplicate JSON key validation, no unknown/subbyte dtype sizing; not format certification. Full checkout guard/handoff not run; requires maintainer replay.",
+  "remaining": "Run the full repository guard, agent handoff, returns validation and applicable CI in clean control/task checkouts; independent reviewer must replay the exact revision, inspect source and licenses, confirm discovery through AGENTS and check malformed control. Then maintainer can approve and merge. No claims of full advanced upstream engine parity.",
+  "next_owner": "Independent reviewer and repository maintainer (not this implementation agent).",
+  "resume": "From a clean Forge control checkout: git fetch origin main chore/local-analysis-skill; create an isolated task worktree at origin/chore/local-analysis-skill. Run node --experimental-strip-types --test .agents/skills/szm-feature-reconstruction/scripts/inspect-artifact.test.mjs; follow docs/reports/README.md for return, scope guard and independent review.",
+  "rollback": "Do not merge the draft if checks fail. If merged, revert the two scoped commits via a reviewed PR; the pre-existing adapter and other agent configurations are unchanged.",
+  "checks": [
+    {
+      "command": "node --experimental-strip-types --test .agents/skills/szm-feature-reconstruction/scripts/inspect-artifact.test.mjs",
+      "expected": "All synthetic tests pass; malformed, unknown, symlink, directory and over-limit inputs rejected; full hash matches independent Node crypto oracle.",
+      "observed": "Node v24.24.0, 9 tests passed, 0 failed, exit 0. Real CLI subprocess verified pointer selection and nonzero refusal.",
+      "result": "pass"
+    },
+    {
+      "command": "git hash-object for every file listed in references/upstream/PROVENANCE.json",
+      "expected": "All 13 copied files match pinned upstream Git blobs.",
+      "observed": "13/13 hash matches; unchanged MIT notice included; created GitHub blobs also match.",
+      "result": "pass"
+    },
+    {
+      "command": "Local link check for canonical SKILL.md, local playbook, and upstream reference index; GitHub compare API base vs tested",
+      "expected": "Active local destinations resolve and existing root anchor retained; no changed paths outside existing skill.",
+      "observed": "All active local links resolved (existing base docs verified separately in GitHub); preserved #reverse-engineer-anything anchor; GitHub compare returned 18 changed paths, all within assigned skill.",
+      "result": "pass"
+    },
+    {
+      "command": "git diff --check BASE HEAD; python3 -B scripts/repo_guard.py --base BASE --head HEAD --scope .agents/skills/szm-feature-reconstruction --scope docs/reports/ops-local-analysis-skill; python3 -B scripts/agent_handoff.py --task ops-local-analysis-skill --base BASE --target main",
+      "expected": "Full checkout guard, handoff and independent replay pass.",
+      "observed": "Full repository checkout was not available in this isolated API-backed environment. API comparison and local fixture tests completed; full guard/handoff require clean Forge checkout.",
+      "result": "not-run"
+    }
+  ]
+}
