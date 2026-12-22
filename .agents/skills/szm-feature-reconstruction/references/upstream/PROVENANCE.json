@@ -1,0 +1,74 @@
+{
+  "source": "https://github.com/morluto/rea",
+  "revision": "2bc272c2baf83bf3777f3c78a2a3fd8e664d2507",
+  "license": "MIT",
+  "notice": "references/upstream/LICENSE",
+  "purpose": "Pinned first-party authored skill, technical reference documents, and independent format utility modules. No third-party engines, packages, assets, binaries or dependencies redistributed.",
+  "files": [
+    {
+      "local": "references/upstream/REFERENCE.md",
+      "source": ".agents/skills/reverse-engineer-anything/SKILL.md",
+      "git_blob": "e92b3f94aca4dcf0de0f59b99cf0ca02a9d90d4b"
+    },
+    {
+      "local": "references/upstream/references/android-applications.md",
+      "source": ".agents/skills/reverse-engineer-anything/references/android-applications.md",
+      "git_blob": "f623ce01c75017e0b2d4a6704df37a769a7e59f2"
+    },
+    {
+      "local": "references/upstream/references/connection-and-recovery.md",
+      "source": ".agents/skills/reverse-engineer-anything/references/connection-and-recovery.md",
+      "git_blob": "b92fc123d73852f627518bbd718f5d52e18bca45"
+    },
+    {
+      "local": "references/upstream/references/desktop-build.md",
+      "source": ".agents/skills/reverse-engineer-anything/references/desktop-build.md",
+      "git_blob": "4376621624786f226a72cd0bde70fdb71bc435fb"
+    },
+    {
+      "local": "references/upstream/references/environments.md",
+      "source": ".agents/skills/reverse-engineer-anything/references/environments.md",
+      "git_blob": "2b7f1d2f05913a836d0202e99e5afbc568ef4bb9"
+    },
+    {
+      "local": "references/upstream/references/evidence-workflows.md",
+      "source": ".agents/skills/reverse-engineer-anything/references/evidence-workflows.md",
+      "git_blob": "02bb5b25c21cd12a20917e3ddc69707b88e23719"
+    },
+    {
+      "local": "references/upstream/references/javascript-applications.md",
+      "source": ".agents/skills/reverse-engineer-anything/references/javascript-applications.md",
+      "git_blob": "25cfe08eef6fc2cebc502973e9f6424802d25ae7"
+    },
+    {
+      "local": "references/upstream/references/native-and-artifacts.md",
+      "source": ".agents/skills/reverse-engineer-anything/references/native-and-artifacts.md",
+      "git_blob": "2ddb881c24e6bcc2f1257ba1903e906db78a6efe"
+    },
+    {
+      "local": "references/upstream/references/runtime-observation.md",
+      "source": ".agents/skills/reverse-engineer-anything/references/runtime-observation.md",
+      "git_blob": "312e8e97835f5d482a0dc4ac6690c55ac2a66739"
+    },
+    {
+      "local": "references/upstream/references/vb6-native-ocx.md",
+      "source": ".agents/skills/reverse-engineer-anything/references/vb6-native-ocx.md",
+      "git_blob": "0a1dfffb4bac1c055999124cd89b9d82df9b4265"
+    },
+    {
+      "local": "scripts/vendor/ModelTensorTypes.ts",
+      "source": "src/model/ModelTensorTypes.ts",
+      "git_blob": "a7523647858a4f7b69c35ab5bfaa940d329f8601"
+    },
+    {
+      "local": "scripts/vendor/jsonPointer.ts",
+      "source": "src/domain/jsonPointer.ts",
+      "git_blob": "da3575680ea3c2986fe62636d3ec060c1a209969"
+    },
+    {
+      "local": "references/upstream/LICENSE",
+      "source": "LICENSE",
+      "git_blob": "2d476d24fa5a9ae2ab35e5fd121494049eb2ee5d"
+    }
+  ]
+}
