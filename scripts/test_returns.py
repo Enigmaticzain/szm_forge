@@ -48,6 +48,33 @@ class ReportTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 returns.validate(data, "11.001")
 
+    def test_only_briefed_reviewer_rows_may_wait_for_the_reviewer(self):
+        criteria = returns.checklist("11.002")
+        row = sample("11.002", "a"*40, "b"*40)
+        row["checks"] = [dict(c, command="run", observed="ok", result="pass") for c in returns.rows_for(criteria)]
+        review = next(c for c in row["checks"] if c["expected"].startswith("[C2] A different reviewer"))
+        review.update(command="independent replay", observed="not run by the author", result="not-run")
+        returns.validate(row, "11.002", ready=True)
+        returns.coverage(row, criteria)
+        self.assertEqual(returns.pending_review(row), ["C2"])
+        for result in ("fail", "skip"):
+            review["result"] = result
+            with self.assertRaises(ValueError):
+                returns.validate(row, "11.002", ready=True)
+                returns.coverage(row, criteria)
+        review["result"] = "not-run"
+        # A reworded row cannot borrow the exemption, and neither can any other requirement.
+        briefed, review["expected"] = review["expected"], "[C2] A different reviewer skims the diff."
+        with self.assertRaisesRegex(ValueError, "skipped"):
+            returns.coverage(row, criteria)
+        review["expected"] = briefed
+        row["checks"][0]["result"] = "not-run"
+        with self.assertRaisesRegex(ValueError, "unrun"):
+            returns.validate(row, "11.002", ready=True)
+        row["checks"][0]["result"] = "pass"
+        with self.assertRaisesRegex(ValueError, "unrun"):
+            returns.validate(dict(row, task="ops-demo"), "ops-demo", ready=True)
+
     def test_ready_workers_required_after_transition(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

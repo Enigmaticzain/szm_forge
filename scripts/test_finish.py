@@ -99,6 +99,16 @@ class FinishTests(unittest.TestCase):
             finish.follow(7, HEAD, self.record)
         self.api.assert_not_called()
 
+    def test_pending_reviewer_row_needs_an_independent_replay_that_reports_it(self):
+        self.data["checks"].append(dict(command="independent replay", expected="[C2] A separate reviewer repeats it.",
+                                        observed="not run by the author", result="not-run"))
+        self.assertEqual(finish.follow(7)[0], "REVIEW")
+        with self.assertRaisesRegex(ValueError, r"reviewer rows \[C2\]"):
+            finish.follow(7, HEAD, self.record)
+        self.api.assert_not_called()
+        record = dict(self.record, replay="[C2] replayed the fixture and compared BOM")
+        self.assertEqual(finish.follow(7, HEAD, record)[0], "VERIFY_MAIN")
+
     def test_main_advanced_or_permission_denied_never_reports_success(self):
         self.api.return_value = {"object": {"sha": MERGE}}
         with self.assertRaisesRegex(ValueError, "Main advanced"):

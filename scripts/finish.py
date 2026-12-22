@@ -237,6 +237,8 @@ def follow(number, integrate=None, replay=None, *, expected=None):
                         and (pr["author"] or {}).get("login") == viewer and not task.startswith("ops-"),
                         "Shared-login review is limited to internal owner-account assignments.")
         note = replay_record(replay, task, sha, data["owner"])
+        missing = [f"[{tag}]" for tag in returns.pending_review(data) if f"[{tag}]" not in replay["replay"]]
+        returns.require(not missing, f"The replay record must report the reviewer rows {' '.join(missing)}.")
     result = approval(pr, sha, bool(note))
     if result:
         return result
