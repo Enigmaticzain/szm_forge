@@ -222,6 +222,7 @@ class ReportTests(unittest.TestCase):
         self.assertIn("--close 57", index)
         self.assertNotIn("--close 67", index)
         self.assertNotIn("(#sets)", index)
+        self.assertNotRegex(index, r"\{[a-z_]+\.\w+\(", "An f-string lost its f prefix")
         self.assertNotIn("docs/reports/10B.001/handoff.json", jobs["11.001"].scope)
         self.assertEqual(plan.cycle.location("11.002"), "Repository agent")
         self.assertEqual(plan.cycle.location("11.023"), plan.cycle.LAPTOP)
