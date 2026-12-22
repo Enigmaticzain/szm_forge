@@ -1,0 +1,48 @@
+{
+  "task": "ops-readiness-2027",
+  "status": "working",
+  "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+  "tested": "3c531d091592fef2b09cd5390b3ee7ba06e8a690",
+  "owner": "Arena agent, session branch arena/84603e4b-szm-forge",
+  "summary": "Delivery-system audit at main d460619d: inventory of 167 branches and 148 PRs with a cleanup proposal (nothing closed or deleted), defects F29-F33, fixes for F29 (tests read live reports), F31 (reviewer row blocked ready) and F32 (one git process per return), and a sparse checkout for the four required checks. Work continues.",
+  "skills": "Repository tooling: AGENTS.md delivery rules, docs/reports/README.md return and finish procedure",
+  "sources_and_rights": "Only repository files and this repository's GitHub API data. No third-party code or assets added.",
+  "decisions": "One PR because this session is bound to one branch; each fix is its own revertable commit. Workflow commit 3c531d091 and the delivery-policy commit 29da3a782 need maintainer review.",
+  "defects": "F29-F33 recorded in docs/engineering/DEFECTS.md. F30 and F33 (asset rights) are still open.",
+  "remaining": "Fix or route F30 and F33, README placeholder, final report and laptop prompt. C++ build of the sparse verify-stack checkout is proven only by CI.",
+  "next_owner": "This session; then the maintainer for review and a different agent for an independent replay.",
+  "resume": "git fetch origin arena/84603e4b-szm-forge && git switch arena/84603e4b-szm-forge && python3 -B scripts/returns.py show ops-readiness-2027",
+  "rollback": "git revert the single commit concerned. No schema, data, branch or PR state was changed.",
+  "checks": [
+    {
+      "command": "python3 -B -m unittest scripts.test_dispatch scripts.test_finish scripts.test_returns scripts.test_plan scripts.test_set_cycle scripts.test_forge_dev scripts.test_agent_handoff scripts.test_repo_guard",
+      "expected": "All pass in a sparse checkout without codes/",
+      "observed": "75 tests OK at f595d7a40",
+      "result": "pass"
+    },
+    {
+      "command": "audit/sim_future.py workers11, integrated11, integrated12, then the tooling tests and plan.py --check",
+      "expected": "Suite stays green once Set 11 and 12 returns are published",
+      "observed": "64 tests OK in each stage at 303639aa5; two tests failed before the fix",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B docs/reports/ops-readiness-2027/bench_scale.py --jobs 10400, before and after",
+      "expected": "Published-return check uses a few processes per batch",
+      "observed": "140.8 s and 11639 processes before; 12.5 s and 1295 after (bench-results.json)",
+      "result": "pass"
+    },
+    {
+      "command": "test_published_returns_are_compared_with_main_in_one_read",
+      "expected": "Altered, extended, removed and unfetched returns are refused",
+      "observed": "Each case raised Unpublished for the right ID",
+      "result": "pass"
+    },
+    {
+      "command": "GitHub checks on this PR",
+      "expected": "The four required checks pass with the sparse checkout",
+      "observed": "Not run yet at the time of this entry",
+      "result": "not-run"
+    }
+  ]
+}
