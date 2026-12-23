@@ -76,6 +76,16 @@ jobs:
       - run: g++ --version && curl --version
       - run: python -m pip install pytest
       - name: Ownership across processes, checkouts and remotes
-        run: python -B -m unittest scripts.test_ownership scripts.test_ownership_dispatch -v
+        shell: bash  # Sets pipefail, so tee cannot hide a failure.
+        run: python -B -m unittest scripts.test_ownership scripts.test_ownership_dispatch -v 2>&1 | tee "$RUNNER_TEMP/regressions.txt"
       - name: Desktop readiness and asset rights
-        run: python -B -m pytest -p no:cacheprovider -q -rs scripts/test_bench_profile.py tests/test_dev_server_readiness.py tests/test_asset_permissions.py tests/test_simready_manifest.py
+        if: ${{ !cancelled() }}
+        shell: bash
+        run: python -B -m pytest -p no:cacheprovider -q -rs scripts/test_bench_profile.py tests/test_dev_server_readiness.py tests/test_asset_permissions.py tests/test_simready_manifest.py 2>&1 | tee -a "$RUNNER_TEMP/regressions.txt"
+      - name: Show the first failures on the PR
+        if: failure()
+        shell: bash
+        run: |
+          git --version
+          awk '/^(FAIL|ERROR|FAILED|E  )/ {keep=30} keep-- > 0' "$RUNNER_TEMP/regressions.txt" | cut -c1-400 | head -80 > "$RUNNER_TEMP/first.txt"
+          { git --version; cat "$RUNNER_TEMP/first.txt"; } | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}' | sed 's/^/::error title=Regression failures::/'
