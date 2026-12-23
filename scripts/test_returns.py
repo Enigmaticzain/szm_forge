@@ -1,6 +1,7 @@
 """Offline tests for reports, PR events, older worktrees and release safeguards."""
 import contextlib
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -18,6 +19,23 @@ def sample(task, base, tested):
     row.update(status="ready", checks=[dict(command="measure", expected="5 mm",
                                             observed="5 mm, exit 0", result="pass")])
     return row
+
+_OWNERSHIP = []
+
+
+def setUpModule():
+    """Plan commands read ownership. Give the tests an empty local ledger, never the one on GitHub."""
+    folder = tempfile.TemporaryDirectory()
+    env = patch.dict(os.environ, SZM_OWNERSHIP_BACKEND="file", SZM_OWNERSHIP_FILE=str(Path(folder.name) / "c.json"),
+                     SZM_OWNERSHIP_CREDENTIALS=str(Path(folder.name) / "k.json"))
+    env.start()
+    _OWNERSHIP.append((env, folder))
+
+
+def tearDownModule():
+    env, folder = _OWNERSHIP.pop()
+    env.stop()
+    folder.cleanup()
 
 
 @contextlib.contextmanager

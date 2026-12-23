@@ -151,7 +151,26 @@ def duplicate_prs(root, *, github=False):
             for task, prs in sorted(found.items()) if len(prs) > 1]
 
 
-def collect(root, *, github=False, claims_path=None):
+def ownership_report(root, *, claims_path=None, shared=False):
+    """Live and stale claims without credentials. None when ownership was not requested."""
+    if not claims_path and not shared:
+        return None
+    if __package__:
+        from . import claims
+    else:
+        import claims
+    try:
+        store = claims.FileStore(claims_path) if claims_path else claims.GitStore("origin", root)
+        manager = claims.ClaimManager(store, clock_grace=claims.CLOCK_GRACE)
+        everything = manager.public()
+        active = manager.active_claims()
+    except claims.StoreError as exc:
+        return {"error": str(exc), "active": [], "abandoned": [], "all": {}}
+    return {"store": store.label, "notice": claims.notice(store), "active": sorted(active),
+            "abandoned": sorted(set(everything) - set(active)), "all": everything}
+
+
+def collect(root, *, github=False, claims_path=None, shared_claims=False):
     root = Path(root)
     counts, details = return_counts(root)
     files = tracked_files(root)
@@ -165,21 +184,8 @@ def collect(root, *, github=False, claims_path=None):
         "binary_files": scan_binaries(root, files),
         "vendored_binary_count": sum(1 for f in files if f.startswith("codes/")),
         "dependencies": dependency_inventory(root),
-        "claims": None,
+        "claims": ownership_report(root, claims_path=claims_path, shared=shared_claims),
     }
-    if claims_path and Path(claims_path).is_file():
-        from scripts.claims import ClaimManager, FileStore  # noqa: F401  (package import in repo root)
-        try:
-            from .claims import ClaimManager as _CM, FileStore as _FS
-            manager = _CM(_FS(claims_path))
-        except Exception:
-            from claims import ClaimManager as _CM, FileStore as _FS  # type: ignore
-            manager = _CM(_FS(claims_path))
-        import time
-        report["claims"] = {
-            "active": sorted(manager.active_assignments(now=time.time())),
-            "all": manager.store.all(),
-        }
     return report
 
 
@@ -192,7 +198,14 @@ def render_markdown(report):
              f"- Binary files (tracked): {len(report['binary_files'])}",
              f"- Vendored files under codes/: {report['vendored_binary_count']}"]
     if report.get("claims"):
-        lines.append(f"- Active claims: {', '.join(report['claims']['active']) or 'none'}")
+        claims = report["claims"]
+        if claims.get("error"):
+            lines.append(f"- Ownership could not be read: {claims['error']}")
+        else:
+            lines.append(f"- Active claims: {', '.join(claims['active']) or 'none'}")
+            lines.append(f"- Abandoned claims: {', '.join(claims['abandoned']) or 'none'}")
+            if claims["notice"]:
+                lines.append(f"- {claims['notice']}")
     lines += ["", "## Broken links"]
     lines += [f"- {item['file']}: {item['target']}" for item in report["broken_links"][:20]] or ["- none"]
     lines += ["", "## Secret findings"]
@@ -206,10 +219,11 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", default=".")
     parser.add_argument("--github", action="store_true")
-    parser.add_argument("--claims", default=None)
+    parser.add_argument("--claims", default=None, metavar="FILE", help="Read a test ledger file")
+    parser.add_argument("--ownership", action="store_true", help="Read the shared ledger on origin")
     parser.add_argument("--out", default=None, help="Write <out>.json and <out>.md")
     args = parser.parse_args(argv)
-    report = collect(args.root, github=args.github, claims_path=args.claims)
+    report = collect(args.root, github=args.github, claims_path=args.claims, shared_claims=args.ownership)
     if args.out:
         out = Path(args.out)
         out.parent.mkdir(parents=True, exist_ok=True)

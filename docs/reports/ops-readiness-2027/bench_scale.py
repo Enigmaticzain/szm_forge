@@ -141,7 +141,7 @@ def main():
                     patch.object(dispatch, "ARCHIVE", archive), patch.object(plan, "current", return_value=(1, plan.PRODUCT)):
                 products = timed("working_products_published", lambda: plan.working_products(jobs), results)
                 results["integrated_batches"] = len(products) - 1
-                label, todo, _ = timed("next_stage_local", lambda: plan.next_stage(jobs, products), results)
+                label, todo, _ = timed("next_stage_local", lambda: plan.next_stage(jobs, products, claims={}), results)
                 results["next"] = label
                 timed("prompts_for_active_batch",
                       lambda: [plan.prompt(k, jobs, record, products=products) for k in todo], results)
@@ -149,7 +149,7 @@ def main():
                     pending = {k: [(i, "a" * 40, "url")] for i, k in enumerate(todo[:args.open_prs])}
                     with patch.object(returns, "pull_requests", return_value=pending), \
                             patch.object(dispatch, "remote_status", return_value="working"):
-                        timed("next_stage_live_stubbed", lambda: plan.next_stage(jobs, products, live=True), results)
+                        timed("next_stage_live_stubbed", lambda: plan.next_stage(jobs, products, live=True, claims={}), results)
                 results["integration_receipts_check"] = "skipped: formal handoff.json files are not synthesised"
             with patch.object(plan, "current", return_value=(1, plan.PRODUCT)):
                 text = timed("render_index", lambda: plan.render(jobs, record), results)

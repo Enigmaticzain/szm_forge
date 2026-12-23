@@ -50,20 +50,71 @@ laptop access for work that can be performed in the cloud.
 
 ## Claiming
 
-Before work, claim the assignment so a second agent cannot start
-duplicate work:
+One ledger on the shared remote, `refs/claims/ledger`, records who owns
+each assignment and which paths they may write. Every environment reads
+the same ledger. The normal commands use it without extra options:
 
 ```sh
-python3 -B scripts/claims.py claim 11.001 --holder "<agent id>" \
-  --branch arena/<session>-szm-forge --base-sha <issued SHA> \
-  --file <owned path>...
+# Reserve the ID and the scope in its brief, then print the prompt
+python3 -B "$CONTROL/scripts/plan.py" --launch 11.001 --holder "<agent id>" --branch arena/<session>-szm-forge
+
+python3 -B scripts/claims.py heartbeat 11.001 --session-id <session>   # before the 1 h lease ends
+python3 -B scripts/claims.py release 11.001 --session-id <session>     # when you stop
+python3 -B scripts/claims.py list
 ```
 
-Heartbeat before expiry (default 1 h TTL), transfer on handoff,
-release on completion. Production coordination uses
-`--backend git --remote origin` (refs `refs/claims/<assignment>`; the
-owner must allow that ref namespace). A local file store is for
-simulation only.
+`claims.py claim` does the same without printing a prompt. Add
+`--file <path>` to reserve specific files or folders. A folder covers
+everything below it. Equal, nested and differently spelled paths
+conflict, also between different assignments.
+
+| Exit | Meaning | What to do |
+|---|---|---|
+| 0 | You own it | Work |
+| 3 | Another session owns the ID or an overlapping path | Take other work or ask that owner for a transfer |
+| 4 | Your request was refused, for example you are a stale owner | Stop work on it and keep your branch |
+| 5 | Coordination is unavailable: network, sign-in, permission, configuration, damaged ledger or not activated | Do not start. Fix the cause or retry |
+
+Exit 5 never means that the work is free, and no command falls back to
+local storage. If the result of a write is unknown, repeat the same
+command with the same `--session-id`.
+
+**Dispatch.** `--next`, `--set`, `--resume`, `--prompt` and `--launch`
+read the ledger. A claimed assignment is not issued again and keeps its
+batch open. Integration cannot start while a worker is active.
+`returns.py stamp` refuses a session that lost its claim, and
+`finish.py` closes the claim after it verifies the work on main.
+
+**Transfer.** The receiver runs `claims.py prepare <ID>` and sends the
+printed session and verifier, which are safe to share. The owner runs:
+
+```sh
+python3 -B scripts/claims.py transfer <ID> --session-id <own> \
+  --to-session-id <receiver> --to-holder "<agent id>" --to-verifier <verifier>
+```
+
+**Credentials.** The private token stays in
+`.git/szm-ownership/credentials.json` (mode 0600) on the machine that
+created it. The ledger holds a SHA-256 verifier of it. Never copy that
+file into a PR, report or chat. If it is lost, wait for the lease to
+end and claim again.
+
+**Lost owners.** An expired claim is offered again after a short grace
+period for clock differences (5% of the lease, at most 2 minutes). The
+former owner is then refused. Continue the PR it left behind.
+
+**Activation.** Until the repository owner activates the ledger,
+production claims are refused and open PRs are the only record of
+running work. `claims.py doctor` checks access without writing.
+
+```sh
+python3 -B scripts/claims.py activate --authorized-by "<repository owner>"   # owner only, once
+```
+
+Anyone with push access can write the ledger, so it prevents accidents
+between cooperating agents. It is not a barrier against a malicious
+collaborator. `--backend file --store-path <file>` is for isolated
+tests only.
 
 ## Independent review
 

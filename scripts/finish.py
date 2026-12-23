@@ -10,8 +10,9 @@ import sys
 import time
 
 if __package__:
-    from . import plan, returns
+    from . import claims, plan, returns
 else:
+    import claims
     import plan
     import returns
 
@@ -205,6 +206,7 @@ def candidate(task, number, pr, main, data):
     prs = returns.pull_requests().get(task, [])
     returns.require([(num, head) for num, head, _ in prs] == [(number, pr["headRefOid"])],
                     "Conflicting or stale submissions. Reconcile on one PR.")
+    ownership_clear(task, plan.cycle.execution_batches(jobs)[n] if task.endswith("B.001") else ())
     subprocess.run(["git", "fetch", "--quiet", "--no-tags", "origin", f"refs/pull/{number}/head"],
                    check=True, timeout=120)
     returns.check_pr(main, pr["headRefOid"], pr["title"], False)
@@ -217,6 +219,30 @@ def candidate(task, number, pr, main, data):
             for parent, child in ((row["base"], row["tested"]), (row["tested"], data["tested"])):
                 returns.require(plan.git_ok("merge-base", "--is-ancestor", parent, child),
                                 f"Keep the tested history for {key} in the combined product.")
+
+
+def ownership_clear(task, workers=()):
+    """Integration needs every batch worker idle and this task free or held on this machine."""
+    manager = claims.open_manager(plan.CHECKOUT)
+    active = manager.active_claims()
+    busy = [plan.flow.owner_text(key, {"claim": active[key]}) for key in workers if key in active]
+    returns.require(not busy, "Active workers must finish and release first. " + "; ".join(busy))
+    returns.require(task not in active or manager.held_here(task),
+                    f"{plan.flow.owner_text(task, {'claim': active.get(task)})}. "
+                    "Only that owner may integrate. Ask for claims.py transfer.")
+
+
+def settle(number):
+    """Close the claim of an assignment that was just verified on main. Never changes the verdict."""
+    try:
+        task = returns.TITLE.match(inspect(number)[1]["title"])[1]
+        manager = claims.open_manager(plan.CHECKOUT)
+        if manager.store.get(task) is None:
+            return ""
+        manager.reconcile(published=[task])
+        return f"Closed the ownership claim on {task}."
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+        return f"The ownership claim is still open. Run claims.py reconcile --published ID. {exc}"
 
 
 def follow(number, integrate=None, replay=None, *, expected=None):
@@ -311,6 +337,9 @@ def main():
         state, message = follow(args.number, args.integrate, replay)
         print(f"{state} · {message}", flush=True)
         if state == "DONE":
+            note = settle(args.number)
+            if note:
+                print(note, flush=True)
             return 0
         if not args.watch or state not in {"WAIT_CI", "VERIFY_MAIN", "REVIEW"} or attempt + 1 == args.attempts:
             return 2

@@ -3,48 +3,32 @@ on:
   push:
     paths:
       - 'agent_plans/**'
-      - 'scripts/plan.py'
-      - 'scripts/dispatch.py'
-      - 'scripts/finish.py'
-      - 'scripts/test_finish.py'
-      - 'scripts/test_dispatch.py'
-      - 'scripts/resume.sh'
-      - '.github/workflows/forge-dispatch.yml'
-      - 'scripts/returns.py'
-      - 'scripts/test_returns.py'
+      - 'scripts/**'
       - 'docs/reports/*/return.json'
-      - 'scripts/test_plan.py'
-      - 'scripts/set_cycle.py'
-      - 'scripts/test_set_cycle.py'
       - 'docs/reports/*B.001/handoff.json'
-      - 'scripts/forge_dev.py'
-      - 'scripts/test_forge_dev.py'
-      - 'scripts/agent_handoff.py'
-      - 'scripts/test_agent_handoff.py'
-      - 'scripts/run_ci_checks.sh'
+      - 'ai_service/assets/**'
+      - 'tests/test_asset_permissions.py'
+      - 'tests/test_simready_manifest.py'
+      - 'tests/fixtures/asset_permissions/**'
+      - 'tests/test_dev_server_readiness.py'
+      - 'tests/dev_server/**'
+      - 'src/WebViewer/ReactUIManager.*'
+      - '.github/workflows/forge-dispatch.yml'
       - '.github/workflows/developer-tooling.yml'
   pull_request:
     paths:
       - 'agent_plans/**'
-      - 'scripts/plan.py'
-      - 'scripts/dispatch.py'
-      - 'scripts/finish.py'
-      - 'scripts/test_finish.py'
-      - 'scripts/test_dispatch.py'
-      - 'scripts/resume.sh'
-      - '.github/workflows/forge-dispatch.yml'
-      - 'scripts/returns.py'
-      - 'scripts/test_returns.py'
+      - 'scripts/**'
       - 'docs/reports/*/return.json'
-      - 'scripts/test_plan.py'
-      - 'scripts/set_cycle.py'
-      - 'scripts/test_set_cycle.py'
       - 'docs/reports/*B.001/handoff.json'
-      - 'scripts/forge_dev.py'
-      - 'scripts/test_forge_dev.py'
-      - 'scripts/agent_handoff.py'
-      - 'scripts/test_agent_handoff.py'
-      - 'scripts/run_ci_checks.sh'
+      - 'ai_service/assets/**'
+      - 'tests/test_asset_permissions.py'
+      - 'tests/test_simready_manifest.py'
+      - 'tests/fixtures/asset_permissions/**'
+      - 'tests/test_dev_server_readiness.py'
+      - 'tests/dev_server/**'
+      - 'src/WebViewer/ReactUIManager.*'
+      - '.github/workflows/forge-dispatch.yml'
       - '.github/workflows/developer-tooling.yml'
   workflow_dispatch:
 permissions:
@@ -67,8 +51,31 @@ jobs:
           python-version: '3.12'
       - run: python -B scripts/plan.py --check-plan
       - run: python -B scripts/plan.py --check
-      - run: python -B -m unittest scripts.test_dispatch scripts.test_finish scripts.test_returns scripts.test_plan scripts.test_set_cycle scripts.test_forge_dev scripts.test_agent_handoff -v
+      - run: python -B -m unittest scripts.test_dispatch scripts.test_finish scripts.test_returns scripts.test_plan scripts.test_set_cycle scripts.test_forge_dev scripts.test_agent_handoff scripts.test_claims scripts.test_health_dashboard scripts.test_ci_coverage -v
       - run: python scripts/forge_dev.py doctor
       # Preview only (no --run). verify-stack builds and tests the C++.
       - run: python scripts/forge_dev.py check native
       - run: bash -n scripts/run_ci_checks.sh && bash -n scripts/resume.sh
+  # Every regression runs here, on pushes and on PRs into any branch.
+  regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/codes/
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      # The readiness tests skip themselves without a compiler. Here that must be a failure.
+      - run: g++ --version && curl --version
+      - run: python -m pip install pytest
+      - name: Ownership across processes, checkouts and remotes
+        run: python -B -m unittest scripts.test_ownership scripts.test_ownership_dispatch -v
+      - name: Desktop readiness and asset rights
+        run: python -B -m pytest -p no:cacheprovider -q -rs scripts/test_bench_profile.py tests/test_dev_server_readiness.py tests/test_asset_permissions.py tests/test_simready_manifest.py

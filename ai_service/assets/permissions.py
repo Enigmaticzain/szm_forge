@@ -91,6 +91,41 @@ def is_valid_sha256(value: Any) -> bool:
     return isinstance(value, str) and bool(_SHA256_RE.match(value))
 
 
+def _filled(value: Any) -> str:
+    """Return *value* stripped if it is a string with real content, else "".
+
+    Mandatory metadata is checked before any conversion: ``str(None)`` is
+    the non-empty text ``"None"`` and must never count as an owner,
+    revision, path or evidence. Text without a single letter or digit
+    (whitespace, zero-width characters, "-") has no content either.
+    """
+    if not isinstance(value, str) or not any(ch.isalnum() for ch in value):
+        return ""
+    return value.strip()
+
+
+def _missing(record: Dict[str, Any], field: str) -> str:
+    """Describe why mandatory *field* of *record* is unusable, or return ""."""
+    if field not in record or record[field] == "":
+        return f"missing {field}"
+    if _filled(record[field]):
+        return ""
+    value = record[field]
+    detail = "blank text" if isinstance(value, str) else type(value).__name__
+    return f"missing {field} (needs non-empty text, got {detail})"
+
+
+def _license_problems(record: Dict[str, Any]) -> List[str]:
+    """Problems in declared licence fields. An explicit null is not a licence."""
+    problems = []
+    for key in ("spdx", "license", "license_expression"):
+        if key in record:
+            ok, reason = validate_spdx_expression(record[key])
+            if not ok:
+                problems.append(reason)
+    return problems
+
+
 def sha256_hex(data: bytes) -> str:
     """Return lowercase hex SHA-256 of *data*."""
     return hashlib.sha256(data).hexdigest()
@@ -216,8 +251,18 @@ def read_packaging_manifest(data: Any) -> Dict[str, Any]:
     # Normalize: accept both flat and nested shapes. An explicitly null
     # collection is malformed, not "no dependencies": fail closed rather
     # than silently bundling an asset whose dependency set is unreadable.
-    package_id = obj.get("package_id") or obj.get("packageId") or obj.get("name") or ""
-    revision = obj.get("revision") or obj.get("version") or ""
+    def _text(*names: str) -> str:
+        """First declared name wins. Null and blank stay empty, other types are malformed."""
+        for name in names:
+            if name in obj:
+                if obj[name] is not None and not isinstance(obj[name], str):
+                    raise ValueError(f"packaging manifest '{name}' must be text, "
+                                     f"got {type(obj[name]).__name__}")
+                return _filled(obj[name])
+        return ""
+
+    package_id = _text("package_id", "packageId", "name")
+    revision = _text("revision", "version")
     dependencies: List[Any] = []
     for key in ("dependencies", "deps"):
         if key not in obj:
@@ -235,15 +280,15 @@ def read_packaging_manifest(data: Any) -> Dict[str, Any]:
     rights = obj.get("rights") or obj.get("permissions") or {}
     if not isinstance(rights, dict):
         raise ValueError("packaging manifest 'rights' must be an object")
-    owner = obj.get("owner") or obj.get("provider") or ""
-    evidence = obj.get("evidence") or obj.get("source") or ""
+    owner = _text("owner", "provider")
+    evidence = _text("evidence", "source")
     return {
-        "package_id": str(package_id),
-        "revision": str(revision),
+        "package_id": package_id,
+        "revision": revision,
         "dependencies": dependencies,
         "rights": rights,
-        "owner": str(owner),
-        "evidence": str(evidence),
+        "owner": owner,
+        "evidence": evidence,
         "raw": obj,
     }
 
@@ -336,33 +381,24 @@ def compute_effective_permissions(asset: Dict[str, Any]) -> Dict[str, Any]:
     # missing units, invalid hashes — recorded as diagnostics, and the
     # affected permission becomes unknown).
     package_id = asset.get("package_id", "")
-    revision = asset.get("revision", "")
     sha256 = asset.get("sha256", "")
+    asset_path = _filled(asset.get("path"))
     # Mandatory root metadata (asset contract: provider, package ID,
     # revision, asset path, SHA-256, dependency paths/hashes, attribution
     # and per-use decisions). Incomplete or invalid mandatory evidence is
     # recorded here and forces every action to unknown below -- a
     # diagnostic alone must never leave an asset bundleable.
     _root_problems: List[str] = []
-    if not package_id:
-        _root_problems.append("missing package_id")
-    if not revision:
-        _root_problems.append("missing revision")
-    if not asset.get("path"):
-        _root_problems.append("missing path")
+    # An owner that is present must be usable. ``provider`` only stands in for an absent owner.
+    owner_field = "owner" if "owner" in asset or "provider" not in asset else "provider"
+    for _field in ("package_id", "revision", "path", owner_field, "evidence", "attribution"):
+        _problem = _missing(asset, _field)
+        if _problem:
+            _root_problems.append(_problem)
     if not is_valid_sha256(sha256):
         _root_problems.append(f"invalid sha256 for asset {package_id!r}: {sha256!r}")
-    if not (asset.get("owner") or asset.get("provider")):
-        _root_problems.append("missing owner")
-    if not asset.get("evidence"):
-        _root_problems.append("missing evidence")
-    if not asset.get("attribution"):
-        _root_problems.append("missing attribution")
-    for _license_key in ("spdx", "license", "license_expression"):
-        if _license_key in asset and asset[_license_key] is not None:
-            _ok, _reason = validate_spdx_expression(asset[_license_key])
-            if not _ok:
-                _root_problems.append(f"invalid SPDX for asset {package_id!r}: {_reason}")
+    _root_problems.extend(f"invalid SPDX for asset {package_id!r}: {_reason}"
+                          for _reason in _license_problems(asset))
     diagnostics.extend(_root_problems)
 
     # Validate source units if present (contract: reject missing units).
@@ -391,7 +427,7 @@ def compute_effective_permissions(asset: Dict[str, Any]) -> Dict[str, Any]:
                     "action": action,
                     "permission": effective[action],
                     "source": src_name,
-                    "path": asset.get("path", ""),
+                    "path": asset_path,
                 })
 
     if _root_problems:
@@ -400,7 +436,7 @@ def compute_effective_permissions(asset: Dict[str, Any]) -> Dict[str, Any]:
             if effective[action] == "unknown":
                 reasons.append({
                     "action": action, "permission": "unknown",
-                    "source": "asset", "path": asset.get("path", ""),
+                    "source": "asset", "path": asset_path,
                 })
 
     # An entry that cannot be read is an unknown payload: keep what was written
@@ -442,16 +478,17 @@ def compute_effective_permissions(asset: Dict[str, Any]) -> Dict[str, Any]:
             if not isinstance(dep, dict):
                 _unreadable(dep, prefix)
                 continue
-            path = str(dep.get("path", ""))
+            path = _filled(dep.get("path"))
             dep_sha = dep.get("sha256", "")
-            kind = str(dep.get("kind", ""))
-            owner = str(dep.get("owner", ""))
-            dep_rev = str(dep.get("revision", ""))
-            evidence = str(dep.get("evidence", ""))
+            kind = _filled(dep.get("kind"))
+            owner = _filled(dep.get("owner"))
+            dep_rev = _filled(dep.get("revision"))
+            evidence = _filled(dep.get("evidence"))
             dep_rights = _normalize_rights(dep.get("rights", dep.get("model_rights", {})))
             # Registry rights for the dependency, if present.
-            dep_registry = dep.get("registry_rights", dep.get("registry"))
-            if dep_registry is not None:
+            # A declared null is unreadable rights, not an absent layer.
+            if "registry_rights" in dep or "registry" in dep:
+                dep_registry = dep.get("registry_rights", dep.get("registry"))
                 dep_registry_n = _normalize_rights(dep_registry)
                 # Effective for this dependency is most restrictive of its layers.
                 dep_effective = {
@@ -474,28 +511,18 @@ def compute_effective_permissions(asset: Dict[str, Any]) -> Dict[str, Any]:
             # it blocks every action (unknown, unless already denied)
             # instead of merely adding a diagnostic.
             _dep_problems: List[str] = []
-            if not path:
-                _dep_problems.append(f"dependency missing path (prefix={prefix!r})")
+            for _field in ("path", "kind", "owner", "revision", "evidence"):
+                _problem = _missing(dep, _field)
+                if _problem:
+                    _dep_problems.append(f"dependency {path!r} {_problem} (prefix={prefix!r})")
             if not is_valid_sha256(dep_sha):
                 _dep_problems.append(f"invalid sha256 for dependency {path!r}: {dep_sha!r}")
-            if not kind:
-                _dep_problems.append(f"dependency {path!r} missing kind")
-            elif kind not in COMPONENT_KINDS:
+            if kind and kind not in COMPONENT_KINDS:
                 _dep_problems.append(f"dependency {path!r} unknown kind {kind!r}")
-            if not owner:
-                _dep_problems.append(f"dependency {path!r} missing owner")
-            if not dep_rev:
-                _dep_problems.append(f"dependency {path!r} missing revision")
-            if not evidence:
-                _dep_problems.append(f"dependency {path!r} missing evidence")
             if not any(k in dep for k in ("rights", "model_rights", "registry_rights", "registry")):
                 _dep_problems.append(f"dependency {path!r} missing rights")
-            for _license_key in ("spdx", "license", "license_expression"):
-                if _license_key in dep and dep[_license_key] is not None:
-                    _ok, _reason = validate_spdx_expression(dep[_license_key])
-                    if not _ok:
-                        _dep_problems.append(
-                            f"invalid SPDX for dependency {path!r}: {_reason}")
+            _dep_problems.extend(f"invalid SPDX for dependency {path!r}: {_reason}"
+                                 for _reason in _license_problems(dep))
             diagnostics.extend(_dep_problems)
             # Fold dependency rights into the top-level effective.
             for action in ACTIONS:
@@ -528,7 +555,8 @@ def compute_effective_permissions(asset: Dict[str, Any]) -> Dict[str, Any]:
 
     # Deterministic ordering: sort reasons and references.
     reasons.sort(key=lambda r: (r["action"], r["source"], r["path"], r["permission"]))
-    references.sort(key=lambda r: (r["path"], r["sha256"], r["kind"]))
+    # An invalid hash is kept as written, so it may not be text.
+    references.sort(key=lambda r: (r["path"], str(r["sha256"]), r["kind"]))
     diagnostics.sort()
 
     return {

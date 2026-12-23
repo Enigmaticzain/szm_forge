@@ -247,6 +247,92 @@ def test_packaging_reader_never_discards_dependencies():
     assert both["dependencies"] == [{"path": "x"}]
 
 
+# ── Mandatory metadata needs real text, not a converted null ───────────────
+
+NOT_TEXT = [None, "", "   ", "\t\n", "\u00a0", "\u200b", "-", 0, 7, True, [], ["szm"], {}, {"name": "szm"}]
+NOT_TEXT_IDS = [repr(value) for value in NOT_TEXT]
+
+
+def _targets(asset):
+    """The root asset, a direct dependency and one nested below it."""
+    direct = asset["dependencies"][0]
+    direct["dependencies"] = [_nested(asset)]
+    return {"root": asset, "direct": direct, "nested": direct["dependencies"][0]}
+
+
+def test_filled_metadata_with_nested_dependencies_is_allowed():
+    asset = _load("approved_owned_model.json")
+    _targets(asset)
+    for action in ACTIONS:
+        assert evaluate_bundle(asset, action)["bundleable"] is True, action
+
+
+MANDATORY = [("root", field) for field in ("package_id", "revision", "path", "owner", "evidence", "attribution")] + [
+    (where, field) for where in ("direct", "nested") for field in ("path", "kind", "owner", "revision", "evidence")]
+
+
+@pytest.mark.parametrize("where, field", MANDATORY)
+@pytest.mark.parametrize("value", NOT_TEXT, ids=NOT_TEXT_IDS)
+def test_mandatory_metadata_without_text_blocks_every_action(where, field, value):
+    asset = _load("approved_owned_model.json")
+    _targets(asset)[where][field] = value
+    for action in ACTIONS:
+        decision = evaluate_bundle(asset, action)
+        assert (decision["bundleable"], decision["effective"]) == (False, "unknown"), (where, field, value, action)
+        assert any(field in line for line in decision["diagnostics"])
+        assert not any("None" == ref[key] for ref in decision["references"] for key in ("path", "owner"))
+    build_notice_bundle(asset)  # Mixed types must not break the deterministic report.
+
+
+@pytest.mark.parametrize("where", ["direct", "nested"])
+@pytest.mark.parametrize("field", ["owner", "evidence", "revision", "path", "kind", "sha256", "rights"])
+def test_absent_dependency_metadata_blocks_every_action(where, field):
+    asset = _load("approved_owned_model.json")
+    del _targets(asset)[where][field]
+    assert not any(evaluate_bundle(asset, action)["bundleable"] for action in ACTIONS)
+
+
+@pytest.mark.parametrize("where", ["direct", "nested"])
+@pytest.mark.parametrize("field", ["rights", "registry_rights", "registry", "spdx", "license", "sha256"])
+def test_explicit_null_is_never_an_absent_dependency_field(where, field):
+    asset = _load("approved_owned_model.json")
+    _targets(asset)[where][field] = None
+    assert not any(evaluate_bundle(asset, action)["bundleable"] for action in ACTIONS)
+
+
+def test_unusable_owner_is_not_replaced_by_the_provider():
+    asset = _load("approved_owned_model.json")
+    assert asset["provider"]
+    asset["owner"] = None
+    assert evaluate_bundle(asset, "redistribute")["bundleable"] is False
+    del asset["owner"]
+    assert evaluate_bundle(asset, "redistribute")["bundleable"] is True
+
+
+def test_denied_stays_denied_beside_invalid_metadata():
+    asset = _load("approved_owned_model.json")
+    asset["dependencies"][0]["rights"]["redistribute"] = "denied"
+    asset["dependencies"][0]["owner"] = None
+    assert evaluate_bundle(asset, "redistribute")["effective"] == "denied"
+
+
+def test_approval_does_not_survive_metadata_becoming_invalid():
+    asset = _load("approved_owned_model.json")
+    cached = _approval(asset)
+    asset["dependencies"][0]["owner"] = None
+    assert check_cached_approval(cached, asset)["valid"] is False
+
+
+@pytest.mark.parametrize("field", ["package_id", "revision", "owner", "evidence"])
+def test_packaging_reader_does_not_stringify_metadata(field):
+    manifest = {"package_id": "p", "revision": "r1", "owner": "szm", "evidence": "e", "dependencies": []}
+    for blank in (None, "", "  "):
+        assert read_packaging_manifest({**manifest, field: blank})[field] == ""
+    for wrong in (0, 7, True, [], {"x": 1}):
+        with pytest.raises(ValueError, match="must be text"):
+            read_packaging_manifest({**manifest, field: wrong})
+
+
 # ── Registry source rights vs model rights ──────────────────────────────────
 
 def test_registry_vs_model_rights_distinguished():

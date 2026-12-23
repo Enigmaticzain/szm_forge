@@ -72,8 +72,11 @@ class ClaimLogicTests(unittest.TestCase):
         report = self.mgr.reconcile(published=["11.007"], known_branches=["keep"],
                                     known_prs=[], now=10)
         self.assertEqual(report["released_published"], ["11.007"])
-        self.assertEqual(report["orphans"], ["11.008"] if False else [])
+        self.assertEqual(report["orphans"], [])
         self.assertIsNone(self.mgr.get("11.007"))
+        gone = self.mgr.reconcile(known_branches=["other"], known_prs=[], now=11)
+        self.assertEqual(gone["orphans"], ["11.008"])
+        self.assertIsNotNone(self.mgr.get("11.008"))  # Reported for a person to check, never dropped.
 
 
 class ConcurrentClaimTests(unittest.TestCase):

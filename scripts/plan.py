@@ -10,11 +10,12 @@ import subprocess
 import sys
 
 if __package__:
-    from . import dispatch as flow, returns, set_cycle as cycle
+    from . import claims as ownership, dispatch as flow, returns, set_cycle as cycle
 else:
-    import dispatch as flow, returns, set_cycle as cycle
+    import claims as ownership, dispatch as flow, returns, set_cycle as cycle
 
 ROOT = Path(__file__).resolve().parents[1]
+CHECKOUT = ROOT  # Ownership always comes from the remote of the checkout that holds these tools.
 PLAN = ROOT / "agent_plans"
 PRODUCT = "86967f4b900bfefca1635a841a4810d6dd13e23f"
 URL = "https://github.com/Enigmaticzain/szm_forge"
@@ -376,14 +377,48 @@ def working_products(jobs, *, published=True):
     return flow.working(ROOT, cycle.execution_batches(jobs), git_ok, published=published)
 
 
-def next_stage(jobs, products, *, live=False):
+def active_claims():
+    """Live shared ownership. Raises when it cannot be read, so nothing is issued on a guess."""
+    manager = ownership.open_manager(CHECKOUT)
+    active = manager.active_claims()
+    text = ownership.notice(manager.store)
+    if text:
+        print(text, file=sys.stderr)
+    return manager, active
+
+
+def claim_terms(key, jobs=None):
+    """Write scope to reserve for an ID, and the IDs that must be idle while it runs.
+
+    Paths that the plan shares between workers of one batch are read-only for all of
+    them, so they are left out. Integration and the workers of its batch exclude each other.
+    """
+    jobs = read_jobs() if jobs is None else jobs
+    batches = cycle.execution_batches(jobs)
+    integrations = cycle.batch_ids(batches)
+    if key in integrations:
+        return (f"docs/reports/{key}",), tuple(set_keys(integrations[key], jobs))
+    if key not in jobs:
+        return (), ()
+    batch = task_stage(jobs[key], batches)
+    shared = {path for left, right, a, b in batches.scope_conflicts.get(batch, ())
+              for name, path in ((left, a), (right, b)) if name == key}
+    return (tuple(path for path in jobs[key].scope if path not in shared),
+            (f"{batch}B.001",) if batch >= cycle.FIRST else ())
+
+
+def next_stage(jobs, products, *, live=False, claims=None):
+    # Ownership is read before the PR states. A worker publishes and then releases, so an ID
+    # that is already free here also shows its finished PR in the later read.
+    if claims is None:
+        _, claims = active_claims()
     batches = cycle.execution_batches(jobs)
     final = max(batches)
     signed = False
     if final in products:
         qualified = handoffs(jobs, True)
         signed = all(qualified.get(n) == products[n] for n in products if n >= flow.FIRST_BATCH)
-    return flow.next_work(ROOT, batches, products, live=live, signed=signed)
+    return flow.next_work(ROOT, batches, products, live=live, signed=signed, claims=claims)
 
 
 def context_packet(key, jobs, record, base=None, *, products=None):
@@ -497,6 +532,9 @@ def prompt(key, jobs, record, base=None, *, products=None):
             "Keep the current main checkout for plan commands. "
             "Ignore retired assignment instructions present on historical product branches. "
             "Read each relevant defect, use licensed sources, and check prior submissions first. "
+            f"Reserve the job first with python3 -B scripts/plan.py --launch {key} --holder AGENT --branch BRANCH "
+            "from that checkout, and stop if another session holds it. If it reports that ownership is not "
+            "activated, open PRs are the only record: check them and publish an early draft. "
             "Declare the job ID and files before editing. Keep proposed shared edits in your own handoff. "
             f"Start the PR title with [{key}]. Commit docs/reports/{key}/return.json even if stopped. "
             f"Read {URL}/blob/main/docs/reports/README.md and check existing returns before editing. "
@@ -512,6 +550,37 @@ def prompt(key, jobs, record, base=None, *, products=None):
             + job.text + ("\n" + cycle.finish_instructions(key) if job.group < cycle.FIRST else ""))
 
 
+def launch(args, jobs, record, products, manager, claimed):
+    """Reserve one issued ID, then return its brief. Exactly one agent gets past the reservation."""
+    key = args.launch
+    batches = cycle.execution_batches(jobs)
+    require(key in jobs or key in cycle.batch_ids(batches), f"Unknown assignment {key}")
+    label, requested, rows = next_stage(jobs, products, live=True, claims=claimed)
+    mine = key in claimed and manager.held_here(key)
+    if key in claimed and not mine:
+        raise ownership.ClaimConflict(flow.owner_text(key, {"claim": claimed[key]}) + ". Not launched.")
+    require(mine or key in requested,
+            f"{key} is not issued now. The active stage is {label}. "
+            + (f"Its state is {rows[key]['state']}." if key in rows else "Run --next --live."))
+    packet = context_packet(key, jobs, record, products=products)
+    require(packet["product_sha"], f"{key} has no working revision yet")
+    files, exclusive = claim_terms(key, jobs)
+    row = rows.get(key, {"state": "integrate", "prs": []})
+    held = manager.claim(key, session_id=mine or args.session_id, holder=args.holder, branch=args.branch,
+                         base_sha=packet["product_sha"],
+                         files=[*ownership.repository_scope(files, CHECKOUT), f"docs/reports/{key}"],
+                         pr_number=row["prs"][0]["number"] if len(row["prs"]) == 1 else None,
+                         exclusive_with=exclusive)
+    session = held["session_id"]
+    header = (f"Reserved {key} as session {session} on branch {held['branch']} for {', '.join(held['files'])}. "
+              "The private credential stays on this machine.\n"
+              f"Before it expires run python3 -B scripts/claims.py heartbeat {key} --session-id {session}\n"
+              f"After the finished return is pushed run python3 -B scripts/claims.py release {key} --session-id {session}\n")
+    if row["prs"] or row.get("reported"):
+        header += flow.recovery(key, dict(row, state=row.get("reported", row["state"])))
+    return header + prompt(key, jobs, record, products=products)
+
+
 def git_ok(*args):
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True).returncode == 0
 
@@ -520,6 +589,7 @@ def verify_checkout():
     require(git_ok("rev-parse", "--verify", "origin/main"), "Fetch origin/main in the control checkout")
     require(git_ok("diff", "--quiet", "origin/main", "--", "agent_plans", "scripts/plan.py",
                    "scripts/set_cycle.py", "scripts/returns.py", "scripts/dispatch.py", "scripts/finish.py", "scripts/resume.sh",
+                   "scripts/claims.py",
                    ":(glob)docs/reports/*/return.json", "AGENTS.md", ":(glob)docs/reports/*B.001/handoff.json",
                    REFERENCES, ".agents/skills", ".claude/skills"),
             "Plan differs from origin/main. Fetch and use the current control checkout.")
@@ -585,6 +655,10 @@ def main():
     mode.add_argument("--context", metavar="N.XXX", help="Print the requested job scope and working revision as JSON")
     mode.add_argument("--next", action="store_true", help="Issue unfinished work or the integration review")
     mode.add_argument("--resume", metavar="ID", help="Continue one job, preserving existing checkpoints")
+    mode.add_argument("--launch", metavar="ID", help="Reserve an issued or abandoned job, then print its brief")
+    parser.add_argument("--holder", help="Agent identity for --launch")
+    parser.add_argument("--branch", help="Task branch for --launch")
+    parser.add_argument("--session-id", help="Repeat an interrupted --launch with the session it printed")
     parser.add_argument("--live", action="store_true", help="Include reports on open GitHub PRs")
     parser.add_argument("--bundle", type=Path, help="Write next prompts and status into an empty directory")
     mode.add_argument("--template", metavar="NB", help="Print an unsigned handoff skeleton")
@@ -607,6 +681,9 @@ def main():
     require(not args.live or args.next or args.resume, "--live requires --next or --resume")
     require(args.base is None or args.prompt is not None or args.context is not None
             or args.set is not None or args.all, "--base applies only to dispatch")
+    require(args.launch or not (args.holder or args.branch or args.session_id),
+            "--holder, --branch and --session-id require --launch")
+    require(not args.launch or (args.holder and args.branch), "--launch requires --holder and --branch")
     require(args.accept or (args.combined_sha is None and args.combined_evidence is None),
             "Combined inputs require --accept")
     jobs, record = load()
@@ -641,16 +718,20 @@ def main():
         return
     active, base = current(jobs, record)
     keys = available(jobs, record)
-    if args.next or args.resume or args.context or args.prompt or args.all or args.set:
+    if args.next or args.resume or args.launch or args.context or args.prompt or args.all or args.set:
         verify_checkout()
         products = working_products(jobs)
         if args.context:
             packet = context_packet(args.context, jobs, record, args.base, products=products)
             print(json.dumps(packet, indent=2, ensure_ascii=False))
             return
+        manager, claimed = active_claims()
+        if args.launch:
+            print(launch(args, jobs, record, products, manager, claimed))
+            return
         rows = {}
         if args.next:
-            label, requested, rows = next_stage(jobs, products, live=args.live)
+            label, requested, rows = next_stage(jobs, products, live=args.live, claims=claimed)
             if label is None:
                 print(f"End of plan at Set {max(batches)}B. Refer to the release owner's decision.")
                 if args.bundle:
@@ -660,7 +741,7 @@ def main():
             packet = context_packet(args.resume, jobs, record, products=products)
             if not packet["product_sha"]:
                 print(f"{args.resume} is later in the sequence. Complete this active work first:")
-                label, requested, rows = next_stage(jobs, products, live=args.live)
+                label, requested, rows = next_stage(jobs, products, live=args.live, claims=claimed)
             else:
                 requested = [args.resume]
                 rows = flow.snapshot(ROOT, packet["set"], requested, packet["product_sha"], live=args.live)
@@ -672,9 +753,21 @@ def main():
                 requested = set_keys(int(args.set), jobs)
         else:
             requested = keys if args.all else [args.prompt]
+        if not requested and any(row["state"] == "claimed" for row in rows.values()):
+            print(flow.waiting(label, rows))
+            if args.bundle:
+                flow.export(args.bundle, label, [], rows, products[max(products)], [])
+            return
         require(requested, "No pending reviews in the default set. Use --set N to select a set.")
         prompts = []
         for key in requested:
+            mine = manager.held_here(key) if key in claimed else None
+            if key in claimed and not mine:
+                text = flow.owner_text(key, {"claim": claimed[key]})
+                require(args.set or args.all, f"{text}. Do not start it. Ask that owner for claims.py transfer, "
+                                              "or wait until the claim is released or expires.")
+                prompts.append(f"{text}. Not issued.")
+                continue
             path = ROOT / returns.path(key)
             if path.is_file() and returns.validate(returns.parse(path.read_bytes()), key)["status"] == "ready":
                 prompts.append(f"{key} · Published return on main. Verify the original merge with finish.py NUMBER. "
@@ -685,6 +778,8 @@ def main():
                 prompts.append(flow.recovery(key, rows[key]) + cycle.finish_instructions(key))
                 continue
             header = flow.recovery(key, rows[key]) if key in rows else ""
+            if mine:
+                header = f"This machine holds {key} as session {mine}. Keep it alive with claims.py heartbeat.\n" + header
             if key.endswith("B.001") and args.next:
                 header += "Reconcile the following submissions before integration. Recheck every claim.\n"
                 header += "".join(flow.recovery(k, row) for k, row in rows.items() if k != key)
@@ -912,6 +1007,9 @@ These outcomes are already accepted within their documented scope. They are inpu
 if __name__ == "__main__":
     try:
         main()
+    except ownership.ClaimError as error:
+        print(f"Plan withheld. {error}", file=sys.stderr)
+        sys.exit(error.exit_code)
     except (ValueError, KeyError, OSError, IndexError, TypeError, AttributeError) as error:
         print(f"Plan withheld. {error}", file=sys.stderr)
         sys.exit(2)

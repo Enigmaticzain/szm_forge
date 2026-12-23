@@ -10,7 +10,7 @@ import unittest
 from unittest.mock import patch
 
 from scripts import plan, returns, set_cycle as cycle
-from scripts.test_returns import isolated_reports, sample as sample_return
+from scripts.test_returns import isolated_reports, sample as sample_return, setUpModule, tearDownModule  # noqa: F401
 
 
 class CycleTests(unittest.TestCase):

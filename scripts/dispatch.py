@@ -1,5 +1,6 @@
 """Working revisions and resumable assignment packets. Never issue owner decisions."""
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 import subprocess
@@ -105,39 +106,63 @@ def snapshot(root, n, keys, base, *, live=False):
 def next_work(root, batches, products, *, live=False, signed=False, claims=None):
     """Select one stage. Open submissions can trigger review, never a product promotion.
 
-    ``claims`` (optional): set/dict of actively claimed assignment IDs
-    from ``scripts.claims.ClaimManager.active_assignments()``. Claimed
-    work is already in progress under a session and must not be
-    re-issued to a second agent -- the duplicate-dispatch failure the
-    claim layer exists to prevent.
+    ``claims`` holds the live ownership from ``claims.ClaimManager``: a mapping of
+    assignment to its public details, or just the IDs. A claimed assignment has an
+    active worker. It is never issued again and it keeps its batch open, whatever
+    its open PR says, until the owner releases it or its return is on main.
     """
+    held = dict(claims) if hasattr(claims, "keys") else {key: None for key in claims or ()}
+
+    def mark(rows, keys):
+        for key in keys:
+            if key in held and rows[key]["state"] != "published":
+                rows[key].update(reported=rows[key]["state"], state="claimed", claim=held[key])
+        return rows
+
     last = max(products)
     if last == max(batches):
-        return (None, [], {}) if signed else (f"{last}B", [f"{last}B.001"], {})
+        lead = f"{last}B.001"
+        if signed:
+            return None, [], {}
+        if lead in held:
+            return f"{last}B", [], mark({lead: {"state": "integrate", "prs": []}}, [lead])
+        return f"{last}B", [lead], {}
     number = last + 1
     keys = batches[number]
-    if claims:
-        claimed = set(claims)
-        rows = snapshot(root, number, [k for k in keys if k not in claimed], products[last], live=live) if any(k not in claimed for k in keys) else {}
-        for k in claimed:
-            if k in keys:
-                rows.setdefault(k, {"state": "claimed", "prs": []})
-        keys = [k for k in keys if rows.get(k, {}).get("state") != "claimed"]
-        if not keys:
-            return str(number), [], rows
-    else:
-        rows = snapshot(root, number, keys, products[last], live=live)
+    rows = mark(snapshot(root, number, keys, products[last], live=live), keys)
     remaining = [k for k in keys if rows[k]["state"] not in ("ready", "blocked", "published")]
     # Reissue blocked workers while siblings are still running. When the full batch
     # has returned, the lead owns recovery of every unresolved row in one place.
     if remaining:
-        return str(number), [k for k in keys if rows[k]["state"] not in ("ready", "published")], rows
+        return str(number), [k for k in keys if rows[k]["state"] not in ("ready", "published", "claimed")], rows
     lead = f"{number}B.001"
-    if live:
-        checkpoint = snapshot(root, number, [lead], products[last], live=True)[lead]
-        if checkpoint["prs"]:
+    if live or lead in held:
+        checkpoint = snapshot(root, number, [lead], products[last], live=live)[lead]
+        if checkpoint["prs"] or lead in held:
             rows[lead] = checkpoint
+    if lead in held:
+        mark(rows, [lead])
+        if rows[lead]["state"] == "claimed":
+            return f"{number}B", [], rows
     return f"{number}B", [lead], rows
+
+
+def owner_text(key, row):
+    """Public description of the live owner. Contains no credential."""
+    claim = row.get("claim") or {}
+    if not claim:
+        return f"{key} is claimed by an active session"
+    until = datetime.fromtimestamp(claim["expires_at"], timezone.utc).strftime("%Y-%m-%d %H:%MZ")
+    return f"{key} is claimed by {claim['holder']}, session {claim['session_id']}, branch {claim['branch']}, until {until}"
+
+
+def waiting(label, rows):
+    """Explain a stage that has nothing to issue because every open ID has an owner."""
+    held = [owner_text(key, row) for key, row in rows.items() if row["state"] == "claimed"]
+    return (f"Batch {label} has active owners and nothing new to issue. Do not start their work or the integration.\n"
+            + "".join(f"- {text}\n" for text in held)
+            + "An owner continues with plan.py --resume ID, hands over with claims.py transfer, or releases when done. "
+              "An expired claim is issued again automatically.")
 
 
 def recovery(key, row):
@@ -171,6 +196,10 @@ def summary(label, keys, rows, product):
         action = {"blocked": "Resume and retest", "check-local": "Check local work and start",
                   "working": "Continue current PR", "integrate": "Integrate and review"}.get(row["state"], row["state"])
         lines.append(f"| {key} | {action} | {urls} |")
+    held = [owner_text(key, row) for key, row in rows.items() if row["state"] == "claimed"]
+    if held:
+        lines.extend(["", "## Active owners. Do not dispatch these again", ""])
+        lines.extend(f"- {text}" for text in held)
     queue = [(key, p["number"]) for key, row in rows.items() if row["state"] == "ready" for p in row["prs"]]
     if queue:
         lines.extend(["", "## Keep these PRs with their current owners through review and merge", ""])

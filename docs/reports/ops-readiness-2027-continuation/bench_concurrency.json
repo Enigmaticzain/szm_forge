@@ -1,16 +1,136 @@
 {
-  "file_store_50_workers": {
-    "conflicts": 49,
-    "seconds": 0.018,
-    "winners": 1
-  },
-  "git_store_50_workers": {
-    "conflicts": 49,
-    "seconds": 0.861,
-    "winners": 1
-  },
-  "index": {
-    "assignments": 10479,
-    "lookup_10400_seconds": 0.0003
+  "agents": 50,
+  "python": "3.11.2",
+  "git": "git version 2.39.5",
+  "cpus": 2,
+  "scenarios": {
+    "one assignment, 50 agents": {
+      "results": {
+        "ok": 1,
+        "conflict": 49
+      },
+      "wall_seconds": 5.38,
+      "median_seconds": 3.83,
+      "slowest_seconds": 4.37
+    },
+    "50 assignments, 25 overlapping pairs": {
+      "results": {
+        "conflict": 25,
+        "ok": 25
+      },
+      "wall_seconds": 12.42,
+      "median_seconds": 8.51,
+      "slowest_seconds": 12.31,
+      "overlapping_active_scopes": 0
+    },
+    "50 assignments, separate files": {
+      "results": {
+        "ok": 50
+      },
+      "wall_seconds": 15.65,
+      "median_seconds": 10.58,
+      "slowest_seconds": 15.0,
+      "heartbeats": {
+        "results": {
+          "ok": 50
+        },
+        "wall_seconds": 14.26,
+        "median_seconds": 9.7,
+        "slowest_seconds": 13.44
+      },
+      "tokens_found_in_shared_data": "0 of 50"
+    },
+    "25 transfers against stale owners": {
+      "transfers": {
+        "results": {
+          "ok": 25
+        },
+        "wall_seconds": 10.97,
+        "median_seconds": 8.43,
+        "slowest_seconds": 10.57
+      },
+      "racing_heartbeats": {
+        "results": {
+          "rejected": 11,
+          "ok": 14
+        },
+        "wall_seconds": 10.97,
+        "median_seconds": 5.69,
+        "slowest_seconds": 9.24
+      },
+      "stale_owner_retries": {
+        "results": {
+          "rejected": 50
+        },
+        "wall_seconds": 2.38,
+        "median_seconds": 1.1,
+        "slowest_seconds": 1.36
+      },
+      "new_owner_heartbeats": {
+        "results": {
+          "ok": 25
+        },
+        "wall_seconds": 6.26,
+        "median_seconds": 3.75,
+        "slowest_seconds": 6.21
+      },
+      "old_owners_restored": 0
+    },
+    "abandoned claim, 49 takeovers": {
+      "results": {
+        "conflict": 48,
+        "ok": 1
+      },
+      "wall_seconds": 5.12,
+      "median_seconds": 3.69,
+      "slowest_seconds": 4.36,
+      "before_expiry": {
+        "conflict": 1
+      },
+      "old_owner_heartbeat": {
+        "rejected": 1
+      }
+    },
+    "49 separate assignments, 300 ms per exchange": {
+      "one_agent_alone": {
+        "results": {
+          "ok": 1
+        },
+        "wall_seconds": 2.17,
+        "median_seconds": 2.17,
+        "slowest_seconds": 2.17
+      },
+      "results": {
+        "ok": 49
+      },
+      "wall_seconds": 84.35,
+      "median_seconds": 45.74,
+      "slowest_seconds": 82.72,
+      "overlapping_active_scopes": 0
+    },
+    "25 overlapping pairs, 20% of exchanges cut": {
+      "results": {
+        "unavailable": 31,
+        "ok": 13,
+        "conflict": 6
+      },
+      "wall_seconds": 13.0,
+      "median_seconds": 8.94,
+      "slowest_seconds": 12.89,
+      "dropped": {
+        "reply": 77,
+        "request": 78,
+        "reply to a write": 1
+      },
+      "claimed_but_missing": 0,
+      "recorded_but_reported_as_conflict": 0,
+      "overlapping_active_scopes": 0,
+      "repeat_after_recovery": {
+        "conflict": 19,
+        "ok": 12
+      },
+      "final_claims": 25,
+      "tokens_found_in_shared_data": "0 of 44"
+    }
   }
 }

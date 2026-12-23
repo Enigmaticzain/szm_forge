@@ -2,6 +2,7 @@
 """Create, check and discover durable task returns. Uses Git, stdlib and optional gh."""
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -340,6 +341,37 @@ def show(task, online):
     print("Review PR comments, diffs and commands before acting. Missing evidence never implies completion.")
 
 
+def ownership():
+    """The ownership module beside this file, also when Python runs isolated with -I."""
+    if __package__:
+        from . import claims
+        return claims
+    if "claims" not in sys.modules:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("claims", Path(__file__).resolve().with_name("claims.py"))
+        sys.modules["claims"] = module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+    return sys.modules["claims"]
+
+
+def require_owner(task):
+    """A session that lost its claim must not report results for the new owner."""
+    claims = ownership()
+    keyring = claims.default_keyring()
+    claimed_here = bool(keyring.sessions(task))
+    if not claimed_here and subprocess.run(["git", "remote", "get-url", "origin"], capture_output=True).returncode \
+            and not any(name.startswith("SZM_OWNERSHIP_") for name in os.environ):
+        print("Ownership not checked. This repository has no origin and holds no claim.", file=sys.stderr)
+        return
+    manager = claims.open_manager()
+    claim = manager.active_claims().get(task)
+    require(not (claim and not manager.held_here(task)),
+            f"{task} is held by {claim['holder']}, session {claim['session_id']}. Do not stamp over that work. "
+            "Preserve this branch and ask the owner for a transfer." if claim else "")
+    require(claim or not claimed_here,
+            f"Your claim on {task} expired or was closed. Claim it again before reporting results.")
+
+
 def board(number, online):
     if __package__:
         from . import plan
@@ -349,7 +381,13 @@ def board(number, online):
     jobs, record = plan.load()
     batches = plan.cycle.execution_batches(jobs)
     trail = plan.working_products(jobs)
-    route, _, _ = plan.next_stage(jobs, trail, live=online)
+    claims = ownership()
+    try:
+        held = plan.active_claims()[1]
+    except claims.StoreError as exc:
+        held = {}
+        print(f"OWNERSHIP UNKNOWN. Do not assign work from this board. {exc}")
+    route, _, _ = plan.next_stage(jobs, trail, live=online, claims=held)
     print(f"Next: {route or 'finished'}. Working source: {trail[max(trail)]}. Owner review is separate.")
     if not route and number is None:
         return
@@ -376,6 +414,8 @@ def board(number, online):
             state += f" | unfinished draft at {file.with_name('draft.json').relative_to(plan.ROOT)}"
         if task.endswith("B.001") and n in trail:
             state += " | working revision available"
+        if task in held:
+            state += f" | claimed by {held[task]['holder']}, session {held[task]['session_id']}"
         print(f"{task:9s} {state}")
         prs = found.get(task, [])
         if len(prs) > 1:
@@ -435,6 +475,7 @@ def main():
     else:
         data = parse(file.read_bytes())
         if args.mode == "stamp":
+            require_owner(args.task)
             data["tested"] = head
         validate(data, args.task)
         verify_git(data, head)

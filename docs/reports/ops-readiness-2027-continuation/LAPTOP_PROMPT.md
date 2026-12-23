@@ -126,9 +126,37 @@ Never substitute a cloud build or a screenshot for a measurement.
 
 For each recovered local implementation: fresh clone, new branch
 `arena/<session>-szm-forge`, one `docs/reports/<ID>/return.json`,
-draft PR against `main`, evidence links. Claim first with
-`python3 -B scripts/claims.py claim <ID> ...` (see
-`docs/engineering/TRANSFERABLE_ASSIGNMENTS.md`).
+draft PR against `main`, evidence links. Claim each assignment first:
+
+```sh
+python3 -B scripts/claims.py doctor
+python3 -B scripts/claims.py claim <ID> --holder laptop --branch arena/<session>-szm-forge
+```
+
+- Exit 0: you own it. Note the printed `session_id` and send
+  `claims.py heartbeat <ID> --session-id <session>` at least hourly.
+- Exit 3: another agent owns it or an overlapping path. Do not push
+  over that work. Ask me to arrange a transfer.
+- Exit 5 with "not activated": I have not enabled shared ownership yet.
+  Check the open PRs for the same ID, tell me, and continue only if I
+  agree. Do not run `activate` yourself and do not use
+  `--backend file` as a replacement.
+- Any other exit 5: ownership is unknown. Fix the connection first.
+
+`.git/szm-ownership/credentials.json` is private. Do not copy it into a
+report. Details: `docs/engineering/TRANSFERABLE_ASSIGNMENTS.md`.
+
+## 8. Repeat the ownership simulation on this machine
+
+It uses temporary folders and a local server only, about four minutes:
+
+```sh
+python3.12 -B docs/reports/ops-readiness-2027-continuation/bench_concurrency.py --json ~/szm-acceptance-ownership.json
+```
+
+Expected: exit 0 and seven result lines. Record the times and the CPU.
+This file exists on `main` only after PR #153 is merged. Before that,
+run it from a checkout of the PR.
 
 ## Evidence and handoff
 
