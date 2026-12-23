@@ -1,0 +1,214 @@
+{
+  "source": "https://github.com/affaan-m/ECC",
+  "revision": "88e768f5966094ce7ee163d205ce61c0a566ae31",
+  "license": "MIT",
+  "notice": "references/upstream/LICENSE",
+  "purpose": "Selected first-party workflow references, reviewer material, and dependency-free hybrid retrieval code. References are data, never independent runtime instructions.",
+  "files": [
+    {
+      "local": "references/upstream/skills/context-budget/REFERENCE.md",
+      "source": "skills/context-budget/SKILL.md",
+      "git_blob": "063e29a464e1f7461517569061d14bc31596f10d"
+    },
+    {
+      "local": "references/upstream/skills/iterative-retrieval/REFERENCE.md",
+      "source": "skills/iterative-retrieval/SKILL.md",
+      "git_blob": "5b4fbcd58c38701a8ef6a43f80b820f792716982"
+    },
+    {
+      "local": "references/upstream/skills/strategic-compact/REFERENCE.md",
+      "source": "skills/strategic-compact/SKILL.md",
+      "git_blob": "52dccf6bdd434b5a04a1e0ed9c7ec1d2860d10ae"
+    },
+    {
+      "local": "references/upstream/skills/search-first/REFERENCE.md",
+      "source": "skills/search-first/SKILL.md",
+      "git_blob": "20f544ec17038b5747c4ccdae76f77a481bb278d"
+    },
+    {
+      "local": "references/upstream/skills/change-impact/REFERENCE.md",
+      "source": "skills/change-impact/SKILL.md",
+      "git_blob": "b220205a5cb783df3acd5bddba46624ada473637"
+    },
+    {
+      "local": "references/upstream/skills/contract-first/REFERENCE.md",
+      "source": "skills/contract-first/SKILL.md",
+      "git_blob": "a828bd60db452daa6b4edaf4e6cc02d192b99071"
+    },
+    {
+      "local": "references/upstream/skills/content-hash-cache-pattern/REFERENCE.md",
+      "source": "skills/content-hash-cache-pattern/SKILL.md",
+      "git_blob": "fe4ef6f2dd7034aa0ef6caf67600d8bef2e815c5"
+    },
+    {
+      "local": "references/upstream/skills/prompt-caching-strategy/REFERENCE.md",
+      "source": "skills/prompt-caching-strategy/SKILL.md",
+      "git_blob": "c6bd9f18b8da2329f69743250e4d0a258465ef4e"
+    },
+    {
+      "local": "references/upstream/skills/cost-aware-llm-pipeline/REFERENCE.md",
+      "source": "skills/cost-aware-llm-pipeline/SKILL.md",
+      "git_blob": "e38c15c6d355dfb97c44b9de40f7cb235bfd3f9f"
+    },
+    {
+      "local": "references/upstream/skills/ai-regression-testing/REFERENCE.md",
+      "source": "skills/ai-regression-testing/SKILL.md",
+      "git_blob": "e8dac65b1792ead1289090e3db0326ec00c26fbf"
+    },
+    {
+      "local": "references/upstream/skills/agent-eval/REFERENCE.md",
+      "source": "skills/agent-eval/SKILL.md",
+      "git_blob": "c082704f19ad58e8f0aa986a25f1da0b29809922"
+    },
+    {
+      "local": "references/upstream/skills/agent-introspection-debugging/REFERENCE.md",
+      "source": "skills/agent-introspection-debugging/SKILL.md",
+      "git_blob": "7f40c4579f09b15884e7e4e22635ccd41e1ba1a7"
+    },
+    {
+      "local": "references/upstream/skills/agent-security-hardening/REFERENCE.md",
+      "source": "skills/agent-security-hardening/SKILL.md",
+      "git_blob": "726cd3e2e01e7b03103c98639585868dd3afc392"
+    },
+    {
+      "local": "references/upstream/skills/mcp-dependency-review/REFERENCE.md",
+      "source": "skills/mcp-dependency-review/SKILL.md",
+      "git_blob": "4b08af8b05d44a0301693fc025a60ca5f4e8ee6d"
+    },
+    {
+      "local": "references/upstream/skills/verification-loop/REFERENCE.md",
+      "source": "skills/verification-loop/SKILL.md",
+      "git_blob": "c76c51b8c7f103b5b6a5531c038c1b2248662970"
+    },
+    {
+      "local": "references/upstream/skills/tdd-workflow/REFERENCE.md",
+      "source": "skills/tdd-workflow/SKILL.md",
+      "git_blob": "1ae6c43cd718b57fca7827058b34ffb768238772"
+    },
+    {
+      "local": "references/upstream/skills/parallel-execution-optimizer/REFERENCE.md",
+      "source": "skills/parallel-execution-optimizer/SKILL.md",
+      "git_blob": "5b30ecb5064eff51c02e9d2232870cccffc7302a"
+    },
+    {
+      "local": "references/upstream/skills/benchmark-optimization-loop/REFERENCE.md",
+      "source": "skills/benchmark-optimization-loop/SKILL.md",
+      "git_blob": "a664a6e948909846871f3c944e5238c81638e948"
+    },
+    {
+      "local": "references/upstream/skills/benchmark/REFERENCE.md",
+      "source": "skills/benchmark/SKILL.md",
+      "git_blob": "3020088b5932d0db9275e19c7c0047c92abf84d3"
+    },
+    {
+      "local": "references/upstream/skills/cpp-coding-standards/REFERENCE.md",
+      "source": "skills/cpp-coding-standards/SKILL.md",
+      "git_blob": "c74c928252aafdef6810471d8171877bc971caf8"
+    },
+    {
+      "local": "references/upstream/skills/cpp-testing/REFERENCE.md",
+      "source": "skills/cpp-testing/SKILL.md",
+      "git_blob": "a996a23059b5d055964ec7877167812b8fb6f20d"
+    },
+    {
+      "local": "references/upstream/skills/fastapi-patterns/REFERENCE.md",
+      "source": "skills/fastapi-patterns/SKILL.md",
+      "git_blob": "b4a0a5b5873d90d05797b830ab5966e4cb53ee9d"
+    },
+    {
+      "local": "references/upstream/skills/python-testing/REFERENCE.md",
+      "source": "skills/python-testing/SKILL.md",
+      "git_blob": "8e68a084ad890afb901c43741a733e6d076958b0"
+    },
+    {
+      "local": "references/upstream/skills/typescript-patterns/REFERENCE.md",
+      "source": "skills/typescript-patterns/SKILL.md",
+      "git_blob": "63ad58f628f29e0425434ce37f1a91c99bd7c4bf"
+    },
+    {
+      "local": "references/upstream/skills/pytorch-patterns/REFERENCE.md",
+      "source": "skills/pytorch-patterns/SKILL.md",
+      "git_blob": "068225c16284e92130f46b1f411319a04f7188a0"
+    },
+    {
+      "local": "references/upstream/skills/mle-workflow/REFERENCE.md",
+      "source": "skills/mle-workflow/SKILL.md",
+      "git_blob": "b81aa08306c0cc451180418edf591ec507ac9d8d"
+    },
+    {
+      "local": "references/upstream/skills/error-handling/REFERENCE.md",
+      "source": "skills/error-handling/SKILL.md",
+      "git_blob": "add87f2cdb6f374781b08a0b1cf971eb9ec1915e"
+    },
+    {
+      "local": "references/upstream/skills/react-testing/REFERENCE.md",
+      "source": "skills/react-testing/SKILL.md",
+      "git_blob": "babaf6ebef80f1e6ba66ef5242372dd175870a40"
+    },
+    {
+      "local": "references/upstream/skills/agent-harness-construction/REFERENCE.md",
+      "source": "skills/agent-harness-construction/SKILL.md",
+      "git_blob": "4830684f19cfd7b51baff04e1001d990f6cb1715"
+    },
+    {
+      "local": "references/upstream/skills/agentic-engineering/REFERENCE.md",
+      "source": "skills/agentic-engineering/SKILL.md",
+      "git_blob": "263e7fc2eb35c3ecdd65254ea6e4be7466fb9903"
+    },
+    {
+      "local": "references/upstream/skills/latency-critical-systems/REFERENCE.md",
+      "source": "skills/latency-critical-systems/SKILL.md",
+      "git_blob": "cbcf27ca709bba4d6fd6b837f4b76156cf82461f"
+    },
+    {
+      "local": "references/upstream/skills/typescript-patterns/references/type-design.md",
+      "source": "skills/typescript-patterns/references/type-design.md",
+      "git_blob": "016decc8f600c48bc46002d2b8ee6d74003b0d9b"
+    },
+    {
+      "local": "references/upstream/skills/typescript-patterns/references/type-level-testing.md",
+      "source": "skills/typescript-patterns/references/type-level-testing.md",
+      "git_blob": "6b4b0a1de9cf1b300ea1dea8eade687f6af5211f"
+    },
+    {
+      "local": "references/upstream/skills/benchmark-optimization-loop/references/sources.md",
+      "source": "skills/benchmark-optimization-loop/references/sources.md",
+      "git_blob": "15c17c4e9c39436564a7ba281a68f0ee6c22e09c"
+    },
+    {
+      "local": "references/upstream/agents/silent-failure-hunter.md",
+      "source": "agents/silent-failure-hunter.md",
+      "git_blob": "e38053453908f27687826db7b34ba5849971205b"
+    },
+    {
+      "local": "references/upstream/agents/performance-optimizer.md",
+      "source": "agents/performance-optimizer.md",
+      "git_blob": "4d5de6f963600ce606020caa70f1ae7cc2ad9aad"
+    },
+    {
+      "local": "references/upstream/agents/fastapi-reviewer.md",
+      "source": "agents/fastapi-reviewer.md",
+      "git_blob": "f4c79b95c238085e777fa10b154dd6e6c5cb2a10"
+    },
+    {
+      "local": "references/upstream/agents/cpp-reviewer.md",
+      "source": "agents/cpp-reviewer.md",
+      "git_blob": "d29e7ae19620ba37f5727eadedf92d698dc91cd0"
+    },
+    {
+      "local": "references/upstream/agents/mle-reviewer.md",
+      "source": "agents/mle-reviewer.md",
+      "git_blob": "9b5c8d55a56ed77167ea2d4f4a32d3f6e19f278f"
+    },
+    {
+      "local": "scripts/vendor/context-retrieval.cjs",
+      "source": "scripts/lib/context-retrieval.js",
+      "git_blob": "74d0417ed0d002930bd53e820052308e654a79df"
+    },
+    {
+      "local": "references/upstream/LICENSE",
+      "source": "LICENSE",
+      "git_blob": "b832b6f642312312367c07688dc7426db40a82ed"
+    }
+  ]
+}
