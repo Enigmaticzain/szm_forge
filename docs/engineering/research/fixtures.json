@@ -1,0 +1,29 @@
+{
+  "boxes": {
+    "sides_m": [0.12, 0.06, 0.04],
+    "density_kg_m3": 2500,
+    "yaw_rad": 0.5235987755982988,
+    "centers_m": [[0.10, 0.02, 0.0], [-0.10, -0.02, 0.0]]
+  },
+  "stress_segments_MPa": {
+    "open": [[-50, 50, -50, 50]],
+    "nested": [[0, 100, 50, 75, 0]],
+    "gap": [[-50, -50, -50], [50, 50, 50]],
+    "off_grid": [[0, 100, 52, 70, 0]]
+  },
+  "wear": {
+    "cutoff_h": 200,
+    "limit_mm": 1.0,
+    "ages_h": [10, 20, 30],
+    "training": [
+      {"serial": "A", "start_h": 0, "event_age_h": 50, "wear_mm": [0.20, 0.40, 0.60]},
+      {"serial": "B", "start_h": 5, "event_age_h": 80, "wear_mm": [0.125, 0.25, 0.375]},
+      {"serial": "C", "start_h": 10, "event_age_h": 100, "wear_mm": [0.10, 0.20, 0.30]},
+      {"serial": "D", "start_h": 12, "event_age_h": 125, "wear_mm": [0.08, 0.16, 0.24]}
+    ],
+    "holdout": [
+      {"serial": "E", "start_h": 205, "event_age_h": 64, "wear_mm": [0.15625, 0.3125, 0.46875]},
+      {"serial": "F", "start_h": 210, "event_age_h": 160, "wear_mm": [0.0625, 0.125, 0.1875]}
+    ]
+  }
+}
