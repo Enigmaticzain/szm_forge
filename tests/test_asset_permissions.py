@@ -19,6 +19,7 @@ import pytest
 
 from ai_service.assets.permissions import (
     ACTIONS,
+    approval_fingerprint,
     build_notice_bundle,
     check_cached_approval,
     compute_effective_permissions,
@@ -126,6 +127,7 @@ def test_hash_mismatch_invalidates_cached_approval():
         "package_id": asset["package_id"],
         "revision": asset["revision"],
         "sha256": asset["sha256"],
+        "closure_sha256": approval_fingerprint(asset),
         "decision": "allowed",
     }
     # Matching hash: valid.
@@ -152,6 +154,97 @@ def test_verify_content_hash():
     assert verify_content_hash(expected, data) is True
     assert verify_content_hash(expected, data + b"x") is False
     assert verify_content_hash("not-a-hash", data) is False
+
+
+def _approval(asset: dict) -> dict:
+    return {key: asset[key] for key in ("package_id", "revision", "sha256")} | {
+        "closure_sha256": approval_fingerprint(asset),
+        "decision": "allowed",
+    }
+
+
+def _nested(asset: dict) -> dict:
+    return dict(asset["dependencies"][0], path="nested.usd")
+
+
+DEPENDENCY_CHANGES = {
+    "changed hash": lambda a: a["dependencies"][0].update(sha256="0" * 64),
+    "removed": lambda a: a["dependencies"].clear(),
+    "added": lambda a: a["dependencies"].append(_nested(a)),
+    "nested added": lambda a: a["dependencies"][0].update(dependencies=[_nested(a)]),
+    "re-rated": lambda a: a["dependencies"][0]["rights"].update(train="denied"),
+    "new revision": lambda a: a["dependencies"][0].update(revision="r2"),
+    "model re-rated": lambda a: a["model_rights"].update(redistribute="denied"),
+    "unreadable": lambda a: a["dependencies"].append("mystery.png"),
+}
+
+
+@pytest.mark.parametrize("change", DEPENDENCY_CHANGES.values(), ids=DEPENDENCY_CHANGES)
+def test_dependency_or_rights_change_invalidates_cached_approval(change):
+    asset = _load("approved_owned_model.json")
+    cached = _approval(asset)
+    assert check_cached_approval(cached, copy.deepcopy(asset))["valid"] is True
+    change(asset)
+    result = check_cached_approval(cached, asset)
+    assert result["valid"] is False
+    assert "dependency or rights mismatch" in result["reason"]
+
+
+def test_cache_without_a_closure_hash_is_not_trusted():
+    asset = _load("approved_owned_model.json")
+    cached = _approval(asset)
+    del cached["closure_sha256"]
+    assert check_cached_approval(cached, asset)["valid"] is False
+
+
+def test_dependency_order_does_not_invalidate_cached_approval():
+    asset = _load("approved_owned_model.json")
+    asset["dependencies"].append(_nested(asset))
+    cached = _approval(asset)
+    asset["dependencies"].reverse()
+    assert check_cached_approval(cached, asset)["valid"] is True
+
+
+# ── Unreadable dependencies block instead of disappearing ───────────────────
+
+@pytest.mark.parametrize("broken", [
+    ["textures/unknown.png"],
+    {"path": "unknown.png"},
+    "unknown.png",
+    [[{"path": "wrapped.png"}]],
+], ids=["bare path", "object for list", "string for list", "nested list"])
+def test_unreadable_dependencies_block_every_action(broken):
+    asset = _load("approved_owned_model.json")
+    asset["dependencies"] = broken
+    for action in ACTIONS:
+        decision = evaluate_bundle(asset, action)
+        assert (decision["bundleable"], decision["effective"]) == (False, "unknown"), action
+        assert [r["kind"] for r in decision["references"]] == ["unreadable"]
+        assert any("unreadable dependency" in d for d in decision["diagnostics"])
+
+
+def test_unreadable_nested_dependency_keeps_the_readable_ones():
+    asset = _load("approved_owned_model.json")
+    asset["dependencies"][0]["dependencies"] = ["layers/mystery.usd"]
+    decision = evaluate_bundle(asset, "export")
+    assert decision["effective"] == "unknown"
+    assert [r["path"] for r in decision["references"]] == ["layers/mystery.usd", "owned_texture.txt"]
+
+
+def test_denied_stays_denied_beside_an_unreadable_entry():
+    asset = _load("approved_owned_model.json")
+    asset["dependencies"][0]["rights"]["redistribute"] = "denied"
+    asset["dependencies"].append(7)
+    assert evaluate_bundle(asset, "redistribute")["effective"] == "denied"
+    assert evaluate_bundle(asset, "view")["effective"] == "unknown"
+
+
+def test_packaging_reader_never_discards_dependencies():
+    for bad in ({}, "", 0, False, {"path": "x"}):
+        with pytest.raises(ValueError, match="must be a list"):
+            read_packaging_manifest({"package_id": "p", "dependencies": bad})
+    both = read_packaging_manifest({"dependencies": [], "deps": [{"path": "x"}]})
+    assert both["dependencies"] == [{"path": "x"}]
 
 
 # ── Registry source rights vs model rights ──────────────────────────────────

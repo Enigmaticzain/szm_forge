@@ -88,7 +88,7 @@ git commit -m "Record ID progress and next action"
 
 Follow the [scope guard and handoff checks](../../AGENTS.md#handoff), including `--scope docs/reports/ID`. Push the task branch. Target main or an approved integration branch containing the current controls. The product base can be older than that destination. Start the draft PR title with `[ID]` followed by a description. Include its exact base and head in the PR. Repeat after reproduction, significant changes, a blocker and before session limits. **A local file is invisible to the next agent until pushed.** Preserve partial work without secrets, private data, unlicensed materials or machine-specific scratch paths.
 
-A stopped task can document a `not-run` check with the reason and next step. Leave it in draft. A ready submission needs passing evidence, no outstanding failed or unrun checks and no missing mandatory checks. The [PR check](../../.github/workflows/agent-return.yml) verifies the record, title, revisions and changes since testing. It cannot verify a physical observation or prevent a direct push by an administrator. Reviewers must reject missing evidence and inspect any skipped test.
+A stopped task can document a `not-run` check with the reason and next step. Leave it in draft. A ready submission needs passing evidence, no outstanding failed or unrun checks and no missing mandatory checks. The one exception is a brief row that asks for a different, separate or clean-machine reviewer, such as `[C2] A separate reviewer repeats…`. That row belongs to the reviewer. Leave it `not-run` with a note on what they must repeat, and never fill it with your own second attempt. The [PR check](../../.github/workflows/agent-return.yml) verifies the record, title, revisions and changes since testing. It cannot verify a physical observation or prevent a direct push by an administrator. Reviewers must reject missing evidence and inspect any skipped test.
 
 ## Finish on main
 
@@ -99,7 +99,7 @@ A stopped task can document a `not-run` check with the reason and next step. Lea
 1. Compare the live branch, brief and all unresolved comments. Check the issued base and identify the actual installed executable, service or fixture. Keep shared writes with the integration lead. If a task just returned a blocker, reproduce it against the current controls first.
 2. The `new` template generates rows from the brief. On an existing branch, run `python3 -B "$CONTROL/scripts/returns.py" criteria ID`. Copy missing rows into `checks` and preserve existing evidence. Keep the generated `expected` strings unchanged. Use additional rows for subcases, tolerances, regressions and product tests. For workers `[C1]` starts with the proof, followed by numbered checks. For integration, each worker has a replay row and `[combined]` covers the combined result. For `[negative]` a pass means the invalid case was correctly rejected. Record the actual command or procedure and observed values or an accessible evidence link. Never fill results by inference.
 3. Run each check, inspect the full diff and exercise the real path. On failure, record the reproducer and expected versus actual in `defects`, repair the cause, add a regression, and repeat affected and combined checks. Keep a history of failed attempts. Do not repeat the same failing command without a changed condition. If two attempts fail identically, bring in the appropriate specialist on this PR and continue other checks. Record unavailable mandatory trials with the exact dependency and next owner, keep a draft, and route to a capable agent. An explicit optional exclusion belongs in `remaining`.
-4. Run `stamp` and `check` as above. Push the report-only commit after the tested commit. Mark the same PR ready and request a **different** reviewer. They must compare each requirement with the actual diff, run an independent reproduction and invalid case, inspect licensing, scope, tests and rollback, and resolve concerns on the exact head. Repeat affected work after any new commit. A fresh head invalidates old approval.
+4. Run `stamp` and `check` as above. Push the report-only commit after the tested commit. Mark the same PR ready and request a **different** reviewer. They must run every pending reviewer row and report its tag, compare each requirement with the actual diff, run an independent reproduction and invalid case, inspect licensing, scope, tests and rollback, and resolve concerns on the exact head. Repeat affected work after any new commit. A fresh head invalidates old approval.
 
 ### Review and integrate
 
@@ -116,7 +116,7 @@ For separate accounts, obtain an independent GitHub approval on this head from a
 |---|---|
 | `task`, `head` | Exact assignment ID and 40-character reviewed PR head |
 | `reviewer` | Distinct reviewer identity, different from the return owner |
-| `replay` | Command, measurements, expected result and stable evidence location |
+| `replay` | Command, measurements, expected result and stable evidence location. Name every pending reviewer row, such as `[C2]`; `finish.py` refuses the record otherwise |
 | `negative` | Invalid input and observed rejection |
 | `scope` | Paths, rights, regressions and all requirement findings |
 | `verdict` | `pass` only when all required outcomes were independently confirmed |

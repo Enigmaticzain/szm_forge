@@ -2,6 +2,7 @@
 
 #include <string>
 #include <memory>
+#include <sys/types.h>
 
 namespace SZM::WebViewer {
 
@@ -60,6 +61,7 @@ namespace SZM::WebViewer {
         std::string m_UIURL = "http://127.0.0.1:5173";
         bool m_Available = false;
         bool m_DevServerRunning = false;
+        pid_t m_DevServerPid = -1;
     };
 
 } // namespace SZM::WebViewer

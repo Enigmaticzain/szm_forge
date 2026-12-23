@@ -256,7 +256,9 @@ jobs:
           ICON_PATH=AppDir/usr/share/icons/hicolor/256x256/apps/szm-forge.png
           convert "$ICON_SOURCE" -resize 256x256 -background none -gravity center -extent 256x256 "$ICON_PATH"
           test "$(identify -format '%wx%h' "$ICON_PATH")" = "256x256"
-          wget -q -O linuxdeploy-x86_64.AppImage https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+          # Pinned release: update the tag and its SHA-256 together.
+          wget -q -O linuxdeploy-x86_64.AppImage https://github.com/linuxdeploy/linuxdeploy/releases/download/1-alpha-20251107-1/linuxdeploy-x86_64.AppImage
+          echo "c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d  linuxdeploy-x86_64.AppImage" | sha256sum -c -
           chmod +x linuxdeploy-x86_64.AppImage
           export APPIMAGE_EXTRACT_AND_RUN=1 ARCH=x86_64
           ./linuxdeploy-x86_64.AppImage --appdir AppDir \

@@ -13,6 +13,9 @@ FILE = re.compile(rf"^docs/reports/({TASK})/return\.json$")
 SHA = re.compile("[a-f0-9]{40}")
 REPO = "Enigmaticzain/szm_forge"
 STATES = {"working", "blocked", "ready"}
+# Brief rows only a second person can run. A ready return may leave them not-run; the
+# independent review that finish.py requires before merging has to cover them.
+REVIEWER_ROW = re.compile(r"\[(C\d+)\] A (?:different|separate|clean-machine) reviewer\b")
 TEXT = ("owner", "summary", "skills", "sources_and_rights", "decisions", "defects",
         "remaining", "next_owner", "resume", "rollback")
 
@@ -36,6 +39,16 @@ def path(task):
 def template(task, base, tested):
     return dict(task=task, status="working", base=base, tested=tested,
                 **dict.fromkeys(TEXT, ""), checks=[])
+
+
+def awaits_review(task, row):
+    return (not task.startswith("ops-") and row["result"] == "not-run"
+            and bool(REVIEWER_ROW.match(row["expected"])))
+
+
+def pending_review(data):
+    """Tags such as C2 that the independent reviewer still has to run."""
+    return [REVIEWER_ROW.match(r["expected"])[1] for r in data["checks"] if awaits_review(data["task"], r)]
 
 
 def unique(pairs):
@@ -73,7 +86,7 @@ def validate(data, task, *, ready=False):
                 and all(filled(v) for v in row.values()), f"{task} needs command, expected, observed and result")
         require(row["result"] in {"pass", "fail", "skip", "not-run"}, f"{task} invalid check result")
     if state == "ready":
-        results = [row["result"] for row in checks]
+        results = [row["result"] for row in checks if not awaits_review(task, row)]
         require("pass" in results and "fail" not in results and "not-run" not in results,
                 f"{task} needs passing evidence. Resolve failures and unrun checks.")
     return data
@@ -118,7 +131,9 @@ def coverage(data, criteria):
     if data["status"] != "ready" or not criteria:
         return
     checks = data["checks"]
-    require(all(r["result"] == "pass" for r in checks),
+    briefed = {f"{tag} {text}" for tag, text in criteria.items()}
+    require(all(r["result"] == "pass" or awaits_review(data["task"], r) and r["expected"] in briefed
+                for r in checks),
             "Resolve skipped checks before ready. Describe optional exclusions in remaining.")
     missing = [tag for tag, text in criteria.items()
                if not any(r["expected"] == f"{tag} {text}" for r in checks)]
@@ -173,9 +188,29 @@ def check_pr(base, head, title, draft):
     print(f"{task} has a checkpoint. Independent review and acceptance remain separate.")
 
 
+def main_blobs(root, files):
+    """Bytes of each file on origin/main, or None if absent. One Git process for any number of files."""
+    files = list(files)
+    query = "".join(f"origin/main:{file}\n" for file in files).encode()
+    proc = subprocess.run(["git", "cat-file", "--batch"], cwd=root, input=query, capture_output=True)
+    require(proc.returncode == 0, "Git could not read origin/main. Check refs and history.")
+    data, blobs, at = proc.stdout, [], 0
+    for _ in files:
+        end = data.index(b"\n", at)
+        head, at = data[at:end].split(), end + 1
+        if head[-1] == b"missing":
+            blobs.append(None)
+            continue
+        size = int(head[2])
+        blobs.append(data[at:at + size] if head[1] == b"blob" else None)
+        at += size + 1
+    return blobs
+
+
 def require_batch(root, n, workers, previous, published):
     # Workers through 10 predate returns. Their 24 rows remain mandatory in the receipt.
     tasks = [f"{n}B.001"] + (list(workers) if n > 10 else [])
+    on_main = dict(zip(tasks, main_blobs(root, map(path, tasks)))) if published else {}
     for key in tasks:
         file = root / path(key)
         require(file.is_file() and not file.is_symlink(), f"Missing {path(key)} for {n}B")
@@ -184,9 +219,7 @@ def require_batch(root, n, workers, previous, published):
         if key in workers:
             require(data["base"] == previous, f"{key} report does not use the batch input")
         if published:
-            blob = subprocess.run(["git", "show", f"origin/main:{path(key)}"],
-                                  cwd=root, capture_output=True)
-            require(blob.returncode == 0 and blob.stdout == raw, f"Unpublished {key} return")
+            require(on_main[key] == raw, f"Unpublished {key} return")
 
 
 def pull_requests():

@@ -13,6 +13,11 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+          # codes/ is 4 GB of vendored references that this job never reads.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/codes/
       - name: Check the committed return against the PR head and title
         env:
           BASE: ${{ github.event.pull_request.base.sha }}

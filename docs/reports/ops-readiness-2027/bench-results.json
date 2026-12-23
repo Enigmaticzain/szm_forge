@@ -1,0 +1,86 @@
+{
+  "command": "python3 -B docs/reports/ops-readiness-2027/bench_scale.py --jobs 10400",
+  "host": "2 vCPU, 3.8 GiB, Python 3.11; synthetic plan and history, GitHub stubbed",
+  "main_d460619d": {
+    "assignments": 10400,
+    "read_jobs": {
+      "seconds": 0.593,
+      "subprocess_runs": 0
+    },
+    "schedule_cold": {
+      "seconds": 2.425,
+      "subprocess_runs": 0
+    },
+    "schedule_cached_x100": {
+      "seconds": 6.417,
+      "subprocess_runs": 0
+    },
+    "batches": 433,
+    "working_products_published": {
+      "seconds": 140.796,
+      "subprocess_runs": 11639
+    },
+    "integrated_batches": 431,
+    "next_stage_local": {
+      "seconds": 0.067,
+      "subprocess_runs": 0
+    },
+    "next": "442",
+    "prompts_for_active_batch": {
+      "seconds": 2.916,
+      "subprocess_runs": 0
+    },
+    "next_stage_live_stubbed": {
+      "seconds": 0.063,
+      "subprocess_runs": 0
+    },
+    "integration_receipts_check": "skipped: formal handoff.json files are not synthesised",
+    "render_index": {
+      "seconds": 0.168,
+      "subprocess_runs": 0
+    },
+    "index_bytes": 1135095,
+    "max_rss_mb": 72
+  },
+  "after_F32": {
+    "assignments": 10400,
+    "read_jobs": {
+      "seconds": 0.581,
+      "subprocess_runs": 0
+    },
+    "schedule_cold": {
+      "seconds": 2.39,
+      "subprocess_runs": 0
+    },
+    "schedule_cached_x100": {
+      "seconds": 6.231,
+      "subprocess_runs": 0
+    },
+    "batches": 433,
+    "working_products_published": {
+      "seconds": 12.458,
+      "subprocess_runs": 1295
+    },
+    "integrated_batches": 431,
+    "next_stage_local": {
+      "seconds": 0.064,
+      "subprocess_runs": 0
+    },
+    "next": "442",
+    "prompts_for_active_batch": {
+      "seconds": 2.921,
+      "subprocess_runs": 0
+    },
+    "next_stage_live_stubbed": {
+      "seconds": 0.061,
+      "subprocess_runs": 0
+    },
+    "integration_receipts_check": "skipped: formal handoff.json files are not synthesised",
+    "render_index": {
+      "seconds": 0.165,
+      "subprocess_runs": 0
+    },
+    "index_bytes": 1135095,
+    "max_rss_mb": 70
+  }
+}

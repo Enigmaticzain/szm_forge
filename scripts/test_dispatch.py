@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from scripts import dispatch, plan, returns
-from scripts.test_returns import sample
+from scripts.test_returns import isolated_reports, sample
 
 
 class DispatchTests(unittest.TestCase):
@@ -120,7 +120,7 @@ class DispatchTests(unittest.TestCase):
         import contextlib
         import io
         buf = io.StringIO()
-        with patch.object(returns, "pull_requests", side_effect=OSError("offline")), \
+        with isolated_reports(), patch.object(returns, "pull_requests", side_effect=OSError("offline")), \
                 patch.object(plan, "verify_checkout"), \
                 patch.object(plan, "working_products", return_value={10: dispatch.SOURCE}), \
                 contextlib.redirect_stdout(buf):

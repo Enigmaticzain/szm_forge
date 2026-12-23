@@ -759,11 +759,14 @@ From clean current main, `python3 -B scripts/plan.py --next --live` reads open P
 3. **Continue.** Keep the reviewed worker reports and the integrator’s regular ready return in the integration PR. Its tested commit must be in main’s history. The next batch uses that revision automatically after merge. There is no separate file to create for development dispatch. Preserve the tested commit when merging.
 4. **Qualify.** Collect measured evidence in parallel. A working revision never grants owner acceptance. The strict signed evidence chain, device trials, two clean builds and final release decision remain separate. Retain unresolved checks in the report and refuse unsupported claims.
 
-## Final checks and builds
+"""
+    final = [cycle.batch_for_task(key, batches) for key in ("65.001", "66.001", "67.001")]
+    summary += f"""## Final checks and builds
 
-Source assignments **65.001**, **66.001** and **67.001** remain ordered, dedicated end-of-roadmap gates: independent regression; reproducible build and rollback; then frozen-artifact and release-owner review. Their execution batches are **{cycle.batch_for_task("65.001", batches)}**, **{cycle.batch_for_task("66.001", batches)}** and **{cycle.batch_for_task("67.001", batches)}**. No release or publication is automatic.
+Source assignments **65.001**, **66.001** and **67.001** remain ordered, dedicated end-of-roadmap gates: independent regression; reproducible build and rollback; then frozen-artifact and release-owner review. Their execution batches are **{final[0]}**, **{final[1]}** and **{final[2]}**. No release or publication is automatic.
 
-## Set 10 evidence to retain
+"""
+    summary += """## Set 10 evidence to retain
 
 | IDs | Deliverable on the combined build |
 |---|---|

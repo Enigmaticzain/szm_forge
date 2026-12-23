@@ -1,6 +1,7 @@
 #include "ReactUIManager.hpp"
 #include <iostream>
 #include <filesystem>
+#include <csignal>
 #include <cstdlib>
 #include <unistd.h>
 #include <sys/wait.h>
@@ -103,19 +104,29 @@ bool ReactUIManager::StartDevServer() {
     try {
         std::cout << "[ReactUIManager] Starting dev server...\n";
         
-        // Fork and run npm run dev in background
+        // Fork and run Vite in the background
         pid_t pid = fork();
         
         if (pid == 0) {
-            // Child process
+            // Child process. Become Vite itself (what "npm run dev" runs), so
+            // StopDevServer can signal exactly this PID. It stays in our process
+            // group, so Ctrl+C in the terminal still stops it.
             // Pin the port the native window will load; vite.config.ts alone
             // would choose 3000 (and silently move if it is busy).
-            std::string devCmd = "cd \"" + m_UIPath + "\" && npm run dev -- --port 5173 --strictPort --host 127.0.0.1";
-            execl("/bin/bash", "bash", "-c", devCmd.c_str(), nullptr);
-            exit(1);
+            if (chdir(m_UIPath.c_str()) == 0) {
+                execl("node_modules/.bin/vite", "vite", "--port", "5173", "--strictPort",
+                      "--host", "127.0.0.1", nullptr);
+            }
+            _exit(127);
         } else if (pid > 0) {
             std::cout << "[ReactUIManager] Waiting for Vite dev server at " << m_UIURL << "...\n";
             std::this_thread::sleep_for(std::chrono::seconds(5));
+            // An early exit (busy port, broken install) must not load another server.
+            if (waitpid(pid, nullptr, WNOHANG) != 0) {
+                std::cerr << "[ReactUIManager] Dev server exited during startup\n";
+                return false;
+            }
+            m_DevServerPid = pid;
             m_DevServerRunning = true;
             std::cout << "[ReactUIManager] Dev server started on " << m_UIURL << "\n";
             return true;
@@ -136,8 +147,16 @@ void ReactUIManager::StopDevServer() {
     }
 
     try {
-        // Kill the dev server process
-        system("pkill -f 'vite' || true");
+        // Stop only the server this instance started, never processes by name.
+        kill(m_DevServerPid, SIGTERM);
+        for (int i = 0; i < 50 && waitpid(m_DevServerPid, nullptr, WNOHANG) == 0; ++i) {
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+        }
+        if (waitpid(m_DevServerPid, nullptr, WNOHANG) == 0) {
+            kill(m_DevServerPid, SIGKILL);
+            waitpid(m_DevServerPid, nullptr, 0);
+        }
+        m_DevServerPid = -1;
         m_DevServerRunning = false;
         std::cout << "[ReactUIManager] Dev server stopped\n";
     }

@@ -1,0 +1,644 @@
+{
+ "status": "PROPOSAL. Nothing was deleted or closed. Owner approval is required (AGENTS.md).",
+ "recovery_manifest_sha256": "eab41eba7394751f504d68e233c4ec7e9252c9db36f36a76bc3c3fdf7cb02e73",
+ "preconditions": [
+  "no open PR head or base and no reference in active docs or automation (re-check)",
+  "re-read each ref and refuse if its SHA differs from this manifest",
+  "create refs/tags/archive/<branch> before deleting any archive_tag_then_delete branch",
+  "keep every branch listed under keep"
+ ],
+ "delete_safe": [
+  {
+   "branch": "arena/099ca3c3-szm-forge",
+   "sha": "fef4d6d6011062880eb582247a5d92e30a1441d7",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "arena/0c719f9e-szm-forge",
+   "sha": "ae007f0a2579de5288458d3dbafc8a470970d0f4",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "arena/10fd5beb-szm-forge",
+   "sha": "8dff299cb581f84b251780239a518399be7a2f5a",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "arena/12d05e70-szm-forge",
+   "sha": "6c89ea7b9f2013a88797ccb5a8ef85075208d378",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "arena/1d26c06b-szm-forge",
+   "sha": "f6fabc8b9c63c866abb8ad61ab85885465cffe12",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "arena/223c5171-szm-forge",
+   "sha": "0764efa49a6f81891f25d79a2b10325536506a5d",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "arena/298c2539-szm-forge",
+   "sha": "48fe9156b5a938451d9393b832872c0ee566f487",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "arena/2ebcdba3-szm-forge",
+   "sha": "3db8206d0f629ffa5f3f7beee4ab03f3087be16c",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "arena/2f0df64e-szm-forge",
+   "sha": "13de1f73a80e0f46d22802efacb3f4e31d242151",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "arena/3d4ec5e2-szm-forge",
+   "sha": "5b1f7992c0324054ddebbedf292a5506ab6217ec",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "arena/4771a856-szm-forge",
+   "sha": "1d80cf9928fadd279ee05b4386cb08046ae9d7e4",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "arena/508cf493-szm-forge",
+   "sha": "61b8e4414fbc747d0dcb5ddc2099b1a05e265392",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "arena/5f7f6396-szm-forge",
+   "sha": "d2abab11f15e88085c774bd82930cb6ac65f68fb",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "arena/6019f3ee-szm-forge",
+   "sha": "4e0439f4b238876ed42a7ac315af53c89a8c067f",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "arena/744fa271-szm-forge",
+   "sha": "df860764cf11a3f90f653063d2d8b7bb8fb3d56a",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "arena/77000003-szm-forge",
+   "sha": "ebbcb20ca6e231c40a106753df21e6881234b786",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "arena/7835035f-szm-forge",
+   "sha": "37819c08057750235bffa1fad7fb29b29f3fb6be",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "arena/7952f978-szm-forge",
+   "sha": "e844ec377e68ddeedbc2c095aa6f05e1b9b4ab8b",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "arena/7a4e3878-szm-forge",
+   "sha": "4a110c345d7d91c732effa680e567367c9a6669c",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "arena/acdb0fa8-szm-forge",
+   "sha": "2083e665a5636ef369f7eb3ad42dfff1441b26bf",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "arena/afc5b296-szm-forge",
+   "sha": "39e2c19aa694dacc4aaad7703d8a985dc1d645a2",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "arena/d746129e-szm-forge",
+   "sha": "84a01c3931a14ebda2350f53c0293147799cd27d",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "arena/e6a59288-szm-forge",
+   "sha": "865f3b063521d63c1711130e84b78f0314282bc9",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "arena/f1692b69-szm-forge",
+   "sha": "5e00958cb8de48bb4983bf039c80b48af137ab48",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "arena/f973d98c-szm-forge",
+   "sha": "0cdae32b83afb92f52c3ddeaafcfe052d0ed7092",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "arena/fae2177b-szm-forge",
+   "sha": "46fcfbe7bd34ed75328b9a5ef5b0b844223886b2",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "docs/forge-75-day-agent-plan",
+   "sha": "348d560d3f4a54a01407f6afa309eeafca1a8ba9",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "docs/forge-working-guide",
+   "sha": "07c4718c2677f3cf2fcfc87a88c9abf54c7c1188",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "docs/manual-set-dispatch",
+   "sha": "9da27206c2c1fa367752f5aba90243cd66000787",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "docs/set-2-candidate-replay",
+   "sha": "122a72872abab509bfab93997aceb63c7b0ac872",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "docs/set-7-review-lifecycle",
+   "sha": "74db5f1c2eb78be4116c6740adbe73470a6926c6",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "docs/set-handoff-cycle",
+   "sha": "3e9b86b2f5ba9d5790d138e6b294af5ecc2aa97a",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "docs/set11-large-batch",
+   "sha": "912bcdfc701e4faa98054b5a3a1eec0977e51265",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "docs/sets-2-5-review",
+   "sha": "b97cffe561bf9315f1caf454db5ee0aca4132618",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "docs/verified-set-10-download",
+   "sha": "438e86d1b7ffca13c69565550547185aae86116a",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "evidence/10B.001-handoff",
+   "sha": "d64e42f2f38e0590325cbe67de8cb5ca1121f922",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "feat/assignment-completion",
+   "sha": "9d9132721bd04606ae19cc7cbf5f2856fd768c99",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "feat/automatic-dispatch",
+   "sha": "81c390825fcba2a68822ab7ae81cc0af9d6b715b",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "fix/f15-review-prototype-2026-12-14",
+   "sha": "0b4b565dff9994015572c969d137a73005969695",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "fix/release-candidate-hardening-2026-12-13",
+   "sha": "56e23a34bd31f726063f13ae99ca53b97a2b7509",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "integration/forge-continuity",
+   "sha": "9cdb16c160904526254e57c85c15bc88f3dd1fff",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "integration/release-2026-12-12",
+   "sha": "9a6577cbde105abc64bcfb2ba58d53b1cbfa9362",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "integration/release-candidate-2026-12-13",
+   "sha": "ae7ce17495d4918715d130d86f26a181fd18c3e4",
+   "reason": "head is an ancestor of main"
+  },
+  {
+   "branch": "integration/set-10-product",
+   "sha": "b820db30d80e690c9a2c93386ebfff835a00dc05",
+   "reason": "head is an ancestor of main"
+  }
+ ],
+ "archive_tag_then_delete": [
+  {
+   "branch": "arena/00e7f7dc-szm-forge",
+   "sha": "b1600247c6d3bd54297afebebc6c502d32099d81",
+   "reason": "no PR; 2 files differ from main"
+  },
+  {
+   "branch": "arena/1be7f4f2-szm-forge",
+   "sha": "5f61db6a2664c9415483dbd6c4c13ef092a02947",
+   "reason": "no PR; 2 files differ from main"
+  },
+  {
+   "branch": "arena/1bf771ac-szm-forge",
+   "sha": "8ca5a53258278537b484f46b1f78a5ac719b66c0",
+   "reason": "no PR; 44 files differ from main"
+  },
+  {
+   "branch": "arena/1db66fbd-szm-forge",
+   "sha": "ca476a7a1113d036d4be3cad38eb82924b9c9d4e",
+   "reason": "closed PR; head stays in refs/pull/64/head"
+  },
+  {
+   "branch": "arena/31110945-szm-forge",
+   "sha": "85726e7c5a654611f23029d7f6d69bff2e065461",
+   "reason": "no PR; 7 files differ from main"
+  },
+  {
+   "branch": "arena/3569a0eb-szm-forge",
+   "sha": "24e533db4d7e71cf215e56f9ea53f93f6376af4f",
+   "reason": "no PR; 7 files differ from main"
+  },
+  {
+   "branch": "arena/3795c59b-szm-forge",
+   "sha": "1f9d626492e9a4b03493fe49bb47af401bb0bb7f",
+   "reason": "closed PR; head stays in refs/pull/61/head"
+  },
+  {
+   "branch": "arena/4202e281-szm-forge",
+   "sha": "c915f6f61682f7e34b8810bcbffb35d114f50b39",
+   "reason": "no PR; 2 files differ from main"
+  },
+  {
+   "branch": "arena/432b2126-szm-forge",
+   "sha": "f98a8e269c6f503c14d715c1042dbce4721043a2",
+   "reason": "no PR; 2 files differ from main"
+  },
+  {
+   "branch": "arena/4c5c9dc6-szm-forge",
+   "sha": "3ca83fb14cdbdc695c3ea51422451ba2e819c427",
+   "reason": "closed PR; head stays in refs/pull/25/head"
+  },
+  {
+   "branch": "arena/4d08460e-szm-forge",
+   "sha": "c6edeffe2bfe1e3a8bdf66e904ad2f0c6da39674",
+   "reason": "closed PR; head stays in refs/pull/58/head"
+  },
+  {
+   "branch": "arena/4ea5fe8c-szm-forge",
+   "sha": "1c7946312cc8be3de4d2bc31aee3d29c1759e0af",
+   "reason": "closed PR; head stays in refs/pull/55/head"
+  },
+  {
+   "branch": "arena/4f7fb763-szm-forge",
+   "sha": "cb9b1d2dcc35f48fca86e22444553afccb790854",
+   "reason": "closed PR; head stays in refs/pull/60/head"
+  },
+  {
+   "branch": "arena/53dbd695-szm-forge",
+   "sha": "598fcab80079d59fec0410769a9c38b3c7173da1",
+   "reason": "no PR; 89 files differ from main"
+  },
+  {
+   "branch": "arena/57c1b582-szm-forge",
+   "sha": "9d8a7a1a60e17c12a0316a57f0a04f495eb28380",
+   "reason": "closed PR; head stays in refs/pull/54/head"
+  },
+  {
+   "branch": "arena/5bb794b8-szm-forge",
+   "sha": "9d7d17c68df66720dd19e3a02568d0ca0d6f1b3f",
+   "reason": "closed PR; head stays in refs/pull/57/head"
+  },
+  {
+   "branch": "arena/6b4ee989-szm-forge",
+   "sha": "6283cc2be774b172166bb4cd178732afeba65abc",
+   "reason": "closed PR; head stays in refs/pull/56/head"
+  },
+  {
+   "branch": "arena/785e19f4-szm-forge",
+   "sha": "e41bad5acb42e6ddc0550b4bb7a1ee0ccfb8e974",
+   "reason": "no PR; 4 files differ from main"
+  },
+  {
+   "branch": "arena/7af0cbe0-szm-forge",
+   "sha": "b823e123b423079952a4eb6fae13742354306248",
+   "reason": "no PR; 50 files differ from main"
+  },
+  {
+   "branch": "arena/7bc4d887-szm-forge",
+   "sha": "9df0c5e1d66afd6aa7f15e88351ac04817110fef",
+   "reason": "no PR; 1 files differ from main"
+  },
+  {
+   "branch": "arena/80dc3b1f-szm-forge",
+   "sha": "94d73ee97b9a3de8c96a8c2180851c33f31fce0f",
+   "reason": "closed PR; head stays in refs/pull/59/head"
+  },
+  {
+   "branch": "arena/8e5ff406-szm-forge",
+   "sha": "fdf7b2de6e4344a2c56ce2f81dd6939b777efa2d",
+   "reason": "no PR; 10 files differ from main"
+  },
+  {
+   "branch": "arena/a7c07816-szm-forge",
+   "sha": "623bcdab886fb9c4bca51a7e27788ce8b2955ded",
+   "reason": "no PR; 5 files differ from main"
+  },
+  {
+   "branch": "arena/a9802f68-szm-forge",
+   "sha": "954d4a5178f2fe27f9556e7262910a28e00ddabb",
+   "reason": "closed PR; head stays in refs/pull/63/head"
+  },
+  {
+   "branch": "arena/ac56bb82-szm-forge",
+   "sha": "189b0bd011547d079345be88d0bc0e7366515558",
+   "reason": "closed PR; head stays in refs/pull/65/head"
+  },
+  {
+   "branch": "arena/d1bde831-szm-forge",
+   "sha": "03b406e1d09a70b7f8a80ce2f0156a883d1e3712",
+   "reason": "no PR; 26 files differ from main"
+  },
+  {
+   "branch": "arena/d82a8fe2-szm-forge",
+   "sha": "b33fd3bef56c8d1b0e8c9d022bc02850b8972af4",
+   "reason": "no PR; 2 files differ from main"
+  },
+  {
+   "branch": "arena/ed5ec2e2-szm-forge",
+   "sha": "f8a694aed1f47b10a6e0c3a9b30d33b3b16cdbbb",
+   "reason": "closed PR; head stays in refs/pull/62/head"
+  },
+  {
+   "branch": "arena/f29572dc-szm-forge",
+   "sha": "9d5847571f795728a5bf888cb37d425398f7299c",
+   "reason": "no PR; 4 files differ from main"
+  },
+  {
+   "branch": "arena/ff641187-szm-forge",
+   "sha": "62c65fc68bfc74d971c2d8df0ee62d724863c758",
+   "reason": "no PR; 173 files differ from main"
+  },
+  {
+   "branch": "arena/integration-2026-12-07",
+   "sha": "4b744cef3103d126fedf00e7c8eb7b1943ee5edf",
+   "reason": "closed PR; head stays in refs/pull/7/head"
+  },
+  {
+   "branch": "arena/integration-plan04-2026-12-07",
+   "sha": "e7e3daa5ad55de37d4c58ebf93fd97e0af0dede1",
+   "reason": "closed PR; head stays in refs/pull/9/head"
+  },
+  {
+   "branch": "cursor/engineering-stack-integration",
+   "sha": "75273e1e298cbec5100038ec37a40f78351fee6b",
+   "reason": "closed PR; head stays in refs/pull/3/head"
+  },
+  {
+   "branch": "docs/assignment-readiness-2026-12-13",
+   "sha": "76fb563503c29277b20ba2ddcad1519dbd7ddc5c",
+   "reason": "closed PR; head stays in refs/pull/46/head"
+  },
+  {
+   "branch": "docs/parallel-review-2026-12-14",
+   "sha": "6cc26c449ba58fa3313b8d367e790d21e7272c4b",
+   "reason": "closed PR; head stays in refs/pull/52/head"
+  },
+  {
+   "branch": "feat/roadmap-00a-06a",
+   "sha": "bd80a47cec82bc4aa7fe142cbaf043125ff74b4d",
+   "reason": "no PR; 31 files differ from main"
+  },
+  {
+   "branch": "integration/full-desktop-continuation",
+   "sha": "7cba538ee31bef3d2bcbde27bbafa448db028418",
+   "reason": "no PR; 484 files differ from main"
+  },
+  {
+   "branch": "maintenance/agent-portability-2026-12-07",
+   "sha": "1e3b169354bfa58093f0f518bb3bfb08db29055a",
+   "reason": "closed PR; head stays in refs/pull/10/head"
+  },
+  {
+   "branch": "recovery/plan-06-grounded-ai",
+   "sha": "7d4b24d6383c216f800b96132cfd2a7cb5f54693",
+   "reason": "no PR; 29 files differ from main"
+  },
+  {
+   "branch": "release/full-desktop-stable",
+   "sha": "369b24ff2c1168e05553d55b843e6af18c65b61c",
+   "reason": "no PR; 476 files differ from main"
+  },
+  {
+   "branch": "review/set-2-qualification-2026-12-16",
+   "sha": "86c94155b6c5d00e1de2f81e135c75e8aad4eb99",
+   "reason": "no PR; 12 files differ from main"
+  },
+  {
+   "branch": "set-9-combined-handoff",
+   "sha": "d98c37eaae365d11bb4a15d67e1054817e389f86",
+   "reason": "Set 9 review record; product content integrated via #87/#84"
+  }
+ ],
+ "close_without_merge": [
+  {
+   "number": 37,
+   "head": "a9474cdccfae583483ab2ee634cef691738fd8b6",
+   "disposition": "superseded",
+   "reason": "Plate hole delivered by 3.001 (#73 integrated)."
+  },
+  {
+   "number": 48,
+   "head": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+   "disposition": "integrated-verified",
+   "reason": "Head is already an ancestor of main."
+  },
+  {
+   "number": 73,
+   "head": "cdae3ab3acc5b3222dca15a586f67d209bf77c14",
+   "disposition": "integrated-verified",
+   "reason": "Head is on main; 3.001 receipt recorded."
+  },
+  {
+   "number": 78,
+   "head": "2b10278801da44fa25bae7972c7514f70123df57",
+   "disposition": "superseded",
+   "reason": "Receiving job 10.008 integrated via #111 (SET_7, SET_10)."
+  },
+  {
+   "number": 79,
+   "head": "20f9a07a9f7e6b5b9074b3983d10f84d7ffddbbf",
+   "disposition": "superseded",
+   "reason": "F25 work received by 10.007/10.001, integrated via #111."
+  },
+  {
+   "number": 80,
+   "head": "c0249c22b60f6b292aba4c67010310bb50fcb498",
+   "disposition": "superseded",
+   "reason": "F26 work received by 10.012, integrated via #111."
+  },
+  {
+   "number": 81,
+   "head": "8f6c59f988a247f5302d0b6c721dfca06803c200",
+   "disposition": "superseded",
+   "reason": "F27 workflow received by 10.010, integrated via #111."
+  },
+  {
+   "number": 82,
+   "head": "151e0e0905e7e99309cb17b0a0e778fe36b1d2bf",
+   "disposition": "superseded",
+   "reason": "Benchmark received by 10.002/10.024, integrated via #111."
+  },
+  {
+   "number": 83,
+   "head": "f28a003407e085e35615efa01f68f3be2e3c4980",
+   "disposition": "superseded",
+   "reason": "Recovery contract received by 10.009, integrated via #111."
+  },
+  {
+   "number": 85,
+   "head": "ab6bd780f768254c288720a3148b7476927012b8",
+   "disposition": "superseded",
+   "reason": "Contact work received by 10.013, integrated via #111."
+  },
+  {
+   "number": 88,
+   "head": "aa5490239e3b5496e5a9b781ba27a56c9a69ddda",
+   "disposition": "superseded",
+   "reason": "Scoped changes ported into main by #111 (docs/engineering/reviews/SET_10.md)."
+  },
+  {
+   "number": 89,
+   "head": "854bf6f26500b79cccfded01590e0abc2a7f9cb4",
+   "disposition": "superseded",
+   "reason": "Scoped changes ported into main by #111 (docs/engineering/reviews/SET_10.md)."
+  },
+  {
+   "number": 90,
+   "head": "015b11ad3dbce54210adfa8fc23212e17b971440",
+   "disposition": "superseded",
+   "reason": "Scoped changes ported into main by #111 (docs/engineering/reviews/SET_10.md)."
+  },
+  {
+   "number": 92,
+   "head": "539b05b6ab7a3e59204f9452fc6e296f16e80e62",
+   "disposition": "superseded",
+   "reason": "Scoped changes ported into main by #111 (docs/engineering/reviews/SET_10.md)."
+  },
+  {
+   "number": 93,
+   "head": "778034841e5a0cd55b3c15de098b0a52abdb6492",
+   "disposition": "superseded",
+   "reason": "Scoped changes ported into main by #111 (docs/engineering/reviews/SET_10.md)."
+  },
+  {
+   "number": 94,
+   "head": "3b1bb5a18e7f3959b9d59a82e1664ea1614f2da3",
+   "disposition": "superseded",
+   "reason": "Scoped changes ported into main by #111 (docs/engineering/reviews/SET_10.md)."
+  },
+  {
+   "number": 95,
+   "head": "f107d64743410bed704405b83e7f3b04580db2c4",
+   "disposition": "superseded",
+   "reason": "Scoped changes ported into main by #111 (docs/engineering/reviews/SET_10.md)."
+  },
+  {
+   "number": 96,
+   "head": "c497b0670d0815cd84e6082fb9fd25665325ae2c",
+   "disposition": "superseded",
+   "reason": "Scoped changes ported into main by #111 (docs/engineering/reviews/SET_10.md)."
+  },
+  {
+   "number": 97,
+   "head": "b55dfd6c0efa9c1c221b5fccc242375254edb488",
+   "disposition": "superseded",
+   "reason": "Scoped changes ported into main by #111 (docs/engineering/reviews/SET_10.md)."
+  },
+  {
+   "number": 98,
+   "head": "c24b0eb6ec1cdc7582bbf849a39a5e80ad914671",
+   "disposition": "superseded",
+   "reason": "Scoped changes ported into main by #111 (docs/engineering/reviews/SET_10.md)."
+  },
+  {
+   "number": 99,
+   "head": "55722a6ffd063d08b6a7bd7350e6cb9603444f76",
+   "disposition": "superseded",
+   "reason": "Scoped changes ported into main by #111 (docs/engineering/reviews/SET_10.md)."
+  },
+  {
+   "number": 100,
+   "head": "8fc2fdd8bfa8fe519886288c01c358fa95cf469a",
+   "disposition": "superseded",
+   "reason": "Scoped changes ported into main by #111 (docs/engineering/reviews/SET_10.md)."
+  },
+  {
+   "number": 102,
+   "head": "2dbf2d05f1c58be2580c3fa895cebb2461adf080",
+   "disposition": "superseded",
+   "reason": "Scoped changes ported into main by #111 (docs/engineering/reviews/SET_10.md)."
+  },
+  {
+   "number": 103,
+   "head": "683ed1b709bc6060cef14fa38cccd5697bd525e9",
+   "disposition": "superseded",
+   "reason": "Scoped changes ported into main by #111 (docs/engineering/reviews/SET_10.md)."
+  },
+  {
+   "number": 104,
+   "head": "93f8e6cd0cf6c2b2570829346b077f801b0a7aee",
+   "disposition": "superseded",
+   "reason": "Scoped changes ported into main by #111 (docs/engineering/reviews/SET_10.md)."
+  },
+  {
+   "number": 105,
+   "head": "c42cf72ddb73c014f2842c018a5d16bd37d5a82d",
+   "disposition": "superseded",
+   "reason": "Scoped changes ported into main by #111 (docs/engineering/reviews/SET_10.md)."
+  },
+  {
+   "number": 106,
+   "head": "7da64b470fdae78278bb44e4b6a60691ee59f414",
+   "disposition": "superseded",
+   "reason": "Scoped changes ported into main by #111 (docs/engineering/reviews/SET_10.md)."
+  },
+  {
+   "number": 108,
+   "head": "c5f5ea8f923124b46e86313eebea894030d185f2",
+   "disposition": "superseded",
+   "reason": "Scoped changes ported into main by #111 (docs/engineering/reviews/SET_10.md)."
+  },
+  {
+   "number": 121,
+   "head": "940d3da9fea9c1f136c4c4d2ab1912640fcc9cfa",
+   "disposition": "duplicate",
+   "reason": "Older submission; #149 is canonical and carries the prior evidence."
+  },
+  {
+   "number": 122,
+   "head": "e3495784973baf00de71592ef0adf1b0234c9937",
+   "disposition": "duplicate",
+   "reason": "Older submission; #146 is canonical and carries the prior evidence."
+  },
+  {
+   "number": 123,
+   "head": "b67b346130e13e50185b1fea537e7637dff97aee",
+   "disposition": "duplicate",
+   "reason": "Older submission; #147 is canonical and carries the prior evidence."
+  },
+  {
+   "number": 126,
+   "head": "b8a568d2a937bb612bbe803cd208d284affb89e1",
+   "disposition": "duplicate",
+   "reason": "Older submission; #148 is canonical and carries the prior evidence."
+  },
+  {
+   "number": 141,
+   "head": "9235474ba9ed46b4ebb498e1280dea40a8982bee",
+   "disposition": "duplicate",
+   "reason": "Older submission; #142 is canonical and carries the prior evidence."
+  }
+ ]
+}

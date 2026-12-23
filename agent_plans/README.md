@@ -41,7 +41,7 @@ From clean current main, `python3 -B scripts/plan.py --next --live` reads open P
 
 ## Final checks and builds
 
-Source assignments **65.001**, **66.001** and **67.001** remain ordered, dedicated end-of-roadmap gates: independent regression; reproducible build and rollback; then frozen-artifact and release-owner review. Their execution batches are **{cycle.batch_for_task("65.001", batches)}**, **{cycle.batch_for_task("66.001", batches)}** and **{cycle.batch_for_task("67.001", batches)}**. No release or publication is automatic.
+Source assignments **65.001**, **66.001** and **67.001** remain ordered, dedicated end-of-roadmap gates: independent regression; reproducible build and rollback; then frozen-artifact and release-owner review. Their execution batches are **55**, **56** and **57**. No release or publication is automatic.
 
 ## Set 10 evidence to retain
 
