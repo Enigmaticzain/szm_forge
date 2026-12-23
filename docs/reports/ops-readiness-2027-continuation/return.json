@@ -1,42 +1,60 @@
 {
   "task": "ops-readiness-2027-continuation",
-  "status": "working",
+  "status": "ready",
   "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
-  "tested": "7876453b1d0105de0d32319cdbf918ea867e0049",
-  "owner": "Arena agent on arena/1a5f736f-szm-forge (continuation of PR #152)",
-  "summary": "Continued PR #152 (merged verbatim at 7876453b1). Hardened independent-review enforcement, asset rights, dev-server readiness and added atomic AI ownership (scripts/claims.py), health dashboard and transferable-assignment docs. See FINAL_REPORT.md.",
-  "skills": "Python stdlib, C++20, GitHub CLI/API, git ref leasing",
+  "tested": "feb7aaa64766738e119251a442b029a335a1ca86",
+  "owner": "Arena agent on arena/b1393e08-szm-forge (continuation of PR #153 and PR #152)",
+  "summary": "PR #152 is included unchanged (merge 7876453b1). Adds enforced independent review, asset rights, dev-server readiness and transferable assignments. Assignment ownership is now one shared ledger with atomic scope reservation, revision-bound updates and private credentials, and it is used by dispatch, launch, recovery, reporting and completion. Not activated in production. See FINAL_REPORT.md.",
+  "skills": "Python stdlib, C++20, Git refs and leases, GitHub CLI/API and Actions",
   "sources_and_rights": "Existing repository tooling only; no new dependencies; no third-party payloads.",
-  "decisions": "Preserved PR #152 instead of restarting. Generic GitHub approval no longer satisfies mandatory independent criteria. Production claims use git refs/claims/* pending owner approval.",
-  "defects": "F29-F34 carried from PR #152. New: review-bypass, rights null/invalid-metadata, dev-server false-ready, no ownership. See FINAL_REPORT.md sections 2-3.",
-  "remaining": "Independent review of #152 and this continuation; owner decisions in FINAL_REPORT.md section 12; laptop verification in LAPTOP_PROMPT.md. Not merged to main.",
-  "next_owner": "Maintainer for review; a different agent for independent replay.",
-  "resume": "git fetch origin arena/1a5f736f-szm-forge && git switch arena/1a5f736f-szm-forge && python3 -B scripts/returns.py show ops-readiness-2027-continuation",
-  "rollback": "git revert the continuation commits on this branch; PR #152 commits are a separate merge (7876453b1) and can be reverted independently.",
+  "decisions": "Continued PR #153 from 55a51ae15. One ledger ref instead of one ref per claim, because identity and overlapping paths must be reserved in one atomic step. No fallback to local ownership. Production needs explicit owner activation. Generic GitHub approval does not satisfy mandatory independent criteria.",
+  "defects": "Ten review findings on 55a51ae15 are reproduced and repaired, see FINAL_REPORT.md section 2b. F29-F34 carried from PR #152.",
+  "remaining": "Independent review has not been done: a different agent or person must replay this on its exact head. Real ledger writes to GitHub are unproven until the owner runs claims.py activate. Owner decisions in FINAL_REPORT.md section 12 and laptop checks in LAPTOP_PROMPT.md are open. Not merged to main.",
+  "next_owner": "A different agent or maintainer for independent review, then the repository owner for merge and activation.",
+  "resume": "git fetch origin arena/b1393e08-szm-forge && git switch arena/b1393e08-szm-forge && python3 -B scripts/returns.py show ops-readiness-2027-continuation",
+  "rollback": "Revert the repair commits after 55a51ae15, then the continuation commit, then merge 7876453b1. Each step is independent. An activated ledger is a single ref, refs/claims/ledger, that only the owner should remove.",
   "checks": [
     {
       "command": "python3 -m pytest scripts/test_returns.py scripts/test_finish.py scripts/test_dispatch.py scripts/test_set_cycle.py scripts/test_claims.py scripts/test_health_dashboard.py tests/test_asset_permissions.py tests/test_simready_manifest.py tests/test_dev_server_readiness.py -q",
-      "expected": "All tooling, rights, claims and readiness tests pass",
-      "observed": "136 passed",
+      "expected": "Exit 0, no skips. The 136 reviewed tests are preserved",
+      "observed": "Exit 0, 394 passed. The test files exactly as reviewed at 55a51ae15: 136 passed against this code",
       "result": "pass"
     },
     {
-      "command": "python3 -B docs/reports/ops-readiness-2027-continuation/bench_concurrency.py",
-      "expected": "50 simultaneous workers: exactly one claim winner per backend",
-      "observed": "file 1/49 in 0.018s; git 1/49 in 0.861s",
+      "command": "python -B -m unittest scripts.test_dispatch scripts.test_finish scripts.test_returns scripts.test_plan scripts.test_set_cycle scripts.test_forge_dev scripts.test_agent_handoff scripts.test_claims scripts.test_health_dashboard scripts.test_ci_coverage",
+      "expected": "Exit 0 (workflow job tooling)",
+      "observed": "Exit 0, 87 tests OK",
       "result": "pass"
     },
     {
-      "command": "gh api --paginate repos/Enigmaticzain/szm_forge/pulls?state=open&per_page=100",
-      "expected": "Live inventory re-verified against historical figures",
-      "observed": "168 branches, 65 open PRs, 52 drafts",
+      "command": "python -B -m unittest scripts.test_ownership scripts.test_ownership_dispatch",
+      "expected": "Exit 0 (workflow job regressions). Separate processes and repositories, stale owners, transfers, expiry, lost replies",
+      "observed": "Exit 0, 53 tests OK in 48 s",
       "result": "pass"
     },
     {
-      "command": "Independent replay of this continuation on its exact head",
-      "expected": "Independent reviewer confirms criteria with per-criterion evidence",
-      "observed": "Not yet run - awaiting independent review",
-      "result": "not-run"
+      "command": "python -B -m pytest scripts/test_bench_profile.py tests/test_dev_server_readiness.py tests/test_asset_permissions.py tests/test_simready_manifest.py -q -rs",
+      "expected": "Exit 0, no skips (workflow job regressions)",
+      "observed": "Exit 0, 354 passed, 0 skipped",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B docs/reports/ops-readiness-2027-continuation/bench_concurrency.py --json bench_concurrency.json",
+      "expected": "50 processes in 50 clones: one owner per assignment, no overlapping scopes, no stale owner restored, no token shared",
+      "observed": "Exit 0 on all seven scenarios, including 300 ms latency and 20% cut exchanges. Run on 41d00abaf; scripts/claims.py is identical in the tested commit",
+      "result": "pass"
+    },
+    {
+      "command": "python -B scripts/plan.py --check-plan && python -B scripts/plan.py --check && python -B scripts/repo_guard.py --base d460619d3b59452c34334a6e7846a3cb313b80fb",
+      "expected": "Exit 0",
+      "observed": "Exit 0, 252 assignments verified, 0 guard findings",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/claims.py doctor",
+      "expected": "GitHub reachable, dry-run push accepted, nothing written",
+      "observed": "Reachable, push_authorized true, activated false, 0 claims. Dry run only, no real write",
+      "result": "pass"
     }
   ]
 }
