@@ -59,6 +59,62 @@ def read_cases():
     return weeks
 
 
+def check_similarity(weeks):
+    """Flag lexical clones even when titles, dimensions and numbers differ."""
+    seen, postings = {}, defaultdict(list)
+    for w, (_, rows) in weeks.items():
+        for i, (_, method, target, adverse) in enumerate(rows, 1):
+            key = f'W{w:02}-{i:02}'
+            tokens = set(re.findall(r'[a-z]{3,}', (method+' '+target+' '+adverse).casefold()))
+            tally = Counter(k for token in tokens for k in postings[token])
+            for other, overlap in tally.items():
+                union = len(tokens)+seen[other]-overlap
+                require(2*overlap < union, f'Possible duplicated case {key} / {other}')
+            seen[key] = len(tokens)
+            for token in tokens:
+                postings[token].append(key)
+
+
+def traceability(weeks):
+    text = (ROOT/'docs/engineering/annual/TRACE.md').read_text()
+    directive = (REPORT/'DIRECTIVE.md').read_text().split('## 17.')[1].split('## 18.')[0]
+    expected = [x[2:] for x in directive.splitlines() if x.startswith('- ')]
+    cases = {f'W{w:02}-{i:02}' for w, (_, rows) in weeks.items() for i in range(1,len(rows)+1)}
+    found, extensions = [], {}
+    for line in text.splitlines():
+        if not line.startswith('| ') or line.startswith('| Directive item |'):
+            continue
+        _, name, refs, _ = [v.strip() for v in line.split('|')]
+        found.append(name)
+        keys = set(re.findall(r'W[0-9]+-[0-9]+', refs))
+        addition = re.search(r'\*\*(\d+\.\d{3})\*\* (.+)$',refs)
+        require((keys or addition) and keys<=cases, name)
+        if addition:
+            key, control = addition.groups()
+            require(key not in extensions, key)
+            extensions[key] = f' Additional acceptance for {name.lower()} — {control}'
+    require(found==expected and len(extensions)==40, 'Check all directive domain controls')
+    return extensions
+
+
+def defect_replays(text):
+    """Index independent replays. Preserve all findings that share a worker."""
+    replays, findings = defaultdict(list), set()
+    for line in text.splitlines():
+        if not line.startswith('| ') or ' | [' not in line:
+            continue
+        _, source, link, control, _ = (v.strip() for v in line.split('|'))
+        match = re.fullmatch(r'\[(W\d{2}-\d{2}) · ((\d+)\.\d{3})\]\(\.\./\.\./\.\./agent_plans/annual/library/\3\.md\)', link)
+        require(match and control, f'Invalid replay {link}')
+        case, key, _ = match.groups()
+        label = source[1:4] if source.startswith('[F') else source
+        require(label and label not in findings, f'Duplicate finding {label}')
+        findings.add(label)
+        replays[key].append((case, label, control))
+    require(len(findings)==48 and all(f'F{i:02}' in findings for i in range(1,39)), 'Incomplete replay index')
+    return replays
+
+
 def stages():
     data = {}
     for line in (BASE/'stages.txt').read_text().splitlines():
@@ -210,11 +266,22 @@ def batch(n, w, phase, prior, demo, cases, route, work):
 
 def generate():
     weeks, tracks = read_cases(), stages()
+    controls = traceability(weeks)
+    replays = defect_replays((ROOT/'docs/engineering/annual/DEFECTS.md').read_text())
+
+    def extend(group):
+        for r in group[:-1]:
+            if r['id'] in controls:
+                r['action'] += controls.pop(r['id'])
+            for case, label, control in replays.pop(r['id'], []):
+                require(r['phase']==10 and case==r['requirement'], f'Misdirected replay {label}')
+                r['action'] += f' Replay {label} from docs/engineering/annual/DEFECTS.md. {control}'
+        return group
     n, prior = 68, '57B.001'
     for w, route in enumerate(routes(), 1):
         demo, cases = weeks[w]
         for phase in range(1, 11):
-            yield batch(n, w, phase, prior, demo, cases, route, tracks)
+            yield extend(batch(n, w, phase, prior, demo, cases, route, tracks))
             prior = f'{n}B.001'
             n += 1
         if w in MONTHS:
@@ -225,9 +292,12 @@ def generate():
             delivery = dict(route, track='delivery', anchor='scripts/verify_workshop_identity.py:verify',
                             pins=['U003', 'U089', 'U084'], defect='F19',
                             reason='A successful build alone cannot identify the installed product.')
-            yield batch(n, w, 11, prior, demo, checks, delivery, RELEASE)
+            yield extend(batch(n, w, 11, prior, demo, checks, delivery, RELEASE))
             prior = f'{n}B.001'
             n += 1
+
+
+    require(not controls and not replays, 'Unassigned additional requirements')
 
 
 @lru_cache
@@ -236,6 +306,7 @@ def source_text(file):
 
 
 def check_graph(groups):
+    check_similarity(read_cases())
     canonical = generate()
     known, prev = {'57B.001'}, '57B.001'
     expected = [(w, step) for w in range(1,53) for step in range(1, 12 if w in MONTHS else 11)]
@@ -256,6 +327,8 @@ def check_graph(groups):
                 require(symbol in source_text(file), r['adapter'])
             require(r['pins'] and all(p in sources() for p in r['pins']), k)
             require((ROOT/f".agents/skills/forge-{r['track']}/SKILL.md").is_file(), k)
+            if not is_gate:
+                require(r['action'] and not re.search(r'\b(TODO|TBD|FIXME)\b',r['action']), k)
             require(r['scope'] and f'docs/reports/{k}' in r['scope'], k)
             require(set(r['inputs']) <= known, k)
             if not is_gate:
@@ -276,6 +349,7 @@ def check_graph(groups):
             known.add(k)
         require(group == next(canonical), f'Set {n} differs from canonical inputs')
         prev = gate['id']
+    require(next(canonical,None) is None, 'Unreached annual records')
     require(prev == '599B.001' and len(known)==10981, 'Annual continuity')
 
 
@@ -480,7 +554,7 @@ def cli(argv):
     elif args.action == 'find':
         require(args.key, 'Supply a requirement, feature title, source or defect')
         for r in by_id.values():
-            if 'title' in r and args.key.casefold() in ' '.join([r['title'],r['requirement'],r['defect'],*r['pins']]).casefold():
+            if 'title' in r and args.key.casefold() in ' '.join([r['title'],r['requirement'],r['defect'],r['action'],*r['pins']]).casefold():
                 print(r['id'], r['environment'], r['title'], r['role'])
     elif args.action=='set':
         require(args.key and args.key.isdigit() and 68<=int(args.key)<=599, 'Use 68 through 599')

@@ -26,6 +26,37 @@ class AnnualTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             a.check_graph(groups)
 
+    def test_semantic_controls(self):
+        cases = a.read_cases()
+        controls = a.traceability(cases)
+        for k in ('70.001', '124.008'):
+            self.assertNotIn(k, controls)
+        for k in ('558.004','599.004','428.002'):
+            self.assertIn(k, controls)
+        workers = {r['id']:r for g in self.groups for r in g[:-1]}
+        for k, control in controls.items():
+            self.assertIn(control, workers[k]['action'])
+        self.assertIn('calibration', workers['558.004']['action'])
+        self.assertEqual(workers['558.004']['environment'], a.LAPTOP)
+        a.check_similarity(cases)
+        title, method, target, adverse = cases[1][1][0]
+        cases[3][1][2] = ('Different title',method.replace('R7','R8'),target,adverse)
+        with self.assertRaisesRegex(ValueError,'duplicated case'):
+            a.check_similarity(cases)
+
+    def test_replays(self):
+        text = (a.ROOT/'docs/engineering/annual/DEFECTS.md').read_text()
+        for change in (text.replace('[F38]', '[F01]'), text.replace('W08-03 · 148.003', 'W08-03 · 149.003')):
+            with self.assertRaises(ValueError):
+                a.defect_replays(change)
+        workers = {r['id']:r for g in self.groups for r in g[:-1]}
+        for key, items in a.defect_replays(text).items():
+            for case, label, control in items:
+                worker = workers[key]
+                self.assertEqual((worker['phase'], worker['requirement']), (10, case))
+                self.assertIn(label, worker['action'])
+                self.assertIn(control, worker['action'])
+
     def test_bad_fields(self):
         for line in ('A||B', 'A|B', 'A|B| C', 'A|TODO|C', 'A|[fill in]|C'):
             with self.subTest(line=line), self.assertRaises(ValueError):

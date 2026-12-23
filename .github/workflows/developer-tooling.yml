@@ -2,8 +2,6 @@ name: Developer tooling checks
 on:
   push:
     paths:
-      - 'agent_plans/**'
-      - 'scripts/plan.py'
       - 'scripts/annual.py'
       - 'scripts/annual_handoff.py'
       - 'scripts/test_annual_handoff.py'
@@ -12,7 +10,12 @@ on:
       - 'scripts/test_simulate_annual.py'
       - 'docs/reports/ops-planning-2027/research/verified.json'
       - 'docs/engineering/REUSE.md'
+      - 'docs/engineering/annual/TRACE.md'
+      - 'docs/engineering/annual/DEFECTS.md'
+      - 'docs/reports/ops-planning-2027/DIRECTIVE.md'
       - '.agents/skills/forge-*/SKILL.md'
+      - 'agent_plans/**'
+      - 'scripts/plan.py'
       - 'scripts/dispatch.py'
       - 'scripts/finish.py'
       - 'scripts/test_finish.py'
@@ -34,8 +37,6 @@ on:
       - '.github/workflows/developer-tooling.yml'
   pull_request:
     paths:
-      - 'agent_plans/**'
-      - 'scripts/plan.py'
       - 'scripts/annual.py'
       - 'scripts/annual_handoff.py'
       - 'scripts/test_annual_handoff.py'
@@ -44,7 +45,12 @@ on:
       - 'scripts/test_simulate_annual.py'
       - 'docs/reports/ops-planning-2027/research/verified.json'
       - 'docs/engineering/REUSE.md'
+      - 'docs/engineering/annual/TRACE.md'
+      - 'docs/engineering/annual/DEFECTS.md'
+      - 'docs/reports/ops-planning-2027/DIRECTIVE.md'
       - '.agents/skills/forge-*/SKILL.md'
+      - 'agent_plans/**'
+      - 'scripts/plan.py'
       - 'scripts/dispatch.py'
       - 'scripts/finish.py'
       - 'scripts/test_finish.py'
@@ -78,11 +84,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: python -B scripts/plan.py --annual verify
+      - run: python -B -m unittest scripts.test_annual scripts.test_annual_handoff scripts.test_simulate_annual
       - run: python -B scripts/plan.py --check-plan
       - run: python -B scripts/plan.py --check
       - run: python -B -m unittest scripts.test_dispatch scripts.test_finish scripts.test_returns scripts.test_plan scripts.test_set_cycle scripts.test_forge_dev scripts.test_agent_handoff -v
-      - run: python -B scripts/plan.py --annual verify
-      - run: python -B -m unittest scripts.test_annual scripts.test_annual_handoff scripts.test_simulate_annual
       - run: python scripts/forge_dev.py doctor
       - run: python scripts/forge_dev.py check native
       - run: bash -n scripts/run_ci_checks.sh && bash -n scripts/resume.sh

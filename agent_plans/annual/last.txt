@@ -220,7 +220,7 @@ Lead screw thermal growth|Apply free expansion to 300 mm screw at 12 ppm/K under
 Guide load distribution|Balance 100 N vertical load applied 25 mm from left support on 100 mm span|Left 75 N and right 25 N within 0.01|Flag uplift for unsupported overhang load
 Axial compliance chain|Combine series screw and nut stiffnesses 100 and 25 N/µm under 200 N|Effective stiffness 20 N/µm and displacement 10 µm within 0.01|Reject nonpositive stiffness
 Reflected linear inertia|Reflect 10 kg carriage through ideal direct 10 mm/rev screw using mass times (lead/(2π))²|Added inertia 2.53303e−5 kg·m² within 1e−10|Reject missing lead units
-Trapezoidal stage motion|Plan rest-to-rest 100 mm move with 50 mm/s cap and 100 mm/s² acceleration|Total 2.5 s with 1.5 s cruise within 0.001|Switch to triangular profile for 10 mm move
+Sampled stage trajectory|Reuse W12-12 motion law for 100 mm travel with 50 mm/s cap and 100 mm/s² acceleration. Project on a 1 kHz clock at 5 µm per encoder count|2500 intervals and 20000 counts total with 10 counts per cruise interval and zero final velocity|Reject replay with a skipped encoder timestamp
 Jerk-limited startup|Integrate constant 1000 mm/s³ jerk from rest over 0.1 s|Acceleration 100 mm/s² and speed 5 mm/s within 0.001|Clip phase before configured acceleration limit
 Following error trip|Compare synchronized demand and feedback at 1 kHz with 20 µm threshold over five consecutive ticks|Trigger simulated hold exactly on fifth 25 µm miss|Ignore isolated single-tick excursion
 Anti-windup controller|Freeze integral accumulation when positive error drives saturated positive actuator over 100 ticks|Integrator unchanged until error reverses and actuator can unwind|Reject missing saturation limits

@@ -1,5 +1,5 @@
 {
-  "version": "2027.1.1",
+  "version": "2027.1.2",
   "state": "PARTIALLY COMPLETE",
   "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
   "issued": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
@@ -55,7 +55,10 @@
     "laptop": 13,
     "sampled_phase_one_fixtures": 156,
     "independently_accepted_briefs": 0,
-    "issued": 0
+    "issued": 0,
+    "requirements_mapped": 259,
+    "additional_controls": 40,
+    "defect_replays": 48
   },
   "generated": [
     "github.json",
@@ -84,7 +87,9 @@
     "90 combined branch tests",
     "19 exact architecture tests, Node gearbox replay",
     "65 research replay and SimReady tests",
-    "PR 157 and 158 digest and live head checks"
+    "PR 157 and 158 digest and live head checks",
+    "24 isolated compatibility tests against PR 155 with three-way merged workflow, index and CLI",
+    "52 permissions and asset manifest tests on owned fixtures"
   ],
   "limitations": [
     "See README.md for open CI, owner and laptop gates",
@@ -171,7 +176,7 @@
   },
   "remaining": [
     "Complete §42 review by ACCEPTANCE.md and independent semantic checks beyond the 156 sampled cases. Preserve approved ID mappings.",
-    "Complete §17 gap and rights review, live dispatcher compatibility with accepted ownership changes and isolated migration pilot.",
+    "Check §17 case fit and rights, live dispatcher compatibility with accepted ownership changes and isolated migration pilot.",
     "Verify integration and device acceptance only on authorized candidates. Re-check head and CI of draft PR 156."
   ]
 }
