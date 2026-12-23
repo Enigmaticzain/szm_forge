@@ -2,22 +2,22 @@
   "task": "ops-readiness-2027-continuation",
   "status": "ready",
   "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
-  "tested": "6bdb937542cd4154955fe6f988c3498cdb2a10d1",
-  "owner": "Arena agent on arena/b1393e08-szm-forge (continuation of PR #153 and PR #152)",
-  "summary": "PR #152 is included unchanged (merge 7876453b1). Adds enforced independent review, asset rights, dev-server readiness and transferable assignments. Assignment ownership is now one shared ledger with atomic scope reservation, revision-bound updates and private credentials, and it is used by dispatch, launch, recovery, reporting and completion. Not activated in production. See FINAL_REPORT.md.",
+  "tested": "71b6d92abdfba05a7667a0d1934d8867e5dbf5ad",
+  "owner": "Arena agent on arena/b1393e08-szm-forge (PR #154, continuation of PR #153 and PR #152)",
+  "summary": "Consolidates PR #152 and PR #153 with the ownership corrections. A ready numbered assignment now needs a live claim, and stamp records a receipt (assignment, branch, session, base, tested revision, no token) in the shared ledger and in return.json. The PR check, dispatch and finish.py verify it, also after release, transfer and expiry. Includes the earlier review, asset rights, dev-server and ownership repairs. Not activated in production. See FINAL_REPORT.md sections 2b and 2c.",
   "skills": "Python stdlib, C++20, Git refs and leases, GitHub CLI/API and Actions",
   "sources_and_rights": "Existing repository tooling only; no new dependencies; no third-party payloads.",
-  "decisions": "Continued PR #153 from 55a51ae15. One ledger ref instead of one ref per claim, because identity and overlapping paths must be reserved in one atomic step. No fallback to local ownership. Production needs explicit owner activation. Generic GitHub approval does not satisfy mandatory independent criteria.",
-  "defects": "Ten review findings on 55a51ae15 are reproduced and repaired, see FINAL_REPORT.md section 2b. An eleventh, a broken tracking ref with Git 2.56 and mirror refspecs, was found by the new CI job and repaired. F29-F34 carried from PR #152.",
-  "remaining": "Independent review has not been done: a different agent or person must replay this on its exact head. Real ledger writes to GitHub are unproven until the owner runs claims.py activate. Owner decisions in FINAL_REPORT.md section 12 and laptop checks in LAPTOP_PROMPT.md are open. Not merged to main.",
-  "next_owner": "A different agent or maintainer for independent review, then the repository owner for merge and activation.",
+  "decisions": "One consolidated PR as the owner asked. Receipts live in the ledger because its journal is bounded and claims end. One submission per assignment: later work must continue it or name it with --replaces. Blocked and working reports need no claim. ops- returns need none because a maintainer integrates them. No fallback to local ownership. Production needs explicit owner activation.",
+  "defects": "F35: two unclaimed clones could submit 11.002 as ready. Reproduced on 5430495ce, repaired, with regressions. One reviewed baseline test expected that behaviour and now claims first. Also fixed: instructions that let agents continue without ownership, and claims in a clone of a private checkout. The eleven earlier findings are in FINAL_REPORT.md section 2b. F29-F34 are carried from PR #152.",
+  "remaining": "Independent review has not been done: a different agent or person must replay PR #154 on its exact head. Real ledger writes to GitHub are unproven until the owner runs claims.py activate. Until then numbered ready submissions are refused. Owner decisions in FINAL_REPORT.md section 12 and laptop checks in LAPTOP_PROMPT.md are open. Not merged to main.",
+  "next_owner": "A different agent or maintainer for independent review of PR #154, then the repository owner for merge and activation.",
   "resume": "git fetch origin arena/b1393e08-szm-forge && git switch arena/b1393e08-szm-forge && python3 -B scripts/returns.py show ops-readiness-2027-continuation",
   "rollback": "Revert the repair commits after 55a51ae15, then the continuation commit, then merge 7876453b1. Each step is independent. An activated ledger is a single ref, refs/claims/ledger, that only the owner should remove.",
   "checks": [
     {
       "command": "python3 -m pytest scripts/test_returns.py scripts/test_finish.py scripts/test_dispatch.py scripts/test_set_cycle.py scripts/test_claims.py scripts/test_health_dashboard.py tests/test_asset_permissions.py tests/test_simready_manifest.py tests/test_dev_server_readiness.py -q",
-      "expected": "Exit 0, no skips. The 136 reviewed tests are preserved",
-      "observed": "Exit 0, 394 passed. The test files exactly as reviewed at 55a51ae15: 136 passed against this code",
+      "expected": "Exit 0, no skips. The 136 reviewed tests are preserved, except the one that expected an unclaimed ready return to pass",
+      "observed": "Exit 0, 394 passed. The test files exactly as reviewed at 55a51ae15, run on c331bf239 with the same code: 135 passed, 1 refused as intended",
       "result": "pass"
     },
     {
@@ -27,9 +27,21 @@
       "result": "pass"
     },
     {
-      "command": "python -B -m unittest scripts.test_ownership scripts.test_ownership_dispatch",
-      "expected": "Exit 0 (workflow job regressions). Separate processes and repositories, stale owners, transfers, expiry, lost replies",
-      "observed": "Exit 0, 54 tests OK in 52 s",
+      "command": "python -B -m unittest scripts.test_ownership scripts.test_ownership_dispatch scripts.test_submissions",
+      "expected": "Exit 0 (workflow job regressions). Unclaimed, duplicate, transferred, expired, simultaneous and interrupted submissions, and integration after release",
+      "observed": "Exit 0, 82 tests OK in 85 s. 13 guards removed in turn, each detected",
+      "result": "pass"
+    },
+    {
+      "command": "Audit reproduction: ledger with 11.001, two fresh clones stamp 11.002 ready without a claim, then returns.py pr on both",
+      "expected": "Both stamps and both PR checks refused",
+      "observed": "5430495ce: all four exit 0. Repaired: all four exit 1, no receipt written",
+      "result": "pass"
+    },
+    {
+      "command": "Complete suites in git clone --shared of the checkout and in a clean clone from GitHub",
+      "expected": "Exit 0, clones unchanged, no ledger created on GitHub",
+      "observed": "c331bf239, same code as the tested commit: 556 tests passed in each, 0 changed files, no refs/claims on origin",
       "result": "pass"
     },
     {
@@ -57,9 +69,9 @@
       "result": "pass"
     },
     {
-      "command": "GitHub Actions: Developer tooling checks on 6bdb937542cd4154955fe6f988c3498cdb2a10d1",
-      "expected": "Jobs tooling and regressions succeed (Python 3.12, Git 2.56)",
-      "observed": "Both succeeded. https://github.com/Enigmaticzain/szm_forge/actions/runs/51293688431",
+      "command": "GitHub Actions on 71b6d92abdfba05a7667a0d1934d8867e5dbf5ad: Developer tooling checks, SZM Forge Integration Checks, Verify Engineering Stack, Repository hygiene",
+      "expected": "All succeed (Python 3.12, Git 2.56)",
+      "observed": "All succeeded. https://github.com/Enigmaticzain/szm_forge/actions/runs/51309534142",
       "result": "pass"
     }
   ]
