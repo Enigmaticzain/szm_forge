@@ -1,11 +1,10 @@
-# Core engineering • working checkpoint
+# Maintenance progress
 
-The maintenance baseline is d460619d3b59452c34334a6e7846a3cb313b80fb on assigned branch work. Keep main, planning, research and production sources untouched. Use only experimental/core_engineering, tests/core_engineering, docs/engineering/core-architecture and this report directory.
+**23 December 2026 · EXECUTABLE PROTOTYPE.** [PR 157](https://github.com/Enigmaticzain/szm_forge/pull/157), assigned branch work. Read [the continuation procedure](CONTINUE.md) and [current return](return.json) before editing. The return points to the tested product commit. GitHub records the report-only head.
 
-First replay from the root with .venv-cad and locked UI dependencies installed
-
-    .venv-cad/bin/python -m pytest -q tests/core_engineering/test_geometry.py
-
-The V1 codec preserved the shared plate, placement edit and sibling. CAD fingerprints isolated pose and Plan 04 output for the old 72000 mm³ box remained historical. The original fixture verifier accepted the same numbers tagged m. DocumentStore correctly refuses metre specs. A density edit appeared as shape revision 2 and material revision 1 through definition_from_document. The adapter checks adjacent revisions, converts explicit units and verifies exact STEP readback.
-
-Continue with compound edits, dependency invalidation, durable recovery, solver and native failure controls, both demonstrations, manifests and independent review. Prototype only.
+1. Fetched main, matched clean starting `d460619d3b59452c34334a6e7846a3cb313b80fb`. Reviewed open PR heads 120 (`1b3172c70`, technology register), 151 (`85d92f2ff`, local analysis resources), 152–155 (`18238c075`, `55a51ae15`, `7405598ad`, `3b01700ac`, evolving delivery, permissions and readiness checks), 156 (`7c13b2f27`, architecture audit, subsequently `9edd4571e`, annual reservations). They were not treated as merged behavior.
+2. Reproduced CAD material and unit projection problems. Implemented adapters and initial V1 replay in `d19281370`. Published the first 19-test checkpoint `5b1077eeb`. No production migration. Kept all three files used in the planning and research reviews byte stable.
+3. Implemented the isolated command, recovery, tool, solver, extension, twin, catalog and benchmark suite in `5809ea45482d4166793f212f3b12ed2c51655d90`. Refreshed planning and read PR 158 (`fb6b8b3a1`). Matched its synthetic inertia reference and checked the pinned manifests. See [capabilities](../../engineering/core-architecture/capabilities.json).
+4. The first numerical demo compared 0.350 m converted to mm with exact floating equality. The observed lower bound was 299.99999999999994 mm. The final control uses arithmetic tolerances, preserving exact ID and integer checks. The first UI hunk corrected position but double-counted the revision. Normalizing the contract and row together fixed the isolated replay. The first copied UI environment lacked loader paths, build identity and fixtures. The final rehearsal includes all of them.
+5. The optional graph was unavailable. Scoped searches, mounted provider tests, actual HTTP handlers, native linking and isolated fixture corruption supplied the evidence. An initial UI run skipped the optional live probe. After supplying the local CAD URL all 485 ran. The build warned about browser externalization and jsdom has no canvas. No desktop or rendering acceptance inferred. The original native diagnostic still exits 1. No baseline failure was suppressed.
+6. Continue with the exact-head independent review and controlled integration gates. Preserve work, the existing draft and the owner's authority. Recheck live PR state and any new comments. No pending credential or research download is needed to replay locally.

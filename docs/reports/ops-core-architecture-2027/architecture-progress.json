@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "task": "ops-core-architecture-2027",
+  "status": "EXECUTABLE PROTOTYPE",
+  "branch": "work",
+  "target": "main",
+  "pr": "https://github.com/Enigmaticzain/szm_forge/pull/157",
+  "baseline": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+  "firstCheckpoint": "5b1077eeb10ca4385c1cf630a44eaeeea0795696",
+  "implementation": "5809ea45482d4166793f212f3b12ed2c51655d90",
+  "testedRevisionSource": "docs/reports/ops-core-architecture-2027/return.json#/tested",
+  "manifest": "docs/engineering/core-architecture/ARCHITECTURE_MANIFEST.json",
+  "modulesAndScope": "docs/engineering/core-architecture/capabilities.json",
+  "decisions": "docs/engineering/core-architecture/decisions.md",
+  "passed": {"python":305,"pythonSubtests":55,"node":5,"liveUI":485,"originalNative":3,"telemetryExchange":1},
+  "failedNativeExpectations":["NAT-01","NAT-02","NAT-03","NAT-04a","NAT-04b","NAT-04c","NAT-05","NAT-06","NAT-07"],
+  "additionalFindings":["UI-01","UI-02","UI-03","UI-04","UI-05","UI-06","UI-07","CORE-01","CORE-02","CORE-03","JOB-01","JOB-02","PERF-01"],
+  "nextCommands":["git status --short --branch","gh pr view 157 --json headRefOid,isDraft,reviews,comments","bash tests/core_engineering/run.sh"],
+  "next":"Independent maintainer replay of exact head and negative controls per CONTINUE.md",
+  "blockedOn":["independent replay","planning and research pin reconciliation","production owner approval","native defect repairs before adoption"],
+  "productionMigration":"docs/engineering/core-architecture/migration.md"
+}
