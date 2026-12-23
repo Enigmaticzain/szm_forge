@@ -2,13 +2,13 @@
   "task": "ops-readiness-2027-continuation",
   "status": "ready",
   "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
-  "tested": "feb7aaa64766738e119251a442b029a335a1ca86",
+  "tested": "6bdb937542cd4154955fe6f988c3498cdb2a10d1",
   "owner": "Arena agent on arena/b1393e08-szm-forge (continuation of PR #153 and PR #152)",
   "summary": "PR #152 is included unchanged (merge 7876453b1). Adds enforced independent review, asset rights, dev-server readiness and transferable assignments. Assignment ownership is now one shared ledger with atomic scope reservation, revision-bound updates and private credentials, and it is used by dispatch, launch, recovery, reporting and completion. Not activated in production. See FINAL_REPORT.md.",
   "skills": "Python stdlib, C++20, Git refs and leases, GitHub CLI/API and Actions",
   "sources_and_rights": "Existing repository tooling only; no new dependencies; no third-party payloads.",
   "decisions": "Continued PR #153 from 55a51ae15. One ledger ref instead of one ref per claim, because identity and overlapping paths must be reserved in one atomic step. No fallback to local ownership. Production needs explicit owner activation. Generic GitHub approval does not satisfy mandatory independent criteria.",
-  "defects": "Ten review findings on 55a51ae15 are reproduced and repaired, see FINAL_REPORT.md section 2b. F29-F34 carried from PR #152.",
+  "defects": "Ten review findings on 55a51ae15 are reproduced and repaired, see FINAL_REPORT.md section 2b. An eleventh, a broken tracking ref with Git 2.56 and mirror refspecs, was found by the new CI job and repaired. F29-F34 carried from PR #152.",
   "remaining": "Independent review has not been done: a different agent or person must replay this on its exact head. Real ledger writes to GitHub are unproven until the owner runs claims.py activate. Owner decisions in FINAL_REPORT.md section 12 and laptop checks in LAPTOP_PROMPT.md are open. Not merged to main.",
   "next_owner": "A different agent or maintainer for independent review, then the repository owner for merge and activation.",
   "resume": "git fetch origin arena/b1393e08-szm-forge && git switch arena/b1393e08-szm-forge && python3 -B scripts/returns.py show ops-readiness-2027-continuation",
@@ -29,7 +29,7 @@
     {
       "command": "python -B -m unittest scripts.test_ownership scripts.test_ownership_dispatch",
       "expected": "Exit 0 (workflow job regressions). Separate processes and repositories, stale owners, transfers, expiry, lost replies",
-      "observed": "Exit 0, 53 tests OK in 48 s",
+      "observed": "Exit 0, 54 tests OK in 52 s",
       "result": "pass"
     },
     {
@@ -41,7 +41,7 @@
     {
       "command": "python3 -B docs/reports/ops-readiness-2027-continuation/bench_concurrency.py --json bench_concurrency.json",
       "expected": "50 processes in 50 clones: one owner per assignment, no overlapping scopes, no stale owner restored, no token shared",
-      "observed": "Exit 0 on all seven scenarios, including 300 ms latency and 20% cut exchanges. Run on 41d00abaf; scripts/claims.py is identical in the tested commit",
+      "observed": "Exit 0 on all seven scenarios, including 300 ms latency and 20% cut exchanges. Run on the same scripts/claims.py as the tested commit",
       "result": "pass"
     },
     {
@@ -54,6 +54,12 @@
       "command": "python3 -B scripts/claims.py doctor",
       "expected": "GitHub reachable, dry-run push accepted, nothing written",
       "observed": "Reachable, push_authorized true, activated false, 0 claims. Dry run only, no real write",
+      "result": "pass"
+    },
+    {
+      "command": "GitHub Actions: Developer tooling checks on 6bdb937542cd4154955fe6f988c3498cdb2a10d1",
+      "expected": "Jobs tooling and regressions succeed (Python 3.12, Git 2.56)",
+      "observed": "Both succeeded. https://github.com/Enigmaticzain/szm_forge/actions/runs/51293688431",
       "result": "pass"
     }
   ]
