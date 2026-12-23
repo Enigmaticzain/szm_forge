@@ -89,7 +89,7 @@
     {
       "command": "GitHub Actions on a4610088febfe854b74e0316175c6772c842ebc2: Developer tooling checks, SZM Forge Integration Checks, Verify Engineering Stack",
       "expected": "All succeed",
-      "observed": "All succeeded. https://github.com/Enigmaticzain/szm_forge/actions/runs/51322963248 . Agent continuity failed there, because this return still named the earlier tested commit",
+      "observed": "All succeeded. https://github.com/Enigmaticzain/szm_forge/actions/runs/51322963248 . Agent continuity failed there, because this return was not yet updated on the PR",
       "result": "pass"
     }
   ]
