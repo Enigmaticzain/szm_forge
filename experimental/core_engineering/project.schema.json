@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Forge experimental project envelope 1, with embedded PartContract V1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "id", "revision", "parts", "joints", "records", "audit", "retired"],
+  "properties": {
+    "version": {"const": 1},
+    "id": {"$ref": "#/$defs/id"},
+    "revision": {"$ref": "#/$defs/revision"},
+    "parts": {
+      "type": "object",
+      "description": "Validated by cad_service.part_contract and the UI adapter. Reopened results are historical.",
+      "required": ["contractVersion", "definitions", "occurrences", "results", "worldFrame", "defaultUnit"],
+      "properties": {
+        "contractVersion": {"const": 1},
+        "definitions": {"type":"array","items":{"type":"object","required":["definitionId","shapeRevision","spec","material","source","frame","unit","name"]}},
+        "occurrences": {"type":"array","items":{"type":"object","required":["definitionId","instanceId","placement","revision","name"]}},
+        "worldFrame": {"const":"world"},
+        "defaultUnit": {"enum":["mm","m"]},
+        "results": {"type":"array"}
+      }
+    },
+    "joints": {"type":"array","items":{
+      "type":"object","additionalProperties":false,"required":["id","a","b","kind"],
+      "properties":{"id":{"$ref":"#/$defs/id"},"a":{"$ref":"#/$defs/id"},"b":{"$ref":"#/$defs/id"},"kind":{"enum":["fixed","hinge","slider"]}}
+    }},
+    "records": {"type":"array","items":{
+      "type":"object","additionalProperties":false,
+      "required":["id","owner","kind","version","source","payload"],
+      "properties":{
+        "id":{"$ref":"#/$defs/id"},"owner":{"$ref":"#/$defs/id"},"version":{"const":1},
+        "source":{"$ref":"#/$defs/id"},"payload":{"type":"object"},
+        "kind":{"enum":["machine","subassembly","port","constraint","frame","feature","property","environment","operatingCondition","load","boundary","experiment","job","evidence","proposal","alternative","optimization","bom","drawing","manufacturing","sensor","telemetry","maintenance","failure","asset"]}
+      }
+    }},
+    "retired": {"type":"array","uniqueItems":true,"items":{"$ref":"#/$defs/id"}},
+    "audit": {"type":"array","items":{
+      "type":"object","additionalProperties":false,
+      "required":["id","actor","digest","revision","changes","invalidated","time"],
+      "properties":{
+        "id":{"$ref":"#/$defs/id"},"actor":{"$ref":"#/$defs/id"},"approvedBy":{"$ref":"#/$defs/id"},
+        "digest":{"type":"string","pattern":"^[0-9a-f]{64}$"},
+        "revision":{"$ref":"#/$defs/revision"},"time":{"type":"string","format":"date-time"},
+        "changes":{"type":"array","items":{"type":"string"}},"invalidated":{"type":"array","items":{"type":"array","items":{"type":"string"}}}
+      }
+    }}
+  },
+  "$defs":{
+    "id":{"type":"string","pattern":"\\S"},
+    "revision":{"type":"integer","minimum":1,"maximum":9007199254740991}
+  }
+}

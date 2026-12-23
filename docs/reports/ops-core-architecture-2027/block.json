@@ -1,0 +1,81 @@
+{
+  "initialVolumeMm3": 19999.999999999996,
+  "initialPairKg": 0.314,
+  "kernel": "opencascade",
+  "densitiesKgM3": [
+    7850,
+    8000
+  ],
+  "source": "synthetic",
+  "invalidations": [
+    [
+      [
+        "bounds",
+        "a"
+      ],
+      [
+        "inertia",
+        "a"
+      ]
+    ],
+    [
+      [
+        "inertia",
+        "a"
+      ],
+      [
+        "inertia",
+        "b"
+      ],
+      [
+        "mass",
+        "block"
+      ]
+    ],
+    [
+      [
+        "bounds",
+        "a"
+      ],
+      [
+        "bounds",
+        "b"
+      ],
+      [
+        "inertia",
+        "a"
+      ],
+      [
+        "inertia",
+        "b"
+      ],
+      [
+        "mass",
+        "block"
+      ],
+      [
+        "volume",
+        "block"
+      ]
+    ]
+  ],
+  "late": "invalidated",
+  "reason": "source_revision_changed",
+  "rollback": true,
+  "revision": 10,
+  "finalVolumeMm3": 30000.0,
+  "finalPairKg": 0.48000000000000004,
+  "boundsMm": [
+    [
+      289.99999999999994,
+      -10.0,
+      -6.25
+    ],
+    [
+      409.99999999999994,
+      10.0,
+      6.25
+    ]
+  ],
+  "limitations": "Designed slider endpoints only. No contact or load solution."
+}

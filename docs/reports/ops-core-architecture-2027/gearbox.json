@@ -1,0 +1,294 @@
+{
+    "limits": "Kinematic display only \u2014 ideal rigid ratios and schematic geometry. Carries no tooth strength, contact, backlash, clearance, or meshing qualification.",
+    "singleMesh": {
+        "before": {
+            "contractVersion": 1,
+            "defaultUnit": "mm",
+            "worldFrame": "world",
+            "definitions": [
+                {
+                    "definitionId": "driver",
+                    "name": "driver",
+                    "source": {
+                        "kind": "cad-document",
+                        "documentId": "fixture/driver",
+                        "documentRevision": 1
+                    },
+                    "shapeRevision": 1,
+                    "material": {
+                        "materialId": "synthetic",
+                        "revision": 1,
+                        "densityKgM3": 7850
+                    },
+                    "unit": "mm",
+                    "frame": "definition-local",
+                    "spec": {
+                        "kind": "pitch-circle",
+                        "teeth": 20,
+                        "moduleMm": 2
+                    }
+                },
+                {
+                    "definitionId": "driven",
+                    "name": "driven",
+                    "source": {
+                        "kind": "cad-document",
+                        "documentId": "fixture/driven",
+                        "documentRevision": 1
+                    },
+                    "shapeRevision": 1,
+                    "material": {
+                        "materialId": "synthetic",
+                        "revision": 1,
+                        "densityKgM3": 7850
+                    },
+                    "unit": "mm",
+                    "frame": "definition-local",
+                    "spec": {
+                        "kind": "pitch-circle",
+                        "teeth": 60,
+                        "moduleMm": 2,
+                        "externalMeshWith": "shaft-0"
+                    }
+                }
+            ],
+            "occurrences": [
+                {
+                    "instanceId": "shaft-0",
+                    "definitionId": "driver",
+                    "name": "driver",
+                    "revision": 1,
+                    "placement": {
+                        "frame": "world",
+                        "unit": "mm",
+                        "translation": {
+                            "x": 0,
+                            "y": 0,
+                            "z": 0
+                        }
+                    }
+                },
+                {
+                    "instanceId": "shaft-1",
+                    "definitionId": "driven",
+                    "name": "driven",
+                    "revision": 1,
+                    "placement": {
+                        "frame": "world",
+                        "unit": "mm",
+                        "translation": {
+                            "x": 80,
+                            "y": 0,
+                            "z": 0
+                        }
+                    }
+                }
+            ],
+            "results": [
+                {
+                    "resultId": "ideal-1",
+                    "kind": "ideal-external-mesh/v1",
+                    "computedAt": "2026-12-23T20:36:36.337Z",
+                    "key": {
+                        "definitionId": "driven",
+                        "shapeRevision": 1,
+                        "materialId": "synthetic",
+                        "materialRevision": 1,
+                        "unit": "mm",
+                        "frame": "definition-local"
+                    },
+                    "values": {
+                        "inputRpm": 1200,
+                        "inputTorqueNm": 10,
+                        "efficiency": 1,
+                        "signedRpm": -400,
+                        "requiredMm": 80,
+                        "driverRevision": 1,
+                        "driverTeeth": 20,
+                        "drivenTeeth": 60,
+                        "driverPlacement": 1,
+                        "drivenPlacement": 1
+                    }
+                }
+            ]
+        },
+        "fixedMounts": {
+            "pitchMatches": false,
+            "requiredMm": 100,
+            "actualMm": 80,
+            "pitchRadiiMm": [
+                20,
+                80
+            ],
+            "signedRpm": null
+        },
+        "after": {
+            "contractVersion": 1,
+            "defaultUnit": "mm",
+            "worldFrame": "world",
+            "definitions": [
+                {
+                    "definitionId": "driver",
+                    "name": "driver",
+                    "source": {
+                        "kind": "cad-document",
+                        "documentId": "fixture/driver",
+                        "documentRevision": 1
+                    },
+                    "shapeRevision": 1,
+                    "material": {
+                        "materialId": "synthetic",
+                        "revision": 1,
+                        "densityKgM3": 7850
+                    },
+                    "unit": "mm",
+                    "frame": "definition-local",
+                    "spec": {
+                        "kind": "pitch-circle",
+                        "teeth": 20,
+                        "moduleMm": 2
+                    }
+                },
+                {
+                    "definitionId": "driven",
+                    "name": "driven",
+                    "source": {
+                        "kind": "cad-document",
+                        "documentId": "fixture/driven",
+                        "documentRevision": 2
+                    },
+                    "shapeRevision": 2,
+                    "material": {
+                        "materialId": "synthetic",
+                        "revision": 1,
+                        "densityKgM3": 7850
+                    },
+                    "unit": "mm",
+                    "frame": "definition-local",
+                    "spec": {
+                        "kind": "pitch-circle",
+                        "teeth": 80,
+                        "moduleMm": 2,
+                        "externalMeshWith": "shaft-0"
+                    }
+                }
+            ],
+            "occurrences": [
+                {
+                    "instanceId": "shaft-0",
+                    "definitionId": "driver",
+                    "name": "driver",
+                    "revision": 1,
+                    "placement": {
+                        "frame": "world",
+                        "unit": "mm",
+                        "translation": {
+                            "x": 0,
+                            "y": 0,
+                            "z": 0
+                        }
+                    }
+                },
+                {
+                    "instanceId": "shaft-1",
+                    "definitionId": "driven",
+                    "name": "driven",
+                    "revision": 2,
+                    "placement": {
+                        "frame": "world",
+                        "unit": "mm",
+                        "translation": {
+                            "x": 100,
+                            "y": 0,
+                            "z": 0
+                        }
+                    }
+                }
+            ],
+            "results": [
+                {
+                    "resultId": "ideal-1",
+                    "kind": "ideal-external-mesh/v1",
+                    "computedAt": "2026-12-23T20:36:36.337Z",
+                    "key": {
+                        "definitionId": "driven",
+                        "shapeRevision": 1,
+                        "materialId": "synthetic",
+                        "materialRevision": 1,
+                        "unit": "mm",
+                        "frame": "definition-local"
+                    },
+                    "values": {
+                        "inputRpm": 1200,
+                        "inputTorqueNm": 10,
+                        "efficiency": 1,
+                        "signedRpm": -400,
+                        "requiredMm": 80,
+                        "driverRevision": 1,
+                        "driverTeeth": 20,
+                        "drivenTeeth": 60,
+                        "driverPlacement": 1,
+                        "drivenPlacement": 1
+                    }
+                },
+                {
+                    "resultId": "ideal-2",
+                    "kind": "ideal-external-mesh/v1",
+                    "computedAt": "2026-12-23T20:36:36.340Z",
+                    "key": {
+                        "definitionId": "driven",
+                        "shapeRevision": 2,
+                        "materialId": "synthetic",
+                        "materialRevision": 1,
+                        "unit": "mm",
+                        "frame": "definition-local"
+                    },
+                    "values": {
+                        "inputRpm": 1200,
+                        "inputTorqueNm": 10,
+                        "efficiency": 1,
+                        "signedRpm": -300,
+                        "requiredMm": 100,
+                        "driverRevision": 1,
+                        "driverTeeth": 20,
+                        "drivenTeeth": 80,
+                        "driverPlacement": 1,
+                        "drivenPlacement": 2
+                    }
+                }
+            ]
+        },
+        "oldCurrent": false
+    },
+    "compound": {
+        "first": {
+            "inputRpm": 1200,
+            "inputTorqueNm": 10,
+            "efficiency": 1,
+            "id": "compound",
+            "revision": 1,
+            "outputTeeth": 48
+        },
+        "second": {
+            "inputRpm": 1200,
+            "inputTorqueNm": 10,
+            "efficiency": 1,
+            "id": "compound",
+            "revision": 2,
+            "outputTeeth": 64
+        },
+        "fingerprint": "g1=20,g2=40,g3=16,g4_base=48,g4_cmp=64,m=4,rpm=1200,torque=10,eff=1",
+        "stage2CenterMm": {
+            "baseline": 128,
+            "candidate": 160,
+            "delta": 32,
+            "percentChange": 25
+        },
+        "signedRpm": {
+            "baseline": 200,
+            "candidate": 150,
+            "delta": -50,
+            "percentChange": -25
+        }
+    }
+}

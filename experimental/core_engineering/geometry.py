@@ -91,3 +91,16 @@ def step_exchange(definition, directory):
                 representation="exact_brep", unit="mm", path=path.name,
                 sha256=sha256(path.read_bytes()).hexdigest(), volume_mm3=solid.Volume(),
                 kernel=measurement["kernel"])
+
+
+def verify_step(record, definition, directory):
+    """A STEP file alone has no Forge identity. Resolve only a local, matching artifact."""
+    path = Path(directory) / "box.step"
+    expected = dict(definitionId=definition["definitionId"], shapeRevision=definition["shapeRevision"],
+                    representation="exact_brep", unit="mm", path=path.name)
+    if (any(record.get(k) != v for k, v in expected.items()) or path.is_symlink()
+            or record.get("sha256") != sha256(path.read_bytes()).hexdigest()
+            or not math.isclose(finite(record["volume_mm3"]), math.prod(dimensions_mm(definition)),
+                                abs_tol=1e-6, rel_tol=1e-12)):
+        raise ValueError("missing or stale STEP binding")
+    return path

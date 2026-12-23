@@ -7,8 +7,9 @@ from __future__ import annotations
 
 from copy import deepcopy
 from dataclasses import dataclass
-from math import isclose, prod
+from math import isfinite, prod
 from pathlib import Path
+from sys import float_info
 from tempfile import TemporaryDirectory
 from threading import RLock
 from uuid import uuid4
@@ -18,10 +19,10 @@ from ai_service.solvers import (
     SOLVER_CONTRACT_VERSION, SolverDescriptor, SolverDomain, SolverError,
     create_default_registry,
 )
-from ai_service.solvers.contracts import sha256_snapshot
+from ai_service.solvers.contracts import canonical_json, sha256_snapshot
 from ai_service.solvers.jobs import atomic_write_json, read_json_object, utc_now
 from cad_service.result_validity import (
-    ResultRequestRegistry, StaleResultError, document_fingerprints, result_is_current,
+    ResultRequestRegistry, StaleResultError, capture_result_request, document_fingerprints, result_is_current,
 )
 
 VOLUME = "core.box.volume"
@@ -79,8 +80,10 @@ def _snapshot(registry, doc, case):
             raise SolverError(FailureCode.UNSUPPORTED_CAPABILITY, "unsupported load case")
         if not isinstance(case.mesh_revision, str) or not case.mesh_revision.strip():
             raise ValueError("mesh revision required")
-        material = doc.get("material_properties") or {}
-        if not material.get("source") or not doc.get("material_id"):
+        if type(case.elements) is not int:
+            raise ValueError("explicit mesh element count required")
+        material = doc.get("material_properties")
+        if not isinstance(material, dict) or not material.get("source") or not doc.get("material_id"):
             raise ValueError("explicit material and source required")
         inputs.update(
             youngs_modulus={"value": material.get("youngs_modulus_pa"), "unit": "Pa"},
@@ -125,16 +128,26 @@ def _extract(desc, job, raw):
     if quality["converged"] is not True or any(c["passed"] is not True for c in quality["conservation"]):
         raise SolverError(FailureCode.NOT_CONVERGED, "worker failed quality checks")
     if desc.solver_id == VOLUME:
-        if values["volume"] <= 0 or values["volume"] != prod(inputs[k] for k in _AXES):
+        converted = values["volume"] * 1e9
+        if (not isfinite(converted) or converted <= 0
+                or values["volume"] != prod(inputs[k] for k in _AXES)):
             raise ValueError("invalid volume")
-        return {"volume_mm3": values["volume"] * 1e9, "units": "mm^3"}
-    if quality["element_count"] != inputs["element_count"] or not quality["conservation"]:
+        return {"volume_mm3": converted, "units": "mm^3"}
+    count = inputs["element_count"]
+    checks = {check["name"]: check for check in quality["conservation"]}
+    expected_checks = {"discrete_force_equilibrium", "discrete_moment_equilibrium", "nodal_tip_deflection_vs_eb"}
+    if (quality["element_count"] != count or set(checks) != expected_checks
+            or any(abs(c["value"]) > c["tolerance"] for c in checks.values())):
         raise ValueError("incomplete mesh evidence")
     # Check the published scalar independently of the persisted convergence flag.
     length = inputs["length"]
     rigidity = inputs["youngs_modulus"] * inputs["width"] * inputs["height"] ** 3 / 12
     expected = (inputs["tip_force"] * length**3 / 3 + inputs["distributed_load"] * length**4 / 8) / rigidity
-    if not isclose(values["tip_deflection"], expected, abs_tol=1e-15, rel_tol=1e-7):
+    # Match the conditioning-aware acceptance limit of solve_cantilever_fe_static.
+    tip = values["tip_deflection"]
+    bound = max(1e-10 * abs(expected), 1e-15 * length,
+                8 * float_info.epsilon * count**4 * max(abs(tip), abs(expected)))
+    if abs(tip - expected) > bound:
         raise ValueError("failed bending check")
     return {"tip_deflection": values["tip_deflection"], "units": "m"}
 
@@ -159,7 +172,7 @@ class Jobs:
             else:
                 # Crash after durable queue submission, before the delivery journal.
                 item = read_json_object(path.with_name("request.json"))["metadata"]
-            if item.get("version") != 1 or item["job_id"] != jid:
+            if type(item.get("version")) is not int or item["version"] != 1 or item["job_id"] != jid:
                 raise ValueError("unsupported delivery record")
             self._history[jid] = item
             if item["state"] == "running":
@@ -203,8 +216,9 @@ class Jobs:
                 "log": ["created", "validating", "queued", "running"],
             }
             # Validate before supplanting a live request. Resource denial must leave it intact.
-            if type(doc["revision"]) is not int or doc["revision"] < 1 or not isinstance(doc["id"], str) or not doc["id"].strip():
-                raise ValueError("positive revision and document id required")
+            request = capture_result_request(
+                doc, snap["kind"], request_id=jid, dependencies=tuple(snap["dependencies"]),
+            )
             status = self._workers.submit(
                 snap["solver_id"], snap["settings_si"], job_id=jid,
                 source_revision=snap["snapshot_id"], metadata=item,
@@ -213,7 +227,7 @@ class Jobs:
             atomic_write_json(self._delivery(jid), item)
             self._history[jid] = item
             self._tokens[jid] = self._requests.begin(
-                doc, snap["kind"], request_id=jid, dependencies=tuple(snap["dependencies"]),
+                doc, request.kind, request_id=jid, dependencies=request.dependencies,
             )
             return jid
 
@@ -261,6 +275,8 @@ class Jobs:
                 return deepcopy(item)
             if status["state"] in {"QUEUED", "RUNNING"}:
                 return self._stop(jid, "timed_out", "wait_deadline")
+            if status.get("cancel_requested"):
+                return self._finish(jid, "cancelled", "worker_cancelled")
             if status["state"] != "SUCCEEDED":
                 return self._finish(jid, "failed", status["error"]["code"])
             try:
@@ -272,7 +288,7 @@ class Jobs:
                     "quality": raw["quality"], "provenance": raw["provenance"],
                     "worker_wall_s": raw["wall_time_s"],
                 }
-                sha256_snapshot(evidence)  # reject non-finite worker metadata before publishing
+                canonical_json(evidence)  # reject non-finite worker metadata before publishing
             except SolverError as exc:
                 return self._finish(jid, "failed", exc.code.value)
             except (KeyError, TypeError, ValueError, OverflowError, ZeroDivisionError):

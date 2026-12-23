@@ -1,0 +1,20 @@
+--- a/cad_service/result_validity.py
++++ b/cad_service/result_validity.py
+@@ -468,6 +468,8 @@
+     )
+     if reason is not None:
+         raise StaleResultError(reason)
++    if request.kind == "volume" and value is None:
++        raise ResultValidityError("volume cannot be null")
+     normalized_value = _plain_json(value, "$.value")
+     return {
+         "id": request.request_id,
+@@ -517,6 +519,8 @@
+         return "missing_result_kind"
+     if "value" not in result:
+         return "missing_result_value"
++    if kind == "volume" and result["value"] is None:
++        return "invalid_result_value"
+     try:
+         _plain_json(result["value"], "$.value")
+     except ResultValidityError:
