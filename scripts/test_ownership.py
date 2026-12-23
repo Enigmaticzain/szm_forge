@@ -130,6 +130,17 @@ class CrossEnvironmentTests(RemoteCase):
         self.assertEqual((git("for-each-ref", cwd=a), git("count-objects", cwd=a)), before)
         self.assertFalse(list(self.remote.folder.rglob("hook-ran")))
 
+    def test_no_tracking_ref_even_when_git_matches_the_remote(self):
+        """Pushing by name makes every Git version behave like recent ones do for a URL."""
+        a = self.remote.checkout("a")
+        git("config", "remote.origin.fetch", "+refs/*:refs/*", cwd=a)
+        store = claims.GitStore("origin", a)
+        store.push_url = "origin"
+        self.manager(store).claim("11.001", holder="a", branch="a")
+        self.assertEqual(self.remote.refs(), [claims.LEDGER_REF])
+        self.assertEqual(git("for-each-ref", cwd=a), "")
+        git("fsck", "--strict", cwd=a)
+
     def test_unavailable_coordination_never_falls_back_to_local_ownership(self):
         a = self.remote.checkout("a")
         with socket.socket() as probe:

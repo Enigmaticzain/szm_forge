@@ -58,6 +58,14 @@ The same reproduction ran on `55a51ae15` and on the repaired code.
 
 `scripts/test_bench_profile.py` also ran in no workflow. It does now.
 
+The first GitHub run of the new job found an eleventh defect that the
+cloud machine's older Git hid. Git 2.56 records a push by URL in the
+matching remote's tracking refs. In a checkout with a mirror refspec
+(`+refs/*:refs/*`) that left a ref to a deleted temporary object, and
+`git for-each-ref` failed. Ordinary clones were not affected. Claims now
+exclude their ref from tracking, with a regression for any Git version.
+The job also shows its first failures directly on the PR.
+
 **Cause of 2.** The old store created an empty temporary repository
 and ran `git push origin` inside it, where `origin` does not exist. It
 then reported every failed push as an existing claim.
@@ -97,12 +105,12 @@ have contacted the production repository.
 | The 9 test files as reviewed at `55a51ae15`, unmodified, against the repaired code | 136 passed |
 | The same 9 files with the new regressions | 394 passed |
 | Workflow job `tooling`: 9 unittest modules | 87 passed |
-| Workflow job `regressions`: ownership and dispatch | 53 passed |
+| Workflow job `regressions`: ownership and dispatch | 54 passed |
 | Workflow job `regressions`: readiness, asset rights, bench profile | 354 passed, 0 skipped |
 | `test_repo_guard`, `test_workshop_identity` (other workflows) | 33 passed |
 | `repo_guard.py --base d460619d3` | 0 findings |
 
-The three workflow rows and the last test row are 527 distinct tests.
+The three workflow rows and the last test row are 528 distinct tests.
 The new metadata tests fail 72 times on the reviewed
 `permissions.py`. Each of eight guards was removed in turn (revision
 lease, scope check, lost-reply detection, owner check, activation gate,
@@ -122,20 +130,20 @@ Results from the cloud machine are in
 
 | Scenario | Outcome | All finished in |
 |---|---|---|
-| 50 agents, one assignment | 1 owner, 49 conflicts | 5.4 s |
-| 50 assignments in 25 pairs that share files | 25 owners, 25 conflicts, 0 overlaps | 12.4 s |
-| 50 assignments, separate files | 50 owners. 50 heartbeats at once also succeed | 15.7 s |
-| 25 transfers racing 25 heartbeats of the old owners | 25 transferred, 0 old owners restored. 50 later attempts by old owners all refused | 11.0 s |
-| Abandoned claim, 49 agents after expiry | 1 new owner, 48 conflicts, old owner refused | 5.1 s |
-| 49 separate assignments, smart HTTP, 300 ms added per exchange | 49 owners | 84.4 s |
-| 25 overlapping pairs, smart HTTP, 20% of exchanges cut | 13 owners, 6 conflicts, 31 told "unavailable". After recovery 25 owners, 0 overlaps, 0 lost or false claims | 13.0 s |
+| 50 agents, one assignment | 1 owner, 49 conflicts | 5.2 s |
+| 50 assignments in 25 pairs that share files | 25 owners, 25 conflicts, 0 overlaps | 12.8 s |
+| 50 assignments, separate files | 50 owners. 50 heartbeats at once also succeed | 15.3 s |
+| 25 transfers racing 25 heartbeats of the old owners | 25 transferred, 0 old owners restored. 50 later attempts by old owners all refused | 12.7 s |
+| Abandoned claim, 49 agents after expiry | 1 new owner, 48 conflicts, old owner refused | 5.4 s |
+| 49 separate assignments, smart HTTP, 300 ms added per exchange | 49 owners | 87.0 s |
+| 25 overlapping pairs, smart HTTP, 20% of exchanges cut | 12 owners, 4 conflicts, 34 told "unavailable". After recovery 25 owners, 0 overlaps, 0 lost or false claims | 13.2 s |
 
 No private token appeared in any Git object on the remote or in any
 output that was searched (the 50 separate and the interrupted claims).
 
 Every change goes through one ledger, so simultaneous claims queue. One
-claim took 2.2 s with 300 ms per exchange, and the last of 49 took
-83 s. Start large batches in waves. An agent that waits 180 s gets exit
+claim took 2.1 s with 300 ms per exchange, and the last of 49 took
+86 s. Start large batches in waves. An agent that waits 180 s gets exit
 5 and has no claim.
 
 ## 7. Scalability and GitHub
@@ -171,7 +179,8 @@ Duplicate pairs: see §4. Nothing was merged, closed or deleted.
 - PR #152 head incorporated: `18238c07532b87296e519ebcf402972b77d9ade1`
 - Merge of PR #152: `7876453b1d0105de0d32319cdbf918ea867e0049`
 - Reviewed head of PR #153: `55a51ae1551a560c5a5de2306d93df1bfb60e195`
-- Ownership and rights implementation: `41d00abaf605d0191a7448e9ed16114fa4b70b1b`
+- Ownership and rights implementation: `41d00abaf605d0191a7448e9ed16114fa4b70b1b`,
+  completed by the commits up to the tested revision
 - Tested revision: the `tested` field of [return.json](return.json). It
   is the commit that contains this report.
 

@@ -500,6 +500,17 @@ class GitStore(_Store):
             raise
         return proc.returncode, out.decode("utf-8", "replace"), err.decode("utf-8", "replace")
 
+    def _untracked(self):
+        """Keep Git from recording the push in the calling repository.
+
+        Recent Git matches a URL to a configured remote and updates its tracking ref. With a
+        mirror refspec that ref would point at a temporary object and break the repository.
+        """
+        if self.repo is None:
+            return []
+        names = self._git("remote")[1].split()
+        return [part for name in names for part in ("-c", f"remote.{name}.fetch=^{LEDGER_REF.rpartition('/')[0]}/*")]
+
     @contextlib.contextmanager
     def _scratch(self):
         """Temporary object storage layered over the calling repository."""
@@ -573,7 +584,7 @@ class GitStore(_Store):
             tree = make("mktree", data=f"100644 blob {blob}\t{LEDGER_FILE}\n".encode())
             # A snapshot without a parent keeps every read at one commit however old the ledger is.
             commit = make("commit-tree", "--no-gpg-sign", tree, data=(note or "ownership").encode())
-            code, out, err = git("push", "--porcelain", "--no-verify", "--no-follow-tags", "--no-signed",
+            code, out, err = git(*self._untracked(), "push", "--porcelain", "--no-verify", "--no-follow-tags", "--no-signed",
                                  "--recurse-submodules=no", f"--force-with-lease={LEDGER_REF}:{expected or ''}",
                                  "--", self.push_url, f"{commit}:{LEDGER_REF}")
         status = next((line for line in out.splitlines() if f":{LEDGER_REF}\t" in line), "")
