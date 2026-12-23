@@ -1,0 +1,99 @@
+@record
+Transaction semantics|Implement the canonical operation as a deterministic state transition. Preserve object identity and distinguish absent, cleared and unchanged values. Compare before and after field sets.
+History oracle|Build an independent event-fold interpreter for the fixture. Exercise reverse order, replay twice and an interrupted append. Account for every divergent field by event ID.
+Import boundary|Decode old and current payloads into the accepted transition. Keep source bytes and version tags. Refuse conflicting aliases and prove a second migration is a no-op.
+Command editor|Add a keyboard-accessible change preview showing old and proposed values and affected objects. Cancel before commit and compare the exact saved object graph.
+Dependency tracking|Build a minimal affected-object traversal. Contrast an unrelated metadata change with the fixture mutation. Prove stale descendants cannot overwrite a later revision.
+Concurrent edits|Implement optimistic revision comparison on the change set. Race two writers against one base. Preserve both intents and allow only conflict-free edits to rebase.
+Checkpoint restoration|Journal the transition and reconstruct it at process restart. Inject truncation during save and prove the last complete revision reopens with provenance.
+Index and retrieval|Make change history searchable by source, revision and object. Rebuild from authoritative events and compare indexed results to an independent linear scan.
+Repair inconsistent state|Build a non-destructive reconciliation action for divergent snapshots. Show the exact conflicting fields and reject silent last-writer wins. Retest a duplicate recovery.
+Continuity acceptance|Replay the original project through two fresh profiles and a restored backup. Compare canonical values, timestamps by ordering and stable references. Reject a stale launch.
+@solid
+Geometric construction|Implement the fixture in the authoritative parameter or exact-shape model. Keep native tolerances, axis orientation and declared length scale. Return diagnostic geometry separately.
+Independent metrology|Build a geometry oracle from independent dimensions, section witnesses or analytic invariants. Measure both sides of a critical boundary. Record reader lineage and absolute residuals.
+Feature history|Bind construction inputs to stable upstream references. Regenerate after a driving edit, suppress an ancestor and recover or flag ambiguity without geometric guessing.
+Direct manipulation|Implement a constrained edit in the actual workbench with live dimension feedback. Check snapped, typed and cancelled changes against the same construction.
+Topology reconciliation|Track affected subelements through regeneration. Test symmetric candidates and renamed objects. Remap only unique matches and expose unresolved consumers.
+Inspection overlay|Render selectable witnesses from authoritative geometry with unit-aware labels. Compare viewport picks against model coordinates at two zoom levels.
+Exchange fidelity|Implement a representation-aware writer and independent reopen comparison. Reconcile orientation, dimensions and semantic losses. Refuse unsupported exactness rather than upgrading a mesh.
+Recompute economics|Separate display retessellation from model recompute. Profile repeat edits, bound cached representations and compare exact witnesses with cache on and off.
+Repair pathological geometry|Locate the first failing construction in a degenerate or near-limit variant. Return a repair preview that preserves design intent. Revalidate topology before accepting it.
+Design acceptance|Reconstruct the case from its drawing or input record in a fresh session. Compare independent measurements, undo history and the reopened feature tree after a second edit.
+@assembly
+Interface mechanics|Implement the local mechanical relationship in named part frames. Expose allowable motion, applicability and unresolved interface data. Test a reversed axis.
+Kinematic reference|Construct independent reference transforms or a hand-calculated limiting configuration. Compare intermediate poses and end conditions without the production solver.
+Occurrence adapter|Bind the relationship to real occurrence IDs and versioned interface geometry. Instance one definition twice and verify only the selected instance changes.
+Assembly editing|Add an interactive selection sequence with a temporary pose preview. Cycle references, reverse selection order and verify cancellation restores constraints.
+Coupled solution|Integrate the relationship into the assembly graph. Propagate an edit across two connected members and diagnose redundant or unsatisfied constraints with their residuals.
+Clearance inspection|Compute affected interfaces over the declared travel or tolerance interval. Distinguish nominal clearance, intentional contact and forbidden interference. Highlight the limiting pair.
+Assembly exchange|Persist the interface and reconstruct it under a transformed parent. Export a bill of occurrences and reconcile quantity, mating references and frame handedness.
+Large mechanism evaluation|Update only the connected island during repeated motion or edits. Compare a full rebuild under reversed traversal and a disconnected duplicate mechanism.
+Repair broken links|Replace a mating member with a compatible alternative and then an incompatible one. Migrate unambiguous references, identify broken links and preserve the previous solvable state.
+Mechanism acceptance|Run a complete user adjustment in the assembled machine. Replay geometry and motion from independent datums after reopening and reconcile physical assumptions with the BOM.
+@solver
+Governing model|Implement the stated law or numerical transformation on canonical inputs. Write its validity envelope and dimensional balance. Expose intermediate terms for the fixture.
+Independent reference|Construct a second analytical, manufactured or high-precision reference without production calls. Perturb one independent input and compare absolute and scaled residuals.
+Problem definition|Translate selected parts, material states and operating conditions into a reproducible case. Round-trip the case and reject incomplete units, frames or boundary data.
+Solver coupling|Connect the case to the application job graph. Carry boundary IDs and a request fingerprint through start, cancel and delayed response. Compare to direct evaluation.
+Convergence control|Implement an error diagnostic appropriate to the method. Refine step, discretization or arithmetic precision three ways. For discrete models exhaust a bounded domain. Flag instability.
+Field interpretation|Build a result inspector linking extrema or decisions to original inputs. Reconcile local probes with the aggregate and mark unsupported locations, units and regimes.
+Sensitivity experiment|Add a reproducible perturbation study. Vary one admissible parameter both ways, compare to a limiting argument or independent difference and retain infeasible samples.
+Bounded computation|Stream or partition the experiment with cancellation and a restartable checkpoint. Compare serial and partitioned results to the same tolerance across changed processing order.
+Nonphysical result recovery|Identify the first violated constraint or failed numerical step. Isolate a minimal failing case and implement a bounded recovery or explicit refusal. Never present a last iterate as converged.
+Engineering acceptance|Independently recreate the loading or experiment in a saved project. Verify the baseline, changed case and one withheld regime. Distinguish solution verification from physical validation.
+@intelligence
+Decision kernel|Implement the bounded ranking, prediction or decision rule against the supplied fixture. Separate proposed actions from trusted state. Return source IDs and uncertainty.
+Held-out oracle|Build a blind control set with a valid answer, unit trap and unanswerable variant. Implement exact or solver-backed scoring with explicit abstentions and per-family denominators.
+Evidence preparation|Connect the rule to permission-filtered records. Group by design lineage before splitting, hash preprocessing and prove an excluded record cannot affect the decision.
+Typed invocation|Expose an allowlisted schema with bounded input sizes, units and revision. Parse a valid call and malformed outputs. Require human approval before persistent effects.
+Project grounding|Bind the decision to a selected revision. Reject a stale reference or foreign project even with identical text. Show the affected features in an editable preview.
+Explanation and correction|Present a source-linked explanation with uncertainty and a correction path. Rescore after replacing one disputed input. Ensure feedback cannot silently become training data.
+Comparative evaluation|Compare the method with a deterministic baseline and an ablation on identical held-out examples. Publish raw outcomes, failure categories and leakage checks.
+Inference budget|Measure cold and warm execution, batching and memory with a local deterministic fixture. Add cancellation and an explicit fallback. Compare accuracy before accepting any compression.
+Repair misleading outputs|Replay a conflicting instruction, fabricated source and dimensionally wrong answer. Bind verification to actual tool results and show that rejection leaves the document unchanged.
+Independent AI acceptance|Replay a hidden family and an unsupported request through the normal interface with external access off. Reconcile recorded decisions against independent engineering evidence.
+@signal
+Observation model|Implement the stated estimator or decision with explicit sample units, asset ID, acquisition time and admissible window. Mark missing information rather than filling it implicitly.
+Reference trace|Construct an independent synthetic trace with known event times or condition labels. Derive the expected response by hand and measure both detection delay and false events.
+Ingestion and lineage|Map the signal or service event to the correct serialized asset. Normalize clocks and scale, preserve raw samples and reject mismatched calibration versions.
+Streaming execution|Connect offline replay and incremental updates to the same state machine. Compare batch output against irregular chunks with a duplicate at the boundary.
+Drift and censoring|Introduce dropout, clock shift or right censoring as appropriate. Carry validity flags and uncertainty through downstream estimates and test recovery after the gap.
+Diagnostic display|Add a time-linked view of source events and estimated condition. Keep unavailable periods visible. Select an event and locate the affected part revision.
+Service history|Persist condition and action provenance through component replacement. Export an auditable event history and prove old measurements cannot migrate to the new part.
+Retention economics|Implement bounded buffering and window eviction. Compare full and compact replay around a threshold crossing and declare lost resolution before discarding data.
+Correction and backfill|Process a late correction by rebuilding only affected windows. Retract invalid advice explicitly, retain operator history and reconcile with a complete replay.
+Fleet acceptance|Reproduce the case on a second asset identity with independent timing. Compare the replayed decision, uncertainty and false alarms. Keep physical qualification separate.
+@production
+Production rule|Implement the feature on versioned design geometry and manufacturing conditions. Track nominal, tolerance and measured values independently and expose violated constraints.
+Shop reference|Build an independent worked setup or inspection sheet with a limiting case. Compute the decision without using the production evaluator and reconcile sign conventions.
+Datum binding|Map part features, setup origins and process resources into the operation record. Change the parent orientation and verify the local instruction remains correct.
+Planning interaction|Add a reversible operation editor with preview of affected dimensions, resources or sequence. Verify operator selection and keyboard cancel at an invalid setting.
+Change impact|Propagate a stock, part revision or tooling change through the dependency chain. Mark obsolete dimensions and downstream operations without discarding approved history.
+Inspection feedback|Connect an as-measured or simulated observation to its nominal requirement. Expose margins and indeterminate decisions. Test mixed units and an out-of-date observation.
+Supplier exchange|Generate a non-executable exchange record with units, datum IDs and revision. Read it independently and reconcile work quantities and semantic loss.
+Batch evaluation|Evaluate a mixed lot under two setup conditions. Reconcile per-item and aggregate decisions with independent enumeration. Preserve exceptions instead of averaging them away.
+Rework routing|Design and test a repair route for a failed inspection or setup change. Prevent an invalid operation from returning to approved state without reinspection.
+Production acceptance|Replay a design change through the drawing, offline process plan and inspection history. Compare revision marks and retained evidence. Do not operate equipment.
+@scene
+Scene semantics|Implement the mapping between engineering objects and display entities. Keep view state independent of the authoritative model and specify transform ordering.
+Projection oracle|Build a reference scene with known distances and noncommuting transforms. Independently compute an observable pose or screen-space witness and compare both orientations.
+Resource binding|Map scene updates to stable occurrence and resource IDs. Replace a shared resource and remove one instance. Check all retained selections and resource lifetimes.
+Interaction path|Wire selection, navigation and cancellation to the real workbench. Compare pointer and keyboard behavior. Retain an accessible fallback for unavailable input devices.
+Revision synchronization|Propagate a changed engineering result into an active view. Deliver the previous frame late and prove stale data cannot relabel a current occurrence.
+Visual diagnostics|Expose a quantitative overlay or inspector with scale and uncertainty. Compare a picked witness with the source record after zoom, occlusion and clipping.
+Scene interchange|Export and reopen the scene in a second reader. Reconcile world dimensions, axes and instance counts. Document lost interactions and unsupported materials.
+Frame budget|Profile frame times and peak memory while growing the fixture. Implement bounded degradation of visual detail with unchanged pick identity and engineering results.
+Context recovery|Interrupt a session during an edit or resource upload. Rebuild from the document, restore valid selections and require fresh tracking before spatial interaction.
+Spatial acceptance|Replay an independent viewpoint and changed-scale case. Measure geometric alignment and user-visible recovery. Keep simulated traces distinct from hardware evidence.
+@delivery
+Integrity contract|Implement the fixture predicate over independently supplied expected and observed records. Report every mismatched field with producer, revision and reason.
+Adversarial fixture|Build reproducible positive and corrupted artifacts with independently computed expectations. Prove a plausible filename and stale metadata cannot confer acceptance.
+Evidence collection|Collect the relevant identity or capability from the actual producer. Reconcile consumer observations against origin, handling missing and conflicting sources explicitly.
+Preflight gate|Expose the check before committing the requested operation. Block incomplete inputs, preserve prior state and display the exact safe next command or action.
+Cross-component consistency|Connect the result to a second process or artifact. Simulate a split revision and verify disagreement is attributed to the correct boundary.
+Operator diagnosis|Create a user-visible explanation with expected and observed evidence, affected functionality and redacted paths. Test correction without overwriting the original.
+Portable evidence|Produce an offline evidence bundle and a separate reader. Verify file identities, schema evolution and reproducibility on a fresh profile with no original workspace paths.
+Clean rebuild|Recreate the case from declared inputs with caches absent. Compare against a warm build, inventory nondeterministic fields and separate build overhead from runtime.
+Rollback and repair|Interrupt the change at its last durable boundary. Restore a verified earlier snapshot and replay the repair twice. Prove project and configuration survival.
+Release acceptance|Independently exercise the candidate with an older project and a clean profile. Compare visible behavior to the artifact manifest. Record unsupported cases and hold promotion on mismatches.

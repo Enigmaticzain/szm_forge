@@ -1,5 +1,5 @@
 {
-  "version": "2027.0.2",
+  "version": "2027.1.0",
   "state": "PARTIALLY COMPLETE",
   "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
   "issued": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
@@ -15,15 +15,21 @@
   "completed": [],
   "partial": [
     "A",
+    "B",
     "C",
+    "D",
     "E",
+    "F",
+    "G",
+    "H",
+    "I",
     "J"
   ],
   "processed": [
-    "§7 PR heads and counts",
-    "§8 partial architecture.md",
-    "§13 discovery only",
-    "§5 dates and capacity sensitivity only"
+    "§§6–8 audit and legacy continuity",
+    "§§10–20 baseline, source checks, 9 skills and 20 acceptance specifications",
+    "§§21–37 materialized annual library, calendar, structural checks and lifecycle simulation",
+    "§§38–44 review still open"
   ],
   "research": {
     "repositories": 107,
@@ -39,10 +45,17 @@
   "annual": {
     "target_workers": 10400,
     "weeks": 52,
-    "workers": 0,
-    "integrators": 0,
-    "sets": 0,
-    "independently_reviewed": 0
+    "engineering_cases": 1040,
+    "staged_work_orders": 10400,
+    "monthly_reviews": 48,
+    "workers": 10448,
+    "integrators": 532,
+    "sets": 1064,
+    "cloud": 10967,
+    "laptop": 13,
+    "sampled_phase_one_fixtures": 156,
+    "independently_accepted_briefs": 0,
+    "issued": 0
   },
   "generated": [
     "github.json",
@@ -50,7 +63,12 @@
     "research/inventory.json",
     "weeks.csv",
     "research/pins.json",
-    "research/verified.json"
+    "research/verified.json",
+    "benchmark.json",
+    "ownership.jsonl",
+    "agent_plans/annual/calendar.md",
+    "agent_plans/annual/registry.jsonl",
+    "agent_plans/annual/library/68.md through 599.md"
   ],
   "passed": [
     "plan --check-plan and --check",
@@ -58,14 +76,22 @@
     "mesh pip check and live M8 nut",
     "25 CAD unittest cases",
     "20 thread pytest cases",
-    "verify.py pinned audit and calendar"
+    "verify.py pinned audit and calendar",
+    "10980 structural prompt checks and DAG traversal",
+    "87 branch tests",
+    "38 build identity, package and solver tests",
+    "146 isolated PR 155 tests",
+    "15 isolated contention trials at 20, 24 and 50 clients"
   ],
   "limitations": [
     "See README.md for open CI, owner and laptop gates",
     "Default Python lacks trimesh. Use /workspace/forge-mesh/bin/python.",
-    "Eight model-card requests returned proxy 403. Rights evidence is not clearance."
+    "Eight model-card requests returned proxy 403. Rights evidence is not clearance.",
+    "Generated stages require per-assignment semantic review. See qa-first.md, qa-middle.md, qa-last.md.",
+    "Production migration reserved for the verified Chief Systems Architect manifest in PR 157. Preserve architecture.md. Do not author a competing data model.",
+    "Historical bridge, ownership activation, live annual dispatch, physical gates, and independent approvals are outstanding."
   ],
-  "next_command": "git fetch --no-tags origin main refs/pull/120/head:refs/audit/120 refs/pull/155/head:refs/audit/155",
+  "next_command": "python3 -B scripts/plan.py --annual verify",
   "resume": "README.md",
   "remaining_phases": [
     "PHASE A — Repository discovery and preservation",
@@ -79,7 +105,9 @@
     "PHASE I — Execution simulation",
     "PHASE J — Delivery"
   ],
-  "unchecked_deliverables": [
+  "pr": "https://github.com/Enigmaticzain/szm_forge/pull/156",
+  "branch": "planning/2027-audit",
+  "deliverables_to_sign_off": [
     "1. One canonical 2027 execution plan.",
     "2. A complete January–December timetable.",
     "3. All 52 weekly schedules.",
@@ -123,7 +151,5 @@
     "41. A continuation package usable by another AI.",
     "42. An explicit list of outstanding external dependencies and owner-only decisions.",
     "43. A 2028 transition and retained research backlog."
-  ],
-  "pr": "https://github.com/Enigmaticzain/szm_forge/pull/156",
-  "branch": "planning/2027-audit"
+  ]
 }

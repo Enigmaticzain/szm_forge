@@ -1,0 +1,485 @@
+"""Compile the 2027 extension of plan.py. Only the existing dispatcher can issue work."""
+import argparse
+import calendar
+from collections import Counter, defaultdict
+from datetime import date, timedelta
+from functools import lru_cache
+import json
+from pathlib import Path, PurePosixPath
+import re
+import sys
+
+if __package__:
+    from . import plan, returns
+else:
+    import plan, returns
+
+ROOT = Path(__file__).resolve().parents[1]
+BASE = ROOT / "agent_plans/annual"
+REPORT = ROOT / "docs/reports/ops-planning-2027"
+CLOUD = 'CLOUD AI'
+LAPTOP = 'PERFORM WITH AI ON YOUR LAPTOP'
+MONTHS = (4, 8, 13, 17, 21, 26, 30, 35, 39, 43, 48, 52)
+RELEASE = [
+    ('Package lineage', 'Compare the gate build to a second clean build. Match source, toolchain, lockfile, engine, UI, backend and runtime manifest. Inject a stale UI while keeping the filename. Require a mismatch before launch.'),
+    ('Blind engineering replay', 'Reconstruct this milestone in a new project from the engineering inputs. Use the weekly oracle matrix and withhold one changed dimension per case. Require every applicable residual within its stated bound. Reject one deliberately stale result.'),
+    ('Portability and rights', 'Trace every changed package member to notices and permitted actions. Reopen an old project with providers disabled. Test a missing resource and a denied asset. Require a loss report and no silent substitution.'),
+    ('Installed acceptance', 'Verify a disposable clean install, upgrade, reinstall and rollback on the reference laptop. Compare the visible version, executable, launcher and served resources to the manifest. Detect a second conflicting install. Restore a project backup and repeat the weekly demonstration.'),
+]
+HOURS = [6, 4, 5, 6, 6, 5, 5, 5, 6, 4]
+require = plan.require
+
+
+def fields(line, n):
+    cols = line.split('|')
+    require(len(cols) == n and all(x and x == x.strip() for x in cols), f'Invalid record {line}')
+    require(not re.search(r'\b(TODO|TBD|FIXME|lorem ipsum)\b|\[fill in\]', line, re.I), line)
+    return cols
+
+
+def read_cases():
+    weeks = {}
+    titles, methods = set(), set()
+    for file in ('first', 'middle', 'last'):
+        for line in (BASE/f'{file}.txt').read_text().splitlines():
+            if line.startswith('@'):
+                key, demo = fields(line, 2)
+                require(key == f'@{len(weeks)+1:02}', key)
+                cases = []
+                weeks[len(weeks)+1] = (demo, cases)
+            else:
+                title, method, target, negative = fields(line, 4)
+                signature = re.sub(r'\W+', '', title.lower())
+                require(signature not in titles and method not in methods, f'Repeated feature {title}')
+                titles.add(signature)
+                methods.add(method)
+                require(len(method) >= 18 and len(target) >= 8 and len(negative) >= 8, line)
+                cases.append((title, method, target, negative))
+    require(len(weeks) == 52 and all(len(c) == 20 for _, c in weeks.values()), 'Need 52 weeks of 20 cases')
+    return weeks
+
+
+def stages():
+    data = {}
+    for line in (BASE/'stages.txt').read_text().splitlines():
+        if line.startswith('@'):
+            track = line[1:]
+            require(track not in data, track)
+            data[track] = []
+        else:
+            data[track].append(fields(line, 2))
+    require(len(data) == 9 and all(len(x) == 10 for x in data.values()), 'Missing engineering stage')
+    return data
+
+
+@lru_cache
+def sources():
+    refs = plan.source_index()
+    rows = json.loads((REPORT/'research/verified.json').read_text())
+    found = {}
+    for r in rows:
+        require(r['url'] in refs and [refs[r['url']]] == r['evidence'] and r['matches']
+                and r['inspection']['git_blob'] == r['blob'] and r['permission'].startswith('research only')
+                and r['id'] not in found, r['id'])
+        found[r['id']] = r
+    return found
+
+
+def routes():
+    data = []
+    defects = (ROOT/'docs/engineering/DEFECTS.md').read_text()
+    for line in (BASE/'routes.txt').read_text().splitlines():
+        domain, track, anchor, ids, defect, reason = fields(line, 6)
+        path, symbol = anchor.split(':')
+        require((ROOT/path).is_file() and symbol in (ROOT/path).read_text(), anchor)
+        require('## F'+defect+' ' in defects and re.fullmatch('[A-O]', domain), line)
+        pins = [f'U{int(i):03}' for i in ids.split()]
+        require(pins and all(i in sources() for i in pins), ids)
+        data.append(dict(domain=domain, track=track, anchor=anchor, pins=pins, defect='F'+defect, reason=reason))
+    require(len(data) == 52 and len({d['domain'] for d in data}) == 15, 'Domain or week missing')
+    return data
+
+
+def dates(w):
+    start = date(2027, 1, 1) + timedelta(weeks=w-1)
+    return [str(start), str(start+timedelta(days=6))]
+
+
+def requirement(w, phase, i):
+    prefix = f'M{MONTHS.index(w)+1:02}' if phase == 11 else f'W{w:02}'
+    return f'{prefix}-{i:02}'
+
+
+# Specialist routing within mixed weeks. Values are inclusive case ranges.
+SPECIAL = {
+    2: {'record':'1', 'assembly':'10 12-13', 'solver':'4-5 14-19','production':'20'},
+    3: {'solver':'9 16','delivery':'4'}, 4: {'record':'1-9 19'},
+    8: {'scene':'5-6', 'record':'7 20', 'solver':'10-13', 'production':'14-19'},
+    9: {'solid':'1-3', 'solver':'4-6 10 12-15 17'},
+    10: {'solid':'1-5', 'solver':'6-8 10-12 14-15 19'},
+    11: {'solver':'16-17','record':'18 20','scene':'19'},
+    12: {'solver':'6-13 16','signal':'20'},
+    13: {'record':'1 16 18','production':'17','solver':'2-4 8-14','delivery':'19-20'},
+    14: {'delivery':'20'}, 19: {'record':'20'}, 20: {'solid':'1'}, 23: {'record':'2 16-17'},
+    25: {'delivery':'19-20'}, 26: {'delivery':'20'}, 30: {'record':'1 2 6 18'},
+    31: {'delivery':'1 18 19'}, 32: {'record':'16 20'},
+    35: {'solver':'8-16 18-20'}, 36: {'record':'2 7 17','scene':'20'},
+    37: {'record':'1 15'}, 38: {'solver':'8-11 14-18','record':'19'},
+    39: {'record':'9 11-16','solver':'10','delivery':'18-20'},
+    40: {'scene':'1-6 13 15','record':'18'}, 41: {'solver':'3-6 9-12 15 17-18'},
+    42: {'solver':'2 13-15 18-19'}, 43: {'solver':'1-7 13 14 16 17 19','record':'15 18 20'},
+    44: {'delivery':'20'}, 45: {'delivery':'1 19','solver':'5 14','record':'17 18 20'},
+    46: {'solver':'2-17 19 20','record':'18'}, 47: {'record':'18','delivery':'20'},
+    48: {'assembly':'1 2', 'record':'3 18','solver':'4-17 19','delivery':'20'}
+}
+
+
+# Extra comparison points for stages where the weekly host cannot serve as the oracle.
+SPECIALIST = {
+    'record': ('cad_service/documents.py:DocumentStore', 'U077', 'trace snapshot and restore semantics'),
+    'solid': ('cad_service/plate.py:recompute_order', 'U052', 'compare independent volume and frame witnesses'),
+    'assembly': ('src/Assembly/KinematicSolver.cpp:Solve', 'U007', 'compare residuals and unresolved freedoms'),
+    'solver': ('cad_service/result_validity.py:capture_result_request', 'U055', 'map named inputs, outputs, units and partial derivatives'),
+    'intelligence': ('ai_service/tool_registry.py:ToolSpec', 'U040', 'constrain model output and reject syntactically valid unsafe actions'),
+    'production': ('ai_service/manufacturing_pipeline.py:ManufacturabilityValidator', 'U024', 'check dimension references before creating production instructions'),
+    'scene': ('src/Workshop3D/WorkshopSceneSync.cpp:Sync', 'U078', 'reconcile local and world transforms'),
+    'signal': ('src/DigitalTwin/SensorTelemetry.cpp:Initialize', 'U013', 'check channel units and repeated timestamps'),
+    'delivery': ('scripts/verify_workshop_identity.py:verify', 'U089', 'check artifact identity across upload and download')
+}
+
+
+def specialist(w, i, route):
+    for name, ranges in SPECIAL.get(w, {}).items():
+        for item in ranges.split():
+            parts = item.split('-')
+            if int(parts[0]) <= i <= int(parts[-1]):
+                return dict(route, track=name)
+    return route
+
+
+def batch(n, w, phase, prior, demo, cases, route, work):
+    release = phase == 11
+    records = []
+    for i, (title, method, target, negative) in enumerate(cases, 1):
+        task = f'{n}.{i:03}'
+        feature = requirement(w, phase, i)
+        local = route if release else specialist(w, i, route)
+        adapter, comparison, trial = SPECIALIST[local['track']]
+        local = dict(local, adapter=adapter, pins=list(dict.fromkeys(local['pins']+[comparison])), trial=trial)
+        role, action = work[i-1] if release else work[local['track']][phase-1]
+        if (feature, phase) == ('W45-12', 3):
+            role = 'Controller frame binding'
+            action = 'Bind both grip poses to one reference frame and baseline distance. Lose and reacquire one controller. Confirm no yaw jump until a new two-grip baseline is explicitly acquired.'
+        if (feature, phase) == ('W46-17', 6):
+            role = 'Directional error display'
+            action = 'Plot signed error bands for each travel direction at shared targets. Select the reversal gap and compare to independent forward and return readings.'
+        if feature == 'W04-01':
+            action += ' Use the document adapter to persist the local face ID, reproject after translation and diagnose a deleted face on reopen.'
+        if feature == 'W13-16':
+            action += ' Resolve the service policy on the bearing removal path. An equivalent assembly frame reversal must leave the kit unchanged.'
+        if feature == 'W34-13':
+            action += ' Start with fixed CPU embeddings on a small synthetic split. Require separate approval before any larger training run.'
+        if feature == 'W31-19':
+            action += ' Compare the SmolLM2 training default against the Qwen provider identity. Reject wrong-base adapters before loading weights.'
+        if feature == 'W35-20':
+            action += ' Require an independent suspension response replay for withheld road input in addition to clearance tests.'
+        report = f'docs/reports/{task}'
+        read_only = phase in (10, 11)
+        scope = [report] if read_only else [f'{local["adapter"].split("/")[0]}/features/{feature}',
+                f'new ui/src/features/{feature}', f'tests/features/{feature}', report]
+        inputs = [prior]
+        if 1 < phase <= 10:
+            inputs.append(f'{n-1}.{i:03}')
+        records.append(dict(id=task, set=n, week=w, phase=phase, dates=dates(w), requirement=feature,
+                            title=title, method=method, target=target, negative=negative,
+                            role=role, action=action, demo=demo, inputs=inputs, scope=scope,
+                            environment=LAPTOP if release and i == 4 else CLOUD,
+                            hours=HOURS[phase-1] if not release else [5,8,6,8][i-1], **local))
+    gate = f'{n}B.001'
+    records.append(dict(id=gate, set=n, phase=phase, week=w, dates=dates(w), demo=demo,
+                        role='Release integrator' if release else 'Integration engineer',
+                        environment=LAPTOP if n == 599 else CLOUD, hours=8 if release else 4,
+                        inputs=[r['id'] for r in records],
+                        scope=sorted({s for r in records for s in r['scope'] if not s.startswith('docs/') }
+                                     | {f'docs/reports/{gate}'} | (set() if phase >= 10 else {route['anchor'].split(':')[0]})),
+                        **route))
+    return records
+
+
+def generate():
+    weeks, tracks = read_cases(), stages()
+    n, prior = 68, '57B.001'
+    for w, route in enumerate(routes(), 1):
+        demo, cases = weeks[w]
+        for phase in range(1, 11):
+            yield batch(n, w, phase, prior, demo, cases, route, tracks)
+            prior = f'{n}B.001'
+            n += 1
+        if w in MONTHS:
+            month = MONTHS.index(w)+1
+            label = calendar.month_name[month] + (f' Q{month//3} candidate' if month%3 == 0 else ' milestone')
+            checks = [(label+' · '+role, demo, 'All required checks pass on one artifact with immutable evidence',
+                       'Replace the candidate manifest with a prior revision') for role, _ in RELEASE]
+            delivery = dict(route, track='delivery', anchor='scripts/verify_workshop_identity.py:verify',
+                            pins=['U003', 'U089', 'U084'], defect='F19',
+                            reason='A successful build alone cannot identify the installed product.')
+            yield batch(n, w, 11, prior, demo, checks, delivery, RELEASE)
+            prior = f'{n}B.001'
+            n += 1
+
+
+@lru_cache
+def source_text(file):
+    return (ROOT/file).read_text()
+
+
+def check_graph(groups):
+    canonical = generate()
+    known, prev = {'57B.001'}, '57B.001'
+    expected = [(w, step) for w in range(1,53) for step in range(1, 12 if w in MONTHS else 11)]
+    require(len(groups) == len(expected), 'Missing set')
+    for n, (group, (w, phase)) in enumerate(zip(groups, expected), 68):
+        workers, gate = group[:-1], group[-1]
+        require(len(workers) == (4 if phase == 11 else 20), f'Set {n} width')
+        require(gate['inputs'] == [x['id'] for x in workers], 'Incomplete integration')
+        paths, parents = set(), set()
+        for i, r in enumerate(group, 1):
+            k = r['id']
+            is_gate = r is gate
+            require(k == (f'{n}B.001' if is_gate else f'{n}.{i:03}') and k not in known, k)
+            require((r['week'], r['phase'], r['set'], r['dates']) == (w, phase, n, dates(w)), k)
+            require(r['environment'] == (LAPTOP if (phase==11 and i==4) or (is_gate and n==599) else CLOUD), k)
+            if not is_gate:
+                file, symbol = r['adapter'].split(':')
+                require(symbol in source_text(file), r['adapter'])
+            require(r['pins'] and all(p in sources() for p in r['pins']), k)
+            require((ROOT/f".agents/skills/forge-{r['track']}/SKILL.md").is_file(), k)
+            require(r['scope'] and f'docs/reports/{k}' in r['scope'], k)
+            require(set(r['inputs']) <= known, k)
+            if not is_gate:
+                deps = [prev]+([f'{n-1}.{i:03}'] if 1 < phase <= 10 else [])
+                require(r['inputs']==deps and r['requirement']==requirement(w, phase, i), k)
+                for field in ('method','action','target','negative','title','role'):
+                    require(bool(r[field].strip()), f'{k} {field}')
+                require(r['target'] != r['negative'], k)
+                for s in r['scope']:
+                    p = PurePosixPath(s.casefold())
+                    require(p.parts and '..' not in p.parts and not p.is_absolute() and '\\' not in s
+                            and str(p)==s.casefold() and p not in paths and p not in parents and paths.isdisjoint(p.parents), k)
+                    paths.add(p)
+                    parents.update(p.parents)
+            known.add(k)
+        require(group == next(canonical), f'Set {n} differs from canonical inputs')
+        prev = gate['id']
+    require(prev == '599B.001' and len(known)==10981, 'Annual continuity')
+
+
+def scope(r):
+    return ' · '.join(f'`{s}`' for s in r['scope'])
+
+
+def heading(r, title):
+    return f"""# {r['id']} · {title}
+
+**Owner** {r['role']}
+
+**Inputs** {', '.join(r['inputs'])}
+
+**Origin** 2027/{r['id']}
+
+**Scope** {scope(r)}
+
+**Where** {r['environment']}
+
+PREVIEW ONLY · Set {r['id'].split('.')[0]} · Week {r['week']:02} · {' to '.join(r['dates'])} · {r['domain']} · {r['hours']} h estimate · P0 gate dependency
+
+**Weekly demonstration** {r['demo']}
+
+**Trace** `{r['anchor']}` on the audit base. Re-resolve on the issued revision. {r['reason']} Recheck {r['defect']} in docs/engineering/DEFECTS.md and F28 at integration.
+"""
+
+
+def references(r):
+    out = []
+    for p in r['pins']:
+        s = sources()[p]
+        out.append(f"- {p} [{s['name']} · {s['symbol']}]({s['url']}) · {s['terms']}")
+    return '\n'.join(out)
+
+
+def worker(r):
+    k = r['id']
+    implementation = 'Implementation'
+    task = 'Add the scoped adapter and its contract tests. Offer a minimal registration patch to the integrator.'
+    if r['phase'] >= 10:
+        implementation = 'Replay protocol'
+        task = 'This assignment is report-only. Do not edit code. Use an independent reviewer outside the prior author group. Attach failing inputs to the originating worker for repair.'
+    return heading(r, r['title']+' · '+r['role']) + f"""
+## Outcome
+
+{r['requirement']} · {r['method']}. {r['action']}
+
+## Reuse and proof
+
+**Skill** [szm-feature-reconstruction](../../../.agents/skills/szm-feature-reconstruction/SKILL.md) steps 1–3 to recover the active path and [forge-{r['track']}](../../../.agents/skills/forge-{r['track']}/SKILL.md) steps 2–4 for the control, comparison and repair decision.
+
+**Reuse** Trace `{r['adapter']}` alongside the weekly host. Use {SPECIALIST[r['track']][1]} to {r['trial']}. Compare the listed behavior with the fixture. Verify bytes and notices against research/verified.json in the planning report. Research only until separate rights and dependency review.
+
+{references(r)}
+
+**Integration** {task} Carry {r['requirement']} through the saved project. Reconcile the result with the authoritative caller and show the effect on the weekly demonstration.
+
+**Prove** {r['target']}
+
+## {implementation}
+
+Execute only this stage of the feature. {r['action']} Preserve the original fixture as a regression for {r['set']}B.001. New paths are proposed. Preserve existing modules and put all transfer evidence in `docs/reports/{k}/`.
+
+## Independent acceptance checks
+
+1. Replay the stage deliverable against this case and retain its measured outcome · {r['method']}.
+2. Confirm the end-to-end invariant wherever observable · {r['target']}. Record downstream proof owed by later stages separately.
+3. Negative control · {r['negative']}. Require an explicit diagnostic or the specified degraded behavior and preserve the last valid state.
+4. Reopen after a change, compare the affected dependencies and rerun {r['defect']} or document its exact applicability boundary.
+""" + operating(r)
+
+
+def operating(r):
+    extra = ''
+    if r['environment']==LAPTOP:
+        extra = """
+Use an isolated profile on the actual device with permission and a verified backup. Record OS, devices, driver, launcher, resolved executable and visible version. Compare the manifest and loaded hashes, disconnect provider services, replay, roll back and verify the original project. Missing hardware leaves this gate blocked.
+"""
+    return '\n'+(BASE/'protocol.txt').read_text()+extra
+
+
+def integrate(group):
+    g = group[-1]
+    matrix = '\n'.join(f"### {x['id']} · {x['title']}\n\n{x['role']} · {x['action']} Replay {x['method']} → {x['target']}. Challenge · {x['negative']}.\n" for x in group[:-1])
+    policy = (BASE/'integration.txt').read_text()
+    if g['phase'] >= 10:
+        policy += '\nEvidence only. Return any required repair to its responsible implementation stage and rebuild before replay. Do not change the candidate during review.\n'
+    if g['id']=='599B.001':
+        policy += '\nOn December 31 independently reinstall the exact delivered archive. Replay all supported reference machines against the installed application. Confirm rollback and publish only the demonstrated capability envelope, exclusions and retained 2028 defects. A report alone cannot close this gate.\n'
+    return heading(g, 'Verify '+g['demo']) + '\n## Collect and reconcile\n\n'+policy+'\n'+references(g)+'\n\n## Independent replays for this set\n\n'+matrix+operating(g)
+
+
+def page(group):
+    gate = group[-1]
+    n = gate['set']
+    lines = [f"# Set {n} and {n}B · Week {gate['week']:02}",
+             f"[Calendar](../calendar.md) · {' to '.join(gate['dates'])} · Preview only",
+             gate['demo'], f"**Entry** {group[0]['inputs'][0]} · **Integration** [{n}B.001](#integration)",
+             f"**Starting point** `{gate['anchor']}` · {gate['reason']} Check {gate['defect']}.",
+             references(gate),
+             'From the repository root run `python3 -B scripts/plan.py --annual prompt '+group[0]['id']+
+             '` with the selected ID for the complete portable brief. [Shared requirements](../protocol.txt).']
+    for r in group[:-1]:
+        lines.extend([f"## {r['id']} · {r['title']}",
+                      f"{r['environment']} · {r['role']} · {r['hours']} h · {r['requirement']} · forge-{r['track']}",
+                      f"**Adapter** `{r['adapter']}` · {SPECIALIST[r['track']][1]} · {r['trial']}",
+                      f"**Inputs** {', '.join(r['inputs'])}\n\n**Scope** {scope(r)}",
+                      r['method']+'. '+r['action'], f"**Prove** {r['target']}\n\n**Challenge** {r['negative']}"])
+    lines.extend(['## Integration', f"{gate['id']} · {gate['environment']} · {gate['hours']} h",
+                  'Reconcile all rows above on the receiving build using the [integration protocol](../integration.txt). '
+                  f'Run `python3 -B scripts/plan.py --annual prompt {gate["id"]}` for the full replay matrix.'])
+    return '\n\n'.join(lines)+'\n'
+
+
+def outputs(groups):
+    months = defaultdict(list)
+    registry = []
+    for group in groups:
+        g = group[-1]
+        n = g['set']
+        months[g['week']].append(n)
+        yield f'library/{n}.md', page(group)
+        for r in group:
+            row = {k:r[k] for k in ('id','week','dates','phase','role','environment','inputs','scope','hours','track','pins','defect')}
+            row['requirement'] = r.get('requirement', f"gate-{n}")
+            row['page'] = f'library/{n}.md'
+            registry.append(json.dumps(row, separators=(',',':'), ensure_ascii=False)+'\n')
+    yield 'registry.jsonl', ''.join(registry)
+    lines = ['# 2027 · planned demonstrations and gates','',
+             '[One execution plan](../README.md) · [Operator guide](guide.md) · [Release controls](../../docs/engineering/annual/RELEASE.md)','',
+             'Each link includes one worker set and its B gate. A final ★ marks the monthly acceptance set. Dates are targets. Prior gates control eligibility.','']
+    for w, ids in months.items():
+        if w == 1 or w-1 in MONTHS:
+            m = 1+sum(j < w for j in MONTHS)
+            lines += ['## '+calendar.month_name[m]+(f' · Q{m//3} release candidate' if m%3==0 else ''),'']
+        lines += [f"**W{w:02} · {' to '.join(dates(w))}** · {groups[ids[0]-68][0]['demo']}", '',
+                  ' · '.join(f'[{n}](library/{n}.md)' for n in ids)+(' ★' if w in MONTHS else ''),'']
+    lines += ['**December 31** · [599B.001](library/599.md#integration) · Independent installed acceptance and 2028 transition.','']
+    yield 'calendar.md', '\n'.join(lines)
+
+
+def compile_plan(groups, write=False):
+    changed, size, paths = 0, 0, set()
+    for name, data in outputs(groups):
+        p = BASE/name
+        paths.add(p)
+        buf = data.encode()
+        size += len(buf)
+        require(not p.is_symlink() and not p.parent.is_symlink(), name)
+        if not p.exists() or p.read_bytes() != buf:
+            require(write, f'Stale {name}')
+            p.parent.mkdir(exist_ok=True)
+            p.write_bytes(buf)
+            changed += 1
+    require(not set((BASE/'library').iterdir())-paths, 'Unexpected library entry')
+    return changed, size
+
+
+def validate_prompts(groups):
+    for group in groups:
+        for r in group:
+            gate = r is group[-1]
+            brief = integrate(group) if gate else worker(r)
+            k = r['id']
+            checks = returns.requirements(k, brief)
+            require(len(checks)==(len(group)+1 if gate else 6), k)
+            require(brief.startswith('# '+k+' · ') and r['environment'] in brief
+                    and '## Handoff' in brief and '## Entry and recovery' in brief, k)
+            if not gate:
+                job = plan.Job(k, r['title'], '2027/'+k, r['role'], tuple(r['inputs']), tuple(r['scope']), brief)
+                plan.check_reuse(job, reference_links(), directory=BASE/'library')
+
+
+@lru_cache
+def reference_links():
+    return plan.source_index()
+
+
+def cli(argv):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('action',choices=['status','generate','verify','prompt','set','find','inspect'])
+    parser.add_argument('key',nargs='?')
+    args = parser.parse_args(argv)
+    groups = list(generate())
+    by_id = {r['id']:r for g in groups for r in g}
+    if args.action in ('generate','verify'):
+        check_graph(groups)
+        changed, size = compile_plan(groups, args.action=='generate')
+        if args.action=='verify':
+            validate_prompts(groups)
+        print(f'{len(by_id)} records, {len(groups)} gates, {size} generated bytes, {changed} files changed')
+    elif args.action == 'status':
+        print('PREVIEW ONLY. No annual reservations, handoffs or acceptances authorized here.')
+        print('Use python3 -B scripts/plan.py --next --live on current main for live legacy status.')
+        print(Counter(r['environment'] for r in by_id.values()))
+    elif args.action == 'find':
+        require(args.key, 'Supply a requirement, feature title, source or defect')
+        for r in by_id.values():
+            if 'title' in r and args.key.casefold() in ' '.join([r['title'],r['requirement'],r['defect'],*r['pins']]).casefold():
+                print(r['id'], r['environment'], r['title'], r['role'])
+    elif args.action=='set':
+        require(args.key and args.key.isdigit() and 68<=int(args.key)<=599, 'Use 68 through 599')
+        print(page(groups[int(args.key)-68]))
+    else:
+        require(args.key in by_id, 'Unknown annual ID')
+        row = by_id[args.key]
+        group = groups[row['set']-68]
+        if args.action=='inspect':
+            print(json.dumps(row, indent=2, ensure_ascii=False))
+        else:
+            print(integrate(group) if row is group[-1] else worker(row))
