@@ -1,5 +1,5 @@
 {
-  "version": "2027.0.1",
+  "version": "2027.0.2",
   "state": "PARTIALLY COMPLETE",
   "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
   "issued": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
@@ -26,8 +26,9 @@
     "§5 dates and capacity sensitivity only"
   ],
   "research": {
-    "repositories": 67,
+    "repositories": 107,
     "models": 8,
+    "verified_file_references": 107,
     "rights_cleared_here": 0
   },
   "legacy": {
@@ -47,7 +48,9 @@
     "github.json",
     "legacy/transition.csv",
     "research/inventory.json",
-    "weeks.csv"
+    "weeks.csv",
+    "research/pins.json",
+    "research/verified.json"
   ],
   "passed": [
     "plan --check-plan and --check",
@@ -59,7 +62,8 @@
   ],
   "limitations": [
     "See README.md for open CI, owner and laptop gates",
-    "Default Python lacks trimesh. Use /workspace/forge-mesh/bin/python."
+    "Default Python lacks trimesh. Use /workspace/forge-mesh/bin/python.",
+    "Eight model-card requests returned proxy 403. Rights evidence is not clearance."
   ],
   "next_command": "git fetch --no-tags origin main refs/pull/120/head:refs/audit/120 refs/pull/155/head:refs/audit/155",
   "resume": "README.md",

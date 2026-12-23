@@ -1,0 +1,3105 @@
+[
+  {
+    "id": "U003",
+    "name": "appimagetool",
+    "repository": "https://github.com/AppImage/appimagetool",
+    "revision": "11d54c9acc7f246df1398050a4b880314ac76862",
+    "file": "src/appimagetool.c",
+    "symbol": "appimagetool.c · main",
+    "url": "https://github.com/AppImage/appimagetool/blob/11d54c9acc7f246df1398050a4b880314ac76862/src/appimagetool.c#L935",
+    "blob": "02702efd97b72637be27e15739cbb7debfd4bb5d",
+    "terms": "[review terms](https://github.com/AppImage/appimagetool/blob/11d54c9acc7f246df1398050a4b880314ac76862/LICENSE)",
+    "evidence": [
+      "https://github.com/AppImage/appimagetool/blob/11d54c9acc7f246df1398050a4b880314ac76862/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 69238,
+      "git_blob": "02702efd97b72637be27e15739cbb7debfd4bb5d",
+      "sha256": "99d3a8f0f4ac01f97d2d9664957fec8b990486fe641478ad4402fad8935b6ed0"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1513,
+        "git_blob": "a77dec8c9250df77925683e708060878335dac6d",
+        "sha256": "d726eb47bb96b7e7f8971a1431575ab4fd8780b5d2efde3552c70ef71469015f"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U004",
+    "name": "Bullet",
+    "repository": "https://github.com/Enigmaticzain/szm_forge",
+    "revision": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+    "file": "codes/code%204/src/BulletCollision/NarrowPhaseCollision/btGjkPairDetector.cpp",
+    "symbol": "getClosestPoints",
+    "url": "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/code%204/src/BulletCollision/NarrowPhaseCollision/btGjkPairDetector.cpp#L73",
+    "blob": "bee8c330d2297dfda12bee77459adc622b775b65",
+    "terms": "[zlib, check exceptions](https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/code%204/LICENSE.txt)",
+    "evidence": [
+      "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/code%204/LICENSE.txt"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 31274,
+      "git_blob": "bee8c330d2297dfda12bee77459adc622b775b65",
+      "sha256": "b32b8411f2b3b5e3cfedfa198198c6b7842ac4e9b092873c71155b0ab45b84e8"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1022,
+        "git_blob": "319c84e349f6df4b8b1aa83163fcc54aa9233efc",
+        "sha256": "885cd516a8420acb7c3e0b1a7119913b686495001ae564e3229740460e8cff59"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U005",
+    "name": "Bullet",
+    "repository": "https://github.com/Enigmaticzain/szm_forge",
+    "revision": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+    "file": "codes/code%204/src/BulletDynamics/ConstraintSolver/btHingeConstraint.cpp",
+    "symbol": "getHingeAngle",
+    "url": "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/code%204/src/BulletDynamics/ConstraintSolver/btHingeConstraint.cpp#L317",
+    "blob": "cb59e5a5b56a9c3019f1cb1f1d80cbc06af1666c",
+    "terms": "[zlib, check exceptions](https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/code%204/LICENSE.txt)",
+    "evidence": [
+      "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/code%204/LICENSE.txt"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 35042,
+      "git_blob": "cb59e5a5b56a9c3019f1cb1f1d80cbc06af1666c",
+      "sha256": "5a2255ff92bb565441b978d97f9292911218340c55b3d0fa177b88070b9a1ac3"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1022,
+        "git_blob": "319c84e349f6df4b8b1aa83163fcc54aa9233efc",
+        "sha256": "885cd516a8420acb7c3e0b1a7119913b686495001ae564e3229740460e8cff59"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U006",
+    "name": "cache",
+    "repository": "https://github.com/actions/cache",
+    "revision": "3edfce9056124e459a23f683a21433670d47daca",
+    "file": "src/restoreImpl.ts",
+    "symbol": "restoreImpl.ts · restoreImpl",
+    "url": "https://github.com/actions/cache/blob/3edfce9056124e459a23f683a21433670d47daca/src/restoreImpl.ts#L12",
+    "blob": "54bef49aa92d8689062800cdae296710ffc55341",
+    "terms": "[MIT](https://github.com/actions/cache/blob/3edfce9056124e459a23f683a21433670d47daca/LICENSE)",
+    "evidence": [
+      "https://github.com/actions/cache/blob/3edfce9056124e459a23f683a21433670d47daca/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 3830,
+      "git_blob": "54bef49aa92d8689062800cdae296710ffc55341",
+      "sha256": "a826ba32c328383f17db138d061c684481c18220fd72733e4bfd552be456c1ec"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1096,
+        "git_blob": "a426ef259d6c5d705e9c1405075c3b318093c65e",
+        "sha256": "7d070f6b64d9bcc530fe99cc21eaaa4b3c364e0b2d367d7735671fa202a03b32"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U007",
+    "name": "cadquery",
+    "repository": "https://github.com/CadQuery/cadquery",
+    "revision": "037c089c891b346ef7522dafad7cbea5d933f960",
+    "file": "cadquery/assembly.py",
+    "symbol": "solve",
+    "url": "https://github.com/CadQuery/cadquery/blob/037c089c891b346ef7522dafad7cbea5d933f960/cadquery/assembly.py#L454",
+    "blob": "1f09e1f2706ab691cba1bed4b1b9ceb31dc16436",
+    "terms": "[Apache-2.0](https://github.com/CadQuery/cadquery/blob/037c089c891b346ef7522dafad7cbea5d933f960/LICENSE)",
+    "evidence": [
+      "https://github.com/CadQuery/cadquery/blob/037c089c891b346ef7522dafad7cbea5d933f960/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 29926,
+      "git_blob": "1f09e1f2706ab691cba1bed4b1b9ceb31dc16436",
+      "sha256": "c0aa1b303cd5676a140fba591a97e4d0626a5bb22d7fd5abd1e2e7776eae1732"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 11485,
+        "git_blob": "6d3e10842660defd5ce3f2e024a4ca82c70acca8",
+        "sha256": "7345486c76eb0160046e06c9c77797294979e15fc7cd1502d5c9cb650931bb84"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U008",
+    "name": "cadquery",
+    "repository": "https://github.com/CadQuery/cadquery",
+    "revision": "037c089c891b346ef7522dafad7cbea5d933f960",
+    "file": "cadquery/cq.py",
+    "symbol": "hole",
+    "url": "https://github.com/CadQuery/cadquery/blob/037c089c891b346ef7522dafad7cbea5d933f960/cadquery/cq.py#L2925",
+    "blob": "bb3e1422bdbbf7e78fb7c6c58e734bad9a78ab14",
+    "terms": "[Apache-2.0](https://github.com/CadQuery/cadquery/blob/037c089c891b346ef7522dafad7cbea5d933f960/LICENSE)",
+    "evidence": [
+      "https://github.com/CadQuery/cadquery/blob/037c089c891b346ef7522dafad7cbea5d933f960/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 170373,
+      "git_blob": "bb3e1422bdbbf7e78fb7c6c58e734bad9a78ab14",
+      "sha256": "10d11ed689dd45f5418faffcebac3db14b297b38a9922db427c70915f5bee133"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 11485,
+        "git_blob": "6d3e10842660defd5ce3f2e024a4ca82c70acca8",
+        "sha256": "7345486c76eb0160046e06c9c77797294979e15fc7cd1502d5c9cb650931bb84"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U009",
+    "name": "CalculiX Examples",
+    "repository": "https://github.com/Enigmaticzain/szm_forge",
+    "revision": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+    "file": "codes/code%208/Linear/BiaxBending/Biegung.inp",
+    "symbol": "Biegung.inp · *elastic",
+    "url": "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/code%208/Linear/BiaxBending/Biegung.inp#L13",
+    "blob": "405ff0aa58c6d935a4a0791fde4cb3a56bd5a116",
+    "terms": "[MIT](https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/code%208/LICENSE)",
+    "evidence": [
+      "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/code%208/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 705,
+      "git_blob": "405ff0aa58c6d935a4a0791fde4cb3a56bd5a116",
+      "sha256": "be72b111c41090c362464694fca7a3095598baa416c1b09de8312bd73abf2bb7"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1071,
+        "git_blob": "ce20851d198a34d4bb20787e39694f8f6b80c13b",
+        "sha256": "4a61e6c58098cc6bf66e0c11f41cd79d57e62aff26386e9d31458bbddeea893c"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U010",
+    "name": "CalculiX Examples",
+    "repository": "https://github.com/Enigmaticzain/szm_forge",
+    "revision": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+    "file": "codes/code%208/Linear/Mesh1/modal.inp",
+    "symbol": "modal.inp · *FREQUENCY",
+    "url": "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/code%208/Linear/Mesh1/modal.inp#L10",
+    "blob": "01414eed289abc1ac288c619b03e329f58fd84ba",
+    "terms": "[MIT](https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/code%208/LICENSE)",
+    "evidence": [
+      "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/code%208/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 178,
+      "git_blob": "01414eed289abc1ac288c619b03e329f58fd84ba",
+      "sha256": "6222be809b95a4be841a9ae99177ea82a5039db2f756db724dfb89e0293d7835"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1071,
+        "git_blob": "ce20851d198a34d4bb20787e39694f8f6b80c13b",
+        "sha256": "4a61e6c58098cc6bf66e0c11f41cd79d57e62aff26386e9d31458bbddeea893c"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U011",
+    "name": "CalculiX Examples",
+    "repository": "https://github.com/Enigmaticzain/szm_forge",
+    "revision": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+    "file": "codes/code%208/NonLinear/Bolt/thermal.inp",
+    "symbol": "thermal.inp · *temperature",
+    "url": "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/code%208/NonLinear/Bolt/thermal.inp#L60",
+    "blob": "76b51f40abdaaf480774e9ce55ecf5bd41ae8512",
+    "terms": "[MIT](https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/code%208/LICENSE)",
+    "evidence": [
+      "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/code%208/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 1339,
+      "git_blob": "76b51f40abdaaf480774e9ce55ecf5bd41ae8512",
+      "sha256": "258a53eb40f1ac52382b71a83da0c2f6c4c0a483f2b7407a9e295a87d3b31df6"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1071,
+        "git_blob": "ce20851d198a34d4bb20787e39694f8f6b80c13b",
+        "sha256": "4a61e6c58098cc6bf66e0c11f41cd79d57e62aff26386e9d31458bbddeea893c"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U012",
+    "name": "CBE30338",
+    "repository": "https://github.com/jckantor/CBE30338",
+    "revision": "93418114a42775804cd419126e6e1d09f609ee3d",
+    "file": "notebooks/data/0B.99-Step_Data.csv",
+    "symbol": "0B.99-Step_Data.csv",
+    "url": "https://github.com/jckantor/CBE30338/blob/93418114a42775804cd419126e6e1d09f609ee3d/notebooks/data/0B.99-Step_Data.csv#L1",
+    "blob": "748109c7bb87c319d4a73b4f9a744a71861e9787",
+    "terms": "[code only, check data rights](https://github.com/jckantor/CBE30338/blob/93418114a42775804cd419126e6e1d09f609ee3d/LICENSE-CODE.txt)",
+    "evidence": [
+      "https://github.com/jckantor/CBE30338/blob/93418114a42775804cd419126e6e1d09f609ee3d/LICENSE-CODE.txt"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 1045,
+      "git_blob": "748109c7bb87c319d4a73b4f9a744a71861e9787",
+      "sha256": "a4c995f01451a22c0e0c76412010232145d7ca32a2b2f84b400c2fef9ecddc12"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1084,
+        "git_blob": "1f7fad98433d26d2bae16f73cc9d07c71a37cea7",
+        "sha256": "8eed064e14743d596c7b29862aa0525e513a51ea5e07739492a7e3ed7e6c295c"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U013",
+    "name": "CBE30338",
+    "repository": "https://github.com/jckantor/CBE30338",
+    "revision": "93418114a42775804cd419126e6e1d09f609ee3d",
+    "file": "notebooks/data/0B.99-Step_Test_Data.csv",
+    "symbol": "0B.99-Step_Test_Data.csv",
+    "url": "https://github.com/jckantor/CBE30338/blob/93418114a42775804cd419126e6e1d09f609ee3d/notebooks/data/0B.99-Step_Test_Data.csv#L1",
+    "blob": "e162bd000bce555050271a6f0925c5c25c367862",
+    "terms": "[code only, check data rights](https://github.com/jckantor/CBE30338/blob/93418114a42775804cd419126e6e1d09f609ee3d/LICENSE-CODE.txt)",
+    "evidence": [
+      "https://github.com/jckantor/CBE30338/blob/93418114a42775804cd419126e6e1d09f609ee3d/LICENSE-CODE.txt"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 27728,
+      "git_blob": "e162bd000bce555050271a6f0925c5c25c367862",
+      "sha256": "a384e1747c09598070ba6451dd0c5febd091ffbad6c662c5842f41924d055633"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1084,
+        "git_blob": "1f7fad98433d26d2bae16f73cc9d07c71a37cea7",
+        "sha256": "8eed064e14743d596c7b29862aa0525e513a51ea5e07739492a7e3ed7e6c295c"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U014",
+    "name": "chrono",
+    "repository": "https://github.com/projectchrono/chrono",
+    "revision": "70b583c698292a446f291f2e7d26dc0e83e04a61",
+    "file": "src/chrono/physics/ChShaftsGear.cpp",
+    "symbol": "ChShaftsGear::Initialize",
+    "url": "https://github.com/projectchrono/chrono/blob/70b583c698292a446f291f2e7d26dc0e83e04a61/src/chrono/physics/ChShaftsGear.cpp#L43",
+    "blob": "6bb6d594864f0ab8ef5e9933790ec6bae08a30ca",
+    "terms": "[BSD-3-Clause](https://github.com/projectchrono/chrono/blob/70b583c698292a446f291f2e7d26dc0e83e04a61/LICENSE)",
+    "evidence": [
+      "https://github.com/projectchrono/chrono/blob/70b583c698292a446f291f2e7d26dc0e83e04a61/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 8655,
+      "git_blob": "6bb6d594864f0ab8ef5e9933790ec6bae08a30ca",
+      "sha256": "e0272047f1318a833063ad33cb991fd53bd4e2bfe4fae3011185ec68d911519c"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1485,
+        "git_blob": "a9dd341e46bccf8283488b3769fb150dfa7d130d",
+        "sha256": "5f625eb4c9e0ddf86db9d1ed9b6adb5b30296ea81919282b2f38c977136bf079"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U015",
+    "name": "chrono",
+    "repository": "https://github.com/projectchrono/chrono",
+    "revision": "70b583c698292a446f291f2e7d26dc0e83e04a61",
+    "file": "src/chrono_vehicle/wheeled_vehicle/ChWheeledVehicle.cpp",
+    "symbol": "ChWheeledVehicle::Synchronize",
+    "url": "https://github.com/projectchrono/chrono/blob/70b583c698292a446f291f2e7d26dc0e83e04a61/src/chrono_vehicle/wheeled_vehicle/ChWheeledVehicle.cpp#L50",
+    "blob": "5d0f10bf3d8e29907ed7c331dc53fdab06d1f8c5",
+    "terms": "[BSD-3-Clause](https://github.com/projectchrono/chrono/blob/70b583c698292a446f291f2e7d26dc0e83e04a61/LICENSE)",
+    "evidence": [
+      "https://github.com/projectchrono/chrono/blob/70b583c698292a446f291f2e7d26dc0e83e04a61/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 31053,
+      "git_blob": "5d0f10bf3d8e29907ed7c331dc53fdab06d1f8c5",
+      "sha256": "36c0a8d10f4258c13e4cee32545ae6f1a0bc5534f77d902804399b65bfac48fb"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1485,
+        "git_blob": "a9dd341e46bccf8283488b3769fb150dfa7d130d",
+        "sha256": "5f625eb4c9e0ddf86db9d1ed9b6adb5b30296ea81919282b2f38c977136bf079"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U016",
+    "name": "chrono",
+    "repository": "https://github.com/projectchrono/chrono",
+    "revision": "70b583c698292a446f291f2e7d26dc0e83e04a61",
+    "file": "src/chrono_vehicle/wheeled_vehicle/suspension/ChDoubleWishbone.cpp",
+    "symbol": "ChDoubleWishbone::Construct",
+    "url": "https://github.com/projectchrono/chrono/blob/70b583c698292a446f291f2e7d26dc0e83e04a61/src/chrono_vehicle/wheeled_vehicle/suspension/ChDoubleWishbone.cpp#L81",
+    "blob": "5b9e3a9e035cdc9c38495e046fa3b953aad2007e",
+    "terms": "[BSD-3-Clause](https://github.com/projectchrono/chrono/blob/70b583c698292a446f291f2e7d26dc0e83e04a61/LICENSE)",
+    "evidence": [
+      "https://github.com/projectchrono/chrono/blob/70b583c698292a446f291f2e7d26dc0e83e04a61/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 30615,
+      "git_blob": "5b9e3a9e035cdc9c38495e046fa3b953aad2007e",
+      "sha256": "85aca9e1122c3f71e3bd5c0b033cc89fd3b01ab0a0656484fa58c542972fd842"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1485,
+        "git_blob": "a9dd341e46bccf8283488b3769fb150dfa7d130d",
+        "sha256": "5f625eb4c9e0ddf86db9d1ed9b6adb5b30296ea81919282b2f38c977136bf079"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U017",
+    "name": "chrono",
+    "repository": "https://github.com/projectchrono/chrono",
+    "revision": "70b583c698292a446f291f2e7d26dc0e83e04a61",
+    "file": "src/demos/python/vehicle/demo_VEH_SuspensionTestRig.py",
+    "symbol": "rig = veh.ChSuspensionTestRig",
+    "url": "https://github.com/projectchrono/chrono/blob/70b583c698292a446f291f2e7d26dc0e83e04a61/src/demos/python/vehicle/demo_VEH_SuspensionTestRig.py#L41",
+    "blob": "91d9bcb4a650e4ee9bbd42c3642184bcc209c478",
+    "terms": "[BSD-3-Clause](https://github.com/projectchrono/chrono/blob/70b583c698292a446f291f2e7d26dc0e83e04a61/LICENSE)",
+    "evidence": [
+      "https://github.com/projectchrono/chrono/blob/70b583c698292a446f291f2e7d26dc0e83e04a61/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 4533,
+      "git_blob": "91d9bcb4a650e4ee9bbd42c3642184bcc209c478",
+      "sha256": "32c5e052518ca223d01a1b5b8d3b1e189ebcd79105f5a0e4d9442d7c3c49f380"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1485,
+        "git_blob": "a9dd341e46bccf8283488b3769fb150dfa7d130d",
+        "sha256": "5f625eb4c9e0ddf86db9d1ed9b6adb5b30296ea81919282b2f38c977136bf079"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U018",
+    "name": "CoolProp",
+    "repository": "https://github.com/CoolProp/CoolProp",
+    "revision": "c12dea10cda30c689c6f7d1cca806680963e8222",
+    "file": "src/CoolProp.cpp",
+    "symbol": "PropsSI",
+    "url": "https://github.com/CoolProp/CoolProp/blob/c12dea10cda30c689c6f7d1cca806680963e8222/src/CoolProp.cpp#L664",
+    "blob": "dae93cd5a6dd88bcac97088fd0483cad2dc7f8b7",
+    "terms": "[MIT](https://github.com/CoolProp/CoolProp/blob/c12dea10cda30c689c6f7d1cca806680963e8222/LICENSE)",
+    "evidence": [
+      "https://github.com/CoolProp/CoolProp/blob/c12dea10cda30c689c6f7d1cca806680963e8222/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 66206,
+      "git_blob": "dae93cd5a6dd88bcac97088fd0483cad2dc7f8b7",
+      "sha256": "1da5dcead28385264b0bfb86652c447b77ace768786f20f38480b389ccfcf54f"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1103,
+        "git_blob": "2bcd1175645f85feec6ebdb20beb569c9f5a58c3",
+        "sha256": "9bf835333ef602af4cb19338b9f9d43671e174fa029b00280e9bdba6ea4719b2"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U019",
+    "name": "cq_gears",
+    "repository": "https://github.com/meadiode/cq_gears",
+    "revision": "e73874cf17a25447a99b1e7c22a4d5af38560e9c",
+    "file": "cq_gears/spur_gear.py",
+    "symbol": "SpurGear",
+    "url": "https://github.com/meadiode/cq_gears/blob/e73874cf17a25447a99b1e7c22a4d5af38560e9c/cq_gears/spur_gear.py#L53",
+    "blob": "841a5823de0ccee2f440511343d91889712598f9",
+    "terms": "[Apache-2.0](https://github.com/meadiode/cq_gears/blob/e73874cf17a25447a99b1e7c22a4d5af38560e9c/LICENSE)",
+    "evidence": [
+      "https://github.com/meadiode/cq_gears/blob/e73874cf17a25447a99b1e7c22a4d5af38560e9c/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 18961,
+      "git_blob": "841a5823de0ccee2f440511343d91889712598f9",
+      "sha256": "1ded101f28d201b664bec7e3c8fa5628bb65ab4ad8ae848533165709c1ef475c"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 11357,
+        "git_blob": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+        "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U020",
+    "name": "cq_warehouse",
+    "repository": "https://github.com/gumyr/cq_warehouse",
+    "revision": "a57bb7a24762d367d66369f280a24c38a64e73dd",
+    "file": "src/cq_warehouse/bearing.py",
+    "symbol": "Bearing",
+    "url": "https://github.com/gumyr/cq_warehouse/blob/a57bb7a24762d367d66369f280a24c38a64e73dd/src/cq_warehouse/bearing.py#L54",
+    "blob": "6c79b0dba216bad46ec5bdf3d587f190bef28dcd",
+    "terms": "[Apache-2.0](https://github.com/gumyr/cq_warehouse/blob/a57bb7a24762d367d66369f280a24c38a64e73dd/LICENSE)",
+    "evidence": [
+      "https://github.com/gumyr/cq_warehouse/blob/a57bb7a24762d367d66369f280a24c38a64e73dd/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 19810,
+      "git_blob": "6c79b0dba216bad46ec5bdf3d587f190bef28dcd",
+      "sha256": "3dea1a5d835a927dff61cedb5e3a4df16602b0d461765ad3abc82fec6d6be64b"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 11358,
+        "git_blob": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U021",
+    "name": "cq_warehouse",
+    "repository": "https://github.com/gumyr/cq_warehouse",
+    "revision": "a57bb7a24762d367d66369f280a24c38a64e73dd",
+    "file": "src/cq_warehouse/fastener.py",
+    "symbol": "Screw",
+    "url": "https://github.com/gumyr/cq_warehouse/blob/a57bb7a24762d367d66369f280a24c38a64e73dd/src/cq_warehouse/fastener.py#L1241",
+    "blob": "a13d6983933784dbfef7695ddc251d337e131a38",
+    "terms": "[Apache-2.0](https://github.com/gumyr/cq_warehouse/blob/a57bb7a24762d367d66369f280a24c38a64e73dd/LICENSE)",
+    "evidence": [
+      "https://github.com/gumyr/cq_warehouse/blob/a57bb7a24762d367d66369f280a24c38a64e73dd/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 81805,
+      "git_blob": "a13d6983933784dbfef7695ddc251d337e131a38",
+      "sha256": "250fcfc0ddc9d8d626abd2647c6fc40e2ac269557539ca104c502bc82cb29274"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 11358,
+        "git_blob": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U022",
+    "name": "cq_warehouse",
+    "repository": "https://github.com/gumyr/cq_warehouse",
+    "revision": "a57bb7a24762d367d66369f280a24c38a64e73dd",
+    "file": "src/cq_warehouse/thread.py",
+    "symbol": "IsoThread",
+    "url": "https://github.com/gumyr/cq_warehouse/blob/a57bb7a24762d367d66369f280a24c38a64e73dd/src/cq_warehouse/thread.py#L408",
+    "blob": "ea3f309e84a2dd489ff5190fbe7f24c6c2c31903",
+    "terms": "[Apache-2.0](https://github.com/gumyr/cq_warehouse/blob/a57bb7a24762d367d66369f280a24c38a64e73dd/LICENSE)",
+    "evidence": [
+      "https://github.com/gumyr/cq_warehouse/blob/a57bb7a24762d367d66369f280a24c38a64e73dd/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 38325,
+      "git_blob": "ea3f309e84a2dd489ff5190fbe7f24c6c2c31903",
+      "sha256": "7e3ccf76c3c397d34a6aeffbefd80f2261ce76edc626cf0409d7cba936abaf75"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 11358,
+        "git_blob": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U023",
+    "name": "datasets",
+    "repository": "https://github.com/huggingface/datasets",
+    "revision": "47755a1fb06c03c385e97484f0cc32faeeb8a483",
+    "file": "src/datasets/arrow_dataset.py",
+    "symbol": "arrow_dataset.py · train_test_split",
+    "url": "https://github.com/huggingface/datasets/blob/47755a1fb06c03c385e97484f0cc32faeeb8a483/src/datasets/arrow_dataset.py#L5075",
+    "blob": "efe857291710cbbc5b04ea2c8b4349e92620b67b",
+    "terms": "[Apache-2.0](https://github.com/huggingface/datasets/blob/47755a1fb06c03c385e97484f0cc32faeeb8a483/LICENSE)",
+    "evidence": [
+      "https://github.com/huggingface/datasets/blob/47755a1fb06c03c385e97484f0cc32faeeb8a483/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 381127,
+      "git_blob": "efe857291710cbbc5b04ea2c8b4349e92620b67b",
+      "sha256": "e77d111457bd8b7868667d245c6b714ecaa8fc87a2cf22c6e170bee47e5a9465"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 11358,
+        "git_blob": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U024",
+    "name": "ezdxf",
+    "repository": "https://github.com/mozman/ezdxf",
+    "revision": "aa64a27b38efce32af0a696d817efce61eb3e516",
+    "file": "src/ezdxf/render/dim_linear.py",
+    "symbol": "LinearDimension",
+    "url": "https://github.com/mozman/ezdxf/blob/aa64a27b38efce32af0a696d817efce61eb3e516/src/ezdxf/render/dim_linear.py#L23",
+    "blob": "d52b671b34b87c1a71b6af1b1e7429906032b771",
+    "terms": "[MIT](https://github.com/mozman/ezdxf/blob/aa64a27b38efce32af0a696d817efce61eb3e516/LICENSE)",
+    "evidence": [
+      "https://github.com/mozman/ezdxf/blob/aa64a27b38efce32af0a696d817efce61eb3e516/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 24102,
+      "git_blob": "d52b671b34b87c1a71b6af1b1e7429906032b771",
+      "sha256": "b3983a8b8fa820cf614872f28d5478bc83d60c29c4c9fab2f1318983763239ab"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1071,
+        "git_blob": "33a77673a9100f1f8553745ac6c924a6b8e58410",
+        "sha256": "db97ca426fc0d2b8124145de0f36181db73e6e713ce642d42fed2efc442edf19"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U025",
+    "name": "fluids",
+    "repository": "https://github.com/CalebBell/fluids",
+    "revision": "7737f7051109d4de62cfccfc38af37a9214c3103",
+    "file": "fluids/friction.py",
+    "symbol": "friction_factor",
+    "url": "https://github.com/CalebBell/fluids/blob/7737f7051109d4de62cfccfc38af37a9214c3103/fluids/friction.py#L2096",
+    "blob": "bacb16375e5b531c47896c2376af1b6c058af896",
+    "terms": "[MIT](https://github.com/CalebBell/fluids/blob/7737f7051109d4de62cfccfc38af37a9214c3103/LICENSE.txt)",
+    "evidence": [
+      "https://github.com/CalebBell/fluids/blob/7737f7051109d4de62cfccfc38af37a9214c3103/LICENSE.txt"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 155505,
+      "git_blob": "bacb16375e5b531c47896c2376af1b6c058af896",
+      "sha256": "1e13b9bb870db2c26eece135afa43feb8800a7baf431ab82b1e34d9e2b287f80"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1090,
+        "git_blob": "937d253e137cdf2e0e7cd1ddf452f80fd94a76ac",
+        "sha256": "89e1ac506f4cae373e1f5c20700c73d69892cef189f6de8dd26301acaa0710aa"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U026",
+    "name": "FreeCAD",
+    "repository": "https://github.com/Enigmaticzain/szm_forge",
+    "revision": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+    "file": "codes/code%207/src/App/Document.cpp",
+    "symbol": "Document::undo",
+    "url": "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/code%207/src/App/Document.cpp#L174",
+    "blob": "afeb79ce3b82c4c7817d3e11d5fec0b380ed6e37",
+    "terms": "[LGPL-2.1, check file header](https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/code%207/LICENSE)",
+    "evidence": [
+      "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/code%207/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 143515,
+      "git_blob": "afeb79ce3b82c4c7817d3e11d5fec0b380ed6e37",
+      "sha256": "c231da0b651beca54bfcc7653ad4515f015c08be3f649941bf0026e7c1c4652f"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 27030,
+        "git_blob": "bc0390e98c98f2ad3ab7decdb82b4d57d7f850d4",
+        "sha256": "7ffe1954587c77dfba1cf8eb9b2ea743671fa6e63f9e7a2f258119d42e14eefe"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U027",
+    "name": "FreeCAD",
+    "repository": "https://github.com/Enigmaticzain/szm_forge",
+    "revision": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+    "file": "codes/code%207/src/App/PropertyLinks.cpp",
+    "symbol": "PropertyLinkSub::setValue",
+    "url": "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/code%207/src/App/PropertyLinks.cpp#L1337",
+    "blob": "5cd4ff2d9805b9fabc1006ebc87327952dc5b405",
+    "terms": "[LGPL-2.1, check file header](https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/code%207/LICENSE)",
+    "evidence": [
+      "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/code%207/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 202784,
+      "git_blob": "5cd4ff2d9805b9fabc1006ebc87327952dc5b405",
+      "sha256": "b4920600b0e7c3a1d67d541881cf92feb2e28df88c44ba5871b351ab089aa43e"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 27030,
+        "git_blob": "bc0390e98c98f2ad3ab7decdb82b4d57d7f850d4",
+        "sha256": "7ffe1954587c77dfba1cf8eb9b2ea743671fa6e63f9e7a2f258119d42e14eefe"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U028",
+    "name": "FreeCAD",
+    "repository": "https://github.com/Enigmaticzain/szm_forge",
+    "revision": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+    "file": "codes/code%207/src/Mod/Assembly/CommandCreateJoint.py",
+    "symbol": "CommandCreateJointFixed",
+    "url": "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/code%207/src/Mod/Assembly/CommandCreateJoint.py#L67",
+    "blob": "7be4a0561d6a7bee1683662314ba3dd548534d71",
+    "terms": "[LGPL-2.1, check file header](https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/code%207/LICENSE)",
+    "evidence": [
+      "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/code%207/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 18460,
+      "git_blob": "7be4a0561d6a7bee1683662314ba3dd548534d71",
+      "sha256": "59d9ff37f91356d23da9d3583c165394b4dabb5cce6b48aa64c29c35bb5932b2"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 27030,
+        "git_blob": "bc0390e98c98f2ad3ab7decdb82b4d57d7f850d4",
+        "sha256": "7ffe1954587c77dfba1cf8eb9b2ea743671fa6e63f9e7a2f258119d42e14eefe"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U029",
+    "name": "FreeCAD",
+    "repository": "https://github.com/Enigmaticzain/szm_forge",
+    "revision": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+    "file": "codes/code%207/src/Mod/CAM/Path/Main/Stock.py",
+    "symbol": "shapeBoundBox",
+    "url": "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/code%207/src/Mod/CAM/Path/Main/Stock.py#L72",
+    "blob": "f9c8cd51a90ad643da656ffcdefacc80ace11958",
+    "terms": "[LGPL-2.1, check file header](https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/code%207/LICENSE)",
+    "evidence": [
+      "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/code%207/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 20690,
+      "git_blob": "f9c8cd51a90ad643da656ffcdefacc80ace11958",
+      "sha256": "c65b5d9881f2d0ee1b8f719f77f8eac9af91c1932d7f1a9327edd99fc0f4ff09"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 27030,
+        "git_blob": "bc0390e98c98f2ad3ab7decdb82b4d57d7f850d4",
+        "sha256": "7ffe1954587c77dfba1cf8eb9b2ea743671fa6e63f9e7a2f258119d42e14eefe"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U030",
+    "name": "FreeCAD",
+    "repository": "https://github.com/Enigmaticzain/szm_forge",
+    "revision": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+    "file": "codes/code%207/src/Mod/CAM/Path/Op/Drilling.py",
+    "symbol": "circularHoleFeatures",
+    "url": "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/code%207/src/Mod/CAM/Path/Op/Drilling.py#L95",
+    "blob": "2864a7e9028bd525cd04df76c51bbad7d2a5f2b0",
+    "terms": "[LGPL-2.1, check file header](https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/code%207/LICENSE)",
+    "evidence": [
+      "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/code%207/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 22801,
+      "git_blob": "2864a7e9028bd525cd04df76c51bbad7d2a5f2b0",
+      "sha256": "48b54c9fe9c0c0656a5912870606fedae345a12d619f14fa2db2d2d1e8ef39cf"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 27030,
+        "git_blob": "bc0390e98c98f2ad3ab7decdb82b4d57d7f850d4",
+        "sha256": "7ffe1954587c77dfba1cf8eb9b2ea743671fa6e63f9e7a2f258119d42e14eefe"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U031",
+    "name": "FreeCAD",
+    "repository": "https://github.com/Enigmaticzain/szm_forge",
+    "revision": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+    "file": "codes/code%207/src/Mod/PartDesign/App/FeatureHole.cpp",
+    "symbol": "Hole::execute",
+    "url": "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/code%207/src/Mod/PartDesign/App/FeatureHole.cpp#L1726",
+    "blob": "89e5289b2896aa0d72890f004185aa472d93019e",
+    "terms": "[LGPL-2.1, check file header](https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/code%207/LICENSE)",
+    "evidence": [
+      "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/code%207/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 111618,
+      "git_blob": "89e5289b2896aa0d72890f004185aa472d93019e",
+      "sha256": "291f34651efef01fb1d8dcae3176f446bd607278defa8d75e6b2baf27bd24f72"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 27030,
+        "git_blob": "bc0390e98c98f2ad3ab7decdb82b4d57d7f850d4",
+        "sha256": "7ffe1954587c77dfba1cf8eb9b2ea743671fa6e63f9e7a2f258119d42e14eefe"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U032",
+    "name": "FreeCAD",
+    "repository": "https://github.com/Enigmaticzain/szm_forge",
+    "revision": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+    "file": "codes/code%207/src/Mod/PartDesign/App/FeaturePolarPattern.cpp",
+    "symbol": "PolarPattern::getTransformations",
+    "url": "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/code%207/src/Mod/PartDesign/App/FeaturePolarPattern.cpp#L145",
+    "blob": "11801c754484eea90402b52d9eb2eab4afa7666e",
+    "terms": "[LGPL-2.1, check file header](https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/code%207/LICENSE)",
+    "evidence": [
+      "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/code%207/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 14436,
+      "git_blob": "11801c754484eea90402b52d9eb2eab4afa7666e",
+      "sha256": "4e440a74ba1421a6e891860c4cb22ef5e2e3124a12deb7f4bac7eb86dbff8b05"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 27030,
+        "git_blob": "bc0390e98c98f2ad3ab7decdb82b4d57d7f850d4",
+        "sha256": "7ffe1954587c77dfba1cf8eb9b2ea743671fa6e63f9e7a2f258119d42e14eefe"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U033",
+    "name": "FreeCAD",
+    "repository": "https://github.com/Enigmaticzain/szm_forge",
+    "revision": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+    "file": "codes/code%207/src/Mod/TechDraw/App/DrawViewDimension.cpp",
+    "symbol": "DrawViewDimension::execute",
+    "url": "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/code%207/src/Mod/TechDraw/App/DrawViewDimension.cpp#L478",
+    "blob": "b570bbd4ef27760ab4b017462338761af9c4d544",
+    "terms": "[LGPL-2.1, check file header](https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/code%207/LICENSE)",
+    "evidence": [
+      "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/code%207/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 85577,
+      "git_blob": "b570bbd4ef27760ab4b017462338761af9c4d544",
+      "sha256": "6099462893898fc9afb6ce83e5555fa6210ebe37c6d8a07911403f251c70edf4"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 27030,
+        "git_blob": "bc0390e98c98f2ad3ab7decdb82b4d57d7f850d4",
+        "sha256": "7ffe1954587c77dfba1cf8eb9b2ea743671fa6e63f9e7a2f258119d42e14eefe"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U034",
+    "name": "FreeCAD_FastenersWB",
+    "repository": "https://github.com/shaise/FreeCAD_FastenersWB",
+    "revision": "101c030a2d86cd9481f981e7efb92a7313135356",
+    "file": "ScrewMaker.py",
+    "symbol": "FindClosest",
+    "url": "https://github.com/shaise/FreeCAD_FastenersWB/blob/101c030a2d86cd9481f981e7efb92a7313135356/ScrewMaker.py#L426",
+    "blob": "4da015aec08dca8325540e9e83681400287c45b7",
+    "terms": "[check each file and table](https://github.com/shaise/FreeCAD_FastenersWB/blob/101c030a2d86cd9481f981e7efb92a7313135356/LICENSE)",
+    "evidence": [
+      "https://github.com/shaise/FreeCAD_FastenersWB/blob/101c030a2d86cd9481f981e7efb92a7313135356/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 29851,
+      "git_blob": "4da015aec08dca8325540e9e83681400287c45b7",
+      "sha256": "9b2994720cf27fcee6a3ca799fb5cd673550284feecc69a41907563a446a6b87"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 27030,
+        "git_blob": "73984fcef394abc2441474e72fbaac017867b035",
+        "sha256": "510ccb0ba9b0a9bf99343901040a8ec42f92310704203d2068cea815cbbabb8f"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U035",
+    "name": "gmsh",
+    "repository": "https://github.com/live-clones/gmsh",
+    "revision": "19749295a9973fa9db3a87dd81ec78bb17e25ed6",
+    "file": "tutorials/python/t10.py",
+    "symbol": "t10.py · gmsh.model.mesh.field.add",
+    "url": "https://github.com/live-clones/gmsh/blob/19749295a9973fa9db3a87dd81ec78bb17e25ed6/tutorials/python/t10.py#L43",
+    "blob": "3ca12222efa9a8fd2f34869949b211a9960bdeeb",
+    "terms": "[GPL, check exceptions](https://github.com/live-clones/gmsh/blob/19749295a9973fa9db3a87dd81ec78bb17e25ed6/LICENSE.txt)",
+    "evidence": [
+      "https://github.com/live-clones/gmsh/blob/19749295a9973fa9db3a87dd81ec78bb17e25ed6/LICENSE.txt"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 6044,
+      "git_blob": "3ca12222efa9a8fd2f34869949b211a9960bdeeb",
+      "sha256": "be5e59f8549c022971280133040879c719c9e5ad6fd48e2ae8c9d9e1fed9562b"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 19230,
+        "git_blob": "c0b1906716842a9ce8e4f5dfec320e4615099e7b",
+        "sha256": "4c5749d28acdc49b670d3a45395968e77f408a5bf9ddcdefda1da193114a890a"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U036",
+    "name": "gmsh",
+    "repository": "https://github.com/live-clones/gmsh",
+    "revision": "19749295a9973fa9db3a87dd81ec78bb17e25ed6",
+    "file": "tutorials/python/t16.py",
+    "symbol": "t16.py · addPhysicalGroup",
+    "url": "https://github.com/live-clones/gmsh/blob/19749295a9973fa9db3a87dd81ec78bb17e25ed6/tutorials/python/t16.py#L79",
+    "blob": "851532757e11d6529b159780261af0942ba604b2",
+    "terms": "[GPL, check exceptions](https://github.com/live-clones/gmsh/blob/19749295a9973fa9db3a87dd81ec78bb17e25ed6/LICENSE.txt)",
+    "evidence": [
+      "https://github.com/live-clones/gmsh/blob/19749295a9973fa9db3a87dd81ec78bb17e25ed6/LICENSE.txt"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 4708,
+      "git_blob": "851532757e11d6529b159780261af0942ba604b2",
+      "sha256": "3d6b49952a3081c1c37ee881ab2c102d8e5b23c63b30f2e91993580fe7d17412"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 19230,
+        "git_blob": "c0b1906716842a9ce8e4f5dfec320e4615099e7b",
+        "sha256": "4c5749d28acdc49b670d3a45395968e77f408a5bf9ddcdefda1da193114a890a"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U037",
+    "name": "huggingface_hub",
+    "repository": "https://github.com/huggingface/huggingface_hub",
+    "revision": "c47d4698b21bee382c627a752344884298804dff",
+    "file": "src/huggingface_hub/_snapshot_download.py",
+    "symbol": "snapshot_download",
+    "url": "https://github.com/huggingface/huggingface_hub/blob/c47d4698b21bee382c627a752344884298804dff/src/huggingface_hub/_snapshot_download.py#L49",
+    "blob": "4461b27666da14a32c9b6284c106f403a0faacd6",
+    "terms": "[Apache-2.0](https://github.com/huggingface/huggingface_hub/blob/c47d4698b21bee382c627a752344884298804dff/LICENSE)",
+    "evidence": [
+      "https://github.com/huggingface/huggingface_hub/blob/c47d4698b21bee382c627a752344884298804dff/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 32105,
+      "git_blob": "4461b27666da14a32c9b6284c106f403a0faacd6",
+      "sha256": "b5ab6f8ae325b58b4d14be68d122b6b50f49ad9a69d89cc8e5a48efb71e8c0e6"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 11357,
+        "git_blob": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+        "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U038",
+    "name": "llama.cpp",
+    "repository": "https://github.com/ggml-org/llama.cpp",
+    "revision": "0a59041a37667478c8dd35f5b37ed264455372ef",
+    "file": "examples/embedding/embedding.cpp",
+    "symbol": "llama_get_embeddings",
+    "url": "https://github.com/ggml-org/llama.cpp/blob/0a59041a37667478c8dd35f5b37ed264455372ef/examples/embedding/embedding.cpp#L59",
+    "blob": "a59f04cae9ec74a0c3e9cfceda86b49f10335883",
+    "terms": "[MIT](https://github.com/ggml-org/llama.cpp/blob/0a59041a37667478c8dd35f5b37ed264455372ef/LICENSE)",
+    "evidence": [
+      "https://github.com/ggml-org/llama.cpp/blob/0a59041a37667478c8dd35f5b37ed264455372ef/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 15677,
+      "git_blob": "a59f04cae9ec74a0c3e9cfceda86b49f10335883",
+      "sha256": "67da7a4e1bd582787f19004f1ac2c8a64e1fbf55a585b1e407e21014d037c7e9"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1078,
+        "git_blob": "e7dca554bcb802f98408383a864404e3aa4eacca",
+        "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U039",
+    "name": "llama.cpp",
+    "repository": "https://github.com/ggml-org/llama.cpp",
+    "revision": "0a59041a37667478c8dd35f5b37ed264455372ef",
+    "file": "examples/simple/simple.cpp",
+    "symbol": "simple.cpp · llama_model_load_from_file",
+    "url": "https://github.com/ggml-org/llama.cpp/blob/0a59041a37667478c8dd35f5b37ed264455372ef/examples/simple/simple.cpp#L98",
+    "blob": "ebb1969fb5d5c53679087154c0d2dfae234865c9",
+    "terms": "[MIT](https://github.com/ggml-org/llama.cpp/blob/0a59041a37667478c8dd35f5b37ed264455372ef/LICENSE)",
+    "evidence": [
+      "https://github.com/ggml-org/llama.cpp/blob/0a59041a37667478c8dd35f5b37ed264455372ef/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 7531,
+      "git_blob": "ebb1969fb5d5c53679087154c0d2dfae234865c9",
+      "sha256": "5f3160b48b5c0adff984dfdc6ad39cf9ee113b4d63600596f2127f9a0b9a869e"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1078,
+        "git_blob": "e7dca554bcb802f98408383a864404e3aa4eacca",
+        "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U040",
+    "name": "llama.cpp",
+    "repository": "https://github.com/ggml-org/llama.cpp",
+    "revision": "0a59041a37667478c8dd35f5b37ed264455372ef",
+    "file": "grammars/json.gbnf",
+    "symbol": "json.gbnf · root",
+    "url": "https://github.com/ggml-org/llama.cpp/blob/0a59041a37667478c8dd35f5b37ed264455372ef/grammars/json.gbnf#L1",
+    "blob": "b6448c87b72ec7526404d563464df4e622a32f63",
+    "terms": "[MIT](https://github.com/ggml-org/llama.cpp/blob/0a59041a37667478c8dd35f5b37ed264455372ef/LICENSE)",
+    "evidence": [
+      "https://github.com/ggml-org/llama.cpp/blob/0a59041a37667478c8dd35f5b37ed264455372ef/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 601,
+      "git_blob": "b6448c87b72ec7526404d563464df4e622a32f63",
+      "sha256": "1a3e3469892957861029adcd24ad0c886b778a942dd4a18cc146238ad56474dd"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1078,
+        "git_blob": "e7dca554bcb802f98408383a864404e3aa4eacca",
+        "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U041",
+    "name": "Mayo",
+    "repository": "https://github.com/Enigmaticzain/szm_forge",
+    "revision": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+    "file": "codes/mayo-develop/src/app/widget_explode_assembly.cpp",
+    "symbol": "WidgetExplodeAssembly::",
+    "url": "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/mayo-develop/src/app/widget_explode_assembly.cpp#L14",
+    "blob": "783fe07dfc1d34ece4fe955757296c834ac2863e",
+    "terms": "[BSD-2-Clause](https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/mayo-develop/LICENSE.txt)",
+    "evidence": [
+      "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/mayo-develop/LICENSE.txt"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 1209,
+      "git_blob": "783fe07dfc1d34ece4fe955757296c834ac2863e",
+      "sha256": "6263a1565ce2374b946e4ed1ef642d56f5c69fbfe01b528ae9d7bea774ea97fe"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1371,
+        "git_blob": "59892bf873774cf787ea10e10061905646296afd",
+        "sha256": "148c26ca2f556f7c2afa1803a6ed4e87575040ff4e95843b751f491c67d960ed"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U042",
+    "name": "Mayo",
+    "repository": "https://github.com/Enigmaticzain/szm_forge",
+    "revision": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+    "file": "codes/mayo-develop/src/io_occ/io_occ_step.cpp",
+    "symbol": "OccStepReader::readFile",
+    "url": "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/mayo-develop/src/io_occ/io_occ_step.cpp#L145",
+    "blob": "c248b54ccc42a152d3182f2fe764303cfbc08dff",
+    "terms": "[BSD-2-Clause](https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/mayo-develop/LICENSE.txt)",
+    "evidence": [
+      "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/mayo-develop/LICENSE.txt"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 17410,
+      "git_blob": "c248b54ccc42a152d3182f2fe764303cfbc08dff",
+      "sha256": "558cd7cd47312cb900e170c66f18b4438bf55bbf7c04d7ede48a8fa5d31244b4"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1371,
+        "git_blob": "59892bf873774cf787ea10e10061905646296afd",
+        "sha256": "148c26ca2f556f7c2afa1803a6ed4e87575040ff4e95843b751f491c67d960ed"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U043",
+    "name": "meshio",
+    "repository": "https://github.com/nschloe/meshio",
+    "revision": "b2ee99842e119901349fdeee06b5bf61e01f450a",
+    "file": "src/meshio/gmsh/_gmsh41.py",
+    "symbol": "read_buffer",
+    "url": "https://github.com/nschloe/meshio/blob/b2ee99842e119901349fdeee06b5bf61e01f450a/src/meshio/gmsh/_gmsh41.py#L35",
+    "blob": "3e305a17f131dbc933dc6d35912d0032be42aa23",
+    "terms": "[MIT](https://github.com/nschloe/meshio/blob/b2ee99842e119901349fdeee06b5bf61e01f450a/LICENSE.txt)",
+    "evidence": [
+      "https://github.com/nschloe/meshio/blob/b2ee99842e119901349fdeee06b5bf61e01f450a/LICENSE.txt"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 29054,
+      "git_blob": "3e305a17f131dbc933dc6d35912d0032be42aa23",
+      "sha256": "22d0e88f844e155beb1eef23f276211aa9928cd0c1c781aca9d3686b24bdadbf"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1093,
+        "git_blob": "7121bb83f04bc5c981367e4240e777c5e76797ca",
+        "sha256": "3152e464fdd307cac91bf9668c66f86cb8e02cd40d5b48a8da1a241ae1264e79"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U044",
+    "name": "ModelicaStandardLibrary",
+    "repository": "https://github.com/modelica/ModelicaStandardLibrary",
+    "revision": "7ac7a113d1dc96042e0e3d62db8d1c24093a5d99",
+    "file": "Modelica/Electrical/Analog/Basic/Resistor.mo",
+    "symbol": "Resistor",
+    "url": "https://github.com/modelica/ModelicaStandardLibrary/blob/7ac7a113d1dc96042e0e3d62db8d1c24093a5d99/Modelica/Electrical/Analog/Basic/Resistor.mo#L2",
+    "blob": "d1e388a86b03a294e0e74ef27bf18a5ad3b7aa4d",
+    "terms": "[BSD-3-Clause](https://github.com/modelica/ModelicaStandardLibrary/blob/7ac7a113d1dc96042e0e3d62db8d1c24093a5d99/LICENSE)",
+    "evidence": [
+      "https://github.com/modelica/ModelicaStandardLibrary/blob/7ac7a113d1dc96042e0e3d62db8d1c24093a5d99/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 2175,
+      "git_blob": "d1e388a86b03a294e0e74ef27bf18a5ad3b7aa4d",
+      "sha256": "8b8c2fae90f9a497270b7bba52e6b40b390a7df1fae53e280cb67556a22799f7"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1542,
+        "git_blob": "af8449213fc9bc12f621f1ff244c867ea30b4df2",
+        "sha256": "4f708e2d4bdebaeb13896d3796ebf9f4eac0ddc31dc6cd391dff4aa76c63e2eb"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U045",
+    "name": "ModelicaStandardLibrary",
+    "repository": "https://github.com/modelica/ModelicaStandardLibrary",
+    "revision": "7ac7a113d1dc96042e0e3d62db8d1c24093a5d99",
+    "file": "Modelica/Electrical/Machines/BasicMachines/DCMachines/DC_PermanentMagnet.mo",
+    "symbol": "DC_PermanentMagnet",
+    "url": "https://github.com/modelica/ModelicaStandardLibrary/blob/7ac7a113d1dc96042e0e3d62db8d1c24093a5d99/Modelica/Electrical/Machines/BasicMachines/DCMachines/DC_PermanentMagnet.mo#L2",
+    "blob": "cf0ef495fbc2e52a89e1c1ccf82371b73119e37c",
+    "terms": "[BSD-3-Clause](https://github.com/modelica/ModelicaStandardLibrary/blob/7ac7a113d1dc96042e0e3d62db8d1c24093a5d99/LICENSE)",
+    "evidence": [
+      "https://github.com/modelica/ModelicaStandardLibrary/blob/7ac7a113d1dc96042e0e3d62db8d1c24093a5d99/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 4976,
+      "git_blob": "cf0ef495fbc2e52a89e1c1ccf82371b73119e37c",
+      "sha256": "e46f1d6f469b100a4356716595fd215bc322d6746d07b2342f4f64d4c1f7f88e"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1542,
+        "git_blob": "af8449213fc9bc12f621f1ff244c867ea30b4df2",
+        "sha256": "4f708e2d4bdebaeb13896d3796ebf9f4eac0ddc31dc6cd391dff4aa76c63e2eb"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U046",
+    "name": "ModelicaStandardLibrary",
+    "repository": "https://github.com/modelica/ModelicaStandardLibrary",
+    "revision": "7ac7a113d1dc96042e0e3d62db8d1c24093a5d99",
+    "file": "Modelica/Mechanics/Rotational/Components/IdealGear.mo",
+    "symbol": "IdealGear",
+    "url": "https://github.com/modelica/ModelicaStandardLibrary/blob/7ac7a113d1dc96042e0e3d62db8d1c24093a5d99/Modelica/Mechanics/Rotational/Components/IdealGear.mo#L2",
+    "blob": "cfb7737f1089bc526824de17eb252319f6681241",
+    "terms": "[BSD-3-Clause](https://github.com/modelica/ModelicaStandardLibrary/blob/7ac7a113d1dc96042e0e3d62db8d1c24093a5d99/LICENSE)",
+    "evidence": [
+      "https://github.com/modelica/ModelicaStandardLibrary/blob/7ac7a113d1dc96042e0e3d62db8d1c24093a5d99/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 1333,
+      "git_blob": "cfb7737f1089bc526824de17eb252319f6681241",
+      "sha256": "c026d19fdde083e3b6409fb25b99e9b327c80bc1021a97ac0a82debcffbfe8cf"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1542,
+        "git_blob": "af8449213fc9bc12f621f1ff244c867ea30b4df2",
+        "sha256": "4f708e2d4bdebaeb13896d3796ebf9f4eac0ddc31dc6cd391dff4aa76c63e2eb"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U047",
+    "name": "ModelicaStandardLibrary",
+    "repository": "https://github.com/modelica/ModelicaStandardLibrary",
+    "revision": "7ac7a113d1dc96042e0e3d62db8d1c24093a5d99",
+    "file": "Modelica/Thermal/HeatTransfer/Components/HeatCapacitor.mo",
+    "symbol": "HeatCapacitor",
+    "url": "https://github.com/modelica/ModelicaStandardLibrary/blob/7ac7a113d1dc96042e0e3d62db8d1c24093a5d99/Modelica/Thermal/HeatTransfer/Components/HeatCapacitor.mo#L2",
+    "blob": "726febc9faa9c96cd7e2b70e0108eebeb2ea7f8c",
+    "terms": "[BSD-3-Clause](https://github.com/modelica/ModelicaStandardLibrary/blob/7ac7a113d1dc96042e0e3d62db8d1c24093a5d99/LICENSE)",
+    "evidence": [
+      "https://github.com/modelica/ModelicaStandardLibrary/blob/7ac7a113d1dc96042e0e3d62db8d1c24093a5d99/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 4205,
+      "git_blob": "726febc9faa9c96cd7e2b70e0108eebeb2ea7f8c",
+      "sha256": "98ab41cf170afbb5a9ffd18c76da2859b77cee2bf37d5ef57981b758c0e3bda2"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1542,
+        "git_blob": "af8449213fc9bc12f621f1ff244c867ea30b4df2",
+        "sha256": "4f708e2d4bdebaeb13896d3796ebf9f4eac0ddc31dc6cd391dff4aa76c63e2eb"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U048",
+    "name": "ModelicaStandardLibrary",
+    "repository": "https://github.com/modelica/ModelicaStandardLibrary",
+    "revision": "7ac7a113d1dc96042e0e3d62db8d1c24093a5d99",
+    "file": "Modelica/Thermal/HeatTransfer/Components/ThermalConductor.mo",
+    "symbol": "ThermalConductor",
+    "url": "https://github.com/modelica/ModelicaStandardLibrary/blob/7ac7a113d1dc96042e0e3d62db8d1c24093a5d99/Modelica/Thermal/HeatTransfer/Components/ThermalConductor.mo#L2",
+    "blob": "cf504f1f98aa6bab6ca6f8075bbf8cd3c6b73614",
+    "terms": "[BSD-3-Clause](https://github.com/modelica/ModelicaStandardLibrary/blob/7ac7a113d1dc96042e0e3d62db8d1c24093a5d99/LICENSE)",
+    "evidence": [
+      "https://github.com/modelica/ModelicaStandardLibrary/blob/7ac7a113d1dc96042e0e3d62db8d1c24093a5d99/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 2482,
+      "git_blob": "cf504f1f98aa6bab6ca6f8075bbf8cd3c6b73614",
+      "sha256": "048e3d7f05b4a2df8ed5a1c06596a251dd3f7756ae7ccbd62b02dd83412c3439"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1542,
+        "git_blob": "af8449213fc9bc12f621f1ff244c867ea30b4df2",
+        "sha256": "4f708e2d4bdebaeb13896d3796ebf9f4eac0ddc31dc6cd391dff4aa76c63e2eb"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U049",
+    "name": "ngspice",
+    "repository": "https://github.com/ngspice/ngspice",
+    "revision": "a80f6e3e95d51534905b1f23410a951802666656",
+    "file": "examples/wave/rcfilter.cir",
+    "symbol": "rcfilter.cir",
+    "url": "https://github.com/ngspice/ngspice/blob/a80f6e3e95d51534905b1f23410a951802666656/examples/wave/rcfilter.cir#L1",
+    "blob": "5d169e77df07a5c99fbcad91b8df44b4e7815e8e",
+    "terms": "[review terms](https://github.com/ngspice/ngspice/blob/a80f6e3e95d51534905b1f23410a951802666656/COPYING)",
+    "evidence": [
+      "https://github.com/ngspice/ngspice/blob/a80f6e3e95d51534905b1f23410a951802666656/COPYING"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 512,
+      "git_blob": "5d169e77df07a5c99fbcad91b8df44b4e7815e8e",
+      "sha256": "8a7774308d1b9902b57ecf37d62c209ad6da31ef421bb2c3a384fe6dc7081403"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 45714,
+        "git_blob": "6e04a67d8ae87c761c75950c684888740f8630fd",
+        "sha256": "6d939001e899ede403277fb37124c2af6f1cf92926465cd8f4bf59859e06f579"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U050",
+    "name": "OCCT",
+    "repository": "https://github.com/Open-Cascade-SAS/OCCT",
+    "revision": "4dbfdcc448c0b3e565488afcd626c84483172db9",
+    "file": "src/DataExchange/TKDESTEP/STEPControl/STEPControl_Writer.cxx",
+    "symbol": "Transfer",
+    "url": "https://github.com/Open-Cascade-SAS/OCCT/blob/4dbfdcc448c0b3e565488afcd626c84483172db9/src/DataExchange/TKDESTEP/STEPControl/STEPControl_Writer.cxx#L109",
+    "blob": "0a86f2bed9bea3729c688dc3086c1df1334941fc",
+    "terms": "[LGPL, check exception](https://github.com/Open-Cascade-SAS/OCCT/blob/4dbfdcc448c0b3e565488afcd626c84483172db9/LICENSE_LGPL_21.txt)",
+    "evidence": [
+      "https://github.com/Open-Cascade-SAS/OCCT/blob/4dbfdcc448c0b3e565488afcd626c84483172db9/LICENSE_LGPL_21.txt"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 11236,
+      "git_blob": "0a86f2bed9bea3729c688dc3086c1df1334941fc",
+      "sha256": "a3b7a403ec528c8c3881515648da51293727dfaee2e11b444f6d0238225966c0"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 26434,
+        "git_blob": "732811e4f1faf71870b7350f211b26e00d7bfbe9",
+        "sha256": "e237fa56668030e928551ddd60f05df5fe957f75eab874bbd017e085ed722e7c"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U051",
+    "name": "OCCT",
+    "repository": "https://github.com/Open-Cascade-SAS/OCCT",
+    "revision": "4dbfdcc448c0b3e565488afcd626c84483172db9",
+    "file": "src/ModelingAlgorithms/TKTopAlgo/BRepExtrema/BRepExtrema_DistShapeShape.cxx",
+    "symbol": "DistShapeShape::Perform",
+    "url": "https://github.com/Open-Cascade-SAS/OCCT/blob/4dbfdcc448c0b3e565488afcd626c84483172db9/src/ModelingAlgorithms/TKTopAlgo/BRepExtrema/BRepExtrema_DistShapeShape.cxx#L836",
+    "blob": "ebbc8d6bfe364eeeaa6027a3f8929b0177ccb12d",
+    "terms": "[LGPL, check exception](https://github.com/Open-Cascade-SAS/OCCT/blob/4dbfdcc448c0b3e565488afcd626c84483172db9/LICENSE_LGPL_21.txt)",
+    "evidence": [
+      "https://github.com/Open-Cascade-SAS/OCCT/blob/4dbfdcc448c0b3e565488afcd626c84483172db9/LICENSE_LGPL_21.txt"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 39328,
+      "git_blob": "ebbc8d6bfe364eeeaa6027a3f8929b0177ccb12d",
+      "sha256": "f9634f04fa48eb6d77597eb046abc8de1b28095072966b834c59506a6d9b3c69"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 26434,
+        "git_blob": "732811e4f1faf71870b7350f211b26e00d7bfbe9",
+        "sha256": "e237fa56668030e928551ddd60f05df5fe957f75eab874bbd017e085ed722e7c"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U052",
+    "name": "OCCT",
+    "repository": "https://github.com/Open-Cascade-SAS/OCCT",
+    "revision": "4dbfdcc448c0b3e565488afcd626c84483172db9",
+    "file": "src/ModelingAlgorithms/TKTopAlgo/BRepGProp/BRepGProp.cxx",
+    "symbol": "BRepGProp::VolumeProperties",
+    "url": "https://github.com/Open-Cascade-SAS/OCCT/blob/4dbfdcc448c0b3e565488afcd626c84483172db9/src/ModelingAlgorithms/TKTopAlgo/BRepGProp/BRepGProp.cxx#L532",
+    "blob": "73881184d9381b61332f78f3dcf83ec9a29543fc",
+    "terms": "[LGPL, check exception](https://github.com/Open-Cascade-SAS/OCCT/blob/4dbfdcc448c0b3e565488afcd626c84483172db9/LICENSE_LGPL_21.txt)",
+    "evidence": [
+      "https://github.com/Open-Cascade-SAS/OCCT/blob/4dbfdcc448c0b3e565488afcd626c84483172db9/LICENSE_LGPL_21.txt"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 28491,
+      "git_blob": "73881184d9381b61332f78f3dcf83ec9a29543fc",
+      "sha256": "afd0280b89ffc61f550db4148683876a56d5e180739a1255f032160cc62793c9"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 26434,
+        "git_blob": "732811e4f1faf71870b7350f211b26e00d7bfbe9",
+        "sha256": "e237fa56668030e928551ddd60f05df5fe957f75eab874bbd017e085ed722e7c"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U053",
+    "name": "OpenFOAM-dev",
+    "repository": "https://github.com/OpenFOAM/OpenFOAM-dev",
+    "revision": "1bcaaea14cbde47164d18dd8bb796ecefcb46bf2",
+    "file": "tutorials/incompressibleFluid/pitzDaily/0/U",
+    "symbol": "U · boundaryField",
+    "url": "https://github.com/OpenFOAM/OpenFOAM-dev/blob/1bcaaea14cbde47164d18dd8bb796ecefcb46bf2/tutorials/incompressibleFluid/pitzDaily/0/U#L21",
+    "blob": "5d22b5cf048b2fb0c6da32a8ece08a850d7b2415",
+    "terms": "[GPL, review terms](https://github.com/OpenFOAM/OpenFOAM-dev/blob/1bcaaea14cbde47164d18dd8bb796ecefcb46bf2/COPYING)",
+    "evidence": [
+      "https://github.com/OpenFOAM/OpenFOAM-dev/blob/1bcaaea14cbde47164d18dd8bb796ecefcb46bf2/COPYING"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 1085,
+      "git_blob": "5d22b5cf048b2fb0c6da32a8ece08a850d7b2415",
+      "sha256": "a2f1a0303dba6e6288d6ebb7eeefe27c4f50b583eb44ad273c5562e7f1fd7b8d"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 35646,
+        "git_blob": "7d136509e0408ed3a9b45ab85a173431d3b24614",
+        "sha256": "a62f4262b9739f43478d025ed9fc5419585ec27b4b50e88f55e3186141e18ef1"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U054",
+    "name": "OpenMDAO",
+    "repository": "https://github.com/OpenMDAO/OpenMDAO",
+    "revision": "cf04a4e798f21a7e0a2022a313bf0949d7627bb1",
+    "file": "openmdao/components/balance_comp.py",
+    "symbol": "BalanceComp",
+    "url": "https://github.com/OpenMDAO/OpenMDAO/blob/cf04a4e798f21a7e0a2022a313bf0949d7627bb1/openmdao/components/balance_comp.py#L13",
+    "blob": "060140f7e450e8e99e6aecfb329bc471d1538be3",
+    "terms": "[Apache-2.0](https://github.com/OpenMDAO/OpenMDAO/blob/cf04a4e798f21a7e0a2022a313bf0949d7627bb1/LICENSE.txt)",
+    "evidence": [
+      "https://github.com/OpenMDAO/OpenMDAO/blob/cf04a4e798f21a7e0a2022a313bf0949d7627bb1/LICENSE.txt"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 19117,
+      "git_blob": "060140f7e450e8e99e6aecfb329bc471d1538be3",
+      "sha256": "3e69dbbb966b7d75024a5eedbfd5a42645e0dedb41284394b19c648f7a772224"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 558,
+        "git_blob": "3f7e7388174a3e3a13d41e2dc40bb3a397d33ca8",
+        "sha256": "2d68d0a5a6cc3de34dd05585b1350934687cb129657cf9796a6b84c1510ff1eb"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U055",
+    "name": "OpenMDAO",
+    "repository": "https://github.com/OpenMDAO/OpenMDAO",
+    "revision": "cf04a4e798f21a7e0a2022a313bf0949d7627bb1",
+    "file": "openmdao/core/explicitcomponent.py",
+    "symbol": "ExplicitComponent",
+    "url": "https://github.com/OpenMDAO/OpenMDAO/blob/cf04a4e798f21a7e0a2022a313bf0949d7627bb1/openmdao/core/explicitcomponent.py#L20",
+    "blob": "7ff32c1c05082bc6f03d5831bc28f91c9170759e",
+    "terms": "[Apache-2.0](https://github.com/OpenMDAO/OpenMDAO/blob/cf04a4e798f21a7e0a2022a313bf0949d7627bb1/LICENSE.txt)",
+    "evidence": [
+      "https://github.com/OpenMDAO/OpenMDAO/blob/cf04a4e798f21a7e0a2022a313bf0949d7627bb1/LICENSE.txt"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 28655,
+      "git_blob": "7ff32c1c05082bc6f03d5831bc28f91c9170759e",
+      "sha256": "2f2fbc513391e15657a410c2a34b5c1cf57ec2bbaa53a852268259ccb41d5dfb"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 558,
+        "git_blob": "3f7e7388174a3e3a13d41e2dc40bb3a397d33ca8",
+        "sha256": "2d68d0a5a6cc3de34dd05585b1350934687cb129657cf9796a6b84c1510ff1eb"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U056",
+    "name": "OpenMDAO",
+    "repository": "https://github.com/OpenMDAO/OpenMDAO",
+    "revision": "cf04a4e798f21a7e0a2022a313bf0949d7627bb1",
+    "file": "openmdao/drivers/doe_driver.py",
+    "symbol": "DOEDriver",
+    "url": "https://github.com/OpenMDAO/OpenMDAO/blob/cf04a4e798f21a7e0a2022a313bf0949d7627bb1/openmdao/drivers/doe_driver.py#L17",
+    "blob": "05f3dc9cc8071ceb48c48a07420adf4f4ce4e3d1",
+    "terms": "[Apache-2.0](https://github.com/OpenMDAO/OpenMDAO/blob/cf04a4e798f21a7e0a2022a313bf0949d7627bb1/LICENSE.txt)",
+    "evidence": [
+      "https://github.com/OpenMDAO/OpenMDAO/blob/cf04a4e798f21a7e0a2022a313bf0949d7627bb1/LICENSE.txt"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 9583,
+      "git_blob": "05f3dc9cc8071ceb48c48a07420adf4f4ce4e3d1",
+      "sha256": "75d186b054c69c751c8719f0832b43140d24a54a25fc3b6b5e7b97fab44d3058"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 558,
+        "git_blob": "3f7e7388174a3e3a13d41e2dc40bb3a397d33ca8",
+        "sha256": "2d68d0a5a6cc3de34dd05585b1350934687cb129657cf9796a6b84c1510ff1eb"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U057",
+    "name": "OpenUSD",
+    "repository": "https://github.com/PixarAnimationStudios/OpenUSD",
+    "revision": "002504b4341baec8941d6dd83f6e3c9804f7ed28",
+    "file": "pxr/usd/usdGeom/bboxCache.cpp",
+    "symbol": "ComputeWorldBound",
+    "url": "https://github.com/PixarAnimationStudios/OpenUSD/blob/002504b4341baec8941d6dd83f6e3c9804f7ed28/pxr/usd/usdGeom/bboxCache.cpp#L336",
+    "blob": "599f21502c883cbbefbe6922dd64ec6c787df6ee",
+    "terms": "[review terms](https://github.com/PixarAnimationStudios/OpenUSD/blob/002504b4341baec8941d6dd83f6e3c9804f7ed28/LICENSE.txt)",
+    "evidence": [
+      "https://github.com/PixarAnimationStudios/OpenUSD/blob/002504b4341baec8941d6dd83f6e3c9804f7ed28/LICENSE.txt"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 57456,
+      "git_blob": "599f21502c883cbbefbe6922dd64ec6c787df6ee",
+      "sha256": "30338904a18b1baf39b4dca76506e43a8355220af73bd01491b40f853dafdab1"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 49827,
+        "git_blob": "f27246f07de4faa447b5099039aeb1ac304f9556",
+        "sha256": "4d6e8e3a9bd0104e10c48e3bc6af2f0976448a70a377d20cef674740f96f4452"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U058",
+    "name": "OpenUSD",
+    "repository": "https://github.com/PixarAnimationStudios/OpenUSD",
+    "revision": "002504b4341baec8941d6dd83f6e3c9804f7ed28",
+    "file": "pxr/usd/usdGeom/metrics.cpp",
+    "symbol": "GetStageMetersPerUnit",
+    "url": "https://github.com/PixarAnimationStudios/OpenUSD/blob/002504b4341baec8941d6dd83f6e3c9804f7ed28/pxr/usd/usdGeom/metrics.cpp#L156",
+    "blob": "43d0e76911fec8e05f11f50c1b39dd3bbdf6c9b9",
+    "terms": "[review terms](https://github.com/PixarAnimationStudios/OpenUSD/blob/002504b4341baec8941d6dd83f6e3c9804f7ed28/LICENSE.txt)",
+    "evidence": [
+      "https://github.com/PixarAnimationStudios/OpenUSD/blob/002504b4341baec8941d6dd83f6e3c9804f7ed28/LICENSE.txt"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 6279,
+      "git_blob": "43d0e76911fec8e05f11f50c1b39dd3bbdf6c9b9",
+      "sha256": "70838c080b9496e4c61f11282f727cdd6262edfd8eb1550d5ffc0ca16dcea2ee"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 49827,
+        "git_blob": "f27246f07de4faa447b5099039aeb1ac304f9556",
+        "sha256": "4d6e8e3a9bd0104e10c48e3bc6af2f0976448a70a377d20cef674740f96f4452"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U059",
+    "name": "OpenXR-SDK-Source",
+    "repository": "https://github.com/KhronosGroup/OpenXR-SDK-Source",
+    "revision": "040046ba7934bf01265b6e95b8a2bd674a2f20f9",
+    "file": "src/tests/hello_xr/openxr_program.cpp",
+    "symbol": "xrLocateViews",
+    "url": "https://github.com/KhronosGroup/OpenXR-SDK-Source/blob/040046ba7934bf01265b6e95b8a2bd674a2f20f9/src/tests/hello_xr/openxr_program.cpp#L991",
+    "blob": "7f8bc65eb177933a099059e6e7a77549f599c8fb",
+    "terms": "[review terms](https://github.com/KhronosGroup/OpenXR-SDK-Source/blob/040046ba7934bf01265b6e95b8a2bd674a2f20f9/COPYING.adoc)",
+    "evidence": [
+      "https://github.com/KhronosGroup/OpenXR-SDK-Source/blob/040046ba7934bf01265b6e95b8a2bd674a2f20f9/COPYING.adoc"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 61664,
+      "git_blob": "7f8bc65eb177933a099059e6e7a77549f599c8fb",
+      "sha256": "35ef04e5e77cee30d0bfe1de790d925b55836d351bd6b2fe2c6f2e9115030b40"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 5475,
+        "git_blob": "fbf15d9912ce03ad51cecf8d7f8e8e94b3a958e3",
+        "sha256": "2fd738273dace4314bea8935c4332026138a1d7f9ecb5e66a284ffaeef73818a"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U060",
+    "name": "optuna",
+    "repository": "https://github.com/optuna/optuna",
+    "revision": "9fa7c90e431008144a828c90b4e09c5a347df06e",
+    "file": "optuna/samplers/nsgaii/_sampler.py",
+    "symbol": "NSGAIISampler",
+    "url": "https://github.com/optuna/optuna/blob/9fa7c90e431008144a828c90b4e09c5a347df06e/optuna/samplers/nsgaii/_sampler.py#L33",
+    "blob": "96db97e659c14712d8ff406a5a296afa06b2e31d",
+    "terms": "[MIT](https://github.com/optuna/optuna/blob/9fa7c90e431008144a828c90b4e09c5a347df06e/LICENSE)",
+    "evidence": [
+      "https://github.com/optuna/optuna/blob/9fa7c90e431008144a828c90b4e09c5a347df06e/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 13864,
+      "git_blob": "96db97e659c14712d8ff406a5a296afa06b2e31d",
+      "sha256": "0210034e7ee7e9072ffd701ef41d57c6dc00274396b3bec9fd2d5dd9e952f84d"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1081,
+        "git_blob": "6bbc1aa30fa6b9da220988c696b0750bd475c5db",
+        "sha256": "c3df8e8523cf46be4b366ee7dd11578454b10ea5ec5159e57df849513aafe059"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U061",
+    "name": "peft",
+    "repository": "https://github.com/huggingface/peft",
+    "revision": "173dca9bd48a9252f56030a3e0e8763608b93b86",
+    "file": "src/peft/tuners/lora/config.py",
+    "symbol": "LoraConfig",
+    "url": "https://github.com/huggingface/peft/blob/173dca9bd48a9252f56030a3e0e8763608b93b86/src/peft/tuners/lora/config.py#L514",
+    "blob": "6a3c1c3e0c9581f6859b34f6c1fdcbc33c6a7c31",
+    "terms": "[Apache-2.0](https://github.com/huggingface/peft/blob/173dca9bd48a9252f56030a3e0e8763608b93b86/LICENSE)",
+    "evidence": [
+      "https://github.com/huggingface/peft/blob/173dca9bd48a9252f56030a3e0e8763608b93b86/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 78711,
+      "git_blob": "6a3c1c3e0c9581f6859b34f6c1fdcbc33c6a7c31",
+      "sha256": "f24a940da3c04139e3995107f3d5a5e8c956bbcc66e52a154864ddbaf00607a5"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 11357,
+        "git_blob": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+        "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U062",
+    "name": "pint",
+    "repository": "https://github.com/hgrecco/pint",
+    "revision": "bbbb2451b8ffc5d65f6a1ae90f5e2b7ca7aa2703",
+    "file": "pint/registry.py",
+    "symbol": "UnitRegistry",
+    "url": "https://github.com/hgrecco/pint/blob/bbbb2451b8ffc5d65f6a1ae90f5e2b7ca7aa2703/pint/registry.py#L509",
+    "blob": "4ec3e43b7e72de293f560afb6c88be0fe574fa03",
+    "terms": "[review terms](https://github.com/hgrecco/pint/blob/bbbb2451b8ffc5d65f6a1ae90f5e2b7ca7aa2703/LICENSE)",
+    "evidence": [
+      "https://github.com/hgrecco/pint/blob/bbbb2451b8ffc5d65f6a1ae90f5e2b7ca7aa2703/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 24373,
+      "git_blob": "4ec3e43b7e72de293f560afb6c88be0fe574fa03",
+      "sha256": "1ba4a2d6930c0566a333004c48ae4a9cd77f3e771abf31594345742a2692577c"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1584,
+        "git_blob": "49aec52e352cb22ac004957001830297944c6a0f",
+        "sha256": "46e43fb463fe2e0e28b32c900bbbdb6f376959df3936e1c134566860a55b2112"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U063",
+    "name": "playwright",
+    "repository": "https://github.com/microsoft/playwright",
+    "revision": "bc164873ac80976fdef1f27fa9ca05a376ab712b",
+    "file": "packages/playwright-core/src/client/page.ts",
+    "symbol": "page.ts · locator",
+    "url": "https://github.com/microsoft/playwright/blob/bc164873ac80976fdef1f27fa9ca05a376ab712b/packages/playwright-core/src/client/page.ts#L770",
+    "blob": "a3f9fc399cfc7baae5a94d1ce05dbea02ed78c01",
+    "terms": "[Apache-2.0](https://github.com/microsoft/playwright/blob/bc164873ac80976fdef1f27fa9ca05a376ab712b/LICENSE)",
+    "evidence": [
+      "https://github.com/microsoft/playwright/blob/bc164873ac80976fdef1f27fa9ca05a376ab712b/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 43267,
+      "git_blob": "a3f9fc399cfc7baae5a94d1ce05dbea02ed78c01",
+      "sha256": "55270ceb4fb2234ba0339e43b2b759e3ba1163af067714c368272340cdc444ee"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 11601,
+        "git_blob": "df112373eb2e23e459bf93ec412be1764dc5a38b",
+        "sha256": "45873d00a0dd243596deb4aa23b2493b3d1f0671921bf2538ea431d7380220eb"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U064",
+    "name": "playwright",
+    "repository": "https://github.com/microsoft/playwright",
+    "revision": "bc164873ac80976fdef1f27fa9ca05a376ab712b",
+    "file": "packages/playwright-core/src/client/tracing.ts",
+    "symbol": "tracing.ts · start",
+    "url": "https://github.com/microsoft/playwright/blob/bc164873ac80976fdef1f27fa9ca05a376ab712b/packages/playwright-core/src/client/tracing.ts#L48",
+    "blob": "f4152f85eacf68f6f983959e10ed1553f24a55e0",
+    "terms": "[Apache-2.0](https://github.com/microsoft/playwright/blob/bc164873ac80976fdef1f27fa9ca05a376ab712b/LICENSE)",
+    "evidence": [
+      "https://github.com/microsoft/playwright/blob/bc164873ac80976fdef1f27fa9ca05a376ab712b/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 10070,
+      "git_blob": "f4152f85eacf68f6f983959e10ed1553f24a55e0",
+      "sha256": "ff522058d0319af27cc6d501a12f8996c28a2c8217b0c4ff7e986fc7df38f71f"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 11601,
+        "git_blob": "df112373eb2e23e459bf93ec412be1764dc5a38b",
+        "sha256": "45873d00a0dd243596deb4aa23b2493b3d1f0671921bf2538ea431d7380220eb"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U065",
+    "name": "pydantic",
+    "repository": "https://github.com/pydantic/pydantic",
+    "revision": "42b926def1c5980216035d0144c5f365fbd8791b",
+    "file": "pydantic/type_adapter.py",
+    "symbol": "validate_python",
+    "url": "https://github.com/pydantic/pydantic/blob/42b926def1c5980216035d0144c5f365fbd8791b/pydantic/type_adapter.py#L362",
+    "blob": "dc82a4539027bd57d99c396b643b03dd4087c0b9",
+    "terms": "[MIT](https://github.com/pydantic/pydantic/blob/42b926def1c5980216035d0144c5f365fbd8791b/LICENSE)",
+    "evidence": [
+      "https://github.com/pydantic/pydantic/blob/42b926def1c5980216035d0144c5f365fbd8791b/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 36618,
+      "git_blob": "dc82a4539027bd57d99c396b643b03dd4087c0b9",
+      "sha256": "c84eb35768f2d7cd46a60e3f9c850979b9ed8b859c992ba3c71a0cf43fd046bf"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1129,
+        "git_blob": "488c6260c10f2e88fa1fae58a63fccec8d600cd1",
+        "sha256": "a9e186f3ca16b5eef84318e7a701721351a00cb7b8ae3a4394b67b49e3529ef3"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U066",
+    "name": "python-control",
+    "repository": "https://github.com/python-control/python-control",
+    "revision": "bfe9380eedcfbc6e57c0a7117e77e633575e3a18",
+    "file": "control/timeresp.py",
+    "symbol": "forced_response",
+    "url": "https://github.com/python-control/python-control/blob/bfe9380eedcfbc6e57c0a7117e77e633575e3a18/control/timeresp.py#L920",
+    "blob": "1d252b270c80e41e015f03d9b572435884ff98d3",
+    "terms": "[BSD-3-Clause](https://github.com/python-control/python-control/blob/bfe9380eedcfbc6e57c0a7117e77e633575e3a18/LICENSE)",
+    "evidence": [
+      "https://github.com/python-control/python-control/blob/bfe9380eedcfbc6e57c0a7117e77e633575e3a18/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 93372,
+      "git_blob": "1d252b270c80e41e015f03d9b572435884ff98d3",
+      "sha256": "f1ccef391974feed16d7daf33133a80c6652603550aa76006f01ed17dc351452"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1642,
+        "git_blob": "fbfc42c670132862f4d6998add25451214023574",
+        "sha256": "c60bd121183225d2e215b8a582b11da6012da70fd7e1bc9d647cda4dc3c71aa6"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U067",
+    "name": "safetensors",
+    "repository": "https://github.com/huggingface/safetensors",
+    "revision": "38c2808543cf871efc347b97ea11076170a3cc42",
+    "file": "safetensors/src/tensor.rs",
+    "symbol": "tensor.rs · pub fn read_metadata",
+    "url": "https://github.com/huggingface/safetensors/blob/38c2808543cf871efc347b97ea11076170a3cc42/safetensors/src/tensor.rs#L464",
+    "blob": "bd71419e288d4a5881b1d4f055df9e61e77843ac",
+    "terms": "[Apache-2.0](https://github.com/huggingface/safetensors/blob/38c2808543cf871efc347b97ea11076170a3cc42/LICENSE)",
+    "evidence": [
+      "https://github.com/huggingface/safetensors/blob/38c2808543cf871efc347b97ea11076170a3cc42/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 66948,
+      "git_blob": "bd71419e288d4a5881b1d4f055df9e61e77843ac",
+      "sha256": "9f4e4bc524838d2845cd8ba29b010dc1649af7b69a2af896d026094565e0f6d5"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 11357,
+        "git_blob": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+        "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U068",
+    "name": "scikit-fem",
+    "repository": "https://github.com/kinnala/scikit-fem",
+    "revision": "be3e812158102e4cbcbdcd9e66e242a260bdcd58",
+    "file": "skfem/models/elasticity.py",
+    "symbol": "linear_elasticity",
+    "url": "https://github.com/kinnala/scikit-fem/blob/be3e812158102e4cbcbdcd9e66e242a260bdcd58/skfem/models/elasticity.py#L59",
+    "blob": "d721d15dc84b6d1ca33d8e1f501da0d8f828b509",
+    "terms": "[BSD-3-Clause](https://github.com/kinnala/scikit-fem/blob/be3e812158102e4cbcbdcd9e66e242a260bdcd58/LICENSE)",
+    "evidence": [
+      "https://github.com/kinnala/scikit-fem/blob/be3e812158102e4cbcbdcd9e66e242a260bdcd58/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 1434,
+      "git_blob": "d721d15dc84b6d1ca33d8e1f501da0d8f828b509",
+      "sha256": "bd4e197d6aea0d4962e0e67166245485e0b85f149a1b41255ef90d0175c09693"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1469,
+        "git_blob": "17a8cb20084f358acba6d282c60d697e0d40d609",
+        "sha256": "383a8df7a707975913b2439594903a9b7e4f31372da3cd7be9b096ce1839ed34"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U069",
+    "name": "scikit-fem",
+    "repository": "https://github.com/kinnala/scikit-fem",
+    "revision": "be3e812158102e4cbcbdcd9e66e242a260bdcd58",
+    "file": "skfem/models/poisson.py",
+    "symbol": "laplace",
+    "url": "https://github.com/kinnala/scikit-fem/blob/be3e812158102e4cbcbdcd9e66e242a260bdcd58/skfem/models/poisson.py#L8",
+    "blob": "13254f687681a90b85f30b8580e52fc26aba62c2",
+    "terms": "[BSD-3-Clause](https://github.com/kinnala/scikit-fem/blob/be3e812158102e4cbcbdcd9e66e242a260bdcd58/LICENSE)",
+    "evidence": [
+      "https://github.com/kinnala/scikit-fem/blob/be3e812158102e4cbcbdcd9e66e242a260bdcd58/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 369,
+      "git_blob": "13254f687681a90b85f30b8580e52fc26aba62c2",
+      "sha256": "687dacff05e34a2593ccb70ec56d908d9eaa53b598bd69233b02f6b422385769"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1469,
+        "git_blob": "17a8cb20084f358acba6d282c60d697e0d40d609",
+        "sha256": "383a8df7a707975913b2439594903a9b7e4f31372da3cd7be9b096ce1839ed34"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U070",
+    "name": "scipy",
+    "repository": "https://github.com/scipy/scipy",
+    "revision": "4b9e859434fedb388fdb107caa849b9bb0c51f78",
+    "file": "scipy/integrate/_ivp/ivp.py",
+    "symbol": "solve_ivp",
+    "url": "https://github.com/scipy/scipy/blob/4b9e859434fedb388fdb107caa849b9bb0c51f78/scipy/integrate/_ivp/ivp.py#L161",
+    "blob": "fee56ef5eca8e395946e29ad74de57514f47349f",
+    "terms": "[BSD-3-Clause](https://github.com/scipy/scipy/blob/4b9e859434fedb388fdb107caa849b9bb0c51f78/LICENSE.txt)",
+    "evidence": [
+      "https://github.com/scipy/scipy/blob/4b9e859434fedb388fdb107caa849b9bb0c51f78/LICENSE.txt"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 32015,
+      "git_blob": "fee56ef5eca8e395946e29ad74de57514f47349f",
+      "sha256": "b952d024de4bfe1aefd4702e934b773a27679772ce3c27b60b2917aaf8b39f1e"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1531,
+        "git_blob": "1032aece8a8109d67f238de6865d8b08e750a8c0",
+        "sha256": "221e59f5e910fd7f94e44f0dac77436a11338c285c6346232e4a850a50da0e94"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U071",
+    "name": "scipy",
+    "repository": "https://github.com/scipy/scipy",
+    "revision": "4b9e859434fedb388fdb107caa849b9bb0c51f78",
+    "file": "scipy/optimize/_lsq/least_squares.py",
+    "symbol": "least_squares",
+    "url": "https://github.com/scipy/scipy/blob/4b9e859434fedb388fdb107caa849b9bb0c51f78/scipy/optimize/_lsq/least_squares.py#L270",
+    "blob": "3fe85c67ace318dea43cfad370a4fb4e747f9109",
+    "terms": "[BSD-3-Clause](https://github.com/scipy/scipy/blob/4b9e859434fedb388fdb107caa849b9bb0c51f78/LICENSE.txt)",
+    "evidence": [
+      "https://github.com/scipy/scipy/blob/4b9e859434fedb388fdb107caa849b9bb0c51f78/LICENSE.txt"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 42991,
+      "git_blob": "3fe85c67ace318dea43cfad370a4fb4e747f9109",
+      "sha256": "6371c6c6d51b5c6dbf2153a8780411c5515b685cdc60d87c978a9860c82e6f05"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1531,
+        "git_blob": "1032aece8a8109d67f238de6865d8b08e750a8c0",
+        "sha256": "221e59f5e910fd7f94e44f0dac77436a11338c285c6346232e4a850a50da0e94"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U072",
+    "name": "scipy",
+    "repository": "https://github.com/scipy/scipy",
+    "revision": "4b9e859434fedb388fdb107caa849b9bb0c51f78",
+    "file": "scipy/optimize/_zeros_py.py",
+    "symbol": "brentq",
+    "url": "https://github.com/scipy/scipy/blob/4b9e859434fedb388fdb107caa849b9bb0c51f78/scipy/optimize/_zeros_py.py#L728",
+    "blob": "15403ab42ac88721bad446b31f81214f86cd607f",
+    "terms": "[BSD-3-Clause](https://github.com/scipy/scipy/blob/4b9e859434fedb388fdb107caa849b9bb0c51f78/LICENSE.txt)",
+    "evidence": [
+      "https://github.com/scipy/scipy/blob/4b9e859434fedb388fdb107caa849b9bb0c51f78/LICENSE.txt"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 57261,
+      "git_blob": "15403ab42ac88721bad446b31f81214f86cd607f",
+      "sha256": "c81ae262cd66bda0a56fa3de9402b6734b03e684767f43ffaf0bdd811c07441c"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1531,
+        "git_blob": "1032aece8a8109d67f238de6865d8b08e750a8c0",
+        "sha256": "221e59f5e910fd7f94e44f0dac77436a11338c285c6346232e4a850a50da0e94"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U073",
+    "name": "scipy",
+    "repository": "https://github.com/scipy/scipy",
+    "revision": "4b9e859434fedb388fdb107caa849b9bb0c51f78",
+    "file": "scipy/stats/_qmc.py",
+    "symbol": "LatinHypercube",
+    "url": "https://github.com/scipy/scipy/blob/4b9e859434fedb388fdb107caa849b9bb0c51f78/scipy/stats/_qmc.py#L1299",
+    "blob": "4ad3b29bbbc09168641c13dc02ddc2692ce729d6",
+    "terms": "[BSD-3-Clause](https://github.com/scipy/scipy/blob/4b9e859434fedb388fdb107caa849b9bb0c51f78/LICENSE.txt)",
+    "evidence": [
+      "https://github.com/scipy/scipy/blob/4b9e859434fedb388fdb107caa849b9bb0c51f78/LICENSE.txt"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 108762,
+      "git_blob": "4ad3b29bbbc09168641c13dc02ddc2692ce729d6",
+      "sha256": "5f47cb9e7ab82a5f743a9a374b69d97b669f77a311fbd9894e8930130eeaac31"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1531,
+        "git_blob": "1032aece8a8109d67f238de6865d8b08e750a8c0",
+        "sha256": "221e59f5e910fd7f94e44f0dac77436a11338c285c6346232e4a850a50da0e94"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U074",
+    "name": "sdynpy",
+    "repository": "https://github.com/sandialabs/sdynpy",
+    "revision": "6239a0a541380df4074d2b715bf8a33516d6e1ce",
+    "file": "src/sdynpy/signal_processing/sdynpy_correlation.py",
+    "symbol": "sdynpy_correlation.py · mac",
+    "url": "https://github.com/sandialabs/sdynpy/blob/6239a0a541380df4074d2b715bf8a33516d6e1ce/src/sdynpy/signal_processing/sdynpy_correlation.py#L32",
+    "blob": "bb946a1dbf94067c688f09d3e7ca151ec029b932",
+    "terms": "[review terms](https://github.com/sandialabs/sdynpy/blob/6239a0a541380df4074d2b715bf8a33516d6e1ce/LICENSE)",
+    "evidence": [
+      "https://github.com/sandialabs/sdynpy/blob/6239a0a541380df4074d2b715bf8a33516d6e1ce/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 5907,
+      "git_blob": "bb946a1dbf94067c688f09d3e7ca151ec029b932",
+      "sha256": "49d3833e2858b5682099fcb233eb57fa1566e2507c3a9ec15d3ce720c3bfc489"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 32620,
+        "git_blob": "68dbf8552b760fd556d12a17b731fb5821771073",
+        "sha256": "d43ebf83c759d84d3cea7079a4360a22d9fbea8b604d10904cf9931a66c40112"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U075",
+    "name": "sdynpy",
+    "repository": "https://github.com/sandialabs/sdynpy",
+    "revision": "6239a0a541380df4074d2b715bf8a33516d6e1ce",
+    "file": "src/sdynpy/signal_processing/sdynpy_frf.py",
+    "symbol": "sysmat2frf",
+    "url": "https://github.com/sandialabs/sdynpy/blob/6239a0a541380df4074d2b715bf8a33516d6e1ce/src/sdynpy/signal_processing/sdynpy_frf.py#L30",
+    "blob": "ad403d2f66823a6aba72b0b70a7a394c55e247e0",
+    "terms": "[review terms](https://github.com/sandialabs/sdynpy/blob/6239a0a541380df4074d2b715bf8a33516d6e1ce/LICENSE)",
+    "evidence": [
+      "https://github.com/sandialabs/sdynpy/blob/6239a0a541380df4074d2b715bf8a33516d6e1ce/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 23157,
+      "git_blob": "ad403d2f66823a6aba72b0b70a7a394c55e247e0",
+      "sha256": "713dca6d2fbd5f17c6a0603c6459afb8d68e82f5bb96c39333d791b85d023d2e"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 32620,
+        "git_blob": "68dbf8552b760fd556d12a17b731fb5821771073",
+        "sha256": "d43ebf83c759d84d3cea7079a4360a22d9fbea8b604d10904cf9931a66c40112"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U076",
+    "name": "sqlite",
+    "repository": "https://github.com/sqlite/sqlite",
+    "revision": "b0bd9841a570a7548fe027cecb06ade67664dafd",
+    "file": "ext/fts5/fts5_main.c",
+    "symbol": "fts5_main.c · fts5FilterMethod",
+    "url": "https://github.com/sqlite/sqlite/blob/b0bd9841a570a7548fe027cecb06ade67664dafd/ext/fts5/fts5_main.c#L1490",
+    "blob": "9ff5505029509ec05c8ef67b7bffc1eb22e49538",
+    "terms": "[public domain notice](https://github.com/sqlite/sqlite/blob/b0bd9841a570a7548fe027cecb06ade67664dafd/LICENSE.md)",
+    "evidence": [
+      "https://github.com/sqlite/sqlite/blob/b0bd9841a570a7548fe027cecb06ade67664dafd/LICENSE.md"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 124217,
+      "git_blob": "9ff5505029509ec05c8ef67b7bffc1eb22e49538",
+      "sha256": "210ac3f9f38d746456b10a4304a2448d19912ffccf70d17307630added884ea8"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 3829,
+        "git_blob": "aa439fce58d0cfc4d21f0bdfbb48e09d3eda3a67",
+        "sha256": "c9053892d578840a196d588ff68baa9bc0f5240eb215fb9cf91cd6b0b3209305"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U077",
+    "name": "sqlite",
+    "repository": "https://github.com/sqlite/sqlite",
+    "revision": "b0bd9841a570a7548fe027cecb06ade67664dafd",
+    "file": "src/backup.c",
+    "symbol": "sqlite3_backup_init",
+    "url": "https://github.com/sqlite/sqlite/blob/b0bd9841a570a7548fe027cecb06ade67664dafd/src/backup.c#L141",
+    "blob": "4fd40ee2a5dac8139900a4fa2f34bff139170534",
+    "terms": "[public domain notice](https://github.com/sqlite/sqlite/blob/b0bd9841a570a7548fe027cecb06ade67664dafd/LICENSE.md)",
+    "evidence": [
+      "https://github.com/sqlite/sqlite/blob/b0bd9841a570a7548fe027cecb06ade67664dafd/LICENSE.md"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 28307,
+      "git_blob": "4fd40ee2a5dac8139900a4fa2f34bff139170534",
+      "sha256": "6a443997fa129a71b37b8cd697a36539a93078f80720d72ab0e6c2720f55a42e"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 3829,
+        "git_blob": "aa439fce58d0cfc4d21f0bdfbb48e09d3eda3a67",
+        "sha256": "c9053892d578840a196d588ff68baa9bc0f5240eb215fb9cf91cd6b0b3209305"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U078",
+    "name": "Three.js",
+    "repository": "https://github.com/Enigmaticzain/szm_forge",
+    "revision": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+    "file": "codes/three.js-dev/src/core/Object3D.js",
+    "symbol": "updateWorldMatrix",
+    "url": "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/three.js-dev/src/core/Object3D.js#L1212",
+    "blob": "6499505ac5e579540ed9f814ccaba75851b0fb4a",
+    "terms": "[MIT](https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/three.js-dev/LICENSE)",
+    "evidence": [
+      "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/three.js-dev/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 40609,
+      "git_blob": "6499505ac5e579540ed9f814ccaba75851b0fb4a",
+      "sha256": "914f662e0e051d17159bab7178dbfe5bba8895072bbab61327812c83010c652f"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1081,
+        "git_blob": "8ada2a5f982916b0ba4b7a0aa7de347587e745d7",
+        "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U079",
+    "name": "Three.js",
+    "repository": "https://github.com/Enigmaticzain/szm_forge",
+    "revision": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+    "file": "codes/three.js-dev/src/core/Raycaster.js",
+    "symbol": "setFromCamera",
+    "url": "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/three.js-dev/src/core/Raycaster.js#L119",
+    "blob": "f44a3a4479e7f81cb3b1edafa230fd36f1655b1f",
+    "terms": "[MIT](https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/three.js-dev/LICENSE)",
+    "evidence": [
+      "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/three.js-dev/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 8190,
+      "git_blob": "f44a3a4479e7f81cb3b1edafa230fd36f1655b1f",
+      "sha256": "1b3f9f949c6049868c89077fab5e2cf29bbe8dbe57c5f1cdd8ca95dced303c8f"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1081,
+        "git_blob": "8ada2a5f982916b0ba4b7a0aa7de347587e745d7",
+        "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U080",
+    "name": "Three.js",
+    "repository": "https://github.com/Enigmaticzain/szm_forge",
+    "revision": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+    "file": "codes/three.js-dev/src/geometries/BoxGeometry.js",
+    "symbol": "BoxGeometry",
+    "url": "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/three.js-dev/src/geometries/BoxGeometry.js#L20",
+    "blob": "72f72d506fc283bae1a03c15eaf8e96ddf72fa55",
+    "terms": "[MIT](https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/three.js-dev/LICENSE)",
+    "evidence": [
+      "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/three.js-dev/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 5933,
+      "git_blob": "72f72d506fc283bae1a03c15eaf8e96ddf72fa55",
+      "sha256": "9b3799b446b031e55ac60795859f3f941cb8bd32579ea43d29f32d98cd661d7c"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1081,
+        "git_blob": "8ada2a5f982916b0ba4b7a0aa7de347587e745d7",
+        "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U081",
+    "name": "Three.js",
+    "repository": "https://github.com/Enigmaticzain/szm_forge",
+    "revision": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+    "file": "codes/three.js-dev/src/math/Box3.js",
+    "symbol": "expandByObject",
+    "url": "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/three.js-dev/src/math/Box3.js#L298",
+    "blob": "a5fba35e5898b042ad6027b3283c3aa690bf430c",
+    "terms": "[MIT](https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/three.js-dev/LICENSE)",
+    "evidence": [
+      "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/three.js-dev/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 21205,
+      "git_blob": "a5fba35e5898b042ad6027b3283c3aa690bf430c",
+      "sha256": "c6f2f558daeb99e2b7e68f532d03d0c4ca987cfbde836effff0cba9cbcbd2b48"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1081,
+        "git_blob": "8ada2a5f982916b0ba4b7a0aa7de347587e745d7",
+        "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U082",
+    "name": "Three.js",
+    "repository": "https://github.com/Enigmaticzain/szm_forge",
+    "revision": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+    "file": "codes/three.js-dev/src/objects/InstancedMesh.js",
+    "symbol": "setMatrixAt",
+    "url": "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/three.js-dev/src/objects/InstancedMesh.js#L350",
+    "blob": "d519633ddfff5cf76563d28322b026108c1a61bb",
+    "terms": "[MIT](https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/three.js-dev/LICENSE)",
+    "evidence": [
+      "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/three.js-dev/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 11112,
+      "git_blob": "d519633ddfff5cf76563d28322b026108c1a61bb",
+      "sha256": "702174b6257bee906c3109693b2b814085c04647b50bea67fddb1b876d29194d"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1081,
+        "git_blob": "8ada2a5f982916b0ba4b7a0aa7de347587e745d7",
+        "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U083",
+    "name": "Three.js",
+    "repository": "https://github.com/Enigmaticzain/szm_forge",
+    "revision": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+    "file": "codes/three.js-dev/src/renderers/webxr/WebXRManager.js",
+    "symbol": "WebXRManager.js · setSession",
+    "url": "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/three.js-dev/src/renderers/webxr/WebXRManager.js#L397",
+    "blob": "03ed5ab7e7426b691d74852e23006ab57caa9df5",
+    "terms": "[MIT](https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/three.js-dev/LICENSE)",
+    "evidence": [
+      "https://github.com/Enigmaticzain/szm_forge/blob/86967f4b900bfefca1635a841a4810d6dd13e23f/codes/three.js-dev/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 28592,
+      "git_blob": "03ed5ab7e7426b691d74852e23006ab57caa9df5",
+      "sha256": "0fa8dc5416307e67ddedea067a9af7c735b50d4688c420050e11349076de306f"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1081,
+        "git_blob": "8ada2a5f982916b0ba4b7a0aa7de347587e745d7",
+        "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U084",
+    "name": "tools-python",
+    "repository": "https://github.com/spdx/tools-python",
+    "revision": "cef432adee09dbff2eedf7e33e4aa8be7c11ccfd",
+    "file": "src/spdx_tools/spdx/validation/document_validator.py",
+    "symbol": "validate_full_spdx_document",
+    "url": "https://github.com/spdx/tools-python/blob/cef432adee09dbff2eedf7e33e4aa8be7c11ccfd/src/spdx_tools/spdx/validation/document_validator.py#L19",
+    "blob": "71fe591205cbc166f50852d6ce851336a0a26bda",
+    "terms": "[Apache-2.0](https://github.com/spdx/tools-python/blob/cef432adee09dbff2eedf7e33e4aa8be7c11ccfd/LICENSE)",
+    "evidence": [
+      "https://github.com/spdx/tools-python/blob/cef432adee09dbff2eedf7e33e4aa8be7c11ccfd/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 4757,
+      "git_blob": "71fe591205cbc166f50852d6ce851336a0a26bda",
+      "sha256": "d60be7d44edb402fc1ab72e29d9fc95d2cf16037e3671737b1d1eacef92fed0c"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 11356,
+        "git_blob": "9c8f3ea0871e0bfe81da0fa6e7c1d7d156dc380e",
+        "sha256": "c5accbbd8546e94c34aed24afe689a617627d18eed5a6c48277e48db57c23851"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U085",
+    "name": "trimesh",
+    "repository": "https://github.com/mikedh/trimesh",
+    "revision": "b185452cfbb1059bb17349df0f5f41c30d44d582",
+    "file": "trimesh/inertia.py",
+    "symbol": "transform_inertia",
+    "url": "https://github.com/mikedh/trimesh/blob/b185452cfbb1059bb17349df0f5f41c30d44d582/trimesh/inertia.py#L179",
+    "blob": "d7106208b9ee9ed1fd102904a91ccad000db28a3",
+    "terms": "[MIT](https://github.com/mikedh/trimesh/blob/b185452cfbb1059bb17349df0f5f41c30d44d582/LICENSE.md)",
+    "evidence": [
+      "https://github.com/mikedh/trimesh/blob/b185452cfbb1059bb17349df0f5f41c30d44d582/LICENSE.md"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 10944,
+      "git_blob": "d7106208b9ee9ed1fd102904a91ccad000db28a3",
+      "sha256": "4d3d4e91c1b68534fe4f99e0019da66393acc7ac358ee7253a4289ed7aa3ddd3"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1090,
+        "git_blob": "d0571124dc68ee63553001f17f043d19250159cc",
+        "sha256": "fe27b5ef8710676cc85255da28a32f394e2ef3f4ce47075a1c732a9ea1d7bd03"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U086",
+    "name": "trimesh",
+    "repository": "https://github.com/mikedh/trimesh",
+    "revision": "b185452cfbb1059bb17349df0f5f41c30d44d582",
+    "file": "trimesh/triangles.py",
+    "symbol": "mass_properties",
+    "url": "https://github.com/mikedh/trimesh/blob/b185452cfbb1059bb17349df0f5f41c30d44d582/trimesh/triangles.py#L217",
+    "blob": "bd464b964b8357ab411aa8a4bcf8f508d0b36037",
+    "terms": "[MIT](https://github.com/mikedh/trimesh/blob/b185452cfbb1059bb17349df0f5f41c30d44d582/LICENSE.md)",
+    "evidence": [
+      "https://github.com/mikedh/trimesh/blob/b185452cfbb1059bb17349df0f5f41c30d44d582/LICENSE.md"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 23526,
+      "git_blob": "bd464b964b8357ab411aa8a4bcf8f508d0b36037",
+      "sha256": "e98098594144da17ff533179985dac7be334660cb750cfcfcbe4eb68b8706c69"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1090,
+        "git_blob": "d0571124dc68ee63553001f17f043d19250159cc",
+        "sha256": "fe27b5ef8710676cc85255da28a32f394e2ef3f4ce47075a1c732a9ea1d7bd03"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U087",
+    "name": "trl",
+    "repository": "https://github.com/huggingface/trl",
+    "revision": "b292ec4183b13bc8bfc0628df7a3fa5f8486deb2",
+    "file": "trl/trainer/sft_trainer.py",
+    "symbol": "SFTTrainer",
+    "url": "https://github.com/huggingface/trl/blob/b292ec4183b13bc8bfc0628df7a3fa5f8486deb2/trl/trainer/sft_trainer.py#L558",
+    "blob": "a6f876d8904625dfa4298881957e06cb7dc756d7",
+    "terms": "[Apache-2.0](https://github.com/huggingface/trl/blob/b292ec4183b13bc8bfc0628df7a3fa5f8486deb2/LICENSE)",
+    "evidence": [
+      "https://github.com/huggingface/trl/blob/b292ec4183b13bc8bfc0628df7a3fa5f8486deb2/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 107251,
+      "git_blob": "a6f876d8904625dfa4298881957e06cb7dc756d7",
+      "sha256": "945ce41d1591b684b3421c82dfbe38493e3df582eae50025f20e7299a5359160"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 11355,
+        "git_blob": "f577b7741dfb5c6af119f250971549dd7750acb9",
+        "sha256": "1bf614b1fdc40fbd344aa58d00d17d5fd0d252ea333a05be018a38959c8b2998"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U088",
+    "name": "turbmodels",
+    "repository": "https://github.com/tmbwg/turbmodels",
+    "revision": "20a39f549dbff988a6accc421ac84dafc4487695",
+    "file": "Backstep_validation/Plots/cp_exp_originaldata.dat",
+    "symbol": "cp_exp_originaldata.dat",
+    "url": "https://github.com/tmbwg/turbmodels/blob/20a39f549dbff988a6accc421ac84dafc4487695/Backstep_validation/Plots/cp_exp_originaldata.dat#L1",
+    "blob": "5d54ae95f9cc5066d05bf7055b6e36b6dd982065",
+    "terms": "[CC0-1.0](https://github.com/tmbwg/turbmodels/blob/20a39f549dbff988a6accc421ac84dafc4487695/LICENSE)",
+    "evidence": [
+      "https://github.com/tmbwg/turbmodels/blob/20a39f549dbff988a6accc421ac84dafc4487695/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 614,
+      "git_blob": "5d54ae95f9cc5066d05bf7055b6e36b6dd982065",
+      "sha256": "8c73dff3807450992f9b817bfea59175f27af8604d4ace0715c05cf67c4ec073"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 7048,
+        "git_blob": "0e259d42c996742e9e3cba14c677129b2c1b6311",
+        "sha256": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U089",
+    "name": "upload-artifact",
+    "repository": "https://github.com/actions/upload-artifact",
+    "revision": "cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+    "file": "src/upload/upload-artifact.ts",
+    "symbol": "uploadArtifact",
+    "url": "https://github.com/actions/upload-artifact/blob/cf430e030ddbb5b0abf93d22962f4752f3646cd9/src/upload/upload-artifact.ts#L85",
+    "blob": "432ec11d70fd372bf97c21ce0434a32e70f087aa",
+    "terms": "[MIT](https://github.com/actions/upload-artifact/blob/cf430e030ddbb5b0abf93d22962f4752f3646cd9/LICENSE)",
+    "evidence": [
+      "https://github.com/actions/upload-artifact/blob/cf430e030ddbb5b0abf93d22962f4752f3646cd9/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 2917,
+      "git_blob": "432ec11d70fd372bf97c21ce0434a32e70f087aa",
+      "sha256": "645c95f89c7fa74b171875f9a8855314c6daf8ec08c46f796fd16fc197a22c2e"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1097,
+        "git_blob": "a67dca8b4f65d6bd351f6b1e333ce2cd84d843a5",
+        "sha256": "3e855ffa704114a51628ef8f0bf3aeb41728adf9d9070e263bf58aa5640b0eb5"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U090",
+    "name": "VTK",
+    "repository": "https://github.com/Kitware/VTK",
+    "revision": "4da48db7a6e136f85c2bc061d8f25878cf8713d1",
+    "file": "Filters/Core/vtkProbeFilter.cxx",
+    "symbol": "vtkProbeFilter::RequestData",
+    "url": "https://github.com/Kitware/VTK/blob/4da48db7a6e136f85c2bc061d8f25878cf8713d1/Filters/Core/vtkProbeFilter.cxx#L160",
+    "blob": "a2710566a48e82c2a4d31e9260e3e1737d2546fe",
+    "terms": "[review terms](https://github.com/Kitware/VTK/blob/4da48db7a6e136f85c2bc061d8f25878cf8713d1/Copyright.txt)",
+    "evidence": [
+      "https://github.com/Kitware/VTK/blob/4da48db7a6e136f85c2bc061d8f25878cf8713d1/Copyright.txt"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 41155,
+      "git_blob": "a2710566a48e82c2a4d31e9260e3e1737d2546fe",
+      "sha256": "5814025df58976a2bf098232c6570fb6de276e3bf6739c5510e9c75eed98735c"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1761,
+        "git_blob": "42f1028a1d075d437f0a23b247cdf52fcf14e886",
+        "sha256": "11232448be82e0ea2c2c66219c2e36389f42249894070ee10c549ff182fc08b6"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U091",
+    "name": "webxr-samples",
+    "repository": "https://github.com/immersive-web/webxr-samples",
+    "revision": "6d548461574f733e2d0578deb32b6f0387735dab",
+    "file": "hit-test-anchors.html",
+    "symbol": "createAnchor",
+    "url": "https://github.com/immersive-web/webxr-samples/blob/6d548461574f733e2d0578deb32b6f0387735dab/hit-test-anchors.html#L186",
+    "blob": "321bdd50f51fe350f0c83b9a4ca1c9b9e2c43a83",
+    "terms": "[MIT](https://github.com/immersive-web/webxr-samples/blob/6d548461574f733e2d0578deb32b6f0387735dab/LICENSE.md)",
+    "evidence": [
+      "https://github.com/immersive-web/webxr-samples/blob/6d548461574f733e2d0578deb32b6f0387735dab/LICENSE.md"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 8645,
+      "git_blob": "321bdd50f51fe350f0c83b9a4ca1c9b9e2c43a83",
+      "sha256": "2512bb905c8d69850834b7e7a4c3cb36aef2a23692255bc878d66ccbf947e835"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1073,
+        "git_blob": "3180b1bce3b51666f122eff95ee91aab6ea1b87d",
+        "sha256": "eb077b108bac4c81abe7410274af0930456790add09a6fe5316910e2b936c0f9"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U092",
+    "name": "webxr-samples",
+    "repository": "https://github.com/immersive-web/webxr-samples",
+    "revision": "6d548461574f733e2d0578deb32b6f0387735dab",
+    "file": "immersive-vr-session.html",
+    "symbol": "navigator.xr.requestSession",
+    "url": "https://github.com/immersive-web/webxr-samples/blob/6d548461574f733e2d0578deb32b6f0387735dab/immersive-vr-session.html#L99",
+    "blob": "ad5a848fb5b38fd34cc0f945e05c0b2fda93d04f",
+    "terms": "[MIT](https://github.com/immersive-web/webxr-samples/blob/6d548461574f733e2d0578deb32b6f0387735dab/LICENSE.md)",
+    "evidence": [
+      "https://github.com/immersive-web/webxr-samples/blob/6d548461574f733e2d0578deb32b6f0387735dab/LICENSE.md"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 10010,
+      "git_blob": "ad5a848fb5b38fd34cc0f945e05c0b2fda93d04f",
+      "sha256": "c8f567e51cc77fbf469cf1c895f41bf7675d5710d4a268a7153f5f2e4c6edc93"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1073,
+        "git_blob": "3180b1bce3b51666f122eff95ee91aab6ea1b87d",
+        "sha256": "eb077b108bac4c81abe7410274af0930456790add09a6fe5316910e2b936c0f9"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U093",
+    "name": "webxr-samples",
+    "repository": "https://github.com/immersive-web/webxr-samples",
+    "revision": "6d548461574f733e2d0578deb32b6f0387735dab",
+    "file": "input-selection.html",
+    "symbol": "addEventListener",
+    "url": "https://github.com/immersive-web/webxr-samples/blob/6d548461574f733e2d0578deb32b6f0387735dab/input-selection.html#L162",
+    "blob": "6a2c9028ae2942b43a1e6770fc2b2a9e4873a6b0",
+    "terms": "[MIT](https://github.com/immersive-web/webxr-samples/blob/6d548461574f733e2d0578deb32b6f0387735dab/LICENSE.md)",
+    "evidence": [
+      "https://github.com/immersive-web/webxr-samples/blob/6d548461574f733e2d0578deb32b6f0387735dab/LICENSE.md"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 14571,
+      "git_blob": "6a2c9028ae2942b43a1e6770fc2b2a9e4873a6b0",
+      "sha256": "6278a02c3d360fe644e3bb1b2ce1387702b239c60d4d356875c1daa90a01f0cc"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1073,
+        "git_blob": "3180b1bce3b51666f122eff95ee91aab6ea1b87d",
+        "sha256": "eb077b108bac4c81abe7410274af0930456790add09a6fe5316910e2b936c0f9"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U096",
+    "name": "NVIDIA SimReady Central",
+    "repository": "https://github.com/NVIDIA-Omniverse/simready-central",
+    "revision": "51f2dcfe905d62aa8a0e33fc4570df139e2e9de4",
+    "file": "docs/examples/index_to_library.py",
+    "symbol": "read_submission_urls",
+    "url": "https://github.com/NVIDIA-Omniverse/simready-central/blob/51f2dcfe905d62aa8a0e33fc4570df139e2e9de4/docs/examples/index_to_library.py#L80",
+    "blob": "6a78b04482d3f14b3df1a3b2fa2536f3e10223b1",
+    "terms": "[terms](https://github.com/NVIDIA-Omniverse/simready-central/blob/51f2dcfe905d62aa8a0e33fc4570df139e2e9de4/LICENSE)",
+    "evidence": [
+      "https://github.com/NVIDIA-Omniverse/simready-central/blob/51f2dcfe905d62aa8a0e33fc4570df139e2e9de4/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 38898,
+      "git_blob": "6a78b04482d3f14b3df1a3b2fa2536f3e10223b1",
+      "sha256": "ab3c5f88c136db6cf99b16f026de14095ff8d32de43297812bc5aa9ec82026c2"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 11431,
+        "git_blob": "267c71a190527887fd32a870c010738670f80005",
+        "sha256": "44f34066c5f9eb67fafc559c38c885d4677ea59409f4eb69ec23c61997234345"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U097",
+    "name": "NVIDIA SimReady Central",
+    "repository": "https://github.com/NVIDIA-Omniverse/simready-central",
+    "revision": "51f2dcfe905d62aa8a0e33fc4570df139e2e9de4",
+    "file": "docs/examples/index_to_library.py",
+    "symbol": "read_packaging",
+    "url": "https://github.com/NVIDIA-Omniverse/simready-central/blob/51f2dcfe905d62aa8a0e33fc4570df139e2e9de4/docs/examples/index_to_library.py#L313",
+    "blob": "6a78b04482d3f14b3df1a3b2fa2536f3e10223b1",
+    "terms": "[terms](https://github.com/NVIDIA-Omniverse/simready-central/blob/51f2dcfe905d62aa8a0e33fc4570df139e2e9de4/LICENSE)",
+    "evidence": [
+      "https://github.com/NVIDIA-Omniverse/simready-central/blob/51f2dcfe905d62aa8a0e33fc4570df139e2e9de4/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 38898,
+      "git_blob": "6a78b04482d3f14b3df1a3b2fa2536f3e10223b1",
+      "sha256": "ab3c5f88c136db6cf99b16f026de14095ff8d32de43297812bc5aa9ec82026c2"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 11431,
+        "git_blob": "267c71a190527887fd32a870c010738670f80005",
+        "sha256": "44f34066c5f9eb67fafc559c38c885d4677ea59409f4eb69ec23c61997234345"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U098",
+    "name": "NVIDIA asset index",
+    "repository": "https://github.com/NVIDIA-Omniverse/simready-central",
+    "revision": "51f2dcfe905d62aa8a0e33fc4570df139e2e9de4",
+    "file": "submissions/nvidia/simready-assets",
+    "symbol": "consumable_bearing_ball_a01",
+    "url": "https://github.com/NVIDIA-Omniverse/simready-central/blob/51f2dcfe905d62aa8a0e33fc4570df139e2e9de4/submissions/nvidia/simready-assets#L373",
+    "blob": "55a772c5575f9c34fa1d5635a76f69ad5ea9a53f",
+    "terms": "[terms](https://github.com/NVIDIA-Omniverse/simready-central/blob/51f2dcfe905d62aa8a0e33fc4570df139e2e9de4/LICENSE)",
+    "evidence": [
+      "https://github.com/NVIDIA-Omniverse/simready-central/blob/51f2dcfe905d62aa8a0e33fc4570df139e2e9de4/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 455099,
+      "git_blob": "55a772c5575f9c34fa1d5635a76f69ad5ea9a53f",
+      "sha256": "b0df529eb8a2de6374543dc38c05f7be672e98a0a101cb6070287b1642dc3c61"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 11431,
+        "git_blob": "267c71a190527887fd32a870c010738670f80005",
+        "sha256": "44f34066c5f9eb67fafc559c38c885d4677ea59409f4eb69ec23c61997234345"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U099",
+    "name": "OnRobot index",
+    "repository": "https://github.com/NVIDIA-Omniverse/simready-central",
+    "revision": "51f2dcfe905d62aa8a0e33fc4570df139e2e9de4",
+    "file": "submissions/onrobot/simready-grippers",
+    "symbol": "onrobot_2fg14",
+    "url": "https://github.com/NVIDIA-Omniverse/simready-central/blob/51f2dcfe905d62aa8a0e33fc4570df139e2e9de4/submissions/onrobot/simready-grippers#L1",
+    "blob": "5830197da2333f5cf602d83a7a5a2db6a823a466",
+    "terms": "[terms](https://github.com/NVIDIA-Omniverse/simready-central/blob/51f2dcfe905d62aa8a0e33fc4570df139e2e9de4/LICENSE)",
+    "evidence": [
+      "https://github.com/NVIDIA-Omniverse/simready-central/blob/51f2dcfe905d62aa8a0e33fc4570df139e2e9de4/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 776,
+      "git_blob": "5830197da2333f5cf602d83a7a5a2db6a823a466",
+      "sha256": "6c49eee1a26524c3aa12fcfe8175ac8913670060d933fe947dac571065c58a52"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 11431,
+        "git_blob": "267c71a190527887fd32a870c010738670f80005",
+        "sha256": "44f34066c5f9eb67fafc559c38c885d4677ea59409f4eb69ec23c61997234345"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U100",
+    "name": "Franka Robotics index",
+    "repository": "https://github.com/NVIDIA-Omniverse/simready-central",
+    "revision": "51f2dcfe905d62aa8a0e33fc4570df139e2e9de4",
+    "file": "submissions/frankarobotics/simready-assets",
+    "symbol": "franka_hand",
+    "url": "https://github.com/NVIDIA-Omniverse/simready-central/blob/51f2dcfe905d62aa8a0e33fc4570df139e2e9de4/submissions/frankarobotics/simready-assets#L3",
+    "blob": "f6f07626f4dbfbd30a9e74db16a5ecf320c2a3b9",
+    "terms": "[terms](https://github.com/NVIDIA-Omniverse/simready-central/blob/51f2dcfe905d62aa8a0e33fc4570df139e2e9de4/LICENSE)",
+    "evidence": [
+      "https://github.com/NVIDIA-Omniverse/simready-central/blob/51f2dcfe905d62aa8a0e33fc4570df139e2e9de4/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 648,
+      "git_blob": "f6f07626f4dbfbd30a9e74db16a5ecf320c2a3b9",
+      "sha256": "fadd6bce7d9677f6083ee527debc94a9da1f223cfdece4d1d8b1ac2cdcc55538"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 11431,
+        "git_blob": "267c71a190527887fd32a870c010738670f80005",
+        "sha256": "44f34066c5f9eb67fafc559c38c885d4677ea59409f4eb69ec23c61997234345"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U101",
+    "name": "NVIDIA PhysicalAI materials",
+    "repository": "https://github.com/NVIDIA-Omniverse/PhysicalAI-SimReady-Materials",
+    "revision": "8f80fbd1e5e2fe1d861a1a7589748341f216d17d",
+    "file": "README.md",
+    "symbol": "UsdShade material library",
+    "url": "https://github.com/NVIDIA-Omniverse/PhysicalAI-SimReady-Materials/blob/8f80fbd1e5e2fe1d861a1a7589748341f216d17d/README.md#L29",
+    "blob": "a2911dd958d0df3d0b361b69a9688435aca5a2ed",
+    "terms": "[terms](https://github.com/NVIDIA-Omniverse/PhysicalAI-SimReady-Materials/blob/8f80fbd1e5e2fe1d861a1a7589748341f216d17d/LICENSE.md)",
+    "evidence": [
+      "https://github.com/NVIDIA-Omniverse/PhysicalAI-SimReady-Materials/blob/8f80fbd1e5e2fe1d861a1a7589748341f216d17d/LICENSE.md"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 9648,
+      "git_blob": "a2911dd958d0df3d0b361b69a9688435aca5a2ed",
+      "sha256": "f65c96bd46d7a08e4d69ab47b7c4045dd2f5b982f96b4c8ba99d1abfdba76d2e"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1090,
+        "git_blob": "2333d6de98a7317dd29949b2fa2801ca4f38cd72",
+        "sha256": "18f74283f08ff1ed39a9c46dbe2622146d45f771023c3dbd9c631bb058e1421b"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U102",
+    "name": "MuJoCo Menagerie",
+    "repository": "https://github.com/google-deepmind/mujoco_menagerie",
+    "revision": "c78175e250ba36b0c131b8886bdce64eb77bb22a",
+    "file": "franka_emika_panda/panda.xml",
+    "symbol": "joint1",
+    "url": "https://github.com/google-deepmind/mujoco_menagerie/blob/c78175e250ba36b0c131b8886bdce64eb77bb22a/franka_emika_panda/panda.xml#L137",
+    "blob": "9592be16b71b25b3591d4dc8aadc6343ede3b38b",
+    "terms": "[terms](https://github.com/google-deepmind/mujoco_menagerie/blob/c78175e250ba36b0c131b8886bdce64eb77bb22a/franka_emika_panda/LICENSE)",
+    "evidence": [
+      "https://github.com/google-deepmind/mujoco_menagerie/blob/c78175e250ba36b0c131b8886bdce64eb77bb22a/franka_emika_panda/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 14386,
+      "git_blob": "9592be16b71b25b3591d4dc8aadc6343ede3b38b",
+      "sha256": "c047a49f3c770ff2393e2a74f7e0fbd9d99080a305407254f8ff53ac053cde3b"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 10173,
+        "git_blob": "d9a10c0d8e868ebf8da0b3dc95bb0be634c34bfe",
+        "sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U103",
+    "name": "Gazebo models",
+    "repository": "https://github.com/osrf/gazebo_models",
+    "revision": "8163eb4b5e7e21985c6591d1c0bfb56468c0093f",
+    "file": "gear_part/model.sdf",
+    "symbol": "collision",
+    "url": "https://github.com/osrf/gazebo_models/blob/8163eb4b5e7e21985c6591d1c0bfb56468c0093f/gear_part/model.sdf#L18",
+    "blob": "8aa17e131a2197331685f8183efd3e7e8f1bff74",
+    "terms": "[terms](https://github.com/osrf/gazebo_models/blob/8163eb4b5e7e21985c6591d1c0bfb56468c0093f/LICENSE)",
+    "evidence": [
+      "https://github.com/osrf/gazebo_models/blob/8163eb4b5e7e21985c6591d1c0bfb56468c0093f/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 1342,
+      "git_blob": "8aa17e131a2197331685f8183efd3e7e8f1bff74",
+      "sha256": "bfa166af8cffca79979bef986d7cb66a093f9dcb9acac5f9efff70a7676d449f"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 651,
+        "git_blob": "cee49555d3d0252eec0bc7581fce111a5b8ebc22",
+        "sha256": "776eee6c1a315c1acca92898edb797a9549c71da0e41dcb0eb6864df6301678e"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U104",
+    "name": "OpenUSD sample assets",
+    "repository": "https://github.com/usd-wg/assets",
+    "revision": "091bb5c6f8eb665ad4cf9d6c10025cecc07eda88",
+    "file": "full_assets/Vehicles/USD_Mini_Car_Kit/assets/vehicles/4wd/asset/4wdFullAsset.usda",
+    "symbol": "metersPerUnit",
+    "url": "https://github.com/usd-wg/assets/blob/091bb5c6f8eb665ad4cf9d6c10025cecc07eda88/full_assets/Vehicles/USD_Mini_Car_Kit/assets/vehicles/4wd/asset/4wdFullAsset.usda#L6",
+    "blob": "9f4a0d7535a70c8ee6f90bf62af42adb452dd3a0",
+    "terms": "[terms](https://github.com/usd-wg/assets/blob/091bb5c6f8eb665ad4cf9d6c10025cecc07eda88/LICENSE)",
+    "evidence": [
+      "https://github.com/usd-wg/assets/blob/091bb5c6f8eb665ad4cf9d6c10025cecc07eda88/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 1547,
+      "git_blob": "9f4a0d7535a70c8ee6f90bf62af42adb452dd3a0",
+      "sha256": "f4f79842bd5c4c76f329c1e5e00856c642be5a23fc922a69dcc3cce7f6d622b2"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 11357,
+        "git_blob": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+        "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U105",
+    "name": "Khronos Toy Car",
+    "repository": "https://github.com/KhronosGroup/glTF-Sample-Assets",
+    "revision": "6927e3f720516e33929f0361d564a2c075f4b3d2",
+    "file": "Models/ToyCar/README.md",
+    "symbol": "glTF extensions",
+    "url": "https://github.com/KhronosGroup/glTF-Sample-Assets/blob/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/ToyCar/README.md#L9",
+    "blob": "d007122166a7768d7da31dd2ff4bd5a1647a2191",
+    "terms": "[terms](https://github.com/KhronosGroup/glTF-Sample-Assets/blob/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/ToyCar/README.md)",
+    "evidence": [
+      "https://github.com/KhronosGroup/glTF-Sample-Assets/blob/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/ToyCar/README.md"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 2073,
+      "git_blob": "d007122166a7768d7da31dd2ff4bd5a1647a2191",
+      "sha256": "aed216cda25deab59a115bdd6f486da0437fe4e1d9df11c34e496242dbf89fe2"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 2073,
+        "git_blob": "d007122166a7768d7da31dd2ff4bd5a1647a2191",
+        "sha256": "aed216cda25deab59a115bdd6f486da0437fe4e1d9df11c34e496242dbf89fe2"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U106",
+    "name": "Hugging Face Hub",
+    "repository": "https://github.com/huggingface/huggingface_hub",
+    "revision": "efaae9d6ae9eb24b03208a91480ed88c4a7be4e1",
+    "file": "src/huggingface_hub/file_download.py",
+    "symbol": "hf_hub_download",
+    "url": "https://github.com/huggingface/huggingface_hub/blob/efaae9d6ae9eb24b03208a91480ed88c4a7be4e1/src/huggingface_hub/file_download.py#L891",
+    "blob": "b34601bd3a72058480245e45112056a60190b47e",
+    "terms": "[terms](https://github.com/huggingface/huggingface_hub/blob/efaae9d6ae9eb24b03208a91480ed88c4a7be4e1/LICENSE)",
+    "evidence": [
+      "https://github.com/huggingface/huggingface_hub/blob/efaae9d6ae9eb24b03208a91480ed88c4a7be4e1/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 99286,
+      "git_blob": "b34601bd3a72058480245e45112056a60190b47e",
+      "sha256": "c4a68032be1c5f0ec30d98591cf841c4382b10947cb30590c092e9ca3f240a77"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 11357,
+        "git_blob": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+        "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U107",
+    "name": "fatpack",
+    "repository": "https://github.com/Gunnstein/fatpack",
+    "revision": "82d4aeef031f803d09edb1893a6c4587fa3adfd2",
+    "file": "fatpack/rainflow.py",
+    "symbol": "find_rainflow_ranges",
+    "url": "https://github.com/Gunnstein/fatpack/blob/82d4aeef031f803d09edb1893a6c4587fa3adfd2/fatpack/rainflow.py#L446",
+    "blob": "3cbc1ab9677bf479f2c369704f3f803a89edc91b",
+    "terms": "[terms](https://github.com/Gunnstein/fatpack/blob/82d4aeef031f803d09edb1893a6c4587fa3adfd2/LICENSE)",
+    "evidence": [
+      "https://github.com/Gunnstein/fatpack/blob/82d4aeef031f803d09edb1893a6c4587fa3adfd2/LICENSE"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 20668,
+      "git_blob": "3cbc1ab9677bf479f2c369704f3f803a89edc91b",
+      "sha256": "85b1ab981df68e9b879ba36d51c499a1763f50825da19cdc96a770f785d85500"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 780,
+        "git_blob": "bc94374084763fdff3d619c311971626fdb409d2",
+        "sha256": "b5ff91bd8c83b4ee70612f352d1aa579380fc4629c0882854a4d2eca488f77ea"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U108",
+    "name": "NASA ProgPy",
+    "repository": "https://github.com/nasa/progpy",
+    "revision": "69d625fff76f554f83b43f4f3cc55d6b59eb0f0f",
+    "file": "src/progpy/predictors/monte_carlo.py",
+    "symbol": "MonteCarlo",
+    "url": "https://github.com/nasa/progpy/blob/69d625fff76f554f83b43f4f3cc55d6b59eb0f0f/src/progpy/predictors/monte_carlo.py#L13",
+    "blob": "6752412d65144135706f469db3974f3017515c1b",
+    "terms": "[terms](https://github.com/nasa/progpy/blob/69d625fff76f554f83b43f4f3cc55d6b59eb0f0f/prog_algs%20license.pdf)",
+    "evidence": [
+      "https://github.com/nasa/progpy/blob/69d625fff76f554f83b43f4f3cc55d6b59eb0f0f/prog_algs%20license.pdf"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 13757,
+      "git_blob": "6752412d65144135706f469db3974f3017515c1b",
+      "sha256": "d5fe83d2de099b9c166ad784cedfcd996cdf688c4fc0be82edf99f779507b3f4"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 94305,
+        "git_blob": "4947abed095d4dfc7fe2980bcec78639aa57651c",
+        "sha256": "daec993cb154dd74050235520f86335f213db414c420f5f40feff5db4538004a"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U109",
+    "name": "pycalphad",
+    "repository": "https://github.com/pycalphad/pycalphad",
+    "revision": "c4c58d7a36662a5e8c4db120f00e38d20b8486e4",
+    "file": "pycalphad/core/equilibrium.py",
+    "symbol": "equilibrium",
+    "url": "https://github.com/pycalphad/pycalphad/blob/c4c58d7a36662a5e8c4db120f00e38d20b8486e4/pycalphad/core/equilibrium.py#L15",
+    "blob": "0fd66d5c06c2ea807a0ac85dbf2aee7128638875",
+    "terms": "[terms](https://github.com/pycalphad/pycalphad/blob/c4c58d7a36662a5e8c4db120f00e38d20b8486e4/LICENSE.txt)",
+    "evidence": [
+      "https://github.com/pycalphad/pycalphad/blob/c4c58d7a36662a5e8c4db120f00e38d20b8486e4/LICENSE.txt"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 4214,
+      "git_blob": "0fd66d5c06c2ea807a0ac85dbf2aee7128638875",
+      "sha256": "b2f14cc30b70223ffec654b50cac37ac6ff2a26d420736a8c43b48437bc5dde4"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1354,
+        "git_blob": "e0136804cb0628d6019f6541f69871ef0dcc29f7",
+        "sha256": "162d402e2f96134f43c2fa00bb50af6d813a0a782d841eb35e4b460608218271"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U110",
+    "name": "Cantera",
+    "repository": "https://github.com/Cantera/cantera",
+    "revision": "2e83132af188876b645c324c0dfa2387b75e32b2",
+    "file": "src/thermo/WaterPropsIAPWS.cpp",
+    "symbol": "WaterPropsIAPWS::pressure",
+    "url": "https://github.com/Cantera/cantera/blob/2e83132af188876b645c324c0dfa2387b75e32b2/src/thermo/WaterPropsIAPWS.cpp#L46",
+    "blob": "27f5464aac6e6f81856a49d8c3f3d279f86e3b05",
+    "terms": "[terms](https://github.com/Cantera/cantera/blob/2e83132af188876b645c324c0dfa2387b75e32b2/License.txt)",
+    "evidence": [
+      "https://github.com/Cantera/cantera/blob/2e83132af188876b645c324c0dfa2387b75e32b2/License.txt"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 9734,
+      "git_blob": "27f5464aac6e6f81856a49d8c3f3d279f86e3b05",
+      "sha256": "487d1440f7fee96bb9fb8af5b9d5bcd153fdef16effbcf152bfd24e214da7d88"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1796,
+        "git_blob": "e62c4f10c0ea36c67c01435fd6dba64a1a398bf2",
+        "sha256": "dfd8ec7a9a5cad52ec86377a3bac92f4a2473795335caa74a268bbe2805f4738"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  },
+  {
+    "id": "U111",
+    "name": "LightPipes",
+    "repository": "https://github.com/opticspy/lightpipes",
+    "revision": "cd965c9469bb53bbae2bf185d38c1107408cd5b5",
+    "file": "LightPipes/propagators.py",
+    "symbol": "Fresnel",
+    "url": "https://github.com/opticspy/lightpipes/blob/cd965c9469bb53bbae2bf185d38c1107408cd5b5/LightPipes/propagators.py#L15",
+    "blob": "b2ac2cba8238c8180f2769e5779526ebd3230e34",
+    "terms": "[terms](https://github.com/opticspy/lightpipes/blob/cd965c9469bb53bbae2bf185d38c1107408cd5b5/LICENSE.txt)",
+    "evidence": [
+      "https://github.com/opticspy/lightpipes/blob/cd965c9469bb53bbae2bf185d38c1107408cd5b5/LICENSE.txt"
+    ],
+    "accessed": "2026-12-23",
+    "inspection": {
+      "bytes": 40821,
+      "git_blob": "b2ac2cba8238c8180f2769e5779526ebd3230e34",
+      "sha256": "1f681cdc480c13c31a730bf0eab33f35151beae6d1115c8951255096a313c256"
+    },
+    "matches": true,
+    "notices": [
+      {
+        "bytes": 1548,
+        "git_blob": "ace68d113db241117530231cf3a1b1f9eb711e7d",
+        "sha256": "90cd4cd1ce97cb954227f0e2e6c2a28aba7d4e57794119597129a3f11cf928d2"
+      }
+    ],
+    "permission": "research only. Distribution, adaptation, training and data rights unresolved"
+  }
+]
