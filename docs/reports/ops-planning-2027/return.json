@@ -2,22 +2,46 @@
   "task": "ops-planning-2027",
   "status": "working",
   "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
-  "tested": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+  "tested": "fe540c314438dc3848898cea7a3b2945cc1e7d00",
   "owner": "Codex planning coordinator",
-  "summary": "Audit pending work before scheduling 2027.",
-  "skills": "Cloud onboarding and runtime. No product skills changed.",
-  "sources_and_rights": "Owner directive and repository facts. Source inventory is discovery only.",
-  "decisions": "Preserve existing dispatch authority. Do not launch jobs.",
-  "defects": "PR 155 eligibility fixes absent on main. No independent signoff.",
-  "remaining": "Continue phases A through J per progress.json.",
+  "summary": "Annual preview and verified coordination checkpoint. 1040 engineering cases, 10400 staged work orders, 48 additional reviews and 532 integration gates. Production issue disabled.",
+  "skills": "Nine portable specialist guides, linked from generated briefs alongside the existing reconstruction guide.",
+  "sources_and_rights": "Pinned references and Git object checks only. External adoption, distribution, weight and training approvals unresolved. No production assets incorporated.",
+  "decisions": "Preserve the original audit and legacy dispatcher. Consume PR 157 owner manifest and PR 158 evidence. Reserve only gates 70B through 73B for reviewed owner changes.",
+  "defects": "Corrected ambiguous controls, RK4 duplication and mixed stage routing. Architecture replay exposes assumed millimetres and conflated density revisions. See ACCEPTANCE.md and MIGRATION.md.",
+  "remaining": "Finish independent case and stage reviews, ownership bridge and approved architecture migration. Hardware, package and live dispatch qualification remain open.",
   "next_owner": "Replacement planning coordinator",
-  "resume": "python3 -B scripts/plan.py --check",
+  "resume": "python3 -B scripts/plan.py --annual verify",
   "rollback": "Withdraw planning branch without changing production records.",
   "checks": [
     {
       "command": "python3 -B scripts/plan.py --check",
       "expected": "Legacy plan valid",
       "observed": "252 workers and 48 handoffs verified",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --annual verify",
+      "expected": "Consistent graph, evidence criteria, pins and current pages",
+      "observed": "10980 records, 532 integration gates, no output drift",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B -m scripts.simulate_annual",
+      "expected": "Reach annual acceptance in simulation only",
+      "observed": "10980 synthetic approvals and 532 modeled merges",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --annual handoff-live",
+      "expected": "Reviewed owner and study revisions match",
+      "observed": "PR 157 at 5b1077eeb and PR 158 at fb6b8b3a1 matched",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B docs/reports/ops-planning-2027/verify.py",
+      "expected": "Frozen ledger, calendar and forecasts match",
+      "observed": "300 legacy assignments and 52 weeks verified",
       "result": "pass"
     }
   ]
