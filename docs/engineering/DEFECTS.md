@@ -292,4 +292,4 @@ Evidence and PR dispositions are in the [delivery audit](../reports/ops-readines
 
 **Close when** a `ready` worker or integration return needs a live claim, its PR carries a receipt (assignment, branch, session, tested revision) that matches the shared ledger after release, transfer and expiry, a second separate submission is refused, no token is published, blocked reports and returns already on main stay valid, and no instruction offers a way around the claim.
 
-**In review** on branch `arena/b1393e08-szm-forge`: implemented with regressions in `scripts/test_submissions.py`. Production effect starts when the owner activates the ledger. Until then numbered `ready` PRs are refused.
+**In review** · [#154](https://github.com/Enigmaticzain/szm_forge/pull/154): implemented with regressions in `scripts/test_submissions.py`. Production effect starts when the owner activates the ledger. Until then numbered `ready` PRs are refused.
