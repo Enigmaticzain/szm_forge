@@ -2,22 +2,82 @@
   "task": "ops-core-architecture-2027",
   "status": "working",
   "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
-  "tested": "d19281370b4435ea5d6a86f02177dc5fcb048960",
+  "tested": "47d0bf3a938c80c596c707b26bcc639993afa2b3",
   "owner": "Codex 3 core architecture",
-  "summary": "Isolated V1 codec and CAD revision replay, geometry and solver adapters on work. See PROGRESS.md.",
-  "skills": "Forge reconstruction traced document edits through production PartContract and V1. Scoped searches replaced unavailable graph. Parallel reviews split by domain.",
-  "sources_and_rights": "Existing Forge at the base, no vendor copies. CadQuery 2.8.0 and OCP 7.9.3.1.1 per cad_service/requirements.txt. Check notices before distributing.",
-  "decisions": "Keep production contracts. Normalize at adapter boundaries. Require exact geometry and refuse stale evidence.",
-  "defects": "Fixture verifier assumes mm. CAD projection resets material revision and changes shape revision after density edit.",
-  "remaining": "Implement and exercise transaction and persistence envelope. Complete audit and independent replay before integration.",
-  "next_owner": "Codex 3 on work, then separate maintainer",
-  "resume": ".venv-cad/bin/python -m pytest -q tests/core_engineering/test_geometry.py",
-  "rollback": "Leave isolated adapters disabled. No production file edits.",
+  "summary": "23 December 2026. EXECUTABLE PROTOTYPE on work targeting main, draft https://github.com/Enigmaticzain/szm_forge/pull/157. Keep production files and readers in place. experimental/core_engineering and tests/core_engineering exercise project commits, CAD, V1, jobs, recovery, permissions and installed identity. See README.md here for results, CONTINUE.md for independent review, PROGRESS.md for prior attempts and docs/engineering/core-architecture for ownership, decisions and adoption.",
+  "skills": "Forge feature reconstruction traced existing provider edits and V1 through exact CAD and persisted fields. Scoped search and live calls covered gaps in the optional graph. Resource sharing split UI, jobs and native investigations, followed by one coordinated replay and schema. Independent review remains open.",
+  "sources_and_rights": "Forge source and synthetic fixtures at the recorded base, plus original tests. No external code, models or datasets redistributed. Local CadQuery 2.8.0 and OCP 7.9.3.1.1 from the repository requirements. Recheck upstream and transitive notices before redistribution. Read-only planning and research commits and limits are recorded in capabilities.json and migration.md. No design property certified.",
+  "decisions": "Preserve V1 and four owner boundaries. Stage and validate one revision, use a reverse dependency graph and gate publication against live inputs. Retain stale jobs as history. Full copying and local file replacement are reference implementations. See 18 decisions in docs/engineering/core-architecture/decisions.md. Only rehearse UI-01.patch and JOB-02.patch in copies.",
+  "defects": "Critical NAT-02 cold reload lost both instances and retained a constraint. Native owners must also resolve NAT-01, 03, 04a-c, 05, 06 and 07. UI, CAD and solver owners must address wrong lengths, material fallback, misleading totals and stale or corrupt evidence. Reproducers and severities are in ui.md, native.md, jobs.md and the architecture README (CORE-01 to 03 and PERF-01). The negative observations describe unmodified production paths.",
+  "remaining": "Keep draft. Native diagnostic fails. Independent maintainer must replay the exact PR head, check CI and challenge recovery, permissions and corrupt data. No full desktop, rendered-browser, package, target laptop, full AI, remote solver or hardware qualification. General constraint solving, large interactive files, plugin process isolation, live equipment and production adoption are open. Codex 1 and 2 must review the changed head before refreshing pins. See migration.md for integration order.",
+  "next_owner": "Independent maintainer for PR 157, then the UI, CAD, solver and native owners under release-owner control. Planning and research remain separate.",
+  "resume": "git status --short --branch && gh pr view 157 --json headRefOid,isDraft,reviews,comments  # From the work checkout. Follow CONTINUE.md to match the head, check scope and run bash tests/core_engineering/run.sh.",
+  "rollback": "Leave the prototype and patches unregistered. Keep original V1 and CAD files unchanged. Recover a failed experimental save from the verified .bak to a separate file. If adopted later, disable the individual integration switch, restore the previous reader and reopen the untouched copy per migration.md.",
   "checks": [
     {
-      "command": ".venv-cad/bin/python -m pytest -q tests/core_engineering/test_geometry.py",
-      "expected": "V1 placement roundtrip, STEP 20000 mm³, invalid units and late volume refused",
-      "observed": "19 passed, exit 0 on Python 3.12.14",
+      "command": "bash tests/core_engineering/run.sh",
+      "expected": "From repository root on Debian 13 x86-64, Python 3.12.14, Node 24.22.3 and npm 11.19.1. Verify two reopens, 20000 mm³ within 1e-6 mm³, mass within 1e-12 relative, sibling unchanged, late result refused, invalid transaction rolled back and external gear direction reversed.",
+      "observed": "Exit 0. 305 Python tests and 55 subtests passed, six Pydantic warnings. TypeScript and all five Node tests passed. Isolated patches retained 0.150 m and refused null volume. See block.json (0.314 to 0.48 kg total), gearbox.json (−400 to −300 RPM) and jobs.md (10 µm within 1e-15 m or 1e-9 relative).",
+      "result": "pass"
+    },
+    {
+      "command": "PATH=\"$PWD/.venv-cad/bin:$PATH\" bash tests/core_engineering/native/run.sh",
+      "expected": "Resolve both cold endpoints, remove dangling references, update shared meshes and composed frames, withdraw old Tet4 evidence, reject unknown materials and preserve observations by time and asset.",
+      "observed": "Exit 1. Two CTest targets, the directly linked workshop test and synthetic telemetry exchange passed. Nine production expectations failed including zero of two instances restored. See docs/engineering/core-architecture/native.md.",
+      "result": "fail"
+    },
+    {
+      "command": "PYTHONPATH=.:ai_service .venv-cad/bin/python -B tests/core_engineering/test_jobs.py --http",
+      "expected": "Production readers should refuse synthetic non-convergence and a null CAD result.",
+      "observed": "Reproducer exited 0 by observing both product failures. JOB-01 HTTP 200 with ok=true. JOB-02 volume changed from 20000 mm³ to null yet valid=true, recompute=false. See jobs.md. PyTorch unavailable, no model invoked.",
+      "result": "fail"
+    },
+    {
+      "command": ".venv-cad/bin/python -B scripts/forge_dev.py check cad --run",
+      "expected": "Exercise the existing CAD service contract with exact kernel enabled.",
+      "observed": "Exit 0. 38 passed with seven subtests. These overlap the architecture suite. Open CASCADE shape and STEP capability qualified locally.",
+      "result": "pass"
+    },
+    {
+      "command": "SZM_CAD_SERVICE_URL=http://127.0.0.1:8010 python3 -B scripts/forge_dev.py check ui --run",
+      "expected": "Exercise the UI suite including the local live CAD probe.",
+      "observed": "Exit 0. 485 passed with live service. Initial run without URL skipped the live check. jsdom lacks canvas rendering.",
+      "result": "pass"
+    },
+    {
+      "command": "npm --prefix \"new ui\" run build -- --outDir \"$PWD/build-cloud/verify\"",
+      "expected": "Build the existing production UI outside the source tree.",
+      "observed": "Exit 0. Vite completed with warnings including browser externalization. No rendered acceptance inferred.",
+      "result": "pass"
+    },
+    {
+      "command": "curl -fsS http://127.0.0.1:3000/api/cad/mass-properties -H 'Content-Type: application/json' -d '{\"spec\":{\"kind\":\"box\",\"length\":100,\"width\":20,\"height\":10},\"density_kg_m3\":7850}'",
+      "expected": "Proxy through Vite to CAD with synthetic density. Require exact_brep, 20000 mm³ and 0.157 kg.",
+      "observed": "Exit 0. exact_brep, 20000.0 mm³, 0.157 kg.",
+      "result": "pass"
+    },
+    {
+      "command": ".venv-cad/bin/python -m experimental.core_engineering.benchmark",
+      "expected": "Three metadata-only runs per size, 10 to 100000 rows. Require correct bounds, isolation, validity and JSON round trip.",
+      "observed": "Exit 0. See benchmark.json captured with unchanged prototype and tests before the documentation commit. Median move 52.10 ms at 1000, 8909.48 ms at 100000. Peak 863.6 MiB. Additional single-size replay with argument 1000 exited 0, move 58.21 ms.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B -m experimental.core_engineering.catalog --pins",
+      "expected": "Verify frozen bytes and ownership against the fetched PR 156 and 158 revisions recorded in capabilities.json.",
+      "observed": "Exit 0. 14 capability records and the three frozen inputs matched. The external reviews cover the earlier checkpoint only.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --check",
+      "expected": "Preserve existing dispatch.",
+      "observed": "Exit 0. 252 worker assignments, 57 worker batches and 48 integration handoffs.",
+      "result": "pass"
+    },
+    {
+      "command": "git diff --check d460619d3b59452c34334a6e7846a3cb313b80fb HEAD && python3 -B scripts/repo_guard.py --base d460619d3b59452c34334a6e7846a3cb313b80fb --head HEAD --scope docs/engineering/core-architecture --scope experimental/core_engineering --scope tests/core_engineering --scope docs/reports/ops-core-architecture-2027 && python3 -B scripts/agent_handoff.py --task ops-core-architecture-2027 --base d460619d3b59452c34334a6e7846a3cb313b80fb --target main",
+      "expected": "Restrict to four approved paths and emit a local handoff.",
+      "observed": "Exit 0. 54 additions, no findings, work targets main. Recheck the report-only head before acceptance.",
       "result": "pass"
     }
   ]
