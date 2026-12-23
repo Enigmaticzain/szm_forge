@@ -6,10 +6,20 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[4]
+import io
+import tarfile
+import tempfile
+
+REPO = Path(__file__).resolve().parents[4]
 CONTROL = 'd460619d3b59452c34334a6e7846a3cb313b80fb'
-subprocess.run(['git','diff','--exit-code','--quiet', CONTROL,'--','scripts','agent_plans',
-                'docs/engineering/reviews','docs/reports/10B.001'], cwd=ROOT, check=True)
+# Run the frozen parser on its matching frozen inputs even after planner upgrades.
+snapshot_dir = tempfile.TemporaryDirectory()
+ROOT = Path(snapshot_dir.name)
+archive = subprocess.check_output(['git','archive', CONTROL, 'scripts', 'agent_plans',
+    'docs/engineering/reviews', 'docs/reports/10B.001', 'docs/engineering/REUSE.md',
+    '.agents/skills', '.claude/skills'], cwd=REPO)
+with tarfile.open(fileobj=io.BytesIO(archive)) as files:
+    files.extractall(ROOT, filter='data')
 sys.path.insert(0, str(ROOT / 'scripts'))
 import plan
 
@@ -24,7 +34,7 @@ for path in sorted((ROOT / 'docs/engineering/reviews').glob('*.md')):
 import json
 snapshot = json.loads(subprocess.check_output([
     'git','show','3b01700acc9011ff5fc75ecf3849823bdae68638:docs/reports/ops-readiness-2027-continuation/set11_reconciliation.json'
-], cwd=ROOT))['assignments']
+], cwd=REPO))['assignments']
 if set(snapshot) != set(batches[11]):
     raise ValueError('Incomplete Set 11 map')
 rows = []

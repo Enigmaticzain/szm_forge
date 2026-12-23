@@ -1,5 +1,5 @@
 {
-  "version": "2027.1.0",
+  "version": "2027.1.1",
   "state": "PARTIALLY COMPLETE",
   "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
   "issued": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
@@ -78,10 +78,13 @@
     "20 thread pytest cases",
     "verify.py pinned audit and calendar",
     "10980 structural prompt checks and DAG traversal",
-    "87 branch tests",
     "38 build identity, package and solver tests",
     "146 isolated PR 155 tests",
-    "15 isolated contention trials at 20, 24 and 50 clients"
+    "15 isolated contention trials at 20, 24 and 50 clients",
+    "90 combined branch tests",
+    "19 exact architecture tests, Node gearbox replay",
+    "65 research replay and SimReady tests",
+    "PR 157 and 158 digest and live head checks"
   ],
   "limitations": [
     "See README.md for open CI, owner and laptop gates",
@@ -151,5 +154,24 @@
     "41. A continuation package usable by another AI.",
     "42. An explicit list of outstanding external dependencies and owner-only decisions.",
     "43. A 2028 transition and retained research backlog."
+  ],
+  "coordination": {
+    "architecture_pr": 157,
+    "architecture_head": "5b1077eeb10ca4385c1cf630a44eaeeea0795696",
+    "research_pr": 158,
+    "research_head": "fb6b8b3a165a2a48c326599202d5428560fbf345",
+    "production_migration": "held",
+    "reserved": [
+      "70B.001",
+      "71B.001",
+      "72B.001",
+      "73B.001"
+    ],
+    "intake": "docs/engineering/annual/MIGRATION.md"
+  },
+  "remaining": [
+    "Complete §42 review by ACCEPTANCE.md and independent semantic checks beyond the 156 sampled cases. Preserve approved ID mappings.",
+    "Complete §17 gap and rights review, live dispatcher compatibility with accepted ownership changes and isolated migration pilot.",
+    "Verify integration and device acceptance only on authorized candidates. Re-check head and CI of draft PR 156."
   ]
 }
