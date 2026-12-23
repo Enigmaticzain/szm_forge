@@ -1,0 +1,116 @@
+{
+  "version": "2027.0.1",
+  "state": "PARTIALLY COMPLETE",
+  "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+  "issued": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "package_source": "b820db30d80e690c9a2c93386ebfff835a00dc05",
+  "heads": {
+    "120": "1b3172c70232afc8b42d8c09eb96dd4f125a2ad9",
+    "151": "85d92f2ff9bba51968e223270d379fa0a6aeb3d9",
+    "152": "18238c07532b87296e519ebcf402972b77d9ade1",
+    "153": "55a51ae1551a560c5a5de2306d93df1bfb60e195",
+    "154": "7405598ad45a8a7f2d9316f081391bcd2df8624a",
+    "155": "3b01700acc9011ff5fc75ecf3849823bdae68638"
+  },
+  "completed": [],
+  "partial": [
+    "A",
+    "C"
+  ],
+  "processed": [
+    "§7 PR heads and counts",
+    "§8 partial architecture.md",
+    "§13 discovery only"
+  ],
+  "research": {
+    "repositories": 67,
+    "models": 8,
+    "rights_cleared_here": 0
+  },
+  "legacy": {
+    "workers": 252,
+    "integrators": 48,
+    "sets": 105
+  },
+  "annual": {
+    "target_workers": 10400,
+    "weeks": 52,
+    "workers": 0,
+    "integrators": 0,
+    "sets": 0,
+    "independently_reviewed": 0
+  },
+  "generated": [
+    "github.json",
+    "legacy/transition.csv",
+    "research/inventory.json"
+  ],
+  "passed": [
+    "plan --check-plan and --check",
+    "63 developer tooling tests",
+    "mesh pip check and live M8 nut"
+  ],
+  "limitations": [
+    "See README.md for open CI, owner and laptop gates",
+    "Default Python lacks trimesh. Use /workspace/forge-mesh/bin/python."
+  ],
+  "next_command": "git fetch --no-tags origin main refs/pull/120/head:refs/audit/120 refs/pull/155/head:refs/audit/155",
+  "resume": "README.md",
+  "remaining_phases": [
+    "PHASE A — Repository discovery and preservation",
+    "PHASE B — Engineering requirements",
+    "PHASE C — Research",
+    "PHASE D — Architecture and dependency design",
+    "PHASE E — Planning infrastructure",
+    "PHASE F — Skills",
+    "PHASE G — Complete annual authoring",
+    "PHASE H — Independent quality review",
+    "PHASE I — Execution simulation",
+    "PHASE J — Delivery"
+  ],
+  "unchecked_deliverables": [
+    "1. One canonical 2027 execution plan.",
+    "2. A complete January–December timetable.",
+    "3. All 52 weekly schedules.",
+    "4. Monthly engineering milestones.",
+    "5. Quarterly release objectives.",
+    "6. Approximately 10,400 substantive, fully specified worker assignments, subject to the documented feasibility and anti-padding rules.",
+    "7. All required integration assignments.",
+    "8. All mandatory review, checking, repair and release assignments.",
+    "9. Complete individual agent prompts.",
+    "10. A machine-readable assignment registry.",
+    "11. A validated dependency graph.",
+    "12. A parallel execution and scope conflict map.",
+    "13. A current-state capability inventory.",
+    "14. An engineering requirements matrix.",
+    "15. A requirement-to-assignment traceability matrix.",
+    "16. A complete actionable defect register.",
+    "17. A researched technology and source register.",
+    "18. A license and redistribution register.",
+    "19. A dataset and asset acquisition strategy.",
+    "20. Reusable implementation references.",
+    "21. A feature reconstruction library.",
+    "22. A complete reusable skill system.",
+    "23. An engineering AI development and evaluation strategy.",
+    "24. An engineering physics verification strategy.",
+    "25. Reference machine projects and acceptance specifications.",
+    "26. Manufacturing and lifecycle requirements.",
+    "27. Digital twin and reliability requirements.",
+    "28. Hardware and compute planning.",
+    "29. Resource and cost forecasts.",
+    "30. An application build and version verification system.",
+    "31. A tested planning generator.",
+    "32. Automated plan validators.",
+    "33. Scale and concurrency tests.",
+    "34. Independent quality review evidence.",
+    "35. An agent transfer and recovery system.",
+    "36. A founder control center.",
+    "37. An agent quick-start guide.",
+    "38. A founder quick-start guide.",
+    "39. A final release and qualification sequence.",
+    "40. A reproducible 2027 readiness report.",
+    "41. A continuation package usable by another AI.",
+    "42. An explicit list of outstanding external dependencies and owner-only decisions.",
+    "43. A 2028 transition and retained research backlog."
+  ]
+}

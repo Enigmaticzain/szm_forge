@@ -1,0 +1,24 @@
+{
+  "task": "ops-planning-2027",
+  "status": "working",
+  "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+  "tested": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+  "owner": "Codex planning coordinator",
+  "summary": "Audit pending work before scheduling 2027.",
+  "skills": "Cloud onboarding and runtime. No product skills changed.",
+  "sources_and_rights": "Owner directive and repository facts. Source inventory is discovery only.",
+  "decisions": "Preserve existing dispatch authority. Do not launch jobs.",
+  "defects": "PR 155 eligibility fixes absent on main. No independent signoff.",
+  "remaining": "Continue phases A through J per progress.json.",
+  "next_owner": "Replacement planning coordinator",
+  "resume": "python3 -B scripts/plan.py --check",
+  "rollback": "Withdraw planning branch without changing production records.",
+  "checks": [
+    {
+      "command": "python3 -B scripts/plan.py --check",
+      "expected": "Legacy plan valid",
+      "observed": "252 workers and 48 handoffs verified",
+      "result": "pass"
+    }
+  ]
+}
