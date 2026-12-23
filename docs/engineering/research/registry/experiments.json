@@ -1,0 +1,384 @@
+[
+  {
+    "id": "EXP-0001",
+    "name": "Check graphite fit and density",
+    "domain": "E",
+    "fixture": "graphite",
+    "expected": {
+      "temperature_K": 300,
+      "cp_J_kg_K": 715.32491345,
+      "constant_density_kg_m3": 2160
+    },
+    "tolerance": 1e-06,
+    "reference": "NASA7 low branch at 300 K and 101325 Pa. Compare dH/dT by central differences in checks.py. 2.16 g/cm³ × 1000.",
+    "negative": "Reject 5100 K.",
+    "limits": "Thermal fit only, no strength evidence.",
+    "links": [
+      "SRC-0001",
+      "MAT-0001"
+    ],
+    "forge": [
+      "cad_service/material_trace.py"
+    ],
+    "command": "python -B -m docs.engineering.research.pilots EXP-0001",
+    "hypothesis": "Reproduce the reference within the absolute tolerance and reject the negative control.",
+    "failure": "Withhold this comparison if any output or rejection changes. Inspect the fixture and pinned implementation before updating evidence."
+  },
+  {
+    "id": "EXP-0002",
+    "name": "Inspect STEP exchange independently",
+    "domain": "A",
+    "fixture": "step",
+    "expected": {
+      "x_mm": 100,
+      "y_mm": 60,
+      "z_mm": 6,
+      "radius_mm": 4.5
+    },
+    "tolerance": 1e-09,
+    "reference": "Owned AP214 drawing dimensions from tests/fixtures/step_replay/manifest.json.",
+    "negative": "Reject ambiguous assigned length units.",
+    "limits": "Axis aligned plate, vertex spans and cylinder radius only.",
+    "links": [
+      "SRC-0002",
+      "DAT-0001"
+    ],
+    "forge": [
+      "tests/test_step_two_pass.py"
+    ],
+    "command": "python -B -m docs.engineering.research.pilots EXP-0002",
+    "hypothesis": "Reproduce the reference within the absolute tolerance and reject the negative control.",
+    "failure": "Withhold this comparison if any output or rejection changes. Inspect the fixture and pinned implementation before updating evidence.",
+    "prototype": "PRT-0002"
+  },
+  {
+    "id": "EXP-0003",
+    "name": "Replay an owned SimReady bearing",
+    "domain": "G",
+    "fixture": "asset",
+    "expected": {
+      "tx_m": 0.1,
+      "properties": 0
+    },
+    "tolerance": 1e-12,
+    "reference": "Expected placement from policy.json in metres. Source scale of 0.01 must not rescale it.",
+    "negative": "Unknown dependency transfer rights lock redistribution.",
+    "limits": "Supplied pose. No supplier measurement.",
+    "links": [
+      "SRC-0003",
+      "DAT-0002"
+    ],
+    "forge": [
+      "ai_service/assets/simready.py"
+    ],
+    "command": "python -B -m docs.engineering.research.pilots EXP-0003",
+    "hypothesis": "Reproduce the reference within the absolute tolerance and reject the negative control.",
+    "failure": "Withhold this comparison if any output or rejection changes. Inspect the fixture and pinned implementation before updating evidence.",
+    "prototype": "PRT-0003"
+  },
+  {
+    "id": "EXP-0004",
+    "name": "Compare solid and mesh inertia",
+    "domain": "B",
+    "fixture": "mass",
+    "expected": {
+      "mass_kg": 1.44,
+      "solid_xy": -0.003441184461652316,
+      "mesh_xy": -0.003441184461652316
+    },
+    "tolerance": 1e-12,
+    "reference": "Two 0.72 kg boxes, opposing offsets. Rotate (Ixx-Iyy)sin θ cos θ then subtract mxy per box in kg m².",
+    "negative": "Refuse missing density.",
+    "limits": "Symmetric centers coincide at world origin only in this fixture.",
+    "links": [
+      "SRC-0004",
+      "SRC-0005",
+      "ALG-0001"
+    ],
+    "forge": [
+      "cad_service/result_validity.py"
+    ],
+    "command": "python -B -m docs.engineering.research.pilots EXP-0004",
+    "hypothesis": "Reproduce the reference within the absolute tolerance and reject the negative control.",
+    "failure": "Withhold this comparison if any output or rejection changes. Inspect the fixture and pinned implementation before updating evidence."
+  },
+  {
+    "id": "EXP-0005",
+    "name": "Count signed stress ranges",
+    "domain": "J",
+    "fixture": "cycles",
+    "expected": {
+      "finite": 1.5,
+      "repeated": 2,
+      "range_MPa": 100
+    },
+    "tolerance": 0,
+    "reference": "Three alternating half cycles ±50 MPa. Block closure adds half a cycle.",
+    "negative": "Constant segments separated by a gap yield no cycles.",
+    "limits": "Range is twice amplitude. No life prediction.",
+    "links": [
+      "SRC-0006",
+      "SRC-0007",
+      "ALG-0002"
+    ],
+    "forge": [
+      "ai_service/solvers/mechanics.py"
+    ],
+    "command": "python -B -m docs.engineering.research.pilots EXP-0005",
+    "hypothesis": "Reproduce the reference within the absolute tolerance and reject the negative control.",
+    "failure": "Withhold this comparison if any output or rejection changes. Inspect the fixture and pinned implementation before updating evidence."
+  },
+  {
+    "id": "EXP-0006",
+    "name": "Backtest age and wear estimates",
+    "domain": "J",
+    "fixture": "wear",
+    "expected": {
+      "ridge": 28.91534744,
+      "age_only": 48,
+      "constant_rate": 0
+    },
+    "tolerance": 1e-06,
+    "reference": "Frozen comparison in hours. Linear construction makes constant-rate exact. Ridge value is a regression target.",
+    "negative": "Reuse training serial in test.",
+    "limits": "Six forecasts on two synthetic machines. Reject model promotion.",
+    "links": [
+      "SRC-0008",
+      "DAT-0003"
+    ],
+    "forge": [
+      "ai_service/solvers/jobs.py"
+    ],
+    "command": "python -B -m docs.engineering.research.pilots EXP-0006",
+    "hypothesis": "Reproduce the reference within the absolute tolerance and reject the negative control.",
+    "failure": "Withhold this comparison if any output or rejection changes. Inspect the fixture and pinned implementation before updating evidence."
+  },
+  {
+    "id": "EXP-0007",
+    "name": "Edit a parametric bolt and compare thread pitch",
+    "domain": "B",
+    "fixture": "bolt",
+    "expected": {
+      "coarse_mm": 5,
+      "fine_mm": 4
+    },
+    "tolerance": 1e-06,
+    "reference": "Four turns × one start × 1.25 or 1.00 mm. Mesh height 40 + 5.3 mm within 0.0001 mm.",
+    "negative": "Invalid designation must raise HTTPException.",
+    "limits": "Display mesh, no tolerancing claim.",
+    "links": [
+      "ALG-0101",
+      "SKL-0003"
+    ],
+    "forge": [
+      "cad_service/standard_parts.py",
+      "tests/test_thread_section.py"
+    ],
+    "command": "python -B -m docs.engineering.research.pilots EXP-0007",
+    "hypothesis": "Reproduce the reference within the absolute tolerance and reject the negative control.",
+    "failure": "Withhold this comparison if any output or rejection changes. Inspect the fixture and pinned implementation before updating evidence.",
+    "prototype": "PRT-0007"
+  },
+  {
+    "id": "EXP-0008",
+    "name": "Check dimension and rotation conversions",
+    "domain": "C",
+    "fixture": "units",
+    "expected": {
+      "m": 0.0254,
+      "rad_s": 6.283185307179586
+    },
+    "tolerance": 1e-12,
+    "reference": "One inch and 60 revolutions per minute. One revolution per second equals 2π rad/s.",
+    "negative": "Reject mass to force conversion.",
+    "limits": "Does not prove semantic equivalence of like dimensions.",
+    "links": [
+      "SRC-0203",
+      "SKL-0006"
+    ],
+    "forge": [
+      "ai_service/solvers/units.py"
+    ],
+    "command": "python -B -m docs.engineering.research.pilots EXP-0008",
+    "hypothesis": "Reproduce the reference within the absolute tolerance and reject the negative control.",
+    "failure": "Withhold this comparison if any output or rejection changes. Inspect the fixture and pinned implementation before updating evidence.",
+    "prototype": "PRT-0008"
+  },
+  {
+    "id": "EXP-0009",
+    "name": "Cross-check pipe pressure loss",
+    "domain": "D",
+    "fixture": "pipe",
+    "expected": {
+      "drop_Pa": 32
+    },
+    "tolerance": 1e-10,
+    "reference": "Darcy factor 0.064 at Re 1000, L/D 100 and velocity head 5 Pa.",
+    "negative": "Reject Re 3000.",
+    "limits": "Developed laminar Newtonian flow only.",
+    "links": [
+      "ALG-0111",
+      "SRC-0204",
+      "SKL-0005"
+    ],
+    "forge": [
+      "ai_service/solvers/fluids.py"
+    ],
+    "command": "python -B -m docs.engineering.research.pilots EXP-0009",
+    "hypothesis": "Reproduce the reference within the absolute tolerance and reject the negative control.",
+    "failure": "Withhold this comparison if any output or rejection changes. Inspect the fixture and pinned implementation before updating evidence.",
+    "prototype": "PRT-0009"
+  },
+  {
+    "id": "EXP-0010",
+    "name": "Check cantilever displacement and root stress",
+    "domain": "D",
+    "fixture": "beam",
+    "expected": {
+      "tip_m": 9.259259259259259e-05,
+      "root_Pa": 3333333.3333333335
+    },
+    "tolerance": 1e-08,
+    "reference": "I=4.5e-8 m⁴, tip energy derivative PL³/(3EI), root bending Mc/I. 20 N load.",
+    "negative": "Reject unknown beam theory.",
+    "limits": "Small linear motion, no shear correction.",
+    "links": [
+      "SRC-0201",
+      "SKL-0004",
+      "ALG-0114"
+    ],
+    "forge": [
+      "ai_service/solvers/beam.py"
+    ],
+    "command": "python -B -m docs.engineering.research.pilots EXP-0010",
+    "hypothesis": "Reproduce the reference within the absolute tolerance and reject the negative control.",
+    "failure": "Withhold this comparison if any output or rejection changes. Inspect the fixture and pinned implementation before updating evidence.",
+    "prototype": "PRT-0010"
+  },
+  {
+    "id": "EXP-0011",
+    "name": "Compare LoRA export and provider defaults",
+    "domain": "F",
+    "fixture": "adapter",
+    "expected": {
+      "verified_fields": 9,
+      "trainer": "HuggingFaceTB/SmolLM2-1.7B-Instruct",
+      "provider": "Qwen/Qwen2.5-1.5B-Instruct"
+    },
+    "tolerance": 0,
+    "reference": "Inspect AST constants. Only a byte-equivalent synthetic lineage round trip should pass.",
+    "negative": "Reject a default cross-family pairing and each single-field mutation.",
+    "limits": "Metadata canary only. No loaded adapter or model accuracy.",
+    "links": [
+      "SRC-0301",
+      "SRC-0302",
+      "MOD-0001",
+      "MOD-0002"
+    ],
+    "forge": [
+      "ai_service/ai/llm_provider.py",
+      "training/colab_finetune_workflow.py"
+    ],
+    "command": "python -B -m docs.engineering.research.pilots EXP-0011",
+    "hypothesis": "Reproduce the reference within the absolute tolerance and reject the negative control.",
+    "failure": "Withhold this comparison if any output or rejection changes. Inspect the fixture and pinned implementation before updating evidence."
+  },
+  {
+    "id": "EXP-0012",
+    "name": "Bound padding cost at microbatch four",
+    "domain": "F",
+    "fixture": "padding",
+    "expected": {
+      "grouped": 6144,
+      "original": 7680,
+      "fixed": 10240
+    },
+    "tolerance": 0,
+    "reference": "40 lengths in 32-token steps, eight sizes repeated five times. Four times group maxima.",
+    "negative": "Reject impossible savings below 5760 real positions or no change versus unsorted.",
+    "limits": "Token positions only. No wall-time or gradient claim.",
+    "links": [
+      "SRC-0303",
+      "MOD-0001"
+    ],
+    "forge": [
+      "training/colab_finetune_workflow.py"
+    ],
+    "command": "python -B -m docs.engineering.research.pilots EXP-0012",
+    "hypothesis": "Reproduce the reference within the absolute tolerance and reject the negative control.",
+    "failure": "Withhold this comparison if any output or rejection changes. Inspect the fixture and pinned implementation before updating evidence."
+  },
+  {
+    "id": "EXP-0013",
+    "name": "Compare revision-filtered evidence retrieval",
+    "domain": "L",
+    "fixture": "retrieval",
+    "expected": {
+      "unfiltered": 1,
+      "current": 2
+    },
+    "tolerance": 0,
+    "reference": "The A r2 row is the only eligible pitch. Prior PR 120 FTS5 control.",
+    "negative": "Abstain at absent revision 3.",
+    "limits": "Three synthetic rows, no application permissions tested.",
+    "links": [
+      "SRC-0304"
+    ],
+    "forge": [
+      "ai_service/evidence/evidence_store.py"
+    ],
+    "command": "python -B -m docs.engineering.research.pilots EXP-0013",
+    "hypothesis": "Reproduce the reference within the absolute tolerance and reject the negative control.",
+    "failure": "Withhold this comparison if any output or rejection changes. Inspect the fixture and pinned implementation before updating evidence."
+  },
+  {
+    "id": "EXP-0014",
+    "name": "Stream pinned asset identifiers",
+    "domain": "G",
+    "fixture": "stream",
+    "expected": {
+      "submissions": 256,
+      "revisions": 1
+    },
+    "tolerance": 0,
+    "reference": "256 synthetic names with one pinned revision, counted by unique project key.",
+    "negative": "Reject repeated IDs and HTTP URLs.",
+    "limits": "Exercises identity parsing only, no provider access.",
+    "links": [
+      "DAT-0002",
+      "SRC-0305"
+    ],
+    "forge": [
+      "ai_service/assets/simready.py"
+    ],
+    "command": "python -B -m docs.engineering.research.pilots EXP-0014",
+    "hypothesis": "Reproduce the reference within the absolute tolerance and reject the negative control.",
+    "failure": "Withhold this comparison if any output or rejection changes. Inspect the fixture and pinned implementation before updating evidence.",
+    "prototype": "PRT-0014"
+  },
+  {
+    "id": "EXP-0015",
+    "name": "Test passive one-dimensional impact",
+    "domain": "D",
+    "fixture": "contact",
+    "expected": {
+      "v1_m_s": 0.2,
+      "v2_m_s": 1.2,
+      "momentum_kg_m_s": 4,
+      "loss_J": 1.8
+    },
+    "tolerance": 1e-12,
+    "reference": "Solve 2v₁+3v₂=4 and v₂−v₁=1 independently. Energy falls from 4 to 2.2 J.",
+    "negative": "Reject restitution 1.2 and preserve separating velocities.",
+    "limits": "Isolated point masses, no spin or persistent contact.",
+    "links": [
+      "ALG-0003"
+    ],
+    "forge": [
+      "ai_service/solvers/mechanics.py"
+    ],
+    "command": "python -B -m docs.engineering.research.pilots EXP-0015",
+    "hypothesis": "Reproduce the reference within the absolute tolerance and reject the negative control.",
+    "failure": "Withhold this comparison if any output or rejection changes. Inspect the fixture and pinned implementation before updating evidence."
+  }
+]

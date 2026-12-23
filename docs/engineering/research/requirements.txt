@@ -14,3 +14,8 @@ cantera==3.2.0
 steputils==0.1
 pyparsing==3.3.4
 antlr4-python3-runtime==4.13.2
+fastapi==0.165.2
+shapely==2.2.0
+manifold3d==3.5.5
+mapbox-earcut==2.1.0
+httpx==0.28.1
