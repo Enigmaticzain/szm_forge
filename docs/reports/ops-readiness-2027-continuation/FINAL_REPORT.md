@@ -17,9 +17,12 @@ section 2d. Where this report and an older statement differ, sections 2b to
 The state of all 25 Set 11 PRs is in
 [SET11_RECONCILIATION.md](SET11_RECONCILIATION.md).
 
-Everything is in one pull request,
-[#154](https://github.com/Enigmaticzain/szm_forge/pull/154). It contains
-the full history of #152 and #153 and supersedes both.
+[#154](https://github.com/Enigmaticzain/szm_forge/pull/154) contains the full
+history of #152 and #153 and supersedes both. The corrections in section 2d
+are commits directly on top of its head `7405598ad`. They are in
+[#155](https://github.com/Enigmaticzain/szm_forge/pull/155), which targets the
+branch of #154, because that session could push only to its own branch. #154
+has them once its branch is moved forward, see section 12.
 
 ## 1. Previous repository condition
 
@@ -324,7 +327,8 @@ Duplicate pairs: see §4. Nothing was merged, closed or deleted.
 **Not integrated.** Nothing was merged to `main`. The complete history
 is on branch `arena/b1393e08-szm-forge` in
 [#154](https://github.com/Enigmaticzain/szm_forge/pull/154), as the owner
-asked for one consolidated PR against `main`.
+asked for one consolidated PR against `main`. The corrections of section 2d
+are on `arena/b0d95472-szm-forge` (#155) until step 1 of section 12.
 `finish.py` routes `ops-` work to a maintainer in any case.
 
 ## 11. Remaining external blockers
@@ -338,8 +342,14 @@ asked for one consolidated PR against `main`.
 
 ## 12. Remaining owner-only decisions
 
-1. Merge #154 after independent review, then close #152 and #153 as
-   superseded.
+1. Move #154 forward to the head of #155. This keeps the reviewed commit ID,
+   and GitHub then marks #155 as merged. Merge #154 into `main` after
+   independent review, then close #152 and #153 as superseded.
+
+   ```sh
+   git fetch origin arena/b0d95472-szm-forge
+   git push origin FETCH_HEAD:refs/heads/arena/b1393e08-szm-forge
+   ```
 2. Protect `main`; require the existing checks.
 3. Approve the #152 cleanup proposal (42 archive tags, 33 PR
    closures) — none executed here.

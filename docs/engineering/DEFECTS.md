@@ -300,7 +300,7 @@ Evidence and PR dispositions are in the [delivery audit](../reports/ops-readines
 
 **Close when** discovery carries branch, repository, target, draft state and title, the PR check, dispatch and `finish.py` give the same verdict, and a sibling PR keeps a 24-worker batch open and names the recorded branch.
 
-**In review** · [#154](https://github.com/Enigmaticzain/szm_forge/pull/154): one rule, `returns.inspect_pr`, decides for all three. Regressions in `scripts/test_eligibility.py`.
+**In review** · [#155](https://github.com/Enigmaticzain/szm_forge/pull/155), for #154: one rule, `returns.inspect_pr`, decides for all three. Regressions in `scripts/test_eligibility.py`.
 
 ## F37 · A change after testing starts the integration
 
@@ -308,7 +308,7 @@ Evidence and PR dispositions are in the [delivery audit](../reports/ops-readines
 
 **Close when** only `return.json` may differ between the tested revision and the head, renames count as a removal and an addition, unreadable history stays `unverified`, and the finished work is named in the recovery brief.
 
-**In review** · [#154](https://github.com/Enigmaticzain/szm_forge/pull/154): checked by the same rule as F36.
+**In review** · [#155](https://github.com/Enigmaticzain/szm_forge/pull/155), for #154: checked by the same rule as F36.
 
 ## F38 · Other gaps between the PR check, dispatch and completion
 
@@ -325,4 +325,4 @@ Evidence and PR dispositions are in the [delivery audit](../reports/ops-readines
 
 **Close when** each case has a regression that fails without its guard.
 
-**In review** · [#154](https://github.com/Enigmaticzain/szm_forge/pull/154): 20 guards were removed in turn, and the tests failed every time.
+**In review** · [#155](https://github.com/Enigmaticzain/szm_forge/pull/155), for #154: 20 guards were removed in turn, and the tests failed every time.

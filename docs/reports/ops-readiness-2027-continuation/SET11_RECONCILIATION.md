@@ -136,7 +136,7 @@ activation, claim 11.010 for `arena/feb4a416-szm-forge` and stamp again.
 
 ## Order of work
 
-1. Review and merge #154, then activate ownership.
+1. Review and merge #154 with the corrections of #155, then activate ownership.
 2. Issue 11.001, 11.016 and 11.018.
 3. Decide the four pairs.
 4. Repair #135, #140 and #148, and include the 11.008 checkpoint in #124.
