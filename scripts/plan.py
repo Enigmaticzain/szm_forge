@@ -789,7 +789,9 @@ def main():
             flow.export(args.bundle, label, requested, rows, source, prompts)
             print(flow.summary(label, requested, rows, source))
         else:
-            print("\n\n-----\n\n".join(prompts))
+            skipped = [flow.owner_text(key, row) + ". Not issued." for key, row in rows.items()
+                       if row["state"] == "claimed" and key not in requested]
+            print("\n\n-----\n\n".join([*prompts, *skipped]))
         return
     print("Use --next --live for active work, --resume ID for an existing branch. Owner reviews follow separately.")
     if active > max(cycle.execution_batches(jobs)):

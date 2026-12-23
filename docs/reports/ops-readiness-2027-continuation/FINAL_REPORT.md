@@ -6,6 +6,11 @@ Continuation of [PR #152](https://github.com/Enigmaticzain/szm_forge/pull/152)
 into this branch unchanged (merge commit `7876453b1`) and preserved
 with attribution; everything below is additional repair on top.
 
+A review of head `55a51ae15` then found ten defects in the ownership,
+rights, CI and return work. Section 2b lists each one with its result
+before and after the repair. Where this report and an older statement
+differ, the section 2b behaviour applies.
+
 ## 1. Previous repository condition
 
 - 168 branches, 65 open PRs (52 drafts) — re-verified by API on
@@ -35,6 +40,28 @@ with attribution; everything below is additional repair on top.
    broken Markdown links, 265 tracked binaries, vendored
    `codes/` (182,420 files) unscanned.
 
+## 2b. Second review of PR #153: before and after
+
+The same reproduction ran on `55a51ae15` and on the repaired code.
+
+| # | Reproduction | Before | After |
+|---|---|---|---|
+| 1 | Two repositories, one bare remote, default `claims.py claim 11.001` | Both succeed | First exit 0, second exit 3 |
+| 2 | `--backend git --remote origin` in both | Both "already exists", 0 refs on the remote | First exit 0, second exit 3, ledger on the remote |
+| 3 | 11.003 and 11.004 claim `src/shared.cpp` after reading the same inventory | Both succeed | One succeeds, one overlap conflict |
+| 4 | Heartbeat of A delayed past a transfer to B | A becomes owner again | A refused, B stays owner |
+| 5 | Token in the shared record and in `list` | Present | Absent. Only a verifier is shared, and `list` omits that too |
+| 6 | 11.001 published, 11.002 claimed | Advances to 11B | Batch 11 stays open, nothing issued |
+| 7 | Dependency owner null, owner blank, evidence, revision or path null | Redistribution allowed in all 5 | Blocked in all 5 |
+| 8 | Ownership, dashboard and readiness tests in CI | In no workflow | `Developer tooling checks`, jobs `tooling` and `regressions` |
+| 9 | `return.json` tested revision | Predates 23 changed paths | Stamped on the last commit before the return. Only `return.json` changes after it |
+
+`scripts/test_bench_profile.py` also ran in no workflow. It does now.
+
+**Cause of 2.** The old store created an empty temporary repository
+and ran `git push origin` inside it, where `origin` does not exist. It
+then reported every failed push as an existing claim.
+
 ## 3. Repairs implemented
 
 | Area | Change |
@@ -42,7 +69,10 @@ with attribution; everything below is additional repair on top.
 | Review enforcement | `returns.review_tags()` covers *every* reviewer row (pass or not-run); `validate_independent_record()` requires structured per-criterion evidence (assignment, head, distinct reviewer, procedure, expected, observed, verdict) whenever mandatory criteria exist; `finish.approval()` rejects generic approvals for such tasks both before and after merge; drafts return `REVIEW` (review may begin) but never integrate. Legacy flat records still work only when no mandatory criteria exist. |
 | Asset rights | Mandatory root/dependency metadata (path, valid hash, owner, revision, evidence, kind, rights, valid SPDX) forces `unknown` for every action; explicit `null`/non-list dependency collections are unreadable and block; `approval_fingerprint()` now covers canonical full metadata (SPDX, custom terms, attribution, ownership, content, dependencies, order-insensitively) so any such change invalidates the cache; `read_packaging_manifest` rejects explicit nulls; SimReady `redistribute` now also requires a valid SPDX licence via the shared validator. |
 | Dev server | Bounded polling (default 30 s, `SZM_UI_DEV_TIMEOUT_SECONDS`) against HTTP 200 **plus** `<title>SZM Forge</title>` + `<div id="root">`; pre-start busy-port refusal; early-exit detection; missing Vite binary fails before fork; timeout kills only the owned PID. Process-specific shutdown preserved. |
-| Ownership | New `scripts/claims.py`: session+token identity (not GitHub login), atomic claims, heartbeat, TTL expiry, stale-owner rejection, transfer, overlapping-file detection, reconcile (releases published, flags orphans). File store (flock, re-entrant) and Git store (`refs/claims/*`, non-force push create, `--force-with-lease` updates). `dispatch.next_work(..., claims=)` no longer re-issues claimed work. Production git backend needs owner approval of the ref namespace. |
+| Ownership | `scripts/claims.py`: one ledger at `refs/claims/ledger` holds every claim with its write scope. Each change is validated against the exact revision it read and pushed with a lease on that revision, so a stale operation is validated again or refused. Paths are normalized, and equal, nested, case and Unicode variants conflict. Git on `origin` is the default, a local file must be named explicitly and nothing falls back to it. Network, sign-in, permission, configuration and damaged-ledger failures are separate errors (exit 5), never conflicts (exit 3). A lost reply is recognised by its operation ID. |
+| Credentials | 256-bit random token per claim, kept in `.git/szm-ownership/credentials.json` (0600). The ledger stores a SHA-256 verifier bound to assignment and session, compared in constant time. No command prints or accepts a token. A transfer uses a verifier made by the receiver. |
+| Dispatch | `plan.py` reads ownership for `--next`, `--set`, `--resume`, `--prompt` and the new `--launch`, and stops if it cannot be read. Claimed work is an outstanding dependency. Workers and the integration of a batch exclude each other. `returns.py stamp` refuses a session that lost its claim. `finish.py --integrate` waits for active workers, and `DONE` closes the claim. |
+| Asset metadata | Mandatory fields must be text with content before any conversion, for the asset and for dependencies at any depth. Null rights or licence fields count as unreadable, not absent. |
 | Maintenance | `scripts/health_dashboard.py`: returns, duplicate PRs, broken links, secret patterns (placeholder defaults excluded), binaries, dependency pin conflicts, claims summary, deterministic `suggest_reviewer()`. |
 | Transferability | `docs/engineering/TRANSFERABLE_ASSIGNMENTS.md`: lifecycle, CLOUD/LAPTOP only, 16 required assignment fields, claim/review/recovery procedures. |
 | Laptop | `docs/reports/ops-readiness-2027-continuation/LAPTOP_PROMPT.md` (self-contained; supersedes the #152 version). |
@@ -58,39 +88,66 @@ with attribution; everything below is additional repair on top.
 
 ## 5. Tests performed and actual results
 
-```
-python3 -m pytest scripts/test_returns.py scripts/test_finish.py \
-  scripts/test_dispatch.py scripts/test_set_cycle.py \
-  scripts/test_claims.py scripts/test_health_dashboard.py \
-  tests/test_asset_permissions.py tests/test_simready_manifest.py \
-  tests/test_dev_server_readiness.py -q
-136 passed
-```
+Run on a clean checkout of the tested commit with `codes/` excluded, as
+in CI, and with an `origin` that does not exist. No test can therefore
+have contacted the production repository.
 
-New regressions cover: generic-approval rejection (pre- and
-post-merge), self-filled C2, structured-record validation, draft
-review; invalid/missing dependency metadata, null collections,
-nested dependencies, SPDX/attribution invalidation; dev-server
-slow/wrong/early-exit/busy/missing/decoy fixtures (real compiled
-`ReactUIManager.cpp`); 50-worker claim races (file + git bare);
-health-dashboard link/secret/binary/dependency detection.
+| Command | Result |
+|---|---|
+| The 9 test files as reviewed at `55a51ae15`, unmodified, against the repaired code | 136 passed |
+| The same 9 files with the new regressions | 394 passed |
+| Workflow job `tooling`: 9 unittest modules | 87 passed |
+| Workflow job `regressions`: ownership and dispatch | 53 passed |
+| Workflow job `regressions`: readiness, asset rights, bench profile | 354 passed, 0 skipped |
+| `test_repo_guard`, `test_workshop_identity` (other workflows) | 33 passed |
+| `repo_guard.py --base d460619d3` | 0 findings |
+
+The three workflow rows and the last test row are 527 distinct tests.
+The new metadata tests fail 72 times on the reviewed
+`permissions.py`. Each of eight guards was removed in turn (revision
+lease, scope check, lost-reply detection, owner check, activation gate,
+integration wait, release at `DONE`, stamp check) and the tests failed
+every time.
+
+`resume.sh` was run against an isolated remote with this revision as
+`main`. The owner resumed 11.004, a second checkout was refused, and
+`next` issued the other 23 assignments.
 
 ## 6. Concurrency verification
 
-`docs/reports/ops-readiness-2027-continuation/bench_concurrency.py`:
+[bench_concurrency.py](bench_concurrency.py) starts 50 separate
+processes, each in its own clone with its own copy of the tools.
+Results from the cloud machine are in
+[bench_concurrency.json](bench_concurrency.json).
 
-- File store, 50 workers, one assignment: **1 winner, 49 conflicts, 0.018 s**
-- Git store (local bare remote), 50 workers: **1 winner, 49 conflicts, 0.861 s**
-- Two agents sharing one GitHub login are distinguished by
-  `session_id`; stale-owner heartbeat/transfer is rejected.
+| Scenario | Outcome | All finished in |
+|---|---|---|
+| 50 agents, one assignment | 1 owner, 49 conflicts | 5.4 s |
+| 50 assignments in 25 pairs that share files | 25 owners, 25 conflicts, 0 overlaps | 12.4 s |
+| 50 assignments, separate files | 50 owners. 50 heartbeats at once also succeed | 15.7 s |
+| 25 transfers racing 25 heartbeats of the old owners | 25 transferred, 0 old owners restored. 50 later attempts by old owners all refused | 11.0 s |
+| Abandoned claim, 49 agents after expiry | 1 new owner, 48 conflicts, old owner refused | 5.1 s |
+| 49 separate assignments, smart HTTP, 300 ms added per exchange | 49 owners | 84.4 s |
+| 25 overlapping pairs, smart HTTP, 20% of exchanges cut | 13 owners, 6 conflicts, 31 told "unavailable". After recovery 25 owners, 0 overlaps, 0 lost or false claims | 13.0 s |
 
-## 7. Scalability benchmark results
+No private token appeared in any Git object on the remote or in any
+output that was searched (the 50 separate and the interrupted claims).
 
-- Index of 10,479 synthetic assignments: lookup pass 0.0003 s.
+Every change goes through one ledger, so simultaneous claims queue. One
+claim took 2.2 s with 300 ms per exchange, and the last of 49 took
+83 s. Start large batches in waves. An agent that waits 180 s gets exit
+5 and has no claim.
+
+## 7. Scalability and GitHub
+
 - PR #152's dispatch benchmark (preserved): 10,400 assignments,
   140.8 s → 12.5 s for published-return checks.
-- Live GitHub rate limits and `check_jobs` cost are **not**
-  measured (stubbed in the previous benchmark, unchanged here).
+- GitHub compatibility checked without writing: reading the ledger ref
+  works with and without sign-in, and GitHub accepted a dry-run push to
+  `refs/claims/ledger` with a lease. The repository has no rulesets.
+- **Not proven:** a real write to that ref on GitHub, its speed there,
+  and rate limits at 200 assignments a week. The first real write is
+  the activation, which needs the owner.
 
 ## 8. PR and branch reconciliation status
 
@@ -112,16 +169,19 @@ Duplicate pairs: see §4. Nothing was merged, closed or deleted.
 
 - Base: `d460619d3b59452c34334a6e7846a3cb313b80fb` (main)
 - PR #152 head incorporated: `18238c07532b87296e519ebcf402972b77d9ade1`
-- Continuation merge commit: `7876453b1d0105de0d32319cdbf918ea867e0049`
-- Tested head: see the PR opened from this branch (commit hash in
-  its description / `git log -1` on `arena/1a5f736f-szm-forge`).
+- Merge of PR #152: `7876453b1d0105de0d32319cdbf918ea867e0049`
+- Reviewed head of PR #153: `55a51ae1551a560c5a5de2306d93df1bfb60e195`
+- Ownership and rights implementation: `41d00abaf605d0191a7448e9ed16114fa4b70b1b`
+- Tested revision: the `tested` field of [return.json](return.json). It
+  is the commit that contains this report.
 
 ## 10. Actual main integration status
 
-**Not integrated.** No merge to `main` was performed. This
-continuation is a draft PR for maintainer review; PR #152 remains
-open and unmerged. `finish.py` would route `ops-` work to a
-maintainer in any case.
+**Not integrated.** Nothing was merged to `main`. The repair commits
+continue PR #153 from its reviewed head on branch
+`arena/b1393e08-szm-forge`, because the session that made them may only
+push there. They fast-forward #153. No second PR was opened.
+`finish.py` routes `ops-` work to a maintainer in any case.
 
 ## 11. Remaining external blockers
 
@@ -138,7 +198,9 @@ maintainer in any case.
 3. Approve the #152 cleanup proposal (42 archive tags, 33 PR
    closures) — none executed here.
 4. Decide #22, #118, #151 (rights / conflicts).
-5. Allow pushes to `refs/claims/*` for production claim storage.
+5. Activate shared ownership once this is on `main`:
+   `claims.py activate --authorized-by NAME`. Until then production
+   claims are refused and open PRs are the only record.
 6. Keep the full build on every `arena/**` push? Move `codes/`
    and root clutter (22 MB pitch deck) out of Git?
 
@@ -148,19 +210,24 @@ maintainer in any case.
 
 ## 14. Cloud readiness verdict
 
-**IMPLEMENTED, AWAITING REVIEW.** All cloud-compatible repairs in
-§3 are implemented and tested (136 tests). They are not on `main`
-until a maintainer merges after independent review.
+**IMPLEMENTED, AWAITING REVIEW.** The repairs in §2b and §3 are
+implemented and tested. They are not on `main` until a maintainer
+merges them after independent review.
 
 ## 15. Overall 2027 readiness verdict
 
-**IN PROGRESS — not ready to scale yet.** The enforcement,
-rights, readiness and ownership mechanisms now exist and are
-tested at 50-worker concurrency, but: #152 is unmerged, `main`
-is unprotected, 10B/11B integration still runs strictly serially,
-and live GitHub API behaviour at 200 assignments/week is
-unmeasured. Do not dispatch 20–50 agents until review and
-owner decisions above are done.
+**IN PROGRESS, not ready to scale yet.** Ownership holds with 50
+separate processes and checkouts, but it is not activated in
+production and has never written to GitHub. #152 and #153 are unmerged,
+`main` is unprotected, and 10B/11B integration still runs strictly
+serially. After activation, start with a few agents and compare claim
+times with §6 before dispatching 20 to 50.
+
+**Limits of the ownership layer.** Anyone with push access can edit the
+ledger, so it coordinates cooperating agents and does not stop a
+malicious one. It reserves the paths an agent declares and cannot see
+undeclared edits. It assumes clocks within 5% of the lease (at most
+2 minutes) of each other.
 
 ## Requirement classifications
 
@@ -168,14 +235,14 @@ owner decisions above are done.
 |---|---|---|
 | Preserve PR #152 work | VERIFIED | Merge `7876453b1`, 15 commits unchanged |
 | Review enforcement (§3) | IMPLEMENTED, AWAITING REVIEW | `returns.validate_independent_record`, `finish.approval`; tests in `scripts/test_finish.py` |
-| Asset rights (§4) | IMPLEMENTED, AWAITING REVIEW | `permissions.py`, SimReady gate; `tests/test_asset_permissions.py` 49 passed |
+| Asset rights (§4) | IMPLEMENTED, AWAITING REVIEW | `permissions.py`, SimReady gate; `tests/test_asset_permissions.py` |
 | Dev-server readiness (§5) | IMPLEMENTED, AWAITING REVIEW | `ReactUIManager.cpp`; 6 headless fixtures passed |
-| Concurrent ownership (§6) | IMPLEMENTED, AWAITING REVIEW | `scripts/claims.py`; 50-worker races 1/49 both backends |
+| Concurrent ownership (§6) | IMPLEMENTED, AWAITING REVIEW | `scripts/claims.py`; `scripts/test_ownership.py`, `scripts/test_ownership_dispatch.py`, §6 |
 | GitHub reconciliation (§7) | IN PROGRESS | Live counts re-verified; no merges/closes (owner authorization required) |
 | Permanent maintenance (§8) | IMPLEMENTED, AWAITING REVIEW | `health_dashboard.py` + tests; reviewer routing |
 | 2027 scale (§9) | IN PROGRESS | Concurrency + index benches done; live API/serial-batch limits unmeasured |
 | Transferable assignments (§10) | IMPLEMENTED, AWAITING REVIEW | `docs/engineering/TRANSFERABLE_ASSIGNMENTS.md` |
 | Completion policy (§11) | IMPLEMENTED, AWAITING REVIEW | Enforced in `finish.py`/`returns.py` (see §3) |
 | Laptop-only work (§12) | LAPTOP REQUIRED | `LAPTOP_PROMPT.md` in this folder |
-| Production `refs/claims/*` | OWNER AUTHORIZATION REQUIRED | Owner must allow the ref namespace |
+| Production ownership ledger | OWNER AUTHORIZATION REQUIRED | `claims.py activate`; first real GitHub write unproven |
 | Physical desktop verification | LAPTOP REQUIRED | Laptop prompt step 4–6 |

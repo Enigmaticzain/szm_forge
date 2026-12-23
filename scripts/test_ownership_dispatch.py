@@ -121,7 +121,7 @@ class PlanDispatchTests(PlanCase):
                 text = self.plan(*args)
                 self.assertNotIn("Work only on SZM Forge 11.001 ", text)
                 self.assertEqual(text.count("Work only on SZM Forge 11."), 23, args)
-            self.assertIn("11.001 is claimed by agent-far, session far", self.plan("--set", "11"))
+                self.assertEqual(text.count("11.001 is claimed by agent-far, session far"), 1, args)
             for args in (["--prompt", "11.001"], ["--resume", "11.001", "--live"]):
                 with self.assertRaisesRegex(ValueError, "claimed by agent-far.*claims.py transfer"):
                     self.plan(*args)
