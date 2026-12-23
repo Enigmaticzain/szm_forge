@@ -293,3 +293,36 @@ Evidence and PR dispositions are in the [delivery audit](../reports/ops-readines
 **Close when** a `ready` worker or integration return needs a live claim, its PR carries a receipt (assignment, branch, session, tested revision) that matches the shared ledger after release, transfer and expiry, a second separate submission is refused, no token is published, blocked reports and returns already on main stay valid, and no instruction offers a way around the claim.
 
 **In review** · [#154](https://github.com/Enigmaticzain/szm_forge/pull/154): implemented with regressions in `scripts/test_submissions.py`. Production effect starts when the owner activates the ledger. Until then numbered `ready` PRs are refused.
+
+## F36 · A copied submission starts the integration
+
+**High (delivery) · every numbered assignment.** PR discovery did not read the PR's branch. When the tested commit and receipt of 11.002 were copied from `arena/owner` to `arena/sibling`, `returns.py pr` refused the sibling PR but dispatch counted it as `ready` and issued 11B.001.
+
+**Close when** discovery carries branch, repository, target, draft state and title, the PR check, dispatch and `finish.py` give the same verdict, and a sibling PR keeps a 24-worker batch open and names the recorded branch.
+
+**In review** · [#154](https://github.com/Enigmaticzain/szm_forge/pull/154): one rule, `returns.inspect_pr`, decides for all three. Regressions in `scripts/test_eligibility.py`.
+
+## F37 · A change after testing starts the integration
+
+**High (delivery) · every numbered assignment.** Dispatch and `finish.report` never compared the tested revision with the PR head. A product change pushed after `stamp` was refused by `returns.py pr`, counted as `ready` by dispatch, which issued 11B.001, and accepted by `finish.report`.
+
+**Close when** only `return.json` may differ between the tested revision and the head, renames count as a removal and an addition, unreadable history stays `unverified`, and the finished work is named in the recovery brief.
+
+**In review** · [#154](https://github.com/Enigmaticzain/szm_forge/pull/154): checked by the same rule as F36.
+
+## F38 · Other gaps between the PR check, dispatch and completion
+
+**Medium to high (delivery) · found in the F36 and F37 lifecycle audit.**
+
+- A file moved onto `return.json` hid its removal from all three tools.
+- PRs from a fork, or into another branch than main, could count. A fork's `blocked` return could close a batch.
+- Dispatch counted drafts, invalid titles and PRs that edit another worker's return.
+- Unreadable GitHub data or history could still lead to integration.
+- An untracked local `return.json` counted as published work.
+- An integration PR could contain a worker return without that worker's tested history.
+- `returns.py check` did not notice a wrong branch before the push.
+- The health dashboard showed zero duplicate PRs when GitHub was not read.
+
+**Close when** each case has a regression that fails without its guard.
+
+**In review** · [#154](https://github.com/Enigmaticzain/szm_forge/pull/154): 20 guards were removed in turn, and the tests failed every time.

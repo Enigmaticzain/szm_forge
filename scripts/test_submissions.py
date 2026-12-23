@@ -2,6 +2,7 @@
 
 Every agent here is a separate clone with its own credentials, running the real command line.
 """
+import contextlib
 import json
 import os
 from pathlib import Path
@@ -26,6 +27,16 @@ def commit(repo, message="work"):
     git("add", "-A", cwd=repo)
     git("-c", "user.name=T", "-c", "user.email=t@example.org", "commit", "--allow-empty", "-qm", message, cwd=repo)
     return git("rev-parse", "HEAD", cwd=repo)
+
+
+@contextlib.contextmanager
+def inside(folder):
+    before = os.getcwd()
+    os.chdir(folder)
+    try:
+        yield
+    finally:
+        os.chdir(before)
 
 
 class Agent:
@@ -113,13 +124,16 @@ class SubmissionCase(unittest.TestCase):
     def ledger(self):
         return json.loads(git("show", f"{claims.LEDGER_REF}:{claims.LEDGER_FILE}", cwd=self.bare))
 
-    def check(self, head, branch, task=TASK, draft=False, **env):
-        """The PR check exactly as CI does it: a fresh clone and the two scripts alone."""
+    def check(self, head, branch, task=TASK, draft=False, pull=None, **env):
+        """The PR check exactly as CI does it: a fresh clone and the two scripts alone.
+
+        ``pull`` replaces the event's pull request with a complete GitHub row.
+        """
         folder = Path(tempfile.mkdtemp(dir=self.folder))
         repo = folder / "repo"
         git("clone", "-q", "--no-local", str(self.bare), str(repo))
         event = folder / "event.json"
-        event.write_text(json.dumps({"pull_request": dict(
+        event.write_text(json.dumps({"pull_request": pull or dict(
             base=dict(sha=self.base), head=dict(sha=head, ref=branch), title=f"[{task}] Replay", draft=draft)}))
         steps = (ROOT / ".github/workflows/agent-return.yml").read_text().split("run: |\n")[1]
         result = subprocess.run(["bash", "-c", re.sub("^ {10}", "", steps, flags=re.M)], cwd=repo, text=True,
@@ -451,6 +465,12 @@ class IntegrationTests(SubmissionCase):
         raw = agent.file(task).read_bytes()
         return patch.object(finish.subprocess, "check_output", return_value=raw)
 
+    def pull(self, agent, branch):
+        """The committed head as GitHub describes its PR."""
+        head = git("rev-parse", "HEAD", cwd=agent.repo)
+        return head, {"headRefOid": head, "headRefName": branch, "title": f"[{TASK}] Replay", "isDraft": False,
+                      "baseRefName": "main", "headRepository": {"nameWithOwner": returns.REPO}}
+
     def test_combined_pr_after_every_worker_released(self):
         a, b, lead = self.agents("a", "b", "lead")
         for agent, task in ((a, "11.002"), (b, "11.003")):
@@ -478,21 +498,24 @@ class IntegrationTests(SubmissionCase):
         self.accept(a.claim())
         a.submit()
         self.accept(a.run("claims.py", "release", TASK, "--session-id", "s-a"))
-        with patch.dict(os.environ, SZM_OWNERSHIP_REMOTE=str(self.bare)):
+        with patch.dict(os.environ, SZM_OWNERSHIP_REMOTE=str(self.bare)), inside(a.repo):
             for branch, message in ((a.branch, None), ("arena/copy", "submitted from branch arena/a")):
                 with self.published(a):
+                    head, pr = self.pull(a, branch)
                     if message:
                         with self.assertRaisesRegex(ValueError, message):
-                            finish.report(TASK, "e" * 40, {"headRefName": branch})
+                            finish.report(TASK, head, pr)
                     else:
-                        finish.report(TASK, "e" * 40, {"headRefName": branch})
+                        finish.report(TASK, head, pr)
             data = json.loads(a.file().read_text())
             data.pop("ownership")
             a.file().write_text(json.dumps(data))
+            commit(a.repo, "strip")
             with self.published(a):
-                finish.report(TASK, "e" * 40)  # Already merged, for example before this rule.
+                head, pr = self.pull(a, a.branch)
+                finish.report(TASK, head)  # Already merged, for example before this rule.
                 with self.assertRaisesRegex(ValueError, "no ownership evidence"):
-                    finish.report(TASK, "e" * 40, {"headRefName": a.branch})
+                    finish.report(TASK, head, pr)
 
     def test_dispatch_does_not_treat_an_unowned_result_as_submitted(self):
         a, = self.agents("a")
@@ -500,10 +523,17 @@ class IntegrationTests(SubmissionCase):
         a.submit()
         receipts = self.ledger()["receipts"]
 
+        head = git("rev-parse", "HEAD", cwd=a.repo)
+        pr = returns.PullRequest(7, head, "url", a.branch, returns.REPO, "main", False, f"[{TASK}] Replay")
+        real = subprocess.run
+
         def status(recorded):
             raw = a.file().read_bytes()
-            with patch.object(dispatch.subprocess, "run", return_value=subprocess.CompletedProcess([], 0, raw)):
-                return dispatch.remote_status((TASK, "e" * 40, self.base), recorded)
+
+            def run(command, *args, **kw):
+                return subprocess.CompletedProcess([], 0, raw) if command[0] == "gh" else real(command, *args, **kw)
+            with patch.object(dispatch.subprocess, "run", side_effect=run):
+                return dispatch.remote_status((TASK, head, self.base), recorded, pr, a.repo)
         self.assertEqual(status(receipts), "ready")
         self.assertEqual(status({}), "unowned")
         data = json.loads(a.file().read_text())

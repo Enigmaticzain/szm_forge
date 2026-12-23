@@ -101,6 +101,23 @@ The PR check, dispatch and `finish.py` compare that field with the
 ledger. The receipt stays there after release, transfer and expiry, so
 the check gives the same answer later. `claims.py receipts` lists them.
 
+All three use one rule. A `ready` PR counts as submitted when it comes from
+the recorded branch of this repository, targets main, passes the PR check and
+changed nothing but `return.json` after the tested revision. Otherwise the
+batch stays open and dispatch shows why:
+
+| State | What to do |
+|---|---|
+| `wrong-branch` | Continue the PR of the recorded branch. To use this branch instead, claim, retest and stamp on it |
+| `untested-changes` | Keep the commits, retest the head, claim and stamp again |
+| `unowned` | Claim the ID for this branch and stamp the tested result again |
+| `refresh-evidence` | Complete the missing criteria on the same PR |
+| `wrong-source` | Open the PR from the claimed branch of this repository into main |
+| `refused` | Repair the PR until its required-return check passes |
+| `draft` | Mark the PR ready for review, or set the return to `working` |
+| `unverified` | Restore GitHub, history or ledger access and dispatch again. Do not repeat or restamp the work |
+| `reconcile` | Two PRs claim the ID. Continue on one. The owner decides about the other |
+
 | Case | Result |
 |---|---|
 | `ready` without a claim, or with an expired one | Refused by `stamp`, the PR check and dispatch |
