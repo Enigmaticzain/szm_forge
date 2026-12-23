@@ -1,0 +1,42 @@
+{
+  "task": "ops-engineering-intelligence",
+  "status": "ready",
+  "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+  "tested": "d52a735f91dde07bd9045fcd16f18ee6bafc32f7",
+  "owner": "Engineering Intelligence Library research maintainer",
+  "summary": "2026-12-23. Eight pinned references, seven assignment mappings and four architecture owner mappings in docs/engineering/research. Includes an offline comparison suite, synthetic datasets and .agents/skills/szm-research-replay. No shared contracts, production code or plan changes.",
+  "skills": "szm-feature-reconstruction guided the reference and counterexample checks. hf-cli identified revision-specific metadata retrieval. The CLI was absent, so public HTTP metadata and card requests were tested separately. The new replay skill describes the offline procedure.",
+  "sources_and_rights": "See docs/engineering/research/manifest.json for symbols, Git blobs, pinned terms and restrictions. Reviewed PR 120 at 1b3172c7, PR 156 at 7c13b2f2 and PR 157 at 5b1077ee. PR 141 supplies a prior supplier digest only. Dataset card and metadata requests returned HTTP 403 here. No commercial or transfer rights inferred. No external code, coefficients, weights or supplier payloads copied.",
+  "decisions": "Use steputils for independent STEP entity checks, with duplicate and unit checks for the controlled layouts. Use graphite only within the NASA7 fit for thermal checks. Preserve finite residuals separately from repeating blocks. Ridge lost to the linear wear baseline. Keep all boundaries advisory.",
+  "defects": "No production changes. steputils DataSection.add replaces duplicate IDs, so the fixture check rejects repeats up front. World-axis tensors require pose as well as material and shape evidence. Report this dependency to the architecture owner before adoption.",
+  "remaining": "Independent review required. Live supplier verification, real measured life validation, unrestricted STEP geometry, deployment rights and production integration are excluded. Recheck the architecture manifest on later revisions. No beam material property claim.",
+  "next_owner": "Independent research reviewer, followed by the architecture and planning owners for their own adoption decisions.",
+  "resume": "python3 -B docs/engineering/research/catalog.py then follow docs/engineering/research/README.md for the pinned Git objects and isolated Python 3.12 replay.",
+  "rollback": "Remove the optional research environment and revert only this research branch's commits if integrated. No stored projects or migrations are affected.",
+  "checks": [
+    {
+      "command": "python3 -B docs/engineering/research/catalog.py --architecture",
+      "expected": "Match the pinned manifest digest, owner IDs, baseline and both research requests.",
+      "observed": "Exit 0 with 8 references, 7 mappings and 4 architecture owners. The pinned v1 prototype is separate from main.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B docs/engineering/research/catalog.py --export",
+      "expected": "Export exact revision and stable IDs. Check the output using the provisional planning reader where available.",
+      "observed": "Exit 0. Local planning reader research_context from 53c6d9eaf matched all 7 mappings at the tested SHA. This is a compatibility check only.",
+      "result": "pass"
+    },
+    {
+      "command": "python -B -m docs.engineering.research.replay",
+      "expected": "Complete an offline replay twice in the isolated requirements environment with identical output.",
+      "observed": "Exit 0. JSON compared byte for byte. Box pair 1.44 kg. Open sequence 1.5 finite versus 2 repeating cycles. Mean absolute error 28.91534744 h for Ridge, 48 h for age-only, 0 h for constant rate. Graphite heat capacity 715.325 J/(kg K) at 300 K.",
+      "result": "pass"
+    },
+    {
+      "command": "python -B -m pytest -q -p no:cacheprovider docs/engineering/research/checks.py tests/test_simready_manifest.py",
+      "expected": "Match analytical inertia to 1e-12 kg m^2, central enthalpy derivatives to 1e-7 relative, STEP dimensions in mm and negative controls.",
+      "observed": "Exit 0. 65 passed on Linux x86-64 with Python 3.12.14. Plate 100 x 60 x 6 mm, cylinder radius 4.5 mm. OCCT box 100 x 20 x 10 mm. Rejected invalid density, leakage, extrapolation, malformed references and missing or ambiguous length units. Unknown transfer permission blocked redistribution.",
+      "result": "pass"
+    }
+  ]
+}
