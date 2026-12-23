@@ -10,9 +10,9 @@ import re
 import sys
 
 if __package__:
-    from . import plan, returns
+    from . import plan, returns, annual_handoff as handoff
 else:
-    import plan, returns
+    import plan, returns, annual_handoff as handoff
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT / "agent_plans/annual"
@@ -201,8 +201,10 @@ def batch(n, w, phase, prior, demo, cases, route, work):
                         environment=LAPTOP if n == 599 else CLOUD, hours=8 if release else 4,
                         inputs=[r['id'] for r in records],
                         scope=sorted({s for r in records for s in r['scope'] if not s.startswith('docs/') }
-                                     | {f'docs/reports/{gate}'} | (set() if phase >= 10 else {route['anchor'].split(':')[0]})),
+                                     | {f'docs/reports/{gate}'} | (set() if phase >= 10 else {route['anchor'].split(':')[0]} - {path for _,path,_ in handoff.RESERVED.values()})),
                         **route))
+    if n in handoff.RESERVED:
+        records[-1]['scope'].append(handoff.RESERVED[n][1])
     return records
 
 
@@ -268,6 +270,9 @@ def check_graph(groups):
                             and str(p)==s.casefold() and p not in paths and p not in parents and paths.isdisjoint(p.parents), k)
                     paths.add(p)
                     parents.update(p.parents)
+            for owner_n, (_, path, _) in handoff.RESERVED.items():
+                if path in r['scope']:
+                    require(is_gate and owner_n==n, f'Unreserved owner path in {k}')
             known.add(k)
         require(group == next(canonical), f'Set {n} differs from canonical inputs')
         prev = gate['id']
@@ -350,7 +355,7 @@ def operating(r):
         extra = """
 Use an isolated profile on the actual device with permission and a verified backup. Record OS, devices, driver, launcher, resolved executable and visible version. Compare the manifest and loaded hashes, disconnect provider services, replay, roll back and verify the original project. Missing hardware leaves this gate blocked.
 """
-    return '\n'+(BASE/'protocol.txt').read_text()+extra
+    return '\n'+handoff.notes(r['set'], r['week'], 'B.' in r['id'])+'\n\n'+(BASE/'protocol.txt').read_text()+extra
 
 
 def integrate(group):
@@ -374,6 +379,9 @@ def page(group):
              references(gate),
              'From the repository root run `python3 -B scripts/plan.py --annual prompt '+group[0]['id']+
              '` with the selected ID for the complete portable brief. [Shared requirements](../protocol.txt).']
+    note = handoff.notes(n,gate['week'],True)
+    if note:
+        lines.append('**Coordination** · '+note)
     for r in group[:-1]:
         lines.extend([f"## {r['id']} · {r['title']}",
                       f"{r['environment']} · {r['role']} · {r['hours']} h · {r['requirement']} · forge-{r['track']}",
@@ -452,9 +460,11 @@ def reference_links():
 
 def cli(argv):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action',choices=['status','generate','verify','prompt','set','find','inspect'])
+    parser.add_argument('action',choices=['status','handoff','handoff-live','generate','verify','prompt','set','find','inspect'])
     parser.add_argument('key',nargs='?')
     args = parser.parse_args(argv)
+    if args.action in ('handoff', 'handoff-live'):
+        return handoff.verify(live=args.action=='handoff-live')
     groups = list(generate())
     by_id = {r['id']:r for g in groups for r in g}
     if args.action in ('generate','verify'):

@@ -1,5 +1,7 @@
 # Evidence required for a 2027 engineering claim
 
+These are engineering acceptance criteria for consumers of the [architect’s contracts](MIGRATION.md). They define no competing schema or authority over the machine model. Bring missing fields and migration questions to the manifest owner.
+
 This is an acceptance specification for the annual assignments. No test result or hardware qualification follows from writing it. Read the numbered week row in [routes.txt](../../../agent_plans/annual/routes.txt) for the starting implementation, then apply [validation levels 1–7](../VALIDATION_FRAMEWORK.md), the [existing release criteria](../QUALIFICATION.md) and the applicable gates below. A fixture tolerance controls that fixture alone. If a brief lacks a necessary scale, condition or uncertainty bound, establish and independently review it **before** observing results. Keep an incomplete case open.
 
 ## Property contract for A, C and G

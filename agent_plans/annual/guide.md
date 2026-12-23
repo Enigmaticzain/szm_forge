@@ -10,6 +10,10 @@
 2. On clean current main run `git fetch --no-tags origin main` then `python3 -B scripts/plan.py --next --live`. Check live PRs, prior returns, ownership and review comments before acting. A fallback to local data cannot establish availability. Do not launch from this planning branch.
 3. Resolve the [transition ledger](../../docs/reports/ops-planning-2027/legacy/README.md) and [Set 11 review](../../docs/engineering/reviews/SET_11.md). Preserve old IDs and existing PRs. Annual entry needs 57B.001, independent evidence, a reviewed owner migration and an annual-capable live dispatcher. Do not use the date as a launch condition.
 
+## Architecture handoff
+
+[Conditional migration reservations](../../docs/engineering/annual/MIGRATION.md) use the owner manifest from PR #157 and research from PR #158. After fetching both pins use `python3 -B scripts/plan.py --annual handoff-live` to check for drift. Only 70B–73B reserve these production paths. The prototype remains outside the production product.
+
 ## Current signals
 
 | Signal | Observed 23 December 2026 UTC | Action |
