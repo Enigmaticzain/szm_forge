@@ -42,6 +42,19 @@ class DispatchTests(unittest.TestCase):
             self.assertNotIn("11B.001", self.record["accepted"])
             self.assertEqual(dispatch.working(root, self.batches, lambda *_: True), sources)
 
+    def test_claimed_assignments_are_not_reissued(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            keys = self.batches[11]
+            _, tasks, rows = dispatch.next_work(root, self.batches, {10: dispatch.SOURCE},
+                                                claims=set(keys))
+            self.assertEqual(tasks, [])
+            self.assertTrue(all(rows[k]["state"] == "claimed" for k in keys))
+            _, tasks, _ = dispatch.next_work(root, self.batches, {10: dispatch.SOURCE},
+                                             claims={keys[0]})
+            self.assertNotIn(keys[0], tasks)
+            self.assertEqual(len(tasks), len(keys) - 1)
+
     def test_open_pr_matrix_never_approves_a_candidate(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

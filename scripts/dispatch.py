@@ -102,14 +102,31 @@ def snapshot(root, n, keys, base, *, live=False):
     return rows
 
 
-def next_work(root, batches, products, *, live=False, signed=False):
-    """Select one stage. Open submissions can trigger review, never a product promotion."""
+def next_work(root, batches, products, *, live=False, signed=False, claims=None):
+    """Select one stage. Open submissions can trigger review, never a product promotion.
+
+    ``claims`` (optional): set/dict of actively claimed assignment IDs
+    from ``scripts.claims.ClaimManager.active_assignments()``. Claimed
+    work is already in progress under a session and must not be
+    re-issued to a second agent -- the duplicate-dispatch failure the
+    claim layer exists to prevent.
+    """
     last = max(products)
     if last == max(batches):
         return (None, [], {}) if signed else (f"{last}B", [f"{last}B.001"], {})
     number = last + 1
     keys = batches[number]
-    rows = snapshot(root, number, keys, products[last], live=live)
+    if claims:
+        claimed = set(claims)
+        rows = snapshot(root, number, [k for k in keys if k not in claimed], products[last], live=live) if any(k not in claimed for k in keys) else {}
+        for k in claimed:
+            if k in keys:
+                rows.setdefault(k, {"state": "claimed", "prs": []})
+        keys = [k for k in keys if rows.get(k, {}).get("state") != "claimed"]
+        if not keys:
+            return str(number), [], rows
+    else:
+        rows = snapshot(root, number, keys, products[last], live=live)
     remaining = [k for k in keys if rows[k]["state"] not in ("ready", "blocked", "published")]
     # Reissue blocked workers while siblings are still running. When the full batch
     # has returned, the lead owns recovery of every unresolved row in one place.

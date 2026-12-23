@@ -213,17 +213,25 @@ def read_packaging_manifest(data: Any) -> Dict[str, Any]:
         raise ValueError(f"packaging manifest is not valid JSON: {exc}") from exc
     if not isinstance(obj, dict):
         raise ValueError("packaging manifest must be a JSON object")
-    # Normalize: accept both flat and nested shapes.
+    # Normalize: accept both flat and nested shapes. An explicitly null
+    # collection is malformed, not "no dependencies": fail closed rather
+    # than silently bundling an asset whose dependency set is unreadable.
     package_id = obj.get("package_id") or obj.get("packageId") or obj.get("name") or ""
     revision = obj.get("revision") or obj.get("version") or ""
     dependencies: List[Any] = []
     for key in ("dependencies", "deps"):
+        if key not in obj:
+            continue
         value = obj.get(key)
         if value is None:
-            continue
+            raise ValueError(f"packaging manifest '{key}' must be a list, not null")
         if not isinstance(value, list):
             raise ValueError(f"packaging manifest '{key}' must be a list")
         dependencies += value
+    if "rights" in obj and obj["rights"] is None:
+        raise ValueError("packaging manifest 'rights' must be an object, not null")
+    if "permissions" in obj and obj["permissions"] is None and "rights" not in obj:
+        raise ValueError("packaging manifest 'permissions' must be an object, not null")
     rights = obj.get("rights") or obj.get("permissions") or {}
     if not isinstance(rights, dict):
         raise ValueError("packaging manifest 'rights' must be an object")
@@ -330,12 +338,32 @@ def compute_effective_permissions(asset: Dict[str, Any]) -> Dict[str, Any]:
     package_id = asset.get("package_id", "")
     revision = asset.get("revision", "")
     sha256 = asset.get("sha256", "")
+    # Mandatory root metadata (asset contract: provider, package ID,
+    # revision, asset path, SHA-256, dependency paths/hashes, attribution
+    # and per-use decisions). Incomplete or invalid mandatory evidence is
+    # recorded here and forces every action to unknown below -- a
+    # diagnostic alone must never leave an asset bundleable.
+    _root_problems: List[str] = []
     if not package_id:
-        diagnostics.append("missing package_id")
+        _root_problems.append("missing package_id")
     if not revision:
-        diagnostics.append("missing revision")
+        _root_problems.append("missing revision")
+    if not asset.get("path"):
+        _root_problems.append("missing path")
     if not is_valid_sha256(sha256):
-        diagnostics.append(f"invalid sha256 for asset {package_id!r}: {sha256!r}")
+        _root_problems.append(f"invalid sha256 for asset {package_id!r}: {sha256!r}")
+    if not (asset.get("owner") or asset.get("provider")):
+        _root_problems.append("missing owner")
+    if not asset.get("evidence"):
+        _root_problems.append("missing evidence")
+    if not asset.get("attribution"):
+        _root_problems.append("missing attribution")
+    for _license_key in ("spdx", "license", "license_expression"):
+        if _license_key in asset and asset[_license_key] is not None:
+            _ok, _reason = validate_spdx_expression(asset[_license_key])
+            if not _ok:
+                _root_problems.append(f"invalid SPDX for asset {package_id!r}: {_reason}")
+    diagnostics.extend(_root_problems)
 
     # Validate source units if present (contract: reject missing units).
     source = asset.get("source")
@@ -364,6 +392,15 @@ def compute_effective_permissions(asset: Dict[str, Any]) -> Dict[str, Any]:
                     "permission": effective[action],
                     "source": src_name,
                     "path": asset.get("path", ""),
+                })
+
+    if _root_problems:
+        for action in ACTIONS:
+            effective[action] = most_restrictive(effective[action], "unknown")
+            if effective[action] == "unknown":
+                reasons.append({
+                    "action": action, "permission": "unknown",
+                    "source": "asset", "path": asset.get("path", ""),
                 })
 
     # An entry that cannot be read is an unknown payload: keep what was written
@@ -396,9 +433,9 @@ def compute_effective_permissions(asset: Dict[str, Any]) -> Dict[str, Any]:
     # Walk dependencies recursively; each contributes its rights and is
     # kept as a reference even when unknown/restricted.
     def _walk(deps: Any, prefix: str) -> None:
-        if deps is None:
-            return
-        if not isinstance(deps, list):
+        # Explicit null is unreadable, not "no dependencies". Absence is
+        # handled by the caller (only call _walk when the key is present).
+        if deps is None or not isinstance(deps, list):
             _unreadable(deps, prefix)
             return
         for dep in deps:
@@ -407,7 +444,7 @@ def compute_effective_permissions(asset: Dict[str, Any]) -> Dict[str, Any]:
                 continue
             path = str(dep.get("path", ""))
             dep_sha = dep.get("sha256", "")
-            kind = str(dep.get("kind", "model"))
+            kind = str(dep.get("kind", ""))
             owner = str(dep.get("owner", ""))
             dep_rev = str(dep.get("revision", ""))
             evidence = str(dep.get("evidence", ""))
@@ -433,17 +470,33 @@ def compute_effective_permissions(asset: Dict[str, Any]) -> Dict[str, Any]:
                 "rights": dep_effective,
                 "prefix": prefix,
             })
-            # Validate dependency identity.
+            # Validate dependency identity. Every problem is mandatory:
+            # it blocks every action (unknown, unless already denied)
+            # instead of merely adding a diagnostic.
+            _dep_problems: List[str] = []
             if not path:
-                diagnostics.append(f"dependency missing path (prefix={prefix!r})")
+                _dep_problems.append(f"dependency missing path (prefix={prefix!r})")
             if not is_valid_sha256(dep_sha):
-                diagnostics.append(f"invalid sha256 for dependency {path!r}: {dep_sha!r}")
+                _dep_problems.append(f"invalid sha256 for dependency {path!r}: {dep_sha!r}")
+            if not kind:
+                _dep_problems.append(f"dependency {path!r} missing kind")
+            elif kind not in COMPONENT_KINDS:
+                _dep_problems.append(f"dependency {path!r} unknown kind {kind!r}")
             if not owner:
-                diagnostics.append(f"dependency {path!r} missing owner")
+                _dep_problems.append(f"dependency {path!r} missing owner")
             if not dep_rev:
-                diagnostics.append(f"dependency {path!r} missing revision")
+                _dep_problems.append(f"dependency {path!r} missing revision")
             if not evidence:
-                diagnostics.append(f"dependency {path!r} missing evidence")
+                _dep_problems.append(f"dependency {path!r} missing evidence")
+            if not any(k in dep for k in ("rights", "model_rights", "registry_rights", "registry")):
+                _dep_problems.append(f"dependency {path!r} missing rights")
+            for _license_key in ("spdx", "license", "license_expression"):
+                if _license_key in dep and dep[_license_key] is not None:
+                    _ok, _reason = validate_spdx_expression(dep[_license_key])
+                    if not _ok:
+                        _dep_problems.append(
+                            f"invalid SPDX for dependency {path!r}: {_reason}")
+            diagnostics.extend(_dep_problems)
             # Fold dependency rights into the top-level effective.
             for action in ACTIONS:
                 dep_val = dep_effective[action]
@@ -456,10 +509,22 @@ def compute_effective_permissions(asset: Dict[str, Any]) -> Dict[str, Any]:
                         "source": "dependency",
                         "path": path,
                     })
-            # Recurse into nested dependencies.
-            _walk(dep.get("dependencies"), prefix + "/" + path if prefix else path)
+            if _dep_problems:
+                for action in ACTIONS:
+                    effective[action] = most_restrictive(effective[action], "unknown")
+                    if effective[action] == "unknown":
+                        reasons.append({
+                            "action": action, "permission": "unknown",
+                            "source": "dependency", "path": path,
+                        })
+            # Recurse into nested dependencies only when the key is present:
+            # absence means no nested dependencies, explicit null/non-list
+            # is unreadable and blocks (handled inside _walk).
+            if "dependencies" in dep:
+                _walk(dep.get("dependencies"), prefix + "/" + path if prefix else path)
 
-    _walk(asset.get("dependencies"), "")
+    if "dependencies" in asset:
+        _walk(asset.get("dependencies"), "")
 
     # Deterministic ordering: sort reasons and references.
     reasons.sort(key=lambda r: (r["action"], r["source"], r["path"], r["permission"]))
@@ -576,15 +641,45 @@ def verify_content_hash(expected_sha256: str, actual_bytes: bytes) -> bool:
     return sha256_hex(bytes(actual_bytes)) == expected_sha256
 
 
-def approval_fingerprint(asset: Dict[str, Any]) -> str:
-    """SHA-256 over everything an approval relies on besides the root file.
+def _canonical_metadata(value: Any) -> Any:
+    """Canonical form for fingerprinting: dict keys sorted; dependency
+    lists sorted by their canonical rendering (so reordering dependencies
+    does not invalidate a cache, but any field change does)."""
+    if isinstance(value, dict):
+        out: Dict[str, Any] = {}
+        for key in sorted(value):
+            item = value[key]
+            if key == "dependencies" and isinstance(item, list):
+                rendered = [_canonical_metadata(v) for v in item]
+                rendered.sort(key=lambda v: json.dumps(v, sort_keys=True, default=repr))
+                out[key] = rendered
+            else:
+                out[key] = _canonical_metadata(item)
+        return out
+    if isinstance(value, (list, tuple)):
+        return [_canonical_metadata(v) for v in value]
+    return value
 
-    Covers the effective rights and every dependency reference, so a changed,
-    added, removed or re-rated dependency produces a different value. Store it
-    as ``closure_sha256`` in the cached approval.
+
+def approval_fingerprint(asset: Dict[str, Any]) -> str:
+    """SHA-256 over everything an approval relies on.
+
+    Covers the complete canonical metadata -- effective rights, every
+    dependency reference (recursively, order-insensitively), and all
+    licensing / attribution / ownership / content / dependency fields
+    (``spdx``, ``license``, ``custom_terms``, ``attribution``, ``owner``,
+    ``evidence``, ``provider``, ``source``, rights and hashes). A change
+    to any of those, including a licence-only SPDX edit that leaves the
+    rights dicts untouched, produces a different value. Store it as
+    ``closure_sha256`` in the cached approval.
     """
     computed = compute_effective_permissions(asset)
-    material = {key: computed[key] for key in ("effective", "references", "diagnostics")}
+    material = {
+        "effective": computed["effective"],
+        "references": computed["references"],
+        "diagnostics": computed["diagnostics"],
+        "metadata": _canonical_metadata(asset),
+    }
     return sha256_hex(json.dumps(material, sort_keys=True, default=repr).encode("utf-8"))
 
 
@@ -634,10 +729,9 @@ def check_cached_approval(
             "asset_sha256": asset_sha,
             "actual_sha256": actual_sha,
         }
-    # Also check package identity if present in cache.
-    cached_pkg = cached.get("package_id")
-    asset_pkg = asset.get("package_id")
-    if cached_pkg is not None and asset_pkg is not None and cached_pkg != asset_pkg:
+    # Package identity is mandatory in a cache: an incomplete cache cannot
+    # be trusted even when the content hash happens to match.
+    if not cached.get("package_id") or cached.get("package_id") != asset.get("package_id"):
         return {
             "valid": False,
             "reason": "package_id mismatch: cached approval does not apply",
@@ -645,12 +739,18 @@ def check_cached_approval(
             "asset_sha256": asset_sha,
             "actual_sha256": actual_sha,
         }
-    cached_rev = cached.get("revision")
-    asset_rev = asset.get("revision")
-    if cached_rev is not None and asset_rev is not None and cached_rev != asset_rev:
+    if not cached.get("revision") or cached.get("revision") != asset.get("revision"):
         return {
             "valid": False,
             "reason": "revision mismatch: cached approval does not apply",
+            "cached_sha256": cached_sha,
+            "asset_sha256": asset_sha,
+            "actual_sha256": actual_sha,
+        }
+    if not is_valid_sha256(cached.get("closure_sha256")):
+        return {
+            "valid": False,
+            "reason": "cached approval has no valid closure_sha256",
             "cached_sha256": cached_sha,
             "asset_sha256": asset_sha,
             "actual_sha256": actual_sha,

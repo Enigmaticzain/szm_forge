@@ -398,3 +398,102 @@ def test_fixture_hashes_match_actual_bytes():
         digest = _sha_of(name)
         assert is_valid_sha256(digest)
         assert digest == sha256_hex((FIXTURE_DIR / name).read_bytes())
+
+
+# ── Continuation repairs: mandatory metadata blocks, null is unreadable ────
+
+def test_invalid_dependency_hash_blocks_every_action():
+    asset = _load("approved_owned_model.json")
+    asset["dependencies"][0]["sha256"] = "not-a-hash"
+    for action in ACTIONS:
+        decision = evaluate_bundle(asset, action)
+        assert decision["bundleable"] is False, action
+        assert decision["effective"] == "unknown", action
+    assert any("invalid sha256" in d for d in decision["diagnostics"])
+
+
+def test_missing_dependency_owner_blocks():
+    asset = _load("approved_owned_model.json")
+    del asset["dependencies"][0]["owner"]
+    assert evaluate_bundle(asset, "export")["bundleable"] is False
+    assert evaluate_bundle(asset, "export")["effective"] == "unknown"
+
+
+@pytest.mark.parametrize("setter", [
+    lambda a: a.update(dependencies=None),
+    lambda a: a["dependencies"][0].update(dependencies=None),
+    lambda a: a.update(dependencies="owned_texture.txt"),
+    lambda a: a["dependencies"][0].update(dependencies={"path": "x"}),
+], ids=["root null", "nested null", "root string", "nested object"])
+def test_explicit_null_or_malformed_dependency_collection_blocks(setter):
+    asset = _load("approved_owned_model.json")
+    setter(asset)
+    for action in ACTIONS:
+        decision = evaluate_bundle(asset, action)
+        assert (decision["bundleable"], decision["effective"]) == (False, "unknown"), action
+
+
+def test_packaging_reader_rejects_explicit_null_collections():
+    for payload in ({"dependencies": None}, {"deps": None}, {"rights": None}):
+        with pytest.raises(ValueError, match="null"):
+            read_packaging_manifest(payload)
+
+
+def test_spdx_change_invalidates_cached_approval():
+    asset = _load("approved_owned_model.json")
+    cached = _approval(asset)
+    assert check_cached_approval(cached, copy.deepcopy(asset))["valid"] is True
+    asset["spdx"] = "GPL-3.0-only"  # rights dicts untouched
+    assert check_cached_approval(cached, asset)["valid"] is False
+
+
+def test_attribution_owner_and_evidence_changes_invalidate_cache():
+    for key, value in (("attribution", "Someone else"), ("owner", "other"),
+                       ("evidence", "elsewhere"), ("custom_terms", "New terms")):
+        asset = _load("approved_owned_model.json")
+        cached = _approval(asset)
+        asset[key] = value
+        assert check_cached_approval(cached, asset)["valid"] is False, key
+
+
+def test_missing_root_metadata_blocks():
+    for key in ("evidence", "attribution", "revision", "path"):
+        asset = _load("approved_owned_model.json")
+        del asset[key]
+        assert evaluate_bundle(asset, "export")["bundleable"] is False, key
+        assert evaluate_bundle(asset, "export")["effective"] == "unknown", key
+    asset = _load("approved_owned_model.json")  # owner and provider both absent
+    asset.pop("owner"); asset.pop("provider", None)
+    assert evaluate_bundle(asset, "export")["bundleable"] is False
+    assert evaluate_bundle(asset, "export")["effective"] == "unknown"
+
+
+def test_invalid_spdx_blocks_and_invalid_dependency_spdx_blocks():
+    asset = _load("approved_owned_model.json")
+    asset["spdx"] = "MIT AND ("
+    assert evaluate_bundle(asset, "export")["bundleable"] is False
+    asset = _load("approved_owned_model.json")
+    asset["dependencies"][0]["spdx"] = "not valid!"
+    assert evaluate_bundle(asset, "export")["bundleable"] is False
+
+
+def test_nested_dependency_invalid_hash_and_missing_fields_block():
+    asset = _load("approved_owned_model.json")
+    nested = _nested(asset)
+    nested["sha256"] = "0" * 63
+    asset["dependencies"][0]["dependencies"] = [nested]
+    assert evaluate_bundle(asset, "export")["bundleable"] is False
+    asset = _load("approved_owned_model.json")
+    nested = _nested(asset)
+    del nested["evidence"]
+    asset["dependencies"][0]["dependencies"] = [nested]
+    assert evaluate_bundle(asset, "export")["bundleable"] is False
+    assert any("missing evidence" in d for d in evaluate_bundle(asset, "export")["diagnostics"])
+
+
+def test_malformed_dependency_record_blocks_and_is_kept():
+    asset = _load("approved_owned_model.json")
+    asset["dependencies"].append({"sha256": "0" * 64})  # no path/owner/revision/evidence/kind/rights
+    decision = evaluate_bundle(asset, "export")
+    assert decision["bundleable"] is False
+    assert len(decision["references"]) == 2

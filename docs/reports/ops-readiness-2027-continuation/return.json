@@ -1,0 +1,42 @@
+{
+  "task": "ops-readiness-2027-continuation",
+  "status": "working",
+  "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+  "tested": "7876453b1d0105de0d32319cdbf918ea867e0049",
+  "owner": "Arena agent on arena/1a5f736f-szm-forge (continuation of PR #152)",
+  "summary": "Continued PR #152 (merged verbatim at 7876453b1). Hardened independent-review enforcement, asset rights, dev-server readiness and added atomic AI ownership (scripts/claims.py), health dashboard and transferable-assignment docs. See FINAL_REPORT.md.",
+  "skills": "Python stdlib, C++20, GitHub CLI/API, git ref leasing",
+  "sources_and_rights": "Existing repository tooling only; no new dependencies; no third-party payloads.",
+  "decisions": "Preserved PR #152 instead of restarting. Generic GitHub approval no longer satisfies mandatory independent criteria. Production claims use git refs/claims/* pending owner approval.",
+  "defects": "F29-F34 carried from PR #152. New: review-bypass, rights null/invalid-metadata, dev-server false-ready, no ownership. See FINAL_REPORT.md sections 2-3.",
+  "remaining": "Independent review of #152 and this continuation; owner decisions in FINAL_REPORT.md section 12; laptop verification in LAPTOP_PROMPT.md. Not merged to main.",
+  "next_owner": "Maintainer for review; a different agent for independent replay.",
+  "resume": "git fetch origin arena/1a5f736f-szm-forge && git switch arena/1a5f736f-szm-forge && python3 -B scripts/returns.py show ops-readiness-2027-continuation",
+  "rollback": "git revert the continuation commits on this branch; PR #152 commits are a separate merge (7876453b1) and can be reverted independently.",
+  "checks": [
+    {
+      "command": "python3 -m pytest scripts/test_returns.py scripts/test_finish.py scripts/test_dispatch.py scripts/test_set_cycle.py scripts/test_claims.py scripts/test_health_dashboard.py tests/test_asset_permissions.py tests/test_simready_manifest.py tests/test_dev_server_readiness.py -q",
+      "expected": "All tooling, rights, claims and readiness tests pass",
+      "observed": "136 passed",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B docs/reports/ops-readiness-2027-continuation/bench_concurrency.py",
+      "expected": "50 simultaneous workers: exactly one claim winner per backend",
+      "observed": "file 1/49 in 0.018s; git 1/49 in 0.861s",
+      "result": "pass"
+    },
+    {
+      "command": "gh api --paginate repos/Enigmaticzain/szm_forge/pulls?state=open&per_page=100",
+      "expected": "Live inventory re-verified against historical figures",
+      "observed": "168 branches, 65 open PRs, 52 drafts",
+      "result": "pass"
+    },
+    {
+      "command": "Independent replay of this continuation on its exact head",
+      "expected": "Independent reviewer confirms criteria with per-criterion evidence",
+      "observed": "Not yet run - awaiting independent review",
+      "result": "not-run"
+    }
+  ]
+}

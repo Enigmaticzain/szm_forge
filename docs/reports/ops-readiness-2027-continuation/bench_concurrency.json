@@ -1,0 +1,16 @@
+{
+  "file_store_50_workers": {
+    "conflicts": 49,
+    "seconds": 0.018,
+    "winners": 1
+  },
+  "git_store_50_workers": {
+    "conflicts": 49,
+    "seconds": 0.861,
+    "winners": 1
+  },
+  "index": {
+    "assignments": 10479,
+    "lookup_10400_seconds": 0.0003
+  }
+}

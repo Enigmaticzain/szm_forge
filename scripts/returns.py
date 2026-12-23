@@ -51,6 +51,85 @@ def pending_review(data):
     return [REVIEWER_ROW.match(r["expected"])[1] for r in data["checks"] if awaits_review(data["task"], r)]
 
 
+def review_tags(data):
+    """Every mandatory independent-reviewer tag in a return, pass or not-run.
+
+    A row filled in by its own author (result=pass) still needs
+    independent evidence: ``pending_review`` alone cannot distinguish a
+    self-filled C2 row from a real replay, so integration requires
+    evidence covering every reviewer row, not only the not-run ones.
+    """
+    tags = []
+    for row in data.get("checks", []):
+        match = REVIEWER_ROW.match(row.get("expected", ""))
+        if match and match[1] not in tags:
+            tags.append(match[1])
+    return tags
+
+
+def validate_independent_record(record, task, head, owner, required_tags=()):
+    """Validate independent-review evidence for *required_tags*.
+
+    Every mandatory criterion needs, in one record: the exact assignment
+    (``task``), the exact reviewed revision (``head``), an independent
+    reviewer identity distinct from *owner*, a procedure performed, an
+    expected result, an observed result and a verdict. When
+    *required_tags* is non-empty a structured ``criteria`` list is
+    mandatory -- a free-text mention of ``[C2]`` or a bare GitHub
+    approval is not evidence. The legacy flat record (no ``criteria``)
+    is accepted only when there are no mandatory independent criteria.
+
+    Returns the canonical ``PREFIX + JSON`` attestation string used in
+    merge commit messages.
+    """
+    required = list(dict.fromkeys(required_tags))
+    require(isinstance(record, dict), "Independent review record must be a JSON object")
+    if required:
+        require(set(record) == {"task", "head", "reviewer", "verdict", "criteria", "negative", "scope"},
+                "Mandatory independent criteria need a structured record: task, head, reviewer, verdict, criteria, negative, scope")
+    else:
+        require(set(record) in ({"task", "head", "reviewer", "replay", "negative", "scope", "verdict"},
+                                {"task", "head", "reviewer", "verdict", "criteria", "negative", "scope"}),
+                "Provide the complete independent review record described in docs/reports/README.md")
+    require(all(isinstance(v, str) and v.strip() and len(v) <= 1500
+                for k, v in record.items() if k != "criteria"),
+            "Review record fields must be non-empty strings of at most 1500 characters")
+    require(record["task"] == task and record["head"] == head and record["verdict"] == "pass",
+            "Review evidence must pass on this exact ID and head")
+    require(record["reviewer"].strip().casefold() != str(owner).strip().casefold(),
+            "Require a distinct reviewer and concrete replay, negative case and scope findings")
+    require(all(len(record[k].strip()) >= 12 for k in ("negative", "scope")),
+            "Require a distinct reviewer and concrete replay, negative case and scope findings")
+    if not required:
+        if "criteria" in record:
+            _validate_criteria(record["criteria"], required)
+        else:
+            require(len(record["replay"].strip()) >= 12,
+                    "Require a distinct reviewer and concrete replay, negative case and scope findings")
+        return json.dumps(record, sort_keys=True, ensure_ascii=False)
+    _validate_criteria(record["criteria"], required)
+    return json.dumps(record, sort_keys=True, ensure_ascii=False)
+
+
+def _validate_criteria(criteria, required):
+    require(isinstance(criteria, list) and criteria, "Independent review needs per-criterion evidence")
+    seen = []
+    for item in criteria:
+        require(isinstance(item, dict) and set(item) == {"tag", "procedure", "expected", "observed", "verdict"},
+                "Each criterion needs tag, procedure, expected, observed and verdict")
+        require(all(isinstance(v, str) and v.strip() and len(v) <= 1500 for v in item.values()),
+                "Criterion evidence must be non-empty strings")
+        require(len(item["procedure"].strip()) >= 12 and len(item["expected"].strip()) >= 8
+                and len(item["observed"].strip()) >= 8,
+                "Criterion evidence needs a concrete procedure, expected and observed result")
+        require(item["verdict"] == "pass", "Criterion verdict must be pass")
+        require(item["tag"] in required and item["tag"] not in seen,
+                f"Criterion {item.get('tag')!r} is not a required independent criterion or is duplicated")
+        seen.append(item["tag"])
+    require(set(seen) == set(required),
+            "Independent review must cover every mandatory criterion: " + " ".join(required))
+
+
 def unique(pairs):
     require(len(dict(pairs)) == len(pairs), "Duplicate JSON key")
     return dict(pairs)
