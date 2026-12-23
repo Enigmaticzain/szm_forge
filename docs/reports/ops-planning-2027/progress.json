@@ -15,12 +15,15 @@
   "completed": [],
   "partial": [
     "A",
-    "C"
+    "C",
+    "E",
+    "J"
   ],
   "processed": [
     "§7 PR heads and counts",
     "§8 partial architecture.md",
-    "§13 discovery only"
+    "§13 discovery only",
+    "§5 dates and capacity sensitivity only"
   ],
   "research": {
     "repositories": 67,
@@ -43,12 +46,16 @@
   "generated": [
     "github.json",
     "legacy/transition.csv",
-    "research/inventory.json"
+    "research/inventory.json",
+    "weeks.csv"
   ],
   "passed": [
     "plan --check-plan and --check",
     "63 developer tooling tests",
-    "mesh pip check and live M8 nut"
+    "mesh pip check and live M8 nut",
+    "25 CAD unittest cases",
+    "20 thread pytest cases",
+    "verify.py pinned audit and calendar"
   ],
   "limitations": [
     "See README.md for open CI, owner and laptop gates",
@@ -112,5 +119,7 @@
     "41. A continuation package usable by another AI.",
     "42. An explicit list of outstanding external dependencies and owner-only decisions.",
     "43. A 2028 transition and retained research backlog."
-  ]
+  ],
+  "pr": "https://github.com/Enigmaticzain/szm_forge/pull/156",
+  "branch": "planning/2027-audit"
 }
