@@ -1,0 +1,24 @@
+{
+  "task": "ops-core-architecture-2027",
+  "status": "working",
+  "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+  "tested": "d19281370b4435ea5d6a86f02177dc5fcb048960",
+  "owner": "Codex 3 core architecture",
+  "summary": "Isolated V1 codec and CAD revision replay, geometry and solver adapters on work. See PROGRESS.md.",
+  "skills": "Forge reconstruction traced document edits through production PartContract and V1. Scoped searches replaced unavailable graph. Parallel reviews split by domain.",
+  "sources_and_rights": "Existing Forge at the base, no vendor copies. CadQuery 2.8.0 and OCP 7.9.3.1.1 per cad_service/requirements.txt. Check notices before distributing.",
+  "decisions": "Keep production contracts. Normalize at adapter boundaries. Require exact geometry and refuse stale evidence.",
+  "defects": "Fixture verifier assumes mm. CAD projection resets material revision and changes shape revision after density edit.",
+  "remaining": "Implement and exercise transaction and persistence envelope. Complete audit and independent replay before integration.",
+  "next_owner": "Codex 3 on work, then separate maintainer",
+  "resume": ".venv-cad/bin/python -m pytest -q tests/core_engineering/test_geometry.py",
+  "rollback": "Leave isolated adapters disabled. No production file edits.",
+  "checks": [
+    {
+      "command": ".venv-cad/bin/python -m pytest -q tests/core_engineering/test_geometry.py",
+      "expected": "V1 placement roundtrip, STEP 20000 mm³, invalid units and late volume refused",
+      "observed": "19 passed, exit 0 on Python 3.12.14",
+      "result": "pass"
+    }
+  ]
+}
