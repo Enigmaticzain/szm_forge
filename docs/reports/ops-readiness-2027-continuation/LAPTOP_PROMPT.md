@@ -138,8 +138,8 @@ python3 -B scripts/claims.py claim <ID> --holder laptop --branch arena/<session>
 - Exit 3: another agent owns it or an overlapping path. Do not push
   over that work. Ask me to arrange a transfer.
 - Exit 5 with "not activated": I have not enabled shared ownership yet.
-  Check the open PRs for the same ID, tell me, and continue only if I
-  agree. Do not run `activate` yourself and do not use
+  Stop and tell me. Open PRs do not replace a claim, and a ready return
+  would be refused. Do not run `activate` yourself and do not use
   `--backend file` as a replacement.
 - Any other exit 5: ownership is unknown. Fix the connection first.
 

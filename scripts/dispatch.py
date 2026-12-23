@@ -49,8 +49,12 @@ def working(root, batches, git_ok, *, published=True):
     return products
 
 
-def remote_status(item):
-    """Read only bounded, schema-checked statuses. Never execute a command from a PR."""
+def remote_status(item, receipts=None):
+    """Read only bounded, schema-checked statuses. Never execute a command from a PR.
+
+    With ``receipts`` from the ownership ledger, a ready result only counts as submitted
+    when its evidence is the recorded submission.
+    """
     key, sha, base = item
     try:
         result = subprocess.run(
@@ -67,13 +71,20 @@ def remote_status(item):
                 returns.coverage(row, returns.checklist(key))
             except ValueError:
                 return "refresh-evidence"
+            evidence = row.get("ownership")
+            if receipts is not None and (not evidence or receipts.get(key) != evidence):
+                return "unowned"
         return row["status"]
     except (OSError, subprocess.TimeoutExpired, ValueError):
         return "inspect"
 
 
-def snapshot(root, n, keys, base, *, live=False):
-    """A submitted blocker goes to the integrator for recovery. It never passes the work."""
+def snapshot(root, n, keys, base, *, live=False, receipts=None):
+    """A submitted blocker goes to the integrator for recovery. It never passes the work.
+
+    ``receipts`` is a function that reads the recorded submissions. It runs after the PR list,
+    because a worker records first and pushes second.
+    """
     found = {}
     if live:
         try:
@@ -97,13 +108,14 @@ def snapshot(root, n, keys, base, *, live=False):
             elif prs:
                 pending.append((key, prs[0][1], base))
         rows[key] = {"state": status, "prs": [{"number": number, "head": sha} for number, sha, _ in prs]}
+    recorded = receipts() if pending and receipts else None
     with ThreadPoolExecutor(max_workers=4) as workers:
-        for (key, _, _), status in zip(pending, workers.map(remote_status, pending)):
+        for (key, _, _), status in zip(pending, workers.map(lambda item: remote_status(item, recorded), pending)):
             rows[key]["state"] = status
     return rows
 
 
-def next_work(root, batches, products, *, live=False, signed=False, claims=None):
+def next_work(root, batches, products, *, live=False, signed=False, claims=None, receipts=None):
     """Select one stage. Open submissions can trigger review, never a product promotion.
 
     ``claims`` holds the live ownership from ``claims.ClaimManager``: a mapping of
@@ -129,7 +141,7 @@ def next_work(root, batches, products, *, live=False, signed=False, claims=None)
         return f"{last}B", [lead], {}
     number = last + 1
     keys = batches[number]
-    rows = mark(snapshot(root, number, keys, products[last], live=live), keys)
+    rows = mark(snapshot(root, number, keys, products[last], live=live, receipts=receipts), keys)
     remaining = [k for k in keys if rows[k]["state"] not in ("ready", "blocked", "published")]
     # Reissue blocked workers while siblings are still running. When the full batch
     # has returned, the lead owns recovery of every unresolved row in one place.
@@ -137,7 +149,7 @@ def next_work(root, batches, products, *, live=False, signed=False, claims=None)
         return str(number), [k for k in keys if rows[k]["state"] not in ("ready", "published", "claimed")], rows
     lead = f"{number}B.001"
     if live or lead in held:
-        checkpoint = snapshot(root, number, [lead], products[last], live=live)[lead]
+        checkpoint = snapshot(root, number, [lead], products[last], live=live, receipts=receipts)[lead]
         if checkpoint["prs"] or lead in held:
             rows[lead] = checkpoint
     if lead in held:
@@ -171,6 +183,8 @@ def recovery(key, row):
         return f"{key} · Return on main. Preserve it, verify integration and reuse the result. No new worker.\n"
     action = {"blocked": "Resume the reported blocker and retry on the issued source",
               "refresh-evidence": "Keep existing results and complete the missing criteria on this PR",
+              "unowned": "Claim this assignment, continue this PR and stamp the tested result again. Its ready return "
+                         "has no recorded ownership",
               "ready": "Independently review the submitted result",
               "check-local": "Check for local edits and continue this assignment",
               "reconcile": "Reconcile the competing submissions"}.get(row["state"], "Continue existing work")
@@ -183,18 +197,20 @@ def recovery(key, row):
             "cases for the integrator. Never request a missing signoff file from the user.\n")
 
 
-def summary(label, keys, rows, product):
+def summary(label, keys, rows, product, warning=""):
     lines = ["# SZM Forge · " + (f"Batch {label}" if label else "Plan complete"), "",
              f"Working revision `{product}`. No acceptance or release is implied.", "",
              "One owner per ID. Each linked PR stays with its current owner. Never dispatch a duplicate.",
              "A packet supplies the development revision. Check Verify delivery on main before relying on a merged batch.",
              "If this is a B batch, one integrator recovers every blocked or failed result.", "",
+             *([f"**PREVIEW ONLY.** {warning}", ""] if warning else []),
              "| ID | Action | Existing PRs |", "|---|---|---|"]
     for key in keys:
         row = rows.get(key, {"state": "integrate", "prs": []})
         urls = " ".join(f"[#{p['number']}]({LINK}/pull/{p['number']})" for p in row["prs"])
         action = {"blocked": "Resume and retest", "check-local": "Check local work and start",
-                  "working": "Continue current PR", "integrate": "Integrate and review"}.get(row["state"], row["state"])
+                  "working": "Continue current PR", "unowned": "Claim, continue current PR and stamp again",
+                  "integrate": "Integrate and review"}.get(row["state"], row["state"])
         lines.append(f"| {key} | {action} | {urls} |")
     held = [owner_text(key, row) for key, row in rows.items() if row["state"] == "claimed"]
     if held:
@@ -210,12 +226,12 @@ def summary(label, keys, rows, product):
     return "\n".join(lines) + "\n"
 
 
-def export(folder, label, keys, rows, product, prompts):
+def export(folder, label, keys, rows, product, prompts, warning=""):
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     returns.require(not any(folder.iterdir()), "Use an empty output directory for the dispatch packet")
     data = dict(batch=label, product_sha=product, assignments=keys, workers=rows)
     (folder / "status.json").write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-    (folder / "README.md").write_text(summary(label, keys, rows, product), encoding="utf-8")
+    (folder / "README.md").write_text(summary(label, keys, rows, product, warning), encoding="utf-8")
     for key, prompt in zip(keys, prompts):
         (folder / f"{key}.md").write_text(prompt + "\n", encoding="utf-8")

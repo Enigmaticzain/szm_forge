@@ -76,14 +76,43 @@ conflict, also between different assignments.
 | 5 | Coordination is unavailable: network, sign-in, permission, configuration, damaged ledger or not activated | Do not start. Fix the cause or retry |
 
 Exit 5 never means that the work is free, and no command falls back to
-local storage. If the result of a write is unknown, repeat the same
+local storage. Open PRs, drafts and local files do not replace a
+reservation. Report the reason to the repository owner and stop. If the result of a write is unknown, repeat the same
 command with the same `--session-id`.
 
 **Dispatch.** `--next`, `--set`, `--resume`, `--prompt` and `--launch`
 read the ledger. A claimed assignment is not issued again and keeps its
 batch open. Integration cannot start while a worker is active.
-`returns.py stamp` refuses a session that lost its claim, and
 `finish.py` closes the claim after it verifies the work on main.
+
+## Submitting
+
+A `ready` return of a numbered assignment, worker or integration, needs
+live ownership. `returns.py stamp` checks it and records a receipt in the
+same ledger write: assignment, session, holder, branch, base and tested
+revision. It copies the receipt into the `ownership` field of
+`return.json`. A receipt holds no token.
+
+1. Claim the assignment for the branch you push.
+2. Commit the tested work, then run `returns.py stamp <ID>` on that branch.
+3. Commit only `return.json`, push, then release.
+
+The PR check, dispatch and `finish.py` compare that field with the
+ledger. The receipt stays there after release, transfer and expiry, so
+the check gives the same answer later. `claims.py receipts` lists them.
+
+| Case | Result |
+|---|---|
+| `ready` without a claim, or with an expired one | Refused by `stamp`, the PR check and dispatch |
+| `ready` while ownership is unavailable or not activated | Refused |
+| `working` or `blocked` without a claim | Accepted. It carries no receipt and proves no ownership |
+| Any report while another session holds the claim | `stamp` refuses it |
+| Second submission from separate work | Refused. Continue the recorded revision, or name it with `stamp --replaces <SHA>` to discard it on purpose. The earlier PR then stops passing |
+| Return already on main from before this rule | Valid, unchanged |
+| `ops-` maintenance return | No claim needed. A maintainer integrates it |
+
+A numbered PR that was `ready` before this rule has no receipt. Claim it
+for the same branch and stamp it again.
 
 **Transfer.** The receiver runs `claims.py prepare <ID>` and sends the
 printed session and verifier, which are safe to share. The owner runs:
@@ -104,8 +133,8 @@ period for clock differences (5% of the lease, at most 2 minutes). The
 former owner is then refused. Continue the PR it left behind.
 
 **Activation.** Until the repository owner activates the ledger,
-production claims are refused and open PRs are the only record of
-running work. `claims.py doctor` checks access without writing.
+production claims and ready submissions are refused, so no assignment may
+start, resume or integrate. Prompts are marked as previews. `claims.py doctor` checks access without writing.
 
 ```sh
 python3 -B scripts/claims.py activate --authorized-by "<repository owner>"   # owner only, once
@@ -113,7 +142,9 @@ python3 -B scripts/claims.py activate --authorized-by "<repository owner>"   # o
 
 Anyone with push access can write the ledger, so it prevents accidents
 between cooperating agents. It is not a barrier against a malicious
-collaborator. `--backend file --store-path <file>` is for isolated
+collaborator. A clone made from a local checkout, such as
+`git clone --shared <path>`, has that checkout as `origin`. Claims are
+refused there until `origin` is the shared repository. `--backend file --store-path <file>` is for isolated
 tests only.
 
 ## Independent review

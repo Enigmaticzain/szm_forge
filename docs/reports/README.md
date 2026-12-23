@@ -77,7 +77,7 @@ This creates an editable template and refuses to overwrite one. Fill every field
 | `defects`, `remaining` | Defect ID or minimal reproducer, severity, unresolved limits, proposed repair owner and anything untested. State explicitly if none were observed. |
 | `next_owner`, `resume`, `rollback` | Who continues, the first safe command with prerequisites, and how to return to the last working state. |
 
-Commit code and supporting evidence first. Test that commit. Use `stamp` to record the tested HEAD, then make a report-only commit. For a checkpoint without code changes, stamp the current revision. A stamp records identity and runs no product tests.
+Commit code and supporting evidence first. Test that commit. Use `stamp` to record the tested HEAD, then make a report-only commit. For a checkpoint without code changes, stamp the current revision. A stamp records identity and runs no product tests. A `ready` numbered assignment also needs your live claim, and the stamp then adds the ownership receipt that the PR check compares with the shared ledger. A `working` or `blocked` report needs no claim. See [submitting](../engineering/TRANSFERABLE_ASSIGNMENTS.md#submitting).
 
 ```sh
 python3 -B "$CONTROL/scripts/returns.py" stamp ID

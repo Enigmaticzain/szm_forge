@@ -23,6 +23,15 @@ Stores
 * ``FileStore`` / ``MemoryStore`` are for isolated tests on one machine. They
   are only used when named explicitly. Nothing falls back to them.
 
+Submissions
+-----------
+``returns.py stamp`` records a ready result with ``submit``. In the same swap
+that proves live ownership, the ledger stores a receipt with the assignment,
+branch, session, base and tested revision. Receipts hold no credential and
+survive release, expiry and transfer, so a PR can be checked at any later
+time. There is one per assignment. A later submission has to continue the
+recorded revision or name it as replaced, so two agents cannot both submit.
+
 The Forge production repository must be activated once by its owner
 (``claims.py activate``). Until then claims are refused there. Temporary
 remotes used in tests are initialised by their first claim.
@@ -69,7 +78,7 @@ DEFAULT_TTL_SECONDS = 3600
 MAX_TTL_SECONDS = 7 * 24 * 3600
 LEDGER_REF = "refs/claims/ledger"
 LEDGER_FILE = "ledger.json"
-SCHEMA = "szm-ownership/1"
+SCHEMA = "szm-ownership/2"
 JOURNAL_LIMIT = 256
 MAX_LEDGER_BYTES = 8 * 1024 * 1024
 PRODUCTION_REPOSITORY = "enigmaticzain/szm_forge"
@@ -87,6 +96,10 @@ OBJECT_ID = re.compile(r"[0-9a-f]{40}(?:[0-9a-f]{24})?")
 PUBLIC_FIELDS = ("assignment", "session_id", "holder", "branch", "pr_number", "base_sha", "files",
                  "claimed_at", "heartbeat_at", "expires_at")
 RECORD_FIELDS = frozenset(PUBLIC_FIELDS) | {"verifier"}
+# Durable proof that the live owner submitted one tested revision. Copied into return.json.
+RECEIPT_FIELDS = ("assignment", "session_id", "holder", "branch", "base", "tested", "receipt",
+                  "recorded_at", "replaces")
+COMMIT = re.compile(r"[0-9a-f]{40}")
 
 
 # -------------------------------------------------------------- failures
@@ -223,16 +236,38 @@ def public_view(claim):
 
 
 def _empty():
-    return {"schema": SCHEMA, "claims": {}, "journal": []}
+    return {"schema": SCHEMA, "claims": {}, "receipts": {}, "journal": []}
+
+
+def check_receipt(receipt, assignment):
+    """Raise ValueError unless *receipt* has exactly the documented fields and types."""
+    if not isinstance(receipt, dict) or set(receipt) != set(RECEIPT_FIELDS):
+        raise ValueError(f"needs exactly {', '.join(RECEIPT_FIELDS)}")
+    text = {key: value for key, value in receipt.items() if key not in ("recorded_at", "replaces")}
+    if any(not isinstance(value, str) or not value.strip() or len(value) > 300 for value in text.values()):
+        raise ValueError("has an empty or invalid field")
+    if receipt["assignment"] != assignment or not ASSIGNMENT.fullmatch(assignment):
+        raise ValueError(f"belongs to {receipt['assignment']}")
+    if not SESSION.fullmatch(receipt["session_id"]) or not re.fullmatch(r"[0-9a-f]{32}", receipt["receipt"]):
+        raise ValueError("has an invalid session or receipt ID")
+    revisions = [receipt["base"], receipt["tested"]] + ([] if receipt["replaces"] is None else [receipt["replaces"]])
+    if any(not isinstance(value, str) or not COMMIT.fullmatch(value) for value in revisions):
+        raise ValueError("needs full commit IDs")
+    if isinstance(receipt["recorded_at"], bool) or not isinstance(receipt["recorded_at"], int):
+        raise ValueError("needs recorded_at in whole seconds")
+    return receipt
 
 
 def _check_state(state):
     """Refuse anything malformed. An unreadable ledger never reads as 'nothing is claimed'."""
     try:
-        if set(state) != {"schema", "claims", "journal"} or state["schema"] != SCHEMA:
+        if set(state) != {"schema", "claims", "receipts", "journal"} or state["schema"] != SCHEMA:
             raise ValueError("unknown schema")
-        if not isinstance(state["claims"], dict) or not isinstance(state["journal"], list):
+        if not isinstance(state["claims"], dict) or not isinstance(state["receipts"], dict) \
+                or not isinstance(state["journal"], list):
             raise ValueError("wrong structure")
+        for key, receipt in state["receipts"].items():
+            check_receipt(receipt, key)
         for key, claim in state["claims"].items():
             if not isinstance(claim, dict) or set(claim) != RECORD_FIELDS or claim["assignment"] != key:
                 raise ValueError(f"invalid record for {key!r}")
@@ -434,6 +469,7 @@ class GitStore(_Store):
         self.name, self.timeout = str(remote), float(timeout)
         self.repo = self._find_repository(repo)
         self.fetch_url, self.push_url = self._resolve(self.name)
+        self._refuse_local_copy()
         self.remote = _redact(self.fetch_url)
         self.label = f"{LEDGER_REF} on {self.remote}"
         self.production = PRODUCTION_REPOSITORY in {repository_of(self.fetch_url), repository_of(self.push_url)}
@@ -470,6 +506,19 @@ class GitStore(_Store):
         where = f"in {self.repo}" if self.repo else "because this directory is not a Git repository"
         raise StoreConfigError(f"Cannot resolve the ownership remote {name!r} {where}. "
                                "Run inside a Forge checkout with that remote.")
+
+    def _refuse_local_copy(self):
+        """``git clone --shared PATH`` makes a colleague's checkout the origin. Its ledger is not the shared one."""
+        if self.repo is None or not is_local(self.fetch_url) or self._git("remote", "get-url", "--", self.name)[0]:
+            return
+        source = self.repo / (self.fetch_url[7:] if self.fetch_url.startswith("file://") else self.fetch_url)
+        if not source.is_dir() or self._git("rev-parse", "--is-bare-repository", cwd=source)[1].strip() != "false":
+            return
+        code, url, _ = self._git("remote", "get-url", "origin", cwd=source)
+        if not code and not is_local(url.strip()):
+            url = _redact(url.strip())
+            raise StoreConfigError(f"Remote {self.name!r} is a local copy of {url}, so other agents cannot see claims "
+                                   f"there. Run git remote set-url {self.name} {url}")
 
     # Git ---------------------------------------------------------------
 
@@ -709,11 +758,12 @@ class ClaimManager:
 
     # Core --------------------------------------------------------------
 
-    def _transact(self, kind, assignment, session_id, now, change):
+    def _transact(self, kind, assignment, session_id, now, change, *, part="claims"):
         """Read, validate and commit against one revision until it holds or is refused.
 
         ``change(claims)`` edits the claims of the revision just read and returns the
         result, or raises. Returning ``(result, False)`` means there is nothing to write.
+        With ``part="receipts"`` it gets the whole ledger and the result is a receipt.
         """
         op = uuid.uuid4().hex
         deadline = time.monotonic() + self.wait_seconds
@@ -725,8 +775,8 @@ class ClaimManager:
                 applied = next((row for row in state["journal"] if row["op"] == op), None)
                 if applied:
                     # The write landed although its reply was lost.
-                    return copy.deepcopy(state["claims"].get(assignment))
-                result, dirty = change(state["claims"])
+                    return copy.deepcopy(state[part].get(assignment))
+                result, dirty = change(state["claims"] if part == "claims" else state)
                 if not dirty:
                     return result
                 state["journal"] = (state["journal"] + [
@@ -892,6 +942,51 @@ class ClaimManager:
         self.keyring.drop(assignment, session_id)
         return True
 
+    def submit(self, assignment, *, session_id, branch, base, tested, continues, replaces=None,
+               token=None, now=None):
+        """Record that the live owner submits *tested* as ready. Returns the durable receipt.
+
+        Ownership, branch and any earlier submission are checked against the same ledger
+        revision that receives the receipt. ``continues(sha)`` says whether *tested* contains
+        an earlier submitted revision. Other work is only superseded when ``replaces`` names it.
+        """
+        now = _now(self.clock) if now is None else float(now)
+        self._identity(assignment, session_id)
+        secret = self._token(assignment, session_id, token)
+        receipt_id = uuid.uuid4().hex
+
+        def change(state):
+            claim = state["claims"].get(assignment)
+            self._check_owner(claim, session_id, secret)
+            if _is_expired(claim, now):
+                raise ClaimError(f"your claim on {assignment} has expired. Claim it again before submitting")
+            if claim["branch"] != branch:
+                raise ClaimError(f"{assignment} is claimed for branch {claim['branch']}, not {branch}. Submit from the "
+                                 "claimed branch, or release it and claim it for this one")
+            prior = state["receipts"].get(assignment)
+            wanted = {"assignment": assignment, "session_id": session_id, "holder": claim["holder"],
+                      "branch": branch, "base": base, "tested": tested}
+            if prior and all(prior[key] == value for key, value in wanted.items()):
+                return prior, False
+            if prior and prior["tested"] != replaces and not continues(prior["tested"]):
+                raise ClaimConflict(
+                    f"{assignment} was already submitted by {prior['holder']} from branch {prior['branch']} at "
+                    f"{prior['tested']}. Fetch and continue that history. To discard it on purpose, stamp with "
+                    f"--replaces {prior['tested']}")
+            state["receipts"][assignment] = check_receipt(
+                dict(wanted, receipt=receipt_id, recorded_at=int(now), replaces=prior["tested"] if prior else None),
+                assignment)
+            return state["receipts"][assignment], True
+
+        record = self._transact("submit", assignment, session_id, now, change, part="receipts")
+        if not record or record["session_id"] != session_id or record["tested"] != tested:
+            raise ClaimError(f"stale owner: {assignment} was submitted by another session during this stamp")
+        return record
+
+    def receipts(self):
+        """Latest recorded submission of every assignment. Contains no credential."""
+        return copy.deepcopy(self.store.read()[0]["receipts"])
+
     def prepare(self, assignment, *, session_id=None):
         """Create the receiving side of a transfer. Only the verifier may be shared."""
         session_id = session_id or f"session-{uuid.uuid4().hex}"
@@ -1028,8 +1123,9 @@ def notice(store):
     if not store.shared:
         return f"Ownership uses {store.label}. Other environments cannot see it."
     if store.inactive:
-        return (f"Ownership is not activated on {store.remote}. Claims are refused there and only open PRs "
-                "show existing work. The repository owner enables it with scripts/claims.py activate.")
+        return (f"Ownership is not activated on {store.remote}. No assignment may start, resume or be submitted "
+                "as ready there. Open PRs and local files are not a substitute. The repository owner enables it "
+                "with scripts/claims.py activate.")
     return ""
 
 
@@ -1100,6 +1196,7 @@ def main(argv=None):
     command("list", "Show every claim without credentials")
     s = commands.add_parser("show", help="Show one claim without credentials")
     s.add_argument("assignment")
+    command("receipts", "Show the recorded submission of every assignment")
     rec = command("reconcile", "Close claims whose return is on origin/main and report the rest")
     rec.add_argument("--published", action="append", default=[])
     command("doctor", "Check the shared remote without changing it")
@@ -1130,6 +1227,10 @@ def main(argv=None):
                                    branch=args.branch, base_sha=args.base_sha, files=files, pr_number=args.pr,
                                    exclusive_with=exclusive)
             show(dict(public_view(record), credentials=str(manager.keyring.path)))
+            prior = manager.receipts().get(args.assignment)
+            if prior:
+                print(f"{args.assignment} was already submitted from branch {prior['branch']} at {prior['tested']}. "
+                      "Continue that history. A separate copy cannot be submitted.", file=sys.stderr)
         elif args.mode == "heartbeat":
             show(public_view(manager.heartbeat(args.assignment, session_id=args.session_id)))
         elif args.mode == "release":
@@ -1143,6 +1244,8 @@ def main(argv=None):
                                               to_verifier=args.to_verifier, to_branch=args.to_branch)))
         elif args.mode == "list":
             show(manager.public())
+        elif args.mode == "receipts":
+            show(manager.receipts())
         elif args.mode == "show":
             show(manager.get(args.assignment))
         elif args.mode == "reconcile":
@@ -1162,7 +1265,7 @@ def main(argv=None):
                 except _Raced:
                     raise ClaimError("Another session activated the ledger first. Run doctor.") from None
                 print(f"Activated {store.label}")
-        if store.shared and store.inactive and args.mode in {"list", "show", "reconcile"}:
+        if store.shared and store.inactive and args.mode in {"list", "show", "receipts", "reconcile"}:
             print(notice(store), file=sys.stderr)
     except ClaimError as exc:
         kind = ("conflict" if isinstance(exc, ClaimConflict) else

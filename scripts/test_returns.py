@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from scripts import plan, returns
+from scripts import claims, plan, returns
 
 
 def sample(task, base, tested):
@@ -158,9 +158,12 @@ class ReportTests(unittest.TestCase):
             source.write_text("change")
             head = commit(source)
             event = root / "event.json"
+            branch = git("symbolic-ref", "--short", "HEAD")
+            owner = claims.open_manager(root)
+            owner.claim(task, session_id="me", holder="me", branch=branch)
 
             def check(sha, draft, title="[11.004] Resume", error=None):
-                event.write_text(json.dumps({"pull_request": dict(base=dict(sha=base), head=dict(sha=sha),
+                event.write_text(json.dumps({"pull_request": dict(base=dict(sha=base), head=dict(sha=sha, ref=branch),
                                                                   title=title, draft=draft)}))
                 run("pr", str(event), error=error)
 
@@ -181,11 +184,12 @@ class ReportTests(unittest.TestCase):
                 row["checks"].append(dict(item, result="pass", command="replay", observed="measured 5 mm"))
             file.write_text(json.dumps(row))
             run("stamp", task)
+            owner.release(task, session_id="me")
             run("check", task)
             check(commit(file), False)
             source.write_text("untested edits")
             check(commit(source), False, error="Retest")
-            row = sample(task, base, "d"*40)
+            row = dict(sample(task, base, "d"*40), status="blocked")
             file.write_text(json.dumps(row))
             run("check", task, error="Fetch history")
 

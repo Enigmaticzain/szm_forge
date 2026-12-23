@@ -9,7 +9,8 @@ WORKFLOW = ROOT / ".github/workflows/developer-tooling.yml"
 REGRESSIONS = ("tests/test_dev_server_readiness.py", "tests/test_asset_permissions.py", "tests/test_simready_manifest.py")
 SOURCES = ("scripts/claims.py", "scripts/health_dashboard.py", "scripts/resume.sh", "ai_service/assets/permissions.py",
            "src/WebViewer/ReactUIManager.cpp", "src/WebViewer/ReactUIManager.hpp", "tests/dev_server/harness.cpp",
-           "tests/fixtures/asset_permissions/approved_owned_model.json", ".github/workflows/developer-tooling.yml")
+           "tests/fixtures/asset_permissions/approved_owned_model.json", ".github/workflows/developer-tooling.yml",
+           ".github/workflows/agent-return.yml")
 
 
 class CoverageTests(unittest.TestCase):
@@ -22,7 +23,7 @@ class CoverageTests(unittest.TestCase):
         for file in sorted((ROOT / "scripts").glob("test_*.py")):
             name = f"scripts.{file.stem}"
             self.assertTrue(name in commands or f"scripts/{file.name}" in commands or name in elsewhere, name)
-        for name in ("claims", "ownership", "ownership_dispatch", "health_dashboard", "dispatch", "finish", "returns"):
+        for name in ("claims", "ownership", "ownership_dispatch", "submissions", "health_dashboard", "dispatch", "finish", "returns"):
             self.assertIn(f"scripts.test_{name}", commands)
         for name in REGRESSIONS:
             self.assertIn(name, commands)

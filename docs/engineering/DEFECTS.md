@@ -285,3 +285,11 @@ Evidence and PR dispositions are in the [delivery audit](../reports/ops-readines
 **Close when** only the server the app started is stopped, a decoy process with "vite" in its name survives, and Ctrl+C still stops the server.
 
 **In review** · [#152](https://github.com/Enigmaticzain/szm_forge/pull/152): the app launches Vite directly and signals that PID; a `g++` harness shows the decoy surviving.
+
+## F35 · A ready assignment passes without a claim
+
+**High (delivery) · every numbered assignment.** `returns.py::require_owner` refused a stamp only when another session held the claim or this checkout had lost its own. With a ledger that held only 11.001, two fresh clones each stamped 11.002 `ready` without claiming it, and `check_pr` accepted both. `check_pr`, dispatch and `finish.py` never read ownership. The worker prompt also told agents to continue with open PRs as the record when ownership was not activated.
+
+**Close when** a `ready` worker or integration return needs a live claim, its PR carries a receipt (assignment, branch, session, tested revision) that matches the shared ledger after release, transfer and expiry, a second separate submission is refused, no token is published, blocked reports and returns already on main stay valid, and no instruction offers a way around the claim.
+
+**In review** on branch `arena/b1393e08-szm-forge`: implemented with regressions in `scripts/test_submissions.py`. Production effect starts when the owner activates the ledger. Until then numbered `ready` PRs are refused.

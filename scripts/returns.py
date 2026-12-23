@@ -144,7 +144,8 @@ def parse(raw):
 
 
 def validate(data, task, *, ready=False):
-    require(data.keys() == template(task, "", "").keys(), f"{task} needs the fields in the new template")
+    # ``ownership`` is written by stamp. Reports from before it, and unfinished ones, have none.
+    require(data.keys() - {"ownership"} == template(task, "", "").keys(), f"{task} needs the fields in the new template")
     require(data["task"] == task, f"Report ID must match {task}")
     state = data["status"]
     require(isinstance(state, str) and state in STATES, f"{task} needs working, blocked or ready")
@@ -152,6 +153,14 @@ def validate(data, task, *, ready=False):
     for k in ("base", "tested"):
         v = data[k]
         require(isinstance(v, str) and SHA.fullmatch(v) and int(v, 16), f"{task} needs full {k} SHA")
+
+    if "ownership" in data:
+        try:
+            ownership().check_receipt(data["ownership"], task)
+        except ValueError as exc:
+            raise ValueError(f"{task} ownership evidence {exc}. Run returns.py stamp {task}.") from exc
+        require(all(data["ownership"][k] == data[k] for k in ("base", "tested")),
+                f"{task} changed its base or tested revision after submission. Run returns.py stamp {task} again.")
 
     def filled(value):
         return isinstance(value, str) and value.strip().casefold() not in {
@@ -232,7 +241,7 @@ def verify_git(data, head):
                 "Code or evidence changed after testing. Retest and stamp the new commit.")
 
 
-def check_pr(base, head, title, draft):
+def check_pr(base, head, title, draft, branch=None):
     """Inspect committed bytes in the PR, never execute instructions from a report."""
     m = TITLE.match(title)
     require(m, "Start the PR title with [ID] or [ops-name] followed by a description")
@@ -261,6 +270,7 @@ def check_pr(base, head, title, draft):
         if not key.startswith("ops-") and data["status"] == "ready":
             source = f"agent_plans/sets/{key.split('.')[0]}/{key}.md"
             coverage(data, requirements(key, git("show", f"{base}:{source}")))
+        check_ownership(data, branch if key == task else None)
         if key == task:
             verify_git(data, head)
         elif not (task.endswith("B.001") or task.startswith("ops-")):
@@ -354,22 +364,96 @@ def ownership():
     return sys.modules["claims"]
 
 
-def require_owner(task):
-    """A session that lost its claim must not report results for the new owner."""
+def owned_work(task):
+    """Numbered plan work needs a claim. Maintenance IDs are reviewed by a maintainer instead."""
+    return not task.startswith("ops-")
+
+
+def require_owner(task, *, ready=False):
+    """Return ``(manager, session)`` of the live claim held here, or ``(None, None)``.
+
+    A ready numbered assignment always needs that claim. Diagnostics claim nothing, so a
+    working or blocked report may be written without one, even while ownership is down.
+    Nobody may stamp over an assignment that another session holds.
+    """
+    needed = ready and owned_work(task)
     claims = ownership()
-    keyring = claims.default_keyring()
-    claimed_here = bool(keyring.sessions(task))
-    if not claimed_here and subprocess.run(["git", "remote", "get-url", "origin"], capture_output=True).returncode \
-            and not any(name.startswith("SZM_OWNERSHIP_") for name in os.environ):
+    rule = (f"A ready {task} needs live ownership. Reserve it with plan.py --launch {task} or claims.py claim. "
+            "Until then keep the return working or blocked.")
+    if not needed and subprocess.run(["git", "remote", "get-url", "origin"], capture_output=True).returncode \
+            and not default_sessions(claims, task) and not any(name.startswith("SZM_OWNERSHIP_") for name in os.environ):
         print("Ownership not checked. This repository has no origin and holds no claim.", file=sys.stderr)
-        return
-    manager = claims.open_manager()
-    claim = manager.active_claims().get(task)
-    require(not (claim and not manager.held_here(task)),
+        return None, None
+    try:
+        manager = claims.open_manager()
+        claim = manager.active_claims().get(task)
+    except claims.StoreError as exc:
+        require(not needed, f"{rule} Ownership is unavailable: {exc}")
+        print(f"Ownership is unknown, so this report proves nothing about it. {exc}", file=sys.stderr)
+        return None, None
+    session = manager.held_here(task) if claim else None
+    require(not claim or session,
             f"{task} is held by {claim['holder']}, session {claim['session_id']}. Do not stamp over that work. "
             "Preserve this branch and ask the owner for a transfer." if claim else "")
-    require(claim or not claimed_here,
-            f"Your claim on {task} expired or was closed. Claim it again before reporting results.")
+    if not claim and default_sessions(claims, task):
+        message = f"Your claim on {task} expired or was closed. Claim it again before reporting results."
+        require(not needed, f"{message} {rule} {claims.notice(manager.store)}".rstrip())
+        print(message, file=sys.stderr)
+    require(session or not needed, f"{rule} {claims.notice(manager.store)}".rstrip())
+    return (manager, session) if session else (None, None)
+
+
+def default_sessions(claims, task):
+    return claims.default_keyring().sessions(task)
+
+
+def contains(ancestor, commit):
+    return subprocess.run(["git", "merge-base", "--is-ancestor", ancestor, commit],
+                          capture_output=True).returncode == 0
+
+
+def submit(data, manager, session, replaces=None):
+    """Record a ready result in the ledger and copy the receipt into the return."""
+    branch = subprocess.run(["git", "symbolic-ref", "--quiet", "--short", "HEAD"], capture_output=True, text=True)
+    require(branch.returncode == 0, "Switch to the claimed branch before submitting. HEAD is detached.")
+    data["ownership"] = manager.submit(data["task"], session_id=session, branch=branch.stdout.strip(),
+                                       base=data["base"], tested=data["tested"], replaces=replaces,
+                                       continues=lambda earlier: contains(earlier, data["tested"]))
+
+
+def check_ownership(data, branch=None):
+    """A ready assignment must carry the receipt that the ledger holds for it.
+
+    The receipt was written while its session held the live claim, and stays after release,
+    transfer or expiry. ``branch`` is the PR branch, when the return is the PR's own.
+    """
+    task = data["task"]
+    if data["status"] != "ready" or not owned_work(task):
+        return
+    evidence = data.get("ownership")
+    require(evidence, f"{task} has no ownership evidence. Claim it, then run returns.py stamp {task} on the claimed "
+            "branch. A blocked or working report needs none.")
+    require(branch is None or evidence["branch"] == branch,
+            f"{task} was submitted from branch {evidence['branch']}, not {branch}. Continue the original PR, or claim "
+            "and stamp on this branch.")
+    claims = ownership()
+    try:
+        manager = claims.open_manager()
+        recorded = manager.receipts().get(task)
+    except claims.StoreError as exc:
+        raise ValueError(f"Cannot verify ownership of {task}, so it is not accepted. {exc}") from exc
+    require(recorded, f"The shared ledger has no submission of {task}. {claims.notice(manager.store)}".rstrip())
+    require(recorded == evidence,
+            f"The ownership evidence of {task} is not the recorded submission. The ledger has {recorded['tested']} from "
+            f"branch {recorded['branch']} by {recorded['holder']}. Reconcile on that submission.")
+
+
+def published(task, raw):
+    """True when exactly these bytes are already on main, such as a report from before ownership."""
+    try:
+        return main_blobs(Path.cwd(), [path(task)]) == [raw]
+    except ValueError:
+        return False
 
 
 def board(number, online):
@@ -383,11 +467,15 @@ def board(number, online):
     trail = plan.working_products(jobs)
     claims = ownership()
     try:
-        held = plan.active_claims()[1]
+        manager, held = plan.active_claims()
     except claims.StoreError as exc:
-        held = {}
+        manager, held = None, {}
         print(f"OWNERSHIP UNKNOWN. Do not assign work from this board. {exc}")
-    route, _, _ = plan.next_stage(jobs, trail, live=online, claims=held)
+    else:
+        if manager.store.inactive:
+            print(f"DO NOT ASSIGN WORK FROM THIS BOARD. {claims.notice(manager.store)}")
+    route, _, _ = plan.next_stage(jobs, trail, live=online, claims=held,
+                                  receipts=manager.receipts if manager else None)
     print(f"Next: {route or 'finished'}. Working source: {trail[max(trail)]}. Owner review is separate.")
     if not route and number is None:
         return
@@ -437,6 +525,9 @@ def main():
     for mode in ("check", "stamp"):
         cmd = commands.add_parser(mode, help="Check the file" if mode == "check" else "Record the current tested commit")
         cmd.add_argument("task")
+        if mode == "stamp":
+            cmd.add_argument("--replaces", metavar="SHA", help="Discard an earlier submission on purpose by naming "
+                             "its tested commit. Not needed when this branch contains it")
     view = commands.add_parser("board", help="Show merged reports and optionally open PRs")
     view.add_argument("number", type=int, nargs="?")
     view.add_argument("--github", action="store_true")
@@ -458,7 +549,8 @@ def main():
         return
     if args.mode == "pr":
         request = json.loads(args.event.read_text())["pull_request"]
-        check_pr(request["base"]["sha"], request["head"]["sha"], request["title"], request["draft"])
+        check_pr(request["base"]["sha"], request["head"]["sha"], request["title"], request["draft"],
+                 request["head"]["ref"])
         return
     require(not git("rev-parse", "--show-prefix"), "Run at the root of the task worktree")
     file = path(args.task)
@@ -473,15 +565,23 @@ def main():
             out.write(json.dumps(data, indent=2) + "\n")
         print(f"Fill {file}. Keep PR [{args.task}] in draft until ready.")
     else:
-        data = parse(file.read_bytes())
+        raw = file.read_bytes()
+        data = parse(raw)
         if args.mode == "stamp":
-            require_owner(args.task)
+            manager, session = require_owner(args.task, ready=data.get("status") == "ready")
             data["tested"] = head
+            data.pop("ownership", None)
         validate(data, args.task)
         verify_git(data, head)
         if data["status"] == "ready":
             coverage(data, checklist(args.task))
+        if args.mode == "check" and not published(args.task, raw):
+            check_ownership(data)
         if args.mode == "stamp":
+            # Last, so an incomplete return never leaves a receipt.
+            if data["status"] == "ready" and owned_work(args.task):
+                submit(data, manager, session, args.replaces)
+                validate(data, args.task)
             file.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         print(f"{file}: {data['status']} at {data['tested']}")
 

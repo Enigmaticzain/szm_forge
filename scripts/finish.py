@@ -24,7 +24,7 @@ query($number:Int!) {
     viewerPermission
     ref(qualifiedName:"refs/heads/main") {target {oid}}
     pullRequest(number:$number) {
-      title state isDraft author {login} baseRefName headRefOid headRepository {nameWithOwner}
+      title state isDraft author {login} baseRefName headRefName headRefOid headRepository {nameWithOwner}
       mergeable mergeStateStatus reviewDecision
       reviewThreads(first:100) {pageInfo{hasNextPage} nodes{isResolved}}
       latestOpinionatedReviews(first:100) {pageInfo{hasNextPage} nodes{state body commit{oid} author{login}}}
@@ -125,12 +125,15 @@ def ci(commit, merged):
     return None
 
 
-def report(task, sha):
+def report(task, sha, submission=None):
+    """The checked return at *sha*. An open *submission* also needs its recorded ownership."""
     raw = subprocess.check_output(["gh", "api", f"repos/{REPO}/contents/{returns.path(task)}?ref={sha}",
                                    "-H", "Accept: application/vnd.github.raw+json"], timeout=30,
                                   stderr=subprocess.DEVNULL)
     data = returns.validate(returns.parse(raw), task, ready=True)
     returns.coverage(data, returns.checklist(task))
+    if submission:
+        returns.check_ownership(data, submission["headRefName"])
     return data
 
 
@@ -209,7 +212,7 @@ def candidate(task, number, pr, main, data):
     ownership_clear(task, plan.cycle.execution_batches(jobs)[n] if task.endswith("B.001") else ())
     subprocess.run(["git", "fetch", "--quiet", "--no-tags", "origin", f"refs/pull/{number}/head"],
                    check=True, timeout=120)
-    returns.check_pr(main, pr["headRefOid"], pr["title"], False)
+    returns.check_pr(main, pr["headRefOid"], pr["title"], False, pr["headRefName"])
     if task.endswith("B.001"):
         for key in plan.cycle.execution_batches(jobs)[n]:
             row = returns.validate(returns.parse(returns.git("show", f"{data['tested']}:{returns.path(key)}")),
@@ -291,7 +294,7 @@ def follow(number, integrate=None, replay=None, *, expected=None):
     result = ci(commit, False)
     if result:
         return result
-    data = report(task, sha)
+    data = report(task, sha, pr)
     note = None
     if replay is not None:
         returns.require(viewer == REPO.split("/")[0] and repo["viewerPermission"] == "ADMIN"

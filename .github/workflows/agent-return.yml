@@ -26,6 +26,10 @@ jobs:
           # Run the base policy when available, including on PRs that change it.
           if git cat-file -e "$BASE:scripts/returns.py" 2>/dev/null; then
             git show "$BASE:scripts/returns.py" > "$RUNNER_TEMP/returns.py"
+            # A ready assignment is compared with the shared ownership ledger, read without sign-in.
+            if git cat-file -e "$BASE:scripts/claims.py" 2>/dev/null; then
+              git show "$BASE:scripts/claims.py" > "$RUNNER_TEMP/claims.py"
+            fi
             python3 -I -B "$RUNNER_TEMP/returns.py" pr "$GITHUB_EVENT_PATH"
           else
             python3 -I -B scripts/returns.py pr "$GITHUB_EVENT_PATH"
