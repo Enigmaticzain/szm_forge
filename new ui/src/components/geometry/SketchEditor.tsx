@@ -120,7 +120,7 @@ export const SketchEditor: React.FC = () => {
       const m = JSON.parse(JSON.stringify(persistedSketch)) as SketchModel;
       // Ensure solved state is reflected in parameters/points.
       if (m.constraints && m.constraints.length > 0) {
-        solveSketchModel(m, { rollbackOnConflict: false });
+        solveSketchModel(m);
       }
       return m;
     } catch {
@@ -191,10 +191,10 @@ export const SketchEditor: React.FC = () => {
     }
     try {
       const model = JSON.parse(JSON.stringify(persistedSketch)) as SketchModel;
-      const result = solveSketchModel(model, { rollbackOnConflict: false });
+      const result = solveSketchModel(model);
       setSketchModel(model);
       setSolveResult(result);
-      setConflictMessage(null);
+      setConflictMessage(result.converged ? null : 'Resolve conflicting sketch constraints before creating a solid.');
     } catch {
       setSketchModel(null);
       setSolveResult(null);
@@ -327,7 +327,7 @@ export const SketchEditor: React.FC = () => {
 
   const handleCreatePlate = () => {
     const model = createPlateSketch(100, 60);
-    const result = solveSketchModel(model, { rollbackOnConflict: false });
+    const result = solveSketchModel(model);
     setSketchModel(model);
     setFreeEntities([]);
     setFreeDimensions([]);
@@ -346,7 +346,7 @@ export const SketchEditor: React.FC = () => {
         // Solve locally (authoritative, offline-first). The Python solver is the
         // reference implementation; this uses the same algorithm/constraints.
         const model = cloneSketch(sketchModel);
-        const result = solveSketchModel(model, { rollbackOnConflict: false });
+        const result = solveSketchModel(model);
         setSketchModel(model);
         setSolveResult(result);
         if (result.status === 'over_constrained') {
@@ -719,7 +719,9 @@ export const SketchEditor: React.FC = () => {
     const sketch = buildSketch();
     const extrusion = createSketchExtrusion(sketch, extrudeDist);
     if (!extrusion) {
-      setExtrudeResult({ error: 'Draw a closed line profile or a circle before extruding.' });
+      setExtrudeResult({ error: sketchModel
+        ? 'Check the sketch constraints and closed profile before extruding.'
+        : 'Draw a closed line profile or a circle before extruding.' });
       return;
     }
 

@@ -460,22 +460,29 @@ function blameConstraints(equations: Equation[], residual: number[], tolerance: 
   const offenders: string[] = [];
   for (let i = 0; i < equations.length; i++) {
     const value = residual[i] ?? 0;
-    if (Math.abs(value) > Math.max(tolerance * 10, 1e-7) && !offenders.includes(equations[i].constraintId)) {
+    if (Math.abs(value) > tolerance && !offenders.includes(equations[i].constraintId)) {
       offenders.push(equations[i].constraintId);
     }
   }
   return offenders;
 }
 
-function redundantConstraints(equations: Equation[]): string[] {
-  const seen = new Map<string, number>();
-  const redundant: string[] = [];
-  for (const eq of equations) {
-    const count = (seen.get(eq.label) ?? 0) + 1;
-    seen.set(eq.label, count);
-    if (count > 1 && !redundant.includes(eq.constraintId)) redundant.push(eq.constraintId);
+// Keep repeated rows in the least-squares objective, but identify the later
+// copies by their equation, independently of rank or user-facing labels.
+function duplicateConstraints(constraints: SketchConstraint[]): string[] {
+  const symmetric = new Set(['distance', 'coincidence', 'parallel', 'perpendicular', 'equal', 'symmetric']);
+  const seen = new Set<string>();
+  const duplicates: string[] = [];
+  for (const c of constraints) {
+    const kind = c.kind === 'coincident' ? 'coincidence' : c.kind;
+    const refs = symmetric.has(kind)
+      ? [...c.refs.slice(0, 2).sort(), ...c.refs.slice(2)]
+      : c.refs;
+    const key = JSON.stringify([kind, refs, c.value]);
+    if (seen.has(key)) duplicates.push(c.id);
+    seen.add(key);
   }
-  return redundant;
+  return duplicates;
 }
 
 export function solveSketchModel(
@@ -486,23 +493,22 @@ export function solveSketchModel(
   const maxIterations = opts.maxIterations ?? MAX_ITERATIONS;
   const rollbackOnConflict = opts.rollbackOnConflict ?? true;
 
-  const snapshot = { ...sketch.parameters };
+  if (!Object.values(sketch.parameters).every(Number.isFinite)) {
+    throw new Error('Sketch parameters must be finite.');
+  }
   const equations = buildEquations(sketch);
   const names = freeParameterNames(sketch);
-  if (names.length === 0) {
-    return {
-      status: 'fully_constrained',
-      converged: true,
-      iterations: 0,
-      max_residual: 0,
-      dof: 0,
-      residual_rank: 0,
-      diagnostics: [],
-      redundant_constraints: [],
-      conflicting_constraints: [],
-    };
+  const ids = new Set<string>();
+  for (const c of sketch.constraints) {
+    if (!c.id?.trim() || ids.has(c.id)) throw new Error('Constraint IDs must be unique and nonempty.');
+    ids.add(c.id);
+    if ((c.kind === 'distance' || c.kind === 'radius') &&
+        (typeof c.value !== 'number' || !Number.isFinite(c.value) ||
+         c.value < 0 || (c.kind === 'radius' && c.value === 0))) {
+      throw new Error('Invalid sketch dimension.');
+    }
   }
-
+  // If all coordinates are fixed we still need to test the residual.
   let values = names.map((n) => sketch.parameters[n] ?? 0);
   const residualVector = (v: number[]): number[] => {
     const state: Record<string, number> = { ...sketch.parameters };
@@ -512,7 +518,7 @@ export function solveSketchModel(
 
   let iterations = 0;
   let finalResidual: number[] = equations.length ? residualVector(values) : [];
-  if (equations.length > 0) {
+  if (equations.length > 0 && names.length > 0) {
     const damping = 1e-6;
     for (iterations = 1; iterations <= maxIterations; iterations++) {
       const residual = residualVector(values);
@@ -564,7 +570,7 @@ export function solveSketchModel(
   const dof = Math.max(0, names.length - rank);
   const diagnostics: string[] = [];
   let conflicting: string[] = [];
-  let redundant: string[] = [];
+  const redundant = duplicateConstraints(sketch.constraints);
 
   if (!converged) {
     conflicting = blameConstraints(equations, finalResidual, tolerance);
@@ -572,9 +578,7 @@ export function solveSketchModel(
       `constraint system did not converge (max residual ${maxResidual.toExponential(3)}); conflicting constraints: ${conflicting.join(', ') || 'unknown'}`,
     );
   }
-  if (equations.length > 0 && rank < equations.length) {
-    redundant = redundantConstraints(equations);
-  }
+  if (redundant.length) diagnostics.push(`Duplicate constraints to review: ${redundant.join(', ')}`);
 
   let status: SketchSolveResult['status'];
   if (converged && dof === 0) status = 'fully_constrained';
@@ -585,13 +589,8 @@ export function solveSketchModel(
     status = 'over_constrained';
   }
 
-  // Apply solved parameters to the sketch (or rollback on conflict to keep it usable).
-  if (status === 'over_constrained' && rollbackOnConflict) {
-    // Restore previous known-good parameters so the original sketch remains usable.
-    sketch.parameters = { ...snapshot };
-    // Also restore point coordinates from restored parameters.
-    syncPointsFromParameters(sketch);
-  } else {
+  // Iterations use a detached vector. Do not publish a failed iterate on rollback.
+  if (converged || !rollbackOnConflict) {
     const nextParams = { ...sketch.parameters };
     names.forEach((name, i) => { nextParams[name] = values[i]; });
     sketch.parameters = nextParams;
@@ -687,26 +686,16 @@ export function editDimension(
   constraintId: string,
   newValue: number,
 ): { result: SketchSolveResult; rolledBack: boolean } {
-  const before = cloneSketch(sketch);
-  const constraint = sketch.constraints.find((c) => c.id === constraintId);
+  const candidate = cloneSketch(sketch);
+  const constraint = candidate.constraints.find((c) => c.id === constraintId);
   if (!constraint) throw new Error(`unknown constraint '${constraintId}'`);
   if (constraint.kind !== 'distance' && constraint.kind !== 'radius') {
     throw new Error(`constraint '${constraintId}' is not a dimension (kind=${constraint.kind})`);
   }
   constraint.value = newValue;
-  const result = solveSketchModel(sketch, { rollbackOnConflict: true });
-  const rolledBack = result.status === 'over_constrained';
-  if (rolledBack) {
-    // Restore full state (constraints included, so the bad value is not kept).
-    const restored = before;
-    sketch.points = restored.points;
-    sketch.entities = restored.entities;
-    sketch.constraints = restored.constraints;
-    sketch.parameters = restored.parameters;
-    sketch.anchors = restored.anchors;
-    sketch.counter = restored.counter;
-    sketch.name = restored.name;
-  }
+  const result = solveSketchModel(candidate);
+  const rolledBack = !result.converged;
+  if (!rolledBack) Object.assign(sketch, candidate);
   return { result, rolledBack };
 }
 
@@ -719,20 +708,11 @@ export function addConstraintAndSolve(
   refs: string[],
   opts: { value?: number; label?: string; id?: string } = {},
 ): { constraintId: string; result: SketchSolveResult; rolledBack: boolean } {
-  const before = cloneSketch(sketch);
-  const constraintId = addConstraint(sketch, kind, refs, opts);
-  const result = solveSketchModel(sketch, { rollbackOnConflict: true });
-  const rolledBack = result.status === 'over_constrained';
-  if (rolledBack) {
-    const restored = before;
-    sketch.points = restored.points;
-    sketch.entities = restored.entities;
-    sketch.constraints = restored.constraints;
-    sketch.parameters = restored.parameters;
-    sketch.anchors = restored.anchors;
-    sketch.counter = restored.counter;
-    sketch.name = restored.name;
-  }
+  const candidate = cloneSketch(sketch);
+  const constraintId = addConstraint(candidate, kind, refs, opts);
+  const result = solveSketchModel(candidate);
+  const rolledBack = !result.converged;
+  if (!rolledBack) Object.assign(sketch, candidate);
   return { constraintId, result, rolledBack };
 }
 

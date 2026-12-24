@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ProjectProvider, useProject } from '../../store/ProjectContext';
 import { SessionEventProvider } from '../../store/SessionEventContext';
 import { SketchEditor } from './SketchEditor';
+import { addConstraint, createPlateSketch } from '../../offline/sketchModel';
 
 const Harness: React.FC = () => {
   const { exportProjectFile, openProjectFile, newProject, bodyParts } = useProject();
@@ -65,6 +66,28 @@ describe('desktop sketch editor plate workflow', () => {
     expect(await screen.findByTestId('sketch-profile')).toHaveTextContent('120.0 × 60.0 mm');
     expect(screen.getByTestId('sketch-units').textContent).toBe('Units: mm');
   }, 20000);
+
+  it('keeps imported contradictory coordinates intact and refuses to create a solid', async () => {
+    const sketch = createPlateSketch();
+    addConstraint(sketch, 'distance', ['p1', 'p2'], { value: 120, id: 'width_conflict' });
+    const LoadFixture = () => {
+      const { openProjectFile } = useProject();
+      return <button onClick={() => openProjectFile(JSON.stringify({ version: 1, savedAt: 0, sketch }))}>
+        Load conflict
+      </button>;
+    };
+    render(<><Harness /><LoadFixture /></>, { wrapper });
+    fireEvent.click(screen.getByRole('button', { name: 'Load conflict' }));
+    expect(await screen.findByText(/Resolve conflicting sketch constraints/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'SOLVE SKETCH' }));
+    fireEvent.click(screen.getByRole('button', { name: 'EXTRUDE' }));
+    expect(await screen.findByText(/Check the sketch constraints/)).toBeTruthy();
+    expect(screen.getByTestId('scene-parts').textContent).toBe('[]');
+    fireEvent.click(screen.getByRole('button', { name: 'Save project file' }));
+    const saved = JSON.parse(screen.getByTestId('saved-project').textContent ?? '{}');
+    expect(saved.sketch.parameters).toEqual(sketch.parameters);
+    expect(saved.sketch.constraints).toEqual(sketch.constraints);
+  });
 
   it('extrudes a 6 mm plate, saves metre geometry and restores it from the project file', async () => {
     render(<Harness />, { wrapper });

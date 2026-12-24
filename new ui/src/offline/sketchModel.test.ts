@@ -125,6 +125,16 @@ describe('sketch consistency and production consumers', () => {
     expect(JSON.stringify(model)).toEqual(snapshot);
   });
 
+  it('never commits a rejected dimension or reused constraint identity', () => {
+    const model = createPlateSketch();
+    const snapshot = JSON.stringify(model);
+    expect(() => editDimension(model, 'dim_width', -2)).toThrow(/dimension/);
+    expect(() => addConstraintAndSolve(model, 'distance', ['p3', 'p4'], {
+      value: 120, id: 'dim_width',
+    })).toThrow(/unique/);
+    expect(JSON.stringify(model)).toEqual(snapshot);
+  });
+
   it('tests the residual even with no remaining free coordinates', () => {
     const model = emptySketch('fixed');
     const a = addPoint(model, 0, 0, { fixed: true });
