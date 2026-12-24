@@ -1,0 +1,21 @@
+{
+  "task": "11.021",
+  "status": "blocked",
+  "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "owner": "Supplier catalogue reviewer",
+  "summary": "Blocked checkpoint only: batch 11 has no issued product revision. No catalogue replay or product changes were made; base is this branch's starting commit, not an issued product SHA.",
+  "skills": "Read szm-feature-reconstruction and review-changes instructions. Replay and graph review were not performed; no product revision was issued.",
+  "sources_and_rights": "The brief cites Playwright page.ts locator and tracing.ts start at bc164873ac80976fdef1f27fa9ca05a376ab712b and its LICENSE. These sources and supplier rights were not independently inspected; no third-party material was copied. Offline fixtures do not establish live access.",
+  "decisions": "Honored dispatcher preview-only instruction rather than substituting approved_product_sha or the branch base for product_sha. No supplier or live requests were attempted.",
+  "defects": "No product defect assessed. Blocking prerequisite: batch 10B has not published a tested product handoff.",
+  "remaining": "On an issued product revision, independently replay both owned fixtures; verify provider, package, immutable revision, rights, distinct IDs and failure cases; inspect pinned sources and terms; record live access separately only on an authorized host. Independent review remains outstanding.",
+  "next_owner": "Batch 10B integrator, then supplier catalogue reviewer and independent reviewer",
+  "resume": "After batch 10B publishes its handoff, refresh the control checkout and run python3 -B scripts/plan.py --context 11.021; proceed only when product_sha is issued, or use an owner-supplied working SHA with --base as documented.",
+  "rollback": "Remove this task's report-only commit if the owner chooses to discard the checkpoint; no product files changed.",
+  "checks": [
+    {"command": "python3 -B scripts/plan.py --check", "expected": "Validate plan and show published handoffs", "observed": "exit 0; 252 worker assignments, 0 published handoffs, next 10B", "result": "pass"},
+    {"command": "python3 -B scripts/plan.py --context 11.021", "expected": "Issued product_sha and input for replay", "observed": "exit 0; product_sha null, PREVIEW ONLY; approved_product_sha is not a substitute", "result": "fail"},
+    {"command": "Replay owned supplier fixtures and authorized live metadata", "expected": "Two normalized, independently verified records and separately reported live status", "observed": "Not run: no issued product SHA; no live access inferred", "result": "not-run"}
+  ]
+}
