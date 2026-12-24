@@ -37,7 +37,7 @@ namespace SZM {
         std::string streamId;
         std::string assetUUID;
         std::vector<SensorDataPoint> history; // accepted arrival order, timestamp in seconds
-        double currentAverage;
+        double currentAverage = 0.0;
         std::unordered_map<std::string, AlertThreshold> thresholds;
         double maxHistorySize = 10000; // Maximum data points to keep
     };
@@ -99,7 +99,8 @@ namespace SZM {
         /// Export stream data to CSV
         std::string ExportToCSV(const std::string& streamId) const;
 
-        /// Import telemetry data from JSON
+        /// Append disk data or panel dataPoints. Reject invalid batches, capacity
+        /// overflow or stream/asset mismatches before changing live histories.
         bool ImportFromJSON(const std::string& jsonData);
 
         /// Save all telemetry to persistent storage
@@ -129,6 +130,7 @@ namespace SZM {
                                                         double timestamp,
                                                         double value);
         const SensorDataPoint* LatestPointUnlocked(const TelemetryStream& stream, const std::string& sensorType) const;
+        void AppendPoint(TelemetryStream& stream, const SensorDataPoint& point);
         void PruneHistory(TelemetryStream& stream);
         void NotifyDataArrival(const std::string& streamId, const SensorDataPoint& point);
     };

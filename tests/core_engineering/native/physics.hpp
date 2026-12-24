@@ -140,6 +140,70 @@ inline void verifyPhysics(const std::string& dir) {
            telemetry.GetLatestValue("ordered", "T") == 292 && !telemetry.CheckAlerts("ordered"),
            "arrival history or equal time convention");
     std::cout << "NAT-04a PASS timestamps, statistical window and alert history\n";
+    const std::string streamId = "probe-\"φ\"";
+    const std::string sensor = "simulated [K]";
+    constexpr double value = 310.1234567890123;
+    constexpr double stamp = 1800000000.123;
+    expect(!telemetry.CreateStream("stream", "") && !telemetry.CreateStream("", "asset"),
+           "empty binding");
+    expect(telemetry.CreateStream(streamId, "机-1"), "create quoted stream");
+    telemetry.PushData(streamId, sensor, stamp, value);
+    const auto panel = telemetry.ExportToJSON(streamId);
+    const auto serialized = nlohmann::json::parse(panel);
+    expect(serialized.at("formatVersion") == 1 && serialized.at("timeUnit") == "s" &&
+           serialized.at("pointCount") == 1, "missing panel metadata");
+    const auto file = dir + "/history.json";
+    expect(telemetry.SaveToDisk(file), "save disk history");
+    telemetry.Shutdown();
+    telemetry.Initialize();
+    expect(telemetry.LoadFromDisk(file) && telemetry.ExportToJSON(streamId) == panel &&
+           telemetry.GetStatistics("ordered", "T").count == 3, "cold telemetry reload");
+
+    int notifications = 0;
+    telemetry.RegisterDataCallback([&](const std::string& key, const SensorDataPoint& point) {
+        ++notifications;
+        expect(key == streamId && point.value == value &&
+               telemetry.GetLatestValue(key, sensor) == value, "invalid telemetry notification");
+    });
+    expect(telemetry.DeleteStream(streamId) && telemetry.ImportFromJSON(panel), "panel reimport");
+    const auto snapshot = telemetry.GetStreams().at(streamId);
+    expect(notifications == 1 && snapshot.assetUUID == "机-1" && snapshot.history.size() == 1 &&
+           snapshot.history.front().timestamp == stamp && snapshot.history.front().value == value &&
+           snapshot.history.front().sensorType == sensor, "telemetry precision loss");
+    auto legacy = serialized;
+    for (const auto* key : {"formatVersion", "timeUnit", "pointCount"}) legacy.erase(key);
+    expect(telemetry.DeleteStream(streamId) && telemetry.ImportFromJSON(legacy.dump()) &&
+           telemetry.ExportToJSON(streamId) == panel, "legacy panel read");
+
+    auto reject = [&](const nlohmann::json& bad) {
+        expect(!telemetry.ImportFromJSON(bad.dump()) && notifications == 2 &&
+               telemetry.ExportToJSON(streamId) == panel && telemetry.GetStreams().size() == 2,
+               "invalid import changed sensor history or sent notifications");
+    };
+    auto edited = serialized;
+    edited["pointCount"] = 2;
+    reject(edited);
+    edited = serialized;
+    edited["timeUnit"] = "ms";
+    reject(edited);
+    edited = serialized;
+    edited["formatVersion"] = 2;
+    reject(edited);
+    edited = legacy;
+    edited["data"] = nlohmann::json::array();
+    reject(edited);
+    edited = legacy;
+    edited["dataPoints"][0]["value"] = nullptr;
+    reject(nlohmann::json::array({legacy, edited}));
+    edited = legacy;
+    edited["assetUUID"] = "other";
+    reject(edited);
+    auto added = legacy;
+    added["streamId"] = "new";
+    reject(nlohmann::json::array({added, legacy, edited}));
+    edited["streamId"] = "new";
+    reject(nlohmann::json::array({added, edited}));
+    std::cout << "NAT-04b/c PASS panel and disk round trips, atomic rejection, asset isolation\n";
     telemetry.Shutdown();
 }
 
