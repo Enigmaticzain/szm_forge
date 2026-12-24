@@ -70,6 +70,8 @@ const ModernApp: React.FC = () => {
     measureLimits,
     solveAssembly,
     gearboxStudy,
+    partContract,
+    sketch,
     exportProjectFile,
     openProjectFile,
     bodyParts,
@@ -154,7 +156,8 @@ const ModernApp: React.FC = () => {
   };
 
   const hasActiveDocument =
-    project !== null || members.length > 0 || bodyParts.length > 0 || gearboxStudy !== undefined;
+    project !== null || members.length > 0 || bodyParts.length > 0 || gearboxStudy !== undefined ||
+    bodyJoints.length > 0 || sketch !== null || Boolean(partContract?.definitions.length);
 
   /**
    * Build the whole mixed-unit example first; only a complete, validated
@@ -801,7 +804,7 @@ const ModernApp: React.FC = () => {
                 <div className="flex flex-wrap gap-2">
                   <button
                     className="px-3 py-2 border border-forge-border rounded text-xs text-forge-text"
-                    disabled={readingProjectFile || (!project && !gearboxStudy && !members.length && !bodyParts.length)}
+                    disabled={readingProjectFile || !hasActiveDocument}
                     onClick={saveProject}
                   >Save project file</button>
                   <button
@@ -1081,7 +1084,7 @@ const AssemblyInspector: React.FC = () => {
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-mono text-forge-text">{report.label}</span>
             <span className="text-[9px] font-mono text-forge-text-muted">
-              {report.occurrenceId} · {report.definitionId} · #{report.instanceIndex + 1} · REV {report.revision}
+              {report.occurrenceId} · {report.definitionId} · #{report.instanceIndex + 1} · ASSEMBLY REV {report.revision}
             </span>
           </div>
 
