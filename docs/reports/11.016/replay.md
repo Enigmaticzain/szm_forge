@@ -139,6 +139,18 @@ a live-solver claim.
   (43/44). Fixed in the harness only (`pos='0 0 0'` added); rerun 44/44.
 - Environment note: replay ran on CPython 3.11.2 (sandbox); the qualified
   CI runtime is 3.12. A reviewer repeat on 3.12 is preferred at review.
+- Shared-control defect found by PR CI (not a MuJoCo/product defect): the
+  `tooling` job fails `test_dispatch_is_separate_from_review` with
+  `23 != 24` on this branch. Causation verified three ways: clean
+  `d460619` passes that test; this branch (same code plus a ready
+  `return.json`) fails it, because `plan.py` treats a ready return in the
+  checkout as published work and emits no "working commit" prompt for it,
+  while the test hard-codes 24. Any ready Set-11 worker return triggers
+  this on its own PR branch. This worker is report-only and must not edit
+  `scripts/`, so a verified state-aware test fix is saved for the
+  integrator as `proposed-tooling-fix.patch` (tested in a clean worktree:
+  full `scripts.test_set_cycle` module passes with and without a ready
+  11.016 return present). Recovery owner: 11B integrator / tooling owner.
 
 ## Remaining
 
