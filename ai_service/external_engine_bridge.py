@@ -180,11 +180,17 @@ def _cad_call(function, *args):
 
 
 def _cad_kernel():
-    # Supports both python -m ai_service.external_engine_bridge and direct script execution.
-    try:
+    # When launched as external_engine_bridge:app from the repository root,
+    # plain import cad_kernel resolves to the sketch package, not this bridge.
+    if __package__:
         from . import cad_kernel
-    except ImportError:
-        import cad_kernel
+    else:
+        try:
+            from ai_service import cad_kernel
+        except ModuleNotFoundError as exc:
+            if exc.name != "ai_service":
+                raise
+            import cad_kernel  # Direct script from inside ai_service/
     return cad_kernel
 
 

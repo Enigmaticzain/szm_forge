@@ -36,8 +36,8 @@ namespace SZM {
     struct TelemetryStream {
         std::string streamId;
         std::string assetUUID;
-        std::vector<SensorDataPoint> history;
-        double currentAverage;
+        std::vector<SensorDataPoint> history; // accepted arrival order, timestamp in seconds
+        double currentAverage = 0.0;
         std::unordered_map<std::string, AlertThreshold> thresholds;
         double maxHistorySize = 10000; // Maximum data points to keep
     };
@@ -69,10 +69,10 @@ namespace SZM {
         /// Push a new data point into a telemetry stream
         void PushData(const std::string& streamId, const std::string& sensorType, double timestamp, double value);
 
-        /// Get the latest aggregated value for a specific stream and sensor type
+        /// Largest timestamp wins. On a tie use the most recent arrival.
         double GetLatestValue(const std::string& streamId, const std::string& sensorType) const;
 
-        /// Query data within a time range
+        /// Query an inclusive time range sorted by event time, stable across ties.
         std::vector<SensorDataPoint> QueryByTimeRange(const std::string& streamId, 
                                                        double startTime, double endTime) const;
 
@@ -99,7 +99,8 @@ namespace SZM {
         /// Export stream data to CSV
         std::string ExportToCSV(const std::string& streamId) const;
 
-        /// Import telemetry data from JSON
+        /// Append disk data or panel dataPoints. Reject invalid batches, capacity
+        /// overflow or stream/asset mismatches before changing live histories.
         bool ImportFromJSON(const std::string& jsonData);
 
         /// Save all telemetry to persistent storage
@@ -128,7 +129,8 @@ namespace SZM {
                                                         const std::string& sensorType,
                                                         double timestamp,
                                                         double value);
-        double GetLatestValueUnlocked(const TelemetryStream& stream, const std::string& sensorType) const;
+        const SensorDataPoint* LatestPointUnlocked(const TelemetryStream& stream, const std::string& sensorType) const;
+        void AppendPoint(TelemetryStream& stream, const SensorDataPoint& point);
         void PruneHistory(TelemetryStream& stream);
         void NotifyDataArrival(const std::string& streamId, const SensorDataPoint& point);
     };

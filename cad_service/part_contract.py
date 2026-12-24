@@ -62,6 +62,7 @@ def _non_empty_string(value: Any, field: str) -> str:
 def _revision(value: Any, field: str) -> int:
     _require(isinstance(value, int) and not isinstance(value, bool) and value >= 1,
              f"{field} must be a positive integer.")
+    _require(value < 2**53, f"{field} must be a safe integer for the V1 UI codec.")
     return value
 
 
@@ -141,9 +142,11 @@ def _validate_definition(value: Any, index: int) -> dict[str, Any]:
         "frame": _non_empty_string(value.get("frame"), f"{field}.frame"),
     }
     density = material.get("densityKgM3")
-    if density is not None:
-        definition["material"]["densityKgM3"] = _finite(
-            density, f"{field}.material.densityKgM3")
+    if "densityKgM3" in material:
+        name = f"{field}.material.densityKgM3"
+        density = _finite(density, name)
+        _require(density > 0, f"{name} must be positive.")
+        definition["material"]["densityKgM3"] = density
     if spec is not None:
         definition["spec"] = dict(spec)
     return definition
@@ -271,7 +274,8 @@ def update_occurrence_placement(
             occurrences.append(occurrence)  # sibling: same object reference
             continue
         found = True
-        occurrences.append({**occurrence, "revision": occurrence["revision"] + 1,
+        revision = _revision(occurrence["revision"], "occurrence.revision")
+        occurrences.append({**occurrence, "revision": _revision(revision + 1, "occurrence.revision"),
                             "placement": validated})
     if not found:
         raise PartContractError(f'Unknown part occurrence "{instance_id}".')
@@ -324,13 +328,24 @@ def document_payload_for_definition(definition: Mapping[str, Any]) -> dict[str, 
 
 
 def definition_from_document(document: Mapping[str, Any],
-                             definition_id: str | None = None) -> dict[str, Any]:
+                             definition_id: str | None = None, *,
+                             previous: Mapping[str, Any] | None = None) -> dict[str, Any]:
     """Map a persisted CAD record back to a contract definition.
 
-    ``shape_revision`` mirrors the document revision: DocumentStore bumps it
-    on any source edit, which conservatively invalidates keyed results.
+    Opt into separate shape and material revisions by providing the prior
+    projection. A first import has no such history and retains the original
+    conservative mapping. Never infer edits across missing source revisions.
     """
-    return {
+    if previous is not None:
+        prior = _validate_definition(previous, 0)
+        source = prior["source"]
+        _require(source["kind"] == "cad-document"
+                 and source["documentId"] == document["id"]
+                 and source["documentRevision"] + 1 == document["revision"]
+                 and definition_id in (None, prior["definitionId"]),
+                 "require the next revision of the same CAD document and definition")
+        definition_id = prior["definitionId"]
+    result = {
         "definitionId": definition_id or f"def-{document['id']}",
         "name": document["name"],
         "source": {
@@ -350,15 +365,26 @@ def definition_from_document(document: Mapping[str, Any],
         **({"spec": dict(document["spec"])} if isinstance(document.get("spec"), Mapping) else {}),
     }
 
+    if previous is not None:
+        changed = any(prior.get(k) != result.get(k) for k in ("spec", "unit", "frame"))
+        result["shapeRevision"] = prior["shapeRevision"] + changed
+        material = prior["material"]
+        changed = any(material.get(k) != result["material"].get(k)
+                      for k in ("materialId", "densityKgM3"))
+        result["material"]["revision"] = material["revision"] + changed
+    return _validate_definition(result, 0)
 
-def box_mass_kg(spec: Mapping[str, Any], density_kg_m3: float) -> tuple[float, float]:
+
+def box_mass_kg(spec: Mapping[str, Any], density_kg_m3: float, *, unit: str = "mm") -> tuple[float, float]:
     """Independent analytic reference for a box spec: (volume_mm3, mass_kg)."""
     _require(spec.get("kind") == "box", "analytic reference only supports box specs.")
     length = _finite(spec.get("length"), "spec.length")
     width = _finite(spec.get("width"), "spec.width")
     height = _finite(spec.get("height"), "spec.height")
     _require(length > 0 and width > 0 and height > 0, "box dimensions must be positive.")
-    volume_mm3 = length * width * height
+    scale = 1000 if _unit(unit, "definition.unit") == "m" else 1
+    volume_mm3 = length * width * height * scale**3
+    _require(math.isfinite(volume_mm3) and volume_mm3 > 0, "box volume outside representable range.")
     # 1 mm^3 = 1e-9 m^3; density is kg/m^3.
     return volume_mm3, volume_mm3 * 1e-9 * density_kg_m3
 
@@ -375,7 +401,7 @@ def verify_fixture_results(contract: Mapping[str, Any]) -> None:
         density = definition["material"].get("densityKgM3")
         _require(density is not None,
                  f'definition "{definition["definitionId"]}" has no density for a mass check.')
-        volume_mm3, mass_kg = box_mass_kg(definition["spec"], density)
+        volume_mm3, mass_kg = box_mass_kg(definition["spec"], density, unit=definition["unit"])
         expected_volume = result["values"].get("volume_mm3")
         expected_mass = result["values"].get("mass_kg")
         _require(expected_volume is not None and expected_mass is not None,

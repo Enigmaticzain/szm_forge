@@ -108,7 +108,7 @@ def register_builtin_solvers(reg: SolverRegistry) -> None:
     reg.register(
         SolverDescriptor(
             solver_id="dynamics.pendulum.rk4",
-            version=VERSION,
+            version="1.0.1",
             domain=SolverDomain.RIGID_BODY,
             capability="simple_pendulum_nonlinear_oscillation",
             method="rk4",
@@ -126,8 +126,8 @@ def register_builtin_solvers(reg: SolverRegistry) -> None:
                 FieldSpec("final_angular_velocity", "rad/s"),
                 FieldSpec("small_angle_period", "s"),
                 FieldSpec("nonlinear_period_series", "s"),
-                FieldSpec("initial_energy_specific", "J"),
-                FieldSpec("max_energy_drift_specific", "J"),
+                FieldSpec("initial_energy_specific", "J/kg"),
+                FieldSpec("max_energy_drift_specific", "J/kg"),
                 FieldSpec("steps", "-", kind="int"),
             ),
             discretization_controls=("time_step [s]",),
@@ -283,7 +283,7 @@ def register_builtin_solvers(reg: SolverRegistry) -> None:
     reg.register(
         SolverDescriptor(
             solver_id="beam.cantilever.analytic",
-            version=VERSION,
+            version="1.0.1",
             domain=SolverDomain.LINEAR_STATICS,
             capability="cantilever_rectangular_euler_bernoulli_timoshenko",
             method="closed_form_beam_superposition",
@@ -322,7 +322,7 @@ def register_builtin_solvers(reg: SolverRegistry) -> None:
     reg.register(
         SolverDescriptor(
             solver_id="beam.cantilever.fe_static",
-            version=VERSION,
+            version="1.0.1",
             domain=SolverDomain.LINEAR_STATICS,
             capability="cantilever_hermite_cubic_fe_static",
             method="hermite_cubic_fe_banded_b3_jacobi_cholesky",
@@ -365,7 +365,7 @@ def register_builtin_solvers(reg: SolverRegistry) -> None:
     reg.register(
         SolverDescriptor(
             solver_id="beam.cantilever.fe_modal",
-            version=VERSION,
+            version="1.0.1",
             domain=SolverDomain.MODAL,
             capability="undamped_cantilever_euler_bernoulli_eigenfrequencies",
             method="hermite_cubic_consistent_mass+cholesky_reduce_jacobi_eigh",
@@ -383,8 +383,8 @@ def register_builtin_solvers(reg: SolverRegistry) -> None:
                 FieldSpec("first_frequency", "Hz"),
                 FieldSpec("exact_first_frequency", "Hz"),
                 FieldSpec("first_frequency_rel_error", "-"),
-                FieldSpec("frequencies", "-", kind="object"),
-                FieldSpec("exact_frequencies", "-", kind="object"),
+                FieldSpec("frequencies", "Hz", kind="object"),
+                FieldSpec("exact_frequencies", "Hz", kind="object"),
                 FieldSpec("free_dofs", "-", kind="int"),
             ),
             boundary_conditions=("clamped at x=0", "free at x=L"),
@@ -411,7 +411,7 @@ def register_builtin_solvers(reg: SolverRegistry) -> None:
     reg.register(
         SolverDescriptor(
             solver_id="electrical.mna.dc",
-            version=VERSION,
+            version="1.0.1",
             domain=SolverDomain.ELECTRICAL,
             capability="linear_dc_resistive_network_mna",
             method="modified_nodal_analysis+partial_pivot_lu",
@@ -421,8 +421,8 @@ def register_builtin_solvers(reg: SolverRegistry) -> None:
                 FieldSpec("allow_negative_resistance", "-", kind="bool", required=False, default=False),
             ),
             output_fields=(
-                FieldSpec("node_voltages", "-", kind="object"),
-                FieldSpec("voltage_source_currents", "-", kind="object"),
+                FieldSpec("node_voltages", "V", kind="object"),
+                FieldSpec("voltage_source_currents", "A", kind="object"),
                 FieldSpec("max_kcl_residual", "A"),
                 FieldSpec("resistor_dissipation", "W"),
                 FieldSpec("source_delivered_power", "W"),
@@ -451,7 +451,7 @@ def register_builtin_solvers(reg: SolverRegistry) -> None:
     reg.register(
         SolverDescriptor(
             solver_id="thermal.conduction_1d.steady_fv",
-            version=VERSION,
+            version="1.0.1",
             domain=SolverDomain.THERMAL,
             capability="steady_1d_conduction_with_generation_and_fin_convection",
             method="node_centered_conservative_fv+thomas_tridiagonal",
@@ -476,7 +476,7 @@ def register_builtin_solvers(reg: SolverRegistry) -> None:
                 FieldSpec("generated_power", "W"),
                 FieldSpec("side_convection_loss", "W"),
                 FieldSpec("energy_imbalance", "W"),
-                FieldSpec("temperatures", "-", kind="object"),
+                FieldSpec("temperatures", "K", kind="object"),
             ),
             boundary_conditions=("dirichlet [K]", "heat_flux (inward W/m^2)", "convection (h [W/m^2K], fluid T [K])", "adiabatic"),
             material_fields=("conductivity [W/(m*K)]",),

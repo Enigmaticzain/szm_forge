@@ -2,6 +2,7 @@
 #include "DigitalTwin/SensorTelemetry.hpp"
 #include "Simulation/SimulationEngine.hpp"
 #include "Workshop3D/WorkshopSceneSync.hpp"
+#include "physics.hpp"
 #include <chrono>
 #include <cmath>
 #include <iostream>
@@ -39,10 +40,23 @@ void workshop(const std::string& dir) {
     };
     sync.Sync(scene, assembly);
     require(x(a) == 0.01 && x(b) == 0.01, "initial mesh");
-    part->GetVertices()[1].x = 0.02;
+    const auto left = sync.EntityFor(a), right = sync.EntityFor(b);
+    auto& vertices = part->GetVertices();
+    vertices[1].x = 0.02;
     sync.Sync(scene, assembly);
     check("NAT-01", x(a) == 0.02 && x(b) == 0.02, "same Part, new vertices in both ECS instances");
     std::cout << "scene_x_m=" << x(a) << ',' << x(b) << '\n';
+    require(sync.EntityFor(a) == left && sync.EntityFor(b) == right && part->GetBBoxMax().x == 0.02,
+            "geometry update replaced occurrence handles or retained stale bounds");
+    part->GetIndices() = {0,2,1};
+    part->GetNormals() = {{0,0,-1}, {0,0,-1}, {0,0,-1}};
+    sync.Sync(scene, assembly);
+    const auto& mesh = scene.GetComponent<SceneGraph::MeshComponent>(right);
+    require(mesh.indices.at(1) == 2 && mesh.normals.at(0).z == -1, "topology and normals");
+    vertices[1].x = 0.03;
+    sync.Sync(scene, assembly);
+    require(x(a) == 0.03 && x(b) == 0.03, "retained vector reference");
+    vertices[1].x = 0.02;
     sync.Clear(scene);
     sync.Sync(scene, assembly);
     require(x(a) == 0.02 && x(b) == 0.02, "clear/rebuild mesh");
@@ -59,8 +73,16 @@ void workshop(const std::string& dir) {
     std::cout << "reloaded_instances=" << reopened.GetInstanceCount()
               << " constraints=" << reopened.GetConstraints().size() << '\n';
 
+    require(!assembly->AddConstraint(a, a, "self") && !assembly->AddConstraint(a, b, "fixed") &&
+            !assembly->AddConstraint(99, b, "bad") && !assembly->AddConstraint(b, 99, "bad") &&
+            assembly->GetConstraints().size() == 1, "invalid joint changed assembly");
     require(assembly->RemoveInstance(b) && assembly->GetConstraints().empty(), "remove endpoint");
     check("NAT-03", assembly->GetInstance(a)->GetConstraints().empty(), "no local dangling constraint");
+    const auto c = assembly->AddInstance(part);
+    const auto d = assembly->AddInstance(part);
+    require(assembly->AddConstraint(a, c, "hinge") && assembly->AddConstraint(d, c, "fixed") &&
+            assembly->RemoveInstance(d) && assembly->GetConstraints().size() == 1 &&
+            assembly->GetInstance(a)->GetConstraints().at(0).first == c, "unrelated edge lost");
 }
 
 void nestedFrames() {
@@ -78,6 +100,16 @@ void nestedFrames() {
     // Child Ry(+90) sends +X to -Z. Parent Rx(+90) sends -Z to +Y.
     check("NAT-07", std::abs(p.x) < 1e-12 && std::abs(p.y - 1) < 1e-12 && std::abs(p.z) < 1e-12,
           "nested rotation uses parent times child");
+    // Parent nonuniform scale acts after child rotation, including on mesh points.
+    auto& root = scene.GetComponent<SceneGraph::TransformComponent>(base);
+    root.scale = {2,3,4};
+    root.position = {10,20,30};
+    scene.UpdateWorldTransforms();
+    const auto& frame = scene.GetWorldTransform(arm);
+    const auto vertex = frame.TransformPoint({1,1,0});
+    require(std::abs(vertex.x-10) < 1e-12 && std::abs(vertex.y-24) < 1e-12 &&
+            std::abs(vertex.z-33) < 1e-12 &&
+            std::abs(scene.GetWorldTransform(tip).position.y-24) < 1e-12, "nested scaled point");
     std::cout << "tip_m=" << p.x << ',' << p.y << ',' << p.z << '\n';
 }
 
@@ -151,6 +183,7 @@ int main(int argc, char** argv) try {
     telemetry(argv[1]);
     simulation();
     nestedFrames();
+    verifyPhysics(argv[1]);
     std::cout << "Failed product expectations: " << failures << '\n';
     return failures ? 1 : 0;
 } catch (const std::exception& error) {

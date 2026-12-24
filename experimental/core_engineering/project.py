@@ -1,5 +1,6 @@
 """An isolated command boundary around Forge PartContract V1, not an application store."""
 import json
+from concurrent.futures import CancelledError
 from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
@@ -8,9 +9,9 @@ from threading import RLock
 from jsonschema import Draft202012Validator, FormatChecker
 from ai_service.solvers.contracts import sha256_snapshot
 from ai_service.solvers.jobs import utc_now
-from cad_service.part_contract import validate_part_contract, update_occurrence_placement
+from cad_service.part_contract import PartContractError, validate_part_contract, update_occurrence_placement
 
-from .dependencies import calculations, inputs, transform
+from .dependencies import Graph, calculations, inputs, transform
 from .geometry import AXES, convert, dimensions_mm, finite
 
 _SCHEMA = json.loads(Path(__file__).with_name("project.schema.json").read_text())
@@ -196,28 +197,86 @@ def _restore(current, snapshot):
     return target
 
 
+@dataclass(frozen=True)
+class _Pose:
+    target: str
+    placement: dict
+
+
+@dataclass(frozen=True)
+class _History:
+    # Structural edits retain a full immutable snapshot. A single move needs
+    # only the prior placement, without retaining the entire occurrence list.
+    value: _Pose | dict
+    previous: "_History | None"
+
+
+@dataclass(frozen=True)
+class _Session:
+    data: dict
+    graph: Graph
+    positions: dict
+    undo: _History | None = None
+    redo: _History | None = None
+
+
+def _positions(data):
+    return {row["instanceId"]: i for i, row in enumerate(data["parts"]["occurrences"])}
+
+
+def _stage_pose(session, change, history):
+    """The sole incremental edit. Identity, links and all other records are invariant."""
+    current = session.data
+    parts = current["parts"]
+    pos = session.positions.get(change.target)
+    if pos is None:
+        raise PartContractError(f'Unknown part occurrence "{change.target}".')
+    rows = parts["occurrences"].copy()
+    prior = rows[pos]
+    if history:
+        # Undo/redo restore a previously validated pose, incrementing only
+        # when the value changes (including at the maximum safe revision).
+        revision = prior["revision"] + (change.placement != prior["placement"])
+        _wire(revision)
+        row = dict(prior, revision=revision, placement=change.placement)
+    else:
+        # Reuse the exact V1 codec, restricted to the one addressed row.
+        updated = update_occurrence_placement(dict(parts, occurrences=[prior]),
+                                              change.target, change.placement)
+        row = updated["occurrences"][0]
+        if row["placement"] != change.placement:
+            raise ValueError("lossy placement")
+    transform(row["placement"])
+    rows[pos] = row
+    candidate = dict(current, parts=dict(parts, occurrences=rows))
+    if history:
+        candidate["retired"] = sorted(current["retired"])
+    graph, invalid = session.graph.fork({("pose", change.target): row["placement"]})
+    return candidate, graph, invalid, _Pose(change.target, prior["placement"])
+
+
 class Project:
-    """Single session, serial commit, optimistic clients. Undo stacks are session local."""
-    def __init__(self, data):
+    """Serialized commits, detached readers. Disable incremental moves for reference comparisons."""
+    def __init__(self, data, *, incremental=True):
+        data = deepcopy(data)
         validate(data)
-        self._data = deepcopy(data)
-        self._graph = calculations(data["parts"])
-        self._undo, self._redo = [], []
+        self._session = _Session(data, calculations(data["parts"]), _positions(data))
+        self._incremental = incremental
         self._lock = RLock()
 
     def snapshot(self):
         with self._lock:
-            return deepcopy(self._data)
+            return deepcopy(self._session.data)
 
     def read(self, metric, entity):
         with self._lock:
-            return self._graph.read((metric, entity))
+            return self._session.graph.read((metric, entity))
 
     def preview(self, actor, request):
         return self._execute(actor, request, True, None)
 
-    def commit(self, actor, request):
-        return self._execute(actor, request, False, None)
+    def commit(self, actor, request, *, cancelled=None):
+        return self._execute(actor, request, False, None, cancelled)
 
     def confirm(self, actor, request, *, reviewer, receipt):
         if reviewer.proposal_only or "approve" not in reviewer.grants or not reviewer.name.strip():
@@ -226,11 +285,12 @@ class Project:
             raise PermissionError("separate reviewer required")
         return self._execute(actor, request, False, (reviewer.name, receipt["digest"]))
 
-    def _execute(self, actor, request, preview, approval):
+    def _execute(self, actor, request, preview, approval, cancelled=None):
         with self._lock:
             req = deepcopy(request)
             _wire(req)
-            current = self._data
+            session = self._session
+            current = session.data
             if (set(req) != {"id", "project", "expected", "ops"} or req["project"] != current["id"]
                     or type(req["expected"]) is not int or not isinstance(req["ops"], list)
                     or not req["ops"] or not actor.name.strip()):
@@ -252,40 +312,71 @@ class Project:
             if req["expected"] != current["revision"]:
                 raise ValueError("stale revision")
             action = ops[0]["op"]
-            if action in ("undo", "redo"):
+            history = action in ("undo", "redo")
+            pose = None
+            if history:
                 if actor.proposal_only:
                     raise PermissionError("history requires owner")
                 if ops != [{"op": action}]:
                     raise ValueError("history operation must stand alone")
-                stack, other = (self._undo, self._redo) if action == "undo" else (self._redo, self._undo)
-                if not stack:
+                stack = session.undo if action == "undo" else session.redo
+                if stack is None:
                     raise ValueError("empty history")
-                candidate = _restore(current, stack[-1])
-            else:
-                candidate = deepcopy(current)
-                for op in ops:
-                    _apply(candidate, op)
+                if isinstance(stack.value, _Pose):
+                    pose = stack.value
+            elif (self._incremental and action == "move" and len(ops) == 1
+                  and set(ops[0]) == {"op", "id", "placement"}):
+                pose = _Pose(ops[0]["id"], ops[0]["placement"])
+
             receipt = dict(id=req["id"], actor=actor.name, revision=current["revision"] + 1,
                            changes=[op["op"] + "/" + op.get("id", "") for op in ops],
                            digest=digest, invalidated=[], time=utc_now())
             if approval:
                 receipt["approvedBy"] = approval[0]
-            candidate.update(revision=receipt["revision"], audit=current["audit"] + [receipt])
-            validate(candidate)
-            old_inputs, new_inputs = inputs(current["parts"]), inputs(candidate["parts"])
-            if old_inputs.keys() != new_inputs.keys():
-                graph = calculations(candidate["parts"])
-                invalid = set(self._graph.order) | set(graph.order)
+            if pose is not None:
+                candidate, graph, invalid, inverse = _stage_pose(session, pose, history)
+                positions = session.positions
             else:
-                graph = deepcopy(self._graph)
-                invalid = graph.refresh(new_inputs)
-            receipt["invalidated"] = [list(key) for key in sorted(invalid)]
-            if not preview:
-                if action in ("undo", "redo"):
-                    stack.pop()
-                    other.append(current)
+                inverse = current
+                if history:
+                    candidate = _restore(current, stack.value)
                 else:
-                    self._undo.append(current)
-                    self._redo.clear()
-                self._data, self._graph = candidate, graph
-            return deepcopy(receipt)
+                    candidate = deepcopy(current)
+                    for op in ops:
+                        _apply(candidate, op)
+                candidate.update(revision=receipt["revision"], audit=current["audit"] + [receipt])
+                validate(candidate)
+                positions = _positions(candidate)
+                old_inputs, new_inputs = inputs(current["parts"]), inputs(candidate["parts"])
+                if old_inputs.keys() != new_inputs.keys():
+                    graph = calculations(candidate["parts"])
+                    invalid = set(session.graph.order) | set(graph.order)
+                else:
+                    graph = deepcopy(session.graph)
+                    invalid = graph.refresh(new_inputs)
+            receipt["invalidated"] = [list(key) for key in sorted(invalid)]
+            if pose is not None:
+                # The command ID and prior revision were checked above. Validate
+                # the new audit entry with the very same envelope schema.
+                _wire(receipt)
+                error = next(_VALIDATOR.descend(receipt, _SCHEMA["properties"]["audit"]["items"]), None)
+                if error:
+                    raise error
+                candidate.update(revision=receipt["revision"], audit=current["audit"] + [receipt])
+
+            result = deepcopy(receipt)
+            if not preview:
+                undo, redo = session.undo, session.redo
+                if action == "undo":
+                    undo, redo = undo.previous, _History(inverse, redo)
+                elif action == "redo":
+                    undo, redo = _History(inverse, undo), redo.previous
+                else:
+                    undo, redo = _History(inverse, undo), None
+                if cancelled and cancelled():
+                    raise CancelledError()
+                if self._session is not session:
+                    raise ValueError("stale revision")
+                # One publication point for history, state, index and derived data.
+                self._session = _Session(candidate, graph, positions, undo, redo)
+            return result

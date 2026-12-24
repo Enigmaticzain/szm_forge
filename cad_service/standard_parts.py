@@ -1285,8 +1285,10 @@ def gear_polygon(z: int, m: float, alpha_deg: float = 20.0, backlash: float = 0.
     """External involute spur gear outline. Tooth 0 centred on +X."""
     if z < 10 or z > 300:
         raise HTTPException(422, f"teeth z={z} outside 10..300")
-    if m <= 0:
-        raise HTTPException(422, "module must be > 0")
+    if not math.isfinite(m) or m <= 0:
+        raise HTTPException(422, "module must be finite and positive")
+    if not 0 < alpha_deg < 90 or not math.isfinite(backlash) or backlash < 0:
+        raise HTTPException(422, "expected pressure angle in (0,90) degrees and finite nonnegative backlash in mm")
     alpha = math.radians(alpha_deg)
     rp = m * z / 2.0
     rb = rp * math.cos(alpha)
@@ -1296,7 +1298,10 @@ def gear_polygon(z: int, m: float, alpha_deg: float = 20.0, backlash: float = 0.
         raise HTTPException(422, "root radius <= 0 — too few teeth / big dedendum")
     psi_p = math.pi / (2.0 * z) - (backlash / 2.0) / rp  # half tooth angle at pitch
     inv_a = _inv(alpha)
-    r_start = max(rb, rf) * 1.0005
+    # Start exactly on the base (or larger root) circle. Below rb use a
+    # radial extension. Angular padding here used to widen the root into
+    # the mating tip's path. This approximation omits cutter-generated fillets.
+    r_start = max(rb, rf)
     n_flank = 12
 
     def flank(sign: float) -> List[Tuple[float, float]]:
@@ -1319,7 +1324,6 @@ def gear_polygon(z: int, m: float, alpha_deg: float = 20.0, backlash: float = 0.
     if avail <= 1e-4:
         raise HTTPException(422, "adjacent teeth overlap at the base circle — "
                                  "reduce module, increase z, or raise the pressure angle")
-    root_gap = min(0.03, 0.5 * avail)  # padding between root arc and flank
     poly: List[Tuple[float, float]] = []
     for k in range(z):
         ang0 = 2.0 * math.pi * k / z
@@ -1329,7 +1333,7 @@ def gear_polygon(z: int, m: float, alpha_deg: float = 20.0, backlash: float = 0.
             return (p2[0] * ca - p2[1] * sa, p2[0] * sa + p2[1] * ca)
 
         # root arc (tooth space) before this tooth
-        for t in np.linspace(-half_pitch, -(psi_start + root_gap), 5):
+        for t in np.linspace(-half_pitch, -psi_start, 5):
             poly.append(rot((rf * math.cos(t), rf * math.sin(t))))
         poly.extend(rot(pt) for pt in flank(-1))
         # tip arc
@@ -1337,7 +1341,7 @@ def gear_polygon(z: int, m: float, alpha_deg: float = 20.0, backlash: float = 0.
             poly.append(rot((ra * math.cos(t), ra * math.sin(t))))
         poly.extend(rot(pt) for pt in reversed(flank(1)))
         # root arc after this tooth
-        for t in np.linspace(psi_start + root_gap, half_pitch, 5):
+        for t in np.linspace(psi_start, half_pitch, 5):
             poly.append(rot((rf * math.cos(t), rf * math.sin(t))))
     return _clean_poly(poly)
 
@@ -1368,6 +1372,9 @@ def gear_metadata(z: int, m: float, alpha_deg: float) -> Dict[str, Any]:
         "root_dia_mm": round((rp - 1.25 * m) * 2, 3),
         "base_dia_mm": round(rp * math.cos(math.radians(alpha_deg)) * 2, 3),
         "circular_pitch_mm": round(math.pi * m, 4),
+        "profile": "involute-radial-root-v2",
+        # Standard unshifted rack with unit addendum. A warning only.
+        "undercut_risk": z * math.sin(math.radians(alpha_deg)) ** 2 < 2,
     }
 
 
@@ -1376,7 +1383,7 @@ def build_gear(module: float, teeth: int, alpha_deg: float, face: float,
     mesh = _gear_mesh(teeth, module, alpha_deg, face, bore, keyway, backlash)
     meta = gear_metadata(teeth, module, alpha_deg)
     meta.update({"face_width_mm": face, "bore_mm": bore,
-                 "source": "involute 20 deg full-depth (AGMA 2001 conventions)"})
+                 "source": "sampled full-depth involute with radial root, no cutter fillet"})
     return mesh, meta
 
 
@@ -1390,8 +1397,10 @@ def build_gear_pair(module: float, z1: int, z2: int, alpha_deg: float, face: flo
     theta2 = (math.pi / z2) if z2 % 2 == 0 else 0.0
     if backlash_mm > 0:
         theta2 += (backlash_mm / 2.0) / (module * z2 / 2.0)
-    T = (trimesh.transformations.rotation_matrix(theta2, [0, 0, 1])
-         @ trimesh.transformations.translation_matrix([a, 0, 0]))
+    # Column vectors. Phase the wheel around its own shaft before
+    # installation. Rotating the translation would change the line of centers.
+    T = (trimesh.transformations.translation_matrix([a, 0, 0])
+         @ trimesh.transformations.rotation_matrix(theta2, [0, 0, 1]))
     g2.apply_transform(T)
     mesh = trimesh.util.concatenate([g1, g2])
     ratio = z2 / z1
@@ -1402,7 +1411,8 @@ def build_gear_pair(module: float, z1: int, z2: int, alpha_deg: float, face: flo
         "ratio": round(ratio, 5),
         "backlash_mm": backlash_mm,
         "theoretical_clearance_mm": round(0.25 * module, 3),
-        "source": "involute pair, phased for zero-interference mesh",
+        "clearance_verified": False,
+        "source": "sampled involute pair at pitch distance, radial roots without cutter fillets",
     }
     return mesh, meta
 
@@ -2288,7 +2298,7 @@ CATALOG: Dict[str, List[Dict[str, Any]]] = {
              _n("backlash_mm", "Backlash", 0.0, 0.0, 1.0, 0.05),
          ]},
         {"part": "gear_pair", "spec_kind": "gear_pair", "label": "Meshing gear pair",
-         "source": "phased involute pair — zero-interference mesh at centre distance",
+         "source": "sampled involute pair at pitch distance, clearance unverified",
          "params": [
              _s("module", "Module (mm)", ["1", "1.5", "2", "2.5", "3", "4", "5"], "2"),
              _n("z1", "Teeth (pinion)", 20, 10, 200, 1, ""),

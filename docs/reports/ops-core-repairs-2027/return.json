@@ -1,0 +1,84 @@
+{
+  "task": "ops-core-repairs-2027",
+  "status": "working",
+  "base": "0b025df5bba1f5231579585f610ba5debab4b39b",
+  "tested": "ca3a2c0194d6f17272e531f2189e0c70919d9764",
+  "owner": "Codex 3 engineering repairs",
+  "summary": "PR 160 integrity follow-up to a65c9ab12. Baseline in bom-baseline.json. Both bad totals now rejected and three-process recovery checked. Parallel solver, design, research and migration evidence in progress.",
+  "skills": "Used Forge reconstruction to trace workshop, solver and UI entry points, and resource sharing to isolate edits and limit compiler parallelism. Replayed through native applications, Uvicorn, Node and Chromium with disposable state.",
+  "sources_and_rights": "Existing Forge sources at base and synthetic fixtures. ImGui MIT source at gitlink a31071573b34d7b7e2e9e23857070e1f881b4ade used for a scratch build. NetworkX 3.2 from the repository requirements used for DXF tests. No vendor sources, binaries or private projects added.",
+  "decisions": "Keep PR 157 and its pinned architecture manifest intact. Production paths on a separate draft branch. Optional previous-definition projection requires adjacent revisions. Existing formats read additively. Use UUIDs for ambiguous labels, event time with last arrival on ties, and recomputation for unverified jobs.",
+  "defects": "See baseline.json for all nine native failures and both pre-repair HTTP outputs. README.md maps 18 original cases and additional label, STEP and browser findings to exact commits, observations and negative controls. CORE-01 is opt-in, CORE-02 corrected in the verifier. CORE-03 and PERF-01 remain separate.",
+  "remaining": "Complete integration matrix, measurement, telemetry and migration checks and cross-team manifest. Earlier report and checks cover the previous head.",
+  "next_owner": "Codex 3 then independent maintainer",
+  "resume": "git status --short --branch && gh pr view 160 --json baseRefName,headRefOid,isDraft,state && cat docs/reports/ops-core-repairs-2027/CONTINUE.md",
+  "rollback": "Keep the prototype branch unchanged. Trial on copies and restore the entire pretrial project, worker store and V1 export together. Preserve historical records. Use a reviewed revert if integrated.",
+  "checks": [
+    {
+      "command": "Reproduce in the base checkout using the three baseline commands in CONTINUE.md",
+      "expected": "Record the same nine native failures and both invalid successes before any change.",
+      "observed": "Matched baseline.json. Native exit 1 with nine expected failures. HTTP exit 0 exposed ok=true and a valid null measurement. Five old Node tests recorded baseline outcomes.",
+      "result": "pass"
+    },
+    {
+      "command": "bash tests/core_engineering/run.sh",
+      "expected": "Pass Python, Node, both type checks, patch acceptance cases on current sources, HTTP restarts and demos.",
+      "observed": "Exit 0. 324 tests and 77 subtests, 6 Pydantic warnings, 5 Node tests. Both HTTP restarts passed. 409 on stale revision, 500 on corrupt worker result, invalid null marked stale, 20000 mm^3 restored under a new ID.",
+      "result": "pass"
+    },
+    {
+      "command": "IMGUI_DIR=\"$scratch/imgui-$pin\" SZM_WORKSHOP_STEP=\"$scratch/drilled.step\" bash tests/core_engineering/native/run.sh",
+      "expected": "Use the bridge and scratch input in CONTINUE.md. Require all nine native expectations, restart, scene, telemetry exchange and drilled STEP.",
+      "observed": "Exit 0. Nine passed, zero failed expectations. Four CTests, scene sync, save, reopen, challenge, repeated labels, asset refusal and exchange passed. CAD and ImGui produced 520 triangles with a visible bore, 7374 ImGui vertices.",
+      "result": "pass"
+    },
+    {
+      "command": "ctest --test-dir build-ci-lightweight --no-tests=error --output-on-failure",
+      "expected": "Build the ten named targets in CONTINUE.md and pass all registered tests.",
+      "observed": "Exit 0. 10 of 10 passed, including both ECS bridges, FEA, shared simulation, world bounds and kinematics.",
+      "result": "pass"
+    },
+    {
+      "command": "SZM_CAD_SERVICE_URL=http://127.0.0.1:8041 python3 -B scripts/forge_dev.py check ui --run",
+      "expected": "Compile and exercise the UI against the local CAD process.",
+      "observed": "Exit 0. Type check plus 491 tests in 56 files. jsdom canvas warnings. Browser tested separately.",
+      "result": "pass"
+    },
+    {
+      "command": "npm --prefix \"new ui\" run build -- --outDir \"$scratch/web\" && SZM_CHROMIUM=\"$(command -v chromium)\" node tests/core_engineering/ui/browser.mjs \"$scratch/web/index.html\"",
+      "expected": "Inspect and download the V1 file twice in independent contexts. Preserve definitions, occurrences and results.",
+      "observed": "Exit 0. Both exports matched the three original arrays, right plate selection, displayed mass and bounds passed. No page errors.",
+      "result": "pass"
+    },
+    {
+      "command": ".venv-cad/bin/python -B scripts/forge_dev.py check cad --run",
+      "expected": "Preserve CAD service contract behavior.",
+      "observed": "Exit 0. 38 tests and 7 subtests passed. Also covered by architecture runner.",
+      "result": "pass"
+    },
+    {
+      "command": "PYTHONPATH=\"$scratch/cad-extras:.:ai_service\" .venv-cad/bin/python -B -m pytest -q --tb=short -rs ai_service/tests/test_cad_bridge{,_contract}.py tests/test_cad_{capability_probe,catalog_contract,drawing_9001,plate_hole,thread_contract}.py",
+      "expected": "Run extended CAD contracts, drawing readback, exact plates and bridge controls.",
+      "observed": "Five drawing failures from absent optional NetworkX on first run. All five passed after installing repository pin 3.2 in scratch. Full rerun exit 0 with 67 tests and 320 subtests passed, 81 Shapely warnings.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --check && python3 -B -m experimental.core_engineering.catalog --pins",
+      "expected": "Verify existing plan and original catalog, then compare PR 156 and 158 mappings with CONTINUE.md.",
+      "observed": "Exit 0. 252 worker assignments, 57 worker batches, 48 integration handoffs. Four reserved paths, original digest, research references and 18 regression IDs matched.",
+      "result": "pass"
+    },
+    {
+      "command": "Run the final diff, repository guard and agent handoff commands in CONTINUE.md",
+      "expected": "No unintended changes since the product tests. Keep original planning, research and prototype reports intact.",
+      "observed": "Exit 0. Guard reported zero findings. Replayed the native binaries and STEP checks, ten CTests, Chromium workflow and architecture runner on the evidence tree.",
+      "result": "pass"
+    },
+    {
+      "command": ".venv-cad/bin/python -B -m pytest -q tests/test_bom_integrity.py tests/test_result_validity.py tests/test_bom_density_replay.py tests/test_cad_service_contract.py",
+      "expected": "Reject 1 mm^3 and 80 kg against an unchanged plate.",
+      "observed": "Four red tests before corrections. 73 tests and 29 subtests passed with new checks. Separate HTTP restart retained both historical failures.",
+      "result": "pass"
+    }
+  ]
+}

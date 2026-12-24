@@ -70,6 +70,8 @@ const ModernApp: React.FC = () => {
     measureLimits,
     solveAssembly,
     gearboxStudy,
+    partContract,
+    sketch,
     exportProjectFile,
     openProjectFile,
     bodyParts,
@@ -154,7 +156,8 @@ const ModernApp: React.FC = () => {
   };
 
   const hasActiveDocument =
-    project !== null || members.length > 0 || bodyParts.length > 0 || gearboxStudy !== undefined;
+    project !== null || members.length > 0 || bodyParts.length > 0 || gearboxStudy !== undefined ||
+    bodyJoints.length > 0 || sketch !== null || Boolean(partContract?.definitions.length);
 
   /**
    * Build the whole mixed-unit example first; only a complete, validated
@@ -801,7 +804,7 @@ const ModernApp: React.FC = () => {
                 <div className="flex flex-wrap gap-2">
                   <button
                     className="px-3 py-2 border border-forge-border rounded text-xs text-forge-text"
-                    disabled={readingProjectFile || (!project && !gearboxStudy && !members.length && !bodyParts.length)}
+                    disabled={readingProjectFile || !hasActiveDocument}
                     onClick={saveProject}
                   >Save project file</button>
                   <button
@@ -1020,6 +1023,7 @@ function serviceChip(live: AssemblyLiveState, hasCurrentLive: boolean): {
 const AssemblyInspector: React.FC = () => {
   const {
     occurrences,
+    projectionError,
     selectedOccurrenceId,
     inspect,
     assemblyLive,
@@ -1070,9 +1074,9 @@ const AssemblyInspector: React.FC = () => {
       {!report ? (
         <div className="p-4 text-center">
           <p className="text-[10px] text-forge-text-muted leading-relaxed">
-            {occurrences.length === 0
+            {projectionError ?? (occurrences.length === 0
               ? 'No assembly occurrences yet — add parts or members to inspect their bounds, mass and BOM.'
-              : 'Select an assembly occurrence in the project tree to inspect its dimensions, material, mass and BOM.'}
+              : 'Select an assembly occurrence in the project tree to inspect its dimensions, material, mass and BOM.')}
           </p>
         </div>
       ) : (
@@ -1080,7 +1084,7 @@ const AssemblyInspector: React.FC = () => {
           <div className="flex items-center justify-between">
             <span className="text-[10px] font-mono text-forge-text">{report.label}</span>
             <span className="text-[9px] font-mono text-forge-text-muted">
-              {report.occurrenceId} · {report.definitionId} · #{report.instanceIndex + 1} · REV {report.revision}
+              {report.occurrenceId} · {report.definitionId} · #{report.instanceIndex + 1} · ASSEMBLY REV {report.revision}
             </span>
           </div>
 
@@ -1090,7 +1094,7 @@ const AssemblyInspector: React.FC = () => {
               value={`${fmtMm(report.local.size.x)} × ${fmtMm(report.local.size.y)} × ${fmtMm(report.local.size.z)}`}
             />
             <Row label="Volume" value={`${report.local.volumeM3.toExponential(3)} m³`} />
-            <Row label="Mass" value={fmtKg(report.local.massKg)} highlight />
+            <Row label="Mass" value={report.local.massKg === null ? 'Unknown' : fmtKg(report.local.massKg)} highlight />
           </Section>
 
           <Section icon={<Ruler size={9} className="text-forge-cyan" />} title="WORLD (TRANSFORMED) · ESTIMATE">
@@ -1105,7 +1109,7 @@ const AssemblyInspector: React.FC = () => {
 
           <Section icon={<Palette size={9} className="text-forge-purple" />} title="MATERIAL · ESTIMATE">
             <Row label="Name" value={report.materialName} />
-            <Row label="Density" value={`${report.densityKgM3.toLocaleString()} kg/m³`} />
+            <Row label="Density" value={report.densityKgM3 === null ? 'Unknown' : `${report.densityKgM3.toLocaleString()} kg/m³`} />
           </Section>
 
           <Section icon={<Link2 size={9} className="text-forge-teal" />} title="LIVE (SERVICE) · REVISION-MATCHED">

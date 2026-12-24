@@ -14,9 +14,12 @@ from dataclasses import dataclass, replace
 import hashlib
 import json
 import math
+import sys
 import threading
 import uuid
 from typing import Any, Optional
+
+from .bom_validation import validate_bom
 
 
 SUPPORTED_DOCUMENT_SCHEMA_VERSION = 3
@@ -219,6 +222,9 @@ def _geometry_projection(value: Any, *, root: bool = False, context: Optional[st
                 projected[key] = [_geometry_assembly_item(row) for row in item]
                 continue
             projected[key] = _geometry_projection(item, root=False, context=key)
+        if kind in ("gear", "gear_pair"):
+            # Persisted parameters alone cannot identify the revised tooth generator.
+            return ["involute-radial-root-v2", projected]
         return projected
     if isinstance(value, (list, tuple)):
         return [_geometry_projection(item, root=False) for item in value]
@@ -451,6 +457,49 @@ def _request_stale_reason(
     return None
 
 
+def _number(value: Any) -> bool:
+    return type(value) in (float, int) and -sys.float_info.max <= value <= sys.float_info.max
+
+
+def _positive(value: Any) -> bool:
+    return _number(value) and value > 0
+
+
+def _checked_value(kind: str, value: Any, document: Mapping[str, Any]) -> Any:
+    """Check built-in CAD measurements on both publication and historical reads."""
+    value = _plain_json(value, "$.value")
+    if kind not in ("volume", "mass", "bounds", "envelope", "bom"):
+        return value  # Other solvers own their payload contracts.
+    if not isinstance(value, dict):
+        raise ResultValidityError(f"{kind} requires a result object")
+    if "result_id" in value and (
+        not isinstance(value["result_id"], str) or not value["result_id"].strip()
+    ):
+        raise ResultValidityError("result_id must be a non-empty string")
+
+    if kind in ("volume", "mass"):
+        field, unit = ("volume_mm3", "mm^3") if kind == "volume" else ("mass_kg", "kg")
+        # Earlier records encode the unit solely in the field name.
+        if not _positive(value.get(field)) or value.get("units", unit) != unit:
+            raise ResultValidityError(f"{field} must be positive and expressed in {unit}")
+    elif kind in ("bounds", "envelope"):
+        lo, hi = value.get("min_mm"), value.get("max_mm")
+        if (value.get("units", "mm") != "mm"
+                or not all(isinstance(v, list) and len(v) == 3 and all(map(_number, v)) for v in (lo, hi))
+                or any(a > b for a, b in zip(lo, hi))):
+            raise ResultValidityError("bounds require ordered min/max XYZ coordinates in mm")
+    else:
+        try:
+            validate_bom(value, document)
+        except (ValueError, OverflowError) as exc:
+            raise ResultValidityError(f"invalid bill of materials: {exc}") from exc
+    return value
+
+
+def _value_digest(kind: str, value: Any) -> str:
+    return hashlib.sha256(_canonical_bytes([kind, value])).hexdigest()
+
+
 def result_record_from_request(
     document: Mapping[str, Any],
     request: ResultRequest,
@@ -468,8 +517,8 @@ def result_record_from_request(
     )
     if reason is not None:
         raise StaleResultError(reason)
-    normalized_value = _plain_json(value, "$.value")
-    return {
+    normalized_value = _checked_value(request.kind, value, document)
+    record = {
         "id": request.request_id,
         "document_id": request.document_id,
         "kind": request.kind,
@@ -481,7 +530,13 @@ def result_record_from_request(
         "fingerprint_algorithm": FINGERPRINT_ALGORITHM,
         "fingerprints": dict(request.fingerprints),
         "validity": {"state": "current"},
+        "value_sha256": _value_digest(request.kind, normalized_value),
     }
+    # A damaged payload can lose its label. Keep the original grouping key
+    # so a successful recomputation of that label can supersede it.
+    if isinstance(normalized_value, dict) and "result_id" in normalized_value:
+        record["result_id"] = normalized_value["result_id"]
+    return record
 
 
 def result_stale_reason(document: Mapping[str, Any], result: Mapping[str, Any]) -> Optional[str]:
@@ -513,12 +568,18 @@ def result_stale_reason(document: Mapping[str, Any], result: Mapping[str, Any]) 
     if not isinstance(validity, Mapping) or validity.get("state") != "current":
         return "result_not_current"
     kind = result.get("kind")
-    if not isinstance(kind, str) or not kind.strip():
+    if not isinstance(kind, str) or not kind.strip() or kind != kind.strip():
         return "missing_result_kind"
     if "value" not in result:
         return "missing_result_value"
     try:
-        _plain_json(result["value"], "$.value")
+        value = _checked_value(kind, result["value"], document)
+        if "value_sha256" in result and result["value_sha256"] != _value_digest(kind, value):
+            return "invalid_result_value"
+        if "result_id" in result and (
+            not isinstance(value, dict) or result["result_id"] != value.get("result_id")
+        ):
+            return "invalid_result_value"
     except ResultValidityError:
         return "invalid_result_value"
     dependencies = result.get("dependencies")

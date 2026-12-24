@@ -40,6 +40,8 @@ public:
 
     // Component management
     uint32_t AddComponent(const std::string& name);
+    /// Explicit materials must resolve in the native library. Returns 0 without
+    /// registering a component when material or dimensions are invalid.
     uint32_t AddComponent(const std::string& name,
                           const std::string& materialId,
                           float area,
@@ -67,6 +69,7 @@ public:
     /// Entity backing a legacy component id, or entt::null when unlinked.
     SceneGraph::Entity GetEntityForComponent(uint32_t id) const;
     
+    static bool CanUseMaterial(const std::string& materialId);
     bool SetComponentMaterial(uint32_t id, const std::string& materialId);
     bool SetComponentGeometry(uint32_t id, float area, float thickness);
 
@@ -106,6 +109,7 @@ public:
     double GetTimeScale() const { return m_TimeScale; }
 
 private:
+    uint32_t RegisterComponent(std::unique_ptr<SimulationComponent> comp);
     SimulationEngine();
     ~SimulationEngine();
 
@@ -134,6 +138,7 @@ private:
     std::unordered_map<uint32_t, SceneGraph::Entity> m_EntityByComponentId;
 
     // ECS bridge: push legacy state into components, pull results back out.
+    void InvalidateFea(SimulationComponent& comp);
     void SyncComponentToEcs(const SimulationComponent& comp);
     void SyncEcsToComponent(SimulationComponent& comp);
     uint32_t m_NextComponentId = 1;

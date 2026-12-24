@@ -67,20 +67,64 @@ def sample_document() -> dict:
 
 def publish_sample_results(document: dict) -> dict[str, dict]:
     registry = ResultRequestRegistry()
+    # Match the actual pattern multiplicity in the historical compact bill.
+    items = document["spec"].get("items")
+    quantity = (items[0].get("pattern") or {}).get("count", 1) if items else 1
     values = {
-        "mass": {"fixture_value": "mass"},
-        "volume": {"fixture_value": "volume"},
-        "bounds": {"fixture_value": "bounds"},
-        "bom": {"fixture_value": "bom"},
+        "mass": {"mass_kg": 0.2826 * quantity, "units": "kg"},
+        "volume": {"volume_mm3": 36000 * quantity, "units": "mm^3"},
+        "bounds": {"min_mm": [-50, -30, -3], "max_mm": [50, 30, 3], "units": "mm"},
+        "bom": {"bom": [{"quantity": quantity, "unit_volume_mm3": 36000}],
+                "total": {"count": quantity, "volume_mm3": 36000 * quantity,
+                          "mass_kg": 0.2826 * quantity, "mass_complete": True}},
     }
     results = {}
     for kind, value in values.items():
+        if kind == "bom" and not items:
+            continue  # BOM requests require a root assembly.
         request = registry.begin(document, kind, request_id=f"initial-{kind}")
         results[kind] = registry.publish(document, request, value)
     return results
 
 
 class ResultValidityTests(unittest.TestCase):
+    def test_invalid_measurement_rejected_on_both_publish_and_reopen(self):
+        document = sample_document()
+        records = publish_sample_results(document)
+        registry = ResultRequestRegistry()
+        for kind, invalid in (
+            ("volume", None), ("volume", {}), ("volume", {"fixture_value": "volume"}),
+            ("volume", {"volume_mm3": 0}), ("volume", {"volume_mm3": -1}),
+            ("volume", {"volume_mm3": True}), ("volume", {"volume_mm3": "5"}),
+            ("volume", {"volume_mm3": float("nan")}), ("volume", {"volume_mm3": float("inf")}),
+            ("volume", {"volume_mm3": 36000, "units": "m^3"}),
+            ("volume", {"volume_mm3": 36000, "result_id": []}),
+            ("mass", {"mass_kg": None}), ("mass", {"mass_kg": 1, "units": "g"}),
+            ("mass", {"volume_mm3": 36000}),
+            ("bounds", {"min_mm": [2, 3, 4], "max_mm": [1, 5, 6], "units": "mm"}),
+            ("bounds", {"min_mm": [2, 3], "max_mm": [4, 5], "units": "mm"}),
+            ("bom", {"bom": [], "total": {}}),
+        ):
+            with self.subTest(kind=kind, invalid=invalid):
+                request = registry.begin(document, kind)
+                with self.assertRaises(ResultValidityError):
+                    registry.publish(document, request, invalid)
+                # Old schema 3 records might lack a digest. Validate the payload itself.
+                record = records[kind].copy()
+                record.pop("value_sha256", None)
+                record["value"] = invalid
+                self.assertEqual(result_stale_reason(document, record), "invalid_result_value")
+
+    def test_valid_legacy_measurements_and_new_result_integrity(self):
+        doc = sample_document()
+        record = publish_sample_results(doc)["volume"]
+        changed = deepcopy(record)
+        changed["value"]["volume_mm3"] = 123
+        self.assertEqual(result_stale_reason(doc, changed), "invalid_result_value")
+        record.pop("value_sha256")
+        del record["value"]["units"]  # explicit unit remains in the historical field name
+        self.assertTrue(result_is_current(doc, record))
+
     def test_historical_schema_fixtures_migrate_stale_and_idempotently(self):
         paths = sorted(FIXTURE_DIR.glob("*.json"))
         self.assertEqual(len(paths), 5, "the regression set covers schema 0, both schema-2 shapes, 1 and 3")
@@ -138,6 +182,9 @@ class ResultValidityTests(unittest.TestCase):
         doc = sample_document()
         doc["spec"] = {"kind": "boolean", "op": "cut", "a": doc["spec"],
                        "b": {"kind": "box", "length": 10, "width": 5, "height": 2}}
+        registry = ResultRequestRegistry()
+        with self.assertRaises(ResultValidityError):
+            registry.publish(doc, registry.begin(doc, "bom"), publish_sample_results(sample_document())["bom"]["value"])
         results = publish_sample_results(doc)
         doc["spec"]["a"]["items"][0]["x"] = 10
         self.assertFalse(result_is_current(doc, results["mass"]))
@@ -378,9 +425,49 @@ class ResultValidityTests(unittest.TestCase):
 
 
 class ResultValidityServiceTests(unittest.TestCase):
-    """Exercise the installed handlers and store, with no patch or synthetic service."""
+    def test_malformed_legacy_label_never_masks_current_results(self):
+        with tempfile.TemporaryDirectory() as root, TestClient(main.app) as client, \
+                patch.object(main, "DOCUMENT_STORE", DocumentStore(root)):
+            doc = client.post("/cad/documents", json={
+                "name": "Plate", "spec": sample_document()["spec"]["items"][0]["spec"],
+            }).raise_for_status().json()
+            url = f"/cad/documents/{doc['id']}/derived"
+            payload = {"expected_revision": 1, "kind": "volume", "result_id": "plate"}
+            result = client.post(url + "/recompute", json=payload).raise_for_status().json()
+            path = Path(root) / (doc["id"] + ".json")
+            stored = json.loads(path.read_text())
+            record = stored["derived_result_records"][result["request_id"]]
+            del record["result_id"], record["value_sha256"]  # previous production format
+            record["value"]["result_id"] = ["invalid"]
+            path.write_text(json.dumps(stored))
+            client.post(url + "/recompute", json=payload).raise_for_status()
+            response = client.get(url).raise_for_status().json()
+            self.assertEqual(sorted(r["valid"] for r in response["results"]), [False, True])
+            self.assertTrue(response["recompute_required"])  # no trustworthy label for the old record
+
+    def test_bad_producer_preserves_saved_result_and_document(self):
+        with tempfile.TemporaryDirectory() as root, TestClient(main.app) as client, \
+                patch.object(main, "DOCUMENT_STORE", DocumentStore(root)):
+            doc = client.post("/cad/documents", json={
+                "name": "Plate", "spec": sample_document()["spec"],
+            }).raise_for_status().json()
+            url = f"/cad/documents/{doc['id']}/derived"
+            post = {"expected_revision": 1, "kind": "volume", "result_id": "plate"}
+            client.post(url + "/recompute", json=post).raise_for_status()
+            # A BOM with unknown density is a valid incomplete report, never a zero mass.
+            bom = client.post(url + "/recompute", json={**post, "kind": "bom"}).raise_for_status().json()
+            self.assertFalse(bom["value"]["total"]["mass_complete"])
+            self.assertIsNone(bom["value"]["total"]["mass_kg"])
+            path = Path(root) / (doc["id"] + ".json")
+            before = path.read_bytes()
+            with patch.object(main, "_derived_value", return_value={"volume_mm3": None, "units": "mm^3"}):
+                rejected = client.post(url + "/recompute", json=post)
+            self.assertEqual(rejected.status_code, 422, rejected.text)
+            self.assertEqual(path.read_bytes(), before)
+            self.assertFalse(client.get(url).raise_for_status().json()["recompute_required"])
 
     def test_reopen_then_edit_density_and_translate(self):
+        """Exercise the installed handlers and store, with no patch or synthetic service."""
         with tempfile.TemporaryDirectory() as root, TestClient(main.app) as client:
             store = DocumentStore(root)
             with patch.object(main, "DOCUMENT_STORE", store):

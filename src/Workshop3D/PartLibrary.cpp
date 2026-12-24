@@ -1,6 +1,7 @@
 #include "PartLibrary.hpp"
 #include "CADImporter.hpp"
-#include "Data/UUIDGenerator.hpp"
+#include "WorkshopRecord.hpp"
+#include <nlohmann/json.hpp>
 #include <algorithm>
 #include <cctype>
 #include <filesystem>
@@ -11,15 +12,6 @@
 namespace fs = std::filesystem;
 
 namespace {
-
-std::string TrimCopy(const std::string& value) {
-    const auto first = value.find_first_not_of(" \t\r\n");
-    if (first == std::string::npos) {
-        return "";
-    }
-    const auto last = value.find_last_not_of(" \t\r\n");
-    return value.substr(first, last - first + 1U);
-}
 
 std::string ToLowerCopy(std::string value) {
     std::transform(value.begin(), value.end(), value.begin(), [](unsigned char c) {
@@ -35,12 +27,64 @@ std::string EscapeField(std::string value) {
     return value;
 }
 
-std::string UUIDToString(const SZM::UUID& id) {
-    std::ostringstream stream;
-    stream << std::hex << std::setfill('0')
-           << std::setw(16) << id.high
-           << std::setw(16) << id.low;
-    return stream.str();
+using namespace SZM::Workshop3D;
+using SZM::Geometry::Vector3;
+using nlohmann::json;
+using Record::UUIDToString;
+
+constexpr auto Columns = "uuid\tname\tcategory\tanalysis\tmaterial\tdensity\tmass\tcolor\tsource\tpreview\treference\tdescription\tartifacts";
+
+json Point(const Vector3& v) { return {v.x, v.y, v.z}; }
+
+bool ReadPoint(const json& row, Vector3& point) {
+    if (!row.is_array() || row.size() != 3) return false;
+    point = {row.at(0).get<double>(), row.at(1).get<double>(), row.at(2).get<double>()};
+    return std::isfinite(point.x) && std::isfinite(point.y) && std::isfinite(point.z);
+}
+
+bool ValidMesh(const Part& part) {
+    const auto count = part.GetVertices().size();
+    if (part.GetIndices().size() % 3 != 0) return false;
+    for (auto i : part.GetIndices()) if (i >= count) return false;
+    for (const auto* points : {&part.GetVertices(), &part.GetNormals()})
+        for (const auto& p : *points)
+            if (!std::isfinite(p.x) || !std::isfinite(p.y) || !std::isfinite(p.z)) return false;
+    return true;
+}
+
+// Append one optional column to the legacy TSV. Never re-import arbitrary source
+// files or manufacture a unit cube when an older metadata-only row has no mesh.
+json MeshRecord(const Part& part) {
+    json mesh{{"vertices", json::array()}, {"normals", json::array()},
+              {"indices", part.GetIndices()}, {"assembly", part.GetProperties().isAssembly},
+              {"min", Point(part.GetBBoxMin())}, {"max", Point(part.GetBBoxMax())}};
+    for (const auto& p : part.GetVertices()) mesh["vertices"].push_back(Point(p));
+    for (const auto& n : part.GetNormals()) mesh["normals"].push_back(Point(n));
+    return mesh;
+}
+
+bool RestoreMesh(const json& mesh, Part& part) {
+    if (!mesh.is_object() || !mesh.at("indices").is_array()) return false;
+    for (auto key : {"vertices", "normals"}) {
+        const auto& rows = mesh.at(key);
+        if (!rows.is_array()) return false;
+        auto& dest = key[0] == 'v' ? part.GetVertices() : part.GetNormals();
+        for (const auto& row : rows) if (!ReadPoint(row, dest.emplace_back())) return false;
+    }
+    for (const auto& index : mesh.at("indices")) {
+        if (!index.is_number_unsigned() || index.get<uint64_t>() >= part.GetVertices().size()) return false;
+        part.GetIndices().push_back(index.get<uint32_t>());
+    }
+    if (!ValidMesh(part)) return false;
+    Vector3 low, high;
+    if (!ReadPoint(mesh.at("min"), low) || !ReadPoint(mesh.at("max"), high) ||
+        low.x > high.x || low.y > high.y || low.z > high.z) return false;
+    if (part.GetVertices().empty()) part.SetBounds(low, high);
+    else part.CalculateBounds();
+    auto props = part.GetProperties();
+    props.isAssembly = mesh.at("assembly").get<bool>();
+    part.SetProperties(props);
+    return true;
 }
 
 } // namespace
@@ -162,15 +206,10 @@ namespace SZM::Workshop3D {
             return nullptr;
         }
 
-        const auto& props = part->GetProperties();
-        const auto existing = GetPartByName(props.name);
-        if (existing && existing->GetID() != part->GetID()) {
-            RemovePart(existing->GetID());
-        }
-
-        m_Parts[part->GetID()] = part;
-        m_NameIndex[props.name] = part->GetID();
-        return part;
+        // A new import may share its label with a part already placed in a
+        // workshop. Never evict that definition or rebind an existing UUID.
+        const auto [it, inserted] = m_Parts.emplace(part->GetID(), part);
+        return inserted || it->second == part ? part : nullptr;
     }
 
     std::shared_ptr<Part> PartLibrary::GetPart(const UUID& id) {
@@ -184,19 +223,17 @@ namespace SZM::Workshop3D {
     }
 
     std::shared_ptr<Part> PartLibrary::GetPartByName(const std::string& name) {
-        const auto found = m_NameIndex.find(name);
-        if (found == m_NameIndex.end()) {
-            return nullptr;
-        }
-        return GetPart(found->second);
+        return static_cast<const PartLibrary&>(*this).GetPartByName(name);
     }
 
     std::shared_ptr<Part> PartLibrary::GetPartByName(const std::string& name) const {
-        const auto found = m_NameIndex.find(name);
-        if (found == m_NameIndex.end()) {
-            return nullptr;
+        std::shared_ptr<Part> match;
+        for (const auto& [id, part] : m_Parts) {
+            if (part->GetProperties().name != name) continue;
+            if (match) return nullptr;
+            match = part;
         }
-        return GetPart(found->second);
+        return match;
     }
 
     bool PartLibrary::RemovePart(const UUID& id) {
@@ -205,14 +242,12 @@ namespace SZM::Workshop3D {
             return false;
         }
 
-        m_NameIndex.erase(found->second->GetProperties().name);
         m_Parts.erase(found);
         return true;
     }
 
     void PartLibrary::ClearAll() {
         m_Parts.clear();
-        m_NameIndex.clear();
     }
 
     std::shared_ptr<Part> PartLibrary::ImportFromSTEP(const std::string& filepath) {
@@ -253,95 +288,81 @@ namespace SZM::Workshop3D {
             return false;
         }
 
-        std::ofstream output(fs::path(dirpath) / "parts.tsv");
-        if (!output.is_open()) {
+        try {
+            return Record::Write(fs::path(dirpath) / "parts.tsv", [&](std::ostream& output) {
+                output << Columns << "\tmesh_v1\n";
+                for (const auto& [id, part] : m_Parts) {
+                    const auto& props = part->GetProperties();
+                    if (!ValidMesh(*part) || !std::isfinite(props.density) || !std::isfinite(props.mass) ||
+                        props.name.empty() || part->GetID() != id) return false;
+                    output << UUIDToString(id);
+                    auto field = [&](const std::string& s) {
+                        if (s.find_first_of("\t\r\n") != std::string::npos) return false;
+                        output << '\t' << s;
+                        return true;
+                    };
+                    if (!field(props.name) || !field(props.category) || !field(props.analysisType) ||
+                        !field(props.material)) return false;
+                    output << '\t' << props.density << '\t' << props.mass << '\t' << props.color;
+                    if (!field(props.sourcePath) || !field(props.previewPath) || !field(props.referencePath) ||
+                        !field(props.description)) return false;
+                    output << '\t';
+                    bool first = true;
+                    for (const auto& path : part->GetArtifactPaths()) {
+                        if (path.find_first_of(";\t\r\n") != std::string::npos) return false;
+                        if (!first) output << ';';
+                        output << path;
+                        first = false;
+                    }
+                    output << '\t' << MeshRecord(*part).dump() << '\n';
+                }
+                return true;
+            });
+        } catch (const json::exception&) {
             return false;
         }
-
-        output << "uuid\tname\tcategory\tanalysis\tmaterial\tdensity\tmass\tcolor\tsource\tpreview\treference\tdescription\tartifacts\n";
-        for (const auto& [id, part] : m_Parts) {
-            const auto& props = part->GetProperties();
-            std::ostringstream artifacts;
-            for (size_t i = 0; i < part->GetArtifactPaths().size(); ++i) {
-                if (i > 0U) {
-                    artifacts << ';';
-                }
-                artifacts << EscapeField(part->GetArtifactPaths()[i]);
-            }
-
-            output << UUIDToString(id) << '\t'
-                   << EscapeField(props.name) << '\t'
-                   << EscapeField(props.category) << '\t'
-                   << EscapeField(props.analysisType) << '\t'
-                   << EscapeField(props.material) << '\t'
-                   << props.density << '\t'
-                   << props.mass << '\t'
-                   << props.color << '\t'
-                   << EscapeField(props.sourcePath) << '\t'
-                   << EscapeField(props.previewPath) << '\t'
-                   << EscapeField(props.referencePath) << '\t'
-                   << EscapeField(props.description) << '\t'
-                   << artifacts.str() << '\n';
-        }
-
-        return true;
     }
 
     bool PartLibrary::LoadLibrary(const std::string& dirpath) {
         std::ifstream input(fs::path(dirpath) / "parts.tsv");
-        if (!input.is_open()) {
-            return false;
-        }
-
-        ClearAll();
-
         std::string line;
-        std::getline(input, line);
-        while (std::getline(input, line)) {
-            if (TrimCopy(line).empty()) {
-                continue;
-            }
-
-            std::vector<std::string> fields;
-            std::stringstream parser(line);
-            std::string field;
-            while (std::getline(parser, field, '\t')) {
-                fields.push_back(field);
-            }
-
-            if (fields.size() < 12U) {
-                continue;
-            }
-
-            auto part = std::make_shared<Part>(fields[1]);
-            Part::Properties props = part->GetProperties();
-            props.name = fields[1];
-            props.category = fields[2];
-            props.analysisType = fields[3];
-            props.material = fields[4];
-            props.density = fields[5].empty() ? 0.0f : std::stof(fields[5]);
-            props.mass = fields[6].empty() ? 0.0f : std::stof(fields[6]);
-            props.color = fields[7].empty() ? 0xFFFFFFFFU : static_cast<uint32_t>(std::stoul(fields[7]));
-            props.sourcePath = fields[8];
-            props.previewPath = fields[9];
-            props.referencePath = fields[10];
-            props.description = fields[11];
-            part->SetProperties(props);
-
-            if (fields.size() >= 13U) {
-                std::stringstream artifacts(fields[12]);
-                std::string artifact;
-                while (std::getline(artifacts, artifact, ';')) {
-                    if (!artifact.empty()) {
-                        part->AddArtifactPath(artifact);
-                    }
+        if (!Record::ReadLine(input, line)) return false;
+        const bool extended = line == std::string(Columns) + "\tmesh_v1";
+        if (!extended && line != Columns) return false;
+        PartLibrary staged;
+        while (Record::ReadLine(input, line)) {
+            if (line.empty()) continue;
+            const auto f = Record::Fields(line, '\t');
+            if (extended ? f.size() != 14 : (f.size() != 13 && f.size() != 12)) return false;
+            UUID id{};
+            if (!Record::ParseUUID(f[0], id) || staged.GetPart(id) ||
+                f[1].empty()) return false;
+            auto part = std::make_shared<Part>(f[1]);
+            part->m_ID = id;
+            auto& props = part->m_Properties;
+            props.category = f[2];
+            props.analysisType = f[3];
+            props.material = f[4];
+            if ((!f[5].empty() && !Record::Parse(f[5], props.density)) ||
+                (!f[6].empty() && !Record::Parse(f[6], props.mass)) ||
+                (!f[7].empty() && !Record::Parse(f[7], props.color))) return false;
+            props.sourcePath = f[8];
+            props.previewPath = f[9];
+            props.referencePath = f[10];
+            props.description = f[11];
+            if (f.size() >= 13)
+                for (const auto& path : Record::Fields(f[12], ';')) part->AddArtifactPath(path);
+            if (extended) {
+                try {
+                    if (!RestoreMesh(json::parse(f[13]), *part)) return false;
+                } catch (const json::exception&) {
+                    return false;
                 }
             }
-
-            part->SetBounds(Geometry::Vector3(-0.5, -0.5, -0.5), Geometry::Vector3(0.5, 0.5, 0.5));
-            RegisterPart(part);
+            if (!staged.RegisterPart(part)) return false;
         }
-
+        if (!input.eof() || input.bad()) return false;
+        m_Parts.swap(staged.m_Parts);
         return true;
     }
 

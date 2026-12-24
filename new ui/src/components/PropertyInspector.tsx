@@ -13,13 +13,14 @@ interface Props {
 }
 
 export const PropertyInspector: React.FC<Props> = ({ selectedNode }) => {
-  const { project } = useProject();
-  if (!selectedNode) return null;
+  const { project, occurrences } = useProject();
+  // AssemblyInspector is the authoritative occurrence readout.
+  if (!selectedNode || occurrences.some(o => o.occurrenceId === selectedNode)) return null;
 
   const matLabel =
     project?.material ??
     materialOptions().find(m => m.id === project?.materialId)?.label ??
-    'Structural Steel';
+    'Unknown';
 
   return (
     <div className="border-t border-forge-border/40 glass-panel">
@@ -39,11 +40,11 @@ export const PropertyInspector: React.FC<Props> = ({ selectedNode }) => {
           </button>
           <div className="pl-4 space-y-1">
             {[
-              { label: 'Volume', value: '847.3 cm³' },
-              { label: 'Surface Area', value: '1,247.8 cm²' },
-              { label: 'Mass', value: '2.34 kg' },
-              { label: 'Center of Mass', value: '[0, 12.4, -3.2]' },
-              { label: 'Bounding Box', value: '142 × 38 × 12 mm' },
+              { label: 'Volume', value: 'Unknown' },
+              { label: 'Surface Area', value: 'Unknown' },
+              { label: 'Mass', value: 'Unknown' },
+              { label: 'Center of Mass', value: 'Unknown' },
+              { label: 'Bounding Box', value: 'Unknown' },
             ].map((prop, i) => (
               <div key={i} className="flex items-center justify-between py-1">
                 <span className="text-[10px] text-forge-text-muted">{prop.label}</span>
@@ -63,13 +64,13 @@ export const PropertyInspector: React.FC<Props> = ({ selectedNode }) => {
           <div className="pl-4 space-y-1">
             {[
               { label: 'Name', value: matLabel },
-              { label: 'Density', value: '4430 kg/m³' },
-              { label: "Young's Modulus", value: '113.8 GPa' },
-              { label: "Poisson's Ratio", value: '0.342' },
-              { label: 'Yield Strength', value: '880 MPa' },
-              { label: 'UTS', value: '950 MPa' },
-              { label: 'Thermal Cond.', value: '6.7 W/(m·K)' },
-              { label: 'CTE', value: '8.6 μm/(m·°C)' },
+              { label: 'Density', value: 'Unknown' },
+              { label: "Young's Modulus", value: 'Unknown' },
+              { label: "Poisson's Ratio", value: 'Unknown' },
+              { label: 'Yield Strength', value: 'Unknown' },
+              { label: 'UTS', value: 'Unknown' },
+              { label: 'Thermal Cond.', value: 'Unknown' },
+              { label: 'CTE', value: 'Unknown' },
             ].map((prop, i) => (
               <div key={i} className="flex items-center justify-between py-1">
                 <span className="text-[10px] text-forge-text-muted">{prop.label}</span>

@@ -144,6 +144,10 @@ def solve_cantilever_analytic(
         + q * x * x * (x * x - 4.0 * L * x + 6.0 * L * L) / (24.0 * EI)
         for x in xs
     ]
+    if theory == "timoshenko":
+        # Integrate the shear strain V(x)/(kappa*G*A) along the span.
+        rigidity = RECTANGULAR_SHEAR_FACTOR * shear_modulus(inp["youngs_modulus"], inp["poisson_ratio"]) * ref["area"]
+        profile = [w + x * (P + q * (L - x / 2)) / rigidity for w, x in zip(profile, xs)]
     outputs = {
         "tip_deflection": ref["tip_deflection"],
         "bending_deflection": ref["bending_deflection"],
@@ -254,6 +258,25 @@ def _assemble_hermite_beam(
     return K, M
 
 
+def root_stress_accuracy(recovered: float, reference: float, elements: int) -> Dict[str, Any]:
+    """EXP-0241 screening budget against 1D statics, independent of the linear solve."""
+    error = abs(recovered - reference)
+    relative = error / reference if reference > 0 else None
+    if relative is not None and not math.isfinite(relative):
+        relative = None
+    limit = 0.001
+    accepted = relative is not None and relative <= limit
+    return {
+        "reference": "Euler-Bernoulli rectangular root section",
+        "absolute_error_pa": error,
+        "relative_error": relative,
+        "relative_limit": limit,
+        "accepted": accepted,
+        "next_element_count": (min(2 * elements, MAX_BEAM_STATIC_ELEMENTS)
+                               if not accepted and relative is not None and elements < MAX_BEAM_STATIC_ELEMENTS else None),
+    }
+
+
 def solve_cantilever_fe_static(
     inp: Mapping[str, Any],
     ctx: SolveContext,
@@ -323,7 +346,16 @@ def solve_cantilever_fe_static(
     tip_defl = ws[-1]
     warnings.extend(linearity_advisory(L, tip_defl, thetas[-1]))
     tip_err = abs(tip_defl - ref["tip_deflection"])
-    stress_err = abs(sigma_root_recovered - ref["max_bending_stress"])
+    accuracy = root_stress_accuracy(sigma_root_recovered, ref["max_bending_stress"], n)
+    stress_err = accuracy["absolute_error_pa"]
+    if not accuracy["accepted"]:
+        relative = accuracy["relative_error"]
+        advice = (f"try element_count={accuracy['next_element_count']} and recheck"
+                  if accuracy["next_element_count"] else "use an independent stress assessment")
+        reason = (f"{relative:.6%} relative error exceeds {accuracy['relative_limit']:.3%}"
+                  if relative is not None else "relative error undefined, require an absolute error policy")
+        warnings.append(f"ROOT STRESS NOT ACCEPTED: {reason} ({stress_err:.8g} Pa absolute error). "
+                        f"Nodal convergence does not qualify curvature recovery. {advice.capitalize()}.")
     # Equilibrated banded Cholesky backward error ~1e-15; forward nodal error bounded by
     # local amplification O(n * eps) * |tip| on top of 1e-10 relative superconvergence gate.
     cond_factor = max(1.0, (n / 16.0) ** 4)  # 4th-order beam operator cond(DKD) ~ O(N^4)
@@ -393,6 +425,7 @@ def solve_cantilever_fe_static(
         residual_norm=info.residual_inf,
         residual_unit="N",
         element_count=n,
+        field_accuracy={"recovered_root_stress": accuracy},
         conservation=conservation,
         warnings=warnings,
     )
