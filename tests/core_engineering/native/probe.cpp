@@ -2,6 +2,7 @@
 #include "DigitalTwin/SensorTelemetry.hpp"
 #include "Simulation/SimulationEngine.hpp"
 #include "Workshop3D/WorkshopSceneSync.hpp"
+#include "physics.hpp"
 #include <chrono>
 #include <cmath>
 #include <iostream>
@@ -78,6 +79,16 @@ void nestedFrames() {
     // Child Ry(+90) sends +X to -Z. Parent Rx(+90) sends -Z to +Y.
     check("NAT-07", std::abs(p.x) < 1e-12 && std::abs(p.y - 1) < 1e-12 && std::abs(p.z) < 1e-12,
           "nested rotation uses parent times child");
+    // Parent nonuniform scale acts after child rotation, including on mesh points.
+    auto& root = scene.GetComponent<SceneGraph::TransformComponent>(base);
+    root.scale = {2,3,4};
+    root.position = {10,20,30};
+    scene.UpdateWorldTransforms();
+    const auto& frame = scene.GetWorldTransform(arm);
+    const auto vertex = frame.TransformPoint({1,1,0});
+    require(std::abs(vertex.x-10) < 1e-12 && std::abs(vertex.y-24) < 1e-12 &&
+            std::abs(vertex.z-33) < 1e-12 &&
+            std::abs(scene.GetWorldTransform(tip).position.y-24) < 1e-12, "nested scaled point");
     std::cout << "tip_m=" << p.x << ',' << p.y << ',' << p.z << '\n';
 }
 
@@ -151,6 +162,7 @@ int main(int argc, char** argv) try {
     telemetry(argv[1]);
     simulation();
     nestedFrames();
+    verifyPhysics(argv[1]);
     std::cout << "Failed product expectations: " << failures << '\n';
     return failures ? 1 : 0;
 } catch (const std::exception& error) {

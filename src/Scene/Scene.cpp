@@ -12,38 +12,32 @@ namespace {
     constexpr double kDegToRad = 3.14159265358979323846 / 180.0;
     constexpr uint32_t kMaxHierarchyDepth = 256;
 
-    Geometry::Vector3 RotateEulerXYZ(const Geometry::Vector3& v,
-                                     const Geometry::Vector3& degrees) {
-        const double rx = degrees.x * kDegToRad;
-        const double ry = degrees.y * kDegToRad;
-        const double rz = degrees.z * kDegToRad;
+    using Basis = WorldTransformComponent::Basis;
 
-        // X axis
-        const double cx = std::cos(rx), sx = std::sin(rx);
-        double x = v.x;
-        double y = v.y * cx - v.z * sx;
-        double z = v.y * sx + v.z * cx;
-
-        // Y axis
-        const double cy = std::cos(ry), sy = std::sin(ry);
-        const double x2 = x * cy + z * sy;
-        const double z2 = -x * sy + z * cy;
-
-        // Z axis
-        const double cz = std::cos(rz), sz = std::sin(rz);
-        const double x3 = x2 * cz - y * sz;
-        const double y3 = x2 * sz + y * cz;
-
-        return {x3, y3, z2};
+    Basis RotationXYZ(const Geometry::Vector3& angles) {
+        const auto x = angles.x * kDegToRad, y = angles.y * kDegToRad, z = angles.z * kDegToRad;
+        const auto cx = std::cos(x), sx = std::sin(x);
+        const auto cy = std::cos(y), sy = std::sin(y);
+        const auto cz = std::cos(z), sz = std::sin(z);
+        // Local X, then Y, then Z for column vectors.
+        return {{{cz*cy, sz*cy, -sy},
+                 {cz*sy*sx - sz*cx, sz*sy*sx + cz*cx, cy*sx},
+                 {cz*sy*cx + sz*sx, sz*sy*cx - cz*sx, cy*cx}}};
     }
 
-    Geometry::Vector3 ScaleComponentwise(const Geometry::Vector3& v,
-                                         const Geometry::Vector3& scale) {
-        return {v.x * scale.x, v.y * scale.y, v.z * scale.z};
+    Basis Compose(const Basis& parent, Basis child) {
+        for (auto& column : child)
+            column = parent[0] * column.x + parent[1] * column.y + parent[2] * column.z;
+        return child;
     }
 
-    Geometry::Vector3 Add(const Geometry::Vector3& a, const Geometry::Vector3& b) {
-        return {a.x + b.x, a.y + b.y, a.z + b.z};
+    Geometry::Vector3 EulerXYZ(const Basis& r) {
+        const auto cy = std::hypot(r[0].x, r[0].y);
+        const auto y = std::atan2(-r[0].z, cy);
+        // At a singularity choose z = 0. Descendants use the basis directly.
+        if (cy < 1e-12) return {std::atan2(-r[2].y, r[1].y) / kDegToRad, y / kDegToRad, 0};
+        return {std::atan2(r[1].z, r[2].z) / kDegToRad, y / kDegToRad,
+                std::atan2(r[0].y, r[0].x) / kDegToRad};
     }
 
     Geometry::Vector3 MulComponentwise(const Geometry::Vector3& a,
@@ -396,26 +390,28 @@ const WorldTransformComponent& Scene::ComputeWorldTransform(Entity entity,
 
     const auto* transform = TryGetComponent<TransformComponent>(entity);
     if (!transform) {
-        world.position = {};
-        world.rotation = {};
-        world.scale = {1.0, 1.0, 1.0};
+        world = WorldTransformComponent{};
         world.dirty = false;
         return world;
     }
 
+    const auto rotation = RotationXYZ(transform->rotation);
+    Basis linear{rotation[0] * transform->scale.x, rotation[1] * transform->scale.y,
+                 rotation[2] * transform->scale.z};
     const Entity parent = transform->parentEntity;
     if (parent != NullEntity && parent != entity && IsValid(parent) &&
         depth < kMaxHierarchyDepth) {
         const auto& parentWorld = ComputeWorldTransform(parent, depth + 1);
 
-        world.position = Add(parentWorld.position,
-                             RotateEulerXYZ(
-                                 ScaleComponentwise(transform->position, parentWorld.scale),
-                                 parentWorld.rotation));
-        world.rotation = Add(parentWorld.rotation, transform->rotation);
+        world.position = parentWorld.TransformPoint(transform->position);
+        world.orientation = Compose(parentWorld.orientation, rotation);
+        world.linear = Compose(parentWorld.linear, linear);
+        world.rotation = EulerXYZ(world.orientation);
         world.scale = MulComponentwise(parentWorld.scale, transform->scale);
     } else {
         world.position = transform->position;
+        world.orientation = rotation;
+        world.linear = linear;
         world.rotation = transform->rotation;
         world.scale = transform->scale;
     }

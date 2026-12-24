@@ -22,7 +22,9 @@ g++ "${flags[@]}" tests/core_engineering/native/workshop.cpp "$out"/*.o "$sim" \
 for mode in save reopen challenge; do
     "$out/restart" "$mode" "$out"
 done
-g++ "${flags[@]}" tests/core_engineering/native/probe.cpp src/DigitalTwin/SensorTelemetry.cpp \
+g++ "${flags[@]}" -DSZM_MOCK_VISION=1 -Isrc/AI/MockOpenCV -I.native-deps/cpp-httplib-0.14.3 \
+    tests/core_engineering/native/probe.cpp src/DigitalTwin/SensorTelemetry.cpp \
+    src/WebAPI/FastAPIBridge.cpp src/WebAPI/TableProjectService.cpp \
     "$out"/*.o "$sim" build-ci-lightweight/src/{Input/libAppCore_Input_Event_Bus,FEA/libSZM_FEA_Module,Materials/libSZM_Materials_Module,Knowledge/libSZM_Knowledge_Module}.a \
     $libs -o "$out/probe"
 PYTHONPATH=.:tests/core_engineering python3 -B tests/core_engineering/native/exchange.py "$out"
