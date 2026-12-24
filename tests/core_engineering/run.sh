@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Green checks only. Run native/run.sh separately to observe production defects.
+# Run native/run.sh separately after the headless C++ bootstrap.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 py=.venv-cad/bin/python
@@ -12,5 +12,7 @@ PYTHONPATH=.:ai_service "$py" -B -m pytest -q --tb=short -rs \
 "new ui/node_modules/.bin/tsc" -p tests/core_engineering/ui
 node --test tests/core_engineering/ui/*.test.mjs
 bash tests/core_engineering/replay_patches.sh
+PYTHONPATH=.:ai_service "$py" -B tests/core_engineering/test_jobs.py --http
+"$py" -B tests/core_engineering/http_restart.py
 "$py" -B -m experimental.core_engineering.demo
 node experimental/core_engineering/ui/cli.mjs gearbox
