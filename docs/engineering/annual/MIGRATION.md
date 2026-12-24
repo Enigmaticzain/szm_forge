@@ -1,6 +1,6 @@
 # Controlled migration of the architect's implementation
 
-[Original audit](../../reports/ops-planning-2027/architecture.md) · [Annual control center](../../../agent_plans/annual/guide.md) · [Owner manifest at reviewed revision](https://github.com/Enigmaticzain/szm_forge/blob/5b1077eeb10ca4385c1cf630a44eaeeea0795696/docs/engineering/core-architecture/ARCHITECTURE_MANIFEST.json) · [Research responses](https://github.com/Enigmaticzain/szm_forge/blob/fb6b8b3a165a2a48c326599202d5428560fbf345/docs/engineering/research/manifest.json)
+[Original audit](../../reports/ops-planning-2027/architecture.md) · [Annual control center](../../../agent_plans/annual/guide.md) · [Owner manifest at reviewed revision](https://github.com/Enigmaticzain/szm_forge/blob/0b025df5bba1f5231579585f610ba5debab4b39b/docs/engineering/core-architecture/ARCHITECTURE_MANIFEST.json) · [Research responses](https://github.com/Enigmaticzain/szm_forge/blob/fb6b8b3a165a2a48c326599202d5428560fbf345/docs/engineering/research/manifest.json)
 
 **Hold production migration.** The owner labels v1 an executable prototype. The Chief Systems Architect owns all shared contracts and their evolution. The planning team owns dates, assignments, scope reservations and dependency gates. No shared model, schema or persistence format is defined by this plan. The four paths below are an ownership projection from the manifest. A conditional reservation grants no current permission to edit them.
 
@@ -9,13 +9,28 @@
 PR #157 was on branch `work`, so resolve the PR head rather than guessing the suggested branch. #158 supplies the eight research controls. Check from the repository root.
 
 ```sh
-git fetch --no-tags origin 5b1077eeb10ca4385c1cf630a44eaeeea0795696 fb6b8b3a165a2a48c326599202d5428560fbf345
+git fetch --no-tags origin 0b025df5bba1f5231579585f610ba5debab4b39b 5b1077eeb10ca4385c1cf630a44eaeeea0795696 fb6b8b3a165a2a48c326599202d5428560fbf345
 python3 -B scripts/plan.py --annual handoff
 python3 -B scripts/plan.py --annual handoff-live
 python3 -B -m unittest scripts.test_annual_handoff
 ```
 
 The first check reads the pinned Git objects. The second also requires both current PR heads to match. These checks verify provenance, ownership, dependency IDs and research mappings only. On drift, retain prior evidence and compare the changed owner manifests, affected tests, reader/writer compatibility and research responses. Have the architect review the new mapping, update the planner pins, rerun the controls and regenerate the affected sets. Continue independent planning in the meantime.
+
+## Updated intake on 24 December 2026
+
+The live check detected a change from `5b1077eeb10ca4385c1cf630a44eaeeea0795696` to `0b025df5bba1f5231579585f610ba5debab4b39b`. The [architect’s adoption plan](https://github.com/Enigmaticzain/szm_forge/blob/0b025df5bba1f5231579585f610ba5debab4b39b/docs/engineering/core-architecture/migration.md) references PR #156 at 9edd4571e. The three frozen files are byte-identical across the two architecture revisions. The live check now verifies the prior and current bytes, the [14-capability catalog](https://github.com/Enigmaticzain/szm_forge/blob/0b025df5bba1f5231579585f610ba5debab4b39b/docs/engineering/core-architecture/capabilities.json), four existing boundaries and matching research responses. PR #158 assessed the earlier checkpoint. Retain that provenance. Its author must reassess the added prototype work before relying on it. No additional writer or scope is created by a catalog entry.
+
+Use the architect's A–C sequence for 68B and 69B. The later tickets reserve possible work during D–F. Each requires the actual prior phase to have passed and an approved owner PR. The first UI shadow in ProjectContext.tsx, native repairs and changes to legacy readers outside the four paths need separate approved work from those owners. Only one writer may operate. Stop at a blocked prerequisite even when a calendar target passes. Phase G retirement remains a separate owner decision after the compatibility window. No annual assignment authorizes it.
+
+| Gate or first dependent use | Required counterexample | Owner evidence |
+|---|---|---|
+| 68B and 69B | Project a 150 mm edit as 0.15 m with revisions 2/1. Test a null volume separately. Neither candidate patch is an activation switch. | [UI-01 and UI-04–07](https://github.com/Enigmaticzain/szm_forge/blob/0b025df5bba1f5231579585f610ba5debab4b39b/docs/engineering/core-architecture/ui.md) cover placement, shape changes, round-trip precision, dimensions and inspector counts. |
+| 70B and every AI or manufacturing consumer in weeks 27 and 40 | Preserve unknown material. Distinct boxes give 0.471 kg together. Reject 0.314 kg and implicit steel. | UI-02/03 and NAT-06. Compare kind, material trace and true component identity. |
+| 71B and 72B | Fail a null volume, an empty or unconverged worker result and reuse across remeshing. Reject old fields as soon as a changed mesh is accepted. | [JOB-01/02](https://github.com/Enigmaticzain/szm_forge/blob/0b025df5bba1f5231579585f610ba5debab4b39b/docs/engineering/core-architecture/jobs.md) and NAT-05. Require independent HTTP and native replay. |
+| 73B and all cold imports | Require two instances and one valid relationship after a cold start. A successful return with zero instances blocks save and migration. | [NAT-02 and native controls](https://github.com/Enigmaticzain/szm_forge/blob/0b025df5bba1f5231579585f610ba5debab4b39b/docs/engineering/core-architecture/native.md). Preserve originals under every failure. |
+| 74B–77B | Refresh both meshes after shared shape edits, remove the joint from both views, compose nested rotations and prove rollback. | NAT-01, NAT-03 and NAT-07 on the combined candidate. |
+| Week 36 telemetry | Select the latest event by time, retain both samples through exchange and refuse a foreign asset reusing a stream ID. | NAT-04a/b/c. A synthetic plot round trip alone leaves these checks open. |
 
 ## Exclusive windows
 
@@ -32,7 +47,7 @@ Keep the original route active while comparing both implementations on disposabl
 
 ## Independent planner replay on 23 December 2026
 
-From a clean export of PR #157 at the pinned SHA, use Python 3.12 in a separate exact-CAD virtual environment. Install `python -m pip install -r cad_service/requirements-test.txt pytest`. From `new ui` run `PUPPETEER_SKIP_DOWNLOAD=true npm ci --no-audit --no-fund`. The Node codec uses Vite without a browser. Return to the export root and run the following.
+From a clean export of PR #157 at the original 5b1077eeb checkpoint, use Python 3.12 in a separate exact-CAD virtual environment. Install `python -m pip install -r cad_service/requirements-test.txt pytest`. From `new ui` run `PUPPETEER_SKIP_DOWNLOAD=true npm ci --no-audit --no-fund`. The Node codec uses Vite without a browser. Return to the export root and run the following.
 
 ```sh
 python -B -m pytest -q -p no:cacheprovider tests/core_engineering/test_geometry.py
@@ -42,3 +57,25 @@ node experimental/core_engineering/ui/cli.mjs gearbox
 All 19 tests passed. Two controls reproduce existing defects. The fixture verifier accepts values re-labelled in metres without scaling. The production projection reports shape and material revisions (2, 1) after a density edit where the prototype reports (1, 2). The prototype refused a skipped revision. The exact STEP box reread was 20,000 mm³. Editing one placement preserved the second occurrence. The 72,000 mm³ job remained historical after resize. The gearbox case rejected old evidence at an 80 mm spacing requiring 100 mm. Its compound edit changed the second-stage distance from 128 to 160 mm and output from 200 to 150 rpm. These tests do not qualify general solids, physical gear behavior or a production migration.
 
 From a separate export of PR #158, install its pinned binary requirements in another virtual environment. Its OCP version differs from the exact CAD stack. Use the [research replay instructions](https://github.com/Enigmaticzain/szm_forge/blob/fb6b8b3a165a2a48c326599202d5428560fbf345/docs/engineering/research/README.md). The eight comparisons ran and 65 tests passed including the SimReady suite. The bearing translated 0.1 m with unknown transfer denied. The mirrored boxes weighed 1.44 kg. The STEP reader measured a 4.5 mm cylinder radius, without establishing solid topology or identity. The graphite heat-capacity fit supplies no structural allowables. Synthetic wear MAE on six forecasts was 28.915 h for Ridge and 0 h for the rate control. Retain the rate comparison and withhold model promotion. Use the architecture owner's decisions for all production assumptions.
+
+## Replaying the extended prototype
+
+For 0b025df5b follow the [author's setup](https://github.com/Enigmaticzain/szm_forge/blob/0b025df5bba1f5231579585f610ba5debab4b39b/docs/reports/ops-core-architecture-2027/CONTINUE.md) on a disposable export. The planning replay used Python 3.12, the same isolated CAD environment with httpx 0.27.2, jsonschema 4.26.0 and CMake 3.31.10, and the existing Node dependencies after comparing the entire new ui tree.
+
+```sh
+bash tests/core_engineering/run.sh
+PYTHONPATH=.:ai_service .venv-cad/bin/python -B tests/core_engineering/test_jobs.py --http
+```
+
+The catalog resolved 14 capabilities. Python passed 305 tests and 55 subtests with six deprecation warnings. TypeScript passed and all five Node tests ran successfully. Isolated repair candidates rejected a null volume at publication and read, and persisted 0.15 m with an unchanged sibling. The demo and gearbox commands exited successfully. These results overlap the first geometry run.
+
+On untouched product code with deliberately modified disposable records, JOB-01 returned HTTP 200 and ok=true with unusable worker output. JOB-02 changed a 20,000 mm³ measurement to null while valid remained true and recompute false. The test command succeeds by reproducing those failures. No spontaneous corruption is inferred. PyTorch was absent and the optional DXF home cache could not be written.
+
+For the headless diagnostic use the same export and keep its exit code separate.
+
+```sh
+bash scripts/bootstrap_ci_env.sh
+PATH="$PWD/.venv-cad/bin:$PATH" bash tests/core_engineering/native/run.sh
+```
+
+The [architect's receipt](https://github.com/Enigmaticzain/szm_forge/blob/0b025df5bba1f5231579585f610ba5debab4b39b/docs/reports/ops-core-architecture-2027/return.json) records exit 1 with nine failed production expectations after three native regressions and a telemetry exchange passed. Exit 2 indicates fixture setup failure. Keep all nine holds until repaired and independently replayed. Never treat a green prototype run as removal of these holds.

@@ -2,7 +2,7 @@
 
 [Single plan](../README.md) · [Calendar and sets](calendar.md) · [Registry](registry.jsonl) · [Progress](../../docs/reports/ops-planning-2027/progress.json) · [Evidence](../../docs/reports/ops-planning-2027/README.md)
 
-**Planning preview.** No new jobs issued. Existing development remains at Set 11. The earliest historical owner review is 3.002. These are different decisions. The development input is `6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd`. The last reported Set 11 package came from `b820db30d80e690c9a2c93386ebfff835a00dc05`. Neither identifies current main.
+**Planning preview.** [Gate-by-gate pacing](../../docs/reports/ops-planning-2027/README.md#critical-path-and-reforecast) estimates 3,660 of 10,400 core workers under the middle assumptions. Dates remain targets. No new jobs issued. Existing development remains at Set 11. The earliest historical owner review is 3.002. These are different decisions. The development input is `6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd`. The last reported Set 11 package came from `b820db30d80e690c9a2c93386ebfff835a00dc05`. Neither identifies current main.
 
 ## First five minutes
 
@@ -28,6 +28,7 @@
 
 | Question | Command |
 |---|---|
+| How much fits at the modeled pace? | `python3 -B docs/reports/ops-planning-2027/pace.py` |
 | What is the proposed set and environment? | `python3 -B scripts/plan.py --annual set 68` |
 | Which assignments cover this requirement? | `python3 -B scripts/plan.py --annual find W02-02` |
 | Which scope, environment and dependencies? | `python3 -B scripts/plan.py --annual inspect 599.004` |

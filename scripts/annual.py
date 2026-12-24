@@ -156,7 +156,9 @@ def routes():
     return data
 
 
-def dates(w):
+def dates(w, gate=None):
+    if gate == '599B.001':
+        return ['2027-12-31', '2027-12-31']
     start = date(2027, 1, 1) + timedelta(weeks=w-1)
     return [str(start), str(start+timedelta(days=6))]
 
@@ -264,7 +266,7 @@ def batch(n, w, phase, prior, demo, cases, route, work):
                             environment=LAPTOP if release and i == 4 else CLOUD,
                             hours=HOURS[phase-1] if not release else [5,8,6,8][i-1], **local))
     gate = f'{n}B.001'
-    records.append(dict(id=gate, set=n, phase=phase, week=w, dates=dates(w), demo=demo,
+    records.append(dict(id=gate, set=n, phase=phase, week=w, dates=dates(w,gate), demo=demo,
                         role='Release integrator' if release else 'Integration engineer',
                         environment=LAPTOP if n == 599 else CLOUD, hours=8 if release else 4,
                         inputs=[r['id'] for r in records],
@@ -332,7 +334,7 @@ def check_graph(groups):
             k = r['id']
             is_gate = r is gate
             require(k == (f'{n}B.001' if is_gate else f'{n}.{i:03}') and k not in known, k)
-            require((r['week'], r['phase'], r['set'], r['dates']) == (w, phase, n, dates(w)), k)
+            require((r['week'], r['phase'], r['set'], r['dates']) == (w, phase, n, dates(w,k)), k)
             require(r['environment'] == (LAPTOP if (phase==11 and i==4) or (is_gate and n==599) else CLOUD), k)
             if not is_gate:
                 file, symbol = r['adapter'].split(':')
@@ -459,7 +461,7 @@ def page(group):
     gate = group[-1]
     n = gate['set']
     lines = [f"# Set {n} and {n}B · Week {gate['week']:02}",
-             f"[Calendar](../calendar.md) · {' to '.join(gate['dates'])} · Preview only",
+             f"[Calendar](../calendar.md) · {' to '.join(group[0]['dates'])} · Preview only",
              gate['demo'], f"**Entry** {group[0]['inputs'][0]} · **Integration** [{n}B.001](#integration)",
              f"**Starting point** `{gate['anchor']}` · {gate['reason']} Check {gate['defect']}.",
              references(gate),
@@ -477,6 +479,8 @@ def page(group):
     lines.extend(['## Integration', f"{gate['id']} · {gate['environment']} · {gate['hours']} h",
                   'Reconcile all rows above on the receiving build using the [integration protocol](../integration.txt). '
                   f'Run `python3 -B scripts/plan.py --annual prompt {gate["id"]}` for the full replay matrix.'])
+    if n == 599:
+        lines.append('**2027-12-31** · Reinstall and verify the exact delivered archive, record the owner decision and rehearse offline recovery of the final evidence.')
     return '\n\n'.join(lines)+'\n'
 
 

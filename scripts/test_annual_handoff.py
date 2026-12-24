@@ -24,13 +24,28 @@ class Coordination(unittest.TestCase):
             with self.assertRaises(ValueError):
                 handoff.verify_heads(sample)
 
+    def test_catalog_drift(self):
+        catalog = dict(production=False, version=1, reviewedCheckpoint=handoff.REVIEWED,
+                       researchReview=handoff.STUDY, researchResponses={'measurement':['test']},
+                       capabilities={'arc':dict(boundary='original')})
+        study = dict(architecture_review=dict(responses=catalog['researchResponses']))
+        arch = dict(owners={'arc':'original'})
+        handoff.check_catalog(catalog,study,arch)
+        for patch in (dict(production=True),dict(reviewedCheckpoint=handoff.ARCH),
+                      dict(researchResponses={}),dict(capabilities={'arc':dict(boundary='other')})):
+            with self.assertRaises(ValueError):
+                handoff.check_catalog(catalog|patch,study,arch)
+        for n, week, finding in [(72,1,'NAT-05'),(73,1,'NAT-02'),(334,27,'NAT-06'),
+                                 (426,36,'NAT-04'),(467,40,'UI-02')]:
+            self.assertIn(finding, handoff.notes(n,week,True))
+
     def test_owner_drift(self):
         owner = {o:p for o,p,_ in handoff.RESERVED.values()}
         arch = dict(version=1, status='EXECUTABLE PROTOTYPE', baseline=handoff.BASELINE, owners=owner)
         plan = dict(version=1, dependsOn=['ARC-COMPONENT-001','ARC-RESULTS-001'])
         requests = dict(version=1,requests=['measurement'])
         review = dict(baseline=handoff.BASELINE, version=1, owners=dict(owner), responses={'measurement':['EIL-STEP-001']},
-                      manifest='https://github.com/Enigmaticzain/szm_forge/blob/'+handoff.ARCH+'/'+handoff.MANIFEST)
+                      manifest='https://github.com/Enigmaticzain/szm_forge/blob/'+handoff.REVIEWED+'/'+handoff.MANIFEST)
         records = {k:{} for ids in handoff.EVIDENCE.values() for k in ids}
         study = dict(architecture_review=review, records=records)
         handoff.verify_inputs(arch, requests, plan, study)

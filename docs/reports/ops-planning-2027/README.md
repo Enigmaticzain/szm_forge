@@ -6,7 +6,7 @@ From the repository root run the next command in progress.json. Refresh GitHub u
 
 ## Annual library checkpoint
 
-Read the [control center](../../../agent_plans/annual/guide.md), [acceptance and remaining work](ACCEPTANCE.md) and [cross-team migration reservations](../../engineering/annual/MIGRATION.md) first. The original [architecture audit](architecture.md) is preserved. PR #157 owns shared engineering contracts. Recheck the actual head before proposing any migration. Annual IDs are assigned for review only. The snapshots below predate PRs #156–159. Use progress.json and refresh live status before relying on them.
+Read the [control center](../../../agent_plans/annual/guide.md), [acceptance and remaining work](ACCEPTANCE.md) and [cross-team migration reservations](../../engineering/annual/MIGRATION.md) first. The original [architecture audit](architecture.md) is preserved. PR #157 owns shared engineering contracts. Recheck the actual head before proposing any migration. Annual IDs are assigned for review only. The [supplemental GitHub review](legacy/README.md#reconciliation-refresh-on-24-december-2026-utc) covers PRs #156–159 and the Set 11 handoff comments. The original snapshots below predate those PRs. Use progress.json and refresh live status before relying on them.
 
 ## Evidence at 23 December 2026 UTC
 
@@ -18,7 +18,25 @@ Main lacks scripts/claims.py and scripts/health_dashboard.py. Keep #155's F36 br
 
 [Architecture](architecture.md) and [source evidence](research/README.md) are preliminary. Complete §6 file-by-file and branch review, inspect pending comments, protections, rights and stale artifacts, reproduce failed returns in isolation, reconcile the package manifest with issued source and expand §8 maturity and defect records before freezing requirements. Require laptop evidence per the continuation before any installed product claim.
 
-## Capacity experiment and recovery
+## Critical path and reforecast
+
+Run `python3 -B docs/reports/ops-planning-2027/pace.py` from the root after the annual verifier. It reads the actual worker groups and integration durations in the registry. It assumes 57B.001 has already been accepted, every required device is available and the team can move between sets without queue delays. All three are conditional. No forecast changes a date, assignment, approval or gate.
+
+At twenty simultaneous lanes a regular week consumes 52 hours on the longest worker paths and 40 hours for ten successive integrations. Each of twelve release weeks adds eight hours of parallel checks and eight for the release decision. That totals 4,976 hours of dependent work before losses, or 92–108 hours per target week. In the expected scenario at 20% loss, even a non-release week would need 115 staffed hours on this path. Additional worker lanes alone cannot reduce it. Shorten or safely overlap independent verified work only after measuring it and rechecking the resulting graph. Preserve review independence.
+
+| Scenario | Staffed hours per week | Lanes available | Loss | Last modeled gate in 52 weeks | Core workers | Last full monthly target |
+|---|---:|---:|---:|---|---:|---|
+| Optimistic | 48 | 24 | 10% | 307B.001 | 4,700 | May |
+| Expected | 42 | 20 | 20% | 254B.001 | 3,660 | April |
+| Constrained | 36 | 12 | 35% | 151B.001 | 1,640 | February |
+
+The largest group in this registry is 20. With fewer lanes, each batch takes consecutive waves. The forecast charges each integration as well as workers against pooled review, CI, API and storage limits from [the scenarios](capacity.py). It assumes these pools work concurrently with the critical path, so bursts, repair queues, historical work and actual equipment contention can reduce delivery further. December qualification of twenty machines is at risk even in the optimistic scenario. In the middle case prioritize editable and recoverable assemblies, verified exchange, gearbox and bounded structural calculations. Require separate evidence for each operation. The [release strategy](../../engineering/annual/RELEASE.md) covers the full resource and cost target.
+
+For a hypothetical four completed weeks ending with accepted 77B.001 use `python3 -B pace.py --after 77B.001 --elapsed-weeks 4 --recent 40 40 60 60` from this directory. Supply only unique accepted core workers in the last four completed weeks, or all elapsed weeks if fewer. Match the prefix and counts against verified integrated returns first. A 50/week measured limit caps the expected case at 2,600 through 200B.001. With `--no-laptop` from the start, 107B.001 is the last modeled gate before the first hardware hold. Reassess at every milestone.
+
+## Earlier pooled capacity experiment
+
+The following independent sensitivity calculation predates the detailed registry. Use the gate calculation above for the proposed schedule.
 
 Run `python3 -B docs/reports/ops-planning-2027/verify.py` after fetching the pinned inputs. This checks the frozen baseline. If a PR advances, fetch the recorded SHA separately for replay and record changes before regenerating.
 
@@ -26,8 +44,8 @@ Run `python3 -B docs/reports/ops-planning-2027/verify.py` after fetching the pin
 
 Optimistic capacity is 259/week before capping at target. Constrained capacity is 31/week. These bounds assume eligible work, dedicated gate time, weekly storage cleanup and no hard hardware outage. For unavailable physical evidence hold affected acceptance at zero. Protect dependency order and defer dependent demonstrations, especially December qualification, until measured gates clear. Replace pooled losses with actual repair and resource queues in phase I.
 
-From this directory run `python3 -B capacity.py 150 10 20 30 40` for a hypothetical five-week history. The forecast uses the last four completed weeks capped by modeled capacity (25/week here). Supply only unique accepted new worker counts, excluding integrations, repair repeats and inherited work. Keep forecasts separate from weeks.csv. This tool leaves IDs and evidence untouched. Stage-specific accounting, critical path, monthly releases and scheduling by actual scope await phases D–I.
+From this directory run `python3 -B capacity.py 150 10 20 30 40` for a hypothetical five-week history. The forecast uses the last four completed weeks capped by modeled capacity (25/week here). Supply only unique accepted new worker counts, excluding integrations, repair repeats and inherited work. Keep forecasts separate from weeks.csv. This tool leaves IDs and evidence untouched. Compare the result to the serial constraints before proposing changes.
 
 ## Cloud replay
 
-From repository root use Python 3.12 for the developer-tooling workflow. Both plan checks and 63 tests passed. In an isolated venv at /workspace/forge-mesh install `-r cad_service/requirements-mesh-test.txt pytest` using pip. The initial missing trimesh and pytest imports were resolved. Run that interpreter with `-B -m unittest tests.test_result_validity tests.test_cad_thread_contract` (25 passed) and `-B -m pytest -q -p no:cacheprovider tests/test_thread_section.py` (20 passed). Live mesh-only POST /cad/standard-part produced a watertight M8 6H hex nut. Exact STEP, packaged desktop and physical performance remain unverified.
+From repository root use Python 3.12 for the developer-tooling workflow. Both plan checks and 63 tests passed. In an isolated venv at /workspace/forge-mesh install `-r cad_service/requirements-mesh-test.txt pytest` using pip. The initial missing trimesh and pytest imports were resolved. Run that interpreter with `-B -m unittest tests.test_result_validity tests.test_cad_thread_contract` (25 passed) and `-B -m pytest -q -p no:cacheprovider tests/test_thread_section.py` (20 passed). Live mesh-only POST /cad/standard-part produced a watertight M8 6H hex nut. The separate [prototype replay](../../engineering/annual/MIGRATION.md) exercised an exact STEP box. Packaged desktop and physical performance remain unverified.

@@ -84,3 +84,5 @@ At `5b1077eeb10ca4385c1cf630a44eaeeea0795696`, the 19 passing geometry tests inc
 | Material invalidation · release blocker | [W01-09 · 77.009](../../../agent_plans/annual/library/77.md) | Density-only edits projected shape/material revisions (2,1) in production versus (1,2) in the prototype. Keep shape identity and update material and dependent mass without editing a sibling. |
 
 Only the architect can authorize a production contract correction. Retain the conditional component, results, solver and persistence reservations at 70B.001, 71B.001, 72B.001 and 73B.001 respectively. Require clean combined verification through 77B.001 with rollback. Later replay IDs grant no additional write access.
+
+See the [updated architecture catalog and dependent gates](MIGRATION.md#updated-intake-on-24-december-2026) for the UI, solver, native and storage findings added after the initial review. These controls supplement the 48 numbered replays.
