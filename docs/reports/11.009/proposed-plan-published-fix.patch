@@ -1,0 +1,50 @@
+diff --git a/scripts/plan.py b/scripts/plan.py
+index 239d7fc0a..9bdec057d 100644
+--- a/scripts/plan.py
++++ b/scripts/plan.py
+@@ -448,6 +448,22 @@ def context_packet(key, jobs, record, base=None, *, products=None):
+     }
+ 
+ 
++
++def published_return(key):
++    """True only when a ready return for key is published on origin/main.
++
++    A ready return in the current (possibly worker PR) checkout is a
++    submission, not a publication; reading it from the worktree made every
++    ready set-11 PR report 23 working-commit prompts instead of 24.
++    """
++    proc = subprocess.run(
++        ["git", "show", f"origin/main:{returns.path(key)}"],
++        capture_output=True, text=True, check=False)
++    if proc.returncode:
++        return False
++    return returns.validate(returns.parse(proc.stdout), key)["status"] == "ready"
++
++
+ def prompt(key, jobs, record, base=None, *, products=None):
+     packet = context_packet(key, jobs, record, base, products=products)
+     product = packet["product_sha"]
+@@ -675,8 +691,7 @@ def main():
+         require(requested, "No pending reviews in the default set. Use --set N to select a set.")
+         prompts = []
+         for key in requested:
+-            path = ROOT / returns.path(key)
+-            if path.is_file() and returns.validate(returns.parse(path.read_bytes()), key)["status"] == "ready":
++            if published_return(key):
+                 prompts.append(f"{key} · Published return on main. Verify the original merge with finish.py NUMBER. "
+                                "Do not repeat implementation or create a new worker PR. Use a linked ops PR for a "
+                                "regression or remaining release evidence.")
+diff --git a/scripts/test_set_cycle.py b/scripts/test_set_cycle.py
+index 61075f390..d38aad797 100644
+--- a/scripts/test_set_cycle.py
++++ b/scripts/test_set_cycle.py
+@@ -99,6 +99,8 @@ class CycleTests(unittest.TestCase):
+ 
+     def test_dispatch_is_separate_from_review(self):
+         with patch.object(plan, "working_products", return_value={10: plan.flow.SOURCE}), \
++                patch.object(plan, "published_return", return_value=False), \
++                patch.object(plan.flow, "snapshot", side_effect=lambda root, n, keys, base, live=False: {k: {"state": "check-local", "prs": []} for k in keys}), \
+                 patch.object(plan, "handoffs", side_effect=AssertionError("dispatch waited for review")):
+             text = self.issue("--set", "11")
+             self.assertEqual(text.count("working commit " + plan.flow.SOURCE), 24)

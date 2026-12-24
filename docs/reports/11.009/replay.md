@@ -158,6 +158,16 @@ modified — `git status` shows only `docs/reports/11.009/**`.
   on the shared-login path — never self-approval (see `return.json: remaining`).
 - **Independent acceptance check 2** (proved and re-proved): recovery warnings visible and
   prior valid revision never silently discarded — see case tables.
+- **CI tooling defect (shared tooling, not product)**: on this ready PR the `tooling` check
+  fails in `test_dispatch_is_separate_from_review` (23 != 24 working-commit prompts).
+  Root cause: `scripts/plan.py` prompt generation treats a ready return found in the
+  *local checkout* as "Published return on main", and `dispatch.snapshot` does the same for
+  `--next`; any ready set-11 worker PR therefore fails its own tooling CI (`required-return`
+  and `repository-guard` pass). Reproduced locally on this head and on a simulated PR tree;
+  baseline `main` passes. Proposed fix (shared paths, for integrator/ops — not applied here
+  per report-only scope): `proposed-plan-published-fix.patch` in this folder, verified in a
+  disposable worktree with this ready return present (63/63 tooling tests pass). Recovery
+  owner: tooling maintainer via a linked ops PR, applied before `finish.py` integration.
 - Backend `mark_mesh_current` staleness and frontend `isResultCurrent`/drop-on-open cover the
   two solver-delivery surfaces that exist at this revision; the in-flight job scheduler
   (out-of-order solve completion, reset discard) is covered by the T4 suite test
