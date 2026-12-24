@@ -25,6 +25,9 @@
  * all import these pure functions (same pattern as workshop/virtualWorkshop).
  */
 
+import { toAttributeGeometryJson } from './geometryData';
+import type { BufferGeometry } from 'three';
+
 export const PART_CONTRACT_VERSION = 1;
 
 /** Length units the contract can carry. Matches assignment 003's tags. */
@@ -445,25 +448,27 @@ export interface SceneShapeRow {
   bendAngle?: number;
   bendAxis?: 'x' | 'y' | 'z';
   materialId?: string;
-  /** Runtime THREE geometry (truthiness only). */
+  /** Runtime THREE geometry. */
   customGeometry?: unknown;
-  /** Persisted geometry JSON (truthiness only). */
+  /** Persisted geometry JSON. */
   customGeometryJson?: unknown;
   /** Optional unit tag (assignment 003 forward-compatibility). */
   lengthUnit?: string;
 }
 
 /**
- * Change-detection fingerprint for a scene shape. Stable across the
- * runtime/persisted representations of the same row (a custom mesh hashes to
- * the same token whether it is a THREE geometry or its JSON), short enough to
- * store inside the contract, and honest about its limits: it covers the
- * primitive descriptor, not every mesh vertex.
+ * Match the persisted attribute/index payload. The THREE UUID changes on
+ * every encode, while a same-object buffer edit need not change the bounds.
+ * Existing primitive fingerprints stay stable. Pre-upgrade custom markers
+ * change once, retiring any result that did not include mesh dependencies.
  */
 export function shapeFingerprint(row: SceneShapeRow): string {
-  const geometry = row.customGeometryJson !== undefined || row.customGeometry !== undefined
-    ? 'custom'
-    : 'primitive';
+  const mesh = row.customGeometry as BufferGeometry | undefined;
+  const encoded = mesh?.isBufferGeometry ? toAttributeGeometryJson(mesh) : row.customGeometryJson;
+  const data = isRecord(encoded) ? encoded.data : undefined;
+  const geometry = isRecord(data) && isRecord(data.attributes) && data.attributes.position
+    ? data
+    : row.customGeometryJson !== undefined || row.customGeometry !== undefined ? 'custom' : 'primitive';
   return `f32-${hash32(JSON.stringify({
     type: row.type ?? null,
     size: row.size,

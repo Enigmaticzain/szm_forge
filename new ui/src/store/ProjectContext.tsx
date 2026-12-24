@@ -1305,8 +1305,16 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
   );
 
   const isPartResultCurrent = useCallback(
-    (result: PartResult) => partContract !== null && isResultCurrent(result, partContract.definitions),
-    [partContract],
+    (result: PartResult) => {
+      // The debounced autosave may not have observed an in-place mesh edit yet.
+      if (!partContract) return false;
+      try {
+        return isResultCurrent(result, reconcileContractWithBodyShapes(partContract, bodyParts).definitions);
+      } catch {
+        return false;
+      }
+    },
+    [partContract, bodyParts],
   );
 
   const exportProjectFile = useCallback(() => encodeProjectFile({

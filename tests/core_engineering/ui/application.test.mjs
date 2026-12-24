@@ -135,13 +135,19 @@ test('UI-04 real example STEP, mixed-unit motion, repeated saves, USD and remesh
   assert.match(usda, /xformOp:translate = \(250, 0, 0\)/);
   const prior = meshKey(cube);
   assert.equal(meshKey(moved), prior);
+  const encodedRow = JSON.parse(raw).bodyParts[1];
+  assert.equal(shapeFingerprint(encodedRow), shapeFingerprint(cube));
+  assert.equal(shapeFingerprint(moved), shapeFingerprint(cube));
   const pos = moved.customGeometry.getAttribute('position');
   pos.setX(0, pos.getX(0) / 2);
-  assert.equal(shapeFingerprint(moved), shapeFingerprint(cube));
+  assert.notEqual(shapeFingerprint(moved), shapeFingerprint(cube));
   const contract = contractFromSceneShapes([cube]);
   const key = resultKeyFor(contract.definitions[0]);
   const reconciled = reconcileContractWithBodyShapes(contract, [moved]);
-  assert.equal(isResultCurrent({ key }, reconciled.definitions), true);
+  assert.equal(isResultCurrent({ key }, reconciled.definitions), false);
+  assert.equal(reconciled.definitions[0].shapeRevision, 2);
+  assert.equal(reconcileContractWithBodyShapes(reconciled, [moved]), reconciled);
+  assert.equal(isResultCurrent({ key }, contract.definitions), true);
   assert.notEqual(meshKey(moved), prior);
 }));
 

@@ -6,6 +6,7 @@
  * consumes: tests/fixtures/005-part-contract.v1.json
  */
 import { describe, expect, it } from 'vitest';
+import { BoxGeometry } from 'three';
 import fixture from '../../../tests/fixtures/005-part-contract.v1.json';
 import {
   PART_CONTRACT_VERSION,
@@ -268,6 +269,22 @@ describe('legacy project-file adapter', () => {
     expect(shapeFingerprint(runtime)).toBe(shapeFingerprint(persisted));
     expect(shapeFingerprint(runtime)).not.toBe(shapeFingerprint(rows[0]));
     expect(shapeFingerprint(rows[0])).not.toBe(shapeFingerprint({ ...rows[0], size: { x: 9, y: 9, z: 9 } }));
+  });
+
+  it('invalidates a mesh result on an index-only edit at fixed vertex positions', () => {
+    const mesh = new BoxGeometry(2, 3, 4);
+    const row = { ...rows[0], customGeometry: mesh };
+    const before = contractFromSceneShapes([row]);
+    const key = resultKeyFor(before.definitions[0]);
+    const index = mesh.getIndex()!;
+    const a = index.getX(0);
+    index.setX(0, index.getX(1));
+    index.setX(1, a);
+    const after = reconcileContractWithBodyShapes(before, [row]);
+    expect(isResultCurrent({ ...loadFixture().results[0], key }, after.definitions)).toBe(false);
+    expect(after.definitions[0].shapeRevision).toBe(2);
+    expect(after.occurrences[0]).toBe(before.occurrences[0]);
+    expect(reconcileContractWithBodyShapes(after, [row])).toBe(after);
   });
 
   it('converts lengths between supported units', () => {
