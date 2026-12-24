@@ -35,6 +35,7 @@ import {
 import type { AssemblyReportRequestWire } from './ProjectContext';
 import * as structuralApi from '../services/structuralApi';
 import { getMaterialById } from '../offline/materials';
+import contractFixture from '../../../tests/fixtures/005-part-contract.v1.json';
 import type { SceneObject } from '../components/BodyDesign/InteractivePartEditor';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -471,6 +472,29 @@ describe('10.007 · ported inspector contract (previous-contract replay)', () =>
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('10.007 · real requests against the traced /cad/assembly-report contract', () => {
+  it('keeps the V1 project readable and refuses ambiguous or unsupported CAD projections', async () => {
+    const { result } = renderHook(() => useProject(), { wrapper });
+    const open = (partContract: unknown, bodyParts: SceneObject[] = []) => {
+      const raw = JSON.stringify({ version: 1, savedAt: 0, bodyParts, partContract });
+      act(() => result.current.openProjectFile(raw));
+    };
+    const [definition] = contractFixture.definitions;
+    const missingDensity = { ...definition, material: { materialId: 'm1', revision: 1 } };
+    open({ ...contractFixture, definitions: [missingDensity], results: [] });
+    await act(async () => { await result.current.refreshAssemblyReport(); });
+    expect(result.current.occurrences).toHaveLength(2);
+    expect(result.current.bomRows[0].totalMassKg).toBeNull();
+    expect(result.current.assemblyLive.error).toMatch(/Density/);
+    open({ ...contractFixture, definitions: [{ ...definition, spec: { kind: 'sphere' } }] });
+    expect(result.current.projectionError).toMatch(/Unsupported CAD/);
+    expect(result.current.occurrences).toHaveLength(0);
+    expect(JSON.parse(result.current.exportProjectFile()).partContract.definitions[0].spec.kind).toBe('sphere');
+    open(contractFixture, [makeCube('bolted-plate', 'ID collision', 0, 0.01)]);
+    expect(result.current.projectionError).toMatch(/conflict/);
+    expect(result.current.occurrences).toHaveLength(0);
+    expect(fake!.requests).toHaveLength(0);
+  });
+
   it('keeps geometry inspectable without fabricating mass or sending incomplete requests', async () => {
     const { result } = renderHook(() => useProject(), { wrapper });
     for (const materialId of [undefined, 'missing-grade']) {
@@ -822,6 +846,39 @@ const liveServiceUrl =
 (liveServiceUrl ? describe : describe.skip)(
   '10.007 · live CAD service probe (SZM_CAD_SERVICE_URL)',
   () => {
+    it('reopens and moves one V1 CAD occurrence without publishing the prior world position', async () => {
+      fake!.uninstall();
+      fake = null;
+      vi.stubEnv('VITE_CAD_SERVICE_URL', liveServiceUrl!);
+      try {
+        const { result } = renderHook(() => useProject(), { wrapper });
+        const raw = JSON.stringify({ version: 1, savedAt: 0, partContract: contractFixture });
+        act(() => result.current.openProjectFile(raw));
+        await act(async () => { await result.current.refreshAssemblyReport(); });
+        const right = () => result.current.inspect({ occurrenceId: 'occ-plate-right' })!;
+        expect(right().live!.centerOfMassMm[0]).toBeCloseTo(140, 9);
+        expect(right().live!.massKg).toBeCloseTo(0.56664, 12);
+        expect(right().live!.bomRow!.quantity).toBe(2);
+        const sibling = result.current.occurrences[0];
+        const revision = result.current.assemblyRevision;
+        act(() => result.current.updateOccurrenceTransform('occ-plate-right', {
+          unit: 'm', translation: { x: 0.25, y: 0, z: 0 }, frame: 'world',
+        }));
+        expect(result.current.assemblyRevision).toBe(revision + 1);
+        expect(right().live).toBeNull();
+        const saved = result.current.exportProjectFile();
+        act(() => result.current.openProjectFile(saved));
+        expect(result.current.occurrences[0]).toEqual(sibling);
+        expect(result.current.bodyParts).toHaveLength(0);
+        expect(result.current.partContract!.occurrences.map(o => o.revision)).toEqual([1, 2]);
+        await act(async () => { await result.current.refreshAssemblyReport(); });
+        expect(right().live!.centerOfMassMm[0]).toBeCloseTo(250, 9);
+        expect(right().live!.massKg).toBeCloseTo(0.56664, 12);
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    });
+
     it('preserves independent definitions and explicit density through the real CAD service', async () => {
       fake!.uninstall();
       fake = null;

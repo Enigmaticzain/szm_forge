@@ -1020,6 +1020,7 @@ function serviceChip(live: AssemblyLiveState, hasCurrentLive: boolean): {
 const AssemblyInspector: React.FC = () => {
   const {
     occurrences,
+    projectionError,
     selectedOccurrenceId,
     inspect,
     assemblyLive,
@@ -1070,9 +1071,9 @@ const AssemblyInspector: React.FC = () => {
       {!report ? (
         <div className="p-4 text-center">
           <p className="text-[10px] text-forge-text-muted leading-relaxed">
-            {occurrences.length === 0
+            {projectionError ?? (occurrences.length === 0
               ? 'No assembly occurrences yet — add parts or members to inspect their bounds, mass and BOM.'
-              : 'Select an assembly occurrence in the project tree to inspect its dimensions, material, mass and BOM.'}
+              : 'Select an assembly occurrence in the project tree to inspect its dimensions, material, mass and BOM.')}
           </p>
         </div>
       ) : (

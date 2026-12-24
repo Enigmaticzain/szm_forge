@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { root, uiRequire, withUI } from '../../../experimental/core_engineering/ui/runtime.mjs';
 
 const experimental = '/../experimental/core_engineering/ui/';
@@ -51,11 +53,23 @@ test('React store edits, revision history and recovery snapshot', async t => {
       assert.equal(localStorage.getItem('szm_forge_project_v1'), recovery);
     }
     assert.equal(loadPersistedProject().data.bodyParts[0].position.x, 0.15);
-    // A persisted CAD contract survives even when the inspector projects no rows.
+    // UI-07. The provider now projects CAD occurrences without duplicating rows.
     const contract = JSON.parse(readFileSync(root + '../tests/fixtures/005-part-contract.v1.json'));
     act(() => { result.current.openProjectFile(JSON.stringify({version: 1, savedAt: 0, partContract: contract})); });
     assert.equal(result.current.partContract.occurrences.length, 2);
-    assert.equal(result.current.occurrences.length, 0);
+    assert.equal(result.current.occurrences.length, 2);
+    assert.equal(result.current.bodyParts.length, 0);
+    assert.deepEqual(result.current.occurrences.map(o => o.occurrenceId), ['occ-plate-left', 'occ-plate-right']);
+    assert.equal(result.current.bomRows[0].quantity, 2);
+    const right = result.current.inspect({ occurrenceId: 'occ-plate-right' });
+    assert.ok(Math.abs(right.world.min.x - 0.110) < 1e-12 && Math.abs(right.world.max.x - 0.170) < 1e-12);
+    assert.ok(Math.abs(right.local.massKg - 0.56664) < 1e-12);
+    const savedCad = result.current.exportProjectFile();
+    execFileSync(process.execPath, [fileURLToPath(new URL('./restart.mjs', import.meta.url))],
+      { input: savedCad, timeout: 30000 });
+    act(() => { result.current.openProjectFile(savedCad); });
+    assert.equal(result.current.bodyParts.length, 0);
+    assert.equal(result.current.occurrences.length, 2);
     const { cadBoxOccurrences } = await load(experimental + 'legacy.ts');
     const { computeWorldAabb } = await load('/src/store/ProjectContext.tsx');
     const projected = cadBoxOccurrences(result.current.partContract);
@@ -64,6 +78,10 @@ test('React store edits, revision history and recovery snapshot', async t => {
     assert.ok(Math.abs(min.x - 0.110) < 1e-12 && Math.abs(max.x - 0.170) < 1e-12);
     contract.occurrences[1].placement.rotation.axis.x = 1;
     assert.throws(() => cadBoxOccurrences(contract), /rotation axis/);
+    act(() => { result.current.openProjectFile(JSON.stringify({version: 1, savedAt: 0, partContract: contract})); });
+    assert.match(result.current.projectionError, /rotation axis/);
+    assert.equal(result.current.occurrences.length, 0);
+    assert.equal(decodeProjectFile(result.current.exportProjectFile()).partContract.occurrences.length, 2);
 
     const update = outputTeeth => {
       let ok;

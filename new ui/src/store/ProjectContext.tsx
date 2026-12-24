@@ -97,6 +97,8 @@ export interface AssemblyOccurrence {
   /** Dispatch the primitive separately from BOM identity. */
   geometryKind?: SceneObject['type'];
   materialId: string | null;
+  /** CAD definitions own their density. Null means explicitly unavailable. */
+  definitionDensityKgM3?: number | null;
   /** Unit of the authored `localSize`. */
   unit: InspectionUnit;
   localSize: Vec3;
@@ -248,6 +250,10 @@ type MaterialLookup = (id: string) => { name: string; density: number } | undefi
 function inspectionMaterial(occ: AssemblyOccurrence, lookup: MaterialLookup) {
   const id = occ.materialId;
   if (!id?.trim()) return { name: 'Unassigned', density: null };
+  if (occ.definitionDensityKgM3 !== undefined) {
+    // A same-named local material must not fill in or replace imported density.
+    return { name: id, density: occ.definitionDensityKgM3 };
+  }
   const material = lookup(id);
   const density = material?.density;
   return {
@@ -341,6 +347,61 @@ export function resolveOccurrences(
   });
 
   return occurrences;
+}
+
+/**
+ * Read-only CAD projection. Keep the provider's canonical rows as the only
+ * writers and never persist another body for a CAD occurrence. Refuse partial
+ * projections so an incomplete assembly cannot be sent to the mass service.
+ */
+function projectInspection(
+  legacy: AssemblyOccurrence[],
+  contract: PartContract | null,
+): { occurrences: AssemblyOccurrence[]; projectionError: string | null } {
+  if (!contract) return { occurrences: legacy, projectionError: null };
+  const definitions = new Map(contract.definitions.map(d => [d.definitionId, d]));
+  const legacyIds = new Set(legacy.map(o => o.occurrenceId));
+  const legacyDefinitions = new Set(legacy.map(o => o.definitionId));
+  const counts = new Map<string, number>();
+  const projected: AssemblyOccurrence[] = [];
+  for (const { instanceId, definitionId, name, placement } of contract.occurrences) {
+    const definition = definitions.get(definitionId)!; // validated V1 endpoints
+    if (definition.source.kind !== 'cad-document') continue;
+    const { kind, length, width, height } = definition.spec ?? {};
+    if (legacyIds.has(instanceId) || legacyDefinitions.has(definitionId)) {
+      return { occurrences: [], projectionError: `Inspection ID conflict for ${instanceId}.` };
+    }
+    if (contract.worldFrame !== 'world' || definition.frame !== 'definition-local'
+        || kind !== 'box' || Object.keys(definition.spec!).length !== 4
+        || typeof length !== 'number' || typeof width !== 'number' || typeof height !== 'number'
+        || ![length, width, height].every(v => Number.isFinite(v) && v > 0)) {
+      return { occurrences: [], projectionError: `Unsupported CAD geometry or frame for ${instanceId}.` };
+    }
+    const rotationDeg = { x: 0, y: 0, z: 0 };
+    if (placement.rotation) {
+      const { axis, angleDeg } = placement.rotation;
+      const axes = (['x', 'y', 'z'] as const).filter(k => axis[k] !== 0);
+      if (axes.length !== 1) {
+        return { occurrences: [], projectionError: `Unsupported rotation axis for ${instanceId}.` };
+      }
+      rotationDeg[axes[0]] = angleDeg * Math.sign(axis[axes[0]]);
+    }
+    const { x, y, z } = placement.translation;
+    const instanceIndex = counts.get(definitionId) ?? 0;
+    counts.set(definitionId, instanceIndex + 1);
+    projected.push({
+      occurrenceId: instanceId, definitionId, instanceIndex, label: name,
+      kind: 'body', geometryKind: 'box', unit: definition.unit,
+      materialId: definition.material.materialId,
+      definitionDensityKgM3: definition.material.densityKgM3 ?? null,
+      localSize: { x: length, y: width, z: height },
+      placement: {
+        x: toMetres(x, placement.unit), y: toMetres(y, placement.unit),
+        z: toMetres(z, placement.unit), rotationDeg,
+      },
+    });
+  }
+  return { occurrences: [...legacy, ...projected], projectionError: null };
 }
 
 /**
@@ -871,6 +932,7 @@ interface ProjectContextValue {
   // ── Assembly inspector (10.007 · F25; ported from 6.002) ──────────────────
   /** Flat occurrence list; ids equal project-tree leaf ids (both directions). */
   occurrences: AssemblyOccurrence[];
+  projectionError: string | null;
   /** Monotonic assembly revision — bumped by every authored edit (7.001 semantics). */
   assemblyRevision: number;
   /** Currently inspected occurrence id, mirrored with the project-tree selection. */
@@ -1013,9 +1075,9 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       ? { name: m.name, density: m.density_kg_m3 } : undefined;
   }, [customMaterials]);
 
-  const occurrences = useMemo(
-    () => resolveOccurrences(bodyParts, members, { bodyUnit: 'm', memberUnit: 'm' }),
-    [bodyParts, members],
+  const { occurrences, projectionError } = useMemo(
+    () => projectInspection(resolveOccurrences(bodyParts, members), partContract),
+    [bodyParts, members, partContract],
   );
   // Latest-value ref: lets refreshAssemblyReport detect a stale closure whose
   // snapshot predates an edit (its request would carry pre-edit content).
@@ -1315,13 +1377,15 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
         ));
         setPartContract(next);
       } else {
-        setPartContract(updateOccurrencePlacement(partContract, instanceId, placement));
+        const next = updateOccurrencePlacement(partContract, instanceId, placement);
+        bumpAssemblyRevision();
+        setPartContract(next);
       }
       setLastAction(
         `Moved occurrence ${instanceId} — revision ${occurrence.revision} → ${occurrence.revision + 1}.`,
       );
     },
-    [partContract, bodyParts],
+    [partContract, bodyParts, setBodyParts, bumpAssemblyRevision],
   );
 
   const isPartResultCurrent = useCallback(
@@ -1764,6 +1828,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
         sketch,
         setSketch,
         occurrences,
+        projectionError,
         assemblyRevision,
         selectedOccurrenceId,
         selectOccurrence,
