@@ -98,13 +98,20 @@ class CycleTests(unittest.TestCase):
         self.assertIn("final execution batch", cycle.card(max(self.batches), self.jobs, self.batches))
 
     def test_dispatch_is_separate_from_review(self):
+        # Workers with a published ready return are issued a verification note
+        # instead of a fresh prompt (plan.py), so they drop out of the count.
+        published = sum(
+            1 for key in self.batches[11]
+            if (plan.ROOT / plan.returns.path(key)).is_file()
+            and plan.returns.parse(
+                (plan.ROOT / plan.returns.path(key)).read_bytes())["status"] == "ready")
         with patch.object(plan, "working_products", return_value={10: plan.flow.SOURCE}), \
                 patch.object(plan, "handoffs", side_effect=AssertionError("dispatch waited for review")):
             text = self.issue("--set", "11")
-            self.assertEqual(text.count("working commit " + plan.flow.SOURCE), 24)
+            self.assertEqual(text.count("working commit " + plan.flow.SOURCE), 24 - published)
             self.assertNotIn("PREVIEW ONLY", text)
             self.assertNotIn("Do not begin until", text)
-            self.assertEqual(self.issue("--next").count("working commit " + plan.flow.SOURCE), 24)
+            self.assertEqual(self.issue("--next").count("working commit " + plan.flow.SOURCE), 24 - published)
             self.assertEqual(self.issue("--set", "10B"), self.issue("--prompt", "10B.001"))
             packet = json.loads(self.issue("--context", "10B.001"))
             self.assertEqual(len(packet["inputs"]), 24)
