@@ -1,0 +1,52 @@
+{
+  "occurrenceId": "member:m-beam-2",
+  "label": "beam-2",
+  "materialId": "MAT-STEEL-STRUCT",
+  "densityKgM3": 7850,
+  "massKg": 2.3550000000000004,
+  "volumeMm3": 300000,
+  "comMm": [
+    350,
+    0,
+    0
+  ],
+  "bboxSizeMm": [
+    193.30127018922192,
+    20,
+    284.8076211353316
+  ],
+  "expected": {
+    "massKg": 2.355,
+    "bboxSizeMm": [
+      193.30127018922195,
+      20,
+      284.8076211353316
+    ],
+    "comMm": [
+      350,
+      0,
+      0
+    ]
+  },
+  "bomRow": {
+    "row_id": "d8f5d72800d2722effd303e27780600cd483df455f0f3319f53b617fcaec80b4",
+    "quantity": 1,
+    "total_mass_kg": 2.3550000000000004
+  },
+  "document_id": null,
+  "responseKeys": [
+    "bom",
+    "bounds_note",
+    "density_kg_m3",
+    "document_id",
+    "frame",
+    "geometry_representation",
+    "item_to_bom_row",
+    "items",
+    "measurement_method",
+    "revision",
+    "status",
+    "system",
+    "total"
+  ]
+}
