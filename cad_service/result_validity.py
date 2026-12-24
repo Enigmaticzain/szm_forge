@@ -220,6 +220,9 @@ def _geometry_projection(value: Any, *, root: bool = False, context: Optional[st
                 projected[key] = [_geometry_assembly_item(row) for row in item]
                 continue
             projected[key] = _geometry_projection(item, root=False, context=key)
+        if kind in ("gear", "gear_pair"):
+            # Persisted parameters alone cannot identify the revised tooth generator.
+            return ["involute-radial-root-v2", projected]
         return projected
     if isinstance(value, (list, tuple)):
         return [_geometry_projection(item, root=False) for item in value]
