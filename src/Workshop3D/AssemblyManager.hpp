@@ -38,10 +38,10 @@ namespace SZM::Workshop3D {
         void SetVisible(bool visible) { m_IsVisible = visible; }
         bool IsVisible() const { return m_IsVisible; }
 
-        void AddConstraint(uint32_t targetInstanceId, const std::string& constraintType);
         const std::vector<std::pair<uint32_t, std::string>>& GetConstraints() const { return m_Constraints; }
 
     private:
+        friend class Assembly; // The assembly alone mutates the local outgoing edge view.
         std::shared_ptr<Part> m_Part;
         std::string m_InstanceName;
         Geometry::Vector3 m_Position;
@@ -74,7 +74,7 @@ namespace SZM::Workshop3D {
         float CalculateTotalMass() const;
         void CalculateBounds(Geometry::Vector3& minBounds, Geometry::Vector3& maxBounds) const;
 
-        void AddConstraint(uint32_t instance1, uint32_t instance2, const std::string& type);
+        bool AddConstraint(uint32_t instance1, uint32_t instance2, const std::string& type);
         const std::vector<std::tuple<uint32_t, uint32_t, std::string>>& GetConstraints() const { return m_Constraints; }
 
         bool SaveToJSON(const std::string& filepath, const PartLibrary& library) const;

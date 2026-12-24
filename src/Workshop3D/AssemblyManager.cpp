@@ -144,10 +144,6 @@ namespace SZM::Workshop3D {
         return m_Part->GetBBoxRadius() * std::max({ scale.x, scale.y, scale.z });
     }
 
-    void AssemblyInstance::AddConstraint(uint32_t targetInstanceId, const std::string& constraintType) {
-        m_Constraints.emplace_back(targetInstanceId, constraintType);
-    }
-
     Assembly::Assembly(const std::string& name)
         : m_ID(UUIDGenerator::Generate()), m_Name(name) {
     }
@@ -185,6 +181,12 @@ namespace SZM::Workshop3D {
             return false;
         }
 
+        for (const auto& [id, instance] : m_Instances) {
+            if (id == instanceId) instance->m_Constraints.clear();
+            else std::erase_if(instance->m_Constraints, [instanceId](const auto& edge) {
+                return edge.first == instanceId;
+            });
+        }
         m_Instances.erase(found);
         m_Constraints.erase(
             std::remove_if(
@@ -201,6 +203,7 @@ namespace SZM::Workshop3D {
     }
 
     void Assembly::ClearInstances() {
+        for (const auto& entry : m_Instances) entry.second->m_Constraints.clear();
         m_Instances.clear();
         m_Constraints.clear();
         m_NextInstanceId = 1U;
@@ -273,11 +276,22 @@ namespace SZM::Workshop3D {
         }
     }
 
-    void Assembly::AddConstraint(uint32_t instance1, uint32_t instance2, const std::string& type) {
+    bool Assembly::AddConstraint(uint32_t instance1, uint32_t instance2, const std::string& type) {
+        auto source = GetInstance(instance1);
+        if (!source || !GetInstance(instance2) || instance1 == instance2 ||
+            type.find_first_not_of(" \t") == std::string::npos ||
+            type.find_first_of("|\r\n") != std::string::npos) return false;
+        auto& local = source->m_Constraints;
+        if (std::find(local.begin(), local.end(), std::make_pair(instance2, type)) != local.end())
+            return false;
         m_Constraints.emplace_back(instance1, instance2, type);
-        if (auto source = GetInstance(instance1)) {
-            source->AddConstraint(instance2, type);
+        try {
+            local.emplace_back(instance2, type);
+        } catch (...) {
+            m_Constraints.pop_back();
+            throw;
         }
+        return true;
     }
 
     bool Assembly::SaveToJSON(const std::string& filepath, const PartLibrary& library) const {
@@ -354,8 +368,7 @@ namespace SZM::Workshop3D {
         if (input.bad() || !input.eof() || (next && next < staged.m_NextInstanceId)) return false;
         if (next) staged.m_NextInstanceId = next;
         for (const auto& [a, b, type] : constraints) {
-            if (!staged.GetInstance(a) || !staged.GetInstance(b)) return false;
-            staged.AddConstraint(a, b, type);
+            if (!staged.AddConstraint(a, b, type)) return false;
         }
         m_ID = staged.m_ID;
         m_Name.swap(staged.m_Name);

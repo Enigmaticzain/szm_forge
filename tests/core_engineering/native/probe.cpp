@@ -73,8 +73,16 @@ void workshop(const std::string& dir) {
     std::cout << "reloaded_instances=" << reopened.GetInstanceCount()
               << " constraints=" << reopened.GetConstraints().size() << '\n';
 
+    require(!assembly->AddConstraint(a, a, "self") && !assembly->AddConstraint(a, b, "fixed") &&
+            !assembly->AddConstraint(99, b, "bad") && !assembly->AddConstraint(b, 99, "bad") &&
+            assembly->GetConstraints().size() == 1, "invalid joint changed assembly");
     require(assembly->RemoveInstance(b) && assembly->GetConstraints().empty(), "remove endpoint");
     check("NAT-03", assembly->GetInstance(a)->GetConstraints().empty(), "no local dangling constraint");
+    const auto c = assembly->AddInstance(part);
+    const auto d = assembly->AddInstance(part);
+    require(assembly->AddConstraint(a, c, "hinge") && assembly->AddConstraint(d, c, "fixed") &&
+            assembly->RemoveInstance(d) && assembly->GetConstraints().size() == 1 &&
+            assembly->GetInstance(a)->GetConstraints().at(0).first == c, "unrelated edge lost");
 }
 
 void nestedFrames() {
