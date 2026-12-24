@@ -229,7 +229,8 @@
     "reviewed": "38058b2bacb742c168c82451e27aac60804d7cbd",
     "status": "Revision in progress. Live launch disabled.",
     "done": [
-      "Read PR 156, rechecked 157/158 and security policy, inventoried repeated instructions and 160 evidence."
+      "Read PR 156, rechecked 157/158 and security policy, inventoried repeated instructions and 160 evidence.",
+      "Authored 520 paired engineering challenges in agent_plans/annual/interactions.txt, covering 52 weeks once per case. Wire to scripts/annual.py with controls and independent tests."
     ],
     "next": [
       "Review stage outcomes and couple meaningful tests",
