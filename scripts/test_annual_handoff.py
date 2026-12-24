@@ -18,9 +18,9 @@ class Coordination(unittest.TestCase):
 
     def test_remote_drift(self):
         left = f'{handoff.ARCH} refs/pull/157/head'
-        right = f'{handoff.STUDY} refs/pull/158/head'
+        right = f'{handoff.LIBRARY} refs/pull/158/head'
         handoff.verify_heads(left+'\n'+right)
-        for sample in (left, right, '', left+'\n'+right.replace(handoff.STUDY, 'f'*40)):
+        for sample in (left, right, '', left+'\n'+right.replace(handoff.LIBRARY, 'f'*40)):
             with self.assertRaises(ValueError):
                 handoff.verify_heads(sample)
 
@@ -38,6 +38,28 @@ class Coordination(unittest.TestCase):
         for n, week, finding in [(72,1,'NAT-05'),(73,1,'NAT-02'),(334,27,'NAT-06'),
                                  (426,36,'NAT-04'),(467,40,'UI-02')]:
             self.assertIn(finding, handoff.notes(n,week,True))
+
+    def test_research_attachments(self):
+        from unittest.mock import patch
+        rows = {r['id']:r for group in annual.generate() for r in group[:-1]}
+        self.assertEqual(len(handoff.PACKETS),21)
+        for key, (cap, evidence, trial) in handoff.PACKETS.items():
+            for value in (cap, evidence, trial, handoff.LIBRARY):
+                self.assertIn(value, rows[key]['action'])
+        self.assertNotIn('CAP-0012', rows['436.011']['action'])
+        original = dict(records={'EIL':{}})
+        url = 'https://github.com/Enigmaticzain/szm_forge/blob/'+handoff.ARCH+'/'+handoff.MANIFEST
+        updated = dict(original, architecture_review=dict(manifest=url))
+        master = dict(format='szm-capabilities-v1', baseline=handoff.BASELINE, aliases={'EIL':'source'},
+                      architecture=url, annual_preview=handoff.PLANNING_SNAPSHOT,
+                      assignments={'384.019':['CAP-0015']},
+                      capabilities={'CAP-0015':dict(experiment_ids=['EXP-0011'],skill_ids=[])})
+        with patch.object(handoff, 'PACKETS', {'384.019':handoff.PACKETS['384.019']}):
+            handoff.verify_packets(master, original, updated)
+            for delta in (dict(assignments={}),dict(annual_preview='0'*40),dict(aliases={}),
+                          dict(capabilities={'CAP-0015':dict(experiment_ids=[],skill_ids=[])})):
+                with self.assertRaises(ValueError):
+                    handoff.verify_packets(master|delta,original,updated)
 
     def test_owner_drift(self):
         owner = {o:p for o,p,_ in handoff.RESERVED.values()}

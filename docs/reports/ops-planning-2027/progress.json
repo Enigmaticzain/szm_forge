@@ -1,5 +1,5 @@
 {
-  "version": "2027.1.4",
+  "version": "2027.1.5",
   "state": "PARTIALLY COMPLETE",
   "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
   "issued": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
@@ -36,7 +36,16 @@
     "models": 8,
     "verified_file_references": 107,
     "rights_cleared_here": 0,
-    "data_files_checked": 3
+    "data_files_checked": 3,
+    "pr158_overlapping_inventory": {
+      "repositories": 109,
+      "screened_implementations": 34,
+      "data_entries": 9,
+      "models": 8,
+      "conditional": 26,
+      "commercial_review": 8,
+      "rights_cleared_here": 0
+    }
   },
   "legacy": {
     "workers": 252,
@@ -91,18 +100,21 @@
     "38 build identity, package and solver tests",
     "146 isolated PR 155 tests",
     "15 isolated contention trials at 20, 24 and 50 clients",
-    "94 combined branch tests",
+    "95 combined branch tests",
     "19 exact architecture tests, Node gearbox replay",
     "65 research replay and SimReady tests",
     "PR 157 and 158 digest and live head checks",
-    "26 isolated compatibility tests against PR 155 with three-way merged workflow, index and CLI",
+    "27 isolated compatibility tests against PR 155 with three-way merged workflow, index and CLI",
     "52 permissions and asset manifest tests on owned fixtures",
     "Recheck of 31 amended compact specifications and four revised stages",
     "Gate-by-gate resource forecast and device holds",
     "23 annual tests after scheduling the installed gate on December 31",
     "F36/F37 failed as expected on PR 154 and passed on PR 155 in isolated exports",
     "PR 157 extended snapshot, 14 catalog entries, 305 Python tests with 55 subtests, TypeScript, five Node tests, two repair candidates and two demos",
-    "PR 157 compared all three frozen inputs twice and verified PR 158 original research mapping"
+    "PR 157 compared all three frozen inputs twice and verified PR 158 original research mapping",
+    "At ce7f4c73d all 12 PR checks passed. Fresh checkout verified all previews and current main returned 24 Set 11 briefs without local fallback.",
+    "PR 158 refreshed library checked against both teams, 16 library tests, 19 experiment matches, pilot module and 97 tests. Gear overlap and inconsistent mesh count reproduced.",
+    "2351 local links resolved, all IDs and scopes preserved, registry identical to ce7f4c73d across research changes"
   ],
   "limitations": [
     "See README.md for open CI, owner and laptop gates",
@@ -113,7 +125,8 @@
     "Historical bridge, ownership activation, live annual dispatch, physical gates, and independent approvals are outstanding.",
     "Live branch protection reported off. Check effective rules before the pilot.",
     "JOB-01 and JOB-02 reproduced on disposable records. Keep nine native expectations open and follow MIGRATION.md.",
-    "Projected accepted core workers fall below the full 10400 target in all scenarios at registry durations."
+    "Projected accepted core workers fall below the full 10400 target in all scenarios at registry durations.",
+    "Measured 15.900008 mm² overlap for 20/60 spur gears. One-stage external mesh count accepts contradictory values. Preserve unresolved controls on 160.001 and 190.001."
   ],
   "next_command": "python3 -B scripts/plan.py --annual verify",
   "resume": "README.md",
@@ -180,7 +193,7 @@
     "architecture_pr": 157,
     "architecture_head": "0b025df5bba1f5231579585f610ba5debab4b39b",
     "research_pr": 158,
-    "research_head": "fb6b8b3a165a2a48c326599202d5428560fbf345",
+    "research_head": "21107cdfdc828a4e18b827585cb2d56a4f19cf17",
     "production_migration": "held",
     "reserved": [
       "70B.001",
@@ -189,11 +202,17 @@
       "73B.001"
     ],
     "intake": "docs/engineering/annual/MIGRATION.md",
-    "prior_architecture_head": "5b1077eeb10ca4385c1cf630a44eaeeea0795696"
+    "prior_architecture_head": "5b1077eeb10ca4385c1cf630a44eaeeea0795696",
+    "prior_research_head": "fb6b8b3a165a2a48c326599202d5428560fbf345",
+    "reviewed_planning_snapshot": "ce7f4c73d78016b098160933a731eeb0299b0002",
+    "research_attachment_count": 21,
+    "declined": {
+      "436.011": "Thermal experiment cannot establish unloaded rotor acceleration."
+    }
   },
   "remaining": [
     "Complete §42 review by ACCEPTANCE.md. Specialists must check each expanded stage in context. Preserve IDs.",
-    "Verify delivery of the mapped §17 requirements. Complete per-source rights review and compatibility of real dispatch, issue and review with the accepted ownership stack. Have the research owner reassess the updated prototype.",
+    "Verify delivery of the mapped §17 requirements. Complete per-source rights review and compatibility of real dispatch, issue and review with the accepted ownership stack. Independently check the selected experiments on each actual candidate.",
     "Rehearse the architecture owner migration on an approved copy after repairing the documented defects. Verify integrated device acceptance only on authorized candidates. Re-check the live head and CI of PR 156."
   ],
   "refreshed": {
@@ -202,5 +221,8 @@
     "original_open_still_matching": 68,
     "main_protected_at_read": false,
     "inline_unresolved_threads": 0
-  }
+  },
+  "diagnostic_failures": [
+    "Native probe completed with 3 passing regressions, passing synthetic exchange and 9 confirmed product failures. See MIGRATION.md."
+  ]
 }

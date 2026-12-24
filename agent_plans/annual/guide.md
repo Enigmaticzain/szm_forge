@@ -12,7 +12,7 @@
 
 ## Architecture handoff
 
-[Conditional migration reservations](../../docs/engineering/annual/MIGRATION.md) use the owner manifest from PR #157 and research from PR #158. After fetching both pins use `python3 -B scripts/plan.py --annual handoff-live` to check for drift. Only 70B–73B reserve these production paths. The prototype remains outside the production product.
+[Conditional migration reservations](../../docs/engineering/annual/MIGRATION.md) use the owner manifest from PR #157 and research from PR #158. After fetching the current and historical pins listed there use `python3 -B scripts/plan.py --annual handoff-live` to check for drift. Only 70B–73B reserve these production paths. The prototype remains outside the production product.
 
 ## Current signals
 
@@ -50,4 +50,4 @@ The [requirements matrix](../../docs/engineering/annual/TRACE.md) and [defect re
 
 Authors maintain first.txt, middle.txt and last.txt in this directory, one header followed by twenty title, fixture, expected and adverse records separated by vertical bars. routes.txt binds the weekly host and reviewed references. stages.txt defines specialist actions. See [compiler](../../scripts/annual.py) for per-case routing and release gates. Never sort or insert rows inside allocated ranges. Use `python3 -B scripts/plan.py --annual generate` after authorized edits and inspect changed pages, registry and ID mappings. Preserve published definitions and reports. Use a new linked change for accepted work.
 
-Engineering references include [qualification and AI](../../docs/engineering/annual/QUALIFICATION.md), [twenty machines](../../docs/engineering/annual/DEMOS.md), [source register](../../docs/reports/ops-planning-2027/research/README.md) and [release and transition](../../docs/engineering/annual/RELEASE.md). All technical capabilities are targets until independently observed.
+See the [research selections and exclusions](../../docs/reports/ops-planning-2027/research/README.md#research-handoff-on-24-december-2026). Engineering references include [qualification and AI](../../docs/engineering/annual/QUALIFICATION.md), [twenty machines](../../docs/engineering/annual/DEMOS.md), [source register](../../docs/reports/ops-planning-2027/research/README.md) and [release and transition](../../docs/engineering/annual/RELEASE.md). All technical capabilities are targets until independently observed.

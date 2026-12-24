@@ -281,10 +281,14 @@ def batch(n, w, phase, prior, demo, cases, route, work):
 def generate():
     weeks, tracks = read_cases(), stages()
     controls = traceability(weeks)
+    packets = handoff.PACKETS.copy()
     replays = defect_replays((ROOT/'docs/engineering/annual/DEFECTS.md').read_text())
 
     def extend(group):
         for r in group[:-1]:
+            if r['id'] in packets:
+                cap, witness, trial = packets.pop(r['id'])
+                r['action'] += f' Compare {cap} · {witness} in {handoff.MASTER} at {handoff.LIBRARY}. {trial}'
             if r['id'] in controls:
                 r['action'] += controls.pop(r['id'])
             for case, label, control in replays.pop(r['id'], []):
@@ -311,7 +315,7 @@ def generate():
             n += 1
 
 
-    require(not controls and not replays, 'Unassigned additional requirements')
+    require(not controls and not replays and not packets, 'Unassigned additional requirements')
 
 
 @lru_cache

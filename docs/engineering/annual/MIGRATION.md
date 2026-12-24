@@ -1,6 +1,6 @@
 # Controlled migration of the architect's implementation
 
-[Original audit](../../reports/ops-planning-2027/architecture.md) · [Annual control center](../../../agent_plans/annual/guide.md) · [Owner manifest at reviewed revision](https://github.com/Enigmaticzain/szm_forge/blob/0b025df5bba1f5231579585f610ba5debab4b39b/docs/engineering/core-architecture/ARCHITECTURE_MANIFEST.json) · [Research responses](https://github.com/Enigmaticzain/szm_forge/blob/fb6b8b3a165a2a48c326599202d5428560fbf345/docs/engineering/research/manifest.json)
+[Original audit](../../reports/ops-planning-2027/architecture.md) · [Annual control center](../../../agent_plans/annual/guide.md) · [Owner manifest at reviewed revision](https://github.com/Enigmaticzain/szm_forge/blob/0b025df5bba1f5231579585f610ba5debab4b39b/docs/engineering/core-architecture/ARCHITECTURE_MANIFEST.json) · [Research responses](https://github.com/Enigmaticzain/szm_forge/blob/21107cdfdc828a4e18b827585cb2d56a4f19cf17/docs/engineering/research/manifest.json)
 
 **Hold production migration.** The owner labels v1 an executable prototype. The Chief Systems Architect owns all shared contracts and their evolution. The planning team owns dates, assignments, scope reservations and dependency gates. No shared model, schema or persistence format is defined by this plan. The four paths below are an ownership projection from the manifest. A conditional reservation grants no current permission to edit them.
 
@@ -9,7 +9,7 @@
 PR #157 was on branch `work`, so resolve the PR head rather than guessing the suggested branch. #158 supplies the eight research controls. Check from the repository root.
 
 ```sh
-git fetch --no-tags origin 0b025df5bba1f5231579585f610ba5debab4b39b 5b1077eeb10ca4385c1cf630a44eaeeea0795696 fb6b8b3a165a2a48c326599202d5428560fbf345
+git fetch --no-tags origin 21107cdfdc828a4e18b827585cb2d56a4f19cf17 0b025df5bba1f5231579585f610ba5debab4b39b 5b1077eeb10ca4385c1cf630a44eaeeea0795696 fb6b8b3a165a2a48c326599202d5428560fbf345
 python3 -B scripts/plan.py --annual handoff
 python3 -B scripts/plan.py --annual handoff-live
 python3 -B -m unittest scripts.test_annual_handoff
@@ -19,7 +19,7 @@ The first check reads the pinned Git objects. The second also requires both curr
 
 ## Updated intake on 24 December 2026
 
-The live check detected a change from `5b1077eeb10ca4385c1cf630a44eaeeea0795696` to `0b025df5bba1f5231579585f610ba5debab4b39b`. The [architect’s adoption plan](https://github.com/Enigmaticzain/szm_forge/blob/0b025df5bba1f5231579585f610ba5debab4b39b/docs/engineering/core-architecture/migration.md) references PR #156 at 9edd4571e. The three frozen files are byte-identical across the two architecture revisions. The live check now verifies the prior and current bytes, the [14-capability catalog](https://github.com/Enigmaticzain/szm_forge/blob/0b025df5bba1f5231579585f610ba5debab4b39b/docs/engineering/core-architecture/capabilities.json), four existing boundaries and matching research responses. PR #158 assessed the earlier checkpoint. Retain that provenance. Its author must reassess the added prototype work before relying on it. No additional writer or scope is created by a catalog entry.
+The live check detected a change from `5b1077eeb10ca4385c1cf630a44eaeeea0795696` to `0b025df5bba1f5231579585f610ba5debab4b39b`. The [architect’s adoption plan](https://github.com/Enigmaticzain/szm_forge/blob/0b025df5bba1f5231579585f610ba5debab4b39b/docs/engineering/core-architecture/migration.md) references PR #156 at 9edd4571e. The three frozen files are byte-identical across the two architecture revisions. The live check now verifies the prior and current bytes, the [14-capability catalog](https://github.com/Enigmaticzain/szm_forge/blob/0b025df5bba1f5231579585f610ba5debab4b39b/docs/engineering/core-architecture/capabilities.json), four existing boundaries and matching research responses. The original PR #158 assessment at fb6b8b3a1 used the earlier checkpoint. The [refreshed research mapping](../../reports/ops-planning-2027/research/README.md#research-handoff-on-24-december-2026) at 21107cdfd explicitly references 0b025df5b. It retains all eight records and the same digest. Independent review remains open. No additional writer or scope is created by a catalog entry.
 
 Use the architect's A–C sequence for 68B and 69B. The later tickets reserve possible work during D–F. Each requires the actual prior phase to have passed and an approved owner PR. The first UI shadow in ProjectContext.tsx, native repairs and changes to legacy readers outside the four paths need separate approved work from those owners. Only one writer may operate. Stop at a blocked prerequisite even when a calendar target passes. Phase G retirement remains a separate owner decision after the compatibility window. No annual assignment authorizes it.
 
@@ -79,3 +79,6 @@ PATH="$PWD/.venv-cad/bin:$PATH" bash tests/core_engineering/native/run.sh
 ```
 
 The [architect's receipt](https://github.com/Enigmaticzain/szm_forge/blob/0b025df5bba1f5231579585f610ba5debab4b39b/docs/reports/ops-core-architecture-2027/return.json) records exit 1 with nine failed production expectations after three native regressions and a telemetry exchange passed. Exit 2 indicates fixture setup failure. Keep all nine holds until repaired and independently replayed. Never treat a green prototype run as removal of these holds.
+
+
+The planning team independently repeated the native run on 24 December. The two CTest targets, directly linked scene test and telemetry exchange passed. The diagnostic returned 1 with all nine failures. NAT-01 kept both vertices at 0.01 m and NAT-02 restored zero instances with one constraint. NAT-03 left a local edge to the deleted endpoint. The three NAT-04 cases returned 290 for the latest sample, zero points on panel import and accepted a different asset. NAT-05 exposed an obsolete field at remesh submission. NAT-06 selected MAT-STEEL-STRUCT for unknown material. NAT-07 gave the nested tip near (0,0,−1) m instead of (0,1,0). These observations support the holds above.

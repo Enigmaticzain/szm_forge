@@ -70,7 +70,7 @@ python3 -B -m scripts.simulate_annual
 python3 -B scripts/bench_annual.py
 ```
 
-The 94-test suite passed. The annual subset was rerun after separating the 31 December acceptance date from W52. The rehearsal uses synthetic observations. The benchmark measures local full compilation and validation plus index construction at 300, 1,000, 5,000, 10,400, 10,980 and 20,000 rows. The excess stress rows repeat the graph under disjoint test keys. Generation and preview need no GitHub calls. Live verification does. The generated library requires about 13.7 MB uncompressed. A no-change build rewrote zero files, and a one-page corruption rewrote one. See benchmark.json for measured times and Linux RSS.
+The 95-test suite passed with the updated research mapping and separate 31 December gate. A clean sparse checkout of ce7f4c73d reproduced the library, including 68.001 and 599B.001. Switching that disposable checkout to d460619d3 and running the live next command returned the 24 Set 11 prompts, starting at 11.001, with no local fallback. No claim or launch followed. The rehearsal uses synthetic observations. The benchmark measures local full compilation and validation plus index construction at 300, 1,000, 5,000, 10,400, 10,980 and 20,000 rows. The excess stress rows repeat the graph under disjoint test keys. Generation and preview need no GitHub calls. Live verification does. The generated library requires about 13.7 MB uncompressed. A no-change build rewrote zero files, and a one-page corruption rewrote one. See benchmark.json for measured times and Linux RSS.
 
 The 146-test PR #155 replay used an isolated export at `3b01700acc9011ff5fc75ecf3849823bdae68638`. Export scripts, agent_plans, docs/reports, docs/engineering, .github, AGENTS.md, .agents/skills and .claude/skills into an empty directory and initialize a disposable Git repository with one local baseline commit and no production remote. The initial export lacking skills and repository identity failed. From that corrected export run the following, substituting the absolute path to this report for REPORT.
 
@@ -89,7 +89,7 @@ A disposable three-way comparison exposed a developer-tooling workflow conflict 
 python3 -B -m unittest scripts.test_ci_coverage scripts.test_annual scripts.test_annual_handoff scripts.test_simulate_annual
 ```
 
-All 26 tests passed on the combined fixture. The [ownership comparison](legacy/README.md#why-154-alone-cannot-gate-adoption) separately reproduces F36 and F37 on #154 and checks their correction on #155. Neither experiment changes the base branch, enables claims or implies approval.
+All 27 tests passed on the combined fixture. The [ownership comparison](legacy/README.md#why-154-alone-cannot-gate-adoption) separately reproduces F36 and F37 on #154 and checks their correction on #155. Neither experiment changes the base branch, enables claims or implies approval.
 
 ## Research retained for 2028
 

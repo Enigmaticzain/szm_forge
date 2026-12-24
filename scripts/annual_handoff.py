@@ -9,6 +9,9 @@ BASELINE = 'd460619d3b59452c34334a6e7846a3cb313b80fb'
 ARCH = '0b025df5bba1f5231579585f610ba5debab4b39b'
 REVIEWED = '5b1077eeb10ca4385c1cf630a44eaeeea0795696'
 STUDY = 'fb6b8b3a165a2a48c326599202d5428560fbf345'
+LIBRARY = '21107cdfdc828a4e18b827585cb2d56a4f19cf17'
+PLANNING_SNAPSHOT = 'ce7f4c73d78016b098160933a731eeb0299b0002'
+MASTER = 'docs/engineering/research/planning-interface/MASTER_RESEARCH_MANIFEST.json'
 MANIFEST = 'docs/engineering/core-architecture/ARCHITECTURE_MANIFEST.json'
 RESEARCH = 'docs/engineering/research/manifest.json'
 # Planning reservations only. Verify the ownership projection against the author's bytes.
@@ -42,7 +45,7 @@ def check(ok, reason):
 
 def verify_heads(rows):
     heads = {ref: sha for sha, ref in (line.split() for line in rows.splitlines())}
-    for number, pin in ((157, ARCH), (158, STUDY)):
+    for number, pin in ((157, ARCH), (158, LIBRARY)):
         check(heads.get(f'refs/pull/{number}/head') == pin,
               f'PR {number} unavailable or changed. Review new evidence before migrating.')
 
@@ -77,6 +80,45 @@ def check_catalog(catalog, study, arch):
         check(catalog['capabilities'][owner]['boundary']==path, 'Catalog owner drift '+owner)
 
 
+# Advisory evidence selected by the planner. Never import the remote implementation.
+PACKETS = {
+    '139.001': ('CAP-0004','EXP-0002','Read units independently and require a separate closed-solid volume witness.'),
+    '139.002': ('CAP-0004','EXP-0002','Use a separate occurrence map. A repeated entity number cannot establish identity.'),
+    '139.005': ('CAP-0017','SKL-0006','Measure the reopened USD reference span in metres before display scaling.'),
+    '139.006': ('CAP-0017','SKL-0006','Compare a right-handed axis triad after export. Retain calibration as a device hold.'),
+    '150.006': ('CAP-0013','EXP-0106','Repeat the circular shaft comparison before adding segment twists.'),
+    '150.010': ('CAP-0013','EXP-0105','Reconcile 600 and 300 N reactions. Do not infer bearing life from the load split.'),
+    '160.001': ('CAP-0001','EXP-0107','Reproduce projected overlap for 20/59 and 20/60 pairs. Zero reported interference with 15.900008 mm² overlap fails the clearance claim.'),
+    '160.002': ('CAP-0001','EXP-0107','Refine flank and root sampling across a tooth period and bound residual intersection independently.'),
+    '160.003': ('CAP-0001','EXP-0107','Check transverse angle units and distinguish pair backlash from each flank allowance.'),
+    '170.009': ('CAP-0001','EXP-0107','Compare driven phase before and after translating to the pitch center. Retain interference independent of the rotation residual.'),
+    '190.001': ('CAP-0002','EXP-0108','Reject declared external mesh counts 0 and 2 on a single external stage. Recheck both signs on the compound pair.'),
+    '190.014': ('CAP-0005','EXP-0004','Translate each centroid into the installation frame before summing first moments.'),
+    '190.019': ('CAP-0002','EXP-0108','Recompute the intermediate shaft direction after reopening the package.'),
+    '211.004': ('CAP-0010','EXP-0114','Compare tip convergence independently of peak stress at a singular clamp.'),
+    '252.001': ('CAP-0012','EXP-0112','Recompute both interface fluxes using this slab geometry. Distinguish flux density from total heat rate.'),
+    '354.010': ('CAP-0003','EXP-0101','Contrast single-start travel with the parsed double-start lead. Check travel sign independently of preload.'),
+    '375.012': ('CAP-0015','EXP-0011','Check both projection shapes against the base before deriving rank-dependent parameter counts.'),
+    '384.019': ('CAP-0015','EXP-0011','Mutate all nine lineage fields independently before the authorized matching offline reload.'),
+    '436.015': ('CAP-0009','EXP-0006','Preserve complete asset histories and verify no test serial contributes to calibration.'),
+    '446.007': ('CAP-0008','EXP-0005','Check finite residual half cycles before consuming a counted block. Never infer a material curve from counts.'),
+    '467.012': ('CAP-0018','SKL-0003','Compare callout pitch and handedness with a second drawing inspection. No production approval follows.'),
+}
+
+
+def verify_packets(master, original, updated):
+    check(master['format']=='szm-capabilities-v1' and master['baseline']==BASELINE, 'Research format changed')
+    check(master['annual_preview']==PLANNING_SNAPSHOT, 'Research reviewed another planning snapshot')
+    check(master['architecture']==updated['architecture_review']['manifest'] and
+          master['architecture'].endswith('/blob/'+ARCH+'/'+MANIFEST), 'Stale research architecture')
+    check(original['records']==updated['records'] and set(master['aliases'])==set(original['records']),
+          'Legacy experiment mapping changed')
+    for key, (cap, evidence, _) in PACKETS.items():
+        check(cap in master['assignments'].get(key, []), 'Missing assignment mapping '+key)
+        packet = master['capabilities'][cap]
+        check(evidence in packet['experiment_ids']+packet['skill_ids'], 'Wrong evidence for '+key)
+
+
 def verify(live=False):
     try:
         if live:
@@ -94,6 +136,9 @@ def verify(live=False):
             read(REVIEWED, directory+name, digest)
         arch, requests, planning = (read(ARCH, directory+name, frozen[name])
                                     for name in ('ARCHITECTURE_MANIFEST.json','research.json','planning.json'))
+        updated = read(LIBRARY, RESEARCH, '22e5cee604ac5357efc3d80e4301661d417a660b7ba67223c63df798c0e2f369')
+        master = read(LIBRARY, MASTER, '829be4539eda9695e9e770d1a690734a46bf7ebf84cc862be2522c17a02edacc')
+        verify_packets(master, study, updated)
         verify_inputs(arch, requests, planning, study)
         check_catalog(catalog, study, arch)
         for path in arch['owners'].values():
@@ -101,7 +146,7 @@ def verify(live=False):
             check((ROOT/path).is_file(), 'Review moved owner '+path)
     except (subprocess.SubprocessError, KeyError, TypeError, OSError) as exc:
         raise ValueError('Owner evidence unavailable. Fetch PRs 157 and 158 and reconcile the pins.') from exc
-    print(f'{ARCH} and {STUDY} match the reviewed inputs. Prototype only. Production migration remains held.')
+    print(f'{ARCH} and {LIBRARY} match the reviewed inputs. Prototype only. Production migration remains held.')
 
 
 def notes(n, week, gate):
