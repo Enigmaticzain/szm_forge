@@ -2,11 +2,15 @@
 
 [Operator guide](../../../agent_plans/annual/guide.md) · [Calendar](../../../agent_plans/annual/calendar.md) · [Architecture intake](../../engineering/annual/MIGRATION.md) · [Specification](DIRECTIVE.md)
 
+## Current evidence
+
+[Quality review](QUALITY.md) · [Transition](legacy/TRANSITION.md) · [Operating model](OPERATING.md) · [Pilot](pilot/README.md) · [Independent suspension check](pilot/suspension/README.md) · [Owner repair candidate](repair-replay.md). These isolated exercises preserve all approval and device holds in the scorecard below.
+
 ## What the counts mean
 
 1,040 case specifications supply a bounded method, measurable expectation and adverse control. Each has ten staged assignments using nine specialist workflows. That gives 10,400 core work orders including 1,040 independent replay stages. The 48 monthly checks are additional. The 532 integration jobs include the final installed gate. There are 1,064 sets and 10,980 records, 10,967 cloud and 13 laptop. The mean proposed worker width is 19.64, the maximum 20. Neither is a measured safe production throughput. Production launches and annual product acceptances are zero.
 
-Structural checks cover all records. The graph contains 30,256 direct input edges including the historical bridge. Each worker is gated by an earlier integrated product, and later stages also depend directly on their applicable earlier assignment. The serial B chain is the planned critical path. At the estimates in the registry a regular week needs 5.2 worker hours per assignment on average across 20 parallel lanes and ten successive four-hour integrations, before independent review, queues or repair. Measure these estimates before committing dates. Use the [gate-aware forecast](README.md#critical-path-and-reforecast) with the latest accepted prefix and four-week history. Do not infer that every staged application warrants a separate job merely because it compiles.
+Structural checks cover all records. The graph contains 38,586 direct input edges including the historical bridge. Each worker is gated by an earlier integrated product, and later stages also depend directly on their applicable earlier assignment. The [updated review](QUALITY.md) adds 8,320 read-only partner references and ten cross-week dependencies. The serial B chain is the planned critical path. At the estimates in the registry a regular week needs 5.2 worker hours per assignment on average across 20 parallel lanes and ten successive four-hour integrations, before independent review, queues or repair. Measure these estimates before committing dates. Use the [gate-aware forecast](README.md#critical-path-and-reforecast) with the latest accepted prefix and four-week history. Do not infer that every staged application warrants a separate job merely because it compiles.
 
 [Early](qa-first.md), [middle](qa-middle.md) and [late](qa-last.md) reviews sampled 156 phase-one fixtures across 52 weeks plus targeted follow-ups. These agents were different from the corresponding authors. They corrected 25 fixture issues. The coordinator subsequently routed mixed cases to appropriate tracks, separated monthly IDs, replaced duplicate RK4 work with an event restart, and corrected controller, spares, face, position, suspension, orchestration and model checks. A subsequent independent screening covered all 1,040 compact case definitions, including the original 156. Read the [early](review-early.md), [middle](review-mid.md) and [late](review-late.md) dispositions. Reviewers rechecked 31 revised source cases, four specialized stage changes and the year-end evidence sequence. Expanded prompts have no complete independent sign-off. Compare recurring stages against actual incoming functionality and consolidate redundant work before issue. Controls and negative tests do not confer specialist approval.
 
@@ -52,7 +56,7 @@ Use the individual ID, tested revision and first failing observation in the exis
 | Validation quality | 48 [regression assignments](../../engineering/annual/DEFECTS.md), negative controls and specialist spot checks. | Repeat measured comparisons and reject the supplied counterexample on the same candidate. |
 | Dependency correctness | Whole-graph reachability and exact predecessor tests. | Prove the integrated input carries all required artifacts and matches reviewed main. |
 | Scope isolation | Path collisions rejected within parallel groups. Four protected owners. | Exercise live ownership and shared-resource contention on approved infrastructure. |
-| Resource feasibility | Detailed scenarios project 1,640–4,700 core workers. | Meet sustained measured pace with independent review, real integration losses and device time. |
+| Resource feasibility | [Queue scenarios](OPERATING.md) at 42 staffed hours project 1,560–1,940 after process changes. | Meet sustained measured pace with independent review, real integration losses and device time. |
 | Product integration | Replayed prototype and independent controls, combined workflow test on an isolated export. | Demonstrate changed behavior through the normal application after merge and reopen. |
 | Agent independence | Source authors and reviewers separated, integration and laptop samples in the three review reports. | Independent specialist reproduces each critical result on the precise issued version. |
 | Recovery quality | Simulated transfers, refused stale submissions and guarded restarts. | Replacement operator restores the actual installed candidate and reconstructs evidence without the originating session. |
@@ -65,12 +69,12 @@ Run from the repository root with Python 3.12. All commands below are local. Use
 python3 -B scripts/plan.py --check-plan
 python3 -B scripts/plan.py --check
 python3 -B scripts/plan.py --annual verify
-python3 -B -m unittest scripts.test_dispatch scripts.test_finish scripts.test_returns scripts.test_plan scripts.test_set_cycle scripts.test_forge_dev scripts.test_agent_handoff scripts.test_repo_guard scripts.test_annual scripts.test_simulate_annual scripts.test_annual_handoff
+python3 -B -m unittest scripts.test_dispatch scripts.test_finish scripts.test_returns scripts.test_plan scripts.test_set_cycle scripts.test_forge_dev scripts.test_agent_handoff scripts.test_repo_guard scripts.test_annual scripts.test_simulate_annual scripts.test_annual_handoff scripts.test_annual_semantics scripts.test_annual_transition
 python3 -B -m scripts.simulate_annual
 python3 -B scripts/bench_annual.py
 ```
 
-The 95-test suite passed with the updated research mapping and separate 31 December gate. A clean sparse checkout of ce7f4c73d reproduced the library, including 68.001 and 599B.001. Switching that disposable checkout to d460619d3 and running the live next command returned the 24 Set 11 prompts, starting at 11.001, with no local fallback. No claim or launch followed. The rehearsal uses synthetic observations. The benchmark measures local full compilation and validation plus index construction at 300, 1,000, 5,000, 10,400, 10,980 and 20,000 rows. The excess stress rows repeat the graph under disjoint test keys. Generation and preview need no GitHub calls. Live verification does. The generated library requires about 13.7 MB uncompressed. A no-change build rewrote zero files, and a one-page corruption rewrote one. See benchmark.json for measured times and Linux RSS.
+The earlier 95-test suite passed with the initial research mapping and separate 31 December gate. A clean sparse checkout of ce7f4c73d reproduced the library, including 68.001 and 599B.001. Switching that disposable checkout to d460619d3 and running the live next command returned the 24 Set 11 prompts, starting at 11.001, with no local fallback. No claim or launch followed. The rehearsal uses synthetic observations. The benchmark measures local full compilation and validation plus index construction at 300, 1,000, 5,000, 10,400, 10,980 and 20,000 rows. The excess stress rows repeat the graph under disjoint test keys. Generation and preview need no GitHub calls. Live verification does. The revised generated pages, registry and calendar require 19,422,950 bytes uncompressed. A no-change build rewrote zero files, and a one-page corruption rewrote one. Compare [historical costs](benchmark.json) with [current costs under concurrent local checks](benchmark-revision.json).
 
 The 146-test PR #155 replay used an isolated export at `3b01700acc9011ff5fc75ecf3849823bdae68638`. Export scripts, agent_plans, docs/reports, docs/engineering, .github, AGENTS.md, .agents/skills and .claude/skills into an empty directory and initialize a disposable Git repository with one local baseline commit and no production remote. The initial export lacking skills and repository identity failed. From that corrected export run the following, substituting the absolute path to this report for REPORT.
 
@@ -86,10 +90,10 @@ Each of 20, 24 and 50 simulated clients contended on one ID, overlapping files, 
 A disposable three-way comparison exposed a developer-tooling workflow conflict with #155. Moving the annual triggers and checks away from shared insertion points resolved it without removing a check. Existing plan.py and the generated index merged cleanly. In a disposable #155 export, use `git merge-file -p` with the planning branch file, original d460619d3 base file and #155 file in that order for scripts/plan.py, agent_plans/README.md and .github/workflows/developer-tooling.yml. Require exit zero for each. Overlay only the remaining planning additions and include the referenced application source paths from #155. Run the plan structure and annual checks, then the following.
 
 ```sh
-python3 -B -m unittest scripts.test_ci_coverage scripts.test_annual scripts.test_annual_handoff scripts.test_simulate_annual
+python3 -B -m unittest scripts.test_ci_coverage scripts.test_annual scripts.test_annual_handoff scripts.test_simulate_annual scripts.test_annual_semantics scripts.test_annual_transition
 ```
 
-All 27 tests passed on the combined fixture. The [ownership comparison](legacy/README.md#why-154-alone-cannot-gate-adoption) separately reproduces F36 and F37 on #154 and checks their correction on #155. Neither experiment changes the base branch, enables claims or implies approval.
+The previous 27 tests passed on the combined fixture. The updated replay adds the handoff, transition and semantic controls and includes SECURITY.md. See [progress](progress.json) for the current counts. The [ownership comparison](legacy/README.md#why-154-alone-cannot-gate-adoption) separately reproduces F36 and F37 on #154 and checks their correction on #155. Neither experiment changes the base branch, enables claims or implies approval.
 
 ## Research retained for 2028
 

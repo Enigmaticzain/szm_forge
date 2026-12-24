@@ -27,7 +27,7 @@
   "additional_pulls": {
     "160": {
       "state": "open",
-      "head": "6de89d96838cbba1a87d6d4a6bf3ec111a86655a",
+      "head": "a65c9ab12fd599aa3c3e505e8011b11e25c0b1e8",
       "branch": "repair/core-engineering-2027",
       "base": "work",
       "draft": true
@@ -41,7 +41,7 @@
     },
     "158": {
       "state": "open",
-      "head": "21107cdfdc828a4e18b827585cb2d56a4f19cf17",
+      "head": "8b9b891d0cfc65bdfb7793387b9e1ae8eb1d581e",
       "branch": "research/engineering-intelligence",
       "base": "main",
       "draft": true
@@ -331,5 +331,8 @@
   "sha256": {
     "SECURITY.md": "0492fa9fc67d383180b3510407d25a4efff60b4bc72ba580c03098c75b25134b",
     "agent_plans/record.json": "f5e12f6385eae106832c5edfd512e7fbb3e931b478a84699748c8e8ed7f79f47"
-  }
+  },
+  "earlier_repair_head": "6de89d96838cbba1a87d6d4a6bf3ec111a86655a",
+  "heads_rechecked_utc": "2026-12-24T12:00Z",
+  "earlier_research_head": "21107cdfdc828a4e18b827585cb2d56a4f19cf17"
 }

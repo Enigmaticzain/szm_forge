@@ -299,10 +299,13 @@ def generate():
     accepted = {}
     controls = traceability(weeks)
     packets = handoff.PACKETS.copy()
+    crosswalk, refs = handoff.coverage()
     replays = defect_replays((ROOT/'docs/engineering/annual/DEFECTS.md').read_text())
 
     def extend(group):
         for r in group[:-1]:
+            if r['phase']<=10:
+                handoff.attach(r, crosswalk, refs)
             if r['id'] in packets:
                 cap, witness, trial = packets.pop(r['id'])
                 r['action'] += f' Compare {cap} · {witness} in {handoff.MASTER} at {handoff.LIBRARY}. {trial}'
@@ -451,6 +454,12 @@ def worker(r):
     if r['phase'] >= 10:
         implementation = 'Replay protocol'
         task = 'This assignment is report-only. Do not edit code. Use an independent reviewer outside the prior author group. Attach failing inputs to the originating worker for repair.'
+    research = ''
+    if 'coverage' in r:
+        research = (f"**Specialist review** {r['coverage']}. {r['research']} "
+                    f"Inspect {handoff.INTERFACE}EXPANDED_RESEARCH_MANIFEST.json at {handoff.EXPANDED}. "
+                    "Research suggestions only. Require claim-specific evidence and rights review. "
+                    "Withhold unsupported conclusions and refer missing evidence to the domain owner.\n\n")
     return heading(r, r['title']+' · '+r['role']) + f"""
 ## Outcome
 
@@ -464,7 +473,7 @@ def worker(r):
 
 {references(r)}
 
-**Integration** {task} Carry {r['requirement']} through the saved project. Reconcile the result with the authoritative caller and show the effect on the weekly demonstration.
+{research}**Integration** {task} Carry {r['requirement']} through the saved project. Reconcile the result with the authoritative caller and show the effect on the weekly demonstration.
 
 **Prove** {r['target']}
 
@@ -494,7 +503,7 @@ Use an isolated profile on the actual device with permission and a verified back
 
 def integrate(group):
     g = group[-1]
-    matrix = '\n'.join(f"### {x['id']} · {x['title']}\n\n{x['role']} · {x['action']} {x['witness']} Replay {x['method']} → {x['target']}. Challenge · {x['negative']}.\n" for x in group[:-1])
+    matrix = '\n'.join(f"### {x['id']} · {x['title']}\n\n{x['role']} · {x['action']} {x['witness']} {x.get('coverage', '')} Replay {x['method']} → {x['target']}. Challenge · {x['negative']}.\n" for x in group[:-1])
     policy = (BASE/'integration.txt').read_text()
     if g['phase'] >= 10:
         policy += '\nEvidence only. Return any required repair to its responsible implementation stage and rebuild before replay. Do not change the candidate during review.\n'
@@ -518,6 +527,8 @@ def page(group):
         lines.append('**Coordination** · '+note)
     for r in group[:-1]:
         work = r['action'] if r['phase'] in (1, 11) else r['method']+'. '+r['action']
+        if 'coverage' in r:
+            work += '\n\n**[Evidence](../../../docs/reports/ops-planning-2027/research/coverage.csv)** '+r['coverage']
         lines.extend([f"## {r['id']} · {r['title']}",
                       f"{r['environment']} · {r['role']} · {r['hours']} h · {r['requirement']} · forge-{r['track']}",
                       f"**Adapter** `{r['adapter']}` · {SPECIALIST[r['track']][1]} · {r['trial']}",

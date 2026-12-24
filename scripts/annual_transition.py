@@ -42,7 +42,8 @@ def inventory(snapshot):
     for child, parent in [('155', '154'), ('160', '157')]:
         require(pulls[child]['base'] == pulls[parent]['branch'] and pulls[parent]['base'] == 'main',
                 f'Review stack #{child} on #{parent}')
-    require(pulls['157']['head'] == annual.handoff.ARCH and pulls['158']['head'] == annual.handoff.LIBRARY,
+    require(pulls['157']['head'] == annual.handoff.ARCH and pulls['158']['head'] == annual.handoff.EXPANDED
+            and pulls['160']['head'] == annual.handoff.REPAIR,
             'Refresh architecture and research evidence')
     other = snapshot['alternate']
     require(other['task'] == '11.008' and other['head'] == heads[other['branch']]

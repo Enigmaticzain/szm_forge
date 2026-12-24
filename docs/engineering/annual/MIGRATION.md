@@ -9,15 +9,23 @@
 PR #157 was on branch `work`, so resolve the PR head rather than guessing the suggested branch. #158 supplies the eight research controls. Check from the repository root.
 
 ```sh
-git fetch --no-tags origin 21107cdfdc828a4e18b827585cb2d56a4f19cf17 0b025df5bba1f5231579585f610ba5debab4b39b 5b1077eeb10ca4385c1cf630a44eaeeea0795696 fb6b8b3a165a2a48c326599202d5428560fbf345
+git fetch --no-tags origin a65c9ab12fd599aa3c3e505e8011b11e25c0b1e8 8b9b891d0cfc65bdfb7793387b9e1ae8eb1d581e 21107cdfdc828a4e18b827585cb2d56a4f19cf17 0b025df5bba1f5231579585f610ba5debab4b39b 5b1077eeb10ca4385c1cf630a44eaeeea0795696 fb6b8b3a165a2a48c326599202d5428560fbf345
 python3 -B scripts/plan.py --annual handoff
 python3 -B scripts/plan.py --annual handoff-live
 python3 -B -m unittest scripts.test_annual_handoff
 ```
 
-The first check reads the pinned Git objects. The second also requires both current PR heads to match. These checks verify provenance, ownership, dependency IDs and research mappings only. On drift, retain prior evidence and compare the changed owner manifests, affected tests, reader/writer compatibility and research responses. Have the architect review the new mapping, update the planner pins, rerun the controls and regenerate the affected sets. Continue independent planning in the meantime.
+The first check reads the pinned Git objects. The second also requires the current heads of #157, #158 and #160 to match. These checks verify provenance, ownership, dependency IDs and research mappings only. On drift, retain prior evidence and compare the changed owner manifests, affected tests, reader/writer compatibility and research responses. Have the architect review the new mapping, update the planner pins, rerun the controls and regenerate the affected sets. Continue independent planning in the meantime.
 
-## Updated intake on 24 December 2026
+## Candidate repairs and expanded research
+
+On 24 December the [repair supplement](https://github.com/Enigmaticzain/szm_forge/blob/a65c9ab12fd599aa3c3e505e8011b11e25c0b1e8/docs/engineering/core-architecture/repair-manifest.json) superseded the baseline-only view of #160. It targets #157 at `0b025df5b`. It retains the frozen architecture, research and planning files and maps the same four paths to 70B–73B. The planner checks every reserved owner and file, research alias, test path, tested ancestry, report-only delta and inactive status. These checks give no authority to roll out a new reader or writer.
+
+The [independent replay](../../reports/ops-planning-2027/repair-replay.md) records which corrections are observable on the candidate. Keep the original tests below as controls. In particular, hold 71B for a 36,000 mm³ row with a 1 mm³ reported total. Verify refusal on publication and legacy read. For 70B require explicit adjacent material/shape revisions. For 72B recompute unverified jobs and preserve history. For 73B require two cold opens and rollback from original files. Missing legacy geometry requires a verified source. Rebuild native consumers together before any controlled transition. Check mixed versions, loss of power, material provenance and clock calibration with the responsible owners. Keep CORE-03 automated edits disabled and measure PERF-01 on representative large projects.
+
+The [expanded research](../../reports/ops-planning-2027/QUALITY.md) uses PR #158 at `8b9b891d0` and the original planning head `38058b2ba`. The earlier references at `21107cdfd` remain inputs to the repair supplement. Keep earlier reports separate from results on the receiving revision.
+
+## Previous intake on 24 December 2026
 
 The live check detected a change from `5b1077eeb10ca4385c1cf630a44eaeeea0795696` to `0b025df5bba1f5231579585f610ba5debab4b39b`. The [architect’s adoption plan](https://github.com/Enigmaticzain/szm_forge/blob/0b025df5bba1f5231579585f610ba5debab4b39b/docs/engineering/core-architecture/migration.md) references PR #156 at 9edd4571e. The three frozen files are byte-identical across the two architecture revisions. The live check now verifies the prior and current bytes, the [14-capability catalog](https://github.com/Enigmaticzain/szm_forge/blob/0b025df5bba1f5231579585f610ba5debab4b39b/docs/engineering/core-architecture/capabilities.json), four existing boundaries and matching research responses. The original PR #158 assessment at fb6b8b3a1 used the earlier checkpoint. The [refreshed research mapping](../../reports/ops-planning-2027/research/README.md#research-handoff-on-24-december-2026) at 21107cdfd explicitly references 0b025df5b. It retains all eight records and the same digest. Independent review remains open. No additional writer or scope is created by a catalog entry.
 

@@ -4,7 +4,20 @@ Use the existing planning/2027-audit checkout. Preserve edits. Read [progress](p
 
 From the repository root run the next command in progress.json. Refresh GitHub using gh api with pagination for pulls and git ls-remote for heads. Fetch refs/pull/120/head and refs/pull/155/head to local audit refs for the pinned replays. Compare revisions before carrying forward decisions. Run the [transition check](legacy/README.md) and [source check](research/README.md). Continue phase A with the missing evidence listed below, then follow every phase in progress.json. Record failures and preserve each unchecked §41 deliverable.
 
-## Annual library checkpoint
+## Latest review on 24 December 2026
+
+Read the [readiness decision and semantic audit](QUALITY.md), [independent trial review](trial-review.md), [operating model](OPERATING.md), [legacy proof](legacy/TRANSITION.md) and [rehearsal results](pilot/README.md). The existing calendar still carries all 10,400 core assignments. Preserve the original inputs. Use the four commands below from the root after the fetch in [MIGRATION.md](../../engineering/annual/MIGRATION.md).
+
+```sh
+python3 -B scripts/plan.py --annual verify
+python3 -B scripts/plan.py --annual handoff-live
+python3 -B scripts/annual_transition.py --live
+python3 -B docs/reports/ops-planning-2027/operating.py --check
+```
+
+The live comparison includes #160 alongside the refreshed #158 crosswalk. An unavailable or changed input requires review. The transition proof remains offline-reproducible without `--live`. Review [owner blockers](ACCEPTANCE.md), especially the outstanding bill-of-materials arithmetic check. No annual work has been issued.
+
+## Earlier annual library checkpoint
 
 Read the [control center](../../../agent_plans/annual/guide.md), [acceptance and remaining work](ACCEPTANCE.md) and [cross-team migration reservations](../../engineering/annual/MIGRATION.md) first. The original [architecture audit](architecture.md) is preserved. PR #157 owns shared engineering contracts. Recheck the actual head before proposing any migration. Annual IDs are assigned for review only. The [supplemental GitHub review](legacy/README.md#reconciliation-refresh-on-24-december-2026-utc) covers PRs #156–159 and the Set 11 handoff comments. The original snapshots below predate those PRs. Use progress.json and refresh live status before relying on them.
 

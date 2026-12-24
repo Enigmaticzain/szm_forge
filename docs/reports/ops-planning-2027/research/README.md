@@ -1,4 +1,8 @@
-# PR 120 discovery audit
+# Research evidence
+
+The [latest #158 evaluation](expanded-review.md) reviews the [1,040-case mapping](coverage.csv) and [source and boundary links](research-links.json). The [adoption decision](../QUALITY.md) preserves missing controls and the rejected W37-11 use. The historical research evidence follows.
+
+## PR 120 discovery audit
 
 Run `python3 -B docs/reports/ops-planning-2027/research/extract.py` with the pinned PR object available. The [original tables](https://github.com/Enigmaticzain/szm_forge/blob/1b3172c70232afc8b42d8c09eb96dd4f125a2ad9/docs/engineering/research/REGISTER.md) supply 67 repository pins and eight model pins. Keep future reviews separate, keyed by project and revision. The initial discovery table is supplemented by the pinned availability checks below. Complete directive §14 before adoption, especially exact modules, closure, security, platform measurements and separate modification, notice, distribution, data and weight permissions.
 

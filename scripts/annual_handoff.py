@@ -1,4 +1,5 @@
 """Read the architect's and research lead's pinned documents. Never activate a migration."""
+import csv
 import hashlib
 import json
 from pathlib import Path
@@ -10,6 +11,13 @@ ARCH = '0b025df5bba1f5231579585f610ba5debab4b39b'
 REVIEWED = '5b1077eeb10ca4385c1cf630a44eaeeea0795696'
 STUDY = 'fb6b8b3a165a2a48c326599202d5428560fbf345'
 LIBRARY = '21107cdfdc828a4e18b827585cb2d56a4f19cf17'
+EXPANDED = '8b9b891d0cfc65bdfb7793387b9e1ae8eb1d581e'
+INTERFACE = 'docs/engineering/research/planning-interface/'
+COVERAGE = 'c862a2f419f63466f272c441ba6236b8d2e1fb3d20465636fb669d2d81b27065'
+REPAIR = 'a65c9ab12fd599aa3c3e505e8011b11e25c0b1e8'
+REPAIR_PRODUCT = '02370ffb4fc3a880b08400abec9a2974ce17e9a8'
+REPAIR_TESTED = '933a5466aff6a73547f1519f0ac8f0ae5649301a'
+REPAIR_FILE = 'docs/engineering/core-architecture/repair-manifest.json'
 PLANNING_SNAPSHOT = 'ce7f4c73d78016b098160933a731eeb0299b0002'
 MASTER = 'docs/engineering/research/planning-interface/MASTER_RESEARCH_MANIFEST.json'
 MANIFEST = 'docs/engineering/core-architecture/ARCHITECTURE_MANIFEST.json'
@@ -23,7 +31,7 @@ RESERVED = {
     71: ('ARC-RESULTS-001', 'cad_service/result_validity.py',
          'Compare old and approved dependency propagation on the same snapshot. '
          'Keep unchanged local mass, invalidate world inertia after translation and reject a late result. '
-         'Require pose for world tensors. Refuse null volume at publication and read (JOB-02).'),
+         'Require pose for world tensors. Refuse null volume at publication and read (JOB-02). Reject a one-row 36000 mm³ BOM claiming 1 mm³ total. Require arithmetic consistency after restart.'),
     72: ('ARC-SOLVER-001', 'ai_service/solvers/jobs.py',
          'Use the approved snapshot boundary in shadow mode. Complete the 72000 mm³ job after '
          'a resize to 60000 mm³. Preserve history, expose no current value and cancel safely on restart. Block forged worker outputs (JOB-01) and stale remesh reads (NAT-05).'),
@@ -45,7 +53,7 @@ def check(ok, reason):
 
 def verify_heads(rows):
     heads = {ref: sha for sha, ref in (line.split() for line in rows.splitlines())}
-    for number, pin in ((157, ARCH), (158, LIBRARY)):
+    for number, pin in ((157, ARCH), (158, EXPANDED), (160, REPAIR)):
         check(heads.get(f'refs/pull/{number}/head') == pin,
               f'PR {number} unavailable or changed. Review new evidence before migrating.')
 
@@ -119,11 +127,125 @@ def verify_packets(master, original, updated):
         check(evidence in packet['experiment_ids']+packet['skill_ids'], 'Wrong evidence for '+key)
 
 
+def projection(expanded, inputs):
+    return dict(boundaries=inputs['boundaries'], sources=expanded['sources'],
+                skills={k:v['skill_ids'] for k,v in expanded['capabilities'].items()})
+
+
+def coverage():
+    base = ROOT/'docs/reports/ops-planning-2027/research'
+    raw = (base/'coverage.csv').read_bytes()
+    refs = (base/'research-links.json').read_bytes()
+    check(hashlib.sha256(raw).hexdigest()==COVERAGE and
+          hashlib.sha256(refs).hexdigest()=='fd16035cb58fce07d272151723b32fa86b127408830f4704eb28c5825d06d819',
+          'Research crosswalk drift')
+    rows = list(csv.DictReader(raw.decode().splitlines()))
+    index = {r['case']:r for r in rows}
+    check(len(index)==len(rows)==1040, 'Missing case mapping')
+    return index, json.loads(refs)
+
+
+def attach(row, index, refs):
+    case = index[row['requirement']]
+    check(case['title']==row['title'] and case['planning_pins'].split()==row['pins'],
+          'Research case or pins changed '+row['id'])
+    for field, offset in (('first_worker', 1), ('last_worker', 10)):
+        check(case[field]==f"{row['set']-row['phase']+offset}.{row['id'].split('.')[1]}",
+              'Research assignment moved '+row['id'])
+    boundary = refs['boundaries'][case['architecture']]
+    items = case['capabilities'].split()
+    sources = case['implementations'].split()
+    experiments = case['experiments'].split()
+    skills = sorted({k for cap in items for k in refs['skills'][cap]})
+    # Preserve the upstream mapping for comparison, exclude the rejected use.
+    if row['requirement']=='W37-11':
+        items, sources, experiments, skills = [], [], [], []
+    status = ' '.join(items+sources+experiments+skills)
+    gaps = []
+    if not sources:
+        gaps.append('implementation')
+    if not experiments:
+        gaps.append('independent experiment')
+    if case['missing_target_hardware']=='True':
+        gaps.append('target hardware')
+    row['coverage'] = (f"{case['architecture']} · {case['status']} in research · {status or 'no usable selection'}"
+                       f" · outstanding {', '.join(gaps)}")
+    if row['requirement']=='W37-11':
+        row['coverage'] += ' · rejected thermal analogy, seek a rotor dynamics reference'
+    lines = [f"Compare `{boundary['boundary']}` · {boundary['api']}. {boundary['next']}"]
+    for key in sources:
+        value = refs['sources'][key]
+        lines.append(f"{key} [{value['name']} · {value['symbol']}]({value['source']}) · "
+                     f"{value['license']} · {value['commercial']}.")
+    if case['special_terms']:
+        lines.append('Check additional terms for '+case['special_terms']+'.')
+    control = {
+        'W15-05':'EXP-0241 recovered root stress 16.67% low on a single element. Check the separate simply supported case at 600 N per support and 300 N·m peak. Refine before any stress claim.',
+        'W15-06':'EXP-0241 requires a stress convergence test against bending theory. Check ±37.5 MPa and zero stress at the neutral axis in the pure moment case.',
+        'W18-04':'Repeat EXP-0242 at the annual relative roughness 0.001. Independently check f=0.02217453594 and the Colebrook residual. Reject the smooth Blasius shortcut when roughness matters.',
+        'W06-03':'Use EXP-0201 for the circular through bore. EXP-0243 supplies only a secondary slot comparison.',
+        'W10-16':'Use EXP-0231 to sweep the relative phase through one tooth period. Reject projected interference even with the right ratio.',
+        'W11-09':'Check the EXP-0108 shaft sign against EXP-0231 interference. Keep ratio and physical mesh acceptance separate.',
+    }.get(row['requirement'])
+    if row['week']==24 and 'EXP-0211' in experiments:
+        lines.append('Use EXP-0211 for spatial discretization background only. Require an independent time-domain reference for transient behavior.')
+    if control:
+        lines.append(control)
+    row['research'] = ' '.join(lines)
+
+
+def verify_expansion():
+    expanded = read(EXPANDED, INTERFACE+'EXPANDED_RESEARCH_MANIFEST.json',
+                    '1afd572b0278f2ef09a19ba49e128b8d8b305188a0db8fb959e26b21bdace8da')
+    inputs = read(EXPANDED, INTERFACE+'annual-inputs.json',
+                  '38e009e307ac50f75109033a82d70817de767f61ffa98e4f9b80cc9f1ffebe1d')
+    stats = read(EXPANDED, INTERFACE+'coverage.json',
+                 'a2e885a545fd38d7413adda92de507d8d634a935c0c91da9d2d245a8e2daaf1e')
+    raw = subprocess.check_output(['git','show',EXPANDED+':'+INTERFACE+'coverage.csv'], cwd=ROOT)
+    check(expanded['annual_preview']==inputs['annual']==stats['annual']=='38058b2bacb742c168c82451e27aac60804d7cbd'
+          and expanded['architecture_preview']==inputs['architecture']==stats['architecture']==ARCH,
+          'Unreviewed expansion input')
+    check(hashlib.sha256(raw).hexdigest()==stats['sha256']==COVERAGE, 'Changed mapping')
+    check(coverage()[1]==projection(expanded,inputs), 'Stale specialist links')
+
+
+def verify_reservations(coordination, records):
+    check(coordination['activated'] is False, 'Unexpected migration activation')
+    check(coordination['planner']=='38058b2bacb742c168c82451e27aac60804d7cbd'
+          and coordination['research']==LIBRARY, 'Repair coordination changed')
+    rows = coordination['reservations']
+    check(len(rows)==len(RESERVED) and
+          {r['slot']:(r['owner'],r['path']) for r in rows} ==
+          {n:(owner, path) for n,(owner,path,_) in RESERVED.items()}, 'Repair ownership changed')
+    for row in rows:
+        check(row['references'] and set(row['references'])<=records.keys(), 'Unknown repair reference')
+
+
+def verify_repair(study, frozen):
+    manifest = read(REPAIR, REPAIR_FILE, '31445be7b9448821f9f94b070feca7cd59dd51c733b4ad12666309ac1e3adf93')
+    check(manifest['base']==ARCH and manifest['testedProduct']==REPAIR_PRODUCT
+          and manifest['suppliesEvidenceFor']==MANIFEST, 'Repair target drift')
+    verify_reservations(manifest['coordination'], study['records'])
+    for name, digest in frozen.items():
+        read(REPAIR, MANIFEST.rsplit('/',1)[0]+'/'+name, digest)
+    receipt = 'docs/reports/ops-core-repairs-2027/return.json'
+    check(read(REPAIR, receipt)['tested']==REPAIR_TESTED, 'Unmatched candidate report')
+    for before, after in ((ARCH, REPAIR_PRODUCT), (REPAIR_PRODUCT, REPAIR_TESTED), (REPAIR_TESTED, REPAIR)):
+        subprocess.run(['git','merge-base','--is-ancestor',before,after],cwd=ROOT,check=True)
+    files = subprocess.check_output(['git','diff','--name-only',REPAIR_PRODUCT,REPAIR],
+                                    cwd=ROOT,text=True).splitlines()
+    check(set(files)=={receipt, REPAIR_FILE, manifest['evidence']['observations'],
+                       manifest['evidence']['replay']}, 'Product changed after repair tests')
+    for group in manifest['confirmedRepairs']:
+        for path in group['tests']:
+            subprocess.run(['git','cat-file','-e',REPAIR_PRODUCT+':'+path],cwd=ROOT,check=True)
+
+
 def verify(live=False):
     try:
         if live:
             verify_heads(subprocess.check_output(['git','ls-remote','origin',
-                         'refs/pull/157/head','refs/pull/158/head'],cwd=ROOT,text=True,timeout=40))
+                         'refs/pull/157/head','refs/pull/158/head','refs/pull/160/head'],cwd=ROOT,text=True,timeout=40))
         study = read(STUDY, RESEARCH, 'f8ae28c01ab094465ca4ad21ff2e00b23902f5268c722b3290a2fd0cec23a7dc')
         directory = MANIFEST.rsplit('/', 1)[0]+'/'
         catalog = read(ARCH, directory+'capabilities.json',
@@ -139,14 +261,16 @@ def verify(live=False):
         updated = read(LIBRARY, RESEARCH, '22e5cee604ac5357efc3d80e4301661d417a660b7ba67223c63df798c0e2f369')
         master = read(LIBRARY, MASTER, '829be4539eda9695e9e770d1a690734a46bf7ebf84cc862be2522c17a02edacc')
         verify_packets(master, study, updated)
+        verify_repair(study, frozen)
+        verify_expansion()
         verify_inputs(arch, requests, planning, study)
         check_catalog(catalog, study, arch)
         for path in arch['owners'].values():
             subprocess.run(['git','cat-file','-e',ARCH+':'+path],cwd=ROOT,check=True)
             check((ROOT/path).is_file(), 'Review moved owner '+path)
     except (subprocess.SubprocessError, KeyError, TypeError, OSError) as exc:
-        raise ValueError('Owner evidence unavailable. Fetch PRs 157 and 158 and reconcile the pins.') from exc
-    print(f'{ARCH} and {LIBRARY} match the reviewed inputs. Prototype only. Production migration remains held.')
+        raise ValueError('Owner evidence unavailable. Fetch PRs 157, 158 and 160 and reconcile the pins.') from exc
+    print(f'{ARCH}, {EXPANDED} and {REPAIR} match the reviewed inputs. Draft evidence only. Production migration remains held.')
 
 
 def notes(n, week, gate):
@@ -156,13 +280,16 @@ def notes(n, week, gate):
                      '. Reserve production edits for approved integration gates only. No independent schema, '
                      'codec, solver lifecycle or identity rules. Use fixtures and adapters until approval.')
     if gate and n in RESERVED:
+        lines.append(f'Check {REPAIR_FILE} at {REPAIR} against tested product {REPAIR_PRODUCT}. '
+                     'Credit existing fixes only after independent receiving-build replay. Preserve prior files, '
+                     'recompute unverifiable results and restore all backups on any mismatch.')
         owner, path, procedure = RESERVED[n]
         lines.append(f'Conditional production scope for {owner} · `{path}`. {procedure} '
                      'Verify the manifest, architecture review and explicit owner approval first. '
                      'Keep the original route active until parity and restore tests pass. On mismatch '
                      'disable the adapter, restore the untouched fixture and hold advancement.')
     if gate and n==68:
-        lines.append('Check both PR heads with python3 -B scripts/plan.py --annual handoff-live. '
+        lines.append('Check the architecture, research and repair heads with python3 -B scripts/plan.py --annual handoff-live. '
                      'Replay tests/core_engineering/run.sh and the separate native/run.sh diagnostic. Compare the three frozen inputs and capabilities.json. '
                      'Block shared integration on drift or failed replay. Keep ordinary planning open.')
     if gate and n==69:
@@ -172,6 +299,10 @@ def notes(n, week, gate):
     if gate and n in (74,75,76,77):
         lines.append('Independently replay component IDs, affected results, solver cancellation and V1 '
                      'recovery together. Prove a rollback from a disposable copy. Keep activation with the owner.')
+    if gate and week in (27, 29, 36, 44, 50):
+        lines.append('Recheck PR 160 repair evidence against the receiving product. '
+                     'Keep CORE-03 automated edits disabled. Measure PERF-01 on representative save and mesh updates. '
+                     'Preserve telemetry event time, reject misbound batches and require separate hardware approval.')
     if week in (27,40):
         lines.append('Before AI or manufacturing consumes results require UI-02/03, NAT-06 and '
                      'JOB-01/02 corrections. Reject missing material, kind-only BOMs and unverified values.')

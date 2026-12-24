@@ -2,7 +2,27 @@
 
 [Single plan](../README.md) · [Calendar and sets](calendar.md) · [Registry](registry.jsonl) · [Progress](../../docs/reports/ops-planning-2027/progress.json) · [Evidence](../../docs/reports/ops-planning-2027/README.md)
 
-**Planning preview.** [Gate-by-gate pacing](../../docs/reports/ops-planning-2027/README.md#critical-path-and-reforecast) estimates 3,660 of 10,400 core workers under the middle assumptions. Dates remain targets. No new jobs issued. Existing development remains at Set 11. The earliest historical owner review is 3.002. These are different decisions. The development input is `6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd`. The last reported Set 11 package came from `b820db30d80e690c9a2c93386ebfff835a00dc05`. Neither identifies current main.
+**Continue Set 11. Keep annual issue closed.** The [transition proof](../../docs/reports/ops-planning-2027/legacy/TRANSITION.md) finds 25 PRs for 21 of the 24 workers and zero published handoffs out of 48. The earliest owner review is 3.002. Use `6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd` as the existing Set 11 development input. The reported package came from `b820db30d80e690c9a2c93386ebfff835a00dc05`. Verify both against current main before relying on either.
+
+## What can fit
+
+Keep all 10,400 core assignments. A regular week requires 52 hours across successive worker stages plus 40 hours for ten integrations before queues and repairs. The previous pooled middle estimate was 3,660 completions. The [one-set model](../../docs/reports/ops-planning-2027/OPERATING.md) explicitly charges independent reviews, failed attempts, CI and owner decisions. These projections assume an accepted bridge, qualified replacement reviewers and the proposed process improvements.
+
+| Available agents | 42 staffed hours/week | Continuous shifts and expanded quotas | Stretch case |
+|---:|---:|---:|---:|
+| 20 | 1,560 | 6,220 | 8,740 |
+| 24 | 1,560 | 6,220 | 8,740 |
+| 30 | 1,840 | 7,380 | 10,400 with schedule shifts |
+| 50 | 1,940 | 7,760 | 10,400 |
+
+The 50-agent stretch case needs 166.39 staffed hours in its busiest week, eight runners, 327 specialist review hours and 3.5 owner hours at peak. It assumes half-duration implementation and integration in stages 1–9 and very low late rework. No pilot demonstrates those conditions. Subscription access alone cannot guarantee the calendar. Keep dates as targets and reforecast every four accepted weeks.
+
+## Founder decisions in order
+
+1. Preserve every existing submission. Reconcile 11.004, .005, .006 and .010, check local work for .001, .016 and .018 and preserve the alternate .008 branch. Recheck the [live evidence](../../docs/reports/ops-planning-2027/legacy/current.json). Resume each original PR. Review the inherited 10B evidence and package before 11B.
+2. Require protected ownership, independent review and the combined #154/#155 controls. Keep the current authority separate from the proposed annual resolver. Block annual issue until 57B has a verified chain and the owner explicitly authorizes a tested migration. The [offline pilots](../../docs/reports/ops-planning-2027/pilot/README.md) demonstrate transfer and numerical checks only.
+3. After authorization, open one set against the last accepted B revision. Use no more than 20 writers, reserve separate specialists and respect the 24-active limit. Start checks on finished work within the set. Preserve all required CI. Bind each repair to its old ID and rerun dependent checks. Never start another worker set during integration.
+4. Let one integrator resolve registrations, replay every acceptance row on a combined candidate and check the receiving revision. Review the [engineering controls](../../docs/reports/ops-planning-2027/QUALITY.md) before credit. Hold on missing evidence. Keep release decisions, exceptions, hardware access, branch protection and migration with the owner.
 
 ## First five minutes
 
@@ -12,11 +32,11 @@
 
 ## Architecture handoff
 
-[Conditional migration reservations](../../docs/engineering/annual/MIGRATION.md) use the owner manifest from PR #157 and research from PR #158. After fetching the current and historical pins listed there use `python3 -B scripts/plan.py --annual handoff-live` to check for drift. Only 70B–73B reserve these production paths. The prototype remains outside the production product.
+[Conditional migration reservations](../../docs/engineering/annual/MIGRATION.md) use the owner manifest from PR #157 and research from PR #158. PR #160 supplies a separate candidate. Keep the [71B arithmetic check](../../docs/reports/ops-planning-2027/repair-replay.md) open. After fetching the current and historical pins listed there use `python3 -B scripts/plan.py --annual handoff-live` to check for drift. Only 70B–73B reserve these production paths. The prototype remains outside the production product.
 
 ## Current signals
 
-| Signal | Observed 23 December 2026 UTC | Action |
+| Signal | Observed 24 December 2026 UTC | Action |
 |---|---|---|
 | Control and ownership | d460619d3b59452c34334a6e7846a3cb313b80fb. No claims.py on main. Active holders unknown | Recheck [#155](https://github.com/Enigmaticzain/szm_forge/pull/155) against [#154](https://github.com/Enigmaticzain/szm_forge/pull/154). Require independent review, protected main and owner activation. |
 | Submissions | 25 open PR heads across 21 workers. Duplicates 11.004–006 and 11.010. No PR on 11.001, 11.016, 11.018 | Inspect [all 24](../../docs/reports/ops-planning-2027/legacy/transition.csv). Check the extra 11.008 branch arena/432b2126-szm-forge. No automatic reassignment. |
@@ -28,7 +48,10 @@
 
 | Question | Command |
 |---|---|
-| How much fits at the modeled pace? | `python3 -B docs/reports/ops-planning-2027/pace.py` |
+| What validates the unchanged case identities and dependencies? | `python3 -B scripts/plan.py --annual audit` |
+| What does the current transition require? | `python3 -B scripts/annual_transition.py --live` with authenticated read access |
+| Can I reproduce the queue model? | `python3 -B docs/reports/ops-planning-2027/operating.py --check` |
+| How much fits at the pooled pace? | `python3 -B docs/reports/ops-planning-2027/pace.py` |
 | What is the proposed set and environment? | `python3 -B scripts/plan.py --annual set 68` |
 | Which assignments cover this requirement? | `python3 -B scripts/plan.py --annual find W02-02` |
 | Which scope, environment and dependencies? | `python3 -B scripts/plan.py --annual inspect 599.004` |
@@ -48,6 +71,6 @@ Each W requirement names a distinct fixture. Ten successive stages exchange its 
 
 The [requirements matrix](../../docs/engineering/annual/TRACE.md) and [defect replay index](../../docs/engineering/annual/DEFECTS.md) are compiler inputs. Use the exact case or assignment links and preserve the acceptance text. The [acquisition procedure](../../docs/engineering/annual/ACQUISITION.md) distinguishes candidate sources from licensed components.
 
-Authors maintain first.txt, middle.txt and last.txt in this directory, one header followed by twenty title, fixture, expected and adverse records separated by vertical bars. routes.txt binds the weekly host and reviewed references. stages.txt defines specialist actions. See [compiler](../../scripts/annual.py) for per-case routing and release gates. Never sort or insert rows inside allocated ranges. Use `python3 -B scripts/plan.py --annual generate` after authorized edits and inspect changed pages, registry and ID mappings. Preserve published definitions and reports. Use a new linked change for accepted work.
+Authors maintain first.txt, middle.txt and last.txt in this directory, one header followed by twenty title, fixture, expected and adverse records separated by vertical bars. routes.txt binds the weekly host and reviewed references. stages.txt defines specialist actions. [Interactions](interactions.txt) assigns complementary tests. Stages 3–10 read the peer’s prior accepted return. The [research crosswalk](../../docs/reports/ops-planning-2027/research/coverage.csv) identifies evidence and gaps per case. See [compiler](../../scripts/annual.py) for per-case routing and release gates. Never sort or insert rows inside allocated ranges. Use `python3 -B scripts/plan.py --annual generate` after authorized edits and inspect changed pages, registry and ID mappings. Preserve published definitions and reports. Use a new linked change for accepted work.
 
 See the [research selections and exclusions](../../docs/reports/ops-planning-2027/research/README.md#research-handoff-on-24-december-2026). Engineering references include [qualification and AI](../../docs/engineering/annual/QUALIFICATION.md), [twenty machines](../../docs/engineering/annual/DEMOS.md), [source register](../../docs/reports/ops-planning-2027/research/README.md) and [release and transition](../../docs/engineering/annual/RELEASE.md). All technical capabilities are targets until independently observed.
