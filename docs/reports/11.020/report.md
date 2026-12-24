@@ -301,3 +301,64 @@ committed script.
 repeats the separation, `[C3]` no inferred engineering property from visuals, `[negative]`
 invalid case rejected with the last good state retained — are recorded as passing rows in
 [`return.json`](./return.json) with the commands and observations from this re-run.
+
+## Shared-file defect found by CI — proposed patch, not applied here
+
+**Observation (2026-12-24).** PR #177's `tooling` workflow fails at
+`python -B -m unittest scripts.test_dispatch scripts.test_finish scripts.test_returns
+scripts.test_plan scripts.test_set_cycle scripts.test_forge_dev scripts.test_agent_handoff`
+(exit 1). Every other required check on that head passes (`required-return`,
+`repository-guard`, `verify-stack`, C++/React/Python pipeline, full Linux build).
+
+**Reproducer (local, exit 1):**
+
+```sh
+python3 -B -m unittest scripts.test_set_cycle.CycleTests.test_dispatch_is_separate_from_review
+# FAIL: AssertionError: 23 != 24  (scripts/test_set_cycle.py:104)
+```
+
+**Root cause.** `scripts/test_set_cycle.py` (added in `32d0db03d`, 2026-12-18) hardcodes
+`text.count("working commit " + SOURCE) == 24` for `--set 11` / `--next`. `scripts/plan.py`
+(later, `73d4f0b07`, 2026-12-21) substitutes a worker's full prompt with a
+`Published return on main …` note whenever a **ready** return exists in the checkout. The
+test was never reconciled with that feature. Consequence: *any* worker branch that carries a
+ready `return.json` — which the return procedure requires before marking a PR ready — fails
+this test in CI, and `main` itself will start failing it as soon as the first ready batch-11
+return merges. Not caused by any 11.020 content: the failure reproduces from the mere
+presence of `docs/reports/11.020/return.json` with `status: ready`.
+
+**Measured matrix (full 63-test suite):**
+
+| Tree | Patch | Result |
+|---|---|---|
+| `origin/main` `d460619d3` | none | **OK** (63 tests) |
+| PR head `893cf255a` | none | **1 failure** (`23 != 24`) — reproduces CI |
+| `origin/main` `d460619d3` | applied | **OK** (63 tests) — no regression on clean main |
+| PR head `893cf255a` | applied | **OK** (63 tests) — failure resolved with the ready return present |
+
+**Proposed patch (saved, not applied — 11.020 is report-only):**
+[`test-set-cycle-ready-return.patch`](./test-set-cycle-ready-return.patch),
+SHA-256 `59bd43ddbb4892ce7557320050217c97353b677a0b0cf4d374020ee198b56576`
+(a first draft `620d2c62…` differed only by one unified-diff blank-context space, stripped
+so `git diff --check` stays clean; the applied output is byte-identical and was re-measured).
+It makes the expected count `24 - <ready batch-11 returns present>` and additionally asserts
+`text.count("Published return on main") == <ready count>` (a stricter regression guard than
+the original line). Verified: `git apply --check` clean on `origin/main` and on `893cf255a`;
+reverse-apply (rollback) clean; full 63-test suite green in both trees after application
+(disposable worktrees, nothing committed outside this report folder); final re-measurement
+with the sanitized patch: `Ran 63 tests … OK`, exit 0.
+
+**Recovery owner and exact steps (shared file — integrator applies, per
+[docs/reports/README.md](../README.md) shared-patch protocol):** the 11B integration lead
+(or the next agent with shared-write access) runs, from a clean control checkout:
+
+```sh
+git apply docs/reports/11.020/test-set-cycle-ready-return.patch
+python3 -B -m unittest scripts.test_dispatch scripts.test_finish scripts.test_returns \
+  scripts.test_plan scripts.test_set_cycle scripts.test_forge_dev scripts.test_agent_handoff   # expect OK, 63 tests
+# commit the shared fix on an approved integration path, then re-run PR #177's checks
+python3 -B scripts/finish.py 177                                             # expect ELIGIBLE once tooling is green
+```
+
+Until that lands, `finish.py 177` truthfully returns `REPAIR · … rerun affected checks for
+tooling`; no failed or unrun check is recorded as passed anywhere in this return.
