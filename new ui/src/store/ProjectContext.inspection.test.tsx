@@ -489,7 +489,9 @@ describe('10.007 · real requests against the traced /cad/assembly-report contra
     act(() => result.current.setBodyParts([makeCube('a', 'Cube', 0, 0.01, STEEL.id)]));
     await act(async () => { await result.current.refreshAssemblyReport(); });
     expect(fake!.requests).toHaveLength(1);
-    expect(result.current.inspect({ occurrenceId: 'body:a' })!.live!.massKg).toBeCloseTo(1e-6 * STEEL_DENSITY, 12);
+    const report = result.current.inspect({ occurrenceId: 'body:a' })!;
+    expect(report.local.massKg).toBeCloseTo(1e-6 * STEEL_DENSITY, 12);
+    expect(report.live!.massKg).toBe(0.0079); // fakeAssemblyReport rounds to four decimal places
   });
 
   it('issues the traced request and feeds revision-matched bounds and BOM data to the inspector', async () => {
@@ -820,6 +822,32 @@ const liveServiceUrl =
 (liveServiceUrl ? describe : describe.skip)(
   '10.007 · live CAD service probe (SZM_CAD_SERVICE_URL)',
   () => {
+    it('preserves independent definitions and explicit density through the real CAD service', async () => {
+      fake!.uninstall();
+      fake = null;
+      vi.stubEnv('VITE_CAD_SERVICE_URL', liveServiceUrl!);
+      try {
+        const { result } = renderHook(() => useProject(), { wrapper });
+        const rows = [100, 200].map(length => ({
+          ...makeCube(String(length), 'Same label', length * 2, 10, STEEL.id),
+          lengthUnit: 'mm' as const, size: { x: length, y: 20, z: 10 },
+        }));
+        act(() => result.current.setBodyParts(rows));
+        await act(async () => { await result.current.refreshAssemblyReport(); });
+        expect(result.current.assemblyLive.status).toBe('available');
+        expect(result.current.bomRows.map(r => r.quantity)).toEqual([1, 1]);
+        expect(result.current.assemblyLive.response!.total.massKg).toBeCloseTo(0.471, 12);
+        for (const [i, mass] of [0.157, 0.314].entries()) {
+          const report = result.current.inspect({ occurrenceId: 'body:' + rows[i].id })!;
+          expect(report.local.massKg).toBeCloseTo(mass, 12);
+          expect(report.live!.massKg).toBeCloseTo(mass, 12);
+          expect(report.live!.bomRow!.totalMassKg).toBeCloseTo(mass, 12);
+        }
+      } finally {
+        vi.unstubAllEnvs();
+      }
+    });
+
     it('agrees with the real /cad/assembly-report on ID, material, mass and world extents', async () => {
       // Real network — no fetch double inside this test.
       fake!.uninstall();
