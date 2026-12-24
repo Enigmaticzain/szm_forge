@@ -238,3 +238,66 @@ Skips: **0** in both suites; no `TODO` counted as a pass.
    `SurfaceAppearance` or shading parameters onto `EngineeringMaterial`.
 5. When batch 10B publishes, re-dispatch real batch-11 product work with `--base <owner SHA>`;
    this return is the report-only replay for 11.020.
+
+## Continuation replay — 2026-12-24 (second agent session)
+
+The original handoff above is preserved as written on 2026-12-20. This section records the
+continuation session's independent re-run and the deltas since then.
+
+**Context delta.** `python3 -B scripts/plan.py --context 11.020` now issues
+`product_sha: 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd` (batch 11 active, `set: 11`,
+`scope: docs/reports/11.020`, `inputs: 10.021`). The **PREVIEW ONLY** state quoted in the
+original Dispatch paragraph is historical and no longer applies; the replay target and the
+report-only scope are unchanged.
+
+**Branch and PR delta.** PR #140 (`arena/5148c6de-szm-forge`, head
+`83b79673a92c0458195471cb1410e180e658617d`) remains the original submission; its eight evidence
+files were preserved by cherry-pick as `0f049f680` on `arena/c15c8de0-szm-forge` (base
+`d460619d3`, current `origin/main`). The continuation return lives in the same
+`docs/reports/11.020/` scope on that branch; no product file is edited. The superseding PR
+carries this head and links #140 so the ID keeps exactly one open PR.
+
+**Independent re-run (fresh environment, rebuilt from scratch by the second session).**
+The first session's worktree and `/tmp` artifacts no longer existed, so the whole replay
+environment was rebuilt: detached worktree at PR #92 head `539b05b6`, `npm ci`
+(264 packages, CDN browser downloads skipped), `docs/reports/10.021/registration.patch` applied
+(`git apply --check` exit 0) only inside that disposable worktree, Chromium 138.0.7204.0 from
+npm `@sparticuz/chromium@138.0.2` with its AL2023 libs decompressed to `/tmp/al2023/lib`,
+Vite dev server on port 3000.
+
+| Check | Command | Observed (2026-12-24) |
+|---|---|---|
+| Browser replay | `LD_LIBRARY_PATH=/tmp/al2023/lib SZM_CHROMIUM_PATH=/tmp/chromium SZM_EVIDENCE_DIR=/tmp/evidence11020-recheck node browser-evidence.mjs` (from the worktree `new ui`) | exit 0 — **22 assertions, 0 failed**; state A `2.7 g` / `known`; state B `unknown` + `engineering material removed — density unknown`, appearance intact; state C four `map-fallback-*` badges, engineering byte-identical `2700 kg/m³` / `2.7 g`; state D round trip restored; acceptance regexes clean in A and C; 0 page errors, 1 console message (Google Fonts `ERR_CONNECTION_CLOSED`, benign) |
+| Focused suite | `vitest run --maxWorkers=1 --no-file-parallelism src/components/assets/SurfaceSample.test.tsx` | exit 0 — **19 passed, 0 failed, 0 skipped** |
+| Full suite | `vitest run --pool=forks --maxWorkers=1 --no-file-parallelism` | exit 0 — **23 files, 159 passed, 0 failed, 0 skipped** |
+| Types | `node_modules/.bin/tsc --noEmit` (registration applied) | exit 0, no diagnostics |
+| pint calculation | script in [`calc-evidence.md`](./calc-evidence.md) §1, pint 0.25.3 in a fresh `/tmp/venv11020` | exit 0 — `2.7000000000000006 gram`, assert `< 1e-9` passed |
+| SI arithmetic | script in [`calc-evidence.md`](./calc-evidence.md) §2 | exit 0 — `0.0027000000000000006 kg` = `2.7000000000000006 g`, `2.7 g` at 6 s.f.; `None * volume` → `TypeError` (no number fabricable) |
+| Oracle convention | `python3 docs/reports/2.002/analytic_oracle.py` | exit 0 — `10_mm_cube_mass_kg=0.0078`, `mass_kg=0.2826` |
+| Density authority | read `data/knowledge/materials.json` in the worktree | `MAT-AL-6061-T6` → `density_kg_m3: 2700`, source `Machine Creation KB Part 1` |
+
+**Deliberately failing controls (measurement power).**
+
+- *Wrong-density control:* mass at 7850 kg/m³ for the 10 mm cube computes to `7.85 g`, and
+  `assert abs(7.85 - 2.7) < 1e-9` **fails as expected** — the 2.7 g result is specific to
+  2700 kg/m³, not a constant that always passes.
+- *Negative-assertion power control:* the acceptance regexes fire (`true`) on injected leaking
+  strings (`density 2700 kg/m³` in the appearance panel, `metalness 1` in the engineering panel)
+  and stay clean on the real panel texts — both DOM negative assertions can actually detect a
+  coupling leak.
+
+**Recheck evidence.** [`browser-evidence-recheck-20261224.json`](./browser-evidence-recheck-20261224.json)
+(SHA-256 `f1394c2fb28dfdecb117cf8f3d1ddab8365d2a063e6d3bb96aab59af404e70ea`) is this session's
+raw run (started `2026-12-24T17:54:43.100Z`, Chromium 138.0.7204.0, 22/22). Its state
+screenshots came out **byte-identical** to the committed originals —
+`01b` `23d9e43f6141091ac56cff18fd42d362136afd94d71bffb81bd8b0ffb34916b8` and
+`02` `acc9f153d250c7f0a762bba9fea523cc5ca96f1ec17a970c8b0391eafaba8534`, matching
+[`calc-evidence.md`](./calc-evidence.md) §6 — so no duplicate PNGs were added. The recheck
+Playwright trace stayed session-local per the `.gitignore` `# Archives` policy, SHA-256
+`1e6ef4d0ef372aef2f37b47434e2c3543ad93ef31bf917fb77299677f4ea4ab5`, regenerable with the
+committed script.
+
+**Acceptance rows.** The four brief criteria — `[C1]` mass proof, `[C2]` separate reviewer
+repeats the separation, `[C3]` no inferred engineering property from visuals, `[negative]`
+invalid case rejected with the last good state retained — are recorded as passing rows in
+[`return.json`](./return.json) with the commands and observations from this re-run.
