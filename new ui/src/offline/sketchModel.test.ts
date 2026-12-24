@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { createSketchExtrusion, createSketchRevolution, solveSketchOffline } from './geometry';
 import {
+  addConstraint,
+  addLine,
+  addPoint,
+  emptySketch,
+  sketchToExtrudableEntities,
   addConstraintAndSolve,
   createPlateSketch,
   editDimension,
@@ -95,5 +101,52 @@ describe('constrained plate sketch (assignment 013)', () => {
     // It still solves cleanly.
     const resolved = solveSketchModel(sketch, { rollbackOnConflict: false });
     expect(resolved.status).toBe('fully_constrained');
+  });
+});
+
+describe('sketch consistency and production consumers', () => {
+  it('distinguishes duplicate equations from contradictory dimensions', () => {
+    const model = emptySketch('bar');
+    const a = addPoint(model, 0, 0, { fixed: true });
+    const b = addPoint(model, 10, 0);
+    addConstraint(model, 'horizontal', [addLine(model, a, b)]);
+    expect(solveSketchModel(model).dof).toBe(1);
+    addConstraint(model, 'distance', [a, b], { value: 10 });
+    const duplicate = addConstraint(model, 'distance', [b, a], { value: 10 });
+    const solved = solveSketchModel(model);
+    expect(solved.redundant_constraints).toEqual([duplicate]);
+    expect(solved.dof).toBe(0);
+    const conflict = addConstraint(model, 'distance', [a, b], { value: 12 });
+    const snapshot = JSON.stringify(model);
+    const failed = solveSketchOffline({ entities: [], model });
+    expect(failed.solved).toBe(false);
+    expect(failed.conflicting_constraints).toContain(conflict);
+    expect(failed.redundant_constraints).not.toContain(conflict);
+    expect(JSON.stringify(model)).toEqual(snapshot);
+  });
+
+  it('tests the residual even with no remaining free coordinates', () => {
+    const model = emptySketch('fixed');
+    const a = addPoint(model, 0, 0, { fixed: true });
+    const b = addPoint(model, 10, 0, { fixed: true });
+    const conflict = addConstraint(model, 'distance', [a, b], { value: 12 });
+    const failed = solveSketchModel(model);
+    expect(failed.converged).toBe(false);
+    expect(failed.conflicting_constraints).toEqual([conflict]);
+  });
+
+  it('never extrudes or revolves cached lines over an inconsistent authoritative model', () => {
+    const model = createPlateSketch();
+    const sketch = { entities: sketchToExtrudableEntities(model), model };
+    addConstraint(model, 'distance', ['p3', 'p4'], { value: 120 });
+    const snapshot = JSON.stringify(sketch);
+    expect(createSketchExtrusion(sketch, 6)).toBeNull();
+    expect(createSketchRevolution(sketch, 64)).toBeNull();
+    expect(JSON.stringify(sketch)).toEqual(snapshot);
+    model.constraints.pop();
+    sketch.entities = [];
+    const solved = createSketchExtrusion(sketch, 6);
+    expect(solved?.volumeM3).toBeCloseTo(36_000 / 1e9, 12);
+    solved?.geometry.dispose();
   });
 });
