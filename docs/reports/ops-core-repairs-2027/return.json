@@ -1,0 +1,30 @@
+{
+  "task": "ops-core-repairs-2027",
+  "status": "working",
+  "base": "0b025df5bba1f5231579585f610ba5debab4b39b",
+  "tested": "0b025df5bba1f5231579585f610ba5debab4b39b",
+  "owner": "Codex 3 engineering repairs",
+  "summary": "Reproduced nine native and two HTTP failures on unmodified PR 157. New branch repair/core-engineering-2027 targets work.",
+  "skills": "Forge reconstruction and resource sharing traced production entry points and isolated workshop, physics, jobs and UI.",
+  "sources_and_rights": "Existing Forge source and synthetic fixtures only. No third-party content added.",
+  "decisions": "Keep PR 157 unchanged. Stage repairs separately against its exact head.",
+  "defects": "NAT-01 to 07 including 04a/b/c, JOB-01/02 and UI defects. See baseline.json and docs/engineering/core-architecture.",
+  "remaining": "Implement repairs and compare application workflows. Preserve negative cases.",
+  "next_owner": "Codex 3 then independent maintainer",
+  "resume": "git status --short --branch && git log -4 --oneline",
+  "rollback": "Keep work at its existing head. Do not migrate live projects.",
+  "checks": [
+    {
+      "command": "PATH=\"$PWD/.venv-cad/bin:$PATH\" bash tests/core_engineering/native/run.sh",
+      "expected": "Workspace identity, placement, simulation and sensor controls",
+      "observed": "Exit 1, nine failures in baseline.json, three existing native tests and synthetic exchange passed.",
+      "result": "fail"
+    },
+    {
+      "command": "PYTHONPATH=.:ai_service .venv-cad/bin/python -B tests/core_engineering/test_jobs.py --http",
+      "expected": "Reject corrupted measurements and unconverged workers",
+      "observed": "Reproducer exited 0, both defective responses observed.",
+      "result": "fail"
+    }
+  ]
+}
