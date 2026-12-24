@@ -134,14 +134,14 @@ class FieldSpec:
     description: str = ""
 
     def __post_init__(self) -> None:
-        if self.kind == "scalar":
+        if self.kind in ("scalar", "object"):
             canonical_si_unit(self.unit)
         if self.kind not in {"scalar", "int", "bool", "str", "object"}:
             raise ValueError(f"Unsupported FieldSpec kind {self.kind!r}")
 
     @property
     def si_unit(self) -> str:
-        return canonical_si_unit(self.unit) if self.kind == "scalar" else "-"
+        return canonical_si_unit(self.unit) if self.kind in ("scalar", "object") else "-"
 
     def normalize(self, value: Any) -> Any:
         if self.kind == "scalar":
@@ -180,20 +180,27 @@ class FieldSpec:
         return copy.deepcopy(value)
 
     def validate_output(self, value: Any) -> None:
-        if self.kind == "scalar":
-            x = require_finite(value, self.name)
-            if self.min_value is not None and x < self.min_value and not self.exclusive_min:
-                # Outputs like signed displacement may legitimately be negative; bounds apply only if declared.
-                pass
-        elif self.kind == "int":
-            if isinstance(value, bool) or not isinstance(value, int):
-                raise SolverError(FailureCode.OUTPUT_VALIDATION_FAILED, f"Output {self.name} must be int", field=self.name)
-        elif self.kind == "bool":
-            if not isinstance(value, bool):
-                raise SolverError(FailureCode.OUTPUT_VALIDATION_FAILED, f"Output {self.name} must be bool", field=self.name)
-        elif self.kind == "str":
-            if not isinstance(value, str):
-                raise SolverError(FailureCode.OUTPUT_VALIDATION_FAILED, f"Output {self.name} must be str", field=self.name)
+        try:
+            if self.kind in ("scalar", "int"):
+                if self.kind == "int" and type(value) is not int:
+                    raise ValueError("expected an integer")
+                check_bounds(value, self.name, min_value=self.min_value, max_value=self.max_value,
+                             exclusive_min=self.exclusive_min, exclusive_max=self.exclusive_max)
+            elif self.kind == "bool" and type(value) is not bool:
+                raise ValueError("expected a boolean")
+            elif self.kind == "str" and (not isinstance(value, str) or not value.strip()
+                                         or self.choices is not None and value not in self.choices):
+                raise ValueError("invalid string")
+            elif self.kind == "object":
+                if not isinstance(value, (dict, list)):
+                    raise ValueError("expected an object or array")
+                if self.si_unit != "-":
+                    # A dimensioned collection contains scalar SI samples.
+                    for sample in value.values() if isinstance(value, dict) else value:
+                        require_finite(sample, self.name)
+        except (SolverError, ValueError, OverflowError) as exc:
+            raise SolverError(FailureCode.OUTPUT_VALIDATION_FAILED,
+                              f"Invalid output {self.name}: {exc}", field=self.name) from exc
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -316,6 +323,9 @@ class QualityMetrics:
     conservation: List[ConservationCheck] = field(default_factory=list)
     warnings: List[str] = field(default_factory=list)
 
+    # Field-specific accuracy and solver convergence are independent decisions.
+    field_accuracy: Dict[str, Dict[str, Any]] = field(default_factory=dict)
+
     def __post_init__(self) -> None:
         for opt in (self.residual_norm, self.condition_estimate, self.time_step_s):
             if opt is not None and not math.isfinite(opt):
@@ -332,6 +342,7 @@ class QualityMetrics:
             "time_step_s": self.time_step_s,
             "conservation": [c.to_dict() for c in self.conservation],
             "warnings": list(self.warnings),
+            **({"field_accuracy": copy.deepcopy(self.field_accuracy)} if self.field_accuracy else {}),
         }
 
     @classmethod
@@ -346,6 +357,7 @@ class QualityMetrics:
             time_step_s=d.get("time_step_s"),
             conservation=[ConservationCheck.from_dict(c) for c in d.get("conservation", [])],
             warnings=[str(w) for w in d.get("warnings", [])],
+            field_accuracy=copy.deepcopy(d.get("field_accuracy", {})),
         )
 
 

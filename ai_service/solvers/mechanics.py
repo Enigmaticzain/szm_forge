@@ -60,7 +60,7 @@ def solve_gear_train(
                 )
         if inp.get("external_meshes") is not None:
             ext = sum(1 for st in stages if st.get("mesh_type", "external") == "external")
-            if (ext % 2 == 1) != reversed_dir:
+            if ext != inp["external_meshes"]:
                 raise SolverError(FailureCode.INVALID_INPUT, "external_meshes contradicts stages mesh types")
     else:
         if inp.get("reduction_ratio") is None:

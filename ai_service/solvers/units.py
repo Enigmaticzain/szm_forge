@@ -42,6 +42,7 @@ DIMENSIONS: Dict[str, Dimension] = {
     "N": _dim(m=1, kg=1, s=-2),
     "Pa": _dim(m=-1, kg=1, s=-2),
     "J": _dim(m=2, kg=1, s=-2),
+    "J/kg": _dim(m=2, s=-2),
     "N*m": _dim(m=2, kg=1, s=-2),
     "W": _dim(m=2, kg=1, s=-3),
     "V": _dim(m=2, kg=1, s=-3, A=-1),

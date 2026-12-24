@@ -166,3 +166,22 @@ def test_valid_digest_cannot_restore_inconsistent_physics(tmp_path):
             svc.get_result(solved.job_id, require_revision="r2")
         assert error.value.code == FailureCode.OUTPUT_VALIDATION_FAILED
         assert before == {p.name: p.read_bytes() for p in folder.iterdir()}
+
+
+def test_refinement_keeps_individual_jobs_and_honors_limits(tmp_path):
+    with PhysicsSimulationService(tmp_path) as svc:
+        results = svc.refine_beam_root_stress(UDL, source_revision="beam-A")
+        assert [r.quality.element_count for r in results] == [1, 2, 4, 8, 16]
+        assert len({r.provenance.input_sha256 for r in results}) == 5
+        assert all(r.provenance.source_revision == "beam-A" for r in results)
+        with pytest.raises(SolverError) as error:
+            svc.refine_beam_root_stress(UDL, source_revision="beam-A", max_elements=8)
+        assert error.value.code == FailureCode.NOT_CONVERGED
+        assert len(error.value.details["job_ids"]) == 4
+    with PhysicsSimulationService(tmp_path, revision_provider=lambda: "beam-B") as svc:
+        with pytest.raises(SolverError) as error:
+            svc.refine_beam_root_stress(UDL, source_revision="beam-A")
+        assert error.value.code == FailureCode.STALE_REVISION
+        for index, previous in enumerate(results):
+            reopened = svc.get_result(previous.job_id, require_revision="beam-A")
+            assert reopened.quality.field_accuracy["recovered_root_stress"]["accepted"] is (index == 4)
