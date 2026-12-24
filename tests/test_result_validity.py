@@ -67,15 +67,21 @@ def sample_document() -> dict:
 
 def publish_sample_results(document: dict) -> dict[str, dict]:
     registry = ResultRequestRegistry()
+    # Match the actual pattern multiplicity in the historical compact bill.
+    items = document["spec"].get("items")
+    quantity = (items[0].get("pattern") or {}).get("count", 1) if items else 1
     values = {
-        "mass": {"mass_kg": 0.2826, "units": "kg"},
-        "volume": {"volume_mm3": 36000, "units": "mm^3"},
+        "mass": {"mass_kg": 0.2826 * quantity, "units": "kg"},
+        "volume": {"volume_mm3": 36000 * quantity, "units": "mm^3"},
         "bounds": {"min_mm": [-50, -30, -3], "max_mm": [50, 30, 3], "units": "mm"},
-        "bom": {"bom": [{"quantity": 1, "unit_volume_mm3": 36000}],
-                "total": {"count": 1, "volume_mm3": 36000, "mass_kg": 0.2826, "mass_complete": True}},
+        "bom": {"bom": [{"quantity": quantity, "unit_volume_mm3": 36000}],
+                "total": {"count": quantity, "volume_mm3": 36000 * quantity,
+                          "mass_kg": 0.2826 * quantity, "mass_complete": True}},
     }
     results = {}
     for kind, value in values.items():
+        if kind == "bom" and not items:
+            continue  # BOM requests require a root assembly.
         request = registry.begin(document, kind, request_id=f"initial-{kind}")
         results[kind] = registry.publish(document, request, value)
     return results
@@ -176,6 +182,9 @@ class ResultValidityTests(unittest.TestCase):
         doc = sample_document()
         doc["spec"] = {"kind": "boolean", "op": "cut", "a": doc["spec"],
                        "b": {"kind": "box", "length": 10, "width": 5, "height": 2}}
+        registry = ResultRequestRegistry()
+        with self.assertRaises(ResultValidityError):
+            registry.publish(doc, registry.begin(doc, "bom"), publish_sample_results(sample_document())["bom"]["value"])
         results = publish_sample_results(doc)
         doc["spec"]["a"]["items"][0]["x"] = 10
         self.assertFalse(result_is_current(doc, results["mass"]))

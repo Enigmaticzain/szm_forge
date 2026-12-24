@@ -1,5 +1,6 @@
 """Replay JOB-01 and JOB-02 over loopback with separate production service processes."""
 from contextlib import contextmanager
+import hashlib
 import json
 import math
 import multiprocessing
@@ -118,9 +119,56 @@ def cad(root):
         print("JOB-02 restart rejected null and retained history after recomputing 20000 mm^3")
 
 
+def bills(root):
+    """Divergent totals survive on disk as history only. Never trust a matching digest alone."""
+    args = ("cad_service.main:app", root, "/cad/documents")
+    cases = [("volume_mm3", 1), ("mass_kg", 80)]
+    payload = {"kind": "bom", "result_id": "bill", "expected_revision": 1}
+    urls = []
+    with service(*args) as client:
+        for field, bad in cases:
+            box = {"kind": "box", "length": 100, "width": 60, "height": 6}
+            doc = client.post("/cad/documents", json={
+                "name": field, "density_kg_m3": 7500,
+                "spec": {"kind": "assembly", "items": [{"spec": box}]},
+            }).raise_for_status().json()
+            url = f"/cad/documents/{doc['id']}/derived"
+            result = client.post(url + "/recompute", json=payload).raise_for_status().json()
+            urls.append((url, root / (doc["id"] + ".json"), result["request_id"], field, bad))
+    for url, path, rid, field, bad in urls:
+        state = json.loads(path.read_text())
+        record = state["derived_result_records"][rid]
+        record["value"]["total"][field] = bad
+        if field == "volume_mm3":
+            del record["value_sha256"]
+        else:
+            raw = json.dumps(["bom", record["value"]], sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+            record["value_sha256"] = hashlib.sha256(raw.encode()).hexdigest()
+        path.write_text(json.dumps(state))
+    with service(*args) as client:
+        for url, path, rid, field, bad in urls:
+            before = path.read_bytes()
+            stale = client.get(url).raise_for_status().json()
+            assert stale["recompute_required"] and not stale["results"][0]["valid"]
+            assert path.read_bytes() == before
+            client.post(url + "/recompute", json=payload).raise_for_status()
+    with service(*args) as client:
+        for url, _, rid, field, bad in urls:
+            history = client.get(url).raise_for_status().json()
+            assert not history["recompute_required"]
+            old, current = sorted(history["results"], key=lambda r: r["valid"])
+            assert not old["valid"] and old["request_id"] == rid and old["value"]["total"][field] == bad
+            total = current["value"]["total"]
+            assert current["valid"] and current["request_id"] != rid
+            assert math.isclose(total["volume_mm3"], 36000, rel_tol=0, abs_tol=1e-6)
+            assert math.isclose(total["mass_kg"], .27, rel_tol=0, abs_tol=1e-12)
+    print("BOM restart retained stale evidence and recovered 36000 mm^3 and 0.27 kg")
+
+
 if __name__ == "__main__":
     if not __debug__:
         raise SystemExit("Assertions must be enabled")
     with TemporaryDirectory() as folder:
         plan04(Path(folder) / "workers")
         cad(Path(folder) / "cad")
+        bills(Path(folder) / "bills")

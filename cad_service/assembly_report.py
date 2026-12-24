@@ -1,13 +1,13 @@
 """Order-independent, revision-aware assembly mass, inertia, bounds and BOM report."""
 from __future__ import annotations
 
-import hashlib
-import json
 import math
 from collections.abc import Callable, Sequence
 from typing import Any
 
 import numpy as np
+
+from .bom_validation import geometry_key, row_key, validate_bom
 
 
 def build_assembly_report(
@@ -68,20 +68,8 @@ def build_assembly_report(
         else:
             density = default_density
 
-        geometry = json.dumps(
-            item.spec.model_dump(mode="json"),
-            sort_keys=True,
-            separators=(",", ":"),
-            allow_nan=False,
-        )
-        geometry_revision = hashlib.sha256(geometry.encode("utf-8")).hexdigest()
-        row_identity = json.dumps(
-            [geometry_revision, material_id, material_grade, density],
-            separators=(",", ":"),
-            ensure_ascii=False,
-            allow_nan=False,
-        )
-        row_id = hashlib.sha256(row_identity.encode("utf-8")).hexdigest()
+        geometry_revision = geometry_key(item.spec.model_dump(mode="json"))
+        row_id = row_key(geometry_revision, material_id, material_grade, density)
 
         try:
             measurement_key = (geometry_revision, density)
@@ -216,7 +204,7 @@ def build_assembly_report(
             system_inertia = tensor.tolist()
 
     system_bounds = envelope(merge_boxes(world_boxes)) if world_boxes else None
-    return {
+    report = {
         "status": "success",
         "frame": dict(world_frame),
         "density_kg_m3": default_density,
@@ -248,3 +236,5 @@ def build_assembly_report(
             "the authored size of the source geometry"
         ),
     }
+    validate_bom(report)
+    return report

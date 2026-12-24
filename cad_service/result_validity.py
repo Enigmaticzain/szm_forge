@@ -19,6 +19,8 @@ import threading
 import uuid
 from typing import Any, Optional
 
+from .bom_validation import validate_bom
+
 
 SUPPORTED_DOCUMENT_SCHEMA_VERSION = 3
 RESULT_VALIDITY_VERSION = 1
@@ -463,7 +465,7 @@ def _positive(value: Any) -> bool:
     return _number(value) and value > 0
 
 
-def _checked_value(kind: str, value: Any) -> Any:
+def _checked_value(kind: str, value: Any, document: Mapping[str, Any]) -> Any:
     """Check built-in CAD measurements on both publication and historical reads."""
     value = _plain_json(value, "$.value")
     if kind not in ("volume", "mass", "bounds", "envelope", "bom"):
@@ -487,18 +489,10 @@ def _checked_value(kind: str, value: Any) -> Any:
                 or any(a > b for a, b in zip(lo, hi))):
             raise ResultValidityError("bounds require ordered min/max XYZ coordinates in mm")
     else:
-        rows, total = value.get("bom"), value.get("total")
-        if (not isinstance(total, dict) or not isinstance(rows, list) or not rows
-                or any(not isinstance(r, dict) or type(r.get("quantity")) is not int
-                       or r["quantity"] < 1 or not _positive(r.get("unit_volume_mm3")) for r in rows)
-                or type(total.get("count")) is not int
-                or total["count"] != sum(r["quantity"] for r in rows)
-                or not _positive(total.get("volume_mm3"))):
-            raise ResultValidityError("incomplete BOM or inconsistent quantities")
-        if (type(total.get("mass_complete")) is not bool or "mass_kg" not in total
-                or (total["mass_complete"] and not _positive(total["mass_kg"]))
-                or (not total["mass_complete"] and total["mass_kg"] is not None)):
-            raise ResultValidityError("a BOM with unknown density must keep total mass unknown")
+        try:
+            validate_bom(value, document)
+        except (ValueError, OverflowError) as exc:
+            raise ResultValidityError(f"invalid bill of materials: {exc}") from exc
     return value
 
 
@@ -523,7 +517,7 @@ def result_record_from_request(
     )
     if reason is not None:
         raise StaleResultError(reason)
-    normalized_value = _checked_value(request.kind, value)
+    normalized_value = _checked_value(request.kind, value, document)
     record = {
         "id": request.request_id,
         "document_id": request.document_id,
@@ -579,7 +573,7 @@ def result_stale_reason(document: Mapping[str, Any], result: Mapping[str, Any]) 
     if "value" not in result:
         return "missing_result_value"
     try:
-        value = _checked_value(kind, result["value"])
+        value = _checked_value(kind, result["value"], document)
         if "value_sha256" in result and result["value_sha256"] != _value_digest(kind, value):
             return "invalid_result_value"
         if "result_id" in result and (

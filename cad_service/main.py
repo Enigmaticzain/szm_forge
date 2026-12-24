@@ -1857,6 +1857,9 @@ def recompute_document_result_route(document_id: str, req: DerivedRecomputeReque
         raise HTTPException(404, str(exc)) from exc
     except result_validity.StaleResultError as exc:
         raise HTTPException(409, str(exc)) from exc
+    except result_validity.ResultValidityError as exc:
+        raise HTTPException(422, {"code": "INVALID_ENGINEERING_RESULT", "kind": req.kind,
+                                  "reason": str(exc)}) from exc
     except DocumentStorageError as exc:
         raise HTTPException(500, str(exc)) from exc
     except (ValueError, DocumentError) as exc:
