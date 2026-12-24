@@ -71,12 +71,28 @@ def http_probe():
             "kind": "volume", "result_id": "volume", "expected_revision": 1,
         }).raise_for_status().json()
         path = Path(root) / (doc_id + ".json")
+        assert result["valid"] is True and result["value"]["units"] == "mm^3"
+        assert isclose(result["value"]["volume_mm3"], 20_000, abs_tol=1e-6, rel_tol=0)
         payload = json.loads(path.read_text())
         payload["derived_result_records"][result["request_id"]]["value"] = None
         path.write_text(json.dumps(payload))
+        main.DOCUMENT_STORE = DocumentStore(root)
         loaded = client.get(url).raise_for_status().json()
         cad = {"before": result["value"], "after": loaded["results"][0]["value"],
                "valid": loaded["results"][0]["valid"], "recompute": loaded["recompute_required"]}
+        assert cad["after"] is None and cad["valid"] is False and cad["recompute"] is True
+        assert loaded["results"][0]["validity"] == {"state": "stale", "reason": "invalid_result_value"}
+        replacement = client.post(url + "/recompute", json={
+            "kind": "volume", "result_id": "volume", "expected_revision": 1,
+        }).raise_for_status().json()
+        assert replacement["request_id"] != result["request_id"] and replacement["value"] == result["value"]
+        main.DOCUMENT_STORE = DocumentStore(root)
+        recovered = client.get(url).raise_for_status().json()
+        assert recovered["recompute_required"] is False
+        assert {r["request_id"]: r["valid"] for r in recovered["results"]} == {
+            result["request_id"]: False, replacement["request_id"]: True,
+        }
+        cad["recovered"] = True
     with TemporaryDirectory() as root, patch.object(bridge, "_PLAN04_SERVICE", PhysicsSimulationService(root)), \
             TestClient(bridge.app) as client:
         url = "/api/plan04/jobs"

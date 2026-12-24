@@ -1874,9 +1874,14 @@ def document_derived_results_route(document_id: str):
     # A stale historical record remains visible after a newer solve succeeds.
     def key(r):
         value = r.get("value")
-        return (r.get("kind"), value.get("result_id") if isinstance(value, dict) else None)
+        kind = r.get("kind")
+        label = r.get("result_id", value.get("result_id") if isinstance(value, dict) else None)
+        # Malformed historical records can contain unhashable values.
+        if not isinstance(kind, str) or (label is not None and not isinstance(label, str)):
+            return None
+        return kind, label
 
-    current = {key(r) for r in results if r["valid"]}
+    current = {key(r) for r in results if r["valid"]} - {None}
     return {"results": results, "recompute_required": any(key(r) not in current for r in results)}
 
 
