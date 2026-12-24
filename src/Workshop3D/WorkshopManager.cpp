@@ -22,23 +22,11 @@ std::string NormalizeMaterialName(const std::string& materialName) {
 std::string MaterialIdFor(const std::string& materialName) {
     const std::string material = NormalizeMaterialName(materialName);
 
-    if (material.find("steel") != std::string::npos) return "MAT-STEEL-STRUCT";
-    if (material.find("aluminum") != std::string::npos || material.find("aluminium") != std::string::npos) {
-        return "MAT-AL-6061-T6";
-    }
-    if (material.find("titanium") != std::string::npos) return "MAT-TI-6AL4V";
-    if (material.find("copper") != std::string::npos) return "MAT-CU-C110";
-    return "";
-}
-
-float DensityFor(const std::string& materialName) {
-    const std::string material = NormalizeMaterialName(materialName);
-
-    if (material.find("steel") != std::string::npos) return 7850.0f;
-    if (material.find("aluminum") != std::string::npos || material.find("aluminium") != std::string::npos) return 2700.0f;
-    if (material.find("titanium") != std::string::npos) return 4500.0f;
-    if (material.find("copper") != std::string::npos) return 8960.0f;
-    return 1600.0f;
+    if (material == "steel" || material == "structural steel") return "MAT-STEEL-STRUCT";
+    if (material == "aluminum" || material == "aluminium") return "MAT-AL-6061-T6";
+    if (material == "titanium") return "MAT-TI-6AL4V";
+    if (material == "copper") return "MAT-CU-C110";
+    return materialName; // All other inputs must be exact database IDs.
 }
 
 } // namespace
@@ -168,35 +156,24 @@ namespace SZM::Workshop3D {
         }
 
         ClearWorkshopSimulationComponents();
-
+        // Reject the whole setup instead of solving a subset with guessed properties.
+        for (const auto& entry : assembly->GetAllInstances()) {
+            const auto& props = entry.second->GetPart()->GetProperties();
+            if (!SimulationEngine::CanUseMaterial(MaterialIdFor(props.material))) return 0;
+        }
         for (const auto& [instanceId, instance] : assembly->GetAllInstances()) {
             const auto& props = instance->GetPart()->GetProperties();
             const auto extents = instance->GetScaledSize();
             const float area = static_cast<float>(std::max(0.0005, std::abs(extents.x * extents.z)));
             const float thickness = static_cast<float>(std::max(0.001, std::abs(extents.y)));
-            const float density = props.density > 0.0f ? props.density : DensityFor(props.material);
-            const std::string materialId = MaterialIdFor(props.material);
-
-            const uint32_t componentId = materialId.empty()
-                ? m_Simulation->AddComponent(instance->GetInstanceName())
-                : m_Simulation->AddComponent(instance->GetInstanceName(), materialId, area, thickness);
+            const auto materialId = MaterialIdFor(props.material);
+            const auto componentId = m_Simulation->AddComponent(instance->GetInstanceName(), materialId, area, thickness);
             auto* component = m_Simulation->GetComponent(componentId);
             if (!component) {
-                continue;
+                ClearWorkshopSimulationComponents();
+                return 0;
             }
-
             component->position = instance->GetPosition();
-            component->area = area;
-            component->thickness = thickness;
-            component->density = density;
-            component->yieldStrength = MaterialYieldStrength(props.material);
-            component->thermalConductivity = MaterialThermalConductivity(props.material);
-            if (!props.material.empty()) {
-                component->materialName = props.material;
-                if (materialId.empty()) {
-                    component->materialId.clear();
-                }
-            }
             component->massEstimate = static_cast<float>(instance->GetScaledMass());
 
             m_InstanceToSimulationComponent[instanceId] = component->id;
@@ -211,8 +188,13 @@ namespace SZM::Workshop3D {
             return false;
         }
 
-        if (m_WorkshopComponentIds.empty()) {
-            SetupSimulation();
+        if (m_WorkshopComponentIds.empty() && !SetupSimulation()) return false;
+        const auto assembly = GetActiveAssembly();
+        if (!assembly || assembly->GetInstanceCount() != m_WorkshopComponentIds.size()) return false;
+        for (const auto& [id, instance] : assembly->GetAllInstances()) {
+            const auto* component = m_Simulation->GetComponent(GetSimulationComponentForInstance(id));
+            if (!component || component->materialId != MaterialIdFor(instance->GetPart()->GetProperties().material))
+                return false;
         }
 
         const int steps = std::max(1, static_cast<int>(duration * 60.0f));
@@ -401,38 +383,6 @@ namespace SZM::Workshop3D {
         }
         m_WorkshopComponentIds.clear();
         m_InstanceToSimulationComponent.clear();
-    }
-
-    float WorkshopManager::MaterialYieldStrength(const std::string& materialName) {
-        const std::string material = [&materialName]() {
-            std::string normalized = materialName;
-            std::transform(normalized.begin(), normalized.end(), normalized.begin(), [](unsigned char c) {
-                return static_cast<char>(std::tolower(c));
-            });
-            return normalized;
-        }();
-
-        if (material.find("steel") != std::string::npos) return 250e6f;
-        if (material.find("aluminum") != std::string::npos || material.find("aluminium") != std::string::npos) return 95e6f;
-        if (material.find("titanium") != std::string::npos) return 880e6f;
-        if (material.find("copper") != std::string::npos) return 220e6f;
-        return 120e6f;
-    }
-
-    float WorkshopManager::MaterialThermalConductivity(const std::string& materialName) {
-        const std::string material = [&materialName]() {
-            std::string normalized = materialName;
-            std::transform(normalized.begin(), normalized.end(), normalized.begin(), [](unsigned char c) {
-                return static_cast<char>(std::tolower(c));
-            });
-            return normalized;
-        }();
-
-        if (material.find("steel") != std::string::npos) return 50.0f;
-        if (material.find("aluminum") != std::string::npos || material.find("aluminium") != std::string::npos) return 160.0f;
-        if (material.find("titanium") != std::string::npos) return 7.4f;
-        if (material.find("copper") != std::string::npos) return 385.0f;
-        return 18.0f;
     }
 
 } // namespace SZM::Workshop3D

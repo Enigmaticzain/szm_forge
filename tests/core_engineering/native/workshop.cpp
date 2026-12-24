@@ -140,6 +140,15 @@ int main(int argc, char** argv) try {
             part->GetIndices()[0] = 99;
             require(!app.SaveWorkshop(path) && read(library) == rows && read(file) == data, "invalid save replaced files");
             part->GetIndices()[0] = 0;
+            require(app.SetupSimulation() == 2, "workshop material resolution");
+            const auto* component = engine.GetComponent(app.GetSimulationComponentForInstance(a));
+            require(component && component->materialId == "MAT-AL-6061-T6" &&
+                    component->density == 2700 && component->yieldStrength == 276e6f, "catalog properties");
+            auto props = part->GetProperties();
+            props.material = "unknown steel grade";
+            part->SetProperties(props);
+            require(!app.RunSimulation(0.01f) && !app.SetupSimulation() &&
+                    !app.GetSimulationComponentForInstance(a), "silent material substitution");
             require(assembly->AddInstance(part) > discarded, "recycled occurrence ID");
         }
     }
