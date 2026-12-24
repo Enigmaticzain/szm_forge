@@ -30,7 +30,7 @@ git diff --name-only 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd d460619d3b59452c34
 ```sh
 /tmp/szm-venv/bin/python -B -m pytest -q tests/test_simready_manifest.py   # 33 passed
 /tmp/szm-venv/bin/python -B -m pytest -q tests/test_asset_permissions.py   # 19 passed
-# combined: 52 passed in 0.18s
+# combined: 52 passed in 0.16-0.22 s across runs (0.22 s at the tested commit)
 ```
 
 `replay_local_package` on the owned fixture returned
