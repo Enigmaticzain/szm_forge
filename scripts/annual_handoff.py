@@ -14,6 +14,8 @@ LIBRARY = '21107cdfdc828a4e18b827585cb2d56a4f19cf17'
 EXPANDED = '8b9b891d0cfc65bdfb7793387b9e1ae8eb1d581e'
 INTERFACE = 'docs/engineering/research/planning-interface/'
 COVERAGE = 'c862a2f419f63466f272c441ba6236b8d2e1fb3d20465636fb669d2d81b27065'
+CURRENT = '0b1521e7ce6740aeac45c9090207a5701f830957'
+BOM_TESTED = 'ca3a2c0194d6f17272e531f2189e0c70919d9764'
 REPAIR = 'a65c9ab12fd599aa3c3e505e8011b11e25c0b1e8'
 REPAIR_PRODUCT = '02370ffb4fc3a880b08400abec9a2974ce17e9a8'
 REPAIR_TESTED = '933a5466aff6a73547f1519f0ac8f0ae5649301a'
@@ -31,7 +33,10 @@ RESERVED = {
     71: ('ARC-RESULTS-001', 'cad_service/result_validity.py',
          'Compare old and approved dependency propagation on the same snapshot. '
          'Keep unchanged local mass, invalidate world inertia after translation and reject a late result. '
-         'Require pose for world tensors. Refuse null volume at publication and read (JOB-02). Reject a one-row 36000 mm³ BOM claiming 1 mm³ total. Require arithmetic consistency after restart.'),
+         'Require pose for world tensors. Refuse null volume at publication and read (JOB-02). Reject a one-row 36000 mm³ BOM claiming 1 mm³ total. For two such plates at 7800 kg/m³ require quantity 2, 72000 mm³ and 0.5616 kg '
+         '(0.2808 kg each, absolute tolerances 1e-6 mm³ and 1e-12 kg). Reject wrong finite mass, volume, '
+         'membership, units and completeness at publication and on legacy read after restart. Preserve unknown '
+         'density as incomplete and the last good result on failed replacement. Require arithmetic consistency after restart.'),
     72: ('ARC-SOLVER-001', 'ai_service/solvers/jobs.py',
          'Use the approved snapshot boundary in shadow mode. Complete the 72000 mm³ job after '
          'a resize to 60000 mm³. Preserve history, expose no current value and cancel safely on restart. Block forged worker outputs (JOB-01) and stale remesh reads (NAT-05).'),
@@ -53,7 +58,7 @@ def check(ok, reason):
 
 def verify_heads(rows):
     heads = {ref: sha for sha, ref in (line.split() for line in rows.splitlines())}
-    for number, pin in ((157, ARCH), (158, EXPANDED), (160, REPAIR)):
+    for number, pin in ((157, ARCH), (158, EXPANDED), (160, CURRENT)):
         check(heads.get(f'refs/pull/{number}/head') == pin,
               f'PR {number} unavailable or changed. Review new evidence before migrating.')
 
@@ -262,6 +267,15 @@ def verify(live=False):
         master = read(LIBRARY, MASTER, '829be4539eda9695e9e770d1a690734a46bf7ebf84cc862be2522c17a02edacc')
         verify_packets(master, study, updated)
         verify_repair(study, frozen)
+        receipt = 'docs/reports/ops-core-repairs-2027/return.json'
+        check(read(CURRENT, receipt)['tested'] == BOM_TESTED, 'Recheck the latest BOM evidence')
+        for before, after in ((REPAIR, BOM_TESTED), (BOM_TESTED, CURRENT)):
+            subprocess.run(['git','merge-base','--is-ancestor',before,after],cwd=ROOT,check=True)
+        diff = subprocess.check_output(['git','diff','--name-only',BOM_TESTED,CURRENT],cwd=ROOT,text=True)
+        check(set(diff.splitlines()) == {receipt, 'cad_kernel/constraints.py',
+                                          'tests/test_gear_sketch_integrity.py'}, 'Recheck post-test drift')
+        for name, digest in frozen.items():
+            read(CURRENT, directory+name, digest)
         verify_expansion()
         verify_inputs(arch, requests, planning, study)
         check_catalog(catalog, study, arch)
@@ -270,7 +284,7 @@ def verify(live=False):
             check((ROOT/path).is_file(), 'Review moved owner '+path)
     except (subprocess.SubprocessError, KeyError, TypeError, OSError) as exc:
         raise ValueError('Owner evidence unavailable. Fetch PRs 157, 158 and 160 and reconcile the pins.') from exc
-    print(f'{ARCH}, {EXPANDED} and {REPAIR} match the reviewed inputs. Draft evidence only. Production migration remains held.')
+    print(f'{ARCH}, {EXPANDED} and {CURRENT} match the reviewed inputs. Draft evidence only. Production migration remains held.')
 
 
 def notes(n, week, gate):
@@ -283,6 +297,8 @@ def notes(n, week, gate):
         lines.append(f'Check {REPAIR_FILE} at {REPAIR} against tested product {REPAIR_PRODUCT}. '
                      'Credit existing fixes only after independent receiving-build replay. Preserve prior files, '
                      'recompute unverifiable results and restore all backups on any mismatch.')
+        lines.append(f'Recheck follow-up {CURRENT} separately. Its return covers {BOM_TESTED}. '
+                     'Replay tests/test_bom_integrity.py and tests/test_gear_sketch_integrity.py on the actual candidate.')
         owner, path, procedure = RESERVED[n]
         lines.append(f'Conditional production scope for {owner} · `{path}`. {procedure} '
                      'Verify the manifest, architecture review and explicit owner approval first. '

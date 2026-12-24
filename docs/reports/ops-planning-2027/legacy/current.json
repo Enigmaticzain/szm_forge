@@ -1,5 +1,5 @@
 {
-  "read_utc": "2026-12-24T06:58Z",
+  "read_utc": "2026-12-24T17:02Z",
   "main": "d460619d3b59452c34334a6e7846a3cb313b80fb",
   "main_protected": false,
   "status_enforcement": "off",
@@ -27,7 +27,7 @@
   "additional_pulls": {
     "160": {
       "state": "open",
-      "head": "a65c9ab12fd599aa3c3e505e8011b11e25c0b1e8",
+      "head": "0b1521e7ce6740aeac45c9090207a5701f830957",
       "branch": "repair/core-engineering-2027",
       "base": "work",
       "draft": true
@@ -55,7 +55,7 @@
     },
     "156": {
       "state": "open",
-      "head": "38058b2bacb742c168c82451e27aac60804d7cbd",
+      "head": "534e4340d0a28c7eef06442cd15be605967133e0",
       "branch": "planning/2027-audit",
       "base": "main",
       "draft": true

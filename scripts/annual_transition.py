@@ -43,7 +43,7 @@ def inventory(snapshot):
         require(pulls[child]['base'] == pulls[parent]['branch'] and pulls[parent]['base'] == 'main',
                 f'Review stack #{child} on #{parent}')
     require(pulls['157']['head'] == annual.handoff.ARCH and pulls['158']['head'] == annual.handoff.EXPANDED
-            and pulls['160']['head'] == annual.handoff.REPAIR,
+            and pulls['160']['head'] == annual.handoff.CURRENT,
             'Refresh architecture and research evidence')
     other = snapshot['alternate']
     require(other['task'] == '11.008' and other['head'] == heads[other['branch']]

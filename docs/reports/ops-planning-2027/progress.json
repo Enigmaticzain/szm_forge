@@ -279,5 +279,18 @@
       "30": 1840,
       "50": 1940
     }
+  },
+  "operations": {
+    "previous": "534e4340d0a28c7eef06442cd15be605967133e0",
+    "status": "In progress. No production authority.",
+    "at": "2026-12-24T17:05Z",
+    "input": "0b1521e7ce6740aeac45c9090207a5701f830957",
+    "done": [
+      "Verified live PR stack and inventory. Kept historical repair evidence separate. Added mass, volume and restart controls at 71B. Passed 13 transition and intake tests."
+    ],
+    "next": [
+      "Build and rehearse annual dispatcher on the isolated ownership stack. Validate actual application paths.",
+      "Audit expanded briefs, measure scheduling, complete acceptance.json, integrate CI and report residual holds."
+    ]
   }
 }

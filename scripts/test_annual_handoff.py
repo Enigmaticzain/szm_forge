@@ -16,11 +16,17 @@ class Coordination(unittest.TestCase):
                         observed[owner] = file
         self.assertEqual(len(observed), 4)
 
+    def test_bom_acceptance(self):
+        gate = annual.integrate(next(g for g in annual.generate() if g[-1]['set']==71))
+        for phrase in ('72000 mm³', '0.5616 kg', '0.2808 kg', '7800 kg/m³', 'wrong finite mass',
+                       'legacy read after restart', handoff.CURRENT, handoff.REPAIR):
+            self.assertIn(phrase, gate)
+
     def test_remote_drift(self):
         left = f'{handoff.ARCH} refs/pull/157/head'
         right = f'{handoff.EXPANDED} refs/pull/158/head'
         both = left+'\n'+right
-        right += f'\n{handoff.REPAIR} refs/pull/160/head'
+        right += f'\n{handoff.CURRENT} refs/pull/160/head'
         handoff.verify_heads(left+'\n'+right)
         for sample in (left, right, both, '', left+'\n'+right.replace(handoff.EXPANDED, 'f'*40)):
             with self.assertRaises(ValueError):
