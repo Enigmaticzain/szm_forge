@@ -1,6 +1,6 @@
 {
   "task": "11.006",
-  "head": "PENDING-PR-HEAD",
+  "head": "8b240082fb373b34004cad08cbd1badcff3ec9df",
   "reviewer": "Independent re-verification — continuation agent session distinct from the authoring owner",
   "replay": {
     "command": "cd \"new ui\" && npm ci --ignore-scripts --no-audit --no-fund; cp ../docs/reports/11.006/mate-replay.11.006.test.ts src/components/BodyDesign/MateReplay11006.test.ts; node_modules/.bin/vitest run --maxWorkers=1 --no-file-parallelism src/components/BodyDesign/MateReplay11006.test.ts src/components/BodyDesign/InteractiveAssemblyEditor.test.ts src/components/BodyDesign/AssemblyView.test.ts; rm src/components/BodyDesign/MateReplay11006.test.ts",
