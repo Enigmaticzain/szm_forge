@@ -85,6 +85,7 @@ class Records(unittest.TestCase):
             ("19.003", "CAP-0002"),
             ("139.001", "CAP-0004"),
             ("160.001", "CAP-0001"),
+            ("384.019", "CAP-0015"),
             ("20.001", "CAP-0001"),
             ("Implement parametric spur gear generation and mating validation.", "CAP-0001"),
         ]:

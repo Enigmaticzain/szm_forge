@@ -2,7 +2,7 @@
 
 [Searchable index](INDEX.md) · [Planning interface](planning-interface/README.md) · [Machine lab](lab/README.md) · [Checkpoint](../../reports/ops-engineering-intelligence/FINAL_REPORT.md)
 
-**Start with an assignment or a capability.** This research snapshot covers 21 capabilities and 68 assignment suggestions. Choose an existing engineering comparison, inspect the stated limits and reproduce its negative control. Production model, solver contracts and assignment issuance stay with their owners.
+**Start with an assignment or a capability.** This research snapshot covers 21 capabilities and 69 assignment suggestions. Choose an existing engineering comparison, inspect the stated limits and reproduce its negative control. Production model, solver contracts and assignment issuance stay with their owners.
 
 ## Find and replay evidence
 

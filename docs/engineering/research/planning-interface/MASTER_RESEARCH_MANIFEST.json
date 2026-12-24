@@ -9,7 +9,7 @@
     "EIL-MAT-001": "SRC-0001",
     "EIL-STEP-001": "SRC-0002"
   },
-  "annual_preview": "9edd4571e03f28d70ea8011803c792e2b97858ba",
+  "annual_preview": "ce7f4c73d78016b098160933a731eeb0299b0002",
   "architecture": "https://github.com/Enigmaticzain/szm_forge/blob/0b025df5bba1f5231579585f610ba5debab4b39b/docs/engineering/core-architecture/ARCHITECTURE_MANIFEST.json",
   "assignments": {
     "10.008": [
@@ -160,6 +160,9 @@
       "CAP-0011"
     ],
     "375.012": [
+      "CAP-0015"
+    ],
+    "384.019": [
       "CAP-0015"
     ],
     "40.002": [
@@ -863,7 +866,7 @@
         "ai_service/ai/llm_provider.py",
         "training/colab_finetune_workflow.py"
       ],
-      "gaps": "SmolLM2 and Qwen defaults differ. No weight inspection, speed or license clearance.",
+      "gaps": "SmolLM2 and Qwen defaults differ. EXP-0011 tests nine identity fields synthetically. For 384.019 verify actual offline token IDs after a matching reload. No weights, speed or license clearance.",
       "id": "CAP-0015",
       "license_ids": [
         "LIC-0301",

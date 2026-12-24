@@ -17,7 +17,7 @@ else:
 
 ROOT, HERE = catalog.ROOT, catalog.HERE
 PREFIX = HERE.relative_to(ROOT).as_posix()
-ANNUAL = "9edd4571e03f28d70ea8011803c792e2b97858ba"
+ANNUAL = "ce7f4c73d78016b098160933a731eeb0299b0002"
 BRANCH = "research/engineering-intelligence"
 TYPES = "SRC ALG DAT MOD MAT FEA EXP SKL PRT REF LIC CAP".split()
 COMMERCIAL = {

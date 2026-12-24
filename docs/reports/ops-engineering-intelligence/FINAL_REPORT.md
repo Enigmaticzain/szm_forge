@@ -15,7 +15,7 @@
 | Skills | Eight portable specialist workflows plus the native comparison replay skill. |
 | Experiments | 34 registered and replayed. Fifteen pilot controls and nineteen machine cases. Additional guide diagnostics have no effect on this count. |
 | Prototypes | Eight isolated comparisons. Seven pilot paths cover STEP fixture inspection, owned supplier metadata, bolt edit, units, pipe, beam and streaming. One compares the real gearbox solver. These tests do not promote a complete external project to R4. |
-| Planning | 21 capabilities across A–M. 47 current and 21 preview task IDs checked. Eight original EIL aliases retained. No assignment or architecture files changed. |
+| Planning | 21 capabilities across A–M. 47 current and 22 preview task IDs checked. Eight original EIL aliases retained. No assignment or architecture files changed. |
 
 ## Results worth acting on
 

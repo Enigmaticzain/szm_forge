@@ -1,6 +1,6 @@
 # Read-only planning handoff
 
-Use [MASTER_RESEARCH_MANIFEST.json](MASTER_RESEARCH_MANIFEST.json) at a **pinned Git commit** of `research/engineering-intelligence`. Get the tested commit from [the return](../../../reports/ops-engineering-intelligence/return.json). The generated file omits its own commit ID. Export below adds the clean checkout revision. This is a separate opt-in format. Retain the original [eight EIL references](../manifest.json) and `catalog.py --export` for existing consumers. No annual files are generated here.
+Use [MASTER_RESEARCH_MANIFEST.json](MASTER_RESEARCH_MANIFEST.json) at a **pinned Git commit** of `research/engineering-intelligence`. Get the tested commit from [the return](../../../reports/ops-engineering-intelligence/return.json). The generated file omits its own commit ID. Export below adds the clean checkout revision. For PR 156 at ce7f4c73, 384.019 maps to CAP-0015. Reject mismatches with EXP-0011 before testing a real offline reload. This is a separate opt-in format. Retain the original [eight EIL references](../manifest.json) and `catalog.py --export` for existing consumers. No annual files are generated here.
 
 ## Import and resolve
 
@@ -30,7 +30,7 @@ python3 -B "$R/library.py" --json show EIL-MAT-001 LIC-0001 EXP-0001
 Expect CAP-0001 with SKL-0001, CAP-0002 with EXP-0108 and CAP-0004 with EXP-0002. To verify the issued and preview IDs without checking out the annual branch, fetch the reviewed Git object and compare.
 
 ```sh
-git fetch --no-tags origin 9edd4571e03f28d70ea8011803c792e2b97858ba
+git fetch --no-tags origin ce7f4c73d78016b098160933a731eeb0299b0002
 python3 -B docs/engineering/research/library.py check --annual
 ```
 

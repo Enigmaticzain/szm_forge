@@ -2,7 +2,7 @@
   "as_of": "2026-12-24",
   "assignments": {
     "current": 47,
-    "preview": 21
+    "preview": 22
   },
   "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
   "branch": "research/engineering-intelligence",
@@ -77,7 +77,7 @@
     "156": {
       "branch": "planning/2027-audit",
       "draft": true,
-      "revision": "9edd4571e03f28d70ea8011803c792e2b97858ba",
+      "revision": "ce7f4c73d78016b098160933a731eeb0299b0002",
       "state": "OPEN"
     },
     "157": {

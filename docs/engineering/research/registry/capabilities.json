@@ -330,7 +330,8 @@
     "assignments": [
       "48.004",
       "53.001",
-      "375.012"
+      "375.012",
+      "384.019"
     ],
     "links": [
       "SRC-0301",
@@ -344,7 +345,7 @@
       "SKL-0008"
     ],
     "approach": "Compare export identity before any load. Group by family before measuring padding, labels and task accuracy.",
-    "gaps": "SmolLM2 and Qwen defaults differ. No weight inspection, speed or license clearance.",
+    "gaps": "SmolLM2 and Qwen defaults differ. EXP-0011 tests nine identity fields synthetically. For 384.019 verify actual offline token IDs after a matching reload. No weights, speed or license clearance.",
     "alternative": "Use deterministic typed templates for known CAD operations.",
     "complexity": "high"
   },

@@ -11,7 +11,7 @@ git fetch --no-tags origin main research/engineering-intelligence
 git branch --show-current
 git rev-parse HEAD origin/main
 git ls-remote origin refs/pull/120/head refs/pull/151/head refs/pull/154/head refs/pull/155/head refs/pull/156/head refs/pull/157/head refs/pull/158/head refs/pull/159/head
-git fetch --no-tags origin 9edd4571e03f28d70ea8011803c792e2b97858ba
+git fetch --no-tags origin ce7f4c73d78016b098160933a731eeb0299b0002
 git fetch --no-tags origin 0b025df5bba1f5231579585f610ba5debab4b39b
 R=docs/engineering/research
 python3 -B "$R/library.py" check --annual
