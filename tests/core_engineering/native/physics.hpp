@@ -52,6 +52,71 @@ inline void verifyPhysics(const std::string& dir) {
            engine.GetComponents().size() == 5, "invalid ladder replaced table");
     std::cout << "NAT-06 PASS explicit material, SI, ECS and table preservation\n";
     engine.ClearAllComponents();
+    const auto mid = engine.AddComponent("mesh", "MAT-STEEL-STRUCT", .01f, .01f);
+    const auto* meshPart = engine.GetComponent(mid);
+    expect(meshPart, "missing mesh component");
+    SimulationEngine::Tet4MeshPayload mesh;
+    mesh.nodes = {{0,0,0}, {1,0,0}, {0,1,0}, {0,0,1}};
+    mesh.elements = {{{0,1,2,3}}};
+    mesh.fixedNodeIds = {0,2,3};
+    mesh.loads = {{1, {1000,0,0}}};
+    auto ecsStress = [&] {
+        return scene.GetComponent<SceneGraph::PhysicsStateComponent>(engine.GetEntityForComponent(mid)).stress;
+    };
+    auto waitForMesh = [&] {
+        using namespace std::chrono_literals;
+        const auto end = std::chrono::steady_clock::now() + 10s;
+        while (!meshPart->feaResultAvailable && std::chrono::steady_clock::now() < end) {
+            engine.Tick(.001);
+            std::this_thread::sleep_for(2ms);
+        }
+        expect(meshPart->feaResultAvailable && meshPart->feaMeshSource == mesh.source, "missing result");
+        engine.Tick(.001);
+        expect(meshPart->stress == ecsStress(), "inconsistent solver views after Tick");
+    };
+    auto withdrawn = [&] {
+        expect(!meshPart->feaResultAvailable && meshPart->feaNodePositions.empty() &&
+               meshPart->feaTet4Elements.empty() && meshPart->feaSurfaceTriangles.empty() &&
+               meshPart->nodalStressField.empty() && meshPart->nodalDisplacementField.empty() &&
+               meshPart->feaSolver.empty() && meshPart->feaMeshSource.empty() &&
+               meshPart->maxDisplacement == 0 && meshPart->stress == 0 && ecsStress() == 0,
+               "stale simulation fields");
+    };
+    expect(engine.SubmitTet4Mesh(mid, mesh), "submit fixture");
+    waitForMesh();
+    const float before = meshPart->maxDisplacement;
+    auto invalid = mesh;
+    invalid.fixedNodeIds.clear();
+    expect(!engine.SubmitTet4Mesh(mid, invalid) && meshPart->feaResultAvailable &&
+           meshPart->maxDisplacement == before, "rejected edit damaged last result");
+    mesh.loads.front().second.x = 2000;
+    expect(engine.SubmitTet4Mesh(mid, mesh), "load change");
+    withdrawn();
+    mesh.loads.front().second.x = 500; // editing the caller's copy must not affect the worker
+    waitForMesh();
+    expect(before > 0 && std::abs(meshPart->maxDisplacement / before - 2) < 1e-5,
+           "load scaling or immutable snapshot");
+    mesh.loads.front().second.x = 2000;
+    mesh.fixedNodeIds = {0,1,3};
+    expect(engine.SubmitTet4Mesh(mid, mesh), "support change");
+    withdrawn();
+    // Change away and back before Tick. Equal final inputs cannot revive an old request.
+    expect(engine.SetComponentGeometry(mid, .02f, .01f) && engine.SetComponentGeometry(mid, .01f, .01f),
+           "geometry edits");
+    mesh.fixedNodeIds = {0,2,3};
+    mesh.source = "replacement";
+    using namespace std::chrono_literals;
+    const auto end = std::chrono::steady_clock::now() + 10s;
+    while (!engine.SubmitTet4Mesh(mid, mesh)) {
+        engine.Tick(.001);
+        withdrawn();
+        expect(std::chrono::steady_clock::now() < end, "stale job not reaped");
+        std::this_thread::sleep_for(2ms);
+    }
+    waitForMesh();
+    expect(engine.SetComponentMaterial(mid, "MAT-CU-C110"), "material edit");
+    withdrawn();
+    std::cout << "NAT-05 PASS remesh, load, support, revision and ECS consistency\n";
     engine.Shutdown();
 }
 

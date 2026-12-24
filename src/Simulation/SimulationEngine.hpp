@@ -138,6 +138,7 @@ private:
     std::unordered_map<uint32_t, SceneGraph::Entity> m_EntityByComponentId;
 
     // ECS bridge: push legacy state into components, pull results back out.
+    void InvalidateFea(SimulationComponent& comp);
     void SyncComponentToEcs(const SimulationComponent& comp);
     void SyncEcsToComponent(SimulationComponent& comp);
     uint32_t m_NextComponentId = 1;
