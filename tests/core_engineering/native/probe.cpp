@@ -40,10 +40,23 @@ void workshop(const std::string& dir) {
     };
     sync.Sync(scene, assembly);
     require(x(a) == 0.01 && x(b) == 0.01, "initial mesh");
-    part->GetVertices()[1].x = 0.02;
+    const auto left = sync.EntityFor(a), right = sync.EntityFor(b);
+    auto& vertices = part->GetVertices();
+    vertices[1].x = 0.02;
     sync.Sync(scene, assembly);
     check("NAT-01", x(a) == 0.02 && x(b) == 0.02, "same Part, new vertices in both ECS instances");
     std::cout << "scene_x_m=" << x(a) << ',' << x(b) << '\n';
+    require(sync.EntityFor(a) == left && sync.EntityFor(b) == right && part->GetBBoxMax().x == 0.02,
+            "geometry update replaced occurrence handles or retained stale bounds");
+    part->GetIndices() = {0,2,1};
+    part->GetNormals() = {{0,0,-1}, {0,0,-1}, {0,0,-1}};
+    sync.Sync(scene, assembly);
+    const auto& mesh = scene.GetComponent<SceneGraph::MeshComponent>(right);
+    require(mesh.indices.at(1) == 2 && mesh.normals.at(0).z == -1, "topology and normals");
+    vertices[1].x = 0.03;
+    sync.Sync(scene, assembly);
+    require(x(a) == 0.03 && x(b) == 0.03, "retained vector reference");
+    vertices[1].x = 0.02;
     sync.Clear(scene);
     sync.Sync(scene, assembly);
     require(x(a) == 0.02 && x(b) == 0.02, "clear/rebuild mesh");
