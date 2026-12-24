@@ -8,9 +8,9 @@ from shapely.geometry import Polygon
 from shapely.ops import unary_union
 
 from cad_kernel.sketch import Sketch
-from cad_service.main import app
+from cad_service.main import AssemblySpec, BoxSpec, _derived_value, app
 from cad_service.result_validity import ResultRequestRegistry, result_stale_reason
-from cad_service.standard_parts import build_gear_pair
+from cad_service.standard_parts import GearSpec, build_gear_pair
 
 
 def _sections(z2, backlash=0):
@@ -81,7 +81,8 @@ def test_only_affected_geometry_requires_rebuild(spec, old_key, stale):
     # Historical geometry keys measured at a65c9ab12 on the three authored specs.
     doc = {"id": "assembly", "revision": 1, "spec": spec}
     jobs = ResultRequestRegistry()
-    record = jobs.publish(doc, jobs.begin(doc, "volume"), {"volume_mm3": 20000})
+    model = {"gear": GearSpec, "assembly": AssemblySpec, "box": BoxSpec}[spec["kind"]](**spec)
+    record = jobs.publish(doc, jobs.begin(doc, "volume"), _derived_value(model, "volume", None))
     assert result_stale_reason(doc, record) is None
     record["fingerprints"]["geometry"] = old_key
     expected = "input_fingerprint_changed:geometry" if stale else None
@@ -173,3 +174,22 @@ def test_missing_or_malformed_distance_is_not_a_solve(value):
     sketch = _bar()
     sketch.add_constraint("distance", ["a", "b"], value)
     assert TestClient(app).post("/cad/sketch/solve", json=sketch.to_dict()).status_code == 422
+
+
+@pytest.mark.parametrize("wrapped", [False, True])
+def test_model_beats_flat_cache_even_on_the_editor_solve_route(wrapped):
+    sketch = _bar()
+    sketch.add_constraint("distance", ["a", "b"], 10)
+    bad = sketch.add_constraint("distance", ["a", "b"], 12)
+    body = {"model": sketch.to_dict(), "entities": [], "units": "mm"}
+    with TestClient(app) as client:
+        def solve():
+            return client.post("/api/sketch/solve", json={"sketch": body} if wrapped else body)
+
+        result = solve().raise_for_status().json()
+        assert not result["solved"] and bad in result["conflicting_constraints"]
+        body["units"] = "m"
+        assert solve().status_code == 422
+        body["units"] = "mm"
+        body["model"] = {}
+        assert solve().status_code == 422

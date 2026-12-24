@@ -2619,7 +2619,8 @@ class SketchSolveRequest(BaseModel):
     # UI DTO format
     plane: Optional[Dict[str, Any]] = None
     dimensions: Optional[List[Dict[str, Any]]] = None
-    # wrapped form { "sketch": { ... } }
+    # The desktop sends the model alongside its flat rendering cache.
+    model: Optional[Dict[str, Any]] = None
     sketch: Optional[Dict[str, Any]] = None
 
 
@@ -2702,18 +2703,23 @@ def _solve_ui_dto(payload: Dict[str, Any]) -> Dict[str, Any]:
 @app.post("/cad/sketch/solve")
 def sketch_solve_route(req: SketchSolveRequest):
     payload = req.model_dump(exclude_none=True)
-    # Unwrap { sketch: {...} } if present
-    if "sketch" in payload and isinstance(payload["sketch"], dict):
-        inner = payload["sketch"]
-        # If inner carries a constrained model, prefer it.
-        if isinstance(inner.get("model"), dict) and "points" in inner["model"]:
-            payload = inner["model"]
-        elif "points" in inner and "parameters" in inner:
-            payload = inner
-        elif "points" in inner and "entities" in inner and "constraints" in inner:
+    inner = payload.get("sketch", payload)
+    if "model" in req.model_fields_set and req.sketch is not None:
+        raise HTTPException(status_code=422, detail="Specify one authoritative sketch model")
+    if "model" in inner or "model" in req.model_fields_set:
+        # A malformed constrained model must never become a successful
+        # unconstrained echo of the editor's cached line segments.
+        model = inner.get("model")
+        if (not isinstance(model, dict) or not isinstance(model.get("points"), dict)
+                or not isinstance(model.get("parameters"), dict)):
+            raise HTTPException(status_code=422, detail="Expected a constrained sketch model")
+        if any(item.get("units", "mm") != "mm" for item in (payload, inner, model)):
+            raise HTTPException(status_code=422, detail="Use millimetres for the constrained editor model")
+        payload = model
+    elif "sketch" in payload:
+        if "points" in inner and ("parameters" in inner or "constraints" in inner):
             payload = inner
         else:
-            # may be a wrapped simple DTO
             payload = {**inner, **{k: v for k, v in payload.items() if k != "sketch"}}
 
     # cad_kernel format?
