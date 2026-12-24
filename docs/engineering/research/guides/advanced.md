@@ -1,6 +1,6 @@
 # Advanced research · What would justify the next trial?
 
-**Start with the thermal reference and test reduced-order prediction first.** Eight held-out fin profiles compress well using four modes. The experiment below measures representation error only. Predicting the coefficients without solving the full field and saving total time remain open questions.
+**Prefer the direct formula for the uniform fin.** The earlier projection study below measures representation error. The [follow-up trial](../trials/thermal/README.md) predicted five held-out profiles with 0.001546 K maximum error. At 1,000 queries the reduced method including setup took about 3.3 times as long as the closed form. Recheck on a more expensive geometry before proposing an accelerator. See the [implementation and test reviews](../registry/expansion.json) for alternative methods.
 
 These are research recommendations for the [existing leads](../registry/leads.json). Source and test inspection establish what the APIs implement. Only the local Forge and NumPy experiment below was executed for this comparison. No external candidate package, pretrained weights or publication benchmark was reproduced. The budgets and thresholds are proposed limits for screening, with no spending commitment. Recheck pinned terms and dependencies before installation. Keep generated observations and predictions outside shared solvers.
 

@@ -2,7 +2,14 @@
 
 The [inventory](INVENTORY.json) records the shared starting point and observed PR heads. The [return](return.json) pins the last verified revision. Branch `research/engineering-intelligence` is the sole write target. Never repurpose the local or remote work branch. The earlier replay checkpoint at fb6b8b3a preserved eight IDs. The machine and pilot evidence checkpoint is b93c350df40bde2803f5f56134a2e27d6d59bd19. [Continue here](CONTINUE.md).
 
-## Audit and ownership
+## Expansion from 21107cdf
+
+- 45e71b29d processed 75 prior leads, preserved a repository redirect, and added the first 13 experiments. 0e8832b3e joined the reviewed cases with the full registry and architecture preview. 1389cb8b9 added three application controls, four further source reviews, two skills and the measured dependency closure.
+- Rechecked PR 156 at 38058b2b and PR 157 at 0b025df5. The planner reads the previous PR 158 revision and both frozen file digests. The new matrix and expanded manifest are available for separate adoption. PR 160 remains outside the research scope.
+- All 75 screens have documentation and terms blobs plus the reviewed tree and commit date. Twelve advanced to implementation review. Manifold reached a scoped R4, and a second Safetensors path resolved to the existing SRC-0302. The remaining 61 stay at R1. The prior SciPy record advanced from R2 to R4 at a measured release revision.
+- [Current counts and decisions](FINAL_REPORT.md) supersede earlier inventory numbers below. No production, plan, test suite or architecture ownership changed.
+
+## Original audit and ownership
 
 Read the product vision, architecture contract, project memory, qualification, feature and defect registers, resource budget, reuse ledger, sources, validation framework, reporting policy, active plan, service requirements and existing agent skills. Traced CAD, drawings, solver registry, AI provider, training defaults, asset eligibility, measurement and rendering paths. Exact application paths are linked per capability. On main, the resource budget describes a candidate laptop and a distinct CI measurement. No new laptop evidence.
 
@@ -15,18 +22,18 @@ Read the product vision, architecture contract, project memory, qualification, f
 
 | Department | Evidence available | Next missing evidence |
 |---|---|---|
-| A CAD | STEP units, duplicate IDs, parameter edit, three feature studies | Independent closed-solid inspection and healing controls |
-| B Mechanical | Ten analytical machines including threaded joint and two-stage drive | Gear phase sweep, calibrated losses, real duty and bearing catalog rights |
+| A CAD | STEP units, duplicate IDs, parameter edit, three feature studies | General topology, tilted cutters and healing controls |
+| B Mechanical | Ten analytical machines including threaded joint and two-stage drive | Continuous interference bounds, calibrated losses, real duty and bearing catalog rights |
 | C Mathematics | Unit conversion, tensor shift, finite residuals and exact integer search | Uncertainty propagation, conditioning and constrained sketch singularities |
 | D Physics | Beam, contact, flow, heat, transient and vibration references | Independent mesh convergence and nonlinear constitutive checks |
 | E Materials | Graphite thermal point, state and refusal controls | Measured lots, direction, surface, process, uncertainty and independent sources |
 | F AI | Four model-family reviews and adapter/training checks | Authoritative cards, actual deployment trial and labeled CAD accuracy |
-| G Assets | Six external metadata screens and three controlled fixtures | Rights and dependency review, dimensioned sample and permitted machinery failure data |
+| G Assets | Eight external file or index screens and four local fixtures | Rights and dependency review, dimensioned sample and permitted machinery failure data |
 | H Features | Hole editing, stale references and regeneration | Multiple feature reordering and persistent references |
 | I Manufacturing | Blank bounds and drawing export | Process capability, inspection, GD&T evidence and qualified review |
 | J Lifecycle | Held-out wear, cycle histories and motor residuals | Machine-grouped measured histories with censoring and drift |
 | K Visualization | Packed instance and corner checks, XR source review | Real frame time, tracking failure and calibrated device tests |
 | L Acceleration | FTS5, source verification cache and stable assignment lookup | Retrieval evaluation on withheld prompts, false matches and abstention |
-| M Advanced | Thermal subspace projection and pinned experimental leads | Prospective reduced-order prediction, residuals and total cost |
+| M Advanced | Thermal subspace projection and pinned experimental leads | Prospective prediction on a more expensive geometry with full setup cost |
 
 The larger targets remain open. Count unique resources by evidence level. Never promote metadata screens, synthetic controls or repeated revisions to independent engineering verification. The priority order and commands are in the continuation record. The engineering documentation owner can add a single link from REUSE.md or SOURCES.md to docs/engineering/research/README.md after review.

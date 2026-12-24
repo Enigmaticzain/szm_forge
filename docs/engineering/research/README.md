@@ -2,7 +2,7 @@
 
 [Searchable index](INDEX.md) · [Planning interface](planning-interface/README.md) · [Machine lab](lab/README.md) · [Checkpoint](../../reports/ops-engineering-intelligence/FINAL_REPORT.md)
 
-**Start with an assignment or a capability.** This research snapshot covers 21 capabilities and 69 assignment suggestions. Choose an existing engineering comparison, inspect the stated limits and reproduce its negative control. Production model, solver contracts and assignment issuance stay with their owners.
+**Start with an assignment or a capability.** Start with the [annual case matrix](planning-interface/coverage.csv) or the [expanded manifest](planning-interface/EXPANDED_RESEARCH_MANIFEST.json). The matrix covers 1,040 case groups and all 10,400 worker IDs. The 21 capabilities and 69 direct assignment suggestions remain available. A case with a gap still resolves to the planning pins, owner boundary and a proposed check. Choose an existing engineering comparison, inspect the stated limits and reproduce its negative control. Production model, solver contracts and assignment issuance stay with their owners.
 
 ## Find and replay evidence
 
@@ -11,6 +11,9 @@ Run from the repository root with Python 3.12 and SQLite FTS5. Search builds in 
 ```sh
 R=docs/engineering/research
 python3 -B "$R/library.py" check
+python3 -B "$R/library.py" packet W15-05
+python3 -B "$R/library.py" --json packet 446.014
+python3 -B "$R/library.py" --json show SRC-1038 EXP-0201 LIC-1038
 python3 -B "$R/library.py" --db ../forge-research.sqlite build
 python3 -B "$R/library.py" --db ../forge-research.sqlite update
 python3 -B "$R/library.py" --db ../forge-research.sqlite search "involute gear" --kind SRC --domain B
@@ -22,10 +25,24 @@ python3 -B "$R/library.py" packet "Implement parametric spur gear generation and
 python3 -B "$R/library.py" --json packet 19.003
 python3 -B "$R/lab/run.py" EXP-0108
 python3 -B "$R/lab/run.py" --check
-python3 -B -m unittest docs.engineering.research.library_checks docs.engineering.research.lab.checks
+python3 -B -m unittest docs.engineering.research.library_checks docs.engineering.research.lab.checks docs.engineering.research.stage_checks
 ```
 
 Search ranks matching terms and may return partial matches. Filters are combined. The revision filter matches the exact upstream pin, including inherited leads. A missing pin gives no result. For Forge revision comparisons use a checkout of the requested research commit. Select explicit IDs for decisions. Use `show` to export selected records, including reverse references. Packet text matching uses words in capability names. Ambiguous or unknown requests require an explicit capability ID. Past pins remain available in Git. Revisit the source test, dependencies and permissions after upstream changes.
+
+## Run the extended comparisons
+
+Use [the replay environment](#reproduce-the-comparisons) and the [trial receipts](trials/receipts.json). Before installing anything, review the binary sources, terms, direct requirements and transitive dependency set. Prefer approved local wheels and an isolated environment. The [environment snapshot](trials/environment.json) lists all 46 installed packages used in the base replay environment apart from pip, including test dependencies. Its check compares 7,696 installed files against RECORD and recorded manifest digests. It excludes generated scripts, bytecode, installer metadata and the separate drawing overlay. This detects drift on the measured platform. It does not authenticate downloads or grant permission to run them.
+
+```sh
+P=../szm-replay/bin/python
+"$P" -IB docs/engineering/research/trials/environment.py --check
+"$P" -B -m docs.engineering.research.trials.run --check
+"$P" -B -m docs.engineering.research.trials.run EXP-0241
+"$P" -B -m unittest docs.engineering.research.trials.assets.checks docs.engineering.research.trials.thermal.checks
+```
+
+Use [solid and mesh volume](trials/geometry/README.md), [fin prediction](trials/thermal/README.md), [asset closure](trials/assets/README.md), [assembly, life and signal controls](trials/mechanics/README.md) and [stress, pipe and through-slot checks](trials/verification/README.md) to choose a trial. Manifold and SciPy have scoped Forge demonstrations. Every source still needs its own use and distribution review.
 
 ## Choose a guide
 
@@ -37,7 +54,7 @@ Search ranks matching terms and may return partial matches. Filters are combined
 | AI, training and resource use | [Model evidence](guides/models.md), [compute profiles](guides/compute.md), [licensing](guides/licensing.md) |
 | Review and maintenance | [Schema and update procedure](registry/README.md), [recovery commands](../../reports/ops-engineering-intelligence/CONTINUE.md) |
 
-The [skill index](INDEX.md#skill-records) links eight portable SKILL.md workflows. Read them as Markdown when the host cannot load them. The native replay skill below covers the historical comparisons. Future skills should first close gaps in bearing duty, sketch and assembly constraint diagnosis, mesh quality, material selection, dataset split review, local inference, thermal calibration, drawing inspection and digital twin monitoring. Require a counterexample and owner boundary in each.
+The [skill index](INDEX.md#skill-records) links fourteen portable SKILL.md workflows. Read them as Markdown when the host cannot load them. The native replay skill below covers the historical comparisons. Future skills should first close gaps in bearing duty, sketch and assembly constraint diagnosis, mesh quality, material selection, dataset split review, local inference, thermal calibration, drawing inspection and digital twin monitoring. Require a counterexample and owner boundary in each.
 
 [Research manifest](manifest.json) · [Replay skill](../../../.agents/skills/szm-research-replay/SKILL.md) · [Existing source ledger](../REUSE.md)
 
