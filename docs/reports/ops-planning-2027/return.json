@@ -2,14 +2,14 @@
   "task": "ops-planning-2027",
   "status": "working",
   "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
-  "tested": "b4bba0d8bd84db165ea0ee8ec029253011ebf0c0",
+  "tested": "9f060126b84369cd405cd9fa74810f889e74b25d",
   "owner": "Codex planning coordinator",
-  "summary": "All 1040 compact cases screened. 10400 staged work orders, 48 monthly reviews and 532 integrations. December 31 acceptance. Production issue disabled.",
+  "summary": "Preserved the annual preview. 10980 records, 38586 dependencies, 520 cross-case trials, 14 near-duplicate decisions and 30 trial corrections. Scope, identities and original case fixtures preserved. No production issue or acceptance.",
   "skills": "Nine portable specialist guides, linked from generated briefs alongside the existing reconstruction guide.",
   "sources_and_rights": "Pinned references and Git object checks only. External adoption, distribution, weight and training approvals unresolved. No production assets incorporated.",
-  "decisions": "Preserve the original audit and 300 legacy cards. Verify both PR 157 revisions and the original PR 158 mapping. Hold the four conditional owner reservations through the documented defect checks.",
-  "defects": "Corrected 31 reviewed fixture definitions, four specialized stage actions and premature year-end evidence. Reproduced F36 and F37 on PR 154 and both JOB failures on the architecture export. See MIGRATION.md for production holds.",
-  "remaining": "Review expanded stages, rights, protected main, ownership and dispatcher compatibility. Qualify the selected comparisons and repair architecture blockers before any approved pilot. Verify actual package and device evidence. Modeled throughput falls short of the full annual backlog.",
+  "decisions": "Keep one active set. Preserve #154/#155 and Set 11 submissions. Accept #157, #158 and #160 as evidence only. Exclude W37-11 thermal analogy. Keep 70B–73B conditional and all owner decisions separate.",
+  "defects": "See QUALITY.md, repair-replay.md and research/expanded-review.md. BOM totals still require arithmetic validation at 71B. Preserve native, rights, device and independent acceptance holds.",
+  "remaining": "Resolve 48 unpublished legacy gates, ownership protections, trusted annual dispatch, 510 research gaps after exclusions, unsupported conditions and specialist review. The full annual target requires unproven staffing and pace. Check latest PR head, CI, and progress.json.",
   "next_owner": "Replacement planning coordinator",
   "resume": "python3 -B scripts/plan.py --annual verify",
   "rollback": "Withdraw planning branch without changing production records.",
@@ -35,7 +35,7 @@
     {
       "command": "python3 -B scripts/plan.py --annual handoff-live",
       "expected": "Reviewed owner and study revisions match",
-      "observed": "PR 157 at 0b025df5b and PR 158 at 21107cdfd matched. Verified three frozen files, eight original mappings and 21 newly selected comparisons.",
+      "observed": "PR 157 at 0b025df5b, PR 158 at 8b9b891d0 and PR 160 at a65c9ab12 matched, including the prior manifests, four owner slots and inactive repair coordination.",
       "result": "pass"
     },
     {
@@ -45,9 +45,9 @@
       "result": "pass"
     },
     {
-      "command": "python3 -B -m unittest scripts.test_annual scripts.test_simulate_annual scripts.test_annual_handoff",
+      "command": "python3 -B -m unittest scripts.test_annual scripts.test_simulate_annual scripts.test_annual_handoff scripts.test_annual_semantics scripts.test_annual_transition",
       "expected": "All annual controls pass",
-      "observed": "24 annual tests passed in the 95-test suite. Combined compatibility export passed 27 tests.",
+      "observed": "39 annual tests in the branch suite. 42 with CI coverage on the isolated #155 overlay. Seven updated handoff cases repeated on both trees.",
       "result": "pass"
     },
     {
@@ -57,9 +57,45 @@
       "result": "pass"
     },
     {
-      "command": "python3 -B -m unittest scripts.test_dispatch scripts.test_finish scripts.test_returns scripts.test_plan scripts.test_set_cycle scripts.test_forge_dev scripts.test_agent_handoff scripts.test_repo_guard scripts.test_annual scripts.test_simulate_annual scripts.test_annual_handoff",
+      "command": "python3 -B -m unittest scripts.test_dispatch scripts.test_finish scripts.test_returns scripts.test_plan scripts.test_set_cycle scripts.test_forge_dev scripts.test_agent_handoff scripts.test_repo_guard scripts.test_annual scripts.test_simulate_annual scripts.test_annual_handoff scripts.test_annual_semantics scripts.test_annual_transition",
       "expected": "Annual and original tooling controls pass",
-      "observed": "95 passed",
+      "observed": "110 tests passed. Rechecked the updated handoff tests after adding domain cautions.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/annual_transition.py --live",
+      "expected": "Verify current heads, protected boundary and published chain",
+      "observed": "73 open PRs. 25 Set 11 submissions. Zero published gates. 57B dependency withheld.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --annual audit",
+      "expected": "Identity projection, peers, near pairs and witnesses reconcile",
+      "observed": "10400 core actions, 520 trials, 14 reviewed pairs, 38586 edges.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B docs/reports/ops-planning-2027/operating.py --check",
+      "expected": "Reproduce all team scenarios",
+      "observed": "Matched. Improved 42-hour stress counts 1560, 1560, 1840 and 1940.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B -m unittest discover -s docs/reports/ops-planning-2027 -p test_operating.py",
+      "expected": "Queue and reservation tests",
+      "observed": "Nine tests passed.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B docs/reports/ops-planning-2027/pilot/rehearse.py",
+      "expected": "Recreate pilot commits and reject stale reports",
+      "observed": "Rebuilt all three branches and combined 140 W drive test. Clean checkout replay also succeeded.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B docs/reports/ops-planning-2027/pilot/suspension/test_suspension.py",
+      "expected": "Check tangent from independent energy derivatives",
+      "observed": "Four tests passed. 36.92 N/mm at 20 mm. Missing term refused.",
       "result": "pass"
     }
   ]
