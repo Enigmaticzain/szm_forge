@@ -17,3 +17,9 @@ Use the Chief Systems Architect’s reviewed manifest at docs/engineering/core-a
 ## Handoff
 
 Record PR, claim reference without secrets, product and control SHA, exact files, source decisions, before and after results, fixtures, hashes, environment, reviewer, remaining risks and next safe command in the report. Follow the trusted return schema once annual IDs are supported. On interruption transfer the claim through the authorized workflow, preserve the branch, compare its head to the tested SHA and resume the first unverified check. Complete only after independent acceptance, combined replay and confirmation of actual merged main. Qualification is separate.
+
+## Security and scope
+
+Apply SECURITY.md to the actual revision. Restrict permissions, review changed dependencies, generated bundles and downloads before use. Use synthetic inputs, opt out of data transfer and keep optional providers, physical actuation and machine-code dispatch disabled. Record the refusal path. Stop on a suspected vulnerability and use the private reporting channel. Keep credentials, personal information, private logs and exploit details out of public evidence.
+
+Before issue, show what the accepted input still lacks. Where the operation already exists, extend its coverage with the assigned failing control or engineering comparison. Share common engines through the integrator. Never create a second persistence format, solver lifecycle or per-case copy of a common tool. If there is no remaining engineering difference or the track comparison cannot apply, hold the ID for a reviewed replacement with a new measurable outcome and update dependent tests. A duplicate, wording change or report on its own cannot satisfy an implementation task.

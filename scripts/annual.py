@@ -10,9 +10,9 @@ import re
 import sys
 
 if __package__:
-    from . import plan, returns, annual_handoff as handoff
+    from . import plan, returns, annual_handoff as handoff, annual_semantics as semantics
 else:
-    import plan, returns, annual_handoff as handoff
+    import plan, returns, annual_handoff as handoff, annual_semantics as semantics
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = ROOT / "agent_plans/annual"
@@ -215,7 +215,7 @@ def specialist(w, i, route):
     return route
 
 
-def batch(n, w, phase, prior, demo, cases, route, work):
+def batch(n, w, phase, prior, demo, cases, route, work, pairs, accepted):
     release = phase == 11
     records = []
     for i, (title, method, target, negative) in enumerate(cases, 1):
@@ -243,6 +243,23 @@ def batch(n, w, phase, prior, demo, cases, route, work):
         if (feature, phase) == ('W46-17', 6):
             role = 'Directional error display'
             action = 'Plot signed error bands for each travel direction at shared targets. Select the reversal gap and compare to independent forward and return readings.'
+        inputs = [prior]
+        if 1 < phase <= 10:
+            inputs.append(f'{n-1}.{i:03}')
+        if release:
+            local.update(witness=(
+                'Reconcile individually hashed outputs and locate the first changed member in the adverse build.',
+                'Record blind predictions and residuals before disclosing reference answers.',
+                'Account for each missing or restricted file and prove the reader reports the loss.',
+                'Show the resolved installed path and verify project bytes before and after rollback.'
+            )[i-1], role=role)
+            action += f' Candidate workflow · {demo}.'
+        else:
+            local.update(action=action, role=role, method=method, target=target, negative=negative,
+                         custom=action != work[local['track']][phase-1][1],
+                         phase=phase, requirement=feature, inputs=inputs, set=n)
+            semantics.enrich(local, pairs[i], cases, accepted)
+            action = local['action']
         if feature == 'W04-01':
             action += ' Use the document adapter to persist the local face ID, reproject after translation and diagnose a deleted face on reopen.'
         if feature == 'W13-16':
@@ -257,14 +274,12 @@ def batch(n, w, phase, prior, demo, cases, route, work):
         read_only = phase in (10, 11)
         scope = [report] if read_only else [f'{local["adapter"].split("/")[0]}/features/{feature}',
                 f'new ui/src/features/{feature}', f'tests/features/{feature}', report]
-        inputs = [prior]
-        if 1 < phase <= 10:
-            inputs.append(f'{n-1}.{i:03}')
-        records.append(dict(id=task, set=n, week=w, phase=phase, dates=dates(w), requirement=feature,
-                            title=title, method=method, target=target, negative=negative,
-                            role=role, action=action, demo=demo, inputs=inputs, scope=scope,
-                            environment=LAPTOP if release and i == 4 else CLOUD,
-                            hours=HOURS[phase-1] if not release else [5,8,6,8][i-1], **local))
+        local.update(id=task, set=n, week=w, phase=phase, dates=dates(w), requirement=feature,
+                     title=title, method=method, target=target, negative=negative,
+                     action=action, demo=demo, inputs=inputs, scope=scope,
+                     environment=LAPTOP if release and i == 4 else CLOUD,
+                     hours=HOURS[phase-1] if not release else [5,8,6,8][i-1])
+        records.append(local)
     gate = f'{n}B.001'
     records.append(dict(id=gate, set=n, phase=phase, week=w, dates=dates(w,gate), demo=demo,
                         role='Release integrator' if release else 'Integration engineer',
@@ -280,6 +295,8 @@ def batch(n, w, phase, prior, demo, cases, route, work):
 
 def generate():
     weeks, tracks = read_cases(), stages()
+    trials = semantics.interactions((BASE/'interactions.txt').read_text())
+    accepted = {}
     controls = traceability(weeks)
     packets = handoff.PACKETS.copy()
     replays = defect_replays((ROOT/'docs/engineering/annual/DEFECTS.md').read_text())
@@ -299,7 +316,10 @@ def generate():
     for w, route in enumerate(routes(), 1):
         demo, cases = weeks[w]
         for phase in range(1, 11):
-            yield extend(batch(n, w, phase, prior, demo, cases, route, tracks))
+            group = extend(batch(n, w, phase, prior, demo, cases, route, tracks, trials[w], accepted))
+            if phase == 10:
+                accepted.update((r['requirement'], r['id']) for r in group[:-1])
+            yield group
             prior = f'{n}B.001'
             n += 1
         if w in MONTHS:
@@ -310,7 +330,7 @@ def generate():
             delivery = dict(route, track='delivery', anchor='scripts/verify_workshop_identity.py:verify',
                             pins=['U003', 'U089', 'U084'], defect='F19',
                             reason='A successful build alone cannot identify the installed product.')
-            yield extend(batch(n, w, 11, prior, demo, checks, delivery, RELEASE))
+            yield extend(batch(n, w, 11, prior, demo, checks, delivery, RELEASE, {}, accepted))
             prior = f'{n}B.001'
             n += 1
 
@@ -326,6 +346,7 @@ def source_text(file):
 def check_graph(groups):
     check_similarity(read_cases())
     canonical = generate()
+    earlier = {}
     known, prev = {'57B.001'}, '57B.001'
     expected = [(w, step) for w in range(1,53) for step in range(1, 12 if w in MONTHS else 11)]
     require(len(groups) == len(expected), 'Missing set')
@@ -351,6 +372,13 @@ def check_graph(groups):
             require(set(r['inputs']) <= known, k)
             if not is_gate:
                 deps = [prev]+([f'{n-1}.{i:03}'] if 1 < phase <= 10 else [])
+                if 3 <= phase <= 10:
+                    deps.append(f'{n-1}.{r["peer"]:03}')
+                if phase == 1:
+                    deps.extend(earlier[x] for (x,y), (reuse, _) in semantics.OVERLAP.items()
+                                if reuse and y==r['requirement'])
+                if phase == 10:
+                    earlier[r['requirement']] = k
                 require(r['inputs']==deps and r['requirement']==requirement(w, phase, i), k)
                 for field in ('method','action','target','negative','title','role'):
                     require(bool(r[field].strip()), f'{k} {field}')
@@ -369,6 +397,9 @@ def check_graph(groups):
         prev = gate['id']
     require(next(canonical,None) is None, 'Unreached annual records')
     require(prev == '599B.001' and len(known)==10981, 'Annual continuity')
+    projection = (dict(r, requirement=r.get('requirement', f"gate-{r['set']}")) for g in groups for r in g)
+    semantics.identity(projection, json.loads((REPORT/'quality-baseline.json').read_text()))
+    return semantics.audit(groups, read_cases())
 
 
 def scope(r):
@@ -400,21 +431,30 @@ def references(r):
     out = []
     for p in r['pins']:
         s = sources()[p]
-        out.append(f"- {p} [{s['name']} · {s['symbol']}]({s['url']}) · {s['terms']}")
+        out.append(f"- {p} [{s['name']} · {s['file']} · {s['symbol']}]({s['url']}) · {s['terms']}")
     return '\n'.join(out)
 
 
 def worker(r):
     k = r['id']
+    objective = r['method'] if r['phase'] != 1 else 'Deliver the first verified behavior through the existing product path'
     implementation = 'Implementation'
-    task = 'Add the scoped adapter and its contract tests. Offer a minimal registration patch to the integrator.'
+    task = 'Extend the scoped path only where an observed gap requires it. Offer shared registration changes to the integrator.'
+    destination = f"Report in `docs/reports/{k}/`."
+    if r['phase'] < 10:
+        primary = r['scope'][{2:2, 4:1, 6:1, 8:2}.get(r['phase'], 0)]
+        destination += f" Start in `{primary}`. Keep executable checks in `{r['scope'][2]}`. Reuse the existing caller and approved shared contracts."
+    if 3 <= r['phase'] <= 10:
+        destination += f" Read {r['inputs'][-1]} at its accepted head. Preserve both original controls. Derive a separate joint example with consistent units, lineage and assumptions. Never edit the peer branch."
+    if r['phase']==11:
+        destination += f" Use the exact candidate from {r['inputs'][0]} and the demonstration above."
     if r['phase'] >= 10:
         implementation = 'Replay protocol'
         task = 'This assignment is report-only. Do not edit code. Use an independent reviewer outside the prior author group. Attach failing inputs to the originating worker for repair.'
     return heading(r, r['title']+' · '+r['role']) + f"""
 ## Outcome
 
-{r['requirement']} · {r['method']}. {r['action']}
+{r['requirement']} · {r['role']} · {objective}.
 
 ## Reuse and proof
 
@@ -430,14 +470,16 @@ def worker(r):
 
 ## {implementation}
 
-Execute only this stage of the feature. {r['action']} Preserve the original fixture as a regression for {r['set']}B.001. New paths are proposed. Preserve existing modules and put all transfer evidence in `docs/reports/{k}/`.
+{r['action']}
+
+{destination}
 
 ## Independent acceptance checks
 
-1. Replay the stage deliverable against this case and retain its measured outcome · {r['method']}.
-2. Confirm the end-to-end invariant wherever observable · {r['target']}. Record downstream proof owed by later stages separately.
+1. {r['witness']}
+2. On the candidate for {r['set']}B.001 compare the named caller with the stage output. Record input digest, before and after values, units or exact state differences, reference and residual.
 3. Negative control · {r['negative']}. Require an explicit diagnostic or the specified degraded behavior and preserve the last valid state.
-4. Reopen after a change, compare the affected dependencies and rerun {r['defect']} or document its exact applicability boundary.
+4. {semantics.SAFETY[r['track']]} Recheck {r['defect']} after reopening or document its exact applicability boundary.
 """ + operating(r)
 
 
@@ -452,7 +494,7 @@ Use an isolated profile on the actual device with permission and a verified back
 
 def integrate(group):
     g = group[-1]
-    matrix = '\n'.join(f"### {x['id']} · {x['title']}\n\n{x['role']} · {x['action']} Replay {x['method']} → {x['target']}. Challenge · {x['negative']}.\n" for x in group[:-1])
+    matrix = '\n'.join(f"### {x['id']} · {x['title']}\n\n{x['role']} · {x['action']} {x['witness']} Replay {x['method']} → {x['target']}. Challenge · {x['negative']}.\n" for x in group[:-1])
     policy = (BASE/'integration.txt').read_text()
     if g['phase'] >= 10:
         policy += '\nEvidence only. Return any required repair to its responsible implementation stage and rebuild before replay. Do not change the candidate during review.\n'
@@ -475,11 +517,12 @@ def page(group):
     if note:
         lines.append('**Coordination** · '+note)
     for r in group[:-1]:
+        work = r['action'] if r['phase'] in (1, 11) else r['method']+'. '+r['action']
         lines.extend([f"## {r['id']} · {r['title']}",
                       f"{r['environment']} · {r['role']} · {r['hours']} h · {r['requirement']} · forge-{r['track']}",
                       f"**Adapter** `{r['adapter']}` · {SPECIALIST[r['track']][1]} · {r['trial']}",
                       f"**Inputs** {', '.join(r['inputs'])}\n\n**Scope** {scope(r)}",
-                      r['method']+'. '+r['action'], f"**Prove** {r['target']}\n\n**Challenge** {r['negative']}"])
+                      work, f"**Stage evidence** {r['witness']}", f"**Prove** {r['target']}\n\n**Challenge** {r['negative']}"])
     lines.extend(['## Integration', f"{gate['id']} · {gate['environment']} · {gate['hours']} h",
                   'Reconcile all rows above on the receiving build using the [integration protocol](../integration.txt). '
                   f'Run `python3 -B scripts/plan.py --annual prompt {gate["id"]}` for the full replay matrix.'])
@@ -543,6 +586,7 @@ def validate_prompts(groups):
             require(brief.startswith('# '+k+' · ') and r['environment'] in brief
                     and '## Handoff' in brief and '## Entry and recovery' in brief, k)
             if not gate:
+                require(r['witness'] == checks['[C2]'] and semantics.SAFETY[r['track']] in checks['[C5]'], k)
                 job = plan.Job(k, r['title'], '2027/'+k, r['role'], tuple(r['inputs']), tuple(r['scope']), brief)
                 plan.check_reuse(job, reference_links(), directory=BASE/'library')
 
@@ -554,14 +598,16 @@ def reference_links():
 
 def cli(argv):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action',choices=['status','handoff','handoff-live','generate','verify','prompt','set','find','inspect'])
+    parser.add_argument('action',choices=['status','audit','handoff','handoff-live','generate','verify','prompt','set','find','inspect'])
     parser.add_argument('key',nargs='?')
     args = parser.parse_args(argv)
     if args.action in ('handoff', 'handoff-live'):
         return handoff.verify(live=args.action=='handoff-live')
     groups = list(generate())
     by_id = {r['id']:r for g in groups for r in g}
-    if args.action in ('generate','verify'):
+    if args.action=='audit':
+        print(json.dumps(check_graph(groups), indent=2))
+    elif args.action in ('generate','verify'):
         check_graph(groups)
         changed, size = compile_plan(groups, args.action=='generate')
         if args.action=='verify':
