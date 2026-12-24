@@ -32,10 +32,14 @@ test('React store edits, revision history and recovery snapshot', async t => {
       return decodeProjectFile(result.current.exportProjectFile());
     };
 
-    // UI-01 records the unmodified host behavior. Retire this assertion after
-    // the fix lands, retaining the independent physical and revision controls.
-    assert.equal(edit(move).bodyParts[0].position.x, 150);
-    const repaired = edit(legacyPlacement(move, 'm'));
+    // UI-01. Exercise the actual store without pre-converting the edit.
+    const repaired = edit(move);
+    assert.deepEqual(repaired.partContract.occurrences[0].placement, legacyPlacement(move, 'm'));
+    for (const bad of [{ ...move, unit: 'ft' }, { ...move, rotation: {} },
+      { ...move, frame: 'local' }, { ...move, translation: point(NaN) }]) {
+      assert.throws(() => result.current.updateOccurrenceTransform('occ-A', bad));
+      assert.deepEqual(decodeProjectFile(result.current.exportProjectFile()).partContract, repaired.partContract);
+    }
     assert.equal(repaired.bodyParts[0].position.x, 0.15);
     assert.deepEqual(repaired.partContract.occurrences.map(o => o.revision), [2, 1]);
     assert.throws(() => legacyPlacement(move), /explicit units/);
@@ -152,14 +156,20 @@ test('Historical V1 bolted plates retain joints and refuse bad endpoints', () =>
   assert.throws(() => plateInMillimetres(a), /tagged/);
   const tagged = doc.bodyParts.map(row => ({ ...row, lengthUnit: 'm' }));
   const encode = bodyParts => encodeProjectFile({ ...doc, bodyParts });
-  // UI-06 reproduces the original raw comparison before testing the repair.
-  assert.ok(encode(tagged)); // 6 m mistaken for 6 mm
+  // UI-06. The same number in metres is a thousand times too thick.
+  assert.throws(() => encode(tagged), /E_PLATE_THICKNESS/);
   assert.throws(() => encode(tagged.map(plateInMillimetres)), /E_PLATE_THICKNESS/);
   const metres = tagged.map((row, i) => ({
     ...row, size: { x: 0.1, y: 0.006, z: 0.06 },
     position: i ? { x: 0.012, y: 0.020, z: -0.008 } : point(0),
   }));
-  assert.throws(() => encode(metres), /E_PLATE_THICKNESS/);
+  for (const parts of [metres, [a, metres[1]], [metres[0], b]]) {
+    const reopened = decodeProjectFile(encode(parts));
+    assert.deepEqual(reopened.bodyJoints, doc.bodyJoints);
+    assert.deepEqual(reopened.bodyParts.map(p => [p.lengthUnit, p.position, p.size]),
+                     parts.map(p => [p.lengthUnit, p.position, p.size]));
+  }
+  assert.throws(() => encode([a, { ...metres[1], position: b.position }]), /E_COMMITTED_POSE/);
   const repaired = decodeProjectFile(encode(metres.map(plateInMillimetres)));
   assert.deepEqual(repaired.bodyJoints, doc.bodyJoints);
   assert.deepEqual(repaired.bodyParts[1].position, b.position);

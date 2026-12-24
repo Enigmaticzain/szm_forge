@@ -323,6 +323,15 @@ function findIncompatibleTwoPlateJoint(
   const partById = new Map(bodyParts.map(part => [part.id, part]));
   const readVector = (value: unknown) => hasFields(value, [], coordinates)
     ? { x: Number(value.x), y: Number(value.y), z: Number(value.z) } : null;
+  // Joint schema v1 fixes hole, hardware and pose metadata in mm. Preserve
+  // its original numeric comparison for untagged historical two-plate rows.
+  const plateVectorMm = (part: Record<string, unknown>, key: 'size' | 'position') => {
+    const value = readVector(part[key]);
+    if (!value || (part.lengthUnit !== undefined && part.lengthUnit !== 'mm' && part.lengthUnit !== 'm')) return null;
+    if (part.lengthUnit !== 'm') return value;
+    const mm = { x: value.x * 1000, y: value.y * 1000, z: value.z * 1000 };
+    return Object.values(mm).every(Number.isFinite) ? mm : null;
+  };
   const dot = (a: { x: number; y: number; z: number }, b: { x: number; y: number; z: number }) =>
     a.x * b.x + a.y * b.y + a.z * b.z;
   const norm = (value: { x: number; y: number; z: number }) => Math.hypot(value.x, value.y, value.z);
@@ -359,7 +368,7 @@ function findIncompatibleTwoPlateJoint(
       if (!part || part.type !== 'plate') {
         return mismatch(joint, 'E_MISSING_PART_REFERENCE', `references a missing or non-plate ${role} part.`);
       }
-      const size = readVector(part.size);
+      const size = plateVectorMm(part, 'size');
       if (!size || Object.values(size).some(value => value <= 0)) {
         return mismatch(joint, 'E_PLATE_DIMENSIONS', `has invalid ${role} plate dimensions.`);
       }
@@ -486,8 +495,8 @@ function findIncompatibleTwoPlateJoint(
     if (!baseCenter || !movingCenter || !authoredBase || !authoredMoving) {
       return mismatch(joint, 'E_COMMITTED_POSE', 'has missing or non-finite authored/committed plate positions.');
     }
-    const basePartPosition = basePart ? readVector(basePart.position) : null;
-    const movingPartPosition = movingPart ? readVector(movingPart.position) : null;
+    const basePartPosition = basePart ? plateVectorMm(basePart, 'position') : null;
+    const movingPartPosition = movingPart ? plateVectorMm(movingPart, 'position') : null;
     if (!basePartPosition || !movingPartPosition
         || distance(authoredBase, basePartPosition) > Number(tolerance)
         || distance(authoredMoving, movingPartPosition) > Number(tolerance)

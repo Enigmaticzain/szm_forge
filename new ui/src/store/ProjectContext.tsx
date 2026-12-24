@@ -12,6 +12,7 @@ import {
 } from '../offline/projectPersistence';
 import {
   contractFromSceneShapes,
+  convertLength,
   isResultCurrent,
   reconcileContractWithBodyShapes,
   updateOccurrencePlacement,
@@ -1258,25 +1259,43 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       }
       // Throws on unknown occurrence or invalid placement — before any state
       // changes. On success only this occurrence's revision increments.
-      const next = updateOccurrencePlacement(partContract, instanceId, placement);
-      const occurrence = partContract.occurrences.find(o => o.instanceId === instanceId)!;
-      const definition = partContract.definitions.find(
-        d => d.definitionId === occurrence.definitionId,
-      );
-      setPartContract(next);
-      if (definition && definition.source.kind === 'legacy-scene-object') {
-        // Legacy rows stay the transform authority for their own placement;
-        // keep the row in step so the next reconcile cannot revert the move.
+      const occurrence = partContract.occurrences.find(o => o.instanceId === instanceId);
+      if (!occurrence) throw new Error('Unknown occurrence');
+      const definition = partContract.definitions.find(d => d.definitionId === occurrence.definitionId);
+      if (!definition) throw new Error('Unknown definition');
+      if (definition.source.kind === 'legacy-scene-object') {
         const shapeId = definition.source.shapeId;
+        const row = bodyParts.find(part => part.id === shapeId);
+        if (!row) throw new Error('Missing body for occurrence');
+        // Untagged V1 rows may retain their existing numeric interpretation.
+        // Cross-unit edits require the owner to tag the row first.
+        const unit = row.lengthUnit ?? partContract.defaultUnit;
+        if (!['m', 'mm'].includes(unit) || !['m', 'mm'].includes(placement.unit)
+            || (!row.lengthUnit && placement.unit !== unit) || placement.rotation !== undefined) {
+          throw new Error('Legacy moves require compatible units and translation only.');
+        }
+        const { x, y, z } = placement.translation;
+        if (![x, y, z].every(Number.isFinite)) throw new Error('Invalid position.');
+        const position = {
+          x: convertLength(x, placement.unit, unit),
+          y: convertLength(y, placement.unit, unit),
+          z: convertLength(z, placement.unit, unit),
+        };
+        const next = updateOccurrencePlacement(partContract, instanceId, {
+          ...placement, unit, translation: position,
+        });
         setBodyParts(previous => previous.map(part =>
-          part.id === shapeId ? { ...part, position: { ...placement.translation } } : part,
+          part.id === shapeId ? { ...part, position } : part,
         ));
+        setPartContract(next);
+      } else {
+        setPartContract(updateOccurrencePlacement(partContract, instanceId, placement));
       }
       setLastAction(
         `Moved occurrence ${instanceId} — revision ${occurrence.revision} → ${occurrence.revision + 1}.`,
       );
     },
-    [partContract],
+    [partContract, bodyParts],
   );
 
   const isPartResultCurrent = useCallback(
