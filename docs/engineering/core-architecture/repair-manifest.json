@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "contribution": "ops-core-repairs-2027",
+  "status": "Production paths exercised on a draft branch. Independent replay and owner acceptance outstanding.",
+  "pullRequest": 160,
+  "target": "work",
+  "base": "0b025df5bba1f5231579585f610ba5debab4b39b",
+  "testedProduct": "02370ffb4fc3a880b08400abec9a2974ce17e9a8",
+  "suppliesEvidenceFor": "docs/engineering/core-architecture/ARCHITECTURE_MANIFEST.json",
+  "evidence": {
+    "baseline": "docs/reports/ops-core-repairs-2027/baseline.json",
+    "observations": "docs/reports/ops-core-repairs-2027/README.md",
+    "replay": "docs/reports/ops-core-repairs-2027/CONTINUE.md",
+    "testedWithReports": "docs/reports/ops-core-repairs-2027/return.json#/tested"
+  },
+  "confirmedRepairs": [
+    {
+      "ids": ["NAT-02", "NAT-03"],
+      "production": "WorkshopManager save, restart, load, select and simulate. Assembly mutation and scene synchronization.",
+      "changedInterfaces": [
+        "PartLibrary restores UUIDs, accepts repeated display labels and rejects conflicting UUID registrations. Ambiguous part and assembly name lookups return nullptr.",
+        "parts.tsv appends mesh_v1. Assembly files append NEXT to retire deleted instance IDs. Existing metadata and pose formats are readable.",
+        "Assembly::AddConstraint returns bool. Assembly now owns edits to the instance constraint list."
+      ],
+      "tests": ["tests/core_engineering/native/workshop.cpp", "tests/core_engineering/native/probe.cpp"]
+    },
+    {
+      "ids": ["NAT-06", "NAT-05"],
+      "production": "SimulationEngine, workshop setup, FastAPI bridge and TableProjectService.",
+      "changedInterfaces": [
+        "CanUseMaterial checks catalog data. Explicit AddComponent returns 0 on rejection. Callers must handle failure.",
+        "Accepted Tet4 submissions immediately invalidate published fields and ECS output. A worker must still own the current input generation at publication."
+      ],
+      "tests": ["tests/core_engineering/native/probe.cpp", "tests/core_engineering/native/physics.hpp", "tests/core_engineering/native/workshop.cpp", "tests/test_simulation_tet4_job.cpp"]
+    },
+    {
+      "ids": ["NAT-07", "NAT-01"],
+      "production": "Scene::UpdateWorldTransforms and WorkshopSceneSync::Sync. Live STEP import through the bridge and ImGui viewport.",
+      "changedInterfaces": [
+        "Use the world linear basis and TransformPoint for nested geometry. Euler angles and scale alone cannot express shear.",
+        "Existing mutable buffers remain supported. Sync compares geometry and refreshes shared occurrences in place.",
+        "The STEP bridge resolves the packaged CAD kernel from the repository root and supports direct launch."
+      ],
+      "tests": ["tests/core_engineering/native/probe.cpp", "tests/test_workshop_scene_sync.cpp", "tests/test_workshop_cad_live.cpp", "tests/test_workshop_ui_live.cpp", "ai_service/tests/test_cad_bridge_contract.py"]
+    },
+    {
+      "ids": ["NAT-04a", "NAT-04b", "NAT-04c"],
+      "production": "SensorTelemetry ingest, threshold evaluation, statistics, plot queries, panel JSON and disk restore for synthetic assets.",
+      "changedInterfaces": [
+        "History preserves arrival order. Latest uses event seconds and last arrival for equal times. Range queries are stably time ordered.",
+        "Panel formatVersion 1 declares timeUnit s and pointCount. Read legacy data or dataPoints. Reject ambiguous, invalid or misbound batches before notification."
+      ],
+      "tests": ["tests/core_engineering/native/probe.cpp", "tests/core_engineering/native/physics.hpp", "tests/core_engineering/native/exchange.py"]
+    },
+    {
+      "ids": ["JOB-01", "JOB-02"],
+      "production": "Plan 04 and CAD document HTTP services, including fresh Uvicorn processes over existing storage.",
+      "changedInterfaces": [
+        "Job status carries request_sha256 and result_sha256. Corrupt or unsealed output is unavailable. Stale revisions still return 409.",
+        "New CAD records carry value_sha256 and an optional result_id. Validate known measurement shapes, scalar domains and units at publication and read. Retain stale history on recompute."
+      ],
+      "tests": ["tests/core_engineering/http_restart.py", "tests/core_engineering/test_jobs.py", "ai_service/tests/test_plan04_jobs.py", "tests/test_result_validity.py"]
+    },
+    {
+      "ids": ["UI-01", "UI-02", "UI-03", "UI-04", "UI-05", "UI-06", "UI-07"],
+      "production": "ProjectProvider, project persistence, material and BOM reports, hierarchy, inspector and ModernApp file controls.",
+      "changedInterfaces": [
+        "Normalize moves and plate checks using declared units. Missing density remains unknown and mass requests require positive density.",
+        "Group by definition. Key custom geometry on attribute and index data. Enforce positive safe revision numbers in both V1 decoders.",
+        "CAD-only supported boxes expose existing IDs and bounds without creating body rows. File export is available for CAD-only projects."
+      ],
+      "tests": ["tests/core_engineering/ui/application.test.mjs", "tests/core_engineering/ui/restart.mjs", "tests/core_engineering/ui/browser.mjs", "tests/core_engineering/ui/test_interop.py", "new ui/src/store/ProjectContext.inspection.test.tsx", "new ui/src/offline/partContract.test.ts"]
+    }
+  ],
+  "additionalFindings": [
+    "Repeated part names previously evicted referenced definitions. Repeated assembly labels failed the staged cold reader. Both now round trip by UUID.",
+    "Repository-root bridge launch could select the wrong CAD module. The native STEP import now resolves the intended kernel.",
+    "CAD-only files exposed a disabled save control and example inspector properties. Two browser export cycles now preserve V1 data."
+  ],
+  "staging": {
+    "CORE-01": "cad_service.part_contract.definition_from_document(previous=...) is opt-in. Reject gaps. No automatic backfill or host switch.",
+    "CORE-02": "experimental.core_engineering.geometry.verify_fixture_results checks metre-scale inputs. Production CAD documents remain in mm.",
+    "tests": ["tests/core_engineering/test_geometry.py"]
+  },
+  "coordination": {
+    "planner": "38058b2bacb742c168c82451e27aac60804d7cbd",
+    "research": "21107cdfdc828a4e18b827585cb2d56a4f19cf17",
+    "activated": false,
+    "reservations": [
+      {"slot": 70, "owner": "ARC-COMPONENT-001", "path": "cad_service/part_contract.py", "references": ["EIL-MAT-001", "EIL-STEP-001", "EIL-MASS-001", "EIL-ASSET-001"]},
+      {"slot": 71, "owner": "ARC-RESULTS-001", "path": "cad_service/result_validity.py", "references": ["EIL-MASS-001", "EIL-MASS-002", "EIL-MAT-001"]},
+      {"slot": 72, "owner": "ARC-SOLVER-001", "path": "ai_service/solvers/jobs.py", "references": ["EIL-CYCLE-001", "EIL-CYCLE-002", "EIL-LIFE-001", "EIL-MAT-001"]},
+      {"slot": 73, "owner": "ARC-PERSISTENCE-001", "path": "new ui/src/offline/projectPersistence.ts", "references": ["EIL-ASSET-001", "EIL-STEP-001"]}
+    ]
+  },
+  "migrationRequirements": [
+    "Rebuild native consumers together. Preserve originals, compare staged copies, verify endpoints, active selection, units, shape and material after two opens. Recover missing legacy geometry only from a verified source.",
+    "Recompute unverifiable worker results and stale CAD values. Keep historical bytes. Treat old custom mesh markers conservatively on first reconciliation.",
+    "Keep previous V1 files and STEP identity sidecars separate. Compare dependency domains in shadow mode before migrating. Require pose for world inertia."
+  ],
+  "remainingDefects": {
+    "CORE-03": "Design workflow output has no authorized project edit target. Keep model edits behind host review.",
+    "PERF-01": "Large project writes and full mesh comparison still need representative performance work."
+  },
+  "ownerDecisions": [
+    "Independent replay, native format rollout and backup policy, including power-loss recovery and mixed-version access.",
+    "Approve material aliases and data provenance, adjacent revision mapping and old job retention before a shared migration.",
+    "Approve installation, calibration, clock quality and expiry rules before any physical telemetry use.",
+    "Choose integration order with PR 157. Only the planner and research owners can advance their pins and gates."
+  ]
+}
