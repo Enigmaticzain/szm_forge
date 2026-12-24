@@ -1,16 +1,16 @@
 {
   "task": "ops-core-repairs-2027",
-  "status": "ready",
+  "status": "working",
   "base": "0b025df5bba1f5231579585f610ba5debab4b39b",
-  "tested": "933a5466aff6a73547f1519f0ac8f0ae5649301a",
+  "tested": "ca3a2c0194d6f17272e531f2189e0c70919d9764",
   "owner": "Codex 3 engineering repairs",
-  "summary": "Ready for independent review on draft PR 160 into work. Reproduced nine native failures at PR 157. Corrected all nine, JOB-01/02 and UI-01 through UI-07. Tested product 02370ffb4fc3a880b08400abec9a2974ce17e9a8. The tested evidence commit adds only README.md, CONTINUE.md and docs/engineering/core-architecture/repair-manifest.json.",
+  "summary": "PR 160 integrity follow-up to a65c9ab12. Baseline in bom-baseline.json. Both bad totals now rejected and three-process recovery checked. Parallel solver, design, research and migration evidence in progress.",
   "skills": "Used Forge reconstruction to trace workshop, solver and UI entry points, and resource sharing to isolate edits and limit compiler parallelism. Replayed through native applications, Uvicorn, Node and Chromium with disposable state.",
   "sources_and_rights": "Existing Forge sources at base and synthetic fixtures. ImGui MIT source at gitlink a31071573b34d7b7e2e9e23857070e1f881b4ade used for a scratch build. NetworkX 3.2 from the repository requirements used for DXF tests. No vendor sources, binaries or private projects added.",
   "decisions": "Keep PR 157 and its pinned architecture manifest intact. Production paths on a separate draft branch. Optional previous-definition projection requires adjacent revisions. Existing formats read additively. Use UUIDs for ambiguous labels, event time with last arrival on ties, and recomputation for unverified jobs.",
   "defects": "See baseline.json for all nine native failures and both pre-repair HTTP outputs. README.md maps 18 original cases and additional label, STEP and browser findings to exact commits, observations and negative controls. CORE-01 is opt-in, CORE-02 corrected in the verifier. CORE-03 and PERF-01 remain separate.",
-  "remaining": "Independent maintainer replay, combined integration and owner decisions in repair-manifest.json. No merge, migration activation, installer qualification, power-loss guarantee, device validation or automatic recovery of missing legacy triangles. Check live Actions on the final PR head.",
-  "next_owner": "Independent engineering maintainer for exact-revision replay, then release owner for integration order. Codex 3 retains repair follow-up on PR 160.",
+  "remaining": "Complete integration matrix, measurement, telemetry and migration checks and cross-team manifest. Earlier report and checks cover the previous head.",
+  "next_owner": "Codex 3 then independent maintainer",
   "resume": "git status --short --branch && gh pr view 160 --json baseRefName,headRefOid,isDraft,state && cat docs/reports/ops-core-repairs-2027/CONTINUE.md",
   "rollback": "Keep the prototype branch unchanged. Trial on copies and restore the entire pretrial project, worker store and V1 export together. Preserve historical records. Use a reviewed revert if integrated.",
   "checks": [
@@ -72,6 +72,12 @@
       "command": "Run the final diff, repository guard and agent handoff commands in CONTINUE.md",
       "expected": "No unintended changes since the product tests. Keep original planning, research and prototype reports intact.",
       "observed": "Exit 0. Guard reported zero findings. Replayed the native binaries and STEP checks, ten CTests, Chromium workflow and architecture runner on the evidence tree.",
+      "result": "pass"
+    },
+    {
+      "command": ".venv-cad/bin/python -B -m pytest -q tests/test_bom_integrity.py tests/test_result_validity.py tests/test_bom_density_replay.py tests/test_cad_service_contract.py",
+      "expected": "Reject 1 mm^3 and 80 kg against an unchanged plate.",
+      "observed": "Four red tests before corrections. 73 tests and 29 subtests passed with new checks. Separate HTTP restart retained both historical failures.",
       "result": "pass"
     }
   ]
