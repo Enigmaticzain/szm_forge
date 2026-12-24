@@ -328,13 +328,24 @@ def document_payload_for_definition(definition: Mapping[str, Any]) -> dict[str, 
 
 
 def definition_from_document(document: Mapping[str, Any],
-                             definition_id: str | None = None) -> dict[str, Any]:
+                             definition_id: str | None = None, *,
+                             previous: Mapping[str, Any] | None = None) -> dict[str, Any]:
     """Map a persisted CAD record back to a contract definition.
 
-    ``shape_revision`` mirrors the document revision: DocumentStore bumps it
-    on any source edit, which conservatively invalidates keyed results.
+    Opt into separate shape and material revisions by providing the prior
+    projection. A first import has no such history and retains the original
+    conservative mapping. Never infer edits across missing source revisions.
     """
-    return {
+    if previous is not None:
+        prior = _validate_definition(previous, 0)
+        source = prior["source"]
+        _require(source["kind"] == "cad-document"
+                 and source["documentId"] == document["id"]
+                 and source["documentRevision"] + 1 == document["revision"]
+                 and definition_id in (None, prior["definitionId"]),
+                 "require the next revision of the same CAD document and definition")
+        definition_id = prior["definitionId"]
+    result = {
         "definitionId": definition_id or f"def-{document['id']}",
         "name": document["name"],
         "source": {
@@ -353,6 +364,15 @@ def definition_from_document(document: Mapping[str, Any],
         "frame": document.get("coordinate_frame", "definition-local"),
         **({"spec": dict(document["spec"])} if isinstance(document.get("spec"), Mapping) else {}),
     }
+
+    if previous is not None:
+        changed = any(prior.get(k) != result.get(k) for k in ("spec", "unit", "frame"))
+        result["shapeRevision"] = prior["shapeRevision"] + changed
+        material = prior["material"]
+        changed = any(material.get(k) != result["material"].get(k)
+                      for k in ("materialId", "densityKgM3"))
+        result["material"]["revision"] = material["revision"] + changed
+    return _validate_definition(result, 0)
 
 
 def box_mass_kg(spec: Mapping[str, Any], density_kg_m3: float, *, unit: str = "mm") -> tuple[float, float]:

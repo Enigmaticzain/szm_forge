@@ -19,9 +19,17 @@ def test_cad_edit_domains(tmp_path):
     baseline = definition_from_document(next_doc)
     assert (baseline["shapeRevision"], baseline["material"]["revision"]) == (2, 1)
     second = refresh(first, next_doc)
+    assert second == definition_from_document(next_doc, previous=first)
+    for incompatible in (next_doc | {"id": "different"}, next_doc | {"revision": 3}):
+        with pytest.raises(PartContractError, match="same CAD document"):
+            definition_from_document(incompatible, previous=first)
+    with pytest.raises(PartContractError, match="same CAD document"):
+        definition_from_document(next_doc, "unexpected", previous=first)
     assert (second["shapeRevision"], second["material"]["revision"]) == (1, 2)
     third = refresh(second, store.update(doc["id"], 2, spec=spec | {"width": 25}))
     assert (third["shapeRevision"], third["material"]["revision"]) == (2, 2)
+    fourth = refresh(third, store.update(doc["id"], 3, name="renamed"))
+    assert (fourth["shapeRevision"], fourth["material"]["revision"]) == (2, 2)
     with pytest.raises(ValueError):
         refresh(first, store.get(doc["id"]))
 

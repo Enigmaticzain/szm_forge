@@ -6,7 +6,7 @@ from hashlib import sha256
 from pathlib import Path
 
 from ai_service.solvers.units import convert_value, get_unit
-from cad_service.part_contract import definition_from_document, validate_part_contract
+from cad_service.part_contract import PartContractError, definition_from_document, validate_part_contract
 
 AXES = ("length", "width", "height")
 
@@ -41,18 +41,10 @@ def dimensions_mm(definition):
 
 def refresh(previous, document):
     """Carry independent domain revisions across an observed CAD edit."""
-    updated = definition_from_document(document, previous["definitionId"])
-    source = previous["source"]
-    if (document["id"] != source["documentId"]
-            or document["revision"] != source["documentRevision"] + 1):
-        raise ValueError("require the next revision of the same CAD document")
-    changed = any(previous[k] != updated[k] for k in ("unit", "frame", "spec"))
-    updated["shapeRevision"] = previous["shapeRevision"] + changed
-    material = previous["material"]
-    changed = any(material.get(k) != updated["material"].get(k)
-                  for k in ("materialId", "densityKgM3"))
-    updated["material"]["revision"] = material["revision"] + changed
-    return updated
+    try:
+        return definition_from_document(document, previous=previous)
+    except PartContractError as exc:
+        raise ValueError(str(exc)) from exc
 
 
 def codec_roundtrip(parts):
