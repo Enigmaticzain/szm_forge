@@ -1,0 +1,66 @@
+{
+  "task": "11.017",
+  "status": "working",
+  "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "tested": "fd8e5db9c583d4bc605d107138838a871e22af71",
+  "owner": "SDF exchange reviewer",
+  "summary": "Report-only replay complete (parser-only), PR left in draft pending the independent reviewer in [C2]. Replayed the owned SDF mesh/primitive fixture at the issued product 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd (blobs byte-identical to branch base d460619d3b59452c34334a6e7846a3cb313b80fb, both replayed with identical output): plate local +X offset 0.1 m under model yaw 90deg gives world (0, 100.000000000, 0) mm perpendicular, error 7.8e-18 m vs independent Rz calc (tol 1e-9 m); visual mesh, primitive box collider and inertial mass/COM/inertia recorded separately, dynamics mass 2.0 kg counted exactly once and matches independent solid-box inertia to 1.7e-18 kg.m2; missing collider/visual URIs and triangle-violating inertia remain diagnosed (missing_uri, collision_unavailable, invalid_inertia) with no display-mesh substitution and dynamics=false. Supersedes the blocked checkpoint PR #129 (head e681d18880ff6fb9199870666a0c3775b39a1c77): its product_sha=null blocker was a shallow-checkout artefact; after git fetch --unshallow the issued context returns product_sha=6515c4fb. Changed paths only: docs/reports/11.017/replay.py, replay.md, return.json. No product code, tests, fixtures or registries edited. Full evidence in docs/reports/11.017/replay.md.",
+  "skills": "szm-feature-reconstruction: traced input 10.018 path ai_service/assets/sdf.py (load_scene/world_transforms) -> tests/test_sdf_scene.py -> owned fixture, reproduced baseline in an isolated detached worktree at issued SHA 6515c4fb, and built an independent oracle in replay.py (math.cos/sin Rz matrix, solid-box m/12*(b^2+c^2) inertia, triangle inequality) instead of trusting adapter quaternion helpers for expectations; includes a failing control (yaw 0deg). review-changes: graph tools (detect_changes/get_affected_flows/query_graph) are unavailable in this sandbox, so used the AGENTS.md fallback - git diff/log/grep over the complete diff, reserved-suite and neighbour-suite runs, scope guard - and recorded that limit here. No code was changed, so review focused on evidence correctness, tolerance, negative cases and claim honesty.",
+  "sources_and_rights": "Owned fixture/adapter/test are repository-authored for 10.018 and unchanged. Brief pins verified at exact ledger blobs via GitHub API (blob = sha1 git-object, matching docs/engineering/REUSE.md): microsoft/playwright@bc164873ac80976fdef1f27fa9ca05a376ab712b page.ts locator L770 blob a3f9fc399cfc7baae5a94d1ce05dbea02ed78c01 and tracing.ts start L48 blob f4152f85eacf68f6f983959e10ed1553f24a55e0, Apache-2.0 per REUSE.md; inspected only, no code copied or run, no browser involved. Transform-order reference cited by adapter: Three.js Object3D.updateWorldMatrix at szm_forge@86967f4b900bfefca1635a841a4810d6dd13e23f blob 6499505ac5e579540ed9f814ccaba75851b0fb4a (MIT per REUSE.md); replay.py uses plain rotation matrices, no code copied. Gazebo gear_part (osrf/gazebo_models@8163eb4b5e7e21985c6591d1c0bfb56468c0093f, CC-BY-3.0) is link-only reference; payload not imported or replayed, hence the 4 provider skips. No external payload downloaded/redistributed (pytest/mujoco wheels in a disposable /tmp venv only, not committed).",
+  "decisions": "Base is the issued product_sha 6515c4fb from plan.py --context after unshallowing; approved_product_sha 999b7a9db195b078de492828cf5419fbb72f895f was not substituted and package source b820db30d80e690c9a2c93386ebfff835a00dc05 kept distinct. Report-only scope docs/reports/11.017 honoured: product was replayed read-only in a detached worktree, never edited. Status stays working (draft PR) because [C2] requires a separate reviewer - the worker must not self-approve; all worker-side checks pass. This PR (branch arena/62b336d5-szm-forge) supersedes blocked PR #129 for the same ID; #129 should be closed as superseded by the integrator/maintainer, its preparation.md evidence is summarised and credited in replay.md. Tolerances: 1e-9 m translation, 1e-12 kg.m2 inertia.",
+  "defects": "No SDF product defect observed: reserved suite and independent replay pass on both 6515c4fb and the tested commit, negative cases diagnosed as designed. Environment/worker defects, all resolved and re-run: (1) system python3 lacks pytest (exit 1, No module named pytest) - used a disposable venv pytest 9.2.0 plus stdlib unittest, same 19 passed/4 skipped; (2) neighbour suite initially 7 MJCF failures = MuJoCoUnavailableError (optional mujoco absent in bare venv) - after pip install mujoco 4.2.0 the neighbour suite is 47 passed/5 skipped on both revisions, so no regression is attributable to this report-only change; (3) first replay.py run crashed (IndexError in root-finding when copied to worktree root, then AssertionError on mutated-copy occurrence path /mutated vs model name owned_offset_scene) - fixed in the worker script before commit and re-run to exit 0 with byte-identical output on both revisions. Skips (not defects): 4 provider gear_part tests need SZM_SDF_PROVIDER_ROOT reviewed checkout; 1 USD test needs optional usd-core.",
+  "remaining": "Open, honestly not-run: [C2] independent reviewer must repeat transform and mass accounting on the exact PR head and run an invalid case (one-command replay in replay.md) before ready/integration - worker cannot self-review. No live Gazebo/simulator run exists (gz/gazebo/ign binaries absent; gzexe is gzip) and none is claimed; parser evidence only. Provider gear_part replay remains skipped pending a reviewed SZM_SDF_PROVIDER_ROOT checkout. Merge/integration is the delegated integrator/11B step via scripts/finish.py after independent review passes on the final head; renew review after any new commit.",
+  "next_owner": "Independent reviewer (different agent/session from the SDF exchange reviewer worker) to replay on the PR head, then delegated integrator / 11B.001 lead to run python3 -B $CONTROL/scripts/finish.py <PR> and integrate on the reviewed head; maintainer to close superseded blocked PR #129.",
+  "resume": "From a clean checkout of this branch at the tested commit: export CONTROL=<clean main checkout>; python3 -B docs/reports/11.017/replay.py (expect exit 0, RESULT PASS, 100 mm in +Y, dynamics 2.0 kg once) and python -m pytest -q tests/test_sdf_scene.py (expect 19 passed, 4 skipped provider). To replay the issued product itself: git fetch --no-tags origin main && git show FETCH_HEAD:scripts/resume.sh | bash -s -- 11.017, worktree at 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd, rerun both commands. Then record the independent verdict on the PR head with finish.py.",
+  "rollback": "Report-only: revert the two commits on arena/62b336d5-szm-forge (evidence fd8e5db9c583d4bc605d107138838a871e22af71 and the return-only commit) or close this draft PR; no product files, fixtures or shared records were changed, so the issued product 6515c4fb and blocked PR #129 history remain intact.",
+  "checks": [
+    {
+      "command": "python3 -B docs/reports/11.017/replay.py (run on tested commit fd8e5db9c and byte-identical output in a detached worktree at issued 6515c4fb)",
+      "expected": "[C1] 0.1 m offset at 90 degrees gives 100 mm perpendicular shift and missing/invalid fields remain diagnosed.",
+      "observed": "Exit 0. plate world = [1.39e-17, 0.1, 0] m = (0.000000000, 100.000000000, 0) mm, |shift| 100.000000000 mm; independent Rz(90deg) expectation [6.12e-18, 0.1, 0] m, max err 7.755e-18 m (tol 1e-9 m). Diagnostics [missing_uri, collision_unavailable, invalid_inertia, missing_uri]: broken collider unavailable (missing_collider.stl, not substituted), izz 3 > 1+1 invalid_inertia, ghost missing_visual unavailable, ghost mass unknown/None, eligible.dynamics=false. plate: display mesh resolved (plate.stl sha256 3dd86fad...), collider primitive_box [0.2,0.1,0.01] m distinct record, mass 2.0 kg declared/valid counted once (dynamics links=[plate], sum 2.0 kg), COM [0,0,0.005] m link frame, inertia matches independent solid-box tensor to 1.735e-18 kg.m2 (tol 1e-12).",
+      "result": "pass"
+    },
+    {
+      "command": "Independent reviewer rerun on the exact PR head (reviewer to execute replay.py + pytest and an invalid case, record verdict outside worker session)",
+      "expected": "[C2] A separate reviewer repeats transform and mass accounting.",
+      "observed": "Not run by the worker: a separate reviewer has not yet replayed this head in this session, and self-review is prohibited. replay.py is provided as the one-command reviewer replay (expected: 100 mm in +Y within 1e-9 m, 2.0 kg once, controls behave). Status therefore stays working with a draft PR until the independent verdict exists.",
+      "result": "not-run"
+    },
+    {
+      "command": "shutil.which('gz','gazebo','ign') inside replay.py; evidence labelled parser-only throughout replay.md/return.json",
+      "expected": "[C3] No live Gazebo run is claimed from parser-only evidence.",
+      "observed": "PASS as a non-claim: gz/gazebo/ign all None in this sandbox (gzexe is gzip 1.12); replay.md and replay.py state PARSER-ONLY evidence, no live Gazebo/simulator run performed or claimed. The 10.018 adapter parser is the only thing exercised.",
+      "result": "pass"
+    },
+    {
+      "command": "Deliberate controls inside replay.py: (a) recompute 0.1 m offset with yaw 0deg; (b) mutated fixture bytes empty mesh URI + mass -2.0 + izz 9.0 via load_scene; (c) resolve_model_uri('https://example.com/a.stl'); plus suite ResolverTests (malformed XML, outside-root source)",
+      "expected": "[negative] Reject a deliberately invalid case and retain the last good state or result",
+      "observed": "All controls behaved as expected, exit 0 overall: (a) yaw0 gives Y=0.0 mm, error vs 100 mm expectation = 100.0 mm, so the headline check correctly fails on the control; (b) mutated copy codes [missing_uri, invalid_mass, invalid_inertia], mass=invalid, inertia=invalid, display=rejected, never valid dynamics; (c) https URI status=rejected code=unsupported_uri_scheme, resolved=None. Suite ResolverTests pass (malformed/outside-root raise ValueError with prior record unchanged).",
+      "result": "pass"
+    },
+    {
+      "command": "<venv python> -B -m pytest -q -rs tests/test_sdf_scene.py  (disposable venv, pytest 9.2.0; also stdlib unittest discover, exit 0)",
+      "expected": "Reserved 10.018 suite passes on issued product and tested commit; provider skips counted as skips, never passes.",
+      "observed": "On both 6515c4fb worktree and tested commit fd8e5db9c: 19 passed, 4 skipped, exit 0. Skips are ProviderGearPartTests x4 at tests/test_sdf_scene.py:404/388/417/427 'provider payload not present; set SZM_SDF_PROVIDER_ROOT to a reviewed gazebo_models checkout'.",
+      "result": "pass"
+    },
+    {
+      "command": "<venv python (+mujoco 4.2.0)> -B -m pytest -q tests/test_sdf_scene.py tests/test_asset_permissions.py tests/test_mjcf_scene.py tests/test_usd_scene.py",
+      "expected": "Neighbouring asset-adapter regression suite unaffected by this report-only replay.",
+      "observed": "47 passed, 5 skipped, exit 0 on both 6515c4fb and tested commit (4 SDF provider + 1 USD usd-core optional skips). Without mujoco installed the same command gave 7 MJCF MuJoCoUnavailableError failures - environment gap only, resolved by installing the optional engine; no product file was changed by this assignment.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --check && python3 -B scripts/plan.py --context 11.017",
+      "expected": "Plan validates and issued context gives a non-null product_sha for batch 11.",
+      "observed": "Exit 0: Verified 252 worker assignments across 57 batches and 48 handoffs (105 sets). Context: product_sha=6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd, package_source_sha=b820db30d80e690c9a2c93386ebfff835a00dc05 (distinct), approved_product_sha=999b7a9db195b078de492828cf5419fbb72f895f not substituted, scope=[docs/reports/11.017], inputs=[10.018]. Earlier shallow checkout reported 'Plan withheld / product_sha null' - resolved by git fetch --unshallow, superseding PR #129 blocker.",
+      "result": "pass"
+    },
+    {
+      "command": "git diff --check <base> HEAD; python3 -B scripts/repo_guard.py --base 6515c4fb... --head HEAD --scope docs/reports/11.017; git diff --stat 6515c4fb HEAD -- ai_service tests (product paths)",
+      "expected": "Complete diff confined to docs/reports/11.017; no product, test, fixture or registry edits; blob identity 6515c4fb vs branch base for SDF paths.",
+      "observed": "Diff confined to docs/reports/11.017/{replay.py,replay.md,return.json}; product-path diff empty. Blobs identical at 6515c4fb and d460619d3: sdf.py 6d0f0cab, test_sdf_scene.py ffd75d6e, model.sdf 1a5135ed, plate.stl e969066f. repo_guard from branch point d460619d3: 2 changed paths (evidence commit), 0 findings, exit 0; from issued 6515c4fb it reports 283 findings, verified as exactly the 9 interstitial main commits 6515c4fb..d460619d3 (none in docs/reports/11.017 scope, none introduced here). git diff --check exit 0; returns.py check/stamp exit 0 at tested fd8e5db9c before the return-only commit.",
+      "result": "pass"
+    }
+  ]
+}
