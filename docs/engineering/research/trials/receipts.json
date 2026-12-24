@@ -6,8 +6,12 @@
     "ai_service/assets/permissions.py": "1f4b5bc71b60e17641ebc5ca8ceffb57380c93a2f2deefcd6cc16497a6d82de0",
     "ai_service/assets/sdf.py": "48d5262be6a510b50f962f67d38007f5a2ab18cab381fa52b64eac4a5a1e5c2d",
     "ai_service/assets/simready.py": "cea6700acb6815d8811908aa8c2163eb282a5289d2e5949b85efbd592288855f",
+    "ai_service/solvers/beam.py": "f238a8a0a681f13a4e0ba3847efda517decb00a856affb1962cfa8aa409154de",
+    "ai_service/solvers/contracts.py": "d5f37e12f149b506b54c22bd4b52ee27a7cf59df46f8cc8f55b1c919055ab442",
     "ai_service/solvers/domains.py": "9a68b14efe2252cc87da53e62283680d404287d7978b45ff714f7691573d6b8f",
+    "ai_service/solvers/fluids.py": "5d08b675e6bfd55de634047666a15bbd566eace6e67069e7cf6cd6413e574676",
     "ai_service/solvers/jobs.py": "9f2bdfe73a41a8c897bf5cebb8772a523ff9d8ccdc4d12f77df9f598d7ea9055",
+    "ai_service/solvers/linalg.py": "fe3c36eeac0ff2c276057d5cfc4756adc0982eddb908b174175c26dac54180c0",
     "ai_service/solvers/thermal.py": "c695e70df2bda4f01094d1e6b79bb6816f9958e68d498ee7a1b4e22744cc248a",
     "ai_service/tests/test_plan04_jobs.py": "e640c9d6ccdad23cd82af40b41dd7f4ce600475c3c78edfe32cfa95adca7e0e5",
     "ai_service/tests/test_plan04_solvers.py": "d34cdabbd93cc51b4181dff5bd64e1af89c9f456e327ae146e3fd9633b534a8c",
@@ -23,11 +27,15 @@
     "docs/engineering/research/trials/assets/run.py": "ca1814bade8dbc1fdd531730d513b8ffa94d8c74edc13a20c062ef284a7bad97",
     "docs/engineering/research/trials/geometry/cases.json": "cc20695e9c446611d878e736f0c1e91d84b651ff625e7236222d86188b8f41b9",
     "docs/engineering/research/trials/geometry/run.py": "fda65d9b9a24d0ddb5e88e5d583c77e63359adcddb4bae50169288159ce40e0f",
+    "docs/engineering/research/trials/geometry/src.json": "c2cf74b6ad8ef7b2bf7c596e3a98abf87c97bdf3a47a9fcedb3fa47e0bb91003",
     "docs/engineering/research/trials/mechanics/cases.json": "655e0a23ddecb2ad7dc0ed7ce27e745e272c863f20f056ef5ecf33e7e179ca85",
     "docs/engineering/research/trials/mechanics/run.py": "bf1db69fd2caeee77ed461aa85a49248a3215e81c2c0d4ce3ba081cc39d2c16b",
-    "docs/engineering/research/trials/run.py": "23507099a175c094a3c819a0c1a6ef7b6375774cfa69aa33a1f4ae1bd62ede6b",
+    "docs/engineering/research/trials/run.py": "89259a9fe1a1f764a395579a0cfb8b46b45973159106fa764dd2653b5d5292d3",
     "docs/engineering/research/trials/thermal/cases.json": "cbe6f17c0aa64665d8b78fc74bf097daa0b84e347cea559583a7fd0f49809c50",
     "docs/engineering/research/trials/thermal/run.py": "6c7ab90b8ac2ba96d443561727cc396afe99253f5384224d68634a8e5253e94b",
+    "docs/engineering/research/trials/thermal/src.json": "41b3384eba8506b46d272e77c9db3cd5dc409cd0d0e3bb52e4e115fec493d96f",
+    "docs/engineering/research/trials/verification/cases.json": "12454e3e7fde5fa41b004ecae8f063137cd28c915411701350c7ef7ad645da72",
+    "docs/engineering/research/trials/verification/run.py": "937c901c7685d60471a07684d8a12956a44da5d762346d15c13f507f02d302e5",
     "src/DigitalTwin/DigitalTwinManager.cpp": "dff70080e7bcc6e774c1633945d4f1f7b3f2342997be52e1038c037884480829",
     "src/DigitalTwin/SensorTelemetry.cpp": "5eaaad27bfc0972f2f84f549f22464952ecc33a049ea2b22190ca4f56276f106",
     "src/Physics/PhysicsEngine.cpp": "b41b17bafb55c7b7dd9833183e97438fb2cdcd55f91022a3330bac3930723ea3",
@@ -51,8 +59,8 @@
       },
       "status": "pass",
       "negative_passed": true,
-      "duration_ns": 8813494855,
-      "python_peak_bytes": 61007091
+      "duration_ns": 8486755173,
+      "python_peak_bytes": 61002515
     },
     "EXP-0202": {
       "actual": {
@@ -64,7 +72,7 @@
       },
       "status": "pass",
       "negative_passed": true,
-      "duration_ns": 185521401,
+      "duration_ns": 124003667,
       "python_peak_bytes": 3477107
     },
     "EXP-0203": {
@@ -73,7 +81,7 @@
       },
       "status": "pass",
       "negative_passed": true,
-      "duration_ns": 3605764552,
+      "duration_ns": 3424432711,
       "python_peak_bytes": 7042097
     },
     "EXP-0211": {
@@ -86,8 +94,8 @@
       },
       "status": "pass",
       "negative_passed": true,
-      "duration_ns": 499563028,
-      "python_peak_bytes": 2035201
+      "duration_ns": 348187646,
+      "python_peak_bytes": 1473121
     },
     "EXP-0212": {
       "actual": {
@@ -97,7 +105,7 @@
       },
       "status": "pass",
       "negative_passed": true,
-      "duration_ns": 180908162,
+      "duration_ns": 127621522,
       "python_peak_bytes": 100539
     },
     "EXP-0221": {
@@ -114,8 +122,8 @@
       },
       "status": "pass",
       "negative_passed": true,
-      "duration_ns": 13415042,
-      "python_peak_bytes": 19907
+      "duration_ns": 10444248,
+      "python_peak_bytes": 20034
     },
     "EXP-0222": {
       "actual": {
@@ -125,7 +133,7 @@
       },
       "status": "pass",
       "negative_passed": true,
-      "duration_ns": 6757865,
+      "duration_ns": 4180515,
       "python_peak_bytes": 22664
     },
     "EXP-0231": {
@@ -137,8 +145,8 @@
       },
       "status": "pass",
       "negative_passed": true,
-      "duration_ns": 1320095469,
-      "python_peak_bytes": 16451815
+      "duration_ns": 1018377611,
+      "python_peak_bytes": 16451852
     },
     "EXP-0232": {
       "actual": {
@@ -150,8 +158,8 @@
       },
       "status": "pass",
       "negative_passed": true,
-      "duration_ns": 179084340,
-      "python_peak_bytes": 202820
+      "duration_ns": 151066330,
+      "python_peak_bytes": 207412
     },
     "EXP-0233": {
       "actual": {
@@ -160,7 +168,7 @@
       },
       "status": "pass",
       "negative_passed": true,
-      "duration_ns": 120038,
+      "duration_ns": 158245,
       "python_peak_bytes": 1560
     },
     "EXP-0234": {
@@ -170,7 +178,7 @@
       },
       "status": "pass",
       "negative_passed": true,
-      "duration_ns": 18357,
+      "duration_ns": 24757,
       "python_peak_bytes": 904
     },
     "EXP-0235": {
@@ -180,7 +188,7 @@
       },
       "status": "pass",
       "negative_passed": true,
-      "duration_ns": 662041,
+      "duration_ns": 115290,
       "python_peak_bytes": 1136
     },
     "EXP-0236": {
@@ -190,8 +198,42 @@
       },
       "status": "pass",
       "negative_passed": true,
-      "duration_ns": 146697,
+      "duration_ns": 905452,
       "python_peak_bytes": 1176
+    },
+    "EXP-0241": {
+      "actual": {
+        "coarse_relative": 0.16666666666666652,
+        "fine_relative": 0.0006510416656042572,
+        "tip": 0.000703125,
+        "min_ratio": 3.9999999998281055
+      },
+      "status": "pass",
+      "negative_passed": true,
+      "duration_ns": 22011720,
+      "python_peak_bytes": 26712
+    },
+    "EXP-0242": {
+      "actual": {
+        "darcy": 0.025106645888418492,
+        "pressure": 15063.987533051095,
+        "power": 59.15614070950194
+      },
+      "status": "pass",
+      "negative_passed": true,
+      "duration_ns": 282058,
+      "python_peak_bytes": 2568
+    },
+    "EXP-0243": {
+      "actual": {
+        "thin": 28800.0,
+        "thick": 69120.0,
+        "residual": 1200.0
+      },
+      "status": "pass",
+      "negative_passed": true,
+      "duration_ns": 92688087,
+      "python_peak_bytes": 3477139
     }
   }
 }

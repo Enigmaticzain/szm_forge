@@ -3,7 +3,7 @@
   "architecture": "0b025df5bba1f5231579585f610ba5debab4b39b",
   "inputs": "planning-interface/annual-inputs.json",
   "matrix": "planning-interface/coverage.csv",
-  "sha256": "2c986240b10333bc830732472eded090a8bdea8a65e3aac55ec836c10e63516d",
+  "sha256": "c862a2f419f63466f272c441ba6236b8d2e1fb3d20465636fb669d2d81b27065",
   "cases": 1040,
   "phases_per_case": 10,
   "rows": {
@@ -93,18 +93,18 @@
   "overlap_scope": "Repository identity only. Check revision, file, method and rights independently.",
   "status": {
     "full": 0,
-    "partial": 528,
-    "gap": 512
+    "partial": 531,
+    "gap": 509
   },
   "cases_with": {
-    "implementations": 447,
-    "missing_implementation": 593,
-    "candidates": 5,
-    "experiments": 325,
-    "missing_experiment": 715,
-    "rights_review": 140,
-    "special_terms": 66,
+    "implementations": 450,
+    "missing_implementation": 590,
+    "candidates": 0,
+    "experiments": 326,
+    "missing_experiment": 714,
+    "rights_review": 142,
+    "special_terms": 63,
     "missing_target_hardware": 1040,
-    "prototypes": 119
+    "prototypes": 120
   }
 }

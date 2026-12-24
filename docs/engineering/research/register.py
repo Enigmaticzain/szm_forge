@@ -186,7 +186,7 @@ def license_record(source):
     )
 
 
-TRIALS = ("geometry", "thermal", "assets", "mechanics")
+TRIALS = ("geometry", "thermal", "assets", "mechanics", "verification")
 
 
 def trial_cases():
@@ -196,7 +196,12 @@ def trial_cases():
 
 
 def trial_hashes():
-    keys = {"requirements.txt", "trials/run.py"}
+    keys = {
+        "requirements.txt",
+        "trials/run.py",
+        "trials/geometry/src.json",
+        "trials/thermal/src.json",
+    }
     for suite in TRIALS:
         keys.update(f"trials/{suite}/{filename}" for filename in ("cases.json", "run.py"))
     paths = {PREFIX + "/" + name for name in keys}
@@ -322,6 +327,7 @@ def register():
         "thermal/algorithms",
         "mechanics/algorithms",
         "assets/datasets",
+        "verification/algorithms",
     ):
         for item in read("trials/" + table + ".json"):
             insert(item)
@@ -438,9 +444,16 @@ def validate(records):
                         check(
                             spec.get("type")
                             and spec["unit"]
-                            in UNITS | catalog.UNITS | {"deg", "K/s", "rad/s", "byte"},
+                            in UNITS
+                            | catalog.UNITS
+                            | {"deg", "K/s", "rad/s", "byte", "m/s", "m^2/s^2"},
                             key + " port units",
                         )
+                if "test_blob" in row:
+                    check(
+                        row["tests"].startswith(pin) and SHA.fullmatch(row["test_blob"]),
+                        key + " test pin",
+                    )
                 if level >= "R3":
                     check(
                         row.get("experiment") in links and row["experiment"].startswith("EXP-"), key
@@ -489,6 +502,22 @@ def validate(records):
             )
         if kind == "DAT":
             required(row, ["rights", "limits"])
+            if key in {"DAT-0009", "DAT-0010", "DAT-0011"}:
+                check(row["asset_level"] is None, key + " unverified asset")
+                if key == "DAT-0009":
+                    check(
+                        set(row["eligibility"])
+                        == {
+                            "visual",
+                            "dimensionally_verified",
+                            "simulation_ready",
+                            "physically_validated",
+                        }
+                        and all(x is None for x in row["eligibility"].values())
+                        and row["pending"]
+                        and row["prior_packaging"]["independently_reproduced"] is False,
+                        key + " unverified supplier",
+                    )
             check(row.get("url") or row.get("path") or row.get("source"), key)
             if "source" in row:
                 required(row, ["terms", "license", "blob", "verified", "method"])

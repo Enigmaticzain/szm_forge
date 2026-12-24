@@ -167,7 +167,22 @@
     "method": "gear_part SDF declares a 0.5 kg link, a 0.0392125 m collision cylinder and a quarter-scale visual DAE.",
     "limits": "Collision primitive cannot establish teeth or pitch. Credit Nathan Koenig and identify changes subject to component rights.",
     "rights": "Metadata review only. Link rather than redistribute or train until each nested file and purpose is cleared.",
-    "verified": "2026-12-23"
+    "verified": "2026-12-24",
+    "asset_level": null,
+    "observation": {
+      "importer": "ai_service/assets/sdf.py",
+      "mass_kg": 0.5,
+      "cylinder_radius_m": 0.0392125,
+      "cylinder_length_m": 0.012,
+      "local_offset_z_m": 0.005875,
+      "unresolved": [
+        "material script",
+        "texture directory",
+        "display mesh"
+      ],
+      "analytical_control": "EXP-0222",
+      "permitted_use": "metadata inspection only"
+    }
   },
   {
     "id": "DAT-0006",
@@ -250,9 +265,35 @@
       "asset_level": null,
       "payload_bytes": null,
       "redistribution": "unresolved",
-      "distinct_names": 2746
+      "distinct_names": 2746,
+      "bytes": 455099,
+      "sha256": "b0df529eb8a2de6374543dc38c05f7be672e98a0a101cb6070287b1642dc3c61"
     },
-    "verified": "2026-12-24"
+    "verified": "2026-12-24",
+    "prior_packaging": {
+      "report": "https://github.com/Enigmaticzain/szm_forge/blob/9235474ba9ed46b4ebb498e1280dea40a8982bee/docs/reports/10B.001/progress.md#L95",
+      "bytes": 572,
+      "sha256": "6aed0e20835b00224abee149ed629ed1ff318e72a51416d8a5f4addb3cc72e09",
+      "declared": "CC-BY-4.0",
+      "independently_reproduced": false
+    },
+    "access": "HTTP 403 on provider metadata",
+    "pending": [
+      "license scope and card",
+      "root selection",
+      "bill of materials",
+      "transitive layer and texture digests",
+      "units and dimensions",
+      "physics variant, collision and inertia",
+      "measured equipment comparison"
+    ],
+    "eligibility": {
+      "visual": null,
+      "dimensionally_verified": null,
+      "simulation_ready": null,
+      "physically_validated": null
+    },
+    "asset_level": null
   },
   {
     "id": "SKL-0009",
@@ -290,5 +331,17 @@
     "links": [
       "EXP-0236"
     ]
+  },
+  {
+    "id": "SKL-0013",
+    "name": "Check stress recovery independently of convergence",
+    "domain": "D",
+    "path": "docs/engineering/research/skills/beam-stress/SKILL.md"
+  },
+  {
+    "id": "SKL-0014",
+    "name": "Audit a rough-pipe pressure calculation",
+    "domain": "D",
+    "path": "docs/engineering/research/skills/pipe-loss/SKILL.md"
   }
 ]

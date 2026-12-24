@@ -14,8 +14,15 @@ def run(only=None):
     from .geometry import run as geometry
     from .mechanics import run as mechanics
     from .thermal import run as thermal
+    from .verification import run as verification
 
-    suites = dict(geometry=geometry, thermal=thermal, assets=assets, mechanics=mechanics)
+    suites = dict(
+        geometry=geometry,
+        thermal=thermal,
+        assets=assets,
+        mechanics=mechanics,
+        verification=verification,
+    )
     results = {}
     for name, case in reg.trial_cases():
         key = case["id"]

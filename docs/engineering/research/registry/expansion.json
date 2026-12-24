@@ -448,5 +448,257 @@
     "limits": "Equilibrium gives no quench kinetics, microstructure or allowable stress. EXP-0234 checks only an ideal tie line.",
     "risks": "Equilibrium gives no quench kinetics, microstructure or allowable stress. EXP-0234 checks only an ideal tie line.",
     "alternatives": "Analytic binary lever rule with specified endpoints."
+  },
+  {
+    "domain": "A",
+    "week": 6,
+    "verified": "2026-12-24",
+    "maintenance": "2026-12-18T19:32:51Z",
+    "tree": "5bed622614fd6ab33f015080f891ad5321c7e457",
+    "docs": "https://github.com/build123d/build123d/blob/a57e0e9de57b6760ffa71b47b57fbf4bb48a6002/README.md",
+    "docs_blob": "2c12a5d34ea41fad789b703e6dcda8ae3163e757",
+    "terms": "https://github.com/build123d/build123d/blob/a57e0e9de57b6760ffa71b47b57fbf4bb48a6002/LICENSE",
+    "terms_blob": "384cd38681a7a060848e573ab9b97dc0562ebc38",
+    "license": "Apache-2.0",
+    "next": "Compare an analytic through bore before and after thickness change with the existing exact kernel.",
+    "id": "SRC-1035",
+    "name": "build123d",
+    "version": "a57e0e9de57b6760ffa71b47b57fbf4bb48a6002",
+    "maturity": "R2",
+    "commercial": "review",
+    "obligations": "Supply Apache-2.0, preserve applicable notices, mark changes and review linked kernel and 3MF distribution terms.",
+    "source": "https://github.com/build123d/build123d/blob/a57e0e9de57b6760ffa71b47b57fbf4bb48a6002/src/build123d/operations_part.py#L132",
+    "blob": "da69791a8262397bfbe620e40ebd0c674a6b00c8",
+    "tests": "https://github.com/build123d/build123d/blob/a57e0e9de57b6760ffa71b47b57fbf4bb48a6002/tests/test_build_part.py#L596",
+    "test_blob": "7cc09d2395802d87b76f5edd6536aae2e34e2ab2",
+    "symbol": "extrude",
+    "check": "test_extrude_through_all changes thickness 5 to 12 mm with a 30 by 8 slot and checks a tilted profile. EXP-0243 recreates the rectangular case using only Forge.",
+    "capabilities": [
+      "Maintain through removal after a thickness edit"
+    ],
+    "method": "For THROUGH_ALL, project the target and face into the extrusion frame. Subtract the nearest face coordinate from the farthest target coordinate. Skip distances within tolerance and distinguish no extrusion from success.",
+    "required_inputs": {
+      "profile": {
+        "type": "coplanar face coordinates",
+        "unit": "mm"
+      },
+      "axis": {
+        "type": "unit direction vector",
+        "unit": "1"
+      },
+      "target": {
+        "type": "solid in common frame",
+        "unit": "mm"
+      }
+    },
+    "outputs": {
+      "part": {
+        "type": "solid or compound",
+        "unit": "mm"
+      }
+    },
+    "dependencies": "At this revision nanocct >=8.0.2.1,<8.1, NumPy 2.x, SciPy, ocpsvg, ocp_gordon, ezdxf, platform-specific 3MF support and other Python packages per pyproject. Keep separate from the reviewed OCP environment.",
+    "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+    "install": "No executable acquired. Resolve transitive versions and review build scripts, native artifacts and licenses before an isolated run.",
+    "forge": [
+      "cad_service/main.py"
+    ],
+    "integration": "Record extent intent at the geometry revision. Recompute cutter bounds and compare removed volume and end sections independently.",
+    "benefit": "Maintain through removal after a thickness edit",
+    "limits": "A signed projection assumes a valid direction. The Forge example uses an oversized centered cutter, without inclined profiles or a native through-all feature.",
+    "risks": "A signed projection assumes a valid direction. The Forge example uses an oversized centered cutter, without inclined profiles or a native through-all feature.",
+    "alternatives": "Explicitly recompute both cutter endpoints from the projected target.",
+    "dependency_manifest": "https://github.com/build123d/build123d/blob/a57e0e9de57b6760ffa71b47b57fbf4bb48a6002/pyproject.toml",
+    "dependency_manifest_blob": "351519bb508801ad21e7414572e07615c2ca18a4"
+  },
+  {
+    "domain": "K",
+    "week": 44,
+    "verified": "2026-12-24",
+    "maintenance": "2026-12-16T23:22:52Z",
+    "tree": "bf4209cd89be02761bc22fc9111233436ec2472a",
+    "docs": "https://github.com/gkjohnson/three-mesh-bvh/blob/37ea8d772c9260e73df9f9731a4935d6b015836d/README.md",
+    "docs_blob": "425afba6544759c15b5140fe1b655f19de331247",
+    "terms": "https://github.com/gkjohnson/three-mesh-bvh/blob/37ea8d772c9260e73df9f9731a4935d6b015836d/LICENSE",
+    "terms_blob": "1ef1648d29324453fcd04a27bb8c6e385f6807c8",
+    "license": "MIT",
+    "next": "Refit bounds after moving one instance. Compare accelerated picking to a brute-force ray.",
+    "id": "SRC-1040",
+    "name": "three-mesh-bvh",
+    "version": "37ea8d772c9260e73df9f9731a4935d6b015836d",
+    "maturity": "R2",
+    "commercial": "review",
+    "obligations": "Keep the copyright and permission notice with copies or substantial portions. Assess each dependency and data grant separately.",
+    "source": "https://github.com/gkjohnson/three-mesh-bvh/blob/37ea8d772c9260e73df9f9731a4935d6b015836d/src/core/MeshBVH.js#L488",
+    "blob": "429efc9836ffa877b834b60004b26c44e872e0ae",
+    "tests": "https://github.com/gkjohnson/three-mesh-bvh/blob/37ea8d772c9260e73df9f9731a4935d6b015836d/test/MeshBVH.test.js#L293",
+    "test_blob": "01d072a60023c1d8a7328c35ae3d4c22196da885",
+    "symbol": "MeshBVH.refit",
+    "check": "MeshBVH.test.js moves a sphere vertex outside the old bounds, checks validateBounds before and after refit and compares a scaled box.",
+    "capabilities": [
+      "Refit a changed triangle hierarchy for local picking"
+    ],
+    "method": "Dispatch direct or indirect index refit. For partial updates include internal nodes. Transform a world ray into the local geometry frame for raycastFirst at L542 and return world distance explicitly.",
+    "required_inputs": {
+      "vertices": {
+        "type": "unchanged index topology, local coordinates",
+        "unit": "m"
+      },
+      "nodes": {
+        "type": "optional subtree index set",
+        "unit": null
+      }
+    },
+    "outputs": {
+      "bounds": {
+        "type": "updated local bounding boxes",
+        "unit": "m"
+      }
+    },
+    "dependencies": "ES module with three >=0.159.0 peer and direct or indirect traversal implementations. Browser builds and device performance unresolved.",
+    "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+    "install": "No executable acquired. Resolve transitive versions and review build scripts, native artifacts and licenses before an isolated run.",
+    "forge": [
+      "new ui/src/components/ViewportThree.tsx"
+    ],
+    "integration": "Track instance transform and geometry revisions separately. Reuse local bounds for rigid motion, refit changed coordinates and rebuild after remeshing.",
+    "benefit": "Refit a changed triangle hierarchy for local picking",
+    "limits": "Large deformations degrade tree quality. Wrong local frame and nonuniform scale can invert hit order.",
+    "risks": "Large deformations degrade tree quality. Wrong local frame and nonuniform scale can invert hit order.",
+    "alternatives": "Compare against an exhaustive local ray and triangle search.",
+    "dependency_manifest": "https://github.com/gkjohnson/three-mesh-bvh/blob/37ea8d772c9260e73df9f9731a4935d6b015836d/package.json",
+    "dependency_manifest_blob": "87893d4a5c82e514d9ce90726ef292cdcfad7900"
+  },
+  {
+    "domain": "D",
+    "week": 15,
+    "verified": "2026-12-24",
+    "maintenance": "2026-12-18T22:20:05Z",
+    "tree": "d1fe472da7798cdefd9454287442e69e241b6ee5",
+    "docs": "https://github.com/mfem/mfem/blob/d7092697a389747b9ad35c7cff9393ccd6f2a3ba/README.md",
+    "docs_blob": "1b787ac7a45534026dc296654ada110ff68e538e",
+    "terms": "https://github.com/mfem/mfem/blob/d7092697a389747b9ad35c7cff9393ccd6f2a3ba/LICENSE",
+    "terms_blob": "6cc7854bf74d6a3bc154de3301186e603b1655db",
+    "license": "BSD-3-Clause",
+    "next": "Compare pinned boundary displacements and resultant reactions on successive meshes.",
+    "id": "SRC-1052",
+    "name": "MFEM",
+    "version": "d7092697a389747b9ad35c7cff9393ccd6f2a3ba",
+    "maturity": "R2",
+    "commercial": "review",
+    "obligations": "Retain BSD copyright, conditions and disclaimer with source and binary distributions. No endorsement by authors.",
+    "source": "https://github.com/mfem/mfem/blob/d7092697a389747b9ad35c7cff9393ccd6f2a3ba/fem/bilininteg.cpp#L3226",
+    "blob": "1c46f91807c6c323980715f04898508a3d2ff473",
+    "tests": "https://github.com/mfem/mfem/blob/d7092697a389747b9ad35c7cff9393ccd6f2a3ba/examples/ex2.cpp#L179",
+    "test_blob": "b660eb51481a1273fcf98320ae654f39db4e830a",
+    "symbol": "ElasticityIntegrator::AssembleElementMatrix",
+    "check": "ex2.cpp in the examples makefile test set uses fixed boundary 1, end traction on 2, two materials with 50:1 Lamé parameter ratios and PCG. Read only.",
+    "capabilities": [
+      "Verify heterogeneous elastic response and boundary tags"
+    ],
+    "method": "At quadrature points transform shape gradients by the inverse Jacobian. Add lambda-weighted divergence products, mu-weighted gradient products and their transposed coupling. Eliminate essential DOFs before iterative solution.",
+    "required_inputs": {
+      "lambda_mu": {
+        "type": "elastic Lamé coefficients",
+        "unit": "Pa"
+      },
+      "coordinates": {
+        "type": "physical mesh nodes",
+        "unit": "m"
+      },
+      "traction": {
+        "type": "boundary vector field",
+        "unit": "Pa"
+      }
+    },
+    "outputs": {
+      "displacement": {
+        "type": "nodal vector field after global solve",
+        "unit": "m"
+      }
+    },
+    "dependencies": "MFEM serial C++ example, H1 collection, quadrature rules, mesh attributes and sparse PCG. MPI and external solvers require a separate review.",
+    "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+    "install": "No executable acquired. Resolve transitive versions and review build scripts, native artifacts and licenses before an isolated run.",
+    "forge": [
+      "ai_service/solvers/beam.py"
+    ],
+    "integration": "Compare applied and reaction resultants before displacement and stress. Match idealization and away-from-support section before comparing the 3D field with a beam.",
+    "benefit": "Verify heterogeneous elastic response and boundary tags",
+    "limits": "The upstream two-material example has its own nondimensional loads. EXP-0241 tests a different model. Avoid interpreting clamp singularities as section stresses.",
+    "risks": "The upstream two-material example has its own nondimensional loads. EXP-0241 tests a different model. Avoid interpreting clamp singularities as section stresses.",
+    "alternatives": "Euler–Bernoulli distributed-load beam control.",
+    "test_manifest": "https://github.com/mfem/mfem/blob/d7092697a389747b9ad35c7cff9393ccd6f2a3ba/examples/makefile",
+    "test_manifest_blob": "e58670adc8b5bb0f662873b9b1606b675a6387a1"
+  },
+  {
+    "domain": "D",
+    "week": 20,
+    "verified": "2026-12-24",
+    "maintenance": "2026-12-08T20:56:44Z",
+    "tree": "91645ee890de3b327a55d15356c8b6d2fa860ed9",
+    "docs": "https://github.com/OpenFOAM/OpenFOAM-dev/blob/1bcaaea14cbde47164d18dd8bb796ecefcb46bf2/README.org",
+    "docs_blob": "589923086aa3033958c392ced64683ba541584ab",
+    "terms": "https://github.com/OpenFOAM/OpenFOAM-dev/blob/1bcaaea14cbde47164d18dd8bb796ecefcb46bf2/COPYING",
+    "terms_blob": "7d136509e0408ed3a9b45ab85a173431d3b24614",
+    "license": "GPL-3.0-or-later",
+    "next": "Check the inlet boundary dictionary, sign convention and reference pressure with a fixed mesh.",
+    "id": "SRC-1082",
+    "name": "OpenFOAM-dev",
+    "version": "1bcaaea14cbde47164d18dd8bb796ecefcb46bf2",
+    "maturity": "R2",
+    "commercial": "review",
+    "obligations": "GPL-3.0-or-later on implementation. Review covered derivative work, notices and corresponding source obligations before combining or distributing.",
+    "source": "https://github.com/OpenFOAM/OpenFOAM-dev/blob/1bcaaea14cbde47164d18dd8bb796ecefcb46bf2/applications/modules/incompressibleFluid/correctPressure.C#L39",
+    "blob": "1f695a86f50f6098d2efb969ad8493209f54949b",
+    "tests": "https://github.com/OpenFOAM/OpenFOAM-dev/blob/1bcaaea14cbde47164d18dd8bb796ecefcb46bf2/tutorials/incompressibleFluid/pitzDaily/Allrun#L1",
+    "test_blob": "99563683385c653fcfbbaa9732fc236e5b1685e1",
+    "symbol": "Foam::solvers::incompressibleFluid::correctPressure",
+    "check": "pitzDaily Allrun builds a mesh and starts foamRun. The inlet sets U=(10,0,0) and k=0.375. Outlet fixes kinematic pressure at zero. No numeric acceptance test is provided by this script.",
+    "capabilities": [
+      "Trace incompressible pressure units and flux correction"
+    ],
+    "method": "Constrain predicted flux at boundaries. Solve the discrete pressure Laplacian with reference cell and value, then subtract equation flux on the final nonorthogonal iteration. Correct boundary velocity after pressure relaxation.",
+    "required_inputs": {
+      "velocity": {
+        "type": "cell vector field",
+        "unit": "m/s"
+      },
+      "kinematic_pressure": {
+        "type": "cell scalar field",
+        "unit": "m^2/s^2"
+      }
+    },
+    "outputs": {
+      "flux": {
+        "type": "oriented face volume rate",
+        "unit": "m^3/s"
+      },
+      "pressure": {
+        "type": "kinematic field with datum",
+        "unit": "m^2/s^2"
+      }
+    },
+    "dependencies": "OpenFOAM basicFluidSolver, finite volume and mesh runtime, blockMesh, foamRun, solver and boundary dictionaries and turbulence closure. Compiled closure unverified.",
+    "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+    "install": "No executable acquired. Resolve transitive versions and review build scripts, native artifacts and licenses before an isolated run.",
+    "forge": [
+      "ai_service/solvers/fluids.py"
+    ],
+    "integration": "Compare differences of like pressure definitions. Multiply the kinematic difference by constant density before a pressure comparison. Require mass balance and a mesh sequence.",
+    "benefit": "Trace incompressible pressure units and flux correction",
+    "limits": "The backward-facing step tutorial is a boundary example only. EXP-0242 is a straight rough pipe. Neither demonstrates scalar mixing or separated flow accuracy.",
+    "risks": "The backward-facing step tutorial is a boundary example only. EXP-0242 is a straight rough pipe. Neither demonstrates scalar mixing or separated flow accuracy.",
+    "alternatives": "Independent Colebrook bisection for fully developed pipe loss.",
+    "inlet": "https://github.com/OpenFOAM/OpenFOAM-dev/blob/1bcaaea14cbde47164d18dd8bb796ecefcb46bf2/tutorials/incompressibleFluid/pitzDaily/0/U",
+    "inlet_blob": "5d22b5cf048b2fb0c6da32a8ece08a850d7b2415",
+    "pressure": "https://github.com/OpenFOAM/OpenFOAM-dev/blob/1bcaaea14cbde47164d18dd8bb796ecefcb46bf2/tutorials/incompressibleFluid/pitzDaily/0/p",
+    "pressure_blob": "1eecebefa4d39725c531d2d91afe82223898bc95",
+    "turbulence": "https://github.com/OpenFOAM/OpenFOAM-dev/blob/1bcaaea14cbde47164d18dd8bb796ecefcb46bf2/tutorials/incompressibleFluid/pitzDaily/0/k",
+    "turbulence_blob": "7e0c2a6b50a7989ed2c004cd266627a7408f0bec",
+    "solution": "https://github.com/OpenFOAM/OpenFOAM-dev/blob/1bcaaea14cbde47164d18dd8bb796ecefcb46bf2/tutorials/incompressibleFluid/pitzDaily/system/fvSolution",
+    "solution_blob": "c1e398ce05c8e3c587616e7fc352ec5c9d04a045",
+    "dependency_manifest": "https://github.com/OpenFOAM/OpenFOAM-dev/blob/1bcaaea14cbde47164d18dd8bb796ecefcb46bf2/applications/modules/incompressibleFluid/Make/options",
+    "dependency_manifest_blob": "d02852bea1ca7a607d0398694a0f53bc2398276d"
   }
 ]

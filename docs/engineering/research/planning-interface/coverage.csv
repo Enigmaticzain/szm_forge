@@ -101,7 +101,7 @@ W05-19,Constraint conflict explanation,109.019,118.019,Sketch rank and constrain
 W05-20,Interactive drag continuity,109.020,118.020,Sketch rank and constraints,ARC-GEOMETRY-001,,U071 U008 U052,,,,,gap,True,True,,,True
 W06-01,Symmetric pad,119.001,128.001,Parametric solids,ARC-GEOMETRY-001,CAP-0019,U031 U052,SRC-0101 SRC-1038,,EXP-0201,PRT-0201,partial,False,False,,,True
 W06-02,Blind pocket,119.002,128.002,Parametric solids,ARC-GEOMETRY-001,CAP-0019,U031 U052,SRC-0101 SRC-1038,,EXP-0201,PRT-0201,partial,False,False,,,True
-W06-03,Through-all bore,119.003,128.003,Parametric solids,ARC-GEOMETRY-001,CAP-0019,U031 U052,SRC-0101 SRC-1038,,EXP-0201,PRT-0201,partial,False,False,,,True
+W06-03,Through-all bore,119.003,128.003,Parametric solids,ARC-GEOMETRY-001,CAP-0019,U031 U052,SRC-0101 SRC-1038 SRC-1035,,EXP-0201 EXP-0243,PRT-0201 PRT-0243,partial,False,False,SRC-1035,,True
 W06-04,Annular revolve,119.004,128.004,Parametric solids,ARC-GEOMETRY-001,CAP-0019,U031 U052,SRC-0004,,,,partial,False,True,SRC-0004,SRC-0004,True
 W06-05,Sector revolve,119.005,128.005,Parametric solids,ARC-GEOMETRY-001,CAP-0019,U031 U052,SRC-0004,,,,partial,False,True,SRC-0004,SRC-0004,True
 W06-06,Pipe sweep,119.006,128.006,Parametric solids,ARC-GEOMETRY-001,,U031 U052,,,,,gap,True,True,,,True
@@ -283,16 +283,16 @@ W15-01,Truss element stiffness,211.001,220.001,Linear structural response,ARC-SO
 W15-02,Parallel load sharing,211.002,220.002,Linear structural response,ARC-SOLVER-001,,U068 U009 U055,,,,,gap,True,True,,,True
 W15-03,Thermal restraint stress,211.003,220.003,Linear structural response,ARC-SOLVER-001,,U068 U009 U055,,,,,gap,True,True,,,True
 W15-04,Cantilever flexure,211.004,220.004,Linear structural response,ARC-SOLVER-001,CAP-0010,U068 U009 U055,SRC-0201,,EXP-0010 EXP-0114,PRT-0010,partial,False,False,,,True
-W15-05,Distributed beam loading,211.005,220.005,Linear structural response,ARC-SOLVER-001,CAP-0010,U068 U009 U055,SRC-0201,,EXP-0010 EXP-0114,PRT-0010,partial,False,False,,,True
-W15-06,Bending stress distribution,211.006,220.006,Linear structural response,ARC-SOLVER-001,CAP-0010,U068 U009 U055,SRC-0201,,EXP-0010 EXP-0114,PRT-0010,partial,False,False,,,True
+W15-05,Distributed beam loading,211.005,220.005,Linear structural response,ARC-SOLVER-001,CAP-0010,U068 U009 U055,SRC-0201,,EXP-0010 EXP-0114 EXP-0241,PRT-0010 PRT-0241,partial,False,False,,,True
+W15-06,Bending stress distribution,211.006,220.006,Linear structural response,ARC-SOLVER-001,CAP-0010,U068 U009 U055,SRC-0201,,EXP-0010 EXP-0114 EXP-0241,PRT-0010 PRT-0241,partial,False,False,,,True
 W15-07,Transverse shear profile,211.007,220.007,Linear structural response,ARC-SOLVER-001,,U068 U009 U055,,,,,gap,True,True,,,True
 W15-08,Hollow shaft torsion,211.008,220.008,Linear structural response,ARC-SOLVER-001,CAP-0013,U068 U009 U055,,,EXP-0106,,partial,True,False,,,True
 W15-09,Principal plane stress,211.009,220.009,Linear structural response,ARC-SOLVER-001,,U068 U009 U055,,,,,gap,True,True,,,True
 W15-10,Distortion energy screen,211.010,220.010,Linear structural response,ARC-SOLVER-001,,U068 U009 U055,,,,,gap,True,True,,,True
-W15-11,Plane stress patch,211.011,220.011,Linear structural response,ARC-SOLVER-001,CAP-0010,U068 U009 U055,SRC-0201,,,,partial,False,True,,,True
-W15-12,Plane strain confinement,211.012,220.012,Linear structural response,ARC-SOLVER-001,CAP-0010,U068 U009 U055,SRC-0201,,,,partial,False,True,,,True
+W15-11,Plane stress patch,211.011,220.011,Linear structural response,ARC-SOLVER-001,CAP-0010,U068 U009 U055,SRC-0201 SRC-1052,,,,partial,False,True,SRC-1052,,True
+W15-12,Plane strain confinement,211.012,220.012,Linear structural response,ARC-SOLVER-001,CAP-0010,U068 U009 U055,SRC-0201 SRC-1052,,,,partial,False,True,SRC-1052,,True
 W15-13,Gravity body load,211.013,220.013,Linear structural response,ARC-SOLVER-001,CAP-0010,U068 U009 U055,SRC-0201,,,,partial,False,True,,,True
-W15-14,Consistent pressure mapping,211.014,220.014,Linear structural response,ARC-SOLVER-001,CAP-0010,U068 U009 U055,SRC-0201,,,,partial,False,True,,,True
+W15-14,Consistent pressure mapping,211.014,220.014,Linear structural response,ARC-SOLVER-001,CAP-0010,U068 U009 U055,SRC-0201 SRC-1052,,,,partial,False,True,SRC-1052,,True
 W15-15,Unilateral stop contact,211.015,220.015,Linear structural response,ARC-SOLVER-001,CAP-0014,U068 U009 U055,,,EXP-0119,,partial,True,False,,,True
 W15-16,Coulomb slip threshold,211.016,220.016,Linear structural response,ARC-SOLVER-001,,U068 U009 U055,,,,,gap,True,True,,,True
 W15-17,Euler column stability,211.017,220.017,Linear structural response,ARC-SOLVER-001,,U068 U009 U055,,,,,gap,True,True,,,True
@@ -342,7 +342,7 @@ W17-20,Mount acceptance sweep,231.020,240.020,Vibration and modal data,ARC-SOLVE
 W18-01,Pipe connectivity extraction,242.001,251.001,Fluid network balance,ARC-SOLVER-001,,U025 U018 U055,,,,,gap,True,True,,,True
 W18-02,Gravity pressure datum,242.002,251.002,Fluid network balance,ARC-SOLVER-001,,U025 U018 U055,,,,,gap,True,True,,,True
 W18-03,Viscous capillary solver,242.003,251.003,Fluid network balance,ARC-SOLVER-001,CAP-0011,U025 U018 U055,SRC-0204,,EXP-0009 EXP-0111,PRT-0009,partial,False,False,,,True
-W18-04,Rough tube resistance,242.004,251.004,Fluid network balance,ARC-SOLVER-001,CAP-0011,U025 U018 U055,SRC-0204,,,,partial,False,True,,,True
+W18-04,Rough tube resistance,242.004,251.004,Fluid network balance,ARC-SOLVER-001,CAP-0011,U025 U018 U055,SRC-0204,,EXP-0242,PRT-0242,partial,False,False,,,True
 W18-05,Fitting loss attribution,242.005,251.005,Fluid network balance,ARC-SOLVER-001,CAP-0011,U025 U018 U055,SRC-0204,,,,partial,False,True,,,True
 W18-06,Parallel branch balancing,242.006,251.006,Fluid network balance,ARC-SOLVER-001,CAP-0011,U025 U018 U055,SRC-0208,,EXP-0110,,partial,False,False,,,True
 W18-07,Pump operating intersection,242.007,251.007,Fluid network balance,ARC-SOLVER-001,CAP-0011,U025 U018 U055,SRC-0208,,EXP-0110,,partial,False,False,,,True
@@ -389,12 +389,12 @@ W20-07,Fan torque demand,262.007,271.007,Duct flow and CFD,ARC-SOLVER-001,CAP-00
 W20-08,Fully developed inlet,262.008,271.008,Duct flow and CFD,ARC-SOLVER-001,CAP-0011,U053 U088 U055,SRC-0204,,EXP-0009 EXP-0111,PRT-0009,partial,False,False,,,True
 W20-09,Channel viscous reference,262.009,271.009,Duct flow and CFD,ARC-SOLVER-001,CAP-0011,U053 U088 U055,SRC-0204,,EXP-0009 EXP-0111,PRT-0009,partial,False,False,,,True
 W20-10,Advection boundedness,262.010,271.010,Duct flow and CFD,ARC-SOLVER-001,,U053 U088 U055,,,,,gap,True,True,,,True
-W20-11,Pressure correction gauge,262.011,271.011,Duct flow and CFD,ARC-SOLVER-001,,U053 U088 U055,,,,,gap,True,True,,,True
-W20-12,Turbulence inlet synthesis,262.012,271.012,Duct flow and CFD,ARC-SOLVER-001,CAP-0011,U053 U088 U055,,SRC-1082,,,gap,True,True,SRC-1082,SRC-1082,True
-W20-13,Diffuser pressure recovery,262.013,271.013,Duct flow and CFD,ARC-SOLVER-001,CAP-0011,U053 U088 U055,,SRC-1082,,,gap,True,True,SRC-1082,SRC-1082,True
-W20-14,Reverse flow zoning,262.014,271.014,Duct flow and CFD,ARC-SOLVER-001,CAP-0011,U053 U088 U055,,SRC-1082,,,gap,True,True,SRC-1082,SRC-1082,True
-W20-15,Duct mixing scalar,262.015,271.015,Duct flow and CFD,ARC-SOLVER-001,CAP-0011,U053 U088 U055,,SRC-1082,,,gap,True,True,SRC-1082,SRC-1082,True
-W20-16,Bend separation locator,262.016,271.016,Duct flow and CFD,ARC-SOLVER-001,CAP-0011,U053 U088 U055,,SRC-1082,,,gap,True,True,SRC-1082,SRC-1082,True
+W20-11,Pressure correction gauge,262.011,271.011,Duct flow and CFD,ARC-SOLVER-001,CAP-0011,U053 U088 U055,SRC-1082,,,,partial,False,True,SRC-1082,SRC-1082,True
+W20-12,Turbulence inlet synthesis,262.012,271.012,Duct flow and CFD,ARC-SOLVER-001,CAP-0011,U053 U088 U055,SRC-1082,,,,partial,False,True,SRC-1082,SRC-1082,True
+W20-13,Diffuser pressure recovery,262.013,271.013,Duct flow and CFD,ARC-SOLVER-001,,U053 U088 U055,,,,,gap,True,True,,,True
+W20-14,Reverse flow zoning,262.014,271.014,Duct flow and CFD,ARC-SOLVER-001,,U053 U088 U055,,,,,gap,True,True,,,True
+W20-15,Duct mixing scalar,262.015,271.015,Duct flow and CFD,ARC-SOLVER-001,,U053 U088 U055,,,,,gap,True,True,,,True
+W20-16,Bend separation locator,262.016,271.016,Duct flow and CFD,ARC-SOLVER-001,,U053 U088 U055,,,,,gap,True,True,,,True
 W20-17,Flow straightener penalty,262.017,271.017,Duct flow and CFD,ARC-SOLVER-001,,U053 U088 U055,,,,,gap,True,True,,,True
 W20-18,Exit uniformity index,262.018,271.018,Duct flow and CFD,ARC-SOLVER-001,,U053 U088 U055,,,,,gap,True,True,,,True
 W20-19,Duct grid extrapolation,262.019,271.019,Duct flow and CFD,ARC-SOLVER-001,CAP-0010,U053 U088 U055,SRC-0106,,EXP-0114,,partial,False,False,SRC-0106,SRC-0106,True
@@ -861,7 +861,7 @@ W43-19,Production energy attribution,497.019,506.019,Virtual production flow,ARC
 W43-20,Discrete event restart,497.020,506.020,Virtual production flow,ARC-MANUFACTURING-001,,U102 U046 U077,,,,,gap,True,True,,,True
 W44-01,Shared mesh instancing,508.001,517.001,Large assembly display,ARC-GEOMETRY-001,CAP-0017,U082 U057 U078,SRC-0108,,,,partial,False,True,SRC-0108,SRC-0108,True
 W44-02,Assembly transform propagation,508.002,517.002,Large assembly display,ARC-GEOMETRY-001,CAP-0017,U082 U057 U078,SRC-0108,,,,partial,False,True,SRC-0108,SRC-0108,True
-W44-03,Spatial index refit,508.003,517.003,Large assembly display,ARC-GEOMETRY-001,,U082 U057 U078,,,,,gap,True,True,,,True
+W44-03,Spatial index refit,508.003,517.003,Large assembly display,ARC-GEOMETRY-001,CAP-0017,U082 U057 U078,SRC-1040,,,,partial,False,True,SRC-1040,,True
 W44-04,Frustum rejection,508.004,517.004,Large assembly display,ARC-GEOMETRY-001,,U082 U057 U078,,,,,gap,True,True,,,True
 W44-05,Occlusion conservatism,508.005,517.005,Large assembly display,ARC-GEOMETRY-001,,U082 U057 U078,,,,,gap,True,True,,,True
 W44-06,Projected detail selection,508.006,517.006,Large assembly display,ARC-GEOMETRY-001,,U082 U057 U078,,,,,gap,True,True,,,True
@@ -870,7 +870,7 @@ W44-08,Progressive scene loading,508.008,517.008,Large assembly display,ARC-GEOM
 W44-09,Geometry cache eviction,508.009,517.009,Large assembly display,ARC-GEOMETRY-001,,U082 U057 U078,,,,,gap,True,True,,,True
 W44-10,Large-coordinate rendering,508.010,517.010,Large assembly display,ARC-GEOMETRY-001,CAP-0017,U082 U057 U078,SRC-0108,,,,partial,False,True,SRC-0108,SRC-0108,True
 W44-11,Depth precision inspection,508.011,517.011,Large assembly display,ARC-GEOMETRY-001,,U082 U057 U078,,,,,gap,True,True,,,True
-W44-12,Instance picking,508.012,517.012,Large assembly display,ARC-GEOMETRY-001,CAP-0017,U082 U057 U078,SRC-0108,,,,partial,False,True,SRC-0108,SRC-0108,True
+W44-12,Instance picking,508.012,517.012,Large assembly display,ARC-GEOMETRY-001,CAP-0017,U082 U057 U078,SRC-0108 SRC-1040,,,,partial,False,True,SRC-0108 SRC-1040,SRC-0108,True
 W44-13,Selection through hierarchy,508.013,517.013,Large assembly display,ARC-GEOMETRY-001,CAP-0017,U082 U057 U078,SRC-0108,,,,partial,False,True,SRC-0108,SRC-0108,True
 W44-14,Exploded assembly view,508.014,517.014,Large assembly display,ARC-GEOMETRY-001,,U082 U057 U078,,,,,gap,True,True,,,True
 W44-15,Dynamic section caps,508.015,517.015,Large assembly display,ARC-GEOMETRY-001,CAP-0017,U082 U057 U078,SRC-1038,,,,partial,False,True,,,True

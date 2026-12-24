@@ -654,7 +654,8 @@
     },
     "CAP-0010": {
       "algorithm_ids": [
-        "ALG-0114"
+        "ALG-0114",
+        "ALG-0241"
       ],
       "alternative": "Use the existing Hermite implementation before a 3D solver.",
       "approach": "Check the closed form before introducing a mesh. Compare element groups, load direction and refinement.",
@@ -663,7 +664,8 @@
       "domain": "D",
       "experiment_ids": [
         "EXP-0010",
-        "EXP-0114"
+        "EXP-0114",
+        "EXP-0241"
       ],
       "feature_ids": [],
       "forge": [
@@ -672,6 +674,8 @@
         "ai_service/engines/mesh_engine.py",
         "ai_service/requirements/group-03-mesh.txt",
         "ai_service/solvers/beam.py",
+        "ai_service/solvers/contracts.py",
+        "ai_service/solvers/linalg.py",
         "ai_service/tests/test_cad_mesh_calculix_deck.py",
         "ai_service/tests/test_cad_mesher.py",
         "ai_service/tests/test_group03_mesh.py",
@@ -682,28 +686,33 @@
       "license_ids": [
         "LIC-0106",
         "LIC-0107",
-        "LIC-0201"
+        "LIC-0201",
+        "LIC-1052"
       ],
       "material_ids": [],
       "model_ids": [],
       "name": "Cantilever stress, displacement and FEM mesh convergence",
       "prototype_ids": [
-        "PRT-0010"
+        "PRT-0010",
+        "PRT-0241"
       ],
       "reference_ids": [],
       "skill_ids": [
-        "SKL-0004"
+        "SKL-0004",
+        "SKL-0013"
       ],
       "source_ids": [
         "SRC-0106",
         "SRC-0107",
-        "SRC-0201"
+        "SRC-0201",
+        "SRC-1052"
       ]
     },
     "CAP-0011": {
       "algorithm_ids": [
         "ALG-0110",
-        "ALG-0111"
+        "ALG-0111",
+        "ALG-0242"
       ],
       "alternative": "Start with a straight pipe using two independent pressure formulas.",
       "approach": "Find the fan curve intersection, then classify Reynolds regime and test the pressure law separately.",
@@ -713,13 +722,15 @@
       "experiment_ids": [
         "EXP-0009",
         "EXP-0110",
-        "EXP-0111"
+        "EXP-0111",
+        "EXP-0242"
       ],
       "feature_ids": [],
       "forge": [
         "agent_plans/sets/31/31.004.md",
         "agent_plans/sets/37/37.001.md",
         "ai_service/requirements/group-05-cfd.txt",
+        "ai_service/solvers/contracts.py",
         "ai_service/solvers/electrical.py",
         "ai_service/solvers/fluids.py",
         "ai_service/solvers/thermal.py",
@@ -730,21 +741,25 @@
       "id": "CAP-0011",
       "license_ids": [
         "LIC-0204",
-        "LIC-0207"
+        "LIC-0207",
+        "LIC-1082"
       ],
       "material_ids": [],
       "model_ids": [],
       "name": "Laminar pressure drop and fan operating point",
       "prototype_ids": [
-        "PRT-0009"
+        "PRT-0009",
+        "PRT-0242"
       ],
       "reference_ids": [],
       "skill_ids": [
-        "SKL-0005"
+        "SKL-0005",
+        "SKL-0014"
       ],
       "source_ids": [
         "SRC-0204",
-        "SRC-0207"
+        "SRC-0207",
+        "SRC-1082"
       ]
     },
     "CAP-0012": {
@@ -1026,6 +1041,7 @@
         "ai_service/assets/usd_scene.py",
         "ai_service/cad_mesher.py",
         "new ui/src/components/ResultsViewer.tsx",
+        "new ui/src/components/ViewportThree.tsx",
         "new ui/src/components/VirtualWorkshop.test.tsx",
         "new ui/src/components/VirtualWorkshopViewport.tsx",
         "new ui/src/offline/viewportUnits.test.ts",
@@ -1041,7 +1057,8 @@
       "license_ids": [
         "LIC-0108",
         "LIC-0109",
-        "LIC-0110"
+        "LIC-0110",
+        "LIC-1040"
       ],
       "material_ids": [],
       "model_ids": [],
@@ -1054,7 +1071,8 @@
       "source_ids": [
         "SRC-0108",
         "SRC-0109",
-        "SRC-0110"
+        "SRC-0110",
+        "SRC-1040"
       ]
     },
     "CAP-0018": {
@@ -1103,15 +1121,22 @@
     },
     "CAP-0019": {
       "algorithm_ids": [
-        "ALG-0232"
+        "ALG-0001",
+        "ALG-0232",
+        "ALG-0243"
       ],
       "alternative": "Compare a simple analytic fixture before a feature tree.",
       "approach": "Reproduce a permitted behavior using an owned input and a dimensional oracle. Preserve stable identity after an edit.",
       "complexity": "medium",
-      "dataset_ids": [],
+      "dataset_ids": [
+        "DAT-0001"
+      ],
       "domain": "H",
       "experiment_ids": [
-        "EXP-0232"
+        "EXP-0004",
+        "EXP-0201",
+        "EXP-0232",
+        "EXP-0243"
       ],
       "feature_ids": [
         "FEA-0002"
@@ -1122,12 +1147,14 @@
         "cad_service/documents.py",
         "cad_service/main.py",
         "cad_service/requirements.txt",
+        "cad_service/result_validity.py",
         "cad_service/standard_parts.py",
         "new ui/src/components/mechanical/gearTrainModel.test.ts",
         "new ui/src/components/mechanical/gearTrainModel.ts",
         "new ui/src/offline/dxfImport.ts",
         "tests/fixtures/drawing/plate_100x60x6.dxf",
         "tests/fixtures/drawing/plate_100x60x6.json",
+        "tests/fixtures/step_replay/manifest.json",
         "tests/fixtures/step_replay/plate_100x60x6_h9.step",
         "tests/test_cad_drawing_9001.py",
         "tests/test_cad_service_contract.py"
@@ -1135,9 +1162,13 @@
       "gaps": "Check shape changes independently of tessellation. No proprietary assets.",
       "id": "CAP-0019",
       "license_ids": [
+        "LIC-0004",
+        "LIC-0005",
         "LIC-0101",
         "LIC-0102",
-        "LIC-0104"
+        "LIC-0104",
+        "LIC-1035",
+        "LIC-1038"
       ],
       "material_ids": [],
       "model_ids": [
@@ -1145,17 +1176,24 @@
       ],
       "name": "CAD feature reconstruction and parametric editing",
       "prototype_ids": [
-        "PRT-0232"
+        "PRT-0201",
+        "PRT-0232",
+        "PRT-0243"
       ],
       "reference_ids": [],
       "skill_ids": [
         "SKL-0002",
+        "SKL-0009",
         "SKL-0012"
       ],
       "source_ids": [
+        "SRC-0004",
+        "SRC-0005",
         "SRC-0101",
         "SRC-0102",
-        "SRC-0104"
+        "SRC-0104",
+        "SRC-1035",
+        "SRC-1038"
       ]
     },
     "CAP-0020": {
@@ -1585,6 +1623,15 @@
       "source": "https://github.com/ggml-org/llama.cpp/blob/80d05b1e6341d6b2c40833417e9b9ce9ea82d3b7/src/llama-grammar.cpp#L765",
       "symbol": "llama_grammar_parser::parse"
     },
+    "SRC-1035": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "Apache-2.0",
+      "maturity": "R2",
+      "name": "build123d",
+      "source": "https://github.com/build123d/build123d/blob/a57e0e9de57b6760ffa71b47b57fbf4bb48a6002/src/build123d/operations_part.py#L132",
+      "symbol": "extrude"
+    },
     "SRC-1038": {
       "commercial": "conditional",
       "hardware": "CPU on Linux x86-64, CPython 3.12.14. Resident memory and device performance remain unqualified.",
@@ -1593,6 +1640,15 @@
       "name": "Manifold",
       "source": "https://github.com/elalish/manifold/blob/32271a1a999ce721ffaf5ab10e9746ceeb696547/bindings/python/manifold3d.cpp#L243-L245",
       "symbol": "Manifold.__sub__, __xor__, volume, min_gap, status"
+    },
+    "SRC-1040": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "MIT",
+      "maturity": "R2",
+      "name": "three-mesh-bvh",
+      "source": "https://github.com/gkjohnson/three-mesh-bvh/blob/37ea8d772c9260e73df9f9731a4935d6b015836d/src/core/MeshBVH.js#L488",
+      "symbol": "MeshBVH.refit"
     },
     "SRC-1046": {
       "commercial": "review",
@@ -1612,6 +1668,15 @@
       "source": "https://github.com/pymor/pymor/blob/e043fc7de0a2e5114b4e222fb581363bd1376c57/src/pymor/algorithms/pod.py#L18",
       "symbol": "pod"
     },
+    "SRC-1052": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "BSD-3-Clause",
+      "maturity": "R2",
+      "name": "MFEM",
+      "source": "https://github.com/mfem/mfem/blob/d7092697a389747b9ad35c7cff9393ccd6f2a3ba/fem/bilininteg.cpp#L3226",
+      "symbol": "ElasticityIntegrator::AssembleElementMatrix"
+    },
     "SRC-1053": {
       "commercial": "review",
       "hardware": "Source inspection only. Device, timing and memory unmeasured.",
@@ -1629,6 +1694,15 @@
       "name": "NeuralOperator",
       "source": "https://github.com/neuraloperator/neuraloperator/blob/a6648eeeb60fe0837f2d7d021517a945a159a0c8/neuralop/models/fno.py#L25",
       "symbol": "FNO"
+    },
+    "SRC-1082": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "GPL-3.0-or-later",
+      "maturity": "R2",
+      "name": "OpenFOAM-dev",
+      "source": "https://github.com/OpenFOAM/OpenFOAM-dev/blob/1bcaaea14cbde47164d18dd8bb796ecefcb46bf2/applications/modules/incompressibleFluid/correctPressure.C#L39",
+      "symbol": "Foam::solvers::incompressibleFluid::correctPressure"
     },
     "SRC-1089": {
       "commercial": "review",

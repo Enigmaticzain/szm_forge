@@ -109,6 +109,13 @@ class Expansion(unittest.TestCase):
         with patch.object(reg, "trial_hashes", return_value={}), self.assertRaises(ValueError):
             reg.load_trials()
 
+    def test_supplier_claims(self):
+        key = "DAT-0009"
+        record = deepcopy(self.records[key])
+        record["eligibility"]["visual"] = True
+        with self.assertRaises(ValueError):
+            reg.validate({**self.records, key: record})
+
     def test_partition(self):
         totals = json.loads(annual.documents(self.records)[annual.SUMMARY])
         self.assertEqual(totals["cases"], 1040)

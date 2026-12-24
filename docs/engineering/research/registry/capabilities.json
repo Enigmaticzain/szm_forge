@@ -235,7 +235,8 @@
       "SRC-0107",
       "SKL-0004",
       "EXP-0010",
-      "ALG-0114"
+      "ALG-0114",
+      "EXP-0241"
     ],
     "approach": "Check the closed form before introducing a mesh. Compare element groups, load direction and refinement.",
     "gaps": "Do not use nominal beam stress at a singular clamp as a local fatigue hotspot. Review Gmsh linking.",
@@ -257,7 +258,9 @@
       "SKL-0005",
       "ALG-0110",
       "ALG-0111",
-      "EXP-0009"
+      "EXP-0009",
+      "EXP-0242",
+      "SRC-1082"
     ],
     "approach": "Find the fan curve intersection, then classify Reynolds regime and test the pressure law separately.",
     "gaps": "Require measured fan curves and consistent fluid properties. Refuse transitional flow without a policy.",
@@ -403,7 +406,8 @@
       "DAT-0006",
       "DAT-0007",
       "FEA-0003",
-      "SKL-0006"
+      "SKL-0006",
+      "SRC-1040"
     ],
     "approach": "Retain a master physical frame and instance IDs. Check pick identity across display detail changes.",
     "gaps": "No target-device frame rate or XR calibration yet.",
@@ -443,7 +447,8 @@
       "SKL-0002",
       "MOD-0008",
       "SKL-0012",
-      "EXP-0232"
+      "EXP-0232",
+      "EXP-0243"
     ],
     "approach": "Reproduce a permitted behavior using an owned input and a dimensional oracle. Preserve stable identity after an edit.",
     "gaps": "Check shape changes independently of tessellation. No proprietary assets.",
