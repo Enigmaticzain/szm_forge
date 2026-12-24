@@ -45,6 +45,19 @@
       "conditional": 26,
       "commercial_review": 8,
       "rights_cleared_here": 0
+    },
+    "expanded": {
+      "head": "8b9b891d0cfc65bdfb7793387b9e1ae8eb1d581e",
+      "screened": 47,
+      "conditional": 27,
+      "commercial_review": 20,
+      "partial": 531,
+      "gap": 509,
+      "fully_qualified": 0,
+      "planner_excluded": "W37-11",
+      "usable_partial_leads": 530,
+      "missing_usable_selection": 510,
+      "replay": "research/expanded-review.md"
     }
   },
   "legacy": {
@@ -74,7 +87,11 @@
       "optimistic": 4700,
       "expected": 3660,
       "constrained": 1640
-    }
+    },
+    "dependencies": 38586,
+    "paired_controls": 520,
+    "reviewed_trial_corrections": 30,
+    "lexical_review_pairs": 14
   },
   "generated": [
     "github.json",
@@ -87,7 +104,12 @@
     "ownership.jsonl",
     "agent_plans/annual/calendar.md",
     "agent_plans/annual/registry.jsonl",
-    "agent_plans/annual/library/68.md through 599.md"
+    "agent_plans/annual/library/68.md through 599.md",
+    "benchmark-revision.json",
+    "operating.json",
+    "legacy/current.json",
+    "research/coverage.csv",
+    "research/research-links.json"
   ],
   "passed": [
     "plan --check-plan and --check",
@@ -217,26 +239,45 @@
   ],
   "refreshed": {
     "utc_date": "2026-12-24",
-    "open": 72,
+    "open": 73,
     "original_open_still_matching": 68,
     "main_protected_at_read": false,
-    "inline_unresolved_threads": 0
+    "inline_unresolved_threads": 0,
+    "branches": 176,
+    "head_check": "2026-12-24T12:00Z",
+    "thread_snapshot": "2026-12-24T06:58Z"
   },
   "diagnostic_failures": [
-    "Native probe completed with 3 passing regressions, passing synthetic exchange and 9 confirmed product failures. See MIGRATION.md."
+    "Native probe completed with 3 passing regressions, passing synthetic exchange and 9 confirmed product failures. See MIGRATION.md.",
+    "PR 160 candidate replay fixes the sampled invalid volume case. Both revisions still mark a 1 mm³ BOM total current for a 36000 mm³ row. See repair-replay.md. Native restart, browser, installation and physical claims require independent receiving-build evidence."
   ],
   "continuation": {
     "reviewed": "38058b2bacb742c168c82451e27aac60804d7cbd",
-    "status": "Reviewed 520 paired trials and 30 corrections. Reconcile latest #160 repair manifest, recheck all tests and update PR 156. No issue authority.",
+    "status": "Revised planning preview ready for independent planning review. Production held. Fetch planning/2027-audit, compare PR 156 head and CI, and rerun verification on a clean checkout.",
     "done": [
       "Read PR 156, rechecked 157/158 and security policy, inventoried repeated instructions and 160 evidence.",
-      "Authored 520 paired engineering challenges in agent_plans/annual/interactions.txt, covering 52 weeks once per case. Wire to scripts/annual.py with controls and independent tests.",
+      "Authored 520 paired engineering challenges in agent_plans/annual/interactions.txt, covering 52 weeks once per case.",
       "Integrated 520 trials, 14 overlap decisions, ten reuse edges, 8320 peer references. All 10980 verified. 108 branch tests, 40 #155 combination tests and 9 capacity tests passed before repair intake.",
-      "Three offline drive components, blind recovery and independent suspension exercise in pilot/. Current transition documented in legacy/TRANSITION.md. Operating scenarios in OPERATING.md."
+      "Three offline drive components, blind recovery and independent suspension exercise in pilot/. Current transition documented in legacy/TRANSITION.md. Operating scenarios in OPERATING.md.",
+      "Replayed researched and repair candidates after live drift. 16 research controls passed twice. #160 passed 324 tests, 77 subtests and five Node tests, but failed the added BOM consistency control.",
+      "Checked the updated 10980 prompts, 38586 edges, 520 trial mappings, 13218 local links, 110 branch tests, 42 combined #155 tests, 9 operating tests, 4 suspension controls and 532 synthetic gate events. Replayed three drive components from a clean sparse checkout. Seven updated handoff tests passed again on both trees after tightening domain cautions."
     ],
     "next": [
-      "Check a65c9ab12 repair candidate, preserve #157 owners",
-      "Update guide, quality and receipt, run local and live proofs, push same draft and verify CI."
-    ]
+      "Read QUALITY.md, legacy/TRANSITION.md, research/expanded-review.md and repair-replay.md. Verify refs using docs/engineering/annual/MIGRATION.md, then scripts/annual_transition.py --live. Reconcile drift before applying any decisions.",
+      "Maintain the original 24 Set 11 submissions and unpublished 10B–57B holds. Review 3.002 with owner. Resolve four duplicate IDs and three missing remote reports using the ledger. Do not issue annual tasks.",
+      "Request evidence through the relevant specialist owners for 510 unfilled research selections and other partial claims. Verify provenance, terms, unsupported hardware and negative controls on each actual product. Keep 71B on hold for BOM total validation. No competing schema.",
+      "After separate authorization and protection, validate the trusted annual resolver and owner migration on isolated copies before any live pilot. Measure real queues, reviewer hours, CI, failures and owner delay and reforecast. Keep 10400 IDs and the full review gates.",
+      "Inspect the PR 156 head and checks, including maintainer workflow review. Keep the PR in draft until the remaining §42 obligations in ACCEPTANCE.md are satisfied."
+    ],
+    "evidence_commit": "80bd0bc8b453c15781a27c57c57603c0b1342566",
+    "repair_head": "a65c9ab12fd599aa3c3e505e8011b11e25c0b1e8",
+    "operating_model": "OPERATING.md",
+    "review": "QUALITY.md",
+    "stress_estimates_42_hours": {
+      "20": 1560,
+      "24": 1560,
+      "30": 1840,
+      "50": 1940
+    }
   }
 }
