@@ -17,7 +17,8 @@ else:
 
 ROOT, HERE = catalog.ROOT, catalog.HERE
 PREFIX = HERE.relative_to(ROOT).as_posix()
-ANNUAL = "ce7f4c73d78016b098160933a731eeb0299b0002"
+ANNUAL = "38058b2bacb742c168c82451e27aac60804d7cbd"
+SOURCE_ALIASES = {"SRC-1019": "SRC-0302"}
 BRANCH = "research/engineering-intelligence"
 TYPES = "SRC ALG DAT MOD MAT FEA EXP SKL PRT REF LIC CAP".split()
 COMMERCIAL = {
@@ -185,6 +186,54 @@ def license_record(source):
     )
 
 
+TRIALS = ("geometry", "thermal", "assets", "mechanics")
+
+
+def trial_cases():
+    for name in TRIALS:
+        for case in read(f"trials/{name}/cases.json"):
+            yield name, case
+
+
+def trial_hashes():
+    keys = {"requirements.txt", "trials/run.py"}
+    for suite in TRIALS:
+        keys.update(f"trials/{suite}/{filename}" for filename in ("cases.json", "run.py"))
+    paths = {PREFIX + "/" + name for name in keys}
+    paths.update(path for _, case in trial_cases() for path in case["forge"])
+    return {path: fingerprint(ROOT / path) for path in sorted(paths)}
+
+
+def load_trials():
+    data = read("trials/receipts.json")
+    check(data["hashes"] == trial_hashes(), "trial runner or boundary drift")
+    cases = []
+    for suite, case in trial_cases():
+        key = case["id"]
+        required(case, ["architecture", "inputs", "formula", "fixture", "forge", "units", "links"])
+        check(
+            case["command"] == "python -B -m docs.engineering.research.trials.run " + key,
+            key + " command",
+        )
+        check(
+            case["units"].keys() == case["expected"].keys()
+            and set(case["units"].values()) <= UNITS | catalog.UNITS | {"byte", "mm^2"},
+            key + " trial units",
+        )
+        receipt = data["results"][key]
+        check_result(case, receipt)
+        cases.append(
+            dict(
+                case,
+                receipt=receipt,
+                kind="research trial",
+                path=PREFIX + f"/trials/{suite}/run.py",
+            )
+        )
+    check({x["id"] for x in cases} == data["results"].keys(), "trial coverage")
+    return cases
+
+
 def register():
     records, owners = {}, {}
 
@@ -247,6 +296,8 @@ def register():
         if "prototype" in receipt:
             exp["prototype"] = "PRT-0108"
         insert(exp)
+    for row in load_trials():
+        insert(row)
     for row in list(records.values()):
         if row["id"].startswith("EXP-") and row.get("prototype"):
             insert(
@@ -265,9 +316,29 @@ def register():
             row["links"].append(row["prototype"])
     for item in legacy_sources(manifest, records):
         insert(item)
-    for name in ["design", "numerics", "tooling", "resources", "features", "capabilities"]:
-        for item in read(f"registry/{name}.json"):
+    for table in (
+        "geometry/src",
+        "thermal/src",
+        "thermal/algorithms",
+        "mechanics/algorithms",
+        "assets/datasets",
+    ):
+        for item in read("trials/" + table + ".json"):
             insert(item)
+    for name in [
+        "design",
+        "numerics",
+        "tooling",
+        "resources",
+        "features",
+        "capabilities",
+        "expansion",
+    ]:
+        for item in read(f"registry/{name}.json"):
+            if name == "numerics" and item["id"] == "SRC-0202":
+                records[item["id"]]["supersedes"] = item
+            else:
+                insert(item)
     for row in list(records.values()):
         if not row["id"].startswith("SRC-"):
             continue
@@ -284,13 +355,42 @@ def register():
         insert(lic)
         row.setdefault("links", []).append(lic["id"])
     # Older file pins remain provenance. A prior inventory does not upgrade maturity.
+    screens = read("registry/screens.json")
     for item in read("registry/leads.json"):
+        key = item["id"]
+        if key in screens:
+            screen = screens.pop(key)
+            check(screen["revision"] == item["revision"], key + " changed lead")
+            item = dict(item, **screen, maturity="R1")
+            check_screen(item)
+        if key in SOURCE_ALIASES:
+            check(
+                item["alias_of"] == SOURCE_ALIASES[key]
+                and item["github_repository_id"] == 540033828,
+                key,
+            )
+            records[SOURCE_ALIASES[key]]["redirected_inventory"] = item
+            continue
         if item.get("repository", "").lower() in owners:
             owners[item["repository"].lower()]["prior_inventory"] = item
         else:
             insert(item)
+    check(not screens, "orphaned screen")
     validate(records)
     return records
+
+
+def check_screen(row):
+    key = row["id"]
+    required(row, "docs terms docs_blob terms_blob license maintenance tree next verified".split())
+    check(
+        1 <= row["week"] <= 52 and date.fromisoformat(row["verified"]) <= date.today(),
+        key + " screening",
+    )
+    pin = row["repository"] + "/blob/" + row["revision"] + "/"
+    for field in ("docs", "terms"):
+        check(row[field].startswith(pin) and SHA.fullmatch(row[field + "_blob"]), key + " " + field)
+    check(SHA.fullmatch(row["tree"]), key + " tree")
 
 
 def validate(records):
@@ -319,7 +419,9 @@ def validate(records):
             repos.add(repo)
             level = row["maturity"]
             check(level in {"R0", "R1", "R2", "R3", "R4", "R5"}, f"{key} maturity")
-            if level != "R0":
+            if level == "R1":
+                check_screen(row)
+            if level >= "R2":
                 required(row, REQUIRED + ["attribution"])
                 check(SHA.fullmatch(row["blob"]) and SHA.fullmatch(row["version"]), f"{key} hash")
                 pin = row["repository"] + "/blob/" + row["version"] + "/"
@@ -344,10 +446,21 @@ def validate(records):
                         row.get("experiment") in links and row["experiment"].startswith("EXP-"), key
                     )
                 if level >= "R4":
-                    check(any(ref.startswith("PRT-") for ref in links), key)
+                    required(row, ["demonstration_scope", "test_blob", "terms_blob"])
+                    experiment = records[row["experiment"]]
+                    proto = experiment.get("prototype")
+                    check(
+                        key in experiment["links"]
+                        and proto in links
+                        and records[proto]["evidence"] == row["experiment"],
+                        key + " demonstration",
+                    )
+                    for field in ("test_blob", "terms_blob"):
+                        check(SHA.fullmatch(row[field]), key + " " + field)
+                    check(row["tests"].startswith(pin), key + " test pin")
                 if level == "R5":
                     required(row, ["independent_review", "validity"])
-        if kind == "MOD" or row.get("maturity") == "R0":
+        if kind == "MOD" or row.get("maturity") in {"R0", "R1"}:
             check(
                 row.get("commercial") in {"review", "incompatible", "research"},
                 key + " unassessed rights",

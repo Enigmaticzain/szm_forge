@@ -14,7 +14,7 @@ if __package__:
 else:
     import register as reg
 
-MANIFEST = "planning-interface/MASTER_RESEARCH_MANIFEST.json"
+MANIFEST = "planning-interface/EXPANDED_RESEARCH_MANIFEST.json"
 INDEX = "INDEX.md"
 FIELDS = dict(
     SRC="source",
@@ -44,7 +44,7 @@ def planning(records):
     assignments = defaultdict(list)
     caps, sources, aliases = {}, {}, {}
     for key, row in sorted(records.items()):
-        if key.startswith("SRC-") and row["maturity"] != "R0":
+        if key.startswith("SRC-") and row["maturity"] >= "R2":
             sources[key] = subset(row, "name source symbol maturity license commercial hardware")
             if "legacy" in row:
                 aliases[row["legacy"]] = key
@@ -71,6 +71,7 @@ def planning(records):
         annual_preview=reg.ANNUAL,
         scope=SCOPE,
         aliases=aliases,
+        source_aliases=reg.SOURCE_ALIASES,
         assignments=dict(assignments),
         capabilities=caps,
         sources=sources,
@@ -317,7 +318,7 @@ def run(args):
         return result
     result = {}
     for query in args.ids:
-        key = manifest["aliases"].get(query, query)
+        key = manifest["aliases"].get(query, reg.SOURCE_ALIASES.get(query, query))
         reg.check(key in records, "unknown ID " + query)
         result[key] = dict(
             records[key],

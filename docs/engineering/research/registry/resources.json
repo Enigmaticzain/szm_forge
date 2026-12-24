@@ -213,12 +213,13 @@
     "name": "NVIDIA SimReady assets",
     "domain": "G",
     "links": [
-      "SRC-0003"
+      "SRC-0003",
+      "SKL-0011"
     ],
     "url": "https://huggingface.co/datasets/nvidia/simready-assets/resolve/653d91e182011f357cf1644013cc94ddf194d349/consumable_bearing_ball_a01/com.nvidia.simready.packaging.json",
     "rights": "Link only. Dataset metadata and card inaccessible here. Training, commercial use and redistribution unresolved.",
     "limits": "Name prefixes are hints only. No verified asset level.",
-    "method": "Read the bounded index, then the named packaging JSON only if permitted.",
+    "method": "See trials/assets/README.md for the pinned submission index, prior metadata, access decision, local package controls and unresolved supplier dependencies.",
     "index": {
       "submissions": 2748,
       "revisions": {
@@ -248,8 +249,46 @@
       },
       "asset_level": null,
       "payload_bytes": null,
-      "redistribution": "unresolved"
+      "redistribution": "unresolved",
+      "distinct_names": 2746
     },
-    "verified": "2026-12-23"
+    "verified": "2026-12-24"
+  },
+  {
+    "id": "SKL-0009",
+    "name": "Compare exact and tessellated solid volumes",
+    "domain": "A",
+    "path": "docs/engineering/research/skills/solid-oracle/SKILL.md"
+  },
+  {
+    "id": "SKL-0010",
+    "name": "Verify a persisted thermal job",
+    "domain": "D",
+    "path": "docs/engineering/research/skills/thermal-replay/SKILL.md"
+  },
+  {
+    "id": "SKL-0011",
+    "name": "Trace asset closure and use conditions",
+    "domain": "G",
+    "path": "docs/engineering/research/skills/asset-closure/SKILL.md"
+  },
+  {
+    "id": "SKL-0012",
+    "name": "Distinguish free motion and inconsistent dimensions",
+    "domain": "C",
+    "path": "docs/engineering/research/skills/constraint-rank/SKILL.md"
+  },
+  {
+    "id": "DAT-0012",
+    "name": "Synthetic replacement thermometer trace",
+    "domain": "J",
+    "path": "docs/engineering/research/trials/mechanics/run.py",
+    "method": "drift() contains ten samples, device seconds and kelvin observations, with two reference clock pulses per serial. Fit the first three observations and hold out the final two per serial.",
+    "rights": "Generated here from a linear ramp with assigned offsets. No external measurement or data grant.",
+    "limits": "Clock reset and bias control only. No sensor uncertainty distribution, field calibration or performance claim.",
+    "verified": "2026-12-24",
+    "links": [
+      "EXP-0236"
+    ]
   }
 ]

@@ -1,0 +1,281 @@
+[
+  {
+    "id": "EXP-0231",
+    "domain": "B",
+    "name": "Installed spur pair phase sweep",
+    "fixture": "gears",
+    "architecture": "ARC-ASSEMBLY-001 at 0b025df5, read-only research comparison.",
+    "forge": [
+      "cad_service/standard_parts.py"
+    ],
+    "links": [
+      "SRC-0102",
+      "SKL-0001",
+      "ALG-0231"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.run EXP-0231",
+    "inputs": {
+      "teeth": [
+        [
+          20,
+          60
+        ],
+        [
+          20,
+          59
+        ]
+      ],
+      "angle_deg": 20,
+      "module_mm": 2,
+      "face_mm": 10,
+      "backlash_mm": 0,
+      "phases": 64
+    },
+    "expected": {
+      "installed_peak": 15.97710396,
+      "fixed_center_peak": 0.01613777,
+      "odd_peak": 0.0159948,
+      "refinement_delta": 0.00015944
+    },
+    "units": {
+      "installed_peak": "mm^2",
+      "fixed_center_peak": "mm^2",
+      "odd_peak": "mm^2",
+      "refinement_delta": "mm^2"
+    },
+    "formula": "At sample i rotate each section around its installed axis by +2πi/(64 z1) and −2πi/(64 z2). Intersect projected upward triangles and compare maxima before and after shifting the driven center to (a,0).",
+    "tolerance": 1e-06,
+    "reference": "Pitch distances 80 and 79 mm are necessary. Disjoint extrusions would have zero projected overlap. Numerical anchors reproduce a counterexample to the metadata, not a clearance acceptance criterion.",
+    "negative": "Even pair must overlap by more than 10 mm² at some sample despite correct center distance. The odd pair and fixed center each stay under 0.1 mm².",
+    "limits": "64 samples, fixed flank discretization. Shifted geometry still overlaps. Neither a continuous maximum bound nor contact mechanics.",
+    "prototype": "PRT-0231"
+  },
+  {
+    "id": "EXP-0232",
+    "domain": "A",
+    "name": "Distinguish sketch rank and inconsistent constraints",
+    "fixture": "rank",
+    "architecture": "ARC-GEOMETRY-001 at 0b025df5, read-only research comparison.",
+    "forge": [
+      "cad_service/main.py",
+      "cad_kernel/sketch.py",
+      "cad_kernel/constraints.py"
+    ],
+    "links": [
+      "SKL-0012",
+      "ALG-0232"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.run EXP-0232",
+    "inputs": {
+      "line_mm": [
+        [
+          0,
+          0
+        ],
+        [
+          10,
+          0
+        ]
+      ],
+      "fixed_origin": true,
+      "distance_sequence_mm": [
+        10,
+        10,
+        12
+      ]
+    },
+    "expected": {
+      "free": 1,
+      "locked": 0,
+      "duplicate": 0,
+      "max_conflict": 1.3333333333333333,
+      "reported_redundant": 0
+    },
+    "units": {
+      "free": "1",
+      "locked": "1",
+      "duplicate": "1",
+      "max_conflict": "mm",
+      "reported_redundant": "1"
+    },
+    "formula": "At positive x, y=0 has gradient (0,1) and length has gradient (1,0). Free DOF = 2 − rank. A duplicate adds no rank.",
+    "tolerance": 1e-06,
+    "reference": "Minimize 2(d−10)²+(d−12)². The optimizer is 32/3 and largest residual 4/3 mm. Duplicates add a row but the route reports no redundant constraint IDs in this case.",
+    "negative": "Require solved=false and nonempty conflicts for the contradictory lengths even on HTTP 200.",
+    "limits": "A fixed datum and one endpoint only. A rank count cannot establish global uniqueness.",
+    "prototype": "PRT-0232"
+  },
+  {
+    "id": "EXP-0233",
+    "domain": "J",
+    "name": "Product-limit survival with tied censoring",
+    "fixture": "survival",
+    "architecture": "ARC-TWIN-001 at 0b025df5, read-only research comparison.",
+    "forge": [
+      "src/DigitalTwin/DigitalTwinManager.cpp"
+    ],
+    "links": [
+      "SRC-1104",
+      "ALG-0233"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.run EXP-0233",
+    "inputs": {
+      "times_h": [
+        2,
+        4,
+        4,
+        6,
+        8,
+        10
+      ],
+      "failed": [
+        1,
+        0,
+        1,
+        0,
+        1,
+        0
+      ]
+    },
+    "expected": {
+      "remaining": 0.3333333333333333,
+      "naive": 0
+    },
+    "units": {
+      "remaining": "1",
+      "naive": "1"
+    },
+    "formula": "Multiply (1−d/n) at each event time. Include right-censored units in n at tied times.",
+    "tolerance": 1e-06,
+    "reference": "(5/6)(4/5)(1/2) = 1/3 at 10 hours.",
+    "negative": "Compare the incorrect all-failed curve, which reaches zero.",
+    "limits": "Synthetic independent right censoring, no left truncation. The upstream model was not run."
+  },
+  {
+    "id": "EXP-0234",
+    "domain": "E",
+    "name": "Binary tie-line balance",
+    "fixture": "lever",
+    "architecture": "ARC-MATERIAL-001 at 0b025df5, read-only research comparison.",
+    "forge": [
+      "cad_service/material_trace.py"
+    ],
+    "links": [
+      "SRC-1105",
+      "ALG-0234"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.run EXP-0234",
+    "inputs": {
+      "mole_fractions": [
+        0.2,
+        0.35,
+        0.8
+      ]
+    },
+    "expected": {
+      "beta": 0.25,
+      "bulk": 0.35
+    },
+    "units": {
+      "beta": "1",
+      "bulk": "1"
+    },
+    "formula": "fβ=(x−xα)/(xβ−xα). Recombine both phases on one molar basis.",
+    "tolerance": 1e-06,
+    "reference": "One part at 0.8 and three parts at 0.2 give 0.35.",
+    "negative": "Reject outside the tie line and coincident endpoints.",
+    "limits": "Synthetic equilibrium endpoints only. No thermodynamic database, kinetics or property claim."
+  },
+  {
+    "id": "EXP-0235",
+    "domain": "D",
+    "name": "Complex modal assurance criterion",
+    "fixture": "modal",
+    "architecture": "ARC-SOLVER-001 at 0b025df5, read-only research comparison.",
+    "forge": [
+      "src/Physics/PhysicsEngine.cpp"
+    ],
+    "links": [
+      "SRC-1089",
+      "ALG-0235"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.run EXP-0235",
+    "inputs": {
+      "mode": [
+        "1",
+        "i"
+      ],
+      "peer": [
+        "-2i",
+        "2"
+      ],
+      "other": [
+        "1",
+        "-i"
+      ]
+    },
+    "expected": {
+      "same": 1,
+      "orthogonal": 0
+    },
+    "units": {
+      "same": "1",
+      "orthogonal": "1"
+    },
+    "formula": "MAC=|aᴴb|²/((aᴴa)(bᴴb)).",
+    "tolerance": 1e-06,
+    "reference": "The first peer equals −2i times the reference. The second is orthogonal under the Hermitian product.",
+    "negative": "Refuse null mode instead of presenting a spurious zero correlation.",
+    "limits": "Same DOF order, unweighted norm. Repeated eigenvalues need a subspace comparison."
+  },
+  {
+    "id": "EXP-0236",
+    "domain": "J",
+    "name": "Clock and sensor replacement calibration",
+    "fixture": "drift",
+    "architecture": "ARC-TWIN-001 at 0b025df5, read-only research comparison.",
+    "forge": [
+      "src/DigitalTwin/SensorTelemetry.cpp"
+    ],
+    "links": [
+      "DAT-0012",
+      "ALG-0236"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.run EXP-0236",
+    "inputs": {
+      "channels": [
+        "A",
+        "B"
+      ],
+      "sync_s": [
+        [
+          1.02,
+          5.1,
+          0,
+          4
+        ],
+        [
+          0.1,
+          4.06,
+          5,
+          9
+        ]
+      ],
+      "train_per_serial": 3,
+      "holdout_per_serial": 2
+    },
+    "expected": {
+      "heldout_mae": 0.15,
+      "wrong_sensor_error": 0.5
+    },
+    "units": {
+      "heldout_mae": "K",
+      "wrong_sensor_error": "K"
+    },
+    "formula": "Map the two sync pulses to reference time with an affine transform for each serial. Remove median training residual per serial against T=300 K + t × 1 K/s.",
+    "tolerance": 1e-06,
+    "reference": "Training biases +0.3 and −0.4 K. Held-out absolute residuals 0.1,0.1,0.2,0.2 K.",
+    "negative": "Applying sensor A bias to B's first held-out sample produces 0.5 K error.",
+    "limits": "Synthetic linear clocks and known references. No drift uncertainty, independent observation or equipment calibration."
+  }
+]

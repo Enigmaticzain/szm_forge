@@ -15,7 +15,8 @@
       "SRC-0101",
       "SKL-0001",
       "ALG-0107",
-      "ALG-0109"
+      "ALG-0109",
+      "EXP-0231"
     ],
     "approach": "Check equal module and pressure angle, calculate pitch and base circles, then compare signed placements and sweep overlapping sections through a tooth period. See guides/design.md.",
     "gaps": "Center distance alone misses phase-induced overlap. Undercut and backlash need dedicated profiles.",
@@ -93,7 +94,11 @@
       "SRC-0004",
       "DAT-0001",
       "EXP-0002",
-      "SKL-0002"
+      "SKL-0002",
+      "SKL-0009",
+      "SRC-1038",
+      "EXP-0203",
+      "EXP-0201"
     ],
     "approach": "Measure dimensions with an independent entity reader and compare with a closed-solid kernel and the source sidecar.",
     "gaps": "F24. Missing frame or unit blocks acceptance. Vertex spans cannot qualify general topology.",
@@ -134,7 +139,8 @@
       "REF-0001",
       "MAT-0001",
       "EXP-0001",
-      "SKL-0006"
+      "SKL-0006",
+      "EXP-0234"
     ],
     "approach": "Check units and state before consulting an adapter. Reject extrapolation and unknown grade.",
     "gaps": "No verified conductivity or strength inferred from heat capacity.",
@@ -161,7 +167,12 @@
       "DAT-0009",
       "EXP-0003",
       "EXP-0014",
-      "SKL-0007"
+      "SKL-0007",
+      "DAT-0010",
+      "DAT-0011",
+      "SKL-0011",
+      "EXP-0221",
+      "EXP-0222"
     ],
     "approach": "Check the pinned package index, then nested rights. Interpret frame and occurrence identity separately from display geometry.",
     "gaps": "No live supplier clearance. Do not scale metre-valued translation twice.",
@@ -201,7 +212,8 @@
       "SRC-0303",
       "DAT-0003",
       "EXP-0006",
-      "SKL-0008"
+      "SKL-0008",
+      "EXP-0233"
     ],
     "approach": "Freeze machine and time partitions before fitting. Compare against age and rate controls.",
     "gaps": "No bearing failure dataset with verified usage rights or calibrated prediction intervals.",
@@ -270,7 +282,10 @@
       "ALG-0116",
       "ALG-0117",
       "DAT-0008",
-      "SKL-0006"
+      "SKL-0006",
+      "SKL-0010",
+      "EXP-0211",
+      "EXP-0236"
     ],
     "approach": "Verify series thermal resistance, then replay a lumped transient against a held-out trace on a common clock.",
     "gaps": "Missing conductivities, calibration and uncertainty prevent field claims.",
@@ -293,7 +308,8 @@
       "ALG-0105",
       "ALG-0106",
       "ALG-0113",
-      "SKL-0004"
+      "SKL-0004",
+      "EXP-0235"
     ],
     "approach": "Solve support reactions before torsion and frequency checks. Keep the three test systems independent.",
     "gaps": "Synthetic ratings are unsuitable for part selection.",
@@ -316,7 +332,8 @@
       "ALG-0118",
       "ALG-0119",
       "EXP-0015",
-      "SKL-0006"
+      "SKL-0006",
+      "EXP-0202"
     ],
     "approach": "Check axes, joint limits and unilateral response. Monitor energy and momentum separately.",
     "gaps": "No friction histories or multibody performance evidence.",
@@ -342,7 +359,8 @@
       "MOD-0003",
       "EXP-0011",
       "EXP-0012",
-      "SKL-0008"
+      "SKL-0008",
+      "SRC-1009"
     ],
     "approach": "Compare export identity before any load. Group by family before measuring padding, labels and task accuracy.",
     "gaps": "SmolLM2 and Qwen defaults differ. EXP-0011 tests nine identity fields synthetically. For 384.019 verify actual offline token IDs after a matching reload. No weights, speed or license clearance.",
@@ -423,7 +441,9 @@
       "SRC-0102",
       "FEA-0002",
       "SKL-0002",
-      "MOD-0008"
+      "MOD-0008",
+      "SKL-0012",
+      "EXP-0232"
     ],
     "approach": "Reproduce a permitted behavior using an owned input and a dimensional oracle. Preserve stable identity after an edit.",
     "gaps": "Check shape changes independently of tessellation. No proprietary assets.",
@@ -441,7 +461,12 @@
       "SRC-0208",
       "SRC-0210",
       "ALG-0109",
-      "SKL-0001"
+      "SKL-0001",
+      "EXP-0212",
+      "SRC-1050",
+      "SRC-1046",
+      "SRC-1053",
+      "SRC-1055"
     ],
     "approach": "Enumerate a bounded discrete gear problem first. Reject infeasible designs before launching expensive solves.",
     "gaps": "No scalable Pareto or surrogate evidence from one discrete optimum.",

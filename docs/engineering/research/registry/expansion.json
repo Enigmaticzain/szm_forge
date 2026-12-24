@@ -1,0 +1,452 @@
+[
+  {
+    "domain": "F",
+    "week": 31,
+    "verified": "2026-12-24",
+    "maintenance": "2026-12-20T07:01:27Z",
+    "tree": "5da9edd13327b84219d25bdbb91b93ddf781f963",
+    "docs": "https://github.com/ggml-org/llama.cpp/blob/80d05b1e6341d6b2c40833417e9b9ce9ea82d3b7/README.md",
+    "docs_blob": "36e23c84b4774576465386decfe5d9f1f0911b9e",
+    "terms": "https://github.com/ggml-org/llama.cpp/blob/80d05b1e6341d6b2c40833417e9b9ce9ea82d3b7/LICENSE",
+    "terms_blob": "e7dca554bcb802f98408383a864404e3aa4eacca",
+    "license": "MIT",
+    "next": "Use a typed offline proposal as a grammar fixture. Check numeric range and missing evidence after parsing.",
+    "id": "SRC-1009",
+    "name": "llama.cpp",
+    "version": "80d05b1e6341d6b2c40833417e9b9ce9ea82d3b7",
+    "maturity": "R2",
+    "commercial": "review",
+    "obligations": "Keep the copyright and permission notice with copies or substantial portions. Assess each dependency and data grant separately.",
+    "source": "https://github.com/ggml-org/llama.cpp/blob/80d05b1e6341d6b2c40833417e9b9ce9ea82d3b7/src/llama-grammar.cpp#L765",
+    "blob": "feda3262248d7a8bf02924ff585a8bd3dc177296",
+    "tests": "https://github.com/ggml-org/llama.cpp/blob/80d05b1e6341d6b2c40833417e9b9ce9ea82d3b7/tests/test-grammar-parser.cpp#L1",
+    "test_blob": "6a35fd66cd58d911b721154f36c0be33e3d11170",
+    "symbol": "llama_grammar_parser::parse",
+    "check": "Read test-grammar-parser.cpp and grammars/json.gbnf. Exercise missing productions and a 17-digit integer separately.",
+    "capabilities": [
+      "Constrain a local engineering proposal to parseable objects"
+    ],
+    "method": "Build grammar rules before decoding. The sample grammar accepts an object root and caps the integer part at 16 digits. Parse success cannot establish a valid property or unit.",
+    "required_inputs": {
+      "grammar": {
+        "type": "UTF-8 GBNF",
+        "unit": null
+      }
+    },
+    "outputs": {
+      "accepted": {
+        "type": "boolean",
+        "unit": null
+      }
+    },
+    "dependencies": "C++ llama grammar parser, Unicode helpers and llama/ggml build. Sampling adds model, tokenizer and backend. No weights reviewed.",
+    "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+    "install": "No executable acquired. Resolve transitive versions and review build scripts, native artifacts and licenses before an isolated run.",
+    "forge": [
+      "ai_service/main.py"
+    ],
+    "integration": "Decode in a detached worker. Pass text through a typed unit, range, revision and citation validator before showing a suggestion.",
+    "benefit": "Constrain a local engineering proposal to parseable objects",
+    "limits": "Grammar-valid negative thickness must still fail validation. Compilation and inference budgets unknown.",
+    "risks": "Grammar-valid negative thickness must still fail validation. Compilation and inference budgets unknown.",
+    "alternatives": "Generate a deterministic form with typed fields.",
+    "example": "https://github.com/ggml-org/llama.cpp/blob/80d05b1e6341d6b2c40833417e9b9ce9ea82d3b7/grammars/json.gbnf",
+    "example_blob": "b6448c87b72ec7526404d563464df4e622a32f63"
+  },
+  {
+    "domain": "M",
+    "week": 32,
+    "verified": "2026-12-24",
+    "maintenance": "2026-12-14T21:54:08Z",
+    "tree": "1b5b79ee4ed3da4830ccdb5a1ada0a1ce598f6ba",
+    "docs": "https://github.com/meta-pytorch/botorch/blob/d9b087f50b8b7ce95634857e7ca91ce9b0e0edfe/README.md",
+    "docs_blob": "03731c63a7730a23e8839c82809d6f5958cd9bf1",
+    "terms": "https://github.com/meta-pytorch/botorch/blob/d9b087f50b8b7ce95634857e7ca91ce9b0e0edfe/LICENSE",
+    "terms_blob": "b93be90515ccd0b9daedaa589e42bf5929693f1f",
+    "license": "MIT",
+    "next": "Compare noisy acquisition decisions against a seeded budget-matched direct baseline.",
+    "id": "SRC-1046",
+    "name": "BoTorch",
+    "version": "d9b087f50b8b7ce95634857e7ca91ce9b0e0edfe",
+    "maturity": "R2",
+    "commercial": "review",
+    "obligations": "Keep the copyright and permission notice with copies or substantial portions. Assess each dependency and data grant separately.",
+    "source": "https://github.com/meta-pytorch/botorch/blob/d9b087f50b8b7ce95634857e7ca91ce9b0e0edfe/botorch/acquisition/logei.py#L258",
+    "blob": "24b5184212662334561e7fcaa6042ceda77371bd",
+    "tests": "https://github.com/meta-pytorch/botorch/blob/d9b087f50b8b7ce95634857e7ca91ce9b0e0edfe/test/acquisition/test_logei.py#L309",
+    "test_blob": "fdba3f9a2370be467f82049e5aa9b9f4899434d8",
+    "symbol": "qLogNoisyExpectedImprovement",
+    "check": "test_q_log_noisy_expected_improvement and pending inputs at L414. Check duplicate candidates and sample reuse.",
+    "capabilities": [
+      "Rank noisy batches at a fixed solve budget"
+    ],
+    "method": "Jointly sample posterior at baseline and candidates. Smooth the sample improvement over feasible baseline and reduce in log space. Common draws stabilize comparisons.",
+    "required_inputs": {
+      "baseline": {
+        "type": "normalized n by d tensor",
+        "unit": "1"
+      },
+      "candidate": {
+        "type": "normalized q by d tensor",
+        "unit": "1"
+      }
+    },
+    "outputs": {
+      "score": {
+        "type": "log acquisition tensor",
+        "unit": "1"
+      }
+    },
+    "dependencies": "BoTorch, torch, GPyTorch, linear_operator and posterior sampler. Optimizer and device builds unresolved.",
+    "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+    "install": "No executable acquired. Resolve transitive versions and review build scripts, native artifacts and licenses before an isolated run.",
+    "forge": [
+      "ai_service/solvers/jobs.py"
+    ],
+    "integration": "Use completed result revisions only. Queue a bounded feasible batch through normal job submission after explicit review.",
+    "benefit": "Rank noisy batches at a fixed solve budget",
+    "limits": "Smoothing changes near ties. Correlated posterior sampling costs grow with baseline size. A score cannot certify feasibility.",
+    "risks": "Smoothing changes near ties. Correlated posterior sampling costs grow with baseline size. A score cannot certify feasibility.",
+    "alternatives": "Seeded space-filling design with the same forward budget."
+  },
+  {
+    "domain": "M",
+    "week": 25,
+    "verified": "2026-12-24",
+    "maintenance": "2026-12-11T23:02:54Z",
+    "tree": "edb1444a6ff69305e1a0b467ea33bcc8d436e6f1",
+    "docs": "https://github.com/pymor/pymor/blob/e043fc7de0a2e5114b4e222fb581363bd1376c57/README.md",
+    "docs_blob": "d43699f26f09fd766d82cfcfc1aed1eb339bc284",
+    "terms": "https://github.com/pymor/pymor/blob/e043fc7de0a2e5114b4e222fb581363bd1376c57/LICENSE.txt",
+    "terms_blob": "6f982d35688e9dc221326586a7da092e30eabdef",
+    "license": "BSD-2-Clause",
+    "next": "Check basis orthogonality and out-of-sample heat balance with the full solution held back.",
+    "id": "SRC-1050",
+    "name": "pyMOR",
+    "version": "e043fc7de0a2e5114b4e222fb581363bd1376c57",
+    "maturity": "R2",
+    "commercial": "review",
+    "obligations": "Retain BSD copyright, conditions and disclaimer in source and binary documentation. Review linked BLAS.",
+    "source": "https://github.com/pymor/pymor/blob/e043fc7de0a2e5114b4e222fb581363bd1376c57/src/pymor/algorithms/pod.py#L18",
+    "blob": "7ba1f70a06d4fe18d58dba06a97428aa318d2898",
+    "tests": "https://github.com/pymor/pymor/blob/e043fc7de0a2e5114b4e222fb581363bd1376c57/src/pymortests/algorithms/pod.py#L22",
+    "test_blob": "0cb81b7829c9d3e95920cfc50db99c4f7affb770",
+    "symbol": "pod",
+    "check": "test_pod compares basis properties. Include nearly dependent snapshots and a nonidentity product.",
+    "capabilities": [
+      "Compress families of thermal solutions"
+    ],
+    "method": "Choose method of snapshots or QR SVD. Truncate with rank and error tolerances, then test orthonormality in the selected product.",
+    "required_inputs": {
+      "snapshots": {
+        "type": "centered, scaled field columns",
+        "unit": "1"
+      },
+      "metric": {
+        "type": "positive definite product",
+        "unit": "1"
+      }
+    },
+    "outputs": {
+      "basis": {
+        "type": "modal matrix",
+        "unit": "1"
+      },
+      "singular_values": {
+        "type": "vector",
+        "unit": "1"
+      }
+    },
+    "dependencies": "pyMOR VectorArray, product operator, SVD and Gram-Schmidt implementations, NumPy/SciPy with BLAS.",
+    "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+    "install": "No executable acquired. Resolve transitive versions and review build scripts, native artifacts and licenses before an isolated run.",
+    "forge": [
+      "ai_service/solvers/thermal.py"
+    ],
+    "integration": "Fit on training geometry revisions only and undo field scaling before held-out temperature and heat-flow checks.",
+    "benefit": "Compress families of thermal solutions",
+    "limits": "Ill-conditioned Gram matrices lose small modes. A good projection can violate boundary heat balance.",
+    "risks": "Ill-conditioned Gram matrices lose small modes. A good projection can violate boundary heat balance.",
+    "alternatives": "Small dense SVD with explicit mass weighting."
+  },
+  {
+    "domain": "C",
+    "week": 32,
+    "verified": "2026-12-24",
+    "maintenance": "2026-12-20T08:05:15Z",
+    "tree": "bf4a440208a25149ef47acb4543f7b8c3c241cb7",
+    "docs": "https://github.com/jax-ml/jax/blob/7f1f22d57bb7423f282fad741346a0c2ea528943/README.md",
+    "docs_blob": "bac7ffa43b5916a4df3960bc884d90083f3ba6fd",
+    "terms": "https://github.com/jax-ml/jax/blob/7f1f22d57bb7423f282fad741346a0c2ea528943/LICENSE",
+    "terms_blob": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+    "license": "Apache-2.0",
+    "next": "Compare a smooth scalar derivative to central differences and flag contact discontinuities.",
+    "id": "SRC-1053",
+    "name": "JAX",
+    "version": "7f1f22d57bb7423f282fad741346a0c2ea528943",
+    "maturity": "R2",
+    "commercial": "review",
+    "obligations": "Supply Apache-2.0, preserve applicable notices, identify changes and check patent conditions and runtime components.",
+    "source": "https://github.com/jax-ml/jax/blob/7f1f22d57bb7423f282fad741346a0c2ea528943/jax/_src/api.py#L408",
+    "blob": "1dc70d7bd81f09dce1ccdbaa04a93b9ed1e79c23",
+    "tests": "https://github.com/jax-ml/jax/blob/7f1f22d57bb7423f282fad741346a0c2ea528943/tests/api_test.py#L1773",
+    "test_blob": "af8f4c2918586a3edc323705d4004fa116721f49",
+    "symbol": "grad",
+    "check": "test_grad_bad_input. Try an integer argument and a nonscalar return before comparing directional derivatives.",
+    "capabilities": [
+      "Differentiate smooth scalar design objectives"
+    ],
+    "method": "Select positional arguments via argnums and pull back the scalar cotangent. Auxiliary output is separated from the differentiated objective.",
+    "required_inputs": {
+      "design": {
+        "type": "floating nondimensional vector",
+        "unit": "1"
+      }
+    },
+    "outputs": {
+      "gradient": {
+        "type": "same tree as selected parameters",
+        "unit": "1"
+      }
+    },
+    "dependencies": "JAX transforms, jaxlib/XLA, NumPy, ml_dtypes, target-specific compiler and runtime.",
+    "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+    "install": "No executable acquired. Resolve transitive versions and review build scripts, native artifacts and licenses before an isolated run.",
+    "forge": [
+      "ai_service/solvers/beam.py"
+    ],
+    "integration": "Isolate the smooth beam expression and compare gradients with centered differences for a fixed revision. Restore dimensional scales.",
+    "benefit": "Differentiate smooth scalar design objectives",
+    "limits": "Discrete contact and topology changes invalidate smooth sensitivity. Precision policy and compilation cost unresolved.",
+    "risks": "Discrete contact and topology changes invalidate smooth sensitivity. Precision policy and compilation cost unresolved.",
+    "alternatives": "Analytic compliance derivatives."
+  },
+  {
+    "domain": "M",
+    "week": 34,
+    "verified": "2026-12-24",
+    "maintenance": "2026-10-17T17:03:02Z",
+    "tree": "6c0de1cd27897d33b6af2ac38cd97df499ae165c",
+    "docs": "https://github.com/neuraloperator/neuraloperator/blob/a6648eeeb60fe0837f2d7d021517a945a159a0c8/README.rst",
+    "docs_blob": "4c6d0dba1ce2c93fbd5fea9ed1ebe77c02cf6860",
+    "terms": "https://github.com/neuraloperator/neuraloperator/blob/a6648eeeb60fe0837f2d7d021517a945a159a0c8/LICENSE",
+    "terms_blob": "5637378e3734ad545887a7e782f1cf22e4ced42f",
+    "license": "MIT",
+    "next": "Check operator output on a second grid against flux and boundary conditions independently.",
+    "id": "SRC-1055",
+    "name": "NeuralOperator",
+    "version": "a6648eeeb60fe0837f2d7d021517a945a159a0c8",
+    "maturity": "R2",
+    "commercial": "review",
+    "obligations": "Keep the copyright and permission notice with copies or substantial portions. Assess each dependency and data grant separately.",
+    "source": "https://github.com/neuraloperator/neuraloperator/blob/a6648eeeb60fe0837f2d7d021517a945a159a0c8/neuralop/models/fno.py#L25",
+    "blob": "dab45d5075c14de2e2cf705fe41e5f27e9e21a9d",
+    "tests": "https://github.com/neuraloperator/neuraloperator/blob/a6648eeeb60fe0837f2d7d021517a945a159a0c8/neuralop/models/tests/test_fno.py#L97",
+    "test_blob": "fc63edd2d5b652e89ac060bc94cda202c59b6ca9",
+    "symbol": "FNO",
+    "check": "test_fno_superresolution exercises grid shapes. Separately evaluate flux error on a withheld grid.",
+    "capabilities": [
+      "Predict fields on regular grids"
+    ],
+    "method": "Lift channels, alternate truncated Fourier convolutions and local paths, then project onto output channels. Retained modes limit represented spatial frequencies.",
+    "required_inputs": {
+      "field": {
+        "type": "scaled batched regular grid",
+        "unit": "1"
+      }
+    },
+    "outputs": {
+      "prediction": {
+        "type": "scaled field tensor",
+        "unit": "1"
+      }
+    },
+    "dependencies": "NeuralOperator spectral layers, PyTorch FFT, tensor factorization libraries. No weights, data or accelerator artifacts approved.",
+    "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+    "install": "No executable acquired. Resolve transitive versions and review build scripts, native artifacts and licenses before an isolated run.",
+    "forge": [
+      "ai_service/solvers/thermal.py"
+    ],
+    "integration": "Compare reconstructed kelvin fields against withheld full solves and reject residuals beyond the declared energy budget.",
+    "benefit": "Predict fields on regular grids",
+    "limits": "Shape compatibility says nothing about conservation or extrapolation. Training cost unmeasured.",
+    "risks": "Shape compatibility says nothing about conservation or extrapolation. Training cost unmeasured.",
+    "alternatives": "Weighted POD and direct solve fallback."
+  },
+  {
+    "domain": "J",
+    "week": 17,
+    "verified": "2026-12-24",
+    "maintenance": "2026-12-08T00:16:31Z",
+    "tree": "caa16f3b6e384530dad3973d5a3b0ebd41105310",
+    "docs": "https://github.com/sandialabs/sdynpy/blob/6239a0a541380df4074d2b715bf8a33516d6e1ce/README.rst",
+    "docs_blob": "df53d7bb413d0d5ab6170425e5250d36ea1291c2",
+    "terms": "https://github.com/sandialabs/sdynpy/blob/6239a0a541380df4074d2b715bf8a33516d6e1ce/LICENSE",
+    "terms_blob": "68dbf8552b760fd556d12a17b731fb5821771073",
+    "license": "GPL-3.0",
+    "next": "Distinguish sign-invariant mode correlation from mass normalization. Reject zero-norm columns.",
+    "id": "SRC-1089",
+    "name": "sdynpy",
+    "version": "6239a0a541380df4074d2b715bf8a33516d6e1ce",
+    "maturity": "R2",
+    "commercial": "review",
+    "obligations": "GPL-3.0 review required before copying or combining. Keep separate pending corresponding source, notice and compatibility assessment.",
+    "source": "https://github.com/sandialabs/sdynpy/blob/6239a0a541380df4074d2b715bf8a33516d6e1ce/src/sdynpy/signal_processing/sdynpy_correlation.py#L32",
+    "blob": "bb946a1dbf94067c688f09d3e7ca151ec029b932",
+    "tests": "https://github.com/sandialabs/sdynpy/blob/6239a0a541380df4074d2b715bf8a33516d6e1ce/tests/shape_test.py#L61",
+    "test_blob": "5288613e3491163fed65ff0a2bea81d85cb8679e",
+    "symbol": "mac",
+    "check": "test_compute_frf_complex_modal_a is adjacent FRF coverage only. No direct MAC assertion verified. EXP-0235 is an independent control.",
+    "capabilities": [
+      "Match measured and computed complex mode shapes"
+    ],
+    "method": "Normalize squared magnitude of the conjugate inner product by both squared norms. Compare every aligned column pair.",
+    "required_inputs": {
+      "measured": {
+        "type": "normalized complex modal columns",
+        "unit": "1"
+      },
+      "predicted": {
+        "type": "normalized complex modal columns",
+        "unit": "1"
+      }
+    },
+    "outputs": {
+      "mac": {
+        "type": "pairwise real matrix",
+        "unit": "1"
+      }
+    },
+    "dependencies": "sdynpy correlation function uses NumPy. Broader package adds analysis and visualization dependencies.",
+    "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+    "install": "No executable acquired. Resolve transitive versions and review build scripts, native artifacts and licenses before an isolated run.",
+    "forge": [
+      "ai_service/solvers/dynamics.py"
+    ],
+    "integration": "Align channels, signs and frames on common DOFs and reject zero norms before comparing modes.",
+    "benefit": "Match measured and computed complex mode shapes",
+    "limits": "Missing guards for degenerate vectors. Close frequencies and repeated eigenspaces make individual pairing ambiguous.",
+    "risks": "Missing guards for degenerate vectors. Close frequencies and repeated eigenspaces make individual pairing ambiguous.",
+    "alternatives": "Independent small-vector complex inner-product control in EXP-0235."
+  },
+  {
+    "domain": "J",
+    "week": 38,
+    "verified": "2026-12-24",
+    "maintenance": "2026-10-23T16:25:45Z",
+    "tree": "420cc1253fb7b90b08915a63ea383830317bd426",
+    "docs": "https://github.com/nasa/progpy/blob/69d625fff76f554f83b43f4f3cc55d6b59eb0f0f/README.md",
+    "docs_blob": "5e70067070cb7664719c239dc6b353664942e7de",
+    "terms": "https://github.com/nasa/progpy/blob/69d625fff76f554f83b43f4f3cc55d6b59eb0f0f/prog_algs%20license.pdf",
+    "terms_blob": "4947abed095d4dfc7fe2980bcec78639aa57651c",
+    "license": "NASA Open Source Agreement 1.3 algorithms only",
+    "next": "Test survival estimates with a finite horizon and explicitly censored samples.",
+    "id": "SRC-1104",
+    "name": "NASA ProgPy",
+    "version": "69d625fff76f554f83b43f4f3cc55d6b59eb0f0f",
+    "maturity": "R2",
+    "commercial": "review",
+    "obligations": "NOSA 1.3 algorithms text only. Confirm model and data terms separately, review original-work, change notices and source availability before reuse.",
+    "source": "https://github.com/nasa/progpy/blob/69d625fff76f554f83b43f4f3cc55d6b59eb0f0f/src/progpy/predictors/monte_carlo.py#L247",
+    "blob": "6752412d65144135706f469db3974f3017515c1b",
+    "tests": "https://github.com/nasa/progpy/blob/69d625fff76f554f83b43f4f3cc55d6b59eb0f0f/tests/test_predictors.py#L214",
+    "test_blob": "a16bd73f72cb7b3ee88fd102dbad9fea4883a620",
+    "symbol": "MonteCarlo.predict",
+    "check": "test_MC_ThrownObject. Compare no threshold crossing at short horizon against explicit event overrides.",
+    "capabilities": [
+      "Retain right-censored life forecasts"
+    ],
+    "method": "Propagate sampled states with a load function until threshold or horizon. Keep missing event times as censored observations, never as zero lifetime.",
+    "required_inputs": {
+      "horizon": {
+        "type": "positive duration",
+        "unit": "s"
+      },
+      "state": {
+        "type": "distribution over scaled health states",
+        "unit": "1"
+      }
+    },
+    "outputs": {
+      "event_time": {
+        "type": "nullable sample vector",
+        "unit": "s"
+      }
+    },
+    "dependencies": "ProgPy predictor, simulation model, uncertainty and prediction containers, NumPy and sampling dependencies.",
+    "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+    "install": "No executable acquired. Resolve transitive versions and review build scripts, native artifacts and licenses before an isolated run.",
+    "forge": [
+      "ai_service/solvers/jobs.py"
+    ],
+    "integration": "Bind each sampled event and censor time to the observed duty and revision. Compare held-out survival independently of the simulation.",
+    "benefit": "Retain right-censored life forecasts",
+    "limits": "A missing crossing may also reflect solver failure. EXP-0233 exercises censor arithmetic only.",
+    "risks": "A missing crossing may also reflect solver failure. EXP-0233 exercises censor arithmetic only.",
+    "alternatives": "Independent product-limit estimate with explicit event flags."
+  },
+  {
+    "domain": "E",
+    "week": 16,
+    "verified": "2026-12-24",
+    "maintenance": "2026-12-16T16:10:48Z",
+    "tree": "a56f7ef1bff002b966721d63ffc4da949235a7b7",
+    "docs": "https://github.com/pycalphad/pycalphad/blob/c4c58d7a36662a5e8c4db120f00e38d20b8486e4/README.rst",
+    "docs_blob": "0df326d1d0e59f380210a1870f7dab9e94d4c99e",
+    "terms": "https://github.com/pycalphad/pycalphad/blob/c4c58d7a36662a5e8c4db120f00e38d20b8486e4/LICENSE.txt",
+    "terms_blob": "e0136804cb0628d6019f6541f69871ef0dcc29f7",
+    "license": "MIT",
+    "next": "Compare equilibrium phase fractions with a two-phase lever rule before kinetic extrapolation.",
+    "id": "SRC-1105",
+    "name": "pycalphad",
+    "version": "c4c58d7a36662a5e8c4db120f00e38d20b8486e4",
+    "maturity": "R2",
+    "commercial": "review",
+    "obligations": "Keep the copyright and permission notice with copies or substantial portions. Assess each dependency and data grant separately.",
+    "source": "https://github.com/pycalphad/pycalphad/blob/c4c58d7a36662a5e8c4db120f00e38d20b8486e4/pycalphad/core/equilibrium.py#L15",
+    "blob": "0fd66d5c06c2ea807a0ac85dbf2aee7128638875",
+    "tests": "https://github.com/pycalphad/pycalphad/blob/c4c58d7a36662a5e8c4db120f00e38d20b8486e4/pycalphad/tests/test_equilibrium.py#L40",
+    "test_blob": "7b78df907e271b0826222a19121b675820181633",
+    "symbol": "equilibrium",
+    "check": "test_eq_binary uses AL FE VA, 1400 K, 101325 Pa and X_AL=0.55. Check the phase set before comparing fractions.",
+    "capabilities": [
+      "Estimate equilibrium phase fractions"
+    ],
+    "method": "Initialize Workspace with database, components, phases and conditions. The equilibrium backend minimizes under constraints. The wrapper normally returns an xarray dataset and warns on unused keywords.",
+    "required_inputs": {
+      "temperature": {
+        "type": "absolute scalar",
+        "unit": "K"
+      },
+      "pressure": {
+        "type": "absolute scalar",
+        "unit": "Pa"
+      },
+      "composition": {
+        "type": "mole fraction vector",
+        "unit": "1"
+      },
+      "database": {
+        "type": "reviewed thermodynamic model",
+        "unit": null
+      }
+    },
+    "outputs": {
+      "NP": {
+        "type": "normalized phase amounts",
+        "unit": "1"
+      }
+    },
+    "dependencies": "Compiled pycalphad backend, NumPy, SciPy, Pint, SymEngine, pyparsing, tinydb and xarray. Thermodynamic data licensed separately.",
+    "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+    "install": "No executable acquired. Resolve transitive versions and review build scripts, native artifacts and licenses before an isolated run.",
+    "forge": [
+      "ai_service/solvers/thermal.py"
+    ],
+    "integration": "Attach an equilibrium comparison to the material state at a given temperature. Carry phase, database revision and basis with each fraction.",
+    "benefit": "Estimate equilibrium phase fractions",
+    "limits": "Equilibrium gives no quench kinetics, microstructure or allowable stress. EXP-0234 checks only an ideal tie line.",
+    "risks": "Equilibrium gives no quench kinetics, microstructure or allowable stress. EXP-0234 checks only an ideal tie line.",
+    "alternatives": "Analytic binary lever rule with specified endpoints."
+  }
+]
