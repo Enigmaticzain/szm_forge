@@ -218,7 +218,10 @@ function validateDefinition(value: unknown, index: number): PartDefinition {
     materialId: materialId as string | null,
     revision: requireRevision(value.material.revision, `${field}.material.revision`),
   };
-  if (isFiniteNumber(value.material.densityKgM3)) {
+  if (value.material.densityKgM3 !== undefined) {
+    if (!isFiniteNumber(value.material.densityKgM3) || value.material.densityKgM3 <= 0) {
+      fail(`${field}.material.densityKgM3 must be a finite positive number when supplied.`);
+    }
     material.densityKgM3 = value.material.densityKgM3;
   }
   if (value.spec !== undefined && !isRecord(value.spec)) {
@@ -375,7 +378,7 @@ export function updateOccurrencePlacement(
   const occurrences = contract.occurrences.map(occurrence => {
     if (occurrence.instanceId !== instanceId) return occurrence; // sibling: same reference
     found = true;
-    return { ...occurrence, revision: occurrence.revision + 1, placement: validated };
+    return { ...occurrence, revision: requireRevision(occurrence.revision + 1, 'occurrence.revision'), placement: validated };
   });
   if (!found) throw new Error(`Unknown part occurrence "${instanceId}".`);
   return { ...contract, occurrences };
@@ -564,9 +567,10 @@ export function reconcileContractWithBodyShapes(
     definitions.push({
       ...definition,
       unit,
-      shapeRevision: definition.shapeRevision + (geometryChanged ? 1 : 0),
+      shapeRevision: geometryChanged
+        ? requireRevision(definition.shapeRevision + 1, 'shapeRevision') : definition.shapeRevision,
       material: materialChanged
-        ? { ...definition.material, materialId, revision: definition.material.revision + 1 }
+        ? { materialId, revision: requireRevision(definition.material.revision + 1, 'material.revision') }
         : definition.material,
       source: geometryChanged
         ? { ...definition.source, fingerprint }
@@ -610,7 +614,7 @@ export function reconcileContractWithBodyShapes(
       changed = true;
       occurrences.push({
         ...occurrence,
-        revision: occurrence.revision + 1,
+        revision: requireRevision(occurrence.revision + 1, 'occurrence.revision'),
         placement: { frame: contract.worldFrame, unit: definition.unit, translation },
       });
     } else {

@@ -32,6 +32,20 @@ const leftPlacement = (overrides: Partial<Placement> = {}): Placement => ({
 });
 
 describe('005 part contract fixture', () => {
+  it('refuses supplied invalid density and revision overflow before serialization', () => {
+    for (const density of ['7850', false, null, 0, -1, Infinity, NaN]) {
+      const contract = loadFixture();
+      Object.assign(contract.definitions[0].material, { densityKgM3: density });
+      expect(() => decodePartContract(contract)).toThrow(/densityKgM3/);
+    }
+    const contract = loadFixture();
+    contract.occurrences[0].revision = Number.MAX_SAFE_INTEGER;
+    expect(() => updateOccurrencePlacement(contract, 'occ-plate-left', leftPlacement())).toThrow(/revision/);
+    expect(contract.occurrences[0].revision).toBe(Number.MAX_SAFE_INTEGER);
+    contract.occurrences[0].revision += 1;
+    expect(() => decodePartContract(contract)).toThrow(/revision/);
+  });
+
   it('validates as a version 1 contract with two occurrences on one definition', () => {
     const contract = loadFixture();
     expect(contract.contractVersion).toBe(PART_CONTRACT_VERSION);

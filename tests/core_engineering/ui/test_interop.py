@@ -64,19 +64,21 @@ class TestInterop(unittest.TestCase):
                     bridge(invalid)
 
     def test_reject_lossy_boundaries(self):
-        # Python accepts wider revision integers. Block them before JS rounding.
+        # Both codecs must reject integers that cannot round-trip through JS.
         contract = load_part_contract()
         contract["definitions"][0]["shapeRevision"] = 2**53 + 1
-        validate_part_contract(contract)
+        with self.assertRaisesRegex(PartContractError, "safe integer"):
+            validate_part_contract(contract)
         with self.assertRaisesRegex(ValueError, "safe integers"):
             bridge(contract)
-        # Production TS silently drops a string density. The adapter refuses.
-        contract = load_part_contract()
-        contract["definitions"][0]["material"]["densityKgM3"] = "7850"
-        with self.assertRaisesRegex(PartContractError, "densityKgM3"):
-            validate_part_contract(contract)
-        with self.assertRaisesRegex(ValueError, "Lossy"):
-            bridge(contract)
+        for density in ("7850", None, False, 0, -1):
+            contract = load_part_contract()
+            contract["definitions"][0]["material"]["densityKgM3"] = density
+            with self.subTest(density=density):
+                with self.assertRaisesRegex(PartContractError, "densityKgM3"):
+                    validate_part_contract(contract)
+                with self.assertRaisesRegex(ValueError, "densityKgM3"):
+                    bridge(contract)
 
     def test_projection(self):
         block = {

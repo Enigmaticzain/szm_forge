@@ -1181,7 +1181,13 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       // Reconcile keeps the contract a faithful authority for legacy rows:
       // placements follow the rows, changed geometry/material bump revisions.
       // reconcile is idempotent, so the state update below cannot loop.
-      const reconciled = partContract ? reconcileContractWithBodyShapes(partContract, bodyParts) : null;
+      let reconciled: PartContract | null;
+      try {
+        reconciled = partContract ? reconcileContractWithBodyShapes(partContract, bodyParts) : null;
+      } catch (error) {
+        setPersistStatus(prev => ({ ...prev, error: String(error) }));
+        return;
+      }
       if (reconciled !== partContract) setPartContract(reconciled);
       const result: PersistResult = persistProject({
         project,
