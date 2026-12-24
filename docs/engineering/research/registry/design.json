@@ -41,7 +41,27 @@
     "check": "TestCadQuery.testAngledHoles exercises a bore on an angled workplane. Read the returned solid, not just the workplane stack.",
     "maintenance": "Reviewed commit 2026-12-08 @ 037c089c89. Default branch was 2026-12-20 @ 5d71e5f8fe on 2026-12-23.",
     "verified": "2026-12-23",
-    "maturity": "R2"
+    "maturity": "R2",
+    "required_inputs": {
+      "face": {
+        "type": "planar face",
+        "unit": null
+      },
+      "diameter": {
+        "type": "float",
+        "unit": "mm"
+      },
+      "depth": {
+        "type": "optional float",
+        "unit": "mm"
+      }
+    },
+    "outputs": {
+      "cut": {
+        "type": "solid",
+        "unit": "mm"
+      }
+    }
   },
   {
     "id": "SRC-0102",
@@ -86,7 +106,31 @@
     "check": "TestRegression.test checks volume and all three bounding-box spans against fixtures. It does not test alignment of two gears.",
     "maintenance": "Reviewed commit 2024-12-27 @ e73874cf17. Default branch was 2024-12-27 @ e73874cf17 on 2026-12-23.",
     "verified": "2026-12-23",
-    "maturity": "R2"
+    "maturity": "R2",
+    "required_inputs": {
+      "module": {
+        "type": "float",
+        "unit": "mm"
+      },
+      "teeth": {
+        "type": "positive int",
+        "unit": "1"
+      },
+      "pressure_angle": {
+        "type": "float",
+        "unit": "deg"
+      },
+      "width": {
+        "type": "float",
+        "unit": "mm"
+      }
+    },
+    "outputs": {
+      "section": {
+        "type": "point array",
+        "unit": "mm"
+      }
+    }
   },
   {
     "id": "SRC-0103",
@@ -132,7 +176,31 @@
     "check": "TestIsoThread exercises exterior, interior and invalid inputs. Forge's test_cq_warehouse_iso_reference_comparison distinguishes d1 from d3.",
     "maintenance": "Reviewed commit 2026-10-16 @ a57bb7a247. Default branch was 2026-10-16 @ a57bb7a247 on 2026-12-23.",
     "verified": "2026-12-23",
-    "maturity": "R2"
+    "maturity": "R2",
+    "required_inputs": {
+      "major": {
+        "type": "float",
+        "unit": "mm"
+      },
+      "pitch": {
+        "type": "float",
+        "unit": "mm"
+      },
+      "length": {
+        "type": "float",
+        "unit": "mm"
+      }
+    },
+    "outputs": {
+      "root_radius": {
+        "type": "float",
+        "unit": "mm"
+      },
+      "shape": {
+        "type": "solid",
+        "unit": "mm"
+      }
+    }
   },
   {
     "id": "SRC-0104",
@@ -175,7 +243,23 @@
     "check": "test_linear_dimension_with_one_tolerance checks the measurement and formatted tolerance independently.",
     "maintenance": "Reviewed commit 2026-12-15 @ aa64a27b38. Default branch was 2026-12-23 @ fa28efeb36 on 2026-12-23.",
     "verified": "2026-12-23",
-    "maturity": "R2"
+    "maturity": "R2",
+    "required_inputs": {
+      "endpoints": {
+        "type": "point pair",
+        "unit": "mm"
+      },
+      "offset": {
+        "type": "float",
+        "unit": "mm"
+      }
+    },
+    "outputs": {
+      "annotation": {
+        "type": "dimension entity",
+        "unit": "mm"
+      }
+    }
   },
   {
     "id": "SRC-0105",
@@ -218,7 +302,31 @@
     "check": "test_csv2dict demonstrates table parsing only. Add a separate selection test for ties, dimensions and unsupported families.",
     "maintenance": "Reviewed commit 2026-12-07 @ 101c030a2d. Default branch was 2026-12-20 @ 1bf77f734d on 2026-12-23.",
     "verified": "2026-12-23",
-    "maturity": "R2"
+    "maturity": "R2",
+    "required_inputs": {
+      "family": {
+        "type": "string",
+        "unit": null
+      },
+      "diameter": {
+        "type": "float",
+        "unit": "mm"
+      },
+      "length": {
+        "type": "float",
+        "unit": "mm"
+      }
+    },
+    "outputs": {
+      "nominal_size": {
+        "type": "string",
+        "unit": null
+      },
+      "matched_length": {
+        "type": "float",
+        "unit": "mm"
+      }
+    }
   },
   {
     "id": "SRC-0106",
@@ -261,7 +369,27 @@
     "check": "t10.py is the sizing example. t16.py demonstrates physical volume and surface groups after a geometry operation.",
     "maintenance": "Reviewed commit 2026-12-15 @ 19749295a9. Default branch was 2026-12-23 @ 1032db10bc on 2026-12-23.",
     "verified": "2026-12-23",
-    "maturity": "R2"
+    "maturity": "R2",
+    "required_inputs": {
+      "geometry": {
+        "type": "volume",
+        "unit": "m"
+      },
+      "field": {
+        "type": "target edge length",
+        "unit": "m"
+      }
+    },
+    "outputs": {
+      "points": {
+        "type": "array",
+        "unit": "m"
+      },
+      "cells": {
+        "type": "connectivity",
+        "unit": "1"
+      }
+    }
   },
   {
     "id": "SRC-0107",
@@ -306,7 +434,27 @@
     "check": "test_gmsh41 and test_reference_file exercise format round trips, element types, group information and counts.",
     "maintenance": "Reviewed commit 2024-01-31 @ b2ee99842e. Default branch was 2024-01-31 @ b2ee99842e on 2026-12-23.",
     "verified": "2026-12-23",
-    "maturity": "R2"
+    "maturity": "R2",
+    "required_inputs": {
+      "mesh": {
+        "type": "gmsh bytes",
+        "unit": null
+      },
+      "scale": {
+        "type": "float",
+        "unit": "m/source-unit"
+      }
+    },
+    "outputs": {
+      "points": {
+        "type": "array",
+        "unit": "m"
+      },
+      "cells": {
+        "type": "integer arrays",
+        "unit": "1"
+      }
+    }
   },
   {
     "id": "SRC-0108",
@@ -351,7 +499,27 @@
     "check": "testUsdGeomBBoxCache.py compares cached and direct ranges and changes included purposes.",
     "maintenance": "Reviewed commit 2026-12-04 @ 002504b434. Default branch was 2026-12-21 @ e6b4ddd586 on 2026-12-23.",
     "verified": "2026-12-23",
-    "maturity": "R2"
+    "maturity": "R2",
+    "required_inputs": {
+      "prim": {
+        "type": "path",
+        "unit": null
+      },
+      "time": {
+        "type": "time code",
+        "unit": null
+      },
+      "scale": {
+        "type": "float",
+        "unit": "m/source-unit"
+      }
+    },
+    "outputs": {
+      "world_bound": {
+        "type": "oriented box",
+        "unit": "m"
+      }
+    }
   },
   {
     "id": "SRC-0109",
@@ -394,7 +562,31 @@
     "check": "TestProbeFilter.cxx counts valid samples via vtkValidPointMask and varies threshold settings.",
     "maintenance": "Reviewed commit 2026-12-16 @ 4da48db7a6. Default branch was 2026-12-23 @ ed19976f0e on 2026-12-23.",
     "verified": "2026-12-23",
-    "maturity": "R2"
+    "maturity": "R2",
+    "required_inputs": {
+      "grid": {
+        "type": "volume mesh",
+        "unit": "m"
+      },
+      "temperature": {
+        "type": "scalar field",
+        "unit": "K"
+      },
+      "samples": {
+        "type": "point array",
+        "unit": "m"
+      }
+    },
+    "outputs": {
+      "values": {
+        "type": "array",
+        "unit": "K"
+      },
+      "valid": {
+        "type": "boolean array",
+        "unit": null
+      }
+    }
   },
   {
     "id": "SRC-0110",
@@ -437,6 +629,26 @@
     "check": "hello_xr.1 documents the sample's graphics and reference-space options. RenderLayer in the named source is the operative example.",
     "maintenance": "Reviewed commit 2026-11-18 @ 040046ba79. Default branch was 2026-12-23 @ 264e9f83fc on 2026-12-23.",
     "verified": "2026-12-23",
-    "maturity": "R2"
+    "maturity": "R2",
+    "required_inputs": {
+      "pose": {
+        "type": "rigid transform",
+        "unit": "m"
+      },
+      "views": {
+        "type": "view state",
+        "unit": null
+      }
+    },
+    "outputs": {
+      "layers": {
+        "type": "projection views",
+        "unit": null
+      },
+      "render": {
+        "type": "boolean",
+        "unit": null
+      }
+    }
   }
 ]

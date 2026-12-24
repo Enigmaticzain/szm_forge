@@ -1,0 +1,255 @@
+[
+  {
+    "id": "SKL-0001",
+    "name": "Verify gear geometry and mating",
+    "domain": "B",
+    "path": "docs/engineering/research/skills/spur-gears/SKILL.md"
+  },
+  {
+    "id": "SKL-0002",
+    "name": "Check STEP transfer",
+    "domain": "A",
+    "path": "docs/engineering/research/skills/step-reader/SKILL.md"
+  },
+  {
+    "id": "SKL-0003",
+    "name": "Inspect threaded joints",
+    "domain": "B",
+    "path": "docs/engineering/research/skills/thread-inspection/SKILL.md"
+  },
+  {
+    "id": "SKL-0004",
+    "name": "Cross-check a cantilever",
+    "domain": "D",
+    "path": "docs/engineering/research/skills/beam-verification/SKILL.md"
+  },
+  {
+    "id": "SKL-0005",
+    "name": "Identify a friction regime",
+    "domain": "D",
+    "path": "docs/engineering/research/skills/flow-regime/SKILL.md"
+  },
+  {
+    "id": "SKL-0006",
+    "name": "Audit solver units",
+    "domain": "C",
+    "path": "docs/engineering/research/skills/solver-units/SKILL.md"
+  },
+  {
+    "id": "SKL-0007",
+    "name": "Screen a supplier package",
+    "domain": "G",
+    "path": "docs/engineering/research/skills/asset-intake/SKILL.md"
+  },
+  {
+    "id": "SKL-0008",
+    "name": "Resolve research evidence",
+    "domain": "L",
+    "path": "docs/engineering/research/skills/research-packet/SKILL.md"
+  },
+  {
+    "id": "ALG-0001",
+    "name": "Rotate and shift a centroidal tensor",
+    "domain": "B",
+    "formula": "J = R I Rᵀ + m ((r·r)1 − rrᵀ). I is centroidal, R maps local to world, r is the world offset from the chosen origin, 1 the identity matrix.",
+    "units": "m in kg, r in m, J in kg m²",
+    "limits": "Use proper rotations and positive known masses. Compare at a common origin. Check symmetry and preserve double precision.",
+    "complexity": "O(n) for n bodies",
+    "experiment": "EXP-0004"
+  },
+  {
+    "id": "ALG-0002",
+    "name": "Finite reversal counting",
+    "domain": "J",
+    "formula": "For each turning point pair a,b report range |b−a|, mean (a+b)/2. Count closed loops as 1 and residual traversals as 1/2.",
+    "units": "MPa, dimensionless counts",
+    "limits": "Finite signed trace with segment breaks. Ignore zero spans and avoid binning before extraction. Do not close across gaps.",
+    "complexity": "O(n) amortized push and pop, O(n) reversal storage",
+    "experiment": "EXP-0005"
+  },
+  {
+    "id": "ALG-0003",
+    "name": "Normal impact impulse",
+    "domain": "D",
+    "formula": "j = max(0,(1+e)(u−v)/(1/m₁+1/m₂)). Update u by −j/m₁ and v by +j/m₂ along the same axis.",
+    "units": "masses kg, velocities m/s, impulse N s",
+    "limits": "Positive point masses, u approaches v from behind, restitution e in [0,1]. Check momentum and nonincreasing energy. Near-zero approach needs a scale-dependent tolerance.",
+    "complexity": "O(1)",
+    "experiment": "EXP-0015"
+  },
+  {
+    "id": "REF-0001",
+    "name": "NASA TM-4513 graphite coefficients cited by Cantera",
+    "domain": "E",
+    "url": "https://github.com/Cantera/cantera/blob/4a8358eb80cfeb50474386b5f9ec0b3a83519889/data/graphite.yaml#L11-L13",
+    "limits": "Bibliographic pointer only. Independent data rights and original report verification open."
+  },
+  {
+    "id": "REF-0002",
+    "name": "Gearbox analytical benchmark on main",
+    "domain": "B",
+    "path": "docs/engineering/VALIDATION_FRAMEWORK.md",
+    "limits": "1440 rpm and 6:1 here. The research lab uses 1200 rpm and 12:1. Keep both test cases distinct."
+  },
+  {
+    "id": "REF-0003",
+    "name": "Thread terminology and standards pointers",
+    "domain": "B",
+    "path": "docs/engineering/research/lab/README.md",
+    "limits": "Licensed tables and process-specific acceptance remain outside the examples."
+  },
+  {
+    "id": "MAT-0001",
+    "name": "Graphite heat capacity and constant density",
+    "domain": "E",
+    "links": [
+      "SRC-0001",
+      "REF-0001"
+    ],
+    "limits": "Use the thermal fit at 101325 Pa only. Unknown grade, strength and processing history.",
+    "validity": {
+      "property": "specific_heat_at_constant_pressure",
+      "temperature_K_inclusive": [
+        200,
+        5000
+      ],
+      "breakpoint_K": 1000,
+      "tested_pressure_Pa": 101325,
+      "density_model": "constant-volume, 2.16 g/cm^3",
+      "uncertainty": null
+    }
+  },
+  {
+    "id": "DAT-0001",
+    "name": "Owned plate STEP",
+    "domain": "A",
+    "path": "tests/fixtures/step_replay/plate_100x60x6_h9.step",
+    "limits": "100 × 60 × 6 mm with a 9 mm through hole. One controlled entity layout.",
+    "rights": "Owned research fixture only. External distribution and training require separate review."
+  },
+  {
+    "id": "DAT-0002",
+    "name": "Owned bearing manifest",
+    "domain": "G",
+    "path": "tests/fixtures/simready_manifest/policy.json",
+    "limits": "Policy only covers the owned package. Supplier permission stays unknown.",
+    "rights": "Owned research fixture only. External distribution and training require separate review."
+  },
+  {
+    "id": "DAT-0003",
+    "name": "Synthetic wear histories",
+    "domain": "J",
+    "path": "docs/engineering/research/fixtures.json",
+    "limits": "Six deterministic machines with no field observations.",
+    "rights": "Owned research fixture only. External distribution and training require separate review."
+  },
+  {
+    "id": "DAT-0004",
+    "name": "MuJoCo Menagerie",
+    "domain": "G",
+    "source": "https://github.com/google-deepmind/mujoco_menagerie/blob/c78175e250ba36b0c131b8886bdce64eb77bb22a/franka_emika_panda/panda.xml#L137",
+    "terms": "https://github.com/google-deepmind/mujoco_menagerie/blob/c78175e250ba36b0c131b8886bdce64eb77bb22a/franka_emika_panda/LICENSE",
+    "blob": "9592be16b71b25b3591d4dc8aadc6343ede3b38b",
+    "license": "Apache-2.0",
+    "method": "Panda MJCF declares radians, assets relative to meshdir, joint1 defaults and explicit inertial masses.",
+    "limits": "Resolve each STL and inherited defaults. No dynamic load qualification.",
+    "rights": "Metadata review only. Link rather than redistribute or train until each nested file and purpose is cleared.",
+    "verified": "2026-12-23"
+  },
+  {
+    "id": "DAT-0005",
+    "name": "Gazebo models",
+    "domain": "G",
+    "source": "https://github.com/osrf/gazebo_models/blob/8163eb4b5e7e21985c6591d1c0bfb56468c0093f/gear_part/model.sdf#L18",
+    "terms": "https://github.com/osrf/gazebo_models/blob/8163eb4b5e7e21985c6591d1c0bfb56468c0093f/LICENSE",
+    "blob": "8aa17e131a2197331685f8183efd3e7e8f1bff74",
+    "license": "CC-BY-3.0",
+    "method": "gear_part SDF declares a 0.5 kg link, a 0.0392125 m collision cylinder and a quarter-scale visual DAE.",
+    "limits": "Collision primitive cannot establish teeth or pitch. Credit Nathan Koenig and identify changes subject to component rights.",
+    "rights": "Metadata review only. Link rather than redistribute or train until each nested file and purpose is cleared.",
+    "verified": "2026-12-23"
+  },
+  {
+    "id": "DAT-0006",
+    "name": "Khronos Toy Car",
+    "domain": "K",
+    "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/blob/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/ToyCar/README.md#L9",
+    "terms": "https://github.com/KhronosGroup/glTF-Sample-Assets/blob/6927e3f720516e33929f0361d564a2c075f4b3d2/Models/ToyCar/README.md",
+    "blob": "d007122166a7768d7da31dd2ff4bd5a1647a2191",
+    "license": "CC0-1.0",
+    "method": "Toy Car readme lists clearcoat and material extensions with credits.",
+    "limits": "Inspect referenced files separately. Appearance is not material strength.",
+    "rights": "Metadata review only. Link rather than redistribute or train until each nested file and purpose is cleared.",
+    "verified": "2026-12-23"
+  },
+  {
+    "id": "DAT-0007",
+    "name": "OpenUSD sample assets",
+    "domain": "K",
+    "source": "https://github.com/usd-wg/assets/blob/091bb5c6f8eb665ad4cf9d6c10025cecc07eda88/full_assets/Vehicles/USD_Mini_Car_Kit/assets/vehicles/4wd/asset/4wdFullAsset.usda#L6",
+    "terms": "https://github.com/usd-wg/assets/blob/091bb5c6f8eb665ad4cf9d6c10025cecc07eda88/LICENSE",
+    "blob": "9f4a0d7535a70c8ee6f90bf62af42adb452dd3a0",
+    "license": "Apache-2.0",
+    "method": "4wdFullAsset declares metres per unit 1, Y up, body composition and wheel references.",
+    "limits": "Inspect all nested layers before resolving. No assumed collider.",
+    "rights": "Metadata review only. Link rather than redistribute or train until each nested file and purpose is cleared.",
+    "verified": "2026-12-23"
+  },
+  {
+    "id": "DAT-0008",
+    "name": "CBE30338",
+    "domain": "J",
+    "source": "https://github.com/jckantor/CBE30338/blob/93418114a42775804cd419126e6e1d09f609ee3d/notebooks/data/0B.99-Step_Data.csv#L1",
+    "terms": "https://github.com/jckantor/CBE30338/blob/93418114a42775804cd419126e6e1d09f609ee3d/LICENSE-CODE.txt",
+    "blob": "748109c7bb87c319d4a73b4f9a744a71861e9787",
+    "license": "LicenseRef-Data-Unresolved",
+    "method": "Thermal import exercise with 22 rows. Preserve both rows at time zero where Q1 changes from 0 to 40.",
+    "limits": "No sensor unit or calibration assertion. MIT evidence is for code only.",
+    "rights": "Metadata review only. Link rather than redistribute or train until each nested file and purpose is cleared.",
+    "verified": "2026-12-23"
+  },
+  {
+    "id": "DAT-0009",
+    "name": "NVIDIA SimReady assets",
+    "domain": "G",
+    "links": [
+      "SRC-0003"
+    ],
+    "url": "https://huggingface.co/datasets/nvidia/simready-assets/resolve/653d91e182011f357cf1644013cc94ddf194d349/consumable_bearing_ball_a01/com.nvidia.simready.packaging.json",
+    "rights": "Link only. Dataset metadata and card inaccessible here. Training, commercial use and redistribution unresolved.",
+    "limits": "Name prefixes are hints only. No verified asset level.",
+    "method": "Read the bounded index, then the named packaging JSON only if permitted.",
+    "index": {
+      "submissions": 2748,
+      "revisions": {
+        "653d91e182011f357cf1644013cc94ddf194d349": 2360,
+        "19512d4dd4b7c0868530efd3ec62277fa2dc1cde": 10,
+        "21b045a878e13d4ca922f0f8ebc2ff1e84bb06d4": 366,
+        "99bb6c7c1247ff3a1f63e484996336e9e35b9cf8": 1,
+        "6096cec49ea707984376f554f4fb15b76fc1a7b0": 4,
+        "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2": 7
+      },
+      "name_prefixes": {
+        "food": 539,
+        "kitchenware": 179,
+        "box": 154,
+        "handTool": 97,
+        "consumable": 77,
+        "warehouse": 73,
+        "paint": 68,
+        "bodyPart": 67,
+        "pallet": 64,
+        "dishware": 58,
+        "equipment": 57,
+        "serviceTool": 57,
+        "utensil": 57,
+        "engineComponent": 52,
+        "misc": 48
+      },
+      "asset_level": null,
+      "payload_bytes": null,
+      "redistribution": "unresolved"
+    },
+    "verified": "2026-12-23"
+  }
+]

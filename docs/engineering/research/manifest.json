@@ -2,9 +2,9 @@
   "format": "szm-research-v1",
   "architecture_review": {
     "status": "reviewed",
-    "manifest": "https://github.com/Enigmaticzain/szm_forge/blob/5b1077eeb10ca4385c1cf630a44eaeeea0795696/docs/engineering/core-architecture/ARCHITECTURE_MANIFEST.json",
+    "manifest": "https://github.com/Enigmaticzain/szm_forge/blob/0b025df5bba1f5231579585f610ba5debab4b39b/docs/engineering/core-architecture/ARCHITECTURE_MANIFEST.json",
     "sha256": "ac6a9841b0686fb125b3f447cebfd21ebcee3d26e0b8757662cccf00f8edb176",
-    "requests": "https://github.com/Enigmaticzain/szm_forge/blob/5b1077eeb10ca4385c1cf630a44eaeeea0795696/docs/engineering/core-architecture/research.json",
+    "requests": "https://github.com/Enigmaticzain/szm_forge/blob/0b025df5bba1f5231579585f610ba5debab4b39b/docs/engineering/core-architecture/research.json",
     "version": 1,
     "baseline": "d460619d3b59452c34334a6e7846a3cb313b80fb",
     "integration_status": "prototype reviewed, integration untested",

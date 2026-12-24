@@ -1,5 +1,44 @@
 # Engineering Intelligence Library
 
+[Searchable index](INDEX.md) · [Planning interface](planning-interface/README.md) · [Machine lab](lab/README.md) · [Checkpoint](../../reports/ops-engineering-intelligence/FINAL_REPORT.md)
+
+**Start with an assignment or a capability.** This research snapshot covers 21 capabilities and 68 assignment suggestions. Choose an existing engineering comparison, inspect the stated limits and reproduce its negative control. Production model, solver contracts and assignment issuance stay with their owners.
+
+## Find and replay evidence
+
+Run from the repository root with Python 3.12 and SQLite FTS5. Search builds in memory by default. Use a disposable external database to reuse the index. Rebuild it when the canonical JSON changes.
+
+```sh
+R=docs/engineering/research
+python3 -B "$R/library.py" check
+python3 -B "$R/library.py" --db ../forge-research.sqlite build
+python3 -B "$R/library.py" --db ../forge-research.sqlite update
+python3 -B "$R/library.py" --db ../forge-research.sqlite search "involute gear" --kind SRC --domain B
+python3 -B "$R/library.py" search --license Apache-2.0 --hardware CPU --maturity R2
+python3 -B "$R/library.py" search --commercial review --kind SRC --capability CAP-0005
+python3 -B "$R/library.py" search --revision e73874cf17a25447a99b1e7c22a4d5af38560e9c
+python3 -B "$R/library.py" --json show SRC-0102 LIC-0102 SKL-0001 EXP-0107
+python3 -B "$R/library.py" packet "Implement parametric spur gear generation and mating validation."
+python3 -B "$R/library.py" --json packet 19.003
+python3 -B "$R/lab/run.py" EXP-0108
+python3 -B "$R/lab/run.py" --check
+python3 -B -m unittest docs.engineering.research.library_checks docs.engineering.research.lab.checks
+```
+
+Search ranks matching terms and may return partial matches. Filters are combined. The revision filter matches the exact upstream pin, including inherited leads. A missing pin gives no result. For Forge revision comparisons use a checkout of the requested research commit. Select explicit IDs for decisions. Use `show` to export selected records, including reverse references. Packet text matching uses words in capability names. Ambiguous or unknown requests require an explicit capability ID. Past pins remain available in Git. Revisit the source test, dependencies and permissions after upstream changes.
+
+## Choose a guide
+
+| Work | Evidence and controls |
+|---|---|
+| CAD, gears, threads and manufacturing | [CAD decisions and overlap diagnostic](guides/design.md), [feature reconstruction, drawings and XR](guides/features.md) |
+| Mechanics, physics, mathematics and lifecycle | [Ten reference machines](lab/README.md), [solver comparisons and mesh-count counterexample](guides/numerics.md), [advanced research](guides/advanced.md) |
+| Materials and component acquisition | [Graphite observation](guides/materials.md), [supplier inspection](guides/assets.md) |
+| AI, training and resource use | [Model evidence](guides/models.md), [compute profiles](guides/compute.md), [licensing](guides/licensing.md) |
+| Review and maintenance | [Schema and update procedure](registry/README.md), [recovery commands](../../reports/ops-engineering-intelligence/CONTINUE.md) |
+
+The [skill index](INDEX.md#skill-records) links eight portable SKILL.md workflows. Read them as Markdown when the host cannot load them. The native replay skill below covers the historical comparisons. Future skills should first close gaps in bearing duty, sketch and assembly constraint diagnosis, mesh quality, material selection, dataset split review, local inference, thermal calibration, drawing inspection and digital twin monitoring. Require a counterexample and owner boundary in each.
+
 [Research manifest](manifest.json) · [Replay skill](../../../.agents/skills/szm-research-replay/SKILL.md) · [Existing source ledger](../REUSE.md)
 
 Each stable ID describes one research reference. The assignment map points into the [canonical plan](../../../agent_plans/README.md). The planner selects technologies. The architecture owner defines shared types and interfaces. Examples here are read-only experiments and carry no project or solver authority.
@@ -17,10 +56,10 @@ The source omits a self-referential commit hash. Use the exported revision and I
 
 ## Architecture handoff
 
-Reviewed [PR 157 at 5b1077e](https://github.com/Enigmaticzain/szm_forge/tree/5b1077eeb10ca4385c1cf630a44eaeeea0795696/docs/engineering/core-architecture) against its v1 manifest, research requests, geometry and job examples. The manifest maps both requests to research IDs under `architecture_review.responses` and links all four owner IDs to constraints. The prototype and the research library share baseline `d460619d3`. To compare with the reviewed objects, fetch the pinned commit once and run the read-only check.
+Reviewed [PR 157 at 0b025df](https://github.com/Enigmaticzain/szm_forge/tree/0b025df5bba1f5231579585f610ba5debab4b39b/docs/engineering/core-architecture) against its v1 manifest, research requests, geometry and job examples. The manifest maps both requests to research IDs under `architecture_review.responses` and links all four owner IDs to constraints. The prototype and the research library share baseline `d460619d3`. To compare with the reviewed objects, fetch the pinned commit once and run the read-only check.
 
 ```sh
-git fetch --no-tags origin 5b1077eeb10ca4385c1cf630a44eaeeea0795696
+git fetch --no-tags origin 0b025df5bba1f5231579585f610ba5debab4b39b
 python3 -B docs/engineering/research/catalog.py --architecture
 ```
 

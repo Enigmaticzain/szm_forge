@@ -1,0 +1,1463 @@
+{
+  "aliases": {
+    "EIL-ASSET-001": "SRC-0003",
+    "EIL-CYCLE-001": "SRC-0006",
+    "EIL-CYCLE-002": "SRC-0007",
+    "EIL-LIFE-001": "SRC-0008",
+    "EIL-MASS-001": "SRC-0004",
+    "EIL-MASS-002": "SRC-0005",
+    "EIL-MAT-001": "SRC-0001",
+    "EIL-STEP-001": "SRC-0002"
+  },
+  "annual_preview": "9edd4571e03f28d70ea8011803c792e2b97858ba",
+  "architecture": "https://github.com/Enigmaticzain/szm_forge/blob/0b025df5bba1f5231579585f610ba5debab4b39b/docs/engineering/core-architecture/ARCHITECTURE_MANIFEST.json",
+  "assignments": {
+    "10.008": [
+      "CAP-0003"
+    ],
+    "10.011": [
+      "CAP-0004"
+    ],
+    "10.013": [
+      "CAP-0014"
+    ],
+    "10.015": [
+      "CAP-0007"
+    ],
+    "11.001": [
+      "CAP-0003"
+    ],
+    "11.005": [
+      "CAP-0021"
+    ],
+    "11.010": [
+      "CAP-0004"
+    ],
+    "11.013": [
+      "CAP-0002"
+    ],
+    "11.014": [
+      "CAP-0007"
+    ],
+    "13.002": [
+      "CAP-0006"
+    ],
+    "139.001": [
+      "CAP-0004"
+    ],
+    "139.002": [
+      "CAP-0004"
+    ],
+    "139.005": [
+      "CAP-0017"
+    ],
+    "139.006": [
+      "CAP-0017"
+    ],
+    "14.001": [
+      "CAP-0019"
+    ],
+    "14.003": [
+      "CAP-0007"
+    ],
+    "15.001": [
+      "CAP-0003"
+    ],
+    "150.006": [
+      "CAP-0013"
+    ],
+    "150.010": [
+      "CAP-0013"
+    ],
+    "16.001": [
+      "CAP-0017"
+    ],
+    "16.002": [
+      "CAP-0014"
+    ],
+    "160.001": [
+      "CAP-0001"
+    ],
+    "160.002": [
+      "CAP-0001"
+    ],
+    "160.003": [
+      "CAP-0001"
+    ],
+    "17.001": [
+      "CAP-0019"
+    ],
+    "170.009": [
+      "CAP-0001"
+    ],
+    "18.001": [
+      "CAP-0013"
+    ],
+    "19.002": [
+      "CAP-0005"
+    ],
+    "19.003": [
+      "CAP-0002"
+    ],
+    "190.001": [
+      "CAP-0002"
+    ],
+    "190.014": [
+      "CAP-0005"
+    ],
+    "190.019": [
+      "CAP-0002"
+    ],
+    "20.001": [
+      "CAP-0001"
+    ],
+    "21.003": [
+      "CAP-0007"
+    ],
+    "211.004": [
+      "CAP-0010"
+    ],
+    "22.001": [
+      "CAP-0002"
+    ],
+    "252.001": [
+      "CAP-0012"
+    ],
+    "27.001": [
+      "CAP-0004"
+    ],
+    "28.001": [
+      "CAP-0002"
+    ],
+    "30.002": [
+      "CAP-0006"
+    ],
+    "30.003": [
+      "CAP-0010"
+    ],
+    "30.007": [
+      "CAP-0008"
+    ],
+    "31.003": [
+      "CAP-0012"
+    ],
+    "31.004": [
+      "CAP-0011"
+    ],
+    "32.003": [
+      "CAP-0011"
+    ],
+    "33.003": [
+      "CAP-0013"
+    ],
+    "34.001": [
+      "CAP-0010"
+    ],
+    "354.010": [
+      "CAP-0003"
+    ],
+    "37.001": [
+      "CAP-0011"
+    ],
+    "375.012": [
+      "CAP-0015"
+    ],
+    "40.002": [
+      "CAP-0012"
+    ],
+    "42.003": [
+      "CAP-0009"
+    ],
+    "436.011": [
+      "CAP-0012"
+    ],
+    "436.015": [
+      "CAP-0009"
+    ],
+    "446.007": [
+      "CAP-0008"
+    ],
+    "46.001": [
+      "CAP-0016"
+    ],
+    "46.004": [
+      "CAP-0014"
+    ],
+    "46.007": [
+      "CAP-0012"
+    ],
+    "467.012": [
+      "CAP-0018"
+    ],
+    "47.002": [
+      "CAP-0016"
+    ],
+    "48.004": [
+      "CAP-0015"
+    ],
+    "5.003": [
+      "CAP-0002"
+    ],
+    "51.001": [
+      "CAP-0020"
+    ],
+    "53.001": [
+      "CAP-0015"
+    ],
+    "58.001": [
+      "CAP-0013"
+    ],
+    "6.001": [
+      "CAP-0004"
+    ],
+    "6.003": [
+      "CAP-0003"
+    ],
+    "9.001": [
+      "CAP-0018"
+    ]
+  },
+  "baseline": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+  "branch": "research/engineering-intelligence",
+  "capabilities": {
+    "CAP-0001": {
+      "algorithm_ids": [
+        "ALG-0107",
+        "ALG-0109"
+      ],
+      "alternative": "Use the existing standard_parts.gear_polygon before adding a second generator.",
+      "approach": "Check equal module and pressure angle, calculate pitch and base circles, then compare signed placements and sweep overlapping sections through a tooth period. See guides/design.md.",
+      "complexity": "medium",
+      "dataset_ids": [],
+      "domain": "B",
+      "experiment_ids": [
+        "EXP-0107",
+        "EXP-0109"
+      ],
+      "feature_ids": [],
+      "forge": [
+        "agent_plans/sets/20/20.001.md",
+        "agent_plans/sets/51/51.001.md",
+        "ai_service/solvers/mechanics.py",
+        "cad_service/main.py",
+        "cad_service/requirements.txt",
+        "cad_service/standard_parts.py",
+        "new ui/src/components/mechanical/gearTrainModel.test.ts",
+        "new ui/src/components/mechanical/gearTrainModel.ts",
+        "tests/fixtures/step_replay/plate_100x60x6_h9.step",
+        "tests/test_cad_service_contract.py"
+      ],
+      "gaps": "Center distance alone misses phase-induced overlap. Undercut and backlash need dedicated profiles.",
+      "id": "CAP-0001",
+      "license_ids": [
+        "LIC-0101",
+        "LIC-0102"
+      ],
+      "material_ids": [],
+      "model_ids": [],
+      "name": "Parametric spur gear generation and mating validation",
+      "prototype_ids": [],
+      "reference_ids": [],
+      "skill_ids": [
+        "SKL-0001"
+      ],
+      "source_ids": [
+        "SRC-0101",
+        "SRC-0102"
+      ]
+    },
+    "CAP-0002": {
+      "algorithm_ids": [
+        "ALG-0108"
+      ],
+      "alternative": "Use the tooth-product control before multibody dynamics.",
+      "approach": "Call the existing mechanical registry with SI inputs on a detached revision. Compare sign, reduction and power, then alter load and efficiency.",
+      "complexity": "medium",
+      "dataset_ids": [],
+      "domain": "B",
+      "experiment_ids": [
+        "EXP-0108"
+      ],
+      "feature_ids": [],
+      "forge": [
+        "agent_plans/sets/19/19.003.md",
+        "ai_service/solvers/mechanics.py",
+        "ai_service/tests/test_plan04_solvers.py",
+        "docs/architecture/gearbox-demonstrator.md",
+        "new ui/src/components/mechanical/gearboxOperatingPoint.ts"
+      ],
+      "gaps": "Declared external mesh count can contradict the stages. See guides/numerics.md. No contact or durability proof.",
+      "id": "CAP-0002",
+      "license_ids": [
+        "LIC-0206",
+        "LIC-0209"
+      ],
+      "material_ids": [],
+      "model_ids": [],
+      "name": "Two-stage gearbox speed torque and power",
+      "prototype_ids": [
+        "PRT-0108"
+      ],
+      "reference_ids": [
+        "REF-0002"
+      ],
+      "skill_ids": [
+        "SKL-0001",
+        "SKL-0006"
+      ],
+      "source_ids": [
+        "SRC-0206",
+        "SRC-0209"
+      ]
+    },
+    "CAP-0003": {
+      "algorithm_ids": [
+        "ALG-0101",
+        "ALG-0102",
+        "ALG-0103",
+        "ALG-0104"
+      ],
+      "alternative": "Keep a simplified envelope for large assemblies.",
+      "approach": "Trace the measured thread section before changing pitch. Check both mates, then run load sharing with separately justified stiffnesses.",
+      "complexity": "medium",
+      "dataset_ids": [],
+      "domain": "B",
+      "experiment_ids": [
+        "EXP-0007",
+        "EXP-0101",
+        "EXP-0102",
+        "EXP-0103",
+        "EXP-0104"
+      ],
+      "feature_ids": [],
+      "forge": [
+        "agent_plans/sets/1/1.023.md",
+        "agent_plans/sets/11/11.001.md",
+        "agent_plans/sets/15/15.001.md",
+        "agent_plans/sets/6/6.003.md",
+        "ai_service/solvers/beam.py",
+        "ai_service/solvers/mechanics.py",
+        "cad_service/standard_parts.py",
+        "cad_service/thread_records.py",
+        "tests/test_cad_plate_hole.py",
+        "tests/test_cad_thread_contract.py",
+        "tests/test_thread_section.py"
+      ],
+      "gaps": "Lead cannot establish allowable clamp load or friction. Confirm grade and engagement.",
+      "id": "CAP-0003",
+      "license_ids": [
+        "LIC-0103",
+        "LIC-0105"
+      ],
+      "material_ids": [],
+      "model_ids": [],
+      "name": "Threaded fastener geometry and bolted joint preload",
+      "prototype_ids": [
+        "PRT-0007"
+      ],
+      "reference_ids": [
+        "REF-0003"
+      ],
+      "skill_ids": [
+        "SKL-0003"
+      ],
+      "source_ids": [
+        "SRC-0103",
+        "SRC-0105"
+      ]
+    },
+    "CAP-0004": {
+      "algorithm_ids": [
+        "ALG-0001"
+      ],
+      "alternative": "Compare owned analytic primitives before a new import adapter.",
+      "approach": "Measure dimensions with an independent entity reader and compare with a closed-solid kernel and the source sidecar.",
+      "complexity": "medium",
+      "dataset_ids": [
+        "DAT-0001"
+      ],
+      "domain": "A",
+      "experiment_ids": [
+        "EXP-0002",
+        "EXP-0004"
+      ],
+      "feature_ids": [],
+      "forge": [
+        "cad_service/main.py",
+        "cad_service/requirements.txt",
+        "cad_service/result_validity.py",
+        "tests/fixtures/step_replay/plate_100x60x6_h9.step",
+        "tests/test_cad_service_contract.py",
+        "tests/test_step_two_pass.py"
+      ],
+      "gaps": "F24. Missing frame or unit blocks acceptance. Vertex spans cannot qualify general topology.",
+      "id": "CAP-0004",
+      "license_ids": [
+        "LIC-0002",
+        "LIC-0004",
+        "LIC-0005",
+        "LIC-0101"
+      ],
+      "material_ids": [],
+      "model_ids": [],
+      "name": "STEP solid exchange round trip and geometry inspection",
+      "prototype_ids": [
+        "PRT-0002"
+      ],
+      "reference_ids": [],
+      "skill_ids": [
+        "SKL-0002"
+      ],
+      "source_ids": [
+        "SRC-0002",
+        "SRC-0004",
+        "SRC-0005",
+        "SRC-0101"
+      ]
+    },
+    "CAP-0005": {
+      "algorithm_ids": [
+        "ALG-0001"
+      ],
+      "alternative": "Keep geometric volume alone when mass is unknown.",
+      "approach": "Combine signed placements in one frame. Retain material and pose provenance on world moments.",
+      "complexity": "medium",
+      "dataset_ids": [],
+      "domain": "B",
+      "experiment_ids": [
+        "EXP-0004"
+      ],
+      "feature_ids": [],
+      "forge": [
+        "cad_service/result_validity.py"
+      ],
+      "gaps": "No density inference from a visual texture. Verify geometric closure.",
+      "id": "CAP-0005",
+      "license_ids": [
+        "LIC-0004",
+        "LIC-0005"
+      ],
+      "material_ids": [],
+      "model_ids": [],
+      "name": "Mass properties and assembly inertia",
+      "prototype_ids": [],
+      "reference_ids": [],
+      "skill_ids": [
+        "SKL-0006"
+      ],
+      "source_ids": [
+        "SRC-0004",
+        "SRC-0005"
+      ]
+    },
+    "CAP-0006": {
+      "algorithm_ids": [],
+      "alternative": "Use a bounded reference table for a single identified material.",
+      "approach": "Check units and state before consulting an adapter. Reject extrapolation and unknown grade.",
+      "complexity": "medium",
+      "dataset_ids": [],
+      "domain": "E",
+      "experiment_ids": [
+        "EXP-0001"
+      ],
+      "feature_ids": [],
+      "forge": [
+        "ai_service/requirements/group-05-cfd.txt",
+        "ai_service/solvers/thermal.py",
+        "ai_service/thermal_engine.py",
+        "cad_service/material_trace.py"
+      ],
+      "gaps": "No verified conductivity or strength inferred from heat capacity.",
+      "id": "CAP-0006",
+      "license_ids": [
+        "LIC-0001",
+        "LIC-0207"
+      ],
+      "material_ids": [
+        "MAT-0001"
+      ],
+      "model_ids": [],
+      "name": "Traceable material properties and temperature limits",
+      "prototype_ids": [],
+      "reference_ids": [
+        "REF-0001"
+      ],
+      "skill_ids": [
+        "SKL-0006"
+      ],
+      "source_ids": [
+        "SRC-0001",
+        "SRC-0207"
+      ]
+    },
+    "CAP-0007": {
+      "algorithm_ids": [],
+      "alternative": "Use the owned bearing until supplier rights and dimensions are verified.",
+      "approach": "Check the pinned package index, then nested rights. Interpret frame and occurrence identity separately from display geometry.",
+      "complexity": "medium",
+      "dataset_ids": [
+        "DAT-0002",
+        "DAT-0004",
+        "DAT-0005",
+        "DAT-0009"
+      ],
+      "domain": "G",
+      "experiment_ids": [
+        "EXP-0003",
+        "EXP-0014"
+      ],
+      "feature_ids": [],
+      "forge": [
+        "ai_service/assets/simready.py",
+        "ai_service/assets/usd_scene.py",
+        "tests/fixtures/usd_scene/engineering_scale_z_up_cm.usda",
+        "tests/fixtures/usd_scene/missing_scale.usda",
+        "tests/test_usd_scene.py"
+      ],
+      "gaps": "No live supplier clearance. Do not scale metre-valued translation twice.",
+      "id": "CAP-0007",
+      "license_ids": [
+        "LIC-0003",
+        "LIC-0108",
+        "LIC-0305"
+      ],
+      "material_ids": [],
+      "model_ids": [],
+      "name": "Supplier SimReady and articulated asset eligibility",
+      "prototype_ids": [
+        "PRT-0003",
+        "PRT-0014"
+      ],
+      "reference_ids": [],
+      "skill_ids": [
+        "SKL-0007"
+      ],
+      "source_ids": [
+        "SRC-0003",
+        "SRC-0108",
+        "SRC-0305"
+      ]
+    },
+    "CAP-0008": {
+      "algorithm_ids": [
+        "ALG-0002"
+      ],
+      "alternative": "Use hand-annotated reversals to test a new library.",
+      "approach": "Split signed traces at gaps. Preserve endpoint indices and fractional counts.",
+      "complexity": "medium",
+      "dataset_ids": [],
+      "domain": "J",
+      "experiment_ids": [
+        "EXP-0005"
+      ],
+      "feature_ids": [],
+      "forge": [
+        "ai_service/solvers/mechanics.py"
+      ],
+      "gaps": "Do not infer a material life curve or a repeating duty block.",
+      "id": "CAP-0008",
+      "license_ids": [
+        "LIC-0006",
+        "LIC-0007"
+      ],
+      "material_ids": [],
+      "model_ids": [],
+      "name": "Finite trace fatigue rainflow counting",
+      "prototype_ids": [],
+      "reference_ids": [],
+      "skill_ids": [
+        "SKL-0006"
+      ],
+      "source_ids": [
+        "SRC-0006",
+        "SRC-0007"
+      ]
+    },
+    "CAP-0009": {
+      "algorithm_ids": [],
+      "alternative": "Retain the deterministic rate baseline for this fixture.",
+      "approach": "Freeze machine and time partitions before fitting. Compare against age and rate controls.",
+      "complexity": "medium",
+      "dataset_ids": [
+        "DAT-0003"
+      ],
+      "domain": "J",
+      "experiment_ids": [
+        "EXP-0006"
+      ],
+      "feature_ids": [],
+      "forge": [
+        "ai_service/solvers/jobs.py",
+        "training/colab_finetune_workflow.py"
+      ],
+      "gaps": "No bearing failure dataset with verified usage rights or calibrated prediction intervals.",
+      "id": "CAP-0009",
+      "license_ids": [
+        "LIC-0008",
+        "LIC-0303"
+      ],
+      "material_ids": [],
+      "model_ids": [],
+      "name": "Machine degradation and held-out remaining life",
+      "prototype_ids": [],
+      "reference_ids": [],
+      "skill_ids": [
+        "SKL-0008"
+      ],
+      "source_ids": [
+        "SRC-0008",
+        "SRC-0303"
+      ]
+    },
+    "CAP-0010": {
+      "algorithm_ids": [
+        "ALG-0114"
+      ],
+      "alternative": "Use the existing Hermite implementation before a 3D solver.",
+      "approach": "Check the closed form before introducing a mesh. Compare element groups, load direction and refinement.",
+      "complexity": "high",
+      "dataset_ids": [],
+      "domain": "D",
+      "experiment_ids": [
+        "EXP-0010",
+        "EXP-0114"
+      ],
+      "feature_ids": [],
+      "forge": [
+        "agent_plans/sets/34/34.001.md",
+        "ai_service/cad_mesher.py",
+        "ai_service/engines/mesh_engine.py",
+        "ai_service/requirements/group-03-mesh.txt",
+        "ai_service/solvers/beam.py",
+        "ai_service/tests/test_cad_mesh_calculix_deck.py",
+        "ai_service/tests/test_cad_mesher.py",
+        "ai_service/tests/test_group03_mesh.py",
+        "ai_service/tests/test_plan04_solvers.py"
+      ],
+      "gaps": "Do not use nominal beam stress at a singular clamp as a local fatigue hotspot. Review Gmsh linking.",
+      "id": "CAP-0010",
+      "license_ids": [
+        "LIC-0106",
+        "LIC-0107",
+        "LIC-0201"
+      ],
+      "material_ids": [],
+      "model_ids": [],
+      "name": "Cantilever stress, displacement and FEM mesh convergence",
+      "prototype_ids": [
+        "PRT-0010"
+      ],
+      "reference_ids": [],
+      "skill_ids": [
+        "SKL-0004"
+      ],
+      "source_ids": [
+        "SRC-0106",
+        "SRC-0107",
+        "SRC-0201"
+      ]
+    },
+    "CAP-0011": {
+      "algorithm_ids": [
+        "ALG-0110",
+        "ALG-0111"
+      ],
+      "alternative": "Start with a straight pipe using two independent pressure formulas.",
+      "approach": "Find the fan curve intersection, then classify Reynolds regime and test the pressure law separately.",
+      "complexity": "medium",
+      "dataset_ids": [],
+      "domain": "D",
+      "experiment_ids": [
+        "EXP-0009",
+        "EXP-0110",
+        "EXP-0111"
+      ],
+      "feature_ids": [],
+      "forge": [
+        "agent_plans/sets/31/31.004.md",
+        "agent_plans/sets/37/37.001.md",
+        "ai_service/requirements/group-05-cfd.txt",
+        "ai_service/solvers/electrical.py",
+        "ai_service/solvers/fluids.py",
+        "ai_service/solvers/thermal.py",
+        "ai_service/tests/test_plan04_solvers.py",
+        "ai_service/thermal_engine.py"
+      ],
+      "gaps": "Require measured fan curves and consistent fluid properties. Refuse transitional flow without a policy.",
+      "id": "CAP-0011",
+      "license_ids": [
+        "LIC-0204",
+        "LIC-0207"
+      ],
+      "material_ids": [],
+      "model_ids": [],
+      "name": "Laminar pressure drop and fan operating point",
+      "prototype_ids": [
+        "PRT-0009"
+      ],
+      "reference_ids": [],
+      "skill_ids": [
+        "SKL-0005"
+      ],
+      "source_ids": [
+        "SRC-0204",
+        "SRC-0207"
+      ]
+    },
+    "CAP-0012": {
+      "algorithm_ids": [
+        "ALG-0112",
+        "ALG-0116",
+        "ALG-0117"
+      ],
+      "alternative": "Run the exponential response before an adaptive solver.",
+      "approach": "Verify series thermal resistance, then replay a lumped transient against a held-out trace on a common clock.",
+      "complexity": "medium",
+      "dataset_ids": [
+        "DAT-0008"
+      ],
+      "domain": "D",
+      "experiment_ids": [
+        "EXP-0112",
+        "EXP-0116",
+        "EXP-0117"
+      ],
+      "feature_ids": [],
+      "forge": [
+        "agent_plans/sets/31/31.003.md",
+        "agent_plans/sets/40/40.002.md",
+        "agent_plans/sets/46/46.007.md",
+        "ai_service/solvers/dynamics.py",
+        "ai_service/solvers/mechanics.py",
+        "ai_service/solvers/thermal.py",
+        "ai_service/tests/test_plan04_solvers.py",
+        "src/DigitalTwin/SensorTelemetry.cpp"
+      ],
+      "gaps": "Missing conductivities, calibration and uncertainty prevent field claims.",
+      "id": "CAP-0012",
+      "license_ids": [
+        "LIC-0202",
+        "LIC-0205"
+      ],
+      "material_ids": [],
+      "model_ids": [],
+      "name": "Thermal conduction and sensor transient residuals",
+      "prototype_ids": [],
+      "reference_ids": [],
+      "skill_ids": [
+        "SKL-0006"
+      ],
+      "source_ids": [
+        "SRC-0202",
+        "SRC-0205"
+      ]
+    },
+    "CAP-0013": {
+      "algorithm_ids": [
+        "ALG-0105",
+        "ALG-0106",
+        "ALG-0113"
+      ],
+      "alternative": "Use static equilibrium and lumped vibration before a coupled flexible model.",
+      "approach": "Solve support reactions before torsion and frequency checks. Keep the three test systems independent.",
+      "complexity": "medium",
+      "dataset_ids": [],
+      "domain": "B",
+      "experiment_ids": [
+        "EXP-0105",
+        "EXP-0106",
+        "EXP-0113"
+      ],
+      "feature_ids": [],
+      "forge": [
+        "agent_plans/sets/18/18.001.md",
+        "agent_plans/sets/33/33.003.md",
+        "agent_plans/sets/58/58.001.md",
+        "ai_service/solvers/beam.py",
+        "ai_service/solvers/dynamics.py",
+        "ai_service/solvers/mechanics.py",
+        "ai_service/tests/test_plan04_solvers.py",
+        "cad_service/standard_parts.py",
+        "new ui/src/components/mechanical/gearboxOperatingPoint.ts"
+      ],
+      "gaps": "Synthetic ratings are unsuitable for part selection.",
+      "id": "CAP-0013",
+      "license_ids": [
+        "LIC-0206"
+      ],
+      "material_ids": [],
+      "model_ids": [],
+      "name": "Bearing loads, shaft torsion and suspension vibration",
+      "prototype_ids": [],
+      "reference_ids": [],
+      "skill_ids": [
+        "SKL-0004"
+      ],
+      "source_ids": [
+        "SRC-0206"
+      ]
+    },
+    "CAP-0014": {
+      "algorithm_ids": [
+        "ALG-0003",
+        "ALG-0115",
+        "ALG-0118",
+        "ALG-0119"
+      ],
+      "alternative": "Use analytic motion envelopes for early rejection.",
+      "approach": "Check axes, joint limits and unilateral response. Monitor energy and momentum separately.",
+      "complexity": "medium",
+      "dataset_ids": [],
+      "domain": "D",
+      "experiment_ids": [
+        "EXP-0015",
+        "EXP-0115",
+        "EXP-0118",
+        "EXP-0119"
+      ],
+      "feature_ids": [],
+      "forge": [
+        "agent_plans/sets/10/10.013.md",
+        "agent_plans/sets/16/16.002.md",
+        "agent_plans/sets/46/46.004.md",
+        "ai_service/robotics_engine.py",
+        "ai_service/solvers/mechanics.py",
+        "ai_service/solvers/thermal.py",
+        "ai_service/solvers/units.py",
+        "ai_service/tests/test_group10_robotics.py",
+        "ai_service/tests/test_plan04_solvers.py",
+        "cad_service/contact_classification.py",
+        "new ui/src/components/mechanical/gearboxOperatingPoint.ts",
+        "tests/test_contact_classification.py"
+      ],
+      "gaps": "No friction histories or multibody performance evidence.",
+      "id": "CAP-0014",
+      "license_ids": [
+        "LIC-0206"
+      ],
+      "material_ids": [],
+      "model_ids": [],
+      "name": "Mechanism motion, impact and compliant contact",
+      "prototype_ids": [],
+      "reference_ids": [],
+      "skill_ids": [
+        "SKL-0006"
+      ],
+      "source_ids": [
+        "SRC-0206"
+      ]
+    },
+    "CAP-0015": {
+      "algorithm_ids": [],
+      "alternative": "Use deterministic typed templates for known CAD operations.",
+      "approach": "Compare export identity before any load. Group by family before measuring padding, labels and task accuracy.",
+      "complexity": "high",
+      "dataset_ids": [],
+      "domain": "F",
+      "experiment_ids": [
+        "EXP-0011",
+        "EXP-0012"
+      ],
+      "feature_ids": [],
+      "forge": [
+        "ai_service/ai/llm_provider.py",
+        "training/colab_finetune_workflow.py"
+      ],
+      "gaps": "SmolLM2 and Qwen defaults differ. No weight inspection, speed or license clearance.",
+      "id": "CAP-0015",
+      "license_ids": [
+        "LIC-0301",
+        "LIC-0302",
+        "LIC-0303"
+      ],
+      "material_ids": [],
+      "model_ids": [
+        "MOD-0001",
+        "MOD-0002",
+        "MOD-0003"
+      ],
+      "name": "Local AI model adapter compatibility and efficient training",
+      "prototype_ids": [],
+      "reference_ids": [],
+      "skill_ids": [
+        "SKL-0008"
+      ],
+      "source_ids": [
+        "SRC-0301",
+        "SRC-0302",
+        "SRC-0303"
+      ]
+    },
+    "CAP-0016": {
+      "algorithm_ids": [],
+      "alternative": "Use exact ID lookup or SQLite before embedding.",
+      "approach": "Filter by project revision before ranking. Validate structured output before showing a proposal.",
+      "complexity": "medium",
+      "dataset_ids": [],
+      "domain": "L",
+      "experiment_ids": [
+        "EXP-0013"
+      ],
+      "feature_ids": [],
+      "forge": [
+        "ai_service/evidence/evidence_store.py",
+        "cad_service/main.py",
+        "cad_service/standard_parts.py",
+        "docs/engineering/research/catalog.py"
+      ],
+      "gaps": "Lexical match alone grants no authority. Require abstention when evidence is absent.",
+      "id": "CAP-0016",
+      "license_ids": [
+        "LIC-0304",
+        "LIC-0306"
+      ],
+      "material_ids": [],
+      "model_ids": [
+        "MOD-0005"
+      ],
+      "name": "Offline evidence retrieval, revisions and typed proposals",
+      "prototype_ids": [],
+      "reference_ids": [],
+      "skill_ids": [
+        "SKL-0008"
+      ],
+      "source_ids": [
+        "SRC-0304",
+        "SRC-0306"
+      ]
+    },
+    "CAP-0017": {
+      "algorithm_ids": [],
+      "alternative": "Use desktop inspection before device-specific rendering.",
+      "approach": "Retain a master physical frame and instance IDs. Check pick identity across display detail changes.",
+      "complexity": "high",
+      "dataset_ids": [
+        "DAT-0006",
+        "DAT-0007"
+      ],
+      "domain": "K",
+      "experiment_ids": [],
+      "feature_ids": [
+        "FEA-0003"
+      ],
+      "forge": [
+        "ai_service/assets/usd_scene.py",
+        "ai_service/cad_mesher.py",
+        "new ui/src/components/ResultsViewer.tsx",
+        "new ui/src/components/VirtualWorkshop.test.tsx",
+        "new ui/src/components/VirtualWorkshopViewport.tsx",
+        "new ui/src/offline/viewportUnits.test.ts",
+        "new ui/src/offline/viewportUnits.ts",
+        "new ui/src/utils/stressColor.ts",
+        "new ui/src/workshop/virtualWorkshop/xr.ts",
+        "tests/fixtures/usd_scene/engineering_scale_z_up_cm.usda",
+        "tests/fixtures/usd_scene/missing_scale.usda",
+        "tests/test_usd_scene.py"
+      ],
+      "gaps": "No target-device frame rate or XR calibration yet.",
+      "id": "CAP-0017",
+      "license_ids": [
+        "LIC-0108",
+        "LIC-0109",
+        "LIC-0110"
+      ],
+      "material_ids": [],
+      "model_ids": [],
+      "name": "Large assembly rendering and XR scale",
+      "prototype_ids": [],
+      "reference_ids": [],
+      "skill_ids": [
+        "SKL-0006"
+      ],
+      "source_ids": [
+        "SRC-0108",
+        "SRC-0109",
+        "SRC-0110"
+      ]
+    },
+    "CAP-0018": {
+      "algorithm_ids": [],
+      "alternative": "Use an owned dimensioned drawing and manual process review.",
+      "approach": "Trace annotations back to model units and the exact revision. Review access, tolerance and process separately.",
+      "complexity": "medium",
+      "dataset_ids": [],
+      "domain": "I",
+      "experiment_ids": [],
+      "feature_ids": [
+        "FEA-0001"
+      ],
+      "forge": [
+        "cad_service/bounds.py",
+        "cad_service/documents.py",
+        "cad_service/main.py",
+        "cad_service/requirements.txt",
+        "cad_service/result_validity.py",
+        "new ui/src/components/ManufacturingDashboard.tsx",
+        "new ui/src/offline/dxfImport.ts",
+        "tests/fixtures/drawing/plate_100x60x6.dxf",
+        "tests/fixtures/step_replay/manifest.json",
+        "tests/fixtures/step_replay/plate_100x60x6_h9.step",
+        "tests/test_cad_drawing_9001.py",
+        "tests/test_cad_service_contract.py"
+      ],
+      "gaps": "No automatic production approval or machine control.",
+      "id": "CAP-0018",
+      "license_ids": [
+        "LIC-0101",
+        "LIC-0104"
+      ],
+      "material_ids": [],
+      "model_ids": [],
+      "name": "Drawing and manufacturing readiness",
+      "prototype_ids": [],
+      "reference_ids": [],
+      "skill_ids": [
+        "SKL-0003"
+      ],
+      "source_ids": [
+        "SRC-0101",
+        "SRC-0104"
+      ]
+    },
+    "CAP-0019": {
+      "algorithm_ids": [],
+      "alternative": "Compare a simple analytic fixture before a feature tree.",
+      "approach": "Reproduce a permitted behavior using an owned input and a dimensional oracle. Preserve stable identity after an edit.",
+      "complexity": "medium",
+      "dataset_ids": [],
+      "domain": "H",
+      "experiment_ids": [],
+      "feature_ids": [
+        "FEA-0002"
+      ],
+      "forge": [
+        "cad_service/documents.py",
+        "cad_service/main.py",
+        "cad_service/requirements.txt",
+        "cad_service/standard_parts.py",
+        "new ui/src/components/mechanical/gearTrainModel.test.ts",
+        "new ui/src/components/mechanical/gearTrainModel.ts",
+        "new ui/src/offline/dxfImport.ts",
+        "tests/fixtures/drawing/plate_100x60x6.dxf",
+        "tests/fixtures/drawing/plate_100x60x6.json",
+        "tests/fixtures/step_replay/plate_100x60x6_h9.step",
+        "tests/test_cad_drawing_9001.py",
+        "tests/test_cad_service_contract.py"
+      ],
+      "gaps": "Check shape changes independently of tessellation. No proprietary assets.",
+      "id": "CAP-0019",
+      "license_ids": [
+        "LIC-0101",
+        "LIC-0102",
+        "LIC-0104"
+      ],
+      "material_ids": [],
+      "model_ids": [
+        "MOD-0008"
+      ],
+      "name": "CAD feature reconstruction and parametric editing",
+      "prototype_ids": [],
+      "reference_ids": [],
+      "skill_ids": [
+        "SKL-0002"
+      ],
+      "source_ids": [
+        "SRC-0101",
+        "SRC-0102",
+        "SRC-0104"
+      ]
+    },
+    "CAP-0020": {
+      "algorithm_ids": [
+        "ALG-0109"
+      ],
+      "alternative": "Use sweep and bisection on proven monotone cases.",
+      "approach": "Enumerate a bounded discrete gear problem first. Reject infeasible designs before launching expensive solves.",
+      "complexity": "medium",
+      "dataset_ids": [],
+      "domain": "M",
+      "experiment_ids": [
+        "EXP-0109"
+      ],
+      "feature_ids": [],
+      "forge": [
+        "agent_plans/sets/51/51.001.md",
+        "ai_service/engines/optimization_engine.py",
+        "ai_service/requirements/base.txt",
+        "ai_service/requirements/group-07-optimization.txt",
+        "ai_service/solvers/fluids.py",
+        "ai_service/solvers/mechanics.py",
+        "ai_service/tests/test_group07_optimization.py",
+        "new ui/src/components/mechanical/gearTrainModel.ts"
+      ],
+      "gaps": "No scalable Pareto or surrogate evidence from one discrete optimum.",
+      "id": "CAP-0020",
+      "license_ids": [
+        "LIC-0208",
+        "LIC-0210"
+      ],
+      "material_ids": [],
+      "model_ids": [],
+      "name": "Constrained optimization and repeated simulations",
+      "prototype_ids": [],
+      "reference_ids": [],
+      "skill_ids": [
+        "SKL-0001"
+      ],
+      "source_ids": [
+        "SRC-0208",
+        "SRC-0210"
+      ]
+    },
+    "CAP-0021": {
+      "algorithm_ids": [],
+      "alternative": "Use the existing conversion helper for supported dimensions and reject unsupported units.",
+      "approach": "Read the authored scale, convert once at the input boundary and verify round trip against a known distance. Keep quantity kinds separate when dimensions match.",
+      "complexity": "low",
+      "dataset_ids": [],
+      "domain": "C",
+      "experiment_ids": [
+        "EXP-0008"
+      ],
+      "feature_ids": [],
+      "forge": [
+        "ai_service/assets/usd_scene.py",
+        "ai_service/solvers/contracts.py",
+        "ai_service/solvers/units.py",
+        "tests/fixtures/usd_scene/engineering_scale_z_up_cm.usda",
+        "tests/fixtures/usd_scene/missing_scale.usda",
+        "tests/test_usd_scene.py"
+      ],
+      "gaps": "A joule shares dimensions with torque. Require explicit meaning and frame. A scalar check cannot qualify USD export.",
+      "id": "CAP-0021",
+      "license_ids": [
+        "LIC-0108",
+        "LIC-0203"
+      ],
+      "material_ids": [],
+      "model_ids": [],
+      "name": "Engineering units, mixed scale and dimensional conversion",
+      "prototype_ids": [
+        "PRT-0008"
+      ],
+      "reference_ids": [],
+      "skill_ids": [
+        "SKL-0006"
+      ],
+      "source_ids": [
+        "SRC-0108",
+        "SRC-0203"
+      ]
+    }
+  },
+  "format": "szm-capabilities-v1",
+  "scope": "Research only. Confirm the issued task, product revision, units and rights before use.",
+  "sources": {
+    "SRC-0001": {
+      "commercial": "review",
+      "hardware": "CPU, Python 3.12 on Linux x86-64",
+      "license": "BSD-3-Clause",
+      "maturity": "R3",
+      "name": "Cantera graphite C(gr) NASA7 reference",
+      "source": "https://github.com/Cantera/cantera/blob/4a8358eb80cfeb50474386b5f9ec0b3a83519889/data/graphite.yaml#L29",
+      "symbol": "C(gr)"
+    },
+    "SRC-0002": {
+      "commercial": "conditional",
+      "hardware": "CPU, Python 3.12 on Linux x86-64",
+      "license": "MIT",
+      "maturity": "R3",
+      "name": "steputils ISO 10303-21 entity reader",
+      "source": "https://github.com/mozman/steputils/blob/d1e158121b0f75b6bd5023481f420c696ea3abd7/src/steputils/p21.py#L1013",
+      "symbol": "loads"
+    },
+    "SRC-0003": {
+      "commercial": "review",
+      "hardware": "CPU, Python 3.12 on Linux x86-64",
+      "license": "Apache-2.0",
+      "maturity": "R2",
+      "name": "NVIDIA SimReady index and Forge package replay",
+      "source": "https://github.com/NVIDIA-Omniverse/simready-central/blob/51f2dcfe905d62aa8a0e33fc4570df139e2e9de4/submissions/nvidia/simready-assets#L373",
+      "symbol": "consumable_bearing_ball_a01"
+    },
+    "SRC-0004": {
+      "commercial": "review",
+      "hardware": "CPU, Python 3.12 on Linux x86-64",
+      "license": "LGPL-2.1-only WITH OCCT-exception-1.0",
+      "maturity": "R3",
+      "name": "Open CASCADE closed-solid volume integration",
+      "source": "https://github.com/Open-Cascade-SAS/OCCT/blob/bd2a789f15235755ce4d1a3b07379a2e062fdc2e/src/BRepGProp/BRepGProp.cxx#L309",
+      "symbol": "BRepGProp::VolumeProperties"
+    },
+    "SRC-0005": {
+      "commercial": "conditional",
+      "hardware": "CPU, Python 3.12 on Linux x86-64",
+      "license": "MIT",
+      "maturity": "R3",
+      "name": "trimesh inertia tensor transformation",
+      "source": "https://github.com/mikedh/trimesh/blob/b185452cfbb1059bb17349df0f5f41c30d44d582/trimesh/inertia.py#L179",
+      "symbol": "transform_inertia"
+    },
+    "SRC-0006": {
+      "commercial": "conditional",
+      "hardware": "CPU, Python 3.12 on Linux x86-64",
+      "license": "MIT",
+      "maturity": "R3",
+      "name": "rainflow finite-record cycle extraction",
+      "source": "https://github.com/iamlikeme/rainflow/blob/b6a71a798bba766fd0a36de8978630551edb722c/src/rainflow.py#L64",
+      "symbol": "extract_cycles"
+    },
+    "SRC-0007": {
+      "commercial": "conditional",
+      "hardware": "CPU, Python 3.12 on Linux x86-64",
+      "license": "ISC",
+      "maturity": "R3",
+      "name": "fatpack repeating-block rainflow ranges",
+      "source": "https://github.com/Gunnstein/fatpack/blob/9acb351e4ee53c80e0299fbdc4d99e48eaba35af/fatpack/rainflow.py#L465",
+      "symbol": "find_rainflow_ranges"
+    },
+    "SRC-0008": {
+      "commercial": "conditional",
+      "hardware": "CPU, Python 3.12 on Linux x86-64",
+      "license": "BSD-3-Clause",
+      "maturity": "R3",
+      "name": "scikit-learn Ridge with training-only standardization",
+      "source": "https://github.com/scikit-learn/scikit-learn/blob/646da0f072a8afef6a980aa427a710311e67eb9d/sklearn/linear_model/_ridge.py#L1028",
+      "symbol": "Ridge"
+    },
+    "SRC-0101": {
+      "commercial": "conditional",
+      "hardware": "Linux CPU, one small exact solid at a time. No GPU needed for the geometry call.",
+      "license": "Apache-2.0",
+      "maturity": "R2",
+      "name": "CadQuery",
+      "source": "https://github.com/CadQuery/cadquery/blob/037c089c891b346ef7522dafad7cbea5d933f960/cadquery/cq.py#L2925",
+      "symbol": "Workplane.hole"
+    },
+    "SRC-0102": {
+      "commercial": "conditional",
+      "hardware": "CPU for profile sampling, native CAD kernel for the solid. Compare point arrays first on limited RAM.",
+      "license": "Apache-2.0",
+      "maturity": "R2",
+      "name": "cq_gears",
+      "source": "https://github.com/meadiode/cq_gears/blob/e73874cf17a25447a99b1e7c22a4d5af38560e9c/cq_gears/spur_gear.py#L53",
+      "symbol": "SpurGear.__init__, tooth_points, gear_points, build"
+    },
+    "SRC-0103": {
+      "commercial": "conditional",
+      "hardware": "Linux CPU. Prefer scalar comparison over repeated B-rep construction on a low-memory host.",
+      "license": "Apache-2.0",
+      "maturity": "R2",
+      "name": "cq_warehouse",
+      "source": "https://github.com/gumyr/cq_warehouse/blob/a57bb7a24762d367d66369f280a24c38a64e73dd/src/cq_warehouse/thread.py#L408",
+      "symbol": "IsoThread.h_parameter, min_radius, __init__"
+    },
+    "SRC-0104": {
+      "commercial": "conditional",
+      "hardware": "CPU on a Python host. Drawing rasterization and GPU visualization are unnecessary for coordinate checks.",
+      "license": "MIT",
+      "maturity": "R2",
+      "name": "ezdxf",
+      "source": "https://github.com/mozman/ezdxf/blob/aa64a27b38efce32af0a696d817efce61eb3e516/src/ezdxf/render/dim_linear.py#L23",
+      "symbol": "LinearDimension.__init__"
+    },
+    "SRC-0105": {
+      "commercial": "review",
+      "hardware": "CPU in a supported FreeCAD desktop installation. Test the specification with owned data headlessly before any workbench trial.",
+      "license": "LGPL-2.1-only",
+      "maturity": "R2",
+      "name": "FreeCAD Fasteners Workbench",
+      "source": "https://github.com/shaise/FreeCAD_FastenersWB/blob/101c030a2d86cd9481f981e7efb92a7313135356/ScrewMaker.py#L426",
+      "symbol": "FSScrewMaker.FindClosest"
+    },
+    "SRC-0106": {
+      "commercial": "review",
+      "hardware": "CPU on Linux. Constrain element counts and meshing time before refining a 3D volume. A graphical window is unnecessary for batch work.",
+      "license": "GPL-2.0-or-later",
+      "maturity": "R2",
+      "name": "Gmsh",
+      "source": "https://github.com/live-clones/gmsh/blob/19749295a9973fa9db3a87dd81ec78bb17e25ed6/tutorials/python/t10.py#L43",
+      "symbol": "gmsh.model.mesh.field.add, setAsBackgroundMesh, setSizeCallback"
+    },
+    "SRC-0107": {
+      "commercial": "conditional",
+      "hardware": "CPU. Budget memory against both point count and maximum tag, particularly for sparse numbering.",
+      "license": "MIT",
+      "maturity": "R2",
+      "name": "meshio",
+      "source": "https://github.com/nschloe/meshio/blob/b2ee99842e119901349fdeee06b5bf61e01f450a/src/meshio/gmsh/_gmsh41.py#L35",
+      "symbol": "meshio.gmsh._gmsh41.read_buffer, _read_elements"
+    },
+    "SRC-0108": {
+      "commercial": "review",
+      "hardware": "Linux, macOS or Windows CPU for these operations. Restrict composition and cache size to the selected subtree.",
+      "license": "LicenseRef-Tomorrow-Open-Source-Technology-1.0",
+      "maturity": "R2",
+      "name": "OpenUSD",
+      "source": "https://github.com/PixarAnimationStudios/OpenUSD/blob/002504b4341baec8941d6dd83f6e3c9804f7ed28/pxr/usd/usdGeom/bboxCache.cpp#L336",
+      "symbol": "UsdGeomBBoxCache::ComputeWorldBound"
+    },
+    "SRC-0109": {
+      "commercial": "conditional",
+      "hardware": "Linux CPU for offline field queries. Bound target point counts and reuse a locator only for unchanged mesh coordinates.",
+      "license": "BSD-3-Clause",
+      "maturity": "R2",
+      "name": "VTK",
+      "source": "https://github.com/Kitware/VTK/blob/4da48db7a6e136f85c2bc061d8f25878cf8713d1/Filters/Core/vtkProbeFilter.cxx#L160",
+      "symbol": "vtkProbeFilter::RequestData, ProbeEmptyPointsWorklet"
+    },
+    "SRC-0110": {
+      "commercial": "conditional",
+      "hardware": "A compatible OpenXR runtime, graphics device and tracked display are required for physical validation. Desktop simulation can test flags and units only.",
+      "license": "Apache-2.0",
+      "maturity": "R2",
+      "name": "OpenXR SDK Source",
+      "source": "https://github.com/KhronosGroup/OpenXR-SDK-Source/blob/040046ba7934bf01265b6e95b8a2bd674a2f20f9/src/tests/hello_xr/openxr_program.cpp#L991",
+      "symbol": "OpenXrProgram::RenderLayer, xrLocateViews"
+    },
+    "SRC-0201": {
+      "commercial": "conditional",
+      "hardware": "CPU, Linux reference target. Sparse assembly scales with element contributions. Direct factorization can fill substantially beyond matrix storage.",
+      "license": "BSD-3-Clause",
+      "maturity": "R2",
+      "name": "scikit-fem",
+      "source": "https://github.com/kinnala/scikit-fem/blob/be3e812158102e4cbcbdcd9e66e242a260bdcd58/skfem/models/elasticity.py#L59",
+      "symbol": "linear_elasticity"
+    },
+    "SRC-0202": {
+      "commercial": "review",
+      "hardware": "CPU, Linux reference target. Storing n states at m requested times costs at least 8nm bytes in float64. Avoid retaining dense output unnecessarily.",
+      "license": "BSD-3-Clause",
+      "maturity": "R2",
+      "name": "SciPy",
+      "source": "https://github.com/scipy/scipy/blob/4b9e859434fedb388fdb107caa849b9bb0c51f78/scipy/integrate/_ivp/ivp.py#L161",
+      "symbol": "solve_ivp"
+    },
+    "SRC-0203": {
+      "commercial": "conditional",
+      "hardware": "CPU, Linux reference target. Cache one reviewed immutable set of definitions per test process to limit startup and parser overhead.",
+      "license": "BSD-3-Clause",
+      "maturity": "R2",
+      "name": "Pint",
+      "source": "https://github.com/hgrecco/pint/blob/bbbb2451b8ffc5d65f6a1ae90f5e2b7ca7aa2703/pint/registry.py#L509",
+      "symbol": "UnitRegistry"
+    },
+    "SRC-0204": {
+      "commercial": "conditional",
+      "hardware": "CPU, Linux reference target. Scalar operations use bounded working storage. No mesh or accelerator is needed.",
+      "license": "MIT",
+      "maturity": "R2",
+      "name": "fluids",
+      "source": "https://github.com/CalebBell/fluids/blob/7737f7051109d4de62cfccfc38af37a9214c3103/fluids/friction.py#L2096",
+      "symbol": "friction_factor"
+    },
+    "SRC-0205": {
+      "commercial": "conditional",
+      "hardware": "CPU, Linux reference target. Continuous general-input exponential uses a dense square matrix of side n_states + 2 n_inputs. Bound state count and trajectory length.",
+      "license": "BSD-3-Clause",
+      "maturity": "R2",
+      "name": "python-control",
+      "source": "https://github.com/python-control/python-control/blob/bfe9380eedcfbc6e57c0a7117e77e633575e3a18/control/timeresp.py#L920",
+      "symbol": "forced_response"
+    },
+    "SRC-0206": {
+      "commercial": "review",
+      "hardware": "CPU, Linux C++ target. Start with two shaft coordinates and one constraint. Memory then depends on system solver and retained history. No visualization module needed.",
+      "license": "BSD-3-Clause",
+      "maturity": "R2",
+      "name": "Project Chrono",
+      "source": "https://github.com/projectchrono/chrono/blob/70b583c698292a446f291f2e7d26dc0e83e04a61/src/chrono/physics/ChShaftsGear.cpp#L43",
+      "symbol": "ChShaftsGear::Initialize"
+    },
+    "SRC-0207": {
+      "commercial": "conditional",
+      "hardware": "CPU, Linux reference target. Repeated string parsing and backend setup can dominate short scalar queries. Profile before caching state.",
+      "license": "MIT",
+      "maturity": "R2",
+      "name": "CoolProp",
+      "source": "https://github.com/CoolProp/CoolProp/blob/c12dea10cda30c689c6f7d1cca806680963e8222/src/CoolProp.cpp#L664",
+      "symbol": "PropsSI"
+    },
+    "SRC-0208": {
+      "commercial": "conditional",
+      "hardware": "CPU, Linux reference target. The scalar reference needs no MPI. A direct dense Jacobian factorization grows quadratically in storage and cubically in arithmetic.",
+      "license": "Apache-2.0",
+      "maturity": "R2",
+      "name": "OpenMDAO",
+      "source": "https://github.com/OpenMDAO/OpenMDAO/blob/cf04a4e798f21a7e0a2022a313bf0949d7627bb1/openmdao/components/balance_comp.py#L13",
+      "symbol": "BalanceComp"
+    },
+    "SRC-0209": {
+      "commercial": "conditional",
+      "hardware": "CPU, Linux experimental target. Two ideal stages need a small algebraic system. DAE compilation and state count depend on the surrounding model.",
+      "license": "BSD-3-Clause",
+      "maturity": "R2",
+      "name": "Modelica Standard Library",
+      "source": "https://github.com/modelica/ModelicaStandardLibrary/blob/7ac7a113d1dc96042e0e3d62db8d1c24093a5d99/Modelica/Mechanics/Rotational/Components/IdealGear.mo#L2",
+      "symbol": "IdealGear"
+    },
+    "SRC-0210": {
+      "commercial": "conditional",
+      "hardware": "CPU, Linux reference target. Bound the number of evaluations and retained trial history. Run serially for a fixed-seed replay. Solver cost typically dominates small studies.",
+      "license": "MIT",
+      "maturity": "R2",
+      "name": "Optuna",
+      "source": "https://github.com/optuna/optuna/blob/9fa7c90e431008144a828c90b4e09c5a347df06e/optuna/samplers/nsgaii/_sampler.py#L33",
+      "symbol": "NSGAIISampler"
+    },
+    "SRC-0301": {
+      "commercial": "conditional",
+      "hardware": "Linux CPU for metadata inspection. GPU optional only after a separate training budget.",
+      "license": "Apache-2.0",
+      "maturity": "R2",
+      "name": "PEFT",
+      "source": "https://github.com/huggingface/peft/blob/173dca9bd48a9252f56030a3e0e8763608b93b86/src/peft/tuners/lora/config.py#L514",
+      "symbol": "LoraConfig"
+    },
+    "SRC-0302": {
+      "commercial": "conditional",
+      "hardware": "Linux CPU for metadata inspection. GPU optional only after a separate training budget.",
+      "license": "Apache-2.0",
+      "maturity": "R2",
+      "name": "Safetensors",
+      "source": "https://github.com/huggingface/safetensors/blob/38c2808543cf871efc347b97ea11076170a3cc42/safetensors/src/tensor.rs#L464",
+      "symbol": "SafeTensors::read_metadata"
+    },
+    "SRC-0303": {
+      "commercial": "conditional",
+      "hardware": "Linux CPU for metadata inspection. GPU optional only after a separate training budget.",
+      "license": "Apache-2.0",
+      "maturity": "R2",
+      "name": "Hugging Face Datasets",
+      "source": "https://github.com/huggingface/datasets/blob/47755a1fb06c03c385e97484f0cc32faeeb8a483/src/datasets/arrow_dataset.py#L5075",
+      "symbol": "Dataset.train_test_split"
+    },
+    "SRC-0304": {
+      "commercial": "conditional",
+      "hardware": "Linux CPU for metadata inspection. No GPU for this trial.",
+      "license": "LicenseRef-Public-Domain",
+      "maturity": "R2",
+      "name": "SQLite FTS5",
+      "source": "https://github.com/sqlite/sqlite/blob/b0bd9841a570a7548fe027cecb06ade67664dafd/ext/fts5/fts5_main.c#L1490",
+      "symbol": "fts5FilterMethod"
+    },
+    "SRC-0305": {
+      "commercial": "conditional",
+      "hardware": "Linux CPU for metadata inspection. No GPU for this trial.",
+      "license": "Apache-2.0",
+      "maturity": "R2",
+      "name": "Hugging Face Hub",
+      "source": "https://github.com/huggingface/huggingface_hub/blob/c47d4698b21bee382c627a752344884298804dff/src/huggingface_hub/_snapshot_download.py#L49",
+      "symbol": "snapshot_download"
+    },
+    "SRC-0306": {
+      "commercial": "conditional",
+      "hardware": "Linux CPU for metadata inspection. No GPU for this trial.",
+      "license": "MIT",
+      "maturity": "R2",
+      "name": "Pydantic",
+      "source": "https://github.com/pydantic/pydantic/blob/42b926def1c5980216035d0144c5f365fbd8791b/pydantic/type_adapter.py#L362",
+      "symbol": "TypeAdapter.validate_python"
+    }
+  }
+}

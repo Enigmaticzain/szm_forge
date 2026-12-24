@@ -1,0 +1,1433 @@
+[
+  {
+    "id": "MOD-0001",
+    "name": "HuggingFaceTB/SmolLM2-1.7B-Instruct",
+    "domain": "F",
+    "revision": "31b70e2e869a7173562077fd711b654946d38674",
+    "url": "https://huggingface.co/HuggingFaceTB/SmolLM2-1.7B-Instruct/tree/31b70e2e869a7173562077fd711b654946d38674",
+    "terms_reported": "Apache-2.0",
+    "file_size_reported": "3.42 GB",
+    "intended_check": "Training script default. Match the exact tokenizer and base before testing a new adapter.",
+    "maturity": "R0",
+    "origin": "PR120 line 17",
+    "commercial": "review"
+  },
+  {
+    "id": "MOD-0002",
+    "name": "Qwen/Qwen2.5-1.5B-Instruct",
+    "domain": "F",
+    "revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+    "url": "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct/tree/989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+    "terms_reported": "Apache-2.0",
+    "file_size_reported": "3.09 GB",
+    "intended_check": "Provider adapter default. Reproduce the existing baseline first if compatible assets are available.",
+    "maturity": "R0",
+    "origin": "PR120 line 18",
+    "commercial": "review"
+  },
+  {
+    "id": "MOD-0003",
+    "name": "Qwen/Qwen3-0.6B",
+    "domain": "F",
+    "revision": "c1899de289a04d12100db370d81485cdf75e47ca",
+    "url": "https://huggingface.co/Qwen/Qwen3-0.6B/tree/c1899de289a04d12100db370d81485cdf75e47ca",
+    "terms_reported": "Apache-2.0",
+    "file_size_reported": "1.5 GB",
+    "intended_check": "Small CPU challenger. Fix thinking mode and completion budget. Check units and invalid calls.",
+    "maturity": "R0",
+    "origin": "PR120 line 19",
+    "commercial": "review"
+  },
+  {
+    "id": "MOD-0004",
+    "name": "Qwen/Qwen3-1.7B",
+    "domain": "F",
+    "revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+    "url": "https://huggingface.co/Qwen/Qwen3-1.7B/tree/70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+    "terms_reported": "Apache-2.0",
+    "file_size_reported": "3.44 GB",
+    "intended_check": "Compare only if the smaller model misses a required task. Train a separate adapter if justified.",
+    "maturity": "R0",
+    "origin": "PR120 line 20",
+    "commercial": "review"
+  },
+  {
+    "id": "MOD-0005",
+    "name": "Qwen/Qwen3-Embedding-0.6B",
+    "domain": "F",
+    "revision": "97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3",
+    "url": "https://huggingface.co/Qwen/Qwen3-Embedding-0.6B/tree/97b0c614be4d77ee51c0cef4e5f07c00f9eb65b3",
+    "terms_reported": "Apache-2.0",
+    "file_size_reported": "1.19 GB",
+    "intended_check": "Test only on lexical recall failures. Record query instruction, pooling and normalization.",
+    "maturity": "R0",
+    "origin": "PR120 line 21",
+    "commercial": "review"
+  },
+  {
+    "id": "MOD-0006",
+    "name": "facebook/dinov2-small",
+    "domain": "F",
+    "revision": "ed25f3a31f01632728cabb09d1542f84ab7b0056",
+    "url": "https://huggingface.co/facebook/dinov2-small/tree/ed25f3a31f01632728cabb09d1542f84ab7b0056",
+    "terms_reported": "Apache-2.0",
+    "file_size_reported": "88.2 MB",
+    "intended_check": "Single-image control. Measure memory and clip accuracy with consistent frame sampling.",
+    "maturity": "R0",
+    "origin": "PR120 line 22",
+    "commercial": "review"
+  },
+  {
+    "id": "MOD-0007",
+    "name": "facebook/vjepa2-vitl-fpc64-256",
+    "domain": "F",
+    "revision": "b3c1679b7c34d3255ef3547f27c7b226aefab26f",
+    "url": "https://huggingface.co/facebook/vjepa2-vitl-fpc64-256/tree/b3c1679b7c34d3255ef3547f27c7b226aefab26f",
+    "terms_reported": "MIT",
+    "file_size_reported": "1.3 GB",
+    "intended_check": "Video feature candidate. This card covers the named encoder, without clearing 2.1 or 2-AC.",
+    "maturity": "R0",
+    "origin": "PR120 line 23",
+    "commercial": "review"
+  },
+  {
+    "id": "MOD-0008",
+    "name": "filapro/cad-recode-v1.5",
+    "domain": "F",
+    "revision": "765e8cc315a1a77bd8c69ccd0b403bad20ce35e8",
+    "url": "https://huggingface.co/filapro/cad-recode-v1.5/tree/765e8cc315a1a77bd8c69ccd0b403bad20ce35e8",
+    "terms_reported": "CC BY-NC 4.0",
+    "file_size_reported": "3.09 GB",
+    "intended_check": "Hold outside commercial scope. Use trusted parametric templates and owned geometry tests.",
+    "maturity": "R0",
+    "origin": "PR120 line 24",
+    "commercial": "incompatible"
+  },
+  {
+    "name": "Ninja",
+    "domain": "L",
+    "repository": "https://github.com/ninja-build/ninja",
+    "revision": "c81aa3f9d4656974ddff6fa108705dc266b7cebf",
+    "terms_reported": "[Apache-2.0](https://github.com/ninja-build/ninja/blob/c81aa3f9d4656974ddff6fa108705dc266b7cebf/COPYING)",
+    "origin": "PR120 line 34",
+    "commercial": "review",
+    "id": "SRC-1001",
+    "maturity": "R0"
+  },
+  {
+    "name": "ccache",
+    "domain": "L",
+    "repository": "https://github.com/ccache/ccache",
+    "revision": "3b5c72854f64e6cebe4338c7adfa48795ceccf7a",
+    "terms_reported": "[GPL-3.0-or-later](https://github.com/ccache/ccache/blob/3b5c72854f64e6cebe4338c7adfa48795ceccf7a/GPL-3.0.txt) · [scope](https://ccache.dev/license.html)",
+    "origin": "PR120 line 35",
+    "commercial": "review",
+    "id": "SRC-1002",
+    "maturity": "R0"
+  },
+  {
+    "name": "uv",
+    "domain": "L",
+    "repository": "https://github.com/astral-sh/uv",
+    "revision": "ddcca5d28fd71fe7c9a8848c5e1acbc192604e6b",
+    "terms_reported": "[MIT option](https://github.com/astral-sh/uv/blob/ddcca5d28fd71fe7c9a8848c5e1acbc192604e6b/LICENSE-MIT)",
+    "origin": "PR120 line 36",
+    "commercial": "review",
+    "id": "SRC-1003",
+    "maturity": "R0"
+  },
+  {
+    "name": "ast-grep",
+    "domain": "L",
+    "repository": "https://github.com/ast-grep/ast-grep",
+    "revision": "29361a498faac4ed3399209656d3772f38501548",
+    "terms_reported": "[MIT](https://github.com/ast-grep/ast-grep/blob/29361a498faac4ed3399209656d3772f38501548/LICENSE)",
+    "origin": "PR120 line 37",
+    "commercial": "review",
+    "id": "SRC-1004",
+    "maturity": "R0"
+  },
+  {
+    "name": "openapi-typescript",
+    "domain": "L",
+    "repository": "https://github.com/openapi-ts/openapi-typescript",
+    "revision": "7e922d10e2972f101bae2e9bf6128a1b4a1a7157",
+    "terms_reported": "[MIT](https://github.com/openapi-ts/openapi-typescript/blob/7e922d10e2972f101bae2e9bf6128a1b4a1a7157/LICENSE)",
+    "origin": "PR120 line 38",
+    "commercial": "review",
+    "id": "SRC-1005",
+    "maturity": "R0"
+  },
+  {
+    "name": "Schemathesis",
+    "domain": "L",
+    "repository": "https://github.com/schemathesis/schemathesis",
+    "revision": "ab746ff9369bb26ccc3536c52085db6e5d8f77f6",
+    "terms_reported": "[MIT](https://github.com/schemathesis/schemathesis/blob/ab746ff9369bb26ccc3536c52085db6e5d8f77f6/LICENSE)",
+    "origin": "PR120 line 39",
+    "commercial": "review",
+    "id": "SRC-1006",
+    "maturity": "R0"
+  },
+  {
+    "name": "Hypothesis",
+    "domain": "L",
+    "repository": "https://github.com/HypothesisWorks/hypothesis",
+    "revision": "446ed4f00e18c003aeb0883e8d507e3bf7bfaedc",
+    "terms_reported": "[MPL-2.0](https://github.com/HypothesisWorks/hypothesis/blob/446ed4f00e18c003aeb0883e8d507e3bf7bfaedc/LICENSE.txt)",
+    "origin": "PR120 line 40",
+    "commercial": "review",
+    "id": "SRC-1007",
+    "maturity": "R0"
+  },
+  {
+    "name": "Playwright",
+    "domain": "L",
+    "repository": "https://github.com/microsoft/playwright",
+    "revision": "0aa8d818af7c5eb97223bfcebdbf34b10fa8f969",
+    "terms_reported": "[Apache-2.0](https://github.com/microsoft/playwright/blob/0aa8d818af7c5eb97223bfcebdbf34b10fa8f969/LICENSE)",
+    "origin": "PR120 line 41",
+    "commercial": "review",
+    "prior_pins": [
+      "U063",
+      "U064"
+    ],
+    "id": "SRC-1008",
+    "maturity": "R0"
+  },
+  {
+    "name": "llama.cpp",
+    "domain": "F",
+    "repository": "https://github.com/ggml-org/llama.cpp",
+    "revision": "80d05b1e6341d6b2c40833417e9b9ce9ea82d3b7",
+    "terms_reported": "[MIT](https://github.com/ggml-org/llama.cpp/blob/80d05b1e6341d6b2c40833417e9b9ce9ea82d3b7/LICENSE)",
+    "origin": "PR120 line 47",
+    "commercial": "review",
+    "prior_pins": [
+      "U038",
+      "U039",
+      "U040"
+    ],
+    "id": "SRC-1009",
+    "maturity": "R0"
+  },
+  {
+    "name": "FAISS",
+    "domain": "F",
+    "repository": "https://github.com/facebookresearch/faiss",
+    "revision": "e280b7c3ad30ab8caeae0af6a120e9d3c49cfc2a",
+    "terms_reported": "[MIT](https://github.com/facebookresearch/faiss/blob/e280b7c3ad30ab8caeae0af6a120e9d3c49cfc2a/LICENSE)",
+    "origin": "PR120 line 48",
+    "commercial": "review",
+    "id": "SRC-1010",
+    "maturity": "R0"
+  },
+  {
+    "name": "ONNX Runtime",
+    "domain": "F",
+    "repository": "https://github.com/microsoft/onnxruntime",
+    "revision": "71f18a1d7e9d8f1bd1a785e83f8bc5b7c2730f27",
+    "terms_reported": "[MIT](https://github.com/microsoft/onnxruntime/blob/71f18a1d7e9d8f1bd1a785e83f8bc5b7c2730f27/LICENSE)",
+    "origin": "PR120 line 49",
+    "commercial": "review",
+    "id": "SRC-1011",
+    "maturity": "R0"
+  },
+  {
+    "name": "XGrammar",
+    "domain": "F",
+    "repository": "https://github.com/mlc-ai/xgrammar",
+    "revision": "91c318aa4632cd82826aca5508f2b87ea9383887",
+    "terms_reported": "[Apache-2.0](https://github.com/mlc-ai/xgrammar/blob/91c318aa4632cd82826aca5508f2b87ea9383887/LICENSE)",
+    "origin": "PR120 line 50",
+    "commercial": "review",
+    "id": "SRC-1012",
+    "maturity": "R0"
+  },
+  {
+    "name": "vLLM",
+    "domain": "F",
+    "repository": "https://github.com/vllm-project/vllm",
+    "revision": "4ff5618742550655e6a3e1fba2ca062eca4757fe",
+    "terms_reported": "[Apache-2.0](https://github.com/vllm-project/vllm/blob/4ff5618742550655e6a3e1fba2ca062eca4757fe/LICENSE)",
+    "origin": "PR120 line 51",
+    "commercial": "review",
+    "id": "SRC-1013",
+    "maturity": "R0"
+  },
+  {
+    "name": "DuckDB",
+    "domain": "F",
+    "repository": "https://github.com/duckdb/duckdb",
+    "revision": "7a68f047540d2ffe0d48695daedbecb4da108a69",
+    "terms_reported": "[MIT](https://github.com/duckdb/duckdb/blob/7a68f047540d2ffe0d48695daedbecb4da108a69/LICENSE)",
+    "origin": "PR120 line 52",
+    "commercial": "review",
+    "id": "SRC-1014",
+    "maturity": "R0"
+  },
+  {
+    "name": "Apache Arrow",
+    "domain": "F",
+    "repository": "https://github.com/apache/arrow",
+    "revision": "978b09830a3d59a90674845d4ffe77982e13a8f6",
+    "terms_reported": "[Apache-2.0](https://github.com/apache/arrow/blob/978b09830a3d59a90674845d4ffe77982e13a8f6/LICENSE.txt)",
+    "origin": "PR120 line 53",
+    "commercial": "review",
+    "id": "SRC-1015",
+    "maturity": "R0"
+  },
+  {
+    "name": "Datasets",
+    "domain": "F",
+    "repository": "https://github.com/huggingface/datasets",
+    "revision": "d3e75e657a64c552c5f1588f213d8629cb2de681",
+    "terms_reported": "[Apache-2.0](https://github.com/huggingface/datasets/blob/d3e75e657a64c552c5f1588f213d8629cb2de681/LICENSE)",
+    "origin": "PR120 line 59",
+    "commercial": "review",
+    "prior_pins": [
+      "U023"
+    ],
+    "id": "SRC-1016",
+    "maturity": "R0"
+  },
+  {
+    "name": "scikit-learn",
+    "domain": "F",
+    "repository": "https://github.com/scikit-learn/scikit-learn",
+    "revision": "f1a7d9c526c9aef06718ec2269e55a8e10ea5c95",
+    "terms_reported": "[BSD-3-Clause](https://github.com/scikit-learn/scikit-learn/blob/f1a7d9c526c9aef06718ec2269e55a8e10ea5c95/COPYING)",
+    "origin": "PR120 line 60",
+    "commercial": "review",
+    "id": "SRC-1017",
+    "maturity": "R0"
+  },
+  {
+    "name": "Transformers",
+    "domain": "F",
+    "repository": "https://github.com/huggingface/transformers",
+    "revision": "cf82933a315976907510084fbd937499f5341c7a",
+    "terms_reported": "[Apache-2.0](https://github.com/huggingface/transformers/blob/cf82933a315976907510084fbd937499f5341c7a/LICENSE)",
+    "origin": "PR120 line 61",
+    "commercial": "review",
+    "id": "SRC-1018",
+    "maturity": "R0"
+  },
+  {
+    "name": "Safetensors",
+    "domain": "F",
+    "repository": "https://github.com/safetensors/safetensors",
+    "revision": "82651113813c334ef323ff567dc0373a78f84253",
+    "terms_reported": "[Apache-2.0](https://github.com/safetensors/safetensors/blob/82651113813c334ef323ff567dc0373a78f84253/LICENSE)",
+    "origin": "PR120 line 62",
+    "commercial": "review",
+    "id": "SRC-1019",
+    "maturity": "R0"
+  },
+  {
+    "name": "PEFT",
+    "domain": "F",
+    "repository": "https://github.com/huggingface/peft",
+    "revision": "30d89ba9b2925fa0c4aa45b3afa0c66651141c9d",
+    "terms_reported": "[Apache-2.0](https://github.com/huggingface/peft/blob/30d89ba9b2925fa0c4aa45b3afa0c66651141c9d/LICENSE)",
+    "origin": "PR120 line 63",
+    "commercial": "review",
+    "prior_pins": [
+      "U061"
+    ],
+    "id": "SRC-1020",
+    "maturity": "R0"
+  },
+  {
+    "name": "bitsandbytes",
+    "domain": "F",
+    "repository": "https://github.com/bitsandbytes-foundation/bitsandbytes",
+    "revision": "43bbf8bdef94f0120dba1a7180fd4baa9e077f04",
+    "terms_reported": "[MIT](https://github.com/bitsandbytes-foundation/bitsandbytes/blob/43bbf8bdef94f0120dba1a7180fd4baa9e077f04/LICENSE)",
+    "origin": "PR120 line 64",
+    "commercial": "review",
+    "id": "SRC-1021",
+    "maturity": "R0"
+  },
+  {
+    "name": "TRL",
+    "domain": "F",
+    "repository": "https://github.com/huggingface/trl",
+    "revision": "f7f69ad915067dacfea602d3ae0772b3919d85c2",
+    "terms_reported": "[Apache-2.0](https://github.com/huggingface/trl/blob/f7f69ad915067dacfea602d3ae0772b3919d85c2/LICENSE)",
+    "origin": "PR120 line 65",
+    "commercial": "review",
+    "prior_pins": [
+      "U087"
+    ],
+    "id": "SRC-1022",
+    "maturity": "R0"
+  },
+  {
+    "name": "PyTorch",
+    "domain": "F",
+    "repository": "https://github.com/pytorch/pytorch",
+    "revision": "ebe6272a1b947b14158b75c6ad662c3be82813fd",
+    "terms_reported": "[BSD-3-Clause core](https://github.com/pytorch/pytorch/blob/ebe6272a1b947b14158b75c6ad662c3be82813fd/LICENSE)",
+    "origin": "PR120 line 66",
+    "commercial": "review",
+    "id": "SRC-1023",
+    "maturity": "R0"
+  },
+  {
+    "name": "torchao",
+    "domain": "F",
+    "repository": "https://github.com/pytorch/ao",
+    "revision": "3e2683f61744f8de603b58414ce5ef837eb593d9",
+    "terms_reported": "[BSD-3-Clause](https://github.com/pytorch/ao/blob/3e2683f61744f8de603b58414ce5ef837eb593d9/LICENSE)",
+    "origin": "PR120 line 67",
+    "commercial": "review",
+    "id": "SRC-1024",
+    "maturity": "R0"
+  },
+  {
+    "name": "FlashAttention",
+    "domain": "F",
+    "repository": "https://github.com/Dao-AILab/flash-attention",
+    "revision": "0d0376354223f4be5ce48fb373f44753164431f9",
+    "terms_reported": "[BSD-3-Clause](https://github.com/Dao-AILab/flash-attention/blob/0d0376354223f4be5ce48fb373f44753164431f9/LICENSE)",
+    "origin": "PR120 line 68",
+    "commercial": "review",
+    "id": "SRC-1025",
+    "maturity": "R0"
+  },
+  {
+    "name": "Liger Kernel",
+    "domain": "F",
+    "repository": "https://github.com/linkedin/Liger-Kernel",
+    "revision": "b8acbbef029e0ee1de00a2b04c4c858d924387cf",
+    "terms_reported": "[BSD-2-Clause](https://github.com/linkedin/Liger-Kernel/blob/b8acbbef029e0ee1de00a2b04c4c858d924387cf/LICENSE)",
+    "origin": "PR120 line 69",
+    "commercial": "review",
+    "id": "SRC-1026",
+    "maturity": "R0"
+  },
+  {
+    "name": "OpenCV",
+    "domain": "M",
+    "repository": "https://github.com/opencv/opencv",
+    "revision": "30a9eef73f306fdeb1d09ce8410ed8dc008e9449",
+    "terms_reported": "[Apache-2.0 core](https://github.com/opencv/opencv/blob/30a9eef73f306fdeb1d09ce8410ed8dc008e9449/LICENSE)",
+    "origin": "PR120 line 75",
+    "commercial": "review",
+    "id": "SRC-1027",
+    "maturity": "R0"
+  },
+  {
+    "name": "DINOv2",
+    "domain": "M",
+    "repository": "https://github.com/facebookresearch/dinov2",
+    "revision": "7764ea0f912e53c92e82eb78a2a1631e92725fc8",
+    "terms_reported": "[Apache-2.0](https://github.com/facebookresearch/dinov2/blob/7764ea0f912e53c92e82eb78a2a1631e92725fc8/LICENSE)",
+    "origin": "PR120 line 76",
+    "commercial": "review",
+    "id": "SRC-1028",
+    "maturity": "R0"
+  },
+  {
+    "name": "V-JEPA 2 and 2.1",
+    "domain": "M",
+    "repository": "https://github.com/facebookresearch/vjepa2",
+    "revision": "204698b45b3712590f06245fbfba32d3be539812",
+    "terms_reported": "[MIT with Apache-2.0 files](https://github.com/facebookresearch/vjepa2/blob/204698b45b3712590f06245fbfba32d3be539812/LICENSE) · [exceptions](https://github.com/facebookresearch/vjepa2/blob/204698b45b3712590f06245fbfba32d3be539812/README.md#license)",
+    "origin": "PR120 line 77",
+    "commercial": "review",
+    "id": "SRC-1029",
+    "maturity": "R0"
+  },
+  {
+    "name": "LeWorldModel",
+    "domain": "M",
+    "repository": "https://github.com/lucas-maes/le-wm",
+    "revision": "8edfeb336732b5f3ce7b8b210d0ba370a09e2cac",
+    "terms_reported": "[MIT](https://github.com/lucas-maes/le-wm/blob/8edfeb336732b5f3ce7b8b210d0ba370a09e2cac/LICENSE)",
+    "origin": "PR120 line 78",
+    "commercial": "review",
+    "id": "SRC-1030",
+    "maturity": "R0"
+  },
+  {
+    "name": "Stable Worldmodel",
+    "domain": "M",
+    "repository": "https://github.com/galilai-group/stable-worldmodel",
+    "revision": "21446f1ede6d5284e981bd7b47f432b994e6d812",
+    "terms_reported": "[MIT](https://github.com/galilai-group/stable-worldmodel/blob/21446f1ede6d5284e981bd7b47f432b994e6d812/LICENSE)",
+    "origin": "PR120 line 79",
+    "commercial": "review",
+    "id": "SRC-1031",
+    "maturity": "R0"
+  },
+  {
+    "name": "Tesseract",
+    "domain": "M",
+    "repository": "https://github.com/tesseract-ocr/tesseract",
+    "revision": "fd17c671c51d6f752f5497345b8cd789297042a6",
+    "terms_reported": "[Apache-2.0](https://github.com/tesseract-ocr/tesseract/blob/fd17c671c51d6f752f5497345b8cd789297042a6/LICENSE)",
+    "origin": "PR120 line 80",
+    "commercial": "review",
+    "id": "SRC-1032",
+    "maturity": "R0"
+  },
+  {
+    "name": "Open CASCADE",
+    "domain": "A",
+    "repository": "https://github.com/Open-Cascade-SAS/OCCT",
+    "revision": "e9852726ce12451b667fa3f35cd72380b108970e",
+    "terms_reported": "[LGPL-2.1 with exception](https://github.com/Open-Cascade-SAS/OCCT/blob/e9852726ce12451b667fa3f35cd72380b108970e/LICENSE_LGPL_21.txt) · [exception](https://github.com/Open-Cascade-SAS/OCCT/blob/e9852726ce12451b667fa3f35cd72380b108970e/OCCT_LGPL_EXCEPTION.txt)",
+    "origin": "PR120 line 86",
+    "commercial": "review",
+    "prior_pins": [
+      "U050",
+      "U051",
+      "U052"
+    ],
+    "id": "SRC-1033",
+    "maturity": "R0"
+  },
+  {
+    "name": "CadQuery",
+    "domain": "A",
+    "repository": "https://github.com/CadQuery/cadquery",
+    "revision": "037c089c891b346ef7522dafad7cbea5d933f960",
+    "terms_reported": "[Apache-2.0](https://github.com/CadQuery/cadquery/blob/037c089c891b346ef7522dafad7cbea5d933f960/LICENSE)",
+    "origin": "PR120 line 87",
+    "commercial": "review",
+    "prior_pins": [
+      "U007",
+      "U008"
+    ],
+    "id": "SRC-1034",
+    "maturity": "R0"
+  },
+  {
+    "name": "build123d",
+    "domain": "A",
+    "repository": "https://github.com/build123d/build123d",
+    "revision": "a57e0e9de57b6760ffa71b47b57fbf4bb48a6002",
+    "terms_reported": "[Apache-2.0](https://github.com/build123d/build123d/blob/a57e0e9de57b6760ffa71b47b57fbf4bb48a6002/LICENSE)",
+    "origin": "PR120 line 88",
+    "commercial": "review",
+    "id": "SRC-1035",
+    "maturity": "R0"
+  },
+  {
+    "name": "CADGenBench",
+    "domain": "A",
+    "repository": "https://github.com/huggingface/cadgenbench",
+    "revision": "33304cf771fc5639144b1df9611e347251052cf8",
+    "terms_reported": "[Apache-2.0](https://github.com/huggingface/cadgenbench/blob/33304cf771fc5639144b1df9611e347251052cf8/LICENSE)",
+    "origin": "PR120 line 89",
+    "commercial": "review",
+    "id": "SRC-1036",
+    "maturity": "R0"
+  },
+  {
+    "name": "CADTestBench",
+    "domain": "A",
+    "repository": "https://github.com/dimitrismallis/CADTestBench",
+    "revision": "f0985af6768c4488e4c9a344e70afde855583bf2",
+    "terms_reported": "[MIT](https://github.com/dimitrismallis/CADTestBench/blob/f0985af6768c4488e4c9a344e70afde855583bf2/LICENSE)",
+    "origin": "PR120 line 90",
+    "commercial": "review",
+    "id": "SRC-1037",
+    "maturity": "R0"
+  },
+  {
+    "name": "Manifold",
+    "domain": "A",
+    "repository": "https://github.com/elalish/manifold",
+    "revision": "3bc8a933adaab0f1c13c41d59ab4909917b51c64",
+    "terms_reported": "[Apache-2.0](https://github.com/elalish/manifold/blob/3bc8a933adaab0f1c13c41d59ab4909917b51c64/LICENSE)",
+    "origin": "PR120 line 91",
+    "commercial": "review",
+    "id": "SRC-1038",
+    "maturity": "R0"
+  },
+  {
+    "name": "meshoptimizer",
+    "domain": "A",
+    "repository": "https://github.com/zeux/meshoptimizer",
+    "revision": "67a14bf4845963b35b67f857234ab3baf62260d9",
+    "terms_reported": "[MIT](https://github.com/zeux/meshoptimizer/blob/67a14bf4845963b35b67f857234ab3baf62260d9/LICENSE.md)",
+    "origin": "PR120 line 92",
+    "commercial": "review",
+    "id": "SRC-1039",
+    "maturity": "R0"
+  },
+  {
+    "name": "three-mesh-bvh",
+    "domain": "A",
+    "repository": "https://github.com/gkjohnson/three-mesh-bvh",
+    "revision": "37ea8d772c9260e73df9f9731a4935d6b015836d",
+    "terms_reported": "[MIT](https://github.com/gkjohnson/three-mesh-bvh/blob/37ea8d772c9260e73df9f9731a4935d6b015836d/LICENSE)",
+    "origin": "PR120 line 93",
+    "commercial": "review",
+    "id": "SRC-1040",
+    "maturity": "R0"
+  },
+  {
+    "name": "glTF Transform",
+    "domain": "A",
+    "repository": "https://github.com/donmccurdy/glTF-Transform",
+    "revision": "c5cfdeb0d57162b4d920104d2e8c203331f2810b",
+    "terms_reported": "[MIT](https://github.com/donmccurdy/glTF-Transform/blob/c5cfdeb0d57162b4d920104d2e8c203331f2810b/LICENSE.md)",
+    "origin": "PR120 line 94",
+    "commercial": "review",
+    "id": "SRC-1041",
+    "maturity": "R0"
+  },
+  {
+    "name": "Open3D",
+    "domain": "A",
+    "repository": "https://github.com/isl-org/Open3D",
+    "revision": "d40a92d1f0631093bb624a79da2f56242b1be72b",
+    "terms_reported": "[MIT](https://github.com/isl-org/Open3D/blob/d40a92d1f0631093bb624a79da2f56242b1be72b/LICENSE)",
+    "origin": "PR120 line 95",
+    "commercial": "review",
+    "id": "SRC-1042",
+    "maturity": "R0"
+  },
+  {
+    "name": "SciPy",
+    "domain": "C",
+    "repository": "https://github.com/scipy/scipy",
+    "revision": "858f14305eb2eb7b043804bc94b4bf27c844155a",
+    "terms_reported": "[BSD-3-Clause](https://github.com/scipy/scipy/blob/858f14305eb2eb7b043804bc94b4bf27c844155a/LICENSE.txt)",
+    "origin": "PR120 line 101",
+    "commercial": "review",
+    "prior_pins": [
+      "U070",
+      "U071",
+      "U072",
+      "U073"
+    ],
+    "id": "SRC-1043",
+    "maturity": "R0"
+  },
+  {
+    "name": "OR-Tools",
+    "domain": "C",
+    "repository": "https://github.com/google/or-tools",
+    "revision": "513dbd6655b8d14205aad5ebe36455102367128a",
+    "terms_reported": "[Apache-2.0](https://github.com/google/or-tools/blob/513dbd6655b8d14205aad5ebe36455102367128a/LICENSE)",
+    "origin": "PR120 line 102",
+    "commercial": "review",
+    "id": "SRC-1044",
+    "maturity": "R0"
+  },
+  {
+    "name": "Optuna",
+    "domain": "C",
+    "repository": "https://github.com/optuna/optuna",
+    "revision": "9fa7c90e431008144a828c90b4e09c5a347df06e",
+    "terms_reported": "[MIT](https://github.com/optuna/optuna/blob/9fa7c90e431008144a828c90b4e09c5a347df06e/LICENSE)",
+    "origin": "PR120 line 103",
+    "commercial": "review",
+    "prior_pins": [
+      "U060"
+    ],
+    "id": "SRC-1045",
+    "maturity": "R0"
+  },
+  {
+    "name": "BoTorch",
+    "domain": "C",
+    "repository": "https://github.com/meta-pytorch/botorch",
+    "revision": "d9b087f50b8b7ce95634857e7ca91ce9b0e0edfe",
+    "terms_reported": "[MIT](https://github.com/meta-pytorch/botorch/blob/d9b087f50b8b7ce95634857e7ca91ce9b0e0edfe/LICENSE)",
+    "origin": "PR120 line 104",
+    "commercial": "review",
+    "id": "SRC-1046",
+    "maturity": "R0"
+  },
+  {
+    "name": "OpenMDAO",
+    "domain": "C",
+    "repository": "https://github.com/OpenMDAO/OpenMDAO",
+    "revision": "b5aa436ec5eac7590c683f5cb84f221be310a6a3",
+    "terms_reported": "[Apache-2.0](https://github.com/OpenMDAO/OpenMDAO/blob/b5aa436ec5eac7590c683f5cb84f221be310a6a3/LICENSE.txt)",
+    "origin": "PR120 line 105",
+    "commercial": "review",
+    "prior_pins": [
+      "U054",
+      "U055",
+      "U056"
+    ],
+    "id": "SRC-1047",
+    "maturity": "R0"
+  },
+  {
+    "name": "SALib",
+    "domain": "C",
+    "repository": "https://github.com/SALib/SALib",
+    "revision": "b30de4d12e098da002d1b28fead4b3ccd1022c64",
+    "terms_reported": "[MIT](https://github.com/SALib/SALib/blob/b30de4d12e098da002d1b28fead4b3ccd1022c64/LICENSE.md)",
+    "origin": "PR120 line 106",
+    "commercial": "review",
+    "id": "SRC-1048",
+    "maturity": "R0"
+  },
+  {
+    "name": "LightGBM",
+    "domain": "C",
+    "repository": "https://github.com/lightgbm-org/LightGBM",
+    "revision": "f68b3df202113b1f6daa890c3386f4847bc101ce",
+    "terms_reported": "[MIT](https://github.com/lightgbm-org/LightGBM/blob/f68b3df202113b1f6daa890c3386f4847bc101ce/LICENSE)",
+    "origin": "PR120 line 107",
+    "commercial": "review",
+    "id": "SRC-1049",
+    "maturity": "R0"
+  },
+  {
+    "name": "pyMOR",
+    "domain": "C",
+    "repository": "https://github.com/pymor/pymor",
+    "revision": "e043fc7de0a2e5114b4e222fb581363bd1376c57",
+    "terms_reported": "[BSD-2-Clause](https://github.com/pymor/pymor/blob/e043fc7de0a2e5114b4e222fb581363bd1376c57/LICENSE.txt)",
+    "origin": "PR120 line 108",
+    "commercial": "review",
+    "id": "SRC-1050",
+    "maturity": "R0"
+  },
+  {
+    "name": "scikit-fem",
+    "domain": "C",
+    "repository": "https://github.com/kinnala/scikit-fem",
+    "revision": "82ed06cc1a382bc8fb0debf4d2a49b5ef24d1baf",
+    "terms_reported": "[BSD-3-Clause](https://github.com/kinnala/scikit-fem/blob/82ed06cc1a382bc8fb0debf4d2a49b5ef24d1baf/LICENSE)",
+    "origin": "PR120 line 109",
+    "commercial": "review",
+    "prior_pins": [
+      "U068",
+      "U069"
+    ],
+    "id": "SRC-1051",
+    "maturity": "R0"
+  },
+  {
+    "name": "MFEM",
+    "domain": "C",
+    "repository": "https://github.com/mfem/mfem",
+    "revision": "d7092697a389747b9ad35c7cff9393ccd6f2a3ba",
+    "terms_reported": "[BSD-3-Clause](https://github.com/mfem/mfem/blob/d7092697a389747b9ad35c7cff9393ccd6f2a3ba/LICENSE)",
+    "origin": "PR120 line 110",
+    "commercial": "review",
+    "id": "SRC-1052",
+    "maturity": "R0"
+  },
+  {
+    "name": "JAX",
+    "domain": "C",
+    "repository": "https://github.com/jax-ml/jax",
+    "revision": "7f1f22d57bb7423f282fad741346a0c2ea528943",
+    "terms_reported": "[Apache-2.0](https://github.com/jax-ml/jax/blob/7f1f22d57bb7423f282fad741346a0c2ea528943/LICENSE)",
+    "origin": "PR120 line 111",
+    "commercial": "review",
+    "id": "SRC-1053",
+    "maturity": "R0"
+  },
+  {
+    "name": "Warp",
+    "domain": "C",
+    "repository": "https://github.com/NVIDIA/warp",
+    "revision": "c0c897da6f5d98f78366096585747f418fa35912",
+    "terms_reported": "[Apache-2.0](https://github.com/NVIDIA/warp/blob/c0c897da6f5d98f78366096585747f418fa35912/LICENSE.md)",
+    "origin": "PR120 line 112",
+    "commercial": "review",
+    "id": "SRC-1054",
+    "maturity": "R0"
+  },
+  {
+    "name": "NeuralOperator",
+    "domain": "C",
+    "repository": "https://github.com/neuraloperator/neuraloperator",
+    "revision": "a6648eeeb60fe0837f2d7d021517a945a159a0c8",
+    "terms_reported": "[MIT](https://github.com/neuraloperator/neuraloperator/blob/a6648eeeb60fe0837f2d7d021517a945a159a0c8/LICENSE)",
+    "origin": "PR120 line 113",
+    "commercial": "review",
+    "id": "SRC-1055",
+    "maturity": "R0"
+  },
+  {
+    "name": "PhysicsNeMo",
+    "domain": "C",
+    "repository": "https://github.com/NVIDIA/physicsnemo",
+    "revision": "c34108443f3bb5f491d4e4d587606cfcb1ad3322",
+    "terms_reported": "[Apache-2.0](https://github.com/NVIDIA/physicsnemo/blob/c34108443f3bb5f491d4e4d587606cfcb1ad3322/LICENSE.txt)",
+    "origin": "PR120 line 114",
+    "commercial": "review",
+    "id": "SRC-1056",
+    "maturity": "R0"
+  },
+  {
+    "name": "Project Chrono",
+    "domain": "J",
+    "repository": "https://github.com/projectchrono/chrono",
+    "revision": "9a6a1ddcd7c7543bcd007f5f416e6ef8e4ca5267",
+    "terms_reported": "[BSD-3-Clause](https://github.com/projectchrono/chrono/blob/9a6a1ddcd7c7543bcd007f5f416e6ef8e4ca5267/LICENSE)",
+    "origin": "PR120 line 120",
+    "commercial": "review",
+    "prior_pins": [
+      "U014",
+      "U015",
+      "U016",
+      "U017"
+    ],
+    "id": "SRC-1057",
+    "maturity": "R0"
+  },
+  {
+    "name": "MuJoCo",
+    "domain": "J",
+    "repository": "https://github.com/google-deepmind/mujoco",
+    "revision": "c59c020a2903cf36303d72768120510b13cc0a2b",
+    "terms_reported": "[Apache-2.0](https://github.com/google-deepmind/mujoco/blob/c59c020a2903cf36303d72768120510b13cc0a2b/LICENSE)",
+    "origin": "PR120 line 121",
+    "commercial": "review",
+    "id": "SRC-1058",
+    "maturity": "R0"
+  },
+  {
+    "name": "MuJoCo Warp",
+    "domain": "J",
+    "repository": "https://github.com/google-deepmind/mujoco_warp",
+    "revision": "e0dedc0b22b5ed59d4de7940fd3c308792b2414a",
+    "terms_reported": "[Apache-2.0](https://github.com/google-deepmind/mujoco_warp/blob/e0dedc0b22b5ed59d4de7940fd3c308792b2414a/LICENSE)",
+    "origin": "PR120 line 122",
+    "commercial": "review",
+    "id": "SRC-1059",
+    "maturity": "R0"
+  },
+  {
+    "name": "Newton",
+    "domain": "J",
+    "repository": "https://github.com/newton-physics/newton",
+    "revision": "07385d4749f9f7a4e0a8bdf4e5e5f70bb4538805",
+    "terms_reported": "[Apache-2.0](https://github.com/newton-physics/newton/blob/07385d4749f9f7a4e0a8bdf4e5e5f70bb4538805/LICENSE.md)",
+    "origin": "PR120 line 123",
+    "commercial": "review",
+    "id": "SRC-1060",
+    "maturity": "R0"
+  },
+  {
+    "name": "FMPy",
+    "domain": "J",
+    "repository": "https://github.com/CATIA-Systems/FMPy",
+    "revision": "e42e288f448830c5f146ae334b38e91d17ff19fa",
+    "terms_reported": "[BSD-2-Clause](https://github.com/CATIA-Systems/FMPy/blob/e42e288f448830c5f146ae334b38e91d17ff19fa/LICENSE.txt)",
+    "origin": "PR120 line 124",
+    "commercial": "review",
+    "id": "SRC-1061",
+    "maturity": "R0"
+  },
+  {
+    "name": "MCAP",
+    "domain": "J",
+    "repository": "https://github.com/foxglove/mcap",
+    "revision": "549a592c16a0c4f5672bc659da9a57eb812c8480",
+    "terms_reported": "[MIT](https://github.com/foxglove/mcap/blob/549a592c16a0c4f5672bc659da9a57eb812c8480/LICENSE)",
+    "origin": "PR120 line 125",
+    "commercial": "review",
+    "id": "SRC-1062",
+    "maturity": "R0"
+  },
+  {
+    "name": "ruptures",
+    "domain": "J",
+    "repository": "https://github.com/deepcharles/ruptures",
+    "revision": "ee1c8ff8a548d54c641b2bb471562165931f31c7",
+    "terms_reported": "[BSD-2-Clause](https://github.com/deepcharles/ruptures/blob/ee1c8ff8a548d54c641b2bb471562165931f31c7/LICENSE)",
+    "origin": "PR120 line 126",
+    "commercial": "review",
+    "id": "SRC-1063",
+    "maturity": "R0"
+  },
+  {
+    "name": "I-JEPA implementation",
+    "domain": "M",
+    "repository": "https://github.com/facebookresearch/ijepa",
+    "revision": "52c1ae95d05f743e000e8f10a1f3a79b10cff048",
+    "terms_reported": "[CC BY-NC 4.0](https://github.com/facebookresearch/ijepa/blob/52c1ae95d05f743e000e8f10a1f3a79b10cff048/LICENSE)",
+    "origin": "PR120 line 132",
+    "commercial": "incompatible",
+    "id": "SRC-1064",
+    "maturity": "R0"
+  },
+  {
+    "name": "LeJEPA implementation",
+    "domain": "M",
+    "repository": "https://github.com/galilai-group/lejepa",
+    "revision": "c293d291ca87cd4fddee9d3fffe4e914c7272052",
+    "terms_reported": "[CC BY-NC 4.0](https://github.com/galilai-group/lejepa/blob/c293d291ca87cd4fddee9d3fffe4e914c7272052/LICENSE)",
+    "origin": "PR120 line 133",
+    "commercial": "incompatible",
+    "id": "SRC-1065",
+    "maturity": "R0"
+  },
+  {
+    "name": "DINOv3",
+    "domain": "M",
+    "repository": "https://github.com/facebookresearch/dinov3",
+    "revision": "6876159a11b4df116f30f667f8c9888617df0751",
+    "terms_reported": "[Custom terms](https://github.com/facebookresearch/dinov3/blob/6876159a11b4df116f30f667f8c9888617df0751/LICENSE.md)",
+    "origin": "PR120 line 134",
+    "commercial": "review",
+    "id": "SRC-1066",
+    "maturity": "R0"
+  },
+  {
+    "name": "Cut Cross-Entropy",
+    "domain": "M",
+    "repository": "https://github.com/apple-aiml-research/ml-cross-entropy",
+    "revision": "3de376c106a1916bc5e1b619f9c77c87a461ee1c",
+    "terms_reported": "[Apple-specific terms](https://github.com/apple-aiml-research/ml-cross-entropy/blob/3de376c106a1916bc5e1b619f9c77c87a461ee1c/LICENSE)",
+    "origin": "PR120 line 135",
+    "commercial": "review",
+    "id": "SRC-1067",
+    "maturity": "R0"
+  },
+  {
+    "name": "appimagetool",
+    "domain": "L",
+    "repository": "https://github.com/AppImage/appimagetool",
+    "revision": "11d54c9acc7f246df1398050a4b880314ac76862",
+    "origin": "PR156 U003",
+    "commercial": "review",
+    "prior_pins": [
+      "U003"
+    ],
+    "id": "SRC-1068",
+    "maturity": "R0"
+  },
+  {
+    "name": "cache",
+    "domain": "L",
+    "repository": "https://github.com/actions/cache",
+    "revision": "3edfce9056124e459a23f683a21433670d47daca",
+    "origin": "PR156 U006",
+    "commercial": "review",
+    "prior_pins": [
+      "U006"
+    ],
+    "id": "SRC-1069",
+    "maturity": "R0"
+  },
+  {
+    "name": "CBE30338",
+    "domain": "G",
+    "repository": "https://github.com/jckantor/CBE30338",
+    "revision": "93418114a42775804cd419126e6e1d09f609ee3d",
+    "origin": "PR156 U012",
+    "commercial": "review",
+    "prior_pins": [
+      "U012",
+      "U013"
+    ],
+    "id": "SRC-1070",
+    "maturity": "R0"
+  },
+  {
+    "name": "CoolProp",
+    "domain": "L",
+    "repository": "https://github.com/CoolProp/CoolProp",
+    "revision": "c12dea10cda30c689c6f7d1cca806680963e8222",
+    "origin": "PR156 U018",
+    "commercial": "review",
+    "prior_pins": [
+      "U018"
+    ],
+    "id": "SRC-1071",
+    "maturity": "R0"
+  },
+  {
+    "name": "cq_gears",
+    "domain": "L",
+    "repository": "https://github.com/meadiode/cq_gears",
+    "revision": "e73874cf17a25447a99b1e7c22a4d5af38560e9c",
+    "origin": "PR156 U019",
+    "commercial": "review",
+    "prior_pins": [
+      "U019"
+    ],
+    "id": "SRC-1072",
+    "maturity": "R0"
+  },
+  {
+    "name": "cq_warehouse",
+    "domain": "L",
+    "repository": "https://github.com/gumyr/cq_warehouse",
+    "revision": "a57bb7a24762d367d66369f280a24c38a64e73dd",
+    "origin": "PR156 U020",
+    "commercial": "review",
+    "prior_pins": [
+      "U020",
+      "U021",
+      "U022"
+    ],
+    "id": "SRC-1073",
+    "maturity": "R0"
+  },
+  {
+    "name": "ezdxf",
+    "domain": "L",
+    "repository": "https://github.com/mozman/ezdxf",
+    "revision": "aa64a27b38efce32af0a696d817efce61eb3e516",
+    "origin": "PR156 U024",
+    "commercial": "review",
+    "prior_pins": [
+      "U024"
+    ],
+    "id": "SRC-1074",
+    "maturity": "R0"
+  },
+  {
+    "name": "fluids",
+    "domain": "L",
+    "repository": "https://github.com/CalebBell/fluids",
+    "revision": "7737f7051109d4de62cfccfc38af37a9214c3103",
+    "origin": "PR156 U025",
+    "commercial": "review",
+    "prior_pins": [
+      "U025"
+    ],
+    "id": "SRC-1075",
+    "maturity": "R0"
+  },
+  {
+    "name": "FreeCAD_FastenersWB",
+    "domain": "L",
+    "repository": "https://github.com/shaise/FreeCAD_FastenersWB",
+    "revision": "101c030a2d86cd9481f981e7efb92a7313135356",
+    "origin": "PR156 U034",
+    "commercial": "review",
+    "prior_pins": [
+      "U034"
+    ],
+    "id": "SRC-1076",
+    "maturity": "R0"
+  },
+  {
+    "name": "gmsh",
+    "domain": "L",
+    "repository": "https://github.com/live-clones/gmsh",
+    "revision": "19749295a9973fa9db3a87dd81ec78bb17e25ed6",
+    "origin": "PR156 U035",
+    "commercial": "review",
+    "prior_pins": [
+      "U035",
+      "U036"
+    ],
+    "id": "SRC-1077",
+    "maturity": "R0"
+  },
+  {
+    "name": "huggingface_hub",
+    "domain": "G",
+    "repository": "https://github.com/huggingface/huggingface_hub",
+    "revision": "c47d4698b21bee382c627a752344884298804dff",
+    "origin": "PR156 U037",
+    "commercial": "review",
+    "prior_pins": [
+      "U037",
+      "U106"
+    ],
+    "id": "SRC-1078",
+    "maturity": "R0"
+  },
+  {
+    "name": "meshio",
+    "domain": "L",
+    "repository": "https://github.com/nschloe/meshio",
+    "revision": "b2ee99842e119901349fdeee06b5bf61e01f450a",
+    "origin": "PR156 U043",
+    "commercial": "review",
+    "prior_pins": [
+      "U043"
+    ],
+    "id": "SRC-1079",
+    "maturity": "R0"
+  },
+  {
+    "name": "ModelicaStandardLibrary",
+    "domain": "L",
+    "repository": "https://github.com/modelica/ModelicaStandardLibrary",
+    "revision": "7ac7a113d1dc96042e0e3d62db8d1c24093a5d99",
+    "origin": "PR156 U044",
+    "commercial": "review",
+    "prior_pins": [
+      "U044",
+      "U045",
+      "U046",
+      "U047",
+      "U048"
+    ],
+    "id": "SRC-1080",
+    "maturity": "R0"
+  },
+  {
+    "name": "ngspice",
+    "domain": "L",
+    "repository": "https://github.com/ngspice/ngspice",
+    "revision": "a80f6e3e95d51534905b1f23410a951802666656",
+    "origin": "PR156 U049",
+    "commercial": "review",
+    "prior_pins": [
+      "U049"
+    ],
+    "id": "SRC-1081",
+    "maturity": "R0"
+  },
+  {
+    "name": "OpenFOAM-dev",
+    "domain": "L",
+    "repository": "https://github.com/OpenFOAM/OpenFOAM-dev",
+    "revision": "1bcaaea14cbde47164d18dd8bb796ecefcb46bf2",
+    "origin": "PR156 U053",
+    "commercial": "review",
+    "prior_pins": [
+      "U053"
+    ],
+    "id": "SRC-1082",
+    "maturity": "R0"
+  },
+  {
+    "name": "OpenUSD",
+    "domain": "L",
+    "repository": "https://github.com/PixarAnimationStudios/OpenUSD",
+    "revision": "002504b4341baec8941d6dd83f6e3c9804f7ed28",
+    "origin": "PR156 U057",
+    "commercial": "review",
+    "prior_pins": [
+      "U057",
+      "U058"
+    ],
+    "id": "SRC-1083",
+    "maturity": "R0"
+  },
+  {
+    "name": "OpenXR-SDK-Source",
+    "domain": "L",
+    "repository": "https://github.com/KhronosGroup/OpenXR-SDK-Source",
+    "revision": "040046ba7934bf01265b6e95b8a2bd674a2f20f9",
+    "origin": "PR156 U059",
+    "commercial": "review",
+    "prior_pins": [
+      "U059"
+    ],
+    "id": "SRC-1084",
+    "maturity": "R0"
+  },
+  {
+    "name": "pint",
+    "domain": "L",
+    "repository": "https://github.com/hgrecco/pint",
+    "revision": "bbbb2451b8ffc5d65f6a1ae90f5e2b7ca7aa2703",
+    "origin": "PR156 U062",
+    "commercial": "review",
+    "prior_pins": [
+      "U062"
+    ],
+    "id": "SRC-1085",
+    "maturity": "R0"
+  },
+  {
+    "name": "pydantic",
+    "domain": "G",
+    "repository": "https://github.com/pydantic/pydantic",
+    "revision": "42b926def1c5980216035d0144c5f365fbd8791b",
+    "origin": "PR156 U065",
+    "commercial": "review",
+    "prior_pins": [
+      "U065"
+    ],
+    "id": "SRC-1086",
+    "maturity": "R0"
+  },
+  {
+    "name": "python-control",
+    "domain": "L",
+    "repository": "https://github.com/python-control/python-control",
+    "revision": "bfe9380eedcfbc6e57c0a7117e77e633575e3a18",
+    "origin": "PR156 U066",
+    "commercial": "review",
+    "prior_pins": [
+      "U066"
+    ],
+    "id": "SRC-1087",
+    "maturity": "R0"
+  },
+  {
+    "name": "safetensors",
+    "domain": "G",
+    "repository": "https://github.com/huggingface/safetensors",
+    "revision": "38c2808543cf871efc347b97ea11076170a3cc42",
+    "origin": "PR156 U067",
+    "commercial": "review",
+    "prior_pins": [
+      "U067"
+    ],
+    "id": "SRC-1088",
+    "maturity": "R0"
+  },
+  {
+    "name": "sdynpy",
+    "domain": "L",
+    "repository": "https://github.com/sandialabs/sdynpy",
+    "revision": "6239a0a541380df4074d2b715bf8a33516d6e1ce",
+    "origin": "PR156 U074",
+    "commercial": "review",
+    "prior_pins": [
+      "U074",
+      "U075"
+    ],
+    "id": "SRC-1089",
+    "maturity": "R0"
+  },
+  {
+    "name": "sqlite",
+    "domain": "G",
+    "repository": "https://github.com/sqlite/sqlite",
+    "revision": "b0bd9841a570a7548fe027cecb06ade67664dafd",
+    "origin": "PR156 U076",
+    "commercial": "review",
+    "prior_pins": [
+      "U076",
+      "U077"
+    ],
+    "id": "SRC-1090",
+    "maturity": "R0"
+  },
+  {
+    "name": "tools-python",
+    "domain": "L",
+    "repository": "https://github.com/spdx/tools-python",
+    "revision": "cef432adee09dbff2eedf7e33e4aa8be7c11ccfd",
+    "origin": "PR156 U084",
+    "commercial": "review",
+    "prior_pins": [
+      "U084"
+    ],
+    "id": "SRC-1091",
+    "maturity": "R0"
+  },
+  {
+    "name": "trimesh",
+    "domain": "L",
+    "repository": "https://github.com/mikedh/trimesh",
+    "revision": "b185452cfbb1059bb17349df0f5f41c30d44d582",
+    "origin": "PR156 U085",
+    "commercial": "review",
+    "prior_pins": [
+      "U085",
+      "U086"
+    ],
+    "id": "SRC-1092",
+    "maturity": "R0"
+  },
+  {
+    "name": "turbmodels",
+    "domain": "L",
+    "repository": "https://github.com/tmbwg/turbmodels",
+    "revision": "20a39f549dbff988a6accc421ac84dafc4487695",
+    "origin": "PR156 U088",
+    "commercial": "review",
+    "prior_pins": [
+      "U088"
+    ],
+    "id": "SRC-1093",
+    "maturity": "R0"
+  },
+  {
+    "name": "upload-artifact",
+    "domain": "L",
+    "repository": "https://github.com/actions/upload-artifact",
+    "revision": "cf430e030ddbb5b0abf93d22962f4752f3646cd9",
+    "origin": "PR156 U089",
+    "commercial": "review",
+    "prior_pins": [
+      "U089"
+    ],
+    "id": "SRC-1094",
+    "maturity": "R0"
+  },
+  {
+    "name": "VTK",
+    "domain": "L",
+    "repository": "https://github.com/Kitware/VTK",
+    "revision": "4da48db7a6e136f85c2bc061d8f25878cf8713d1",
+    "origin": "PR156 U090",
+    "commercial": "review",
+    "prior_pins": [
+      "U090"
+    ],
+    "id": "SRC-1095",
+    "maturity": "R0"
+  },
+  {
+    "name": "webxr-samples",
+    "domain": "L",
+    "repository": "https://github.com/immersive-web/webxr-samples",
+    "revision": "6d548461574f733e2d0578deb32b6f0387735dab",
+    "origin": "PR156 U091",
+    "commercial": "review",
+    "prior_pins": [
+      "U091",
+      "U092",
+      "U093"
+    ],
+    "id": "SRC-1096",
+    "maturity": "R0"
+  },
+  {
+    "name": "NVIDIA SimReady Central",
+    "domain": "L",
+    "repository": "https://github.com/NVIDIA-Omniverse/simready-central",
+    "revision": "51f2dcfe905d62aa8a0e33fc4570df139e2e9de4",
+    "origin": "PR156 U096",
+    "commercial": "review",
+    "prior_pins": [
+      "U096",
+      "U097",
+      "U098",
+      "U099",
+      "U100"
+    ],
+    "id": "SRC-1097",
+    "maturity": "R0"
+  },
+  {
+    "name": "NVIDIA PhysicalAI materials",
+    "domain": "L",
+    "repository": "https://github.com/NVIDIA-Omniverse/PhysicalAI-SimReady-Materials",
+    "revision": "8f80fbd1e5e2fe1d861a1a7589748341f216d17d",
+    "origin": "PR156 U101",
+    "commercial": "review",
+    "prior_pins": [
+      "U101"
+    ],
+    "id": "SRC-1098",
+    "maturity": "R0"
+  },
+  {
+    "name": "MuJoCo Menagerie",
+    "domain": "G",
+    "repository": "https://github.com/google-deepmind/mujoco_menagerie",
+    "revision": "c78175e250ba36b0c131b8886bdce64eb77bb22a",
+    "origin": "PR156 U102",
+    "commercial": "review",
+    "prior_pins": [
+      "U102"
+    ],
+    "id": "SRC-1099",
+    "maturity": "R0"
+  },
+  {
+    "name": "Gazebo models",
+    "domain": "G",
+    "repository": "https://github.com/osrf/gazebo_models",
+    "revision": "8163eb4b5e7e21985c6591d1c0bfb56468c0093f",
+    "origin": "PR156 U103",
+    "commercial": "review",
+    "prior_pins": [
+      "U103"
+    ],
+    "id": "SRC-1100",
+    "maturity": "R0"
+  },
+  {
+    "name": "OpenUSD sample assets",
+    "domain": "G",
+    "repository": "https://github.com/usd-wg/assets",
+    "revision": "091bb5c6f8eb665ad4cf9d6c10025cecc07eda88",
+    "origin": "PR156 U104",
+    "commercial": "review",
+    "prior_pins": [
+      "U104"
+    ],
+    "id": "SRC-1101",
+    "maturity": "R0"
+  },
+  {
+    "name": "Khronos Toy Car",
+    "domain": "G",
+    "repository": "https://github.com/KhronosGroup/glTF-Sample-Assets",
+    "revision": "6927e3f720516e33929f0361d564a2c075f4b3d2",
+    "origin": "PR156 U105",
+    "commercial": "review",
+    "prior_pins": [
+      "U105"
+    ],
+    "id": "SRC-1102",
+    "maturity": "R0"
+  },
+  {
+    "name": "fatpack",
+    "domain": "L",
+    "repository": "https://github.com/Gunnstein/fatpack",
+    "revision": "82d4aeef031f803d09edb1893a6c4587fa3adfd2",
+    "origin": "PR156 U107",
+    "commercial": "review",
+    "prior_pins": [
+      "U107"
+    ],
+    "id": "SRC-1103",
+    "maturity": "R0"
+  },
+  {
+    "name": "NASA ProgPy",
+    "domain": "L",
+    "repository": "https://github.com/nasa/progpy",
+    "revision": "69d625fff76f554f83b43f4f3cc55d6b59eb0f0f",
+    "origin": "PR156 U108",
+    "commercial": "review",
+    "prior_pins": [
+      "U108"
+    ],
+    "id": "SRC-1104",
+    "maturity": "R0"
+  },
+  {
+    "name": "pycalphad",
+    "domain": "L",
+    "repository": "https://github.com/pycalphad/pycalphad",
+    "revision": "c4c58d7a36662a5e8c4db120f00e38d20b8486e4",
+    "origin": "PR156 U109",
+    "commercial": "review",
+    "prior_pins": [
+      "U109"
+    ],
+    "id": "SRC-1105",
+    "maturity": "R0"
+  },
+  {
+    "name": "Cantera",
+    "domain": "L",
+    "repository": "https://github.com/Cantera/cantera",
+    "revision": "2e83132af188876b645c324c0dfa2387b75e32b2",
+    "origin": "PR156 U110",
+    "commercial": "review",
+    "prior_pins": [
+      "U110"
+    ],
+    "id": "SRC-1106",
+    "maturity": "R0"
+  },
+  {
+    "name": "LightPipes",
+    "domain": "L",
+    "repository": "https://github.com/opticspy/lightpipes",
+    "revision": "cd965c9469bb53bbae2bf185d38c1107408cd5b5",
+    "origin": "PR156 U111",
+    "commercial": "review",
+    "prior_pins": [
+      "U111"
+    ],
+    "id": "SRC-1107",
+    "maturity": "R0"
+  }
+]

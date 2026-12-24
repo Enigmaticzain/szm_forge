@@ -38,7 +38,35 @@
     "alternatives": "Keep the existing analytical and Hermite controls for routine regression. Use a separate CalculiX trial for another solid solver.",
     "next": "Perform an affine patch test with E = 200 GPa, ν = 0 and free lateral faces. At εxx = 0.001 expect σxx = 200 MPa. Refine twice and remove the clamp as a singularity control.",
     "verified": "2026-12-23",
-    "maturity": "R2"
+    "maturity": "R2",
+    "required_inputs": {
+      "lame": {
+        "type": "float pair",
+        "unit": "Pa"
+      },
+      "mesh": {
+        "type": "mesh",
+        "unit": "m"
+      },
+      "loads": {
+        "type": "vector",
+        "unit": "N"
+      },
+      "restraints": {
+        "type": "index array",
+        "unit": "1"
+      }
+    },
+    "outputs": {
+      "displacements": {
+        "type": "vector",
+        "unit": "m"
+      },
+      "reactions": {
+        "type": "vector",
+        "unit": "N"
+      }
+    }
   },
   {
     "id": "SRC-0202",
@@ -80,7 +108,31 @@
     "alternatives": "Use the Forge damped oscillator closed form for constant coefficients. Try Radau for measured stiffness.",
     "next": "Replay test_spring_mass_all_damping_regimes_against_scipy with SciPy import confirmed. Require displacement and velocity differences below 1e-9 m and 1e-8 m/s at 0.8 s. Reverse t_eval as a refusal test.",
     "verified": "2026-12-23",
-    "maturity": "R2"
+    "maturity": "R2",
+    "required_inputs": {
+      "rhs": {
+        "type": "thermal derivative",
+        "unit": "K/s"
+      },
+      "initial": {
+        "type": "vector",
+        "unit": "K"
+      },
+      "span": {
+        "type": "pair",
+        "unit": "s"
+      }
+    },
+    "outputs": {
+      "times": {
+        "type": "array",
+        "unit": "s"
+      },
+      "state": {
+        "type": "array",
+        "unit": "K"
+      }
+    }
   },
   {
     "id": "SRC-0203",
@@ -120,7 +172,19 @@
     "alternatives": "Use the existing Forge registry for online validation. Keep independently tabulated exact ratios for test controls.",
     "next": "Check 0 °C = 273.15 K, Δ100 °F = Δ55.55555556 K and 60 rpm = 2π rad/s. Refuse kg to N and an energy input tagged as torque.",
     "verified": "2026-12-23",
-    "maturity": "R2"
+    "maturity": "R2",
+    "required_inputs": {
+      "quantity": {
+        "type": "float",
+        "unit": "mm"
+      }
+    },
+    "outputs": {
+      "length": {
+        "type": "float",
+        "unit": "m"
+      }
+    }
   },
   {
     "id": "SRC-0204",
@@ -161,7 +225,23 @@
     "alternatives": "Use the safeguarded Newton root already in Forge with SciPy brentq as a second computational path.",
     "next": "At Re = 100000 and ε/D = 0.0001 target f = 0.01851386607747165 within 1e-12 absolute. Check the Fanning result is one quarter. Flag Re = 2100 as a policy disagreement.",
     "verified": "2026-12-23",
-    "maturity": "R2"
+    "maturity": "R2",
+    "required_inputs": {
+      "reynolds": {
+        "type": "float",
+        "unit": "1"
+      },
+      "relative_roughness": {
+        "type": "float",
+        "unit": "1"
+      }
+    },
+    "outputs": {
+      "darcy": {
+        "type": "float",
+        "unit": "1"
+      }
+    }
   },
   {
     "id": "SRC-0205",
@@ -203,7 +283,27 @@
     "alternatives": "For discontinuous forcing split solve_ivp at known switch times. Use the closed form for first-order controls.",
     "next": "Drive y′ = (1-y)/2 with zero initial state and constant unit input. At 2 s expect 1-exp(-1) within 1e-9. Perturb the middle time sample and require refusal.",
     "verified": "2026-12-23",
-    "maturity": "R2"
+    "maturity": "R2",
+    "required_inputs": {
+      "system": {
+        "type": "thermal state space",
+        "unit": null
+      },
+      "time": {
+        "type": "array",
+        "unit": "s"
+      },
+      "power": {
+        "type": "array",
+        "unit": "W"
+      }
+    },
+    "outputs": {
+      "rise": {
+        "type": "vector",
+        "unit": "K"
+      }
+    }
   },
   {
     "id": "SRC-0206",
@@ -245,7 +345,27 @@
     "alternatives": "Use the existing closed form for steady ideal gearing and Modelica IdealGear for an independent sign convention.",
     "next": "Replay shaft_shaft with J1 = 10 and J2 = 100 kg m², r = -0.1 and T = 6 N m. Expect α1 = 6/11 and α2 = -0.6/11 rad/s² at rest within 1e-4. Repeat with half the 1 ms step.",
     "verified": "2026-12-23",
-    "maturity": "R2"
+    "maturity": "R2",
+    "required_inputs": {
+      "shafts": {
+        "type": "shaft pair",
+        "unit": null
+      },
+      "ratio": {
+        "type": "float",
+        "unit": "1"
+      },
+      "speed": {
+        "type": "float",
+        "unit": "rad/s"
+      }
+    },
+    "outputs": {
+      "speed": {
+        "type": "float",
+        "unit": "rad/s"
+      }
+    }
   },
   {
     "id": "SRC-0207",
@@ -287,7 +407,27 @@
     "alternatives": "Use the local correlation only inside its liquid-water envelope. Check applicable reference water tables separately.",
     "next": "Use P = 101325 Pa and Q = 0 to find saturation temperature. Verify the saturated T,P density call is flagged and temperatures 0.0001 K on either side return valid distinct liquid and vapor values.",
     "verified": "2026-12-23",
-    "maturity": "R2"
+    "maturity": "R2",
+    "required_inputs": {
+      "fluid": {
+        "type": "string",
+        "unit": null
+      },
+      "temperature": {
+        "type": "float",
+        "unit": "K"
+      },
+      "pressure": {
+        "type": "float",
+        "unit": "Pa"
+      }
+    },
+    "outputs": {
+      "density": {
+        "type": "float",
+        "unit": "kg/m^3"
+      }
+    }
   },
   {
     "id": "SRC-0208",
@@ -330,7 +470,23 @@
     "alternatives": "Use a bracketed scalar root for a monotone one-dimensional problem. Reserve coupled solves for multiple interacting states.",
     "next": "Start x = 1 and solve x² = 2 with Newton and a direct linear solver. Match √2 to seven decimal places and check partials at and away from the root. Reject an uncoupled state.",
     "verified": "2026-12-23",
-    "maturity": "R2"
+    "maturity": "R2",
+    "required_inputs": {
+      "lhs": {
+        "type": "shaft power",
+        "unit": "W"
+      },
+      "rhs": {
+        "type": "power demand",
+        "unit": "W"
+      }
+    },
+    "outputs": {
+      "imbalance": {
+        "type": "normalized residual",
+        "unit": "1"
+      }
+    }
   },
   {
     "id": "SRC-0209",
@@ -372,7 +528,31 @@
     "alternatives": "Native kinematic arithmetic is sufficient for ideal speeds. Use a Chrono shaft trial for transient inertia.",
     "next": "For q1 = -3 and q2 = -4 at 1200 rpm and 10 N m, require -400 then +100 rpm, 120 N m delivered and 400π W transmitted. Check each sign before accepting total power.",
     "verified": "2026-12-23",
-    "maturity": "R2"
+    "maturity": "R2",
+    "required_inputs": {
+      "ratio": {
+        "type": "float",
+        "unit": "1"
+      },
+      "speed": {
+        "type": "float",
+        "unit": "rad/s"
+      },
+      "torque": {
+        "type": "float",
+        "unit": "N*m"
+      }
+    },
+    "outputs": {
+      "speed": {
+        "type": "float",
+        "unit": "rad/s"
+      },
+      "torque": {
+        "type": "float",
+        "unit": "N*m"
+      }
+    }
   },
   {
     "id": "SRC-0210",
@@ -414,6 +594,22 @@
     "alternatives": "Enumerate a small bounded parameter grid first and compare the exact nondominated set against the sampler output.",
     "next": "Check four generations of ten trials under a 40-trial cap. For x in {0,1,2} minimizing (x²,(x-2)²) with x≤1, the grid frontier contains (0,4) and (1,1). Reject a NaN constraint.",
     "verified": "2026-12-23",
-    "maturity": "R2"
+    "maturity": "R2",
+    "required_inputs": {
+      "teeth": {
+        "type": "integer candidates",
+        "unit": "1"
+      },
+      "objectives": {
+        "type": "scaled scores",
+        "unit": "1"
+      }
+    },
+    "outputs": {
+      "front": {
+        "type": "trial indices",
+        "unit": "1"
+      }
+    }
   }
 ]
