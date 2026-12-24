@@ -2,14 +2,14 @@
   "task": "ops-planning-2027",
   "status": "working",
   "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
-  "tested": "260091e8c29764275e396b0eb151f04137ef9aef",
+  "tested": "b4bba0d8bd84db165ea0ee8ec029253011ebf0c0",
   "owner": "Codex planning coordinator",
   "summary": "All 1040 compact cases screened. 10400 staged work orders, 48 monthly reviews and 532 integrations. December 31 acceptance. Production issue disabled.",
   "skills": "Nine portable specialist guides, linked from generated briefs alongside the existing reconstruction guide.",
   "sources_and_rights": "Pinned references and Git object checks only. External adoption, distribution, weight and training approvals unresolved. No production assets incorporated.",
   "decisions": "Preserve the original audit and 300 legacy cards. Verify both PR 157 revisions and the original PR 158 mapping. Hold the four conditional owner reservations through the documented defect checks.",
   "defects": "Corrected 31 reviewed fixture definitions, four specialized stage actions and premature year-end evidence. Reproduced F36 and F37 on PR 154 and both JOB failures on the architecture export. See MIGRATION.md for production holds.",
-  "remaining": "Review expanded stages, rights, protected main, ownership and dispatcher compatibility. Reassess the research mapping and repair architecture blockers before any approved pilot. Verify actual package and device evidence. Modeled throughput falls short of the full annual backlog.",
+  "remaining": "Review expanded stages, rights, protected main, ownership and dispatcher compatibility. Qualify the selected comparisons and repair architecture blockers before any approved pilot. Verify actual package and device evidence. Modeled throughput falls short of the full annual backlog.",
   "next_owner": "Replacement planning coordinator",
   "resume": "python3 -B scripts/plan.py --annual verify",
   "rollback": "Withdraw planning branch without changing production records.",
@@ -35,7 +35,7 @@
     {
       "command": "python3 -B scripts/plan.py --annual handoff-live",
       "expected": "Reviewed owner and study revisions match",
-      "observed": "PR 157 at 0b025df5b and PR 158 at fb6b8b3a1 matched. Both architecture snapshots agree on the three frozen files.",
+      "observed": "PR 157 at 0b025df5b and PR 158 at 21107cdfd matched. Verified three frozen files, eight original mappings and 21 newly selected comparisons.",
       "result": "pass"
     },
     {
@@ -47,13 +47,19 @@
     {
       "command": "python3 -B -m unittest scripts.test_annual scripts.test_simulate_annual scripts.test_annual_handoff",
       "expected": "All annual controls pass",
-      "observed": "23 tests passed including the December 31 gate and catalog drift control",
+      "observed": "24 annual tests passed in the 95-test suite. Combined compatibility export passed 27 tests.",
       "result": "pass"
     },
     {
       "command": "python3 -B docs/reports/ops-planning-2027/pace.py",
       "expected": "Forecast from registry durations with the accepted bridge assumed",
       "observed": "4976 dependent hours at 20 lanes before losses. Expected scenario reaches 254B.001 with 3660 core workers.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B -m unittest scripts.test_dispatch scripts.test_finish scripts.test_returns scripts.test_plan scripts.test_set_cycle scripts.test_forge_dev scripts.test_agent_handoff scripts.test_repo_guard scripts.test_annual scripts.test_simulate_annual scripts.test_annual_handoff",
+      "expected": "Annual and original tooling controls pass",
+      "observed": "95 passed",
       "result": "pass"
     }
   ]
