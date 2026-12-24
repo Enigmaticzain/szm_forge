@@ -1,5 +1,5 @@
 #include "AssemblyManager.hpp"
-#include "Data/UUIDGenerator.hpp"
+#include "WorkshopRecord.hpp"
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -16,27 +16,7 @@ namespace {
 constexpr double kDegreesToRadians = 3.14159265358979323846 / 180.0;
 constexpr double kMinimumScale = 0.05;
 
-std::string UUIDToString(const SZM::UUID& id) {
-    std::ostringstream stream;
-    stream << std::hex << std::setfill('0')
-           << std::setw(16) << id.high
-           << std::setw(16) << id.low;
-    return stream.str();
-}
-
-bool ParseUUID(const std::string& text, SZM::UUID& outId) {
-    if (text.size() != 32U) {
-        return false;
-    }
-
-    try {
-        outId.high = std::stoull(text.substr(0, 16), nullptr, 16);
-        outId.low = std::stoull(text.substr(16), nullptr, 16);
-        return true;
-    } catch (const std::exception&) {
-        return false;
-    }
-}
+using SZM::Workshop3D::Record::UUIDToString;
 
 std::string SanitizeFilename(std::string text) {
     for (char& c : text) {
@@ -173,7 +153,7 @@ namespace SZM::Workshop3D {
     }
 
     uint32_t Assembly::AddInstance(std::shared_ptr<Part> part, const std::string& instanceName) {
-        if (!part) {
+        if (!part || m_NextInstanceId == UINT32_MAX) {
             return 0U;
         }
 
@@ -301,131 +281,87 @@ namespace SZM::Workshop3D {
     }
 
     bool Assembly::SaveToJSON(const std::string& filepath, const PartLibrary& library) const {
-        (void)library;
-        std::ofstream output(filepath);
-        if (!output.is_open()) {
-            return false;
-        }
-
-        output << "ASSEMBLY|" << UUIDToString(m_ID) << '|' << m_Name << '\n';
-        for (const auto& [instanceId, instance] : m_Instances) {
-            output << "INSTANCE|"
-                   << instanceId << '|'
-                   << UUIDToString(instance->GetPart()->GetID()) << '|'
-                   << instance->GetInstanceName() << '|'
-                   << instance->GetPosition().x << '|'
-                   << instance->GetPosition().y << '|'
-                   << instance->GetPosition().z << '|'
-                   << instance->GetRotation().x << '|'
-                   << instance->GetRotation().y << '|'
-                   << instance->GetRotation().z << '|'
-                   << instance->GetScale().x << '|'
-                   << instance->GetScale().y << '|'
-                   << instance->GetScale().z << '|'
-                   << (instance->IsVisible() ? 1 : 0) << '\n';
-        }
-
-        for (const auto& [instance1, instance2, type] : m_Constraints) {
-            output << "CONSTRAINT|" << instance1 << '|' << instance2 << '|' << type << '\n';
-        }
-        return true;
+        return Record::Write(filepath, [&](std::ostream& output) {
+            if (m_Name.find_first_of("\t\r\n") != std::string::npos) return false;
+            output << "ASSEMBLY|" << UUIDToString(m_ID) << '|' << m_Name << '\n';
+            for (const auto& [id, instance] : m_Instances) {
+                const auto& part = instance->GetPart();
+                const auto& name = instance->GetInstanceName();
+                if (!part || library.GetPart(part->GetID()) != part || name.find_first_of("|\r\n") != std::string::npos)
+                    return false;
+                output << "INSTANCE|" << id << '|' << UUIDToString(part->GetID()) << '|' << name;
+                for (const auto& v : {instance->GetPosition(), instance->GetRotation(), instance->GetScale()}) {
+                    if (!std::isfinite(v.x) || !std::isfinite(v.y) || !std::isfinite(v.z)) return false;
+                    output << '|' << v.x << '|' << v.y << '|' << v.z;
+                }
+                output << '|' << instance->IsVisible() << '\n';
+            }
+            for (const auto& [a, b, type] : m_Constraints) {
+                if (!GetInstance(a) || !GetInstance(b) || a == b || type.empty() ||
+                    type.find_first_of("|\r\n") != std::string::npos) return false;
+                output << "CONSTRAINT|" << a << '|' << b << '|' << type << '\n';
+            }
+            // Older readers ignore this row. Deleted occurrence IDs stay retired on restart.
+            output << "NEXT|" << m_NextInstanceId << '\n';
+            return true;
+        });
     }
 
     bool Assembly::LoadFromJSON(const std::string& filepath, const PartLibrary& library) {
         std::ifstream input(filepath);
-        if (!input.is_open()) {
-            return false;
-        }
-
-        ClearInstances();
-
         std::string line;
-        while (std::getline(input, line)) {
-            if (line.empty()) {
-                continue;
-            }
+        if (!Record::ReadLine(input, line) || line.rfind("ASSEMBLY|", 0) != 0 ||
+            line.size() < 42 || line[41] != '|') return false;
+        Assembly staged(line.substr(42));
+        if (!Record::ParseUUID(line.substr(9, 32), staged.m_ID)) return false;
 
-            std::stringstream parser(line);
-            std::string type;
-            std::getline(parser, type, '|');
-
-            if (type == "ASSEMBLY") {
-                std::string uuidText;
-                std::getline(parser, uuidText, '|');
-                ParseUUID(uuidText, m_ID);
-                std::getline(parser, m_Name);
-                continue;
-            }
-
-            if (type == "INSTANCE") {
-                std::vector<std::string> fields;
-                std::string field;
-                while (std::getline(parser, field, '|')) {
-                    fields.push_back(field);
-                }
-
-                if (fields.size() < 8U) {
-                    continue;
-                }
-
-                const std::string& instanceIdText = fields[0];
-                const std::string& partIdText = fields[1];
-                const std::string& name = fields[2];
-                const std::string& px = fields[3];
-                const std::string& py = fields[4];
-                const std::string& pz = fields[5];
-                const std::string& rx = fields[6];
-                const std::string& ry = fields[7];
-                const std::string rz = fields.size() > 8U ? fields[8] : "0";
-                const bool hasScale = fields.size() >= 12U;
-                const Geometry::Vector3 scale(
-                    hasScale ? std::stod(fields[9]) : 1.0,
-                    hasScale ? std::stod(fields[10]) : 1.0,
-                    hasScale ? std::stod(fields[11]) : 1.0
-                );
-                const std::string visibleText = hasScale
-                    ? (fields.size() > 12U ? fields[12] : "1")
-                    : (fields.size() > 9U ? fields[9] : "1");
-
-                UUID partId = UUID::Null();
-                if (!ParseUUID(partIdText, partId)) {
-                    continue;
-                }
-
-                auto part = library.GetPart(partId);
-                if (!part) {
-                    continue;
-                }
-
-                const uint32_t instanceId = static_cast<uint32_t>(std::stoul(instanceIdText));
+        uint32_t next = 0;
+        std::vector<std::tuple<uint32_t, uint32_t, std::string>> constraints;
+        while (Record::ReadLine(input, line)) {
+            if (line.empty()) continue;
+            const auto f = Record::Fields(line, '|');
+            if (f[0] == "INSTANCE") {
+                // V1 records may omit rz, visibility or all three scale factors.
+                if (f.size() < 9 || f.size() == 12 || f.size() > 14) return false;
+                UUID partId{};
+                uint32_t id{};
+                if (!Record::Parse(f[1], id) || !id || id == UINT32_MAX || staged.GetInstance(id) ||
+                    !Record::ParseUUID(f[2], partId)) return false;
+                const auto part = library.GetPart(partId);
+                if (!part) return false;
+                const bool hasScale = f.size() >= 13;
+                const size_t end = hasScale ? 13 : std::min<size_t>(10, f.size());
+                double values[9]{0,0,0, 0,0,0, 1,1,1};
+                for (size_t i = 4; i < end; ++i)
+                    if (!Record::Parse(f[i], values[i-4])) return false;
+                if (f.size() > end && f[end] != "0" && f[end] != "1") return false;
                 auto instance = std::make_shared<AssemblyInstance>(part);
-                instance->SetInstanceName(name);
-                instance->SetTransform(
-                    Geometry::Vector3(std::stod(px), std::stod(py), std::stod(pz)),
-                    Geometry::Vector3(std::stod(rx), std::stod(ry), std::stod(rz))
-                );
-                instance->SetScale(scale);
-                instance->SetVisible(visibleText == "1");
-                m_Instances[instanceId] = instance;
-                m_NextInstanceId = std::max(m_NextInstanceId, instanceId + 1U);
-                continue;
-            }
-
-            if (type == "CONSTRAINT") {
-                std::string instance1Text;
-                std::string instance2Text;
-                std::string constraintType;
-                std::getline(parser, instance1Text, '|');
-                std::getline(parser, instance2Text, '|');
-                std::getline(parser, constraintType);
-                AddConstraint(
-                    static_cast<uint32_t>(std::stoul(instance1Text)),
-                    static_cast<uint32_t>(std::stoul(instance2Text)),
-                    constraintType
-                );
-            }
+                instance->SetInstanceName(f[3]);
+                instance->SetTransform({values[0],values[1],values[2]}, {values[3],values[4],values[5]});
+                instance->SetScale({values[6],values[7],values[8]});
+                instance->SetVisible(f.size() == end || f[end] == "1");
+                staged.m_Instances.emplace(id, instance);
+                staged.m_NextInstanceId = std::max(staged.m_NextInstanceId, id + 1U);
+            } else if (f[0] == "CONSTRAINT") {
+                uint32_t a{}, b{};
+                if (f.size() != 4 || !Record::Parse(f[1], a) || !Record::Parse(f[2], b) ||
+                    a == b || f[3].empty()) return false;
+                constraints.emplace_back(a, b, f[3]);
+            } else if (f[0] == "NEXT") {
+                if (next || f.size() != 2 || !Record::Parse(f[1], next) || !next) return false;
+            } else return false;
         }
-
+        if (input.bad() || !input.eof() || (next && next < staged.m_NextInstanceId)) return false;
+        if (next) staged.m_NextInstanceId = next;
+        for (const auto& [a, b, type] : constraints) {
+            if (!staged.GetInstance(a) || !staged.GetInstance(b)) return false;
+            staged.AddConstraint(a, b, type);
+        }
+        m_ID = staged.m_ID;
+        m_Name.swap(staged.m_Name);
+        m_Instances.swap(staged.m_Instances);
+        m_Constraints.swap(staged.m_Constraints);
+        m_NextInstanceId = staged.m_NextInstanceId;
         return true;
     }
 
@@ -488,65 +424,47 @@ namespace SZM::Workshop3D {
             return false;
         }
 
-        std::ofstream manifest(fs::path(dirpath) / "assemblies.tsv");
-        if (!manifest.is_open()) {
-            return false;
-        }
-
-        manifest << "uuid\tname\tfile\tactive\n";
-        for (const auto& [id, assembly] : m_Assemblies) {
-            const std::string filename = SanitizeFilename(assembly->GetName()) + "_" + UUIDToString(id) + ".asm";
-            manifest << UUIDToString(id) << '\t'
-                     << assembly->GetName() << '\t'
-                     << filename << '\t'
-                     << ((m_ActiveAssemblyId == id) ? 1 : 0) << '\n';
-            assembly->SaveToJSON((fs::path(dirpath) / filename).string(), library);
-        }
-
-        return true;
+        if (!GetActiveAssembly()) return false;
+        return Record::Write(fs::path(dirpath) / "assemblies.tsv", [&](std::ostream& manifest) {
+            manifest << "uuid\tname\tfile\tactive\n";
+            for (const auto& [id, assembly] : m_Assemblies) {
+                const std::string filename = SanitizeFilename(assembly->GetName()) + "_" + UUIDToString(id) + ".asm";
+                if (!assembly->SaveToJSON((fs::path(dirpath) / filename).string(), library)) return false;
+                manifest << UUIDToString(id) << '\t' << assembly->GetName() << '\t'
+                         << filename << '\t' << (m_ActiveAssemblyId == id) << '\n';
+            }
+            return true;
+        });
     }
 
     bool AssemblyManager::LoadAllAssemblies(const std::string& dirpath, const PartLibrary& library) {
         std::ifstream manifest(fs::path(dirpath) / "assemblies.tsv");
-        if (!manifest.is_open()) {
-            return false;
-        }
-
-        m_Assemblies.clear();
-        m_NameIndex.clear();
-        m_ActiveAssemblyId = UUID::Null();
-
         std::string line;
-        std::getline(manifest, line);
-        while (std::getline(manifest, line)) {
-            if (line.empty()) {
-                continue;
-            }
-
-            std::stringstream parser(line);
-            std::string uuidText;
-            std::string name;
-            std::string filename;
-            std::string activeText;
-            std::getline(parser, uuidText, '\t');
-            std::getline(parser, name, '\t');
-            std::getline(parser, filename, '\t');
-            std::getline(parser, activeText);
-
-            auto assembly = std::make_shared<Assembly>(name);
-            assembly->LoadFromJSON((fs::path(dirpath) / filename).string(), library);
-            m_Assemblies[assembly->GetID()] = assembly;
-            m_NameIndex[assembly->GetName()] = assembly->GetID();
-
-            if (activeText == "1") {
-                m_ActiveAssemblyId = assembly->GetID();
+        if (!Record::ReadLine(manifest, line) || line != "uuid\tname\tfile\tactive") return false;
+        AssemblyManager staged;
+        while (Record::ReadLine(manifest, line)) {
+            if (line.empty()) continue;
+            auto f = Record::Fields(line, '\t');
+            UUID id{};
+            if (f.size() != 4 || !Record::ParseUUID(f[0], id) || staged.GetAssembly(id) ||
+                staged.GetAssemblyByName(f[1]) || f[2].empty() || fs::path(f[2]).has_parent_path() ||
+                (f[3] != "0" && f[3] != "1")) return false;
+            auto assembly = std::make_shared<Assembly>(f[1]);
+            if (!assembly->LoadFromJSON((fs::path(dirpath) / f[2]).string(), library) ||
+                assembly->GetID() != id || assembly->GetName() != f[1]) return false;
+            staged.m_Assemblies.emplace(id, assembly);
+            staged.m_NameIndex.emplace(f[1], id);
+            if (f[3] == "1") {
+                if (!staged.m_ActiveAssemblyId.IsNull()) return false;
+                staged.m_ActiveAssemblyId = id;
             }
         }
-
-        if (m_ActiveAssemblyId.IsNull() && !m_Assemblies.empty()) {
-            m_ActiveAssemblyId = m_Assemblies.begin()->first;
-        }
-        return !m_Assemblies.empty();
+        if (manifest.bad() || !manifest.eof() || staged.m_Assemblies.empty()) return false;
+        if (staged.m_ActiveAssemblyId.IsNull()) staged.m_ActiveAssemblyId = staged.m_Assemblies.begin()->first;
+        m_Assemblies.swap(staged.m_Assemblies);
+        m_NameIndex.swap(staged.m_NameIndex);
+        m_ActiveAssemblyId = staged.m_ActiveAssemblyId;
+        return true;
     }
 
 } // namespace SZM::Workshop3D

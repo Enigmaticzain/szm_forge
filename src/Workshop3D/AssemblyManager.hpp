@@ -91,7 +91,6 @@ namespace SZM::Workshop3D {
     class AssemblyManager {
     public:
         AssemblyManager() = default;
-        ~AssemblyManager() = default;
 
         std::shared_ptr<Assembly> CreateAssembly(const std::string& name);
         std::shared_ptr<Assembly> GetAssembly(const UUID& id);

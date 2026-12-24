@@ -60,6 +60,7 @@ namespace SZM::Workshop3D {
         bool LoadFromJSON(const std::string& filepath);
 
     private:
+        friend class PartLibrary; // Only the validated library reader restores persisted identity.
         UUID m_ID;
         Properties m_Properties;
         std::vector<Geometry::Vector3> m_Vertices;
@@ -74,7 +75,6 @@ namespace SZM::Workshop3D {
     class PartLibrary {
     public:
         PartLibrary() = default;
-        ~PartLibrary() = default;
 
         std::shared_ptr<Part> CreatePart(const std::string& name);
         std::shared_ptr<Part> RegisterPart(const std::shared_ptr<Part>& part);
