@@ -2,7 +2,7 @@
   "task": "11.018",
   "status": "ready",
   "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
-  "tested": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+  "tested": "ba2deb6b5e7293bffe96cd519b4964f074ec4eae",
   "owner": "glTF preview reviewer (11.018 independent replay)",
   "summary": "Report-only independent replay of 10.019 on branch point d460619d3b59452c34334a6e7846a3cb313b80fb. Owned fixture owned_box0p1_scale2.glb (sha256 547fa912...78812) measures 200.0 mm under scale 2 on three paths (mandated vitest suite x2, surrounding assets suite, standalone THREE parse); missing required extension rejected pre-loader; 3 open/close cycles leave 0 live geometries; attribution link visible; preview stays visual-only. Evidence: docs/reports/11.018/report.md and measurements.json. No product files edited. Issued Set 11 source 6515c4fb and prior package build b820db30 identities preserved by reference.",
   "skills": "szm-feature-reconstruction: traced fixture bytes -> GLTFLoader -> Box3 world bounds -> mm readout and disposal lifecycle, comparing each hop against the 10.019 proofs. review-changes: scoped diff is report-only (docs/reports/11.018/), product tree untouched, re-ran the mandated command plus surrounding suite and a standalone measurement with a scale-1 failing control.",
