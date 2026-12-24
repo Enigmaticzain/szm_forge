@@ -99,7 +99,7 @@
       "result": "pass"
     },
     {
-      "command": "Disposible merge-tree reproduction: git fetch origin pull/172/merge; worktree at merge commit b081e02abf3a2700b249b9d35abdb9279d35abdb929b282e23a with only docs/reports/11.011/proposed-tooling-fix.patch applied to scripts/test_set_cycle.py; python3 -B -m unittest scripts.test_set_cycle (shared file untouched in this PR)",
+      "command": "Disposable merge-tree reproduction: git fetch origin pull/172/merge; worktree at merge commit b081e02abf3a2700b249b9d35abdb929b282e23a with only docs/reports/11.011/proposed-tooling-fix.patch applied to scripts/test_set_cycle.py; python3 -B -m unittest scripts.test_set_cycle (shared file untouched in this PR)",
       "expected": "CI tooling defect attributed and proposed shared fix verified without editing shared files in this PR",
       "observed": "PASS as defect attribution + proposal verification: unpatched merge tree fails test_dispatch_is_separate_from_review 23 != 24 (plan.py short-circuits the ready 11.011 prompt); with only the proposed patch applied in the disposable worktree, that test passes and test_set_cycle is 6/6 OK. Full tooling suites locally 62/63, sole error test_plan history anchor caused by this clone's shallow graft (CI uses fetch-depth 0; sibling PRs on same ancestry pass tooling). Patch saved unapplied at docs/reports/11.011/proposed-tooling-fix.patch for the integrator.",
       "result": "pass"
