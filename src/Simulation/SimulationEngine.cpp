@@ -14,12 +14,38 @@
 #include <bit>
 #include <cmath>
 #include <map>
+#include <limits>
 
 namespace SZM {
 
 static std::atomic<int64_t> s_LastBridgeFailureNs{0};
 
 namespace {
+bool ValidDimensions(float area, float thickness) {
+    return std::isfinite(area) && std::isfinite(thickness) && area > 0 && thickness > 0;
+}
+
+bool AssignMaterial(SimulationComponent& comp, const std::string& materialId) {
+    const auto material = Materials::MaterialDatabase::GetInstance().GetMaterial(materialId);
+    auto positiveFloat = [](double x) {
+        return x >= std::numeric_limits<float>::min() && x <= std::numeric_limits<float>::max();
+    };
+    if (materialId.empty() || !material || !positiveFloat(material->density) ||
+        !positiveFloat(material->youngsModulus * 1.0e9) ||
+        !positiveFloat(material->yieldStrength * 1.0e6) ||
+        !(material->poissonsRatio > -1 && material->poissonsRatio < 0.5) ||
+        !(material->thermalConductivity >= 0 &&
+          material->thermalConductivity <= std::numeric_limits<float>::max())) return false;
+
+    comp.materialId = material->id;
+    comp.materialName = material->name;
+    comp.density = static_cast<float>(material->density);
+    comp.youngsModulus = static_cast<float>(material->youngsModulus * 1.0e9);
+    comp.yieldStrength = static_cast<float>(material->yieldStrength * 1.0e6);
+    comp.thermalConductivity = static_cast<float>(material->thermalConductivity);
+    return true;
+}
+
 std::string CcxInputSignature(const SimulationComponent& component) {
     const auto bits = [](float value) {
         return std::to_string(std::bit_cast<uint32_t>(value));
@@ -282,9 +308,14 @@ void SimulationEngine::Shutdown() {
 
 uint32_t SimulationEngine::AddComponent(const std::string& name) {
     auto comp = std::make_unique<SimulationComponent>();
+    comp->name = name;
+    return RegisterComponent(std::move(comp));
+}
+
+uint32_t SimulationEngine::RegisterComponent(std::unique_ptr<SimulationComponent> comp) {
     comp->id = m_NextComponentId;
     comp->generation = m_NextComponentGeneration++;
-    comp->name = name;
+    const auto& name = comp->name;
     if (m_Scheduler && m_Scheduler->GetCouplingManager()) {
         m_Scheduler->GetCouplingManager()->RegisterComponent(comp.get());
     }
@@ -329,10 +360,20 @@ uint32_t SimulationEngine::AddComponent(const std::string& name,
                                         const std::string& materialId,
                                         float area,
                                         float thickness) {
-    const uint32_t id = AddComponent(name);
-    SetComponentGeometry(id, area, thickness);
-    SetComponentMaterial(id, materialId);
-    return id;
+    auto comp = std::make_unique<SimulationComponent>();
+    if (!ValidDimensions(area, thickness) || !AssignMaterial(*comp, materialId)) {
+        std::cerr << "[SZM Simulation] Rejected invalid dimensions or material\n";
+        return 0;
+    }
+    comp->name = name;
+    comp->area = area;
+    comp->thickness = thickness;
+    return RegisterComponent(std::move(comp));
+}
+
+bool SimulationEngine::CanUseMaterial(const std::string& materialId) {
+    SimulationComponent candidate;
+    return AssignMaterial(candidate, materialId);
 }
 
 void SimulationEngine::RemoveComponent(uint32_t id) {
@@ -392,17 +433,7 @@ bool SimulationEngine::SetComponentMaterial(uint32_t id, const std::string& mate
         return false;
     }
 
-    const auto material = Materials::MaterialDatabase::GetInstance().GetMaterial(materialId);
-    if (!material.has_value()) {
-        return false;
-    }
-
-    comp->materialId = material->id;
-    comp->materialName = material->name;
-    comp->density = static_cast<float>(material->density);
-    comp->youngsModulus = static_cast<float>(material->youngsModulus * 1.0e9);
-    comp->yieldStrength = static_cast<float>(material->yieldStrength * 1.0e6);
-    comp->thermalConductivity = static_cast<float>(material->thermalConductivity);
+    if (!AssignMaterial(*comp, materialId)) return false;
     SyncComponentToEcs(*comp);
     return true;
 }
@@ -413,7 +444,7 @@ bool SimulationEngine::SetComponentGeometry(uint32_t id, float area, float thick
         return false;
     }
 
-    if (!std::isfinite(area) || !std::isfinite(thickness) || area <= 0.0f || thickness <= 0.0f) {
+    if (!ValidDimensions(area, thickness)) {
         return false;
     }
     comp->area = area;

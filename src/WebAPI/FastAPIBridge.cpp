@@ -1325,8 +1325,12 @@ bool APIManager::Initialize(uint16_t basePort, const std::string& uiDistPath) {
                     const std::string name = body.value("name", "Four-Leg Table Study");
                     const std::string mat = body.value("materialId", "MAT-STEEL-STRUCT");
                     const float loadKg = body.value("loadKg", 200.0f);
+                    if (!SimulationEngine::CanUseMaterial(mat)) {
+                        return nlohmann::json{{"ok", false}, {"error", "Unknown or incomplete material."}};
+                    }
                     svc.CreateNewProject(name);
                     auto table = svc.CreateTable(mat, loadKg);
+                    if (!table.at("ok").get<bool>()) return table;
                     auto limits = svc.RunLimitSweep();
                     auto improved = svc.RunAIImprove();
                     return nlohmann::json{
