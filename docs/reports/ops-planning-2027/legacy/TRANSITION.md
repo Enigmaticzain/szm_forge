@@ -1,0 +1,69 @@
+# From the current batch to the 2027 preview
+
+**Continue Set 11. Annual issuance stays closed.** At the 24 December 2026 UTC read, the [dispatcher](../../../../scripts/dispatch.py) had a development input for 11 and no later published integration. The oldest pending [owner review](../../../../agent_plans/record.json) was 3.002. **Zero of 48** required integration handoffs were present on main. A new calendar year changes none of these facts.
+
+| Identity | Revision | Use |
+|---|---|---|
+| Control on main | `d460619d3b59452c34334a6e7846a3cb313b80fb` | Current tools, briefs and historical decisions |
+| Set 11 development | `6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd` | Continue each worker on the issued input |
+| Set 10 package | `b820db30d80e690c9a2c93386ebfff835a00dc05` | Verify the actual installed bytes, identity, rollback and measurements |
+
+## How to reproduce the decision
+
+Run from the planning checkout with Python 3.12. The first two commands run offline. The third reads GitHub through `gh` and Git and requires current full main history. None issues a prompt, touches a production claim, changes an owner record or performs a merge.
+
+```sh
+python3 -B scripts/annual_transition.py
+python3 -B -m unittest scripts.test_annual_transition
+python3 -B scripts/annual_transition.py --live
+```
+
+Exit zero means the evidence is consistent. Expect `development` 11, `dependency_verified` false and `annual` preview only. The [audit](../../../../scripts/annual_transition.py) verifies the [300 dispositions](transition.csv), exact card dependencies, accepted replay flags, retired aliases and inherited Set 10 coverage against the existing plan. The offline result describes the [capture](current.json). Live mode checks open PR identifiers, heads, branches, targets, draft states, Set 11 IDs, remote heads, main protection settings and the published integration chain. Only the planning PR's own changing head may advance on its recorded branch. Review that revision independently. A missing response or drift stops the live check. Reconcile changed evidence in a reviewed update. Never substitute a cached pass.
+
+The [five tests](../../../../scripts/test_annual_transition.py) passed here and with #155 in the [disposable combined export](../ACCEPTANCE.md). Include `SECURITY.md`, the legacy directory and both transition scripts when reproducing that export. A missing reference index in the initial isolated test was corrected by copying the repository's reviewed `REUSE.md` into the fixture. The test repository has no network remote. It creates synthetic commits and a local tracking ref, runs `plan.working_products`, `plan.handoffs` with publication checks, and exercises the normal scheduler. Only the synthetic complete 10B–57B chain reaches the end of legacy development. Missing 10B, unsigned or mismatched development, unpublished evidence, missing owner links and changed final package bytes cannot clear the dependency. Even the positive case stays a preview. A separate proposed PR adding its own 68.001 brief and return fails the trusted-base check. This proves routing and validation behavior only. The fixture contains no real measurements, approvals or verified identities.
+
+## What to do with the 300 assignments
+
+1. Preserve the 14 historical baseline outcomes separately. Keep 28 accepted worker decisions replay-only, including 3.001 on #73. Retain their original evidence even if a newer branch claims the same result. Keep ten retired aliases 58B–67B retired.
+2. Reconcile the 15 earlier outstanding workers with the [review through Set 7](../../../engineering/reviews/SET_7.md), #84 and the combined Set 9 source `3cf23cb9059df6066145b50d64f2f23224df7cdf`. Start with 3.002 and its mixed-unit failure. Recover evidence from #78–83 and #85 for section, service, dependency invalidation, connected workflow, offline budget, contact and recovery work. The release owner records credit in order only after checking the combined result. Resume only unfinished checks or repairs.
+3. Carry the [24 Set 10 checks](../../../engineering/reviews/SET_10.md) and 10B through Set 11 and 11B. Preserve the source table including branch-only inputs, #109–111 and the [existing package evidence](../../10B.001/progress.md). Compare the later heads of #88–90, #92–100, #102–106 and #108 to the ported changes. Apply each unique change once. Keep both 10B proposals, #141 for live manifest evidence and #142 for isolated diagnostics and the autosave test. The draft receipt has no approval value.
+4. Resolve the 24 Set 11 workers below. One 11B integrator carries all reports and the tested history, replays disputed, missing and changed cases on the combined candidate, and records failures under the original IDs. A blocked worker can trigger recovery when all have returned. It cannot pass integration. Only a ready published combined return with every required worker and a new tested descendant on main supplies the development input to 12.
+5. Retain the 207 later assignments in execution order. Each batch uses the prior reviewed combined revision. Keep 65.001, 66.001 and 67.001 in batches 55, 56 and 57 for independent regression, rebuild and rollback, and frozen-artifact review. The 252 workers and 48 integrators occupy 57 worker batches and 48 integration batches. The cap of 24 workers says nothing about approval capacity.
+
+## Set 11 recovery at the refreshed heads
+
+Twenty-five PRs cover 21 workers. The 19 blocked, three working and three ready labels are author reports. The [capture](current.json) records each exact head, tested SHA, base, status and prior #155 classification. Re-reading every return at the pinned heads reproduced all 25 base, tested and status triples in [#155's reconciliation](https://github.com/Enigmaticzain/szm_forge/blob/3b01700acc9011ff5fc75ecf3849823bdae68638/docs/reports/ops-readiness-2027-continuation/SET11_RECONCILIATION.md). **None has a verified ownership submission here.** Keep one writer per ID and the [specific independent check for every worker](../../../engineering/reviews/SET_11.md). Restrict 11.004–024 to their report folders.
+
+| Workers | Preserve and continue |
+|---|---|
+| 11.001, .016, .018 | No matching PR or remote report directory. Recover original local work before assigning any replacement. Continue the package plate, MuJoCo and glTF checks respectively. |
+| .002, .003 | Preserve #150 registry, routes and tests and #134 starter verifier and tests. Complete independent C2 and downloaded-package replay respectively. |
+| .004 | Compare #149 with its retained #121 checkpoint. Repeat C2 on the issued source. |
+| .005 | Compare #147 with #123. Complete browser and independent mixed-unit checks. |
+| .006 | Retain #146 and #122. #146 used main as its input and its checks failed. Replay the mate changes on the issued source and repair the failing verification. |
+| .007, .008, .009 | Continue #136, #124 and #138. Compare #124 with the separate diagnostic at `arena/432b2126-szm-forge` head `f98a8e269c6f503c14d715c1042dbce4721043a2`. Keep both sources of evidence. |
+| .010 | Compare #148 with #126. #148 has the expected rows but disputed independent evidence, failing CI and no ownership receipt in #155. Preserve its test proposal and independently repeat STEP. |
+| .011–.013 | Resume #139, #130 and #132 for fallback, BOM and gearbox replay. |
+| .014, .020 | #135 skips evidence and #140 lacks required rows. Recheck manifest rights and material separation even though both returns say ready. |
+| .015, .017, .019, .021 | Continue #125, #129, #131 and #127 for USD, SDF, nested permissions and supplier controls. |
+| .022–.024 | Keep #133, #137 and #128 for identity, offline budget and interrupted-save checks on the reference installation. |
+
+The four proposed continuations are review priorities. The owner must compare both diffs, credit retained contributions and designate the writer before any cleanup. Keep the [conversation links](README.md) and alternate checkpoint. The read-only call to `plan.next_stage(jobs, plan.working_products(jobs), live=True)` on the existing dispatcher and the isolated matrix replay both returned all 24 in batch 11, with four conflicts, three local-work checks, two evidence refreshes, two working and thirteen blocked. A recovery packet never authorizes a duplicate implementation.
+
+## Pending dependencies and security
+
+The [original inventory](../github.json) still accounts for 68 open PRs and 171 branch heads. The five additions in [current.json](current.json) bring this to 73 and 176. The paginated open-pull API and `git ls-remote --heads origin` agreed. A read-only GraphQL pass on every branch's `docs/reports` tree found 26 Set 11 locations, the 25 PR heads and the alternate .008 branch. A large query timed out and smaller pages of eight succeeded. Review-thread pages were complete with zero unresolved threads. Ten check rollups failed, including #146 and #148. These are dated observations. Refresh checks, conversations and ownership before using a head.
+
+- Preserve earlier #15 AI evaluation, #19 assembly, #22 desktop path, #37 datum, #39 joint and #48 sketch work. Compare it with accepted outcomes and the installed path before porting gaps. Keep #118 presentation work separate from engineering proof. Compare #119 and #144 guidance against the current working agreement.
+- #120 supplies research and #151 proposes analysis tooling. Keep source, license and vendor review separate from implementation. Review #159 guidance after checking the current local skill set.
+- Git ancestry confirms #152 and #153 feed #154 at `7405598ad45a8a7f2d9316f081391bcd2df8624a`. #155 at `3b01700acc9011ff5fc75ecf3849823bdae68638` still targets #154's branch. Preserve both histories, the [F36–F38 controls](README.md#why-154-alone-cannot-gate-adoption), return protection, attribution and independent review. Review and test the combined stack before adoption. Main still lacks its claim manager.
+- #156 is this planning review. #157 at `0b025df5bba1f5231579585f610ba5debab4b39b` owns proposed engineering contracts. #158 at `21107cdfdc828a4e18b827585cb2d56a4f19cf17` supplies research. Keep the [70B–73B reservations](../../../engineering/annual/MIGRATION.md). #160 at `6de89d96838cbba1a87d6d4a6bf3ec111a86655a` targets #157's `work` branch. Its two added files preserve a [baseline](https://github.com/Enigmaticzain/szm_forge/blob/6de89d96838cbba1a87d6d4a6bf3ec111a86655a/docs/reports/ops-core-repairs-2027/baseline.json) and return. Nine native failures and two incorrect HTTP results still require repair and independent replay by that team. Do not duplicate those repairs in the annual preview.
+- Preserve the [security policy](../../../../SECURITY.md), last changed on main at `03bd467badc9d82b7d60a0f5bf8a612ba163a1cc`. Merged #145 includes `70b13cec390081f19dadc556d4647f9b75af2d38` for review provenance and safe delivery summaries. Main's branch API reported protection false and required status enforcement off. Verify effective rules, trusted control sources, independent reviewers and required checks before any owner-authorized pilot. Keep sensitive reports private and physical actuation disabled.
+
+## Condition for the first annual batch
+
+Development can continue while qualification is incomplete. To clear **only the historical dependency**, require a continuous published 10B–57B evidence chain, the documented package-to-issued-source ancestry, matching tested development products from 11B onward, independent reviews, device and package links where applicable, and the same frozen digest at 56B and 57B. The owner must inspect the actual evidence and final decision. URLs alone cannot prove approval.
+
+Every first-batch worker depends on 57B.001. Before any migration, the owner and independent reviewer must compare the actual combined result to each applicable annual requirement. Credit proven coverage by linking the exact revision, old ID, reviewer, adverse case and observed result. Suppress duplicate implementation and retain only missing evidence or a changed requirement in the same plan. If any contribution is unresolved, keep its original return and defer affected annual work. Do not infer retirement from a date.
+
+The present PR, dispatch and finish paths need a reviewed trusted annual brief resolver, protected ownership and a separate owner migration decision. Rehearse denial and recovery before enabling any real issue. If the migration fails, leave annual work in preview, preserve the last verified legacy revision and resume the same unfinished PR. No owner decision, product release or production activation is recorded by this audit.
