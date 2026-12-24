@@ -80,6 +80,7 @@ namespace SZM::Workshop3D {
         std::shared_ptr<Part> RegisterPart(const std::shared_ptr<Part>& part);
         std::shared_ptr<Part> GetPart(const UUID& id);
         std::shared_ptr<Part> GetPart(const UUID& id) const;
+        // Display names are mutable. Ambiguous names return nullptr. Use the UUID instead.
         std::shared_ptr<Part> GetPartByName(const std::string& name);
         std::shared_ptr<Part> GetPartByName(const std::string& name) const;
         bool RemovePart(const UUID& id);
@@ -98,7 +99,6 @@ namespace SZM::Workshop3D {
 
     private:
         std::map<UUID, std::shared_ptr<Part>> m_Parts;
-        std::map<std::string, UUID> m_NameIndex;
     };
 
 } // namespace SZM::Workshop3D

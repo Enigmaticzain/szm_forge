@@ -206,15 +206,10 @@ namespace SZM::Workshop3D {
             return nullptr;
         }
 
-        const auto& props = part->GetProperties();
-        const auto existing = GetPartByName(props.name);
-        if (existing && existing->GetID() != part->GetID()) {
-            RemovePart(existing->GetID());
-        }
-
-        m_Parts[part->GetID()] = part;
-        m_NameIndex[props.name] = part->GetID();
-        return part;
+        // A new import may share its label with a part already placed in a
+        // workshop. Never evict that definition or rebind an existing UUID.
+        const auto [it, inserted] = m_Parts.emplace(part->GetID(), part);
+        return inserted || it->second == part ? part : nullptr;
     }
 
     std::shared_ptr<Part> PartLibrary::GetPart(const UUID& id) {
@@ -228,19 +223,17 @@ namespace SZM::Workshop3D {
     }
 
     std::shared_ptr<Part> PartLibrary::GetPartByName(const std::string& name) {
-        const auto found = m_NameIndex.find(name);
-        if (found == m_NameIndex.end()) {
-            return nullptr;
-        }
-        return GetPart(found->second);
+        return static_cast<const PartLibrary&>(*this).GetPartByName(name);
     }
 
     std::shared_ptr<Part> PartLibrary::GetPartByName(const std::string& name) const {
-        const auto found = m_NameIndex.find(name);
-        if (found == m_NameIndex.end()) {
-            return nullptr;
+        std::shared_ptr<Part> match;
+        for (const auto& [id, part] : m_Parts) {
+            if (part->GetProperties().name != name) continue;
+            if (match) return nullptr;
+            match = part;
         }
-        return GetPart(found->second);
+        return match;
     }
 
     bool PartLibrary::RemovePart(const UUID& id) {
@@ -249,14 +242,12 @@ namespace SZM::Workshop3D {
             return false;
         }
 
-        m_NameIndex.erase(found->second->GetProperties().name);
         m_Parts.erase(found);
         return true;
     }
 
     void PartLibrary::ClearAll() {
         m_Parts.clear();
-        m_NameIndex.clear();
     }
 
     std::shared_ptr<Part> PartLibrary::ImportFromSTEP(const std::string& filepath) {
@@ -303,7 +294,7 @@ namespace SZM::Workshop3D {
                 for (const auto& [id, part] : m_Parts) {
                     const auto& props = part->GetProperties();
                     if (!ValidMesh(*part) || !std::isfinite(props.density) || !std::isfinite(props.mass) ||
-                        props.name.empty() || GetPartByName(props.name) != part) return false;
+                        props.name.empty() || part->GetID() != id) return false;
                     output << UUIDToString(id);
                     auto field = [&](const std::string& s) {
                         if (s.find_first_of("\t\r\n") != std::string::npos) return false;
@@ -345,7 +336,7 @@ namespace SZM::Workshop3D {
             if (extended ? f.size() != 14 : (f.size() != 13 && f.size() != 12)) return false;
             UUID id{};
             if (!Record::ParseUUID(f[0], id) || staged.GetPart(id) ||
-                f[1].empty() || staged.GetPartByName(f[1])) return false;
+                f[1].empty()) return false;
             auto part = std::make_shared<Part>(f[1]);
             part->m_ID = id;
             auto& props = part->m_Properties;
@@ -368,11 +359,10 @@ namespace SZM::Workshop3D {
                     return false;
                 }
             }
-            staged.RegisterPart(part);
+            if (!staged.RegisterPart(part)) return false;
         }
         if (!input.eof() || input.bad()) return false;
         m_Parts.swap(staged.m_Parts);
-        m_NameIndex.swap(staged.m_NameIndex);
         return true;
     }
 

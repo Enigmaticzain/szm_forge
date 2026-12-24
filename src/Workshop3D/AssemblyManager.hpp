@@ -95,6 +95,7 @@ namespace SZM::Workshop3D {
         std::shared_ptr<Assembly> CreateAssembly(const std::string& name);
         std::shared_ptr<Assembly> GetAssembly(const UUID& id);
         std::shared_ptr<const Assembly> GetAssembly(const UUID& id) const;
+        // Display names are mutable. Ambiguous names return nullptr. Use the UUID instead.
         std::shared_ptr<Assembly> GetAssemblyByName(const std::string& name);
         bool RemoveAssembly(const UUID& id);
 
@@ -111,7 +112,6 @@ namespace SZM::Workshop3D {
 
     private:
         std::map<UUID, std::shared_ptr<Assembly>> m_Assemblies;
-        std::map<std::string, UUID> m_NameIndex;
         UUID m_ActiveAssemblyId = UUID::Null();
     };
 

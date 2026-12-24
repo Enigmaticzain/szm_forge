@@ -86,7 +86,7 @@ namespace SZM::Workshop3D {
             part->SetProperties(props);
         }
 
-        m_PartLibrary.RegisterPart(part);
+        if (!m_PartLibrary.RegisterPart(part)) return nullptr;
         m_SelectedPartId = part->GetID();
         return part;
     }

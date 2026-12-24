@@ -381,7 +381,6 @@ namespace SZM::Workshop3D {
     std::shared_ptr<Assembly> AssemblyManager::CreateAssembly(const std::string& name) {
         auto assembly = std::make_shared<Assembly>(name);
         m_Assemblies[assembly->GetID()] = assembly;
-        m_NameIndex[name] = assembly->GetID();
 
         if (m_ActiveAssemblyId.IsNull()) {
             m_ActiveAssemblyId = assembly->GetID();
@@ -400,11 +399,13 @@ namespace SZM::Workshop3D {
     }
 
     std::shared_ptr<Assembly> AssemblyManager::GetAssemblyByName(const std::string& name) {
-        const auto found = m_NameIndex.find(name);
-        if (found == m_NameIndex.end()) {
-            return nullptr;
+        std::shared_ptr<Assembly> match;
+        for (const auto& [id, assembly] : m_Assemblies) {
+            if (assembly->GetName() != name) continue;
+            if (match) return nullptr;
+            match = assembly;
         }
-        return GetAssembly(found->second);
+        return match;
     }
 
     bool AssemblyManager::RemoveAssembly(const UUID& id) {
@@ -413,7 +414,6 @@ namespace SZM::Workshop3D {
             return false;
         }
 
-        m_NameIndex.erase(found->second->GetName());
         m_Assemblies.erase(found);
 
         if (m_ActiveAssemblyId == id) {
@@ -441,6 +441,7 @@ namespace SZM::Workshop3D {
         return Record::Write(fs::path(dirpath) / "assemblies.tsv", [&](std::ostream& manifest) {
             manifest << "uuid\tname\tfile\tactive\n";
             for (const auto& [id, assembly] : m_Assemblies) {
+                if (assembly->GetID() != id) return false;
                 const std::string filename = SanitizeFilename(assembly->GetName()) + "_" + UUIDToString(id) + ".asm";
                 if (!assembly->SaveToJSON((fs::path(dirpath) / filename).string(), library)) return false;
                 manifest << UUIDToString(id) << '\t' << assembly->GetName() << '\t'
@@ -460,13 +461,12 @@ namespace SZM::Workshop3D {
             auto f = Record::Fields(line, '\t');
             UUID id{};
             if (f.size() != 4 || !Record::ParseUUID(f[0], id) || staged.GetAssembly(id) ||
-                staged.GetAssemblyByName(f[1]) || f[2].empty() || fs::path(f[2]).has_parent_path() ||
+                f[2].empty() || fs::path(f[2]).has_parent_path() ||
                 (f[3] != "0" && f[3] != "1")) return false;
             auto assembly = std::make_shared<Assembly>(f[1]);
             if (!assembly->LoadFromJSON((fs::path(dirpath) / f[2]).string(), library) ||
                 assembly->GetID() != id || assembly->GetName() != f[1]) return false;
             staged.m_Assemblies.emplace(id, assembly);
-            staged.m_NameIndex.emplace(f[1], id);
             if (f[3] == "1") {
                 if (!staged.m_ActiveAssemblyId.IsNull()) return false;
                 staged.m_ActiveAssemblyId = id;
@@ -475,7 +475,6 @@ namespace SZM::Workshop3D {
         if (manifest.bad() || !manifest.eof() || staged.m_Assemblies.empty()) return false;
         if (staged.m_ActiveAssemblyId.IsNull()) staged.m_ActiveAssemblyId = staged.m_Assemblies.begin()->first;
         m_Assemblies.swap(staged.m_Assemblies);
-        m_NameIndex.swap(staged.m_NameIndex);
         m_ActiveAssemblyId = staged.m_ActiveAssemblyId;
         return true;
     }

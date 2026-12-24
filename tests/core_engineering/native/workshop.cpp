@@ -150,6 +150,31 @@ int main(int argc, char** argv) try {
             require(!app.RunSimulation(0.01f) && !app.SetupSimulation() &&
                     !app.GetSimulationComponentForInstance(a), "silent material substitution");
             require(assembly->AddInstance(part) > discarded, "recycled occurrence ID");
+
+            // A second import with the same label must not evict a live part.
+            auto& parts = app.GetPartLibrary();
+            const auto other = parts.CreatePart("板");
+            require(other && other != part && parts.GetPart(id) == part && !parts.GetPartByName("板"),
+                    "part label overrode identity");
+            require(!parts.RegisterPart(std::make_shared<Part>(*part)) && parts.GetPart(id) == part,
+                    "conflicting UUID rebound");
+            auto& assemblies = app.GetAssemblyManager();
+            const auto second = app.CreateAssembly(assembly->GetName());
+            require(!second.IsNull() && !assemblies.GetAssemblyByName(assembly->GetName()), "assembly label ambiguity");
+            const auto names = (dir / "same-names").string();
+            require(app.SaveWorkshop(names) && app.LoadWorkshop(names), "same labels must round trip");
+            require(assemblies.GetAssembly(second) && assemblies.GetActiveAssembly()->GetID() == owner &&
+                    parts.GetPart(other->GetID()) && app.GetSelectedInstance() &&
+                    parts.GetPart(id) == app.GetSelectedInstance()->GetPart() &&
+                    !parts.GetPartByName("板"), "duplicate labels changed identity");
+            auto renamed = parts.GetPart(other->GetID())->GetProperties();
+            renamed.name = "spare";
+            parts.GetPart(other->GetID())->SetProperties(renamed);
+            assemblies.GetAssembly(second)->SetName("spare assembly");
+            require(parts.GetPartByName("板") == parts.GetPart(id) &&
+                    parts.GetPartByName("spare") == parts.GetPart(other->GetID()) &&
+                    assemblies.GetAssemblyByName("spare assembly") == assemblies.GetAssembly(second) &&
+                    app.SaveWorkshop(names), "renamed label kept a stale index");
         }
     }
     app.Shutdown();
