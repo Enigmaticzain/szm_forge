@@ -3,7 +3,7 @@ import math
 
 import pytest
 from cad_service.documents import DocumentStore, DocumentError
-from cad_service.part_contract import (definition_from_document, load_part_contract,
+from cad_service.part_contract import (PartContractError, definition_from_document, load_part_contract,
                                        verify_fixture_results)
 from experimental.core_engineering.geometry import convert, dimensions_mm, refresh, step_exchange
 
@@ -30,8 +30,12 @@ def test_scale_and_exchange(tmp_path, monkeypatch):
     contract = copy.deepcopy(load_part_contract())
     d = contract["definitions"][0]
     d["unit"] = "m"
-    verify_fixture_results(contract)  # baseline blind spot, fixture verifier assumes mm
+    with pytest.raises(PartContractError, match="volume_mm3"):
+        verify_fixture_results(contract)  # 72000 mm³ cannot describe dimensions relabelled as m
     assert math.prod(dimensions_mm(d)) == 72000 * 10**9
+    d["spec"] = {k: v / 1000 if k != "kind" else v for k, v in d["spec"].items()}
+    contract["results"][0]["key"]["unit"] = "m"
+    verify_fixture_results(contract)
     d["spec"] = dict(kind="box", length=.1, width=.02, height=.01)
     record = step_exchange(d, tmp_path)
     assert record["volume_mm3"] == pytest.approx(20000, abs=1e-6)
@@ -82,3 +86,12 @@ def test_reopen_two_instances_and_reject_late_volume():
         assert result["state"] == "invalidated"
         assert result["output"]["volume_mm3"] == pytest.approx(72000)
         assert jobs.current(changed) is None
+
+def test_final_safe_revision_cannot_be_advanced():
+    from cad_service.part_contract import update_occurrence_placement
+    contract = load_part_contract()
+    left = contract["occurrences"][0]
+    left["revision"] = 2**53 - 1
+    with pytest.raises(PartContractError, match="safe integer"):
+        update_occurrence_placement(contract, left["instanceId"], left["placement"])
+    assert left["revision"] == 2**53 - 1
