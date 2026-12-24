@@ -1,5 +1,5 @@
 {
-  "version": "2027.1.5",
+  "version": "2027.2.0",
   "state": "PARTIALLY COMPLETE",
   "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
   "issued": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
@@ -224,5 +224,17 @@
   },
   "diagnostic_failures": [
     "Native probe completed with 3 passing regressions, passing synthetic exchange and 9 confirmed product failures. See MIGRATION.md."
-  ]
+  ],
+  "continuation": {
+    "reviewed": "38058b2bacb742c168c82451e27aac60804d7cbd",
+    "status": "Revision in progress. Live launch disabled.",
+    "done": [
+      "Read PR 156, rechecked 157/158 and security policy, inventoried repeated instructions and 160 evidence."
+    ],
+    "next": [
+      "Review stage outcomes and couple meaningful tests",
+      "Rehearse isolated pilots, transition and replacement",
+      "Test lane models, negative controls, audit, and publish updated PR"
+    ]
+  }
 }
