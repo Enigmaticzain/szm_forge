@@ -286,11 +286,13 @@
     "at": "2026-12-24T17:05Z",
     "input": "0b1521e7ce6740aeac45c9090207a5701f830957",
     "done": [
-      "Verified live PR stack and inventory. Kept historical repair evidence separate. Added mass, volume and restart controls at 71B. Passed 13 transition and intake tests."
+      "Verified live PR stack and inventory. Kept historical repair evidence separate. Added mass, volume and restart controls at 71B. Passed 13 transition and intake tests.",
+      "Qualified scheduling map and seven queue tests with full 10980-ID coverage. Preserved 1064 execution sets. See scheduling/README.md.",
+      "Staged 532 disabled issue bundles outside CONTROL. Two consecutive synthetic integrations recovered to 70.001 with four real product controls. See rehearsal.json."
     ],
     "next": [
-      "Build and rehearse annual dispatcher on the isolated ownership stack. Validate actual application paths.",
-      "Audit expanded briefs, measure scheduling, complete acceptance.json, integrate CI and report residual holds."
+      "Complete live boundary safeguards and negative tests. Verify ownership overlay, replay controls and latest refs.",
+      "Validate coordinated semantics and acceptance matrix, publish operating guide, return and PR update."
     ]
   }
 }

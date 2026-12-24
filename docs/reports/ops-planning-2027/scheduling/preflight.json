@@ -1,0 +1,74 @@
+{
+  "revision": "54048122de270f55a80af9a928efa39cd05d481b",
+  "compiler": "g++ (Debian 14.2.0-19) 14.2.0",
+  "flags": [
+    "-std=c++20",
+    "-O0"
+  ],
+  "python": "3.12.14",
+  "machine": "x86_64",
+  "inputs": {
+    "tests/test_assembly_world_bounds.cpp": "896669076a5b0e12d3f9ba5802bf2f88214c0d7a74b9b048daf47d2ab5109a65",
+    "src/Assembly/WorldBounds.hpp": "de0066e7a6bb47254a4c9dff6c690c7640e94726e7ee4c64794c1141426ebf9c",
+    "src/Geometry/AABB.hpp": "ba6df0af3f7fb4722732e16c0989d39e2b486ef0182eb6d21faba6bd009fa85b",
+    "src/Geometry/MathTypes.hpp": "90be8b71932eef7f9ce84a01b08288e650090aabe09a20a00f1786b3899986e9",
+    "tests/test_workshop_rasterizer.cpp": "21b5df6768857850a6d3e3ccdaf198c25b71b78e531ce8c10f010526d5d6fb2c",
+    "src/Workshop3D/WorkshopRasterizer.hpp": "90cc449ae94d9e91a0f4ac02322ebe7a35ae79de6aca05a7b5e2aa4d5ee8d7d8"
+  },
+  "previous": {
+    "revision": "534e4340d0a28c7eef06442cd15be605967133e0",
+    "seconds": 2.649688,
+    "jobs": 2,
+    "affected": [],
+    "results": [
+      {
+        "target": "assembly",
+        "key": "ecefb275e7faddc5337f2731b132aa1f5fbaa08239053216a3286ff706f3a922",
+        "binary": "00c8ca9e6390f30066e7d7ef948417e582865cec3918f45e38c32c5da7cfa6b3",
+        "reused": false,
+        "code": 0,
+        "output": "85b581021ed45e6b2e7a6fda00749cf99df991d69f30e6ba63968f407cc71f7b",
+        "seconds": 2.646188
+      },
+      {
+        "target": "raster",
+        "key": "63a92cee87e7906c6a0917e506fb07c8b0ebb93ecff9214e6aa4853294febd88",
+        "binary": "5a1410a0301d44b6a10d1dac77298c9f0fb582d57f81ca7912358cbe4547dd23",
+        "reused": false,
+        "code": 0,
+        "output": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "seconds": 2.048097
+      }
+    ],
+    "complete": true
+  },
+  "verification": {
+    "seconds": 0.235468,
+    "jobs": 2,
+    "affected": [
+      "assembly",
+      "raster"
+    ],
+    "results": [
+      {
+        "target": "assembly",
+        "key": "ecefb275e7faddc5337f2731b132aa1f5fbaa08239053216a3286ff706f3a922",
+        "binary": "00c8ca9e6390f30066e7d7ef948417e582865cec3918f45e38c32c5da7cfa6b3",
+        "reused": true,
+        "code": 0,
+        "output": "85b581021ed45e6b2e7a6fda00749cf99df991d69f30e6ba63968f407cc71f7b",
+        "seconds": 0.232802
+      },
+      {
+        "target": "raster",
+        "key": "63a92cee87e7906c6a0917e506fb07c8b0ebb93ecff9214e6aa4853294febd88",
+        "binary": "5a1410a0301d44b6a10d1dac77298c9f0fb582d57f81ca7912358cbe4547dd23",
+        "reused": true,
+        "code": 0,
+        "output": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "seconds": 0.222876
+      }
+    ],
+    "complete": true
+  }
+}
