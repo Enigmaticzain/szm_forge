@@ -138,7 +138,7 @@ def _apply(state, op):
         state["parts"] = updated
     elif kind == "dimension" and args == {"axis", "value", "unit"} and op["axis"] in AXES:
         d = defs[target]
-        d["spec"][op["axis"]] = convert(op["value"], op["unit"], d["unit"])
+        d["spec"] = {**d["spec"], op["axis"]: convert(op["value"], op["unit"], d["unit"])}
         dimensions_mm(d)
         d["shapeRevision"] += 1
     elif kind == "material" and args == {"materialId", "value", "unit"}:
@@ -278,12 +278,14 @@ class Project:
     def commit(self, actor, request, *, cancelled=None):
         return self._execute(actor, request, False, None, cancelled)
 
-    def confirm(self, actor, request, *, reviewer, receipt):
+    def confirm(self, actor, request, *, reviewer, receipt, cancelled=None):
         if reviewer.proposal_only or "approve" not in reviewer.grants or not reviewer.name.strip():
             raise PermissionError("host confirmation required")
         if actor.name == reviewer.name or not actor.proposal_only:
             raise PermissionError("separate reviewer required")
-        return self._execute(actor, request, False, (reviewer.name, receipt["digest"]))
+        if any(op["op"] not in reviewer.grants for op in request["ops"]):
+            raise PermissionError("reviewer cannot grant an operation they do not own")
+        return self._execute(actor, request, False, (reviewer.name, receipt["digest"]), cancelled)
 
     def _execute(self, actor, request, preview, approval, cancelled=None):
         with self._lock:
