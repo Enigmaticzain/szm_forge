@@ -36,7 +36,7 @@ namespace SZM {
     struct TelemetryStream {
         std::string streamId;
         std::string assetUUID;
-        std::vector<SensorDataPoint> history;
+        std::vector<SensorDataPoint> history; // accepted arrival order, timestamp in seconds
         double currentAverage;
         std::unordered_map<std::string, AlertThreshold> thresholds;
         double maxHistorySize = 10000; // Maximum data points to keep
@@ -69,10 +69,10 @@ namespace SZM {
         /// Push a new data point into a telemetry stream
         void PushData(const std::string& streamId, const std::string& sensorType, double timestamp, double value);
 
-        /// Get the latest aggregated value for a specific stream and sensor type
+        /// Largest timestamp wins. On a tie use the most recent arrival.
         double GetLatestValue(const std::string& streamId, const std::string& sensorType) const;
 
-        /// Query data within a time range
+        /// Query an inclusive time range sorted by event time, stable across ties.
         std::vector<SensorDataPoint> QueryByTimeRange(const std::string& streamId, 
                                                        double startTime, double endTime) const;
 
@@ -128,7 +128,7 @@ namespace SZM {
                                                         const std::string& sensorType,
                                                         double timestamp,
                                                         double value);
-        double GetLatestValueUnlocked(const TelemetryStream& stream, const std::string& sensorType) const;
+        const SensorDataPoint* LatestPointUnlocked(const TelemetryStream& stream, const std::string& sensorType) const;
         void PruneHistory(TelemetryStream& stream);
         void NotifyDataArrival(const std::string& streamId, const SensorDataPoint& point);
     };

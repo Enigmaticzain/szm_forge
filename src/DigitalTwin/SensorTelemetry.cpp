@@ -8,6 +8,17 @@
 
 namespace SZM {
 
+namespace {
+bool ValidPoint(const SensorDataPoint& point) {
+    return !point.sensorType.empty() && point.timestamp >= 0 &&
+           std::isfinite(point.timestamp) && std::isfinite(point.value);
+}
+
+bool Earlier(const SensorDataPoint& a, const SensorDataPoint& b) {
+    return a.timestamp < b.timestamp;
+}
+} // namespace
+
 void SensorTelemetry::Initialize() {
     std::lock_guard<std::mutex> lock(m_Mutex);
     if (m_IsInitialized) return;
@@ -66,6 +77,7 @@ std::optional<SensorDataPoint> SensorTelemetry::PushDataUnlocked(const std::stri
     }
 
     SensorDataPoint point{timestamp, sensorType, value};
+    if (!ValidPoint(point)) return std::nullopt;
     it->second.history.push_back(point);
 
     // Simple rolling average over the last 10 points of the same type
@@ -100,20 +112,22 @@ void SensorTelemetry::PushData(const std::string& streamId, const std::string& s
     }
 }
 
-double SensorTelemetry::GetLatestValueUnlocked(const TelemetryStream& stream, const std::string& sensorType) const {
-    for (auto rit = stream.history.rbegin(); rit != stream.history.rend(); ++rit) {
-        if (rit->sensorType == sensorType) {
-            return rit->value;
+const SensorDataPoint* SensorTelemetry::LatestPointUnlocked(const TelemetryStream& stream,
+                                                           const std::string& sensorType) const {
+    const SensorDataPoint* latest = nullptr;
+    for (const auto& point : stream.history) {
+        if (point.sensorType == sensorType && (!latest || point.timestamp >= latest->timestamp)) {
+            latest = &point;
         }
     }
-    return 0.0;
+    return latest;
 }
 
 double SensorTelemetry::GetLatestValue(const std::string& streamId, const std::string& sensorType) const {
     std::lock_guard<std::mutex> lock(m_Mutex);
     auto it = m_Streams.find(streamId);
     if (it != m_Streams.end()) {
-        return GetLatestValueUnlocked(it->second, sensorType);
+        if (const auto* point = LatestPointUnlocked(it->second, sensorType)) return point->value;
     }
     return 0.0;
 }
@@ -130,6 +144,7 @@ std::vector<SensorDataPoint> SensorTelemetry::QueryByTimeRange(const std::string
             }
         }
     }
+    std::stable_sort(result.begin(), result.end(), Earlier);
     return result;
 }
 
@@ -144,9 +159,10 @@ TelemetryStatistics SensorTelemetry::GetStatistics(const std::string& streamId,
     std::vector<double> values;
     double currentTime = 0.0;
     
-    // Get the current time (last timestamp in history)
-    if (!it->second.history.empty()) {
-        currentTime = it->second.history.back().timestamp;
+    // Anchor to the stream clock, matching the time-ordered plot query.
+    const auto& history = it->second.history;
+    if (timeWindowSeconds > 0 && !history.empty()) {
+        currentTime = std::max_element(history.begin(), history.end(), Earlier)->timestamp;
     }
 
     double startTime = (timeWindowSeconds > 0) ? (currentTime - timeWindowSeconds) : 0.0;
@@ -191,9 +207,8 @@ bool SensorTelemetry::CheckAlerts(const std::string& streamId) const {
     if (it == m_Streams.end()) return false;
 
     for (const auto& [sensorType, threshold] : it->second.thresholds) {
-        double latestValue = GetLatestValueUnlocked(it->second, sensorType);
-        
-        if (latestValue < threshold.criticalLow || latestValue > threshold.criticalHigh) {
+        const auto* latest = LatestPointUnlocked(it->second, sensorType);
+        if (latest && (latest->value < threshold.criticalLow || latest->value > threshold.criticalHigh)) {
             return true;
         }
     }
@@ -344,9 +359,9 @@ void SensorTelemetry::RegisterDataCallback(DataCallback callback) {
 
 void SensorTelemetry::PruneHistory(TelemetryStream& stream) {
     if (stream.history.size() > stream.maxHistorySize) {
-        // Keep only the most recent data
-        size_t removeCount = stream.history.size() - stream.maxHistorySize;
-        stream.history.erase(stream.history.begin(), stream.history.begin() + removeCount);
+        // One point just arrived. Drop the oldest event, including this point
+        // if it arrived later than everything inside the retention window.
+        stream.history.erase(std::min_element(stream.history.begin(), stream.history.end(), Earlier));
     }
 }
 

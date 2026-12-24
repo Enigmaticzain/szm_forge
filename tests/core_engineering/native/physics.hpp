@@ -8,6 +8,7 @@
 #include <chrono>
 #include <cmath>
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 #include <thread>
 
@@ -118,6 +119,28 @@ inline void verifyPhysics(const std::string& dir) {
     withdrawn();
     std::cout << "NAT-05 PASS remesh, load, support, revision and ECS consistency\n";
     engine.Shutdown();
+
+    auto& telemetry = SensorTelemetry::GetInstance();
+    telemetry.Initialize();
+    expect(telemetry.CreateStream("ordered", "machine"), "telemetry fixture");
+    telemetry.SetAlertThreshold("ordered", {"T", 285, 295, 280, 298});
+    expect(!telemetry.CheckAlerts("ordered"), "missing measurement treated as zero");
+    telemetry.PushData("ordered", "T", 20, 300);
+    telemetry.PushData("ordered", "T", 10, 290);
+    expect(telemetry.CheckAlerts("ordered"), "late point suppressed alarm");
+    expect(telemetry.GetStatistics("ordered", "T", 5).count == 1, "time window regressed");
+    telemetry.PushData("ordered", "T", 20, 292);
+    telemetry.PushData("ordered", "T", 21, std::numeric_limits<double>::infinity());
+    telemetry.PushData("ordered", "T", std::numeric_limits<double>::quiet_NaN(), 310);
+    const auto plot = telemetry.QueryByTimeRange("ordered", 0, 20);
+    expect(plot.size() == 3 && plot[0].timestamp == 10 && plot[1].value == 300 && plot[2].value == 292,
+           "plot uses arrival order or unstable ties");
+    expect(telemetry.GetStreams().at("ordered").history.front().timestamp == 20 &&
+           telemetry.GetStatistics("ordered", "T").count == 3 &&
+           telemetry.GetLatestValue("ordered", "T") == 292 && !telemetry.CheckAlerts("ordered"),
+           "arrival history or equal time convention");
+    std::cout << "NAT-04a PASS timestamps, statistical window and alert history\n";
+    telemetry.Shutdown();
 }
 
 } // namespace SZM
