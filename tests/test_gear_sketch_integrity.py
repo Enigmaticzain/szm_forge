@@ -156,3 +156,20 @@ def test_unsolved_closed_profile_cannot_become_an_extrusion():
         plate.add_constraint("distance", rectangle["points"][:2], 120)
         rejected = extrude()
         assert rejected.status_code == 422 and "volume_m3" not in rejected.json()
+
+
+def test_stationary_bar_still_checks_constraint_consistency():
+    sketch = _bar()
+    sketch.anchors["b"] = (10, 0)
+    sketch.add_constraint("distance", ["a", "b"], 10)
+    assert sketch.solve()["converged"]
+    conflict = sketch.add_constraint("distance", ["a", "b"], 12)
+    result = sketch.solve()
+    assert not result["converged"] and result["conflicting_constraints"] == [conflict]
+
+
+@pytest.mark.parametrize("value", [True, -1, None, "10"])
+def test_missing_or_malformed_distance_is_not_a_solve(value):
+    sketch = _bar()
+    sketch.add_constraint("distance", ["a", "b"], value)
+    assert TestClient(app).post("/cad/sketch/solve", json=sketch.to_dict()).status_code == 422

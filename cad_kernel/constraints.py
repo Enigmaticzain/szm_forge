@@ -114,8 +114,17 @@ def _radius(state: Dict[str, float], entity: Any, sketch: Any) -> float:
 
 def build_equations(sketch: Any) -> List[ConstraintEquation]:
     equations: List[ConstraintEquation] = []
+    ids = set()
     for constraint in sketch.constraints:
+        if not isinstance(constraint.id, str) or not constraint.id.strip() or constraint.id in ids:
+            raise ConstraintFailure("constraint IDs must be unique, nonempty strings")
+        ids.add(constraint.id)
         kind = constraint.kind
+        if kind in ("distance", "radius", "angle"):
+            value = constraint.value
+            if (type(value) not in (int, float) or not math.isfinite(value)
+                    or (kind == "distance" and value < 0) or (kind == "radius" and value <= 0)):
+                raise ConstraintFailure(f"constraint {constraint.id}: invalid {kind} dimension")
         if kind not in SUPPORTED_CONSTRAINTS:
             raise ConstraintFailure(
                 f"unsupported constraint '{kind}'",
@@ -287,8 +296,10 @@ def solve(sketch: Any, tolerance: float = 1e-9, max_iterations: int = MAX_ITERAT
 
     equations = build_equations(sketch)
     names = sketch.free_parameter_names()
-    if not names:
+    if not names and not equations:
         raise ConstraintFailure("sketch has no free parameters")
+    if not all(math.isfinite(value) for value in sketch.parameters.values()):
+        raise ConstraintFailure("sketch contains nonfinite parameters")
 
     values = np.array([sketch.parameters[name] for name in names], dtype=float)
     if equations:
@@ -297,13 +308,20 @@ def solve(sketch: Any, tolerance: float = 1e-9, max_iterations: int = MAX_ITERAT
         def residual_vector(vector: np.ndarray) -> np.ndarray:
             state = dict(sketch.parameters)
             state.update({name: float(vector[positions[name]]) for name in names})
-            return np.array([eq.evaluate(state) for eq in equations], dtype=float)
+            residual = np.array([eq.evaluate(state) for eq in equations], dtype=float)
+            if not np.isfinite(residual).all():
+                raise ConstraintFailure("nonfinite sketch constraint residual")
+            return residual
     else:
         def residual_vector(vector: np.ndarray) -> np.ndarray:
             return np.zeros(0, dtype=float)
 
     iterations = 0
-    if len(equations):
+    if equations and not names:
+        # Anchors eliminate all unknowns, not the obligation to check residuals.
+        max_residual = float(np.max(np.abs(residual_vector(values))))
+        rank = 0
+    elif equations:
         damping = 1e-6
         for iterations in range(1, max_iterations + 1):
             residual = residual_vector(values)
@@ -337,7 +355,6 @@ def solve(sketch: Any, tolerance: float = 1e-9, max_iterations: int = MAX_ITERAT
     converged = max_residual <= tolerance
     dof = max(0, len(names) - rank)
     conflicting: List[str] = []
-    redundant: List[str] = []
     diagnostics: List[str] = []
 
     if not converged:
@@ -346,8 +363,9 @@ def solve(sketch: Any, tolerance: float = 1e-9, max_iterations: int = MAX_ITERAT
             f"constraint system did not converge (max residual {max_residual:.3e}); "
             f"conflicting constraints: {', '.join(conflicting) or 'unknown'}"
         )
-    if equations and rank < len(equations):
-        redundant = _redundant_constraints(equations, residual_vector(values), tolerance)
+    redundant = _duplicate_constraints(sketch.constraints)
+    if redundant:
+        diagnostics.append(f"duplicate constraints to review: {', '.join(redundant)}")
 
     if converged and dof == 0:
         status = "fully_constrained"
@@ -357,9 +375,11 @@ def solve(sketch: Any, tolerance: float = 1e-9, max_iterations: int = MAX_ITERAT
     else:
         status = "over_constrained"
 
+    # A least-squares compromise is diagnostic only. Keep the authored
+    # geometry intact on failure, consistent with the editor's rollback.
+    if converged:
+        sketch.parameters.update({name: float(values[index]) for index, name in enumerate(names)})
     parameters = dict(sketch.parameters)
-    parameters.update({name: float(values[index]) for index, name in enumerate(names)})
-    sketch.parameters.update(parameters)
 
     return SolveResult(
         status=status,
@@ -392,20 +412,28 @@ def _blame_constraints(equations: Sequence[ConstraintEquation], residual: np.nda
                        tolerance: float) -> List[str]:
     offenders: List[str] = []
     for equation, value in zip(equations, residual):
-        if abs(float(value)) > max(tolerance * 10, 1e-7) and equation.constraint_id not in offenders:
+        if abs(float(value)) > tolerance and equation.constraint_id not in offenders:
             offenders.append(equation.constraint_id)
     return offenders
 
 
-def _redundant_constraints(equations: Sequence[ConstraintEquation], residual: np.ndarray,
-                           tolerance: float) -> List[str]:
-    """Constraints that add no independent information (duplicate/over-specified)."""
+def _duplicate_constraints(constraints: Sequence[Any]) -> List[str]:
+    """Report later copies of an equation, without dropping its residual.
 
-    redundant: List[str] = []
-    seen: Dict[str, int] = {}
-    for equation in equations:
-        key = equation.label
-        seen[key] = seen.get(key, 0) + 1
-        if seen[key] > 1 and equation.constraint_id not in redundant:
-            redundant.append(equation.constraint_id)
-    return redundant
+    Jacobian rank measures local freedom. Identical derivatives alone do not
+    imply equal target dimensions, nor does a repeated ID prove redundancy.
+    """
+    symmetric = {"distance", "coincidence", "parallel", "perpendicular",
+                 "equal", "equal_radius", "concentric", "symmetric"}
+    seen = set()
+    duplicates = []
+    for constraint in constraints:
+        refs = tuple(constraint.refs)
+        if constraint.kind in symmetric:
+            refs = (*sorted(refs[:2]), *refs[2:])
+        value = constraint.value if constraint.kind in ("distance", "radius", "angle") else None
+        key = constraint.kind, refs, value
+        if key in seen:
+            duplicates.append(constraint.id)
+        seen.add(key)
+    return duplicates
