@@ -30,7 +30,9 @@ from enum import Enum
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
 
-from .contracts import CancellationToken, ResourceEstimate, SolverResult, canonical_json
+from .contracts import (
+    SOLVER_CONTRACT_VERSION, CancellationToken, ResourceEstimate, SolverResult, sha256_snapshot,
+)
 from .errors import FailureCode, SolverError
 from .registry import SolverRegistry
 
@@ -156,11 +158,11 @@ def read_json_object(path: Path, *, not_found_code: FailureCode = FailureCode.JO
         raw = path.read_text(encoding="utf-8")
     except FileNotFoundError:
         raise SolverError(not_found_code, f"Record not found: {path.name}", details={"path": str(path)}) from None
-    except OSError as exc:
+    except (OSError, UnicodeDecodeError) as exc:
         raise SolverError(FailureCode.OUTPUT_VALIDATION_FAILED, f"Unable to read {path}: {exc}") from exc
     try:
         data = json.loads(raw)
-    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+    except (ValueError, RecursionError) as exc:
         raise SolverError(
             FailureCode.OUTPUT_VALIDATION_FAILED,
             f"Corrupt persisted JSON at {path}: {exc}",
@@ -330,9 +332,7 @@ class JobManager:
                 raise SolverError(FailureCode.JOB_STATE_CONFLICT, f"Job ID {jid!r} already exists", details={"job_id": jid})
             jdir.mkdir(parents=True)
 
-            import hashlib
-
-            input_sha = hashlib.sha256(canonical_json(normalized).encode("utf-8")).hexdigest()
+            input_sha = sha256_snapshot(normalized)
             now = utc_now()
             request = {
                 "job_id": jid,
@@ -356,6 +356,7 @@ class JobManager:
                 "source_revision": revision,
                 "progress": 0.0,
                 "stage": "queued",
+                "request_sha256": sha256_snapshot(request),
                 "created_utc": now,
                 "updated_utc": now,
                 "started_utc": None,
@@ -446,11 +447,6 @@ class JobManager:
                     cancel_token=active.token,
                     progress=on_progress,
                 )
-                if result.provenance.input_sha256 != request["input_sha256"]:
-                    raise SolverError(
-                        FailureCode.OUTPUT_VALIDATION_FAILED,
-                        "Result input_sha256 diverged from persisted request snapshot",
-                    )
                 stale = False
                 if self.revision_provider is not None:
                     current_rev = self.revision_provider()
@@ -458,11 +454,14 @@ class JobManager:
                         result.evaluate_freshness(current_rev)
                         stale = True
                 # Commit result BEFORE terminal SUCCEEDED status.
-                atomic_write_json(self._result_path(jid), result.to_dict())
+                payload = result.to_dict()
+                self._check_result(jid, request, payload)
+                digest = sha256_snapshot(payload)
+                atomic_write_json(self._result_path(jid), payload)
                 self._transition(
                     jid, active, expected=(JobState.RUNNING,), new_state=JobState.SUCCEEDED,
                     progress=1.0, stage="complete", finished_utc=utc_now(), ok=True,
-                    stale_at_completion=stale, error=None,
+                    stale_at_completion=stale, result_sha256=digest, error=None,
                 )
             except SolverError as exc:
                 state = JobState.CANCELLED if exc.code == FailureCode.CANCELLED else JobState.FAILED
@@ -528,22 +527,68 @@ class JobManager:
                 atomic_write_json(self._status_path(job_id), status)
         return self.get_status(job_id)
 
+    def _check_result(self, job_id: str, request: Mapping[str, Any], payload: Mapping[str, Any]) -> None:
+        """Check raw wire values before from_dict can coerce a flag or default a field."""
+        try:
+            solver = request["solver_id"]
+            provenance = payload["provenance"]
+            quality = payload["quality"]
+            if (payload["ok"] is not True or payload["job_id"] != job_id or request["job_id"] != job_id
+                    or payload["solver_id"] != solver or provenance["solver_id"] != solver
+                    or provenance["solver_version"] != request["solver_version"]
+                    or provenance["contract_version"] != SOLVER_CONTRACT_VERSION
+                    or provenance["source_revision"] != request["source_revision"]
+                    or provenance["input_sha256"] != request["input_sha256"]
+                    or sha256_snapshot(request["normalized_inputs"]) != request["input_sha256"]
+                    or sha256_snapshot(payload["input_snapshot"]) != request["input_sha256"]):
+                raise ValueError("mismatched solver or input provenance")
+            if quality["converged"] is not True or not isinstance(quality["conservation"], list):
+                raise ValueError("missing convergence or conservation evidence")
+            for check in quality["conservation"]:
+                if (check["passed"] is not True
+                        or type(check["value"]) not in (int, float)
+                        or type(check["tolerance"]) not in (int, float)
+                        or abs(check["value"]) > check["tolerance"]):
+                    raise ValueError("invalid conservation evidence")
+            # Sealed results can be reopened after a custom handler is unloaded.
+            # Never reinterpret old fields against a different solver version.
+            if solver in self.registry:
+                descriptor = self.registry.get_descriptor(solver)
+                if descriptor.version != request["solver_version"] or descriptor.method != provenance["method"]:
+                    raise ValueError("solver definition changed")
+                if descriptor.validate_outputs(payload["outputs"]) != payload["units"]:
+                    raise ValueError("output units do not match the solver")
+        except (KeyError, TypeError, ValueError, OverflowError, SolverError) as exc:
+            raise SolverError(FailureCode.OUTPUT_VALIDATION_FAILED,
+                              f"Invalid result for job {job_id}: {exc}") from exc
+
     def get_result(self, job_id: str, *, require_revision: Optional[str] = None) -> SolverResult:
         status = self.get_status(job_id)
-        state = JobState(status["state"])
+        try:
+            state = JobState(status["state"])
+        except (KeyError, ValueError) as exc:
+            raise SolverError(FailureCode.OUTPUT_VALIDATION_FAILED, "Invalid job state") from exc
         if state != JobState.SUCCEEDED:
             err = status.get("error") or {}
             code = FailureCode(err.get("code", FailureCode.JOB_STATE_CONFLICT.value)) if err else FailureCode.JOB_STATE_CONFLICT
             msg = err.get("message") or f"Job {job_id} has no result (state={state.value})"
             raise SolverError(code, msg, details={"job_id": job_id, "state": state.value, **err.get("details", {})})
-        request = read_json_object(self._request_path(job_id))
-        payload = read_json_object(self._result_path(job_id))
-        result = SolverResult.from_dict(payload)
-        if result.provenance.input_sha256 != request.get("input_sha256"):
-            raise SolverError(
-                FailureCode.OUTPUT_VALIDATION_FAILED,
-                f"Persisted result input digest does not match request for job {job_id}",
-            )
+        invalid = FailureCode.OUTPUT_VALIDATION_FAILED
+        request = read_json_object(self._request_path(job_id), not_found_code=invalid)
+        payload = read_json_object(self._result_path(job_id), not_found_code=invalid)
+        try:
+            # The terminal commit covers both immutable snapshots. Leave unsealed
+            # historical files intact and require a new solve for current evidence.
+            if (status["ok"] is not True or status["cancel_requested"] is not False
+                    or any(status[k] != request[k] for k in
+                           ("job_id", "solver_id", "solver_version", "source_revision"))
+                    or status.get("request_sha256") != sha256_snapshot(request)
+                    or status.get("result_sha256") != sha256_snapshot(payload)):
+                raise ValueError("unverified or changed worker record")
+            self._check_result(job_id, request, payload)
+            result = SolverResult.from_dict(payload)
+        except (KeyError, TypeError, ValueError, AttributeError, OverflowError, RecursionError) as exc:
+            raise SolverError(invalid, f"Invalid result for job {job_id}, rerun required: {exc}") from exc
         if require_revision is not None:
             result.require_current(require_revision)
         return result
