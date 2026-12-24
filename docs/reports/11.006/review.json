@@ -1,0 +1,14 @@
+{
+  "task": "11.006",
+  "head": "PENDING-PR-HEAD",
+  "reviewer": "Independent re-verification — continuation agent session distinct from the authoring owner",
+  "replay": {
+    "command": "cd \"new ui\" && npm ci --ignore-scripts --no-audit --no-fund; cp ../docs/reports/11.006/mate-replay.11.006.test.ts src/components/BodyDesign/MateReplay11006.test.ts; node_modules/.bin/vitest run --maxWorkers=1 --no-file-parallelism src/components/BodyDesign/MateReplay11006.test.ts src/components/BodyDesign/InteractiveAssemblyEditor.test.ts src/components/BodyDesign/AssemblyView.test.ts; rm src/components/BodyDesign/MateReplay11006.test.ts",
+    "expected": "[C1] Invalid hand or orphan references cannot commit; undo/reopen retains endpoint IDs and pose. [C2] A separate reviewer repeats endpoint and pose measurements. [C3] Cancel and removal do not restore stale constraints.",
+    "observed": "3 test files, 15 passed, exit 0. State hashes regenerated and identical to the owner run: initial ec71a76f86421778342c27f33f92752adbc220a810949fd0b0d878f466a857bf, final 8072523d2620a319af4d5a8824f6a06389e4e2a4384be062d6660f9cb8efa183. Per-step hashes (e190703d commit, 30493e06 removal, 8072523d reopen/recommit) all match. Endpoint/occurrence IDs stable across centered J1, +12mm-edited J2 and reopened mate; poses J1 (0,6,0) mm, J2 (12,6,0) mm = exactly +12 mm in X. Surrounding persistence suites: 53 passed.",
+    "evidence": "docs/reports/11.006/replay-evidence.json"
+  },
+  "negative": "Wrong-hand preview (nutHand=left) rejected E_THREAD_HAND_MISMATCH canCommit=false; orphan selection/existing/persisted references rejected E_MISSING_PART_REFERENCE / 'references missing part \"plate-B\"'; persisted wrong-hand payload decode throws and persistProject ok=false with the prior snapshot byte-identical. State hash remained e190703d through all invalid steps; committed J1 pose (0,6,0) mm retained.",
+  "scope": "Report-only. PR diff touches only docs/reports/11.006/{return.json,replay.md,replay-evidence.json,reopened-project.v1.json,mate-replay.11.006.test.ts,review.json}. No product, test or fixture source changed. Replay drives the exact in-repo exports the UI calls (previewTwoPlateJoint, undoLastTwoPlateMate, checkMateSources, projectPersistence codec) rather than browser click-through. Sources: Playwright/cadquery/OCCT/Bullet pins used as behavior context only, no external code copied. No regressions: 53 surrounding persistence tests pass. Optional exclusion: live-CAD-service browser click-through not run.",
+  "verdict": "pass"
+}
