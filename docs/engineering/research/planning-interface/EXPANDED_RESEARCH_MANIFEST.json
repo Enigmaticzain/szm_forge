@@ -9,8 +9,11 @@
     "EIL-MAT-001": "SRC-0001",
     "EIL-STEP-001": "SRC-0002"
   },
+  "annual_coverage": "planning-interface/coverage.json",
+  "annual_matrix": "planning-interface/coverage.csv",
   "annual_preview": "38058b2bacb742c168c82451e27aac60804d7cbd",
   "architecture": "https://github.com/Enigmaticzain/szm_forge/blob/0b025df5bba1f5231579585f610ba5debab4b39b/docs/engineering/core-architecture/ARCHITECTURE_MANIFEST.json",
+  "architecture_preview": "0b025df5bba1f5231579585f610ba5debab4b39b",
   "assignments": {
     "10.008": [
       "CAP-0003"

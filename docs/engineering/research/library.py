@@ -10,8 +10,9 @@ import sqlite3
 import sys
 
 if __package__:
-    from . import register as reg
+    from . import annual, register as reg
 else:
+    import annual
     import register as reg
 
 MANIFEST = "planning-interface/EXPANDED_RESEARCH_MANIFEST.json"
@@ -69,6 +70,9 @@ def planning(records):
         baseline=arc["baseline"],
         architecture=arc["manifest"],
         annual_preview=reg.ANNUAL,
+        annual_coverage=annual.SUMMARY,
+        annual_matrix=annual.MATRIX,
+        architecture_preview=annual.ARCH,
         scope=SCOPE,
         aliases=aliases,
         source_aliases=reg.SOURCE_ALIASES,
@@ -109,10 +113,19 @@ def documents(records, manifest):
             overview.append(
                 f"- {key} · {row['domain']} · {name}" + (" · " + suffix if suffix else "")
             )
-    return {MANIFEST: encode(manifest) + "\n", INDEX: "\n".join(overview) + "\n"}
+    return {
+        **annual.documents(records),
+        MANIFEST: encode(manifest) + "\n",
+        INDEX: "\n".join(overview) + "\n",
+    }
 
 
 def verify_files(records, manifest, generate=False):
+    for filename, pin in {
+        "manifest.json": "22e5cee604ac5357efc3d80e4301661d417a660b7ba67223c63df798c0e2f369",
+        "planning-interface/MASTER_RESEARCH_MANIFEST.json": "829be4539eda9695e9e770d1a690734a46bf7ebf84cc862be2522c17a02edacc",
+    }.items():
+        reg.check(reg.fingerprint(reg.HERE / filename) == pin, "frozen consumer view " + filename)
     for filename, text in documents(records, manifest).items():
         path = reg.HERE / filename
         if generate:
@@ -121,6 +134,9 @@ def verify_files(records, manifest, generate=False):
 
 
 def check_annual(manifest):
+    reg.check(
+        annual.from_git() == reg.read(annual.SNAPSHOT), "annual or architecture snapshot drift"
+    )
     rows = reg.catalog.git("show", reg.ANNUAL + ":agent_plans/annual/registry.jsonl")
     available = {json.loads(line)["id"] for line in rows.splitlines()}
     preview = 0
@@ -129,7 +145,11 @@ def check_annual(manifest):
             preview += 1
         else:
             reg.check(reg.valid_path(f"agent_plans/sets/{task.split('.')[0]}/{task}.md"), task)
-    return dict(preview=preview, current=len(manifest["assignments"]) - preview)
+    return dict(
+        preview=preview,
+        current=len(manifest["assignments"]) - preview,
+        **reg.read(annual.SUMMARY)["rows"],
+    )
 
 
 def index(db, records, refresh=False):
@@ -223,16 +243,30 @@ def choose(manifest, request):
 
 
 def packet(records, manifest, request):
-    cap = choose(manifest, request)
-    entry = manifest["capabilities"][cap]
+    case = annual.lookup(records, request)
+    if case and request not in manifest["assignments"]:
+        # Use only the case selection. Never imply that all experiments on a
+        # broad capability were reviewed against every worker in that group.
+        entry = {"ids": case["capabilities"], "name": case["title"], "topic": case["topic"]}
+        ids = (
+            case["implementations"] + case["experiments"] + case["prototypes"] + case["candidates"]
+        )
+        for experiment in case["experiments"]:
+            ids.extend(
+                k for k in records[experiment]["links"] if k[:3] in {"SKL", "ALG", "DAT", "MAT"}
+            )
+    else:
+        cap = choose(manifest, request)
+        entry = manifest["capabilities"][cap]
+        ids = reg.resolve(records, cap)
     evidence = {}
-    for i in reg.resolve(records, cap):
+    for i in ids:
         row = records[i]
         if i.startswith("SRC-"):
             evidence[i] = subset(
                 row,
-                "name source symbol tests method required_inputs outputs dependencies "
-                "hardware license terms obligations commercial integration risks limits next maturity",
+                "name repository version revision source symbol docs tests method required_inputs outputs dependencies "
+                "hardware license terms obligations commercial integration risks limits next maturity demonstration_scope",
             )
         elif i.startswith("ALG-"):
             evidence[i] = subset(row, "name formula units complexity scope limits experiment")
@@ -246,7 +280,11 @@ def packet(records, manifest, request):
             evidence[i] = {k: v for k, v in row.items() if k not in {"forge", "links", "index"}}
     return dict(
         request=request,
+        annual_case=case,
         scope=SCOPE,
+        selection="direct capability suggestion"
+        if request in manifest["assignments"]
+        else ("case context only" if case else "capability search"),
         capability=entry,
         evidence=evidence,
         baseline=manifest["baseline"],

@@ -1,0 +1,2804 @@
+{
+  "W01": {
+    "architecture": "ARC-PROJECT-001",
+    "topic": "Revision lineage",
+    "check": "Fork one occurrence, change a unit and check the committed dependency set after rollback.",
+    "cases": {
+      "04": [
+        "CAP-0021",
+        "SRC-0203",
+        "EXP-0008"
+      ],
+      "17": [
+        "CAP-0016",
+        "SRC-0304",
+        "EXP-0013"
+      ]
+    }
+  },
+  "W02": {
+    "architecture": "ARC-COMPONENT-001",
+    "topic": "Fastener geometry and ratings",
+    "check": "Check crest and root independently of thread designation. Separate verified fit, bolt stiffness and material allowables.",
+    "cases": {
+      "01": [
+        "CAP-0003",
+        "SRC-0103",
+        "EXP-0101",
+        "EXP-0007"
+      ],
+      "02": [
+        "CAP-0003",
+        "SRC-0103",
+        "EXP-0101",
+        "EXP-0007"
+      ],
+      "03": [
+        "CAP-0003",
+        "SRC-0103",
+        "EXP-0101",
+        "EXP-0007"
+      ],
+      "04": [
+        "CAP-0003",
+        "SRC-0103"
+      ],
+      "05": [
+        "CAP-0003",
+        "SRC-0103"
+      ],
+      "06": [
+        "CAP-0003",
+        "SRC-0103"
+      ],
+      "07": [
+        "CAP-0003",
+        "SRC-0103"
+      ],
+      "08": [
+        "CAP-0003",
+        "SRC-0103"
+      ],
+      "09": [
+        "CAP-0003",
+        "SRC-0105",
+        "EXP-0102"
+      ],
+      "10": [
+        "CAP-0003",
+        "SRC-0105",
+        "EXP-0102"
+      ],
+      "11": [
+        "CAP-0003",
+        "SRC-0105",
+        "EXP-0102"
+      ],
+      "12": [
+        "CAP-0003",
+        "SRC-0103"
+      ],
+      "13": [
+        "CAP-0003",
+        "SRC-0103"
+      ],
+      "14": [
+        "CAP-0003",
+        "SRC-0103"
+      ],
+      "15": [
+        "CAP-0003",
+        "SRC-0103"
+      ],
+      "16": [
+        "CAP-0003",
+        "SRC-0105",
+        "EXP-0102"
+      ],
+      "17": [
+        "CAP-0003",
+        "EXP-0103"
+      ],
+      "18": [
+        "CAP-0003",
+        "EXP-0103"
+      ],
+      "19": [
+        "CAP-0003",
+        "EXP-0103"
+      ],
+      "20": [
+        "CAP-0018",
+        "SRC-0104"
+      ]
+    }
+  },
+  "W03": {
+    "architecture": "ARC-MATERIAL-001",
+    "topic": "Material and supplier lineage",
+    "check": "Bind the property to grade, treatment and direction. Carry unresolved rights through every substitution.",
+    "cases": {
+      "01": [
+        "CAP-0007",
+        "SRC-0305",
+        "EXP-0003"
+      ],
+      "02": [
+        "CAP-0007",
+        "SRC-0305",
+        "EXP-0003"
+      ],
+      "03": [
+        "CAP-0007",
+        "SRC-0305",
+        "EXP-0003"
+      ],
+      "04": [
+        "CAP-0007",
+        "SRC-0305",
+        "EXP-0003"
+      ],
+      "05": [
+        "CAP-0006",
+        "SRC-0001",
+        "EXP-0001"
+      ],
+      "06": [
+        "CAP-0006",
+        "SRC-0001",
+        "EXP-0001"
+      ],
+      "07": [
+        "CAP-0006",
+        "SRC-0001",
+        "EXP-0001"
+      ],
+      "08": [
+        "CAP-0006",
+        "SRC-0001",
+        "EXP-0001"
+      ],
+      "09": [
+        "CAP-0006",
+        "SRC-0001",
+        "EXP-0001"
+      ],
+      "10": [
+        "CAP-0006",
+        "SRC-0001"
+      ],
+      "11": [
+        "CAP-0006",
+        "SRC-0001"
+      ],
+      "16": [
+        "CAP-0020",
+        "SRC-1046"
+      ],
+      "17": [
+        "CAP-0006",
+        "SRC-0001"
+      ],
+      "18": [
+        "CAP-0006",
+        "SRC-0001"
+      ],
+      "19": [
+        "CAP-0006",
+        "SRC-0001"
+      ]
+    }
+  },
+  "W04": {
+    "architecture": "ARC-PERSISTENCE-001",
+    "topic": "Recovery and offline installation",
+    "check": "Interrupt a write and compare the previous and recovered manifests on a clean account.",
+    "cases": {
+      "09": [
+        "CAP-0007",
+        "SRC-0305",
+        "EXP-0003"
+      ],
+      "13": [
+        "CAP-0016",
+        "SRC-0306"
+      ]
+    }
+  },
+  "W05": {
+    "architecture": "ARC-GEOMETRY-001",
+    "topic": "Sketch rank and constraints",
+    "check": "Measure the scaled Jacobian rank. Distinguish a free degree of motion from inconsistent driving values.",
+    "cases": {
+      "01": [
+        "CAP-0019",
+        "EXP-0232"
+      ],
+      "03": [
+        "CAP-0019",
+        "EXP-0232"
+      ],
+      "04": [
+        "CAP-0019",
+        "EXP-0232"
+      ],
+      "05": [
+        "CAP-0019",
+        "EXP-0232"
+      ],
+      "06": [
+        "CAP-0019",
+        "EXP-0232"
+      ],
+      "13": [
+        "CAP-0021",
+        "SRC-0203"
+      ],
+      "14": [
+        "CAP-0019",
+        "SRC-0101"
+      ],
+      "15": [
+        "CAP-0019",
+        "SRC-0101"
+      ],
+      "16": [
+        "CAP-0019",
+        "SRC-0101"
+      ],
+      "18": [
+        "CAP-0019",
+        "EXP-0232"
+      ],
+      "19": [
+        "CAP-0019",
+        "EXP-0232"
+      ]
+    }
+  },
+  "W06": {
+    "architecture": "ARC-GEOMETRY-001",
+    "topic": "Parametric solids",
+    "check": "Use an exact volume and independent section after editing thickness. Quantify the tessellation error separately.",
+    "cases": {
+      "01": [
+        "CAP-0019",
+        "SRC-0101",
+        "SRC-1038",
+        "EXP-0201"
+      ],
+      "02": [
+        "CAP-0019",
+        "SRC-0101",
+        "SRC-1038",
+        "EXP-0201"
+      ],
+      "03": [
+        "CAP-0019",
+        "SRC-0101",
+        "SRC-1038",
+        "EXP-0201"
+      ],
+      "04": [
+        "CAP-0019",
+        "SRC-0004"
+      ],
+      "05": [
+        "CAP-0019",
+        "SRC-0004"
+      ],
+      "08": [
+        "CAP-0019",
+        "SRC-0004"
+      ],
+      "09": [
+        "CAP-0019",
+        "SRC-0004"
+      ],
+      "10": [
+        "CAP-0019",
+        "SRC-0004"
+      ],
+      "11": [
+        "CAP-0019",
+        "SRC-0004"
+      ],
+      "12": [
+        "CAP-0019",
+        "SRC-0004"
+      ],
+      "13": [
+        "CAP-0019",
+        "SRC-0101"
+      ],
+      "14": [
+        "CAP-0019",
+        "SRC-0101"
+      ],
+      "15": [
+        "CAP-0019",
+        "SRC-1038",
+        "EXP-0202"
+      ],
+      "16": [
+        "CAP-0019",
+        "SRC-1038",
+        "EXP-0202"
+      ],
+      "17": [
+        "CAP-0019",
+        "SRC-1038",
+        "EXP-0202"
+      ],
+      "18": [
+        "CAP-0019",
+        "SRC-0101",
+        "EXP-0201"
+      ],
+      "19": [
+        "CAP-0019",
+        "SRC-0101",
+        "EXP-0201"
+      ]
+    }
+  },
+  "W07": {
+    "architecture": "ARC-GEOMETRY-001",
+    "topic": "Topology changes",
+    "check": "Delete or split the referenced face. Require an unresolved identity unless geometric and lineage checks agree.",
+    "cases": {
+      "01": [
+        "CAP-0019",
+        "SRC-0101"
+      ],
+      "02": [
+        "CAP-0019",
+        "SRC-0101"
+      ],
+      "03": [
+        "CAP-0019",
+        "SRC-0101"
+      ],
+      "04": [
+        "CAP-0019",
+        "SRC-0101"
+      ],
+      "05": [
+        "CAP-0019",
+        "SRC-0101"
+      ],
+      "06": [
+        "CAP-0019",
+        "SRC-0101"
+      ],
+      "08": [
+        "CAP-0019",
+        "SRC-0101"
+      ],
+      "11": [
+        "CAP-0004",
+        "SRC-1038",
+        "SRC-0004",
+        "EXP-0201"
+      ],
+      "18": [
+        "CAP-0004",
+        "SRC-1038",
+        "SRC-0004",
+        "EXP-0201"
+      ],
+      "19": [
+        "CAP-0019",
+        "SRC-0101"
+      ],
+      "20": [
+        "CAP-0004",
+        "SRC-1038",
+        "SRC-0004",
+        "EXP-0201"
+      ]
+    }
+  },
+  "W08": {
+    "architecture": "ARC-GEOMETRY-001",
+    "topic": "Neutral exchange",
+    "check": "Independently read a solid, declared unit and world transform. Invalidate identity on sidecar loss.",
+    "cases": {
+      "01": [
+        "CAP-0004",
+        "SRC-0002",
+        "SRC-0004",
+        "EXP-0002",
+        "EXP-0203"
+      ],
+      "02": [
+        "CAP-0004",
+        "SRC-0002",
+        "EXP-0002"
+      ],
+      "03": [
+        "CAP-0018",
+        "SRC-0104"
+      ],
+      "04": [
+        "CAP-0004",
+        "SRC-1038",
+        "EXP-0201"
+      ],
+      "05": [
+        "CAP-0021",
+        "SRC-0108",
+        "EXP-0003"
+      ],
+      "07": [
+        "CAP-0004",
+        "SRC-0002",
+        "EXP-0002"
+      ],
+      "08": [
+        "CAP-0014",
+        "SRC-1038",
+        "EXP-0202"
+      ],
+      "09": [
+        "CAP-0004",
+        "SRC-0108"
+      ],
+      "10": [
+        "CAP-0004",
+        "SRC-0002",
+        "EXP-0002"
+      ],
+      "11": [
+        "CAP-0005",
+        "SRC-0004",
+        "SRC-0005",
+        "EXP-0004"
+      ],
+      "12": [
+        "CAP-0005",
+        "SRC-0004",
+        "SRC-0005",
+        "EXP-0004"
+      ],
+      "13": [
+        "CAP-0005",
+        "SRC-0004",
+        "SRC-0005",
+        "EXP-0004"
+      ],
+      "14": [
+        "CAP-0018",
+        "SRC-0104"
+      ],
+      "15": [
+        "CAP-0018",
+        "SRC-0104"
+      ],
+      "16": [
+        "CAP-0018",
+        "SRC-0104"
+      ],
+      "17": [
+        "CAP-0018",
+        "SRC-0104"
+      ],
+      "18": [
+        "CAP-0018",
+        "SRC-0104"
+      ],
+      "19": [
+        "CAP-0018",
+        "SRC-0104"
+      ],
+      "20": [
+        "CAP-0018",
+        "SRC-0104"
+      ],
+      "06": [
+        "CAP-0017",
+        "SRC-0108"
+      ]
+    }
+  },
+  "W09": {
+    "architecture": "ARC-ASSEMBLY-001",
+    "topic": "Shaft and bearing duty",
+    "check": "Separate catalogue envelope, actual fit, reaction equilibrium and life spectra. Never infer a rating from appearance.",
+    "cases": {
+      "04": [
+        "CAP-0013",
+        "SRC-0206",
+        "EXP-0106"
+      ],
+      "05": [
+        "CAP-0013",
+        "SRC-0206",
+        "EXP-0106"
+      ],
+      "06": [
+        "CAP-0013",
+        "SRC-0206",
+        "EXP-0106"
+      ],
+      "07": [
+        "CAP-0007",
+        "EXP-0003"
+      ],
+      "10": [
+        "CAP-0013",
+        "EXP-0105"
+      ],
+      "11": [
+        "CAP-0013",
+        "EXP-0105"
+      ],
+      "12": [
+        "CAP-0012",
+        "EXP-0115"
+      ],
+      "13": [
+        "CAP-0013",
+        "EXP-0105"
+      ],
+      "14": [
+        "CAP-0013",
+        "EXP-0105"
+      ]
+    }
+  },
+  "W10": {
+    "architecture": "ARC-ASSEMBLY-001",
+    "topic": "Spur gear profile and power",
+    "check": "Sweep a full tooth period and compare local phase to installed center. Report mesh power independently.",
+    "cases": {
+      "01": [
+        "CAP-0001",
+        "SRC-0102",
+        "EXP-0107",
+        "EXP-0231"
+      ],
+      "02": [
+        "CAP-0001",
+        "SRC-0102",
+        "EXP-0231"
+      ],
+      "03": [
+        "CAP-0001",
+        "SRC-0102",
+        "EXP-0231"
+      ],
+      "04": [
+        "CAP-0001",
+        "SRC-0102",
+        "EXP-0231"
+      ],
+      "05": [
+        "CAP-0001",
+        "SRC-0102",
+        "EXP-0231"
+      ],
+      "06": [
+        "CAP-0001",
+        "SRC-0102"
+      ],
+      "07": [
+        "CAP-0001",
+        "SRC-0102",
+        "EXP-0231"
+      ],
+      "08": [
+        "CAP-0001",
+        "SRC-0102",
+        "EXP-0231"
+      ],
+      "09": [
+        "CAP-0001",
+        "SRC-0102",
+        "EXP-0231"
+      ],
+      "10": [
+        "CAP-0001",
+        "SRC-0102"
+      ],
+      "11": [
+        "CAP-0001",
+        "SRC-0102"
+      ],
+      "13": [
+        "CAP-0002",
+        "SRC-0209",
+        "SRC-0206",
+        "EXP-0108"
+      ],
+      "14": [
+        "CAP-0002",
+        "SRC-0209",
+        "SRC-0206",
+        "EXP-0108"
+      ],
+      "16": [
+        "CAP-0001",
+        "SRC-0102",
+        "EXP-0231"
+      ],
+      "17": [
+        "CAP-0001",
+        "SRC-0102",
+        "EXP-0109"
+      ],
+      "18": [
+        "CAP-0001",
+        "SRC-0102",
+        "EXP-0231"
+      ],
+      "20": [
+        "CAP-0014",
+        "SRC-1038",
+        "EXP-0202"
+      ]
+    }
+  },
+  "W11": {
+    "architecture": "ARC-ASSEMBLY-001",
+    "topic": "Assembly mates and clearance",
+    "check": "Perturb a constrained pair and independently count remaining freedoms. Treat support tangency separately from penetration.",
+    "cases": {
+      "09": [
+        "CAP-0002",
+        "SRC-0206",
+        "EXP-0108",
+        "CAP-0001",
+        "SRC-0102",
+        "EXP-0231"
+      ],
+      "11": [
+        "CAP-0003",
+        "SRC-0103",
+        "EXP-0101"
+      ],
+      "12": [
+        "CAP-0019",
+        "EXP-0232"
+      ],
+      "14": [
+        "CAP-0014",
+        "SRC-1038",
+        "EXP-0202"
+      ],
+      "15": [
+        "CAP-0014",
+        "SRC-1038",
+        "EXP-0202"
+      ],
+      "17": [
+        "CAP-0020",
+        "SRC-1046"
+      ]
+    }
+  },
+  "W12": {
+    "architecture": "ARC-ASSEMBLY-001",
+    "topic": "Planar motion",
+    "check": "Replay both inverse branches and cross a singular pose. Do not infer unobstructed travel from endpoint feasibility.",
+    "cases": {
+      "01": [
+        "CAP-0014",
+        "EXP-0118"
+      ],
+      "02": [
+        "CAP-0014",
+        "EXP-0118"
+      ],
+      "03": [
+        "CAP-0014",
+        "EXP-0118"
+      ],
+      "04": [
+        "CAP-0014",
+        "EXP-0118"
+      ],
+      "06": [
+        "CAP-0014",
+        "EXP-0118"
+      ],
+      "07": [
+        "CAP-0014",
+        "EXP-0118"
+      ],
+      "17": [
+        "CAP-0014",
+        "SRC-1038",
+        "EXP-0202"
+      ],
+      "18": [
+        "CAP-0014",
+        "SRC-1038",
+        "EXP-0202"
+      ],
+      "19": [
+        "CAP-0007",
+        "EXP-0003"
+      ]
+    }
+  },
+  "W13": {
+    "architecture": "ARC-ASSEMBLY-001",
+    "topic": "Gearbox review",
+    "check": "Check pitch geometry, signed ratios, case contacts and power loss on independent controls.",
+    "cases": {
+      "01": [
+        "CAP-0001",
+        "SRC-0102",
+        "EXP-0109",
+        "CAP-0002",
+        "EXP-0108"
+      ],
+      "02": [
+        "CAP-0001",
+        "SRC-0102",
+        "EXP-0109"
+      ],
+      "04": [
+        "CAP-0013",
+        "EXP-0105"
+      ],
+      "07": [
+        "CAP-0014",
+        "SRC-1038",
+        "EXP-0202"
+      ],
+      "11": [
+        "CAP-0002",
+        "SRC-0209",
+        "SRC-0206",
+        "EXP-0108"
+      ],
+      "12": [
+        "CAP-0002",
+        "SRC-0209",
+        "SRC-0206",
+        "EXP-0108"
+      ],
+      "14": [
+        "CAP-0005",
+        "SRC-0005",
+        "EXP-0004"
+      ],
+      "17": [
+        "CAP-0018",
+        "SRC-0104"
+      ],
+      "19": [
+        "CAP-0002",
+        "SRC-0209",
+        "SRC-0206",
+        "EXP-0108"
+      ]
+    }
+  },
+  "W14": {
+    "architecture": "ARC-SOLVER-001",
+    "topic": "Numerics and meshing",
+    "check": "Run refinement with a manufactured solution and monitor conditioning, boundary tags and reaction balance.",
+    "cases": {
+      "01": [
+        "CAP-0010",
+        "SRC-0201"
+      ],
+      "02": [
+        "CAP-0010",
+        "SRC-0201"
+      ],
+      "03": [
+        "CAP-0010",
+        "SRC-0201"
+      ],
+      "07": [
+        "CAP-0012",
+        "SRC-0202",
+        "EXP-0211"
+      ],
+      "08": [
+        "CAP-0012",
+        "SRC-0202",
+        "EXP-0211"
+      ],
+      "09": [
+        "CAP-0020",
+        "SRC-0210",
+        "EXP-0109"
+      ],
+      "10": [
+        "CAP-0020",
+        "SRC-1053"
+      ],
+      "12": [
+        "CAP-0010",
+        "SRC-0106",
+        "SRC-0107"
+      ],
+      "13": [
+        "CAP-0010",
+        "SRC-0106",
+        "SRC-0107"
+      ],
+      "14": [
+        "CAP-0010",
+        "SRC-0106",
+        "SRC-0107"
+      ],
+      "15": [
+        "CAP-0010",
+        "SRC-0106",
+        "SRC-0107"
+      ],
+      "16": [
+        "CAP-0010",
+        "SRC-0106",
+        "SRC-0107"
+      ],
+      "17": [
+        "CAP-0010",
+        "SRC-0106",
+        "SRC-0107"
+      ],
+      "18": [
+        "CAP-0010",
+        "SRC-0109"
+      ],
+      "19": [
+        "CAP-0010",
+        "SRC-0201",
+        "EXP-0114"
+      ]
+    }
+  },
+  "W15": {
+    "architecture": "ARC-SOLVER-001",
+    "topic": "Linear structural response",
+    "check": "Use separate displacement and resultant criteria. Hold any singular point stress out of a convergence claim.",
+    "cases": {
+      "01": [
+        "CAP-0010",
+        "SRC-0201"
+      ],
+      "04": [
+        "CAP-0010",
+        "SRC-0201",
+        "EXP-0010",
+        "EXP-0114"
+      ],
+      "05": [
+        "CAP-0010",
+        "SRC-0201",
+        "EXP-0010",
+        "EXP-0114"
+      ],
+      "06": [
+        "CAP-0010",
+        "SRC-0201",
+        "EXP-0010",
+        "EXP-0114"
+      ],
+      "08": [
+        "CAP-0013",
+        "EXP-0106"
+      ],
+      "11": [
+        "CAP-0010",
+        "SRC-0201"
+      ],
+      "12": [
+        "CAP-0010",
+        "SRC-0201"
+      ],
+      "13": [
+        "CAP-0010",
+        "SRC-0201"
+      ],
+      "14": [
+        "CAP-0010",
+        "SRC-0201"
+      ],
+      "15": [
+        "CAP-0014",
+        "EXP-0119"
+      ],
+      "19": [
+        "CAP-0010",
+        "SRC-0201"
+      ],
+      "20": [
+        "CAP-0010",
+        "SRC-0201"
+      ]
+    }
+  },
+  "W16": {
+    "architecture": "ARC-MATERIAL-001",
+    "topic": "Metallurgy and property evidence",
+    "check": "Separate equilibrium fractions from kinetics and fatigue. Require grade, temperature, process and coupon provenance.",
+    "cases": {
+      "01": [
+        "CAP-0010",
+        "SRC-0201"
+      ],
+      "08": [
+        "CAP-0008",
+        "SRC-0006",
+        "EXP-0005"
+      ],
+      "09": [
+        "CAP-0008",
+        "SRC-0006",
+        "EXP-0005"
+      ],
+      "13": [
+        "CAP-0006",
+        "SRC-1105",
+        "EXP-0234"
+      ],
+      "16": [
+        "CAP-0006",
+        "SRC-0001",
+        "EXP-0001"
+      ],
+      "18": [
+        "CAP-0010",
+        "SRC-0201"
+      ],
+      "20": [
+        "CAP-0020",
+        "SRC-0210"
+      ]
+    }
+  },
+  "W17": {
+    "architecture": "ARC-SOLVER-001",
+    "topic": "Vibration and modal data",
+    "check": "Check mode ordering against shapes, rigid-body exclusions and the damped free response.",
+    "cases": {
+      "01": [
+        "CAP-0013",
+        "SRC-0205",
+        "EXP-0113"
+      ],
+      "02": [
+        "CAP-0013",
+        "SRC-0205",
+        "EXP-0113"
+      ],
+      "03": [
+        "CAP-0013",
+        "SRC-0205",
+        "EXP-0113"
+      ],
+      "04": [
+        "CAP-0013",
+        "SRC-0205",
+        "EXP-0113"
+      ],
+      "05": [
+        "CAP-0013",
+        "SRC-0205",
+        "EXP-0113"
+      ],
+      "06": [
+        "CAP-0013",
+        "SRC-0205"
+      ],
+      "07": [
+        "CAP-0013",
+        "SRC-0205"
+      ],
+      "08": [
+        "CAP-0013",
+        "SRC-0205"
+      ],
+      "10": [
+        "CAP-0013",
+        "SRC-0205"
+      ],
+      "13": [
+        "CAP-0013",
+        "SRC-1089",
+        "EXP-0235"
+      ],
+      "15": [
+        "CAP-0013",
+        "SRC-0205"
+      ],
+      "16": [
+        "CAP-0013",
+        "SRC-0205"
+      ]
+    }
+  },
+  "W18": {
+    "architecture": "ARC-SOLVER-001",
+    "topic": "Fluid network balance",
+    "check": "Test signed pressure and energy around an independently balanced branch. Reject incompatible friction regimes.",
+    "cases": {
+      "03": [
+        "CAP-0011",
+        "SRC-0204",
+        "EXP-0009",
+        "EXP-0111"
+      ],
+      "04": [
+        "CAP-0011",
+        "SRC-0204"
+      ],
+      "05": [
+        "CAP-0011",
+        "SRC-0204"
+      ],
+      "06": [
+        "CAP-0011",
+        "SRC-0208",
+        "EXP-0110"
+      ],
+      "07": [
+        "CAP-0011",
+        "SRC-0208",
+        "EXP-0110"
+      ],
+      "08": [
+        "CAP-0011",
+        "EXP-0110"
+      ],
+      "09": [
+        "CAP-0011",
+        "SRC-0207"
+      ],
+      "15": [
+        "CAP-0012",
+        "SRC-0202"
+      ]
+    }
+  },
+  "W19": {
+    "architecture": "ARC-SOLVER-001",
+    "topic": "Thermal transport",
+    "check": "Balance both interface fluxes and keep temperature references distinct from differences. Reject missing conductivity.",
+    "cases": {
+      "01": [
+        "CAP-0012",
+        "EXP-0112"
+      ],
+      "03": [
+        "CAP-0012",
+        "EXP-0112"
+      ],
+      "06": [
+        "CAP-0012",
+        "SRC-0202",
+        "EXP-0211"
+      ],
+      "09": [
+        "CAP-0012",
+        "SRC-0202",
+        "EXP-0211"
+      ],
+      "10": [
+        "CAP-0012",
+        "SRC-0202",
+        "EXP-0116"
+      ],
+      "12": [
+        "CAP-0006",
+        "SRC-0207"
+      ],
+      "14": [
+        "CAP-0012",
+        "SRC-0202",
+        "EXP-0116"
+      ],
+      "15": [
+        "CAP-0012",
+        "EXP-0115"
+      ],
+      "16": [
+        "CAP-0012",
+        "EXP-0112"
+      ],
+      "17": [
+        "CAP-0012",
+        "SRC-0202",
+        "EXP-0116"
+      ],
+      "18": [
+        "CAP-0012",
+        "SRC-0202",
+        "EXP-0116"
+      ],
+      "19": [
+        "CAP-0020",
+        "SRC-0210",
+        "EXP-0212"
+      ]
+    }
+  },
+  "W20": {
+    "architecture": "ARC-SOLVER-001",
+    "topic": "Duct flow and CFD",
+    "check": "Separate a developed pipe reference from a turbulent separated-flow benchmark. Compare stations in the same frame.",
+    "cases": {
+      "02": [
+        "CAP-0011",
+        "SRC-0204",
+        "EXP-0009",
+        "EXP-0111"
+      ],
+      "03": [
+        "CAP-0011",
+        "SRC-0204",
+        "EXP-0009",
+        "EXP-0111"
+      ],
+      "06": [
+        "CAP-0011",
+        "EXP-0110"
+      ],
+      "07": [
+        "CAP-0011",
+        "EXP-0110"
+      ],
+      "08": [
+        "CAP-0011",
+        "SRC-0204",
+        "EXP-0009",
+        "EXP-0111"
+      ],
+      "09": [
+        "CAP-0011",
+        "SRC-0204",
+        "EXP-0009",
+        "EXP-0111"
+      ],
+      "12": [
+        "CAP-0011",
+        "SRC-1082"
+      ],
+      "13": [
+        "CAP-0011",
+        "SRC-1082"
+      ],
+      "14": [
+        "CAP-0011",
+        "SRC-1082"
+      ],
+      "15": [
+        "CAP-0011",
+        "SRC-1082"
+      ],
+      "16": [
+        "CAP-0011",
+        "SRC-1082"
+      ],
+      "19": [
+        "CAP-0010",
+        "SRC-0106",
+        "EXP-0114"
+      ],
+      "20": [
+        "CAP-0011",
+        "EXP-0110"
+      ]
+    }
+  },
+  "W21": {
+    "architecture": "ARC-SOLVER-001",
+    "topic": "Cooling loop",
+    "check": "Close coolant enthalpy and fan duty independently. Investigate near-saturation extrapolation before fitting a map.",
+    "cases": {
+      "07": [
+        "CAP-0006",
+        "SRC-0207"
+      ],
+      "09": [
+        "CAP-0006",
+        "SRC-0207"
+      ],
+      "14": [
+        "CAP-0011",
+        "EXP-0110"
+      ],
+      "15": [
+        "CAP-0012",
+        "SRC-0202",
+        "EXP-0116"
+      ],
+      "17": [
+        "CAP-0012",
+        "SRC-0202",
+        "EXP-0116"
+      ],
+      "18": [
+        "CAP-0006",
+        "SRC-0207"
+      ]
+    }
+  },
+  "W22": {
+    "architecture": "ARC-SOLVER-001",
+    "topic": "Motor and drive power",
+    "check": "Retain connector sign and angular units at the reduction stage. Require a separate electrical balance.",
+    "cases": {
+      "02": [
+        "CAP-0014",
+        "SRC-0202"
+      ],
+      "14": [
+        "CAP-0002",
+        "SRC-0206",
+        "SRC-0209",
+        "EXP-0108"
+      ],
+      "15": [
+        "CAP-0002",
+        "SRC-0206",
+        "SRC-0209",
+        "EXP-0108"
+      ],
+      "16": [
+        "CAP-0014",
+        "SRC-0202"
+      ],
+      "19": [
+        "CAP-0021",
+        "SRC-0203",
+        "EXP-0008"
+      ]
+    }
+  },
+  "W23": {
+    "architecture": "ARC-SOLVER-001",
+    "topic": "Coupling and co-simulation",
+    "check": "Reconcile both sides of every port. Invalidate the entire coupled update on rollback.",
+    "cases": {
+      "01": [
+        "CAP-0021",
+        "SRC-0203",
+        "EXP-0008"
+      ],
+      "03": [
+        "CAP-0020",
+        "SRC-0208"
+      ],
+      "04": [
+        "CAP-0020",
+        "SRC-0208"
+      ],
+      "05": [
+        "CAP-0002",
+        "SRC-0209",
+        "EXP-0108"
+      ],
+      "08": [
+        "CAP-0002",
+        "SRC-0209",
+        "EXP-0108"
+      ],
+      "11": [
+        "CAP-0011",
+        "SRC-0208",
+        "EXP-0110"
+      ],
+      "15": [
+        "CAP-0012",
+        "EXP-0112"
+      ],
+      "17": [
+        "CAP-0012",
+        "SRC-0202"
+      ],
+      "18": [
+        "CAP-0002",
+        "SRC-0209",
+        "EXP-0108"
+      ],
+      "19": [
+        "CAP-0020",
+        "SRC-0208"
+      ]
+    }
+  },
+  "W24": {
+    "architecture": "ARC-SOLVER-001",
+    "topic": "Transient integration",
+    "check": "Use a discontinuous input and an event with known time. Compare steps and rejected restarts independently.",
+    "cases": {
+      "01": [
+        "CAP-0012",
+        "SRC-0202",
+        "EXP-0211"
+      ],
+      "02": [
+        "CAP-0012",
+        "SRC-0202",
+        "EXP-0211"
+      ],
+      "03": [
+        "CAP-0012",
+        "SRC-0202",
+        "EXP-0211"
+      ],
+      "04": [
+        "CAP-0012",
+        "SRC-0202",
+        "EXP-0211"
+      ],
+      "05": [
+        "CAP-0012",
+        "SRC-0202",
+        "EXP-0211"
+      ],
+      "06": [
+        "CAP-0013",
+        "SRC-0205",
+        "EXP-0113"
+      ],
+      "07": [
+        "CAP-0013",
+        "SRC-0205",
+        "EXP-0113"
+      ],
+      "08": [
+        "CAP-0012",
+        "SRC-0202",
+        "EXP-0211"
+      ],
+      "09": [
+        "CAP-0014",
+        "EXP-0015"
+      ],
+      "10": [
+        "CAP-0012",
+        "SRC-0202",
+        "EXP-0211"
+      ],
+      "11": [
+        "CAP-0012",
+        "SRC-0202",
+        "EXP-0211"
+      ],
+      "14": [
+        "CAP-0020",
+        "SRC-1053"
+      ],
+      "16": [
+        "CAP-0012",
+        "SRC-0202",
+        "EXP-0211"
+      ],
+      "19": [
+        "CAP-0012",
+        "SRC-0202",
+        "EXP-0211"
+      ],
+      "20": [
+        "CAP-0012",
+        "SRC-0202",
+        "EXP-0211"
+      ]
+    }
+  },
+  "W25": {
+    "architecture": "ARC-SOLVER-001",
+    "topic": "Reduced models and experiment design",
+    "check": "Freeze the training set, predict unseen cases without full-state projection and include training cost in the comparison.",
+    "cases": {
+      "05": [
+        "CAP-0020",
+        "SRC-1046"
+      ],
+      "06": [
+        "CAP-0020",
+        "SRC-1046"
+      ],
+      "08": [
+        "CAP-0012",
+        "SRC-0205"
+      ],
+      "12": [
+        "CAP-0020",
+        "SRC-1050",
+        "EXP-0212"
+      ],
+      "14": [
+        "CAP-0020",
+        "SRC-1050",
+        "EXP-0212"
+      ],
+      "15": [
+        "CAP-0020",
+        "SRC-1050",
+        "EXP-0212"
+      ],
+      "16": [
+        "CAP-0020",
+        "SRC-1050"
+      ],
+      "18": [
+        "CAP-0012",
+        "SRC-0205"
+      ],
+      "19": [
+        "CAP-0020",
+        "EXP-0212"
+      ]
+    }
+  },
+  "W26": {
+    "architecture": "ARC-RESULTS-001",
+    "topic": "Vehicle evidence ledger",
+    "check": "Check the loss ledger before interpreting range. Missing battery or tyre data must remain explicit.",
+    "cases": {
+      "05": [
+        "CAP-0012",
+        "SRC-0202",
+        "EXP-0116"
+      ],
+      "07": [
+        "CAP-0002",
+        "SRC-0209",
+        "EXP-0108"
+      ],
+      "12": [
+        "CAP-0002",
+        "SRC-0209",
+        "EXP-0108"
+      ],
+      "13": [
+        "CAP-0012",
+        "EXP-0112"
+      ],
+      "19": [
+        "CAP-0002",
+        "SRC-0209",
+        "EXP-0108"
+      ]
+    }
+  },
+  "W27": {
+    "architecture": "ARC-AI-001",
+    "topic": "Evidence retrieval",
+    "check": "Run a newer revision beside a lexically stronger stale one. Require abstention when no revision matches.",
+    "cases": {
+      "01": [
+        "CAP-0016",
+        "SRC-0304",
+        "EXP-0013"
+      ],
+      "03": [
+        "CAP-0021",
+        "SRC-0203",
+        "EXP-0008"
+      ],
+      "04": [
+        "CAP-0006",
+        "SRC-0001",
+        "EXP-0001"
+      ],
+      "06": [
+        "CAP-0007",
+        "EXP-0003"
+      ],
+      "07": [
+        "CAP-0016",
+        "SRC-0304",
+        "EXP-0013"
+      ],
+      "10": [
+        "CAP-0016",
+        "SRC-0304",
+        "EXP-0013"
+      ],
+      "11": [
+        "CAP-0016",
+        "SRC-0304",
+        "EXP-0013"
+      ],
+      "16": [
+        "CAP-0007",
+        "EXP-0003"
+      ],
+      "17": [
+        "CAP-0015",
+        "SRC-0303",
+        "EXP-0012"
+      ],
+      "18": [
+        "CAP-0016",
+        "SRC-0304",
+        "EXP-0013"
+      ],
+      "19": [
+        "CAP-0016",
+        "SRC-0304",
+        "EXP-0013"
+      ],
+      "20": [
+        "CAP-0016",
+        "SRC-0304",
+        "EXP-0013"
+      ]
+    }
+  },
+  "W28": {
+    "architecture": "ARC-AI-001",
+    "topic": "Typed proposals",
+    "check": "Validate units and provider state before preview. Confirm the exact revision before applying any accepted action.",
+    "cases": {
+      "01": [
+        "CAP-0016",
+        "SRC-0306"
+      ],
+      "02": [
+        "CAP-0021",
+        "SRC-0203",
+        "EXP-0008"
+      ],
+      "03": [
+        "CAP-0016",
+        "SRC-0306"
+      ],
+      "04": [
+        "CAP-0016",
+        "SRC-0306"
+      ],
+      "05": [
+        "CAP-0016",
+        "SRC-0306"
+      ],
+      "06": [
+        "CAP-0016",
+        "SRC-0306"
+      ],
+      "14": [
+        "CAP-0016",
+        "SRC-0306"
+      ],
+      "17": [
+        "CAP-0016",
+        "SRC-0306"
+      ],
+      "19": [
+        "CAP-0015",
+        "SRC-0301",
+        "EXP-0011"
+      ]
+    }
+  },
+  "W29": {
+    "architecture": "ARC-AI-001",
+    "topic": "Parametric language",
+    "check": "Compare regenerated geometry against a held-out dimension. Preserve missing intent and ambiguous constraints.",
+    "cases": {
+      "02": [
+        "CAP-0021",
+        "SRC-0203",
+        "EXP-0008"
+      ],
+      "05": [
+        "CAP-0019",
+        "SRC-0101"
+      ],
+      "06": [
+        "CAP-0019",
+        "SRC-0101"
+      ],
+      "07": [
+        "CAP-0019",
+        "SRC-0101"
+      ],
+      "08": [
+        "CAP-0019",
+        "SRC-0101"
+      ],
+      "09": [
+        "CAP-0019",
+        "SRC-0101"
+      ],
+      "10": [
+        "CAP-0003",
+        "SRC-0103",
+        "EXP-0007"
+      ],
+      "11": [
+        "CAP-0019",
+        "EXP-0232"
+      ],
+      "13": [
+        "CAP-0018",
+        "SRC-0104"
+      ],
+      "19": [
+        "CAP-0004",
+        "SRC-0004",
+        "EXP-0201"
+      ]
+    }
+  },
+  "W30": {
+    "architecture": "ARC-AI-001",
+    "topic": "Engineering AI evaluation",
+    "check": "Separate whole geometry families and revisions before training. Recompute errors by family and retain abstentions.",
+    "cases": {
+      "01": [
+        "CAP-0015",
+        "SRC-0303",
+        "EXP-0006"
+      ],
+      "02": [
+        "CAP-0015",
+        "SRC-0303",
+        "EXP-0006"
+      ],
+      "03": [
+        "CAP-0015",
+        "SRC-0303",
+        "EXP-0006"
+      ],
+      "04": [
+        "CAP-0015",
+        "SRC-0303",
+        "EXP-0006"
+      ],
+      "07": [
+        "CAP-0004",
+        "SRC-0002",
+        "EXP-0002"
+      ],
+      "10": [
+        "CAP-0016",
+        "SRC-0304",
+        "EXP-0013"
+      ],
+      "11": [
+        "CAP-0016",
+        "SRC-0304",
+        "EXP-0013"
+      ],
+      "16": [
+        "CAP-0015",
+        "SRC-0303"
+      ],
+      "20": [
+        "CAP-0015",
+        "SRC-0303"
+      ]
+    }
+  },
+  "W31": {
+    "architecture": "ARC-AI-001",
+    "topic": "Local deployment and training",
+    "check": "Check tokenizer and exact adapter provenance with one deliberately incompatible artifact. Time the actual runtime separately.",
+    "cases": {
+      "01": [
+        "CAP-0015",
+        "SRC-0301",
+        "SRC-0302",
+        "EXP-0011"
+      ],
+      "02": [
+        "CAP-0015",
+        "SRC-0301",
+        "SRC-0302",
+        "EXP-0011"
+      ],
+      "03": [
+        "CAP-0015",
+        "SRC-1009"
+      ],
+      "04": [
+        "CAP-0015",
+        "SRC-1009"
+      ],
+      "07": [
+        "CAP-0015",
+        "SRC-1009"
+      ],
+      "08": [
+        "CAP-0015",
+        "SRC-0303",
+        "EXP-0012"
+      ],
+      "09": [
+        "CAP-0015",
+        "SRC-1009"
+      ],
+      "12": [
+        "CAP-0015",
+        "SRC-0301",
+        "SRC-0302",
+        "EXP-0011"
+      ],
+      "13": [
+        "CAP-0015",
+        "SRC-0303",
+        "EXP-0012"
+      ],
+      "14": [
+        "CAP-0015",
+        "SRC-0303",
+        "EXP-0012"
+      ],
+      "15": [
+        "CAP-0015",
+        "SRC-0301"
+      ],
+      "16": [
+        "CAP-0015",
+        "SRC-0301"
+      ],
+      "19": [
+        "CAP-0015",
+        "SRC-0301",
+        "SRC-0302",
+        "EXP-0011"
+      ]
+    }
+  },
+  "W32": {
+    "architecture": "ARC-SOLVER-001",
+    "topic": "Design optimization",
+    "check": "Compare an exhaustive integer optimum to the selected feasible trial. Re-evaluate using the unmodified reference.",
+    "cases": {
+      "01": [
+        "CAP-0020",
+        "SRC-0210",
+        "EXP-0109"
+      ],
+      "02": [
+        "CAP-0020",
+        "SRC-0210",
+        "EXP-0109"
+      ],
+      "03": [
+        "CAP-0020",
+        "SRC-0210",
+        "EXP-0109"
+      ],
+      "04": [
+        "CAP-0020",
+        "SRC-0210",
+        "EXP-0109"
+      ],
+      "05": [
+        "CAP-0020",
+        "SRC-0210",
+        "EXP-0109"
+      ],
+      "06": [
+        "CAP-0020",
+        "SRC-0210",
+        "EXP-0109"
+      ],
+      "07": [
+        "CAP-0020",
+        "SRC-0210",
+        "EXP-0109"
+      ],
+      "08": [
+        "CAP-0020",
+        "SRC-0210",
+        "EXP-0109"
+      ],
+      "09": [
+        "CAP-0020",
+        "SRC-1046"
+      ],
+      "10": [
+        "CAP-0020",
+        "SRC-1053"
+      ],
+      "11": [
+        "CAP-0020",
+        "SRC-0210",
+        "EXP-0109"
+      ],
+      "12": [
+        "CAP-0020",
+        "SRC-0210",
+        "EXP-0109"
+      ],
+      "15": [
+        "CAP-0020",
+        "SRC-1046"
+      ],
+      "16": [
+        "CAP-0016",
+        "SRC-0304",
+        "EXP-0013"
+      ],
+      "17": [
+        "CAP-0020",
+        "SRC-0210",
+        "EXP-0109"
+      ],
+      "18": [
+        "CAP-0020",
+        "SRC-0210",
+        "EXP-0109"
+      ],
+      "19": [
+        "CAP-0020",
+        "SRC-0210",
+        "EXP-0109"
+      ]
+    }
+  },
+  "W33": {
+    "architecture": "ARC-SOLVER-001",
+    "topic": "Uncertainty and sensitivities",
+    "check": "Check dependence and estimator bias with a known synthetic distribution before propagating margins.",
+    "cases": {
+      "03": [
+        "CAP-0020",
+        "SRC-1046"
+      ],
+      "06": [
+        "CAP-0020",
+        "SRC-1046"
+      ],
+      "10": [
+        "CAP-0020",
+        "SRC-1053"
+      ],
+      "15": [
+        "CAP-0020",
+        "SRC-1046"
+      ],
+      "18": [
+        "CAP-0020",
+        "SRC-0210"
+      ]
+    }
+  },
+  "W34": {
+    "architecture": "ARC-AI-001",
+    "topic": "Scientific machine learning",
+    "check": "Withhold a whole operating regime. Require a physics residual and deterministic fallback on out-of-domain predictions.",
+    "cases": {
+      "01": [
+        "CAP-0009",
+        "SRC-0008",
+        "EXP-0006"
+      ],
+      "03": [
+        "CAP-0009",
+        "SRC-0008",
+        "EXP-0006"
+      ],
+      "04": [
+        "CAP-0020",
+        "SRC-1046"
+      ],
+      "08": [
+        "CAP-0009",
+        "SRC-0008",
+        "EXP-0006"
+      ],
+      "10": [
+        "CAP-0020",
+        "SRC-1050",
+        "EXP-0212"
+      ],
+      "11": [
+        "CAP-0020",
+        "SRC-1050",
+        "EXP-0212"
+      ],
+      "12": [
+        "CAP-0020",
+        "SRC-1055"
+      ],
+      "16": [
+        "CAP-0020",
+        "SRC-1046"
+      ],
+      "17": [
+        "CAP-0009",
+        "SRC-0008",
+        "EXP-0006"
+      ],
+      "18": [
+        "CAP-0020",
+        "SRC-1050",
+        "EXP-0212"
+      ],
+      "20": [
+        "CAP-0020",
+        "SRC-1050",
+        "EXP-0212"
+      ]
+    }
+  },
+  "W35": {
+    "architecture": "ARC-ASSEMBLY-001",
+    "topic": "Suspension motion",
+    "check": "Separate geometric constraints, bump-stop onset and tire contact. Compare an independent free vibration solution.",
+    "cases": {
+      "02": [
+        "CAP-0014",
+        "EXP-0118"
+      ],
+      "09": [
+        "CAP-0013",
+        "SRC-0205",
+        "EXP-0113"
+      ],
+      "10": [
+        "CAP-0013",
+        "SRC-0205",
+        "EXP-0113"
+      ],
+      "11": [
+        "CAP-0014",
+        "EXP-0119"
+      ],
+      "12": [
+        "CAP-0013",
+        "SRC-0205",
+        "EXP-0113"
+      ],
+      "13": [
+        "CAP-0013",
+        "SRC-0205",
+        "EXP-0113"
+      ],
+      "14": [
+        "CAP-0013",
+        "SRC-0205",
+        "EXP-0113"
+      ],
+      "15": [
+        "CAP-0014",
+        "EXP-0119"
+      ],
+      "17": [
+        "CAP-0014",
+        "SRC-1038",
+        "EXP-0202"
+      ],
+      "19": [
+        "CAP-0020",
+        "SRC-0210"
+      ]
+    }
+  },
+  "W36": {
+    "architecture": "ARC-TWIN-001",
+    "topic": "Signal integrity",
+    "check": "Inject duplicate clocks and a sensor replacement. Segment before integration or cycle counting.",
+    "cases": {
+      "03": [
+        "CAP-0012",
+        "EXP-0117"
+      ],
+      "05": [
+        "CAP-0012",
+        "EXP-0117",
+        "EXP-0236"
+      ],
+      "07": [
+        "CAP-0012",
+        "EXP-0117"
+      ],
+      "09": [
+        "CAP-0012",
+        "EXP-0117"
+      ],
+      "11": [
+        "CAP-0012",
+        "EXP-0117"
+      ],
+      "13": [
+        "CAP-0013",
+        "SRC-1089"
+      ],
+      "14": [
+        "CAP-0021",
+        "SRC-0203",
+        "EXP-0008"
+      ],
+      "17": [
+        "CAP-0016",
+        "SRC-0304"
+      ]
+    }
+  },
+  "W37": {
+    "architecture": "ARC-TWIN-001",
+    "topic": "Calibration and residuals",
+    "check": "Preserve the original clock and unit, freeze parameters and compare an untouched run including drift.",
+    "cases": {
+      "05": [
+        "CAP-0012",
+        "SRC-0202",
+        "EXP-0116",
+        "EXP-0117",
+        "EXP-0236"
+      ],
+      "07": [
+        "CAP-0012",
+        "SRC-0202",
+        "EXP-0116",
+        "EXP-0117"
+      ],
+      "10": [
+        "CAP-0012",
+        "SRC-0202",
+        "EXP-0116",
+        "EXP-0117"
+      ],
+      "11": [
+        "CAP-0012",
+        "SRC-0202",
+        "EXP-0116",
+        "EXP-0117"
+      ],
+      "15": [
+        "CAP-0009",
+        "SRC-0008",
+        "EXP-0006"
+      ],
+      "16": [
+        "CAP-0012",
+        "SRC-0202",
+        "EXP-0116",
+        "EXP-0117"
+      ],
+      "19": [
+        "CAP-0012",
+        "SRC-0202",
+        "EXP-0116",
+        "EXP-0117"
+      ]
+    }
+  },
+  "W38": {
+    "architecture": "ARC-TWIN-001",
+    "topic": "Fatigue and life",
+    "check": "Compare finite and repeating histories. Never convert counts into damage without a qualified material law.",
+    "cases": {
+      "01": [
+        "CAP-0008",
+        "SRC-0006",
+        "SRC-0007",
+        "EXP-0005"
+      ],
+      "03": [
+        "CAP-0008",
+        "SRC-0006",
+        "SRC-0007",
+        "EXP-0005"
+      ],
+      "04": [
+        "CAP-0008",
+        "SRC-0006",
+        "SRC-0007",
+        "EXP-0005"
+      ],
+      "07": [
+        "CAP-0008",
+        "SRC-0006",
+        "SRC-0007",
+        "EXP-0005"
+      ],
+      "08": [
+        "CAP-0013",
+        "EXP-0105"
+      ],
+      "09": [
+        "CAP-0013",
+        "EXP-0105"
+      ],
+      "13": [
+        "CAP-0009",
+        "SRC-0008",
+        "EXP-0006"
+      ],
+      "14": [
+        "CAP-0009",
+        "SRC-0008",
+        "EXP-0006",
+        "SRC-1104",
+        "EXP-0233"
+      ],
+      "15": [
+        "CAP-0009",
+        "SRC-0008",
+        "EXP-0006"
+      ],
+      "16": [
+        "CAP-0009",
+        "SRC-0008",
+        "EXP-0006"
+      ],
+      "18": [
+        "CAP-0020",
+        "SRC-1046"
+      ],
+      "20": [
+        "CAP-0009",
+        "SRC-0008",
+        "EXP-0006"
+      ],
+      "19": [
+        "CAP-0012",
+        "EXP-0236"
+      ]
+    }
+  },
+  "W39": {
+    "architecture": "ARC-TWIN-001",
+    "topic": "Fault and service review",
+    "check": "Preserve censoring and replacement events. Verify the actual fault labels independently of alarm thresholds.",
+    "cases": {
+      "01": [
+        "CAP-0013",
+        "SRC-1089"
+      ],
+      "03": [
+        "CAP-0013",
+        "SRC-1089"
+      ],
+      "05": [
+        "CAP-0013",
+        "SRC-1089"
+      ],
+      "07": [
+        "CAP-0012",
+        "EXP-0117"
+      ],
+      "08": [
+        "CAP-0012",
+        "EXP-0117"
+      ],
+      "11": [
+        "CAP-0009",
+        "SRC-0008",
+        "EXP-0006"
+      ],
+      "17": [
+        "CAP-0012",
+        "EXP-0117"
+      ],
+      "19": [
+        "CAP-0009",
+        "SRC-0008",
+        "EXP-0006"
+      ],
+      "20": [
+        "CAP-0009",
+        "SRC-0008",
+        "EXP-0006"
+      ]
+    }
+  },
+  "W40": {
+    "architecture": "ARC-MANUFACTURING-001",
+    "topic": "Associative drawings",
+    "check": "Change and delete a bore. Check stale dimensions using raw group codes before a separate geometry inspection.",
+    "cases": {
+      "01": [
+        "CAP-0018",
+        "SRC-0104"
+      ],
+      "05": [
+        "CAP-0018",
+        "SRC-0104"
+      ],
+      "07": [
+        "CAP-0018",
+        "SRC-0104"
+      ],
+      "08": [
+        "CAP-0018",
+        "SRC-0104"
+      ],
+      "09": [
+        "CAP-0018",
+        "SRC-0104"
+      ],
+      "10": [
+        "CAP-0018",
+        "SRC-0104"
+      ],
+      "11": [
+        "CAP-0018",
+        "SRC-0104"
+      ],
+      "12": [
+        "CAP-0003",
+        "SRC-0103",
+        "EXP-0007"
+      ],
+      "13": [
+        "CAP-0018",
+        "SRC-0104"
+      ],
+      "16": [
+        "CAP-0018",
+        "SRC-0104"
+      ],
+      "17": [
+        "CAP-0018",
+        "SRC-0104"
+      ],
+      "18": [
+        "CAP-0018",
+        "SRC-0104"
+      ],
+      "19": [
+        "CAP-0018",
+        "SRC-0104"
+      ],
+      "20": [
+        "CAP-0018",
+        "SRC-0104"
+      ]
+    }
+  },
+  "W41": {
+    "architecture": "ARC-MANUFACTURING-001",
+    "topic": "Fit and metrology",
+    "check": "Require a calibrated uncertainty budget and a documented decision rule at both acceptance limits.",
+    "cases": {
+      "03": [
+        "CAP-0012",
+        "EXP-0115"
+      ],
+      "07": [
+        "CAP-0004",
+        "SRC-0004"
+      ],
+      "09": [
+        "CAP-0004",
+        "SRC-0004"
+      ],
+      "13": [
+        "CAP-0004",
+        "SRC-0004"
+      ],
+      "18": [
+        "CAP-0020",
+        "SRC-0210"
+      ]
+    }
+  },
+  "W42": {
+    "architecture": "ARC-MANUFACTURING-001",
+    "topic": "Process feasibility",
+    "check": "Compare net volume and blank allowances with an analytic case. Tool access, fixture and process capability need independent evidence.",
+    "cases": {
+      "01": [
+        "CAP-0018",
+        "SRC-0101",
+        "EXP-0201"
+      ],
+      "02": [
+        "CAP-0018",
+        "SRC-0101",
+        "EXP-0201"
+      ],
+      "03": [
+        "CAP-0019",
+        "SRC-1038"
+      ],
+      "04": [
+        "CAP-0019",
+        "SRC-1038"
+      ],
+      "06": [
+        "CAP-0019",
+        "SRC-1038"
+      ],
+      "07": [
+        "CAP-0019",
+        "SRC-1038"
+      ],
+      "09": [
+        "CAP-0020",
+        "SRC-0210"
+      ],
+      "10": [
+        "CAP-0019",
+        "SRC-1038"
+      ],
+      "12": [
+        "CAP-0019",
+        "SRC-1038"
+      ],
+      "16": [
+        "CAP-0020",
+        "SRC-0210"
+      ],
+      "18": [
+        "CAP-0020",
+        "SRC-0210"
+      ]
+    }
+  },
+  "W43": {
+    "architecture": "ARC-MANUFACTURING-001",
+    "topic": "Virtual production flow",
+    "check": "Compare event order and a bounded queue after restart. Use synthetic motion only and leave real equipment disconnected.",
+    "cases": {
+      "02": [
+        "CAP-0021",
+        "SRC-0203",
+        "EXP-0008"
+      ],
+      "03": [
+        "CAP-0002",
+        "SRC-0209",
+        "EXP-0108"
+      ],
+      "07": [
+        "CAP-0012",
+        "EXP-0117"
+      ],
+      "08": [
+        "CAP-0012",
+        "EXP-0117"
+      ],
+      "18": [
+        "CAP-0016",
+        "SRC-0304"
+      ]
+    }
+  },
+  "W44": {
+    "architecture": "ARC-GEOMETRY-001",
+    "topic": "Large assembly display",
+    "check": "Keep occurrence identity invariant across culling and split buffers. Measure frame time and memory on a named device.",
+    "cases": {
+      "01": [
+        "CAP-0017",
+        "SRC-0108"
+      ],
+      "02": [
+        "CAP-0017",
+        "SRC-0108"
+      ],
+      "10": [
+        "CAP-0017",
+        "SRC-0108"
+      ],
+      "12": [
+        "CAP-0017",
+        "SRC-0108"
+      ],
+      "13": [
+        "CAP-0017",
+        "SRC-0108"
+      ],
+      "15": [
+        "CAP-0017",
+        "SRC-1038"
+      ],
+      "17": [
+        "CAP-0017",
+        "SRC-0109"
+      ]
+    }
+  },
+  "W45": {
+    "architecture": "ARC-GEOMETRY-001",
+    "topic": "Immersive scale",
+    "check": "Check scale with a calibrated reference. Drop tracking and verify interaction clears before restoration.",
+    "cases": {
+      "01": [
+        "CAP-0017",
+        "SRC-0110"
+      ],
+      "02": [
+        "CAP-0017",
+        "SRC-0110"
+      ],
+      "03": [
+        "CAP-0017",
+        "SRC-0110"
+      ],
+      "04": [
+        "CAP-0017",
+        "SRC-0110"
+      ],
+      "05": [
+        "CAP-0017",
+        "SRC-0110"
+      ],
+      "06": [
+        "CAP-0017",
+        "SRC-0110"
+      ],
+      "07": [
+        "CAP-0017",
+        "SRC-0110"
+      ],
+      "08": [
+        "CAP-0017",
+        "SRC-0110"
+      ],
+      "09": [
+        "CAP-0017",
+        "SRC-0110"
+      ],
+      "10": [
+        "CAP-0017",
+        "SRC-0110"
+      ],
+      "12": [
+        "CAP-0017",
+        "SRC-0110"
+      ],
+      "13": [
+        "CAP-0017",
+        "SRC-0110"
+      ],
+      "14": [
+        "CAP-0017",
+        "SRC-0110"
+      ],
+      "15": [
+        "CAP-0017",
+        "SRC-0110"
+      ],
+      "17": [
+        "CAP-0017",
+        "SRC-0110"
+      ],
+      "18": [
+        "CAP-0017",
+        "SRC-0110"
+      ],
+      "19": [
+        "CAP-0017",
+        "SRC-0110"
+      ],
+      "20": [
+        "CAP-0017",
+        "SRC-0110"
+      ]
+    }
+  },
+  "W46": {
+    "architecture": "ARC-ASSEMBLY-001",
+    "topic": "Precision stage",
+    "check": "Compare thermal growth and backlash against separate length standards. Report forward and reverse positioning errors.",
+    "cases": {
+      "02": [
+        "CAP-0003",
+        "EXP-0115"
+      ],
+      "04": [
+        "CAP-0003",
+        "EXP-0115"
+      ],
+      "05": [
+        "CAP-0003",
+        "EXP-0115"
+      ],
+      "08": [
+        "CAP-0003",
+        "EXP-0115"
+      ],
+      "10": [
+        "CAP-0010",
+        "SRC-0201",
+        "EXP-0114"
+      ],
+      "11": [
+        "CAP-0002",
+        "SRC-0206",
+        "EXP-0108"
+      ],
+      "12": [
+        "CAP-0014",
+        "SRC-0205"
+      ],
+      "15": [
+        "CAP-0014",
+        "SRC-0205"
+      ],
+      "16": [
+        "CAP-0014",
+        "SRC-0205"
+      ]
+    }
+  },
+  "W47": {
+    "architecture": "ARC-ASSEMBLY-001",
+    "topic": "Instrument mount",
+    "check": "Check moments about the installed origin and isolate modal and thermal errors before combining load cases.",
+    "cases": {
+      "01": [
+        "CAP-0005",
+        "SRC-0004",
+        "SRC-0005",
+        "EXP-0004"
+      ],
+      "02": [
+        "CAP-0005",
+        "SRC-0004",
+        "SRC-0005",
+        "EXP-0004"
+      ],
+      "05": [
+        "CAP-0003",
+        "EXP-0104"
+      ],
+      "06": [
+        "CAP-0010",
+        "SRC-0201",
+        "EXP-0114"
+      ],
+      "07": [
+        "CAP-0003",
+        "EXP-0104"
+      ],
+      "08": [
+        "CAP-0013",
+        "SRC-0205",
+        "EXP-0113"
+      ],
+      "09": [
+        "CAP-0013",
+        "SRC-0205",
+        "EXP-0113"
+      ],
+      "10": [
+        "CAP-0013",
+        "SRC-0205",
+        "EXP-0113"
+      ],
+      "11": [
+        "CAP-0013",
+        "SRC-0205",
+        "EXP-0113"
+      ],
+      "15": [
+        "CAP-0012",
+        "EXP-0115"
+      ],
+      "17": [
+        "CAP-0014",
+        "EXP-0015",
+        "EXP-0119"
+      ]
+    }
+  },
+  "W48": {
+    "architecture": "ARC-SOLVER-001",
+    "topic": "Integrated inspection cell",
+    "check": "Check cross-domain energy and independently verify the timing of one rejected interface update.",
+    "cases": {
+      "05": [
+        "CAP-0002",
+        "SRC-0209",
+        "EXP-0108"
+      ],
+      "08": [
+        "CAP-0012",
+        "EXP-0112"
+      ],
+      "10": [
+        "CAP-0011",
+        "EXP-0110"
+      ],
+      "12": [
+        "CAP-0012",
+        "EXP-0115"
+      ],
+      "13": [
+        "CAP-0013",
+        "EXP-0113"
+      ],
+      "15": [
+        "CAP-0020",
+        "SRC-0210"
+      ],
+      "16": [
+        "CAP-0020",
+        "SRC-0208"
+      ],
+      "17": [
+        "CAP-0002",
+        "SRC-0209",
+        "EXP-0108"
+      ],
+      "19": [
+        "CAP-0020",
+        "SRC-0210"
+      ]
+    }
+  },
+  "W49": {
+    "architecture": "ARC-RESULTS-001",
+    "topic": "Regression qualification",
+    "check": "Run the analytical controls at the proposed revision. Reopen a changed project to check invalidation separately.",
+    "cases": {
+      "02": [
+        "CAP-0003",
+        "SRC-0103",
+        "EXP-0007"
+      ],
+      "03": [
+        "CAP-0004",
+        "SRC-1038",
+        "EXP-0201"
+      ],
+      "04": [
+        "CAP-0019",
+        "EXP-0232"
+      ],
+      "05": [
+        "CAP-0002",
+        "SRC-0209",
+        "EXP-0108"
+      ],
+      "06": [
+        "CAP-0010",
+        "SRC-0201",
+        "EXP-0114"
+      ],
+      "08": [
+        "CAP-0011",
+        "SRC-0204",
+        "EXP-0009"
+      ],
+      "09": [
+        "CAP-0012",
+        "SRC-0202",
+        "EXP-0116"
+      ],
+      "11": [
+        "CAP-0014",
+        "EXP-0118"
+      ],
+      "12": [
+        "CAP-0013",
+        "EXP-0113"
+      ],
+      "15": [
+        "CAP-0021",
+        "SRC-0203",
+        "EXP-0008"
+      ],
+      "17": [
+        "CAP-0016",
+        "SRC-0304",
+        "EXP-0013"
+      ],
+      "18": [
+        "CAP-0020",
+        "SRC-1050",
+        "EXP-0212"
+      ]
+    }
+  },
+  "W50": {
+    "architecture": "ARC-PERSISTENCE-001",
+    "topic": "Installation and performance",
+    "check": "Use an isolated profile, conserve user projects and measure recovery, startup and memory on a named laptop.",
+    "cases": {
+      "03": [
+        "CAP-0007",
+        "EXP-0003"
+      ],
+      "12": [
+        "CAP-0017",
+        "SRC-0110"
+      ],
+      "13": [
+        "CAP-0017",
+        "SRC-0110"
+      ],
+      "14": [
+        "CAP-0012",
+        "SRC-0202",
+        "EXP-0211"
+      ],
+      "17": [
+        "CAP-0017",
+        "SRC-0110"
+      ]
+    }
+  },
+  "W51": {
+    "architecture": "ARC-ASSET-001",
+    "topic": "Rights and portability",
+    "check": "Check every referenced dependency before transfer. Omit artifacts with unknown rights and recheck the imported closure.",
+    "cases": {
+      "01": [
+        "CAP-0007",
+        "SRC-0305"
+      ],
+      "02": [
+        "CAP-0007",
+        "SRC-0305"
+      ],
+      "03": [
+        "CAP-0007",
+        "SRC-0305"
+      ],
+      "04": [
+        "CAP-0015",
+        "SRC-0302",
+        "EXP-0011"
+      ],
+      "05": [
+        "CAP-0007",
+        "EXP-0221"
+      ],
+      "06": [
+        "CAP-0007",
+        "EXP-0221"
+      ],
+      "12": [
+        "CAP-0007",
+        "EXP-0221"
+      ],
+      "14": [
+        "CAP-0007",
+        "EXP-0221"
+      ],
+      "17": [
+        "CAP-0004",
+        "SRC-0002",
+        "EXP-0203"
+      ],
+      "19": [
+        "CAP-0007",
+        "EXP-0221"
+      ]
+    }
+  },
+  "W52": {
+    "architecture": "ARC-RESULTS-001",
+    "topic": "Release evidence",
+    "check": "Review clean reproduction by an independent operator. Keep unmeasured hardware or physical limits unresolved.",
+    "cases": {
+      "02": [
+        "CAP-0003",
+        "SRC-0103",
+        "EXP-0007"
+      ],
+      "03": [
+        "CAP-0002",
+        "SRC-0209",
+        "EXP-0108"
+      ],
+      "04": [
+        "CAP-0011",
+        "SRC-0204",
+        "EXP-0009"
+      ],
+      "05": [
+        "CAP-0012",
+        "SRC-0202",
+        "EXP-0211"
+      ],
+      "08": [
+        "CAP-0005",
+        "SRC-0005",
+        "EXP-0004"
+      ],
+      "09": [
+        "CAP-0016",
+        "SRC-0304",
+        "EXP-0013"
+      ],
+      "10": [
+        "CAP-0016",
+        "SRC-0304",
+        "EXP-0013"
+      ]
+    }
+  }
+}
