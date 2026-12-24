@@ -41,3 +41,23 @@ for bad in ([-1], [0]*53):
         continue
     raise AssertionError(bad)
 print('Frozen audit, calendar and reforecast checks passed')
+
+# Check the stricter forecast against actual gate widths, durations and holds.
+from pace import chain, elapsed_hours, forecast
+
+groups = list(chain())
+assert sum(elapsed_hours(rows, gate, 20) for rows, gate in groups) == 4976
+for mode, pair in [('optimistic', ('307B.001', 4700)), ('expected', ('254B.001', 3660)),
+                   ('constrained', ('151B.001', 1640))]:
+    assert forecast(groups, mode)[:2] == pair
+    assert forecast(groups, mode, laptop=False)[:2] == ('107B.001', 800)
+assert forecast(groups, 'expected', '77B.001', 4, [40,40,60,60])[:2] == ('200B.001', 2600)
+assert forecast(groups, 'expected', '77B.001', 8, [0]*4)[:2] == ('77B.001', 200)
+assert forecast(groups, 'expected', '599B.001', 52, [0]*4)[:2] == ('599B.001', 10400)
+for inputs in [('77.001', 1, [20]), ('77B.001', 1, [201]), ('57B.001', 0, [-1])]:
+    try:
+        forecast(groups, 'expected', *inputs)
+    except ValueError:
+        continue
+    raise AssertionError(inputs)
+print('Gate durations, capacity limits, accepted prefix, failed device and stale input controls passed')

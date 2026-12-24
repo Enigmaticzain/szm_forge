@@ -223,6 +223,18 @@ def batch(n, w, phase, prior, demo, cases, route, work):
         adapter, comparison, trial = SPECIALIST[local['track']]
         local = dict(local, adapter=adapter, pins=list(dict.fromkeys(local['pins']+[comparison])), trial=trial)
         role, action = work[i-1] if release else work[local['track']][phase-1]
+        if (feature, phase) == ('W18-01', 5):
+            role = 'Port orientation coverage'
+            action = 'Enumerate all eight direction combinations on the tee. Disconnect each port in turn. Distinguish a balanced reversed junction from one violating prescribed flow direction.'
+        if (feature, phase) == ('W28-07', 7):
+            role = 'Confirmation replay'
+            action = 'Change the proposal, revision and confirming principal separately. Compare exact proposal binding with a deliberately revision-blind fixture in isolation. Require rejection before any write.'
+        if (feature, phase) == ('W31-14', 7):
+            role = 'Gradient equivalence'
+            action = 'Disable dropout and clipping. Compare accumulated gradients tensor by tensor with one concatenated batch before an inference benchmark. Hold learning rate constant. Exclude padding from the denominator.'
+        if (feature, phase) == ('W34-12', 2):
+            role = 'Diffusion verification'
+            action = 'Derive the heat equation residual independently and compare the analytical profile on both grids. Withhold a nonuniform mesh outside the trained domain. Require explicit refusal or full solver fallback.'
         if (feature, phase) == ('W45-12', 3):
             role = 'Controller frame binding'
             action = 'Bind both grip poses to one reference frame and baseline distance. Lose and reacquire one controller. Confirm no yaw jump until a new two-grip baseline is explicitly acquired.'
@@ -439,7 +451,7 @@ def integrate(group):
     if g['phase'] >= 10:
         policy += '\nEvidence only. Return any required repair to its responsible implementation stage and rebuild before replay. Do not change the candidate during review.\n'
     if g['id']=='599B.001':
-        policy += '\nOn December 31 independently reinstall the exact delivered archive. Replay all supported reference machines against the installed application. Confirm rollback and publish only the demonstrated capability envelope, exclusions and retained 2028 defects. A report alone cannot close this gate.\n'
+        policy += '\nOn December 31 independently reinstall the exact delivered archive. Replay all supported reference machines against the installed application. Confirm rollback and publish only the demonstrated capability envelope, exclusions and retained 2028 defects. A report alone cannot close this gate. After the owner decision, append actual December and Q4 verdicts to the W52-18 archive. Have a replacement operator replay W52-20 against the accepted snapshot and all sixteen immutable records. Keep failed or pending decisions visible and block release claims on missing evidence.\n'
     return heading(g, 'Verify '+g['demo']) + '\n## Collect and reconcile\n\n'+policy+'\n'+references(g)+'\n\n## Independent replays for this set\n\n'+matrix+operating(g)
 
 

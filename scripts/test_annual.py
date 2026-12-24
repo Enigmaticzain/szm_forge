@@ -57,6 +57,22 @@ class AnnualTests(unittest.TestCase):
                 self.assertIn(label, worker['action'])
                 self.assertIn(control, worker['action'])
 
+    def test_review_repairs(self):
+        stages = {(r['requirement'], r['phase']):r for g in self.groups for r in g[:-1]}
+        for key, phase, field, witness in [
+            ('W05-06', 1, 'target', 'Absolute dot'),
+            ('W18-01', 5, 'action', 'eight direction'),
+            ('W22-06', 2, 'method', '√3'),
+            ('W28-07', 7, 'action', 'revision-blind'),
+            ('W31-14', 7, 'action', 'accumulated gradients'),
+            ('W34-12', 2, 'action', 'nonuniform mesh'),
+            ('W42-03', 10, 'target', 'obstructed holder'),
+            ('W52-18', 10, 'method', 'Q4 pending'),
+            ('W52-20', 10, 'method', 'previously accepted'),
+        ]:
+            self.assertIn(witness, stages[key, phase][field])
+        self.assertIn('After the owner decision', a.integrate(self.groups[-1]))
+
     def test_bad_fields(self):
         for line in ('A||B', 'A|B', 'A|B| C', 'A|TODO|C', 'A|[fill in]|C'):
             with self.subTest(line=line), self.assertRaises(ValueError):

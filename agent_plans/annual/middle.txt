@@ -39,7 +39,7 @@ Cooling path partition|Solve parallel sinks at 300 K with resistances 0.5 and 2 
 Thermocouple response correction|Reconstruct one constant interval by exact first-order inverse with time step equal to lag, samples 300 and 312.6424 K|Recovered target 320±0.01 K|Invert below declared signal-to-noise threshold
 Transient penetration depth|Apply semi-infinite step at diffusivity 1e-5 m²/s after 10 s at 20 mm depth|Fractional temperature rise 0.15730±0.0001|Use when rear face lies within penetration region
 Heat sink mass trade|Enumerate limits at 50 W and 300 K ambient with candidates (0.5 K/W,200 g) and (0.8 K/W,100 g)|At 335 K ceiling select 200 g and show 5 K margin|Tighten ceiling to 320 K
-Thermal hotspot persistence|Track connected above-350 K surface patches over three 1 s frames with areas 2,3,2 cm² and continuous overlap|Peak 3 cm² and exposure 7 cm² s within 0.01|Bridge missing middle frame silently
+Thermal hotspot persistence|Track connected above-350 K surface patches over three contiguous 1 s held exposures with areas 2,3,2 cm² and continuous overlap|Peak 3 cm² and exposure 7 cm² s within 0.01|Split one patch and preserve its total exposure. Do not bridge a missing middle frame
 @20|Change fan speed and inspect aerodynamic duct flow against analytic and mesh references
 Duct volume extraction|Flood fill capped rectangular passage 0.1 by 0.2 by 2 m through connected fluid faces|Single 0.04±0.00001 m³ region and two labeled openings|Leave side wall seam open
 Hydraulic inlet scaling|Derive hydraulic diameter and bulk velocity for 0.1 by 0.2 m passage at 0.1 m³/s|Diameter 0.13333±0.00001 m and velocity 5±0.001 m/s|Include internal baffle area as free flow
@@ -84,11 +84,11 @@ Exchanger conductance diagnosis|Fit UA from steady synthetic observations (20 K,
 Cooling cycle endurance|Integrate constant surplus 3 kW for 40 s then deficit 2 kW for 30 s with heat capacity 20 kJ/K|Peak +6 K and final +3 K within 0.01|Interpolate across missing cycle segment
 @22|Trace battery power through a motor and gearbox to a loaded axle
 DC network operating point|Stamp conductance equations for 24 V source through 2 Ω series into parallel 6 and 3 Ω loads|Node 12 V and branch currents 2 and 4 A within 1e−6|Leave floating return
-Armature current evolution|Solve locked rotor RL response at 12 V, 2 Ω and 20 mH|After 10 ms current 3.7927±0.001 A|Ignore initial current inherited from previous phase
+Armature current evolution|Solve locked rotor RL response from zero current at 12 V, 2 Ω and 20 mH|After 10 ms current 3.7927±0.001 A|Repeat with initial current 2 A and reject a reset to zero
 Motor torque speed map|Solve ideal brushed motor with 24 V, 1 Ω and SI torque/back-emf constant 0.2 at 50 rad/s|Current 14 A and torque 2.8 Nm within 0.001|Mix rpm and rad/s
 Three phase real power|Integrate balanced sinusoidal 400 V line RMS, 10 A line RMS, power factor 0.8|5.543±0.002 kW real and 6.928±0.002 kVA apparent|Use line values as phase values in star
 Pole pair synchronization|Translate four pole pairs spinning 3000 rpm to electrical phase advance over 1 ms|200 Hz and 72° within 0.01|Use total poles as pair count
-Rotating current coordinates|Apply amplitude-invariant Clarke and Park transforms at angle π/2 to phases 10,−5,−5 A|d=0 and q=−10 A within 1e−6 under negative sine q convention|Swap phase order in inverse replay
+Rotating current coordinates|Apply amplitude-invariant Clarke and Park transforms at angle π/2 to phases 10,−5,−5 A. Repeat at zero angle with (0,√3,−√3) A|d=0 and q=−10 A within 1e−6 under negative sine q convention. Second pair (0,2) A with phases recovered in order|Swap phase order in inverse replay
 Magnet torque component|Evaluate peak-current PMSM law with four pole pairs, flux 0.05 Wb, id=0 and iq=20 A|6±0.001 Nm electromagnetic torque|Feed RMS values without conversion
 Current circle limiter|Project requested d,q pair 9,12 A radially onto 10 A peak limit|Applied 6,8 A within 1e−5 and saturation flag|Pass negative current capacity
 Back EMF voltage ceiling|Solve lossless surface PMSM open-circuit limit for 0.1 Wb, five pole pairs and 150 V phase peak|Mechanical ceiling 300±0.01 rad/s before field weakening|Treat DC bus as phase peak
@@ -112,7 +112,7 @@ Multirate power transfer|Integrate four 1 ms held samples 10,20,30,40 W into one
 Cross-mesh heat mapping|Intersect two equal source strips carrying 20 and 40 W with target split at quarter width|Target receives 10 and 50 W within 0.001|Ignore uncovered source area
 Conservative force distribution|Map 100 N at 0.3 m onto end nodes of 1 m beam by linear shape functions|70 and 30 N preserving 30 Nm moment within 1e−6|Project outside supported segment
 Kinematic power duality|Interpolate node velocities 2 and 4 m/s at midpoint against 100 N interface force and transpose weights|Point power equals nodal sum 300±0.001 W|Assign full force to both nodes
-Thermoelastic restraint|Solve fully constrained uniform bar with E=200 GPa, expansion 12 ppm/K and rise 40 K|Axial stress −96±0.1 MPa tension positive|Reference temperature omitted
+Thermoelastic restraint|Solve axially restrained uniform bar with free lateral surfaces with E=200 GPa, expansion 12 ppm/K and rise 40 K|Axial stress −96±0.1 MPa tension positive|Reference temperature omitted
 Hydraulic piston coupling|Apply chamber pressure difference 2 MPa over equal 10 cm² faces with piston speed 0.1 m/s|Mechanical 200 W matches 6 L/min hydraulic transfer within 0.1%|Neglect rod area on unequal cylinder
 Fan motor equilibrium|Solve shaft motor torque 10−0.1ω against fan load 0.002ω² in SI|Positive root 50±0.001 rad/s at 5 Nm|Select negative root for forward-only fan
 Electrothermal runaway boundary|Solve 10 A constant current into 1 Ω cold winding with 0.004/K slope and 0.5 K/W sink|Stable rise 62.5±0.01 K under linear model|Present finite stable equilibrium at 3 K/W
@@ -136,7 +136,7 @@ Event localization|Bracket impact from 4.905 m at rest with g=9.81 m/s² across 
 Restitution restart|Reset velocity on impact from −4 m/s at restitution 0.75 for 2 kg mass|Rebound 3 m/s and dissipated 7±0.001 J|Repeated event at same timestamp
 Dense output reconstruction|Use endpoint values and slopes of t³ on [0,2] to reconstruct sensor samples by cubic Hermite|At 0.5 recover 0.125 within 1e−10|Interpolate across discrete reset
 Discontinuous excitation splitting|Integrate rectangular 100 N pulse active from 12 to 17 ms on 1 kg mass with nominal 10 ms steps|Velocity increment 0.5±0.0001 m/s|Skip pulse between sample endpoints
-Constraint drift correction|Project free prediction (3,4) m onto fixed-length 2 m link and remove radial velocity|Position (1.2,1.6) m and tangency residual below 1e−8 m²/s|Normalize zero-length prediction
+Constraint drift correction|Project free prediction (3,4) m onto fixed-length 2 m link and remove radial velocity from (1,0) m/s|Position (1.2,1.6) m with velocity (0.64,−0.48) m/s and tangency residual below 1e−8 m²/s|Normalize zero-length prediction
 Implicit Newton convergence|Solve backward Euler for y′=−y² starting at 2 with h=1 and positive state domain|First value 1 and nonlinear residual below 1e−10|Accept negative algebraic branch
 Jacobian consistency monitor|Compare analytic derivatives of (xy,x²+y) at (2,3) against centered steps 1e−5|Rows (3,2),(4,1) within 1e−7|Transpose off-diagonal terms
 Spatial diffusion stability|Bound explicit 1D central scheme at diffusivity 1e−5 m²/s and uniform spacing 1 mm|Maximum stable step 0.05±1e−6 s|Proceed unflagged at 0.06 s
@@ -164,7 +164,7 @@ Projection reconstruction error|Project held-out state (3,4,12) onto first two C
 Balanced state removal|Analyze stable A=diag(−1,−2), input (1,0), output (1,0) via Gramians|Discard second state and preserve transfer 1/(s+1) within 1e−8 at s=1|Apply stable formulas to unstable mode
 Reduced model passivity|Check storage V=x²/2 for reduced first-order system x′=−2x+u and output x|At x=3 and u=1 storage derivative −15 with supply 3 within 1e−6|Promote sign-reversed damping
 Step response metrics|Extract 10–90% rise and 2% settling for normalized 1−exp(−t/2)|Rise 4.394±0.01 s and settling 7.824±0.01 s|Declare settling on truncated record
-Experiment resource selection|Compare model costs 1,4,20 s and held-out errors 8,2,0% under 3% budget over 50 cases|Choose 4 s model, estimate 200 s and retain full verification option|Choose reduced model outside trained domain
+Experiment resource selection|Compare model costs 1,4,20 s and held-out errors 8,2,0% under 3% budget over 50 cases. Separate selection, build, cache and runtime costs|Choose 4 s model, estimate 200 s and retain full verification option|Choose reduced model outside trained domain
 Failed sweep recovery|Resume 12-point study with seven complete, two failed and three pending after interruption|Retry five with preserved attempt lineage and no overwritten results|Reuse completed run after boundary revision
 @26|Reopen a June EV subsystem release and reconcile battery, axle and cooling energy through a drive cycle
 Battery series parallel synthesis|Aggregate 100 series groups of four parallel identical 3.6 V, 5 Ah, 20 mΩ cells|360 V, 20 Ah and 0.5 Ω within 1e−6|Mix cell states without balancing model
@@ -177,7 +177,7 @@ Grade launch torque|Resolve weight along slope with sine 0.1 for 1500 kg at g=9.
 Wheel slip reference|Compute driven slip normalized by ground speed 10 m/s for radius 0.3 m at 35 rad/s|5±0.01% positive slip|Divide by standstill speed
 Traction allocation|Distribute 4000 N request between axles capped at 1500 and 3000 N with initial equal split then redistribute|Front 1500 N and rear 2500 N within 0.1|Hide demand above combined adhesion
 Speed trace feasibility|Differentiate 0→10 m/s ramp over 5 s for 1000 kg limited to 1500 N with no external resistance|Achievable final speed 7.5±0.01 m/s and 2.5 m/s deficit|Integrate requested speed as achieved
-Accessory demand conversion|Reflect 900 W low-voltage accessories through 90% DC converter onto 400 V bus|Draw 2.5±0.001 A and reject 100±0.01 W|Count load on both bus sides
+Accessory demand conversion|Reflect 900 W low-voltage accessories through 90% DC converter onto 400 V bus|Draw 2.5±0.001 A and dissipate 100±0.01 W as heat|Count load on both bus sides
 Drivetrain loss ledger|Trace 20 kW DC through inverter 95%, motor 90% and gearbox 95%|Axle 16.245 kW and losses 3.755 kW within 0.001|Assign motor loss twice to cooling
 Traction cooling allocation|Divide 1 kg/s coolant between inverter 2 kW and motor 6 kW for equal rise at cp=4 kJ/kgK|Flows 0.25 and 0.75 kg/s with 2±0.01 K rise|Exceed available branch flow
 Heat limited limp mode|Invert calibrated loss law P=0.5+0.01T² in kW for torque T in Nm under 4.5 kW heat limit|Positive ceiling 20±0.01 Nm and logged derate|Report feasible torque below idle heat capacity requirement
@@ -348,7 +348,7 @@ Physics residual filter|Check predicted steady conductive fluxes 40 W in and 35 
 Field interpolation comparison|Project predicted u=x+y from square mesh vertices to reference center (0.5,0.5) by bilinear weights|Center 1±1e−6 and zero linear patch error|Compare nodes by array order after remesh
 Neural operator resolution test|Benchmark diffusion field sin(πx)exp(−π²t) on 32 and held-out 64 intervals at t=0.1 with unit diffusivity|Require relative L2 below 2% on both grids and exact boundary tolerance 1e−4|Use coarse predictions as reference truth
 Latent prediction benchmark|Compare rights-cleared JEPA-style masked encoder and linear baseline via frozen probe on 12 held-out oscillator trajectories with wrapped phase errors|179° versus −179° gives 2±0.001° absolute error. Require lower mean error and noncollapsed variance for preference|Reject constant embeddings and unapproved weights
-World model rollout audit|Roll learned transition through 100 unforced oscillator steps from unit amplitude against analytic rotation|Require normalized terminal state error below 0.05 and energy drift below 2% for use|Reset to true state each step
+World model rollout audit|Roll learned transition through 100 unforced oscillator steps at Δt=0.05 s with ω=1 rad/s, x(0)=1 m and v(0)=0 against analytic rotation|Require normalized terminal state error below 0.05 and energy drift below 2% for use|Reset to true state each step
 Multi-fidelity correction|Fit affine discrepancy from low y=x and high y=2x+1 paired at x=0,2|Corrected held-out x=1 gives 3 within 1e−6|Pair records with mismatched boundary conditions
 Active learning selection|Rank eligible unobserved points by posterior variance 0.1,0.7,0.4 under one-solve budget|Request second point only and retain label provenance|Select reserved final test case
 Calibration coverage audit|Check nominal 90% interval on 100 held-out cases with 78 covered against minimum 85%|Report 78% and block promotion with 22 uncovered examples|Tune intervals on final cases
@@ -369,7 +369,7 @@ Static corner sag|Balance sprung load 3200 N on wheel spring 40 N/mm with 400 N 
 Progressive bump stop|Add 100 N/mm stop after 60 mm to linear 30 N/mm wheel spring from zero preload|At 70 mm total 3100 N and tangent 130 N/mm within 0.1%|Apply stop stiffness before engagement
 Asymmetric damper dissipation|Integrate compression 0.2 m/s at 1500 Ns/m and rebound −0.2 m/s at 2500 Ns/m each for 0.1 s|Dissipated energy 16±0.01 J without sign cancellation|Allow negative passive damping coefficient
 Quarter car eigenmodes|Solve undamped two-mass system with sprung 200 kg, unsprung 50 kg, suspension 20 kN/m and tire 100 kN/m|Squared angular frequencies sum 2500 s⁻² and product 200000 s⁻⁴ within 0.1%|Omit unsprung inertia
-Road bump excitation|Drive wheel at 10 m/s over 2 m long half-cosine hump height 40 mm with zero endpoint slopes|Input peak 40 mm at 0.1 s and return zero at 0.2 s within 1e−5|Treat spatial samples as timestamps
+Road bump excitation|Drive wheel at 10 m/s over hump 20[1−cos(πx/(1 m))] mm over 0–2 m with zero endpoint slopes|Input peak 40 mm at 0.1 s and return zero at 0.2 s within 1e−5|Treat spatial samples as timestamps
 Tire contact loss|Enforce unilateral linear 200 kN/m tire compressed initially 15 mm then unloaded 20 mm|Normal reaction falls from 3000 to 0 N within 0.1 with 5 mm separation|Transmit tensile tire force
 Antiroll bar coupling|Apply differential wheel spring 10 N/mm to left +15 and right −5 mm displacements|Opposing 200 N reactions and zero net heave within 0.01|Generate roll force under equal heave
 Wheel envelope clearance|Sweep tire proxy radius 300 mm toward plane initially 315 mm from center during 20 mm normal travel|First contact at 15±0.01 mm with final 5 mm interference|Check static pose alone

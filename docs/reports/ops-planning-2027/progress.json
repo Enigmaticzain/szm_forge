@@ -1,5 +1,5 @@
 {
-  "version": "2027.1.2",
+  "version": "2027.1.3",
   "state": "PARTIALLY COMPLETE",
   "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
   "issued": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
@@ -58,7 +58,13 @@
     "issued": 0,
     "requirements_mapped": 259,
     "additional_controls": 40,
-    "defect_replays": 48
+    "defect_replays": 48,
+    "independently_screened_source_cases": 1040,
+    "core_forecast_at_registry_durations": {
+      "optimistic": 4700,
+      "expected": 3660,
+      "constrained": 1640
+    }
   },
   "generated": [
     "github.json",
@@ -84,18 +90,20 @@
     "38 build identity, package and solver tests",
     "146 isolated PR 155 tests",
     "15 isolated contention trials at 20, 24 and 50 clients",
-    "90 combined branch tests",
+    "93 combined branch tests",
     "19 exact architecture tests, Node gearbox replay",
     "65 research replay and SimReady tests",
     "PR 157 and 158 digest and live head checks",
-    "24 isolated compatibility tests against PR 155 with three-way merged workflow, index and CLI",
-    "52 permissions and asset manifest tests on owned fixtures"
+    "25 isolated compatibility tests against PR 155 with three-way merged workflow, index and CLI",
+    "52 permissions and asset manifest tests on owned fixtures",
+    "Recheck of 31 amended compact specifications and four revised stages",
+    "Gate-by-gate resource forecast and device holds"
   ],
   "limitations": [
     "See README.md for open CI, owner and laptop gates",
     "Default Python lacks trimesh. Use /workspace/forge-mesh/bin/python.",
     "Eight model-card requests returned proxy 403. Rights evidence is not clearance.",
-    "Generated stages require per-assignment semantic review. See qa-first.md, qa-middle.md, qa-last.md.",
+    "All source cases screened, no independent signoff of full briefs. See review-early.md, review-mid.md and review-late.md.",
     "Production migration reserved for the verified Chief Systems Architect manifest in PR 157. Preserve architecture.md. Do not author a competing data model.",
     "Historical bridge, ownership activation, live annual dispatch, physical gates, and independent approvals are outstanding."
   ],
@@ -172,10 +180,11 @@
       "72B.001",
       "73B.001"
     ],
-    "intake": "docs/engineering/annual/MIGRATION.md"
+    "intake": "docs/engineering/annual/MIGRATION.md",
+    "pending_replay": "PR 157 advanced to 0b025df5bba1f5231579585f610ba5debab4b39b. Three frozen inputs match. Verify before changing the live check."
   },
   "remaining": [
-    "Complete §42 review by ACCEPTANCE.md and independent semantic checks beyond the 156 sampled cases. Preserve approved ID mappings.",
+    "Complete §42 review by ACCEPTANCE.md. Specialists must check each expanded stage in context. Preserve IDs.",
     "Check §17 case fit and rights, live dispatcher compatibility with accepted ownership changes and isolated migration pilot.",
     "Verify integration and device acceptance only on authorized candidates. Re-check head and CI of draft PR 156."
   ]

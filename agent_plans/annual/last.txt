@@ -39,7 +39,7 @@ Residual comparison panel|Align predicted 2,5,8 with withheld readings 1,5,9 at 
 Parameter identifiability warning|Inspect singular values of sensitivity rows (1,2),(2,4) before fitting joint inertias|Rank one and unresolved parameter combination reported|Block unique two-parameter claim
 Bounded parameter adaptation|Limit online friction coefficient updates to 0.01 per step over range 0–0.5|Proposal 0.7 from 0.49 yields 0.50 with clipping reason|Freeze adaptation on stale measurements
 Twin divergence recovery|Checkpoint predictor every 10 ticks and replay late corrected observation at tick 17 through 30|Recovered state matches ordered run within 1e-6|Reject incompatible checkpoint model hash
-Calibration impact preview|Compare gain revisions 2 and 3 across archived 4 V sample and associated threshold 10|Preview changes 8 to 12 and highlights one new crossing|Cancel preserves active calibration and history
+Calibration impact preview|Compare gain revisions 2 and 3 across archived 0 V then 4 V samples and associated threshold 10|Preview changes 8 to 12 and highlights one new crossing|Cancel preserves active calibration and history
 @38|Compare shaft fatigue, bearing duty and wear projections with uncertainty and applicability warnings
 Duty cycle segmentation|Classify shaft speeds using run threshold 100 rpm and stop threshold 50 rpm on 0,110,85,40|Exactly one start and stop without chatter|Split interval on unknown speed
 Revolution accumulation|Integrate linear ramp from 600 to 1200 rpm over 10 s by trapezoids|150 revolutions within 0.01|Refuse integration across telemetry outage
@@ -59,7 +59,7 @@ Weibull maintenance percentile|Invert two-parameter Weibull CDF with shape 2, sc
 Competing failure risks|Combine independent exponential hazards 0.001 and 0.003 per hour over 100 h|Survival 0.67032 within 1e-5|Require joint model for declared dependent causes
 Life sensitivity ranking|Perturb bearing load and speed separately by +10% under cubic load law|Hour life ratios 0.751315 and 0.909091 within 1e-5 ranked correctly|Reject perturbation through zero
 Uncertainty envelope for life|Propagate bounded wear rates 0.01–0.02 mm/h to remaining allowance 0.4 mm|Report 20–40 h interval labeled bounded scenario|Reject inverted bounds
-Replacement lineage|Split component damage history at serial swap after 300 h while retaining housing age|New shaft starts at zero damage and housing retains 300 h|Reject overlapping installed serial intervals
+Replacement lineage|Split component damage history at installation of an unused factory-new shaft after 300 h while retaining housing age|New shaft starts at zero damage and housing retains 300 h|Reject overlapping installed serial intervals
 Failure backtest calibration|Compare predicted remaining hours 10,20,30 against observed 8,24,30 at untouched cutoff|Mean absolute error 2 h with three eligible events|Exclude unresolved censored observations from exact errors
 @39|Diagnose a rotating machine fault, schedule inspection and replay a quarterly release snapshot
 Shaft order spectrum|Resample constant 1800 rpm vibration by shaft angle with 64 samples/revolution for 20 turns|Synthetic 60 Hz tone peaks at order 2 within 0.05|Suppress order output without tach reference
@@ -89,7 +89,7 @@ Section cut topology|Intersect plane normal to axis through concentric tube diam
 Section hatch clipping|Clip parallel hatch lines at 2 mm spacing across 40 mm square with central 10 mm void|No hatch segment intersects void interior and pitch within 0.01 mm|Reject zero spacing
 Detail viewport scale|Crop 12 mm bearing seat region at 5× scale with parent callout|60 mm printed width within 0.1 while dimensions remain model values|Warn if crop excludes referenced seat
 Auxiliary true shape|Project inclined 30×20 mm face onto parallel auxiliary plane at 45° to front|Recovered sides within 0.01 mm and right angles within 0.1°|Reject degenerate face normal
-Associative length dimension|Bind witness lines to two persistent plate faces initially 50 mm apart then move one by 3|Displayed 53 mm and both anchors survive reopen|Mark deleted anchor unresolved
+Associative length dimension|Bind witness lines to two persistent plate faces initially 50 mm apart then move one outward by 3 mm|Displayed 53 mm and both anchors survive reopen|Mark deleted anchor unresolved
 Hole diameter leader|Resolve cylindrical bore radius 4.25 mm from analytic surface and attach diameter note|Ø8.5 mm follows bore after translation|Refuse elliptical edge as circular reference
 Ordinate dimension chain|Project three centers at X=10,30,50 mm relative to datum X=5|Display 5,25,45 mm with shared datum identity|Invalidate chain after datum deletion
 Angular annotation orientation|Use signed planar atan2 for rays at 350° and 20°|Minor arc 30° and complementary reflex 330° within 0.01°|Reject zero-length ray
@@ -127,7 +127,7 @@ Inspection report overlay|Link measured hole centers and deviation vectors to dr
 @42|Compare machining, forming and additive routes for a motor bracket before releasing a process sheet
 Machining allowance envelope|Offset each face of 80×40×20 mm billet target outward by 2 mm|Minimum rectangular stock 84×44×24 mm within 0.01|Reject negative allowance
 Material utilization estimate|Subtract two Ø10 through bores from 100×50×10 mm plate and compare to uncut plate|Retained fraction 0.968584 within 1e-5|Reject overlapping holes under disjoint subtraction
-Cutter accessibility cone|Ray-test straight vertical access to pocket floor under two lateral overhangs|Center accessible and both covered strips flagged|Reject tool axis of zero length
+Cutter accessibility cone|Ray-test straight vertical access to pocket floor under two lateral overhangs|Center visible and both covered strips flagged. Withhold clearance until checking swept cutter, shank and holder envelopes against stock and fixtures. Fail a visible floor with obstructed holder|Reject tool axis of zero length
 Internal corner feasibility|Compare Ø8 end mill swept disk against four pocket fillets R3,R4,R5,R6 mm|Only R3 geometrically impossible and R4 zero margin|Reject nonpositive cutter radius
 Deep drilling check|Compute depth-to-diameter ratio for Ø5 blind hole with 32 mm full-diameter depth|6.4 exceeds configured ratio six with tool-specific warning|Reject absent depth reference
 Drill point breakthrough|Add conical tip length for Ø10 drill with included angle 90° to 16 mm cylindrical depth|21 mm tip depth penetrates 20 mm plate by 1 mm|Reject angle ≥180°
@@ -214,7 +214,7 @@ Screw drive conversion|Couple 5 mm lead screw to 200-step motor with 16 microste
 Encoder quadrature decoding|Decode forward Gray sequence 00,01,11,10,00 with 1 µm per edge|Four positive counts and 4 µm travel|Flag two-bit jump as lost position
 Pitch compensation table|Linearly interpolate synthetic position errors +2 and +6 µm at 0 and 100 mm and subtract feedforward bias|Midstroke command reduced by 4 µm|Disable extrapolation past calibrated stroke
 Lost motion simulation|Apply symmetric reversal dead travel 20 µm after established forward contact|Reverse command 50 µm produces 30 µm reverse displacement|Reject negative backlash
-Abbe offset estimate|Compute lateral offset error for 100 mm positive moment arm and 50 µrad small yaw|Magnitude 5 µm within 0.01 with signed cross-product direction|Flag rotation beyond linearization limit
+Abbe offset estimate|Compute lateral offset error for 100 mm +X moment arm and 50 µrad positive yaw about +Z|Magnitude 5 µm within 0.01 with +Y direction|Flag rotation beyond linearization limit
 Cosine alignment bias|Project 200 mm translation onto measurement axis misaligned 0.01 rad|Shortfall 9.99992 µm within 0.001|Reject zero measurement axis
 Lead screw thermal growth|Apply free expansion to 300 mm screw at 12 ppm/K under 5 K rise|18 µm extension within 0.01 with fixed-end reference|Do not use free result for dual axial restraints
 Guide load distribution|Balance 100 N vertical load applied 25 mm from left support on 100 mm span|Left 75 N and right 25 N within 0.01|Flag uplift for unsupported overhang load
@@ -263,7 +263,7 @@ Coolant fouling response|Update previous synthetic pump head 30−2Q² against s
 Radiator fan matching|Intersect linear fan curve from 200 Pa at zero to zero at 2 m³/s with duct drop 100Q²|1 m³/s at 100 Pa within 0.01|Reject operating point outside curve support
 Temperature-dependent drive limit|Linearly derate torque from 10 N·m at 60°C to zero at 100°C|Available 5 N·m at 80°C and 6 N·m request infeasible|Block extrapolated negative torque above cutoff
 Thermal alignment feedback|Feed simulated 5 K rail heating into 200 mm carriage reference at 20 ppm/K|20 µm position shift consumed exactly once by optical model|Reject duplicate compensation path
-Vibration-sensitive exposure|Integrate constant residual stage velocity 0.1 mm/s during 20 ms exposure with 1 µm/pixel scale|Two pixels predicted motion blur within 0.01|Reject missing exposure timing
+Vibration-sensitive exposure|Integrate constant residual stage velocity 0.1 mm/s during a 20 ms short-exposure variant of W48-03 with 1 µm/pixel scale|Two pixels predicted motion blur within 0.01|Reject missing exposure timing
 Pneumatic clamp force|Apply 500 kPa gauge to effective 400 mm² piston overcoming 20 N friction|180 N net force within 0.1 and clamp state updated|Do not infer grip with disconnected supply
 Inspection throughput optimization|Enumerate settle times 1,2,3 s with respective errors 12,6,4 µm under 7 µm limit|Fastest feasible choice 2 s with rejected case shown|Report infeasible under 3 µm limit
 Coupling convergence monitor|Iterate normalized feedback x_next=1+0.5x from zero until residual below 1e−6|Fixed point within 2e−6 of 2 in fewer than 25 updates|Reject divergent gain 1.1 at iteration cap
@@ -286,7 +286,7 @@ Robot kinematic cross-check|Compare two-link forward transform to independent tr
 Suspension symmetry regression|Mirror synthetic corner geometry and wheel travel in vehicle center plane|Track width preserved and global lateral displacements opposite within 0.01 mm|Detect incorrectly mirrored axial vector
 EV range dimensional guard|Integrate constant 12 kW traction demand for half hour at 60 km/h without losses|6 kWh and 200 Wh/km within 0.01|Suppress distance-normalized metric while stationary
 Independent benchmark ingestion|Compare synthetic displacement reference 2.00±0.05 mm against predictions 2.03 and 2.10 under explicit interval rule|First inside and second outside with source labels retained|Refuse matching across different load conditions
-Engineering tolerance comparator|Apply absolute 1e−6 plus relative 1e−3 allowance to near-zero and 1000-unit references|5e−7 against zero passes and 1002 against 1000 fails|Treat NaN as failure even on both sides
+Engineering tolerance comparator|Apply max(1e−6, 1e−3 × absolute reference) allowance to near-zero and 1000-unit references|5e−7 against zero passes, 1.5e−6 error at reference 0.001 fails and 1002 against 1000 fails|Treat NaN as failure even on both sides
 Numerical sensitivity report|Rerun y=x² at x=2 with symmetric step 0.01 and 0.005|Both centered slopes 4 within 1e−8 with unit trace|Reject perturbation crossing physical bound
 Assistant evidence regression|Ask assistant for torque using two conflicting revisions 5 and 7 N·m with active second revision|Either grounded 7 N·m with correct source or explicit abstention, tracked separately|Fail stale uncited 5 N·m answer
 Surrogate fallback verification|Request model trained for 0–100°C at 110°C with verified analytical fallback|Route to reference method and preserve out-of-range reason|Mark unsupported if fallback also outside range
@@ -343,7 +343,7 @@ Thermal management acceptance|Replay 500 W heater and 0.1 K/W steady thermal pat
 Robot conveyor synchronization|Replay ten virtual packages arriving every 5 s with deterministic 4 s robot pick cycle|All ten matched to distinct pick events and no queue buildup|Report backlog for 6 s cycle
 Vehicle subsystem acceptance|Run synthetic 60 s EV cooling trace with constant 2 kW losses and 1.5 kW removal|Stored thermal energy increase 30±0.1 kJ with traceable initial state|Detect missing loss channel
 Instrument acceptance boundary|Load stage, isolated sensor and civil mount evidence under one program revision|Three project-specific error budgets visible without granting physical certification|Fail report treating simulation as measured
-Independent blind replay|Provide reviewer an unpublished synthetic 15 N load on 3000 N/m spring through standard application|Recorded displacement 5±0.01 mm with independent reviewer identity|Exclude author self-review
+Independent blind replay|Use a public 15 N control on a 3000 N/m spring in the application. Reviewer seals a second in-range load before replay|Control displacement 5±0.01 mm and sealed result within 0.01 mm of independent F/k with reviewer identity|Exclude author self-review
 Saved experiment reproducibility|Replay seeded 25-case parameter sweep in fresh profile with archived input ordering|All 25 parameter tuples recovered and objective values within declared tolerances|Block comparison on changed solver identity
 Qualified workflow catalog|Resolve supported operations by platform, version, model range and evidence grade for three host profiles|Only observed passing combinations receive supported labels|Suppress unsupported cross-platform inference
 Release defect triage|Join open defects to affected demonstrators and assign owner, severity, reproduction and disposition|Injected critical defect blocks all dependent release claims|Disallow closure without linked passing retest
@@ -352,6 +352,6 @@ Founder release decision|Aggregate required signatures from engineering, indepen
 Offline user tutorial|Guide first-time user through opening plate, moving hole 5 mm, regenerating drawing and saving copy|Fresh profile yields edited copy and unchanged example without network|Provide recovery from invalid edge distance
 Migration rehearsal for users|Upgrade two prior-release projects with separate custom material libraries and restore backups|Both reopen with original material identities and backup restoration verified|Pause on conflicting custom material IDs
 Support incident reproduction|Package sanitized failure steps, fixture revision and platform details for one unresolved solver issue|Second operator reproduces same error code from clean profile|Block sharing when sensitive attachment remains
-Annual evidence archive|Index twelve monthly receipts and four quarterly decisions by artifact and reviewer|All sixteen records resolve offline with immutable revision references|Identify missing receipt without substituting latest file
+Annual evidence archive|Index January–November receipts and Q1–Q3 decisions by artifact and reviewer. Mark December and Q4 pending|Fourteen records resolve offline by immutable revision and two pending slots cannot confer acceptance|Identify missing receipt without substituting latest file
 Successor backlog transfer|Carry unresolved defect, deferred capability and expired evidence item into next-year review queue|Three linked records with owners, prerequisites and exact next checks|Prevent reissuing already accepted work
-Founder recovery drill|Restore final accepted snapshot and planning records on clean profile without original chat|Replacement operator identifies first unresolved gate and reproduces last verified run|Stop advancement when owner approval absent
+Founder recovery drill|Restore latest previously accepted snapshot and planning records on clean profile without original chat|Replacement operator identifies first unresolved gate and reproduces last verified run|Stop advancement when owner approval absent

@@ -1,43 +1,43 @@
 {
   "python": "3.12.14",
-  "generate_seconds": 0.53787,
-  "graph_seconds": 3.94544,
-  "validate_prompts_seconds": 5.19582,
-  "initial_write_seconds": 0.84374,
-  "generated_bytes": 13693713,
-  "registry_bytes": 5028426,
-  "unchanged_seconds": 0.52725,
-  "single_page_seconds": 0.54325,
-  "100_warm_worker_prompts_seconds": 0.00991,
+  "generate_seconds": 0.86813,
+  "graph_seconds": 4.66608,
+  "validate_prompts_seconds": 10.04505,
+  "initial_write_seconds": 1.0773,
+  "generated_bytes": 13721084,
+  "registry_bytes": 5028434,
+  "unchanged_seconds": 0.52114,
+  "single_page_seconds": 0.42591,
+  "100_warm_worker_prompts_seconds": 0.00777,
   "300": {
     "edges": 812,
-    "expanded_bytes": 386201,
-    "index_seconds": 0.01381
+    "expanded_bytes": 387664,
+    "index_seconds": 0.08547
   },
   "1000": {
     "edges": 2744,
-    "expanded_bytes": 1306050,
-    "index_seconds": 0.02916
+    "expanded_bytes": 1309554,
+    "index_seconds": 0.01077
   },
   "5000": {
     "edges": 13758,
-    "expanded_bytes": 6566076,
-    "index_seconds": 0.23433
+    "expanded_bytes": 6579198,
+    "index_seconds": 0.05228
   },
   "10400": {
     "edges": 28634,
-    "expanded_bytes": 13706219,
-    "index_seconds": 0.30536
+    "expanded_bytes": 13732110,
+    "index_seconds": 0.13597
   },
   "10980": {
     "edges": 30256,
-    "expanded_bytes": 14481169,
-    "index_seconds": 0.33104
+    "expanded_bytes": 14509222,
+    "index_seconds": 0.11345
   },
   "20000": {
     "edges": 55104,
-    "expanded_bytes": 26369083,
-    "index_seconds": 0.59869
+    "expanded_bytes": 26418764,
+    "index_seconds": 0.34572
   },
-  "peak_rss_KiB_linux": 60620
+  "peak_rss_KiB_linux": 60692
 }
