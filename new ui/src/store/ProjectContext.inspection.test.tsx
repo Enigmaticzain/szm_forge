@@ -286,7 +286,10 @@ const wrapper = ({ children }: { children: React.ReactNode }) => (
   <ProjectProvider>{children}</ProjectProvider>
 );
 
+// The wire fixture uses its own m1 ID with synthetic 7850 kg/m³.
+// This ID is absent from the bundled register. Declare the fixture explicitly.
 const materialLookup = (id: string) => {
+  if (id === 'm1') return { name: 'Fixture steel', density: 7850 };
   const m = getMaterialById(id);
   return m && m.density_kg_m3 != null && Number.isFinite(m.density_kg_m3) && m.density_kg_m3 > 0
       ? { name: m.name, density: m.density_kg_m3 } : undefined;
@@ -369,7 +372,7 @@ describe('10.007 · ported inspector contract (previous-contract replay)', () =>
     expect(rMm.local.volumeM3).toBeCloseTo(1e-6, 12);
     expect(rM.local.volumeM3).toBeCloseTo(1e-6, 12);
     expect(rMm.local.massKg).toBeCloseTo(0.0078, 12); // 7.8 g at 7800 kg/m³
-    expect(rM.local.massKg).toBeCloseTo(rMm.local.massKg, 12);
+    expect(rM.local.massKg).toBeCloseTo(rMm.local.massKg!, 12);
     // Estimates are distinctly labeled (F25) even without live data.
     expect(rMm.valueSources).toEqual({ local: 'estimate', world: 'estimate', mass: 'estimate', bom: 'estimate' });
     expect(rMm.live).toBeNull();
@@ -391,10 +394,13 @@ describe('10.007 · ported inspector contract (previous-contract replay)', () =>
       [],
       { bodyUnit: 'm' },
     );
-    const rows = computeBomRows(occs, materialLookup);
+    // Legacy rows carry independent IDs, even if dimensions happen to match.
+    expect(computeBomRows(occs, materialLookup)).toHaveLength(2);
+    const shared = [occs[0], { ...occs[1], definitionId: occs[0].definitionId, instanceIndex: 1 }];
+    const rows = computeBomRows(shared, materialLookup);
     expect(rows).toHaveLength(1);
     expect(rows[0].quantity).toBe(2);
-    const density = getMaterialById('m1')?.density_kg_m3 ?? 7850;
+    const density = 7850;
     expect(rows[0].unitMassKg).toBeCloseTo(1e-6 * density, 12);
   });
 
@@ -429,7 +435,7 @@ describe('10.007 · ported inspector contract (previous-contract replay)', () =>
     });
     expect(request.item_densities[1]).toEqual({
       index: 1,
-      density_kg_m3: getMaterialById('m1')?.density_kg_m3 ?? 7850,
+      density_kg_m3: 7850,
     });
 
     // Response parsed from the exact endpoint shape (the fake mirrors `assembly_report`).
@@ -443,7 +449,7 @@ describe('10.007 · ported inspector contract (previous-contract replay)', () =>
     expect(live!.index).toBe(1);
     expect(live!.revision).toBe(7);
     expect(live!.bomRow!.label).toBe('Cube 2');
-    const density = getMaterialById('m1')?.density_kg_m3 ?? 7850;
+    const density = 7850;
     expect(live!.massKg).toBeCloseTo(8e-6 * density, 9);
 
     // World AABB helper agrees with the report's world block (pinned updateWorldMatrix path).
@@ -465,6 +471,27 @@ describe('10.007 · ported inspector contract (previous-contract replay)', () =>
 // ─────────────────────────────────────────────────────────────────────────────
 
 describe('10.007 · real requests against the traced /cad/assembly-report contract', () => {
+  it('keeps geometry inspectable without fabricating mass or sending incomplete requests', async () => {
+    const { result } = renderHook(() => useProject(), { wrapper });
+    for (const materialId of [undefined, 'missing-grade']) {
+      const part = { ...makeCube('a', 'Cube', 0, 0.01), materialId };
+      act(() => result.current.setBodyParts([part]));
+      await act(async () => { await result.current.refreshAssemblyReport(); });
+      expect(fake!.requests).toHaveLength(0);
+      const report = result.current.inspect({ occurrenceId: 'body:a' })!;
+      expect(report.local.volumeM3).toBeCloseTo(1e-6, 12);
+      expect(report.materialId).toBe(materialId ?? null);
+      expect(report.local.massKg).toBeNull();
+      expect(report.live).toBeNull();
+      expect(report.reportError).toMatch(/Unassigned|Density/);
+      expect(result.current.bomRows[0].totalMassKg).toBeNull();
+    }
+    act(() => result.current.setBodyParts([makeCube('a', 'Cube', 0, 0.01, STEEL.id)]));
+    await act(async () => { await result.current.refreshAssemblyReport(); });
+    expect(fake!.requests).toHaveLength(1);
+    expect(result.current.inspect({ occurrenceId: 'body:a' })!.live!.massKg).toBeCloseTo(1e-6 * STEEL_DENSITY, 12);
+  });
+
   it('issues the traced request and feeds revision-matched bounds and BOM data to the inspector', async () => {
     const { result } = renderHook(() => useProject(), { wrapper });
     await seedRotatedMembers(result);
@@ -746,7 +773,7 @@ describe('10.007 · prove: second rotated occurrence vs the live response', () =
     const afterFailure = result.current.inspect({ occurrenceId: secondMember })!;
     // Estimates and selection survive the failure intact.
     expect(afterFailure.occurrenceId).toBe(before.occurrenceId);
-    expect(afterFailure.local.massKg).toBeCloseTo(before.local.massKg, 12);
+    expect(afterFailure.local.massKg).toBeCloseTo(before.local.massKg!, 12);
 
     // Failing control 2: rejected input — wrong revision and unknown occurrence.
     expect(result.current.inspect({ occurrenceId: secondMember, revision: 9999 })).toBeNull();
@@ -774,7 +801,7 @@ describe('10.007 · prove: second rotated occurrence vs the live response', () =
     expect(result.current.occurrences).toHaveLength(2);
     expect(result.current.selectedOccurrenceId).toBe(secondMember); // navigation survives
     const after = result.current.inspect({ occurrenceId: secondMember })!;
-    expect(after.local.massKg).toBeCloseTo(before.local.massKg, 12);
+    expect(after.local.massKg).toBeCloseTo(before.local.massKg!, 12);
     expect(after.world.min.x).toBeCloseTo(before.world.min.x, 9);
     // Reopening is an edit: the old live response can no longer be revision-matched.
     expect(after.live).toBeNull();

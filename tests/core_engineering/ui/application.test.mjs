@@ -83,20 +83,30 @@ test('React store edits, revision history and recovery snapshot', async t => {
 });
 
 test('UI-02 and UI-03 require explicit density and independent BOM identities', () => withUI(async load => {
-  const { resolveOccurrences, buildAssemblyReportRequest, computeBomRows } =
+  const { resolveOccurrences, buildAssemblyReportRequest, computeBomRows, computeOccurrenceReport } =
     await load('/src/store/ProjectContext.tsx');
   const { boxReport } = await load(experimental + 'legacy.ts');
   const rows = [box('a', 100), box('b', 200)];
   const absent = () => undefined;
   const synthetic = () => ({ name: 'synthetic', density: 7850 });
   const unassigned = resolveOccurrences(rows, []);
-  assert.equal(unassigned[0].materialId, 'MAT-STEEL-STRUCT');
-  assert.equal(buildAssemblyReportRequest(unassigned, absent).request.item_densities[0].density_kg_m3, 7850);
+  assert.equal(unassigned[0].materialId, null);
+  assert.equal(computeOccurrenceReport(unassigned[0], unassigned, synthetic).local.massKg, null);
+  assert.throws(() => buildAssemblyReportRequest(unassigned, synthetic), /Unassigned/);
   assert.throws(() => boxReport(rows, synthetic), /Unassigned/);
   const assigned = rows.map(row => ({ ...row, materialId: 'test' }));
   assert.throws(() => boxReport(assigned, absent), /Density/);
-  const observed = computeBomRows(resolveOccurrences(assigned, []), synthetic);
-  assert.equal(observed[0].totalMassKg, 0.314);
+  const occurrences = resolveOccurrences(assigned, []);
+  for (const lookup of [absent, ...[0, -1, NaN, Infinity].map(density => () => ({ name: 'bad', density }))]) {
+    assert.throws(() => buildAssemblyReportRequest(occurrences, lookup), /Density/);
+    assert.equal(computeBomRows(occurrences, lookup)[0].totalMassKg, null);
+    assert.equal(computeOccurrenceReport(occurrences[0], occurrences, lookup).densityKgM3, null);
+  }
+  const observed = computeBomRows(occurrences, synthetic);
+  assert.deepEqual(observed.map(row => row.totalMassKg), [0.157, 0.314]);
+  assert.equal(observed.reduce((sum, row) => sum + row.totalMassKg, 0), 0.471);
+  assert.deepEqual(observed.map(row => row.definitionId), ['def-a', 'def-b']);
+  assert.deepEqual(buildAssemblyReportRequest(occurrences, synthetic).request.spec.items.map(item => item.spec.length), [100, 200]);
   const { bom, request } = boxReport(assigned, synthetic);
   assert.deepEqual(bom.map(r => r.definitionId), ['def-a', 'def-b']);
   assert.equal(bom.reduce((sum, r) => sum + r.totalMassKg, 0), 0.471);

@@ -1090,7 +1090,7 @@ const AssemblyInspector: React.FC = () => {
               value={`${fmtMm(report.local.size.x)} × ${fmtMm(report.local.size.y)} × ${fmtMm(report.local.size.z)}`}
             />
             <Row label="Volume" value={`${report.local.volumeM3.toExponential(3)} m³`} />
-            <Row label="Mass" value={fmtKg(report.local.massKg)} highlight />
+            <Row label="Mass" value={report.local.massKg === null ? 'Unknown' : fmtKg(report.local.massKg)} highlight />
           </Section>
 
           <Section icon={<Ruler size={9} className="text-forge-cyan" />} title="WORLD (TRANSFORMED) · ESTIMATE">
@@ -1105,7 +1105,7 @@ const AssemblyInspector: React.FC = () => {
 
           <Section icon={<Palette size={9} className="text-forge-purple" />} title="MATERIAL · ESTIMATE">
             <Row label="Name" value={report.materialName} />
-            <Row label="Density" value={`${report.densityKgM3.toLocaleString()} kg/m³`} />
+            <Row label="Density" value={report.densityKgM3 === null ? 'Unknown' : `${report.densityKgM3.toLocaleString()} kg/m³`} />
           </Section>
 
           <Section icon={<Link2 size={9} className="text-forge-teal" />} title="LIVE (SERVICE) · REVISION-MATCHED">
