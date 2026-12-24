@@ -192,3 +192,22 @@ python3 -B scripts/returns.py check 11.011
 Rollback: this task adds only report files; revert the `docs/reports/11.011` commits to restore the
 prior state (PR #139 remains as the historical checkpoint). Local venvs (`.venv-cad`, `.venv`) and
 `.glstub` are gitignored and can be deleted at will.
+
+## CI tooling defect found on this PR (shared-file proposal, not applied here)
+
+The `tooling` check on PR #172 failed. Reproduced locally on the PR merge tree
+(`pull/172/merge`, base `d460619…` + this head): `scripts.test_set_cycle.CycleTests.test_dispatch_is_separate_from_review`
+asserts the set-11 dispatch text contains `"working commit " + SOURCE` exactly 24 times, but gets 23.
+Root cause: `scripts/plan.py` prompt generation short-circuits any worker whose `return.json` in the
+tree already says `ready` ("Published return on main…", no working-commit phrase). A ready worker PR
+therefore drops its own count by one — inherent to any ready return, not to this task's evidence
+(the same defect is recorded by the 11.016 continuation).
+
+Fix (proposed, **not applied** — `scripts/` is a shared file outside this report-only scope):
+`docs/reports/11.011/proposed-tooling-fix.patch` makes the test count only unpublished workers
+(`24 - published`). Verified in a disposable worktree at the PR merge commit with only that patch
+applied: `test_set_cycle` 6/6 OK (single test OK); full tooling unittest run 62/63 OK locally, the
+sole remaining error being `test_plan`'s history anchor (`Cannot verify the Set 11 source`) caused by
+this clone's shallow/grafted history — CI checks out with `fetch-depth: 0`, where sibling PRs on the
+same ancestry pass `tooling`. The delegated integrator applies the patch (or an equivalent fix) when
+integrating, per the shared-path proposal procedure; this PR does not edit `scripts/`.
