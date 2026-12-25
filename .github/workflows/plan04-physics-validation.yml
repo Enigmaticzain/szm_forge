@@ -80,7 +80,10 @@ jobs:
 
   full-physics-verification:
     name: Python + C++ validation, containment & mutation checks
-    runs-on: ubuntu-latest
+    # Pinned platform + engine revisions (mirrors external-solver-verification):
+    # unpinned ubuntu-latest drifted to newer gmsh/ccx/ngspice whose CLI/output
+    # details broke the strict stage-7 verifier while the pinned lane stayed green.
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -93,11 +96,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends g++ libeigen3-dev
           g++ --version
-          # 12.003: real external engines for the strict stage-7 verifier run.
-          # Versions are recorded in the job log/results instead of pinned apt
-          # revisions, which disappear when the runner image moves on.
-          sudo apt-get install -y --no-install-recommends gmsh calculix-ccx ngspice
-          dpkg-query -W gmsh calculix-ccx ngspice
+          # 12.003: real external engines for the strict stage-7 verifier run,
+          # pinned to the revisions measured in run 47838883824 and re-verified
+          # by external-solver-verification.yml on the same ubuntu-24.04 image.
+          sudo apt-get install -y --no-install-recommends gmsh=4.12.1+ds1-1.1build2 calculix-ccx=2.21-1 ngspice=42+ds-3build1
+          dpkg-query -W gmsh calculix-ccx ngspice | tee packages.txt
+          echo "::notice title=Solver package versions::$(tr '\n' ';' < packages.txt)"
       - name: Install Python test dependencies (pinned major APIs used by containment tests)
         run: |
           python3 -m pip install --upgrade pip
@@ -115,5 +119,6 @@ jobs:
             build-plan04/plan04_cpp_tests.log
             build-plan04/pytest.log
             build-plan04/main_test.log
+            build-plan04/external_solvers.log
           if-no-files-found: warn
           retention-days: 30

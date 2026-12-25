@@ -14,7 +14,10 @@ FIXTURES = Path(__file__).resolve().parents[1] / 'tests' / 'external_solvers'
 
 
 def run(args, cwd):
-    result = subprocess.run(args, cwd=cwd, capture_output=True, text=True, timeout=60)
+    # stdin=DEVNULL: interactive engines (ngspice/banner prompts in newer
+    # builds) must see EOF, never inherit a runner's open stdin and hang.
+    result = subprocess.run(args, cwd=cwd, capture_output=True, text=True, timeout=60,
+                            stdin=subprocess.DEVNULL)
     if result.returncode:
         raise RuntimeError(f'{args[0]} exited {result.returncode}: {(result.stdout + result.stderr)[-3000:]}')
     return result.stdout + result.stderr
@@ -78,7 +81,7 @@ def require_physical_group(text, name):
 
 def force_from_dat(text):
     # CalculiX NODE PRINT emits a header, blank lines, then node, x, y, z.
-    match = re.search(r'^.*forces\s*\(fx,fy,fz\)[^\n]*\n', text, re.I | re.M)
+    match = re.search(r'^.*forces\s*\(\s*fx\s*,\s*fy\s*,\s*fz\s*\)[^\n]*\n', text, re.I | re.M)
     if not match:
         raise ValueError('missing CalculiX force table')
     rows = []
@@ -103,7 +106,9 @@ def voltage_from_output(text):
 def verify(name, exe, work):
     if name == 'gmsh':
         version = run([exe, '-version'], work).strip()
-        run([exe, str(FIXTURES / 'cube.geo'), '-3', '-format', 'msh2', '-o', 'cube.msh'], work)
+        # -batch: newer Gmsh tries to initialise the GUI unless batch mode is
+        # forced, which fails on display-less runners before meshing starts.
+        run([exe, '-batch', str(FIXTURES / 'cube.geo'), '-3', '-format', 'msh2', '-o', 'cube.msh'], work)
         mesh_text = (work / 'cube.msh').read_text()
         require_physical_group(mesh_text, 'cube_volume')
         value, count = mesh_volume(mesh_text)
@@ -147,6 +152,10 @@ def main():
             except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as exc:
                 result = {'status': 'failed', 'error': str(exc)}
                 failed = True
+                # Surface the failure as a workflow annotation (readable via
+                # the API even when job logs/artifacts are not downloadable).
+                detail = ' '.join(str(exc).split())[:400]
+                print(f'::error title=external-solver {name}::{detail}')
             result['elapsed_seconds'] = round(time.monotonic() - start, 3)
             results[name] = result
     print(json.dumps(results, indent=2))
