@@ -2,7 +2,7 @@
   "task": "11B.001",
   "status": "ready",
   "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
-  "tested": "249be42fe605b178be4d4b533e8d7df487309323",
+  "tested": "8acf7f1afe87b1dded6a4fcbd0b8bc020d13a819",
   "owner": "Integration lead for execution batch 11 (single writer for the combined product)",
   "summary": "Combined the 24 batch-11 worker submissions on the integration branch and re-ran the combined replay and laptop package/browser controls. The frozen Linux archive, package identity, smoke/rollback, benchmark gate, 11.008 browser replay, 10.003 CAD units, 10.007 bounds and 11.005 units are now measured on this laptop. Remaining unresolved: 11.011's missing-libGL negative control is unavailable because system libGL is present, 10.004 chat/browser stale-request controls are not run, 11.020's DOM surface selector is not present in the reachable build, and the historical 10B handoff remains absent. Carried rows [11.011]/[11.020]/[10.004] closed with second-operator measurements; combined replay re-executed at the anchor head.",
   "skills": "szm-feature-reconstruction: inventoried each worker's replay harness before trusting it and re-derived every headline number (plate 35618.30 mm3, 110 mm span, 6/45 mm pitch, 200 mm glTF, 1.25 kg MuJoCo mass, 0.1 m -> 0.01 m USD) from fixtures rather than from the reports. explore-codebase/debug-issue: traced plan.py's ready-return short circuit to the failing dispatch test and to the return-gate failure, which fixed the repair rather than the symptom. review-changes: read every proposed shared patch and accepted only the two that removed a demonstrated defect, rejecting nothing else as a merge.",
