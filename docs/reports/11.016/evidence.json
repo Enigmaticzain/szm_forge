@@ -1,0 +1,496 @@
+{
+  "task": "11.016",
+  "kind": "report-only replay evidence (parser and live layers separate)",
+  "generated_utc": "2026-12-24T17:40:25.386467+00:00",
+  "environment": {
+    "python": "3.11.2",
+    "platform": "Linux-6.1.158+-x86_64-with-glibc2.36",
+    "mujoco_version": "4.2.0",
+    "git_head_at_run": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+    "issued_product_base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "tolerance_m": 1e-05,
+    "tolerance_mm": 0.01
+  },
+  "mode": "full (parser + live)",
+  "live_solver_available": true,
+  "measurements": {
+    "model": {
+      "path": "tests/fixtures/mjcf_scene/two_link_arm.xml",
+      "sha256": "1a4b2502ced2c82d60304eb8ac0cc64c541f97fb9f52b4c6aee253a08d391940",
+      "bytes": 1879
+    },
+    "parser_only": {
+      "authored_inertial_kg": {
+        "link1": 1.0,
+        "link2": 0.25
+      },
+      "authored_total_kg": 1.25,
+      "geom_mass_attr_kg": {
+        "base_visual": 0.0,
+        "link1_visual": 0.0,
+        "link1_collision": 0.0,
+        "link2_visual": 0.0,
+        "link2_collision": 0.0,
+        "unmodeled_mass_visual": 0.0
+      },
+      "bodies_without_inertial": [
+        "base",
+        "visual_only"
+      ],
+      "visual_only_density_guess_kg": 0.0005235987755982989,
+      "failing_control_degree_rad_confusion": {
+        "tip_mm": [
+          -44.80736161291701,
+          89.39966636005579
+        ],
+        "err_mm": 46.04418234683772
+      },
+      "failing_control_double_counted_kg": 2.5
+    },
+    "adapter_live": {
+      "engine_version": "4.2.0",
+      "model_sha256": "1a4b2502ced2c82d60304eb8ac0cc64c541f97fb9f52b4c6aee253a08d391940",
+      "tip_0deg_mm": [
+        100.0,
+        0.0,
+        0.0
+      ],
+      "tip_+90deg_mm": [
+        2.220446049250313e-14,
+        100.0,
+        0.0
+      ],
+      "tip_+90deg_err_mm": 2.220446049250313e-14,
+      "cases": {
+        "zero": {
+          "tip_m": [
+            0.1,
+            0.0,
+            0.0
+          ],
+          "err_mm": 0.0
+        },
+        "shoulder_+90deg": {
+          "tip_m": [
+            2.2204460492503132e-17,
+            0.1,
+            0.0
+          ],
+          "err_mm": 1.6081226496766367e-14
+        },
+        "shoulder_-90deg": {
+          "tip_m": [
+            2.2204460492503132e-17,
+            -0.1,
+            0.0
+          ],
+          "err_mm": 1.6081226496766367e-14
+        },
+        "shoulder_+45deg": {
+          "tip_m": [
+            0.07071067811865475,
+            0.07071067811865477,
+            0.0
+          ],
+          "err_mm": 1.962615573354719e-14
+        },
+        "shoulder90_elbow1.0": {
+          "tip_m": [
+            2.2204460492503132e-17,
+            0.1,
+            0.0
+          ],
+          "err_mm": 1.6081226496766367e-14
+        }
+      },
+      "authored_total_kg": 1.25,
+      "inertia": {
+        "base": {
+          "status": "unknown",
+          "source": "no authored MJCF <inertial> element",
+          "mass_kg": null,
+          "center_of_mass_local_m": null,
+          "principal_moments_kg_m2": null,
+          "inertial_frame_rotation_xyzw": null
+        },
+        "link1": {
+          "status": "authored",
+          "source": "MJCF <inertial>",
+          "mass_kg": 1.0,
+          "center_of_mass_local_m": [
+            0.05,
+            0.0,
+            0.0
+          ],
+          "principal_moments_kg_m2": [
+            0.0005,
+            0.0005,
+            0.001
+          ],
+          "inertial_frame_rotation_xyzw": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "link2": {
+          "status": "authored",
+          "source": "MJCF <inertial>",
+          "mass_kg": 0.25,
+          "center_of_mass_local_m": [
+            0.05,
+            0.0,
+            0.0
+          ],
+          "principal_moments_kg_m2": [
+            0.000125,
+            0.000125,
+            0.00025
+          ],
+          "inertial_frame_rotation_xyzw": [
+            0.0,
+            0.0,
+            0.0,
+            1.0
+          ]
+        },
+        "visual_only": {
+          "status": "unknown",
+          "source": "no authored MJCF <inertial> element",
+          "mass_kg": null,
+          "center_of_mass_local_m": null,
+          "principal_moments_kg_m2": null,
+          "inertial_frame_rotation_xyzw": null
+        }
+      }
+    },
+    "direct_live": {
+      "version": "4.2.0",
+      "body_mass_kg": {
+        "world": 0.0,
+        "base": 0.0,
+        "link1": 1.0,
+        "link2": 0.25,
+        "visual_only": 0.0005235987755982989
+      },
+      "body_mass_total_kg": 1.2505235987755983,
+      "extra_visual_geom_link1_mass_kg": 1.0
+    }
+  },
+  "checks": [
+    {
+      "layer": "parser_only",
+      "name": "compiler_declares_radians",
+      "expected": "compiler angle=radian",
+      "observed": "angle='radian' autolimits='true'",
+      "result": "pass"
+    },
+    {
+      "layer": "parser_only",
+      "name": "shoulder_joint_parsed",
+      "expected": "shoulder hinge axis 0 0 1, class hinge_limited (-pi/2..pi/2 rad)",
+      "observed": "type=hinge axis=0 0 1 class=hinge_limited",
+      "result": "pass"
+    },
+    {
+      "layer": "parser_only",
+      "name": "elbow_joint_parsed",
+      "expected": "elbow hinge limited range -1..1 rad",
+      "observed": "type=hinge limited=true range=-1 1",
+      "result": "pass"
+    },
+    {
+      "layer": "parser_only",
+      "name": "authored_mass_total",
+      "expected": "link1 1.0 kg + link2 0.25 kg = 1.25 kg authored <inertial> only",
+      "observed": "authored={'link1': 1.0, 'link2': 0.25} total=1.25 kg",
+      "result": "pass"
+    },
+    {
+      "layer": "parser_only",
+      "name": "visual_and_collision_geoms_carry_zero_mass_attr",
+      "expected": "link1_visual/link1_collision/link2_visual/link2_collision mass attr 0",
+      "observed": "geom mass attrs={'base_visual': 0.0, 'link1_visual': 0.0, 'link1_collision': 0.0, 'link2_visual': 0.0, 'link2_collision': 0.0, 'unmodeled_mass_visual': 0.0}",
+      "result": "pass"
+    },
+    {
+      "layer": "parser_only",
+      "name": "visual_only_density_guess_excluded_from_authored_total",
+      "expected": "density-guessed visual sphere mass is NOT in the authored total",
+      "observed": "guess=0.000523599 kg excluded; authored total stays 1.25 kg",
+      "result": "pass"
+    },
+    {
+      "layer": "parser_only",
+      "name": "analytic_tip_0 rad",
+      "expected": "tip (100.0, 0.0) mm within 0.01 mm",
+      "observed": "tip=(100.000000, 0.000000) mm err=0.00e+00 mm",
+      "result": "pass"
+    },
+    {
+      "layer": "parser_only",
+      "name": "analytic_tip_+pi/2 rad",
+      "expected": "tip (0.0, 100.0) mm within 0.01 mm",
+      "observed": "tip=(0.000000, 100.000000) mm err=6.12e-15 mm",
+      "result": "pass"
+    },
+    {
+      "layer": "parser_only",
+      "name": "analytic_tip_-pi/2 rad",
+      "expected": "tip (0.0, -100.0) mm within 0.01 mm",
+      "observed": "tip=(0.000000, -100.000000) mm err=6.12e-15 mm",
+      "result": "pass"
+    },
+    {
+      "layer": "parser_only",
+      "name": "analytic_tip_+pi/4 rad",
+      "expected": "tip (70.710678, 70.710678) mm within 0.01 mm",
+      "observed": "tip=(70.710678, 70.710678) mm err=1.68e-07 mm",
+      "result": "pass"
+    },
+    {
+      "layer": "parser_only",
+      "name": "failing_control_degree_rad_confusion_is_detected",
+      "expected": "control MUST fail the 0.01 mm tolerance (90 deg read as 90 rad)",
+      "observed": "control tip=(-44.807362, 89.399666) mm err=46.044 mm (>0.01 mm)",
+      "result": "pass"
+    },
+    {
+      "layer": "parser_only",
+      "name": "failing_control_double_counted_mass_is_detected",
+      "expected": "counting authored mass per geom (visual+collision) MUST differ from 1.25 kg",
+      "observed": "double-counted=2.5 kg vs authored 1.25 kg",
+      "result": "pass"
+    },
+    {
+      "layer": "adapter_live",
+      "name": "tip_zero",
+      "expected": "tip matches analytic FK within 0.01 mm (err<=0.01 mm)",
+      "observed": "tip_m=[0.1, 0.0, 0.0] tip=(100.000000, 0.000000) mm err=0.000e+00 mm",
+      "result": "pass"
+    },
+    {
+      "layer": "adapter_live",
+      "name": "tip_shoulder_+90deg",
+      "expected": "tip matches analytic FK within 0.01 mm (err<=0.01 mm)",
+      "observed": "tip_m=[2.2204460492503132e-17, 0.1, 0.0] tip=(0.000000, 100.000000) mm err=1.608e-14 mm",
+      "result": "pass"
+    },
+    {
+      "layer": "adapter_live",
+      "name": "tip_shoulder_-90deg",
+      "expected": "tip matches analytic FK within 0.01 mm (err<=0.01 mm)",
+      "observed": "tip_m=[2.2204460492503132e-17, -0.1, 0.0] tip=(0.000000, -100.000000) mm err=1.608e-14 mm",
+      "result": "pass"
+    },
+    {
+      "layer": "adapter_live",
+      "name": "tip_shoulder_+45deg",
+      "expected": "tip matches analytic FK within 0.01 mm (err<=0.01 mm)",
+      "observed": "tip_m=[0.07071067811865475, 0.07071067811865477, 0.0] tip=(70.710678, 70.710678) mm err=1.963e-14 mm",
+      "result": "pass"
+    },
+    {
+      "layer": "adapter_live",
+      "name": "tip_shoulder90_elbow1.0",
+      "expected": "tip matches analytic FK within 0.01 mm (err<=0.01 mm)",
+      "observed": "tip_m=[2.2204460492503132e-17, 0.1, 0.0] tip=(0.000000, 100.000000) mm err=1.608e-14 mm",
+      "result": "pass"
+    },
+    {
+      "layer": "adapter_live",
+      "name": "brief_headline_tip_100_0_to_0_100",
+      "expected": "(100,0) mm -> (0,100) mm within 0.01 mm",
+      "observed": "start=[100.0, 0.0, 0.0] end=[2.220446049250313e-14, 100.0, 0.0] err=2.220e-14 mm",
+      "result": "pass"
+    },
+    {
+      "layer": "adapter_live",
+      "name": "link2_end_shoulder90_elbow1rad",
+      "expected": "analytic end (-84.147098, 154.030231) mm within 0.01 mm",
+      "observed": "adapter end=(-84.147098, 154.030231) mm err=8.327e-14 mm",
+      "result": "pass"
+    },
+    {
+      "layer": "adapter_live",
+      "name": "joint_ranges_engine_resolved",
+      "expected": "shoulder [-pi/2,pi/2] rad limited; elbow [-1,1] rad limited",
+      "observed": "shoulder={'min': -1.5707963267948966, 'max': 1.5707963267948966, 'unit': 'rad'} elbow={'min': -1.0, 'max': 1.0, 'unit': 'rad'}",
+      "result": "pass"
+    },
+    {
+      "layer": "adapter_live",
+      "name": "boundary_positions_accepted_at_exact_limits",
+      "expected": "shoulder +/-pi/2 and elbow +/-1.0 accepted (inclusive limits)",
+      "observed": "all four boundary positions compiled and returned a tip site",
+      "result": "pass"
+    },
+    {
+      "layer": "adapter_live",
+      "name": "adapter_authored_mass_counted_once",
+      "expected": "link1 1.0 + link2 0.25 = 1.25 kg; base/visual_only unknown (None)",
+      "observed": "authored total=1.25 kg link1={'status': 'authored', 'source': 'MJCF <inertial>', 'mass_kg': 1.0, 'center_of_mass_local_m': [0.05, 0.0, 0.0], 'principal_moments_kg_m2': [0.0005, 0.0005, 0.001], 'inertial_frame_rotation_xyzw': [0.0, 0.0, 0.0, 1.0]} link2_mass=0.25 visual_only={'status': 'unknown', 'source': 'no authored MJCF <inertial> element', 'mass_kg': None, 'center_of_mass_local_m': None, 'principal_moments_kg_m2': None, 'inertial_frame_rotation_xyzw': None}",
+      "result": "pass"
+    },
+    {
+      "layer": "adapter_live",
+      "name": "visual_and_collision_geometry_separate",
+      "expected": "visual geom in visual set only; collision geom in both sets",
+      "observed": "link1_visual in visual=True in collision=False; link1_collision in visual=True in collision=True",
+      "result": "pass"
+    },
+    {
+      "layer": "direct_live",
+      "name": "direct_body_mass_link1_link2",
+      "expected": "link1 1.0 kg and link2 0.25 kg despite visual+collision geom pairs",
+      "observed": "body_mass={'world': 0.0, 'base': 0.0, 'link1': 1.0, 'link2': 0.25, 'visual_only': 0.0005235987755982989} total=1.2505235987755983 kg",
+      "result": "pass"
+    },
+    {
+      "layer": "direct_live",
+      "name": "direct_visual_only_mass_is_geom_inferred_not_authored",
+      "expected": "MuJoCo infers 0.0005235987755982989 kg for the density sphere; adapter reports it unknown (recorded separately, not authored)",
+      "observed": "direct visual_only body_mass=0.0005235987755983 kg; direct total=1.2505235987755983 = 1.25 authored + inferred",
+      "result": "pass"
+    },
+    {
+      "layer": "direct_live",
+      "name": "tip_zero",
+      "expected": "direct MuJoCo tip matches analytic FK within 0.01 mm",
+      "observed": "tip=(100.000000, 0.000000) mm err=0.000e+00 mm",
+      "result": "pass"
+    },
+    {
+      "layer": "direct_live",
+      "name": "tip_shoulder_+90deg",
+      "expected": "direct MuJoCo tip matches analytic FK within 0.01 mm",
+      "observed": "tip=(0.000000, 100.000000) mm err=1.608e-14 mm",
+      "result": "pass"
+    },
+    {
+      "layer": "direct_live",
+      "name": "tip_shoulder_-90deg",
+      "expected": "direct MuJoCo tip matches analytic FK within 0.01 mm",
+      "observed": "tip=(0.000000, -100.000000) mm err=1.608e-14 mm",
+      "result": "pass"
+    },
+    {
+      "layer": "direct_live",
+      "name": "tip_shoulder_+45deg",
+      "expected": "direct MuJoCo tip matches analytic FK within 0.01 mm",
+      "observed": "tip=(70.710678, 70.710678) mm err=1.963e-14 mm",
+      "result": "pass"
+    },
+    {
+      "layer": "direct_live",
+      "name": "link2_end_shoulder90_elbow1rad",
+      "expected": "analytic end (-84.147098, 154.030231) mm within 0.01 mm",
+      "observed": "direct end=(-84.147098, 154.030231) mm err=5.551e-14 mm",
+      "result": "pass"
+    },
+    {
+      "layer": "direct_live",
+      "name": "extra_visual_geom_does_not_duplicate_mass",
+      "expected": "link1 body_mass stays exactly 1.0 kg with 3 identical geoms",
+      "observed": "link1 body_mass with extra visual geom=1.0 kg ngeom=7",
+      "result": "pass"
+    },
+    {
+      "layer": "negative",
+      "name": "elbow_above_limit_rejected",
+      "expected": "rejected with JointLimitError containing 'outside'",
+      "observed": "JointLimitError: joint 'elbow' position 1.01 rad is outside [-1, 1] rad",
+      "result": "pass"
+    },
+    {
+      "layer": "negative",
+      "name": "shoulder_just_above_limit_rejected",
+      "expected": "rejected with JointLimitError containing 'outside'",
+      "observed": "JointLimitError: joint 'shoulder' position 1.5708 rad is outside [-1.5708, 1.5708] rad",
+      "result": "pass"
+    },
+    {
+      "layer": "negative",
+      "name": "elbow_just_below_limit_rejected",
+      "expected": "rejected with JointLimitError containing 'outside'",
+      "observed": "JointLimitError: joint 'elbow' position -1 rad is outside [-1, 1] rad",
+      "result": "pass"
+    },
+    {
+      "layer": "negative",
+      "name": "unknown_joint_name_rejected",
+      "expected": "rejected with MjcfError containing 'unknown joint'",
+      "observed": "MjcfError: unknown joint name(s): ghost",
+      "result": "pass"
+    },
+    {
+      "layer": "negative",
+      "name": "nonfinite_shoulder_nan_rejected",
+      "expected": "rejected with MjcfError containing 'finite'",
+      "observed": "MjcfError: joint 'shoulder' position must be finite",
+      "result": "pass"
+    },
+    {
+      "layer": "negative",
+      "name": "nonfinite_shoulder_inf_rejected",
+      "expected": "rejected with MjcfError containing 'finite'",
+      "observed": "MjcfError: joint 'shoulder' position must be finite",
+      "result": "pass"
+    },
+    {
+      "layer": "negative",
+      "name": "nonfinite_shoulder_minus_inf_rejected",
+      "expected": "rejected with MjcfError containing 'finite'",
+      "observed": "MjcfError: joint 'shoulder' position must be finite",
+      "result": "pass"
+    },
+    {
+      "layer": "negative",
+      "name": "prior_accepted_result_retained_after_rejections",
+      "expected": "previously accepted tip result unchanged after rejected calls",
+      "observed": "prior tip=[2.2204460492503132e-17, 0.1, 0.0] unchanged=True",
+      "result": "pass"
+    },
+    {
+      "layer": "negative",
+      "name": "unsupported_ball_joint_position_rejected",
+      "expected": "rejected with MjcfError containing 'only scalar hinge/slide'",
+      "observed": "MjcfError: joint 'ballj' is ball; only scalar hinge/slide coordinates are accepted",
+      "result": "pass"
+    },
+    {
+      "layer": "negative",
+      "name": "include_escaping_approved_root_rejected",
+      "expected": "rejected with MjcfReferenceError containing 'escapes approved root'",
+      "observed": "MjcfReferenceError: include reference escapes approved root: '../outside.xml'",
+      "result": "pass"
+    },
+    {
+      "layer": "negative",
+      "name": "missing_mesh_asset_rejected",
+      "expected": "rejected with MjcfReferenceError containing 'reference is missing'",
+      "observed": "MjcfReferenceError: mesh asset reference is missing: 'absent.stl'",
+      "result": "pass"
+    },
+    {
+      "layer": "negative",
+      "name": "malformed_xml_rejected",
+      "expected": "rejected with MjcfError containing 'cannot read MJCF XML'",
+      "observed": "MjcfError: cannot read MJCF XML /tmp/szm-11.016-neg-c25wepgt/broken.xml: no element found: line 1, column 19",
+      "result": "pass"
+    },
+    {
+      "layer": "negative",
+      "name": "source_outside_approved_root_rejected",
+      "expected": "rejected with MjcfReferenceError containing 'outside approved root'",
+      "observed": "MjcfReferenceError: MJCF model is outside approved root: /home/user/szm_forge/tests/fixtures/mjcf_scene/two_link_arm.xml",
+      "result": "pass"
+    }
+  ],
+  "summary": {
+    "total": 44,
+    "passed": 44,
+    "failed": 0
+  }
+}
