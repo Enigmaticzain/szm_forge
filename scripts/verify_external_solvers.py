@@ -45,6 +45,37 @@ def mesh_volume(text):
     return volume, tets
 
 
+def physical_names(text):
+    """Read MSH 2 $PhysicalNames entries as {name: (dimension, tag)}."""
+    lines = text.splitlines()
+    if '$PhysicalNames' not in lines:
+        return {}
+    i = lines.index('$PhysicalNames')
+    count = int(lines[i + 1])
+    names = {}
+    for line in lines[i + 2:i + 2 + count]:
+        parts = line.split(None, 2)
+        if len(parts) != 3:
+            raise ValueError(f'invalid $PhysicalNames entry: {line!r}')
+        dimension, tag, raw_name = parts
+        names[raw_name.strip().strip('"')] = (int(dimension), int(tag))
+    return names
+
+
+def require_physical_group(text, name):
+    """Fail unless the mesh carries the required named physical group.
+
+    Negative control for 12.003: deleting the group from the mesh must make
+    the run fail rather than silently reporting a volume for an unnamed mesh.
+    """
+    names = physical_names(text)
+    if name not in names:
+        raise ValueError(
+            f'required physical group {name!r} missing from mesh '
+            f'(found: {sorted(names) or "none"})')
+    return names
+
+
 def force_from_dat(text):
     # CalculiX NODE PRINT emits a header, blank lines, then node, x, y, z.
     match = re.search(r'^.*forces\s*\(fx,fy,fz\)[^\n]*\n', text, re.I | re.M)
@@ -73,7 +104,9 @@ def verify(name, exe, work):
     if name == 'gmsh':
         version = run([exe, '-version'], work).strip()
         run([exe, str(FIXTURES / 'cube.geo'), '-3', '-format', 'msh2', '-o', 'cube.msh'], work)
-        value, count = mesh_volume((work / 'cube.msh').read_text())
+        mesh_text = (work / 'cube.msh').read_text()
+        require_physical_group(mesh_text, 'cube_volume')
+        value, count = mesh_volume(mesh_text)
         expected, tolerance, metric = 1.0, 1e-6, f'volume m^3 ({count} tetrahedra)'
     elif name == 'ccx':
         # ccx -v exits nonzero in some versions; the output still identifies the version.

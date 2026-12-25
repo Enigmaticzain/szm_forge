@@ -1,6 +1,14 @@
 name: Optional external solver verification
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/external-solver-verification.yml"
+      - "scripts/verify_external_solvers.py"
+      - "scripts/verify_plan04_physics.py"
+      - "tests/external_solvers/**"
+      - "ai_service/solvers/registry.py"
+      - "ai_service/external_engine_bridge.py"
   push:
     paths:
       - ".github/workflows/external-solver-verification.yml"

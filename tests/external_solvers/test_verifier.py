@@ -45,6 +45,16 @@ class ParserTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             verifier.voltage_from_output('error')
 
+    def test_required_physical_group(self):
+        with_group = ('$PhysicalNames\n1\n3 1 "cube_volume"\n$EndPhysicalNames\n' + MESH)
+        self.assertIn('cube_volume', verifier.require_physical_group(with_group, 'cube_volume'))
+        # Deleting the required group must fail the run, not pass unnamed.
+        with self.assertRaises(ValueError):
+            verifier.require_physical_group(MESH, 'cube_volume')
+        renamed = with_group.replace('cube_volume', 'other_group')
+        with self.assertRaises(ValueError):
+            verifier.require_physical_group(renamed, 'cube_volume')
+
     def test_missing_required(self):
         with patch.object(verifier.shutil, 'which', return_value=None), patch('sys.argv', ['verify', '--require-all']):
             self.assertEqual(verifier.main(), 1)

@@ -29,7 +29,7 @@ from .contracts import (
 from .cases import CaseComparison, CaseStore, SavedCase
 from .errors import FailureCode, SolverError
 from .jobs import HostResources, JobManager, JobState, ResourcePolicy
-from .registry import SolverRegistry
+from .registry import SolverRegistry, external_engine_capabilities
 from .service import PhysicsSimulationService
 from .units import Quantity, convert_value, to_si
 
@@ -65,6 +65,7 @@ __all__ = [
     "ToleranceSpec",
     "ValidationTier",
     "convert_value",
+    "external_engine_capabilities",
     "to_si",
     "create_default_registry",
     "get_default_registry",
