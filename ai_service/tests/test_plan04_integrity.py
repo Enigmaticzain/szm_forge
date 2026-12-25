@@ -257,3 +257,68 @@ def test_span_peak_with_signed_tip_and_shear(theory, sign):
     assert result.units["max_abs_deflection"] == "m"
     assert max(map(abs, result.fields["deflection_profile"].values)) < expected
     inject("beam.cantilever.analytic", inputs, lambda r: r.outputs.update(max_abs_deflection=abs(15*compliance)))
+
+
+@pytest.mark.parametrize("solver,inputs,key", [
+    ("dynamics.free_fall.rk4", dict(duration=1., time_step=.1), "position_history"),
+    ("dynamics.free_fall.semi_implicit_euler", dict(duration=1., time_step=.1), "position_history"),
+    ("dynamics.pendulum.rk4", PENDULUM, "angle_history"),
+    ("dynamics.spring_mass.rk4", dict(mass=1., stiffness=100., initial_displacement=.01,
+                                     duration=.1, time_step=.01), "displacement_history"),
+    ("beam.cantilever.fe_modal", MODAL, "mode_1_shape"),
+    ("thermal.conduction_1d.steady_fv", ROD, "temperature_profile"),
+])
+def test_corrupt_interior_sample_with_rebuilt_extrema(solver, inputs, key):
+    def fault(r):
+        profile = r.fields[key]
+        values = list(profile.values)
+        values[len(values)//2] = 1e5
+        r.fields[key] = replace(profile, values=values)
+        if key == "temperature_profile":
+            r.outputs.update(temperatures=values, max_temperature=1e5)
+    inject(solver, inputs, fault)
+
+
+def test_dc_quality_reports_current_balance_in_amperes():
+    r = create_default_registry().solve_sync("electrical.mna.dc", CIRCUIT)
+    assert r.quality.residual_unit == "A"
+    assert r.quality.residual_norm == r.outputs["max_kcl_residual"]
+    inject("electrical.mna.dc", CIRCUIT, lambda bad: setattr(bad.quality, "residual_norm", 1e9))
+
+
+def test_reopen_rechecks_declared_input_units(tmp_path):
+    with PhysicsSimulationService(tmp_path) as svc:
+        job = svc.solve_and_wait("mechanism.spring.linear", SPRING, source_revision="spring")
+        folder = svc.jobs.jobs_dir / job.job_id
+    request = json.loads((folder / "request.json").read_text())
+    status = json.loads((folder / "status.json").read_text())
+    request["inputs"]["displacement"] = {"value": .02, "unit": "mm"}
+    status["request_sha256"] = sha256_snapshot(request)
+    atomic_write_json(folder / "request.json", request)
+    atomic_write_json(folder / "status.json", status)
+    with PhysicsSimulationService(tmp_path) as svc:
+        with pytest.raises(SolverError) as exc:
+            svc.get_result(job.job_id)
+        assert exc.value.code == FailureCode.OUTPUT_VALIDATION_FAILED
+
+
+def test_exp_0242_pipe_loss_against_darcy_factor_bisection():
+    # Independent Darcy f bisection for Re=100000, roughness / diameter=0.002.
+    reg = create_default_registry()
+    r = reg.solve_sync("fluids.pipe.darcy_weisbach", PIPE)
+    lower, upper = .001, .2
+    for _ in range(60):
+        mid = (lower + upper) / 2
+        if 1/math.sqrt(mid) + 2*math.log10(.002/3.7 + 2.51/(1e5*math.sqrt(mid))) > 0:
+            lower = mid
+        else:
+            upper = mid
+    expected = (lower + upper) / 2
+    pressure = expected * (15/.05) * 1000 * 2**2 / 2
+    assert r.outputs["darcy_friction_factor"] == pytest.approx(expected, rel=1e-12)
+    assert r.outputs["pressure_drop"] == pytest.approx(pressure, rel=1e-9)
+    assert r.outputs["head_loss"]*9810 == pytest.approx(pressure, rel=1e-9)
+    assert r.outputs["friction_power_loss"] == pytest.approx(pressure * PIPE["volumetric_flow"], rel=1e-9)
+    with pytest.raises(SolverError) as exc:
+        reg.solve_sync("fluids.pipe.darcy_weisbach", dict(PIPE, turbulent_correlation="blasius"))
+    assert exc.value.code == FailureCode.OUT_OF_RANGE
