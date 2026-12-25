@@ -301,7 +301,6 @@ export const SketchEditor: React.FC = () => {
           .filter((c) => c.kind === 'distance' && c.value !== undefined)
           .map((c) => ({ type: 'distance', refs: c.refs, value: c.value, id: c.id, label: c.label })),
         // Carry the full model for the real solver path.
-        // @ts-expect-error — extended payload for constrained solver
         model: sketchModel,
       };
     }

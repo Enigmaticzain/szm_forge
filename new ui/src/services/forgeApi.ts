@@ -19,6 +19,7 @@ import {
   OFFLINE_ENGINE_VERSION,
 } from '../offline';
 import type { TextToCadResult } from '../offline/geometry';
+import type { SketchModel } from '../offline/sketchModel';
 
 /** The packaged workshop is mounted by the Node backend and uses same-origin APIs. */
 const PACKAGED_WORKSHOP_MODE = typeof window !== 'undefined'
@@ -590,6 +591,8 @@ export interface SketchEntityDto {
 }
 
 export interface SketchDto {
+  /** Authoritative constrained model when present. The flat entities are its display cache. */
+  model?: SketchModel;
   /** Sketch coordinates; the desktop editor authors all 2D points in mm. */
   units?: 'mm' | 'm';
   plane?: { origin: [number, number, number]; normal: [number, number, number] };
@@ -600,6 +603,10 @@ export interface SketchDto {
 
 export interface SketchSolveResult extends SketchDto {
   solved?: boolean;
+  status?: string;
+  diagnostics?: string[];
+  redundant_constraints?: string[];
+  conflicting_constraints?: string[];
   dof?: number;
 }
 
