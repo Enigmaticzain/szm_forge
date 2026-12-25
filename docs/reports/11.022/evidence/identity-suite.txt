@@ -1,0 +1,61 @@
+# 11.022 · pinned identity-gate suite replayed on both issued identities
+# packaged build identity b820db30d80e690c9a2c93386ebfff835a00dc05 (isolated detached worktree)
+platform linux -- Python 3.11.2, pytest-9.2.0, pluggy-1.7.0 -- $VENV/bin/python
+rootdir: $W1
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_appimage_without_unsquashfs_is_incomplete PASSED [  4%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_build_id_manifest_mismatch_fails PASSED [  8%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_declared_digest_mismatch_fails PASSED [ 12%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_expected_build_id_argument_is_compared PASSED [ 16%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_human_output_without_json_flag PASSED [ 20%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_installed_layout_reads_actual_tree_and_rejects_stale_payload PASSED [ 24%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_invalid_candidate_sha_is_rejected PASSED [ 28%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_invalid_declared_digest_is_rejected PASSED [ 32%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_mismatched_candidate_sha_fails PASSED [ 36%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_missing_contract_arguments_exits_two PASSED [ 40%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_missing_embedded_build_id_is_incomplete PASSED [ 44%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_missing_manifest_is_incomplete PASSED [ 48%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_nonempty_extract_dir_is_rejected PASSED [ 52%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_one_changed_byte_fails PASSED [ 56%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_package_bytes_are_never_modified PASSED [ 60%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_print_declared_digest_matches_independent_helper PASSED [ 64%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_second_process_repeats_the_same_verdict PASSED [ 68%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_stale_ui_under_correct_filename_fails PASSED [ 72%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_tar_path_traversal_is_rejected PASSED [ 76%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_two_embedded_frontends_are_incomplete PASSED [ 80%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_two_manifests_are_incomplete PASSED [ 84%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_unsupported_format_reports_the_fallback PASSED [ 88%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_verified_bundle_from_outside_checkout PASSED [ 92%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_webui_is_the_served_frontend_when_wired PASSED [ 96%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_zip_package_is_supported PASSED [100%]
+
+# issued Set 11 development identity 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd
+platform linux -- Python 3.11.2, pytest-9.2.0, pluggy-1.7.0 -- $VENV/bin/python
+rootdir: $W2
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_appimage_without_unsquashfs_is_incomplete PASSED [  4%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_build_id_manifest_mismatch_fails PASSED [  8%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_declared_digest_mismatch_fails PASSED [ 12%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_expected_build_id_argument_is_compared PASSED [ 16%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_human_output_without_json_flag PASSED [ 20%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_installed_layout_reads_actual_tree_and_rejects_stale_payload PASSED [ 24%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_invalid_candidate_sha_is_rejected PASSED [ 28%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_invalid_declared_digest_is_rejected PASSED [ 32%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_mismatched_candidate_sha_fails PASSED [ 36%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_missing_contract_arguments_exits_two PASSED [ 40%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_missing_embedded_build_id_is_incomplete PASSED [ 44%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_missing_manifest_is_incomplete PASSED [ 48%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_nonempty_extract_dir_is_rejected PASSED [ 52%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_one_changed_byte_fails PASSED [ 56%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_package_bytes_are_never_modified PASSED [ 60%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_print_declared_digest_matches_independent_helper PASSED [ 64%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_second_process_repeats_the_same_verdict PASSED [ 68%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_stale_ui_under_correct_filename_fails PASSED [ 72%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_tar_path_traversal_is_rejected PASSED [ 76%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_two_embedded_frontends_are_incomplete PASSED [ 80%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_two_manifests_are_incomplete PASSED [ 84%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_unsupported_format_reports_the_fallback PASSED [ 88%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_verified_bundle_from_outside_checkout PASSED [ 92%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_webui_is_the_served_frontend_when_wired PASSED [ 96%]
+scripts/test_workshop_identity.py::WorkshopIdentityTests::test_zip_package_is_supported PASSED [100%]
+
+# environment: Python 3.11.2, Linux x86_64, pytest pytest 9.2.0
+# limit: the tested workflow uses Python 3.12; this replay ran 3.11.2
