@@ -29,6 +29,8 @@ Nothing else failed. In particular the `11.021` harness reports two items that a
 
 ## Blocked rows and the exact resume command
 
+**The exact candidate already exists.** Full Build run [51720677573](https://github.com/Enigmaticzain/szm_forge/actions/runs/51720677573) succeeded for this PR head `17595262db7adf8ae2a820a47cc30a24401f3873` and uploaded the `szm-forge-linux-x86_64` artifact (with its `.sha256` sidecar and the installed-package verification steps the workflow already runs). This sandbox cannot fetch it: `gh run download 51720677573 -n szm-forge-linux-x86_64` fails because the artifact blob host is outside the egress allowlist (github.com, api.github.com, npm and PyPI only). A verifier on a normal host can download that artifact and replay the rows below directly.
+
 Run these on the host named in the row; none of them can be satisfied in a sandbox without a frozen archive, an installed executable or a browser.
 
 ```sh
