@@ -1,0 +1,174 @@
+{
+  "task": "11.012",
+  "surface": "new ui (desktop source) Geometry / Part evidence DOM + saved .szm-project.json + cad_service POST /cad/assembly-report",
+  "issuedProductSha": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "checkoutHead": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "productFilesMatchIssuedShaOutsideReportFolder": true,
+  "baseURL": "http://127.0.0.1:3000",
+  "cadBase": "http://127.0.0.1:8010",
+  "observations": [
+    {
+      "step": "authored_2_steel_boxes_ui",
+      "partIds": [
+        "obj_1797869623273",
+        "obj_1797869627192"
+      ],
+      "domMassGrams": [
+        7.8,
+        7.8
+      ],
+      "domSumGrams": 15.6,
+      "status": "Measured solid properties. Volume 1000 mm³ Mass 7.8 g Density: 7800 kg/m³ Density source: Machine Creation KB Part 1 Method: OpenCascade_GProp Confidence: High — exact B-Rep Revision: input 784424c1 Tolerance: CAD-01 planar box regression only"
+    },
+    {
+      "step": "baseline_bom",
+      "domMassGrams": [
+        7.8,
+        7.8
+      ],
+      "bomTotalKg": 0.015600000000000003,
+      "bomRowIds": [
+        "8d535a45543fa3d38c3ff54175bffe76920dbfd03d5c011c11b506d323de0780"
+      ]
+    },
+    {
+      "step": "edited_box2_to_aluminum_ui",
+      "domMassGrams": [
+        7.8,
+        2.7
+      ],
+      "domSumGrams": 10.5,
+      "bomTotalKg": 0.010500000000000002
+    }
+  ],
+  "summary": {
+    "partIds": [
+      "obj_1797869623273",
+      "obj_1797869627192"
+    ],
+    "occurrenceInstanceIdsBaseline": [
+      "occ-obj_1797869623273",
+      "occ-obj_1797869627192"
+    ],
+    "occurrenceInstanceIdsEdited": [
+      "occ-obj_1797869623273",
+      "occ-obj_1797869627192"
+    ],
+    "occurrenceInstanceIdsReopened": [
+      "occ-obj_1797869623273",
+      "occ-obj_1797869627192"
+    ],
+    "domGramsBox1Box2Baseline": [
+      7.8,
+      7.8
+    ],
+    "domGramsBox1Box2Edited": [
+      7.8,
+      2.7
+    ],
+    "domGramsBox1Box2Reopened": [
+      7.8,
+      2.7
+    ],
+    "domStatusBaseline": [
+      "Measured solid properties. Volume 1000 mm³ Mass 7.8 g Density: 7800 kg/m³ Density source: Machine Creation KB Part 1 Method: OpenCascade_GProp Confidence: High — exact B-Rep Revision: input 784424c1 Tolerance: CAD-01 planar box regression only",
+      "Measured solid properties. Volume 1000 mm³ Mass 7.8 g Density: 7800 kg/m³ Density source: Machine Creation KB Part 1 Method: OpenCascade_GProp Confidence: High — exact B-Rep Revision: input 62701efc Tolerance: CAD-01 planar box regression only"
+    ],
+    "domStatusReopened": [
+      "Measured solid properties. Volume 1000 mm³ Mass 7.8 g Density: 7800 kg/m³ Density source: Machine Creation KB Part 1 Method: OpenCascade_GProp Confidence: High — exact B-Rep Revision: input 784424c1 Tolerance: CAD-01 planar box regression only",
+      "Measured solid properties. Volume 1000 mm³ Mass 2.7 g Density: 2700 kg/m³ Density source: Machine Creation KB Part 1 Method: OpenCascade_GProp Confidence: High — exact B-Rep Revision: input 7b3d017e Tolerance: CAD-01 planar box regression only"
+    ],
+    "serviceBomBaselineKg": 0.015600000000000003,
+    "serviceBomEditedKg": 0.010500000000000002,
+    "serviceBomReopenedKg": 0.010500000000000002,
+    "bomRowsEdited": [
+      {
+        "item_labels": [
+          "obj_1797869623273"
+        ],
+        "row_id": "8d535a45543fa3d38c3ff54175bffe76920dbfd03d5c011c11b506d323de0780",
+        "quantity": 1,
+        "density_kg_m3": 7800,
+        "material_id": "MAT-SS-17-4PH",
+        "unit_mass_kg": 0.007800000000000001,
+        "total_mass_kg": 0.007800000000000001
+      },
+      {
+        "item_labels": [
+          "obj_1797869627192"
+        ],
+        "row_id": "bf26bd36a23548a2542227eabe56bc2f855b23f9a2d65b697b2b43884484407e",
+        "quantity": 1,
+        "density_kg_m3": 2700,
+        "material_id": "MAT-AL-6061-T6",
+        "unit_mass_kg": 0.0027000000000000006,
+        "total_mass_kg": 0.0027000000000000006
+      }
+    ],
+    "rowIdsEdited": [
+      "8d535a45543fa3d38c3ff54175bffe76920dbfd03d5c011c11b506d323de0780",
+      "bf26bd36a23548a2542227eabe56bc2f855b23f9a2d65b697b2b43884484407e"
+    ],
+    "rowIdsReopened": [
+      "8d535a45543fa3d38c3ff54175bffe76920dbfd03d5c011c11b506d323de0780",
+      "bf26bd36a23548a2542227eabe56bc2f855b23f9a2d65b697b2b43884484407e"
+    ],
+    "steelRowIdStableAcrossBaselineEditReopen": true,
+    "aluminumRowIdStableAcrossSaveReopen": true,
+    "materialRevisionsEdited": [
+      1,
+      2
+    ],
+    "materialRevisionsReopened": [
+      1,
+      2
+    ],
+    "materialIdsInDomReopened": [
+      "MAT-SS-17-4PH",
+      "MAT-AL-6061-T6"
+    ],
+    "missingDensityService": {
+      "mass_kg": null,
+      "mass_complete": false,
+      "known_mass_kg": 0.007800000000000001,
+      "unknown_density_item_indices": [
+        1
+      ],
+      "itemsMassKg": [
+        0.007800000000000001,
+        null
+      ],
+      "bomRows": [
+        {
+          "item_labels": [
+            "obj_1797869627192"
+          ],
+          "row_id": "4ec9826ae5a86eb6b9d0bb81ddd27f1ec64ee7b3d7141c6b3673641f5169f8ca",
+          "quantity": 1,
+          "unit_mass_kg": null,
+          "total_mass_kg": null,
+          "density_kg_m3": null
+        },
+        {
+          "item_labels": [
+            "obj_1797869623273"
+          ],
+          "row_id": "8d535a45543fa3d38c3ff54175bffe76920dbfd03d5c011c11b506d323de0780",
+          "quantity": 1,
+          "unit_mass_kg": 0.007800000000000001,
+          "total_mass_kg": 0.007800000000000001,
+          "density_kg_m3": 7800
+        }
+      ],
+      "centerOfMass": null
+    },
+    "missingMaterialVisiblePartEvidenceStatus": "No material selected; select a material to calculate mass. Volume — Mass — Density: Unavailable Density source: Not available Method: Not measured Confidence: Unavailable Revision: input 8e9122f1",
+    "reorderPermutedServiceTotalKg": 0.010500000000000002,
+    "reorderedSavedBodyPartsIds": [
+      "obj_1797869627192",
+      "obj_1797869623273"
+    ],
+    "reorderedAndReopenedServiceTotalKg": 0.010500000000000002,
+    "pageErrors": []
+  }
+}

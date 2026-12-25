@@ -1,0 +1,48 @@
+[
+  {
+    "access_status": "public_metadata",
+    "articulation_verified": false,
+    "conditions": [],
+    "fetch": {
+      "credentials": "none",
+      "etag": "bd22b8ff8253521bba8e5b8cc2576ad43d57f022",
+      "url": "https://huggingface.co/datasets/onrobot/simready-grippers/resolve/4f6b0c091d6e1e28296527c8bc1884c8c1ad875a/onrobot_2fg14/com.nvidia.simready.packaging.json"
+    },
+    "fixture_package_id_alias": "onrobot_2fg14",
+    "format_version": "1.0",
+    "license_provider_stated": "cc-by-4.0",
+    "live_index_revision": "4f6b0c091d6e1e28296527c8bc1884c8c1ad875a",
+    "manifest_fields_stroke_payload_absent": true,
+    "manifest_sha256": "52556378fa1cd60f62bdf964583eb061cc7b746b08b6daf3685a130a583563ca",
+    "package_id": "simready.hf.onrobot.simready-grippers.onrobot_2fg14.2026.12.12_01",
+    "payload_kg": null,
+    "publisher": "onrobot",
+    "revision": "4f6b0c091d6e1e28296527c8bc1884c8c1ad875a",
+    "revision_matches_offline_pin": true,
+    "source": "provider_fetch",
+    "stroke_mm": null
+  },
+  {
+    "access_status": "public_metadata",
+    "articulation_verified": false,
+    "conditions": [],
+    "fetch": {
+      "credentials": "none",
+      "etag": "04f080f108d6a7e4da9d9c7dac8fa703839ce980",
+      "url": "https://huggingface.co/datasets/frankarobotics/simready-assets/resolve/89b84c2e10b49f2ed5b056e08164ece2cfe0fb94/franka_hand/com.nvidia.simready.packaging.json"
+    },
+    "fixture_package_id_alias": "franka_hand",
+    "format_version": "1.0",
+    "license_provider_stated": "cc-by-4.0",
+    "live_index_revision": "89b84c2e10b49f2ed5b056e08164ece2cfe0fb94",
+    "manifest_fields_stroke_payload_absent": true,
+    "manifest_sha256": "f9d31b05dfa61b1401bfd787d69e6ac6f07653e2bb28dbc74a39c096c1b2c5a3",
+    "package_id": "simready.hf.frankarobotics.simready-assets.franka_hand.2026.10.12_00",
+    "payload_kg": null,
+    "publisher": "frankarobotics",
+    "revision": "89b84c2e10b49f2ed5b056e08164ece2cfe0fb94",
+    "revision_matches_offline_pin": true,
+    "source": "provider_fetch",
+    "stroke_mm": null
+  }
+]

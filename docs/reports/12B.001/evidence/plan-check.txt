@@ -1,0 +1,2 @@
+## python3 -B scripts/plan.py --check
+Verified 252 worker assignments across 57 worker batches and 48 integration handoffs (105 total sets)

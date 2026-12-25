@@ -1,0 +1,108 @@
+{
+  "task": "11.011",
+  "status": "ready",
+  "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "tested": "1233b8f53b061f4304fb24fbfa5098c98468ff88",
+  "owner": "CAD fallback reviewer (continuation session, branch arena/faaa015e-szm-forge; supersedes the PR #139 author session that ran Run A on 6515c4fb1)",
+  "summary": "Report-only completion of 11.011 on current main. A separate continuation session rebuilt the pinned exact (cadquery 2.8.0 + OCP 7.9.3.1.1 behind a locally built libGL stub) and mesh-only (no CadQuery) environments and re-ran the unchanged harness from PR #139 on revision d460619d3b59452c34334a6e7846a3cb313b80fb: 18/18 cases PASS, failures=0 (evidence/summary.txt). Missing kernel cannot produce an exact pass: capability exit 2 + manifold backend, health step_capable=false, STEP export 501 exact_kernel_unavailable, mass properties mesh_integration/exact=false, SZM_REQUIRE_EXACT gate refused, exact-only tests skipped (7) never passed, pinned exact venv without libGL fails import on libGL.so.1. Occupied ports cannot answer stale probes: a fake step_capable=true occupant on 127.0.0.1:8010 was refused by with_cad_service.sh pre-bind (EADDRINUSE, exit 1) before any readiness probe reached it (occupant health-GET count=1, only the replay capture); absent service answers only connection refusal. Fallback is visible: tessellated_from_exact_brep vs triangulated_solid_fallback headers, representation triangulated_solid. Tests: exact env 48 passed/0 skipped + 7 subtests; mesh env 41 passed/7 skipped + 7 subtests. PR #139 Run A (blocked on 6515c4fb1, head 252e5a0b59) is preserved and linked, not restated as this run. Only docs/reports/11.011/** added. Ready for independent GitHub review; not self-approved, not merged. Re-verified on the combined batch-11+12 product at 1233b8f53b06; base normalized to the chain source 6515c4fb.",
+  "skills": "szm-feature-reconstruction: read in this checkout; reproduced current behavior on the identified revision d460619d3, traced forgeApi.checkCadKernelCapabilities -> /cad/capabilities|health -> cad_service.capability.collect_capabilities with git grep, checked earlier PR #139 before rewriting anything and reused its harness unchanged. review-changes: knowledge-graph tools (detect_changes/get_affected_flows/query_graph/get_impact_radius) unavailable here and no product diff exists (report-only), substituted git status/diff inspection plus repo_guard.py/agent_handoff.py. Brief pinned playwright page.ts/tracing.ts refs (bc164873ac80976fdef1f27fa9ca05a376ab712b) not fetched or used: browser CDN unreachable and new ui/node_modules absent in this sandbox; the kernel row's data endpoints were exercised directly in E2/M2/A1 instead.",
+  "sources_and_rights": "No external code copied and no Playwright code fetched or committed. Product scripts run unmodified: scripts/with_cad_service.sh, scripts/build_libgl_stub.sh, cad_service.capability. pip dependencies installed only into gitignored local venvs (.venv-cad/.venv) with notices recorded in cad_service/requirements.txt (cadquery Apache-2.0, cadquery-ocp Apache-2.0 bindings + OCCT LGPL-2.1 with exception, manifold3d Apache-2.0, trimesh MIT); nothing vendored. Evidence is live local service responses plus one locally generated OCCT STEP file. No root LICENSE exists in the repo. Rights limits (browser tracing, real libGL visualization, Python 3.12) are listed in remaining and not claimed.",
+  "decisions": "1) Report-only: only docs/reports/11.011/** added (repo_guard 53 paths, 0 findings). 2) Per the current brief superseding the wait-for-10B gate, supersede PR #139 blocked Run A with fresh Run B on session base d460619d3; Run A preserved in PR #139, revisions kept distinct, CAD tree identity between them verified explicitly. 3) Did not substitute approved_product_sha 999b7a9db or Set 11 source 6515c4fb for the session base. 4) Two separate venvs matching requirements.txt vs requirements-mesh.txt separation. 5) scipy 1.17.1 substituted only inside the local mesh venv for Python 3.11 (pinned 1.18.1 needs >=3.12) - recorded deviation, product untouched. 6) Status ready on Run B evidence including [C2] as a separate-session repeat; distinct GitHub approval on the exact head plus guarded integration remain required and are not claimed. 7) Transient service/dummy logs not committed. 8) Tooling CI defect on this PR reproduced and root-caused (ready-return prompt short-circuit vs hard-coded count 24 in test_set_cycle); proposed shared fix saved at docs/reports/11.011/proposed-tooling-fix.patch, tested only in a disposable merge worktree (test_set_cycle 6/6), never applied to scripts/ here - integrator applies it.",
+  "defects": "No product defect observed in the replayed CAD paths: all 18 cases matched expectations and both pytest verdicts exited 0. One repository CI defect IS observed on this PR, outside the report-only scope: the `tooling` check fails because scripts/test_set_cycle.py test_dispatch_is_separate_from_review expects 24 'working commit' phrases, but scripts/plan.py short-circuits a worker whose in-tree return.json is ready ('Published return on main'), so this ready PR's own merge tree counts 23. Reproduced on the pull/172/merge tree; a proposed fix is saved unapplied at docs/reports/11.011/proposed-tooling-fix.patch and verified in a disposable merge worktree (test_set_cycle 6/6 OK). The integrator/tooling owner applies it; scripts/ was not edited here. Recorded limitations, not hidden: (a) Python 3.11.2 host vs pinned 3.12; (b) browser Command Center row not replayed (endpoints exercised directly); (c) libGL stub headless-only. Run A's blocked issued-product gate remains preserved in PR #139/report history.",
+  "remaining": "No worker-scope gap remains. Package/hardware/provider rows, where the original evidence named them, stay with the CI/package gates (see docs/reports/12B.001/reconciliation-2026-12-25.md).",
+  "next_owner": "Distinct GitHub reviewer (not this session) to approve the exact PR head, then the delegated integrator via scripts/finish.py NUMBER --integrate REVIEWED_HEAD --watch (shared-login --replay record only from a genuinely separate reviewer through a trusted channel). First reviewer step: rebuild venvs per resume, run bash docs/reports/11.011/replay.sh, require failures=0 with all 18 cases reproduced, then approve or record findings on the PR.",
+  "resume": "git fetch origin main && git checkout arena/faaa015e-szm-forge; python3 -m venv .venv-cad && .venv-cad/bin/pip install -r cad_service/requirements.txt pytest 'httpx>=0.27,<0.28'; bash scripts/build_libgl_stub.sh; python3 -m venv .venv && .venv/bin/pip install -r cad_service/requirements-mesh.txt pytest 'httpx>=0.27,<0.28' 'scipy==1.17.1' (on Python 3.12 use cad_service/requirements-mesh-test.txt); bash docs/reports/11.011/replay.sh (require failures=0, 18/18); python3 -B scripts/repo_guard.py --base d460619d3b59452c34334a6e7846a3cb313b80fb --head HEAD --scope docs/reports/11.011; python3 -B scripts/returns.py check 11.011. If any new commit lands, re-run affected cases and re-stamp before requesting review again.",
+  "rollback": "Report-only: revert the docs/reports/11.011 commits on this branch to restore the prior state; historical Run A remains in PR #139. No product state, service configuration, shared file, fixture or registry was modified; local venvs (.venv-cad, .venv) and .glstub are gitignored and deletable; all replay listeners were stopped (verified: nothing on 8010/18010/18011/18012 after the run).",
+  "checks": [
+    {
+      "command": "bash docs/reports/11.011/replay.sh",
+      "expected": "Full 18-case protocol: exact and mesh configurations started independently, occupied-port and absent-service cases exercised, capability/fallback/test verdicts recorded; exit 0 with failures=0",
+      "observed": "Exit 0 on revision d460619d3b59452c34334a6e7846a3cb313b80fb, branch arena/faaa015e-szm-forge: 18/18 PASS, failures=0 (docs/reports/11.011/evidence/summary.txt, 2026-12-24T17:41:34Z). Exact service on 18010, mesh service on 18011, occupied 8010, absent 18012; no replay listeners remain afterwards.",
+      "result": "pass"
+    },
+    {
+      "command": "bash docs/reports/11.011/replay.sh (cases X1, M1-M4, G2, M6, O1, A1)",
+      "expected": "[C1] A missing kernel cannot produce an exact-geometry pass; occupied ports cannot answer stale CAD probes.",
+      "observed": "Missing kernel cannot pass as exact: X1 pinned exact venv without libGL fails import on libGL.so.1 and capability exits 2 with exact_brep=false/backend manifold; M1 mesh capability exit 2 exact_brep=false; M2 health step_capable=false; M3 STEP export 501 code=exact_kernel_unavailable; M4 mass exact=false method=mesh_integration; G2 SZM_REQUIRE_EXACT=1 in mesh env exit 1 AssertionError payload step_capable False/kernel manifold; M6 exact-only tests skipped (7) not passed. Occupied port: O1 fake step_capable=true occupant on 8010 refused by with_cad_service.sh pre-bind EADDRINUSE exit 1 before any readiness probe (occupant health GETs=1 = replay capture only); A1 absent service = URLError connection refused, no capability payload.",
+      "result": "pass"
+    },
+    {
+      "command": "Separate-session repeat: rebuilt .venv-cad (pinned cad_service/requirements.txt) + scripts/build_libgl_stub.sh and .venv (requirements-mesh.txt, scipy 1.17.1 on Python 3.11), then bash docs/reports/11.011/replay.sh on d460619d3b59452c34334a6e7846a3cb313b80fb; compared case-by-case with PR #139 Run A evidence on 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd (PR head 252e5a0b590f1fdf9d07988227360100d4102096)",
+      "expected": "[C2] A separate reviewer repeats exact/fallback selection.",
+      "observed": "PASS as separate-session independence (this continuation session is distinct from the PR #139 author session): fresh venvs, unchanged harness, different revision, all 18 verdicts matched Run A case-by-case including deliberately failing controls X1/G2/O1, and both pytest verdicts reproduced (exact 48 passed/0 skipped; mesh 41 passed/7 skipped). This is not a GitHub approval: distinct-reviewer approval on the exact PR head is still required before merge and is not claimed.",
+      "result": "pass"
+    },
+    {
+      "command": "bash docs/reports/11.011/replay.sh (cases M2, M4, M5 vs E4; M6)",
+      "expected": "[C3] Every fallback is visible and never presented as exact topology.",
+      "observed": "Fallback visible everywhere and never labelled exact: mesh health kernel=manifold step_capable=false representation=triangulated_solid; mass-properties exact=false measurement_method=mesh_integration geometry_representation=triangulated_solid; STL header triangulated_solid_fallback + x-szm-kernel=manifold, contrasting exact tessellated_from_exact_brep + opencascade; mesh pytest verdict shows 7 exact-only tests skipped, never passed; G1 readiness line names the fallback reason.",
+      "result": "pass"
+    },
+    {
+      "command": "Deliberately invalid controls inside bash docs/reports/11.011/replay.sh (X1 missing libGL, G2 SZM_REQUIRE_EXACT=1 in mesh env, O1 fake stale occupant, M3 STEP without kernel)",
+      "expected": "[negative] Reject a deliberately invalid case and retain the last good state or result",
+      "observed": "All invalid cases rejected with the last good state retained and re-proven in the same run: X1 import rejected (libGL.so.1, capability exit 2 manifold); G2 exact gate exit 1 on step_capable=False payload; O1 occupied 8010 refused before probing (exit 1, occupant GETs=1); M3 STEP export 501 exact_kernel_unavailable. Exact configuration E1-E4 and G3 pass before/after these rejections; no state from a rejected case leaks into a later case.",
+      "result": "pass"
+    },
+    {
+      "command": "bash docs/reports/11.011/replay.sh (cases E1-E4, X1: exact configuration and missing-kernel control)",
+      "expected": "Exact config: capability exit 0 exact_brep/step_round_trip true backend opencascade representation exact_brep; health 200 kernel=opencascade step_capable=true; STEP export 200 ISO-10303-21; mass exact=true OpenCascade_GProp; STL header tessellated_from_exact_brep. Without libGL the pinned exact venv fails import and capability exits 2 manifold.",
+      "observed": "E1 PASS exit 0 all fields exact; E2 PASS 200 opencascade/true/exact_brep; E3a PASS 200, 15426 bytes ISO-10303-21 saved E3-box10-exact.step; E3b PASS exact=true OpenCascade_GProp exact_brep; E4 PASS headers tessellated_from_exact_brep + opencascade; X1 PASS ImportError libGL.so.1, capability exit 2 exact_brep=false backend manifold. Evidence E1-*, E2-*, E3-*, E4-*, X1-*.",
+      "result": "pass"
+    },
+    {
+      "command": "bash docs/reports/11.011/replay.sh (cases M1-M5: mesh configuration)",
+      "expected": "Mesh env without CadQuery: capability exit 2 exact_brep=false backend manifold representation triangulated_solid mesh_fallback=true; health step_capable=false; STEP 501 exact_kernel_unavailable; mass exact=false mesh_integration; STL header triangulated_solid_fallback kernel manifold",
+      "observed": "M1 PASS exit 2, import_error ModuleNotFoundError No module named cadquery; M2 PASS 200 manifold/false/triangulated_solid; M3 PASS 501 with capability envelope; M4 PASS; M5 PASS. Evidence M1-*..M5-*.",
+      "result": "pass"
+    },
+    {
+      "command": "bash docs/reports/11.011/replay.sh (case O1: occupied port with stale listener)",
+      "expected": "Stale occupant on 127.0.0.1:8010 answering /cad/health with fake step_capable=true is never reached by the product readiness probe; scripts/with_cad_service.sh refuses the occupied port",
+      "observed": "PASS: with_cad_service.sh exit 1 'Cannot start isolated CAD reader on 8010: [Errno 98] Address already in use'; occupant health-GET count=1 (only this replay's own capture, O1-stale-answer.body showing the fake claim); readiness probe never sent. Evidence O1-with-cad-service.out, O1-stale-answer.body.",
+      "result": "pass"
+    },
+    {
+      "command": "bash docs/reports/11.011/replay.sh (case A1: absent service probe)",
+      "expected": "Probe against a port with no service ends at connection-level failure with no capability payload",
+      "observed": "PASS: status ERR, body 'URLError: <urlopen error [Errno 111] Connection refused>', no step_capable field possible. Evidence A1-absent-probe.body.",
+      "result": "pass"
+    },
+    {
+      "command": "bash docs/reports/11.011/replay.sh (cases G1-G3: SZM_REQUIRE_MESH / SZM_REQUIRE_EXACT gates)",
+      "expected": "Mesh gate accepts honest fallback exit 0; exact gate refuses missing kernel non-zero with assertion on step_capable; exact gate accepts exact kernel exit 0",
+      "observed": "G1 PASS exit 0 ('CAD reader manifold manifold3d + trimesh 5.2.2 (headless; cadquery unavailable: ModuleNotFoundError)'); G2 PASS exit 1 AssertionError payload step_capable False/kernel manifold; G3 PASS exit 0 ('CAD reader opencascade OpenCascade (OCP) via cadquery 2.8.0'). Evidence G1/G2/G3 .out files.",
+      "result": "pass"
+    },
+    {
+      "command": "LD_LIBRARY_PATH=.glstub .venv-cad/bin/python -m pytest -q tests/test_cad_capability_probe.py tests/test_cad_service_contract.py",
+      "expected": "Exit 0 in exact configuration",
+      "observed": "Exit 0; 48 passed, 0 skipped, 1 warning, 7 subtests passed in 5.73s (evidence/E5-pytest-exact.txt), reproduced identically in Run A at 6515c4fb1 (48 passed/0 skipped).",
+      "result": "pass"
+    },
+    {
+      "command": ".venv/bin/python -m pytest -q tests/test_cad_capability_probe.py tests/test_cad_service_contract.py",
+      "expected": "Exit 0 in mesh configuration with exact-only cases visible as skipped, never passed",
+      "observed": "Exit 0; 41 passed, 7 skipped, 1 warning, 7 subtests passed in 3.51s (evidence/M6-pytest-mesh.txt). The 7 skips are ExactProbeFaultInjectionTests (skipIf cq is None).",
+      "result": "pass"
+    },
+    {
+      "command": "git rev-parse 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd:<path> vs d460619d3b59452c34334a6e7846a3cb313b80fb:<path> for cad_service, tests/test_cad_capability_probe.py, tests/test_cad_service_contract.py, scripts/with_cad_service.sh; python3 -B scripts/repo_guard.py --base d460619d3b59452c34334a6e7846a3cb313b80fb --head HEAD --scope docs/reports/11.011",
+      "expected": "CAD product trees identical between Run A revision 6515c4fb1 and Run B revision d460619d3 (revisions kept distinct, never conflated); report-only scope with repo_guard 0 findings",
+      "observed": "All four tree objects SAME between the two revisions. repo_guard exit 0: 'd460619d3b59..991a734f5bdd, 53 changed paths, 53 additions, 0 findings'. plan.py --context/--prompt 11.011 in this root-snapshot checkout reports the plan withheld (history is a single snapshot) - recorded as tooling state, not used as a verdict; session base is the branch base d460619d3.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/agent_handoff.py --task 11.011 --base d460619d3b59452c34334a6e7846a3cb313b80fb --target main; git diff --check d460619d3b59452c34334a6e7846a3cb313b80fb HEAD",
+      "expected": "agent_handoff exits 0 with truthful local metadata; diff --check findings, if any, confined to verbatim OCCT STEP tool output",
+      "observed": "agent_handoff exit 0 (branch arena/faaa015e-szm-forge, HEAD 991a734f5bdd at run time, committed paths only under docs/reports/11.011/). git diff --check findings confined to trailing whitespace inside the verbatim OCCT-generated E3-box10-exact.step copy, same pattern as Run A; no other findings.",
+      "result": "pass"
+    },
+    {
+      "command": "Disposable merge-tree reproduction: git fetch origin pull/172/merge; worktree at merge commit b081e02abf3a2700b249b9d35abdb929b282e23a with only docs/reports/11.011/proposed-tooling-fix.patch applied to scripts/test_set_cycle.py; python3 -B -m unittest scripts.test_set_cycle (shared file untouched in this PR)",
+      "expected": "CI tooling defect attributed and proposed shared fix verified without editing shared files in this PR",
+      "observed": "PASS as defect attribution + proposal verification: unpatched merge tree fails test_dispatch_is_separate_from_review 23 != 24 (plan.py short-circuits the ready 11.011 prompt); with only the proposed patch applied in the disposable worktree, that test passes and test_set_cycle is 6/6 OK. Full tooling suites locally 62/63, sole error test_plan history anchor caused by this clone's shallow graft (CI uses fetch-depth 0; sibling PRs on same ancestry pass tooling). Patch saved unapplied at docs/reports/11.011/proposed-tooling-fix.patch for the integrator.",
+      "result": "pass"
+    }
+  ]
+}

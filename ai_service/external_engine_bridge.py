@@ -931,6 +931,18 @@ async def plan04_capabilities(include_unavailable: bool = True):
     return {"ok": True, "capabilities": _get_plan04_service().list_capabilities(include_unavailable=include_unavailable)}
 
 
+@app.get("/api/plan04/external-engines")
+async def plan04_external_engines():
+    """Optional real-binary engines (12.003): gmsh/ccx/ngspice availability.
+
+    Missing binaries are reported as unavailable; the base editor and the
+    built-in Plan 04 solvers do not depend on this optional profile.
+    """
+    from solvers.registry import external_engine_capabilities
+
+    return {"ok": True, "optional": True, "external_engines": external_engine_capabilities()}
+
+
 @app.post("/api/plan04/validate")
 async def plan04_validate(req: Plan04ValidateRequest):
     try:

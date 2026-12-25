@@ -607,6 +607,17 @@ class WorkshopIdentityTests(unittest.TestCase):
         self.assertEqual(proc.returncode, 2, proc.stdout + proc.stderr)
         self.assertIn("four contract arguments", proc.stderr)
 
+    def test_full_build_pins_reproducible_build_time(self) -> None:
+        # 11B D4 / 11.022: the package build must pin SOURCE_DATE_EPOCH from
+        # the commit so the declared UI digest is reproducible from the
+        # revision instead of the runner wall clock.
+        workflow = (REPO_ROOT / ".github/workflows/full-build-release.yml").read_text(encoding="utf-8")
+        self.assertIn('echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)"', workflow)
+        self.assertLess(
+            workflow.index("SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)"),
+            workflow.index("Build and test new ui (Workshop 3D)"),
+        )
+
     def test_human_output_without_json_flag(self) -> None:
         bundle, declared = stage_bundle(self.tmp / "stage")
         write_manifest(bundle, digest=declared)

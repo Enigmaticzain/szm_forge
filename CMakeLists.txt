@@ -262,6 +262,7 @@ if(SZM_BUILD_FULL_DESKTOP)
     add_subdirectory(src/Core)
     add_subdirectory(src/Physics)
     add_subdirectory(src/Fluids)
+    add_subdirectory(src/Mechanical)
     add_subdirectory(src/Assembly)
     add_subdirectory(src/Thermal)
     add_subdirectory(src/Electrical)
@@ -370,6 +371,7 @@ else()
     add_subdirectory(src/Input)
     add_subdirectory(src/Data)
     add_subdirectory(src/Geometry)
+    add_subdirectory(src/Mechanical)
     add_subdirectory(src/Assembly)
     add_subdirectory(src/Knowledge)
     add_subdirectory(src/Materials)
@@ -526,6 +528,12 @@ if(BUILD_TESTING)
     # ── Plan 03 / assignment 018: world-frame assembly bounds ─────────────
     # Header-only measurement (Geometry/AABB + Assembly/WorldBounds.hpp), so it
     # builds without Eigen, Eigen3::Eigen or any external solver.
+    # Plan 03A: part/port contract, catalogue fixtures and compatibility reasons.
+    add_executable(test_mechanical_library tests/test_mechanical_library.cpp)
+    target_include_directories(test_mechanical_library PRIVATE ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(test_mechanical_library PRIVATE SZM_Mechanical_Library)
+    add_test(NAME test_mechanical_library COMMAND test_mechanical_library)
+
     add_executable(test_assembly_world_bounds tests/test_assembly_world_bounds.cpp)
     target_include_directories(test_assembly_world_bounds PRIVATE ${CMAKE_SOURCE_DIR}/src)
     target_compile_features(test_assembly_world_bounds PRIVATE cxx_std_20)

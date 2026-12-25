@@ -1,0 +1,35 @@
+# scripts/repo_guard.py — policy check (as CI runs it) and brief-scope check
+
+## PR #182 policy only (same arguments as .github/workflows/repository-hygiene.yml)
+Repository guard: d460619d3b59..ac8349666aae, 13 changed paths, 12 additions, 0 findings
+
+## PR #183 policy only (same arguments as .github/workflows/repository-hygiene.yml)
+Repository guard: d460619d3b59..c2dacbcb344e, 8 changed paths, 5 additions, 0 findings
+
+## PR #184 policy only (same arguments as .github/workflows/repository-hygiene.yml)
+Repository guard: d460619d3b59..3e7ef884cf76, 7 changed paths, 7 additions, 0 findings
+
+## PR #182 against its brief scope (src/Assembly/AssemblyGraph.cpp, new ui/src/components/MechanicalWorkspace.tsx, tests/test_cad_service_contract.py, docs/reports/12.001)
+outside declared write scope: 'CMakeLists.txt'
+outside declared write scope: 'docs/mechanical/PART_PORT_CONTRACT.md'
+outside declared write scope: 'src/Mechanical/CMakeLists.txt'
+outside declared write scope: 'src/Mechanical/Compatibility.cpp'
+outside declared write scope: 'src/Mechanical/Compatibility.hpp'
+outside declared write scope: 'src/Mechanical/Json.cpp'
+outside declared write scope: 'src/Mechanical/Json.hpp'
+outside declared write scope: 'src/Mechanical/Library.cpp'
+outside declared write scope: 'src/Mechanical/Library.hpp'
+outside declared write scope: 'src/Mechanical/Ports.cpp'
+outside declared write scope: 'src/Mechanical/Ports.hpp'
+outside declared write scope: 'tests/test_mechanical_library.cpp'
+Repository guard: d460619d3b59..ac8349666aae, 13 changed paths, 12 additions, 12 findings
+
+## PR #183 against its brief scope (cad_service/standard_parts.py, data/knowledge/standards.json, cad_service/main.py, docs/reports/12.002)
+outside declared write scope: 'tests/fixtures/part_sources/synthetic_allowed.txt'
+outside declared write scope: 'tests/fixtures/part_sources/synthetic_noncommercial.txt'
+outside declared write scope: 'tests/fixtures/part_sources/synthetic_unknown.txt'
+outside declared write scope: 'tests/test_part_source_rights.py'
+Repository guard: d460619d3b59..c2dacbcb344e, 8 changed paths, 5 additions, 4 findings
+
+## PR #184 against its brief scope (ai_service/assets/qualification.py, tests/test_asset_qualification.py, docs/reports/12.005)
+Repository guard: d460619d3b59..3e7ef884cf76, 7 changed paths, 7 additions, 0 findings

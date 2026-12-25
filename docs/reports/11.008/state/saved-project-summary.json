@@ -1,0 +1,15 @@
+{
+  "members": 0,
+  "rawKeys": [
+    "version",
+    "savedAt",
+    "project",
+    "members",
+    "bodyParts",
+    "bodyJoints",
+    "parts",
+    "customMaterials",
+    "sketch",
+    "partContract"
+  ]
+}

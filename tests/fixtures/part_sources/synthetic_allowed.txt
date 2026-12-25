@@ -1,0 +1,2 @@
+SZM synthetic allowed definition v1
+M8 hex bolt nominal table

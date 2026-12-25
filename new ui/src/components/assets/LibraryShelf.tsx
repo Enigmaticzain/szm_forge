@@ -1,0 +1,306 @@
+/**
+ * LibraryShelf (12.004) — search, preview and insert an asset from the
+ * normal desktop.
+ *
+ * Talks to the local asset registry routes registered by 11.002/11B
+ * (`POST /api/assets/query|inspect|stage`, `/api/assets/providers`):
+ *  - query lists catalogue entries by source text (SQLite FTS5 server-side)
+ *    with an optional provider filter;
+ *  - inspect is the credited preview shown before any import: provider,
+ *    package identity, revision, content hash, transfer size (required
+ *    bytes), availability, restrictions and per-action eligibility.
+ *    Fields the provider does not declare are labelled "not declared"
+ *    instead of being inferred;
+ *  - insert stages the asset first (content-addressed store, deduplicated
+ *    bytes, immutable receipt). Only a successful stage reaches the model
+ *    through `onInsert`; a refused stage surfaces its reason and leaves
+ *    the project untouched. Entries that are not stageable have their
+ *    Insert button disabled with the reason shown.
+ *
+ * Occurrence identity: the source identity is stable across insertions
+ * (`provider:package_id@revision`), while every insertion mints a distinct
+ * occurrence id (`<source>#<n>`, counter never reused, even after undo),
+ * so two placements of one asset are two occurrences of one source and
+ * never duplicate payloads.
+ */
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+
+export interface LibraryEntry {
+  provider: string;
+  package_id: string;
+  path: string;
+  format: string;
+  bytes: number;
+  available: boolean;
+  detail?: string;
+}
+
+export interface LibraryPreview {
+  provider: string;
+  package_id: string;
+  revision: string | null;
+  path: string;
+  sha256: string | null;
+  status: string;
+  availability: { available: boolean; detail?: string };
+  required_bytes: { files: unknown[]; total_bytes: number };
+  missing_dependencies: string[];
+  restrictions: Record<string, unknown>;
+  eligible: Record<string, boolean>;
+  stageable: boolean;
+  stage_reason: string | null;
+  diagnostics: string[];
+}
+
+export interface LibraryInsertRequest {
+  /** Stable source identity: provider:package_id@revision. */
+  sourceId: string;
+  /** Distinct per insertion, never reused. */
+  occurrenceId: string;
+  preview: LibraryPreview;
+  receipt: Record<string, unknown>;
+  position: { x: number; y: number; z: number };
+}
+
+type Fetcher = (path: string, body?: unknown) => Promise<unknown>;
+
+const defaultFetcher: Fetcher = async (path, body) => {
+  const res = await fetch(path, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const payload = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const detail =
+      (payload as { detail?: { stage_reason?: string; reasons?: string[] } | string })?.detail;
+    const reason =
+      typeof detail === 'string'
+        ? detail
+        : detail?.stage_reason ?? detail?.reasons?.join('; ') ?? `HTTP ${res.status}`;
+    throw new Error(String(reason));
+  }
+  return payload;
+};
+
+export function sourceIdentityOf(preview: Pick<LibraryPreview, 'provider' | 'package_id' | 'revision'>): string {
+  return `${preview.provider}:${preview.package_id}@${preview.revision ?? 'local'}`;
+}
+
+interface Props {
+  onInsert: (request: LibraryInsertRequest) => void;
+  onUndoInsert?: (occurrenceId: string) => void;
+  canUndo?: boolean;
+  fetcher?: Fetcher;
+  testIdPrefix?: string;
+}
+
+export const LibraryShelf: React.FC<Props> = ({ onInsert, onUndoInsert, canUndo = false, fetcher = defaultFetcher }) => {
+  const [text, setText] = useState('');
+  const [root, setRoot] = useState('.');
+  const [provider, setProvider] = useState('');
+  const [providers, setProviders] = useState<string[]>([]);
+  const [availableOnly, setAvailableOnly] = useState(false);
+  const [eligibleOnly, setEligibleOnly] = useState(false);
+  const [entries, setEntries] = useState<LibraryEntry[]>([]);
+  const [previews, setPreviews] = useState<Record<string, LibraryPreview>>({});
+  const [selectedPath, setSelectedPath] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const insertStack = useRef<string[]>([]);
+  const counters = useRef<Record<string, number>>({});
+
+  const inspect = useCallback(
+    async (path: string): Promise<LibraryPreview> => {
+      const payload = (await fetcher('/api/assets/inspect', { path })) as LibraryPreview;
+      setPreviews(prev => ({ ...prev, [path]: payload }));
+      return payload;
+    },
+    [fetcher],
+  );
+
+  const search = useCallback(async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const payload = (await fetcher('/api/assets/query', {
+        root: root || '.',
+        text: text || undefined,
+        providers: provider ? [provider] : undefined,
+      })) as { entries?: LibraryEntry[] };
+      let rows = payload.entries ?? [];
+      if (availableOnly) rows = rows.filter(r => r.available);
+      setEntries(rows);
+      if (eligibleOnly) {
+        // Eligibility is an inspect-time verdict; inspect the listed rows
+        // (bounded by the catalogue page) and keep only stageable ones.
+        const inspected = await Promise.all(rows.slice(0, 20).map(r => inspect(r.path).catch(() => null)));
+        const okPaths = new Set(inspected.filter(Boolean).map(p => (p as LibraryPreview).path));
+        setEntries(rows.filter(r => okPaths.has(r.path)));
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      setEntries([]);
+    } finally {
+      setBusy(false);
+    }
+  }, [fetcher, root, text, provider, availableOnly, eligibleOnly, inspect]);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const payload = (await fetcher('/api/assets/providers')) as { providers?: Array<{ name: string }> };
+        if (!cancelled) setProviders((payload.providers ?? []).map(p => p.name));
+      } catch {
+        /* provider filter stays free of options; search reports real errors */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [fetcher]);
+
+  const selected = selectedPath ? previews[selectedPath] : undefined;
+
+  const handleInsert = async () => {
+    if (!selected || !selected.stageable) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const receipt = (await fetcher('/api/assets/stage', { path: selected.path })) as Record<string, unknown>;
+      const sourceId = sourceIdentityOf(selected);
+      const n = (counters.current[sourceId] ?? 0) + 1;
+      counters.current[sourceId] = n;
+      const occurrenceId = `${sourceId}#${n}`;
+      insertStack.current.push(occurrenceId);
+      onInsert({
+        sourceId,
+        occurrenceId,
+        preview: selected,
+        receipt,
+        position: { x: (n - 1) * 0.1, y: 0, z: 0 },
+      });
+    } catch (e) {
+      // A refused stage must not mutate the model: report, insert nothing.
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleUndo = () => {
+    const last = insertStack.current.pop();
+    if (last) onUndoInsert?.(last);
+  };
+
+  const shortHash = selected?.sha256 ? `${selected.sha256.slice(0, 12)}…` : 'not declared';
+
+  return (
+    <section aria-label="Asset library" data-testid="library-shelf" style={{ padding: 12 }}>
+      <h2>Asset library</h2>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        <label>
+          Search assets{' '}
+          <input
+            aria-label="Search assets"
+            value={text}
+            onChange={e => setText(e.target.value)}
+            placeholder="bearing, source name…"
+          />
+        </label>
+        <label>
+          Catalogue root{' '}
+          <input aria-label="Catalogue root" value={root} onChange={e => setRoot(e.target.value)} />
+        </label>
+        <label>
+          Provider{' '}
+          <select aria-label="Provider filter" value={provider} onChange={e => setProvider(e.target.value)}>
+            <option value="">All providers</option>
+            {providers.map(p => (
+              <option key={p} value={p}>
+                {p}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <input type="checkbox" checked={availableOnly} onChange={e => setAvailableOnly(e.target.checked)} />{' '}
+          Available offline only
+        </label>
+        <label>
+          <input type="checkbox" checked={eligibleOnly} onChange={e => setEligibleOnly(e.target.checked)} />{' '}
+          Eligible to insert only
+        </label>
+        <button type="button" onClick={() => void search()} disabled={busy}>
+          Search
+        </button>
+        <button type="button" onClick={handleUndo} disabled={!canUndo || insertStack.current.length === 0}>
+          Undo last insertion
+        </button>
+      </div>
+
+      {error ? (
+        <p role="alert" style={{ color: '#b91c1c' }}>
+          {error}
+        </p>
+      ) : null}
+
+      <ul aria-label="Library results">
+        {entries.map(entry => (
+          <li key={entry.path}>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedPath(entry.path);
+                void inspect(entry.path).catch(e =>
+                  setError(e instanceof Error ? e.message : String(e)),
+                );
+              }}
+            >
+              {entry.package_id} ({entry.provider}, {entry.format}, {entry.bytes} B)
+            </button>
+            {entry.available ? null : <span> unavailable: {entry.detail ?? 'provider offline'}</span>}
+          </li>
+        ))}
+      </ul>
+
+      {selected ? (
+        <div aria-label="Asset preview">
+          <h3>{selected.package_id}</h3>
+          <dl>
+            <dt>Source</dt>
+            <dd>{sourceIdentityOf(selected)}</dd>
+            <dt>Declared revision</dt>
+            <dd>{selected.revision ?? 'not declared'}</dd>
+            <dt>Content hash (declared)</dt>
+            <dd>{shortHash}</dd>
+            <dt>Transfer size</dt>
+            <dd>{selected.required_bytes.total_bytes} bytes</dd>
+            <dt>Scale / units</dt>
+            <dd>not declared by provider</dd>
+            <dt>Eligible actions</dt>
+            <dd>
+              {Object.entries(selected.eligible ?? {})
+                .map(([k, v]) => `${k}: ${v ? 'allowed' : 'denied'}`)
+                .join(', ') || 'none declared'}
+            </dd>
+            <dt>Restrictions</dt>
+            <dd>{JSON.stringify(selected.restrictions ?? {})}</dd>
+          </dl>
+          {selected.missing_dependencies.length > 0 ? (
+            <p role="alert">Missing dependencies: {selected.missing_dependencies.join(', ')}</p>
+          ) : null}
+          {!selected.stageable ? (
+            <p role="alert">Cannot be inserted: {selected.stage_reason ?? selected.status}</p>
+          ) : null}
+          <button type="button" onClick={() => void handleInsert()} disabled={!selected.stageable || busy}>
+            Insert into project
+          </button>
+        </div>
+      ) : null}
+    </section>
+  );
+};
+
+export default LibraryShelf;

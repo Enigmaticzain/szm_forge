@@ -649,6 +649,14 @@ try:
 except Exception as exc:  # pragma: no cover — startup must not die on router import issues
     logger.warning("Virtual workshop routes not mounted: %s", exc)
 
+# Mount the asset registry router (local catalogue query, import preview and
+# staging receipts). Optional: offline scene import works without it.
+try:
+    from assets.routes import register_asset_routes
+    register_asset_routes(app)
+except Exception as exc:  # pragma: no cover — startup must not die on router import issues
+    logger.warning("Asset registry routes not mounted: %s", exc)
+
 # Initialize services
 szm_ai = SZMForgeAIService()  # New integrated AI service
 legacy_ai = AIService()  # Legacy service for backward compatibility

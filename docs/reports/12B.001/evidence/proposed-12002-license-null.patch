@@ -1,0 +1,44 @@
+diff --git a/cad_service/standard_parts.py b/cad_service/standard_parts.py
+index 8e322574b..77d811014 100644
+--- a/cad_service/standard_parts.py
++++ b/cad_service/standard_parts.py
+@@ -2650,7 +2650,8 @@ def validate_part_source(record: Dict[str, Any]) -> List[str]:
+     if approved_hash is not None and not is_valid_sha256(approved_hash):
+         diagnostics.append(f"{part}: approved_hash is not a valid SHA-256")
+     if review_state == "approved":
+-        if not str(record.get("license_evidence", "")).strip():
++        evidence = record.get("license_evidence")
++        if not (isinstance(evidence, str) and evidence.strip()):
+             diagnostics.append(f"{part}: approved but missing license_evidence")
+         if content_imported and not is_valid_sha256(file_hash):
+             diagnostics.append(f"{part}: approved but content hash missing/invalid")
+@@ -2693,7 +2694,8 @@ def is_approved_for_use(
+             return False, f"{part}: invalid SPDX expression: {reason}"
+     elif not (isinstance(terms, str) and terms.strip()):
+         return False, f"{part}: missing SPDX expression and documented terms"
+-    if not str(record.get("license_evidence", "")).strip():
++    evidence = record.get("license_evidence")
++    if not (isinstance(evidence, str) and evidence.strip()):
+         return False, f"{part}: absent license evidence invalidates approval"
+     file_hash = record.get("file_hash")
+     approved_hash = record.get("approved_hash")
+diff --git a/tests/test_part_source_rights.py b/tests/test_part_source_rights.py
+index 17fab21b3..fdb54403f 100644
+--- a/tests/test_part_source_rights.py
++++ b/tests/test_part_source_rights.py
+@@ -426,3 +426,15 @@ def test_endpoint_standard_part_build_carries_provenance(client):
+     assert body["provenance"]["part"] == "hex_bolt"
+     assert body["provenance"]["spdx_expression"] == "MIT"
+     assert body["provenance"]["review_state"] == "approved"
++
++
++def test_c3_null_license_evidence_never_approves():
++    """A JSON null must be treated like an absent field, never as evidence."""
++    record = copy.deepcopy(synthetic_family()[0])
++    record["license_evidence"] = None
++    approved, reason = is_approved_for_use(record, "redistribute")
++    assert approved is False, reason
++    assert "license evidence" in reason
++    assert build_pack([record], use="redistribute")["included"] == []
++    diagnostics = validate_part_source(record)
++    assert any("license_evidence" in d for d in diagnostics), diagnostics
