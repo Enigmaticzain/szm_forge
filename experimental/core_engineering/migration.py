@@ -15,7 +15,6 @@ from ai_service.solvers import FailureCode, PhysicsSimulationService, SolverErro
 from ai_service.solvers.contracts import sha256_snapshot
 from ai_service.solvers.jobs import validate_identifier, validate_revision
 from cad_service.bom_validation import positive
-from cad_service.bom_validation import positive
 from cad_service.documents import DocumentStore
 from cad_service.part_contract import definition_from_document, document_payload_for_definition
 
@@ -49,8 +48,6 @@ def _archive_cad(root, raw, doc, source_stem, project_id):
               "derived_mesh", "derived_results", "derived_result_records", "result_validity_version",
               "input_revisions"}
     version = doc.get("schema_version", 0)
-    if doc.get("density_kg_m3") is not None:
-        positive(doc["density_kg_m3"], "material density")
     if (doc.keys() - fields or type(version) is not int or not 0 <= version <= DocumentStore.SCHEMA_VERSION
             or type(doc.get("id")) is not str or str(UUID(doc["id"])) != doc["id"]
             or type(doc.get("name")) is not str or not doc["name"].strip()
