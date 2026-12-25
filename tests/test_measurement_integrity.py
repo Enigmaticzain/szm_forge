@@ -163,3 +163,22 @@ def test_report_must_match_source_placements_and_units():
             target[field] = value
             with patch.object(main, "build_assembly_report", return_value=wrong):
                 assert client.post("/cad/assembly-report", json=req).status_code == 422, field
+
+
+@pytest.mark.parametrize("change", [
+    {"unit": "m"}, {"coordinate_frame": "world"}, {"revision": True},
+    {"requiredExtension": "v2"}, {"schema_version": 0.5}, {"density_kg_m3": -1},
+])
+def test_legacy_cad_read_never_reinterprets_or_drops_authored_input(tmp_path, change):
+    import json
+    from pathlib import Path
+    from cad_service.documents import DocumentError
+
+    fixture = Path(__file__).parent / "fixtures/document_revisions/schema0-prototype.json"
+    source = json.loads(fixture.read_text()) | change
+    path = tmp_path / (source["id"] + ".json")
+    path.write_text(json.dumps(source))
+    before = path.read_bytes()
+    with pytest.raises(DocumentError):
+        DocumentStore(tmp_path).get(source["id"])
+    assert path.read_bytes() == before
