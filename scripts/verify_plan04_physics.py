@@ -432,6 +432,9 @@ def stage_external_solvers(summary: dict, require_all: bool) -> bool:
         cmd.append("--require-all")
     rc, out = run_cmd(cmd, timeout=300)
     (BUILD / "external_solvers.log").write_text(out, encoding="utf-8")
+    # Forward to stdout so ::error:: annotations and results land in the job
+    # log (previously swallowed into the artifact only).
+    print(out, flush=True)
     parsed: dict = {}
     try:
         parsed = json.loads(out[out.index("{"):]) if "{" in out else {}

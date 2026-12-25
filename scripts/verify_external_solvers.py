@@ -106,9 +106,10 @@ def voltage_from_output(text):
 def verify(name, exe, work):
     if name == 'gmsh':
         version = run([exe, '-version'], work).strip()
-        # -batch: newer Gmsh tries to initialise the GUI unless batch mode is
-        # forced, which fails on display-less runners before meshing starts.
-        run([exe, '-batch', str(FIXTURES / 'cube.geo'), '-3', '-format', 'msh2', '-o', 'cube.msh'], work)
+        # NOTE: do not add a `-batch` flag — Gmsh 4.12 (pinned in CI) rejects
+        # it as an unknown option and prints usage. Model+output arguments
+        # already run headless on display-less runners.
+        run([exe, str(FIXTURES / 'cube.geo'), '-3', '-format', 'msh2', '-o', 'cube.msh'], work)
         mesh_text = (work / 'cube.msh').read_text()
         require_physical_group(mesh_text, 'cube_volume')
         value, count = mesh_volume(mesh_text)
