@@ -1,0 +1,9 @@
+Resistive divider: Vout = 10 V * 2k / (1k + 2k)
+V1 in 0 DC 10
+R1 in out 1k
+R2 out 0 2k
+.control
+op
+print v(out)
+.endc
+.end

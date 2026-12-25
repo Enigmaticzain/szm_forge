@@ -350,8 +350,23 @@ def test_invalid_hash_produces_diagnostic_and_blocks():
     asset["sha256"] = "REPLACE_WITH_64_LOWERCASE_HEX"  # deliberately invalid
     computed = compute_effective_permissions(asset)
     assert any("invalid sha256" in d for d in computed["diagnostics"])
+    # Fail closed (11B D5): unverifiable identity can never stay "allowed".
+    assert computed["effective"]["export"] == "unknown"
+    assert evaluate_bundle(asset, "export")["bundleable"] is False
+    assert evaluate_bundle(asset, "view")["bundleable"] is False
     bundle = build_notice_bundle(asset)
     assert any("invalid sha256" in n for n in bundle["notices"])
+
+
+def test_invalid_dependency_hash_fails_closed():
+    asset = _load("approved_owned_model.json")
+    asset["dependencies"][0]["sha256"] = "not-a-sha256"
+    computed = compute_effective_permissions(asset)
+    assert any("invalid sha256 for dependency" in d for d in computed["diagnostics"])
+    assert computed["effective"]["export"] == "unknown"
+    assert evaluate_bundle(asset, "export")["bundleable"] is False
+    # The blocked reference is still kept, never dropped.
+    assert any(r["sha256"] == "not-a-sha256" for r in computed["references"])
 
 
 # ── Per-action evaluation ───────────────────────────────────────────────────

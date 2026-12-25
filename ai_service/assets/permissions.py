@@ -332,8 +332,13 @@ def compute_effective_permissions(asset: Dict[str, Any]) -> Dict[str, Any]:
         diagnostics.append("missing package_id")
     if not revision:
         diagnostics.append("missing revision")
+    # Fail closed (11B defect D5): an invalid content hash is not a mere
+    # diagnostic. Identity that cannot be verified must never leave an
+    # action "allowed"; collected here and applied after the walk below.
+    invalid_hash_paths: List[str] = []
     if not is_valid_sha256(sha256):
         diagnostics.append(f"invalid sha256 for asset {package_id!r}: {sha256!r}")
+        invalid_hash_paths.append(str(asset.get("path", "")))
 
     # Validate source units if present (contract: reject missing units).
     source = asset.get("source")
@@ -401,6 +406,7 @@ def compute_effective_permissions(asset: Dict[str, Any]) -> Dict[str, Any]:
                 diagnostics.append(f"dependency missing path (prefix={prefix!r})")
             if not is_valid_sha256(dep_sha):
                 diagnostics.append(f"invalid sha256 for dependency {path!r}: {dep_sha!r}")
+                invalid_hash_paths.append(path)
             if not owner:
                 diagnostics.append(f"dependency {path!r} missing owner")
             if not dep_rev:
@@ -425,6 +431,21 @@ def compute_effective_permissions(asset: Dict[str, Any]) -> Dict[str, Any]:
                 _walk([d for d in nested if isinstance(d, dict)], prefix + "/" + path if prefix else path)
 
     _walk(_dependency_list(asset), "")
+
+    # Fail closed on unverifiable identity (D5): any invalid root or
+    # dependency sha256 forces every still-allowed action to "unknown".
+    # Actions already unknown/denied keep their (stricter or equal) value.
+    if invalid_hash_paths:
+        first_bad = invalid_hash_paths[0]
+        for action in ACTIONS:
+            if effective[action] == "allowed":
+                effective[action] = "unknown"
+                reasons.append({
+                    "action": action,
+                    "permission": "unknown",
+                    "source": "identity",
+                    "path": first_bad,
+                })
 
     # Deterministic ordering: sort reasons and references.
     reasons.sort(key=lambda r: (r["action"], r["source"], r["path"], r["permission"]))

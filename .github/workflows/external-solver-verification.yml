@@ -1,0 +1,32 @@
+name: Optional external solver verification
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - ".github/workflows/external-solver-verification.yml"
+      - "scripts/verify_external_solvers.py"
+      - "tests/external_solvers/**"
+
+permissions:
+  contents: read
+
+jobs:
+  real-solvers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install distribution solvers
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gmsh=4.12.1+ds1-1.1build2 calculix-ccx=2.21-1 ngspice=42+ds-3build1
+          dpkg-query -W gmsh calculix-ccx ngspice | tee packages.txt
+          echo "::notice title=Solver package versions::$(tr '\n' ';' < packages.txt)"
+      - name: Parser and negative controls
+        run: python3 -m unittest discover -s tests/external_solvers -p 'test_*.py' -v
+      - name: Run real external cases
+        run: |
+          set -o pipefail
+          /usr/bin/time -v -o resource-usage.txt python3 scripts/verify_external_solvers.py --require-all | tee results.json
+          echo "::notice title=Solver results::$(python3 -c 'import json; print(json.dumps(json.load(open("results.json")), separators=(",", ":")))')"
+          echo "::notice title=Resource usage::$(grep -E 'Maximum resident set size|Elapsed \(wall clock\)' resource-usage.txt | tr '\n' ';')"
