@@ -468,15 +468,22 @@ def main() -> int:
         "cpu_count": os.cpu_count(),
         "disclaimer": "Validation evidence only; does NOT constitute safety or regulatory certification.",
     }
-    stages = [
-        stage_python_benchmarks(summary),
-        stage_python_cli_negative(summary),
-        stage_python_pytest(summary),
-        stage_cpp_plan04(summary, inc, max(1, args.jobs)),
-        (True if args.skip_main_test else stage_cpp_main_test(summary, inc, max(1, args.jobs))),
-        (True if args.skip_mutations else stage_mutations(summary, inc, max(1, args.jobs))),
-        (True if args.skip_external else stage_external_solvers(summary, args.require_all)),
+    named_stages = [
+        ("python_benchmarks", stage_python_benchmarks(summary)),
+        ("python_cli_negative", stage_python_cli_negative(summary)),
+        ("python_pytest", stage_python_pytest(summary)),
+        ("cpp_plan04", stage_cpp_plan04(summary, inc, max(1, args.jobs))),
+        ("cpp_main_test", (True if args.skip_main_test else stage_cpp_main_test(summary, inc, max(1, args.jobs)))),
+        ("cpp_mutations", (True if args.skip_mutations else stage_mutations(summary, inc, max(1, args.jobs)))),
+        ("external_solvers", (True if args.skip_external else stage_external_solvers(summary, args.require_all))),
     ]
+    stages = [ok for _, ok in named_stages]
+    # Workflow annotations survive even when job logs/artifacts cannot be
+    # fetched afterwards; name every failed stage with its summary slice.
+    for stage_name, stage_ok in named_stages:
+        if not stage_ok:
+            detail = " ".join(json.dumps(summary.get(stage_name, {}), default=str).split())[:600]
+            print(f"::error title=plan04 stage {stage_name}::{detail}", flush=True)
     summary["wall_time_s"] = round(time.monotonic() - t0, 3)
     summary["ok"] = all(stages)
     out_path = Path(args.out)
