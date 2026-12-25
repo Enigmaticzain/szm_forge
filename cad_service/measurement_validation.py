@@ -136,6 +136,7 @@ def assembly(report, document=None):
     by_index = {i: row for row in report["bom"] for i in row["item_indices"]}
     require(report.get("item_to_bom_row") == {str(k): r["row_id"] for k, r in by_index.items()},
             "inconsistent item-to-row map")
+    labels = {i: label for row in report["bom"] for i, label in zip(row["item_indices"], row["item_labels"])}
     identities = set()
     boxes, centers, tensors = [], [], []
     for i, item in enumerate(items):
@@ -145,7 +146,7 @@ def assembly(report, document=None):
         require(isinstance(key, str) and key.strip() and key not in identities, "duplicate occurrence ID")
         identities.add(key)
         row = by_index[i]
-        require(item.get("bom_row_id") == row["row_id"]
+        require(item.get("label") == labels[i] and item.get("bom_row_id") == row["row_id"]
                 and all(item.get(k) == row[k] for k in ("geometry_revision", "density_kg_m3",
                                                         "material_id", "material_grade", "density_status")),
                 "item contradicts BOM definition")

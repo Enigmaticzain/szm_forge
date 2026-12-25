@@ -1862,6 +1862,8 @@ def recompute_document_result_route(document_id: str, req: DerivedRecomputeReque
         )
         try:
             value = _derived_value(spec, req.kind, document.get("density_kg_m3"))
+            if not isinstance(value, dict):
+                raise result_validity.ResultValidityError("expected a result object")
             result = DOCUMENT_STORE.publish_result_request(
                 document_id, token, {**value, "result_id": req.result_id}
             )

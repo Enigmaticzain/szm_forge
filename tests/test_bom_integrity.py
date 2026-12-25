@@ -193,3 +193,30 @@ def test_overflow_and_tiny_positive_mass_cannot_be_zero(saved):
         candidate = {"bom": [{"quantity": 2, "unit_volume_mm3": volume}],
                      "total": {"count": 2, "volume_mm3": 1e308, "mass_kg": 1, "mass_complete": True}}
         reject(other, record, candidate)
+
+
+@pytest.mark.parametrize("fault", ["nonobject", "renamed", "merged_grades"])
+def test_untraceable_bill_leaves_file_intact(saved, fault):
+    client, _, url, path, record = saved
+    value = deepcopy(record["value"])
+    if fault == "nonobject":
+        value = None
+    elif fault == "renamed":
+        value["bom"][0].update(label="other", item_labels=["other"])
+    else:
+        items = [{"spec": PLATE, "label": "plate", "material_grade": g, "density_kg_m3": 7700}
+                 for g in ("X", "Y")]
+        doc = client.post("/cad/documents", json={
+            "name": "different grades", "spec": {"kind": "assembly", "items": items}
+        }).raise_for_status().json()
+        url = f"/cad/documents/{doc['id']}/derived"
+        path = path.parent / (doc["id"] + ".json")
+        value = client.post(url + "/recompute", json=POST).raise_for_status().json()["value"]
+        assert len(value["bom"]) == 2
+        value["bom"] = [{"quantity": 2, "unit_volume_mm3": 36000}]
+    before = path.read_bytes()
+    with patch.object(main, "_derived_value", return_value=value):
+        response = client.post(url + "/recompute", json=POST)
+    assert response.status_code == 422
+    assert response.json()["detail"]["code"] == "INVALID_ENGINEERING_RESULT"
+    assert path.read_bytes() == before

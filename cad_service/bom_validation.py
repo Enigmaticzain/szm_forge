@@ -80,7 +80,11 @@ def expanded_sources(document):
         count = 1 if pattern is None else pattern.get("count", 2)
         require(type(count) is int and 1 <= count <= 64 and len(sources) + count <= MAX_ITEMS,
                 "invalid pattern count")
-        sources.extend([item] * count)
+        if pattern is None:
+            sources.append(item)
+        else:
+            base = item.get("label") or "item"
+            sources.extend({**item, "label": f"{base} #{i+1}"} for i in range(count))
     return sources
 
 
@@ -137,8 +141,11 @@ def validate_bom(value, document=None):
     # Permit it when the saved source unambiguously supplies the missing density.
     compact = len(rows) == 1 and isinstance(rows[0], dict) and set(rows[0]) == {"quantity", "unit_volume_mm3"}
     if compact:
-        require(sources is not None and all(s["spec"] == sources[0]["spec"] for s in sources),
+        require(sources is not None and all(
+            s.get(key) == sources[0].get(key)
+            for s in sources for key in ("spec", "material_id", "material_grade")),
                 "ambiguous compact BOM")
+    revisions = {}
     for row in rows:
         require(isinstance(row, dict), "invalid BOM row")
         _units(row)
@@ -161,6 +168,10 @@ def validate_bom(value, document=None):
             require({"density_kg_m3", "unit_mass_kg", "total_mass_kg", "known_total_mass_kg",
                      "material_id", "material_grade", "spec_kind", "density_status"} <= row.keys(),
                     "missing BOM row evidence")
+            require(row.get("label") == labels[0].split(" #")[0], "wrong BOM row label")
+            if sources is not None:
+                for i, label in zip(row["item_indices"], labels):
+                    require(label == (sources[i].get("label") or f"item-{i}"), "wrong occurrence label")
             density = row["density_kg_m3"]
             material, grade = row["material_id"], row["material_grade"]
             require(all(x is None or isinstance(x, str) for x in (material, grade)), "invalid material identity")
@@ -181,9 +192,13 @@ def validate_bom(value, document=None):
                 require(source_density(source, document.get("density_kg_m3")) == density,
                         "BOM density differs from source")
                 if not compact:
+                    # Pattern copies share an immutable spec for this call only.
+                    spec_id = id(source["spec"])
+                    if spec_id not in revisions:
+                        revisions[spec_id] = geometry_key(source["spec"])
                     require(source.get("material_id") == material and source.get("material_grade") == grade
                             and source["spec"].get("kind") == row["spec_kind"]
-                            and geometry_key(source["spec"]) == revision,
+                            and revisions[spec_id] == revision,
                             "BOM definition or material differs from source")
                 if source["spec"].get("kind") == "box":
                     # Exact B-Rep display volumes have six fractional mm³ digits.
