@@ -1313,6 +1313,71 @@ class CadServiceContractTests(unittest.TestCase):
         })
         self.assertEqual(clash.status_code, 422, clash.text)
 
+    # --- 12.001: mechanical branches reconciled on the combined product ---
+
+    def test_catalogue_bearing_inserted_in_document_survives_reopen(self):
+        # Acceptance 1: insert one catalogue bearing through the service
+        # (the path the desktop catalogue picker uses), persist the project
+        # as a document, and reopen it: part identity and authored units
+        # (mm catalogue numbers) survive, and the measured envelope is the
+        # ISO 15 6204 boundary size (bore 20 / OD 47 / width 14 mm).
+        built = self.client.post(
+            "/cad/standard-part", json={"part": "bearing", "params": {"designation": "6204"}}
+        )
+        self.assertEqual(built.status_code, 200, built.text)
+        self.assertEqual(built.json()["computed"]["od_mm"], 47)
+        assembly = {"kind": "assembly", "items": [
+            {"label": "plate", "spec": {"kind": "box", "length": 100, "width": 60, "height": 6}},
+            {"label": "catalogue bearing 6204", "spec": built.json()["spec"], "z": 6},
+        ]}
+        created = self.client.post("/cad/documents", json={"name": "day-15 bearing", "spec": assembly})
+        self.assertEqual(created.status_code, 201, created.text)
+        reopened = self.client.get(f"/cad/documents/{created.json()['id']}")
+        self.assertEqual(reopened.status_code, 200, reopened.text)
+        bearing = reopened.json()["spec"]["items"][1]
+        self.assertEqual(bearing["label"], "catalogue bearing 6204")
+        self.assertEqual(bearing["spec"], {"kind": "bearing", "designation": "6204"})
+        report = self._assembly_report(reopened.json()["spec"]["items"])
+        bearing_row = [i for i in report["items"] if i.get("label") == "catalogue bearing 6204"][0]
+        size_mm = bearing_row["world_bounds"]["size_mm"]
+        self.assertAlmostEqual(size_mm[0], 47.0, delta=0.01)
+        self.assertAlmostEqual(size_mm[1], 47.0, delta=0.01)
+        self.assertAlmostEqual(size_mm[2], 14.0, delta=0.01)
+
+    def test_incompatible_ports_report_existing_reason_code(self):
+        # Acceptance 2a: two incompatible thread ports are rejected with the
+        # existing machine-readable reason code, not a generic failure.
+        def build(part, **params):
+            response = self.client.post("/cad/standard-part", json={"part": part, "params": params})
+            self.assertEqual(response.status_code, 200, response.text)
+            return response.json()["spec"]
+
+        bolt = build("hex_bolt", size="M8 × 1.25", length=40, tolerance_class="6g")
+        nut_lh = build("hex_nut", size="M8", left_hand=True, tolerance_class="6H")
+        response = self.client.post("/cad/thread-compatibility", json={"a": bolt, "b": nut_lh})
+        self.assertEqual(response.status_code, 200, response.text)
+        result = response.json()
+        self.assertEqual(result["verdict"], "incompatible")
+        self.assertFalse(result["nominalMatch"])
+        self.assertIn("E_THREAD_HAND_MISMATCH", {i["code"] for i in result["issues"]})
+
+    def test_absent_optional_electronics_asset_does_not_block_mechanical_project(self):
+        # Acceptance 2b (service level): a mechanical-only project saves,
+        # reopens and measures with no electronics/KiCad asset anywhere in
+        # its store folder — electronics assets stay optional and separate
+        # from mechanical geometry (12.001 implementation step 3).
+        assembly = {"kind": "assembly", "items": [
+            {"label": "plate", "spec": {"kind": "box", "length": 100, "width": 60, "height": 6}},
+        ]}
+        created = self.client.post("/cad/documents", json={"name": "mechanical only", "spec": assembly})
+        self.assertEqual(created.status_code, 201, created.text)
+        stored = list(Path(self.tempdir.name).rglob("*"))
+        self.assertFalse(any(p.suffix in (".kicad_pcb", ".kicad_sch") for p in stored))
+        reopened = self.client.get(f"/cad/documents/{created.json()['id']}")
+        self.assertEqual(reopened.status_code, 200, reopened.text)
+        report = self._assembly_report(reopened.json()["spec"]["items"])
+        self.assertEqual(report["system"]["bounds"]["size_mm"], [100.0, 60.0, 6.0])
+
 
 if __name__ == "__main__":
     unittest.main()
