@@ -195,3 +195,23 @@ def test_direct_store_never_writes_an_unreadable_density(tmp_path):
         with pytest.raises(DocumentError):
             store.update(doc["id"], 1, density_kg_m3=invalid)
         assert store._path(doc["id"]).read_bytes() == original
+
+
+@pytest.mark.parametrize("fault", ["incomplete", "wrong_pair", "false_gap", "wrong_revision"])
+def test_contact_must_reconcile_its_authoritative_response_and_source(fault):
+    source = {**DOC, "spec": ASSEMBLY}
+    with TestClient(main.app) as client:
+        value = client.post("/cad/assembly-clash", json={"spec": ASSEMBLY, "revision": 1}).raise_for_status().json()
+    row, = value["near_contacts"]
+    assert row["clearance_mm"] == pytest.approx(20)
+    if fault == "incomplete":
+        value["complete"] = False
+    elif fault == "wrong_pair":
+        row["occurrence_id_i"] = "foreign"
+    elif fault == "false_gap":
+        row.update(distance_mm=10, clearance_mm=10, min_gap_mm=10)
+    else:
+        row["revision"] = 2
+    registry = ResultRequestRegistry()
+    with pytest.raises(ResultValidityError):
+        registry.publish(source, registry.begin(source, "contact"), value)
