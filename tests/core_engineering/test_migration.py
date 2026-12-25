@@ -126,10 +126,23 @@ def test_derived_input_and_audit_preserved_without_granting_authority(tmp_path, 
     {"id": "not-a-uuid"}, {"schema_version": 4}, {"schema_version": True}, {"name": ""},
     {"unit": "m"}, {"coordinate_frame": "world"}, {"revision": True}, {"requiredExtension": "v2"},
     {"schema_version": 2}, {"density_kg_m3": 7850}, {"material_id": "m", "density_kg_m3": -1},
+    {"material_id": "m", "density_kg_m3": True}, {"material_id": " "},
 ])
 def test_cad_refuses_ambiguous_sources(tmp_path, change):
     doc = json.loads((HISTORY / "schema0-prototype.json").read_text())
     assert_refused(source_copy(tmp_path, doc | change))
+
+
+def test_cad_incomplete_material_keeps_identity_and_blocks_mass(tmp_path):
+    doc = json.loads((HISTORY / "schema1-baseline.json").read_text())
+    del doc["density_kg_m3"]
+    with rehearse(source_copy(tmp_path, doc), project_id="workshop") as trial:
+        model = storage.open_copy(trial.package)
+        part, = model.snapshot()["parts"]["definitions"]
+        assert part["material"] == {"materialId": "MAT-STEEL", "revision": 1}
+        assert model.read("volume", part["definitionId"]) == 36000
+        with pytest.raises(ValueError, match="unavailable"):
+            model.read("mass", part["definitionId"])
 
 
 def test_disagreeing_filename_identity(tmp_path):
