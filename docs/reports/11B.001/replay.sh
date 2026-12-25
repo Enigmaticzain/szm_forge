@@ -91,7 +91,7 @@ run baseline/returns-board 0 returns-board.log bash -c "cd '$CTL' && python3 -B 
 write "control_cleanup=$(git worktree remove --force "$CTL" 2>&1 && echo removed)"
 
 ### 2. Product suites in the reference runtimes ----------------------
-# Registration of the shared 11.002 hunk through the real service entry point.
+# Registration of the shared 11.002 hunk (plus 12.005 /qualify) through the real service entry point.
 run service/registration 0 service-registration.log "$MESH" -c '
 import sys
 sys.path.insert(0, "ai_service")
@@ -100,7 +100,7 @@ routes = sorted(r.path for r in main.app.routes if hasattr(r, "path"))
 assets = [p for p in routes if p.startswith("/api/assets")]
 print("total_routes", len(routes))
 print("asset_registry_routes", len(assets), assets)
-raise SystemExit(0 if len(assets) == 6 else 1)
+raise SystemExit(0 if len(assets) == 7 else 1)  # 6 from 11B + /qualify from 12.005 (12B integration)
 '
 # Per-file counts for the rows quoted in return.json.
 run counts/per-file 0 counts-per-file.log bash -c '
