@@ -1,0 +1,100 @@
+
+[capability] exact B-Rep kernel unavailable; mesh fallback only.
+{
+  "service": "SZM_CAD_Kernel",
+  "runtime": {
+    "python": "3.11.2",
+    "python_implementation": "CPython",
+    "platform": "Linux-6.1.158+-x86_64-with-glibc2.36",
+    "machine": "x86_64"
+  },
+  "pinned_runtime": {
+    "cadquery": "2.8.0",
+    "cadquery_ocp": "7.9.3.1.1",
+    "python": "3.12",
+    "abi_note": "cadquery-ocp==7.9.3.1.1 is an ABI-coupled wheel bundling OCCT 7.9.3; cadquery 2.8.0 targets the OCP 7.9.3.x line. Do not mix OCP wheels from a different OCCT minor without re-running the STEP round-trip probe."
+  },
+  "dependency_notices": {
+    "cadquery": {
+      "license": "Apache-2.0",
+      "upstream": "https://github.com/CadQuery/cadquery"
+    },
+    "cadquery_ocp": {
+      "license": "Apache-2.0 (OCP bindings) + OpenCascade Technology Public License (OCCT)",
+      "upstream": "https://github.com/CadQuery/OCP",
+      "occt_upstream": "https://dev.opencascade.org/",
+      "notice": "OCP packages OpenCascade Technology. Deployers must ship the applicable OCCT license notices with the chosen OCP wheel/OCCT libraries and comply with OCCT's LGPL-2.1-with-exception terms."
+    },
+    "manifold3d": {
+      "license": "Apache-2.0",
+      "upstream": "https://github.com/elalish/manifold"
+    },
+    "trimesh": {
+      "license": "MIT",
+      "upstream": "https://github.com/mikedh/trimesh"
+    }
+  },
+  "native_libraries": {
+    "all_required_present": false,
+    "checks": [
+      {
+        "soname": "libGL.so.1",
+        "found": false,
+        "loadable": false,
+        "resolved": null,
+        "candidate_paths": [],
+        "ldconfig_name": null,
+        "error": "OSError: libGL.so.1: cannot open shared object file: No such file or directory",
+        "name": "libGL.so.1",
+        "role": "OpenGL loader required by OCP/TKOpenGl dynamic linkage",
+        "required_for": "exact_brep_import",
+        "debian_package": "libgl1",
+        "ubuntu_package": "libgl1"
+      }
+    ]
+  },
+  "probes": {
+    "exact_shape_creation": {
+      "ok": false,
+      "operation": "exact_brep_box",
+      "skipped": true,
+      "reason": "cadquery/OCP import failed"
+    },
+    "step_round_trip": {
+      "ok": false,
+      "operation": "step_round_trip",
+      "skipped": true,
+      "reason": "cadquery/OCP import failed"
+    },
+    "mesh_fallback": {
+      "ok": true,
+      "operation": "mesh_fallback_box",
+      "volume_mm3": 1000.0,
+      "watertight": true,
+      "triangles": 12,
+      "trimesh_version": "5.2.2",
+      "manifold3d_available": true
+    }
+  },
+  "exact_kernel": {
+    "available": false,
+    "name": "opencascade_via_cadquery",
+    "cadquery_version": null,
+    "ocp_package_version": "7.9.3.1.1",
+    "ocp_runtime_version": null,
+    "import_ok": false,
+    "import_error": "ImportError: libGL.so.1: cannot open shared object file: No such file or directory"
+  },
+  "capabilities": {
+    "exact_brep": false,
+    "step_export": false,
+    "step_round_trip": false,
+    "mesh_export": true,
+    "mesh_fallback": true,
+    "mass_properties_exact": false,
+    "mass_properties_mesh_fallback": true
+  },
+  "selected_backend": "manifold",
+  "representation": "triangulated_solid",
+  "step_capable": false
+}

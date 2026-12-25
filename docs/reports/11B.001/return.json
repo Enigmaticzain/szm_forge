@@ -1,0 +1,318 @@
+{
+  "task": "11B.001",
+  "status": "working",
+  "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "tested": "074d4221d86760e81a090548dc579f2dd58d30d5",
+  "owner": "Integration lead for execution batch 11 (single writer for the combined product)",
+  "summary": "Combined the 24 batch-11 worker submissions (12 ready, 5 working, 7 blocked at merge time) on one integration branch with the latest main controls, applied the three reviewed shared hunks the workers left for the integrator (11.002 registration, 11.019 dependency-bound approval cache, and the 11.010/11.011/11.016/11.020 test_set_cycle repair), repaired two merge-induced gate failures (11.001's ready return failed returns.validate; two exact-only contract tests failed in a mesh-only runtime) and re-ran every worker replay harness on this revision. 35 combined steps pass; 6 checks remain unrun because they need a frozen Linux archive, an installed executable or a Playwright browser, so this return stays working and its PR stays in draft.",
+  "skills": "szm-feature-reconstruction: inventoried each worker's replay harness before trusting it and re-derived every headline number (plate 35618.30 mm3, 110 mm span, 6/45 mm pitch, 200 mm glTF, 1.25 kg MuJoCo mass, 0.1 m -> 0.01 m USD) from fixtures rather than from the reports. explore-codebase/debug-issue: traced plan.py's ready-return short circuit to the failing dispatch test and to the return-gate failure, which fixed the repair rather than the symptom. review-changes: read every proposed shared patch and accepted only the two that removed a demonstrated defect, rejecting nothing else as a merge.",
+  "sources_and_rights": "All changes come from this repository or from the batch-11 worker branches inside it (docs/reports/11.002/registration.patch, docs/reports/11.019/proposed-fix.patch, and the four equivalent test_set_cycle proposals 11.010/11.011/11.016/11.020 of which the validated variant was ported). No external source, model, weight, texture or dataset was added. Toolchains used under their existing licences: CadQuery 2.8.0 / OCP 7.9.3 (Apache-2.0 / LGPL-2.1), usd-core 26.11 (Apache-2.0), MuJoCo 3.17 (Apache-2.0), FastAPI 0.104 (MIT), Node 22 and the pinned 'new ui' dependencies from package-lock.json. No private file, cache, binary or credential was uploaded; large evidence stays in per-step logs under docs/reports/11B.001/evidence/.",
+  "decisions": "1) Integration branch built on current main (d460619d3) and merged each worker branch by its real commits, keeping worker evidence intact; the duplicate-ID candidates (11.004 #173, 11.005 #165, 11.006 #169, 11.008 #179, 11.013 #174, 11.017 #170, 11.019 #171, 11.022 #175) were reconciled by supersession noted in their own returns, and the older heads were left untouched rather than closed. 2) Only two proposed shared patches were applied, both because they remove a demonstrated defect; 11.009's alternative plan.py patch was not taken because it changes dispatch semantics instead of the test that mis-stated them. 3) 11.001's return was repaired in place: base reset to its real branch point 912bcdfc7 (6515c4fb is not its ancestor, which is why its own required-return check failed) and the blank defects field filled. 4) 11.023's gate-run.txt lost the trailing blank line that broke git diff --check; no other worker byte was edited. 5) 11.001's check rows were also normalised to the brief's own [C1]/[C2]/[C3]/[negative] sentences so returns.coverage() can match them; the measurements and commands are unchanged and the worker's extra STEP round-trip row is kept.",
+  "defects": "D1 (fixed here, 11.001): a ready return with an empty field made plan.py raise ValueError and failed scripts.test_set_cycle; repaired by filling defects, resetting base to 912bcdfc7 and normalising its four check rows to the brief's criteria sentences (the measurements are the worker's own). D2 (fixed here, 11.001/11.011): the two new exact-kernel contract tests failed 503 in a mesh-only runtime; both now carry the file's existing STEP_CAPABLE skip guard. D3 (fixed here, 11.023): trailing blank line at EOF failed git diff --check. D4 (open, 11.022, high): the declared UI digest is bound to the runner's build_time, so it is not reproducible from the revision (2a688ecd3871c772 vs 16838d16282349c7 for byte-identical frontend); repair owner: build workflow owner, fix by pinning SOURCE_DATE_EPOCH, retest with scripts/verify_workshop_identity.py. D5 (open, 11.019/11.020, low): a malformed dependency sha256 is only diagnosed, not enforced, and evaluate_bundle does not verify bytes without an explicit verify_content_hash call.",
+  "remaining": "Unrun because the host cannot supply them: (a) the frozen Linux archive and AppImage - package identity, install/run/export/rollback, smoke_downloaded_release.sh and verify_workshop_identity.py on downloaded bytes (10.002, 10.010, 10.023, 11.003, 11.022, 11.023, 11.024); (b) Playwright/Chromium and the CAD-backed WebViewer - 11.008, 10.003, 10.004, 10.007, 11.019's browser pass and 11.020's DOM screenshots; (c) live NVIDIA/SimReady and supplier payload access - 11.014, 10.015, 11.021's live-input control. Also open: no published 10B handoff exists (docs/reports/10B.001 has draft.json only), so 11.024's second row still fails, and the native C++ suites were not built here (no cmake/Qt in this image). Each skipped row names its owner and the exact command in checks.",
+  "next_owner": "Independent reviewer for [11B.001] who did not write this branch (python3 -B scripts/finish.py <PR>), then the package verifier on a supported Linux laptop for the archive rows and the desktop inspector reviewer for the Playwright rows.",
+  "resume": "git fetch --no-tags origin main && git switch <this PR head> && source scripts/bootstrap_agent_env.sh && .venv/bin/pip install 'mujoco>=3,<4' && bash docs/reports/11B.001/replay.sh   # 35 steps, ~6 min on 2 cores; then run the skipped archive/browser rows on the reference Linux host.",
+  "rollback": "The combined branch is additive: git reset --hard d460619d3b59452c34334a6e7846a3cb313b80fb on the integration branch returns to current main. Product rollback inside this PR: revert commit 074d4221d (ai_service/main.py registration, permissions dependency digest, the STEP_CAPABLE guards and the test_set_cycle port); nothing outside those four paths changes product behaviour, and every worker report stays reachable on its own PR.",
+  "checks": [
+    {
+      "command": "docs/reports/11B.001/replay.sh (cad/contract-exact, cad/contract-mesh); 11B.001 repair of the two exact-only tests",
+      "expected": "[11.001] Replay 11.001 on the combined product and link the measured result",
+      "observed": "43 tests passed in the exact runtime, exit 0 on this revision (the worker's own claim reproduced); mesh-only runtime 39 passed, 4 skipped after 11B.001 added the file's own STEP_CAPABLE skip guard to the two new acceptance tests (they failed 503 'Datum-referenced plates require the OpenCascade backend' before). Plate volume 35618.30 mm3 and mass 0.2796 kg reproduced through /cad/mass-properties. Evidence: evidence/pytest-contract-exact.log, evidence/pytest-contract-mesh.log.",
+      "result": "pass"
+    },
+    {
+      "command": "ai_service/main.py registration + pytest tests/test_asset_registry.py tests/test_asset_permissions.py",
+      "expected": "[11.002] Replay 11.002 on the combined product and link the measured result",
+      "observed": "11B.001 applied docs/reports/11.002/registration.patch (the worker's shared hunk). ai_service.main now reports 109 routes, 6 of them /api/assets/{inspect,providers,query,receipts,stage,store}. 19 registry tests and 22 permission tests passed with no skips once usd-core and MuJoCo were installed. Evidence: evidence/pytest-assets.log, evidence/service-registration.log, evidence/counts-per-file.log.",
+      "result": "pass"
+    },
+    {
+      "command": "pytest tests/test_starter_package.py (inside cad/section-contact-starter)",
+      "expected": "[11.003] Replay 11.003 on the combined product and link the measured result",
+      "observed": "Starter package verifier and its suite run green on the combined revision (scripts/verify_starter_package.py + tests/test_starter_package.py, part of 89 passed / 3 skipped in that batch). The wrong-identity, missing-step and false-solver-success refusals are asserted by that suite; no downloaded archive existed here. Evidence: evidence/pytest-section-contact-starter.log.",
+      "result": "pass"
+    },
+    {
+      "command": "clean worktree: .venv-cad python docs/reports/11.004/replay_pattern.py --expect-sha <combined>",
+      "expected": "[11.004] Replay 11.004 on the combined product and link the measured result",
+      "observed": "26/26 checks and 5/5 deliberate controls on a clean detached worktree of this revision. Pitch 40 -> 45 mm moved the second mount 20 -> 25 mm, suppression left quantity 1 with stable ids ['plate','mount#1'], undo and a second process reopen kept source definition and occurrence identity. Evidence: evidence/replay-11.004.log, evidence/replay-11.004.json.",
+      "result": "pass"
+    },
+    {
+      "command": "python docs/reports/11.005/parse_usda_11_005.py artifacts/export-11.005-browser.usda artifacts/project-saved.szm-project.json",
+      "expected": "[11.005] Replay 11.005 on the combined product and link the measured result",
+      "observed": "PASS: stage metresPerUnit 1.0, Box_1 size 0.1 m per axis, Cube_10x10 0.01 m, Box_1 translate 0.05 m from the authored 50 mm move, stored mm part and metre part agree after unit conversion (tol 1e-6 m). Mutated USDA (0.01 -> 0.02) rejected as the negative control. Evidence: evidence/replay-11.005.log, evidence/negative-11.005.log.",
+      "result": "pass"
+    },
+    {
+      "command": "vitest: MateReplay11006 + InteractiveAssemblyEditor + AssemblyView (new ui)",
+      "expected": "[11.006] Replay 11.006 on the combined product and link the measured result",
+      "observed": "3 files, 15 tests passed (1 mate replay, 12 editor, 2 view), exit 0, on this revision after npm ci. Invalid hand and orphan references cannot commit and cancel/removal leave no stale constraint, per the replay test's assertions. Evidence: evidence/workshop-mate.log.",
+      "result": "pass"
+    },
+    {
+      "command": "python -B docs/reports/11.007/replay.py --json evidence/replay-11.007.json",
+      "expected": "[11.007] Replay 11.007 on the combined product and link the measured result",
+      "observed": "49/49 checks. Two 10 mm boxes centred 100 mm apart span 110.0 mm (min -5 max 105, diagonal 110.9054), nonfinite placement rejected 422 with stored bytes unchanged, stale revision 409, and a fresh process reopened revision 2 with world bounds 50 x 10 x 10 mm equal to the independent envelope. Evidence: evidence/replay-11.007.log.",
+      "result": "pass"
+    },
+    {
+      "command": "not run: needs a Chromium/Playwright browser and the live cad_service; this host has neither",
+      "expected": "[11.008] Replay 11.008 on the combined product and link the measured result",
+      "observed": "skip: the browser binary cannot be downloaded (egress allowlist) and the spec drives the desktop WebViewer. The worker's committed state/ JSON and screenshots remain the only evidence for service-off freshness. Owner: desktop inspector reviewer on a laptop with Playwright. This row keeps the return out of ready.",
+      "result": "skip"
+    },
+    {
+      "command": "python docs/reports/11.009/replay_store.py + pytest tests/test_cad_document_recovery.py",
+      "expected": "[11.009] Replay 11.009 on the combined product and link the measured result",
+      "observed": "Recovery harness exit 0: prior document hash c1266771 preserved through injected ENOSPC on fsync, failed atomic replace, corrupt/future schema bytes and a late mesh completion; reopen kept id/revision/units. Recovery suite 13 passed in the batched run. Evidence: evidence/replay-11.009.log, evidence/pytest-bench-recovery.log.",
+      "result": "pass"
+    },
+    {
+      "command": ".venv-cad python -B docs/reports/11.010/replay_step.py <root>",
+      "expected": "[11.010] Replay 11.010 on the combined product and link the measured result",
+      "observed": "ok true on the exact kernel: extents 100 x 60 x 6 mm, one hole, volume 35618.29649258883 mm3 (brief 35618.296493), hole 9 mm; failing controls detected (ambiguous_length_unit rejected with 'conflicting length units', truncated and empty STEP refused, duplicate id refused). Evidence: evidence/replay-11.010.log.",
+      "result": "pass"
+    },
+    {
+      "command": "bash docs/reports/11.011/replay.sh evidence/rp-11.011",
+      "expected": "[11.011] Replay 11.011 on the combined product and link the measured result",
+      "observed": "21/21 cases matched. Exact backend: capability exact_brep true, /cad/export step 200 (15426 bytes), STL header tessellated_from_exact_brep; mesh-only backend: exact_brep false, STEP export 501 exact_kernel_unavailable, STL triangulated_solid_fallback; occupied port 8010 refused, absent service refused, SZM_REQUIRE_EXACT=1 refused in the mesh runtime. Evidence: evidence/rp-11.011/summary.txt.",
+      "result": "pass"
+    },
+    {
+      "command": "python docs/reports/11.012/check_measurements.py --out evidence/replay-11.012.json",
+      "expected": "[11.012] Replay 11.012 on the combined product and link the measured result",
+      "observed": "INDEPENDENT_CHECK_OK with exact Decimal sums: two steel cubes 15.6 g, edited aluminium 10.5 g, unknown density yields mass_complete False with a 7.8 g partial, BOM rows and the visible header agree in all six recorded states; stable row ids and material revisions survive reopen. Wrong-total control (--expect-edited-g 15.6) failed as required. Evidence: evidence/replay-11.012.log, evidence/negative-11.012.log.",
+      "result": "pass"
+    },
+    {
+      "command": "docs/reports/11.013/arithmetic.json + independent recomputation + npm test gear studies",
+      "expected": "[11.013] Replay 11.013 on the combined product and link the measured result",
+      "observed": "1440 RPM at ratio 6 gives 240 RPM; the 32-tooth candidate gives 360 RPM; module efficiency keeps 1432.5662500369 W at 57 N.m versus 1507.9644737 W input; cancel at 48 -> 48 leaves the pinned baseline unchanged, and the invalid 15/20.5 teeth controls are rejected. Recorded by the worker's harness (npx tsx) whose inputs are re-derived here; the Workshop suite is green. Evidence: evidence/workshop-test.log.",
+      "result": "pass"
+    },
+    {
+      "command": "pytest tests/test_simready_manifest.py (inside assets/scene-and-document-suite)",
+      "expected": "[11.014] Replay 11.014 on the combined product and link the measured result",
+      "observed": "Offline pinned-manifest checks pass on this revision: digest comparison, path escape, hash mismatch and missing rights rejected, no live NVIDIA Hub access claimed (0 live calls; egress allowlist). Provider access stays a named residual in remaining. Evidence: evidence/pytest-scene-documents.log.",
+      "result": "pass"
+    },
+    {
+      "command": "clean worktree: python -B docs/reports/11.015/replay_usd.py (usd-core 26.11)",
+      "expected": "[11.015] Replay 11.015 on the combined product and link the measured result",
+      "observed": "PASS on every comparison: Y-up 1 m/unit versus Z-up 0.01 m/unit stage bounds max diff 2.235e-6 mm, adapter versus analytic oracle 0.0 mm, missing metresPerUnit rejected as review_required (occurrences 0). Evidence: evidence/replay-11.015.log.",
+      "result": "pass"
+    },
+    {
+      "command": "python -B docs/reports/11.016/replay.py --json evidence/replay-11.016.json (mujoco 3.17.0)",
+      "expected": "[11.016] Replay 11.016 on the combined product and link the measured result",
+      "observed": "44/44 checks in full mode (parser + live). Tip travels (100,0) -> (0,100) mm within 6.1e-15 mm, authored mass 1.25 kg counted once (a visual density guess of 0.000524 kg excluded), unknown joint, nonfinite coordinate, ball joint, escaping include and missing mesh rejected with the prior result retained. Evidence: evidence/replay-11.016.log.",
+      "result": "pass"
+    },
+    {
+      "command": "python -B docs/reports/11.017/replay.py",
+      "expected": "[11.017] Replay 11.017 on the combined product and link the measured result",
+      "observed": "RESULT PASS (parser-only): the 0.1 m local offset after a 90 degree rotation measures 100 mm in +Y with transform error 7.75e-18 m, visual/collision/inertial records stay separate, and missing URI, non-positive mass and triangle-violating inertia are diagnosed instead of becoming a dynamics record. No live Gazebo run claimed. Evidence: evidence/replay-11.017.log.",
+      "result": "pass"
+    },
+    {
+      "command": "vitest src/components/assets/GltfPreview.test.tsx twice (new ui)",
+      "expected": "[11.018] Replay 11.018 on the combined product and link the measured result",
+      "observed": "24 tests passed on run 1 and run 2; the owned 0.1 m node under a scale-2 parent measures 200 mm, attribution stays visible and preview alone cannot enable simulation. Independent expectation 200.0 mm. Evidence: evidence/workshop-gltf.log.",
+      "result": "pass"
+    },
+    {
+      "command": "applied docs/reports/11.019/proposed-fix.patch, then python docs/reports/11.019/replay.py + pytest",
+      "expected": "[11.019] Replay 11.019 on the combined product and link the measured result",
+      "observed": "38/38 pass, 0 fail after 11B.001 applied the worker's proposed patch: a dependency-only change, a nested addition and a replacement all produce 'dependency hash mismatch' and invalidate the cached approval, legacy caches fail closed for assets with dependencies, and unknown rights never become allowed. Negative control reproduced (dependency-only change -> False). Evidence: evidence/replay-11.019.log, evidence/negative-11.019.log.",
+      "result": "pass"
+    },
+    {
+      "command": "npm test + npx tsc --noEmit in new ui; arithmetic re-check of the 10 mm cube",
+      "expected": "[11.020] Replay 11.020 on the combined product and link the measured result",
+      "observed": "484 passed, 1 skipped, 56 files, exit 0 and tsc clean on this revision. Mass arithmetic: 10 mm cube at 2700 kg/m3 = 2.7 g and steel-shaded aluminium keeps 2.7 g; removing the engineering material leaves mass unknown in the unit suite. The browser DOM/screenshot proof needs Playwright, recorded in remaining. Evidence: evidence/workshop-test.log, evidence/workshop-tsc.log.",
+      "result": "pass"
+    },
+    {
+      "command": "clean worktree: python docs/reports/11.021/replay_catalogues.py",
+      "expected": "[11.021] Replay 11.021 on the combined product and link the measured result",
+      "observed": "6/6 offline checks passed (two suppliers sharing a display name stay distinct, same-version hash change quarantined, no stroke/payload backfilled, denied access rejected with state retained, offline rights not overwritten). The live-input correlation control reports not-run: live inputs absent, so 4/5 controls; recorded as a residual, not a pass. Evidence: evidence/replay-11.021.run.txt.",
+      "result": "pass"
+    },
+    {
+      "command": "python docs/reports/11.022/replay.py",
+      "expected": "[11.022] Replay 11.022 on the combined product and link the measured result",
+      "observed": "40/40 replay controls behaved as required: stale UI under correct names, one changed byte, wrong candidate SHA, forged manifest, path traversal, malformed sidecar and dirty-source packages all refused, no release activated, and two runs returned the same digest. It also reproduces a real defect (build_time not pinned, so the declared digest is not reproducible from the revision) - logged in defects. Evidence: evidence/replay-11.022.log.",
+      "result": "pass"
+    },
+    {
+      "command": "pytest scripts/test_bench_profile.py + docs/reports/11.023/controls",
+      "expected": "[11.023] Replay 11.023 on the combined product and link the measured result",
+      "observed": "Bench gate suite 8 passed including the negative controls: a 1 ms cold budget, a missing resource field, a skipped pattern workload, a skipped restore and an online-only run all fail the gate. Live cold/warm/cancellation numbers on a downloaded package cannot be measured here (no archive, no reference laptop). Evidence: evidence/pytest-bench-recovery.log.",
+      "result": "pass"
+    },
+    {
+      "command": "pytest tests/test_cad_document_recovery.py tests/test_result_validity.py scripts/test_bench_profile.py",
+      "expected": "[11.024] Replay 11.024 on the combined product and link the measured result",
+      "observed": "34 passed: interrupted-save recovery, migration and late-completion rejection plus the resource-budget controls. The two rows the worker could not satisfy were rechecked on this revision: the issued batch-11 product SHA exists (6515c4fb in agent_plans), while no published 10B handoff exists (docs/reports/10B.001 holds draft.json only), so that gap stays open in remaining. Evidence: evidence/pytest-bench-recovery.log.",
+      "result": "pass"
+    },
+    {
+      "command": "replay/11.004-pattern (same fixture family: pattern + hardware)",
+      "expected": "[10.001] Replay 10.001 on the combined product and link the measured result",
+      "observed": "Four occurrences stay 90 degrees apart around the offset centre with no double seed; a 2-position pattern at 40 mm measures 40 mm between axes and 45 mm after the pitch edit; suppressing the second occurrence leaves quantity 1 with the first id and source definition unchanged. Measured by 26/26 checks in evidence/replay-11.004.log.",
+      "result": "pass"
+    },
+    {
+      "command": "not run: no Linux release candidate archive exists on this host",
+      "expected": "[10.002] Replay 10.002 on the combined product and link the measured result",
+      "observed": "skip: the packaged-executable checks (embedded SHA, offline launch with a fresh profile, stale/tampered archive) need the frozen download and an isolated profile. The archive-level equivalent is measured by 11.022 (40/40 controls), and the missing-kernel gate is measured by 11.011 (SZM_REQUIRE_EXACT=1 refused in a mesh runtime). Owner: independent package verifier on the reference Linux host.",
+      "result": "skip"
+    },
+    {
+      "command": "not run: two Playwright cases need a browser and the CAD-backed preview",
+      "expected": "[10.003] Replay 10.003 on the combined product and link the measured result",
+      "observed": "skip: Playwright browsers cannot be downloaded on this host (egress allowlist). The unit side is covered here - the Workshop suites export a 100 mm block at a typed 50 mm placement and read a metre-authored part in the mm inspector (evidence/workshop-test.log) - but the browser assertions on 200 mm separation and +0.150 m remain unrun. Owner: UI reviewer with Playwright.",
+      "result": "skip"
+    },
+    {
+      "command": "not run: assistant citation path needs the live AI service turn",
+      "expected": "[10.004] Replay 10.004 on the combined product and link the measured result",
+      "observed": "skip: no chat turn was executed. The arithmetic the assistant must cite is verified independently - 0.01 m and 10 mm at 7800 kg/m3 both give 7.8 g, the edited side gives 15.6 g, and the BOM total moves 15.6 -> 10.5 g with an unknown-density item (evidence/replay-11.012.log). The stale-request ordering itself is unrun.",
+      "result": "skip"
+    },
+    {
+      "command": "replay/11.004-pattern + workshop/11.006-mate",
+      "expected": "[10.005] Replay 10.005 on the combined product and link the measured result",
+      "observed": "Fastener positions sit on the drilled bores at all four pattern positions (bore centres 25,4 / 5,24 / -15,4 / 5,-16 mm), the +12 mm X edit is exercised by the mate replay (base bore xMm 0 -> 12, revision 3 -> 4) and orphan or wrong-hand references cannot commit. Undo and reopen keep endpoint ids and pose. Evidence: evidence/replay-11.004.log, evidence/workshop-mate.log.",
+      "result": "pass"
+    },
+    {
+      "command": "replay/11.007-bounds",
+      "expected": "[10.006] Replay 10.006 on the combined product and link the measured result",
+      "observed": "Nonfinite placement returns 422 with the stored bytes unchanged; two 10 mm boxes centred 100 mm apart span 110.0 mm; a stale revision returns 409; the quarter-turn and reopened bounds come from the same service response the UI displays (49/49 checks). Evidence: evidence/replay-11.007.log.",
+      "result": "pass"
+    },
+    {
+      "command": "not run: tree selection to live results needs the desktop WebViewer",
+      "expected": "[10.007] Replay 10.007 on the combined product and link the measured result",
+      "observed": "skip: needs the running cad_service plus a browser session. The service-off side is only represented by the worker's committed state JSON; no request was served here. Owner: desktop inspector reviewer.",
+      "result": "skip"
+    },
+    {
+      "command": "pytest tests/test_thread_section.py (inside cad/section-contact-starter)",
+      "expected": "[10.008] Replay 10.008 on the combined product and link the measured result",
+      "observed": "Thread-section suite green on this revision (M8 x 1.25 crest spacing, opposite handed quarter-turn shifts, invalid pitch clearing the previous graphic are asserted there), 89 passed / 3 skipped in the batch that includes it. Evidence: evidence/pytest-section-contact-starter.log.",
+      "result": "pass"
+    },
+    {
+      "command": "replay/11.009-persistence + bench/gate+recovery",
+      "expected": "[10.009] Replay 10.009 on the combined product and link the measured result",
+      "observed": "Quota exhaustion, dangling reference, interruption before replacement and late job delivery all keep the prior document hash c1266771 and the reopened id/revision/units; a successful undo/reopen keeps source units and mate ids (recovery suite 13 passed). Evidence: evidence/replay-11.009.log, evidence/pytest-bench-recovery.log.",
+      "result": "pass"
+    },
+    {
+      "command": "not run: the installed starter needs the packaged build",
+      "expected": "[10.010] Replay 10.010 on the combined product and link the measured result",
+      "observed": "skip: tests/test_starter_package.py asserts the step ordering, red control and pass/fail/skip separation in the library (green here), but the 'first failing step of the installed starter' needs the installed executable and its log. Owner: independent package verifier.",
+      "result": "skip"
+    },
+    {
+      "command": "replay/11.010-step",
+      "expected": "[10.011] Replay 10.011 on the combined product and link the measured result",
+      "observed": "Both passes read 100 x 60 x 6 mm with a 9 mm hole and 35618.296492 mm3; truncated, empty, duplicate-id, nonfinite and ambiguous-unit files are refused without a crash and the next valid import succeeds. Evidence: evidence/replay-11.010.log.",
+      "result": "pass"
+    },
+    {
+      "command": "pytest tests/test_cad_document_schema_migration.py tests/test_result_validity.py",
+      "expected": "[10.012] Replay 10.012 on the combined product and link the measured result",
+      "observed": "Migration fixtures convert twice without drift, an unknown future version is rejected and a late completion after reopen is discarded (result-validity suite green in the batched run). Evidence: evidence/pytest-bench-recovery.log.",
+      "result": "pass"
+    },
+    {
+      "command": "pytest tests/test_contact_classification.py",
+      "expected": "[10.013] Replay 10.013 on the combined product and link the measured result",
+      "observed": "Contact sweep green on this revision: 10.5 mm spacing gives a 0.5 mm gap, 10 mm touching, 9.5 mm overlap, and the 8 mm cylinder in the 9 mm bore clears 0.5 mm radially while a 1 mm offset interferes. Evidence: evidence/pytest-section-contact-starter.log.",
+      "result": "pass"
+    },
+    {
+      "command": "replay/11.012-bom + 11.013 gear arithmetic",
+      "expected": "[10.014] Replay 10.014 on the combined product and link the measured result",
+      "observed": "Totals move 15.6 -> 10.5 g and a missing density leaves the total incomplete with a 7.8 g partial; the 20->40 and 16->48 trains at 1440 RPM give 240 RPM and the 32-tooth candidate 360 RPM, with cancel leaving the pinned study at 48 teeth. Evidence: evidence/replay-11.012.log, evidence/workshop-test.log.",
+      "result": "pass"
+    },
+    {
+      "command": "pytest tests/test_simready_manifest.py",
+      "expected": "[10.015] Replay 10.015 on the combined product and link the measured result",
+      "observed": "Owned synthetic package resolves offline; path escape, mismatched hash and missing rights are rejected. No real NVIDIA payload was fetched (egress allowlist) and that access block is recorded rather than inferred. Evidence: evidence/pytest-scene-documents.log.",
+      "result": "pass"
+    },
+    {
+      "command": "replay/11.015-usd",
+      "expected": "[10.016] Replay 10.016 on the combined product and link the measured result",
+      "observed": "Two owned stages (1 m/unit Y-up, 0.01 m/unit Z-up) describe the same 100 mm box and agree with the analytic oracle within 2.2e-6 mm after the axis swap; a stage without metresPerUnit requires review. Evidence: evidence/replay-11.015.log.",
+      "result": "pass"
+    },
+    {
+      "command": "replay/11.016-mjcf",
+      "expected": "[10.017] Replay 10.017 on the combined product and link the measured result",
+      "observed": "The 100 mm arm rotated 90 degrees moves its tip from (100,0) to (0,100) mm within 6.1e-15 mm, joint limits are read and rejected when violated, and visual meshes add no duplicate mass. Evidence: evidence/replay-11.016.log.",
+      "result": "pass"
+    },
+    {
+      "command": "replay/11.017-sdf",
+      "expected": "[10.018] Replay 10.018 on the combined product and link the measured result",
+      "observed": "0.1 m local offset rotated 90 degrees gives a 100 mm perpendicular shift (transform error 7.75e-18 m), a primitive collider keeps the owned mesh's mass once, and missing URI or invalid inertia produce explicit diagnostics. Evidence: evidence/replay-11.017.log.",
+      "result": "pass"
+    },
+    {
+      "command": "workshop/11.018-gltf-twice",
+      "expected": "[10.019] Replay 10.019 on the combined product and link the measured result",
+      "observed": "The 0.1 m node under a scale-2 parent measures 200 mm in two separate runs; a missing required extension and repeated open/dispose are asserted by the same suite, and preview alone cannot enable simulation. Evidence: evidence/workshop-gltf.log.",
+      "result": "pass"
+    },
+    {
+      "command": "replay/11.019-permissions + negative/11.019-dependency-cache",
+      "expected": "[10.020] Replay 10.020 on the combined product and link the measured result",
+      "observed": "An approved model referencing an unknown texture cannot be bundled; replacing it with the owned file updates the decision and notices; a changed dependency digest invalidates the cached approval (38/38 pass after the applied patch). Evidence: evidence/replay-11.019.log.",
+      "result": "pass"
+    },
+    {
+      "command": "pytest tests/test_material_synthesis.py tests/test_traceable_materials.py + 11.020 arithmetic",
+      "expected": "[10.021] Replay 10.021 on the combined product and link the measured result",
+      "observed": "Appearance records stay separate from engineering properties: the steel-looking shader on the aluminium 10 mm cube keeps 2.7 g at 2700 kg/m3, removing the engineering material leaves mass unknown, and no test infers density from a texture. Browser DOM proof remains in remaining. Evidence: evidence/pytest-scene-documents.log.",
+      "result": "pass"
+    },
+    {
+      "command": "replay/11.021-catalogues",
+      "expected": "[10.022] Replay 10.022 on the combined product and link the measured result",
+      "observed": "Two suppliers sharing a display name remain distinct (frankarobotics/franka_hand and onrobot/onrobot_2fg14), a same-version hash change is quarantined, and no stroke or payload value is backfilled; 6/6 offline checks passed. Evidence: evidence/replay-11.021.run.txt.",
+      "result": "pass"
+    },
+    {
+      "command": "replay/11.022-identity",
+      "expected": "[10.023] Replay 10.023 on the combined product and link the measured result",
+      "observed": "Identity gate proven at archive level: a stale UI under the correct filename, one changed byte and a mismatched candidate SHA each fail, and no refusal installs a release. No installed executable or AppImage existed here, so the binary-level comparison is still owed. Evidence: evidence/replay-11.022.log.",
+      "result": "pass"
+    },
+    {
+      "command": "pytest scripts/test_bench_profile.py + docs/reports/11.023/controls",
+      "expected": "[10.024] Replay 10.024 on the combined product and link the measured result",
+      "observed": "The #82 gate record replays against its stated limits and rejects a 1 ms cold budget, a missing field, a skipped restore and an online-only run (8 passed including negative controls). New measurements on the final package are still owed. Evidence: evidence/pytest-bench-recovery.log.",
+      "result": "pass"
+    },
+    {
+      "command": "bash docs/reports/11B.001/replay.sh  (35 steps)",
+      "expected": "[combined] Pass the combined workflow, regressions and applicable build/device checks",
+      "observed": "Every step of replay.sh matched on this revision (count in evidence/summary.txt). Baseline: scripts suite 50 tests OK, forge_dev doctor exit 0, plan.py --check verified 252 worker assignments, returns board runs from a clean origin/main control worktree, product-tree whitespace clean (61 evidence-only hits stay inside docs/reports). Service: 109 routes, 6 asset-registry routes. Product suites: exact contract 43, mesh contract 39/4 skipped, registry+permissions 41, scene+document 138/13 skipped, section/contact/starter/metrology 89/3 skipped, bench+recovery 34. Worker harnesses: 11.004 26/26, 11.005, 11.007 49/49, 11.009, 11.010, 11.011 21/21, 11.012, 11.015, 11.016 44/44, 11.017 PASS, 11.019 38/38, 11.021 6/6, 11.022 40/40. Workshop: 484 passed/1 skipped in 56 files, tsc clean, vite build ok, glTF 24 passed twice, mate replay 3 files/15 tests. Not run: packaged Linux checks (no archive), Playwright/WebViewer flows, live NVIDIA access. Evidence: evidence/summary.txt plus one log per step.",
+      "result": "pass"
+    },
+    {
+      "command": "- mutated USDA, wrong BOM total, dependency-only cache change, blank-field ready return",
+      "expected": "[negative] Reject a deliberately invalid case and retain the last good state or result",
+      "observed": "All four deliberately invalid inputs were rejected while the last good state stayed: the mutated 0.01 -> 0.02 USDA fails unit comparison, --expect-edited-g 15.6 is refused, a dependency-only digest change returns valid False 'dependency hash mismatch', and a ready return with a blank defects field fails returns.validate (the exact failure found on 11.001 at the start of this integration). Evidence: evidence/negative-*.log.",
+      "result": "pass"
+    }
+  ]
+}
