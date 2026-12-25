@@ -41,6 +41,8 @@ def check_scalar(kind, value, document):
     elif spec.get("kind") == "assembly":
         parts = expanded_sources(document)
     else:
+        if kind == "mass":
+            positive(document.get("density_kg_m3"), "source density")
         return
     require(document.get("unit", "mm") == "mm", "unsupported unit")
     densities = [source_density(item, document.get("density_kg_m3")) for item in parts]
@@ -97,7 +99,12 @@ def measurement(value, density, spec, *, summary=False):
     require(all(a-step <= v <= b+step for a, v, b in zip(lo, center, hi)), "centroid outside solid bounds")
     if spec.get("kind") == "box":
         equal(volume, box_volume(spec), "box volume", absolute=.501*step)
-        close3(center, [0,0,0], "box centroid", step)
+        close3(center, [0, 0, 0], "box centroid", step)
+        edges = [spec[k] for k in ("length", "width", "height")]
+        close3(lo, [-v/2 for v in edges], "box minimum", step)
+        close3(hi, [v/2 for v in edges], "box maximum", step)
+        a, b, c = edges
+        equal(value["surface_area_mm2"], 2*(a*b + b*c + c*a), "box area", absolute=.501*step)
     if density is None:
         require(value.get("mass_kg") is None and value.get("inertia_kg_m2") is None,
                 "no mass or inertia without density")
@@ -126,13 +133,25 @@ def measurement(value, density, spec, *, summary=False):
                            "box central inertia", 1.51e-12)
 
 
-def assembly(report, document=None):
+def assembly(report, document=None, *, occurrences=None):
     """Reconcile row membership, the system centroid and the parallel-axis sum."""
     import numpy as np
+    from .bounds import WORLD_FRAME
     validate_bom(report, document)
+    require(report.get("status") == "success" and report.get("frame") == WORLD_FRAME,
+            "inconsistent assembly status or coordinate frame")
+    if document is not None and occurrences is None:
+        # Reconstruct placement metadata only, without rebuilding meshes.
+        from .main import AssemblySpec, _expand_items, _item_placement
+        try:
+            occurrences = [{"item": it, "transform": _item_placement(it)}
+                           for it in _expand_items(AssemblySpec.model_validate(document["spec"]))]
+        except Exception as exc:
+            raise ValueError("invalid assembly placements") from exc
     total, items, system = report["total"], report.get("items"), report.get("system")
     require(isinstance(items, list) and len(items) == total["count"] and isinstance(system, dict),
             "assembly membership mismatch")
+    require(occurrences is None or len(occurrences) == len(items), "missing source occurrence")
     by_index = {i: row for row in report["bom"] for i in row["item_indices"]}
     require(report.get("item_to_bom_row") == {str(k): r["row_id"] for k, r in by_index.items()},
             "inconsistent item-to-row map")
@@ -145,6 +164,15 @@ def assembly(report, document=None):
         key = item.get("occurrence_id")
         require(isinstance(key, str) and key.strip() and key not in identities, "duplicate occurrence ID")
         identities.add(key)
+        if occurrences is not None:
+            source = occurrences[i]
+            part = source["item"]
+            require(key == (part.id or f"occurrence-{i}") and item.get("label") == (part.label or f"item-{i}")
+                    and item.get("placement") == {k: getattr(part, k) for k in ("x", "y", "z", "rx", "ry", "rz")}
+                    and item.get("world_matrix") == source["transform"].tolist(),
+                    "assembly occurrence or transform differs from source")
+            if "geometry_revision" in source:
+                require(item.get("geometry_revision") == source["geometry_revision"], "wrong occurrence geometry")
         row = by_index[i]
         require(item.get("label") == labels[i] and item.get("bom_row_id") == row["row_id"]
                 and all(item.get(k) == row[k] for k in ("geometry_revision", "density_kg_m3",

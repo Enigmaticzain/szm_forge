@@ -554,6 +554,7 @@ def _measure_occurrences(
             method = "transformed_local_boxes"
         measured.append({
             "item": it,
+            "geometry_revision": geometry_revision,
             "mesh": mesh,
             "transform": tf,
             "local_bounds": (local_lo, local_hi),
@@ -1628,7 +1629,7 @@ def assembly_report(req: AssemblyReportRequest):
             envelope=_bounds.envelope,
             merge_boxes=_bounds.merge_boxes,
         )
-        measurement_validation.assembly(report)
+        measurement_validation.assembly(report, occurrences=occurrences)
         if req.document_id and DOCUMENT_STORE.get(req.document_id)["revision"] != revision:
             raise HTTPException(409, "assembly changed while measuring")
         return {**report, "revision": revision, "document_id": req.document_id}

@@ -207,6 +207,17 @@ def _geometry_assembly_item(value: Any) -> Any:
     return projected
 
 
+_REVISED_GENERATORS = ("gear", "gear_pair")
+
+
+def requires_generator_evidence(value: Any) -> bool:
+    """Only affected old measurement summaries need a new geometry fingerprint."""
+    if isinstance(value, Mapping):
+        return (value.get("kind") in _REVISED_GENERATORS
+                or any(requires_generator_evidence(item) for item in value.values()))
+    return isinstance(value, (list, tuple)) and any(map(requires_generator_evidence, value))
+
+
 def _geometry_projection(value: Any, *, root: bool = False, context: Optional[str] = None) -> Any:
     if isinstance(value, Mapping):
         kind = value.get("kind")
@@ -223,7 +234,7 @@ def _geometry_projection(value: Any, *, root: bool = False, context: Optional[st
                 projected[key] = [_geometry_assembly_item(row) for row in item]
                 continue
             projected[key] = _geometry_projection(item, root=False, context=key)
-        if kind in ("gear", "gear_pair"):
+        if kind in _REVISED_GENERATORS:
             # Persisted parameters alone cannot identify the revised tooth generator.
             return ["involute-radial-root-v2", projected]
         return projected

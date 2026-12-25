@@ -37,6 +37,7 @@ def test_injected_mass_properties():
         good = client.post("/cad/mass-properties", json=payload).raise_for_status().json()
         for patch_value in (
             {"volume_mm3": 1}, {"mass_kg": 80}, {"center_of_mass_mm": [1000, 0, 0]},
+            {"surface_area_mm2": 1}, {"bounding_box_mm": {"min": [-1,-1,-1], "max": [1,1,1]}},
             {"inertia_kg_m2": [[1,0,0],[0,1,0],[0,0,5]]},
             {"inertia_kg_m2": [[1,0,1],[0,1,0],[0,0,1]]},
             {"inertia_kg_m2": [[-1,0,0],[0,1,0],[0,0,1]]},

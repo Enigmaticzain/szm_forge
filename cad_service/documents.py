@@ -65,6 +65,7 @@ from cad_service.bom_validation import positive
 from cad_service.result_validity import (
     RESULT_VALIDITY_VERSION, ResultRequest, ResultRequestRegistry, ResultValidityError,
     StaleResultError, migrate_result_validity, result_is_current,
+    document_fingerprints, requires_generator_evidence,
 )
 
 
@@ -339,6 +340,9 @@ class DocumentStore:
                     if (type(revision) is not int or revision != document["revision"]
                             or legacy.get("authority") != "derived_measurement"):
                         raise ValueError("stale measurement")
+                    if ("fingerprints" in legacy or requires_generator_evidence(document["spec"])):
+                        if legacy.get("fingerprints") != document_fingerprints(document):
+                            raise ValueError("measurement source or geometry generator changed")
                     if "summary" in legacy:
                         validate_measurement(legacy["summary"], document.get("density_kg_m3"),
                                              document["spec"], summary=True)
@@ -663,6 +667,7 @@ class DocumentStore:
                 "source_revision": expected_revision,
                 "authority": "derived_measurement",
                 "measured_at": self._now(),
+                "fingerprints": document_fingerprints(document),
                 "summary": summary,
             }
             self._write(document)

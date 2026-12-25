@@ -7,7 +7,8 @@ from typing import Any
 
 import numpy as np
 
-from .bom_validation import geometry_key, row_key, require
+from .bom_validation import EngineeringValueError, geometry_key, row_key, require
+from .measurement_validation import measurement as check_measurement
 
 
 def build_assembly_report(
@@ -81,8 +82,15 @@ def build_assembly_report(
         try:
             measurement_key = (geometry_revision, density)
             if measurement_key not in measurement_cache:
-                measurement_cache[measurement_key] = measure_spec(item.spec, density)
+                observation = measure_spec(item.spec, density)
+                # Mesh aggregation below uses the full-precision mesh directly.
+                # The exact path consumes the cached center, tensor and volume.
+                if observation.get("geometry_representation") == "exact_brep":
+                    check_measurement(observation, density, item.spec.model_dump(mode="json"))
+                measurement_cache[measurement_key] = observation
             measurement = measurement_cache[measurement_key]
+        except EngineeringValueError:
+            raise
         except Exception as exc:
             # FastAPI HTTPException is passed through by the caller's exception
             # contract; arbitrary builder failures receive item context here.
