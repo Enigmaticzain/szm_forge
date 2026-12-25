@@ -9,10 +9,104 @@
     "EIL-MAT-001": "SRC-0001",
     "EIL-STEP-001": "SRC-0002"
   },
+  "annual_comparisons": "trials/discovery/science.json",
   "annual_coverage": "planning-interface/coverage.json",
   "annual_inputs": "planning-interface/annual-inputs.json",
   "annual_matrix": "planning-interface/coverage.csv",
+  "annual_modules": {
+    "W37-04": {
+      "blob": "cbb8a28db0518be61543b9fb72e29723c5194a8f",
+      "repository_id": "SRC-0202",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/linalg/_basic.py#L96",
+      "symbol": "solve",
+      "terms": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/LICENSE.txt",
+      "terms_blob": "1032aece8a8109d67f238de6865d8b08e750a8c0",
+      "test_blob": "fa1485a98fb6fa8373d3ee5ff515f0194828dac6",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/linalg/tests/test_basic.py#L773",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec"
+    },
+    "W37-09": {
+      "blob": "c0e4cc9cb467fca29d67e4adbc582f6e2a631bca",
+      "repository_id": "SRC-0202",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/stats/_stats_py.py#L10398",
+      "symbol": "linregress",
+      "terms": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/LICENSE.txt",
+      "terms_blob": "1032aece8a8109d67f238de6865d8b08e750a8c0",
+      "test_blob": "f6cb95c0014092f7f9ee2aad80b09b74f1134e6b",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/stats/tests/test_stats.py#L2245",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec"
+    },
+    "W37-11": {
+      "blob": "6f9ec93d9a53ec0f3e154def6e629a0af8bfe8cc",
+      "drive": "https://github.com/modelica/ModelicaStandardLibrary/blob/7ac7a113d1dc96042e0e3d62db8d1c24093a5d99/Modelica/Mechanics/Rotational/Sources/ConstantTorque.mo#L10",
+      "drive_blob": "22a4e572db11e316cbcbf7e684a5ad14fe0ba90d",
+      "repository_id": "SRC-0209",
+      "source": "https://github.com/modelica/ModelicaStandardLibrary/blob/7ac7a113d1dc96042e0e3d62db8d1c24093a5d99/Modelica/Mechanics/Rotational/Components/Inertia.mo#L18",
+      "symbol": "Modelica.Mechanics.Rotational.Components.Inertia",
+      "terms": "https://github.com/modelica/ModelicaStandardLibrary/blob/7ac7a113d1dc96042e0e3d62db8d1c24093a5d99/LICENSE",
+      "terms_blob": "af8449213fc9bc12f621f1ff244c867ea30b4df2",
+      "test_blob": "18e654f3bbbaabb8e297c3a0072fba267118ae29",
+      "tests": "https://github.com/modelica/ModelicaStandardLibrary/blob/7ac7a113d1dc96042e0e3d62db8d1c24093a5d99/Modelica/Mechanics/Rotational/Examples/First.mo#L16-L23",
+      "version": "7ac7a113d1dc96042e0e3d62db8d1c24093a5d99"
+    },
+    "W37-12": {
+      "blob": "50f65172a0ed980cebf17418acf54377f78101e8",
+      "repository_id": "SRC-1201",
+      "source": "https://github.com/rlabbe/filterpy/blob/5df4e095fac07684a05c495bd72d3424f7c68c9c/filterpy/kalman/kalman_filter.py#L483",
+      "symbol": "KalmanFilter.update",
+      "terms": "https://github.com/rlabbe/filterpy/blob/5df4e095fac07684a05c495bd72d3424f7c68c9c/LICENSE",
+      "terms_blob": "558870702fa539764c1efba5028240066b9c960e",
+      "test_blob": "0241200294fff49403a2abbae78426626624c577",
+      "tests": "https://github.com/rlabbe/filterpy/blob/5df4e095fac07684a05c495bd72d3424f7c68c9c/filterpy/kalman/tests/test_kf.py#L365",
+      "version": "5df4e095fac07684a05c495bd72d3424f7c68c9c"
+    },
+    "W37-13": {
+      "blob": "e8274423ee390b4007d9785ccf5966378cfc95f0",
+      "repository_id": "SRC-1201",
+      "source": "https://github.com/rlabbe/filterpy/blob/5df4e095fac07684a05c495bd72d3424f7c68c9c/filterpy/stats/stats.py#L64",
+      "symbol": "mahalanobis",
+      "terms": "https://github.com/rlabbe/filterpy/blob/5df4e095fac07684a05c495bd72d3424f7c68c9c/LICENSE",
+      "terms_blob": "558870702fa539764c1efba5028240066b9c960e",
+      "test_blob": "61e9a9398048abc7a3a4acba722add6c3f37980e",
+      "tests": "https://github.com/rlabbe/filterpy/blob/5df4e095fac07684a05c495bd72d3424f7c68c9c/filterpy/stats/tests/test_stats.py#L50",
+      "version": "5df4e095fac07684a05c495bd72d3424f7c68c9c"
+    },
+    "W37-14": {
+      "blob": "2de8243d51903a21eea6f7cb3f5992e47fe7bf00",
+      "repository_id": "SRC-0205",
+      "source": "https://github.com/python-control/python-control/blob/bfe9380eedcfbc6e57c0a7117e77e633575e3a18/control/statefbk.py#L1077",
+      "symbol": "obsv",
+      "terms": "https://github.com/python-control/python-control/blob/bfe9380eedcfbc6e57c0a7117e77e633575e3a18/LICENSE",
+      "terms_blob": "fbfc42c670132862f4d6998add25451214023574",
+      "test_blob": "c207ab8917e72968ceb70b9c9f18a9b49f19b235",
+      "tests": "https://github.com/python-control/python-control/blob/bfe9380eedcfbc6e57c0a7117e77e633575e3a18/control/tests/statefbk_test.py#L79",
+      "version": "bfe9380eedcfbc6e57c0a7117e77e633575e3a18"
+    },
+    "W37-16": {
+      "blob": "955014484fc5dec7dee2fb31354bd768877414a4",
+      "repository_id": "SRC-0008",
+      "source": "https://github.com/scikit-learn/scikit-learn/blob/646da0f072a8afef6a980aa427a710311e67eb9d/sklearn/metrics/_regression.py#L613",
+      "symbol": "root_mean_squared_error",
+      "terms": "https://github.com/scikit-learn/scikit-learn/blob/646da0f072a8afef6a980aa427a710311e67eb9d/COPYING",
+      "terms_blob": "e1cd01d5845788ea1db826d10d37bb24e71d1bbb",
+      "test_blob": "396ae5d0ffae143e333f14861dc839931326a030",
+      "tests": "https://github.com/scikit-learn/scikit-learn/blob/646da0f072a8afef6a980aa427a710311e67eb9d/sklearn/metrics/tests/test_regression.py#L128",
+      "version": "646da0f072a8afef6a980aa427a710311e67eb9d"
+    },
+    "W37-17": {
+      "blob": "4f8a9a2ccdedbba642df8966cf91235db6805863",
+      "repository_id": "SRC-0202",
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/linalg/_decomp_svd.py#L183",
+      "symbol": "svdvals",
+      "terms": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/LICENSE.txt",
+      "terms_blob": "1032aece8a8109d67f238de6865d8b08e750a8c0",
+      "test_blob": "31080a6d1c1520d4fce7c09f866418fa4adb236b",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/linalg/tests/test_decomp.py#L1235",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec"
+    }
+  },
   "annual_preview": "534e4340d0a28c7eef06442cd15be605967133e0",
+  "annual_selection": "registry/annual.json",
   "architecture": "https://github.com/Enigmaticzain/szm_forge/blob/0b025df5bba1f5231579585f610ba5debab4b39b/docs/engineering/core-architecture/ARCHITECTURE_MANIFEST.json",
   "architecture_preview": "0b025df5bba1f5231579585f610ba5debab4b39b",
   "assignments": {
@@ -1331,7 +1425,22 @@
       ],
       "material_ids": [],
       "model_ids": [],
+      "module_overrides": {
+        "SRC-0209": {
+          "blob": "6f9ec93d9a53ec0f3e154def6e629a0af8bfe8cc",
+          "drive": "https://github.com/modelica/ModelicaStandardLibrary/blob/7ac7a113d1dc96042e0e3d62db8d1c24093a5d99/Modelica/Mechanics/Rotational/Sources/ConstantTorque.mo#L10",
+          "drive_blob": "22a4e572db11e316cbcbf7e684a5ad14fe0ba90d",
+          "source": "https://github.com/modelica/ModelicaStandardLibrary/blob/7ac7a113d1dc96042e0e3d62db8d1c24093a5d99/Modelica/Mechanics/Rotational/Components/Inertia.mo#L18",
+          "symbol": "Modelica.Mechanics.Rotational.Components.Inertia",
+          "terms": "https://github.com/modelica/ModelicaStandardLibrary/blob/7ac7a113d1dc96042e0e3d62db8d1c24093a5d99/LICENSE",
+          "terms_blob": "af8449213fc9bc12f621f1ff244c867ea30b4df2",
+          "test_blob": "18e654f3bbbaabb8e297c3a0072fba267118ae29",
+          "tests": "https://github.com/modelica/ModelicaStandardLibrary/blob/7ac7a113d1dc96042e0e3d62db8d1c24093a5d99/Modelica/Mechanics/Rotational/Examples/First.mo#L16-L23",
+          "version": "7ac7a113d1dc96042e0e3d62db8d1c24093a5d99"
+        }
+      },
       "name": "Unloaded rotor acceleration and angular impulse",
+      "primary_source_id": "SRC-0209",
       "prototype_ids": [
         "PRT-0251"
       ],

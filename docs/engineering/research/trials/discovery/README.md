@@ -89,3 +89,19 @@ open until a signed, unwrapped angle test exists.
   binomial(20,k)/2²⁰ for k = 0…20. Require integral 8 m within 1e−9 and values
   in [0,1]. A Courant number of 1.5 gives −0.5 and 1.5 at the two fronts in one
   step. The upstream constrained-end example does not exercise periodic wraparound.
+
+## Supplemental SciPy comparisons
+
+[Case evidence](science.json) records 23 scoped checks for linear algebra, interpolation, optimization, sampling, filtering, reliability and diagnostics. [The runner](compare.py) verifies the installed environment and matches the selected Python files to their Git blobs before importing SciPy. It also compares against the reviewed observations and exercises counterexamples. Run from the root with the isolated replay Python.
+
+```sh
+OPENBLAS_NUM_THREADS=1 python -B -m docs.engineering.research.trials.discovery.compare
+```
+
+The batch used 3.805 s including scientific imports and 55,228,858 peak traced Python bytes. Environment and blob checks ran before timing. Native allocations, the CPU's sustained throughput and hardware-specific scaling remain unknown. These are additional R3 comparisons within SRC-0202. They add no repository, prototype or registered experiment IDs. The existing R4 decision applies to the separate Forge fin demonstration.
+
+- W14-03 uses a sparse direct solve as a reference for conjugate gradients. W14-06 uses QUADPACK as an independent comparator for Simpson integration. Neither exercises the requested iterative algorithm itself.
+- W14-08 reached 1/121, approximately 0.00826446 away from the analytical decay at 0.2 s. A stable solution can badly miss the time scale. W14-09 and W32-02 compare both endpoints explicitly.
+- W33-12 measured first-order indices below 0.00014 and total indices within 0.00028 of one. A screening rule based on main effects would incorrectly discard both variables.
+- W36-12 preserved the 10 Hz amplitude at 0.999958 while reducing the folded 40 Hz component to 0.0000881. The filter uses future samples. Validate a causal filter separately before live use.
+- W38-14 retained the subject censored at hour three in the initial risk set. W38-15 gave a 10% failure percentile of 324.593 h under assumed parameters. No maintenance decision follows without a suitable field population.

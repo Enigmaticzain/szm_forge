@@ -3,9 +3,11 @@
   "architecture": "0b025df5bba1f5231579585f610ba5debab4b39b",
   "inputs": "planning-interface/annual-inputs.json",
   "matrix": "planning-interface/coverage.csv",
+  "comparisons": "trials/discovery/science.json",
+  "comparison_sha256": "5ee7e397483a11e47e24878bc66743897c1bd91cca7c2d0e55731ef373ab127b",
   "criteria_sha256": "3ad9217468b2c5a08cc38a9c49bef3f27241dddb5b354a22a4d96c5b6592b04a",
-  "selection_sha256": "11626ead58d180854f9b13517efa516db23d2fdce7e33a21d413eb7ccaba7ed6",
-  "sha256": "d1c0f8d415e74f074d4e8e6a7d823a159ea4b4b5a3354922b1adb949a61ea9ae",
+  "selection_sha256": "7dca93771dd190b65bad92b499784c8f0ecee5ed6d3d6d77c7de8a70fd1d1d59",
+  "sha256": "62fef61eff4fa70bd957cdc8633dde202ce52e01dae98ac96abbc9bd3ecf7b21",
   "cases": 1040,
   "phases_per_case": 10,
   "rows": {
@@ -95,16 +97,17 @@
   "overlap_scope": "Repository identity only. Check revision, file, method and rights independently.",
   "status": {
     "full": 0,
-    "partial": 385,
-    "gap": 655
+    "partial": 405,
+    "gap": 635
   },
   "cases_with": {
-    "implementations": 294,
-    "missing_implementation": 746,
+    "implementations": 316,
+    "missing_implementation": 724,
     "candidates": 0,
     "experiments": 221,
     "missing_experiment": 819,
-    "rights_review": 103,
+    "supplemental_comparison": 23,
+    "rights_review": 126,
     "special_terms": 43,
     "missing_target_hardware": 1040,
     "prototypes": 100

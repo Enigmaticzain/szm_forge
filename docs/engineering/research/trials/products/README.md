@@ -1,0 +1,58 @@
+# Revalidate a product revision
+
+[Reviewed product index](index.json) · [Selector](../../evidence.py) · [Replay CLI](../revalidate.py) · [Product diagnostics](diagnostics.json)
+
+Use a disposable checkout of the **reviewed** product. Overlay only the research tree, its report directory and the replay skill from the research commit. Keep the candidate's own production code intact. Check the diff, tests and dependency acquisition before running any changed code. A pass here describes a fixture with the recorded inputs. It does not qualify a build or authorize distribution.
+
+## Procedure
+
+Use the [isolated environment](../../README.md#run-the-extended-comparisons). Set P to its absolute Python path. In the combined checkout, set PRODUCT to the full product commit and PRIOR to a key from the index.
+
+```sh
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+R=docs/engineering/research
+export SZM_CAD_DOCUMENT_DIR="$(mktemp -d)"
+PRIOR=d460619d3b59452c34334a6e7846a3cb313b80fb
+PRODUCT=$(git rev-parse HEAD)
+"$P" -IB "$R/trials/environment.py" --check
+"$P" -B -m docs.engineering.research.trials.revalidate --status "$PRIOR"
+"$P" -B -m docs.engineering.research.trials.revalidate EXP-0251
+"$P" -B -m docs.engineering.research.trials.revalidate --capture "$PRODUCT" --changed-from "$PRIOR" > ../candidate-evidence.json
+"$P" -B -m docs.engineering.research.trials.revalidate --capture "$PRODUCT" > ../full-evidence.json
+```
+
+Status is an offline comparison with **stored** outcomes. Live dependency readiness requires the environment check and replay. The CLI checks each declared product file against the claimed Git object at capture. A wrong pin, unapproved environment or missing required product file prevents a publishable capture. A command failure must never replace accepted evidence.
+
+| State | Meaning and action |
+| --- | --- |
+| valid | The case definition, declared input hashes and stored assertions agree. Incremental mode may carry this observation with its original timing. |
+| outdated | A definition, runner, declared product path or dependency manifest changed, or a case was added. Review the diff and rerun. |
+| failed | An assertion, numerical bound, required output or rejection failed. Isolate the difference before revising a comparator. |
+| unavailable | Replay could not import a dependency or open a required runtime file. Restore the measured environment and retry. |
+| incompatible | A declared boundary is absent. Find the replacement with its owner and review the contract. Never clear the path to get a pass. |
+
+The dependency map is explicit. Review indirect imports and dynamic dispatch on every change. Use a full capture whenever the closure is uncertain. A match selects a **tested input set**, even when the surrounding checkout contains unrelated changes. It conveys no evidence for those other changes. For an already reviewed product run `python -B -m docs.engineering.research.trials.revalidate --check` for a fresh replay. Make a new, independently justified variant for a real change in behavior. Compare observations, rejections and units with the old case. Review CPU cost and traced allocation separately. Only after review store the new product JSON, its SHA-256 and the decision in the index. Keep historical files and their tested Git revisions available.
+
+## Boundaries that moved
+
+- At research commit 8b9b891d0 on repair a65c9ab12 the legacy check stopped at trial runner or boundary drift. The original 42-input table changed at five paths. The CAD entry point affects EXP-0201, 0202, 0232 and 0243. The part contract affects 0203. Jobs and its tests affect 0211 and 0212. Telemetry affects 0236. Including the pilot and machine boundaries brings in 0004, 0006, 0116 and 0117. All 50 historical numerical results reproduced. The expanded inventory marked 23 of 100 cases outdated, including new lineage controls.
+- On 0b1521e7 the old machine check stopped earlier at the changed mechanics solver. Of the 50 old expectations 48 held. The prior gear check required measurable interference and the prior sketch check expected zero reported duplicates. Both are retained at the baseline. The review below explains the two revision-specific changes. Across 100 cases the incremental path reran 82, carried 18 and agreed with a full independent replay on every actual value.
+- EXP-0231 originally found 15.977104 mm² peak overlap. Fixing only the wheel center left 0.016138 mm². The repair rotates around each shaft and changes root transitions. [Sampled sections](mesh.py) for 20/60 at 80 mm centers and 20/59 at 79 mm showed zero projected intersection. Reintroducing the displaced center exceeded 10 mm². Keep clearance unverified. Require continuous phase bounds, physical tolerances and undercut screening.
+- EXP-0232 now reports one redundant distance. Adding a 12 mm distance to two 10 mm constraints still gives a maximum residual of 4/3 mm. The HTTP response can be successful for an unsolved system. Require a successful solve with acceptable residuals and retain the prior coordinates on failure.
+- EXP-0241 uses a 120 N/m load over 1 m. Equilibrium and tip displacement pass even when one element misses the root stress by 1/6. The repair reports a separate accuracy gate, rejecting the coarse field and accepting 16 elements at 0.0651% error. Keep the 0.1% budget distinct from the equilibrium result.
+- EXP-0201 gives a 0.612907 mm³ service excess over independent STEP volume. Label the approximation, revision, segment count and convergence. EXP-0262 preserves the unverified density flag. Keep alloy condition, operating temperature and provenance attached to downstream mass claims.
+
+## Independent product diagnostics
+
+Run the [temporary spool and box probe](compare.py) with `base` on the baseline or `repair` on either repair. Compile the [telemetry probe](telemetry.cpp) from the same checkout.
+
+```sh
+"$P" -B -m docs.engineering.research.trials.products.compare repair
+g++ -std=c++20 -pthread -Isrc -I'codes/code 7/src/3rdParty/json/single_include' "$R/trials/products/telemetry.cpp" src/DigitalTwin/SensorTelemetry.cpp -o "$SZM_CAD_DOCUMENT_DIR/clock"
+"$SZM_CAD_DOCUMENT_DIR/clock"
+PYTHONPATH=ai_service "$P" -B -m pytest -q -p no:cacheprovider ai_service/tests/test_plan04_jobs.py ai_service/tests/test_plan04_integrity.py ai_service/tests/test_plan04_solvers.py
+```
+
+Changing a persisted 10 N result to 12 N survived the baseline reader. Both repairs refused it without overwriting the file. Equivalent millimetre and metre boxes gave 20,000 mm³ and 0.156 kg. Telemetry prints the latest temperature after a late arrival, latest at a tied time, earliest returned timestamp and row count. Repair changed `310 321 12 4` to `320 321 7 3` and rejected the nonfinite observation.
+
+**Product acceptance remains blocked.** The last command on 0b1521e7 gave 43 passes and 34 failures. The integrity file alone gave eight passes and the same 34 failures. Nineteen modified outputs and thirteen missing or inconsistent evidence checks failed to raise. In the compound test the mesh-count contradiction was refused, then a negative absolute temperature survived. A valid digest did not exclude physically inconsistent data. For example a 1000 N/m spring at 0.02 m accepted an injected 8000 N instead of requiring 20 N. Validate conservation, units, field scope and constitutive relations on both publication and restore. The research probes and these owner tests cover different failure modes. Rerun the original owner tests before any acceptance.

@@ -115,6 +115,39 @@ def join(rows, names, routes, pins, boundaries):
     )
 
 
+SCIENCE = "trials/discovery/science.json"
+
+
+def science(records, review):
+    data = reg.read(SCIENCE)
+    check(
+        data["runner"] == reg.fingerprint(reg.HERE / "trials/discovery/compare.py")
+        and data["environment"] == reg.fingerprint(reg.HERE / "trials/environment.json"),
+        "supplemental runner drift",
+    )
+    check(
+        data["command"] == "python -B -m docs.engineering.research.trials.discovery.compare",
+        "science command",
+    )
+    for key, entry in data["cases"].items():
+        wk, num = key.split("-")
+        source = records[entry["repository_id"]]
+        check(
+            entry["repository_id"] in review[wk]["cases"][num]
+            and entry["version"] == source["version"],
+            key + " supplemental source",
+        )
+        pin = source["repository"] + "/blob/" + source["version"] + "/"
+        for label, digest in [("source", "blob"), ("tests", "test_blob")]:
+            check(
+                entry[label].startswith(pin) and reg.SHA.fullmatch(entry[digest]),
+                key + " supplemental " + label,
+            )
+        reg.required(entry, ["symbol", "observed", "method", "limits"])
+        check(entry["installed_source_matches"] is True, key + " installed module")
+    return data
+
+
 def context(records):
     inputs = reg.read(SNAPSHOT)
     review = reg.read("registry/annual.json")
@@ -138,6 +171,7 @@ def context(records):
             num = entry["first"] + phase
             check(num not in index, week + " set overlap")
             index[num] = (week, phase + 1)
+    inputs["science"] = science(records, review)
     return inputs, review, index
 
 
@@ -206,6 +240,7 @@ def coverage(records, ctx, key):
         candidates=pending,
         experiments=exp,
         prototypes=prs,
+        supplemental_comparison=key in inputs["science"]["cases"],
         status="partial" if impl or exp else "gap",
         missing_implementation=not impl,
         missing_experiment=not exp,
@@ -237,6 +272,10 @@ def lookup(records, request, ctx=None):
     selected = row["implementations"]
     tests = row["experiments"]
     specific = {module_source(records, t): "R2" for t in tests if "module_review" in records[t]}
+    supplemental = inputs["science"]["cases"].get(row["case"])
+    if supplemental:
+        specific[supplemental["repository_id"]] = "R3"
+        row["supplemental"] = dict(supplemental, command=inputs["science"]["command"])
     boundary = inputs["boundaries"][row["architecture"]]
     # Planner criteria are acceptance targets, never observations. Only the
     # explicitly selected case edges provide a module or reproducible evidence.
@@ -262,7 +301,7 @@ def lookup(records, request, ctx=None):
         limitations=(
             "Coverage is limited to the cited methods and fixtures. "
             + ("No reviewed module for this case. " if not selected else "")
-            + ("No executed case comparison. " if not tests else "")
+            + ("No registered experiment. " if not tests else "")
             + "Confirm rights, units, applicability, target cost and hardware before adoption."
         ),
         methods=[k for i in tests for k in records[i]["links"] if k.startswith("ALG-")],
@@ -302,6 +341,8 @@ def documents(records):
         architecture=ARCH,
         inputs=SNAPSHOT,
         matrix=MATRIX,
+        comparisons=SCIENCE,
+        comparison_sha256=reg.fingerprint(reg.HERE / SCIENCE),
         criteria_sha256=reg.fingerprint(reg.HERE / SNAPSHOT),
         selection_sha256=reg.fingerprint(reg.HERE / "registry/annual.json"),
         sha256=sha256(text.encode()).hexdigest(),
@@ -322,6 +363,7 @@ def documents(records):
                 "candidates",
                 "experiments",
                 "missing_experiment",
+                "supplemental_comparison",
                 "rights_review",
                 "special_terms",
                 "missing_target_hardware",

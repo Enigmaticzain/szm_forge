@@ -60,6 +60,9 @@ def planning(records):
             set(entry["source_ids"]) <= {i for i in records if "source" in records[i]},
             key + " uninvestigated source",
         )
+        if key == "CAP-0022":
+            entry["primary_source_id"] = "SRC-0209"
+            entry["module_overrides"] = {"SRC-0209": records["EXP-0251"]["module_review"]}
         caps[key] = entry
         for task in row["assignments"]:
             assignments[task].append(key)
@@ -73,6 +76,15 @@ def planning(records):
         annual_coverage=annual.SUMMARY,
         annual_inputs=annual.SNAPSHOT,
         product_evidence="trials/products/index.json",
+        annual_comparisons=annual.SCIENCE,
+        annual_selection="registry/annual.json",
+        annual_modules={
+            v["annual_case"]: dict(
+                v["module_review"], repository_id=annual.module_source(records, k)
+            )
+            for k, v in records.items()
+            if k.startswith("EXP-") and "module_review" in v
+        },
         annual_matrix=annual.MATRIX,
         architecture_preview=annual.ARCH,
         scope=SCOPE,
@@ -286,6 +298,20 @@ def packet(records, manifest, request):
             )
         elif not i.startswith("LIC-"):
             evidence[i] = {k: v for k, v in row.items() if k not in {"forge", "links", "index"}}
+    if case and case["supplemental_comparison"]:
+        module = case["supplemental"]
+        source_id = module["repository_id"]
+        evidence[source_id] = dict(
+            subset(
+                records[source_id],
+                "name repository dependencies license terms commercial obligations",
+            ),
+            **module,
+            maturity="R3",
+            hardware="Reviewed Python CPU environment. Measured for the full comparison batch only.",
+            integration=case["boundary"],
+            required_inputs=case["requirement"],
+        )
     # One repository may have several independently inspected modules.
     # Present the specific symbol and its own scope without carrying over
     # evidence for an unrelated module (e.g. IdealGear instead of Inertia).

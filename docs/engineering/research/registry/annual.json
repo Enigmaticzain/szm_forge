@@ -671,6 +671,8 @@
     "check": "Run refinement with a manufactured solution and monitor conditioning, boundary tags and reaction balance.",
     "cases": {
       "03": [
+        "CAP-0023",
+        "SRC-0202",
         "CAP-0010",
         "SRC-0201"
       ],
@@ -681,6 +683,7 @@
       ],
       "08": [
         "CAP-0023",
+        "SRC-0202",
         "EXP-0283"
       ],
       "10": [
@@ -715,6 +718,34 @@
       "19": [
         "CAP-0010",
         "EXP-0114"
+      ],
+      "01": [
+        "CAP-0023",
+        "SRC-0202"
+      ],
+      "02": [
+        "CAP-0023",
+        "SRC-0202"
+      ],
+      "04": [
+        "CAP-0023",
+        "SRC-0202"
+      ],
+      "05": [
+        "CAP-0023",
+        "SRC-0202"
+      ],
+      "06": [
+        "CAP-0023",
+        "SRC-0202"
+      ],
+      "09": [
+        "CAP-0020",
+        "SRC-0202"
+      ],
+      "11": [
+        "CAP-0023",
+        "SRC-0202"
       ]
     }
   },
@@ -1450,6 +1481,10 @@
       "19": [
         "CAP-0020",
         "EXP-0109"
+      ],
+      "02": [
+        "CAP-0020",
+        "SRC-0202"
       ]
     }
   },
@@ -1465,6 +1500,22 @@
       "15": [
         "CAP-0020",
         "SRC-1046"
+      ],
+      "05": [
+        "CAP-0020",
+        "SRC-0202"
+      ],
+      "08": [
+        "CAP-0009",
+        "SRC-0202"
+      ],
+      "11": [
+        "CAP-0020",
+        "SRC-0202"
+      ],
+      "12": [
+        "CAP-0020",
+        "SRC-0202"
       ]
     }
   },
@@ -1502,6 +1553,10 @@
       "20": [
         "CAP-0020",
         "EXP-0212"
+      ],
+      "05": [
+        "CAP-0020",
+        "SRC-0202"
       ]
     }
   },
@@ -1554,6 +1609,10 @@
         "CAP-0021",
         "SRC-0203",
         "EXP-0008"
+      ],
+      "12": [
+        "CAP-0025",
+        "SRC-0202"
       ]
     }
   },
@@ -1616,6 +1675,18 @@
       "19": [
         "CAP-0025",
         "EXP-0257"
+      ],
+      "02": [
+        "CAP-0025",
+        "SRC-0202"
+      ],
+      "07": [
+        "CAP-0025",
+        "SRC-0202"
+      ],
+      "08": [
+        "CAP-0025",
+        "SRC-0202"
       ]
     }
   },
@@ -1653,6 +1724,7 @@
       ],
       "14": [
         "CAP-0009",
+        "SRC-0202",
         "EXP-0233"
       ],
       "19": [
@@ -1663,6 +1735,10 @@
         "CAP-0009",
         "SRC-0008",
         "EXP-0006"
+      ],
+      "15": [
+        "CAP-0009",
+        "SRC-0202"
       ]
     }
   },
@@ -1670,7 +1746,16 @@
     "architecture": "ARC-TWIN-001",
     "topic": "Fault and service review",
     "check": "Preserve censoring and replacement events. Verify the actual fault labels independently of alarm thresholds.",
-    "cases": {}
+    "cases": {
+      "01": [
+        "CAP-0025",
+        "SRC-0202"
+      ],
+      "03": [
+        "CAP-0025",
+        "SRC-0202"
+      ]
+    }
   },
   "W40": {
     "architecture": "ARC-MANUFACTURING-001",

@@ -2,7 +2,13 @@
 
 [Searchable index](INDEX.md) · [Planning interface](planning-interface/README.md) · [Machine lab](lab/README.md) · [Checkpoint](../../reports/ops-engineering-intelligence/FINAL_REPORT.md)
 
-**Start with an assignment or a capability.** Start with the [annual case matrix](planning-interface/coverage.csv) or the [expanded manifest](planning-interface/EXPANDED_RESEARCH_MANIFEST.json). The matrix covers 1,040 case groups and all 10,400 worker IDs. The 21 capabilities and 69 direct assignment suggestions remain available. A case with a gap still resolves to the planning pins, owner boundary and a proposed check. Choose an existing engineering comparison, inspect the stated limits and reproduce its negative control. Production model, solver contracts and assignment issuance stay with their owners.
+**Find a case or capability** in the [annual case matrix](planning-interface/coverage.csv) or the [expanded manifest](planning-interface/EXPANDED_RESEARCH_MANIFEST.json). The matrix covers 1,040 case groups and all 10,400 worker IDs. The expanded view has 25 capabilities and 69 direct assignment suggestions. A case with a gap still resolves to the planning pins, owner boundary and a proposed check. Choose an existing engineering comparison, inspect the stated limits and reproduce its negative control. Production model, solver contracts and assignment issuance stay with their owners.
+
+## Current review
+
+- [Product compatibility and open solver failures](trials/products/README.md) covers the baseline and two PR 160 revisions. The three product receipts each cover 100 experiments. Use the product index before interpreting a saved result.
+- [Revision lineage](trials/lineage/README.md), [component evidence](trials/supplier/README.md), [rotor and calibration](trials/rotation/README.md) and [transients](trials/transients/README.md) add 50 fixtures. [Implementation reviews](trials/discovery/README.md) include a separate batch of 23 CPU comparisons.
+- For W37-11 use the reviewed Modelica inertia balance under CAP-0022. For the W24 restart use EXP-0281 and EXP-0299. Read the comparator, negative control and remaining limitations on the case packet before choosing an implementation.
 
 ## Find and replay evidence
 
@@ -37,6 +43,8 @@ Use [the replay environment](#reproduce-the-comparisons) and the [trial receipts
 ```sh
 P=../szm-replay/bin/python
 "$P" -IB docs/engineering/research/trials/environment.py --check
+"$P" -B -m docs.engineering.research.trials.revalidate --check
+"$P" -B -m docs.engineering.research.trials.discovery.compare
 "$P" -B -m docs.engineering.research.trials.run --check
 "$P" -B -m docs.engineering.research.trials.run EXP-0241
 "$P" -B -m unittest docs.engineering.research.trials.assets.checks docs.engineering.research.trials.thermal.checks

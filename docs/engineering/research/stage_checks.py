@@ -143,6 +143,13 @@ class Expansion(unittest.TestCase):
             self.assertEqual(counts[field + "s"] + counts["missing_" + field], 1040)
 
     def test_rotor_and_selected_modules(self):
+        rotor = self.plan["capabilities"]["CAP-0022"]
+        self.assertEqual(rotor["primary_source_id"], "SRC-0209")
+        self.assertIn("Inertia.mo#", rotor["module_overrides"]["SRC-0209"]["source"])
+        self.assertEqual(
+            self.plan["annual_modules"]["W37-11"]["symbol"],
+            rotor["module_overrides"]["SRC-0209"]["symbol"],
+        )
         for name in ["W37-11", "CAP-0022", *(f"{s}.011" for s in range(436, 446))]:
             packet = library.packet(self.records, self.plan, name)
             data = packet["evidence"]
@@ -247,3 +254,52 @@ class Evidence(unittest.TestCase):
             self.assertEqual(different, changed)
             for key in different:
                 self.assertNotEqual(newer["inputs"][key], original["inputs"][key])
+
+
+class Discovery(unittest.TestCase):
+    def test_metadata_only(self):
+        from . import discover
+
+        record = {
+            "id": 73,
+            "full_name": "Lab/Shaft",
+            "fork": False,
+            "private": False,
+            "disabled": False,
+            "archived": False,
+            "html_url": "https://github.com/Lab/Shaft",
+        }
+        data = {
+            "SRC-9999": {"repository": "https://github.com/lab/shaft", "github_repository_id": 73}
+        }
+        self.assertEqual(next(discover.classify(data, [record]))["decision"], "registered")
+        self.assertEqual(
+            next(discover.classify(data, [dict(record, id=98)]))["decision"], "identity conflict"
+        )
+        candidates = [record, record, dict(record, fork=True), dict(record, archived=True)]
+        self.assertEqual(
+            [v["decision"] for v in discover.classify({}, candidates)],
+            ["unreviewed lead", "duplicate response", "fork or mirror", "inactive"],
+        )
+        for change in [
+            dict(private=True),
+            dict(id=True),
+            dict(html_url="https://invalid.example"),
+            dict(full_name="lab/../x"),
+        ]:
+            with self.assertRaises(ValueError):
+                list(discover.classify({}, [dict(record, **change)]))
+        for raw in [b'{"items":[],"items":[]}', b" " * 524289]:
+            with self.assertRaises(ValueError):
+                discover.read(io.BytesIO(raw))
+
+    def test_scoped_supplement(self):
+        records = reg.register()
+        case = library.packet(records, library.planning(records), "W38-14")
+        self.assertIn("ecdf", case["evidence"]["SRC-0202"]["symbol"])
+        self.assertEqual(case["evidence"]["SRC-0202"]["maturity"], "R3")
+        self.assertEqual(records["SRC-0202"]["maturity"], "R4")
+        review = reg.read("registry/annual.json")
+        review["W38"]["cases"]["14"].remove("SRC-0202")
+        with self.assertRaises(ValueError):
+            annual.science(records, review)

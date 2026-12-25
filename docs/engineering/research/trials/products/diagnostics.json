@@ -1,0 +1,224 @@
+{
+  "reviewed_research": "8b9b891d0cfc65bdfb7793387b9e1ae8eb1d581e",
+  "products": {
+    "d460619d3b59452c34334a6e7846a3cb313b80fb": {
+      "changed_inputs": [],
+      "changed_observations": [],
+      "spring_and_box": {
+        "clean_N": 10.0,
+        "changed_N": 12.0,
+        "box_mm": [
+          20000.0,
+          0.156
+        ],
+        "box_m": null
+      },
+      "telemetry": [
+        310,
+        321,
+        12,
+        4
+      ]
+    },
+    "a65c9ab12fd599aa3c3e505e8011b11e25c0b1e8": {
+      "changed_inputs": [
+        "EXP-0004",
+        "EXP-0006",
+        "EXP-0116",
+        "EXP-0117",
+        "EXP-0201",
+        "EXP-0202",
+        "EXP-0203",
+        "EXP-0211",
+        "EXP-0212",
+        "EXP-0232",
+        "EXP-0236",
+        "EXP-0243",
+        "EXP-0265",
+        "EXP-0268",
+        "EXP-0271",
+        "EXP-0272",
+        "EXP-0273",
+        "EXP-0274",
+        "EXP-0275",
+        "EXP-0276",
+        "EXP-0277",
+        "EXP-0278",
+        "EXP-0279"
+      ],
+      "changed_observations": [],
+      "spring_and_box": {
+        "clean_N": 10.0,
+        "changed_N": "refused",
+        "box_mm": [
+          20000.0,
+          0.156
+        ],
+        "box_m": [
+          20000.0,
+          0.156
+        ]
+      },
+      "telemetry": [
+        320,
+        321,
+        7,
+        3
+      ]
+    },
+    "0b1521e7ce6740aeac45c9090207a5701f830957": {
+      "changed_inputs": [
+        "EXP-0004",
+        "EXP-0005",
+        "EXP-0006",
+        "EXP-0007",
+        "EXP-0008",
+        "EXP-0009",
+        "EXP-0010",
+        "EXP-0015",
+        "EXP-0101",
+        "EXP-0102",
+        "EXP-0103",
+        "EXP-0104",
+        "EXP-0105",
+        "EXP-0106",
+        "EXP-0107",
+        "EXP-0108",
+        "EXP-0109",
+        "EXP-0110",
+        "EXP-0111",
+        "EXP-0112",
+        "EXP-0113",
+        "EXP-0114",
+        "EXP-0115",
+        "EXP-0116",
+        "EXP-0117",
+        "EXP-0118",
+        "EXP-0119",
+        "EXP-0201",
+        "EXP-0202",
+        "EXP-0203",
+        "EXP-0211",
+        "EXP-0212",
+        "EXP-0231",
+        "EXP-0232",
+        "EXP-0236",
+        "EXP-0241",
+        "EXP-0242",
+        "EXP-0243",
+        "EXP-0251",
+        "EXP-0252",
+        "EXP-0253",
+        "EXP-0254",
+        "EXP-0255",
+        "EXP-0256",
+        "EXP-0257",
+        "EXP-0258",
+        "EXP-0261",
+        "EXP-0265",
+        "EXP-0268",
+        "EXP-0271",
+        "EXP-0272",
+        "EXP-0273",
+        "EXP-0274",
+        "EXP-0275",
+        "EXP-0276",
+        "EXP-0277",
+        "EXP-0278",
+        "EXP-0279",
+        "EXP-0281",
+        "EXP-0282",
+        "EXP-0283",
+        "EXP-0284",
+        "EXP-0285",
+        "EXP-0286",
+        "EXP-0287",
+        "EXP-0288",
+        "EXP-0289",
+        "EXP-0290",
+        "EXP-0291",
+        "EXP-0292",
+        "EXP-0293",
+        "EXP-0294",
+        "EXP-0295",
+        "EXP-0296",
+        "EXP-0297",
+        "EXP-0298",
+        "EXP-0299",
+        "EXP-0300",
+        "EXP-0301",
+        "EXP-0302",
+        "EXP-0303",
+        "EXP-0304"
+      ],
+      "changed_observations": [
+        "EXP-0231",
+        "EXP-0232"
+      ],
+      "spring_and_box": {
+        "clean_N": 10.0,
+        "changed_N": "refused",
+        "box_mm": [
+          20000.0,
+          0.156
+        ],
+        "box_m": [
+          20000.0,
+          0.156
+        ]
+      },
+      "telemetry": [
+        320,
+        321,
+        7,
+        3
+      ],
+      "solver_suite": {
+        "passed": 43,
+        "failed": 34,
+        "integrity_file": "ai_service/tests/test_plan04_integrity.py",
+        "failures": [
+          "test_converged_but_inconsistent[mechanism.spring.linear-inputs0-force-8000.0]",
+          "test_converged_but_inconsistent[mechanism.gear_train.analytic-inputs1-output_speed-2.0]",
+          "test_converged_but_inconsistent[beam.cantilever.analytic-inputs2-max_bending_stress-0.0]",
+          "test_converged_but_inconsistent[beam.cantilever.fe_static-inputs3-reaction_force-0.0]",
+          "test_converged_but_inconsistent[beam.cantilever.fe_static-inputs4-reaction_moment-0.0]",
+          "test_converged_but_inconsistent[beam.cantilever.fe_static-inputs5-root_stress_error-0.0]",
+          "test_converged_but_inconsistent[beam.cantilever.fe_static-inputs6-recovered_root_stress-0.0]",
+          "test_converged_but_inconsistent[beam.cantilever.fe_static-inputs7-free_dofs-3]",
+          "test_converged_but_inconsistent[dynamics.free_fall.rk4-inputs10-final_velocity-0.0]",
+          "test_converged_but_inconsistent[dynamics.free_fall.semi_implicit_euler-inputs11-position_error-0.0]",
+          "test_converged_but_inconsistent[dynamics.pendulum.rk4-inputs12-final_angular_velocity-25.0]",
+          "test_converged_but_inconsistent[dynamics.spring_mass.rk4-inputs13-final_velocity-1.0]",
+          "test_converged_but_inconsistent[electrical.mna.dc-inputs14-node_voltages-value14]",
+          "test_converged_but_inconsistent[electrical.mna.dc-inputs16-source_delivered_power--1.0]",
+          "test_converged_but_inconsistent[thermal.conduction_1d.steady_fv-inputs17-temperatures-value17]",
+          "test_converged_but_inconsistent[thermal.conduction_1d.steady_fv-inputs18-min_temperature-20.0]",
+          "test_converged_but_inconsistent[thermal.conduction_1d.steady_fv-inputs19-left_heat_in-20.0]",
+          "test_converged_but_inconsistent[fluids.pipe.darcy_weisbach-inputs20-pressure_drop-1.0]",
+          "test_converged_but_inconsistent[fluids.pipe.darcy_weisbach-inputs21-flow_regime-laminar]",
+          "test_missing_or_inconsistent_evidence[<lambda>0]",
+          "test_missing_or_inconsistent_evidence[<lambda>1]",
+          "test_missing_or_inconsistent_evidence[<lambda>2]",
+          "test_missing_or_inconsistent_evidence[<lambda>3]",
+          "test_missing_or_inconsistent_evidence[<lambda>4]",
+          "test_missing_or_inconsistent_evidence[<lambda>5]",
+          "test_missing_or_inconsistent_evidence[<lambda>6]",
+          "test_missing_or_inconsistent_evidence[<lambda>7]",
+          "test_missing_or_inconsistent_evidence[<lambda>8]",
+          "test_missing_or_inconsistent_evidence[<lambda>9]",
+          "test_missing_or_inconsistent_evidence[<lambda>10]",
+          "test_missing_or_inconsistent_evidence[<lambda>11]",
+          "test_missing_or_inconsistent_evidence[<lambda>12]",
+          "test_gear_count_conflict_and_negative_absolute_temperature",
+          "test_valid_digest_cannot_restore_inconsistent_physics"
+        ]
+      },
+      "cad_suite": {
+        "passed": 98,
+        "skipped": 1,
+        "reason": "exact OpenCascade kernel not available on the service path"
+      }
+    }
+  }
+}

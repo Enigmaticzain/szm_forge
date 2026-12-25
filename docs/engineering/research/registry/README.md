@@ -15,3 +15,15 @@
 2. Run `python3 -B docs/engineering/research/library.py generate` after edits. Inspect the diff to the index, expanded manifest, coverage CSV and summary. Run `check`, the [test and replay commands](../README.md) and the optional pin comparisons. Review rejected controls. Keep the old checkout and cache until the replacement passes. Unknown task references, changed licensing or inconsistent pin evidence prevent adoption.
 3. Optionally run `python3 -B docs/engineering/research/verify_links.py --cache ../forge-link-cache SRC-0102 SRC-0209 SRC-0003`. This checks the primary public GitHub implementation blobs only. It requests at most ten files per invocation, one at a time, with a one-second interval, two-megabyte cap and no redirects. Only receipts are cached. Use `--refresh` for a new comparison. Inspect failures.jsonl and retry later after an outage. A failed check retains the previous verified receipt. Inspect documentation, license and test pins manually too.
 4. Use scoped commits and the existing reporting procedure. Never check in a database, artifact cache, downloaded source tree, model or supplier payload. An owner can link this library from the existing engineering reuse page after review.
+
+## Candidate discovery and revision checks
+
+[discover.py](../discover.py) accepts a saved public GitHub search response or makes one size-limited request when given a topic or repository. It never downloads an archive or executes upstream code. It filters forks, declared mirrors, private records, identity conflicts and inactive repositories. It checks known names, recorded numeric IDs and historical aliases. Unmarked copies and unknown renames require human inspection. A provider push time cannot prove a reviewed method changed.
+
+```sh
+python3 -B docs/engineering/research/discover.py --topic 'finite element mechanics'
+python3 -B docs/engineering/research/discover.py --refresh FreeCAD/FreeCAD
+python3 -B docs/engineering/research/discover.py --file ../approved-public-metadata.json
+```
+
+A metadata lead contributes zero technical reviews. Check project ownership, current maintenance, the proposed source and upstream tests, the build graph and terms at a full immutable revision. Compare the selected implementation bytes using verify_links.py. Record bounded findings and gaps before refreshing generated views. For product updates follow the [versioned evidence procedure](../trials/products/README.md). Historical pilot, machine and trial files remain available for their original revisions.
