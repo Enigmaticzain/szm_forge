@@ -1,0 +1,18 @@
+# 12.002 failing control: the proposed regression test against the submitted head and against the proposed repair
+tested tree: /tmp/wt-12002 at 48a16f972da8e5028d6be5ea233fbbce3ba32875 (12.002 tested commit)
+
+## submitted cad_service/standard_parts.py (unfixed) + new regression test
+FAILED tests/test_part_source_rights.py::test_c3_null_license_evidence_never_approves
+1 failed, 23 deselected
+
+## with proposed-12002-license-null.patch applied
+24 passed, 1 warning in 0.89s
+
+## before/after approval probe (license_evidence values, redistribute use) — from replay-12002-independent.txt
+=== null license evidence fail-open probe ===
+  license_evidence=absent key approved=False packed=[] reason='synthetic_allowed: absent license evidence invalidates '
+  license_evidence=null       approved=True  packed=['synthetic_allowed'] reason='synthetic_allowed: approved for redistribute'
+  license_evidence=empty      approved=False packed=[] reason='synthetic_allowed: absent license evidence invalidates '
+  license_evidence=whitespace approved=False packed=[] reason='synthetic_allowed: absent license evidence invalidates '
+  license_evidence=url        approved=True  packed=['synthetic_allowed'] reason='synthetic_allowed: approved for redistribute'
+=== does the importer/validator reject null evidence? ===

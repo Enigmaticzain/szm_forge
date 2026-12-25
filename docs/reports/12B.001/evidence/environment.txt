@@ -1,0 +1,30 @@
+# Environment and tool availability (12B.001 integration lead)
+date: 2026-12-25T14:03:21Z UTC
+repo HEAD: d460619d3b59452c34334a6e7846a3cb313b80fb
+origin/main: d460619d3b59452c34334a6e7846a3cb313b80fb
+python: Python 3.11.2
+g++: g++ (Debian 12.2.0-14+deb12u1) 12.2.0
+node: v22.22.3  npm: 10.9.8
+venv: .venv (local, gitignored) with pinned fastapi==0.165.2 numpy==2.4.6 shapely==2.2.0 trimesh==5.2.2 manifold3d==3.5.5 mapbox-earcut==2.1.0 pytest==9.2.0 httpx==0.29.0
+
+## python3 -B scripts/forge_dev.py doctor (tail)
+Repository: /home/user/szm_forge
+Python: 3.11.2 (/usr/bin/python3)
+Machine (declared benchmark reference, read-only):
+  os: Debian GNU/Linux 12 (bookworm)
+  cpu: Intel(R) Xeon(R) Processor @ 2.60GHz (2 logical cores)
+  ram: 4034452 KiB
+Tools (availability only, not a version or capability guarantee):
+  git: available
+  cmake: not found
+  ctest: not found
+  g++: available
+  node: available
+  npm: available
+  code-review-graph: not found
+  ccx: not found
+  ngspice: not found
+Python packages (importable in this interpreter; never auto-installed):
+  fastapi: MISSING -> CAD/AI service contract suite needs it
+  pytest: MISSING -> test runner
+  cadquery: MISSING -> exact OpenCascade kernel (pinned by cad_service/requirements.txt)

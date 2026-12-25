@@ -1,0 +1,17 @@
+# Clean-extraction replay of the repaired combination 28aa83471ac7d0bcb09ab3f964cb6c9c34ae6878
+git archive <sha> ai_service cad_service data tests src docs/reports CMakeLists.txt | tar -x -C /tmp/combined
+
+## pytest (three suites together)
+tests/test_part_source_rights.py + tests/test_asset_qualification.py + tests/test_asset_permissions.py
+69 passed, 1 warning in 1.23s
+
+## pytest regression
+tests/test_cad_catalog_contract.py: 13 passed, 51 subtests passed in 85.80s
+
+## C++ mechanical library (same standalone command)
+build exit 0, no warnings; run: === 425 checks, 0 failures ===
+
+## environment limits for this replay
+- no cmake/ctest: root build not configured here (CI covers it)
+- no cadquery/OCP: exact B-Rep kernel absent; catalogue tests use the documented mesh fallback
+- no mujoco: tests/test_mjcf_scene.py cannot run (2 passed / 7 failed on 12.005's head)
