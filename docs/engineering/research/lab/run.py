@@ -316,8 +316,15 @@ def main():
                   results=[execute(case) for case in cases])
     if args.check:
         saved = json.loads((HERE / "receipts.json").read_text())
-        for key in ("fixture_sha256", "runner_sha256", "solver_sha256"):
-            require(record[key] == saved[key], f"stale receipt {key}")
+        if __package__:
+            from .. import evidence
+        else:
+            sys.path.insert(0,str(HERE.parent))
+            import evidence
+        current=evidence.select()
+        require(record["fixture_sha256"] == saved["fixture_sha256"],"stale receipt fixture")
+        require(record["solver_sha256"]==current["hashes"]["ai_service/solvers/mechanics.py"],"stale receipt solver")
+        require(record["runner_sha256"]==current["hashes"][evidence.reg.PREFIX+"/lab/run.py"],"stale receipt runner")
         indexed = {item["experiment"]: item for item in saved["results"]}
         if not args.experiment:
             require(len(saved["results"]) == len(indexed) == len(cases), "receipt count mismatch")

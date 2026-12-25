@@ -1,0 +1,14 @@
+{
+  "d460619d3b59452c34334a6e7846a3cb313b80fb": {
+    "digest": "44114f8609488b4aaf72fd1f4effc29ba055babda8417902daa621b4f9e4b792",
+    "review": "Baseline. Original gear interference and unreported duplicate reproduced alongside fifty additions."
+  },
+  "a65c9ab12fd599aa3c3e505e8011b11e25c0b1e8": {
+    "digest": "73e6e1ec37f395e7065722b29a2d117975eff62010278109a95c20187b14d2ef",
+    "review": "Jobs, CAD and telemetry changes. All observations unchanged from baseline. See separate spool, box and stream tests."
+  },
+  "0b1521e7ce6740aeac45c9090207a5701f830957": {
+    "digest": "59bdc5011da1e128769216b74655b4a98d23a78d6b946826992c07442f99378f",
+    "review": "Fixed shaft placement and duplicate reporting affect EXP-0231 and EXP-0232. Remaining 98 numerical observations unchanged. Product solver integrity checks still fail."
+  }
+}

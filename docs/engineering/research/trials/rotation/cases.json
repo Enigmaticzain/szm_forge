@@ -1,0 +1,510 @@
+[
+  {
+    "id": "EXP-0251",
+    "name": "Unloaded axial rotor and work balance",
+    "domain": "J",
+    "fixture": "rotor",
+    "annual_case": "W37-11",
+    "architecture": "ARC-TWIN-001 with ARC-SOLVER-001 at 0b025df5. Keep derived estimates separate from measured records.",
+    "forge": [
+      "ai_service/solvers/dynamics.py",
+      "ai_service/solvers/units.py",
+      "ai_service/solvers/errors.py"
+    ],
+    "links": [
+      "ALG-0251",
+      "SKL-0015",
+      "SRC-1058"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0251",
+    "inputs": {
+      "torque_Nm": 2,
+      "inertia_kg_m2": 0.5,
+      "initial_angle_rad": 0,
+      "initial_speed_rad_s": 0,
+      "seconds": 3,
+      "steps": [
+        1,
+        30,
+        300
+      ]
+    },
+    "expected": {
+      "acceleration": 4,
+      "speed": 12,
+      "angle": 18,
+      "work": 36
+    },
+    "units": {
+      "acceleration": "rad/s^2",
+      "speed": "rad/s",
+      "angle": "rad",
+      "work": "J"
+    },
+    "formula": "α=τ/J, ω=αt, θ=αt²/2. Cross-check τθ=Jω²/2 and Jω=τt against a two-state RK4 replay.",
+    "tolerance": 1e-08,
+    "reference": "For a rigid free shaft the Modelica balance equates Jα with the sum of flange torques. Compare independent analytical impulse and work with three RK4 grids.",
+    "negative": "Reject zero inertia and joules supplied as torque. Reverse the torque sign and check acceleration.",
+    "limits": "Unwrapped angle and fixed scalar inertia. No load, gearing, loss, temperature dynamics, native engine execution or measured telemetry.",
+    "prototype": "PRT-0251",
+    "module_review": {
+      "source": "https://github.com/modelica/ModelicaStandardLibrary/blob/7ac7a113d1dc96042e0e3d62db8d1c24093a5d99/Modelica/Mechanics/Rotational/Components/Inertia.mo#L18",
+      "blob": "6f9ec93d9a53ec0f3e154def6e629a0af8bfe8cc",
+      "symbol": "Modelica.Mechanics.Rotational.Components.Inertia",
+      "version": "7ac7a113d1dc96042e0e3d62db8d1c24093a5d99",
+      "tests": "https://github.com/modelica/ModelicaStandardLibrary/blob/7ac7a113d1dc96042e0e3d62db8d1c24093a5d99/Modelica/Mechanics/Rotational/Examples/First.mo#L16-L23",
+      "test_blob": "18e654f3bbbaabb8e297c3a0072fba267118ae29",
+      "terms": "https://github.com/modelica/ModelicaStandardLibrary/blob/7ac7a113d1dc96042e0e3d62db8d1c24093a5d99/LICENSE",
+      "terms_blob": "af8449213fc9bc12f621f1ff244c867ea30b4df2",
+      "drive": "https://github.com/modelica/ModelicaStandardLibrary/blob/7ac7a113d1dc96042e0e3d62db8d1c24093a5d99/Modelica/Mechanics/Rotational/Sources/ConstantTorque.mo#L10",
+      "drive_blob": "22a4e572db11e316cbcbf7e684a5ad14fe0ba90d"
+    }
+  },
+  {
+    "id": "EXP-0252",
+    "name": "Log-speed coastdown with withheld prediction",
+    "domain": "J",
+    "fixture": "coastdown",
+    "annual_case": "W37-09",
+    "architecture": "ARC-TWIN-001 with ARC-SOLVER-001 at 0b025df5. Keep derived estimates separate from measured records.",
+    "forge": [
+      "ai_service/solvers/dynamics.py",
+      "ai_service/solvers/errors.py"
+    ],
+    "links": [
+      "ALG-0252",
+      "SKL-0015",
+      "SRC-0202"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0252",
+    "inputs": {
+      "seconds": [
+        0,
+        1,
+        2
+      ],
+      "speed_rad_s": [
+        100,
+        50,
+        25
+      ],
+      "holdout_s": 3,
+      "steps": [
+        8,
+        16,
+        32
+      ]
+    },
+    "expected": {
+      "rate": 0.6931471805599453,
+      "forecast": 12.5,
+      "max_step_error": 4.37406941778e-06
+    },
+    "units": {
+      "rate": "1/s",
+      "forecast": "rad/s",
+      "max_step_error": "rad/s"
+    },
+    "formula": "For Jω′=−cω estimate c/J as minus the centered slope of ln(ω/ω₀) against time. Replay the fourth point via RK4.",
+    "tolerance": 1e-07,
+    "reference": "One-second half-life yields ln(2) per second and a 12.5 rad/s held-out target. Require the error to shrink by a factor between 15 and 18 per doubling.",
+    "negative": "Reject segments containing stopped or reversed samples.",
+    "limits": "Exponential decay with positive speeds only. Friction and inertia cannot be separated from this trace. Synthetic holdout.",
+    "prototype": "PRT-0252",
+    "module_review": {
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/stats/_stats_py.py#L10398",
+      "blob": "c0e4cc9cb467fca29d67e4adbc582f6e2a631bca",
+      "symbol": "linregress",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/stats/tests/test_stats.py#L2245",
+      "test_blob": "f6cb95c0014092f7f9ee2aad80b09b74f1134e6b",
+      "terms": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/LICENSE.txt",
+      "terms_blob": "1032aece8a8109d67f238de6865d8b08e750a8c0"
+    }
+  },
+  {
+    "id": "EXP-0253",
+    "name": "Scalar speed update and independent variance",
+    "domain": "J",
+    "fixture": "fusion",
+    "annual_case": "W37-12",
+    "architecture": "ARC-TWIN-001 with ARC-SOLVER-001 at 0b025df5. Keep derived estimates separate from measured records.",
+    "forge": [
+      "ai_service/solvers/linalg.py",
+      "ai_service/solvers/errors.py"
+    ],
+    "links": [
+      "ALG-0253",
+      "SKL-0015",
+      "SRC-1201"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0253",
+    "inputs": {
+      "prior_m_s": 10,
+      "reading_m_s": 14,
+      "prior_variance": 3,
+      "reading_variance": 1
+    },
+    "expected": {
+      "speed": 13,
+      "variance": 0.75
+    },
+    "units": {
+      "speed": "m/s",
+      "variance": "m^2/s^2"
+    },
+    "formula": "K=P/(P+R), x⁺=x+K(z−x), P⁺=(1−K)²P+K²R. Solve the gain with Forge Cholesky.",
+    "tolerance": 1e-08,
+    "reference": "Independent precision-weighted mean and inverse summed precision.",
+    "negative": "Reject zero innovation variance before computing a gain.",
+    "limits": "Independent synchronized linear speed observations. No model drift or correlated noise.",
+    "prototype": "PRT-0253",
+    "module_review": {
+      "source": "https://github.com/rlabbe/filterpy/blob/5df4e095fac07684a05c495bd72d3424f7c68c9c/filterpy/kalman/kalman_filter.py#L483",
+      "blob": "50f65172a0ed980cebf17418acf54377f78101e8",
+      "symbol": "KalmanFilter.update",
+      "version": "5df4e095fac07684a05c495bd72d3424f7c68c9c",
+      "tests": "https://github.com/rlabbe/filterpy/blob/5df4e095fac07684a05c495bd72d3424f7c68c9c/filterpy/kalman/tests/test_kf.py#L365",
+      "test_blob": "0241200294fff49403a2abbae78426626624c577",
+      "terms": "https://github.com/rlabbe/filterpy/blob/5df4e095fac07684a05c495bd72d3424f7c68c9c/LICENSE",
+      "terms_blob": "558870702fa539764c1efba5028240066b9c960e"
+    }
+  },
+  {
+    "id": "EXP-0254",
+    "name": "Innovation consistency and rejected update",
+    "domain": "J",
+    "fixture": "innovation",
+    "annual_case": "W37-13",
+    "architecture": "ARC-TWIN-001 with ARC-SOLVER-001 at 0b025df5. Keep derived estimates separate from measured records.",
+    "forge": [
+      "ai_service/solvers/linalg.py",
+      "ai_service/solvers/errors.py"
+    ],
+    "links": [
+      "ALG-0254",
+      "SKL-0015",
+      "SRC-1201"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0254",
+    "inputs": {
+      "residual_m_s": 6,
+      "variance": 4,
+      "maximum_score": 6.63,
+      "prior_m_s": 10
+    },
+    "expected": {
+      "nis": 9,
+      "change": 0
+    },
+    "units": {
+      "nis": "1",
+      "change": "m/s"
+    },
+    "formula": "Solve Sx=y and compare yᵀx with the chosen normalized innovation squared threshold before fusion.",
+    "tolerance": 1e-08,
+    "reference": "A three-standard-deviation residual scores 9. Retain the prior speed when the configured gate is 6.63.",
+    "negative": "Reject symmetric indefinite covariance with diagonal 1 and off-diagonal 2.",
+    "limits": "Threshold supplied for this single-channel control only. Wrong covariance can hide bias.",
+    "module_review": {
+      "source": "https://github.com/rlabbe/filterpy/blob/5df4e095fac07684a05c495bd72d3424f7c68c9c/filterpy/stats/stats.py#L64",
+      "blob": "e8274423ee390b4007d9785ccf5966378cfc95f0",
+      "symbol": "mahalanobis",
+      "version": "5df4e095fac07684a05c495bd72d3424f7c68c9c",
+      "tests": "https://github.com/rlabbe/filterpy/blob/5df4e095fac07684a05c495bd72d3424f7c68c9c/filterpy/stats/tests/test_stats.py#L50",
+      "test_blob": "61e9a9398048abc7a3a4acba722add6c3f37980e",
+      "terms": "https://github.com/rlabbe/filterpy/blob/5df4e095fac07684a05c495bd72d3424f7c68c9c/LICENSE",
+      "terms_blob": "558870702fa539764c1efba5028240066b9c960e"
+    }
+  },
+  {
+    "id": "EXP-0255",
+    "name": "Two-tick angular observability",
+    "domain": "J",
+    "fixture": "observable",
+    "annual_case": "W37-14",
+    "architecture": "ARC-TWIN-001 with ARC-SOLVER-001 at 0b025df5. Keep derived estimates separate from measured records.",
+    "forge": [
+      "ai_service/solvers/linalg.py",
+      "ai_service/solvers/errors.py"
+    ],
+    "links": [
+      "ALG-0255",
+      "SKL-0015",
+      "SRC-0205"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0255",
+    "inputs": {
+      "sample_s": 1,
+      "angle_rad": [
+        2,
+        5
+      ],
+      "speed_rad_s": [
+        3,
+        3
+      ]
+    },
+    "expected": {
+      "angle_rank": 2,
+      "speed_rank": 1,
+      "speed": 3
+    },
+    "units": {
+      "angle_rank": "1",
+      "speed_rank": "1",
+      "speed": "rad/s"
+    },
+    "formula": "Stack C and CA with A=[[1,1],[0,1]]. Check the determinant and solve for angle and speed only with full rank.",
+    "tolerance": 1e-08,
+    "reference": "Angle difference over 1 s gives 3 rad/s. Two different angles produce identical speed histories.",
+    "negative": "Require the speed-only system to fail the solve with a singular-system diagnosis.",
+    "limits": "Exactly two states scaled by 1 rad and 1 rad/s. Use rank-revealing decompositions for noisy systems.",
+    "prototype": "PRT-0255",
+    "module_review": {
+      "source": "https://github.com/python-control/python-control/blob/bfe9380eedcfbc6e57c0a7117e77e633575e3a18/control/statefbk.py#L1077",
+      "blob": "2de8243d51903a21eea6f7cb3f5992e47fe7bf00",
+      "symbol": "obsv",
+      "version": "bfe9380eedcfbc6e57c0a7117e77e633575e3a18",
+      "tests": "https://github.com/python-control/python-control/blob/bfe9380eedcfbc6e57c0a7117e77e633575e3a18/control/tests/statefbk_test.py#L79",
+      "test_blob": "c207ab8917e72968ceb70b9c9f18a9b49f19b235",
+      "terms": "https://github.com/python-control/python-control/blob/bfe9380eedcfbc6e57c0a7117e77e633575e3a18/LICENSE",
+      "terms_blob": "fbfc42c670132862f4d6998add25451214023574"
+    }
+  },
+  {
+    "id": "EXP-0256",
+    "name": "Rank-deficient joint inertia fit",
+    "domain": "J",
+    "fixture": "identifiability",
+    "annual_case": "W37-17",
+    "architecture": "ARC-TWIN-001 with ARC-SOLVER-001 at 0b025df5. Keep derived estimates separate from measured records.",
+    "forge": [
+      "ai_service/solvers/linalg.py",
+      "ai_service/solvers/errors.py"
+    ],
+    "links": [
+      "ALG-0256",
+      "SKL-0015",
+      "SRC-0202"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0256",
+    "inputs": {
+      "sensitivity": [
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          4
+        ]
+      ],
+      "readings": [
+        3,
+        6
+      ]
+    },
+    "expected": {
+      "rank": 1,
+      "largest": 5,
+      "null_error": 0
+    },
+    "units": {
+      "rank": "1",
+      "largest": "1",
+      "null_error": "1"
+    },
+    "formula": "Determine singular values from the square roots of Gram eigenvalues for this exact rank-one fixture. Inspect the null vector residual.",
+    "tolerance": 1e-08,
+    "reference": "The second row is twice the first. The nonzero singular value is the Frobenius norm 5. Verify identical predictions for (1,1) and (2,0.5).",
+    "negative": "Reject a unique linear solve for collinear sensitivities.",
+    "limits": "Dimensionless scaled columns. Gram formation squares the condition number. Use direct SVD on production data.",
+    "prototype": "PRT-0256",
+    "module_review": {
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/linalg/_decomp_svd.py#L183",
+      "blob": "4f8a9a2ccdedbba642df8966cf91235db6805863",
+      "symbol": "svdvals",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/linalg/tests/test_decomp.py#L1235",
+      "test_blob": "31080a6d1c1520d4fce7c09f866418fa4adb236b",
+      "terms": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/LICENSE.txt",
+      "terms_blob": "1032aece8a8109d67f238de6865d8b08e750a8c0"
+    }
+  },
+  {
+    "id": "EXP-0257",
+    "name": "Rotor replay after a late speed correction",
+    "domain": "J",
+    "fixture": "recovery",
+    "annual_case": "W37-19",
+    "architecture": "ARC-TWIN-001 with ARC-SOLVER-001 at 0b025df5. Keep derived estimates separate from measured records.",
+    "forge": [
+      "ai_service/solvers/dynamics.py",
+      "ai_service/solvers/units.py",
+      "ai_service/solvers/errors.py"
+    ],
+    "links": [
+      "ALG-0257",
+      "SKL-0015"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0257",
+    "inputs": {
+      "step_s": 0.1,
+      "ticks": 30,
+      "checkpoint_interval": 10,
+      "correction_tick": 17,
+      "speed_increment_rad_s": 1,
+      "inertia_kg_m2": 0.5,
+      "torque_Nm": 2
+    },
+    "expected": {
+      "angle": 19.3,
+      "speed": 13,
+      "stale_delta": 1.3
+    },
+    "units": {
+      "angle": "rad",
+      "speed": "rad/s",
+      "stale_delta": "rad"
+    },
+    "formula": "Restore the prior checkpoint at tick 10. Apply the speed correction after step 17 and replay steps through tick 30.",
+    "tolerance": 1e-08,
+    "reference": "Compare snapshots at ticks 20 and 30 with the corrected ordered run. The 1 rad/s increment affects travel for 13 × 0.1 s.",
+    "negative": "Reject a checkpoint with another model hash or one already past the corrected observation.",
+    "limits": "Research-only in-memory rewind around Forge RK4. No live event processing, persistent storage or validated correction law.",
+    "prototype": "PRT-0257"
+  },
+  {
+    "id": "EXP-0258",
+    "name": "Planar cross-axis accelerometer correction",
+    "domain": "J",
+    "fixture": "cross_axis",
+    "annual_case": "W37-04",
+    "architecture": "ARC-TWIN-001 with ARC-SOLVER-001 at 0b025df5. Keep derived estimates separate from measured records.",
+    "forge": [
+      "ai_service/solvers/linalg.py",
+      "ai_service/solvers/errors.py"
+    ],
+    "links": [
+      "ALG-0258",
+      "SKL-0015",
+      "SRC-0202"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0258",
+    "inputs": {
+      "coupling": [
+        [
+          1,
+          0.1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "readings_m_s2": [
+        2.3,
+        3
+      ]
+    },
+    "expected": {
+      "ax": 2,
+      "ay": 3
+    },
+    "units": {
+      "ax": "m/s^2",
+      "ay": "m/s^2"
+    },
+    "formula": "Solve C a = z with pivoted LU and check the residual.",
+    "tolerance": 1e-08,
+    "reference": "Substitution gives ay=3 and ax=2.3−0.1×3=2 m/s².",
+    "negative": "Reject proportional rows (1,0.1) and (2,0.2).",
+    "limits": "Fixed known calibration, synchronized axes and zero offsets. No field uncertainty.",
+    "prototype": "PRT-0258",
+    "module_review": {
+      "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/linalg/_basic.py#L96",
+      "blob": "cbb8a28db0518be61543b9fb72e29723c5194a8f",
+      "symbol": "solve",
+      "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+      "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/linalg/tests/test_basic.py#L773",
+      "test_blob": "fa1485a98fb6fa8373d3ee5ff515f0194828dac6",
+      "terms": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/LICENSE.txt",
+      "terms_blob": "1032aece8a8109d67f238de6865d8b08e750a8c0"
+    }
+  },
+  {
+    "id": "EXP-0259",
+    "name": "Aligned residuals on a held-out speed channel",
+    "domain": "J",
+    "fixture": "residual",
+    "annual_case": "W37-16",
+    "architecture": "ARC-TWIN-001 with ARC-SOLVER-001 at 0b025df5. Keep derived estimates separate from measured records.",
+    "forge": [
+      "src/DigitalTwin/DigitalTwinManager.cpp"
+    ],
+    "links": [
+      "ALG-0259",
+      "SKL-0015",
+      "SRC-0008"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0259",
+    "inputs": {
+      "predicted": [
+        [
+          0,
+          2
+        ],
+        [
+          1,
+          5
+        ],
+        [
+          2,
+          8
+        ]
+      ],
+      "observed": [
+        [
+          2,
+          9
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          5
+        ]
+      ],
+      "time_unit": "s",
+      "signal_unit": "rad/s"
+    },
+    "expected": {
+      "count": 3,
+      "bias": 0,
+      "rmse": 0.816496580927726
+    },
+    "units": {
+      "count": "1",
+      "bias": "rad/s",
+      "rmse": "rad/s"
+    },
+    "formula": "Inner join exact unique timestamp keys. Compute bias=Σ(p−z)/n and RMSE=√(Σ(p−z)²/n).",
+    "tolerance": 1e-08,
+    "reference": "Aligned residuals 1,0,−1 rad/s cancel in the mean but leave RMS √(2/3).",
+    "negative": "Reject empty overlap and duplicate samples.",
+    "limits": "Detached numerical check only. No native panel or actual sensor run. No interpolation or clock tolerance.",
+    "module_review": {
+      "source": "https://github.com/scikit-learn/scikit-learn/blob/646da0f072a8afef6a980aa427a710311e67eb9d/sklearn/metrics/_regression.py#L613",
+      "blob": "955014484fc5dec7dee2fb31354bd768877414a4",
+      "symbol": "root_mean_squared_error",
+      "version": "646da0f072a8afef6a980aa427a710311e67eb9d",
+      "tests": "https://github.com/scikit-learn/scikit-learn/blob/646da0f072a8afef6a980aa427a710311e67eb9d/sklearn/metrics/tests/test_regression.py#L128",
+      "test_blob": "396ae5d0ffae143e333f14861dc839931326a030",
+      "terms": "https://github.com/scikit-learn/scikit-learn/blob/646da0f072a8afef6a980aa427a710311e67eb9d/COPYING",
+      "terms_blob": "e1cd01d5845788ea1db826d10d37bb24e71d1bbb"
+    }
+  }
+]

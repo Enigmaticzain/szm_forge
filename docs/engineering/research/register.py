@@ -17,7 +17,7 @@ else:
 
 ROOT, HERE = catalog.ROOT, catalog.HERE
 PREFIX = HERE.relative_to(ROOT).as_posix()
-ANNUAL = "38058b2bacb742c168c82451e27aac60804d7cbd"
+ANNUAL = "534e4340d0a28c7eef06442cd15be605967133e0"
 SOURCE_ALIASES = {"SRC-1019": "SRC-0302"}
 BRANCH = "research/engineering-intelligence"
 TYPES = "SRC ALG DAT MOD MAT FEA EXP SKL PRT REF LIC CAP".split()
@@ -46,6 +46,19 @@ UNITS = {
     "K",
     "s",
     "Hz",
+    "mm/min",
+    "rad/s",
+    "rad/s^2",
+    "m/s^2",
+    "m/s",
+    "m^2/s^2",
+    "1/s",
+    "m^2/s",
+    "mm^2",
+    "byte",
+    "1/s^2",
+    "N/m",
+    "J/kg",
     "um",
     "J",
 }
@@ -189,10 +202,18 @@ def license_record(source):
 TRIALS = ("geometry", "thermal", "assets", "mechanics", "verification")
 
 
+def evidence_module():
+    if __package__:
+        from . import evidence
+    else:
+        import evidence
+    return evidence
+
+
 def trial_cases():
     for name in TRIALS:
         for case in read(f"trials/{name}/cases.json"):
-            yield name, case
+            yield name, evidence_module().variant(case)
 
 
 def trial_hashes():
@@ -209,9 +230,14 @@ def trial_hashes():
     return {path: fingerprint(ROOT / path) for path in sorted(paths)}
 
 
-def load_trials():
+def load_trials(product=None):
+    ev = evidence_module()
+    product = product or ev.select()
     data = read("trials/receipts.json")
-    check(data["hashes"] == trial_hashes(), "trial runner or boundary drift")
+    ev.historical_inputs(data, trial_hashes(), product)
+    for suite in TRIALS:
+        for prior in read("trials/" + suite + "/cases.json"):
+            check_result(prior, data["results"][prior["id"]])
     cases = []
     for suite, case in trial_cases():
         key = case["id"]
@@ -225,7 +251,7 @@ def load_trials():
             and set(case["units"].values()) <= UNITS | catalog.UNITS | {"byte", "mm^2"},
             key + " trial units",
         )
-        receipt = data["results"][key]
+        receipt = product["results"][key]
         check_result(case, receipt)
         cases.append(
             dict(
@@ -236,15 +262,42 @@ def load_trials():
             )
         )
     check({x["id"] for x in cases} == data["results"].keys(), "trial coverage")
+    for suite in ev.EXTENSIONS:
+        for row in read(f"trials/{suite}/cases.json"):
+            key = row["id"]
+            required(
+                row, ["architecture", "inputs", "formula", "forge", "units", "links", "fixture"]
+            )
+            check(
+                row["command"] == "python -B -m docs.engineering.research.trials.revalidate " + key,
+                key + " command",
+            )
+            check(
+                row["units"].keys() == row["expected"].keys()
+                and set(row["units"].values()) <= UNITS | catalog.UNITS,
+                key + " units",
+            )
+            cases.append(
+                dict(
+                    row,
+                    receipt=product["results"][key],
+                    kind="research trial",
+                    path=PREFIX + f"/trials/{suite}/run.py",
+                )
+            )
     return cases
 
 
 def register():
     records, owners = {}, {}
+    product = evidence_module().select()
 
     def insert(item):
         key = item["id"]
         check(key not in records, f"duplicate {key}")
+        if key.startswith("EXP-"):
+            item["receipt"] = product["results"][key]
+            item["evidence_product"] = product["product"]
         records[key] = item
 
     manifest = read("manifest.json")
@@ -276,12 +329,19 @@ def register():
         insert(dict(case, receipt=receipt, kind="offline control", path=PREFIX + "/pilots.py"))
     check(set(records) == receipts["results"].keys(), "pilot receipts")
     lab = read("lab/receipts.json")
-    for field, path in (
-        ("fixture", HERE / "lab/machines.json"),
-        ("runner", HERE / "lab/run.py"),
-        ("solver", ROOT / "ai_service/solvers/mechanics.py"),
-    ):
-        check(fingerprint(path) == lab[field + "_sha256"], f"stale machine {field}")
+    check(
+        fingerprint(HERE / "lab/receipts.json")
+        == "6f486381129e5c91e2f59238c17bd65d0ef6fe03a7d3162a1cbf5bea52dbbd61",
+        "historical lab drift",
+    )
+    check(
+        fingerprint(HERE / "registry/receipts.json")
+        == "429d161d8a5f2b7cfc637806c267bbd636d4a377a2e8674d301577f44341b9e5",
+        "historical pilot drift",
+    )
+    check(fingerprint(HERE / "lab/machines.json") == lab["fixture_sha256"], "stale machine fixture")
+    for path in (PREFIX + "/lab/run.py", "ai_service/solvers/mechanics.py"):
+        check(fingerprint(ROOT / path) == product["hashes"][path], "stale machine runner or solver")
     for case, receipt in zip(read("lab/machines.json"), lab["results"], strict=True):
         check(case["experiment"] == receipt["experiment"], case["id"])
         check_result(case, receipt, True)
@@ -301,7 +361,7 @@ def register():
         if "prototype" in receipt:
             exp["prototype"] = "PRT-0108"
         insert(exp)
-    for row in load_trials():
+    for row in load_trials(product):
         insert(row)
     for row in list(records.values()):
         if row["id"].startswith("EXP-") and row.get("prototype"):
@@ -328,6 +388,15 @@ def register():
         "mechanics/algorithms",
         "assets/datasets",
         "verification/algorithms",
+        "rotation/algorithms",
+        "rotation/src",
+        "lineage/algorithms",
+        "lineage/src",
+        "supplier/algorithms",
+        "supplier/datasets",
+        "transients/algorithms",
+        "discovery/src",
+        "discovery/features",
     ):
         for item in read("trials/" + table + ".json"):
             insert(item)
@@ -544,8 +613,13 @@ def validate(records):
             check(row["evidence"] in links and row["evidence"].startswith("EXP-"), key)
             check(records[row["evidence"]].get("prototype") == key, key + " prototype link")
         if kind == "CAP":
-            required(row, ["approach", "gaps", "alternative", "complexity", "assignments", "links"])
+            required(row, ["approach", "gaps", "alternative", "complexity", "links"])
             check(any(i.startswith("SRC-") for i in links), key)
+            check(
+                isinstance(row["assignments"], list)
+                and (row.get("case_only") is True) == (not row["assignments"]),
+                key + " assignment scope",
+            )
             check(len(set(row["assignments"])) == len(row["assignments"]), key + " duplicate task")
             check(all(re.fullmatch(r"[1-9]\d*B?\.\d{3}", t) for t in row["assignments"]), key)
 

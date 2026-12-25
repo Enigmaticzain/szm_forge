@@ -275,8 +275,7 @@
       "31.003",
       "40.002",
       "46.007",
-      "252.001",
-      "436.011"
+      "252.001"
     ],
     "links": [
       "SRC-0202",
@@ -495,5 +494,79 @@
     "gaps": "A joule shares dimensions with torque. Require explicit meaning and frame. A scalar check cannot qualify USD export.",
     "alternative": "Use the existing conversion helper for supported dimensions and reject unsupported units.",
     "complexity": "low"
+  },
+  {
+    "id": "CAP-0022",
+    "domain": "J",
+    "name": "Unloaded rotor acceleration and angular impulse",
+    "links": [
+      "SRC-0209",
+      "SRC-1058",
+      "SKL-0015",
+      "EXP-0251"
+    ],
+    "assignments": [
+      "436.011"
+    ],
+    "approach": "Use the Inertia equation in the EXP-0251 module review. Integrate torque divided by positive inertia and compare angular impulse and work.",
+    "alternative": "Use exact constant acceleration for the unloaded case before multibody integration.",
+    "gaps": "No bearing losses, control delay, rotor flexibility or measured validation.",
+    "complexity": "medium"
+  },
+  {
+    "id": "CAP-0023",
+    "domain": "D",
+    "name": "Transient event splitting and stability",
+    "links": [
+      "SRC-0202",
+      "SRC-1224",
+      "SKL-0018",
+      "EXP-0281",
+      "EXP-0283",
+      "EXP-0299"
+    ],
+    "assignments": [],
+    "approach": "Split at events and verify each continuous segment before publishing the jump.",
+    "alternative": "Check the exponential or ballistic invariant on a refined grid.",
+    "gaps": "No coupled simultaneous contacts or high-dimensional timing guarantees.",
+    "complexity": "medium",
+    "case_only": true
+  },
+  {
+    "id": "CAP-0024",
+    "domain": "A",
+    "name": "Revision lineage and atomic CAD history",
+    "links": [
+      "SRC-1211",
+      "SRC-1221",
+      "SKL-0017",
+      "EXP-0273",
+      "EXP-0278",
+      "FEA-0004"
+    ],
+    "assignments": [],
+    "approach": "Stage edits on isolated revisions, sort dependencies and reopen the saved document.",
+    "alternative": "Compare with a clean rebuild from authored inputs.",
+    "gaps": "Distributed storage, crash recovery and branch retention remain open.",
+    "complexity": "medium",
+    "case_only": true
+  },
+  {
+    "id": "CAP-0025",
+    "domain": "J",
+    "name": "Sensor calibration and state estimation",
+    "links": [
+      "SRC-1201",
+      "SKL-0015",
+      "EXP-0253",
+      "EXP-0254",
+      "EXP-0255"
+    ],
+    "assignments": [],
+    "approach": "Require common clocks, positive variance and observable states.",
+    "alternative": "Compare a single state with inverse variance weighting.",
+    "gaps": "Synthetic signals cannot establish calibration or noise tuning.",
+    "complexity": "medium",
+    "case_only": true
   }
 ]

@@ -10,8 +10,9 @@
     "EIL-STEP-001": "SRC-0002"
   },
   "annual_coverage": "planning-interface/coverage.json",
+  "annual_inputs": "planning-interface/annual-inputs.json",
   "annual_matrix": "planning-interface/coverage.csv",
-  "annual_preview": "38058b2bacb742c168c82451e27aac60804d7cbd",
+  "annual_preview": "534e4340d0a28c7eef06442cd15be605967133e0",
   "architecture": "https://github.com/Enigmaticzain/szm_forge/blob/0b025df5bba1f5231579585f610ba5debab4b39b/docs/engineering/core-architecture/ARCHITECTURE_MANIFEST.json",
   "architecture_preview": "0b025df5bba1f5231579585f610ba5debab4b39b",
   "assignments": {
@@ -175,7 +176,7 @@
       "CAP-0009"
     ],
     "436.011": [
-      "CAP-0012"
+      "CAP-0022"
     ],
     "436.015": [
       "CAP-0009"
@@ -1300,9 +1301,201 @@
         "SRC-0108",
         "SRC-0203"
       ]
+    },
+    "CAP-0022": {
+      "algorithm_ids": [
+        "ALG-0251"
+      ],
+      "alternative": "Use exact constant acceleration for the unloaded case before multibody integration.",
+      "approach": "Use the Inertia equation in the EXP-0251 module review. Integrate torque divided by positive inertia and compare angular impulse and work.",
+      "complexity": "medium",
+      "dataset_ids": [],
+      "domain": "J",
+      "experiment_ids": [
+        "EXP-0251"
+      ],
+      "feature_ids": [],
+      "forge": [
+        "ai_service/solvers/dynamics.py",
+        "ai_service/solvers/errors.py",
+        "ai_service/solvers/mechanics.py",
+        "ai_service/solvers/units.py",
+        "ai_service/tests/test_plan04_solvers.py",
+        "new ui/src/components/mechanical/gearboxOperatingPoint.ts"
+      ],
+      "gaps": "No bearing losses, control delay, rotor flexibility or measured validation.",
+      "id": "CAP-0022",
+      "license_ids": [
+        "LIC-0209",
+        "LIC-1058"
+      ],
+      "material_ids": [],
+      "model_ids": [],
+      "name": "Unloaded rotor acceleration and angular impulse",
+      "prototype_ids": [
+        "PRT-0251"
+      ],
+      "reference_ids": [],
+      "skill_ids": [
+        "SKL-0015"
+      ],
+      "source_ids": [
+        "SRC-0209",
+        "SRC-1058"
+      ]
+    },
+    "CAP-0023": {
+      "algorithm_ids": [
+        "ALG-0211",
+        "ALG-0281",
+        "ALG-0283",
+        "ALG-0299"
+      ],
+      "alternative": "Check the exponential or ballistic invariant on a refined grid.",
+      "approach": "Split at events and verify each continuous segment before publishing the jump.",
+      "complexity": "medium",
+      "dataset_ids": [],
+      "domain": "D",
+      "experiment_ids": [
+        "EXP-0211",
+        "EXP-0281",
+        "EXP-0283",
+        "EXP-0299"
+      ],
+      "feature_ids": [],
+      "forge": [
+        "ai_service/solvers/domains.py",
+        "ai_service/solvers/dynamics.py",
+        "ai_service/solvers/jobs.py",
+        "ai_service/solvers/linalg.py",
+        "ai_service/solvers/thermal.py",
+        "ai_service/tests/test_plan04_jobs.py",
+        "ai_service/tests/test_plan04_solvers.py",
+        "src/Assembly/KinematicSolver.cpp"
+      ],
+      "gaps": "No coupled simultaneous contacts or high-dimensional timing guarantees.",
+      "id": "CAP-0023",
+      "license_ids": [
+        "LIC-0202",
+        "LIC-1224"
+      ],
+      "material_ids": [],
+      "model_ids": [],
+      "name": "Transient event splitting and stability",
+      "prototype_ids": [
+        "PRT-0211",
+        "PRT-0281",
+        "PRT-0283",
+        "PRT-0299"
+      ],
+      "reference_ids": [],
+      "skill_ids": [
+        "SKL-0010",
+        "SKL-0018"
+      ],
+      "source_ids": [
+        "SRC-0202",
+        "SRC-1224"
+      ]
+    },
+    "CAP-0024": {
+      "algorithm_ids": [
+        "ALG-0273",
+        "ALG-0278"
+      ],
+      "alternative": "Compare with a clean rebuild from authored inputs.",
+      "approach": "Stage edits on isolated revisions, sort dependencies and reopen the saved document.",
+      "complexity": "medium",
+      "dataset_ids": [],
+      "domain": "A",
+      "experiment_ids": [
+        "EXP-0273",
+        "EXP-0278"
+      ],
+      "feature_ids": [
+        "FEA-0004"
+      ],
+      "forge": [
+        "cad_service/assembly_report.py",
+        "cad_service/bounds.py",
+        "cad_service/documents.py",
+        "cad_service/main.py",
+        "cad_service/material_trace.py",
+        "cad_service/plate.py",
+        "cad_service/result_validity.py",
+        "cad_service/standard_parts.py",
+        "data/knowledge/materials.json"
+      ],
+      "gaps": "Distributed storage, crash recovery and branch retention remain open.",
+      "id": "CAP-0024",
+      "license_ids": [
+        "LIC-1211",
+        "LIC-1221"
+      ],
+      "material_ids": [],
+      "model_ids": [],
+      "name": "Revision lineage and atomic CAD history",
+      "prototype_ids": [
+        "PRT-0273"
+      ],
+      "reference_ids": [],
+      "skill_ids": [
+        "SKL-0017"
+      ],
+      "source_ids": [
+        "SRC-1211",
+        "SRC-1221"
+      ]
+    },
+    "CAP-0025": {
+      "algorithm_ids": [
+        "ALG-0253",
+        "ALG-0254",
+        "ALG-0255"
+      ],
+      "alternative": "Compare a single state with inverse variance weighting.",
+      "approach": "Require common clocks, positive variance and observable states.",
+      "complexity": "medium",
+      "dataset_ids": [],
+      "domain": "J",
+      "experiment_ids": [
+        "EXP-0253",
+        "EXP-0254",
+        "EXP-0255"
+      ],
+      "feature_ids": [],
+      "forge": [
+        "ai_service/solvers/dynamics.py",
+        "ai_service/solvers/errors.py",
+        "ai_service/solvers/linalg.py",
+        "ai_service/solvers/mechanics.py",
+        "ai_service/tests/test_plan04_solvers.py"
+      ],
+      "gaps": "Synthetic signals cannot establish calibration or noise tuning.",
+      "id": "CAP-0025",
+      "license_ids": [
+        "LIC-0205",
+        "LIC-1201"
+      ],
+      "material_ids": [],
+      "model_ids": [],
+      "name": "Sensor calibration and state estimation",
+      "prototype_ids": [
+        "PRT-0253",
+        "PRT-0255"
+      ],
+      "reference_ids": [],
+      "skill_ids": [
+        "SKL-0015"
+      ],
+      "source_ids": [
+        "SRC-0205",
+        "SRC-1201"
+      ]
     }
   },
   "format": "szm-capabilities-v1",
+  "product_evidence": "trials/products/index.json",
   "scope": "Research only. Confirm the issued task, product revision, units and rights before use.",
   "source_aliases": {
     "SRC-1019": "SRC-0302"
@@ -1695,6 +1888,15 @@
       "source": "https://github.com/neuraloperator/neuraloperator/blob/a6648eeeb60fe0837f2d7d021517a945a159a0c8/neuralop/models/fno.py#L25",
       "symbol": "FNO"
     },
+    "SRC-1058": {
+      "commercial": "review",
+      "hardware": "CPU candidate. No native runtime measured. A detached two-state Forge comparison runs on CPU.",
+      "license": "Apache-2.0",
+      "maturity": "R2",
+      "name": "MuJoCo",
+      "source": "https://github.com/google-deepmind/mujoco/blob/c59c020a2903cf36303d72768120510b13cc0a2b/src/engine/engine_forward.c#L995",
+      "symbol": "mj_fwdAcceleration and fwdAcceleration"
+    },
     "SRC-1082": {
       "commercial": "review",
       "hardware": "Source inspection only. Device, timing and memory unmeasured.",
@@ -1730,6 +1932,87 @@
       "name": "pycalphad",
       "source": "https://github.com/pycalphad/pycalphad/blob/c4c58d7a36662a5e8c4db120f00e38d20b8486e4/pycalphad/core/equilibrium.py#L15",
       "symbol": "equilibrium"
+    },
+    "SRC-1201": {
+      "commercial": "review",
+      "hardware": "CPU candidate. Dense covariance storage scales quadratically and a full innovation solve cubically in channel count. No FilterPy timings.",
+      "license": "MIT",
+      "maturity": "R2",
+      "name": "FilterPy",
+      "source": "https://github.com/rlabbe/filterpy/blob/5df4e095fac07684a05c495bd72d3424f7c68c9c/filterpy/kalman/kalman_filter.py#L483",
+      "symbol": "KalmanFilter.update"
+    },
+    "SRC-1211": {
+      "commercial": "review",
+      "hardware": "Linux x86-64 CPU with Python 3.12.14. The bounded fixture has five nodes. No large-assembly benchmark.",
+      "license": "PSF-2.0",
+      "maturity": "R3",
+      "name": "CPython graphlib",
+      "source": "https://github.com/python/cpython/blob/2abcf904b8dac8c999d2b3aac76681abb333798a/Lib/graphlib.py#L41",
+      "symbol": "graphlib.TopologicalSorter.prepare, get_ready, done, static_order and CycleError"
+    },
+    "SRC-1221": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "LGPL-2.1-or-later",
+      "maturity": "R2",
+      "name": "FreeCAD",
+      "source": "https://github.com/FreeCAD/FreeCAD/blob/11c2760696b3a373d3335c01e2dfa7c45fe1f876/src/App/Document.cpp#L592",
+      "symbol": "App::Document::_commitTransaction and _abortTransaction"
+    },
+    "SRC-1222": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "GPL-3.0-or-later",
+      "maturity": "R2",
+      "name": "SolveSpace",
+      "source": "https://github.com/solvespace/solvespace/blob/1afc496f30933c004e023fff542ec4d10f5d3d48/src/constrainteq.cpp#L322",
+      "symbol": "SolveSpace::ConstraintBase::GenerateEquations"
+    },
+    "SRC-1223": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "MIT",
+      "maturity": "R2",
+      "name": "NURBS-Python (geomdl)",
+      "source": "https://github.com/orbingol/NURBS-Python/blob/2d19713a5e097ae99fda38b02b9b35d58c2aeb13/geomdl/operations.py#L20",
+      "symbol": "geomdl.operations.insert_knot"
+    },
+    "SRC-1224": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "BSD-3-Clause",
+      "maturity": "R2",
+      "name": "Drake",
+      "source": "https://github.com/RobotLocomotion/drake/blob/8d3a221289471a25517c13e9de381c128fc69e13/common/trajectories/piecewise_polynomial.cc#L942",
+      "symbol": "drake::trajectories::PiecewisePolynomial<T>::CubicHermite"
+    },
+    "SRC-1225": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "MIT",
+      "maturity": "R2",
+      "name": "Robotics Toolbox for Python",
+      "source": "https://github.com/petercorke/robotics-toolbox-python/blob/8599344deb0681b90bd8b2e3b890b913aa901934/src/roboticstoolbox/robot/DHRobot.py#L1009",
+      "symbol": "DHRobot.fkine and DHRobot.jacob0"
+    },
+    "SRC-1226": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "BSD-3-Clause AND MIT",
+      "maturity": "R2",
+      "name": "SymPy",
+      "source": "https://github.com/sympy/sympy/blob/1526a2d25169f3f3813728f0fefc67fb3c6c8667/sympy/physics/continuum_mechanics/beam.py#L946",
+      "symbol": "Beam.solve_for_reaction_loads"
+    },
+    "SRC-1227": {
+      "commercial": "review",
+      "hardware": "Source inspection only. Device, timing and memory unmeasured.",
+      "license": "NIST terms of use",
+      "maturity": "R2",
+      "name": "FiPy",
+      "source": "https://github.com/usnistgov/fipy/blob/5a5ac4b187c06173235ab15ead3c9440d6f20ee2/fipy/terms/explicitUpwindConvectionTerm.py#L9",
+      "symbol": "ExplicitUpwindConvectionTerm._getOldAdjacentValues and _getWeight"
     }
   }
 }

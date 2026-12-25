@@ -1,0 +1,242 @@
+[
+  {
+    "id": "ALG-0281",
+    "name": "Runge Kutta event restart",
+    "domain": "D",
+    "formula": "Split y′=−y at half time. Apply the jump once. Exact y(1)=exp(−1)/2.",
+    "units": "final in 1, jumps in 1",
+    "limits": "Scheduled scalar reset only.",
+    "complexity": "Four RHS evaluations per step plus trace storage.",
+    "experiment": "EXP-0281"
+  },
+  {
+    "id": "ALG-0282",
+    "name": "Embedded step acceptance",
+    "domain": "D",
+    "formula": "e=|yEuler−yHeun|=|y|h²/2. Only accepted steps advance time.",
+    "units": "rejected_error in 1, accepted_error in 1, time in s",
+    "limits": "Local indicator for this pair only.",
+    "complexity": "Constant storage on the specified scalar fixture.",
+    "experiment": "EXP-0282"
+  },
+  {
+    "id": "ALG-0283",
+    "name": "Stiff decay fallback",
+    "domain": "D",
+    "formula": "For −λy, solve (1+hλ)y[n+1]=y[n]. Compare 1−hλ.",
+    "units": "first in 1, explicit in 1",
+    "limits": "Scalar linear mode, no stiffness detection.",
+    "complexity": "Constant storage on the specified scalar fixture.",
+    "experiment": "EXP-0283"
+  },
+  {
+    "id": "ALG-0284",
+    "name": "Trapezoidal oscillation warning",
+    "domain": "D",
+    "formula": "Signed amplification (1−λh/2)/(1+λh/2) distinguishes decay from alternating sign.",
+    "units": "ratio in 1, monotone in 1",
+    "limits": "Real linear mode only.",
+    "complexity": "Constant storage on the specified scalar fixture.",
+    "experiment": "EXP-0284"
+  },
+  {
+    "id": "ALG-0285",
+    "name": "BDF history management",
+    "domain": "D",
+    "formula": "3y₂=4y₁−y₀+2h f₂. A quadratic is reproduced exactly at constant h.",
+    "units": "state in 1",
+    "limits": "No adaptive BDF weights or startup.",
+    "complexity": "Constant storage on the specified scalar fixture.",
+    "experiment": "EXP-0285"
+  },
+  {
+    "id": "ALG-0286",
+    "name": "Symplectic oscillator",
+    "domain": "D",
+    "formula": "Kick by −hx/2, drift by hv, then kick at updated x. Peak energy defect bounded by h²/8 for this initial condition.",
+    "units": "peak in J",
+    "limits": "Unit mass and undamped unit frequency.",
+    "complexity": "O(steps) time and O(1) storage.",
+    "experiment": "EXP-0286"
+  },
+  {
+    "id": "ALG-0287",
+    "name": "Newmark structural response",
+    "domain": "D",
+    "formula": "Solve (1+kh²/4)x₁=x₀+h²a₀/4 for zero initial velocity and unit mass. Check kinetic plus potential energy.",
+    "units": "displacement in m, energy in J",
+    "limits": "Average acceleration, undamped linear oscillator only.",
+    "complexity": "Constant storage on the specified scalar fixture.",
+    "experiment": "EXP-0287"
+  },
+  {
+    "id": "ALG-0288",
+    "name": "Event localization",
+    "domain": "D",
+    "formula": "With downward acceleration g, within the step Δt=2y/(√(v²+2gy)−v). Check against √(2H/g).",
+    "units": "time in s, speed in m/s",
+    "limits": "Constant gravity and a downward-only guard.",
+    "complexity": "Constant storage on the specified scalar fixture.",
+    "experiment": "EXP-0288"
+  },
+  {
+    "id": "ALG-0289",
+    "name": "Restitution restart",
+    "domain": "D",
+    "formula": "v⁺=−ev⁻. Dissipation=m(1−e²)(v⁻)²/2.",
+    "units": "speed in m/s, loss in J",
+    "limits": "Single normal impact against fixed ground.",
+    "complexity": "Constant storage on the specified scalar fixture.",
+    "experiment": "EXP-0289"
+  },
+  {
+    "id": "ALG-0290",
+    "name": "Dense output reconstruction",
+    "domain": "D",
+    "formula": "u=t/2. H=8(3u²−2u³)+24(u³−u²). Compare to t³ within a continuous interval.",
+    "units": "sample in 1",
+    "limits": "No interpolation over resets.",
+    "complexity": "Constant storage on the specified scalar fixture.",
+    "experiment": "EXP-0290"
+  },
+  {
+    "id": "ALG-0291",
+    "name": "Discontinuous excitation splitting",
+    "domain": "D",
+    "formula": "Insert both switch times into the integration grid. Compare Δv=FΔt/m against the endpoint-only miss.",
+    "units": "increment in m/s",
+    "limits": "Piecewise constant acceleration.",
+    "complexity": "Linear after merging sorted events and grid.",
+    "experiment": "EXP-0291"
+  },
+  {
+    "id": "ALG-0292",
+    "name": "Constraint drift correction",
+    "domain": "D",
+    "formula": "u=r/|r|. Map r to Lu, v to v−(v·u)u. Test dot product.",
+    "units": "x in m, y in m, vx in m/s, vy in m/s, tangency in m^2/s",
+    "limits": "One fixed link and Euclidean metric.",
+    "complexity": "Constant storage on the specified scalar fixture.",
+    "experiment": "EXP-0292"
+  },
+  {
+    "id": "ALG-0293",
+    "name": "Implicit Newton convergence",
+    "domain": "D",
+    "formula": "Newton correction −(x²+x−2)/(2x+1) checked against roots 1 and −2.",
+    "units": "state in 1, residual in 1",
+    "limits": "Positive solution enforced, 20 iterations maximum.",
+    "complexity": "One scalar linear solve per iteration.",
+    "experiment": "EXP-0293"
+  },
+  {
+    "id": "ALG-0294",
+    "name": "Jacobian consistency monitor",
+    "domain": "D",
+    "formula": "Form derivative columns [f(x+heᵢ)−f(x−heᵢ)]/(2h). Compare analytic rows, including asymmetric off-diagonal entries.",
+    "units": "xx in 1, xy in 1, yx in 1, yy in 1",
+    "limits": "Smooth polynomial with dimensionless coordinates.",
+    "complexity": "Two evaluations per independent direction.",
+    "experiment": "EXP-0294"
+  },
+  {
+    "id": "ALG-0295",
+    "name": "Spatial diffusion stability",
+    "domain": "D",
+    "formula": "Worst Fourier mode amplification 1−4αh/Δx². Require magnitude at most one.",
+    "units": "bound in s, bad in 1",
+    "limits": "Uniform 1D explicit diffusion with constant diffusivity.",
+    "complexity": "Constant storage on the specified scalar fixture.",
+    "experiment": "EXP-0295"
+  },
+  {
+    "id": "ALG-0296",
+    "name": "Time refinement estimator",
+    "domain": "D",
+    "formula": "p=log₂((a−b)/(b−c)). Error |b−c|/(2ᵖ−1).",
+    "units": "order in 1, error in 1",
+    "limits": "Asymptotic monotone sequence at identical end time only.",
+    "complexity": "Constant storage on the specified scalar fixture.",
+    "experiment": "EXP-0296"
+  },
+  {
+    "id": "ALG-0297",
+    "name": "Scaled residual acceptance",
+    "domain": "D",
+    "formula": "Use maxᵢ |errorᵢ|/toleranceᵢ, report the failing component with one-based indexing.",
+    "units": "worst in 1, failed in 1",
+    "limits": "Positive component budgets in their matching units.",
+    "complexity": "Linear time in component count.",
+    "experiment": "EXP-0297"
+  },
+  {
+    "id": "ALG-0298",
+    "name": "Cycle steady-state detection",
+    "domain": "D",
+    "formula": "Compute max phase-aligned absolute difference of adjacent periods. Check against the analytical offset difference.",
+    "units": "last in 1, previous in 1",
+    "limits": "Fixed period, 64 matching phases per cycle.",
+    "complexity": "Linear time per pair of periods.",
+    "experiment": "EXP-0298"
+  },
+  {
+    "id": "ALG-0299",
+    "name": "Adaptive checkpoint replay",
+    "domain": "D",
+    "formula": "Compare one RK4 step with two half steps. Store accepted state, step controller, coefficients and pending event. Compare resumed sequence against an uninterrupted solve.",
+    "units": "delta in 1, terminal in 1",
+    "limits": "Scalar dyadic step controller in integer centiseconds. JSON round-trip only.",
+    "complexity": "Linear in attempted steps and stored history.",
+    "experiment": "EXP-0299"
+  },
+  {
+    "id": "ALG-0300",
+    "name": "Transient extrema capture",
+    "domain": "D",
+    "formula": "Fit the parabola through endpoint and midpoint values, evaluate −b/(2a) and both endpoints.",
+    "units": "time in s, peak in 1",
+    "limits": "One isolated concave quadratic maximum.",
+    "complexity": "Constant storage on the specified scalar fixture.",
+    "experiment": "EXP-0300"
+  },
+  {
+    "id": "ALG-0301",
+    "name": "Runge–Kutta stepping",
+    "domain": "D",
+    "formula": "Compare 40 Forge RK4 steps with exp(−2). Evaluate the coarse amplification at −4.",
+    "units": "final in 1",
+    "limits": "Linear smooth decay only.",
+    "complexity": "Four RHS evaluations per step.",
+    "experiment": "EXP-0301"
+  },
+  {
+    "id": "ALG-0302",
+    "name": "Distributed beam loading",
+    "domain": "D",
+    "formula": "Solve RA+RB=qL, RB L=qL²/2. Verify zero shear and Mmax=qL²/8.",
+    "units": "left in N, right in N, moment in N*m",
+    "limits": "Simply supported with uniform load, distinct from EXP-0241 cantilever.",
+    "complexity": "Constant storage on the specified scalar fixture.",
+    "experiment": "EXP-0302"
+  },
+  {
+    "id": "ALG-0303",
+    "name": "Bending stress distribution",
+    "domain": "D",
+    "formula": "σ=My/I with I=bh³/12. Check top, bottom and neutral fibers and swapped axes.",
+    "units": "bottom in MPa, neutral in MPa, top in MPa",
+    "limits": "Linear bending, constant rectangle, no shear or stress concentration.",
+    "complexity": "Constant storage on the specified scalar fixture.",
+    "experiment": "EXP-0303"
+  },
+  {
+    "id": "ALG-0304",
+    "name": "Rough tube resistance",
+    "domain": "D",
+    "formula": "Bisect 1/√f+2log10(0.001/3.7+2.51/(100000√f)) and compare to Forge. At Re=800 select 64/Re.",
+    "units": "factor in 1, residual in 1, laminar in 1",
+    "limits": "Darcy factor only. Straight circular tube.",
+    "complexity": "60 bounded bisections and one solve per regime.",
+    "experiment": "EXP-0304"
+  }
+]

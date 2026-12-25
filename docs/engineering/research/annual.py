@@ -37,7 +37,9 @@ def from_git():
             if title.startswith("@"):
                 week = "W" + title[1:]
             else:
-                names[week].append(title)
+                fields = line.split("|")
+                check(len(fields) == 4 and all(fields), week + " case criteria")
+                names[week].append(fields)
     routes = read(plan + "routes.txt").splitlines()
     arch = reg.catalog.git("show", ARCH + ":docs/engineering/core-architecture/capabilities.json")
     boundaries = json.loads(arch)["capabilities"]
@@ -90,8 +92,14 @@ def join(rows, names, routes, pins, boundaries):
             first=start,
             route=route.split("|")[2],
             cases=[
-                dict(title=title, pins=groups[f"{key}-{n:02}"])
-                for n, title in enumerate(names[key], 1)
+                dict(
+                    title=title,
+                    requirement=req,
+                    comparator=proof,
+                    negative=challenge,
+                    pins=groups[f"{key}-{n:02}"],
+                )
+                for n, (title, req, proof, challenge) in enumerate(names[key], 1)
             ],
         )
     return dict(
@@ -124,11 +132,41 @@ def context(records):
             len(entry["cases"]) == 20 and case["cases"].keys() <= {f"{i:02}" for i in range(1, 21)},
             week,
         )
+        for item in entry["cases"]:
+            reg.required(item, ["title", "requirement", "comparator", "negative", "pins"])
         for phase in range(10):
             num = entry["first"] + phase
             check(num not in index, week + " set overlap")
             index[num] = (week, phase + 1)
     return inputs, review, index
+
+
+def module_source(records, experiment):
+    module = records[experiment]["module_review"]
+    reg.required(
+        module, ["version", "symbol", "source", "blob", "tests", "test_blob", "terms", "terms_blob"]
+    )
+    candidates = [
+        key
+        for key, src in records.items()
+        if key.startswith("SRC-")
+        and src.get("version") == module["version"]
+        and module["source"].startswith(src["repository"] + "/blob/" + module["version"] + "/")
+    ]
+    check(len(candidates) == 1, experiment + " module repository and revision")
+    pin = records[candidates[0]]["repository"] + "/blob/" + module["version"] + "/"
+    for field, blob in [
+        ("source", "blob"),
+        ("tests", "test_blob"),
+        ("terms", "terms_blob"),
+        ("drive", "drive_blob"),
+    ]:
+        if field in module:
+            check(
+                module[field].startswith(pin) and reg.SHA.fullmatch(module[blob]),
+                experiment + " module " + field,
+            )
+    return candidates[0]
 
 
 def coverage(records, ctx, key):
@@ -149,6 +187,9 @@ def coverage(records, ctx, key):
     check(not refs or caps, key + " capability")
     impl = [i for i in src if records[i]["maturity"] >= "R2"]
     pending = [i for i in src if i not in impl]
+    for experiment in exp:
+        if "module_review" in records[experiment]:
+            check(module_source(records, experiment) in impl, key + " module omitted")
     prs = [records[i]["prototype"] for i in exp if "prototype" in records[i]]
     check(case["pins"] and set(case["pins"]) <= inputs["pins"].keys(), key + " planning pins")
     # A bounded comparison can inform a case, but cannot qualify every phase.
@@ -192,7 +233,45 @@ def lookup(records, request, ctx=None):
     if week not in review or not 1 <= int(num) <= 20:
         return None
     row = coverage(records, ctx, week + "-" + num)
+    criteria = inputs["weeks"][week]["cases"][int(num) - 1]
+    selected = row["implementations"]
+    tests = row["experiments"]
+    specific = {module_source(records, t): "R2" for t in tests if "module_review" in records[t]}
+    boundary = inputs["boundaries"][row["architecture"]]
+    # Planner criteria are acceptance targets, never observations. Only the
+    # explicitly selected case edges provide a module or reproducible evidence.
     row.update(
+        requirement=criteria["requirement"],
+        comparator=criteria["comparator"],
+        negative=criteria["negative"],
+        implementation=selected[0] if selected else None,
+        alternatives=selected[1:],
+        procedure=(
+            "Work on a revision-pinned copy. "
+            + criteria["requirement"]
+            + ". "
+            + review[week]["check"]
+            + " "
+            + boundary["next"]
+        ),
+        verification="Compare independently. "
+        + criteria["comparator"]
+        + ". Challenge the result. "
+        + criteria["negative"]
+        + ".",
+        limitations=(
+            "Coverage is limited to the cited methods and fixtures. "
+            + ("No reviewed module for this case. " if not selected else "")
+            + ("No executed case comparison. " if not tests else "")
+            + "Confirm rights, units, applicability, target cost and hardware before adoption."
+        ),
+        methods=[k for i in tests for k in records[i]["links"] if k.startswith("ALG-")],
+        skills=sorted({k for i in tests for k in records[i]["links"] if k.startswith("SKL-")}),
+        datasets=sorted({k for i in tests for k in records[i]["links"] if k.startswith("DAT-")}),
+        evidence_levels={
+            i: specific.get(i, records[i]["maturity"]) for i in selected + row["candidates"]
+        },
+        planning_scope="Upstream context only. No research credit, license clearance or execution inferred from a planning pin.",
         phase=phase,
         check=review[week]["check"],
         route=inputs["weeks"][week]["route"],
@@ -223,6 +302,8 @@ def documents(records):
         architecture=ARCH,
         inputs=SNAPSHOT,
         matrix=MATRIX,
+        criteria_sha256=reg.fingerprint(reg.HERE / SNAPSHOT),
+        selection_sha256=reg.fingerprint(reg.HERE / "registry/annual.json"),
         sha256=sha256(text.encode()).hexdigest(),
         cases=len(rows),
         phases_per_case=10,

@@ -343,5 +343,29 @@
     "name": "Audit a rough-pipe pressure calculation",
     "domain": "D",
     "path": "docs/engineering/research/skills/pipe-loss/SKILL.md"
+  },
+  {
+    "id": "SKL-0015",
+    "domain": "J",
+    "name": "Audit torque, angular momentum and sensor replay",
+    "path": "docs/engineering/research/skills/rotor-balance/SKILL.md"
+  },
+  {
+    "id": "SKL-0016",
+    "domain": "E",
+    "name": "Separate supplier metadata from verified dimensions and field evidence",
+    "path": "docs/engineering/research/skills/component-evidence/SKILL.md"
+  },
+  {
+    "id": "SKL-0017",
+    "domain": "A",
+    "name": "Reopen CAD edits and check dependency invalidation",
+    "path": "docs/engineering/research/skills/revision-lineage/SKILL.md"
+  },
+  {
+    "id": "SKL-0018",
+    "domain": "D",
+    "name": "Split a transient at a jump and verify checkpoint recovery",
+    "path": "docs/engineering/research/skills/transient-restart/SKILL.md"
   }
 ]

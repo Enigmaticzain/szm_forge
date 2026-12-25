@@ -7,7 +7,8 @@ import json
 import unittest
 from unittest.mock import patch
 
-from . import annual, library, register as reg
+from . import annual, evidence as ev, library, register as reg
+from .trials import revalidate
 
 
 class Expansion(unittest.TestCase):
@@ -27,6 +28,20 @@ class Expansion(unittest.TestCase):
                 context = annual.lookup(self.records, task, self.ctx)
                 self.assertEqual((context["case"], context["phase"]), (row["case"], phase))
                 self.assertEqual(context["planning_pins"], row["planning_pins"].split())
+                self.assertTrue(
+                    all(
+                        context[key]
+                        for key in (
+                            "requirement",
+                            "comparator",
+                            "negative",
+                            "procedure",
+                            "route",
+                            "boundary",
+                            "limitations",
+                        )
+                    )
+                )
                 self.assertNotIn(task, seen)
                 seen.add(task)
             self.assertEqual(task, row["last_worker"])
@@ -63,6 +78,8 @@ class Expansion(unittest.TestCase):
 
     def test_earlier_views(self):
         old = reg.read("planning-interface/MASTER_RESEARCH_MANIFEST.json")
+        self.assertEqual(old["assignments"]["436.011"], ["CAP-0012"])
+        old["assignments"]["436.011"] = ["CAP-0022"]
         for field in ("aliases", "assignments"):
             self.assertEqual(self.plan[field], old[field])
         self.assertEqual(self.plan["source_aliases"]["SRC-1019"], "SRC-0302")
@@ -124,3 +141,109 @@ class Expansion(unittest.TestCase):
         for field in ("implementation", "experiment"):
             counts = totals["cases_with"]
             self.assertEqual(counts[field + "s"] + counts["missing_" + field], 1040)
+
+    def test_rotor_and_selected_modules(self):
+        for name in ["W37-11", "CAP-0022", *(f"{s}.011" for s in range(436, 446))]:
+            packet = library.packet(self.records, self.plan, name)
+            data = packet["evidence"]
+            self.assertIn("Inertia.mo#", data["SRC-0209"]["source"])
+            self.assertNotIn("EXP-0116", data)
+            self.assertNotIn("EXP-0117", data)
+            self.assertNotIn("IdealGear", str(data["SRC-0209"]))
+            row = data["EXP-0251"]
+            for k, value in dict(acceleration=4, speed=12, angle=18, work=36).items():
+                self.assertAlmostEqual(row["receipt"]["actual"][k], value)
+            self.assertIn("zero inertia", row["negative"])
+        for i, s, symbol in [
+            (4, 202, "solve"),
+            (9, 202, "linregress"),
+            (13, 1201, "mahalanobis"),
+            (14, 205, "obsv"),
+            (16, 8, "root_mean_squared_error"),
+            (17, 202, "svdvals"),
+        ]:
+            packet = library.packet(self.records, self.plan, f"W37-{i:02}")
+            key = f"SRC-{s:04}"
+            self.assertEqual(packet["evidence"][key]["symbol"], symbol)
+            self.assertEqual(packet["annual_case"]["evidence_levels"][key], "R2")
+        data = deepcopy(self.records["EXP-0251"])
+        data["module_review"]["version"] = "1" * 40
+        with self.assertRaises(ValueError):
+            annual.module_source({**self.records, "EXP-0251": data}, "EXP-0251")
+
+    def test_direct_transient_controls(self):
+        for n in range(1, 21):
+            row = annual.lookup(self.records, f"W24-{n:02}", self.ctx)
+            self.assertEqual(row["experiments"], [f"EXP-{280 + n:04}"])
+            self.assertEqual(self.records[row["experiments"][0]]["annual_case"], row["case"])
+        life = library.packet(self.records, self.plan, "W38-14")
+        self.assertIn("EXP-0233", life["evidence"])
+        self.assertNotIn("SRC-0008", life["evidence"])
+
+
+class Evidence(unittest.TestCase):
+    def test_classification(self):
+        prior = ev.select()
+        key = "EXP-0251"
+        suite, case = ev.definitions()[key]
+        now = ev.inventory({key: (suite, case)})
+
+        def state():
+            return ev.classify(key, suite, case, now, prior)
+
+        self.assertEqual(state(), "valid")
+        prior["results"][key]["actual"]["speed"] = 0
+        self.assertEqual(state(), "failed")
+        prior["results"][key]["status"] = "unavailable"
+        self.assertEqual(state(), "unavailable")
+        now["inputs"][key] = "0" * 64
+        self.assertEqual(state(), "outdated")
+        now["hashes"][case["forge"][0]] = None
+        self.assertEqual(state(), "incompatible")
+
+    def test_select_rejects_change(self):
+        current = ev.inventory(ev.definitions())
+        for path in ["ai_service/solvers/jobs.py", reg.PREFIX + "/trials/revalidate.py"]:
+            bad = deepcopy(current)
+            bad["hashes"][path] = "0" * 64
+            with (
+                patch.object(ev, "inventory", return_value=bad),
+                self.assertRaisesRegex(ValueError, "boundary drift"),
+            ):
+                ev.select()
+        with self.assertRaises(ValueError):
+            ev.approved("0" * 40)
+        with (
+            patch.object(reg, "fingerprint", return_value="0" * 64),
+            self.assertRaisesRegex(ValueError, "receipt digest"),
+        ):
+            ev.approved(ev.BASE)
+
+    def test_replay_only_changed_cases(self):
+        cases = {k: v for k, v in ev.definitions().items() if k in ("EXP-0251", "EXP-0252")}
+        prior = ev.select()
+        prior["inputs"]["EXP-0252"] = "0" * 64
+        with patch.object(
+            revalidate, "run_one", side_effect=ModuleNotFoundError("missing")
+        ) as runner:
+            result = revalidate.replay(cases, prior)
+            self.assertEqual(runner.call_count, 1)
+            self.assertEqual(result["carried"], ["EXP-0251"])
+            self.assertEqual(result["results"]["EXP-0252"]["status"], "unavailable")
+        with patch.object(revalidate, "run_one", side_effect=AssertionError("wrong answer")):
+            result = revalidate.replay(cases, prior)
+            self.assertEqual(result["results"]["EXP-0252"]["status"], "failed")
+
+    def test_versioned_observations(self):
+        original = ev.approved(ev.BASE)
+        for product, changed in [(ev.PREVIOUS, set()), (ev.REPAIR, {"EXP-0231", "EXP-0232"})]:
+            newer = ev.approved(product)
+            self.assertEqual(newer["results"].keys(), original["results"].keys())
+            different = {
+                key
+                for key, val in newer["results"].items()
+                if val["actual"] != original["results"][key]["actual"]
+            }
+            self.assertEqual(different, changed)
+            for key in different:
+                self.assertNotEqual(newer["inputs"][key], original["inputs"][key])

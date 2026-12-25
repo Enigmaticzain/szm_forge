@@ -1,0 +1,309 @@
+[
+  {
+    "id": "EXP-0261",
+    "name": "Filter bearing envelopes and measure a generated 6204",
+    "domain": "B",
+    "formula": "Require d=20, D≤48 and B≤14 in mm. Independently recover bore as twice the smallest radial vertex distance on the centered mesh.",
+    "limits": "Checks nominal geometry and table selection only. No fit tolerance, race geometry, rated life or physical validation.",
+    "fixture": "bearing",
+    "architecture": "ARC-ASSEMBLY-001 at 0b025df5. Detached comparison with a local fixture.",
+    "forge": [
+      "cad_service/standard_parts.py"
+    ],
+    "links": [
+      "ALG-0261",
+      "SKL-0016",
+      "DAT-0013"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0261",
+    "inputs": {
+      "bore_mm": 20,
+      "max_od_mm": 48,
+      "max_width_mm": 14,
+      "series": [
+        "6204",
+        "6304"
+      ]
+    },
+    "expected": {
+      "bore": 20,
+      "od": 47,
+      "width": 14,
+      "violations": 2
+    },
+    "units": {
+      "bore": "mm",
+      "od": "mm",
+      "width": "mm",
+      "violations": "1"
+    },
+    "reference": "W09-07 gives two envelopes, 20 × 47 × 14 and 20 × 52 × 15 mm. DAT-0013 independently supplies the smaller 6200 entry only.",
+    "negative": "Reject the 6304 on housing and width and refuse a voltage unit.",
+    "tolerance": 1e-05,
+    "prototype": "PRT-0261"
+  },
+  {
+    "id": "EXP-0262",
+    "name": "Normalize bulk density and compare a constant-volume substitution",
+    "domain": "E",
+    "formula": "ρ in kg/m³ = 1000 times ρ in g/cm³. m=ρV and Δm=(ρnew−ρprior)V.",
+    "limits": "Only a mass screen. No approval of strength or temperature, downstream invalidation or substitution commit.",
+    "fixture": "material",
+    "architecture": "ARC-MATERIAL-001 at 0b025df5. Detached comparison with a local fixture.",
+    "forge": [
+      "cad_service/material_trace.py",
+      "data/knowledge/materials.json"
+    ],
+    "links": [
+      "ALG-0262",
+      "SKL-0016",
+      "DAT-0014"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0262",
+    "inputs": {
+      "density_g_cm3": 2.7,
+      "reference_g_cm3": 7.8,
+      "cube_edge_mm": 10,
+      "substitution_cm3": 100
+    },
+    "expected": {
+      "rho": 2700,
+      "cube_kg": 0.0027,
+      "change_kg": -0.51
+    },
+    "units": {
+      "rho": "kg/m^3",
+      "cube_kg": "kg",
+      "change_kg": "kg"
+    },
+    "reference": "W03-07 expects 2.700 g and W03-19 expects −510 g. Inspect the density in the FreeCAD 6061-T6 card and compare the local status independently.",
+    "negative": "Reject g/cm² and verify an assumed density stays an assumption. Unknown materials must remain unresolved.",
+    "tolerance": 1e-12,
+    "prototype": "PRT-0262"
+  },
+  {
+    "id": "EXP-0263",
+    "name": "Stage a catalogue delta without rewriting an earlier edition",
+    "domain": "G",
+    "formula": "Index by publisher, package and immutable revision. Classify against the original set and publish the private copy only if every manifest agrees.",
+    "limits": "In-memory staging only. Synthetic IDs check pin shape and collisions. No remote authentication, disk transaction or product migration.",
+    "fixture": "delta",
+    "architecture": "ARC-ASSET-001 at 0b025df5. Detached comparison with a local fixture.",
+    "forge": [
+      "ai_service/assets/supplier_index.py"
+    ],
+    "links": [
+      "ALG-0263",
+      "SKL-0016"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0263",
+    "inputs": {
+      "original_mm": 20,
+      "revised_mm": 22,
+      "rows": 3
+    },
+    "expected": {
+      "unchanged": 1,
+      "new": 1,
+      "revised": 1,
+      "retained": 1
+    },
+    "units": {
+      "unchanged": "1",
+      "new": "1",
+      "revised": "1",
+      "retained": "1"
+    },
+    "reference": "W03-20 has one row per change type. Under W03-03 the 20 mm original stays addressable when the 22 mm edition is added.",
+    "negative": "A conflicting duplicate edition must abort the staged batch and preserve the original. Refuse main as a revision.",
+    "tolerance": 0,
+    "prototype": "PRT-0263"
+  },
+  {
+    "id": "EXP-0264",
+    "name": "Trace an altered mesh to each dependent part",
+    "domain": "G",
+    "formula": "Enumerate the XML include and nested mesh. For each byte count or digest mismatch take the union of affected consumers.",
+    "limits": "Audits a dependency manifest after selecting a trusted root. No mesh parsing, engine dispatch, physics or UR5e import.",
+    "fixture": "assembly",
+    "architecture": "ARC-ASSET-001 at 0b025df5. Detached comparison with a local fixture.",
+    "forge": [
+      "ai_service/assets/mjcf.py",
+      "ai_service/assets/permissions.py"
+    ],
+    "links": [
+      "ALG-0264",
+      "SKL-0016",
+      "DAT-0015"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0264",
+    "inputs": {
+      "files": [
+        "link.xml",
+        "shape.obj"
+      ],
+      "consumers": [
+        "arm",
+        "spare"
+      ]
+    },
+    "expected": {
+      "dependencies": 2,
+      "blocked": 2
+    },
+    "units": {
+      "dependencies": "1",
+      "blocked": "1"
+    },
+    "reference": "W51-19 uses a one-vertex test attachment. Both consumers refer to the altered mesh. DAT-0015 illustrates the larger dependency structure independently.",
+    "negative": "A same-length mesh edit blocks both parts. Reject duplicate dependency paths with conflicting digests.",
+    "tolerance": 0,
+    "prototype": "PRT-0264"
+  },
+  {
+    "id": "EXP-0265",
+    "name": "Detect missing sensor intervals under bounded jitter",
+    "domain": "J",
+    "formula": "For consecutive timestamps, k=round(Δt/10 ms). Accept k≥1 only within 1 ms of k periods and count k−1 missing samples.",
+    "limits": "Synthetic regular clock only. The NAB labels motivate preserving missingness, but provide no support for this sampling period. No production ingestion.",
+    "fixture": "timing",
+    "architecture": "ARC-TWIN-001 at 0b025df5. Detached comparison with a local fixture.",
+    "forge": [
+      "src/DigitalTwin/SensorTelemetry.cpp"
+    ],
+    "links": [
+      "ALG-0265",
+      "SKL-0016",
+      "DAT-0016"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0265",
+    "inputs": {
+      "times_ms": [
+        0,
+        10,
+        40,
+        50
+      ],
+      "period_ms": 10,
+      "jitter_ms": 1
+    },
+    "expected": {
+      "missing": 2,
+      "jitter": 0
+    },
+    "units": {
+      "missing": "1",
+      "jitter": "1"
+    },
+    "reference": "W36-09 spans five nominal intervals. Four observations leave two unobserved positions. Compare the jitter-only sequence 0,11,20,31 ms.",
+    "negative": "Quarantine decreasing times and a 15 ms interval halfway between adjacent counts.",
+    "tolerance": 0
+  },
+  {
+    "id": "EXP-0266",
+    "name": "Propagate an export restriction to derived observations",
+    "domain": "G",
+    "formula": "Admit a derived row only when every known parent and the registry explicitly allow export. Fail closed on absent ancestry.",
+    "limits": "Synthetic rights fixtures only. This neither interprets a real license nor authorizes commercial use.",
+    "fixture": "lineage",
+    "architecture": "ARC-ASSET-001 at 0b025df5. Detached comparison with a local fixture.",
+    "forge": [
+      "ai_service/assets/permissions.py"
+    ],
+    "links": [
+      "ALG-0266",
+      "SKL-0016"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0266",
+    "inputs": {
+      "parents": 3,
+      "rows_per_parent": 100,
+      "restricted_parents": 1
+    },
+    "expected": {
+      "admitted": 200,
+      "excluded": 100
+    },
+    "units": {
+      "admitted": "1",
+      "excluded": "1"
+    },
+    "reference": "W51-05 has 300 original fixture rows. The restricted parent excludes its 100 descendants. Verify a mixed parent set separately.",
+    "negative": "An absent parent, an empty parent set or a denied co-parent must prevent admission. An unknown model right stays unknown.",
+    "tolerance": 0,
+    "prototype": "PRT-0266"
+  },
+  {
+    "id": "EXP-0267",
+    "name": "Check a milling feed request at the machine limit",
+    "domain": "I",
+    "formula": "Table feed in mm/min equals number of flutes times chip load in mm/tooth times rev/min. Report excess over the declared cap.",
+    "limits": "Arithmetic and limit flag only. No UI execution, tool recommendation, process approval or machine command.",
+    "fixture": "feed",
+    "architecture": "ARC-MANUFACTURING-001 at 0b025df5. Detached comparison with a local fixture.",
+    "forge": [
+      "src/WebViewer/react-app/src/components/ManufacturingDashboard.tsx"
+    ],
+    "links": [
+      "ALG-0267",
+      "SKL-0016",
+      "DAT-0017"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0267",
+    "inputs": {
+      "flutes": 4,
+      "chip_mm_per_tooth": 0.05,
+      "rpm": 3000,
+      "limit_mm_min": 500
+    },
+    "expected": {
+      "requested_mm_min": 600,
+      "excess_mm_min": 100
+    },
+    "units": {
+      "requested_mm_min": "mm/min",
+      "excess_mm_min": "mm/min"
+    },
+    "reference": "W42-14 requires 600 mm/min and review of the 100 mm/min excess. DAT-0017 exposes missing tool fields that a real feed decision needs.",
+    "negative": "Reject zero teeth. A request above the cap must be flagged before any command could be considered.",
+    "tolerance": 0
+  },
+  {
+    "id": "EXP-0268",
+    "name": "Separate retransmissions from sensor restarts",
+    "domain": "J",
+    "formula": "Key each observation by stream, boot ID and sequence. Keep only the first copy if values agree and flag conflicts.",
+    "limits": "Single-stream in-memory ledger. No retention policy, time-series integration or device authentication. NAB labels supply no boot counter.",
+    "fixture": "dedup",
+    "architecture": "ARC-TWIN-001 at 0b025df5. Detached comparison with a local fixture.",
+    "forge": [
+      "src/DigitalTwin/SensorTelemetry.cpp"
+    ],
+    "links": [
+      "ALG-0268",
+      "SKL-0016",
+      "DAT-0016"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0268",
+    "inputs": {
+      "stream": "temp",
+      "boots": [
+        "a",
+        "b"
+      ],
+      "sequence": 1,
+      "temperature_K": 300
+    },
+    "expected": {
+      "kept": 2,
+      "sum_K": 600
+    },
+    "units": {
+      "kept": "1",
+      "sum_K": "K"
+    },
+    "reference": "W36-07 reuses sequence one across two boot identities. The checksum sum of the two retained temperatures is a fixture diagnostic only.",
+    "negative": "An identical replay must add no row. Reject a differing value for an already seen key.",
+    "tolerance": 0
+  }
+]

@@ -1,0 +1,421 @@
+[
+  {
+    "id": "EXP-0271",
+    "name": "Identity after renaming and moving repeated bolts",
+    "domain": "B",
+    "formula": "Group by definition ID, address by unique instance ID and increment only the moved occurrence revision.",
+    "limits": "Fixture-authored placement and part contract only. No viewport selection, fit or solid geometry claim.",
+    "fixture": "occurrence",
+    "architecture": "ARC-COMPONENT-001 at 0b025df5. Detached comparison only.",
+    "forge": [
+      "cad_service/documents.py",
+      "cad_service/result_validity.py",
+      "cad_service/material_trace.py",
+      "data/knowledge/materials.json",
+      "cad_service/part_contract.py"
+    ],
+    "links": [
+      "ALG-0271",
+      "SKL-0017"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0271",
+    "inputs": {
+      "spec": "M8 hex bolt",
+      "centres_mm": [
+        [
+          0,
+          0
+        ],
+        [
+          80,
+          0
+        ],
+        [
+          80,
+          60
+        ],
+        [
+          0,
+          60
+        ]
+      ],
+      "move_x_mm": 5
+    },
+    "expected": {
+      "ids": 4,
+      "definitions": 1,
+      "moved_revision": 2
+    },
+    "units": {
+      "ids": "1",
+      "definitions": "1",
+      "moved_revision": "1"
+    },
+    "reference": "Independently enumerate four corner IDs before reopening in a fresh process. Two labels coincide. Compare all four placements, parent references and sibling revisions.",
+    "negative": "Reusing the first instance ID for another corner must fail part validation.",
+    "tolerance": 0,
+    "prototype": "PRT-0271"
+  },
+  {
+    "id": "EXP-0272",
+    "name": "Concurrent width edits with a shared base",
+    "domain": "L",
+    "formula": "Compare stored revision with the writer precondition under the document lock. Only one unequal edit at R13 may advance to R14.",
+    "limits": "Two threads on a local filesystem. Draft retention is in the comparison harness. No distributed merge, project branch or UI retry proof.",
+    "fixture": "editors",
+    "architecture": "ARC-PERSISTENCE-001 at 0b025df5. Detached comparison only.",
+    "forge": [
+      "cad_service/documents.py",
+      "cad_service/result_validity.py",
+      "cad_service/material_trace.py",
+      "data/knowledge/materials.json"
+    ],
+    "links": [
+      "ALG-0272",
+      "SKL-0017"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0272",
+    "inputs": {
+      "revision": 13,
+      "width_mm": 80,
+      "proposed_mm": [
+        85,
+        90
+      ]
+    },
+    "expected": {
+      "revision": 14,
+      "writes": 1,
+      "draft_separation": 5
+    },
+    "units": {
+      "revision": "1",
+      "writes": "1",
+      "draft_separation": "mm"
+    },
+    "reference": "Two independent DocumentStore objects synchronize their reads before writing. Either winner is valid. Reopen in a third process and compare the winning width, audit prefix and conflicting draft.",
+    "negative": "The other writer must raise RevisionConflict with expected R13 and current R14. Retain the alternate width separately.",
+    "tolerance": 0,
+    "prototype": "PRT-0272"
+  },
+  {
+    "id": "EXP-0273",
+    "name": "Atomic bore and bolt replacement under a failed save",
+    "domain": "A",
+    "formula": "Commit the combined geometry and hardware edit with one expected revision. Diameter equals twice the authored cutter radius.",
+    "limits": "Single CAD assembly with simplified fastener display. No hard power loss, multi-file recovery, three-generation autosave or fit proof.",
+    "fixture": "transaction",
+    "architecture": "ARC-PERSISTENCE-001 at 0b025df5. Detached comparison only.",
+    "forge": [
+      "cad_service/documents.py",
+      "cad_service/result_validity.py",
+      "cad_service/material_trace.py",
+      "data/knowledge/materials.json",
+      "cad_service/main.py",
+      "cad_service/bounds.py",
+      "cad_service/plate.py",
+      "cad_service/assembly_report.py",
+      "cad_service/standard_parts.py"
+    ],
+    "links": [
+      "ALG-0273",
+      "SKL-0017"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0273",
+    "inputs": {
+      "revision": 7,
+      "diameter_mm": [
+        9,
+        10
+      ],
+      "family": [
+        "hex_bolt",
+        "shcs"
+      ]
+    },
+    "expected": {
+      "revision": 8,
+      "diameter": 10,
+      "commits": 1
+    },
+    "units": {
+      "revision": "1",
+      "diameter": "mm",
+      "commits": "1"
+    },
+    "reference": "Compare persisted bytes before and after invalid input and an injected final rename failure. For the valid HTTP request reopen from a fresh process and require both edits and one audit entry.",
+    "negative": "Reject an unknown replacement family with HTTP 422. A failed atomic replacement must leave the prior bytes and no staged file.",
+    "tolerance": 0,
+    "prototype": "PRT-0273"
+  },
+  {
+    "id": "EXP-0274",
+    "name": "Refuse late volume and mesh publication",
+    "domain": "L",
+    "formula": "V=Lwh. Accept a publication only if the active request, document and revision still match.",
+    "limits": "Analytic fixture supplies both volumes. Only publication and mesh currency are exercised. No tessellator, viewport or client error indicator.",
+    "fixture": "delayed",
+    "architecture": "ARC-RESULTS-001 at 0b025df5. Detached comparison only.",
+    "forge": [
+      "cad_service/documents.py",
+      "cad_service/result_validity.py",
+      "cad_service/material_trace.py",
+      "data/knowledge/materials.json"
+    ],
+    "links": [
+      "ALG-0274",
+      "SKL-0017"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0274",
+    "inputs": {
+      "length_mm": 100,
+      "width_mm": 80,
+      "thickness_mm": [
+        6,
+        8
+      ],
+      "revision": [
+        7,
+        8
+      ]
+    },
+    "expected": {
+      "volume": 64000,
+      "revision": 8,
+      "mesh_revision": 8
+    },
+    "units": {
+      "volume": "mm^3",
+      "revision": "1",
+      "mesh_revision": "1"
+    },
+    "reference": "Volume changes from 48,000 to 64,000 mm³. Publish the second value and mesh revision first, then compare the whole on-disk record before and after stale callbacks.",
+    "negative": "A cancelled R7 volume request and a mesh completion stamped R7 must both fail after the R8 update.",
+    "tolerance": 0,
+    "prototype": "PRT-0274"
+  },
+  {
+    "id": "EXP-0275",
+    "name": "Trace a clearance expression across a geometry edit",
+    "domain": "L",
+    "formula": "Required height equals the sum of plate thickness and clearance. Retain named contributions in the value, bind to the geometry projection and reevaluate validity after edits.",
+    "limits": "Two scalar inputs encoded by box heights in one authored document. No expression parser, navigation UI or independent source revision per operand.",
+    "fixture": "provenance",
+    "architecture": "ARC-RESULTS-001 at 0b025df5. Detached comparison only.",
+    "forge": [
+      "cad_service/documents.py",
+      "cad_service/result_validity.py",
+      "cad_service/material_trace.py",
+      "data/knowledge/materials.json"
+    ],
+    "links": [
+      "ALG-0275",
+      "SKL-0017"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0275",
+    "inputs": {
+      "plate_mm": 12,
+      "clearance_mm": [
+        2,
+        3
+      ]
+    },
+    "expected": {
+      "height": 14,
+      "sources": 2,
+      "input_revision": 1
+    },
+    "units": {
+      "height": "mm",
+      "sources": "1",
+      "input_revision": "1"
+    },
+    "reference": "At source R1 the independent sum is 12 + 2 = 14 mm. Read both named values from disk. At R2 the new clearance is 3 mm so the old 14 mm result is historical.",
+    "negative": "Refuse to present the old calculation as valid after changing the clearance input. Preserve the original output.",
+    "tolerance": 0,
+    "prototype": "PRT-0275"
+  },
+  {
+    "id": "EXP-0276",
+    "name": "M8 nominal ports after pitch and hand changes",
+    "domain": "B",
+    "formula": "For positive rotation about +Z, signed advance = ±turns × lead. The ideal metric basic profile gives d2=d−0.64951905P and D1=D−1.08253175P.",
+    "limits": "Separate hand and class fields. No free-form LH parser, geometry section, real motion inhibition, gauge tolerance or manufactured limit.",
+    "fixture": "mates",
+    "architecture": "ARC-COMPONENT-001 at 0b025df5. Detached comparison only.",
+    "forge": [
+      "cad_service/standard_parts.py",
+      "cad_service/thread_records.py"
+    ],
+    "links": [
+      "ALG-0276",
+      "SKL-0017"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0276",
+    "inputs": {
+      "designation": "M8 × 1.25",
+      "classes": [
+        "6g",
+        "6H"
+      ],
+      "turns": 4,
+      "fine_pitch_mm": 1
+    },
+    "expected": {
+      "right": 5,
+      "left": -5,
+      "pitch_diameter": 7.1881011875,
+      "minor_diameter": 6.91746825
+    },
+    "units": {
+      "right": "mm",
+      "left": "mm",
+      "pitch_diameter": "mm",
+      "minor_diameter": "mm"
+    },
+    "reference": "Apply the W02 basic profile coefficients independently to the M8 coarse bolt and fine nut. Convert the SI port lead back to mm. Expect ±5 mm in four single-start turns.",
+    "negative": "Reject nominal pairing of a coarse nut with either a fine bolt or a left-hand coarse bolt. Check issue codes independently and retain absent measured diameter limits.",
+    "tolerance": 1e-07,
+    "prototype": "PRT-0276"
+  },
+  {
+    "id": "EXP-0277",
+    "name": "Recompute mass but retain volume on a density change",
+    "domain": "E",
+    "formula": "Convert g/cm³ to kg/m³ by a factor of 1000. For fixed volume Δm=VΔρ in SI. Invalidate mass only when density changes at fixed geometry.",
+    "limits": "Explicit densities are assumptions. No measurement provenance, temperature acceptance, inertia solve or load propagation.",
+    "fixture": "density",
+    "architecture": "ARC-MATERIAL-001 at 0b025df5. Detached comparison only.",
+    "forge": [
+      "cad_service/documents.py",
+      "cad_service/result_validity.py",
+      "cad_service/material_trace.py",
+      "data/knowledge/materials.json",
+      "cad_service/main.py",
+      "cad_service/bounds.py",
+      "cad_service/plate.py",
+      "cad_service/assembly_report.py",
+      "cad_service/standard_parts.py",
+      "ai_service/solvers/units.py",
+      "ai_service/solvers/errors.py"
+    ],
+    "links": [
+      "ALG-0277",
+      "SKL-0017"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0277",
+    "inputs": {
+      "density_g_cm3": 2.7,
+      "cube_edge_mm": 10,
+      "block_mm": [
+        100,
+        100,
+        10
+      ],
+      "old_kg_m3": 7800
+    },
+    "expected": {
+      "density": 2700,
+      "cube_mass": 0.0027,
+      "block_volume": 100000,
+      "mass_change": -0.51
+    },
+    "units": {
+      "density": "kg/m^3",
+      "cube_mass": "kg",
+      "block_volume": "mm^3",
+      "mass_change": "kg"
+    },
+    "reference": "One cm³ at 2.70 g/cm³ is 2.70 g. The 100 cm³ block loses 510 g. Compare HTTP measurements, material status and persisted validity flags.",
+    "negative": "Reject areal density as volume density. A replacement with unknown density must return 422 on mass recomputation.",
+    "tolerance": 1e-09,
+    "prototype": "PRT-0277"
+  },
+  {
+    "id": "EXP-0278",
+    "name": "Dependency closure, cycle isolation and one-time rebuild",
+    "domain": "L",
+    "formula": "Topologically propagate paths from pitch, release a child after all parents complete, and subtract the shaft from the bore for diametral clearance.",
+    "limits": "Standalone CPython reproduction. CycleError gives one witness, not a full decomposition of all strongly connected components. Explicit paths are bounded here to a tiny fixture. Forge scheduling remains untested.",
+    "fixture": "dependencies",
+    "architecture": "ARC-RESULTS-001 at 0b025df5. Detached comparison only.",
+    "forge": [
+      "cad_service/result_validity.py"
+    ],
+    "links": [
+      "ALG-0278",
+      "SKL-0017",
+      "SRC-1211"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0278",
+    "inputs": {
+      "source": "pitch",
+      "cyclic_edges": [
+        "A→B",
+        "B→C",
+        "C→A"
+      ],
+      "bore_mm": 20.03,
+      "shaft_mm": 19.98
+    },
+    "expected": {
+      "affected": 3,
+      "drawing_paths": 3,
+      "cycle_size": 3,
+      "clearance": 0.05,
+      "rebuilds": 1
+    },
+    "units": {
+      "affected": "1",
+      "drawing_paths": "1",
+      "cycle_size": "1",
+      "clearance": "mm",
+      "rebuilds": "1"
+    },
+    "reference": "Enumerate pitch→helix, pitch→mate and drawing paths independently. A three-node ring must leave width schedulable. Direct subtraction in μm gives 50 μm.",
+    "negative": "Reject an implicit predecessor with no authored node. Detect the cycle and withhold gap evaluation if either fresh parent value fails.",
+    "tolerance": 1e-12
+  },
+  {
+    "id": "EXP-0279",
+    "name": "Preserve explicit millimetres through legacy migration",
+    "domain": "L",
+    "formula": "For an explicitly authored millimetre length, project metres as x/1000. Preserve the mm source and verify migration is idempotent.",
+    "limits": "Forge v1 defaults a missing unit to mm. Strict preflight and source retention belong to this experiment. The store persists mm, not an SI project schema.",
+    "fixture": "migration",
+    "architecture": "ARC-PERSISTENCE-001 at 0b025df5. Detached comparison only.",
+    "forge": [
+      "cad_service/documents.py",
+      "cad_service/result_validity.py",
+      "cad_service/material_trace.py",
+      "data/knowledge/materials.json",
+      "ai_service/solvers/units.py",
+      "ai_service/solvers/errors.py"
+    ],
+    "links": [
+      "ALG-0279",
+      "SKL-0017"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0279",
+    "inputs": {
+      "schema": 1,
+      "unit": "mm",
+      "height": 10,
+      "revision": 7
+    },
+    "expected": {
+      "original": 0.01,
+      "reopened": 0.01,
+      "revision": 7
+    },
+    "units": {
+      "original": "m",
+      "reopened": "m",
+      "revision": "1"
+    },
+    "reference": "Keep original bytes outside the store. Compare the migrated record to a fresh-process read and independently require 0.01 m both times.",
+    "negative": "Adapter rejects missing unit context before opening. Forge must reject an explicit unsupported inch record and leave its bytes unchanged.",
+    "tolerance": 1e-12,
+    "prototype": "PRT-0279"
+  }
+]

@@ -1,0 +1,82 @@
+[
+  {
+    "id": "ALG-0261",
+    "name": "Filter bearing envelopes and measure a generated 6204",
+    "domain": "B",
+    "formula": "Require d=20, D≤48 and B≤14 in mm. Independently recover bore as twice the smallest radial vertex distance on the centered mesh.",
+    "limits": "Checks nominal geometry and table selection only. No fit tolerance, race geometry, rated life or physical validation.",
+    "units": "bore in mm, od in mm, width in mm, violations in 1",
+    "complexity": "Scan the catalogue once and check one mesh in O(vertices).",
+    "experiment": "EXP-0261"
+  },
+  {
+    "id": "ALG-0262",
+    "name": "Normalize bulk density and compare a constant-volume substitution",
+    "domain": "E",
+    "formula": "ρ in kg/m³ = 1000 times ρ in g/cm³. m=ρV and Δm=(ρnew−ρprior)V.",
+    "limits": "Only a mass screen. No approval of strength or temperature, downstream invalidation or substitution commit.",
+    "units": "rho in kg/m^3, cube_kg in kg, change_kg in kg",
+    "complexity": "Constant arithmetic per material after register lookup.",
+    "experiment": "EXP-0262"
+  },
+  {
+    "id": "ALG-0263",
+    "name": "Stage a catalogue delta without rewriting an earlier edition",
+    "domain": "G",
+    "formula": "Index by publisher, package and immutable revision. Classify against the original set and publish the private copy only if every manifest agrees.",
+    "limits": "In-memory staging only. Synthetic IDs check pin shape and collisions. No remote authentication, disk transaction or product migration.",
+    "units": "unchanged in 1, new in 1, revised in 1, retained in 1",
+    "complexity": "Linear in catalogue plus batch size, with a full staged copy.",
+    "experiment": "EXP-0263"
+  },
+  {
+    "id": "ALG-0264",
+    "name": "Trace an altered mesh to each dependent part",
+    "domain": "G",
+    "formula": "Enumerate the XML include and nested mesh. For each byte count or digest mismatch take the union of affected consumers.",
+    "limits": "Audits a dependency manifest after selecting a trusted root. No mesh parsing, engine dispatch, physics or UR5e import.",
+    "units": "dependencies in 1, blocked in 1",
+    "complexity": "Linear in input bytes and dependency edges.",
+    "experiment": "EXP-0264"
+  },
+  {
+    "id": "ALG-0265",
+    "name": "Detect missing sensor intervals under bounded jitter",
+    "domain": "J",
+    "formula": "For consecutive timestamps, k=round(Δt/10 ms). Accept k≥1 only within 1 ms of k periods and count k−1 missing samples.",
+    "limits": "Synthetic regular clock only. The NAB labels motivate preserving missingness, but provide no support for this sampling period. No production ingestion.",
+    "units": "missing in 1, jitter in 1",
+    "complexity": "Linear in timestamps with one interval state in streaming form.",
+    "experiment": "EXP-0265"
+  },
+  {
+    "id": "ALG-0266",
+    "name": "Propagate an export restriction to derived observations",
+    "domain": "G",
+    "formula": "Admit a derived row only when every known parent and the registry explicitly allow export. Fail closed on absent ancestry.",
+    "limits": "Synthetic rights fixtures only. This neither interprets a real license nor authorizes commercial use.",
+    "units": "admitted in 1, excluded in 1",
+    "complexity": "O(rows plus parent references) for a single derivation level.",
+    "experiment": "EXP-0266"
+  },
+  {
+    "id": "ALG-0267",
+    "name": "Check a milling feed request at the machine limit",
+    "domain": "I",
+    "formula": "Table feed in mm/min equals number of flutes times chip load in mm/tooth times rev/min. Report excess over the declared cap.",
+    "limits": "Arithmetic and limit flag only. No UI execution, tool recommendation, process approval or machine command.",
+    "units": "requested_mm_min in mm/min, excess_mm_min in mm/min",
+    "complexity": "Constant arithmetic per input tuple.",
+    "experiment": "EXP-0267"
+  },
+  {
+    "id": "ALG-0268",
+    "name": "Separate retransmissions from sensor restarts",
+    "domain": "J",
+    "formula": "Key each observation by stream, boot ID and sequence. Keep only the first copy if values agree and flag conflicts.",
+    "limits": "Single-stream in-memory ledger. No retention policy, time-series integration or device authentication. NAB labels supply no boot counter.",
+    "units": "kept in 1, sum_K in K",
+    "complexity": "Expected O(1) lookup per frame and O(unique keys) storage.",
+    "experiment": "EXP-0268"
+  }
+]

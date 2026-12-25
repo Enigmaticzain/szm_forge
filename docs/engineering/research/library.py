@@ -71,6 +71,8 @@ def planning(records):
         architecture=arc["manifest"],
         annual_preview=reg.ANNUAL,
         annual_coverage=annual.SUMMARY,
+        annual_inputs=annual.SNAPSHOT,
+        product_evidence="trials/products/index.json",
         annual_matrix=annual.MATRIX,
         architecture_preview=annual.ARCH,
         scope=SCOPE,
@@ -244,10 +246,15 @@ def choose(manifest, request):
 
 def packet(records, manifest, request):
     case = annual.lookup(records, request)
-    if case and request not in manifest["assignments"]:
+    if case:
         # Use only the case selection. Never imply that all experiments on a
         # broad capability were reviewed against every worker in that group.
         entry = {"ids": case["capabilities"], "name": case["title"], "topic": case["topic"]}
+        if request in manifest["assignments"]:
+            # Preserve the capability identity but keep worker evidence as
+            # narrow as the other nine phases of the same case.
+            cap = choose(manifest, request)
+            entry.update(id=cap, name=records[cap]["name"])
         ids = (
             case["implementations"] + case["experiments"] + case["prototypes"] + case["candidates"]
         )
@@ -266,7 +273,8 @@ def packet(records, manifest, request):
             evidence[i] = subset(
                 row,
                 "name repository version revision source symbol docs tests method required_inputs outputs dependencies "
-                "hardware license terms obligations commercial integration risks limits next maturity demonstration_scope",
+                "hardware license terms obligations commercial integration risks limits next maturity demonstration_scope "
+                "forge blob dependency_manifest alternatives check",
             )
         elif i.startswith("ALG-"):
             evidence[i] = subset(row, "name formula units complexity scope limits experiment")
@@ -274,10 +282,37 @@ def packet(records, manifest, request):
             evidence[i] = subset(
                 row,
                 "name command objective inputs fixture expected tolerance negative "
-                "reference limits receipt variants reject",
+                "reference limits receipt variants reject module_review forge formula units architecture evidence_product",
             )
         elif not i.startswith("LIC-"):
             evidence[i] = {k: v for k, v in row.items() if k not in {"forge", "links", "index"}}
+    # One repository may have several independently inspected modules.
+    # Present the specific symbol and its own scope without carrying over
+    # evidence for an unrelated module (e.g. IdealGear instead of Inertia).
+    for trial in case["experiments"] if case else (["EXP-0251"] if request == "CAP-0022" else []):
+        experiment = records[trial]
+        if "module_review" not in experiment:
+            continue
+        source_id = annual.module_source(records, trial)
+        source = records[source_id]
+        evidence[source_id] = dict(
+            subset(source, "name repository dependencies license commercial obligations"),
+            **experiment["module_review"],
+            maturity="R2",
+            method=experiment["formula"],
+            required_inputs=experiment["inputs"],
+            outputs=experiment["units"],
+            limits=experiment["limits"],
+            forge=experiment["forge"],
+            hardware="Detached CPU reference. No upstream runtime or target hardware qualification.",
+            integration=experiment["architecture"],
+        )
+        if trial == "EXP-0251":
+            evidence[source_id]["required_inputs"] = {
+                "torque": {"type": "float", "unit": "N*m"},
+                "inertia": {"type": "float", "unit": "kg*m^2"},
+                "duration": {"type": "float", "unit": "s"},
+            }
     return dict(
         request=request,
         annual_case=case,
