@@ -60,3 +60,16 @@ def test_actual_window_and_uncertainty(client):
 def test_invalid_numbers(client, value):
     assert ingest(client, 10, value).status_code == 422
     assert query(client).json()["data_point_count"] == 0
+
+
+def test_unlabelled_samples_not_silently_reinterpreted(client):
+    assert ingest(client, 8, 0).status_code == 200
+    result = query(client, time_window_seconds=1).json()
+    assert result["data_points"][0]["unit"] is None
+    assert result["data_points"][0]["uncertainty"] is None
+    assert result["statistics"]["stdev"] is None
+    assert ingest(client, 9, 0, unit="K").status_code == 409
+    assert query(client, end_time=20, time_window_seconds=2).json()["statistics"] is None
+    assert client.post("/telemetry/alert/set", json={
+        "stream_id": "s", "sensor_type": "T", "warning_low": 300, "critical_low": 310
+    }).status_code == 422
