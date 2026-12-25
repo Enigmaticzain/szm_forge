@@ -313,11 +313,19 @@ def stage_cpp_plan04(summary: dict, inc: Dict[str, Path], jobs: int) -> bool:
     passed = int(m.group(1)) if m else 0
     failed = int(m.group(2)) if m else -1
     ok = rc == 0 and failed == 0 and passed >= 118
+    cxx_version = subprocess.run([os.environ.get("CXX", "g++"), "--version"],
+                                 capture_output=True, text=True).stdout.splitlines()[:1]
     summary["cpp_plan04"] = {"ok": ok, "passed": passed, "failed": failed, "metrics": metrics,
+                             "cxx_version": cxx_version[0] if cxx_version else "unknown",
                              "includes": {k: str(v.relative_to(ROOT)) if v.is_relative_to(ROOT) else str(v) for k, v in inc.items()}}
     print(f"  C++ Plan 04: {passed} passed, {failed} failed", flush=True)
     if not ok:
         print(out[-3000:])
+        # Name each failing check as an annotation (log/artifact access is
+        # not always possible after the run).
+        for line in out.splitlines():
+            if "[FAIL]" in line:
+                print(f"::error title=plan04 cpp_plan04 check::{line.strip()[:300]}", flush=True)
     return ok
 
 
