@@ -125,7 +125,15 @@ class DispatchTests(unittest.TestCase):
                 patch.object(plan, "working_products", return_value={10: dispatch.SOURCE}), \
                 contextlib.redirect_stdout(buf):
             returns.board(None, True)
-        self.assertIn("Next: 11.", buf.getvalue())
+        # With every batch-11 worker published ready in-tree the board routes
+        # to the 11B integration; otherwise it routes to the worker batch.
+        def ready(key):
+            path = plan.ROOT / plan.returns.path(key)
+            return path.is_file() and plan.returns.validate(
+                plan.returns.parse(path.read_bytes()), key)["status"] == "ready"
+        workers = [f"11.{i:03d}" for i in range(1, 25)]
+        expected = "Next: 11B." if all(ready(key) for key in workers) else "Next: 11."
+        self.assertIn(expected, buf.getvalue())
         self.assertIn("Local reports only", buf.getvalue())
 
     def test_bundle_has_one_prompt_per_active_worker_and_never_overwrites(self):

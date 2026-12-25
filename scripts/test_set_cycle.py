@@ -132,9 +132,27 @@ class CycleTests(unittest.TestCase):
             pending = [key for key in self.batches[11] if not ready(key)]
             if pending:
                 self.assertIn("Start now", self.issue("--resume", pending[0]))
-            self.assertIn(plan.flow.SOURCE, self.issue("--set", "11B"))
-            self.assertIn("PREVIEW ONLY", self.issue("--set", "12"))
-            self.assertIn("working commit " + "e"*40, self.issue("--prompt", "11.002", "--base", "e"*40))
+            # Once 11B.001 is published ready in this tree the set prompt is
+            # the verification note; before publication it issues SOURCE.
+            b001_path = plan.ROOT / plan.returns.path("11B.001")
+            b001_ready = b001_path.is_file() and plan.returns.validate(
+                plan.returns.parse(b001_path.read_bytes()), "11B.001")["status"] == "ready"
+            if b001_ready:
+                self.assertIn("Published return on main", self.issue("--set", "11B"))
+            else:
+                self.assertIn(plan.flow.SOURCE, self.issue("--set", "11B"))
+            # Batch 12 shows PREVIEW ONLY until its workers are issued; once
+            # ready returns exist in-tree each worker prompts as published.
+            ready_12 = [key for key in self.batches[12] if ready(key)]
+            if ready_12:
+                self.assertIn("Published return on main", self.issue("--set", "12"))
+            else:
+                self.assertIn("PREVIEW ONLY", self.issue("--set", "12"))
+            if ready("11.002"):
+                self.assertIn("Published return on main",
+                              self.issue("--prompt", "11.002", "--base", "e"*40))
+            else:
+                self.assertIn("working commit " + "e"*40, self.issue("--prompt", "11.002", "--base", "e"*40))
         final = {max(self.batches): "f"*40}
         with patch.object(plan, "working_products", return_value=final):
             with patch.object(plan, "handoffs", return_value={}):
