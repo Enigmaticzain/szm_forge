@@ -1,0 +1,102 @@
+{
+  "task": "11.009",
+  "status": "ready",
+  "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "tested": "af1058d252e2647d19629a040e3d4093ce774878",
+  "owner": "Persistence recovery reviewer (repository agent, report-only). Continuation session arena/f45801bd-szm-forge completing the original session arena/71126157-szm-forge (PR #138 head fa1fd7674c22b99311c21f42dea0142ee6351744); this PR supersedes #138 with the evidence preserved and independently re-run.",
+  "summary": "Replay of persistence recovery and stale jobs (PERSISTENCE-RECOVERY) complete and independently re-run. All brief cases were injected independently against real saves on issued product 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd (plan --context after full-history fetch; exercised paths blob-identical to current main d460619d3b59452c34334a6e7846a3cb313b80fb): quota exhaustion, write interruption before replacement, malformed storage (corrupt bytes + future schema), dangling mate references and stale solver completion. Every non-malformed case reopens the identical prior revision (within-run sha256-identical bytes, same ID, revision, units mm/m tags and material identity); late stale output is rejected (RevisionConflict on mark_mesh_current at revision 2, legacy solver rows dropped on open, stale shapeRevision fails isResultCurrent); every failure carries a visible warning and the prior valid revision is never silently discarded. Evidence in docs/reports/11.009/: replay.md, traces.md (original 2026-12-20 runs T1-T5 plus continuation re-run 2026-12-24), store-replay.json, snapshot-replay.json, replay_store.py, replay_snapshot.mjs, proposed-plan-published-fix.patch (shared-tooling CI defect proposal for integrator/ops). No product, test, fixture or registry file changed; scope is docs/reports/11.009 only. Ready for independent review and delegated integration; not self-approved.",
+  "skills": "szm-feature-reconstruction: traced the production save/reopen path (persistProject/loadPersistedProject/restoreProjectFile and DocumentStore.create/update/get/mark_mesh_current), verified both pinned playwright blobs against docs/engineering/REUSE.md (originally git hash-object; continuation re-verified via GitHub API blob SHAs, exact match), and reconstructed the brief replay protocol as differential injections: one fresh real save per case, one fault each, hash before/after, compare reopened units/IDs/revisions. review-changes: risk-ordered review of the replacement boundary (os.replace, localStorage.setItem, staged encode before write) where a fault could destroy the prior revision; callers traced with git grep (knowledge graph unavailable in this environment).",
+  "sources_and_rights": "Pinned reuse inspected, no code copied (report-only): playwright packages/playwright-core/src/client/page.ts (locator) blob a3f9fc399cfc7baae5a94d1ce05dbea02ed78c01 at bc164873ac80976fdef1f27fa9ca05a376ab712b; playwright packages/playwright-core/src/client/tracing.ts (start) blob f4152f85eacf68f6f983959e10ed1553f24a55e0 at the same revision; both Apache-2.0 and equal to docs/engineering/REUSE.md rows 84-85 (continuation verified with gh api contents .sha on 2026-12-24). Product implementations exercised read-only and owned by this repository: cad_service/documents.py, new ui/src/offline/projectPersistence.ts, new ui/src/offline/partContract.ts. Tooling: pytest 9.2.0, fastapi 0.165.2 (pinned from cad_service/requirements.txt), numpy/trimesh/shapely/mapbox-earcut/manifold3d wheels, vitest 4.1.10 from new ui/package.json, esbuild from the same install used only to bundle the unmodified product codec for the snapshot harness.",
+  "decisions": "1) Original session ran on 6515c4fb with the PREVIEW-ONLY caveat caused by a shallow clone; after git fetch --unshallow, plan --context 11.009 issues product_sha 6515c4fb, so the continuation kept base=tested-product 6515c4fb and proved every exercised path blob-identical to current main d460619d (empty git diff, blob SHAs tabulated in replay.md) instead of substituting approved_product_sha 999b7a9db195b078de492828cf5419fbb72f895f. 2) Report-only harnesses (replay_store.py, replay_snapshot.mjs) live in docs/reports/11.009/ and drive unmodified product code, so injection evidence exists independently of shipped suites and reruns verbatim. 3) Real saves (temp files, localStorage snapshot) over synthetic fixtures so the hash protocol is literal; one fresh save per case keeps injections independent. 4) Recovery suite run under two runners (pytest and stdlib unittest) so a runner defect cannot masquerade as a product result; continuation session (distinct from PR #138 author session) repeated all cases as the independent repetition. 5) npm install --ignore-scripts (puppeteer postinstall browser download not needed and network-blocked); vitest/tsc/esbuild unaffected. 6) Frontend stale-solver proof combines restoreProjectFile dropping legacy rows, partContract.isResultCurrent on a stale shapeRevision key, and the ProjectContext out-of-order solve test (T4). 7) Absolute per-run hashes (random UUIDs, savedAt) are reported with within-run before/after equality as the invariant; both runs preserved verbatim in traces.md.",
+  "defects": "No product defect observed in the replayed paths across either run: all injected cases behaved as specified (backend 2x quota/interruption, 2x malformed, 1x stale stamp; frontend quota, dangling mate, interrupted serialization, malformed, stale solver) and surrounding suites (22 persistence, 41 frontend) show no regression. Known upstream gap inherited from input 10.009 (PR #100): no owner-provided combined Set 9 handoff exists in this checkout to compare units/mate IDs against; the baseline here is the codec contract (contractFromSceneShapes). Environment note: replay host CPython 3.11.2 while cad_service/requirements.txt qualifies 3.12.3; persistence code is version-agnostic stdlib and suites passed on both runs, but a reviewer repeat on the qualified 3.12 runtime is preferred. No failed attempt required repair; npm puppeteer postinstall was skipped by design (--ignore-scripts). CI/tooling defect found on this PR (not a product defect): tooling check fails test_dispatch_is_separate_from_review 23 != 24 because scripts/plan.py prompt generation and dispatch.snapshot treat a ready return in the local checkout as published on main; reproduced locally and in CI (run 51636125275), baseline main passes, required-return and repository-guard pass. Proposed shared fix in docs/reports/11.009/proposed-plan-published-fix.patch, verified 63/63 in a disposable worktree with this return present; recovery owner is the tooling maintainer/integrator via a linked ops PR (shared paths intentionally unedited in this report-only PR).",
+  "remaining": "0) Tooling gate: apply proposed-plan-published-fix.patch (or equivalent) via ops/integrator so ready set-11 PRs pass tooling CI, then rerun finish.py on this head. 1) Merge gate (not a worker check): delegated integrator runs python3 -B scripts/finish.py NUMBER on this exact ready head, supplying the independent reviewer record (--replay) required on the shared-login path; never self-approve. This continuation session performed the acceptance-check-1 repetition as a distinct session from the original author, but final integration review must still be recorded by the integrator channel. 2) Optional but preferred: repeat T1/T3 on CPython 3.12.3 (qualified runtime) during integration. 3) After merge, batch 11B.001 consumes this return; track any later regression under a new ops ID, preserving 11.009. Nothing else is untested: every brief case ran twice with identical outcomes.",
+  "next_owner": "Delegated integrator for batch 11 (finish.py --integrate on the reviewed head with the independent reviewer record), then the 11B lead. Independent reviewer: confirm C2 provenance (continuation session arena/f45801bd-szm-forge vs original arena/71126157-szm-forge, PR #138) on the exact tested head.",
+  "resume": "From a clean checkout of this branch: /tmp/szm-replay-venv/bin/python -B -m pytest -q tests/test_cad_document_recovery.py -p no:cacheprovider (venv: pytest, fastapi==0.165.2, httpx, numpy, trimesh, shapely, mapbox-earcut, manifold3d); python3 -B -m unittest tests.test_cad_document_recovery -v; /tmp/szm-replay-venv/bin/python -B -m pytest -q tests/test_cad_document_persistence.py -p no:cacheprovider; cd 'new ui' && npm install --ignore-scripts && node_modules/.bin/vitest run --pool=forks --maxWorkers=1 --no-file-parallelism src/offline/projectPersistence.test.ts src/store/ProjectContext.persistence.test.tsx; python3 -B docs/reports/11.009/replay_store.py; node docs/reports/11.009/replay_snapshot.mjs. Expected: 7 passed, 7 OK, 22 passed, 41 passed, both harnesses exit 0 (per-run hashes vary; within-run equality is the invariant). Then python3 -B scripts/returns.py check 11.009 and scripts/finish.py NUMBER.",
+  "rollback": "This submission changes only docs/reports/11.009/** (report text, two harnesses, two JSON outputs, traces.md, return.json). Reverting its commits on this branch, or closing the PR, returns the repository to base d460619d3b59452c34334a6e7846a3cb313b80fb (issued product 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd for the exercised paths, blob-identical) exactly; original PR #138 head fa1fd7674c22b99311c21f42dea0142ee6351744 remains on GitHub. No product rollback is required.",
+  "checks": [
+    {
+      "command": "python3 -B docs/reports/11.009/replay_store.py && python3 -B -m unittest tests.test_cad_document_recovery -v && node docs/reports/11.009/replay_snapshot.mjs",
+      "expected": "[C1] A valid prior revision is recoverable and late stale output is rejected.",
+      "observed": "Both runs (2026-12-20 original, 2026-12-24 continuation) exit 0: quota/interruption reopen revision 1 sha256-identical; stale mark_mesh_current rejected ('expected revision 1; current revision is 2'), reopened revision 2 with derived_mesh invalidated; frontend prior snapshot recoverable after every injection (store-replay.json, snapshot-replay.json).",
+      "result": "pass"
+    },
+    {
+      "command": "/tmp/szm-replay-venv/bin/python -B -m pytest -q tests/test_cad_document_recovery.py -p no:cacheprovider; python3 -B docs/reports/11.009/replay_store.py",
+      "expected": "[C2] A separate reviewer repeats corruption and interruption cases.",
+      "observed": "Continuation session arena/f45801bd-szm-forge (distinct from original author session arena/71126157-szm-forge / PR #138) repeated corruption + interruption from scratch on 2026-12-24: pytest recovery 7 passed, stdlib unittest 7 OK, store harness exit 0 with corrupt/future bytes refused and never rewritten, interrupted rename preserving prior hash. Final merge still needs integrator reviewer record (see remaining).",
+      "result": "pass"
+    },
+    {
+      "command": "node docs/reports/11.009/replay_snapshot.mjs && python3 -B docs/reports/11.009/replay_store.py",
+      "expected": "[C3] Recovery warning is visible and never silently discards the prior valid revision.",
+      "observed": "Every failure surfaces a message naming the fault and the preservation ('previous recovery snapshot was preserved', 'Saved project was corrupted', 'schema v999 unsupported', dangling mate named mate-1/missing-part); after-hash equals prior hash in all non-malformed cases and malformed bytes are never rewritten (snapshot-replay.json warnings fields, store-replay.json).",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B docs/reports/11.009/replay_store.py (malformed + stale cases); node docs/reports/11.009/replay_snapshot.mjs (dangling + stale cases)",
+      "expected": "[negative] Reject a deliberately invalid case and retain the last good state or result",
+      "observed": "Deliberately invalid inputs rejected with last good state retained: corrupt bytes and schema-4/999 futures refused in place; ENOSPC and failed rename leave prior bytes identical with no temp leftovers; mate-1 -> missing-part rejected before any write; stale shapeRevision 999 result fails isResultCurrent while current result passes; legacy solver rows dropped on open.",
+      "result": "pass"
+    },
+    {
+      "command": "/tmp/szm-replay-venv/bin/python -B -m pytest -q tests/test_cad_document_recovery.py -p no:cacheprovider",
+      "expected": "Official recovery replay command: all corruption, interruption, quota and stale-mesh tests pass; exit 0",
+      "observed": "7 passed in 0.07s, exit 0 at tested commit af1058d252e2647d19629a040e3d4093ce774878 (traces.md T1 + continuation).",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B -m unittest tests.test_cad_document_recovery -v",
+      "expected": "Same 7 recovery tests pass under stdlib unittest without pytest; exit 0",
+      "observed": "Ran 7 tests, OK, exit 0 at tested commit (traces.md T2 + continuation).",
+      "result": "pass"
+    },
+    {
+      "command": "/tmp/szm-replay-venv/bin/python -B -m pytest -q tests/test_cad_document_persistence.py -p no:cacheprovider",
+      "expected": "Surrounding FastAPI persistence suite passes on real temp-file saves; exit 0",
+      "observed": "22 passed, 1 Starlette deprecation warning from pinned fastapi testclient, exit 0 at tested commit (traces.md T3 + continuation).",
+      "result": "pass"
+    },
+    {
+      "command": "cd 'new ui' && node_modules/.bin/vitest run --pool=forks --maxWorkers=1 --no-file-parallelism src/offline/projectPersistence.test.ts src/store/ProjectContext.persistence.test.tsx",
+      "expected": "Frontend persistence suites pass incl. dangling-mate, quota, malformed-warning, unit-tag and out-of-order solver cases; exit 0",
+      "observed": "2 test files passed, 41 tests passed (27 projectPersistence + 14 ProjectContext.persistence), exit 0 at tested commit (traces.md T4 + continuation).",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B docs/reports/11.009/replay_store.py",
+      "expected": "Backend protocol: prior hash preserved for quota/interruption, malformed bytes never rewritten, stale stamp rejected at revision 2; exit 0",
+      "observed": "Exit 0, all_hashes_preserved=true at tested commit; committed store-replay.json is the 2026-12-24 run (quota 15708e5d preserved, interrupt da9b38e9 preserved, stale committed 6a36fa6f equals after-hash).",
+      "result": "pass"
+    },
+    {
+      "command": "node docs/reports/11.009/replay_snapshot.mjs",
+      "expected": "Frontend protocol: hashed real snapshot preserved across quota/dangling/interruption/malformed injections, units [mm,m] and IDs/revisions compared on reopen; exit 0",
+      "observed": "Exit 0, all_cases_pass=true at tested commit; committed snapshot-replay.json baseline 8d9b9424 (per-run savedAt varies), reopened units ['mm','m'], ids stable, shapeRevision/occurrence revision 1, moved occurrence revision 2 sibling 1.",
+      "result": "pass"
+    },
+    {
+      "command": "gh api repos/microsoft/playwright/contents/packages/playwright-core/src/client/page.ts?ref=bc164873ac80976fdef1f27fa9ca05a376ab712b --jq .sha (and tracing.ts likewise)",
+      "expected": "Pinned playwright blobs equal docs/engineering/REUSE.md (inspected only, Apache-2.0, no code copied)",
+      "observed": "page.ts a3f9fc399cfc7baae5a94d1ce05dbea02ed78c01, tracing.ts f4152f85eacf68f6f983959e10ed1553f24a55e0; both exact REUSE.md match, exit 0 (2026-12-24).",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --context 11.009; git diff 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd d460619d3b59 -- cad_service/documents.py 'new ui/src/offline/projectPersistence.ts' 'new ui/src/offline/partContract.ts' tests/test_cad_document_recovery.py tests/test_cad_document_persistence.py",
+      "expected": "Issued batch-11 product SHA identified without substituting approved_product_sha; exercised tree identical between issued SHA and continuation base",
+      "observed": "product_sha=6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd (approved 999b7a9d not used); diff empty, all five paths blob-identical (SHAs in replay.md), exit 0.",
+      "result": "pass"
+    },
+    {
+      "command": "git diff --name-only d460619d3b59...HEAD; python3 -B scripts/repo_guard.py --scope docs/reports/11.009; git diff --check",
+      "expected": "Report-only scope: PR touches only docs/reports/11.009/**, no product/test/fixture/registry edits, no whitespace errors",
+      "observed": "Only the seven docs/reports/11.009 files listed; repo_guard 0 findings; diff --check clean, exit 0 (re-run at final head recorded in PR).",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/returns.py check 11.009",
+      "expected": "Return schema valid: template fields filled, criteria rows present, base -> tested -> head ancestry holds, ready requires pass-only checks",
+      "observed": "Exit 0 after stamp: ready at tested af1058d252e2647d19629a040e3d4093ce774878 (base 6515c4fb ancestor); all rows pass including exact [C1]/[C2]/[C3]/[negative] coverage.",
+      "result": "pass"
+    }
+  ]
+}
