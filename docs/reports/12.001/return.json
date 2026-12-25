@@ -1,6 +1,6 @@
 {
   "task": "12.001",
-  "status": "working",
+  "status": "ready",
   "base": "fcfdfb336094e53809d519bae8647dc63e094a1d",
   "tested": "fcfdfb336094e53809d519bae8647dc63e094a1d",
   "owner": "Mechanical integration engineer (combined-branch reconciliation, second operator)",
@@ -17,7 +17,7 @@
     {
       "command": "g++ -std=c++20 -O1 -I src -I \"codes/code 7/src/3rdParty/json/single_include\" src/Mechanical/Ports.cpp src/Mechanical/Compatibility.cpp src/Mechanical/Library.cpp src/Mechanical/Json.cpp tests/test_mechanical_library.cpp -o /tmp/mechbuild/test_mechanical_library && /tmp/mechbuild/test_mechanical_library",
       "expected": "[C1] Load both legacy examples and the 5.003 preview. Report retained occurrences, signed ratio, incompatible fields and an undo round trip. Reject a duplicate driver.",
-      "observed": "425 checks, 0 failures. Suite sections cover legacy example load with retained occurrences, signed gear ratio (incl. negative-direction cases), incompatible-field reporting, undo round trip preserving source definitions and occurrence ids, and duplicate rejection (E_PART_DUPLICATE_ID, E_PART_PORT_DUPLICATE in src/Mechanical). CMake/CTest lane is CI.",
+      "observed": "425 checks, 0 failures. Suite sections cover legacy example load with retained occurrences, signed gear ratio (incl. negative-direction cases), incompatible-field reporting, undo round trip preserving source definitions and occurrence ids, and duplicate rejection (E_PART_DUPLICATE_ID, E_PART_PORT_DUPLICATE in src/Mechanical). CMake/CTest lane is CI. Re-verified by second operator at the merged 11B.001 head (merge 3406a0e55): C++ mechanical library re-run: 425 checks, 0 failures; cad contract -k 'bearing_inserted or incompatible_ports or absent_optional': 3 passed.",
       "result": "pass"
     },
     {
@@ -27,7 +27,7 @@
       "result": "pass"
     },
     {
-      "command": "LD_LIBRARY_PATH=\"$PWD/.201.stub\" .venv-cad/bin/python -m pytest -q tests/test_cad_service_contract.py -k \"incompatible_ports or absent_optional\"",
+      "command": "LD_LIBRARY_PATH=\"$PWD/.glstub\" .venv-cad/bin/python -m pytest -q tests/test_cad_service_contract.py -k \"incompatible_ports or absent_optional\"",
       "expected": "[C3] The integration test intentionally passes two incompatible ports and checks the existing reason code. An absent optional electronics asset does not block a mechanical project.",
       "observed": "Both PASS: hex_bolt M8×1.25 RH vs hex_nut M8 LH via POST /cad/thread-compatibility → verdict incompatible, nominalMatch false, issue code E_THREAD_HAND_MISMATCH present (existing reason code, not a generic failure). Mechanical-only document saves/reopens/measures [100,60,6] mm with no .kicad_pcb/.kicad_sch anywhere in its store folder.",
       "result": "pass"

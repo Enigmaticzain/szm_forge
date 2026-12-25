@@ -1,6 +1,6 @@
 {
   "task": "12.003",
-  "status": "working",
+  "status": "ready",
   "base": "fcfdfb336094e53809d519bae8647dc63e094a1d",
   "tested": "fcfdfb336094e53809d519bae8647dc63e094a1d",
   "owner": "Solver infrastructure (combined-branch port and wiring)",
@@ -17,7 +17,7 @@
     {
       "command": "python3 -B -m unittest discover -s tests/external_solvers -p 'test_*.py'; .venv/bin/python -m pytest -q tests/test_external_engine_capabilities.py",
       "expected": "[C1] Run the selected backend twice from a clean directory. Compare the mesh inventory and expected response. Delete a required group and show the run cannot return success.",
-      "observed": "Parser/gate suite OK incl. test_required_physical_group: a .geo without Physical Volume(\"cube_volume\") (the deleted-group analogue) parses physical_names()==[] and require_physical_group refuses before any volume assertion, so a missing group can never report success. Clean-direction behaviour proven by repeated strict verifier runs (two executions, identical missing-engine reports) and capability probes (present/missing/unresponsive). Full twice-from-clean numeric mesh inventory runs in CI with real Gmsh.",
+      "observed": "Parser/gate suite OK incl. test_required_physical_group: a .geo without Physical Volume(\"cube_volume\") (the deleted-group analogue) parses physical_names()==[] and require_physical_group refuses before any volume assertion, so a missing group can never report success. Clean-direction behaviour proven by repeated strict verifier runs (two executions, identical missing-engine reports) and capability probes (present/missing/unresponsive). Full twice-from-clean numeric mesh inventory runs in CI with real Gmsh. Re-verified by second operator at the merged 11B.001 head (merge 3406a0e55): unittest discover: Ran 5 tests OK; capability tests 3 passed; strict verifier without engines exits 1 listing each engine not found on PATH.",
       "result": "pass"
     },
     {

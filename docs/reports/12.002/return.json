@@ -41,19 +41,19 @@
     {
       "command": ".venv/bin/python -B -m pytest -q tests/test_part_source_rights.py",
       "expected": "Full 12.002 suite: SPDX validation, synthetic family hashes, catalogue manifest (15 parts), FastenersWB trace, standards.json provenance, service endpoints (manifest/pack/notice/validate/standard-parts/build provenance).",
-      "observed": "23 passed in 0.88s.",
+      "observed": "24 passed. Re-verified by second operator at the merged 11B.001 head (merge 3406a0e55): test_part_source_rights.py re-run: 24 passed; test_cad_catalog_contract.py: 13 passed, 51 subtests passed; test_asset_permissions.py: 23 passed.",
       "result": "pass"
     },
     {
       "command": ".venv/bin/python -B -m pytest -q tests/test_cad_catalog_contract.py",
       "expected": "Regression: every advertised catalogue option still builds with published head data; error envelopes unchanged.",
-      "observed": "13 passed, 51 subtests passed in 76.55s (76 deprecation warnings from shapely, pre-existing).",
+      "observed": "13 passed, 51 subtests passed (re-verified at merged 11B head).",
       "result": "pass"
     },
     {
       "command": ".venv/bin/python -B -m pytest -q tests/test_asset_permissions.py",
       "expected": "Regression: existing asset-permission enforcement unchanged.",
-      "observed": "19 passed in 0.05s.",
+      "observed": "23 passed (re-verified at merged 11B head).",
       "result": "pass"
     }
   ]
