@@ -7,7 +7,7 @@ from typing import Any
 
 import numpy as np
 
-from .bom_validation import geometry_key, row_key, validate_bom
+from .bom_validation import geometry_key, row_key, require
 
 
 def build_assembly_report(
@@ -27,8 +27,17 @@ def build_assembly_report(
     material density remains unknown; it is never replaced with steel.
     """
     default_density = request.density_kg_m3
-    by_index = {row.index: row for row in request.item_densities if row.index is not None}
-    by_label = {row.label: row for row in request.item_densities if row.label}
+    overrides = {}
+    for row in request.item_densities:
+        require((row.index is None) != (row.label is None), "specify exactly one density target")
+        target = row.index
+        if target is None:
+            matches = [i for i, occ in enumerate(measured_occurrences) if occ["item"].label == row.label]
+            require(row.label and len(matches) == 1, "missing or ambiguous density label")
+            target = matches[0]
+        require(0 <= target < len(measured_occurrences) and target not in overrides,
+                "unknown or duplicate density target")
+        overrides[target] = row
     items: list[dict[str, Any]] = []
     volumes: list[float] = []
     known_masses: list[float] = []
@@ -50,9 +59,7 @@ def build_assembly_report(
         label = item.label or f"item-{index}"
         world_boxes.append((world_lo, world_hi))
 
-        override = by_label.get(item.label) if item.label else None
-        if override is None:
-            override = by_index.get(index)
+        override = overrides.get(index)
         material_id = (
             override.material_id if override and override.material_id is not None else item.material_id
         )
@@ -236,5 +243,4 @@ def build_assembly_report(
             "the authored size of the source geometry"
         ),
     }
-    validate_bom(report)
     return report

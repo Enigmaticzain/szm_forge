@@ -79,3 +79,46 @@ def test_assembly_revision_rechecked_after_measurement(tmp_path):
             return result
         with patch.object(main, "build_assembly_report", side_effect=late):
             assert client.post("/cad/assembly-report", json=request).status_code == 409
+
+
+def test_contact_registry_checks_pairs_units_and_partial_diagnostics():
+    with TestClient(main.app) as client:
+        source = {**DOC, "spec": ASSEMBLY}
+        report = client.post("/cad/assembly-clash", json={"spec": ASSEMBLY}).raise_for_status().json()
+        registry = ResultRequestRegistry()
+        assert report["complete"] and report["pairs_tested"] == 1
+        registry.publish(source, registry.begin(source, "contact"), report)
+        for patch_value in ({"clash_count": 5}, {"errors": [{"error":"missing"}]},
+                            {"units": {"length": "m", "volume": "mm³"}}):
+            with pytest.raises(ResultValidityError):
+                registry.publish(source, registry.begin(source, "contact"), {**report, **patch_value})
+
+
+def test_summary_on_disk_rechecks_measurement(tmp_path):
+    store = DocumentStore(tmp_path)
+    with patch.object(main, "DOCUMENT_STORE", store), TestClient(main.app) as client:
+        doc = client.post("/cad/documents", json={"name": "plate", "spec": BOX, "density_kg_m3": 7500}).json()
+        result = client.post(f"/cad/documents/{doc['id']}/mass-properties?expected_revision=1")
+        record = result.raise_for_status().json()["measurement"]
+        before = store._path(doc["id"]).read_bytes()
+        with patch.object(main, "_measure_spec", return_value={**record, "mass_kg": 80}):
+            assert client.post(f"/cad/documents/{doc['id']}/mass-properties?expected_revision=1").status_code == 422
+        assert store._path(doc["id"]).read_bytes() == before
+        import json
+        payload = json.loads(before)
+        payload["derived_results"]["summary"]["mass_kg"] = 80
+        store._path(doc["id"]).write_text(json.dumps(payload))
+        historical = DocumentStore(tmp_path).get(doc["id"])["derived_results"]
+        assert historical["state"] == "stale" and historical["summary"]["mass_kg"] == 80
+
+
+def test_repeated_labels_do_not_authorize_ambiguous_overrides():
+    with TestClient(main.app) as client:
+        item = {"label": "copy", "spec": BOX}
+        spec = {"kind": "assembly", "items": [item, item]}
+        for bad in ([{"label": "copy", "density_kg_m3": 7500}],
+                    [{"index": 0, "density_kg_m3": 7500}]*2,
+                    [{"index": 99, "density_kg_m3": 7500}],
+                    [{"index": 0, "density_kg_m3": True}]):
+            result = client.post("/cad/assembly-report", json={"spec": spec, "item_densities": bad})
+            assert result.status_code == 422

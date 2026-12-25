@@ -408,7 +408,9 @@ class ResultValidityTests(unittest.TestCase):
             registry.publish(document, old, {"mass_kg": 1.0})
         self.assertEqual(caught.exception.reason, "request_superseded")
 
-        published = registry.publish(document, new, {"mass_kg": 2.0})
+        with self.assertRaises(ResultValidityError):
+            registry.publish(document, new, {"mass_kg": 2.0})
+        published = registry.publish(document, new, {"mass_kg": 0.2826})
         self.assertTrue(result_is_current(document, published))
         self.assertEqual(published["request_id"], "mass-request-2")
         with self.assertRaises(StaleResultError) as caught:

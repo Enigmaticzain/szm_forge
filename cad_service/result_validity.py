@@ -20,6 +20,7 @@ import uuid
 from typing import Any, Optional
 
 from .bom_validation import validate_bom
+from . import measurement_validation as checks
 
 
 SUPPORTED_DOCUMENT_SCHEMA_VERSION = 3
@@ -468,7 +469,7 @@ def _positive(value: Any) -> bool:
 def _checked_value(kind: str, value: Any, document: Mapping[str, Any]) -> Any:
     """Check built-in CAD measurements on both publication and historical reads."""
     value = _plain_json(value, "$.value")
-    if kind not in ("volume", "mass", "bounds", "envelope", "bom"):
+    if kind not in RESULT_DEPENDENCIES:
         return value  # Other solvers own their payload contracts.
     if not isinstance(value, dict):
         raise ResultValidityError(f"{kind} requires a result object")
@@ -488,11 +489,19 @@ def _checked_value(kind: str, value: Any, document: Mapping[str, Any]) -> Any:
                 or not all(isinstance(v, list) and len(v) == 3 and all(map(_number, v)) for v in (lo, hi))
                 or any(a > b for a, b in zip(lo, hi))):
             raise ResultValidityError("bounds require ordered min/max XYZ coordinates in mm")
-    else:
-        try:
+    try:
+        if kind == "bom":
             validate_bom(value, document)
-        except (ValueError, OverflowError) as exc:
-            raise ResultValidityError(f"invalid bill of materials: {exc}") from exc
+        elif kind == "assembly_report":
+            checks.assembly(value, document)
+        elif kind == "contact":
+            checks.contact(value, document)
+        elif kind in ("bounds", "envelope"):
+            checks.bounds(value)
+        else:
+            checks.check_scalar(kind, value, document)
+    except (KeyError, ValueError, TypeError, OverflowError, IndexError) as exc:
+        raise ResultValidityError(f"invalid {kind}: {exc}") from exc
     return value
 
 
@@ -572,16 +581,6 @@ def result_stale_reason(document: Mapping[str, Any], result: Mapping[str, Any]) 
         return "missing_result_kind"
     if "value" not in result:
         return "missing_result_value"
-    try:
-        value = _checked_value(kind, result["value"], document)
-        if "value_sha256" in result and result["value_sha256"] != _value_digest(kind, value):
-            return "invalid_result_value"
-        if "result_id" in result and (
-            not isinstance(value, dict) or result["result_id"] != value.get("result_id")
-        ):
-            return "invalid_result_value"
-    except ResultValidityError:
-        return "invalid_result_value"
     dependencies = result.get("dependencies")
     if not isinstance(dependencies, list):
         return "missing_dependencies"
@@ -610,6 +609,16 @@ def result_stale_reason(document: Mapping[str, Any], result: Mapping[str, Any]) 
     for domain in normalized_dependencies:
         if fingerprints.get(domain) != current.get(domain):
             return f"input_fingerprint_changed:{domain}"
+    try:
+        value = _checked_value(kind, result["value"], document)
+        if "value_sha256" in result and result["value_sha256"] != _value_digest(kind, value):
+            return "invalid_result_value"
+        if "result_id" in result and (
+            not isinstance(value, dict) or result["result_id"] != value.get("result_id")
+        ):
+            return "invalid_result_value"
+    except ResultValidityError:
+        return "invalid_result_value"
     return None
 
 

@@ -60,6 +60,8 @@ MEASUREMENT_SUMMARY_KEYS = (
 )
 
 from cad_service.material_trace import material_snapshot
+from cad_service.measurement_validation import check_scalar, measurement as validate_measurement
+from cad_service.bom_validation import positive
 from cad_service.result_validity import (
     RESULT_VALIDITY_VERSION, ResultRequest, ResultRequestRegistry, ResultValidityError,
     StaleResultError, migrate_result_validity, result_is_current,
@@ -331,6 +333,24 @@ class DocumentStore:
         except ResultValidityError as exc:
             raise DocumentError(f"invalid saved result metadata: {exc}") from exc
         if "derived_results" not in checked:
+            if isinstance(legacy, dict) and legacy.get("state") == "current":
+                try:
+                    revision = legacy.get("source_revision")
+                    if (type(revision) is not int or revision != document["revision"]
+                            or legacy.get("authority") != "derived_measurement"):
+                        raise ValueError("stale measurement")
+                    if "summary" in legacy:
+                        validate_measurement(legacy["summary"], document.get("density_kg_m3"),
+                                             document["spec"], summary=True)
+                    else:
+                        # The persistence variant of schema 2 stored flat scalars.
+                        positive(legacy.get("volume_mm3"), "historical volume")
+                        check_scalar("volume", legacy, document)
+                        if "mass_kg" in legacy:
+                            positive(legacy["mass_kg"], "historical mass")
+                            check_scalar("mass", legacy, document)
+                except (ValueError, TypeError, KeyError, OverflowError):
+                    legacy = {**legacy, "state": "stale", "stale_reason": "invalid_measurement_summary"}
             checked["derived_results"] = legacy
         return checked
 
@@ -634,6 +654,10 @@ class DocumentStore:
             document = self._read_locked(document_id)
             if document["revision"] != expected_revision:
                 raise self._revision_conflict(document, expected_revision, reason="measurement source revision is stale")
+            try:
+                validate_measurement(measurement, document.get("density_kg_m3"), document["spec"])
+            except (ValueError, TypeError, KeyError, OverflowError) as exc:
+                raise ResultValidityError(f"invalid derived measurement: {exc}") from exc
             document["derived_results"] = {
                 "state": "current",
                 "source_revision": expected_revision,

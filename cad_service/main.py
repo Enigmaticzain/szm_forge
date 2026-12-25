@@ -55,6 +55,8 @@ from cad_service.documents import (
 )
 from cad_service import bounds as _bounds, contact_classification, result_validity
 from cad_service.assembly_report import build_assembly_report
+from cad_service import measurement_validation
+from cad_service.bom_validation import EngineeringValueError
 from cad_service.plate import PlateHistory
 
 try:
@@ -101,7 +103,7 @@ app.add_middleware(
 # ---------------------------------------------------------------------------
 
 PositiveMM = Annotated[float, Field(gt=0, allow_inf_nan=False, description="positive millimetres")]
-PositiveDensity = Annotated[float, Field(gt=0, allow_inf_nan=False, description="positive kg/m^3")]
+PositiveDensity = Annotated[float, Field(strict=True, gt=0, allow_inf_nan=False, description="positive kg/m^3")]
 
 
 @app.exception_handler(_bounds.NonFinitePlacementError)
@@ -324,7 +326,7 @@ class AssemblyItem(BaseModel):
     spec: "Spec"  # ForwardRef — the union below resolves it after all classes exist
     material_id: Optional[str] = Field(default=None, max_length=120)
     material_grade: Optional[str] = Field(default=None, max_length=120)
-    density_kg_m3: Optional[float] = Field(default=None, gt=0, le=25000, allow_inf_nan=False)
+    density_kg_m3: Optional[float] = Field(default=None, strict=True, gt=0, le=25000, allow_inf_nan=False)
     x: float = 0.0
     y: float = 0.0
     z: float = 0.0
@@ -586,7 +588,7 @@ class AssemblySource(BaseModel):
 class AssemblyReportRequest(AssemblySource):
     """Compute per-item and total mass properties for an assembly spec."""
 
-    density_kg_m3: Optional[float] = Field(default=None, gt=0, le=25000, allow_inf_nan=False,
+    density_kg_m3: Optional[float] = Field(default=None, strict=True, gt=0, le=25000, allow_inf_nan=False,
                                             description="default density for items without override")
     item_densities: List["_ItemDensity"] = Field(
         default_factory=list,
@@ -610,7 +612,7 @@ class _ItemDensity(BaseModel):
 
     label: Optional[str] = None
     index: Optional[int] = None
-    density_kg_m3: Optional[Annotated[float, Field(gt=0, le=25000, allow_inf_nan=False)]]  # null means unknown
+    density_kg_m3: Optional[Annotated[float, Field(strict=True, gt=0, le=25000, allow_inf_nan=False)]]  # null means unknown
     material_id: Optional[str] = None
     material_grade: Optional[str] = None
 
@@ -1626,7 +1628,13 @@ def assembly_report(req: AssemblyReportRequest):
             envelope=_bounds.envelope,
             merge_boxes=_bounds.merge_boxes,
         )
+        measurement_validation.assembly(report)
+        if req.document_id and DOCUMENT_STORE.get(req.document_id)["revision"] != revision:
+            raise HTTPException(409, "assembly changed while measuring")
         return {**report, "revision": revision, "document_id": req.document_id}
+    except EngineeringValueError as exc:
+        raise HTTPException(422, {"code": "INVALID_ENGINEERING_RESULT", "kind": "assembly_report",
+                                  "reason": str(exc)}) from exc
     except HTTPException:
         raise
     except Exception as exc:  # noqa: BLE001
@@ -1694,7 +1702,7 @@ def assembly_clash_route(req: AssemblyClashRequest):
     try:
         # Keep the existing pairwise-work limit, even for patterned input.
         _expand_items(assembly, max_items=256)
-        return contact_classification.classify_assembly(
+        result = contact_classification.classify_assembly(
             assembly,
             tolerance_mm=req.tolerance_mm,
             search_length_mm=req.search_length,
@@ -1702,6 +1710,12 @@ def assembly_clash_route(req: AssemblyClashRequest):
             document_id=req.document_id,
             mate_rules=[(rule.occurrence_a, rule.occurrence_b) for rule in assembly.mate_rules],
         )
+        if req.document_id and DOCUMENT_STORE.get(req.document_id)["revision"] != revision:
+            raise HTTPException(409, "assembly changed during classification")
+        if result.get("errors"):
+            return {**result, "complete": False}  # Preserve partial diagnostic evidence.
+        measurement_validation.contact(result, {"spec": assembly.model_dump(mode="json")})
+        return {**result, "complete": True}
     except HTTPException:
         raise
     except (ValueError, ArithmeticError) as exc:
@@ -1826,6 +1840,7 @@ def _derived_value(spec: Spec, kind: str, density: Optional[float]) -> dict:
         raise HTTPException(422, "a BOM requires an assembly")
     else:
         values = _measure_spec(spec, density)
+        measurement_validation.measurement(values, density, spec.model_dump(mode="json"))
     # Only store outputs covered by the selected dependency set. In particular,
     # the mass record must not carry position-dependent centers or bounds.
     if kind == "mass":
@@ -1857,7 +1872,7 @@ def recompute_document_result_route(document_id: str, req: DerivedRecomputeReque
         raise HTTPException(404, str(exc)) from exc
     except result_validity.StaleResultError as exc:
         raise HTTPException(409, str(exc)) from exc
-    except result_validity.ResultValidityError as exc:
+    except (result_validity.ResultValidityError, EngineeringValueError) as exc:
         raise HTTPException(422, {"code": "INVALID_ENGINEERING_RESULT", "kind": req.kind,
                                   "reason": str(exc)}) from exc
     except DocumentStorageError as exc:
@@ -2102,6 +2117,9 @@ def document_measurement_route(
         if record:
             measurement["part_record"] = record
         stored = DOCUMENT_STORE.mark_results_current(document_id, expected_revision, measurement)
+    except result_validity.ResultValidityError as exc:
+        raise HTTPException(422, {"code": "INVALID_ENGINEERING_RESULT", "kind": "measurement",
+                                  "reason": str(exc)}) from exc
     except DocumentNotFound as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except RevisionConflict as exc:
@@ -2191,6 +2209,7 @@ def update_document_route(document_id: str, req: UpdateDocumentRequest, response
 def mass_properties_route(req: MassPropertiesRequest):
     try:
         result = _measure_spec(req.spec, req.density_kg_m3)
+        measurement_validation.measurement(result, req.density_kg_m3, req.spec.model_dump(mode="json"))
         record = describe_threaded_part(req.spec)
         if record:
             result["part_record"] = record

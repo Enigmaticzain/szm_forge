@@ -8,7 +8,7 @@ import pytest
 
 from cad_service import main
 from cad_service.documents import DocumentStore
-from cad_service.result_validity import ResultRequestRegistry, ResultValidityError, result_stale_reason
+from cad_service.result_validity import ResultRequestRegistry, ResultValidityError, fingerprints_for, result_stale_reason
 
 PLATE = {"kind": "box", "length": 100, "width": 60, "height": 6}
 SPEC = {"kind": "assembly", "items": [{"label": "plate", "spec": PLATE}]}
@@ -70,6 +70,7 @@ def reject(doc, record, candidate):
         registry.publish(doc, registry.begin(doc, "bom"), candidate)
     old = {**record, "value": candidate}
     old.pop("value_sha256", None)
+    old["fingerprints"] = fingerprints_for(doc, old["dependencies"])
     assert result_stale_reason(doc, old) == "invalid_result_value"
 
 
