@@ -1,0 +1,65 @@
+--- a/ai_service/assets/routes.py
++++ b/ai_service/assets/routes.py
+@@ -36,9 +36,11 @@
+ from typing import Any, Dict, List, Optional
+ 
+ from fastapi import APIRouter, HTTPException, Request
+-from pydantic import BaseModel, Field
+-
+-from ai_service.assets.registry import AssetRegistry, default_registry
++from fastapi.responses import JSONResponse
++from pydantic import BaseModel, Field, ValidationError
++
++from ai_service.assets.registry import AssetRegistry, default_registry, validate_exchange
++from ai_service.assets.qualification import audit_package
+ 
+ router = APIRouter(prefix="/api/assets", tags=["asset-registry"])
+ 
+@@ -91,6 +93,11 @@
+     rights: Optional[Dict[str, str]] = None
+     permitted_dependencies: List[str] = Field(default_factory=list)
+     revision: str = Field(default="local", min_length=1)
++
++
++class QualificationRequest(BaseModel):
++    record: Dict[str, Any]
++    approved_root: Optional[str] = None
+ 
+ 
+ def _resolve_target(body: AssetRequest, *, must_exist: bool) -> tuple[Path, Optional[Path]]:
+@@ -180,6 +187,35 @@
+             },
+         )
+     return receipt.to_dict()
++
++
++@router.post("/qualify")
++def qualify_asset(body: QualificationRequest) -> JSONResponse:
++    """Audit a normalized package and gate the physics action on its verdict.
++
++    The route returns 200 only when dynamics is independently qualified.  A
++    missing/invalid physical result returns 409 with the complete verdicts and
++    diagnostics; malformed records and unsafe paths return 422/403 as above.
++    """
++    raw = body.record
++    raw_path = raw.get("path")
++    if not isinstance(raw_path, str) or not raw_path:
++        raise HTTPException(status_code=422, detail="record.path must be a non-empty string")
++    try:
++        target, approved = _resolve_target(
++            AssetRequest(path=raw_path, approved_root=body.approved_root),
++            must_exist=True,
++        )
++        record = dict(raw)
++        record["path"] = str(target)
++        record = validate_exchange(record)
++        result = audit_package(record, base=str(approved or target.parent))
++    except (ValidationError, ValueError, TypeError) as exc:
++        raise HTTPException(status_code=422, detail=str(exc)) from exc
++    return JSONResponse(
++        status_code=200 if result["eligible"]["dynamics"] else 409,
++        content=result,
++    )
+ 
+ 
+ @router.get("/receipts")
