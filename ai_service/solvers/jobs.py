@@ -16,6 +16,7 @@ Guarantees:
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
 import shutil
@@ -35,6 +36,7 @@ from .contracts import (
 )
 from .errors import FailureCode, SolverError
 from .registry import SolverRegistry
+from .integrity import validate_physics
 
 _ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$")
 MiB = 1024 * 1024
@@ -542,6 +544,12 @@ class JobManager:
                     or sha256_snapshot(request["normalized_inputs"]) != request["input_sha256"]
                     or sha256_snapshot(payload["input_snapshot"]) != request["input_sha256"]):
                 raise ValueError("mismatched solver or input provenance")
+            if (not isinstance(provenance["runtime"], str) or not provenance["runtime"].strip()
+                    or datetime.fromisoformat(provenance["created_utc"]).utcoffset() is None
+                    or type(payload["wall_time_s"]) not in (int, float)
+                    or not math.isfinite(payload["wall_time_s"]) or payload["wall_time_s"] < 0
+                    or payload["validity"] not in ("current", "stale")):
+                raise ValueError("missing solver runtime or validity evidence")
             if quality["converged"] is not True or not isinstance(quality["conservation"], list):
                 raise ValueError("missing convergence or conservation evidence")
             for check in quality["conservation"]:
@@ -556,9 +564,17 @@ class JobManager:
                 descriptor = self.registry.get_descriptor(solver)
                 if descriptor.version != request["solver_version"] or descriptor.method != provenance["method"]:
                     raise ValueError("solver definition changed")
+                if (payload["assumptions"] != list(descriptor.assumptions)
+                        or payload["limitations"] != list(descriptor.limitations)
+                        or payload["benchmark_ids"] != list(descriptor.benchmark_ids)
+                        or type(payload["validation_tier"]) is not int
+                        or payload["validation_tier"] != int(descriptor.validation_tier)):
+                    raise ValueError("inconsistent validation scope")
                 if descriptor.validate_outputs(payload["outputs"]) != payload["units"]:
                     raise ValueError("output units do not match the solver")
-        except (KeyError, TypeError, ValueError, OverflowError, SolverError) as exc:
+                validate_physics(descriptor, request["normalized_inputs"], payload["outputs"],
+                                 quality, payload["fields"])
+        except (KeyError, TypeError, ValueError, OverflowError, AttributeError, SolverError) as exc:
             raise SolverError(FailureCode.OUTPUT_VALIDATION_FAILED,
                               f"Invalid result for job {job_id}: {exc}") from exc
 

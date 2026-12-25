@@ -185,3 +185,54 @@ def test_refinement_keeps_individual_jobs_and_honors_limits(tmp_path):
         for index, previous in enumerate(results):
             reopened = svc.get_result(previous.job_id, require_revision="beam-A")
             assert reopened.quality.field_accuracy["recovered_root_stress"]["accepted"] is (index == 4)
+
+
+def test_each_default_solver_has_a_pinned_physics_check():
+    from solvers import CapabilityStatus
+    from solvers.integrity import _BUILTINS
+
+    versions = {d.solver_id: d.version for d in create_default_registry().list_descriptors()
+                if d.status != CapabilityStatus.UNAVAILABLE}
+    assert versions == {sid: rule[0] for sid, rule in _BUILTINS.items()}
+
+
+@pytest.mark.parametrize("fault", ["mesh", "stress", "evidence", "profile", "residual", "units", "provenance"])
+def test_fault_in_worker_after_registry_is_checked_before_commit(tmp_path, monkeypatch, fault):
+    reg = create_default_registry()
+    solve = reg.solve_sync
+
+    def corrupt(*args, **kwargs):
+        result = solve(*args, **kwargs)
+        if fault == "stress":
+            result.outputs["recovered_root_stress"] = 11_250_000.
+        elif fault == "mesh":
+            result.quality.element_count += 2
+        elif fault == "evidence":
+            result.quality.field_accuracy["recovered_root_stress"]["accepted"] = True
+        elif fault == "profile":
+            result.fields["deflection_profile"].values[0] = 1.0
+        elif fault == "residual":
+            result.quality.residual_norm = 1e10
+        elif fault == "units":
+            result.units["reaction_force"] = "kN"
+        elif fault == "provenance":
+            result.provenance = replace(result.provenance, runtime="")
+        return result
+
+    monkeypatch.setattr(reg, "solve_sync", corrupt)
+    with PhysicsSimulationService(tmp_path, registry=reg) as svc:
+        job = svc.submit(STATIC, UDL, source_revision="beam-A")
+        status = svc.jobs.wait(job["job_id"])
+        assert status["state"] == "FAILED" and status["error"]["code"] == "OUTPUT_VALIDATION_FAILED"
+        assert not (svc.jobs.jobs_dir / job["job_id"] / "result.json").exists()
+
+
+def test_root_cancelled_load_still_bends_interior():
+    # For P = -qL/2, M(0)=0 but the midspan moment has magnitude qL^2/8 = 15 N m.
+    reg = create_default_registry()
+    loads = dict(BEAM, distributed_load=120., tip_force=-60.)
+    static = reg.solve_sync(STATIC, loads)
+    assert static.outputs["analytic_root_stress"] == 0.
+    analytic = reg.solve_sync("beam.cantilever.analytic", loads)
+    assert analytic.outputs["root_bending_moment"] == 0.
+    assert analytic.outputs["max_bending_stress"] == pytest.approx(2_812_500, abs=1e-7)
