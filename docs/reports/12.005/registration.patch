@@ -2,7 +2,7 @@
 +++ b/ai_service/assets/routes.py
 @@ -36,9 +36,11 @@
  from typing import Any, Dict, List, Optional
- 
+
  from fastapi import APIRouter, HTTPException, Request
 -from pydantic import BaseModel, Field
 -
@@ -12,9 +12,9 @@
 +
 +from ai_service.assets.registry import AssetRegistry, default_registry, validate_exchange
 +from ai_service.assets.qualification import audit_package
- 
+
  router = APIRouter(prefix="/api/assets", tags=["asset-registry"])
- 
+
 @@ -91,6 +93,11 @@
      rights: Optional[Dict[str, str]] = None
      permitted_dependencies: List[str] = Field(default_factory=list)
@@ -24,8 +24,8 @@
 +class QualificationRequest(BaseModel):
 +    record: Dict[str, Any]
 +    approved_root: Optional[str] = None
- 
- 
+
+
  def _resolve_target(body: AssetRequest, *, must_exist: bool) -> tuple[Path, Optional[Path]]:
 @@ -180,6 +187,35 @@
              },
@@ -60,6 +60,6 @@
 +        status_code=200 if result["eligible"]["dynamics"] else 409,
 +        content=result,
 +    )
- 
- 
+
+
  @router.get("/receipts")

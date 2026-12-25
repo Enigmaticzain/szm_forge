@@ -2650,7 +2650,8 @@ def validate_part_source(record: Dict[str, Any]) -> List[str]:
     if approved_hash is not None and not is_valid_sha256(approved_hash):
         diagnostics.append(f"{part}: approved_hash is not a valid SHA-256")
     if review_state == "approved":
-        if not str(record.get("license_evidence", "")).strip():
+        evidence = record.get("license_evidence")
+        if not (isinstance(evidence, str) and evidence.strip()):
             diagnostics.append(f"{part}: approved but missing license_evidence")
         if content_imported and not is_valid_sha256(file_hash):
             diagnostics.append(f"{part}: approved but content hash missing/invalid")
@@ -2693,7 +2694,8 @@ def is_approved_for_use(
             return False, f"{part}: invalid SPDX expression: {reason}"
     elif not (isinstance(terms, str) and terms.strip()):
         return False, f"{part}: missing SPDX expression and documented terms"
-    if not str(record.get("license_evidence", "")).strip():
+    evidence = record.get("license_evidence")
+    if not (isinstance(evidence, str) and evidence.strip()):
         return False, f"{part}: absent license evidence invalidates approval"
     file_hash = record.get("file_hash")
     approved_hash = record.get("approved_hash")

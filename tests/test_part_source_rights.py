@@ -426,3 +426,15 @@ def test_endpoint_standard_part_build_carries_provenance(client):
     assert body["provenance"]["part"] == "hex_bolt"
     assert body["provenance"]["spdx_expression"] == "MIT"
     assert body["provenance"]["review_state"] == "approved"
+
+
+def test_c3_null_license_evidence_never_approves():
+    """A JSON null must be treated like an absent field, never as evidence."""
+    record = copy.deepcopy(synthetic_family()[0])
+    record["license_evidence"] = None
+    approved, reason = is_approved_for_use(record, "redistribute")
+    assert approved is False, reason
+    assert "license evidence" in reason
+    assert build_pack([record], use="redistribute")["included"] == []
+    diagnostics = validate_part_source(record)
+    assert any("license_evidence" in d for d in diagnostics), diagnostics
