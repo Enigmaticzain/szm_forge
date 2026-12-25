@@ -21,6 +21,7 @@ from ai_service.assets.permissions import (
     ACTIONS,
     build_notice_bundle,
     check_cached_approval,
+    dependency_tree_digest,
     compute_effective_permissions,
     evaluate_bundle,
     is_valid_sha256,
@@ -126,6 +127,7 @@ def test_hash_mismatch_invalidates_cached_approval():
         "package_id": asset["package_id"],
         "revision": asset["revision"],
         "sha256": asset["sha256"],
+        "dependencies_sha256": dependency_tree_digest(asset),
         "decision": "allowed",
     }
     # Matching hash: valid.
@@ -144,6 +146,83 @@ def test_hash_mismatch_invalidates_cached_approval():
     bad2 = check_cached_approval(cached, asset2)
     assert bad2["valid"] is False
     assert "hash mismatch" in bad2["reason"]
+
+
+def test_dependency_tree_digest_tracks_each_nested_change():
+    asset = _load("approved_owned_model.json")
+    base = dependency_tree_digest(asset)
+    assert base == dependency_tree_digest(copy.deepcopy(asset))
+
+    changed_sha = copy.deepcopy(asset)
+    changed_sha["dependencies"][0]["sha256"] = hashlib.sha256(
+        (FIXTURE_DIR / "owned_texture.txt").read_bytes() + b"v2\n"
+    ).hexdigest()
+    assert dependency_tree_digest(changed_sha) != base
+
+    changed_rights = copy.deepcopy(asset)
+    changed_rights["dependencies"][0]["rights"]["export"] = "unknown"
+    assert dependency_tree_digest(changed_rights) != base
+
+    nested = copy.deepcopy(asset)
+    nested["dependencies"][0]["dependencies"] = [{
+        "path": "unknown_texture.txt",
+        "kind": "texture",
+        "owner": "unknown",
+        "revision": "unknown",
+        "evidence": "tests/fixtures/asset_permissions/unknown_texture.txt",
+        "sha256": _sha_of("unknown_texture.txt"),
+        "rights": {a: "unknown" for a in ACTIONS},
+    }]
+    assert dependency_tree_digest(nested) != base
+
+
+def test_nested_dependency_change_invalidates_cached_approval():
+    asset = _load("approved_owned_model.json")
+    cached = {
+        "package_id": asset["package_id"],
+        "revision": asset["revision"],
+        "sha256": asset["sha256"],
+        "dependencies_sha256": dependency_tree_digest(asset),
+        "decision": "allowed",
+    }
+    assert check_cached_approval(cached, asset)["valid"] is True
+
+    # Dependency-only digest change (root sha unchanged) must invalidate.
+    changed = copy.deepcopy(asset)
+    changed["dependencies"][0]["sha256"] = hashlib.sha256(b"changed texture bytes").hexdigest()
+    bad = check_cached_approval(cached, changed)
+    assert bad["valid"] is False
+    assert "dependency" in bad["reason"]
+
+    # Adding a nested dependency must invalidate.
+    nested = copy.deepcopy(asset)
+    nested["dependencies"][0]["dependencies"] = [{
+        "path": "unknown_texture.txt",
+        "kind": "texture",
+        "owner": "unknown",
+        "revision": "unknown",
+        "evidence": "tests/fixtures/asset_permissions/unknown_texture.txt",
+        "sha256": _sha_of("unknown_texture.txt"),
+        "rights": {a: "unknown" for a in ACTIONS},
+    }]
+    assert check_cached_approval(cached, nested)["valid"] is False
+
+
+def test_legacy_cache_without_dependency_digest_fails_closed():
+    asset = _load("approved_owned_model.json")
+    legacy = {
+        "package_id": asset["package_id"],
+        "revision": asset["revision"],
+        "sha256": asset["sha256"],
+        "decision": "allowed",
+    }
+    # Asset has dependencies: an unbound legacy cache must not be trusted.
+    assert check_cached_approval(legacy, asset)["valid"] is False
+    # Dependency-free asset: nothing to bind, legacy cache still applies.
+    divergent = _load("registry_divergent_model.json")
+    dep_free = dict(legacy, sha256=divergent["sha256"], package_id=divergent["package_id"],
+                    revision=divergent["revision"])
+    assert check_cached_approval(dep_free, divergent)["valid"] is True
 
 
 def test_verify_content_hash():

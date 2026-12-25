@@ -81,4 +81,3 @@ Gate evaluation of docs/reports/11.023/controls/online-run.json:
   [FAIL] network_isolation: disabled (external interfaces: []) (limit netns with no external interfaces)
   [OK  ] fixture_restored_after_reopen: True (limit True)
 exit=1
-

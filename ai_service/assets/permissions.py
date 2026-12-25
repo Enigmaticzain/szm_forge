@@ -62,6 +62,7 @@ __all__ = [
     "build_notice_bundle",
     "verify_content_hash",
     "check_cached_approval",
+    "dependency_tree_digest",
     "is_valid_sha256",
     "sha256_hex",
 ]
@@ -540,6 +541,22 @@ def verify_content_hash(expected_sha256: str, actual_bytes: bytes) -> bool:
     return sha256_hex(bytes(actual_bytes)) == expected_sha256
 
 
+def dependency_tree_digest(asset: Dict[str, Any]) -> str:
+    """Return a deterministic SHA-256 over the asset's dependency tree.
+
+    The digest binds a cached approval to every nested dependency as
+    reported by :func:`compute_effective_permissions` (path, sha256,
+    kind, owner, revision, evidence, effective rights and prefix),
+    canonically serialized with sorted keys and sorted references.
+    Changing any dependency's bytes (its sha256), identity, rights, or
+    adding/removing a nested dependency changes this digest, while an
+    unchanged tree always yields the same digest.
+    """
+    references = compute_effective_permissions(asset)["references"]
+    canonical = json.dumps(references, sort_keys=True, separators=(",", ":"))
+    return sha256_hex(canonical.encode("utf-8"))
+
+
 def check_cached_approval(
     cached: Dict[str, Any],
     asset: Dict[str, Any],
@@ -548,67 +565,79 @@ def check_cached_approval(
     """Check whether a cached approval still applies to *asset*.
 
     A hash mismatch invalidates cached approval: if the asset's sha256
-    differs from the cached sha256, or if *actual_bytes* is provided and
-    hashes to something else, the approval is invalid.
+    differs from the cached sha256, if *actual_bytes* is provided and
+    hashes to something else, or if any dependency in the tree differs
+    from the cached ``dependencies_sha256`` (see
+    :func:`dependency_tree_digest`), the approval is invalid. A cache
+    recorded before dependency binding existed (no
+    ``dependencies_sha256``) is invalid for assets that have
+    dependencies, so a legacy approval is never inferred to cover a
+    changed tree; dependency-free assets keep working.
 
-    Returns ``{valid, reason, cached_sha256, asset_sha256, actual_sha256}``.
+    Returns ``{valid, reason, cached_sha256, asset_sha256,
+    actual_sha256, dependencies_sha256, cached_dependencies_sha256}``.
     """
     if not isinstance(cached, dict):
         raise ValueError(f"cached approval must be a dict, got {type(cached).__name__}")
+    if not isinstance(asset, dict):
+        raise ValueError(f"asset must be a dict, got {type(asset).__name__}")
     cached_sha = cached.get("sha256", "")
     asset_sha = asset.get("sha256", "")
     actual_sha: Optional[str] = None
     if actual_bytes is not None:
         actual_sha = sha256_hex(bytes(actual_bytes))
+    asset_dep_digest = dependency_tree_digest(asset)
+    cached_dep_digest = cached.get("dependencies_sha256")
+    has_dependencies = bool(compute_effective_permissions(asset)["references"])
+
+    def _result(valid: bool, reason: str) -> Dict[str, Any]:
+        return {
+            "valid": valid,
+            "reason": reason,
+            "cached_sha256": cached_sha,
+            "asset_sha256": asset_sha,
+            "actual_sha256": actual_sha,
+            "dependencies_sha256": asset_dep_digest,
+            "cached_dependencies_sha256": cached_dep_digest,
+        }
+
     if not is_valid_sha256(cached_sha):
-        return {
-            "valid": False,
-            "reason": "cached approval has invalid sha256",
-            "cached_sha256": cached_sha,
-            "asset_sha256": asset_sha,
-            "actual_sha256": actual_sha,
-        }
+        return _result(False, "cached approval has invalid sha256")
     if cached_sha != asset_sha:
-        return {
-            "valid": False,
-            "reason": "hash mismatch: cached approval sha256 does not match asset sha256",
-            "cached_sha256": cached_sha,
-            "asset_sha256": asset_sha,
-            "actual_sha256": actual_sha,
-        }
+        return _result(
+            False,
+            "hash mismatch: cached approval sha256 does not match asset sha256",
+        )
     if actual_sha is not None and actual_sha != cached_sha:
-        return {
-            "valid": False,
-            "reason": "hash mismatch: actual content hash does not match cached approval",
-            "cached_sha256": cached_sha,
-            "asset_sha256": asset_sha,
-            "actual_sha256": actual_sha,
-        }
+        return _result(
+            False,
+            "hash mismatch: actual content hash does not match cached approval",
+        )
+    if cached_dep_digest is not None and not is_valid_sha256(cached_dep_digest):
+        return _result(False, "cached approval has invalid dependencies_sha256")
+    if cached_dep_digest is not None and cached_dep_digest != asset_dep_digest:
+        return _result(
+            False,
+            "dependency hash mismatch: cached approval does not match dependency tree",
+        )
+    if has_dependencies and cached_dep_digest is None:
+        return _result(
+            False,
+            "cached approval does not bind dependency hashes; re-evaluation required",
+        )
     # Also check package identity if present in cache.
     cached_pkg = cached.get("package_id")
     asset_pkg = asset.get("package_id")
     if cached_pkg is not None and asset_pkg is not None and cached_pkg != asset_pkg:
-        return {
-            "valid": False,
-            "reason": "package_id mismatch: cached approval does not apply",
-            "cached_sha256": cached_sha,
-            "asset_sha256": asset_sha,
-            "actual_sha256": actual_sha,
-        }
+        return _result(
+            False,
+            "package_id mismatch: cached approval does not apply",
+        )
     cached_rev = cached.get("revision")
     asset_rev = asset.get("revision")
     if cached_rev is not None and asset_rev is not None and cached_rev != asset_rev:
-        return {
-            "valid": False,
-            "reason": "revision mismatch: cached approval does not apply",
-            "cached_sha256": cached_sha,
-            "asset_sha256": asset_sha,
-            "actual_sha256": actual_sha,
-        }
-    return {
-        "valid": True,
-        "reason": "cached approval matches asset identity and content hash",
-        "cached_sha256": cached_sha,
-        "asset_sha256": asset_sha,
-        "actual_sha256": actual_sha,
-    }
+        return _result(
+            False,
+            "revision mismatch: cached approval does not apply",
+        )
+    return _result(True, "cached approval matches asset identity and content hash")

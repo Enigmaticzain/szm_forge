@@ -1025,6 +1025,8 @@ class CadServiceContractTests(unittest.TestCase):
 
     def test_bolted_plate_plate_spec_100x60x6_with_9mm_hole(self):
         """100 x 60 x 6 mm plate with central 9 mm through hole (M8 clearance)."""
+        if not STEP_CAPABLE:
+            self.skipTest("exact OpenCascade kernel not available in this runtime")
         import uuid
         extrusion_id = str(uuid.uuid4())
         datum_id = str(uuid.uuid4())
@@ -1072,6 +1074,8 @@ class CadServiceContractTests(unittest.TestCase):
 
     def test_bolted_plate_assembly_with_m8_hardware_and_witness(self):
         """Full bolted assembly: plate, second plate, M8 bolt/washer/nut, 10 mm witness."""
+        if not STEP_CAPABLE:
+            self.skipTest("exact OpenCascade kernel not available in this runtime")
         import uuid
         pa_ext = str(uuid.uuid4())
         pa_datum = str(uuid.uuid4())
