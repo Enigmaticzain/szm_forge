@@ -2,7 +2,7 @@
   "task": "12.004",
   "status": "ready",
   "base": "fcfdfb336094e53809d519bae8647dc63e094a1d",
-  "tested": "fcfdfb336094e53809d519bae8647dc63e094a1d",
+  "tested": "1493b659a9df1e012928028ea3d7d351f2d67c29",
   "owner": "Library UI engineer (combined-branch implementation)",
   "summary": "Asset library shelf on the normal desktop: LibraryShelf component (search by source text, inspect with declared-vs-inferred preview and transfer size, stage via /api/assets/*) wired into ModernApp with a toolbar toggle; insertion creates distinct placed occurrences through the active project state, undo removes exactly the inserted occurrence, and ineligible/restricted assets explain why and insert nothing.",
   "skills": "React/TypeScript component + store wiring, asset registry client contract (/api/assets/query|inspect|stage), Vitest/jsdom component proofs, Playwright spec authoring.",

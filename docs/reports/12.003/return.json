@@ -2,7 +2,7 @@
   "task": "12.003",
   "status": "ready",
   "base": "fcfdfb336094e53809d519bae8647dc63e094a1d",
-  "tested": "fcfdfb336094e53809d519bae8647dc63e094a1d",
+  "tested": "1493b659a9df1e012928028ea3d7d351f2d67c29",
   "owner": "Solver infrastructure (combined-branch port and wiring)",
   "summary": "Real-solver fixtures and verifier recovered and locked: tests/external_solvers (cube.geo with physical group cube_volume, tension.inp, divider.cir), scripts/verify_external_solvers.py with a required-physical-group gate, stage-7 wiring in verify_plan04_physics.py, an optional-engine capability probe + route that never raises, and strict CI workflows installing pinned distribution gmsh/CalculiX/ngspice.",
   "skills": "External solver harness design (Gmsh/CalculiX/ngspice text parsers), fail-closed gating, CI workflow pinning, capability probing.",

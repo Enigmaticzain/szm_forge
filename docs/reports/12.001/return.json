@@ -2,7 +2,7 @@
   "task": "12.001",
   "status": "ready",
   "base": "fcfdfb336094e53809d519bae8647dc63e094a1d",
-  "tested": "fcfdfb336094e53809d519bae8647dc63e094a1d",
+  "tested": "1493b659a9df1e012928028ea3d7d351f2d67c29",
   "owner": "Mechanical integration engineer (combined-branch reconciliation, second operator)",
   "summary": "Legacy mechanical branches reconciled: part/port library subset from PR #19 merged (src/Mechanical, library/integrity/compat suites), and the day-15 acceptance proven on the combined product through the CAD service catalogue path the desktop consumes — catalogue bearing insert/persist/reopen, incompatible-port reason code, electronics-asset independence.",
   "skills": "C++20 library build/test (standalone g++), FastAPI service-contract testing against cad_service, document persistence/reopen semantics.",

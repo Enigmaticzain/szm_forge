@@ -2,7 +2,7 @@
   "task": "12.005",
   "status": "ready",
   "base": "fcfdfb336094e53809d519bae8647dc63e094a1d",
-  "tested": "fcfdfb336094e53809d519bae8647dc63e094a1d",
+  "tested": "1493b659a9df1e012928028ea3d7d351f2d67c29",
   "owner": "Asset metrology engineer (implementation); independent reviewer not assigned",
   "summary": "Implemented a dependency-free offline package auditor with separate display, collision, dynamics and manufacturing verdicts; analytic box/cube and signed-mesh references; numerical error/method/dependency-set evidence; rigid transforms, COM/inertia checks, collider coverage, rights and fail-closed local byte/hash handling. Added the reserved tests and standalone owned_fixture.json/provider_result.json. The owned 10 mm cube at 7800 kg/m^3 measures 0.007800000000000001 kg and diagonal inertia 1.3000000000000003e-07 kg*m^2. A proposed /api/assets/qualify router patch and isolated replay are included, but this is not a ready or merged delivery. Registration applied (dbcdd8797); [C2] and MJCF rows closed by second-operator replay with MuJoCo present.",
   "skills": "Read szm-feature-reconstruction and review-changes. Traced the asset contract and existing adapters manually because the optional graph tools are unavailable. Used independent closed-form cube math, mesh/negative controls, read-only and JSON round-trip checks, plus an isolated FastAPI route replay. No self-approval is claimed.",
