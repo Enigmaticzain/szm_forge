@@ -74,10 +74,16 @@ def _gears(p, o, q, fields):
     if p["stages"]:
         ratio = math.prod(s["driven_teeth"] / s["driver_teeth"] for s in p["stages"])
         count = sum(s.get("mesh_type", "external") == "external" for s in p["stages"])
+        _require(p["external_meshes"] in (None, count), "external mesh count")
+        if p["reduction_ratio"] is not None:
+            _close("declared ratio", p["reduction_ratio"], ratio)
     else:
         ratio = p["reduction_ratio"]
         count = 1 if p["external_meshes"] is None else p["external_meshes"]
     speed, torque, efficiency = p["input_speed"], p["input_torque"], p["efficiency"]
+    if efficiency < 1:
+        _require(p["efficiency_basis"] == "assumed" and any("ASSUMED" in w for w in q["warnings"]),
+                 "efficiency uncertainty")
     _require(o["direction_reversed"] is bool(count % 2) and o["power_loss"] >= 0, "gear direction/loss")
     _close("reduction_ratio", o["reduction_ratio"], ratio)
     _close("output_speed", o["output_speed"], (-1 if count % 2 else 1) * speed / ratio)
@@ -109,8 +115,12 @@ def _history(p, o, q, fields, name, unit, first, last):
     values = _profile(fields, name, unit)
     _close("initial state", values[0], first)
     _close("final state", values[-1], last)
-    _close("elapsed time", fields[name]["coordinates"][-1][0], p["duration"],
-           relative=max(1e-12, 4 * n * sys.float_info.epsilon))
+    # The integrators save every stride and the terminal step, which may be shorter.
+    stride = max(1, n // (200 if name == "position_history" else 250))
+    _require(len(values) == 1 + math.ceil(n / stride), "history sample count")
+    for index, (t,) in enumerate(fields[name]["coordinates"]):
+        expected = index * stride * dt if index + 1 < len(values) else p["duration"]
+        _close("elapsed time", t, expected, relative=max(1e-12, 4 * n * sys.float_info.epsilon))
     return dt
 
 
@@ -128,11 +138,22 @@ def _fall(p, o, q, fields, *, euler):
     _close("final_position", o["final_position"], exact_y + correction,
            absolute=1e-12 + 1e-10 * (abs(y) + abs(v * t) + abs(a * t * t)))
     _close("final_velocity", o["final_velocity"], exact_v, absolute=1e-12 + 1e-10 * (abs(v) + abs(a * t)))
+    field = fields["position_history"]
+    for (time,), position in zip(field["coordinates"][:-1], field["values"][:-1]):
+        expected = y + v*time + .5*a*time*(time + (dt if euler else 0))
+        _close("position history", position, expected,
+               absolute=1e-12 + 1e-10 * (abs(y) + abs(v*time) + abs(a*time*time)))
     for key in ("position", "velocity"):
         error = abs(o["final_" + key] - o["analytic_" + key])
         _close(key + "_error", o[key + "_error"], error)
         _close(key + " residual", checks[key + "_vs_closed_form"], error)
     _close("energy drift", q["residual_norm"], checks["specific_mechanical_energy_drift"])
+    initial = .5*v*v - a*y
+    final = .5*o["final_velocity"]**2 - a*o["final_position"]
+    scale = max(abs(initial), .5*exact_v**2, abs(a)*(abs(y) + abs(exact_y)), 1.)
+    # For constant acceleration the semi-implicit step loses a²*h²/2 per step.
+    _close("energy loss", q["residual_norm"], abs(a*correction), absolute=1e-10 * scale)
+    _require(abs(final - initial) <= q["residual_norm"] + 4*sys.float_info.epsilon*scale, "final energy")
 
 
 def _pendulum(p, o, q, fields):
@@ -153,6 +174,10 @@ def _pendulum(p, o, q, fields):
     bound = max(1e-11 * g * length, .2 * max(initial, 1e-6 * g * length) * rate * p["duration"] * (rate * dt)**4)
     _require(abs(energy(o["final_angle"], o["final_angular_velocity"]) - initial) <= drift <= bound,
              "pendulum energy")
+    for angle in fields["angle_history"]["values"]:
+        # Kinetic energy is nonnegative. A trapped trajectory cannot cross the inverted state.
+        _require(energy(angle, 0.) <= initial + drift + 4*sys.float_info.epsilon*g*length
+                 and (initial + drift >= 2*g*length or abs(angle) < math.pi), "pendulum history")
 
 
 def _oscillator(p, o, q, fields):
@@ -174,6 +199,10 @@ def _oscillator(p, o, q, fields):
            absolute=tolerance * max(abs(x), abs(v)/w, abs(xr), 1e-12))
     _close("final_velocity", o["final_velocity"], vr,
            absolute=tolerance * max(abs(v), abs(x)*w, abs(vr), 1e-12))
+    field = fields["displacement_history"]
+    for (time,), value in zip(field["coordinates"][1:-1], field["values"][1:-1]):
+        expected, _ = analytic_spring_mass(m, k, c, x, v, time)
+        _close("oscillator history", value, expected, absolute=tolerance*max(abs(x), abs(v)/w, abs(expected), 1e-12))
     _close("displacement_error", o["displacement_error"], abs(o["final_displacement"] - xr))
     _close("displacement residual", checks["state_vs_analytic_lti"], o["displacement_error"])
     e0 = .5*m*v*v + .5*k*x*x
@@ -295,6 +324,7 @@ def _modal(p, o, q, fields):
     _close("first_frequency_rel_error", o["first_frequency_rel_error"], abs(freqs[0] - refs[0])/refs[0])
     shape = _profile(fields, "mode_1_shape", "-", p["length"], n)
     _require(shape[0] == 0 and abs(shape[-1]) == 1, "clamp or mode normalization")
+    _require(all((b - a)*shape[-1] > 0 for a, b in zip(shape, shape[1:])), "first cantilever mode")
 
 
 def _thermal(p, o, q, fields):
@@ -335,11 +365,11 @@ def _thermal(p, o, q, fields):
 
 
 def _dc(p, o, q, fields):
-    checks = _checks(q, {"kirchhoff_current_law": "A", "tellegen_power_balance": "W"})
+    checks = _checks(q, {"kirchhoff_current_law": "A", "tellegen_power_balance": "W"}, "A")
     parts = parse_components(p["components"], allow_negative_resistance=p["allow_negative_resistance"])
     volts, currents = o["node_voltages"], o["voltage_source_currents"]
     nodes = {str(node) for c in parts for node in (c.n1, c.n2) if node}
-    _require(_finite(q["residual_norm"]), "DC residual")
+    _close("DC residual", q["residual_norm"], o["max_kcl_residual"])
     _require(isinstance(volts, dict) and set(volts) == nodes and isinstance(currents, dict)
              and set(currents) == {c.name for c in parts if c.kind == "voltage_source"}, "DC topology")
     net = {node: [] for node in nodes}
@@ -400,6 +430,7 @@ def _pipe(p, o, q, fields):
     elif correlation == "blasius" or (correlation == "auto" and roughness == 0 and re <= 1e5):
         regime, model = "turbulent_smooth", "blasius_1913"
         _require(roughness == 0 and re <= 1e5, "Blasius range")
+        _require(any("scatter" in w for w in q["warnings"]), "Blasius uncertainty")
         _close("smooth pipe friction", factor, .3164 * re**(-.25))
     else:
         regime = "turbulent_rough" if roughness > 0 else "turbulent_smooth_high_re"

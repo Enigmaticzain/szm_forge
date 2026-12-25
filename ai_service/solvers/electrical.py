@@ -236,7 +236,10 @@ def solve_mna_dc(
     quality = QualityMetrics(
         converged=all(c.passed for c in conservation),
         iterations=info.iterations,
-        residual_norm=info.residual_inf,
+        # MNA rows mix voltage constraints and nodal currents. Report a
+        # dimensioned infinity norm over the physical KCL residuals instead.
+        residual_norm=kcl_max,
+        residual_unit="A",
         condition_estimate=info.condition_inf_estimate,
         conservation=conservation,
     )

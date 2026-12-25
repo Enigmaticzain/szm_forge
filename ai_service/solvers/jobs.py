@@ -32,7 +32,8 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
 
 from .contracts import (
-    SOLVER_CONTRACT_VERSION, CancellationToken, ResourceEstimate, SolverResult, sha256_snapshot,
+    NON_CERTIFICATION_DISCLAIMER, SOLVER_CONTRACT_VERSION,
+    CancellationToken, ResourceEstimate, SolverResult, sha256_snapshot,
 )
 from .errors import FailureCode, SolverError
 from .registry import SolverRegistry
@@ -564,7 +565,10 @@ class JobManager:
                 descriptor = self.registry.get_descriptor(solver)
                 if descriptor.version != request["solver_version"] or descriptor.method != provenance["method"]:
                     raise ValueError("solver definition changed")
+                if sha256_snapshot(descriptor.validate_inputs(request["inputs"])) != request["input_sha256"]:
+                    raise ValueError("declared inputs or units disagree with normalized snapshot")
                 if (payload["assumptions"] != list(descriptor.assumptions)
+                        or payload["disclaimer"] != NON_CERTIFICATION_DISCLAIMER
                         or payload["limitations"] != list(descriptor.limitations)
                         or payload["benchmark_ids"] != list(descriptor.benchmark_ids)
                         or type(payload["validation_tier"]) is not int
