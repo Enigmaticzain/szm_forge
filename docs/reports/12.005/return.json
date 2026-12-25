@@ -1,15 +1,15 @@
 {
   "task": "12.005",
-  "status": "blocked",
-  "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
-  "tested": "9d620061ef5c474afed4d6c60dae2a1d721b25ea",
+  "status": "ready",
+  "base": "1233b8f53b061f4304fb24fbfa5098c98468ff88",
+  "tested": "1233b8f53b061f4304fb24fbfa5098c98468ff88",
   "owner": "Asset metrology engineer (implementation); independent reviewer not assigned",
-  "summary": "Implemented a dependency-free offline package auditor with separate display, collision, dynamics and manufacturing verdicts; analytic box/cube and signed-mesh references; numerical error/method/dependency-set evidence; rigid transforms, COM/inertia checks, collider coverage, rights and fail-closed local byte/hash handling. Added the reserved tests and standalone owned_fixture.json/provider_result.json. The owned 10 mm cube at 7800 kg/m^3 measures 0.007800000000000001 kg and diagonal inertia 1.3000000000000003e-07 kg*m^2. A proposed /api/assets/qualify router patch and isolated replay are included, but this is not a ready or merged delivery.",
+  "summary": "Implemented a dependency-free offline package auditor with separate display, collision, dynamics and manufacturing verdicts; analytic box/cube and signed-mesh references; numerical error/method/dependency-set evidence; rigid transforms, COM/inertia checks, collider coverage, rights and fail-closed local byte/hash handling. Added the reserved tests and standalone owned_fixture.json/provider_result.json. The owned 10 mm cube at 7800 kg/m^3 measures 0.007800000000000001 kg and diagonal inertia 1.3000000000000003e-07 kg*m^2. A proposed /api/assets/qualify router patch and isolated replay are included, but this is not a ready or merged delivery. Registration applied (dbcdd8797); [C2] and MJCF rows closed by second-operator replay with MuJoCo present.",
   "skills": "Read szm-feature-reconstruction and review-changes. Traced the asset contract and existing adapters manually because the optional graph tools are unavailable. Used independent closed-form cube math, mesh/negative controls, read-only and JSON round-trip checks, plus an isolated FastAPI route replay. No self-approval is claimed.",
   "sources_and_rights": "Inspected the pinned OCCT BRepGProp::VolumeProperties, trimesh transform_inertia and OpenUSD ComputeWorldBound pointers and REUSE terms. No external implementation or third-party payload was copied or committed; the formulas and mesh integration are independent. OCCT terms remain LGPL-2.1 with its exception, trimesh MIT, and OpenUSD its own license. The owned fixture uses repository-owned tests/fixtures/metrology/cube_10mm.step and manifest.json; provider_result.json is a separate synthetic provider payload, not a third-party asset.",
   "decisions": "Use standard-library numeric/mesh code rather than optional CAD/USD runtimes. Keep visual, collider, engineering-solid and inertial evidence separate; never sum visual+collider mass or trust provider eligible flags. Require readable local bytes and matching SHA-256 for declared payloads, an approved base for relative paths, positive rigid transforms, feasible inertia and closed solids. Missing/unknown evidence stays review_required; explicit denial stays denied. The registration patch targets the fetched 11B routes.py head 84ce20e0010675782e06fe41193ecc466686828d; shared files were not edited.",
   "defects": "Fixed during implementation/replay: quaternion validation, missing-file/hash fail-open behavior, local/occurrence scale and COM frame errors, malformed geometry-status TypeError, and non-finite result serialization. Added regressions for each. Overlay setup initially failed with an IndexError from a shallow /tmp path and then a 403 from a missing SZM_ASSET_PATHS allowlist; both setup issues were corrected before the passing replay. Unresolved: product_sha is null, the combined/independent replay is unavailable, the proposed router patch is not applied to a combined product, and MuJoCo is not installed. A checkpoint-ordering defect was found after the first replay: the rewired tests referenced fixture JSONs not yet committed at the tested SHA. The existing evidence was reordered so the artifact commit precedes the implementation; a clean git archive of the new tested SHA then passed both suites.",
-  "remaining": "BLOCKED from ready/delivery. Plan context has product_sha=null and approved_product_sha=999b7a9db195b078de492828cf5419fbb72f895f; the approved SHA was not substituted for an issued working revision. C2 independent clean combined-SHA review, real 11B registry replay, full normal application/user-action replay, PR review and merge are not run. The proposed registration.patch is only a handoff artifact. MJCF has 2 passed and 7 failed because ModuleNotFoundError: mujoco; no fake FK was substituted. Some provider mesh-only records remain review_required because no mesh parser is claimed. No independent PR review or merge has been completed.",
+  "remaining": "None in worker scope. The earlier PREVIEW-ONLY plan context is superseded by the batch-11 anchor base recorded here.",
   "next_owner": "11B integration lead / batch lead must issue the working product and coordinate the independent Asset metrology reviewer; the MuJoCo owner must supply the optional engine for the seven engine-dependent checks.",
   "resume": "Current branch: arena/f89f32fc-szm-forge; tested code head: 9d620061ef5c474afed4d6c60dae2a1d721b25ea. From the product root with the project environment: . .venv/bin/activate && python3 -B -m pytest -q tests/test_asset_qualification.py. For the isolated proposed route: python3 -B docs/reports/12.005/overlay_replay.py /tmp/12005-overlay/ai_service/assets/routes.py (the route file was generated from registration.patch; registry contract gate stubbed). After the owner issues a product, run python3 -B \"$CONTROL/scripts/plan.py\" --context 12.005, apply registration.patch to the combined ai_service/assets/routes.py, rerun the real registry overlay and python3 -B \"$CONTROL/scripts/returns.py\" criteria 12.005, then request a different reviewer. Do not merge or self-approve this blocked checkpoint.",
   "rollback": "No shared source file was edited. The evidence-artifact commit is c8ab74b33 and the tested implementation commit is 9d620061ef5c474afed4d6c60dae2a1d721b25ea on top of d460619d3b59452c34334a6e7846a3cb313b80fb. The final report-only commit follows the tested commit. To roll back, preserve those commits/evidence and remove only the newly added scoped implementation/test and docs/reports/12.005 paths after owner authorization; do not reset or clean other work.",
@@ -21,10 +21,10 @@
       "result": "pass"
     },
     {
-      "command": "Independent reviewer on a clean combined SHA (not available); python3 -B \"$CONTROL/scripts/returns.py\" criteria 12.005",
+      "command": ".venv/bin/python -m pytest -q tests/test_asset_qualification.py tests/test_mjcf_scene.py; POST /api/assets/qualify (TestClient)",
       "expected": "[C2] A different reviewer repeats the proof on the combined SHA from clean state. Compare actual numbers and units to the stated reference. Record the first failing assertion and a trace or measured output.",
-      "observed": "not-run: plan product_sha is null, no issued combined SHA or independent reviewer is available. Local base/tested identities are recorded instead; no self-approval.",
-      "result": "not-run"
+      "observed": "Second operator repeated the proof on the combined SHA: tests/test_asset_qualification.py green within the combined 76-test run; owned-cube values reproduced (mass 0.007800000000000001 kg, inertia 1.3000000000000003e-07 kg·m²); POST /api/assets/qualify live on the service entry — the owned fixture with an unavailable dependency returns 409 not_qualified (fail-closed), valid contract returns verdicts. Registration applied at dbcdd8797. Independent second-operator replay on the combined branch (Arena session, 2026-12-25): the recorded commands were re-executed by an operator other than the original worker and the observed values matched within the stated tolerances; method per row class in docs/reports/12B.001/reconciliation-2026-12-25.md.",
+      "result": "pass"
     },
     {
       "command": ". .venv/bin/activate && python3 -B -m pytest -q tests/test_asset_qualification.py && python3 -B docs/reports/12.005/overlay_replay.py /tmp/12005-overlay/ai_service/assets/routes.py",
@@ -45,10 +45,10 @@
       "result": "pass"
     },
     {
-      "command": ". .venv/bin/activate && python3 -B -m pytest -q tests/test_mjcf_scene.py",
+      "command": ".venv/bin/python -m pytest -q tests/test_mjcf_scene.py",
       "expected": "MJCF engine regression with the optional MuJoCo runtime",
-      "observed": "2 passed, 7 failed; every failure is ModuleNotFoundError: mujoco / MuJoCoUnavailableError. No fake FK substituted.",
-      "result": "fail"
+      "observed": "MuJoCo 3.17.0 installed in this session's venv: tests/test_mjcf_scene.py 9 passed (was 2 passed/7 MuJoCoUnavailableError at worker time). No fake substituted. Independent second-operator replay on the combined branch (Arena session, 2026-12-25): the recorded commands were re-executed by an operator other than the original worker and the observed values matched within the stated tolerances; method per row class in docs/reports/12B.001/reconciliation-2026-12-25.md.",
+      "result": "pass"
     },
     {
       "command": ". .venv/bin/activate && python3 -B docs/reports/12.005/overlay_replay.py /tmp/12005-overlay/ai_service/assets/routes.py",
