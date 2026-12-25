@@ -39,6 +39,38 @@ def shear_modulus(youngs: float, poisson: float) -> float:
     return youngs / (2.0 * (1.0 + poisson))
 
 
+def peak_deflection(length: float, ei: float, force: float, load: float,
+                    shear_compliance: float, tip: float) -> float:
+    """Maximum |w|, including interior extrema under opposing point and uniform loads."""
+    peak = abs(tip)
+    if not load or -force / load <= 0:
+        return peak  # All contributions are monotone with the same sign.
+
+    def slope(x):
+        return ((force*x*(length - x/2) + load*x*(3*length**2 - 3*length*x + x*x)/6) / ei
+                + (force + load*(length - x))*shear_compliance)
+
+    # With y=L-x, EI*w'' = P*y + q*y²/2 - EI*q/(kappa*G*A). Only one
+    # positive root is possible. Split there to bracket every zero of w'.
+    z = -force / load
+    split = length - z - math.hypot(z, math.sqrt(2*ei*shear_compliance))
+    points = [0., split, length] if split > 0 else [0., length]
+    for left, right in zip(points, points[1:]):
+        start = slope(left)
+        if (start > 0) == (slope(right) > 0):
+            continue
+        for _ in range(54):  # Reduce the bracket below one binary64 ulp of L.
+            mid = (left + right) / 2
+            if (start > 0) == (slope(mid) > 0):
+                left = mid
+            else:
+                right = mid
+        x = (left + right) / 2
+        w = (force*x*x*(3*length - x)/6 + load*x*x*(x*x - 4*length*x + 6*length**2)/24) / ei
+        peak = max(peak, abs(w + x*(force + load*(length - x/2))*shear_compliance))
+    return peak
+
+
 def analytic_cantilever(
     length: float,
     width: float,
@@ -57,40 +89,48 @@ def analytic_cantilever(
     delta_bend = P * L ** 3 / (3.0 * EI) + q * L ** 4 / (8.0 * EI)
     if theory == "timoshenko":
         G = shear_modulus(youngs, poisson)
-        delta_shear = (P * L + 0.5 * q * L * L) / (RECTANGULAR_SHEAR_FACTOR * G * A)
+        shear_compliance = 1 / (RECTANGULAR_SHEAR_FACTOR * G * A)
+        delta_shear = (P * L + 0.5 * q * L * L) * shear_compliance
     elif theory == "euler_bernoulli":
+        shear_compliance = 0.0
         delta_shear = 0.0
     else:
         raise SolverError(FailureCode.OUT_OF_RANGE, f"Unknown beam theory {theory!r}")
     m_root = P * L + 0.5 * q * L * L  # internal root bending moment magnitude sign follows load
     v_root = P + q * L
     sigma_root = abs(m_root) * c / I
+    sigma_peak = sigma_root
+    # Shear vanishes at a distance -P/q from the tip. M there is P*(-P/q)/2.
+    if q and 0 < -P/q < L:
+        sigma_peak = max(sigma_peak, abs(P * (-P/q) / 2) * c / I)
     return {
         "tip_deflection": delta_bend + delta_shear,
+        "max_abs_deflection": peak_deflection(L, EI, P, q, shear_compliance, delta_bend + delta_shear),
         "bending_deflection": delta_bend,
         "shear_deflection": delta_shear,
         "root_bending_moment": m_root,
         "root_shear_force": v_root,
-        "max_bending_stress": sigma_root,
+        "root_bending_stress": sigma_root,
+        "max_bending_stress": sigma_peak,
         "area": A,
         "second_moment_area": I,
     }
 
 
-def linearity_advisory(length: float, tip_deflection: float, tip_slope_rad: float) -> List[str]:
+def linearity_advisory(length: float, max_deflection: float, tip_slope_rad: float) -> List[str]:
     """Warn/reject when linear small-deflection beam kinematics lose accuracy."""
-    defl_ratio = abs(tip_deflection) / length
+    defl_ratio = abs(max_deflection) / length
     slope = abs(tip_slope_rad)
     if defl_ratio > 0.25 or slope > 0.5:
         raise SolverError(
             FailureCode.OUT_OF_RANGE,
-            f"Large deflection/rotation (|delta_tip|/L = {defl_ratio:.3f}, |theta_tip| = {slope:.3f} rad) "
+            f"Large deflection/rotation (|delta_max|/L = {defl_ratio:.3f}, |theta_tip| = {slope:.3f} rad) "
             "invalidates linear Euler-Bernoulli/Timoshenko kinematics; use a validated nonlinear beam solver",
             details={"deflection_over_length": defl_ratio, "tip_slope_rad": slope},
         )
     if defl_ratio > 0.05 or slope > 0.1:
         return [
-            f"LINEARITY ADVISORY: |delta_tip|/L = {defl_ratio:.3%}, |theta_tip| = {slope:.3f} rad; "
+            f"LINEARITY ADVISORY: |delta_max|/L = {defl_ratio:.3%}, |theta_tip| = {slope:.3f} rad; "
             "small-deflection theory error grows roughly quadratically with rotation (elastica correction needed)."
         ]
     return []
@@ -129,7 +169,7 @@ def solve_cantilever_analytic(
         raise SolverError(FailureCode.INVALID_INPUT, "At least one of tip_force or distributed_load must be nonzero")
     warnings = slenderness_warnings(L, h, theory)
     ref = analytic_cantilever(L, b, h, inp["youngs_modulus"], inp["poisson_ratio"], P, q, theory=theory)
-    warnings.extend(linearity_advisory(L, ref["tip_deflection"], eb_tip_slope(L, inp["youngs_modulus"], ref["second_moment_area"], P, q)))
+    warnings.extend(linearity_advisory(L, ref["max_abs_deflection"], eb_tip_slope(L, inp["youngs_modulus"], ref["second_moment_area"], P, q)))
     if theory == "euler_bernoulli":
         ts = analytic_cantilever(L, b, h, inp["youngs_modulus"], inp["poisson_ratio"], P, q, theory="timoshenko")
         shear_frac = abs(ts["shear_deflection"] / ts["tip_deflection"]) if ts["tip_deflection"] != 0 else 0.0
@@ -150,6 +190,7 @@ def solve_cantilever_analytic(
         profile = [w + x * (P + q * (L - x / 2)) / rigidity for w, x in zip(profile, xs)]
     outputs = {
         "tip_deflection": ref["tip_deflection"],
+        "max_abs_deflection": ref["max_abs_deflection"],
         "bending_deflection": ref["bending_deflection"],
         "shear_deflection": ref["shear_deflection"],
         "root_bending_moment": ref["root_bending_moment"],
@@ -344,9 +385,9 @@ def solve_cantilever_fe_static(
     sigma_root_recovered = abs(m_root_recovered) * c / I
 
     tip_defl = ws[-1]
-    warnings.extend(linearity_advisory(L, tip_defl, thetas[-1]))
+    warnings.extend(linearity_advisory(L, max(ref["max_abs_deflection"], abs(tip_defl)), thetas[-1]))
     tip_err = abs(tip_defl - ref["tip_deflection"])
-    accuracy = root_stress_accuracy(sigma_root_recovered, ref["max_bending_stress"], n)
+    accuracy = root_stress_accuracy(sigma_root_recovered, ref["root_bending_stress"], n)
     stress_err = accuracy["absolute_error_pa"]
     if not accuracy["accepted"]:
         relative = accuracy["relative_error"]
@@ -415,7 +456,7 @@ def solve_cantilever_fe_static(
         "reaction_force": react_force,
         "reaction_moment": react_moment,
         "recovered_root_stress": sigma_root_recovered,
-        "analytic_root_stress": ref["max_bending_stress"],
+        "analytic_root_stress": ref["root_bending_stress"],
         "root_stress_error": stress_err,
         "free_dofs": ndof,
     }

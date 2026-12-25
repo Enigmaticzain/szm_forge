@@ -236,3 +236,24 @@ def test_root_cancelled_load_still_bends_interior():
     analytic = reg.solve_sync("beam.cantilever.analytic", loads)
     assert analytic.outputs["root_bending_moment"] == 0.
     assert analytic.outputs["max_bending_stress"] == pytest.approx(2_812_500, abs=1e-7)
+
+
+@pytest.mark.parametrize("theory", ["euler_bernoulli", "timoshenko"])
+@pytest.mark.parametrize("sign", [-1, 1])
+def test_span_peak_with_signed_tip_and_shear(theory, sign):
+    # Independent stationarity condition on the 1 m fixture with P=-45 and q=120.
+    # The EB tip vanishes. The shear correction leaves 15/(kappa*G*A) at x=1.
+    inputs = dict(BEAM, distributed_load=sign*120., tip_force=-sign*45., theory=theory)
+    result = create_default_registry().solve_sync("beam.cantilever.analytic", inputs)
+    compliance = 0. if theory == "euler_bernoulli" else 1.95e-8
+    ei = 200e9 * .02 * .04**3 / 12
+    x = .58
+    for _ in range(6):
+        slope = (15*x - 37.5*x**2 + 20*x**3)/ei + (75 - 120*x)*compliance
+        x -= slope / ((15 - 75*x + 60*x**2)/ei - 120*compliance)
+    expected = (7.5*x**2 - 12.5*x**3 + 5*x**4)/ei + (75*x - 60*x**2)*compliance
+    assert result.outputs["tip_deflection"] == pytest.approx(sign*15*compliance, abs=1e-15)
+    assert result.outputs["max_abs_deflection"] == pytest.approx(expected, abs=1e-15)
+    assert result.units["max_abs_deflection"] == "m"
+    assert max(map(abs, result.fields["deflection_profile"].values)) < expected
+    inject("beam.cantilever.analytic", inputs, lambda r: r.outputs.update(max_abs_deflection=abs(15*compliance)))

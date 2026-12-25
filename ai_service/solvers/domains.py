@@ -294,10 +294,11 @@ def register_builtin_solvers(reg: SolverRegistry) -> None:
             ),
             output_fields=(
                 FieldSpec("tip_deflection", "m"),
+                FieldSpec("max_abs_deflection", "m", min_value=0.0),
                 FieldSpec("bending_deflection", "m"),
                 FieldSpec("shear_deflection", "m"),
                 FieldSpec("root_bending_moment", "N*m"),
-                FieldSpec("max_bending_stress", "Pa"),
+                FieldSpec("max_bending_stress", "Pa", min_value=0.0),
             ),
             boundary_conditions=("clamped at x=0", "free at x=L"),
             material_fields=("youngs_modulus [Pa]", "poisson_ratio [-]"),

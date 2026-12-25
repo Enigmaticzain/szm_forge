@@ -8,7 +8,7 @@ from __future__ import annotations
 import math
 import sys
 
-from .beam import exact_eb_frequencies, root_stress_accuracy
+from .beam import exact_eb_frequencies, peak_deflection, root_stress_accuracy
 from .dynamics import _step_grid, pendulum_period_series
 from .electrical import parse_components
 from .errors import FailureCode, SolverError
@@ -203,7 +203,7 @@ def _beam(p, o, q, fields, *, static):
     deflection_scale = load_scale * (length**3 / ei + shear_compliance * length)
     _close("tip_deflection", o["tip_deflection"], tip, absolute=rel * deflection_scale)
     values = _profile(fields, "deflection_profile", "m", length, n)
-    _close("tip_deflection profile", values[-1], o["tip_deflection"])
+    _close("tip_deflection profile", values[-1], o["tip_deflection"], absolute=1e-14 * deflection_scale)
     profile = fields["deflection_profile"]
     _require(profile["undeformed"] == profile["coordinates"] and _finite(profile["display_scale"])
              and profile["display_scale"] == p["display_scale"]
@@ -225,8 +225,17 @@ def _beam(p, o, q, fields, *, static):
     if not static:
         _checks(q, {"vertical_force_equilibrium": "N"})
         _close("root_bending_moment", o["root_bending_moment"], moment, absolute=rel * length * load_scale)
-        _close("max_bending_stress", o["max_bending_stress"], root,
+        peak_stress = root
+        if load:
+            xcrit = length + force / load
+            if 0 < xcrit < length:
+                critical = force * (length - xcrit) + load * (length - xcrit)**2 / 2
+                peak_stress = max(peak_stress, abs(critical) * h / (2 * inertia))
+        _close("max_bending_stress", o["max_bending_stress"], peak_stress,
                absolute=rel * length * load_scale * h / (2 * inertia))
+        peak = peak_deflection(length, ei, force, load, shear_compliance, tip)
+        _close("max_abs_deflection", o["max_abs_deflection"], peak, absolute=rel * deflection_scale)
+        _require(max(map(abs, values)) <= o["max_abs_deflection"] + rel * deflection_scale, "span deflection")
         _close("bending_deflection", o["bending_deflection"], bending, absolute=rel * deflection_scale)
         _close("shear_deflection", o["shear_deflection"], moment * shear_compliance,
                absolute=rel * load_scale * length * shear_compliance)
