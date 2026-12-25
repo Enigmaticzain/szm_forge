@@ -182,3 +182,16 @@ def test_legacy_cad_read_never_reinterprets_or_drops_authored_input(tmp_path, ch
     with pytest.raises(DocumentError):
         DocumentStore(tmp_path).get(source["id"])
     assert path.read_bytes() == before
+
+
+def test_direct_store_never_writes_an_unreadable_density(tmp_path):
+    from cad_service.documents import DocumentError
+    store = DocumentStore(tmp_path)
+    doc = store.create("plate", BOX)
+    original = store._path(doc["id"]).read_bytes()
+    for invalid in (True, 0, -1, "8000", float("inf")):
+        with pytest.raises(DocumentError):
+            store.create("corrupt", BOX, density_kg_m3=invalid)
+        with pytest.raises(DocumentError):
+            store.update(doc["id"], 1, density_kg_m3=invalid)
+        assert store._path(doc["id"]).read_bytes() == original

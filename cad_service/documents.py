@@ -227,6 +227,14 @@ class DocumentStore:
         return unit
 
     @staticmethod
+    def _check_density(value: Optional[float]) -> None:
+        if value is not None:
+            try:
+                positive(value, "material density")
+            except ValueError as exc:
+                raise DocumentError("invalid material density") from exc
+
+    @staticmethod
     def _validate_frame(coordinate_frame: str) -> str:
         if not isinstance(coordinate_frame, str) or not coordinate_frame.strip():
             raise DocumentError("coordinate frame must be a non-empty string")
@@ -360,16 +368,27 @@ class DocumentStore:
 
     def _migrate(self, document: dict[str, Any], path: Path) -> tuple[dict[str, Any], bool]:
         """Return a current-schema document and whether it must be rewritten."""
-        try:
-            version = int(document.get("schema_version", 0))
-        except (TypeError, ValueError) as exc:
-            raise DocumentError(f"cannot read CAD document {path.name}: invalid schema_version") from exc
-        if version < 0:
+        version = document.get("schema_version", 0)
+        if type(version) is not int or version < 0:
             raise DocumentError(f"cannot read CAD document {path.name}: invalid schema_version")
         if version > self.SCHEMA_VERSION:
             raise UnsupportedSchema(
                 f"document schema {version} is newer than supported schema {self.SCHEMA_VERSION}"
             )
+        # Check authored evidence before schema-zero reconstruction can drop it.
+        # Later schema versions also support named datums. Preserve those unchanged.
+        self._validate_unit(document.get("unit", self.DEFAULT_UNIT))
+        self._validate_unit(document.get("model_unit", self.DEFAULT_UNIT))
+        frame = document.get("coordinate_frame", self.DEFAULT_COORDINATE_FRAME)
+        self._validate_frame(frame)
+        if version == 0 and frame != self.DEFAULT_COORDINATE_FRAME:
+            raise DocumentError(f"cannot migrate prototype coordinate frame {frame!r}")
+        if "requiredExtension" in document or "requiredExtensions" in document:
+            raise UnsupportedSchema("unsupported required CAD extension")
+        revision = document.get("revision", 1)
+        if type(revision) is not int or revision < 1:
+            raise DocumentError(f"cannot read CAD document {path.name}: invalid revision")
+        self._check_density(document.get("density_kg_m3"))
         migrated = False
         # Drawing metadata was added after schema v3; expose an
         # explicit null when opening an older saved document.
@@ -383,12 +402,11 @@ class DocumentStore:
             except (ValueError, AttributeError, TypeError) as exc:
                 raise DocumentError(f"cannot read CAD document {path.name}: invalid id") from exc
             document = {
-                **{key: document[key] for key in ("derived_result_records", "result_validity_version")
-                   if key in document},
+                **document,
                 "schema_version": self.SCHEMA_VERSION,
                 "id": document_id,
                 "name": document.get("name") or "Imported CAD document",
-                "revision": 1,
+                "revision": revision,
                 "spec": document["spec"],
                 "material_id": document.get("material_id"),
                 "density_kg_m3": document.get("density_kg_m3"),
@@ -403,7 +421,7 @@ class DocumentStore:
                     "source_revision": None,
                     "authority": "derived_measurement",
                 },
-                "write_audit": [],
+                "write_audit": document.get("write_audit", []),
             }
             version = 1
             migrated = True
@@ -441,12 +459,6 @@ class DocumentStore:
         if not isinstance(document.get("write_audit"), list):
             document["write_audit"] = []
             migrated = True
-        try:
-            revision = int(document.get("revision", 1))
-        except (TypeError, ValueError) as exc:
-            raise DocumentError(f"cannot read CAD document {path.name}: invalid revision") from exc
-        if revision < 1:
-            raise DocumentError(f"cannot read CAD document {path.name}: invalid revision")
         document["revision"] = revision
         try:
             document_id = str(uuid.UUID(str(document.get("id"))))
@@ -541,6 +553,7 @@ class DocumentStore:
         changes them, because reinterpreting existing numbers in another unit
         would silently rescale the model.
         """
+        self._check_density(density_kg_m3)
         now = self._now()
         document: dict[str, Any] = {
             "schema_version": self.SCHEMA_VERSION,
@@ -708,6 +721,7 @@ class DocumentStore:
                     raise self._revision_conflict(document, expected_revision, reason="stale document revision")
                 reapplied = True
             changed = False
+            self._check_density(density_kg_m3)
             previous_material = document.get("material_id")
             previous_density = document.get("density_kg_m3")
             if name is not None:
