@@ -113,20 +113,7 @@ export const SketchEditor: React.FC = () => {
   // Freehand entities (legacy mode).
   const [freeEntities, setFreeEntities] = useState<SketchEntityDto[]>([]);
   // Constrained sketch model (assignment 013).
-  const [sketchModel, setSketchModel] = useState<SketchModel | null>(() => {
-    if (!persistedSketch) return null;
-    try {
-      // Rehydrate as a SketchModel (same shape).
-      const m = JSON.parse(JSON.stringify(persistedSketch)) as SketchModel;
-      // Ensure solved state is reflected in parameters/points.
-      if (m.constraints && m.constraints.length > 0) {
-        solveSketchModel(m);
-      }
-      return m;
-    } catch {
-      return null;
-    }
-  });
+  const [sketchModel, setSketchModel] = useState<SketchModel | null>(null);
   const [draft, setDraft] = useState<{
     start: [number, number];
     mid?: [number, number];
@@ -169,7 +156,9 @@ export const SketchEditor: React.FC = () => {
   // our own persistence write as an external restore.
   const sketchModelRef = useRef(sketchModel);
   sketchModelRef.current = sketchModel;
-  const lastPersistedSketchRef = useRef(persistedSketch);
+  // Use the same restoration path on mount and on subsequent project opens.
+  // Both must restore the diagnostics together with the authored coordinates.
+  const lastPersistedSketchRef = useRef<typeof persistedSketch>(null);
 
   useEffect(() => {
     if (!sketchModel) return;
@@ -1099,6 +1088,7 @@ export const SketchEditor: React.FC = () => {
                     </span>
                     <span className="text-forge-text-muted"> · {c.id} · {c.kind}</span>
                     {c.value !== undefined && <span> = {c.value.toFixed(1)} mm</span>}
+                    {isRedundant && <div className="text-yellow-300">Duplicate constraint {c.id}</div>}
                     <div className="text-[6px] opacity-70">refs: [{c.refs.join(', ')}]</div>
                   </div>
                 );

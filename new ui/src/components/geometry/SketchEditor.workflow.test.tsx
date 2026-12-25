@@ -69,6 +69,7 @@ describe('desktop sketch editor plate workflow', () => {
 
   it('keeps imported contradictory coordinates intact and refuses to create a solid', async () => {
     const sketch = createPlateSketch();
+    addConstraint(sketch, 'distance', ['p2', 'p1'], { value: 100, id: 'width_copy' });
     addConstraint(sketch, 'distance', ['p1', 'p2'], { value: 120, id: 'width_conflict' });
     const LoadFixture = () => {
       const { openProjectFile } = useProject();
@@ -79,6 +80,8 @@ describe('desktop sketch editor plate workflow', () => {
     render(<><Harness /><LoadFixture /></>, { wrapper });
     fireEvent.click(screen.getByRole('button', { name: 'Load conflict' }));
     expect(await screen.findByText(/Resolve conflicting sketch constraints/)).toBeTruthy();
+    expect(screen.getByText('Duplicate constraint width_copy')).toBeVisible();
+    expect(screen.queryByText('Duplicate constraint width_conflict')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'SOLVE SKETCH' }));
     fireEvent.click(screen.getByRole('button', { name: 'EXTRUDE' }));
     expect(await screen.findByText(/Check the sketch constraints/)).toBeTruthy();
@@ -87,6 +90,24 @@ describe('desktop sketch editor plate workflow', () => {
     const saved = JSON.parse(screen.getByTestId('saved-project').textContent ?? '{}');
     expect(saved.sketch.parameters).toEqual(sketch.parameters);
     expect(saved.sketch.constraints).toEqual(sketch.constraints);
+  });
+
+  it('shows a duplicate by ID when the editor mounts on an already open project', async () => {
+    const sketch = createPlateSketch();
+    addConstraint(sketch, 'distance', ['p2', 'p1'], { value: 100, id: 'width_copy' });
+    const OpenThenMount = () => {
+      const { openProjectFile, sketch: active } = useProject();
+      if (active) return <Harness />;
+      return <button onClick={() => openProjectFile(JSON.stringify({ version: 1, savedAt: 0, sketch }))}>
+        Open plate
+      </button>;
+    };
+    render(<OpenThenMount />, { wrapper });
+    fireEvent.click(screen.getByRole('button', { name: 'Open plate' }));
+    expect(await screen.findByText('Duplicate constraint width_copy')).toBeVisible();
+    expect(screen.queryByText(/Resolve conflicting sketch constraints/)).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'EXTRUDE' }));
+    expect(await screen.findByText('Created: Sketch Extrusion 1')).toBeTruthy();
   });
 
   it('extrudes a 6 mm plate, saves metre geometry and restores it from the project file', async () => {
