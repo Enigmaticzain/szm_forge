@@ -216,7 +216,21 @@ def assembly(report, document=None, *, occurrences=None):
 
 def contact(value, document):
     """A partial clash matrix can be displayed but cannot serve as completed evidence."""
-    count = len(expanded_sources(document))
+    from . import contact_classification as classifier
+    from .main import AssemblySpec, _expand_items, _item_placement
+    try:
+        items = _expand_items(AssemblySpec.model_validate(document["spec"]), max_items=256)
+    except Exception as exc:
+        raise ValueError("invalid contact source") from exc
+    count = len(items)
+    ids = [it.id or f"occurrence-{i}" for i, it in enumerate(items)]
+    transforms = [_item_placement(it).tolist() for it in items]
+    require(len(set(ids)) == count, "ambiguous contact identity")
+    require(value.get("complete", True) is True, "partial contact report")
+    tolerance = positive(value.get("tolerance_mm"), "contact tolerance")
+    search = positive(value.get("search_length_mm"), "contact search")
+    require(tolerance <= classifier.MAX_TOLERANCE_MM and search <= classifier.MAX_SEARCH_LENGTH_MM,
+            "contact parameters outside supported range")
     require(value.get("status") == "success" and value.get("errors") == []
             and type(value.get("items")) is int and value["items"] == count,
             "incomplete contact report")
@@ -233,12 +247,37 @@ def contact(value, document):
             pairs.add((i, j))
             require(row.get("classification") == classification and row.get("units") == value["units"],
                     "contact classification mismatch")
+            for index, suffix in ((i, "i"), (j, "j")):
+                require(row.get("occurrence_id_" + suffix) == ids[index]
+                        and row.get("transform_" + suffix) == transforms[index],
+                        "wrong contact occurrence or placement")
+            require(row.get("revision") == value.get("revision"), "wrong contact revision")
+            equal(row.get("tolerance_mm"), tolerance, "contact tolerance")
+            responses = row.get("responses")
+            require(isinstance(responses, dict) and isinstance(responses.get("exact"), dict),
+                    "missing contact evidence")
+            exact = responses["exact"].get("available")
+            require(type(exact) is bool, "ambiguous contact representation")
+            authority = responses["exact"] if exact else responses.get("mesh")
+            method = classifier.METHOD_EXACT if exact else classifier.METHOD_MESH
+            representation = classifier.REPRESENTATION_EXACT if exact else classifier.REPRESENTATION_MESH
+            require(isinstance(authority, dict) and authority.get("available") is True
+                    and authority.get("method") == method
+                    and authority.get("representation") == row.get("geometry_representation") == representation
+                    and authority.get("approximate") is row.get("approximate") is (not exact),
+                    "wrong contact representation")
+            gap, overlap = authority.get("distance_mm"), authority.get("overlap_volume_mm3")
+            require(number(gap) and gap >= 0 and number(overlap) and overlap >= 0,
+                    "invalid contact measurement")
+            equal(row.get("distance_mm"), gap, "contact distance")
+            require(classifier._state_of(authority, tolerance) == classification, "wrong contact state")
             if key == "clashes":
-                positive(row.get("overlap_volume_mm3"), "overlap volume")
+                equal(row.get("overlap_volume_mm3"), overlap, "overlap volume")
             else:
                 distance = row.get("distance_mm")
                 require(number(distance) and distance >= 0, "invalid clearance")
                 if key == "near_contacts":
                     equal(row.get("clearance_mm"), distance, "clearance")
+                    equal(row.get("min_gap_mm"), distance, "minimum gap")
     for key, expected in (("pairs_tested", len(pairs)), ("clash_count", len(value["clashes"]))):
         require(type(value.get(key)) is int and value[key] == expected, "inconsistent contact count")
