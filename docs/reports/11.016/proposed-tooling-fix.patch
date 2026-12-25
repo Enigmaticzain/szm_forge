@@ -1,0 +1,27 @@
+diff --git a/scripts/test_set_cycle.py b/scripts/test_set_cycle.py
+index 61075f390..def944fd1 100644
+--- a/scripts/test_set_cycle.py
++++ b/scripts/test_set_cycle.py
+@@ -100,11 +100,20 @@ class CycleTests(unittest.TestCase):
+     def test_dispatch_is_separate_from_review(self):
+         with patch.object(plan, "working_products", return_value={10: plan.flow.SOURCE}), \
+                 patch.object(plan, "handoffs", side_effect=AssertionError("dispatch waited for review")):
++            # A ready return already in this checkout is published work, not a
++            # fresh dispatch (worker PR branches carry their own ready return).
++            published = sum(
++                plan.returns.validate(
++                    plan.returns.parse((plan.ROOT / plan.returns.path(k)).read_bytes()), k
++                )["status"] == "ready"
++                for k in self.batches[11]
++                if (plan.ROOT / plan.returns.path(k)).is_file()
++            )
+             text = self.issue("--set", "11")
+-            self.assertEqual(text.count("working commit " + plan.flow.SOURCE), 24)
++            self.assertEqual(text.count("working commit " + plan.flow.SOURCE), 24 - published)
+             self.assertNotIn("PREVIEW ONLY", text)
+             self.assertNotIn("Do not begin until", text)
+-            self.assertEqual(self.issue("--next").count("working commit " + plan.flow.SOURCE), 24)
++            self.assertEqual(self.issue("--next").count("working commit " + plan.flow.SOURCE), 24 - published)
+             self.assertEqual(self.issue("--set", "10B"), self.issue("--prompt", "10B.001"))
+             packet = json.loads(self.issue("--context", "10B.001"))
+             self.assertEqual(len(packet["inputs"]), 24)

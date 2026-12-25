@@ -1,0 +1,4 @@
+command: cd root && node docs/reports/11.020/browser-evidence.mjs
+result: NOT RUN DOM proof
+observed: Chromium launched, but [data-testid="surface-sample-root"] was not visible after 45 seconds
+unit arithmetic: 10 mm aluminium cube 2700 kg/m3 = 2.7 g; steel shader does not change engineering mass; removing engineering material leaves mass unknown

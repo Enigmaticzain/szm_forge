@@ -1,0 +1,82 @@
+{
+  "attempts": [
+    {
+      "credentials": "none",
+      "etag": "bd22b8ff8253521bba8e5b8cc2576ad43d57f022",
+      "license_provider_stated": "cc-by-4.0",
+      "manifest_sha256": "52556378fa1cd60f62bdf964583eb061cc7b746b08b6daf3685a130a583563ca",
+      "offline_revision": "4f6b0c091d6e1e28296527c8bc1884c8c1ad875a",
+      "package": "onrobot_2fg14",
+      "package_id_provider": "simready.hf.onrobot.simready-grippers.onrobot_2fg14.2026.12.12_01",
+      "revision_from_index": "4f6b0c091d6e1e28296527c8bc1884c8c1ad875a",
+      "revision_match": true,
+      "url": "https://huggingface.co/datasets/onrobot/simready-grippers/resolve/4f6b0c091d6e1e28296527c8bc1884c8c1ad875a/onrobot_2fg14/com.nvidia.simready.packaging.json"
+    },
+    {
+      "credentials": "none",
+      "etag": "04f080f108d6a7e4da9d9c7dac8fa703839ce980",
+      "license_provider_stated": "cc-by-4.0",
+      "manifest_sha256": "f9d31b05dfa61b1401bfd787d69e6ac6f07653e2bb28dbc74a39c096c1b2c5a3",
+      "offline_revision": "89b84c2e10b49f2ed5b056e08164ece2cfe0fb94",
+      "package": "franka_hand",
+      "package_id_provider": "simready.hf.frankarobotics.simready-assets.franka_hand.2026.10.12_00",
+      "revision_from_index": "89b84c2e10b49f2ed5b056e08164ece2cfe0fb94",
+      "revision_match": true,
+      "url": "https://huggingface.co/datasets/frankarobotics/simready-assets/resolve/89b84c2e10b49f2ed5b056e08164ece2cfe0fb94/franka_hand/com.nvidia.simready.packaging.json"
+    }
+  ],
+  "fetched_at_utc": "2026-12-24T17:57:04+00:00",
+  "method": "public HTTPS GET without credentials: provider manifests via the Arena fetch_page tool (resolved through huggingface.co/api/resolve-cache); pinned SimReady submission indexes via curl https://api.github.com (HTTP 200). Sandbox shell curl to huggingface.co is blocked (OpenSSL SSL_ERROR_SYSCALL) - recorded as an environment fact, separate from any provider status.",
+  "policy": "live records are queried only on an authorized host without credentials; offline fixtures never carry live fields and live results never modify offline records",
+  "unavailable": [
+    {
+      "package": "onrobot_2fg7",
+      "reason": "outside this replay's scope: only the two owned gripper fixtures (onrobot_2fg14, franka_hand) are replayed; listed here so provider status is never inferred from offline data",
+      "source_index": "onrobot",
+      "status": "not-fetched",
+      "url": "https://huggingface.co/datasets/onrobot/simready-grippers/resolve/4f6b0c091d6e1e28296527c8bc1884c8c1ad875a/onrobot_2fg7/com.nvidia.simready.packaging.json"
+    },
+    {
+      "package": "onrobot_rg2",
+      "reason": "outside this replay's scope: only the two owned gripper fixtures (onrobot_2fg14, franka_hand) are replayed; listed here so provider status is never inferred from offline data",
+      "source_index": "onrobot",
+      "status": "not-fetched",
+      "url": "https://huggingface.co/datasets/onrobot/simready-grippers/resolve/4f6b0c091d6e1e28296527c8bc1884c8c1ad875a/onrobot_rg2/com.nvidia.simready.packaging.json"
+    },
+    {
+      "package": "onrobot_rg2_ft",
+      "reason": "outside this replay's scope: only the two owned gripper fixtures (onrobot_2fg14, franka_hand) are replayed; listed here so provider status is never inferred from offline data",
+      "source_index": "onrobot",
+      "status": "not-fetched",
+      "url": "https://huggingface.co/datasets/onrobot/simready-grippers/resolve/46972bf37f1990cd04be41c840f5ce46443d2b5e/onrobot_rg2_ft/com.nvidia.simready.packaging.json"
+    },
+    {
+      "package": "onrobot_rg6",
+      "reason": "outside this replay's scope: only the two owned gripper fixtures (onrobot_2fg14, franka_hand) are replayed; listed here so provider status is never inferred from offline data",
+      "source_index": "onrobot",
+      "status": "not-fetched",
+      "url": "https://huggingface.co/datasets/onrobot/simready-grippers/resolve/46972bf37f1990cd04be41c840f5ce46443d2b5e/onrobot_rg6/com.nvidia.simready.packaging.json"
+    },
+    {
+      "package": "fr3v2_1",
+      "reason": "outside this replay's scope: only the two owned gripper fixtures (onrobot_2fg14, franka_hand) are replayed; listed here so provider status is never inferred from offline data",
+      "source_index": "frankarobotics",
+      "status": "not-fetched",
+      "url": "https://huggingface.co/datasets/frankarobotics/simready-assets/resolve/b54ce583ec4266d4b980c3bbc55c1019107311af/fr3v2_1/com.nvidia.simready.packaging.json"
+    },
+    {
+      "package": "fr3_duo",
+      "reason": "outside this replay's scope: only the two owned gripper fixtures (onrobot_2fg14, franka_hand) are replayed; listed here so provider status is never inferred from offline data",
+      "source_index": "frankarobotics",
+      "status": "not-fetched",
+      "url": "https://huggingface.co/datasets/frankarobotics/simready-assets/resolve/3d74c388b5d3dd5581ed4f4ff6f77fd8a4558bcf/fr3_duo/com.nvidia.simready.packaging.json"
+    },
+    {
+      "package": "fr3_duo_vision_manipulation_kit",
+      "reason": "outside this replay's scope: only the two owned gripper fixtures (onrobot_2fg14, franka_hand) are replayed; listed here so provider status is never inferred from offline data",
+      "source_index": "frankarobotics",
+      "status": "not-fetched",
+      "url": "https://huggingface.co/datasets/frankarobotics/simready-assets/resolve/f0e831cf1d7fdc815f1c41d1365f4480c65411d1/fr3_duo_vision_manipulation_kit/com.nvidia.simready.packaging.json"
+    }
+  ]
+}

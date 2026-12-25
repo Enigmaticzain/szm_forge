@@ -1,0 +1,31 @@
+{
+  "status": "healthy",
+  "service": "SZM_CAD_Kernel",
+  "kernel": "manifold",
+  "detail": "manifold3d + trimesh 5.2.6 (headless; cadquery unavailable: ModuleNotFoundError)",
+  "step_capable": false,
+  "units": "mm",
+  "standard_parts": 15,
+  "kernel_identity": {
+    "name": "opencascade_via_cadquery",
+    "selected_backend": "manifold",
+    "representation": "triangulated_solid",
+    "exact_brep_available": false,
+    "step_capable": false,
+    "step_round_trip_qualified": false,
+    "cadquery_version": null,
+    "ocp_package_version": null,
+    "ocp_runtime_version": null,
+    "import_error": "ModuleNotFoundError: No module named 'cadquery'"
+  },
+  "capabilities": {
+    "exact_brep": false,
+    "step_export": false,
+    "step_round_trip": false,
+    "mesh_export": true,
+    "mesh_fallback": true,
+    "mass_properties_exact": false,
+    "mass_properties_mesh_fallback": true
+  },
+  "representation": "triangulated_solid"
+}

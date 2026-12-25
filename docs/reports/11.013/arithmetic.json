@@ -1,0 +1,56 @@
+{
+  "task": "11.013",
+  "product_sha": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "fixture": "tests/fixtures/mec-01-gearbox.v1.json (1440 RPM, 10 N·m, 0.95 efficiency, expected reduction 6, 240 RPM, torque 57 N·m, power 1432.5662500369456 W)",
+  "evidence": {
+    "baseline_48T": {
+      "command": "npx tsx replay-control.mjs (worktree /tmp/11.013-product, issued SHA 6515c4fb)",
+      "observed": "{ ok: true, reduction: 6, outputRpm: 240, direction: same, inputPowerW: 1507.9644737231006, outputPowerW: 1432.5662500369456, idealOutputTorqueNm: 60, outputTorqueNm: 57 }",
+      "result": "pass"
+    },
+    "candidate_32T": {
+      "command": "npx tsx replay-control.mjs",
+      "observed": "{ ok: true, reduction: 4, outputRpm: 360, direction: same, idealOutputTorqueNm: 40, outputTorqueNm: 38 }",
+      "result": "pass"
+    },
+    "cancel_control": {
+      "command": "compareGearRatios baseline=48 candidate=48",
+      "observed": "ok: true, changed: false (48 -> 48 leaves the pinned baseline unchanged)",
+      "result": "pass"
+    },
+    "commit_control": {
+      "command": "compareGearRatios baseline=48 candidate=32",
+      "observed": "ok: true, changed: true, candidate.operatingPoint.outputRpm: 360",
+      "result": "pass"
+    },
+    "negative_control": {
+      "command": "deliberately wrong expectation at 32T (expect 240 RPM)",
+      "observed": "expectation 240 RPM rejected by oracle at 32T (actual 360 RPM) — wrong expectation caught",
+      "result": "pass"
+    },
+    "invalid_control": {
+      "command": "compareGearRatios candidate=15 / 20.5; parseOutputGearTeeth('15'), parseOutputGearTeeth('32.0')",
+      "observed": "rejected: { ok: false, field: 'candidate' }; parseOutputGearTeeth -> null",
+      "result": "pass"
+    }
+  },
+  "persistence": {
+    "command": "npx tsx replay-save.mjs",
+    "observed": [
+      "encodeProjectFile -> decodeProjectFile round-trip: stable study ID and revision 2 preserved (outputTeeth 32, 1440 RPM, 10 N·m, 0.95)",
+      "cancel-state round-trip: pinned original (48T, revision 1) survives save/reopen with same ID and revision 1",
+      "two encodes of identical inputs decode to the same logical study (save/reopen repeatable)"
+    ],
+    "result": "pass"
+  },
+  "unit_tests": {
+    "command": "cd 'new ui' && npx vitest run --pool=forks --maxWorkers=1 --no-file-parallelism",
+    "observed": "Test Files 56 passed (56), Tests 484 passed | 1 skipped (485)",
+    "result": "pass"
+  },
+  "browser_replay": {
+    "playwright": "npx playwright install chromium -> failed: TLS ECONNRESET to cdn.playwright.dev (host blocked)",
+    "sparticuz_fallback": "@sparticuz/chromium 152.0.0 downloaded; launch failed with libnspr4.so/libnss3.so missing; apt indexes unreachable",
+    "result": "not-run (browser replay blocked)"
+  }
+}
