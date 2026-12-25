@@ -122,3 +122,43 @@ def test_repeated_labels_do_not_authorize_ambiguous_overrides():
                     [{"index": 0, "density_kg_m3": True}]):
             result = client.post("/cad/assembly-report", json={"spec": spec, "item_densities": bad})
             assert result.status_code == 422
+
+
+def test_obsolete_gear_measurement_summary_is_stale(tmp_path):
+    import json
+    store = DocumentStore(tmp_path)
+    with patch.object(main, "DOCUMENT_STORE", store), TestClient(main.app) as client:
+        doc = client.post("/cad/documents", json={
+            "name": "gear", "spec": {"kind": "gear", "teeth": 20}
+        }).raise_for_status().json()
+        client.post(f"/cad/documents/{doc['id']}/mass-properties?expected_revision=1").raise_for_status()
+        path = store._path(doc["id"])
+        saved = json.loads(path.read_text())
+        assert DocumentStore(tmp_path).get(doc["id"])["derived_results"]["state"] == "current"
+        saved["derived_results"].pop("fingerprints", None)
+        path.write_text(json.dumps(saved))
+        restored = DocumentStore(tmp_path).get(doc["id"])["derived_results"]
+        assert restored["state"] == "stale"
+        assert restored["summary"] == saved["derived_results"]["summary"]
+
+
+def test_inconsistent_component_evidence_cannot_be_aggregated():
+    with TestClient(main.app) as client:
+        req = {"spec": ASSEMBLY, "density_kg_m3": 7500}
+        plate = main._measure_spec(main.BoxSpec(**BOX), 7500)
+        for bad in ({"center_of_mass_mm": [1100, 0, 0]}, {"volume_mm3": 1}, {"mass_kg": 80}):
+            with patch.object(main, "_measure_spec", return_value={**plate, **bad}):
+                assert client.post("/cad/assembly-report", json=req).status_code == 422, bad
+
+
+def test_report_must_match_source_placements_and_units():
+    with TestClient(main.app) as client:
+        req = {"spec": ASSEMBLY, "density_kg_m3": 7500}
+        report = client.post("/cad/assembly-report", json=req).raise_for_status().json()
+        for section, field, value in [("frame", "units", "m"), ("items", "occurrence_id", "foreign"),
+                                      ("items", "world_matrix", report["items"][1]["world_matrix"])]:
+            wrong = deepcopy(report)
+            target = wrong["items"][0] if section == "items" else wrong[section]
+            target[field] = value
+            with patch.object(main, "build_assembly_report", return_value=wrong):
+                assert client.post("/cad/assembly-report", json=req).status_code == 422, field
