@@ -328,6 +328,21 @@ void AnalysisAPI::Stop() {
     }
 }
 
+// Simulation components describe a uniform section in SI, not a CAD solid.
+static nlohmann::json sectionEstimate(double area, double thickness, double density) {
+    const double volume = area * thickness;
+    const double mass = volume * density;
+    const bool sized = area > 0 && thickness > 0 && std::isfinite(volume) && volume > 0;
+    const bool weighed = sized && std::isfinite(mass) && mass > 0;
+    return {
+        {"volume", sized ? nlohmann::json(volume) : nlohmann::json(nullptr)},
+        {"mass", weighed ? nlohmann::json(mass) : nlohmann::json(nullptr)},
+        {"units", {{"volume", "m^3"}, {"mass", "kg"}, {"area", "m^2"}, {"thickness", "m"}}},
+        {"source", "uniform_section_area_times_thickness"},
+        {"uncertainty", nullptr}
+    };
+}
+
 std::string AnalysisAPI::GetComponentInfo(uint32_t componentId) {
     if (!m_IsRunning) {
         return "";
@@ -337,31 +352,20 @@ std::string AnalysisAPI::GetComponentInfo(uint32_t componentId) {
         auto* comp = SimulationEngine::GetInstance().GetComponent(componentId);
         nlohmann::json info;
         if (comp) {
-            const float volume = std::max(1e-6f, comp->area * comp->thickness);
-            const float density = comp->density > 0.0f ? comp->density : 7850.0f;
-            const float mass = volume * density;
             info = {
                 {"componentId", comp->id},
                 {"name", comp->name},
                 {"type", "Part"},
                 {"material", comp->materialName.empty() ? comp->materialId : comp->materialName},
-                {"mass", mass},
-                {"volume", volume},
                 {"area", comp->area},
                 {"thickness", comp->thickness},
                 {"stressMPa", comp->stress / 1e6f},
                 {"temperatureK", comp->temperature},
                 {"isDangerous", comp->isDangerous}
             };
+            info.update(sectionEstimate(comp->area, comp->thickness, comp->density));
         } else {
-            info = {
-                {"componentId", componentId},
-                {"name", "Component_" + std::to_string(componentId)},
-                {"type", "Part"},
-                {"material", "Steel"},
-                {"mass", 2.5},
-                {"volume", 0.001}
-            };
+            info = {{"componentId", componentId}, {"status", "not_found"}};
         }
 
         std::cout << "[AnalysisAPI] Component info requested: " << componentId << "\n";
@@ -383,22 +387,20 @@ std::string AnalysisAPI::GetAssemblyTree() {
         const auto& components = SimulationEngine::GetInstance().GetComponents();
         for (const auto& comp : components) {
             if (!comp) continue;
-            const float volume = std::max(1e-6f, comp->area * comp->thickness);
-            const float density = comp->density > 0.0f ? comp->density : 7850.0f;
-            children.push_back({
+            auto child = sectionEstimate(comp->area, comp->thickness, comp->density);
+            child.update({
                 {"id", comp->id},
                 {"name", comp->name},
                 {"material", comp->materialName.empty() ? comp->materialId : comp->materialName},
-                {"mass", volume * density},
-                {"volume", volume},
                 {"isDangerous", comp->isDangerous}
             });
+            children.push_back(std::move(child));
         }
 
         nlohmann::json tree = {
             {"root", {
                 {"name", "Assembly"},
-                {"componentCount", components.size()},
+                {"componentCount", children.size()},
                 {"children", children}
             }}
         };
@@ -418,26 +420,14 @@ std::string AnalysisAPI::GetSimulationHistory(uint32_t componentId, uint32_t lim
     }
 
     try {
-        nlohmann::json history = nlohmann::json::array();
-        auto* comp = SimulationEngine::GetInstance().GetComponent(componentId);
-        if (comp) {
-            const float currentStress = comp->stress / 1e6f;
-            const float currentTemp = comp->temperature;
-            const size_t numEntries = std::min(limit > 0 ? limit : 5u, 10u);
-            for (size_t i = 0; i < numEntries; ++i) {
-                history.push_back({
-                    {"step", i + 1},
-                    {"stressMPa", currentStress * (0.8f + 0.04f * static_cast<float>(i))},
-                    {"temperatureK", currentTemp - (static_cast<float>(numEntries - 1 - i) * 0.5f)},
-                    {"danger", comp->isDangerous}
-                });
-            }
-        }
-
+        const auto* comp = SimulationEngine::GetInstance().GetComponent(componentId);
         nlohmann::json res = {
             {"componentId", componentId},
             {"limit", limit},
-            {"history", history}
+            {"status", comp ? "unavailable" : "not_found"},
+            {"reason", comp ? "no recorded component time series" : "unknown component"},
+            {"uncertainty", nullptr},
+            {"history", nlohmann::json::array()}
         };
 
         std::cout << "[AnalysisAPI] Simulation history requested for component " << componentId << "\n";
@@ -455,28 +445,14 @@ std::string AnalysisAPI::GetPredictions(uint32_t componentId, const std::string&
     }
 
     try {
-        nlohmann::json predictions = nlohmann::json::array();
-        auto* comp = SimulationEngine::GetInstance().GetComponent(componentId);
-        if (comp) {
-            const float stressMPa = comp->stress / 1e6f;
-            const float yieldMPa = comp->yieldStrength / 1e6f;
-            const float safetyFactor = stressMPa > 0.01f ? (yieldMPa / stressMPa) : 10.0f;
-            predictions.push_back({
-                {"metric", "estimated_fatigue_cycles"},
-                {"value", safetyFactor > 1.5f ? 1000000 : 50000},
-                {"confidence", 0.92f}
-            });
-            predictions.push_back({
-                {"metric", "thermal_runaway_risk"},
-                {"value", comp->temperature > 373.15f ? "high" : "low"},
-                {"confidence", 0.88f}
-            });
-        }
-
+        const auto* comp = SimulationEngine::GetInstance().GetComponent(componentId);
         nlohmann::json res = {
             {"componentId", componentId},
             {"type", predictionType},
-            {"predictions", predictions}
+            {"status", comp ? "unavailable" : "not_found"},
+            {"reason", comp ? "no validated prediction model" : "unknown component"},
+            {"uncertainty", nullptr},
+            {"predictions", nlohmann::json::array()}
         };
 
         std::cout << "[AnalysisAPI] Predictions requested: " << predictionType << "\n";

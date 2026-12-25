@@ -4,6 +4,7 @@
 #include "Materials/MaterialDatabase.hpp"
 #include "Simulation/SimulationEngine.hpp"
 #include "WebAPI/TableProjectService.hpp"
+#include "WebAPI/FastAPIBridge.hpp"
 
 #include <chrono>
 #include <cmath>
@@ -29,6 +30,25 @@ inline void verifyPhysics(const std::string& dir) {
     const auto& scene = *engine.GetScene();
     expect(scene.GetComponent<SceneGraph::MaterialComponent>(entity).materialId == comp->materialId,
            "material absent in ECS");
+    WebAPI::AnalysisAPI analysis;
+    expect(analysis.Start(), "analysis unavailable");
+    auto info = nlohmann::json::parse(analysis.GetComponentInfo(id));
+    expect(std::abs(info.at("mass").get<double>() - 0.27) < 1e-7, "SI analysis mass");
+    const auto missing = nlohmann::json::parse(analysis.GetComponentInfo(id+1));
+    expect(missing.at("status") == "not_found" && !missing.contains("mass"), "invented component");
+    const auto history = nlohmann::json::parse(analysis.GetSimulationHistory(id));
+    const auto forecast = nlohmann::json::parse(analysis.GetPredictions(id, "fatigue"));
+    expect(history.at("history").empty() && history.at("status") == "unavailable", "invented history");
+    expect(forecast.at("predictions").empty() && forecast.at("status") == "unavailable" &&
+           forecast.at("uncertainty").is_null(), "invented life or confidence");
+    auto* editable = engine.GetComponent(id);
+    const auto savedDensity = editable->density;
+    editable->density = 0;
+    expect(nlohmann::json::parse(analysis.GetComponentInfo(id)).at("mass").is_null() &&
+           nlohmann::json::parse(analysis.GetAssemblyTree()).at("root").at("children").at(0).at("mass").is_null(),
+           "assigned a fallback density");
+    editable->density = savedDensity;
+    analysis.Stop();
     Materials::IMaterial missingYield("synthetic", "missing yield", 10, .25, 0, 20, 1000);
     expect(Materials::MaterialDatabase::GetInstance().AddCustomMaterial(missingYield), "register fixture");
     for (const auto& material : {"", "unknown", "synthetic"}) {
