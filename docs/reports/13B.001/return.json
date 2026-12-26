@@ -2,7 +2,7 @@
   "task": "13B.001",
   "status": "blocked",
   "base": "0ce7052bbedc9631c40f22b3e83373360ef70af0",
-  "tested": "b5165254bb307fe4eff4f5517e931f7ffc3f2b05",
+  "tested": "c421983f0f2bbe90471a27425880246ac6fbb7ab",
   "owner": "Integration agent (batch 13B)",
   "summary": "Reconciled worker PRs #191 (13.001), #190 (13.002) and #193 (13.003) into sole integration PR #216. The combined product now includes the reviewed preset-reset regression fix at b5165254bb307fe4eff4f5517e931f7ffc3f2b05. Final measured product checks pass: Workshop 60 files, 516 passed/1 skipped; dashboard 9/9 catalogue tests; both TypeScript checks and production builds; exact CAD 232 passed plus 327 subtests; mesh CAD 224 passed/8 exact-only skips plus 327 subtests; asset suite 122 passed/13 optional skips; native family 41 and mechanical 425 checks; repository 56 tests; CAD-backed Chromium 21 passed/3 existing skips. The preset regression was reproduced before the fix and passes afterward. The integration remains blocked, not ready: the 13.003 brief requests a user-facing send-project preview, but the submitted scoped files expose only library functions and no registered transfer-preview/archive route or desktop send-preview hook was found. Independent review, required CI, delegated merge and batch-14 issuance also remain open.",
   "skills": "Used szm-feature-reconstruction for baseline/live-caller/diff/proof reconciliation and review-changes/refactor-safely for the combined diff. The original worker evidence, proposed patches and fixtures are retained; the combined asset replay uses the real project codec without applying its registration twice.",
