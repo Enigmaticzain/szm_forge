@@ -5,5 +5,5 @@ manifold3d==3.5.5
 numpy==2.4.6
 shapely==2.2.0
 trimesh==5.2.2
-uvicorn==0.55.0
+uvicorn==0.58.0
 mapbox-earcut==2.1.0
