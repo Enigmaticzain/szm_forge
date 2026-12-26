@@ -56,7 +56,9 @@ jobs:
             elif [[ "$size" -gt 5242880 ]]; then
               echo "::warning::Newly added file is large (${mib} MiB): $path — justify in the PR or move to external storage."
             fi
-          done < <(git diff --no-renames --diff-filter=A --name-only -z "$BASE_SHA" HEAD --)
+          # Rename detection on: a moved file (e.g. a presentation relocated
+          # to assets/) is not a newly added large file. True additions only.
+          done < <(git diff --find-renames --diff-filter=A --name-only -z "$BASE_SHA" HEAD --)
           exit "$fail"
 
   weekly-inventory:

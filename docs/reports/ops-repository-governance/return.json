@@ -1,0 +1,66 @@
+{
+  "task": "ops-repository-governance",
+  "status": "working",
+  "base": "7eba4da4d17e317cf725381fb25022b128dc5ca4",
+  "tested": "a431d201f1a7a2b61350f0ec9f5d400618028783",
+  "owner": "Enigmaticzain (repository owner, requesting the 2026-12-26 cleanup); execution by the Arena session agent on branch arena/a2ef245c-szm-forge",
+  "summary": "Permanent repository governance established: AGENTS.md governance section plus docs/development/REPOSITORY_GOVERNANCE.md (full audit of 204 branches, 56 open PRs, 2 open issues with dispositions), label taxonomy, dependabot scope, report-only governance workflow, blob-identical pitch-deck move, removal of two inert dated owner one-shots, and lease-guarded deletion of 88 fully merged branches recorded in branch-prune-manifest-2026-12-26.json. No product code changed; no open PR merged or closed; issues #101/#107 triaged but honestly left open.",
+  "skills": "Used targeted source inspection (git grep, GitHub compare API) per AGENTS.md fallback; repository skills under .agents/skills/ were inventoried, none was required for this docs/governance scope. Report what each helped verify: inventory confirmed existing skill layout is preserved unchanged.",
+  "sources_and_rights": "All evidence from this repository and the GitHub API (branch compare ahead_by, PR/issue lists, labels). No external code, assets, or datasets copied. The pitch deck move preserves the exact tracked blob e7f942ca within the same repository.",
+  "decisions": "Canonical policy stays in root AGENTS.md; provider stubs already point there and were verified, so no .github/instructions/ duplicate was created. Branch naming adds the hosted arena/* exemption (record task ID in PR title, never rename by duplicating). Deleting merged branches was executed only for ahead_by=0 tips unreferenced by open PRs, with manifest committed first and lease-guarded deletes; 57 unique branches preserved. Weekly inventory is report-only (never auto-closes/deletes). Large-file gate uses rename detection so moves are not flagged as additions. Repository settings (auto-delete heads, branch protection, secret scanning) are owner-only because the agent token gets 403 on settings APIs; exact navigation steps are in REPOSITORY_GOVERNANCE.md section 8.",
+  "defects": "Known residuals, none introduced as product defects: (1) 57 unique unreferenced branches still need owner disposition (listed in governance doc 2.1); (2) codes/ holds 182426 pinned vendor files (~1.7 GiB repo) pending an owner provenance decision; (3) three registered workflows without files at audited main need owner confirmation; (4) PR #118 adds a different flagship deck that must be reconciled with the moved deck at integration. No secrets found by guard patterns; full secret scanning awaits owner enablement.",
+  "remaining": "Owner/review steps remain: independent review and integration of this PR via the finish-on-main flow; owner settings in governance doc section 8 (auto-delete merged branches, main protection, secret scanning/CodeQL/Dependabot alerts); disposition decisions for the 57 preserved unique branches; integration order for the 56 open PRs per governance doc section 3. Full local C++/UI builds not run (no product code changed); PR CI is the build evidence and must be green before merge.",
+  "next_owner": "Enigmaticzain (review, integration, owner settings)",
+  "resume": "git fetch origin main arena/a2ef245c-szm-forge && git checkout arena/a2ef245c-szm-forge && python3 -B scripts/returns.py show ops-repository-governance; then follow docs/reports/README.md finish-on-main with scripts/finish.py 188 from a clean control checkout of main.",
+  "rollback": "Revert the merge commit on main (docs/governance only, plus pptx rename back to root). Deleted branches: recreate any at its manifest SHA with git push origin <sha>:refs/heads/<branch> (all 88 tips remain reachable from main). Removed one-shot workflows/scripts remain in history at 7eba4da4d. Labels added can be deleted from Settings > Labels; dependabot/workflow files revert with the PR.",
+  "checks": [
+    {
+      "command": "python3 -B -m unittest scripts.test_repo_guard -v",
+      "expected": "8 guard unit tests pass",
+      "observed": "Ran 8 tests OK (local, governance head)",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --check",
+      "expected": "Single plan index verifies",
+      "observed": "Verified 252 worker assignments across 57 batches and 48 integration handoffs (105 total sets)",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/repo_guard.py --base 7eba4da4d17e317cf725381fb25022b128dc5ca4 --head HEAD --scope <each touched path incl. pptx rename source and target>",
+      "expected": "0 findings",
+      "observed": "Repository guard: 14 changed paths, 5 additions, 0 findings (exit 0)",
+      "result": "pass"
+    },
+    {
+      "command": "git diff --check 7eba4da4d17e317cf725381fb25022b128dc5ca4 HEAD",
+      "expected": "No whitespace errors",
+      "observed": "Clean, exit 0",
+      "result": "pass"
+    },
+    {
+      "command": "YAML parse of .github/dependabot.yml and .github/workflows/repository-governance.yml; bash -n on each workflow run block; local dry-run of large-file and weekly-inventory jq/bash logic",
+      "expected": "All parse and simulate cleanly, including rename-detection exclusion of the moved pptx",
+      "observed": "YAML OK; bash -n exit 0 for all run blocks; simulated large-file step lists only 4 small true additions and exits 0",
+      "result": "pass"
+    },
+    {
+      "command": "gh api compare main...<tip> ahead_by for all 145 branches not referenced by open PRs",
+      "expected": "ahead_by==0 proves ancestor-of-main (safe to delete); ahead_by>0 preserved",
+      "observed": "88 ahead_by=0 (deleted), 57 unique preserved; manifest committed before deletion",
+      "result": "pass"
+    },
+    {
+      "command": "Lease-guarded atomic branch deletes, then ls-remote count, main SHA, open PR count, deleted-SHA reachability spot-checks",
+      "expected": "Exactly the 88 manifest branches removed; main and all 56 open PR refs intact; deleted commits still reachable from main",
+      "observed": "205 -> 117 remote branches (204 audited - 88 + this PR branch); main unchanged at 7eba4da4d; open PRs still 56; spot-checked deleted SHAs ahead_by=0 vs main",
+      "result": "pass"
+    },
+    {
+      "command": "Full local C++ build and UI test suites",
+      "expected": "No product code changed, so local full builds are not the deciding evidence",
+      "observed": "Not run locally; PR CI (Build Full App, Build C++ Engine, React, verify-stack) must be green before owner integration. First PR run: those passed locally-observed via gh pr checks except the two findings fixed in this commit (pr-governance rename false positive, missing return.json).",
+      "result": "skip"
+    }
+  ]
+}
