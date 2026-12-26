@@ -10,8 +10,9 @@ import sys
 import time
 
 if __package__:
-    from . import plan, returns
+    from . import claims, plan, returns
 else:
+    import claims
     import plan
     import returns
 
@@ -23,10 +24,10 @@ query($number:Int!) {
     viewerPermission
     ref(qualifiedName:"refs/heads/main") {target {oid}}
     pullRequest(number:$number) {
-      title state isDraft author {login} baseRefName headRefOid headRepository {nameWithOwner}
+      title state isDraft author {login} baseRefName headRefName headRefOid headRepository {nameWithOwner}
       mergeable mergeStateStatus reviewDecision
       reviewThreads(first:100) {pageInfo{hasNextPage} nodes{isResolved}}
-      latestOpinionatedReviews(first:100) {pageInfo{hasNextPage} nodes{state commit{oid} author{login}}}
+      latestOpinionatedReviews(first:100) {pageInfo{hasNextPage} nodes{state body commit{oid} author{login}}}
       commits(last:1){nodes{commit{...checks}}}
       mergedBy {login} mergeCommit {messageBody ...checks}
     }
@@ -53,18 +54,17 @@ WORKFLOWS = {**{name: "SZM Forge Pipeline" for name in PIPELINE},
 PREFIX = "Forge independent replay "
 
 
-def replay_record(record, task, sha, owner):
-    """A delegated maintainer attests an actual second agent's work on a shared login."""
-    fields = {"task", "head", "reviewer", "replay", "negative", "scope", "verdict"}
-    returns.require(isinstance(record, dict) and set(record) == fields and all(
-        isinstance(v, str) and v.strip() and len(v) <= 1500 for v in record.values()),
-        "Provide the complete independent review record described in docs/reports/README.md.")
-    returns.require(record["task"] == task and record["head"] == sha and record["verdict"] == "pass",
-                    "Review evidence must pass on this exact ID and head.")
-    returns.require(record["reviewer"].strip().casefold() != owner.strip().casefold()
-                    and all(len(record[k].strip()) >= 12 for k in ("replay", "negative", "scope")),
-                    "Require a distinct reviewer and concrete replay, negative case and scope findings.")
-    return PREFIX + json.dumps(record, sort_keys=True, ensure_ascii=False)
+def replay_record(record, task, sha, owner, required_tags=()):
+    """A delegated maintainer attests an actual second agent's work on a shared login.
+
+    When the return has mandatory independent criteria, *required_tags*
+    forces the structured per-criterion record validated by
+    ``returns.validate_independent_record`` (procedure, expected,
+    observed and verdict for each tag, on this exact head, by a
+    reviewer distinct from the owner). A bare ``[C2]`` mention no
+    longer suffices.
+    """
+    return PREFIX + returns.validate_independent_record(record, task, sha, owner, required_tags)
 
 
 def api(*args):
@@ -130,16 +130,39 @@ def ci(commit, merged):
     return None
 
 
-def report(task, sha):
+def report(task, sha, submission=None):
+    """The checked return at *sha*. An open *submission* also needs its recorded ownership."""
     raw = subprocess.check_output(["gh", "api", f"repos/{REPO}/contents/{returns.path(task)}?ref={sha}",
                                    "-H", "Accept: application/vnd.github.raw+json"], timeout=30,
                                   stderr=subprocess.DEVNULL)
     data = returns.validate(returns.parse(raw), task, ready=True)
     returns.coverage(data, returns.checklist(task))
+    if submission:
+        returns.check_ownership(data, submission["headRefName"])
     return data
 
 
-def approval(pr, sha, attested=False):
+def _review_body_evidence(review, task, sha, owner, required_tags):
+    """Structured independent evidence carried in a GitHub review body.
+
+    A generic approval (no body evidence) never satisfies mandatory
+    independent criteria -- the failure reproduced for 11.006/C2.
+    """
+    body = review.get("body") or ""
+    if PREFIX not in body:
+        return False
+    try:
+        record = returns.parse(body.split(PREFIX, 1)[1].strip().splitlines()[0].encode())
+    except Exception:
+        return False
+    try:
+        returns.validate_independent_record(record, task, sha, owner, required_tags)
+    except ValueError:
+        return False
+    return True
+
+
+def approval(pr, sha, attested=False, *, task=None, owner=None, review_tags=()):
     reviews = nodes(pr["latestOpinionatedReviews"])
     if pr["reviewDecision"] == "CHANGES_REQUESTED" or any(r["state"] == "CHANGES_REQUESTED" for r in reviews):
         return "REPAIR", "Address review findings on this PR, retest and request re-review."
@@ -152,12 +175,21 @@ def approval(pr, sha, attested=False):
     author = (pr.get("author") or {}).get("login")
     for r in reviews:
         login = (r.get("author") or {}).get("login")
-        if (author and login and login != author and r["state"] == "APPROVED"
+        if not (author and login and login != author and r["state"] == "APPROVED"
                 and (r["commit"] or {}).get("oid") == sha
                 and re.fullmatch(r"[A-Za-z0-9-]+", login)):
-            rights = api(f"repos/{REPO}/collaborators/{login}/permission")
-            if rights["permission"].upper() in WRITE:
-                return None
+            continue
+        if review_tags:
+            # Mandatory independent criteria: a distinct approval alone
+            # is not evidence. The review body must carry the structured
+            # per-criterion record on this exact head, distinct reviewer.
+            if task is None or owner is None:
+                continue
+            if not _review_body_evidence(r, task, sha, owner, review_tags):
+                continue
+        rights = api(f"repos/{REPO}/collaborators/{login}/permission")
+        if rights["permission"].upper() in WRITE:
+            return None
     return "REVIEW", "Request independent replay on this head. Use GitHub approval or the shared-login procedure in docs/reports/README.md."
 
 
@@ -182,9 +214,10 @@ def candidate(task, number, pr, main, data):
     prs = returns.pull_requests().get(task, [])
     returns.require([(num, head) for num, head, _ in prs] == [(number, pr["headRefOid"])],
                     "Conflicting or stale submissions. Reconcile on one PR.")
+    ownership_clear(task, plan.cycle.execution_batches(jobs)[n] if task.endswith("B.001") else ())
     subprocess.run(["git", "fetch", "--quiet", "--no-tags", "origin", f"refs/pull/{number}/head"],
                    check=True, timeout=120)
-    returns.check_pr(main, pr["headRefOid"], pr["title"], False)
+    returns.check_pr(main, pr["headRefOid"], pr["title"], False, pr["headRefName"])
     if task.endswith("B.001"):
         for key in plan.cycle.execution_batches(jobs)[n]:
             row = returns.validate(returns.parse(returns.git("show", f"{data['tested']}:{returns.path(key)}")),
@@ -194,6 +227,30 @@ def candidate(task, number, pr, main, data):
             for parent, child in ((row["base"], row["tested"]), (row["tested"], data["tested"])):
                 returns.require(plan.git_ok("merge-base", "--is-ancestor", parent, child),
                                 f"Keep the tested history for {key} in the combined product.")
+
+
+def ownership_clear(task, workers=()):
+    """Integration needs every batch worker idle and this task free or held on this machine."""
+    manager = claims.open_manager(plan.CHECKOUT)
+    active = manager.active_claims()
+    busy = [plan.flow.owner_text(key, {"claim": active[key]}) for key in workers if key in active]
+    returns.require(not busy, "Active workers must finish and release first. " + "; ".join(busy))
+    returns.require(task not in active or manager.held_here(task),
+                    f"{plan.flow.owner_text(task, {'claim': active.get(task)})}. "
+                    "Only that owner may integrate. Ask for claims.py transfer.")
+
+
+def settle(number):
+    """Close the claim of an assignment that was just verified on main. Never changes the verdict."""
+    try:
+        task = returns.TITLE.match(inspect(number)[1]["title"])[1]
+        manager = claims.open_manager(plan.CHECKOUT)
+        if manager.store.get(task) is None:
+            return ""
+        manager.reconcile(published=[task])
+        return f"Closed the ownership claim on {task}."
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+        return f"The ownership claim is still open. Run claims.py reconcile --published ID. {exc}"
 
 
 def follow(number, integrate=None, replay=None, *, expected=None):
@@ -217,8 +274,10 @@ def follow(number, integrate=None, replay=None, *, expected=None):
             if (body.startswith(PREFIX) and (pr["mergedBy"] or {}).get("login") == REPO.split("/")[0]
                     and (pr["author"] or {}).get("login") == REPO.split("/")[0]
                     and (pr["headRepository"] or {}).get("nameWithOwner") == REPO):
-                review = replay_record(returns.parse(body[len(PREFIX):]), task, sha, data["owner"])
-            check = ci(head, False) or approval(pr, sha, bool(review))
+                review = replay_record(returns.parse(body[len(PREFIX):]), task, sha, data["owner"],
+                                       returns.review_tags(data))
+            check = ci(head, False) or approval(pr, sha, bool(review), task=task, owner=data["owner"],
+                                                review_tags=returns.review_tags(data))
             if check:
                 return check[0], "Merged PR needs evidence. " + check[1]
         returns.require(on_main(sha, commit["oid"]) and on_main(data["tested"], commit["oid"])
@@ -227,7 +286,12 @@ def follow(number, integrate=None, replay=None, *, expected=None):
     if pr["state"] != "OPEN":
         return "ROUTE", "Closed without merge. Reconcile prior work under the same ID."
     if pr["isDraft"]:
-        return "REPAIR", f"Resume [{task}] on this draft. Complete the return and local checks before marking ready."
+        if integrate:
+            return "REPAIR", f"Resume [{task}] on this draft. Complete the return and local checks before marking ready."
+        # Draft review is allowed so circular dependencies cannot stop
+        # development: a reviewer may replay a draft, but integration
+        # still requires a ready PR and the same evidence.
+        return "REVIEW", f"Draft [{task}]: independent review may begin on this head. Integration requires ready status, passing CI and independent evidence."
     if pr["mergeable"] == "CONFLICTING":
         return "REPAIR", "Resolve conflicts on this PR and retest."
     commit = pr["commits"]["nodes"][0]["commit"]
@@ -235,14 +299,15 @@ def follow(number, integrate=None, replay=None, *, expected=None):
     result = ci(commit, False)
     if result:
         return result
-    data = report(task, sha)
+    data = report(task, sha, pr)
     note = None
     if replay is not None:
         returns.require(viewer == REPO.split("/")[0] and repo["viewerPermission"] == "ADMIN"
                         and (pr["author"] or {}).get("login") == viewer and not task.startswith("ops-"),
                         "Shared-login review is limited to internal owner-account assignments.")
-        note = replay_record(replay, task, sha, data["owner"])
-    result = approval(pr, sha, bool(note))
+        note = replay_record(replay, task, sha, data["owner"], returns.review_tags(data))
+    result = approval(pr, sha, bool(note), task=task, owner=data["owner"],
+                      review_tags=returns.review_tags(data))
     if result:
         return result
     if pr["mergeable"] != "MERGEABLE" or pr["mergeStateStatus"] != "CLEAN":
@@ -280,6 +345,9 @@ def main():
         state, message = follow(args.number, args.integrate, replay)
         print(f"{state} · {message}", flush=True)
         if state == "DONE":
+            note = settle(args.number)
+            if note:
+                print(note, flush=True)
             return 0
         if not args.watch or state not in {"WAIT_CI", "VERIFY_MAIN", "REVIEW"} or attempt + 1 == args.attempts:
             return 2

@@ -46,12 +46,13 @@ cp ../assets/icon.png "$APPDIR/usr/share/icons/hicolor/256x256/apps/szm-forge.pn
 sed -i 's|Exec=.*|Exec=szm_forge|g' "$APPDIR/usr/share/applications/szm-forge.desktop"
 sed -i 's|Icon=.*|Icon=szm-forge|g' "$APPDIR/usr/share/applications/szm-forge.desktop"
 
-# Download linuxdeploy if not exists
+# Pinned linuxdeploy release: update the tag and its SHA-256 together.
 if [ ! -f "linuxdeploy-x86_64.AppImage" ]; then
     echo "Downloading linuxdeploy..."
-    wget -q https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
-    chmod +x linuxdeploy-x86_64.AppImage
+    wget -q https://github.com/linuxdeploy/linuxdeploy/releases/download/1-alpha-20251107-1/linuxdeploy-x86_64.AppImage
 fi
+echo "c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d  linuxdeploy-x86_64.AppImage" | sha256sum -c -
+chmod +x linuxdeploy-x86_64.AppImage
 
 echo "Generating AppImage..."
 export ARCH=x86_64

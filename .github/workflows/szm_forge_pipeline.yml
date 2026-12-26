@@ -46,6 +46,8 @@ jobs:
         working-directory: ai_service
         run: |
           python3 -m pytest -q --tb=short
+      - name: Asset rights contract
+        run: python3 -m pytest -q --tb=short tests/test_asset_permissions.py tests/test_simready_manifest.py
 
   build-frontend:
     name: Build React Frontend

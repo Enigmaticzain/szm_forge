@@ -9,7 +9,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from scripts import plan, set_cycle as cycle
+from scripts import plan, returns, set_cycle as cycle
+from scripts.test_returns import isolated_reports, sample as sample_return, setUpModule, tearDownModule  # noqa: F401
 
 
 class CycleTests(unittest.TestCase):
@@ -97,6 +98,16 @@ class CycleTests(unittest.TestCase):
                     self.assertIn(device, text)
         self.assertIn("final execution batch", cycle.card(max(self.batches), self.jobs, self.batches))
 
+    def test_published_return_is_reported_instead_of_reissued(self):
+        with isolated_reports() as root, \
+                patch.object(plan, "working_products", return_value={10: plan.flow.SOURCE}):
+            file = root / returns.path("11.002")
+            file.parent.mkdir()
+            file.write_text(json.dumps(sample_return("11.002", plan.flow.SOURCE, "a"*40)))
+            text = self.issue("--set", "11")
+        self.assertEqual(text.count("working commit " + plan.flow.SOURCE), 23)
+        self.assertIn("11.002 · Published return on main", text)
+
     def test_dispatch_is_separate_from_review(self):
         # A ready return already in this checkout is a submission, so plan.py
         # issues the verification note instead of a fresh prompt and the worker
@@ -154,7 +165,7 @@ class CycleTests(unittest.TestCase):
             else:
                 self.assertIn("working commit " + "e"*40, self.issue("--prompt", "11.002", "--base", "e"*40))
         final = {max(self.batches): "f"*40}
-        with patch.object(plan, "working_products", return_value=final):
+        with isolated_reports(), patch.object(plan, "working_products", return_value=final):
             with patch.object(plan, "handoffs", return_value={}):
                 self.assertIn("57B.001", self.issue("--next"))
             with patch.object(plan, "handoffs", return_value={max(self.batches): "a"*40}):

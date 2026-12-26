@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from scripts import dispatch, plan, returns
-from scripts.test_returns import sample
+from scripts.test_returns import isolated_reports, sample
 
 
 class DispatchTests(unittest.TestCase):
@@ -41,6 +41,19 @@ class DispatchTests(unittest.TestCase):
             self.assertEqual(matrix["11.001"]["state"], "blocked")
             self.assertNotIn("11B.001", self.record["accepted"])
             self.assertEqual(dispatch.working(root, self.batches, lambda *_: True), sources)
+
+    def test_claimed_assignments_are_not_reissued(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            keys = self.batches[11]
+            _, tasks, rows = dispatch.next_work(root, self.batches, {10: dispatch.SOURCE},
+                                                claims=set(keys))
+            self.assertEqual(tasks, [])
+            self.assertTrue(all(rows[k]["state"] == "claimed" for k in keys))
+            _, tasks, _ = dispatch.next_work(root, self.batches, {10: dispatch.SOURCE},
+                                             claims={keys[0]})
+            self.assertNotIn(keys[0], tasks)
+            self.assertEqual(len(tasks), len(keys) - 1)
 
     def test_open_pr_matrix_never_approves_a_candidate(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -120,19 +133,21 @@ class DispatchTests(unittest.TestCase):
         import contextlib
         import io
         buf = io.StringIO()
-        with patch.object(returns, "pull_requests", side_effect=OSError("offline")), \
+        with isolated_reports(), patch.object(returns, "pull_requests", side_effect=OSError("offline")), \
                 patch.object(plan, "verify_checkout"), \
                 patch.object(plan, "working_products", return_value={10: dispatch.SOURCE}), \
                 contextlib.redirect_stdout(buf):
             returns.board(None, True)
-        # With every batch-11 worker published ready in-tree the board routes
-        # to the 11B integration; otherwise it routes to the worker batch.
-        def ready(key):
-            path = plan.ROOT / plan.returns.path(key)
-            return path.is_file() and plan.returns.validate(
-                plan.returns.parse(path.read_bytes()), key)["status"] == "ready"
-        workers = [f"11.{i:03d}" for i in range(1, 25)]
-        expected = "Next: 11B." if all(ready(key) for key in workers) else "Next: 11."
+            # Compute the expectation under the SAME isolation the board saw
+            # (plan.ROOT patched to the empty temp tree). Reading the real
+            # checkout after the context exits made this test depend on how
+            # much of batch 11 happened to be published on main that day.
+            def ready(key):
+                path = plan.ROOT / plan.returns.path(key)
+                return path.is_file() and plan.returns.validate(
+                    plan.returns.parse(path.read_bytes()), key)["status"] == "ready"
+            workers = [f"11.{i:03d}" for i in range(1, 25)]
+            expected = "Next: 11B." if all(ready(key) for key in workers) else "Next: 11."
         self.assertIn(expected, buf.getvalue())
         self.assertIn("Local reports only", buf.getvalue())
 

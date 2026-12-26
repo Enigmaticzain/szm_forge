@@ -99,6 +99,54 @@ class FinishTests(unittest.TestCase):
             finish.follow(7, HEAD, self.record)
         self.api.assert_not_called()
 
+    def structured(self, **overrides):
+        record = dict(task=TASK, head=HEAD, reviewer="independent agent B", verdict="pass",
+                      negative="invalid option refused with no state change", scope="checked all touched paths",
+                      criteria=[dict(tag="C2", procedure="replayed the fixture from clean state and compared endpoint and pose measurements",
+                                     expected="endpoint and pose match the reference values", observed="endpoint and pose matched within tolerance, exit 0",
+                                     verdict="pass")])
+        record.update(overrides)
+        return record
+
+    def test_pending_reviewer_row_needs_an_independent_replay_that_reports_it(self):
+        self.data["checks"].append(dict(command="independent replay", expected="[C2] A separate reviewer repeats it.",
+                                        observed="not run by the author", result="not-run"))
+        self.assertEqual(finish.follow(7)[0], "REVIEW")
+        # Legacy free-text record, even mentioning [C2], is no longer evidence.
+        with self.assertRaisesRegex(ValueError, "structured record"):
+            finish.follow(7, HEAD, self.record)
+        self.api.assert_not_called()
+        self.assertEqual(finish.follow(7, HEAD, self.structured())[0], "VERIFY_MAIN")
+
+    def test_generic_github_approval_cannot_satisfy_mandatory_criteria(self):
+        # 11.006/C2 reproduction: a distinct APPROVED review with no
+        # per-criterion evidence must yield REVIEW, not ELIGIBLE/DONE.
+        self.data["checks"].append(dict(command="independent replay", expected="[C2] A separate reviewer repeats it.",
+                                        observed="not run by the author", result="not-run"))
+        self.pr["latestOpinionatedReviews"] = connection(
+            [dict(author={"login": "reviewer"}, state="APPROVED", commit={"oid": HEAD}, body="Looks good")])
+        self.pr["reviewDecision"] = "APPROVED"
+        self.assertEqual(finish.follow(7, HEAD)[0], "REVIEW")
+        # Self-filled reviewer row (pass by the author) also needs evidence.
+        self.data["checks"][-1].update(result="pass", observed="author measured it")
+        self.assertEqual(finish.follow(7, HEAD)[0], "REVIEW")
+        self.assertEqual(finish.follow(7, HEAD, self.structured())[0], "VERIFY_MAIN")
+
+    def test_structured_record_rejects_wrong_head_reviewer_and_missing_fields(self):
+        self.data["checks"].append(dict(command="independent replay", expected="[C2] A separate reviewer repeats it.",
+                                        observed="not run by the author", result="not-run"))
+        for bad in (self.structured(head=MERGE), self.structured(reviewer="Agent A"),
+                    self.structured(criteria=[dict(tag="C2", procedure="short", expected="x", observed="y", verdict="pass")]),
+                    self.structured(criteria=[]), self.structured(verdict="fail")):
+            with self.assertRaises(ValueError):
+                finish.follow(7, HEAD, bad)
+        self.api.assert_not_called()
+
+    def test_draft_review_may_begin_but_integration_stays_blocked(self):
+        self.pr["isDraft"] = True
+        self.assertEqual(finish.follow(7)[0], "REVIEW")
+        self.assertEqual(finish.follow(7, HEAD)[0], "REPAIR")
+
     def test_main_advanced_or_permission_denied_never_reports_success(self):
         self.api.return_value = {"object": {"sha": MERGE}}
         with self.assertRaisesRegex(ValueError, "Main advanced"):
@@ -132,6 +180,14 @@ class FinishTests(unittest.TestCase):
         self.on_main.return_value = False
         self.assertEqual(finish.follow(7)[0], "VERIFY_MAIN")
         self.api.assert_not_called()
+
+    def test_merged_pr_with_only_generic_approval_still_needs_c2_evidence(self):
+        self.data["checks"].append(dict(command="independent replay", expected="[C2] A separate reviewer repeats it.",
+                                        observed="not run by the author", result="not-run"))
+        self.pr.update(state="MERGED", mergeCommit=commit(True))
+        self.pr["latestOpinionatedReviews"] = connection(
+            [dict(author={"login": "reviewer"}, state="APPROVED", commit={"oid": HEAD}, body="LGTM")])
+        self.assertEqual(finish.follow(7)[0], "REVIEW")
 
     def test_workflow_identity_and_superseded_packet(self):
         rows = self.head["statusCheckRollup"]["contexts"]["nodes"]

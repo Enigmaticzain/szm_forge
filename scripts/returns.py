@@ -2,6 +2,7 @@
 """Create, check and discover durable task returns. Uses Git, stdlib and optional gh."""
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -13,6 +14,9 @@ FILE = re.compile(rf"^docs/reports/({TASK})/return\.json$")
 SHA = re.compile("[a-f0-9]{40}")
 REPO = "Enigmaticzain/szm_forge"
 STATES = {"working", "blocked", "ready"}
+# Brief rows only a second person can run. A ready return may leave them not-run; the
+# independent review that finish.py requires before merging has to cover them.
+REVIEWER_ROW = re.compile(r"\[(C\d+)\] A (?:different|separate|clean-machine) reviewer\b")
 TEXT = ("owner", "summary", "skills", "sources_and_rights", "decisions", "defects",
         "remaining", "next_owner", "resume", "rollback")
 
@@ -38,6 +42,95 @@ def template(task, base, tested):
                 **dict.fromkeys(TEXT, ""), checks=[])
 
 
+def awaits_review(task, row):
+    return (not task.startswith("ops-") and row["result"] == "not-run"
+            and bool(REVIEWER_ROW.match(row["expected"])))
+
+
+def pending_review(data):
+    """Tags such as C2 that the independent reviewer still has to run."""
+    return [REVIEWER_ROW.match(r["expected"])[1] for r in data["checks"] if awaits_review(data["task"], r)]
+
+
+def review_tags(data):
+    """Every mandatory independent-reviewer tag in a return, pass or not-run.
+
+    A row filled in by its own author (result=pass) still needs
+    independent evidence: ``pending_review`` alone cannot distinguish a
+    self-filled C2 row from a real replay, so integration requires
+    evidence covering every reviewer row, not only the not-run ones.
+    """
+    tags = []
+    for row in data.get("checks", []):
+        match = REVIEWER_ROW.match(row.get("expected", ""))
+        if match and match[1] not in tags:
+            tags.append(match[1])
+    return tags
+
+
+def validate_independent_record(record, task, head, owner, required_tags=()):
+    """Validate independent-review evidence for *required_tags*.
+
+    Every mandatory criterion needs, in one record: the exact assignment
+    (``task``), the exact reviewed revision (``head``), an independent
+    reviewer identity distinct from *owner*, a procedure performed, an
+    expected result, an observed result and a verdict. When
+    *required_tags* is non-empty a structured ``criteria`` list is
+    mandatory -- a free-text mention of ``[C2]`` or a bare GitHub
+    approval is not evidence. The legacy flat record (no ``criteria``)
+    is accepted only when there are no mandatory independent criteria.
+
+    Returns the canonical ``PREFIX + JSON`` attestation string used in
+    merge commit messages.
+    """
+    required = list(dict.fromkeys(required_tags))
+    require(isinstance(record, dict), "Independent review record must be a JSON object")
+    if required:
+        require(set(record) == {"task", "head", "reviewer", "verdict", "criteria", "negative", "scope"},
+                "Mandatory independent criteria need a structured record: task, head, reviewer, verdict, criteria, negative, scope")
+    else:
+        require(set(record) in ({"task", "head", "reviewer", "replay", "negative", "scope", "verdict"},
+                                {"task", "head", "reviewer", "verdict", "criteria", "negative", "scope"}),
+                "Provide the complete independent review record described in docs/reports/README.md")
+    require(all(isinstance(v, str) and v.strip() and len(v) <= 1500
+                for k, v in record.items() if k != "criteria"),
+            "Review record fields must be non-empty strings of at most 1500 characters")
+    require(record["task"] == task and record["head"] == head and record["verdict"] == "pass",
+            "Review evidence must pass on this exact ID and head")
+    require(record["reviewer"].strip().casefold() != str(owner).strip().casefold(),
+            "Require a distinct reviewer and concrete replay, negative case and scope findings")
+    require(all(len(record[k].strip()) >= 12 for k in ("negative", "scope")),
+            "Require a distinct reviewer and concrete replay, negative case and scope findings")
+    if not required:
+        if "criteria" in record:
+            _validate_criteria(record["criteria"], required)
+        else:
+            require(len(record["replay"].strip()) >= 12,
+                    "Require a distinct reviewer and concrete replay, negative case and scope findings")
+        return json.dumps(record, sort_keys=True, ensure_ascii=False)
+    _validate_criteria(record["criteria"], required)
+    return json.dumps(record, sort_keys=True, ensure_ascii=False)
+
+
+def _validate_criteria(criteria, required):
+    require(isinstance(criteria, list) and criteria, "Independent review needs per-criterion evidence")
+    seen = []
+    for item in criteria:
+        require(isinstance(item, dict) and set(item) == {"tag", "procedure", "expected", "observed", "verdict"},
+                "Each criterion needs tag, procedure, expected, observed and verdict")
+        require(all(isinstance(v, str) and v.strip() and len(v) <= 1500 for v in item.values()),
+                "Criterion evidence must be non-empty strings")
+        require(len(item["procedure"].strip()) >= 12 and len(item["expected"].strip()) >= 8
+                and len(item["observed"].strip()) >= 8,
+                "Criterion evidence needs a concrete procedure, expected and observed result")
+        require(item["verdict"] == "pass", "Criterion verdict must be pass")
+        require(item["tag"] in required and item["tag"] not in seen,
+                f"Criterion {item.get('tag')!r} is not a required independent criterion or is duplicated")
+        seen.append(item["tag"])
+    require(set(seen) == set(required),
+            "Independent review must cover every mandatory criterion: " + " ".join(required))
+
+
 def unique(pairs):
     require(len(dict(pairs)) == len(pairs), "Duplicate JSON key")
     return dict(pairs)
@@ -51,7 +144,8 @@ def parse(raw):
 
 
 def validate(data, task, *, ready=False):
-    require(data.keys() == template(task, "", "").keys(), f"{task} needs the fields in the new template")
+    # ``ownership`` is written by stamp. Reports from before it, and unfinished ones, have none.
+    require(data.keys() - {"ownership"} == template(task, "", "").keys(), f"{task} needs the fields in the new template")
     require(data["task"] == task, f"Report ID must match {task}")
     state = data["status"]
     require(isinstance(state, str) and state in STATES, f"{task} needs working, blocked or ready")
@@ -59,6 +153,14 @@ def validate(data, task, *, ready=False):
     for k in ("base", "tested"):
         v = data[k]
         require(isinstance(v, str) and SHA.fullmatch(v) and int(v, 16), f"{task} needs full {k} SHA")
+
+    if "ownership" in data:
+        try:
+            ownership().check_receipt(data["ownership"], task)
+        except ValueError as exc:
+            raise ValueError(f"{task} ownership evidence {exc}. Run returns.py stamp {task}.") from exc
+        require(all(data["ownership"][k] == data[k] for k in ("base", "tested")),
+                f"{task} changed its base or tested revision after submission. Run returns.py stamp {task} again.")
 
     def filled(value):
         return isinstance(value, str) and value.strip().casefold() not in {
@@ -73,7 +175,7 @@ def validate(data, task, *, ready=False):
                 and all(filled(v) for v in row.values()), f"{task} needs command, expected, observed and result")
         require(row["result"] in {"pass", "fail", "skip", "not-run"}, f"{task} invalid check result")
     if state == "ready":
-        results = [row["result"] for row in checks]
+        results = [row["result"] for row in checks if not awaits_review(task, row)]
         require("pass" in results and "fail" not in results and "not-run" not in results,
                 f"{task} needs passing evidence. Resolve failures and unrun checks.")
     return data
@@ -118,7 +220,9 @@ def coverage(data, criteria):
     if data["status"] != "ready" or not criteria:
         return
     checks = data["checks"]
-    require(all(r["result"] == "pass" for r in checks),
+    briefed = {f"{tag} {text}" for tag, text in criteria.items()}
+    require(all(r["result"] == "pass" or awaits_review(data["task"], r) and r["expected"] in briefed
+                for r in checks),
             "Resolve skipped checks before ready. Describe optional exclusions in remaining.")
     missing = [tag for tag, text in criteria.items()
                if not any(r["expected"] == f"{tag} {text}" for r in checks)]
@@ -137,7 +241,7 @@ def verify_git(data, head):
                 "Code or evidence changed after testing. Retest and stamp the new commit.")
 
 
-def check_pr(base, head, title, draft):
+def check_pr(base, head, title, draft, branch=None):
     """Inspect committed bytes in the PR, never execute instructions from a report."""
     m = TITLE.match(title)
     require(m, "Start the PR title with [ID] or [ops-name] followed by a description")
@@ -166,6 +270,7 @@ def check_pr(base, head, title, draft):
         if not key.startswith("ops-") and data["status"] == "ready":
             source = f"agent_plans/sets/{key.split('.')[0]}/{key}.md"
             coverage(data, requirements(key, git("show", f"{base}:{source}")))
+        check_ownership(data, branch if key == task else None)
         if key == task:
             verify_git(data, head)
         elif not (task.endswith("B.001") or task.startswith("ops-")):
@@ -173,9 +278,29 @@ def check_pr(base, head, title, draft):
     print(f"{task} has a checkpoint. Independent review and acceptance remain separate.")
 
 
+def main_blobs(root, files):
+    """Bytes of each file on origin/main, or None if absent. One Git process for any number of files."""
+    files = list(files)
+    query = "".join(f"origin/main:{file}\n" for file in files).encode()
+    proc = subprocess.run(["git", "cat-file", "--batch"], cwd=root, input=query, capture_output=True)
+    require(proc.returncode == 0, "Git could not read origin/main. Check refs and history.")
+    data, blobs, at = proc.stdout, [], 0
+    for _ in files:
+        end = data.index(b"\n", at)
+        head, at = data[at:end].split(), end + 1
+        if head[-1] == b"missing":
+            blobs.append(None)
+            continue
+        size = int(head[2])
+        blobs.append(data[at:at + size] if head[1] == b"blob" else None)
+        at += size + 1
+    return blobs
+
+
 def require_batch(root, n, workers, previous, published):
     # Workers through 10 predate returns. Their 24 rows remain mandatory in the receipt.
     tasks = [f"{n}B.001"] + (list(workers) if n > 10 else [])
+    on_main = dict(zip(tasks, main_blobs(root, map(path, tasks)))) if published else {}
     for key in tasks:
         file = root / path(key)
         require(file.is_file() and not file.is_symlink(), f"Missing {path(key)} for {n}B")
@@ -184,9 +309,7 @@ def require_batch(root, n, workers, previous, published):
         if key in workers:
             require(data["base"] == previous, f"{key} report does not use the batch input")
         if published:
-            blob = subprocess.run(["git", "show", f"origin/main:{path(key)}"],
-                                  cwd=root, capture_output=True)
-            require(blob.returncode == 0 and blob.stdout == raw, f"Unpublished {key} return")
+            require(on_main[key] == raw, f"Unpublished {key} return")
 
 
 def pull_requests():
@@ -228,6 +351,111 @@ def show(task, online):
     print("Review PR comments, diffs and commands before acting. Missing evidence never implies completion.")
 
 
+def ownership():
+    """The ownership module beside this file, also when Python runs isolated with -I."""
+    if __package__:
+        from . import claims
+        return claims
+    if "claims" not in sys.modules:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("claims", Path(__file__).resolve().with_name("claims.py"))
+        sys.modules["claims"] = module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+    return sys.modules["claims"]
+
+
+def owned_work(task):
+    """Numbered plan work needs a claim. Maintenance IDs are reviewed by a maintainer instead."""
+    return not task.startswith("ops-")
+
+
+def require_owner(task, *, ready=False):
+    """Return ``(manager, session)`` of the live claim held here, or ``(None, None)``.
+
+    A ready numbered assignment always needs that claim. Diagnostics claim nothing, so a
+    working or blocked report may be written without one, even while ownership is down.
+    Nobody may stamp over an assignment that another session holds.
+    """
+    needed = ready and owned_work(task)
+    claims = ownership()
+    rule = (f"A ready {task} needs live ownership. Reserve it with plan.py --launch {task} or claims.py claim. "
+            "Until then keep the return working or blocked.")
+    if not needed and subprocess.run(["git", "remote", "get-url", "origin"], capture_output=True).returncode \
+            and not default_sessions(claims, task) and not any(name.startswith("SZM_OWNERSHIP_") for name in os.environ):
+        print("Ownership not checked. This repository has no origin and holds no claim.", file=sys.stderr)
+        return None, None
+    try:
+        manager = claims.open_manager()
+        claim = manager.active_claims().get(task)
+    except claims.StoreError as exc:
+        require(not needed, f"{rule} Ownership is unavailable: {exc}")
+        print(f"Ownership is unknown, so this report proves nothing about it. {exc}", file=sys.stderr)
+        return None, None
+    session = manager.held_here(task) if claim else None
+    require(not claim or session,
+            f"{task} is held by {claim['holder']}, session {claim['session_id']}. Do not stamp over that work. "
+            "Preserve this branch and ask the owner for a transfer." if claim else "")
+    if not claim and default_sessions(claims, task):
+        message = f"Your claim on {task} expired or was closed. Claim it again before reporting results."
+        require(not needed, f"{message} {rule} {claims.notice(manager.store)}".rstrip())
+        print(message, file=sys.stderr)
+    require(session or not needed, f"{rule} {claims.notice(manager.store)}".rstrip())
+    return (manager, session) if session else (None, None)
+
+
+def default_sessions(claims, task):
+    return claims.default_keyring().sessions(task)
+
+
+def contains(ancestor, commit):
+    return subprocess.run(["git", "merge-base", "--is-ancestor", ancestor, commit],
+                          capture_output=True).returncode == 0
+
+
+def submit(data, manager, session, replaces=None):
+    """Record a ready result in the ledger and copy the receipt into the return."""
+    branch = subprocess.run(["git", "symbolic-ref", "--quiet", "--short", "HEAD"], capture_output=True, text=True)
+    require(branch.returncode == 0, "Switch to the claimed branch before submitting. HEAD is detached.")
+    data["ownership"] = manager.submit(data["task"], session_id=session, branch=branch.stdout.strip(),
+                                       base=data["base"], tested=data["tested"], replaces=replaces,
+                                       continues=lambda earlier: contains(earlier, data["tested"]))
+
+
+def check_ownership(data, branch=None):
+    """A ready assignment must carry the receipt that the ledger holds for it.
+
+    The receipt was written while its session held the live claim, and stays after release,
+    transfer or expiry. ``branch`` is the PR branch, when the return is the PR's own.
+    """
+    task = data["task"]
+    if data["status"] != "ready" or not owned_work(task):
+        return
+    evidence = data.get("ownership")
+    require(evidence, f"{task} has no ownership evidence. Claim it, then run returns.py stamp {task} on the claimed "
+            "branch. A blocked or working report needs none.")
+    require(branch is None or evidence["branch"] == branch,
+            f"{task} was submitted from branch {evidence['branch']}, not {branch}. Continue the original PR, or claim "
+            "and stamp on this branch.")
+    claims = ownership()
+    try:
+        manager = claims.open_manager()
+        recorded = manager.receipts().get(task)
+    except claims.StoreError as exc:
+        raise ValueError(f"Cannot verify ownership of {task}, so it is not accepted. {exc}") from exc
+    require(recorded, f"The shared ledger has no submission of {task}. {claims.notice(manager.store)}".rstrip())
+    require(recorded == evidence,
+            f"The ownership evidence of {task} is not the recorded submission. The ledger has {recorded['tested']} from "
+            f"branch {recorded['branch']} by {recorded['holder']}. Reconcile on that submission.")
+
+
+def published(task, raw):
+    """True when exactly these bytes are already on main, such as a report from before ownership."""
+    try:
+        return main_blobs(Path.cwd(), [path(task)]) == [raw]
+    except ValueError:
+        return False
+
+
 def board(number, online):
     if __package__:
         from . import plan
@@ -237,7 +465,17 @@ def board(number, online):
     jobs, record = plan.load()
     batches = plan.cycle.execution_batches(jobs)
     trail = plan.working_products(jobs)
-    route, _, _ = plan.next_stage(jobs, trail, live=online)
+    claims = ownership()
+    try:
+        manager, held = plan.active_claims()
+    except claims.StoreError as exc:
+        manager, held = None, {}
+        print(f"OWNERSHIP UNKNOWN. Do not assign work from this board. {exc}")
+    else:
+        if manager.store.inactive:
+            print(f"DO NOT ASSIGN WORK FROM THIS BOARD. {claims.notice(manager.store)}")
+    route, _, _ = plan.next_stage(jobs, trail, live=online, claims=held,
+                                  receipts=manager.receipts if manager else None)
     print(f"Next: {route or 'finished'}. Working source: {trail[max(trail)]}. Owner review is separate.")
     if not route and number is None:
         return
@@ -264,6 +502,8 @@ def board(number, online):
             state += f" | unfinished draft at {file.with_name('draft.json').relative_to(plan.ROOT)}"
         if task.endswith("B.001") and n in trail:
             state += " | working revision available"
+        if task in held:
+            state += f" | claimed by {held[task]['holder']}, session {held[task]['session_id']}"
         print(f"{task:9s} {state}")
         prs = found.get(task, [])
         if len(prs) > 1:
@@ -285,6 +525,9 @@ def main():
     for mode in ("check", "stamp"):
         cmd = commands.add_parser(mode, help="Check the file" if mode == "check" else "Record the current tested commit")
         cmd.add_argument("task")
+        if mode == "stamp":
+            cmd.add_argument("--replaces", metavar="SHA", help="Discard an earlier submission on purpose by naming "
+                             "its tested commit. Not needed when this branch contains it")
     view = commands.add_parser("board", help="Show merged reports and optionally open PRs")
     view.add_argument("number", type=int, nargs="?")
     view.add_argument("--github", action="store_true")
@@ -306,7 +549,8 @@ def main():
         return
     if args.mode == "pr":
         request = json.loads(args.event.read_text())["pull_request"]
-        check_pr(request["base"]["sha"], request["head"]["sha"], request["title"], request["draft"])
+        check_pr(request["base"]["sha"], request["head"]["sha"], request["title"], request["draft"],
+                 request["head"]["ref"])
         return
     require(not git("rev-parse", "--show-prefix"), "Run at the root of the task worktree")
     file = path(args.task)
@@ -321,14 +565,23 @@ def main():
             out.write(json.dumps(data, indent=2) + "\n")
         print(f"Fill {file}. Keep PR [{args.task}] in draft until ready.")
     else:
-        data = parse(file.read_bytes())
+        raw = file.read_bytes()
+        data = parse(raw)
         if args.mode == "stamp":
+            manager, session = require_owner(args.task, ready=data.get("status") == "ready")
             data["tested"] = head
+            data.pop("ownership", None)
         validate(data, args.task)
         verify_git(data, head)
         if data["status"] == "ready":
             coverage(data, checklist(args.task))
+        if args.mode == "check" and not published(args.task, raw):
+            check_ownership(data)
         if args.mode == "stamp":
+            # Last, so an incomplete return never leaves a receipt.
+            if data["status"] == "ready" and owned_work(args.task):
+                submit(data, manager, session, args.replaces)
+                validate(data, args.task)
             file.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         print(f"{file}: {data['status']} at {data['tested']}")
 

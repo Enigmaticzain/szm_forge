@@ -10,11 +10,12 @@ import subprocess
 import sys
 
 if __package__:
-    from . import dispatch as flow, returns, set_cycle as cycle
+    from . import claims as ownership, dispatch as flow, returns, set_cycle as cycle
 else:
-    import dispatch as flow, returns, set_cycle as cycle
+    import claims as ownership, dispatch as flow, returns, set_cycle as cycle
 
 ROOT = Path(__file__).resolve().parents[1]
+CHECKOUT = ROOT  # Ownership always comes from the remote of the checkout that holds these tools.
 PLAN = ROOT / "agent_plans"
 PRODUCT = "86967f4b900bfefca1635a841a4810d6dd13e23f"
 URL = "https://github.com/Enigmaticzain/szm_forge"
@@ -376,14 +377,50 @@ def working_products(jobs, *, published=True):
     return flow.working(ROOT, cycle.execution_batches(jobs), git_ok, published=published)
 
 
-def next_stage(jobs, products, *, live=False):
+def active_claims():
+    """Live shared ownership. Raises when it cannot be read, so nothing is issued on a guess."""
+    manager = ownership.open_manager(CHECKOUT)
+    active = manager.active_claims()
+    text = ownership.notice(manager.store)
+    if text:
+        print(text, file=sys.stderr)
+    return manager, active
+
+
+def claim_terms(key, jobs=None):
+    """Write scope to reserve for an ID, and the IDs that must be idle while it runs.
+
+    Paths that the plan shares between workers of one batch are read-only for all of
+    them, so they are left out. Integration and the workers of its batch exclude each other.
+    """
+    jobs = read_jobs() if jobs is None else jobs
+    batches = cycle.execution_batches(jobs)
+    integrations = cycle.batch_ids(batches)
+    if key in integrations:
+        return (f"docs/reports/{key}",), tuple(set_keys(integrations[key], jobs))
+    if key not in jobs:
+        return (), ()
+    batch = task_stage(jobs[key], batches)
+    shared = {path for left, right, a, b in batches.scope_conflicts.get(batch, ())
+              for name, path in ((left, a), (right, b)) if name == key}
+    return (tuple(path for path in jobs[key].scope if path not in shared),
+            (f"{batch}B.001",) if batch >= cycle.FIRST else ())
+
+
+def next_stage(jobs, products, *, live=False, claims=None, receipts=None):
+    # Ownership is read before the PR states. A worker publishes and then releases, so an ID
+    # that is already free here also shows its finished PR in the later read.
+    if claims is None:
+        manager, claims = active_claims()
+        receipts = manager.receipts
     batches = cycle.execution_batches(jobs)
     final = max(batches)
     signed = False
     if final in products:
         qualified = handoffs(jobs, True)
         signed = all(qualified.get(n) == products[n] for n in products if n >= flow.FIRST_BATCH)
-    return flow.next_work(ROOT, batches, products, live=live, signed=signed)
+    return flow.next_work(ROOT, batches, products, live=live, signed=signed, claims=claims,
+                          receipts=receipts)
 
 
 def context_packet(key, jobs, record, base=None, *, products=None):
@@ -448,6 +485,15 @@ def context_packet(key, jobs, record, base=None, *, products=None):
     }
 
 
+def reserve_text(key):
+    """The one ownership rule in every worker and integration prompt."""
+    return (f"Reserve {key} first with python3 -B scripts/plan.py --launch {key} --holder AGENT --branch BRANCH "
+            "from the current main checkout. Any exit code except 0 means that you do not own it: do not edit, "
+            "resume or integrate it. If ownership is unavailable or not activated, stop and tell the repository owner. "
+            "Open PRs, drafts and local files never replace the reservation. "
+            "Without it only a working or blocked report is accepted.")
+
+
 def prompt(key, jobs, record, base=None, *, products=None):
     packet = context_packet(key, jobs, record, base, products=products)
     product = packet["product_sha"]
@@ -457,7 +503,8 @@ def prompt(key, jobs, record, base=None, *, products=None):
         n = integration_ids[key]
         line = f"Shared input commit {product}." if product else f"PREVIEW ONLY. Run --next and complete the current integration before editing."
         return (f"Work only on SZM Forge {key} for execution batch {n}B. {line}\n"
-                f"Read {URL}/blob/main/AGENTS.md and {URL}/blob/main/{packet['brief']}.\n\n"
+                f"Read {URL}/blob/main/AGENTS.md and {URL}/blob/main/{packet['brief']}. "
+                + reserve_text(key) + "\n\n"
                 + cycle.card(n, jobs, batches))
     job = jobs[key]
     batch = task_stage(job, batches)
@@ -497,6 +544,7 @@ def prompt(key, jobs, record, base=None, *, products=None):
             "Keep the current main checkout for plan commands. "
             "Ignore retired assignment instructions present on historical product branches. "
             "Read each relevant defect, use licensed sources, and check prior submissions first. "
+            + reserve_text(key) + " "
             "Declare the job ID and files before editing. Keep proposed shared edits in your own handoff. "
             f"Start the PR title with [{key}]. Commit docs/reports/{key}/return.json even if stopped. "
             f"Read {URL}/blob/main/docs/reports/README.md and check existing returns before editing. "
@@ -512,6 +560,37 @@ def prompt(key, jobs, record, base=None, *, products=None):
             + job.text + ("\n" + cycle.finish_instructions(key) if job.group < cycle.FIRST else ""))
 
 
+def launch(args, jobs, record, products, manager, claimed):
+    """Reserve one issued ID, then return its brief. Exactly one agent gets past the reservation."""
+    key = args.launch
+    batches = cycle.execution_batches(jobs)
+    require(key in jobs or key in cycle.batch_ids(batches), f"Unknown assignment {key}")
+    label, requested, rows = next_stage(jobs, products, live=True, claims=claimed, receipts=manager.receipts)
+    mine = key in claimed and manager.held_here(key)
+    if key in claimed and not mine:
+        raise ownership.ClaimConflict(flow.owner_text(key, {"claim": claimed[key]}) + ". Not launched.")
+    require(mine or key in requested,
+            f"{key} is not issued now. The active stage is {label}. "
+            + (f"Its state is {rows[key]['state']}." if key in rows else "Run --next --live."))
+    packet = context_packet(key, jobs, record, products=products)
+    require(packet["product_sha"], f"{key} has no working revision yet")
+    files, exclusive = claim_terms(key, jobs)
+    row = rows.get(key, {"state": "integrate", "prs": []})
+    held = manager.claim(key, session_id=mine or args.session_id, holder=args.holder, branch=args.branch,
+                         base_sha=packet["product_sha"],
+                         files=[*ownership.repository_scope(files, CHECKOUT), f"docs/reports/{key}"],
+                         pr_number=row["prs"][0]["number"] if len(row["prs"]) == 1 else None,
+                         exclusive_with=exclusive)
+    session = held["session_id"]
+    header = (f"Reserved {key} as session {session} on branch {held['branch']} for {', '.join(held['files'])}. "
+              "The private credential stays on this machine.\n"
+              f"Before it expires run python3 -B scripts/claims.py heartbeat {key} --session-id {session}\n"
+              f"After the finished return is pushed run python3 -B scripts/claims.py release {key} --session-id {session}\n")
+    if row["prs"] or row.get("reported"):
+        header += flow.recovery(key, dict(row, state=row.get("reported", row["state"])))
+    return header + prompt(key, jobs, record, products=products)
+
+
 def git_ok(*args):
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True).returncode == 0
 
@@ -520,6 +599,7 @@ def verify_checkout():
     require(git_ok("rev-parse", "--verify", "origin/main"), "Fetch origin/main in the control checkout")
     require(git_ok("diff", "--quiet", "origin/main", "--", "agent_plans", "scripts/plan.py",
                    "scripts/set_cycle.py", "scripts/returns.py", "scripts/dispatch.py", "scripts/finish.py", "scripts/resume.sh",
+                   "scripts/claims.py",
                    ":(glob)docs/reports/*/return.json", "AGENTS.md", ":(glob)docs/reports/*B.001/handoff.json",
                    REFERENCES, ".agents/skills", ".claude/skills"),
             "Plan differs from origin/main. Fetch and use the current control checkout.")
@@ -585,6 +665,10 @@ def main():
     mode.add_argument("--context", metavar="N.XXX", help="Print the requested job scope and working revision as JSON")
     mode.add_argument("--next", action="store_true", help="Issue unfinished work or the integration review")
     mode.add_argument("--resume", metavar="ID", help="Continue one job, preserving existing checkpoints")
+    mode.add_argument("--launch", metavar="ID", help="Reserve an issued or abandoned job, then print its brief")
+    parser.add_argument("--holder", help="Agent identity for --launch")
+    parser.add_argument("--branch", help="Task branch for --launch")
+    parser.add_argument("--session-id", help="Repeat an interrupted --launch with the session it printed")
     parser.add_argument("--live", action="store_true", help="Include reports on open GitHub PRs")
     parser.add_argument("--bundle", type=Path, help="Write next prompts and status into an empty directory")
     mode.add_argument("--template", metavar="NB", help="Print an unsigned handoff skeleton")
@@ -607,6 +691,9 @@ def main():
     require(not args.live or args.next or args.resume, "--live requires --next or --resume")
     require(args.base is None or args.prompt is not None or args.context is not None
             or args.set is not None or args.all, "--base applies only to dispatch")
+    require(args.launch or not (args.holder or args.branch or args.session_id),
+            "--holder, --branch and --session-id require --launch")
+    require(not args.launch or (args.holder and args.branch), "--launch requires --holder and --branch")
     require(args.accept or (args.combined_sha is None and args.combined_evidence is None),
             "Combined inputs require --accept")
     jobs, record = load()
@@ -641,16 +728,22 @@ def main():
         return
     active, base = current(jobs, record)
     keys = available(jobs, record)
-    if args.next or args.resume or args.context or args.prompt or args.all or args.set:
+    if args.next or args.resume or args.launch or args.context or args.prompt or args.all or args.set:
         verify_checkout()
         products = working_products(jobs)
         if args.context:
             packet = context_packet(args.context, jobs, record, args.base, products=products)
             print(json.dumps(packet, indent=2, ensure_ascii=False))
             return
+        manager, claimed = active_claims()
+        if args.launch:
+            print(launch(args, jobs, record, products, manager, claimed))
+            return
         rows = {}
+        warning = ownership.notice(manager.store) if manager.store.inactive else ""
         if args.next:
-            label, requested, rows = next_stage(jobs, products, live=args.live)
+            label, requested, rows = next_stage(jobs, products, live=args.live, claims=claimed,
+                                                receipts=manager.receipts)
             if label is None:
                 print(f"End of plan at Set {max(batches)}B. Refer to the release owner's decision.")
                 if args.bundle:
@@ -660,10 +753,12 @@ def main():
             packet = context_packet(args.resume, jobs, record, products=products)
             if not packet["product_sha"]:
                 print(f"{args.resume} is later in the sequence. Complete this active work first:")
-                label, requested, rows = next_stage(jobs, products, live=args.live)
+                label, requested, rows = next_stage(jobs, products, live=args.live, claims=claimed,
+                                                receipts=manager.receipts)
             else:
                 requested = [args.resume]
-                rows = flow.snapshot(ROOT, packet["set"], requested, packet["product_sha"], live=args.live)
+                rows = flow.snapshot(ROOT, packet["set"], requested, packet["product_sha"], live=args.live,
+                                     receipts=manager.receipts)
         elif args.set:
             if args.set in batch_labels:
                 requested = [args.set + ".001"]
@@ -672,9 +767,21 @@ def main():
                 requested = set_keys(int(args.set), jobs)
         else:
             requested = keys if args.all else [args.prompt]
+        if not requested and any(row["state"] == "claimed" for row in rows.values()):
+            print(flow.waiting(label, rows))
+            if args.bundle:
+                flow.export(args.bundle, label, [], rows, products[max(products)], [], warning)
+            return
         require(requested, "No pending reviews in the default set. Use --set N to select a set.")
         prompts = []
         for key in requested:
+            mine = manager.held_here(key) if key in claimed else None
+            if key in claimed and not mine:
+                text = flow.owner_text(key, {"claim": claimed[key]})
+                require(args.set or args.all, f"{text}. Do not start it. Ask that owner for claims.py transfer, "
+                                              "or wait until the claim is released or expires.")
+                prompts.append(f"{text}. Not issued.")
+                continue
             path = ROOT / returns.path(key)
             if path.is_file() and returns.validate(returns.parse(path.read_bytes()), key)["status"] == "ready":
                 prompts.append(f"{key} · Published return on main. Verify the original merge with finish.py NUMBER. "
@@ -685,16 +792,22 @@ def main():
                 prompts.append(flow.recovery(key, rows[key]) + cycle.finish_instructions(key))
                 continue
             header = flow.recovery(key, rows[key]) if key in rows else ""
+            if mine:
+                header = f"This machine holds {key} as session {mine}. Keep it alive with claims.py heartbeat.\n" + header
             if key.endswith("B.001") and args.next:
                 header += "Reconcile the following submissions before integration. Recheck every claim.\n"
                 header += "".join(flow.recovery(k, row) for k, row in rows.items() if k != key)
+            if warning:
+                header = f"PREVIEW ONLY. {warning}\n" + header
             prompts.append(header + prompt(key, jobs, record, args.base, products=products))
         if args.bundle:
             source = products[max(products)]
-            flow.export(args.bundle, label, requested, rows, source, prompts)
-            print(flow.summary(label, requested, rows, source))
+            flow.export(args.bundle, label, requested, rows, source, prompts, warning)
+            print(flow.summary(label, requested, rows, source, warning))
         else:
-            print("\n\n-----\n\n".join(prompts))
+            skipped = [flow.owner_text(key, row) + ". Not issued." for key, row in rows.items()
+                       if row["state"] == "claimed" and key not in requested]
+            print("\n\n-----\n\n".join([*prompts, *skipped]))
         return
     print("Use --next --live for active work, --resume ID for an existing branch. Owner reviews follow separately.")
     if active > max(cycle.execution_batches(jobs)):
@@ -759,11 +872,14 @@ From clean current main, `python3 -B scripts/plan.py --next --live` reads open P
 3. **Continue.** Keep the reviewed worker reports and the integrator’s regular ready return in the integration PR. Its tested commit must be in main’s history. The next batch uses that revision automatically after merge. There is no separate file to create for development dispatch. Preserve the tested commit when merging.
 4. **Qualify.** Collect measured evidence in parallel. A working revision never grants owner acceptance. The strict signed evidence chain, device trials, two clean builds and final release decision remain separate. Retain unresolved checks in the report and refuse unsupported claims.
 
-## Final checks and builds
+"""
+    final = [cycle.batch_for_task(key, batches) for key in ("65.001", "66.001", "67.001")]
+    summary += f"""## Final checks and builds
 
-Source assignments **65.001**, **66.001** and **67.001** remain ordered, dedicated end-of-roadmap gates: independent regression; reproducible build and rollback; then frozen-artifact and release-owner review. Their execution batches are **{cycle.batch_for_task("65.001", batches)}**, **{cycle.batch_for_task("66.001", batches)}** and **{cycle.batch_for_task("67.001", batches)}**. No release or publication is automatic.
+Source assignments **65.001**, **66.001** and **67.001** remain ordered, dedicated end-of-roadmap gates: independent regression; reproducible build and rollback; then frozen-artifact and release-owner review. Their execution batches are **{final[0]}**, **{final[1]}** and **{final[2]}**. No release or publication is automatic.
 
-## Set 10 evidence to retain
+"""
+    summary += """## Set 10 evidence to retain
 
 | IDs | Deliverable on the combined build |
 |---|---|
@@ -873,7 +989,7 @@ Each row describes a future acceptance test. See the signed evidence for what wo
 
 1. Use a fresh checkout of `origin/main` for this plan. Run `git fetch origin main`, then `python3 -B scripts/plan.py`. Use `--set N` for your selected set, `--prompt N.XXX` for one job or `--all` for pending jobs in the first unsigned set. Explicit selection does not change the review record. A historical checkout, branch description or ZIP cannot authorize work.
 2. The latest approved product is `{base}`. Use a separate worktree for product checks. For the original Linux base fetch `refs/pull/48/head`. For the reviewed Set 2 build fetch `refs/pull/49/head`. Always compare the full SHA before checkout. Check the current brief for any additional review head. Do not treat the default branch's product files as the verified Linux build.
-3. Record the ID, owner, base SHA, output paths and reviewer before dispatch. One agent owns each ID. Within the same set, only read shared inputs. Never depend on a peer's unreviewed output. Use only assigned paths. Overlaps in the batch card are proposal-only. Only the integrator applies shared edits. For Sets 2 onward use `docs/reports/N.XXX/` for review evidence or proposed diffs outside the product scope. Declare this specific directory as an additional `--scope` only when writing evidence. Keep test fixtures beside the approved tests and include the exact fixture path in the agreed scope. The historical Set 1 receipts remain unchanged. An integrator combines them after all returns.
+3. Record the ID, owner, base SHA, output paths and reviewer before dispatch. One agent owns each ID and reserves it with `--launch` before editing. A ready return needs that reservation. Within the same set, only read shared inputs. Never depend on a peer's unreviewed output. Use only assigned paths. Overlaps in the batch card are proposal-only. Only the integrator applies shared edits. For Sets 2 onward use `docs/reports/N.XXX/` for review evidence or proposed diffs outside the product scope. Declare this specific directory as an additional `--scope` only when writing evidence. Keep test fixtures beside the approved tests and include the exact fixture path in the agreed scope. The historical Set 1 receipts remain unchanged. An integrator combines them after all returns.
 4. In Set 1 each agent returns an isolated evidence package or proposed fix. The architecture and viewport owners keep their existing work. A reproduced defect can satisfy a diagnostic brief. It remains a product defect until its repair is independently verified. For later sets, reuse the existing submission where one exists. Do not rebuild accepted work.
 5. For every job after Set 1 apply [szm-feature-reconstruction](../.agents/skills/szm-feature-reconstruction/SKILL.md) and the specialist skill linked in the brief. Read the [reviewed implementation files](../docs/engineering/REUSE.md) from main. Trace the running code, reproduce one failure or missing behavior and reuse an existing implementation where compatible. For an owned packaged artifact use the linked Reverse Engineer Anything procedure. For geometry use kernel or mesh readers.
 6. In the same PR include the actual skill action, upstream file and revision, licensing decision, changed Forge path and a runnable baseline versus result comparison. A second agent should replay the negative case and check that saved state and measurements survive reopening. No research-only completion for an implementation job. When a tool is missing, use the documented local fallback and mark any outstanding qualification.
@@ -909,6 +1025,9 @@ These outcomes are already accepted within their documented scope. They are inpu
 if __name__ == "__main__":
     try:
         main()
+    except ownership.ClaimError as error:
+        print(f"Plan withheld. {error}", file=sys.stderr)
+        sys.exit(error.exit_code)
     except (ValueError, KeyError, OSError, IndexError, TypeError, AttributeError) as error:
         print(f"Plan withheld. {error}", file=sys.stderr)
         sys.exit(2)

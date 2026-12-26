@@ -791,9 +791,22 @@ def _finish_local_record(
     )
     attribution = record["attribution"]
     attribution_complete = bool(attribution.get("author") and attribution.get("notice") and attribution.get("license"))
+    # Shared rights gate: an invalid SPDX licence expression must not make
+    # the package redistributable, even when rights dicts allow it. This
+    # reuses ai_service.assets.permissions (no import cycle: that module
+    # imports nothing from here) so both paths fail closed identically.
+    from ai_service.assets.permissions import validate_spdx_expression
+
+    license_ok = True
+    if attribution.get("license"):
+        license_ok, _lic_reason = validate_spdx_expression(str(attribution["license"]))
+        if not license_ok:
+            record["diagnostics"].append(
+                _diagnostic("invalid_spdx", f"Attribution licence is not a valid SPDX expression: {_lic_reason}")
+            )
     dependencies_allowed = all(rights.get("redistribute") == "allowed" for rights in dependency_rights.values())
     record["eligible"]["redistribute"] = bool(
-        package_rights.get("redistribute") == "allowed" and dependencies_allowed and attribution_complete
+        package_rights.get("redistribute") == "allowed" and dependencies_allowed and attribution_complete and license_ok
     )
     # Preview and engineering capabilities are not inferred from file hashes.
     return record

@@ -1,13 +1,16 @@
 """Offline tests for reports, PR events, older worktrees and release safeguards."""
+import contextlib
 import json
+import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
-from scripts import plan, returns
+from scripts import claims, plan, returns
 
 
 def sample(task, base, tested):
@@ -16,6 +19,35 @@ def sample(task, base, tested):
     row.update(status="ready", checks=[dict(command="measure", expected="5 mm",
                                             observed="5 mm, exit 0", result="pass")])
     return row
+
+_OWNERSHIP = []
+
+
+def setUpModule():
+    """Plan commands read ownership. Give the tests an empty local ledger, never the one on GitHub."""
+    folder = tempfile.TemporaryDirectory()
+    env = patch.dict(os.environ, SZM_OWNERSHIP_BACKEND="file", SZM_OWNERSHIP_FILE=str(Path(folder.name) / "c.json"),
+                     SZM_OWNERSHIP_CREDENTIALS=str(Path(folder.name) / "k.json"))
+    env.start()
+    _OWNERSHIP.append((env, folder))
+
+
+def tearDownModule():
+    env, folder = _OWNERSHIP.pop()
+    env.stop()
+    folder.cleanup()
+
+
+@contextlib.contextmanager
+def isolated_reports():
+    """Give plan commands an empty docs/reports so published returns cannot change a test."""
+    with tempfile.TemporaryDirectory() as folder:
+        root = Path(folder)
+        (root / "docs/reports").mkdir(parents=True)
+        (root / plan.REFERENCES).parent.mkdir(parents=True)
+        shutil.copy(plan.ROOT / plan.REFERENCES, root / plan.REFERENCES)
+        with patch.object(plan, "ROOT", root):
+            yield root
 
 
 class ReportTests(unittest.TestCase):
@@ -33,6 +65,33 @@ class ReportTests(unittest.TestCase):
             data["checks"][0]["result"] = result
             with self.assertRaises(ValueError):
                 returns.validate(data, "11.001")
+
+    def test_only_briefed_reviewer_rows_may_wait_for_the_reviewer(self):
+        criteria = returns.checklist("11.002")
+        row = sample("11.002", "a"*40, "b"*40)
+        row["checks"] = [dict(c, command="run", observed="ok", result="pass") for c in returns.rows_for(criteria)]
+        review = next(c for c in row["checks"] if c["expected"].startswith("[C2] A different reviewer"))
+        review.update(command="independent replay", observed="not run by the author", result="not-run")
+        returns.validate(row, "11.002", ready=True)
+        returns.coverage(row, criteria)
+        self.assertEqual(returns.pending_review(row), ["C2"])
+        for result in ("fail", "skip"):
+            review["result"] = result
+            with self.assertRaises(ValueError):
+                returns.validate(row, "11.002", ready=True)
+                returns.coverage(row, criteria)
+        review["result"] = "not-run"
+        # A reworded row cannot borrow the exemption, and neither can any other requirement.
+        briefed, review["expected"] = review["expected"], "[C2] A different reviewer skims the diff."
+        with self.assertRaisesRegex(ValueError, "skipped"):
+            returns.coverage(row, criteria)
+        review["expected"] = briefed
+        row["checks"][0]["result"] = "not-run"
+        with self.assertRaisesRegex(ValueError, "unrun"):
+            returns.validate(row, "11.002", ready=True)
+        row["checks"][0]["result"] = "pass"
+        with self.assertRaisesRegex(ValueError, "unrun"):
+            returns.validate(dict(row, task="ops-demo"), "ops-demo", ready=True)
 
     def test_ready_workers_required_after_transition(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -99,9 +158,12 @@ class ReportTests(unittest.TestCase):
             source.write_text("change")
             head = commit(source)
             event = root / "event.json"
+            branch = git("symbolic-ref", "--short", "HEAD")
+            owner = claims.open_manager(root)
+            owner.claim(task, session_id="me", holder="me", branch=branch)
 
             def check(sha, draft, title="[11.004] Resume", error=None):
-                event.write_text(json.dumps({"pull_request": dict(base=dict(sha=base), head=dict(sha=sha),
+                event.write_text(json.dumps({"pull_request": dict(base=dict(sha=base), head=dict(sha=sha, ref=branch),
                                                                   title=title, draft=draft)}))
                 run("pr", str(event), error=error)
 
@@ -122,13 +184,58 @@ class ReportTests(unittest.TestCase):
                 row["checks"].append(dict(item, result="pass", command="replay", observed="measured 5 mm"))
             file.write_text(json.dumps(row))
             run("stamp", task)
+            owner.release(task, session_id="me")
             run("check", task)
             check(commit(file), False)
             source.write_text("untested edits")
             check(commit(source), False, error="Retest")
-            row = sample(task, base, "d"*40)
+            row = dict(sample(task, base, "d"*40), status="blocked")
             file.write_text(json.dumps(row))
             run("check", task, error="Fetch history")
+
+    def test_published_returns_are_compared_with_main_in_one_read(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            workers = [f"11.{i:03}" for i in range(1, 25)]
+            base = "a"*40
+
+            def git(*args):
+                return subprocess.check_output(["git", *args], cwd=root, text=True).strip()
+
+            git("init", "-q")
+            git("config", "user.name", "Fixture")
+            git("config", "user.email", "test@example.org")
+            for key in ("11B.001", *workers):
+                file = root / returns.path(key)
+                file.parent.mkdir(parents=True)
+                file.write_text(json.dumps(sample(key, base, "b"*40)))
+            git("add", "--all")
+            git("commit", "-qm", "fixture")
+            git("update-ref", "refs/remotes/origin/main", "HEAD")
+            real, calls = subprocess.run, []
+
+            def counted(command, **kwargs):
+                calls.append(command)
+                return real(command, **kwargs)
+
+            with patch.object(subprocess, "run", side_effect=counted):
+                returns.require_batch(root, 11, workers, base, True)
+            self.assertEqual(calls, [["git", "cat-file", "--batch"]])
+            file = root / returns.path("11.007")
+            published = file.read_bytes()
+            for altered in (published + b"\n", published.replace(b'"ready"', b'"ready" ')):
+                file.write_bytes(altered)
+                with self.assertRaisesRegex(ValueError, "Unpublished 11.007"):
+                    returns.require_batch(root, 11, workers, base, True)
+            file.write_bytes(published)
+            git("rm", "-q", "--cached", str(returns.path("11.009")))
+            git("commit", "-qm", "unpublish")
+            git("update-ref", "refs/remotes/origin/main", "HEAD")
+            with self.assertRaisesRegex(ValueError, "Unpublished 11.009"):
+                returns.require_batch(root, 11, workers, base, True)
+            git("update-ref", "-d", "refs/remotes/origin/main")
+            with self.assertRaisesRegex(ValueError, "Unpublished 11B.001"):
+                returns.require_batch(root, 11, workers, base, True)
 
     def test_numbering_focus_and_worker_location(self):
         jobs, record = plan.load()
@@ -137,6 +244,7 @@ class ReportTests(unittest.TestCase):
         self.assertIn("--close 57", index)
         self.assertNotIn("--close 67", index)
         self.assertNotIn("(#sets)", index)
+        self.assertNotRegex(index, r"\{[a-z_]+\.\w+\(", "An f-string lost its f prefix")
         self.assertNotIn("docs/reports/10B.001/handoff.json", jobs["11.001"].scope)
         self.assertEqual(plan.cycle.location("11.002"), "Repository agent")
         self.assertEqual(plan.cycle.location("11.023"), plan.cycle.LAPTOP)

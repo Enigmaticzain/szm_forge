@@ -88,6 +88,8 @@ ai_service/data/workshop_sessions.tmp.json
 # Assignment demo downloads (regenerate locally)
 artifacts/assignment-007/downloads/
 
+# Local assignment-claim state (coordination lives in git refs / GitHub, not in main)
+.local/
 # Secrets and credentials (never commit; see SECURITY.md and repo_guard.py)
 .env.*
 !.env.example
