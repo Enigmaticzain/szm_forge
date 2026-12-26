@@ -110,7 +110,7 @@ jobs:
         run: python3 scripts/verify_plan04_physics.py --jobs 2 --require-all
       - name: Upload validation evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: plan04-verification-evidence
           path: |
