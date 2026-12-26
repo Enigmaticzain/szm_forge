@@ -1,10 +1,12 @@
 #pragma once
 
+#include "Definitions.hpp"
 #include "KinematicTypes.hpp"
 
 #include <cmath>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace SZM::Assembly {
 
@@ -550,6 +552,94 @@ namespace SZM::Assembly {
             ports.MovingClearanceHole.LocalOriginMeters, movingHoleAxis,
             stateA, stateB);
         out.Ports = ports;
+        return true;
+    }
+
+    // ----------------------------------------------------------------
+    // Bearing-seat mate command (assignment 14.002)
+    //
+    // A bearing seat is two placed occurrences — a bore and a shaft — that pin
+    // part-definition revisions. The cylindrical fit is decided from the
+    // authored limit deviations (Definitions.hpp) *before* any constraint is
+    // registered: when the snap decision is not `Allowed`, the caller receives
+    // a reason-coded diagnostic and no mate, so a half-built seat cannot reach
+    // the solver or the scene.
+    // ----------------------------------------------------------------
+    struct BearingSeatMateCommand {
+        std::shared_ptr<ConcentricMate> Mate;
+        /// Fit numbers, reason codes and the snap decision for the inspector.
+        SeatPairFit Seat;
+        /// One inspector line: result first, source limits beside it.
+        std::string InspectorLine;
+        int GetConstraintRowCount() const { return Mate ? Mate->GetConstraintCount() : 0; }
+        /// A concentric mate leaves translation and rotation along the axis.
+        int GetIdealRemainingRelativeDOF() const { return Mate ? 2 : 6; }
+    };
+
+    /**
+     * Build the concentric bearing-seat mate after classifying the seat fit.
+     *
+     * @param store           definition catalog with the two occurrences
+     * @param boreInstanceId  occurrence playing the bore (housing or bearing bore)
+     * @param shaftInstanceId occurrence playing the shaft (journal or bearing OD)
+     * @param boreLocalOrigin bore axis point in the bore's local frame [m]
+     * @param boreLocalAxis   bore axis direction in the bore's local frame
+     * @param shaftLocalOrigin shaft axis point in the shaft's local frame [m]
+     * @param shaftLocalAxis  shaft axis direction in the shaft's local frame
+     * @param boreState/shaftState registered body states for the two occurrences
+     * @param out             filled only on success
+     * @param diagnostic      reason-coded text on refusal; cleared on success
+     * @param policy          snap policy (transition acceptance and zero minimum)
+     *
+     * Refusals keep the caller's previous command object untouched: `out` is
+     * only assigned when the fit allows the seat.
+     */
+    inline bool CreateBearingSeatMate(
+        const SeatDefinitionStore& store,
+        std::uint32_t boreInstanceId,
+        std::uint32_t shaftInstanceId,
+        const Eigen::Vector3d& boreLocalOrigin,
+        const Eigen::Vector3d& boreLocalAxis,
+        const Eigen::Vector3d& shaftLocalOrigin,
+        const Eigen::Vector3d& shaftLocalAxis,
+        const RigidBodyState* boreState,
+        const RigidBodyState* shaftState,
+        BearingSeatMateCommand& out,
+        std::string& diagnostic,
+        const SeatSnapPolicy& policy = {})
+    {
+        diagnostic.clear();
+        if (boreInstanceId == shaftInstanceId || boreState == nullptr || shaftState == nullptr) {
+            diagnostic = "E_MISSING_PART_REFERENCE: a bearing seat needs two distinct registered body states.";
+            return false;
+        }
+        if (boreState->ID != boreInstanceId || shaftState->ID != shaftInstanceId) {
+            diagnostic = "E_MISSING_PART_REFERENCE: each body state must belong to the occurrence it is paired with.";
+            return false;
+        }
+        const double boreAxisNorm = boreLocalAxis.norm();
+        const double shaftAxisNorm = shaftLocalAxis.norm();
+        if (!boreLocalOrigin.allFinite() || !shaftLocalOrigin.allFinite()
+            || !boreLocalAxis.allFinite() || !shaftLocalAxis.allFinite()
+            || !std::isfinite(boreAxisNorm) || !std::isfinite(shaftAxisNorm)
+            || boreAxisNorm <= 1e-12 || shaftAxisNorm <= 1e-12) {
+            diagnostic = "E_MATE_PORT_REFERENCE: each seat frame needs a finite origin and a non-zero axis.";
+            return false;
+        }
+
+        BearingSeatMateCommand candidate;
+        candidate.Seat = EvaluateSeatPair(store, boreInstanceId, shaftInstanceId, policy);
+        candidate.InspectorLine = candidate.Seat.fit.InspectorLine();
+        if (candidate.Seat.snap.eligibility != SeatSnapEligibility::Allowed) {
+            diagnostic = candidate.Seat.snap.code + ": " + candidate.Seat.snap.detail;
+            return false;
+        }
+        candidate.Mate = std::make_shared<ConcentricMate>(
+            boreInstanceId, shaftInstanceId,
+            boreLocalOrigin, boreLocalAxis.normalized(),
+            shaftLocalOrigin, shaftLocalAxis.normalized(),
+            boreState, shaftState);
+        out = std::move(candidate);
         return true;
     }
 
