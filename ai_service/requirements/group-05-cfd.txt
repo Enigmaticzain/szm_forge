@@ -1,2 +1,2 @@
 -r group-04-fea.txt
-CoolProp>=6.6.0
+CoolProp>=8.1.0
