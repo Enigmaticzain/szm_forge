@@ -1,0 +1,30 @@
+{
+  "task": "ops-verified-workflows",
+  "status": "blocked",
+  "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+  "tested": "84db5de04f3f3850eda55397a0f0e42d2cf9c3f5",
+  "owner": "Codex",
+  "summary": "Added delivery and source reuse rules plus a strict local mixed-unit Playwright report checker.",
+  "skills": "GitHub source review, Python subprocess and offline report tests.",
+  "sources_and_rights": "Original helper and instructions. Uses repository scenario titles and installed Playwright. No third-party code copied or new dependencies.",
+  "decisions": "Kept the existing plan and return format. Require clean checkout, no retries and both named Chromium cases.",
+  "defects": "F27 motivates strict reporting. This limited example does not close F27.",
+  "remaining": "Git clone failed certificate verification. GitHub file access verified four files, but this scratch checkout lacks the full UI. Run actual browser replay and review before promotion.",
+  "next_owner": "Linux UI integrator with clean checkout, pinned UI dependencies and Chromium",
+  "resume": "python3 -B scripts/forge_check.py",
+  "rollback": "Close draft without merging or revert the merged PR as a unit.",
+  "checks": [
+    {
+      "command": "python3 -B tests/test_forge_check.py",
+      "expected": "Four offline tests pass",
+      "observed": "Four passed using verified branch files",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/forge_check.py",
+      "expected": "Both Chromium cases pass on clean Forge checkout",
+      "observed": "Scratch run correctly returned exit 1 for missing UI and wrote handoff. Browser cases unrun.",
+      "result": "not-run"
+    }
+  ]
+}
