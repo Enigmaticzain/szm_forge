@@ -88,7 +88,7 @@ class ReportTests(unittest.TestCase):
             task = "11.004"
             brief = root / "agent_plans/sets/11/11.004.md"
             brief.parent.mkdir(parents=True)
-            brief.write_text("# 11.004 · Test assignment")
+            brief.write_text((plan.PLAN / "sets/11/11.004.md").read_text())
             base = commit(brief)
             run("new", task, "--base", base)
             file = root / returns.path(task)
@@ -115,7 +115,12 @@ class ReportTests(unittest.TestCase):
             check(point, False, error="unfinished")
             check(point, True, title="missing", error="title")
             check(point, True, title="[ops-fake] Other", error="Commit docs/reports")
-            file.write_text(json.dumps(sample(task, base, head)))
+            row = sample(task, base, head)
+            file.write_text(json.dumps(row))
+            run("stamp", task, error="needs passing evidence")
+            for item in json.loads(blank)["checks"]:
+                row["checks"].append(dict(item, result="pass", command="replay", observed="measured 5 mm"))
+            file.write_text(json.dumps(row))
             run("stamp", task)
             run("check", task)
             check(commit(file), False)

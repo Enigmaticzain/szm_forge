@@ -1,0 +1,34 @@
+{
+  "_fixture_note": "SYNTHETIC CONTROL RECEIPT for gate negative/positive controls. Values are copied from scripts/test_bench_profile.py::sample_receipt (input 10.024). This file is NOT a measurement of any machine, runner or package run.",
+  "artifact": {
+    "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  "frames": {
+    "scene": {
+      "p95_ms": 116.6
+    }
+  },
+  "memory": {
+    "peak_app_vmrss_high_water_mb": 18.3
+  },
+  "network": {
+    "external_interfaces": [],
+    "isolation": "netns"
+  },
+  "schema": "szm-forge.bench/1",
+  "startup": {
+    "cold_ready_ms": 783,
+    "warm_ready_ms": 267
+  },
+  "ui_probe": {
+    "fixture_restored": true
+  },
+  "workloads": {
+    "cancel": {
+      "latency_ms": 54.18
+    },
+    "pattern": {
+      "total_ms": 5.93
+    }
+  }
+}

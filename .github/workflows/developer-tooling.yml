@@ -4,6 +4,12 @@ on:
     paths:
       - 'agent_plans/**'
       - 'scripts/plan.py'
+      - 'scripts/dispatch.py'
+      - 'scripts/finish.py'
+      - 'scripts/test_finish.py'
+      - 'scripts/test_dispatch.py'
+      - 'scripts/resume.sh'
+      - '.github/workflows/forge-dispatch.yml'
       - 'scripts/returns.py'
       - 'scripts/test_returns.py'
       - 'docs/reports/*/return.json'
@@ -21,6 +27,12 @@ on:
     paths:
       - 'agent_plans/**'
       - 'scripts/plan.py'
+      - 'scripts/dispatch.py'
+      - 'scripts/finish.py'
+      - 'scripts/test_finish.py'
+      - 'scripts/test_dispatch.py'
+      - 'scripts/resume.sh'
+      - '.github/workflows/forge-dispatch.yml'
       - 'scripts/returns.py'
       - 'scripts/test_returns.py'
       - 'docs/reports/*/return.json'
@@ -50,7 +62,7 @@ jobs:
           python-version: '3.12'
       - run: python -B scripts/plan.py --check-plan
       - run: python -B scripts/plan.py --check
-      - run: python -B -m unittest scripts.test_returns scripts.test_plan scripts.test_set_cycle scripts.test_forge_dev scripts.test_agent_handoff -v
+      - run: python -B -m unittest scripts.test_dispatch scripts.test_finish scripts.test_returns scripts.test_plan scripts.test_set_cycle scripts.test_forge_dev scripts.test_agent_handoff -v
       - run: python scripts/forge_dev.py doctor
       - run: python scripts/forge_dev.py check native
-      - run: bash -n scripts/run_ci_checks.sh
+      - run: bash -n scripts/run_ci_checks.sh && bash -n scripts/resume.sh

@@ -1,0 +1,947 @@
+{
+  "repository": "Enigmaticzain/szm_forge",
+  "audit_date": "2026-12-26",
+  "audited_main_sha": "7eba4da4d17e317cf725381fb25022b128dc5ca4",
+  "authority": "Owner cleanup task 2026-12-26 sections 3 and 12 (delete fully merged branches after verifying no unique work is lost)",
+  "method": "For every branch not referenced by an open PR, GitHub compare main...branch ahead_by was checked. ahead_by==0 means the tip is an ancestor of main: every commit is reachable from main, so deleting the ref loses no commit. Open-PR head/base refs were excluded before checking.",
+  "deleted_fully_merged_branches": [
+    {
+      "branch": "arena/a7c5df9d-szm-forge",
+      "sha": "76a8cb5b853df1c1ec9ef4a843e1b25673fcdd5e",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/a285603f-szm-forge",
+      "sha": "65575941b88179c48bcfb4d49f5f9af612ec3817",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/acdb0fa8-szm-forge",
+      "sha": "2083e665a5636ef369f7eb3ad42dfff1441b26bf",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/afc5b296-szm-forge",
+      "sha": "39e2c19aa694dacc4aaad7703d8a985dc1d645a2",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/b542ccbc-szm-forge",
+      "sha": "a13e79f04cf90c48a44556b0d0ba9665ca156d49",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/bcaac371-szm-forge",
+      "sha": "47dd0046e35ff8ed4673fc82e92bc736260212f8",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/bf0f8eef-szm-forge",
+      "sha": "770c90f2a751acf2726c4f3a1e88688ba4d3c531",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/bf7e9fb9-szm-forge",
+      "sha": "f2c84037225398b13c4f8db845440a729d4fac85",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/c9d0f295-szm-forge",
+      "sha": "ff5dd6d7b5e7f56ec916f2a96e6ac400d9591dca",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/c15c8de0-szm-forge",
+      "sha": "60fb97502555f63583ed523448a7c302bc2eac14",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/c3460db5-szm-forge",
+      "sha": "c2dacbcb344e19ba4c6c63660e1148593400d4c2",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/c4164d50-szm-forge",
+      "sha": "13afdb1ab1b57ff063914d33ced7b9f3cc8e89ed",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/ca0fb500-szm-forge",
+      "sha": "64234e3628f6046537ec430856e5f1facc46c040",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/d81f8ab1-szm-forge",
+      "sha": "7e46ec3472f4e5ca5e2de15c5ea4e704a95a1b82",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/d05866d7-szm-forge",
+      "sha": "05076b163f5f0cada30f306ac8c27df5f23bd06b",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/d746129e-szm-forge",
+      "sha": "84a01c3931a14ebda2350f53c0293147799cd27d",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/df4fd913-szm-forge",
+      "sha": "84ce20e0010675782e06fe41193ecc466686828d",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/e2fab5a9-szm-forge",
+      "sha": "fbc71100ac2a57b17818f8f789da4ea482f7688f",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/e6a59288-szm-forge",
+      "sha": "865f3b063521d63c1711130e84b78f0314282bc9",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/eafc62ac-szm-forge",
+      "sha": "713190ec367fc1f4fd2286cb58a5ca17dbf05f48",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/eee3401e-szm-forge",
+      "sha": "84fa6c9ecec912cc46a06daf5b8ed2e56c80f68c",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/f4cc99dd-szm-forge",
+      "sha": "76a8cb5b853df1c1ec9ef4a843e1b25673fcdd5e",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/f89f32fc-szm-forge",
+      "sha": "3e7ef884cf763bb6a439304c3e7afe416be1c7dc",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/f973d98c-szm-forge",
+      "sha": "0cdae32b83afb92f52c3ddeaafcfe052d0ed7092",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/f1692b69-szm-forge",
+      "sha": "5e00958cb8de48bb4983bf039c80b48af137ab48",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/f45801bd-szm-forge",
+      "sha": "b1ac8f5f344f6e1861cd40973c0da8b2c2969666",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/faaa015e-szm-forge",
+      "sha": "7b86ffd7783e523d7852637da73a2c7eac2a6fb5",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/fae2177b-szm-forge",
+      "sha": "46fcfbe7bd34ed75328b9a5ef5b0b844223886b2",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/0c719f9e-szm-forge",
+      "sha": "ae007f0a2579de5288458d3dbafc8a470970d0f4",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/1ae563e4-szm-forge",
+      "sha": "0d4c56c129c1d4aefaca7e4a64dd7e508133d359",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/1d26c06b-szm-forge",
+      "sha": "f6fabc8b9c63c866abb8ad61ab85885465cffe12",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/2ebcdba3-szm-forge",
+      "sha": "3db8206d0f629ffa5f3f7beee4ab03f3087be16c",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/2f0df64e-szm-forge",
+      "sha": "13de1f73a80e0f46d22802efacb3f4e31d242151",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/3d4ec5e2-szm-forge",
+      "sha": "5b1f7992c0324054ddebbedf292a5506ab6217ec",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/5df06de4-szm-forge",
+      "sha": "8c0d44b466384a95ef7ba8362fdb2b8dda287acf",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/5f7f6396-szm-forge",
+      "sha": "d2abab11f15e88085c774bd82930cb6ac65f68fb",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/6bd85028-szm-forge",
+      "sha": "bc3de9c0d813cddb5b1f792afc5d2e748af7fb57",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/7a4e3878-szm-forge",
+      "sha": "4a110c345d7d91c732effa680e567367c9a6669c",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/08fdd4c0-szm-forge",
+      "sha": "b57ca79128d5a25da5a5c26d7cba7e2a2aa9ba18",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/9b7cc572-szm-forge",
+      "sha": "b99a6920fd55cfbff497df6e515b548ced86a9bb",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/9f419b37-szm-forge",
+      "sha": "e38699cfd8d6d7c48867be7d5fccaf262261ce9b",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/10fd5beb-szm-forge",
+      "sha": "8dff299cb581f84b251780239a518399be7a2f5a",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/11dd6204-szm-forge",
+      "sha": "20cc60cb693eed1cfbe4e69d74672f29a930b5a2",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/12d05e70-szm-forge",
+      "sha": "6c89ea7b9f2013a88797ccb5a8ef85075208d378",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/62b336d5-szm-forge",
+      "sha": "235c9513798df51385597902d12ba84d87495002",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/92e7b727-szm-forge",
+      "sha": "ac8349666aae15a78649d15cab36f9a150a3168c",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/94b72acb-szm-forge",
+      "sha": "c27c57837ee84c9b508d1bc3c34735404685125a",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/099ca3c3-szm-forge",
+      "sha": "fef4d6d6011062880eb582247a5d92e30a1441d7",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/223c5171-szm-forge",
+      "sha": "0764efa49a6f81891f25d79a2b10325536506a5d",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/298c2539-szm-forge",
+      "sha": "48fe9156b5a938451d9393b832872c0ee566f487",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/508cf493-szm-forge",
+      "sha": "61b8e4414fbc747d0dcb5ddc2099b1a05e265392",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/744fa271-szm-forge",
+      "sha": "df860764cf11a3f90f653063d2d8b7bb8fb3d56a",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/4771a856-szm-forge",
+      "sha": "1d80cf9928fadd279ee05b4386cb08046ae9d7e4",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/6019f3ee-szm-forge",
+      "sha": "4e0439f4b238876ed42a7ac315af53c89a8c067f",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/6242a4f7-szm-forge",
+      "sha": "b2876f0aca37f56ca51a41b1a2e58268a7c21a42",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/6895a9bf-szm-forge",
+      "sha": "2cf6afa67eb139580eabdeacb5d50358b335f650",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/7609e212-szm-forge",
+      "sha": "57010500da2146cf4f4631c9a9c33c9a454ec109",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/7952f978-szm-forge",
+      "sha": "e844ec377e68ddeedbc2c095aa6f05e1b9b4ab8b",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/49085cfc-szm-forge",
+      "sha": "2b585d8b649d9f55ae348cb04af42234c6e200b5",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/56452ae9-szm-forge",
+      "sha": "4305e861ebef6a02ec35b1bc89a5d499d2219db3",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/90810c07-szm-forge",
+      "sha": "bb02a10700a37b429f066d5bfab97148969d41ea",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/4837937c-szm-forge",
+      "sha": "6e2a1077e764030fc93433d51fe6e74e9badcb45",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/7835035f-szm-forge",
+      "sha": "37819c08057750235bffa1fad7fb29b29f3fb6be",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/77000003-szm-forge",
+      "sha": "ebbcb20ca6e231c40a106753df21e6881234b786",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/82135513-szm-forge",
+      "sha": "0924f6666505418b06e4faa7f684fa7e56466fe8",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "arena/84297932-szm-forge",
+      "sha": "b2b1b8909995d3a1118b1fc3fd51d898122653a6",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "docs/forge-75-day-agent-plan",
+      "sha": "348d560d3f4a54a01407f6afa309eeafca1a8ba9",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "docs/forge-working-guide",
+      "sha": "07c4718c2677f3cf2fcfc87a88c9abf54c7c1188",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "docs/manual-set-dispatch",
+      "sha": "9da27206c2c1fa367752f5aba90243cd66000787",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "docs/set11-large-batch",
+      "sha": "912bcdfc701e4faa98054b5a3a1eec0977e51265",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "docs/set-2-candidate-replay",
+      "sha": "122a72872abab509bfab93997aceb63c7b0ac872",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "docs/set-7-review-lifecycle",
+      "sha": "74db5f1c2eb78be4116c6740adbe73470a6926c6",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "docs/set-handoff-cycle",
+      "sha": "3e9b86b2f5ba9d5790d138e6b294af5ecc2aa97a",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "docs/sets-2-5-review",
+      "sha": "b97cffe561bf9315f1caf454db5ee0aca4132618",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "docs/verified-set-10-download",
+      "sha": "438e86d1b7ffca13c69565550547185aae86116a",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "evidence/10B.001-handoff",
+      "sha": "d64e42f2f38e0590325cbe67de8cb5ca1121f922",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "feat/assignment-completion",
+      "sha": "9d9132721bd04606ae19cc7cbf5f2856fd768c99",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "feat/automatic-dispatch",
+      "sha": "81c390825fcba2a68822ab7ae81cc0af9d6b715b",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "fix/f15-review-prototype-2026-12-14",
+      "sha": "0b4b565dff9994015572c969d137a73005969695",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "fix/release-candidate-hardening-2026-12-13",
+      "sha": "56e23a34bd31f726063f13ae99ca53b97a2b7509",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "fix/11.001-bolted-plate-acceptance",
+      "sha": "95d9a1e0664d5307bb6c3ba23a8343318f6185f7",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "integration/forge-continuity",
+      "sha": "9cdb16c160904526254e57c85c15bc88f3dd1fff",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "integration/release-2026-12-12",
+      "sha": "9a6577cbde105abc64bcfb2ba58d53b1cbfa9362",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "integration/release-candidate-2026-12-13",
+      "sha": "ae7ce17495d4918715d130d86f26a181fd18c3e4",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "integration/set-10-product",
+      "sha": "b820db30d80e690c9a2c93386ebfff835a00dc05",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "maintenance/forge-root-navigation",
+      "sha": "ffbf4b54c2ca29ed136685b65864395b8983a51d",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "recovery/plan-01-unified-project",
+      "sha": "42f9d0a62ffb5b1f36e242c6cc5bc8e0af2ec71d",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    },
+    {
+      "branch": "refactor/arch-cleanup",
+      "sha": "ac252689b9c8e5f13a1bb447ad109980a2c12d7d",
+      "classification": "ancestor_of_main",
+      "ahead_by_vs_main": 0
+    }
+  ],
+  "preserved_unique_branches_NonActive": [
+    {
+      "branch": "arena/a7c07816-szm-forge",
+      "sha": "623bcdab886fb9c4bca51a7e27788ce8b2955ded",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 1
+    },
+    {
+      "branch": "arena/a8c61b9f-szm-forge",
+      "sha": "4f5850942725f9b46e1d435e3ce3c92d2799277e",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 1
+    },
+    {
+      "branch": "arena/a9802f68-szm-forge",
+      "sha": "954d4a5178f2fe27f9556e7262910a28e00ddabb",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 1
+    },
+    {
+      "branch": "arena/ac56bb82-szm-forge",
+      "sha": "189b0bd011547d079345be88d0bc0e7366515558",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 1
+    },
+    {
+      "branch": "arena/bfed34ec-szm-forge",
+      "sha": "d1f9712d56d5e6e1ea583c3817f1cf3ef03e8514",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 1
+    },
+    {
+      "branch": "arena/d1bde831-szm-forge",
+      "sha": "03b406e1d09a70b7f8a80ce2f0156a883d1e3712",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 1
+    },
+    {
+      "branch": "arena/d82a8fe2-szm-forge",
+      "sha": "b33fd3bef56c8d1b0e8c9d022bc02850b8972af4",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 1
+    },
+    {
+      "branch": "arena/daa0fe82-szm-forge",
+      "sha": "b8a568d2a937bb612bbe803cd208d284affb89e1",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 1
+    },
+    {
+      "branch": "arena/ed5ec2e2-szm-forge",
+      "sha": "f8a694aed1f47b10a6e0c3a9b30d33b3b16cdbbb",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 2
+    },
+    {
+      "branch": "arena/f29572dc-szm-forge",
+      "sha": "9d5847571f795728a5bf888cb37d425398f7299c",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 2
+    },
+    {
+      "branch": "arena/feb4a416-szm-forge",
+      "sha": "4db778201d2fc92a15b27c9bf302d0347a6feb11",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 4
+    },
+    {
+      "branch": "arena/ff641187-szm-forge",
+      "sha": "62c65fc68bfc74d971c2d8df0ee62d724863c758",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 7
+    },
+    {
+      "branch": "arena/integration-2026-12-07",
+      "sha": "4b744cef3103d126fedf00e7c8eb7b1943ee5edf",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 3
+    },
+    {
+      "branch": "arena/integration-plan04-2026-12-07",
+      "sha": "e7e3daa5ad55de37d4c58ebf93fd97e0af0dede1",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 5
+    },
+    {
+      "branch": "arena/00e7f7dc-szm-forge",
+      "sha": "b1600247c6d3bd54297afebebc6c502d32099d81",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 1
+    },
+    {
+      "branch": "arena/1b21f171-szm-forge",
+      "sha": "e681d18880ff6fb9199870666a0c3775b39a1c77",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 2
+    },
+    {
+      "branch": "arena/1be7f4f2-szm-forge",
+      "sha": "5f61db6a2664c9415483dbd6c4c13ef092a02947",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 1
+    },
+    {
+      "branch": "arena/1bf771ac-szm-forge",
+      "sha": "8ca5a53258278537b484f46b1f78a5ac719b66c0",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 2
+    },
+    {
+      "branch": "arena/1db66fbd-szm-forge",
+      "sha": "ca476a7a1113d036d4be3cad38eb82924b9c9d4e",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 1
+    },
+    {
+      "branch": "arena/4c5c9dc6-szm-forge",
+      "sha": "3ca83fb14cdbdc695c3ea51422451ba2e819c427",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 1
+    },
+    {
+      "branch": "arena/4d08460e-szm-forge",
+      "sha": "c6edeffe2bfe1e3a8bdf66e904ad2f0c6da39674",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 2
+    },
+    {
+      "branch": "arena/4ea5fe8c-szm-forge",
+      "sha": "1c7946312cc8be3de4d2bc31aee3d29c1759e0af",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 2
+    },
+    {
+      "branch": "arena/4f7fb763-szm-forge",
+      "sha": "cb9b1d2dcc35f48fca86e22444553afccb790854",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 2
+    },
+    {
+      "branch": "arena/5bb794b8-szm-forge",
+      "sha": "9d7d17c68df66720dd19e3a02568d0ca0d6f1b3f",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 2
+    },
+    {
+      "branch": "arena/5c14d02e-szm-forge",
+      "sha": "6a72af1e9cc30b843046455d913144fe9f7d33e6",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 2
+    },
+    {
+      "branch": "arena/6b4ee989-szm-forge",
+      "sha": "6283cc2be774b172166bb4cd178732afeba65abc",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 1
+    },
+    {
+      "branch": "arena/6e3da943-szm-forge",
+      "sha": "6dba3c247a71ba3e0b65b96d7f4da3f56eb8045d",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 1
+    },
+    {
+      "branch": "arena/7af0cbe0-szm-forge",
+      "sha": "b823e123b423079952a4eb6fae13742354306248",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 2
+    },
+    {
+      "branch": "arena/7bc4d887-szm-forge",
+      "sha": "9df0c5e1d66afd6aa7f15e88351ac04817110fef",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 2
+    },
+    {
+      "branch": "arena/8e5ff406-szm-forge",
+      "sha": "fdf7b2de6e4344a2c56ce2f81dd6939b777efa2d",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 1
+    },
+    {
+      "branch": "arena/53dbd695-szm-forge",
+      "sha": "598fcab80079d59fec0410769a9c38b3c7173da1",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 1
+    },
+    {
+      "branch": "arena/57c1b582-szm-forge",
+      "sha": "9d8a7a1a60e17c12a0316a57f0a04f495eb28380",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 2
+    },
+    {
+      "branch": "arena/80dc3b1f-szm-forge",
+      "sha": "94d73ee97b9a3de8c96a8c2180851c33f31fce0f",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 1
+    },
+    {
+      "branch": "arena/90c85e0a-szm-forge",
+      "sha": "876b65004e71b6b808c8f7d423293d64cff655c0",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 4
+    },
+    {
+      "branch": "arena/432b2126-szm-forge",
+      "sha": "f98a8e269c6f503c14d715c1042dbce4721043a2",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 1
+    },
+    {
+      "branch": "arena/785e19f4-szm-forge",
+      "sha": "e41bad5acb42e6ddc0550b4bb7a1ee0ccfb8e974",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 2
+    },
+    {
+      "branch": "arena/3569a0eb-szm-forge",
+      "sha": "24e533db4d7e71cf215e56f9ea53f93f6376af4f",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 1
+    },
+    {
+      "branch": "arena/3795c59b-szm-forge",
+      "sha": "1f9d626492e9a4b03493fe49bb47af401bb0bb7f",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 2
+    },
+    {
+      "branch": "arena/4156d4ef-szm-forge",
+      "sha": "252e5a0b590f1fdf9d07988227360100d4102096",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 1
+    },
+    {
+      "branch": "arena/4202e281-szm-forge",
+      "sha": "c915f6f61682f7e34b8810bcbffb35d114f50b39",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 1
+    },
+    {
+      "branch": "arena/5148c6de-szm-forge",
+      "sha": "83b79673a92c0458195471cb1410e180e658617d",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 2
+    },
+    {
+      "branch": "arena/5308c14a-szm-forge",
+      "sha": "dcd4a3962bba8483516ec492a2023f64d39ba74c",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 1
+    },
+    {
+      "branch": "arena/31110945-szm-forge",
+      "sha": "85726e7c5a654611f23029d7f6d69bff2e065461",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 5
+    },
+    {
+      "branch": "arena/71126157-szm-forge",
+      "sha": "fa1fd7674c22b99311c21f42dea0142ee6351744",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 1
+    },
+    {
+      "branch": "cursor/engineering-stack-integration",
+      "sha": "75273e1e298cbec5100038ec37a40f78351fee6b",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 1
+    },
+    {
+      "branch": "docs/assignment-readiness-2026-12-13",
+      "sha": "76fb563503c29277b20ba2ddcad1519dbd7ddc5c",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 2
+    },
+    {
+      "branch": "docs/parallel-review-2026-12-14",
+      "sha": "6cc26c449ba58fa3313b8d367e790d21e7272c4b",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 2
+    },
+    {
+      "branch": "feat/roadmap-00a-06a",
+      "sha": "bd80a47cec82bc4aa7fe142cbaf043125ff74b4d",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 3
+    },
+    {
+      "branch": "feature/mechanical-attachments-precision-placement",
+      "sha": "bc5d8b215a87a60175a071060d297a5fb9a6c5ec",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 1
+    },
+    {
+      "branch": "fix/11.003-starter-package-retest",
+      "sha": "fe3ae717ec8064c166350d4a44db94288a4bd4a2",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 1
+    },
+    {
+      "branch": "integration/batch-10-product",
+      "sha": "e59b33e4f32606b3d6fbf6cb3f5ecb14b7b0665e",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 2
+    },
+    {
+      "branch": "integration/full-desktop-continuation",
+      "sha": "7cba538ee31bef3d2bcbde27bbafa448db028418",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 9
+    },
+    {
+      "branch": "maintenance/agent-portability-2026-12-07",
+      "sha": "1e3b169354bfa58093f0f518bb3bfb08db29055a",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 6
+    },
+    {
+      "branch": "recovery/plan-06-grounded-ai",
+      "sha": "7d4b24d6383c216f800b96132cfd2a7cb5f54693",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 5
+    },
+    {
+      "branch": "release/full-desktop-stable",
+      "sha": "369b24ff2c1168e05553d55b843e6af18c65b61c",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 8
+    },
+    {
+      "branch": "review/set-2-qualification-2026-12-16",
+      "sha": "86c94155b6c5d00e1de2f81e135c75e8aad4eb99",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 4
+    },
+    {
+      "branch": "set-9-combined-handoff",
+      "sha": "d98c37eaae365d11bb4a15d67e1054817e389f86",
+      "classification": "unique_commits_preserved",
+      "ahead_by_vs_main": 2
+    }
+  ],
+  "open_pr_refs_preserved": [
+    "arena/0122b0e6-szm-forge",
+    "arena/0265a592-szm-forge",
+    "arena/0265aca2-szm-forge",
+    "arena/12f7ad2a-szm-forge",
+    "arena/1a5f736f-szm-forge",
+    "arena/1d7c0941-szm-forge",
+    "arena/26e0d287-szm-forge",
+    "arena/308f7554-szm-forge",
+    "arena/31eee0e2-szm-forge",
+    "arena/3302204b-szm-forge",
+    "arena/349b4ad2-szm-forge",
+    "arena/40bfa3a5-szm-forge",
+    "arena/43769201-szm-forge",
+    "arena/4c333251-szm-forge",
+    "arena/50f9987c-szm-forge",
+    "arena/54a58250-szm-forge",
+    "arena/563735a3-szm-forge",
+    "arena/60879978-szm-forge",
+    "arena/624c6428-szm-forge",
+    "arena/647563eb-szm-forge",
+    "arena/65002786-szm-forge",
+    "arena/6c450794-szm-forge",
+    "arena/7c0916b0-szm-forge",
+    "arena/7c0a8f75-szm-forge",
+    "arena/84603e4b-szm-forge",
+    "arena/890195ad-szm-forge",
+    "arena/92fc5390-szm-forge",
+    "arena/93589237-szm-forge",
+    "arena/99ed5918-szm-forge",
+    "arena/9ef52284-szm-forge",
+    "arena/a66ea705-szm-forge",
+    "arena/aa069599-szm-forge",
+    "arena/aed712ca-szm-forge",
+    "arena/b0d95472-szm-forge",
+    "arena/b1393e08-szm-forge",
+    "arena/b15d57af-szm-forge",
+    "arena/b7ef90c8-szm-forge",
+    "arena/b8bfc406-szm-forge",
+    "arena/bb8cfcf8-szm-forge",
+    "arena/bf934dfd-szm-forge",
+    "arena/d8e1208b-szm-forge",
+    "arena/e20d8649-szm-forge",
+    "arena/e6696d66-szm-forge",
+    "arena/eb1e5627-szm-forge",
+    "arena/f1a4eebf-szm-forge",
+    "chore/local-agent-workflow",
+    "chore/local-analysis-skill",
+    "docs/agent-onboarding",
+    "docs/technology-research",
+    "evidence/10B.001-resume",
+    "fix/sketch-profile-closure-2026-12-13",
+    "integration/forge-desktop-ui-path",
+    "main",
+    "ops/verified-workflows",
+    "planning/2027-audit",
+    "recovery/fix-f11-f12-2026-12-13",
+    "repair/core-engineering-2027",
+    "research/engineering-intelligence",
+    "work"
+  ],
+  "notes": [
+    "main itself is never in scope.",
+    "A branch deleted here can be recreated at the recorded SHA if ever needed: git push origin <sha>:refs/heads/<branch>.",
+    "Deletion was executed with lease-guarded ref deletes (--force-with-lease=refs/heads/<branch>:<sha>) after the manifest was committed."
+  ]
+}

@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "<stdin>", line 9, in <module>
+AssertionError: {'status': 'healthy', 'service': 'SZM_CAD_Kernel', 'kernel': 'manifold', 'detail': 'manifold3d + trimesh 5.2.6 (headless; cadquery unavailable: ImportError)', 'step_capable': False, 'units': 'mm', 'standard_parts': 15, 'kernel_identity': {'name': 'opencascade_via_cadquery', 'selected_backend': 'manifold', 'representation': 'triangulated_solid', 'exact_brep_available': False, 'step_capable': False, 'step_round_trip_qualified': False, 'cadquery_version': None, 'ocp_package_version': '7.8.1.1.post1', 'ocp_runtime_version': None, 'import_error': 'ImportError: libGL.so.1: cannot open shared object file: No such file or directory'}, 'capabilities': {'exact_brep': False, 'step_export': False, 'step_round_trip': False, 'mesh_export': True, 'mesh_fallback': True, 'mass_properties_exact': False, 'mass_properties_mesh_fallback': True}, 'representation': 'triangulated_solid'}
+INFO:     Started server process [38407]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8010 (Press CTRL+C to quit)
+INFO:     127.0.0.1:54602 - "GET /cad/health HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [38407]

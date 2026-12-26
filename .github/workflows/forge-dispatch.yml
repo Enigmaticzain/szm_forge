@@ -1,0 +1,56 @@
+name: Forge dispatch
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, reopened, edited, synchronize, ready_for_review, converted_to_draft, closed]
+    paths:
+      - 'docs/reports/*/return.json'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pull-requests: read
+concurrency:
+  group: forge-dispatch-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  prepare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      # Use only main for executable instructions. PR content is untrusted input.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /AGENTS.md
+            /scripts/
+            /agent_plans/
+            /.agents/skills/
+            /.claude/skills/
+            /docs/engineering/
+            /docs/reports/
+            /docs/development/
+      - name: Detect dispatch support on main
+        id: available
+        run: |
+          if test -f scripts/dispatch.py; then echo 'enabled=true' >> "$GITHUB_OUTPUT"; fi
+      - name: Build worker or integration packet
+        if: steps.available.outputs.enabled == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python3 -B scripts/plan.py --check
+          python3 -B scripts/plan.py --next --live --bundle "$RUNNER_TEMP/forge-packet" >> "$GITHUB_STEP_SUMMARY"
+      - name: Store the assignment briefs and status matrix
+        if: steps.available.outputs.enabled == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: forge-next
+          path: ${{ runner.temp }}/forge-packet/
+          if-no-files-found: error
+          retention-days: 7

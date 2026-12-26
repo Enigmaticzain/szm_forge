@@ -1,0 +1,10 @@
+[hash] asset=True dependencies=True path=tests/fixtures/metrology/cube_10mm.step
+[reference] mass_kg=0.0078000000000000014 inertia_diag=1.3000000000000003e-07 volume_m3=1.0000000000000002e-06
+[audit] read_only_input=True mass_kg=0.0078000000000000014 inertia_diag=['1.3000000000000003e-07', '1.3000000000000003e-07', '1.3000000000000003e-07']
+[audit] volume_m3=1.0000000000000002e-06 eligible={'preview': True, 'display': True, 'collision': True, 'dynamics': True, 'manufacture': True}
+[audit] mass_rel_err=0.000e+00 inertia_rel_err=0.000e+00
+[audit] provider_audited_separately=True provider_dynamics_eligible=False
+[control:flipped_scale] input_unchanged=True status=not_qualified display=rejected collision=rejected dynamics=rejected codes=['flipped_scale', 'non_rigid_scale']
+[control:impossible_tensor] input_unchanged=True status=not_qualified display=qualified collision=qualified dynamics=rejected codes=['impossible_inertia', 'inertia_mismatch']
+[control:duplicated_mass] input_unchanged=True status=not_qualified display=qualified collision=qualified dynamics=rejected codes=['duplicated_visual_collider_mass']
+[persist] wrote /tmp/indep-12005-result.json 54568 bytes

@@ -34,7 +34,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: full-build-${{ github.ref }}-${{ inputs.ref || 'default' }}
+  group: full-build-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}-${{ inputs.ref || 'default' }}
   cancel-in-progress: true
 
 jobs:
@@ -91,6 +91,13 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+
+      - name: Pin reproducible build time from the commit (11B D4 / 11.022)
+        # build-identity.ts stamps buildTime into build-info.json and the
+        # bundle; without a pinned epoch the declared UI digest changes
+        # with the runner wall clock for byte-identical sources. The commit
+        # timestamp makes the digest reproducible from the revision.
+        run: echo "SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)" >> "$GITHUB_ENV"
 
       - name: Build webui Dashboard into the build tree
         working-directory: webui

@@ -193,3 +193,57 @@ class SolverRegistry:
             limitations=list(desc.limitations),
             wall_time_s=wall,
         )
+
+
+# --- Optional external real-binary engines (12.003) ---------------------------
+# Distribution binaries (Gmsh / CalculiX / ngspice) are an optional local/CI
+# profile: the base editor and every built-in solver must keep working when
+# they are absent. Availability is therefore a probe that reports, never
+# raises, and is exposed to the job/capability surface by the bridge.
+
+EXTERNAL_ENGINES: Tuple[str, ...] = ("gmsh", "ccx", "ngspice")
+
+_VERSION_PROBES: Dict[str, Tuple[str, ...]] = {
+    "gmsh": ("-version",),
+    "ccx": ("-v",),
+    "ngspice": ("--version",),
+}
+
+
+def external_engine_capabilities(which=None, runner=None) -> Dict[str, Dict[str, Any]]:
+    """Probe optional external solver executables without ever raising.
+
+    Returns ``{engine: {available, executable, version}}`` for gmsh, ccx and
+    ngspice. A missing or unresponsive binary is reported as unavailable
+    (``version=None``); callers must treat that as an optional-profile gap,
+    not as a failure of the base editor. ``ccx -v`` exits nonzero on some
+    versions while still printing its version, so output is accepted
+    regardless of exit code.
+    """
+    import shutil
+    import subprocess
+
+    which = which or shutil.which
+    runner = runner or subprocess.run
+    out: Dict[str, Dict[str, Any]] = {}
+    for name in EXTERNAL_ENGINES:
+        exe = which(name)
+        if not exe:
+            out[name] = {"available": False, "executable": None, "version": None}
+            continue
+        version: Optional[str] = None
+        try:
+            proc = runner(
+                [exe, *_VERSION_PROBES[name]],
+                capture_output=True, text=True, timeout=10, check=False,
+            )
+            text = "\n".join(
+                line.strip()
+                for line in ((proc.stdout or "") + "\n" + (proc.stderr or "")).splitlines()
+                if line.strip()
+            )
+            version = text.splitlines()[0] if text else None
+        except Exception:  # probe failure == unavailable, never an exception
+            version = None
+        out[name] = {"available": True, "executable": exe, "version": version}
+    return out

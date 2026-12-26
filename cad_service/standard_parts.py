@@ -2459,6 +2459,574 @@ SOURCES = [
 
 
 # ---------------------------------------------------------------------------
+# Part-source provenance and redistribution rights (12.002)
+#
+# Every catalogue part and every imported table/asset/dataset carries a
+# provenance record: author, upstream URL, revision, file hash, SPDX
+# expression or documented terms, attribution, allowed uses and review
+# state. A citation to a standard/edition alone never grants rights —
+# approval requires an explicit allowed use, license evidence and a
+# matching content hash. Unreviewed content stays outside distributable
+# packs while its citation remains available.
+#
+# Reuse notes
+# -----------
+# * SPDX validation is an independent implementation inspired by
+#   ``tools-python`` ``validate_full_spdx_document``
+#   (``src/spdx_tools/spdx/validation/document_validator.py`` at
+#   ``cef432adee09dbff2eedf7e33e4aa8be7c11ccfd``, Apache-2.0, blob
+#   ``71fe591205cbc166f50852d6ce851336a0a26bda``). We do **not** import
+#   ``spdx_tools``; we validate the license *expression* syntax and the
+#   manifest-level invariants (unique part ids, DESCRIBES-style coverage)
+#   needed for part-source rights. Rejected behavior: full SPDX document
+#   parsing (tag-value, RDF, JSON) and file-level SPDX parsing — out of
+#   scope for this offline check.
+#
+# * Lookup-row tracing is inspired by FreeCAD_FastenersWB ``FindClosest``
+#   (``ScrewMaker.py`` at ``101c030a2d86cd9481f981e7efb92a7313135356``,
+#   LGPL-2.1, blob ``4da015aec08dca8325540e9e83681400287c45b7``). That
+#   function searches ``FsData[type + "def"]`` CSV tables for the closest
+#   diameter/length/width. We trace each SZM catalogue part to its
+#   FastenersWB type and CSV data file (see ``FASTENERSWB_TRACE``) and
+#   index the table license separately. We do **not** copy FastenersWB
+#   code or CSV data; SZM tables are original work derived from the
+#   cited ISO/DIN/ASME standards, so no LGPL obligations attach to them.
+#   Rejected behavior: importing FastenersWB CSV rows or its ``FindClosest``
+#   implementation — the trace is recorded for provenance only.
+# ---------------------------------------------------------------------------
+
+#: Uses a part source may be allowed for. Mirrors the combined product
+#: check: local, export, redistribution and training uses.
+ALLOWED_USES: Tuple[str, ...] = ("local", "export", "redistribute", "train")
+
+#: Permission values per use. ``unknown`` cannot proceed (conservative).
+PERMISSION_VALUES: Tuple[str, ...] = ("allowed", "denied", "unknown")
+
+#: Review states for a provenance record.
+REVIEW_STATES: Tuple[str, ...] = ("unreviewed", "reviewed", "approved", "rejected")
+
+_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+
+# Small allow-list of SPDX identifiers seen in part-source manifests.
+# Well-formed but unlisted identifiers are syntactically valid; the
+# validator notes them as unrecognized so custom terms are preserved
+# alongside SPDX (see the asset contract).
+_KNOWN_SPDX_IDS = frozenset({
+    "MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "GPL-2.0-only",
+    "GPL-3.0-only", "LGPL-2.1-only", "LGPL-3.0-only", "MPL-2.0",
+    "CC0-1.0", "CC-BY-4.0", "CC-BY-SA-4.0", "CC-BY-NC-4.0", "ISC",
+    "Unlicense", "0BSD", "Zlib", "EPL-2.0", "EUPL-1.2", "Artistic-2.0",
+    "LicenseRef-Other", "NONE", "NOASSERTION",
+})
+_SPDX_ID_RE = re.compile(r"^[A-Za-z0-9\-\.\+]+$")
+_SPDX_OPERATORS = frozenset({"AND", "OR", "WITH", "(", ")"})
+
+
+def is_valid_sha256(value: Any) -> bool:
+    """Return True iff *value* is a 64-char lowercase hex SHA-256."""
+    return isinstance(value, str) and bool(_SHA256_RE.match(value))
+
+
+def sha256_hex(data: bytes) -> str:
+    """Return lowercase hex SHA-256 of *data*."""
+    return hashlib.sha256(data).hexdigest()
+
+
+def validate_spdx_expression(expr: Optional[str]) -> Tuple[bool, str]:
+    """Validate an SPDX license expression string.
+
+    Independent subset inspired by tools-python
+    ``validate_full_spdx_document`` (Apache-2.0): checks expression
+    syntax (identifiers + AND/OR/WITH/parens) and identifier format.
+    Well-formed but unrecognized identifiers yield ``ok=True`` with a
+    reason noting they are not in the known set — callers preserve
+    custom terms alongside SPDX in that case.
+    """
+    if expr is None:
+        return False, "missing SPDX expression"
+    if not isinstance(expr, str):
+        return False, f"SPDX expression must be a string, got {type(expr).__name__}"
+    text = expr.strip()
+    if not text:
+        return False, "empty SPDX expression"
+    tokens = re.findall(r"\(|\)|[^\s()]+", text)
+    if not tokens:
+        return False, "empty SPDX expression"
+    depth = 0
+    for tok in tokens:
+        if tok == "(":
+            depth += 1
+        elif tok == ")":
+            depth -= 1
+            if depth < 0:
+                return False, "unbalanced parentheses in SPDX expression"
+    if depth != 0:
+        return False, "unbalanced parentheses in SPDX expression"
+    unrecognized: List[str] = []
+    for tok in tokens:
+        if tok in _SPDX_OPERATORS:
+            continue
+        if tok.startswith("LicenseRef-") or tok.startswith("DocumentRef-"):
+            if not _SPDX_ID_RE.match(tok):
+                return False, f"invalid SPDX identifier: {tok!r}"
+            continue
+        if not _SPDX_ID_RE.match(tok):
+            return False, f"invalid SPDX identifier: {tok!r}"
+        if tok not in _KNOWN_SPDX_IDS and tok not in ("AND", "OR", "WITH"):
+            unrecognized.append(tok)
+    if unrecognized:
+        uniq = sorted(set(unrecognized))
+        return True, f"valid SPDX syntax; unrecognized identifiers: {', '.join(uniq)}"
+    return True, "valid SPDX expression"
+
+
+def _normalize_allowed_uses(raw: Any) -> Dict[str, str]:
+    """Normalize an allowed-uses dict to all four uses.
+
+    Missing uses default to ``unknown`` (cannot proceed). Invalid
+    values default to ``unknown``. Extra keys are ignored.
+    """
+    out: Dict[str, str] = {}
+    if not isinstance(raw, dict):
+        return {u: "unknown" for u in ALLOWED_USES}
+    for use in ALLOWED_USES:
+        val = raw.get(use, "unknown")
+        out[use] = val if val in PERMISSION_VALUES else "unknown"
+    return out
+
+
+def validate_part_source(record: Dict[str, Any]) -> List[str]:
+    """Validate one provenance record; return deterministic diagnostics.
+
+    Checks identity (part id, standard citation), provenance fields
+    (author, upstream URL, revision), license evidence (SPDX expression
+    or documented terms + license evidence), file hash format, allowed
+    uses, review state, and the approval invariants (approved records
+    must carry evidence and a valid hash when content is imported).
+    A citation alone never grants rights: a record with only a standard
+    citation and no allowed use / evidence is reported, not approved.
+    """
+    if not isinstance(record, dict):
+        return ["record must be an object"]
+    diagnostics: List[str] = []
+    part = str(record.get("part", ""))
+    if not part:
+        diagnostics.append("missing part id")
+    standard = str(record.get("standard", ""))
+    if not standard:
+        diagnostics.append(f"{part or '<unknown>'}: missing standard citation")
+    if not str(record.get("author", "")).strip():
+        diagnostics.append(f"{part}: missing author")
+    upstream = str(record.get("upstream_url", "")).strip()
+    if not upstream:
+        diagnostics.append(f"{part}: missing upstream_url")
+    elif not upstream.startswith(("https://", "http://")):
+        diagnostics.append(f"{part}: upstream_url must be http(s)")
+    if not str(record.get("revision", "")).strip():
+        diagnostics.append(f"{part}: missing revision")
+    spdx = record.get("spdx_expression")
+    terms = record.get("terms")
+    if spdx is not None:
+        ok, reason = validate_spdx_expression(spdx)
+        if not ok:
+            diagnostics.append(f"{part}: invalid SPDX expression: {reason}")
+    elif not (isinstance(terms, str) and terms.strip()):
+        diagnostics.append(f"{part}: missing SPDX expression and documented terms")
+    if not str(record.get("attribution", "")).strip():
+        diagnostics.append(f"{part}: missing attribution")
+    allowed = _normalize_allowed_uses(record.get("allowed_uses"))
+    if all(v == "unknown" for v in allowed.values()):
+        diagnostics.append(f"{part}: no allowed use granted (citation alone never grants rights)")
+    review_state = str(record.get("review_state", ""))
+    if review_state not in REVIEW_STATES:
+        diagnostics.append(f"{part}: invalid review_state {review_state!r}")
+    content_imported = bool(record.get("content_imported", False))
+    file_hash = record.get("file_hash")
+    if content_imported and not is_valid_sha256(file_hash):
+        diagnostics.append(f"{part}: content imported but file_hash is not a valid SHA-256")
+    if file_hash is not None and not is_valid_sha256(file_hash):
+        diagnostics.append(f"{part}: file_hash is not a valid SHA-256")
+    approved_hash = record.get("approved_hash")
+    if approved_hash is not None and not is_valid_sha256(approved_hash):
+        diagnostics.append(f"{part}: approved_hash is not a valid SHA-256")
+    if review_state == "approved":
+        evidence = record.get("license_evidence")
+        if not (isinstance(evidence, str) and evidence.strip()):
+            diagnostics.append(f"{part}: approved but missing license_evidence")
+        if content_imported and not is_valid_sha256(file_hash):
+            diagnostics.append(f"{part}: approved but content hash missing/invalid")
+        if is_valid_sha256(file_hash) and is_valid_sha256(approved_hash) and file_hash != approved_hash:
+            diagnostics.append(f"{part}: approved_hash does not match file_hash (approval invalidated)")
+    return sorted(diagnostics)
+
+
+def is_approved_for_use(
+    record: Dict[str, Any],
+    use: str,
+    actual_bytes: Optional[bytes] = None,
+) -> Tuple[bool, str]:
+    """Decide whether *record* is approved for *use*.
+
+    Approval requires ALL of: review_state ``approved``, the use
+    ``allowed``, a valid SPDX expression or documented terms, license
+    evidence present, and (when content is imported) a valid file hash
+    matching the approved hash and the actual bytes. A changed hash or
+    absent license evidence invalidates approval. A citation alone
+    never grants rights.
+
+    Returns ``(approved, reason)``.
+    """
+    if use not in ALLOWED_USES:
+        return False, f"unknown use {use!r}; expected one of {ALLOWED_USES}"
+    if not isinstance(record, dict):
+        return False, "record must be an object"
+    part = str(record.get("part", "<unknown>"))
+    if str(record.get("review_state", "")) != "approved":
+        return False, f"{part}: review_state is {record.get('review_state')!r}, not approved"
+    allowed = _normalize_allowed_uses(record.get("allowed_uses"))
+    if allowed[use] != "allowed":
+        return False, f"{part}: {use} is {allowed[use]}, not allowed"
+    spdx = record.get("spdx_expression")
+    terms = record.get("terms")
+    if spdx is not None:
+        ok, reason = validate_spdx_expression(spdx)
+        if not ok:
+            return False, f"{part}: invalid SPDX expression: {reason}"
+    elif not (isinstance(terms, str) and terms.strip()):
+        return False, f"{part}: missing SPDX expression and documented terms"
+    evidence = record.get("license_evidence")
+    if not (isinstance(evidence, str) and evidence.strip()):
+        return False, f"{part}: absent license evidence invalidates approval"
+    file_hash = record.get("file_hash")
+    approved_hash = record.get("approved_hash")
+    if bool(record.get("content_imported", False)):
+        if not is_valid_sha256(file_hash):
+            return False, f"{part}: content imported but file hash missing/invalid"
+        if is_valid_sha256(approved_hash) and approved_hash != file_hash:
+            return False, f"{part}: changed asset hash invalidates approval"
+        if actual_bytes is not None and sha256_hex(bytes(actual_bytes)) != file_hash:
+            return False, f"{part}: actual content hash does not match file_hash"
+    return True, f"{part}: approved for {use}"
+
+
+def _catalogue_provenance() -> List[Dict[str, Any]]:
+    """Provenance records for every catalogue part.
+
+    SZM dimension tables are original work authored in this repository
+    from the cited ISO/DIN/ASME standard *facts*; no third-party table
+    or drawing was imported. The standards themselves are cited, not
+    redistributed. Each record therefore carries SZM's own MIT terms
+    for the table data, with the standard citation as attribution.
+    """
+    szm_upstream = "https://github.com/Enigmaticzain/szm_forge"
+    szm_revision = "d460619d3b59452c34334a6e7846a3cb313b80fb"
+    # part -> (standard citation, attribution suffix)
+    standards_by_part: Dict[str, Tuple[str, str]] = {
+        "hex_bolt": ("ISO 4014/4017, DIN 931/933; ISO 898-1; ISO 261/262",
+                     "ISO 4017 / DIN 933 head, DIN 931 thread length, ISO 898-1 classes"),
+        "hex_nut": ("ISO 4032, DIN 934", "ISO 4032 / DIN 934"),
+        "washer": ("DIN 125A; ANSI/ASME B18.22.1", "DIN 125A (metric), ASME B18.22.1 (inch)"),
+        "shcs": ("ISO 4762, DIN 912; ASME B18.3", "ISO 4762 / DIN 912, ASME B18.3"),
+        "set_screw": ("DIN 913/914", "DIN 913/914"),
+        "threaded_rod": ("ISO 261/262/68-1; ASME B1.1", "ISO 68-1 basic profile"),
+        "gear": ("AGMA 2001, ISO 21771", "AGMA 2001 involute conventions"),
+        "gear_pair": ("AGMA 2001, ISO 21771", "AGMA 2001 involute conventions"),
+        "sprocket": ("ISO 606", "ISO 606 roller chain"),
+        "pulley": ("HTD/T/AT/XL/L/H belt courses", "Belt-maker course values"),
+        "bearing": ("ISO 15", "ISO 15 boundary dimensions"),
+        "spring": ("Helical spring formula k = G·d⁴/(8·D³·Na)", "Round-wire helical formula"),
+        "shaft": ("DIN 6885-1", "DIN 6885-1 keyways"),
+        "profile": ("EN 10034, EN 10056, EN 10219/10210/10220",
+                    "EN 10034/10056/10219 section dimensions"),
+        "tslot": ("Generic T-slot extrusion practice", "Generic T-slot practice"),
+    }
+    records: List[Dict[str, Any]] = []
+    for entries in CATALOG.values():
+        for entry in entries:
+            part = entry["part"]
+            standard, attribution = standards_by_part.get(
+                part, ("SZM Forge original", "SZM Forge original work"))
+            records.append({
+                "part": part,
+                "standard": standard,
+                "edition": "unverified",
+                "author": "SZM Forge",
+                "supplier": "SZM Forge",
+                "upstream_url": f"{szm_upstream}/blob/{szm_revision}/cad_service/standard_parts.py",
+                "revision": szm_revision,
+                "file_hash": None,
+                "content_imported": False,
+                "spdx_expression": "MIT",
+                "terms": None,
+                "attribution": f"SZM Forge original table data; standard facts per {attribution}",
+                "allowed_uses": {u: "allowed" for u in ALLOWED_USES},
+                "review_state": "approved",
+                "license_evidence": f"{szm_upstream}/blob/{szm_revision}/LICENSE",
+                "approved_hash": None,
+                "dependencies": [],
+                "per_file_terms": {},
+                "edition_verified": False,
+                "note": "Original table data; standard cited, not redistributed. "
+                        "Edition verification pending; does not block redistribution of facts.",
+            })
+    return records
+
+
+#: Trace from SZM catalogue parts to FreeCAD_FastenersWB lookup rows and
+#: their actual CSV data files. FastenersWB ``FindClosest`` searches
+#: ``FsData[type + "def"]`` tables loaded from per-standard CSV files.
+#: SZM does not import these files; the trace records the upstream type,
+#: data file and license so a reviewer can verify no LGPL data was copied.
+#: License: LGPL-2.1 — "check each file and table" (see upstream LICENSE).
+FASTENERSWB_TRACE: Dict[str, Dict[str, Any]] = {
+    "hex_bolt": {"fastenerswb_type": "DIN933 / ISO4017",
+                 "data_file": "DIN933.csv / ISO4017.csv",
+                 "lookup": 'FsData["DIN933def"] / FsData["ISO4017def"]',
+                 "license": "LGPL-2.1 (check each file and table)",
+                 "imported": False},
+    "hex_nut": {"fastenerswb_type": "ISO4032 / DIN934",
+                "data_file": "ISO4032.csv / DIN934.csv",
+                "lookup": 'FsData["ISO4032def"] / FsData["DIN934def"]',
+                "license": "LGPL-2.1 (check each file and table)",
+                "imported": False},
+    "washer": {"fastenerswb_type": "DIN125A",
+               "data_file": "DIN125A.csv",
+               "lookup": 'FsData["DIN125Adef"]',
+               "license": "LGPL-2.1 (check each file and table)",
+               "imported": False},
+    "shcs": {"fastenerswb_type": "ISO4762",
+             "data_file": "ISO4762.csv",
+             "lookup": 'FsData["ISO4762def"]',
+             "license": "LGPL-2.1 (check each file and table)",
+             "imported": False},
+    "set_screw": {"fastenerswb_type": "ISO4026..ISO4029",
+                  "data_file": "ISO4026.csv .. ISO4029.csv",
+                  "lookup": 'FsData["ISO4026def"] .. FsData["ISO4029def"]',
+                  "license": "LGPL-2.1 (check each file and table)",
+                  "imported": False},
+    "threaded_rod": {"fastenerswb_type": "ThreadedRod",
+                     "data_file": "ThreadedRod.csv",
+                     "lookup": 'FsData["ThreadedRoddef"]',
+                     "license": "LGPL-2.1 (check each file and table)",
+                     "imported": False},
+}
+
+
+def synthetic_family() -> List[Dict[str, Any]]:
+    """Original synthetic family for contract tests (12.002).
+
+    Three records with real content bytes and hashes:
+    * ``synthetic_allowed`` — redistributable (MIT, all uses allowed).
+    * ``synthetic_noncommercial`` — noncommercial only (CC-BY-NC-4.0).
+    * ``synthetic_unknown`` — no grant (unknown, unreviewed).
+    The bytes are original SZM test data; hashes are computed from them.
+    """
+    allowed_bytes = b"SZM synthetic allowed definition v1\nM8 hex bolt nominal table\n"
+    noncommercial_bytes = b"SZM synthetic noncommercial definition v1\nM10 nut nominal table\n"
+    unknown_bytes = b"SZM synthetic unknown definition v1\nM12 washer nominal table\n"
+    return [
+        {
+            "part": "synthetic_allowed",
+            "standard": "Synthetic family (original, no standard)",
+            "edition": "v1",
+            "author": "SZM Forge (synthetic test data)",
+            "supplier": "SZM Forge",
+            "upstream_url": "https://github.com/Enigmaticzain/szm_forge",
+            "revision": "synthetic-v1",
+            "file_hash": sha256_hex(allowed_bytes),
+            "content_imported": True,
+            "spdx_expression": "MIT",
+            "terms": None,
+            "attribution": "SZM Forge synthetic test data (MIT)",
+            "allowed_uses": {u: "allowed" for u in ALLOWED_USES},
+            "review_state": "approved",
+            "license_evidence": "https://github.com/Enigmaticzain/szm_forge/blob/main/LICENSE",
+            "approved_hash": sha256_hex(allowed_bytes),
+            "dependencies": [],
+            "per_file_terms": {},
+            "content_bytes": allowed_bytes,
+        },
+        {
+            "part": "synthetic_noncommercial",
+            "standard": "Synthetic family (original, no standard)",
+            "edition": "v1",
+            "author": "SZM Forge (synthetic test data)",
+            "supplier": "SZM Forge",
+            "upstream_url": "https://github.com/Enigmaticzain/szm_forge",
+            "revision": "synthetic-v1",
+            "file_hash": sha256_hex(noncommercial_bytes),
+            "content_imported": True,
+            "spdx_expression": "CC-BY-NC-4.0",
+            "terms": "Creative Commons Attribution-NonCommercial 4.0",
+            "attribution": "SZM Forge synthetic test data (CC-BY-NC-4.0)",
+            "allowed_uses": {"local": "allowed", "export": "allowed",
+                             "redistribute": "denied", "train": "unknown"},
+            "review_state": "approved",
+            "license_evidence": "https://creativecommons.org/licenses/by-nc/4.0/",
+            "approved_hash": sha256_hex(noncommercial_bytes),
+            "dependencies": [],
+            "per_file_terms": {},
+            "content_bytes": noncommercial_bytes,
+        },
+        {
+            "part": "synthetic_unknown",
+            "standard": "Synthetic family (original, no standard)",
+            "edition": "v1",
+            "author": "unknown",
+            "supplier": "unknown",
+            "upstream_url": "https://github.com/Enigmaticzain/szm_forge",
+            "revision": "synthetic-v1",
+            "file_hash": sha256_hex(unknown_bytes),
+            "content_imported": True,
+            "spdx_expression": None,
+            "terms": None,
+            "attribution": "unknown; review required",
+            "allowed_uses": {u: "unknown" for u in ALLOWED_USES},
+            "review_state": "unreviewed",
+            "license_evidence": "",
+            "approved_hash": None,
+            "dependencies": [],
+            "per_file_terms": {},
+            "content_bytes": unknown_bytes,
+        },
+    ]
+
+
+def part_source_manifest(
+    records: Optional[List[Dict[str, Any]]] = None,
+) -> Dict[str, Any]:
+    """Machine-readable part-source manifest.
+
+    Returns ``{schema, records, fastenerswb_trace, synthetic_family}``
+    where each record carries its provenance, validation diagnostics
+    and per-use approval decisions. Deterministic ordering.
+    """
+    if records is None:
+        records = _catalogue_provenance()
+    manifest_records: List[Dict[str, Any]] = []
+    for record in sorted(records, key=lambda r: str(r.get("part", ""))):
+        diagnostics = validate_part_source(record)
+        decisions = {
+            use: {"approved": is_approved_for_use(record, use)[0],
+                  "reason": is_approved_for_use(record, use)[1]}
+            for use in ALLOWED_USES
+        }
+        public = {k: v for k, v in record.items() if k != "content_bytes"}
+        manifest_records.append({
+            **public,
+            "diagnostics": diagnostics,
+            "decisions": decisions,
+        })
+    return {
+        "schema": "szm.part-source-manifest/1",
+        "records": manifest_records,
+        "fastenerswb_trace": FASTENERSWB_TRACE,
+        "synthetic_family": [r["part"] for r in synthetic_family()],
+    }
+
+
+def filter_pack_records(
+    records: List[Dict[str, Any]],
+    use: str = "redistribute",
+) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    """Split *records* into (included, excluded) for *use*.
+
+    Only records approved for *use* are included. Excluded records
+    retain their citations (part, standard, attribution) so the
+    citation remains available without the content.
+    """
+    if use not in ALLOWED_USES:
+        raise ValueError(f"unknown use {use!r}; expected one of {ALLOWED_USES}")
+    included: List[Dict[str, Any]] = []
+    excluded: List[Dict[str, Any]] = []
+    for record in sorted(records, key=lambda r: str(r.get("part", ""))):
+        approved, reason = is_approved_for_use(record, use)
+        if approved:
+            included.append(record)
+        else:
+            excluded.append({
+                "part": record.get("part", ""),
+                "standard": record.get("standard", ""),
+                "attribution": record.get("attribution", ""),
+                "review_state": record.get("review_state", ""),
+                "reason": reason,
+            })
+    return included, excluded
+
+
+def build_notice(records: List[Dict[str, Any]]) -> str:
+    """Generate the NOTICE text from included *records*.
+
+    Deterministic: sorted by part id, one block per record with
+    attribution, SPDX/terms, hashes and allowed uses. The notice
+    survives packaging because it is generated from the same records
+    that gate the pack.
+    """
+    lines = [
+        "SZM Forge — Part Source Notice",
+        "==============================",
+        "",
+        "This notice lists the part definitions, meshes and data included",
+        "in this distributable pack, with their attribution and terms.",
+        "Excluded (unreviewed/restricted) content is not included; its",
+        "citation remains available in the manifest.",
+        "",
+    ]
+    for record in sorted(records, key=lambda r: str(r.get("part", ""))):
+        part = str(record.get("part", ""))
+        lines.append(f"Part: {part}")
+        lines.append(f"  Standard: {record.get('standard', '')}")
+        lines.append(f"  Author: {record.get('author', '')}")
+        lines.append(f"  Attribution: {record.get('attribution', '')}")
+        spdx = record.get("spdx_expression")
+        terms = record.get("terms")
+        if spdx is not None:
+            lines.append(f"  SPDX: {spdx}")
+        if isinstance(terms, str) and terms.strip():
+            lines.append(f"  Terms: {terms}")
+        if record.get("file_hash"):
+            lines.append(f"  SHA-256: {record['file_hash']}")
+        if record.get("upstream_url"):
+            lines.append(f"  Upstream: {record['upstream_url']} @ {record.get('revision', '')}")
+        allowed = _normalize_allowed_uses(record.get("allowed_uses"))
+        lines.append("  Allowed uses: " + ", ".join(
+            f"{u}={allowed[u]}" for u in ALLOWED_USES))
+        lines.append("")
+    return "\n".join(lines)
+
+
+def build_pack(
+    records: List[Dict[str, Any]],
+    use: str = "redistribute",
+) -> Dict[str, Any]:
+    """Build a distributable pack for *use* from *records*.
+
+    Returns ``{schema, use, manifest, notice, included, excluded,
+    included_bytes}``. ``included_bytes`` maps part id to the exact
+    approved content bytes (or empty for catalogue originals with no
+    imported content). Only approved records reach the pack; the
+    notice is generated from the included records.
+    """
+    included, excluded = filter_pack_records(records, use=use)
+    included_bytes: Dict[str, str] = {}
+    for record in included:
+        raw = record.get("content_bytes")
+        if isinstance(raw, (bytes, bytearray)):
+            included_bytes[str(record.get("part", ""))] = bytes(raw).decode("utf-8", errors="replace")
+    manifest = part_source_manifest(included)
+    notice = build_notice(included)
+    return {
+        "schema": "szm.part-pack/1",
+        "use": use,
+        "manifest": manifest,
+        "notice": notice,
+        "included": [str(r.get("part", "")) for r in included],
+        "excluded": excluded,
+        "included_bytes": included_bytes,
+    }
+
+
+# ---------------------------------------------------------------------------
 # Machine-readable catalogue option sets
 #
 # Consumers that cannot render the full UI schema (contract tests, scripting,

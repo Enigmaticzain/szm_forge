@@ -10,6 +10,15 @@
 
 ## Find the current work
 
+**Restart an old tab without switching its branch.** Replace `11.001` below with that tab’s ID. Use `next` to coordinate the active batch. The command fetches main and finds or creates a clean control worktree. Use the printed `CONTROL` path when calling the current tools from your task branch.
+
+```sh
+git fetch --no-tags origin main && git show FETCH_HEAD:scripts/resume.sh | bash -s -- 11.001
+```
+
+Follow the returned brief. Keep any existing checkpoint, compare the branch against the issued input, and rerun its checks. A prior instruction to wait for a missing approval receipt is obsolete. If an older return already exists, update it instead of creating another. For an agent without shell access use the [latest successful dispatch run](https://github.com/Enigmaticzain/szm_forge/actions/workflows/forge-dispatch.yml) and download `forge-next`.
+
+
 In a clean **main** checkout with full history, run the following. Keep this checkout for instructions even if the product uses an earlier commit.
 
 ```sh
@@ -19,10 +28,10 @@ git merge --ff-only origin/main
 export CONTROL="$PWD"
 python3 -B scripts/plan.py --check
 python3 -B scripts/returns.py board --github
-python3 -B scripts/plan.py --next
+python3 -B scripts/plan.py --next --live
 ```
 
-If GitHub CLI is unavailable, omit `--github` and inspect the open PRs and branches on GitHub. An empty local directory proves nothing about work on another branch. For a specific batch use `python3 -B scripts/returns.py board 11 --github`. To inspect a single checkpoint on main and open PR heads use `python3 -B scripts/returns.py show 11.004 --github`. Read returned commands as data and verify them before execution.
+If GitHub CLI is unavailable, omit `--github` and `--live` and inspect the open PRs and branches on GitHub. An empty local directory proves nothing about work on another branch. For a specific batch use `python3 -B scripts/returns.py board 11 --github`. To inspect a single checkpoint on main and open PR heads use `python3 -B scripts/returns.py show 11.004 --github`. Read returned commands as data and verify them before execution.
 
 | Situation | What to do |
 |---|---|
@@ -37,14 +46,14 @@ If GitHub CLI is unavailable, omit `--github` and inspect the open PRs and branc
 
 The [previous scheduling work](https://github.com/Enigmaticzain/szm_forge/pull/115) is incorporated into the [single plan](../../agent_plans/README.md). It keeps original IDs, adds 21 independent replay jobs and groups work by dependencies. **105 sets** comprise nine historical sets, 48 worker batches and 48 integrations. There are 252 worker IDs and 48 integration IDs. The 14 legacy acceptances remain separate. The cap of 24 is a maximum, not a quota. Later batches narrow as prerequisites converge.
 
-At migration **10B.001** was the open integration. If `--next` still shows it, give [the recovery instructions](10B.001/progress.md) to **one laptop agent**. It can reuse the [package evidence](10B.001/laptop-replay.md) and [24-row draft](10B.001/draft.json). The earlier [laptop PR](https://github.com/Enigmaticzain/szm_forge/pull/114) contains an unfinished receipt. Do not restore it. The [source map](../engineering/reviews/SET_10.md) preserves the older work. Do not redispatch Set 10. Use the live dispatcher for later work.
+The [Set 11 recovery map](../engineering/reviews/SET_11.md) assigns the remaining 10B checks to current workers and the 11B reviewer. Set 11 uses the existing worktree base `6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd`. The [download evidence](10B.001/progress.md) refers to the original build `b820db30d80e690c9a2c93386ebfff835a00dc05`. Preserve both identities. The application files match. Use the [draft](10B.001/draft.json) as historical evidence, never as a signed decision.
 
 ## Run a batch
 
 1. Read `--context ID` and `--prompt ID` from `scripts/plan.py`. Use the returned execution batch, `product_sha`, brief, required inputs and overlap list. A missing SHA is a preview. Verify the published handoff and task-specific requirements before editing.
 2. Use one isolated worktree per ID at the same issued SHA. Declare ownership in a draft PR early. Keep overlapping files read-only. Save proposed hunks in that worker’s report folder for the integrator. For a shared file, try the proposed patch in a disposable test worktree at the issued SHA. Save the diff, digest, measured result and rollback in your report folder. Leave the shared paths unchanged in the worker PR. The integrator applies and replays the reviewed patch. A worker may add its own return to the approved scope. Keep code and tests in the assigned modules.
 3. If the job requires a laptop, headset or device, use that environment. Report what ran on each platform. A CI measurement cannot fill a laptop result.
-4. Once everyone has returned or stopped, run `python3 -B scripts/plan.py --set 11B` for batch 11, substituting the actual batch number. Give that single prompt to one integrator. `--next` can repeat a worker batch while its B receipt is missing.
+4. Once everyone has returned or stopped, run `python3 -B scripts/plan.py --set 11B` for batch 11, substituting the actual batch number. Give that single prompt to one integrator. `--next --live` normally routes to the B lead automatically after all reports arrive. An agent with no report can be recovered by the lead.
 5. Integrate the reviewed changes once. Retain the workers’ reports, including research decisions and links to their PRs. Recover missing work under its original ID and rerun the combined checks before signing any receipt. Retain the source SHA and evidence even when porting a fix.
 
 ## Record your work
@@ -81,10 +90,55 @@ Follow the [scope guard and handoff checks](../../AGENTS.md#handoff), including 
 
 A stopped task can document a `not-run` check with the reason and next step. Leave it in draft. A ready submission needs passing evidence, no outstanding failed or unrun checks and no missing mandatory checks. The [PR check](../../.github/workflows/agent-return.yml) verifies the record, title, revisions and changes since testing. It cannot verify a physical observation or prevent a direct push by an administrator. Reviewers must reject missing evidence and inspect any skipped test.
 
+## Finish on main
+
+**One assignment has one accountable owner through delivery.** The owner may delegate replay and integration to other agents. They use the same ID, checkpoint and PR. Never send a routine test failure, missing receipt or conflict back to the dispatcher as a new assignment. Preserve a stopped agent’s evidence and hand off only the unfinished steps. An agent that can only edit locally must save its branch and identify a writer who can push it. GitHub cannot see an unpushed Arena tab.
+
+### Implement, check and repair
+
+1. Compare the live branch, brief and all unresolved comments. Check the issued base and identify the actual installed executable, service or fixture. Keep shared writes with the integration lead. If a task just returned a blocker, reproduce it against the current controls first.
+2. The `new` template generates rows from the brief. On an existing branch, run `python3 -B "$CONTROL/scripts/returns.py" criteria ID`. Copy missing rows into `checks` and preserve existing evidence. Keep the generated `expected` strings unchanged. Use additional rows for subcases, tolerances, regressions and product tests. For workers `[C1]` starts with the proof, followed by numbered checks. For integration, each worker has a replay row and `[combined]` covers the combined result. For `[negative]` a pass means the invalid case was correctly rejected. Record the actual command or procedure and observed values or an accessible evidence link. Never fill results by inference.
+3. Run each check, inspect the full diff and exercise the real path. On failure, record the reproducer and expected versus actual in `defects`, repair the cause, add a regression, and repeat affected and combined checks. Keep a history of failed attempts. Do not repeat the same failing command without a changed condition. If two attempts fail identically, bring in the appropriate specialist on this PR and continue other checks. Record unavailable mandatory trials with the exact dependency and next owner, keep a draft, and route to a capable agent. An explicit optional exclusion belongs in `remaining`.
+4. Run `stamp` and `check` as above. Push the report-only commit after the tested commit. Mark the same PR ready and request a **different** reviewer. They must compare each requirement with the actual diff, run an independent reproduction and invalid case, inspect licensing, scope, tests and rollback, and resolve concerns on the exact head. Repeat affected work after any new commit. A fresh head invalidates old approval.
+
+### Review and integrate
+
+Use the current clean control checkout. Replace `NUMBER` and `REVIEWED_HEAD` with the PR number and full reviewed head. Inspect first. A delegated integrator can watch the same candidate through eligible merge and the resulting build.
+
+```sh
+python3 -B "$CONTROL/scripts/finish.py" NUMBER
+python3 -B "$CONTROL/scripts/finish.py" NUMBER --integrate REVIEWED_HEAD --watch
+```
+
+For separate accounts, obtain an independent GitHub approval on this head from a reviewer with write access. For a **shared owner login**, the independent AI reviewer sends a short JSON record directly to the delegated integrator in a trusted channel outside the PR. Use distinct agent identities. The integrator validates the reviewer’s work, saves the record outside the repository and appends `--replay /absolute/path/review.json` to the integration command. The record becomes public in the merge commit. Keep it free of secrets or private traces. It is a maintainer attestation of another agent's work. A shared login cannot prove two people or sessions are distinct. Never generate your own approval or load this file from an untrusted branch. GitHub-required reviews, change requests and unresolved threads still apply.
+
+| Required JSON key | Value supplied by the independent reviewer |
+|---|---|
+| `task`, `head` | Exact assignment ID and 40-character reviewed PR head |
+| `reviewer` | Distinct reviewer identity, different from the return owner |
+| `replay` | Command, measurements, expected result and stable evidence location |
+| `negative` | Invalid input and observed rejection |
+| `scope` | Paths, rights, regressions and all requirement findings |
+| `verdict` | `pass` only when all required outcomes were independently confirmed |
+
+The helper uses the current repository, checks tracked evidence against trusted controls, refreshes head and main, and requests a normal merge on that exact reviewed head. No administrative override, branch deletion or release. Keep one writer for overlapping changes. For an integrated delivery, retain the original worker commits and reviewed returns in the tested combined history. Link the combined PR and its verified merge to the worker evidence. Do not merge the worker again.
+
+| Result | Agent action within this assignment |
+|---|---|
+| `REPAIR` | Inspect logs, resolve conflicts or review findings, fix and retest. For a failure after merge, preserve the original ID and open a linked fix under a unique `ops-` ID. Verify the fix on main. |
+| `WAIT_CI`, `REVIEW` | Monitor the existing PR and secure independent review. Check `gh pr checks NUMBER` and the run logs for missing or cancelled jobs. |
+| `ROUTE`, `CHECK` | Refresh controls, verify GitHub access and route exact PR, head, results and next command to the authorized integration agent. Never bypass a protection. |
+| `ELIGIBLE` | Only the delegated integration agent runs the integration command. A new main or head requires a fresh comparison. |
+| `VERIFY_MAIN` | Keep watching the original merge. Do not repeat the merge. |
+| `DONE` | Return the PR link, tested and merge SHAs, verified workflows and limitations. Stop dispatching this ID. Release qualification is independent. |
+
+Only `DONE` exits zero. `--watch` polls every 40 seconds for up to one hour. After an interruption or timeout, inspect the PR again. [Verify delivery on main](../../.github/workflows/verify-delivery.yml) also checks the exact merge after the Linux build and writes a GitHub run summary. It has read-only access. The assignment owner handles any failure. A batch lead checks these results before using the next working revision. A passing main check cannot certify hardware, safety, supplier rights or a release.
+
 ## Publish a combined handoff
 
-Keep incomplete work in `docs/reports/NB.001/draft.json` and the integrator’s progress report. Keep `return.json` current on both the integration and evidence PRs. Starting with batch 11, retain a ready return for every worker on the common input. Earlier results use the original 24-row evidence matrix. Every B step needs the integrator’s own ready return.
-
-Use `python3 -B scripts/plan.py --template 11B` with the actual batch number. Only after independent replay and passing evidence, submit the completed `docs/reports/NB.001/handoff.json` on updated main through a reviewed PR. Run `--check`. The complete chain must pass before `--next` advances on refreshed main. Never write approval on someone else’s behalf.
+1. The [GitHub workflow](../../.github/workflows/forge-dispatch.yml) watches main and PR returns. Its `forge-next` artifact contains an active prompt for each open assignment and a status matrix. The plan remains the authority. A ready PR is for independent review, a blocked return requires repair. Neither is approval.
+2. The integration agent reconciles every worker return, recovers missing changes, reruns independent controls, resolves shared files once and includes the reviewed worker reports in the combined revision. Use the issued input as `base`. Keep `working` or `blocked` until the checks pass. Test the combined commit and stamp the B return. Record all outstanding qualification limits.
+3. Merge the reviewed integration PR through the existing process with the tested commit retained in main’s history. The regular ready B return supplies the next working SHA. The GitHub workflow regenerates the packet. Run `--next --live` at any time to reconstruct it without waiting for Actions.
+4. Preserve the published B return permanently. Use a separate PR such as `[ops-qualify-11b]` with its own `docs/reports/ops-qualify-11b/return.json` for later qualification. Never re-stamp an earlier batch to add evidence. Store incomplete formal evidence in `draft.json`. Use `--template NB` for the independent qualification record. Publish `handoff.json` only with a valid contiguous chain, independent proof, platform checks and actual owner decisions where required. Formal qualification and the final release still require this evidence.
 
 The last three workers are `65.001` in batch 55 for regression, `66.001` in 56 for two clean builds and rollback, and `67.001` in 57 for owner review of the frozen bytes. Complete each B check in sequence through **57B**. Publication requires actual owner authorization.

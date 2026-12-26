@@ -10,7 +10,17 @@ Physics-driven engineering platform for CAD, assemblies, simulation, engineering
 
 **[Continue work from GitHub](docs/reports/README.md)** · [Project knowledge and research](docs/engineering/PROJECT_MEMORY.md) · [Working agreement](AGENTS.md) · [Single execution plan](agent_plans/README.md)
 
-From updated clean main, run `python3 -B scripts/returns.py board --github` and `python3 -B scripts/plan.py --next`. Follow the execution batch shown, even when job IDs differ. Allow up to 24 workers, then one B integrator. The final audit is **57B**. Each new PR must carry a [resumable report](docs/reports/README.md#record-your-work). An independent review and a release owner's decision are separate.
+**[Latest assignment packets](https://github.com/Enigmaticzain/szm_forge/actions/workflows/forge-dispatch.yml)** · [Set 11 recovery map](docs/engineering/reviews/SET_11.md)
+
+From any existing Forge checkout run the following. Substitute your ID for `next` to resume one tab. Keep that tab’s branch and edits. Read and execute the returned assignment.
+
+```sh
+git fetch --no-tags origin main && git show FETCH_HEAD:scripts/resume.sh | bash -s -- next
+```
+
+**[Finish the assignment on main](docs/reports/README.md#finish-on-main)** · Keep one PR through fixes, independent replay and integration. Use `python3 -B "$CONTROL/scripts/finish.py" NUMBER` to check its current state. Only `DONE` confirms delivery.
+
+One batch runs at a time. Set 11 uses the same source as the existing worker branches. Its agents carry forward outstanding review checks. After each integration PR merges with a ready return, the next batch gets its working revision automatically. The final audit is **57B**. Release and acceptance decisions remain independent.
 
 | I want to… | Read / run |
 |---|---|

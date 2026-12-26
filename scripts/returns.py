@@ -79,6 +79,53 @@ def validate(data, task, *, ready=False):
     return data
 
 
+def requirements(task, brief):
+    """Read the trusted brief, including the carried workers in integration cards."""
+    if task.startswith("ops-"):
+        return {}
+    if task.endswith("B.001"):
+        ids = re.findall(r"^### (\d+\.\d{3}) · ", brief, re.M)
+        require(ids, f"{task} has no worker replay matrix")
+        items = [(key, f"Replay {key} on the combined product and link the measured result") for key in ids]
+        items.append(("combined", "Pass the combined workflow, regressions and applicable build/device checks"))
+    else:
+        proof = re.findall(r"^\*\*Prove\*\* (.+)$", brief, re.M)
+        body = brief.partition("## Independent acceptance checks\n")[2].partition("\n## ")[0]
+        checks = re.findall(r"^\d+\. (.+)$", body, re.M)
+        if not checks and int(task.split(".")[0]) < 10:
+            return {}
+        require(checks, f"{task} needs numbered acceptance checks")
+        items = [(f"C{i}", text) for i, text in enumerate(proof + checks, 1)]
+    items.append(("negative", "Reject a deliberately invalid case and retain the last good state or result"))
+    return {f"[{key}]": text for key, text in items}
+
+
+def checklist(task):
+    if task.startswith("ops-"):
+        return {}
+    # Local tools come from CONTROL even when the product branch predates the plan.
+    root = Path(__file__).resolve().parents[1]
+    file = root / "agent_plans/sets" / task.split(".")[0] / (task + ".md")
+    return requirements(task, file.read_text(encoding="utf-8"))
+
+
+def rows_for(criteria):
+    return [dict(command="", expected=f"{tag} {text}", observed="", result="not-run")
+            for tag, text in criteria.items()]
+
+
+def coverage(data, criteria):
+    if data["status"] != "ready" or not criteria:
+        return
+    checks = data["checks"]
+    require(all(r["result"] == "pass" for r in checks),
+            "Resolve skipped checks before ready. Describe optional exclusions in remaining.")
+    missing = [tag for tag, text in criteria.items()
+               if not any(r["expected"] == f"{tag} {text}" for r in checks)]
+    require(not missing, f"{data['task']} needs passing evidence for {' '.join(missing)}. "
+            "Run returns.py criteria ID and fill the missing rows on this PR.")
+
+
 def verify_git(data, head):
     for parent, child in ((data["base"], data["tested"]), (data["tested"], head)):
         require(subprocess.run(["git", "merge-base", "--is-ancestor", parent, child],
@@ -86,7 +133,7 @@ def verify_git(data, head):
                 "Fetch history and check base → tested revision → PR head")
     if data["status"] == "ready":
         changes = git("diff", "--name-only", "-z", data["tested"], head, "--").split("\0")
-        require(all(not p or FILE.fullmatch(p) for p in changes),
+        require(all(not p or p == str(path(data["task"])) for p in changes),
                 "Code or evidence changed after testing. Retest and stamp the new commit.")
 
 
@@ -109,9 +156,16 @@ def check_pr(base, head, title, draft):
         match = FILE.fullmatch(file)
         require(match, f"Invalid return path {file}")
         key = match[1]
+        if not key.startswith("ops-") and git("ls-tree", base, "--", file):
+            prior = parse(git("show", f"{base}:{file}"))
+            require(prior.get("status") != "ready",
+                    f"Keep published {key} stable. Use a linked ops PR for later evidence.")
         entry = git("ls-tree", head, "--", file)
         require(entry.startswith("100644 blob "), f"Missing or non-regular report {file}")
         data = validate(parse(git("show", f"{head}:{file}")), key, ready=not draft)
+        if not key.startswith("ops-") and data["status"] == "ready":
+            source = f"agent_plans/sets/{key.split('.')[0]}/{key}.md"
+            coverage(data, requirements(key, git("show", f"{base}:{source}")))
         if key == task:
             verify_git(data, head)
         elif not (task.endswith("B.001") or task.startswith("ops-")):
@@ -182,9 +236,9 @@ def board(number, online):
     plan.verify_checkout()
     jobs, record = plan.load()
     batches = plan.cycle.execution_batches(jobs)
-    trail = plan.handoffs(jobs, True)
-    route = plan.cycle.route(trail, batches)
-    print(f"Published handoffs: {len(trail)}. Next: {route or 'finished'}. Owner review is separate.")
+    trail = plan.working_products(jobs)
+    route, _, _ = plan.next_stage(jobs, trail, live=online)
+    print(f"Next: {route or 'finished'}. Working source: {trail[max(trail)]}. Owner review is separate.")
     if not route and number is None:
         return
     n = number if number is not None else int(route.rstrip("B"))
@@ -192,7 +246,10 @@ def board(number, online):
     print(f"Batch {n}, {len(batches[n])} workers. Reports describe submissions, never approval.")
     if n == 10:
         print("Legacy worker evidence: docs/engineering/reviews/SET_10.md")
-    found = pull_requests() if online else {}
+    try:
+        found = pull_requests() if online else {}
+    except (OSError, ValueError, subprocess.SubprocessError):
+        found, online = {}, False
     if not online:
         print("Local reports only. Use --github or inspect open PRs before assigning.")
     for task in [*batches[n], f"{n}B.001"]:
@@ -203,10 +260,10 @@ def board(number, online):
             state = f"{data['status']} → {data['next_owner']} ({file.relative_to(plan.ROOT)})"
         if task in record["accepted"]:
             state += " | owner receipt"
-        if (file.parent / "draft.json").is_file() and n not in trail:
+        if (file.parent / "draft.json").is_file() and not (file.parent / "handoff.json").exists():
             state += f" | unfinished draft at {file.with_name('draft.json').relative_to(plan.ROOT)}"
         if task.endswith("B.001") and n in trail:
-            state += " | published"
+            state += " | working revision available"
         print(f"{task:9s} {state}")
         prs = found.get(task, [])
         if len(prs) > 1:
@@ -214,7 +271,7 @@ def board(number, online):
         for num, sha, url in prs:
             print(f"  Open {url} at {sha} · inspect docs/reports/{task}/ on that head")
     if route:
-        print("Run python3 -B scripts/plan.py --next on clean main. Resume existing work first.")
+        print("Run python3 -B scripts/plan.py --next --live on clean main. Resume existing work first.")
 
 
 def main():
@@ -223,6 +280,8 @@ def main():
     new = commands.add_parser("new", help="Write a blank return from the task worktree, never overwrite")
     new.add_argument("task")
     new.add_argument("--base", required=True)
+    criteria = commands.add_parser("criteria", help="Print the evidence rows for an existing report without editing it")
+    criteria.add_argument("task")
     for mode in ("check", "stamp"):
         cmd = commands.add_parser(mode, help="Check the file" if mode == "check" else "Record the current tested commit")
         cmd.add_argument("task")
@@ -235,6 +294,10 @@ def main():
     pr = commands.add_parser("pr", help="Validate a pull request against a GitHub event")
     pr.add_argument("event", type=Path)
     args = cli.parse_args()
+    if args.mode == "criteria":
+        path(args.task)
+        print(json.dumps(rows_for(checklist(args.task)), indent=2, ensure_ascii=False))
+        return
     if args.mode == "show":
         show(args.task, args.github)
         return
@@ -252,7 +315,7 @@ def main():
     if args.mode == "new":
         base = git("rev-parse", "--verify", "--end-of-options", args.base + "^{commit}")
         data = template(args.task, base, head)
-        data["checks"].append(dict(command="", expected="", observed="", result="not-run"))
+        data["checks"] = rows_for(checklist(args.task)) or [dict(command="", expected="", observed="", result="not-run")]
         file.parent.mkdir(parents=True, exist_ok=True)
         with file.open("x", encoding="utf-8") as out:
             out.write(json.dumps(data, indent=2) + "\n")
@@ -263,6 +326,8 @@ def main():
             data["tested"] = head
         validate(data, args.task)
         verify_git(data, head)
+        if data["status"] == "ready":
+            coverage(data, checklist(args.task))
         if args.mode == "stamp":
             file.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
         print(f"{file}: {data['status']} at {data['tested']}")

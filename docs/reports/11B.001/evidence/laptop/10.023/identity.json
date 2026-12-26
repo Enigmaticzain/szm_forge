@@ -1,0 +1,98 @@
+{
+  "candidate_sha": "17595262db7adf8ae2a820a47cc30a24401f3873",
+  "comparisons": [
+    {
+      "actual": "17595262db7adf8ae2a820a47cc30a24401f3873",
+      "expected": "17595262db7adf8ae2a820a47cc30a24401f3873",
+      "name": "candidate_sha_matches_manifest",
+      "ok": true
+    },
+    {
+      "actual": "ui",
+      "expected": "ui",
+      "name": "served_path_matches_manifest",
+      "ok": true
+    },
+    {
+      "actual": "cb65078e87ef2ed36ef11aee6a6c3c24e61f0f4aa505ae2f62a585e013bc0547",
+      "expected": "cb65078e87ef2ed36ef11aee6a6c3c24e61f0f4aa505ae2f62a585e013bc0547",
+      "name": "served_digest_matches_manifest",
+      "ok": true
+    },
+    {
+      "actual": "cb65078e87ef2ed36ef11aee6a6c3c24e61f0f4aa505ae2f62a585e013bc0547",
+      "expected": "cb65078e87ef2ed36ef11aee6a6c3c24e61f0f4aa505ae2f62a585e013bc0547",
+      "name": "served_digest_matches_declared",
+      "ok": true
+    },
+    {
+      "actual": "cb65078e87ef2ed36ef11aee6a6c3c24e61f0f4aa505ae2f62a585e013bc0547",
+      "expected": "cb65078e87ef2ed36ef11aee6a6c3c24e61f0f4aa505ae2f62a585e013bc0547",
+      "name": "manifest_digest_matches_declared",
+      "ok": true
+    },
+    {
+      "actual": "17595262db7adf8ae2a820a47cc30a24401f3873",
+      "expected": "17595262db7adf8ae2a820a47cc30a24401f3873",
+      "name": "build_id_matches_manifest",
+      "ok": true
+    },
+    {
+      "actual": "17595262db7adf8ae2a820a47cc30a24401f3873",
+      "expected": "17595262db7adf8ae2a820a47cc30a24401f3873",
+      "name": "build_id_matches_expected",
+      "ok": true
+    },
+    {
+      "actual": "17595262db7adf8ae2a820a47cc30a24401f3873",
+      "expected": "17595262db7adf8ae2a820a47cc30a24401f3873",
+      "name": "installed_binary_matches_commit",
+      "ok": true
+    }
+  ],
+  "executable": {
+    "build_id": "17595262db7adf8ae2a820a47cc30a24401f3873",
+    "embedded_frontend_strings": [
+      "SZM_UI_LAYOUT=installed-v1"
+    ],
+    "frontend": "new ui",
+    "path": "szm-forge/SZM_Forge"
+  },
+  "exit_code": 0,
+  "extract_dir": "/tmp/tmp.J5OsFrWDCk",
+  "fallbacks": [],
+  "incomplete": [],
+  "job": "10.023",
+  "limitations": [
+    "static read-only inspection; the package is never executed",
+    "runtime config.ThemePath overrides are not observable statically"
+  ],
+  "manifest": {
+    "build_id": "17595262db7adf8ae2a820a47cc30a24401f3873",
+    "candidate_sha": "17595262db7adf8ae2a820a47cc30a24401f3873",
+    "served_ui": {
+      "algorithm": "sha256-tree-v1",
+      "digest": "cb65078e87ef2ed36ef11aee6a6c3c24e61f0f4aa505ae2f62a585e013bc0547",
+      "path": "ui"
+    },
+    "source": "szm-forge/identity/manifest.json"
+  },
+  "package": {
+    "bytes": 17102460,
+    "format": "tar.gz",
+    "path": "/tmp/pkg/szm-forge-linux-x86_64.tar.gz",
+    "sha256": "581dc93cbe859bcdeb264d3dfd1d68e8c2a01218501c4191a66a40b680985728"
+  },
+  "reasons": [],
+  "served_ui": {
+    "algorithm": "sha256-tree-v1",
+    "declared_digest": "cb65078e87ef2ed36ef11aee6a6c3c24e61f0f4aa505ae2f62a585e013bc0547",
+    "file_count": 3,
+    "layout": "exe-adjacent",
+    "measured_digest": "cb65078e87ef2ed36ef11aee6a6c3c24e61f0f4aa505ae2f62a585e013bc0547",
+    "package_path": "szm-forge/ui",
+    "path": "ui",
+    "total_bytes": 12629398
+  },
+  "verdict": "verified"
+}

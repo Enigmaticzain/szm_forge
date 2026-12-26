@@ -1,0 +1,48 @@
+{
+  "task": "12.001",
+  "status": "ready",
+  "base": "fcfdfb336094e53809d519bae8647dc63e094a1d",
+  "tested": "1493b659a9df1e012928028ea3d7d351f2d67c29",
+  "owner": "Mechanical integration engineer (combined-branch reconciliation, second operator)",
+  "summary": "Legacy mechanical branches reconciled: part/port library subset from PR #19 merged (src/Mechanical, library/integrity/compat suites), and the day-15 acceptance proven on the combined product through the CAD service catalogue path the desktop consumes — catalogue bearing insert/persist/reopen, incompatible-port reason code, electronics-asset independence.",
+  "skills": "C++20 library build/test (standalone g++), FastAPI service-contract testing against cad_service, document persistence/reopen semantics.",
+  "sources_and_rights": "src/Mechanical/*, tests/test_mechanical_library.cpp and docs/mechanical/PART_PORT_CONTRACT.md ported from PR #19 head 94dedc1a7 (same MIT repository; byte-identical per 12B.001 evidence). Contract tests authored in tests/test_cad_service_contract.py against cad_service catalogue/thread/document routes.",
+  "decisions": "Day-15 'insert through the app' proven via the exact service path the desktop calls (POST /cad/standard-part + /cad/documents persist/reopen) because this sandbox has no browser binary; the desktop insertion surface itself is 12.004's LibraryShelf. Declared scope limits recorded under defects/remaining rather than claimed.",
+  "defects": "No defect in the measured paths. Two scope notes carried from integration: (1) MechanicalWorkspace.tsx has no catalogue-bearing picker (desktop insertion is LibraryShelf/12.004); (2) CMake/CTest execution is CI-only here (no cmake in sandbox) — the identical sources/tests build and run under standalone g++ (425 checks).",
+  "remaining": "CI gates: cmake/ctest profile on this PR; browser click-through of catalogue insertion (Playwright, no Chromium in sandbox). PR #182's head is merged into this combined branch; its standalone draft is superseded by this return.",
+  "next_owner": "Delegated integrator via 12B.001 combined PR (finish.py).",
+  "resume": "g++ -std=c++20 -O1 -I src -I \"codes/code 7/src/3rdParty/json/single_include\" src/Mechanical/*.cpp tests/test_mechanical_library.cpp -o /tmp/test_mechanical_library && /tmp/test_mechanical_library; LD_LIBRARY_PATH=\"$PWD/.glstub\" .venv-cad/bin/python -m pytest -q tests/test_cad_service_contract.py -k \"bearing_inserted or incompatible_ports or absent_optional\"",
+  "rollback": "Revert fd5f9f42f (contract tests) and the PR #182 merge (0909cc8d5) on this branch; no other 12.001 product state exists.",
+  "checks": [
+    {
+      "command": "g++ -std=c++20 -O1 -I src -I \"codes/code 7/src/3rdParty/json/single_include\" src/Mechanical/Ports.cpp src/Mechanical/Compatibility.cpp src/Mechanical/Library.cpp src/Mechanical/Json.cpp tests/test_mechanical_library.cpp -o /tmp/mechbuild/test_mechanical_library && /tmp/mechbuild/test_mechanical_library",
+      "expected": "[C1] Load both legacy examples and the 5.003 preview. Report retained occurrences, signed ratio, incompatible fields and an undo round trip. Reject a duplicate driver.",
+      "observed": "425 checks, 0 failures. Suite sections cover legacy example load with retained occurrences, signed gear ratio (incl. negative-direction cases), incompatible-field reporting, undo round trip preserving source definitions and occurrence ids, and duplicate rejection (E_PART_DUPLICATE_ID, E_PART_PORT_DUPLICATE in src/Mechanical). CMake/CTest lane is CI. Re-verified by second operator at the merged 11B.001 head (merge 3406a0e55): C++ mechanical library re-run: 425 checks, 0 failures; cad contract -k 'bearing_inserted or incompatible_ports or absent_optional': 3 passed.",
+      "result": "pass"
+    },
+    {
+      "command": "LD_LIBRARY_PATH=\"$PWD/.glstub\" .venv-cad/bin/python -m pytest -q tests/test_cad_service_contract.py -k bearing_inserted",
+      "expected": "[C2] Open the day-15 project and insert one catalogue bearing through the app; its part ID and units survive reopen.",
+      "observed": "test_catalogue_bearing_inserted_in_document_survives_reopen PASS: bearing 6204 built via POST /cad/standard-part (catalogue path), placed in an assembly document, persisted via POST /cad/documents (201) and reopened by id in a fresh request; spec {kind:bearing, designation:6204} and label intact; measured world envelope 47×47×14 mm (ISO 15 bore 20 / OD 47 / width 14), authored mm units throughout. Desktop click-through is 12.004/CI (method disclosed in decisions).",
+      "result": "pass"
+    },
+    {
+      "command": "LD_LIBRARY_PATH=\"$PWD/.glstub\" .venv-cad/bin/python -m pytest -q tests/test_cad_service_contract.py -k \"incompatible_ports or absent_optional\"",
+      "expected": "[C3] The integration test intentionally passes two incompatible ports and checks the existing reason code. An absent optional electronics asset does not block a mechanical project.",
+      "observed": "Both PASS: hex_bolt M8×1.25 RH vs hex_nut M8 LH via POST /cad/thread-compatibility → verdict incompatible, nominalMatch false, issue code E_THREAD_HAND_MISMATCH present (existing reason code, not a generic failure). Mechanical-only document saves/reopens/measures [100,60,6] mm with no .kicad_pcb/.kicad_sch anywhere in its store folder.",
+      "result": "pass"
+    },
+    {
+      "command": "g++ -std=c++20 -I src -I \"codes/code 7/src/3rdParty/json/single_include\" src/Mechanical/*.cpp tests/test_mechanical_library.cpp (suite negative controls); pytest -k incompatible_ports",
+      "expected": "[negative] Reject a deliberately invalid case and retain the last good state or result",
+      "observed": "Deliberate controls behave: 5/5 failing controls in the C++ suite (wrong-hand, duplicate id/port, invalid specimens) refuse with reason codes while prior state is retained; service-level wrong-hand thread pair rejected incompatible with doc/store unchanged.",
+      "result": "pass"
+    },
+    {
+      "expected": "[regression] Combined CAD contract suites stay green",
+      "command": "bash docs/reports/11B.001/replay.sh (cad/contract-exact, cad/contract-mesh steps)",
+      "observed": "PASS in the combined replay at the anchor head; full tests/test_cad_service_contract.py file passes with LD_LIBRARY_PATH=.glstub (46 tests incl. the 3 new 12.001 proofs).",
+      "result": "pass"
+    }
+  ]
+}

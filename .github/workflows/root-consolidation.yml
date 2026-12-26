@@ -17,6 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
+          fetch-depth: 0
           persist-credentials: false
       - name: Verify exact original trees for this migration
         if: github.event_name == 'push' && github.ref == 'refs/heads/maintenance/forge-root-navigation'

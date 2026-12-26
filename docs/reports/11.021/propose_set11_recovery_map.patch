@@ -1,0 +1,16 @@
+# Proposed shared-file hunk for the 11B integrator (NOT applied by this worker)
+# Scope: docs/reports/11.021/ is this worker's write scope; SET_11.md is shared.
+# Apply with: git apply docs/reports/11.021/propose_set11_recovery_map.patch
+# PR #127 (blocked) superseded by PR #176; prior return preserved as return.prior-pr127.json.
+
+--- a/docs/engineering/reviews/SET_11.md
++++ b/docs/engineering/reviews/SET_11.md
+@@ -42,7 +42,7 @@
+ | [11.018](../../../agent_plans/sets/11/11.018.md) | — | Check local work | Measure a 0.1 m glTF node at scale 2 as 200 mm. Keep attribution and prevent preview-only simulation. |
+ | [11.019](../../../agent_plans/sets/11/11.019.md) | [#131](https://github.com/Enigmaticzain/szm_forge/pull/131) · `dcd4a3962b` | Blocked | Reject unknown nested permissions. Refresh notices on replacement and invalidate cache on changed bytes. |
+ | [11.020](../../../agent_plans/sets/11/11.020.md) | [#140](https://github.com/Enigmaticzain/szm_forge/pull/140) · `83b79673a9` | Ready for review | Verify 2.7 g at 2,700 kg/m³. Removing engineering material must leave mass unknown despite the texture. |
+-| [11.021](../../../agent_plans/sets/11/11.021.md) | [#127](https://github.com/Enigmaticzain/szm_forge/pull/127) · `d1f9712d56` | Blocked | Match both gripper catalogues to provider, revision, package and rights. Flag conflicting IDs. |
++| [11.021](../../../agent_plans/sets/11/11.021.md) | [#176](https://github.com/Enigmaticzain/szm_forge/pull/176) · `a4b4b28058` | Working | Match both gripper catalogues to provider, revision, package and rights. Flag conflicting IDs. |
+ | [11.022](../../../agent_plans/sets/11/11.022.md) | [#133](https://github.com/Enigmaticzain/szm_forge/pull/133) · `e222e42193` | Blocked | Compare installed binary and UI to the trusted build. Exercise stale UI, wrong build ID, corrupt bytes and rollback. |
+ | [11.023](../../../agent_plans/sets/11/11.023.md) | [#137](https://github.com/Enigmaticzain/szm_forge/pull/137) · `ed7aa79608` | Blocked | Recheck #142 under pinned conditions. Record isolated cold, warm and cancellation results. A 1 ms limit must fail. |
+ | [11.024](../../../agent_plans/sets/11/11.024.md) | [#128](https://github.com/Enigmaticzain/szm_forge/pull/128) · `61e63fbd4b` | Blocked | Review interrupted-save recovery and the proposed autosave test from #142. Missing resource fields must fail the budget check. |
