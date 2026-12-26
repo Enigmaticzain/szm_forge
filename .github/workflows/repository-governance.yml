@@ -1,0 +1,84 @@
+name: Repository governance
+
+# Permanent, low-cost governance checks. This workflow never closes issues,
+# deletes branches, or merges anything. Stale-branch/PR reporting is a report
+# for the owner, not an automatic action. See
+# docs/development/REPOSITORY_GOVERNANCE.md.
+
+on:
+  pull_request:
+    branches: [main]
+  schedule:
+    # Monday 07:00 UTC — weekly inventory report only.
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  pr-governance:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Warn on non-standard head branch names (non-blocking)
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          set -uo pipefail
+          # Canonical prefixes (AGENTS.md). Hosted-agent arena/* branches and
+          # legacy dotted-ID branches (feat/<id>-...) are accepted conventions.
+          if [[ "$HEAD_REF" =~ ^(feat|fix|refactor|docs|test|research|chore)/ ]] \
+             || [[ "$HEAD_REF" =~ ^arena/ ]] \
+             || [[ "$HEAD_REF" =~ ^(integration|release|recovery|maintenance|planning|evidence|review|ops|repair|set-|work$) ]]; then
+            echo "Branch name accepted: $HEAD_REF"
+          else
+            echo "::warning::Head branch '$HEAD_REF' does not match feat/<name>, fix/<name>, refactor/<name>, docs/<topic>, test/<component>, research/<tech> or chore/<task>. Rename future branches; existing arena/* hosted branches are exempt."
+          fi
+      - name: Flag newly added large files (fail above 10 MiB)
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          fail=0
+          while IFS= read -r -d '' path; do
+            size=$(stat -c %s "$path" 2>/dev/null || echo 0)
+            mib=$(( size / 1048576 ))
+            if [[ "$size" -gt 10485760 ]]; then
+              echo "::error::Newly added file exceeds 10 MiB (${mib} MiB): $path — use Git LFS, external storage, or a documented exception in docs/development/REPOSITORY_GOVERNANCE.md."
+              fail=1
+            elif [[ "$size" -gt 5242880 ]]; then
+              echo "::warning::Newly added file is large (${mib} MiB): $path — justify in the PR or move to external storage."
+            fi
+          done < <(git diff --no-renames --diff-filter=A --name-only -z "$BASE_SHA" HEAD --)
+          exit "$fail"
+
+  weekly-inventory:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Report branch and pull-request inventory (report only, no mutations)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          {
+            echo "# Repository inventory — $(date -u +%F)"
+            echo
+            echo "Branches total: $(gh api 'repos/${{ github.repository }}/branches?per_page=100' --paginate --jq '.[].name' | wc -l)"
+            echo
+            echo "## Open pull requests older than 30 days without an update"
+            echo
+            gh pr list --repo "${{ github.repository }}" --state open --limit 200 \
+              --json number,title,updatedAt,headRefName,isDraft \
+              --jq '[.[] | select(.updatedAt < (now - 30*86400 | strftime("%Y-%m-%dT%H:%M:%SZ")))] | if length == 0 then "- none" else (.[] | "- #\(.number) draft=\(.isDraft) updated=\(.updatedAt) branch=\(.headRefName) — \(.title)") end'
+            echo
+            echo "This report is informational. Do not auto-close stale PRs or delete branches by age alone; see docs/development/REPOSITORY_GOVERNANCE.md."
+          } >> "$GITHUB_STEP_SUMMARY"
