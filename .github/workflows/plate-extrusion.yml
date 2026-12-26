@@ -20,7 +20,7 @@ jobs:
       SZM_REQUIRE_EXACT: '1'
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.11'
       - run: sudo apt-get update && sudo apt-get install -y libgl1
