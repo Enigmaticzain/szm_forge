@@ -1,0 +1,6 @@
+$ /tmp/test_seat_fit
+145 checks, 0 failures
+$ /tmp/test_seat_mate
+55 checks, 0 failures
+$ /tmp/test_family_occ
+41 checks, 0 failures

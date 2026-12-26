@@ -1,0 +1,36 @@
+--- a/new ui/src/components/BodyDesign/InteractiveAssemblyEditor.tsx
++++ b/new ui/src/components/BodyDesign/InteractiveAssemblyEditor.tsx
+@@ -855,6 +855,17 @@
+       positionOverrides.set(joint.partAId, joint.committedPositionsMm.base);
+       positionOverrides.set(joint.partBId, joint.committedPositionsMm.moving);
+     });
++    // Port snaps (15.003, AssemblyView.tsx): a committed snap overrides the
++    // moving part's mesh pose with the stored snapped pose (authored mm +
++    // quaternion). The guard is structural because the joint type lives in
++    // AssemblyView, which imports this editor (no import cycle either way).
++    const snapPoseOverrides = new Map<string, { positionMm: AssemblyVec3; quaternion: { x: number; y: number; z: number; w: number } }>();
++    joints.forEach(joint => {
++      const candidate = joint as unknown as Record<string, unknown>;
++      if (candidate.jointSchema !== 'szm.port-snap/v1' || candidate.committed !== true) return;
++      const snapped = candidate.snappedPose as { positionMm: AssemblyVec3; quaternion: { x: number; y: number; z: number; w: number } } | undefined;
++      if (snapped?.positionMm && snapped?.quaternion) snapPoseOverrides.set(joint.partBId, snapped);
++    });
+ 
+     parts.forEach(part => {
+       const existing = meshMapRef.current.get(part.id);
+@@ -917,9 +928,13 @@
+       // Placement converts through the shared boundary; unit scale is baked
+       // into the geometry so the mesh always renders at scale 1. Committed
+       // two-plate previews override the authored position (authored millimetres).
+-      const authoredPosition = positionOverrides.get(part.id) ?? part.position;
+-      const displayPos = toDisplayVec(authoredPosition, positionOverrides.has(part.id) ? 'mm' : resolveLengthUnit(part).unit);
++      const snapPose = snapPoseOverrides.get(part.id);
++      const authoredPosition = snapPose?.positionMm ?? positionOverrides.get(part.id) ?? part.position;
++      const displayPos = toDisplayVec(authoredPosition, snapPose || positionOverrides.has(part.id) ? 'mm' : resolveLengthUnit(part).unit);
+       mesh.position.set(displayPos.x, displayPos.y, displayPos.z);
++      if (snapPose) {
++        mesh.quaternion.set(snapPose.quaternion.x, snapPose.quaternion.y, snapPose.quaternion.z, snapPose.quaternion.w);
++      }
+       mesh.scale.set(1, 1, 1);
+ 
+       // Highlight selected objects
