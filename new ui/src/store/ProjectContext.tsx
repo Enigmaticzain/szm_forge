@@ -15,10 +15,13 @@ import {
   isResultCurrent,
   reconcileContractWithBodyShapes,
   updateOccurrencePlacement,
+  updateOccurrenceMaterial,
   type PartContract,
   type PartResult,
   type Placement,
 } from '../offline/partContract';
+import type { FamilyDocument } from '../offline/familyOccurrence';
+import type { AssetRefsProject } from '../offline/assetRefs';
 import {
   createFurniture,
   runAIImprove as apiAI,
@@ -41,7 +44,7 @@ import {
   type StructuralMember,
 } from '../workshop/structuralAssembly';
 import { solveStructuralBackend } from '../services/structuralApi';
-import { getMaterialById } from '../offline/materials';
+import { getMaterialById, type PartMaterialSelection } from '../offline/materials';
 import type { SceneObject } from '../components/BodyDesign/InteractivePartEditor';
 import type { Joint } from '../components/BodyDesign/BodyDesignLayout';
 
@@ -835,6 +838,7 @@ interface ProjectContextValue {
    * revision increments); sibling occurrences, definitions and results keep
    * their identity. Throws for unknown occurrences or invalid placements.
    */
+  setOccurrenceMaterialOverride: (instanceId: string, selection: PartMaterialSelection | null | undefined) => void;
   updateOccurrenceTransform: (instanceId: string, placement: Placement) => void;
   /** True only when the result's shape/material revision key is still current. */
   isPartResultCurrent: (result: PartResult) => boolean;
@@ -948,6 +952,15 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
   // No authored number is changed by this hydration.
   const [partContract, setPartContract] = useState<PartContract | null>(() =>
     restored?.partContract ?? (restored ? contractFromSceneShapes(restored.bodyParts) : null),
+  );
+  // Family definitions and their occurrences (assignment 13.001). Hydrated from
+  // the persisted section and saved back unchanged; an unsupported future
+  // family revision would have refused the load before this point.
+  const [familyDocument, setFamilyDocument] = useState<FamilyDocument | null>(
+    restored?.families ?? null,
+  );
+  const [assetRefs, setAssetRefs] = useState<AssetRefsProject | null>(
+    restored?.assetRefs ?? null,
   );
   const [persistStatus, setPersistStatus] = useState({
     restored: restored !== null,
@@ -1221,7 +1234,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       members.length > 0 ||
       bodyParts.length > 0 ||
       bodyJoints.length > 0 ||
-      sketch !== null ||
+      sketch !== null || familyDocument !== null || assetRefs !== null ||
       // An empty contract (e.g. interpreted from an empty restored snapshot)
       // is not content; persisting it would replace the recovery copy.
       (partContract !== null &&
@@ -1244,6 +1257,8 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
         customMaterials,
         gearboxStudy,
         partContract: reconciled,
+        families: familyDocument,
+        assetRefs,
         sketch,
       });
       setPersistStatus(prev => ({
@@ -1262,7 +1277,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     return () => {
       if (persistTimer.current) clearTimeout(persistTimer.current);
     };
-  }, [project, members, bodyParts, bodyJoints, customMaterials, gearboxStudy, partContract, sketch]);
+  }, [project, members, bodyParts, bodyJoints, customMaterials, gearboxStudy, partContract, familyDocument, assetRefs, sketch]);
 
   const clearSavedProject = useCallback(() => {
     clearPersistedProject();
@@ -1332,6 +1347,12 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [partContract],
   );
 
+  const setOccurrenceMaterialOverride = useCallback((instanceId: string, selection: PartMaterialSelection | null | undefined) => {
+    setPartContract(current => updateOccurrenceMaterial(current
+      ? reconcileContractWithBodyShapes(current, bodyParts)
+      : contractFromSceneShapes(bodyParts), instanceId, selection));
+  }, [bodyParts]);
+
   const isPartResultCurrent = useCallback(
     (result: PartResult) => partContract !== null && isResultCurrent(result, partContract.definitions),
     [partContract],
@@ -1340,7 +1361,9 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const exportProjectFile = useCallback(() => encodeProjectFile({
     project, members, bodyParts, bodyJoints, parts: [], customMaterials, gearboxStudy, sketch,
     partContract: partContract ? reconcileContractWithBodyShapes(partContract, bodyParts) : null,
-  }), [project, members, bodyParts, bodyJoints, customMaterials, gearboxStudy, partContract, sketch]);
+    families: familyDocument,
+    assetRefs,
+  }), [project, members, bodyParts, bodyJoints, customMaterials, gearboxStudy, partContract, familyDocument, assetRefs, sketch]);
 
   const invalidateStructuralResults = useCallback(() => {
     const revision = ++structuralRevision.current;
@@ -1360,6 +1383,8 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setBodyParts(data.bodyParts);
     setBodyJoints(data.bodyJoints);
     setPartContract(data.partContract ?? contractFromSceneShapes(data.bodyParts));
+    setFamilyDocument(data.families ?? null);
+    setAssetRefs(data.assetRefs ?? null);
     setCustomMaterials(data.customMaterials.length ? data.customMaterials : DEFAULT_MATERIALS);
     setSketch(data.sketch ?? null);
     setFurnitureType(data.project?.furnitureType ?? 'ladder');
@@ -1421,6 +1446,8 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setMembers([]);
       setSelectedMemberId(null);
       setPartContract(null);
+      setFamilyDocument(null);
+      setAssetRefs(null);
       setSketch(null);
       setProject({
         projectName: name,
@@ -1750,6 +1777,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
         updateGearboxStudy,
         partContract,
         updateOccurrenceTransform,
+        setOccurrenceMaterialOverride,
         isPartResultCurrent,
         exportProjectFile,
         openProjectFile,

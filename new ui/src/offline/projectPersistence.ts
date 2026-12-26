@@ -17,6 +17,7 @@ import {
   validateFamilyDocument,
   type FamilyDocument,
 } from './familyOccurrence';
+import { decodeAssetRefsProject, type AssetRefsProject } from './assetRefs';
 import type { SceneObject } from '../components/BodyDesign/InteractivePartEditor';
 import type { Joint } from '../components/BodyDesign/BodyDesignLayout';
 import type { StructuralMember } from '../workshop/structuralAssembly';
@@ -79,6 +80,8 @@ export interface PersistedProjectV1 {
    * affected occurrence IDs.
    */
   families?: FamilyDocument | null;
+  /** Project asset references; optional for backward-compatible v1 files. */
+  assetRefs?: AssetRefsProject | null;
   /** Constrained sketch (assignment 013). Optional for backward compat. */
   sketch?: PersistedSketchModel | null;
 }
@@ -93,6 +96,7 @@ export interface PersistInput {
   gearboxStudy?: GearboxStudy;
   partContract?: PartContract | null;
   families?: FamilyDocument | null;
+  assetRefs?: AssetRefsProject | null;
   sketch?: PersistedSketchModel | null;
 }
 
@@ -234,6 +238,11 @@ function buildPayload(input: PersistInput) {
     // Family definitions and occurrence overrides are re-validated (including
     // content keys and pinned revisions) before the snapshot is replaced.
     payload.families = validateFamilyDocument(input.families);
+  }
+  if (input.assetRefs != null) {
+    // Validate before JSON serialization/storage; invalid future sections must
+    // leave the previous recovery snapshot untouched.
+    payload.assetRefs = decodeAssetRefsProject(input.assetRefs);
   }
   return { payload, droppedGeometry };
 }
@@ -716,6 +725,9 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
     // preserved for explicit repair.
     const decodedFamilies = decodeFamilyDocument(JSON.stringify(payload.families));
     payload.families = decodedFamilies.document;
+  }
+  if (payload.assetRefs != null) {
+    payload.assetRefs = decodeAssetRefsProject(payload.assetRefs);
   }
   if ('sketch' in payload && payload.sketch !== undefined && payload.sketch !== null) {
     const s = payload.sketch;

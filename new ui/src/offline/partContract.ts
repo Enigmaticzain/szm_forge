@@ -25,6 +25,8 @@
  * all import these pure functions (same pattern as workshop/virtualWorkshop).
  */
 
+import { isPartMaterialSelection, type PartMaterialSelection } from './materials';
+
 export const PART_CONTRACT_VERSION = 1;
 
 /** Length units the contract can carry. Matches assignment 003's tags. */
@@ -55,6 +57,7 @@ export interface MaterialReference {
   /** Bumped whenever the material assignment changes; keys result staleness. */
   revision: number;
   densityKgM3?: number;
+  selection?: PartMaterialSelection;
 }
 
 /** Authored definition — identity, revisions, units. Never a transform. */
@@ -88,6 +91,8 @@ export interface PartOccurrence {
   /** Bumped by every placement change of *this* occurrence only. */
   revision: number;
   placement: Placement;
+  /** Absent = inherit the definition; null = explicitly unassigned. */
+  materialOverride?: PartMaterialSelection | null;
 }
 
 /** The exact shape/material revision a result was computed from. */
@@ -221,6 +226,12 @@ function validateDefinition(value: unknown, index: number): PartDefinition {
   if (isFiniteNumber(value.material.densityKgM3)) {
     material.densityKgM3 = value.material.densityKgM3;
   }
+  if (value.material.selection !== undefined) {
+    if (!isPartMaterialSelection(value.material.selection) || value.material.selection.materialId !== materialId) {
+      fail(`${field}.material.selection must be valid and match materialId.`);
+    }
+    material.selection = structuredClone(value.material.selection);
+  }
   if (value.spec !== undefined && !isRecord(value.spec)) {
     fail(`${field}.spec must be an object when present.`);
   }
@@ -250,7 +261,12 @@ function validateOccurrence(
   if (!definitions.some(definition => definition.definitionId === definitionId)) {
     fail(`${field}.definitionId "${definitionId}" does not match any definition.`);
   }
+  const override = value.materialOverride;
+  if (override !== undefined && override !== null && !isPartMaterialSelection(override)) {
+    fail(`${field} (${instanceId}) has an invalid material override.`);
+  }
   return {
+    ...(override === undefined ? {} : { materialOverride: structuredClone(override) }),
     instanceId,
     definitionId,
     name: requireNonEmptyString(value.name, `${field}.name`),
@@ -379,6 +395,29 @@ export function updateOccurrencePlacement(
   });
   if (!found) throw new Error(`Unknown part occurrence "${instanceId}".`);
   return { ...contract, occurrences };
+}
+
+export function materialSelectionForOccurrence(contract: PartContract | null, instanceId: string) {
+  const occurrence = contract?.occurrences.find(row => row.instanceId === instanceId);
+  return occurrence?.materialOverride !== undefined ? occurrence.materialOverride
+    : contract?.definitions.find(row => row.definitionId === occurrence?.definitionId)?.material.selection;
+}
+
+/** Update only the occurrence's material evidence; placement and recipe stay unchanged. */
+export function updateOccurrenceMaterial(
+  contract: PartContract, instanceId: string, override: PartMaterialSelection | null | undefined,
+): PartContract {
+  if (override !== undefined && override !== null && !isPartMaterialSelection(override)) {
+    fail(`occurrence ${instanceId} has an invalid material override.`);
+  }
+  const occurrence = contract.occurrences.find(row => row.instanceId === instanceId);
+  if (!occurrence) fail(`unknown part occurrence ${instanceId}.`);
+  const { materialOverride: previous, ...original } = occurrence;
+  if (JSON.stringify(previous) === JSON.stringify(override)) return contract;
+  const next = { ...original, revision: original.revision + 1,
+    ...(override === undefined ? {} : { materialOverride: structuredClone(override) }),
+  };
+  return { ...contract, occurrences: contract.occurrences.map(row => row === occurrence ? next : row) };
 }
 
 /** The key a fresh result for this definition must carry to be current. */
@@ -566,7 +605,7 @@ export function reconcileContractWithBodyShapes(
       unit,
       shapeRevision: definition.shapeRevision + (geometryChanged ? 1 : 0),
       material: materialChanged
-        ? { ...definition.material, materialId, revision: definition.material.revision + 1 }
+        ? { materialId, revision: definition.material.revision + 1 }
         : definition.material,
       source: geometryChanged
         ? { ...definition.source, fingerprint }

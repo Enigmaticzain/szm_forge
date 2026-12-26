@@ -1,7 +1,7 @@
 diff --git a/new ui/src/store/ProjectContext.tsx b/new ui/src/store/ProjectContext.tsx
 index 91fcdcb94..9002264dd 100644
---- a/new ui/src/store/ProjectContext.tsx	
-+++ b/new ui/src/store/ProjectContext.tsx	
+--- a/new ui/src/store/ProjectContext.tsx
++++ b/new ui/src/store/ProjectContext.tsx
 @@ -19,6 +19,7 @@ import {
    type PartResult,
    type Placement,
@@ -37,6 +37,6 @@ index 91fcdcb94..9002264dd 100644
      };
 -  }, [project, members, bodyParts, bodyJoints, customMaterials, gearboxStudy, partContract, sketch]);
 +  }, [project, members, bodyParts, bodyJoints, customMaterials, gearboxStudy, partContract, familyDocument, sketch]);
- 
+
    const clearSavedProject = useCallback(() => {
      clearPersistedProject();
