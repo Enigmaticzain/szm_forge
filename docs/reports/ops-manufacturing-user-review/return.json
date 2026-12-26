@@ -1,0 +1,30 @@
+{
+  "task": "ops-manufacturing-user-review",
+  "status": "working",
+  "base": "46b2c62d51a19dc8f685f383682791225db6dc41",
+  "tested": "2fceed4d24051841d81c2ad5271da627ffa05c50",
+  "owner": "Manufacturing workflow review, AI-assisted at repository owner request",
+  "summary": "REAL_USER_REPORT_MANUFACTURING_ENGINEER.md records two desktop evaluation rounds, paired STL measurements and proposed release checks. Documentation only.",
+  "skills": "Hands-on Chrome workflow replay, independent binary STL measurements and engineering unit checks. No implementation or reconstruction.",
+  "sources_and_rights": "Original review of Forge b820db30d and packaged 4b12002cac1ae90b4ac749099442df04b650744c. Synthetic inputs and included examples only. No imported customer assets.",
+  "decisions": "Keep main documentation base distinct from measured package. Publish reproducible measurements; omit private logs, machine programs and raw project data.",
+  "defects": "See M01-M11 and historical items 1-29. CAD/export owners should prioritize wrong dimensions, lost features and import scale. Manufacturing owner should isolate sample output.",
+  "remaining": "Independent replay on current packaged main, physical inspection and qualification remain outside this documentation review. No product fix or approval.",
+  "next_owner": "Independent CAD and manufacturing reviewer selected by maintainer",
+  "resume": "git show HEAD:docs/reports/ops-manufacturing-user-review/REAL_USER_REPORT_MANUFACTURING_ENGINEER.md",
+  "rollback": "Revert the documentation commits or close the draft without merging. No runtime changes.",
+  "checks": [
+    {
+      "command": "Replay M01-M02 in isolated Chrome and read binary STL extents before and after workflow.",
+      "expected": "Document paired dimensions, repeatability and an independent import control.",
+      "observed": "Measured 400 x 200 x 400 before and 50 x 200 x 50 after, repeated with delayed export. An 80-unit sphere read as 80000 mm on import. Product discrepancy recorded.",
+      "result": "pass"
+    },
+    {
+      "command": "Replay M09 with an unassigned 100 mm cube and then assign Al 7075-T6 and refresh.",
+      "expected": "Capture the missing-material discrepancy and check assigned mass within 0.001 kg.",
+      "observed": "Unassigned material yielded 7.850 kg in Inspector. Refresh after assignment returned 2.810 kg as expected.",
+      "result": "pass"
+    }
+  ]
+}
