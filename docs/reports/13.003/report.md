@@ -5,7 +5,8 @@
 - **Base:** `7eba4da4d17e317cf725381fb25022b128dc5ca4`
 - **Implementation head clean-replayed:** `4e0d64725aae4ef0d331cc169aa64fdefd42d070`
 - **Branch:** `arena/1c4cd734-szm-forge`
-- **Final evidence-only head / tested SHA:** recorded in `return.json` after the required stamp. No product code changes are made after the implementation head above.
+- **Pre-stamp evidence head tested from a clean archive:** `20aee8c0747dad5737337d4cd55e91d91933c619`.
+- **Final evidence-only head / tested SHA:** recorded in `return.json` after the required stamp. Only return/report evidence changes after the pre-stamp head; no product code changes are made after the implementation head above.
 - **Scoped product files:** `new ui/src/offline/assetRefs.ts`, `new ui/src/offline/assetRefs.test.ts`, `ai_service/assets/bundle.py`, `tests/test_asset_bundle.py`.
 - **Evidence only:** this directory, including the owned/provider records, source verification, registration patch and disposable overlay replay.
 - **Shared file deliberately not edited:** `new ui/src/offline/projectPersistence.ts`. The exact proposed registration is `registration.patch`.
@@ -53,7 +54,7 @@ From the product root with the prepared environment:
 python3 -B docs/reports/13.003/overlay_replay.py
 ```
 
-Measured results on the implementation head and again from a clean `git archive` of that head:
+Measured results on the implementation head and from clean `git archive` replays of both the implementation head and the pre-stamp evidence head `20aee8c0747dad5737337d4cd55e91d91933c619`:
 
 | Check | Result |
 |---|---|
