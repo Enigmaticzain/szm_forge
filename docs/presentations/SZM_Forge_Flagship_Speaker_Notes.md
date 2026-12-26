@@ -1,5 +1,7 @@
 # SZM Forge flagship presentation — presenter notes
 
+Location note (integrator, 2026-12-26): moved from repository root to `docs/presentations/` alongside the existing `SZM-Forge-Flagship-Pitch-Deck.pptx` (a different, larger deck). This script-generated deck (`scripts/create_flagship_deck.py`) and the pitch deck are distinct artefacts; keep names distinct. Regenerate from repo root with `python3 scripts/create_flagship_deck.py`.
+
 Baseline: repository evidence snapshot dated 7 December 2026. Slides are editable PowerPoint shapes and text.
 
 ## Slide 1: What if a machine could live before it was made?

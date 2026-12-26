@@ -6,7 +6,7 @@ from pptx.enum.shapes import MSO_SHAPE, MSO_CONNECTOR
 from pptx.oxml import parse_xml
 from pptx.oxml.ns import nsdecls
 
-OUT='SZM_Forge_Flagship_2026.pptx'
+OUT='docs/presentations/SZM_Forge_Flagship_2026.pptx'
 r=Presentation(); r.slide_width= Inches(13.333); r.slide_height= Inches(7.5)
 BG='0A1017'; PANEL='121E29'; MUTED='9EAFBC'; WHITE='F4F6F7'; CYAN='57D6D0'; AMBER='FFB45B'; BLUE='6D9FFF'; GREEN='8DDBA5'; RED='FF7272'
 notes=[]
@@ -167,7 +167,7 @@ for y,a,b,c in [(1.9,'Implemented','Code exists; user workflow may not be comple
  text(s,1,y,2.55,.32,a,13,c,True); text(s,4,y,7.5,.4,b,14,WHITE)
 # Add notes in file companion, editable pptx slides
 r.save(OUT)
-with open('SZM_Forge_Flagship_Speaker_Notes.md','w') as f:
+with open('docs/presentations/SZM_Forge_Flagship_Speaker_Notes.md','w') as f:
  f.write('# SZM Forge flagship presentation — presenter notes\n\nBaseline: repository evidence snapshot dated 7 December 2026. Slides are editable PowerPoint shapes and text.\n\n')
  for n,t,script in notes:f.write(f'## Slide {n}: {t}\n\n{script}\n\n')
  print('created',len(r.slides),'slides')
