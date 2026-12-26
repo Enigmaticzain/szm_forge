@@ -2,7 +2,7 @@
   "task": "ops-readiness-2027-continuation",
   "status": "ready",
   "base": "7cf412734db4bcd447fbc44e3ae3239b4c5f598e",
-  "tested": "f122ef5d86e37d29e3034a1a7584bf10f46cfd57",
+  "tested": "0c137e9bad3f2df4492df63eeffe26afdb255080",
   "owner": "Arena agent on arena/b1393e08-szm-forge (PR #154, continuation of PR #153 and PR #152)",
   "summary": "Consolidates PR #152 and PR #153 with the ownership corrections. A ready numbered assignment now needs a live claim, and stamp records a receipt (assignment, branch, session, base, tested revision, no token) in the shared ledger and in return.json. The PR check, dispatch and finish.py verify it, also after release, transfer and expiry. Includes the earlier review, asset rights, dev-server and ownership repairs. Not activated in production. See FINAL_REPORT.md sections 2b and 2c. Integrator merge resolution (2026-12-26, owner-delegated continuation session arena/28b83dd6): merged current main (#188 governance) into this branch resolving 4 conflicts semantically — .gitignore union; permissions.py union of approval_fingerprint/closure binding (#152/#153 lineage) with dependency_tree_digest binding (main), with legacy-cache rules satisfying both test suites; test_set_cycle main-side published-count logic; test_asset_permissions caches carrying both digests. Two 154-era tests made hermetic (board expectation computed under isolation; two-process race driver isolates docs/reports) because main has since published batch-11 returns. Restamped ready at merge head f122ef5d8.",
   "skills": "Python stdlib, C++20, Git refs and leases, GitHub CLI/API and Actions",
@@ -78,6 +78,12 @@
       "command": "pytest tests/test_asset_permissions.py scripts/test_set_cycle.py scripts/test_dispatch.py scripts/test_ownership_dispatch.py (merged tree)",
       "expected": "Union resolution passes both sides' suites",
       "observed": "342 passed, 10 subtests passed",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B -m unittest scripts.test_ci_coverage scripts.test_repository_governance_check (merged tree)",
+      "expected": "Coverage test passes with governance tests included in tooling command",
+      "observed": "31 tests OK; exact CI unittest batch reproduced locally (87 tests, 1 coverage failure before fix, 0 after)",
       "result": "pass"
     }
   ]
