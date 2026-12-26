@@ -1,6 +1,6 @@
 # Mesh-only CAD service runtime; intentionally excludes CadQuery/OCP.
 # Keep this environment separate from requirements.txt (exact B-Rep).
-fastapi==0.165.2
+fastapi==0.168.4
 manifold3d==3.5.5
 numpy==2.4.6
 shapely==2.2.0

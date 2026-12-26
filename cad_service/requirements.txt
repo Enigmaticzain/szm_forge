@@ -26,7 +26,7 @@
 #   trimesh       MIT          https://github.com/mikedh/trimesh
 cadquery==2.8.0
 cadquery-ocp==7.9.3.1.1
-fastapi==0.165.2
+fastapi==0.168.4
 manifold3d==3.5.5
 numpy==2.4.6
 shapely==2.2.0
