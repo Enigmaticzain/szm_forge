@@ -11,8 +11,11 @@ import {
   restoreProjectFile,
 } from './projectPersistence';
 import { contractFromSceneShapes, decodePartContract } from './partContract';
+import { migrateLegacyProjectDocument } from './familyOccurrence';
 import type { SceneObject } from '../components/BodyDesign/InteractivePartEditor';
 import contractFixture from '../../../tests/fixtures/005-part-contract.v1.json';
+import familyFixtureJson from '../../../tests/fixtures/013-family-occurrence.v1.json';
+import legacyProjectJson from '../../../tests/fixtures/013-legacy-project.v1.json';
 
 const baseObject: SceneObject = {
   id: 'obj-1',
@@ -437,5 +440,73 @@ describe('authored length units (assignment 007)', () => {
     }));
     raw.bodyParts[0].lengthUnit = 'inch';
     expect(() => decodeProjectFile(JSON.stringify(raw))).toThrow(/bodyParts/i);
+  });
+});
+
+describe('family definitions and occurrences (assignment 13.001)', () => {
+  const familyFixture = () => JSON.parse(JSON.stringify(familyFixtureJson));
+
+  it('round-trips two instances of one bolt with different overrides', () => {
+    const input = { ...emptyInput, families: familyFixture() };
+    const save = persistProject(input);
+    expect(save.ok).toBe(true);
+
+    const { data, warnings } = loadPersistedProject();
+    expect(warnings).toEqual([]);
+    const families = data!.families!;
+    expect(families.codecVersion).toBe(1);
+    expect(families.families[0].familyId).toBe('FST-ISO4017-M8x30');
+
+    // Two occurrences keep their UUIDs and poses…
+    const bolts = families.occurrences.filter(row => row.familyId === 'FST-ISO4017-M8x30');
+    expect(bolts).toHaveLength(2);
+    expect(bolts[0].occurrenceId).not.toBe(bolts[1].occurrenceId);
+    expect(bolts[0].transform.translation).toEqual({ x: 20, y: 0, z: 0 });
+    expect(bolts[1].transform.translation).toEqual({ x: 140, y: 0, z: 0 });
+    // …and both still resolve to the same definition revision after reopen.
+    expect(bolts.map(row => row.definitionRevision)).toEqual([2, 2]);
+    // Instance overrides survive; the sibling's inherited values are untouched.
+    expect(bolts[0].overrides).toEqual({});
+    expect(bolts[1].overrides.parameters).toEqual({ length: { value: 40, unit: 'mm' } });
+    expect(bolts[1].overrides.material).toEqual({ materialId: 'm-steel-109', densityKgM3: 7850 });
+  });
+
+  it('refuses an unknown future family revision and preserves the previous snapshot', () => {
+    expect(persistProject({ ...emptyInput, families: familyFixture() }).ok).toBe(true);
+    const previous = localStorage.getItem('szm_forge_project_v1')!;
+
+    const future = familyFixture();
+    future.occurrences[1].definitionRevision = 9;
+    const failed = persistProject({ ...emptyInput, families: future });
+    expect(failed.ok).toBe(false);
+    expect(failed.error).toContain(future.occurrences[1].occurrenceId);
+    expect(localStorage.getItem('szm_forge_project_v1')).toBe(previous);
+
+    // Opening such a file leaves the recovery snapshot intact too.
+    const file = JSON.stringify({ ...JSON.parse(previous), families: future });
+    expect(() => restoreProjectFile(file)).toThrow(/1b4e28ba|newer build|does not know/);
+    expect(localStorage.getItem('szm_forge_project_v1')).toBe(previous);
+  });
+
+  it('rejects a tampered content key instead of caching the wrong preview', () => {
+    const tampered = familyFixture();
+    tampered.families[0].contentKey = 'fk1-0000000000000000';
+    const save = persistProject({ ...emptyInput, families: tampered });
+    expect(save.ok).toBe(false);
+    expect(save.error).toMatch(/contentKey/);
+    expect(localStorage.getItem('szm_forge_project_v1')).toBeNull();
+  });
+
+  it('opens a migrated historical project with its static geometry intact', () => {
+    const migrated = migrateLegacyProjectDocument(JSON.stringify(legacyProjectJson));
+    const opened = decodeProjectFile(migrated.raw);
+    expect(opened.bodyParts).toHaveLength(2);
+    expect(opened.bodyParts.map(part => part.id)).toEqual(['legacy-plate', 'legacy-boss']);
+    expect(opened.families!.occurrences.map(row => row.familyId)).toEqual([null, null]);
+    expect(opened.families!.occurrences[0].unitProvenance)
+      .toEqual({ unit: 'm', source: 'legacy-persisted-si' });
+    expect(opened.families!.occurrences[1].unitProvenance)
+      .toEqual({ unit: 'mm', source: 'explicit-scene-length-unit' });
+    expect(opened.families!.diagnostics?.length).toBe(2);
   });
 });

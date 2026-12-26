@@ -1,0 +1,42 @@
+diff --git a/new ui/src/store/ProjectContext.tsx b/new ui/src/store/ProjectContext.tsx
+index 91fcdcb94..9002264dd 100644
+--- a/new ui/src/store/ProjectContext.tsx	
++++ b/new ui/src/store/ProjectContext.tsx	
+@@ -19,6 +19,7 @@ import {
+   type PartResult,
+   type Placement,
+ } from '../offline/partContract';
++import type { FamilyDocument } from '../offline/familyOccurrence';
+ import {
+   createFurniture,
+   runAIImprove as apiAI,
+@@ -949,6 +950,12 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
+   const [partContract, setPartContract] = useState<PartContract | null>(() =>
+     restored?.partContract ?? (restored ? contractFromSceneShapes(restored.bodyParts) : null),
+   );
++  // Family definitions and their occurrences (assignment 13.001). Hydrated from
++  // the persisted section and saved back unchanged; an unsupported future
++  // family revision would have refused the load before this point.
++  const [familyDocument] = useState<FamilyDocument | null>(
++    restored?.families ?? null,
++  );
+   const [persistStatus, setPersistStatus] = useState({
+     restored: restored !== null,
+     restoredParts: (restored?.bodyParts?.length ?? 0) + (restored?.members?.length ?? 0),
+@@ -1244,6 +1251,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
+         customMaterials,
+         gearboxStudy,
+         partContract: reconciled,
++        families: familyDocument,
+         sketch,
+       });
+       setPersistStatus(prev => ({
+@@ -1262,7 +1270,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
+     return () => {
+       if (persistTimer.current) clearTimeout(persistTimer.current);
+     };
+-  }, [project, members, bodyParts, bodyJoints, customMaterials, gearboxStudy, partContract, sketch]);
++  }, [project, members, bodyParts, bodyJoints, customMaterials, gearboxStudy, partContract, familyDocument, sketch]);
+ 
+   const clearSavedProject = useCallback(() => {
+     clearPersistedProject();
