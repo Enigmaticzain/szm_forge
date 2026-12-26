@@ -37,7 +37,7 @@ jobs:
           python3 -B -m unittest scripts.test_plan scripts.test_forge_dev scripts.test_agent_handoff scripts.test_repo_guard -v
           python3 -m json.tool training/notebooks/agent_compute_smoke.ipynb >/dev/null
           docker compose -f scripts/deployment/docker/docker-compose.stack.yml config --quiet
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
       - name: Build relocated standalone website
