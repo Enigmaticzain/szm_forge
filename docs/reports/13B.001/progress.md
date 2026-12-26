@@ -4,7 +4,7 @@
 
 - Issued input/base: `0ce7052bbedc9631c40f22b3e83373360ef70af0`.
 - Current main/control at reconciliation: `7cf412734db4bcd447fbc44e3ae3239b4c5f598e`; its `12B.001` report stamp is preserved.
-- Sole hosted integration branch/PR: `arena/491067c5-szm-forge` / PR #216, **draft and blocked** while live integration verification and independent review are unresolved.
+- Sole hosted integration branch/PR: `arena/491067c5-szm-forge` / PR #216, **draft and blocked** pending genuinely independent review; the scoped live integration is verified.
 - Current product checkpoint: `f7a465eb40999f49bbabb1d38fdc0a6663d806de` (`[13B.001] Wire receipt-bound project transfer preview`). It descends from the prior combined product `b5165254bb307fe4eff4f5517e931f7ffc3f2b05`, which descends from `c3ca335fa7fa1170ad948b36b08cbddeaf7328ce` and report reconciliation `0fd9ca1c8`.
 - Original worker JSON reports are preserved under `docs/reports/13B.001/evidence/worker-return-*.original.json`; the original integration checkpoint is `integration-return.original.json`.
 
@@ -25,10 +25,10 @@ Commands were run from the repository root with isolated pinned mesh/exact envir
 - **13.001:** final focused family/asset/persistence/material replay 68 passed; family/document/asset Python selection 75 passed plus 5 subtests; C++ family 41 checks and mechanical library 425 checks, zero failures. Fixture regeneration was identical (`fk1-90d37695a73b19ed`, `fk1-786b53ee1ff607f7`).
 - **13.002:** real mesh route returned 1000 mm³ and 0.00785 kg at 7,850 kg/m³ or 7.85 g/cm³, 0.0027 kg at 2,700 kg/m³, and unavailable mass with 1,000 mm³ retained when density was missing. Exact CadQuery/OCP returned `exact_brep`, 1000.0 mm³ and 0.00785 kg. Negative density returned HTTP 422 and a valid retry returned 0.00785 kg.
 - **13.003:** combined clean-copy replay passed 34 storage tests plus separate-process write/read on the earlier product. The final `f7a465eb4` asset/adapters selection passed **125 tests with 13 existing optional skips**. It now includes the registered transfer-preview route, receipt/hash-bound staging, denial/substitution/route regressions, strict assetRefs occurrence persistence, visible preview, shelf insertion/undo, and mocked backend proxy forwarding. An invalid receipt returns 422 without exposed bytes and an immediate valid retry returns the identical good preview. The earlier restricted-byte ZIP behavior remains recorded in `evidence/integration-audit-2026-12-26.txt`; canonical digest: `8475173037b3231834eb0db3615a7a20eb09e87b6a5ce74567603ab6e5ec94fc`.
-- **Workshop/dashboard:** `new ui` full suite 60 files, 516 passed, 1 skipped; TypeScript and production build passed. `webui` catalogue 9 passed, typecheck and production build passed.
+- **Workshop/dashboard:** final `new ui` full suite **61 files, 523 passed, 1 skipped**; TypeScript and production build passed. The separately measured dashboard catalogue remains **9 passed**, with typecheck and production build passed.
 - **CAD workflows:** exact pinned CadQuery/OCP suite 232 passed plus 327 subtests; separate mesh suite 224 passed, 8 exact-only skips, plus 327 subtests. The exact capability probe passed shape creation and STEP round-trip. The exact runtime used the documented headless GL stub; visualization was not claimed.
-- **Browser:** real Chromium with WebGL2 and the real manifold CAD sidecar: 21 passed, 3 existing skips across 24 tests. This includes asset insertion/save/reopen, denied insertion, project persistence, material/BOM workflows, and the intentional hidden-action red control.
-- **Repository/native:** `git diff --check origin/main...HEAD` clean; repository unittest suite 56 tests OK; TypeScript checking clean; focused native family/mechanical checks passed.
+- **Browser:** final real Chromium with WebGL2 and the real manifold CAD sidecar: **22 passed, 3 existing skips across 25 tests**. This includes asset insertion/undo/save/reopen `assetRefs`, denied insertion, failed-refresh retention, project persistence, material/BOM workflows, and the intentional hidden-action red control.
+- **Backend/repository/native:** final mocked backend proxy suite **13 passed**; `git diff --check` clean; repository unittest suite **56 tests OK**; TypeScript checking and focused native family/mechanical checks passed.
 
 ## Negative controls and retention
 
@@ -38,9 +38,11 @@ Commands were run from the repository root with isolated pinned mesh/exact envir
 - Negative density returns HTTP 422; the last valid mass result remains available.
 - A hidden Save action produces the intended red engineering-starter gate without changing project state.
 
-## Open handoff and limitations
+## Resolved handoff and remaining limitations
 
-- **13.003 user-facing send preview is not complete.** The assigned scoped files implement `previewProjectTransfer`/`build_project_archive` and project-codec hooks, but inspection found no registered transfer-preview/archive HTTP route and no desktop send-preview hook. Do not mark this row passed. A safe implementation needs a reviewed resolver bound to staged receipts and verified hashes; browser-supplied rights or bytes must not authorize disclosure.
+- `f7a465eb4` completes the scoped user-facing transfer-preview integration: the normal application exposes a visible preview, persistent asset occurrences and transactional insertion/undo; `/api/assets/transfer-preview` resolves staged receipt bytes by verified digest, and the Node backend forwards the request. Malformed preview responses and partial receipt/record insertions fail closed.
+- **Live integration passed.** After installing the isolated environment's missing `requests` dependency, real `ai_service.main` mounted the route and returned the expected 422 for an invalid payload. A temporary owned SDF receipt staged through Node returned 200; direct and Node-proxied previews both returned identical 200 JSON; invalid `contractVersion=2` returned 422; valid retry returned the identical preview. The undeclared mesh remained permission `unknown` and no payload bytes were disclosed. Receipt `f8660755bcd44760a55f50d3b7c2c2b0` and temporary source `/tmp/szm-live-preview-g3yhgey1` are recorded in `evidence/safe-preview-final-2026-12-26.txt`.
+- Build Full App, tooling, verify-group2 and verify-stack hosted checks passed on report head `b6275002c`. The integration return stays **blocked** pending genuinely independent review; the PR has no reviews and remains draft.
 - The sandbox provides CPython 3.11.2, while the pinned CAD requirements declare Python 3.12 qualification. Isolated pinned mesh/exact environments passed on 3.11.2; an attempted Python 3.12 download was blocked by the release-asset host. Repository Python 3.12 CI must confirm the declared runtime.
 - Full desktop `cmake`/`ctest` and physical-device trials were not available (`cmake` is absent); focused native, exact/mesh CAD and real browser checks were run instead. Supplier-data and physical qualification are not claimed.
-- Next safe action: resolve the isolated FastAPI dependency, verify `ai_service.main` mounting and a live Node proxy request, rerun affected checks, and obtain an independent reviewer for the exact PR head. Keep PR #216 draft until review is complete; after any approved merge, verify `plan.py --next` issues execution batch 14.
+- Next safe action: obtain an independent reviewer for the exact PR head and address any findings. Keep PR #216 draft until review is complete; after any approved merge, verify `plan.py --next` issues execution batch 14.

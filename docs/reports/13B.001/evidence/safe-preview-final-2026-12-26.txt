@@ -18,6 +18,9 @@ Final source checks on f7a465eb4:
 - Browser asset-shelf coverage: insert twice, undo one, save/reopen assetRefs, denied insertion, failed-refresh last-good retention.
 - Direct transfer-preview API negative control: invalid receipt returns 422 without exposing bytes; immediate valid retry returns the identical good preview.
 - git diff --check and Python syntax checks: pass.
+- Real ai_service.main import and HTTP mount: pass after installing the isolated environment's missing requests dependency; invalid transfer-preview payload returned the expected 422.
+- Live owned-SDF HTTP chain: stage through Node 200; direct AI preview 200; Node-proxied preview 200 with JSON identical to direct; invalid contractVersion=2 through Node 422; valid retry 200 with the identical preview. The undeclared mesh remained permission unknown and no payload bytes were disclosed. Receipt ID was f8660755bcd44760a55f50d3b7c2c2b0; temporary source was /tmp/szm-live-preview-g3yhgey1.
+- Hosted checks on report head b6275002c: Build Full App, tooling, verify-group2 and verify-stack all pass; PR remains open/draft with no reviews.
 
 Earlier checks retained in docs/reports/13B.001/return.json:
 - Exact CAD: 232 passed plus 327 subtests.
@@ -26,8 +29,7 @@ Earlier checks retained in docs/reports/13B.001/return.json:
 - Dashboard: 9/9 tests, TypeScript and production build passed.
 - 13.002 mass/negative-density replay and asset-overlay separate-process replay passed.
 
-Not measured / still blocked:
-- Real ai_service.main imports in the isolated FastAPI environment stop at missing requests.
-- Therefore actual FastAPI application mounting and a live Node-to-AI-service proxy request were not exercised. Mocked proxy and direct route tests are not live integration evidence.
+Still open / not claimed:
 - Declared Python 3.12 CI, full desktop cmake/ctest and physical-device trials remain unrun.
-- Independent review, current hosted checks, delegated merge and batch-14 issuance remain incomplete.
+- Genuinely independent review and acceptance remain incomplete; PR #216 is open/draft with no reviews.
+- Delegated merge and batch-14 issuance remain withheld.
