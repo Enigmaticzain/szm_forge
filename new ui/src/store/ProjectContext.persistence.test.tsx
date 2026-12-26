@@ -373,7 +373,7 @@ it('does not rewrite an empty recovery snapshot on startup (empty contract is no
   }
 });
 
-it('preserves family and asset sections through open/export and resets them with a new project', async () => {
+it('preserves family and asset sections through open/export and resets them for new projects and presets', async () => {
   const families = JSON.parse(JSON.stringify(familyFixture));
   const record = decodeAssetRecord(ownedAssetFixture);
   const assetRefs = createAssetRefsProject([{ id: record.package_id, record }]);
@@ -400,4 +400,17 @@ it('preserves family and asset sections through open/export and resets them with
   const cleared = decodeProjectFile(result.current.exportProjectFile());
   expect(cleared.families).toBeUndefined();
   expect(cleared.assetRefs).toBeUndefined();
+
+  // Loading a structural preset replaces the member set too. Old family and
+  // asset occurrence sections must not leak into the new project's export.
+  act(() => result.current.openProjectFile(raw));
+  const solver = vi.spyOn(structuralApi, 'solveStructuralBackend').mockResolvedValue({ ok: true, parts: [] });
+  try {
+    await act(async () => result.current.loadPreset('table', 'MAT-STEEL-STRUCT', 200));
+  } finally {
+    solver.mockRestore();
+  }
+  const preset = decodeProjectFile(result.current.exportProjectFile());
+  expect(preset.families).toBeUndefined();
+  expect(preset.assetRefs).toBeUndefined();
 });

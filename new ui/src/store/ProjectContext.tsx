@@ -1470,6 +1470,10 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setError(null);
       const list = getPresetMembers(preset, materialId);
       setMembers(list);
+      // A preset replaces the structural project. Do not carry family or asset
+      // occurrences from the previous project into its exported file.
+      setFamilyDocument(null);
+      setAssetRefs(null);
       setFurnitureType(preset);
       setProject({
         projectName: `${preset.charAt(0).toUpperCase()}${preset.slice(1)} Study`,
