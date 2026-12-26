@@ -1,0 +1,84 @@
+{
+  "task": "15.001",
+  "status": "working",
+  "base": "4b12002cac1ae90b4ac749099442df04b650744c",
+  "tested": "213476b1c68b67c483701a57d8d5a6bd7897b96d",
+  "owner": "Fastener specialist (Arena agent)",
+  "summary": "Implemented the typed szm.thread-profile/1 engineering record and dimensioned axial-section inspector for external and internal threads. Added signed hand, starts, pitch, lead, basic/modeled diameters, flank angle, crest/root flats, optional root radius, thread length, fit class, profile revision, reference-diameter width and axial direction. Multi-start geometry uses lead = starts × pitch; the labelled synthetic M8 two-start fixture reports pitch 1.25 mm and lead 2.50 mm. CadWorkbench draws returned slice vertices with nominal/limit/measured colors and exposes starts validation. FastenerDataTypes.hpp carries native fields and validation. The final diff keeps shared files and tests at the issued base; exact shared/test updates are supplied as proposed patches under docs/reports/15.001/proposed/.",
+  "skills": "szm-feature-reconstruction: traced POST /cad/standard-part -> build_standard -> _thread_profile/_helical_sweep -> thread_axial_section -> computed.thread_section and the revision-bound part_record; reproduced the baseline starts=2 HTTP 422 before editing. anatomy-mechanical-visualization: used actual axial slice coordinates for the SVG, retained +Z/radial axes, and aligned nominal/limit/measured colors and the dimension register. The replay independently intersects labelled ridge meshes at five azimuths instead of treating the nominal trace as a mesh measurement.",
+  "sources_and_rights": "Reference-only inspection: gumyr/cq_warehouse thread.py and LICENSE at a57bb7a24762d367d66369f280a24c38a64e73dd (Apache-2.0), especially IsoThread/Thread profile terminology and the ISO basic-profile comparison. Forge standard_parts.py and its existing tables remain the implementation authority. No cq_warehouse code, payload, dataset, or other third-party asset was vendored. All files under docs/reports/15.001/proposed/ are exact review hunks only and were not applied to the task branch shared paths.",
+  "decisions": "1) None means unknown, never zero; root_radius_mm is numeric-or-null and root_radius_label/root_radius.label explicitly say unknown. 2) Nominal/basic values, display-cutter clearance, sampled measurements and undeclared diameter limits remain separate. 3) Starts are bounded integers 1..16; each start advances by lead = starts × pitch, while adjacent crests in a combined axial section remain one pitch apart. Per-start slice fields label same-start spacing as lead. 4) A labelled start/turn trace avoids periodic-crest ambiguity; an unlabelled multi-start mesh phase is reported unknown rather than guessed. 5) Width is the absolute axial distance between flank intersections at a stated reference diameter, with signed_width_mm following +z or -z. 6) The synthetic fixture is explicitly labelled and is not a catalogue standard. 7) Changing starts from 1 to 2 leaves pitch at 1.25 mm but changes geometry and section identity. A fit-class-only edit now changes the section fingerprint and engineering-record revision while leaving nominal pitch/lead unchanged. Part definitions/spec revisions remain separate from assembly occurrence transforms; native bolt total length is not silently assigned as threaded coverage.",
+  "defects": "Baseline control: thread_axial_section('M8', 10, starts=2) returned HTTP 422 (only single-start supported). During implementation, width-helper tuple arity, replay import path, missing local vite, and JSX unknown typing were corrected. Review found and corrected fit-class post-mutation, per-start pitch/lead labeling, native zero-lead acceptance, and native total-length/threaded-coverage conflation. The unchanged base tests still have three obsolete expectations: starts=2 must reject, and hex_nut must have no section. Their exact replacement tests are proposed, not applied; the isolated combined run with those hunks passes.",
+  "remaining": "Independent review by a reviewer other than the author has not run; this return is not self-approved and the PR is draft. The proposed main.py/thread_records.py and two test-file hunks are not applied to the task branch. Consequently the unchanged base focused tests report three expected failures; apply the proposed test hunks in a disposable worktree for the verified combined run. No full repository suite, desktop/CMake build, OCCT/STEP run, or live browser replay was performed. The flat display profile remains cosmetic even when a root radius is declared; manufactured root geometry, runout, tolerance limits, physical fit, engagement and load rating remain unverified. Multi-start phase from an unlabelled mesh section is intentionally unknown.",
+  "next_owner": "A different reviewer must replay exact tested head 213476b1c68b67c483701a57d8d5a6bd7897b96d and the invalid controls. The batch-14B integrator must decide whether to apply the two shared-file hunks and two proposed test hunks, then run the combined checks. The author remains responsible for findings.",
+  "resume": "From the repository root on arena/a407496a-szm-forge, run .venv/bin/python -B docs/reports/15.001/replay.py and cd webui && ./node_modules/.bin/tsc --noEmit && npm run build. For the combined regressions, use a disposable worktree at the tested head and apply docs/reports/15.001/proposed/test-thread-section.patch and test-cad-thread-contract.patch (plus the two shared-file patches if integrating), then run .venv/bin/python -B -m pytest -q tests/test_thread_section.py tests/test_cad_thread_contract.py tests/test_cad_catalog_contract.py tests/test_cad_service_contract.py. Do not update the acceptance record from this return.",
+  "rollback": "Reverse commits 3b7c2ec8a78397d51ce085100710491a3c6af46e and 213476b1c68b67c483701a57d8d5a6bd7897b96d, or reverse the complete base..tested diff, to restore the prior behavior. Proposed shared/test patches were not applied and need no product rollback. Existing saved specs retain starts=1 defaults; native threadLength is unknown unless explicitly declared.",
+  "checks": [
+    {
+      "command": ".venv/bin/python -B docs/reports/15.001/replay.py",
+      "expected": "[C1] Measure axial sections at two phases and trace one turn for right and left hands. Check lead = starts × pitch. Reject infeasible root radii and show what remains cosmetic.",
+      "observed": "Replay exit 0. Single-start M8 crest shift 0→90° = +0.3125 mm. Both labelled two-start traces advanced +2.50 mm; left-hand traces advanced -2.50 mm. Independent trimesh.mesh_plane intersections on each labelled ridge at 0/90/180/270/360° measured 2.50 mm lead (mesh tolerance 1e-5 mm). A 100 mm root radius was rejected HTTP 422; the flat display profile remains cosmetic. Evidence: docs/reports/15.001/evidence/replay.json.",
+      "result": "pass"
+    },
+    {
+      "command": ".venv/bin/python -B docs/reports/15.001/replay.py",
+      "expected": "[C2] Single-start M8 coarse shows 1.25 mm pitch and lead, whereas the synthetic two-start 1.25 mm pitch fixture reports 2.50 mm lead.",
+      "observed": "Single-start M8: pitch=1.25 mm, lead=1.25 mm. Synthetic two-start fixture: pitch=1.25 mm, lead=2.50 mm. Every per-start slice reports combined pitch=1.25 mm and same-start lead=2.50 mm. Analytic tolerance 1e-6 mm; independent mesh tolerance 1e-5 mm. The two-start mesh was watertight with 3780 triangles.",
+      "result": "pass"
+    },
+    {
+      "command": ".venv/bin/python -B docs/reports/15.001/replay.py",
+      "expected": "[C3] An unknown root radius is labelled unknown; reject inverted diameter order or a positive nominal profile with zero pitch.",
+      "observed": "root_radius_mm=null, root_radius_status=unknown, root_radius_label=\"unknown\", and root_radius.label=\"unknown\". Inverted major/pitch, inverted pitch/minor, zero pitch, and infeasible root radius each returned HTTP 422. External and internal M8 fixtures both emitted szm.thread-profile/1 inside szm.thread-axial-section/1.",
+      "result": "pass"
+    },
+    {
+      "command": ".venv/bin/python -B docs/reports/15.001/replay.py",
+      "expected": "[negative] Reject a deliberately invalid case and retain the last good state or result",
+      "observed": "Four deliberately invalid profiles were rejected with HTTP 422; the previously computed single-start fingerprint remained unchanged after the rejection loop. Valid M8 and two-start results remained available.",
+      "result": "pass"
+    },
+    {
+      "command": "cd /tmp/szm-15.001-review && /home/user/szm_forge/.venv/bin/python -B -m pytest -q tests/test_thread_section.py tests/test_cad_thread_contract.py tests/test_cad_catalog_contract.py tests/test_cad_service_contract.py --disable-warnings --maxfail=5",
+      "expected": "[regression] Existing thread-section, mesh, catalogue, mating and document contract tests remain green",
+      "observed": "86 passed, 4 skipped, 327 subtests passed in 84.98 s in the disposable combined worktree with the proposed test and shared-file hunks applied. This is not a claim that the unchanged base tests pass.",
+      "result": "pass"
+    },
+    {
+      "command": "cd webui && ./node_modules/.bin/tsc --noEmit --pretty false && npm run build",
+      "expected": "[frontend] The workbench inspector and starts editor type-check and build",
+      "observed": "TypeScript exit 0 with no diagnostics; final Vite production build exit 0 (78 modules). Generated webui/dist/index.html was restored and is not part of the change.",
+      "result": "pass"
+    },
+    {
+      "command": "g++ -std=c++17 -Isrc -x c++ -o /tmp/szm-thread-spec-final2 - <<'CPP'\n#include \\\"Assembly/FastenerDataTypes.hpp\\\"\n#include <cmath>\n#include <limits>\nint main(){ SZM::Assembly::ThreadSpec t; t.nominalDiameter=8; t.pitch=1.25f; t.starts=2; t.CalculateDerivedProfile(); if(!t.IsValid() || std::fabs(t.Lead()-2.5f)>1e-6) return 1; if(t.RootRadiusLabel()!=\\\"unknown\\\") return 2; t.pitchDiameter=9; if(t.HasValidDiameterOrder()) return 3; t= SZM::Assembly::ThreadSpec(); t.pitch=0; if(t.IsValid()) return 4; t= SZM::Assembly::ThreadSpec(); t.starts=17; t.CalculateDerivedProfile(); if(t.IsValid()) return 5; t= SZM::Assembly::ThreadSpec(); t.lead=std::numeric_limits<float>::quiet_NaN(); if(t.IsValid()) return 6; t= SZM::Assembly::ThreadSpec(); t.lead=0; if(t.IsValid()) return 7; SZM::Assembly::BoltSpec b; b.length=40; b.thread.CalculateDerivedProfile(); b.CalculateFromThread(); if(b.thread.threadLength!=0) return 8; return 0; }\nCPP\n/tmp/szm-thread-spec-final2",
+      "expected": "[native] FastenerDataTypes.hpp preserves lead, unknown root radius and diameter-order validation",
+      "observed": "C++17 compile and runtime exit 0: two-start M8 lead=2.5, unknown root label, invalid diameter order, zero pitch, starts>16, NaN/zero lead rejected, and total bolt length did not become threaded coverage.",
+      "result": "pass"
+    },
+    {
+      "command": "for f in docs/reports/15.001/proposed/*.patch; do git apply --check \"$f\"; done && git diff --check 4b12002cac1ae90b4ac749099442df04b650744c..213476b1c68b67c483701a57d8d5a6bd7897b96d",
+      "expected": "[scope] Shared-path changes are exact proposed hunks and the tested diff has no whitespace errors",
+      "observed": "All four proposed patches passed git apply --check and were not applied to the task branch. The final diff contains only the three scoped product files and report artifacts; cad_service/main.py, cad_service/thread_records.py, and both test files are unchanged relative to the issued base.",
+      "result": "pass"
+    },
+    {
+      "command": ".venv/bin/python -B -m pytest -q tests/test_thread_section.py tests/test_cad_thread_contract.py --disable-warnings --maxfail=10",
+      "expected": "[base-tests] The unchanged base tests must be distinguished from the proposed combined regression run",
+      "observed": "3 failed, 24 passed, 268 subtests passed. The failures are the obsolete starts=2 rejection and hex_nut-no-section expectations; the exact replacement tests are in docs/reports/15.001/proposed/.",
+      "result": "fail"
+    },
+    {
+      "command": ".venv/bin/python -B docs/reports/15.001/replay.py; cd /tmp/szm-15.001-review && /home/user/szm_forge/.venv/bin/python -B docs/reports/15.001/replay.py",
+      "expected": "[resources] Record replay and artifact costs for the handoff",
+      "observed": "Latest normal replay 329.391 ms; isolated replay 143.147 ms. Two-start section JSON 41672 bytes; mesh 3780 triangles. Frontend build transformed 78 modules. Timings are local measurements, not qualification benchmarks.",
+      "result": "pass"
+    },
+    {
+      "command": "Independent reviewer replay on exact PR head",
+      "expected": "[review] A reviewer other than the author must independently replay and approve before integration",
+      "observed": "Not run: no independent reviewer has been assigned in this session. The PR is intentionally draft and the return remains working.",
+      "result": "not-run"
+    }
+  ]
+}
