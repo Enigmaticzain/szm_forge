@@ -1,7 +1,7 @@
 diff --git a/cad_service/thread_records.py b/cad_service/thread_records.py
 --- a/cad_service/thread_records.py
 +++ b/cad_service/thread_records.py
-@@ -126,21 +126,32 @@ def describe_threaded_part(spec):
+@@ -126,21 +126,32 @@
          if not math.isfinite(p) or p <= 0 or b / p > 2000:
              raise HTTPException(422, "positive finite pitch and at most 2000 turns required")
          clearance = parts.NUT_DISPLAY_CLEARANCE_MM if nut else 0.0
@@ -35,3 +35,12 @@ diff --git a/cad_service/thread_records.py b/cad_service/thread_records.py
              "length": _mm(b, "catalogue" if nut else "derived", head_source if nut else "authored coverage and body length"),
              "usableSpan": _mm(usable_span, "derived" if usable_span is not None else "unavailable"),
              "tolerance": {"class": tolerance, "provenance": "authored" if tolerance else "unavailable",
+@@ -162,7 +173,7 @@
+     # Only effective inputs identify a revision; e.g. legacy nut length/property
+     # class and a washer's thread defaults do not describe its body or grade.
+     identity = {"part": part, "designation": designation, "profile": profile, "length_mm": length,
+-                "pitch_mm": p, "major_mm": d}
++                "pitch_mm": p, "major_mm": d, "starts": spec.starts}
+     authored = {**identity, "display": spec.display, "hand": spec.left_hand,
+                 "tolerance_class": tolerance, "coverage_length_mm": b,
+                 "point": spec.point if part == "set_screw" else None,

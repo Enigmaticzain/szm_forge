@@ -1517,6 +1517,17 @@ def thread_axial_section(
                     "measured": sm,
                 })
         meas = _measure_axial_slice(upper, lower, z_min, z_max)
+        for start_section in start_sections:
+            start_meas = start_section["measured"]
+            # _measure_axial_slice measures spacing between successive crests
+            # of this one start.  That is lead for a multi-start thread; the
+            # combined slice separately measures adjacent-start pitch.
+            same_start_spacing = start_meas.get("pitch_mm")
+            start_meas["lead_mm"] = same_start_spacing
+            start_meas["pitch_mm"] = meas.get("pitch_mm")
+            start_meas["pitch_basis"] = "combined axial section adjacent-crest spacing"
+            start_meas["lead_basis"] = "successive crests of the labelled start"
+            start_meas["crest_spacings_basis"] = "labelled start; these spacings are lead, not pitch"
         shift_from_0 = (
             _signed_crest_shift(zero_crests, meas["crest_z_mm"], sign)
             if display == "helical" and starts == 1 else None
@@ -1748,7 +1759,7 @@ def thread_axial_section(
 def thread_solid(size: str, length: float, profile_kind: str = "iso",
                  left_hand: bool = False, spt: int = 16,
                  clearance: float = 0.0, display: ThreadDisplay = "helical",
-                 starts: int = 1) -> Tuple[trimesh.Trimesh, Dict[str, Any]]:
+                 starts: int = 1, fit_class: Optional[str] = None) -> Tuple[trimesh.Trimesh, Dict[str, Any]]:
     """Threaded rod solid (core + ridge fused, ends trimmed flat)."""
     d, p = thread_diameter_pitch(size)
     # Primitive-level bound only: internal callers (nut taps, bolt thread
@@ -1764,7 +1775,7 @@ def thread_solid(size: str, length: float, profile_kind: str = "iso",
         "hand": "left" if left_hand else "right",
         "thread_section": thread_axial_section(
             size, length, profile_kind=profile_kind, left_hand=left_hand, starts=starts,
-            clearance=clearance, display=display, spt=spt,
+            clearance=clearance, display=display, spt=spt, fit_class=fit_class,
             mesh=solid if (clearance == 0.0 and display == "helical") else None,
             part_label="threaded_rod",
         ),
@@ -1849,7 +1860,7 @@ def _bolt_shank(diameter: float, pitch: float, length: float, threaded_length: f
 
 def build_hex_bolt(size: str, length: float, thread: str, prop_class: str,
                    left_hand: bool = False, display: ThreadDisplay = "helical",
-                   starts: int = 1) -> Tuple[trimesh.Trimesh, Dict]:
+                   starts: int = 1, fit_class: Optional[str] = None) -> Tuple[trimesh.Trimesh, Dict]:
     d, p = thread_diameter_pitch(size)
     _check_length("bolt", length, HEX_BOLT_LENGTH_MM)
     s, k, head_standard = _hex_head_row(size)
@@ -1873,14 +1884,15 @@ def build_hex_bolt(size: str, length: float, thread: str, prop_class: str,
     if b > 0:
         meta["thread_section"] = thread_axial_section(
             size, length, threaded_length=b, profile_kind="iso",
-            left_hand=left_hand, starts=starts, display=display,
+            left_hand=left_hand, starts=starts, display=display, fit_class=fit_class,
             mesh=mesh if display == "helical" else None, part_label="hex_bolt",
         )
     return mesh, meta
 
 
 def build_hex_nut(size: str, left_hand: bool = False,
-                  display: ThreadDisplay = "helical", starts: int = 1) -> Tuple[trimesh.Trimesh, Dict]:
+                  display: ThreadDisplay = "helical", starts: int = 1,
+                  fit_class: Optional[str] = None) -> Tuple[trimesh.Trimesh, Dict]:
     key = thread_base_designation(size)
     imp = size.strip().upper().replace(" ", "")
     if key in HEX_NUT:
@@ -1903,7 +1915,7 @@ def build_hex_nut(size: str, left_hand: bool = False,
             "standard": standard, "source": standard}
     meta["thread_section"] = thread_axial_section(
         size, m, profile_kind="iso", left_hand=left_hand, starts=starts,
-        clearance=NUT_DISPLAY_CLEARANCE_MM, display=display, internal=True,
+        clearance=NUT_DISPLAY_CLEARANCE_MM, display=display, internal=True, fit_class=fit_class,
         part_label="hex_nut",
     )
     return mesh, meta
@@ -1927,7 +1939,8 @@ def build_washer(size: str) -> Tuple[trimesh.Trimesh, Dict]:
 
 
 def build_shcs(size: str, length: float, thread: str, left_hand: bool = False,
-               display: ThreadDisplay = "helical", starts: int = 1) -> Tuple[trimesh.Trimesh, Dict]:
+               display: ThreadDisplay = "helical", starts: int = 1,
+               fit_class: Optional[str] = None) -> Tuple[trimesh.Trimesh, Dict]:
     key = thread_base_designation(size)
     imp = size.strip().upper().replace(" ", "")
     if key in SHCS:
@@ -1954,7 +1967,7 @@ def build_shcs(size: str, length: float, thread: str, left_hand: bool = False,
     if b > 0:
         meta["thread_section"] = thread_axial_section(
             size, length, threaded_length=b, profile_kind="iso",
-            left_hand=left_hand, starts=starts, display=display,
+            left_hand=left_hand, starts=starts, display=display, fit_class=fit_class,
             mesh=mesh if display == "helical" else None, part_label="shcs",
         )
     return mesh, meta
@@ -1965,7 +1978,8 @@ SET_SCREW_IMPERIAL_SIZES = ("#8-32", "#10-24", "1/4-20", "5/16-18", "3/8-16", "1
 
 
 def build_set_screw(size: str, length: float, point: str, left_hand: bool = False,
-                    display: ThreadDisplay = "helical", starts: int = 1) -> Tuple[trimesh.Trimesh, Dict]:
+                    display: ThreadDisplay = "helical", starts: int = 1,
+                    fit_class: Optional[str] = None) -> Tuple[trimesh.Trimesh, Dict]:
     if thread_base_designation(size) not in SET_SCREW_METRIC_SIZES \
             and size.strip().upper().replace(" ", "") not in SET_SCREW_IMPERIAL_SIZES:
         raise HTTPException(422, "set screws supported metric M3..M12 and inch #8..1/2")
@@ -1992,7 +2006,7 @@ def build_set_screw(size: str, length: float, point: str, left_hand: bool = Fals
         "source": "DIN 913 (cup/cone point) / DIN 914 (dog)",
         "thread_section": thread_axial_section(
             size, length, profile_kind="iso", left_hand=left_hand, starts=starts, display=display,
-            mesh=mesh if display == "helical" else None, part_label="set_screw",
+            fit_class=fit_class, mesh=mesh if display == "helical" else None, part_label="set_screw",
         ),
     }
     return mesh, meta
@@ -2789,17 +2803,18 @@ def build_standard(spec):
     if isinstance(spec, ThreadSpec):
         return thread_solid(
             spec.size, spec.length, spec.profile, spec.left_hand,
-            display=spec.display, starts=spec.starts)
+            display=spec.display, starts=spec.starts, fit_class=spec.tolerance_class)
     if isinstance(spec, FastenerSpec):
         if spec.part == "hex_bolt" and spec.thread == "none" and spec.starts != 1:
             raise HTTPException(422, "an unthreaded bolt has no thread starts; use starts=1")
         if spec.part == "hex_bolt":
             mesh, meta = build_hex_bolt(
                 spec.size, spec.length, spec.thread, spec.prop_class,
-                spec.left_hand, spec.display, starts=spec.starts)
+                spec.left_hand, spec.display, starts=spec.starts, fit_class=spec.tolerance_class)
         elif spec.part == "hex_nut":
             mesh, meta = build_hex_nut(
-                spec.size, spec.left_hand, spec.display, starts=spec.starts)
+                spec.size, spec.left_hand, spec.display, starts=spec.starts,
+                fit_class=spec.tolerance_class)
         elif spec.part == "washer":
             if spec.starts != 1:
                 raise HTTPException(422, "a washer has no thread starts; use starts=1")
@@ -2807,29 +2822,15 @@ def build_standard(spec):
         elif spec.part == "shcs":
             mesh, meta = build_shcs(
                 spec.size, spec.length, spec.thread, spec.left_hand,
-                spec.display, starts=spec.starts)
+                spec.display, starts=spec.starts, fit_class=spec.tolerance_class)
         elif spec.part == "set_screw":
             mesh, meta = build_set_screw(
                 spec.size, spec.length, spec.point, spec.left_hand,
-                spec.display, starts=spec.starts)
+                spec.display, starts=spec.starts, fit_class=spec.tolerance_class)
         else:  # threaded_rod
             mesh, meta = thread_solid(
                 spec.size, spec.length, left_hand=spec.left_hand,
-                display=spec.display, starts=spec.starts)
-        if "thread_section" in meta and spec.tolerance_class is not None:
-            section = meta["thread_section"]
-            tolerance = {
-                "class": spec.tolerance_class,
-                "label": spec.tolerance_class,
-                "diameter_limits": None,
-                "provenance": "authored",
-            }
-            for target in (section["nominal"], section["engineering_record"]):
-                target["fit_class"] = spec.tolerance_class
-                target["fit_class_label"] = spec.tolerance_class
-                target["tolerance"] = dict(tolerance)
-            _refresh_thread_profile_record_revision(section["engineering_record"])
-            section["nominal"]["revision"] = section["engineering_record"]["revision"]
+                display=spec.display, starts=spec.starts, fit_class=spec.tolerance_class)
         return mesh, meta
     if isinstance(spec, GearSpec):
         return build_gear(spec.module, spec.teeth, spec.pressure_angle_deg,

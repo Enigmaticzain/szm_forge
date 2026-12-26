@@ -264,6 +264,12 @@ function threadNumber(value: unknown, unit = ''): string {
   return `${fmtVal(value)}${unit ? ` ${unit}` : ''}`;
 }
 
+function threadDimensionColor(source: unknown): string {
+  if (source === 'limit') return '#fbbf24';
+  if (source === 'measured') return '#86efac';
+  return '#67e8f9';
+}
+
 /** Dimensioned axial section drawn from the actual service slice vertices. */
 function ThreadProfileSection({ section }: { section: ThreadSectionData }) {
   const markerId = useId().replace(/:/g, '');
@@ -328,24 +334,27 @@ function ThreadProfileSection({ section }: { section: ThreadSectionData }) {
       </select>
     </label>
     {slice ? <svg viewBox={`0 0 ${width} ${height}`} className="h-auto w-full rounded border border-white/10 bg-black/30" role="img" aria-label="Dimensioned axial thread section">
-      <defs><marker id={`${markerId}-arrow`} markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto-start-reverse">
-        <path d="M0,0 L6,3 L0,6 z" fill="#fbbf24" />
-      </marker></defs>
+      <defs>
+        {([['nominal', '#67e8f9'], ['limit', '#fbbf24'], ['measured', '#86efac']] as const).map(([name, color]) =>
+          <marker key={name} id={`${markerId}-arrow-${name}`} markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto-start-reverse">
+            <path d="M0,0 L6,3 L0,6 z" fill={color} />
+          </marker>)}
+      </defs>
       <line x1={pad} x2={width - pad} y1={height / 2} y2={height / 2} stroke="#475569" strokeDasharray="3 4" />
       <polyline points={polyline(upper)} fill="none" stroke="#67e8f9" strokeWidth="1.5" />
       <polyline points={polyline(lower)} fill="none" stroke="#67e8f9" strokeWidth="1.5" />
       {pitchLine && <g stroke="#86efac" fill="#86efac">
-        <line x1={pitchLine.x1} x2={pitchLine.x2} y1="22" y2="22" markerStart={`url(#${markerId}-arrow)`} markerEnd={`url(#${markerId}-arrow)`} />
+        <line x1={pitchLine.x1} x2={pitchLine.x2} y1="22" y2="22" markerStart={`url(#${markerId}-arrow-measured)`} markerEnd={`url(#${markerId}-arrow-measured)`} />
         <text x={(pitchLine.x1 + pitchLine.x2) / 2} y="14" textAnchor="middle" stroke="none" fontSize="11">P = {threadNumber(slice.measured?.pitch_mm, 'mm')}</text>
       </g>}
-      {lead > 0 && <g stroke="#fbbf24" fill="#fbbf24">
-        <line x1={x(zMin)} x2={x(leadEnd)} y1={height - 18} y2={height - 18} markerStart={`url(#${markerId}-arrow)`} markerEnd={`url(#${markerId}-arrow)`} />
+      {lead > 0 && <g stroke="#67e8f9" fill="#67e8f9">
+        <line x1={x(zMin)} x2={x(leadEnd)} y1={height - 18} y2={height - 18} markerStart={`url(#${markerId}-arrow-nominal)`} markerEnd={`url(#${markerId}-arrow-nominal)`} />
         <text x={(x(zMin) + x(leadEnd)) / 2} y={height - 23} textAnchor="middle" stroke="none" fontSize="11">L = {threadNumber(lead, 'mm')}</text>
       </g>}
-      <line x1={width - 14} x2={width - 14} y1={y(majorRadius)} y2={y(-majorRadius)} stroke="#fbbf24" markerStart={`url(#${markerId}-arrow)`} markerEnd={`url(#${markerId}-arrow)`} />
-      <text x={width - 20} y={height / 2} textAnchor="middle" fill="#fbbf24" fontSize="10" transform={`rotate(-90 ${width - 20} ${height / 2})`}>major Ø {threadNumber(nominal.major_diameter_mm, 'mm')}</text>
+      <line x1={width - 14} x2={width - 14} y1={y(majorRadius)} y2={y(-majorRadius)} stroke="#67e8f9" markerStart={`url(#${markerId}-arrow-nominal)`} markerEnd={`url(#${markerId}-arrow-nominal)`} />
+      <text x={width - 20} y={height / 2} textAnchor="middle" fill="#67e8f9" fontSize="10" transform={`rotate(-90 ${width - 20} ${height / 2})`}>major Ø {threadNumber(nominal.major_diameter_mm, 'mm')}</text>
       {showWidth && <g stroke="#86efac" fill="#86efac">
-        <line x1={x(widthCenter - measuredWidth / 2)} x2={x(widthCenter + measuredWidth / 2)} y1={y(referenceRadius)} y2={y(referenceRadius)} markerStart={`url(#${markerId}-arrow)`} markerEnd={`url(#${markerId}-arrow)`} />
+        <line x1={x(widthCenter - measuredWidth / 2)} x2={x(widthCenter + measuredWidth / 2)} y1={y(referenceRadius)} y2={y(referenceRadius)} markerStart={`url(#${markerId}-arrow-measured)`} markerEnd={`url(#${markerId}-arrow-measured)`} />
         <text x={x(widthCenter)} y={y(referenceRadius) - 5} textAnchor="middle" stroke="none" fontSize="10">w @ Ø {threadNumber(referenceDiameter, 'mm')}</text>
       </g>}
       <text x={pad} y={height - 4} fill="#94a3b8" fontSize="10">axial +Z → · radial section at {slice.angle_deg}°</text>
@@ -363,7 +372,7 @@ function ThreadProfileSection({ section }: { section: ThreadSectionData }) {
       <div className="mt-1 max-h-56 space-y-1 overflow-auto rounded bg-black/25 p-2">
         {(section.dimensions ?? []).map((dimension, index) => <div key={`${dimension.id ?? index}-${index}`} className="flex justify-between gap-3">
           <span className="text-slate-400">{dimension.label} [{dimension.source}]</span>
-          <span className={dimension.status === 'unknown' ? 'text-amber-300' : 'font-mono'}>{dimension.label_text ?? threadNumber(dimension.value, dimension.unit)}</span>
+          <span className="font-mono" style={{ color: dimension.status === 'unknown' ? '#fbbf24' : threadDimensionColor(dimension.source) }}>{dimension.label_text ?? threadNumber(dimension.value, dimension.unit)}</span>
         </div>)}
       </div>
     </details>

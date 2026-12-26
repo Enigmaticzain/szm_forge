@@ -3,6 +3,7 @@
 #include "Data/UUID.hpp"
 #include "Geometry/MathTypes.hpp"
 #include <array>
+#include <cmath>
 #include <string>
 #include <vector>
 
@@ -171,9 +172,21 @@ struct ThreadSpec {
         return rootRadiusKnown ? std::to_string(rootRadius) + " mm" : "unknown";
     }
     std::string FitClassLabel() const { return fitClass.empty() ? "unknown" : fitClass; }
+    std::string ReferenceDiameterBasis() const {
+        if (referenceDiameter > 0.0f) return "authored reference diameter";
+        if (pitchDiameter > 0.0f) return "basic pitch diameter";
+        return "nominal major diameter fallback";
+    }
+    std::string AxialMeasurementDirectionLabel() const {
+        return axialMeasurementDirection == AxialMeasurementDirection::NegativeZ ? "-z" : "+z";
+    }
 
     bool HasValidDiameterOrder() const {
-        if (nominalDiameter <= 0.0f || pitch <= 0.0f || starts < 1) return false;
+        if (!std::isfinite(nominalDiameter) || !std::isfinite(pitch) ||
+            !std::isfinite(pitchDiameter) || !std::isfinite(minorDiameter) ||
+            !std::isfinite(referenceDiameter)) return false;
+        if (nominalDiameter <= 0.0f || pitch <= 0.0f || starts < 1 || starts > 16) return false;
+        if (pitchDiameter < 0.0f || minorDiameter < 0.0f || referenceDiameter < 0.0f) return false;
         if (pitchDiameter > 0.0f && pitchDiameter > nominalDiameter) return false;
         if (minorDiameter > 0.0f && minorDiameter > nominalDiameter) return false;
         if (pitchDiameter > 0.0f && minorDiameter > 0.0f && minorDiameter > pitchDiameter) return false;
@@ -181,9 +194,13 @@ struct ThreadSpec {
     }
 
     bool IsValid() const {
-        if (!HasValidDiameterOrder() || (rootRadiusKnown && rootRadius < 0.0f)) return false;
+        if (!HasValidDiameterOrder() || !std::isfinite(lead) || !std::isfinite(threadLength) ||
+            threadLength < 0.0f || (rootRadiusKnown && (!std::isfinite(rootRadius) || rootRadius < 0.0f)) ||
+            (crestFlatKnown && (!std::isfinite(crestFlat) || crestFlat < 0.0f)) ||
+            (rootFlatKnown && (!std::isfinite(rootFlat) || rootFlat < 0.0f))) return false;
         const float expectedLead = pitch * starts;
-        return lead <= 0.0f || (lead - expectedLead < 1e-5f && expectedLead - lead < 1e-5f);
+        return std::isfinite(expectedLead) && lead > 0.0f &&
+               (lead - expectedLead < 1e-5f && expectedLead - lead < 1e-5f);
     }
 
     void CalculateDerivedProfile() {
@@ -233,7 +250,8 @@ struct BoltSpec {
     // Calculate standard dimensions from thread
     void CalculateFromThread() {
         thread.CalculateDerivedProfile();
-        thread.threadLength = length;
+        // Bolt length is not necessarily threaded coverage.  Keep threadLength
+        // unknown unless the caller declares the covered span explicitly.
         if (thread.standard == ThreadStandard::Metric) {
             float d = thread.nominalDiameter;
             

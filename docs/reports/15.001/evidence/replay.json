@@ -1,5 +1,10 @@
 {
-  "elapsed_ms": 71.907,
+  "elapsed_ms": 329.391,
+  "fit_class_invalidation": {
+    "fingerprint_changed": true,
+    "fit_class": "6g",
+    "revision_changed": true
+  },
   "last_good_fingerprint_unchanged": true,
   "mesh": {
     "lead_mm": 2.5,
@@ -7,13 +12,114 @@
     "triangles": 3780,
     "watertight": true
   },
+  "mesh_start_traces": [
+    {
+      "angles_deg": [
+        0.0,
+        90.0,
+        180.0,
+        270.0,
+        360.0
+      ],
+      "crest_z_mm": [
+        5.0,
+        5.625,
+        6.25,
+        6.875,
+        7.5
+      ],
+      "hand": "right",
+      "measured_lead_from_spacings_mm": [
+        2.5,
+        2.5
+      ],
+      "method": "independent trimesh.mesh_plane intersections on one labelled ridge",
+      "signed_advance_mm": 2.5,
+      "start_index": 0
+    },
+    {
+      "angles_deg": [
+        0.0,
+        90.0,
+        180.0,
+        270.0,
+        360.0
+      ],
+      "crest_z_mm": [
+        6.25,
+        6.875,
+        7.5,
+        8.125,
+        8.75
+      ],
+      "hand": "right",
+      "measured_lead_from_spacings_mm": [
+        2.5,
+        2.5,
+        2.5
+      ],
+      "method": "independent trimesh.mesh_plane intersections on one labelled ridge",
+      "signed_advance_mm": 2.5,
+      "start_index": 1
+    },
+    {
+      "angles_deg": [
+        0.0,
+        90.0,
+        180.0,
+        270.0,
+        360.0
+      ],
+      "crest_z_mm": [
+        5.0,
+        4.375,
+        3.75,
+        3.125,
+        2.5
+      ],
+      "hand": "left",
+      "measured_lead_from_spacings_mm": [
+        2.5,
+        2.5
+      ],
+      "method": "independent trimesh.mesh_plane intersections on one labelled ridge",
+      "signed_advance_mm": -2.5,
+      "start_index": 0
+    },
+    {
+      "angles_deg": [
+        0.0,
+        90.0,
+        180.0,
+        270.0,
+        360.0
+      ],
+      "crest_z_mm": [
+        6.25,
+        5.625,
+        5.0,
+        4.375,
+        3.75
+      ],
+      "hand": "left",
+      "measured_lead_from_spacings_mm": [
+        2.5,
+        2.5,
+        2.5
+      ],
+      "method": "independent trimesh.mesh_plane intersections on one labelled ridge",
+      "signed_advance_mm": -2.5,
+      "start_index": 1
+    }
+  ],
+  "mesh_tolerance_mm": 1e-05,
   "rejected_http_status": {
     "infeasible_root_radius": 422,
     "inverted_major_pitch": 422,
     "inverted_pitch_minor": 422,
     "zero_pitch": 422
   },
-  "section_json_bytes": 38344,
+  "section_json_bytes": 41672,
   "single_m8": {
     "lead_mm": 1.25,
     "pitch_mm": 1.25,

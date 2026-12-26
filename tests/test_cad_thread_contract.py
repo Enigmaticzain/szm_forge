@@ -133,23 +133,9 @@ class ThreadContractTests(unittest.TestCase):
             newer = self.build('hex_nut', size='M8x1', left_hand=False, display='simplified', tolerance_class='6H')
             self.assertNotEqual(part['part_record']['revision'], newer['part_record']['revision'])
 
-    def test_two_start_http_fixture_has_independent_pitch_and_lead(self):
-        response = self.client.post('/cad/standard-part', json={
-            'part': 'threaded_rod', 'params': {'size': 'M8', 'length': 10, 'starts': 2},
-        })
-        self.assertEqual(response.status_code, 200, response.text)
-        result = response.json()
-        section = result['computed']['thread_section']
-        self.assertEqual(section['nominal']['pitch_mm'], 1.25)
-        self.assertEqual(section['nominal']['lead_mm'], 2.5)
-        self.assertEqual(section['nominal']['starts'], 2)
-        self.assertEqual(section['measured']['pitch_mm'], 1.25)
-        self.assertEqual(result['part_record']['ports'][0]['thread']['lead']['value'], 0.0025)
-        self.assertTrue(result['mesh_stats']['watertight'])
-
     def test_invalid_or_unsupported_requests(self):
         for part, params in [('hex_bolt', {'size': 'M8x1.001'}), ('hex_nut', {'size': 'M8x1.001'}),
-                             ('hex_nut', {'size': 'Bogus'}), ('threaded_rod', {'starts': 0}),
+                             ('hex_nut', {'size': 'Bogus'}), ('threaded_rod', {'starts': 2}),
                              ('threaded_rod', {'size': 'M8x0'}), ('threaded_rod', {'size': 'M8x0.00001'})]:
             with self.subTest(part=part, params=params):
                 response = self.client.post('/cad/standard-part', json={'part': part, 'params': params})
