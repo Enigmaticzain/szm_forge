@@ -1,0 +1,1256 @@
+{
+  "config": {
+    "argv": [
+      "/home/szm7226/.nvm/versions/node/v22.22.3/bin/node",
+      "/home/szm7226/szm_forge/new ui/node_modules/.bin/playwright",
+      "test",
+      "--reporter=json"
+    ],
+    "configFile": "/home/szm7226/szm_forge/new ui/playwright.config.ts",
+    "rootDir": "/home/szm7226/szm_forge/new ui/tests/e2e",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 1
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/home/szm7226/szm_forge/new ui/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {
+          "actualWorkers": 1
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "/home/szm7226/szm_forge/new ui/tests/e2e",
+        "testIgnore": [],
+        "testMatch": [
+          "**/*.@(spec|test).?(c|m)[jt]s?(x)"
+        ],
+        "timeout": 120000
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "missing",
+    "updateSourceMethod": "patch",
+    "version": "1.62.1",
+    "workers": 1,
+    "webServer": {
+      "command": "npm run dev",
+      "url": "http://localhost:3000",
+      "reuseExistingServer": true,
+      "timeout": 120000
+    }
+  },
+  "suites": [
+    {
+      "title": "assembly-accounting.spec.ts",
+      "file": "assembly-accounting.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "edits a two-box BOM and gearbox study, then verifies IDs and values in a fresh profile",
+          "ok": false,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 300000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "parallelIndex": 0,
+                  "status": "failed",
+                  "duration": 23099,
+                  "error": {
+                    "message": "Error: apiRequestContext.post: connect ECONNREFUSED 127.0.0.1:8000\nCall log:\n\u001b[2m  - → POST http://127.0.0.1:8000/cad/assembly-report\u001b[22m\n\u001b[2m    - user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.7922.34 Safari/537.36\u001b[22m\n\u001b[2m    - accept: */*\u001b[22m\n\u001b[2m    - accept-encoding: gzip,deflate,br\u001b[22m\n\u001b[2m    - content-type: application/json\u001b[22m\n\u001b[2m    - content-length: 351\u001b[22m\n",
+                    "stack": "Error: apiRequestContext.post: connect ECONNREFUSED 127.0.0.1:8000\nCall log:\n\u001b[2m  - → POST http://127.0.0.1:8000/cad/assembly-report\u001b[22m\n\u001b[2m    - user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.7922.34 Safari/537.36\u001b[22m\n\u001b[2m    - accept: */*\u001b[22m\n\u001b[2m    - accept-encoding: gzip,deflate,br\u001b[22m\n\u001b[2m    - content-type: application/json\u001b[22m\n\u001b[2m    - content-length: 351\u001b[22m\n\n    at assemblyReportForProject (/home/szm7226/szm_forge/new ui/tests/e2e/support/assemblyAccounting.ts:209:34)\n    at /home/szm7226/szm_forge/new ui/tests/e2e/assembly-accounting.spec.ts:96:32",
+                    "location": {
+                      "file": "/home/szm7226/szm_forge/new ui/tests/e2e/support/assemblyAccounting.ts",
+                      "column": 34,
+                      "line": 209
+                    },
+                    "snippet": "\u001b[90m   at \u001b[39msupport/assemblyAccounting.ts:209\n\n  207 |   const baseUrl = (process.env.SZM_CAD_BASE_URL ?? 'http://127.0.0.1:8000').replace(/\\/+$/, '');\n  208 |   const endpoint = `${baseUrl}/cad/assembly-report`;\n> 209 |   const response = await request.post(endpoint, {\n      |                                  ^\n  210 |     data: assemblyReportPayload(project, unknownDensityPartIds),\n  211 |   });\n  212 |   if (!response.ok()) {"
+                  },
+                  "errors": [
+                    {
+                      "location": {
+                        "file": "/home/szm7226/szm_forge/new ui/tests/e2e/support/assemblyAccounting.ts",
+                        "column": 34,
+                        "line": 209
+                      },
+                      "message": "Error: apiRequestContext.post: connect ECONNREFUSED 127.0.0.1:8000\nCall log:\n\u001b[2m  - → POST http://127.0.0.1:8000/cad/assembly-report\u001b[22m\n\u001b[2m    - user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/151.0.7922.34 Safari/537.36\u001b[22m\n\u001b[2m    - accept: */*\u001b[22m\n\u001b[2m    - accept-encoding: gzip,deflate,br\u001b[22m\n\u001b[2m    - content-type: application/json\u001b[22m\n\u001b[2m    - content-length: 351\u001b[22m\n\n\n   at support/assemblyAccounting.ts:209\n\n  207 |   const baseUrl = (process.env.SZM_CAD_BASE_URL ?? 'http://127.0.0.1:8000').replace(/\\/+$/, '');\n  208 |   const endpoint = `${baseUrl}/cad/assembly-report`;\n> 209 |   const response = await request.post(endpoint, {\n      |                                  ^\n  210 |     data: assemblyReportPayload(project, unknownDensityPartIds),\n  211 |   });\n  212 |   if (!response.ok()) {\n    at assemblyReportForProject (/home/szm7226/szm_forge/new ui/tests/e2e/support/assemblyAccounting.ts:209:34)\n    at /home/szm7226/szm_forge/new ui/tests/e2e/assembly-accounting.spec.ts:96:32"
+                    }
+                  ],
+                  "stdout": [
+                    {
+                      "text": "[10.014] Cancel preserved gearbox fdcbf021-45cb-474c-ac4b-71ec62abdd7a at revision 1, G4=48, 240 RPM.\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-26T07:18:16.854Z",
+                  "annotations": [],
+                  "attachments": [
+                    {
+                      "name": "error-context",
+                      "contentType": "text/markdown",
+                      "path": "/home/szm7226/szm_forge/new ui/test-results/assembly-accounting-edits--9a8ff-d-values-in-a-fresh-profile-chromium/error-context.md"
+                    }
+                  ],
+                  "errorLocation": {
+                    "file": "/home/szm7226/szm_forge/new ui/tests/e2e/support/assemblyAccounting.ts",
+                    "column": 34,
+                    "line": 209
+                  }
+                }
+              ],
+              "status": "unexpected"
+            }
+          ],
+          "id": "31ce46960903f5e36875-8b363b0067581ea61c4a",
+          "file": "assembly-accounting.spec.ts",
+          "line": 21,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "asset-shelf.spec.ts",
+      "file": "asset-shelf.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "search, preview and insert a bearing twice; undo one; save and reopen offline",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 6620,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-26T07:18:41.362Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "11be39b4d9182b89fc2b-7aedaa39f537a77cc8b1",
+          "file": "asset-shelf.spec.ts",
+          "line": 85,
+          "column": 1
+        },
+        {
+          "title": "a denied entry cannot be inserted",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5216,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-26T07:18:48.305Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "11be39b4d9182b89fc2b-8651392dce1a30add356",
+          "file": "asset-shelf.spec.ts",
+          "line": 127,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "build-identity.spec.ts",
+      "file": "build-identity.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "startup splash and Settings show the running UI build identity",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4957,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-26T07:18:53.557Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "5d96effd3940307a667f-0aaa63cedbc0021a3a0c",
+          "file": "build-identity.spec.ts",
+          "line": 3,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "cad-units-usd.spec.ts",
+      "file": "cad-units-usd.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "preserves manual mm and imported STEP metres through fresh-browser save/reopen and USD export",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 19626,
+                  "errors": [],
+                  "stdout": [
+                    {
+                      "text": "Assignment 003 browser round-trip: {\"reopenedParts\":[{\"name\":\"Box 1\",\"lengthUnit\":\"mm\",\"size\":{\"x\":100,\"y\":100,\"z\":100},\"position\":{\"x\":50,\"y\":0,\"z\":0}},{\"name\":\"Cube 10x10\",\"lengthUnit\":\"m\",\"size\":{\"x\":0.009999999776482582,\"y\":0.009999999776482582,\"z\":0.009999999776482582},\"position\":{\"x\":0,\"y\":0,\"z\":0}}],\"usdPath\":\"/home/szm7226/szm_forge/new ui/test-results/cad-units-usd-preserves-ma-31d21--save-reopen-and-USD-export-chromium/assignment-003-browser.usda\",\"historicalPartWarning\":\"\\\"Box 1\\\" has no recorded length unit\"}\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-26T07:18:58.567Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "452247dfa4c756a97576-63ea2958d0052279e792",
+          "file": "cad-units-usd.spec.ts",
+          "line": 27,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "engineering-starter.spec.ts",
+      "file": "engineering-starter.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "connected release: full engineering starter workflow from a clean profile",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 420000,
+              "annotations": [
+                {
+                  "type": "gate-failure",
+                  "description": "first failed step: S2 — reach the real local CAD service · CAD service: unreachable at http://127.0.0.1:8010 (fetch failed) · CAD kernel shows UNREACHABLE · tested revision: unspecified revision"
+                },
+                {
+                  "type": "skip",
+                  "description": "The real CAD service is required for the connected starter",
+                  "location": {
+                    "file": "/home/szm7226/szm_forge/new ui/tests/e2e/engineering-starter.spec.ts",
+                    "line": 610,
+                    "column": 10
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 5331,
+                  "errors": [],
+                  "stdout": [
+                    {
+                      "text": "[starter] GATE-FAIL first failed step: S2 — reach the real local CAD service · CAD service: unreachable at http://127.0.0.1:8010 (fetch failed) · CAD kernel shows UNREACHABLE · tested revision: unspecified revision\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-26T07:21:51.375Z",
+                  "annotations": [
+                    {
+                      "type": "gate-failure",
+                      "description": "first failed step: S2 — reach the real local CAD service · CAD service: unreachable at http://127.0.0.1:8010 (fetch failed) · CAD kernel shows UNREACHABLE · tested revision: unspecified revision"
+                    },
+                    {
+                      "type": "skip",
+                      "description": "The real CAD service is required for the connected starter",
+                      "location": {
+                        "file": "/home/szm7226/szm_forge/new ui/tests/e2e/engineering-starter.spec.ts",
+                        "line": 610,
+                        "column": 10
+                      }
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "starter-measurements",
+                      "contentType": "application/json",
+                      "body": "ewogICJyZXZpc2lvbiI6ICJ1bnNwZWNpZmllZCByZXZpc2lvbiIsCiAgInN0cmljdCI6IGZhbHNlLAogICJzZXJ2aWNlT2ZmIjogZmFsc2UsCiAgInRhbGx5IjogewogICAgInBhc3NlZCI6IDIsCiAgICAiZmFpbGVkIjogMSwKICAgICJibG9ja2VkIjogMAogIH0sCiAgIm91dGNvbWVzIjogWwogICAgewogICAgICAic3RlcCI6ICJTMCIsCiAgICAgICJzdGF0dXMiOiAicGFzcyIsCiAgICAgICJub3RlIjogImZyZXNoIGNvbnRleHQsIG5vIGNvb2tpZXMgb3Igc3RvcmVkIG9yaWdpbnMiCiAgICB9LAogICAgewogICAgICAic3RlcCI6ICJTMSIsCiAgICAgICJzdGF0dXMiOiAicGFzcyIsCiAgICAgICJub3RlIjogInNlcnZlZCBlbnRyeSBzaGEyNTYgODM3ZWMyYjZhZDc5YWI2NuKApiIKICAgIH0sCiAgICB7CiAgICAgICJzdGVwIjogIlMyIiwKICAgICAgInN0YXR1cyI6ICJmYWlsIiwKICAgICAgIm5vdGUiOiAiZmlyc3QgZmFpbGVkIHN0ZXA6IFMyIOKAlCByZWFjaCB0aGUgcmVhbCBsb2NhbCBDQUQgc2VydmljZSDCtyBDQUQgc2VydmljZTogdW5yZWFjaGFibGUgYXQgaHR0cDovLzEyNy4wLjAuMTo4MDEwIChmZXRjaCBmYWlsZWQpIMK3IENBRCBrZXJuZWwgc2hvd3MgVU5SRUFDSEFCTEUgwrcgdGVzdGVkIHJldmlzaW9uOiB1bnNwZWNpZmllZCByZXZpc2lvbiIKICAgIH0KICBdLAogICJtZWFzdXJlbWVudHMiOiBbCiAgICB7CiAgICAgICJzdGVwIjogIlMxIiwKICAgICAgIm5hbWUiOiAiU2VydmVkIGVudHJ5IGRpZ2VzdCAoc2hhMjU2KSIsCiAgICAgICJ2YWx1ZSI6ICI4MzdlYzJiNmFkNzlhYjY2NWMxYTkyZjQxZjBlODc1ZmNhZmE1ZmJkYjFhNGJkNjIzMGQwOThjZTI1NjkzNzRiIiwKICAgICAgInVuaXQiOiAiIiwKICAgICAgInNvdXJjZSI6ICJHRVQgLyByZXNwb25zZSBib2R5IgogICAgfSwKICAgIHsKICAgICAgInN0ZXAiOiAiUzEiLAogICAgICAibmFtZSI6ICJUZXN0ZWQgcmV2aXNpb24gbGFiZWwiLAogICAgICAidmFsdWUiOiAidW5zcGVjaWZpZWQgcmV2aXNpb24iLAogICAgICAidW5pdCI6ICIiLAogICAgICAic291cmNlIjogIlNaTV9TVEFSVEVSX1JFVklTSU9OIgogICAgfSwKICAgIHsKICAgICAgInN0ZXAiOiAiUzEiLAogICAgICAibmFtZSI6ICJVSSBidWlsZCBpZGVudGl0eSIsCiAgICAgICJ2YWx1ZSI6ICJVSSA3ZWJhNGRhNGQgwrcgMjAyNi0xMi0yNiIsCiAgICAgICJ1bml0IjogIiIsCiAgICAgICJzb3VyY2UiOiAiZGF0YS10ZXN0aWQ9dWktYnVpbGQtaWRlbnRpdHkiCiAgICB9LAogICAgewogICAgICAic3RlcCI6ICJTMiIsCiAgICAgICJuYW1lIjogIkNBRCBzZXJ2aWNlIHByb2JlIiwKICAgICAgInZhbHVlIjogInVucmVhY2hhYmxlIGF0IGh0dHA6Ly8xMjcuMC4wLjE6ODAxMCAoZmV0Y2ggZmFpbGVkKSIsCiAgICAgICJ1bml0IjogIiIsCiAgICAgICJzb3VyY2UiOiAiaHR0cDovLzEyNy4wLjAuMTo4MDEwL2NhZC9oZWFsdGgiCiAgICB9LAogICAgewogICAgICAic3RlcCI6ICJTMiIsCiAgICAgICJuYW1lIjogIlN0YXR1cyBiYXIgZW5naW5lIGNoaXAiLAogICAgICAidmFsdWUiOiAiQkFDS0VORCBMSVZFIiwKICAgICAgInVuaXQiOiAiIiwKICAgICAgInNvdXJjZSI6ICJzdGF0dXMgYmFyIMK3IEJhY2tlbmRDb250ZXh0LmNvbm5lY3RlZCIKICAgIH0sCiAgICB7CiAgICAgICJzdGVwIjogIlMyIiwKICAgICAgIm5hbWUiOiAiQ0FEIGtlcm5lbCBzdGF0dXMiLAogICAgICAidmFsdWUiOiAiVU5SRUFDSEFCTEUiLAogICAgICAidW5pdCI6ICIiLAogICAgICAic291cmNlIjogIkNvbW1hbmQgQ2VudGVyIMK3IENBRCBrZXJuZWwgc2VydmljZSBub3QgcmVhY2hhYmxlIgogICAgfQogIF0KfQ=="
+                    },
+                    {
+                      "name": "blocked-outbound-origins",
+                      "contentType": "text/plain",
+                      "body": "aHR0cHM6Ly9mb250cy5nb29nbGVhcGlzLmNvbQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "a74db58f3b2bc52d1ce3-bc53e194ddf21c068acf",
+          "file": "engineering-starter.spec.ts",
+          "line": 575,
+          "column": 19
+        },
+        {
+          "title": "connected reachable controls: 100/10 mm, material edit, save and reopen, 240/360 RPM",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 360000,
+              "annotations": [
+                {
+                  "type": "note",
+                  "description": "[S2] CAD service unreachable at http://127.0.0.1:8010 (fetch failed); CAD kernel shows UNREACHABLE"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 35727,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-26T07:21:56.918Z",
+                  "annotations": [
+                    {
+                      "type": "note",
+                      "description": "[S2] CAD service unreachable at http://127.0.0.1:8010 (fetch failed); CAD kernel shows UNREACHABLE"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "starter-measurements",
+                      "contentType": "application/json",
+                      "body": "ewogICJyZXZpc2lvbiI6ICJ1bnNwZWNpZmllZCByZXZpc2lvbiIsCiAgInN0cmljdCI6IGZhbHNlLAogICJzZXJ2aWNlT2ZmIjogZmFsc2UsCiAgInRhbGx5IjogewogICAgInBhc3NlZCI6IDcsCiAgICAiZmFpbGVkIjogMCwKICAgICJibG9ja2VkIjogMAogIH0sCiAgIm91dGNvbWVzIjogWwogICAgewogICAgICAic3RlcCI6ICJTMCIsCiAgICAgICJzdGF0dXMiOiAicGFzcyIsCiAgICAgICJub3RlIjogImZyZXNoIGNvbnRleHQsIG5vIGNvb2tpZXMgb3Igc3RvcmVkIG9yaWdpbnMiCiAgICB9LAogICAgewogICAgICAic3RlcCI6ICJTNCIsCiAgICAgICJzdGF0dXMiOiAicGFzcyIsCiAgICAgICJub3RlIjogIjEwMCAvIDEwIG1tIOKGkiAxMC4wMDAwIDoxIgogICAgfSwKICAgIHsKICAgICAgInN0ZXAiOiAiUzciLAogICAgICAic3RhdHVzIjogInBhc3MiLAogICAgICAibm90ZSI6ICJlZGl0IDEwIOKGkiAyMCBtbSDihpIgNS4wMDAwIDoxIgogICAgfSwKICAgIHsKICAgICAgInN0ZXAiOiAiUzViIiwKICAgICAgInN0YXR1cyI6ICJwYXNzIiwKICAgICAgIm5vdGUiOiAiQWwgNzA3NS1UNiBhc3NpZ25lZCBhbmQgc2hvd24gdHdpY2UgKGNhcmQgKyBCT00pIgogICAgfSwKICAgIHsKICAgICAgInN0ZXAiOiAiUzgiLAogICAgICAic3RhdHVzIjogInBhc3MiLAogICAgICAibm90ZSI6ICJzYXZlZCAxMDAvMjAgbW0gKyBtMjsgcmVvcGVuZWQgMTAwLzIwIG1tIgogICAgfSwKICAgIHsKICAgICAgInN0ZXAiOiAiUzkiLAogICAgICAic3RhdHVzIjogInBhc3MiLAogICAgICAibm90ZSI6ICJnZWFyIHN0dWR5IDI0MCDihpIgMzYwIFJQTSIKICAgIH0sCiAgICB7CiAgICAgICJzdGVwIjogIlM5IiwKICAgICAgInN0YXR1cyI6ICJwYXNzIiwKICAgICAgIm5vdGUiOiAic2F2ZWQgRzQ9MzIgc3R1ZHkgcmVvcGVucyBhdCAzNjAgUlBNIgogICAgfQogIF0sCiAgIm1lYXN1cmVtZW50cyI6IFsKICAgIHsKICAgICAgInN0ZXAiOiAiUzEiLAogICAgICAibmFtZSI6ICJTZXJ2ZWQgZW50cnkgZGlnZXN0IChzaGEyNTYpIiwKICAgICAgInZhbHVlIjogIjgzN2VjMmI2YWQ3OWFiNjY1YzFhOTJmNDFmMGU4NzVmY2FmYTVmYmRiMWE0YmQ2MjMwZDA5OGNlMjU2OTM3NGIiLAogICAgICAidW5pdCI6ICIiLAogICAgICAic291cmNlIjogIkdFVCAvIHJlc3BvbnNlIGJvZHkiCiAgICB9LAogICAgewogICAgICAic3RlcCI6ICJTMSIsCiAgICAgICJuYW1lIjogIlRlc3RlZCByZXZpc2lvbiBsYWJlbCIsCiAgICAgICJ2YWx1ZSI6ICJ1bnNwZWNpZmllZCByZXZpc2lvbiIsCiAgICAgICJ1bml0IjogIiIsCiAgICAgICJzb3VyY2UiOiAiU1pNX1NUQVJURVJfUkVWSVNJT04iCiAgICB9LAogICAgewogICAgICAic3RlcCI6ICJTMSIsCiAgICAgICJuYW1lIjogIlVJIGJ1aWxkIGlkZW50aXR5IiwKICAgICAgInZhbHVlIjogIlVJIDdlYmE0ZGE0ZCDCtyAyMDI2LTEyLTI2IiwKICAgICAgInVuaXQiOiAiIiwKICAgICAgInNvdXJjZSI6ICJkYXRhLXRlc3RpZD11aS1idWlsZC1pZGVudGl0eSIKICAgIH0sCiAgICB7CiAgICAgICJzdGVwIjogIlMyIiwKICAgICAgIm5hbWUiOiAiQ0FEIHNlcnZpY2UgcHJvYmUiLAogICAgICAidmFsdWUiOiAidW5yZWFjaGFibGUgYXQgaHR0cDovLzEyNy4wLjAuMTo4MDEwIChmZXRjaCBmYWlsZWQpIiwKICAgICAgInVuaXQiOiAiIiwKICAgICAgInNvdXJjZSI6ICJodHRwOi8vMTI3LjAuMC4xOjgwMTAvY2FkL2hlYWx0aCIKICAgIH0sCiAgICB7CiAgICAgICJzdGVwIjogIlMyIiwKICAgICAgIm5hbWUiOiAiU3RhdHVzIGJhciBlbmdpbmUgY2hpcCIsCiAgICAgICJ2YWx1ZSI6ICJCQUNLRU5EIExJVkUiLAogICAgICAidW5pdCI6ICIiLAogICAgICAic291cmNlIjogInN0YXR1cyBiYXIgwrcgQmFja2VuZENvbnRleHQuY29ubmVjdGVkIgogICAgfSwKICAgIHsKICAgICAgInN0ZXAiOiAiUzIiLAogICAgICAibmFtZSI6ICJDQUQga2VybmVsIHN0YXR1cyIsCiAgICAgICJ2YWx1ZSI6ICJVTlJFQUNIQUJMRSIsCiAgICAgICJ1bml0IjogIiIsCiAgICAgICJzb3VyY2UiOiAiQ29tbWFuZCBDZW50ZXIgwrcgQ0FEIGtlcm5lbCBzZXJ2aWNlIG5vdCByZWFjaGFibGUiCiAgICB9LAogICAgewogICAgICAic3RlcCI6ICJTNCIsCiAgICAgICJuYW1lIjogIkJveCAxIHdpZHRoIiwKICAgICAgInZhbHVlIjogIjEwMCIsCiAgICAgICJ1bml0IjogIm1tIiwKICAgICAgImV4cGVjdGVkIjogIjEwMCBtbSIsCiAgICAgICJzb3VyY2UiOiAiaW5zcGVjdG9yIFdJRFRIIChYKSIKICAgIH0sCiAgICB7CiAgICAgICJzdGVwIjogIlM0IiwKICAgICAgIm5hbWUiOiAiQm94IDIgd2lkdGgiLAogICAgICAidmFsdWUiOiAiMTAiLAogICAgICAidW5pdCI6ICJtbSIsCiAgICAgICJleHBlY3RlZCI6ICIxMCBtbSIsCiAgICAgICJzb3VyY2UiOiAiaW5zcGVjdG9yIFdJRFRIIChYKSIKICAgIH0sCiAgICB7CiAgICAgICJzdGVwIjogIlM0IiwKICAgICAgIm5hbWUiOiAiV2lkdGggcmF0aW8gYmVmb3JlIGVkaXRpbmciLAogICAgICAidmFsdWUiOiAiMTAuMDAwMCIsCiAgICAgICJ1bml0IjogIjoxIiwKICAgICAgImV4cGVjdGVkIjogIjEwIDoxIiwKICAgICAgInNvdXJjZSI6ICJpbnNwZWN0b3IgV0lEVEggKFgpIgogICAgfSwKICAgIHsKICAgICAgInN0ZXAiOiAiUzciLAogICAgICAibmFtZSI6ICJXaWR0aCByYXRpbyBhZnRlciBlZGl0aW5nIHRvIDIwIG1tIiwKICAgICAgInZhbHVlIjogIjUuMDAwMCIsCiAgICAgICJ1bml0IjogIjoxIiwKICAgICAgImV4cGVjdGVkIjogIjUgOjEiLAogICAgICAic291cmNlIjogImluc3BlY3RvciBXSURUSCAoWCkiCiAgICB9LAogICAgewogICAgICAic3RlcCI6ICJTNWIiLAogICAgICAibmFtZSI6ICJTZWxlY3RlZCBtYXRlcmlhbCIsCiAgICAgICJ2YWx1ZSI6ICJBbCA3MDc1LVQ2IiwKICAgICAgInVuaXQiOiAiIiwKICAgICAgInNvdXJjZSI6ICJGVUxMIEJPRFkgJiBNQVRFUklBTFMgY2F0YWxvZ3VlIgogICAgfSwKICAgIHsKICAgICAgInN0ZXAiOiAiUzgiLAogICAgICAibmFtZSI6ICJTYXZlZCB3aWR0aHMgKEJveCAxIC8gQm94IDIpIiwKICAgICAgInZhbHVlIjogIjEwMCAvIDIwIiwKICAgICAgInVuaXQiOiAibW0iLAogICAgICAiZXhwZWN0ZWQiOiAiMTAwIC8gMjAiLAogICAgICAic291cmNlIjogImRvd25sb2FkZWQgcHJvamVjdCBmaWxlIMK3IGJvZHlQYXJ0cyIKICAgIH0sCiAgICB7CiAgICAgICJzdGVwIjogIlM4IiwKICAgICAgIm5hbWUiOiAiUmVvcGVuZWQgd2lkdGhzIChCb3ggMSAvIEJveCAyKSIsCiAgICAgICJ2YWx1ZSI6ICIxMDAgLyAyMCIsCiAgICAgICJ1bml0IjogIm1tIiwKICAgICAgImV4cGVjdGVkIjogIjEwMCAvIDIwIiwKICAgICAgInNvdXJjZSI6ICJpbnNwZWN0b3IgV0lEVEggKFgpIGFmdGVyIHJlb3BlbiIKICAgIH0sCiAgICB7CiAgICAgICJzdGVwIjogIlM5IiwKICAgICAgIm5hbWUiOiAiT3V0cHV0IHNwZWVkIGF0IEc0PTQ4VCIsCiAgICAgICJ2YWx1ZSI6ICIyNDAiLAogICAgICAidW5pdCI6ICJSUE0iLAogICAgICAiZXhwZWN0ZWQiOiAiMjQwIiwKICAgICAgInNvdXJjZSI6ICJHZWFyYm94IHN0dWR5IMK3IE91dHB1dCBzcGVlZCIKICAgIH0sCiAgICB7CiAgICAgICJzdGVwIjogIlM5IiwKICAgICAgIm5hbWUiOiAiT3V0cHV0IHNwZWVkIGF0IEc0PTMyVCIsCiAgICAgICJ2YWx1ZSI6ICIzNjAiLAogICAgICAidW5pdCI6ICJSUE0iLAogICAgICAiZXhwZWN0ZWQiOiAiMzYwIiwKICAgICAgInNvdXJjZSI6ICJHZWFyYm94IHN0dWR5IMK3IE91dHB1dCBzcGVlZCIKICAgIH0sCiAgICB7CiAgICAgICJzdGVwIjogIlM5IiwKICAgICAgIm5hbWUiOiAiUmVvcGVuZWQgb3V0cHV0IHNwZWVkIGF0IEc0PTMyVCIsCiAgICAgICJ2YWx1ZSI6ICIzNjAiLAogICAgICAidW5pdCI6ICJSUE0iLAogICAgICAiZXhwZWN0ZWQiOiAiMzYwIiwKICAgICAgInNvdXJjZSI6ICJHZWFyYm94IHN0dWR5IGFmdGVyIHJlb3BlbiIKICAgIH0KICBdCn0="
+                    },
+                    {
+                      "name": "blocked-outbound-origins",
+                      "contentType": "text/plain",
+                      "body": "aHR0cHM6Ly9mb250cy5nb29nbGVhcGlzLmNvbQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a74db58f3b2bc52d1ce3-2136bb8b0da856ccde61",
+          "file": "engineering-starter.spec.ts",
+          "line": 1077,
+          "column": 19
+        },
+        {
+          "title": "connected independent check: real CAD service gives 7.8 g for a 10 mm steel primitive",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [
+                {
+                  "type": "blocked",
+                  "description": "real CAD service unavailable — unreachable at http://127.0.0.1:8010 (fetch failed); start it with: uvicorn cad_service.main:app --port 8010"
+                },
+                {
+                  "type": "skip",
+                  "description": "real CAD service unavailable — unreachable at http://127.0.0.1:8010 (fetch failed); start it with: uvicorn cad_service.main:app --port 8010",
+                  "location": {
+                    "file": "/home/szm7226/szm_forge/new ui/tests/e2e/engineering-starter.spec.ts",
+                    "line": 1403,
+                    "column": 10
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 27,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-26T07:22:32.670Z",
+                  "annotations": [
+                    {
+                      "type": "blocked",
+                      "description": "real CAD service unavailable — unreachable at http://127.0.0.1:8010 (fetch failed); start it with: uvicorn cad_service.main:app --port 8010"
+                    },
+                    {
+                      "type": "skip",
+                      "description": "real CAD service unavailable — unreachable at http://127.0.0.1:8010 (fetch failed); start it with: uvicorn cad_service.main:app --port 8010",
+                      "location": {
+                        "file": "/home/szm7226/szm_forge/new ui/tests/e2e/engineering-starter.spec.ts",
+                        "line": 1403,
+                        "column": 10
+                      }
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "starter-measurements",
+                      "contentType": "application/json",
+                      "body": "ewogICJyZXZpc2lvbiI6ICJ1bnNwZWNpZmllZCByZXZpc2lvbiIsCiAgInN0cmljdCI6IGZhbHNlLAogICJzZXJ2aWNlT2ZmIjogZmFsc2UsCiAgInRhbGx5IjogewogICAgInBhc3NlZCI6IDAsCiAgICAiZmFpbGVkIjogMCwKICAgICJibG9ja2VkIjogMQogIH0sCiAgIm91dGNvbWVzIjogWwogICAgewogICAgICAic3RlcCI6ICJYMSIsCiAgICAgICJzdGF0dXMiOiAiYmxvY2tlZCIsCiAgICAgICJub3RlIjogInJlYWwgQ0FEIHNlcnZpY2UgdW5hdmFpbGFibGUg4oCUIHVucmVhY2hhYmxlIGF0IGh0dHA6Ly8xMjcuMC4wLjE6ODAxMCAoZmV0Y2ggZmFpbGVkKTsgc3RhcnQgaXQgd2l0aDogdXZpY29ybiBjYWRfc2VydmljZS5tYWluOmFwcCAtLXBvcnQgODAxMCIKICAgIH0KICBdLAogICJtZWFzdXJlbWVudHMiOiBbCiAgICB7CiAgICAgICJzdGVwIjogIlgxIiwKICAgICAgIm5hbWUiOiAiQ0FEIHNlcnZpY2UgcHJvYmUiLAogICAgICAidmFsdWUiOiAidW5yZWFjaGFibGUgYXQgaHR0cDovLzEyNy4wLjAuMTo4MDEwIChmZXRjaCBmYWlsZWQpIiwKICAgICAgInVuaXQiOiAiIiwKICAgICAgInNvdXJjZSI6ICJodHRwOi8vMTI3LjAuMC4xOjgwMTAvY2FkL2hlYWx0aCIKICAgIH0KICBdCn0="
+                    }
+                  ]
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "a74db58f3b2bc52d1ce3-04684bc16cf9d6485588",
+          "file": "engineering-starter.spec.ts",
+          "line": 1384,
+          "column": 19
+        },
+        {
+          "title": "negative control: hiding one action turns the gate red",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [
+                {
+                  "type": "blocked",
+                  "description": "first failed step: N1 — save the project from the File dialog · missing control on this build; input negative-control (action hidden on purpose) is not integrated · owner: independent desktop tester · CAD service: unreachable at http://127.0.0.1:8010 (fetch failed) · tested revision: unspecified revision"
+                },
+                {
+                  "type": "red-control",
+                  "description": "first failed step: N1 — save the project from the File dialog · missing control on this build; input negative-control (action hidden on purpose) is not integrated · owner: independent desktop tester · CAD service: unreachable at http://127.0.0.1:8010 (fetch failed) · tested revision: unspecified revision"
+                }
+              ],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 2,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9870,
+                  "errors": [],
+                  "stdout": [
+                    {
+                      "text": "[starter] BLOCKED first failed step: N1 — save the project from the File dialog · missing control on this build; input negative-control (action hidden on purpose) is not integrated · owner: independent desktop tester · CAD service: unreachable at http://127.0.0.1:8010 (fetch failed) · tested revision: unspecified revision\n"
+                    },
+                    {
+                      "text": "[starter] RED-CONTROL first failed step: N1 — save the project from the File dialog · missing control on this build; input negative-control (action hidden on purpose) is not integrated · owner: independent desktop tester · CAD service: unreachable at http://127.0.0.1:8010 (fetch failed) · tested revision: unspecified revision\n"
+                    }
+                  ],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-26T07:22:32.721Z",
+                  "annotations": [
+                    {
+                      "type": "blocked",
+                      "description": "first failed step: N1 — save the project from the File dialog · missing control on this build; input negative-control (action hidden on purpose) is not integrated · owner: independent desktop tester · CAD service: unreachable at http://127.0.0.1:8010 (fetch failed) · tested revision: unspecified revision"
+                    },
+                    {
+                      "type": "red-control",
+                      "description": "first failed step: N1 — save the project from the File dialog · missing control on this build; input negative-control (action hidden on purpose) is not integrated · owner: independent desktop tester · CAD service: unreachable at http://127.0.0.1:8010 (fetch failed) · tested revision: unspecified revision"
+                    }
+                  ],
+                  "attachments": [
+                    {
+                      "name": "starter-measurements",
+                      "contentType": "application/json",
+                      "body": "ewogICJyZXZpc2lvbiI6ICJ1bnNwZWNpZmllZCByZXZpc2lvbiIsCiAgInN0cmljdCI6IGZhbHNlLAogICJzZXJ2aWNlT2ZmIjogZmFsc2UsCiAgInRhbGx5IjogewogICAgInBhc3NlZCI6IDAsCiAgICAiZmFpbGVkIjogMCwKICAgICJibG9ja2VkIjogMQogIH0sCiAgIm91dGNvbWVzIjogWwogICAgewogICAgICAic3RlcCI6ICJOMSIsCiAgICAgICJzdGF0dXMiOiAiYmxvY2tlZCIsCiAgICAgICJub3RlIjogImZpcnN0IGZhaWxlZCBzdGVwOiBOMSDigJQgc2F2ZSB0aGUgcHJvamVjdCBmcm9tIHRoZSBGaWxlIGRpYWxvZyDCtyBtaXNzaW5nIGNvbnRyb2wgb24gdGhpcyBidWlsZDsgaW5wdXQgbmVnYXRpdmUtY29udHJvbCAoYWN0aW9uIGhpZGRlbiBvbiBwdXJwb3NlKSBpcyBub3QgaW50ZWdyYXRlZCDCtyBvd25lcjogaW5kZXBlbmRlbnQgZGVza3RvcCB0ZXN0ZXIgwrcgQ0FEIHNlcnZpY2U6IHVucmVhY2hhYmxlIGF0IGh0dHA6Ly8xMjcuMC4wLjE6ODAxMCAoZmV0Y2ggZmFpbGVkKSDCtyB0ZXN0ZWQgcmV2aXNpb246IHVuc3BlY2lmaWVkIHJldmlzaW9uIgogICAgfQogIF0sCiAgIm1lYXN1cmVtZW50cyI6IFsKICAgIHsKICAgICAgInN0ZXAiOiAiTjEiLAogICAgICAibmFtZSI6ICJSZWQgY29udHJvbCBwcm9kdWNlZCBieSBoaWRpbmcgb25lIGFjdGlvbiIsCiAgICAgICJ2YWx1ZSI6ICJmaXJzdCBmYWlsZWQgc3RlcDogTjEg4oCUIHNhdmUgdGhlIHByb2plY3QgZnJvbSB0aGUgRmlsZSBkaWFsb2cgwrcgbWlzc2luZyBjb250cm9sIG9uIHRoaXMgYnVpbGQ7IGlucHV0IG5lZ2F0aXZlLWNvbnRyb2wgKGFjdGlvbiBoaWRkZW4gb24gcHVycG9zZSkgaXMgbm90IGludGVncmF0ZWQgwrcgb3duZXI6IGluZGVwZW5kZW50IGRlc2t0b3AgdGVzdGVyIMK3IENBRCBzZXJ2aWNlOiB1bnJlYWNoYWJsZSBhdCBodHRwOi8vMTI3LjAuMC4xOjgwMTAgKGZldGNoIGZhaWxlZCkgwrcgdGVzdGVkIHJldmlzaW9uOiB1bnNwZWNpZmllZCByZXZpc2lvbiIsCiAgICAgICJ1bml0IjogIiIsCiAgICAgICJleHBlY3RlZCI6ICJtZXNzYWdlIHN0YXJ0cyB3aXRoIFwiZmlyc3QgZmFpbGVkIHN0ZXA6IE4xXCIiLAogICAgICAic291cmNlIjogImdhdGVDb250cm9sIG9uIGEgZGlzcGxheTpub25lIGJ1dHRvbiIKICAgIH0KICBdCn0="
+                    },
+                    {
+                      "name": "blocked-outbound-origins",
+                      "contentType": "text/plain",
+                      "body": "aHR0cHM6Ly9mb250cy5nb29nbGVhcGlzLmNvbQ=="
+                    }
+                  ]
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "a74db58f3b2bc52d1ce3-ad1ede1bb8e5d56b26fb",
+          "file": "engineering-starter.spec.ts",
+          "line": 1476,
+          "column": 19
+        }
+      ]
+    },
+    {
+      "title": "furniture.spec.ts",
+      "file": "furniture.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Furniture Workshop Workflow",
+          "file": "furniture.spec.ts",
+          "line": 3,
+          "column": 6,
+          "specs": [
+            {
+              "title": "Completes Ladder Flow",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 10152,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-26T07:19:18.243Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "8a09c3a42d188bed678f-b8a03594221d35189a04",
+              "file": "furniture.spec.ts",
+              "line": 4,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "gearbox-study.spec.ts",
+      "file": "gearbox-study.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "gearbox operating outputs and schematic follow the same tooth counts",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 60000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 12343,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-26T07:19:28.449Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "f90d7708811fc0a6385c-ef96c3477015895b38af",
+          "file": "gearbox-study.spec.ts",
+          "line": 6,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "observation-system.spec.ts",
+      "file": "observation-system.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Action Observation System",
+          "file": "observation-system.spec.ts",
+          "line": 3,
+          "column": 6,
+          "specs": [
+            {
+              "title": "Reports when the passive observation backend is unavailable",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 5238,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-26T07:19:40.825Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "c2cfa9a5fb7c58048e97-c09bec631c60ee7b24e5",
+              "file": "observation-system.spec.ts",
+              "line": 4,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "open-example.spec.ts",
+      "file": "open-example.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "opens the mixed-unit example from File, measures 100 mm and 10 mm, edits the cube and reopens",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 18209,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-26T07:19:46.105Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "6004fdca1de221a96093-aea7c08a52da9851f447",
+          "file": "open-example.spec.ts",
+          "line": 127,
+          "column": 1
+        },
+        {
+          "title": "cancel and a corrupt sample leave the edited document unchanged; reopening restarts from the original",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 15016,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-26T07:20:04.340Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "6004fdca1de221a96093-c1ab85effbf12ef156f7",
+          "file": "open-example.spec.ts",
+          "line": 229,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "project-file.spec.ts",
+      "file": "project-file.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "opens a historical v1 project through the file dialog and preserves the gearbox study",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 5676,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-26T07:20:19.408Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e5a8b18a43e61ede14fd-e76fa9eba99c953024dc",
+          "file": "project-file.spec.ts",
+          "line": 27,
+          "column": 1
+        },
+        {
+          "title": "rejects dangling joint endpoints without replacing the recovery snapshot",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 4828,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-26T07:20:25.110Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e5a8b18a43e61ede14fd-67d89980e19e588433c6",
+          "file": "project-file.spec.ts",
+          "line": 57,
+          "column": 1
+        },
+        {
+          "title": "creates a part, shares it with assembly, and reopens its project in a fresh browser",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 21342,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-26T07:20:29.967Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e5a8b18a43e61ede14fd-eb3023f2d2f830acb68e",
+          "file": "project-file.spec.ts",
+          "line": 83,
+          "column": 1
+        },
+        {
+          "title": "opens a historical v1 project with omitted collections and normalizes its recovery snapshot",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 9797,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-26T07:20:51.350Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e5a8b18a43e61ede14fd-c9113b2bad6decc23008",
+          "file": "project-file.spec.ts",
+          "line": 171,
+          "column": 1
+        },
+        {
+          "title": "cancels and rejects orphan-joint imports without losing the last good assembly",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 120000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 25535,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-26T07:21:01.208Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e5a8b18a43e61ede14fd-939c39c000654ea49349",
+          "file": "project-file.spec.ts",
+          "line": 193,
+          "column": 1
+        },
+        {
+          "title": "an interrupted autosave keeps the previous complete project in a fresh context",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 180000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "chromium",
+              "projectName": "chromium",
+              "results": [
+                {
+                  "workerIndex": 1,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 18151,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-26T07:21:26.789Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "e5a8b18a43e61ede14fd-a72e53b34778ef411ba0",
+          "file": "project-file.spec.ts",
+          "line": 257,
+          "column": 1
+        }
+      ]
+    },
+    {
+      "title": "simulation-optimizer.spec.ts",
+      "file": "simulation-optimizer.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Simulation Optimizer Workflow",
+          "file": "simulation-optimizer.spec.ts",
+          "line": 3,
+          "column": 6,
+          "specs": [
+            {
+              "title": "Reports when no validated optimizer is available",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 5366,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-26T07:21:44.995Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "3a08b4325cb4e79cec97-fe4132a4ab2c1c39da72",
+              "file": "simulation-optimizer.spec.ts",
+              "line": 4,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "world-bounds.spec.ts",
+      "file": "world-bounds.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "installed CAD dashboard",
+          "file": "world-bounds.spec.ts",
+          "line": 32,
+          "column": 6,
+          "specs": [
+            {
+              "title": "preserves both 10 mm local sizes across a world move in either insertion order",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Set SZM_DASHBOARD_URL for the packaged dashboard. The Workshop dev server has no CAD workbench.",
+                      "location": {
+                        "file": "/home/szm7226/szm_forge/new ui/tests/e2e/world-bounds.spec.ts",
+                        "line": 33,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": -1,
+                      "parallelIndex": -1,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-26T07:22:42.621Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "Set SZM_DASHBOARD_URL for the packaged dashboard. The Workshop dev server has no CAD workbench.",
+                          "location": {
+                            "file": "/home/szm7226/szm_forge/new ui/tests/e2e/world-bounds.spec.ts",
+                            "line": 33,
+                            "column": 8
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "519722fb1deaf8847cd9-2e7eadf6cb4dc23711e3",
+              "file": "world-bounds.spec.ts",
+              "line": 35,
+              "column": 3
+            },
+            {
+              "title": "rejects overflow and rotates an unequal box in the world frame",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Set SZM_DASHBOARD_URL for the packaged dashboard. The Workshop dev server has no CAD workbench.",
+                      "location": {
+                        "file": "/home/szm7226/szm_forge/new ui/tests/e2e/world-bounds.spec.ts",
+                        "line": 33,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": -1,
+                      "parallelIndex": -1,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-26T07:22:42.621Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "Set SZM_DASHBOARD_URL for the packaged dashboard. The Workshop dev server has no CAD workbench.",
+                          "location": {
+                            "file": "/home/szm7226/szm_forge/new ui/tests/e2e/world-bounds.spec.ts",
+                            "line": 33,
+                            "column": 8
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "519722fb1deaf8847cd9-3542c37e0ef147b391fd",
+              "file": "world-bounds.spec.ts",
+              "line": 68,
+              "column": 3
+            },
+            {
+              "title": "edits one mounting definition and persists the surviving occurrence ID",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 120000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Set SZM_DASHBOARD_URL for the packaged dashboard. The Workshop dev server has no CAD workbench.",
+                      "location": {
+                        "file": "/home/szm7226/szm_forge/new ui/tests/e2e/world-bounds.spec.ts",
+                        "line": 33,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": -1,
+                      "parallelIndex": -1,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-26T07:22:42.621Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "Set SZM_DASHBOARD_URL for the packaged dashboard. The Workshop dev server has no CAD workbench.",
+                          "location": {
+                            "file": "/home/szm7226/szm_forge/new ui/tests/e2e/world-bounds.spec.ts",
+                            "line": 33,
+                            "column": 8
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "519722fb1deaf8847cd9-3425199c75c7a5454382",
+              "file": "world-bounds.spec.ts",
+              "line": 87,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-26T07:18:12.991Z",
+    "duration": 269749.26999999996,
+    "expected": 18,
+    "skipped": 5,
+    "unexpected": 1,
+    "flaky": 0
+  }
+}
