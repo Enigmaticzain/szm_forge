@@ -1,0 +1,12 @@
+$ # build (only pre-existing unused-parameter warnings from AttachmentManager.cpp are expected)
+$ g++ -std=c++20 -Wall -Wextra -I src -I "codes/code 4/examples/ThirdPartyLibs" \
+      src/Assembly/AttachmentManager.cpp src/Assembly/KinematicSolver.cpp \
+      tests/test_assembly_bearing_seat_mate.cpp -o /tmp/test_assembly_bearing_seat_mate
+build exit=0
+warning lines: 23 (all pre-existing 'unused parameter' in AttachmentManager.cpp)
+$ /tmp/test_assembly_bearing_seat_mate
+Clearance seat builds the concentric mate
+Blocked seats refuse the mate and keep the last good command
+AttachmentManager snap gate
+55 checks, 0 failures
+exit=0
