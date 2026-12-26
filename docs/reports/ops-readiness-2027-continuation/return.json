@@ -1,16 +1,16 @@
 {
   "task": "ops-readiness-2027-continuation",
   "status": "ready",
-  "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
-  "tested": "71b6d92abdfba05a7667a0d1934d8867e5dbf5ad",
+  "base": "7cf412734db4bcd447fbc44e3ae3239b4c5f598e",
+  "tested": "f122ef5d86e37d29e3034a1a7584bf10f46cfd57",
   "owner": "Arena agent on arena/b1393e08-szm-forge (PR #154, continuation of PR #153 and PR #152)",
-  "summary": "Consolidates PR #152 and PR #153 with the ownership corrections. A ready numbered assignment now needs a live claim, and stamp records a receipt (assignment, branch, session, base, tested revision, no token) in the shared ledger and in return.json. The PR check, dispatch and finish.py verify it, also after release, transfer and expiry. Includes the earlier review, asset rights, dev-server and ownership repairs. Not activated in production. See FINAL_REPORT.md sections 2b and 2c.",
+  "summary": "Consolidates PR #152 and PR #153 with the ownership corrections. A ready numbered assignment now needs a live claim, and stamp records a receipt (assignment, branch, session, base, tested revision, no token) in the shared ledger and in return.json. The PR check, dispatch and finish.py verify it, also after release, transfer and expiry. Includes the earlier review, asset rights, dev-server and ownership repairs. Not activated in production. See FINAL_REPORT.md sections 2b and 2c. Integrator merge resolution (2026-12-26, owner-delegated continuation session arena/28b83dd6): merged current main (#188 governance) into this branch resolving 4 conflicts semantically — .gitignore union; permissions.py union of approval_fingerprint/closure binding (#152/#153 lineage) with dependency_tree_digest binding (main), with legacy-cache rules satisfying both test suites; test_set_cycle main-side published-count logic; test_asset_permissions caches carrying both digests. Two 154-era tests made hermetic (board expectation computed under isolation; two-process race driver isolates docs/reports) because main has since published batch-11 returns. Restamped ready at merge head f122ef5d8.",
   "skills": "Python stdlib, C++20, Git refs and leases, GitHub CLI/API and Actions",
   "sources_and_rights": "Existing repository tooling only; no new dependencies; no third-party payloads.",
   "decisions": "One consolidated PR as the owner asked. Receipts live in the ledger because its journal is bounded and claims end. One submission per assignment: later work must continue it or name it with --replaces. Blocked and working reports need no claim. ops- returns need none because a maintainer integrates them. No fallback to local ownership. Production needs explicit owner activation.",
   "defects": "F35: two unclaimed clones could submit 11.002 as ready. Reproduced on 5430495ce, repaired, with regressions. One reviewed baseline test expected that behaviour and now claims first. Also fixed: instructions that let agents continue without ownership, and claims in a clone of a private checkout. The eleven earlier findings are in FINAL_REPORT.md section 2b. F29-F34 are carried from PR #152.",
   "remaining": "Independent review has not been done: a different agent or person must replay PR #154 on its exact head. Real ledger writes to GitHub are unproven until the owner runs claims.py activate. Until then numbered ready submissions are refused. Owner decisions in FINAL_REPORT.md section 12 and laptop checks in LAPTOP_PROMPT.md are open. Not merged to main.",
-  "next_owner": "A different agent or maintainer for independent review of PR #154, then the repository owner for merge and activation.",
+  "next_owner": "Authorized integration agent: merge #154 to main after CI green, then #155 (stacked), verifying each on main. Reviewer: independent replay of exact head.",
   "resume": "git fetch origin arena/b1393e08-szm-forge && git switch arena/b1393e08-szm-forge && python3 -B scripts/returns.py show ops-readiness-2027-continuation",
   "rollback": "Revert the repair commits after 55a51ae15, then the continuation commit, then merge 7876453b1. Each step is independent. An activated ledger is a single ref, refs/claims/ledger, that only the owner should remove.",
   "checks": [
@@ -72,6 +72,12 @@
       "command": "GitHub Actions on 71b6d92abdfba05a7667a0d1934d8867e5dbf5ad: Developer tooling checks, SZM Forge Integration Checks, Verify Engineering Stack, Repository hygiene",
       "expected": "All succeed (Python 3.12, Git 2.56)",
       "observed": "All succeeded. https://github.com/Enigmaticzain/szm_forge/actions/runs/51309534142",
+      "result": "pass"
+    },
+    {
+      "command": "pytest tests/test_asset_permissions.py scripts/test_set_cycle.py scripts/test_dispatch.py scripts/test_ownership_dispatch.py (merged tree)",
+      "expected": "Union resolution passes both sides' suites",
+      "observed": "342 passed, 10 subtests passed",
       "result": "pass"
     }
   ]
