@@ -11,7 +11,7 @@ jobs:
     name: Build C++ Engine
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install Dependencies
         run: |
           sudo apt-get update
@@ -27,7 +27,7 @@ jobs:
       PYTHONPATH: ${{ github.workspace }}:${{ github.workspace }}/ai_service
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
@@ -53,7 +53,7 @@ jobs:
     name: Build React Frontend
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
