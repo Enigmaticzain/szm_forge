@@ -1,0 +1,49 @@
+--- a/new ui/src/offline/projectPersistence.ts
++++ b/new ui/src/offline/projectPersistence.ts
+@@ -12,6 +12,7 @@
+ import * as THREE from 'three';
+ import { isGearboxStudy, type GearboxStudy } from '../components/mechanical/gearboxOperatingPoint';
+ import { decodePartContract, type PartContract } from './partContract';
++import { decodeAssetRefsProject, type AssetRefsProject } from './assetRefs';
+ import type { SceneObject } from '../components/BodyDesign/InteractivePartEditor';
+ import type { Joint } from '../components/BodyDesign/BodyDesignLayout';
+ import type { StructuralMember } from '../workshop/structuralAssembly';
+@@ -66,6 +67,8 @@
+    * future contract version are refused before any storage write.
+    */
+   partContract?: PartContract | null;
++  /** Project asset references; optional for backward-compatible v1 files. */
++  assetRefs?: AssetRefsProject | null;
+   /** Constrained sketch (assignment 013). Optional for backward compat. */
+   sketch?: PersistedSketchModel | null;
+ }
+@@ -79,6 +82,7 @@
+   customMaterials: CustomMaterial[];
+   gearboxStudy?: GearboxStudy;
+   partContract?: PartContract | null;
++  assetRefs?: AssetRefsProject | null;
+   sketch?: PersistedSketchModel | null;
+ }
+
+@@ -216,6 +220,11 @@
+     // refuse the save instead of producing a file this build cannot read back.
+     payload.partContract = decodePartContract(input.partContract);
+   }
++  if (input.assetRefs != null) {
++    // Validate before JSON serialization/storage; invalid future sections must
++    // leave the previous recovery snapshot untouched.
++    payload.assetRefs = decodeAssetRefsProject(input.assetRefs);
++  }
+   return { payload, droppedGeometry };
+ }
+
+@@ -689,6 +698,9 @@
+     // stored snapshot, so an unreadable file is never a destructive save.
+     decodePartContract(payload.partContract);
+   }
++  if (payload.assetRefs != null) {
++    decodeAssetRefsProject(payload.assetRefs);
++  }
+   if ('sketch' in payload && payload.sketch !== undefined && payload.sketch !== null) {
+     const s = payload.sketch;
+     if (!isRecord(s) || typeof s.name !== 'string' || s.units !== 'mm'

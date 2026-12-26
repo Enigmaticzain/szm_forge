@@ -1,0 +1,78 @@
+{
+  "provider": "owned",
+  "package_id": "owned_cube",
+  "revision": "r1",
+  "path": "tests/fixtures/metrology/cube_10mm.step",
+  "sha256": "469cef0c6f3aa8de66b481ce9cd7c20ace90c61b1f970d9fdf49200fb9bf7e8a",
+  "variant": "owned-r1",
+  "dependencies": [
+    {
+      "path": "tests/fixtures/metrology/manifest.json",
+      "sha256": "5d55ce764de4c01527ddf55c5ca4e5b73b9cff266a994158609386f1dc2f6047",
+      "kind": "dataset",
+      "owner": "szm-forge-owned",
+      "revision": "r1",
+      "evidence": "tests/fixtures/metrology/manifest.json",
+      "status": "resolved",
+      "rights": {
+        "view": "allowed",
+        "modify": "allowed",
+        "export": "allowed",
+        "redistribute": "allowed",
+        "train": "allowed"
+      },
+      "dependencies": [
+        {
+          "path": "tests/fixtures/asset_permissions/owned_texture.txt",
+          "sha256": "0b6f7013b1dcfafc1121aaa112e75ab93445ecbcf54872556291617eb6f76568",
+          "kind": "texture",
+          "owner": "szm-forge-owned",
+          "revision": "r1",
+          "evidence": "tests/fixtures/asset_permissions/owned_texture.txt",
+          "status": "resolved",
+          "rights": {
+            "view": "allowed",
+            "modify": "allowed",
+            "export": "allowed",
+            "redistribute": "denied",
+            "train": "allowed"
+          },
+          "dependencies": []
+        }
+      ]
+    }
+  ],
+  "source": {
+    "metres_per_unit": 0.001,
+    "up": "Z",
+    "hand": "right"
+  },
+  "occurrences": [
+    {
+      "id": "occ-owned-cube",
+      "path": "/owned_cube/body",
+      "prototype": "cube-v1",
+      "parent": null,
+      "translation_m": [0.1, 0.0, 0.0],
+      "rotation_xyzw": [0.0, 0.0, 0.0, 1.0],
+      "scale": [1.0, 1.0, 1.0],
+      "variant": "cube-v1"
+    }
+  ],
+  "properties": {},
+  "rights": {
+    "view": "allowed",
+    "modify": "allowed",
+    "export": "allowed",
+    "redistribute": "allowed",
+    "train": "allowed"
+  },
+  "eligible": {
+    "preview": true,
+    "display": true,
+    "collision": false,
+    "dynamics": false,
+    "manufacture": false
+  },
+  "diagnostics": []
+}
