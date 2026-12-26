@@ -2,7 +2,7 @@
   "task": "13.001",
   "status": "ready",
   "base": "7eba4da4d17e317cf725381fb25022b128dc5ca4",
-  "tested": "78d1063efe4f825b5aa20409785c41902afc3a7f",
+  "tested": "c1f73281ae668cffc403808f9180b42b91a14234",
   "owner": "Project model engineer (Arena agent)",
   "summary": "Version family definitions and individual occurrences. One reusable family record (familyId, definitionRevision, parameters with their own source unit, material reference with its revision, optional editable recipe, content key) is separated from every placed part (persisted UUID, pinned revision, transform, instance overrides). Changes: new ui/src/offline/familyOccurrence.ts (+ optional `families` section in the existing v1 project file, re-validated on write and read, no schema bump); cad_service/family_records.py with the identical fk1- content key; cad_service/documents.py lets a CAD document be one family definition (attach_family/resolve_family_occurrence, UnsupportedFamilyRevision names the occurrence IDs, schema migration records family:null + unit provenance); src/Assembly/AssemblyGraph keeps definition/occurrence records in the runtime graph with persisted occurrence IDs separate from entity handles and reopen rebinding. Shared fixtures tests/fixtures/013-family-occurrence.v1.json (PR #19 FST-ISO4017-M8x30 family + editable recipe family, three occurrences) and 013-legacy-project.v1.json. Measured: 217 UI offline tests, 64 Python document/family tests, 41 C++ checks, 425 PR #19 library checks, tsc clean; failing control recorded. Branch point is current main 7eba4da4d (issued product 0ce7052b verified as ancestor). Independent replay still required.",
   "skills": "szm-feature-reconstruction: traced the live callers of the persisted project format before editing (projectPersistence.encodeProjectFile/decodeProjectFile -> persistProject/restoreProjectFile -> loadPersistedProject; cad_service.documents DocumentStore.create/_migrate/_read_path -> cad_service.main routes; AssemblyGraphManager.InstantiateAsset/TraverseForBOM/CalculateMassProperties), reproduced the gap (assignment 005 already split definition/occurrence for parts but carried no instance overrides, no explicit source units, no family revision pinning and no migration path), and extended the existing optional-section pattern instead of adding a second format. refactor-safely: kept the change additive (no schema-version bump, old files load unchanged), reused the partContract LengthUnit/Vec3 types and the DocumentStore atomic-write path, re-validated every write and read, and proved the old saved format by migrating tests/fixtures/013-legacy-project.v1.json, replaying the migration twice (changed:false, byte-identical) and undoing to the exact original bytes. Callers reached by `git grep`: encodeProjectFile/decodeProjectFile/restoreProjectFile/persistProject (projectPersistence.ts, ProjectContext/autosave), DocumentStore.create/get/_migrate (cad_service.main, tests/test_cad_document_*.py), AssemblyGraphManager public methods (tests/test_assembly_world_bounds.cpp, main_test, src/main.cpp).",
@@ -72,6 +72,12 @@
       "command": "python3 docs/reports/13.001/evidence/generate_fixture.mjs 2>/dev/null || node docs/reports/13.001/evidence/generate_fixture.mjs",
       "expected": "[fixture] The shared fixture is reproducible and its content keys are the cross-language contract",
       "observed": "Regenerating writes the identical file; bolt contentKey fk1-90d37695a73b19ed and plate fk1-786b53ee1ff607f7 are re-derived and asserted by both the vitest and pytest suites (validate recomputes and refuses a tampered key).",
+      "result": "pass"
+    },
+    {
+      "command": "git worktree add --detach /tmp/wt13 <tested> && git apply docs/reports/13.001/proposed/ProjectContext-families.patch && cd \"new ui\" && npx tsc --noEmit -p tsconfig.json",
+      "expected": "[scope] The store wiring needed to reach the app from this record is proposed as an exact hunk for the integrator, and it type-checks",
+      "observed": "Patch applied cleanly on the tested commit in a disposable worktree; tsc exit 0, no diagnostics. Not applied to this branch: new ui/src/store/ProjectContext.tsx is outside the assigned scope. Until applied, the app writes files without a families section (today's behaviour). No browser save/reopen measured.",
       "result": "pass"
     }
   ]
