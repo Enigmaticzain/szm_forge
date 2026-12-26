@@ -1,0 +1,106 @@
+name: Repository governance
+
+# Permanent, low-cost governance checks. This workflow never closes issues,
+# deletes branches, or merges anything. Stale/orphan/duplicate reporting is a
+# report for the integrator, not an automatic action (routine integration
+# and cleanup are the authorized integrator's responsibility -- see
+# AGENTS.md). All checks delegate to the unit-tested
+# scripts/repository_governance_check.py and FAIL LOUDLY on GitHub API
+# errors or pagination limits instead of reporting a false "zero problems".
+# See docs/development/REPOSITORY_GOVERNANCE.md.
+
+on:
+  pull_request:
+    branches: [main]
+  schedule:
+    # Monday 07:00 UTC — weekly inventory report only.
+    - cron: "0 7 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  pr-governance:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Warn on non-standard head branch names (non-blocking)
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          set -uo pipefail
+          # Canonical prefixes (AGENTS.md). Hosted-agent arena/* branches and
+          # legacy dotted-ID branches (feat/<id>-...) are accepted conventions.
+          if [[ "$HEAD_REF" =~ ^(feat|fix|refactor|docs|test|research|chore)/ ]] \
+             || [[ "$HEAD_REF" =~ ^arena/ ]] \
+             || [[ "$HEAD_REF" =~ ^(integration|release|recovery|maintenance|planning|evidence|review|ops|repair|set-|work$) ]]; then
+            echo "Branch name accepted: $HEAD_REF"
+          else
+            echo "::warning::Head branch '$HEAD_REF' does not match feat/<name>, fix/<name>, refactor/<name>, docs/<topic>, test/<component>, research/<tech> or chore/<task>. Rename future branches; existing arena/* hosted branches are exempt."
+          fi
+      - name: Enforce duplicate assignment claim for new work (fail-loud, paginated)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_BASE_REF: ${{ github.event.pull_request.base.ref }}
+          PR_CREATED_AT: ${{ github.event.pull_request.created_at }}
+        run: |
+          # Fails only a LATER-created same-base duplicate of the same
+          # [ID]/[ops-name]; the earlier claim (including legacy PRs opened
+          # before this enforcement existed) warns. Stacked PRs against a
+          # different base warn only. API/pagination failure fails loudly.
+          python3 scripts/repository_governance_check.py duplicate \
+            --repo "${{ github.repository }}" \
+            --number "$PR_NUMBER" \
+            --title "$PR_TITLE" \
+            --base-ref "$PR_BASE_REF" \
+            --created-at "$PR_CREATED_AT"
+      - name: Flag large added/modified files (fail above 10 MiB; maintainer-gated exceptions)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          # Added AND modified files, rename detection on: a moved file is not
+          # a new large file, but growing an existing file past the limit is.
+          # Exception entries require a justification, are announced as
+          # warnings, and NEW entries require maintainer approval -- a PR
+          # cannot silently exempt its own large files.
+          python3 scripts/repository_governance_check.py large-files \
+            --repo "${{ github.repository }}" \
+            --number "$PR_NUMBER" \
+            --base-sha "$BASE_SHA"
+
+  weekly-inventory:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            docs/development
+            scripts/repository_governance_check.py
+            scripts/repo_guard.py
+      - name: Report duplicate, stale, blocked and orphaned work (fail-loud if incomplete)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set +e
+          python3 scripts/repository_governance_check.py inventory \
+            --repo "${{ github.repository }}" \
+            --preserved-file docs/development/branch-archive-addendum-2026-12-26.json \
+            --output "$RUNNER_TEMP/repository-inventory.md"
+          rc=$?
+          cat "$RUNNER_TEMP/repository-inventory.md" >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"

@@ -1,5 +1,7 @@
 # Repository consolidation and branch lifecycle
 
+> **2026-12-26:** Permanent governance is consolidated in [REPOSITORY_GOVERNANCE.md](REPOSITORY_GOVERNANCE.md), which supersedes the branch inventory in this document (historical record below is retained). Branch naming/lifecycle rules now live there and in the [AGENTS.md governance section](../../AGENTS.md#repository-governance-permanent); update those, not this file, for future policy.
+
 **Owner maintenance audit — 2026-12-16.** This is not a second execution plan. The [single plan](../../agent_plans/README.md) and its owner record remain authoritative. Product input remains `86967f4b900bfefca1635a841a4810d6dd13e23f`; do not substitute main's product tree.
 
 ## Decisions actually executed
