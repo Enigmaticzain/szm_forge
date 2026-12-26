@@ -1,0 +1,5 @@
+$ npx tsc --noEmit -p tsconfig.json
+exit=0
+errors: 0 (no output)
+
+The committed new ui/tsc_report.txt is a stale artifact from an earlier revision (53 diagnostics); the current tree, including src/offline/familyOccurrence.ts and src/offline/projectPersistence.ts, type-checks clean.
