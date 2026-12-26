@@ -36,7 +36,7 @@
       "command": "OCP cad_kernel test run in sandbox",
       "expected": "Verify cad_kernel remainder",
       "observed": "Blocked: cadquery-ocp installed but libGL.so.1 unavailable and no apt network/root in sandbox; not claimed, remainder preserved by tag instead",
-      "result": "blocked"
+      "result": "skip"
     }
   ]
 }
