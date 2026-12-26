@@ -1,6 +1,8 @@
 # SZM Forge · One execution plan
 
-**105 sets · 300 assignments · Up to 24 parallel workers · One dependency-safe batch at a time**
+[**2027 control center**](annual/guide.md) · [52-week calendar](annual/calendar.md) · [Engineering cases](../docs/engineering/annual/DEMOS.md) · Annual cards are previews. Set 11 remains active. Run `python3 -B scripts/plan.py --annual verify` for the annual library.
+
+**Legacy sequence · 105 sets · 300 assignments · Up to 24 parallel workers · One dependency-safe batch at a time**
 
 **Start or resume work.** The [live dispatcher](https://github.com/Enigmaticzain/szm_forge/actions/workflows/forge-dispatch.yml) prepares one prompt per active assignment. Current main also works directly. For an existing Arena tab, replace `11.001` with its ID and give the following instruction to the agent.
 

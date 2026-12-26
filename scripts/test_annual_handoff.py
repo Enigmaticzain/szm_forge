@@ -1,0 +1,117 @@
+"""Offline negative controls for the annual plan's architecture intake."""
+import unittest
+from scripts import annual, annual_handoff as handoff
+
+
+class Coordination(unittest.TestCase):
+    def test_scope_is_exclusive(self):
+        observed = {}
+        for group in annual.generate():
+            for row in group:
+                for n, (owner, file, _) in handoff.RESERVED.items():
+                    if file in row['scope']:
+                        self.assertEqual(row['id'], f'{n}B.001')
+                        self.assertNotIn(owner, observed)
+                        self.assertIn(owner, annual.integrate(group))
+                        observed[owner] = file
+        self.assertEqual(len(observed), 4)
+
+    def test_remote_drift(self):
+        left = f'{handoff.ARCH} refs/pull/157/head'
+        right = f'{handoff.EXPANDED} refs/pull/158/head'
+        both = left+'\n'+right
+        right += f'\n{handoff.REPAIR} refs/pull/160/head'
+        handoff.verify_heads(left+'\n'+right)
+        for sample in (left, right, both, '', left+'\n'+right.replace(handoff.EXPANDED, 'f'*40)):
+            with self.assertRaises(ValueError):
+                handoff.verify_heads(sample)
+
+    def test_repair_coordination(self):
+        rows = [dict(slot=n,owner=owner,path=path,references=['control'])
+                for n,(owner,path,_) in handoff.RESERVED.items()]
+        source = dict(planner='38058b2bacb742c168c82451e27aac60804d7cbd',
+                      research=handoff.LIBRARY, activated=False, reservations=rows)
+        handoff.verify_reservations(source, {'control':{}})
+        for change in [dict(activated=True),dict(research=handoff.STUDY),dict(reservations=rows[:-1]),
+                       dict(reservations=rows+[rows[0]]),
+                       dict(reservations=[dict(rows[0],path='new.py')]+rows[1:])]:
+            with self.assertRaises(ValueError):
+                handoff.verify_reservations(source|change, {'control':{}})
+        with self.assertRaises(ValueError):
+            handoff.verify_reservations(source, {})
+
+    def test_catalog_drift(self):
+        catalog = dict(production=False, version=1, reviewedCheckpoint=handoff.REVIEWED,
+                       researchReview=handoff.STUDY, researchResponses={'measurement':['test']},
+                       capabilities={'arc':dict(boundary='original')})
+        study = dict(architecture_review=dict(responses=catalog['researchResponses']))
+        arch = dict(owners={'arc':'original'})
+        handoff.check_catalog(catalog,study,arch)
+        for patch in (dict(production=True),dict(reviewedCheckpoint=handoff.ARCH),
+                      dict(researchResponses={}),dict(capabilities={'arc':dict(boundary='other')})):
+            with self.assertRaises(ValueError):
+                handoff.check_catalog(catalog|patch,study,arch)
+        for n, week, finding in [(72,1,'NAT-05'),(73,1,'NAT-02'),(334,27,'NAT-06'),
+                                 (426,36,'NAT-04'),(467,40,'UI-02')]:
+            self.assertIn(finding, handoff.notes(n,week,True))
+
+    def test_research_attachments(self):
+        from unittest.mock import patch
+        rows = {r['id']:r for group in annual.generate() for r in group[:-1]}
+        self.assertEqual(len(handoff.PACKETS),21)
+        for key, (cap, evidence, trial) in handoff.PACKETS.items():
+            for value in (cap, evidence, trial, handoff.LIBRARY):
+                self.assertIn(value, rows[key]['action'])
+        self.assertNotIn('CAP-0012', rows['436.011']['action'])
+        original = dict(records={'EIL':{}})
+        url = 'https://github.com/Enigmaticzain/szm_forge/blob/'+handoff.ARCH+'/'+handoff.MANIFEST
+        updated = dict(original, architecture_review=dict(manifest=url))
+        master = dict(format='szm-capabilities-v1', baseline=handoff.BASELINE, aliases={'EIL':'source'},
+                      architecture=url, annual_preview=handoff.PLANNING_SNAPSHOT,
+                      assignments={'384.019':['CAP-0015']},
+                      capabilities={'CAP-0015':dict(experiment_ids=['EXP-0011'],skill_ids=[])})
+        with patch.object(handoff, 'PACKETS', {'384.019':handoff.PACKETS['384.019']}):
+            handoff.verify_packets(master, original, updated)
+            for delta in (dict(assignments={}),dict(annual_preview='0'*40),dict(aliases={}),
+                          dict(capabilities={'CAP-0015':dict(experiment_ids=[],skill_ids=[])})):
+                with self.assertRaises(ValueError):
+                    handoff.verify_packets(master|delta,original,updated)
+
+    def test_expanded_crosswalk(self):
+        rows = {r['id']:r for g in annual.generate() for r in g[:-1] if r['phase']<=10}
+        self.assertEqual(len(rows),10400)
+        self.assertEqual(sum('partial in research' in r['coverage'] for r in rows.values()),5310)
+        for n in range(436,446):
+            body = annual.worker(rows[f'{n}.011'])
+            self.assertIn('rejected thermal analogy',body)
+            self.assertNotIn('CAP-0012',body)
+        self.assertIn('EXP-0242',rows['242.004']['coverage'])
+        self.assertIn('16.67%',rows['211.005']['research'])
+        transient = [r for r in rows.values() if r['week']==24 and 'EXP-0211' in r['coverage']]
+        self.assertEqual(len(transient),110)
+        self.assertTrue(all('spatial discretization background only' in r['research'] for r in transient))
+        cases, refs = handoff.coverage()
+        for patch in (dict(title='Moved'),dict(pins=[]),dict(set=69)):
+            with self.assertRaises(ValueError):
+                handoff.attach(rows['68.001']|patch,cases,refs)
+
+    def test_owner_drift(self):
+        owner = {o:p for o,p,_ in handoff.RESERVED.values()}
+        arch = dict(version=1, status='EXECUTABLE PROTOTYPE', baseline=handoff.BASELINE, owners=owner)
+        plan = dict(version=1, dependsOn=['ARC-COMPONENT-001','ARC-RESULTS-001'])
+        requests = dict(version=1,requests=['measurement'])
+        review = dict(baseline=handoff.BASELINE, version=1, owners=dict(owner), responses={'measurement':['EIL-STEP-001']},
+                      manifest='https://github.com/Enigmaticzain/szm_forge/blob/'+handoff.REVIEWED+'/'+handoff.MANIFEST)
+        records = {k:{} for ids in handoff.EVIDENCE.values() for k in ids}
+        study = dict(architecture_review=review, records=records)
+        handoff.verify_inputs(arch, requests, plan, study)
+        for patch in (dict(baseline='a'*40), dict(version=2), dict(status='ready'),
+                      dict(owners=owner|{'ARC-SOLVER-001':'foreign.py'})):
+            with self.assertRaises(ValueError):
+                handoff.verify_inputs(arch|patch, requests, plan, study)
+        with self.assertRaises(ValueError):
+            handoff.verify_inputs(arch, requests, plan, study|{'records':{}})
+
+
+if __name__ == '__main__':
+    unittest.main()

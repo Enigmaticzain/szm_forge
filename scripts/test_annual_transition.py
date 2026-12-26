@@ -1,0 +1,170 @@
+"""Use disposable reports and local Git objects. No remote, claim or owner edits."""
+from collections import Counter
+from contextlib import chdir
+import copy
+import csv
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from scripts import annual_transition as transition, dispatch, plan, returns, set_cycle as cycle
+from scripts.test_returns import sample
+
+
+class TransitionTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.jobs, cls.record = plan.load()
+        cls.batches = cycle.execution_batches(cls.jobs)
+        cls.capture = transition.read(transition.HERE / 'current.json')
+        with (transition.HERE / 'transition.csv').open(newline='', encoding='utf-8') as stream:
+            cls.rows = list(csv.DictReader(stream))
+
+    def test_no_lost_worker_or_reissued_acceptance(self):
+        def check(snapshot, rows):
+            return transition.verify_ledger(snapshot, self.jobs, self.record, rows)
+
+        self.assertEqual(sum(check(self.capture, self.rows).values()), 300)
+        for key, change in [('1.001', dict(decision='resume')), ('11.004', dict(snapshot_pr155='')),
+                            ('67.001', dict(execution_batch='67')), ('57B.001', dict(inputs=''))]:
+            rows = [r | change if r['id'] == key else r for r in self.rows]
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                check(self.capture, rows)
+        for change in [lambda x: x['assignments']['11.005'].pop(),
+                       lambda x: x['assignments']['11.010'][1].update(pr155_dispatch='ready'),
+                       lambda x: x['assignments'].pop('11.016'),
+                       lambda x: x['alternate'].update(head='f'*40),
+                       lambda x: x['additional_pulls']['160'].update(base='main'),
+                       lambda x: x.update(issued_base=dispatch.ARCHIVE)]:
+            modified = copy.deepcopy(self.capture)
+            change(modified)
+            with self.assertRaises(ValueError):
+                check(modified, self.rows)
+
+    def test_snapshot_routes_to_recovery_not_integration(self):
+        # Replay the PR list and the remote read boundary. Keep the real scheduler.
+        submissions = self.capture['assignments']
+        prs = {key: [(p['number'], p['head'], 'https://example.invalid/pr') for p in items]
+               for key, items in submissions.items()}
+
+        def status(item, *args):
+            key, head, base = item
+            self.assertEqual((head, base), (submissions[key][0]['head'], dispatch.SOURCE))
+            return submissions[key][0]['pr155_dispatch']
+
+        with tempfile.TemporaryDirectory() as tmp, patch.object(returns, 'pull_requests', return_value=prs), \
+                patch.object(dispatch, 'remote_status', side_effect=status):
+            step, keys, rows = dispatch.next_work(Path(tmp), self.batches, {10: dispatch.SOURCE}, live=True)
+        self.assertEqual((step, keys), ('11', self.batches[11]))
+        self.assertEqual(Counter(row['state'] for row in rows.values()),
+                         {'check-local': 3, 'reconcile': 4, 'refresh-evidence': 2, 'working': 2, 'blocked': 13})
+        self.assertEqual([key for key, row in rows.items() if row['state'] == 'reconcile'],
+                         ['11.004', '11.005', '11.006', '11.010'])
+        self.assertIsNone(plan.context_packet('12.001', self.jobs, self.record,
+                                              products={10: dispatch.SOURCE})['product_sha'])
+
+    def test_no_annual_card_is_an_issued_brief(self):
+        for task in ['68.001', '68B.001', '68.999']:
+            with self.assertRaises(ValueError):
+                plan.context_packet(task, self.jobs, self.record, base='a'*40, products={})
+            with self.assertRaises(FileNotFoundError):
+                returns.checklist(task)
+
+    def test_pr_cannot_supply_its_own_annual_authorization(self):
+        with tempfile.TemporaryDirectory() as tmp, chdir(tmp):
+            def git(*args):
+                return subprocess.check_output(
+                    ['git', '-c', 'user.name=Fixture', '-c', 'user.email=test@example.invalid', *args],
+                    text=True).strip()
+
+            git('init', '-q')
+            git('commit', '--allow-empty', '-qm', 'trusted base')
+            base = git('rev-parse', 'HEAD')
+            task = '68.001'
+            file = returns.path(task)
+            file.parent.mkdir(parents=True)
+            file.write_text(json.dumps(sample(task, base, base) | {'status': 'working'}))
+            brief = Path('agent_plans/sets/68/68.001.md')
+            brief.parent.mkdir(parents=True)
+            brief.write_text('# 68.001 · invented issue')
+            git('add', str(brief), str(file))
+            git('commit', '-qm', 'untrusted PR')
+            with self.assertRaisesRegex(ValueError, '68.001.md'):
+                returns.check_pr(base, git('rev-parse', 'HEAD'), '[68.001] invented issue', True)
+
+    def test_published_bridge_and_refusals(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(plan, 'ROOT', Path(tmp)):
+            root = Path(tmp)
+            refs = root / plan.REFERENCES
+            refs.parent.mkdir(parents=True)
+            refs.write_bytes((transition.annual.ROOT / plan.REFERENCES).read_bytes())
+
+            def git(*args):
+                return subprocess.check_output(
+                    ['git', '-c', 'user.name=Fixture', '-c', 'user.email=test@example.invalid', *args],
+                    cwd=root, text=True).strip()
+
+            def write(path, data):
+                path = root / path
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(json.dumps(data))
+
+            git('init', '-q')
+            tree = git('write-tree')
+            start = git('commit-tree', tree, '-m', 'Set 9 fixture')
+            archive = git('commit-tree', tree, '-p', start, '-m', 'package')
+            source = git('commit-tree', tree, '-p', archive, '-m', 'issued')
+            link = 'https://example.invalid/fixture'
+            previous = start
+            for n, workers in self.batches.items():
+                if n == 11:
+                    previous = source
+                tested = archive if n == 10 else git('commit-tree', tree, '-p', previous, '-m', f'{n}B')
+                receipt = cycle.template(n, self.jobs, self.batches)
+                receipt.update(base=previous, product=tested, integrator='fixture', reviewer='other',
+                               checks_passed=True, checks_url=link, review_url=link)
+                for key in workers:
+                    receipt['jobs'][key].update(source=tested, evidence=link, passed=True, observed='5 mm')
+                    if n > 10:
+                        write(returns.path(key), sample(key, previous, tested))
+                if 'package' in receipt:
+                    receipt['package'].update(sha256='c'*64, url=link, replay_url=link,
+                                              built_from=previous if n == 57 else tested)
+                for key in receipt.get('device_tests', {}):
+                    receipt['device_tests'][key] = link
+                if n == 57:
+                    receipt['owner_decision_url'] = link
+                write(cycle.report_path(n), receipt)
+                task = f'{n}B.001'
+                write(returns.path(task), sample(task, previous, tested))
+                previous = tested
+            git('add', 'docs/reports')
+            tip = git('commit-tree', git('write-tree'), '-p', previous, '-m', 'synthetic evidence')
+            git('update-ref', 'refs/remotes/origin/main', tip)
+            with patch.object(cycle, 'START', start), patch.object(dispatch, 'SOURCE', source), \
+                    patch.object(dispatch, 'ARCHIVE', archive):
+                products, qualified = transition.published(self.jobs)
+                self.assertEqual(len(qualified), 48)
+                self.assertEqual((products[10], qualified[10]), (source, archive))
+                report = transition.boundary(self.jobs, products, qualified)
+                self.assertTrue(report['dependency_verified'])
+                self.assertEqual(report['annual'], 'preview only')
+                for missing in [{}, qualified | {11: source}, dict(list(qualified.items())[:-1])]:
+                    state = transition.boundary(self.jobs, products, missing)
+                    self.assertEqual(state['development'], '57B')
+                    self.assertFalse(state['dependency_verified'])
+                write(cycle.report_path(57), receipt | {'owner_decision_url': ''})
+                with self.assertRaisesRegex(ValueError, 'Unpublished 57B'):
+                    plan.handoffs(self.jobs, published=True)
+                with self.assertRaisesRegex(ValueError, 'HTTPS'):
+                    plan.handoffs(self.jobs)
+                receipt['package']['sha256'] = 'f'*64
+                write(cycle.report_path(57), receipt)
+                with self.assertRaisesRegex(ValueError, 'same bytes'):
+                    plan.handoffs(self.jobs)
+                (root / cycle.report_path(10)).unlink()
+                with self.assertRaisesRegex(ValueError, 'Missing 10B'):
+                    plan.handoffs(self.jobs)

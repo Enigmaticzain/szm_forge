@@ -1,0 +1,572 @@
+@01
+1 11|Branch from R7 after undo. The new branch must retain its R7 parent even when the active redo path changes.
+2 12|Suppress one of two same-name bolts. Selection must reattach to its occurrence ID after restoration.
+3 6|Compare an inherited width edit with the local thickness override. Report the inherited delta once and keep the override.
+4 13|Migrate equivalent inch and mm inputs twice. The normalized length and retained source text must both survive.
+5 17|Change only the parent frame. A world-coordinate report must expire while the local length calculation remains current.
+7 8|Introduce the feedback edge in a disposable copy. Return the cyclic component and retain every unaffected reachable node.
+9 19|Deliver the obsolete rebuild last. Its result must never replace a newer completed child or clear its error.
+10 16|Race two compound edits. Exactly one whole edit commits and the losing branch retains both proposed changes.
+14 18|Load an unavailable provider. Preserve opaque optional fields and prohibit writes when a required capability is absent.
+15 20|Evict an unpinned preview and reopen the snapshot offline. Rebuild display data without losing a referenced resource.
+@02
+1 13|Compare a valid thread designation with a partner of opposite hand. The nominal diameter alone must never authorize the mate.
+2 3|Reverse handedness at constant pitch and start count. Signed travel reverses while magnitude stays constant.
+4 14|Move pitch diameter through a functional gauge limit and preserve the independent basic-profile calculation.
+5 6|Vary truncation with the same pitch. Record which minor diameter is measured and which basic value remains unchanged.
+7 8|Section the last complete turn and first incomplete turn. Separate root radius error from missing engagement due to runout.
+9 12|Slide the nut into the shank transition. Exclude incomplete turns from the usable engagement interval.
+10 11|Intersect the drive tool with the recess and head. A tool that fits must still leave the specified minimum wall.
+15 20|Change finish allowance and regenerate the callout. Keep pre-finish and finished diameters distinguishable on the drawing.
+16 19|Compare mass and proof checks for equal nominal threads with different material grades. Mass alone cannot select proof strength.
+17 18|Pass estimated preload into the stiffness partition. Stop the closed-joint model when the residual clamp reaches zero.
+@03
+1 10|Map a directional material into a rotated family occurrence. An isotropic family must not discard the direction requirement.
+2 18|Resolve two supplier claims on one designation. Expose conflicting values and retain both originating records.
+3 17|Supersede the source edition after save. Existing choices stay pinned until a reviewed substitution occurs.
+4 20|Revoke a right in a catalogue delta. Block the affected export and leave unrelated entries usable offline.
+5 16|Propagate measurement uncertainty into a derived value. An unknown input confidence must remain visible.
+6 8|Change heat treatment without changing grade. Refuse the previous condition's strength record.
+7 19|Preview substitution of equivalent densities in different units. A unit change alone must not alter mass.
+9 15|Request a property inside the temperature table but outside the environmental envelope. Withhold suitability.
+11 12|Trace a hardness observation to its process step and test scale. Block cross-scale ranking without an approved conversion.
+13 14|Replace the surface finish but keep the material. Invalidate friction values tied to the previous contact condition.
+@04
+1 2|Supersede a decision after the referenced face changes. Preserve the historic anchor and flag the current decision for review.
+3 4|Remove edit rights while a change waits offline. Recheck entitlement on replay before modifying the project.
+5 6|Compare two disjoint edits with overlapping edits to one face. Auto-merge only the disjoint pair.
+7 8|Interrupt autosave during journal rotation. Recover the last complete revision exactly once.
+9 13|Remove a required dependency from the package index. Detect the incomplete portable project before opening it.
+10 19|Transfer an interrupted investigation through a redacted bundle. A replacement must reproduce it without credentials or private paths.
+11 18|Rebuild one revision twice. Explain nondeterministic bytes before accepting the build identity as equivalent.
+12 20|Offer a signed prior build at the approval gate. Reject the mismatched digest even when its historical signer is trusted.
+14 17|Install and remove a clean copy beside another version. Preserve shared user files and the other launcher.
+15 16|Upgrade a saved project then restore the earlier reader from backup. Never overwrite the only newer copy.
+@05
+1 5|Offset a line in the sketch plane and rotate its parent datum. Preserve signed in-plane distance.
+2 3|Drag inferred endpoint coincidence apart before confirmation. Only a committed constraint may remove the relative freedom.
+4 18|Toggle horizontal and vertical locks separately and count lost freedoms. A redundant lock must not remove another degree.
+6 12|Sweep the reference edge continuously from 170 to 190 degrees. Retain the normal at 180 degrees and reject an antiparallel direction as a perpendicular witness.
+7 13|Change the driving radius expression. All linked radii must update together or retain the last valid set.
+8 20|Drag a tangent arc past its limiting configuration. Preserve branch continuity or report the first infeasible step.
+9 15|Add a concentric island inside a hole. Recompute included area from nesting parity independently of winding.
+10 11|Reflect the segment about x=2 mm and compare midpoints in both operation orders. Independently require (−2,6) mm so a shared axis error cannot pass.
+14 17|Trim a physical segment across construction geometry. Keep the reference selectable and exclude it from the region.
+16 19|Separate self-intersection from conflicting dimensional constraints. Removing the crossing must not hide a remaining conflict.
+@06
+1 2|Pocket the positive side of a symmetric pad. Verify remaining floor thickness against the middle datum.
+3 14|Replicate a through bore on the bolt circle. Confirm the seam contributes no duplicate removed volume.
+4 5|Partition a full annular revolve into equal sectors. Their volumes must sum to the full ring without overlapping caps.
+6 7|Sweep a noncircular profile around a bend. Compare section orientation at both ends to transported reference axes.
+8 12|Measure loft taper along the actual pull direction. A correct end diameter cannot excuse a reversed draft.
+9 10|Meet a fillet and chamfer at adjacent edges. Distinguish consumed land from a valid corner transition.
+11 20|Intersect the rib with the shelled wall. Require positive attachment volume and preserve the open cavity.
+13 15|Reflect an asymmetric linear pattern. Retain handedness information and compare the transformed instance count.
+16 17|Compute union and common volume on the same two solids. Their sum must equal the two original volumes together.
+18 19|Compare flat and conical recesses on one pilot bore. Do not subtract the common bore twice.
+@07
+1 2|Split the selected face across its witness. Rebind only a uniquely supported descendant.
+3 8|Relocate a bore after its reference edges merge. Keep the original design datum or diagnose ambiguity.
+4 6|Insert an upstream operation and attempt a dependency-breaking reorder. Keep the original order on refusal.
+5 19|Suppress a failing parent. Identify each blocked descendant and retain the independent valid branch.
+7 9|Remove the blend before a direct offset and compare neighboring support surfaces before restoring it.
+10 12|Stitch across a small gap beside a sliver. Account for every moved endpoint against the tolerance budget.
+11 18|Run a Boolean at a touching edge. Flag nonmanifold incidence even when the reported volume is plausible.
+13 14|Insert a knot in the rational arc representation. Sample before and after at identical parameter values.
+15 16|Measure surface continuity beside a trimming loop. Exclude holes from otherwise continuous regions.
+17 20|Recreate the same datum with both kernels. Compare its oriented normal and origin independently of face order.
+@08
+1 2|Read two placed copies independently from STEP. Compare each solid volume and the inter-origin separation without fusing instances.
+3 19|Print and remeasure a DXF witness at a nonunit plot scale. Keep sheet distance distinct from model distance.
+4 9|Compare cylinder widths in fixed orthogonal axes against a rotated box control. Allow 0.02 mm chord loss per side and at most 0.04 mm total.
+5 6|Export the same vertical shaft through both scene formats. Reconcile the top endpoint in metres after the axis change.
+7 20|Round-trip an inspection report with an altered sidecar revision. Reject measurements detached from their original geometry.
+8 10|Fit a journal and compare radial offset against the measured closest approach. Report outliers separately.
+11 13|Translate the section reference and recompute its second moment. Use the correct area or mass multiplier for the quantity kind.
+12 14|Project the centroid into fixed front and side view axes. Switching first to third angle must rearrange the views without changing their local centroid coordinates.
+15 16|Hide a driving edge by changing the view. Keep dimension references on geometry instead of a neighboring visible stroke.
+17 18|Compare component limit sizes with the positional tolerance check. Passing diameter limits alone must not authorize location.
+@09
+1 6|Sum twists over stepped sections. Compare against a uniform shaft of the same total length and minimum diameter.
+2 9|Place the ring against the relief. Inspect the corner envelope independently of nominal shoulder diameter.
+3 5|Measure remaining shaft section under the keyway. Label any solid-round shear estimate as a nominal screen.
+4 18|Apply the drive torque at a misaligned coupling. Enforce the allowable angle before claiming torque transfer.
+7 8|Choose a candidate by envelope then test actual journal limits. A matching nominal bore can still fail the fit.
+10 13|Resolve the two journal reactions before adding axial load to the selected bearing. Do not apply the entire radial load twice.
+11 12|Heat the shaft between locating and floating supports. Check available travel before treating thermal growth as unconstrained.
+14 15|Increase speed at fixed equivalent load. Ideal rating life in revolutions stays fixed while life in hours and seal speed change.
+16 17|Compare radial interference and static squeeze using their own reference diameters. Reject a swapped seal model.
+19 20|Move the retaining ring to the removal side. Re-evaluate extraction with and without its obstruction.
+@10
+1 16|Phase an even and an odd driven gear at the calculated centers. Measure projected interference across one pitch.
+2 3|Evaluate the involute at the pitch radius and recover the pressure angle from the base circle independently.
+4 9|Split a requested pair allowance between both flanks. Reconcile the resulting pitch-circle gap against total backlash.
+5 6|Apply the undercut screen before clearing the root envelope. Nominal tip clearance alone cannot establish a sound tooth.
+7 8|Vary center spacing and recalculate both working angle and contact ratio. Reject an out-of-domain base-circle construction.
+10 11|Reverse helix hand at fixed normal module. Confirm opposite thrust at unchanged pitch diameter.
+12 19|Separate radial and tangential force before the bending estimate. A swapped load component must change the check.
+13 14|Carry signed stage speed and nonnegative power losses together. Never reverse the sign of dissipated heat.
+15 17|Choose two tooth combinations at equal shaft spacing and compare tooth-pair repetition periods.
+18 20|Shift a gear axially and radially in separate trials. Report loss of face contact independently of casing clearance.
+@11
+1 12|Ground an already constrained link. Report duplicate constraints without counting the same removed freedom twice.
+2 5|Promote a concentric mate to a revolute joint. Verify that translation disappears while rotation remains.
+3 7|Center a slider between flush references. Reverse the normal and verify the selected side and remaining motion.
+4 8|Traverse a rail past each stop. Distinguish a limit contact from an extra permanent lock.
+6 16|Perturb ball and socket dimensions to both extremes. Keep orientation freedoms independent of the radial clearance verdict.
+9 10|Pass a gear reduction into a rack drive. Check signed travel against pitch radius and output rotation.
+11 15|Keep eccentricity constant under rotation alone. Then add a modeled radial ramp of 0.05 mm per mm of axial travel. Expect first contact after 5 mm or 2.5 turns.
+13 20|Delete a prerequisite part before ordering assembly. Require unresolved mates to block the affected operation.
+14 17|Evaluate near-zero gaps from the statistical spread. Keep intentional contact separate from an interference count.
+18 19|Explode a nested occurrence and reconcile its original quantity and parent after restoring the view.
+@12
+1 5|Apply a tool offset in the final link frame. Compare the transformed tip against an independent base-frame construction.
+2 4|Follow both elbow solutions through a continuous input path. Reject an unrequested branch switch.
+3 18|Sample a reachable point that collides with a neighboring link. Separate geometric reach from admissible motion.
+6 9|Map Cartesian force and joint speed through the same Jacobian. Reconcile instantaneous mechanical power.
+7 8|Approach the singular pose with and without damping. Show bounded joint rates and the residual tool velocity.
+10 11|Match endpoints and duration for cubic and quintic trajectories. Compare endpoint acceleration and peak speed.
+12 13|Synchronize unequal travel distances by extending the shorter move. Recheck acceleration and common finish time.
+14 15|Near a dead center compare closure residuals for both linkage configurations. Detect an infeasible branch crossing.
+16 17|Sweep the rising follower through an obstacle. Locate first contact between samples using the motion law.
+19 20|Attach a gripped object during the trace. Restore exactly the intended parent pose at the transition timestamp.
+@13
+1 2|Compare the selected stage ratios with the requested output speed band. Keep the nearest infeasible candidate visible.
+3 4|Transfer intermediate-shaft torque and gear load into key and bearing checks. Preserve which operating point controls each.
+5 6|Change a shim and compare axial closure with radial bore misalignment. Never cancel one using the other.
+7 15|Open the housing along its split direction. Check wrench access throughout removal and identify the limiting obstruction.
+8 10|Compute hot fill and residual headspace in one cavity. Refuse negative gas volume.
+9 12|At each duty speed compare immersion and gear surface speed. Do not infer lubrication adequacy from level alone.
+11 13|With 20 teeth at 900 rpm check a 300 Hz mesh. Independently supply 1500 W in, 1350 W out and 90+55 W losses. Recover 5 W residual without inferring losses from speed.
+14 17|Move a heavy component and inspect the drawing revision and indicated balance point after the change.
+16 18|Choose spares for a dated serial number. Reject a part introduced only by a later configuration.
+19 20|Compare the installed gear replay with the package digest in the release evidence. Block an otherwise valid previous build.
+@14
+1 2|Rescale one row of the nearly singular problem. Compare relative residual with forward error before trusting the digits.
+3 17|Remove the last connection to one support. Attribute the lost rank to the detached subgraph before factorization.
+4 5|Follow a turning branch to a lost sign bracket. Stop continuation without inventing a neighboring root.
+6 11|Integrate a monotone tabulation at knots and midpoints. Bound the area by the lower and upper rectangles.
+7 8|Increase step size on the same decay law until the explicit path grows. Check the implicit path still decays.
+9 10|Place the optimum at an active bound. Compare feasible one-sided derivatives without sampling outside the domain.
+12 16|Refine the loaded plate edge. Preserve its total edge length and do not tag a newly created interior edge.
+13 14|Swap two tetrahedral corner indices. Verify the signed volume flips from +4 to −4 mm³ while unsigned triangle quality of each face is unchanged.
+15 18|Recover a linear field across a refined interface. Require the same value from either side at shared nodes.
+19 20|Restart on a different grid spacing. Refuse a convergence order assembled from incompatible history.
+@15
+1 2|Double one bar area in a parallel pair. Compare the reaction split against the stiffness ratio and total force.
+3 12|Release lateral restraint at fixed temperature rise. Check the change in transverse stress against plane stress.
+4 5|Replace a uniform load by its centroid resultant. Require equal root moment but distinct tip deflections.
+6 7|Sample the extreme fiber and neutral axis of a rectangular beam. Compare opposite locations of peak shear and bending stress.
+8 10|Feed pure torsion into the ductile screen. The equivalent stress must be square root of three times wall shear.
+9 18|Rotate the thin cylinder stress state. Recover the original hoop and axial principal values.
+11 20|Refine a constant stress patch beside a corner load. Separate patch convergence from a growing local peak.
+13 14|Balance dead weight with upward face pressure. Check force and moment about an off-center datum.
+15 16|Unload a frictional stop through separation. Require both normal and friction capacity to vanish on opening.
+17 19|Approach first buckling with a small lateral mode. Track vanishing tangent stiffness independently of positive axial energy.
+@16
+1 18|Use identical constituents at several volume fractions. Both stiffness bounds must equal the isotropic parent modulus.
+2 3|Compute proof stress in engineering coordinates. Flag an intersection obtained by mixing true strain with nominal stress.
+4 5|Load past yield and unload. Recover elastic unloading slope and permanent strain with a refined increment.
+6 7|Advance a crack across the toughness threshold. Stop the modeled growth there and preserve the last subthreshold prediction with its limitations.
+8 9|Split a constant amplitude block into halves. Require identical cumulative damage without double counting cycles.
+10 16|Insert a hold outside the permitted thermal cycle. Report exposure separately from any estimated creep increment.
+11 12|Compare local sliding wear and uniform attack on the same face. Convert volume to depth before checking remaining thickness.
+13 15|End the calibrated isothermal hold at ten seconds. Distinguish the modeled fraction transformed from the equilibrium phase fractions and record their different denominators.
+14 17|Compare diffusion depth to measured grain spacing after quadrupling time. Only the diffusion length should double.
+19 20|Exclude a high stiffness laminate on thermal mismatch. Recompute dominance among feasible candidates only.
+@17
+1 2|Infer natural frequency from gravity sag and compare with the mass and stiffness result under a doubled load.
+3 4|Approach critical damping from below. Suppress oscillation peaks once the damped frequency vanishes.
+5 14|Fit damping at two modes and compare predicted decay at a withheld third mode with its peak ratio.
+6 9|Sweep rotor speed through resonance. Change imbalance excitation with speed squared before applying dynamic amplification.
+7 8|Check the chosen mount at the isolation boundary and just below it. Report the failing frequency explicitly.
+10 11|Rescale a coupled eigenvector by a negative factor. Recover unit modal mass and the same eigenvalue.
+12 13|Exchange mode order across two runs. Match shapes before comparing effective mass by mode.
+15 16|End a shock pulse on a step boundary. Check external work against stored energy and dissipation after free response.
+17 18|Compare integrated one-sided spectral power with time-domain mean square for a calibrated signal. Count DC once.
+19 20|Offset the instrument center of gravity. Reject a mount passing translation alone when tilt enters the forbidden band.
+@18
+1 20|Close a branch upstream of a leak. Trace the remaining connected supply paths before reporting isolation.
+2 9|Raise the suction lift by one meter. Check the corresponding loss of available head at fixed inlet flow.
+3 4|In a smooth laminar capillary reject turbulent Colebrook evaluation. Use Darcy friction factor 64/Re and recover the Poiseuille pressure drop.
+5 6|Add a bend to one parallel branch. Balance head loss again and account for all inlet flow.
+7 8|Reduce pump speed to 80% at fixed system resistance. Compare the new intersection of 19.2−2Q² and 3+Q² against √5.4 L/s.
+10 11|Stop one parallel pump. Prevent backflow through its check valve and solve the remaining branch.
+12 17|Exhaust accumulator delivery before tank depletion. Keep gas cutoff and dry suction events distinct.
+13 14|Change one rod area on retraction. Recompute both available force and flow for equal stroke time.
+15 19|Vary bulk modulus at the same closure time. Recheck wave travel time before applying a surge estimate.
+16 18|Throttle the metering path into relief. Reconcile branch flows and sum pressure times flow losses once.
+@19
+1 3|Insert a finite contact drop between slabs. Check both face temperatures against a common heat flux.
+2 6|Change external convection near the critical insulation radius. Check the sign of the heat loss change.
+4 5|Rotate an anisotropic board through a quarter turn. Check rotation of the hot region at constant generated power.
+7 8|Set both surfaces to equal absolute temperature. Require zero net exchange and reciprocal area-weighted view factors.
+9 19|Increase fin length at fixed section. Compare incremental conductance with added mass as efficiency falls.
+10 18|Shorten heating below through-thickness diffusion time. Flag an unsupported uniform temperature assumption.
+11 12|Cross the melting plateau. Separate latent energy from changes in interpolated conductivity.
+13 16|Split one heater across two cooling paths. Recover total injected power without duplicating a shared boundary.
+14 17|Introduce sensor lag at a thermostat crossing. Compare measured switch time with the undelayed event.
+15 20|Move a hot region off a sliding fit. Invalidate the former clearance alarm and retain its source revision.
+@20
+1 2|Block part of the inlet. Recalculate wetted perimeter and hydraulic diameter from the connected opening alone.
+3 12|Carry the inlet k of 0.375 m²/s² into the local Mach check. Flag the 136 m/s cell despite valid turbulence input and block low-speed use.
+4 5|Reduce the first layer thickness at fixed wall shear. Verify the same reduction in dimensionless wall distance.
+6 7|Convert pressure rise and flow to air power. Compare with shaft torque times angular speed including efficiency.
+8 9|Compare normalized parabolic profiles. Require center to mean speed ratios of 2 in a circular pipe and 1.5 between plates. Reject a geometry swap.
+10 15|Mix two scalar streams at unequal flow. Bound every value by inlet extrema and conserve scalar flux.
+11 13|Shift all static pressures by the same constant. The diffuser recovery coefficient must remain fixed.
+14 16|Move a reverse velocity pocket downstream. Locate wall reattachment independently of net outlet flux.
+17 18|Install the straightener in a nonuniform flow. Compare pressure penalty at equal mean exit speed.
+19 20|Refine near a fan curve fold. Reject extrapolation across different operating branches.
+@21
+1 2|Approach equal terminal temperature differences from either side. Require continuous duty through the logarithmic limit.
+3 4|Compare parallel and counterflow layouts at equal capacity rates and conductance. Check their large-area limits.
+5 6|Apply a positive fouling resistance at fixed flow. Verify lower clean-to-fouled duty without changing map axes.
+7 9|Change coolant composition. Withhold boiling margin until a matching saturation curve is present. Heat capacity alone cannot supply it.
+8 16|Open the radiator bypass. Sum segment flow to the remaining core flow without counting bypass twice.
+10 15|Track peak temperature after shutdown. Size expansion volume against that peak and check cold fill reserve.
+11 12|Close the shutter at constant road speed. Recompute available airflow without changing vehicle dynamic pressure.
+13 14|Trip coolant starvation with the fan active. Prevent air-side demand from clearing a coolant fault.
+17 19|Bias one outlet sensor. Detect the heat imbalance before attributing the apparent loss to conductance.
+18 20|Replay the same climb at reduced density. Record time above the derated cooling limit for each cycle.
+@22
+1 2|Apply a DC step with finite armature inductance. Compare late current against the resistive network solution.
+3 9|Raise speed to the voltage limit. Clip infeasible torque before reporting available shaft output.
+4 13|Hold voltage and vary power factor. Separate measured active input from the modeled magnetic loss terms.
+5 19|Advance the rotor one mechanical turn. Verify one electrical wrap per pole pair including the initial offset.
+6 7|Rotate a fixed current vector into the rotor frame. Check torque sign as the quadrature component crosses zero.
+8 18|Demand current above the circular limit and then release. Record saturation duration and recovery without stored windup.
+10 11|Double switching frequency at fixed duty. Compare unchanged ideal mean voltage with changed switching dissipation.
+12 20|Permute unequal current dwell intervals. Recheck RMS current and distinguish thermal history from mean copper loss.
+14 16|Reflect a load inertia through a changed ratio. Compare equivalent input energy and acceleration with output motion.
+15 17|Reverse power through a lossy gearbox at high charge. Bound accepted regeneration by available mechanical input.
+@23
+1 10|Reverse piston velocity at fixed pressure difference. Reconcile signed hydraulic and mechanical power at both ports.
+2 3|Close one feedback edge. Iterate only its strongly connected component and expose a nonconverged residual.
+4 11|Change relaxation near a motor and fan intersection. Verify the converged torque balance is independent of relaxation.
+5 18|Halve the exchange interval with fixed fine steps. Compare accumulated interface work on both clocks.
+6 14|Map frictional dissipation onto a coarser thermal grid. Recover the work lost to viscous resistance as heat.
+7 8|Apply a rigid virtual motion after force transfer. Verify equality of virtual work on both meshes.
+9 15|Heat a constrained gap through closure. Check onset of contact conductance alongside mechanical restraint.
+12 13|Enable thermal derating near unstable equilibrium. Recompute net heating before declaring recovery.
+16 17|Reject a step containing two simultaneous events. Replay from the checkpoint and count each accepted event once.
+19 20|Start the feedback model without its delay history. Require explicit initialization before the first coupled step.
+@24
+1 8|Locate an event between accepted steps. Restart at that root and verify exactly one event at a step endpoint.
+2 17|Rescale a small component and its absolute tolerance together. Preserve the embedded error acceptance decision.
+3 4|Increase the stiff decay step until trapezoidal signs alternate. Compare the monotone fallback trajectory.
+5 19|Restore a multistep checkpoint after an order change. Reject a history whose time grid no longer agrees.
+6 7|Compare undamped oscillator energy over many periods. Report bounded drift and phase error separately.
+9 12|Project an impact back onto the constraint. Ensure projection does not add energy beyond restitution.
+10 20|Place a response peak between output times. Compare the reconstructed peak against a finer independent solve.
+11 18|Split a periodic load at its jump. Compare steady cycles at identical forcing phase only.
+13 14|Perturb a Jacobian column. Detect the derivative mismatch even when the final nonlinear residual is small.
+15 16|Halve spatial spacing at fixed explicit step. Check stability before estimating temporal order.
+@25
+1 3|Permute factorial run order. Recover the same signed main effect after matching factor levels.
+2 5|Shuffle measurements within blocks. Recover paired differences using specimen identity and flag an orphan.
+4 6|Repeat center points in a response surface. Separate pure error from lack of fit without treating axial points as repeats.
+7 8|Excite two known tones. Check transfer gain and phase only at bins with resolved input energy.
+9 18|Shift both traces by a common delay. Keep rise duration fixed and explain the shifted absolute crossing times.
+10 11|Inject an outlier near an extreme predictor. Compare parameter sensitivity with and without the flagged observation.
+12 13|Condense an internal degree of freedom. Reconcile retained static displacement with a modal approximation as modes return.
+14 15|Drop the weakest singular vector. Match squared reconstruction error to discarded snapshot energy.
+16 17|Remove a weak state. Recheck the reduced model for energy generation across the validation band.
+19 20|Interrupt a cost-limited sweep after a completed run. Charge retries against the remaining budget exactly once.
+@26
+1 2|Change the parallel string count. Recompute pack resistance and feasible terminal power before dividing cell current.
+3 15|Begin descent near full charge. Integrate only accepted energy and expose the rejected remainder.
+4 5|Increase pulse length at the thermal cutoff. Preserve polarization history while disabling further discharge.
+6 7|Raise the grade from level at zero speed. Include grade resistance without adding aerodynamic drag at rest.
+8 9|Lower friction on one axle. Cap allocated force there and track unserved demand through zero speed.
+10 16|Clip a speed trace to the attainable envelope. Normalize consumption by actual distance covered.
+11 12|Add a constant accessory load upstream of the drivetrain. Avoid charging transmission losses to the auxiliary branch.
+13 14|Reduce coolant flow during sustained load. Track the first derated torque event and its release condition.
+17 20|Reload a route package with changed reserve policy. Invalidate the old range verdict and preserve the original run.
+18 19|Disable regeneration during a braking pulse. Reconcile friction heat with lost kinetic energy and road work.
+@27
+1 18|Switch project revisions while disconnected. Exclude superseded chunks even when they outrank the current offline text.
+2 15|Find one fastener used in two subassemblies. Return two occurrence paths with one shared part reference.
+3 13|Issue an ambiguous length and torque query with the same number. Require a quantity clarification before ranking.
+4 16|Expire a supplier certificate. Trace every affected property claim to its invalid source without altering historical values.
+5 12|Resolve conflicting limit values by standard edition. Retain the disagreement if no governing edition is specified.
+6 17|Insert restricted material before a long allowed chunk. Exclude it from tokens, counts and returned citations.
+7 8|Rank two similar shapes with different metadata. Expose separate geometry and text scores under a weight change.
+9 11|Edit an active constraint after solving. Keep matching geometry but exclude the now stale result from suggestions.
+10 14|Split a drawing note across chunk boundaries. Reconstruct its exact text and region without a neighboring callout.
+19 20|Remove the cited page before reimport. Mark the affected answer unsupported and retain its broken reference.
+@28
+1 2|Send a syntactically valid length argument in seconds. Reject before invoking the mock tool.
+3 19|Withdraw an online provider while offline. Recompute available capabilities without a network probe.
+4 15|Put a proposed argument only in an imported note. Require an authorized independent value before accepting the call.
+5 16|Route a permitted read to a restricted artifact. Refuse access without leaking its contents in diagnostics.
+6 7|Change a parameter after dry run. Invalidate the preview token before any mutation can be applied.
+8 11|Replay the same operation receipt and undo once. Verify exactly one original state is restored.
+9 10|Interleave a newer edit between validation and group commit. Preserve that edit and apply none of the stale group.
+12 18|Charge the last retry against the remaining allowance. Halt before starting an unaffordable repair.
+13 14|Deliver a well-formed response after cancellation. Discard it without reviving the request or writing a result.
+17 20|Request a solve with missing safety inputs. Record the missing evidence and escalate with execution disabled.
+@29
+1 2|Parse a mixed fraction in a drawing request. Keep the source literal and check exact metric conversion in the length slot.
+3 15|Shift the datum after a relative edit. Recompute world placement while preserving the local offset.
+4 17|Offer two coaxial instances in a mate request. Require explicit occurrence selection before binding.
+5 6|Change the count of a centered hole row from odd to even. Keep its centroid and remove the former central hole.
+7 20|Replay a full circular array after a radius edit. Keep the requested count without duplicating the seam.
+8 11|Join the slot arcs to tangent lines. Flag a displaced endpoint even when the bounding box still agrees.
+9 18|Request a countersink deeper than the plate. Expose the dimensional conflict and seek a revised specification.
+10 13|Pair the M8×1 callout with the neighboring 20 mm tolerance. Preserve the thread class as unspecified and bind the limits to the correct extension lines.
+12 19|Recover scale from one annotated length. Verify against a second independent CAD dimension before accepting the tracing.
+14 16|Reorder a subtractive operation across a protected region. Reject an ordering that destroys retained material.
+@30
+1 2|Revoke training rights at a parent dataset. Propagate the restriction to derived examples while checking evaluation separately.
+3 4|Move a scaled revision of a training part into the test split. Quarantine the whole linked family.
+5 18|Find a paraphrased benchmark prompt in the candidate corpus. Remove linked aliases before restoring eligibility.
+6 20|Replay a frozen run after changing one evaluation dependency. Localize the drift and preserve the original score.
+7 8|Score a dimensionally exact design with a lost symmetry relation. Preserve separate numerical and constraint verdicts.
+9 13|Compare two action sequences with the same endpoint. Veto the route with an unauthorized intermediate action.
+10 12|Attach a real citation to an unsupported solver claim. Check that the cited evidence actually establishes the capability.
+11 14|Omit a required design load. Reward a clarification and disallow a fabricated safety margin in the rubric.
+15 16|Reverse the presentation order of paired models. Compare reviewer disagreement with the paired preference difference.
+17 19|Minimize one failing example to a smaller reproducer. Keep it linked to the original so domain totals remain stable.
+@31
+1 19|Replace a model artifact with an incompatible revision. Reject locally before allocating runtime weights.
+2 13|Tokenize a prompt with a multi-token delimiter. Verify only intended response tokens contribute to loss.
+3 8|Pack unequal sequence lengths. Reconcile allocated cache bytes with padded lengths and actual useful tokens.
+4 20|Degrade a critical answer under quantization. Route to the qualified fallback even if average accuracy remains high.
+5 10|Route simple and complex requests separately. Compare end-to-end latency including the routing decision.
+6 7|Stream equal prefixes from isolated projects. Ensure partial structured output cannot expose the other project's continuation.
+9 11|Stop generation on an early terminator. Reconcile delivered token throughput without counting padded tail work.
+12 18|Double rank to 16 and verify 65,536 trainable parameters. Given 5 seconds per batch and 15 seconds reserve, limit the 90-second local exercise to 15 batches.
+14 15|Resume between gradient accumulation steps. Match the uninterrupted update count, scaling and learning rate.
+16 17|Resume training after a non-improving epoch. Restore best checkpoint identity and remaining patience exactly.
+@32
+1 7|Rescale one objective and the reference point together. Confirm normalized dominated volume remains unchanged.
+2 3|Place the continuous optimum between two stock sizes. Compare feasible discrete costs instead of rounding blindly.
+4 5|Relax integer counts and then pack whole parts. Quantify unused capacity while checking every resource bound.
+6 8|Sweep a tighter constraint past a frontier point. Remove infeasible candidates and recheck dominance.
+9 10|Project an attempted update onto a hard limit. Evaluate the trust ratio using the actual feasible step.
+11 12|Run the pattern search in both wells from opposite seeds. Preserve both tied zero minima near −2 and +2 without merging their basins.
+13 14|Enforce a minimum member size. Recompute occupied volume before accepting the repaired topology.
+15 16|Revisit a cached high acquisition point after a surrogate revision. Reuse valid raw observations and refresh its ranking.
+17 18|Fail the last affordable candidate. Debit actual work and preserve the preceding feasible incumbent.
+19 20|Change a design input after finalist verification. Block application until replay matches the target branch.
+@33
+1 2|Apply independent centered tolerances to the same stack. Distinguish guaranteed extreme bounds from root-sum-square spread.
+3 14|Introduce a shared zero offset. Check cancellation in a difference and reinforcement in a sum using covariance.
+4 5|Transform stratified probabilities to physical samples. Recheck target moments and each occupied probability stratum.
+6 15|Resample a fixed simulated population. Compare bootstrap mean error with the analytic standard error and a new seed.
+7 8|Observe zero failures in a small sample. Compare the one-sided bound with the linearized prediction without claiming zero risk.
+9 17|Place repeated losses at the tail cutoff. Document fractional boundary mass when computing expected shortfall.
+10 13|Perturb a nonlinear factor at several starting points. Compare local elasticity with the spread of elementary effects.
+11 12|Evaluate a pure product of independent centered factors. Recover interaction variance despite negligible main effects.
+16 18|Assign costs (10,10,20) to the three temperatures against flat cost 20. Sweep hottest probability from 0.1 to 0.3 at fixed middle probability. Mean plus twice population SD ties at 0.2.
+19 20|Reduce a poorly evidenced uncertainty component on paper. Reject the improved budget until supported by observations.
+@34
+1 3|Add an extreme validation observation. Training scaling and fitted ridge coefficients must remain unchanged.
+2 9|Fit a quadratic with an interior turning point. Detect a monotonicity breach even when endpoint ordering agrees.
+4 16|Add the selected observation to the Gaussian process. Check posterior uncertainty at that point before picking again.
+5 8|Query just outside the calibration hull. Flag extrapolation even when the radial basis output appears smooth.
+6 17|Make ensemble members agree on a biased prediction. Demonstrate poor empirical coverage despite narrow spread.
+7 20|Exceed a calibrated interval width limit. Route to the reference method and label which value is shown.
+10 15|Apply a high-fidelity correction to a cheap estimate. Recheck the governing residual before accepting the corrected value.
+11 12|Transfer predictions between unequal grids. Separate interpolation error from operator error on the withheld mesh.
+13 14|Roll a latent prediction beyond one step. Compare decoded state drift against the independent reference at each horizon.
+18 19|Change the surrogate weights after timing. Require a new cost crossover measurement before enabling that revision.
+@35
+1 2|Mirror a suspension corner with a changed axis convention. Recheck link lengths and preserve the intended closure branch.
+3 4|Apply pure steering at fixed upright inclination using the declared rotation order. Recheck toe and camber separately.
+5 6|Move the wheel center laterally at fixed steering axis. Check signed scrub change without changing caster.
+7 17|Sweep travel through nearly parallel arm lines. Keep finite clearance measurements when instant center is undefined.
+8 9|At 20 mm travel apply the nonlinear motion ratio to a zero-preload 50 N/mm spring. Include the force times ratio derivative term to recover 36.92 N/mm tangent rate.
+10 11|Increase static corner load through stop engagement. Check continuity of force and change of tangent stiffness.
+12 14|Reverse bump velocity at equal magnitude. Compare separate compression and rebound work without net energy creation.
+13 16|Apply identical wheel inputs to a symmetric axle. The antiroll bar must contribute no common-mode stiffness.
+15 18|Introduce a short loss of tire contact. Flag the event independently of low average body acceleration.
+19 20|Replay a selected suspension on an unseen load case. Remove finalists violating a withheld clearance bound.
+@36
+1 2|Swap two identical channel labels at different mounts. Resolve each stream to its physical frame and calibration ID.
+3 5|Inject a known clock skew across a unit conversion. Compare corrected endpoints against independent reference ticks.
+4 6|Deliver encoder samples out of order around a wrap. Reorder before unwrapping to prevent a false revolution.
+7 17|Repeat a packet across archive boundaries. Count one measurement on readback and retain duplicate provenance.
+8 9|Overflow a bounded buffer. Match the reported missing interval to discarded sequence numbers exactly.
+10 11|Pause a slow channel while the fast one advances. Reject joined samples after the allowed age.
+12 13|Add a tone above the reduced Nyquist limit. Verify filtering suppresses its alias in the reported RMS.
+14 15|Clip a tach pulse near the detection threshold. Mark speed indeterminate if the pulse count is ambiguous.
+16 18|Replay at a different wall-clock speed. Preserve the trigger timestamp and pre-event sample count.
+19 20|Seek into a narrow spike on a long trace. Retain the peak in the overview and select its raw timestamp.
+@37
+1 20|Replace a calibration certificate in preview. List affected results while keeping signed historical runs unchanged.
+2 6|Change voltage gain and its uncertainty. Compare propagated output variance with the independent derivative calculation.
+3 5|Invert a response after correcting temperature drift. Reject a corrected input outside the calibrated monotone interval.
+4 14|Distinguish singular instantaneous calibration from dynamic observability. With a constant speed model, repeated angle observations give two-step rank two and speed alone rank one.
+7 16|Offset a reference by a known delay. Compare residuals only on the common aligned interval.
+8 13|Insert a single large innovation. Retain the raw measurement and document whether it entered the state update.
+9 17|Fit road load over a narrow speed band. Expose indistinguishable parameters even with small residuals.
+10 18|Adapt the thermal time constant after a step. Enforce the positive bound and flag bound-limited fits.
+11 12|Increase measurement variance at fixed prior. Check that the fused state moves closer to the prediction.
+15 19|Restart from a divergent run. Separate the recovered trajectory from held-out validation data and keep the failure.
+@38
+1 2|Split a speed ramp at a duty boundary. Sum revolutions across both segments without duplicating the junction.
+3 4|Split a stress trace mid-cycle. Carry residual turning points across the split and recover the full histogram.
+5 6|Increase tensile mean stress at constant amplitude. Recompute permitted cycles using the corrected stress.
+7 19|Replace one component in a multi-part assembly. Reset only its active damage ledger and preserve prior serial history.
+8 9|Compare equal duration blocks at different shaft speeds. Weight equivalent load by revolutions before predicting life.
+10 13|Reduce daily sliding distance at fixed contact load. Compare calendar life and remaining sliding distance separately.
+11 12|Introduce a hot interval in the oil history. Distinguish accelerated exposure from the measured condition trend.
+14 15|Censor surviving machines at inspection. Compare fitted maintenance percentile with identifiable empirical survival bounds.
+16 17|Increase one cause-specific hazard. Recompute risk ranking without counting the same failure twice.
+18 20|Backtest lifetime intervals on unseen failures. Count missed lower bounds separately from late misses.
+@39
+1 2|Double shaft speed at constant bearing geometry. Keep fault order fixed while frequency doubles.
+3 6|Add amplitude modulation at a known defect rate. Compare envelope evidence with an alternative imbalance explanation.
+4 5|Sweep speed through resonance. Associate the phase transition and amplitude peak with the same shaft reference.
+7 8|Inject an isolated spike followed by sustained drift. Distinguish the first detected change from alarm confirmation.
+9 10|Reference the same initiating failure in two tree paths. Preserve one event identity when combining risks.
+11 12|Shift the next service window beyond inspection due date. Expose the uncovered interval before accepting the schedule.
+13 14|Cancel an unexecuted work order. Release reserved stock once and retain the cancellation evidence.
+15 16|Overlap two outages on one machine. Charge downtime on the union of intervals and track separate parts costs.
+17 18|Replay pre-service and post-service traces at matching load. Check the reported improvement against the archived data.
+19 20|Remove one independent rotor run from the quarter. Reopen only claims whose acceptance evidence depended on that run.
+@40
+1 2|Rotate the model between front and side views. Reclassify visibility while keeping projected edges aligned.
+3 4|Cut a hollow solid through its bore. Exclude the inner loop from hatch fill regardless of winding.
+5 6|Enlarge the auxiliary view of an inclined face. Compare true size after reversing the detail scale.
+7 17|Edit one referenced face. Recompute the associative dimension and isolate its revision cloud from unchanged neighbors.
+8 11|Change a counterbore diameter alone. Keep leader and schedule aligned without changing the through diameter.
+9 13|Shift a shared center datum. Rebase ordinate values and retain the intended centerline overrun in sheet units.
+10 15|Resolve a text collision near an angle arc. Preserve the selected angular sector after the label moves.
+12 14|Swap a threaded fastener for a different pitch. Check that callout and balloon resolve to the same new occurrence.
+16 18|Change paper orientation and scale. Keep the current title block readable and inside sheet margins.
+19 20|Plot layered fabrication geometry. Compare vector path extents after hiding construction layers on reimport.
+@41
+1 2|Move one shaft limit through zero clearance. Classify the transition from actual extreme diameters.
+3 4|Apply differential expansion once to each member. Recompute hot stack limits with the correct signs.
+5 6|Retain worst-case half-widths separately from standard deviations. With a 6 µm statistical budget the independent sum passes and the fully correlated sum fails.
+7 13|Move a hole and its datums by the same rigid transform. Preserve the diametric position result.
+8 18|Shuffle measured point rows along an inspection route. Reconstruct point identity independently of visit order.
+9 12|Tilt the fitted axis relative to the reference spindle. Separate fitted form error from indicated runout.
+10 11|Add a plane tilt to every sample. Check the minimum zone thickness and compare it with the fitted residual range.
+14 16|Apply a size bonus at the measurement guard boundary. Prevent the bonus from canceling uncertainty twice.
+15 17|Increase instrument scatter at fixed part variation. Report the impact on observed capability and gauge adequacy.
+19 20|Disposition a rejected sample for rework. Preserve the original measured failure on the signed overlay.
+@42
+1 2|Add finishing stock to one face. Recompute blank utilization with the finished volume fixed.
+3 4|Offer a narrow cutter with blocked approach. Require both corner radius and access checks to pass.
+5 6|Extend a through cut by its drill point length. Recompute effective depth to diameter before route selection.
+7 10|Increase mold draft on one face. Check the minimum remaining wall at both ends of the draw.
+8 9|Change bend allowance enough to cross a sheet boundary. Repack the developed blanks without overlap.
+11 12|Rotate the build through an overhang threshold. Compare support regions with actual disconnected slice islands.
+13 19|Increase reject rate for a welded batch. Account for wasted filler independently of deposited volume per accepted part.
+14 15|Change from two to three flutes at the same chip load. Check feed 300 to 450 mm/min, cutting 120 to 80 s and fixed 18 s overhead. Four flutes exceeds the cap.
+16 17|Group operations sharing an orientation. Preserve datum creation before any dependent operation in another setup.
+18 20|Change the batch quantity past route crossover. Regenerate the traveler with the newly selected process revision.
+@43
+1 2|Integrate one pulley revolution without slip. Match transported distance to pitch circumference at two speeds.
+3 4|Start a loaded incline from rest. Sum grade and acceleration tension and remove only inertia at cruise.
+5 13|Increase product spacing on one belt. Recompute capacity and identify whether the bottleneck moved downstream.
+6 11|Delay a package at transfer past its routing window. Prevent diversion of the next package by the stale command.
+7 8|Pass a long package just below the jam delay. Require uninterrupted over-threshold dwell before tripping.
+9 14|Fill the last accumulation zone. Propagate upstream blocking without losing the package that triggered it.
+10 18|Release two equal-time arrivals into one merge. Preserve deterministic order and both batch identities.
+12 20|Restart a simulation with an interlock latched. Keep motion disabled until explicit simulated clearance.
+15 16|Insert a planned break without changing shift demand. Recalculate effective takt using available seconds.
+17 19|Include idle power during a breakdown. Reconcile total shift energy and energy per good unit separately.
+@44
+1 12|Pick two instances sharing one mesh. Require distinct occurrence identities without duplicate geometry allocation.
+2 3|Move a parent outside its previous bounds. Refit descendant bounds before the next spatial query.
+4 5|Move a partially obscured object across a frustum edge. Retain it whenever any part could be visible.
+6 7|Switch to coarse detail while zooming out. Check projected error and preserve a protected mating rim.
+8 9|Evict a coarse mesh during detail loading. Prevent a late arrival from replacing a newer resource.
+10 11|Translate a close depth pair far from origin. Preserve near-far order at the declared camera precision.
+13 18|Isolate a nested selection then undo. Restore ancestor visibility and the previous selection path.
+14 15|Move one component across the section plane during explosion. Rebuild only its intersected cap.
+16 17|Blend a transparent cover over a stress hotspot. Preserve the numerical sample and legend extrema.
+19 20|Recover a lost viewport halfway through a tour. Resume at the saved pose without retaining obsolete handles.
+@45
+1 20|Decline immersive capability during session start. Restore desktop selection and camera without opening a device.
+2 8|Scale a meter reference down to a tabletop. Check the reported engineering length after reversing display scale.
+3 9|Change tracking origin after floor calibration. Preserve signed height and verify vertical orientation.
+4 16|Place an occluding edge near one eye ray only. Verify per-eye visibility with synthetic depth buffers.
+5 6|Drop pose samples during rotation. Stop extrapolation at the limit and rebase on reacquisition.
+7 18|Reload a saved annotation with a missing anchor. Preserve its local text while withholding world placement.
+10 11|Hover across two targets during a held pinch. Emit one selection until the release threshold is crossed.
+12 13|Attempt a two-hand rotation around a locked axis. Keep the forbidden component fixed and expose the residual.
+14 15|Measure a gap smaller than ruler uncertainty. Withhold a positive clearance verdict despite positive nominal distance.
+17 19|Inject a late frame during teleport transition. Record the missed budget without applying displacement twice.
+@46
+1 18|Start simulated homing at a travel limit. Keep every search and backoff sample within permitted travel.
+2 3|Reverse one screw turn with synthetic quadrature counts. Recover the signed lead after decoder scaling.
+4 8|Change screw temperature after pitch calibration. Separate reference pitch correction from thermal scale change.
+5 17|Approach one target from both directions. Recover the reversal band instead of averaging away lost motion.
+6 7|Reverse the lateral offset at fixed angular error. Flip the Abbe term while preserving the cosine contribution.
+9 10|Shift vertical load across guides. Balance reactions separately from the independent 200 N axial load. Keep axial displacement at 10 µm absent a coupling projection.
+11 13|Change the startup jerk limit under fixed reflected mass. Compare peak force rate with the inertial prediction.
+12 14|Inject one out-of-band sample near a simulated trip. Resolve the crossing on the correct sample clock.
+15 16|Release an extended simulated saturation. Require continuous residence in the settling band after overshoot.
+19 20|Keep the 4 µm vertical residual separate from the axial budget. Require an explicit projection before combining axes and preserve the axial failure.
+@47
+1 2|Translate the instrument mass center relative to its mount. Check the inertia change about a parallel reference axis.
+3 18|Reverse a civil transport acceleration case. Preserve the source load and signs in the combined envelope.
+4 5|Offset a transverse load. Recover the applied eccentric moment from the individual bolt reactions.
+6 7|Reduce bracket thickness under a fixed reaction. Compare the different scaling of bending and bearing stress.
+8 9|Change payload on a linear isolator. Reconcile the new natural frequency with measured static deflection.
+10 11|Apply a narrow spectral band near resonance. Use squared transmissibility for transferred power density.
+12 17|Increase a simulated half-sine pulse until the mount reaches its stop. Mark the limit of linear predictions.
+13 19|Move a harmonic to 90 Hz. Flag encroachment on the 100 Hz mode while retaining the independent illustrative +0.25 stress margin.
+14 16|Reverse the simulated cable torque using the supplied stiffness. Compare signed detector shifts of ±0.5 mm at 500 mm and flag unknown slack force.
+15 20|Change the civil instrument temperature range. Require updated differential alignment evidence before package acceptance.
+@48
+1 2|Move the receiving station relative to the source. Recompute the part handoff pose in the new local frame.
+3 4|Align an inspection trigger with two subsystem ticks. Require one acquisition after both inputs become current.
+5 17|Reverse shaft direction during braking. Reconcile signed mechanical work with the integrated energy ledger.
+6 7|On a separate regeneration interval of 1 s supply a storage sink limit of 50 W and 60 J headroom. Expect 50 J stored and 50 J dumped. The 25 A supply rating cannot establish absorption.
+8 9|For coolant at 1 kg/L and 4200 J/kg·K, hold 420 W constant. Recompute rise as 0.1/Q K as flow falls from 3 to 2.59808 L/s and verify the flow alarm.
+10 11|Reduce fan capability at peak load. Recompute thermal drive derating only after solving the new air operating point.
+12 16|Iterate thermal expansion and alignment. Reject a small temperature residual when displacement still exceeds tolerance.
+13 15|Shorten the inspection cycle into a vibration transient. Exclude blurred exposures from effective throughput.
+14 18|Interrupt simulated clamp pressure during transfer. Propagate an unsafe holding state and block simulated release.
+19 20|Replay a favored layout after a design change. Recompute all affected comparisons from matching archived inputs.
+@49
+1 2|Open a pre-migration thread fixture and edit pitch. Compare regenerated dimensions with the matching golden revision.
+3 12|Mirror a suspension twice. Recover original geometry and signed corner conventions within tolerance.
+4 11|Place a mechanism at a singular pose. Compare constraint rank with lost independent end-effector directions.
+5 10|Reverse a motor-driven gear train. Compare signed shaft power and electrical balance using the same loss convention.
+6 16|Perturb the 3 N tip load symmetrically on each mesh. Compare centered displacement slope with 1/3 mm/N and separate mesh error from finite difference error.
+7 15|Reverse and rescale a mode shape. Compare normalized correlation before applying component tolerances.
+8 9|Replay a coolant loop with altered flow. Compare pressure drop and cooldown using consistent mass flow units.
+13 14|Supply a reference range in miles with a metric baseline. Require explicit conversion before computing error.
+17 18|Remove the surrogate qualification citation. Force the reference path and update the assistant evidence trail.
+19 20|Insert one changed numerical result in a large run. Trace a failed aggregate to the exact difference and source.
+@50
+1 2|Rebuild from the same inputs in another directory. Explain any payload differences separately from build metadata.
+3 4|Remove one transitive runtime file from an offline copy. Identify the missing dependency before launch.
+5 7|Run out of reserved scratch space mid-install in a fixture. Recover without losing the previous working package.
+6 19|Fail smoke checks on a staged version. Restore the previous active identity and verify its startup.
+8 9|Migrate settings then reopen a newer project in the previous version. Keep the unsupported joints read-only and recover the original settings backup.
+10 15|Uninstall a sandbox package beside a newly saved large user file. Verify byte identity of the retained project.
+11 18|Delay a local sidecar signal. Distinguish shell startup time from first usable engineering action.
+12 17|Switch to fallback graphics during a recorded scene. Report latency quantiles per backend without pooling.
+13 14|Cancel repeated solves at the same stage. Check retained memory after each worker reaches idle.
+16 20|Vary the worker cap at constant workload. Compare package benchmark results at equal resource budgets.
+@51
+1 7|Change only a transitive package revision. Rematch advisories by component identity and affected version.
+2 3|Choose one allowed branch of a dual license. Reconcile required notices with the selected distribution terms.
+4 5|Withdraw redistribution permission on a training input. Require evidence of downstream weight rights before release.
+6 13|Replace an asset referenced by a reviewed extension. Recheck its declared dependency identity and usage terms.
+8 20|Delete an opted-out synthetic identity. Check redacted exports and retained diagnostics for residual identifiers.
+9 10|Revoke project access after inference consent. Deny any transfer despite the earlier consent record.
+11 12|Exceed the aggregate extraction budget with benign small members. Leave the destination unchanged on refusal.
+14 15|Package names that collide on a case-insensitive host. Resolve or reject the mapping before writing any member.
+16 17|Exchange an assembly between decimal conventions. Compare numeric transforms and occurrence paths after reimport.
+18 19|Alter one synthetic telemetry chunk in a portable copy. Identify the failed segment before any replay.
+@52
+1 11|Remove one required reference machine result. Downgrade the corresponding workflow while retaining unrelated coverage.
+2 8|Substitute a fastener on the instrument bracket. Reopen fit and civil mounting evidence tied to that occurrence.
+3 7|Change the vehicle final drive ratio. Verify that powertrain evidence and vehicle claims cite the same build.
+4 5|Alter the cooling circuit restriction. Require updated flow and temperature acceptance at one common operating point.
+6 9|Hide expected conveyor timing during independent replay. Compare event order only after the observer records a result.
+10 18|Restore an experiment from the archive into a clean directory. Verify all inputs before comparing reproduced outputs.
+12 13|Expire a temporary exception on an open defect. Reopen the affected qualification and preserve the earlier decision.
+14 20|Rehearse a missing founder decision from backup. Keep release locked until a valid current decision is recovered.
+15 16|Follow the offline tutorial with a disposable legacy project. Demonstrate rollback to the original bytes after migration.
+17 19|Transfer a redacted reproducible incident to the successor backlog. Confirm a fresh reader can reach the same failure.

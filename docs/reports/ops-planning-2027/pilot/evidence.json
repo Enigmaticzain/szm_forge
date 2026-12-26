@@ -1,0 +1,248 @@
+{
+  "purpose": "Offline synthetic fixtures only",
+  "source": "7d6482c1a7c05e4e41b7b06380dc1a47b1ebbb18",
+  "checker_sha256": "9bc55d44101ff40a00b07623bcd2eb2a99e53e412bae605968f4991c6dca859c",
+  "combined_test_sha256": "8b6d85d0abd22c31ce6ee4c73f1836bdbc4b0ed30ae752b4530fa403dc17c6fe",
+  "environment": [
+    "git version 2.56.1",
+    "Python 3.12.14",
+    "Linux x86_64"
+  ],
+  "seconds": {
+    "initial_motor": null,
+    "initial_gears": null,
+    "belt_implementation": 15.593513191,
+    "motor_recovery": 34.618021366,
+    "integration": 1.388637804,
+    "included_git_merges": 0.087301086
+  },
+  "monotonic_ns": {
+    "belt_implementation": [
+      66538082315769,
+      66553675828960
+    ],
+    "integration": [
+      66608058310144,
+      66609446947948
+    ],
+    "included_git_merges": [
+      66608394641983,
+      66608481943069
+    ]
+  },
+  "base": {
+    "sha": "a94e9d870c76bdb2961a8abe8998721cd13d6fdf",
+    "epoch": 1798081448,
+    "title": "Freeze three preview excerpts and local return checker"
+  },
+  "previews": {
+    "283.003": "## 283.003 · Motor torque speed map\n\nCLOUD AI · Governing model · 6 h · W22-03 · forge-solver\n\n**Adapter** `cad_service/result_validity.py:capture_result_request` · U055 · map named inputs, outputs, units and partial derivatives\n\n**Inputs** 282B.001\n\n**Scope** `cad_service/features/W22-03` · `new ui/src/features/W22-03` · `tests/features/W22-03` · `docs/reports/283.003`\n\nSolve ideal brushed motor with 24 V, 1 Ω and SI torque/back-emf constant 0.2 at 50 rad/s. Implement the stated law or numerical transformation on canonical inputs. Write its validity envelope and dimensional balance. Expose intermediate terms for the fixture.\n\n**Prove** Current 14 A and torque 2.8 Nm within 0.001\n\n**Challenge** Mix rpm and rad/s\n",
+    "160.013": "## 160.013 · Stage ratio chain\n\nCLOUD AI · Interface mechanics · 6 h · W10-13 · forge-assembly\n\n**Adapter** `src/Assembly/KinematicSolver.cpp:Solve` · U007 · compare residuals and unresolved freedoms\n\n**Inputs** 159B.001\n\n**Scope** `src/features/W10-13` · `new ui/src/features/W10-13` · `tests/features/W10-13` · `docs/reports/160.013`\n\nMesh external 20:60 then 18:72 with rigid intermediate shaft driven at 1200 rpm. Implement the local mechanical relationship in named part frames. Expose allowable motion, applicability and unresolved interface data. Test a reversed axis.\n\n**Prove** Intermediate −400 and output +100 rpm within 0.01\n\n**Challenge** Detect disconnected intermediate gear\n",
+    "497.002": "## 497.002 · Pulley speed conversion\n\nCLOUD AI · Governing model · 6 h · W43-02 · forge-solver\n\n**Adapter** `cad_service/result_validity.py:capture_result_request` · U055 · map named inputs, outputs, units and partial derivatives\n\n**Inputs** 496B.001\n\n**Scope** `cad_service/features/W43-02` · `new ui/src/features/W43-02` · `tests/features/W43-02` · `docs/reports/497.002`\n\nUse no-slip perimeter relation on 0.2 m drum at 60 rpm. Implement the stated law or numerical transformation on canonical inputs. Write its validity envelope and dimensional balance. Expose intermediate terms for the fixture.\n\n**Prove** Belt speed 0.628319 m/s within 1e-5\n\n**Challenge** Flag measured departure beyond configured slip tolerance\n"
+  },
+  "interrupted": {
+    "code": {
+      "sha": "3d4669b0b36c06636c41ed9deaf0dccb2a7cead3",
+      "epoch": 1798081448,
+      "title": "Rehearse 283.003 on synthetic data"
+    },
+    "checkpoint": {
+      "sha": "40658f381a19c3b64819052aaa1efdac762fa749",
+      "epoch": 1798081449,
+      "title": "Checkpoint ops-pilot-motor"
+    },
+    "report": {
+      "task": "ops-pilot-motor",
+      "status": "blocked",
+      "base": "a94e9d870c76bdb2961a8abe8998721cd13d6fdf",
+      "tested": "3d4669b0b36c06636c41ed9deaf0dccb2a7cead3",
+      "owner": "Offline rehearsal author",
+      "summary": "Analytic fixture only, motor.py from preview 283.003",
+      "skills": "Feature reconstruction isolated the published proof and invalid case.",
+      "sources_and_rights": "Local 283.003.md and original equations. No outside code or measurements.",
+      "decisions": "Use synthetic canonical inputs. Do not issue product work.",
+      "defects": "Unit challenge failed, reproduce before editing.",
+      "remaining": "Repair speed unit check.",
+      "next_owner": "Replacement fixture author",
+      "resume": "python3 -B -m unittest motor.Motor.test_challenge",
+      "rollback": "Inspect untouched fixture base a94e9d870c76bdb2961a8abe8998721cd13d6fdf in a fresh checkout.",
+      "checks": [
+        {
+          "command": "python3 -B -m unittest motor.Motor.test_proof",
+          "expected": "Current 14 A and torque 2.8 Nm within 0.001",
+          "observed": "exit 0, 10 V, 14 A, 2.8 N·m",
+          "result": "pass"
+        },
+        {
+          "command": "python3 -B -m unittest motor.Motor.test_challenge",
+          "expected": "Mix rpm and rad/s",
+          "observed": "exit 1, ValueError not raised",
+          "result": "fail"
+        }
+      ]
+    },
+    "instructions": {
+      "sha": "daa1bafb39d247f2333902b672304cd93842fe3b",
+      "epoch": 1798081449,
+      "title": "Leave recovery instructions"
+    }
+  },
+  "returns": {
+    "motor": {
+      "code": {
+        "sha": "2d72863cbffa354a1b3e6fcf16511e9090e4a12f",
+        "epoch": 1798095341,
+        "title": "Require rad/s for motor speed and verify stall with a 2 Ω winding"
+      },
+      "checkpoint": {
+        "sha": "0de46103e87ebc8df059a23f5db78b43a6c948a8",
+        "epoch": 1798095358,
+        "title": "Record recovery and local analytical test results"
+      },
+      "report": {
+        "task": "ops-pilot-motor",
+        "status": "ready",
+        "base": "a94e9d870c76bdb2961a8abe8998721cd13d6fdf",
+        "tested": "2d72863cbffa354a1b3e6fcf16511e9090e4a12f",
+        "owner": "Replacement fixture author (Codex recovery agent)",
+        "summary": "Recovered only the local analytical exercise for 283.003. All three tests pass on synthetic inputs.",
+        "skills": "Feature reconstruction isolated the published proof and invalid case.",
+        "sources_and_rights": "Local 283.003.md and original equations. No outside code or measurements.",
+        "decisions": "Require the exact speed unit rad/s before computing back EMF. Reject rpm because the recorded challenge requires a ValueError. Preserve the SI equations and both original tests.",
+        "defects": "Reproduced the failure recorded in 40658f381a19c3b64819052aaa1efdac762fa749. The function ignored unit, so 50 rpm passed as 50 rad/s. The challenge exited 1 with ValueError not raised. The proof still passed. Repaired and retested.",
+        "remaining": "No known failure in this exercise. Limited to an ideal steady motoring model. The Forge application, upstream 282B.001, integration checks and measured motor data are absent. No product approval.",
+        "next_owner": "Offline exercise reviewer",
+        "resume": "python3 -B -m unittest -v motor",
+        "rollback": "Inspect untouched fixture base a94e9d870c76bdb2961a8abe8998721cd13d6fdf in a fresh checkout.",
+        "checks": [
+          {
+            "command": "python3 -B -m unittest motor.Motor.test_proof",
+            "expected": "Current 14 A and torque 2.8 Nm within 0.001",
+            "observed": "exit 0, 10 V, 14 A, 2.8 N·m",
+            "result": "pass"
+          },
+          {
+            "command": "python3 -B -m unittest motor.Motor.test_challenge",
+            "expected": "Reject rpm and 121 rad/s, return 24 V, 0 A and 0 N·m at 120 rad/s",
+            "observed": "exit 0, rejected rpm and overspeed, 0 A at 120 rad/s",
+            "result": "pass"
+          },
+          {
+            "command": "python3 -B -m unittest motor.Motor.test_stall",
+            "expected": "0 rad/s gives 0 V back EMF. 24 V / 2 Ω = 12 A and 0.2 N·m/A × 12 A = 2.4 N·m.",
+            "observed": "exit 0, assertions passed for 0 V, 12 A and 2.4 N·m within 0.001 N·m",
+            "result": "pass"
+          },
+          {
+            "command": "python3 -B -m unittest -v motor",
+            "expected": "Both original tests and the stall test pass",
+            "observed": "exit 0, 3 tests OK",
+            "result": "pass"
+          }
+        ]
+      }
+    },
+    "gears": {
+      "code": {
+        "sha": "d9cab1a3b1d2acfcbedae9f6369547838605f3e7",
+        "epoch": 1798095553,
+        "title": "Rehearse 160.013 on synthetic data"
+      },
+      "checkpoint": {
+        "sha": "eec9a8177a3985d34e133c4372413f9589cd1163",
+        "epoch": 1798095554,
+        "title": "Checkpoint ops-pilot-gears"
+      },
+      "report": {
+        "task": "ops-pilot-gears",
+        "status": "ready",
+        "base": "a94e9d870c76bdb2961a8abe8998721cd13d6fdf",
+        "tested": "d9cab1a3b1d2acfcbedae9f6369547838605f3e7",
+        "owner": "Offline rehearsal author, replay by Codex pilot integrator",
+        "summary": "Analytic fixture only, gears.py from preview 160.013",
+        "skills": "Feature reconstruction isolated the published proof and invalid case.",
+        "sources_and_rights": "Local 160.013.md and original equations. No outside code or measurements.",
+        "decisions": "Use parallel external gears, positive local axes and a rigid common intermediate shaft.",
+        "defects": "No failure in the two named checks.",
+        "remaining": "Sign reversal tested. Backlash, compliance, contact loads and the Forge application remain outside this exercise.",
+        "next_owner": "Independent reviewer",
+        "resume": "python3 -B -m unittest gears.Gears.test_challenge",
+        "rollback": "Inspect untouched fixture base a94e9d870c76bdb2961a8abe8998721cd13d6fdf in a fresh checkout.",
+        "checks": [
+          {
+            "command": "python3 -B -m unittest gears.Gears.test_proof",
+            "expected": "Intermediate −400 and output +100 rpm within 0.01",
+            "observed": "exit 0, -400 and 100 rpm, reversed local mid axis gives +400 rpm",
+            "result": "pass"
+          },
+          {
+            "command": "python3 -B -m unittest gears.Gears.test_challenge",
+            "expected": "Detect disconnected intermediate gear",
+            "observed": "exit 0, rejected disconnected shaft and unknown frame",
+            "result": "pass"
+          }
+        ]
+      }
+    },
+    "belt": {
+      "code": {
+        "sha": "2ddf896879da89c89078ef70b797ee8cab22e4b8",
+        "epoch": 1798095524,
+        "title": "Rehearse 497.002 on synthetic data"
+      },
+      "checkpoint": {
+        "sha": "b039446fee8f0268e3ca860adcf106275c314d36",
+        "epoch": 1798095553,
+        "title": "Checkpoint ops-pilot-belt"
+      },
+      "report": {
+        "task": "ops-pilot-belt",
+        "status": "ready",
+        "base": "a94e9d870c76bdb2961a8abe8998721cd13d6fdf",
+        "tested": "2ddf896879da89c89078ef70b797ee8cab22e4b8",
+        "owner": "Belt exercise author (Codex pilot integrator)",
+        "summary": "Analytic fixture only, belt.py from preview 497.002",
+        "skills": "Feature reconstruction isolated the published proof and invalid case.",
+        "sources_and_rights": "Local 497.002.md and original equations. No outside code or measurements.",
+        "decisions": "Use 0.2 m as pitch diameter. Compare absolute speed error in m/s to a strict upper threshold.",
+        "defects": "No failure in the two named checks.",
+        "remaining": "Ideal forward rotation and synthetic measurements only. No uncertainty model, device or Forge application test.",
+        "next_owner": "Independent reviewer",
+        "resume": "python3 -B -m unittest belt.Belt.test_challenge",
+        "rollback": "Inspect untouched fixture base a94e9d870c76bdb2961a8abe8998721cd13d6fdf in a fresh checkout.",
+        "checks": [
+          {
+            "command": "python3 -B -m unittest belt.Belt.test_proof",
+            "expected": "Belt speed 0.628319 m/s within 1e-5",
+            "observed": "exit 0, 0.628318531 m/rev at 1 rev/s gives 0.628318531 m/s",
+            "result": "pass"
+          },
+          {
+            "command": "python3 -B -m unittest belt.Belt.test_challenge",
+            "expected": "Flag measured departure beyond configured slip tolerance",
+            "observed": "exit 0, 0.60 and 0.65 m/s flagged at 0.01, clear at 0.03 m/s. Equality clear.",
+            "result": "pass"
+          }
+        ]
+      }
+    }
+  },
+  "merges": [
+    {
+      "sha": "f6a78fe058c6079e892df67ca8511db85bf510a6",
+      "epoch": 1798095579,
+      "title": "Combine ops-pilot-motor"
+    },
+    {
+      "sha": "02e4551861553a7ee7888abd3b779111900d975b",
+      "epoch": 1798095579,
+      "title": "Combine ops-pilot-gears"
+    },
+    {
+      "sha": "e0c056fc1e218a5a5f667ffb57f684ffd0347ebf",
+      "epoch": 1798095579,
+      "title": "Combine ops-pilot-belt"
+    }
+  ],
+  "combined_result": "drive 39.788735773 rpm, 0.416666667 m/s, 140 W, alarm at 0.410 m/s"
+}

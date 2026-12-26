@@ -1,0 +1,99 @@
+@record
+Transaction semantics|Implement the canonical operation as a deterministic state transition. Preserve object identity and distinguish absent, cleared and unchanged values. Compare before and after field sets.
+History oracle|Build an independent event-fold interpreter for the fixture. Exercise reverse order, replay twice and an interrupted append. Account for every divergent field by event ID.
+Import boundary|Compare immutable object IDs and changed field sets after decode.
+Command editor|Track selected revision, authorization and proposed changes across the command boundary.
+Dependency tracking|Distinguish absent, cleared and unchanged fields in the affected revision.
+Concurrent edits|Locate the first divergent event by ID and parent revision.
+Checkpoint restoration|Use a replayed event sequence and its equivalent compact snapshot.
+Index and retrieval|Compare the materialized view against an independent linear history scan.
+Repair inconsistent state|Recover at the last durable commit and account for both writers’ intentions.
+Continuity acceptance|Compare restored and current profiles by object graph, ancestry and order of events.
+@solid
+Geometric construction|Implement the fixture in the authoritative parameter or exact-shape model. Keep native tolerances, axis orientation and declared length scale. Return diagnostic geometry separately.
+Independent metrology|Build a geometry oracle from independent dimensions, section witnesses or analytic invariants. Measure both sides of a critical boundary. Record reader lineage and absolute residuals.
+Feature history|Resolve construction references from dimensions and a named local datum.
+Direct manipulation|Compare the selected witness in model coordinates and the workbench view.
+Topology reconciliation|Distinguish a uniquely resolved reference from a symmetric or deleted candidate.
+Inspection overlay|Locate the first discrepant length, angle, topology count or geometric residual.
+Exchange fidelity|Bound exact-model error separately from display tessellation error.
+Recompute economics|Count exact rebuilds and display-only updates separately.
+Repair pathological geometry|Keep the last valid construction and surface the failed operation and its inputs.
+Design acceptance|Reconstruct the witness from independent dimensions at the declared model precision.
+@assembly
+Interface mechanics|Implement the local mechanical relationship in named part frames. Expose allowable motion, applicability and unresolved interface data. Test a reversed axis.
+Kinematic reference|Construct independent reference transforms or a hand-calculated limiting configuration. Compare intermediate poses and end conditions without the production solver.
+Occurrence adapter|Identify both the occurrence path and the local direction or mating reference.
+Assembly editing|Follow one selected interface from the assembly tree through the resolved poses.
+Coupled solution|Check the affected mechanism against a disconnected reference occurrence.
+Clearance inspection|Locate the limiting member, frame or unresolved degree of freedom.
+Assembly exchange|Use a transformed parent to distinguish world motion from a local change.
+Large mechanism evaluation|Count connected updates against a complete rebuild in reversed traversal order.
+Repair broken links|Remove one attachment in a copy and require explicit resolution before reuse.
+Mechanism acceptance|Compare occurrence quantities, interface conditions and permitted motion on reopen.
+@solver
+Governing model|Implement the stated law or numerical transformation on canonical inputs. Write its validity envelope and dimensional balance. Expose intermediate terms for the fixture.
+Independent reference|Construct a second analytical, manufactured or high-precision reference without production calls. Perturb one independent input and compare absolute and scaled residuals.
+Problem definition|Bind units and applicability limits to the actual input terms before evaluation.
+Solver coupling|Record the accepted input digest and trace the first term that changes in the result.
+Convergence control|Check a balance, dimensional invariant or residual appropriate to the stated model.
+Field interpretation|Trace a decision to its limiting input and distinguish numerical error from model assumptions.
+Sensitivity experiment|Use a one-sided limit at a bound or an independent discrete enumeration.
+Bounded computation|Measure evaluations and worst absolute residual against a cold independent solve.
+Nonphysical result recovery|Preserve the last converged result as historical and expose any invalid new state.
+Engineering acceptance|Report numerical verification separately from any experimental evidence still owed.
+@intelligence
+Decision kernel|Implement the bounded ranking, prediction or decision rule against the supplied fixture. Separate proposed actions from trusted state. Return source IDs and uncertainty.
+Held-out oracle|Build a blind control set with a valid answer, unit trap and unanswerable variant. Implement exact or solver-backed scoring with explicit abstentions and per-family denominators.
+Evidence preparation|Preserve task and project lineage and keep excluded or unauthorized examples out.
+Typed invocation|Trace the bounded local request through the allowlisted evaluation path.
+Project grounding|Change the evidence revision and verify stale advice cannot affect the project.
+Explanation and correction|Link the response or abstention to the controlling source, score or missing evidence.
+Comparative evaluation|Compare the change to a deterministic baseline on identical held-out examples.
+Inference budget|Count useful items, rejected items and peak memory under the local limit.
+Repair misleading outputs|Discard unverified output and require explicit revalidation after replacing the source.
+Independent AI acceptance|Keep reference labels hidden until predictions, refusals and denominators are frozen.
+@signal
+Observation model|Implement the stated estimator or decision with explicit sample units, asset ID, acquisition time and admissible window. Mark missing information rather than filling it implicitly.
+Reference trace|Construct an independent synthetic trace with known event times or condition labels. Derive the expected response by hand and measure both detection delay and false events.
+Ingestion and lineage|Map the synthetic observation to the exact asset, clock and calibration revision.
+Streaming execution|Show the source interval, missing values and applicable sampling assumptions.
+Drift and censoring|Check downstream validity when a source interval is omitted or censored.
+Diagnostic display|Trace the decision to an observation or identified service event and its uncertainty.
+Service history|Check a shifted time origin or equivalent sampling representation without filling gaps.
+Retention economics|Compare full and chunked history at an observation boundary.
+Correction and backfill|Reconcile a late correction with full recomputation and retain the superseded decision.
+Fleet acceptance|Reproduce on a second synthetic asset identity and verify isolation of the first.
+@production
+Production rule|Implement the feature on versioned design geometry and manufacturing conditions. Track nominal, tolerance and measured values independently and expose violated constraints.
+Shop reference|Build an independent worked setup or inspection sheet with a limiting case. Compute the decision without using the production evaluator and reconcile sign conventions.
+Datum binding|Preserve the part revision, local reference and process or inspection assumptions.
+Planning interaction|Show the affected drawing, operation or inspection step with execution disabled.
+Change impact|Keep nominal, measured and allowed values distinct after a reference change.
+Inspection feedback|Identify the limiting dimension, time or resource and show the applicable margin.
+Supplier exchange|Reconcile the actual datum, quantity and operation order after conversion.
+Batch evaluation|Compare item-level exceptions with the reported lot or workflow totals.
+Rework routing|Require reinspection before a failed item can return to an eligible state.
+Production acceptance|Check the offline plan against the controlling drawing, sequence or inspection record.
+@scene
+Scene semantics|Implement the mapping between engineering objects and display entities. Keep view state independent of the authoritative model and specify transform ordering.
+Projection oracle|Build a reference scene with known distances and noncommuting transforms. Independently compute an observable pose or screen-space witness and compare both orientations.
+Resource binding|Trace local and world frames, resource identity and representation scale.
+Interaction path|Exercise the desktop fallback with deterministic synthetic input.
+Revision synchronization|Check the displayed state after an obsolete frame arrives last.
+Visual diagnostics|Link the displayed witness to its authoritative coordinate, timestamp or resource.
+Scene interchange|Compare equivalent viewpoints or scales using the inverse mapping.
+Frame budget|Report peak memory, frame distribution and pick accuracy under load.
+Context recovery|Restore valid selections and suppress stale resources after context loss.
+Spatial acceptance|Verify spatial or timing evidence independently and identify missing device qualification.
+@delivery
+Integrity contract|Implement the fixture predicate over independently supplied expected and observed records. Report every mismatched field with producer, revision and reason.
+Adversarial fixture|Build reproducible positive and corrupted artifacts with independently computed expectations. Prove a plausible filename and stale metadata cannot confer acceptance.
+Evidence collection|Bind producer, consumer, artifact digest and the precise version under comparison.
+Preflight gate|Expose the preflight or acceptance decision with the disabled action and reason.
+Cross-component consistency|Detect mixed candidate revisions before comparing downstream claims.
+Operator diagnosis|Name the first disagreeing member or capability and redact local paths.
+Portable evidence|Compare a clean profile with a losslessly relocated copy.
+Clean rebuild|Separate cold setup costs from repeat verification and declare any nondeterministic fields.
+Rollback and repair|Recover from verified evidence on a fresh copy and preserve original user bytes.
+Release acceptance|Require the observed build, candidate manifest and tested capability to agree.

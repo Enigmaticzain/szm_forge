@@ -193,7 +193,7 @@ def source_index():
     return links
 
 
-def check_reuse(job, sources):
+def check_reuse(job, sources, *, directory=None):
     """Validate the issuing instructions, independently of the product checkout."""
     key = job.key
     require(f"`docs/reports/{key}/`" in job.text and f"`handoff/{key}/`" not in job.text,
@@ -222,7 +222,7 @@ def check_reuse(job, sources):
                             f"{key} unpinned external skill")
                 else:
                     require(re.fullmatch(r"\.\./\.\./\.\./\.(agents|claude)/skills/[\w-]+/(SKILL|skill)\.md", link)
-                            and (PLAN / job.path).parent.joinpath(link).is_file(), f"{key} missing skill {link}")
+                            and (directory or (PLAN / job.path).parent).joinpath(link).is_file(), f"{key} missing skill {link}")
     rows = [line for line in block[0].splitlines() if line.startswith("- ")]
     require(rows, f"{key} needs a pinned implementation")
     for line in rows:
@@ -331,7 +331,9 @@ def load():
     for path in PLAN.rglob("*"):
         if path.is_file() and path.suffix.lower() in {".md", ".csv", ".json", ".py"}:
             rel = path.relative_to(PLAN).as_posix()
-            require(rel in {"README.md", "record.json"} or (rel.startswith("sets/") and rel.endswith(".md")),
+            annual_file = rel in {"annual/guide.md", "annual/calendar.md"} or re.fullmatch(
+                r"annual/library/(?:6[89]|[789][0-9]|[1-5][0-9]{2})\.md", rel)
+            require(annual_file or rel in {"README.md", "record.json"} or (rel.startswith("sets/") and rel.endswith(".md")),
                     f"Unexpected file beside the single plan: {rel}")
     jobs = read_jobs()
     record = json.loads((PLAN / "record.json").read_text(encoding="utf-8"), object_pairs_hook=unique)
@@ -579,6 +581,12 @@ def record_decision(jobs, record, args):
 
 
 def main():
+    if sys.argv[1:2] == ["--annual"]:
+        if __package__:
+            from . import annual
+        else:
+            import annual
+        return annual.cli(sys.argv[2:])
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--prompt", metavar="N.XXX")
@@ -719,7 +727,9 @@ def render(jobs, record):
               if active <= max(batches) else "All sets signed off")
     summary = f"""# SZM Forge · One execution plan
 
-**{total} sets · {len(jobs) + integration_batches} assignments · Up to {cycle.MAX_PARALLEL} parallel workers · One dependency-safe batch at a time**
+[**2027 control center**](annual/guide.md) · [52-week calendar](annual/calendar.md) · [Engineering cases](../docs/engineering/annual/DEMOS.md) · Annual cards are previews. Set 11 remains active. Run `python3 -B scripts/plan.py --annual verify` for the annual library.
+
+**Legacy sequence · {total} sets · {len(jobs) + integration_batches} assignments · Up to {cycle.MAX_PARALLEL} parallel workers · One dependency-safe batch at a time**
 
 **Start or resume work.** The [live dispatcher]({URL}/actions/workflows/forge-dispatch.yml) prepares one prompt per active assignment. Current main also works directly. For an existing Arena tab, replace `11.001` with its ID and give the following instruction to the agent.
 

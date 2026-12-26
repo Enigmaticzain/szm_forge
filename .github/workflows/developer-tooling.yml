@@ -2,6 +2,31 @@ name: Developer tooling checks
 on:
   push:
     paths:
+      - 'scripts/annual.py'
+      - 'scripts/annual_semantics.py'
+      - 'scripts/test_annual_semantics.py'
+      - 'scripts/annual_transition.py'
+      - 'scripts/test_annual_transition.py'
+      - 'SECURITY.md'
+      - 'docs/reports/ops-planning-2027/quality-baseline.json'
+      - 'docs/reports/ops-planning-2027/legacy/**'
+      - 'docs/reports/ops-planning-2027/github.json'
+      - 'docs/reports/ops-planning-2027/pilot/**'
+      - 'docs/reports/ops-planning-2027/*.py'
+      - 'docs/reports/ops-planning-2027/operating.json'
+      - 'scripts/annual_handoff.py'
+      - 'scripts/test_annual_handoff.py'
+      - 'scripts/test_annual.py'
+      - 'scripts/simulate_annual.py'
+      - 'scripts/test_simulate_annual.py'
+      - 'docs/reports/ops-planning-2027/research/verified.json'
+      - 'docs/reports/ops-planning-2027/research/coverage.csv'
+      - 'docs/reports/ops-planning-2027/research/research-links.json'
+      - 'docs/engineering/REUSE.md'
+      - 'docs/engineering/annual/TRACE.md'
+      - 'docs/engineering/annual/DEFECTS.md'
+      - 'docs/reports/ops-planning-2027/DIRECTIVE.md'
+      - '.agents/skills/forge-*/SKILL.md'
       - 'agent_plans/**'
       - 'scripts/plan.py'
       - 'scripts/dispatch.py'
@@ -25,6 +50,31 @@ on:
       - '.github/workflows/developer-tooling.yml'
   pull_request:
     paths:
+      - 'scripts/annual.py'
+      - 'scripts/annual_semantics.py'
+      - 'scripts/test_annual_semantics.py'
+      - 'scripts/annual_transition.py'
+      - 'scripts/test_annual_transition.py'
+      - 'SECURITY.md'
+      - 'docs/reports/ops-planning-2027/quality-baseline.json'
+      - 'docs/reports/ops-planning-2027/legacy/**'
+      - 'docs/reports/ops-planning-2027/github.json'
+      - 'docs/reports/ops-planning-2027/pilot/**'
+      - 'docs/reports/ops-planning-2027/*.py'
+      - 'docs/reports/ops-planning-2027/operating.json'
+      - 'scripts/annual_handoff.py'
+      - 'scripts/test_annual_handoff.py'
+      - 'scripts/test_annual.py'
+      - 'scripts/simulate_annual.py'
+      - 'scripts/test_simulate_annual.py'
+      - 'docs/reports/ops-planning-2027/research/verified.json'
+      - 'docs/reports/ops-planning-2027/research/coverage.csv'
+      - 'docs/reports/ops-planning-2027/research/research-links.json'
+      - 'docs/engineering/REUSE.md'
+      - 'docs/engineering/annual/TRACE.md'
+      - 'docs/engineering/annual/DEFECTS.md'
+      - 'docs/reports/ops-planning-2027/DIRECTIVE.md'
+      - '.agents/skills/forge-*/SKILL.md'
       - 'agent_plans/**'
       - 'scripts/plan.py'
       - 'scripts/dispatch.py'
@@ -60,6 +110,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - run: python -B scripts/annual_transition.py
+      - run: python -B -m unittest scripts.test_annual_transition scripts.test_annual_semantics
+      - run: python -B docs/reports/ops-planning-2027/operating.py --check
+      - run: python -B -m unittest discover -s docs/reports/ops-planning-2027 -p test_operating.py
+      - run: python -B docs/reports/ops-planning-2027/pilot/rehearse.py
+      - run: python -B docs/reports/ops-planning-2027/pilot/suspension/test_suspension.py
+      - run: python -B scripts/plan.py --annual verify
+      - run: python -B -m unittest scripts.test_annual scripts.test_annual_handoff scripts.test_simulate_annual
       - run: python -B scripts/plan.py --check-plan
       - run: python -B scripts/plan.py --check
       - run: python -B -m unittest scripts.test_dispatch scripts.test_finish scripts.test_returns scripts.test_plan scripts.test_set_cycle scripts.test_forge_dev scripts.test_agent_handoff -v
