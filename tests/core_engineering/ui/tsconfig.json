@@ -1,0 +1,9 @@
+{
+  "extends": "../../../new ui/tsconfig.json",
+  "compilerOptions": { "typeRoots": ["../../../new ui/node_modules/@types"] },
+  "include": [
+    "../../../experimental/core_engineering/ui/*.ts",
+    "../../../new ui/src/vite-env.d.ts",
+    "../../../new ui/src/types/*.d.ts"
+  ]
+}

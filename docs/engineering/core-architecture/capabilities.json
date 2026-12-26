@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "extends": "ARCHITECTURE_MANIFEST.json",
+  "reviewedCheckpoint": "5b1077eeb10ca4385c1cf630a44eaeeea0795696",
+  "planningReview": "9edd4571e03f28d70ea8011803c792e2b97858ba",
+  "researchReview": "fb6b8b3a165a2a48c326599202d5428560fbf345",
+  "frozen": {
+    "ARCHITECTURE_MANIFEST.json": "ac6a9841b0686fb125b3f447cebfd21ebcee3d26e0b8757662cccf00f8edb176",
+    "planning.json": "88ac4c269da1ba6ef6f1560b08442c61ba268c588e813990bc4edd2be822b629",
+    "research.json": "98c04c9ff3eb0c2b59cb86d237e4fe35bf647e2ca1e48478b812c802290d6caa"
+  },
+  "scope": ["docs/engineering/core-architecture", "experimental/core_engineering", "tests/core_engineering", "docs/reports/ops-core-architecture-2027"],
+  "protected": ["agent_plans", "scripts", ".github", "docs/engineering/research", "docs/reports/ops-planning-2027", "src", "cad_service", "cad_kernel", "new ui", "webui", "ai_service"],
+  "production": false,
+  "researchResponses": {
+    "Traceable material reference with validity range": ["EIL-MAT-001"],
+    "Independent STEP reader and allowed redistribution terms": ["EIL-STEP-001"]
+  },
+  "nextResearch": [
+    "Verify permitted gear module, pressure-angle and backlash references for the pitch fixture.",
+    "Supply elasticity, temperature range, uncertainty and reuse terms for a single material grade.",
+    "Find a second solid-volume oracle and a calibration dataset with clock offsets and replacement events."
+  ],
+  "capabilities": {
+    "ARC-PROJECT-001": {
+      "owner":"project core", "boundary":"new ui/src/store/ProjectContext.tsx", "contract":"project.schema.json",
+      "api":"Project.preview, commit, snapshot, read", "authored":["id","joints","records"], "derived":["audit","invalidations"],
+      "depends":["expected revision","permissions"], "tests":["test_project.py"], "findings":["UI-07","NAT-02"],
+      "next":"Shadow commands behind the current provider. Reject torn updates and never expose two writers."
+    },
+    "ARC-COMPONENT-001": {
+      "owner":"part identity", "boundary":"cad_service/part_contract.py", "contract":"geometry.py",
+      "api":"definition_from_document, refresh, codec_roundtrip", "authored":["definitionId","instanceId","spec"], "derived":["shapeRevision","material revision"],
+      "depends":["source document","previous revision"], "tests":["test_geometry.py","ui/test_interop.py"], "findings":["CORE-01","UI-03","UI-05"],
+      "next":"For a standard component extend cad_service/standard_parts.py and project one definition per authored variant. Reuse occurrence IDs across placements."
+    },
+    "ARC-UNITS-001": {
+      "owner":"solver quantities", "boundary":"ai_service/solvers/units.py", "contract":"properties.py",
+      "api":"convert, validate_property, property_si", "authored":["value","unit","method","sourceRevision"], "derived":["typed SI"],
+      "depends":["quantity kind","temperature","source"], "tests":["test_properties.py","test_geometry.py"], "findings":["CORE-02","UI-01","UI-06"],
+      "next":"Gate import on explicit source unit and quantity kind. Preserve display units."
+    },
+    "ARC-GEOMETRY-001": {
+      "owner":"CAD kernel", "boundary":"cad_service/main.py", "contract":"geometry.py",
+      "api":"dimensions_mm, step_exchange, verify_step", "authored":["spec","unit","frame"], "derived":["B-rep","mesh","STEP","volume"],
+      "depends":["shapeRevision","kernel","tolerance"], "tests":["test_geometry.py","test_project.py","native/probe.cpp"], "findings":["NAT-01","UI-04","CORE-02"],
+      "next":"Update parameters by expected document revision. Bind exported assets to source and digest. Refresh scene buffers on mesh edits."
+    },
+    "ARC-ASSEMBLY-001": {
+      "owner":"assembly", "boundary":"src/Assembly/AssemblyGraph.cpp", "contract":"dependencies.py",
+      "api":"compose, transform, calculations, inspectPair", "authored":["placement","endpoints","tooth count"], "derived":["bounds","world inertia","pitch spacing"],
+      "depends":["geometry","pose","joint topology","material for inertia"], "tests":["test_project.py","ui/application.test.mjs","native/probe.cpp"], "findings":["NAT-02","NAT-03","NAT-07","UI-06"],
+      "next":"Validate both endpoints before swap. Compare matrix composition and residuals before marking a configuration solved."
+    },
+    "ARC-MATERIAL-001": {
+      "owner":"material trace", "boundary":"cad_service/material_trace.py", "contract":"properties.py",
+      "api":"material_snapshot, property_si", "authored":["materialId","densityKgM3","source","conditions"], "derived":["mass","elastic inputs"],
+      "depends":["material revision","validity range","source revision"], "tests":["test_properties.py","ui/application.test.mjs"], "findings":["UI-02","NAT-06","CORE-01"],
+      "next":"Add quantity kind and unit constraints before a material property. Carry unknowns through native and UI projections."
+    },
+    "ARC-RESULTS-001": {
+      "owner":"CAD validity", "boundary":"cad_service/result_validity.py", "contract":"dependencies.py",
+      "api":"Graph.refresh, Graph.read, Jobs.current", "authored":["dependency rules"], "derived":["dirty set","verified outputs"],
+      "depends":["geometry","material","pose","numerical inputs"], "tests":["test_jobs.py","test_project.py"], "findings":["JOB-02","NAT-05"],
+      "next":"Add value checks at read and publish. Compare local and world quantities separately."
+    },
+    "ARC-SOLVER-001": {
+      "owner":"Plan 04 queue", "boundary":"ai_service/solvers/jobs.py", "contract":"jobs.py",
+      "api":"Jobs.capabilities, start, complete, current, cancel, archive", "authored":["case","mesh generation","settings"], "derived":["snapshot","solution","quality"],
+      "depends":["input revision","solver version","mesh","case","active request"], "tests":["test_jobs.py","native/probe.cpp"], "findings":["JOB-01","NAT-05"],
+      "next":"Register a reviewed descriptor with typed units, resources and quality gates. Test cancellation, restart and remesh."
+    },
+    "ARC-PERSISTENCE-001": {
+      "owner":"project codec", "boundary":"new ui/src/offline/projectPersistence.ts", "contract":"storage.py",
+      "api":"encodeProjectFile, decodeProjectFile, open_copy, import_fixture, save", "authored":["version","portable records"], "derived":["digest","backup"],
+      "depends":["schema","previous digest","revision"], "tests":["test_project.py","ui/test_interop.py"], "findings":["NAT-02","UI-05"],
+      "next":"Ship a copy-only importer first. Require verified reopen before choosing a replacement."
+    },
+    "ARC-AI-001": {
+      "owner":"design workflow", "boundary":"ai_service/design_workflow.py", "contract":"tools.py",
+      "api":"from_design, Proposal.preview, approve", "authored":["proposal","evidence ID","approval"], "derived":["preview","receipt"],
+      "depends":["actor grant","project revision","current evidence"], "tests":["test_project.py"], "findings":["CORE-03","JOB-01"],
+      "next":"Register only the preview tool for a reviewed operation. Keep approval in trusted host code."
+    },
+    "ARC-TWIN-001": {
+      "owner":"read-only telemetry", "boundary":"src/DigitalTwin/SensorTelemetry.cpp", "contract":"twin.py",
+      "api":"Sensor, Stream.append, replay, current", "authored":["installation","sensor","calibration"], "derived":["corrected event time","preview"],
+      "depends":["asset revision","component serial","clock","quality"], "tests":["test_twin.py","native/exchange.py"], "findings":["NAT-04a","NAT-04b","NAT-04c"],
+      "next":"Partition new sensors by installation and calibration revision. Keep measured and predicted channels separate."
+    },
+    "ARC-MANUFACTURING-001": {
+      "owner":"lifecycle records", "boundary":"ai_service/manufacturing_pipeline.py", "contract":"twin.py",
+      "api":"BuildSpec, Installation, ServiceEvent", "authored":["approval","drawing","BOM","process","serial"], "derived":["as-installed history"],
+      "depends":["approved design revision","inspection","service history"], "tests":["test_twin.py"], "findings":["UI-03","CORE-03"],
+      "next":"Require immutable drawing and inspection references. A preview cannot authorize manufacture."
+    },
+    "ARC-ASSET-001": {
+      "owner":"asset permissions", "boundary":"ai_service/assets/permissions.py", "contract":"geometry.py",
+      "api":"compute_effective_permissions, verify_step", "authored":["artifact origin","rights","relative path"], "derived":["hash","permission intersection"],
+      "depends":["source revision","asset bytes","dependency rights"], "tests":["test_project.py","ui/application.test.mjs"], "findings":["UI-04"],
+      "next":"Resolve rights before import. Refuse changed bytes and preserve original assets during recovery."
+    },
+    "ARC-EXTENSION-001": {
+      "owner":"host capability registry", "boundary":"src/Core/ExternalEngineManager.hpp", "contract":"extension.py",
+      "api":"Extensions.register, capabilities, run, disable", "authored":["descriptor","grants"], "derived":["diagonal"],
+      "depends":["application version","dependencies","access","shapeRevision"], "tests":["test_extension.py"], "findings":[],
+      "next":"Enable reviewed built-ins only. External loading awaits isolation and license approval."
+    }
+  }
+}
