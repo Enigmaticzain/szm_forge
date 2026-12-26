@@ -92,6 +92,25 @@ If isolation, the exact CAD service, a required workload or the negative control
 | Installation | The workflow retrieved the uploaded artifact, compared the bytes, verified identity and passed moved-archive reinstall, alternate bytes, corruption refusal and rollback. |
 | Limits | These timings describe the GitHub runner. The unavailable optional FEA solver returned 503. NVIDIA access was blocked in the integration environment. Neither supplies engineering or supplier qualification. |
 
+## Isolated package replay and resource budget · 20 December 2026 (from `e59b33e4`)
+
+**Result: all eight resource thresholds passed in a diagnostic run; no 10B.001 acceptance row is closed.** The downloaded executable was replayed in an unprivileged network namespace containing only loopback. `scripts/smoke_desktop_linux.sh` exited 0 with all eight benchmark checks passing. Its E2E command output (not serialized in `bench.json`) reported 19 passed and 3 skipped. The test runner used a temporary Playwright 1.62.1/Chromium 1234 substitution because pinned 1.52.0 rejects the Ubuntu 26.04 host, so this is not a pinned full-suite acceptance.
+
+| Measure | Observed | Gate | Result |
+|---|---:|---:|---|
+| Cold API ready | 1,149 ms | <=12,000 ms | pass |
+| Warm API ready | 2,437 ms | <=5,000 ms | pass |
+| App peak RSS | 170.3 MB | <=512 MB | pass |
+| Scene frame p95 | 100.1 ms | <=180 ms | pass |
+| Cancel acknowledgement | 59.68 ms | <=500 ms | pass |
+| Eight-mount pattern | 30.03 ms | <=1,000 ms | pass |
+| Project fixture after reopen | restored | true | pass |
+| Network isolation | `netns`, only `lo`, 0 external bytes | no external interfaces | pass |
+
+The measured executable SHA-256 was `67602a5f1c1f079af6df83ed5fbc3d6fab03a8837cda90d58e4d55937f3b43ae`; its candidate identity was `b820db30d80e690c9a2c93386ebfff835a00dc05`. The replay host was Ubuntu 26.04.1 LTS, x86_64, kernel `7.0.0-38-generic`, Intel Core i5-4210U (4 cores), 11.9 GB RAM and Intel Mesa HD Graphics 4400. UI cold readiness was 5,582 ms and fixture restoration after reload was 1,539 ms. The plate measured `0.00010000000000000003 m^3`; all eight repeated mounts remained within the benchmark's 1.5% volume tolerance. The unavailable CalculiX bridge returned an explicit HTTP 503.
+
+The CAD sidecar used the temporary Python 3.12 mesh-only environment (`manifold3d` + `trimesh` 5.2.2); exact OCP/STEP was not exercised. The interrupted-autosave E2E fault injector in `new ui/tests/e2e/project-file.spec.ts` was tightened to keep rejecting changed snapshots throughout the interruption (`toBeGreaterThan(0)` instead of only the first attempt).
+
 ## Tests and fixes to preserve
 
 - [The second package run](https://github.com/Enigmaticzain/szm_forge/actions/runs/50375494042) failed the full desktop smoke and benchmark control. The AppImage step was skipped. Use the later successful run above for package evidence. The native assembly view also needs the saved CAD bore list. Its unavailable warning collided with a global alert check for file recovery. Require a real document-list response, verify the local-only route rejects a foreign origin, then check the corruption alert inside the file dialog and confirm saved parts survive.
