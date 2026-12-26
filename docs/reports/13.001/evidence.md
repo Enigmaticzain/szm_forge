@@ -151,7 +151,8 @@ files without a `families` section, which is exactly today's behaviour.
 | Build React Frontend | pass (5m57s) |
 | Test Python AI Engine | pass (1m52s) |
 | exact-plate | pass (2m12s) |
-| Build Full App (Linux x86_64) | still in progress when this report was written (full packaging job) |
+| Build Full App (Linux x86_64) | pass — packaging, tarball smoke and AppImage steps all succeeded (job 160536903982) |
 
-`python3 -B scripts/finish.py 191` therefore returns `WAIT_CI` for the packaging job;
-independent review is still outstanding and nothing was merged.
+Every required check on head `fec66b580` is green, so `python3 -B scripts/finish.py 191`
+returns `REVIEW`: independent replay on this head is the only outstanding gate. Nothing
+was merged and no approval was self-issued.
