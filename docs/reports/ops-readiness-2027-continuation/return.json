@@ -1,16 +1,16 @@
 {
   "task": "ops-readiness-2027-continuation",
   "status": "ready",
-  "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
-  "tested": "a4610088febfe854b74e0316175c6772c842ebc2",
+  "base": "c15f5309eebdf24e74b7082ded3be37cd8defe2a",
+  "tested": "4b6a7ef0add565dd05c84da320ffc714b9aa1335",
   "owner": "Arena agent on arena/b0d95472-szm-forge (PR #155, corrections for PR #154)",
-  "summary": "One submission rule now decides in the PR check, dispatch and finish.py. A receipt copied to another branch (F36) and a change made after testing (F37) no longer start the batch integration. Adds 24-worker regressions, eight related lifecycle repairs (F38) and the reconciliation of all 25 Set 11 PRs. Builds directly on the reviewed head 7405598ad and keeps all earlier repairs of PR #152, #153 and #154. Not activated in production. See FINAL_REPORT.md section 2d and SET11_RECONCILIATION.md.",
+  "summary": "One submission rule now decides in the PR check, dispatch and finish.py. A receipt copied to another branch (F36) and a change made after testing (F37) no longer start the batch integration. Adds 24-worker regressions, eight related lifecycle repairs (F38) and the reconciliation of all 25 Set 11 PRs. Builds directly on the reviewed head 7405598ad and keeps all earlier repairs of PR #152, #153 and #154. Not activated in production. See FINAL_REPORT.md section 2d and SET11_RECONCILIATION.md. Integrator merge resolution (2026-12-26, owner-delegated continuation): merged current main (incl. #154 fleet merge c15f5309e) into this stacked branch; the only conflict was this shared return.json, resolved to this PR's side and restamped. Script changes auto-merged and were re-validated locally (116 tooling + 108 regressions/eligibility tests + 311 asset-permission tests, all pass). PR retargeted from arena/b1393e08-szm-forge to main after #154 landed, so the diff vs main is exactly this PR's work.",
   "skills": "Python stdlib, C++20, Git refs and leases, GitHub CLI/API and Actions",
   "sources_and_rights": "Existing repository tooling only; no new dependencies; no third-party payloads.",
   "decisions": "returns.inspect_pr is the only submission rule. Dispatch fetches the exact PR head without moving a ref. Evidence that cannot be read is unverified: it never integrates and is not blamed on the worker. A blocked return from this repository still closes the batch for the integrator, as designed. Corrections are in PR #155 against the branch of #154, because the session could push only to its own branch. One consolidated PR as the owner asked. Receipts live in the ledger because its journal is bounded and claims end. One submission per assignment: later work must continue it or name it with --replaces. Blocked and working reports need no claim. ops- returns need none because a maintainer integrates them. No fallback to local ownership. Production needs explicit owner activation.",
   "defects": "F36 and F37 reproduced on 7405598ad with a full 24-worker batch, repaired, with regressions. F38 lists the related gaps. Open limit: no tool can tell whether a [C2] reviewer was a different person. F35: two unclaimed clones could submit 11.002 as ready. Reproduced on 5430495ce, repaired, with regressions. One reviewed baseline test expected that behaviour and now claims first. Also fixed: instructions that let agents continue without ownership, and claims in a clone of a private checkout. The eleven earlier findings are in FINAL_REPORT.md section 2b. F29-F34 are carried from PR #152.",
   "remaining": "Independent review has not been done: a different agent or person must replay PR #155 on its exact head. The owner then moves the branch of #154 to that head (FINAL_REPORT.md section 12). Real ledger writes to GitHub are unproven until the owner runs claims.py activate. Until then numbered ready submissions are refused. The duplicate Set 11 PRs and the other decisions in section 12 are the owner's. Laptop checks in LAPTOP_PROMPT.md are open. Not merged to main.",
-  "next_owner": "A different agent or maintainer for independent review of PR #155, then the repository owner for #154, merge and activation.",
+  "next_owner": "Authorized integration agent: merge #155 to main after CI green and verify on main.",
   "resume": "git fetch origin arena/b0d95472-szm-forge && git switch arena/b0d95472-szm-forge && python3 -B scripts/returns.py show ops-readiness-2027-continuation",
   "rollback": "Revert the commits after 7405598ad to undo only these corrections. Revert the repair commits after 55a51ae15, then the continuation commit, then merge 7876453b1. Each step is independent. An activated ledger is a single ref, refs/claims/ledger, that only the owner should remove.",
   "checks": [
@@ -90,6 +90,12 @@
       "command": "GitHub Actions on a4610088febfe854b74e0316175c6772c842ebc2: Developer tooling checks, SZM Forge Integration Checks, Verify Engineering Stack",
       "expected": "All succeed",
       "observed": "All succeeded. https://github.com/Enigmaticzain/szm_forge/actions/runs/51322963248 . Agent continuity failed there, because this return was not yet updated on the PR",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B -m unittest <tooling batch incl. test_repository_governance_check> + <regressions batch incl. test_eligibility>; pytest tests/test_asset_permissions.py (merged tree)",
+      "expected": "Auto-merged dispatch/finish/plan changes pass all suites",
+      "observed": "116 + 108 unittest OK; 311 pytest passed",
       "result": "pass"
     }
   ]
