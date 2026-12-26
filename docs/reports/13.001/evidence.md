@@ -127,3 +127,31 @@ The guard was restored and the suites re-ran green (check 1).
    (`adoptFamilyForStaticOccurrence`) and no automatic matcher is claimed.
 6. `previewKey` is an adapter-local derived cache key; the TS and Python values are
    not required to be byte-identical (only the persisted `contentKey` is pinned).
+
+## Proposed out-of-scope change
+
+`new ui/src/store/ProjectContext.tsx` is outside the declared write scope, so the
+autosave wiring that would pass a family document to `persistProject` is proposed,
+not applied: `docs/reports/13.001/proposed/ProjectContext-families.patch`
+(SHA-256 `a1507f227ebf11b14f18f208977e2a8e71985064446090b6b8fac1950419fca2`).
+It was applied and type-checked in a disposable worktree at the tested commit
+(`npx tsc --noEmit` exit 0) and is otherwise unverified — in particular it has no
+browser save/reopen measurement. Until it lands, the app keeps writing project
+files without a `families` section, which is exactly today's behaviour.
+
+## CI on PR #191 (head `2ec783929`)
+
+| Check | Result |
+|---|---|
+| repository-guard | pass (0 findings; scope declarations in this report) |
+| required-return | pass |
+| tooling | pass |
+| verify-stack | pass (6m46s) |
+| Build C++ Engine | pass (3m11s) |
+| Build React Frontend | pass (5m57s) |
+| Test Python AI Engine | pass (1m52s) |
+| exact-plate | pass (2m12s) |
+| Build Full App (Linux x86_64) | still in progress when this report was written (full packaging job) |
+
+`python3 -B scripts/finish.py 191` therefore returns `WAIT_CI` for the packaging job;
+independent review is still outstanding and nothing was merged.
