@@ -1,0 +1,68 @@
+[
+  {
+    "id": "SRC-1038",
+    "name": "Manifold",
+    "domain": "A",
+    "version": "32271a1a999ce721ffaf5ab10e9746ceeb696547",
+    "release": "3.5.5",
+    "source": "https://github.com/elalish/manifold/blob/32271a1a999ce721ffaf5ab10e9746ceeb696547/bindings/python/manifold3d.cpp#L243-L245",
+    "blob": "6e488ebbff967420466c346a6d39bb70965d114d",
+    "symbol": "Manifold.__sub__, __xor__, volume, min_gap, status",
+    "docs": "https://github.com/elalish/manifold/blob/32271a1a999ce721ffaf5ab10e9746ceeb696547/README.md",
+    "docs_blob": "da56cd7634032cf393a4b6ef0b0e403d34c94613",
+    "tests": "https://github.com/elalish/manifold/blob/32271a1a999ce721ffaf5ab10e9746ceeb696547/test/boolean_test.cpp#L172-L209",
+    "test_blob": "b892bf358b63f183c63890b70304b97ba7959bf0",
+    "check": "DeterminismSimpleIntersect expects two unit cubes offset by 0.5 to intersect in 0.5 volume. Replayed the Python binding for this case before the Forge clearance comparison. Source review only for the C++ suite.",
+    "capabilities": ["triangle mesh subtraction", "closed mesh intersection", "bounded minimum gap", "signed volume integration"],
+    "limits": "Closed oriented triangle meshes only. Cylinder facets bias bore volumes. Search length bounds clearance reporting. No exact surfaces, tolerance certification, contact law or FEA qualification.",
+    "method": "Boolean3 intersects boundaries and the result is a triangulated solid. Volume accumulation uses signed tetrahedra v·((b−v)×(c−v))/6 with compensated summation. Compare each n-gon cutter to 0.5 n r² sin(2π/n), then to πr², using an independent STEP control for the exact bore. Check status and emptiness before measurement.",
+    "implementation_blobs": {
+      "src/boolean3.cpp": "96a410fe4600321610c91a20c2c44f0ab06ddfd2",
+      "src/boolean_result.cpp": "eb19641e183445c6618ed8314f9aa90a2e434063",
+      "src/properties.cpp": "289a119d7ae003f065bb9d048e7b1681674accf0"
+    },
+    "hardware": "CPU on Linux x86-64, CPython 3.12.14. Resident memory and device performance remain unqualified.",
+    "install": "Use the existing isolated, reviewed Python 3.12 research environment and its mesh-only service path. The current cad_service requirements also pin manifold3d==3.5.5. Do not install CadQuery into this fallback environment.",
+    "dependencies": "Wheel requires NumPy >=1.26.0b1 on Python >=3.12. Tested NumPy 2.3.5. Forge wraps the mesh with trimesh 5.2.2 and serves it via FastAPI. Separate comparison uses cadquery-ocp 7.8.1.1.post1. Building from source adds C++ tooling, CMake >=3.18, Ninja >=1.11, nanobind >=1.8,<3.0, scikit-build-core and the parallel backend. See README for native and test dependencies.",
+    "dependency_manifest": "https://github.com/elalish/manifold/blob/32271a1a999ce721ffaf5ab10e9746ceeb696547/pyproject.toml",
+    "dependency_manifest_blob": "1f926edbd2f51b6a1e911f8b4212063071a3ca3c",
+    "wheel": "manifold3d-3.5.5-cp312-cp312-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+    "wheel_sha256": "1c1642378fe23a5b9aabd29c0f069e9a6e7947d032261e4d41ffe6449d1e544a",
+    "runtime_sha256": {
+      "manifold3d.cpython-312-x86_64-linux-gnu.so": "1a3f8c4d0ada5a3fdadd4ee08b0e5028047c8a856ff1cd0c6ed3bd7a65efa9e4",
+      "manifold3d.pyi": "a8e6d14b0aa9080374ad7f69299e97dc85bff0d82d5c399082d73624235c3234",
+      "manifold3d-3.5.5.dist-info/licenses/LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "manifold3d-3.5.5.dist-info/licenses/AUTHORS": "074a43d4b1626a34a0a14a036d00100524dd463604b2570c4d76c7baa63608f3",
+      "manifold3d-3.5.5.dist-info/WHEEL": "06204d020f802eaa28f23290ec254a50fe2709224d5a9a3bab834101726e841c",
+      "manifold3d-3.5.5.dist-info/METADATA": "7519e78ebebd70b6b46d8b0a4edd70bb4d167b91e2a174d36bc0dd37115f788f"
+    },
+    "maintenance": "Release v3.5.5 committed 2026-11-13. Pinned release chosen for reproducibility with the reviewed service. The earlier discovery pin remains in leads.json.",
+    "license": "Apache-2.0",
+    "terms": "https://github.com/elalish/manifold/blob/32271a1a999ce721ffaf5ab10e9746ceeb696547/LICENSE",
+    "terms_blob": "261eeb9e9f8b2b4b0d119366dda99c6fd7d35c64",
+    "obligations": "Retain the license, notices and attribution. Mark changed files, reproduce applicable NOTICE content and review patent conditions. Separately review bundled native components, NumPy, trimesh and OCCT before distribution.",
+    "attribution": "The Manifold Authors. Preserve AUTHORS and individual file notices.",
+    "commercial": "conditional",
+    "integration": "For the fallback branch call POST /cad/mass-properties with a centered Boolean cut. Require exact=false and compare the response with the polygon calculation. Compare POST /cad/interference against the controlled box gaps. Keep mesh and exact results separate and bind them to the geometry revision.",
+    "forge": ["cad_service/main.py", "cad_service/requirements.txt", "tests/fixtures/step_replay/manifest.json", "tests/fixtures/step_replay/plate_100x60x6_h9.step"],
+    "benefit": "A resolution sweep isolates discretization bias from a wrong placement or unit error using the actual mesh service.",
+    "risks": "A watertight mesh can still exceed the requested dimensional tolerance. An out-of-range gap has no numeric measurement. An invalid input mesh must be detected separately.",
+    "alternatives": "Use OCCT for exact B-rep measurements with an independent analytical check for known primitives. Avoid a general mesh Boolean when an analytic overlap is available.",
+    "next": "Test rotated, nearly tangent and thin-wall cases at several coordinate scales. Review the native dependency closure on each intended distribution platform.",
+    "verified": "2026-12-24",
+    "maturity": "R4",
+    "required_inputs": {
+      "blank": {"type": "positive finite box dimensions", "unit": "mm"},
+      "cutter": {"type": "radius and height of coaxial cylinder", "unit": "mm"},
+      "resolution": {"type": "positive integer segment count for isolated direct comparison", "unit": "1"}
+    },
+    "outputs": {
+      "mesh_volume": {"type": "finite float", "unit": "mm^3"},
+      "status": {"type": "kernel error code", "unit": null},
+      "gap": {"type": "optional finite nonnegative float for bounded pair query", "unit": "mm"}
+    },
+    "experiment": "EXP-0201",
+    "links": ["EXP-0201", "PRT-0201"],
+    "demonstration_scope": "Existing Forge CAD mesh-only service in memory on the reviewed Linux wheel with a centered cut and a bounded box interference query. No architecture adoption or physical qualification."
+  }
+]

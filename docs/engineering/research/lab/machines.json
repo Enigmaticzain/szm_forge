@@ -1,0 +1,968 @@
+[
+  {
+    "id": "ALG-0101",
+    "experiment": "EXP-0101",
+    "machine": "Threaded fastener and mating nut",
+    "domain": "B",
+    "name": "Matched screw advance",
+    "method": "thread",
+    "assignment": "15.001",
+    "forge": [
+      "cad_service/thread_records.py",
+      "tests/test_thread_section.py",
+      "agent_plans/sets/15/15.001.md"
+    ],
+    "objective": "Check nut travel before and after a joint pitch edit.",
+    "scope": "Ideal coaxial right-hand M8 pair with equal starts and zero initial travel. Positive turns advance along +Z. Rigid with no backlash.",
+    "formula": "Lead = axial pitch × number of starts. Travel = lead × signed revolutions.",
+    "reference": "Four turns of a 1.25 mm single start cross five 1 mm intervals. Changing both to 1 mm gives 4 mm. A second start doubles lead.",
+    "limits": "Exact nominal pitch compatibility only. No allowance, tolerance class, material or preload inference.",
+    "inputs": {
+      "pitch_mm": 1.25,
+      "nut_pitch_mm": 1.25,
+      "starts": 1,
+      "turns": 4
+    },
+    "expected": {
+      "lead_mm": 1.25,
+      "travel_mm": 5
+    },
+    "units": {
+      "lead_mm": "mm",
+      "travel_mm": "mm"
+    },
+    "tolerance": 1e-09,
+    "complexity": "O(1)",
+    "reject": {
+      "nut_pitch_mm": 1
+    },
+    "negative": "unmatched pitch",
+    "command": "python3 -B docs/engineering/research/lab/run.py EXP-0101",
+    "variants": [
+      {
+        "name": "fine",
+        "change": {
+          "pitch_mm": 1,
+          "nut_pitch_mm": 1
+        },
+        "expected": {
+          "lead_mm": 1,
+          "travel_mm": 4
+        }
+      },
+      {
+        "name": "double_start_reverse",
+        "change": {
+          "starts": 2,
+          "turns": -4
+        },
+        "expected": {
+          "lead_mm": 2.5,
+          "travel_mm": -10
+        }
+      }
+    ]
+  },
+  {
+    "id": "ALG-0102",
+    "experiment": "EXP-0102",
+    "machine": "Threaded fastener and mating nut",
+    "domain": "A",
+    "name": "Parametric bolt blank volumes",
+    "method": "bolt",
+    "assignment": "6.003",
+    "forge": [
+      "cad_service/standard_parts.py",
+      "cad_service/thread_records.py",
+      "agent_plans/sets/6/6.003.md"
+    ],
+    "objective": "Separate head volume from the unthreaded shank envelope for a synthetic bolt.",
+    "scope": "Hexagonal head and round blank touch at Z=0. Length excludes the head. All dimensions positive. Rigid geometry only.",
+    "formula": "Cylinder volume = π d² L / 4. Hexagon area = √3 F² / 2 for across-flats F.",
+    "reference": "Cross-check six equilateral triangles of side 13/√3 and a 4 mm radius disk swept 30 mm. Halving the shank length preserves the head.",
+    "limits": "No fillets, chamfers, recess, coating, thread removal or mass claim.",
+    "inputs": {
+      "diameter_mm": 8,
+      "length_mm": 30,
+      "flats_mm": 13,
+      "head_mm": 5.3
+    },
+    "expected": {
+      "shank_mm3": 1507.9644737231006,
+      "head_mm3": 775.6989541697216
+    },
+    "units": {
+      "shank_mm3": "mm^3",
+      "head_mm3": "mm^3"
+    },
+    "tolerance": 1e-09,
+    "complexity": "O(1)",
+    "reject": {
+      "flats_mm": 7
+    },
+    "negative": "head narrower than shank",
+    "command": "python3 -B docs/engineering/research/lab/run.py EXP-0102",
+    "variants": [
+      {
+        "name": "short",
+        "change": {
+          "length_mm": 15
+        },
+        "expected": {
+          "shank_mm3": 753.9822368615503,
+          "head_mm3": 775.6989541697216
+        }
+      }
+    ]
+  },
+  {
+    "id": "ALG-0103",
+    "experiment": "EXP-0103",
+    "machine": "Bolted plate",
+    "domain": "B",
+    "name": "Preloaded joint load sharing",
+    "method": "joint",
+    "assignment": "1.023",
+    "forge": [
+      "ai_service/solvers/mechanics.py",
+      "tests/test_cad_thread_contract.py",
+      "agent_plans/sets/1/1.023.md"
+    ],
+    "objective": "Check separation before applying linear bolted-joint formulas.",
+    "scope": "Axial tension along +Z opens the interface. Bolt and compressed plates have constant axial stiffness, initially preloaded equally. Rigid supports.",
+    "formula": "Opening δ = applied load / (kb + kp). Bolt force = preload + kb δ. Remaining clamp = preload − kp δ.",
+    "reference": "Stiffness ratio 1:4 partitions 1000 N into +200 and −800 N. The net external reaction is 5200 − 4200 N. Opening threshold is 6250 N.",
+    "limits": "Preload is assumed. Friction, slip, thread stripping, bending and fatigue need separate evidence.",
+    "inputs": {
+      "bolt_N_m": 100000000.0,
+      "plates_N_m": 400000000.0,
+      "preload_N": 5000,
+      "applied_N": 1000
+    },
+    "expected": {
+      "bolt_N": 5200,
+      "clamp_N": 4200
+    },
+    "units": {
+      "bolt_N": "N",
+      "clamp_N": "N"
+    },
+    "tolerance": 1e-09,
+    "complexity": "O(1)",
+    "reject": {
+      "applied_N": 6250
+    },
+    "negative": "joint separated",
+    "command": "python3 -B docs/engineering/research/lab/run.py EXP-0103"
+  },
+  {
+    "id": "ALG-0104",
+    "experiment": "EXP-0104",
+    "machine": "Bolted plate",
+    "domain": "B",
+    "name": "Plate net and projected bearing stresses",
+    "method": "plate",
+    "assignment": "11.001",
+    "forge": [
+      "tests/test_cad_plate_hole.py",
+      "ai_service/solvers/beam.py",
+      "agent_plans/sets/11/11.001.md"
+    ],
+    "objective": "Distinguish net-section tension from projected hole bearing stress.",
+    "scope": "Centered rigid pin transfers static +X load through a single through-hole. Width along Y, thickness along Z. Uniform nominal stress on projected area.",
+    "formula": "σnet = F / [t (w − d)]. σbearing = F / (t d).",
+    "reference": "Using mm, 600 N on 300 mm² is 2 MPa. The 60 mm² projection gives 10 MPa.",
+    "limits": "No edge tear-out, local concentration, plasticity, clamp load or allowable strength.",
+    "inputs": {
+      "width_m": 0.06,
+      "thickness_m": 0.006,
+      "hole_m": 0.01,
+      "force_N": 600
+    },
+    "expected": {
+      "net_Pa": 2000000.0,
+      "bearing_Pa": 10000000.0
+    },
+    "units": {
+      "net_Pa": "Pa",
+      "bearing_Pa": "Pa"
+    },
+    "tolerance": 1e-09,
+    "complexity": "O(1)",
+    "reject": {
+      "hole_m": 0.06
+    },
+    "negative": "no net section",
+    "command": "python3 -B docs/engineering/research/lab/run.py EXP-0104"
+  },
+  {
+    "id": "ALG-0105",
+    "experiment": "EXP-0105",
+    "machine": "Bearing-supported shaft",
+    "domain": "B",
+    "name": "Bearing reactions and synthetic capacity comparison",
+    "method": "bearings",
+    "assignment": "33.003",
+    "forge": [
+      "new ui/src/components/mechanical/gearboxOperatingPoint.ts",
+      "ai_service/solvers/mechanics.py",
+      "agent_plans/sets/33/33.003.md"
+    ],
+    "objective": "Rank two illustrative radial ball-bearing capacities at the more heavily loaded support.",
+    "scope": "Weightless rigid shaft along +X with simple supports at 0 and span. Static −Y point force at offset from left. Ratings A and B are invented control values.",
+    "formula": "Right = F x / span. Left = F − right. Comparison index = (capacity / max reaction)³.",
+    "reference": "Moments about the right support give 600 N at left. The 300 N right force balances force. Capacity ratios 3 and 4 cube to 27 and 64.",
+    "limits": "Dimensionless comparison only. No supplier rating, lubrication factor, duty cycle, reliability probability or service interval.",
+    "inputs": {
+      "span_m": 0.3,
+      "offset_m": 0.1,
+      "force_N": 900,
+      "capacity_A_N": 1800,
+      "capacity_B_N": 2400
+    },
+    "expected": {
+      "left_N": 600,
+      "right_N": 300,
+      "index_A": 27,
+      "index_B": 64
+    },
+    "units": {
+      "left_N": "N",
+      "right_N": "N",
+      "index_A": "1",
+      "index_B": "1"
+    },
+    "tolerance": 1e-09,
+    "complexity": "O(1)",
+    "reject": {
+      "offset_m": 0.4
+    },
+    "negative": "load outside span",
+    "command": "python3 -B docs/engineering/research/lab/run.py EXP-0105"
+  },
+  {
+    "id": "ALG-0106",
+    "experiment": "EXP-0106",
+    "machine": "Bearing-supported shaft",
+    "domain": "B",
+    "name": "Solid circular shaft torsion",
+    "method": "torsion",
+    "assignment": "18.001",
+    "forge": [
+      "cad_service/standard_parts.py",
+      "ai_service/solvers/beam.py",
+      "agent_plans/sets/18/18.001.md"
+    ],
+    "objective": "Estimate elastic angular compliance and peak shear under drive torque.",
+    "scope": "Uniform isotropic solid shaft, fixed at X=0 and loaded by a static torque about +X at its free end. G is a synthetic elastic shear modulus.",
+    "formula": "Polar second moment J = π d⁴ / 32. Twist = T L / (G J). Surface shear magnitude = |T| d / (2 J).",
+    "reference": "In mm, J = 5000π mm⁴. For 10000 N mm and G = 80000 MPa, shear is 20/π MPa and angle equals shear times L/(G r). Reversing torque reverses only angle.",
+    "limits": "Small angles, circular uncut section. No keyway notches, plastic response or bearing compliance.",
+    "inputs": {
+      "diameter_m": 0.02,
+      "length_m": 0.3,
+      "shear_Pa": 80000000000.0,
+      "torque_Nm": 10
+    },
+    "expected": {
+      "twist_rad": 0.00238732414637843,
+      "surface_Pa": 6366197.723675813
+    },
+    "units": {
+      "twist_rad": "rad",
+      "surface_Pa": "Pa"
+    },
+    "tolerance": 1e-09,
+    "complexity": "O(1)",
+    "reject": {
+      "shear_Pa": 0
+    },
+    "negative": "positive inputs required",
+    "command": "python3 -B docs/engineering/research/lab/run.py EXP-0106",
+    "variants": [
+      {
+        "name": "reverse",
+        "change": {
+          "torque_Nm": -10
+        },
+        "expected": {
+          "twist_rad": -0.00238732414637843,
+          "surface_Pa": 6366197.723675813
+        }
+      }
+    ]
+  },
+  {
+    "id": "ALG-0107",
+    "experiment": "EXP-0107",
+    "machine": "Two-stage gearbox",
+    "domain": "B",
+    "name": "Involute spur gear pitch and base geometry",
+    "method": "spur",
+    "assignment": "20.001",
+    "forge": [
+      "new ui/src/components/mechanical/gearTrainModel.ts",
+      "cad_service/standard_parts.py",
+      "agent_plans/sets/20/20.001.md"
+    ],
+    "objective": "Check module compatibility and pitch spacing before tooth generation.",
+    "scope": "Two unshifted external spur gears rotate about parallel Z axes. Common pressure angle. Ideal rigid geometry at nominal center spacing.",
+    "formula": "Pitch diameter d = module × teeth. Base diameter = d cos α. Base pitch = π module cos α. Center distance = half the pitch diameter sum.",
+    "reference": "Pitch radii 20 and 60 mm touch at 80 mm separation. Divide the 20-tooth base circumference by 20 to check base pitch.",
+    "limits": "No undercut, interference, backlash, tool geometry or strength assessment.",
+    "inputs": {
+      "pinion": 20,
+      "wheel": 60,
+      "module_mm": 2,
+      "mate_module_mm": 2,
+      "angle_deg": 20
+    },
+    "expected": {
+      "pitch_mm": 40,
+      "base_mm": 37.58770483143634,
+      "base_pitch_mm": 5.904262868187098,
+      "centers_mm": 80
+    },
+    "units": {
+      "pitch_mm": "mm",
+      "base_mm": "mm",
+      "base_pitch_mm": "mm",
+      "centers_mm": "mm"
+    },
+    "tolerance": 1e-09,
+    "complexity": "O(1)",
+    "reject": {
+      "mate_module_mm": 3
+    },
+    "negative": "unmatched modules",
+    "command": "python3 -B docs/engineering/research/lab/run.py EXP-0107"
+  },
+  {
+    "id": "ALG-0108",
+    "experiment": "EXP-0108",
+    "machine": "Two-stage gearbox",
+    "domain": "B",
+    "name": "Two-stage gearbox reduction and power balance",
+    "method": "train",
+    "assignment": "19.003",
+    "forge": [
+      "ai_service/solvers/mechanics.py",
+      "new ui/src/components/mechanical/gearboxOperatingPoint.ts",
+      "docs/architecture/gearbox-demonstrator.md",
+      "agent_plans/sets/19/19.003.md"
+    ],
+    "objective": "Verify mesh direction, tooth ratio, torque and losses against the existing MEC-01 solver.",
+    "scope": "Two external meshes on parallel +Z shafts. Teeth in driver, driven order per stage. The middle wheels share a rigid shaft. Steady positive drive, resisting load at equilibrium.",
+    "formula": "For each mesh n′ = −n zdriver / zdriven. P = τ 2π n / 60 with n in rpm. Carry P′ = η P then recover τout = 60 Pout / (2π nout).",
+    "reference": "Mesh ratios 3 and 4 yield 12. Two reversals restore input sense. Static torque multiplication yields 10 × 12 = 120 N m and one revolution every 0.6 s at output. Lossless power is 400π W.",
+    "limits": "Only positive input and 0 < η ≤ 1. No startup, backdrive, compliance, contact stress or experimental loss evidence. Distinct from Forge's 6:1 MEC-01 fixture.",
+    "inputs": {
+      "teeth": [
+        20,
+        60,
+        20,
+        80
+      ],
+      "speed_rpm": 1200,
+      "torque_Nm": 10,
+      "efficiencies": [
+        1,
+        1
+      ]
+    },
+    "expected": {
+      "reduction": 12,
+      "intermediate_rpm": -400,
+      "output_rpm": 100,
+      "torque_Nm": 120,
+      "input_W": 1256.6370614359173,
+      "output_W": 1256.6370614359173,
+      "loss_W": 0
+    },
+    "units": {
+      "reduction": "1",
+      "intermediate_rpm": "rpm",
+      "output_rpm": "rpm",
+      "torque_Nm": "N*m",
+      "input_W": "W",
+      "output_W": "W",
+      "loss_W": "W"
+    },
+    "tolerance": 1e-09,
+    "complexity": "O(1)",
+    "reject": {
+      "teeth": [
+        20,
+        60,
+        20,
+        0
+      ]
+    },
+    "negative": "invalid tooth count",
+    "command": "python3 -B docs/engineering/research/lab/run.py EXP-0108",
+    "variants": [
+      {
+        "name": "loss",
+        "change": {
+          "efficiencies": [
+            0.95,
+            0.9
+          ]
+        },
+        "expected": {
+          "reduction": 12,
+          "intermediate_rpm": -400,
+          "output_rpm": 100,
+          "torque_Nm": 102.6,
+          "input_W": 1256.6370614359173,
+          "output_W": 1074.4246875277092,
+          "loss_W": 182.212373908208
+        }
+      },
+      {
+        "name": "geometry",
+        "change": {
+          "teeth": [
+            20,
+            60,
+            20,
+            60
+          ]
+        },
+        "expected": {
+          "reduction": 9,
+          "intermediate_rpm": -400,
+          "output_rpm": 133.33333333333334,
+          "torque_Nm": 90,
+          "input_W": 1256.6370614359173,
+          "output_W": 1256.6370614359173,
+          "loss_W": 0
+        }
+      },
+      {
+        "name": "load",
+        "change": {
+          "torque_Nm": 15
+        },
+        "expected": {
+          "reduction": 12,
+          "intermediate_rpm": -400,
+          "output_rpm": 100,
+          "torque_Nm": 180,
+          "input_W": 1884.9555921538758,
+          "output_W": 1884.9555921538758,
+          "loss_W": 0
+        }
+      }
+    ],
+    "prototype": "PRT-0108"
+  },
+  {
+    "id": "ALG-0109",
+    "experiment": "EXP-0109",
+    "machine": "Two-stage gearbox",
+    "domain": "C",
+    "name": "Exact integer spur pair optimization",
+    "method": "smallest_pair",
+    "assignment": "51.001",
+    "forge": [
+      "new ui/src/components/mechanical/gearTrainModel.ts",
+      "ai_service/solvers/mechanics.py",
+      "agent_plans/sets/51/51.001.md"
+    ],
+    "objective": "Find the smallest sum of teeth attaining a prescribed rational reduction.",
+    "scope": "Positive unshifted external pair at a common module. Search pinion p and wheel w inside the given inclusive integer bounds, capped at 1000 each.",
+    "formula": "Minimize p + w subject to numerator × p = denominator × w. Compare integers without float rounding.",
+    "reference": "17/5 is reduced. Feasible pairs are (5k,17k), and the first pinion ≥ 20 requires k = 4.",
+    "limits": "Tooth count objective only. No housing interference, profile strength or operating load.",
+    "inputs": {
+      "min_pinion": 20,
+      "max_pinion": 40,
+      "max_wheel": 100,
+      "ratio_num": 17,
+      "ratio_den": 5
+    },
+    "expected": {
+      "total": 88,
+      "pinion": 20,
+      "wheel": 68
+    },
+    "units": {
+      "total": "1",
+      "pinion": "1",
+      "wheel": "1"
+    },
+    "tolerance": 1e-09,
+    "complexity": "O(number of pinions × number of wheels) time and O(1) candidate storage",
+    "reject": {
+      "max_wheel": 67
+    },
+    "negative": "no feasible mesh",
+    "command": "python3 -B docs/engineering/research/lab/run.py EXP-0109"
+  },
+  {
+    "id": "ALG-0110",
+    "experiment": "EXP-0110",
+    "machine": "Motor-driven fan",
+    "domain": "D",
+    "name": "Fan and system pressure intersection",
+    "method": "fan",
+    "assignment": "37.001",
+    "forge": [
+      "ai_service/solvers/fluids.py",
+      "ai_service/solvers/electrical.py",
+      "agent_plans/sets/37/37.001.md"
+    ],
+    "objective": "Recover fan volumetric flow and input power at a stable operating point.",
+    "scope": "Positive flow Q along +X. Synthetic fixed-speed fan shutoff head and two quadratic pressure coefficients. Ambient inlet. Efficiency includes motor and fan.",
+    "formula": "Fan pressure = shutoff − a Q². Duct pressure = b Q². Bisect the monotone difference for 60 iterations over [0, √(shutoff/a)]. Electrical power = Q Δp / η.",
+    "reference": "Direct positive root √(200 / 20000) = 0.1 m³/s. Hydraulic power 10 W at 50 percent overall efficiency requires 20 W input.",
+    "limits": "Single intersection, incompressible steady flow. No stall, cavitation, acoustics or measured performance curve.",
+    "inputs": {
+      "shutoff_Pa": 200,
+      "fan_Pa_s2_m6": 10000,
+      "duct_Pa_s2_m6": 10000,
+      "efficiency": 0.5
+    },
+    "expected": {
+      "flow_m3_s": 0.1,
+      "pressure_Pa": 100,
+      "electrical_W": 20
+    },
+    "units": {
+      "flow_m3_s": "m^3/s",
+      "pressure_Pa": "Pa",
+      "electrical_W": "W"
+    },
+    "tolerance": 1e-09,
+    "complexity": "O(iterations) time and O(1) storage",
+    "reject": {
+      "efficiency": 1.1
+    },
+    "negative": "invalid efficiency",
+    "command": "python3 -B docs/engineering/research/lab/run.py EXP-0110"
+  },
+  {
+    "id": "ALG-0111",
+    "experiment": "EXP-0111",
+    "machine": "Cooling duct",
+    "domain": "D",
+    "name": "Laminar round duct pressure drop",
+    "method": "pipe",
+    "assignment": "31.004",
+    "forge": [
+      "ai_service/solvers/fluids.py",
+      "agent_plans/sets/31/31.004.md"
+    ],
+    "objective": "Check a low-Reynolds-number pressure loss against the parabolic velocity profile.",
+    "scope": "Steady fully developed incompressible Newtonian fluid along +X. Smooth horizontal pipe with no slip, constant density and viscosity, imposed mean speed, zero gauge outlet.",
+    "formula": "Re = ρ v D / μ. Darcy factor f = 64 / Re. Pressure drop = f (L/D) ρ v² / 2. Flow = π v D² / 4.",
+    "reference": "Hagen–Poiseuille profile gives centerline speed Δp D²/(16 μ L). At 32 Pa this is 0.2 m/s, twice the specified mean.",
+    "limits": "Use only below Re 2000 in this control. No developing, compressible, turbulent or fitting losses.",
+    "inputs": {
+      "rho_kg_m3": 1000,
+      "viscosity_Pa_s": 0.001,
+      "diameter_m": 0.01,
+      "length_m": 1,
+      "velocity_m_s": 0.1
+    },
+    "expected": {
+      "reynolds": 1000,
+      "flow_m3_s": 7.853981633974484e-06,
+      "drop_Pa": 32
+    },
+    "units": {
+      "reynolds": "1",
+      "flow_m3_s": "m^3/s",
+      "drop_Pa": "Pa"
+    },
+    "tolerance": 1e-09,
+    "complexity": "O(1)",
+    "reject": {
+      "velocity_m_s": 0.3
+    },
+    "negative": "outside laminar control",
+    "command": "python3 -B docs/engineering/research/lab/run.py EXP-0111"
+  },
+  {
+    "id": "ALG-0112",
+    "experiment": "EXP-0112",
+    "machine": "Cooling duct",
+    "domain": "D",
+    "name": "Steady two-layer wall conduction",
+    "method": "conduction",
+    "assignment": "31.003",
+    "forge": [
+      "ai_service/solvers/thermal.py",
+      "agent_plans/sets/31/31.003.md"
+    ],
+    "objective": "Check heat balance and interface temperature across a duct wall.",
+    "scope": "Plane wall normal to +X, fixed surface temperatures, insulated edges, zero contact resistance and no sources. Constant synthetic conductivities.",
+    "formula": "Layer resistance R = thickness / (k A). Heat rate = (Th − Tc) / (R1 + R2). Interface temperature = Th − heat rate × R1.",
+    "reference": "At 316 K each gradient gives the same flux. 200 × 4/0.01 and 100 × 16/0.02 both yield 80000 W/m².",
+    "limits": "One-dimensional steady Fourier conduction. No convection, phase changes or heat storage.",
+    "inputs": {
+      "hot_K": 320,
+      "cold_K": 300,
+      "area_m2": 0.01,
+      "first_m": 0.01,
+      "second_m": 0.02,
+      "first_W_mK": 200,
+      "second_W_mK": 100
+    },
+    "expected": {
+      "heat_W": 800,
+      "interface_K": 316
+    },
+    "units": {
+      "heat_W": "W",
+      "interface_K": "K"
+    },
+    "tolerance": 1e-09,
+    "complexity": "O(1)",
+    "reject": {
+      "first_W_mK": 0
+    },
+    "negative": "positive inputs required",
+    "command": "python3 -B docs/engineering/research/lab/run.py EXP-0112"
+  },
+  {
+    "id": "ALG-0113",
+    "experiment": "EXP-0113",
+    "machine": "Spring-damper suspension",
+    "domain": "D",
+    "name": "Damped suspension free vibration",
+    "method": "vibration",
+    "assignment": "58.001",
+    "forge": [
+      "ai_service/solvers/mechanics.py",
+      "ai_service/solvers/dynamics.py",
+      "agent_plans/sets/58/58.001.md"
+    ],
+    "objective": "Measure free-response frequency from two displacement zero crossings.",
+    "scope": "Single mass moves vertically about equilibrium, positive upward. Fixed base, linear spring and viscous damper, positive initial displacement, zero initial speed. Gravity absorbed by equilibrium.",
+    "formula": "m x″ + c x′ + k x = 0. Explicit midpoint with 10 µs steps to 0.5 s. Interpolate two downward crossings linearly. Frequency = 1/period.",
+    "reference": "Exact poles −10 ± 30i per second give period 2π/30 s. Halving the grid should reduce the midpoint phase error by about four.",
+    "limits": "Underdamped case only, at least two resolved crossings. No tire dynamics, impact or friction. Numerical tolerance applies to this fixture only.",
+    "inputs": {
+      "mass_kg": 2,
+      "damping_Ns_m": 40,
+      "spring_N_m": 2000,
+      "initial_m": 0.01
+    },
+    "expected": {
+      "period_s": 0.20943951023931953,
+      "frequency_Hz": 4.77464829275686
+    },
+    "units": {
+      "period_s": "s",
+      "frequency_Hz": "Hz"
+    },
+    "tolerance": 1e-07,
+    "complexity": "O(time steps) time, O(1) state",
+    "reject": {
+      "damping_Ns_m": 150
+    },
+    "negative": "outside underdamped control",
+    "command": "python3 -B docs/engineering/research/lab/run.py EXP-0113"
+  },
+  {
+    "id": "ALG-0114",
+    "experiment": "EXP-0114",
+    "machine": "Precision linear positioning stage",
+    "domain": "C",
+    "name": "Stage bracket beam bending and grid convergence",
+    "method": "beam",
+    "assignment": "34.001",
+    "forge": [
+      "ai_service/solvers/beam.py",
+      "agent_plans/sets/34/34.001.md"
+    ],
+    "objective": "Verify tip displacement and peak root stress while refining a quadrature mesh.",
+    "scope": "Slender homogeneous rectangular beam along +X. Fully clamped at zero, point load along +Z at free end. Height along Z. Synthetic Young modulus, small deflection, no self-weight.",
+    "formula": "I = width × height³ / 12. Integrate F(L − x)²/(E I) by midpoint at 8, 16, 32 cells. Richardson tip = fine + (fine − middle)/3. Root stress = 6 F L/(width × height²).",
+    "reference": "Closed-form tip F L³/(3 E I) = 40 µm. Difference ratio on refinement is four for the quadratic integrand. Root moment 1 N m divided by section modulus gives 3 MPa.",
+    "limits": "Quadrature refinement only, not finite element verification. Restrict L/h ≥ 15. No shear or local clamp stresses.",
+    "inputs": {
+      "length_m": 0.2,
+      "width_m": 0.02,
+      "height_m": 0.01,
+      "modulus_Pa": 200000000000.0,
+      "tip_N": 5
+    },
+    "expected": {
+      "tip_m": 4e-05,
+      "convergence": 4,
+      "peak_Pa": 3000000.0
+    },
+    "units": {
+      "tip_m": "m",
+      "convergence": "1",
+      "peak_Pa": "Pa"
+    },
+    "tolerance": 1e-09,
+    "complexity": "O(cells) time, O(1) storage",
+    "reject": {
+      "height_m": 0.05
+    },
+    "negative": "outside slender beam control",
+    "command": "python3 -B docs/engineering/research/lab/run.py EXP-0114"
+  },
+  {
+    "id": "ALG-0115",
+    "experiment": "EXP-0115",
+    "machine": "Precision linear positioning stage",
+    "domain": "B",
+    "name": "Stage thermal offset and screw travel",
+    "method": "stage",
+    "assignment": "46.004",
+    "forge": [
+      "ai_service/solvers/units.py",
+      "ai_service/solvers/thermal.py",
+      "agent_plans/sets/46/46.004.md"
+    ],
+    "objective": "Check carriage readout sensitivity to reference expansion and mixed length units.",
+    "scope": "Stage axis +X. A free homogeneous reference bar, fixed at one end, displaces the screw datum. Start at zero, move positively by signed turns. Screw lead unaffected by bar heating.",
+    "formula": "Bar drift = α L ΔT. Position in m = turns × lead in mm / 1000 + drift.",
+    "reference": "A 500 mm reference grows by 20 ppm or 10 µm. A quarter turn at 5 mm/rev adds 1250 µm for 1260 µm total.",
+    "limits": "Synthetic expansion coefficient and uniform temperature. No backlash, pitch error, constraints or encoder calibration.",
+    "inputs": {
+      "length_m": 0.5,
+      "alpha_per_K": 1e-05,
+      "change_K": 2,
+      "lead_mm": 5,
+      "turns": 0.25
+    },
+    "expected": {
+      "drift_um": 10,
+      "position_m": 0.00126
+    },
+    "units": {
+      "drift_um": "um",
+      "position_m": "m"
+    },
+    "tolerance": 1e-09,
+    "complexity": "O(1)",
+    "reject": {
+      "turns": 150
+    },
+    "negative": "outside stage stroke",
+    "command": "python3 -B docs/engineering/research/lab/run.py EXP-0115"
+  },
+  {
+    "id": "ALG-0116",
+    "experiment": "EXP-0116",
+    "machine": "Sensor-equipped motor",
+    "domain": "D",
+    "name": "Motor lumped thermal transient and dissipation",
+    "method": "motor",
+    "assignment": "46.007",
+    "forge": [
+      "ai_service/solvers/thermal.py",
+      "src/DigitalTwin/SensorTelemetry.cpp",
+      "agent_plans/sets/46/46.007.md"
+    ],
+    "objective": "Estimate temperature and rejected heat one time constant after startup.",
+    "scope": "The isothermal motor starts at ambient. Constant winding heat input, thermal capacity C and conductance G to fixed ambient air. No spatial field.",
+    "formula": "C dT/dt = heat − G(T − ambient). Use midpoint integration at 2048 uniform steps. Dissipated power = G(T − ambient).",
+    "reference": "Time constant C/G = 200 s. Exact rise 20(1 − exp(−1)) K. Remaining heat storage rate at 200 s is 10/e W.",
+    "limits": "One thermal node with synthetic parameters. No winding hotspot inference or overheating threshold. Reject step sizes ≥ one time constant.",
+    "inputs": {
+      "capacity_J_K": 100,
+      "conductance_W_K": 0.5,
+      "heat_W": 10,
+      "ambient_K": 293,
+      "elapsed_s": 200
+    },
+    "expected": {
+      "final_K": 305.64241117657116,
+      "rejected_W": 6.321205588285577
+    },
+    "units": {
+      "final_K": "K",
+      "rejected_W": "W"
+    },
+    "tolerance": 1e-07,
+    "complexity": "O(time steps) time and O(1) state",
+    "reject": {
+      "elapsed_s": 500000
+    },
+    "negative": "time step too large",
+    "command": "python3 -B docs/engineering/research/lab/run.py EXP-0116"
+  },
+  {
+    "id": "ALG-0117",
+    "experiment": "EXP-0117",
+    "machine": "Sensor-equipped motor",
+    "domain": "J",
+    "name": "Digital twin temperature residuals",
+    "method": "residual",
+    "assignment": "40.002",
+    "forge": [
+      "src/DigitalTwin/SensorTelemetry.cpp",
+      "ai_service/solvers/thermal.py",
+      "agent_plans/sets/40/40.002.md"
+    ],
+    "objective": "Detect a signed offset without equating a residual to a failure diagnosis.",
+    "scope": "One synthetic sensor and predictor share a time origin and physical point. Each observation and prediction pair is contemporaneous. No resampling.",
+    "formula": "e = observed − predicted. Bias = sum(e)/n. RMS = √(sum(e²)/n), unweighted over samples.",
+    "reference": "Residuals [1,−1,2,0] K sum to 2 K and have squared sum 6 K².",
+    "limits": "No real machine measurements, confidence intervals, missing-channel reconstruction, sensor calibration or alarm.",
+    "inputs": {
+      "samples_s": [
+        0,
+        5,
+        10,
+        15
+      ],
+      "predicted_K": [
+        293,
+        294,
+        295,
+        296
+      ],
+      "observed_K": [
+        294,
+        293,
+        297,
+        296
+      ]
+    },
+    "expected": {
+      "bias_K": 0.5,
+      "rms_K": 1.224744871391589
+    },
+    "units": {
+      "bias_K": "K",
+      "rms_K": "K"
+    },
+    "tolerance": 1e-09,
+    "complexity": "O(samples) time and storage",
+    "reject": {
+      "samples_s": [
+        0,
+        5,
+        5,
+        15
+      ]
+    },
+    "negative": "nonmonotonic clock",
+    "command": "python3 -B docs/engineering/research/lab/run.py EXP-0117"
+  },
+  {
+    "id": "ALG-0118",
+    "experiment": "EXP-0118",
+    "machine": "Robotic linkage",
+    "domain": "B",
+    "name": "Planar two-link forward kinematics",
+    "method": "arm",
+    "assignment": "16.002",
+    "forge": [
+      "ai_service/robotics_engine.py",
+      "ai_service/tests/test_group10_robotics.py",
+      "agent_plans/sets/16/16.002.md"
+    ],
+    "objective": "Preserve relative joint angles under a base rotation.",
+    "scope": "Planar arm pinned at origin with two rigid links, initially along +X. Counterclockwise angles about +Z. Elbow measured relative to the first link.",
+    "formula": "Tip = a (cos θ, sin θ) + b (cos(θ+φ), sin(θ+φ)). Convert degrees to radians first.",
+    "reference": "At right angles the links form a 3:4:5 triangle. Rotating the base 90° maps (x,y) to (−y,x) without changing radius.",
+    "limits": "Only two revolute joints. No self-collision, motor torque, path or machine control.",
+    "inputs": {
+      "first_m": 0.3,
+      "second_m": 0.4,
+      "base_deg": 0,
+      "elbow_deg": 90,
+      "joint_limit_deg": 120
+    },
+    "expected": {
+      "x_m": 0.3,
+      "y_m": 0.4,
+      "radius_m": 0.5
+    },
+    "units": {
+      "x_m": "m",
+      "y_m": "m",
+      "radius_m": "m"
+    },
+    "tolerance": 1e-09,
+    "complexity": "O(1)",
+    "reject": {
+      "elbow_deg": 135
+    },
+    "negative": "elbow limit exceeded",
+    "command": "python3 -B docs/engineering/research/lab/run.py EXP-0118",
+    "variants": [
+      {
+        "name": "rotated",
+        "change": {
+          "base_deg": 90
+        },
+        "expected": {
+          "x_m": -0.4,
+          "y_m": 0.3,
+          "radius_m": 0.5
+        }
+      }
+    ]
+  },
+  {
+    "id": "ALG-0119",
+    "experiment": "EXP-0119",
+    "machine": "Spring-damper suspension",
+    "domain": "D",
+    "name": "Unilateral elastic bump contact",
+    "method": "contact",
+    "assignment": "10.013",
+    "forge": [
+      "cad_service/contact_classification.py",
+      "tests/test_contact_classification.py",
+      "agent_plans/sets/10/10.013.md"
+    ],
+    "objective": "Separate penetration response from the open-gap state.",
+    "scope": "Synthetic local normal force law under quasistatic loading from zero indentation. Positive displacement closes the gap. Constant Hertz coefficient in N/m^1.5.",
+    "formula": "F = k max(δ,0)^(3/2). Elastic energy = integral of F over indentation = 2 F max(δ,0)/5.",
+    "reference": "At 0.1 mm, force is 1000 N. A fourfold compression multiplies force by eight and work by 32. Open gap has exactly zero response.",
+    "limits": "Illustrative nonadhesive contact only. No material calibration, tangential friction, impact loss or real stop geometry.",
+    "inputs": {
+      "stiffness_N_m15": 1000000000.0,
+      "indentation_m": 0.0001
+    },
+    "expected": {
+      "force_N": 1000,
+      "stored_J": 0.04
+    },
+    "units": {
+      "force_N": "N",
+      "stored_J": "J"
+    },
+    "tolerance": 1e-09,
+    "complexity": "O(1)",
+    "reject": {
+      "stiffness_N_m15": -1
+    },
+    "negative": "positive inputs required",
+    "command": "python3 -B docs/engineering/research/lab/run.py EXP-0119",
+    "variants": [
+      {
+        "name": "open",
+        "change": {
+          "indentation_m": -0.0001
+        },
+        "expected": {
+          "force_N": 0,
+          "stored_J": 0
+        }
+      },
+      {
+        "name": "compressed",
+        "change": {
+          "indentation_m": 0.0004
+        },
+        "expected": {
+          "force_N": 8000,
+          "stored_J": 1.28
+        }
+      }
+    ]
+  }
+]

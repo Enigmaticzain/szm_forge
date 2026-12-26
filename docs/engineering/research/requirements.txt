@@ -1,0 +1,21 @@
+# Python 3.12, research replay only
+cadquery-ocp==7.8.1.1.post1
+vtk==9.3.1
+trimesh==5.2.2
+fatpack==0.8.3
+rainflow==3.3.0
+numpy==2.3.5
+scipy==1.17.0
+scikit-learn==1.8.0
+joblib==1.5.3
+threadpoolctl==3.6.0
+pytest==8.4.2
+cantera==3.2.0
+steputils==0.1
+pyparsing==3.3.4
+antlr4-python3-runtime==4.13.2
+fastapi==0.165.2
+shapely==2.2.0
+manifold3d==3.5.5
+mapbox-earcut==2.1.0
+httpx==0.28.1

@@ -1,0 +1,237 @@
+{
+  "machine": "x86_64",
+  "packages": {
+    "annotated-doc": {
+      "manifest_sha256": "b0cf9f924d0f1aaa863f2896a1918630838d6987e6a703633e26c2d0a498164e",
+      "members": 7,
+      "version": "0.0.7"
+    },
+    "annotated-types": {
+      "manifest_sha256": "364107203fee0f19d5072d2a1fd92ab87636dde9c26132d96175631969dbf2c7",
+      "members": 6,
+      "version": "0.8.0"
+    },
+    "antlr4-python3-runtime": {
+      "manifest_sha256": "8264101997fbd9c9914b8303bea529094ea9f70876471e970092b1c8e9ddbadf",
+      "members": 62,
+      "version": "4.13.2"
+    },
+    "anyio": {
+      "manifest_sha256": "683049e176533bd13be897950ccf0359be1684fe410dcd8d66de3d9eb13a9ec9",
+      "members": 52,
+      "version": "4.16.0"
+    },
+    "cadquery-ocp": {
+      "manifest_sha256": "160413e2b0d9d02851863061558f63cf4b11379d0ec8fc0c3afe6f5ef9a1d588",
+      "members": 392,
+      "version": "7.8.1.1.post1"
+    },
+    "cantera": {
+      "manifest_sha256": "7aca9cba9257303255c4d6c614f962feaade8ed01a21ceed6aeb543c3cff52b1",
+      "members": 108,
+      "version": "3.2.0"
+    },
+    "certifi": {
+      "manifest_sha256": "a1331d26e9d0130e0451920cbeece03d56a8839db762fa97d726f9e94b2b180c",
+      "members": 11,
+      "version": "2026.11.20"
+    },
+    "contourpy": {
+      "manifest_sha256": "a27b1d3d2d4218645242ec3821edfd64a270f8432f363a38bef5b937c5b15430",
+      "members": 23,
+      "version": "1.4.0"
+    },
+    "cycler": {
+      "manifest_sha256": "ff18018172c15874b840d93fc156c20631a4a290027d56b9fc9e8e760f7780fa",
+      "members": 6,
+      "version": "0.12.1"
+    },
+    "fastapi": {
+      "manifest_sha256": "10b967ad17b69635be03f8ea808fb4c3f2c46cb161b9bde43914c6f02c7112d5",
+      "members": 68,
+      "version": "0.165.2"
+    },
+    "fatpack": {
+      "manifest_sha256": "e218d6bef77ec03be23fc1ab5794c9fb62937bb5108e5a11dc9b233e9b33b8f0",
+      "members": 10,
+      "version": "0.8.3"
+    },
+    "fonttools": {
+      "manifest_sha256": "09b8466f01fb47c1296e851263c02d2b8e9dfc99ceaa4c1df715eb50109a6805",
+      "members": 382,
+      "version": "4.69.1"
+    },
+    "h11": {
+      "manifest_sha256": "6cd266a4029039e257abc975536ba3a1efdb8532a181756662e8dea1aa0bdd07",
+      "members": 16,
+      "version": "0.16.0"
+    },
+    "httpcore": {
+      "manifest_sha256": "7583c2a3b94a7415e20ef2bd5834b3c883ba543f0f140562e45b55fc05527dd5",
+      "members": 35,
+      "version": "1.0.9"
+    },
+    "httpx": {
+      "manifest_sha256": "d2f6b93fc17fbcd16a2f1a1152726433e49410c266ad60167c4f34c73fc12127",
+      "members": 28,
+      "version": "0.28.1"
+    },
+    "idna": {
+      "manifest_sha256": "8fbaa889a50164db6da0b8ab24fc56de3f302bd25bdd63e4c2e428df9d068126",
+      "members": 15,
+      "version": "3.22"
+    },
+    "iniconfig": {
+      "manifest_sha256": "ccea98d3e2359c2a4f0047ee9f7ba088a75fec68d463bd5369bd883e31548294",
+      "members": 9,
+      "version": "2.3.1"
+    },
+    "joblib": {
+      "manifest_sha256": "2ca4d3756c1fbd50355c47234907691ae172591f97f842fa0072e1ff76842b73",
+      "members": 142,
+      "version": "1.5.3"
+    },
+    "kiwisolver": {
+      "manifest_sha256": "49b05dc3122f8f4cf1b17d1125fe8e530532bf056144a5400fd7300e33468c82",
+      "members": 9,
+      "version": "1.5.1"
+    },
+    "manifold3d": {
+      "manifest_sha256": "50d16001d3d35e4b5a9e396724bc79a6d7473a2745207bca0a9e6333266c827f",
+      "members": 6,
+      "version": "3.5.5"
+    },
+    "mapbox-earcut": {
+      "manifest_sha256": "085ca485145dbfb5fd75c29a0e5b73ef1eca242b21ff35d85264324ed6fc5ea6",
+      "members": 7,
+      "version": "2.1.0"
+    },
+    "matplotlib": {
+      "manifest_sha256": "a391e829696695dc29883b5dc763b34f52011e36a570d7dccd389df57fdba1a0",
+      "members": 600,
+      "version": "3.11.2"
+    },
+    "numpy": {
+      "manifest_sha256": "5f345667ea91a4437cdf4a1d1126f508bf56783adb0cc6ea8a0cf47aee2b9a06",
+      "members": 899,
+      "version": "2.3.5"
+    },
+    "opentelemetry-api": {
+      "manifest_sha256": "d51b5a213464048ce00d62856ac719b49370cf8b0e1620fcede50996382c15d6",
+      "members": 50,
+      "version": "1.46.2"
+    },
+    "packaging": {
+      "manifest_sha256": "2e71b2938d56c9e2809c776a8f4ab6278f018772027a3c4eacba89712674789e",
+      "members": 28,
+      "version": "26.4"
+    },
+    "pillow": {
+      "manifest_sha256": "1a9a1ee937db5db5b3fd275c436ab88d82c2fc8fe6078798a33e89ee940120e8",
+      "members": 138,
+      "version": "13.0.0"
+    },
+    "pluggy": {
+      "manifest_sha256": "871d40efe91c2ac24da8bcbcbc9e289e6cf887a1326c49f5284be5bbfb10b384",
+      "members": 18,
+      "version": "1.7.0"
+    },
+    "pydantic": {
+      "manifest_sha256": "b822268af9d11a9b958599f12bef2c53d9cd90089a9bec06fa95bb6bfe342832",
+      "members": 111,
+      "version": "2.14.4"
+    },
+    "pydantic-core": {
+      "manifest_sha256": "01badf3a29242ad99d11f89e0d8dd9c45ccf65225b79e86ce64e649f8d9cee19",
+      "members": 10,
+      "version": "2.50.5"
+    },
+    "pygments": {
+      "manifest_sha256": "e1e1fc3dbf2e6631525441203f2b11a4910fe207e1990adac30d4bbc668ed6b6",
+      "members": 348,
+      "version": "2.21.1"
+    },
+    "pyparsing": {
+      "manifest_sha256": "899214741af6411561fb97628d9ace15628c2afe4431b0f0bbdd0b17dcd644f0",
+      "members": 22,
+      "version": "3.3.4"
+    },
+    "pytest": {
+      "manifest_sha256": "e05112bdbbb459bc8d0b98ac2b728251da44a8a6a2e6392f6dc1ab9a9745c84a",
+      "members": 80,
+      "version": "8.4.2"
+    },
+    "python-dateutil": {
+      "manifest_sha256": "41f2e881290483feefea938c2eb0c8bf117919a95ba6d815c313b124d2af8141",
+      "members": 25,
+      "version": "4.0.0"
+    },
+    "rainflow": {
+      "manifest_sha256": "8a097e5b54e34986466eb9fb04ba3472eccbebde13c5e57918af6fa8a258499a",
+      "members": 4,
+      "version": "3.3.0"
+    },
+    "ruamel-yaml": {
+      "manifest_sha256": "8fc86ccfa732212baceda8280a46a8dcebb8f68288318a311c504fcedef353cd",
+      "members": 38,
+      "version": "0.19.1"
+    },
+    "scikit-learn": {
+      "manifest_sha256": "3fff8e2b276d677a22e5783f13c47f5ae56ccbc6b6efa82fba6e69b5835360be",
+      "members": 960,
+      "version": "1.8.0"
+    },
+    "scipy": {
+      "manifest_sha256": "7573e73728991f4097fe04c8688e38eb7db4d8a46d34273b74bbaecb3c3cc05c",
+      "members": 1424,
+      "version": "1.17.0"
+    },
+    "shapely": {
+      "manifest_sha256": "bce925c5ad140f0d8cad82ace3ae61983af660c8748ee9fc5e0a5bc6e4395ba8",
+      "members": 148,
+      "version": "2.2.0"
+    },
+    "starlette": {
+      "manifest_sha256": "e7a7b353119b602d023c102a0e790ee118b31e8c53fa92410d6c2cdfed93504d",
+      "members": 41,
+      "version": "1.11.2"
+    },
+    "steputils": {
+      "manifest_sha256": "b1bf3c32215b06c094895e9004efee36a48f80a18adf4d35ed66b5d184da1149",
+      "members": 17,
+      "version": "0.1"
+    },
+    "threadpoolctl": {
+      "manifest_sha256": "77a3bd9ef5ba50dca32facdf0b8c11fdb3039d2f9b2e4d1eb872779a354f60e5",
+      "members": 4,
+      "version": "3.6.0"
+    },
+    "trimesh": {
+      "manifest_sha256": "37201e95f4cda555f1a15b397843433655f4e8437483ed9f3e88de733a740855",
+      "members": 143,
+      "version": "5.2.2"
+    },
+    "typing-extensions": {
+      "manifest_sha256": "fd347d14d07d8f0250f14ce3086bfe869ee531ee3d1e3bf7eb632d120f9edcce",
+      "members": 4,
+      "version": "4.16.0"
+    },
+    "typing-inspection": {
+      "manifest_sha256": "5ddfb04bc2fd9c3643408f55de6b445d1613df1a2b007cfc8f8ce9f2aa0306f4",
+      "members": 8,
+      "version": "0.4.5"
+    },
+    "tzdata": {
+      "manifest_sha256": "207943afdd38a563978a2d8e7ebbf7a25c7a53aa16961a4919b93ed6687b4f5a",
+      "members": 632,
+      "version": "2026.6"
+    },
+    "vtk": {
+      "manifest_sha256": "e177fcc6e5377cea9d02f0da36547f3673f5ccc9a7a48586c298c2bacf92df8c",
+      "members": 550,
+      "version": "9.3.1"
+    }
+  },
+  "python": "3.12.14",
+  "system": "Linux"
+}

@@ -1,0 +1,62 @@
+[
+  {
+    "id": "ALG-0231",
+    "name": "Installed spur pair phase sweep",
+    "domain": "B",
+    "formula": "At sample i rotate each section around its installed axis by +2πi/(64 z1) and −2πi/(64 z2). Intersect projected upward triangles and compare maxima before and after shifting the driven center to (a,0).",
+    "units": "Output order installed_peak in mm^2, fixed_center_peak in mm^2, odd_peak in mm^2, refinement_delta in mm^2.",
+    "limits": "64 samples, fixed flank discretization. Shifted geometry still overlaps. Neither a continuous maximum bound nor contact mechanics.",
+    "complexity": "64 polygon intersections per placement after face union.",
+    "experiment": "EXP-0231"
+  },
+  {
+    "id": "ALG-0232",
+    "name": "Distinguish sketch rank and inconsistent constraints",
+    "domain": "A",
+    "formula": "At positive x, y=0 has gradient (0,1) and length has gradient (1,0). Free DOF = 2 − rank. A duplicate adds no rank.",
+    "units": "Output order free in 1, locked in 1, duplicate in 1, max_conflict in mm, reported_redundant in 1.",
+    "limits": "A fixed datum and one endpoint only. A rank count cannot establish global uniqueness.",
+    "complexity": "Constant-size analytic Jacobian for this fixture.",
+    "experiment": "EXP-0232"
+  },
+  {
+    "id": "ALG-0233",
+    "name": "Product-limit survival with tied censoring",
+    "domain": "J",
+    "formula": "Multiply (1−d/n) at each event time. Include right-censored units in n at tied times.",
+    "units": "Output order remaining in 1, naive in 1.",
+    "limits": "Synthetic independent right censoring, no left truncation. The upstream model was not run.",
+    "complexity": "O(n²) reference over distinct times.",
+    "experiment": "EXP-0233"
+  },
+  {
+    "id": "ALG-0234",
+    "name": "Binary tie-line balance",
+    "domain": "E",
+    "formula": "fβ=(x−xα)/(xβ−xα). Recombine both phases on one molar basis.",
+    "units": "Output order beta in 1, bulk in 1.",
+    "limits": "Synthetic equilibrium endpoints only. No thermodynamic database, kinetics or property claim.",
+    "complexity": "O(1).",
+    "experiment": "EXP-0234"
+  },
+  {
+    "id": "ALG-0235",
+    "name": "Complex modal assurance criterion",
+    "domain": "D",
+    "formula": "MAC=|aᴴb|²/((aᴴa)(bᴴb)).",
+    "units": "Output order same in 1, orthogonal in 1.",
+    "limits": "Same DOF order, unweighted norm. Repeated eigenvalues need a subspace comparison.",
+    "complexity": "O(n) for one mode pair.",
+    "experiment": "EXP-0235"
+  },
+  {
+    "id": "ALG-0236",
+    "name": "Clock and sensor replacement calibration",
+    "domain": "J",
+    "formula": "Map the two sync pulses to reference time with an affine transform for each serial. Remove median training residual per serial against T=300 K + t × 1 K/s.",
+    "units": "Output order heldout_mae in K, wrong_sensor_error in K.",
+    "limits": "Synthetic linear clocks and known references. No drift uncertainty, independent observation or equipment calibration.",
+    "complexity": "O(n log n) with sorted medians.",
+    "experiment": "EXP-0236"
+  }
+]

@@ -1,0 +1,355 @@
+{
+  "environment": {
+    "python": "3.12.14",
+    "os": "Linux",
+    "cpu": "x86_64"
+  },
+  "fixture_sha256": "957e74f800b9f371d5011476b6657aeb17e79e3cbbe3c088646386e6a908df42",
+  "runner_sha256": "6f93126aacb2a4a568fc36341501b3ffdf6cf589927f7f28c8b91cac437276c2",
+  "solver_sha256": "619f0063f491bade26c9d45c1a2a2eb892d9829bd24235e4a1ad2ecd13e57a20",
+  "results": [
+    {
+      "experiment": "EXP-0101",
+      "status": "pass",
+      "duration_ns": 353774,
+      "peak_bytes": 2701,
+      "actual": {
+        "lead_mm": 1.25,
+        "travel_mm": 5.0
+      },
+      "variants": {
+        "fine": {
+          "actual": {
+            "lead_mm": 1,
+            "travel_mm": 4
+          }
+        },
+        "double_start_reverse": {
+          "actual": {
+            "lead_mm": 2.5,
+            "travel_mm": -10.0
+          }
+        }
+      },
+      "rejection": "unmatched pitch"
+    },
+    {
+      "experiment": "EXP-0102",
+      "status": "pass",
+      "duration_ns": 65618,
+      "peak_bytes": 2206,
+      "actual": {
+        "shank_mm3": 1507.9644737231006,
+        "head_mm3": 775.6989541697216
+      },
+      "variants": {
+        "short": {
+          "actual": {
+            "shank_mm3": 753.9822368615503,
+            "head_mm3": 775.6989541697216
+          }
+        }
+      },
+      "rejection": "head narrower than shank"
+    },
+    {
+      "experiment": "EXP-0103",
+      "status": "pass",
+      "duration_ns": 40150,
+      "peak_bytes": 1845,
+      "actual": {
+        "bolt_N": 5200.0,
+        "clamp_N": 4200.0
+      },
+      "rejection": "joint separated"
+    },
+    {
+      "experiment": "EXP-0104",
+      "status": "pass",
+      "duration_ns": 26559,
+      "peak_bytes": 1732,
+      "actual": {
+        "net_Pa": 2000000.0000000002,
+        "bearing_Pa": 10000000.0
+      },
+      "rejection": "no net section"
+    },
+    {
+      "experiment": "EXP-0105",
+      "status": "pass",
+      "duration_ns": 43995,
+      "peak_bytes": 1871,
+      "actual": {
+        "left_N": 600.0,
+        "right_N": 300.0,
+        "index_A": 27.0,
+        "index_B": 64.0
+      },
+      "rejection": "load outside span"
+    },
+    {
+      "experiment": "EXP-0106",
+      "status": "pass",
+      "duration_ns": 56033,
+      "peak_bytes": 2574,
+      "actual": {
+        "twist_rad": 0.00238732414637843,
+        "surface_Pa": 6366197.723675814
+      },
+      "variants": {
+        "reverse": {
+          "actual": {
+            "twist_rad": -0.00238732414637843,
+            "surface_Pa": 6366197.723675814
+          }
+        }
+      },
+      "rejection": "positive inputs required"
+    },
+    {
+      "experiment": "EXP-0107",
+      "status": "pass",
+      "duration_ns": 44907,
+      "peak_bytes": 1799,
+      "actual": {
+        "pitch_mm": 40,
+        "base_mm": 37.58770483143634,
+        "base_pitch_mm": 5.904262868187098,
+        "centers_mm": 80.0
+      },
+      "rejection": "unmatched modules"
+    },
+    {
+      "experiment": "EXP-0108",
+      "status": "pass",
+      "duration_ns": 292301003,
+      "peak_bytes": 4455985,
+      "actual": {
+        "reduction": 12.0,
+        "intermediate_rpm": -400.0,
+        "output_rpm": 100.0,
+        "torque_Nm": 119.99999999999999,
+        "input_W": 1256.6370614359173,
+        "output_W": 1256.6370614359173,
+        "loss_W": 0.0
+      },
+      "prototype": {
+        "reduction": 12.0,
+        "output_rpm": 100.0,
+        "torque_Nm": 120.0,
+        "input_W": 1256.6370614359173,
+        "output_W": 1256.6370614359173,
+        "loss_W": 0.0
+      },
+      "variants": {
+        "loss": {
+          "actual": {
+            "reduction": 12.0,
+            "intermediate_rpm": -400.0,
+            "output_rpm": 100.0,
+            "torque_Nm": 102.6,
+            "input_W": 1256.6370614359173,
+            "output_W": 1074.4246875277092,
+            "loss_W": 182.21237390820806
+          },
+          "prototype": {
+            "reduction": 12.0,
+            "output_rpm": 100.0,
+            "torque_Nm": 102.60000000000001,
+            "input_W": 1256.6370614359173,
+            "output_W": 1074.4246875277092,
+            "loss_W": 182.21237390820806
+          }
+        },
+        "geometry": {
+          "actual": {
+            "reduction": 9.0,
+            "intermediate_rpm": -400.0,
+            "output_rpm": 133.33333333333334,
+            "torque_Nm": 89.99999999999999,
+            "input_W": 1256.6370614359173,
+            "output_W": 1256.6370614359173,
+            "loss_W": 0.0
+          },
+          "prototype": {
+            "reduction": 9.0,
+            "output_rpm": 133.33333333333331,
+            "torque_Nm": 90.0,
+            "input_W": 1256.6370614359173,
+            "output_W": 1256.6370614359173,
+            "loss_W": 0.0
+          }
+        },
+        "load": {
+          "actual": {
+            "reduction": 12.0,
+            "intermediate_rpm": -400.0,
+            "output_rpm": 100.0,
+            "torque_Nm": 179.99999999999997,
+            "input_W": 1884.9555921538756,
+            "output_W": 1884.9555921538756,
+            "loss_W": 0.0
+          },
+          "prototype": {
+            "reduction": 12.0,
+            "output_rpm": 100.0,
+            "torque_Nm": 180.0,
+            "input_W": 1884.9555921538758,
+            "output_W": 1884.9555921538758,
+            "loss_W": 0.0
+          }
+        }
+      },
+      "rejection": "invalid tooth count"
+    },
+    {
+      "experiment": "EXP-0109",
+      "status": "pass",
+      "duration_ns": 1931734,
+      "peak_bytes": 2190,
+      "actual": {
+        "total": 88,
+        "pinion": 20,
+        "wheel": 68
+      },
+      "rejection": "no feasible mesh"
+    },
+    {
+      "experiment": "EXP-0110",
+      "status": "pass",
+      "duration_ns": 80169,
+      "peak_bytes": 1776,
+      "actual": {
+        "flow_m3_s": 0.1,
+        "pressure_Pa": 100.00000000000001,
+        "electrical_W": 20.000000000000004
+      },
+      "rejection": "invalid efficiency"
+    },
+    {
+      "experiment": "EXP-0111",
+      "status": "pass",
+      "duration_ns": 36725,
+      "peak_bytes": 1773,
+      "actual": {
+        "reynolds": 1000.0,
+        "flow_m3_s": 7.853981633974484e-06,
+        "drop_Pa": 32.00000000000001
+      },
+      "rejection": "outside laminar control"
+    },
+    {
+      "experiment": "EXP-0112",
+      "status": "pass",
+      "duration_ns": 49734,
+      "peak_bytes": 1910,
+      "actual": {
+        "heat_W": 800.0,
+        "interface_K": 316.0
+      },
+      "rejection": "positive inputs required"
+    },
+    {
+      "experiment": "EXP-0113",
+      "status": "pass",
+      "duration_ns": 33142862,
+      "peak_bytes": 1961,
+      "actual": {
+        "period_s": 0.20943950814064327,
+        "frequency_Hz": 4.774648340600943
+      },
+      "rejection": "outside underdamped control"
+    },
+    {
+      "experiment": "EXP-0114",
+      "status": "pass",
+      "duration_ns": 89112,
+      "peak_bytes": 1970,
+      "actual": {
+        "tip_m": 4.000000000000001e-05,
+        "convergence": 3.9999999999997686,
+        "peak_Pa": 2999999.9999999995
+      },
+      "rejection": "outside slender beam control"
+    },
+    {
+      "experiment": "EXP-0115",
+      "status": "pass",
+      "duration_ns": 33049,
+      "peak_bytes": 1754,
+      "actual": {
+        "drift_um": 10.0,
+        "position_m": 0.00126
+      },
+      "rejection": "outside stage stroke"
+    },
+    {
+      "experiment": "EXP-0116",
+      "status": "pass",
+      "duration_ns": 1493414,
+      "peak_bytes": 1785,
+      "actual": {
+        "final_K": 305.6424108840999,
+        "rejected_W": 6.321205442049944
+      },
+      "rejection": "time step too large"
+    },
+    {
+      "experiment": "EXP-0117",
+      "status": "pass",
+      "duration_ns": 70595,
+      "peak_bytes": 1792,
+      "actual": {
+        "bias_K": 0.5,
+        "rms_K": 1.224744871391589
+      },
+      "rejection": "nonmonotonic clock"
+    },
+    {
+      "experiment": "EXP-0118",
+      "status": "pass",
+      "duration_ns": 84375,
+      "peak_bytes": 2098,
+      "actual": {
+        "x_m": 0.3,
+        "y_m": 0.4,
+        "radius_m": 0.5
+      },
+      "variants": {
+        "rotated": {
+          "actual": {
+            "x_m": -0.4,
+            "y_m": 0.30000000000000004,
+            "radius_m": 0.5
+          }
+        }
+      },
+      "rejection": "elbow limit exceeded"
+    },
+    {
+      "experiment": "EXP-0119",
+      "status": "pass",
+      "duration_ns": 84075,
+      "peak_bytes": 2590,
+      "actual": {
+        "force_N": 1000.0000000000001,
+        "stored_J": 0.04000000000000001
+      },
+      "variants": {
+        "open": {
+          "actual": {
+            "force_N": 0.0,
+            "stored_J": 0.0
+          }
+        },
+        "compressed": {
+          "actual": {
+            "force_N": 8000.000000000001,
+            "stored_J": 1.2800000000000002
+          }
+        }
+      },
+      "rejection": "positive inputs required"
+    }
+  ]
+}

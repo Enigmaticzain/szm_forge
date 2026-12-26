@@ -1,0 +1,94 @@
+[
+  {
+    "id": "SRC-0202",
+    "name": "SciPy",
+    "domain": "C",
+    "version": "8c75ae75176236f233824e9a0483c26a69e6dfec",
+    "source": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/integrate/_ivp/ivp.py#L161",
+    "blob": "b4e70d5f53614d3139c2bee80461e269a89e8b7e",
+    "symbol": "solve_ivp, DOP853",
+    "docs": "https://docs.scipy.org/doc/scipy-1.17.0/reference/generated/scipy.integrate.solve_ivp.html",
+    "tests": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/integrate/_ivp/tests/test_ivp.py#L179",
+    "test_blob": "9bcdb792245d0eef8228a7bfec031ed5b3c16499",
+    "capabilities": [
+      "ordinary differential equations",
+      "adaptive time stepping",
+      "transient response",
+      "event localization",
+      "steady linear fin differential check"
+    ],
+    "limits": "Initial value ODEs. A terminal event can finish successfully before the requested end time. Multiple zero crossings in a step may be missed. Check the final timestamp and event direction.",
+    "method": "Set s=x/L. Integrate a two-component dimensionless state (u,u′) from the insulated tip s=1 to the base s=0 using DOP853 and decreasing t_eval. Recover T=Ta+(Tb−Ta)u/u(0) and Q(0)=−kA(Tb−Ta)u′(0)/(Lu(0)). Require the final coordinate, not just success.",
+    "hardware": "Linux x86-64 CPU, Python 3.12.14. The reference stores two float64 components at 401 requested points. The queue needs a writable disposable directory and its own resource checks.",
+    "install": "Use only the reviewed research requirements.txt environment. No install into the application runtime. The SciPy source build needs a separate toolchain.",
+    "dependencies": "SciPy 1.17.0 needs Python >=3.11 and NumPy >=1.26.4,<2.7. Tested NumPy 2.3.5. Wheel import includes compiled modules, OpenBLAS, libgfortran and libquadmath. See pyproject.toml and distribution notices. Production base pins SciPy 1.15.3 and is untested here.",
+    "maintenance": "SciPy release commit dated 2026-01-10. Compared installed source files on 2026-12-24. Development pin from the earlier review remains archived.",
+    "license": "BSD-3-Clause",
+    "terms": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/LICENSE.txt",
+    "terms_blob": "1032aece8a8109d67f238de6865d8b08e750a8c0",
+    "obligations": "Retain copyright, conditions and disclaimer for source and binary redistribution. No endorsement. Review all distribution notices for the specific wheels and native dependencies, including DOP and BLAS, before delivery.",
+    "attribution": "2001–02 Enthought, Inc. and 2003 SciPy Developers",
+    "commercial": "review",
+    "integration": "Compare thermal.conduction_1d.steady_fv through JobManager.submit and get_result(require_revision=...) after reopening the spool. Validate temperature_profile coordinates and unit, left_heat_in in W, conservation and independently integrated spatial solution.",
+    "forge": [
+      "ai_service/solvers/jobs.py",
+      "ai_service/solvers/domains.py",
+      "ai_service/solvers/thermal.py",
+      "ai_service/tests/test_plan04_solvers.py",
+      "ai_service/tests/test_plan04_jobs.py"
+    ],
+    "benefit": "Checks the actual persisted thermal field and power against adaptive integration and a separate analytical solution.",
+    "risks": "Normalizing the tip works only for this homogeneous linear boundary-value problem. Large mL can overflow the unscaled solution. A stale result can be numerically plausible.",
+    "alternatives": "Use a direct hyperbolic profile for the stated range. For nonlinear end conditions use a separately verified boundary-value solver.",
+    "next": "Compare a nonuniform fin against an independent boundary-value reference and include measurement uncertainty. Check an architecture owner adapter only on its own branch.",
+    "verified": "2026-12-24",
+    "maturity": "R4",
+    "required_inputs": {
+      "rhs": {
+        "type": "dimensionless spatial derivative function",
+        "unit": "1"
+      },
+      "tip": {
+        "type": "initial normalized state (1,0)",
+        "unit": "1"
+      },
+      "span": {
+        "type": "descending spatial interval",
+        "unit": "1"
+      },
+      "base_rise": {
+        "type": "float",
+        "unit": "K"
+      }
+    },
+    "outputs": {
+      "profile": {
+        "type": "temperature array",
+        "unit": "K"
+      },
+      "base_heat_in": {
+        "type": "float",
+        "unit": "W"
+      }
+    },
+    "release": "1.17.0",
+    "check": "Read test_integration for both directions and dense output. See test_t_eval_early_event at line 775 for a successful but partial interval. The local test checks this distinction for a spatial coordinate.",
+    "dependency_manifest": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/pyproject.toml#L56-L61",
+    "dependency_manifest_blob": "bc393d0b6578ff03d171b1a74e76b4a0d3015b6b",
+    "runtime_blobs": {
+      "ivp.py": "b4e70d5f53614d3139c2bee80461e269a89e8b7e",
+      "base.py": "2815fed00edc49da88c07e081c5787ce311589d7",
+      "common.py": "0c820ad97f5a26955e20f98d80b71168dac54b0a",
+      "rk.py": "62a5347ffe91afc754e9b818d0b34c010d0c4d12",
+      "dop853_coefficients.py": "f39f2f3650d321e2c475d4e220f9769139118a5e"
+    },
+    "extra_terms": "https://github.com/scipy/scipy/blob/8c75ae75176236f233824e9a0483c26a69e6dfec/scipy/integrate/src/LICENSE_DOP",
+    "extra_terms_blob": "25058a7ef423593c505720032a99a5bb19503bfd",
+    "experiment": "EXP-0211",
+    "links": [
+      "EXP-0211",
+      "PRT-0211"
+    ],
+    "demonstration_scope": "R4 applies only to the detached solve_ivp spatial comparison against the existing Forge job boundary for the constant-section fin."
+  }
+]

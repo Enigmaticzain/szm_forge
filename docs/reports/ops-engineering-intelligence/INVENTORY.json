@@ -1,0 +1,221 @@
+{
+  "annual_coverage": {
+    "annual": "38058b2bacb742c168c82451e27aac60804d7cbd",
+    "architecture": "0b025df5bba1f5231579585f610ba5debab4b39b",
+    "cases": 1040,
+    "cases_with": {
+      "candidates": 0,
+      "experiments": 326,
+      "implementations": 450,
+      "missing_experiment": 714,
+      "missing_implementation": 590,
+      "missing_target_hardware": 1040,
+      "prototypes": 120,
+      "rights_review": 142,
+      "special_terms": 63
+    },
+    "inputs": "planning-interface/annual-inputs.json",
+    "matrix": "planning-interface/coverage.csv",
+    "overlap_scope": "Repository identity only. Check revision, file, method and rights independently.",
+    "phases_per_case": 10,
+    "pins_used": 76,
+    "repository_overlap": {
+      "U003": "SRC-1068",
+      "U005": null,
+      "U006": "SRC-1069",
+      "U007": "SRC-0101",
+      "U008": "SRC-0101",
+      "U009": null,
+      "U010": null,
+      "U013": "SRC-1070",
+      "U014": "SRC-0206",
+      "U016": "SRC-0206",
+      "U017": "SRC-0206",
+      "U018": "SRC-0207",
+      "U019": "SRC-0102",
+      "U020": "SRC-0103",
+      "U021": "SRC-0103",
+      "U022": "SRC-0103",
+      "U023": "SRC-0303",
+      "U024": "SRC-0104",
+      "U025": "SRC-0204",
+      "U026": null,
+      "U027": null,
+      "U028": null,
+      "U030": null,
+      "U031": null,
+      "U032": null,
+      "U033": null,
+      "U034": "SRC-0105",
+      "U035": "SRC-0106",
+      "U038": "SRC-1009",
+      "U040": "SRC-1009",
+      "U041": null,
+      "U042": null,
+      "U043": "SRC-0107",
+      "U045": "SRC-0209",
+      "U046": "SRC-0209",
+      "U047": "SRC-0209",
+      "U048": "SRC-0209",
+      "U049": "SRC-1081",
+      "U050": "SRC-0004",
+      "U051": "SRC-0004",
+      "U052": "SRC-0004",
+      "U053": "SRC-1082",
+      "U054": "SRC-0208",
+      "U055": "SRC-0208",
+      "U056": "SRC-0208",
+      "U057": "SRC-0108",
+      "U059": "SRC-0110",
+      "U060": "SRC-0210",
+      "U061": "SRC-0301",
+      "U062": "SRC-0203",
+      "U063": "SRC-1008",
+      "U064": "SRC-1008",
+      "U065": "SRC-0306",
+      "U066": "SRC-0205",
+      "U067": "SRC-0302",
+      "U068": "SRC-0201",
+      "U069": "SRC-0201",
+      "U070": "SRC-0202",
+      "U071": "SRC-0202",
+      "U073": "SRC-0202",
+      "U074": "SRC-1089",
+      "U075": "SRC-1089",
+      "U076": "SRC-0304",
+      "U077": "SRC-0304",
+      "U078": null,
+      "U082": null,
+      "U083": null,
+      "U084": "SRC-1091",
+      "U087": "SRC-1022",
+      "U088": "SRC-1093",
+      "U089": "SRC-1094",
+      "U090": "SRC-0109",
+      "U102": "SRC-1099",
+      "U107": "SRC-0007",
+      "U108": "SRC-1104",
+      "U109": "SRC-1105"
+    },
+    "rows": {
+      "gate": 532,
+      "migration": 48,
+      "worker": 10400
+    },
+    "sha256": "c862a2f419f63466f272c441ba6236b8d2e1fb3d20465636fb669d2d81b27065",
+    "status": {
+      "full": 0,
+      "gap": 509,
+      "partial": 531
+    }
+  },
+  "as_of": "2026-12-24",
+  "assignments": {
+    "current": 47,
+    "preview": 22
+  },
+  "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+  "branch": "research/engineering-intelligence",
+  "canonical": "docs/engineering/research/registry/README.md",
+  "distinct_technical_reviews": 47,
+  "historical_primary_blobs_rechecked_at_21107cdf": 42,
+  "independent_physical_validation": false,
+  "input_inventory": {
+    "combined_prior_repositories": 107,
+    "pr120_model_leads": 8,
+    "pr120_repositories": 67
+  },
+  "online_evidence": "GitHub documentation, test, terms and source inspections. Hugging Face provider access HTTP 403. No supplier payload or model weights.",
+  "pending": [
+    "planner adoption of expanded manifest",
+    "independent engineering review",
+    "509 unmapped case evidence gaps",
+    "gear clearance and mesh count conflict",
+    "supplier permissions, closure and measurements",
+    "model authorization and measured inference",
+    "real equipment histories and target hardware"
+  ],
+  "prior_aliases": {
+    "SRC-1019": "SRC-0302"
+  },
+  "registered": {
+    "kinds": {
+      "ALG": 33,
+      "CAP": 21,
+      "DAT": 12,
+      "EXP": 50,
+      "FEA": 3,
+      "LIC": 47,
+      "MAT": 1,
+      "MOD": 8,
+      "PRT": 17,
+      "REF": 3,
+      "SKL": 14,
+      "SRC": 108
+    },
+    "repositories": {
+      "R0": 0,
+      "R1": 61,
+      "R2": 38,
+      "R3": 7,
+      "R4": 2,
+      "R5": 0
+    }
+  },
+  "return_file": "docs/reports/ops-engineering-intelligence/return.json",
+  "reviewed_before_publication": {
+    "120": {
+      "branch": "docs/technology-research",
+      "draft": true,
+      "revision": "1b3172c70232afc8b42d8c09eb96dd4f125a2ad9",
+      "state": "OPEN"
+    },
+    "151": {
+      "branch": "chore/local-analysis-skill",
+      "draft": true,
+      "revision": "85d92f2ff9bba51968e223270d379fa0a6aeb3d9",
+      "state": "OPEN"
+    },
+    "154": {
+      "branch": "arena/b1393e08-szm-forge",
+      "draft": false,
+      "revision": "7405598ad45a8a7f2d9316f081391bcd2df8624a",
+      "state": "OPEN"
+    },
+    "155": {
+      "branch": "arena/b0d95472-szm-forge",
+      "draft": false,
+      "revision": "3b01700acc9011ff5fc75ecf3849823bdae68638",
+      "state": "OPEN"
+    },
+    "156": {
+      "branch": "planning/2027-audit",
+      "draft": true,
+      "revision": "38058b2bacb742c168c82451e27aac60804d7cbd",
+      "state": "OPEN"
+    },
+    "157": {
+      "branch": "work",
+      "draft": true,
+      "revision": "0b025df5bba1f5231579585f610ba5debab4b39b",
+      "state": "OPEN"
+    },
+    "158": {
+      "branch": "research/engineering-intelligence",
+      "draft": true,
+      "revision": "21107cdfdc828a4e18b827585cb2d56a4f19cf17",
+      "state": "OPEN"
+    },
+    "159": {
+      "branch": "chore/local-agent-workflow",
+      "draft": true,
+      "revision": "ef9b1b32c9f38fa0101172c6b48a930241082417",
+      "state": "OPEN"
+    }
+  },
+  "screened_prior_leads": 75,
+  "source_decisions": {
+    "conditional": 27,
+    "review": 20
+  }
+}

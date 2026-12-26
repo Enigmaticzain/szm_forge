@@ -1,0 +1,32 @@
+[
+  {
+    "id": "ALG-0241",
+    "name": "Distributed-load stress refinement",
+    "domain": "D",
+    "formula": "M=qL²/2, σ=6M/(bh²), I=bh³/12 and w=qL⁴/(8EI). Check successive absolute stress errors for a reduction by four.",
+    "units": "coarse_relative in 1, fine_relative in 1, tip in m, min_ratio in 1",
+    "limits": "Uniform slender beam, small deformation. The stress rate changes with loads, element and recovery method. No 3D stress or MFEM execution.",
+    "complexity": "Five fixed-bandwidth solves linear in total element count.",
+    "experiment": "EXP-0241"
+  },
+  {
+    "id": "ALG-0242",
+    "name": "Rough-wall Darcy loss by bracketed residual",
+    "domain": "D",
+    "formula": "Bisect f in [0.001,0.2] until 60 steps for 1/√f+2log10(ε/(3.7D)+2.51/(Re√f))=0. Δp=fLρv²/(2D) and power=ΔpQ.",
+    "units": "darcy in 1, pressure in Pa, power in W",
+    "limits": "Steady fully developed turbulent straight pipe only. No fittings, entrance, pump efficiency or CFD validation.",
+    "complexity": "Fixed 60 residual evaluations and constant storage.",
+    "experiment": "EXP-0242"
+  },
+  {
+    "id": "ALG-0243",
+    "name": "Recompute through-slot extent after an edit",
+    "domain": "A",
+    "formula": "Centered box difference V=LWt−ab min(span,t). Rebuild span=t+2 mm for each target thickness.",
+    "units": "thin in mm^3, thick in mm^3, residual in mm^3",
+    "limits": "Axis aligned rectangular slot. No tilted profile, general intersection or feature history proof.",
+    "complexity": "Three fixed planar Boolean queries with constant-size inputs.",
+    "experiment": "EXP-0243"
+  }
+]

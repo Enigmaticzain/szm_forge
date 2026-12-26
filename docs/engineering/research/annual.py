@@ -1,0 +1,251 @@
+"""Read-only evidence matrix for the planning and architecture previews."""
+
+from collections import Counter, defaultdict
+import csv
+from hashlib import sha256
+import io
+import json
+import re
+
+if __package__:
+    from . import register as reg
+else:
+    import register as reg
+
+check = reg.check
+ARCH = "0b025df5bba1f5231579585f610ba5debab4b39b"
+SNAPSHOT = "planning-interface/annual-inputs.json"
+MATRIX = "planning-interface/coverage.csv"
+SUMMARY = "planning-interface/coverage.json"
+CASE_ID = re.compile(r"W\d\d-\d\d")
+WORKER_ID = re.compile(r"([1-9]\d*)\.0(\d\d)")
+
+
+def from_git():
+    """Reconstruct the compact join keys from the two immutable upstream commits."""
+    plan = "agent_plans/annual/"
+
+    def read(path):
+        return reg.catalog.git("show", reg.ANNUAL + ":" + path)
+
+    registry = read(plan + "registry.jsonl")
+    rows = [json.loads(line) for line in registry.splitlines()]
+    names = defaultdict(list)
+    for file in ("first", "middle", "last"):
+        for line in read(plan + file + ".txt").splitlines():
+            title = line.split("|")[0]
+            if title.startswith("@"):
+                week = "W" + title[1:]
+            else:
+                names[week].append(title)
+    routes = read(plan + "routes.txt").splitlines()
+    arch = reg.catalog.git("show", ARCH + ":docs/engineering/core-architecture/capabilities.json")
+    boundaries = json.loads(arch)["capabilities"]
+    refs = json.loads(read("docs/reports/ops-planning-2027/research/verified.json"))
+    fields = "name repository revision file symbol url blob evidence terms permission".split()
+    pins = {row["id"]: {k: row[k] for k in fields} for row in refs}
+    check(len(pins) == len(refs) == 107, "planner source identities")
+    return join(rows, names, routes, pins, boundaries)
+
+
+def join(rows, names, routes, pins, boundaries):
+    check(len(rows) == len({r["id"] for r in rows}) == 10980, "annual row identities")
+    check(len(routes) == len(names) == 52, "week inputs")
+    sets = defaultdict(dict)
+    groups = {}
+    workers = set()
+    counts = Counter()
+    for row in rows:
+        case = row["requirement"]
+        if not CASE_ID.fullmatch(case):
+            if re.fullmatch(r"gate-[0-9]+", case):
+                counts["gate"] += 1
+            else:
+                check(case.startswith("M"), "unclassified planning row")
+                counts["migration"] += 1
+            continue
+        counts["worker"] += 1
+        key, index = case.split("-")
+        phase = row["phase"]
+        check(key == f"W{row['week']:02}" and 1 <= int(index) <= 20 and 1 <= phase <= 10, case)
+        check((case, phase) not in workers, case + " repeated phase")
+        workers.add((case, phase))
+        m = WORKER_ID.fullmatch(row["id"])
+        check(m and m[2] == index, case + " assignment suffix")
+        start = int(m[1])
+        check(sets[key].setdefault(phase, start) == start, case + " phase set")
+        check(
+            groups.setdefault(case, row["pins"]) == row["pins"]
+            and row["pins"]
+            and set(row["pins"]) <= pins.keys(),
+            case + " inconsistent planner sources",
+        )
+    check(counts == dict(worker=10400, gate=532, migration=48), "annual partition")
+    weeks = {}
+    for i, route in enumerate(routes, 1):
+        key = f"W{i:02}"
+        start = sets[key][1]
+        check(len(names[key]) == 20 and sets[key] == {j: start + j - 1 for j in range(1, 11)}, key)
+        weeks[key] = dict(
+            first=start,
+            route=route.split("|")[2],
+            cases=[
+                dict(title=title, pins=groups[f"{key}-{n:02}"])
+                for n, title in enumerate(names[key], 1)
+            ],
+        )
+    return dict(
+        annual=reg.ANNUAL,
+        architecture=ARCH,
+        counts=dict(counts),
+        weeks=weeks,
+        pins=pins,
+        boundaries={
+            k: {field: v[field] for field in ("boundary", "api", "next")}
+            for k, v in boundaries.items()
+        },
+    )
+
+
+def context(records):
+    inputs = reg.read(SNAPSHOT)
+    review = reg.read("registry/annual.json")
+    check(inputs["annual"] == reg.ANNUAL and inputs["architecture"] == ARCH, "mapping version")
+    check(
+        inputs["weeks"].keys() == review.keys() == {f"W{i:02}" for i in range(1, 53)},
+        "annual weeks",
+    )
+    index = {}
+    for week, entry in inputs["weeks"].items():
+        case = review[week]
+        reg.required(case, ["topic", "check", "architecture"])
+        check(case["architecture"] in inputs["boundaries"], week + " architecture")
+        check(
+            len(entry["cases"]) == 20 and case["cases"].keys() <= {f"{i:02}" for i in range(1, 21)},
+            week,
+        )
+        for phase in range(10):
+            num = entry["first"] + phase
+            check(num not in index, week + " set overlap")
+            index[num] = (week, phase + 1)
+    return inputs, review, index
+
+
+def coverage(records, ctx, key):
+    inputs, review, _ = ctx
+    week, num = key.split("-")
+    group = inputs["weeks"][week]
+    spec = review[week]
+    case = group["cases"][int(num) - 1]
+    refs = spec["cases"].get(num, [])
+    check(
+        len(refs) == len(set(refs)) and set(refs) <= records.keys(),
+        key + " missing or duplicate reference",
+    )
+    check(all(i[:3] in ("CAP", "SRC", "EXP") for i in refs), key + " evidence type")
+    caps = [i for i in refs if i.startswith("CAP-")]
+    src = [i for i in refs if i.startswith("SRC-")]
+    exp = [i for i in refs if i.startswith("EXP-")]
+    check(not refs or caps, key + " capability")
+    impl = [i for i in src if records[i]["maturity"] >= "R2"]
+    pending = [i for i in src if i not in impl]
+    prs = [records[i]["prototype"] for i in exp if "prototype" in records[i]]
+    check(case["pins"] and set(case["pins"]) <= inputs["pins"].keys(), key + " planning pins")
+    # A bounded comparison can inform a case, but cannot qualify every phase.
+    return dict(
+        case=key,
+        title=case["title"],
+        first_worker=f"{group['first']}.0{num}",
+        last_worker=f"{group['first'] + 9}.0{num}",
+        topic=spec["topic"],
+        architecture=spec["architecture"],
+        capabilities=caps,
+        planning_pins=case["pins"],
+        implementations=impl,
+        candidates=pending,
+        experiments=exp,
+        prototypes=prs,
+        status="partial" if impl or exp else "gap",
+        missing_implementation=not impl,
+        missing_experiment=not exp,
+        rights_review=[i for i in src if records[i]["commercial"] != "conditional"],
+        special_terms=[
+            i for i in src if re.search("GPL|NASA|LicenseRef|NonCommercial", records[i]["license"])
+        ],
+        missing_target_hardware=True,
+    )
+
+
+def lookup(records, request, ctx=None):
+    if not (WORKER_ID.fullmatch(request) or CASE_ID.fullmatch(request)):
+        return None
+    ctx = ctx or context(records)
+    inputs, review, index = ctx
+    phase = None
+    if m := WORKER_ID.fullmatch(request):
+        if int(m[1]) not in index:
+            return None
+        week, phase = index[int(m[1])]
+        num = m[2]
+    else:
+        week, num = request.split("-")
+    if week not in review or not 1 <= int(num) <= 20:
+        return None
+    row = coverage(records, ctx, week + "-" + num)
+    row.update(
+        phase=phase,
+        check=review[week]["check"],
+        route=inputs["weeks"][week]["route"],
+        boundary=inputs["boundaries"][row["architecture"]],
+        planning_references={p: inputs["pins"][p] for p in row["planning_pins"]},
+        annual_revision=inputs["annual"],
+        architecture_revision=inputs["architecture"],
+    )
+    return row
+
+
+def documents(records):
+    ctx = context(records)
+    rows = [
+        coverage(records, ctx, f"{week}-{i:02}") for week in sorted(ctx[1]) for i in range(1, 21)
+    ]
+    csvfile = io.StringIO(newline="")
+    writer = csv.DictWriter(csvfile, fieldnames=list(rows[0]), lineterminator="\n")
+    writer.writeheader()
+    for row in rows:
+        writer.writerow({k: " ".join(v) if isinstance(v, list) else v for k, v in row.items()})
+    text = csvfile.getvalue()
+    used = set().union(*(row["planning_pins"] for row in rows))
+    repos = {r["repository"].lower(): k for k, r in records.items() if k.startswith("SRC-")}
+    repos["https://github.com/safetensors/safetensors"] = "SRC-0302"
+    summary = dict(
+        annual=reg.ANNUAL,
+        architecture=ARCH,
+        inputs=SNAPSHOT,
+        matrix=MATRIX,
+        sha256=sha256(text.encode()).hexdigest(),
+        cases=len(rows),
+        phases_per_case=10,
+        rows=ctx[0]["counts"],
+        pins_used=len(used),
+        repository_overlap={
+            k: repos.get(ctx[0]["pins"][k]["repository"].lower()) for k in sorted(used)
+        },
+        overlap_scope="Repository identity only. Check revision, file, method and rights independently.",
+        status={s: sum(row["status"] == s for row in rows) for s in ("full", "partial", "gap")},
+        cases_with={
+            k: sum(bool(row[k]) for row in rows)
+            for k in (
+                "implementations",
+                "missing_implementation",
+                "candidates",
+                "experiments",
+                "missing_experiment",
+                "rights_review",
+                "special_terms",
+                "missing_target_hardware",
+                "prototypes",
+            )
+        },
+    )
+    return {MATRIX: text, SUMMARY: json.dumps(summary, indent=2, ensure_ascii=False) + "\n"}

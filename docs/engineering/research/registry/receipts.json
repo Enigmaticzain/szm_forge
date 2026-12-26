@@ -1,0 +1,173 @@
+{
+  "python": "3.12.14",
+  "platform": "Linux",
+  "results": {
+    "EXP-0001": {
+      "actual": {
+        "temperature_K": 300,
+        "cp_J_kg_K": 715.3249134500257,
+        "constant_density_kg_m3": 2160.0
+      },
+      "duration_ns": 12217405,
+      "python_peak_bytes": 5260,
+      "status": "pass",
+      "negative_passed": true
+    },
+    "EXP-0002": {
+      "actual": {
+        "x_mm": 100.0,
+        "y_mm": 60.0,
+        "z_mm": 6.0,
+        "radius_mm": 4.5
+      },
+      "duration_ns": 97386777,
+      "python_peak_bytes": 298600,
+      "status": "pass",
+      "negative_passed": true
+    },
+    "EXP-0003": {
+      "actual": {
+        "tx_m": 0.1,
+        "properties": 0
+      },
+      "duration_ns": 27762905,
+      "python_peak_bytes": 8409702,
+      "status": "pass",
+      "negative_passed": true
+    },
+    "EXP-0004": {
+      "actual": {
+        "mass_kg": 1.44,
+        "solid_xy": -0.0034411844616523174,
+        "mesh_xy": -0.0034411844616523157
+      },
+      "duration_ns": 9287784,
+      "python_peak_bytes": 18742,
+      "status": "pass",
+      "negative_passed": true
+    },
+    "EXP-0005": {
+      "actual": {
+        "finite": 1.5,
+        "repeated": 2,
+        "range_MPa": 100
+      },
+      "duration_ns": 2786620,
+      "python_peak_bytes": 7493,
+      "status": "pass",
+      "negative_passed": true
+    },
+    "EXP-0006": {
+      "actual": {
+        "ridge": 28.91534744145211,
+        "age_only": 48.0,
+        "constant_rate": 0.0
+      },
+      "duration_ns": 16087572,
+      "python_peak_bytes": 43608,
+      "status": "pass",
+      "negative_passed": true
+    },
+    "EXP-0007": {
+      "actual": {
+        "coarse_mm": 5.0,
+        "fine_mm": 4.0
+      },
+      "duration_ns": 943210747,
+      "python_peak_bytes": 13920031,
+      "status": "pass",
+      "negative_passed": true
+    },
+    "EXP-0008": {
+      "actual": {
+        "m": 0.0254,
+        "rad_s": 6.283185307179586
+      },
+      "duration_ns": 686647,
+      "python_peak_bytes": 1956,
+      "status": "pass",
+      "negative_passed": true
+    },
+    "EXP-0009": {
+      "actual": {
+        "drop_Pa": 32.00000000000001
+      },
+      "duration_ns": 798664,
+      "python_peak_bytes": 5251,
+      "status": "pass",
+      "negative_passed": true
+    },
+    "EXP-0010": {
+      "actual": {
+        "tip_m": 9.259259259259262e-05,
+        "root_Pa": 3333333.333333334
+      },
+      "duration_ns": 92738,
+      "python_peak_bytes": 2040,
+      "status": "pass",
+      "negative_passed": true
+    },
+    "EXP-0011": {
+      "actual": {
+        "verified_fields": 9,
+        "trainer": "HuggingFaceTB/SmolLM2-1.7B-Instruct",
+        "provider": "Qwen/Qwen2.5-1.5B-Instruct"
+      },
+      "duration_ns": 41025309,
+      "python_peak_bytes": 1649398,
+      "status": "pass",
+      "negative_passed": true
+    },
+    "EXP-0012": {
+      "actual": {
+        "grouped": 6144,
+        "original": 7680,
+        "fixed": 10240
+      },
+      "duration_ns": 49694,
+      "python_peak_bytes": 1448,
+      "status": "pass",
+      "negative_passed": true
+    },
+    "EXP-0013": {
+      "actual": {
+        "unfiltered": 1,
+        "current": 2
+      },
+      "duration_ns": 1828119,
+      "python_peak_bytes": 2006,
+      "status": "pass",
+      "negative_passed": true
+    },
+    "EXP-0014": {
+      "actual": {
+        "submissions": 256,
+        "revisions": 1
+      },
+      "duration_ns": 17564460,
+      "python_peak_bytes": 136322,
+      "status": "pass",
+      "negative_passed": true
+    },
+    "EXP-0015": {
+      "actual": {
+        "v1_m_s": 0.19999999999999973,
+        "v2_m_s": 1.2000000000000002,
+        "momentum_kg_m_s": 4.0,
+        "loss_J": 1.7999999999999994
+      },
+      "duration_ns": 276310,
+      "python_peak_bytes": 1800,
+      "status": "pass",
+      "negative_passed": true
+    }
+  },
+  "hashes": {
+    "pilots.py": "9b79b2846ba92a1f047f829b23da379f19b924bb29d1dc2aca84bbefb84c5afa",
+    "replay.py": "bf1043b80a499e13b163bfbe7f61f7da160538719409703b12c9e2a095434e2d",
+    "inspect_assets.py": "87791a70dc7bf08701bf4553349ae534c5a7e648fa151310571d827b4cb45a6f",
+    "fixtures.json": "d9c13bde650d36dc113af206483bbbebdf2c112be8b80124c1051dd7be458bd1",
+    "registry/experiments.json": "b56a6dfca306f7f19da0cd927963b790b55d30522f717a80e451e7632f1899da",
+    "requirements.txt": "f164e79b0ebe8592cb2b00a637c43d82cc97af946bb5d9fda222e7c0d245fac6"
+  }
+}

@@ -1,0 +1,499 @@
+[
+  {
+    "id": "CAP-0001",
+    "domain": "B",
+    "name": "Parametric spur gear generation and mating validation",
+    "assignments": [
+      "20.001",
+      "160.001",
+      "160.002",
+      "160.003",
+      "170.009"
+    ],
+    "links": [
+      "SRC-0102",
+      "SRC-0101",
+      "SKL-0001",
+      "ALG-0107",
+      "ALG-0109",
+      "EXP-0231"
+    ],
+    "approach": "Check equal module and pressure angle, calculate pitch and base circles, then compare signed placements and sweep overlapping sections through a tooth period. See guides/design.md.",
+    "gaps": "Center distance alone misses phase-induced overlap. Undercut and backlash need dedicated profiles.",
+    "alternative": "Use the existing standard_parts.gear_polygon before adding a second generator.",
+    "complexity": "medium"
+  },
+  {
+    "id": "CAP-0002",
+    "domain": "B",
+    "name": "Two-stage gearbox speed torque and power",
+    "assignments": [
+      "5.003",
+      "11.013",
+      "19.003",
+      "22.001",
+      "28.001",
+      "190.001",
+      "190.019"
+    ],
+    "links": [
+      "SRC-0206",
+      "SRC-0209",
+      "SKL-0001",
+      "SKL-0006",
+      "ALG-0108",
+      "REF-0002"
+    ],
+    "approach": "Call the existing mechanical registry with SI inputs on a detached revision. Compare sign, reduction and power, then alter load and efficiency.",
+    "gaps": "Declared external mesh count can contradict the stages. See guides/numerics.md. No contact or durability proof.",
+    "alternative": "Use the tooth-product control before multibody dynamics.",
+    "complexity": "medium"
+  },
+  {
+    "id": "CAP-0003",
+    "domain": "B",
+    "name": "Threaded fastener geometry and bolted joint preload",
+    "assignments": [
+      "6.003",
+      "10.008",
+      "15.001",
+      "11.001",
+      "354.010"
+    ],
+    "links": [
+      "SRC-0103",
+      "SRC-0105",
+      "ALG-0101",
+      "ALG-0102",
+      "ALG-0103",
+      "ALG-0104",
+      "SKL-0003",
+      "REF-0003",
+      "EXP-0007"
+    ],
+    "approach": "Trace the measured thread section before changing pitch. Check both mates, then run load sharing with separately justified stiffnesses.",
+    "gaps": "Lead cannot establish allowable clamp load or friction. Confirm grade and engagement.",
+    "alternative": "Keep a simplified envelope for large assemblies.",
+    "complexity": "medium"
+  },
+  {
+    "id": "CAP-0004",
+    "domain": "A",
+    "name": "STEP solid exchange round trip and geometry inspection",
+    "assignments": [
+      "6.001",
+      "10.011",
+      "11.010",
+      "27.001",
+      "139.001",
+      "139.002"
+    ],
+    "links": [
+      "SRC-0002",
+      "SRC-0101",
+      "SRC-0004",
+      "DAT-0001",
+      "EXP-0002",
+      "SKL-0002",
+      "SKL-0009",
+      "SRC-1038",
+      "EXP-0203",
+      "EXP-0201"
+    ],
+    "approach": "Measure dimensions with an independent entity reader and compare with a closed-solid kernel and the source sidecar.",
+    "gaps": "F24. Missing frame or unit blocks acceptance. Vertex spans cannot qualify general topology.",
+    "alternative": "Compare owned analytic primitives before a new import adapter.",
+    "complexity": "medium"
+  },
+  {
+    "id": "CAP-0005",
+    "domain": "B",
+    "name": "Mass properties and assembly inertia",
+    "assignments": [
+      "19.002",
+      "190.014"
+    ],
+    "links": [
+      "SRC-0004",
+      "SRC-0005",
+      "EXP-0004",
+      "ALG-0001",
+      "SKL-0006"
+    ],
+    "approach": "Combine signed placements in one frame. Retain material and pose provenance on world moments.",
+    "gaps": "No density inference from a visual texture. Verify geometric closure.",
+    "alternative": "Keep geometric volume alone when mass is unknown.",
+    "complexity": "medium"
+  },
+  {
+    "id": "CAP-0006",
+    "domain": "E",
+    "name": "Traceable material properties and temperature limits",
+    "assignments": [
+      "13.002",
+      "30.002"
+    ],
+    "links": [
+      "SRC-0001",
+      "SRC-0207",
+      "REF-0001",
+      "MAT-0001",
+      "EXP-0001",
+      "SKL-0006",
+      "EXP-0234"
+    ],
+    "approach": "Check units and state before consulting an adapter. Reject extrapolation and unknown grade.",
+    "gaps": "No verified conductivity or strength inferred from heat capacity.",
+    "alternative": "Use a bounded reference table for a single identified material.",
+    "complexity": "medium"
+  },
+  {
+    "id": "CAP-0007",
+    "domain": "G",
+    "name": "Supplier SimReady and articulated asset eligibility",
+    "assignments": [
+      "10.015",
+      "11.014",
+      "14.003",
+      "21.003"
+    ],
+    "links": [
+      "SRC-0003",
+      "SRC-0305",
+      "SRC-0108",
+      "DAT-0002",
+      "DAT-0004",
+      "DAT-0005",
+      "DAT-0009",
+      "EXP-0003",
+      "EXP-0014",
+      "SKL-0007",
+      "DAT-0010",
+      "DAT-0011",
+      "SKL-0011",
+      "EXP-0221",
+      "EXP-0222"
+    ],
+    "approach": "Check the pinned package index, then nested rights. Interpret frame and occurrence identity separately from display geometry.",
+    "gaps": "No live supplier clearance. Do not scale metre-valued translation twice.",
+    "alternative": "Use the owned bearing until supplier rights and dimensions are verified.",
+    "complexity": "medium"
+  },
+  {
+    "id": "CAP-0008",
+    "domain": "J",
+    "name": "Finite trace fatigue rainflow counting",
+    "assignments": [
+      "30.007",
+      "446.007"
+    ],
+    "links": [
+      "SRC-0006",
+      "SRC-0007",
+      "ALG-0002",
+      "EXP-0005",
+      "SKL-0006"
+    ],
+    "approach": "Split signed traces at gaps. Preserve endpoint indices and fractional counts.",
+    "gaps": "Do not infer a material life curve or a repeating duty block.",
+    "alternative": "Use hand-annotated reversals to test a new library.",
+    "complexity": "medium"
+  },
+  {
+    "id": "CAP-0009",
+    "domain": "J",
+    "name": "Machine degradation and held-out remaining life",
+    "assignments": [
+      "42.003",
+      "436.015"
+    ],
+    "links": [
+      "SRC-0008",
+      "SRC-0303",
+      "DAT-0003",
+      "EXP-0006",
+      "SKL-0008",
+      "EXP-0233"
+    ],
+    "approach": "Freeze machine and time partitions before fitting. Compare against age and rate controls.",
+    "gaps": "No bearing failure dataset with verified usage rights or calibrated prediction intervals.",
+    "alternative": "Retain the deterministic rate baseline for this fixture.",
+    "complexity": "medium"
+  },
+  {
+    "id": "CAP-0010",
+    "domain": "D",
+    "name": "Cantilever stress, displacement and FEM mesh convergence",
+    "assignments": [
+      "30.003",
+      "34.001",
+      "211.004"
+    ],
+    "links": [
+      "SRC-0201",
+      "SRC-0106",
+      "SRC-0107",
+      "SKL-0004",
+      "EXP-0010",
+      "ALG-0114",
+      "EXP-0241"
+    ],
+    "approach": "Check the closed form before introducing a mesh. Compare element groups, load direction and refinement.",
+    "gaps": "Do not use nominal beam stress at a singular clamp as a local fatigue hotspot. Review Gmsh linking.",
+    "alternative": "Use the existing Hermite implementation before a 3D solver.",
+    "complexity": "high"
+  },
+  {
+    "id": "CAP-0011",
+    "domain": "D",
+    "name": "Laminar pressure drop and fan operating point",
+    "assignments": [
+      "31.004",
+      "32.003",
+      "37.001"
+    ],
+    "links": [
+      "SRC-0204",
+      "SRC-0207",
+      "SKL-0005",
+      "ALG-0110",
+      "ALG-0111",
+      "EXP-0009",
+      "EXP-0242",
+      "SRC-1082"
+    ],
+    "approach": "Find the fan curve intersection, then classify Reynolds regime and test the pressure law separately.",
+    "gaps": "Require measured fan curves and consistent fluid properties. Refuse transitional flow without a policy.",
+    "alternative": "Start with a straight pipe using two independent pressure formulas.",
+    "complexity": "medium"
+  },
+  {
+    "id": "CAP-0012",
+    "domain": "D",
+    "name": "Thermal conduction and sensor transient residuals",
+    "assignments": [
+      "31.003",
+      "40.002",
+      "46.007",
+      "252.001",
+      "436.011"
+    ],
+    "links": [
+      "SRC-0202",
+      "SRC-0205",
+      "ALG-0112",
+      "ALG-0116",
+      "ALG-0117",
+      "DAT-0008",
+      "SKL-0006",
+      "SKL-0010",
+      "EXP-0211",
+      "EXP-0236"
+    ],
+    "approach": "Verify series thermal resistance, then replay a lumped transient against a held-out trace on a common clock.",
+    "gaps": "Missing conductivities, calibration and uncertainty prevent field claims.",
+    "alternative": "Run the exponential response before an adaptive solver.",
+    "complexity": "medium"
+  },
+  {
+    "id": "CAP-0013",
+    "domain": "B",
+    "name": "Bearing loads, shaft torsion and suspension vibration",
+    "assignments": [
+      "18.001",
+      "33.003",
+      "58.001",
+      "150.006",
+      "150.010"
+    ],
+    "links": [
+      "SRC-0206",
+      "ALG-0105",
+      "ALG-0106",
+      "ALG-0113",
+      "SKL-0004",
+      "EXP-0235"
+    ],
+    "approach": "Solve support reactions before torsion and frequency checks. Keep the three test systems independent.",
+    "gaps": "Synthetic ratings are unsuitable for part selection.",
+    "alternative": "Use static equilibrium and lumped vibration before a coupled flexible model.",
+    "complexity": "medium"
+  },
+  {
+    "id": "CAP-0014",
+    "domain": "D",
+    "name": "Mechanism motion, impact and compliant contact",
+    "assignments": [
+      "10.013",
+      "16.002",
+      "46.004"
+    ],
+    "links": [
+      "SRC-0206",
+      "ALG-0003",
+      "ALG-0115",
+      "ALG-0118",
+      "ALG-0119",
+      "EXP-0015",
+      "SKL-0006",
+      "EXP-0202"
+    ],
+    "approach": "Check axes, joint limits and unilateral response. Monitor energy and momentum separately.",
+    "gaps": "No friction histories or multibody performance evidence.",
+    "alternative": "Use analytic motion envelopes for early rejection.",
+    "complexity": "medium"
+  },
+  {
+    "id": "CAP-0015",
+    "domain": "F",
+    "name": "Local AI model adapter compatibility and efficient training",
+    "assignments": [
+      "48.004",
+      "53.001",
+      "375.012",
+      "384.019"
+    ],
+    "links": [
+      "SRC-0301",
+      "SRC-0302",
+      "SRC-0303",
+      "MOD-0001",
+      "MOD-0002",
+      "MOD-0003",
+      "EXP-0011",
+      "EXP-0012",
+      "SKL-0008",
+      "SRC-1009"
+    ],
+    "approach": "Compare export identity before any load. Group by family before measuring padding, labels and task accuracy.",
+    "gaps": "SmolLM2 and Qwen defaults differ. EXP-0011 tests nine identity fields synthetically. For 384.019 verify actual offline token IDs after a matching reload. No weights, speed or license clearance.",
+    "alternative": "Use deterministic typed templates for known CAD operations.",
+    "complexity": "high"
+  },
+  {
+    "id": "CAP-0016",
+    "domain": "L",
+    "name": "Offline evidence retrieval, revisions and typed proposals",
+    "assignments": [
+      "46.001",
+      "47.002"
+    ],
+    "links": [
+      "SRC-0304",
+      "SRC-0306",
+      "MOD-0005",
+      "EXP-0013",
+      "SKL-0008"
+    ],
+    "approach": "Filter by project revision before ranking. Validate structured output before showing a proposal.",
+    "gaps": "Lexical match alone grants no authority. Require abstention when evidence is absent.",
+    "alternative": "Use exact ID lookup or SQLite before embedding.",
+    "complexity": "medium"
+  },
+  {
+    "id": "CAP-0017",
+    "domain": "K",
+    "name": "Large assembly rendering and XR scale",
+    "assignments": [
+      "16.001",
+      "139.005",
+      "139.006"
+    ],
+    "links": [
+      "SRC-0108",
+      "SRC-0109",
+      "SRC-0110",
+      "DAT-0006",
+      "DAT-0007",
+      "FEA-0003",
+      "SKL-0006",
+      "SRC-1040"
+    ],
+    "approach": "Retain a master physical frame and instance IDs. Check pick identity across display detail changes.",
+    "gaps": "No target-device frame rate or XR calibration yet.",
+    "alternative": "Use desktop inspection before device-specific rendering.",
+    "complexity": "high"
+  },
+  {
+    "id": "CAP-0018",
+    "domain": "I",
+    "name": "Drawing and manufacturing readiness",
+    "assignments": [
+      "9.001",
+      "467.012"
+    ],
+    "links": [
+      "SRC-0104",
+      "FEA-0001",
+      "SKL-0003"
+    ],
+    "approach": "Trace annotations back to model units and the exact revision. Review access, tolerance and process separately.",
+    "gaps": "No automatic production approval or machine control.",
+    "alternative": "Use an owned dimensioned drawing and manual process review.",
+    "complexity": "medium"
+  },
+  {
+    "id": "CAP-0019",
+    "domain": "H",
+    "name": "CAD feature reconstruction and parametric editing",
+    "assignments": [
+      "14.001",
+      "17.001"
+    ],
+    "links": [
+      "SRC-0101",
+      "SRC-0102",
+      "FEA-0002",
+      "SKL-0002",
+      "MOD-0008",
+      "SKL-0012",
+      "EXP-0232",
+      "EXP-0243"
+    ],
+    "approach": "Reproduce a permitted behavior using an owned input and a dimensional oracle. Preserve stable identity after an edit.",
+    "gaps": "Check shape changes independently of tessellation. No proprietary assets.",
+    "alternative": "Compare a simple analytic fixture before a feature tree.",
+    "complexity": "medium"
+  },
+  {
+    "id": "CAP-0020",
+    "domain": "M",
+    "name": "Constrained optimization and repeated simulations",
+    "assignments": [
+      "51.001"
+    ],
+    "links": [
+      "SRC-0208",
+      "SRC-0210",
+      "ALG-0109",
+      "SKL-0001",
+      "EXP-0212",
+      "SRC-1050",
+      "SRC-1046",
+      "SRC-1053",
+      "SRC-1055"
+    ],
+    "approach": "Enumerate a bounded discrete gear problem first. Reject infeasible designs before launching expensive solves.",
+    "gaps": "No scalable Pareto or surrogate evidence from one discrete optimum.",
+    "alternative": "Use sweep and bisection on proven monotone cases.",
+    "complexity": "medium"
+  },
+  {
+    "id": "CAP-0021",
+    "domain": "C",
+    "name": "Engineering units, mixed scale and dimensional conversion",
+    "assignments": [
+      "11.005"
+    ],
+    "links": [
+      "SRC-0203",
+      "SRC-0108",
+      "SKL-0006",
+      "EXP-0008"
+    ],
+    "approach": "Read the authored scale, convert once at the input boundary and verify round trip against a known distance. Keep quantity kinds separate when dimensions match.",
+    "gaps": "A joule shares dimensions with torque. Require explicit meaning and frame. A scalar check cannot qualify USD export.",
+    "alternative": "Use the existing conversion helper for supported dimensions and reject unsupported units.",
+    "complexity": "low"
+  }
+]

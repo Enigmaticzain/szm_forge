@@ -1,0 +1,114 @@
+{
+  "task": "ops-engineering-intelligence",
+  "status": "ready",
+  "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+  "tested": "1abd47b610333bfa95569123d900b135355edeec",
+  "owner": "Engineering Intelligence Library research maintainer",
+  "summary": "24 December 2026. Second checkpoint of PR 158 for independent research review. 47 technical reviews among 108 repositories, 50 experiments, 17 isolated comparisons, 14 portable skills, 10 reference machines and evidence or gaps for all 1,040 cases. See docs/engineering/research/README.md, FINAL_REPORT.md, INVENTORY.json and CONTINUE.md. No production or planning changes.",
+  "skills": "Feature reconstruction guided the geometry and drawing comparisons. The hf-cli workflow informed the limited metadata attempt. Added workflows for solid volume, thermal replay, asset closure, sketch rank, beam stress and rough pipe loss.",
+  "sources_and_rights": "75 documentation and terms screens. 47 code decisions, 27 conditional and 20 requiring review. GitHub provider metadata and owned fixtures only. Live Hugging Face metadata remained unavailable with HTTP 403. No supplier scenes, models or notebooks executed. The base environment uses 46 measured packages, excluding pip.",
+  "decisions": "Read PR 156 at 38058b2bacb742c168c82451e27aac60804d7cbd and PR 157 at 0b025df5bba1f5231579585f610ba5debab4b39b. Preserve both frozen exports and publish EXPANDED_RESEARCH_MANIFEST.json separately. Keep U pins distinct from selected implementations. Resolve SRC-1019 as an alias of SRC-0302.",
+  "defects": "The installed 20/60 gear pair reached 15.9771 mm² projected overlap. Moving the center still left 0.0161 mm². Sketch conflict returned HTTP 200 with solved false. A converged single-element beam missed recovered root stress by 16.67%. The drawing and mesh-count discrepancies and trainer base mismatch remain open.",
+  "remaining": "531 partial and 509 gap cases. No fully qualified cases or R5 approvals. The long-duration targets, planner adoption, supplier rights and closure, physical equipment, authorized inference, independent review and target-device measurements remain open.",
+  "next_owner": "Independent research reviewer, followed by the architecture and planning owners for their own adoption decisions.",
+  "resume": "Run python3 -B docs/engineering/research/library.py check. Follow CONTINUE.md for the reviewed objects, annual and architecture cross-check, trial environment and next source selections.",
+  "rollback": "Remove the optional research environment and revert only this research branch's commits if integrated. No stored projects or migrations are affected.",
+  "checks": [
+    {
+      "command": "python3 -B docs/engineering/research/library.py check --annual",
+      "expected": "Validate the graph, generated exports, local links, dated evidence and mapped task IDs.",
+      "observed": "317 records, 108 repositories, R0 through R5 counts 0, 61, 38, 7, 2, 0. Verified 47 current and 22 preview suggestions. All 10,400 workers matched the case, phase and pins of the full 10,980-row registry. 48 migrations and 532 gates excluded from worker counts.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B docs/engineering/research/catalog.py --architecture",
+      "expected": "Match the architecture digest, baseline, requests and owners.",
+      "observed": "Four owners and both responses match. Eight EIL references and seven original assignment mappings retained.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B docs/engineering/research/library.py export && python3 -B docs/engineering/research/catalog.py --export",
+      "expected": "Match the clean tested SHA and original IDs. Resolve assignment suggestions with the documented Python reader.",
+      "observed": "Both clean exports matched 1abd47b610333bfa95569123d900b135355edeec. Eight EIL aliases preserved and all 69 direct assignments resolved.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B -m unittest docs.engineering.research.library_checks docs.engineering.research.lab.checks docs.engineering.research.stage_checks",
+      "expected": "Exercise bad metadata, unapproved claims, incorrect units, unrelated databases, failed refreshes and analytical controls.",
+      "observed": "25 passed, including coverage and source maturity controls. SQLite build and update indexed 317 records. Involute gear search ranked cq_gears first.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B docs/engineering/research/lab/run.py --check",
+      "expected": "Reproduce 19 machine cases, negative controls and gearbox variations.",
+      "observed": "19 receipts matched. The ideal case returned 100 rpm, 120 N m and 1256.637061 W at both shafts. The lossy variant dissipated 182.212374 W.",
+      "result": "pass"
+    },
+    {
+      "command": "python -B -m docs.engineering.research.pilots",
+      "expected": "Reproduce all 15 registered controls in the isolated research environment.",
+      "observed": "15 receipts matched including all pinned hashes and controls after excluding time and peak allocations. Synthetic wear MAE was 28.91534744 h for Ridge, 48 h for age and 0 h for constant rate.",
+      "result": "pass"
+    },
+    {
+      "command": "python -B -m pytest -q -p no:cacheprovider docs/engineering/research/checks.py tests/test_simready_manifest.py tests/test_thread_section.py tests/test_cad_thread_contract.py tests/test_traceable_materials.py",
+      "expected": "Check upstream file evidence, material snapshots, thread contracts, geometry and supplier rejection cases.",
+      "observed": "97 passed with one Starlette test-client deprecation warning.",
+      "result": "pass"
+    },
+    {
+      "command": "PYTHONPATH=ai_service python -B -m pytest -q -p no:cacheprovider ai_service/tests/test_plan04_solvers.py",
+      "expected": "Preserve the existing solver comparisons.",
+      "observed": "12 passed.",
+      "result": "pass"
+    },
+    {
+      "command": "python -B -m pytest -q -p no:cacheprovider tests/test_cad_drawing_9001.py && python -B -m docs.engineering.research.guides.drawing_check",
+      "expected": "Use the disposable overlay in guides/features.md and compare three raw DXF exports.",
+      "observed": "5 passed with 10 deprecation warnings. Circle radii 4.5 then 5 mm. After deletion no circle remained and three dimensions were stale. Obsolete requests returned 409.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --check-plan && python3 -B -m unittest scripts.test_plan scripts.test_dispatch",
+      "expected": "Keep main plan and dispatcher behavior intact.",
+      "observed": "Plan structure and generated artifacts verified for 252 assignments. 28 tests passed. Offline fallback messages occurred in the tests. Live PR heads were checked independently.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B docs/engineering/research/verify_links.py --cache ../forge-link-cache SRC-0102 SRC-0209 SRC-0003",
+      "expected": "Compare bounded public blobs independently of the index. Repeat in batches for the remaining IDs.",
+      "observed": "Matched 57 active primary GitHub URLs and file blobs against the verification cache after checking the 14 new or changed implementations and two new provider indexes. Independently screened 75 docs and terms pairs and retained reviewed source, test and rights pins for 12 new R2 reviews and two R4 comparisons.",
+      "result": "pass"
+    },
+    {
+      "command": "python -IB docs/engineering/research/trials/environment.py --check && python -B -m pip check",
+      "expected": "Verify installed members of the isolated base environment and dependency compatibility.",
+      "observed": "46 package manifests and 7,696 recorded members matched. No broken requirements.",
+      "result": "pass"
+    },
+    {
+      "command": "python -B -m docs.engineering.research.trials.run --check",
+      "expected": "Reproduce scoped demonstrations and analytical checks with the isolated dependencies.",
+      "observed": "16 trial controls passed, including rejected cases. All 50 registered experiments reproduced across the three runners.",
+      "result": "pass"
+    },
+    {
+      "command": "python -B -m unittest docs.engineering.research.trials.assets.checks docs.engineering.research.trials.thermal.checks",
+      "expected": "Exercise closure, permissions, thermal job controls and held-out comparison.",
+      "observed": "14 passed.",
+      "result": "pass"
+    },
+    {
+      "command": "PYTHONPATH=ai_service python -B -m pytest -q -p no:cacheprovider ai_service/tests/test_plan04_jobs.py",
+      "expected": "Retain existing solver job checks.",
+      "observed": "10 passed.",
+      "result": "pass"
+    },
+    {
+      "command": "SZM_SDF_PROVIDER_ROOT=../gazebo python -B -m pytest -q -p no:cacheprovider tests/test_sdf_scene.py tests/test_step_two_pass.py::TestFixtureProvenance tests/test_step_two_pass.py::TestTwoPassTransfer::test_pass_zero_exact_fixture tests/test_step_two_pass.py::TestTwoPassTransfer::test_import_export_again_is_byte_identical tests/test_cad_service_contract.py::CadServiceContractTests::test_boolean_difference_is_computed_by_selected_kernel tests/test_cad_service_contract.py::CadServiceContractTests::test_assembly_clash_distinguishes_clearance_contact_and_interference",
+      "expected": "Compare the STEP and CAD controls and inspect the single reviewed gear_part/model.sdf from DAT-0005.",
+      "observed": "26 passed and four skipped without the optional provider. All 30 passed with the reviewed local Gazebo file. Starlette deprecation warning. Count the 30 only once.",
+      "result": "pass"
+    }
+  ]
+}

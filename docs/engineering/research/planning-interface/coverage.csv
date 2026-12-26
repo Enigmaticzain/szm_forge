@@ -1,0 +1,1041 @@
+case,title,first_worker,last_worker,topic,architecture,capabilities,planning_pins,implementations,candidates,experiments,prototypes,status,missing_implementation,missing_experiment,rights_review,special_terms,missing_target_hardware
+W01-01,Project lineage,68.001,77.001,Revision lineage,ARC-PROJECT-001,,U077 U026,,,,,gap,True,True,,,True
+W01-02,Occurrence identity,68.002,77.002,Revision lineage,ARC-PROJECT-001,,U077 U026,,,,,gap,True,True,,,True
+W01-03,Revision comparison,68.003,77.003,Revision lineage,ARC-PROJECT-001,,U077 U026,,,,,gap,True,True,,,True
+W01-04,Quantity entry,68.004,77.004,Revision lineage,ARC-PROJECT-001,CAP-0021,U077 U026,SRC-0203,,EXP-0008,PRT-0008,partial,False,False,,,True
+W01-05,Coordinate lineage,68.005,77.005,Revision lineage,ARC-PROJECT-001,,U077 U026,,,,,gap,True,True,,,True
+W01-06,Variant inheritance,68.006,77.006,Revision lineage,ARC-PROJECT-001,,U077 U026,,,,,gap,True,True,,,True
+W01-07,Dependency inspection,68.007,77.007,Revision lineage,ARC-PROJECT-001,,U077 U026,,,,,gap,True,True,,,True
+W01-08,Cycle isolation,68.008,77.008,Revision lineage,ARC-PROJECT-001,,U077 U026,,,,,gap,True,True,,,True
+W01-09,Incremental rebuild,68.009,77.009,Revision lineage,ARC-PROJECT-001,,U077 U026,,,,,gap,True,True,,,True
+W01-10,Atomic edits,68.010,77.010,Revision lineage,ARC-PROJECT-001,,U077 U026,,,,,gap,True,True,,,True
+W01-11,Branching undo,68.011,77.011,Revision lineage,ARC-PROJECT-001,,U077 U026,,,,,gap,True,True,,,True
+W01-12,Revision-aware selection,68.012,77.012,Revision lineage,ARC-PROJECT-001,,U077 U026,,,,,gap,True,True,,,True
+W01-13,Schema migration,68.013,77.013,Revision lineage,ARC-PROJECT-001,,U077 U026,,,,,gap,True,True,,,True
+W01-14,Forward compatibility,68.014,77.014,Revision lineage,ARC-PROJECT-001,,U077 U026,,,,,gap,True,True,,,True
+W01-15,Snapshot integrity,68.015,77.015,Revision lineage,ARC-PROJECT-001,,U077 U026,,,,,gap,True,True,,,True
+W01-16,Concurrent document edits,68.016,77.016,Revision lineage,ARC-PROJECT-001,,U077 U026,,,,,gap,True,True,,,True
+W01-17,Calculation provenance,68.017,77.017,Revision lineage,ARC-PROJECT-001,CAP-0016,U077 U026,SRC-0304,,EXP-0013,,partial,False,False,,SRC-0304,True
+W01-18,Extension transactions,68.018,77.018,Revision lineage,ARC-PROJECT-001,,U077 U026,,,,,gap,True,True,,,True
+W01-19,Background cancellation,68.019,77.019,Revision lineage,ARC-PROJECT-001,,U077 U026,,,,,gap,True,True,,,True
+W01-20,Cache pressure,68.020,77.020,Revision lineage,ARC-PROJECT-001,,U077 U026,,,,,gap,True,True,,,True
+W02-01,Thread designation,78.001,87.001,Fastener geometry and ratings,ARC-COMPONENT-001,CAP-0003,U022 U021 U077,SRC-0103,,EXP-0101 EXP-0007,PRT-0007,partial,False,False,,,True
+W02-02,Helix lead,78.002,87.002,Fastener geometry and ratings,ARC-COMPONENT-001,CAP-0003,U022 U021 U052,SRC-0103,,EXP-0101 EXP-0007,PRT-0007,partial,False,False,,,True
+W02-03,Thread handedness,78.003,87.003,Fastener geometry and ratings,ARC-COMPONENT-001,CAP-0003,U022 U021 U052,SRC-0103,,EXP-0101 EXP-0007,PRT-0007,partial,False,False,,,True
+W02-04,Basic pitch diameter,78.004,87.004,Fastener geometry and ratings,ARC-COMPONENT-001,CAP-0003,U022 U021 U055,SRC-0103,,,,partial,False,True,,,True
+W02-05,Minor diameter distinction,78.005,87.005,Fastener geometry and ratings,ARC-COMPONENT-001,CAP-0003,U022 U021 U055,SRC-0103,,,,partial,False,True,,,True
+W02-06,Crest truncation,78.006,87.006,Fastener geometry and ratings,ARC-COMPONENT-001,CAP-0003,U022 U021 U052,SRC-0103,,,,partial,False,True,,,True
+W02-07,Root blend,78.007,87.007,Fastener geometry and ratings,ARC-COMPONENT-001,CAP-0003,U022 U021 U052,SRC-0103,,,,partial,False,True,,,True
+W02-08,Thread runout,78.008,87.008,Fastener geometry and ratings,ARC-COMPONENT-001,CAP-0003,U022 U021 U052,SRC-0103,,,,partial,False,True,,,True
+W02-09,Shank transition,78.009,87.009,Fastener geometry and ratings,ARC-COMPONENT-001,CAP-0003,U022 U021 U052,SRC-0105,,EXP-0102,,partial,False,False,SRC-0105,SRC-0105,True
+W02-10,Hex head access,78.010,87.010,Fastener geometry and ratings,ARC-COMPONENT-001,CAP-0003,U022 U021 U007,SRC-0105,,EXP-0102,,partial,False,False,SRC-0105,SRC-0105,True
+W02-11,Recess wall,78.011,87.011,Fastener geometry and ratings,ARC-COMPONENT-001,CAP-0003,U022 U021 U052,SRC-0105,,EXP-0102,,partial,False,False,SRC-0105,SRC-0105,True
+W02-12,Engagement interval,78.012,87.012,Fastener geometry and ratings,ARC-COMPONENT-001,CAP-0003,U022 U021 U007,SRC-0103,,,,partial,False,True,,,True
+W02-13,Mate compatibility,78.013,87.013,Fastener geometry and ratings,ARC-COMPONENT-001,CAP-0003,U022 U021 U007,SRC-0103,,,,partial,False,True,,,True
+W02-14,Functional gauge limits,78.014,87.014,Fastener geometry and ratings,ARC-COMPONENT-001,CAP-0003,U022 U021 U055,SRC-0103,,,,partial,False,True,,,True
+W02-15,Finish allowance,78.015,87.015,Fastener geometry and ratings,ARC-COMPONENT-001,CAP-0003,U022 U021 U055,SRC-0103,,,,partial,False,True,,,True
+W02-16,Bolt solid mass,78.016,87.016,Fastener geometry and ratings,ARC-COMPONENT-001,CAP-0003,U022 U021 U055,SRC-0105,,EXP-0102,,partial,False,False,SRC-0105,SRC-0105,True
+W02-17,Tightening estimate,78.017,87.017,Fastener geometry and ratings,ARC-COMPONENT-001,CAP-0003,U022 U021 U055,,,EXP-0103,,partial,True,False,,,True
+W02-18,Joint load partition,78.018,87.018,Fastener geometry and ratings,ARC-COMPONENT-001,CAP-0003,U022 U021 U055,,,EXP-0103,,partial,True,False,,,True
+W02-19,Proof load screen,78.019,87.019,Fastener geometry and ratings,ARC-COMPONENT-001,CAP-0003,U022 U021 U055,,,EXP-0103,,partial,True,False,,,True
+W02-20,Fastener drawing linkage,78.020,87.020,Fastener geometry and ratings,ARC-COMPONENT-001,CAP-0018,U022 U021 U024,SRC-0104,,,,partial,False,True,,,True
+W03-01,Catalogue family contracts,88.001,97.001,Material and supplier lineage,ARC-MATERIAL-001,CAP-0007,U062 U109 U077,SRC-0305,,EXP-0003,PRT-0003,partial,False,False,,,True
+W03-02,Supplier cross-reference,88.002,97.002,Material and supplier lineage,ARC-MATERIAL-001,CAP-0007,U062 U109 U077,SRC-0305,,EXP-0003,PRT-0003,partial,False,False,,,True
+W03-03,Source revision pinning,88.003,97.003,Material and supplier lineage,ARC-MATERIAL-001,CAP-0007,U062 U109 U077,SRC-0305,,EXP-0003,PRT-0003,partial,False,False,,,True
+W03-04,Redistribution entitlement,88.004,97.004,Material and supplier lineage,ARC-MATERIAL-001,CAP-0007,U062 U109 U089,SRC-0305,,EXP-0003,PRT-0003,partial,False,False,,,True
+W03-05,Property confidence,88.005,97.005,Material and supplier lineage,ARC-MATERIAL-001,CAP-0006,U062 U109 U077,SRC-0001,,EXP-0001,,partial,False,False,SRC-0001,,True
+W03-06,Material condition key,88.006,97.006,Material and supplier lineage,ARC-MATERIAL-001,CAP-0006,U062 U109 U077,SRC-0001,,EXP-0001,,partial,False,False,SRC-0001,,True
+W03-07,Density normalization,88.007,97.007,Material and supplier lineage,ARC-MATERIAL-001,CAP-0006,U062 U109 U077,SRC-0001,,EXP-0001,,partial,False,False,SRC-0001,,True
+W03-08,Strength dictionary,88.008,97.008,Material and supplier lineage,ARC-MATERIAL-001,CAP-0006,U062 U109 U077,SRC-0001,,EXP-0001,,partial,False,False,SRC-0001,,True
+W03-09,Temperature interpolation,88.009,97.009,Material and supplier lineage,ARC-MATERIAL-001,CAP-0006,U062 U109 U055,SRC-0001,,EXP-0001,,partial,False,False,SRC-0001,,True
+W03-10,Material axis mapping,88.010,97.010,Material and supplier lineage,ARC-MATERIAL-001,CAP-0006,U062 U109 U077,SRC-0001,,,,partial,False,True,SRC-0001,,True
+W03-11,Process traceability,88.011,97.011,Material and supplier lineage,ARC-MATERIAL-001,CAP-0006,U062 U109 U077,SRC-0001,,,,partial,False,True,SRC-0001,,True
+W03-12,Hardness scale fidelity,88.012,97.012,Material and supplier lineage,ARC-MATERIAL-001,,U062 U109 U077,,,,,gap,True,True,,,True
+W03-13,Surface texture metadata,88.013,97.013,Material and supplier lineage,ARC-MATERIAL-001,,U062 U109 U077,,,,,gap,True,True,,,True
+W03-14,Friction context,88.014,97.014,Material and supplier lineage,ARC-MATERIAL-001,,U062 U109 U077,,,,,gap,True,True,,,True
+W03-15,Corrosion exposure envelope,88.015,97.015,Material and supplier lineage,ARC-MATERIAL-001,,U062 U109 U077,,,,,gap,True,True,,,True
+W03-16,Uncertainty propagation,88.016,97.016,Material and supplier lineage,ARC-MATERIAL-001,CAP-0020,U062 U109 U055,SRC-1046,,,,partial,False,True,SRC-1046,,True
+W03-17,Specification supersession,88.017,97.017,Material and supplier lineage,ARC-MATERIAL-001,CAP-0006,U062 U109 U077,SRC-0001,,,,partial,False,True,SRC-0001,,True
+W03-18,Duplicate property arbitration,88.018,97.018,Material and supplier lineage,ARC-MATERIAL-001,CAP-0006,U062 U109 U077,SRC-0001,,,,partial,False,True,SRC-0001,,True
+W03-19,Substitution impact preview,88.019,97.019,Material and supplier lineage,ARC-MATERIAL-001,CAP-0006,U062 U109 U077,SRC-0001,,,,partial,False,True,SRC-0001,,True
+W03-20,Catalogue delta import,88.020,97.020,Material and supplier lineage,ARC-MATERIAL-001,,U062 U109 U077,,,,,gap,True,True,,,True
+W04-01,Review anchors,98.001,107.001,Recovery and offline installation,ARC-PERSISTENCE-001,,U003 U006 U077,,,,,gap,True,True,,,True
+W04-02,Decision supersession,98.002,107.002,Recovery and offline installation,ARC-PERSISTENCE-001,,U003 U006 U077,,,,,gap,True,True,,,True
+W04-03,Document role matrix,98.003,107.003,Recovery and offline installation,ARC-PERSISTENCE-001,,U003 U006 U077,,,,,gap,True,True,,,True
+W04-04,Offline change queue,98.004,107.004,Recovery and offline installation,ARC-PERSISTENCE-001,,U003 U006 U077,,,,,gap,True,True,,,True
+W04-05,Geometry merge conflict,98.005,107.005,Recovery and offline installation,ARC-PERSISTENCE-001,,U003 U006 U077,,,,,gap,True,True,,,True
+W04-06,Disjoint proposal merge,98.006,107.006,Recovery and offline installation,ARC-PERSISTENCE-001,,U003 U006 U077,,,,,gap,True,True,,,True
+W04-07,Recovery journal,98.007,107.007,Recovery and offline installation,ARC-PERSISTENCE-001,,U003 U006 U077,,,,,gap,True,True,,,True
+W04-08,Autosave rotation,98.008,107.008,Recovery and offline installation,ARC-PERSISTENCE-001,,U003 U006 U077,,,,,gap,True,True,,,True
+W04-09,Portable project closure,98.009,107.009,Recovery and offline installation,ARC-PERSISTENCE-001,CAP-0007,U003 U006 U077,SRC-0305,,EXP-0003,PRT-0003,partial,False,False,,,True
+W04-10,Support bundle privacy,98.010,107.010,Recovery and offline installation,ARC-PERSISTENCE-001,,U003 U006 U089,,,,,gap,True,True,,,True
+W04-11,Source build identity,98.011,107.011,Recovery and offline installation,ARC-PERSISTENCE-001,,U003 U006 U089,,,,,gap,True,True,,,True
+W04-12,Artifact attestation,98.012,107.012,Recovery and offline installation,ARC-PERSISTENCE-001,,U003 U006 U089,,,,,gap,True,True,,,True
+W04-13,Dependency inventory,98.013,107.013,Recovery and offline installation,ARC-PERSISTENCE-001,CAP-0016,U003 U006 U089,SRC-0306,,,,partial,False,True,,,True
+W04-14,Clean installation,98.014,107.014,Recovery and offline installation,ARC-PERSISTENCE-001,,U003 U006 U089,,,,,gap,True,True,,,True
+W04-15,Upgrade rehearsal,98.015,107.015,Recovery and offline installation,ARC-PERSISTENCE-001,,U003 U006 U089,,,,,gap,True,True,,,True
+W04-16,Release rollback,98.016,107.016,Recovery and offline installation,ARC-PERSISTENCE-001,,U003 U006 U089,,,,,gap,True,True,,,True
+W04-17,Safe uninstallation,98.017,107.017,Recovery and offline installation,ARC-PERSISTENCE-001,,U003 U006 U089,,,,,gap,True,True,,,True
+W04-18,Independent rebuild comparison,98.018,107.018,Recovery and offline installation,ARC-PERSISTENCE-001,,U003 U006 U089,,,,,gap,True,True,,,True
+W04-19,Interruptible handoff,98.019,107.019,Recovery and offline installation,ARC-PERSISTENCE-001,,U003 U006 U077,,,,,gap,True,True,,,True
+W04-20,Release approval gate,98.020,107.020,Recovery and offline installation,ARC-PERSISTENCE-001,,U003 U006 U089,,,,,gap,True,True,,,True
+W05-01,Planar datum sketch,109.001,118.001,Sketch rank and constraints,ARC-GEOMETRY-001,CAP-0019,U071 U008 U052,,,EXP-0232,PRT-0232,partial,True,False,,,True
+W05-02,Endpoint inference,109.002,118.002,Sketch rank and constraints,ARC-GEOMETRY-001,,U071 U008 U052,,,,,gap,True,True,,,True
+W05-03,Coincident point constraint,109.003,118.003,Sketch rank and constraints,ARC-GEOMETRY-001,CAP-0019,U071 U008 U052,,,EXP-0232,PRT-0232,partial,True,False,,,True
+W05-04,Horizontal and vertical locks,109.004,118.004,Sketch rank and constraints,ARC-GEOMETRY-001,CAP-0019,U071 U008 U052,,,EXP-0232,PRT-0232,partial,True,False,,,True
+W05-05,Parallel offset lines,109.005,118.005,Sketch rank and constraints,ARC-GEOMETRY-001,CAP-0019,U071 U008 U052,,,EXP-0232,PRT-0232,partial,True,False,,,True
+W05-06,Perpendicular construction,109.006,118.006,Sketch rank and constraints,ARC-GEOMETRY-001,CAP-0019,U071 U008 U052,,,EXP-0232,PRT-0232,partial,True,False,,,True
+W05-07,Equal radius family,109.007,118.007,Sketch rank and constraints,ARC-GEOMETRY-001,,U071 U008 U052,,,,,gap,True,True,,,True
+W05-08,Arc tangency,109.008,118.008,Sketch rank and constraints,ARC-GEOMETRY-001,,U071 U008 U052,,,,,gap,True,True,,,True
+W05-09,Concentric profiles,109.009,118.009,Sketch rank and constraints,ARC-GEOMETRY-001,,U071 U008 U052,,,,,gap,True,True,,,True
+W05-10,Mirror symmetry,109.010,118.010,Sketch rank and constraints,ARC-GEOMETRY-001,,U071 U008 U052,,,,,gap,True,True,,,True
+W05-11,Midpoint linkage,109.011,118.011,Sketch rank and constraints,ARC-GEOMETRY-001,,U071 U008 U052,,,,,gap,True,True,,,True
+W05-12,Signed angular dimension,109.012,118.012,Sketch rank and constraints,ARC-GEOMETRY-001,,U071 U008 U052,,,,,gap,True,True,,,True
+W05-13,Dimension expressions,109.013,118.013,Sketch rank and constraints,ARC-GEOMETRY-001,CAP-0021,U071 U008 U052,SRC-0203,,,,partial,False,True,,,True
+W05-14,Construction filtering,109.014,118.014,Sketch rank and constraints,ARC-GEOMETRY-001,CAP-0019,U071 U008 U052,SRC-0101,,,,partial,False,True,,,True
+W05-15,Contour nesting,109.015,118.015,Sketch rank and constraints,ARC-GEOMETRY-001,CAP-0019,U071 U008 U052,SRC-0101,,,,partial,False,True,,,True
+W05-16,Profile intersection repair,109.016,118.016,Sketch rank and constraints,ARC-GEOMETRY-001,CAP-0019,U071 U008 U052,SRC-0101,,,,partial,False,True,,,True
+W05-17,Parametric sketch trim,109.017,118.017,Sketch rank and constraints,ARC-GEOMETRY-001,,U071 U008 U052,,,,,gap,True,True,,,True
+W05-18,Free motion visualization,109.018,118.018,Sketch rank and constraints,ARC-GEOMETRY-001,CAP-0019,U071 U008 U052,,,EXP-0232,PRT-0232,partial,True,False,,,True
+W05-19,Constraint conflict explanation,109.019,118.019,Sketch rank and constraints,ARC-GEOMETRY-001,CAP-0019,U071 U008 U052,,,EXP-0232,PRT-0232,partial,True,False,,,True
+W05-20,Interactive drag continuity,109.020,118.020,Sketch rank and constraints,ARC-GEOMETRY-001,,U071 U008 U052,,,,,gap,True,True,,,True
+W06-01,Symmetric pad,119.001,128.001,Parametric solids,ARC-GEOMETRY-001,CAP-0019,U031 U052,SRC-0101 SRC-1038,,EXP-0201,PRT-0201,partial,False,False,,,True
+W06-02,Blind pocket,119.002,128.002,Parametric solids,ARC-GEOMETRY-001,CAP-0019,U031 U052,SRC-0101 SRC-1038,,EXP-0201,PRT-0201,partial,False,False,,,True
+W06-03,Through-all bore,119.003,128.003,Parametric solids,ARC-GEOMETRY-001,CAP-0019,U031 U052,SRC-0101 SRC-1038 SRC-1035,,EXP-0201 EXP-0243,PRT-0201 PRT-0243,partial,False,False,SRC-1035,,True
+W06-04,Annular revolve,119.004,128.004,Parametric solids,ARC-GEOMETRY-001,CAP-0019,U031 U052,SRC-0004,,,,partial,False,True,SRC-0004,SRC-0004,True
+W06-05,Sector revolve,119.005,128.005,Parametric solids,ARC-GEOMETRY-001,CAP-0019,U031 U052,SRC-0004,,,,partial,False,True,SRC-0004,SRC-0004,True
+W06-06,Pipe sweep,119.006,128.006,Parametric solids,ARC-GEOMETRY-001,,U031 U052,,,,,gap,True,True,,,True
+W06-07,Profile transport,119.007,128.007,Parametric solids,ARC-GEOMETRY-001,,U031 U052,,,,,gap,True,True,,,True
+W06-08,Conical loft,119.008,128.008,Parametric solids,ARC-GEOMETRY-001,CAP-0019,U031 U052,SRC-0004,,,,partial,False,True,SRC-0004,SRC-0004,True
+W06-09,Corner rounding,119.009,128.009,Parametric solids,ARC-GEOMETRY-001,CAP-0019,U031 U052,SRC-0004,,,,partial,False,True,SRC-0004,SRC-0004,True
+W06-10,Unequal chamfer,119.010,128.010,Parametric solids,ARC-GEOMETRY-001,CAP-0019,U031 U052,SRC-0004,,,,partial,False,True,SRC-0004,SRC-0004,True
+W06-11,Open shell,119.011,128.011,Parametric solids,ARC-GEOMETRY-001,CAP-0019,U031 U052,SRC-0004,,,,partial,False,True,SRC-0004,SRC-0004,True
+W06-12,Mold draft,119.012,128.012,Parametric solids,ARC-GEOMETRY-001,CAP-0019,U031 U052,SRC-0004,,,,partial,False,True,SRC-0004,SRC-0004,True
+W06-13,Linear feature pattern,119.013,128.013,Parametric solids,ARC-GEOMETRY-001,CAP-0019,U031 U052,SRC-0101,,,,partial,False,True,,,True
+W06-14,Circular bolt pattern,119.014,128.014,Parametric solids,ARC-GEOMETRY-001,CAP-0019,U031 U052,SRC-0101,,,,partial,False,True,,,True
+W06-15,Mirrored boss,119.015,128.015,Parametric solids,ARC-GEOMETRY-001,CAP-0019,U031 U052,SRC-1038,,EXP-0202,,partial,False,False,,,True
+W06-16,Solid fusion,119.016,128.016,Parametric solids,ARC-GEOMETRY-001,CAP-0019,U031 U052,SRC-1038,,EXP-0202,,partial,False,False,,,True
+W06-17,Intersection body,119.017,128.017,Parametric solids,ARC-GEOMETRY-001,CAP-0019,U031 U052,SRC-1038,,EXP-0202,,partial,False,False,,,True
+W06-18,Counterbore feature,119.018,128.018,Parametric solids,ARC-GEOMETRY-001,CAP-0019,U031 U052,SRC-0101,,EXP-0201,PRT-0201,partial,False,False,,,True
+W06-19,Countersink feature,119.019,128.019,Parametric solids,ARC-GEOMETRY-001,CAP-0019,U031 U052,SRC-0101,,EXP-0201,PRT-0201,partial,False,False,,,True
+W06-20,Reinforcing rib,119.020,128.020,Parametric solids,ARC-GEOMETRY-001,,U031 U052,,,,,gap,True,True,,,True
+W07-01,Face ancestry,129.001,138.001,Topology changes,ARC-GEOMETRY-001,CAP-0019,U027 U032 U052,SRC-0101,,,,partial,False,True,,,True
+W07-02,Split-face remapping,129.002,138.002,Topology changes,ARC-GEOMETRY-001,CAP-0019,U027 U032 U052,SRC-0101,,,,partial,False,True,,,True
+W07-03,Merged edge references,129.003,138.003,Topology changes,ARC-GEOMETRY-001,CAP-0019,U027 U032 U052,SRC-0101,,,,partial,False,True,,,True
+W07-04,History insertion,129.004,138.004,Topology changes,ARC-GEOMETRY-001,CAP-0019,U027 U032 U052,SRC-0101,,,,partial,False,True,,,True
+W07-05,Suppression propagation,129.005,138.005,Topology changes,ARC-GEOMETRY-001,CAP-0019,U027 U032 U052,SRC-0101,,,,partial,False,True,,,True
+W07-06,Feature reorder safety,129.006,138.006,Topology changes,ARC-GEOMETRY-001,CAP-0019,U027 U032 U052,SRC-0101,,,,partial,False,True,,,True
+W07-07,Direct face offset,129.007,138.007,Topology changes,ARC-GEOMETRY-001,,U027 U032 U052,,,,,gap,True,True,,,True
+W07-08,Hole relocation,129.008,138.008,Topology changes,ARC-GEOMETRY-001,CAP-0019,U027 U032 U052,SRC-0101,,,,partial,False,True,,,True
+W07-09,Blend removal,129.009,138.009,Topology changes,ARC-GEOMETRY-001,,U027 U032 U052,,,,,gap,True,True,,,True
+W07-10,Gap stitching,129.010,138.010,Topology changes,ARC-GEOMETRY-001,,U027 U032 U052,,,,,gap,True,True,,,True
+W07-11,Nonmanifold diagnosis,129.011,138.011,Topology changes,ARC-GEOMETRY-001,CAP-0004,U027 U032 U052,SRC-1038 SRC-0004,,EXP-0201,PRT-0201,partial,False,False,SRC-0004,SRC-0004,True
+W07-12,Sliver triage,129.012,138.012,Topology changes,ARC-GEOMETRY-001,,U027 U032 U052,,,,,gap,True,True,,,True
+W07-13,Rational arc editing,129.013,138.013,Topology changes,ARC-GEOMETRY-001,,U027 U032 U052,,,,,gap,True,True,,,True
+W07-14,Spline knot insertion,129.014,138.014,Topology changes,ARC-GEOMETRY-001,,U027 U032 U052,,,,,gap,True,True,,,True
+W07-15,Surface continuity map,129.015,138.015,Topology changes,ARC-GEOMETRY-001,,U027 U032 U052,,,,,gap,True,True,,,True
+W07-16,Trimmed surface holes,129.016,138.016,Topology changes,ARC-GEOMETRY-001,,U027 U032 U052,,,,,gap,True,True,,,True
+W07-17,Datum plane regeneration,129.017,138.017,Topology changes,ARC-GEOMETRY-001,,U027 U032 U052,,,,,gap,True,True,,,True
+W07-18,Boolean tolerance audit,129.018,138.018,Topology changes,ARC-GEOMETRY-001,CAP-0004,U027 U032 U052,SRC-1038 SRC-0004,,EXP-0201,PRT-0201,partial,False,False,SRC-0004,SRC-0004,True
+W07-19,Failed feature isolation,129.019,138.019,Topology changes,ARC-GEOMETRY-001,CAP-0019,U027 U032 U052,SRC-0101,,,,partial,False,True,,,True
+W07-20,Kernel equivalence audit,129.020,138.020,Topology changes,ARC-GEOMETRY-001,CAP-0004,U027 U032 U052,SRC-1038 SRC-0004,,EXP-0201,PRT-0201,partial,False,False,SRC-0004,SRC-0004,True
+W08-01,STEP solid exchange,139.001,148.001,Neutral exchange,ARC-GEOMETRY-001,CAP-0004,U042 U050 U052,SRC-0002 SRC-0004,,EXP-0002 EXP-0203,PRT-0002 PRT-0203,partial,False,False,SRC-0004,SRC-0004,True
+W08-02,STEP assembly occurrences,139.002,148.002,Neutral exchange,ARC-GEOMETRY-001,CAP-0004,U042 U050 U052,SRC-0002,,EXP-0002,PRT-0002,partial,False,False,,,True
+W08-03,DXF scale control,139.003,148.003,Neutral exchange,ARC-GEOMETRY-001,CAP-0018,U042 U050 U052,SRC-0104,,,,partial,False,True,,,True
+W08-04,STL approximation bounds,139.004,148.004,Neutral exchange,ARC-GEOMETRY-001,CAP-0004,U042 U050 U052,SRC-1038,,EXP-0201,PRT-0201,partial,False,False,,,True
+W08-05,USD scene convention,139.005,148.005,Neutral exchange,ARC-GEOMETRY-001,CAP-0021,U042 U050 U078,SRC-0108,,EXP-0003,PRT-0003,partial,False,False,SRC-0108,SRC-0108,True
+W08-06,glTF axis conversion,139.006,148.006,Neutral exchange,ARC-GEOMETRY-001,CAP-0017,U042 U050 U078,SRC-0108,,,,partial,False,True,SRC-0108,SRC-0108,True
+W08-07,Exchange metadata sidecar,139.007,148.007,Neutral exchange,ARC-GEOMETRY-001,CAP-0004,U042 U050 U077,SRC-0002,,EXP-0002,PRT-0002,partial,False,False,,,True
+W08-08,Shortest solid distance,139.008,148.008,Neutral exchange,ARC-GEOMETRY-001,CAP-0014,U042 U050 U052,SRC-1038,,EXP-0202,,partial,False,False,,,True
+W08-09,Oriented extent,139.009,148.009,Neutral exchange,ARC-GEOMETRY-001,CAP-0004,U042 U050 U052,SRC-0108,,,,partial,False,True,SRC-0108,SRC-0108,True
+W08-10,Cylinder fit measurement,139.010,148.010,Neutral exchange,ARC-GEOMETRY-001,CAP-0004,U042 U050 U055,SRC-0002,,EXP-0002,PRT-0002,partial,False,False,,,True
+W08-11,Section property extraction,139.011,148.011,Neutral exchange,ARC-GEOMETRY-001,CAP-0005,U042 U050 U055,SRC-0004 SRC-0005,,EXP-0004,,partial,False,False,SRC-0004,SRC-0004,True
+W08-12,Composite centroid,139.012,148.012,Neutral exchange,ARC-GEOMETRY-001,CAP-0005,U042 U050 U055,SRC-0004 SRC-0005,,EXP-0004,,partial,False,False,SRC-0004,SRC-0004,True
+W08-13,Parallel-axis transfer,139.013,148.013,Neutral exchange,ARC-GEOMETRY-001,CAP-0005,U042 U050 U055,SRC-0004 SRC-0005,,EXP-0004,,partial,False,False,SRC-0004,SRC-0004,True
+W08-14,Projection conventions,139.014,148.014,Neutral exchange,ARC-GEOMETRY-001,CAP-0018,U042 U050 U024,SRC-0104,,,,partial,False,True,,,True
+W08-15,Hidden-line extraction,139.015,148.015,Neutral exchange,ARC-GEOMETRY-001,CAP-0018,U042 U050 U024,SRC-0104,,,,partial,False,True,,,True
+W08-16,Associative dimension chain,139.016,148.016,Neutral exchange,ARC-GEOMETRY-001,CAP-0018,U042 U050 U024,SRC-0104,,,,partial,False,True,,,True
+W08-17,Limits drawing,139.017,148.017,Neutral exchange,ARC-GEOMETRY-001,CAP-0018,U042 U050 U024,SRC-0104,,,,partial,False,True,,,True
+W08-18,Position tolerance screen,139.018,148.018,Neutral exchange,ARC-GEOMETRY-001,CAP-0018,U042 U050 U024,SRC-0104,,,,partial,False,True,,,True
+W08-19,Print scale verification,139.019,148.019,Neutral exchange,ARC-GEOMETRY-001,CAP-0018,U042 U050 U024,SRC-0104,,,,partial,False,True,,,True
+W08-20,Inspection export lineage,139.020,148.020,Neutral exchange,ARC-GEOMETRY-001,CAP-0018,U042 U050 U077,SRC-0104,,,,partial,False,True,,,True
+W09-01,Stepped shaft profile,150.001,159.001,Shaft and bearing duty,ARC-ASSEMBLY-001,,U020 U034 U052,,,,,gap,True,True,,,True
+W09-02,Shoulder relief,150.002,159.002,Shaft and bearing duty,ARC-ASSEMBLY-001,,U020 U034 U052,,,,,gap,True,True,,,True
+W09-03,Keyway section,150.003,159.003,Shaft and bearing duty,ARC-ASSEMBLY-001,,U020 U034 U052,,,,,gap,True,True,,,True
+W09-04,Spur shaft torque,150.004,159.004,Shaft and bearing duty,ARC-ASSEMBLY-001,CAP-0013,U020 U034 U055,SRC-0206,,EXP-0106,,partial,False,False,SRC-0206,,True
+W09-05,Journal shear screen,150.005,159.005,Shaft and bearing duty,ARC-ASSEMBLY-001,CAP-0013,U020 U034 U055,SRC-0206,,EXP-0106,,partial,False,False,SRC-0206,,True
+W09-06,Torsional compliance,150.006,159.006,Shaft and bearing duty,ARC-ASSEMBLY-001,CAP-0013,U020 U034 U055,SRC-0206,,EXP-0106,,partial,False,False,SRC-0206,,True
+W09-07,Bearing envelope search,150.007,159.007,Shaft and bearing duty,ARC-ASSEMBLY-001,CAP-0007,U020 U034 U007,,,EXP-0003,PRT-0003,partial,True,False,,,True
+W09-08,Inner ring fit,150.008,159.008,Shaft and bearing duty,ARC-ASSEMBLY-001,,U020 U034 U007,,,,,gap,True,True,,,True
+W09-09,Shoulder fillet compatibility,150.009,159.009,Shaft and bearing duty,ARC-ASSEMBLY-001,,U020 U034 U007,,,,,gap,True,True,,,True
+W09-10,Bearing reaction split,150.010,159.010,Shaft and bearing duty,ARC-ASSEMBLY-001,CAP-0013,U020 U034 U055,,,EXP-0105,,partial,True,False,,,True
+W09-11,Locating support,150.011,159.011,Shaft and bearing duty,ARC-ASSEMBLY-001,CAP-0013,U020 U034 U007,,,EXP-0105,,partial,True,False,,,True
+W09-12,Thermal float allowance,150.012,159.012,Shaft and bearing duty,ARC-ASSEMBLY-001,CAP-0012,U020 U034 U055,,,EXP-0115,,partial,True,False,,,True
+W09-13,Equivalent bearing load,150.013,159.013,Shaft and bearing duty,ARC-ASSEMBLY-001,CAP-0013,U020 U034 U055,,,EXP-0105,,partial,True,False,,,True
+W09-14,Ball bearing life,150.014,159.014,Shaft and bearing duty,ARC-ASSEMBLY-001,CAP-0013,U020 U034 U055,,,EXP-0105,,partial,True,False,,,True
+W09-15,Seal surface speed,150.015,159.015,Shaft and bearing duty,ARC-ASSEMBLY-001,,U020 U034 U055,,,,,gap,True,True,,,True
+W09-16,Radial lip interference,150.016,159.016,Shaft and bearing duty,ARC-ASSEMBLY-001,,U020 U034 U007,,,,,gap,True,True,,,True
+W09-17,O-ring gland squeeze,150.017,159.017,Shaft and bearing duty,ARC-ASSEMBLY-001,,U020 U034 U055,,,,,gap,True,True,,,True
+W09-18,Coupling angular offset,150.018,159.018,Shaft and bearing duty,ARC-ASSEMBLY-001,,U020 U034 U007,,,,,gap,True,True,,,True
+W09-19,Retaining ring stack,150.019,159.019,Shaft and bearing duty,ARC-ASSEMBLY-001,,U020 U034 U007,,,,,gap,True,True,,,True
+W09-20,Shaft service path,150.020,159.020,Shaft and bearing duty,ARC-ASSEMBLY-001,,U020 U034 U007,,,,,gap,True,True,,,True
+W10-01,Spur pitch circles,160.001,169.001,Spur gear profile and power,ARC-ASSEMBLY-001,CAP-0001,U019 U014 U052,SRC-0102,,EXP-0107 EXP-0231,PRT-0231,partial,False,False,,,True
+W10-02,Involute flank,160.002,169.002,Spur gear profile and power,ARC-ASSEMBLY-001,CAP-0001,U019 U014 U052,SRC-0102,,EXP-0231,PRT-0231,partial,False,False,,,True
+W10-03,Pressure angle geometry,160.003,169.003,Spur gear profile and power,ARC-ASSEMBLY-001,CAP-0001,U019 U014 U052,SRC-0102,,EXP-0231,PRT-0231,partial,False,False,,,True
+W10-04,Tooth thickness,160.004,169.004,Spur gear profile and power,ARC-ASSEMBLY-001,CAP-0001,U019 U014 U052,SRC-0102,,EXP-0231,PRT-0231,partial,False,False,,,True
+W10-05,Root and tip envelopes,160.005,169.005,Spur gear profile and power,ARC-ASSEMBLY-001,CAP-0001,U019 U014 U052,SRC-0102,,EXP-0231,PRT-0231,partial,False,False,,,True
+W10-06,Undercut screening,160.006,169.006,Spur gear profile and power,ARC-ASSEMBLY-001,CAP-0001,U019 U014 U055,SRC-0102,,,,partial,False,True,,,True
+W10-07,Working pressure angle,160.007,169.007,Spur gear profile and power,ARC-ASSEMBLY-001,CAP-0001,U019 U014 U055,SRC-0102,,EXP-0231,PRT-0231,partial,False,False,,,True
+W10-08,Contact ratio,160.008,169.008,Spur gear profile and power,ARC-ASSEMBLY-001,CAP-0001,U019 U014 U055,SRC-0102,,EXP-0231,PRT-0231,partial,False,False,,,True
+W10-09,Mesh backlash,160.009,169.009,Spur gear profile and power,ARC-ASSEMBLY-001,CAP-0001,U019 U014 U007,SRC-0102,,EXP-0231,PRT-0231,partial,False,False,,,True
+W10-10,Helical conversion,160.010,169.010,Spur gear profile and power,ARC-ASSEMBLY-001,CAP-0001,U019 U014 U055,SRC-0102,,,,partial,False,True,,,True
+W10-11,Helical thrust,160.011,169.011,Spur gear profile and power,ARC-ASSEMBLY-001,CAP-0001,U019 U014 U055,SRC-0102,,,,partial,False,True,,,True
+W10-12,Gear separating load,160.012,169.012,Spur gear profile and power,ARC-ASSEMBLY-001,,U019 U014 U055,,,,,gap,True,True,,,True
+W10-13,Stage ratio chain,160.013,169.013,Spur gear profile and power,ARC-ASSEMBLY-001,CAP-0002,U019 U014 U007,SRC-0209 SRC-0206,,EXP-0108,PRT-0108,partial,False,False,SRC-0206,,True
+W10-14,Loss allocation,160.014,169.014,Spur gear profile and power,ARC-ASSEMBLY-001,CAP-0002,U019 U014 U055,SRC-0209 SRC-0206,,EXP-0108,PRT-0108,partial,False,False,SRC-0206,,True
+W10-15,Hunting tooth sequence,160.015,169.015,Spur gear profile and power,ARC-ASSEMBLY-001,,U019 U014 U055,,,,,gap,True,True,,,True
+W10-16,Mesh phase indexing,160.016,169.016,Spur gear profile and power,ARC-ASSEMBLY-001,CAP-0001,U019 U014 U007,SRC-0102,,EXP-0231,PRT-0231,partial,False,False,,,True
+W10-17,Reverted train layout,160.017,169.017,Spur gear profile and power,ARC-ASSEMBLY-001,CAP-0001,U019 U014 U007,SRC-0102,,EXP-0109,,partial,False,False,,,True
+W10-18,Gear face overlap,160.018,169.018,Spur gear profile and power,ARC-ASSEMBLY-001,CAP-0001,U019 U014 U007,SRC-0102,,EXP-0231,PRT-0231,partial,False,False,,,True
+W10-19,Lewis estimate,160.019,169.019,Spur gear profile and power,ARC-ASSEMBLY-001,,U019 U014 U055,,,,,gap,True,True,,,True
+W10-20,Gear case clearance,160.020,169.020,Spur gear profile and power,ARC-ASSEMBLY-001,CAP-0014,U019 U014 U007,SRC-1038,,EXP-0202,,partial,False,False,,,True
+W11-01,Fixed component datum,170.001,179.001,Assembly mates and clearance,ARC-ASSEMBLY-001,,U007 U028,,,,,gap,True,True,,,True
+W11-02,Concentric mate,170.002,179.002,Assembly mates and clearance,ARC-ASSEMBLY-001,,U007 U028,,,,,gap,True,True,,,True
+W11-03,Flush planar mate,170.003,179.003,Assembly mates and clearance,ARC-ASSEMBLY-001,,U007 U028,,,,,gap,True,True,,,True
+W11-04,Sliding rail,170.004,179.004,Assembly mates and clearance,ARC-ASSEMBLY-001,,U007 U028,,,,,gap,True,True,,,True
+W11-05,Revolute joint,170.005,179.005,Assembly mates and clearance,ARC-ASSEMBLY-001,,U007 U028,,,,,gap,True,True,,,True
+W11-06,Spherical pivot,170.006,179.006,Assembly mates and clearance,ARC-ASSEMBLY-001,,U007 U028,,,,,gap,True,True,,,True
+W11-07,Centered width mate,170.007,179.007,Assembly mates and clearance,ARC-ASSEMBLY-001,,U007 U028,,,,,gap,True,True,,,True
+W11-08,Distance limit stops,170.008,179.008,Assembly mates and clearance,ARC-ASSEMBLY-001,,U007 U028,,,,,gap,True,True,,,True
+W11-09,Gear mate closure,170.009,179.009,Assembly mates and clearance,ARC-ASSEMBLY-001,CAP-0002 CAP-0001,U007 U028,SRC-0206 SRC-0102,,EXP-0108 EXP-0231,PRT-0108 PRT-0231,partial,False,False,SRC-0206,,True
+W11-10,Rack and pinion,170.010,179.010,Assembly mates and clearance,ARC-ASSEMBLY-001,,U007 U028,,,,,gap,True,True,,,True
+W11-11,Screw constraint,170.011,179.011,Assembly mates and clearance,ARC-ASSEMBLY-001,CAP-0003,U007 U028,SRC-0103,,EXP-0101,,partial,False,False,,,True
+W11-12,Constraint redundancy,170.012,179.012,Assembly mates and clearance,ARC-ASSEMBLY-001,CAP-0019,U007 U028,,,EXP-0232,PRT-0232,partial,True,False,,,True
+W11-13,Unresolved reference recovery,170.013,179.013,Assembly mates and clearance,ARC-ASSEMBLY-001,,U007 U028,,,,,gap,True,True,,,True
+W11-14,Contact classification,170.014,179.014,Assembly mates and clearance,ARC-ASSEMBLY-001,CAP-0014,U007 U028,SRC-1038,,EXP-0202,,partial,False,False,,,True
+W11-15,Minimum running clearance,170.015,179.015,Assembly mates and clearance,ARC-ASSEMBLY-001,CAP-0014,U007 U028,SRC-1038,,EXP-0202,,partial,False,False,,,True
+W11-16,Worst-case stack,170.016,179.016,Assembly mates and clearance,ARC-ASSEMBLY-001,,U007 U028 U055,,,,,gap,True,True,,,True
+W11-17,Statistical assembly spread,170.017,179.017,Assembly mates and clearance,ARC-ASSEMBLY-001,CAP-0020,U007 U028 U055,SRC-1046,,,,partial,False,True,SRC-1046,,True
+W11-18,Nested bill of materials,170.018,179.018,Assembly mates and clearance,ARC-ASSEMBLY-001,,U007 U028 U077,,,,,gap,True,True,,,True
+W11-19,Exploded sequence,170.019,179.019,Assembly mates and clearance,ARC-ASSEMBLY-001,,U007 U028 U078,,,,,gap,True,True,,,True
+W11-20,Assembly order constraints,170.020,179.020,Assembly mates and clearance,ARC-ASSEMBLY-001,,U007 U028 U077,,,,,gap,True,True,,,True
+W12-01,Link frame chain,180.001,189.001,Planar motion,ARC-ASSEMBLY-001,CAP-0014,U005 U102 U007,,,EXP-0118,,partial,True,False,,,True
+W12-02,Inverse arm branches,180.002,189.002,Planar motion,ARC-ASSEMBLY-001,CAP-0014,U005 U102 U007,,,EXP-0118,,partial,True,False,,,True
+W12-03,Workspace annulus,180.003,189.003,Planar motion,ARC-ASSEMBLY-001,CAP-0014,U005 U102 U007,,,EXP-0118,,partial,True,False,,,True
+W12-04,Joint branch continuity,180.004,189.004,Planar motion,ARC-ASSEMBLY-001,CAP-0014,U005 U102 U007,,,EXP-0118,,partial,True,False,,,True
+W12-05,Tool center calibration,180.005,189.005,Planar motion,ARC-ASSEMBLY-001,,U005 U102 U007,,,,,gap,True,True,,,True
+W12-06,Planar velocity map,180.006,189.006,Planar motion,ARC-ASSEMBLY-001,CAP-0014,U005 U102 U055,,,EXP-0118,,partial,True,False,,,True
+W12-07,Singularity warning,180.007,189.007,Planar motion,ARC-ASSEMBLY-001,CAP-0014,U005 U102 U055,,,EXP-0118,,partial,True,False,,,True
+W12-08,Damped inverse,180.008,189.008,Planar motion,ARC-ASSEMBLY-001,,U005 U102 U055,,,,,gap,True,True,,,True
+W12-09,Arm static load,180.009,189.009,Planar motion,ARC-ASSEMBLY-001,,U005 U102 U055,,,,,gap,True,True,,,True
+W12-10,Cubic joint trajectory,180.010,189.010,Planar motion,ARC-ASSEMBLY-001,,U005 U102 U055,,,,,gap,True,True,,,True
+W12-11,Quintic motion law,180.011,189.011,Planar motion,ARC-ASSEMBLY-001,,U005 U102 U055,,,,,gap,True,True,,,True
+W12-12,Trapezoidal move,180.012,189.012,Planar motion,ARC-ASSEMBLY-001,,U005 U102 U055,,,,,gap,True,True,,,True
+W12-13,Synchronized axes,180.013,189.013,Planar motion,ARC-ASSEMBLY-001,,U005 U102 U055,,,,,gap,True,True,,,True
+W12-14,Slider crank closure,180.014,189.014,Planar motion,ARC-ASSEMBLY-001,,U005 U102 U007,,,,,gap,True,True,,,True
+W12-15,Four-bar assembly modes,180.015,189.015,Planar motion,ARC-ASSEMBLY-001,,U005 U102 U007,,,,,gap,True,True,,,True
+W12-16,Cam follower rise,180.016,189.016,Planar motion,ARC-ASSEMBLY-001,,U005 U102 U055,,,,,gap,True,True,,,True
+W12-17,Swept collision detection,180.017,189.017,Planar motion,ARC-ASSEMBLY-001,CAP-0014,U005 U102 U007,SRC-1038,,EXP-0202,,partial,False,False,,,True
+W12-18,Link self-clearance,180.018,189.018,Planar motion,ARC-ASSEMBLY-001,CAP-0014,U005 U102 U007,SRC-1038,,EXP-0202,,partial,False,False,,,True
+W12-19,Gripper attachment state,180.019,189.019,Planar motion,ARC-ASSEMBLY-001,CAP-0007,U005 U102 U007,,,EXP-0003,PRT-0003,partial,True,False,,,True
+W12-20,Motion trace replay,180.020,189.020,Planar motion,ARC-ASSEMBLY-001,,U005 U102 U013,,,,,gap,True,True,,,True
+W13-01,Gearbox design brief,190.001,199.001,Gearbox review,ARC-ASSEMBLY-001,CAP-0001 CAP-0002,U046 U041 U077,SRC-0102,,EXP-0109 EXP-0108,PRT-0108,partial,False,False,,,True
+W13-02,Ratio candidate search,190.002,199.002,Gearbox review,ARC-ASSEMBLY-001,CAP-0001,U046 U041 U055,SRC-0102,,EXP-0109,,partial,False,False,,,True
+W13-03,Intermediate key sizing,190.003,199.003,Gearbox review,ARC-ASSEMBLY-001,,U046 U041 U055,,,,,gap,True,True,,,True
+W13-04,Bearing load envelope,190.004,199.004,Gearbox review,ARC-ASSEMBLY-001,CAP-0013,U046 U041 U055,,,EXP-0105,,partial,True,False,,,True
+W13-05,Housing bore alignment,190.005,199.005,Gearbox review,ARC-ASSEMBLY-001,,U046 U041 U007,,,,,gap,True,True,,,True
+W13-06,Axial shim selection,190.006,199.006,Gearbox review,ARC-ASSEMBLY-001,,U046 U041 U007,,,,,gap,True,True,,,True
+W13-07,Case split interference,190.007,199.007,Gearbox review,ARC-ASSEMBLY-001,CAP-0014,U046 U041 U007,SRC-1038,,EXP-0202,,partial,False,False,,,True
+W13-08,Lubricant fill estimate,190.008,199.008,Gearbox review,ARC-ASSEMBLY-001,,U046 U041 U055,,,,,gap,True,True,,,True
+W13-09,Splash immersion,190.009,199.009,Gearbox review,ARC-ASSEMBLY-001,,U046 U041 U055,,,,,gap,True,True,,,True
+W13-10,Breather headspace,190.010,199.010,Gearbox review,ARC-ASSEMBLY-001,,U046 U041 U055,,,,,gap,True,True,,,True
+W13-11,Power balance closure,190.011,199.011,Gearbox review,ARC-ASSEMBLY-001,CAP-0002,U046 U041 U055,SRC-0209 SRC-0206,,EXP-0108,PRT-0108,partial,False,False,SRC-0206,,True
+W13-12,Duty speed schedule,190.012,199.012,Gearbox review,ARC-ASSEMBLY-001,CAP-0002,U046 U041 U055,SRC-0209 SRC-0206,,EXP-0108,PRT-0108,partial,False,False,SRC-0206,,True
+W13-13,Stage mesh signatures,190.013,199.013,Gearbox review,ARC-ASSEMBLY-001,,U046 U041 U055,,,,,gap,True,True,,,True
+W13-14,Gearbox center of gravity,190.014,199.014,Gearbox review,ARC-ASSEMBLY-001,CAP-0005,U046 U041 U055,SRC-0005,,EXP-0004,,partial,False,False,,,True
+W13-15,Access tool envelope,190.015,199.015,Gearbox review,ARC-ASSEMBLY-001,,U046 U041 U007,,,,,gap,True,True,,,True
+W13-16,Service spares breakdown,190.016,199.016,Gearbox review,ARC-ASSEMBLY-001,,U046 U041 U077,,,,,gap,True,True,,,True
+W13-17,Gear drawing release,190.017,199.017,Gearbox review,ARC-ASSEMBLY-001,CAP-0018,U046 U041 U024,SRC-0104,,,,partial,False,True,,,True
+W13-18,Configuration effectivity,190.018,199.018,Gearbox review,ARC-ASSEMBLY-001,,U046 U041 U077,,,,,gap,True,True,,,True
+W13-19,Installed gearbox replay,190.019,199.019,Gearbox review,ARC-ASSEMBLY-001,CAP-0002,U046 U041 U089,SRC-0209 SRC-0206,,EXP-0108,PRT-0108,partial,False,False,SRC-0206,,True
+W13-20,Release evidence closure,190.020,199.020,Gearbox review,ARC-ASSEMBLY-001,,U046 U041 U089,,,,,gap,True,True,,,True
+W14-01,Scaled linear solve,201.001,210.001,Numerics and meshing,ARC-SOLVER-001,CAP-0010,U035 U043 U055,SRC-0201,,,,partial,False,True,,,True
+W14-02,Condition diagnostic,201.002,210.002,Numerics and meshing,ARC-SOLVER-001,CAP-0010,U035 U043 U055,SRC-0201,,,,partial,False,True,,,True
+W14-03,Sparse equilibrium solve,201.003,210.003,Numerics and meshing,ARC-SOLVER-001,CAP-0010,U035 U043 U055,SRC-0201,,,,partial,False,True,,,True
+W14-04,Bracketed root solver,201.004,210.004,Numerics and meshing,ARC-SOLVER-001,,U035 U043 U055,,,,,gap,True,True,,,True
+W14-05,Nonlinear system continuation,201.005,210.005,Numerics and meshing,ARC-SOLVER-001,,U035 U043 U055,,,,,gap,True,True,,,True
+W14-06,Adaptive quadrature,201.006,210.006,Numerics and meshing,ARC-SOLVER-001,,U035 U043 U055,,,,,gap,True,True,,,True
+W14-07,Runge–Kutta stepping,201.007,210.007,Numerics and meshing,ARC-SOLVER-001,CAP-0012,U035 U043 U055,SRC-0202,,EXP-0211,PRT-0211,partial,False,False,SRC-0202,,True
+W14-08,Implicit decay integrator,201.008,210.008,Numerics and meshing,ARC-SOLVER-001,CAP-0012,U035 U043 U055,SRC-0202,,EXP-0211,PRT-0211,partial,False,False,SRC-0202,,True
+W14-09,Bounded minimization,201.009,210.009,Numerics and meshing,ARC-SOLVER-001,CAP-0020,U035 U043 U055,SRC-0210,,EXP-0109,,partial,False,False,,,True
+W14-10,Sensitivity step study,201.010,210.010,Numerics and meshing,ARC-SOLVER-001,CAP-0020,U035 U043 U055,SRC-1053,,,,partial,False,True,SRC-1053,,True
+W14-11,Monotone interpolation,201.011,210.011,Numerics and meshing,ARC-SOLVER-001,,U035 U043 U055,,,,,gap,True,True,,,True
+W14-12,Structured plate mesh,201.012,210.012,Numerics and meshing,ARC-SOLVER-001,CAP-0010,U035 U043 U055,SRC-0106 SRC-0107,,,,partial,False,True,SRC-0106,SRC-0106,True
+W14-13,Tetrahedral orientation,201.013,210.013,Numerics and meshing,ARC-SOLVER-001,CAP-0010,U035 U043 U055,SRC-0106 SRC-0107,,,,partial,False,True,SRC-0106,SRC-0106,True
+W14-14,Element shape quality,201.014,210.014,Numerics and meshing,ARC-SOLVER-001,CAP-0010,U035 U043 U055,SRC-0106 SRC-0107,,,,partial,False,True,SRC-0106,SRC-0106,True
+W14-15,Conforming refinement,201.015,210.015,Numerics and meshing,ARC-SOLVER-001,CAP-0010,U035 U043 U055,SRC-0106 SRC-0107,,,,partial,False,True,SRC-0106,SRC-0106,True
+W14-16,Boundary tag transfer,201.016,210.016,Numerics and meshing,ARC-SOLVER-001,CAP-0010,U035 U043 U055,SRC-0106 SRC-0107,,,,partial,False,True,SRC-0106,SRC-0106,True
+W14-17,Mesh connectivity audit,201.017,210.017,Numerics and meshing,ARC-SOLVER-001,CAP-0010,U035 U043 U055,SRC-0106 SRC-0107,,,,partial,False,True,SRC-0106,SRC-0106,True
+W14-18,Nodal field recovery,201.018,210.018,Numerics and meshing,ARC-SOLVER-001,CAP-0010,U035 U043 U055,SRC-0109,,,,partial,False,True,,,True
+W14-19,Grid convergence estimator,201.019,210.019,Numerics and meshing,ARC-SOLVER-001,CAP-0010,U035 U043 U055,SRC-0201,,EXP-0114,,partial,False,False,,,True
+W14-20,Solver restart compatibility,201.020,210.020,Numerics and meshing,ARC-SOLVER-001,,U035 U043 U089,,,,,gap,True,True,,,True
+W15-01,Truss element stiffness,211.001,220.001,Linear structural response,ARC-SOLVER-001,CAP-0010,U068 U009 U055,SRC-0201,,,,partial,False,True,,,True
+W15-02,Parallel load sharing,211.002,220.002,Linear structural response,ARC-SOLVER-001,,U068 U009 U055,,,,,gap,True,True,,,True
+W15-03,Thermal restraint stress,211.003,220.003,Linear structural response,ARC-SOLVER-001,,U068 U009 U055,,,,,gap,True,True,,,True
+W15-04,Cantilever flexure,211.004,220.004,Linear structural response,ARC-SOLVER-001,CAP-0010,U068 U009 U055,SRC-0201,,EXP-0010 EXP-0114,PRT-0010,partial,False,False,,,True
+W15-05,Distributed beam loading,211.005,220.005,Linear structural response,ARC-SOLVER-001,CAP-0010,U068 U009 U055,SRC-0201,,EXP-0010 EXP-0114 EXP-0241,PRT-0010 PRT-0241,partial,False,False,,,True
+W15-06,Bending stress distribution,211.006,220.006,Linear structural response,ARC-SOLVER-001,CAP-0010,U068 U009 U055,SRC-0201,,EXP-0010 EXP-0114 EXP-0241,PRT-0010 PRT-0241,partial,False,False,,,True
+W15-07,Transverse shear profile,211.007,220.007,Linear structural response,ARC-SOLVER-001,,U068 U009 U055,,,,,gap,True,True,,,True
+W15-08,Hollow shaft torsion,211.008,220.008,Linear structural response,ARC-SOLVER-001,CAP-0013,U068 U009 U055,,,EXP-0106,,partial,True,False,,,True
+W15-09,Principal plane stress,211.009,220.009,Linear structural response,ARC-SOLVER-001,,U068 U009 U055,,,,,gap,True,True,,,True
+W15-10,Distortion energy screen,211.010,220.010,Linear structural response,ARC-SOLVER-001,,U068 U009 U055,,,,,gap,True,True,,,True
+W15-11,Plane stress patch,211.011,220.011,Linear structural response,ARC-SOLVER-001,CAP-0010,U068 U009 U055,SRC-0201 SRC-1052,,,,partial,False,True,SRC-1052,,True
+W15-12,Plane strain confinement,211.012,220.012,Linear structural response,ARC-SOLVER-001,CAP-0010,U068 U009 U055,SRC-0201 SRC-1052,,,,partial,False,True,SRC-1052,,True
+W15-13,Gravity body load,211.013,220.013,Linear structural response,ARC-SOLVER-001,CAP-0010,U068 U009 U055,SRC-0201,,,,partial,False,True,,,True
+W15-14,Consistent pressure mapping,211.014,220.014,Linear structural response,ARC-SOLVER-001,CAP-0010,U068 U009 U055,SRC-0201 SRC-1052,,,,partial,False,True,SRC-1052,,True
+W15-15,Unilateral stop contact,211.015,220.015,Linear structural response,ARC-SOLVER-001,CAP-0014,U068 U009 U055,,,EXP-0119,,partial,True,False,,,True
+W15-16,Coulomb slip threshold,211.016,220.016,Linear structural response,ARC-SOLVER-001,,U068 U009 U055,,,,,gap,True,True,,,True
+W15-17,Euler column stability,211.017,220.017,Linear structural response,ARC-SOLVER-001,,U068 U009 U055,,,,,gap,True,True,,,True
+W15-18,Thin cylinder membrane,211.018,220.018,Linear structural response,ARC-SOLVER-001,,U068 U009 U055,,,,,gap,True,True,,,True
+W15-19,Strain energy recovery,211.019,220.019,Linear structural response,ARC-SOLVER-001,CAP-0010,U068 U009 U055,SRC-0201,,,,partial,False,True,,,True
+W15-20,Stress singularity detection,211.020,220.020,Linear structural response,ARC-SOLVER-001,CAP-0010,U068 U009 U055,SRC-0201,,,,partial,False,True,,,True
+W16-01,Elastic constant derivation,221.001,230.001,Metallurgy and property evidence,ARC-MATERIAL-001,CAP-0010,U109 U062 U055,SRC-0201,,,,partial,False,True,,,True
+W16-02,Engineering to true stress,221.002,230.002,Metallurgy and property evidence,ARC-MATERIAL-001,,U109 U062 U055,,,,,gap,True,True,,,True
+W16-03,Offset yield extraction,221.003,230.003,Metallurgy and property evidence,ARC-MATERIAL-001,,U109 U062 U055,,,,,gap,True,True,,,True
+W16-04,Bilinear hardening,221.004,230.004,Metallurgy and property evidence,ARC-MATERIAL-001,,U109 U062 U055,,,,,gap,True,True,,,True
+W16-05,Plastic return mapping,221.005,230.005,Metallurgy and property evidence,ARC-MATERIAL-001,,U109 U062 U055,,,,,gap,True,True,,,True
+W16-06,Notch fracture screen,221.006,230.006,Metallurgy and property evidence,ARC-MATERIAL-001,,U109 U062 U055,,,,,gap,True,True,,,True
+W16-07,Paris growth increment,221.007,230.007,Metallurgy and property evidence,ARC-MATERIAL-001,,U109 U062 U055,,,,,gap,True,True,,,True
+W16-08,Fatigue curve lookup,221.008,230.008,Metallurgy and property evidence,ARC-MATERIAL-001,CAP-0008,U109 U062 U055,SRC-0006,,EXP-0005,,partial,False,False,,,True
+W16-09,Cumulative damage,221.009,230.009,Metallurgy and property evidence,ARC-MATERIAL-001,CAP-0008,U109 U062 U055,SRC-0006,,EXP-0005,,partial,False,False,,,True
+W16-10,Steady creep,221.010,230.010,Metallurgy and property evidence,ARC-MATERIAL-001,,U109 U062 U055,,,,,gap,True,True,,,True
+W16-11,Wear volume estimate,221.011,230.011,Metallurgy and property evidence,ARC-MATERIAL-001,,U109 U062 U055,,,,,gap,True,True,,,True
+W16-12,Uniform corrosion loss,221.012,230.012,Metallurgy and property evidence,ARC-MATERIAL-001,,U109 U062 U055,,,,,gap,True,True,,,True
+W16-13,Phase fraction lever rule,221.013,230.013,Metallurgy and property evidence,ARC-MATERIAL-001,CAP-0006,U109 U062 U055,SRC-1105,,EXP-0234,,partial,False,False,SRC-1105,,True
+W16-14,Diffusion depth,221.014,230.014,Metallurgy and property evidence,ARC-MATERIAL-001,,U109 U062 U055,,,,,gap,True,True,,,True
+W16-15,Transformation kinetics,221.015,230.015,Metallurgy and property evidence,ARC-MATERIAL-001,,U109 U062 U055,,,,,gap,True,True,,,True
+W16-16,Heat cycle compliance,221.016,230.016,Metallurgy and property evidence,ARC-MATERIAL-001,CAP-0006,U109 U062 U055,SRC-0001,,EXP-0001,,partial,False,False,SRC-0001,,True
+W16-17,Grain intercept estimate,221.017,230.017,Metallurgy and property evidence,ARC-MATERIAL-001,,U109 U062 U055,,,,,gap,True,True,,,True
+W16-18,Composite stiffness bounds,221.018,230.018,Metallurgy and property evidence,ARC-MATERIAL-001,CAP-0010,U109 U062 U055,SRC-0201,,,,partial,False,True,,,True
+W16-19,Laminate thermal mismatch,221.019,230.019,Metallurgy and property evidence,ARC-MATERIAL-001,,U109 U062 U055,,,,,gap,True,True,,,True
+W16-20,Material selection frontier,221.020,230.020,Metallurgy and property evidence,ARC-MATERIAL-001,CAP-0020,U109 U062 U055,SRC-0210,,,,partial,False,True,,,True
+W17-01,Single mode frequency,231.001,240.001,Vibration and modal data,ARC-SOLVER-001,CAP-0013,U074 U010 U055,SRC-0205,,EXP-0113,,partial,False,False,,,True
+W17-02,Static mount sag,231.002,240.002,Vibration and modal data,ARC-SOLVER-001,CAP-0013,U074 U010 U055,SRC-0205,,EXP-0113,,partial,False,False,,,True
+W17-03,Viscous damping ratio,231.003,240.003,Vibration and modal data,ARC-SOLVER-001,CAP-0013,U074 U010 U055,SRC-0205,,EXP-0113,,partial,False,False,,,True
+W17-04,Free decay envelope,231.004,240.004,Vibration and modal data,ARC-SOLVER-001,CAP-0013,U074 U010 U055,SRC-0205,,EXP-0113,,partial,False,False,,,True
+W17-05,Log decrement fit,231.005,240.005,Vibration and modal data,ARC-SOLVER-001,CAP-0013,U074 U010 U055,SRC-0205,,EXP-0113,,partial,False,False,,,True
+W17-06,Forced response amplitude,231.006,240.006,Vibration and modal data,ARC-SOLVER-001,CAP-0013,U074 U010 U055,SRC-0205,,,,partial,False,True,,,True
+W17-07,Base transmissibility,231.007,240.007,Vibration and modal data,ARC-SOLVER-001,CAP-0013,U074 U010 U055,SRC-0205,,,,partial,False,True,,,True
+W17-08,Isolation target sizing,231.008,240.008,Vibration and modal data,ARC-SOLVER-001,CAP-0013,U074 U010 U055,SRC-0205,,,,partial,False,True,,,True
+W17-09,Rotating imbalance force,231.009,240.009,Vibration and modal data,ARC-SOLVER-001,,U074 U010 U055,,,,,gap,True,True,,,True
+W17-10,Coupled modes,231.010,240.010,Vibration and modal data,ARC-SOLVER-001,CAP-0013,U074 U010 U055,SRC-0205,,,,partial,False,True,,,True
+W17-11,Mass normalization,231.011,240.011,Vibration and modal data,ARC-SOLVER-001,,U074 U010 U055,,,,,gap,True,True,,,True
+W17-12,Modal participation,231.012,240.012,Vibration and modal data,ARC-SOLVER-001,,U074 U010 U055,,,,,gap,True,True,,,True
+W17-13,Mode correlation,231.013,240.013,Vibration and modal data,ARC-SOLVER-001,CAP-0013,U074 U010 U055,SRC-1089,,EXP-0235,,partial,False,False,SRC-1089,SRC-1089,True
+W17-14,Rayleigh damping fit,231.014,240.014,Vibration and modal data,ARC-SOLVER-001,,U074 U010 U055,,,,,gap,True,True,,,True
+W17-15,Transient shock response,231.015,240.015,Vibration and modal data,ARC-SOLVER-001,CAP-0013,U074 U010 U055,SRC-0205,,,,partial,False,True,,,True
+W17-16,Newmark energy balance,231.016,240.016,Vibration and modal data,ARC-SOLVER-001,CAP-0013,U074 U010 U055,SRC-0205,,,,partial,False,True,,,True
+W17-17,Spectrum amplitude calibration,231.017,240.017,Vibration and modal data,ARC-SOLVER-001,,U074 U010 U055,,,,,gap,True,True,,,True
+W17-18,Random vibration integration,231.018,240.018,Vibration and modal data,ARC-SOLVER-001,,U074 U010 U055,,,,,gap,True,True,,,True
+W17-19,Instrument tilt mode,231.019,240.019,Vibration and modal data,ARC-SOLVER-001,,U074 U010 U055,,,,,gap,True,True,,,True
+W17-20,Mount acceptance sweep,231.020,240.020,Vibration and modal data,ARC-SOLVER-001,,U074 U010 U055,,,,,gap,True,True,,,True
+W18-01,Pipe connectivity extraction,242.001,251.001,Fluid network balance,ARC-SOLVER-001,,U025 U018 U055,,,,,gap,True,True,,,True
+W18-02,Gravity pressure datum,242.002,251.002,Fluid network balance,ARC-SOLVER-001,,U025 U018 U055,,,,,gap,True,True,,,True
+W18-03,Viscous capillary solver,242.003,251.003,Fluid network balance,ARC-SOLVER-001,CAP-0011,U025 U018 U055,SRC-0204,,EXP-0009 EXP-0111,PRT-0009,partial,False,False,,,True
+W18-04,Rough tube resistance,242.004,251.004,Fluid network balance,ARC-SOLVER-001,CAP-0011,U025 U018 U055,SRC-0204,,EXP-0242,PRT-0242,partial,False,False,,,True
+W18-05,Fitting loss attribution,242.005,251.005,Fluid network balance,ARC-SOLVER-001,CAP-0011,U025 U018 U055,SRC-0204,,,,partial,False,True,,,True
+W18-06,Parallel branch balancing,242.006,251.006,Fluid network balance,ARC-SOLVER-001,CAP-0011,U025 U018 U055,SRC-0208,,EXP-0110,,partial,False,False,,,True
+W18-07,Pump operating intersection,242.007,251.007,Fluid network balance,ARC-SOLVER-001,CAP-0011,U025 U018 U055,SRC-0208,,EXP-0110,,partial,False,False,,,True
+W18-08,Pump affinity rescaling,242.008,251.008,Fluid network balance,ARC-SOLVER-001,CAP-0011,U025 U018 U055,,,EXP-0110,,partial,True,False,,,True
+W18-09,Suction reserve warning,242.009,251.009,Fluid network balance,ARC-SOLVER-001,CAP-0011,U025 U018 U055,SRC-0207,,,,partial,False,True,,,True
+W18-10,Pump staging alternatives,242.010,251.010,Fluid network balance,ARC-SOLVER-001,,U025 U018 U055,,,,,gap,True,True,,,True
+W18-11,Nonreturn valve state,242.011,251.011,Fluid network balance,ARC-SOLVER-001,,U025 U018 U055,,,,,gap,True,True,,,True
+W18-12,Accumulator discharge budget,242.012,251.012,Fluid network balance,ARC-SOLVER-001,,U025 U018 U055,,,,,gap,True,True,,,True
+W18-13,Cylinder thrust envelope,242.013,251.013,Fluid network balance,ARC-SOLVER-001,,U025 U018 U055,,,,,gap,True,True,,,True
+W18-14,Actuator flow synchronization,242.014,251.014,Fluid network balance,ARC-SOLVER-001,,U025 U018 U055,,,,,gap,True,True,,,True
+W18-15,Hydraulic compliance transient,242.015,251.015,Fluid network balance,ARC-SOLVER-001,CAP-0012,U025 U018 U055,SRC-0202,,,,partial,False,True,SRC-0202,,True
+W18-16,Relief path dissipation,242.016,251.016,Fluid network balance,ARC-SOLVER-001,,U025 U018 U055,,,,,gap,True,True,,,True
+W18-17,Reservoir depletion event,242.017,251.017,Fluid network balance,ARC-SOLVER-001,,U025 U018 U055,,,,,gap,True,True,,,True
+W18-18,Orifice metering map,242.018,251.018,Fluid network balance,ARC-SOLVER-001,,U025 U018 U055,,,,,gap,True,True,,,True
+W18-19,Rapid closure screening,242.019,251.019,Fluid network balance,ARC-SOLVER-001,,U025 U018 U055,,,,,gap,True,True,,,True
+W18-20,Leak isolation replay,242.020,251.020,Fluid network balance,ARC-SOLVER-001,,U025 U018 U055,,,,,gap,True,True,,,True
+W19-01,Composite slab conduction,252.001,261.001,Thermal transport,ARC-SOLVER-001,CAP-0012,U048 U069 U055,,,EXP-0112,,partial,True,False,,,True
+W19-02,Cylindrical insulation sizing,252.002,261.002,Thermal transport,ARC-SOLVER-001,,U048 U069 U055,,,,,gap,True,True,,,True
+W19-03,Interface contact resistance,252.003,261.003,Thermal transport,ARC-SOLVER-001,CAP-0012,U048 U069 U055,,,EXP-0112,,partial,True,False,,,True
+W19-04,Orthotropic spreader mapping,252.004,261.004,Thermal transport,ARC-SOLVER-001,,U048 U069 U055,,,,,gap,True,True,,,True
+W19-05,Internally heated board,252.005,261.005,Thermal transport,ARC-SOLVER-001,,U048 U069 U055,,,,,gap,True,True,,,True
+W19-06,Convection boundary fitting,252.006,261.006,Thermal transport,ARC-SOLVER-001,CAP-0012,U048 U069 U055,SRC-0202,,EXP-0211,PRT-0211,partial,False,False,SRC-0202,,True
+W19-07,Enclosure radiation exchange,252.007,261.007,Thermal transport,ARC-SOLVER-001,,U048 U069 U055,,,,,gap,True,True,,,True
+W19-08,View factor conservation,252.008,261.008,Thermal transport,ARC-SOLVER-001,,U048 U069 U055,,,,,gap,True,True,,,True
+W19-09,Straight fin efficiency,252.009,261.009,Thermal transport,ARC-SOLVER-001,CAP-0012,U048 U069 U055,SRC-0202,,EXP-0211,PRT-0211,partial,False,False,SRC-0202,,True
+W19-10,Lumped cooldown eligibility,252.010,261.010,Thermal transport,ARC-SOLVER-001,CAP-0012,U048 U069 U055,SRC-0202,,EXP-0116,,partial,False,False,SRC-0202,,True
+W19-11,Phase change storage,252.011,261.011,Thermal transport,ARC-SOLVER-001,,U048 U069 U055,,,,,gap,True,True,,,True
+W19-12,Conductivity interpolation,252.012,261.012,Thermal transport,ARC-SOLVER-001,CAP-0006,U048 U069 U055,SRC-0207,,,,partial,False,True,,,True
+W19-13,Heat source projection,252.013,261.013,Thermal transport,ARC-SOLVER-001,,U048 U069 U055,,,,,gap,True,True,,,True
+W19-14,Thermostat cycling,252.014,261.014,Thermal transport,ARC-SOLVER-001,CAP-0012,U048 U069 U055,SRC-0202,,EXP-0116,,partial,False,False,SRC-0202,,True
+W19-15,Thermal expansion clearance,252.015,261.015,Thermal transport,ARC-SOLVER-001,CAP-0012,U048 U069 U055,,,EXP-0115,,partial,True,False,,,True
+W19-16,Cooling path partition,252.016,261.016,Thermal transport,ARC-SOLVER-001,CAP-0012,U048 U069 U055,,,EXP-0112,,partial,True,False,,,True
+W19-17,Thermocouple response correction,252.017,261.017,Thermal transport,ARC-SOLVER-001,CAP-0012,U048 U069 U055,SRC-0202,,EXP-0116,,partial,False,False,SRC-0202,,True
+W19-18,Transient penetration depth,252.018,261.018,Thermal transport,ARC-SOLVER-001,CAP-0012,U048 U069 U055,SRC-0202,,EXP-0116,,partial,False,False,SRC-0202,,True
+W19-19,Heat sink mass trade,252.019,261.019,Thermal transport,ARC-SOLVER-001,CAP-0020,U048 U069 U055,SRC-0210,,EXP-0212,,partial,False,False,,,True
+W19-20,Thermal hotspot persistence,252.020,261.020,Thermal transport,ARC-SOLVER-001,,U048 U069 U077,,,,,gap,True,True,,,True
+W20-01,Duct volume extraction,262.001,271.001,Duct flow and CFD,ARC-SOLVER-001,,U053 U088 U052,,,,,gap,True,True,,,True
+W20-02,Hydraulic inlet scaling,262.002,271.002,Duct flow and CFD,ARC-SOLVER-001,CAP-0011,U053 U088 U055,SRC-0204,,EXP-0009 EXP-0111,PRT-0009,partial,False,False,,,True
+W20-03,CFD regime gate,262.003,271.003,Duct flow and CFD,ARC-SOLVER-001,CAP-0011,U053 U088 U055,SRC-0204,,EXP-0009 EXP-0111,PRT-0009,partial,False,False,,,True
+W20-04,Boundary layer extrusion,262.004,271.004,Duct flow and CFD,ARC-SOLVER-001,,U053 U088 U055,,,,,gap,True,True,,,True
+W20-05,Wall resolution estimator,262.005,271.005,Duct flow and CFD,ARC-SOLVER-001,,U053 U088 U055,,,,,gap,True,True,,,True
+W20-06,Fan pressure jump,262.006,271.006,Duct flow and CFD,ARC-SOLVER-001,CAP-0011,U053 U088 U055,,,EXP-0110,,partial,True,False,,,True
+W20-07,Fan torque demand,262.007,271.007,Duct flow and CFD,ARC-SOLVER-001,CAP-0011,U053 U088 U055,,,EXP-0110,,partial,True,False,,,True
+W20-08,Fully developed inlet,262.008,271.008,Duct flow and CFD,ARC-SOLVER-001,CAP-0011,U053 U088 U055,SRC-0204,,EXP-0009 EXP-0111,PRT-0009,partial,False,False,,,True
+W20-09,Channel viscous reference,262.009,271.009,Duct flow and CFD,ARC-SOLVER-001,CAP-0011,U053 U088 U055,SRC-0204,,EXP-0009 EXP-0111,PRT-0009,partial,False,False,,,True
+W20-10,Advection boundedness,262.010,271.010,Duct flow and CFD,ARC-SOLVER-001,,U053 U088 U055,,,,,gap,True,True,,,True
+W20-11,Pressure correction gauge,262.011,271.011,Duct flow and CFD,ARC-SOLVER-001,CAP-0011,U053 U088 U055,SRC-1082,,,,partial,False,True,SRC-1082,SRC-1082,True
+W20-12,Turbulence inlet synthesis,262.012,271.012,Duct flow and CFD,ARC-SOLVER-001,CAP-0011,U053 U088 U055,SRC-1082,,,,partial,False,True,SRC-1082,SRC-1082,True
+W20-13,Diffuser pressure recovery,262.013,271.013,Duct flow and CFD,ARC-SOLVER-001,,U053 U088 U055,,,,,gap,True,True,,,True
+W20-14,Reverse flow zoning,262.014,271.014,Duct flow and CFD,ARC-SOLVER-001,,U053 U088 U055,,,,,gap,True,True,,,True
+W20-15,Duct mixing scalar,262.015,271.015,Duct flow and CFD,ARC-SOLVER-001,,U053 U088 U055,,,,,gap,True,True,,,True
+W20-16,Bend separation locator,262.016,271.016,Duct flow and CFD,ARC-SOLVER-001,,U053 U088 U055,,,,,gap,True,True,,,True
+W20-17,Flow straightener penalty,262.017,271.017,Duct flow and CFD,ARC-SOLVER-001,,U053 U088 U055,,,,,gap,True,True,,,True
+W20-18,Exit uniformity index,262.018,271.018,Duct flow and CFD,ARC-SOLVER-001,,U053 U088 U055,,,,,gap,True,True,,,True
+W20-19,Duct grid extrapolation,262.019,271.019,Duct flow and CFD,ARC-SOLVER-001,CAP-0010,U053 U088 U055,SRC-0106,,EXP-0114,,partial,False,False,SRC-0106,SRC-0106,True
+W20-20,Fan stall branch warning,262.020,271.020,Duct flow and CFD,ARC-SOLVER-001,CAP-0011,U053 U088 U055,,,EXP-0110,,partial,True,False,,,True
+W21-01,Counterflow thermal duty,272.001,281.001,Cooling loop,ARC-SOLVER-001,,U018 U047 U055,,,,,gap,True,True,,,True
+W21-02,Equal approach limit,272.002,281.002,Cooling loop,ARC-SOLVER-001,,U018 U047 U055,,,,,gap,True,True,,,True
+W21-03,Parallel exchanger effectiveness,272.003,281.003,Cooling loop,ARC-SOLVER-001,,U018 U047 U055,,,,,gap,True,True,,,True
+W21-04,Balanced counterflow sizing,272.004,281.004,Cooling loop,ARC-SOLVER-001,,U018 U047 U055,,,,,gap,True,True,,,True
+W21-05,Crossflow radiator map,272.005,281.005,Cooling loop,ARC-SOLVER-001,,U018 U047 U055,,,,,gap,True,True,,,True
+W21-06,Tube bank fouling,272.006,281.006,Cooling loop,ARC-SOLVER-001,,U018 U047 U055,,,,,gap,True,True,,,True
+W21-07,Coolant mixture lookup,272.007,281.007,Cooling loop,ARC-SOLVER-001,CAP-0006,U018 U047 U055,SRC-0207,,,,partial,False,True,,,True
+W21-08,Radiator bypass control,272.008,281.008,Cooling loop,ARC-SOLVER-001,,U018 U047 U055,,,,,gap,True,True,,,True
+W21-09,Boiling margin tracker,272.009,281.009,Cooling loop,ARC-SOLVER-001,CAP-0006,U018 U047 U055,SRC-0207,,,,partial,False,True,,,True
+W21-10,Expansion tank sizing,272.010,281.010,Cooling loop,ARC-SOLVER-001,,U018 U047 U055,,,,,gap,True,True,,,True
+W21-11,Vehicle ram air,272.011,281.011,Cooling loop,ARC-SOLVER-001,,U018 U047 U055,,,,,gap,True,True,,,True
+W21-12,Shutter airflow control,272.012,281.012,Cooling loop,ARC-SOLVER-001,,U018 U047 U055,,,,,gap,True,True,,,True
+W21-13,Coolant starvation detection,272.013,281.013,Cooling loop,ARC-SOLVER-001,,U018 U047 U055,,,,,gap,True,True,,,True
+W21-14,Radiator fan scheduling,272.014,281.014,Cooling loop,ARC-SOLVER-001,CAP-0011,U018 U047 U055,,,EXP-0110,,partial,True,False,,,True
+W21-15,Afterrun thermal soak,272.015,281.015,Cooling loop,ARC-SOLVER-001,CAP-0012,U018 U047 U055,SRC-0202,,EXP-0116,,partial,False,False,SRC-0202,,True
+W21-16,Segmented radiator distribution,272.016,281.016,Cooling loop,ARC-SOLVER-001,,U018 U047 U055,,,,,gap,True,True,,,True
+W21-17,Heat balance reconciliation,272.017,281.017,Cooling loop,ARC-SOLVER-001,CAP-0012,U018 U047 U055,SRC-0202,,EXP-0116,,partial,False,False,SRC-0202,,True
+W21-18,Altitude cooling derate,272.018,281.018,Cooling loop,ARC-SOLVER-001,CAP-0006,U018 U047 U055,SRC-0207,,,,partial,False,True,,,True
+W21-19,Exchanger conductance diagnosis,272.019,281.019,Cooling loop,ARC-SOLVER-001,,U018 U047 U055,,,,,gap,True,True,,,True
+W21-20,Cooling cycle endurance,272.020,281.020,Cooling loop,ARC-SOLVER-001,,U018 U047 U055,,,,,gap,True,True,,,True
+W22-01,DC network operating point,283.001,292.001,Motor and drive power,ARC-SOLVER-001,,U045 U049 U055,,,,,gap,True,True,,,True
+W22-02,Armature current evolution,283.002,292.002,Motor and drive power,ARC-SOLVER-001,CAP-0014,U045 U049 U055,SRC-0202,,,,partial,False,True,SRC-0202,,True
+W22-03,Motor torque speed map,283.003,292.003,Motor and drive power,ARC-SOLVER-001,,U045 U049 U055,,,,,gap,True,True,,,True
+W22-04,Three phase real power,283.004,292.004,Motor and drive power,ARC-SOLVER-001,,U045 U049 U055,,,,,gap,True,True,,,True
+W22-05,Pole pair synchronization,283.005,292.005,Motor and drive power,ARC-SOLVER-001,,U045 U049 U055,,,,,gap,True,True,,,True
+W22-06,Rotating current coordinates,283.006,292.006,Motor and drive power,ARC-SOLVER-001,,U045 U049 U055,,,,,gap,True,True,,,True
+W22-07,Magnet torque component,283.007,292.007,Motor and drive power,ARC-SOLVER-001,,U045 U049 U055,,,,,gap,True,True,,,True
+W22-08,Current circle limiter,283.008,292.008,Motor and drive power,ARC-SOLVER-001,,U045 U049 U055,,,,,gap,True,True,,,True
+W22-09,Back EMF voltage ceiling,283.009,292.009,Motor and drive power,ARC-SOLVER-001,,U045 U049 U055,,,,,gap,True,True,,,True
+W22-10,PWM buck drive,283.010,292.010,Motor and drive power,ARC-SOLVER-001,,U045 U049 U055,,,,,gap,True,True,,,True
+W22-11,Inverter switching loss,283.011,292.011,Motor and drive power,ARC-SOLVER-001,,U045 U049 U055,,,,,gap,True,True,,,True
+W22-12,Winding thermal resistance shift,283.012,292.012,Motor and drive power,ARC-SOLVER-001,,U045 U049 U055,,,,,gap,True,True,,,True
+W22-13,Iron loss separation,283.013,292.013,Motor and drive power,ARC-SOLVER-001,,U045 U049 U055,,,,,gap,True,True,,,True
+W22-14,Ideal gear reflection,283.014,292.014,Motor and drive power,ARC-SOLVER-001,CAP-0002,U045 U049 U055,SRC-0206 SRC-0209,,EXP-0108,PRT-0108,partial,False,False,SRC-0206,,True
+W22-15,Transmission efficiency cascade,283.015,292.015,Motor and drive power,ARC-SOLVER-001,CAP-0002,U045 U049 U055,SRC-0206 SRC-0209,,EXP-0108,PRT-0108,partial,False,False,SRC-0206,,True
+W22-16,Rotor acceleration trajectory,283.016,292.016,Motor and drive power,ARC-SOLVER-001,CAP-0014,U045 U049 U055,SRC-0202,,,,partial,False,True,SRC-0202,,True
+W22-17,Regenerative clipping,283.017,292.017,Motor and drive power,ARC-SOLVER-001,,U045 U049 U055,,,,,gap,True,True,,,True
+W22-18,Current regulator windup,283.018,292.018,Motor and drive power,ARC-SOLVER-001,,U045 U049 U055,,,,,gap,True,True,,,True
+W22-19,Electrical angle alignment,283.019,292.019,Motor and drive power,ARC-SOLVER-001,CAP-0021,U045 U049 U055,SRC-0203,,EXP-0008,PRT-0008,partial,False,False,,,True
+W22-20,Drive cycle RMS load,283.020,292.020,Motor and drive power,ARC-SOLVER-001,,U045 U049 U055,,,,,gap,True,True,,,True
+W23-01,Effort flow adapters,293.001,302.001,Coupling and co-simulation,ARC-SOLVER-001,CAP-0021,U054 U046 U055,SRC-0203,,EXP-0008,PRT-0008,partial,False,False,,,True
+W23-02,Coupling dependency graph,293.002,302.002,Coupling and co-simulation,ARC-SOLVER-001,,U054 U046 U077,,,,,gap,True,True,,,True
+W23-03,Algebraic loop iteration,293.003,302.003,Coupling and co-simulation,ARC-SOLVER-001,CAP-0020,U054 U046 U055,SRC-0208,,,,partial,False,True,,,True
+W23-04,Adaptive interface relaxation,293.004,302.004,Coupling and co-simulation,ARC-SOLVER-001,CAP-0020,U054 U046 U055,SRC-0208,,,,partial,False,True,,,True
+W23-05,Multirate power transfer,293.005,302.005,Coupling and co-simulation,ARC-SOLVER-001,CAP-0002,U054 U046 U055,SRC-0209,,EXP-0108,PRT-0108,partial,False,False,,,True
+W23-06,Cross-mesh heat mapping,293.006,302.006,Coupling and co-simulation,ARC-SOLVER-001,,U054 U046 U055,,,,,gap,True,True,,,True
+W23-07,Conservative force distribution,293.007,302.007,Coupling and co-simulation,ARC-SOLVER-001,,U054 U046 U055,,,,,gap,True,True,,,True
+W23-08,Kinematic power duality,293.008,302.008,Coupling and co-simulation,ARC-SOLVER-001,CAP-0002,U054 U046 U055,SRC-0209,,EXP-0108,PRT-0108,partial,False,False,,,True
+W23-09,Thermoelastic restraint,293.009,302.009,Coupling and co-simulation,ARC-SOLVER-001,,U054 U046 U055,,,,,gap,True,True,,,True
+W23-10,Hydraulic piston coupling,293.010,302.010,Coupling and co-simulation,ARC-SOLVER-001,,U054 U046 U055,,,,,gap,True,True,,,True
+W23-11,Fan motor equilibrium,293.011,302.011,Coupling and co-simulation,ARC-SOLVER-001,CAP-0011,U054 U046 U055,SRC-0208,,EXP-0110,,partial,False,False,,,True
+W23-12,Electrothermal runaway boundary,293.012,302.012,Coupling and co-simulation,ARC-SOLVER-001,,U054 U046 U055,,,,,gap,True,True,,,True
+W23-13,Temperature derating response,293.013,302.013,Coupling and co-simulation,ARC-SOLVER-001,,U054 U046 U055,,,,,gap,True,True,,,True
+W23-14,Viscous heating feedback,293.014,302.014,Coupling and co-simulation,ARC-SOLVER-001,,U054 U046 U055,,,,,gap,True,True,,,True
+W23-15,Thermal gap conductance switch,293.015,302.015,Coupling and co-simulation,ARC-SOLVER-001,CAP-0012,U054 U046 U055,,,EXP-0112,,partial,True,False,,,True
+W23-16,Co-simulation rollback,293.016,302.016,Coupling and co-simulation,ARC-SOLVER-001,,U054 U046 U077,,,,,gap,True,True,,,True
+W23-17,Interface event ordering,293.017,302.017,Coupling and co-simulation,ARC-SOLVER-001,CAP-0012,U054 U046 U077,SRC-0202,,,,partial,False,True,SRC-0202,,True
+W23-18,Partition energy drift,293.018,302.018,Coupling and co-simulation,ARC-SOLVER-001,CAP-0002,U054 U046 U055,SRC-0209,,EXP-0108,PRT-0108,partial,False,False,,,True
+W23-19,Coupled initial consistency,293.019,302.019,Coupling and co-simulation,ARC-SOLVER-001,CAP-0020,U054 U046 U055,SRC-0208,,,,partial,False,True,,,True
+W23-20,Delayed sensor feedback,293.020,302.020,Coupling and co-simulation,ARC-SOLVER-001,,U054 U046 U055,,,,,gap,True,True,,,True
+W24-01,Runge Kutta event restart,303.001,312.001,Transient integration,ARC-SOLVER-001,CAP-0012,U070 U066 U055,SRC-0202,,EXP-0211,PRT-0211,partial,False,False,SRC-0202,,True
+W24-02,Embedded step acceptance,303.002,312.002,Transient integration,ARC-SOLVER-001,CAP-0012,U070 U066 U055,SRC-0202,,EXP-0211,PRT-0211,partial,False,False,SRC-0202,,True
+W24-03,Stiff decay fallback,303.003,312.003,Transient integration,ARC-SOLVER-001,CAP-0012,U070 U066 U055,SRC-0202,,EXP-0211,PRT-0211,partial,False,False,SRC-0202,,True
+W24-04,Trapezoidal oscillation warning,303.004,312.004,Transient integration,ARC-SOLVER-001,CAP-0012,U070 U066 U055,SRC-0202,,EXP-0211,PRT-0211,partial,False,False,SRC-0202,,True
+W24-05,BDF history management,303.005,312.005,Transient integration,ARC-SOLVER-001,CAP-0012,U070 U066 U055,SRC-0202,,EXP-0211,PRT-0211,partial,False,False,SRC-0202,,True
+W24-06,Symplectic oscillator,303.006,312.006,Transient integration,ARC-SOLVER-001,CAP-0013,U070 U066 U055,SRC-0205,,EXP-0113,,partial,False,False,,,True
+W24-07,Newmark structural response,303.007,312.007,Transient integration,ARC-SOLVER-001,CAP-0013,U070 U066 U055,SRC-0205,,EXP-0113,,partial,False,False,,,True
+W24-08,Event localization,303.008,312.008,Transient integration,ARC-SOLVER-001,CAP-0012,U070 U066 U055,SRC-0202,,EXP-0211,PRT-0211,partial,False,False,SRC-0202,,True
+W24-09,Restitution restart,303.009,312.009,Transient integration,ARC-SOLVER-001,CAP-0014,U070 U066 U055,,,EXP-0015,,partial,True,False,,,True
+W24-10,Dense output reconstruction,303.010,312.010,Transient integration,ARC-SOLVER-001,CAP-0012,U070 U066 U055,SRC-0202,,EXP-0211,PRT-0211,partial,False,False,SRC-0202,,True
+W24-11,Discontinuous excitation splitting,303.011,312.011,Transient integration,ARC-SOLVER-001,CAP-0012,U070 U066 U055,SRC-0202,,EXP-0211,PRT-0211,partial,False,False,SRC-0202,,True
+W24-12,Constraint drift correction,303.012,312.012,Transient integration,ARC-SOLVER-001,,U070 U066 U055,,,,,gap,True,True,,,True
+W24-13,Implicit Newton convergence,303.013,312.013,Transient integration,ARC-SOLVER-001,,U070 U066 U055,,,,,gap,True,True,,,True
+W24-14,Jacobian consistency monitor,303.014,312.014,Transient integration,ARC-SOLVER-001,CAP-0020,U070 U066 U055,SRC-1053,,,,partial,False,True,SRC-1053,,True
+W24-15,Spatial diffusion stability,303.015,312.015,Transient integration,ARC-SOLVER-001,,U070 U066 U055,,,,,gap,True,True,,,True
+W24-16,Time refinement estimator,303.016,312.016,Transient integration,ARC-SOLVER-001,CAP-0012,U070 U066 U055,SRC-0202,,EXP-0211,PRT-0211,partial,False,False,SRC-0202,,True
+W24-17,Scaled residual acceptance,303.017,312.017,Transient integration,ARC-SOLVER-001,,U070 U066 U055,,,,,gap,True,True,,,True
+W24-18,Cycle steady-state detection,303.018,312.018,Transient integration,ARC-SOLVER-001,,U070 U066 U055,,,,,gap,True,True,,,True
+W24-19,Adaptive checkpoint replay,303.019,312.019,Transient integration,ARC-SOLVER-001,CAP-0012,U070 U066 U055,SRC-0202,,EXP-0211,PRT-0211,partial,False,False,SRC-0202,,True
+W24-20,Transient extrema capture,303.020,312.020,Transient integration,ARC-SOLVER-001,CAP-0012,U070 U066 U055,SRC-0202,,EXP-0211,PRT-0211,partial,False,False,SRC-0202,,True
+W25-01,Factorial experiment builder,313.001,322.001,Reduced models and experiment design,ARC-SOLVER-001,,U056 U073 U055,,,,,gap,True,True,,,True
+W25-02,Blocked randomization,313.002,322.002,Reduced models and experiment design,ARC-SOLVER-001,,U056 U073 U055,,,,,gap,True,True,,,True
+W25-03,Orthogonal contrast analysis,313.003,322.003,Reduced models and experiment design,ARC-SOLVER-001,,U056 U073 U055,,,,,gap,True,True,,,True
+W25-04,Central composite design,313.004,322.004,Reduced models and experiment design,ARC-SOLVER-001,,U056 U073 U055,,,,,gap,True,True,,,True
+W25-05,Paired experiment comparison,313.005,322.005,Reduced models and experiment design,ARC-SOLVER-001,CAP-0020,U056 U073 U055,SRC-1046,,,,partial,False,True,SRC-1046,,True
+W25-06,Replicate variance partition,313.006,322.006,Reduced models and experiment design,ARC-SOLVER-001,CAP-0020,U056 U073 U055,SRC-1046,,,,partial,False,True,SRC-1046,,True
+W25-07,Spectral response extraction,313.007,322.007,Reduced models and experiment design,ARC-SOLVER-001,,U056 U073 U055,,,,,gap,True,True,,,True
+W25-08,Transfer function identification,313.008,322.008,Reduced models and experiment design,ARC-SOLVER-001,CAP-0012,U056 U073 U055,SRC-0205,,,,partial,False,True,,,True
+W25-09,Time delay alignment,313.009,322.009,Reduced models and experiment design,ARC-SOLVER-001,,U056 U073 U055,,,,,gap,True,True,,,True
+W25-10,Static parameter identification,313.010,322.010,Reduced models and experiment design,ARC-SOLVER-001,,U056 U073 U055,,,,,gap,True,True,,,True
+W25-11,Sensor outlier review,313.011,322.011,Reduced models and experiment design,ARC-SOLVER-001,,U056 U073 U055,,,,,gap,True,True,,,True
+W25-12,Modal basis reduction,313.012,322.012,Reduced models and experiment design,ARC-SOLVER-001,CAP-0020,U056 U073 U055,SRC-1050,,EXP-0212,,partial,False,False,SRC-1050,,True
+W25-13,Static condensation,313.013,322.013,Reduced models and experiment design,ARC-SOLVER-001,,U056 U073 U055,,,,,gap,True,True,,,True
+W25-14,Snapshot proper orthogonal decomposition,313.014,322.014,Reduced models and experiment design,ARC-SOLVER-001,CAP-0020,U056 U073 U055,SRC-1050,,EXP-0212,,partial,False,False,SRC-1050,,True
+W25-15,Projection reconstruction error,313.015,322.015,Reduced models and experiment design,ARC-SOLVER-001,CAP-0020,U056 U073 U055,SRC-1050,,EXP-0212,,partial,False,False,SRC-1050,,True
+W25-16,Balanced state removal,313.016,322.016,Reduced models and experiment design,ARC-SOLVER-001,CAP-0020,U056 U073 U055,SRC-1050,,,,partial,False,True,SRC-1050,,True
+W25-17,Reduced model passivity,313.017,322.017,Reduced models and experiment design,ARC-SOLVER-001,,U056 U073 U055,,,,,gap,True,True,,,True
+W25-18,Step response metrics,313.018,322.018,Reduced models and experiment design,ARC-SOLVER-001,CAP-0012,U056 U073 U055,SRC-0205,,,,partial,False,True,,,True
+W25-19,Experiment resource selection,313.019,322.019,Reduced models and experiment design,ARC-SOLVER-001,CAP-0020,U056 U073 U089,,,EXP-0212,,partial,True,False,,,True
+W25-20,Failed sweep recovery,313.020,322.020,Reduced models and experiment design,ARC-SOLVER-001,,U056 U073 U089,,,,,gap,True,True,,,True
+W26-01,Battery series parallel synthesis,323.001,332.001,Vehicle evidence ledger,ARC-RESULTS-001,,U045 U055,,,,,gap,True,True,,,True
+W26-02,Pack power feasibility,323.002,332.002,Vehicle evidence ledger,ARC-RESULTS-001,,U045 U055,,,,,gap,True,True,,,True
+W26-03,Charge state tracking,323.003,332.003,Vehicle evidence ledger,ARC-RESULTS-001,,U045 U055,,,,,gap,True,True,,,True
+W26-04,Battery polarization state,323.004,332.004,Vehicle evidence ledger,ARC-RESULTS-001,,U045 U055,,,,,gap,True,True,,,True
+W26-05,Battery temperature limits,323.005,332.005,Vehicle evidence ledger,ARC-RESULTS-001,CAP-0012,U045 U055,SRC-0202,,EXP-0116,,partial,False,False,SRC-0202,,True
+W26-06,Road load force budget,323.006,332.006,Vehicle evidence ledger,ARC-RESULTS-001,,U045 U055,,,,,gap,True,True,,,True
+W26-07,Grade launch torque,323.007,332.007,Vehicle evidence ledger,ARC-RESULTS-001,CAP-0002,U045 U055,SRC-0209,,EXP-0108,PRT-0108,partial,False,False,,,True
+W26-08,Wheel slip reference,323.008,332.008,Vehicle evidence ledger,ARC-RESULTS-001,,U045 U055,,,,,gap,True,True,,,True
+W26-09,Traction allocation,323.009,332.009,Vehicle evidence ledger,ARC-RESULTS-001,,U045 U055,,,,,gap,True,True,,,True
+W26-10,Speed trace feasibility,323.010,332.010,Vehicle evidence ledger,ARC-RESULTS-001,,U045 U055,,,,,gap,True,True,,,True
+W26-11,Accessory demand conversion,323.011,332.011,Vehicle evidence ledger,ARC-RESULTS-001,,U045 U055,,,,,gap,True,True,,,True
+W26-12,Drivetrain loss ledger,323.012,332.012,Vehicle evidence ledger,ARC-RESULTS-001,CAP-0002,U045 U055,SRC-0209,,EXP-0108,PRT-0108,partial,False,False,,,True
+W26-13,Traction cooling allocation,323.013,332.013,Vehicle evidence ledger,ARC-RESULTS-001,CAP-0012,U045 U055,,,EXP-0112,,partial,True,False,,,True
+W26-14,Heat limited limp mode,323.014,332.014,Vehicle evidence ledger,ARC-RESULTS-001,,U045 U055,,,,,gap,True,True,,,True
+W26-15,Regeneration descent budget,323.015,332.015,Vehicle evidence ledger,ARC-RESULTS-001,,U045 U055,,,,,gap,True,True,,,True
+W26-16,Route energy intensity,323.016,332.016,Vehicle evidence ledger,ARC-RESULTS-001,,U045 U055,,,,,gap,True,True,,,True
+W26-17,Range reserve comparison,323.017,332.017,Vehicle evidence ledger,ARC-RESULTS-001,,U045 U055,,,,,gap,True,True,,,True
+W26-18,Brake blending thermal load,323.018,332.018,Vehicle evidence ledger,ARC-RESULTS-001,,U045 U055,,,,,gap,True,True,,,True
+W26-19,Cycle energy audit,323.019,332.019,Vehicle evidence ledger,ARC-RESULTS-001,CAP-0002,U045 U055,SRC-0209,,EXP-0108,PRT-0108,partial,False,False,,,True
+W26-20,EV package replay,323.020,332.020,Vehicle evidence ledger,ARC-RESULTS-001,,U045 U055 U089,,,,,gap,True,True,,,True
+W27-01,Revision scoped indexing,334.001,343.001,Evidence retrieval,ARC-AI-001,CAP-0016,U076 U038 U040,SRC-0304,,EXP-0013,,partial,False,False,,SRC-0304,True
+W27-02,Assembly graph retrieval,334.002,343.002,Evidence retrieval,ARC-AI-001,,U076 U038 U040,,,,,gap,True,True,,,True
+W27-03,Quantity aware matching,334.003,343.003,Evidence retrieval,ARC-AI-001,CAP-0021,U076 U038 U040,SRC-0203,,EXP-0008,PRT-0008,partial,False,False,,,True
+W27-04,Material property grounding,334.004,343.004,Evidence retrieval,ARC-AI-001,CAP-0006,U076 U038 U040,SRC-0001,,EXP-0001,,partial,False,False,SRC-0001,,True
+W27-05,Standard edition resolution,334.005,343.005,Evidence retrieval,ARC-AI-001,,U076 U038 U040,,,,,gap,True,True,,,True
+W27-06,Metadata permission filtering,334.006,343.006,Evidence retrieval,ARC-AI-001,CAP-0007,U076 U038 U040,,,EXP-0003,PRT-0003,partial,True,False,,,True
+W27-07,Hybrid evidence ranking,334.007,343.007,Evidence retrieval,ARC-AI-001,CAP-0016,U076 U038 U040,SRC-0304,,EXP-0013,,partial,False,False,,SRC-0304,True
+W27-08,Geometry similarity search,334.008,343.008,Evidence retrieval,ARC-AI-001,,U076 U038 U040,,,,,gap,True,True,,,True
+W27-09,Constraint context capture,334.009,343.009,Evidence retrieval,ARC-AI-001,,U076 U038 U040,,,,,gap,True,True,,,True
+W27-10,Evidence chunk reconstruction,334.010,343.010,Evidence retrieval,ARC-AI-001,CAP-0016,U076 U038 U040,SRC-0304,,EXP-0013,,partial,False,False,,SRC-0304,True
+W27-11,Result freshness filtering,334.011,343.011,Evidence retrieval,ARC-AI-001,CAP-0016,U076 U038 U040,SRC-0304,,EXP-0013,,partial,False,False,,SRC-0304,True
+W27-12,Conflicting claims display,334.012,343.012,Evidence retrieval,ARC-AI-001,,U076 U038 U040,,,,,gap,True,True,,,True
+W27-13,Query intent disambiguation,334.013,343.013,Evidence retrieval,ARC-AI-001,,U076 U038 U040,,,,,gap,True,True,,,True
+W27-14,Drawing region attribution,334.014,343.014,Evidence retrieval,ARC-AI-001,,U076 U038 U040,,,,,gap,True,True,,,True
+W27-15,BOM occurrence retrieval,334.015,343.015,Evidence retrieval,ARC-AI-001,,U076 U038 U040,,,,,gap,True,True,,,True
+W27-16,Supplier evidence expiry,334.016,343.016,Evidence retrieval,ARC-AI-001,CAP-0007,U076 U038 U040,,,EXP-0003,PRT-0003,partial,True,False,,,True
+W27-17,Context budget packing,334.017,343.017,Evidence retrieval,ARC-AI-001,CAP-0015,U076 U038 U040,SRC-0303,,EXP-0012,,partial,False,False,,,True
+W27-18,Offline cache invalidation,334.018,343.018,Evidence retrieval,ARC-AI-001,CAP-0016,U076 U038 U040,SRC-0304,,EXP-0013,,partial,False,False,,SRC-0304,True
+W27-19,Unsupported answer abstention,334.019,343.019,Evidence retrieval,ARC-AI-001,CAP-0016,U076 U038 U040,SRC-0304,,EXP-0013,,partial,False,False,,SRC-0304,True
+W27-20,Citation roundtrip export,334.020,343.020,Evidence retrieval,ARC-AI-001,CAP-0016,U076 U038 U040,SRC-0304,,EXP-0013,,partial,False,False,,SRC-0304,True
+W28-01,Closed tool schemas,344.001,353.001,Typed proposals,ARC-AI-001,CAP-0016,U040 U065,SRC-0306,,,,partial,False,True,,,True
+W28-02,Dimension checking for calls,344.002,353.002,Typed proposals,ARC-AI-001,CAP-0021,U040 U065,SRC-0203,,EXP-0008,PRT-0008,partial,False,False,,,True
+W28-03,Tool capability discovery,344.003,353.003,Typed proposals,ARC-AI-001,CAP-0016,U040 U065,SRC-0306,,,,partial,False,True,,,True
+W28-04,Evidence bound arguments,344.004,353.004,Typed proposals,ARC-AI-001,CAP-0016,U040 U065,SRC-0306,,,,partial,False,True,,,True
+W28-05,Permission constrained routing,344.005,353.005,Typed proposals,ARC-AI-001,CAP-0016,U040 U065,SRC-0306,,,,partial,False,True,,,True
+W28-06,Read only previews,344.006,353.006,Typed proposals,ARC-AI-001,CAP-0016,U040 U065,SRC-0306,,,,partial,False,True,,,True
+W28-07,Approval scope binding,344.007,353.007,Typed proposals,ARC-AI-001,,U040 U065,,,,,gap,True,True,,,True
+W28-08,Idempotent mutation receipt,344.008,353.008,Typed proposals,ARC-AI-001,,U040 U065,,,,,gap,True,True,,,True
+W28-09,Atomic action groups,344.009,353.009,Typed proposals,ARC-AI-001,,U040 U065,,,,,gap,True,True,,,True
+W28-10,Concurrent edit arbitration,344.010,353.010,Typed proposals,ARC-AI-001,,U040 U065,,,,,gap,True,True,,,True
+W28-11,Undoable tool history,344.011,353.011,Typed proposals,ARC-AI-001,,U040 U065,,,,,gap,True,True,,,True
+W28-12,Execution budget guard,344.012,353.012,Typed proposals,ARC-AI-001,,U040 U065,,,,,gap,True,True,,,True
+W28-13,Cancellation propagation,344.013,353.013,Typed proposals,ARC-AI-001,,U040 U065,,,,,gap,True,True,,,True
+W28-14,Tool result validation,344.014,353.014,Typed proposals,ARC-AI-001,CAP-0016,U040 U065,SRC-0306,,,,partial,False,True,,,True
+W28-15,Imported instruction isolation,344.015,353.015,Typed proposals,ARC-AI-001,,U040 U065,,,,,gap,True,True,,,True
+W28-16,Artifact access mediation,344.016,353.016,Typed proposals,ARC-AI-001,,U040 U065,,,,,gap,True,True,,,True
+W28-17,Simulation prerequisite gate,344.017,353.017,Typed proposals,ARC-AI-001,CAP-0016,U040 U065,SRC-0306,,,,partial,False,True,,,True
+W28-18,Bounded repair loop,344.018,353.018,Typed proposals,ARC-AI-001,,U040 U065,,,,,gap,True,True,,,True
+W28-19,Offline provider policy,344.019,353.019,Typed proposals,ARC-AI-001,CAP-0015,U040 U065,SRC-0301,,EXP-0011,,partial,False,False,,,True
+W28-20,Safety review escalation,344.020,353.020,Typed proposals,ARC-AI-001,,U040 U065,,,,,gap,True,True,,,True
+W29-01,Requirement slot extraction,354.001,363.001,Parametric language,ARC-AI-001,,U008 U040,,,,,gap,True,True,,,True
+W29-02,Fractional inch interpretation,354.002,363.002,Parametric language,ARC-AI-001,CAP-0021,U008 U040,SRC-0203,,EXP-0008,PRT-0008,partial,False,False,,,True
+W29-03,Datum relative placement,354.003,363.003,Parametric language,ARC-AI-001,,U008 U040,,,,,gap,True,True,,,True
+W29-04,Concentric entity binding,354.004,363.004,Parametric language,ARC-AI-001,,U008 U040,,,,,gap,True,True,,,True
+W29-05,Symmetric hole intent,354.005,363.005,Parametric language,ARC-AI-001,CAP-0019,U008 U040,SRC-0101,,,,partial,False,True,,,True
+W29-06,Linear pattern semantics,354.006,363.006,Parametric language,ARC-AI-001,CAP-0019,U008 U040,SRC-0101,,,,partial,False,True,,,True
+W29-07,Circular pattern closure,354.007,363.007,Parametric language,ARC-AI-001,CAP-0019,U008 U040,SRC-0101,,,,partial,False,True,,,True
+W29-08,Rounded slot synthesis,354.008,363.008,Parametric language,ARC-AI-001,CAP-0019,U008 U040,SRC-0101,,,,partial,False,True,,,True
+W29-09,Countersink depth inference,354.009,363.009,Parametric language,ARC-AI-001,CAP-0019,U008 U040,SRC-0101,,,,partial,False,True,,,True
+W29-10,Thread specification parsing,354.010,363.010,Parametric language,ARC-AI-001,CAP-0003,U008 U040,SRC-0103,,EXP-0007,PRT-0007,partial,False,False,,,True
+W29-11,Sketch profile closure,354.011,363.011,Parametric language,ARC-AI-001,CAP-0019,U008 U040,,,EXP-0232,PRT-0232,partial,True,False,,,True
+W29-12,Image scale recovery,354.012,363.012,Parametric language,ARC-AI-001,,U008 U040,,,,,gap,True,True,,,True
+W29-13,Drawing tolerance extraction,354.013,363.013,Parametric language,ARC-AI-001,CAP-0018,U008 U040,SRC-0104,,,,partial,False,True,,,True
+W29-14,Feature order planning,354.014,363.014,Parametric language,ARC-AI-001,,U008 U040,,,,,gap,True,True,,,True
+W29-15,Relative edit grounding,354.015,363.015,Parametric language,ARC-AI-001,,U008 U040,,,,,gap,True,True,,,True
+W29-16,Negative constraint preservation,354.016,363.016,Parametric language,ARC-AI-001,,U008 U040,,,,,gap,True,True,,,True
+W29-17,Assembly mate intent,354.017,363.017,Parametric language,ARC-AI-001,,U008 U040,,,,,gap,True,True,,,True
+W29-18,Design feasibility clarification,354.018,363.018,Parametric language,ARC-AI-001,,U008 U040,,,,,gap,True,True,,,True
+W29-19,CAD measurement feedback,354.019,363.019,Parametric language,ARC-AI-001,CAP-0004,U008 U040,SRC-0004,,EXP-0201,PRT-0201,partial,False,False,SRC-0004,SRC-0004,True
+W29-20,Parametric language replay,354.020,363.020,Parametric language,ARC-AI-001,,U008 U040,,,,,gap,True,True,,,True
+W30-01,Corpus lineage graph,364.001,373.001,Engineering AI evaluation,ARC-AI-001,CAP-0015,U023 U065 U077,SRC-0303,,EXP-0006,,partial,False,False,,,True
+W30-02,Use specific rights audit,364.002,373.002,Engineering AI evaluation,ARC-AI-001,CAP-0015,U023 U065 U077,SRC-0303,,EXP-0006,,partial,False,False,,,True
+W30-03,Geometry family deduplication,364.003,373.003,Engineering AI evaluation,ARC-AI-001,CAP-0015,U023 U065 U040,SRC-0303,,EXP-0006,,partial,False,False,,,True
+W30-04,Revision leakage guard,364.004,373.004,Engineering AI evaluation,ARC-AI-001,CAP-0015,U023 U065 U040,SRC-0303,,EXP-0006,,partial,False,False,,,True
+W30-05,Prompt duplicate detection,364.005,373.005,Engineering AI evaluation,ARC-AI-001,,U023 U065 U040,,,,,gap,True,True,,,True
+W30-06,Frozen benchmark registry,364.006,373.006,Engineering AI evaluation,ARC-AI-001,,U023 U065 U077,,,,,gap,True,True,,,True
+W30-07,Dimensional accuracy scoring,364.007,373.007,Engineering AI evaluation,ARC-AI-001,CAP-0004,U023 U065 U040,SRC-0002,,EXP-0002,PRT-0002,partial,False,False,,,True
+W30-08,Constraint preservation scoring,364.008,373.008,Engineering AI evaluation,ARC-AI-001,,U023 U065 U040,,,,,gap,True,True,,,True
+W30-09,Tool sequence equivalence,364.009,373.009,Engineering AI evaluation,ARC-AI-001,,U023 U065 U040,,,,,gap,True,True,,,True
+W30-10,Grounded citation scoring,364.010,373.010,Engineering AI evaluation,ARC-AI-001,CAP-0016,U023 U065 U040,SRC-0304,,EXP-0013,,partial,False,False,,SRC-0304,True
+W30-11,Missing input recognition,364.011,373.011,Engineering AI evaluation,ARC-AI-001,CAP-0016,U023 U065 U040,SRC-0304,,EXP-0013,,partial,False,False,,SRC-0304,True
+W30-12,Unsupported solver challenge,364.012,373.012,Engineering AI evaluation,ARC-AI-001,,U023 U065 U040,,,,,gap,True,True,,,True
+W30-13,Critical action veto,364.013,373.013,Engineering AI evaluation,ARC-AI-001,,U023 U065 U040,,,,,gap,True,True,,,True
+W30-14,Design quality rubric,364.014,373.014,Engineering AI evaluation,ARC-AI-001,,U023 U065 U040,,,,,gap,True,True,,,True
+W30-15,Annotation agreement,364.015,373.015,Engineering AI evaluation,ARC-AI-001,,U023 U065 U040,,,,,gap,True,True,,,True
+W30-16,Paired model comparison,364.016,373.016,Engineering AI evaluation,ARC-AI-001,CAP-0015,U023 U065 U040,SRC-0303,,,,partial,False,True,,,True
+W30-17,Failure replay minimization,364.017,373.017,Engineering AI evaluation,ARC-AI-001,,U023 U065 U040,,,,,gap,True,True,,,True
+W30-18,Contamination quarantine,364.018,373.018,Engineering AI evaluation,ARC-AI-001,,U023 U065 U077,,,,,gap,True,True,,,True
+W30-19,Per-domain evaluation dashboard,364.019,373.019,Engineering AI evaluation,ARC-AI-001,,U023 U065 U040,,,,,gap,True,True,,,True
+W30-20,Benchmark reproducibility comparison,364.020,373.020,Engineering AI evaluation,ARC-AI-001,CAP-0015,U023 U065 U040,SRC-0303,,,,partial,False,True,,,True
+W31-01,Local model preflight,375.001,384.001,Local deployment and training,ARC-AI-001,CAP-0015,U061 U087 U089,SRC-0301 SRC-0302,,EXP-0011,,partial,False,False,,,True
+W31-02,Tokenizer compatibility probe,375.002,384.002,Local deployment and training,ARC-AI-001,CAP-0015,U061 U087 U040,SRC-0301 SRC-0302,,EXP-0011,,partial,False,False,,,True
+W31-03,KV cache budgeting,375.003,384.003,Local deployment and training,ARC-AI-001,CAP-0015,U061 U087 U040,SRC-1009,,,,partial,False,True,SRC-1009,,True
+W31-04,Quantization fidelity comparison,375.004,384.004,Local deployment and training,ARC-AI-001,CAP-0015,U061 U087 U040,SRC-1009,,,,partial,False,True,SRC-1009,,True
+W31-05,Task complexity routing,375.005,384.005,Local deployment and training,ARC-AI-001,,U061 U087 U040,,,,,gap,True,True,,,True
+W31-06,Prefix cache isolation,375.006,384.006,Local deployment and training,ARC-AI-001,,U061 U087 U040,,,,,gap,True,True,,,True
+W31-07,Streaming structured output,375.007,384.007,Local deployment and training,ARC-AI-001,CAP-0015,U061 U087 U040,SRC-1009,,,,partial,False,True,SRC-1009,,True
+W31-08,Inference batch padding,375.008,384.008,Local deployment and training,ARC-AI-001,CAP-0015,U061 U087 U040,SRC-0303,,EXP-0012,,partial,False,False,,,True
+W31-09,Generation stopping controls,375.009,384.009,Local deployment and training,ARC-AI-001,CAP-0015,U061 U087 U040,SRC-1009,,,,partial,False,True,SRC-1009,,True
+W31-10,Interactive latency profiling,375.010,384.010,Local deployment and training,ARC-AI-001,,U061 U087 U040,,,,,gap,True,True,,,True
+W31-11,Inference throughput accounting,375.011,384.011,Local deployment and training,ARC-AI-001,,U061 U087 U040,,,,,gap,True,True,,,True
+W31-12,Adapter parameter budget,375.012,384.012,Local deployment and training,ARC-AI-001,CAP-0015,U061 U087 U040,SRC-0301 SRC-0302,,EXP-0011,,partial,False,False,,,True
+W31-13,Training label masks,375.013,384.013,Local deployment and training,ARC-AI-001,CAP-0015,U061 U087 U040,SRC-0303,,EXP-0012,,partial,False,False,,,True
+W31-14,Gradient accumulation normalization,375.014,384.014,Local deployment and training,ARC-AI-001,CAP-0015,U061 U087 U040,SRC-0303,,EXP-0012,,partial,False,False,,,True
+W31-15,Learning rate restart,375.015,384.015,Local deployment and training,ARC-AI-001,CAP-0015,U061 U087 U040,SRC-0301,,,,partial,False,True,,,True
+W31-16,Training checkpoint continuity,375.016,384.016,Local deployment and training,ARC-AI-001,CAP-0015,U061 U087 U040,SRC-0301,,,,partial,False,True,,,True
+W31-17,Early stopping recovery,375.017,384.017,Local deployment and training,ARC-AI-001,,U061 U087 U040,,,,,gap,True,True,,,True
+W31-18,Compute quota enforcement,375.018,384.018,Local deployment and training,ARC-AI-001,,U061 U087 U089,,,,,gap,True,True,,,True
+W31-19,Model artifact compatibility,375.019,384.019,Local deployment and training,ARC-AI-001,CAP-0015,U061 U087 U089,SRC-0301 SRC-0302,,EXP-0011,,partial,False,False,,,True
+W31-20,Fallback quality gating,375.020,384.020,Local deployment and training,ARC-AI-001,,U061 U087 U040,,,,,gap,True,True,,,True
+W32-01,Objective normalization,385.001,394.001,Design optimization,ARC-SOLVER-001,CAP-0020,U060 U056 U055,SRC-0210,,EXP-0109,,partial,False,False,,,True
+W32-02,Bounded scalar sizing,385.002,394.002,Design optimization,ARC-SOLVER-001,CAP-0020,U060 U056 U055,SRC-0210,,EXP-0109,,partial,False,False,,,True
+W32-03,Discrete stock selection,385.003,394.003,Design optimization,ARC-SOLVER-001,CAP-0020,U060 U056 U055,SRC-0210,,EXP-0109,,partial,False,False,,,True
+W32-04,Constrained allocation,385.004,394.004,Design optimization,ARC-SOLVER-001,CAP-0020,U060 U056 U055,SRC-0210,,EXP-0109,,partial,False,False,,,True
+W32-05,Integer part packing,385.005,394.005,Design optimization,ARC-SOLVER-001,CAP-0020,U060 U056 U055,SRC-0210,,EXP-0109,,partial,False,False,,,True
+W32-06,Pareto front extraction,385.006,394.006,Design optimization,ARC-SOLVER-001,CAP-0020,U060 U056 U055,SRC-0210,,EXP-0109,,partial,False,False,,,True
+W32-07,Dominated hypervolume,385.007,394.007,Design optimization,ARC-SOLVER-001,CAP-0020,U060 U056 U055,SRC-0210,,EXP-0109,,partial,False,False,,,True
+W32-08,Epsilon constraint sweep,385.008,394.008,Design optimization,ARC-SOLVER-001,CAP-0020,U060 U056 U055,SRC-0210,,EXP-0109,,partial,False,False,,,True
+W32-09,Trust region update,385.009,394.009,Design optimization,ARC-SOLVER-001,CAP-0020,U060 U056 U055,SRC-1046,,,,partial,False,True,SRC-1046,,True
+W32-10,Projected gradient search,385.010,394.010,Design optimization,ARC-SOLVER-001,CAP-0020,U060 U056 U055,SRC-1053,,,,partial,False,True,SRC-1053,,True
+W32-11,Derivative free pattern search,385.011,394.011,Design optimization,ARC-SOLVER-001,CAP-0020,U060 U056 U055,SRC-0210,,EXP-0109,,partial,False,False,,,True
+W32-12,Global multistart exploration,385.012,394.012,Design optimization,ARC-SOLVER-001,CAP-0020,U060 U056 U055,SRC-0210,,EXP-0109,,partial,False,False,,,True
+W32-13,Topology volume constraint,385.013,394.013,Design optimization,ARC-SOLVER-001,,U060 U056 U055,,,,,gap,True,True,,,True
+W32-14,Manufacturing repair projection,385.014,394.014,Design optimization,ARC-SOLVER-001,,U060 U056 U055,,,,,gap,True,True,,,True
+W32-15,Surrogate acquisition score,385.015,394.015,Design optimization,ARC-SOLVER-001,CAP-0020,U060 U056 U055,SRC-1046,,,,partial,False,True,SRC-1046,,True
+W32-16,Evaluation memoization,385.016,394.016,Design optimization,ARC-SOLVER-001,CAP-0016,U060 U056 U077,SRC-0304,,EXP-0013,,partial,False,False,,SRC-0304,True
+W32-17,Unsuccessful design handling,385.017,394.017,Design optimization,ARC-SOLVER-001,CAP-0020,U060 U056 U055,SRC-0210,,EXP-0109,,partial,False,False,,,True
+W32-18,Optimization budget stop,385.018,394.018,Design optimization,ARC-SOLVER-001,CAP-0020,U060 U056 U055,SRC-0210,,EXP-0109,,partial,False,False,,,True
+W32-19,Independent finalist replay,385.019,394.019,Design optimization,ARC-SOLVER-001,CAP-0020,U060 U056 U055,SRC-0210,,EXP-0109,,partial,False,False,,,True
+W32-20,Design branch application,385.020,394.020,Design optimization,ARC-SOLVER-001,,U060 U056 U077,,,,,gap,True,True,,,True
+W33-01,Tolerance interval propagation,395.001,404.001,Uncertainty and sensitivities,ARC-SOLVER-001,,U073 U071 U055,,,,,gap,True,True,,,True
+W33-02,Independent stack variance,395.002,404.002,Uncertainty and sensitivities,ARC-SOLVER-001,,U073 U071 U055,,,,,gap,True,True,,,True
+W33-03,Correlated response uncertainty,395.003,404.003,Uncertainty and sensitivities,ARC-SOLVER-001,CAP-0020,U073 U071 U055,SRC-1046,,,,partial,False,True,SRC-1046,,True
+W33-04,Distribution moment calibration,395.004,404.004,Uncertainty and sensitivities,ARC-SOLVER-001,,U073 U071 U055,,,,,gap,True,True,,,True
+W33-05,Latin hypercube stratification,395.005,404.005,Uncertainty and sensitivities,ARC-SOLVER-001,,U073 U071 U055,,,,,gap,True,True,,,True
+W33-06,Monte Carlo sampling error,395.006,404.006,Uncertainty and sensitivities,ARC-SOLVER-001,CAP-0020,U073 U071 U055,SRC-1046,,,,partial,False,True,SRC-1046,,True
+W33-07,First order reliability estimate,395.007,404.007,Uncertainty and sensitivities,ARC-SOLVER-001,,U073 U071 U055,,,,,gap,True,True,,,True
+W33-08,Rare event confidence bound,395.008,404.008,Uncertainty and sensitivities,ARC-SOLVER-001,,U073 U071 U055,,,,,gap,True,True,,,True
+W33-09,Quantile convention tracking,395.009,404.009,Uncertainty and sensitivities,ARC-SOLVER-001,,U073 U071 U055,,,,,gap,True,True,,,True
+W33-10,Local elasticity ranking,395.010,404.010,Uncertainty and sensitivities,ARC-SOLVER-001,CAP-0020,U073 U071 U055,SRC-1053,,,,partial,False,True,SRC-1053,,True
+W33-11,Variance decomposition,395.011,404.011,Uncertainty and sensitivities,ARC-SOLVER-001,,U073 U071 U055,,,,,gap,True,True,,,True
+W33-12,Interaction sensitivity,395.012,404.012,Uncertainty and sensitivities,ARC-SOLVER-001,,U073 U071 U055,,,,,gap,True,True,,,True
+W33-13,Morris screening,395.013,404.013,Uncertainty and sensitivities,ARC-SOLVER-001,,U073 U071 U055,,,,,gap,True,True,,,True
+W33-14,Correlated sensor bias,395.014,404.014,Uncertainty and sensitivities,ARC-SOLVER-001,,U073 U071 U055,,,,,gap,True,True,,,True
+W33-15,Bootstrap statistic replay,395.015,404.015,Uncertainty and sensitivities,ARC-SOLVER-001,CAP-0020,U073 U071 U055,SRC-1046,,,,partial,False,True,SRC-1046,,True
+W33-16,Weighted scenario risk,395.016,404.016,Uncertainty and sensitivities,ARC-SOLVER-001,,U073 U071 U055,,,,,gap,True,True,,,True
+W33-17,Upper tail loss,395.017,404.017,Uncertainty and sensitivities,ARC-SOLVER-001,,U073 U071 U055,,,,,gap,True,True,,,True
+W33-18,Robust design ranking,395.018,404.018,Uncertainty and sensitivities,ARC-SOLVER-001,CAP-0020,U073 U071 U055,SRC-0210,,,,partial,False,True,,,True
+W33-19,Uncertainty budget allocation,395.019,404.019,Uncertainty and sensitivities,ARC-SOLVER-001,,U073 U071 U055,,,,,gap,True,True,,,True
+W33-20,Evidence limited extrapolation,395.020,404.020,Uncertainty and sensitivities,ARC-SOLVER-001,,U073 U071 U055,,,,,gap,True,True,,,True
+W34-01,Training-only normalization,405.001,414.001,Scientific machine learning,ARC-AI-001,CAP-0009,U055 U023 U040,SRC-0008,,EXP-0006,,partial,False,False,,,True
+W34-02,Quadratic response surface,405.002,414.002,Scientific machine learning,ARC-AI-001,,U055 U023 U040,,,,,gap,True,True,,,True
+W34-03,Ridge regularization reference,405.003,414.003,Scientific machine learning,ARC-AI-001,CAP-0009,U055 U023 U040,SRC-0008,,EXP-0006,,partial,False,False,,,True
+W34-04,Gaussian process posterior,405.004,414.004,Scientific machine learning,ARC-AI-001,CAP-0020,U055 U023 U040,SRC-1046,,,,partial,False,True,SRC-1046,,True
+W34-05,Radial basis interpolation,405.005,414.005,Scientific machine learning,ARC-AI-001,,U055 U023 U040,,,,,gap,True,True,,,True
+W34-06,Ensemble spread monitor,405.006,414.006,Scientific machine learning,ARC-AI-001,,U055 U023 U040,,,,,gap,True,True,,,True
+W34-07,Split conformal intervals,405.007,414.007,Scientific machine learning,ARC-AI-001,,U055 U023 U040,,,,,gap,True,True,,,True
+W34-08,Geometric domain screening,405.008,414.008,Scientific machine learning,ARC-AI-001,CAP-0009,U055 U023 U040,SRC-0008,,EXP-0006,,partial,False,False,,,True
+W34-09,Monotonicity constraint audit,405.009,414.009,Scientific machine learning,ARC-AI-001,,U055 U023 U040,,,,,gap,True,True,,,True
+W34-10,Physics residual filter,405.010,414.010,Scientific machine learning,ARC-AI-001,CAP-0020,U055 U023 U040,SRC-1050,,EXP-0212,,partial,False,False,SRC-1050,,True
+W34-11,Field interpolation comparison,405.011,414.011,Scientific machine learning,ARC-AI-001,CAP-0020,U055 U023 U040,SRC-1050,,EXP-0212,,partial,False,False,SRC-1050,,True
+W34-12,Neural operator resolution test,405.012,414.012,Scientific machine learning,ARC-AI-001,CAP-0020,U055 U023 U040,SRC-1055,,,,partial,False,True,SRC-1055,,True
+W34-13,Latent prediction benchmark,405.013,414.013,Scientific machine learning,ARC-AI-001,,U055 U023 U040,,,,,gap,True,True,,,True
+W34-14,World model rollout audit,405.014,414.014,Scientific machine learning,ARC-AI-001,,U055 U023 U040,,,,,gap,True,True,,,True
+W34-15,Multi-fidelity correction,405.015,414.015,Scientific machine learning,ARC-AI-001,,U055 U023 U040,,,,,gap,True,True,,,True
+W34-16,Active learning selection,405.016,414.016,Scientific machine learning,ARC-AI-001,CAP-0020,U055 U023 U040,SRC-1046,,,,partial,False,True,SRC-1046,,True
+W34-17,Calibration coverage audit,405.017,414.017,Scientific machine learning,ARC-AI-001,CAP-0009,U055 U023 U040,SRC-0008,,EXP-0006,,partial,False,False,,,True
+W34-18,Latency crossover analysis,405.018,414.018,Scientific machine learning,ARC-AI-001,CAP-0020,U055 U023 U040,SRC-1050,,EXP-0212,,partial,False,False,SRC-1050,,True
+W34-19,Surrogate revision binding,405.019,414.019,Scientific machine learning,ARC-AI-001,,U055 U023 U040,,,,,gap,True,True,,,True
+W34-20,Reference fallback orchestration,405.020,414.020,Scientific machine learning,ARC-AI-001,CAP-0020,U055 U023 U040,SRC-1050,,EXP-0212,,partial,False,False,SRC-1050,,True
+W35-01,Suspension hardpoint import,415.001,424.001,Suspension motion,ARC-ASSEMBLY-001,,U016 U017 U007,,,,,gap,True,True,,,True
+W35-02,Control arm closure,415.002,424.002,Suspension motion,ARC-ASSEMBLY-001,CAP-0014,U016 U017 U007,,,EXP-0118,,partial,True,False,,,True
+W35-03,Camber extraction,415.003,424.003,Suspension motion,ARC-ASSEMBLY-001,,U016 U017 U007,,,,,gap,True,True,,,True
+W35-04,Toe change tracking,415.004,424.004,Suspension motion,ARC-ASSEMBLY-001,,U016 U017 U007,,,,,gap,True,True,,,True
+W35-05,Caster axis measurement,415.005,424.005,Suspension motion,ARC-ASSEMBLY-001,,U016 U017 U007,,,,,gap,True,True,,,True
+W35-06,Scrub radius calculation,415.006,424.006,Suspension motion,ARC-ASSEMBLY-001,,U016 U017 U007,,,,,gap,True,True,,,True
+W35-07,Instant center construction,415.007,424.007,Suspension motion,ARC-ASSEMBLY-001,,U016 U017 U007,,,,,gap,True,True,,,True
+W35-08,Spring motion ratio,415.008,424.008,Suspension motion,ARC-ASSEMBLY-001,,U016 U017 U055,,,,,gap,True,True,,,True
+W35-09,Wheel stiffness transformation,415.009,424.009,Suspension motion,ARC-ASSEMBLY-001,CAP-0013,U016 U017 U055,SRC-0205,,EXP-0113,,partial,False,False,,,True
+W35-10,Static corner sag,415.010,424.010,Suspension motion,ARC-ASSEMBLY-001,CAP-0013,U016 U017 U055,SRC-0205,,EXP-0113,,partial,False,False,,,True
+W35-11,Progressive bump stop,415.011,424.011,Suspension motion,ARC-ASSEMBLY-001,CAP-0014,U016 U017 U055,,,EXP-0119,,partial,True,False,,,True
+W35-12,Asymmetric damper dissipation,415.012,424.012,Suspension motion,ARC-ASSEMBLY-001,CAP-0013,U016 U017 U055,SRC-0205,,EXP-0113,,partial,False,False,,,True
+W35-13,Quarter car eigenmodes,415.013,424.013,Suspension motion,ARC-ASSEMBLY-001,CAP-0013,U016 U017 U055,SRC-0205,,EXP-0113,,partial,False,False,,,True
+W35-14,Road bump excitation,415.014,424.014,Suspension motion,ARC-ASSEMBLY-001,CAP-0013,U016 U017 U055,SRC-0205,,EXP-0113,,partial,False,False,,,True
+W35-15,Tire contact loss,415.015,424.015,Suspension motion,ARC-ASSEMBLY-001,CAP-0014,U016 U017 U055,,,EXP-0119,,partial,True,False,,,True
+W35-16,Antiroll bar coupling,415.016,424.016,Suspension motion,ARC-ASSEMBLY-001,,U016 U017 U055,,,,,gap,True,True,,,True
+W35-17,Wheel envelope clearance,415.017,424.017,Suspension motion,ARC-ASSEMBLY-001,CAP-0014,U016 U017 U007,SRC-1038,,EXP-0202,,partial,False,False,,,True
+W35-18,Ride comfort comparison,415.018,424.018,Suspension motion,ARC-ASSEMBLY-001,,U016 U017 U055,,,,,gap,True,True,,,True
+W35-19,Suspension Pareto screening,415.019,424.019,Suspension motion,ARC-ASSEMBLY-001,CAP-0020,U016 U017 U055,SRC-0210,,,,partial,False,True,,,True
+W35-20,Held-out corner qualification,415.020,424.020,Suspension motion,ARC-ASSEMBLY-001,,U016 U017 U055,,,,,gap,True,True,,,True
+W36-01,Sensor mount registration,426.001,435.001,Signal integrity,ARC-TWIN-001,,U013 U075,,,,,gap,True,True,,,True
+W36-02,Channel schema import,426.002,435.002,Signal integrity,ARC-TWIN-001,,U013 U075 U077,,,,,gap,True,True,,,True
+W36-03,Timestamp normalization,426.003,435.003,Signal integrity,ARC-TWIN-001,CAP-0012,U013 U075,,,EXP-0117,,partial,True,False,,,True
+W36-04,Encoder wrap recovery,426.004,435.004,Signal integrity,ARC-TWIN-001,,U013 U075,,,,,gap,True,True,,,True
+W36-05,Clock drift compensation,426.005,435.005,Signal integrity,ARC-TWIN-001,CAP-0012,U013 U075,,,EXP-0117 EXP-0236,,partial,True,False,,,True
+W36-06,Packet reorder buffer,426.006,435.006,Signal integrity,ARC-TWIN-001,,U013 U075,,,,,gap,True,True,,,True
+W36-07,Telemetry deduplication,426.007,435.007,Signal integrity,ARC-TWIN-001,CAP-0012,U013 U075 U077,,,EXP-0117,,partial,True,False,,,True
+W36-08,Stream overload behavior,426.008,435.008,Signal integrity,ARC-TWIN-001,,U013 U075,,,,,gap,True,True,,,True
+W36-09,Missing interval detector,426.009,435.009,Signal integrity,ARC-TWIN-001,CAP-0012,U013 U075,,,EXP-0117,,partial,True,False,,,True
+W36-10,Stale sensor indicator,426.010,435.010,Signal integrity,ARC-TWIN-001,,U013 U075,,,,,gap,True,True,,,True
+W36-11,Asynchronous channel join,426.011,435.011,Signal integrity,ARC-TWIN-001,CAP-0012,U013 U075,,,EXP-0117,,partial,True,False,,,True
+W36-12,Anti-alias decimator,426.012,435.012,Signal integrity,ARC-TWIN-001,,U013 U075,,,,,gap,True,True,,,True
+W36-13,Streaming vibration RMS,426.013,435.013,Signal integrity,ARC-TWIN-001,CAP-0013,U013 U075,SRC-1089,,,,partial,False,True,SRC-1089,SRC-1089,True
+W36-14,Tach pulse conversion,426.014,435.014,Signal integrity,ARC-TWIN-001,CAP-0021,U013 U075,SRC-0203,,EXP-0008,PRT-0008,partial,False,False,,,True
+W36-15,Saturation mask,426.015,435.015,Signal integrity,ARC-TWIN-001,,U013 U075,,,,,gap,True,True,,,True
+W36-16,Trigger capture,426.016,435.016,Signal integrity,ARC-TWIN-001,,U013 U075,,,,,gap,True,True,,,True
+W36-17,Chunked acquisition archive,426.017,435.017,Signal integrity,ARC-TWIN-001,CAP-0016,U013 U075 U077,SRC-0304,,,,partial,False,True,,SRC-0304,True
+W36-18,Replay speed control,426.018,435.018,Signal integrity,ARC-TWIN-001,,U013 U075,,,,,gap,True,True,,,True
+W36-19,Synchronized timeline seek,426.019,435.019,Signal integrity,ARC-TWIN-001,,U013 U075,,,,,gap,True,True,,,True
+W36-20,Signal overview rendering,426.020,435.020,Signal integrity,ARC-TWIN-001,,U013 U075 U078,,,,,gap,True,True,,,True
+W37-01,Calibration certificate binding,436.001,445.001,Calibration and residuals,ARC-TWIN-001,,U071 U013 U077,,,,,gap,True,True,,,True
+W37-02,Linear voltage calibration,436.002,445.002,Calibration and residuals,ARC-TWIN-001,,U071 U013,,,,,gap,True,True,,,True
+W37-03,Nonlinear response inversion,436.003,445.003,Calibration and residuals,ARC-TWIN-001,,U071 U013,,,,,gap,True,True,,,True
+W37-04,Cross-axis correction,436.004,445.004,Calibration and residuals,ARC-TWIN-001,,U071 U013,,,,,gap,True,True,,,True
+W37-05,Temperature drift removal,436.005,445.005,Calibration and residuals,ARC-TWIN-001,CAP-0012,U071 U013,SRC-0202,,EXP-0116 EXP-0117 EXP-0236,,partial,False,False,SRC-0202,,True
+W37-06,Calibration uncertainty propagation,436.006,445.006,Calibration and residuals,ARC-TWIN-001,,U071 U013,,,,,gap,True,True,,,True
+W37-07,Reference delay estimator,436.007,445.007,Calibration and residuals,ARC-TWIN-001,CAP-0012,U071 U013,SRC-0202,,EXP-0116 EXP-0117,,partial,False,False,SRC-0202,,True
+W37-08,Outlier audit,436.008,445.008,Calibration and residuals,ARC-TWIN-001,,U071 U013,,,,,gap,True,True,,,True
+W37-09,Coastdown parameter fit,436.009,445.009,Calibration and residuals,ARC-TWIN-001,,U071 U013,,,,,gap,True,True,,,True
+W37-10,Thermal time constant identification,436.010,445.010,Calibration and residuals,ARC-TWIN-001,CAP-0012,U071 U013,SRC-0202,,EXP-0116 EXP-0117,,partial,False,False,SRC-0202,,True
+W37-11,Twin state prediction,436.011,445.011,Calibration and residuals,ARC-TWIN-001,CAP-0012,U071 U013,SRC-0202,,EXP-0116 EXP-0117,,partial,False,False,SRC-0202,,True
+W37-12,Scalar measurement fusion,436.012,445.012,Calibration and residuals,ARC-TWIN-001,,U071 U013,,,,,gap,True,True,,,True
+W37-13,Innovation consistency gate,436.013,445.013,Calibration and residuals,ARC-TWIN-001,,U071 U013,,,,,gap,True,True,,,True
+W37-14,State observability indicator,436.014,445.014,Calibration and residuals,ARC-TWIN-001,,U071 U013,,,,,gap,True,True,,,True
+W37-15,Twin run partitioner,436.015,445.015,Calibration and residuals,ARC-TWIN-001,CAP-0009,U071 U013 U077,SRC-0008,,EXP-0006,,partial,False,False,,,True
+W37-16,Residual comparison panel,436.016,445.016,Calibration and residuals,ARC-TWIN-001,CAP-0012,U071 U013,SRC-0202,,EXP-0116 EXP-0117,,partial,False,False,SRC-0202,,True
+W37-17,Parameter identifiability warning,436.017,445.017,Calibration and residuals,ARC-TWIN-001,,U071 U013,,,,,gap,True,True,,,True
+W37-18,Bounded parameter adaptation,436.018,445.018,Calibration and residuals,ARC-TWIN-001,,U071 U013,,,,,gap,True,True,,,True
+W37-19,Twin divergence recovery,436.019,445.019,Calibration and residuals,ARC-TWIN-001,CAP-0012,U071 U013,SRC-0202,,EXP-0116 EXP-0117,,partial,False,False,SRC-0202,,True
+W37-20,Calibration impact preview,436.020,445.020,Calibration and residuals,ARC-TWIN-001,,U071 U013,,,,,gap,True,True,,,True
+W38-01,Duty cycle segmentation,446.001,455.001,Fatigue and life,ARC-TWIN-001,CAP-0008,U107 U108 U013,SRC-0006 SRC-0007,,EXP-0005,,partial,False,False,,,True
+W38-02,Revolution accumulation,446.002,455.002,Fatigue and life,ARC-TWIN-001,,U107 U108 U013,,,,,gap,True,True,,,True
+W38-03,Stress extrema extraction,446.003,455.003,Fatigue and life,ARC-TWIN-001,CAP-0008,U107 U108 U013,SRC-0006 SRC-0007,,EXP-0005,,partial,False,False,,,True
+W38-04,Rainflow cycle histogram,446.004,455.004,Fatigue and life,ARC-TWIN-001,CAP-0008,U107 U108 U013,SRC-0006 SRC-0007,,EXP-0005,,partial,False,False,,,True
+W38-05,Alternating stress correction,446.005,455.005,Fatigue and life,ARC-TWIN-001,,U107 U108 U013,,,,,gap,True,True,,,True
+W38-06,Fatigue load block inversion,446.006,455.006,Fatigue and life,ARC-TWIN-001,,U107 U108 U013,,,,,gap,True,True,,,True
+W38-07,Cumulative fatigue ledger,446.007,455.007,Fatigue and life,ARC-TWIN-001,CAP-0008,U107 U108 U013,SRC-0006 SRC-0007,,EXP-0005,,partial,False,False,,,True
+W38-08,Variable load bearing equivalent,446.008,455.008,Fatigue and life,ARC-TWIN-001,CAP-0013,U107 U108 U055,,,EXP-0105,,partial,True,False,,,True
+W38-09,Basic bearing rating life,446.009,455.009,Fatigue and life,ARC-TWIN-001,CAP-0013,U107 U108 U055,,,EXP-0105,,partial,True,False,,,True
+W38-10,Sliding wear estimate,446.010,455.010,Fatigue and life,ARC-TWIN-001,,U107 U108 U055,,,,,gap,True,True,,,True
+W38-11,Temperature acceleration factor,446.011,455.011,Fatigue and life,ARC-TWIN-001,,U107 U108 U055,,,,,gap,True,True,,,True
+W38-12,Lubricant condition trend,446.012,455.012,Fatigue and life,ARC-TWIN-001,,U107 U108 U013,,,,,gap,True,True,,,True
+W38-13,Remaining duty projection,446.013,455.013,Fatigue and life,ARC-TWIN-001,CAP-0009,U107 U108 U013,SRC-0008,,EXP-0006,,partial,False,False,,,True
+W38-14,Survival curve estimator,446.014,455.014,Fatigue and life,ARC-TWIN-001,CAP-0009,U107 U108 U055,SRC-0008 SRC-1104,,EXP-0006 EXP-0233,,partial,False,False,SRC-1104,SRC-1104,True
+W38-15,Weibull maintenance percentile,446.015,455.015,Fatigue and life,ARC-TWIN-001,CAP-0009,U107 U108 U055,SRC-0008,,EXP-0006,,partial,False,False,,,True
+W38-16,Competing failure risks,446.016,455.016,Fatigue and life,ARC-TWIN-001,CAP-0009,U107 U108 U055,SRC-0008,,EXP-0006,,partial,False,False,,,True
+W38-17,Life sensitivity ranking,446.017,455.017,Fatigue and life,ARC-TWIN-001,,U107 U108 U055,,,,,gap,True,True,,,True
+W38-18,Uncertainty envelope for life,446.018,455.018,Fatigue and life,ARC-TWIN-001,CAP-0020,U107 U108 U055,SRC-1046,,,,partial,False,True,SRC-1046,,True
+W38-19,Replacement lineage,446.019,455.019,Fatigue and life,ARC-TWIN-001,CAP-0012,U107 U108 U077,,,EXP-0236,,partial,True,False,,,True
+W38-20,Failure backtest calibration,446.020,455.020,Fatigue and life,ARC-TWIN-001,CAP-0009,U107 U108 U013,SRC-0008,,EXP-0006,,partial,False,False,,,True
+W39-01,Shaft order spectrum,456.001,465.001,Fault and service review,ARC-TWIN-001,CAP-0013,U108 U075 U013,SRC-1089,,,,partial,False,True,SRC-1089,SRC-1089,True
+W39-02,Bearing defect frequency,456.002,465.002,Fault and service review,ARC-TWIN-001,,U108 U075 U013,,,,,gap,True,True,,,True
+W39-03,Envelope fault extraction,456.003,465.003,Fault and service review,ARC-TWIN-001,CAP-0013,U108 U075 U013,SRC-1089,,,,partial,False,True,SRC-1089,SRC-1089,True
+W39-04,Rotor phase tracking,456.004,465.004,Fault and service review,ARC-TWIN-001,,U108 U075 U013,,,,,gap,True,True,,,True
+W39-05,Runup resonance map,456.005,465.005,Fault and service review,ARC-TWIN-001,CAP-0013,U108 U075 U013,SRC-1089,,,,partial,False,True,SRC-1089,SRC-1089,True
+W39-06,Fault hypothesis comparison,456.006,465.006,Fault and service review,ARC-TWIN-001,,U108 U075 U013,,,,,gap,True,True,,,True
+W39-07,Alarm persistence filter,456.007,465.007,Fault and service review,ARC-TWIN-001,CAP-0012,U108 U075 U013,,,EXP-0117,,partial,True,False,,,True
+W39-08,Condition change detector,456.008,465.008,Fault and service review,ARC-TWIN-001,CAP-0012,U108 U075 U013,,,EXP-0117,,partial,True,False,,,True
+W39-09,Failure mode register,456.009,465.009,Fault and service review,ARC-TWIN-001,,U108 U075 U077,,,,,gap,True,True,,,True
+W39-10,Fault tree quantifier,456.010,465.010,Fault and service review,ARC-TWIN-001,,U108 U075 U055,,,,,gap,True,True,,,True
+W39-11,Inspection interval planner,456.011,465.011,Fault and service review,ARC-TWIN-001,CAP-0009,U108 U075 U077,SRC-0008,,EXP-0006,,partial,False,False,,,True
+W39-12,Maintenance window allocator,456.012,465.012,Fault and service review,ARC-TWIN-001,,U108 U075 U077,,,,,gap,True,True,,,True
+W39-13,Spare parts reservation,456.013,465.013,Fault and service review,ARC-TWIN-001,,U108 U075 U077,,,,,gap,True,True,,,True
+W39-14,Work order evidence,456.014,465.014,Fault and service review,ARC-TWIN-001,,U108 U075 U077,,,,,gap,True,True,,,True
+W39-15,Downtime attribution,456.015,465.015,Fault and service review,ARC-TWIN-001,,U108 U075 U077,,,,,gap,True,True,,,True
+W39-16,Service cost comparison,456.016,465.016,Fault and service review,ARC-TWIN-001,,U108 U075 U077,,,,,gap,True,True,,,True
+W39-17,Post-service improvement,456.017,465.017,Fault and service review,ARC-TWIN-001,CAP-0012,U108 U075 U013,,,EXP-0117,,partial,True,False,,,True
+W39-18,Maintenance replay bundle,456.018,465.018,Fault and service review,ARC-TWIN-001,,U108 U075 U089,,,,,gap,True,True,,,True
+W39-19,Quarterly twin evidence matrix,456.019,465.019,Fault and service review,ARC-TWIN-001,CAP-0009,U108 U075 U089,SRC-0008,,EXP-0006,,partial,False,False,,,True
+W39-20,Independent rotor acceptance,456.020,465.020,Fault and service review,ARC-TWIN-001,CAP-0009,U108 U075 U089,SRC-0008,,EXP-0006,,partial,False,False,,,True
+W40-01,Orthographic projection layout,467.001,476.001,Associative drawings,ARC-MANUFACTURING-001,CAP-0018,U024 U033 U078,SRC-0104,,,,partial,False,True,,,True
+W40-02,Hidden edge extraction,467.002,476.002,Associative drawings,ARC-MANUFACTURING-001,,U024 U033 U078,,,,,gap,True,True,,,True
+W40-03,Section cut topology,467.003,476.003,Associative drawings,ARC-MANUFACTURING-001,,U024 U033 U078,,,,,gap,True,True,,,True
+W40-04,Section hatch clipping,467.004,476.004,Associative drawings,ARC-MANUFACTURING-001,,U024 U033 U078,,,,,gap,True,True,,,True
+W40-05,Detail viewport scale,467.005,476.005,Associative drawings,ARC-MANUFACTURING-001,CAP-0018,U024 U033 U078,SRC-0104,,,,partial,False,True,,,True
+W40-06,Auxiliary true shape,467.006,476.006,Associative drawings,ARC-MANUFACTURING-001,,U024 U033 U078,,,,,gap,True,True,,,True
+W40-07,Associative length dimension,467.007,476.007,Associative drawings,ARC-MANUFACTURING-001,CAP-0018,U024 U033,SRC-0104,,,,partial,False,True,,,True
+W40-08,Hole diameter leader,467.008,476.008,Associative drawings,ARC-MANUFACTURING-001,CAP-0018,U024 U033,SRC-0104,,,,partial,False,True,,,True
+W40-09,Ordinate dimension chain,467.009,476.009,Associative drawings,ARC-MANUFACTURING-001,CAP-0018,U024 U033,SRC-0104,,,,partial,False,True,,,True
+W40-10,Angular annotation orientation,467.010,476.010,Associative drawings,ARC-MANUFACTURING-001,CAP-0018,U024 U033,SRC-0104,,,,partial,False,True,,,True
+W40-11,Stepped hole schedule,467.011,476.011,Associative drawings,ARC-MANUFACTURING-001,CAP-0018,U024 U033,SRC-0104,,,,partial,False,True,,,True
+W40-12,Fastener thread annotation,467.012,476.012,Associative drawings,ARC-MANUFACTURING-001,CAP-0003,U024 U033,SRC-0103,,EXP-0007,PRT-0007,partial,False,False,,,True
+W40-13,Drawing centerline extension,467.013,476.013,Associative drawings,ARC-MANUFACTURING-001,CAP-0018,U024 U033 U078,SRC-0104,,,,partial,False,True,,,True
+W40-14,Assembly balloon mapping,467.014,476.014,Associative drawings,ARC-MANUFACTURING-001,,U024 U033,,,,,gap,True,True,,,True
+W40-15,Label collision resolver,467.015,476.015,Associative drawings,ARC-MANUFACTURING-001,,U024 U033 U078,,,,,gap,True,True,,,True
+W40-16,Drawing sheet transform,467.016,476.016,Associative drawings,ARC-MANUFACTURING-001,CAP-0018,U024 U033,SRC-0104,,,,partial,False,True,,,True
+W40-17,Revision cloud diff,467.017,476.017,Associative drawings,ARC-MANUFACTURING-001,CAP-0018,U024 U033,SRC-0104,,,,partial,False,True,,,True
+W40-18,Title block propagation,467.018,476.018,Associative drawings,ARC-MANUFACTURING-001,CAP-0018,U024 U033 U077,SRC-0104,,,,partial,False,True,,,True
+W40-19,Vector plot export,467.019,476.019,Associative drawings,ARC-MANUFACTURING-001,CAP-0018,U024 U033,SRC-0104,,,,partial,False,True,,,True
+W40-20,Fabrication interchange layers,467.020,476.020,Associative drawings,ARC-MANUFACTURING-001,CAP-0018,U024 U033,SRC-0104,,,,partial,False,True,,,True
+W41-01,Limit deviation editor,477.001,486.001,Fit and metrology,ARC-MANUFACTURING-001,,U051 U062 U024,,,,,gap,True,True,,,True
+W41-02,Bearing fit classification,477.002,486.002,Fit and metrology,ARC-MANUFACTURING-001,,U051 U062 U024,,,,,gap,True,True,,,True
+W41-03,Thermal fit shift,477.003,486.003,Fit and metrology,ARC-MANUFACTURING-001,CAP-0012,U051 U062 U055,,,EXP-0115,,partial,True,False,,,True
+W41-04,Signed stack extremes,477.004,486.004,Fit and metrology,ARC-MANUFACTURING-001,,U051 U062 U055,,,,,gap,True,True,,,True
+W41-05,Statistical stack covariance,477.005,486.005,Fit and metrology,ARC-MANUFACTURING-001,,U051 U062 U055,,,,,gap,True,True,,,True
+W41-06,Tolerance allocation,477.006,486.006,Fit and metrology,ARC-MANUFACTURING-001,,U051 U062 U055,,,,,gap,True,True,,,True
+W41-07,Datum frame construction,477.007,486.007,Fit and metrology,ARC-MANUFACTURING-001,CAP-0004,U051 U062 U024,SRC-0004,,,,partial,False,True,SRC-0004,SRC-0004,True
+W41-08,Inspection point import,477.008,486.008,Fit and metrology,ARC-MANUFACTURING-001,,U051 U062 U024,,,,,gap,True,True,,,True
+W41-09,Cylinder axis estimation,477.009,486.009,Fit and metrology,ARC-MANUFACTURING-001,CAP-0004,U051 U062 U055,SRC-0004,,,,partial,False,True,SRC-0004,SRC-0004,True
+W41-10,Plane deviation map,477.010,486.010,Fit and metrology,ARC-MANUFACTURING-001,,U051 U062 U055,,,,,gap,True,True,,,True
+W41-11,Minimum zone flatness fixture,477.011,486.011,Fit and metrology,ARC-MANUFACTURING-001,,U051 U062 U055,,,,,gap,True,True,,,True
+W41-12,Circular runout trace,477.012,486.012,Fit and metrology,ARC-MANUFACTURING-001,,U051 U062 U055,,,,,gap,True,True,,,True
+W41-13,Diametric position check,477.013,486.013,Fit and metrology,ARC-MANUFACTURING-001,CAP-0004,U051 U062 U024,SRC-0004,,,,partial,False,True,SRC-0004,SRC-0004,True
+W41-14,Material condition bonus,477.014,486.014,Fit and metrology,ARC-MANUFACTURING-001,,U051 U062 U024,,,,,gap,True,True,,,True
+W41-15,Gauge repeatability estimate,477.015,486.015,Fit and metrology,ARC-MANUFACTURING-001,,U051 U062 U055,,,,,gap,True,True,,,True
+W41-16,Guarded acceptance band,477.016,486.016,Fit and metrology,ARC-MANUFACTURING-001,,U051 U062 U024,,,,,gap,True,True,,,True
+W41-17,Process capability display,477.017,486.017,Fit and metrology,ARC-MANUFACTURING-001,,U051 U062 U055,,,,,gap,True,True,,,True
+W41-18,Inspection route optimization,477.018,486.018,Fit and metrology,ARC-MANUFACTURING-001,CAP-0020,U051 U062 U055,SRC-0210,,,,partial,False,True,,,True
+W41-19,Nonconformance disposition,477.019,486.019,Fit and metrology,ARC-MANUFACTURING-001,,U051 U062 U024,,,,,gap,True,True,,,True
+W41-20,Inspection report overlay,477.020,486.020,Fit and metrology,ARC-MANUFACTURING-001,,U051 U062 U024,,,,,gap,True,True,,,True
+W42-01,Machining allowance envelope,487.001,496.001,Process feasibility,ARC-MANUFACTURING-001,CAP-0018,U030 U031 U024,SRC-0101,,EXP-0201,PRT-0201,partial,False,False,,,True
+W42-02,Material utilization estimate,487.002,496.002,Process feasibility,ARC-MANUFACTURING-001,CAP-0018,U030 U031 U055,SRC-0101,,EXP-0201,PRT-0201,partial,False,False,,,True
+W42-03,Cutter accessibility cone,487.003,496.003,Process feasibility,ARC-MANUFACTURING-001,CAP-0019,U030 U031 U024,SRC-1038,,,,partial,False,True,,,True
+W42-04,Internal corner feasibility,487.004,496.004,Process feasibility,ARC-MANUFACTURING-001,CAP-0019,U030 U031 U024,SRC-1038,,,,partial,False,True,,,True
+W42-05,Deep drilling check,487.005,496.005,Process feasibility,ARC-MANUFACTURING-001,,U030 U031 U024,,,,,gap,True,True,,,True
+W42-06,Drill point breakthrough,487.006,496.006,Process feasibility,ARC-MANUFACTURING-001,CAP-0019,U030 U031 U024,SRC-1038,,,,partial,False,True,,,True
+W42-07,Thin wall screening,487.007,496.007,Process feasibility,ARC-MANUFACTURING-001,CAP-0019,U030 U031 U024,SRC-1038,,,,partial,False,True,,,True
+W42-08,Sheet bend development,487.008,496.008,Process feasibility,ARC-MANUFACTURING-001,,U030 U031 U024,,,,,gap,True,True,,,True
+W42-09,Flat blank nesting,487.009,496.009,Process feasibility,ARC-MANUFACTURING-001,CAP-0020,U030 U031 U024,SRC-0210,,,,partial,False,True,,,True
+W42-10,Draft angle analysis,487.010,496.010,Process feasibility,ARC-MANUFACTURING-001,CAP-0019,U030 U031 U024,SRC-1038,,,,partial,False,True,,,True
+W42-11,Build orientation support map,487.011,496.011,Process feasibility,ARC-MANUFACTURING-001,,U030 U031 U024,,,,,gap,True,True,,,True
+W42-12,Layer slicing topology,487.012,496.012,Process feasibility,ARC-MANUFACTURING-001,CAP-0019,U030 U031 U024,SRC-1038,,,,partial,False,True,,,True
+W42-13,Weld consumable volume,487.013,496.013,Process feasibility,ARC-MANUFACTURING-001,,U030 U031 U055,,,,,gap,True,True,,,True
+W42-14,Spindle feed planner,487.014,496.014,Process feasibility,ARC-MANUFACTURING-001,,U030 U031 U055,,,,,gap,True,True,,,True
+W42-15,Cut duration estimator,487.015,496.015,Process feasibility,ARC-MANUFACTURING-001,,U030 U031 U055,,,,,gap,True,True,,,True
+W42-16,Setup orientation grouping,487.016,496.016,Process feasibility,ARC-MANUFACTURING-001,CAP-0020,U030 U031 U024,SRC-0210,,,,partial,False,True,,,True
+W42-17,Operation precedence planner,487.017,496.017,Process feasibility,ARC-MANUFACTURING-001,,U030 U031 U024,,,,,gap,True,True,,,True
+W42-18,Batch route break-even,487.018,496.018,Process feasibility,ARC-MANUFACTURING-001,CAP-0020,U030 U031 U055,SRC-0210,,,,partial,False,True,,,True
+W42-19,Scrap adjusted consumption,487.019,496.019,Process feasibility,ARC-MANUFACTURING-001,,U030 U031 U055,,,,,gap,True,True,,,True
+W42-20,Process traveler export,487.020,496.020,Process feasibility,ARC-MANUFACTURING-001,,U030 U031 U024,,,,,gap,True,True,,,True
+W43-01,Belt transport coordinate,497.001,506.001,Virtual production flow,ARC-MANUFACTURING-001,,U102 U046 U055,,,,,gap,True,True,,,True
+W43-02,Pulley speed conversion,497.002,506.002,Virtual production flow,ARC-MANUFACTURING-001,CAP-0021,U102 U046 U055,SRC-0203,,EXP-0008,PRT-0008,partial,False,False,,,True
+W43-03,Incline drive demand,497.003,506.003,Virtual production flow,ARC-MANUFACTURING-001,CAP-0002,U102 U046 U055,SRC-0209,,EXP-0108,PRT-0108,partial,False,False,,,True
+W43-04,Acceleration tension envelope,497.004,506.004,Virtual production flow,ARC-MANUFACTURING-001,,U102 U046 U055,,,,,gap,True,True,,,True
+W43-05,Belt pitch capacity,497.005,506.005,Virtual production flow,ARC-MANUFACTURING-001,,U102 U046 U055,,,,,gap,True,True,,,True
+W43-06,Transfer timing,497.006,506.006,Virtual production flow,ARC-MANUFACTURING-001,,U102 U046 U055,,,,,gap,True,True,,,True
+W43-07,Photoeye dwell simulation,497.007,506.007,Virtual production flow,ARC-MANUFACTURING-001,CAP-0012,U102 U046 U055,,,EXP-0117,,partial,True,False,,,True
+W43-08,Debounced jam detection,497.008,506.008,Virtual production flow,ARC-MANUFACTURING-001,CAP-0012,U102 U046 U024,,,EXP-0117,,partial,True,False,,,True
+W43-09,Accumulation zone controller,497.009,506.009,Virtual production flow,ARC-MANUFACTURING-001,,U102 U046 U024,,,,,gap,True,True,,,True
+W43-10,Merge arbitration,497.010,506.010,Virtual production flow,ARC-MANUFACTURING-001,,U102 U046 U024,,,,,gap,True,True,,,True
+W43-11,Diverter routing logic,497.011,506.011,Virtual production flow,ARC-MANUFACTURING-001,,U102 U046 U024,,,,,gap,True,True,,,True
+W43-12,Conveyor interlock rehearsal,497.012,506.012,Virtual production flow,ARC-MANUFACTURING-001,,U102 U046 U024,,,,,gap,True,True,,,True
+W43-13,Line bottleneck analysis,497.013,506.013,Virtual production flow,ARC-MANUFACTURING-001,,U102 U046 U055,,,,,gap,True,True,,,True
+W43-14,Finite buffer event solver,497.014,506.014,Virtual production flow,ARC-MANUFACTURING-001,,U102 U046 U055,,,,,gap,True,True,,,True
+W43-15,Shift calendar accounting,497.015,506.015,Virtual production flow,ARC-MANUFACTURING-001,,U102 U046 U077,,,,,gap,True,True,,,True
+W43-16,Takt balance board,497.016,506.016,Virtual production flow,ARC-MANUFACTURING-001,,U102 U046 U055,,,,,gap,True,True,,,True
+W43-17,Equipment effectiveness breakdown,497.017,506.017,Virtual production flow,ARC-MANUFACTURING-001,,U102 U046 U055,,,,,gap,True,True,,,True
+W43-18,Batch genealogy tracing,497.018,506.018,Virtual production flow,ARC-MANUFACTURING-001,CAP-0016,U102 U046 U077,SRC-0304,,,,partial,False,True,,SRC-0304,True
+W43-19,Production energy attribution,497.019,506.019,Virtual production flow,ARC-MANUFACTURING-001,,U102 U046 U055,,,,,gap,True,True,,,True
+W43-20,Discrete event restart,497.020,506.020,Virtual production flow,ARC-MANUFACTURING-001,,U102 U046 U077,,,,,gap,True,True,,,True
+W44-01,Shared mesh instancing,508.001,517.001,Large assembly display,ARC-GEOMETRY-001,CAP-0017,U082 U057 U078,SRC-0108,,,,partial,False,True,SRC-0108,SRC-0108,True
+W44-02,Assembly transform propagation,508.002,517.002,Large assembly display,ARC-GEOMETRY-001,CAP-0017,U082 U057 U078,SRC-0108,,,,partial,False,True,SRC-0108,SRC-0108,True
+W44-03,Spatial index refit,508.003,517.003,Large assembly display,ARC-GEOMETRY-001,CAP-0017,U082 U057 U078,SRC-1040,,,,partial,False,True,SRC-1040,,True
+W44-04,Frustum rejection,508.004,517.004,Large assembly display,ARC-GEOMETRY-001,,U082 U057 U078,,,,,gap,True,True,,,True
+W44-05,Occlusion conservatism,508.005,517.005,Large assembly display,ARC-GEOMETRY-001,,U082 U057 U078,,,,,gap,True,True,,,True
+W44-06,Projected detail selection,508.006,517.006,Large assembly display,ARC-GEOMETRY-001,,U082 U057 U078,,,,,gap,True,True,,,True
+W44-07,Mesh simplification boundaries,508.007,517.007,Large assembly display,ARC-GEOMETRY-001,,U082 U057 U078,,,,,gap,True,True,,,True
+W44-08,Progressive scene loading,508.008,517.008,Large assembly display,ARC-GEOMETRY-001,,U082 U057 U078,,,,,gap,True,True,,,True
+W44-09,Geometry cache eviction,508.009,517.009,Large assembly display,ARC-GEOMETRY-001,,U082 U057 U078,,,,,gap,True,True,,,True
+W44-10,Large-coordinate rendering,508.010,517.010,Large assembly display,ARC-GEOMETRY-001,CAP-0017,U082 U057 U078,SRC-0108,,,,partial,False,True,SRC-0108,SRC-0108,True
+W44-11,Depth precision inspection,508.011,517.011,Large assembly display,ARC-GEOMETRY-001,,U082 U057 U078,,,,,gap,True,True,,,True
+W44-12,Instance picking,508.012,517.012,Large assembly display,ARC-GEOMETRY-001,CAP-0017,U082 U057 U078,SRC-0108 SRC-1040,,,,partial,False,True,SRC-0108 SRC-1040,SRC-0108,True
+W44-13,Selection through hierarchy,508.013,517.013,Large assembly display,ARC-GEOMETRY-001,CAP-0017,U082 U057 U078,SRC-0108,,,,partial,False,True,SRC-0108,SRC-0108,True
+W44-14,Exploded assembly view,508.014,517.014,Large assembly display,ARC-GEOMETRY-001,,U082 U057 U078,,,,,gap,True,True,,,True
+W44-15,Dynamic section caps,508.015,517.015,Large assembly display,ARC-GEOMETRY-001,CAP-0017,U082 U057 U078,SRC-1038,,,,partial,False,True,,,True
+W44-16,Transparency composition,508.016,517.016,Large assembly display,ARC-GEOMETRY-001,,U082 U057 U078,,,,,gap,True,True,,,True
+W44-17,Stress field overlay,508.017,517.017,Large assembly display,ARC-GEOMETRY-001,CAP-0017,U082 U057 U078,SRC-0109,,,,partial,False,True,,,True
+W44-18,Assembly isolation history,508.018,517.018,Large assembly display,ARC-GEOMETRY-001,,U082 U057 U078,,,,,gap,True,True,,,True
+W44-19,Saved camera tour,508.019,517.019,Large assembly display,ARC-GEOMETRY-001,,U082 U057 U078,,,,,gap,True,True,,,True
+W44-20,Viewport resource recovery,508.020,517.020,Large assembly display,ARC-GEOMETRY-001,,U082 U057 U089,,,,,gap,True,True,,,True
+W45-01,XR capability negotiation,518.001,527.001,Immersive scale,ARC-GEOMETRY-001,CAP-0017,U059 U083 U089,SRC-0110,,,,partial,False,True,,,True
+W45-02,Metre scene bridge,518.002,527.002,Immersive scale,ARC-GEOMETRY-001,CAP-0017,U059 U083 U078,SRC-0110,,,,partial,False,True,,,True
+W45-03,Tracking frame conversion,518.003,527.003,Immersive scale,ARC-GEOMETRY-001,CAP-0017,U059 U083 U078,SRC-0110,,,,partial,False,True,,,True
+W45-04,Stereo camera rig,518.004,527.004,Immersive scale,ARC-GEOMETRY-001,CAP-0017,U059 U083 U078,SRC-0110,,,,partial,False,True,,,True
+W45-05,Head pose prediction,518.005,527.005,Immersive scale,ARC-GEOMETRY-001,CAP-0017,U059 U083 U055,SRC-0110,,,,partial,False,True,,,True
+W45-06,Tracking loss recovery,518.006,527.006,Immersive scale,ARC-GEOMETRY-001,CAP-0017,U059 U083 U078,SRC-0110,,,,partial,False,True,,,True
+W45-07,World anchor persistence,518.007,527.007,Immersive scale,ARC-GEOMETRY-001,CAP-0017,U059 U083 U078,SRC-0110,,,,partial,False,True,,,True
+W45-08,Tabletop scale mode,518.008,527.008,Immersive scale,ARC-GEOMETRY-001,CAP-0017,U059 U083 U078,SRC-0110,,,,partial,False,True,,,True
+W45-09,Floor alignment,518.009,527.009,Immersive scale,ARC-GEOMETRY-001,CAP-0017,U059 U083 U078,SRC-0110,,,,partial,False,True,,,True
+W45-10,Controller ray selection,518.010,527.010,Immersive scale,ARC-GEOMETRY-001,CAP-0017,U059 U083 U078,SRC-0110,,,,partial,False,True,,,True
+W45-11,Hand pinch hysteresis,518.011,527.011,Immersive scale,ARC-GEOMETRY-001,,U059 U083 U078,,,,,gap,True,True,,,True
+W45-12,Two-hand rotation,518.012,527.012,Immersive scale,ARC-GEOMETRY-001,CAP-0017,U059 U083 U078,SRC-0110,,,,partial,False,True,,,True
+W45-13,Constraint-aware immersive drag,518.013,527.013,Immersive scale,ARC-GEOMETRY-001,CAP-0017,U059 U083 U078,SRC-0110,,,,partial,False,True,,,True
+W45-14,Virtual ruler uncertainty,518.014,527.014,Immersive scale,ARC-GEOMETRY-001,CAP-0017,U059 U083 U055,SRC-0110,,,,partial,False,True,,,True
+W45-15,Immersive clearance probe,518.015,527.015,Immersive scale,ARC-GEOMETRY-001,CAP-0017,U059 U083 U078,SRC-0110,,,,partial,False,True,,,True
+W45-16,AR depth masking,518.016,527.016,Immersive scale,ARC-GEOMETRY-001,,U059 U083 U078,,,,,gap,True,True,,,True
+W45-17,Comfort teleport,518.017,527.017,Immersive scale,ARC-GEOMETRY-001,CAP-0017,U059 U083 U077,SRC-0110,,,,partial,False,True,,,True
+W45-18,Immersive part annotations,518.018,527.018,Immersive scale,ARC-GEOMETRY-001,CAP-0017,U059 U083 U077,SRC-0110,,,,partial,False,True,,,True
+W45-19,XR frame pacing,518.019,527.019,Immersive scale,ARC-GEOMETRY-001,CAP-0017,U059 U083 U089,SRC-0110,,,,partial,False,True,,,True
+W45-20,Desktop session return,518.020,527.020,Immersive scale,ARC-GEOMETRY-001,CAP-0017,U059 U083 U077,SRC-0110,,,,partial,False,True,,,True
+W46-01,Stage travel envelope,528.001,537.001,Precision stage,ARC-ASSEMBLY-001,,U051 U066 U007,,,,,gap,True,True,,,True
+W46-02,Screw drive conversion,528.002,537.002,Precision stage,ARC-ASSEMBLY-001,CAP-0003,U051 U066 U055,,,EXP-0115,,partial,True,False,,,True
+W46-03,Encoder quadrature decoding,528.003,537.003,Precision stage,ARC-ASSEMBLY-001,,U051 U066 U055,,,,,gap,True,True,,,True
+W46-04,Pitch compensation table,528.004,537.004,Precision stage,ARC-ASSEMBLY-001,CAP-0003,U051 U066 U055,,,EXP-0115,,partial,True,False,,,True
+W46-05,Lost motion simulation,528.005,537.005,Precision stage,ARC-ASSEMBLY-001,CAP-0003,U051 U066 U055,,,EXP-0115,,partial,True,False,,,True
+W46-06,Abbe offset estimate,528.006,537.006,Precision stage,ARC-ASSEMBLY-001,,U051 U066 U055,,,,,gap,True,True,,,True
+W46-07,Cosine alignment bias,528.007,537.007,Precision stage,ARC-ASSEMBLY-001,,U051 U066 U055,,,,,gap,True,True,,,True
+W46-08,Lead screw thermal growth,528.008,537.008,Precision stage,ARC-ASSEMBLY-001,CAP-0003,U051 U066 U055,,,EXP-0115,,partial,True,False,,,True
+W46-09,Guide load distribution,528.009,537.009,Precision stage,ARC-ASSEMBLY-001,,U051 U066 U055,,,,,gap,True,True,,,True
+W46-10,Axial compliance chain,528.010,537.010,Precision stage,ARC-ASSEMBLY-001,CAP-0010,U051 U066 U055,SRC-0201,,EXP-0114,,partial,False,False,,,True
+W46-11,Reflected linear inertia,528.011,537.011,Precision stage,ARC-ASSEMBLY-001,CAP-0002,U051 U066 U055,SRC-0206,,EXP-0108,PRT-0108,partial,False,False,SRC-0206,,True
+W46-12,Sampled stage trajectory,528.012,537.012,Precision stage,ARC-ASSEMBLY-001,CAP-0014,U051 U066 U055,SRC-0205,,,,partial,False,True,,,True
+W46-13,Jerk-limited startup,528.013,537.013,Precision stage,ARC-ASSEMBLY-001,,U051 U066 U055,,,,,gap,True,True,,,True
+W46-14,Following error trip,528.014,537.014,Precision stage,ARC-ASSEMBLY-001,,U051 U066 U055,,,,,gap,True,True,,,True
+W46-15,Anti-windup controller,528.015,537.015,Precision stage,ARC-ASSEMBLY-001,CAP-0014,U051 U066 U055,SRC-0205,,,,partial,False,True,,,True
+W46-16,Settling time estimator,528.016,537.016,Precision stage,ARC-ASSEMBLY-001,CAP-0014,U051 U066 U055,SRC-0205,,,,partial,False,True,,,True
+W46-17,Bidirectional positioning study,528.017,537.017,Precision stage,ARC-ASSEMBLY-001,,U051 U066 U055,,,,,gap,True,True,,,True
+W46-18,Stage homing logic,528.018,537.018,Precision stage,ARC-ASSEMBLY-001,,U051 U066 U077,,,,,gap,True,True,,,True
+W46-19,Straightness compensation map,528.019,537.019,Precision stage,ARC-ASSEMBLY-001,,U051 U066 U055,,,,,gap,True,True,,,True
+W46-20,Precision acceptance budget,528.020,537.020,Precision stage,ARC-ASSEMBLY-001,,U051 U066 U055,,,,,gap,True,True,,,True
+W47-01,Instrument center of gravity,538.001,547.001,Instrument mount,ARC-ASSEMBLY-001,CAP-0005,U010 U074 U055,SRC-0004 SRC-0005,,EXP-0004,,partial,False,False,SRC-0004,SRC-0004,True
+W47-02,Parallel axis mount inertia,538.002,547.002,Instrument mount,ARC-ASSEMBLY-001,CAP-0005,U010 U074 U055,SRC-0004 SRC-0005,,EXP-0004,,partial,False,False,SRC-0004,SRC-0004,True
+W47-03,Civil acceleration load case,538.003,547.003,Instrument mount,ARC-ASSEMBLY-001,,U010 U074 U055,,,,,gap,True,True,,,True
+W47-04,Eccentric bracket wrench,538.004,547.004,Instrument mount,ARC-ASSEMBLY-001,,U010 U074 U055,,,,,gap,True,True,,,True
+W47-05,Bolt group torsion distribution,538.005,547.005,Instrument mount,ARC-ASSEMBLY-001,CAP-0003,U010 U074 U055,,,EXP-0104,,partial,True,False,,,True
+W47-06,Bracket bending benchmark,538.006,547.006,Instrument mount,ARC-ASSEMBLY-001,CAP-0010,U010 U074 U055,SRC-0201,,EXP-0114,,partial,False,False,,,True
+W47-07,Mount bearing stress screen,538.007,547.007,Instrument mount,ARC-ASSEMBLY-001,CAP-0003,U010 U074 U055,,,EXP-0104,,partial,True,False,,,True
+W47-08,Isolator static sag,538.008,547.008,Instrument mount,ARC-ASSEMBLY-001,CAP-0013,U010 U074 U055,SRC-0205,,EXP-0113,,partial,False,False,,,True
+W47-09,Isolation natural frequency,538.009,547.009,Instrument mount,ARC-ASSEMBLY-001,CAP-0013,U010 U074 U055,SRC-0205,,EXP-0113,,partial,False,False,,,True
+W47-10,Base vibration transmissibility,538.010,547.010,Instrument mount,ARC-ASSEMBLY-001,CAP-0013,U010 U074 U055,SRC-0205,,EXP-0113,,partial,False,False,,,True
+W47-11,Isolation spectrum transfer,538.011,547.011,Instrument mount,ARC-ASSEMBLY-001,CAP-0013,U010 U074 U055,SRC-0205,,EXP-0113,,partial,False,False,,,True
+W47-12,Half-sine shock impulse,538.012,547.012,Instrument mount,ARC-ASSEMBLY-001,,U010 U074 U055,,,,,gap,True,True,,,True
+W47-13,Modal separation check,538.013,547.013,Instrument mount,ARC-ASSEMBLY-001,,U010 U074 U055,,,,,gap,True,True,,,True
+W47-14,Base rotation optical shift,538.014,547.014,Instrument mount,ARC-ASSEMBLY-001,,U010 U074 U055,,,,,gap,True,True,,,True
+W47-15,Differential thermal alignment,538.015,547.015,Instrument mount,ARC-ASSEMBLY-001,CAP-0012,U010 U074 U055,,,EXP-0115,,partial,True,False,,,True
+W47-16,Cable disturbance torque,538.016,547.016,Instrument mount,ARC-ASSEMBLY-001,,U010 U074 U055,,,,,gap,True,True,,,True
+W47-17,Mount stop impact indicator,538.017,547.017,Instrument mount,ARC-ASSEMBLY-001,CAP-0014,U010 U074 U055,,,EXP-0015 EXP-0119,,partial,True,False,,,True
+W47-18,Load envelope provenance,538.018,547.018,Instrument mount,ARC-ASSEMBLY-001,,U010 U074 U077,,,,,gap,True,True,,,True
+W47-19,Allowable margin screening,538.019,547.019,Instrument mount,ARC-ASSEMBLY-001,,U010 U074 U055,,,,,gap,True,True,,,True
+W47-20,Civil mount review package,538.020,547.020,Instrument mount,ARC-ASSEMBLY-001,,U010 U074 U089,,,,,gap,True,True,,,True
+W48-01,Cell assembly master layout,548.001,557.001,Integrated inspection cell,ARC-SOLVER-001,,U078 U090 U007,,,,,gap,True,True,,,True
+W48-02,Part handoff constraint,548.002,557.002,Integrated inspection cell,ARC-SOLVER-001,,U078 U090 U007,,,,,gap,True,True,,,True
+W48-03,Inspection cycle sequencer,548.003,557.003,Integrated inspection cell,ARC-SOLVER-001,,U078 U090 U077,,,,,gap,True,True,,,True
+W48-04,Multirate orchestration,548.004,557.004,Integrated inspection cell,ARC-SOLVER-001,,U078 U090 U055,,,,,gap,True,True,,,True
+W48-05,Drive shaft power interface,548.005,557.005,Integrated inspection cell,ARC-SOLVER-001,CAP-0002,U078 U090 U055,SRC-0209,,EXP-0108,PRT-0108,partial,False,False,,,True
+W48-06,Regenerative braking allocation,548.006,557.006,Integrated inspection cell,ARC-SOLVER-001,,U078 U090 U055,,,,,gap,True,True,,,True
+W48-07,Electrical bus capacity,548.007,557.007,Integrated inspection cell,ARC-SOLVER-001,,U078 U090 U055,,,,,gap,True,True,,,True
+W48-08,Coolant heat balance,548.008,557.008,Integrated inspection cell,ARC-SOLVER-001,CAP-0012,U078 U090 U055,,,EXP-0112,,partial,True,False,,,True
+W48-09,Coolant fouling response,548.009,557.009,Integrated inspection cell,ARC-SOLVER-001,,U078 U090 U055,,,,,gap,True,True,,,True
+W48-10,Radiator fan matching,548.010,557.010,Integrated inspection cell,ARC-SOLVER-001,CAP-0011,U078 U090 U055,,,EXP-0110,,partial,True,False,,,True
+W48-11,Temperature-dependent drive limit,548.011,557.011,Integrated inspection cell,ARC-SOLVER-001,,U078 U090 U055,,,,,gap,True,True,,,True
+W48-12,Thermal alignment feedback,548.012,557.012,Integrated inspection cell,ARC-SOLVER-001,CAP-0012,U078 U090 U055,,,EXP-0115,,partial,True,False,,,True
+W48-13,Vibration-sensitive exposure,548.013,557.013,Integrated inspection cell,ARC-SOLVER-001,CAP-0013,U078 U090 U055,,,EXP-0113,,partial,True,False,,,True
+W48-14,Pneumatic clamp force,548.014,557.014,Integrated inspection cell,ARC-SOLVER-001,,U078 U090 U055,,,,,gap,True,True,,,True
+W48-15,Inspection throughput optimization,548.015,557.015,Integrated inspection cell,ARC-SOLVER-001,CAP-0020,U078 U090 U055,SRC-0210,,,,partial,False,True,,,True
+W48-16,Coupling convergence monitor,548.016,557.016,Integrated inspection cell,ARC-SOLVER-001,CAP-0020,U078 U090 U055,SRC-0208,,,,partial,False,True,,,True
+W48-17,Integrated energy accounting,548.017,557.017,Integrated inspection cell,ARC-SOLVER-001,CAP-0002,U078 U090 U055,SRC-0209,,EXP-0108,PRT-0108,partial,False,False,,,True
+W48-18,Emergency state propagation,548.018,557.018,Integrated inspection cell,ARC-SOLVER-001,,U078 U090 U077,,,,,gap,True,True,,,True
+W48-19,Multidomain design comparison,548.019,557.019,Integrated inspection cell,ARC-SOLVER-001,CAP-0020,U078 U090 U055,SRC-0210,,,,partial,False,True,,,True
+W48-20,Inspection cell replay,548.020,557.020,Integrated inspection cell,ARC-SOLVER-001,,U078 U090 U089,,,,,gap,True,True,,,True
+W49-01,Golden project revision matrix,559.001,568.001,Regression qualification,ARC-RESULTS-001,,U063 U064 U089,,,,,gap,True,True,,,True
+W49-02,Thread edit regression,559.002,568.002,Regression qualification,ARC-RESULTS-001,CAP-0003,U063 U064 U089,SRC-0103,,EXP-0007,PRT-0007,partial,False,False,,,True
+W49-03,Geometry metamorphic tests,559.003,568.003,Regression qualification,ARC-RESULTS-001,CAP-0004,U063 U064 U089,SRC-1038,,EXP-0201,PRT-0201,partial,False,False,,,True
+W49-04,Assembly constraint rank regression,559.004,568.004,Regression qualification,ARC-RESULTS-001,CAP-0019,U063 U064 U089,,,EXP-0232,PRT-0232,partial,True,False,,,True
+W49-05,Gear train sign verification,559.005,568.005,Regression qualification,ARC-RESULTS-001,CAP-0002,U063 U064 U089,SRC-0209,,EXP-0108,PRT-0108,partial,False,False,,,True
+W49-06,Beam refinement qualification,559.006,568.006,Regression qualification,ARC-RESULTS-001,CAP-0010,U063 U064 U089,SRC-0201,,EXP-0114,,partial,False,False,,,True
+W49-07,Modal normalization regression,559.007,568.007,Regression qualification,ARC-RESULTS-001,,U063 U064 U089,,,,,gap,True,True,,,True
+W49-08,Hydraulic pressure benchmark,559.008,568.008,Regression qualification,ARC-RESULTS-001,CAP-0011,U063 U064 U089,SRC-0204,,EXP-0009,PRT-0009,partial,False,False,,,True
+W49-09,Transient cooling regression,559.009,568.009,Regression qualification,ARC-RESULTS-001,CAP-0012,U063 U064 U089,SRC-0202,,EXP-0116,,partial,False,False,SRC-0202,,True
+W49-10,Circuit conservation check,559.010,568.010,Regression qualification,ARC-RESULTS-001,,U063 U064 U089,,,,,gap,True,True,,,True
+W49-11,Robot kinematic cross-check,559.011,568.011,Regression qualification,ARC-RESULTS-001,CAP-0014,U063 U064 U089,,,EXP-0118,,partial,True,False,,,True
+W49-12,Suspension symmetry regression,559.012,568.012,Regression qualification,ARC-RESULTS-001,CAP-0013,U063 U064 U089,,,EXP-0113,,partial,True,False,,,True
+W49-13,EV range dimensional guard,559.013,568.013,Regression qualification,ARC-RESULTS-001,,U063 U064 U089,,,,,gap,True,True,,,True
+W49-14,Independent benchmark ingestion,559.014,568.014,Regression qualification,ARC-RESULTS-001,,U063 U064 U089,,,,,gap,True,True,,,True
+W49-15,Engineering tolerance comparator,559.015,568.015,Regression qualification,ARC-RESULTS-001,CAP-0021,U063 U064 U089,SRC-0203,,EXP-0008,PRT-0008,partial,False,False,,,True
+W49-16,Numerical sensitivity report,559.016,568.016,Regression qualification,ARC-RESULTS-001,,U063 U064 U089,,,,,gap,True,True,,,True
+W49-17,Assistant evidence regression,559.017,568.017,Regression qualification,ARC-RESULTS-001,CAP-0016,U063 U064 U089,SRC-0304,,EXP-0013,,partial,False,False,,SRC-0304,True
+W49-18,Surrogate fallback verification,559.018,568.018,Regression qualification,ARC-RESULTS-001,CAP-0020,U063 U064 U089,SRC-1050,,EXP-0212,,partial,False,False,SRC-1050,,True
+W49-19,Engineering result diff,559.019,568.019,Regression qualification,ARC-RESULTS-001,,U063 U064 U089,,,,,gap,True,True,,,True
+W49-20,Regression evidence aggregation,559.020,568.020,Regression qualification,ARC-RESULTS-001,,U063 U064 U089,,,,,gap,True,True,,,True
+W50-01,Build identity capsule,569.001,578.001,Installation and performance,ARC-PERSISTENCE-001,,U003 U089,,,,,gap,True,True,,,True
+W50-02,Reproducible payload comparison,569.002,578.002,Installation and performance,ARC-PERSISTENCE-001,,U003 U089,,,,,gap,True,True,,,True
+W50-03,Runtime dependency closure,569.003,578.003,Installation and performance,ARC-PERSISTENCE-001,CAP-0007,U003 U089,,,EXP-0003,PRT-0003,partial,True,False,,,True
+W50-04,Offline installation trial,569.004,578.004,Installation and performance,ARC-PERSISTENCE-001,,U003 U089,,,,,gap,True,True,,,True
+W50-05,Install space preflight,569.005,578.005,Installation and performance,ARC-PERSISTENCE-001,,U003 U089,,,,,gap,True,True,,,True
+W50-06,Atomic package activation,569.006,578.006,Installation and performance,ARC-PERSISTENCE-001,,U003 U089,,,,,gap,True,True,,,True
+W50-07,Interrupted installer recovery,569.007,578.007,Installation and performance,ARC-PERSISTENCE-001,,U003 U089,,,,,gap,True,True,,,True
+W50-08,User settings migration,569.008,578.008,Installation and performance,ARC-PERSISTENCE-001,,U003 U089,,,,,gap,True,True,,,True
+W50-09,Project downgrade protection,569.009,578.009,Installation and performance,ARC-PERSISTENCE-001,,U003 U089,,,,,gap,True,True,,,True
+W50-10,Clean uninstall boundary,569.010,578.010,Installation and performance,ARC-PERSISTENCE-001,,U003 U089,,,,,gap,True,True,,,True
+W50-11,Cold start instrumentation,569.011,578.011,Installation and performance,ARC-PERSISTENCE-001,,U003 U089,,,,,gap,True,True,,,True
+W50-12,Frame latency quantiles,569.012,578.012,Installation and performance,ARC-PERSISTENCE-001,CAP-0017,U003 U089,SRC-0110,,,,partial,False,True,,,True
+W50-13,Memory retention regression,569.013,578.013,Installation and performance,ARC-PERSISTENCE-001,CAP-0017,U003 U089,SRC-0110,,,,partial,False,True,,,True
+W50-14,Solver cancellation responsiveness,569.014,578.014,Installation and performance,ARC-PERSISTENCE-001,CAP-0012,U003 U089,SRC-0202,,EXP-0211,PRT-0211,partial,False,False,SRC-0202,,True
+W50-15,Large project save throughput,569.015,578.015,Installation and performance,ARC-PERSISTENCE-001,,U003 U089,,,,,gap,True,True,,,True
+W50-16,Worker concurrency budget,569.016,578.016,Installation and performance,ARC-PERSISTENCE-001,,U003 U089,,,,,gap,True,True,,,True
+W50-17,Graphics fallback launch,569.017,578.017,Installation and performance,ARC-PERSISTENCE-001,CAP-0017,U003 U089,SRC-0110,,,,partial,False,True,,,True
+W50-18,Sidecar readiness protocol,569.018,578.018,Installation and performance,ARC-PERSISTENCE-001,,U003 U089,,,,,gap,True,True,,,True
+W50-19,Rollback after smoke failure,569.019,578.019,Installation and performance,ARC-PERSISTENCE-001,,U003 U089,,,,,gap,True,True,,,True
+W50-20,Packaging benchmark comparison,569.020,578.020,Installation and performance,ARC-PERSISTENCE-001,,U003 U089,,,,,gap,True,True,,,True
+W51-01,Software bill of materials,579.001,588.001,Rights and portability,ARC-ASSET-001,CAP-0007,U084 U067 U089,SRC-0305,,,,partial,False,True,,,True
+W51-02,License expression resolution,579.002,588.002,Rights and portability,ARC-ASSET-001,CAP-0007,U084 U067 U089,SRC-0305,,,,partial,False,True,,,True
+W51-03,Attribution bundle builder,579.003,588.003,Rights and portability,ARC-ASSET-001,CAP-0007,U084 U067 U089,SRC-0305,,,,partial,False,True,,,True
+W51-04,Weight distribution gate,579.004,588.004,Rights and portability,ARC-ASSET-001,CAP-0015,U084 U067 U089,SRC-0302,,EXP-0011,,partial,False,False,,,True
+W51-05,Dataset lineage review,579.005,588.005,Rights and portability,ARC-ASSET-001,CAP-0007,U084 U067 U089,,,EXP-0221,PRT-0221,partial,True,False,,,True
+W51-06,Asset rights substitution,579.006,588.006,Rights and portability,ARC-ASSET-001,CAP-0007,U084 U067 U089,,,EXP-0221,PRT-0221,partial,True,False,,,True
+W51-07,Security advisory reconciliation,579.007,588.007,Rights and portability,ARC-ASSET-001,,U084 U067 U089,,,,,gap,True,True,,,True
+W51-08,Diagnostic redaction,579.008,588.008,Rights and portability,ARC-ASSET-001,,U084 U067 U089,,,,,gap,True,True,,,True
+W51-09,Project access policy,579.009,588.009,Rights and portability,ARC-ASSET-001,,U084 U067 U089,,,,,gap,True,True,,,True
+W51-10,Remote inference consent,579.010,588.010,Rights and portability,ARC-ASSET-001,,U084 U067 U089,,,,,gap,True,True,,,True
+W51-11,Safe archive extraction,579.011,588.011,Rights and portability,ARC-ASSET-001,,U084 U067 U089,,,,,gap,True,True,,,True
+W51-12,Import resource limits,579.012,588.012,Rights and portability,ARC-ASSET-001,CAP-0007,U084 U067 U089,,,EXP-0221,PRT-0221,partial,True,False,,,True
+W51-13,Extension trust review,579.013,588.013,Rights and portability,ARC-ASSET-001,,U084 U067 U089,,,,,gap,True,True,,,True
+W51-14,Portable project manifest,579.014,588.014,Rights and portability,ARC-ASSET-001,CAP-0007,U084 U067 U089,,,EXP-0221,PRT-0221,partial,True,False,,,True
+W51-15,Cross-platform filename mapping,579.015,588.015,Rights and portability,ARC-ASSET-001,,U084 U067 U089,,,,,gap,True,True,,,True
+W51-16,Locale-independent serialization,579.016,588.016,Rights and portability,ARC-ASSET-001,,U084 U067 U089,,,,,gap,True,True,,,True
+W51-17,Neutral assembly export,579.017,588.017,Rights and portability,ARC-ASSET-001,CAP-0004,U084 U067 U089,SRC-0002,,EXP-0203,PRT-0203,partial,False,False,,,True
+W51-18,Telemetry portability,579.018,588.018,Rights and portability,ARC-ASSET-001,,U084 U067 U089,,,,,gap,True,True,,,True
+W51-19,Portable integrity verification,579.019,588.019,Rights and portability,ARC-ASSET-001,CAP-0007,U084 U067 U089,,,EXP-0221,PRT-0221,partial,True,False,,,True
+W51-20,Privacy deletion workflow,579.020,588.020,Rights and portability,ARC-ASSET-001,,U084 U067 U089,,,,,gap,True,True,,,True
+W52-01,Reference machine coverage board,589.001,598.001,Release evidence,ARC-RESULTS-001,,U064 U003 U089,,,,,gap,True,True,,,True
+W52-02,End-to-end fastener acceptance,589.002,598.002,Release evidence,ARC-RESULTS-001,CAP-0003,U064 U003 U089,SRC-0103,,EXP-0007,PRT-0007,partial,False,False,,,True
+W52-03,Powertrain release trace,589.003,598.003,Release evidence,ARC-RESULTS-001,CAP-0002,U064 U003 U089,SRC-0209,,EXP-0108,PRT-0108,partial,False,False,,,True
+W52-04,Flow system acceptance,589.004,598.004,Release evidence,ARC-RESULTS-001,CAP-0011,U064 U003 U089,SRC-0204,,EXP-0009,PRT-0009,partial,False,False,,,True
+W52-05,Thermal management acceptance,589.005,598.005,Release evidence,ARC-RESULTS-001,CAP-0012,U064 U003 U089,SRC-0202,,EXP-0211,PRT-0211,partial,False,False,SRC-0202,,True
+W52-06,Robot conveyor synchronization,589.006,598.006,Release evidence,ARC-RESULTS-001,,U064 U003 U089,,,,,gap,True,True,,,True
+W52-07,Vehicle subsystem acceptance,589.007,598.007,Release evidence,ARC-RESULTS-001,,U064 U003 U089,,,,,gap,True,True,,,True
+W52-08,Instrument acceptance boundary,589.008,598.008,Release evidence,ARC-RESULTS-001,CAP-0005,U064 U003 U089,SRC-0005,,EXP-0004,,partial,False,False,,,True
+W52-09,Independent blind replay,589.009,598.009,Release evidence,ARC-RESULTS-001,CAP-0016,U064 U003 U089,SRC-0304,,EXP-0013,,partial,False,False,,SRC-0304,True
+W52-10,Saved experiment reproducibility,589.010,598.010,Release evidence,ARC-RESULTS-001,CAP-0016,U064 U003 U089,SRC-0304,,EXP-0013,,partial,False,False,,SRC-0304,True
+W52-11,Qualified workflow catalog,589.011,598.011,Release evidence,ARC-RESULTS-001,,U064 U003 U089,,,,,gap,True,True,,,True
+W52-12,Release defect triage,589.012,598.012,Release evidence,ARC-RESULTS-001,,U064 U003 U089,,,,,gap,True,True,,,True
+W52-13,Acceptance exception expiry,589.013,598.013,Release evidence,ARC-RESULTS-001,,U064 U003 U089,,,,,gap,True,True,,,True
+W52-14,Founder release decision,589.014,598.014,Release evidence,ARC-RESULTS-001,,U064 U003 U089,,,,,gap,True,True,,,True
+W52-15,Offline user tutorial,589.015,598.015,Release evidence,ARC-RESULTS-001,,U064 U003 U089,,,,,gap,True,True,,,True
+W52-16,Migration rehearsal for users,589.016,598.016,Release evidence,ARC-RESULTS-001,,U064 U003 U089,,,,,gap,True,True,,,True
+W52-17,Support incident reproduction,589.017,598.017,Release evidence,ARC-RESULTS-001,,U064 U003 U089,,,,,gap,True,True,,,True
+W52-18,Annual evidence archive,589.018,598.018,Release evidence,ARC-RESULTS-001,,U064 U003 U089,,,,,gap,True,True,,,True
+W52-19,Successor backlog transfer,589.019,598.019,Release evidence,ARC-RESULTS-001,,U064 U003 U089,,,,,gap,True,True,,,True
+W52-20,Founder recovery drill,589.020,598.020,Release evidence,ARC-RESULTS-001,,U064 U003 U089,,,,,gap,True,True,,,True
