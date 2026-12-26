@@ -421,7 +421,7 @@ jobs:
 
       - name: Upload desktop resource benchmark
         if: always() && (github.event_name != 'workflow_dispatch' || (inputs.run_tests && inputs.build_appimage))
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: szm-forge-resource-bench
           path: ${{ runner.temp }}/szm-forge-bench/
@@ -430,7 +430,7 @@ jobs:
 
       - name: Upload build artifacts
         id: package_upload
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: szm-forge-linux-x86_64
           path: dist/*
@@ -489,7 +489,7 @@ jobs:
 
       - name: Upload test and smoke diagnostics
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: full-build-diagnostics
           path: |
