@@ -1,0 +1,42 @@
+{
+  "task": "ops-branch-recovery",
+  "status": "ready",
+  "base": "7cf412734db4bcd447fbc44e3ae3239b4c5f598e",
+  "tested": "0e80e993cdd4c20a5b2db4f5aa4243bfcf0af406",
+  "owner": "Enigmaticzain (repository owner, delegated 2026-12-26 continuation); execution+integration by authorized integration agent session arena/28b83dd6-szm-forge",
+  "summary": "Processed all 21 preserved unique code-bearing branches and the 6 leftover branches of closed PRs #100/#106/#121/#123/#152/#153. Every branch archive-tagged at its exact tip and tag re-verified before any deletion. Recovered into main: new ui/src/services/forgeApi.test.ts (from arena/8e5ff406) and new ui/src/offline/mixedUnitBaseline.test.ts (from arena/4c5c9dc6; USD-export .fails removed after verifying that prerequisite now passes on main — 3 passed, 2 expected-fail). Per-branch evidence and dispositions in docs/development/branch-disposition-2026-12-26.json: most branches' code already on main in evolved form or superseded snapshots/retired plans; cad_kernel remainder and Set-2 qualification scripts preserved by tag for planned assignments in OCP/pinned-replay environments (not merged unverified). Closed-PR branches were tagged, evidence-commented, and deleted 2026-12-26; the 21 preserved branch refs are deleted after this manifest lands on main.",
+  "skills": "Targeted git/GitHub-compare inspection per AGENTS.md fallback; no repository skill required for this recovery scope. Vitest run locally after npm ci (PUPPETEER_SKIP_DOWNLOAD=1, browser download network-blocked and not needed for unit tests).",
+  "sources_and_rights": "All recovered files originate within this same repository (branch tips on Enigmaticzain/szm_forge); no external code/assets copied. Binary model files from arena/53dbd695 deliberately NOT copied into git (large-file policy) — preserved in its archive tag.",
+  "decisions": "Recover only test files verified passing against current main product code. Do not integrate cad_kernel remainder unverified (OCP needs libGL, unavailable in sandbox; CI AI job lacks OCP so its tests would skip, which is not evidence). Do not restore retired roadmap trees (AGENTS.md). Archive-tagging at exact tips makes every deletion reversible via the recorded recovery command.",
+  "defects": "Honest limits: (1) cad_kernel remainder + Set-2 qualification scripts remain unintegrated pending OCP/pinned-replay assignment environments — preserved by tags, listed in manifest; (2) mixedUnitBaseline keeps 2 scene-synchronization .fails tests documenting known sync gaps (not acceptance passes); (3) puppeteer browser download blocked locally so e2e suites were not run — unit tests only, CI is deciding evidence.",
+  "remaining": "After this PR merges: delete the 21 preserved branch refs (tags already verified), verify branch count, confirm main checks green. Owner-only remainders unchanged: repository settings (auto-delete heads, branch protection/ruleset, secret scanning/CodeQL).",
+  "next_owner": "Authorized integration agent (this session): merge, verify on main, execute the 21 branch deletions, then continue resolving ready open PRs (#118 deck placement fix, #189 return fix, #154/#155 chain) in dependency order.",
+  "resume": "git fetch origin main arena/28b83dd6-szm-forge && git checkout arena/28b83dd6-szm-forge && python3 -B scripts/returns.py show ops-branch-recovery",
+  "rollback": "Revert this PR's merge (2 test files + manifest + this return). Branches: recreate any at its manifest tip SHA from its archive tag.",
+  "checks": [
+    {
+      "command": "npx vitest run src/services/forgeApi.test.ts src/offline/mixedUnitBaseline.test.ts (new ui, after PUPPETEER_SKIP_DOWNLOAD=1 npm ci)",
+      "expected": "Recovered tests pass on current main code",
+      "observed": "2 files passed; 3 passed, 2 expected-fail (updated mixedUnitBaseline)",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/repo_guard.py --base 7cf412734 --head 0e80e993c --scope <3 changed paths>",
+      "expected": "0 findings",
+      "observed": "0 findings (exit 0)",
+      "result": "pass"
+    },
+    {
+      "command": "GitHub compare main...tip + per-file blob comparison for 21 branches; API tag create+verify for 21 preserved + 6 closed-PR branches",
+      "expected": "Every tip tagged and re-read equal before deletion; no open-PR references",
+      "observed": "27/27 tags verified; closed-PR 6 deleted with evidence comments; 21 deletions follow this manifest landing",
+      "result": "pass"
+    },
+    {
+      "command": "OCP cad_kernel test run in sandbox",
+      "expected": "Verify cad_kernel remainder",
+      "observed": "Blocked: cadquery-ocp installed but libGL.so.1 unavailable and no apt network/root in sandbox; not claimed, remainder preserved by tag instead",
+      "result": "skip"
+    }
+  ]
+}
