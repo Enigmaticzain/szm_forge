@@ -25,7 +25,7 @@
     "recharts": "^3.8.1",
     "tailwind-merge": "3.4.0",
     "three": "^0.185.1",
-    "three-bvh-csg": "^0.0.18",
+    "three-bvh-csg": "^0.0.19",
     "three-mesh-bvh": "^0.9.10"
   },
   "devDependencies": {
