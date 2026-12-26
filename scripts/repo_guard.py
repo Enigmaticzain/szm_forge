@@ -10,6 +10,20 @@ APPROVED_NEW_ROOTS = frozenset({"apps", "engine", "services", "resources", "deve
 ADAPTERS = ("AGENTS.md", "CONTRIBUTING.md", "CLAUDE.md", "GEMINI.md", ".github/copilot-instructions.md", ".cursor/rules/00-szm-forge.mdc", ".kiro/steering/code-review-graph.md", ".continue/rules/szm-forge.md", ".windsurfrules", ".cursorrules", ".agent-skills.md")
 CACHE_DIRS = frozenset({"node_modules", "__pycache__", ".venv", ".pytest_cache", ".mypy_cache", ".ruff_cache", "playwright-report", "test-results"})
 SECRET_NAMES = frozenset({".env", "id_rsa", "id_ed25519", "credentials.json", "service-account.json", "kaggle.json"})
+# Provider stubs that exist in identical pairs for tooling that only reads one
+# filename. They must not diverge: divergence is how contradictory agent
+# instructions accumulate. Canonical policy still lives only in AGENTS.md.
+ADAPTER_PAIRS = (("CLAUDE.md", "GEMINI.md"), (".cursorrules", ".windsurfrules"))
+
+def adapter_pair_problems(contents: dict[str, bytes]) -> list[str]:
+    """Flag mirrored provider adapters whose contents have diverged."""
+    problems = []
+    for first, second in ADAPTER_PAIRS:
+        if first in contents and second in contents and contents[first] != contents[second]:
+            problems.append(
+                f"mirrored agent adapters diverged: {first!r} vs {second!r} "
+                "(keep provider stubs identical; canonical policy lives in AGENTS.md)")
+    return problems
 
 def git(*args: str) -> bytes:
     return subprocess.run(["git", *args], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE).stdout

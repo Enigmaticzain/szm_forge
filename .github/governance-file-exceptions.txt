@@ -1,0 +1,7 @@
+# Governance large-file exceptions — one repository-relative path prefix per line.
+# A path listed here is exempt from the >5 MiB warning / >10 MiB failure gate in
+# .github/workflows/repository-governance.yml. Every addition must be justified
+# in the same pull request (why the file must live in git, why Git LFS or
+# external storage does not work) and is reviewable like any code change.
+# Format: path/prefix, optionally followed by "  # justification".
+# There are currently NO active exceptions.

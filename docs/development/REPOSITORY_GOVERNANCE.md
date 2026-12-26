@@ -38,9 +38,13 @@ Method: every branch **not** referenced by an open PR (head or base) was compare
 
 After cleanup: **204 → 116 branches** (1 permanent `main` + 58 PR-referenced + 57 unique-preserved; the 59th PR-referenced name is `main` itself as a base). Future protection: enable automatic deletion of merged head branches (§8, owner setting) so this class cannot re-accumulate.
 
+**Continued cleanup (same day, PR #188 follow-up).** All 57 preserved branches were re-compared file-by-file against `main` (per-file blob SHAs; [`branch-archive-addendum-2026-12-26.json`](branch-archive-addendum-2026-12-26.json)): **36 are evidence-only** (handoff/return/planning files, zero product-code diffs vs `main`) — each was archive-tagged at its exact tip (`archive/2026-12-26/<branch-slug>` refs, pushed and verified before deletion, recovery recorded in the addendum) and its branch ref then deleted lease-guarded at the recorded SHA. **21 carry unique code diffs and remain preserved untouched** with per-branch dispositions in the addendum (UI redesign, supplier index, asset permissions, sketch profiles, component library, mechanical attachments, Set 9 handoff, external-solver verification, roadmap/grounded-AI recovery, portability/integration candidates, qualification scripts — integrator/owner disposition per branch; never bulk-delete). Branch arithmetic: 117 remote branches at the start of continued cleanup (116 audited-set + PR #188's branch) → **81** after archiving (36 deleted). No branch naming a pinned product (pins are SHAs in `agent_plans/record.json`, not branch names) was affected.
+
 ### 2.1 Preserved unique branches needing owner disposition
 
-Mostly 1–2-commit evidence/handoff branches (`docs/reports/<id>/…`, `handoff/1.xxx/…`) whose replay may already be reflected in later PRs — compare before any action. Code-bearing branches that deserve a decision first:
+> **Updated by continued cleanup:** the 36 evidence-only branches formerly listed here are now archived + deleted (see resolution note in §2 and the addendum). The 21 code-bearing branches below remain preserved. Exact per-branch SHAs, file comparisons and recovery methods are in the [archive addendum](branch-archive-addendum-2026-12-26.json) — use it instead of re-inventorying.
+
+Code-bearing branches that deserve a decision first:
 
 - `arena/00e7f7dc-szm-forge` — supplier index (`ai_service/assets/supplier_index.py` + tests/fixtures)
 - `arena/7bc4d887-szm-forge` — asset permissions (`ai_service/assets/permissions.py` + tests/fixtures)
@@ -71,6 +75,14 @@ Every open PR was inventoried (head/base, draft state, check conclusions). Nothi
 Failing checks at audit time (may be stale — re-run on the PR head before review):
 #39 `Build C++ Engine`, `Build Full App`, `verify-stack` · #19, #93, #106 `Build Full App` (+ #93 React) · #118 `repository-guard`, `required-return` · #160 `Python + C++ validation`, `verify-group2`.
 
+**Consolidation outcomes (continued cleanup, 2026-12-26 — verified, evidence-linked):**
+
+- **Closed as superseded (6), branches retained until integrators delete them:** #121 → #149 and #123 → #147 (prior returns byte-identical by blob SHA in the successors: `2442d00b…`, `1842998d…`); #152/#153 → #154→#155 stack (strict ancestry, compare ahead/behind = 2/0, 9/0, 4/0); #100 and #106 (every file exists on `main` in evolved form; 27/27 local tests pass on the `main` tree — see §11). Authoritative candidates now singular per assignment: 11.004=#149, 11.005=#147, readiness=#154 then stacked #155 (note #154 is `dirty` vs `main` — integrator conflict-resolution/replay on the issued base before merge, not a direct merge).
+- **10B.001 (#141/#142):** #141 authoritative (working return); #142's unique `project-file.spec.ts` tightening (blob-verified absent from #141 and `main`) must be recovered onto #141 and its return restamped before #142 closes — exact steps commented on both PRs. Neither merges directly (replay per single plan).
+- **Architecture/core (#157→#160):** preserved in stack order; #160 blockers = failing validation checks + replay on current issued product SHA; #157 first. Details commented on both.
+- **Deck (#118):** exact fixes commented (bracket title + return, deck to `docs/presentations/` — never `assets/`, which ships in the bundle per `package_runtime_manifest.py`; reconcile with the deck relocated by #188). #118 remains the candidate; labelled `documentation, agent-ready`.
+- Open PR count after closures: **51** (56 audited − 6 closed + PR #188). Remaining PRs are genuine active/blocked work with named next owners in their comments — not inventory entries.
+
 ## 4. Issue audit (2 open — both genuinely unresolved)
 
 | Issue | Labels applied 2026-12-26 | Why it stays open |
@@ -79,6 +91,8 @@ Failing checks at audit time (may be stale — re-run on the PR head before revi
 | #107 (F22 non-finite placements) | `bug`, `agent-ready`, `priority:high` | Fix verified on candidate PR #106 but **not on `main`**; close condition is integration. Next step: independent replay of #106 (fix its failing Full App build first), then finish-on-main |
 
 No duplicates exist among open issues. No issue was closed to improve counts.
+
+**Update (continued cleanup):** both issues were narrowed with verified evidence. #107 — service-side close conditions now verified on `main` (27/27 tests, §11); the sole remaining condition is installed-UI replay evidence, so it is now also `blocked` on that integrator step. #101 — scoped fix verified on `main`; sole remaining gap is the owner-provided Set 9 handoff + unit-tag replay (preserved branch `set-9-combined-handoff`). Both stay open with exact resumption conditions in their comments.
 
 ## 5. Label taxonomy (created 2026-12-26)
 
@@ -92,14 +106,15 @@ No duplicates exist among open issues. No issue was closed to improve counts.
 - **Before completing:** full-diff review; run tests/lint/types/builds and report `passed/failed/skipped/not run` honestly; update existing docs; one PR per task linked to its issue; remove temp artifacts.
 - **After integration:** confirm on `main` with green checks; delete the merged branch when safe; close resolved issues with references; remove obsolete worktrees. Blocked? Record exact blocker (components, cause, solution, dependencies, next action) — never abandon undocumented work.
 - **Coordination:** claim visibly (assigned issue or draft PR), check overlaps before starting, never touch another agent's unmerged work without reading its report/PR, checkpoint early with `docs/reports/ID/return.json` so any agent can resume from GitHub alone.
+- **Lifecycle (12 steps, binding text in AGENTS.md):** discover → claim → reuse existing branch/PR → implement → validate → update PR + return → independent review → integrator merges (`finish.py` flow; workers never self-approve/merge unauthorized work, integrators must actively complete integration + cleanup) → verify on `main` → delete merged branch/remove worktrees → close resolved issues → record blockers exactly. States are distinct and never conflated: *implemented* ≠ *independently verified* ≠ *integrated* ≠ *fully closed*. One assignment = one owner = one authoritative branch = one PR; provider-forced branch names are consolidated afterward, never duplicated in parallel.
 
 ## 7. Automation established or changed (2026-12-26)
 
 | Mechanism | Change |
 |---|---|
 | `.github/dependabot.yml` | **New.** Weekly, limit 5/ecosystem: `github-actions`, pip (`/ai_service`, `/cad_service`), npm (`/new ui`, `/webui`), labelled `security`. `codes/`/`external*/` vendor snapshots deliberately excluded |
-| `.github/workflows/repository-governance.yml` | **New.** PRs to `main`: non-blocking branch-name warning (canonical prefixes + `arena/*` exemption) and large-file gate (warning >5 MiB, fail >10 MiB for newly added files). Weekly schedule + manual dispatch: **report-only** stale-PR/branch inventory written to the run summary — never auto-closes or auto-deletes |
-| `repository-hygiene.yml` + `scripts/repo_guard.py` | Unchanged (already gates caches, credential paths, unreviewed new roots, adapter presence). Recommended as a required check in §8 |
+| `.github/workflows/repository-governance.yml` | **New, then strengthened.** PRs to `main`: non-blocking branch-name, title-format and duplicate-assignment-claim warnings (canonical prefixes + `arena/*` exemption; duplicate = another open PR with the same `[ID]`, stacked distinct-base chains listed for human judgement), and a large-file gate over **added + modified** files (warning >5 MiB, fail >10 MiB, rename-aware) with explicit reviewable exceptions in `.github/governance-file-exceptions.txt`. Weekly schedule + manual dispatch: **report-only per-item inventory** — duplicate assignment groups, stale (>30 d) PRs, blocked PRs, preserved-code branches and true orphan branches listed individually with next-step guidance; never auto-closes or auto-deletes. Logic was dry-run locally against the live repo (correctly surfaces the 10B.001 duplicate claim and the stacked readiness pair) before this upgrade |
+| `repository-hygiene.yml` + `scripts/repo_guard.py` | Strengthened (continued cleanup): mirrored provider adapters must stay identical (`CLAUDE.md`≡`GEMINI.md`, `.cursorrules`≡`.windsurfrules`) — divergence now fails the guard, with unit tests (`scripts/test_repo_guard.py`, 11 tests). Existing gates unchanged (caches, credential paths, unreviewed new roots, adapter presence + canonical `AGENTS.md` reference). Recommended as a required check in §8 |
 | `owner-prune-2026-12-16.yml`, `owner-archive-2026-12-16.yml`, `scripts/owner_prune_merged.py`, `scripts/owner_archive_snapshot.py` | **Removed.** Inert one-shots guarded by exact historical `before` SHAs; the only references were self-references. Their content remains in Git history at `7eba4da4d…`; the 2026-12-16 prune manifest is retained as a historical record |
 | Issue forms / PR template / `CODEOWNERS` | Unchanged — already complete |
 | `.gitignore` | Added credential patterns (`.env.*` with example exceptions, keys/certs) and large-artifact patterns (`*.safetensors`, `*.onnx`, `*.7z`) |
@@ -108,7 +123,7 @@ No duplicates exist among open issues. No issue was closed to improve counts.
 
 This session's token receives `403 Resource not accessible by integration` for repository-settings and branch-protection endpoints, so the following were **not** changed by the agent. They are safe, reversible, and recommended in this order:
 
-1. **Auto-delete merged branches.** Repo home → **Settings → General → "Automatically delete head branches"** → tick the checkbox. (Enables `delete_branch_on_merge`; prevents merged-branch re-accumulation. Stacked PRs are unaffected because GitHub only deletes the merged head.)
+1. **Auto-delete merged branches.** Repo home → **Settings → General → "Automatically delete head branches"** → tick the checkbox. (Enables `delete_branch_on_merge`; prevents merged-branch re-accumulation. Stacked PRs are unaffected because GitHub only deletes the merged head.) **Pre-check performed 2026-12-26:** pinned product references are commit SHAs (`agent_plans/record.json`), not branch names; no workflow hard-depends on a temporary branch's existence — the only branch-named push trigger is `root-consolidation.yml` on the already-deleted `maintenance/forge-root-navigation` (inert; its PR path triggers still work), and `szm_forge_pipeline.yml` uses patterns (`main`, `integration/**`). Safe to enable; optionally delete that one inert trigger line in a follow-up.
 2. **Protect `main`.** **Settings → Branches → Add classic branch protection rule** (or **Settings → Rules → Rulesets → New ruleset → New branch ruleset**, target `main`): require a pull request before merging; require status checks (start with `Repository hygiene` / *repository-guard* and `Agent continuity` / *required-return*; add `SZM Forge Integration Checks` once its runtime is acceptable); block force pushes; block deletions. Do **not** require 1 approval while the owner is the sole maintainer unless you add collaborators — that would lock the owner out of their own reviewed flow. Leave an admin bypass only if you understand it bypasses checks.
 3. **Security scanning (free on public repos).** **Settings → Code security and analysis** (newer UI: **Settings → Security → Code security**): enable *Secret scanning*, *Push protection*, *Dependabot alerts*, *Dependabot security updates* (pairs with §7 config), *Private vulnerability reporting* (already linked from `SECURITY.md`), and *CodeQL* (or add a `codeql` workflow under Actions). Review any existing alerts before tightening further.
 4. **Stale workflow registrations.** **Settings → Actions → General** / the Actions sidebar: confirm whether `Repository path inventory`, `Exact uploaded package replay` and `Set 2 independent qualification replay` are still listed without workflow files at `main`; disable any that are (§1).
@@ -116,7 +131,7 @@ This session's token receives `403 Resource not accessible by integration` for r
 
 ## 9. Repository structure decisions
 
-- **Moved (blob-identical):** root presentation `SZM Forge — Flagship Pitch Deck (1).pptx` (22 MiB, spaces/em-dash in name) → [`assets/presentations/SZM-Forge-Flagship-Pitch-Deck.pptx`](../../assets/presentations/SZM-Forge-Flagship-Pitch-Deck.pptx). No code, docs or workflows referenced the old path (verified by search). Note PR #118 adds a *different* deck — reconcile the two decks at integration, don't keep both blindly.
+- **Moved (blob-identical):** root presentation `SZM Forge — Flagship Pitch Deck (1).pptx` (22 MiB, spaces/em-dash in name) → [`docs/presentations/SZM-Forge-Flagship-Pitch-Deck.pptx`](../../docs/presentations/SZM-Forge-Flagship-Pitch-Deck.pptx). First placed under `assets/`, then corrected during continued cleanup: `scripts/package_runtime_manifest.py` includes **every** tracked file under `assets/` in the portable bundle/AppImage, and the 22 MiB deck there pushed the Full App build past its 45-minute timeout (all steps green through packaging; AppImage smoke cancelled — main runs pass). `docs/` is excluded from the bundle, so the deck belongs with documentation, not runtime assets — a permanent lesson now also encoded in the large-file gate message. No code, docs or workflows referenced the old root path (verified by search). Note PR #118 adds a *different* deck — reconcile the two decks at integration, don't keep both blindly (instructions commented on #118).
 - **Deliberately not moved:** root build/launch helpers (`build.sh`, `launch*.sh`, `quick_start.*`, …) and loose files (`test.cpp`, `scene_test.json`, `server.py`, …) are referenced by docs/history and the layout candidate in `REPOSITORY_LAYOUT_CANDIDATE.md`; cosmetic moves without a consumer audit would break references. Revisit only with the call-site audit described there.
 - **Deferred owner decision — `codes/` vendor snapshots (182,426 files):** options are (a) keep as pinned reference snapshots (status quo), (b) convert each used tree to a submodule under `external/` (two submodules already exist for glfw/imgui), or (c) remove unused trees after a license/provenance inventory. Each used tree needs its upstream revision + license recorded first (`docs/engineering/SOURCES.md`, `REUSE.md`). Until then, agents must not treat `codes/` as product source or copy from it without the reuse rules in `AGENTS.md`.
 
@@ -126,9 +141,9 @@ This session's token receives `403 Resource not accessible by integration` for r
 |---|---|---:|---:|
 | Permanent branches | 1 (`main`) | 1 | 1 |
 | Fully merged leftover branches | 0 | 88 | **0** (until re-accumulation; §8.1 prevents it) |
-| Unnecessary/abandoned branches | 0 | 57 unique unreferenced (preserved pending disposition, §2.1) | 57 — honestly unresolved, owner decisions queued |
-| Duplicate/resolved-but-open issues | 0 | 0 duplicates; 2 open, both genuinely unresolved | 2 (labelled, with next steps) |
-| Open pull requests | Only genuine active work | 56 | 56 (triaged into integration order, §3; none merged/closed dishonestly) |
+| Unnecessary/abandoned branches | 0 | 57 unique unreferenced (preserved pending disposition, §2.1) | **21** code-bearing preserved with documented dispositions (addendum); 36 evidence-only archived + deleted. 21 honestly remain for owner/integrator decisions |
+| Duplicate/resolved-but-open issues | 0 | 0 duplicates; 2 open, both genuinely unresolved | 2 (narrowed with verified evidence; exact resumption conditions recorded) |
+| Open pull requests | Only genuine active work | 56 | **51** (6 superseded closed with evidence §3; all remaining have named next owners/blockers in comments; none merged dishonestly) |
 | Contradictory agent instructions | 0 | 0 (verified §1) | 0 — governance summary added to `AGENTS.md` only |
 | Exposed secrets | 0 | None found by guard patterns (guard is not a full scanner — enable §8.3) | `.gitignore` hardened |
 | Unverified merges | 0 | 0 by this cleanup | 0 |
@@ -137,11 +152,14 @@ This session's token receives `403 Resource not accessible by integration` for r
 
 Run on the governance branch against base `7eba4da4d…` (exact results recorded in the PR):
 
-- `python3 -B -m unittest scripts.test_repo_guard -v` — 8 tests, OK
+- `python3 -B -m unittest scripts.test_repo_guard -v` — 8 tests OK initially; **11 tests OK** after the adapter-pair strengthening (continued cleanup)
+- `PYTHONPATH=<cad deps> python3 -B -m unittest tests.test_finite_placements tests.test_cad_document_recovery` on the `main` tree — **27 tests OK** (evidence for #100/#106 supersession and #107/#101 narrowing; deps installed only into a throwaway target dir, nothing vendored)
+- Per-file blob-SHA comparison of all 57 preserved branches vs `main`, and of PRs #121/#149, #123/#147, #141/#142, #100, #106 file sets — results in the [archive addendum](branch-archive-addendum-2026-12-26.json) and §3 consolidation outcomes
+- Dry-run of the upgraded weekly-inventory logic against the live repository (surfaces duplicate claims, blocked/stale lists, orphan + preserved branches individually) and of the duplicate-title/large-file steps — all before enabling in CI
 - `python3 -B scripts/plan.py --check` — OK (252 assignments / 105 sets verified)
 - `python3 -B scripts/repo_guard.py --base 7eba4da4d… --head HEAD --scope …` for every touched path — see PR
 - YAML parse of `.github/dependabot.yml` and `.github/workflows/repository-governance.yml`; local dry-run of the weekly-inventory `jq` filter
 - `git diff --check` — clean; PPTX blob hash identical before/after move (`e7f942ca…`)
 - GitHub-side: 14 taxonomy labels created/verified; #101/#107 labelled + triage comments posted; 21 PRs labelled (`agent-ready`/`blocked`); branch deletions verified by post-delete branch count and open-PR ref check
 
-Not run (honest limits): full C++/UI builds (no product code changed); secret-scanning/CodeQL (owner settings, §8.3); weekly inventory (schedule-only — first run fires the Monday after merge, or trigger manually via `workflow_dispatch`).
+Not run (honest limits): full C++/UI builds (no product code changed); secret-scanning/CodeQL (owner settings, §8.3); weekly inventory (schedule-only — first run fires the Monday after merge, or trigger manually via `workflow_dispatch`; logic dry-run locally instead, above). Build Full App on PR #188 initially cancelled at its 45-minute timeout with the deck under `assets/` (bundle inclusion, §9); after relocating the deck to `docs/presentations/` the PR must show it green before the owner merges — the `return.json` records this honestly rather than claiming a pass.

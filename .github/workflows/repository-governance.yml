@@ -1,8 +1,8 @@
 name: Repository governance
 
 # Permanent, low-cost governance checks. This workflow never closes issues,
-# deletes branches, or merges anything. Stale-branch/PR reporting is a report
-# for the owner, not an automatic action. See
+# deletes branches, or merges anything. Stale/orphan/duplicate reporting is a
+# report for the owner/integrator, not an automatic action. See
 # docs/development/REPOSITORY_GOVERNANCE.md.
 
 on:
@@ -41,24 +41,63 @@ jobs:
           else
             echo "::warning::Head branch '$HEAD_REF' does not match feat/<name>, fix/<name>, refactor/<name>, docs/<topic>, test/<component>, research/<tech> or chore/<task>. Rename future branches; existing arena/* hosted branches are exempt."
           fi
-      - name: Flag newly added large files (fail above 10 MiB)
+      - name: Warn on malformed PR title / duplicate assignment claim (non-blocking)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -uo pipefail
+          if [[ "$PR_TITLE" =~ ^\[([1-9][0-9]*B?\.[0-9]{3}|ops-[a-z0-9]+(-[a-z0-9]+)*)\][[:space:]] ]]; then
+            task_id="${BASH_REMATCH[1]}"
+            echo "Assignment ID accepted: $task_id"
+            # Duplicate-claim detection: warn (never block) if another open PR
+            # already claims the same bracketed assignment. Stacked PRs with a
+            # shared ops-name are legitimate — the warning lists head/base so
+            # a human/agent can judge; consolidation happens in the weekly
+            # inventory and by the integrator, not by failing CI here.
+            others=$(gh api "repos/${{ github.repository }}/pulls?state=open&per_page=100" \
+              --jq "[.[] | select(.number != $PR_NUMBER and (.title | startswith(\"[$task_id]\")))] | .[] | \"#\(.number) (\(.head.ref) -> \(.base.ref))\"" || true)
+            if [[ -n "$others" ]]; then
+              echo "::warning::Assignment [$task_id] is also claimed by open PR(s): $others — consolidate to one authoritative PR per assignment/owner (stacked chains with distinct bases are exempt in substance; see docs/development/REPOSITORY_GOVERNANCE.md)."
+            fi
+          else
+            echo "::warning::PR title must start with [ID] or [ops-name] (e.g. [11.004] or [ops-repository-governance]) followed by a description — see AGENTS.md handoff rules. Legacy titles are warned, not blocked."
+          fi
+      - name: Flag large added/modified files (fail above 10 MiB; exceptions file)
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           set -euo pipefail
+          exceptions=""
+          if [[ -f .github/governance-file-exceptions.txt ]]; then
+            exceptions=$(grep -v '^[[:space:]]*#' .github/governance-file-exceptions.txt | sed 's/[[:space:]]*#.*$//' | sed '/^[[:space:]]*$/d' || true)
+          fi
+          is_exception() {
+            local p="$1" ex
+            while IFS= read -r ex; do
+              [[ -z "$ex" ]] && continue
+              if [[ "$p" == "$ex" || "$p" == "$ex"/* ]]; then return 0; fi
+            done <<< "$exceptions"
+            return 1
+          }
           fail=0
+          # Added AND modified files, rename detection on: a moved file is not
+          # a new large file, but growing an existing file past the limit is.
           while IFS= read -r -d '' path; do
+            if is_exception "$path"; then
+              echo "::notice::Large-file gate exempted by .github/governance-file-exceptions.txt: $path"
+              continue
+            fi
             size=$(stat -c %s "$path" 2>/dev/null || echo 0)
             mib=$(( size / 1048576 ))
             if [[ "$size" -gt 10485760 ]]; then
-              echo "::error::Newly added file exceeds 10 MiB (${mib} MiB): $path — use Git LFS, external storage, or a documented exception in docs/development/REPOSITORY_GOVERNANCE.md."
+              echo "::error::Changed file exceeds 10 MiB (${mib} MiB): $path — use Git LFS, external storage, or a justified exception in .github/governance-file-exceptions.txt. Note: everything under assets/ ships in the portable bundle (scripts/package_runtime_manifest.py); presentations/docs belong under docs/, not assets/."
               fail=1
             elif [[ "$size" -gt 5242880 ]]; then
-              echo "::warning::Newly added file is large (${mib} MiB): $path — justify in the PR or move to external storage."
+              echo "::warning::Changed file is large (${mib} MiB): $path — justify in the PR, move to external storage, or add a reviewed exception."
             fi
-          # Rename detection on: a moved file (e.g. a presentation relocated
-          # to assets/) is not a newly added large file. True additions only.
-          done < <(git diff --find-renames --diff-filter=A --name-only -z "$BASE_SHA" HEAD --)
+          done < <(git diff --find-renames --diff-filter=AM --name-only -z "$BASE_SHA" HEAD --)
           exit "$fail"
 
   weekly-inventory:
@@ -66,21 +105,103 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
-      - name: Report branch and pull-request inventory (report only, no mutations)
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            docs/development
+      - name: Report duplicate, stale, blocked and orphaned work (report only)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
-          {
-            echo "# Repository inventory — $(date -u +%F)"
-            echo
-            echo "Branches total: $(gh api 'repos/${{ github.repository }}/branches?per_page=100' --paginate --jq '.[].name' | wc -l)"
-            echo
-            echo "## Open pull requests older than 30 days without an update"
-            echo
-            gh pr list --repo "${{ github.repository }}" --state open --limit 200 \
-              --json number,title,updatedAt,headRefName,isDraft \
-              --jq '[.[] | select(.updatedAt < (now - 30*86400 | strftime("%Y-%m-%dT%H:%M:%SZ")))] | if length == 0 then "- none" else (.[] | "- #\(.number) draft=\(.isDraft) updated=\(.updatedAt) branch=\(.headRefName) — \(.title)") end'
-            echo
-            echo "This report is informational. Do not auto-close stale PRs or delete branches by age alone; see docs/development/REPOSITORY_GOVERNANCE.md."
-          } >> "$GITHUB_STEP_SUMMARY"
+          python3 - <<'PY'
+          import subprocess, json, re
+          from datetime import datetime, timezone
+          REPO = "${{ github.repository }}"
+          def gh_json(args):
+              r = subprocess.run(["gh"]+args, capture_output=True, text=True)
+              if r.returncode != 0 or not r.stdout.strip():
+                  return []
+              try:
+                  return json.loads(r.stdout)
+              except Exception:
+                  return []
+          prs = gh_json(["pr","list","--repo",REPO,"--state","open","--limit","300",
+                         "--json","number,title,updatedAt,headRefName,baseRefName,isDraft,labels"])
+          branch_names = []
+          for page in range(1, 6):
+              chunk = gh_json(["api", f"repos/{REPO}/branches?per_page=100&page={page}"])
+              if not chunk:
+                  break
+              branch_names += [b["name"] for b in chunk]
+          refs = set()
+          for p in prs:
+              refs.add(p["headRefName"]); refs.add(p["baseRefName"])
+          preserved = set()
+          try:
+              with open("docs/development/branch-archive-addendum-2026-12-26.json") as fh:
+                  preserved = {e["branch"] for e in json.load(fh).get("preserved_code_branches", [])}
+          except Exception:
+              pass
+          now = datetime.now(timezone.utc)
+          def age_days(ts):
+              try:
+                  return (now - datetime.fromisoformat((ts or "").replace("Z", "+00:00"))).days
+              except Exception:
+                  return -1
+          def labels_of(p):
+              return ",".join(l.get("name","") for l in p.get("labels", []))
+          out = []
+          out.append(f"# Repository inventory — {now:%Y-%m-%d}")
+          out.append("")
+          out.append(f"Branches: {len(branch_names)} · Open PRs: {len(prs)} · Preserved-code branches awaiting disposition: {len(preserved & set(branch_names))}")
+          out.append("")
+          out.append("## Duplicate assignment claims (same [ID]/[ops-name] in >1 open PR)")
+          groups = {}
+          for p in prs:
+              m = re.match(r"^\[([^\]]+)\]", p.get("title") or "")
+              if m:
+                  groups.setdefault(m.group(1), []).append(p)
+          dups = {k: v for k, v in groups.items() if len(v) > 1}
+          if not dups:
+              out.append("- none")
+          for task_id, items in sorted(dups.items()):
+              out.append(f"- [{task_id}]")
+              for p in items:
+                  out.append(f"  - #{p['number']} draft={p['isDraft']} {p['headRefName']} -> {p['baseRefName']} — {p['title']}")
+              out.append("  - Action: select one authoritative PR; recover unique work from the others, then close superseded PRs (stacked chains with distinct bases may be legitimate — judge by base refs above).")
+          out.append("")
+          out.append("## Stale PRs (no update >30 days) — individual list, never auto-close")
+          stale = [p for p in prs if age_days(p.get("updatedAt")) > 30]
+          if not stale:
+              out.append("- none")
+          for p in stale:
+              out.append(f"- #{p['number']} ({age_days(p['updatedAt'])}d) draft={p['isDraft']} branch={p['headRefName']} labels=[{labels_of(p)}] — {p['title']}")
+          out.append("")
+          out.append("## Blocked PRs (label: blocked) — each must state exact blocker + resumption condition in its return")
+          blocked = [p for p in prs if "blocked" in labels_of(p).split(",")]
+          if not blocked:
+              out.append("- none")
+          for p in blocked:
+              out.append(f"- #{p['number']} draft={p['isDraft']} branch={p['headRefName']} — {p['title']}")
+          out.append("")
+          out.append("## Orphan branches (no open PR references them)")
+          existing_preserved = sorted(preserved & set(branch_names))
+          if existing_preserved:
+              out.append("### Preserved unique-code branches awaiting owner/integrator disposition (documented in the archive addendum)")
+              for b in existing_preserved:
+                  out.append(f"- {b}")
+          orphans = sorted(set(branch_names) - refs - preserved - {"main"})
+          if orphans:
+              out.append("### True orphans (no PR, no documented disposition) — assign a disposition: integrate via PR, archive-tag + delete, or record purpose")
+              for b in orphans:
+                  out.append(f"- {b}")
+          if not existing_preserved and not orphans:
+              out.append("- none")
+          out.append("")
+          out.append("Report only — nothing here auto-closes, deletes, or merges. See docs/development/REPOSITORY_GOVERNANCE.md.")
+          with open("/tmp/inventory.md", "w") as fh:
+              fh.write("\n".join(out) + "\n")
+          PY
+          cat /tmp/inventory.md >> "$GITHUB_STEP_SUMMARY"
