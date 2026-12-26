@@ -1,0 +1,42 @@
+{
+  "task": "13.002",
+  "status": "working",
+  "base": "0ce7052bbedc9631c40f22b3e83373360ef70af0",
+  "tested": "7eba4da4d17e317cf725381fb25022b128dc5ca4",
+  "owner": "Materials engineer",
+  "summary": "Baseline replay: 48 existing part evidence/definition/persistence tests pass; current product lacks density unit/temperature and measurement provenance.",
+  "skills": "Traced materials, Body Design evidence and part contract with git grep; replayed existing focused tests on the issued detached baseline.",
+  "sources_and_rights": "Inspected pinned Pint UnitRegistry (BSD-3-Clause) and CoolProp PropsSI (MIT); no source copied.",
+  "decisions": "Do not infer a temperature range or supplier measurement from legacy catalogue rows. Propose any changes outside task scope separately.",
+  "defects": "No existing-test failure in the focused baseline. Legacy catalogue has no documented temperature or source revision.",
+  "remaining": "Implement scoped adapter and workbench; propose live persistence/inspector wiring; obtain independent replay.",
+  "next_owner": "Materials engineer",
+  "resume": "Run the focused Vitest baseline recorded in evidence, then continue the scoped implementation.",
+  "rollback": "Revert this task return only; baseline product is unchanged.",
+  "checks": [
+    {
+      "command": "",
+      "expected": "[C1] Switch kg/m\u00b3 to g/cm\u00b3 on one material. Verify equivalent mass, source retention and rejection outside a temperature interval. Do not extrapolate missing properties.",
+      "observed": "",
+      "result": "not-run"
+    },
+    {
+      "command": "",
+      "expected": "[C2] A 10 mm cube at an explicitly supplied 7,850 kg/m\u00b3 reports 0.00785 kg within its declared mesh tolerance.",
+      "observed": "",
+      "result": "not-run"
+    },
+    {
+      "command": "",
+      "expected": "[C3] Changing density changes computed mass only; missing density leaves calculated mass unavailable and preserves the geometric volume.",
+      "observed": "",
+      "result": "not-run"
+    },
+    {
+      "command": "",
+      "expected": "[negative] Reject a deliberately invalid case and retain the last good state or result",
+      "observed": "",
+      "result": "not-run"
+    }
+  ]
+}
