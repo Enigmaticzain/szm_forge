@@ -94,6 +94,7 @@ Use the control checkout’s skills and the specialist in the brief. Read them m
 | Explain a mechanism visually | Use [mechanical visualization](.agents/skills/anatomy-mechanical-visualization/SKILL.md). Drive the view from the same dimensions, axes and motion as the project. |
 | Evaluate data or models | Use the [Hugging Face CLI](.agents/skills/hf-cli/SKILL.md), [datasets](.agents/skills/huggingface-datasets/SKILL.md) or [training](.agents/skills/huggingface-llm-trainer/SKILL.md) skill as applicable. Check model and dataset cards, terms, revision, size and held-out evaluation first. |
 | Split work or manage limits | Use [resource sharing](.agents/skills/forge-agent-resource-sharing/SKILL.md). Assign distinct outputs, interfaces and reviewers. Prefer deterministic scripts for repeatable checks. |
+| Choose relevant guidance or improve agent efficiency | Use [SZM agent workflow](.agents/skills/szm-agent-workflow/SKILL.md) and its optional local selector. Read only applicable references; keep mandatory skills, scope, validation and approval rules unchanged. |
 
 For NVIDIA SimReady, start with [Forge’s offline bearing tests](tests/test_simready_manifest.py). They include a pinned Hugging Face manifest URL and rejection cases for bad hashes and missing rights. Check each dependency’s rights before reuse. A texture cannot establish alloy, density or strength. Report offline and live results separately.
 

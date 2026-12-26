@@ -1,0 +1,48 @@
+{
+  "task": "ops-local-agent-workflow",
+  "status": "working",
+  "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+  "tested": "997935757b721664755cadca39dfb254ac2dbf79",
+  "owner": "ChatGPT — repository-local agent workflow maintenance",
+  "summary": "Added a single canonical SZM agent-workflow skill, 31 pinned technical workflow guides, 5 reviewer references, 3 supporting documents, 1 dependency-free hybrid retrieval module, license and per-file provenance, curated 46-entry metadata catalog (36 local selectable references and 10 existing Forge skills), and a bounded read-only CLI with tests. Added two discovery-only links in existing agent instructions. No product runtime, plan, provider configuration, hooks, installation or global settings changed.",
+  "skills": "Inspected current root AGENTS.md, .agent-skills.md, existing Forge agent resource sharing, reconstruction, graph/workflow portability and existing skill directories. Used reuse-first, scoped evidence and failure control; added one discovery layer rather than replacing authoritative plans.",
+  "sources_and_rights": "affaan-m/ECC pinned 88e768f5966094ce7ee163d205ce61c0a566ae31, MIT, preserved exact license and 41 source blob identities in .agents/skills/szm-agent-workflow/references/upstream/PROVENANCE.json. First-party material selected for direct relevance. Third-party/community-derived skills, unrelated business areas, dependencies, external engines, dashboards and installed profiles excluded. Upstream name retained in source provenance and original archival text; active skill named SZM Agent Workflow.",
+  "decisions": "Import exact source reference files under REFERENCE.md, not independently discoverable SKILL.md; agent-facing map gives Forge precedence. Actual upstream hybrid BM25/character-n-gram module is invoked by local selector, with curated metadata and output limits. The tool does not read guidance bodies, install tools, call networks/models, alter state, record sessions or activate a skill. Ranking is advice and byte budgets are not token usage. No duplicate plan or work queue; no automatic learning or global memory. Maintainer-reviewed discovery-only scope includes AGENTS.md and .agent-skills.md.",
+  "defects": "No failures in 18 local tests. Exact names and relevant fixtures tested, but lexical ranking may miss synonyms or mis-rank real tasks; independent productivity/token/cost measurement not established. Native provider versions and all active clients not tested. Some archival relative links point to non-vendored upstream material and are research leads, not dependencies.",
+  "remaining": "Full git diff --check against exact repository base, repo_guard, agent_handoff and returns validation in a clean Forge checkout, applicable CI, independent reviewer replay and maintainer decision before merging. Measure real agent outcomes on matched tasks before claiming productivity or token savings.",
+  "next_owner": "Independent reviewer and repository maintainer; implementation agent must not self-approve.",
+  "resume": "Fetch origin main and chore/local-agent-workflow from a clean Forge control checkout, create isolated task worktree at branch HEAD, run node --test .agents/skills/szm-agent-workflow/scripts/select-guidance.test.cjs, inspect link-only changes, compare provenance Git blobs, then follow docs/reports/README.md for scope guard, handoff and independent review.",
+  "rollback": "Leave draft unmerged if checks fail. If merged, revert implementation and report commits via reviewed PR, preserving unrelated work. No provider profiles or installed packages need rollback.",
+  "checks": [
+    {
+      "command": "node --test .agents/skills/szm-agent-workflow/scripts/select-guidance.test.cjs",
+      "expected": "Relevant cross-stack suggestions, deterministic exact match, no-match negative, bounded byte budget, invalid path/catalog rejection, symlink refusal, CLI JSON and failure exit.",
+      "observed": "Node v24.24.0, 18/18 tests passed, exit 0. Ten relevant task fixture queries matched expected guidance in top 3.",
+      "result": "pass"
+    },
+    {
+      "command": "git hash-object files in references/upstream/PROVENANCE.json; GitHub blob creation and compare",
+      "expected": "41 exact imported blobs match upstream, changed paths exactly owned scope.",
+      "observed": "41/41 match locally and remote created blob IDs; GitHub compare at tested SHA returned exactly 49 expected paths (47 skill files, two discovery links).",
+      "result": "pass"
+    },
+    {
+      "command": "Check local catalog/reference paths and root links; use GitHub contents at exact base to inspect canonical paths",
+      "expected": "36 selectable reference paths exist; all 10 existing canonical skill paths resolve; exactly one active SKILL.md within new directory; AGENTS and secondary discovery links resolve.",
+      "observed": "All 46 catalog path entries verified across local reference tree and exact Forge base; active reference links and source index verified; no new top-level directories.",
+      "result": "pass"
+    },
+    {
+      "command": "Scan newly imported content for high-confidence GitHub, OpenAI-like, AWS and PEM private-key patterns",
+      "expected": "No likely credential content.",
+      "observed": "0 candidate matches for checked patterns; this is not a comprehensive secret scanner.",
+      "result": "pass"
+    },
+    {
+      "command": "git diff --check BASE HEAD; python3 -B scripts/repo_guard.py --base BASE --head HEAD --scope .agents/skills/szm-agent-workflow --scope AGENTS.md --scope .agent-skills.md --scope docs/reports/ops-local-agent-workflow; python3 -B scripts/agent_handoff.py --task ops-local-agent-workflow --base BASE --target main",
+      "expected": "Full Forge checkout guard, handoff and independent reviewer replay pass.",
+      "observed": "Not run: this isolated environment has API-backed GitHub access and local scoped scratch files, not the full repository control/product worktrees. GitHub compare and local fixtures were checked; no approval or merge requested.",
+      "result": "not-run"
+    }
+  ]
+}

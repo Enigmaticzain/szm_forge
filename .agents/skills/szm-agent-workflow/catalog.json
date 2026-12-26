@@ -1,0 +1,785 @@
+{
+  "schema_version": 1,
+  "description": "Curated Forge metadata; all paths point to repository-local existing skills or selected research references.",
+  "entries": [
+    {
+      "id": "skill:context-budget",
+      "name": "context-budget",
+      "description": "Measure live context on native client, distinguish static metadata bytes, avoid scanning transcripts.",
+      "triggers": [
+        "context",
+        "tokens",
+        "capacity",
+        "headroom",
+        "overhead",
+        "budget"
+      ],
+      "ownerModuleId": "efficiency",
+      "packId": "forge-reference",
+      "kind": "reference",
+      "path": ".agents/skills/szm-agent-workflow/references/upstream/skills/context-budget/REFERENCE.md"
+    },
+    {
+      "id": "skill:iterative-retrieval",
+      "name": "iterative-retrieval",
+      "description": "Refine code-search queries using actual symbols, narrow context and document missing dependency gaps.",
+      "triggers": [
+        "retrieve",
+        "code",
+        "context",
+        "search",
+        "scope",
+        "relevance"
+      ],
+      "ownerModuleId": "efficiency",
+      "packId": "forge-reference",
+      "kind": "reference",
+      "path": ".agents/skills/szm-agent-workflow/references/upstream/skills/iterative-retrieval/REFERENCE.md"
+    },
+    {
+      "id": "skill:strategic-compact",
+      "name": "strategic-compact",
+      "description": "Preserve task evidence at phase boundaries and reduce repeated context through deliberate compaction.",
+      "triggers": [
+        "compact",
+        "summarize",
+        "session",
+        "context",
+        "checkpoint",
+        "tokens"
+      ],
+      "ownerModuleId": "efficiency",
+      "packId": "forge-reference",
+      "kind": "reference",
+      "path": ".agents/skills/szm-agent-workflow/references/upstream/skills/strategic-compact/REFERENCE.md"
+    },
+    {
+      "id": "skill:search-first",
+      "name": "search-first",
+      "description": "Find maintained libraries, prior implementations and approved source before writing a new feature or utility.",
+      "triggers": [
+        "reuse",
+        "research",
+        "library",
+        "dependency",
+        "adopt",
+        "build"
+      ],
+      "ownerModuleId": "research",
+      "packId": "forge-reference",
+      "kind": "reference",
+      "path": ".agents/skills/szm-agent-workflow/references/upstream/skills/search-first/REFERENCE.md"
+    },
+    {
+      "id": "skill:change-impact",
+      "name": "change-impact",
+      "description": "Map callers, interfaces, saved state, migration, deployment, compatibility, tests and rollback before cross-module changes.",
+      "triggers": [
+        "blast",
+        "radius",
+        "change",
+        "impact",
+        "schema",
+        "migration",
+        "rollback"
+      ],
+      "ownerModuleId": "quality",
+      "packId": "forge-reference",
+      "kind": "reference",
+      "path": ".agents/skills/szm-agent-workflow/references/upstream/skills/change-impact/REFERENCE.md"
+    },
+    {
+      "id": "skill:contract-first",
+      "name": "contract-first",
+      "description": "Keep API and data contracts machine-checkable and consistent between producer and consumer.",
+      "triggers": [
+        "openapi",
+        "json",
+        "schema",
+        "API",
+        "contract",
+        "frontend",
+        "backend"
+      ],
+      "ownerModuleId": "quality",
+      "packId": "forge-reference",
+      "kind": "reference",
+      "path": ".agents/skills/szm-agent-workflow/references/upstream/skills/contract-first/REFERENCE.md"
+    },
+    {
+      "id": "skill:content-hash-cache-pattern",
+      "name": "content-hash-cache-pattern",
+      "description": "Cache expensive processing by SHA-256 content identity and invalidate results on input changes.",
+      "triggers": [
+        "cache",
+        "hash",
+        "invalidation",
+        "artifact",
+        "digest"
+      ],
+      "ownerModuleId": "performance",
+      "packId": "forge-reference",
+      "kind": "reference",
+      "path": ".agents/skills/szm-agent-workflow/references/upstream/skills/content-hash-cache-pattern/REFERENCE.md"
+    },
+    {
+      "id": "skill:prompt-caching-strategy",
+      "name": "prompt-caching-strategy",
+      "description": "Structure stable prompt prefixes and evaluate cache hits against actual provider measurements.",
+      "triggers": [
+        "prompt",
+        "cache",
+        "tokens",
+        "latency",
+        "repeated",
+        "instructions"
+      ],
+      "ownerModuleId": "efficiency",
+      "packId": "forge-reference",
+      "kind": "reference",
+      "path": ".agents/skills/szm-agent-workflow/references/upstream/skills/prompt-caching-strategy/REFERENCE.md"
+    },
+    {
+      "id": "skill:cost-aware-llm-pipeline",
+      "name": "cost-aware-llm-pipeline",
+      "description": "Measure cost per successful task, route model complexity and control retries within authorized budget.",
+      "triggers": [
+        "cost",
+        "model",
+        "routing",
+        "spend",
+        "retry",
+        "tokens"
+      ],
+      "ownerModuleId": "efficiency",
+      "packId": "forge-reference",
+      "kind": "reference",
+      "path": ".agents/skills/szm-agent-workflow/references/upstream/skills/cost-aware-llm-pipeline/REFERENCE.md"
+    },
+    {
+      "id": "skill:ai-regression-testing",
+      "name": "ai-regression-testing",
+      "description": "Prevent AI-generated regressions with independent failure controls and tests for earlier defects.",
+      "triggers": [
+        "AI",
+        "regression",
+        "validation",
+        "blind",
+        "spots",
+        "independent",
+        "tests"
+      ],
+      "ownerModuleId": "quality",
+      "packId": "forge-reference",
+      "kind": "reference",
+      "path": ".agents/skills/szm-agent-workflow/references/upstream/skills/ai-regression-testing/REFERENCE.md"
+    },
+    {
+      "id": "skill:agent-eval",
+      "name": "agent-eval",
+      "description": "Compare agent configurations with measured completion, repeatability, cost and time using task fixtures.",
+      "triggers": [
+        "agent",
+        "evaluation",
+        "benchmark",
+        "pass",
+        "rate",
+        "model",
+        "comparison"
+      ],
+      "ownerModuleId": "evaluation",
+      "packId": "forge-reference",
+      "kind": "reference",
+      "path": ".agents/skills/szm-agent-workflow/references/upstream/skills/agent-eval/REFERENCE.md"
+    },
+    {
+      "id": "skill:agent-introspection-debugging",
+      "name": "agent-introspection-debugging",
+      "description": "Diagnose agent run failures by capture, root cause, bounded recovery and durable evidence.",
+      "triggers": [
+        "agent",
+        "failure",
+        "tool",
+        "debugging",
+        "retries",
+        "recovery"
+      ],
+      "ownerModuleId": "quality",
+      "packId": "forge-reference",
+      "kind": "reference",
+      "path": ".agents/skills/szm-agent-workflow/references/upstream/skills/agent-introspection-debugging/REFERENCE.md"
+    },
+    {
+      "id": "skill:agent-security-hardening",
+      "name": "agent-security-hardening",
+      "description": "Review tool and runtime trust boundaries, unauthorized writes, prompt injection and credentials.",
+      "triggers": [
+        "agent",
+        "security",
+        "prompt",
+        "injection",
+        "permissions",
+        "secrets"
+      ],
+      "ownerModuleId": "security",
+      "packId": "forge-reference",
+      "kind": "reference",
+      "path": ".agents/skills/szm-agent-workflow/references/upstream/skills/agent-security-hardening/REFERENCE.md"
+    },
+    {
+      "id": "skill:mcp-dependency-review",
+      "name": "mcp-dependency-review",
+      "description": "Statically inspect MCP configuration for mutable dependencies, provenance and unsafe launch commands.",
+      "triggers": [
+        "MCP",
+        "config",
+        "pin",
+        "package",
+        "security",
+        "dependency",
+        "server"
+      ],
+      "ownerModuleId": "security",
+      "packId": "forge-reference",
+      "kind": "reference",
+      "path": ".agents/skills/szm-agent-workflow/references/upstream/skills/mcp-dependency-review/REFERENCE.md"
+    },
+    {
+      "id": "skill:verification-loop",
+      "name": "verification-loop",
+      "description": "Use actual pinned commands for build, lint, tests, security, diff and delivery evidence.",
+      "triggers": [
+        "verify",
+        "tests",
+        "build",
+        "lint",
+        "quality",
+        "gates",
+        "regression"
+      ],
+      "ownerModuleId": "quality",
+      "packId": "forge-reference",
+      "kind": "reference",
+      "path": ".agents/skills/szm-agent-workflow/references/upstream/skills/verification-loop/REFERENCE.md"
+    },
+    {
+      "id": "skill:tdd-workflow",
+      "name": "tdd-workflow",
+      "description": "Write a failing test, reproduce the defect, fix minimally and independently verify valid and invalid cases.",
+      "triggers": [
+        "TDD",
+        "test",
+        "driven",
+        "defect",
+        "failing",
+        "tests",
+        "refactor"
+      ],
+      "ownerModuleId": "quality",
+      "packId": "forge-reference",
+      "kind": "reference",
+      "path": ".agents/skills/szm-agent-workflow/references/upstream/skills/tdd-workflow/REFERENCE.md"
+    },
+    {
+      "id": "skill:parallel-execution-optimizer",
+      "name": "parallel-execution-optimizer",
+      "description": "Identify independent lanes, dependency ordering and exclusive write scopes without creating duplicate assignments.",
+      "triggers": [
+        "parallel",
+        "task",
+        "dependency",
+        "worktree",
+        "concurrency"
+      ],
+      "ownerModuleId": "efficiency",
+      "packId": "forge-reference",
+      "kind": "reference",
+      "path": ".agents/skills/szm-agent-workflow/references/upstream/skills/parallel-execution-optimizer/REFERENCE.md"
+    },
+    {
+      "id": "skill:benchmark-optimization-loop",
+      "name": "benchmark-optimization-loop",
+      "description": "Run measured, bounded optimization variants against fixed baseline and acceptance constraints.",
+      "triggers": [
+        "benchmark",
+        "optimization",
+        "profiling",
+        "baseline",
+        "performance"
+      ],
+      "ownerModuleId": "performance",
+      "packId": "forge-reference",
+      "kind": "reference",
+      "path": ".agents/skills/szm-agent-workflow/references/upstream/skills/benchmark-optimization-loop/REFERENCE.md"
+    },
+    {
+      "id": "skill:benchmark",
+      "name": "benchmark",
+      "description": "Measure build/test feedback, interactive experience and API performance baseline.",
+      "triggers": [
+        "performance",
+        "baseline",
+        "browser",
+        "latency",
+        "build",
+        "timing"
+      ],
+      "ownerModuleId": "performance",
+      "packId": "forge-reference",
+      "kind": "reference",
+      "path": ".agents/skills/szm-agent-workflow/references/upstream/skills/benchmark/REFERENCE.md"
+    },
+    {
+      "id": "skill:cpp-coding-standards",
+      "name": "cpp-coding-standards",
+      "description": "Modern C++ interface, memory ownership, resource lifetime, concurrency, error and type safety.",
+      "triggers": [
+        "C++",
+        "RAII",
+        "CMake",
+        "native",
+        "cpp",
+        "lifetime",
+        "memory"
+      ],
+      "ownerModuleId": "native",
+      "packId": "forge-reference",
+      "kind": "reference",
+      "path": ".agents/skills/szm-agent-workflow/references/upstream/skills/cpp-coding-standards/REFERENCE.md"
+    },
+    {
+      "id": "skill:cpp-testing",
+      "name": "cpp-testing",
+      "description": "C++ tests, CTest, fixtures, sanitizers, deterministic repeatability and failure diagnosis.",
+      "triggers": [
+        "C++",
+        "CTest",
+        "GoogleTest",
+        "sanitizer",
+        "native",
+        "testing"
+      ],
+      "ownerModuleId": "native",
+      "packId": "forge-reference",
+      "kind": "reference",
+      "path": ".agents/skills/szm-agent-workflow/references/upstream/skills/cpp-testing/REFERENCE.md"
+    },
+    {
+      "id": "skill:fastapi-patterns",
+      "name": "fastapi-patterns",
+      "description": "FastAPI service boundaries, Pydantic schema, async request handling, dependencies, and integration tests.",
+      "triggers": [
+        "FastAPI",
+        "Pydantic",
+        "API",
+        "Python",
+        "async",
+        "backend"
+      ],
+      "ownerModuleId": "backend",
+      "packId": "forge-reference",
+      "kind": "reference",
+      "path": ".agents/skills/szm-agent-workflow/references/upstream/skills/fastapi-patterns/REFERENCE.md"
+    },
+    {
+      "id": "skill:python-testing",
+      "name": "python-testing",
+      "description": "Pytest fixtures, parametrized tests, asynchronous code, exception handling and mocking.",
+      "triggers": [
+        "Python",
+        "pytest",
+        "fixtures",
+        "parametrization",
+        "testing"
+      ],
+      "ownerModuleId": "backend",
+      "packId": "forge-reference",
+      "kind": "reference",
+      "path": ".agents/skills/szm-agent-workflow/references/upstream/skills/python-testing/REFERENCE.md"
+    },
+    {
+      "id": "skill:typescript-patterns",
+      "name": "typescript-patterns",
+      "description": "Strict TypeScript types, discriminated unions, module boundaries and type-level tests.",
+      "triggers": [
+        "TypeScript",
+        "strict",
+        "types",
+        "union",
+        "typecheck",
+        "TS"
+      ],
+      "ownerModuleId": "frontend",
+      "packId": "forge-reference",
+      "kind": "reference",
+      "path": ".agents/skills/szm-agent-workflow/references/upstream/skills/typescript-patterns/REFERENCE.md"
+    },
+    {
+      "id": "skill:pytorch-patterns",
+      "name": "pytorch-patterns",
+      "description": "PyTorch training loop, dataset loader, checkpoint, reproducibility, precision and memory patterns.",
+      "triggers": [
+        "PyTorch",
+        "torch",
+        "model",
+        "checkpoint",
+        "dataloader",
+        "training"
+      ],
+      "ownerModuleId": "ml",
+      "packId": "forge-reference",
+      "kind": "reference",
+      "path": ".agents/skills/szm-agent-workflow/references/upstream/skills/pytorch-patterns/REFERENCE.md"
+    },
+    {
+      "id": "skill:mle-workflow",
+      "name": "mle-workflow",
+      "description": "Production ML data contracts, evaluation, deployment, leakage prevention and rollback.",
+      "triggers": [
+        "ML",
+        "machine",
+        "learning",
+        "inference",
+        "evaluation",
+        "training",
+        "reproducibility"
+      ],
+      "ownerModuleId": "ml",
+      "packId": "forge-reference",
+      "kind": "reference",
+      "path": ".agents/skills/szm-agent-workflow/references/upstream/skills/mle-workflow/REFERENCE.md"
+    },
+    {
+      "id": "skill:error-handling",
+      "name": "error-handling",
+      "description": "Typed errors, exception propagation, retry bounds, UI errors and failure visibility.",
+      "triggers": [
+        "error",
+        "exception",
+        "fallback",
+        "retry",
+        "circuit",
+        "breaker"
+      ],
+      "ownerModuleId": "quality",
+      "packId": "forge-reference",
+      "kind": "reference",
+      "path": ".agents/skills/szm-agent-workflow/references/upstream/skills/error-handling/REFERENCE.md"
+    },
+    {
+      "id": "skill:react-testing",
+      "name": "react-testing",
+      "description": "React component and hook tests, React Testing Library, Vitest, E2E and accessibility assertions.",
+      "triggers": [
+        "React",
+        "Vitest",
+        "component",
+        "hooks",
+        "UI",
+        "testing"
+      ],
+      "ownerModuleId": "frontend",
+      "packId": "forge-reference",
+      "kind": "reference",
+      "path": ".agents/skills/szm-agent-workflow/references/upstream/skills/react-testing/REFERENCE.md"
+    },
+    {
+      "id": "skill:agent-harness-construction",
+      "name": "agent-harness-construction",
+      "description": "Design typed tool schemas, bounded action space, concise observations and agent completion checks.",
+      "triggers": [
+        "agent",
+        "harness",
+        "tool",
+        "schema",
+        "action",
+        "space",
+        "observations"
+      ],
+      "ownerModuleId": "agent-runtime",
+      "packId": "forge-reference",
+      "kind": "reference",
+      "path": ".agents/skills/szm-agent-workflow/references/upstream/skills/agent-harness-construction/REFERENCE.md"
+    },
+    {
+      "id": "skill:agentic-engineering",
+      "name": "agentic-engineering",
+      "description": "Eval-first engineering, bounded implementation units and safe interpretation of provider results.",
+      "triggers": [
+        "agent",
+        "engineering",
+        "eval",
+        "decomposition",
+        "tool",
+        "results"
+      ],
+      "ownerModuleId": "agent-runtime",
+      "packId": "forge-reference",
+      "kind": "reference",
+      "path": ".agents/skills/szm-agent-workflow/references/upstream/skills/agentic-engineering/REFERENCE.md"
+    },
+    {
+      "id": "skill:latency-critical-systems",
+      "name": "latency-critical-systems",
+      "description": "Measure p50/p95/p99, throughput, freshness, hot paths and backpressure.",
+      "triggers": [
+        "latency",
+        "throughput",
+        "realtime",
+        "streaming",
+        "queue",
+        "freshness"
+      ],
+      "ownerModuleId": "performance",
+      "packId": "forge-reference",
+      "kind": "reference",
+      "path": ".agents/skills/szm-agent-workflow/references/upstream/skills/latency-critical-systems/REFERENCE.md"
+    },
+    {
+      "id": "skill:silent-failure-hunter",
+      "name": "silent-failure-hunter",
+      "description": "Review swallowed exceptions, fabricated defaults, ignored results and hidden failure paths.",
+      "triggers": [
+        "silent",
+        "failure",
+        "catch",
+        "fallback",
+        "default",
+        "error"
+      ],
+      "ownerModuleId": "quality",
+      "packId": "forge-review",
+      "kind": "reference",
+      "path": ".agents/skills/szm-agent-workflow/references/upstream/agents/silent-failure-hunter.md"
+    },
+    {
+      "id": "skill:performance-optimizer",
+      "name": "performance-optimizer",
+      "description": "Profile resource use and latency before optimizing; compare measured before and after.",
+      "triggers": [
+        "performance",
+        "profiler",
+        "optimization",
+        "memory",
+        "latency"
+      ],
+      "ownerModuleId": "performance",
+      "packId": "forge-review",
+      "kind": "reference",
+      "path": ".agents/skills/szm-agent-workflow/references/upstream/agents/performance-optimizer.md"
+    },
+    {
+      "id": "skill:fastapi-reviewer",
+      "name": "fastapi-reviewer",
+      "description": "Review FastAPI async correctness, boundaries, Pydantic and API contract security.",
+      "triggers": [
+        "FastAPI",
+        "reviewer",
+        "Pydantic",
+        "async",
+        "endpoint",
+        "security"
+      ],
+      "ownerModuleId": "backend",
+      "packId": "forge-review",
+      "kind": "reference",
+      "path": ".agents/skills/szm-agent-workflow/references/upstream/agents/fastapi-reviewer.md"
+    },
+    {
+      "id": "skill:cpp-reviewer",
+      "name": "cpp-reviewer",
+      "description": "Review C++ changes for memory safety, concurrency and unsafe ownership.",
+      "triggers": [
+        "C++",
+        "reviewer",
+        "memory",
+        "RAII",
+        "concurrency",
+        "safety"
+      ],
+      "ownerModuleId": "native",
+      "packId": "forge-review",
+      "kind": "reference",
+      "path": ".agents/skills/szm-agent-workflow/references/upstream/agents/cpp-reviewer.md"
+    },
+    {
+      "id": "skill:mle-reviewer",
+      "name": "mle-reviewer",
+      "description": "Review ML data leakage, reproducible training, evaluation, serving and rollback.",
+      "triggers": [
+        "ML",
+        "reviewer",
+        "MLOps",
+        "data",
+        "leakage",
+        "reproducibility"
+      ],
+      "ownerModuleId": "ml",
+      "packId": "forge-review",
+      "kind": "reference",
+      "path": ".agents/skills/szm-agent-workflow/references/upstream/agents/mle-reviewer.md"
+    },
+    {
+      "id": "skill:szm-feature-reconstruction",
+      "name": "szm-feature-reconstruction",
+      "description": "Existing canonical Forge feature reconstruction, licensed reuse, behavior specification and integration evidence.",
+      "triggers": [
+        "CAD",
+        "reverse",
+        "engineering",
+        "feature",
+        "reconstruction",
+        "reuse",
+        "solver"
+      ],
+      "ownerModuleId": "forge-existing",
+      "packId": "forge-existing",
+      "kind": "canonical",
+      "path": ".agents/skills/szm-feature-reconstruction/SKILL.md"
+    },
+    {
+      "id": "skill:anatomy-mechanical-visualization",
+      "name": "anatomy-mechanical-visualization",
+      "description": "Existing mechanical visual explanation tied to actual project dimensions and motion.",
+      "triggers": [
+        "mechanical",
+        "visualization",
+        "CAD",
+        "assembly",
+        "animation"
+      ],
+      "ownerModuleId": "forge-existing",
+      "packId": "forge-existing",
+      "kind": "canonical",
+      "path": ".agents/skills/anatomy-mechanical-visualization/SKILL.md"
+    },
+    {
+      "id": "skill:forge-agent-resource-sharing",
+      "name": "forge-agent-resource-sharing",
+      "description": "Existing approved task ownership, agent handoff, resource quotas and cloud compute policies.",
+      "triggers": [
+        "agent",
+        "sharing",
+        "handoff",
+        "compute",
+        "quota",
+        "cloud"
+      ],
+      "ownerModuleId": "forge-existing",
+      "packId": "forge-existing",
+      "kind": "canonical",
+      "path": ".agents/skills/forge-agent-resource-sharing/SKILL.md"
+    },
+    {
+      "id": "skill:hf-cli",
+      "name": "hf-cli",
+      "description": "Existing Hugging Face model and dataset metadata CLI and authorized access.",
+      "triggers": [
+        "Hugging",
+        "Face",
+        "hf",
+        "model",
+        "dataset",
+        "hub"
+      ],
+      "ownerModuleId": "forge-existing",
+      "packId": "forge-existing",
+      "kind": "canonical",
+      "path": ".agents/skills/hf-cli/SKILL.md"
+    },
+    {
+      "id": "skill:huggingface-datasets",
+      "name": "huggingface-datasets",
+      "description": "Existing dataset cards, preparation, licenses and evidence workflows.",
+      "triggers": [
+        "Hugging",
+        "Face",
+        "dataset",
+        "preprocessing",
+        "license"
+      ],
+      "ownerModuleId": "forge-existing",
+      "packId": "forge-existing",
+      "kind": "canonical",
+      "path": ".agents/skills/huggingface-datasets/SKILL.md"
+    },
+    {
+      "id": "skill:huggingface-llm-trainer",
+      "name": "huggingface-llm-trainer",
+      "description": "Existing model training workflow using approved resources, data and evaluations.",
+      "triggers": [
+        "Hugging",
+        "Face",
+        "LLM",
+        "LoRA",
+        "trainer"
+      ],
+      "ownerModuleId": "forge-existing",
+      "packId": "forge-existing",
+      "kind": "canonical",
+      "path": ".agents/skills/huggingface-llm-trainer/SKILL.md"
+    },
+    {
+      "id": "skill:explore-codebase",
+      "name": "explore-codebase",
+      "description": "Existing Forge exploration and graph-assisted source tracing.",
+      "triggers": [
+        "architecture",
+        "graph",
+        "source",
+        "explore",
+        "callers"
+      ],
+      "ownerModuleId": "forge-existing",
+      "packId": "forge-existing",
+      "kind": "canonical",
+      "path": ".claude/skills/explore-codebase/skill.md"
+    },
+    {
+      "id": "skill:debug-issue",
+      "name": "debug-issue",
+      "description": "Existing Forge debugging and first failing behavior trace.",
+      "triggers": [
+        "debug",
+        "issue",
+        "defect",
+        "root",
+        "cause"
+      ],
+      "ownerModuleId": "forge-existing",
+      "packId": "forge-existing",
+      "kind": "canonical",
+      "path": ".claude/skills/debug-issue/skill.md"
+    },
+    {
+      "id": "skill:refactor-safely",
+      "name": "refactor-safely",
+      "description": "Existing Forge safe scoped refactoring and regression checks.",
+      "triggers": [
+        "refactor",
+        "migrate",
+        "scope",
+        "code"
+      ],
+      "ownerModuleId": "forge-existing",
+      "packId": "forge-existing",
+      "kind": "canonical",
+      "path": ".claude/skills/refactor-safely/skill.md"
+    },
+    {
+      "id": "skill:review-changes",
+      "name": "review-changes",
+      "description": "Existing Forge code review and evidence process.",
+      "triggers": [
+        "review",
+        "diff",
+        "findings",
+        "tests"
+      ],
+      "ownerModuleId": "forge-existing",
+      "packId": "forge-existing",
+      "kind": "canonical",
+      "path": ".claude/skills/review-changes/skill.md"
+    }
+  ]
+}
