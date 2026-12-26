@@ -25,6 +25,56 @@ def adapter_pair_problems(contents: dict[str, bytes]) -> list[str]:
                 "(keep provider stubs identical; canonical policy lives in AGENTS.md)")
     return problems
 
+EXCEPTIONS_PATH = ".github/governance-file-exceptions.txt"
+MIN_JUSTIFICATION_CHARS = 20
+
+def parse_exceptions(text: str) -> tuple[dict[str, str], list[str]]:
+    """Parse large-file exception entries: ``path  # justification`` per line.
+
+    Canonical format validation shared by the guard and the governance
+    workflow check. Every active entry must carry a real justification
+    (why the file must live in git and why LFS/external storage does not
+    work); a bare path is a silent bypass and is flagged. The whole
+    repository (``*``), absolute paths and ``..`` traversal are rejected,
+    as are duplicate entries for the same path.
+    Returns (entries, problems) where entries maps path -> justification.
+    """
+    entries: dict[str, str] = {}
+    problems: list[str] = []
+    for lineno, raw in enumerate(text.splitlines(), 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if " #" not in line:
+            problems.append(
+                f"{EXCEPTIONS_PATH}:{lineno}: exception {line!r} lacks a justification "
+                f"(required form: '<path>  # <why git, why not LFS/external storage>')")
+            continue
+        path_part, _, justification = line.partition(" #")
+        path_part = path_part.strip().rstrip("/")
+        justification = justification.strip()
+        if len(justification) < MIN_JUSTIFICATION_CHARS:
+            problems.append(
+                f"{EXCEPTIONS_PATH}:{lineno}: exception {path_part!r} justification is "
+                f"missing or too short (minimum {MIN_JUSTIFICATION_CHARS} characters)")
+        if (not path_part or path_part == "*" or path_part.startswith("/")
+                or ".." in PurePosixPath(path_part).parts or "*" in path_part):
+            problems.append(
+                f"{EXCEPTIONS_PATH}:{lineno}: invalid exception path {path_part!r} "
+                "(must be a specific repository-relative path or prefix; '*', absolute "
+                "and '..' paths cannot exempt files)")
+            continue
+        if path_part in entries:
+            problems.append(f"{EXCEPTIONS_PATH}:{lineno}: duplicate exception for {path_part!r}")
+            continue
+        entries[path_part] = justification
+    return entries, problems
+
+def exception_problems(content: bytes) -> list[str]:
+    """Validate the exceptions file content found at the candidate head."""
+    _, problems = parse_exceptions(content.decode("utf-8", errors="surrogateescape"))
+    return problems
+
 def git(*args: str) -> bytes:
     return subprocess.run(["git", *args], check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE).stdout
 
@@ -73,14 +123,23 @@ def main() -> int:
         # A pinned historical product may predate control-branch agent adapters.
         # Local scope-only still checks additions, roots, credentials and every changed path.
         # CI invokes the default full-policy mode, never this local mode.
+        adapter_contents: dict[str, bytes] = {}
         for path in (() if args.scope_only else ADAPTERS):
             try:
                 content = git("show", f"{head}:{path}")
             except subprocess.CalledProcessError:
                 problems.append(f"missing required agent policy entry: {path}")
                 continue
+            adapter_contents[path] = content
             if path != "AGENTS.md" and b"AGENTS.md" not in content:
                 problems.append(f"agent policy entry lacks canonical AGENTS.md reference: {path}")
+        if not args.scope_only:
+            # Previously dead code: unit-tested but never called by the guard.
+            problems.extend(adapter_pair_problems(adapter_contents))
+            try:
+                problems.extend(exception_problems(git("show", f"{head}:{EXCEPTIONS_PATH}")))
+            except subprocess.CalledProcessError:
+                pass  # Absent exceptions file means no exceptions; not a guard failure.
     except (OSError, subprocess.CalledProcessError):
         print("Repository guard could not resolve or inspect the exact commits; no pass recorded.", file=sys.stderr)
         return 2

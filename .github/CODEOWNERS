@@ -1,2 +1,9 @@
 # Owner review signal; requires an admin-configured ruleset for enforcement.
 * @Enigmaticzain
+# Governance-control surfaces: changes need maintainer review in substance,
+# even though `*` above already names the owner. A governing ruleset should
+# require code-owner review for these paths (see governance doc §8).
+.github/governance-file-exceptions.txt @Enigmaticzain
+.github/workflows/repository-governance.yml @Enigmaticzain
+scripts/repo_guard.py @Enigmaticzain
+scripts/repository_governance_check.py @Enigmaticzain
