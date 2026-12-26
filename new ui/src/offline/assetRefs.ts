@@ -107,6 +107,8 @@ export interface AssetRef {
   path: string;
   /** Approved source-content SHA-256. */
   sha256: string;
+  /** Server-issued import receipt used to resolve bytes without trusting the browser. */
+  receiptId?: string;
   variant?: string;
   dependencies: AssetDependency[];
   source: AssetSource;
@@ -146,6 +148,8 @@ export interface AssetRefsProject {
 export interface AssetProjectEntry {
   id: string;
   record: AssetRecord;
+  /** Optional server-issued receipt; older exchange records remain valid. */
+  receiptId?: string;
 }
 
 export interface SolveBindingInput {
@@ -574,6 +578,7 @@ function decodeAssetRef(value: unknown): AssetRef {
     eligible: value.eligible,
     diagnostics: value.diagnostics,
   });
+  const receiptId = optionalString(value.receiptId, 'receiptId');
   const occurrenceIds = new Set<string>();
   const occurrences = record.occurrences.map((item, index) => {
     const occurrenceId = requiredString(item.id, `occurrences[${index}].id`);
@@ -595,6 +600,7 @@ function decodeAssetRef(value: unknown): AssetRef {
     eligible: record.eligible,
     diagnostics: record.diagnostics,
   };
+  if (receiptId !== undefined) ref.receiptId = receiptId;
   for (const key of ['variant', 'registry_rights', 'model_rights', 'owner', 'evidence', 'attribution', 'spdx', 'custom_terms'] as const) {
     const entry = record[key];
     if (entry !== undefined) (ref as unknown as Record<string, unknown>)[key] = entry;
@@ -783,7 +789,11 @@ export function createAssetRefsProject(
   if (!Array.isArray(entries)) fail('entries must be an array.');
   const assets = entries.map(entry => {
     if (!isRecord(entry)) fail('each entry must be an object.');
-    return assetRefFromRecord(requiredString(entry.id, 'entry.id'), entry.record);
+    const ref = assetRefFromRecord(requiredString(entry.id, 'entry.id'), entry.record);
+    if (entry.receiptId !== undefined) {
+      ref.receiptId = requiredString(entry.receiptId, 'entry.receiptId');
+    }
+    return decodeAssetRef(ref);
   });
   const ids = new Set<string>();
   const occurrenceIds = new Set<string>();
@@ -860,6 +870,73 @@ export function decodeAssetRefsProject(value: unknown): AssetRefsProject {
     return { solveId, assetId, inputs, inputDigest };
   });
   return { contractVersion: ASSET_REFS_CONTRACT_VERSION, assets, solves };
+}
+
+/**
+ * Add one placed occurrence to a persistent asset section without changing any
+ * existing occurrence. The source identity and receipt must agree; the returned
+ * value is fully decoded before it can replace the caller's current project.
+ */
+export function addAssetOccurrence(
+  current: AssetRefsProject | null,
+  recordValue: unknown,
+  receiptIdValue: unknown,
+  occurrenceValue: unknown,
+): AssetRefsProject {
+  const record = decodeAssetRecord(recordValue);
+  const receiptId = requiredString(receiptIdValue, 'receiptId');
+  const placed = occurrence(occurrenceValue, 'occurrence');
+  const placedId = placed.id;
+  if (placedId === undefined) fail('occurrence.id must be a stable project ID.');
+  const placedBinding: AssetOccurrenceBinding = { ...placed, id: placedId };
+  const project = current === null
+    ? decodeAssetRefsProject({ contractVersion: ASSET_REFS_CONTRACT_VERSION, assets: [], solves: [] })
+    : decodeAssetRefsProject(current);
+  const assets = project.assets;
+  const existing = assets.find(asset => asset.packageId === record.package_id && asset.path === record.path);
+  if (existing) {
+    if (existing.receiptId !== undefined && existing.receiptId !== receiptId) {
+      fail(`asset "${existing.id}" is already bound to another receipt.`);
+    }
+    if (existing.sha256 !== record.sha256 || existing.provider !== record.provider
+      || existing.revision !== record.revision) {
+      fail(`asset "${existing.id}" source identity changed.`);
+    }
+    existing.receiptId = receiptId;
+    existing.occurrences.push(placedBinding);
+  } else {
+    if (assets.some(asset => asset.id === record.package_id)) {
+      fail(`asset ID "${record.package_id}" is already used by a different source.`);
+    }
+    const ref = assetRefFromRecord(record.package_id, record);
+    ref.receiptId = receiptId;
+    ref.occurrences = [placedBinding];
+    assets.push(ref);
+  }
+  return decodeAssetRefsProject({ ...project, assets });
+}
+
+/** Remove exactly one occurrence, retaining siblings and their solve bindings. */
+export function removeAssetOccurrence(
+  current: AssetRefsProject | null,
+  occurrenceIdValue: unknown,
+): AssetRefsProject | null {
+  if (current === null) return null;
+  const project = decodeAssetRefsProject(current);
+  const occurrenceId = requiredString(occurrenceIdValue, 'occurrenceId');
+  const touched = new Set<string>();
+  const assets = project.assets.map(asset => {
+    const occurrences = asset.occurrences.filter(item => item.id !== occurrenceId);
+    if (occurrences.length === asset.occurrences.length) return asset;
+    touched.add(asset.id);
+    return { ...asset, occurrences };
+  });
+  if (touched.size === 0) return project;
+  const remaining = assets.filter(asset => asset.occurrences.length > 0 || !touched.has(asset.id));
+  const assetIds = new Set(remaining.map(asset => asset.id));
+  const solves = project.solves.filter(solve => assetIds.has(solve.assetId));
+  if (remaining.length === 0 && solves.length === 0) return null;
+  return decodeAssetRefsProject({ ...project, assets: remaining, solves });
 }
 
 /** Standalone clean-profile codec helper; the shared project codec can use the

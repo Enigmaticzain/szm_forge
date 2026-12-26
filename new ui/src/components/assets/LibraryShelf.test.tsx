@@ -44,7 +44,22 @@ const RESTRICTED = {
   stage_reason: 'redistribution denied by source rights',
 };
 
-function makeFetcher(stageErrorFor?: string) {
+const ASSET_RECORD = {
+  provider: BEARING.provider,
+  package_id: BEARING.package_id,
+  revision: BEARING.revision,
+  path: BEARING.path,
+  sha256: BEARING.sha256,
+  dependencies: [],
+  source: { metres_per_unit: 1, up: 'Z', hand: 'right' },
+  occurrences: [],
+  properties: {},
+  rights: { view: 'allowed', modify: 'allowed', export: 'allowed', redistribute: 'allowed', train: 'allowed' },
+  eligible: { preview: true, collision: false, dynamics: false, manufacture: false, display: true },
+  diagnostics: [],
+};
+
+function makeFetcher(stageErrorFor?: string, incompleteStage = false) {
   return vi.fn(async (path: string, body?: unknown) => {
     if (path === '/api/assets/providers') return { providers: [{ name: 'owned-fixture' }] };
     if (path === '/api/assets/query') {
@@ -62,7 +77,9 @@ function makeFetcher(stageErrorFor?: string) {
     if (path === '/api/assets/stage') {
       const p = (body as { path: string }).path;
       if (p === stageErrorFor) throw new Error('stage refused: hash mismatch');
-      return { receipt_id: 'rcpt-1', status: 'staged', package_id: 'BRG-6204' };
+      return incompleteStage
+        ? { receipt_id: 'rcpt-1', status: 'complete', package_id: 'BRG-6204' }
+        : { receipt_id: 'rcpt-1', status: 'complete', package_id: 'BRG-6204', asset_record: ASSET_RECORD };
     }
     throw new Error(`unexpected fetch ${path}`);
   });
@@ -104,6 +121,8 @@ describe('LibraryShelf (12.004)', () => {
     expect(inserts[1].sourceId).toBe(inserts[0].sourceId);
     expect(inserts[0].occurrenceId).not.toBe(inserts[1].occurrenceId);
     expect(inserts[0].position.x).not.toBe(inserts[1].position.x);
+    expect(inserts[0].receiptId).toBe('rcpt-1');
+    expect(inserts[0].assetRecord).toEqual(ASSET_RECORD);
 
     fireEvent.click(screen.getByRole('button', { name: 'Undo last insertion' }));
     expect(undone).toEqual([inserts[1].occurrenceId]);
@@ -127,5 +146,32 @@ describe('LibraryShelf (12.004)', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Insert into project' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('stage refused: hash mismatch');
     expect(onInsert).not.toHaveBeenCalled();
+  });
+
+  it('refuses a complete receipt without its normalized record and reserves restored IDs', async () => {
+    const onInsert = vi.fn();
+    const { rerender } = render(
+      <LibraryShelf
+        fetcher={makeFetcher(undefined, true)}
+        existingOccurrenceIds={['owned-fixture:BRG-6204@synthetic-1#1']}
+        onInsert={onInsert}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+    fireEvent.click(await screen.findByRole('button', { name: /BRG-6204/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Insert into project' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('incomplete staged receipt');
+    expect(onInsert).not.toHaveBeenCalled();
+
+    rerender(
+      <LibraryShelf
+        fetcher={makeFetcher()}
+        existingOccurrenceIds={['owned-fixture:BRG-6204@synthetic-1#1']}
+        onInsert={onInsert}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Insert into project' }));
+    await waitFor(() => expect(onInsert).toHaveBeenCalledTimes(1));
+    expect(onInsert.mock.calls[0][0].occurrenceId).toBe('owned-fixture:BRG-6204@synthetic-1#2');
   });
 });

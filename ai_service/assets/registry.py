@@ -221,6 +221,17 @@ class ByteStore:
     def has(self, digest: str) -> bool:
         return bool(digest) and self._blob_path(digest).is_file()
 
+    def read_bytes(self, digest: str) -> bytes:
+        """Read one content-addressed blob without accepting a caller path.
+
+        The digest is validated before it becomes a path.  The caller still
+        verifies the returned bytes against the asset record; this method only
+        provides the store boundary and never follows a receipt-supplied path.
+        """
+        if not re.fullmatch(r"[0-9a-f]{64}", digest or ""):
+            raise ValueError("blob digest must be 64 lowercase hexadecimal characters")
+        return self._blob_path(digest).read_bytes()
+
     def count(self) -> int:
         if not self.blobs.is_dir():
             return 0
@@ -1251,6 +1262,20 @@ class AssetRegistry:
             else:
                 rows = connection.execute(query).fetchall()
         return [json.loads(row[0]) for row in rows]
+
+    def receipt(self, receipt_id: str) -> Optional[Dict[str, Any]]:
+        """Look up one persisted receipt by its opaque server-issued ID."""
+        if not isinstance(receipt_id, str) or not re.fullmatch(r"[a-f0-9]{32}", receipt_id):
+            return None
+        with self._connect() as connection:
+            row = connection.execute(
+                "SELECT document FROM receipts WHERE receipt_id = ?", (receipt_id,)
+            ).fetchone()
+        return json.loads(row[0]) if row is not None else None
+
+    def read_blob(self, digest: str) -> bytes:
+        """Read a blob from this registry's own content-addressed store."""
+        return self.store.read_bytes(digest)
 
     def stats(self) -> Dict[str, Any]:
         with self._connect() as connection:

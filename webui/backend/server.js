@@ -2685,6 +2685,7 @@ app.all('/api/sketch/*', (req, res) =>
 // not claimed locally, so no route is shadowed.
 // ---------------------------------------------------------------------------
 const AI_PROXY_PREFIXES = [
+  '/api/assets/',
   '/api/kg/',
   '/api/graphrag/',
   '/api/llm/',

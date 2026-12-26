@@ -427,6 +427,34 @@ describe('network-enabled sketch routes', () => {
     expect(adapter.mock.calls[0][0].url).toBe('http://127.0.0.1:8010/cad/sketch/extrude');
   });
 
+  test('forwards the asset transfer preview through the AI service proxy', async () => {
+    const upstreamBody = { contractVersion: 1, items: [], placeholders: [], bundleable: false };
+    const adapter = jest.fn().mockImplementation(async (config) => ({
+      status: 200,
+      data: upstreamBody,
+      headers: { 'content-type': 'application/json' },
+      config,
+      request: {},
+    }));
+    axios.defaults.adapter = adapter;
+    const handler = getRouteHandler('post', '/api/assets/*');
+    const response = createResponse();
+    const body = { project: { assetRefs: { contractVersion: 1, assets: [], solves: [] } } };
+
+    await handler({
+      originalUrl: '/api/assets/transfer-preview',
+      method: 'POST',
+      body,
+      headers: { 'content-type': 'application/json' },
+    }, response);
+
+    expect(response.statusCode).toBe(200);
+    expect(response.body).toEqual(upstreamBody);
+    expect(adapter).toHaveBeenCalledTimes(1);
+    expect(adapter.mock.calls[0][0].url).toBe('http://127.0.0.1:8001/api/assets/transfer-preview');
+    expect(JSON.parse(adapter.mock.calls[0][0].data)).toEqual(body);
+  });
+
   test('serves the dashboard and workshop from separate build trees', async () => {
     const dashboard = await request(app).get('/');
     const workshop = await request(app).get('/workshop3d/');

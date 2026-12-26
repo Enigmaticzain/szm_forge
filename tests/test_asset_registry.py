@@ -718,8 +718,9 @@ def test_routes_exercise_query_inspect_and_stage_on_the_service_entry(
         route for route in app.routes
         if getattr(route, "path", "").startswith("/api/assets")
     ]
-    # 6 routes from 11.002/11B plus POST /api/assets/qualify from 12.005.
-    assert len(asset_routes) == 7
+    # 6 routes from 11.002/11B, qualification from 12.005, and the
+    # receipt-authoritative project preview from 13.003 integration.
+    assert len(asset_routes) == 8
 
     client = TestClient(app)
 

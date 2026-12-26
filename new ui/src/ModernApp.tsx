@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect, useRef } from 'react';
+import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
 import { useForgeStore } from './store/ForgeStoreContext';
@@ -54,6 +54,8 @@ import { KnowledgeWorkspace } from './components/KnowledgeWorkspace';
 import { RoboticsWorkspace } from './components/RoboticsWorkspace';
 import { VirtualWorkshop } from './components/VirtualWorkshop';
 import { LibraryShelf, type LibraryInsertRequest } from './components/assets/LibraryShelf';
+import { ProjectTransferPreview } from './components/assets/ProjectTransferPreview';
+import type { AssetOccurrence } from './offline/assetRefs';
 
 const ModernApp: React.FC = () => {
   const [loading, setLoading] = useState(true);
@@ -75,6 +77,9 @@ const ModernApp: React.FC = () => {
     gearboxStudy,
     exportProjectFile,
     openProjectFile,
+    assetRefs,
+    registerAssetOccurrence,
+    removeAssetOccurrence,
     bodyParts,
     bodyJoints,
     setBodyParts,
@@ -414,6 +419,35 @@ const ModernApp: React.FC = () => {
   // each occurrence came from. Undo removes exactly that occurrence.
   const handleLibraryInsert = useCallback(
     (request: LibraryInsertRequest) => {
+      const hasRecord = Boolean(request.assetRecord);
+      const hasReceipt = Boolean(request.receiptId);
+      if (hasRecord !== hasReceipt || (request.receipt.status === 'complete' && (!hasRecord || !hasReceipt))) {
+        const error = new Error('The staged asset is missing its receipt-bound normalized record.');
+        store.showToast(`Asset insertion refused: ${error.message}`);
+        addEvent('import', `Library insert refused: ${error.message}`, 'critical');
+        throw error;
+      }
+      if (request.assetRecord && request.receiptId) {
+        const occurrence: AssetOccurrence = {
+          id: request.occurrenceId,
+          path: `/${request.occurrenceId}`,
+          prototype: request.preview.package_id,
+          parent: null,
+          translation_m: [request.position.x, request.position.y, request.position.z],
+          rotation_xyzw: [0, 0, 0, 1],
+          scale: [1, 1, 1],
+        };
+        try {
+          // Register first: a malformed or conflicting receipt must not leave a
+          // scene occurrence that cannot be represented in the project file.
+          registerAssetOccurrence(request.assetRecord, request.receiptId, occurrence);
+        } catch (error) {
+          const reason = error instanceof Error ? error.message : String(error);
+          store.showToast(`Asset insertion refused: ${reason}`);
+          addEvent('import', `Library insert refused: ${reason}`, 'critical');
+          throw error;
+        }
+      }
       setBodyParts(prev => [
         ...prev,
         {
@@ -434,16 +468,36 @@ const ModernApp: React.FC = () => {
         'success',
       );
     },
-    [addEvent, setBodyParts, store],
+    [addEvent, registerAssetOccurrence, setBodyParts, store],
   );
 
   const handleLibraryUndo = useCallback(
     (occurrenceId: string) => {
+      removeAssetOccurrence(occurrenceId);
       setBodyParts(prev => prev.filter(part => part.id !== occurrenceId));
       setLibraryInsertions(prev => prev.filter(id => id !== occurrenceId));
     },
-    [setBodyParts],
+    [removeAssetOccurrence, setBodyParts],
   );
+
+  const knownOccurrenceIds = useMemo(() => Array.from(new Set([
+    ...bodyParts.map(part => part.id),
+    ...(assetRefs?.assets.flatMap(asset => asset.occurrences.map(item => item.id)) ?? []),
+  ].filter((id): id is string => typeof id === 'string'))), [assetRefs, bodyParts]);
+
+  useEffect(() => {
+    // A reopened project is the source of truth for receipt-bound occurrence
+    // counts and undo availability, including after a page reload.
+    if (assetRefs === null) {
+      setLibraryInsertions(prev => prev.length === 0 ? prev : []);
+      return;
+    }
+    const restored = assetRefs.assets.flatMap(asset => asset.occurrences.map(item => item.id))
+      .filter((id): id is string => typeof id === 'string');
+    setLibraryInsertions(prev => (
+      prev.length === restored.length && prev.every((id, index) => id === restored[index]) ? prev : restored
+    ));
+  }, [assetRefs]);
 
   const partStress = Object.fromEntries(parts.map(p => [p.name, p.stressRatio]));
   const hasModel = (project?.hasFurniture && parts.length > 0) || members.length > 0 || bodyParts.length > 0;
@@ -736,6 +790,7 @@ const ModernApp: React.FC = () => {
         >
           Asset library
         </button>
+        <ProjectTransferPreview project={assetRefs} />
         {libraryInsertions.length > 0 ? (
           <span className="text-xs opacity-70">
             {libraryInsertions.length} library occurrence{libraryInsertions.length === 1 ? '' : 's'} placed
@@ -747,6 +802,7 @@ const ModernApp: React.FC = () => {
           onInsert={handleLibraryInsert}
           onUndoInsert={handleLibraryUndo}
           canUndo={libraryInsertions.length > 0}
+          existingOccurrenceIds={knownOccurrenceIds}
         />
       ) : null}
 

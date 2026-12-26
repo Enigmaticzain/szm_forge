@@ -21,7 +21,13 @@ import {
   type Placement,
 } from '../offline/partContract';
 import type { FamilyDocument } from '../offline/familyOccurrence';
-import type { AssetRefsProject } from '../offline/assetRefs';
+import {
+  addAssetOccurrence as addAssetOccurrenceToProject,
+  removeAssetOccurrence as removeAssetOccurrenceFromProject,
+  type AssetOccurrence,
+  type AssetRecord,
+  type AssetRefsProject,
+} from '../offline/assetRefs';
 import {
   createFurniture,
   runAIImprove as apiAI,
@@ -844,6 +850,10 @@ interface ProjectContextValue {
   isPartResultCurrent: (result: PartResult) => boolean;
   exportProjectFile: () => string;
   openProjectFile: (raw: string) => void;
+  /** Persistent asset references and their stable placed occurrences. */
+  assetRefs: AssetRefsProject | null;
+  registerAssetOccurrence: (record: AssetRecord, receiptId: string, occurrence: AssetOccurrence) => void;
+  removeAssetOccurrence: (occurrenceId: string) => void;
   customMaterials: CustomMaterial[];
   addMaterial: (mat: Omit<CustomMaterial, 'id'>) => void;
   saveMotorProject: (motorParts: any[], rpm: number) => void;
@@ -962,6 +972,12 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [assetRefs, setAssetRefs] = useState<AssetRefsProject | null>(
     restored?.assetRefs ?? null,
   );
+  const assetRefsRef = useRef<AssetRefsProject | null>(assetRefs);
+  assetRefsRef.current = assetRefs;
+  const updateAssetRefs = useCallback((next: AssetRefsProject | null) => {
+    assetRefsRef.current = next;
+    setAssetRefs(next);
+  }, []);
   const [persistStatus, setPersistStatus] = useState({
     restored: restored !== null,
     restoredParts: (restored?.bodyParts?.length ?? 0) + (restored?.members?.length ?? 0),
@@ -1358,6 +1374,21 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     [partContract],
   );
 
+  const registerAssetOccurrence = useCallback((
+    record: AssetRecord,
+    receiptId: string,
+    occurrence: AssetOccurrence,
+  ) => {
+    // Validate and detach the complete next section before publishing it.  A
+    // conflicting receipt or duplicate occurrence therefore changes nothing.
+    const next = addAssetOccurrenceToProject(assetRefsRef.current, record, receiptId, occurrence);
+    updateAssetRefs(next);
+  }, [updateAssetRefs]);
+
+  const removeAssetOccurrence = useCallback((occurrenceId: string) => {
+    updateAssetRefs(removeAssetOccurrenceFromProject(assetRefsRef.current, occurrenceId));
+  }, [updateAssetRefs]);
+
   const exportProjectFile = useCallback(() => encodeProjectFile({
     project, members, bodyParts, bodyJoints, parts: [], customMaterials, gearboxStudy, sketch,
     partContract: partContract ? reconcileContractWithBodyShapes(partContract, bodyParts) : null,
@@ -1384,7 +1415,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setBodyJoints(data.bodyJoints);
     setPartContract(data.partContract ?? contractFromSceneShapes(data.bodyParts));
     setFamilyDocument(data.families ?? null);
-    setAssetRefs(data.assetRefs ?? null);
+    updateAssetRefs(data.assetRefs ?? null);
     setCustomMaterials(data.customMaterials.length ? data.customMaterials : DEFAULT_MATERIALS);
     setSketch(data.sketch ?? null);
     setFurnitureType(data.project?.furnitureType ?? 'ladder');
@@ -1402,7 +1433,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       warnings: [],
       error: null,
     });
-  }, [invalidateStructuralResults]);
+  }, [invalidateStructuralResults, updateAssetRefs]);
 
   const runLocalSolve = useCallback(
     async (mList: StructuralMember[], materialId: string, loadKg: number) => {
@@ -1447,7 +1478,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setSelectedMemberId(null);
       setPartContract(null);
       setFamilyDocument(null);
-      setAssetRefs(null);
+      updateAssetRefs(null);
       setSketch(null);
       setProject({
         projectName: name,
@@ -1461,7 +1492,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       setLastAction(`Created project "${name}" — add members in KIT or pick a preset.`);
       setLoading(false);
     },
-    [furnitureType, invalidateStructuralResults]
+    [furnitureType, invalidateStructuralResults, updateAssetRefs]
   );
 
   const loadPreset = useCallback(
@@ -1473,7 +1504,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       // A preset replaces the structural project. Do not carry family or asset
       // occurrences from the previous project into its exported file.
       setFamilyDocument(null);
-      setAssetRefs(null);
+      updateAssetRefs(null);
       setFurnitureType(preset);
       setProject({
         projectName: `${preset.charAt(0).toUpperCase()}${preset.slice(1)} Study`,
@@ -1488,7 +1519,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       await runLocalSolve(list, materialId, loadKg);
       setLoading(false);
     },
-    [runLocalSolve]
+    [runLocalSolve, updateAssetRefs]
   );
 
   const addMember = useCallback(
@@ -1785,6 +1816,9 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
         isPartResultCurrent,
         exportProjectFile,
         openProjectFile,
+        assetRefs,
+        registerAssetOccurrence,
+        removeAssetOccurrence,
         customMaterials,
         addMaterial,
         saveMotorProject,

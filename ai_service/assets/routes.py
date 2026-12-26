@@ -11,7 +11,9 @@ point (``ai_service.main``):
 * ``POST /api/assets/stage``     — immutable import receipt after hashing and
                                    deduplicating every required byte;
 * ``GET  /api/assets/receipts``  — persisted receipts (reopenable);
-* ``GET  /api/assets/store``     — blob/receipt counters for the local store.
+* ``GET  /api/assets/store``     — blob/receipt counters for the local store;
+* ``POST /api/assets/transfer-preview`` — receipt-authoritative bundled versus
+                                   referenced project metadata (never payload bytes).
 
 Registration (the shared ``ai_service/main.py`` is outside this assignment's
 scope; the exact patch lives in ``docs/reports/11.002/registration.patch``)::
@@ -41,6 +43,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from ai_service.assets.registry import AssetRegistry, default_registry, validate_exchange
 from ai_service.assets.qualification import audit_package
+from ai_service.assets.transfer import preview_staged_project, receipt_asset_record
 
 router = APIRouter(prefix="/api/assets", tags=["asset-registry"])
 
@@ -98,6 +101,11 @@ class AssetRequest(BaseModel):
 class QualificationRequest(BaseModel):
     record: Dict[str, Any]
     approved_root: Optional[str] = None
+
+
+class TransferPreviewRequest(BaseModel):
+    project: Dict[str, Any]
+    action: str = Field(default="redistribute", min_length=1)
 
 
 def _resolve_target(body: AssetRequest, *, must_exist: bool) -> tuple[Path, Optional[Path]]:
@@ -186,7 +194,60 @@ def stage_asset(body: AssetRequest, request: Request) -> Dict[str, Any]:
                 "stage_reason": receipt.stage_reason,
             },
         )
-    return receipt.to_dict()
+    result = receipt.to_dict()
+    if receipt.status == "complete":
+        try:
+            # The normalized record is derived by the service, not supplied by
+            # the browser.  Staging has already succeeded; a conversion problem
+            # is reported without turning it into a false rejected write.
+            result["asset_record"] = receipt_asset_record(result)
+        except (TypeError, ValueError) as exc:
+            result["asset_record_error"] = str(exc)
+    return result
+
+
+@router.post("/transfer-preview")
+def transfer_preview(body: TransferPreviewRequest, request: Request) -> Dict[str, Any]:
+    """Preview a project using only persisted receipt rights and staged blobs.
+
+    The request may contain the whole exported project for convenience.  Only
+    its ``assetRefs`` section is used.  Receipt IDs select server-side records;
+    browser-provided rights, dependency bytes and filesystem paths never become
+    authorization or resolver input.
+    """
+    try:
+        refs = body.project.get("assetRefs")
+        if not isinstance(refs, dict):
+            raise ValueError("project.assetRefs must be an object")
+        registry = _registry_for(request)
+        receipts: Dict[str, Dict[str, Any]] = {}
+        raw_assets = refs.get("assets")
+        if isinstance(raw_assets, list):
+            for asset in raw_assets:
+                if not isinstance(asset, dict):
+                    continue
+                receipt_id = asset.get("receiptId", asset.get("receipt_id"))
+                if not isinstance(receipt_id, str) or receipt_id in receipts:
+                    continue
+                receipt = registry.receipt(receipt_id)
+                if receipt is None:
+                    continue
+                # A receipt is authoritative only in the store that persisted
+                # it.  Never follow its store_root or any other supplied path.
+                try:
+                    same_store = Path(receipt.get("store_root", "")).resolve() == registry.store.root.resolve()
+                except (OSError, TypeError, ValueError):
+                    same_store = False
+                if same_store:
+                    receipts[receipt_id] = receipt
+        return preview_staged_project(
+            refs,
+            receipts=receipts,
+            read_blob=registry.read_blob,
+            action=body.action,
+        )
+    except (TypeError, ValueError, ValidationError) as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.post("/qualify")

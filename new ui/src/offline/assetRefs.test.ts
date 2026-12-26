@@ -7,6 +7,7 @@ import ownedFixture from '../../../docs/reports/13.003/owned_fixture.json';
 import providerFixture from '../../../docs/reports/13.003/provider_result.json';
 import {
   ASSET_REFS_CONTRACT_VERSION,
+  addAssetOccurrence,
   assessSolveBindings,
   assetInputBindings,
   assetRecordFromRef,
@@ -17,6 +18,7 @@ import {
   decodeAssetRefsProject,
   encodeAssetRefsProject,
   previewProjectTransfer,
+  removeAssetOccurrence,
   sha256Hex,
   type AssetRecord,
 } from './assetRefs';
@@ -231,5 +233,37 @@ describe('rejected and cancelled work preserves the last good project', () => {
     })).rejects.toThrow(/cancelled/);
     expect(calls).toHaveLength(0);
     expect(encodeAssetRefsProject(project)).toBe(before);
+  });
+});
+
+describe('receipt-bound placed occurrences', () => {
+  const occurrence = (id: string, x = 0.1) => ({
+    id,
+    path: `/${id}`,
+    prototype: 'owned-cube',
+    parent: null,
+    translation_m: [x, 0, 0] as [number, number, number],
+    rotation_xyzw: [0, 0, 0, 1] as [number, number, number, number],
+    scale: [1, 1, 1] as [number, number, number],
+  });
+
+  it('round-trips a receipt ID and removes only the requested occurrence', () => {
+    const record = allowedOwned();
+    const receiptId = 'a'.repeat(32);
+    const first = addAssetOccurrence(null, record, receiptId, occurrence('occ-a'));
+    const second = addAssetOccurrence(first, record, receiptId, occurrence('occ-b', 0.2));
+    expect(second.assets[0].receiptId).toBe(receiptId);
+    expect(second.assets[0].occurrences.map(item => item.id)).toEqual(['occ-a', 'occ-b']);
+    const reopened = decodeAssetRefsProject(JSON.parse(encodeAssetRefsProject(second)));
+    expect(reopened).toEqual(second);
+
+    const removed = removeAssetOccurrence(reopened, 'occ-a');
+    expect(removed?.assets[0].occurrences.map(item => item.id)).toEqual(['occ-b']);
+    expect(removed?.assets[0].occurrences[0].translation_m).toEqual([0.2, 0, 0]);
+    expect(removeAssetOccurrence(removed, 'occ-b')).toBeNull();
+    const before = encodeAssetRefsProject(reopened);
+    expect(() => addAssetOccurrence(reopened, record, 'b'.repeat(32), occurrence('occ-c')))
+      .toThrow(/another receipt/);
+    expect(encodeAssetRefsProject(reopened)).toBe(before);
   });
 });

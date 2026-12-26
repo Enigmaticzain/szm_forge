@@ -24,6 +24,7 @@
  * never duplicate payloads.
  */
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import type { AssetRecord } from '../../offline/assetRefs';
 
 export interface LibraryEntry {
   provider: string;
@@ -59,6 +60,9 @@ export interface LibraryInsertRequest {
   occurrenceId: string;
   preview: LibraryPreview;
   receipt: Record<string, unknown>;
+  /** Server-built normalized record; absent only for older service responses. */
+  assetRecord?: AssetRecord;
+  receiptId?: string;
   position: { x: number; y: number; z: number };
 }
 
@@ -91,11 +95,13 @@ interface Props {
   onInsert: (request: LibraryInsertRequest) => void;
   onUndoInsert?: (occurrenceId: string) => void;
   canUndo?: boolean;
+  /** IDs restored from a project must never be issued again. */
+  existingOccurrenceIds?: string[];
   fetcher?: Fetcher;
   testIdPrefix?: string;
 }
 
-export const LibraryShelf: React.FC<Props> = ({ onInsert, onUndoInsert, canUndo = false, fetcher = defaultFetcher }) => {
+export const LibraryShelf: React.FC<Props> = ({ onInsert, onUndoInsert, canUndo = false, existingOccurrenceIds = [], fetcher = defaultFetcher }) => {
   const [text, setText] = useState('');
   const [root, setRoot] = useState('.');
   const [provider, setProvider] = useState('');
@@ -109,6 +115,11 @@ export const LibraryShelf: React.FC<Props> = ({ onInsert, onUndoInsert, canUndo 
   const [busy, setBusy] = useState(false);
   const insertStack = useRef<string[]>([]);
   const counters = useRef<Record<string, number>>({});
+  const usedOccurrenceIds = useRef(new Set<string>());
+
+  useEffect(() => {
+    for (const id of existingOccurrenceIds) usedOccurrenceIds.current.add(id);
+  }, [existingOccurrenceIds]);
 
   const inspect = useCallback(
     async (path: string): Promise<LibraryPreview> => {
@@ -169,18 +180,34 @@ export const LibraryShelf: React.FC<Props> = ({ onInsert, onUndoInsert, canUndo 
     setError(null);
     try {
       const receipt = (await fetcher('/api/assets/stage', { path: selected.path })) as Record<string, unknown>;
+      const receiptId = typeof receipt.receipt_id === 'string' ? receipt.receipt_id : undefined;
+      const assetRecord = receipt.asset_record;
+      if (receipt.status === 'complete' && (!receiptId || !assetRecord || typeof assetRecord !== 'object')) {
+        throw new Error('The service returned an incomplete staged receipt; insertion refused.');
+      }
       const sourceId = sourceIdentityOf(selected);
-      const n = (counters.current[sourceId] ?? 0) + 1;
-      counters.current[sourceId] = n;
-      const occurrenceId = `${sourceId}#${n}`;
-      insertStack.current.push(occurrenceId);
+      let n = counters.current[sourceId] ?? 0;
+      let occurrenceId: string;
+      do {
+        n += 1;
+        occurrenceId = `${sourceId}#${n}`;
+      } while (usedOccurrenceIds.current.has(occurrenceId));
       onInsert({
         sourceId,
         occurrenceId,
         preview: selected,
         receipt,
+        ...(receiptId ? { receiptId } : {}),
+        ...(assetRecord && typeof assetRecord === 'object'
+          ? { assetRecord: assetRecord as AssetRecord }
+          : {}),
         position: { x: (n - 1) * 0.1, y: 0, z: 0 },
       });
+      // Advance only after the normal app action accepted the occurrence.  A
+      // refused registration therefore cannot create a phantom undo entry.
+      counters.current[sourceId] = n;
+      usedOccurrenceIds.current.add(occurrenceId);
+      insertStack.current.push(occurrenceId);
     } catch (e) {
       // A refused stage must not mutate the model: report, insert nothing.
       setError(e instanceof Error ? e.message : String(e));

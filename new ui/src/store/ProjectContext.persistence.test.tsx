@@ -414,3 +414,36 @@ it('preserves family and asset sections through open/export and resets them for 
   expect(preset.families).toBeUndefined();
   expect(preset.assetRefs).toBeUndefined();
 });
+
+it('persists a receipt-bound occurrence through reopen and removes only that occurrence', () => {
+  const record = decodeAssetRecord(ownedAssetFixture);
+  const receiptId = 'a'.repeat(32);
+  const occurrence = {
+    id: 'occ-live',
+    path: '/occ-live',
+    prototype: 'owned-cube',
+    parent: null,
+    translation_m: [0.1, 0, 0] as [number, number, number],
+    rotation_xyzw: [0, 0, 0, 1] as [number, number, number, number],
+    scale: [1, 1, 1] as [number, number, number],
+  };
+  const { result } = renderHook(useProject, { wrapper: ProjectProvider });
+  act(() => result.current.registerAssetOccurrence(record, receiptId, occurrence));
+  expect(result.current.assetRefs?.assets[0].receiptId).toBe(receiptId);
+  const saved = result.current.exportProjectFile();
+  expect(decodeProjectFile(saved).assetRefs?.assets[0].occurrences[0].id).toBe('occ-live');
+
+  act(() => result.current.openProjectFile(saved));
+  expect(result.current.assetRefs?.assets[0].receiptId).toBe(receiptId);
+  const beforeConflict = decodeProjectFile(result.current.exportProjectFile()).assetRefs;
+  expect(() => act(() => result.current.registerAssetOccurrence(
+    record,
+    'b'.repeat(32),
+    { ...occurrence, id: 'occ-other', path: '/occ-other' },
+  ))).toThrow(/another receipt/);
+  expect(decodeProjectFile(result.current.exportProjectFile()).assetRefs).toEqual(beforeConflict);
+
+  act(() => result.current.removeAssetOccurrence('occ-live'));
+  expect(result.current.assetRefs).toBeNull();
+  expect(decodeProjectFile(result.current.exportProjectFile()).assetRefs).toBeUndefined();
+});
