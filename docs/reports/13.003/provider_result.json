@@ -1,0 +1,65 @@
+{
+  "provider": "separate-provider",
+  "package_id": "provider_cube",
+  "revision": "provider-r1",
+  "path": "tests/fixtures/asset_permissions/provider_packaging.json",
+  "sha256": "0964b3864a1375c0f8c27d8c670c001e166c12f34bbee6466d58f108422b3fc2",
+  "variant": "provider-r1",
+  "dependencies": [
+    {
+      "path": "provider/unavailable_texture.txt",
+      "sha256": "623a7dc3645037e3bffe42c4cf6a9c627611021410d71482a1fa4e1da7e27436",
+      "kind": "texture",
+      "owner": "separate-provider",
+      "revision": "provider-r1",
+      "evidence": "provider result: dependency unavailable",
+      "status": "unavailable",
+      "rights": {
+        "view": "allowed",
+        "modify": "allowed",
+        "export": "allowed",
+        "redistribute": "allowed",
+        "train": "allowed"
+      },
+      "dependencies": []
+    }
+  ],
+  "source": {
+    "metres_per_unit": 0.001,
+    "up": "Z",
+    "hand": "right"
+  },
+  "occurrences": [
+    {
+      "id": "occ-provider-cube",
+      "path": "/provider_cube/body",
+      "prototype": "provider-cube-v1",
+      "parent": null,
+      "translation_m": [0.2, 0.0, 0.0],
+      "rotation_xyzw": [0.0, 0.0, 0.0, 1.0],
+      "scale": [2.0, 1.0, 1.0],
+      "variant": "provider-cube-v1"
+    }
+  ],
+  "properties": {
+    "synthetic": true,
+    "note": "separate synthetic provider result; no third-party payload"
+  },
+  "rights": {
+    "view": "allowed",
+    "modify": "allowed",
+    "export": "allowed",
+    "redistribute": "allowed",
+    "train": "unknown"
+  },
+  "eligible": {
+    "preview": true,
+    "display": true,
+    "collision": false,
+    "dynamics": false,
+    "manufacture": false
+  },
+  "diagnostics": [
+    "synthetic provider result; unavailable dependency remains link-only"
+  ]
+}

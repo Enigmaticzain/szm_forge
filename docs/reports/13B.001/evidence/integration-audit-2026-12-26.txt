@@ -1,0 +1,24 @@
+13B.001 final integration audit — 2026-12-26
+
+Product commit: b5165254bb307fe4eff4f5517e931f7ffc3f2b05
+
+Preset regression:
+- Before fix: ProjectContext.persistence.test.tsx failed at the new preset assertion; families remained defined after loadPreset.
+- After fix: focused five-file replay 68 passed; full Workshop 60 files, 516 passed/1 skipped.
+- Fix: loadPreset clears familyDocument and assetRefs before exporting the replacement structural project.
+
+Final measured checks on b5165254b:
+- Workshop TypeScript and production build: pass.
+- Dashboard TypeScript, catalogue 9/9, production build: pass.
+- Exact CAD: 232 passed plus 327 subtests; no skips.
+- Mesh CAD: 224 passed, 8 exact-only skips, plus 327 subtests.
+- Asset/adapters: 122 passed, 13 existing optional skips.
+- Native family: 41 checks, 0 failures; mechanical: 425 checks, 0 failures.
+- Repository unittests: 56 passed.
+- CAD-backed Chromium: 21 passed, 3 existing skips.
+- Mass/asset negative and separate-process replays: pass.
+
+Open audit finding:
+- 13.003 library preview/archive APIs and codec hooks pass, but no registered transfer-preview/archive HTTP route or desktop send-preview hook was found. This is an explicit blocked handoff, not a passed user-facing check. A safe route must use staged receipts and hash-verified bytes, never browser-authorized rights.
+
+Independent review, required CI, merge and batch-14 issuance remain separate and incomplete.

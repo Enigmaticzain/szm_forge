@@ -1,4 +1,5 @@
 import materialsData from '@kb/materials.json';
+import { getPartMaterial, inspectPartMass, type DensityResolution, type PartMaterialSelection } from '../../offline/materials';
 
 /** The scene's authored coordinates are explicit; the CAD service only accepts millimetres. */
 export type PartLengthUnit = 'mm' | 'm';
@@ -14,6 +15,7 @@ export interface PartEvidenceShape {
   position?: PartVector;
   size: PartVector;
   materialId?: string;
+  materialSelection?: PartMaterialSelection | null;
   revision?: number | string;
   occurrenceRevision?: number | string;
   shapeRevision?: number | string;
@@ -28,6 +30,7 @@ export interface PartMaterial {
   name: string;
   density?: number | null;
   densityKgM3?: number | null;
+  governed?: boolean;
   source?: string;
   catalogue?: string;
   revision?: number | string;
@@ -67,7 +70,7 @@ export function buildMaterialOptions(projectMaterials: readonly PartMaterial[] =
       name: material.name,
       density: material.density_kg_m3 ?? null,
       source: material.source || 'Bundled material catalogue (data/knowledge/materials.json)',
-      catalogue: 'bundled',
+      catalogue: 'bundled', governed: true,
     });
   }
   return [...options.values()];
@@ -89,6 +92,7 @@ export interface DensityEvidence {
   materialId: string | null;
   materialName: string | null;
   source: string | null;
+  resolution?: DensityResolution;
   status: 'known' | 'missing' | 'not-found' | 'invalid';
   value: number | null;
   unit: 'kg/m³';
@@ -226,6 +230,12 @@ function densityFor(part: PartEvidenceShape, materials: readonly PartMaterial[])
   if (!materialId) return { materialId: null, materialName: null, source: null, status: 'missing', value: null, unit: 'kg/m³' };
   const material = materials.find(entry => entry.id === materialId);
   if (!material) return { materialId, materialName: null, source: null, status: 'not-found', value: null, unit: 'kg/m³' };
+  if (material.governed) {
+    const selection = { materialId, temperatureC: null };
+    const { density } = inspectPartMass(null, selection);
+    return { materialId, materialName: material.name, source: density.property?.source ?? null,
+      status: 'invalid', value: null, unit: 'kg/m³', resolution: density };
+  }
   const value = material.density ?? material.densityKgM3 ?? null;
   return {
     materialId, materialName: material.name, source: material.source || 'Project material catalogue',
@@ -253,13 +263,21 @@ export function buildPartEvidenceInput(part: PartEvidenceShape | null | undefine
   if (!part?.id) return null;
   const unit = authoredUnit(part);
   const dimensions = unit ? vectorToMm(part.size, unit) : null;
-  const density = densityFor(part, materials);
+  const selection = part.materialSelection;
+  const resolved = selection !== undefined ? inspectPartMass(null, selection) : null;
+  const density: DensityEvidence = resolved ? {
+    materialId: resolved.materialId, materialName: resolved.materialId ? getPartMaterial(resolved.materialId)?.name ?? resolved.materialId : null,
+    source: resolved.density.property?.source ?? null,
+    status: resolved.density.status === 'available' ? 'known' : resolved.materialId ? 'invalid' : 'missing',
+    value: resolved.density.kgM3, unit: 'kg/m³', resolution: resolved.density,
+  } : densityFor(part, materials);
   const issue = issueFor(part, unit, dimensions);
   const explicitRevision = [part.revision, part.occurrenceRevision].find(revisionValue);
   const material = materials.find(entry => entry.id === density.materialId);
   const fingerprint = hash(JSON.stringify({
     id: part.id, type: part.type, unit, authoredUnit: part.lengthUnit ?? part.unit ?? null,
     size: part.size, position: part.position ?? null, bendAngle: part.bendAngle ?? 0, bendAxis: part.bendAxis ?? null,
+    materialSelection: selection, densityResolution: density.resolution,
     geometry: geometrySignature(part.customGeometry), revision: explicitRevision ?? null,
     shapeRevision: part.shapeRevision ?? null, materialRevision: part.materialRevision ?? material?.revision ?? null,
     materialId: density.materialId, materialName: density.materialName, density: density.value, densitySource: density.source,
@@ -289,7 +307,10 @@ function noConfidence(): PartEvidenceConfidence {
 }
 
 function densityMessage(density: DensityEvidence): string {
-  if (density.status === 'known') return 'Measuring solid properties.';
+  if (density.status === 'known') return 'Calculating mass from closed-solid volume.';
+  if (density.resolution?.status === 'unknown-validity') return 'Density has no documented validity or source revision.';
+  if (density.resolution?.status === 'outside-validity') return 'Temperature is outside the density validity range.';
+  if (density.resolution?.status === 'temperature-required') return 'Enter a temperature to use the selected density.';
   if (density.status === 'not-found') return 'Material ID is not in the catalogue; select a material to calculate mass.';
   if (density.status === 'invalid') return 'The selected material has no finite positive density; select another material.';
   return 'No material selected; select a material to calculate mass.';
@@ -397,7 +418,7 @@ export function parsePartEvidenceResponse(input: PartEvidenceInput, payload: unk
   }
   raw.massKg = payload.mass_kg;
   const mass = payload.mass_kg * 1000;
-  return { ...base, status: 'ready', message: 'Measured solid properties.', mass: { value: mass, unit: 'g' }, massG: mass, value: mass };
+  return { ...base, status: 'ready', message: 'Calculated mass from solid volume and selected density.', mass: { value: mass, unit: 'g' }, massG: mass, value: mass };
 }
 
 function errorText(payload: unknown): string | null {

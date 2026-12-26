@@ -1,5 +1,8 @@
 #include "AssemblyGraph.hpp"
+#include <algorithm>
+#include <iomanip>
 #include <iostream>
+#include <sstream>
 
 namespace SZM::Assembly {
 
@@ -17,6 +20,69 @@ SZM::Transform MultiplyTransform(const SZM::Transform& a, const SZM::Transform& 
         }
     }
     return out;
+}
+
+// FNV-1a 64 over a canonical text form. The key is adapter-local: it exists so
+// a derived preview can never be reused for another revision or unit. The
+// persisted interchange form is owned by the TypeScript and Python codecs.
+std::string Hash64(const std::string& text) {
+    uint64_t value = 0xcbf29ce484222325ULL;
+    for (unsigned char character : text) {
+        value ^= static_cast<uint64_t>(character);
+        value *= 0x100000001b3ULL;
+    }
+    std::ostringstream out;
+    out << std::hex << std::setw(16) << std::setfill('0') << value;
+    return out.str();
+}
+
+std::string FormatDouble(double value) {
+    std::ostringstream out;
+    out << std::setprecision(17) << value;
+    return out.str();
+}
+
+template <typename Map>
+std::vector<std::string> SortedKeys(const Map& map) {
+    std::vector<std::string> keys;
+    keys.reserve(map.size());
+    for (const auto& [name, unused] : map) {
+        (void)unused;
+        keys.push_back(name);
+    }
+    std::sort(keys.begin(), keys.end());
+    return keys;
+}
+
+template <typename Map>
+std::string CanonicalParameters(const Map& map) {
+    std::string text;
+    for (const auto& name : SortedKeys(map)) {
+        text += name;
+        text += '=';
+        text += FormatDouble(map.at(name));
+        text += ';';
+    }
+    return text;
+}
+
+std::string FamilyContentKey(const FamilyDefinition& family) {
+    std::string text = "family|" + family.FamilyID + "|" +
+                       std::to_string(family.DefinitionRevision) + "|" +
+                       family.SourceKind + "|" + family.SourceID + "|" +
+                       family.SourceRevision + "|" + family.SourceUnit + "|" +
+                       CanonicalParameters(family.Parameters) + "|" +
+                       family.MaterialID + "|" + std::to_string(family.MaterialRevision);
+    return "fk1-" + Hash64(text);
+}
+
+std::string OccurrencePreviewKey(const std::string& familyKey,
+                                 const FamilyOccurrenceRecord& occurrence,
+                                 const std::unordered_map<std::string, double>& effective,
+                                 const std::string& materialID) {
+    std::string text = "occ|" + familyKey + "|" + occurrence.OccurrenceID + "|" +
+                       CanonicalParameters(effective) + "|" + materialID;
+    return "fp1-" + Hash64(text);
 }
 
 } // namespace
@@ -206,6 +272,262 @@ std::vector<SZM::Transform> AssemblyGraphManager::GetInstancedDrawData(UUID part
     const SZM::Transform identity{};
     TraverseForInstances(m_Root, identity, partUUID, transforms);
     return transforms;
+}
+
+// ============================ family definitions and occurrences (13.001) ===
+
+void AssemblyGraphManager::RegisterFamilyDefinition(FamilyDefinition family) {
+    if (family.FamilyID.empty()) {
+        throw std::invalid_argument("[SZM Assembly] RegisterFamilyDefinition: family ID must not be empty.");
+    }
+    if (family.DefinitionRevision < 1) {
+        throw std::invalid_argument("[SZM Assembly] RegisterFamilyDefinition: definition revision must be >= 1.");
+    }
+    if (family.SourceUnit != "mm" && family.SourceUnit != "m") {
+        throw std::invalid_argument("[SZM Assembly] RegisterFamilyDefinition: source unit must be \"mm\" or \"m\".");
+    }
+    // The key always describes the record it is stored with, never a stale one.
+    family.ContentKey = FamilyContentKey(family);
+    m_FamilyRegistry[family.FamilyID] = std::move(family);
+}
+
+const FamilyDefinition* AssemblyGraphManager::FindFamily(const std::string& familyID) const {
+    const auto it = m_FamilyRegistry.find(familyID);
+    return it == m_FamilyRegistry.end() ? nullptr : &it->second;
+}
+
+std::shared_ptr<InstanceNode> AssemblyGraphManager::PlaceFamilyOccurrence(
+    std::shared_ptr<SZM::Entity> parent,
+    const std::string&           occurrenceID,
+    const std::string&           familyID,
+    const SZM::Transform&        transform,
+    const std::string&           instanceName)
+{
+    if (occurrenceID.empty()) {
+        throw std::invalid_argument("[SZM Assembly] PlaceFamilyOccurrence: occurrence ID must not be empty.");
+    }
+    if (m_Occurrences.find(occurrenceID) != m_Occurrences.end()) {
+        throw std::runtime_error("[SZM Assembly] PlaceFamilyOccurrence: duplicate persisted occurrence ID.");
+    }
+    const FamilyDefinition* family = FindFamily(familyID);
+    if (!family) {
+        // An unresolved family is kept for explicit repair; the static geometry
+        // path exists for exactly that case.
+        throw std::runtime_error("[SZM Assembly] PlaceFamilyOccurrence: family \"" + familyID +
+                                 "\" is not registered in this build.");
+    }
+    // No invented registry entry: a family without a BasePart cannot report a
+    // mass, so the caller must register the part first.
+    const auto node = InstantiateAsset(parent, family->BasePartUUID, AssetType::Part,
+                                       transform, instanceName);
+
+    FamilyOccurrenceRecord record;
+    record.OccurrenceID       = occurrenceID;
+    record.FamilyID           = familyID;
+    record.DefinitionRevision = family->DefinitionRevision;
+    record.Name               = instanceName;
+    record.Revision           = 1;
+    record.Transform          = transform;
+    record.EntityUUID         = node->GetUUID();
+    m_Occurrences[occurrenceID] = std::move(record);
+    m_EntityToOccurrence[node->GetUUID()] = occurrenceID;
+    return node;
+}
+
+void AssemblyGraphManager::RecordStaticOccurrence(const std::string&    occurrenceID,
+                                                 const std::string&    name,
+                                                 const SZM::Transform& transform) {
+    if (occurrenceID.empty()) {
+        throw std::invalid_argument("[SZM Assembly] RecordStaticOccurrence: occurrence ID must not be empty.");
+    }
+    if (m_Occurrences.find(occurrenceID) != m_Occurrences.end()) {
+        throw std::runtime_error("[SZM Assembly] RecordStaticOccurrence: duplicate persisted occurrence ID.");
+    }
+    FamilyOccurrenceRecord record;
+    record.OccurrenceID      = occurrenceID;
+    record.Name              = name;
+    record.Revision          = 1;
+    record.Transform         = transform;
+    record.HasStaticGeometry = true;
+    m_Occurrences[occurrenceID] = std::move(record);
+}
+
+void AssemblyGraphManager::RebindOccurrenceEntity(const std::string& occurrenceID,
+                                                 SZM::UUID          entityUUID) {
+    auto it = m_Occurrences.find(occurrenceID);
+    if (it == m_Occurrences.end()) {
+        throw std::runtime_error("[SZM Assembly] RebindOccurrenceEntity: unknown occurrence ID.");
+    }
+    // A runtime handle belongs to at most one persisted occurrence.
+    m_EntityToOccurrence.erase(it->second.EntityUUID);
+    const auto other = m_EntityToOccurrence.find(entityUUID);
+    if (other != m_EntityToOccurrence.end()) {
+        auto otherRecord = m_Occurrences.find(other->second);
+        if (otherRecord != m_Occurrences.end()) otherRecord->second.EntityUUID = SZM::UUID::Null();
+        m_EntityToOccurrence.erase(other);
+    }
+    it->second.EntityUUID = entityUUID;
+    m_EntityToOccurrence[entityUUID] = occurrenceID;
+}
+
+const FamilyOccurrenceRecord* AssemblyGraphManager::FindOccurrence(
+    const std::string& occurrenceID) const {
+    const auto it = m_Occurrences.find(occurrenceID);
+    return it == m_Occurrences.end() ? nullptr : &it->second;
+}
+
+std::string AssemblyGraphManager::OccurrenceIDForEntity(SZM::UUID entityUUID) const {
+    const auto it = m_EntityToOccurrence.find(entityUUID);
+    return it == m_EntityToOccurrence.end() ? std::string{} : it->second;
+}
+
+FamilyOccurrenceRecord& AssemblyGraphManager::RequireOccurrence(const std::string& occurrenceID) {
+    auto it = m_Occurrences.find(occurrenceID);
+    if (it == m_Occurrences.end()) {
+        throw std::runtime_error("[SZM Assembly] unknown persisted occurrence ID \"" +
+                                 occurrenceID + "\".");
+    }
+    return it->second;
+}
+
+ResolvedOccurrence AssemblyGraphManager::ResolveOccurrence(const std::string& occurrenceID) const {
+    const auto it = m_Occurrences.find(occurrenceID);
+    if (it == m_Occurrences.end()) {
+        throw std::runtime_error("[SZM Assembly] ResolveOccurrence: unknown persisted occurrence ID.");
+    }
+    const FamilyOccurrenceRecord& occurrence = it->second;
+    ResolvedOccurrence resolved;
+    resolved.OccurrenceID = occurrence.OccurrenceID;
+    resolved.FamilyID     = occurrence.FamilyID;
+    resolved.Transform    = occurrence.Transform;
+
+    if (occurrence.HasStaticGeometry || occurrence.FamilyID.empty()) {
+        // No family identified: keep the static row, never guess a definition.
+        resolved.DefinitionRevision = occurrence.DefinitionRevision;
+        resolved.MaterialInherited  = !occurrence.HasMaterialOverride;
+        resolved.MaterialID         = occurrence.HasMaterialOverride
+                                          ? occurrence.MaterialOverrideID : std::string{};
+        resolved.PreviewKey = "static-" + Hash64(occurrence.OccurrenceID);
+        return resolved;
+    }
+
+    const FamilyDefinition* family = FindFamily(occurrence.FamilyID);
+    if (!family) {
+        throw std::runtime_error("[SZM Assembly] ResolveOccurrence: family \"" +
+                                 occurrence.FamilyID + "\" is unresolved.");
+    }
+    if (occurrence.DefinitionRevision > family->DefinitionRevision) {
+        throw UnsupportedFamilyRevision(
+            "[SZM Assembly] occurrence \"" + occurrence.OccurrenceID +
+            "\" pins family \"" + occurrence.FamilyID + "\" revision " +
+            std::to_string(occurrence.DefinitionRevision) + " but this build knows revision " +
+            std::to_string(family->DefinitionRevision) + "; the file was left unchanged.",
+            occurrence.FamilyID, occurrence.OccurrenceID, family->DefinitionRevision);
+    }
+
+    resolved.DefinitionRevision = family->DefinitionRevision;
+    resolved.EffectiveParameters = family->Parameters;
+    for (const auto& name : SortedKeys(family->Parameters)) {
+        if (occurrence.ParameterOverrides.find(name) == occurrence.ParameterOverrides.end()) {
+            resolved.InheritedParameters.push_back(name);
+        }
+    }
+    for (const auto& name : SortedKeys(occurrence.ParameterOverrides)) {
+        resolved.EffectiveParameters[name] = occurrence.ParameterOverrides.at(name);
+        resolved.OverriddenParameters.push_back(name);
+    }
+    resolved.MaterialInherited = !occurrence.HasMaterialOverride;
+    resolved.MaterialID        = occurrence.HasMaterialOverride
+                                     ? occurrence.MaterialOverrideID : family->MaterialID;
+    resolved.MaterialRevision  = family->MaterialRevision;
+    resolved.PreviewKey = OccurrencePreviewKey(family->ContentKey, occurrence,
+                                              resolved.EffectiveParameters, resolved.MaterialID);
+    return resolved;
+}
+
+void AssemblyGraphManager::SetOccurrenceParameterOverride(const std::string& occurrenceID,
+                                                         const std::string& name,
+                                                         double             value) {
+    FamilyOccurrenceRecord& occurrence = RequireOccurrence(occurrenceID);
+    if (occurrence.HasStaticGeometry) {
+        throw std::runtime_error("[SZM Assembly] SetOccurrenceParameterOverride: static "
+                                 "geometry has no family value to override.");
+    }
+    if (name.empty()) {
+        throw std::invalid_argument("[SZM Assembly] SetOccurrenceParameterOverride: empty parameter name.");
+    }
+    occurrence.ParameterOverrides[name] = value;
+    // Only this occurrence moves; the family and every sibling stay as they are.
+    ++occurrence.Revision;
+}
+
+void AssemblyGraphManager::ClearOccurrenceParameterOverride(const std::string& occurrenceID,
+                                                           const std::string& name) {
+    FamilyOccurrenceRecord& occurrence = RequireOccurrence(occurrenceID);
+    const auto it = occurrence.ParameterOverrides.find(name);
+    if (it == occurrence.ParameterOverrides.end()) return;
+    occurrence.ParameterOverrides.erase(it);
+    ++occurrence.Revision;
+}
+
+void AssemblyGraphManager::SetOccurrencePaint(const std::string& occurrenceID,
+                                             const MaterialOverride& paint) {
+    FamilyOccurrenceRecord& occurrence = RequireOccurrence(occurrenceID);
+    // Render-only: the material identity (and the family inheritance) is
+    // untouched, so the occurrence is still reported as inheriting.
+    occurrence.Material = paint;
+    ++occurrence.Revision;
+}
+
+void AssemblyGraphManager::SetOccurrenceMaterialIdentityOverride(
+    const std::string& occurrenceID, const std::string& materialID) {
+    FamilyOccurrenceRecord& occurrence = RequireOccurrence(occurrenceID);
+    occurrence.HasMaterialOverride = true;
+    occurrence.MaterialOverrideID  = materialID;
+    ++occurrence.Revision;
+}
+
+FamilyEditResult AssemblyGraphManager::ReviseFamilyParameter(const std::string& familyID,
+                                                            const std::string& name,
+                                                            double             value) {
+    auto familyIt = m_FamilyRegistry.find(familyID);
+    if (familyIt == m_FamilyRegistry.end()) {
+        throw std::runtime_error("[SZM Assembly] ReviseFamilyParameter: family \"" + familyID +
+                                 "\" is not registered.");
+    }
+    if (name.empty()) {
+        throw std::invalid_argument("[SZM Assembly] ReviseFamilyParameter: empty parameter name.");
+    }
+    FamilyDefinition& family = familyIt->second;
+    family.Parameters[name] = value;
+    ++family.DefinitionRevision;
+    family.ContentKey = FamilyContentKey(family);
+
+    FamilyEditResult result;
+    result.DefinitionRevision = family.DefinitionRevision;
+    result.ContentKey         = family.ContentKey;
+    for (auto& [occurrenceID, occurrence] : m_Occurrences) {
+        if (occurrence.FamilyID != familyID) continue;
+        if (occurrence.ParameterOverrides.find(name) != occurrence.ParameterOverrides.end()) {
+            result.Detached.push_back(occurrenceID);   // keeps its own value
+            continue;
+        }
+        occurrence.DefinitionRevision = family.DefinitionRevision;
+        ++occurrence.Revision;
+        result.Propagated.push_back(occurrenceID);
+    }
+    std::sort(result.Propagated.begin(), result.Propagated.end());
+    std::sort(result.Detached.begin(), result.Detached.end());
+    return result;
+}
+
+std::size_t AssemblyGraphManager::OccurrenceCount(const std::string& familyID) const {
+    std::size_t count = 0;
+    for (const auto& [occurrenceID, occurrence] : m_Occurrences) {
+        (void)occurrenceID;
+        if (occurrence.FamilyID == familyID) ++count;
+    }
+    return count;
 }
 
 } // namespace SZM::Assembly

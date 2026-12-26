@@ -1,0 +1,11 @@
+
+ RUN  v4.1.10 /home/user/szm_forge/new ui
+
+ ✓ src/offline/projectPersistence.test.ts (31 tests) 49ms
+ ✓ src/offline/familyOccurrence.test.ts (11 tests) 33ms
+ ✓ src/offline/partContract.test.ts (11 tests) 25ms
+
+ Test Files  3 passed (3)
+      Tests  53 passed (53)
+   Start at  08:25:57
+   Duration  1.83s (transform 372ms, setup 0ms, import 490ms, tests 107ms, environment 734ms)

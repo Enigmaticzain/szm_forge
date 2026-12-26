@@ -9,6 +9,9 @@ import { decodePartContract } from '../offline/partContract';
 import * as structuralApi from '../services/structuralApi';
 import type { SceneObject } from '../components/BodyDesign/InteractivePartEditor';
 import contractFixture from '../../../tests/fixtures/005-part-contract.v1.json';
+import familyFixture from '../../../tests/fixtures/013-family-occurrence.v1.json';
+import ownedAssetFixture from '../../../docs/reports/13.003/owned_fixture.json';
+import { createAssetRefsProject, decodeAssetRecord } from '../offline/assetRefs';
 
 const extrudedPart: SceneObject = {
   id: 'obj-ext',
@@ -368,4 +371,46 @@ it('does not rewrite an empty recovery snapshot on startup (empty contract is no
   } finally {
     vi.useRealTimers();
   }
+});
+
+it('preserves family and asset sections through open/export and resets them for new projects and presets', async () => {
+  const families = JSON.parse(JSON.stringify(familyFixture));
+  const record = decodeAssetRecord(ownedAssetFixture);
+  const assetRefs = createAssetRefsProject([{ id: record.package_id, record }]);
+  const raw = encodeProjectFile({
+    project: null, members: [], bodyParts: [], bodyJoints: [], parts: [], customMaterials: [],
+    families, assetRefs,
+  });
+  const { result } = renderHook(useProject, { wrapper: ProjectProvider });
+
+  act(() => result.current.openProjectFile(raw));
+
+  const reopened = decodeProjectFile(result.current.exportProjectFile());
+  expect(reopened.families).toEqual(families);
+  expect(reopened.assetRefs).toEqual(assetRefs);
+
+  const invalid = JSON.parse(raw);
+  invalid.assetRefs.contractVersion += 1;
+  expect(() => result.current.openProjectFile(JSON.stringify(invalid))).toThrow(/unsupported/i);
+  const retained = decodeProjectFile(result.current.exportProjectFile());
+  expect(retained.families).toEqual(families);
+  expect(retained.assetRefs).toEqual(assetRefs);
+
+  await act(async () => result.current.newProject('Empty optional sections'));
+  const cleared = decodeProjectFile(result.current.exportProjectFile());
+  expect(cleared.families).toBeUndefined();
+  expect(cleared.assetRefs).toBeUndefined();
+
+  // Loading a structural preset replaces the member set too. Old family and
+  // asset occurrence sections must not leak into the new project's export.
+  act(() => result.current.openProjectFile(raw));
+  const solver = vi.spyOn(structuralApi, 'solveStructuralBackend').mockResolvedValue({ ok: true, parts: [] });
+  try {
+    await act(async () => result.current.loadPreset('table', 'MAT-STEEL-STRUCT', 200));
+  } finally {
+    solver.mockRestore();
+  }
+  const preset = decodeProjectFile(result.current.exportProjectFile());
+  expect(preset.families).toBeUndefined();
+  expect(preset.assetRefs).toBeUndefined();
 });

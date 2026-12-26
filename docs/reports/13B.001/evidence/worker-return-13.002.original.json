@@ -1,0 +1,60 @@
+{
+  "task": "13.002",
+  "status": "blocked",
+  "base": "0ce7052bbedc9631c40f22b3e83373360ef70af0",
+  "tested": "487254b06bfa3a30feda7e7677664bd51693069f",
+  "owner": "Materials engineer",
+  "summary": "Scoped Materials Lab register and offline material/mass adapter implemented. Real mesh CAD cube replay passes. Body Design, assistant and occurrence persistence wiring is a tested proposed patch only; see evidence.md.",
+  "skills": "Forge reconstruction: compared the issued product baseline and traced source/rights, independent numerical checks and rejected inputs. Explore-codebase: used git grep to trace the dashboard MaterialsWorkbench, Workshop partEvidence resolver, ProjectContext and the codec, and excluded the separate mixture/prediction/assembly fallbacks.",
+  "sources_and_rights": "See evidence.md. Forge register 01ec4673050d1b47bb5f8c9ba3a04b2523cbda41, upstream rights and validity unverified. Pint pinned bbbb2451b8ffc5d65f6a1ae90f5e2b7ca7aa2703 BSD-3-Clause; released 0.25.2 used to derive/test conversion. CoolProp pinned c12dea10cda30c689c6f7d1cca806680963e8222 MIT; released 7.2.0 used for independent covered water state only. No upstream code copied.",
+  "decisions": "Preserve all original register values and IDs, display no assumed ranges, retain source/units on explicit density input, and keep volume independent of mass availability. Reuse existing verified CAD volume and the project codec; leave out-of-scope paths untouched and include exact proposed hunks.",
+  "defects": "Initial Python 3.11 setup could not install scipy 1.18.1 (requires Python 3.12); reran recipe with pinned mesh runtime and scipy 1.17.1 only for local sandbox. Initial replay assumed solid_mass_suitable and mass_kg were always present; corrected to honor watertight and optional mass in issued mesh response. Proposed binding initially broke the assistant test that expected unconditional nominal mass; replaced that fixture with explicit project density and added unqualified-reference rejection coverage.",
+  "remaining": "Apply and reconcile proposed Workshop binding under 13B.001, including shared recipe/persistence ownership with 13.001. Run full CAD-backed browser/assembly checks and exact B-Rep replay against combined head. Obtain independent replay and verified merge to main. A draft and mesh/product tests do not establish integration or supplier-data qualification.",
+  "next_owner": "13B.001 batch integrator, with a distinct independent reviewer; Materials engineer owns PR #190 repairs",
+  "resume": "Follow docs/reports/13.002/evidence.md: run replay.py and replay.mjs, apply proposed-workshop-binding.patch in an isolated integration worktree and repeat the recorded tests. Review #190, then run python3 -B \"$CONTROL/scripts/finish.py\" 190 on the candidate, without self-approval.",
+  "rollback": "Do not apply the proposed patch (or reverse it on the unchanged integration worktree); revert 487254b06bfa3a30feda7e7677664bd51693069f if needed. Preserve original project files.",
+  "checks": [
+    {
+      "command": "PYTHONPATH=. python -B docs/reports/13.002/replay.py /tmp/13.002-cube.json && node docs/reports/13.002/replay.mjs /tmp/13.002-cube.json",
+      "expected": "[C1] Switch kg/m³ to g/cm³ on one material. Verify equivalent mass, source retention and rejection outside a temperature interval. Do not extrapolate missing properties.",
+      "observed": "Both density units returned 0.00785 kg (CAD), 0.007850000000000001 kg (adapter); source/revision/range retained. At 25.001 °C > 25 °C result was outside-validity, with no mass. Unqualified reference withheld.",
+      "result": "pass"
+    },
+    {
+      "command": "PYTHONPATH=. python -B docs/reports/13.002/replay.py /tmp/13.002-cube.json && node docs/reports/13.002/replay.mjs /tmp/13.002-cube.json",
+      "expected": "[C2] A 10 mm cube at an explicitly supplied 7,850 kg/m³ reports 0.00785 kg within its declared mesh tolerance.",
+      "observed": "Mesh CAD returned 0.00785 kg for 12 triangles, watertight 1000 mm³; declared planar-box tolerances are 1e-6 kg and 1e-4 mm³.",
+      "result": "pass"
+    },
+    {
+      "command": "PYTHONPATH=. python -B docs/reports/13.002/replay.py /tmp/13.002-cube.json && node docs/reports/13.002/replay.mjs /tmp/13.002-cube.json",
+      "expected": "[C3] Changing density changes computed mass only; missing density leaves calculated mass unavailable and preserves the geometric volume.",
+      "observed": "2700 kg/m³ returned 0.0027 kg; missing density returned no mass; 1000 mm³ unchanged for both.",
+      "result": "pass"
+    },
+    {
+      "command": "PYTHONPATH=. python -B docs/reports/13.002/replay.py /tmp/13.002-cube.json && node docs/reports/13.002/replay.mjs /tmp/13.002-cube.json",
+      "expected": "[negative] Reject a deliberately invalid case and retain the last good state or result",
+      "observed": "Negative density returned HTTP 422; valid retry still 0.00785 kg. Offline invalid unit and open solid produced no calculated mass.",
+      "result": "pass"
+    },
+    {
+      "command": "(cd 'new ui' && npm test && npx tsc --noEmit && npm run build); (cd webui && npx tsc --noEmit && npm run build)",
+      "expected": "[regression] Scoped Workshop tests and both frontend typechecks/builds succeed.",
+      "observed": "On 487254b06: 488 passed, 1 skipped (live assembly URL unset); both typechecks and builds exited 0.",
+      "result": "pass"
+    },
+    {
+      "command": "Apply the proposed patch and repeat the focused Vitest suite in evidence.md.",
+      "expected": "[candidate] Override scope, project round trip, inspector and assistant replay in the disposable issued-base worktree.",
+      "observed": "65 passed, 0 failed, plus tsc clean. Patch application checked in both directions; not applied to the worker product.",
+      "result": "pass"
+    },
+    {
+      "command": "13B.001 combined replay and independent review; see evidence.md.",
+      "expected": "[integration] Live Workshop/persistence wiring on combined product, CAD-backed browser workflow, independent review and verified main.",
+      "observed": "Not run on combined product. Proposed patch not active in this PR; no browser binary or distinct reviewer in this session.",
+      "result": "not-run"
+    }
+  ]
+}

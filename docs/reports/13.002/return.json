@@ -1,0 +1,54 @@
+{
+  "task": "13.002",
+  "status": "ready",
+  "base": "0ce7052bbedc9631c40f22b3e83373360ef70af0",
+  "tested": "487254b06bfa3a30feda7e7677664bd51693069f",
+  "owner": "Materials engineer",
+  "summary": "Scoped Materials Lab register and offline material/mass adapter implemented. Real mesh CAD cube replay passes. Body Design, assistant and occurrence persistence wiring is a tested proposed patch only; see evidence.md. Integrator reconciliation on combined product c3ca335fa7fa1170ad948b36b08cbddeaf7328ce: the shared store/codec wiring was applied and the worker proofs were replayed on the combined product. The original worker report is preserved at docs/reports/13B.001/evidence/worker-return-13.002.original.json; its original base and tested head remain in that snapshot.",
+  "skills": "Forge reconstruction: compared the issued product baseline and traced source/rights, independent numerical checks and rejected inputs. Explore-codebase: used git grep to trace the dashboard MaterialsWorkbench, Workshop partEvidence resolver, ProjectContext and the codec, and excluded the separate mixture/prediction/assembly fallbacks.",
+  "sources_and_rights": "See evidence.md. Forge register 01ec4673050d1b47bb5f8c9ba3a04b2523cbda41, upstream rights and validity unverified. Pint pinned bbbb2451b8ffc5d65f6a1ae90f5e2b7ca7aa2703 BSD-3-Clause; released 0.25.2 used to derive/test conversion. CoolProp pinned c12dea10cda30c689c6f7d1cca806680963e8222 MIT; released 7.2.0 used for independent covered water state only. No upstream code copied.",
+  "decisions": "Preserve all original register values and IDs, display no assumed ranges, retain source/units on explicit density input, and keep volume independent of mass availability. Reuse existing verified CAD volume and the project codec; leave out-of-scope paths untouched and include exact proposed hunks. The integration input is 0ce7052bbedc9631c40f22b3e83373360ef70af0; worker bases were normalized to that issued input for batch validation without rewriting the preserved original report. Worker branches were merged into this one integration history, not merged separately.",
+  "defects": "Initial Python 3.11 setup could not install scipy 1.18.1 (requires Python 3.12); reran recipe with pinned mesh runtime and scipy 1.17.1 only for local sandbox. Initial replay assumed solid_mass_suitable and mass_kg were always present; corrected to honor watertight and optional mass in issued mesh response. Proposed binding initially broke the assistant test that expected unconditional nominal mass; replaced that fixture with explicit project density and added unqualified-reference rejection coverage. The original [integration] check row is preserved in the original snapshot and is not marked pass here; it is superseded by the combined B evidence and review/merge step.",
+  "remaining": "Independent review of combined PR #216 and verified merge to main remain tracked by 13B.001; no scoped combined test failure remains. Supplier-data qualification is not established by synthetic fixtures. The original [integration] row is deferred to 13B.001 because independent combined review and verified main merge are not yet complete.",
+  "next_owner": "Independent reviewer for combined PR #216; integration agent for any findings.",
+  "resume": "Resume combined PR #216 and rerun the linked combined replay; do not open a duplicate worker or integration PR.",
+  "rollback": "Do not apply the proposed patch (or reverse it on the unchanged integration worktree); revert 487254b06bfa3a30feda7e7677664bd51693069f if needed. Preserve original project files. Combined product checkpoint: c3ca335fa7fa1170ad948b36b08cbddeaf7328ce; worker refs remain intact.",
+  "checks": [
+    {
+      "command": "PYTHONPATH=. python -B docs/reports/13.002/replay.py /tmp/13.002-cube.json && node docs/reports/13.002/replay.mjs /tmp/13.002-cube.json",
+      "expected": "[C1] Switch kg/m³ to g/cm³ on one material. Verify equivalent mass, source retention and rejection outside a temperature interval. Do not extrapolate missing properties.",
+      "observed": "Combined replay c3ca335fa7fa1170ad948b36b08cbddeaf7328ce: Pint factors kg/m³=1 and g/cm³=1000; steel/equivalent 0.00785 kg, changed 2700 kg/m³ 0.0027 kg, missing density unavailable with 1000 mm³ volume; temperature 25.001 °C outside the declared interval produced outside-validity and no mass.",
+      "result": "pass"
+    },
+    {
+      "command": "PYTHONPATH=. python -B docs/reports/13.002/replay.py /tmp/13.002-cube.json && node docs/reports/13.002/replay.mjs /tmp/13.002-cube.json",
+      "expected": "[C2] A 10 mm cube at an explicitly supplied 7,850 kg/m³ reports 0.00785 kg within its declared mesh tolerance.",
+      "observed": "Combined mesh replay returned 1000 mm³ and 0.00785 kg (12 triangles, watertight) within declared tolerances. Independent exact CadQuery/OCP replay returned exact_brep, 1000.0 mm³ and 0.00785 kg with tighter exact tolerances.",
+      "result": "pass"
+    },
+    {
+      "command": "PYTHONPATH=. python -B docs/reports/13.002/replay.py /tmp/13.002-cube.json && node docs/reports/13.002/replay.mjs /tmp/13.002-cube.json",
+      "expected": "[C3] Changing density changes computed mass only; missing density leaves calculated mass unavailable and preserves the geometric volume.",
+      "observed": "Combined replay: 2700 kg/m³ returned 0.0027 kg; missing density returned no calculated mass; both retained 1000 mm³ volume and source/validity evidence.",
+      "result": "pass"
+    },
+    {
+      "command": "PYTHONPATH=. python -B docs/reports/13.002/replay.py /tmp/13.002-cube.json && node docs/reports/13.002/replay.mjs /tmp/13.002-cube.json",
+      "expected": "[negative] Reject a deliberately invalid case and retain the last good state or result",
+      "observed": "Negative density returned HTTP 422; a valid retry again returned 0.00785 kg. Offline invalid unit/open-solid cases produced no calculated mass; browser negative gate also remained red as intended.",
+      "result": "pass"
+    },
+    {
+      "command": "(cd 'new ui' && npm test && npx tsc --noEmit && npm run build); (cd webui && npx tsc --noEmit && npm run build)",
+      "expected": "[regression] Scoped Workshop tests and both frontend typechecks/builds succeed.",
+      "observed": "Combined new ui: 60 files, 516 passed, 1 skipped; TypeScript and both production builds passed. webui catalogue: 9 passed; typecheck/build passed. CAD-backed Chromium: 21 passed, 3 existing skips across 24 tests.",
+      "result": "pass"
+    },
+    {
+      "command": "Apply the proposed patch and repeat the focused Vitest suite in evidence.md.",
+      "expected": "[candidate] Override scope, project round trip, inspector and assistant replay in the disposable issued-base worktree.",
+      "observed": "Workshop binding is applied once on combined product c3ca335fa7fa1170ad948b36b08cbddeaf7328ce; focused material/persistence/context replay passed 49 tests, including sibling overrides, normalized density, evidence keys and invalid-input retention.",
+      "result": "pass"
+    }
+  ]
+}

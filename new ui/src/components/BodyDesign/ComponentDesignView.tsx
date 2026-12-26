@@ -10,6 +10,8 @@ import {
   resolveLengthUnit,
   mixedUnitBooleanGate,
 } from '../../offline/viewportUnits';
+import { materialSelectionForOccurrence } from '../../offline/partContract';
+import { inspectPartMass, isPartMaterialSelection } from '../../offline/materials';
 import { DEFAULT_MATERIALS, useProject } from '../../store/ProjectContext';
 import {
   buildMaterialOptions, buildPartEvidenceInput, createPartEvidenceResolver, formatPartEvidenceNumber,
@@ -28,11 +30,11 @@ interface Props {
 // The editor is also embedded standalone (and tested that way). The project hook
 // currently throws without its provider; keep that existing contract while using
 // its catalogue whenever the normal app provides it.
-function useOptionalProjectMaterials(): readonly PartMaterial[] {
+function useOptionalProject(): ReturnType<typeof useProject> | null {
   try {
-    return useProject().customMaterials;
+    return useProject();
   } catch (error) {
-    if (error instanceof Error && error.message === 'useProject must be used within ProjectProvider') return DEFAULT_MATERIALS;
+    if (error instanceof Error && error.message === 'useProject must be used within ProjectProvider') return null;
     throw error;
   }
 }
@@ -46,9 +48,11 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
   const [isSnappingEnabled, setIsSnappingEnabled] = useState(false);
   const [deformBrushSize, setDeformBrushSize] = useState(120);
   const [booleanMessage, setBooleanMessage] = useState<string | null>(null);
-  const projectMaterials = useOptionalProjectMaterials();
+  const project = useOptionalProject();
+  const projectMaterials = project?.customMaterials ?? DEFAULT_MATERIALS;
   const materialOptions = useMemo(() => buildMaterialOptions(materials ?? projectMaterials), [materials, projectMaterials]);
   const evidenceResolver = useMemo(() => createPartEvidenceResolver({ fetcher: evidenceFetcher, endpoint: evidenceEndpoint }), [evidenceFetcher, evidenceEndpoint]);
+  const [materialInputError, setMaterialInputError] = useState<string | null>(null);
   const [evidenceState, setEvidenceState] = useState<PartEvidence | null>(null);
   const currentEvidenceRef = useRef<PartEvidence | null>(null);
 
@@ -346,7 +350,41 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
     setDeformSelectionMode(prev => prev === mode ? 'object' : mode);
   };
 
-  const evidenceInput = buildPartEvidenceInput(selectedObject, materialOptions);
+  const instanceId = selectedId ? `occ-${selectedId}` : null;
+  const occurrence = project?.partContract?.occurrences.find(row => row.instanceId === instanceId);
+  const selectedOverride = occurrence?.materialOverride;
+  const materialSelection = instanceId ? materialSelectionForOccurrence(project?.partContract ?? null, instanceId) : undefined;
+  const measuredMass = materialSelection === undefined ? null : inspectPartMass(null, materialSelection).mass;
+  const measured = measuredMass?.kind === 'measured' ? measuredMass : null;
+  const evidenceShape = selectedObject ? { ...selectedObject, materialSelection } : null;
+  const evidenceInput = buildPartEvidenceInput(evidenceShape, materialOptions);
+
+  function applyDensityOverride(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!instanceId || !project || !selectedObject?.materialId) return;
+    const form = new FormData(event.currentTarget);
+    const readNumber = (field: string) => {
+      const value = String(form.get(field) ?? '').trim();
+      return value ? Number(value) : NaN;
+    };
+    const selection: unknown = {
+      materialId: selectedObject.materialId, temperatureC: readNumber('temperature'),
+      densityOverride: {
+        value: readNumber('density'), unit: form.get('unit'), source: form.get('source'),
+        sourceRevision: form.get('revision'), registerRevision: null, evidence: form.get('evidence'),
+        temperatureRangeC: [readNumber('min'), readNumber('max')],
+      },
+      ...(selectedOverride?.supplierMass && selectedOverride.materialId === selectedObject.materialId
+        ? { supplierMass: selectedOverride.supplierMass } : {}),
+    };
+    if (!isPartMaterialSelection(selection)) {
+      setMaterialInputError('Enter a positive density, source, revision and a valid temperature interval. Existing inputs were retained.');
+      return;
+    }
+    setMaterialInputError(null);
+    project.setOccurrenceMaterialOverride(instanceId, selection);
+  }
+
   const evidenceFingerprint = evidenceInput?.fingerprint ?? null;
   const evidenceRevision = evidenceInput?.revision ?? null;
   const visibleEvidence = evidenceInput && evidenceState?.occurrenceId === evidenceInput.occurrenceId
@@ -363,7 +401,7 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
     const controller = new AbortController();
     setEvidenceState(initialPartEvidence(evidenceInput));
     if (!evidenceInput.issue) {
-      void evidenceResolver.resolve(selectedId, selectedObject, materialOptions, controller.signal).then(result => {
+      void evidenceResolver.resolve(selectedId, evidenceShape, materialOptions, controller.signal).then(result => {
         if (!controller.signal.aborted && result && result.occurrenceId === selectedId && result.fingerprint === evidenceInput.fingerprint
           && currentEvidenceRef.current?.occurrenceId === result.occurrenceId && currentEvidenceRef.current.fingerprint === result.fingerprint) {
           setEvidenceState(result);
@@ -782,6 +820,24 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
                     </optgroup>
                   </select>
                 </label>
+                {project && instanceId && selectedObject.materialId && (
+                  <details key={instanceId} className="mb-2">
+                    <summary>Occurrence density override</summary>
+                    <form key={JSON.stringify(selectedOverride)} onSubmit={applyDensityOverride} className="grid gap-1">
+                      <label>Density <input name="density" type="number" step="any" defaultValue={selectedOverride?.densityOverride?.value} required /></label>
+                      <label>Unit <select name="unit" defaultValue={selectedOverride?.densityOverride?.unit}><option>kg/m³</option><option>g/cm³</option></select></label>
+                      <label>Density evidence <select name="evidence" defaultValue={selectedOverride?.densityOverride?.evidence}><option value="synthetic-estimate">Synthetic estimate</option><option value="supplier-measurement">Supplier measurement</option></select></label>
+                      <label>Source <input name="source" defaultValue={selectedOverride?.densityOverride?.source} required /></label>
+                      <label>Source revision <input name="revision" defaultValue={selectedOverride?.densityOverride?.sourceRevision ?? undefined} required /></label>
+                      <label>Temperature °C <input name="temperature" type="number" step="any" defaultValue={selectedOverride?.temperatureC ?? undefined} required /></label>
+                      <label>Minimum °C <input name="min" type="number" step="any" defaultValue={selectedOverride?.densityOverride?.temperatureRangeC?.[0]} required /></label>
+                      <label>Maximum °C <input name="max" type="number" step="any" defaultValue={selectedOverride?.densityOverride?.temperatureRangeC?.[1]} required /></label>
+                      <button type="submit">Apply override to this occurrence</button>
+                      <button type="button" onClick={() => { setMaterialInputError(null); project.setOccurrenceMaterialOverride(instanceId, undefined); }}>Inherit recipe material</button>
+                      {materialInputError && <p role="alert">{materialInputError}</p>}
+                    </form>
+                  </details>
+                )}
                 {!selectedUnit?.known && (
                   <label className="flex flex-col gap-1 mb-2">
                     <span>Authored length unit</span>
@@ -801,9 +857,15 @@ export const ComponentDesignView: React.FC<Props> = ({ parts: objects, setParts:
                 <div role="status" aria-live="polite" aria-atomic="true" className="space-y-1">
                   <div className={visibleEvidence.status === 'ready' ? 'text-forge-green' : 'text-forge-yellow'}>{visibleEvidence.message}</div>
                   <div className="flex justify-between gap-2"><span>Volume</span><span className="text-forge-text">{visibleEvidence.volume ? `${formatPartEvidenceNumber(visibleEvidence.volume.value)} mm³` : '—'}</span></div>
-                  <div className="flex justify-between gap-2"><span>Mass</span><span className="text-forge-text" title={visibleEvidence.raw?.massKg != null ? `CAD API: ${visibleEvidence.raw.massKg} kg` : undefined}>{visibleEvidence.mass ? `${formatPartEvidenceNumber(visibleEvidence.mass.value)} g` : '—'}</span></div>
+                  {measured && <div>Measured supplier mass: {formatPartEvidenceNumber(measured.kg)} kg ({measured.property.source}, {measured.property.sourceRevision})</div>}
+                  {selectedOverride !== undefined && <div>Active occurrence override: {selectedOverride?.materialId ?? 'No material'}</div>}
+                  <div className="flex justify-between gap-2"><span>{visibleEvidence.mass ? 'Calculated mass' : 'Calculated mass unavailable'}</span><span className="text-forge-text" title={visibleEvidence.raw?.massKg != null ? `CAD API: ${visibleEvidence.raw.massKg} kg` : undefined}>{visibleEvidence.mass ? `${formatPartEvidenceNumber(visibleEvidence.mass.value)} g` : '—'}</span></div>
                   <div>Density: <span className="text-forge-text">{visibleEvidence.density.value === null ? 'Unavailable' : `${formatPartEvidenceNumber(visibleEvidence.density.value)} kg/m³`}</span></div>
                   <div>Density source: <span className="text-forge-text">{visibleEvidence.densitySource ?? 'Not available'}</span></div>
+                  {visibleEvidence.density.resolution?.property && (() => {
+                    const property = visibleEvidence.density.resolution.property;
+                    return <div>Density evidence: {property.evidence} · {property.value} {property.unit} · source revision {property.sourceRevision ?? 'not documented'} · register {property.registerRevision ?? 'not applicable'} · validity {property.temperatureRangeC?.join(' to ') ?? 'not documented'}{property.temperatureRangeC && ' °C'}</div>;
+                  })()}
                   <div>Method: <span className="text-forge-text">{visibleEvidence.method ?? 'Not measured'}</span></div>
                   <div>Confidence: <span className="text-forge-text">{visibleEvidence.confidence.label}</span></div>
                   <div title={visibleEvidence.fingerprint}>Revision: <span className="text-forge-text">{visibleEvidence.revisionSource === 'occurrence' ? visibleEvidence.revision : `input ${visibleEvidence.fingerprint.slice(0, 8)}`}</span></div>

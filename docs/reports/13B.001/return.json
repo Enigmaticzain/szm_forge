@@ -1,0 +1,54 @@
+{
+  "task": "13B.001",
+  "status": "blocked",
+  "base": "0ce7052bbedc9631c40f22b3e83373360ef70af0",
+  "tested": "c421983f0f2bbe90471a27425880246ac6fbb7ab",
+  "owner": "Integration agent (batch 13B)",
+  "summary": "Reconciled worker PRs #191 (13.001), #190 (13.002) and #193 (13.003) into sole integration PR #216. The combined product now includes the reviewed preset-reset regression fix at b5165254bb307fe4eff4f5517e931f7ffc3f2b05. Final measured product checks pass: Workshop 60 files, 516 passed/1 skipped; dashboard 9/9 catalogue tests; both TypeScript checks and production builds; exact CAD 232 passed plus 327 subtests; mesh CAD 224 passed/8 exact-only skips plus 327 subtests; asset suite 122 passed/13 optional skips; native family 41 and mechanical 425 checks; repository 56 tests; CAD-backed Chromium 21 passed/3 existing skips. The preset regression was reproduced before the fix and passes afterward. The integration remains blocked, not ready: the 13.003 brief requests a user-facing send-project preview, but the submitted scoped files expose only library functions and no registered transfer-preview/archive route or desktop send-preview hook was found. Independent review, required CI, delegated merge and batch-14 issuance also remain open.",
+  "skills": "Used szm-feature-reconstruction for baseline/live-caller/diff/proof reconciliation and review-changes/refactor-safely for the combined diff. The original worker evidence, proposed patches and fixtures are retained; the combined asset replay uses the real project codec without applying its registration twice.",
+  "sources_and_rights": "Worker pinned FreeCAD, Pint, CoolProp, tools-python, SQLite and repository source decisions are preserved in their reports and source_verification.json. No third-party payload is added; owned/synthetic fixtures only. Exact CadQuery/OCP and OCCT dependency notices remain applicable; synthetic material data is not supplier qualification.",
+  "decisions": "Use one integration branch and PR. Apply the 13.001 and 13.002 shared hunks once; manually port the 13.003 assetRefs codec hooks because the unchanged patch does not apply after the families section was integrated. Normalize worker report bases to the issued input while preserving original reports and tested ancestry. Whitespace-only patch/evidence cleanup is documented; no self-approval or worker re-merge.",
+  "defects": "D13B-01 Low: worker-added patch/evidence whitespace made the mandated diff check fail; normalized only patch header tabs/blank context and trailing log blank lines, verified identical resulting source and clean diff check. D13B-02 Low: the first combined overlay harness omitted the 13.002 material catalogue and @kb fixture copies; corrected the harness, then 34 storage tests plus separate-process write/read passed. D13B-03 Environment: system Python lacks the runtime dependencies and Python 3.12; isolated pinned mesh/exact environments were used on CPython 3.11.2. Python 3.12 download was blocked by the release-asset host, so declared-3.12 CI remains required. Full cmake/ctest desktop build and physical-device trials were not available; focused native and browser/CAD checks were run instead. D13B-04 Fixed integration regression: loading a structural preset replaced members but retained old family/asset occurrence sections in export. The new ProjectContext.persistence regression failed before the fix (families remained defined), and b5165254b clears both sections; focused replay 68/68 and full Workshop 516/1 skipped pass. D13B-05 Open handoff, not a claimed scoped test pass: 13.003 asks for a send-project preview, but its assigned files implement preview/archive library APIs only. Inspection found no registered transfer-preview/archive HTTP route and no desktop send-preview hook. A new byte-serving route must not trust browser-supplied rights or bytes; schema/UI integration ownership and a reviewed resolver contract are required.",
+  "remaining": "Blocked pending a scope decision and independent review: either implement and test the missing 13.003 user-facing transfer-preview/archive route and desktop hook with a reviewed, receipt/hash-bound resolver, or explicitly accept the API-level proof and record that limitation with the schema/UI owner. PR #216 must remain draft while this mandatory user-facing outcome is unresolved. Independent reviewer replay and approval on the exact combined PR head, required GitHub checks, delegated merge to main, and verification that plan.py --next issues batch 14 also remain. Declared Python 3.12 runtime, full desktop cmake/ctest and physical-device trials are not locally measured; supplier-data qualification and visualization certification are not claimed.",
+  "next_owner": "13.003 schema/UI integration owner for the missing send-preview surface; then an independent reviewer for PR #216. The integration agent may resume the measured replay, but must not self-approve or merge.",
+  "resume": "Continue on arena/491067c5-szm-forge and PR #216. Inspect docs/reports/13.003/report.md and the asset-route audit in docs/reports/13B.001/progress.md. If the user-facing surface is accepted as out of scope, record that decision and obtain independent review; otherwise implement the reviewed route/UI contract and rerun the affected and combined checks. Do not create another branch or integration PR.",
+  "rollback": "Current main 7cf412734db4bcd447fbc44e3ae3239b4c5f598e and worker refs remain intact. Product checkpoint b5165254bb307fe4eff4f5517e931f7ffc3f2b05 contains the combined source including the preset-reset fix; c3ca335fa7fa1170ad948b36b08cbddeaf7328ce is the prior combined checkpoint. Rejected project writes retain the previous recovery snapshot. No worker history is deleted.",
+  "checks": [
+    {
+      "command": "cd \"new ui\" && npx vitest run src/store/ProjectContext.persistence.test.tsx src/offline/projectPersistence.test.ts src/offline/familyOccurrence.test.ts src/offline/assetRefs.test.ts src/offline/materialBinding.test.ts --pool=forks --maxWorkers=1 --no-file-parallelism; PYTHONPATH=. python3 -B -m pytest family/document/asset selection; focused g++ family and mechanical tests",
+      "expected": "[13.001] Replay 13.001 on the combined product and link the measured result",
+      "observed": "PASS on final product b5165254b: focused family/asset/persistence/material replay 68 passed; family/document/asset Python selection 75 passed plus 5 subtests; C++ family 41 checks and mechanical 425 checks. The new preset regression failed before the fix and passes after it.",
+      "result": "pass"
+    },
+    {
+      "command": "PYTHONPATH=. python3 -B docs/reports/13.002/replay.py /tmp/13B.001-cube.json && node docs/reports/13.002/replay.mjs /tmp/13B.001-cube.json; exact CAD mass probe; Workshop/webui builds and CAD-backed Playwright",
+      "expected": "[13.002] Replay 13.002 on the combined product and link the measured result",
+      "observed": "PASS on final product b5165254b: mesh 1000 mm³, 0.00785 kg at 7850 kg/m³ or 7.85 g/cm³, 0.0027 kg at 2700 kg/m³, missing density unavailable with volume retained; exact_brep 1000.0 mm³/0.00785 kg; negative density HTTP 422 and valid retry preserved. Workshop 516 passed/1 skipped, webui catalogue 9 passed, CAD-backed Chromium 21 passed/3 existing skips.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B docs/reports/13B.001/replay_asset_overlay.py && PYTHONPATH=. python3 -B -m pytest -q tests/test_asset_bundle.py tests/test_asset_permissions.py tests/test_asset_qualification.py tests/test_asset_registry.py tests/test_supplier_index.py tests/test_usd_scene.py tests/test_sdf_scene.py tests/test_simready_manifest.py",
+      "expected": "[13.003] Replay 13.003 on the combined product and link the measured result",
+      "observed": "PASS for the scoped library/codec proof on final product b5165254b: 34 storage tests plus separate-process write/read; surrounding asset suite 122 passed/13 existing optional skips. Restricted texture bytes are absent, allowed hash restore works, substituted bytes invalidate solves while occurrence pose survives; canonical digest 8475173037b3231834eb0db3615a7a20eb09e87b6a5ce74567603ab6e5ec94fc. The separate user-facing route/UI handoff is not marked pass.",
+      "result": "pass"
+    },
+    {
+      "command": "git diff --check origin/main...HEAD; python3 -B -m unittest scripts.test_plan scripts.test_set_cycle scripts.test_agent_handoff scripts.test_repo_guard scripts.test_forge_dev; npm test/tsc/build in new ui and webui; exact and mesh CAD pytest workflows; focused g++ tests; CAD-backed Playwright",
+      "expected": "[combined] Pass the combined workflow, regressions and applicable build/device checks",
+      "observed": "PASS for applicable local checks on b5165254b: diff check clean; 56 repository unit tests OK; Workshop 516 passed/1 skipped and tsc/build clean; webui 9 catalogue tests and build clean; exact CAD 232 passed plus 327 subtests; mesh CAD 224 passed/8 exact-only skips plus 327 subtests; native 41+425 checks; Chromium 21 passed/3 existing skips. Full desktop cmake/ctest and physical device remain unrun; Python 3.12 CI remains required.",
+      "result": "pass"
+    },
+    {
+      "command": "Focused projectPersistence/ProjectContext persistence tests; 13.002 negative density replay; 13.003 future-schema/separate-process replay; engineering-starter hidden-action browser control",
+      "expected": "[negative] Reject a deliberately invalid case and retain the last good state or result",
+      "observed": "PASS: the new preset case failed before the fix because stale families remained in export, then passed after clearing family/asset sections. Future assetRefs.contractVersion=2 and invalid family revisions are rejected without replacing the prior snapshot or live families/assets; invalid density returns 422 and the last valid 0.00785 kg result remains; hidden save action produces the intended red engineering-starter gate without changing project state.",
+      "result": "pass"
+    },
+    {
+      "command": "Audit the 13.003 brief and registered /api/assets routes plus desktop asset/project controls; implement a reviewed receipt/hash-bound transfer-preview/archive route and desktop hook if required.",
+      "expected": "[handoff] Expose the 13.003 send-project preview through the normal application workflow without bypassing asset permissions",
+      "observed": "NOT RUN / blocked: no registered transfer-preview/archive HTTP route or desktop send-preview hook exists in the inspected combined tree. The library preview and project codec pass, but the user-facing send workflow is not claimed.",
+      "result": "not-run"
+    }
+  ]
+}

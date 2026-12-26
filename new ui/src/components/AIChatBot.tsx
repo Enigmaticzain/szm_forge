@@ -1,3 +1,4 @@
+import { materialSelectionForOccurrence } from '../offline/partContract';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Bot, User, Sparkles, Command, ArrowRight, Loader, Database, BookOpen } from 'lucide-react';
 import { useProject } from '../store/ProjectContext';
@@ -92,7 +93,10 @@ import { getApiBaseUrl } from '../services/forgeApi';
 export const AIChatBot: React.FC<AIChatBotProps> = ({ measurement }) => {
   // Keep request ownership local so the inspector and chat cannot cancel each other's requests.
   const resolver = useMemo(() => createPartEvidenceResolver(), []);
-  const { bodyParts, customMaterials } = useProject();
+  const { bodyParts: sceneParts, customMaterials, partContract } = useProject();
+  const bodyParts = useMemo(() => sceneParts.map(part => ({ ...part,
+    materialSelection: materialSelectionForOccurrence(partContract, `occ-${part.id}`),
+  })), [sceneParts, partContract]);
   const materialOptions = useMemo(() => buildMaterialOptions(customMaterials), [customMaterials]);
   const { setWorkspace } = useForgeStore();
 
