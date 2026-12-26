@@ -1,0 +1,48 @@
+# PROPOSAL ONLY — not applied, not compiled here.
+# Assignment 14.002, out-of-scope hunk for the integrator.
+#
+# src/Workshop3D/AttachmentPanel.cpp is outside the issued write scope
+# (`src/Assembly/AttachmentManager.cpp`, `src/Assembly/Mates.hpp`,
+# `src/Assembly/Definitions.hpp`), so the worker branch leaves it untouched.
+# This sandbox has no ImGui/GL stack, so the hunk is unbuilt: only the API it
+# calls (`SZM::Assembly::SeatInspectorLineForInstance`,
+# `SeatSnapDecisionForInstance`, `SeatSnapEligibility`) is proven by
+# tests/test_assembly_bearing_seat_mate.cpp.
+#
+# Behaviour: the selected bolt's owner occurrence gets one read-only line,
+# "10.000 um to 50.000 um" for the acceptance pair, coloured by the snap
+# decision — allowed (green), needs confirmation (amber), blocked (red). No
+# state is written and no placement path changes.
+#
+# Rollback: drop the added block; nothing else in the panel refers to it.
+
+--- a/src/Workshop3D/AttachmentPanel.cpp
++++ b/src/Workshop3D/AttachmentPanel.cpp
+@@ -404,6 +404,26 @@ void AttachmentPanel::DrawSelectedBoltEditor() {
+         ImGui::SeparatorText("Position");
+         ImGui::Text("World: (%.1f, %.1f, %.1f)",
+             bolt->surfaceRef.worldPosition.x,
+             bolt->surfaceRef.worldPosition.y,
+             bolt->surfaceRef.worldPosition.z);
++
++        // 14.002: bearing-seat fit beside the placement it gates. Micrometres
++        // are the display unit; the report keeps SI internally.
++        const std::string seatLine =
++            SZM::Assembly::SeatInspectorLineForInstance(bolt->ownerInstanceId);
++        if (!seatLine.empty()) {
++            ImGui::SeparatorText("Bearing seat");
++            ImGui::TextWrapped("%s", seatLine.c_str());
++            const SZM::Assembly::SeatSnapDecision seat =
++                SZM::Assembly::SeatSnapDecisionForInstance(bolt->ownerInstanceId);
++            const ImVec4 colour =
++                seat.eligibility == SZM::Assembly::SeatSnapEligibility::Allowed
++                    ? ImVec4(0.3f, 0.9f, 0.3f, 1.0f)
++                    : (seat.eligibility == SZM::Assembly::SeatSnapEligibility::NeedsConfirmation
++                           ? ImVec4(1.0f, 0.8f, 0.3f, 1.0f)
++                           : ImVec4(1.0f, 0.4f, 0.4f, 1.0f));
++            ImGui::TextColored(colour, "snap %s (%s)",
++                               SZM::Assembly::ToString(seat.eligibility).c_str(),
++                               seat.code.c_str());
++        }
+ 
+         ImGui::Text("Offset from surface: %.1f mm", bolt->surfaceRef.offset);

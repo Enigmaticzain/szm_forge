@@ -1,0 +1,34 @@
+$ # negative control: disable the reversed-limit rejection and rebuild
+$ python3 - <<EOF  # s/if (diameter.lowerDeviationM > diameter.upperDeviationM)/if (false \&\& .../
+EOF
+$ g++ -std=c++20 -Wall -Wextra -I src tests/test_assembly_bearing_seat_fit.cpp -o /tmp/t_seat_fit_negative
+$ /tmp/t_seat_fit_negative
+Synthetic limit table (8 rows)
+Acceptance pair in micrometres and SI
+Snap eligibility
+Undeclared limits versus exact design dimensions
+Invalid limits are rejected
+  FAIL: an inverted lower/upper limit is rejected
+  FAIL: a rejected pair publishes no fit class
+  FAIL: a rejected pair is not definite
+  FAIL: the rejection names the reversed limits
+  FAIL: a rejected pair publishes no clearance numbers
+  FAIL: a rejected pair blocks the snap
+  FAIL: a reversed shaft limit is rejected too
+Definitions, occurrences and revision staleness
+Definition and occurrence refusals retain the last good state
+145 checks, 7 failures
+exit=1
+
+$ # guard restored from backup, same source and same command
+$ g++ -std=c++20 -Wall -Wextra -I src tests/test_assembly_bearing_seat_fit.cpp -o /tmp/t_seat_fit
+$ /tmp/t_seat_fit
+Synthetic limit table (8 rows)
+Acceptance pair in micrometres and SI
+Snap eligibility
+Undeclared limits versus exact design dimensions
+Invalid limits are rejected
+Definitions, occurrences and revision staleness
+Definition and occurrence refusals retain the last good state
+145 checks, 0 failures
+exit=0
