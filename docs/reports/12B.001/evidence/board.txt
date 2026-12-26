@@ -1,0 +1,12 @@
+Next: 11. Working source: 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd. Owner review is separate.
+Batch 12, 5 workers. Reports describe submissions, never approval.
+12.001    no merged return
+  Open https://github.com/Enigmaticzain/szm_forge/pull/182 at ac8349666aae15a78649d15cab36f9a150a3168c · inspect docs/reports/12.001/ on that head
+12.002    no merged return
+  Open https://github.com/Enigmaticzain/szm_forge/pull/183 at c2dacbcb344e19ba4c6c63660e1148593400d4c2 · inspect docs/reports/12.002/ on that head
+12.003    no merged return
+12.004    no merged return
+12.005    no merged return
+  Open https://github.com/Enigmaticzain/szm_forge/pull/184 at 3e7ef884cf763bb6a439304c3e7afe416be1c7dc · inspect docs/reports/12.005/ on that head
+12B.001   no merged return
+Run python3 -B scripts/plan.py --next --live on clean main. Resume existing work first.

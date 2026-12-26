@@ -1,0 +1,154 @@
+{
+  "serviceHealthBeforeMove": {
+    "status": "healthy",
+    "service": "SZM_CAD_Kernel",
+    "kernel": "manifold",
+    "detail": "manifold3d + trimesh 5.2.6 (headless; cadquery unavailable: ModuleNotFoundError)",
+    "step_capable": false,
+    "units": "mm",
+    "standard_parts": 15,
+    "kernel_identity": {
+      "name": "opencascade_via_cadquery",
+      "selected_backend": "manifold",
+      "representation": "triangulated_solid",
+      "exact_brep_available": false,
+      "step_capable": false,
+      "step_round_trip_qualified": false,
+      "cadquery_version": null,
+      "ocp_package_version": null,
+      "ocp_runtime_version": null,
+      "import_error": "ModuleNotFoundError: No module named 'cadquery'"
+    },
+    "capabilities": {
+      "exact_brep": false,
+      "step_export": false,
+      "step_round_trip": false,
+      "mesh_export": true,
+      "mesh_fallback": true,
+      "mass_properties_exact": false,
+      "mass_properties_mesh_fallback": true
+    },
+    "representation": "triangulated_solid"
+  },
+  "c1Identity": {
+    "occurrenceId": "member:m-beam-2",
+    "label": "beam-2",
+    "materialId": "MAT-STEEL-STRUCT",
+    "densityKgM3": 7850,
+    "massKg": 2.3550000000000004,
+    "volumeMm3": 300000,
+    "comMm": [
+      350,
+      0,
+      0
+    ],
+    "bboxSizeMm": [
+      193.30127018922192,
+      20,
+      284.8076211353316
+    ],
+    "expected": {
+      "massKg": 2.355,
+      "bboxSizeMm": [
+        193.30127018922195,
+        20,
+        284.8076211353316
+      ],
+      "comMm": [
+        350,
+        0,
+        0
+      ]
+    },
+    "bomRow": {
+      "row_id": "d8f5d72800d2722effd303e27780600cd483df455f0f3319f53b617fcaec80b4",
+      "quantity": 1,
+      "total_mass_kg": 2.3550000000000004
+    },
+    "document_id": null,
+    "responseKeys": [
+      "bom",
+      "bounds_note",
+      "density_kg_m3",
+      "document_id",
+      "frame",
+      "geometry_representation",
+      "item_to_bom_row",
+      "items",
+      "measurement_method",
+      "revision",
+      "status",
+      "system",
+      "total"
+    ]
+  },
+  "serviceOffNoRequest": {
+    "chip": "CAD LIVE · REV 3",
+    "liveSection": "LIVE (SERVICE) · REVISION-MATCHED"
+  },
+  "serviceDown": {
+    "refreshResponse": {
+      "status": "timeout"
+    },
+    "chip": "REPORT FAILED",
+    "alerts": [
+      "Assembly report request rejected (HTTP 500)"
+    ],
+    "liveSection": "LIVE (SERVICE) · REVISION-MATCHED"
+  },
+  "serviceHealthAfterMove": {
+    "status": "healthy",
+    "service": "SZM_CAD_Kernel",
+    "kernel": "manifold",
+    "detail": "manifold3d + trimesh 5.2.6 (headless; cadquery unavailable: ModuleNotFoundError)",
+    "step_capable": false,
+    "units": "mm",
+    "standard_parts": 15,
+    "kernel_identity": {
+      "name": "opencascade_via_cadquery",
+      "selected_backend": "manifold",
+      "representation": "triangulated_solid",
+      "exact_brep_available": false,
+      "step_capable": false,
+      "step_round_trip_qualified": false,
+      "cadquery_version": null,
+      "ocp_package_version": null,
+      "ocp_runtime_version": null,
+      "import_error": "ModuleNotFoundError: No module named 'cadquery'"
+    },
+    "capabilities": {
+      "exact_brep": false,
+      "step_export": false,
+      "step_round_trip": false,
+      "mesh_export": true,
+      "mesh_fallback": true,
+      "mass_properties_exact": false,
+      "mass_properties_mesh_fallback": true
+    },
+    "representation": "triangulated_solid"
+  },
+  "lateStaleAfterDisconnect": {
+    "chip": "CAD OFFLINE",
+    "liveSection": "LIVE (SERVICE) · REVISION-MATCHED"
+  },
+  "savedProject": {
+    "members": 0,
+    "rawKeys": [
+      "version",
+      "savedAt",
+      "project",
+      "members",
+      "bodyParts",
+      "bodyJoints",
+      "parts",
+      "customMaterials",
+      "sketch",
+      "partContract"
+    ]
+  },
+  "reopen": {
+    "chipBeforeRefresh": "CAD LIVE · REV 3",
+    "liveSection": "LIVE (SERVICE) · REVISION-MATCHED"
+  },
+  "reopenAfterRefreshChip": "CAD LIVE · REV 3"
+}

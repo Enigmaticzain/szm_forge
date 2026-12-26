@@ -287,6 +287,9 @@ try:  # package context (uvicorn cad_service.main:app)
         PulleySpec, ShaftSpec, SpringSpec, BearingSpec, ProfileSpec, TSlotSpec,
         STANDARD_SPEC_KINDS, build_standard, CATALOG, SOURCES, _presets,
         catalog_option_sets, catalog_parameter_ranges, m8_trace_records, thread_diameter_pitch,
+        ALLOWED_USES, part_source_manifest, build_pack, build_notice,
+        validate_part_source, is_approved_for_use, synthetic_family,
+        filter_pack_records, _catalogue_provenance,
     )
 except ImportError:  # flat context (uvicorn main:app inside cad_service/)
     from standard_parts import (  # type: ignore[no-redef]
@@ -294,6 +297,9 @@ except ImportError:  # flat context (uvicorn main:app inside cad_service/)
         PulleySpec, ShaftSpec, SpringSpec, BearingSpec, ProfileSpec, TSlotSpec,
         STANDARD_SPEC_KINDS, build_standard, CATALOG, SOURCES, _presets,
         catalog_option_sets, catalog_parameter_ranges, m8_trace_records, thread_diameter_pitch,
+        ALLOWED_USES, part_source_manifest, build_pack, build_notice,
+        validate_part_source, is_approved_for_use, synthetic_family,
+        filter_pack_records, _catalogue_provenance,
     )
 
 
@@ -1427,6 +1433,8 @@ def standard_parts_catalog():
         "m8_trace_records": m8_trace_records(),
         "option_sets": catalog_option_sets(),
         "parameter_ranges": catalog_parameter_ranges(),
+        # 12.002: machine-readable part-source manifest (provenance + rights).
+        "part_sources": part_source_manifest(),
         "contract": {
             "generated_from": "cad_service/standard_parts.py dimension tables",
             "guarantee": "each advertised select option builds through POST /cad/standard-part",
@@ -1442,6 +1450,116 @@ def catalog_options():
         "option_sets": catalog_option_sets(),
         "parameter_ranges": catalog_parameter_ranges(),
         "sources": SOURCES,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Part-source provenance and redistribution rights (12.002)
+# ---------------------------------------------------------------------------
+
+class PartSourcePackRequest(BaseModel):
+    """Build a distributable pack for one use from the catalogue + synthetic family.
+
+    ``use`` is one of local/export/redistribute/train. ``include_synthetic``
+    adds the original synthetic family (for contract tests). Only records
+    approved for ``use`` are included; excluded records retain citations.
+    """
+
+    use: Literal["local", "export", "redistribute", "train"] = "redistribute"
+    include_synthetic: bool = False
+
+
+class PartSourceValidateRequest(BaseModel):
+    """Validate one provenance record (import allowlist enforcement)."""
+
+    record: Dict[str, Any]
+
+
+@app.get("/cad/part-sources")
+def part_sources_manifest(use: Optional[str] = Query(default=None)):
+    """Machine-readable part-source manifest (provenance + rights).
+
+    With ``?use=redistribute`` (or local/export/train), only records
+    approved for that use are returned in ``records``; the rest appear
+    as citations in ``excluded``. Without ``use``, all records are
+    returned with per-use decisions.
+    """
+    if use is not None and use not in ALLOWED_USES:
+        raise HTTPException(422, f"unknown use {use!r}; expected one of {ALLOWED_USES}")
+    manifest = part_source_manifest()
+    if use is None:
+        return manifest
+    approved, excluded = [], []
+    for record in manifest["records"]:
+        decision = record["decisions"][use]
+        if decision["approved"]:
+            approved.append(record)
+        else:
+            excluded.append({
+                "part": record.get("part", ""),
+                "standard": record.get("standard", ""),
+                "attribution": record.get("attribution", ""),
+                "review_state": record.get("review_state", ""),
+                "reason": decision["reason"],
+            })
+    return {
+        "schema": manifest["schema"],
+        "use": use,
+        "records": approved,
+        "excluded": excluded,
+        "fastenerswb_trace": manifest["fastenerswb_trace"],
+        "synthetic_family": manifest["synthetic_family"],
+    }
+
+
+@app.post("/cad/part-sources/pack")
+def part_sources_pack(req: PartSourcePackRequest):
+    """Build a distributable pack: manifest + NOTICE + approved bytes.
+
+    The pack exporter enforces the allowlist: only records approved for
+    ``req.use`` are included. Unreviewed/restricted content stays outside
+    the pack while its citation remains in ``excluded``. The NOTICE is
+    generated from the included records and survives packaging.
+    """
+    full_records = _catalogue_provenance()
+    if req.include_synthetic:
+        full_records = full_records + synthetic_family()
+    pack = build_pack(full_records, use=req.use)
+    return pack
+
+
+@app.get("/cad/part-sources/notice")
+def part_sources_notice(use: Optional[str] = Query(default="redistribute")):
+    """Generated NOTICE file text for records approved for ``use``."""
+    if use is None or use not in ALLOWED_USES:
+        raise HTTPException(422, f"unknown use {use!r}; expected one of {ALLOWED_USES}")
+    included, _excluded = filter_pack_records(_catalogue_provenance(), use=use)
+    return Response(
+        content=build_notice(included),
+        media_type="text/plain; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="NOTICE.txt"'},
+    )
+
+
+@app.post("/cad/part-sources/validate")
+def part_sources_validate(req: PartSourceValidateRequest):
+    """Validate one provenance record (import allowlist enforcement).
+
+    Returns diagnostics and per-use approval decisions. A record with
+    diagnostics or no approved use is rejected by the importer; a
+    citation alone never grants rights.
+    """
+    diagnostics = validate_part_source(req.record)
+    decisions = {
+        use: {"approved": is_approved_for_use(req.record, use)[0],
+              "reason": is_approved_for_use(req.record, use)[1]}
+        for use in ALLOWED_USES
+    }
+    return {
+        "valid": not diagnostics,
+        "diagnostics": diagnostics,
+        "decisions": decisions,
+        "importable": any(d["approved"] for d in decisions.values()),
     }
 
 
@@ -1513,6 +1631,18 @@ def standard_part_build(req: StandardPartRequest):
     entry = _PART_INDEX.get(req.part)
     if not entry:
         raise HTTPException(404, f"unknown part '{req.part}'")
+    # 12.002: enforce the import allowlist. A part whose provenance record
+    # is rejected is refused; unreviewed parts still build locally (their
+    # citation remains available) but stay outside distributable packs.
+    _provenance_by_part = {r["part"]: r for r in _catalogue_provenance()}
+    _prov = _provenance_by_part.get(req.part)
+    if _prov is not None and str(_prov.get("review_state", "")) == "rejected":
+        raise HTTPException(422, {
+            "error": "source_rejected",
+            "message": f"part '{req.part}' source is rejected: {_prov.get('attribution', '')}",
+            "part": req.part,
+            "review_state": "rejected",
+        })
     kind = entry["spec_kind"]
     cls = _SPEC_CLASS_BY_KIND.get(kind)
     if cls is None:
@@ -1577,6 +1707,8 @@ def standard_part_build(req: StandardPartRequest):
         **({"part_record": record} if record else {}),
         "spec": spec.model_dump(mode="json"),
         "computed": computed,
+        # 12.002: provenance for this part (author, upstream, SPDX, uses).
+        "provenance": _prov,
         "mesh_stats": {
             "triangles": int(len(mesh.faces)),
             "watertight": bool(mesh.is_watertight),

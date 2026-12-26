@@ -1,0 +1,486 @@
+{
+  "reviewer": "Independent reviewer (separate agent session, second reviewer for [C2])",
+  "method": "Standalone stdlib Decimal sums of raw saved specs, visible BOM cells and sidecar reports; no product imports and no reuse of check_measurements.py or independent-arithmetic.json",
+  "expect_edited_g": "10.5",
+  "failing_control": false,
+  "check_count": 56,
+  "passed": 56,
+  "failed": 0,
+  "failures": [],
+  "checks": [
+    {
+      "check": "A1_document_r1_line_masses_g",
+      "observed": "['7.800000', '7.800000']",
+      "expected": "['7.8', '7.8']",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "A2_document_r1_total_g",
+      "observed": "15.600000",
+      "expected": "15.6",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "A3_document_r2_line_masses_g",
+      "observed": "['7.800000', '2.700000']",
+      "expected": "['7.8', '2.7']",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "A4_document_r2_total_g",
+      "observed": "10.500000",
+      "expected": "10.5",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "A5_document_r3_incomplete",
+      "observed": "False",
+      "expected": "False",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "A6_document_r3_known_sum_g",
+      "observed": "7.800000",
+      "expected": "7.8",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "A7_document_revisions",
+      "observed": "[1, 2, 3]",
+      "expected": "[1, 2, 3]",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "A8_stable_occurrence_ids",
+      "observed": "['cube-a', 'cube-b']",
+      "expected": "['cube-a', 'cube-b']",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "A9_stable_occurrence_ids_unknown",
+      "observed": "['cube-a', 'cube-b']",
+      "expected": "['cube-a', 'cube-b']",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "B1_visible_S1_row_sum_g",
+      "observed": "15.6000",
+      "expected": "15.6",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "B2_visible_S2_row_sum_g",
+      "observed": "10.5000",
+      "expected": "10.5",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "B3_visible_S4_reopen_sum_g",
+      "observed": "10.5000",
+      "expected": "10.5",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "B4_visible_S5_fresh_context_sum_g",
+      "observed": "10.5000",
+      "expected": "10.5",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "B5_visible_S1_header",
+      "observed": "Bill of materials · 2 items · 0.015600 kg",
+      "expected": "Bill of materials · 2 items · 0.015600 kg",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "B6_visible_S2_header",
+      "observed": "Bill of materials · 2 items · 0.010500 kg",
+      "expected": "Bill of materials · 2 items · 0.010500 kg",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "B7_visible_S4_header",
+      "observed": "Bill of materials · 2 items · 0.010500 kg",
+      "expected": "Bill of materials · 2 items · 0.010500 kg",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "B8_visible_S5_header",
+      "observed": "Bill of materials · 2 items · 0.010500 kg",
+      "expected": "Bill of materials · 2 items · 0.010500 kg",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "B9_S7_unknown_density_unsaved_header_incomplete",
+      "observed": "Bill of materials · 2 items · mass unavailable (unknown density)",
+      "expected": "Bill of materials · 2 items · mass unavailable (unknown density)",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "B10_S7_unknown_density_unsaved_unknown_row_dashes",
+      "observed": "True",
+      "expected": "True",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "B11_S7_unknown_density_unsaved_banner",
+      "observed": "['Unknown density: item indices 1']",
+      "expected": "['Unknown density: item indices 1']",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "B12_S7_unknown_density_unsaved_no_com",
+      "observed": "False",
+      "expected": "False",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "B13_S7_unknown_density_unsaved_known_line_g",
+      "observed": "7.8000",
+      "expected": "7.8",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "B9_S8_unknown_density_reopened_r3_header_incomplete",
+      "observed": "Bill of materials · 2 items · mass unavailable (unknown density)",
+      "expected": "Bill of materials · 2 items · mass unavailable (unknown density)",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "B10_S8_unknown_density_reopened_r3_unknown_row_dashes",
+      "observed": "True",
+      "expected": "True",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "B11_S8_unknown_density_reopened_r3_banner",
+      "observed": "['Unknown density: item indices 1']",
+      "expected": "['Unknown density: item indices 1']",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "B12_S8_unknown_density_reopened_r3_no_com",
+      "observed": "False",
+      "expected": "False",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "B13_S8_unknown_density_reopened_r3_known_line_g",
+      "observed": "7.8000",
+      "expected": "7.8",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "B9_S10_fresh_context_reopened_r3_unknown_header_incomplete",
+      "observed": "Bill of materials · 2 items · mass unavailable (unknown density)",
+      "expected": "Bill of materials · 2 items · mass unavailable (unknown density)",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "B10_S10_fresh_context_reopened_r3_unknown_unknown_row_dashes",
+      "observed": "True",
+      "expected": "True",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "B11_S10_fresh_context_reopened_r3_unknown_banner",
+      "observed": "['Unknown density: item indices 1']",
+      "expected": "['Unknown density: item indices 1']",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "B12_S10_fresh_context_reopened_r3_unknown_no_com",
+      "observed": "False",
+      "expected": "False",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "B13_S10_fresh_context_reopened_r3_unknown_known_line_g",
+      "observed": "7.8000",
+      "expected": "7.8",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "C1_newui_before_lines_g",
+      "observed": "['7.800000', '7.800000']",
+      "expected": "['7.8', '7.8']",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "C2_newui_before_total_g",
+      "observed": "15.600000",
+      "expected": "15.6",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "C3_newui_edited_lines_g",
+      "observed": "['7.800000', '2.700000']",
+      "expected": "['7.8', '2.7']",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "C4_newui_edited_total_g",
+      "observed": "10.500000",
+      "expected": "10.5",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "C5_newui_reopened_total_g",
+      "observed": "10.500000",
+      "expected": "10.5",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "C6_newui_stable_part_ids",
+      "observed": "[['occ-obj_1797869623273', 'occ-obj_1797869627192'], ['occ-obj_1797869623273', 'occ-obj_1797869627192']]",
+      "expected": "[['occ-obj_1797869623273', 'occ-obj_1797869627192'], ['occ-obj_1797869623273', 'occ-obj_1797869627192']]",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "C6b_newui_part_ids_nonempty",
+      "observed": "True",
+      "expected": "True",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "C7_newui_material_revisions",
+      "observed": "[[1, 2], [1, 2]]",
+      "expected": "[[1, 2], [1, 2]]",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "D1_evidence-baseline-report_items_g",
+      "observed": "15.600000000000002000",
+      "expected": "15.6",
+      "tol_g": "1E-9",
+      "pass": true
+    },
+    {
+      "check": "D2_evidence-baseline-report_bom_rows_g",
+      "observed": "15.600000000000002000",
+      "expected": "15.6",
+      "tol_g": "1E-9",
+      "pass": true
+    },
+    {
+      "check": "D3_evidence-baseline-report_service_total_g",
+      "observed": "15.600000000000003000",
+      "expected": "15.6",
+      "tol_g": "1E-9",
+      "pass": true
+    },
+    {
+      "check": "D4_evidence-baseline-report_mass_complete",
+      "observed": "True",
+      "expected": "True",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "D1_evidence-after-report_items_g",
+      "observed": "10.5000000000000016000",
+      "expected": "10.5",
+      "tol_g": "1E-9",
+      "pass": true
+    },
+    {
+      "check": "D2_evidence-after-report_bom_rows_g",
+      "observed": "10.5000000000000016000",
+      "expected": "10.5",
+      "tol_g": "1E-9",
+      "pass": true
+    },
+    {
+      "check": "D3_evidence-after-report_service_total_g",
+      "observed": "10.500000000000002000",
+      "expected": "10.5",
+      "tol_g": "1E-9",
+      "pass": true
+    },
+    {
+      "check": "D4_evidence-after-report_mass_complete",
+      "observed": "True",
+      "expected": "True",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "D5_missing_density_total_null",
+      "observed": "None",
+      "expected": "None",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "D6_missing_density_incomplete",
+      "observed": "False",
+      "expected": "False",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "D7_missing_density_known_g",
+      "observed": "7.800000000000001000",
+      "expected": "7.8",
+      "tol_g": "1E-9",
+      "pass": true
+    },
+    {
+      "check": "D8_missing_density_item_indices",
+      "observed": "[1]",
+      "expected": "[1]",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "D9_missing_density_unknown_row",
+      "observed": "1",
+      "expected": "1",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "E1_steel_row_s1_s2_s4_s5",
+      "observed": "8d535a45543fa3d38c3ff54175bffe76920dbfd03d5c011c11b506d323de0780",
+      "expected": "8d535a45543fa3d38c3ff54175bffe76920dbfd03d5c011c11b506d323de0780",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "E2_steel_row_unchanged_all_saved_steps",
+      "observed": "True",
+      "expected": "True",
+      "tol_g": "0",
+      "pass": true
+    },
+    {
+      "check": "E3_aluminum_row_stable_after_edit_and_reopen",
+      "observed": "['bf26bd36a23548a2542227eabe56bc2f855b23f9a2d65b697b2b43884484407e', 'bf26bd36a23548a2542227eabe56bc2f855b23f9a2d65b697b2b43884484407e', 'bf26bd36a23548a2542227eabe56bc2f855b23f9a2d65b697b2b43884484407e']",
+      "expected": "['bf26bd36a23548a2542227eabe56bc2f855b23f9a2d65b697b2b43884484407e', 'bf26bd36a23548a2542227eabe56bc2f855b23f9a2d65b697b2b43884484407e', 'bf26bd36a23548a2542227eabe56bc2f855b23f9a2d65b697b2b43884484407e']",
+      "tol_g": "0",
+      "pass": true
+    }
+  ],
+  "methods": {
+    "A_dimensional_saved_cadwb_docs_g": {
+      "r1_lines": [
+        "7.800000",
+        "7.800000"
+      ],
+      "r1_total_g": "15.600000",
+      "r2_lines": [
+        "7.800000",
+        "2.700000"
+      ],
+      "r2_total_g": "10.500000",
+      "r3_known_g": "7.800000",
+      "r3_complete": false
+    },
+    "B_visible_bom_cells": {
+      "S1": [
+        {
+          "item": "box-a · MAT-SS-17-4PH",
+          "qty": "2",
+          "unit_kg": "0.0078",
+          "line_kg": "0.0156"
+        }
+      ],
+      "S2": [
+        {
+          "item": "box-a · MAT-SS-17-4PH",
+          "qty": "1",
+          "unit_kg": "0.0078",
+          "line_kg": "0.0078"
+        },
+        {
+          "item": "box-b · MAT-AL-6061-T6",
+          "qty": "1",
+          "unit_kg": "0.0027",
+          "line_kg": "0.0027"
+        }
+      ],
+      "S4": [
+        {
+          "item": "box-a · MAT-SS-17-4PH",
+          "qty": "1",
+          "unit_kg": "0.0078",
+          "line_kg": "0.0078"
+        },
+        {
+          "item": "box-b · MAT-AL-6061-T6",
+          "qty": "1",
+          "unit_kg": "0.0027",
+          "line_kg": "0.0027"
+        }
+      ],
+      "S5": [
+        {
+          "item": "box-a · MAT-SS-17-4PH",
+          "qty": "1",
+          "unit_kg": "0.0078",
+          "line_kg": "0.0078"
+        },
+        {
+          "item": "box-b · MAT-AL-6061-T6",
+          "qty": "1",
+          "unit_kg": "0.0027",
+          "line_kg": "0.0027"
+        }
+      ]
+    },
+    "C_dimensional_newui_projects_g": {
+      "before": [
+        "7.800000",
+        "7.800000"
+      ],
+      "edited": [
+        "7.800000",
+        "2.700000"
+      ],
+      "reopened": [
+        "7.800000",
+        "2.700000"
+      ]
+    }
+  }
+}

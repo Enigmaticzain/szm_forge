@@ -1,0 +1,344 @@
+{
+  "status": "success",
+  "frame": {
+    "name": "assembly_world",
+    "description": "assembly root frame; +X/+Y/+Z right-handed, origin at root, no implicit scale",
+    "units": "mm",
+    "angles": "deg",
+    "placement": "world = T(x,y,z) @ Rz(rz) @ Ry(ry) @ Rx(rx) @ local"
+  },
+  "density_kg_m3": null,
+  "geometry_representation": "exact_brep",
+  "measurement_method": "OpenCascade_GProp",
+  "items": [
+    {
+      "index": 0,
+      "occurrence_id": "occurrence-0",
+      "world_matrix": [
+        [
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "label": "obj_1797869623273",
+      "bom_row_id": "8d535a45543fa3d38c3ff54175bffe76920dbfd03d5c011c11b506d323de0780",
+      "geometry_revision": "62c784e41d64a4198a8b3b4fcd77f93f5828e9ad7257118fb3c0300d553d153e",
+      "material_id": "MAT-SS-17-4PH",
+      "material_grade": null,
+      "volume_mm3": 1000,
+      "density_kg_m3": 7800,
+      "density_status": "unverified_material",
+      "mass_kg": 0.007800000000000001,
+      "center_of_mass_mm": [
+        0,
+        0,
+        0
+      ],
+      "world_bounds": {
+        "min_mm": [
+          -5,
+          -5,
+          -5
+        ],
+        "max_mm": [
+          5,
+          5,
+          5
+        ],
+        "size_mm": [
+          10,
+          10,
+          10
+        ],
+        "center_mm": [
+          0,
+          0,
+          0
+        ],
+        "diagonal_mm": 17.3205
+      },
+      "bbox_size_mm": [
+        10,
+        10,
+        10
+      ],
+      "local_bounds": {
+        "size_mm": [
+          10,
+          10,
+          10
+        ]
+      },
+      "local_size_mm": [
+        10,
+        10,
+        10
+      ],
+      "placement": {
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "rx": 0,
+        "ry": 0,
+        "rz": 0
+      },
+      "pattern_index": null,
+      "triangles": 12,
+      "geometry_representation": "exact_brep",
+      "measurement_method": "OpenCascade_GProp",
+      "inertia_kg_m2": [
+        [
+          1.3e-7,
+          0,
+          0
+        ],
+        [
+          0,
+          1.3e-7,
+          0
+        ],
+        [
+          0,
+          0,
+          1.3e-7
+        ]
+      ]
+    },
+    {
+      "index": 1,
+      "occurrence_id": "occurrence-1",
+      "world_matrix": [
+        [
+          1,
+          0,
+          0,
+          20
+        ],
+        [
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "label": "obj_1797869627192",
+      "bom_row_id": "8d535a45543fa3d38c3ff54175bffe76920dbfd03d5c011c11b506d323de0780",
+      "geometry_revision": "62c784e41d64a4198a8b3b4fcd77f93f5828e9ad7257118fb3c0300d553d153e",
+      "material_id": "MAT-SS-17-4PH",
+      "material_grade": null,
+      "volume_mm3": 1000,
+      "density_kg_m3": 7800,
+      "density_status": "unverified_material",
+      "mass_kg": 0.007800000000000001,
+      "center_of_mass_mm": [
+        20,
+        0,
+        0
+      ],
+      "world_bounds": {
+        "min_mm": [
+          15,
+          -5,
+          -5
+        ],
+        "max_mm": [
+          25,
+          5,
+          5
+        ],
+        "size_mm": [
+          10,
+          10,
+          10
+        ],
+        "center_mm": [
+          20,
+          0,
+          0
+        ],
+        "diagonal_mm": 17.3205
+      },
+      "bbox_size_mm": [
+        10,
+        10,
+        10
+      ],
+      "local_bounds": {
+        "size_mm": [
+          10,
+          10,
+          10
+        ]
+      },
+      "local_size_mm": [
+        10,
+        10,
+        10
+      ],
+      "placement": {
+        "x": 20,
+        "y": 0,
+        "z": 0,
+        "rx": 0,
+        "ry": 0,
+        "rz": 0
+      },
+      "pattern_index": null,
+      "triangles": 12,
+      "geometry_representation": "exact_brep",
+      "measurement_method": "OpenCascade_GProp",
+      "inertia_kg_m2": [
+        [
+          1.3e-7,
+          0,
+          0
+        ],
+        [
+          0,
+          1.3e-7,
+          0
+        ],
+        [
+          0,
+          0,
+          1.3e-7
+        ]
+      ]
+    }
+  ],
+  "bom": [
+    {
+      "row_id": "8d535a45543fa3d38c3ff54175bffe76920dbfd03d5c011c11b506d323de0780",
+      "geometry_revision": "62c784e41d64a4198a8b3b4fcd77f93f5828e9ad7257118fb3c0300d553d153e",
+      "label": "obj_1797869623273",
+      "spec_kind": "box",
+      "material_id": "MAT-SS-17-4PH",
+      "material_grade": null,
+      "density_kg_m3": 7800,
+      "density_status": "unverified_material",
+      "quantity": 2,
+      "unit_volume_mm3": 1000,
+      "unit_mass_kg": 0.007800000000000001,
+      "item_indices": [
+        0,
+        1
+      ],
+      "item_labels": [
+        "obj_1797869623273",
+        "obj_1797869627192"
+      ],
+      "known_total_mass_kg": 0.015600000000000003,
+      "total_mass_kg": 0.015600000000000003
+    }
+  ],
+  "item_to_bom_row": {
+    "0": "8d535a45543fa3d38c3ff54175bffe76920dbfd03d5c011c11b506d323de0780",
+    "1": "8d535a45543fa3d38c3ff54175bffe76920dbfd03d5c011c11b506d323de0780"
+  },
+  "system": {
+    "center_of_mass_mm": [
+      10,
+      0,
+      0
+    ],
+    "inertia_kg_m2": [
+      [
+        2.6e-7,
+        0,
+        0
+      ],
+      [
+        0,
+        0.0000018200000000000004,
+        0
+      ],
+      [
+        0,
+        0,
+        0.0000018200000000000004
+      ]
+    ],
+    "bounds": {
+      "min_mm": [
+        -5,
+        -5,
+        -5
+      ],
+      "max_mm": [
+        25,
+        5,
+        5
+      ],
+      "size_mm": [
+        30,
+        10,
+        10
+      ],
+      "center_mm": [
+        10,
+        0,
+        0
+      ],
+      "diagonal_mm": 33.1662
+    },
+    "bbox_min_mm": [
+      -5,
+      -5,
+      -5
+    ],
+    "bbox_max_mm": [
+      25,
+      5,
+      5
+    ],
+    "bbox_size_mm": [
+      30,
+      10,
+      10
+    ]
+  },
+  "total": {
+    "count": 2,
+    "volume_mm3": 2000,
+    "mass_kg": 0.015600000000000003,
+    "known_mass_kg": 0.015600000000000003,
+    "mass_complete": true,
+    "unknown_density_item_indices": [],
+    "note": "volumes summed without overlap correction — run /cad/assembly-clash for the full pairwise matrix"
+  },
+  "bounds_note": "system.bounds is the envelope of every placed occurrence measured from its transformed vertices in the declared frame; local_size_mm on each item keeps the authored size of the source geometry",
+  "revision": null,
+  "document_id": null
+}

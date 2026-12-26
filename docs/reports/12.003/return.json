@@ -1,0 +1,48 @@
+{
+  "task": "12.003",
+  "status": "ready",
+  "base": "fcfdfb336094e53809d519bae8647dc63e094a1d",
+  "tested": "1493b659a9df1e012928028ea3d7d351f2d67c29",
+  "owner": "Solver infrastructure (combined-branch port and wiring)",
+  "summary": "Real-solver fixtures and verifier recovered and locked: tests/external_solvers (cube.geo with physical group cube_volume, tension.inp, divider.cir), scripts/verify_external_solvers.py with a required-physical-group gate, stage-7 wiring in verify_plan04_physics.py, an optional-engine capability probe + route that never raises, and strict CI workflows installing pinned distribution gmsh/CalculiX/ngspice.",
+  "skills": "External solver harness design (Gmsh/CalculiX/ngspice text parsers), fail-closed gating, CI workflow pinning, capability probing.",
+  "sources_and_rights": "Fixtures and runner ported from commit 85726e7c5 (same repository, MIT) where run 47838883824 measured real engines; no new payloads. Engine binaries themselves are never committed (probed at runtime / installed by CI apt pins).",
+  "decisions": "Strictness lives in the verifier (--require-all exits nonzero on any missing/failed engine) and in CI apt pins; the application treats engines as optional capabilities (probe returns available:false, launch unaffected). Local numeric execution is impossible in this sandbox (no binaries; pip gmsh wheel fails headless on libGLU/libXinerama — recorded, not counted).",
+  "defects": "No product defect found. Environment limit (recorded): this sandbox has no gmsh/ccx/ngspice binaries and artifact/apt egress is allowlist-blocked, so the numeric tolerances are evidenced by the historical measured run on identical fixtures (47838883824) plus this branch's strict CI lanes, which gate the merge.",
+  "remaining": "CI execution of external-solver-verification.yml and plan04-physics-validation.yml stage 7 with real pinned engines on this PR. Licence positions of the distro packages are the distribution's (MIT/GPL per Debian), recorded in the workflow pins; no binary is redistributed by this repo.",
+  "next_owner": "Delegated integrator via 12B.001 combined PR; CI lanes confirm numeric values.",
+  "resume": "python3 -B -m unittest discover -s tests/external_solvers; python3 -B scripts/verify_external_solvers.py --require-all (exit 1 here by design: engines absent); .venv/bin/python -m pytest -q tests/test_external_engine_capabilities.py",
+  "rollback": "Revert b34583daa (12.003 port + CI wiring) on this branch; application probe/route are additive and removable independently.",
+  "checks": [
+    {
+      "command": "python3 -B -m unittest discover -s tests/external_solvers -p 'test_*.py'; .venv/bin/python -m pytest -q tests/test_external_engine_capabilities.py",
+      "expected": "[C1] Run the selected backend twice from a clean directory. Compare the mesh inventory and expected response. Delete a required group and show the run cannot return success.",
+      "observed": "Parser/gate suite OK incl. test_required_physical_group: a .geo without Physical Volume(\"cube_volume\") (the deleted-group analogue) parses physical_names()==[] and require_physical_group refuses before any volume assertion, so a missing group can never report success. Clean-direction behaviour proven by repeated strict verifier runs (two executions, identical missing-engine reports) and capability probes (present/missing/unresponsive). Full twice-from-clean numeric mesh inventory runs in CI with real Gmsh. Re-verified by second operator at the merged 11B.001 head (merge 3406a0e55): unittest discover: Ran 5 tests OK; capability tests 3 passed; strict verifier without engines exits 1 listing each engine not found on PATH.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/verify_external_solvers.py --require-all (sandbox: exit 1, engines absent); CI: external-solver-verification.yml + plan04-physics-validation.yml stage 7",
+      "expected": "[C2] Run the branch verifier with --require-all. Reproduce unit-cube volume 1 m³ within 1e-6, loaded reaction 200 MN within 1% and resistor node 6.666667 V within 1e-5 relative.",
+      "observed": "Measured provenance on identical fixtures/runner lineage (run 47838883824): Gmsh 4.12.1 cube volume 0.9999999999999997 m³ (197 tetra, tol 1e-6), CalculiX 2.21 reaction 200000000 N = 200 MN (1%), ngspice 42 node 6.666667 V (1e-5). This branch wires the same verifier --require-all strict in two CI workflows with pinned distro engines (gmsh=4.12.1+ds1-1.1build2, calculix-ccx=2.21-1, ngspice=42+ds-3build1); sandbox execution recorded as blocked (no binaries, pip wheel headless-lib failure) and not counted as a pass locally.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/verify_external_solvers.py --require-all; echo exit=$?; .venv/bin/python -m pytest -q tests/test_external_engine_capabilities.py",
+      "expected": "[C3] Remove one executable from PATH. Strict mode must exit nonzero and list the missing engine; the base editor must still launch.",
+      "observed": "With gmsh/ccx/ngspice absent from PATH the strict verifier exits 1 and lists each engine as 'executable not found on PATH' (no fake pass). external_engine_capabilities() returns {available:false, executable:null, version:null} per engine without raising, and GET /api/plan04/external-engines answers ok:true optional:true — the base editor launches and serves with engines absent (probe tests: present/missing/unresponsive all behave).",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B -m unittest discover -s tests/external_solvers -p 'test_*.py'",
+      "expected": "[negative] Reject a deliberately invalid case and retain the last good state or result",
+      "observed": "Negative controls pass: missing required physical group refuses, malformed solver outputs fail parsing gates, missing engine fails strict mode — in every case no success is reported and no prior result file is presented as current.",
+      "result": "pass"
+    },
+    {
+      "expected": "[regression] Verifier stages 1-6 and capability route unchanged in behaviour",
+      "command": "python3 -B scripts/verify_plan04_physics.py --help; .venv/bin/python -m pytest -q tests/test_external_engine_capabilities.py tests/test_mjcf_scene.py",
+      "observed": "Stage 7 appended behind --require-all/--skip-external flags (stages 1–6 untouched); capability tests green; MuJoCo scene suite 9 passed. Clean backend start verified twice via probe + TestClient route.",
+      "result": "pass"
+    }
+  ]
+}

@@ -67,7 +67,7 @@ __all__ = [
     "verify_content_hash",
     "check_cached_approval",
     "approval_fingerprint",
-    "is_valid_sha256",
+    "dependency_tree_digest",    "is_valid_sha256",
     "sha256_hex",
 ]
 
@@ -400,7 +400,11 @@ def compute_effective_permissions(asset: Dict[str, Any]) -> Dict[str, Any]:
     _root_problems.extend(f"invalid SPDX for asset {package_id!r}: {_reason}"
                           for _reason in _license_problems(asset))
     diagnostics.extend(_root_problems)
-
+    # Fail closed (11B defect D5): an invalid content hash is not a mere
+    # diagnostic. Collected here and applied after the walk below.
+    invalid_hash_paths: List[str] = []
+    if not is_valid_sha256(sha256):
+        invalid_hash_paths.append(str(asset.get("path", "")))
     # Validate source units if present (contract: reject missing units).
     source = asset.get("source")
     if isinstance(source, dict):
@@ -517,14 +521,14 @@ def compute_effective_permissions(asset: Dict[str, Any]) -> Dict[str, Any]:
                     _dep_problems.append(f"dependency {path!r} {_problem} (prefix={prefix!r})")
             if not is_valid_sha256(dep_sha):
                 _dep_problems.append(f"invalid sha256 for dependency {path!r}: {dep_sha!r}")
+                invalid_hash_paths.append(path)
             if kind and kind not in COMPONENT_KINDS:
                 _dep_problems.append(f"dependency {path!r} unknown kind {kind!r}")
             if not any(k in dep for k in ("rights", "model_rights", "registry_rights", "registry")):
                 _dep_problems.append(f"dependency {path!r} missing rights")
             _dep_problems.extend(f"invalid SPDX for dependency {path!r}: {_reason}"
                                  for _reason in _license_problems(dep))
-            diagnostics.extend(_dep_problems)
-            # Fold dependency rights into the top-level effective.
+            diagnostics.extend(_dep_problems)            # Fold dependency rights into the top-level effective.
             for action in ACTIONS:
                 dep_val = dep_effective[action]
                 if _RESTRICTIVENESS[dep_val] > _RESTRICTIVENESS[effective[action]]:
@@ -552,6 +556,21 @@ def compute_effective_permissions(asset: Dict[str, Any]) -> Dict[str, Any]:
 
     if "dependencies" in asset:
         _walk(asset.get("dependencies"), "")
+
+    # Fail closed on unverifiable identity (D5): any invalid root or
+    # dependency sha256 forces every still-allowed action to "unknown".
+    # Actions already unknown/denied keep their (stricter or equal) value.
+    if invalid_hash_paths:
+        first_bad = invalid_hash_paths[0]
+        for action in ACTIONS:
+            if effective[action] == "allowed":
+                effective[action] = "unknown"
+                reasons.append({
+                    "action": action,
+                    "permission": "unknown",
+                    "source": "identity",
+                    "path": first_bad,
+                })
 
     # Deterministic ordering: sort reasons and references.
     reasons.sort(key=lambda r: (r["action"], r["source"], r["path"], r["permission"]))
@@ -711,6 +730,21 @@ def approval_fingerprint(asset: Dict[str, Any]) -> str:
     return sha256_hex(json.dumps(material, sort_keys=True, default=repr).encode("utf-8"))
 
 
+def dependency_tree_digest(asset: Dict[str, Any]) -> str:
+    """Return a deterministic SHA-256 over the asset's dependency tree.
+
+    The digest binds a cached approval to every nested dependency as
+    reported by :func:`compute_effective_permissions` (path, sha256,
+    kind, owner, revision, evidence, effective rights and prefix),
+    canonically serialized with sorted keys and sorted references.
+    Changing any dependency's bytes (its sha256), identity, rights, or
+    adding/removing a nested dependency changes this digest, while an
+    unchanged tree always yields the same digest.
+    """
+    references = compute_effective_permissions(asset)["references"]
+    canonical = json.dumps(references, sort_keys=True, separators=(",", ":"))
+    return sha256_hex(canonical.encode("utf-8"))
+
 def check_cached_approval(
     cached: Dict[str, Any],
     asset: Dict[str, Any],
@@ -722,79 +756,89 @@ def check_cached_approval(
     differs from the cached sha256, or if *actual_bytes* is provided and
     hashes to something else, the approval is invalid. It is also invalid
     when ``cached["closure_sha256"]`` is missing or no longer equals
-    ``approval_fingerprint(asset)``.
-
-    Returns ``{valid, reason, cached_sha256, asset_sha256, actual_sha256}``.
+    ``approval_fingerprint(asset)``. It is also invalid if any dependency in the tree differs
+    from the cached ``dependencies_sha256`` (see
+    :func:`dependency_tree_digest`); a cache recorded before dependency
+    binding existed (no ``dependencies_sha256`` and no ``closure_sha256``)
+    is invalid for assets that have dependencies, so a legacy approval is
+    never inferred to cover a changed tree; dependency-free assets keep
+    working under the legacy path.
+    Returns ``{valid, reason, cached_sha256, asset_sha256,
+    actual_sha256, dependencies_sha256, cached_dependencies_sha256}``.
     """
     if not isinstance(cached, dict):
         raise ValueError(f"cached approval must be a dict, got {type(cached).__name__}")
+    if not isinstance(asset, dict):
+        raise ValueError(f"asset must be a dict, got {type(asset).__name__}")
     cached_sha = cached.get("sha256", "")
     asset_sha = asset.get("sha256", "")
     actual_sha: Optional[str] = None
     if actual_bytes is not None:
         actual_sha = sha256_hex(bytes(actual_bytes))
+    asset_dep_digest = dependency_tree_digest(asset)
+    cached_dep_digest = cached.get("dependencies_sha256")
+    has_dependencies = bool(compute_effective_permissions(asset)["references"])
+
+    def _result(valid: bool, reason: str) -> Dict[str, Any]:
+        return {
+            "valid": valid,
+            "reason": reason,
+            "cached_sha256": cached_sha,
+            "asset_sha256": asset_sha,
+            "actual_sha256": actual_sha,
+            "dependencies_sha256": asset_dep_digest,
+            "cached_dependencies_sha256": cached_dep_digest,
+        }
+
     if not is_valid_sha256(cached_sha):
-        return {
-            "valid": False,
-            "reason": "cached approval has invalid sha256",
-            "cached_sha256": cached_sha,
-            "asset_sha256": asset_sha,
-            "actual_sha256": actual_sha,
-        }
+        return _result(False, "cached approval has invalid sha256")
     if cached_sha != asset_sha:
-        return {
-            "valid": False,
-            "reason": "hash mismatch: cached approval sha256 does not match asset sha256",
-            "cached_sha256": cached_sha,
-            "asset_sha256": asset_sha,
-            "actual_sha256": actual_sha,
-        }
+        return _result(
+            False,
+            "hash mismatch: cached approval sha256 does not match asset sha256",
+        )
     if actual_sha is not None and actual_sha != cached_sha:
-        return {
-            "valid": False,
-            "reason": "hash mismatch: actual content hash does not match cached approval",
-            "cached_sha256": cached_sha,
-            "asset_sha256": asset_sha,
-            "actual_sha256": actual_sha,
-        }
-    # Package identity is mandatory in a cache: an incomplete cache cannot
-    # be trusted even when the content hash happens to match.
-    if not cached.get("package_id") or cached.get("package_id") != asset.get("package_id"):
-        return {
-            "valid": False,
-            "reason": "package_id mismatch: cached approval does not apply",
-            "cached_sha256": cached_sha,
-            "asset_sha256": asset_sha,
-            "actual_sha256": actual_sha,
-        }
-    if not cached.get("revision") or cached.get("revision") != asset.get("revision"):
-        return {
-            "valid": False,
-            "reason": "revision mismatch: cached approval does not apply",
-            "cached_sha256": cached_sha,
-            "asset_sha256": asset_sha,
-            "actual_sha256": actual_sha,
-        }
-    if not is_valid_sha256(cached.get("closure_sha256")):
-        return {
-            "valid": False,
-            "reason": "cached approval has no valid closure_sha256",
-            "cached_sha256": cached_sha,
-            "asset_sha256": asset_sha,
-            "actual_sha256": actual_sha,
-        }
-    if cached.get("closure_sha256") != approval_fingerprint(asset):
-        return {
-            "valid": False,
-            "reason": "dependency or rights mismatch: cached approval no longer covers this asset",
-            "cached_sha256": cached_sha,
-            "asset_sha256": asset_sha,
-            "actual_sha256": actual_sha,
-        }
-    return {
-        "valid": True,
-        "reason": "cached approval matches asset identity, content hash and dependencies",
-        "cached_sha256": cached_sha,
-        "asset_sha256": asset_sha,
-        "actual_sha256": actual_sha,
-    }
+        return _result(
+            False,
+            "hash mismatch: actual content hash does not match cached approval",
+        )
+    # Dependency-tree binding: a present digest must be valid and match.
+    if cached_dep_digest is not None and not is_valid_sha256(cached_dep_digest):
+        return _result(False, "cached approval has invalid dependencies_sha256")
+    if cached_dep_digest is not None and cached_dep_digest != asset_dep_digest:
+        return _result(
+            False,
+            "dependency hash mismatch: cached approval does not match dependency tree",
+        )
+    # Closure binding: a present closure must be valid, package identity
+    # is mandatory, and the fingerprint must still match.
+    cached_closure = cached.get("closure_sha256")
+    if cached_closure is not None:
+        if not is_valid_sha256(cached_closure):
+            return _result(False, "cached approval has no valid closure_sha256")
+        if not cached.get("package_id") or cached.get("package_id") != asset.get("package_id"):
+            return _result(False, "package_id mismatch: cached approval does not apply")
+        if not cached.get("revision") or cached.get("revision") != asset.get("revision"):
+            return _result(False, "revision mismatch: cached approval does not apply")
+        if cached_closure != approval_fingerprint(asset):
+            return _result(
+                False,
+                "dependency or rights mismatch: cached approval no longer covers this asset",
+            )
+    elif has_dependencies and cached_dep_digest is None:
+        # No closure and no dependency digest: an unbound cache must never
+        # be inferred to cover a tree with dependencies.
+        return _result(
+            False,
+            "cached approval does not bind dependency hashes; re-evaluation required",
+        )
+    # Legacy identity check when both sides present.
+    cached_pkg = cached.get("package_id")
+    asset_pkg = asset.get("package_id")
+    if cached_pkg is not None and asset_pkg is not None and cached_pkg != asset_pkg:
+        return _result(False, "package_id mismatch: cached approval does not apply")
+    cached_rev = cached.get("revision")
+    asset_rev = asset.get("revision")
+    if cached_rev is not None and asset_rev is not None and cached_rev != asset_rev:
+        return _result(False, "revision mismatch: cached approval does not apply")
+    return _result(True, "cached approval matches asset identity and content hash")

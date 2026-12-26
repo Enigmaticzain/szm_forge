@@ -20,10 +20,19 @@ SOURCES = {10: dispatch.SOURCE}
 # Runs the real plan.py command line. Only the checkout comparison with main, the product history and
 # the open PR list are replaced, because a PR branch and an isolated test cannot provide them.
 DRIVER = """
-import sys
+import shutil, sys, tempfile
+from pathlib import Path
 from unittest.mock import patch
 from scripts import claims, dispatch, plan, returns
-with patch.object(plan, "verify_checkout"), patch.object(returns, "pull_requests", return_value={}), \\
+# Isolate docs/reports (empty temp tree) exactly like isolated_reports():
+# the race under test is over claims, not over whether main has since
+# published batch-11 returns (which would make 11.004 "not issued now").
+_root = Path(tempfile.mkdtemp())
+(_root / "docs/reports").mkdir(parents=True)
+_ref = _root / plan.REFERENCES
+_ref.parent.mkdir(parents=True, exist_ok=True)
+shutil.copy(plan.ROOT / plan.REFERENCES, _ref)
+with patch.object(plan, "ROOT", _root), patch.object(plan, "verify_checkout"), patch.object(returns, "pull_requests", return_value={}), \
         patch.object(plan, "working_products", return_value={10: dispatch.SOURCE}):
     try:
         plan.main()

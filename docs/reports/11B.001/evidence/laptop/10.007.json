@@ -1,0 +1,5807 @@
+{
+  "results": [
+    {
+      "check": "two 10mm cubes HTTP 200",
+      "pass": true,
+      "observed": 200,
+      "expected": 200,
+      "note": ""
+    },
+    {
+      "check": "two cubes span 110mm",
+      "pass": true,
+      "observed": [
+        110.0,
+        10.0,
+        10.0
+      ],
+      "expected": [
+        110.0,
+        10.0,
+        10.0
+      ],
+      "note": ""
+    },
+    {
+      "check": "two cubes min",
+      "pass": true,
+      "observed": [
+        -5.0,
+        -5.0,
+        -5.0
+      ],
+      "expected": [
+        -5.0,
+        -5.0,
+        -5.0
+      ],
+      "note": ""
+    },
+    {
+      "check": "two cubes max",
+      "pass": true,
+      "observed": [
+        105.0,
+        5.0,
+        5.0
+      ],
+      "expected": [
+        105.0,
+        5.0,
+        5.0
+      ],
+      "note": ""
+    },
+    {
+      "check": "local size of cube-b stays 10mm",
+      "pass": true,
+      "observed": [
+        10.0,
+        10.0,
+        10.0
+      ],
+      "expected": [
+        10.0,
+        10.0,
+        10.0
+      ],
+      "note": ""
+    },
+    {
+      "check": "cube-b world box is 95..105",
+      "pass": true,
+      "observed": {
+        "min_mm": [
+          95.0,
+          -5.0,
+          -5.0
+        ],
+        "max_mm": [
+          105.0,
+          5.0,
+          5.0
+        ],
+        "size_mm": [
+          10.0,
+          10.0,
+          10.0
+        ],
+        "center_mm": [
+          100.0,
+          0.0,
+          0.0
+        ],
+        "diagonal_mm": 17.3205
+      },
+      "expected": "min [95,-5,-5] max [105,5,5]",
+      "note": ""
+    },
+    {
+      "check": "independent ref 110mm",
+      "pass": true,
+      "observed": [
+        110.0,
+        10.0,
+        10.0
+      ],
+      "expected": [
+        110.0,
+        10.0,
+        10.0
+      ],
+      "note": ""
+    },
+    {
+      "check": "reversed order same envelope",
+      "pass": true,
+      "observed": {
+        "min_mm": [
+          -5.0,
+          -5.0,
+          -5.0
+        ],
+        "max_mm": [
+          105.0,
+          5.0,
+          5.0
+        ],
+        "size_mm": [
+          110.0,
+          10.0,
+          10.0
+        ],
+        "center_mm": [
+          50.0,
+          0.0,
+          0.0
+        ],
+        "diagonal_mm": 110.9054
+      },
+      "expected": {
+        "min_mm": [
+          -5.0,
+          -5.0,
+          -5.0
+        ],
+        "max_mm": [
+          105.0,
+          5.0,
+          5.0
+        ],
+        "size_mm": [
+          110.0,
+          10.0,
+          10.0
+        ],
+        "center_mm": [
+          50.0,
+          0.0,
+          0.0
+        ],
+        "diagonal_mm": 110.9054
+      },
+      "note": ""
+    },
+    {
+      "check": "assembly-bounds route matches report",
+      "pass": true,
+      "observed": {
+        "min_mm": [
+          -5.0,
+          -5.0,
+          -5.0
+        ],
+        "max_mm": [
+          105.0,
+          5.0,
+          5.0
+        ],
+        "size_mm": [
+          110.0,
+          10.0,
+          10.0
+        ],
+        "center_mm": [
+          50.0,
+          0.0,
+          0.0
+        ],
+        "diagonal_mm": 110.9054
+      },
+      "expected": {
+        "min_mm": [
+          -5.0,
+          -5.0,
+          -5.0
+        ],
+        "max_mm": [
+          105.0,
+          5.0,
+          5.0
+        ],
+        "size_mm": [
+          110.0,
+          10.0,
+          10.0
+        ],
+        "center_mm": [
+          50.0,
+          0.0,
+          0.0
+        ],
+        "diagonal_mm": 110.9054
+      },
+      "note": ""
+    },
+    {
+      "check": "quarter-turn Z: world size",
+      "pass": true,
+      "observed": [
+        10.0,
+        20.0,
+        5.0
+      ],
+      "expected": [
+        10.0,
+        20.0,
+        5.0
+      ],
+      "note": ""
+    },
+    {
+      "check": "quarter-turn Z: independent ref",
+      "pass": true,
+      "observed": [
+        10.0,
+        20.0,
+        5.0
+      ],
+      "expected": [
+        10.0,
+        20.0,
+        5.0
+      ],
+      "note": ""
+    },
+    {
+      "check": "quarter-turn Z: local size kept",
+      "pass": true,
+      "observed": [
+        20.0,
+        10.0,
+        5.0
+      ],
+      "expected": [
+        20.0,
+        10.0,
+        5.0
+      ],
+      "note": ""
+    },
+    {
+      "check": "quarter-turn Z: volume preserved",
+      "pass": true,
+      "observed": 1000.0,
+      "expected": 1000.0,
+      "note": ""
+    },
+    {
+      "check": "quarter-turn Y: world size",
+      "pass": true,
+      "observed": [
+        5.0,
+        10.0,
+        20.0
+      ],
+      "expected": [
+        5.0,
+        10.0,
+        20.0
+      ],
+      "note": ""
+    },
+    {
+      "check": "quarter-turn Y: independent ref",
+      "pass": true,
+      "observed": [
+        5.0,
+        10.0,
+        20.0
+      ],
+      "expected": [
+        5.0,
+        10.0,
+        20.0
+      ],
+      "note": ""
+    },
+    {
+      "check": "quarter-turn Y: local size kept",
+      "pass": true,
+      "observed": [
+        20.0,
+        10.0,
+        5.0
+      ],
+      "expected": [
+        20.0,
+        10.0,
+        5.0
+      ],
+      "note": ""
+    },
+    {
+      "check": "quarter-turn Y: volume preserved",
+      "pass": true,
+      "observed": 1000.0,
+      "expected": 1000.0,
+      "note": ""
+    },
+    {
+      "check": "quarter-turn X: world size",
+      "pass": true,
+      "observed": [
+        20.0,
+        5.0,
+        10.0
+      ],
+      "expected": [
+        20.0,
+        5.0,
+        10.0
+      ],
+      "note": ""
+    },
+    {
+      "check": "quarter-turn X: independent ref",
+      "pass": true,
+      "observed": [
+        20.0,
+        5.0,
+        10.0
+      ],
+      "expected": [
+        20.0,
+        5.0,
+        10.0
+      ],
+      "note": ""
+    },
+    {
+      "check": "quarter-turn X: local size kept",
+      "pass": true,
+      "observed": [
+        20.0,
+        10.0,
+        5.0
+      ],
+      "expected": [
+        20.0,
+        10.0,
+        5.0
+      ],
+      "note": ""
+    },
+    {
+      "check": "quarter-turn X: volume preserved",
+      "pass": true,
+      "observed": 1000.0,
+      "expected": 1000.0,
+      "note": ""
+    },
+    {
+      "check": "nonfinite x=NaN on /cad/assembly-report -> 422 with explicit finite error",
+      "pass": true,
+      "observed": {
+        "status": 422,
+        "detail": "bad: placement x must be a finite millimetre value, got nan"
+      },
+      "expected": {
+        "status": 422,
+        "detail_contains": "finite"
+      },
+      "note": ""
+    },
+    {
+      "check": "nonfinite x=NaN on /cad/assembly-bounds -> 422 with explicit finite error",
+      "pass": true,
+      "observed": {
+        "status": 422,
+        "detail": "bad: placement x must be a finite millimetre value, got nan"
+      },
+      "expected": {
+        "status": 422,
+        "detail_contains": "finite"
+      },
+      "note": ""
+    },
+    {
+      "check": "nonfinite x=Infinity on /cad/assembly-report -> 422 with explicit finite error",
+      "pass": true,
+      "observed": {
+        "status": 422,
+        "detail": "bad: placement x must be a finite millimetre value, got inf"
+      },
+      "expected": {
+        "status": 422,
+        "detail_contains": "finite"
+      },
+      "note": ""
+    },
+    {
+      "check": "nonfinite x=Infinity on /cad/assembly-bounds -> 422 with explicit finite error",
+      "pass": true,
+      "observed": {
+        "status": 422,
+        "detail": "bad: placement x must be a finite millimetre value, got inf"
+      },
+      "expected": {
+        "status": 422,
+        "detail_contains": "finite"
+      },
+      "note": ""
+    },
+    {
+      "check": "nonfinite x=-Infinity on /cad/assembly-report -> 422 with explicit finite error",
+      "pass": true,
+      "observed": {
+        "status": 422,
+        "detail": "bad: placement x must be a finite millimetre value, got -inf"
+      },
+      "expected": {
+        "status": 422,
+        "detail_contains": "finite"
+      },
+      "note": ""
+    },
+    {
+      "check": "nonfinite x=-Infinity on /cad/assembly-bounds -> 422 with explicit finite error",
+      "pass": true,
+      "observed": {
+        "status": 422,
+        "detail": "bad: placement x must be a finite millimetre value, got -inf"
+      },
+      "expected": {
+        "status": 422,
+        "detail_contains": "finite"
+      },
+      "note": ""
+    },
+    {
+      "check": "nonfinite x=1e999 on /cad/assembly-report -> 422 with explicit finite error",
+      "pass": true,
+      "observed": {
+        "status": 422,
+        "detail": "bad: placement x must be a finite millimetre value, got inf"
+      },
+      "expected": {
+        "status": 422,
+        "detail_contains": "finite"
+      },
+      "note": ""
+    },
+    {
+      "check": "nonfinite x=1e999 on /cad/assembly-bounds -> 422 with explicit finite error",
+      "pass": true,
+      "observed": {
+        "status": 422,
+        "detail": "bad: placement x must be a finite millimetre value, got inf"
+      },
+      "expected": {
+        "status": 422,
+        "detail_contains": "finite"
+      },
+      "note": ""
+    },
+    {
+      "check": "finite inputs that overflow during transform -> 422",
+      "pass": true,
+      "observed": {
+        "status": 422,
+        "detail": "huge: transformed coordinate overflowed to a non-finite millimetre value"
+      },
+      "expected": {
+        "status": 422,
+        "detail_contains": "overflow"
+      },
+      "note": ""
+    },
+    {
+      "check": "POST nonfinite assembly document -> 422",
+      "pass": true,
+      "observed": {
+        "status": 422,
+        "detail": "bad: placement x must be a finite millimetre value, got nan"
+      },
+      "expected": {
+        "status": 422
+      },
+      "note": ""
+    },
+    {
+      "check": "rejected create writes no file",
+      "pass": true,
+      "observed": [],
+      "expected": [],
+      "note": ""
+    },
+    {
+      "check": "create document 201 rev1",
+      "pass": true,
+      "observed": 201,
+      "expected": 201,
+      "note": ""
+    },
+    {
+      "check": "invalid placement update rejected 422",
+      "pass": true,
+      "observed": {
+        "status": 422,
+        "detail": "bad: placement x must be a finite millimetre value, got nan"
+      },
+      "expected": {
+        "status": 422
+      },
+      "note": ""
+    },
+    {
+      "check": "rejected update leaves stored bytes unchanged",
+      "pass": true,
+      "observed": "4aaa53742f8f951e9f63d3493fb0fb1fb228e043e8d25e56356ade9db57891ec",
+      "expected": "4aaa53742f8f951e9f63d3493fb0fb1fb228e043e8d25e56356ade9db57891ec",
+      "note": ""
+    },
+    {
+      "check": "reopened revision still 1",
+      "pass": true,
+      "observed": 1,
+      "expected": 1,
+      "note": ""
+    },
+    {
+      "check": "reopened spec unchanged",
+      "pass": true,
+      "observed": "equal",
+      "expected": "equal",
+      "note": ""
+    },
+    {
+      "check": "report from saved document matches inline spec report",
+      "pass": true,
+      "observed": {
+        "min_mm": [
+          -5.0,
+          -5.0,
+          -5.0
+        ],
+        "max_mm": [
+          105.0,
+          5.0,
+          5.0
+        ],
+        "size_mm": [
+          110.0,
+          10.0,
+          10.0
+        ],
+        "center_mm": [
+          50.0,
+          0.0,
+          0.0
+        ],
+        "diagonal_mm": 110.9054
+      },
+      "expected": {
+        "min_mm": [
+          -5.0,
+          -5.0,
+          -5.0
+        ],
+        "max_mm": [
+          105.0,
+          5.0,
+          5.0
+        ],
+        "size_mm": [
+          110.0,
+          10.0,
+          10.0
+        ],
+        "center_mm": [
+          50.0,
+          0.0,
+          0.0
+        ],
+        "diagonal_mm": 110.9054
+      },
+      "note": ""
+    },
+    {
+      "check": "stale revision report -> 409",
+      "pass": true,
+      "observed": {
+        "status": 409,
+        "detail": "stale assembly revision 7; current revision is 1"
+      },
+      "expected": {
+        "status": 409
+      },
+      "note": ""
+    },
+    {
+      "check": "invalid geometry update -> 422",
+      "pass": true,
+      "observed": 422,
+      "expected": 422,
+      "note": ""
+    },
+    {
+      "check": "invalid geometry leaves stored bytes unchanged",
+      "pass": true,
+      "observed": "4aaa53742f8f951e9f63d3493fb0fb1fb228e043e8d25e56356ade9db57891ec",
+      "expected": "4aaa53742f8f951e9f63d3493fb0fb1fb228e043e8d25e56356ade9db57891ec",
+      "note": ""
+    },
+    {
+      "check": "valid edit accepted 200 rev2",
+      "pass": true,
+      "observed": 200,
+      "expected": 200,
+      "note": ""
+    },
+    {
+      "check": "stored file revision 2",
+      "pass": true,
+      "observed": 2,
+      "expected": 2,
+      "note": ""
+    },
+    {
+      "check": "reopened world bounds, independent ref 50mm",
+      "pass": true,
+      "observed": {
+        "service": [
+          50.0,
+          10.0,
+          10.0
+        ],
+        "independent": [
+          50.0,
+          10.0,
+          10.0
+        ]
+      },
+      "expected": [
+        50.0,
+        10.0,
+        10.0
+      ],
+      "note": ""
+    },
+    {
+      "check": "failing control: local-only aggregation reports 10 mm, not 110 mm",
+      "pass": true,
+      "observed": [
+        10.0,
+        10.0,
+        10.0
+      ],
+      "expected": [
+        10.0,
+        10.0,
+        10.0
+      ],
+      "note": ""
+    },
+    {
+      "check": "fresh process: reopened document loads",
+      "pass": true,
+      "observed": {
+        "status": 200,
+        "revision": 2
+      },
+      "expected": {
+        "status": 200,
+        "revision": 2
+      },
+      "note": ""
+    },
+    {
+      "check": "fresh process: world bounds equal independent envelope",
+      "pass": true,
+      "observed": {
+        "service": [
+          50.0,
+          10.0,
+          10.0
+        ],
+        "independent": [
+          50.0,
+          10.0,
+          10.0
+        ]
+      },
+      "expected": "equal",
+      "note": ""
+    },
+    {
+      "check": "fresh process: bounds are 50 x 10 x 10 mm",
+      "pass": true,
+      "observed": [
+        50.0,
+        10.0,
+        10.0
+      ],
+      "expected": [
+        50.0,
+        10.0,
+        10.0
+      ],
+      "note": ""
+    },
+    {
+      "check": "fresh process: document id and revision echoed",
+      "pass": true,
+      "observed": {
+        "document_id": "ff72e6ad-3ec4-4add-b942-cd9f4f8e6573",
+        "revision": 2
+      },
+      "expected": {
+        "document_id": "ff72e6ad-3ec4-4add-b942-cd9f4f8e6573",
+        "revision": 2
+      },
+      "note": ""
+    }
+  ],
+  "trace": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/cad/assembly-report",
+        "body": {
+          "spec": {
+            "kind": "assembly",
+            "items": [
+              {
+                "label": "cube-a",
+                "spec": {
+                  "kind": "box",
+                  "length": 10,
+                  "width": 10,
+                  "height": 10
+                },
+                "x": 0.0
+              },
+              {
+                "label": "cube-b",
+                "spec": {
+                  "kind": "box",
+                  "length": 10,
+                  "width": 10,
+                  "height": 10
+                },
+                "x": 100.0
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "status": "success",
+          "frame": {
+            "name": "assembly_world",
+            "description": "assembly root frame; +X/+Y/+Z right-handed, origin at root, no implicit scale",
+            "units": "mm",
+            "angles": "deg",
+            "placement": "world = T(x,y,z) @ Rz(rz) @ Ry(ry) @ Rx(rx) @ local"
+          },
+          "density_kg_m3": null,
+          "geometry_representation": "triangulated_solid",
+          "measurement_method": "mesh_integration",
+          "items": [
+            {
+              "index": 0,
+              "occurrence_id": "occurrence-0",
+              "world_matrix": [
+                [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              ],
+              "label": "cube-a",
+              "bom_row_id": "76830cf8fef6a02e547846b7981592b3af32ec33a3a982bff96c3a9da497ec70",
+              "geometry_revision": "62c784e41d64a4198a8b3b4fcd77f93f5828e9ad7257118fb3c0300d553d153e",
+              "material_id": null,
+              "material_grade": null,
+              "volume_mm3": 1000.0,
+              "density_kg_m3": null,
+              "density_status": "unknown",
+              "mass_kg": null,
+              "center_of_mass_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "world_bounds": {
+                "min_mm": [
+                  -5.0,
+                  -5.0,
+                  -5.0
+                ],
+                "max_mm": [
+                  5.0,
+                  5.0,
+                  5.0
+                ],
+                "size_mm": [
+                  10.0,
+                  10.0,
+                  10.0
+                ],
+                "center_mm": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "diagonal_mm": 17.3205
+              },
+              "bbox_size_mm": [
+                10.0,
+                10.0,
+                10.0
+              ],
+              "local_bounds": {
+                "size_mm": [
+                  10.0,
+                  10.0,
+                  10.0
+                ]
+              },
+              "local_size_mm": [
+                10.0,
+                10.0,
+                10.0
+              ],
+              "placement": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0,
+                "rx": 0.0,
+                "ry": 0.0,
+                "rz": 0.0
+              },
+              "pattern_index": null,
+              "triangles": 12,
+              "geometry_representation": "triangulated_solid",
+              "measurement_method": "mesh_integration",
+              "inertia_kg_m2": null
+            },
+            {
+              "index": 1,
+              "occurrence_id": "occurrence-1",
+              "world_matrix": [
+                [
+                  1.0,
+                  0.0,
+                  0.0,
+                  100.0
+                ],
+                [
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              ],
+              "label": "cube-b",
+              "bom_row_id": "76830cf8fef6a02e547846b7981592b3af32ec33a3a982bff96c3a9da497ec70",
+              "geometry_revision": "62c784e41d64a4198a8b3b4fcd77f93f5828e9ad7257118fb3c0300d553d153e",
+              "material_id": null,
+              "material_grade": null,
+              "volume_mm3": 1000.0,
+              "density_kg_m3": null,
+              "density_status": "unknown",
+              "mass_kg": null,
+              "center_of_mass_mm": [
+                100.0,
+                0.0,
+                0.0
+              ],
+              "world_bounds": {
+                "min_mm": [
+                  95.0,
+                  -5.0,
+                  -5.0
+                ],
+                "max_mm": [
+                  105.0,
+                  5.0,
+                  5.0
+                ],
+                "size_mm": [
+                  10.0,
+                  10.0,
+                  10.0
+                ],
+                "center_mm": [
+                  100.0,
+                  0.0,
+                  0.0
+                ],
+                "diagonal_mm": 17.3205
+              },
+              "bbox_size_mm": [
+                10.0,
+                10.0,
+                10.0
+              ],
+              "local_bounds": {
+                "size_mm": [
+                  10.0,
+                  10.0,
+                  10.0
+                ]
+              },
+              "local_size_mm": [
+                10.0,
+                10.0,
+                10.0
+              ],
+              "placement": {
+                "x": 100.0,
+                "y": 0.0,
+                "z": 0.0,
+                "rx": 0.0,
+                "ry": 0.0,
+                "rz": 0.0
+              },
+              "pattern_index": null,
+              "triangles": 12,
+              "geometry_representation": "triangulated_solid",
+              "measurement_method": "mesh_integration",
+              "inertia_kg_m2": null
+            }
+          ],
+          "bom": [
+            {
+              "row_id": "76830cf8fef6a02e547846b7981592b3af32ec33a3a982bff96c3a9da497ec70",
+              "geometry_revision": "62c784e41d64a4198a8b3b4fcd77f93f5828e9ad7257118fb3c0300d553d153e",
+              "label": "cube-a",
+              "spec_kind": "box",
+              "material_id": null,
+              "material_grade": null,
+              "density_kg_m3": null,
+              "density_status": "unknown",
+              "quantity": 2,
+              "unit_volume_mm3": 1000.0,
+              "unit_mass_kg": null,
+              "item_indices": [
+                0,
+                1
+              ],
+              "item_labels": [
+                "cube-a",
+                "cube-b"
+              ],
+              "known_total_mass_kg": 0.0,
+              "total_mass_kg": null
+            }
+          ],
+          "item_to_bom_row": {
+            "0": "76830cf8fef6a02e547846b7981592b3af32ec33a3a982bff96c3a9da497ec70",
+            "1": "76830cf8fef6a02e547846b7981592b3af32ec33a3a982bff96c3a9da497ec70"
+          },
+          "system": {
+            "center_of_mass_mm": null,
+            "inertia_kg_m2": null,
+            "bounds": {
+              "min_mm": [
+                -5.0,
+                -5.0,
+                -5.0
+              ],
+              "max_mm": [
+                105.0,
+                5.0,
+                5.0
+              ],
+              "size_mm": [
+                110.0,
+                10.0,
+                10.0
+              ],
+              "center_mm": [
+                50.0,
+                0.0,
+                0.0
+              ],
+              "diagonal_mm": 110.9054
+            },
+            "bbox_min_mm": [
+              -5.0,
+              -5.0,
+              -5.0
+            ],
+            "bbox_max_mm": [
+              105.0,
+              5.0,
+              5.0
+            ],
+            "bbox_size_mm": [
+              110.0,
+              10.0,
+              10.0
+            ]
+          },
+          "total": {
+            "count": 2,
+            "volume_mm3": 2000.0,
+            "mass_kg": null,
+            "known_mass_kg": 0.0,
+            "mass_complete": false,
+            "unknown_density_item_indices": [
+              0,
+              1
+            ],
+            "note": "volumes summed without overlap correction \u2014 run /cad/assembly-clash for the full pairwise matrix"
+          },
+          "bounds_note": "system.bounds is the envelope of every placed occurrence measured from its transformed vertices in the declared frame; local_size_mm on each item keeps the authored size of the source geometry",
+          "revision": null,
+          "document_id": null
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/cad/assembly-report",
+        "body": {
+          "spec": {
+            "kind": "assembly",
+            "items": [
+              {
+                "label": "cube-b",
+                "spec": {
+                  "kind": "box",
+                  "length": 10,
+                  "width": 10,
+                  "height": 10
+                },
+                "x": 100.0
+              },
+              {
+                "label": "cube-a",
+                "spec": {
+                  "kind": "box",
+                  "length": 10,
+                  "width": 10,
+                  "height": 10
+                },
+                "x": 0.0
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "status": "success",
+          "frame": {
+            "name": "assembly_world",
+            "description": "assembly root frame; +X/+Y/+Z right-handed, origin at root, no implicit scale",
+            "units": "mm",
+            "angles": "deg",
+            "placement": "world = T(x,y,z) @ Rz(rz) @ Ry(ry) @ Rx(rx) @ local"
+          },
+          "density_kg_m3": null,
+          "geometry_representation": "triangulated_solid",
+          "measurement_method": "mesh_integration",
+          "items": [
+            {
+              "index": 0,
+              "occurrence_id": "occurrence-0",
+              "world_matrix": [
+                [
+                  1.0,
+                  0.0,
+                  0.0,
+                  100.0
+                ],
+                [
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              ],
+              "label": "cube-b",
+              "bom_row_id": "76830cf8fef6a02e547846b7981592b3af32ec33a3a982bff96c3a9da497ec70",
+              "geometry_revision": "62c784e41d64a4198a8b3b4fcd77f93f5828e9ad7257118fb3c0300d553d153e",
+              "material_id": null,
+              "material_grade": null,
+              "volume_mm3": 1000.0,
+              "density_kg_m3": null,
+              "density_status": "unknown",
+              "mass_kg": null,
+              "center_of_mass_mm": [
+                100.0,
+                0.0,
+                0.0
+              ],
+              "world_bounds": {
+                "min_mm": [
+                  95.0,
+                  -5.0,
+                  -5.0
+                ],
+                "max_mm": [
+                  105.0,
+                  5.0,
+                  5.0
+                ],
+                "size_mm": [
+                  10.0,
+                  10.0,
+                  10.0
+                ],
+                "center_mm": [
+                  100.0,
+                  0.0,
+                  0.0
+                ],
+                "diagonal_mm": 17.3205
+              },
+              "bbox_size_mm": [
+                10.0,
+                10.0,
+                10.0
+              ],
+              "local_bounds": {
+                "size_mm": [
+                  10.0,
+                  10.0,
+                  10.0
+                ]
+              },
+              "local_size_mm": [
+                10.0,
+                10.0,
+                10.0
+              ],
+              "placement": {
+                "x": 100.0,
+                "y": 0.0,
+                "z": 0.0,
+                "rx": 0.0,
+                "ry": 0.0,
+                "rz": 0.0
+              },
+              "pattern_index": null,
+              "triangles": 12,
+              "geometry_representation": "triangulated_solid",
+              "measurement_method": "mesh_integration",
+              "inertia_kg_m2": null
+            },
+            {
+              "index": 1,
+              "occurrence_id": "occurrence-1",
+              "world_matrix": [
+                [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              ],
+              "label": "cube-a",
+              "bom_row_id": "76830cf8fef6a02e547846b7981592b3af32ec33a3a982bff96c3a9da497ec70",
+              "geometry_revision": "62c784e41d64a4198a8b3b4fcd77f93f5828e9ad7257118fb3c0300d553d153e",
+              "material_id": null,
+              "material_grade": null,
+              "volume_mm3": 1000.0,
+              "density_kg_m3": null,
+              "density_status": "unknown",
+              "mass_kg": null,
+              "center_of_mass_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "world_bounds": {
+                "min_mm": [
+                  -5.0,
+                  -5.0,
+                  -5.0
+                ],
+                "max_mm": [
+                  5.0,
+                  5.0,
+                  5.0
+                ],
+                "size_mm": [
+                  10.0,
+                  10.0,
+                  10.0
+                ],
+                "center_mm": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "diagonal_mm": 17.3205
+              },
+              "bbox_size_mm": [
+                10.0,
+                10.0,
+                10.0
+              ],
+              "local_bounds": {
+                "size_mm": [
+                  10.0,
+                  10.0,
+                  10.0
+                ]
+              },
+              "local_size_mm": [
+                10.0,
+                10.0,
+                10.0
+              ],
+              "placement": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0,
+                "rx": 0.0,
+                "ry": 0.0,
+                "rz": 0.0
+              },
+              "pattern_index": null,
+              "triangles": 12,
+              "geometry_representation": "triangulated_solid",
+              "measurement_method": "mesh_integration",
+              "inertia_kg_m2": null
+            }
+          ],
+          "bom": [
+            {
+              "row_id": "76830cf8fef6a02e547846b7981592b3af32ec33a3a982bff96c3a9da497ec70",
+              "geometry_revision": "62c784e41d64a4198a8b3b4fcd77f93f5828e9ad7257118fb3c0300d553d153e",
+              "label": "cube-b",
+              "spec_kind": "box",
+              "material_id": null,
+              "material_grade": null,
+              "density_kg_m3": null,
+              "density_status": "unknown",
+              "quantity": 2,
+              "unit_volume_mm3": 1000.0,
+              "unit_mass_kg": null,
+              "item_indices": [
+                0,
+                1
+              ],
+              "item_labels": [
+                "cube-b",
+                "cube-a"
+              ],
+              "known_total_mass_kg": 0.0,
+              "total_mass_kg": null
+            }
+          ],
+          "item_to_bom_row": {
+            "0": "76830cf8fef6a02e547846b7981592b3af32ec33a3a982bff96c3a9da497ec70",
+            "1": "76830cf8fef6a02e547846b7981592b3af32ec33a3a982bff96c3a9da497ec70"
+          },
+          "system": {
+            "center_of_mass_mm": null,
+            "inertia_kg_m2": null,
+            "bounds": {
+              "min_mm": [
+                -5.0,
+                -5.0,
+                -5.0
+              ],
+              "max_mm": [
+                105.0,
+                5.0,
+                5.0
+              ],
+              "size_mm": [
+                110.0,
+                10.0,
+                10.0
+              ],
+              "center_mm": [
+                50.0,
+                0.0,
+                0.0
+              ],
+              "diagonal_mm": 110.9054
+            },
+            "bbox_min_mm": [
+              -5.0,
+              -5.0,
+              -5.0
+            ],
+            "bbox_max_mm": [
+              105.0,
+              5.0,
+              5.0
+            ],
+            "bbox_size_mm": [
+              110.0,
+              10.0,
+              10.0
+            ]
+          },
+          "total": {
+            "count": 2,
+            "volume_mm3": 2000.0,
+            "mass_kg": null,
+            "known_mass_kg": 0.0,
+            "mass_complete": false,
+            "unknown_density_item_indices": [
+              0,
+              1
+            ],
+            "note": "volumes summed without overlap correction \u2014 run /cad/assembly-clash for the full pairwise matrix"
+          },
+          "bounds_note": "system.bounds is the envelope of every placed occurrence measured from its transformed vertices in the declared frame; local_size_mm on each item keeps the authored size of the source geometry",
+          "revision": null,
+          "document_id": null
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/cad/assembly-bounds",
+        "body": {
+          "spec": {
+            "kind": "assembly",
+            "items": [
+              {
+                "label": "cube-a",
+                "spec": {
+                  "kind": "box",
+                  "length": 10,
+                  "width": 10,
+                  "height": 10
+                },
+                "x": 0.0
+              },
+              {
+                "label": "cube-b",
+                "spec": {
+                  "kind": "box",
+                  "length": 10,
+                  "width": 10,
+                  "height": 10
+                },
+                "x": 100.0
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "status": "success",
+          "frame": {
+            "name": "assembly_world",
+            "description": "assembly root frame; +X/+Y/+Z right-handed, origin at root, no implicit scale",
+            "units": "mm",
+            "angles": "deg",
+            "placement": "world = T(x,y,z) @ Rz(rz) @ Ry(ry) @ Rx(rx) @ local"
+          },
+          "measurement": "transformed_vertices",
+          "items": [
+            {
+              "index": 0,
+              "label": "cube-a",
+              "placement": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0,
+                "rx": 0.0,
+                "ry": 0.0,
+                "rz": 0.0,
+                "pattern_index": null
+              },
+              "pattern_index": null,
+              "world_bounds": {
+                "min_mm": [
+                  -5.0,
+                  -5.0,
+                  -5.0
+                ],
+                "max_mm": [
+                  5.0,
+                  5.0,
+                  5.0
+                ],
+                "size_mm": [
+                  10.0,
+                  10.0,
+                  10.0
+                ],
+                "center_mm": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "diagonal_mm": 17.3205
+              },
+              "local_size_mm": [
+                10.0,
+                10.0,
+                10.0
+              ],
+              "measurement": "transformed_vertices",
+              "triangles": 12
+            },
+            {
+              "index": 1,
+              "label": "cube-b",
+              "placement": {
+                "x": 100.0,
+                "y": 0.0,
+                "z": 0.0,
+                "rx": 0.0,
+                "ry": 0.0,
+                "rz": 0.0,
+                "pattern_index": null
+              },
+              "pattern_index": null,
+              "world_bounds": {
+                "min_mm": [
+                  95.0,
+                  -5.0,
+                  -5.0
+                ],
+                "max_mm": [
+                  105.0,
+                  5.0,
+                  5.0
+                ],
+                "size_mm": [
+                  10.0,
+                  10.0,
+                  10.0
+                ],
+                "center_mm": [
+                  100.0,
+                  0.0,
+                  0.0
+                ],
+                "diagonal_mm": 17.3205
+              },
+              "local_size_mm": [
+                10.0,
+                10.0,
+                10.0
+              ],
+              "measurement": "transformed_vertices",
+              "triangles": 12
+            }
+          ],
+          "system": {
+            "bounds": {
+              "min_mm": [
+                -5.0,
+                -5.0,
+                -5.0
+              ],
+              "max_mm": [
+                105.0,
+                5.0,
+                5.0
+              ],
+              "size_mm": [
+                110.0,
+                10.0,
+                10.0
+              ],
+              "center_mm": [
+                50.0,
+                0.0,
+                0.0
+              ],
+              "diagonal_mm": 110.9054
+            }
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/cad/assembly-report",
+        "body": {
+          "spec": {
+            "kind": "assembly",
+            "items": [
+              {
+                "label": "block",
+                "spec": {
+                  "kind": "box",
+                  "length": 20,
+                  "width": 10,
+                  "height": 5
+                },
+                "rz": 90.0
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "status": "success",
+          "frame": {
+            "name": "assembly_world",
+            "description": "assembly root frame; +X/+Y/+Z right-handed, origin at root, no implicit scale",
+            "units": "mm",
+            "angles": "deg",
+            "placement": "world = T(x,y,z) @ Rz(rz) @ Ry(ry) @ Rx(rx) @ local"
+          },
+          "density_kg_m3": null,
+          "geometry_representation": "triangulated_solid",
+          "measurement_method": "mesh_integration",
+          "items": [
+            {
+              "index": 0,
+              "occurrence_id": "occurrence-0",
+              "world_matrix": [
+                [
+                  6.123233995736766e-17,
+                  -1.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  1.0,
+                  6.123233995736766e-17,
+                  0.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              ],
+              "label": "block",
+              "bom_row_id": "38ce6c3833ab0a1908696846a9d6c9fdf5c00cb925b94861739c759263f2aa90",
+              "geometry_revision": "5fec5b72ac80a0dee76e1f50d543203b05f6f556d2bc4ee5dea8723e9af6fdf5",
+              "material_id": null,
+              "material_grade": null,
+              "volume_mm3": 1000.0,
+              "density_kg_m3": null,
+              "density_status": "unknown",
+              "mass_kg": null,
+              "center_of_mass_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "world_bounds": {
+                "min_mm": [
+                  -5.0,
+                  -10.0,
+                  -2.5
+                ],
+                "max_mm": [
+                  5.0,
+                  10.0,
+                  2.5
+                ],
+                "size_mm": [
+                  10.0,
+                  20.0,
+                  5.0
+                ],
+                "center_mm": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "diagonal_mm": 22.9129
+              },
+              "bbox_size_mm": [
+                10.000000000000002,
+                20.0,
+                5.0
+              ],
+              "local_bounds": {
+                "size_mm": [
+                  20.0,
+                  10.0,
+                  5.0
+                ]
+              },
+              "local_size_mm": [
+                20.0,
+                10.0,
+                5.0
+              ],
+              "placement": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0,
+                "rx": 0.0,
+                "ry": 0.0,
+                "rz": 90.0
+              },
+              "pattern_index": null,
+              "triangles": 12,
+              "geometry_representation": "triangulated_solid",
+              "measurement_method": "mesh_integration",
+              "inertia_kg_m2": null
+            }
+          ],
+          "bom": [
+            {
+              "row_id": "38ce6c3833ab0a1908696846a9d6c9fdf5c00cb925b94861739c759263f2aa90",
+              "geometry_revision": "5fec5b72ac80a0dee76e1f50d543203b05f6f556d2bc4ee5dea8723e9af6fdf5",
+              "label": "block",
+              "spec_kind": "box",
+              "material_id": null,
+              "material_grade": null,
+              "density_kg_m3": null,
+              "density_status": "unknown",
+              "quantity": 1,
+              "unit_volume_mm3": 1000.0,
+              "unit_mass_kg": null,
+              "item_indices": [
+                0
+              ],
+              "item_labels": [
+                "block"
+              ],
+              "known_total_mass_kg": 0.0,
+              "total_mass_kg": null
+            }
+          ],
+          "item_to_bom_row": {
+            "0": "38ce6c3833ab0a1908696846a9d6c9fdf5c00cb925b94861739c759263f2aa90"
+          },
+          "system": {
+            "center_of_mass_mm": null,
+            "inertia_kg_m2": null,
+            "bounds": {
+              "min_mm": [
+                -5.0,
+                -10.0,
+                -2.5
+              ],
+              "max_mm": [
+                5.0,
+                10.0,
+                2.5
+              ],
+              "size_mm": [
+                10.0,
+                20.0,
+                5.0
+              ],
+              "center_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "diagonal_mm": 22.9129
+            },
+            "bbox_min_mm": [
+              -5.0,
+              -10.0,
+              -2.5
+            ],
+            "bbox_max_mm": [
+              5.0,
+              10.0,
+              2.5
+            ],
+            "bbox_size_mm": [
+              10.0,
+              20.0,
+              5.0
+            ]
+          },
+          "total": {
+            "count": 1,
+            "volume_mm3": 1000.0,
+            "mass_kg": null,
+            "known_mass_kg": 0.0,
+            "mass_complete": false,
+            "unknown_density_item_indices": [
+              0
+            ],
+            "note": "volumes summed without overlap correction \u2014 run /cad/assembly-clash for the full pairwise matrix"
+          },
+          "bounds_note": "system.bounds is the envelope of every placed occurrence measured from its transformed vertices in the declared frame; local_size_mm on each item keeps the authored size of the source geometry",
+          "revision": null,
+          "document_id": null
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/cad/assembly-report",
+        "body": {
+          "spec": {
+            "kind": "assembly",
+            "items": [
+              {
+                "label": "block",
+                "spec": {
+                  "kind": "box",
+                  "length": 20,
+                  "width": 10,
+                  "height": 5
+                },
+                "ry": 90.0
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "status": "success",
+          "frame": {
+            "name": "assembly_world",
+            "description": "assembly root frame; +X/+Y/+Z right-handed, origin at root, no implicit scale",
+            "units": "mm",
+            "angles": "deg",
+            "placement": "world = T(x,y,z) @ Rz(rz) @ Ry(ry) @ Rx(rx) @ local"
+          },
+          "density_kg_m3": null,
+          "geometry_representation": "triangulated_solid",
+          "measurement_method": "mesh_integration",
+          "items": [
+            {
+              "index": 0,
+              "occurrence_id": "occurrence-0",
+              "world_matrix": [
+                [
+                  6.123233995736766e-17,
+                  0.0,
+                  1.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  -1.0,
+                  0.0,
+                  6.123233995736766e-17,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              ],
+              "label": "block",
+              "bom_row_id": "38ce6c3833ab0a1908696846a9d6c9fdf5c00cb925b94861739c759263f2aa90",
+              "geometry_revision": "5fec5b72ac80a0dee76e1f50d543203b05f6f556d2bc4ee5dea8723e9af6fdf5",
+              "material_id": null,
+              "material_grade": null,
+              "volume_mm3": 1000.0,
+              "density_kg_m3": null,
+              "density_status": "unknown",
+              "mass_kg": null,
+              "center_of_mass_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "world_bounds": {
+                "min_mm": [
+                  -2.5,
+                  -5.0,
+                  -10.0
+                ],
+                "max_mm": [
+                  2.5,
+                  5.0,
+                  10.0
+                ],
+                "size_mm": [
+                  5.0,
+                  10.0,
+                  20.0
+                ],
+                "center_mm": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "diagonal_mm": 22.9129
+              },
+              "bbox_size_mm": [
+                5.000000000000001,
+                10.0,
+                20.0
+              ],
+              "local_bounds": {
+                "size_mm": [
+                  20.0,
+                  10.0,
+                  5.0
+                ]
+              },
+              "local_size_mm": [
+                20.0,
+                10.0,
+                5.0
+              ],
+              "placement": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0,
+                "rx": 0.0,
+                "ry": 90.0,
+                "rz": 0.0
+              },
+              "pattern_index": null,
+              "triangles": 12,
+              "geometry_representation": "triangulated_solid",
+              "measurement_method": "mesh_integration",
+              "inertia_kg_m2": null
+            }
+          ],
+          "bom": [
+            {
+              "row_id": "38ce6c3833ab0a1908696846a9d6c9fdf5c00cb925b94861739c759263f2aa90",
+              "geometry_revision": "5fec5b72ac80a0dee76e1f50d543203b05f6f556d2bc4ee5dea8723e9af6fdf5",
+              "label": "block",
+              "spec_kind": "box",
+              "material_id": null,
+              "material_grade": null,
+              "density_kg_m3": null,
+              "density_status": "unknown",
+              "quantity": 1,
+              "unit_volume_mm3": 1000.0,
+              "unit_mass_kg": null,
+              "item_indices": [
+                0
+              ],
+              "item_labels": [
+                "block"
+              ],
+              "known_total_mass_kg": 0.0,
+              "total_mass_kg": null
+            }
+          ],
+          "item_to_bom_row": {
+            "0": "38ce6c3833ab0a1908696846a9d6c9fdf5c00cb925b94861739c759263f2aa90"
+          },
+          "system": {
+            "center_of_mass_mm": null,
+            "inertia_kg_m2": null,
+            "bounds": {
+              "min_mm": [
+                -2.5,
+                -5.0,
+                -10.0
+              ],
+              "max_mm": [
+                2.5,
+                5.0,
+                10.0
+              ],
+              "size_mm": [
+                5.0,
+                10.0,
+                20.0
+              ],
+              "center_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "diagonal_mm": 22.9129
+            },
+            "bbox_min_mm": [
+              -2.5,
+              -5.0,
+              -10.0
+            ],
+            "bbox_max_mm": [
+              2.5,
+              5.0,
+              10.0
+            ],
+            "bbox_size_mm": [
+              5.0,
+              10.0,
+              20.0
+            ]
+          },
+          "total": {
+            "count": 1,
+            "volume_mm3": 1000.0,
+            "mass_kg": null,
+            "known_mass_kg": 0.0,
+            "mass_complete": false,
+            "unknown_density_item_indices": [
+              0
+            ],
+            "note": "volumes summed without overlap correction \u2014 run /cad/assembly-clash for the full pairwise matrix"
+          },
+          "bounds_note": "system.bounds is the envelope of every placed occurrence measured from its transformed vertices in the declared frame; local_size_mm on each item keeps the authored size of the source geometry",
+          "revision": null,
+          "document_id": null
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/cad/assembly-report",
+        "body": {
+          "spec": {
+            "kind": "assembly",
+            "items": [
+              {
+                "label": "block",
+                "spec": {
+                  "kind": "box",
+                  "length": 20,
+                  "width": 10,
+                  "height": 5
+                },
+                "rx": 90.0
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "status": "success",
+          "frame": {
+            "name": "assembly_world",
+            "description": "assembly root frame; +X/+Y/+Z right-handed, origin at root, no implicit scale",
+            "units": "mm",
+            "angles": "deg",
+            "placement": "world = T(x,y,z) @ Rz(rz) @ Ry(ry) @ Rx(rx) @ local"
+          },
+          "density_kg_m3": null,
+          "geometry_representation": "triangulated_solid",
+          "measurement_method": "mesh_integration",
+          "items": [
+            {
+              "index": 0,
+              "occurrence_id": "occurrence-0",
+              "world_matrix": [
+                [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  6.123233995736766e-17,
+                  -1.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  1.0,
+                  6.123233995736766e-17,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              ],
+              "label": "block",
+              "bom_row_id": "38ce6c3833ab0a1908696846a9d6c9fdf5c00cb925b94861739c759263f2aa90",
+              "geometry_revision": "5fec5b72ac80a0dee76e1f50d543203b05f6f556d2bc4ee5dea8723e9af6fdf5",
+              "material_id": null,
+              "material_grade": null,
+              "volume_mm3": 1000.0,
+              "density_kg_m3": null,
+              "density_status": "unknown",
+              "mass_kg": null,
+              "center_of_mass_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "world_bounds": {
+                "min_mm": [
+                  -10.0,
+                  -2.5,
+                  -5.0
+                ],
+                "max_mm": [
+                  10.0,
+                  2.5,
+                  5.0
+                ],
+                "size_mm": [
+                  20.0,
+                  5.0,
+                  10.0
+                ],
+                "center_mm": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "diagonal_mm": 22.9129
+              },
+              "bbox_size_mm": [
+                20.0,
+                5.000000000000001,
+                10.0
+              ],
+              "local_bounds": {
+                "size_mm": [
+                  20.0,
+                  10.0,
+                  5.0
+                ]
+              },
+              "local_size_mm": [
+                20.0,
+                10.0,
+                5.0
+              ],
+              "placement": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0,
+                "rx": 90.0,
+                "ry": 0.0,
+                "rz": 0.0
+              },
+              "pattern_index": null,
+              "triangles": 12,
+              "geometry_representation": "triangulated_solid",
+              "measurement_method": "mesh_integration",
+              "inertia_kg_m2": null
+            }
+          ],
+          "bom": [
+            {
+              "row_id": "38ce6c3833ab0a1908696846a9d6c9fdf5c00cb925b94861739c759263f2aa90",
+              "geometry_revision": "5fec5b72ac80a0dee76e1f50d543203b05f6f556d2bc4ee5dea8723e9af6fdf5",
+              "label": "block",
+              "spec_kind": "box",
+              "material_id": null,
+              "material_grade": null,
+              "density_kg_m3": null,
+              "density_status": "unknown",
+              "quantity": 1,
+              "unit_volume_mm3": 1000.0,
+              "unit_mass_kg": null,
+              "item_indices": [
+                0
+              ],
+              "item_labels": [
+                "block"
+              ],
+              "known_total_mass_kg": 0.0,
+              "total_mass_kg": null
+            }
+          ],
+          "item_to_bom_row": {
+            "0": "38ce6c3833ab0a1908696846a9d6c9fdf5c00cb925b94861739c759263f2aa90"
+          },
+          "system": {
+            "center_of_mass_mm": null,
+            "inertia_kg_m2": null,
+            "bounds": {
+              "min_mm": [
+                -10.0,
+                -2.5,
+                -5.0
+              ],
+              "max_mm": [
+                10.0,
+                2.5,
+                5.0
+              ],
+              "size_mm": [
+                20.0,
+                5.0,
+                10.0
+              ],
+              "center_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "diagonal_mm": 22.9129
+            },
+            "bbox_min_mm": [
+              -10.0,
+              -2.5,
+              -5.0
+            ],
+            "bbox_max_mm": [
+              10.0,
+              2.5,
+              5.0
+            ],
+            "bbox_size_mm": [
+              20.0,
+              5.0,
+              10.0
+            ]
+          },
+          "total": {
+            "count": 1,
+            "volume_mm3": 1000.0,
+            "mass_kg": null,
+            "known_mass_kg": 0.0,
+            "mass_complete": false,
+            "unknown_density_item_indices": [
+              0
+            ],
+            "note": "volumes summed without overlap correction \u2014 run /cad/assembly-clash for the full pairwise matrix"
+          },
+          "bounds_note": "system.bounds is the envelope of every placed occurrence measured from its transformed vertices in the declared frame; local_size_mm on each item keeps the authored size of the source geometry",
+          "revision": null,
+          "document_id": null
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/cad/assembly-report",
+        "body": "{\"spec\": {\"kind\": \"assembly\", \"items\": [{\"label\": \"bad\", \"x\": NaN, \"spec\": {\"kind\": \"box\", \"length\": 10, \"width\": 10, \"height\": 10}}]}}"
+      },
+      "response": {
+        "status": 422,
+        "body": {
+          "detail": "bad: placement x must be a finite millimetre value, got nan"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/cad/assembly-bounds",
+        "body": "{\"spec\": {\"kind\": \"assembly\", \"items\": [{\"label\": \"bad\", \"x\": NaN, \"spec\": {\"kind\": \"box\", \"length\": 10, \"width\": 10, \"height\": 10}}]}}"
+      },
+      "response": {
+        "status": 422,
+        "body": {
+          "detail": "bad: placement x must be a finite millimetre value, got nan"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/cad/assembly-report",
+        "body": "{\"spec\": {\"kind\": \"assembly\", \"items\": [{\"label\": \"bad\", \"x\": Infinity, \"spec\": {\"kind\": \"box\", \"length\": 10, \"width\": 10, \"height\": 10}}]}}"
+      },
+      "response": {
+        "status": 422,
+        "body": {
+          "detail": "bad: placement x must be a finite millimetre value, got inf"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/cad/assembly-bounds",
+        "body": "{\"spec\": {\"kind\": \"assembly\", \"items\": [{\"label\": \"bad\", \"x\": Infinity, \"spec\": {\"kind\": \"box\", \"length\": 10, \"width\": 10, \"height\": 10}}]}}"
+      },
+      "response": {
+        "status": 422,
+        "body": {
+          "detail": "bad: placement x must be a finite millimetre value, got inf"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/cad/assembly-report",
+        "body": "{\"spec\": {\"kind\": \"assembly\", \"items\": [{\"label\": \"bad\", \"x\": -Infinity, \"spec\": {\"kind\": \"box\", \"length\": 10, \"width\": 10, \"height\": 10}}]}}"
+      },
+      "response": {
+        "status": 422,
+        "body": {
+          "detail": "bad: placement x must be a finite millimetre value, got -inf"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/cad/assembly-bounds",
+        "body": "{\"spec\": {\"kind\": \"assembly\", \"items\": [{\"label\": \"bad\", \"x\": -Infinity, \"spec\": {\"kind\": \"box\", \"length\": 10, \"width\": 10, \"height\": 10}}]}}"
+      },
+      "response": {
+        "status": 422,
+        "body": {
+          "detail": "bad: placement x must be a finite millimetre value, got -inf"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/cad/assembly-report",
+        "body": "{\"spec\": {\"kind\": \"assembly\", \"items\": [{\"label\": \"bad\", \"x\": 1e999, \"spec\": {\"kind\": \"box\", \"length\": 10, \"width\": 10, \"height\": 10}}]}}"
+      },
+      "response": {
+        "status": 422,
+        "body": {
+          "detail": "bad: placement x must be a finite millimetre value, got inf"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/cad/assembly-bounds",
+        "body": "{\"spec\": {\"kind\": \"assembly\", \"items\": [{\"label\": \"bad\", \"x\": 1e999, \"spec\": {\"kind\": \"box\", \"length\": 10, \"width\": 10, \"height\": 10}}]}}"
+      },
+      "response": {
+        "status": 422,
+        "body": {
+          "detail": "bad: placement x must be a finite millimetre value, got inf"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/cad/assembly-report",
+        "body": {
+          "spec": {
+            "kind": "assembly",
+            "items": [
+              {
+                "label": "huge",
+                "x": 1.5e+308,
+                "spec": {
+                  "kind": "box",
+                  "length": 1e+308,
+                  "width": 10,
+                  "height": 10
+                }
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 422,
+        "body": {
+          "detail": "huge: transformed coordinate overflowed to a non-finite millimetre value"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/cad/documents",
+        "body": "{\"name\": \"bad create\", \"spec\": {\"kind\": \"assembly\", \"items\": [{\"label\": \"bad\", \"x\": NaN, \"spec\": {\"kind\": \"box\", \"length\": 10, \"width\": 10, \"height\": 10}}]}}"
+      },
+      "response": {
+        "status": 422,
+        "body": {
+          "detail": "bad: placement x must be a finite millimetre value, got nan"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/cad/documents",
+        "body": {
+          "name": "11.007 replay doc",
+          "spec": {
+            "kind": "assembly",
+            "items": [
+              {
+                "label": "cube-a",
+                "spec": {
+                  "kind": "box",
+                  "length": 10,
+                  "width": 10,
+                  "height": 10
+                },
+                "x": 0.0
+              },
+              {
+                "label": "cube-b",
+                "spec": {
+                  "kind": "box",
+                  "length": 10,
+                  "width": 10,
+                  "height": 10
+                },
+                "x": 100.0
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 201,
+        "body": {
+          "schema_version": 3,
+          "result_validity_version": 1,
+          "id": "ff72e6ad-3ec4-4add-b942-cd9f4f8e6573",
+          "name": "11.007 replay doc",
+          "revision": 1,
+          "spec": {
+            "kind": "assembly",
+            "items": [
+              {
+                "id": null,
+                "label": "cube-a",
+                "spec": {
+                  "kind": "box",
+                  "length": 10.0,
+                  "width": 10.0,
+                  "height": 10.0
+                },
+                "material_id": null,
+                "material_grade": null,
+                "density_kg_m3": null,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0,
+                "rx": 0.0,
+                "ry": 0.0,
+                "rz": 0.0,
+                "pattern": null
+              },
+              {
+                "id": null,
+                "label": "cube-b",
+                "spec": {
+                  "kind": "box",
+                  "length": 10.0,
+                  "width": 10.0,
+                  "height": 10.0
+                },
+                "material_id": null,
+                "material_grade": null,
+                "density_kg_m3": null,
+                "x": 100.0,
+                "y": 0.0,
+                "z": 0.0,
+                "rx": 0.0,
+                "ry": 0.0,
+                "rz": 0.0,
+                "pattern": null
+              }
+            ],
+            "mounting": null,
+            "mate_rules": []
+          },
+          "unit": "mm",
+          "coordinate_frame": "definition-local",
+          "material_id": null,
+          "density_kg_m3": null,
+          "material_snapshot": {
+            "material_id": null,
+            "name": null,
+            "density": {
+              "value": null,
+              "unit": "kg/m3",
+              "status": "unknown",
+              "source": null,
+              "source_revision": null,
+              "range": null,
+              "temperature_range_C": null,
+              "rights": null
+            },
+            "register_url": null,
+            "register_revision": null,
+            "grade": null
+          },
+          "drawing": null,
+          "created_at": "2026-12-25T11:23:54.633828+00:00",
+          "updated_at": "2026-12-25T11:23:54.633828+00:00",
+          "derived_mesh": {
+            "state": "not_generated",
+            "source_revision": null,
+            "role": "surface_rendering_only",
+            "valid_for_fea": false
+          },
+          "derived_results": {
+            "state": "not_measured",
+            "source_revision": null,
+            "authority": "derived_measurement"
+          },
+          "write_audit": [
+            {
+              "at": "2026-12-25T11:23:54.633828+00:00",
+              "base_revision": null,
+              "applied_revision": 1,
+              "strategy": "create"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "PUT",
+        "path": "/cad/documents/ff72e6ad-3ec4-4add-b942-cd9f4f8e6573",
+        "body": "{\"expected_revision\": 1, \"spec\": {\"kind\": \"assembly\", \"items\": [{\"label\": \"bad\", \"x\": NaN, \"spec\": {\"kind\": \"box\", \"length\": 10, \"width\": 10, \"height\": 10}}]}}"
+      },
+      "response": {
+        "status": 422,
+        "body": {
+          "detail": "bad: placement x must be a finite millimetre value, got nan"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/cad/documents/ff72e6ad-3ec4-4add-b942-cd9f4f8e6573",
+        "body": null
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "coordinate_frame": "definition-local",
+          "created_at": "2026-12-25T11:23:54.633828+00:00",
+          "density_kg_m3": null,
+          "derived_mesh": {
+            "role": "surface_rendering_only",
+            "source_revision": null,
+            "state": "not_generated",
+            "valid_for_fea": false
+          },
+          "drawing": null,
+          "id": "ff72e6ad-3ec4-4add-b942-cd9f4f8e6573",
+          "material_id": null,
+          "material_snapshot": {
+            "density": {
+              "range": null,
+              "rights": null,
+              "source": null,
+              "source_revision": null,
+              "status": "unknown",
+              "temperature_range_C": null,
+              "unit": "kg/m3",
+              "value": null
+            },
+            "grade": null,
+            "material_id": null,
+            "name": null,
+            "register_revision": null,
+            "register_url": null
+          },
+          "name": "11.007 replay doc",
+          "result_validity_version": 1,
+          "revision": 1,
+          "schema_version": 3,
+          "spec": {
+            "items": [
+              {
+                "density_kg_m3": null,
+                "id": null,
+                "label": "cube-a",
+                "material_grade": null,
+                "material_id": null,
+                "pattern": null,
+                "rx": 0.0,
+                "ry": 0.0,
+                "rz": 0.0,
+                "spec": {
+                  "height": 10.0,
+                  "kind": "box",
+                  "length": 10.0,
+                  "width": 10.0
+                },
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0
+              },
+              {
+                "density_kg_m3": null,
+                "id": null,
+                "label": "cube-b",
+                "material_grade": null,
+                "material_id": null,
+                "pattern": null,
+                "rx": 0.0,
+                "ry": 0.0,
+                "rz": 0.0,
+                "spec": {
+                  "height": 10.0,
+                  "kind": "box",
+                  "length": 10.0,
+                  "width": 10.0
+                },
+                "x": 100.0,
+                "y": 0.0,
+                "z": 0.0
+              }
+            ],
+            "kind": "assembly",
+            "mate_rules": [],
+            "mounting": null
+          },
+          "unit": "mm",
+          "updated_at": "2026-12-25T11:23:54.633828+00:00",
+          "write_audit": [
+            {
+              "applied_revision": 1,
+              "at": "2026-12-25T11:23:54.633828+00:00",
+              "base_revision": null,
+              "strategy": "create"
+            }
+          ],
+          "derived_results": {
+            "authority": "derived_measurement",
+            "source_revision": null,
+            "state": "not_measured"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/cad/assembly-report",
+        "body": {
+          "document_id": "ff72e6ad-3ec4-4add-b942-cd9f4f8e6573",
+          "expected_revision": 1
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "status": "success",
+          "frame": {
+            "name": "assembly_world",
+            "description": "assembly root frame; +X/+Y/+Z right-handed, origin at root, no implicit scale",
+            "units": "mm",
+            "angles": "deg",
+            "placement": "world = T(x,y,z) @ Rz(rz) @ Ry(ry) @ Rx(rx) @ local"
+          },
+          "density_kg_m3": null,
+          "geometry_representation": "triangulated_solid",
+          "measurement_method": "mesh_integration",
+          "items": [
+            {
+              "index": 0,
+              "occurrence_id": "occurrence-0",
+              "world_matrix": [
+                [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              ],
+              "label": "cube-a",
+              "bom_row_id": "76830cf8fef6a02e547846b7981592b3af32ec33a3a982bff96c3a9da497ec70",
+              "geometry_revision": "62c784e41d64a4198a8b3b4fcd77f93f5828e9ad7257118fb3c0300d553d153e",
+              "material_id": null,
+              "material_grade": null,
+              "volume_mm3": 1000.0,
+              "density_kg_m3": null,
+              "density_status": "unknown",
+              "mass_kg": null,
+              "center_of_mass_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "world_bounds": {
+                "min_mm": [
+                  -5.0,
+                  -5.0,
+                  -5.0
+                ],
+                "max_mm": [
+                  5.0,
+                  5.0,
+                  5.0
+                ],
+                "size_mm": [
+                  10.0,
+                  10.0,
+                  10.0
+                ],
+                "center_mm": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "diagonal_mm": 17.3205
+              },
+              "bbox_size_mm": [
+                10.0,
+                10.0,
+                10.0
+              ],
+              "local_bounds": {
+                "size_mm": [
+                  10.0,
+                  10.0,
+                  10.0
+                ]
+              },
+              "local_size_mm": [
+                10.0,
+                10.0,
+                10.0
+              ],
+              "placement": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0,
+                "rx": 0.0,
+                "ry": 0.0,
+                "rz": 0.0
+              },
+              "pattern_index": null,
+              "triangles": 12,
+              "geometry_representation": "triangulated_solid",
+              "measurement_method": "mesh_integration",
+              "inertia_kg_m2": null
+            },
+            {
+              "index": 1,
+              "occurrence_id": "occurrence-1",
+              "world_matrix": [
+                [
+                  1.0,
+                  0.0,
+                  0.0,
+                  100.0
+                ],
+                [
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              ],
+              "label": "cube-b",
+              "bom_row_id": "76830cf8fef6a02e547846b7981592b3af32ec33a3a982bff96c3a9da497ec70",
+              "geometry_revision": "62c784e41d64a4198a8b3b4fcd77f93f5828e9ad7257118fb3c0300d553d153e",
+              "material_id": null,
+              "material_grade": null,
+              "volume_mm3": 1000.0,
+              "density_kg_m3": null,
+              "density_status": "unknown",
+              "mass_kg": null,
+              "center_of_mass_mm": [
+                100.0,
+                0.0,
+                0.0
+              ],
+              "world_bounds": {
+                "min_mm": [
+                  95.0,
+                  -5.0,
+                  -5.0
+                ],
+                "max_mm": [
+                  105.0,
+                  5.0,
+                  5.0
+                ],
+                "size_mm": [
+                  10.0,
+                  10.0,
+                  10.0
+                ],
+                "center_mm": [
+                  100.0,
+                  0.0,
+                  0.0
+                ],
+                "diagonal_mm": 17.3205
+              },
+              "bbox_size_mm": [
+                10.0,
+                10.0,
+                10.0
+              ],
+              "local_bounds": {
+                "size_mm": [
+                  10.0,
+                  10.0,
+                  10.0
+                ]
+              },
+              "local_size_mm": [
+                10.0,
+                10.0,
+                10.0
+              ],
+              "placement": {
+                "x": 100.0,
+                "y": 0.0,
+                "z": 0.0,
+                "rx": 0.0,
+                "ry": 0.0,
+                "rz": 0.0
+              },
+              "pattern_index": null,
+              "triangles": 12,
+              "geometry_representation": "triangulated_solid",
+              "measurement_method": "mesh_integration",
+              "inertia_kg_m2": null
+            }
+          ],
+          "bom": [
+            {
+              "row_id": "76830cf8fef6a02e547846b7981592b3af32ec33a3a982bff96c3a9da497ec70",
+              "geometry_revision": "62c784e41d64a4198a8b3b4fcd77f93f5828e9ad7257118fb3c0300d553d153e",
+              "label": "cube-a",
+              "spec_kind": "box",
+              "material_id": null,
+              "material_grade": null,
+              "density_kg_m3": null,
+              "density_status": "unknown",
+              "quantity": 2,
+              "unit_volume_mm3": 1000.0,
+              "unit_mass_kg": null,
+              "item_indices": [
+                0,
+                1
+              ],
+              "item_labels": [
+                "cube-a",
+                "cube-b"
+              ],
+              "known_total_mass_kg": 0.0,
+              "total_mass_kg": null
+            }
+          ],
+          "item_to_bom_row": {
+            "0": "76830cf8fef6a02e547846b7981592b3af32ec33a3a982bff96c3a9da497ec70",
+            "1": "76830cf8fef6a02e547846b7981592b3af32ec33a3a982bff96c3a9da497ec70"
+          },
+          "system": {
+            "center_of_mass_mm": null,
+            "inertia_kg_m2": null,
+            "bounds": {
+              "min_mm": [
+                -5.0,
+                -5.0,
+                -5.0
+              ],
+              "max_mm": [
+                105.0,
+                5.0,
+                5.0
+              ],
+              "size_mm": [
+                110.0,
+                10.0,
+                10.0
+              ],
+              "center_mm": [
+                50.0,
+                0.0,
+                0.0
+              ],
+              "diagonal_mm": 110.9054
+            },
+            "bbox_min_mm": [
+              -5.0,
+              -5.0,
+              -5.0
+            ],
+            "bbox_max_mm": [
+              105.0,
+              5.0,
+              5.0
+            ],
+            "bbox_size_mm": [
+              110.0,
+              10.0,
+              10.0
+            ]
+          },
+          "total": {
+            "count": 2,
+            "volume_mm3": 2000.0,
+            "mass_kg": null,
+            "known_mass_kg": 0.0,
+            "mass_complete": false,
+            "unknown_density_item_indices": [
+              0,
+              1
+            ],
+            "note": "volumes summed without overlap correction \u2014 run /cad/assembly-clash for the full pairwise matrix"
+          },
+          "bounds_note": "system.bounds is the envelope of every placed occurrence measured from its transformed vertices in the declared frame; local_size_mm on each item keeps the authored size of the source geometry",
+          "revision": 1,
+          "document_id": "ff72e6ad-3ec4-4add-b942-cd9f4f8e6573"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/cad/assembly-report",
+        "body": {
+          "document_id": "ff72e6ad-3ec4-4add-b942-cd9f4f8e6573",
+          "expected_revision": 7
+        }
+      },
+      "response": {
+        "status": 409,
+        "body": {
+          "detail": "stale assembly revision 7; current revision is 1"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "PUT",
+        "path": "/cad/documents/ff72e6ad-3ec4-4add-b942-cd9f4f8e6573",
+        "body": {
+          "expected_revision": 1,
+          "spec": {
+            "kind": "assembly",
+            "items": [
+              {
+                "label": "a",
+                "x": 0.0,
+                "spec": {
+                  "kind": "box",
+                  "length": -5,
+                  "width": 10,
+                  "height": 10
+                }
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 422,
+        "body": {
+          "detail": [
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "BoxSpec",
+                "kind"
+              ],
+              "msg": "Input should be 'box'",
+              "input": "assembly",
+              "ctx": {
+                "expected": "'box'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "CylinderSpec",
+                "kind"
+              ],
+              "msg": "Input should be 'cylinder'",
+              "input": "assembly",
+              "ctx": {
+                "expected": "'cylinder'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "SphereSpec",
+                "kind"
+              ],
+              "msg": "Input should be 'sphere'",
+              "input": "assembly",
+              "ctx": {
+                "expected": "'sphere'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "TubeSpec",
+                "kind"
+              ],
+              "msg": "Input should be 'tube'",
+              "input": "assembly",
+              "ctx": {
+                "expected": "'tube'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "SketchSpec",
+                "kind"
+              ],
+              "msg": "Input should be 'sketch'",
+              "input": "assembly",
+              "ctx": {
+                "expected": "'sketch'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "spec",
+                "SketchSpec",
+                "points"
+              ],
+              "msg": "Field required",
+              "input": {
+                "kind": "assembly",
+                "items": [
+                  {
+                    "label": "a",
+                    "x": 0.0,
+                    "spec": {
+                      "kind": "box",
+                      "length": -5,
+                      "width": 10,
+                      "height": 10
+                    }
+                  }
+                ]
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/missing"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "ExtrusionSpec",
+                "kind"
+              ],
+              "msg": "Input should be 'extrusion'",
+              "input": "assembly",
+              "ctx": {
+                "expected": "'extrusion'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "spec",
+                "ExtrusionSpec",
+                "sketch_ref"
+              ],
+              "msg": "Field required",
+              "input": {
+                "kind": "assembly",
+                "items": [
+                  {
+                    "label": "a",
+                    "x": 0.0,
+                    "spec": {
+                      "kind": "box",
+                      "length": -5,
+                      "width": 10,
+                      "height": 10
+                    }
+                  }
+                ]
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/missing"
+            },
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "spec",
+                "ExtrusionSpec",
+                "profile"
+              ],
+              "msg": "Field required",
+              "input": {
+                "kind": "assembly",
+                "items": [
+                  {
+                    "label": "a",
+                    "x": 0.0,
+                    "spec": {
+                      "kind": "box",
+                      "length": -5,
+                      "width": 10,
+                      "height": 10
+                    }
+                  }
+                ]
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/missing"
+            },
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "spec",
+                "ExtrusionSpec",
+                "thickness"
+              ],
+              "msg": "Field required",
+              "input": {
+                "kind": "assembly",
+                "items": [
+                  {
+                    "label": "a",
+                    "x": 0.0,
+                    "spec": {
+                      "kind": "box",
+                      "length": -5,
+                      "width": 10,
+                      "height": 10
+                    }
+                  }
+                ]
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/missing"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "function-after[check_plate(), PlateSpec]",
+                "kind"
+              ],
+              "msg": "Input should be 'plate'",
+              "input": "assembly",
+              "ctx": {
+                "expected": "'plate'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "spec",
+                "function-after[check_plate(), PlateSpec]",
+                "extrusion"
+              ],
+              "msg": "Field required",
+              "input": {
+                "kind": "assembly",
+                "items": [
+                  {
+                    "label": "a",
+                    "x": 0.0,
+                    "spec": {
+                      "kind": "box",
+                      "length": -5,
+                      "width": 10,
+                      "height": 10
+                    }
+                  }
+                ]
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/missing"
+            },
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "spec",
+                "function-after[check_plate(), PlateSpec]",
+                "history"
+              ],
+              "msg": "Field required",
+              "input": {
+                "kind": "assembly",
+                "items": [
+                  {
+                    "label": "a",
+                    "x": 0.0,
+                    "spec": {
+                      "kind": "box",
+                      "length": -5,
+                      "width": 10,
+                      "height": 10
+                    }
+                  }
+                ]
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/missing"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "BooleanSpec",
+                "kind"
+              ],
+              "msg": "Input should be 'boolean'",
+              "input": "assembly",
+              "ctx": {
+                "expected": "'boolean'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "spec",
+                "BooleanSpec",
+                "op"
+              ],
+              "msg": "Field required",
+              "input": {
+                "kind": "assembly",
+                "items": [
+                  {
+                    "label": "a",
+                    "x": 0.0,
+                    "spec": {
+                      "kind": "box",
+                      "length": -5,
+                      "width": 10,
+                      "height": 10
+                    }
+                  }
+                ]
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/missing"
+            },
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "spec",
+                "BooleanSpec",
+                "a"
+              ],
+              "msg": "Field required",
+              "input": {
+                "kind": "assembly",
+                "items": [
+                  {
+                    "label": "a",
+                    "x": 0.0,
+                    "spec": {
+                      "kind": "box",
+                      "length": -5,
+                      "width": 10,
+                      "height": 10
+                    }
+                  }
+                ]
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/missing"
+            },
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "spec",
+                "BooleanSpec",
+                "b"
+              ],
+              "msg": "Field required",
+              "input": {
+                "kind": "assembly",
+                "items": [
+                  {
+                    "label": "a",
+                    "x": 0.0,
+                    "spec": {
+                      "kind": "box",
+                      "length": -5,
+                      "width": 10,
+                      "height": 10
+                    }
+                  }
+                ]
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/missing"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "RevolveSpec",
+                "kind"
+              ],
+              "msg": "Input should be 'revolve'",
+              "input": "assembly",
+              "ctx": {
+                "expected": "'revolve'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "spec",
+                "RevolveSpec",
+                "profile"
+              ],
+              "msg": "Field required",
+              "input": {
+                "kind": "assembly",
+                "items": [
+                  {
+                    "label": "a",
+                    "x": 0.0,
+                    "spec": {
+                      "kind": "box",
+                      "length": -5,
+                      "width": 10,
+                      "height": 10
+                    }
+                  }
+                ]
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/missing"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "PatternSpec",
+                "kind"
+              ],
+              "msg": "Input should be 'pattern'",
+              "input": "assembly",
+              "ctx": {
+                "expected": "'pattern'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "spec",
+                "PatternSpec",
+                "base"
+              ],
+              "msg": "Field required",
+              "input": {
+                "kind": "assembly",
+                "items": [
+                  {
+                    "label": "a",
+                    "x": 0.0,
+                    "spec": {
+                      "kind": "box",
+                      "length": -5,
+                      "width": 10,
+                      "height": 10
+                    }
+                  }
+                ]
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/missing"
+            },
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "spec",
+                "PatternSpec",
+                "cutter"
+              ],
+              "msg": "Field required",
+              "input": {
+                "kind": "assembly",
+                "items": [
+                  {
+                    "label": "a",
+                    "x": 0.0,
+                    "spec": {
+                      "kind": "box",
+                      "length": -5,
+                      "width": 10,
+                      "height": 10
+                    }
+                  }
+                ]
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/missing"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "TranslateSpec",
+                "kind"
+              ],
+              "msg": "Input should be 'translate'",
+              "input": "assembly",
+              "ctx": {
+                "expected": "'translate'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "spec",
+                "TranslateSpec",
+                "spec"
+              ],
+              "msg": "Field required",
+              "input": {
+                "kind": "assembly",
+                "items": [
+                  {
+                    "label": "a",
+                    "x": 0.0,
+                    "spec": {
+                      "kind": "box",
+                      "length": -5,
+                      "width": 10,
+                      "height": 10
+                    }
+                  }
+                ]
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/missing"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "ThreadSpec",
+                "kind"
+              ],
+              "msg": "Input should be 'thread'",
+              "input": "assembly",
+              "ctx": {
+                "expected": "'thread'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "FastenerSpec",
+                "kind"
+              ],
+              "msg": "Input should be 'fastener'",
+              "input": "assembly",
+              "ctx": {
+                "expected": "'fastener'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "spec",
+                "FastenerSpec",
+                "part"
+              ],
+              "msg": "Field required",
+              "input": {
+                "kind": "assembly",
+                "items": [
+                  {
+                    "label": "a",
+                    "x": 0.0,
+                    "spec": {
+                      "kind": "box",
+                      "length": -5,
+                      "width": 10,
+                      "height": 10
+                    }
+                  }
+                ]
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/missing"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "GearSpec",
+                "kind"
+              ],
+              "msg": "Input should be 'gear'",
+              "input": "assembly",
+              "ctx": {
+                "expected": "'gear'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "GearPairSpec",
+                "kind"
+              ],
+              "msg": "Input should be 'gear_pair'",
+              "input": "assembly",
+              "ctx": {
+                "expected": "'gear_pair'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "SprocketSpec",
+                "kind"
+              ],
+              "msg": "Input should be 'sprocket'",
+              "input": "assembly",
+              "ctx": {
+                "expected": "'sprocket'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "PulleySpec",
+                "kind"
+              ],
+              "msg": "Input should be 'pulley'",
+              "input": "assembly",
+              "ctx": {
+                "expected": "'pulley'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "ShaftSpec",
+                "kind"
+              ],
+              "msg": "Input should be 'shaft'",
+              "input": "assembly",
+              "ctx": {
+                "expected": "'shaft'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "SpringSpec",
+                "kind"
+              ],
+              "msg": "Input should be 'spring'",
+              "input": "assembly",
+              "ctx": {
+                "expected": "'spring'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "BearingSpec",
+                "kind"
+              ],
+              "msg": "Input should be 'bearing'",
+              "input": "assembly",
+              "ctx": {
+                "expected": "'bearing'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "ProfileSpec",
+                "kind"
+              ],
+              "msg": "Input should be 'profile'",
+              "input": "assembly",
+              "ctx": {
+                "expected": "'profile'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "TSlotSpec",
+                "kind"
+              ],
+              "msg": "Input should be 'tslot'",
+              "input": "assembly",
+              "ctx": {
+                "expected": "'tslot'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "greater_than",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "BoxSpec",
+                "length"
+              ],
+              "msg": "Input should be greater than 0",
+              "input": -5,
+              "ctx": {
+                "gt": 0.0
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/greater_than"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "CylinderSpec",
+                "kind"
+              ],
+              "msg": "Input should be 'cylinder'",
+              "input": "box",
+              "ctx": {
+                "expected": "'cylinder'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "SphereSpec",
+                "kind"
+              ],
+              "msg": "Input should be 'sphere'",
+              "input": "box",
+              "ctx": {
+                "expected": "'sphere'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "TubeSpec",
+                "kind"
+              ],
+              "msg": "Input should be 'tube'",
+              "input": "box",
+              "ctx": {
+                "expected": "'tube'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "SketchSpec",
+                "kind"
+              ],
+              "msg": "Input should be 'sketch'",
+              "input": "box",
+              "ctx": {
+                "expected": "'sketch'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "SketchSpec",
+                "points"
+              ],
+              "msg": "Field required",
+              "input": {
+                "kind": "box",
+                "length": -5,
+                "width": 10,
+                "height": 10
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/missing"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "ExtrusionSpec",
+                "kind"
+              ],
+              "msg": "Input should be 'extrusion'",
+              "input": "box",
+              "ctx": {
+                "expected": "'extrusion'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "ExtrusionSpec",
+                "sketch_ref"
+              ],
+              "msg": "Field required",
+              "input": {
+                "kind": "box",
+                "length": -5,
+                "width": 10,
+                "height": 10
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/missing"
+            },
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "ExtrusionSpec",
+                "profile"
+              ],
+              "msg": "Field required",
+              "input": {
+                "kind": "box",
+                "length": -5,
+                "width": 10,
+                "height": 10
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/missing"
+            },
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "ExtrusionSpec",
+                "thickness"
+              ],
+              "msg": "Field required",
+              "input": {
+                "kind": "box",
+                "length": -5,
+                "width": 10,
+                "height": 10
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/missing"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "function-after[check_plate(), PlateSpec]",
+                "kind"
+              ],
+              "msg": "Input should be 'plate'",
+              "input": "box",
+              "ctx": {
+                "expected": "'plate'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "function-after[check_plate(), PlateSpec]",
+                "extrusion"
+              ],
+              "msg": "Field required",
+              "input": {
+                "kind": "box",
+                "length": -5,
+                "width": 10,
+                "height": 10
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/missing"
+            },
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "function-after[check_plate(), PlateSpec]",
+                "history"
+              ],
+              "msg": "Field required",
+              "input": {
+                "kind": "box",
+                "length": -5,
+                "width": 10,
+                "height": 10
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/missing"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "BooleanSpec",
+                "kind"
+              ],
+              "msg": "Input should be 'boolean'",
+              "input": "box",
+              "ctx": {
+                "expected": "'boolean'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "BooleanSpec",
+                "op"
+              ],
+              "msg": "Field required",
+              "input": {
+                "kind": "box",
+                "length": -5,
+                "width": 10,
+                "height": 10
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/missing"
+            },
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "BooleanSpec",
+                "a"
+              ],
+              "msg": "Field required",
+              "input": {
+                "kind": "box",
+                "length": -5,
+                "width": 10,
+                "height": 10
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/missing"
+            },
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "BooleanSpec",
+                "b"
+              ],
+              "msg": "Field required",
+              "input": {
+                "kind": "box",
+                "length": -5,
+                "width": 10,
+                "height": 10
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/missing"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "RevolveSpec",
+                "kind"
+              ],
+              "msg": "Input should be 'revolve'",
+              "input": "box",
+              "ctx": {
+                "expected": "'revolve'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "RevolveSpec",
+                "profile"
+              ],
+              "msg": "Field required",
+              "input": {
+                "kind": "box",
+                "length": -5,
+                "width": 10,
+                "height": 10
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/missing"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "PatternSpec",
+                "kind"
+              ],
+              "msg": "Input should be 'pattern'",
+              "input": "box",
+              "ctx": {
+                "expected": "'pattern'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "PatternSpec",
+                "base"
+              ],
+              "msg": "Field required",
+              "input": {
+                "kind": "box",
+                "length": -5,
+                "width": 10,
+                "height": 10
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/missing"
+            },
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "PatternSpec",
+                "cutter"
+              ],
+              "msg": "Field required",
+              "input": {
+                "kind": "box",
+                "length": -5,
+                "width": 10,
+                "height": 10
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/missing"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "TranslateSpec",
+                "kind"
+              ],
+              "msg": "Input should be 'translate'",
+              "input": "box",
+              "ctx": {
+                "expected": "'translate'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "TranslateSpec",
+                "spec"
+              ],
+              "msg": "Field required",
+              "input": {
+                "kind": "box",
+                "length": -5,
+                "width": 10,
+                "height": 10
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/missing"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "ThreadSpec",
+                "kind"
+              ],
+              "msg": "Input should be 'thread'",
+              "input": "box",
+              "ctx": {
+                "expected": "'thread'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "greater_than",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "ThreadSpec",
+                "length"
+              ],
+              "msg": "Input should be greater than 0",
+              "input": -5,
+              "ctx": {
+                "gt": 0.0
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/greater_than"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "FastenerSpec",
+                "kind"
+              ],
+              "msg": "Input should be 'fastener'",
+              "input": "box",
+              "ctx": {
+                "expected": "'fastener'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "FastenerSpec",
+                "part"
+              ],
+              "msg": "Field required",
+              "input": {
+                "kind": "box",
+                "length": -5,
+                "width": 10,
+                "height": 10
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/missing"
+            },
+            {
+              "type": "greater_than",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "FastenerSpec",
+                "length"
+              ],
+              "msg": "Input should be greater than 0",
+              "input": -5,
+              "ctx": {
+                "gt": 0.0
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/greater_than"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "GearSpec",
+                "kind"
+              ],
+              "msg": "Input should be 'gear'",
+              "input": "box",
+              "ctx": {
+                "expected": "'gear'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "GearPairSpec",
+                "kind"
+              ],
+              "msg": "Input should be 'gear_pair'",
+              "input": "box",
+              "ctx": {
+                "expected": "'gear_pair'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "SprocketSpec",
+                "kind"
+              ],
+              "msg": "Input should be 'sprocket'",
+              "input": "box",
+              "ctx": {
+                "expected": "'sprocket'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "PulleySpec",
+                "kind"
+              ],
+              "msg": "Input should be 'pulley'",
+              "input": "box",
+              "ctx": {
+                "expected": "'pulley'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "ShaftSpec",
+                "kind"
+              ],
+              "msg": "Input should be 'shaft'",
+              "input": "box",
+              "ctx": {
+                "expected": "'shaft'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "SpringSpec",
+                "kind"
+              ],
+              "msg": "Input should be 'spring'",
+              "input": "box",
+              "ctx": {
+                "expected": "'spring'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "BearingSpec",
+                "kind"
+              ],
+              "msg": "Input should be 'bearing'",
+              "input": "box",
+              "ctx": {
+                "expected": "'bearing'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "ProfileSpec",
+                "kind"
+              ],
+              "msg": "Input should be 'profile'",
+              "input": "box",
+              "ctx": {
+                "expected": "'profile'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "TSlotSpec",
+                "kind"
+              ],
+              "msg": "Input should be 'tslot'",
+              "input": "box",
+              "ctx": {
+                "expected": "'tslot'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "literal_error",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "AssemblySpec",
+                "kind"
+              ],
+              "msg": "Input should be 'assembly'",
+              "input": "box",
+              "ctx": {
+                "expected": "'assembly'"
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/literal_error"
+            },
+            {
+              "type": "missing",
+              "loc": [
+                "body",
+                "spec",
+                "AssemblySpec",
+                "items",
+                0,
+                "spec",
+                "AssemblySpec",
+                "items"
+              ],
+              "msg": "Field required",
+              "input": {
+                "kind": "box",
+                "length": -5,
+                "width": 10,
+                "height": 10
+              },
+              "url": "https://errors.pydantic.dev/2.5/v/missing"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "PUT",
+        "path": "/cad/documents/ff72e6ad-3ec4-4add-b942-cd9f4f8e6573",
+        "body": {
+          "expected_revision": 1,
+          "spec": {
+            "kind": "assembly",
+            "items": [
+              {
+                "label": "cube-a",
+                "spec": {
+                  "kind": "box",
+                  "length": 10,
+                  "width": 10,
+                  "height": 10
+                },
+                "x": 0.0
+              },
+              {
+                "label": "cube-b",
+                "spec": {
+                  "kind": "box",
+                  "length": 10,
+                  "width": 10,
+                  "height": 10
+                },
+                "x": 40.0
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "coordinate_frame": "definition-local",
+          "created_at": "2026-12-25T11:23:54.633828+00:00",
+          "density_kg_m3": null,
+          "derived_mesh": {
+            "state": "invalidated_by_source_revision",
+            "source_revision": null,
+            "role": "surface_rendering_only"
+          },
+          "drawing": null,
+          "id": "ff72e6ad-3ec4-4add-b942-cd9f4f8e6573",
+          "material_id": null,
+          "material_snapshot": {
+            "density": {
+              "range": null,
+              "rights": null,
+              "source": null,
+              "source_revision": null,
+              "status": "unknown",
+              "temperature_range_C": null,
+              "unit": "kg/m3",
+              "value": null
+            },
+            "grade": null,
+            "material_id": null,
+            "name": null,
+            "register_revision": null,
+            "register_url": null
+          },
+          "name": "11.007 replay doc",
+          "result_validity_version": 1,
+          "revision": 2,
+          "schema_version": 3,
+          "spec": {
+            "kind": "assembly",
+            "items": [
+              {
+                "id": null,
+                "label": "cube-a",
+                "spec": {
+                  "kind": "box",
+                  "length": 10.0,
+                  "width": 10.0,
+                  "height": 10.0
+                },
+                "material_id": null,
+                "material_grade": null,
+                "density_kg_m3": null,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0,
+                "rx": 0.0,
+                "ry": 0.0,
+                "rz": 0.0,
+                "pattern": null
+              },
+              {
+                "id": null,
+                "label": "cube-b",
+                "spec": {
+                  "kind": "box",
+                  "length": 10.0,
+                  "width": 10.0,
+                  "height": 10.0
+                },
+                "material_id": null,
+                "material_grade": null,
+                "density_kg_m3": null,
+                "x": 40.0,
+                "y": 0.0,
+                "z": 0.0,
+                "rx": 0.0,
+                "ry": 0.0,
+                "rz": 0.0,
+                "pattern": null
+              }
+            ],
+            "mounting": null,
+            "mate_rules": []
+          },
+          "unit": "mm",
+          "updated_at": "2026-12-25T11:23:54.760585+00:00",
+          "write_audit": [
+            {
+              "applied_revision": 1,
+              "at": "2026-12-25T11:23:54.633828+00:00",
+              "base_revision": null,
+              "strategy": "create"
+            },
+            {
+              "at": "2026-12-25T11:23:54.760585+00:00",
+              "base_revision": 1,
+              "applied_revision": 2,
+              "strategy": "direct"
+            }
+          ],
+          "derived_results": {
+            "state": "invalidated_by_source_revision",
+            "source_revision": null,
+            "authority": "derived_measurement"
+          }
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/cad/assembly-report",
+        "body": {
+          "document_id": "ff72e6ad-3ec4-4add-b942-cd9f4f8e6573",
+          "expected_revision": 2
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "status": "success",
+          "frame": {
+            "name": "assembly_world",
+            "description": "assembly root frame; +X/+Y/+Z right-handed, origin at root, no implicit scale",
+            "units": "mm",
+            "angles": "deg",
+            "placement": "world = T(x,y,z) @ Rz(rz) @ Ry(ry) @ Rx(rx) @ local"
+          },
+          "density_kg_m3": null,
+          "geometry_representation": "triangulated_solid",
+          "measurement_method": "mesh_integration",
+          "items": [
+            {
+              "index": 0,
+              "occurrence_id": "occurrence-0",
+              "world_matrix": [
+                [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              ],
+              "label": "cube-a",
+              "bom_row_id": "76830cf8fef6a02e547846b7981592b3af32ec33a3a982bff96c3a9da497ec70",
+              "geometry_revision": "62c784e41d64a4198a8b3b4fcd77f93f5828e9ad7257118fb3c0300d553d153e",
+              "material_id": null,
+              "material_grade": null,
+              "volume_mm3": 1000.0,
+              "density_kg_m3": null,
+              "density_status": "unknown",
+              "mass_kg": null,
+              "center_of_mass_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "world_bounds": {
+                "min_mm": [
+                  -5.0,
+                  -5.0,
+                  -5.0
+                ],
+                "max_mm": [
+                  5.0,
+                  5.0,
+                  5.0
+                ],
+                "size_mm": [
+                  10.0,
+                  10.0,
+                  10.0
+                ],
+                "center_mm": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "diagonal_mm": 17.3205
+              },
+              "bbox_size_mm": [
+                10.0,
+                10.0,
+                10.0
+              ],
+              "local_bounds": {
+                "size_mm": [
+                  10.0,
+                  10.0,
+                  10.0
+                ]
+              },
+              "local_size_mm": [
+                10.0,
+                10.0,
+                10.0
+              ],
+              "placement": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0,
+                "rx": 0.0,
+                "ry": 0.0,
+                "rz": 0.0
+              },
+              "pattern_index": null,
+              "triangles": 12,
+              "geometry_representation": "triangulated_solid",
+              "measurement_method": "mesh_integration",
+              "inertia_kg_m2": null
+            },
+            {
+              "index": 1,
+              "occurrence_id": "occurrence-1",
+              "world_matrix": [
+                [
+                  1.0,
+                  0.0,
+                  0.0,
+                  40.0
+                ],
+                [
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              ],
+              "label": "cube-b",
+              "bom_row_id": "76830cf8fef6a02e547846b7981592b3af32ec33a3a982bff96c3a9da497ec70",
+              "geometry_revision": "62c784e41d64a4198a8b3b4fcd77f93f5828e9ad7257118fb3c0300d553d153e",
+              "material_id": null,
+              "material_grade": null,
+              "volume_mm3": 1000.0,
+              "density_kg_m3": null,
+              "density_status": "unknown",
+              "mass_kg": null,
+              "center_of_mass_mm": [
+                40.0,
+                0.0,
+                0.0
+              ],
+              "world_bounds": {
+                "min_mm": [
+                  35.0,
+                  -5.0,
+                  -5.0
+                ],
+                "max_mm": [
+                  45.0,
+                  5.0,
+                  5.0
+                ],
+                "size_mm": [
+                  10.0,
+                  10.0,
+                  10.0
+                ],
+                "center_mm": [
+                  40.0,
+                  0.0,
+                  0.0
+                ],
+                "diagonal_mm": 17.3205
+              },
+              "bbox_size_mm": [
+                10.0,
+                10.0,
+                10.0
+              ],
+              "local_bounds": {
+                "size_mm": [
+                  10.0,
+                  10.0,
+                  10.0
+                ]
+              },
+              "local_size_mm": [
+                10.0,
+                10.0,
+                10.0
+              ],
+              "placement": {
+                "x": 40.0,
+                "y": 0.0,
+                "z": 0.0,
+                "rx": 0.0,
+                "ry": 0.0,
+                "rz": 0.0
+              },
+              "pattern_index": null,
+              "triangles": 12,
+              "geometry_representation": "triangulated_solid",
+              "measurement_method": "mesh_integration",
+              "inertia_kg_m2": null
+            }
+          ],
+          "bom": [
+            {
+              "row_id": "76830cf8fef6a02e547846b7981592b3af32ec33a3a982bff96c3a9da497ec70",
+              "geometry_revision": "62c784e41d64a4198a8b3b4fcd77f93f5828e9ad7257118fb3c0300d553d153e",
+              "label": "cube-a",
+              "spec_kind": "box",
+              "material_id": null,
+              "material_grade": null,
+              "density_kg_m3": null,
+              "density_status": "unknown",
+              "quantity": 2,
+              "unit_volume_mm3": 1000.0,
+              "unit_mass_kg": null,
+              "item_indices": [
+                0,
+                1
+              ],
+              "item_labels": [
+                "cube-a",
+                "cube-b"
+              ],
+              "known_total_mass_kg": 0.0,
+              "total_mass_kg": null
+            }
+          ],
+          "item_to_bom_row": {
+            "0": "76830cf8fef6a02e547846b7981592b3af32ec33a3a982bff96c3a9da497ec70",
+            "1": "76830cf8fef6a02e547846b7981592b3af32ec33a3a982bff96c3a9da497ec70"
+          },
+          "system": {
+            "center_of_mass_mm": null,
+            "inertia_kg_m2": null,
+            "bounds": {
+              "min_mm": [
+                -5.0,
+                -5.0,
+                -5.0
+              ],
+              "max_mm": [
+                45.0,
+                5.0,
+                5.0
+              ],
+              "size_mm": [
+                50.0,
+                10.0,
+                10.0
+              ],
+              "center_mm": [
+                20.0,
+                0.0,
+                0.0
+              ],
+              "diagonal_mm": 51.9615
+            },
+            "bbox_min_mm": [
+              -5.0,
+              -5.0,
+              -5.0
+            ],
+            "bbox_max_mm": [
+              45.0,
+              5.0,
+              5.0
+            ],
+            "bbox_size_mm": [
+              50.0,
+              10.0,
+              10.0
+            ]
+          },
+          "total": {
+            "count": 2,
+            "volume_mm3": 2000.0,
+            "mass_kg": null,
+            "known_mass_kg": 0.0,
+            "mass_complete": false,
+            "unknown_density_item_indices": [
+              0,
+              1
+            ],
+            "note": "volumes summed without overlap correction \u2014 run /cad/assembly-clash for the full pairwise matrix"
+          },
+          "bounds_note": "system.bounds is the envelope of every placed occurrence measured from its transformed vertices in the declared frame; local_size_mm on each item keeps the authored size of the source geometry",
+          "revision": 2,
+          "document_id": "ff72e6ad-3ec4-4add-b942-cd9f4f8e6573"
+        }
+      }
+    }
+  ],
+  "key_trace": [
+    {
+      "request": {
+        "method": "POST",
+        "path": "/cad/assembly-report",
+        "body": {
+          "spec": {
+            "kind": "assembly",
+            "items": [
+              {
+                "label": "cube-a",
+                "spec": {
+                  "kind": "box",
+                  "length": 10,
+                  "width": 10,
+                  "height": 10
+                },
+                "x": 0.0
+              },
+              {
+                "label": "cube-b",
+                "spec": {
+                  "kind": "box",
+                  "length": 10,
+                  "width": 10,
+                  "height": 10
+                },
+                "x": 100.0
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "status": "success",
+          "frame": {
+            "name": "assembly_world",
+            "description": "assembly root frame; +X/+Y/+Z right-handed, origin at root, no implicit scale",
+            "units": "mm",
+            "angles": "deg",
+            "placement": "world = T(x,y,z) @ Rz(rz) @ Ry(ry) @ Rx(rx) @ local"
+          },
+          "density_kg_m3": null,
+          "geometry_representation": "triangulated_solid",
+          "measurement_method": "mesh_integration",
+          "items": [
+            {
+              "index": 0,
+              "occurrence_id": "occurrence-0",
+              "world_matrix": [
+                [
+                  1.0,
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              ],
+              "label": "cube-a",
+              "bom_row_id": "76830cf8fef6a02e547846b7981592b3af32ec33a3a982bff96c3a9da497ec70",
+              "geometry_revision": "62c784e41d64a4198a8b3b4fcd77f93f5828e9ad7257118fb3c0300d553d153e",
+              "material_id": null,
+              "material_grade": null,
+              "volume_mm3": 1000.0,
+              "density_kg_m3": null,
+              "density_status": "unknown",
+              "mass_kg": null,
+              "center_of_mass_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "world_bounds": {
+                "min_mm": [
+                  -5.0,
+                  -5.0,
+                  -5.0
+                ],
+                "max_mm": [
+                  5.0,
+                  5.0,
+                  5.0
+                ],
+                "size_mm": [
+                  10.0,
+                  10.0,
+                  10.0
+                ],
+                "center_mm": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "diagonal_mm": 17.3205
+              },
+              "bbox_size_mm": [
+                10.0,
+                10.0,
+                10.0
+              ],
+              "local_bounds": {
+                "size_mm": [
+                  10.0,
+                  10.0,
+                  10.0
+                ]
+              },
+              "local_size_mm": [
+                10.0,
+                10.0,
+                10.0
+              ],
+              "placement": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0,
+                "rx": 0.0,
+                "ry": 0.0,
+                "rz": 0.0
+              },
+              "pattern_index": null,
+              "triangles": 12,
+              "geometry_representation": "triangulated_solid",
+              "measurement_method": "mesh_integration",
+              "inertia_kg_m2": null
+            },
+            {
+              "index": 1,
+              "occurrence_id": "occurrence-1",
+              "world_matrix": [
+                [
+                  1.0,
+                  0.0,
+                  0.0,
+                  100.0
+                ],
+                [
+                  0.0,
+                  1.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              ],
+              "label": "cube-b",
+              "bom_row_id": "76830cf8fef6a02e547846b7981592b3af32ec33a3a982bff96c3a9da497ec70",
+              "geometry_revision": "62c784e41d64a4198a8b3b4fcd77f93f5828e9ad7257118fb3c0300d553d153e",
+              "material_id": null,
+              "material_grade": null,
+              "volume_mm3": 1000.0,
+              "density_kg_m3": null,
+              "density_status": "unknown",
+              "mass_kg": null,
+              "center_of_mass_mm": [
+                100.0,
+                0.0,
+                0.0
+              ],
+              "world_bounds": {
+                "min_mm": [
+                  95.0,
+                  -5.0,
+                  -5.0
+                ],
+                "max_mm": [
+                  105.0,
+                  5.0,
+                  5.0
+                ],
+                "size_mm": [
+                  10.0,
+                  10.0,
+                  10.0
+                ],
+                "center_mm": [
+                  100.0,
+                  0.0,
+                  0.0
+                ],
+                "diagonal_mm": 17.3205
+              },
+              "bbox_size_mm": [
+                10.0,
+                10.0,
+                10.0
+              ],
+              "local_bounds": {
+                "size_mm": [
+                  10.0,
+                  10.0,
+                  10.0
+                ]
+              },
+              "local_size_mm": [
+                10.0,
+                10.0,
+                10.0
+              ],
+              "placement": {
+                "x": 100.0,
+                "y": 0.0,
+                "z": 0.0,
+                "rx": 0.0,
+                "ry": 0.0,
+                "rz": 0.0
+              },
+              "pattern_index": null,
+              "triangles": 12,
+              "geometry_representation": "triangulated_solid",
+              "measurement_method": "mesh_integration",
+              "inertia_kg_m2": null
+            }
+          ],
+          "bom": [
+            {
+              "row_id": "76830cf8fef6a02e547846b7981592b3af32ec33a3a982bff96c3a9da497ec70",
+              "geometry_revision": "62c784e41d64a4198a8b3b4fcd77f93f5828e9ad7257118fb3c0300d553d153e",
+              "label": "cube-a",
+              "spec_kind": "box",
+              "material_id": null,
+              "material_grade": null,
+              "density_kg_m3": null,
+              "density_status": "unknown",
+              "quantity": 2,
+              "unit_volume_mm3": 1000.0,
+              "unit_mass_kg": null,
+              "item_indices": [
+                0,
+                1
+              ],
+              "item_labels": [
+                "cube-a",
+                "cube-b"
+              ],
+              "known_total_mass_kg": 0.0,
+              "total_mass_kg": null
+            }
+          ],
+          "item_to_bom_row": {
+            "0": "76830cf8fef6a02e547846b7981592b3af32ec33a3a982bff96c3a9da497ec70",
+            "1": "76830cf8fef6a02e547846b7981592b3af32ec33a3a982bff96c3a9da497ec70"
+          },
+          "system": {
+            "center_of_mass_mm": null,
+            "inertia_kg_m2": null,
+            "bounds": {
+              "min_mm": [
+                -5.0,
+                -5.0,
+                -5.0
+              ],
+              "max_mm": [
+                105.0,
+                5.0,
+                5.0
+              ],
+              "size_mm": [
+                110.0,
+                10.0,
+                10.0
+              ],
+              "center_mm": [
+                50.0,
+                0.0,
+                0.0
+              ],
+              "diagonal_mm": 110.9054
+            },
+            "bbox_min_mm": [
+              -5.0,
+              -5.0,
+              -5.0
+            ],
+            "bbox_max_mm": [
+              105.0,
+              5.0,
+              5.0
+            ],
+            "bbox_size_mm": [
+              110.0,
+              10.0,
+              10.0
+            ]
+          },
+          "total": {
+            "count": 2,
+            "volume_mm3": 2000.0,
+            "mass_kg": null,
+            "known_mass_kg": 0.0,
+            "mass_complete": false,
+            "unknown_density_item_indices": [
+              0,
+              1
+            ],
+            "note": "volumes summed without overlap correction \u2014 run /cad/assembly-clash for the full pairwise matrix"
+          },
+          "bounds_note": "system.bounds is the envelope of every placed occurrence measured from its transformed vertices in the declared frame; local_size_mm on each item keeps the authored size of the source geometry",
+          "revision": null,
+          "document_id": null
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/cad/assembly-report",
+        "body": {
+          "spec": {
+            "kind": "assembly",
+            "items": [
+              {
+                "label": "block",
+                "spec": {
+                  "kind": "box",
+                  "length": 20,
+                  "width": 10,
+                  "height": 5
+                },
+                "rz": 90.0
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "status": "success",
+          "frame": {
+            "name": "assembly_world",
+            "description": "assembly root frame; +X/+Y/+Z right-handed, origin at root, no implicit scale",
+            "units": "mm",
+            "angles": "deg",
+            "placement": "world = T(x,y,z) @ Rz(rz) @ Ry(ry) @ Rx(rx) @ local"
+          },
+          "density_kg_m3": null,
+          "geometry_representation": "triangulated_solid",
+          "measurement_method": "mesh_integration",
+          "items": [
+            {
+              "index": 0,
+              "occurrence_id": "occurrence-0",
+              "world_matrix": [
+                [
+                  6.123233995736766e-17,
+                  -1.0,
+                  0.0,
+                  0.0
+                ],
+                [
+                  1.0,
+                  6.123233995736766e-17,
+                  0.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  1.0,
+                  0.0
+                ],
+                [
+                  0.0,
+                  0.0,
+                  0.0,
+                  1.0
+                ]
+              ],
+              "label": "block",
+              "bom_row_id": "38ce6c3833ab0a1908696846a9d6c9fdf5c00cb925b94861739c759263f2aa90",
+              "geometry_revision": "5fec5b72ac80a0dee76e1f50d543203b05f6f556d2bc4ee5dea8723e9af6fdf5",
+              "material_id": null,
+              "material_grade": null,
+              "volume_mm3": 1000.0,
+              "density_kg_m3": null,
+              "density_status": "unknown",
+              "mass_kg": null,
+              "center_of_mass_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "world_bounds": {
+                "min_mm": [
+                  -5.0,
+                  -10.0,
+                  -2.5
+                ],
+                "max_mm": [
+                  5.0,
+                  10.0,
+                  2.5
+                ],
+                "size_mm": [
+                  10.0,
+                  20.0,
+                  5.0
+                ],
+                "center_mm": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "diagonal_mm": 22.9129
+              },
+              "bbox_size_mm": [
+                10.000000000000002,
+                20.0,
+                5.0
+              ],
+              "local_bounds": {
+                "size_mm": [
+                  20.0,
+                  10.0,
+                  5.0
+                ]
+              },
+              "local_size_mm": [
+                20.0,
+                10.0,
+                5.0
+              ],
+              "placement": {
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0,
+                "rx": 0.0,
+                "ry": 0.0,
+                "rz": 90.0
+              },
+              "pattern_index": null,
+              "triangles": 12,
+              "geometry_representation": "triangulated_solid",
+              "measurement_method": "mesh_integration",
+              "inertia_kg_m2": null
+            }
+          ],
+          "bom": [
+            {
+              "row_id": "38ce6c3833ab0a1908696846a9d6c9fdf5c00cb925b94861739c759263f2aa90",
+              "geometry_revision": "5fec5b72ac80a0dee76e1f50d543203b05f6f556d2bc4ee5dea8723e9af6fdf5",
+              "label": "block",
+              "spec_kind": "box",
+              "material_id": null,
+              "material_grade": null,
+              "density_kg_m3": null,
+              "density_status": "unknown",
+              "quantity": 1,
+              "unit_volume_mm3": 1000.0,
+              "unit_mass_kg": null,
+              "item_indices": [
+                0
+              ],
+              "item_labels": [
+                "block"
+              ],
+              "known_total_mass_kg": 0.0,
+              "total_mass_kg": null
+            }
+          ],
+          "item_to_bom_row": {
+            "0": "38ce6c3833ab0a1908696846a9d6c9fdf5c00cb925b94861739c759263f2aa90"
+          },
+          "system": {
+            "center_of_mass_mm": null,
+            "inertia_kg_m2": null,
+            "bounds": {
+              "min_mm": [
+                -5.0,
+                -10.0,
+                -2.5
+              ],
+              "max_mm": [
+                5.0,
+                10.0,
+                2.5
+              ],
+              "size_mm": [
+                10.0,
+                20.0,
+                5.0
+              ],
+              "center_mm": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "diagonal_mm": 22.9129
+            },
+            "bbox_min_mm": [
+              -5.0,
+              -10.0,
+              -2.5
+            ],
+            "bbox_max_mm": [
+              5.0,
+              10.0,
+              2.5
+            ],
+            "bbox_size_mm": [
+              10.0,
+              20.0,
+              5.0
+            ]
+          },
+          "total": {
+            "count": 1,
+            "volume_mm3": 1000.0,
+            "mass_kg": null,
+            "known_mass_kg": 0.0,
+            "mass_complete": false,
+            "unknown_density_item_indices": [
+              0
+            ],
+            "note": "volumes summed without overlap correction \u2014 run /cad/assembly-clash for the full pairwise matrix"
+          },
+          "bounds_note": "system.bounds is the envelope of every placed occurrence measured from its transformed vertices in the declared frame; local_size_mm on each item keeps the authored size of the source geometry",
+          "revision": null,
+          "document_id": null
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/cad/assembly-report",
+        "body": "{\"spec\": {\"kind\": \"assembly\", \"items\": [{\"label\": \"bad\", \"x\": NaN, \"spec\": {\"kind\": \"box\", \"length\": 10, \"width\": 10, \"height\": 10}}]}}"
+      },
+      "response": {
+        "status": 422,
+        "body": {
+          "detail": "bad: placement x must be a finite millimetre value, got nan"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/cad/assembly-bounds",
+        "body": "{\"spec\": {\"kind\": \"assembly\", \"items\": [{\"label\": \"bad\", \"x\": NaN, \"spec\": {\"kind\": \"box\", \"length\": 10, \"width\": 10, \"height\": 10}}]}}"
+      },
+      "response": {
+        "status": 422,
+        "body": {
+          "detail": "bad: placement x must be a finite millimetre value, got nan"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/cad/assembly-report",
+        "body": {
+          "spec": {
+            "kind": "assembly",
+            "items": [
+              {
+                "label": "huge",
+                "x": 1.5e+308,
+                "spec": {
+                  "kind": "box",
+                  "length": 1e+308,
+                  "width": 10,
+                  "height": 10
+                }
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 422,
+        "body": {
+          "detail": "huge: transformed coordinate overflowed to a non-finite millimetre value"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/cad/documents",
+        "body": {
+          "name": "11.007 replay doc",
+          "spec": {
+            "kind": "assembly",
+            "items": [
+              {
+                "label": "cube-a",
+                "spec": {
+                  "kind": "box",
+                  "length": 10,
+                  "width": 10,
+                  "height": 10
+                },
+                "x": 0.0
+              },
+              {
+                "label": "cube-b",
+                "spec": {
+                  "kind": "box",
+                  "length": 10,
+                  "width": 10,
+                  "height": 10
+                },
+                "x": 100.0
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 201,
+        "body": {
+          "schema_version": 3,
+          "result_validity_version": 1,
+          "id": "ff72e6ad-3ec4-4add-b942-cd9f4f8e6573",
+          "name": "11.007 replay doc",
+          "revision": 1,
+          "spec": {
+            "kind": "assembly",
+            "items": [
+              {
+                "id": null,
+                "label": "cube-a",
+                "spec": {
+                  "kind": "box",
+                  "length": 10.0,
+                  "width": 10.0,
+                  "height": 10.0
+                },
+                "material_id": null,
+                "material_grade": null,
+                "density_kg_m3": null,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0,
+                "rx": 0.0,
+                "ry": 0.0,
+                "rz": 0.0,
+                "pattern": null
+              },
+              {
+                "id": null,
+                "label": "cube-b",
+                "spec": {
+                  "kind": "box",
+                  "length": 10.0,
+                  "width": 10.0,
+                  "height": 10.0
+                },
+                "material_id": null,
+                "material_grade": null,
+                "density_kg_m3": null,
+                "x": 100.0,
+                "y": 0.0,
+                "z": 0.0,
+                "rx": 0.0,
+                "ry": 0.0,
+                "rz": 0.0,
+                "pattern": null
+              }
+            ],
+            "mounting": null,
+            "mate_rules": []
+          },
+          "unit": "mm",
+          "coordinate_frame": "definition-local",
+          "material_id": null,
+          "density_kg_m3": null,
+          "material_snapshot": {
+            "material_id": null,
+            "name": null,
+            "density": {
+              "value": null,
+              "unit": "kg/m3",
+              "status": "unknown",
+              "source": null,
+              "source_revision": null,
+              "range": null,
+              "temperature_range_C": null,
+              "rights": null
+            },
+            "register_url": null,
+            "register_revision": null,
+            "grade": null
+          },
+          "drawing": null,
+          "created_at": "2026-12-25T11:23:54.633828+00:00",
+          "updated_at": "2026-12-25T11:23:54.633828+00:00",
+          "derived_mesh": {
+            "state": "not_generated",
+            "source_revision": null,
+            "role": "surface_rendering_only",
+            "valid_for_fea": false
+          },
+          "derived_results": {
+            "state": "not_measured",
+            "source_revision": null,
+            "authority": "derived_measurement"
+          },
+          "write_audit": [
+            {
+              "at": "2026-12-25T11:23:54.633828+00:00",
+              "base_revision": null,
+              "applied_revision": 1,
+              "strategy": "create"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "PUT",
+        "path": "/cad/documents/ff72e6ad-3ec4-4add-b942-cd9f4f8e6573",
+        "body": "{\"expected_revision\": 1, \"spec\": {\"kind\": \"assembly\", \"items\": [{\"label\": \"bad\", \"x\": NaN, \"spec\": {\"kind\": \"box\", \"length\": 10, \"width\": 10, \"height\": 10}}]}}"
+      },
+      "response": {
+        "status": 422,
+        "body": {
+          "detail": "bad: placement x must be a finite millimetre value, got nan"
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "PUT",
+        "path": "/cad/documents/ff72e6ad-3ec4-4add-b942-cd9f4f8e6573",
+        "body": {
+          "expected_revision": 1,
+          "spec": {
+            "kind": "assembly",
+            "items": [
+              {
+                "label": "cube-a",
+                "spec": {
+                  "kind": "box",
+                  "length": 10,
+                  "width": 10,
+                  "height": 10
+                },
+                "x": 0.0
+              },
+              {
+                "label": "cube-b",
+                "spec": {
+                  "kind": "box",
+                  "length": 10,
+                  "width": 10,
+                  "height": 10
+                },
+                "x": 40.0
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "body": {
+          "coordinate_frame": "definition-local",
+          "created_at": "2026-12-25T11:23:54.633828+00:00",
+          "density_kg_m3": null,
+          "derived_mesh": {
+            "state": "invalidated_by_source_revision",
+            "source_revision": null,
+            "role": "surface_rendering_only"
+          },
+          "drawing": null,
+          "id": "ff72e6ad-3ec4-4add-b942-cd9f4f8e6573",
+          "material_id": null,
+          "material_snapshot": {
+            "density": {
+              "range": null,
+              "rights": null,
+              "source": null,
+              "source_revision": null,
+              "status": "unknown",
+              "temperature_range_C": null,
+              "unit": "kg/m3",
+              "value": null
+            },
+            "grade": null,
+            "material_id": null,
+            "name": null,
+            "register_revision": null,
+            "register_url": null
+          },
+          "name": "11.007 replay doc",
+          "result_validity_version": 1,
+          "revision": 2,
+          "schema_version": 3,
+          "spec": {
+            "kind": "assembly",
+            "items": [
+              {
+                "id": null,
+                "label": "cube-a",
+                "spec": {
+                  "kind": "box",
+                  "length": 10.0,
+                  "width": 10.0,
+                  "height": 10.0
+                },
+                "material_id": null,
+                "material_grade": null,
+                "density_kg_m3": null,
+                "x": 0.0,
+                "y": 0.0,
+                "z": 0.0,
+                "rx": 0.0,
+                "ry": 0.0,
+                "rz": 0.0,
+                "pattern": null
+              },
+              {
+                "id": null,
+                "label": "cube-b",
+                "spec": {
+                  "kind": "box",
+                  "length": 10.0,
+                  "width": 10.0,
+                  "height": 10.0
+                },
+                "material_id": null,
+                "material_grade": null,
+                "density_kg_m3": null,
+                "x": 40.0,
+                "y": 0.0,
+                "z": 0.0,
+                "rx": 0.0,
+                "ry": 0.0,
+                "rz": 0.0,
+                "pattern": null
+              }
+            ],
+            "mounting": null,
+            "mate_rules": []
+          },
+          "unit": "mm",
+          "updated_at": "2026-12-25T11:23:54.760585+00:00",
+          "write_audit": [
+            {
+              "applied_revision": 1,
+              "at": "2026-12-25T11:23:54.633828+00:00",
+              "base_revision": null,
+              "strategy": "create"
+            },
+            {
+              "at": "2026-12-25T11:23:54.760585+00:00",
+              "base_revision": 1,
+              "applied_revision": 2,
+              "strategy": "direct"
+            }
+          ],
+          "derived_results": {
+            "state": "invalidated_by_source_revision",
+            "source_revision": null,
+            "authority": "derived_measurement"
+          }
+        }
+      }
+    }
+  ],
+  "document_id": "ff72e6ad-3ec4-4add-b942-cd9f4f8e6573",
+  "kernel": "manifold",
+  "checks_passed": 49,
+  "checks_total": 49,
+  "documents_dir": "/tmp/szm11007-kkebm54d"
+}

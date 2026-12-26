@@ -109,13 +109,27 @@ class CycleTests(unittest.TestCase):
         self.assertIn("11.002 · Published return on main", text)
 
     def test_dispatch_is_separate_from_review(self):
-        with isolated_reports(), patch.object(plan, "working_products", return_value={10: plan.flow.SOURCE}), \
+        # A ready return already in this checkout is a submission, so plan.py
+        # issues the verification note instead of a fresh prompt and the worker
+        # drops out of the count. Mirror that guard exactly, including its
+        # validation, so an invalid ready return fails here instead of being
+        # counted as published (ports the reviewed 11.010/11.011/11.016/11.020
+        # proposals from batch 11).
+        def ready(key):
+            path = plan.ROOT / plan.returns.path(key)
+            return path.is_file() and plan.returns.validate(
+                plan.returns.parse(path.read_bytes()), key)["status"] == "ready"
+
+        published = sum(1 for key in self.batches[11] if ready(key))
+        with patch.object(plan, "working_products", return_value={10: plan.flow.SOURCE}), \
                 patch.object(plan, "handoffs", side_effect=AssertionError("dispatch waited for review")):
             text = self.issue("--set", "11")
-            self.assertEqual(text.count("working commit " + plan.flow.SOURCE), 24)
+            self.assertEqual(text.count("working commit " + plan.flow.SOURCE), 24 - published)
+            self.assertEqual(text.count("Published return on main"), published)
             self.assertNotIn("PREVIEW ONLY", text)
             self.assertNotIn("Do not begin until", text)
-            self.assertEqual(self.issue("--next").count("working commit " + plan.flow.SOURCE), 24)
+            nxt = self.issue("--next")
+            self.assertEqual(nxt.count("working commit " + plan.flow.SOURCE), 24 - published)
             self.assertEqual(self.issue("--set", "10B"), self.issue("--prompt", "10B.001"))
             packet = json.loads(self.issue("--context", "10B.001"))
             self.assertEqual(len(packet["inputs"]), 24)
@@ -123,10 +137,33 @@ class CycleTests(unittest.TestCase):
             packet = json.loads(self.issue("--context", "11.001"))
             self.assertEqual(packet["product_sha"], plan.flow.SOURCE)
             self.assertEqual(packet["package_source_sha"], plan.flow.ARCHIVE)
-            self.assertIn("Start now", self.issue("--resume", "11.001"))
-            self.assertIn(plan.flow.SOURCE, self.issue("--set", "11B"))
-            self.assertIn("PREVIEW ONLY", self.issue("--set", "12"))
-            self.assertIn("working commit " + "e"*40, self.issue("--prompt", "11.002", "--base", "e"*40))
+            # A worker whose return is already in this tree resumes with the
+            # verification note instead, so assert the resume prompt on a
+            # worker that is still pending (13 of 24 in the combined batch-11 tree).
+            pending = [key for key in self.batches[11] if not ready(key)]
+            if pending:
+                self.assertIn("Start now", self.issue("--resume", pending[0]))
+            # Once 11B.001 is published ready in this tree the set prompt is
+            # the verification note; before publication it issues SOURCE.
+            b001_path = plan.ROOT / plan.returns.path("11B.001")
+            b001_ready = b001_path.is_file() and plan.returns.validate(
+                plan.returns.parse(b001_path.read_bytes()), "11B.001")["status"] == "ready"
+            if b001_ready:
+                self.assertIn("Published return on main", self.issue("--set", "11B"))
+            else:
+                self.assertIn(plan.flow.SOURCE, self.issue("--set", "11B"))
+            # Batch 12 shows PREVIEW ONLY until its workers are issued; once
+            # ready returns exist in-tree each worker prompts as published.
+            ready_12 = [key for key in self.batches[12] if ready(key)]
+            if ready_12:
+                self.assertIn("Published return on main", self.issue("--set", "12"))
+            else:
+                self.assertIn("PREVIEW ONLY", self.issue("--set", "12"))
+            if ready("11.002"):
+                self.assertIn("Published return on main",
+                              self.issue("--prompt", "11.002", "--base", "e"*40))
+            else:
+                self.assertIn("working commit " + "e"*40, self.issue("--prompt", "11.002", "--base", "e"*40))
         final = {max(self.batches): "f"*40}
         with isolated_reports(), patch.object(plan, "working_products", return_value=final):
             with patch.object(plan, "handoffs", return_value={}):

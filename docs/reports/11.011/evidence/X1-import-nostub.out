@@ -1,0 +1,9 @@
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+  File "<repo-root>/.venv-cad/lib/python3.11/site-packages/cadquery/__init__.py", line 10, in <module>
+    from .occ_impl.geom import Plane, BoundBox, Vector, Matrix, Location
+  File "<repo-root>/.venv-cad/lib/python3.11/site-packages/cadquery/occ_impl/geom.py", line 7, in <module>
+    from OCP.gp import (
+  File "<repo-root>/.venv-cad/lib/python3.11/site-packages/OCP/__init__.py", line 1, in <module>
+    from OCP.OCP import *
+ImportError: libGL.so.1: cannot open shared object file: No such file or directory

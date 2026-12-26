@@ -116,6 +116,11 @@ def ci(commit, merged):
                 found.add(name)
         if verdict == "PENDING":
             waiting.add(name)
+        elif verdict == "SKIPPED" and name not in required:
+            # A skipped optional check (e.g. a bot that posts "skipped:
+            # manual review required") is neither evidence nor failure.
+            # A skipped REQUIRED check still blocks below via failed.
+            continue
         elif verdict != "SUCCESS":
             failed.add(name)
     if failed:
