@@ -1,0 +1,14 @@
+$ g++ -std=c++20 -O1 -I src /tmp/native_harness_from_test.cpp src/Assembly/InterferenceCheck.cpp src/Geometry/SolidBody.cpp src/Geometry/operations/BooleanOp.cpp src/Geometry/BRepQueries.cpp src/Geometry/AABB.cpp src/Geometry/TopologyValidator.cpp -o /tmp/native_harness_from_test
+$ /tmp/native_harness_from_test
+REP cfg=translated_0.0105 repr=triangle_mesh_solid units=m,m3 tol=1.000000e-05 rows=1
+ROW cfg=translated_0.0105 a=1 b=2 state=separated dist=5.000000000e-04 approx=0 vol=na method=triangle_mesh tol=1.000e-05 note="not evaluated: minimum distance exceeds tolerance"
+REP cfg=translated_0.0100 repr=triangle_mesh_solid units=m,m3 tol=1.000000e-05 rows=1
+ROW cfg=translated_0.0100 a=1 b=2 state=touching dist=0.000000000e+00 approx=0 vol=na method=triangle_mesh tol=1.000e-05 note="boolean common solid unavailable (open or non-manifold result)"
+REP cfg=translated_0.0095 repr=triangle_mesh_solid units=m,m3 tol=1.000000e-05 rows=1
+ROW cfg=translated_0.0095 a=1 b=2 state=intersecting dist=0.000000000e+00 approx=0 vol=na method=triangle_mesh tol=1.000e-05 note="boolean common solid unavailable (open or non-manifold result)"
+REP cfg=rotated45 repr=triangle_mesh_solid units=m,m3 tol=1.000000e-05 rows=1
+ROW cfg=rotated45 a=1 b=2 state=separated dist=5.000000000e-04 approx=0 vol=na method=triangle_mesh tol=1.000e-05 note="not evaluated: minimum distance exceeds tolerance"
+REP cfg=far_pruned repr=triangle_mesh_solid units=m,m3 tol=1.000000e-05 rows=0
+REP cfg=missing_geometry repr=triangle_mesh_solid units=m,m3 tol=1.000000e-05 rows=1
+ROW cfg=missing_geometry a=1 b=2 state=indeterminate dist=0.000000000e+00 approx=1 vol=na method=aabb tol=1.000e-05 note="geometry unavailable for this instance"
+REJ invalid_tolerance=yes
