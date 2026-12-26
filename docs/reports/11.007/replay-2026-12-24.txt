@@ -1,0 +1,110 @@
+# 11.007 owner replay — 2026-12-24 (UTC)
+# revision: 0e6c9a1402657fb636f860ad9014808e152cefcb
+# base (issued source): 6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd
+# kernel: manifold (mesh fallback; cadquery unavailable)
+# venv: Python 3.11.2 at .venv-11007 (fastapi 0.165.2, numpy 2.4.6, trimesh 5.2.2, shapely 2.2.0, manifold3d 3.5.5, uvicorn 0.55.0)
+
+$ python3 -B docs/reports/11.007/replay.py --json /tmp/evidence-11007.json
+/home/user/szm_forge/.venv-11007/lib/python3.11/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+PASS two 10mm cubes HTTP 200 | observed= 200
+PASS two cubes span 110mm | observed= [110.0, 10.0, 10.0]
+PASS two cubes min | observed= [-5.0, -5.0, -5.0]
+PASS two cubes max | observed= [105.0, 5.0, 5.0]
+PASS local size of cube-b stays 10mm | observed= [10.0, 10.0, 10.0]
+PASS cube-b world box is 95..105 | observed= {"min_mm": [95.0, -5.0, -5.0], "max_mm": [105.0, 5.0, 5.0], "size_mm": [10.0, 10.0, 10.0], "center_mm": [100.0, 0.0, 0.0], "diagonal_mm": 17.3205}
+PASS independent ref 110mm | observed= [110.0, 10.0, 10.0]
+PASS reversed order same envelope | observed= {"min_mm": [-5.0, -5.0, -5.0], "max_mm": [105.0, 5.0, 5.0], "size_mm": [110.0, 10.0, 10.0], "center_mm": [50.0, 0.0, 0.0], "diagonal_mm": 110.9054}
+PASS assembly-bounds route matches report | observed= {"min_mm": [-5.0, -5.0, -5.0], "max_mm": [105.0, 5.0, 5.0], "size_mm": [110.0, 10.0, 10.0], "center_mm": [50.0, 0.0, 0.0], "diagonal_mm": 110.9054}
+PASS quarter-turn Z: world size | observed= [10.0, 20.0, 5.0]
+PASS quarter-turn Z: independent ref | observed= [10.0, 20.0, 5.0]
+PASS quarter-turn Z: local size kept | observed= [20.0, 10.0, 5.0]
+PASS quarter-turn Z: volume preserved | observed= 1000.0
+PASS quarter-turn Y: world size | observed= [5.0, 10.0, 20.0]
+PASS quarter-turn Y: independent ref | observed= [5.0, 10.0, 20.0]
+PASS quarter-turn Y: local size kept | observed= [20.0, 10.0, 5.0]
+PASS quarter-turn Y: volume preserved | observed= 1000.0
+PASS quarter-turn X: world size | observed= [20.0, 5.0, 10.0]
+PASS quarter-turn X: independent ref | observed= [20.0, 5.0, 10.0]
+PASS quarter-turn X: local size kept | observed= [20.0, 10.0, 5.0]
+PASS quarter-turn X: volume preserved | observed= 1000.0
+PASS nonfinite x=NaN on /cad/assembly-report -> 422 with explicit finite error | observed= {"status": 422, "detail": "bad: placement x must be a finite millimetre value, got nan"}
+PASS nonfinite x=NaN on /cad/assembly-bounds -> 422 with explicit finite error | observed= {"status": 422, "detail": "bad: placement x must be a finite millimetre value, got nan"}
+PASS nonfinite x=Infinity on /cad/assembly-report -> 422 with explicit finite error | observed= {"status": 422, "detail": "bad: placement x must be a finite millimetre value, got inf"}
+PASS nonfinite x=Infinity on /cad/assembly-bounds -> 422 with explicit finite error | observed= {"status": 422, "detail": "bad: placement x must be a finite millimetre value, got inf"}
+PASS nonfinite x=-Infinity on /cad/assembly-report -> 422 with explicit finite error | observed= {"status": 422, "detail": "bad: placement x must be a finite millimetre value, got -inf"}
+PASS nonfinite x=-Infinity on /cad/assembly-bounds -> 422 with explicit finite error | observed= {"status": 422, "detail": "bad: placement x must be a finite millimetre value, got -inf"}
+PASS nonfinite x=1e999 on /cad/assembly-report -> 422 with explicit finite error | observed= {"status": 422, "detail": "bad: placement x must be a finite millimetre value, got inf"}
+PASS nonfinite x=1e999 on /cad/assembly-bounds -> 422 with explicit finite error | observed= {"status": 422, "detail": "bad: placement x must be a finite millimetre value, got inf"}
+PASS finite inputs that overflow during transform -> 422 | observed= {"status": 422, "detail": "huge: transformed coordinate overflowed to a non-finite millimetre value"}
+PASS POST nonfinite assembly document -> 422 | observed= {"status": 422, "detail": "bad: placement x must be a finite millimetre value, got nan"}
+PASS rejected create writes no file | observed= []
+PASS create document 201 rev1 | observed= 201
+PASS invalid placement update rejected 422 | observed= {"status": 422, "detail": "bad: placement x must be a finite millimetre value, got nan"}
+PASS rejected update leaves stored bytes unchanged | observed= "89830ef2336440c8b03b1003ef7f8ce551a9c867a35c86db1e28f5cd9588d322"
+PASS reopened revision still 1 | observed= 1
+PASS reopened spec unchanged | observed= "equal"
+PASS report from saved document matches inline spec report | observed= {"min_mm": [-5.0, -5.0, -5.0], "max_mm": [105.0, 5.0, 5.0], "size_mm": [110.0, 10.0, 10.0], "center_mm": [50.0, 0.0, 0.0], "diagonal_mm": 110.9054}
+PASS stale revision report -> 409 | observed= {"status": 409, "detail": "stale assembly revision 7; current revision is 1"}
+PASS invalid geometry update -> 422 | observed= 422
+PASS invalid geometry leaves stored bytes unchanged | observed= "89830ef2336440c8b03b1003ef7f8ce551a9c867a35c86db1e28f5cd9588d322"
+PASS valid edit accepted 200 rev2 | observed= 200
+PASS stored file revision 2 | observed= 2
+PASS reopened world bounds, independent ref 50mm | observed= {"service": [50.0, 10.0, 10.0], "independent": [50.0, 10.0, 10.0]}
+PASS failing control: local-only aggregation reports 10 mm, not 110 mm | observed= [10.0, 10.0, 10.0]
+PASS fresh process: reopened document loads | observed= {"status": 200, "revision": 2}
+PASS fresh process: world bounds equal independent envelope | observed= {"service": [50.0, 10.0, 10.0], "independent": [50.0, 10.0, 10.0]}
+PASS fresh process: bounds are 50 x 10 x 10 mm | observed= [50.0, 10.0, 10.0]
+PASS fresh process: document id and revision echoed | observed= {"document_id": "402ec3bb-ca3e-463a-aa81-82f9fe8ebccf", "revision": 2}
+
+49/49 checks passed
+evidence written to /tmp/evidence-11007.json
+replay exit=0
+
+$ python3 -m pytest -q tests/test_finite_placements.py
+....................                                                     [100%]
+=============================== warnings summary ===============================
+.venv-11007/lib/python3.11/site-packages/fastapi/testclient.py:1
+  /home/user/szm_forge/.venv-11007/lib/python3.11/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+20 passed, 1 warning in 0.67s
+pytest exit=0
+
+$ g++ -std=c++20 -I src tests/test_assembly_world_bounds.cpp -o /tmp/wb11007 && /tmp/wb11007
+[018] world-frame assembly bounds
+[018] all world-frame bounds checks passed
+cpp exit=0
+
+# live wire (loopback): CAD service :8010 and dashboard proxy :8000, fresh vite build of webui served via SZM_DASHBOARD_DIST
+$ curl -s -X POST http://127.0.0.1:8010/cad/assembly-report ...
+service size_mm: [110.0, 10.0, 10.0] min: [-5.0, -5.0, -5.0] max: [105.0, 5.0, 5.0]
+$ curl -s -X POST http://127.0.0.1:8000/api/cad/assembly-bounds ...
+proxy size_mm: [110.0, 10.0, 10.0]
+$ curl -s -X POST .../cad/assembly-report -d '{... x: NaN ...}'  # nonfinite wire check
+{"detail":"nan: placement x must be a finite millimetre value, got nan"}
+HTTP 422
+
+$ SZM_CAD_SERVICE_URL=http://127.0.0.1:8010 vitest run src/store/ProjectContext.inspection.test.tsx
+
+ [32m✓[39m src/store/ProjectContext.inspection.test.tsx [2m([22m[2m13 tests[22m[2m)[22m[32m 133[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m13 passed[39m[22m[90m (13)[39m
+[2m   Start at [22m 18:03:29
+[2m   Duration [22m 1.48s[2m (transform 332ms, setup 0ms, import 521ms, tests 133ms, environment 685ms)[22m
+
+vitest exit=0
+
+$ SZM_DASHBOARD_URL=http://127.0.0.1:8000 SZM_CAD_SERVICE_URL=http://127.0.0.1:8010 SZM_PLAYWRIGHT_BASE_URL=http://127.0.0.1:8000 SZM_CHROMIUM_PATH=/tmp/chromium LD_LIBRARY_PATH=/tmp/al2023/lib playwright test tests/e2e/world-bounds.spec.ts --project chromium --reporter=list
+# browser runtime: @sparticuz/chromium@133.0.0 headless_shell (Chromium 133.0.6943.0, MIT, registry.npmjs.org) + AL2023 libnss3/libnspr4 from the same package; spec/config untouched
+
+Running 3 tests using 1 worker
+
+  ✓  1 [chromium] › tests/e2e/world-bounds.spec.ts:35:3 › installed CAD dashboard › preserves both 10 mm local sizes across a world move in either insertion order (9.8s)
+  ✓  2 [chromium] › tests/e2e/world-bounds.spec.ts:68:3 › installed CAD dashboard › rejects overflow and rotates an unequal box in the world frame (24ms)
+  ✓  3 [chromium] › tests/e2e/world-bounds.spec.ts:87:3 › installed CAD dashboard › edits one mounting definition and persists the surviving occurrence ID (10.6s)
+
+  3 passed (21.1s)
+playwright exit=0

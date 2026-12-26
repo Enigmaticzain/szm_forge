@@ -1,0 +1,36 @@
+[
+  {
+    "access_status": "public_metadata",
+    "articulation_verified": false,
+    "conditions": [
+      "Hub payload access and package terms not independently verified"
+    ],
+    "format_version": "1.0",
+    "license": "UNVERIFIED — see source ledger",
+    "manifest_sha256": "68bca38f6ced552039d9afbcc148886f380b3e89d624e0af3e6062648bf4e06f",
+    "package_id": "franka_hand",
+    "payload_kg": null,
+    "publisher": "frankarobotics",
+    "references": [],
+    "revision": "89b84c2e10b49f2ed5b056e08164ece2cfe0fb94",
+    "source": "offline_fixture",
+    "stroke_mm": null
+  },
+  {
+    "access_status": "public_metadata",
+    "articulation_verified": false,
+    "conditions": [
+      "Hub payload access and package terms not independently verified"
+    ],
+    "format_version": "1.0",
+    "license": "UNVERIFIED — see source ledger",
+    "manifest_sha256": "68bca38f6ced552039d9afbcc148886f380b3e89d624e0af3e6062648bf4e06f",
+    "package_id": "onrobot_2fg14",
+    "payload_kg": null,
+    "publisher": "onrobot",
+    "references": [],
+    "revision": "4f6b0c091d6e1e28296527c8bc1884c8c1ad875a",
+    "source": "offline_fixture",
+    "stroke_mm": null
+  }
+]

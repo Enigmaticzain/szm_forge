@@ -1,0 +1,52 @@
+# CI status (gh pr checks) at inspection time
+
+## PR #182
+required-return	fail	58s
+Publish verified tag release	skipping	0
+Build C++ Engine	pass	3m27s
+Build Full App (Linux x86_64)	pass	23m51s
+Build React Frontend	pass	5m49s
+Test Python AI Engine	pass	2m39s
+repository-guard	pass	59s
+verify-stack	pass	6m45s
+
+## PR #183
+Publish verified tag release	skipping	0
+Build C++ Engine	pass	3m42s
+Build React Frontend	pass	6m8s
+Test Python AI Engine	pass	2m7s
+prepare	pass	16s
+required-return	pass	1m16s
+tooling	pass	1m22s
+verify-stack	pass	6m44s
+CodeRabbit	skipping	0	https://app.coderabbit.ai/change-stack/Enigmaticzain/szm_forge/pull/183
+Build Full App (Linux x86_64)	pass	23m16s
+exact-plate	pass	1m45s
+repository-guard	pass	1m3s
+
+## PR #184
+Publish verified tag release	skipping	0
+Build C++ Engine	pass	2m26s
+Build Full App (Linux x86_64)	pass	21m39s
+Build React Frontend	pass	5m16s
+Test Python AI Engine	pass	2m17s
+prepare	pass	11s
+repository-guard	pass	57s
+required-return	pass	1m4s
+tooling	pass	1m16s
+verify-group2	pass	1m40s
+verify-stack	pass	5m46s
+
+## PR #181
+Publish verified tag release	skipping	0
+Build C++ Engine	pass	3m15s
+Build Full App (Linux x86_64)	pass	21m41s
+Build React Frontend	pass	6m4s
+Test Python AI Engine	pass	2m1s
+exact-plate	pass	1m46s
+prepare	pass	18s
+repository-guard	pass	59s
+required-return	pass	57s
+tooling	pass	1m26s
+verify-group2	pass	2m0s
+verify-stack	pass	5m45s

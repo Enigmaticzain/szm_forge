@@ -1,0 +1,324 @@
+{
+  "task": "11.020",
+  "baseUrl": "http://127.0.0.1:3000",
+  "startedAt": "2026-12-20T11:14:54.255Z",
+  "chromiumVersion": "138.0.7204.0",
+  "states": {
+    "A_steel_on_aluminium_default": {
+      "text": {
+        "appearance-id": "surface-owned-steel-brushed",
+        "appearance-provider": "owned",
+        "appearance-package": "szm-owned-surface-samples",
+        "appearance-revision": "r1",
+        "appearance-base-color": "#8f9196",
+        "appearance-roughness": "0.35",
+        "appearance-metalness": "1",
+        "appearance-normal-convention": "unspecified",
+        "appearance-rights": "allowed / allowed",
+        "appearance-preview-eligible": "true",
+        "appearance-source": "owned — no external source",
+        "material-id": "MAT-AL-6061-T6",
+        "material-revision": "r1",
+        "density": "2700 kg/m³",
+        "cube-edge": "10 mm",
+        "cube-mass": "2.7 g",
+        "mass-status": "known",
+        "mass-reason": null,
+        "mass-source": "density 2700 kg/m³ × edge 10 mm³",
+        "binding": "bound: appearance surface-owned-steel-brushed + material MAT-AL-6061-T6@r1"
+      },
+      "maps": {
+        "baseColor": {
+          "fallback": 0,
+          "image": 1,
+          "status": "present · srgb"
+        },
+        "roughness": {
+          "fallback": 0,
+          "image": 0,
+          "status": null
+        },
+        "metalness": {
+          "fallback": 0,
+          "image": 0,
+          "status": null
+        },
+        "normal": {
+          "fallback": 1,
+          "image": 0,
+          "status": "missing · linear · owned fixture ships without a normal map"
+        }
+      },
+      "appearancePanelText": "APPEARANCE · SHADER ONLY\nappearance id\nsurface-owned-steel-brushed\nprovider\nowned\npackage\nszm-owned-surface-samples\nrevision\nr1\nbase color\n#8f9196\nroughness\n0.35\nmetalness\n1\nnormal convention\nunspecified\nrights (view / redistribute)\nallowed / allowed\neligible preview\ntrue\nsource\nowned — no external source\ntexture maps\nbaseColor\npresent · srgb\nlicense: project-owned\nevidence: new ui/src/components/assets/surfaceMetadata.ts (embedded fixture)\nnormal\nmissing · linear · owned fixture ships without a normal map\nlicense: project-owned\nevidence: new ui/src/components/assets/surfaceMetadata.ts (embedded fixture)",
+      "engineeringPanelText": "ENGINEERING · MASS PROPERTIES\nMAT-AL-6061-T6\nMAT-STEEL-4140\nMAT-SS-304\nremove engineering material\nmaterial id\nMAT-AL-6061-T6\nmaterial revision\nr1\ndensity\n2700 kg/m³\ncube edge\n10 mm\ncube mass\n2.7 g\nmass status\nknown\ndensity 2700 kg/m³ × edge 10 mm³",
+      "appearanceSelected": "true",
+      "providerSelected": "false"
+    },
+    "B_appearance_only_material_removed": {
+      "text": {
+        "appearance-id": "surface-owned-steel-brushed",
+        "appearance-provider": "owned",
+        "appearance-package": "szm-owned-surface-samples",
+        "appearance-revision": "r1",
+        "appearance-base-color": "#8f9196",
+        "appearance-roughness": "0.35",
+        "appearance-metalness": "1",
+        "appearance-normal-convention": "unspecified",
+        "appearance-rights": "allowed / allowed",
+        "appearance-preview-eligible": "true",
+        "appearance-source": "owned — no external source",
+        "material-id": "none",
+        "material-revision": "none",
+        "density": "unknown",
+        "cube-edge": "10 mm",
+        "cube-mass": "unknown",
+        "mass-status": "unknown",
+        "mass-reason": "engineering material removed — density unknown",
+        "mass-source": null,
+        "binding": null
+      },
+      "maps": {
+        "baseColor": {
+          "fallback": 0,
+          "image": 1,
+          "status": "present · srgb"
+        },
+        "roughness": {
+          "fallback": 0,
+          "image": 0,
+          "status": null
+        },
+        "metalness": {
+          "fallback": 0,
+          "image": 0,
+          "status": null
+        },
+        "normal": {
+          "fallback": 1,
+          "image": 0,
+          "status": "missing · linear · owned fixture ships without a normal map"
+        }
+      },
+      "appearancePanelText": "APPEARANCE · SHADER ONLY\nappearance id\nsurface-owned-steel-brushed\nprovider\nowned\npackage\nszm-owned-surface-samples\nrevision\nr1\nbase color\n#8f9196\nroughness\n0.35\nmetalness\n1\nnormal convention\nunspecified\nrights (view / redistribute)\nallowed / allowed\neligible preview\ntrue\nsource\nowned — no external source\ntexture maps\nbaseColor\npresent · srgb\nlicense: project-owned\nevidence: new ui/src/components/assets/surfaceMetadata.ts (embedded fixture)\nnormal\nmissing · linear · owned fixture ships without a normal map\nlicense: project-owned\nevidence: new ui/src/components/assets/surfaceMetadata.ts (embedded fixture)",
+      "engineeringPanelText": "ENGINEERING · MASS PROPERTIES\nMAT-AL-6061-T6\nMAT-STEEL-4140\nMAT-SS-304\nremove engineering material\nmaterial id\nnone\nmaterial revision\nnone\ndensity\nunknown\ncube edge\n10 mm\ncube mass\nunknown\nmass status\nunknown\nengineering material removed — density unknown",
+      "appearanceSelected": "true",
+      "providerSelected": "false"
+    },
+    "C_engineering_only_provider_appearance": {
+      "text": {
+        "appearance-id": "surface-provider-nvidia-physicalai-metal",
+        "appearance-provider": "nvidia-physicalai",
+        "appearance-package": "PhysicalAI-SimReady-Materials",
+        "appearance-revision": "v0.2.0",
+        "appearance-base-color": "unknown",
+        "appearance-roughness": "unknown",
+        "appearance-metalness": "unknown",
+        "appearance-normal-convention": "unspecified",
+        "appearance-rights": "allowed / allowed",
+        "appearance-preview-eligible": "false",
+        "appearance-source": "https://github.com/NVIDIA-Omniverse/PhysicalAI-SimReady-Materials @ 8f80fbd1e5e2fe1d861a1a7589748341f216d17d",
+        "material-id": "MAT-AL-6061-T6",
+        "material-revision": "r1",
+        "density": "2700 kg/m³",
+        "cube-edge": "10 mm",
+        "cube-mass": "2.7 g",
+        "mass-status": "known",
+        "mass-reason": null,
+        "mass-source": "density 2700 kg/m³ × edge 10 mm³",
+        "binding": "bound: appearance surface-provider-nvidia-physicalai-metal + material MAT-AL-6061-T6@r1"
+      },
+      "maps": {
+        "baseColor": {
+          "fallback": 1,
+          "image": 0,
+          "status": "missing · srgb · provider payload not fetched: release asset host unreachable and third-party payloads are not committed"
+        },
+        "roughness": {
+          "fallback": 1,
+          "image": 0,
+          "status": "missing · linear · provider payload not fetched: release asset host unreachable and third-party payloads are not committed"
+        },
+        "metalness": {
+          "fallback": 1,
+          "image": 0,
+          "status": "missing · linear · provider payload not fetched: release asset host unreachable and third-party payloads are not committed"
+        },
+        "normal": {
+          "fallback": 1,
+          "image": 0,
+          "status": "missing · linear · provider payload not fetched: release asset host unreachable and third-party payloads are not committed"
+        }
+      },
+      "appearancePanelText": "APPEARANCE · SHADER ONLY\nappearance id\nsurface-provider-nvidia-physicalai-metal\nprovider\nnvidia-physicalai\npackage\nPhysicalAI-SimReady-Materials\nrevision\nv0.2.0\nbase color\nunknown\nroughness\nunknown\nmetalness\nunknown\nnormal convention\nunspecified\nrights (view / redistribute)\nallowed / allowed\neligible preview\nfalse\nsource\nhttps://github.com/NVIDIA-Omniverse/PhysicalAI-SimReady-Materials @ 8f80fbd1e5e2fe1d861a1a7589748341f216d17d\ntexture maps\nbaseColor\nmissing · srgb · provider payload not fetched: release asset host unreachable and third-party payloads are not committed\nlicense: MIT-0\nevidence: https://github.com/NVIDIA-Omniverse/PhysicalAI-SimReady-Materials/blob/8f80fbd1e5e2fe1d861a1a7589748341f216d17d/LICENSE.md\nroughness\nmissing · linear · provider payload not fetched: release asset host unreachable and third-party payloads are not committed\nlicense: MIT-0\nevidence: https://github.com/NVIDIA-Omniverse/PhysicalAI-SimReady-Materials/blob/8f80fbd1e5e2fe1d861a1a7589748341f216d17d/LICENSE.md\nmetalness\nmissing · linear · provider payload not fetched: release asset host unreachable and third-party payloads are not committed\nlicense: MIT-0\nevidence: https://github.com/NVIDIA-Omniverse/PhysicalAI-SimReady-Materials/blob/8f80fbd1e5e2fe1d861a1a7589748341f216d17d/LICENSE.md\nnormal\nmissing · linear · provider payload not fetched: release asset host unreachable and third-party payloads are not committed\nlicense: MIT-0\nevidence: https://github.com/NVIDIA-Omniverse/PhysicalAI-SimReady-Materials/blob/8f80fbd1e5e2fe1d861a1a7589748341f216d17d/LICENSE.md\n· metadata only: README category index (Metal, 609 of 1,705 materials) at the pinned revision\n· UsdShade payload unavailable in this environment — no texture bytes committed\n· unsupported shading features not modelled here: transmission, subsurface, fuzz, coat, thin film, emission, anisotropy, uvtiling/uvoffset, SimReady non-visual sensor attributes",
+      "engineeringPanelText": "ENGINEERING · MASS PROPERTIES\nMAT-AL-6061-T6\nMAT-STEEL-4140\nMAT-SS-304\nremove engineering material\nmaterial id\nMAT-AL-6061-T6\nmaterial revision\nr1\ndensity\n2700 kg/m³\ncube edge\n10 mm\ncube mass\n2.7 g\nmass status\nknown\ndensity 2700 kg/m³ × edge 10 mm³",
+      "appearanceSelected": "false",
+      "providerSelected": "true"
+    },
+    "D_round_trip_back_to_owned_steel": {
+      "text": {
+        "appearance-id": "surface-owned-steel-brushed",
+        "appearance-provider": "owned",
+        "appearance-package": "szm-owned-surface-samples",
+        "appearance-revision": "r1",
+        "appearance-base-color": "#8f9196",
+        "appearance-roughness": "0.35",
+        "appearance-metalness": "1",
+        "appearance-normal-convention": "unspecified",
+        "appearance-rights": "allowed / allowed",
+        "appearance-preview-eligible": "true",
+        "appearance-source": "owned — no external source",
+        "material-id": "MAT-AL-6061-T6",
+        "material-revision": "r1",
+        "density": "2700 kg/m³",
+        "cube-edge": "10 mm",
+        "cube-mass": "2.7 g",
+        "mass-status": "known",
+        "mass-reason": null,
+        "mass-source": "density 2700 kg/m³ × edge 10 mm³",
+        "binding": "bound: appearance surface-owned-steel-brushed + material MAT-AL-6061-T6@r1"
+      },
+      "maps": {
+        "baseColor": {
+          "fallback": 0,
+          "image": 1,
+          "status": "present · srgb"
+        },
+        "roughness": {
+          "fallback": 0,
+          "image": 0,
+          "status": null
+        },
+        "metalness": {
+          "fallback": 0,
+          "image": 0,
+          "status": null
+        },
+        "normal": {
+          "fallback": 1,
+          "image": 0,
+          "status": "missing · linear · owned fixture ships without a normal map"
+        }
+      },
+      "appearancePanelText": "APPEARANCE · SHADER ONLY\nappearance id\nsurface-owned-steel-brushed\nprovider\nowned\npackage\nszm-owned-surface-samples\nrevision\nr1\nbase color\n#8f9196\nroughness\n0.35\nmetalness\n1\nnormal convention\nunspecified\nrights (view / redistribute)\nallowed / allowed\neligible preview\ntrue\nsource\nowned — no external source\ntexture maps\nbaseColor\npresent · srgb\nlicense: project-owned\nevidence: new ui/src/components/assets/surfaceMetadata.ts (embedded fixture)\nnormal\nmissing · linear · owned fixture ships without a normal map\nlicense: project-owned\nevidence: new ui/src/components/assets/surfaceMetadata.ts (embedded fixture)",
+      "engineeringPanelText": "ENGINEERING · MASS PROPERTIES\nMAT-AL-6061-T6\nMAT-STEEL-4140\nMAT-SS-304\nremove engineering material\nmaterial id\nMAT-AL-6061-T6\nmaterial revision\nr1\ndensity\n2700 kg/m³\ncube edge\n10 mm\ncube mass\n2.7 g\nmass status\nknown\ndensity 2700 kg/m³ × edge 10 mm³",
+      "appearanceSelected": "true",
+      "providerSelected": "false"
+    }
+  },
+  "assertions": [
+    {
+      "name": "A: appearance is owned steel shader",
+      "ok": true,
+      "observed": "surface-owned-steel-brushed"
+    },
+    {
+      "name": "A: metalness 1.0 (steel-looking)",
+      "ok": true,
+      "observed": "1"
+    },
+    {
+      "name": "A: engineering material is aluminium MAT-AL-6061-T6",
+      "ok": true,
+      "observed": "MAT-AL-6061-T6"
+    },
+    {
+      "name": "A: density 2700 kg/m³",
+      "ok": true,
+      "observed": "2700 kg/m³"
+    },
+    {
+      "name": "A: cube edge 10 mm",
+      "ok": true,
+      "observed": "10 mm"
+    },
+    {
+      "name": "A: cube mass 2.7 g",
+      "ok": true,
+      "observed": "2.7 g"
+    },
+    {
+      "name": "A: mass status known",
+      "ok": true,
+      "observed": "known"
+    },
+    {
+      "name": "A: steel baseColor texture rendered (owned fixture)",
+      "ok": true,
+      "observed": "{\"fallback\":0,\"image\":1,\"status\":\"present · srgb\"}"
+    },
+    {
+      "name": "A: absent normal map shows visible fallback",
+      "ok": true,
+      "observed": "{\"fallback\":1,\"image\":0,\"status\":\"missing · linear · owned fixture ships without a normal map\"}"
+    },
+    {
+      "name": "A: binding line keeps ids + revisions together",
+      "ok": true,
+      "observed": "bound: appearance surface-owned-steel-brushed + material MAT-AL-6061-T6@r1"
+    },
+    {
+      "name": "B: mass status unknown after removing engineering material",
+      "ok": true,
+      "observed": "unknown"
+    },
+    {
+      "name": "B: mass text unknown with explicit reason",
+      "ok": true,
+      "observed": "unknown / engineering material removed — density unknown"
+    },
+    {
+      "name": "B: appearance stays selected (steel shader unchanged)",
+      "ok": true,
+      "observed": "surface-owned-steel-brushed"
+    },
+    {
+      "name": "B: steel texture still rendered while mass unknown",
+      "ok": true,
+      "observed": "{\"fallback\":0,\"image\":1,\"status\":\"present · srgb\"}"
+    },
+    {
+      "name": "B: density row shows unknown",
+      "ok": true,
+      "observed": "unknown"
+    },
+    {
+      "name": "C: provider appearance selected, all shading values unknown",
+      "ok": true,
+      "observed": "base=unknown rough=unknown metal=unknown"
+    },
+    {
+      "name": "C: every removed map renders a visible fallback badge",
+      "ok": true,
+      "observed": "fallbacks=baseColor,roughness,metalness,normal"
+    },
+    {
+      "name": "C: engineering values unchanged by appearance switch",
+      "ok": true,
+      "observed": "2700 kg/m³ / 2.7 g"
+    },
+    {
+      "name": "C: appearance switch did not change density or mass vs state A",
+      "ok": true,
+      "observed": "A=2700 kg/m³/2.7 g C=2700 kg/m³/2.7 g"
+    },
+    {
+      "name": "acceptance: appearance panel shows no engineering property",
+      "ok": true,
+      "observed": "clean in A and C"
+    },
+    {
+      "name": "acceptance: engineering panel shows no shading property",
+      "ok": true,
+      "observed": "clean in A and C"
+    },
+    {
+      "name": "D: round trip restores steel appearance and 2.7 g",
+      "ok": true,
+      "observed": "surface-owned-steel-brushed / 2.7 g"
+    }
+  ],
+  "consoleErrors": [
+    "console: Failed to load resource: net::ERR_CONNECTION_CLOSED"
+  ],
+  "finishedAt": "2026-12-20T11:18:02.893Z"
+}

@@ -1,0 +1,263 @@
+{
+  "date": "2026-12-26",
+  "authority": "Owner continuation task 2026-12-26 (PR #188 follow-through): process 21 preserved code-bearing branches + 6 closed-PR branches; recover valuable verified work, archive-tag exact tips before any branch deletion, never delete unpreserved unique work.",
+  "method": "Per-branch GitHub compare main...tip own-diff file lists, then per-file blob-SHA comparison branch tip vs main (identical/absent/differing). Every branch below was archive-tagged at its exact tip and the tag re-read via API (ls-remote spot-checked) BEFORE any deletion in this disposition. No branch was referenced by an open PR (head or base) at tagging time.",
+  "closed_pr_branches": [
+    {
+      "pr": 100,
+      "branch": "arena/aa069599-szm-forge",
+      "tip": "8fc2fdd8bfa8fe519886288c01c358fa95cf469a",
+      "tag": "archive/2026-12-26/closed-pr-100-arena-aa069599-szm-forge",
+      "tag_verified": true,
+      "open_pr_ref": false,
+      "disposition": "archive_tagged_deleted",
+      "recovery": "git push origin 8fc2fdd8bfa8fe519886288c01c358fa95cf469a:refs/heads/arena/aa069599-szm-forge"
+    },
+    {
+      "pr": 106,
+      "branch": "arena/9ef52284-szm-forge",
+      "tip": "7da64b470fdae78278bb44e4b6a60691ee59f414",
+      "tag": "archive/2026-12-26/closed-pr-106-arena-9ef52284-szm-forge",
+      "tag_verified": true,
+      "open_pr_ref": false,
+      "disposition": "archive_tagged_deleted",
+      "recovery": "git push origin 7da64b470fdae78278bb44e4b6a60691ee59f414:refs/heads/arena/9ef52284-szm-forge"
+    },
+    {
+      "pr": 121,
+      "branch": "arena/563735a3-szm-forge",
+      "tip": "940d3da9fea9c1f136c4c4d2ab1912640fcc9cfa",
+      "tag": "archive/2026-12-26/closed-pr-121-arena-563735a3-szm-forge",
+      "tag_verified": true,
+      "open_pr_ref": false,
+      "disposition": "archive_tagged_deleted",
+      "recovery": "git push origin 940d3da9fea9c1f136c4c4d2ab1912640fcc9cfa:refs/heads/arena/563735a3-szm-forge"
+    },
+    {
+      "pr": 123,
+      "branch": "arena/b15d57af-szm-forge",
+      "tip": "b67b346130e13e50185b1fea537e7637dff97aee",
+      "tag": "archive/2026-12-26/closed-pr-123-arena-b15d57af-szm-forge",
+      "tag_verified": true,
+      "open_pr_ref": false,
+      "disposition": "archive_tagged_deleted",
+      "recovery": "git push origin b67b346130e13e50185b1fea537e7637dff97aee:refs/heads/arena/b15d57af-szm-forge"
+    },
+    {
+      "pr": 152,
+      "branch": "arena/84603e4b-szm-forge",
+      "tip": "18238c07532b87296e519ebcf402972b77d9ade1",
+      "tag": "archive/2026-12-26/closed-pr-152-arena-84603e4b-szm-forge",
+      "tag_verified": true,
+      "open_pr_ref": false,
+      "disposition": "archive_tagged_deleted",
+      "recovery": "git push origin 18238c07532b87296e519ebcf402972b77d9ade1:refs/heads/arena/84603e4b-szm-forge"
+    },
+    {
+      "pr": 153,
+      "branch": "arena/1a5f736f-szm-forge",
+      "tip": "55a51ae1551a560c5a5de2306d93df1bfb60e195",
+      "tag": "archive/2026-12-26/closed-pr-153-arena-1a5f736f-szm-forge",
+      "tag_verified": true,
+      "open_pr_ref": false,
+      "disposition": "archive_tagged_deleted",
+      "recovery": "git push origin 55a51ae1551a560c5a5de2306d93df1bfb60e195:refs/heads/arena/1a5f736f-szm-forge"
+    }
+  ],
+  "preserved_code_branches": [
+    {
+      "branch": "arena/d1bde831-szm-forge",
+      "tip": "03b406e1d09a70b7f8a80ce2f0156a883d1e3712",
+      "tag": "archive/2026-12-26/preserved-arena-d1bde831-szm-forge",
+      "tag_verified": true,
+      "disposition": "archive_tagged_deleted",
+      "reason": "Old UI workstation redesign (22 differing UI files) against evolved current UI/stores; integrating would regress current UI. Absent CommandPalette/ActivityRail preserved in tag for a future assignment against current stores.",
+      "recovery": "git push origin 03b406e1d09a70b7f8a80ce2f0156a883d1e3712:refs/heads/arena/d1bde831-szm-forge  # or cherry-pick from tag archive/2026-12-26/preserved-arena-d1bde831-szm-forge"
+    },
+    {
+      "branch": "arena/integration-2026-12-07",
+      "tip": "4b744cef3103d126fedf00e7c8eb7b1943ee5edf",
+      "tag": "archive/2026-12-26/preserved-arena-integration-2026-12-07",
+      "tag_verified": true,
+      "disposition": "archive_tagged_deleted",
+      "reason": "Superseded integration candidate: 0 absent files, 7 differing files are main's evolved workflow/UI versions.",
+      "recovery": "git push origin 4b744cef3103d126fedf00e7c8eb7b1943ee5edf:refs/heads/arena/integration-2026-12-07  # or cherry-pick from tag archive/2026-12-26/preserved-arena-integration-2026-12-07"
+    },
+    {
+      "branch": "arena/integration-plan04-2026-12-07",
+      "tip": "e7e3daa5ad55de37d4c58ebf93fd97e0af0dede1",
+      "tag": "archive/2026-12-26/preserved-arena-integration-plan04-2026-12-07",
+      "tag_verified": true,
+      "disposition": "archive_tagged_deleted",
+      "reason": "Superseded: 44/63 own-diff files identical on main, 19 differing are main's evolved plan04/workflow versions.",
+      "recovery": "git push origin e7e3daa5ad55de37d4c58ebf93fd97e0af0dede1:refs/heads/arena/integration-plan04-2026-12-07  # or cherry-pick from tag archive/2026-12-26/preserved-arena-integration-plan04-2026-12-07"
+    },
+    {
+      "branch": "arena/00e7f7dc-szm-forge",
+      "tip": "b1600247c6d3bd54297afebebc6c502d32099d81",
+      "tag": "archive/2026-12-26/preserved-arena-00e7f7dc-szm-forge",
+      "tag_verified": true,
+      "disposition": "archive_tagged_deleted",
+      "reason": "Supplier index code already on main (ai_service/assets/supplier_index.py present; only report.md absent, __init__ evolved on main).",
+      "recovery": "git push origin b1600247c6d3bd54297afebebc6c502d32099d81:refs/heads/arena/00e7f7dc-szm-forge  # or cherry-pick from tag archive/2026-12-26/preserved-arena-00e7f7dc-szm-forge"
+    },
+    {
+      "branch": "arena/4c5c9dc6-szm-forge",
+      "tip": "3ca83fb14cdbdc695c3ea51422451ba2e819c427",
+      "tag": "archive/2026-12-26/preserved-arena-4c5c9dc6-szm-forge",
+      "tag_verified": true,
+      "disposition": "recovered_tests_integrated",
+      "reason": "mixedUnitBaseline.test.ts recovered into this PR and verified on current main (3 passed, 2 expected-fail). Branch then archive-tagged + deleted.",
+      "recovery": "git push origin 3ca83fb14cdbdc695c3ea51422451ba2e819c427:refs/heads/arena/4c5c9dc6-szm-forge  # or cherry-pick from tag archive/2026-12-26/preserved-arena-4c5c9dc6-szm-forge"
+    },
+    {
+      "branch": "arena/7af0cbe0-szm-forge",
+      "tip": "b823e123b423079952a4eb6fae13742354306248",
+      "tag": "archive/2026-12-26/preserved-arena-7af0cbe0-szm-forge",
+      "tag_verified": true,
+      "disposition": "archive_tagged_deleted_unverified_remainder",
+      "reason": "cad_kernel sketch/constraints/errors already ported to main for assignment 013 (see main cad_kernel/__init__ provenance naming this tip). Remainder (document/exchange/occt/operations/properties/service/tessellate + ai_service/tests/test_cad_kernel_* + fixtures) NOT merged unverified: OCP needs libGL unavailable in this sandbox and CI AI job lacks OCP (tests would skip). Exact tip preserved in tag; recovery is the planned 013-continuation in an OCP-capable env (cad_service/requirements.txt pins cadquery-ocp==7.9.3.1.1).",
+      "recovery": "git push origin b823e123b423079952a4eb6fae13742354306248:refs/heads/arena/7af0cbe0-szm-forge  # or cherry-pick from tag archive/2026-12-26/preserved-arena-7af0cbe0-szm-forge"
+    },
+    {
+      "branch": "arena/7bc4d887-szm-forge",
+      "tip": "9df0c5e1d66afd6aa7f15e88351ac04817110fef",
+      "tag": "archive/2026-12-26/preserved-arena-7bc4d887-szm-forge",
+      "tag_verified": true,
+      "disposition": "archive_tagged_deleted",
+      "reason": "Asset permissions code+tests already on main in evolved form; only handoff.md absent.",
+      "recovery": "git push origin 9df0c5e1d66afd6aa7f15e88351ac04817110fef:refs/heads/arena/7bc4d887-szm-forge  # or cherry-pick from tag archive/2026-12-26/preserved-arena-7bc4d887-szm-forge"
+    },
+    {
+      "branch": "arena/8e5ff406-szm-forge",
+      "tip": "fdf7b2de6e4344a2c56ce2f81dd6939b777efa2d",
+      "tag": "archive/2026-12-26/preserved-arena-8e5ff406-szm-forge",
+      "tag_verified": true,
+      "disposition": "recovered_test_integrated",
+      "reason": "forgeApi.test.ts recovered into this PR and passes on current main (backend-authority rejection). Remaining differing sketch/UI/C++ files are main-evolved sketch work. Branch archive-tagged + deleted.",
+      "recovery": "git push origin fdf7b2de6e4344a2c56ce2f81dd6939b777efa2d:refs/heads/arena/8e5ff406-szm-forge  # or cherry-pick from tag archive/2026-12-26/preserved-arena-8e5ff406-szm-forge"
+    },
+    {
+      "branch": "arena/53dbd695-szm-forge",
+      "tip": "598fcab80079d59fec0410769a9c38b3c7173da1",
+      "tag": "archive/2026-12-26/preserved-arena-53dbd695-szm-forge",
+      "tag_verified": true,
+      "disposition": "archive_tagged_deleted",
+      "reason": "74 absent files are mostly binary STL/GLB models (inappropriate for git; large-file/external-storage policy) plus library docs; workshop code differing files are main-evolved. Binaries preserved in tag.",
+      "recovery": "git push origin 598fcab80079d59fec0410769a9c38b3c7173da1:refs/heads/arena/53dbd695-szm-forge  # or cherry-pick from tag archive/2026-12-26/preserved-arena-53dbd695-szm-forge"
+    },
+    {
+      "branch": "arena/3569a0eb-szm-forge",
+      "tip": "24e533db4d7e71cf215e56f9ea53f93f6376af4f",
+      "tag": "archive/2026-12-26/preserved-arena-3569a0eb-szm-forge",
+      "tag_verified": true,
+      "disposition": "archive_tagged_deleted",
+      "reason": "Absent files are handoff/3.003 evidence only (patch/replay/result); the single code file differs from main-evolved version.",
+      "recovery": "git push origin 24e533db4d7e71cf215e56f9ea53f93f6376af4f:refs/heads/arena/3569a0eb-szm-forge  # or cherry-pick from tag archive/2026-12-26/preserved-arena-3569a0eb-szm-forge"
+    },
+    {
+      "branch": "arena/31110945-szm-forge",
+      "tip": "85726e7c5a654611f23029d7f6d69bff2e065461",
+      "tag": "archive/2026-12-26/preserved-arena-31110945-szm-forge",
+      "tag_verified": true,
+      "disposition": "archive_tagged_deleted",
+      "reason": "External-solver workflow/script/tests present on main in evolved form; only a roadmap report absent.",
+      "recovery": "git push origin 85726e7c5a654611f23029d7f6d69bff2e065461:refs/heads/arena/31110945-szm-forge  # or cherry-pick from tag archive/2026-12-26/preserved-arena-31110945-szm-forge"
+    },
+    {
+      "branch": "cursor/engineering-stack-integration",
+      "tip": "75273e1e298cbec5100038ec37a40f78351fee6b",
+      "tag": "archive/2026-12-26/preserved-cursor-engineering-stack-integration",
+      "tag_verified": true,
+      "disposition": "archive_tagged_deleted",
+      "reason": "Superseded: all 3 differing files are main's evolved workflow versions.",
+      "recovery": "git push origin 75273e1e298cbec5100038ec37a40f78351fee6b:refs/heads/cursor/engineering-stack-integration  # or cherry-pick from tag archive/2026-12-26/preserved-cursor-engineering-stack-integration"
+    },
+    {
+      "branch": "feat/roadmap-00a-06a",
+      "tip": "bd80a47cec82bc4aa7fe142cbaf043125ff74b4d",
+      "tag": "archive/2026-12-26/preserved-feat-roadmap-00a-06a",
+      "tag_verified": true,
+      "disposition": "archive_tagged_deleted",
+      "reason": "Old roadmap/grounded-AI prototype against evolved AI assistant/UI on main; absent tests/panel preserved in tag for recovery through current AI assignments, not by restoring the old tree.",
+      "recovery": "git push origin bd80a47cec82bc4aa7fe142cbaf043125ff74b4d:refs/heads/feat/roadmap-00a-06a  # or cherry-pick from tag archive/2026-12-26/preserved-feat-roadmap-00a-06a"
+    },
+    {
+      "branch": "feature/mechanical-attachments-precision-placement",
+      "tip": "bc5d8b215a87a60175a071060d297a5fb9a6c5ec",
+      "tag": "archive/2026-12-26/preserved-feature-mechanical-attachments-precision-placement",
+      "tag_verified": true,
+      "disposition": "archive_tagged_deleted",
+      "reason": "AttachmentManager/Workshop3D attachment files present on main in evolved integrated form (9 differing, 0 absent).",
+      "recovery": "git push origin bc5d8b215a87a60175a071060d297a5fb9a6c5ec:refs/heads/feature/mechanical-attachments-precision-placement  # or cherry-pick from tag archive/2026-12-26/preserved-feature-mechanical-attachments-precision-placement"
+    },
+    {
+      "branch": "fix/11.003-starter-package-retest",
+      "tip": "fe3ae717ec8064c166350d4a44db94288a4bd4a2",
+      "tag": "archive/2026-12-26/preserved-fix-11.003-starter-package-retest",
+      "tag_verified": true,
+      "disposition": "archive_tagged_deleted",
+      "reason": "verify_starter_package script/test/return present on main in evolved Set-11 form.",
+      "recovery": "git push origin fe3ae717ec8064c166350d4a44db94288a4bd4a2:refs/heads/fix/11.003-starter-package-retest  # or cherry-pick from tag archive/2026-12-26/preserved-fix-11.003-starter-package-retest"
+    },
+    {
+      "branch": "integration/full-desktop-continuation",
+      "tip": "7cba538ee31bef3d2bcbde27bbafa448db028418",
+      "tag": "archive/2026-12-26/preserved-integration-full-desktop-continuation",
+      "tag_verified": true,
+      "disposition": "archive_tagged_deleted",
+      "reason": "Superseded snapshot: 180 absent files are retired roadmap/planning trees (AGENTS.md: never restore retired plans) and duplicate snapshots; code files main-evolved.",
+      "recovery": "git push origin 7cba538ee31bef3d2bcbde27bbafa448db028418:refs/heads/integration/full-desktop-continuation  # or cherry-pick from tag archive/2026-12-26/preserved-integration-full-desktop-continuation"
+    },
+    {
+      "branch": "maintenance/agent-portability-2026-12-07",
+      "tip": "1e3b169354bfa58093f0f518bb3bfb08db29055a",
+      "tag": "archive/2026-12-26/preserved-maintenance-agent-portability-2026-12-07",
+      "tag_verified": true,
+      "disposition": "archive_tagged_deleted",
+      "reason": "Superseded: 16 own-diff files identical on main, 10 differing are main-evolved versions.",
+      "recovery": "git push origin 1e3b169354bfa58093f0f518bb3bfb08db29055a:refs/heads/maintenance/agent-portability-2026-12-07  # or cherry-pick from tag archive/2026-12-26/preserved-maintenance-agent-portability-2026-12-07"
+    },
+    {
+      "branch": "recovery/plan-06-grounded-ai",
+      "tip": "7d4b24d6383c216f800b96132cfd2a7cb5f54693",
+      "tag": "archive/2026-12-26/preserved-recovery-plan-06-grounded-ai",
+      "tag_verified": true,
+      "disposition": "archive_tagged_deleted",
+      "reason": "Old grounded-AI prototype: absent groundedTools/panel/e2e preserved in tag; differing AI/UI/C++ files are main-evolved. Recovery through current AI assignments against current UI, not the old tree.",
+      "recovery": "git push origin 7d4b24d6383c216f800b96132cfd2a7cb5f54693:refs/heads/recovery/plan-06-grounded-ai  # or cherry-pick from tag archive/2026-12-26/preserved-recovery-plan-06-grounded-ai"
+    },
+    {
+      "branch": "release/full-desktop-stable",
+      "tip": "369b24ff2c1168e05553d55b843e6af18c65b61c",
+      "tag": "archive/2026-12-26/preserved-release-full-desktop-stable",
+      "tag_verified": true,
+      "disposition": "archive_tagged_deleted",
+      "reason": "Duplicate snapshot of integration/full-desktop-continuation (same 95 identical / 180 retired-planning absent profile).",
+      "recovery": "git push origin 369b24ff2c1168e05553d55b843e6af18c65b61c:refs/heads/release/full-desktop-stable  # or cherry-pick from tag archive/2026-12-26/preserved-release-full-desktop-stable"
+    },
+    {
+      "branch": "review/set-2-qualification-2026-12-16",
+      "tip": "86c94155b6c5d00e1de2f81e135c75e8aad4eb99",
+      "tag": "archive/2026-12-26/preserved-review-set-2-qualification-2026-12-16",
+      "tag_verified": true,
+      "disposition": "archive_tagged_deleted_unverified_remainder",
+      "reason": "12 absent qualification workflows/scripts preserved in tag; integrating requires the pinned Set-2 replay environment/assignments (Dec-16 SHAs), so not merged unverified. Recovery via the Set-2 qualification assignment.",
+      "recovery": "git push origin 86c94155b6c5d00e1de2f81e135c75e8aad4eb99:refs/heads/review/set-2-qualification-2026-12-16  # or cherry-pick from tag archive/2026-12-26/preserved-review-set-2-qualification-2026-12-16"
+    },
+    {
+      "branch": "set-9-combined-handoff",
+      "tip": "d98c37eaae365d11bb4a15d67e1054817e389f86",
+      "tag": "archive/2026-12-26/preserved-set-9-combined-handoff",
+      "tag_verified": true,
+      "disposition": "archive_tagged_deleted",
+      "reason": "Set-9 code on main in evolved form (7 identical, 4 differing); only combined_handoff.md absent (preserved in tag).",
+      "recovery": "git push origin d98c37eaae365d11bb4a15d67e1054817e389f86:refs/heads/set-9-combined-handoff  # or cherry-pick from tag archive/2026-12-26/preserved-set-9-combined-handoff"
+    }
+  ],
+  "recovered_into_main": {
+    "new ui/src/services/forgeApi.test.ts": "from arena/8e5ff406-szm-forge tip fdf7b2de6e43; passes on current main (vitest, backend-authority rejection)",
+    "new ui/src/offline/mixedUnitBaseline.test.ts": "from arena/4c5c9dc6-szm-forge tip 3ca83fb14cdb; verified (3 passed, 2 expected-fail); USD-export .fails removed because that prerequisite has landed on main"
+  },
+  "summary": "21 preserved branches: 2 recovered tests integrated in the same PR that lands this manifest; 19 archive-tagged at exact tips and branch refs deleted after this manifest lands (2 of the 19 need OCP/pinned-replay environments for a future planned assignment — tags preserve them exactly). 6 closed-PR branches archive-tagged + deleted 2026-12-26 with evidence comments on each PR."
+}

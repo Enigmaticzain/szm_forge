@@ -110,7 +110,8 @@ class PlanTests(unittest.TestCase):
                 plan.set_keys(bad, self.jobs)
 
     @patch.object(plan, "verify_checkout")
-    def test_cli_dispatch_one_set_and_custom_base(self, verify):
+    @patch.object(plan, "working_products", return_value={10: plan.flow.SOURCE})
+    def test_cli_dispatch_one_set_and_custom_base(self, products, verify):
         def run(*args):
             out = StringIO()
             with patch("sys.argv", ["plan.py", *args]), redirect_stdout(out):

@@ -1,0 +1,34 @@
+# git diff --check on each submission (mandated combined baseline: git diff --check origin/main...HEAD)
+# (each '+' line quoted below was a blank context line whose single space is the reported trailing
+#  whitespace; the quote is reproduced with that space stripped so this report itself passes the check)
+
+## PR #182  (ac8349666)
+exit=0
+
+## PR #183  (c2dacbcb3)
+exit=0
+
+## PR #184  (3e7ef884c)
+exit=2
+docs/reports/12.005/registration.patch:5: trailing whitespace.
++
+docs/reports/12.005/registration.patch:15: trailing whitespace.
++
+docs/reports/12.005/registration.patch:17: trailing whitespace.
++
+docs/reports/12.005/registration.patch:27: trailing whitespace.
++
+
+## local test combination (baseline, as submitted) caf828ccdab2fcbb285d29d7cd90b763676fcf75
+docs/reports/12.005/registration.patch:5: trailing whitespace.
++
+docs/reports/12.005/registration.patch:15: trailing whitespace.
++
+docs/reports/12.005/registration.patch:17: trailing whitespace.
++
+docs/reports/12.005/registration.patch:27: trailing whitespace.
++
+docs/reports/12.005/registration.patch:28: trailing whitespace.
++
+docs/reports/12.005/registration.patch:63: trailing whitespace.
++

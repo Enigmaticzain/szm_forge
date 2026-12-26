@@ -1,0 +1,33 @@
+diff --git a/scripts/test_set_cycle.py b/scripts/test_set_cycle.py
+index 61075f390..4f24083d1 100644
+--- a/scripts/test_set_cycle.py
++++ b/scripts/test_set_cycle.py
+@@ -98,13 +98,26 @@ class CycleTests(unittest.TestCase):
+         self.assertIn("final execution batch", cycle.card(max(self.batches), self.jobs, self.batches))
+
+     def test_dispatch_is_separate_from_review(self):
++        # plan.py replaces a worker's prompt with a "Published return on main"
++        # note whenever a ready return exists in this checkout (on worker
++        # branches today, on main after the first ready return merges). Count
++        # those so the dispatch invariant holds on every branch instead of
++        # assuming a pristine tree.
++        ready = sum(
++            1 for key in self.batches[11]
++            if (plan.ROOT / plan.returns.path(key)).is_file()
++            and plan.returns.validate(
++                plan.returns.parse((plan.ROOT / plan.returns.path(key)).read_bytes()), key
++            )["status"] == "ready"
++        )
+         with patch.object(plan, "working_products", return_value={10: plan.flow.SOURCE}), \
+                 patch.object(plan, "handoffs", side_effect=AssertionError("dispatch waited for review")):
+             text = self.issue("--set", "11")
+-            self.assertEqual(text.count("working commit " + plan.flow.SOURCE), 24)
++            self.assertEqual(text.count("working commit " + plan.flow.SOURCE), 24 - ready)
++            self.assertEqual(text.count("Published return on main"), ready)
+             self.assertNotIn("PREVIEW ONLY", text)
+             self.assertNotIn("Do not begin until", text)
+-            self.assertEqual(self.issue("--next").count("working commit " + plan.flow.SOURCE), 24)
++            self.assertEqual(self.issue("--next").count("working commit " + plan.flow.SOURCE), 24 - ready)
+             self.assertEqual(self.issue("--set", "10B"), self.issue("--prompt", "10B.001"))
+             packet = json.loads(self.issue("--context", "10B.001"))
+             self.assertEqual(len(packet["inputs"]), 24)

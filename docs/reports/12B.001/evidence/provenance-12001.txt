@@ -1,0 +1,17 @@
+# 12.001 port provenance: bytes of each ported file vs the pinned PR #19 head 94dedc1a7d486eb9f59e5480f6d33af0b23b2753
+(source is this repository, MIT; the same 10 files are byte-identical, nothing from an outside project was copied)
+identical  551c165dc1989c10  src/Mechanical/Ports.cpp
+identical  e367d8685a7a1830  src/Mechanical/Compatibility.cpp
+identical  1a7e57108af732b6  src/Mechanical/Library.cpp
+identical  37d45057b5421624  src/Mechanical/Json.cpp
+identical  1c01841235b688ba  src/Mechanical/Ports.hpp
+identical  85bfe974c410795c  src/Mechanical/Compatibility.hpp
+identical  a310ec767bdfcd7c  src/Mechanical/Library.hpp
+identical  cddbacb79f7e37e8  src/Mechanical/Json.hpp
+identical  b140394db17d8da9  tests/test_mechanical_library.cpp
+identical  7cbb2d6419651e3a  docs/mechanical/PART_PORT_CONTRACT.md
+
+# 12.001 files added beyond its brief; three assigned files untouched:
+unchanged: src/Assembly/AssemblyGraph.cpp
+unchanged: new ui/src/components/MechanicalWorkspace.tsx
+unchanged: tests/test_cad_service_contract.py
