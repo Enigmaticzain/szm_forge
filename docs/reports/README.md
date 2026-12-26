@@ -39,6 +39,7 @@ If GitHub CLI is unavailable, omit `--github` and `--live` and inspect the open 
 | A report says `working` or `blocked` | Reproduce the last observation, address the named blocker, then update the same report. Preserve previous attempts in Git history. |
 | A report says `ready` | Send the exact tested revision to an independent reviewer. Inspect failures, skipped checks and the actual user workflow. |
 | No report, only a partial branch | Inspect the changes and rerun the smallest useful check. Reconstruct a checkpoint with verified facts, list unknowns and credit the original source. |
+| Dispatch shows `wrong-branch`, `untested-changes` or another refusal | The work is not lost. Follow [the state table](../engineering/TRANSFERABLE_ASSIGNMENTS.md#submitting) on the same PR. |
 | Several PRs claim one ID | Compare ancestry and evidence. Give one owner the surviving work. Preserve unique fixes and review history before any owner cleanup. |
 | A check fails or a receipt is missing | Continue the affected ID. Keep the last valid product and preserve the error. A structural check alone cannot issue a new product. |
 

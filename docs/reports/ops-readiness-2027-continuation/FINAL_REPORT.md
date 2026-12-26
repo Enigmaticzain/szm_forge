@@ -9,12 +9,20 @@ with attribution; everything below is additional repair on top.
 A review of head `55a51ae15` then found ten defects in the ownership,
 rights, CI and return work. Section 2b lists each one with its result
 before and after the repair. An independent audit of the result
-(`5430495ce`) found one more defect, in section 2c. Where this report and
-an older statement differ, sections 2b and 2c apply.
+(`5430495ce`) found one more defect, in section 2c. An independent review of
+`7405598ad` confirmed that repair and found two dispatcher defects, in
+section 2d. Where this report and an older statement differ, sections 2b to
+2d apply.
 
-Everything is in one pull request,
-[#154](https://github.com/Enigmaticzain/szm_forge/pull/154). It contains
-the full history of #152 and #153 and supersedes both.
+The state of all 25 Set 11 PRs is in
+[SET11_RECONCILIATION.md](SET11_RECONCILIATION.md).
+
+[#154](https://github.com/Enigmaticzain/szm_forge/pull/154) contains the full
+history of #152 and #153 and supersedes both. The corrections in section 2d
+are commits directly on top of its head `7405598ad`. They are in
+[#155](https://github.com/Enigmaticzain/szm_forge/pull/155), which targets the
+branch of #154, because that session could push only to its own branch. #154
+has them once its branch is moved forward, see section 12.
 
 ## 1. Previous repository condition
 
@@ -113,6 +121,49 @@ looked at ownership.
 its agent claims the ID for the same branch and stamps again. #148
 (11.010) is the only Set 11 PR marked ready for review.
 
+## 2d. Review of `7405598ad`: dispatch accepted refused work (F36, F37)
+
+Both reproductions use a real batch of 24 workers with 23 returns on main.
+11.002 is claimed, tested, stamped, pushed and released on `arena/owner`.
+
+| Reproduction | Tool | Before | After |
+|---|---|---|---|
+| F36: same commit and receipt on `arena/sibling`, only that PR is open | `returns.py pr` | Refused | Refused |
+| | Dispatch | `ready`, issues 11B.001 | `wrong-branch`, batch 11 stays open |
+| | `finish.py` | Refused | Refused |
+| F37: product change pushed after the stamp | `returns.py pr` | Refused | Refused |
+| | Dispatch | `ready`, issues 11B.001 | `untested-changes`, batch 11 stays open |
+| | `finish.py` | Accepted the evidence | `REPAIR`, names the changed file |
+
+**Cause.** Each tool had its own idea of a valid submission. Dispatch
+compared the receipt with the ledger, but it did not know the PR's branch
+and never looked at the history.
+
+**Repair.**
+
+- `returns.inspect_pr` is now the only rule. The PR check, dispatch and
+  `finish.py` all call it.
+- PR discovery reads branch, repository, target, draft state and title.
+  Dispatch fetches the exact head and compares it with the tested revision.
+  Only `return.json` may differ.
+- Evidence that cannot be read is `unverified`. It never starts an
+  integration and is not counted against the worker.
+- Each refusal says what to do next and names the recorded branch, tested
+  revision and holder, so finished work is continued and not repeated.
+- Text from a PR is reduced to safe characters and marked as data, because
+  agents read the recovery briefs.
+
+**Still accepted:** submissions after release, transfer and expiry, a commit
+that changes only the return, and an edit that was undone.
+
+**Lifecycle audit.** Eight further gaps of the same kind are repaired and
+listed under F38 in [DEFECTS.md](../../engineering/DEFECTS.md). A `blocked`
+return from this repository still closes the batch for the integrator. That is
+the existing design.
+
+**Limit.** A tool cannot tell whether the reviewer of a `[C2]` row was a
+different person. #148 is an example.
+
 ## 3. Repairs implemented
 
 | Area | Change |
@@ -122,7 +173,7 @@ its agent claims the ID for the same branch and stamps again. #148
 | Dev server | Bounded polling (default 30 s, `SZM_UI_DEV_TIMEOUT_SECONDS`) against HTTP 200 **plus** `<title>SZM Forge</title>` + `<div id="root">`; pre-start busy-port refusal; early-exit detection; missing Vite binary fails before fork; timeout kills only the owned PID. Process-specific shutdown preserved. |
 | Ownership | `scripts/claims.py`: one ledger at `refs/claims/ledger` holds every claim with its write scope. Each change is validated against the exact revision it read and pushed with a lease on that revision, so a stale operation is validated again or refused. Paths are normalized, and equal, nested, case and Unicode variants conflict. Git on `origin` is the default, a local file must be named explicitly and nothing falls back to it. Network, sign-in, permission, configuration and damaged-ledger failures are separate errors (exit 5), never conflicts (exit 3). A lost reply is recognised by its operation ID. |
 | Credentials | 256-bit random token per claim, kept in `.git/szm-ownership/credentials.json` (0600). The ledger stores a SHA-256 verifier bound to assignment and session, compared in constant time. No command prints or accepts a token. A transfer uses a verifier made by the receiver. |
-| Dispatch | `plan.py` reads ownership for `--next`, `--set`, `--resume`, `--prompt` and the new `--launch`, and stops if it cannot be read. Claimed work is an outstanding dependency. Workers and the integration of a batch exclude each other. A `ready` return needs a live claim and a recorded receipt (section 2c). `finish.py --integrate` waits for active workers, and `DONE` closes the claim. |
+| Dispatch | `plan.py` reads ownership for `--next`, `--set`, `--resume`, `--prompt` and the new `--launch`, and stops if it cannot be read. Claimed work is an outstanding dependency. Workers and the integration of a batch exclude each other. A `ready` return needs a live claim and a recorded receipt (section 2c) and must pass the PR check (section 2d). `finish.py --integrate` waits for active workers, and `DONE` closes the claim. |
 | Asset metadata | Mandatory fields must be text with content before any conversion, for the asset and for dependencies at any depth. Null rights or licence fields count as unreadable, not absent. |
 | Maintenance | `scripts/health_dashboard.py`: returns, duplicate PRs, broken links, secret patterns (placeholder defaults excluded), binaries, dependency pin conflicts, claims summary, deterministic `suggest_reviewer()`. |
 | Transferability | `docs/engineering/TRANSFERABLE_ASSIGNMENTS.md`: lifecycle, CLOUD/LAPTOP only, 16 required assignment fields, claim/review/recovery procedures. |
@@ -147,13 +198,28 @@ have contacted the production repository.
 |---|---|
 | The 9 test files as reviewed at `55a51ae15`, unmodified, against the repaired code | 135 passed, 1 failed as intended. See below |
 | The same 9 files with the new regressions | 394 passed |
-| Workflow job `tooling`: 9 unittest modules | 87 passed |
+| Workflow job `tooling`: 10 unittest modules | 88 passed |
 | Workflow job `regressions`: ownership, dispatch, submissions | 82 passed |
+| Workflow job `regressions`: submission eligibility (new) | 26 passed |
 | Workflow job `regressions`: readiness, asset rights, bench profile | 354 passed, 0 skipped |
 | `test_repo_guard`, `test_workshop_identity` (other workflows) | 33 passed |
 | `repo_guard.py --base d460619d3` | 0 findings |
 
-The three workflow rows and the last test row are 556 distinct tests.
+The four workflow rows and the last test row are 583 distinct tests: the 556
+reviewed ones and 27 new ones. The first two rows are from the earlier round.
+
+Two of the 556 changed. `test_completion_tool_checks_open_submissions_only`
+and `test_dispatch_does_not_treat_an_unowned_result_as_submitted` used made-up
+PR heads. They now use real commits and a PR identity and keep their checks.
+
+**Eligibility scenarios** (`scripts/test_eligibility.py`, 26 tests): real
+clones, a real ledger and only GitHub's replies simulated. One test asks all
+three tools about each case and requires the same answer. On `7405598ad` the
+module fails. With each of 20 guards removed in turn it fails too.
+
+**Live check without writing.** The repaired dispatcher ran on the 25 open
+Set 11 PRs in the sparse checkout that `forge-dispatch.yml` uses. It finished
+in 6.5 s, kept batch 11 open and marked its output as a preview.
 
 The one reviewed test that fails unmodified,
 `test_workflow_on_an_isolated_product`, expected an unclaimed 11.004 to be
@@ -225,15 +291,16 @@ claim took 2.7 s with 300 ms per exchange, and the last of 49 took
 
 ## 8. PR and branch reconciliation status
 
-Live recheck 23 Dec 2026: 168 branches, 65 open PRs, 52 drafts.
-Named PRs revalidated against live checks and returns:
+Live recheck 23 Dec 2026, 11:35 UTC: 170 branches, 67 open PRs, 53 drafts.
+[SET11_RECONCILIATION.md](SET11_RECONCILIATION.md) covers all 25 Set 11 PRs,
+the four duplicates and the three assignments without a PR. Main points:
 
 | PR | Assignment | Verified status |
 |---|---|---|
-| #135 | 11.014 | **Needs repair** — ready return contains a `skip` row (fails `coverage`). CI itself is green except the expected `Publish verified tag release` skip. |
-| #140 | 11.020 | **Needs repair** — return has no `[C1]`/`[C2]`/criteria rows at all. |
-| #148 | 11.010 | **Needs repair + independent replay** — `tooling` fails on its head (pre-F29); C2 row is self-filled `pass`. |
-| #146 | 11.006 | **Blocked** — `verify-stack` fails; C2 `not-run`; status `blocked`. |
+| #135 | 11.014 | **Needs repair** — ready return contains a `skip` row and lacks all four rows of its brief. CI itself is green except the expected `Publish verified tag release` skip. |
+| #140 | 11.020 | **Needs repair** — return has none of the four rows of its brief, and it replayed open PR #92 instead of the issued product. |
+| #148 | 11.010 | **Needs repair + independent replay** — `tooling` fails on its head (repaired here by F29); C2 row is self-filled `pass`; no recorded ownership. |
+| #146 | 11.006 | **Blocked** — `verify-stack` fails; C2 `not-run`; status `blocked`; return uses main as its base. |
 | #150 | 11.002 | **In progress** — status `working`; C2 `not-run`. |
 | #152 | ops-readiness-2027 | Draft, merged here for continuation; awaits maintainer review. |
 
@@ -251,6 +318,7 @@ Duplicate pairs: see §4. Nothing was merged, closed or deleted.
 - Reviewed head of PR #153: `55a51ae1551a560c5a5de2306d93df1bfb60e195`
 - Ownership and rights implementation: `41d00abaf605d0191a7448e9ed16114fa4b70b1b`,
   completed by the commits up to the tested revision
+- Reviewed head before section 2d: `7405598ad45a8a7f2d9316f081391bcd2df8624a`
 - Tested revision: the `tested` field of [return.json](return.json). It
   is the commit that contains this report.
 
@@ -259,7 +327,8 @@ Duplicate pairs: see §4. Nothing was merged, closed or deleted.
 **Not integrated.** Nothing was merged to `main`. The complete history
 is on branch `arena/b1393e08-szm-forge` in
 [#154](https://github.com/Enigmaticzain/szm_forge/pull/154), as the owner
-asked for one consolidated PR against `main`.
+asked for one consolidated PR against `main`. The corrections of section 2d
+are on `arena/b0d95472-szm-forge` (#155) until step 1 of section 12.
 `finish.py` routes `ops-` work to a maintainer in any case.
 
 ## 11. Remaining external blockers
@@ -273,8 +342,14 @@ asked for one consolidated PR against `main`.
 
 ## 12. Remaining owner-only decisions
 
-1. Merge #154 after independent review, then close #152 and #153 as
-   superseded.
+1. Move #154 forward to the head of #155. This keeps the reviewed commit ID,
+   and GitHub then marks #155 as merged. Merge #154 into `main` after
+   independent review, then close #152 and #153 as superseded.
+
+   ```sh
+   git fetch origin arena/b0d95472-szm-forge
+   git push origin FETCH_HEAD:refs/heads/arena/b1393e08-szm-forge
+   ```
 2. Protect `main`; require the existing checks.
 3. Approve the #152 cleanup proposal (42 archive tags, 33 PR
    closures) — none executed here.

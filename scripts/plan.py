@@ -420,7 +420,7 @@ def next_stage(jobs, products, *, live=False, claims=None, receipts=None):
         qualified = handoffs(jobs, True)
         signed = all(qualified.get(n) == products[n] for n in products if n >= flow.FIRST_BATCH)
     return flow.next_work(ROOT, batches, products, live=live, signed=signed, claims=claims,
-                          receipts=receipts)
+                          receipts=receipts, repo=CHECKOUT)
 
 
 def context_packet(key, jobs, record, base=None, *, products=None):
@@ -586,6 +586,11 @@ def launch(args, jobs, record, products, manager, claimed):
               "The private credential stays on this machine.\n"
               f"Before it expires run python3 -B scripts/claims.py heartbeat {key} --session-id {session}\n"
               f"After the finished return is pushed run python3 -B scripts/claims.py release {key} --session-id {session}\n")
+    branch = row["prs"][0].get("branch") if len(row["prs"]) == 1 else None
+    if branch and branch != held["branch"]:
+        header += (f"PR #{row['prs'][0]['number']} is on branch {branch}. A result stamped on {held['branch']} does not "
+                   f"count on that PR. Continue on {branch}, or carry its commits over and open one PR from "
+                   f"{held['branch']}.\n")
     if row["prs"] or row.get("reported"):
         header += flow.recovery(key, dict(row, state=row.get("reported", row["state"])))
     return header + prompt(key, jobs, record, products=products)
@@ -603,6 +608,12 @@ def verify_checkout():
                    ":(glob)docs/reports/*/return.json", "AGENTS.md", ":(glob)docs/reports/*B.001/handoff.json",
                    REFERENCES, ".agents/skills", ".claude/skills"),
             "Plan differs from origin/main. Fetch and use the current control checkout.")
+    # A diff does not list untracked files, and dispatch reads a ready return here as published work.
+    loose = subprocess.run(["git", "ls-files", "--others", "-z", "--", ":(glob)docs/reports/*/return.json"], cwd=ROOT,
+                           capture_output=True, text=True)
+    require(loose.returncode == 0 and not loose.stdout,
+            f"Not on origin/main: {', '.join(loose.stdout.split(chr(0))[:-1])}. Keep the file, commit it on its task "
+            "branch and dispatch from a clean control checkout.")
 
 
 def record_decision(jobs, record, args):
@@ -758,7 +769,7 @@ def main():
             else:
                 requested = [args.resume]
                 rows = flow.snapshot(ROOT, packet["set"], requested, packet["product_sha"], live=args.live,
-                                     receipts=manager.receipts)
+                                     receipts=manager.receipts, repo=CHECKOUT)
         elif args.set:
             if args.set in batch_labels:
                 requested = [args.set + ".001"]

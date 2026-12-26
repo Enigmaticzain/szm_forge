@@ -3,6 +3,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from scripts import health_dashboard as hd
 
@@ -43,6 +44,17 @@ class HealthDashboardTests(unittest.TestCase):
         self.assertEqual(report["returns"], {"ready": 1})
         self.assertEqual(report["dependencies"][0]["conflicts"],
                          [{"name": "requests", "versions": ["2.31.0", "2.32.0"]}])
+
+    def test_unread_pull_requests_are_not_reported_as_clean(self):
+        self.assertIsNone(hd.collect(self.root)["duplicate_prs"])
+        with patch.object(hd.returns, "pull_requests", side_effect=OSError("offline")):
+            report = hd.collect(self.root, github=True)
+        self.assertIsNone(report["duplicate_prs"])
+        self.assertIn("- Duplicate PRs: not checked", hd.render_markdown(report))
+        with patch.object(hd.returns, "pull_requests", return_value={"11.004": [(1, "a", "u"), (2, "b", "u")]}):
+            report = hd.collect(self.root, github=True)
+        self.assertEqual(report["duplicate_prs"], [{"task": "11.004", "prs": [1, 2]}])
+        self.assertIn("- Duplicate PRs: 1", hd.render_markdown(report))
 
     def test_suggest_reviewer_never_routes_to_owner(self):
         self.assertEqual(hd.suggest_reviewer("Alice", ["Alice", "bob"]), "bob")

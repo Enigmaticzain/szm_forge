@@ -79,7 +79,7 @@ jobs:
       - run: python -m pip install pytest
       - name: Ownership across processes, checkouts and remotes
         shell: bash  # Sets pipefail, so tee cannot hide a failure.
-        run: python -B -m unittest scripts.test_ownership scripts.test_ownership_dispatch scripts.test_submissions -v 2>&1 | tee "$RUNNER_TEMP/regressions.txt"
+        run: python -B -m unittest scripts.test_ownership scripts.test_ownership_dispatch scripts.test_submissions scripts.test_eligibility -v 2>&1 | tee "$RUNNER_TEMP/regressions.txt"
       - name: Desktop readiness and asset rights
         if: ${{ !cancelled() }}
         shell: bash

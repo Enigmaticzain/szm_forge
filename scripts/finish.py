@@ -131,15 +131,22 @@ def ci(commit, merged):
 
 
 def report(task, sha, submission=None):
-    """The checked return at *sha*. An open *submission* also needs its recorded ownership."""
+    """The checked return at *sha*. An open *submission* must also pass the PR check that dispatch uses."""
     raw = subprocess.check_output(["gh", "api", f"repos/{REPO}/contents/{returns.path(task)}?ref={sha}",
                                    "-H", "Accept: application/vnd.github.raw+json"], timeout=30,
                                   stderr=subprocess.DEVNULL)
     data = returns.validate(returns.parse(raw), task, ready=True)
     returns.coverage(data, returns.checklist(task))
     if submission:
-        returns.check_ownership(data, submission["headRefName"])
+        returns.obtain(sha)
+        returns.require(submitted("origin/main", submission) == data, "The committed return differs from GitHub's copy.")
     return data
+
+
+def submitted(base, pr):
+    """The shared submission rule, with the identity that GitHub gives this PR."""
+    return returns.inspect_pr(base, pr["headRefOid"], pr["title"], pr["isDraft"], pr["headRefName"],
+                              source=(pr["headRepository"] or {}).get("nameWithOwner", ""), target=pr["baseRefName"])
 
 
 def _review_body_evidence(review, task, sha, owner, required_tags):
@@ -215,18 +222,14 @@ def candidate(task, number, pr, main, data):
     returns.require([(num, head) for num, head, _ in prs] == [(number, pr["headRefOid"])],
                     "Conflicting or stale submissions. Reconcile on one PR.")
     ownership_clear(task, plan.cycle.execution_batches(jobs)[n] if task.endswith("B.001") else ())
-    subprocess.run(["git", "fetch", "--quiet", "--no-tags", "origin", f"refs/pull/{number}/head"],
-                   check=True, timeout=120)
-    returns.check_pr(main, pr["headRefOid"], pr["title"], False, pr["headRefName"])
+    returns.obtain(pr["headRefOid"])
+    submitted(main, pr)
     if task.endswith("B.001"):
         for key in plan.cycle.execution_batches(jobs)[n]:
             row = returns.validate(returns.parse(returns.git("show", f"{data['tested']}:{returns.path(key)}")),
                                    key, ready=True)
-            returns.require(row["base"] == data["base"], f"Wrong input for {key}")
             returns.coverage(row, returns.checklist(key))
-            for parent, child in ((row["base"], row["tested"]), (row["tested"], data["tested"])):
-                returns.require(plan.git_ok("merge-base", "--is-ancestor", parent, child),
-                                f"Keep the tested history for {key} in the combined product.")
+            returns.carried(data, row)
 
 
 def ownership_clear(task, workers=()):
@@ -299,7 +302,12 @@ def follow(number, integrate=None, replay=None, *, expected=None):
     result = ci(commit, False)
     if result:
         return result
-    data = report(task, sha, pr)
+    try:
+        data = report(task, sha, pr)
+    except returns.SubmissionError as exc:
+        if exc.state == "unverified":
+            raise
+        return "REPAIR", f"{exc} Do not integrate this head. Keep its commits and continue the same assignment."
     note = None
     if replay is not None:
         returns.require(viewer == REPO.split("/")[0] and repo["viewerPermission"] == "ADMIN"

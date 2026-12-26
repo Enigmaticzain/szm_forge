@@ -141,12 +141,13 @@ def return_counts(root):
 
 
 def duplicate_prs(root, *, github=False):
+    """Assignments with more than one open PR. None when GitHub was not read, which is not a clean result."""
     if not github:
-        return []
+        return None
     try:
         found = returns.pull_requests()
-    except Exception:
-        return []
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
     return [{"task": task, "prs": [num for num, _, _ in prs]}
             for task, prs in sorted(found.items()) if len(prs) > 1]
 
@@ -190,9 +191,10 @@ def collect(root, *, github=False, claims_path=None, shared_claims=False):
 
 
 def render_markdown(report):
+    duplicates = report["duplicate_prs"]
     lines = ["# SZM Forge health dashboard", "",
              f"- Returns: {json.dumps(report['returns'], sort_keys=True)}",
-             f"- Duplicate PRs: {len(report['duplicate_prs'])}",
+             f"- Duplicate PRs: {'not checked' if duplicates is None else len(duplicates)}",
              f"- Broken links: {len(report['broken_links'])}",
              f"- Secret findings: {len(report['secret_findings'])}",
              f"- Binary files (tracked): {len(report['binary_files'])}",
@@ -211,7 +213,8 @@ def render_markdown(report):
     lines += ["", "## Secret findings"]
     lines += [f"- {item['file']}: {item['kind']}" for item in report["secret_findings"][:20]] or ["- none"]
     lines += ["", "## Duplicate PRs"]
-    lines += [f"- {item['task']}: PRs {item['prs']}" for item in report["duplicate_prs"][:20]] or ["- none"]
+    lines += [f"- {item['task']}: PRs {item['prs']}" for item in (duplicates or [])[:20]] or [
+        "- Not checked. GitHub was not requested or could not be read." if duplicates is None else "- none"]
     return "\n".join(lines) + "\n"
 
 

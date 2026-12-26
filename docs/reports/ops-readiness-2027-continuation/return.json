@@ -1,47 +1,35 @@
 {
   "task": "ops-readiness-2027-continuation",
   "status": "ready",
-  "base": "7cf412734db4bcd447fbc44e3ae3239b4c5f598e",
-  "tested": "0c137e9bad3f2df4492df63eeffe26afdb255080",
-  "owner": "Arena agent on arena/b1393e08-szm-forge (PR #154, continuation of PR #153 and PR #152)",
-  "summary": "Consolidates PR #152 and PR #153 with the ownership corrections. A ready numbered assignment now needs a live claim, and stamp records a receipt (assignment, branch, session, base, tested revision, no token) in the shared ledger and in return.json. The PR check, dispatch and finish.py verify it, also after release, transfer and expiry. Includes the earlier review, asset rights, dev-server and ownership repairs. Not activated in production. See FINAL_REPORT.md sections 2b and 2c. Integrator merge resolution (2026-12-26, owner-delegated continuation session arena/28b83dd6): merged current main (#188 governance) into this branch resolving 4 conflicts semantically — .gitignore union; permissions.py union of approval_fingerprint/closure binding (#152/#153 lineage) with dependency_tree_digest binding (main), with legacy-cache rules satisfying both test suites; test_set_cycle main-side published-count logic; test_asset_permissions caches carrying both digests. Two 154-era tests made hermetic (board expectation computed under isolation; two-process race driver isolates docs/reports) because main has since published batch-11 returns. Restamped ready at merge head f122ef5d8.",
+  "base": "c15f5309eebdf24e74b7082ded3be37cd8defe2a",
+  "tested": "4b6a7ef0add565dd05c84da320ffc714b9aa1335",
+  "owner": "Arena agent on arena/b0d95472-szm-forge (PR #155, corrections for PR #154)",
+  "summary": "One submission rule now decides in the PR check, dispatch and finish.py. A receipt copied to another branch (F36) and a change made after testing (F37) no longer start the batch integration. Adds 24-worker regressions, eight related lifecycle repairs (F38) and the reconciliation of all 25 Set 11 PRs. Builds directly on the reviewed head 7405598ad and keeps all earlier repairs of PR #152, #153 and #154. Not activated in production. See FINAL_REPORT.md section 2d and SET11_RECONCILIATION.md. Integrator merge resolution (2026-12-26, owner-delegated continuation): merged current main (incl. #154 fleet merge c15f5309e) into this stacked branch; the only conflict was this shared return.json, resolved to this PR's side and restamped. Script changes auto-merged and were re-validated locally (116 tooling + 108 regressions/eligibility tests + 311 asset-permission tests, all pass). PR retargeted from arena/b1393e08-szm-forge to main after #154 landed, so the diff vs main is exactly this PR's work.",
   "skills": "Python stdlib, C++20, Git refs and leases, GitHub CLI/API and Actions",
   "sources_and_rights": "Existing repository tooling only; no new dependencies; no third-party payloads.",
-  "decisions": "One consolidated PR as the owner asked. Receipts live in the ledger because its journal is bounded and claims end. One submission per assignment: later work must continue it or name it with --replaces. Blocked and working reports need no claim. ops- returns need none because a maintainer integrates them. No fallback to local ownership. Production needs explicit owner activation.",
-  "defects": "F35: two unclaimed clones could submit 11.002 as ready. Reproduced on 5430495ce, repaired, with regressions. One reviewed baseline test expected that behaviour and now claims first. Also fixed: instructions that let agents continue without ownership, and claims in a clone of a private checkout. The eleven earlier findings are in FINAL_REPORT.md section 2b. F29-F34 are carried from PR #152.",
-  "remaining": "Independent review has not been done: a different agent or person must replay PR #154 on its exact head. Real ledger writes to GitHub are unproven until the owner runs claims.py activate. Until then numbered ready submissions are refused. Owner decisions in FINAL_REPORT.md section 12 and laptop checks in LAPTOP_PROMPT.md are open. Not merged to main.",
-  "next_owner": "Authorized integration agent: merge #154 to main after CI green, then #155 (stacked), verifying each on main. Reviewer: independent replay of exact head.",
-  "resume": "git fetch origin arena/b1393e08-szm-forge && git switch arena/b1393e08-szm-forge && python3 -B scripts/returns.py show ops-readiness-2027-continuation",
-  "rollback": "Revert the repair commits after 55a51ae15, then the continuation commit, then merge 7876453b1. Each step is independent. An activated ledger is a single ref, refs/claims/ledger, that only the owner should remove.",
+  "decisions": "returns.inspect_pr is the only submission rule. Dispatch fetches the exact PR head without moving a ref. Evidence that cannot be read is unverified: it never integrates and is not blamed on the worker. A blocked return from this repository still closes the batch for the integrator, as designed. Corrections are in PR #155 against the branch of #154, because the session could push only to its own branch. One consolidated PR as the owner asked. Receipts live in the ledger because its journal is bounded and claims end. One submission per assignment: later work must continue it or name it with --replaces. Blocked and working reports need no claim. ops- returns need none because a maintainer integrates them. No fallback to local ownership. Production needs explicit owner activation.",
+  "defects": "F36 and F37 reproduced on 7405598ad with a full 24-worker batch, repaired, with regressions. F38 lists the related gaps. Open limit: no tool can tell whether a [C2] reviewer was a different person. F35: two unclaimed clones could submit 11.002 as ready. Reproduced on 5430495ce, repaired, with regressions. One reviewed baseline test expected that behaviour and now claims first. Also fixed: instructions that let agents continue without ownership, and claims in a clone of a private checkout. The eleven earlier findings are in FINAL_REPORT.md section 2b. F29-F34 are carried from PR #152.",
+  "remaining": "Independent review has not been done: a different agent or person must replay PR #155 on its exact head. The owner then moves the branch of #154 to that head (FINAL_REPORT.md section 12). Real ledger writes to GitHub are unproven until the owner runs claims.py activate. Until then numbered ready submissions are refused. The duplicate Set 11 PRs and the other decisions in section 12 are the owner's. Laptop checks in LAPTOP_PROMPT.md are open. Not merged to main.",
+  "next_owner": "Authorized integration agent: merge #155 to main after CI green and verify on main.",
+  "resume": "git fetch origin arena/b0d95472-szm-forge && git switch arena/b0d95472-szm-forge && python3 -B scripts/returns.py show ops-readiness-2027-continuation",
+  "rollback": "Revert the commits after 7405598ad to undo only these corrections. Revert the repair commits after 55a51ae15, then the continuation commit, then merge 7876453b1. Each step is independent. An activated ledger is a single ref, refs/claims/ledger, that only the owner should remove.",
   "checks": [
     {
-      "command": "python3 -m pytest scripts/test_returns.py scripts/test_finish.py scripts/test_dispatch.py scripts/test_set_cycle.py scripts/test_claims.py scripts/test_health_dashboard.py tests/test_asset_permissions.py tests/test_simready_manifest.py tests/test_dev_server_readiness.py -q",
-      "expected": "Exit 0, no skips. The 136 reviewed tests are preserved, except the one that expected an unclaimed ready return to pass",
-      "observed": "Exit 0, 394 passed. The test files exactly as reviewed at 55a51ae15, run on c331bf239 with the same code: 135 passed, 1 refused as intended",
+      "command": "scripts.test_eligibility.ReproductionTests on 7405598ad and on the tested commit",
+      "expected": "F36 and F37 keep batch 11 open and issue only 11.002",
+      "observed": "7405598ad: dispatch gives ready and issues 11B.001 in both, finish.report accepts F37. Tested commit: wrong-branch and untested-changes, 11.002 stays open, all three tools refuse",
       "result": "pass"
     },
     {
       "command": "python -B -m unittest scripts.test_dispatch scripts.test_finish scripts.test_returns scripts.test_plan scripts.test_set_cycle scripts.test_forge_dev scripts.test_agent_handoff scripts.test_claims scripts.test_health_dashboard scripts.test_ci_coverage",
       "expected": "Exit 0 (workflow job tooling)",
-      "observed": "Exit 0, 87 tests OK",
+      "observed": "Exit 0, 88 tests OK in a clean clone. A first run in a single-branch clone had 1 error because origin/main was absent",
       "result": "pass"
     },
     {
-      "command": "python -B -m unittest scripts.test_ownership scripts.test_ownership_dispatch scripts.test_submissions",
-      "expected": "Exit 0 (workflow job regressions). Unclaimed, duplicate, transferred, expired, simultaneous and interrupted submissions, and integration after release",
-      "observed": "Exit 0, 82 tests OK in 85 s. 13 guards removed in turn, each detected",
-      "result": "pass"
-    },
-    {
-      "command": "Audit reproduction: ledger with 11.001, two fresh clones stamp 11.002 ready without a claim, then returns.py pr on both",
-      "expected": "Both stamps and both PR checks refused",
-      "observed": "5430495ce: all four exit 0. Repaired: all four exit 1, no receipt written",
-      "result": "pass"
-    },
-    {
-      "command": "Complete suites in git clone --shared of the checkout and in a clean clone from GitHub",
-      "expected": "Exit 0, clones unchanged, no ledger created on GitHub",
-      "observed": "c331bf239, same code as the tested commit: 556 tests passed in each, 0 changed files, no refs/claims on origin",
+      "command": "python -B -m unittest scripts.test_ownership scripts.test_ownership_dispatch scripts.test_submissions scripts.test_eligibility",
+      "expected": "Exit 0 (workflow job regressions)",
+      "observed": "Exit 0, 108 tests OK: 82 existing and 26 new",
       "result": "pass"
     },
     {
@@ -51,9 +39,15 @@
       "result": "pass"
     },
     {
-      "command": "python3 -B docs/reports/ops-readiness-2027-continuation/bench_concurrency.py --json bench_concurrency.json",
-      "expected": "50 processes in 50 clones: one owner per assignment, no overlapping scopes, no stale owner restored, no token shared",
-      "observed": "Exit 0 on all seven scenarios, including 300 ms latency and 20% cut exchanges. Run on the same scripts/claims.py as the tested commit",
+      "command": "python -B -m unittest scripts.test_repo_guard scripts.test_workshop_identity",
+      "expected": "Exit 0",
+      "observed": "Exit 0, 33 tests OK. Total 583: the 556 reviewed tests and 27 new",
+      "result": "pass"
+    },
+    {
+      "command": "Remove each of 20 guards in returns.py, dispatch.py, finish.py and plan.py in turn, then run scripts.test_eligibility",
+      "expected": "The tests fail every time",
+      "observed": "20 of 20 detected",
       "result": "pass"
     },
     {
@@ -63,27 +57,45 @@
       "result": "pass"
     },
     {
+      "command": "plan.py --next --live --bundle DIR in the sparse checkout of forge-dispatch.yml, with the repaired scripts as main",
+      "expected": "Batch 11 stays open, output marked PREVIEW ONLY, nothing written",
+      "observed": "Exit 0 in 6.5 s, as expected. No refs/claims on origin",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B docs/reports/ops-readiness-2027-continuation/set11_reconciliation.py --json set11_reconciliation.json",
+      "expected": "All 25 open Set 11 PRs read at their exact heads",
+      "observed": "25 PRs, 4 duplicate assignments, 3 missing, none published",
+      "result": "pass"
+    },
+    {
+      "command": "Audit reproduction: ledger with 11.001, two fresh clones stamp 11.002 ready without a claim, then returns.py pr on both",
+      "expected": "Both stamps and both PR checks refused",
+      "observed": "5430495ce: all four exit 0. Repaired: all four exit 1, no receipt written (earlier round, not repeated on this revision)",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B docs/reports/ops-readiness-2027-continuation/bench_concurrency.py --json bench_concurrency.json",
+      "expected": "50 processes in 50 clones: one owner per assignment, no overlapping scopes, no stale owner restored, no token shared",
+      "observed": "Exit 0 on all seven scenarios, including 300 ms latency and 20% cut exchanges. Run on the same scripts/claims.py as the tested commit (earlier round, not repeated on this revision)",
+      "result": "pass"
+    },
+    {
       "command": "python3 -B scripts/claims.py doctor",
       "expected": "GitHub reachable, dry-run push accepted, nothing written",
-      "observed": "Reachable, push_authorized true, activated false, 0 claims. Dry run only, no real write",
+      "observed": "Reachable, push_authorized true, activated false, 0 claims. Dry run only, no real write (earlier round, not repeated on this revision)",
       "result": "pass"
     },
     {
-      "command": "GitHub Actions on 71b6d92abdfba05a7667a0d1934d8867e5dbf5ad: Developer tooling checks, SZM Forge Integration Checks, Verify Engineering Stack, Repository hygiene",
-      "expected": "All succeed (Python 3.12, Git 2.56)",
-      "observed": "All succeeded. https://github.com/Enigmaticzain/szm_forge/actions/runs/51309534142",
+      "command": "GitHub Actions on a4610088febfe854b74e0316175c6772c842ebc2: Developer tooling checks, SZM Forge Integration Checks, Verify Engineering Stack",
+      "expected": "All succeed",
+      "observed": "All succeeded. https://github.com/Enigmaticzain/szm_forge/actions/runs/51322963248 . Agent continuity failed there, because this return was not yet updated on the PR",
       "result": "pass"
     },
     {
-      "command": "pytest tests/test_asset_permissions.py scripts/test_set_cycle.py scripts/test_dispatch.py scripts/test_ownership_dispatch.py (merged tree)",
-      "expected": "Union resolution passes both sides' suites",
-      "observed": "342 passed, 10 subtests passed",
-      "result": "pass"
-    },
-    {
-      "command": "python3 -B -m unittest scripts.test_ci_coverage scripts.test_repository_governance_check (merged tree)",
-      "expected": "Coverage test passes with governance tests included in tooling command",
-      "observed": "31 tests OK; exact CI unittest batch reproduced locally (87 tests, 1 coverage failure before fix, 0 after)",
+      "command": "python3 -B -m unittest <tooling batch incl. test_repository_governance_check> + <regressions batch incl. test_eligibility>; pytest tests/test_asset_permissions.py (merged tree)",
+      "expected": "Auto-merged dispatch/finish/plan changes pass all suites",
+      "observed": "116 + 108 unittest OK; 311 pytest passed",
       "result": "pass"
     }
   ]
