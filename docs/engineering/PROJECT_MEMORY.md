@@ -6,6 +6,8 @@
 
 This page preserves engineering decisions and the experiments behind them. Use the plan for assignment order and the reports for results on specific revisions. If a claim here disagrees with a reproducible observation, preserve the discrepancy, identify the affected revision and request a correction.
 
+**Starting a task?** Use the [technology guide](TECHNOLOGIES.md#choose-by-task) to find the relevant existing code, first experiment and failure check. Read only the matching section. The [offline controls](research/EVIDENCE.md) separate measured results from proposals.
+
 ## The question the product must answer
 
 **If I change a part, what else changes, how much, and how do I know?** An inventor should be able to explore that question on a modest computer before paying to fabricate anything. Follow a single machine from requirements through design, simulation, manufacture, inspection, operation, maintenance and retirement. Let the user inspect the assumptions at each step, compare options and undo a decision.
