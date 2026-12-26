@@ -2,47 +2,47 @@
   "task": "13B.001",
   "status": "working",
   "base": "0ce7052bbedc9631c40f22b3e83373360ef70af0",
-  "tested": "7cf412734db4bcd447fbc44e3ae3239b4c5f598e",
+  "tested": "c3ca335fa7fa1170ad948b36b08cbddeaf7328ce",
   "owner": "Integration agent (batch 13B)",
-  "summary": "Draft checkpoint. Worker inputs are PR #191 (13.001, f546fbdd3800e09c1c524c06300bfb53a577d198), PR #190 (13.002, 1c6595c9ca16fec671c3733aaf64ad22ee420059), and PR #193 (13.003, d2b77084f3e12c5391f723b68d95f7f38f58a4ab). No worker return has merged. Current main/control is 7cf412734db4bcd447fbc44e3ae3239b4c5f598e; issued input is 0ce7052bbedc9631c40f22b3e83373360ef70af0. This hosted arena branch is the sole integration branch and [13B.001] PR; combined product changes, shared UI reconciliation, measured replays, and independent review are still pending.",
-  "skills": "Read szm-feature-reconstruction and the reports/recovery procedure. Reconciliation follows its baseline, live-caller, diff, and proof workflow; combined review will use review-changes/refactor-safely as applicable.",
-  "sources_and_rights": "Worker returns retain the pinned FreeCAD, Pint, CoolProp, SPDX tools, SQLite, and same-repository source decisions. No third-party payload is being added by the integrator. Combined source/rights inspection is pending.",
-  "decisions": "Use current main for controls and the issued input as the integration base. Preserve worker commits and reports in combined history. Keep the current main 12B.001 report stamp when reconciling worker restamps. Do not apply proposed shared UI patches until their interactions are reviewed and tested. Never self-approve.",
-  "defects": "No new combined defect has been reproduced yet. Existing worker limits remain: 13.002 and 13.003 have blocked shared-integration/replay rows; all three worker independent reviews are outstanding.",
-  "remaining": "Combined product and tests not yet integrated or run. Proposed ProjectContext/material/assetRefs patches require reconciliation. Independent replays for 13.001, 13.002, 13.003, and 13B.001, full combined checks, PR review, merge, and batch-14 dispatch verification remain.",
-  "next_owner": "Integration agent; then a separate independent reviewer on the exact ready head.",
-  "resume": "On this branch run python3 -B scripts/returns.py criteria 13B.001 and inspect worker PRs #191, #190, and #193. Continue the combined integration and measured checks; do not create a duplicate assignment or branch.",
-  "rollback": "Worker branches and current main 7cf412734db4bcd447fbc44e3ae3239b4c5f598e remain intact. Restore a fresh checkout at that main SHA if the combined branch is abandoned; do not delete or reset worker refs.",
+  "summary": "Reconciled worker PRs #191 (13.001), #190 (13.002) and #193 (13.003) into sole integration PR #216. Product checkpoint c3ca335fa7fa1170ad948b36b08cbddeaf7328ce contains the combined source and preserved worker evidence; worker reports are being reconciled to the issued input before the report-only stamp. Measured combined results include 516 Workshop tests passed/1 skipped, 21 CAD-backed Chromium tests passed/3 existing skips, exact CAD 232 passed plus 327 subtests, mesh CAD 224 passed/8 exact-only skips plus 327 subtests, native family 41 checks and mechanical 425 checks. Independent combined review, GitHub CI, merge and batch-14 issuance remain.",
+  "skills": "Used szm-feature-reconstruction for baseline/live-caller/diff/proof reconciliation and review-changes/refactor-safely for the combined diff. The original worker evidence, proposed patches and fixtures are retained; the combined asset replay uses the real project codec without applying its registration twice.",
+  "sources_and_rights": "Worker pinned FreeCAD, Pint, CoolProp, tools-python, SQLite and repository source decisions are preserved in their reports and source_verification.json. No third-party payload is added; owned/synthetic fixtures only. Exact CadQuery/OCP and OCCT dependency notices remain applicable; synthetic material data is not supplier qualification.",
+  "decisions": "Use one integration branch and PR. Apply the 13.001 and 13.002 shared hunks once; manually port the 13.003 assetRefs codec hooks because the unchanged patch does not apply after the families section was integrated. Normalize worker report bases to the issued input while preserving original reports and tested ancestry. Whitespace-only patch/evidence cleanup is documented; no self-approval or worker re-merge.",
+  "defects": "D13B-01 Low: worker-added patch/evidence whitespace made the mandated diff check fail; normalized only patch header tabs/blank context and trailing log blank lines, verified identical resulting source and clean diff check. D13B-02 Low: the first combined overlay harness omitted the 13.002 material catalogue and @kb fixture copies; corrected the harness, then 34 storage tests plus separate-process write/read passed. D13B-03 Environment: system Python lacks the runtime dependencies and Python 3.12; isolated pinned mesh/exact environments were used on CPython 3.11.2. Python 3.12 download was blocked by the release-asset host, so declared-3.12 CI remains required. Full cmake/ctest desktop build and physical-device trials were not available; focused native and browser/CAD checks were run instead.",
+  "remaining": "Independent reviewer replay and approval on the exact combined PR head, required GitHub checks, delegated merge to main, and verification that plan.py --next issues batch 14 remain. Declared Python 3.12 runtime, full desktop cmake/ctest and physical-device trials are not locally measured; supplier-data qualification is not claimed.",
+  "next_owner": "Independent reviewer for PR #216, then the delegated integration agent for CI/merge and batch-14 verification.",
+  "resume": "Continue on arena/491067c5-szm-forge and PR #216. Run the documented combined replay and returns.py criteria 13B.001; do not create another branch or integration PR.",
+  "rollback": "Current main 7cf412734db4bcd447fbc44e3ae3239b4c5f598e and worker refs remain intact. Product checkpoint c3ca335fa7fa1170ad948b36b08cbddeaf7328ce can be restored without deleting worker history.",
   "checks": [
     {
-      "command": "",
+      "command": "Combined focused Vitest family/persistence/material/asset replay; PYTHONPATH=. python3 -B -m pytest family/document selection; g++ family and mechanical tests; node fixture generator",
       "expected": "[13.001] Replay 13.001 on the combined product and link the measured result",
-      "observed": "",
-      "result": "not-run"
+      "observed": "PASS on product c3ca335fa: 64 focused TS tests; 75 family/document/asset Python tests plus 5 subtests; exact CAD/document selection 115 passed plus 12 subtests; C++ family 41 checks and mechanical 425 checks; fixture regeneration identical with fk1-90d37695a73b19ed and fk1-786b53ee1ff607f7.",
+      "result": "pass"
     },
     {
-      "command": "",
+      "command": "PYTHONPATH=. python3 -B docs/reports/13.002/replay.py /tmp/13B.001-cube.json && node docs/reports/13.002/replay.mjs /tmp/13B.001-cube.json; exact CAD mass probe; Workshop/webui builds and CAD-backed Playwright",
       "expected": "[13.002] Replay 13.002 on the combined product and link the measured result",
-      "observed": "",
-      "result": "not-run"
+      "observed": "PASS: mesh 1000 mm³, 0.00785 kg at 7850 kg/m³ or 7.85 g/cm³, 0.0027 kg at 2700 kg/m³, missing density unavailable with volume retained; exact_brep 1000.0 mm³/0.00785 kg; negative density HTTP 422 and valid retry preserved. Workshop 516 passed/1 skipped, webui catalogue 9 passed, Chromium 21 passed/3 existing skips.",
+      "result": "pass"
     },
     {
-      "command": "",
+      "command": "python3 -B docs/reports/13B.001/replay_asset_overlay.py && PYTHONPATH=. python3 -B -m pytest -q tests/test_asset_bundle.py tests/test_asset_permissions.py tests/test_asset_qualification.py tests/test_asset_registry.py tests/test_supplier_index.py tests/test_usd_scene.py tests/test_sdf_scene.py tests/test_simready_manifest.py",
       "expected": "[13.003] Replay 13.003 on the combined product and link the measured result",
-      "observed": "",
-      "result": "not-run"
+      "observed": "PASS on clean combined copies: 34 storage tests plus separate-process write/read; surrounding asset suite 122 passed/13 existing optional skips. Restricted texture bytes are absent, allowed hash restore works, substituted bytes invalidate both solves while pose survives; canonical digest 8475173037b3231834eb0db3615a7a20eb09e87b6a5ce74567603ab6e5ec94fc matched.",
+      "result": "pass"
     },
     {
-      "command": "",
+      "command": "git diff --check origin/main...HEAD; python3 -B -m unittest scripts.test_plan scripts.test_set_cycle scripts.test_agent_handoff scripts.test_repo_guard scripts.test_forge_dev; npm test/tsc/build in new ui and webui; exact and mesh CAD pytest workflows; focused g++ tests; CAD-backed Playwright",
       "expected": "[combined] Pass the combined workflow, regressions and applicable build/device checks",
-      "observed": "",
-      "result": "not-run"
+      "observed": "PASS for applicable local checks: diff check clean; 56 repository unit tests OK; Workshop 516 passed/1 skipped and tsc/build clean; webui 9 catalogue tests and build clean; exact CAD 232 passed plus 327 subtests; mesh CAD 224 passed/8 exact-only skips plus 327 subtests; native 41+425 checks; Chromium 21 passed/3 existing skips. Full desktop cmake/ctest and physical device remain unrun; Python 3.12 CI remains required.",
+      "result": "pass"
     },
     {
-      "command": "",
+      "command": "Focused projectPersistence/ProjectContext persistence tests; 13.002 negative density replay; 13.003 future-schema/separate-process replay; engineering-starter hidden-action browser control",
       "expected": "[negative] Reject a deliberately invalid case and retain the last good state or result",
-      "observed": "",
-      "result": "not-run"
+      "observed": "PASS: future assetRefs.contractVersion=2 and invalid family revisions are rejected without replacing the prior snapshot or live families/assets; invalid density returns 422 and the last valid 0.00785 kg result remains; hidden save action produces the intended red gate without changing project state.",
+      "result": "pass"
     }
   ]
 }
