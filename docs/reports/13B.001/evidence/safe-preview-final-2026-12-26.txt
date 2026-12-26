@@ -1,0 +1,33 @@
+13B.001 safe-preview final integration evidence — 2026-12-26
+
+Product commit: f7a465eb40999f49bbabb1d38fdc0a6663d806de
+
+Implementation:
+- Added receipt-derived asset records and lazy staged-blob transfer-preview adapter in ai_service/assets/transfer.py.
+- Registered /api/assets/transfer-preview; staging writes bytes only for complete receipts and resolves them by verified digest.
+- Added strict assetRefs occurrence registration/removal, persistence, visible ProjectTransferPreview, shelf insertion/undo, and backend proxy forwarding.
+- Malformed preview payloads and partial receipt/record insertion fail closed; stale requests cannot replace the last good result.
+
+Final source checks on f7a465eb4:
+- new ui Vitest: 61 files, 523 passed, 1 skipped.
+- new ui TypeScript --noEmit and Vite production build: pass.
+- Asset/adapters pytest selection: 125 passed, 13 existing optional skips.
+- webui/backend Jest: 13 passed, including mocked POST proxy forwarding and body preservation.
+- Repository unittest selection: 56 tests, OK.
+- Full Chromium against Vite and real manifold CAD sidecar: 22 passed, 3 existing skips across 25 tests.
+- Browser asset-shelf coverage: insert twice, undo one, save/reopen assetRefs, denied insertion, failed-refresh last-good retention.
+- Direct transfer-preview API negative control: invalid receipt returns 422 without exposing bytes; immediate valid retry returns the identical good preview.
+- git diff --check and Python syntax checks: pass.
+
+Earlier checks retained in docs/reports/13B.001/return.json:
+- Exact CAD: 232 passed plus 327 subtests.
+- Mesh CAD: 224 passed, 8 exact-only skips, plus 327 subtests.
+- Native family: 41 checks; mechanical: 425 checks; zero failures.
+- Dashboard: 9/9 tests, TypeScript and production build passed.
+- 13.002 mass/negative-density replay and asset-overlay separate-process replay passed.
+
+Not measured / still blocked:
+- Real ai_service.main imports in the isolated FastAPI environment stop at missing requests.
+- Therefore actual FastAPI application mounting and a live Node-to-AI-service proxy request were not exercised. Mocked proxy and direct route tests are not live integration evidence.
+- Declared Python 3.12 CI, full desktop cmake/ctest and physical-device trials remain unrun.
+- Independent review, current hosted checks, delegated merge and batch-14 issuance remain incomplete.
