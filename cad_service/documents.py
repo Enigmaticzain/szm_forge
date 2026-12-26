@@ -59,6 +59,7 @@ MEASUREMENT_SUMMARY_KEYS = (
     "fea_mesh",
 )
 
+from cad_service import family_records
 from cad_service.material_trace import material_snapshot
 from cad_service.result_validity import (
     RESULT_VALIDITY_VERSION, ResultRequest, ResultRequestRegistry, ResultValidityError,
@@ -122,6 +123,31 @@ class RevisionConflict(DocumentError):
 
 class UnsupportedSchema(DocumentError):
     pass
+
+
+class UnsupportedFamilyRevision(DocumentError):
+    """An occurrence pins a family definition revision this record cannot resolve.
+
+    The stored definition is never rewritten when this is raised: the caller
+    keeps the original file and the error names every affected occurrence so the
+    user can see which placements need the newer build.
+    """
+
+    def __init__(self, message: str, *, family_id: str, occurrence_ids: Sequence[str],
+                 current_revision: int) -> None:
+        super().__init__(message)
+        self.family_id = family_id
+        self.occurrence_ids = list(occurrence_ids)
+        self.current_revision = current_revision
+
+    def payload(self) -> dict[str, Any]:
+        return {
+            "error": "unsupported_family_revision",
+            "message": str(self),
+            "family_id": self.family_id,
+            "occurrence_ids": list(self.occurrence_ids),
+            "current_definition_revision": self.current_revision,
+        }
 
 
 class _DocumentLock:
@@ -196,6 +222,10 @@ class DocumentStore:
     # Authored geometry lives in the document's own frame; occurrence
     # placements (project side) move it into the world frame.
     DEFAULT_COORDINATE_FRAME = "definition-local"
+    # Assignment 13.001: a document may act as one reusable family definition.
+    # The block is optional — a document created before families existed keeps
+    # its static geometry and unit provenance and reports `family: None`.
+    FAMILY_UNITS = ("mm", "m")
 
     def __init__(self, root: Path | str):
         self.root = Path(root).expanduser()
@@ -417,6 +447,19 @@ class DocumentStore:
         if not isinstance(document.get("write_audit"), list):
             document["write_audit"] = []
             migrated = True
+        # Assignment 13.001: pre-family documents keep their authored spec
+        # (static geometry) exactly as written. When no family can be
+        # identified we record that fact and the provenance of the unit the
+        # numbers were authored in, instead of guessing a family or rescaling.
+        if "family" not in document:
+            document["family"] = None
+            migrated = True
+        if "unit_provenance" not in document:
+            document["unit_provenance"] = {
+                "unit": document.get("unit", self.DEFAULT_UNIT),
+                "source": "legacy-document-unit",
+            }
+            migrated = True
         try:
             revision = int(document.get("revision", 1))
         except (TypeError, ValueError) as exc:
@@ -531,6 +574,13 @@ class DocumentStore:
             "density_kg_m3": density_kg_m3,
             "material_snapshot": material_snapshot(material_id, density_kg_m3),
             "drawing": drawing,
+            # Assignment 13.001: a document is not a family until one is
+            # attached; its authored unit is recorded with its provenance.
+            "family": None,
+            "unit_provenance": {
+                "unit": unit if unit in self.FAMILY_UNITS else self.DEFAULT_UNIT,
+                "source": "document-unit",
+            },
             "created_at": now,
             "updated_at": now,
             **self._fresh_derived(),
@@ -541,6 +591,123 @@ class DocumentStore:
         with self._locked(document["id"]):
             self._write(document)
         return document
+
+    # -- family definitions and occurrences (assignment 13.001) ------------
+    def attach_family(
+        self,
+        document_id: str,
+        family_id: str,
+        parameters: dict[str, Any],
+        *,
+        source_unit: Optional[str] = None,
+        recipe: Optional[dict[str, Any]] = None,
+        name: Optional[str] = None,
+        definition_revision: Optional[int] = None,
+        expected_revision: Optional[int] = None,
+    ) -> dict[str, Any]:
+        """Make this authored document one reusable family definition.
+
+        The authored ``spec`` stays the static geometry authority; the family
+        block adds identity, a definition revision, the parameters **with their
+        source unit** and a content key, so occurrences can resolve against it
+        and derived previews can be cached per definition revision. Attaching
+        again (an edit) bumps the definition revision unless one is supplied.
+        """
+        if not isinstance(parameters, dict) or not parameters:
+            raise DocumentError("family parameters must be a non-empty object")
+        with self._locked(document_id):
+            document = self._read_locked(document_id)
+            if expected_revision is not None and document["revision"] != expected_revision:
+                raise self._revision_conflict(document, expected_revision,
+                                              reason="family attach source revision is stale")
+            existing = document.get("family")
+            if definition_revision is None:
+                definition_revision = (
+                    int(existing["definitionRevision"]) + 1
+                    if isinstance(existing, dict) else int(document["revision"])
+                )
+            unit = source_unit or document.get("unit", self.DEFAULT_UNIT)
+            if unit not in self.FAMILY_UNITS:
+                raise DocumentError(
+                    f"unsupported family source unit {unit!r}; use "
+                    f"{', '.join(self.FAMILY_UNITS)}"
+                )
+            material_id = document.get("material_id")
+            material: dict[str, Any] = {
+                "materialId": material_id,
+                "revision": 1,
+            }
+            if document.get("density_kg_m3") is not None:
+                material["densityKgM3"] = document["density_kg_m3"]
+            candidate: dict[str, Any] = {
+                "familyId": family_id,
+                "definitionRevision": int(definition_revision),
+                "name": name or document["name"],
+                "source": {
+                    "kind": "cad-document",
+                    "documentId": document["id"],
+                    "documentRevision": int(document["revision"]),
+                },
+                "sourceUnit": unit,
+                "parameters": parameters,
+                "material": material,
+            }
+            if recipe is not None:
+                candidate["recipe"] = recipe
+            candidate["contentKey"] = family_records.family_content_key(candidate)
+            document["family"] = family_records.validate_family_definition(candidate)
+            document["unit_provenance"] = {"unit": unit, "source": "family-definition"}
+            self._write(document)
+            return document
+
+    def family_definition(self, document_id: str) -> Optional[dict[str, Any]]:
+        """The stored family block, or None for a document with no family."""
+        document = self.get(document_id)
+        family = document.get("family")
+        return family if isinstance(family, dict) else None
+
+    def resolve_family_occurrence(
+        self, document_id: str, occurrence: dict[str, Any]
+    ) -> dict[str, Any]:
+        """Resolve one placed occurrence against the stored family definition.
+
+        A document with no family is reported as unresolved, never guessed. An
+        occurrence pinned to a *newer* definition revision raises
+        :class:`UnsupportedFamilyRevision` naming every affected occurrence;
+        the stored document is not modified.
+        """
+        if not isinstance(occurrence, dict):
+            raise DocumentError("occurrence must be an object")
+        document = self.get(document_id)
+        family = self.family_definition(document_id)
+        if family is None:
+            raise DocumentError(
+                f"CAD document {document_id} is not a family definition; its static geometry "
+                "and unit provenance are kept and no family is assumed"
+            )
+        current = int(family["definitionRevision"])
+        transform = occurrence.get("transform")
+        if not isinstance(transform, dict):
+            raise DocumentError("occurrence.transform must be an object")
+        section = {
+            "codecVersion": family_records.FAMILY_CODEC_VERSION,
+            "worldFrame": transform.get("frame"),
+            "defaultUnit": document.get("unit", self.DEFAULT_UNIT),
+            "families": [family],
+            "occurrences": [{**occurrence, "familyId": family["familyId"]}],
+        }
+        try:
+            validated = family_records.validate_family_document(section)
+            return family_records.resolve_occurrence(
+                validated, occurrence["occurrenceId"]
+            )
+        except family_records.UnknownFamilyRevisionError as exc:
+            raise UnsupportedFamilyRevision(
+                f"{exc} Stored vision of {document_id} is unchanged.",
+                family_id=family["familyId"],
+                occurrence_ids=exc.occurrence_ids,
+                current_revision=current,
+            ) from exc
 
     def get(self, document_id: str) -> dict[str, Any]:
         with self._locked(document_id):

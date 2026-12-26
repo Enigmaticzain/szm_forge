@@ -12,6 +12,11 @@
 import * as THREE from 'three';
 import { isGearboxStudy, type GearboxStudy } from '../components/mechanical/gearboxOperatingPoint';
 import { decodePartContract, type PartContract } from './partContract';
+import {
+  decodeFamilyDocument,
+  validateFamilyDocument,
+  type FamilyDocument,
+} from './familyOccurrence';
 import type { SceneObject } from '../components/BodyDesign/InteractivePartEditor';
 import type { Joint } from '../components/BodyDesign/BodyDesignLayout';
 import type { StructuralMember } from '../workshop/structuralAssembly';
@@ -66,6 +71,14 @@ export interface PersistedProjectV1 {
    * future contract version are refused before any storage write.
    */
   partContract?: PartContract | null;
+  /**
+   * Versioned family definitions and their individual occurrences (assignment
+   * 13.001). Optional: files written before families existed load unchanged and
+   * are migrated on open. A file that pins a family definition revision this
+   * build does not know is refused before any storage write, naming the
+   * affected occurrence IDs.
+   */
+  families?: FamilyDocument | null;
   /** Constrained sketch (assignment 013). Optional for backward compat. */
   sketch?: PersistedSketchModel | null;
 }
@@ -79,6 +92,7 @@ export interface PersistInput {
   customMaterials: CustomMaterial[];
   gearboxStudy?: GearboxStudy;
   partContract?: PartContract | null;
+  families?: FamilyDocument | null;
   sketch?: PersistedSketchModel | null;
 }
 
@@ -215,6 +229,11 @@ function buildPayload(input: PersistInput) {
     // Re-validate on every write: an invalid or future contract version must
     // refuse the save instead of producing a file this build cannot read back.
     payload.partContract = decodePartContract(input.partContract);
+  }
+  if (input.families != null) {
+    // Family definitions and occurrence overrides are re-validated (including
+    // content keys and pinned revisions) before the snapshot is replaced.
+    payload.families = validateFamilyDocument(input.families);
   }
   return { payload, droppedGeometry };
 }
@@ -688,6 +707,15 @@ function decodeProject(raw: string, strict: boolean): LoadResult {
     // always before restoreProjectFile/decodeProjectFile can overwrite the
     // stored snapshot, so an unreadable file is never a destructive save.
     decodePartContract(payload.partContract);
+  }
+  if (payload.families != null) {
+    // Throws on a malformed section and on an unknown future family revision
+    // (naming every affected occurrence) before restoreProjectFile can replace
+    // the stored snapshot, so an unreadable file is never a destructive save.
+    // Unresolved families stay unresolved: their references and poses are
+    // preserved for explicit repair.
+    const decodedFamilies = decodeFamilyDocument(JSON.stringify(payload.families));
+    payload.families = decodedFamilies.document;
   }
   if ('sketch' in payload && payload.sketch !== undefined && payload.sketch !== null) {
     const s = payload.sketch;
