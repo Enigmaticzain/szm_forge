@@ -171,7 +171,7 @@ def test_invalid_pitch_rejected(bad_size: str) -> None:
 
 def test_invalid_section_arguments_rejected_and_unicode_accepted() -> None:
     for kwargs in [
-        {"starts": 2},
+        {"starts": 0},
         {"profile_kind": "whitworth"},
         {"display": "wireframe"},
         {"angle_deg": float("nan")},
@@ -263,13 +263,19 @@ def test_thread_none_simplified_and_other_fasteners() -> None:
         assert r.status_code == 200, (part, r.text)
         assert "thread_section" in r.json()["computed"]
 
-    for part, params in [
-        ("washer", {"size": "M8"}),
-        ("hex_nut", {"size": "M8"}),
-    ]:
-        r = _post_standard(part, params)
-        assert r.status_code == 200, (part, r.text)
-        assert "thread_section" not in r.json()["computed"]
+    washer = _post_standard("washer", {"size": "M8"})
+    assert washer.status_code == 200
+    assert "thread_section" not in washer.json()["computed"]
+
+    # Internal and external M8 profiles use the same typed section schema.
+    nut = _post_standard("hex_nut", {"size": "M8"})
+    assert nut.status_code == 200, nut.text
+    nut_section = nut.json()["computed"]["thread_section"]
+    assert nut_section["schema"] == "szm.thread-axial-section/1"
+    assert nut_section["nominal"]["internal"] is True
+    assert nut_section["nominal"]["gender"] == "internal"
+    assert nut_section["nominal"]["pitch_mm"] == pytest.approx(1.25, abs=1e-6)
+    assert nut_section["nominal"]["lead_mm"] == pytest.approx(1.25, abs=1e-6)
 
 
 def test_fingerprint_determinism_and_spec_revision_stability() -> None:
@@ -297,3 +303,74 @@ def test_fingerprint_determinism_and_spec_revision_stability() -> None:
         assert "left_hand" in fasteners[part]
         assert "display" in fasteners[part]
     assert {"left_hand", "display", "profile"}.issubset(fasteners["threaded_rod"])
+
+
+def test_full_profile_record_and_synthetic_two_start_lead() -> None:
+    single = sp.thread_axial_section("M8", 10.0)
+    assert single["nominal"]["pitch_mm"] == pytest.approx(1.25, abs=1e-6)
+    assert single["nominal"]["lead_mm"] == pytest.approx(1.25, abs=1e-6)
+    assert single["nominal"]["hand_sign"] == 1
+    assert single["nominal"]["root_radius_mm"] is None
+    assert single["nominal"]["root_radius_label"] == "unknown"
+    assert single["engineering_record"]["schema"] == "szm.thread-profile/1"
+    assert single["nominal"]["major_diameter_mm"] >= single["nominal"]["pitch_diameter_mm"]
+    assert single["nominal"]["pitch_diameter_mm"] >= single["nominal"]["minor_diameter_mm"]
+    assert single["width_at_reference"]["axial_measurement_direction"] == "+z"
+    assert single["width_at_reference"]["reference_diameter_mm"] == pytest.approx(
+        single["nominal"]["pitch_diameter_mm"], abs=1e-6)
+    assert single["measured"]["thread_width_mm"] == pytest.approx(0.625, abs=1e-6)
+    assert {d["source"] for d in single["dimensions"]} >= {"nominal", "limit", "measured"}
+
+    fixture = sp.thread_profile_fixtures()["synthetic_two_start_m8"]
+    record = sp.make_thread_profile_record(fixture)
+    assert record["synthetic"] is True
+    assert record["designation"].startswith("SYNTHETIC")
+    assert record["pitch_mm"] == pytest.approx(1.25, abs=1e-6)
+    assert record["lead_mm"] == pytest.approx(2.50, abs=1e-6)
+    section = sp.thread_axial_section(fixture)
+    assert section["nominal"]["lead_mm"] == pytest.approx(2.50, abs=1e-6)
+    assert section["measured"]["pitch_mm"] == pytest.approx(1.25, abs=1e-6)
+    assert len(section["start_traces"]) == 2
+    for trace in section["start_traces"]:
+        assert trace["signed_advance_mm"] == pytest.approx(2.50, abs=1e-6)
+        assert trace["measured_lead_mm"] == pytest.approx(2.50, abs=1e-6)
+        assert trace["measured_lead_from_slice_mm"] == pytest.approx(2.50, abs=1e-6)
+    left = sp.thread_axial_section(fixture, left_hand=True)
+    assert all(trace["signed_advance_mm"] == pytest.approx(-2.50, abs=1e-6)
+               for trace in left["start_traces"])
+
+
+def test_m8_external_and_internal_fixtures_share_the_typed_schema() -> None:
+    fixtures = sp.thread_profile_fixtures()
+    for name, internal in (("external_m8", False), ("internal_m8", True)):
+        section = sp.thread_axial_section(fixtures[name])
+        assert section["schema"] == "szm.thread-axial-section/1"
+        assert section["engineering_record"]["schema"] == "szm.thread-profile/1"
+        assert section["nominal"]["internal"] is internal
+        assert section["nominal"]["gender"] == ("internal" if internal else "external")
+        assert section["nominal"]["pitch_mm"] == pytest.approx(1.25, abs=1e-6)
+        assert section["nominal"]["lead_mm"] == pytest.approx(1.25, abs=1e-6)
+        assert section["nominal"]["root_radius"]["label"] == "unknown"
+
+
+def test_full_profile_rejects_inverted_diameters_zero_pitch_and_infeasible_radius() -> None:
+    base = {
+        "size": "SYNTHETIC-invalid", "synthetic": True,
+        "major_diameter_mm": 8.0, "pitch_mm": 1.25,
+        "pitch_diameter_mm": 7.0, "minor_diameter_mm": 6.0,
+    }
+    for changes in (
+        {"pitch_diameter_mm": 9.0},
+        {"minor_diameter_mm": 7.5},
+        {"pitch_mm": 0.0},
+        {"root_radius_mm": 100.0},
+    ):
+        with pytest.raises(HTTPException) as exc_info:
+            sp.make_thread_profile_record({**base, **changes})
+        assert exc_info.value.status_code == 422
+
+    # The same validation is reachable through the section API, not just the
+    # record helper used by the fixture above.
+    with pytest.raises(HTTPException) as exc_info:
+        sp.thread_axial_section({**base, "pitch_mm": 0.0})
+    assert exc_info.value.status_code == 422

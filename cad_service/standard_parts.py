@@ -40,7 +40,7 @@ from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple
 import numpy as np
 import trimesh
 from fastapi import HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from shapely.geometry import Polygon, Point
 from shapely.validation import make_valid
 
@@ -464,6 +464,92 @@ NUT_DISPLAY_CLEARANCE_MM = 0.08  # radial mesh allowance, not a fit tolerance
 ThreadDisplay = Literal["helical", "simplified"]
 THREAD_SECTION_SCHEMA = "szm.thread-axial-section/1"
 THREAD_SECTION_ANGLES_DEG: Tuple[float, ...] = (0.0, 45.0, 90.0, 135.0, 180.0, 225.0, 270.0, 315.0)
+THREAD_PROFILE_SCHEMA = "szm.thread-profile/1"
+THREAD_PROFILE_REVISION = "forge-cad-thread-profile/1"
+THREAD_SECTION_LEGEND = [
+    {"value": "nominal", "label": "Nominal definition", "color": "#67e8f9"},
+    {"value": "limit", "label": "Limit / tolerance (unknown unless declared)", "color": "#fbbf24"},
+    {"value": "measured", "label": "Measured from the sampled axial section", "color": "#86efac"},
+]
+
+
+class ThreadProfileSpec(BaseModel):
+    """Editable, unit-explicit nominal thread definition.
+
+    ``None`` means that a value is not defined; it never means zero.  In
+    particular a missing root radius is reported as ``unknown`` by the record
+    builder.  Diameter fields are basic/nominal values, not tolerance limits.
+    """
+
+    size: str = Field(default="M8", max_length=64)
+    designation: Optional[str] = Field(default=None, max_length=80)
+    internal: bool = False
+    hand: Literal["right", "left"] = "right"
+    starts: int = Field(default=1, ge=1, le=16)
+    pitch_mm: Optional[float] = Field(default=None, allow_inf_nan=False)
+    lead_mm: Optional[float] = Field(default=None, allow_inf_nan=False)
+    major_diameter_mm: Optional[float] = Field(default=None, allow_inf_nan=False)
+    pitch_diameter_mm: Optional[float] = Field(default=None, allow_inf_nan=False)
+    minor_diameter_mm: Optional[float] = Field(default=None, allow_inf_nan=False)
+    profile: Literal["iso", "trapezoidal", "acme"] = "iso"
+    profile_angle_deg: Optional[float] = Field(default=None, allow_inf_nan=False)
+    crest_flat_mm: Optional[float] = Field(default=None, allow_inf_nan=False)
+    root_flat_mm: Optional[float] = Field(default=None, allow_inf_nan=False)
+    root_radius_mm: Optional[float] = Field(default=None, allow_inf_nan=False)
+    thread_length_mm: float = Field(default=10.0, gt=0, allow_inf_nan=False)
+    fit_class: Optional[str] = Field(default=None, max_length=32)
+    profile_revision: str = Field(default=THREAD_PROFILE_REVISION, min_length=1, max_length=80)
+    reference_diameter_mm: Optional[float] = Field(default=None, allow_inf_nan=False)
+    axial_measurement_direction: Literal["+z", "-z"] = "+z"
+    synthetic: bool = False
+    source: Optional[str] = Field(default=None, max_length=160)
+
+    @model_validator(mode="after")
+    def _validate_nominal_profile(self):
+        positive = (
+            "pitch_mm", "lead_mm", "major_diameter_mm", "pitch_diameter_mm",
+            "minor_diameter_mm", "profile_angle_deg", "reference_diameter_mm",
+        )
+        for name in positive:
+            value = getattr(self, name)
+            if value is not None and (not math.isfinite(value) or value <= 0):
+                raise ValueError(f"{name} must be positive and finite when supplied")
+        for name in ("crest_flat_mm", "root_flat_mm", "root_radius_mm"):
+            value = getattr(self, name)
+            if value is not None and (not math.isfinite(value) or value < 0):
+                raise ValueError(f"{name} must be non-negative and finite when supplied")
+        if self.profile_angle_deg is not None and self.profile_angle_deg > 180:
+            raise ValueError("profile_angle_deg must not exceed 180 degrees")
+        if self.pitch_mm is not None and self.lead_mm is not None:
+            expected = self.starts * self.pitch_mm
+            if not math.isclose(self.lead_mm, expected, rel_tol=0.0, abs_tol=1e-9):
+                raise ValueError("lead_mm must equal starts * pitch_mm")
+        # Check every available adjacent pair.  Missing values remain unknown;
+        # they are not replaced with a guessed diameter.
+        if (self.major_diameter_mm is not None and self.pitch_diameter_mm is not None
+                and self.major_diameter_mm < self.pitch_diameter_mm):
+            raise ValueError("major diameter must be greater than or equal to pitch diameter")
+        if (self.pitch_diameter_mm is not None and self.minor_diameter_mm is not None
+                and self.pitch_diameter_mm < self.minor_diameter_mm):
+            raise ValueError("pitch diameter must be greater than or equal to minor diameter")
+        if (self.major_diameter_mm is not None and self.minor_diameter_mm is not None
+                and self.major_diameter_mm < self.minor_diameter_mm):
+            raise ValueError("major diameter must be greater than or equal to minor diameter")
+        return self
+
+    @property
+    def hand_sign(self) -> int:
+        return -1 if self.hand == "left" else 1
+
+    @property
+    def root_radius_label(self) -> str:
+        return "unknown" if self.root_radius_mm is None else f"{self.root_radius_mm:g} mm"
+
+    @property
+    def fit_class_label(self) -> str:
+        return self.fit_class or "unknown"
+
+
 _CQ_WAREHOUSE_ISO_REF: Dict[str, Any] = {
     "project": "cq_warehouse",
     "symbol": "IsoThread",
@@ -479,6 +565,8 @@ _CQ_WAREHOUSE_ISO_REF: Dict[str, Any] = {
 
 def _thread_profile(kind: str, d: float, p: float) -> Tuple[np.ndarray, float, float]:
     """Axial cross-section (r, z) of one thread turn. Returns (profile, r_maj, r_min)."""
+    if not all(math.isfinite(x) and x > 0 for x in (d, p)):
+        raise HTTPException(422, "thread diameter and pitch must be positive and finite")
     r_maj = d / 2.0
     if kind == "iso":  # 60 deg V, ISO 68 truncated
         h = 0.6134 * p
@@ -508,25 +596,418 @@ def _thread_profile(kind: str, d: float, p: float) -> Tuple[np.ndarray, float, f
     return profile, r_maj, r_min
 
 
+def _coerce_thread_profile_spec(profile, overrides: Dict[str, Any]) -> ThreadProfileSpec:
+    """Coerce an editable profile without silently dropping invalid values."""
+    if isinstance(profile, ThreadProfileSpec):
+        data = profile.model_dump()
+    elif isinstance(profile, str):
+        data = {"size": profile}
+    elif isinstance(profile, dict):
+        data = dict(profile)
+    elif profile is None:
+        data = {}
+    else:
+        raise HTTPException(422, "thread profile must be a designation, mapping, or ThreadProfileSpec")
+    if "thread_length_mm" not in data and "length_mm" in data:
+        data["thread_length_mm"] = data["length_mm"]
+    data.update({key: value for key, value in overrides.items() if value is not None})
+    try:
+        return ThreadProfileSpec.model_validate(data)
+    except HTTPException:
+        raise
+    except Exception as exc:  # pydantic ValidationError -> the service's public 422 contract
+        raise HTTPException(422, f"invalid thread profile: {exc}") from exc
+
+
+def _width_at_reference_diameter(
+    profile: np.ndarray,
+    reference_diameter_mm: Optional[float],
+    direction: str = "+z",
+) -> Dict[str, Any]:
+    """Measure axial tooth width where two flanks cross a stated diameter.
+
+    The returned width is a non-negative magnitude.  ``signed_width_mm`` also
+    records the requested axial direction (+Z or -Z), so a width is never
+    confused with pitch or lead.
+    """
+    result: Dict[str, Any] = {
+        "reference_diameter_mm": reference_diameter_mm,
+        "reference_radius_mm": None if reference_diameter_mm is None else reference_diameter_mm / 2.0,
+        "width_mm": None,
+        "signed_width_mm": None,
+        "axial_measurement_direction": direction,
+        "status": "unknown",
+        "label": "unknown",
+        "definition": (
+            "Absolute axial distance between the two flank intersections at the reference "
+            "diameter; signed_width_mm follows the stated +Z or -Z measurement direction."
+        ),
+    }
+    if reference_diameter_mm is None:
+        return result
+    radius = reference_diameter_mm / 2.0
+    r_min = float(np.min(profile[:, 0]))
+    r_max = float(np.max(profile[:, 0]))
+    tol = 1e-9
+    if radius < r_min - tol or radius > r_max + tol:
+        result["definition"] += " Reference diameter is outside the modeled profile."
+        return result
+
+    def intersection(a: Sequence[float], b: Sequence[float]) -> Optional[float]:
+        r0, z0 = float(a[0]), float(a[1])
+        r1, z1 = float(b[0]), float(b[1])
+        if abs(r1 - r0) <= 1e-12:
+            return None
+        if (r0 - radius) * (r1 - radius) > tol:
+            return None
+        t = (radius - r0) / (r1 - r0)
+        if t < -tol or t > 1.0 + tol:
+            return None
+        return z0 + t * (z1 - z0)
+
+    width: Optional[float] = None
+    if abs(radius - r_max) <= tol:
+        width = abs(float(profile[2, 1]) - float(profile[1, 1]))
+    elif abs(radius - r_min) <= tol:
+        width = abs(float(profile[3, 1]) - float(profile[0, 1]))
+    else:
+        left_z = intersection(profile[0], profile[1])
+        right_z = intersection(profile[2], profile[3])
+        if left_z is not None and right_z is not None:
+            width = abs(right_z - left_z)
+    if width is not None:
+        width = round(max(0.0, width), 6)
+        result.update(
+            width_mm=width,
+            signed_width_mm=round(width if direction == "+z" else -width, 6),
+            status="known",
+            label=f"{width:g} mm",
+        )
+    return result
+
+
+def _thread_dimension(
+    identifier: str,
+    label: str,
+    value: Optional[float],
+    unit: str,
+    source: str = "nominal",
+) -> Dict[str, Any]:
+    return {
+        "id": identifier,
+        "label": label,
+        "value": value,
+        "unit": unit,
+        "source": source,
+        "status": "known" if value is not None else "unknown",
+        "label_text": "unknown" if value is None else f"{value:g} {unit}",
+    }
+
+
+def _refresh_thread_profile_record_revision(record: Dict[str, Any]) -> Dict[str, Any]:
+    identity = {key: value for key, value in record.items() if key != "revision"}
+    digest = hashlib.sha256(
+        json.dumps(identity, sort_keys=True, allow_nan=False, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()[:16]
+    record["revision"] = f"{record['profile_revision']}:{digest}"
+    return record
+
+
+def make_thread_profile_record(
+    profile: ThreadProfileSpec | Dict[str, Any] | str = "M8",
+    *,
+    length: Optional[float] = None,
+    clearance: float = 0.0,
+    internal: Optional[bool] = None,
+    left_hand: Optional[bool] = None,
+    starts: Optional[int] = None,
+    fit_class: Optional[str] = None,
+    profile_revision: Optional[str] = None,
+    reference_diameter_mm: Optional[float] = None,
+    axial_measurement_direction: Optional[str] = None,
+    synthetic: Optional[bool] = None,
+    profile_kind: Optional[str] = None,
+    pitch_mm: Optional[float] = None,
+    major_diameter_mm: Optional[float] = None,
+    pitch_diameter_mm: Optional[float] = None,
+    minor_diameter_mm: Optional[float] = None,
+    root_radius_mm: Optional[float] = None,
+) -> Dict[str, Any]:
+    """Build the typed nominal engineering record shared by bolts and nuts.
+
+    The display cutter clearance is kept separate from the basic diameters.  A
+    synthetic record is explicitly labelled and never presented as a catalogued
+    standard part.
+    """
+    if not math.isfinite(clearance) or clearance < 0:
+        raise HTTPException(422, "thread clearance must be non-negative and finite")
+    overrides: Dict[str, Any] = {
+        "thread_length_mm": length,
+        "internal": internal,
+        "hand": None if left_hand is None else ("left" if left_hand else "right"),
+        "starts": starts,
+        "fit_class": fit_class,
+        "profile_revision": profile_revision,
+        "reference_diameter_mm": reference_diameter_mm,
+        "axial_measurement_direction": axial_measurement_direction,
+        "synthetic": synthetic,
+        "profile": profile_kind,
+        "pitch_mm": pitch_mm,
+        "major_diameter_mm": major_diameter_mm,
+        "pitch_diameter_mm": pitch_diameter_mm,
+        "minor_diameter_mm": minor_diameter_mm,
+        "root_radius_mm": root_radius_mm,
+    }
+    spec = _coerce_thread_profile_spec(profile, overrides)
+    parsed_d: Optional[float] = None
+    parsed_p: Optional[float] = None
+    try:
+        parsed_d, parsed_p = thread_diameter_pitch(spec.size)
+    except HTTPException:
+        # A synthetic fixture may use a non-catalogue label when both dimensions
+        # are explicitly supplied.  Invalid catalogue designations still fail.
+        if not spec.synthetic and (spec.major_diameter_mm is None or spec.pitch_mm is None):
+            raise
+    d = spec.major_diameter_mm if spec.major_diameter_mm is not None else parsed_d
+    p = spec.pitch_mm if spec.pitch_mm is not None else parsed_p
+    if d is None or p is None or not all(math.isfinite(x) and x > 0 for x in (d, p)):
+        raise HTTPException(422, "a positive finite major diameter and pitch are required")
+    if not isinstance(spec.starts, int) or isinstance(spec.starts, bool) or not 1 <= spec.starts <= 16:
+        raise HTTPException(422, "starts must be an integer from 1 to 16")
+    lead = spec.lead_mm if spec.lead_mm is not None else p * spec.starts
+    if not math.isfinite(lead) or lead <= 0 or not math.isclose(
+            lead, p * spec.starts, rel_tol=0.0, abs_tol=1e-9):
+        raise HTTPException(422, "lead must equal starts * pitch and be positive and finite")
+
+    profile_kind = spec.profile
+    prof, r_maj, r_min = _thread_profile(profile_kind, d + 2.0 * clearance, p)
+    modeled_minor = 2.0 * r_min
+    modeled_major = 2.0 * r_maj
+    iso = profile_kind == "iso"
+    h_tri = (p / 2.0) / math.tan(math.radians(30.0)) if iso else None
+    basic_pitch = d - 0.75 * h_tri if h_tri is not None else None
+    basic_minor = d - 1.25 * h_tri if h_tri is not None else None
+    pitch_diameter = spec.pitch_diameter_mm if spec.pitch_diameter_mm is not None else basic_pitch
+    minor_diameter = spec.minor_diameter_mm if spec.minor_diameter_mm is not None else basic_minor
+    for label, value in (("pitch", pitch_diameter), ("minor", minor_diameter)):
+        if value is not None and (not math.isfinite(value) or value <= 0):
+            raise HTTPException(422, f"{label} diameter must be positive and finite when supplied")
+    if pitch_diameter is not None and pitch_diameter > d + 1e-9:
+        raise HTTPException(422, "major diameter must be greater than or equal to pitch diameter")
+    if minor_diameter is not None and pitch_diameter is not None and minor_diameter > pitch_diameter + 1e-9:
+        raise HTTPException(422, "pitch diameter must be greater than or equal to minor diameter")
+    if minor_diameter is not None and minor_diameter > d + 1e-9:
+        raise HTTPException(422, "major diameter must be greater than or equal to minor diameter")
+
+    crest_derived = abs(float(prof[2, 1]) - float(prof[1, 1]))
+    root_derived = abs(float(prof[3, 1]) - float(prof[0, 1]))
+    crest_flat = spec.crest_flat_mm if spec.crest_flat_mm is not None else crest_derived
+    root_flat = spec.root_flat_mm if spec.root_flat_mm is not None else root_derived
+    root_radius = spec.root_radius_mm
+    if root_radius is not None:
+        # This is a conservative feasibility check for the flat-trapezoid
+        # display proxy, not a claim about a manufactured ISO root fillet.
+        max_radius = min(r_maj - r_min, root_derived / 2.0)
+        if root_radius > max_radius + 1e-9:
+            raise HTTPException(
+                422,
+                f"root radius {root_radius:g} mm is infeasible for this flat profile "
+                f"(maximum {max_radius:g} mm)",
+            )
+    profile_angle = spec.profile_angle_deg if spec.profile_angle_deg is not None else PROFILE_ANGLE_DEG[profile_kind]
+    reference = spec.reference_diameter_mm
+    reference_basis = "authored reference diameter" if reference is not None else None
+    if reference is None:
+        if pitch_diameter is not None:
+            reference = pitch_diameter
+            reference_basis = "basic pitch diameter"
+        else:
+            reference = (d + modeled_minor) / 2.0
+            reference_basis = "mid-profile reference (not a standard pitch diameter)"
+    direction = spec.axial_measurement_direction
+    width = _width_at_reference_diameter(prof, reference, direction)
+    width["reference_diameter_mm"] = round(float(reference), 6)
+    width["reference_radius_mm"] = round(float(reference) / 2.0, 6)
+    if spec.designation:
+        designation = spec.designation
+    elif spec.synthetic:
+        designation = f"SYNTHETIC {spec.size} · {spec.starts}-start"
+    elif parsed_d is not None and thread_base_designation(spec.size).startswith("M"):
+        designation = f"M{d:g} × {p:g}"
+    else:
+        designation = spec.size
+
+    def rounded(value: Optional[float]) -> Optional[float]:
+        return None if value is None else round(float(value), 6)
+
+    record: Dict[str, Any] = {
+        "schema": THREAD_PROFILE_SCHEMA,
+        "profile_revision": spec.profile_revision,
+        "designation": designation,
+        "input_size": spec.size,
+        "synthetic": bool(spec.synthetic),
+        "internal": bool(spec.internal),
+        "gender": "internal" if spec.internal else "external",
+        "hand": spec.hand,
+        "hand_sign": spec.hand_sign,
+        "starts": spec.starts,
+        "pitch_mm": rounded(p),
+        "lead_mm": rounded(lead),
+        "lead_rule": "lead_mm = starts * pitch_mm",
+        "major_diameter_mm": rounded(d),
+        "pitch_diameter_mm": rounded(pitch_diameter),
+        "minor_diameter_mm": rounded(minor_diameter),
+        "modeled_major_diameter_mm": rounded(modeled_major),
+        "modeled_minor_diameter_mm": rounded(modeled_minor),
+        "pitch_diameter_label": "unknown" if pitch_diameter is None else f"{pitch_diameter:g} mm",
+        "minor_diameter_label": "unknown" if minor_diameter is None else f"{minor_diameter:g} mm",
+        "profile": profile_kind,
+        "profile_angle_deg": rounded(profile_angle),
+        "included_flank_angle_deg": rounded(profile_angle),
+        "geometry_profile_angle_deg": rounded(PROFILE_ANGLE_DEG[profile_kind]),
+        "crest_flat_mm": rounded(crest_flat),
+        "root_flat_mm": rounded(root_flat),
+        "crest_width_mm": rounded(crest_flat),
+        "root_width_mm": rounded(root_flat),
+        "geometry_crest_flat_mm": rounded(crest_derived),
+        "geometry_root_flat_mm": rounded(root_derived),
+        "root_radius_mm": rounded(root_radius),
+        "root_radius_status": "unknown" if root_radius is None else "known",
+        "root_radius_label": "unknown" if root_radius is None else f"{root_radius:g} mm",
+        "thread_length_mm": rounded(spec.thread_length_mm),
+        "length_mm": rounded(spec.thread_length_mm),
+        "fit_class": spec.fit_class,
+        "fit_class_label": spec.fit_class_label,
+        "tolerance": {
+            "class": spec.fit_class,
+            "label": spec.fit_class_label,
+            "diameter_limits": None,
+            "provenance": "authored" if spec.fit_class else "unavailable",
+        },
+        "reference_diameter_mm": rounded(reference),
+        "reference_diameter_basis": reference_basis,
+        "axial_measurement_direction": direction,
+        "thread_width": width,
+        "thread_width_mm": width["width_mm"],
+        "clearance_mm": rounded(clearance),
+        "source": spec.source,
+        "profile_points_rz_mm": [[round(float(r), 9), round(float(z), 9)] for r, z in prof],
+    }
+    record["geometry_consistent"] = (
+        math.isclose(crest_flat, crest_derived, rel_tol=0.0, abs_tol=1e-6)
+        and math.isclose(root_flat, root_derived, rel_tol=0.0, abs_tol=1e-6)
+        and math.isclose(profile_angle, PROFILE_ANGLE_DEG[profile_kind], rel_tol=0.0, abs_tol=1e-6)
+    )
+    record["geometry_note"] = (
+        "Declared profile values match the flat display geometry."
+        if record["geometry_consistent"] else
+        "Declared profile overrides differ from the flat display geometry; geometry-derived widths "
+        "and angles are labelled separately and are not represented as the declared values."
+    )
+    record["root_radius"] = {
+        "value": record["root_radius_mm"],
+        "unit": "mm",
+        "status": record["root_radius_status"],
+        "label": record["root_radius_label"],
+    }
+    record["fit_class_status"] = "authored" if spec.fit_class else "unknown"
+    record["dimensions"] = [
+        _thread_dimension("pitch", "Pitch", record["pitch_mm"], "mm"),
+        _thread_dimension("lead", "Lead", record["lead_mm"], "mm"),
+        _thread_dimension("major_diameter", "Major diameter", record["major_diameter_mm"], "mm"),
+        _thread_dimension("pitch_diameter", "Pitch diameter", record["pitch_diameter_mm"], "mm"),
+        _thread_dimension("minor_diameter", "Minor diameter", record["minor_diameter_mm"], "mm"),
+        _thread_dimension("included_flank_angle", "Included flank angle", record["included_flank_angle_deg"], "deg"),
+        _thread_dimension("crest_flat", "Crest flat", record["crest_flat_mm"], "mm"),
+        _thread_dimension("root_flat", "Root flat", record["root_flat_mm"], "mm"),
+        _thread_dimension("root_radius", "Root radius", record["root_radius_mm"], "mm"),
+        _thread_dimension("thread_width", "Width at reference diameter", record["thread_width_mm"], "mm"),
+        _thread_dimension("thread_length", "Thread length", record["thread_length_mm"], "mm"),
+        _thread_dimension("major_diameter_limit", "Major diameter limit", None, "mm", "limit"),
+        _thread_dimension("pitch_diameter_limit", "Pitch diameter limit", None, "mm", "limit"),
+        _thread_dimension("minor_diameter_limit", "Minor diameter limit", None, "mm", "limit"),
+    ]
+    record["legend"] = [dict(item) for item in THREAD_SECTION_LEGEND]
+    record["unknown_fields"] = [
+        key for key in ("pitch_diameter_mm", "minor_diameter_mm", "root_radius_mm", "thread_width_mm")
+        if record[key] is None
+    ]
+    _refresh_thread_profile_record_revision(record)
+    return record
+
+
+# A concise public alias for callers that use record rather than builder wording.
+thread_profile_record = make_thread_profile_record
+
+
+# Reusable, explicitly labelled fixtures.  The first two are nominal M8
+# external/internal definitions; the third is deliberately not a catalogue
+# standard and exists to prove that lead is independent of pitch.
+M8_EXTERNAL_PROFILE: Dict[str, Any] = {
+    "size": "M8", "designation": "M8 × 1.25 external", "internal": False,
+    "fit_class": "6g", "thread_length_mm": 40.0,
+}
+M8_INTERNAL_PROFILE: Dict[str, Any] = {
+    "size": "M8", "designation": "M8 × 1.25 internal", "internal": True,
+    "fit_class": "6H", "thread_length_mm": 6.5,
+}
+SYNTHETIC_TWO_START_M8_PROFILE: Dict[str, Any] = {
+    "size": "SYNTHETIC-M8x1.25-2START",
+    "designation": "SYNTHETIC two-start M8 × 1.25",
+    "synthetic": True,
+    "major_diameter_mm": 8.0,
+    "pitch_mm": 1.25,
+    "starts": 2,
+    "pitch_diameter_mm": 7.188101183952,
+    "minor_diameter_mm": 6.646835306587,
+    "thread_length_mm": 10.0,
+}
+M8_THREAD_PROFILE_FIXTURES = {
+    "external_m8": M8_EXTERNAL_PROFILE,
+    "internal_m8": M8_INTERNAL_PROFILE,
+    "synthetic_two_start_m8": SYNTHETIC_TWO_START_M8_PROFILE,
+}
+
+
+def thread_profile_fixtures() -> Dict[str, Dict[str, Any]]:
+    """Return independent copies of the review fixtures."""
+    return {name: dict(profile) for name, profile in M8_THREAD_PROFILE_FIXTURES.items()}
+
+
 def _thread_from_dp(d: float, p: float, length: float, profile_kind: str = "iso",
                     left_hand: bool = False, spt: int = 16,
-                    clearance: float = 0.0, display: ThreadDisplay = "helical") -> trimesh.Trimesh:
-    """Display proxy from explicit (major diameter, pitch); never a tolerance model."""
+                    clearance: float = 0.0, display: ThreadDisplay = "helical",
+                    starts: int = 1) -> trimesh.Trimesh:
+    """Display proxy from explicit (major diameter, pitch); never a tolerance model.
+
+    Each start advances by ``lead = starts * pitch`` per turn.  Rotating the
+    same swept ridge by 2*pi/start_count places the starts around the axis;
+    adjacent crests in an axial section remain one pitch apart.
+    """
     if (not all(math.isfinite(x) and x > 0 for x in (d, p, length))
             or length / p > 2000):
         raise HTTPException(422, "positive finite thread dimensions and at most 2000 turns required")
+    if not isinstance(starts, int) or isinstance(starts, bool) or not 1 <= starts <= 16:
+        raise HTTPException(422, "starts must be an integer from 1 to 16")
+    lead = p * starts
     prof, r_maj, r_min = _thread_profile(profile_kind, d + 2 * clearance, p)
     if display == "simplified":
         # Nominal outer envelope for a male part; smooth minor bore for a nut.
         return _axial_cylinder(r_min if clearance else r_maj, length)
     # Embed the ridge at the root so the swept flats overlap the faceted core.
     prof[[0, 3], 0] -= max(0.01, r_min * 0.003)
-    ridge = _helical_sweep(prof, p, length + 2 * p, spt=spt, left_hand=left_hand)
-    ridge.apply_translation([0, 0, -p])
     core = _axial_cylinder(r_min, length)
     # Stagger facet seams to avoid near-coincident vertices at sweep stations.
     core.apply_transform(trimesh.transformations.rotation_matrix(math.pi / 97, [0, 0, 1]))
-    solid = _union([core, ridge])
+    ridges: List[trimesh.Trimesh] = []
+    for start_index in range(starts):
+        ridge = _helical_sweep(prof, lead, length + 2 * lead, spt=spt, left_hand=left_hand)
+        ridge.apply_translation([0, 0, -lead])
+        if starts > 1:
+            ridge.apply_transform(trimesh.transformations.rotation_matrix(
+                2.0 * math.pi * start_index / starts, [0, 0, 1]))
+        ridges.append(ridge)
+    solid = _union([core, *ridges])
     return _intersect(solid, _axial_cylinder(r_maj + 0.5, length, sections=96))
 
 
@@ -597,6 +1078,63 @@ def _extract_complete_crests(
             if ra <= r_min + tol and rd <= r_min + tol:
                 teeth.append((za, ra, zb, zc, zd, rd))
     return teeth
+
+
+def _measured_width_at_reference(
+    upper_mm: Sequence[Sequence[float]],
+    lower_mm: Sequence[Sequence[float]],
+    reference_diameter_mm: Optional[float],
+    direction: str,
+) -> Dict[str, Any]:
+    """Measure reference-diameter tooth width from complete sampled teeth."""
+    def unknown() -> Dict[str, Any]:
+        # Use the common result shape without inventing a geometric value.
+        result = _width_at_reference_diameter(
+            np.array([[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]),
+            None,
+            direction,
+        )
+        result.update(
+            reference_diameter_mm=reference_diameter_mm,
+            reference_radius_mm=(None if reference_diameter_mm is None
+                                 else reference_diameter_mm / 2.0),
+        )
+        return result
+
+    if reference_diameter_mm is None or not upper_mm or not lower_mm:
+        return unknown()
+    upper_abs = [[float(pt[0]), abs(float(pt[1]))] for pt in upper_mm]
+    lower_abs = [[float(pt[0]), abs(float(pt[1]))] for pt in lower_mm]
+    all_points = upper_abs + lower_abs
+    r_max = max(pt[1] for pt in all_points)
+    r_min = min(pt[1] for pt in all_points)
+    if r_max - r_min <= 1e-6:
+        return unknown()
+    teeth = _extract_complete_crests(upper_abs, r_max, r_min)
+    teeth += _extract_complete_crests(lower_abs, r_max, r_min)
+    widths: List[float] = []
+    last: Optional[Dict[str, Any]] = None
+    for tooth in teeth:
+        # tooth = za,ra,zb,zc,zd,rd; crest radii are the slice r_max.
+        # Convert to the (r,z) profile order used by the width helper.
+        tooth_profile = np.array([
+            [tooth[1], tooth[0]], [r_max, tooth[2]],
+            [r_max, tooth[3]], [tooth[5], tooth[4]],
+        ], dtype=float)
+        last = _width_at_reference_diameter(tooth_profile, reference_diameter_mm, direction)
+        if last["width_mm"] is not None:
+            widths.append(float(last["width_mm"]))
+    if not widths or last is None:
+        return unknown()
+    average = round(sum(widths) / len(widths), 6)
+    last.update(
+        width_mm=average,
+        signed_width_mm=round(average if direction == "+z" else -average, 6),
+        status="known",
+        label=f"{average:g} mm",
+        tooth_count=len(widths),
+    )
+    return last
 
 
 def _measure_axial_slice(
@@ -729,6 +1267,7 @@ def _measure_mesh_axial_check(
     threaded_len: float,
     spt: int,
     left_hand: bool,
+    starts: int = 1,
 ) -> Optional[Dict[str, Any]]:
     """Cross-check axial section directly against trimesh.intersections.mesh_plane (no scipy)."""
     depth = max(r_maj - r_min, 1e-4)
@@ -799,32 +1338,37 @@ def _measure_mesh_axial_check(
     spacings = [c0[i + 1] - c0[i] for i in range(len(c0) - 1)]
     shift_0_90 = (
         _signed_crest_shift(c0, s90[2], _helix_phase_sign(left_hand))
-        if s90 is not None else None
+        if s90 is not None and starts == 1 else None
     )
     return {
         "method": "trimesh.intersections.mesh_plane",
         "angles_deg": [0.0, 90.0],
         "spt": spt,
+        "starts": starts,
+        "lead_mm": round(pitch * starts, 6),
         "major_diameter_mm": round(2.0 * r_obs_max, 6),
         "minor_diameter_mm": round(2.0 * r_obs_min, 6),
         "pitch_mm": round(sum(spacings) / len(spacings), 6) if spacings else None,
         "crest_z_0deg_mm": [round(z, 6) for z in c0],
         "shift_0_to_90_mm": shift_0_90,
+        "phase_measurement_status": "known" if starts == 1 else "unknown_unlabelled_starts",
         "note": (
             "Measured directly on the triangulated display mesh; slight diameter differences "
-            "vs the generator profile reflect spt helical chord faceting and the 64-gon core."
+            "vs the generator profile reflect spt helical chord faceting and the 64-gon core. "
+            + ("For multiple starts, an unlabelled axial section does not identify an individual "
+               "start's phase shift; use the labelled start traces instead." if starts > 1 else "")
         ),
     }
 
 
 def thread_axial_section(
-    size: str,
-    length: float,
+    size: str | ThreadProfileSpec | Dict[str, Any] = "M8",
+    length: Optional[float] = None,
     *,
     threaded_length: Optional[float] = None,
-    profile_kind: str = "iso",
-    left_hand: bool = False,
-    starts: int = 1,
+    profile_kind: Optional[str] = None,
+    left_hand: Optional[bool] = None,
+    starts: Optional[int] = None,
     clearance: float = 0.0,
     display: str = "helical",
     spt: int = 16,
@@ -833,22 +1377,56 @@ def thread_axial_section(
     max_pitches: float = 5.0,
     mesh: Optional[trimesh.Trimesh] = None,
     part_label: Optional[str] = None,
+    profile_spec: Optional[ThreadProfileSpec | Dict[str, Any] | str] = None,
+    internal: Optional[bool] = None,
+    fit_class: Optional[str] = None,
+    profile_revision: Optional[str] = None,
+    reference_diameter_mm: Optional[float] = None,
+    axial_measurement_direction: Optional[str] = None,
+    synthetic: Optional[bool] = None,
+    pitch_mm: Optional[float] = None,
+    major_diameter_mm: Optional[float] = None,
+    pitch_diameter_mm: Optional[float] = None,
+    minor_diameter_mm: Optional[float] = None,
+    root_radius_mm: Optional[float] = None,
 ) -> Dict[str, Any]:
-    """Derive a dimensioned axial section strictly from _thread_profile and _helix_phase_sign.
+    """Derive a dimensioned axial section from the shared typed profile record.
 
-    Nominal inputs and measured slice values are kept separate. Represents simplified
-    geometry only (no tolerance class, fit verification, root fillet, or load rating).
+    Nominal inputs and measured slice values are kept separate.  The display is
+    a simplified mesh proxy, not a tolerance, fit, root-filleted B-Rep, or load
+    rating model.  ``size`` may also be a ThreadProfileSpec or profile mapping.
     """
-    if starts != 1:
-        raise HTTPException(422, "only single-start (starts=1) threads are supported")
-    if profile_kind not in PROFILE_ANGLE_DEG:
-        raise HTTPException(422, f"unknown thread profile '{profile_kind}'")
+    selected_profile = profile_spec if profile_spec is not None else size
+    profile_record = make_thread_profile_record(
+        selected_profile,
+        length=length,
+        clearance=clearance,
+        internal=internal,
+        left_hand=left_hand,
+        starts=starts,
+        fit_class=fit_class,
+        profile_revision=profile_revision,
+        reference_diameter_mm=reference_diameter_mm,
+        axial_measurement_direction=axial_measurement_direction,
+        synthetic=synthetic,
+        profile_kind=profile_kind,
+        pitch_mm=pitch_mm,
+        major_diameter_mm=major_diameter_mm,
+        pitch_diameter_mm=pitch_diameter_mm,
+        minor_diameter_mm=minor_diameter_mm,
+        root_radius_mm=root_radius_mm,
+    )
+    profile_kind = profile_record["profile"]
+    d = profile_record["major_diameter_mm"]
+    p = profile_record["pitch_mm"]
+    starts = profile_record["starts"]
+    left_hand = profile_record["hand"] == "left"
+    internal = profile_record["internal"]
+    length = profile_record["thread_length_mm"]
     if display not in ("helical", "simplified"):
         raise HTTPException(422, f"unknown thread display '{display}'")
     if not (math.isfinite(length) and length > 0):
         raise HTTPException(422, "thread length must be positive and finite")
-    if not (math.isfinite(clearance) and clearance >= 0):
-        raise HTTPException(422, "thread clearance must be non-negative and finite")
     t_len = float(length if threaded_length is None else threaded_length)
     if not (math.isfinite(t_len) and 0 < t_len <= length + 1e-9):
         raise HTTPException(422, "threaded_length must be within (0, length]")
@@ -859,9 +1437,9 @@ def thread_axial_section(
     if not req_angles or any(not math.isfinite(a) for a in req_angles):
         raise HTTPException(422, "section angles must be non-empty finite numbers (deg)")
 
-    d, p = thread_diameter_pitch(size)
     d_use = d + 2.0 * clearance
     prof, r_maj, r_min = _thread_profile(profile_kind, d_use, p)
+    lead = p * starts
 
     margin = min(p, max(0.0, (t_len - 3.5 * p) * 0.5))
     usable = max(t_len - 2.0 * margin, min(t_len, p))
@@ -870,40 +1448,85 @@ def thread_axial_section(
     z_min = round(z_mid - 0.5 * span, 6)
     z_max = round(z_mid + 0.5 * span, 6)
 
-    def _build_half_points(az_deg: float) -> List[Tuple[float, float]]:
-        k_start = math.floor(z_min / p) - 2
-        k_end = math.ceil(z_max / p) + 2
-        pts: List[Tuple[float, float]] = []
+    def _build_half_points(
+        az_deg: float,
+        start_index: Optional[int] = None,
+    ) -> List[Tuple[float, float]]:
+        """Sample one start, or all starts sorted by their axial tooth position."""
+        start_indices = range(starts) if start_index is None else [start_index]
+        k_start = math.floor(z_min / lead) - 2
+        k_end = math.ceil(z_max / lead) + 2
+        teeth: List[Tuple[float, List[Tuple[float, float]]]] = []
         for k in range(k_start, k_end + 1):
-            zc = _helix_turn_center_z(k, p, az_deg, left_hand)
-            for pr, pz in prof:
-                pts.append((zc + float(pz), float(pr)))
+            for start in start_indices:
+                # A start is rotated by 2*pi*s/starts.  At a fixed azimuth its
+                # crests are therefore one pitch apart, while one start repeats
+                # after lead = starts * pitch.
+                phase_az = az_deg - start * 360.0 / starts
+                zc = _helix_turn_center_z(k, lead, phase_az, left_hand)
+                tooth = [(zc + float(pz), float(pr)) for pr, pz in prof]
+                teeth.append((zc, tooth))
+        teeth.sort(key=lambda item: item[0])
+        pts: List[Tuple[float, float]] = []
+        for _, tooth in teeth:
+            pts.extend(tooth)
         return pts
 
-    # Build 0-deg reference crests so every slice can report signed shift from 0 deg
+    # Build 0-deg reference crests so every slice can report signed shift from
+    # 0 deg.  Keep each start separate as well as the combined section.
     zero_crests: List[float] = []
+    zero_start_crests: Dict[int, List[float]] = {}
     if display == "helical":
         u0 = _clip_axial_polyline(_build_half_points(0.0), z_min, z_max, 1.0)
         l0 = _clip_axial_polyline(_build_half_points(180.0), z_min, z_max, -1.0)
         zero_crests = _measure_axial_slice(u0, l0, z_min, z_max)["crest_z_mm"]
+        if starts > 1:
+            for start in range(starts):
+                su0 = _clip_axial_polyline(_build_half_points(0.0, start), z_min, z_max, 1.0)
+                sl0 = _clip_axial_polyline(_build_half_points(180.0, start), z_min, z_max, -1.0)
+                zero_start_crests[start] = _measure_axial_slice(su0, sl0, z_min, z_max)["crest_z_mm"]
+        else:
+            zero_start_crests[0] = zero_crests
 
     r_env = r_min if clearance > 0 else r_maj
     sign = _helix_phase_sign(left_hand)
     slices: List[Dict[str, Any]] = []
     for ang in req_angles:
         norm_ang = ang % 360.0
+        start_sections: List[Dict[str, Any]] = []
         if display == "simplified":
             upper = [[z_min, round(r_env, 6)], [z_max, round(r_env, 6)]]
             lower = [[z_min, round(-r_env, 6)], [z_max, round(-r_env, 6)]]
         else:
             upper = _clip_axial_polyline(_build_half_points(norm_ang), z_min, z_max, 1.0)
             lower = _clip_axial_polyline(_build_half_points(norm_ang + 180.0), z_min, z_max, -1.0)
+            for start in (range(starts) if starts > 1 else []):
+                su = _clip_axial_polyline(_build_half_points(norm_ang, start), z_min, z_max, 1.0)
+                sl = _clip_axial_polyline(
+                    _build_half_points(norm_ang + 180.0, start), z_min, z_max, -1.0)
+                sm = _measure_axial_slice(su, sl, z_min, z_max)
+                sm["crest_shift_from_0deg_mm"] = _signed_crest_shift(
+                    zero_start_crests.get(start, []), sm["crest_z_mm"], sign)
+                # The combined slice already carries raw polylines.  Keep the
+                # per-start payload compact; its measured crest positions are
+                # sufficient for lead and phase inspection.
+                start_sections.append({
+                    "start_index": start,
+                    "upper_azimuth_deg": round(norm_ang, 6),
+                    "lower_azimuth_deg": round((norm_ang + 180.0) % 360.0, 6),
+                    "measured": sm,
+                })
         meas = _measure_axial_slice(upper, lower, z_min, z_max)
         shift_from_0 = (
             _signed_crest_shift(zero_crests, meas["crest_z_mm"], sign)
-            if display == "helical" else None
+            if display == "helical" and starts == 1 else None
         )
         meas["crest_shift_from_0deg_mm"] = shift_from_0
+        meas["thread_width"] = _measured_width_at_reference(
+            upper, lower, profile_record["reference_diameter_mm"],
+            profile_record["axial_measurement_direction"])
+        meas["thread_width_mm"] = meas["thread_width"]["width_mm"]
+        meas["width_measurement_source"] = "sampled axial slice"
         slices.append({
             "angle_deg": round(norm_ang, 6),
             "upper_azimuth_deg": round(norm_ang, 6),
@@ -911,11 +1534,12 @@ def thread_axial_section(
             "upper_mm": upper,
             "lower_mm": lower,
             "measured": meas,
+            "start_sections": start_sections,
         })
 
     primary = next((s for s in slices if abs(s["angle_deg"]) < 1e-9), slices[0])
     primary_meas = dict(primary["measured"])
-    if display == "helical":
+    if display == "helical" and starts == 1:
         s90 = next((s for s in slices if abs(s["angle_deg"] - 90.0) < 1e-9), None)
         primary_meas["crest_shift_0_to_90_mm"] = (
             s90["measured"]["crest_shift_from_0deg_mm"] if s90 is not None else None
@@ -923,8 +1547,49 @@ def thread_axial_section(
     else:
         primary_meas["crest_shift_0_to_90_mm"] = None
 
-    is_metric = thread_base_designation(size).startswith("M")
-    designation = f"M{d:g} × {p:g}" if is_metric else thread_base_designation(size)
+    # Trace the same labelled start through one complete turn.  Keeping the
+    # turn index avoids the periodic-crest ambiguity of an unlabelled section.
+    start_traces: List[Dict[str, Any]] = []
+    if display == "helical":
+        crest_offset = 0.5 * (float(prof[1, 1]) + float(prof[2, 1]))
+        trace_angles = (0.0, 90.0, 180.0, 270.0, 360.0)
+        for start in range(starts):
+            samples = []
+            for angle in trace_angles:
+                phase_az = angle - start * 360.0 / starts
+                zc = _helix_turn_center_z(0, lead, phase_az, left_hand)
+                samples.append({"angle_deg": angle, "crest_z_mm": round(zc + crest_offset, 6)})
+            signed_advance = samples[-1]["crest_z_mm"] - samples[0]["crest_z_mm"]
+            start_traces.append({
+                "start_index": start,
+                "turn_index": 0,
+                "hand": "left" if left_hand else "right",
+                "hand_sign": int(sign),
+                "pitch_mm": round(p, 6),
+                "lead_mm": round(lead, 6),
+                "signed_advance_mm": round(signed_advance, 6),
+                "measured_lead_mm": round(abs(signed_advance), 6),
+                "lead_error_mm": round(abs(signed_advance) - lead, 6),
+                "samples": samples,
+                "method": "same labelled start and turn index; axial +Z crest centers",
+            })
+        # Where the window contains two turns of one start, also measure lead
+        # directly from its successive crest positions.
+        for trace in start_traces:
+            start_section = next(
+                (s for s in primary["start_sections"] if s["start_index"] == trace["start_index"]),
+                None,
+            )
+            crests = (
+                start_section["measured"]["crest_z_mm"] if start_section
+                else primary["measured"]["crest_z_mm"] if trace["start_index"] == 0 else []
+            )
+            spacings = [crests[i + 1] - crests[i] for i in range(len(crests) - 1)]
+            trace["measured_lead_from_slice_mm"] = (
+                round(sum(spacings) / len(spacings), 6) if spacings else None)
+
+    input_size = profile_record["input_size"]
+    designation = profile_record["designation"]
     iso_d2: Optional[float] = None
     iso_d1: Optional[float] = None
     ref_cmp: Optional[Dict[str, Any]] = None
@@ -933,7 +1598,7 @@ def thread_axial_section(
         iso_d2 = round(d - 0.75 * h_tri, 6)
         iso_d1 = round(d - 2.0 * (5.0 / 8.0) * h_tri, 6)
         iso_d3 = round(d - (17.0 / 12.0) * h_tri, 6)
-        if clearance == 0.0:
+        if clearance == 0.0 and not internal:
             meas_d_min = primary_meas["minor_diameter_mm"]
             ref_cmp = {
                 **_CQ_WAREHOUSE_ISO_REF,
@@ -958,7 +1623,7 @@ def thread_axial_section(
             }
 
     mesh_check = (
-        _measure_mesh_axial_check(mesh, p, r_maj, r_min, z_min, z_max, t_len, spt, left_hand)
+        _measure_mesh_axial_check(mesh, p, r_maj, r_min, z_min, z_max, t_len, spt, left_hand, starts)
         if (mesh is not None and display == "helical") else None
     )
 
@@ -973,6 +1638,13 @@ def thread_axial_section(
         "profile": profile_kind,
         "left_hand": bool(left_hand),
         "starts": starts,
+        "internal": bool(internal),
+        "fit_class": profile_record["fit_class"],
+        "profile_revision": profile_record["profile_revision"],
+        "root_radius_mm": profile_record["root_radius_mm"],
+        "reference_diameter_mm": profile_record["reference_diameter_mm"],
+        "axial_measurement_direction": profile_record["axial_measurement_direction"],
+        "synthetic": profile_record["synthetic"],
         "clearance": float(clearance),
         "display": display,
         "angles_deg": [s["angle_deg"] for s in slices],
@@ -983,18 +1655,65 @@ def thread_axial_section(
         json.dumps(fp_payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
     ).hexdigest()
 
+    # A bolt's overall length and its threaded coverage are different inputs.
+    # Keep both in the record and bind the record revision to the effective data.
+    profile_record["length_mm"] = round(float(length), 6)
+    profile_record["thread_length_mm"] = round(t_len, 6)
+    profile_record["threaded_length_mm"] = round(t_len, 6)
+    for dimension in profile_record["dimensions"]:
+        if dimension["id"] == "thread_length":
+            dimension.update(
+                value=profile_record["thread_length_mm"],
+                status="known",
+                label_text=f"{t_len:g} mm",
+            )
+    _refresh_thread_profile_record_revision(profile_record)
+    nominal = {
+        key: value for key, value in profile_record.items()
+        if key not in {"profile_points_rz_mm", "dimensions", "legend"}
+    }
+    nominal.update({
+        "input_size": input_size,
+        "length_mm": round(float(length), 6),
+        "thread_length_mm": round(t_len, 6),
+        "threaded_length_mm": round(t_len, 6),
+        "clearance_mm": round(float(clearance), 6),
+        "display": display,
+        "iso_basic_pitch_diameter_mm": iso_d2,
+        "iso_basic_minor_diameter_mm": iso_d1,
+    })
+    primary_meas["dimensions"] = [
+        _thread_dimension("measured_pitch", "Measured pitch", primary_meas.get("pitch_mm"), "mm", "measured"),
+        _thread_dimension("measured_major_diameter", "Measured major diameter",
+                          primary_meas.get("major_diameter_mm"), "mm", "measured"),
+        _thread_dimension("measured_minor_diameter", "Measured minor diameter",
+                          primary_meas.get("minor_diameter_mm"), "mm", "measured"),
+        _thread_dimension("measured_flank_angle", "Measured included flank angle",
+                          primary_meas.get("profile_angle_deg"), "deg", "measured"),
+        _thread_dimension("measured_crest_flat", "Measured crest flat",
+                          primary_meas.get("crest_width_mm"), "mm", "measured"),
+        _thread_dimension("measured_root_flat", "Measured root flat",
+                          primary_meas.get("root_width_mm"), "mm", "measured"),
+        _thread_dimension("measured_thread_width", "Measured width at reference diameter",
+                          primary_meas.get("thread_width_mm"), "mm", "measured"),
+    ]
+
     return {
         "schema": THREAD_SECTION_SCHEMA,
         "fingerprint": fingerprint,
         "representation": representation,
         "simplified": True,
-        "source_generator": "_thread_profile + _helix_phase_sign",
+        "source_generator": "_thread_profile + _helical_sweep + _helix_phase_sign",
         "part_label": part_label,
         "disclaimers": [
             "Simplified flat-trapezoid thread representation derived from _thread_profile; "
             "not a qualified B-Rep or ISO 68-1 rounded-root profile.",
-            "No root fillet radius (R = H/6), pitch/major/minor tolerance class limits, "
-            "fit verification, or load rating is claimed by this section.",
+            ("Root radius is unknown in the supplied profile; no root fillet is inferred. "
+             if profile_record["root_radius_mm"] is None else
+             "A declared root radius is recorded, but the flat display profile remains unfilleted; "
+             "it is not a verified manufactured fillet. ")
+            + "Pitch/major/minor tolerance class limits, fit verification, runout under load, "
+            "and load rating are not claimed by this section.",
         ],
         "coordinates": {
             "axial_axis": "+Z from thread start (z=0) toward shank/head (z=+length)",
@@ -1008,24 +1727,16 @@ def thread_axial_section(
             "generator_spt": spt,
             "units": {"length": "mm", "angle": "deg"},
         },
-        "nominal": {
-            "designation": designation,
-            "input_size": size,
-            "major_diameter_mm": round(d, 6),
-            "pitch_mm": round(p, 6),
-            "lead_mm": round(p * starts, 6),
-            "starts": starts,
-            "profile": profile_kind,
-            "profile_angle_deg": PROFILE_ANGLE_DEG[profile_kind],
-            "hand": "left" if left_hand else "right",
-            "hand_sign": int(sign),
-            "length_mm": round(float(length), 6),
-            "threaded_length_mm": round(t_len, 6),
-            "clearance_mm": round(float(clearance), 6),
-            "display": display,
-            "iso_basic_pitch_diameter_mm": iso_d2,
-            "iso_basic_minor_diameter_mm": iso_d1,
+        "nominal": nominal,
+        "engineering_record": profile_record,
+        "dimensions": profile_record["dimensions"] + primary_meas["dimensions"],
+        "dimension_groups": {
+            "nominal_and_limit": profile_record["dimensions"],
+            "measured": primary_meas["dimensions"],
         },
+        "legend": profile_record["legend"],
+        "width_at_reference": profile_record["thread_width"],
+        "start_traces": start_traces,
         "measured": primary_meas,
         "default_angle_deg": primary["angle_deg"],
         "slices": slices,
@@ -1036,21 +1747,23 @@ def thread_axial_section(
 
 def thread_solid(size: str, length: float, profile_kind: str = "iso",
                  left_hand: bool = False, spt: int = 16,
-                 clearance: float = 0.0, display: ThreadDisplay = "helical") -> Tuple[trimesh.Trimesh, Dict[str, Any]]:
+                 clearance: float = 0.0, display: ThreadDisplay = "helical",
+                 starts: int = 1) -> Tuple[trimesh.Trimesh, Dict[str, Any]]:
     """Threaded rod solid (core + ridge fused, ends trimmed flat)."""
     d, p = thread_diameter_pitch(size)
     # Primitive-level bound only: internal callers (nut taps, bolt thread
     # sections) legitimately ask for threads shorter than a rod. The rod
     # catalogue window is enforced on the API surface from the catalogue itself.
     _check_length("thread", length, _THREAD_LENGTH_LIMIT_MM)
-    solid = _thread_from_dp(d, p, length, profile_kind, left_hand, spt, clearance, display=display)
+    solid = _thread_from_dp(d, p, length, profile_kind, left_hand, spt, clearance, display=display, starts=starts)
     _, r_maj_chk, r_min = _thread_profile(profile_kind, d + 2 * clearance, p)
     meta = {
         "size": size, "d_major_mm": d, "pitch_mm": p, "d_minor_mm": round(2 * r_min, 3),
-        "turns": round(length / p, 2), "profile": profile_kind,
+        "turns": round(length / p, 2), "turns_per_start": round(length / (p * starts), 2),
+        "profile": profile_kind, "starts": starts, "lead_mm": round(p * starts, 6),
         "hand": "left" if left_hand else "right",
         "thread_section": thread_axial_section(
-            size, length, profile_kind=profile_kind, left_hand=left_hand,
+            size, length, profile_kind=profile_kind, left_hand=left_hand, starts=starts,
             clearance=clearance, display=display, spt=spt,
             mesh=solid if (clearance == 0.0 and display == "helical") else None,
             part_label="threaded_rod",
@@ -1124,28 +1837,31 @@ def _coverage_length(part: str, diameter: float, length: float, coverage: str) -
 
 
 def _bolt_shank(diameter: float, pitch: float, length: float, threaded_length: float,
-                left_hand: bool, display: ThreadDisplay) -> trimesh.Trimesh:
+                left_hand: bool, display: ThreadDisplay, starts: int = 1) -> trimesh.Trimesh:
     if not threaded_length or display == "simplified":
         return _axial_cylinder(diameter / 2, length)
-    threaded = _thread_from_dp(diameter, pitch, threaded_length, left_hand=left_hand, display=display)
+    threaded = _thread_from_dp(
+        diameter, pitch, threaded_length, left_hand=left_hand, display=display, starts=starts)
     if threaded_length >= length - 0.5:
         return threaded
     return _union([threaded, _axial_cylinder(diameter / 2, length - threaded_length, z0=threaded_length)])
 
 
 def build_hex_bolt(size: str, length: float, thread: str, prop_class: str,
-                   left_hand: bool = False, display: ThreadDisplay = "helical") -> Tuple[trimesh.Trimesh, Dict]:
+                   left_hand: bool = False, display: ThreadDisplay = "helical",
+                   starts: int = 1) -> Tuple[trimesh.Trimesh, Dict]:
     d, p = thread_diameter_pitch(size)
     _check_length("bolt", length, HEX_BOLT_LENGTH_MM)
     s, k, head_standard = _hex_head_row(size)
     head = _hex_prism(s, k, z0=length)
     b = _coverage_length("hex_bolt", d, length, thread)
-    parts = [head, _bolt_shank(d, p, length, b, left_hand, display)]
+    parts = [head, _bolt_shank(d, p, length, b, left_hand, display, starts=starts)]
     uts, proof = BOLT_CLASS[prop_class]
     As = _tensile_area(d, p)
     mesh = _union(parts)
     meta = {
         "size": size, "length_mm": length, "pitch_mm": p,
+        "starts": starts, "lead_mm": round(p * starts, 6),
         "head_s_mm": s, "head_k_mm": k, "thread": thread,
         "thread_len_mm": round(min(b, length), 1), "class": prop_class,
         "As_mm2": round(As, 2),
@@ -1157,14 +1873,14 @@ def build_hex_bolt(size: str, length: float, thread: str, prop_class: str,
     if b > 0:
         meta["thread_section"] = thread_axial_section(
             size, length, threaded_length=b, profile_kind="iso",
-            left_hand=left_hand, display=display,
+            left_hand=left_hand, starts=starts, display=display,
             mesh=mesh if display == "helical" else None, part_label="hex_bolt",
         )
     return mesh, meta
 
 
 def build_hex_nut(size: str, left_hand: bool = False,
-                  display: ThreadDisplay = "helical") -> Tuple[trimesh.Trimesh, Dict]:
+                  display: ThreadDisplay = "helical", starts: int = 1) -> Tuple[trimesh.Trimesh, Dict]:
     key = thread_base_designation(size)
     imp = size.strip().upper().replace(" ", "")
     if key in HEX_NUT:
@@ -1177,12 +1893,19 @@ def build_hex_nut(size: str, left_hand: bool = False,
         raise HTTPException(422, f"nut table covers metric M3..M36 and inch 1/4..3/4; '{size}' unsupported")
     d, p = thread_diameter_pitch(size)
     body = _hex_prism(s, m)
-    tap = _thread_from_dp(d, p, m + 2 * p, left_hand=left_hand,
-                          clearance=NUT_DISPLAY_CLEARANCE_MM, display=display)
-    tap.apply_translation([0, 0, -p])
+    lead = p * starts
+    tap = _thread_from_dp(d, p, m + 2 * lead, left_hand=left_hand,
+                          clearance=NUT_DISPLAY_CLEARANCE_MM, display=display, starts=starts)
+    tap.apply_translation([0, 0, -lead])
     mesh = _cut(body, tap)
     meta = {"size": size, "s_mm": s, "m_mm": m, "pitch_mm": p,
+            "starts": starts, "lead_mm": round(lead, 6),
             "standard": standard, "source": standard}
+    meta["thread_section"] = thread_axial_section(
+        size, m, profile_kind="iso", left_hand=left_hand, starts=starts,
+        clearance=NUT_DISPLAY_CLEARANCE_MM, display=display, internal=True,
+        part_label="hex_nut",
+    )
     return mesh, meta
 
 
@@ -1204,7 +1927,7 @@ def build_washer(size: str) -> Tuple[trimesh.Trimesh, Dict]:
 
 
 def build_shcs(size: str, length: float, thread: str, left_hand: bool = False,
-               display: ThreadDisplay = "helical") -> Tuple[trimesh.Trimesh, Dict]:
+               display: ThreadDisplay = "helical", starts: int = 1) -> Tuple[trimesh.Trimesh, Dict]:
     key = thread_base_designation(size)
     imp = size.strip().upper().replace(" ", "")
     if key in SHCS:
@@ -1222,15 +1945,16 @@ def build_shcs(size: str, length: float, thread: str, left_hand: bool = False,
     socket = _hex_prism(s_sock, k * 0.55, z0=length + k * 0.5)
     head = _cut(head, socket)
     b = _coverage_length("shcs", d, length, thread)
-    shank = _bolt_shank(d, p, length, b, left_hand, display)
+    shank = _bolt_shank(d, p, length, b, left_hand, display, starts=starts)
     mesh = _union([head, shank])
     meta = {"size": size, "length_mm": length, "dk_mm": dk, "k_mm": k,
+            "starts": starts, "lead_mm": round(p * starts, 6),
             "socket_s_mm": s_sock, "thread": thread, "thread_len_mm": round(min(b, length), 1),
             "standard": standard, "source": standard}
     if b > 0:
         meta["thread_section"] = thread_axial_section(
             size, length, threaded_length=b, profile_kind="iso",
-            left_hand=left_hand, display=display,
+            left_hand=left_hand, starts=starts, display=display,
             mesh=mesh if display == "helical" else None, part_label="shcs",
         )
     return mesh, meta
@@ -1241,14 +1965,14 @@ SET_SCREW_IMPERIAL_SIZES = ("#8-32", "#10-24", "1/4-20", "5/16-18", "3/8-16", "1
 
 
 def build_set_screw(size: str, length: float, point: str, left_hand: bool = False,
-                    display: ThreadDisplay = "helical") -> Tuple[trimesh.Trimesh, Dict]:
+                    display: ThreadDisplay = "helical", starts: int = 1) -> Tuple[trimesh.Trimesh, Dict]:
     if thread_base_designation(size) not in SET_SCREW_METRIC_SIZES \
             and size.strip().upper().replace(" ", "") not in SET_SCREW_IMPERIAL_SIZES:
         raise HTTPException(422, "set screws supported metric M3..M12 and inch #8..1/2")
     _check_length("set screw", length, SET_SCREW_LENGTH_MM)
     d, p = thread_diameter_pitch(size)
     # fully threaded rod IS the body
-    mesh = _thread_from_dp(d, p, length, left_hand=left_hand, display=display)
+    mesh = _thread_from_dp(d, p, length, left_hand=left_hand, display=display, starts=starts)
     if point == "cone":
         cone = trimesh.creation.cone(radius=d / 2.0 * 0.9, height=d * 0.65, sections=48)
         cone.apply_transform(trimesh.transformations.rotation_matrix(math.pi, [1, 0, 0]))
@@ -1264,9 +1988,10 @@ def build_set_screw(size: str, length: float, point: str, left_hand: bool = Fals
         mesh = _union([mesh, dog])
     meta = {
         "size": size, "length_mm": length, "point": point,
+        "starts": starts, "lead_mm": round(p * starts, 6),
         "source": "DIN 913 (cup/cone point) / DIN 914 (dog)",
         "thread_section": thread_axial_section(
-            size, length, profile_kind="iso", left_hand=left_hand, display=display,
+            size, length, profile_kind="iso", left_hand=left_hand, starts=starts, display=display,
             mesh=mesh if display == "helical" else None, part_label="set_screw",
         ),
     }
@@ -1947,7 +2672,7 @@ def build_tslot(size: int, length: float, center_bore: float):
 class ThreadSpec(BaseModel):
     kind: Literal["thread"] = "thread"
     size: str = Field(default="M8", max_length=64)
-    starts: Literal[1] = 1
+    starts: int = Field(default=1, ge=1, le=16)
     length: float = Field(default=30.0, gt=0, le=400, allow_inf_nan=False)
     profile: Literal["iso", "trapezoidal", "acme"] = "iso"
     left_hand: bool = False
@@ -1959,7 +2684,7 @@ class FastenerSpec(BaseModel):
     kind: Literal["fastener"] = "fastener"
     part: Literal["hex_bolt", "hex_nut", "washer", "shcs", "set_screw", "threaded_rod"]
     size: str = Field(default="M8", max_length=64)
-    starts: Literal[1] = 1
+    starts: int = Field(default=1, ge=1, le=16)
     length: float = Field(default=40.0, gt=0, le=400, allow_inf_nan=False)
     left_hand: bool = False
     display: ThreadDisplay = "helical"
@@ -2062,20 +2787,50 @@ STANDARD_SPEC_KINDS = (ThreadSpec, FastenerSpec, GearSpec, GearPairSpec, Sprocke
 def build_standard(spec):
     """Dispatch a standard-part spec to its builder. Returns (mesh, meta)."""
     if isinstance(spec, ThreadSpec):
-        return thread_solid(spec.size, spec.length, spec.profile, spec.left_hand, display=spec.display)
+        return thread_solid(
+            spec.size, spec.length, spec.profile, spec.left_hand,
+            display=spec.display, starts=spec.starts)
     if isinstance(spec, FastenerSpec):
+        if spec.part == "hex_bolt" and spec.thread == "none" and spec.starts != 1:
+            raise HTTPException(422, "an unthreaded bolt has no thread starts; use starts=1")
         if spec.part == "hex_bolt":
-            return build_hex_bolt(spec.size, spec.length, spec.thread, spec.prop_class, spec.left_hand, spec.display)
-        if spec.part == "hex_nut":
-            return build_hex_nut(spec.size, spec.left_hand, spec.display)
-        if spec.part == "washer":
-            return build_washer(spec.size)
-        if spec.part == "shcs":
-            return build_shcs(spec.size, spec.length, spec.thread, spec.left_hand, spec.display)
-        if spec.part == "set_screw":
-            return build_set_screw(spec.size, spec.length, spec.point, spec.left_hand, spec.display)
-        # threaded_rod
-        return thread_solid(spec.size, spec.length, left_hand=spec.left_hand, display=spec.display)
+            mesh, meta = build_hex_bolt(
+                spec.size, spec.length, spec.thread, spec.prop_class,
+                spec.left_hand, spec.display, starts=spec.starts)
+        elif spec.part == "hex_nut":
+            mesh, meta = build_hex_nut(
+                spec.size, spec.left_hand, spec.display, starts=spec.starts)
+        elif spec.part == "washer":
+            if spec.starts != 1:
+                raise HTTPException(422, "a washer has no thread starts; use starts=1")
+            mesh, meta = build_washer(spec.size)
+        elif spec.part == "shcs":
+            mesh, meta = build_shcs(
+                spec.size, spec.length, spec.thread, spec.left_hand,
+                spec.display, starts=spec.starts)
+        elif spec.part == "set_screw":
+            mesh, meta = build_set_screw(
+                spec.size, spec.length, spec.point, spec.left_hand,
+                spec.display, starts=spec.starts)
+        else:  # threaded_rod
+            mesh, meta = thread_solid(
+                spec.size, spec.length, left_hand=spec.left_hand,
+                display=spec.display, starts=spec.starts)
+        if "thread_section" in meta and spec.tolerance_class is not None:
+            section = meta["thread_section"]
+            tolerance = {
+                "class": spec.tolerance_class,
+                "label": spec.tolerance_class,
+                "diameter_limits": None,
+                "provenance": "authored",
+            }
+            for target in (section["nominal"], section["engineering_record"]):
+                target["fit_class"] = spec.tolerance_class
+                target["fit_class_label"] = spec.tolerance_class
+                target["tolerance"] = dict(tolerance)
+            _refresh_thread_profile_record_revision(section["engineering_record"])
+            section["nominal"]["revision"] = section["engineering_record"]["revision"]
+        return mesh, meta
     if isinstance(spec, GearSpec):
         return build_gear(spec.module, spec.teeth, spec.pressure_angle_deg,
                           spec.face_width, spec.bore, spec.keyway, spec.backlash_mm)

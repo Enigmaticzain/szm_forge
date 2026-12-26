@@ -1,0 +1,37 @@
+diff --git a/cad_service/thread_records.py b/cad_service/thread_records.py
+--- a/cad_service/thread_records.py
++++ b/cad_service/thread_records.py
+@@ -126,21 +126,32 @@ def describe_threaded_part(spec):
+         if not math.isfinite(p) or p <= 0 or b / p > 2000:
+             raise HTTPException(422, "positive finite pitch and at most 2000 turns required")
+         clearance = parts.NUT_DISPLAY_CLEARANCE_MM if nut else 0.0
+-        _, model_major, model_minor = parts._thread_profile(profile, d + 2 * clearance, p)
++        profile_points, model_major, model_minor = parts._thread_profile(profile, d + 2 * clearance, p)
+         iso = family == "iso_metric"
+         # ISO 68-1 basic profile, not the bolt root or the nut display cutter.
+         triangle = math.sqrt(3) / 2 * p
++        crest_flat = abs(float(profile_points[2, 1]) - float(profile_points[1, 1]))
++        root_flat = abs(float(profile_points[3, 1]) - float(profile_points[0, 1]))
++        reference_diameter = d - 0.75 * triangle if iso else (d + 2 * model_minor) / 2
+         usable_span = None if part == "set_screw" and spec.point != "flat" else b
+         thread = {
+             "family": family, "designation": designation, "profile": profile,
+             "pitch": _mm(p, pitch_provenance, pitch_source), "lead": _mm(p * spec.starts, "derived", "pitch × starts"),
+             "starts": spec.starts, "hand": "left" if spec.left_hand else "right",
++            "handSign": -1 if spec.left_hand else 1,
+             "flankAngle": _quantity(math.radians(parts.PROFILE_ANGLE_DEG[profile]), "rad", "derived", "Forge profile definition; included angle"),
+             "majorDiameter": _mm(d, pitch_provenance, pitch_source),
+             "pitchDiameter": _mm(d - 0.75 * triangle if iso else None,
+                                  "derived" if iso else "unavailable", "ISO 68-1 basic profile" if iso else None),
+             "minorDiameter": _mm(d - 1.25 * triangle if iso else None,
+                                  "derived" if iso else "unavailable", "ISO 68-1 basic profile" if iso else None),
++            "crestFlat": _mm(crest_flat, "derived", "Forge flat display profile"),
++            "rootFlat": _mm(root_flat, "derived", "Forge flat display profile"),
++            "rootRadius": _quantity(None, "m", "unavailable"),
++            "rootRadiusLabel": "unknown",
++            "profileRevision": parts.THREAD_PROFILE_REVISION,
++            "referenceDiameter": _mm(reference_diameter, "derived", "stated reference diameter; not a tolerance limit"),
++            "axialMeasurementDirection": "+z",
+             "length": _mm(b, "catalogue" if nut else "derived", head_source if nut else "authored coverage and body length"),
+             "usableSpan": _mm(usable_span, "derived" if usable_span is not None else "unavailable"),
+             "tolerance": {"class": tolerance, "provenance": "authored" if tolerance else "unavailable",

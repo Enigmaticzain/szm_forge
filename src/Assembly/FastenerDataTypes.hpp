@@ -28,6 +28,16 @@ enum class ThreadStandard {
     NPT
 };
 
+enum class ThreadHand {
+    Right,
+    Left
+};
+
+enum class AxialMeasurementDirection {
+    PositiveZ,
+    NegativeZ
+};
+
 enum class BoltGrade {
     Grade8_8,    // Metric 8.8
     Grade10_9,   // Metric 10.9
@@ -112,28 +122,86 @@ struct SurfaceReference {
 
 struct ThreadSpec {
     ThreadStandard standard = ThreadStandard::Metric;
-    
-    // Nominal diameter (mm for metric, inches for imperial)
+
+    // Nominal/major diameter (mm for metric, inches for imperial).
     float nominalDiameter = 10.0f;    // M10, 3/8", etc.
-    
-    // Thread pitch (mm for metric, threads/inch for imperial)
+
+    // Pitch is the adjacent-crest spacing.  Lead is the axial advance of one
+    // labelled start in one turn: lead = starts * pitch.
     float pitch = 1.5f;
-    
+    float lead = 1.5f;
+    int starts = 1;
+    ThreadHand hand = ThreadHand::Right;
+
+    // Basic profile diameters.  Zero means not declared, never a zero-sized
+    // physical diameter.  nominalDiameter is the major diameter.
+    float pitchDiameter = 0.0f;
+    float minorDiameter = 0.0f;
+    float includedFlankAngleDeg = 60.0f;
+    float crestFlat = 0.0f;
+    float rootFlat = 0.0f;
+    bool crestFlatKnown = false;
+    bool rootFlatKnown = false;
+    bool rootRadiusKnown = false;
+    float rootRadius = 0.0f;
+
+    float threadLength = 0.0f;       // zero = not declared
+    std::string fitClass = "unknown";
+    std::string profileRevision = "forge-cad-thread-profile/1";
+    float referenceDiameter = 0.0f;  // zero = use basic pitch diameter
+    AxialMeasurementDirection axialMeasurementDirection = AxialMeasurementDirection::PositiveZ;
+
     // Common metric sizes for quick selection
     static constexpr std::array<float, 20> COMMON_METRIC = {
         3.0f, 4.0f, 5.0f, 6.0f, 8.0f, 10.0f, 12.0f, 14.0f, 16.0f, 18.0f,
         20.0f, 22.0f, 24.0f, 27.0f, 30.0f, 33.0f, 36.0f, 39.0f, 42.0f, 48.0f
     };
-    
+
     // Common pitches for M10 (example)
     static constexpr std::array<float, 5> PITCHES_M10 = {0.75f, 1.0f, 1.25f, 1.5f, 2.0f};
-    
+
+    int HandSign() const { return hand == ThreadHand::Left ? -1 : 1; }
+    float Lead() const { return pitch * starts; }
+    float MajorDiameter() const { return nominalDiameter; }
+    float ReferenceDiameter() const {
+        if (referenceDiameter > 0.0f) return referenceDiameter;
+        return pitchDiameter > 0.0f ? pitchDiameter : nominalDiameter;
+    }
+    std::string RootRadiusLabel() const {
+        return rootRadiusKnown ? std::to_string(rootRadius) + " mm" : "unknown";
+    }
+    std::string FitClassLabel() const { return fitClass.empty() ? "unknown" : fitClass; }
+
+    bool HasValidDiameterOrder() const {
+        if (nominalDiameter <= 0.0f || pitch <= 0.0f || starts < 1) return false;
+        if (pitchDiameter > 0.0f && pitchDiameter > nominalDiameter) return false;
+        if (minorDiameter > 0.0f && minorDiameter > nominalDiameter) return false;
+        if (pitchDiameter > 0.0f && minorDiameter > 0.0f && minorDiameter > pitchDiameter) return false;
+        return true;
+    }
+
+    bool IsValid() const {
+        if (!HasValidDiameterOrder() || (rootRadiusKnown && rootRadius < 0.0f)) return false;
+        const float expectedLead = pitch * starts;
+        return lead <= 0.0f || (lead - expectedLead < 1e-5f && expectedLead - lead < 1e-5f);
+    }
+
+    void CalculateDerivedProfile() {
+        lead = pitch * starts;
+        if (standard == ThreadStandard::Metric) {
+            const float triangleHeight = 0.86602540378f * pitch;
+            pitchDiameter = nominalDiameter - 0.75f * triangleHeight;
+            minorDiameter = nominalDiameter - 1.25f * triangleHeight;
+            if (referenceDiameter <= 0.0f) referenceDiameter = pitchDiameter;
+        }
+    }
+
     std::string ToString() const {
         if (standard == ThreadStandard::Metric) {
-            return "M" + std::to_string(static_cast<int>(nominalDiameter)) + "x" + 
+            return "M" + std::to_string(static_cast<int>(nominalDiameter)) + "x" +
                    std::to_string(pitch);
         } else {
-            return std::to_string(nominalDiameter) + "-" + 
+            return std::to_string(nominalDiameter) + "-" +
                    std::to_string(static_cast<int>(24.0f / pitch)) + " UNC";
         }
     }
@@ -164,6 +232,8 @@ struct BoltSpec {
     
     // Calculate standard dimensions from thread
     void CalculateFromThread() {
+        thread.CalculateDerivedProfile();
+        thread.threadLength = length;
         if (thread.standard == ThreadStandard::Metric) {
             float d = thread.nominalDiameter;
             

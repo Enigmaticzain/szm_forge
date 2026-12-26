@@ -1,0 +1,42 @@
+{
+  "elapsed_ms": 71.907,
+  "last_good_fingerprint_unchanged": true,
+  "mesh": {
+    "lead_mm": 2.5,
+    "pitch_mm": 1.25,
+    "triangles": 3780,
+    "watertight": true
+  },
+  "rejected_http_status": {
+    "infeasible_root_radius": 422,
+    "inverted_major_pitch": 422,
+    "inverted_pitch_minor": 422,
+    "zero_pitch": 422
+  },
+  "section_json_bytes": 38344,
+  "single_m8": {
+    "lead_mm": 1.25,
+    "pitch_mm": 1.25,
+    "reference_width_mm": 0.625,
+    "root_radius_label": "unknown",
+    "shift_0_to_90_mm": 0.3125
+  },
+  "status": "pass",
+  "synthetic_two_start": {
+    "lead_mm": 2.5,
+    "left_signed_advances_mm": [
+      -2.5,
+      -2.5
+    ],
+    "pitch_mm": 1.25,
+    "signed_advances_mm": [
+      2.5,
+      2.5
+    ],
+    "slice_leads_mm": [
+      2.5,
+      2.5
+    ]
+  },
+  "tolerance_mm": 1e-06
+}

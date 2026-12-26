@@ -6,7 +6,7 @@
  *   - 3D preview: three.js + STLLoader pattern reused from new ui GeometryWorkspace
  *   - Material densities: bundled knowledge base (offline/materials.ts)
  */
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
@@ -245,6 +245,132 @@ const field =
   'w-full rounded bg-slate-800/80 px-2 py-1 text-[12px] text-slate-100 outline-none focus:ring-1 focus:ring-cyan-400/50';
 const label = 'text-[10px] uppercase tracking-wide text-slate-400';
 
+type ThreadSectionData = {
+  nominal?: Record<string, any>;
+  measured?: Record<string, any>;
+  slices?: { angle_deg: number; upper_mm: number[][]; lower_mm: number[][];
+    measured?: Record<string, any> }[];
+  default_angle_deg?: number;
+  dimensions?: Record<string, any>[];
+  dimension_groups?: Record<string, Record<string, any>[]>;
+  legend?: { value: string; label: string; color: string }[];
+  start_traces?: Record<string, any>[];
+  disclaimers?: string[];
+  fingerprint?: string;
+};
+
+function threadNumber(value: unknown, unit = ''): string {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return 'unknown';
+  return `${fmtVal(value)}${unit ? ` ${unit}` : ''}`;
+}
+
+/** Dimensioned axial section drawn from the actual service slice vertices. */
+function ThreadProfileSection({ section }: { section: ThreadSectionData }) {
+  const markerId = useId().replace(/:/g, '');
+  const nominal = section.nominal ?? {};
+  const [angle, setAngle] = useState(section.default_angle_deg ?? 0);
+  useEffect(() => setAngle(section.default_angle_deg ?? 0), [section.default_angle_deg]);
+  const slice = section.slices?.find(s => Math.abs(s.angle_deg - angle) < 1e-6)
+    ?? section.slices?.[0];
+  const upper = slice?.upper_mm ?? [];
+  const lower = slice?.lower_mm ?? [];
+  const points = [...upper, ...lower];
+  const zValues = points.map(p => p[0]);
+  const rValues = points.map(p => Math.abs(p[1]));
+  const zMin = zValues.length ? Math.min(...zValues) : 0;
+  const zMax = zValues.length ? Math.max(...zValues) : 1;
+  const rMax = Math.max(1, ...rValues);
+  const width = 640;
+  const height = 260;
+  const pad = 38;
+  const x = (z: number) => pad + (z - zMin) / Math.max(zMax - zMin, 1e-9) * (width - 2 * pad);
+  const y = (r: number) => height / 2 - r / rMax * (height / 2 - 48);
+  const polyline = (values: number[][]) => values.map(p => `${x(p[0])},${y(p[1])}`).join(' ');
+  const crests = slice?.measured?.crest_z_mm ?? [];
+  const measuredWidth = slice?.measured?.thread_width_mm;
+  const referenceDiameter = nominal.reference_diameter_mm;
+  const referenceRadius = typeof referenceDiameter === 'number' ? referenceDiameter / 2 : 0;
+  const majorRadius = typeof nominal.major_diameter_mm === 'number'
+    ? Math.min(Math.abs(nominal.major_diameter_mm) / 2, rMax) : rMax;
+  const pitchLine = crests.length >= 2 ? { x1: x(crests[0]), x2: x(crests[1]) } : null;
+  const lead = typeof nominal.lead_mm === 'number' ? nominal.lead_mm : 0;
+  const leadEnd = Math.min(zMax, zMin + Math.max(lead, 0));
+  const widthCenter = crests.length ? crests[Math.floor(crests.length / 2)] : (zMin + zMax) / 2;
+  const showWidth = typeof measuredWidth === 'number' && referenceRadius > 0;
+
+  return <section aria-label="Full thread profile inspector" className="mt-3 space-y-2 border-t border-white/10 pt-3 text-[11px] text-slate-200">
+    <div className="flex items-center justify-between gap-2">
+      <h3 className="font-semibold text-amber-300">Full thread profile</h3>
+      <span className="text-[10px] text-slate-400">{nominal.profile_revision ?? 'unknown revision'}</span>
+    </div>
+    <div>
+      <strong>{nominal.designation ?? 'Thread profile'}</strong>
+      {' · '}{nominal.internal ? 'internal' : 'external'} · {nominal.hand ?? 'unknown'}-hand
+      {' · '}{nominal.starts ?? 'unknown'} start{nominal.starts === 1 ? '' : 's'}
+      {nominal.synthetic ? ' · labelled synthetic fixture' : ''}
+    </div>
+    <div>Pitch {threadNumber(nominal.pitch_mm, 'mm')} · Lead {threadNumber(nominal.lead_mm, 'mm')}
+      {' · '}<span className="text-slate-400">lead = starts × pitch</span></div>
+    <div>Major Ø {threadNumber(nominal.major_diameter_mm, 'mm')} · Pitch Ø {threadNumber(nominal.pitch_diameter_mm, 'mm')}
+      {' · '}Minor Ø {threadNumber(nominal.minor_diameter_mm, 'mm')}</div>
+    <div>Included flank angle {threadNumber(nominal.included_flank_angle_deg ?? nominal.profile_angle_deg, 'deg')}
+      {' · '}Crest flat {threadNumber(nominal.crest_flat_mm, 'mm')} · Root flat {threadNumber(nominal.root_flat_mm, 'mm')}</div>
+    <div>Root radius: <span className={nominal.root_radius_mm == null ? 'text-amber-300' : ''}>
+      {nominal.root_radius_label ?? (nominal.root_radius_mm == null ? 'unknown' : threadNumber(nominal.root_radius_mm, 'mm'))}
+    </span> · Fit class: {nominal.fit_class_label ?? 'unknown'}</div>
+    <div className="text-slate-400">Thread length {threadNumber(nominal.thread_length_mm, 'mm')} · Record {nominal.revision ?? 'unknown'}</div>
+    {nominal.geometry_consistent === false && <div className="text-amber-300">{nominal.geometry_note}</div>}
+
+    <label className="block">
+      <span className={label}>Axial section azimuth</span>
+      <select className={`${field} mt-1`} value={angle} onChange={e => setAngle(Number(e.target.value))}>
+        {(section.slices ?? []).map(s => <option key={s.angle_deg} value={s.angle_deg}>{s.angle_deg}°</option>)}
+      </select>
+    </label>
+    {slice ? <svg viewBox={`0 0 ${width} ${height}`} className="h-auto w-full rounded border border-white/10 bg-black/30" role="img" aria-label="Dimensioned axial thread section">
+      <defs><marker id={`${markerId}-arrow`} markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto-start-reverse">
+        <path d="M0,0 L6,3 L0,6 z" fill="#fbbf24" />
+      </marker></defs>
+      <line x1={pad} x2={width - pad} y1={height / 2} y2={height / 2} stroke="#475569" strokeDasharray="3 4" />
+      <polyline points={polyline(upper)} fill="none" stroke="#67e8f9" strokeWidth="1.5" />
+      <polyline points={polyline(lower)} fill="none" stroke="#67e8f9" strokeWidth="1.5" />
+      {pitchLine && <g stroke="#86efac" fill="#86efac">
+        <line x1={pitchLine.x1} x2={pitchLine.x2} y1="22" y2="22" markerStart={`url(#${markerId}-arrow)`} markerEnd={`url(#${markerId}-arrow)`} />
+        <text x={(pitchLine.x1 + pitchLine.x2) / 2} y="14" textAnchor="middle" stroke="none" fontSize="11">P = {threadNumber(slice.measured?.pitch_mm, 'mm')}</text>
+      </g>}
+      {lead > 0 && <g stroke="#fbbf24" fill="#fbbf24">
+        <line x1={x(zMin)} x2={x(leadEnd)} y1={height - 18} y2={height - 18} markerStart={`url(#${markerId}-arrow)`} markerEnd={`url(#${markerId}-arrow)`} />
+        <text x={(x(zMin) + x(leadEnd)) / 2} y={height - 23} textAnchor="middle" stroke="none" fontSize="11">L = {threadNumber(lead, 'mm')}</text>
+      </g>}
+      <line x1={width - 14} x2={width - 14} y1={y(majorRadius)} y2={y(-majorRadius)} stroke="#fbbf24" markerStart={`url(#${markerId}-arrow)`} markerEnd={`url(#${markerId}-arrow)`} />
+      <text x={width - 20} y={height / 2} textAnchor="middle" fill="#fbbf24" fontSize="10" transform={`rotate(-90 ${width - 20} ${height / 2})`}>major Ø {threadNumber(nominal.major_diameter_mm, 'mm')}</text>
+      {showWidth && <g stroke="#86efac" fill="#86efac">
+        <line x1={x(widthCenter - measuredWidth / 2)} x2={x(widthCenter + measuredWidth / 2)} y1={y(referenceRadius)} y2={y(referenceRadius)} markerStart={`url(#${markerId}-arrow)`} markerEnd={`url(#${markerId}-arrow)`} />
+        <text x={x(widthCenter)} y={y(referenceRadius) - 5} textAnchor="middle" stroke="none" fontSize="10">w @ Ø {threadNumber(referenceDiameter, 'mm')}</text>
+      </g>}
+      <text x={pad} y={height - 4} fill="#94a3b8" fontSize="10">axial +Z → · radial section at {slice.angle_deg}°</text>
+    </svg> : <div className="text-amber-300">Axial section unavailable</div>}
+    <div className="flex flex-wrap gap-x-3 gap-y-1 text-[10px]">
+      {(section.legend ?? []).map(item => <span key={item.value}><span className="mr-1 inline-block h-2 w-2 rounded-full" style={{ backgroundColor: item.color }} />{item.label}</span>)}
+    </div>
+    <div className="text-slate-400">Reference width direction: {nominal.axial_measurement_direction ?? '+z'} · measured width {threadNumber(slice?.measured?.thread_width_mm, 'mm')}</div>
+    {section.start_traces && section.start_traces.length > 0 && <details>
+      <summary className="cursor-pointer text-amber-200">Labelled one-turn start traces</summary>
+      {section.start_traces.map(trace => <div key={trace.start_index} className="mt-1">Start {trace.start_index}: signed advance {threadNumber(trace.signed_advance_mm, 'mm')}; measured lead {threadNumber(trace.measured_lead_mm, 'mm')} · slice lead {threadNumber(trace.measured_lead_from_slice_mm, 'mm')}</div>)}
+    </details>}
+    <details>
+      <summary className="cursor-pointer text-amber-200">Dimension register (nominal, limits, measured)</summary>
+      <div className="mt-1 max-h-56 space-y-1 overflow-auto rounded bg-black/25 p-2">
+        {(section.dimensions ?? []).map((dimension, index) => <div key={`${dimension.id ?? index}-${index}`} className="flex justify-between gap-3">
+          <span className="text-slate-400">{dimension.label} [{dimension.source}]</span>
+          <span className={dimension.status === 'unknown' ? 'text-amber-300' : 'font-mono'}>{dimension.label_text ?? threadNumber(dimension.value, dimension.unit)}</span>
+        </div>)}
+      </div>
+    </details>
+    {section.disclaimers && <div className="text-[10px] leading-relaxed text-slate-400">{section.disclaimers.join(' ')}</div>}
+  </section>;
+}
+
 export default function CadWorkbench() {
   const mountRef = useRef<HTMLDivElement>(null);
   const threeRef = useRef<{
@@ -348,6 +474,7 @@ export default function CadWorkbench() {
   const explodeTimer = useRef<number | null>(null);
 
   const isAssembly = kind === 'library' && libSpec?.kind === 'assembly';
+  const libThreadSection = libComputed?.thread_section as ThreadSectionData | undefined;
   const mount = libSpec?.mounting as {
     pitch_mm: number; radius_mm: number; diameter_mm: number; count: number;
     suppressed: number[]; mode: 'linear' | 'polar';
@@ -880,7 +1007,14 @@ export default function CadWorkbench() {
   // keeps its row visible, is marked unavailable, and explains why Insert is
   // disabled. See standardPartsCatalog.ts for the tested rules.
   const libRows = (pm: CatParam) => optionStatus(pm, libParams[pm.key]);
-  const libBlocked = blockedReason(libCurrent, libParams);
+  const libStartsRequired = Boolean(libCurrent && (
+    libCurrent.spec_kind === 'thread' || (libCurrent.spec_kind === 'fastener' && libCurrent.part !== 'washer')
+  ));
+  const libStartsValue = libParams.starts === undefined ? 1 : Number(libParams.starts);
+  const libStartsValid = Number.isInteger(libStartsValue) && libStartsValue >= 1 && libStartsValue <= 16;
+  const libBlocked = blockedReason(libCurrent, libParams) ?? (
+    libStartsRequired && !libStartsValid ? 'Starts must be an integer from 1 to 16.' : null
+  );
 
   useEffect(() => {
     if (libCurrent) setLibParams(defaultParamsFor(libCurrent));
@@ -1692,6 +1826,24 @@ export default function CadWorkbench() {
                           )}
                         </div>
                       ))}
+                      {libStartsRequired && (
+                        <label className="col-span-2 text-[11px] text-slate-300">
+                          <span className={label}>Starts · lead = starts × pitch</span>
+                          <input
+                            type="number"
+                            className={`${field} mt-1`}
+                            aria-label="Thread starts"
+                            min={1}
+                            max={16}
+                            step={1}
+                            value={String(libStartsValue)}
+                            onChange={e => setLibParams(prev => ({
+                              ...prev, starts: e.target.value === '' ? '' : Number(e.target.value),
+                            }))}
+                          />
+                          {!libStartsValid && <span className="mt-1 block text-amber-300">Enter a whole number from 1 to 16.</span>}
+                        </label>
+                      )}
                     </div>
                   )}
                   <div className="flex gap-2">
@@ -2224,7 +2376,7 @@ export default function CadWorkbench() {
           )}
         </div>
 
-        {kind === 'library' && threadSelection && (
+        {kind === 'library' && threadSelection ? (
           <ThreadInspector
             key={`${threadSelection.record.revision}:${threadReference?.record.revision ?? ''}`}
             current={threadSelection}
@@ -2232,7 +2384,14 @@ export default function CadWorkbench() {
             setReference={setThreadReference}
             meshSize={props?.bounding_box_mm?.size}
           />
-        )}
+        ) : null}
+
+        {kind === 'library' && libThreadSection ? (
+          <ThreadProfileSection
+            key={libThreadSection.fingerprint ?? 'thread-section'}
+            section={libThreadSection}
+          />
+        ) : null}
 
         {/* ---- Standard part · computed engineering data ---- */}
         {kind === 'library' && libComputed && (

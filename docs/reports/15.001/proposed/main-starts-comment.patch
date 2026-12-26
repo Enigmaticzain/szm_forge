@@ -1,0 +1,15 @@
+diff --git a/cad_service/main.py b/cad_service/main.py
+--- a/cad_service/main.py
++++ b/cad_service/main.py
+@@ -1649,7 +1649,9 @@ def standard_part_build(req: StandardPartRequest):
+         raise HTTPException(500, f"no spec class for kind '{kind}'")
+     allowed = {p["key"] for p in entry["params"]}
+     if kind in {"thread", "fastener"}:
+-        allowed.add("starts")  # Explicit multi-start requests must fail, not be silently ignored.
++        # Starts are validated by the typed specs and builders.  Unthreaded
++        # washers and explicitly unthreaded bolts reject values other than 1.
++        allowed.add("starts")
+     # Preserve the documented compatibility contract: unknown keys are ignored,
+-    # while explicitly supplied single-start fields are admitted and validated.
++    # while explicitly supplied start fields are admitted and validated.
+     params = {k: v for k, v in req.params.items() if k in allowed}
