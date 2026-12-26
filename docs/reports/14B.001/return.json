@@ -1,0 +1,72 @@
+{
+  "task": "14B.001",
+  "status": "blocked",
+  "base": "46b2c62d51a19dc8f685f383682791225db6dc41",
+  "tested": "863e13901fd671bab223715257389987e3a98b2d",
+  "owner": "Arena integration checkpoint (no live ownership claim)",
+  "summary": "Read-only discovery and baseline checkpoint on arena/540436e5-szm-forge, 2026-12-26. No product code, existing PR state or worker branch was changed. The supplied branch and current main both started at 46b2c62d51a19dc8f685f383682791225db6dc41; that SHA is the checkpoint base, not an issued batch-14 product. The 14B context returned product_sha=null (approved_product_sha=999b7a9db195b078de492828cf5419fbb72f895f is not a substitute). The launcher refused with exit 2: ownership is not activated and stage 13 is still active. The integration has not started. Worker matrix and exact resume commands are in docs/reports/14B.001/progress.md.",
+  "skills": "Read the Forge feature-reconstruction skill and project knowledge; used it for read-only trace of existing worker PRs, Git merge bases, changed paths and proposed shared hunks. No product change was made and no independent reviewer replay was performed. The linked 14.001, 14.002, 14.003 and 15.001 briefs were read; supplier, metrology and fastener skills were not executed against a combined product.",
+  "sources_and_rights": "Read the linked source and license pointers in the briefs: cq_warehouse Screw/Bearing/IsoThread at a57bb7a24762d367d66369f280a24c38a64e73dd (Apache-2.0 as cited by the worker); FreeCAD_FastenersWB FindClosest at 101c030a2d86cd9481f981e7efb92a7313135356 and pint UnitRegistry at bbbb2451b8ffc5d65f6a1ae90f5e2b7ca7aa2703; NVIDIA SimReady Central asset indexes and read_packaging at 51f2dcfe905d62aa8a0e33fc4570df139e2e9de4. No third-party source, asset, fixture, license or package was copied or independently verified by this checkpoint. The NVIDIA real package and its rights remain unverified; a fallback cannot replace that result. PR #219 cites external source in its report, but that is worker evidence, not independent verification here.",
+  "decisions": "Preserved the supplied branch rather than creating integration/batch-14-product. No merge, cherry-pick, branch deletion, later-set start or self-approval. The 14.001/15.001 overlap is cad_service/standard_parts.py and webui/src/components/CadWorkbench.tsx; PR #218 currently edits neither, while PR #219 edits both. Keep 15.001 proposed patches and 14.001 registration work for the integration lead after ownership and stage gates are resolved. 14.002 is present on main via PR #217 but its own return remains working, and its optional AttachmentPanel hunk is outside the worker's original scope. No 14.003 PR or reserved pilot files were found in the inspected current refs.",
+  "defects": "D14B-01 (blocker; repository owner): shared ownership ledger is not activated and 14B.001 was not issued; --launch exit 2. D14B-02 (stage gate; batch 13 integration lead): --next --live still identifies stage 13, with 13.003/PR #193 reporting the wrong base; 13B PR #216 is draft and reports DIRTY. D14B-03 (missing worker return; 14.001 owner): PR #218 has no docs/reports/14.001/return.json at 3b04fcf4fff9c22cc396ffe74652da4194abfbb8 and no catalogue/UI registration hunks. D14B-04 (missing worker; supplier integration reviewer): no 14.003 PR/return or reserved supplier-pilot files found. D14B-05 (review/integration; fastener specialist and integration lead): PR #219 is draft/working and has failing packaging CI; its proposed shared/test hunks are not applied. D14B-06 (independent review; 14.002 reviewer): merged PR #217 still has a working report and independent replay is outstanding. These are checkpoint observations, not new product failures reproduced by this agent.",
+  "remaining": "No combined product, worker replay, independent review, handoff, merge or qualification was performed. 14.003 NVIDIA package, collider, inertia and offline reopen remain unverified. The shell had Python 3.11.2, g++, node/npm and git; cmake, ctest, pytest, fastapi, cadquery, httpx and libGL.so.1 were not available to that interpreter at inspection. No Workshop npm install, TypeScript, build, browser, CAD, or native product tests were run as part of this checkpoint. Do not treat the 57 passing baseline tooling tests as batch acceptance.",
+  "next_owner": "Repository owner Enigmaticzain must activate the production ownership ledger once (owner-only); the batch-13 integration lead must resolve stage 13 and the 13.003 wrong-base input. Once stage 14 is actually issued and ownership is live, the batch-14 integration lead must recover/reconcile 14.001, 14.002, 14.003 and 15.001 and request separate independent replay. This checkpoint does not claim or transfer ownership.",
+  "resume": "From current main: python3 -B scripts/claims.py doctor; owner only: python3 -B scripts/claims.py activate --authorized-by Enigmaticzain. Then python3 -B scripts/plan.py --next --live; finish stage 13 before 14B. Once 14B is issued, from the current branch run: git fetch --no-tags origin main && python3 -B scripts/plan.py --launch 14B.001 --holder 'Arena integration agent' --branch arena/540436e5-szm-forge; then python3 -B scripts/plan.py --context 14B.001 and python3 -B scripts/returns.py board 14 --github. Keep this branch and checkpoint; do not create a second integration branch.",
+  "rollback": "No product code was changed. The checkpoint is limited to docs/reports/14B.001/return.json and progress.md; if withdrawn, revert only the two checkpoint commits. No existing worker branch/PR, package or owner record was modified; the supplied task branch and its draft checkpoint PR are the only publication surfaces.",
+  "checks": [
+    {
+      "command": "git diff --stat 4b12002cac1ae90b4ac749099442df04b650744c...3b04fcf4fff9c22cc396ffe74652da4194abfbb8; gh pr view 218 --json headRefOid,isDraft,reviewDecision,statusCheckRollup",
+      "expected": "[14.001] Replay 14.001 on the combined product and link the measured result",
+      "observed": "Not run on a combined product; no issued base or ownership. PR #218 is open, non-draft, with no review decision. Its head 3b04fcf4fff9c22cc396ffe74652da4194abfbb8 adds only cad_service/family_generator.py (558 lines) and tests/test_family_generator.py (146 lines); no worker return or catalogue/UI registration exists on that head. GitHub required-return failed at inspection; the packaging workflow was still in progress. The branch merge base with main is 4b12002cac1ae90b4ac749099442df04b650744c.",
+      "result": "not-run"
+    },
+    {
+      "command": "gh pr view 217 --json state,headRefOid,reviewDecision; git show origin/main:docs/reports/14.002/return.json",
+      "expected": "[14.002] Replay 14.002 on the combined product and link the measured result",
+      "observed": "Not independently run here. PR #217 merged into main at 46b2c62d51a19dc8f685f383682791225db6dc41 from PR head f33fc3e29d71584f04a539770ff7b74297c92b3a; its worker report is working and identifies tested product d423ae7fcfe0478ae1aa446086cefe9608582c16 and issued base 4b12002cac1ae90b4ac749099442df04b650744c. The worker reports 145 classifier checks, 55 mate/manager checks and 10.000–50.000 um for the acceptance pair; independent replay remains outstanding. The proposed native inspector hunk was not applied by that worker.",
+      "result": "not-run"
+    },
+    {
+      "command": "python3 -B scripts/returns.py board 14 --github; gh pr list --state all --limit 200 --search '14.003' --json number,title,headRefName; git ls-tree -r --name-only origin/main -- 'new ui/tests/e2e/supplier-asset.spec.ts' scripts/qualify_supplier_asset.py tests/test_supplier_pilot.py docs/reports/14.003",
+      "expected": "[14.003] Replay 14.003 on the combined product and link the measured result",
+      "observed": "Not run. No merged return, matching open/closed PR, or reserved pilot paths were found in the inspected current refs. The NVIDIA real package, fallback, collider and inertia measurements, offline reopen and failed dependency control remain unverified. No asset was downloaded or committed.",
+      "result": "not-run"
+    },
+    {
+      "command": "git diff --stat 4b12002cac1ae90b4ac749099442df04b650744c...c33cb8ae99bd8b16f5c0167a49fee49e31a67c74; gh pr view 219 --json headRefOid,isDraft,reviewDecision,statusCheckRollup; git show origin/arena/a407496a-szm-forge:docs/reports/15.001/return.json",
+      "expected": "[15.001] Replay 15.001 on the combined product and link the measured result",
+      "observed": "Not run independently here. PR #219 is open/draft/working at c33cb8ae99bd8b16f5c0167a49fee49e31a67c74; it reports tested 213476b1c68b67c483701a57d8d5a6bd7897b96d and base 4b12002cac1ae90b4ac749099442df04b650744c. It changes cad_service/standard_parts.py, webui/src/components/CadWorkbench.tsx and src/Assembly/FastenerDataTypes.hpp; four shared/test patches are proposed, not applied, and unchanged base tests report 3 failures. The worker reports M8 pitch/lead 1.25 mm and two-start lead 2.50 mm; this checkpoint does not attest those measurements. GitHub packaging failed at inspection; no review decision was present.",
+      "result": "not-run"
+    },
+    {
+      "command": "git diff --check origin/main...HEAD; python3 -B -m unittest scripts.test_plan scripts.test_set_cycle scripts.test_agent_handoff scripts.test_repo_guard scripts.test_forge_dev",
+      "expected": "[combined] Pass the combined workflow, regressions and applicable build/device checks",
+      "observed": "Baseline only, not the combined product: git diff --check exit 0 at 46b2c62d51a19dc8f685f383682791225db6dc41 and at 863e13901fd671bab223715257389987e3a98b2d; unittest exit 0, 57 tests OK in 30.294 s at base and 31.858 s at the latter (progress-only commit). The product integration and native/Python/CAD/UI/solver/end-to-end workflows were not run because the plan launcher withheld issuance. This row remains not-run for batch acceptance.",
+      "result": "not-run"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --launch 14B.001 --holder 'Arena integration agent' --branch arena/540436e5-szm-forge",
+      "expected": "[negative] Reject a deliberately invalid case and retain the last good state or result",
+      "observed": "Not run for product input: no integration product exists. The launcher itself rejected the unissued assignment (exit 2), and the branch stayed clean before the checkpoint. This is not a product negative-control pass.",
+      "result": "not-run"
+    },
+    {
+      "command": "git diff --check origin/main...HEAD && python3 -B -m unittest scripts.test_plan scripts.test_set_cycle scripts.test_agent_handoff scripts.test_repo_guard scripts.test_forge_dev",
+      "expected": "[baseline] Current main and unchanged task branch pass whitespace and specified tooling tests",
+      "observed": "Both exit 0 at 46b2c62d51a19dc8f685f383682791225db6dc41 (57 tests, 30.294s) and 863e13901fd671bab223715257389987e3a98b2d (57 tests, 31.858s); OK. The latter commit adds only progress.md and has the same product tree. These are tooling tests only; no integration is implied.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/plan.py --check; python3 -B scripts/plan.py --context 14B.001; python3 -B scripts/plan.py --launch 14B.001 --holder 'Arena integration agent' --branch arena/540436e5-szm-forge; python3 -B scripts/claims.py doctor",
+      "expected": "[gate] Verify that 14B is issued and ownership is available before editing product paths",
+      "observed": "Plan check exit 0 (252 worker assignments, 57 worker batches, 48 integration handoffs); context exit 0 but product_sha=null and approved_product_sha=999b7a9db195b078de492828cf5419fbb72f895f; launcher exit 2: 'Ownership is not activated on https://github.com/Enigmaticzain/szm_forge.git. No assignment may start, resume or be submitted as ready there. Open PRs and local files are not a substitute. The repository owner enables it with scripts/claims.py activate.' and 'Plan withheld. 14B.001 is not issued now. The active stage is 13. Run --next --live.' Claims doctor: reachable=true, push_authorized=true, activated=false, claims=0, ledger='not initialised'.",
+      "result": "fail"
+    },
+    {
+      "command": "python3 -B scripts/forge_dev.py doctor",
+      "expected": "[environment] Record available tools and dependencies without silently installing anything",
+      "observed": "Exit 0. Debian 12 (bookworm), Python 3.11.2 (/usr/bin/python3), 2 logical CPUs, 4,034,452 KiB RAM; g++, git, node and npm available; cmake/ctest absent; fastapi, pytest, cadquery, httpx and libGL.so.1 unavailable to that interpreter. Pinned build tools and runtime dependencies were not installed for this checkpoint.",
+      "result": "pass"
+    }
+  ]
+}
