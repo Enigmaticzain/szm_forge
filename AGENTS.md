@@ -28,7 +28,7 @@ Suppose a designer edits the bolt in the [M8 thread test](tests/test_thread_sect
 **Resuming an existing tab or PR?** Preserve the local worktree. Replace `11.001` with your ID and run `git fetch --no-tags origin main && git show FETCH_HEAD:scripts/resume.sh | bash -s -- 11.001`. This uses current main in a separate control checkout if needed. Use the printed `CONTROL` path for tools. Execute the returned brief once. Continue the same branch and update its report, even if the last agent stopped before opening a PR.
 
 
-**Identify the request.** For a review, report findings with evidence. For authorized maintenance, use the agreed base and scope. For scheduled work, use the issued ID. Check ownership, prior returns, open PRs and unresolved comments.
+**Identify the request.** If you received only the repository URL and a task, read [new-agent onboarding](docs/development/AGENT_ONBOARDING.md) for product intent, task routing and a targeted reading order. For a review, report findings with evidence. For an explicit custom task, match existing work before choosing an authorized maintenance scope and agreed base; do not substitute an unrelated next assignment. For scheduled work, use the issued ID. Check ownership, prior returns, open PRs and unresolved comments.
 
 **Protect existing work.** Keep a clean control checkout of current main with full history for instructions and tools. Use a separate worktree for the product under test. Record your initial state.
 
