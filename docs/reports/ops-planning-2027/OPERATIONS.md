@@ -56,7 +56,8 @@ Both combinations rejected duplicate ownership, scope overlap, duplicate PRs, st
 Use a new full-history clone of `Enigmaticzain/szm_forge`. Fetch main and the PR, compare the head with the submitted commit on #156 and inspect the change after the reported tested commit. It should touch only this assignment's return. Preserve local changes in any existing checkout. Use the historical fetch command in [MIGRATION.md](../../engineering/annual/MIGRATION.md) before the live checks. The legacy tools also print missing object fetch commands. A changed live input demands a new comparison. Do not overwrite the capture with an unchecked refresh.
 
 ```sh
-git fetch --no-tags origin main refs/pull/156/head
+git fetch --no-tags origin main
+git fetch --no-tags origin refs/pull/156/head
 git switch --detach FETCH_HEAD
 git rev-parse HEAD origin/main
 R=docs/reports/ops-planning-2027
