@@ -266,6 +266,16 @@ describe('STEP producer integrity', () => {
     },
   );
 
+  it('rejects sparse vertices and indices before numeric conversion can fill the holes', () => {
+    const vertices = Array.from(cubeMesh.attributes.position.array);
+    delete vertices[1];
+    const indices = [0, 1, 2];
+    delete indices[2];
+    expect(() => meshJsonToGeometry({ ...cubeMesh, attributes: { position: { array: vertices } } }))
+      .toThrow(/position/i);
+    expect(() => meshJsonToGeometry({ ...cubeMesh, index: { array: indices } })).toThrow(/index/i);
+  });
+
   it('refuses overflow in render coordinates', () => {
     const position = { array: [0, 0, 0, 1e100, 0, 0, 0, 1, 0] };
     expect(() => meshJsonToGeometry({ attributes: { position }, index: { array: [0, 1, 2] } }))
