@@ -1,0 +1,9 @@
+{
+  "task": "13.001",
+  "head": "f546fbdd3800e09c1c524c06300bfb53a577d198",
+  "reviewer": "Independent replay agent (Arena session arena/b179f315-szm-forge)",
+  "replay": "Clean detached worktree at f546fbdd: PYTHONPATH=. pytest tests/test_family_occurrence.py tests/test_cad_document_schema_migration.py tests/test_cad_document_persistence.py = 43 passed; tests/test_cad_document_recovery.py + tests/test_result_validity.py = 26 passed (5 subtests); g++ C++ suite tests/test_assembly_family_occurrence.cpp = 41 checks, 0 failures; vitest familyOccurrence+projectPersistence = 42 passed. Shared fixture content keys fk1-90d37695a73b19ed (FST-ISO4017-M8x30) and fk1-786b53ee1ff607f7 (RECIPE-MOUNTING-PLATE) reproduced exactly.",
+  "negative": "On the same head: fixture occurrence 1b4e28ba-2fa1-4f2b-9a5b-6f0e3b7d9c21 definitionRevision set to 9 (future revision) -> UnknownFamilyRevisionError naming that occurrence ID, input bytes unchanged afterwards.",
+  "scope": "PR head vs tested diff is docs/reports/13.001/return.json only; merge commit 4b12002c main CI (BASE_CHECKS + Build Full App) all success via gh check-runs; changed paths, sources and return claims inspected against docs/reports/13.001/return.json. No browser/packaged replay claimed; author's stated limits preserved. No third-party payloads in scope.",
+  "verdict": "pass"
+}

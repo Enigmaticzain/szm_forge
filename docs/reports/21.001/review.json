@@ -1,0 +1,9 @@
+{
+  "task": "21.001",
+  "head": "5e6196ef3b16dff524112db79f1e57a3f5e4ada8",
+  "reviewer": "Independent replay agent (Arena session arena/b179f315-szm-forge)",
+  "replay": "Clean detached worktree at 5e6196ef: PYTHONPATH=. pytest tests/test_catalogue_index.py tests/test_cad_catalog_contract.py = 26 passed, 51 subtests; vitest src/offline/partCatalogue.test.ts + src/components/PartCatalogue.test.tsx = 16 passed. M8 x 1.25 query returns only pitch-1.25 variants (same-diameter M8x1 fine pitch filtered out); 10,000-record fixture pagination at page_size 25 is exact and disjoint in the suite.",
+  "negative": "On the same head: query pitch 0.8 with no M8 match returns 0 results with same-diameter suggestions and no silent substitution (test_missing_pitch_returns_suggestions_not_a_substitute passed); invalid input leaves the catalogue unchanged.",
+  "scope": "Merge commit 87d74bdf main CI (BASE_CHECKS + Build Full App) all success; catalogue contract sweep passes (26 passed incl. buildability rows); return claims and changed paths inspected against docs/reports/21.001/return.json. Warm-p95 figure is limited to the author's recorded hardware and is not re-asserted beyond the suite pass.",
+  "verdict": "pass"
+}
