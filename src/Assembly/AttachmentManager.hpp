@@ -2,12 +2,16 @@
 
 #include "FastenerDataTypes.hpp"
 #include "Mates.hpp"
+#include "Data/SceneGraph.hpp"
 #include "Data/UUID.hpp"
 #include "Data/UUIDGenerator.hpp"
 #include "Geometry/MathTypes.hpp"
+#include <cstdint>
+#include <deque>
 #include <map>
 #include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace SZM::Assembly {
@@ -400,9 +404,170 @@ public:
      */
     std::string GenerateAttachmentReport() const;
 
+    // ========================================================================
+    // PORT SNAP PLACEMENT (assignment 15.003)
+    //
+    // Snap a moving occurrence onto a base occurrence so their part-local
+    // port frames engage: origins coincide, axes end anti-parallel (the
+    // shaft-into-bore convention) or parallel on request, and reference
+    // directions align when both ports carry a usable reference. The snap
+    // transform is the tested PR #19 frame alignment (Snap.cpp: shortest-arc
+    // axis rotation plus a signed twist about the target axis) ported onto
+    // world port frames, then composed once with the moving occurrence's
+    // current world pose. A preview proposes motion and names the fit
+    // verdict; only CommitPortSnap mutates state, as one undoable record.
+    // ========================================================================
+
+    struct PortSnapOptions {
+        bool parallelAxes = false;       ///< false: engagement (anti-parallel axes)
+        bool alignReference = true;      ///< twist so reference directions align
+        double originToleranceM = 1.0e-6;                    ///< acceptance: 1 um
+        double axisToleranceRad = 1.7453292519943295e-4;     ///< acceptance: 0.01 deg
+    };
+
+    struct PortSnapRequest {
+        uint32_t BaseInstanceId = 0;
+        uint32_t MovingInstanceId = 0;
+        std::string BasePortId;
+        std::string MovingPortId;
+        MatePortFrame BasePort;    ///< part-local frame of the base (target) port [m]
+        MatePortFrame MovingPort;  ///< part-local frame of the moving port [m]
+    };
+
+    struct PortSnapPreview {
+        bool Valid = false;
+        bool CanCommit = false;
+        bool NeedsAcknowledgement = false;
+        bool TwistUnconstrained = false;
+        /// Reason-coded refusal (E_...), naming the failed fit or frame.
+        std::string Diagnostic;
+        std::string FitCode;
+        std::string FitDetail;
+        std::string InspectorLine;
+        uint32_t BaseInstanceId = 0;
+        uint32_t MovingInstanceId = 0;
+        std::string BasePortId;
+        std::string MovingPortId;
+        Eigen::Isometry3d PreviousMovingPose = Eigen::Isometry3d::Identity();
+        Eigen::Isometry3d SnappedMovingPose = Eigen::Isometry3d::Identity();
+        /// Rigid world delta: SnappedMovingPose = SnapDelta * PreviousMovingPose.
+        Eigen::Isometry3d SnapDelta = Eigen::Isometry3d::Identity();
+        double DeltaTranslationM = 0.0;
+        double DeltaRotationRad = 0.0;
+        double ResidualOriginM = 0.0;
+        double ResidualAxisRad = 0.0;
+        /// Moving axis . base axis after the snap (about -1 anti-parallel).
+        double AxisDotAfter = 0.0;
+        std::vector<std::string> Notes;
+    };
+
+    /// One committed snap: instance/port references plus the exact poses, so
+    /// undo restores the stored previous pose instead of recomputing one.
+    struct PortSnapRecord {
+        uint64_t RecordId = 0;
+        uint32_t BaseInstanceId = 0;
+        uint32_t MovingInstanceId = 0;
+        std::string BasePortId;
+        std::string MovingPortId;
+        Eigen::Isometry3d PreviousPose = Eigen::Isometry3d::Identity();
+        Eigen::Isometry3d SnappedPose = Eigen::Isometry3d::Identity();
+        Eigen::Isometry3d SnapDelta = Eigen::Isometry3d::Identity();
+        std::string FitCode;
+        std::string FitDetail;
+        double ResidualOriginM = 0.0;
+        double ResidualAxisRad = 0.0;
+    };
+
+    struct PortSnapCommitResult {
+        bool Committed = false;
+        std::string Detail;
+        uint64_t RecordId = 0;
+    };
+
+    /**
+     * Preview one port pair. Pure: mutates nothing. The two world poses are
+     * the occurrences' current world transforms (compose them from the
+     * hierarchy first); the part-local port frames come from the request.
+     * Fit eligibility reuses the 14.002 seat verdicts: a blocked seat names
+     * its fit code here and can never commit, a confirmation seat needs an
+     * explicit acknowledgement, and an unchecked seat is never silent.
+     */
+    PortSnapPreview PreviewPortSnap(
+        const PortSnapRequest& request,
+        const Eigen::Isometry3d& baseWorldPose,
+        const Eigen::Isometry3d& movingWorldPose) const;
+    PortSnapPreview PreviewPortSnap(
+        const PortSnapRequest& request,
+        const Eigen::Isometry3d& baseWorldPose,
+        const Eigen::Isometry3d& movingWorldPose,
+        const PortSnapOptions& options) const;
+
+    /// Preview every base x moving candidate pair (candidate port IDs and
+    /// per-pair compatibility), in the order supplied.
+    std::vector<PortSnapPreview> PreviewPortSnapCandidates(
+        uint32_t baseInstanceId,
+        const std::vector<std::pair<std::string, MatePortFrame>>& basePorts,
+        uint32_t movingInstanceId,
+        const std::vector<std::pair<std::string, MatePortFrame>>& movingPorts,
+        const Eigen::Isometry3d& baseWorldPose,
+        const Eigen::Isometry3d& movingWorldPose) const;
+    std::vector<PortSnapPreview> PreviewPortSnapCandidates(
+        uint32_t baseInstanceId,
+        const std::vector<std::pair<std::string, MatePortFrame>>& basePorts,
+        uint32_t movingInstanceId,
+        const std::vector<std::pair<std::string, MatePortFrame>>& movingPorts,
+        const Eigen::Isometry3d& baseWorldPose,
+        const Eigen::Isometry3d& movingWorldPose,
+        const PortSnapOptions& options) const;
+
+    /// Register (or re-seed) an occurrence pose: the undo anchor for commits.
+    void RegisterPortSnapPose(uint32_t instanceId, const Eigen::Isometry3d& pose);
+    bool HasPortSnapPose(uint32_t instanceId) const;
+    bool GetPortSnapPose(uint32_t instanceId, Eigen::Isometry3d& outPose) const;
+
+    /**
+     * Commit a preview as a single undoable transaction. Refusals (blocked
+     * fit, missing acknowledgement, stale preview, degenerate frame) leave
+     * every pose, record and the revision untouched. On success the moving
+     * pose is updated, `movingState`'s transform is written when supplied,
+     * and the project revision advances by one.
+     */
+    PortSnapCommitResult CommitPortSnap(
+        const PortSnapPreview& preview,
+        bool acknowledgeMarginal,
+        RigidBodyState* movingState = nullptr);
+
+    /// Undo/redo the most recent committed port snap (stored poses, exact).
+    bool UndoPortSnap(std::string* summary = nullptr);
+    bool RedoPortSnap(std::string* summary = nullptr);
+    std::size_t PortSnapUndoDepth() const { return m_PortSnapUndo.size(); }
+    std::size_t PortSnapRedoDepth() const { return m_PortSnapRedo.size(); }
+    std::size_t DroppedPortSnapRecords() const { return m_PortSnapDropped; }
+
+    /// Committed snap records, oldest first: the project storage of record.
+    const std::deque<PortSnapRecord>& GetPortSnapRecords() const { return m_PortSnapUndo; }
+
+    /// Project revision for port snaps: advances only on a committed
+    /// mutation (commit, undo, redo), never on a preview or a refusal.
+    uint64_t GetPortSnapRevision() const { return m_PortSnapRevision; }
+
+    /// Serialise the committed records (instance/port refs, poses, snap
+    /// delta, fit code, residuals) as one JSON object for the project file.
+    std::string PortSnapRecordsToJson() const;
+
 private:
     AttachmentSystemData m_Data;
     KinematicSolver* m_KinematicSolver = nullptr;
+
+    // Port-snap placement state (15.003). Bounded like the PR #19 placement
+    // history; dropping the oldest record is counted, never silent.
+    static constexpr std::size_t kPortSnapCapacity = 64;
+    std::map<uint32_t, Eigen::Isometry3d> m_PortSnapPoses;
+    std::deque<PortSnapRecord> m_PortSnapUndo;
+    std::vector<PortSnapRecord> m_PortSnapRedo;
+    uint64_t m_PortSnapNextId = 1;
+    uint64_t m_PortSnapRevision = 0;
+    std::size_t m_PortSnapDropped = 0;
     
     // Generate unique IDs
     UUID GenerateUUID() {
@@ -433,5 +598,10 @@ private:
     // Helper: Add hinge to kinematic system
     void RegisterHingeConstraint(HingeInstance& hinge);
 };
+
+/// Convert the scene-graph (column-major float) transform to a double
+/// precision isometry for port-frame composition, and back (15.003).
+[[nodiscard]] Eigen::Isometry3d ToIsometry3d(const SZM::Transform& transform);
+[[nodiscard]] SZM::Transform ToSceneTransform(const Eigen::Isometry3d& pose);
 
 } // namespace SZM::Assembly

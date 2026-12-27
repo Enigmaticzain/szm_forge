@@ -1,0 +1,6 @@
+$ /tmp/test_port_snap (after negative-control restore)
+Nested rotated bearing accepts its shaft (C1, C2)
+Oversized journal refused, zero mutation (C3)
+Acknowledgement, stale preview, candidates and degenerate frames
+57 checks, 0 failures
+exit:0

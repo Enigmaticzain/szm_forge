@@ -375,6 +375,13 @@ namespace SZM::Assembly {
 
         /// Resolve every mate record, sorted by mate ID for determinism.
         std::vector<ResolvedMate> ResolveAllMateReferences() const;
+        // ---------------- world pose composition (assignment 15.003) -------
+        /// Compose the world transform of any scene-graph node by walking its
+        /// parent chain once (root -> node), the same order the mass and
+        /// instancing traversals use. Port snapping reads each occurrence's
+        /// world pose through here instead of trusting a stale cached world
+        /// matrix. A null node composes to identity.
+        SZM::Transform ComputeWorldTransform(const std::shared_ptr<SZM::Entity>& node) const;
 
     private:
         std::unordered_map<std::string, FamilyDefinition>       m_FamilyRegistry;

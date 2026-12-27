@@ -890,4 +890,26 @@ std::vector<ResolvedMate> AssemblyGraphManager::ResolveAllMateReferences() const
     return resolved;
 }
 
+// ------------------------------------------- ComputeWorldTransform ---
+// Assignment 15.003. The hierarchy owner composes the world pose once, from
+// the root down to the node, exactly as TraverseForMassCG does inline. Local
+// transforms are read live, so a reparented or moved ancestor is reflected on
+// the next read; nothing caches a world matrix here.
+SZM::Transform AssemblyGraphManager::ComputeWorldTransform(
+    const std::shared_ptr<SZM::Entity>& node) const {
+    SZM::Transform identity{};
+    if (!node) return identity;
+
+    std::vector<const SZM::Entity*> chain;
+    for (std::shared_ptr<SZM::Entity> current = node; current; ) {
+        chain.push_back(current.get());
+        current = current->GetParent().lock();
+    }
+    SZM::Transform world = identity;
+    for (auto it = chain.rbegin(); it != chain.rend(); ++it) {
+        world = MultiplyTransform(world, (*it)->GetLocalTransform());
+    }
+    return world;
+}
+
 } // namespace SZM::Assembly

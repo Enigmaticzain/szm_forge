@@ -1,0 +1,17 @@
+NEGATIVE CONTROL: seat-fit gate disabled in PreviewPortSnap (fitBlocked=false, fitAllowed=true), same command as cpp-port-snap.txt
+Nested rotated bearing accepts its shaft (C1, C2)
+Oversized journal refused, zero mutation (C3)
+  FAIL: an interference seat offers neither commit nor acknowledgement
+  FAIL: the refusal names the failed fit: 
+  FAIL: even an acknowledged commit is refused for interference
+  FAIL: the project revision is unchanged
+  FAIL: the moving pose is unchanged (cancelled snap keeps valid unsnapped state)
+  FAIL: the solver body state is unchanged
+  FAIL: no record was stored for the refused snap
+Acknowledgement, stale preview, candidates and degenerate frames
+  FAIL: an unchecked seat needs acknowledgement, never a silent commit
+  FAIL: an unacknowledged commit is refused
+  FAIL: the refusal changed no revision
+  FAIL: the acknowledged commit succeeds
+57 checks, 11 failures
+exit:1
