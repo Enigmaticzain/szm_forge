@@ -377,3 +377,19 @@ def test_telemetry_rejects_wrong_project_asset_and_mixed_samples():
                     replace(POINT, unit="Pa"), replace(POINT, origin="observed")):
             with pytest.raises(ValueError):
                 archive(snapshot, [POINT, bad])
+
+
+@pytest.mark.parametrize("source", ["legacy-document-unit", "document-unit"])
+def test_staged_static_definition_with_unit_provenance(tmp_path, source):
+    doc = json.loads((HISTORY / "schema3-integrated.json").read_text())
+    doc.update(family=None, unit_provenance={"unit": "mm", "source": source})
+    original = source_copy(tmp_path, doc)
+    with rehearse(original, project_id="workshop") as trial:
+        model = storage.open_copy(trial.package)
+        assert model.snapshot()["records"][0]["payload"]["original"] == doc
+        assert model.read("volume", "def-" + doc["id"]) == 36000
+        assert trial.restore_source().read_bytes() == original.read_bytes()
+    for change in ({"family": {"revision": 1}}, {"unit_provenance": {"unit": "m", "source": source}},
+                   {"unit_provenance": {"unit": "mm", "source": "family-definition"}},
+                   {"unit_provenance": {"unit": "mm", "source": source, "requiredExtension": 1}}):
+        assert_refused(source_copy(tmp_path, doc | change))
