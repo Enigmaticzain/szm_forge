@@ -24,11 +24,11 @@ class Coordination(unittest.TestCase):
 
     def test_remote_drift(self):
         left = f'{handoff.ARCH} refs/pull/157/head'
-        right = f'{handoff.LATEST_RESEARCH} refs/pull/158/head'
+        right = f'{handoff.RESEARCH_HEAD} refs/pull/158/head'
         both = left+'\n'+right
-        right += f'\n{handoff.CURRENT} refs/pull/160/head'
+        right += f'\n{handoff.REPAIR_HEAD} refs/pull/160/head'
         handoff.verify_heads(left+'\n'+right)
-        for sample in (left, right, both, '', left+'\n'+right.replace(handoff.LATEST_RESEARCH, 'f'*40)):
+        for sample in (left, right, both, '', left+'\n'+right.replace(handoff.RESEARCH_HEAD, 'f'*40)):
             with self.assertRaises(ValueError):
                 handoff.verify_heads(sample)
 
@@ -124,6 +124,19 @@ class Coordination(unittest.TestCase):
         current['W37-11']['experiments']='EXP-0117'
         with self.assertRaises(ValueError):
             handoff.current_review(rows['436.011'],current,links,previous,refs)
+
+    def test_candidate_requires_unchanged_controls(self):
+        g = next(annual.generate())
+        current, links = handoff.current_inputs()
+        previous, refs = handoff.coverage()
+        self.assertEqual(len(links['candidates']),12)
+        self.assertEqual(g[0]['selection']['status'],'candidate')
+        self.assertIn('EXP-0311',annual.worker(g[0]))
+        self.assertIn('SRC-1235',annual.integrate(g))
+        self.assertIn('No registered experiment',annual.worker(g[4]))
+        for field in ('method','target','negative'):
+            with self.assertRaises(ValueError):
+                handoff.current_review(g[0] | {field:'changed'},current,links,previous,refs)
 
     def test_owner_drift(self):
         owner = {o:p for o,p,_ in handoff.RESERVED.values()}

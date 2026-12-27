@@ -7,6 +7,8 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 BASELINE = 'd460619d3b59452c34334a6e7846a3cb313b80fb'
+RESEARCH_HEAD = '694cb7d66c16deac635892aa600bacf23070368e'
+REPAIR_HEAD = '18867c4aeb29e6c5cf91f1c3c017e1b2154c5723'
 ARCH = '0b025df5bba1f5231579585f610ba5debab4b39b'
 REVIEWED = '5b1077eeb10ca4385c1cf630a44eaeeea0795696'
 STUDY = 'fb6b8b3a165a2a48c326599202d5428560fbf345'
@@ -63,7 +65,7 @@ def check(ok, reason):
 
 def verify_heads(rows):
     heads = {ref: sha for sha, ref in (line.split() for line in rows.splitlines())}
-    for number, pin in ((157, ARCH), (158, LATEST_RESEARCH), (160, CURRENT)):
+    for number, pin in ((157, ARCH), (158, RESEARCH_HEAD), (160, REPAIR_HEAD)):
         check(heads.get(f'refs/pull/{number}/head') == pin,
               f'PR {number} unavailable or changed. Review new evidence before migrating.')
 
@@ -172,7 +174,9 @@ def current_inputs():
     index = {r['case']:r for r in cases}
     check(len(index)==len(cases)==1040 and sum(c['status']=='partial' for c in cases)==405,
           'Reconcile current selections')
-    return index,json.loads(refs)
+    extra = (base/'candidates.json').read_bytes()
+    check(hashlib.sha256(extra).hexdigest()=='7ec9be70ccfbdaf267812633922af95284da257e07dd7e0018a022c721064847','Recheck independent review candidates')
+    return index,json.loads(refs) | {'candidates':json.loads(extra)}
 
 
 def current_review(row, current, links, old, refs):
@@ -181,6 +185,19 @@ def current_review(row, current, links, old, refs):
     case = current[key]
     for field in ('title','first_worker','last_worker','planning_pins','architecture'):
         check(case[field]==old[key][field], 'Reconcile changed '+field+' for '+key)
+    if key in links['candidates']:
+        item = links['candidates'][key]
+        check(case['status']=='gap' and all(row[f]==item[f] for f in ('method','target','negative')),
+              'Changed proposed benchmark '+key)
+        source = ' '.join(f"{k} [{v['symbol']}]({v['source']}) · {v['license']} · {v['commercial']}."
+                          for k,v in item['source'].items()) or 'Implementation still missing.'
+        boundary = refs['boundaries'][case['architecture']]
+        trial = (f"In the reviewed checkout run `python3 -B -m docs.engineering.research.trials.revalidate {item['trial']}`."
+                 if item['trial'] else 'No registered experiment. Derive an independent fixture before reuse.')
+        return dict(status='candidate', text=f"Compare {boundary['boundary']} · {boundary['api']}. "
+                    f"{item['capability']} {' '.join(item['skills'])} · {source} {trial} "
+                    "Require independent reproduction on the issued product, separate rights review and target hardware. "
+                    "Unqualified proposal. Preserve the original control and rejection test.")
     partial = case['status']=='partial'
     check(case['missing_target_hardware']=='True' and (partial or key not in HELD), 'Check prerequisites '+key)
     source_ids = case['implementations'].split()
@@ -238,7 +255,7 @@ def verify_current():
           and hashlib.sha256(matrix).hexdigest()==stats['sha256']==CURRENT_MATRIX, 'Review latest research pins')
     _, links = current_inputs()
     check(inputs['boundaries']==coverage()[1]['boundaries'], 'Updated architecture owners')
-    check(links==dict(sources=data['sources'],skills={k:v['skill_ids'] for k,v in data['capabilities'].items()},
+    check({k:v for k,v in links.items() if k!='candidates'}==dict(sources=data['sources'],skills={k:v['skill_ids'] for k,v in data['capabilities'].items()},
                       modules=data['annual_modules'], supplemental=extra['cases']), 'Changed research modules')
     receipt = 'docs/reports/ops-engineering-intelligence/return.json'
     tested = read(LATEST_RESEARCH,receipt)['tested']
@@ -344,6 +361,81 @@ def verify_repair(study, frozen):
             subprocess.run(['git','cat-file','-e',REPAIR_PRODUCT+':'+path],cwd=ROOT,check=True)
 
 
+def candidates(doc,queue,matrix):
+    proposed = {}
+    for key,item in queue.items():
+        if item['action']!='independent review':
+            continue
+        row = matrix[key]
+        check(item['experiments']==row['experiments'] and item['implementations']==row['implementations']
+              and row['planner_status']=='gap' and row['status']=='partial','Unbound candidate '+key)
+        cap = row['capabilities']
+        proposed[key] = dict(trial=item['experiments'],capability=cap,skills=doc['capabilities'][cap]['skill_ids'],
+                             source={k:doc['sources'][k] for k in item['implementations'].split()},
+                             method=item['requirement'],target=item['comparator'],negative=item['negative'])
+    return proposed
+
+
+def verify_supplement(frozen,study):
+    """Verify owner evidence separately from the frozen historical plan projection."""
+    for prior,rev,job,tested in (
+            (LATEST_RESEARCH,RESEARCH_HEAD,'ops-engineering-intelligence','2d0070ea7299a4cf946064ca154c8d40cd21afd2'),
+            (CURRENT,REPAIR_HEAD,'ops-core-repairs-2027','426df41e57e92c093038bfc5b48b4b804c68b216')):
+        path = f'docs/reports/{job}/return.json'
+        check(read(rev,path)['tested']==tested,'Changed test declaration '+job)
+        for base,head in ((prior,tested),(tested,rev)):
+            subprocess.run(['git','merge-base','--is-ancestor',base,head],cwd=ROOT,check=True)
+        check(subprocess.check_output(['git','diff','--name-only',tested,rev],cwd=ROOT,
+                                      text=True).splitlines()==[path],'Post-test changes '+job)
+    for name,digest in frozen.items():
+        read(REPAIR_HEAD,MANIFEST.rsplit('/',1)[0]+'/'+name,digest)
+    repair = read(REPAIR_HEAD,REPAIR_FILE,'60251ed6fed6556db7188fc0fddf085b0f44c9fdd4071e9a28cee365ccf94227')
+    verify_reservations(repair['coordination'],study['records'])
+    mesh = repair['meshFollowUp']
+    check(mesh['priorHead']==CURRENT and repair['base']==ARCH and repair['suppliesEvidenceFor']==MANIFEST
+          and mesh['testedProduct']==repair['testedProduct']=='028f6e9a56e09f881c6d30779ce98f011f2200ac'
+          and mesh['qualified'] is False and mesh['productionMigrationEnabled'] is False
+          and mesh['integrationCandidate']['integrated'] is False,'Reconcile mesh follow-up')
+    subprocess.run(['git','merge-base','--is-ancestor',mesh['testedProduct'],REPAIR_HEAD],cwd=ROOT,check=True)
+    doc = read(RESEARCH_HEAD,INTERFACE+'EXPANDED_RESEARCH_MANIFEST.json',
+               '515c49781724c8d7d1389897d7bd57a72ccbbbcf4406904c9044967bc373567d')
+    stats = read(RESEARCH_HEAD,INTERFACE+'coverage.json',
+                 'fee6fb47283262145f8cdbca213528337925f010f2375330d364ee079f19f2ae')
+    inputs = read(RESEARCH_HEAD,INTERFACE+'annual-inputs.json',stats['criteria_sha256'])
+    check(stats['annual']==doc['annual_preview']==inputs['annual']=='d396f27d51d3c5d6165ee61451f1bbeca435b36c'
+          and stats['architecture']==doc['architecture_preview']==inputs['architecture']==ARCH
+          and inputs['boundaries']==coverage()[1]['boundaries'],'Review changed engineering boundary')
+
+    def table(name,digest):
+        raw = subprocess.check_output(['git','show',RESEARCH_HEAD+':'+INTERFACE+name],cwd=ROOT)
+        check(hashlib.sha256(raw).hexdigest()==digest,'Recheck '+name)
+        return {row['case']:row for row in csv.DictReader(raw.decode().splitlines())}
+
+    current,refs = current_inputs()
+    latest = table('coverage.csv',stats['sha256'])
+    queue = table('remaining.csv','e458c942fde2e2b0bac4b82172de0f1fd1e542118717338b088217e8121971cc')
+    check(latest.keys()==current.keys() and set(queue)==HELD | {k for k,r in current.items() if r['status']=='gap'}
+          and candidates(doc,queue,latest)==refs['candidates'],'Recheck the specialist queue')
+    for key,row in latest.items():
+        previous = current[key]
+        check(all(row[k]==previous[k] for k in ('title','first_worker','last_worker','architecture','planning_pins')),
+              'Changed specialist task '+key)
+        if key in HELD:
+            check(row['status']=='gap' and not row['experiments'] and not row['implementations'],
+                  'Reassess withdrawn comparisons')
+        elif key not in refs['candidates']:
+            check(all(row[k]==v for k,v in previous.items()),'Changed source mapping '+key)
+    if __package__:
+        from . import annual
+    else:
+        import annual
+    rows = {r['requirement']:r for g in annual.generate() for r in g[:-1] if r['phase']==1}
+    for key,item in queue.items():
+        row = rows[key]
+        check([row['method'],row['target'],row['negative']]==[item['requirement'],item['comparator'],item['negative']],
+              'Incompatible engineering controls '+key)
+
+
 def verify(live=False):
     try:
         if live:
@@ -390,6 +482,7 @@ def verify(live=False):
               'Recheck changes after the integrity replay')
         verify_expansion()
         verify_current()
+        verify_supplement(frozen,study)
         verify_inputs(arch, requests, planning, study)
         check_catalog(catalog, study, arch)
         for path in arch['owners'].values():
@@ -397,7 +490,7 @@ def verify(live=False):
             check((ROOT/path).is_file(), 'Review moved owner '+path)
     except (subprocess.SubprocessError, KeyError, TypeError, OSError) as exc:
         raise ValueError('Owner evidence unavailable. Fetch PRs 157, 158 and 160 and reconcile the pins.') from exc
-    print(f'{ARCH}, {LATEST_RESEARCH} and {CURRENT} match the reviewed inputs. Draft evidence only. Production migration remains held.')
+    print(f'{ARCH}, {RESEARCH_HEAD} and {REPAIR_HEAD} match the reviewed inputs. Draft evidence only. Production migration remains held.')
 
 
 def notes(n, week, gate):

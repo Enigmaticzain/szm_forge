@@ -405,7 +405,7 @@ def check_graph(groups):
     projection = (dict(r, requirement=r.get('requirement', f"gate-{r['set']}")) for g in groups for r in g)
     semantics.identity(projection, json.loads((REPORT/'quality-baseline.json').read_text()))
     selection = Counter(r['selection']['status'] for group in groups for r in group if 'selection' in r)
-    require(selection==dict(partial=3950,held=100,gap=6350), 'Recheck current research decisions')
+    require(selection==dict(partial=3950,held=100,candidate=120,gap=6230), 'Recheck current research decisions')
     return dict(semantics.audit(groups, read_cases()), current_research_workers=selection)
 
 
@@ -461,7 +461,7 @@ def worker(r):
     research = ''
     if 'coverage' in r:
         research = (f"**Specialist review** {r['selection']['status']} · {r['selection']['text']} "
-                    f"Inspect {handoff.INTERFACE}EXPANDED_RESEARCH_MANIFEST.json at {handoff.LATEST_RESEARCH}. "
+                    f"Inspect {handoff.INTERFACE}EXPANDED_RESEARCH_MANIFEST.json at {handoff.RESEARCH_HEAD} (prior assessment {handoff.LATEST_RESEARCH}). "
                     "Research suggestions only. Require claim-specific evidence and rights review. "
                     "Withhold unsupported conclusions and refer missing evidence to the domain owner.\n\n")
     return heading(r, r['title']+' · '+r['role']) + f"""
@@ -511,7 +511,12 @@ def integrate(group):
     g = group[-1]
     matrix = '\n'.join(f"### {x['id']} · {x['title']}\n\n{x['role']} · {semantics.instruction(x)} {x['witness']} {x.get('selection', {}).get('text', '')} Replay {x['method']} → {x['target']}. Challenge · {x['negative']}.\n" for x in group[:-1])
     policy = (BASE/'integration.txt').read_text()
-    policy += f'\nInspect the research matrix at {handoff.LATEST_RESEARCH}. Recheck every selection on this candidate.\n'
+    policy += f'\nInspect the research matrix at {handoff.RESEARCH_HEAD}. Recheck every selection on this candidate.\n'
+    if g['set'] in (70,71,72,73):
+        policy += (f'\nApply the mesh controls from {handoff.REPAIR_FILE} at {handoff.REPAIR_HEAD}. '
+                   'Verify density and representation before cache reuse. Reject a changed mesh with unchanged '
+                   'identity and contradictory surface records on publication and read. Preserve the last '
+                   'valid result and require HTTP 422 INVALID_ENGINEERING_RESULT. Migration stays disabled.\n')
     if g['phase'] >= 10:
         policy += '\nEvidence only. Return any required repair to its responsible implementation stage and rebuild before replay. Do not change the candidate during review.\n'
     if g['id']=='599B.001':
