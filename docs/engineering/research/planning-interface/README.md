@@ -2,6 +2,14 @@
 
 PR 156 uses [MASTER_RESEARCH_MANIFEST.json](MASTER_RESEARCH_MANIFEST.json) and the [eight EIL records](../manifest.json) pinned at 21107cdfdc828a4e18b827585cb2d56a4f19cf17. Both files retain their exact bytes. The [planning review](https://github.com/Enigmaticzain/szm_forge/blob/534e4340d0a28c7eef06442cd15be605967133e0/docs/reports/ops-planning-2027/research/expanded-review.md) also cites 8b9b891d0. Keep those existing pins intact. New consumers can review [EXPANDED_RESEARCH_MANIFEST.json](EXPANDED_RESEARCH_MANIFEST.json) at the tested commit in [the return](../../../reports/ops-engineering-intelligence/return.json). The planner must explicitly adopt a new revision and path before depending on the expansion. No plan or dispatch code is written here.
 
+## Open decisions at d396f27d5
+
+[Planner decisions](planner-review.json) · [Remaining cases](remaining.csv) · [Targets and screened source IDs](targets.json) · [Extraction rules](../backlog.py)
+
+The read-only queue contains all 635 planner gaps and ten held recommendations. It retains stable case IDs, first and last workers, architecture boundaries, comparisons and refusal criteria. The ten withdrawn selections remain in the decision history and are excluded from active evidence. Eight of the 635 gaps now have [bounded proposals](../trials/early/README.md). They still require independent review. That leaves 627 for investigation and ten replacements. No work is issued here.
+
+The research matrix counts 395 other partial cases plus these eight proposals, 637 without a selected comparison and zero fully qualified. The planner still has **645 open decisions**. A partial research match cannot close a planner case. Use the packet's planner_status and hold_reason alongside its research status. The annual check reads the pinned planner source as data and verifies the projection.
+
 ## Annual evidence
 
 [Case matrix](coverage.csv) · [Coverage totals and repository joins](coverage.json) · [Pinned inputs](annual-inputs.json) · [Reviewed selections](../registry/annual.json)

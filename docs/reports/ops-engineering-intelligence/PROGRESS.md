@@ -2,7 +2,11 @@
 
 The [inventory](INVENTORY.json) records the shared starting point and observed PR heads. The [return](return.json) pins the last verified revision. Branch `research/engineering-intelligence` is the sole write target. Never repurpose the local or remote work branch. The earlier replay checkpoint at fb6b8b3a preserved eight IDs. The machine and pilot evidence checkpoint is b93c350df40bde2803f5f56134a2e27d6d59bd19. [Continue here](CONTINUE.md).
 
-## Repair verification
+## Combined replay and early-week proposals
+
+The [latest report](FINAL_REPORT.md) supersedes the earlier counts below. [PR 234](https://github.com/Enigmaticzain/szm_forge/pull/234) at 58975eff2 passed 108 controls with the reviewed source profiles. Its assembly probes and the PR 160 probes at 18867c4ae refused all six inconsistent reports per product across the two environments. Earlier failures remain reproducible on their own pins. The research queue now tracks planner holds separately from unsigned proposals. Eight cases have new controls and none has been accepted by the planner in this revision.
+
+## Earlier repair verification
 
 - A separate CadQuery 2.7 environment resolved the earlier exact service skips for this comparison. All 129 selected CAD tests and 11 main mate checks passed. The exact control refused all three injections and the mesh control refused none. Product version verification remains open. The standard replay environment is unchanged.
 

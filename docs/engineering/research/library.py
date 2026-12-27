@@ -86,6 +86,9 @@ def planning(records):
             if k.startswith("EXP-") and "module_review" in v
         },
         annual_matrix=annual.MATRIX,
+        planner_review=annual.backlog.PLANNER,
+        research_queue=annual.backlog.QUEUE,
+        remaining_targets=annual.backlog.TARGETS,
         architecture_preview=annual.ARCH,
         scope=SCOPE,
         aliases=aliases,
@@ -151,6 +154,7 @@ def check_annual(manifest):
     reg.check(
         annual.from_git() == reg.read(annual.SNAPSHOT), "annual or architecture snapshot drift"
     )
+    reg.check(annual.backlog.from_git() == reg.read(annual.backlog.PLANNER), "planner review drift")
     rows = reg.catalog.git("show", reg.ANNUAL + ":agent_plans/annual/registry.jsonl")
     available = {json.loads(line)["id"] for line in rows.splitlines()}
     preview = 0

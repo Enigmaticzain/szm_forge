@@ -367,5 +367,17 @@
     "domain": "D",
     "name": "Split a transient at a jump and verify checkpoint recovery",
     "path": "docs/engineering/research/skills/transient-restart/SKILL.md"
+  },
+  {
+    "id": "SKL-0019",
+    "name": "Trace a plate through a fork",
+    "domain": "A",
+    "path": "docs/engineering/research/skills/fork-and-reorder/SKILL.md"
+  },
+  {
+    "id": "SKL-0020",
+    "name": "Reconcile fastener dimensions and drawing evidence",
+    "domain": "B",
+    "path": "docs/engineering/research/skills/fastener-inspection/SKILL.md"
   }
 ]

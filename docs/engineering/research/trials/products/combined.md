@@ -6,9 +6,9 @@ At research revision d5606278c the combined tree passed 99 controls. EXP-0231 ra
 
 [Profile rules](profiles.json) pair a reachable function group with a reviewed surrounding module and companion inputs. The nine gear functions include the involute, polygon cleanup, extrusion, bore, keyway and metadata helpers. The [reader](../../profiles.py) parses source without importing it. It follows referenced functions, binds their order in the module and retains initialization, imports, classes and other statements. It can ignore an unreferenced plain function without annotations or computed defaults and a simple unused literal assignment. All other changed contexts need review. The two catalogue contexts have separate reviewed signatures for each gear implementation. Sketch selection also binds the solver, errors, sketch model and HTTP adapter.
 
-This is a conservative dispatch check for reviewed Python code, not a safety assessment of new code. Inspect changes before running. Each receipt still hashes the **entire** relevant files, selector, test definition, runners and package records. A recognized profile can select an experiment without authorizing reuse of an earlier result. Absent, ambiguous or unrecognized signatures cannot select a historical fallback. An incremental replay from a repair to a recognized historical fault reports regressed. Run the historical baseline explicitly for counterexample work. No result participates in dispatch. The index binds all old v2 captures and their v3 replacements. New product evidence requires a separate review.
+This is a conservative dispatch check for reviewed Python code, not a safety assessment of new code. Inspect changes before running. Each receipt still hashes the **entire** relevant files, selector, test definition, runners and package records. A recognized profile can select an experiment without authorizing reuse of an earlier result. Absent, ambiguous or unrecognized signatures cannot select a historical fallback. An incremental replay from a repair to a recognized historical fault reports regressed. Run the historical baseline explicitly for counterexample work. No result participates in dispatch. The index binds the original, v2 and v3 records where available and a v4 full capture per reviewed input set. New product evidence requires a separate review.
 
-## Independent handoff
+## Reconstruct the original conflict
 
 Main ff73ca64526cb29b796ae9584efe8f7393f80638 plus PR 160 at a32664bf323eac3d0cce969742111b00a366c751 includes PR 157 at 0b025df5bba1f5231579585f610ba5debab4b39b by ancestry. [Reconstruction](combine.py) uses a private Git index and writes only unreferenced objects. It verifies four conflict regions in cad_service/main.py before preserving the plate imports, mate diagnostics, validation and revision checks. It refuses a different conflict or resulting tree. This research fixture is neither a branch nor an owner-approved conflict resolution.
 
@@ -31,6 +31,42 @@ cd "$scratch/product"
 "$P" -B -m docs.engineering.research.trials.revalidate --capture "$tree" --changed-from a32664bf323eac3d0cce969742111b00a366c751 > "$scratch/selective.json"
 ```
 
-[Diagnostics](diagnostics.json) identify each changed path and case. All 81 reruns plus 19 carried observations agreed with the independent 100-case capture. On current main, the six reruns were EXP-0201, EXP-0202, EXP-0232, EXP-0243, EXP-0273 and EXP-0277. The request guard and CORS update left all observations unchanged. The other 94 results were also confirmed by full replay.
+[Diagnostics](diagnostics.json) identify each changed path and case. In the 100-case v3 comparison, all 81 reruns plus 19 carried observations agreed with the independent 100-case capture. On current main, the six reruns were EXP-0201, EXP-0202, EXP-0232, EXP-0243, EXP-0273 and EXP-0277. The request guard and CORS update left all observations unchanged. The other 94 results were also confirmed by full replay.
 
-**Codex 3** should run the [revision procedure](README.md#procedure) on the final owner-resolved candidate using its own full commit, inspect any differences from this tree and return the exact product pin and all case states. Include the owner CAD and mate suites and the unresolved mesh rejection test. Preserve a differing result for review. Independent acceptance is pending.
+## Owner resolution and independent handoff
+
+[PR 234](https://github.com/Enigmaticzain/szm_forge/pull/234) at [58975eff2](v4/58975eff27ca11dc01a7a463d7f63740a73b70bb.json) stages PR 157 on [main](v4/ff73ca64526cb29b796ae9584efe8f7393f80638.json), reconciles the four conflicts, then carries the mesh correction through 028f6e9a5. [PR 160](https://github.com/Enigmaticzain/szm_forge/pull/160) at [18867c4ae](v4/18867c4aeb29e6c5cf91f1c3c017e1b2154c5723.json) contains that repair. The public integration revision is the authority for this comparison. Its ordering of mate resolution and validation differs from the local conflict fixture.
+
+All 108 results in each fresh v4 comparison agreed with the corresponding incremental replay after excluding time and traced allocations. All 100 original observations and refusals were preserved across v3 and v4 on the eight shared products.
+
+| Product | Compared with | Rerun | Carried | Full | Sum of case times |
+| --- | --- | ---: | ---: | ---: | ---: |
+| ff73ca645 | 5cc2c222d | 6 | 102 | 108 | 7.555 s |
+| 691965f59 local tree | a32664bf3 | 89 | 19 | 108 | 7.779 s |
+| 18867c4ae | a32664bf3 | 19 | 89 | 108 | 7.534 s |
+| 58975eff2 | 691965f59 tree | 19 | 89 | 108 | 7.952 s |
+
+Time sums come from concurrent host runs. The highest per-case traced Python peak at 58975eff2 was 21,014,152 bytes. Native allocations and device costs are outside that measure. The two 19-case reruns reflect assembly_report.py, main.py and measurement_validation.py. Each product's stored receipt is a full run with an empty carry list.
+
+With the [reviewed interpreters](README.md#exact-assembly-comparison), run these checks on each owner revision in a separate disposable product checkout after overlaying the research scope. Use the product pin itself for a new capture.
+
+```sh
+export PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+export SZM_CAD_DOCUMENT_DIR="$(mktemp -d)"
+"$P" -IB docs/engineering/research/trials/environment.py --check
+"$P" -B -m docs.engineering.research.trials.revalidate --check
+"$P" -B -m docs.engineering.research.trials.products.assembly --backend mesh
+"$X" -B -m docs.engineering.research.trials.products.assembly --backend exact
+for interpreter in "$P" "$X"; do
+  "$interpreter" -B -m pytest -q -p no:cacheprovider -rs tests/test_measurement_integrity.py tests/test_gear_sketch_integrity.py tests/test_bom_integrity.py tests/test_part_contract.py tests/test_result_validity.py tests/test_cad_service_contract.py || exit 1
+done
+```
+
+| Owner suite | Mesh runtime | CadQuery 2.7 comparison |
+| --- | --- | --- |
+| PR 160 at 18867c4ae | 152 passed, 1 exact-only skip | 153 passed |
+| PR 234 at 58975eff2 | 157 passed, 4 exact-only skips | 161 passed |
+
+All four probes measured 0.54 kg and 72,000 mm³ at the origin with the same inertia tensor. Each independently injected centroid, volume and mass contradiction returned HTTP 422. The older mesh response at a32664bf3 was HTTP 200. The separate exact comparison uses CadQuery 2.7.0 with OCP 7.8.1.1.post1.
+
+**Codex 3** can now use the PR 234 receipt as the comparison point. Please verify the final owner pin, repeat with product CadQuery 2.8.0 and OCP 7.9.3.1.1, and return the pin, environments, status of all cases, gear negative control and both assembly probe outputs. Preserve any discrepancy and recheck all changed paths before adoption. Owner and independent acceptance remain pending.

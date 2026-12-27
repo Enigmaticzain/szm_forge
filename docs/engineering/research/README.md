@@ -6,7 +6,8 @@
 
 ## Current review
 
-- [Product compatibility and open CAD rejection test](trials/products/README.md) covers the original baseline, main at 87d74bdfa and 5cc2c222d, and three PR 160 revisions. The six current product receipts each cover 100 experiments. Use the product index before interpreting a saved result.
+- [Product replay](trials/products/combined.md) covers 108 experiments on ten input sets, including main at ff73ca645, PR 160 at 18867c4ae and the combined PR 234 at 58975eff2. Use the exact product index and review the historical counterexamples.
+- [Eight early proposals](trials/early/README.md) link revision integrity and fastener measurements to worked controls. The [remaining queue](planning-interface/remaining.csv) retains all 645 planner gaps and holds until independent review.
 - [Revision lineage](trials/lineage/README.md), [component evidence](trials/supplier/README.md), [rotor and calibration](trials/rotation/README.md) and [transients](trials/transients/README.md) add 50 fixtures. [Implementation reviews](trials/discovery/README.md) include a separate batch of 23 CPU comparisons.
 - For W37-11 use the reviewed Modelica inertia balance under CAP-0022. For the W24 restart use EXP-0281 and EXP-0299. Read the comparator, negative control and remaining limitations on the case packet before choosing an implementation.
 
@@ -31,7 +32,7 @@ python3 -B "$R/library.py" packet "Implement parametric spur gear generation and
 python3 -B "$R/library.py" --json packet 19.003
 python3 -B "$R/lab/run.py" EXP-0108
 python3 -B "$R/lab/run.py" --check
-python3 -B -m unittest docs.engineering.research.library_checks docs.engineering.research.lab.checks docs.engineering.research.stage_checks
+python3 -B -m unittest docs.engineering.research.library_checks docs.engineering.research.lab.checks docs.engineering.research.stage_checks docs.engineering.research.profile_checks docs.engineering.research.trials.early.checks
 ```
 
 Search ranks matching terms and may return partial matches. Filters are combined. The revision filter matches the exact upstream pin, including inherited leads. A missing pin gives no result. For Forge revision comparisons use a checkout of the requested research commit. Select explicit IDs for decisions. Use `show` to export selected records, including reverse references. Packet text matching uses words in capability names. Ambiguous or unknown requests require an explicit capability ID. Past pins remain available in Git. Revisit the source test, dependencies and permissions after upstream changes.

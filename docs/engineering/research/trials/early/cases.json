@@ -1,0 +1,325 @@
+[
+  {
+    "id": "EXP-0311",
+    "name": "Pin the fork to the parent snapshot",
+    "domain": "A",
+    "fixture": "fork",
+    "architecture": "ARC-PROJECT-001 at 0b025df5. Isolated W01-01 comparison.",
+    "annual_case": "W01-01",
+    "forge": [
+      "cad_service/__init__.py",
+      "cad_service/documents.py",
+      "cad_service/result_validity.py",
+      "cad_service/material_trace.py",
+      "data/knowledge/materials.json"
+    ],
+    "links": [
+      "ALG-0311",
+      "SKL-0019"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0311",
+    "inputs": {
+      "revision": 7,
+      "height_mm": 6,
+      "edit_mm": 12
+    },
+    "formula": "Walk parent keys to a root. Keep an immutable serialization indexed by project and revision.",
+    "expected": {
+      "parent": 7,
+      "height": 6,
+      "advanced": 8
+    },
+    "units": {
+      "parent": "1",
+      "height": "mm",
+      "advanced": "1"
+    },
+    "tolerance": 1e-10,
+    "limits": "Local DocumentStore with a detached parent table. No product fork or durable history guarantee.",
+    "negative": "Refuse a parent pointing to the child.",
+    "reference": "Fork has distinct project key and resolves R7 read-only. After the live source advances to 12 mm, the fork still resolves 6 mm. Reject a missing revision too."
+  },
+  {
+    "id": "EXP-0312",
+    "name": "Distinguish a moved feature from a changed pitch",
+    "domain": "A",
+    "fixture": "diff",
+    "architecture": "ARC-PROJECT-001 at 0b025df5. Isolated W01-03 comparison.",
+    "annual_case": "W01-03",
+    "forge": [
+      "cad_service/documents.py"
+    ],
+    "links": [
+      "ALG-0312",
+      "SKL-0019"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0312",
+    "inputs": {
+      "before": [
+        "hole-7",
+        "tap-2",
+        "tap-5"
+      ],
+      "after": [
+        "tap-2",
+        "tap-5",
+        "hole-7"
+      ],
+      "pitch_mm": [
+        1.25,
+        1
+      ]
+    },
+    "formula": "Join by unique keys. Delete each candidate in both ordered lists and require exactly one matching remainder. Compare fields separately.",
+    "expected": {
+      "changed": 1,
+      "moves": 1,
+      "delta": -0.25
+    },
+    "units": {
+      "changed": "1",
+      "moves": "1",
+      "delta": "mm"
+    },
+    "tolerance": 1e-10,
+    "limits": "One unambiguous move only. Adjacent swaps need a tie rule or operation trace.",
+    "negative": "Reject comparison without a common identity map.",
+    "reference": "Identify one pitch delta and one move with no delete-add pairs. The edited pitch belongs to tap-2 while hole-7 moves. Identity sets must be unchanged."
+  },
+  {
+    "id": "EXP-0313",
+    "name": "Retain alternate revision descendants",
+    "domain": "A",
+    "fixture": "branch",
+    "architecture": "ARC-PROJECT-001 at 0b025df5. Isolated W01-11 comparison.",
+    "annual_case": "W01-11",
+    "forge": [
+      "cad_service/documents.py"
+    ],
+    "links": [
+      "ALG-0313",
+      "SKL-0019"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0313",
+    "inputs": {
+      "edges": [
+        "root-A",
+        "A-B",
+        "root-C"
+      ]
+    },
+    "formula": "Undo follows one parent. Redo requires that the selected child names the active parent. Appending retains siblings.",
+    "expected": {
+      "active": "C",
+      "branches": 2,
+      "retained": 4
+    },
+    "units": {
+      "active": "1",
+      "branches": "1",
+      "retained": "1"
+    },
+    "tolerance": 1e-10,
+    "limits": "In-memory history comparison with no merge or storage guarantee.",
+    "negative": "Refuse direct redo of B on C.",
+    "reference": "History retains selectable A→B branch and active C state. Select B via root and A, then return to C. Refuse overwriting B."
+  },
+  {
+    "id": "EXP-0314",
+    "name": "Reserve pinned bytes before LRU eviction",
+    "domain": "A",
+    "fixture": "preview",
+    "architecture": "ARC-PROJECT-001 at 0b025df5. Isolated W01-20 comparison.",
+    "annual_case": "W01-20",
+    "forge": [
+      "cad_service/documents.py"
+    ],
+    "links": [
+      "ALG-0314"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0314",
+    "inputs": {
+      "limit_MiB": 64,
+      "pinned_MiB": 24,
+      "requests_MiB": [
+        32,
+        32,
+        48
+      ]
+    },
+    "formula": "Reject if new bytes exceed capacity minus pins. Evict oldest previews until pins plus previews plus request fit.",
+    "expected": {
+      "before": 58720256,
+      "after": 50331648
+    },
+    "units": {
+      "before": "byte",
+      "after": "byte"
+    },
+    "tolerance": 1e-10,
+    "limits": "Logical sizes only. No real allocations, UI throughput or GPU memory measured.",
+    "negative": "Decline a 48 MiB allocation until pins release.",
+    "reference": "Retain pin and newest preview at 56 MiB. The refusal must leave the newest preview in place. After release the 48 MiB request fits."
+  },
+  {
+    "id": "EXP-0315",
+    "name": "Recover the blind hex socket floor",
+    "domain": "B",
+    "fixture": "recess",
+    "architecture": "ARC-COMPONENT-001 at 0b025df5. Isolated W02-11 comparison.",
+    "annual_case": "W02-11",
+    "forge": [
+      "cad_service/__init__.py",
+      "cad_service/standard_parts.py"
+    ],
+    "links": [
+      "ALG-0315",
+      "SKL-0020"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0315",
+    "inputs": {
+      "head_mm": [
+        14,
+        14,
+        5
+      ],
+      "radius_mm": 3,
+      "depth_mm": [
+        4,
+        3.5
+      ]
+    },
+    "formula": "Subtract a regular hexagonal prism. Measure the lowest upward triangle and check removed volume against 3 sqrt(3) r² h / 2.",
+    "expected": {
+      "floor": 1,
+      "shallower": 1.5
+    },
+    "units": {
+      "floor": "mm",
+      "shallower": "mm"
+    },
+    "tolerance": 1e-10,
+    "limits": "Flat head fixture on a mesh boolean engine. No forging radii, bottom drill cone, strength or exact STEP claim.",
+    "negative": "Reject 5.2 mm depth under blind recess policy.",
+    "reference": "Report 1 mm remaining head floor within 0.001. Both depths leave positive material. Refuse zero floor as well as breakthrough."
+  },
+  {
+    "id": "EXP-0316",
+    "name": "Classify uncertain pitch measurements",
+    "domain": "B",
+    "fixture": "gauge",
+    "architecture": "ARC-COMPONENT-001 at 0b025df5. Isolated W02-14 comparison.",
+    "annual_case": "W02-14",
+    "forge": [
+      "cad_service/__init__.py",
+      "cad_service/standard_parts.py"
+    ],
+    "links": [
+      "ALG-0316",
+      "SKL-0020"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0316",
+    "inputs": {
+      "band_mm": [
+        7.1,
+        7.16
+      ],
+      "measured_mm": 7.15,
+      "half_width_mm": 0.02
+    },
+    "formula": "Compare the closed interval [x-u,x+u] with the allowed band. Distinguish subset, disjoint and partial intersection.",
+    "expected": {
+      "decision": "indeterminate",
+      "lower": 7.13,
+      "upper": 7.17
+    },
+    "units": {
+      "decision": "1",
+      "lower": "mm",
+      "upper": "mm"
+    },
+    "tolerance": 1e-10,
+    "limits": "Assumes a bounded error and inclusive fixture limits. No statistical confidence or prescribed conformity rule.",
+    "negative": "Reject inverted limit pair.",
+    "reference": "Return indeterminate because uncertainty crosses upper bound. Check the tangent upper endpoint and a fully disjoint reading separately."
+  },
+  {
+    "id": "EXP-0317",
+    "name": "Verify a radial coating allowance by volume",
+    "domain": "B",
+    "fixture": "coating",
+    "architecture": "ARC-COMPONENT-001 at 0b025df5. Isolated W02-15 comparison.",
+    "annual_case": "W02-15",
+    "forge": [
+      "cad_service/__init__.py",
+      "cad_service/standard_parts.py"
+    ],
+    "links": [
+      "ALG-0317",
+      "SKL-0020"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0317",
+    "inputs": {
+      "diameter_mm": 8,
+      "length_mm": 20,
+      "radial_um": 12
+    },
+    "formula": "Build an OCCT cylinder of radius r+t/1000 in mm for t in micrometres. Recover D = 2 sqrt(V/(pi L)).",
+    "expected": {
+      "bare": 8,
+      "coated": 8.024
+    },
+    "units": {
+      "bare": "mm",
+      "coated": "mm"
+    },
+    "tolerance": 1e-10,
+    "limits": "Uniform external layer on a plain cylindrical land at fixed length. No deposition variation, threads or fit decision.",
+    "negative": "Refuse thread flank correction from shank model.",
+    "reference": "Report 8.024 mm coated diameter within 0.001 before fit check. A 12 micrometre layer contributes twice to the diameter. Reject negative layers."
+  },
+  {
+    "id": "EXP-0318",
+    "name": "Reconcile grouped fasteners with tapped holes",
+    "domain": "B",
+    "fixture": "drawing",
+    "architecture": "ARC-COMPONENT-001 at 0b025df5. Isolated W02-20 comparison.",
+    "annual_case": "W02-20",
+    "forge": [
+      "cad_service/__init__.py",
+      "cad_service/standard_parts.py"
+    ],
+    "links": [
+      "ALG-0318",
+      "SKL-0020"
+    ],
+    "command": "python -B -m docs.engineering.research.trials.revalidate EXP-0318",
+    "inputs": {
+      "initial": [
+        "M8",
+        "M8",
+        "M8",
+        "M8"
+      ],
+      "replacement": "M8x1",
+      "revision": 8
+    },
+    "formula": "Resolve each bolt diameter and pitch with Forge. Compare installed holes by occurrence ID, group by both dimensions and require a current section.",
+    "expected": {
+      "coarse": 3,
+      "fine": 1,
+      "mismatch": 1,
+      "callout": "M8x1"
+    },
+    "units": {
+      "coarse": "1",
+      "fine": "1",
+      "mismatch": "1",
+      "callout": "1"
+    },
+    "tolerance": 1e-10,
+    "limits": "Detached section data only. No drawing rendering, tolerances, handedness or standards compliance.",
+    "negative": "Block issue with stale coarse section.",
+    "reference": "Show quantities three and one plus one incompatible hole. Bolt 3 alone needs a fine hole. Check the stored fields even if the revision stamp looks current."
+  }
+]

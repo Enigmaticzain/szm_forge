@@ -1,24 +1,24 @@
 {
   "additional_cpu_comparisons": 23,
   "annual_coverage": {
-    "annual": "534e4340d0a28c7eef06442cd15be605967133e0",
+    "annual": "d396f27d51d3c5d6165ee61451f1bbeca435b36c",
     "architecture": "0b025df5bba1f5231579585f610ba5debab4b39b",
     "cases": 1040,
     "cases_with": {
       "candidates": 0,
-      "experiments": 221,
+      "experiments": 222,
       "implementations": 316,
-      "missing_experiment": 819,
+      "missing_experiment": 818,
       "missing_implementation": 724,
       "missing_target_hardware": 1040,
       "prototypes": 100,
-      "rights_review": 126,
-      "special_terms": 43,
+      "rights_review": 125,
+      "special_terms": 44,
       "supplemental_comparison": 23
     },
     "comparison_sha256": "5ee7e397483a11e47e24878bc66743897c1bd91cca7c2d0e55731ef373ab127b",
     "comparisons": "trials/discovery/science.json",
-    "criteria_sha256": "3ad9217468b2c5a08cc38a9c49bef3f27241dddb5b354a22a4d96c5b6592b04a",
+    "criteria_sha256": "87cfad44bea742001e655ee105c5b6b46917ec2e35335c2c14f088109a82b756",
     "inputs": "planning-interface/annual-inputs.json",
     "matrix": "planning-interface/coverage.csv",
     "overlap_scope": "Repository identity only. Check revision, file, method and rights independently.",
@@ -107,19 +107,20 @@
       "migration": 48,
       "worker": 10400
     },
-    "selection_sha256": "7dca93771dd190b65bad92b499784c8f0ecee5ed6d3d6d77c7de8a70fd1d1d59",
-    "sha256": "62fef61eff4fa70bd957cdc8633dde202ce52e01dae98ac96abbc9bd3ecf7b21",
+    "selection_sha256": "0e58b9df45c2a29082566b2d38a09e7b7aee669568183520a608204d98f7d347",
+    "sha256": "5d13c2d6fe7287193ccbf42e0b5d7770b619c72efcb7cc7a87a6cc69de14028c",
     "status": {
       "full": 0,
-      "gap": 635,
-      "partial": 405
+      "gap": 637,
+      "partial": 403
     }
   },
   "annual_review_changes": {
-    "new_partial": 45,
-    "retained_gap": 464,
-    "retained_partial": 360,
-    "returned_to_gap": 171
+    "held_withdrawn": 10,
+    "new_proposals": 8,
+    "planner_open": 645,
+    "retained_gap": 627,
+    "retained_partial": 395
   },
   "as_of": "2026-12-27",
   "assignments": {
@@ -129,7 +130,55 @@
   "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
   "branch": "research/engineering-intelligence",
   "canonical": "docs/engineering/research/registry/README.md",
-  "distinct_technical_reviews": 57,
+  "current_replays": {
+    "160": {
+      "cadquery27_passed": 153,
+      "carried": 89,
+      "exact_refused": 3,
+      "full": 108,
+      "inputs": 111,
+      "mesh_passed": 152,
+      "mesh_refused": 3,
+      "mesh_skipped": 1,
+      "product": "18867c4aeb29e6c5cf91f1c3c017e1b2154c5723",
+      "relative_to": "a32664bf323eac3d0cce969742111b00a366c751",
+      "rerun": 19,
+      "sum_case_ns": 7534285811
+    },
+    "234": {
+      "cadquery27_passed": 161,
+      "carried": 89,
+      "exact_refused": 3,
+      "full": 108,
+      "inputs": 113,
+      "mesh_passed": 157,
+      "mesh_refused": 3,
+      "mesh_skipped": 4,
+      "product": "58975eff27ca11dc01a7a463d7f63740a73b70bb",
+      "relative_to": "691965f599d3b6839b78db01a04bebcb4a583ca1",
+      "rerun": 19,
+      "sum_case_ns": 7952023243
+    },
+    "local_tree": {
+      "carried": 19,
+      "full": 108,
+      "inputs": 113,
+      "product": "691965f599d3b6839b78db01a04bebcb4a583ca1",
+      "relative_to": "a32664bf323eac3d0cce969742111b00a366c751",
+      "rerun": 89,
+      "sum_case_ns": 7779287326
+    },
+    "main": {
+      "carried": 102,
+      "full": 108,
+      "inputs": 109,
+      "product": "ff73ca64526cb29b796ae9584efe8f7393f80638",
+      "relative_to": "5cc2c222dbda18180f8c05571dd58a9a0303f378",
+      "rerun": 6,
+      "sum_case_ns": 7554634488
+    }
+  },
+  "distinct_technical_reviews": 61,
   "earlier_repair": {
     "diagnostics": "docs/engineering/research/trials/products/diagnostics.json",
     "revision": "0b1521e7ce6740aeac45c9090207a5701f830957",
@@ -139,8 +188,20 @@
     "solver_suite_passed": 43
   },
   "historical_primary_blobs_rechecked_at_21107cdf": 42,
+  "historical_product_candidate": {
+    "carried": 24,
+    "diagnostics": "docs/engineering/research/trials/products/diagnostics.json",
+    "original_integrity_passed": 42,
+    "rerun": 76,
+    "revision": "a32664bf323eac3d0cce969742111b00a366c751",
+    "selected_cad_failed": 1,
+    "selected_cad_passed": 127,
+    "selected_cad_skipped": 1,
+    "solver_integrity_failures": 0,
+    "solver_suite_passed": 99
+  },
   "independent_physical_validation": false,
-  "indexed_records": 485,
+  "indexed_records": 513,
   "input_inventory": {
     "combined_prior_repositories": 107,
     "pr120_model_leads": 8,
@@ -166,13 +227,13 @@
   },
   "milestones": {
     "algorithms": {
-      "observed": 83,
-      "remaining": 417,
+      "observed": 91,
+      "remaining": 409,
       "target": 500
     },
     "dataset_records": {
-      "observed": 18,
-      "remaining": 282,
+      "observed": 19,
+      "remaining": 281,
       "target": 300
     },
     "distinct_professional_applications": {
@@ -181,8 +242,8 @@
       "target": 100
     },
     "investigated_repositories": {
-      "observed": 57,
-      "remaining": 943,
+      "observed": 61,
+      "remaining": 939,
       "target": 1000
     },
     "isolated_prototypes": {
@@ -191,69 +252,65 @@
       "target": 50
     },
     "model_identities": {
-      "observed": 8,
-      "remaining": 192,
+      "observed": 9,
+      "remaining": 191,
       "target": 200
     },
     "portable_specialist_skills": {
-      "observed": 18,
-      "remaining": 82,
+      "observed": 20,
+      "remaining": 80,
       "target": 100
     },
     "registered_experiments": {
-      "observed": 100,
+      "observed": 108,
       "remaining": 0,
       "target": 100
     }
   },
-  "online_evidence": "GitHub documentation, test, terms and source inspections. Hugging Face provider access HTTP 403. No supplier payload or model weights.",
+  "online_evidence": "20 pinned source roles, five NIST files including two simulation tables and four NASA files verified as data. GitLab Eigen identity only. HTTP 403 on direct SimReady and catalog probes. No weights or supplier scene downloaded.",
   "pending": [
-    "independent research review and planner adoption of the corrected annual scope",
-    "635 cases without a selected implementation or experiment",
-    "mesh rejection failure on PR 160 and product-pinned CAD service verification",
-    "supplier permissions, closure and measurements",
-    "model authorization and measured inference",
-    "real equipment histories and target hardware",
-    "laboratory validation and commercial review"
+    "Codex 3 final owner replay with product-pinned geometry",
+    "627 planner gaps for investigation, ten rejected comparisons for replacement and eight proposals for independent review",
+    "supplier permissions, dependency closure and calibration",
+    "model rights and measured inference",
+    "physical measurements, real histories, target hardware and commercial review",
+    "remaining milestones in planning-interface/targets.json"
   ],
   "prior_aliases": {
     "SRC-1019": "SRC-0302"
   },
-  "product_candidate": {
-    "carried": 24,
-    "diagnostics": "docs/engineering/research/trials/products/diagnostics.json",
-    "original_integrity_passed": 42,
-    "rerun": 76,
-    "revision": "a32664bf323eac3d0cce969742111b00a366c751",
-    "selected_cad_failed": 1,
-    "selected_cad_passed": 127,
-    "selected_cad_skipped": 1,
-    "solver_integrity_failures": 0,
-    "solver_suite_passed": 99
-  },
   "registered": {
     "kinds": {
-      "ALG": 83,
+      "ALG": 91,
       "CAP": 25,
-      "DAT": 18,
-      "EXP": 100,
+      "DAT": 19,
+      "EXP": 108,
       "FEA": 5,
-      "LIC": 57,
+      "LIC": 61,
       "MAT": 1,
-      "MOD": 8,
+      "MOD": 9,
       "PRT": 50,
       "REF": 3,
-      "SKL": 18,
-      "SRC": 117
+      "SKL": 20,
+      "SRC": 121
     },
     "repositories": {
       "R0": 0,
       "R1": 60,
-      "R2": 47,
+      "R2": 51,
       "R3": 8,
       "R4": 2,
       "R5": 0
     }
+  },
+  "remaining_queue": {
+    "actions": {
+      "independent review": 8,
+      "investigate": 627,
+      "replace rejected comparison": 10
+    },
+    "path": "docs/engineering/research/planning-interface/remaining.csv",
+    "size": 645
   },
   "return_file": "docs/reports/ops-engineering-intelligence/return.json",
   "reviewed_before_publication": {
@@ -284,7 +341,7 @@
     "156": {
       "branch": "planning/2027-audit",
       "draft": true,
-      "revision": "534e4340d0a28c7eef06442cd15be605967133e0",
+      "revision": "d396f27d51d3c5d6165ee61451f1bbeca435b36c",
       "state": "OPEN"
     },
     "157": {
@@ -296,7 +353,7 @@
     "158": {
       "branch": "research/engineering-intelligence",
       "draft": true,
-      "revision": "8b9b891d0cfc65bdfb7793387b9e1ae8eb1d581e",
+      "revision": "d5606278c452f451328a0df5cd17a0c2a23e83b8",
       "state": "OPEN"
     },
     "159": {
@@ -308,14 +365,20 @@
     "160": {
       "branch": "repair/core-engineering-2027",
       "draft": true,
-      "revision": "a32664bf323eac3d0cce969742111b00a366c751",
+      "revision": "18867c4aeb29e6c5cf91f1c3c017e1b2154c5723",
+      "state": "OPEN"
+    },
+    "234": {
+      "branch": "fix/core-integration-2027",
+      "draft": true,
+      "revision": "58975eff27ca11dc01a7a463d7f63740a73b70bb",
       "state": "OPEN"
     }
   },
   "screened_prior_leads": 75,
   "source_decisions": {
-    "conditional": 27,
-    "review": 30
+    "conditional": 30,
+    "review": 31
   },
   "supplemental_cad": {
     "exact_cad_passed": 129,
@@ -336,13 +399,23 @@
           "research": "80afc17e8bf43de77f68f2f21d8291bfdadf89e8"
         }
       ],
-      "digest": "256db6a8bf241ef54438b62d9c3fffae585dabb6260c55b24e113fd5955936cf",
+      "digest": "6ce4844d4e70cd432250233ac4556628522f6eba9e096108e24c7fdf47e9a3f9",
       "previous_capture": {
         "digest": "dcc3187899cd54b0d9279d1b812267dc9c3a772210e78223fb1bee315f218625",
         "research": "5df0758ee3723fb2b50b3a34015e8a7478692863"
       },
       "prior_digest": "59bdc5011da1e128769216b74655b4a98d23a78d6b946826992c07442f99378f",
-      "review": "Fixed shaft placement and duplicate reporting affect EXP-0231 and EXP-0232. Remaining 98 numerical observations unchanged. Product solver integrity checks still fail."
+      "review": "Fixed shaft placement and duplicate reporting affect EXP-0231 and EXP-0232. Remaining 98 numerical observations unchanged. Product solver integrity checks still fail.",
+      "v2_digest": "256db6a8bf241ef54438b62d9c3fffae585dabb6260c55b24e113fd5955936cf",
+      "v3_digest": "6b82fe4c2099b91f50f7076287b59013a0a6200431bfccc502ece54d3b0db849"
+    },
+    "18867c4aeb29e6c5cf91f1c3c017e1b2154c5723": {
+      "digest": "c3e24744f5931f6dabb26c584331829caa4976e18064d37c248d223f88edb725",
+      "review": "PR 160. All 108 observations agree with a32664bf3. Mesh and separate exact probes each reject three inconsistent inputs. Owner acceptance remains open."
+    },
+    "58975eff27ca11dc01a7a463d7f63740a73b70bb": {
+      "digest": "73e34100249e156da9c34c34edf10a56c0129a134627690ec8accc0d93b0715b",
+      "review": "PR 234. All 108 observations agree with 691965f59. Mesh and separate exact probes each reject three inconsistent inputs. Owner acceptance remains open."
     },
     "5cc2c222dbda18180f8c05571dd58a9a0303f378": {
       "archived_captures": [
@@ -351,8 +424,16 @@
           "research": "80afc17e8bf43de77f68f2f21d8291bfdadf89e8"
         }
       ],
-      "digest": "ea5756975b5e6a0cad55723fa912b5c711ce6443ec3c7f8abcf00f96c89a1ff4",
-      "review": "Main with semantic mate references. EXP-0273 validates a transient empty mate report separately from complete authored data. All 100 results agree with 87d74bdfa."
+      "digest": "307951e3d4d9ce7fbe53e8fc1db952cc28c346f90f75bda6087c9e16d397bba9",
+      "review": "Main with semantic mate references. EXP-0273 validates a transient empty mate report separately from complete authored data. All 100 results agree with 87d74bdfa.",
+      "v2_digest": "ea5756975b5e6a0cad55723fa912b5c711ce6443ec3c7f8abcf00f96c89a1ff4",
+      "v3_digest": "5429b76682103214b2b9496a5880a348d36fa03c567b99e6e2c6fb49507b00cc"
+    },
+    "691965f599d3b6839b78db01a04bebcb4a583ca1": {
+      "digest": "b6f2a717eb2fbcca79527cc3dd0b8b668eb6668a1f3fb8f2e1bb12b5625e577c",
+      "object_type": "tree",
+      "review": "Local combined Git tree. Two reviewed comparator profiles. All observations agree with a32664bf3. Independent owner integration remains open.",
+      "v3_digest": "f8083be353b13f5177a9a3a599a64c040af5a15bdd6ccd621b66592221998bbe"
     },
     "87d74bdfa2f33cd3582ba32a1b3a93b7569efb97": {
       "archived_captures": [
@@ -361,16 +442,20 @@
           "research": "80afc17e8bf43de77f68f2f21d8291bfdadf89e8"
         }
       ],
-      "digest": "a68fe8337787e0711c7a6b7729d6ca348068ebc29ccd044dff6995cdba9fbeb2",
+      "digest": "5cfcca6b6841c8e4669998d85ab69fe19a390c0d0b7c0330b8b0a8aeaa12bf33",
       "previous_capture": {
         "digest": "80061181203688091a866ee57de7d4de0f306cb3b48c0393d4094164ff1a4d84",
         "research": "5df0758ee3723fb2b50b3a34015e8a7478692863"
       },
-      "review": "Main requires attributable local evidence. Complete synthetic claims and reject absent evidence. All outcomes match the baseline."
+      "review": "Main requires attributable local evidence. Complete synthetic claims and reject absent evidence. All outcomes match the baseline.",
+      "v2_digest": "a68fe8337787e0711c7a6b7729d6ca348068ebc29ccd044dff6995cdba9fbeb2",
+      "v3_digest": "b1a158f573490337db915ef30c33157dad8c31c6ff25027375e1a89d992b636b"
     },
     "a32664bf323eac3d0cce969742111b00a366c751": {
-      "digest": "482e1e4e64fc729cb7d784c3f469f3916f63746013993253c7f5094f0e3f7cec",
-      "review": "Earlier authored unit validation changes the rejection reason for EXP-0279. All 100 observations agree with 0b1521e7. Its 34 solver failures now pass. The mesh path still fails a separate rejection test."
+      "digest": "658391ac44447abcbf8a61e8f001ada40098f38326aca0b42835a9b8afe88c61",
+      "review": "Earlier authored unit validation changes the rejection reason for EXP-0279. All 100 observations agree with 0b1521e7. Its 34 solver failures now pass. The mesh path still fails a separate rejection test.",
+      "v2_digest": "482e1e4e64fc729cb7d784c3f469f3916f63746013993253c7f5094f0e3f7cec",
+      "v3_digest": "ff584bf5d8f167d0055705da79bd9f45a60fcc0c92ddd0bb3bbb7cb8cb55d185"
     },
     "a65c9ab12fd599aa3c3e505e8011b11e25c0b1e8": {
       "archived_captures": [
@@ -379,13 +464,15 @@
           "research": "80afc17e8bf43de77f68f2f21d8291bfdadf89e8"
         }
       ],
-      "digest": "5a09bd89ab3e46094ac728e044e44783270e110e849b16b3775c3458be06a1ee",
+      "digest": "60b1a27b710312a0f5e13b11db1d7db59b8a1c61a421ab8ebe5ef371b0dbf87f",
       "previous_capture": {
         "digest": "775196543cf8c971ac2f3fe353521914e56b0c3723dfb5b46ec037b6bd10b05e",
         "research": "5df0758ee3723fb2b50b3a34015e8a7478692863"
       },
       "prior_digest": "73e6e1ec37f395e7065722b29a2d117975eff62010278109a95c20187b14d2ef",
-      "review": "Jobs, CAD and telemetry changes. All observations unchanged from baseline. See separate spool, box and stream tests."
+      "review": "Jobs, CAD and telemetry changes. All observations unchanged from baseline. See separate spool, box and stream tests.",
+      "v2_digest": "5a09bd89ab3e46094ac728e044e44783270e110e849b16b3775c3458be06a1ee",
+      "v3_digest": "bf21aa11e7e3f38270b661f487834ab315f592b19b17ea0752f37b84000655c4"
     },
     "d460619d3b59452c34334a6e7846a3cb313b80fb": {
       "archived_captures": [
@@ -394,13 +481,20 @@
           "research": "80afc17e8bf43de77f68f2f21d8291bfdadf89e8"
         }
       ],
-      "digest": "6853cd96d258555f77a6a9d5c1e4a86a5014d93bfcd6fb90ba5c121d38bbedbb",
+      "digest": "c7b1d1a721fb3efe72d30448096456abfd083f6b0dfc338522988b0fe91d61d9",
       "previous_capture": {
         "digest": "082e14468c67b14cb832ea40cd57ec3d81d784377dfafbeb6c43d1ed85974834",
         "research": "5df0758ee3723fb2b50b3a34015e8a7478692863"
       },
       "prior_digest": "44114f8609488b4aaf72fd1f4effc29ba055babda8417902daa621b4f9e4b792",
-      "review": "Baseline. Original gear interference and unreported duplicate reproduced alongside fifty additions."
+      "review": "Baseline. Original gear interference and unreported duplicate reproduced alongside fifty additions.",
+      "v2_digest": "6853cd96d258555f77a6a9d5c1e4a86a5014d93bfcd6fb90ba5c121d38bbedbb",
+      "v3_digest": "f9a6649e5553c4f5352bec0cf29a2b7d259ce298e07f3be1f2a7596f953c6b46"
+    },
+    "ff73ca64526cb29b796ae9584efe8f7393f80638": {
+      "digest": "116a08efa9fc8ff78e1b4ff49dd16831a7850fa96b598e5e33dc849da0d5bea8",
+      "review": "CAD request guard and origin changes. All six refreshed observations match 5cc2c222d. Historical gear interference and missed duplicate remain counterexamples.",
+      "v3_digest": "174433bf856d2f263ff8f1f9e24547b2ecd4c47ebcc97b6b112d6026d962226f"
     }
   }
 }

@@ -1,4 +1,4 @@
-{"annual":"534e4340d0a28c7eef06442cd15be605967133e0","architecture":"0b025df5bba1f5231579585f610ba5debab4b39b","counts":{"worker":10400,"gate":532,"migration":48},"weeks":{"W01":
+{"annual":"d396f27d51d3c5d6165ee61451f1bbeca435b36c","architecture":"0b025df5bba1f5231579585f610ba5debab4b39b","counts":{"worker":10400,"gate":532,"migration":48},"weeks":{"W01":
 {"first":68,"route":"cad_service/documents.py:DocumentStore","cases":[
 {"title":"Project lineage","requirement":"Fork revision R7 of the plate using a persistent project key and parent pointer","comparator":"Fork has distinct project key and resolves R7 read-only","negative":"Refuse a parent pointing to the child","pins":["U077","U026"]},
 {"title":"Occurrence identity","requirement":"Instance a single bolt definition at four corners and rename two instances identically","comparator":"Four selectable occurrence IDs resolve to one definition after reopen","negative":"Reject duplicate occurrence keys","pins":["U077","U026"]},

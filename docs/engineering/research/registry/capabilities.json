@@ -69,7 +69,12 @@
       "ALG-0104",
       "SKL-0003",
       "REF-0003",
-      "EXP-0007"
+      "EXP-0007",
+      "SKL-0020",
+      "EXP-0315",
+      "EXP-0316",
+      "EXP-0317",
+      "EXP-0318"
     ],
     "approach": "Trace the measured thread section before changing pitch. Check both mates, then run load sharing with separately justified stiffnesses.",
     "gaps": "Lead cannot establish allowable clamp load or friction. Confirm grade and engagement.",
@@ -542,12 +547,21 @@
       "SKL-0017",
       "EXP-0273",
       "EXP-0278",
-      "FEA-0004"
+      "FEA-0004",
+      "SRC-1231",
+      "SRC-1232",
+      "SRC-1233",
+      "SRC-1234",
+      "SKL-0019",
+      "EXP-0311",
+      "EXP-0312",
+      "EXP-0313",
+      "EXP-0314"
     ],
     "assignments": [],
     "approach": "Stage edits on isolated revisions, sort dependencies and reopen the saved document.",
     "alternative": "Compare with a clean rebuild from authored inputs.",
-    "gaps": "Distributed storage, crash recovery and branch retention remain open.",
+    "gaps": "Persisted branch retention, distributed publication and recovery after process termination remain open.",
     "complexity": "medium",
     "case_only": true
   },

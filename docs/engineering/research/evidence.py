@@ -15,7 +15,7 @@ BASE = "d460619d3b59452c34334a6e7846a3cb313b80fb"
 PREVIOUS = "a65c9ab12fd599aa3c3e505e8011b11e25c0b1e8"
 REPAIR = "0b1521e7ce6740aeac45c9090207a5701f830957"
 HISTORICAL = "56fb5c3e4bfe45c35c89918524ae6843a1f24e35ca6ae42ea7e603d50f6dc9f6"
-EXTENSIONS = ("rotation", "supplier", "lineage", "transients")
+EXTENSIONS = ("rotation", "supplier", "lineage", "transients", "early")
 check = reg.check
 
 
@@ -230,7 +230,10 @@ def approved(product):
     if "v2_digest" in pins[product]:
         archived = reg.HERE / PRODUCTS / "v2" / (product + ".json")
         check(reg.fingerprint(archived) == pins[product]["v2_digest"], "v2 digest " + product)
-    file = PRODUCTS + "v3/" + product + ".json"
+    archived = reg.HERE / PRODUCTS / "v3" / (product + ".json")
+    if "v3_digest" in pins[product]:
+        check(reg.fingerprint(archived) == pins[product]["v3_digest"], "v3 digest " + product)
+    file = PRODUCTS + "v4/" + product + ".json"
     check(reg.fingerprint(reg.HERE / file) == pins[product]["digest"], "receipt digest " + product)
     row = reg.read(file)
     check(row["product"] == product and pins[product]["review"].strip(), "product review")

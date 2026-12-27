@@ -49,7 +49,7 @@ class Expansion(unittest.TestCase):
         self.assertEqual(len(seen.intersection(self.plan["assignments"])), 22)
 
     def test_gap_and_invalid_id(self):
-        packet = library.packet(self.records, self.plan, "68.001")
+        packet = library.packet(self.records, self.plan, "68.005")
         self.assertEqual(packet["annual_case"]["status"], "gap")
         self.assertTrue(packet["annual_case"]["planning_references"])
         self.assertEqual(packet["evidence"], {})

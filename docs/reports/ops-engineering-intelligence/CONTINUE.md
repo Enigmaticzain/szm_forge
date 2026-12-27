@@ -10,13 +10,13 @@ git worktree list
 git fetch --no-tags origin main research/engineering-intelligence
 git branch --show-current
 git rev-parse HEAD origin/main
-git ls-remote origin refs/pull/120/head refs/pull/151/head refs/pull/154/head refs/pull/155/head refs/pull/156/head refs/pull/157/head refs/pull/158/head refs/pull/159/head refs/pull/160/head
-git fetch --no-tags origin 534e4340d0a28c7eef06442cd15be605967133e0
+git ls-remote origin refs/pull/120/head refs/pull/151/head refs/pull/154/head refs/pull/155/head refs/pull/156/head refs/pull/157/head refs/pull/158/head refs/pull/159/head refs/pull/160/head refs/pull/234/head
+git fetch --no-tags origin d396f27d51d3c5d6165ee61451f1bbeca435b36c
 git fetch --no-tags origin 0b025df5bba1f5231579585f610ba5debab4b39b
 R=docs/engineering/research
 python3 -B "$R/library.py" check --annual
 python3 -B "$R/catalog.py" --architecture
-python3 -B -m unittest docs.engineering.research.library_checks docs.engineering.research.lab.checks docs.engineering.research.stage_checks
+python3 -B -m unittest docs.engineering.research.library_checks docs.engineering.research.lab.checks docs.engineering.research.stage_checks docs.engineering.research.profile_checks docs.engineering.research.trials.early.checks
 python3 -B "$R/lab/run.py" --check
 python3 -B "$R/library.py" packet 19.003
 ```
@@ -40,7 +40,22 @@ python3 -B -m unittest scripts.test_plan scripts.test_dispatch
 
 See [drawing controls](../../engineering/research/guides/features.md) for the separate overlay. Compare receipts without the duration and traced allocation fields. Investigate numerical changes before replacing results. For fresh GitHub evidence use the [bounded checker](../../engineering/research/registry/README.md). If a network call fails, preserve the old pin and receipt, record the failure and continue offline.
 
-## Third checkpoint
+## Combined owner review
+
+Use the [Codex 3 procedure](../../engineering/research/trials/products/combined.md). Compare the latest public owner revision with 58975eff2. Review any differences and repeat both the scoped and full captures. Keep the separate 2.7 comparison distinct from production pins. Cross-check the status of all 108 cases and the original mesh rejection before acceptance.
+
+```sh
+git fetch --no-tags origin ff73ca64526cb29b796ae9584efe8f7393f80638
+git fetch --no-tags origin 18867c4aeb29e6c5cf91f1c3c017e1b2154c5723
+git fetch --no-tags origin 58975eff27ca11dc01a7a463d7f63740a73b70bb
+python3 -B "$R/library.py" --json packet W01-05
+python3 -B "$R/library.py" --json packet W09-14
+python3 -B -m docs.engineering.research.trials.early.refresh
+```
+
+Continue from the [645 cases](../../engineering/research/planning-interface/remaining.csv). Confirm W01-01, 03, 11 and 20 and W02-11, 14, 15 and 20 with the planner. Do not count them closed in advance. For W01-05 test composition and inverse of a child translation under a rotated parent. For W01-06 preserve only explicit overrides after master changes. For W09-14 require a rated-life convention and independent revolution calculation. A static reaction split cannot substitute. Retain [rejected evidence and reasons](../../engineering/research/planning-interface/planner-review.json) as history. Use the [target counts and existing source IDs](../../engineering/research/planning-interface/targets.json) before assigning new identities.
+
+## Third checkpoint history
 
 Read [the product review](../../engineering/research/trials/products/README.md) before comparing any new PR 160 head. The stored captures cover d460619d3, a65c9ab12, 0b1521e7, a32664bf3 and main at 87d74bdfa and 5cc2c222d. Overlay the complete research scope on a reviewed detached product tree, including this report folder and the replay skill for link checks. Do not merge or write the product branches.
 
@@ -57,9 +72,8 @@ python3 -B "$R/library.py" --json packet W24-19
 OPENBLAS_NUM_THREADS=1 "$P" -B -m docs.engineering.research.trials.discovery.compare
 ```
 
-1. Recheck the [mesh rejection failure](../../engineering/research/trials/products/README.md#solver-and-measurement-repair-at-a32664bf3) on the next product repair. Require refusal for each bad field and an unchanged clean result. Repeat the separate exact comparison with the product pins. CadQuery 2.7 refused all three inconsistent inputs. Keep 0b1521e7 as the solver counterexample. Its original 42 tests passed on a32664bf3.
-2. For W01-01 test fork identity, immutable parent revision R7 and cycle refusal. W01-11 needs branch retention after undo. A FreeCAD abort test cannot prove that. For W04-07 test interrupted journal replay before writing a real project. W05-12 needs a signed angle through 180 degrees. Do not reuse a cosine-only residual.
-3. Pursue W14-10 representability, W20-15 conservation, W37-01 certificate changes and W38-16 competing risks with independent numerical references. Select only source files actually inspected. Require observed validity ranges and a new review for each R4 or R5 decision.
+1. For W04-07 test interrupted journal replay before writing a real project. W05-12 needs a signed angle through 180 degrees. Do not reuse a cosine-only residual.
+2. Pursue W14-10 representability, W20-15 conservation, W37-01 certificate changes and W38-16 competing risks with independent numerical references. Select only source files actually inspected. Require observed validity ranges and a new review for each R4 or R5 decision.
 
 ## Continuing research work
 

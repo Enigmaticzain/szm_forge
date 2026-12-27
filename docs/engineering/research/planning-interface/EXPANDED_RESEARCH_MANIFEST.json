@@ -105,7 +105,7 @@
       "version": "8c75ae75176236f233824e9a0483c26a69e6dfec"
     }
   },
-  "annual_preview": "534e4340d0a28c7eef06442cd15be605967133e0",
+  "annual_preview": "d396f27d51d3c5d6165ee61451f1bbeca435b36c",
   "annual_selection": "registry/annual.json",
   "architecture": "https://github.com/Enigmaticzain/szm_forge/blob/0b025df5bba1f5231579585f610ba5debab4b39b/docs/engineering/core-architecture/ARCHITECTURE_MANIFEST.json",
   "architecture_preview": "0b025df5bba1f5231579585f610ba5debab4b39b",
@@ -420,7 +420,11 @@
         "ALG-0101",
         "ALG-0102",
         "ALG-0103",
-        "ALG-0104"
+        "ALG-0104",
+        "ALG-0315",
+        "ALG-0316",
+        "ALG-0317",
+        "ALG-0318"
       ],
       "alternative": "Keep a simplified envelope for large assemblies.",
       "approach": "Trace the measured thread section before changing pitch. Check both mates, then run load sharing with separately justified stiffnesses.",
@@ -432,7 +436,11 @@
         "EXP-0101",
         "EXP-0102",
         "EXP-0103",
-        "EXP-0104"
+        "EXP-0104",
+        "EXP-0315",
+        "EXP-0316",
+        "EXP-0317",
+        "EXP-0318"
       ],
       "feature_ids": [],
       "forge": [
@@ -442,6 +450,7 @@
         "agent_plans/sets/6/6.003.md",
         "ai_service/solvers/beam.py",
         "ai_service/solvers/mechanics.py",
+        "cad_service/__init__.py",
         "cad_service/standard_parts.py",
         "cad_service/thread_records.py",
         "tests/test_cad_plate_hole.py",
@@ -464,7 +473,8 @@
         "REF-0003"
       ],
       "skill_ids": [
-        "SKL-0003"
+        "SKL-0003",
+        "SKL-0020"
       ],
       "source_ids": [
         "SRC-0103",
@@ -1510,7 +1520,11 @@
     "CAP-0024": {
       "algorithm_ids": [
         "ALG-0273",
-        "ALG-0278"
+        "ALG-0278",
+        "ALG-0311",
+        "ALG-0312",
+        "ALG-0313",
+        "ALG-0314"
       ],
       "alternative": "Compare with a clean rebuild from authored inputs.",
       "approach": "Stage edits on isolated revisions, sort dependencies and reopen the saved document.",
@@ -1519,12 +1533,17 @@
       "domain": "A",
       "experiment_ids": [
         "EXP-0273",
-        "EXP-0278"
+        "EXP-0278",
+        "EXP-0311",
+        "EXP-0312",
+        "EXP-0313",
+        "EXP-0314"
       ],
       "feature_ids": [
         "FEA-0004"
       ],
       "forge": [
+        "cad_service/__init__.py",
         "cad_service/assembly_report.py",
         "cad_service/bounds.py",
         "cad_service/documents.py",
@@ -1535,11 +1554,15 @@
         "cad_service/standard_parts.py",
         "data/knowledge/materials.json"
       ],
-      "gaps": "Distributed storage, crash recovery and branch retention remain open.",
+      "gaps": "Persisted branch retention, distributed publication and recovery after process termination remain open.",
       "id": "CAP-0024",
       "license_ids": [
         "LIC-1211",
-        "LIC-1221"
+        "LIC-1221",
+        "LIC-1231",
+        "LIC-1232",
+        "LIC-1233",
+        "LIC-1234"
       ],
       "material_ids": [],
       "model_ids": [],
@@ -1549,11 +1572,16 @@
       ],
       "reference_ids": [],
       "skill_ids": [
-        "SKL-0017"
+        "SKL-0017",
+        "SKL-0019"
       ],
       "source_ids": [
         "SRC-1211",
-        "SRC-1221"
+        "SRC-1221",
+        "SRC-1231",
+        "SRC-1232",
+        "SRC-1233",
+        "SRC-1234"
       ]
     },
     "CAP-0025": {
@@ -1604,7 +1632,10 @@
     }
   },
   "format": "szm-capabilities-v1",
+  "planner_review": "planning-interface/planner-review.json",
   "product_evidence": "trials/products/index.json",
+  "remaining_targets": "planning-interface/targets.json",
+  "research_queue": "planning-interface/remaining.csv",
   "scope": "Research only. Confirm the issued task, product revision, units and rights before use.",
   "source_aliases": {
     "SRC-1019": "SRC-0302"
@@ -2122,6 +2153,42 @@
       "name": "FiPy",
       "source": "https://github.com/usnistgov/fipy/blob/5a5ac4b187c06173235ab15ead3c9440d6f20ee2/fipy/terms/explicitUpwindConvectionTerm.py#L9",
       "symbol": "ExplicitUpwindConvectionTerm._getOldAdjacentValues and _getWeight"
+    },
+    "SRC-1231": {
+      "commercial": "conditional",
+      "hardware": "Source review only. Isolated CPU fixture has no target device evidence.",
+      "license": "BSD-3-Clause",
+      "maturity": "R2",
+      "name": "NetworkX ancestry validation",
+      "source": "https://github.com/networkx/networkx/blob/b8ddbea92fd41f6c6086d73197922bceed6d9924/networkx/algorithms/dag.py#L229",
+      "symbol": "networkx.algorithms.dag.topological_generations"
+    },
+    "SRC-1232": {
+      "commercial": "conditional",
+      "hardware": "Source review only. Isolated CPU fixture has no target device evidence.",
+      "license": "BSD-3-Clause",
+      "maturity": "R2",
+      "name": "Python JSON Patch identity-preserving reorder",
+      "source": "https://github.com/stefankoegl/python-json-patch/blob/5b0b1e1d95a92ed9803e6f5518dc42399bf4e9f0/jsonpatch.py#L677",
+      "symbol": "jsonpatch.MoveOperation._apply"
+    },
+    "SRC-1233": {
+      "commercial": "review",
+      "hardware": "Source review only. Isolated CPU fixture has no target device evidence.",
+      "license": "Apache-2.0 OR GPL-2.0-or-later",
+      "maturity": "R2",
+      "name": "Dulwich conditional branch publication",
+      "source": "https://github.com/jelmer/dulwich/blob/be034fb6942c78d2645cd2f48aea9e51f869823b/dulwich/refs.py#L1264",
+      "symbol": "DiskRefsContainer.set_if_equals"
+    },
+    "SRC-1234": {
+      "commercial": "conditional",
+      "hardware": "Source review only. Isolated CPU fixture has no target device evidence.",
+      "license": "MIT",
+      "maturity": "R2",
+      "name": "Cachetools weighted LRU",
+      "source": "https://github.com/tkem/cachetools/blob/e1d6511a04d61a819c61691965b5bbdc7511418c/src/cachetools/__init__.py#L342",
+      "symbol": "Cache.__setitem__ and LRUCache.popitem"
     }
   }
 }

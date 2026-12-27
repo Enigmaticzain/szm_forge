@@ -1,13 +1,13 @@
 {
-  "annual": "534e4340d0a28c7eef06442cd15be605967133e0",
+  "annual": "d396f27d51d3c5d6165ee61451f1bbeca435b36c",
   "architecture": "0b025df5bba1f5231579585f610ba5debab4b39b",
   "inputs": "planning-interface/annual-inputs.json",
   "matrix": "planning-interface/coverage.csv",
   "comparisons": "trials/discovery/science.json",
   "comparison_sha256": "5ee7e397483a11e47e24878bc66743897c1bd91cca7c2d0e55731ef373ab127b",
-  "criteria_sha256": "3ad9217468b2c5a08cc38a9c49bef3f27241dddb5b354a22a4d96c5b6592b04a",
-  "selection_sha256": "7dca93771dd190b65bad92b499784c8f0ecee5ed6d3d6d77c7de8a70fd1d1d59",
-  "sha256": "62fef61eff4fa70bd957cdc8633dde202ce52e01dae98ac96abbc9bd3ecf7b21",
+  "criteria_sha256": "87cfad44bea742001e655ee105c5b6b46917ec2e35335c2c14f088109a82b756",
+  "selection_sha256": "0e58b9df45c2a29082566b2d38a09e7b7aee669568183520a608204d98f7d347",
+  "sha256": "5d13c2d6fe7287193ccbf42e0b5d7770b619c72efcb7cc7a87a6cc69de14028c",
   "cases": 1040,
   "phases_per_case": 10,
   "rows": {
@@ -97,18 +97,18 @@
   "overlap_scope": "Repository identity only. Check revision, file, method and rights independently.",
   "status": {
     "full": 0,
-    "partial": 405,
-    "gap": 635
+    "partial": 403,
+    "gap": 637
   },
   "cases_with": {
     "implementations": 316,
     "missing_implementation": 724,
     "candidates": 0,
-    "experiments": 221,
-    "missing_experiment": 819,
+    "experiments": 222,
+    "missing_experiment": 818,
     "supplemental_comparison": 23,
-    "rights_review": 126,
-    "special_terms": 43,
+    "rights_review": 125,
+    "special_terms": 44,
     "missing_target_hardware": 1040,
     "prototypes": 100
   }

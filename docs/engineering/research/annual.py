@@ -8,9 +8,10 @@ import json
 import re
 
 if __package__:
-    from . import register as reg
+    from . import register as reg, backlog
 else:
     import register as reg
+    import backlog
 
 check = reg.check
 ARCH = "0b025df5bba1f5231579585f610ba5debab4b39b"
@@ -171,6 +172,15 @@ def context(records):
             num = entry["first"] + phase
             check(num not in index, week + " set overlap")
             index[num] = (week, phase + 1)
+    inputs["planner"] = reg.read(backlog.PLANNER)
+    decisions = inputs["planner"]
+    check(decisions["annual"] == reg.ANNUAL, "planner review revision")
+    check(
+        len(decisions["gaps"]) == len(set(decisions["gaps"])) == 635
+        and len(decisions["held"]) == 10
+        and not set(decisions["held"]).intersection(decisions["gaps"]),
+        "planner review partition",
+    )
     inputs["science"] = science(records, review)
     return inputs, review, index
 
@@ -219,6 +229,12 @@ def coverage(records, ctx, key):
     src = [i for i in refs if i.startswith("SRC-")]
     exp = [i for i in refs if i.startswith("EXP-")]
     check(not refs or caps, key + " capability")
+    planner_status = backlog.state(inputs["planner"], key)
+    if planner_status == "held":
+        check(not refs and key not in inputs["science"]["cases"], key + " planner hold")
+    for test in exp:
+        if "annual_case" in records[test] and test.startswith("EXP-031"):
+            check(records[test]["annual_case"] == key, key + " early case mismatch")
     impl = [i for i in src if records[i]["maturity"] >= "R2"]
     pending = [i for i in src if i not in impl]
     for experiment in exp:
@@ -242,6 +258,7 @@ def coverage(records, ctx, key):
         prototypes=prs,
         supplemental_comparison=key in inputs["science"]["cases"],
         status="partial" if impl or exp else "gap",
+        planner_status=planner_status,
         missing_implementation=not impl,
         missing_experiment=not exp,
         rights_review=[i for i in src if records[i]["commercial"] != "conditional"],
@@ -280,6 +297,7 @@ def lookup(records, request, ctx=None):
     # Planner criteria are acceptance targets, never observations. Only the
     # explicitly selected case edges provide a module or reproducible evidence.
     row.update(
+        hold_reason=inputs["planner"]["held"].get(row["case"], {}).get("reason"),
         requirement=criteria["requirement"],
         comparator=criteria["comparator"],
         negative=criteria["negative"],
@@ -371,4 +389,8 @@ def documents(records):
             )
         },
     )
-    return {MATRIX: text, SUMMARY: json.dumps(summary, indent=2, ensure_ascii=False) + "\n"}
+    return {
+        **backlog.documents(records, ctx[0], rows),
+        MATRIX: text,
+        SUMMARY: json.dumps(summary, indent=2, ensure_ascii=False) + "\n",
+    }

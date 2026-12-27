@@ -17,7 +17,7 @@ else:
 
 ROOT, HERE = catalog.ROOT, catalog.HERE
 PREFIX = HERE.relative_to(ROOT).as_posix()
-ANNUAL = "534e4340d0a28c7eef06442cd15be605967133e0"
+ANNUAL = "d396f27d51d3c5d6165ee61451f1bbeca435b36c"
 SOURCE_ALIASES = {"SRC-1019": "SRC-0302"}
 BRANCH = "research/engineering-intelligence"
 TYPES = "SRC ALG DAT MOD MAT FEA EXP SKL PRT REF LIC CAP".split()
@@ -397,6 +397,9 @@ def register():
         "transients/algorithms",
         "discovery/src",
         "discovery/features",
+        "early/src",
+        "early/algorithms",
+        "early/external",
     ):
         for item in read("trials/" + table + ".json"):
             insert(item)
