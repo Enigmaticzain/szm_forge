@@ -390,7 +390,7 @@ def _dependencies_for_kind(kind: str, dependencies: Optional[Sequence[str]]) -> 
     return canonical
 
 
-def _revision(document: Mapping[str, Any]) -> int:
+def document_revision(document: Mapping[str, Any]) -> int:
     revision = document.get("revision")
     if type(revision) is not int or revision < 1:
         raise ResultValidityError("document revision must be a positive integer")
@@ -419,7 +419,7 @@ def capture_result_request(
     document_id = document.get("id")
     if not isinstance(document_id, str) or not document_id.strip():
         raise ResultValidityError("document id must be a non-empty string")
-    revision = _revision(document)
+    revision = document_revision(document)
     resolved_dependencies = _dependencies_for_kind(kind, dependencies)
     fingerprints = fingerprints_for(document, resolved_dependencies)
     return ResultRequest(
@@ -565,7 +565,7 @@ def result_stale_reason(document: Mapping[str, Any], result: Mapping[str, Any]) 
         return "invalid_result_record"
     try:
         _document_schema_version(document)
-        current_revision = _revision(document)
+        current_revision = document_revision(document)
     except ResultValidityError:
         return "unsupported_document_schema_or_revision"
     if (

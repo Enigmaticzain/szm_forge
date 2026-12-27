@@ -65,7 +65,7 @@ from cad_service.bom_validation import positive
 from cad_service.result_validity import (
     RESULT_VALIDITY_VERSION, ResultRequest, ResultRequestRegistry, ResultValidityError,
     StaleResultError, migrate_result_validity, result_is_current,
-    document_fingerprints, requires_generator_evidence,
+    document_fingerprints, document_revision, requires_generator_evidence,
 )
 
 
@@ -385,9 +385,7 @@ class DocumentStore:
             raise DocumentError(f"cannot migrate prototype coordinate frame {frame!r}")
         if "requiredExtension" in document or "requiredExtensions" in document:
             raise UnsupportedSchema("unsupported required CAD extension")
-        revision = document.get("revision", 1)
-        if type(revision) is not int or revision < 1:
-            raise DocumentError(f"cannot read CAD document {path.name}: invalid revision")
+        document.setdefault("revision", 1)
         self._check_density(document.get("density_kg_m3"))
         migrated = False
         # Drawing metadata was added after schema v3; expose an
@@ -406,7 +404,6 @@ class DocumentStore:
                 "schema_version": self.SCHEMA_VERSION,
                 "id": document_id,
                 "name": document.get("name") or "Imported CAD document",
-                "revision": revision,
                 "spec": document["spec"],
                 "material_id": document.get("material_id"),
                 "density_kg_m3": document.get("density_kg_m3"),
@@ -459,7 +456,10 @@ class DocumentStore:
         if not isinstance(document.get("write_audit"), list):
             document["write_audit"] = []
             migrated = True
-        document["revision"] = revision
+        try:
+            document_revision(document)
+        except ResultValidityError as exc:
+            raise DocumentError(f"cannot read CAD document {path.name}: invalid revision") from exc
         try:
             document_id = str(uuid.UUID(str(document.get("id"))))
             path_id = str(uuid.UUID(path.stem))
