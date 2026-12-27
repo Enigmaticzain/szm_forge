@@ -154,10 +154,18 @@ if(SZM_ENABLE_FASTAPI_SERVER)
 endif()
 
 # nlohmann/json — JSON library (required for AI module)
+#
+# Supply-chain controls (see docs/security/NATIVE_DEPENDENCY_POLICY.md):
+#  * the URL is an immutable tag archive, not a mutable branch or release alias;
+#  * URL_HASH pins the exact bytes CMake will unpack, so a replaced upstream
+#    archive fails the configure step instead of silently entering the build.
+# Recompute after an intentional upgrade:
+#   curl -fsSL <url> | sha256sum
 include(FetchContent)
 FetchContent_Declare(
     nlohmann_json
-    URL https://github.com/nlohmann/json/releases/download/v3.11.3/json.tar.xz
+    URL https://codeload.github.com/nlohmann/json/tar.gz/refs/tags/v3.11.3
+    URL_HASH SHA256=0d8ef5af7f9794e3263480193c491549b2ba6cc74bb018906202ada498a79406
 )
 FetchContent_MakeAvailable(nlohmann_json)
 
@@ -165,6 +173,7 @@ FetchContent_MakeAvailable(nlohmann_json)
 FetchContent_Declare(
     cpp_httplib
     URL https://github.com/yhirose/cpp-httplib/archive/refs/tags/v0.14.3.tar.gz
+    URL_HASH SHA256=dcf6486d9030937636d8a4f820ca9531808fd7edb283893dddbaa05f99357e63
 )
 FetchContent_MakeAvailable(cpp_httplib)
 
