@@ -23,9 +23,11 @@ every pull request (rules WF001–WF016).
    untrusted expressions (`github.event.*`, `head_ref`) in `run:` are warnings
    (WF010). Use `env:` and quote `"$VAR"` instead.
 6. **Release separation.** `publish-release` runs in the protected `release`
-   environment, needs the reusable `security-gate` job, downloads the sealed
-   manifest and verifies artefacts before publishing (WF015 flags a publishing job
-   without an environment).
+   environment, needs the read-only `Security gate (release)` job (the same policy
+   scan and regression tests, run inline so the push-triggered workflow needs no
+   reusable-workflow permissions), downloads the sealed manifest and verifies
+   artefacts before publishing (WF015 flags a publishing job without an
+   environment).
 7. **Cache discipline.** Jobs that use secrets alongside a dependency cache are
    flagged (WF016) so cache keys are scoped per trust boundary; a pull-request job
    must never restore a cache written by a release job.

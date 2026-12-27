@@ -14,7 +14,7 @@ detected before publication.
 | 4. Artefact integrity | `release_integrity.py seal` → manifest + inventory with hashes | build job |
 | 5. SBOM | not yet generated in CI; CycloneDX status is recorded in the sealed output and required for a production release | `release_integrity.py` |
 | 6. Signing | staging: disposable key. Production: protected environment + owner-held or keyless authority | `release` environment |
-| 7. Publication | `publish-release` needs `security-gate`, re-verifies artefacts, publishes manifest + inventory alongside binaries | `full-build-release.yml` |
+| 7. Publication | `publish-release` needs the read-only release gate job, re-verifies artefacts, publishes manifest + inventory alongside binaries | `full-build-release.yml` |
 | 8. Verification | `release_integrity.py verify` by any consumer, plus install/rollback smoke test | `scripts/smoke_downloaded_release.sh` |
 | 9. Update safety | users verify the published hashes/signature before installing | release notes + [BACKUP_AND_RECOVERY.md](BACKUP_AND_RECOVERY.md) |
 

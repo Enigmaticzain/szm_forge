@@ -1,7 +1,8 @@
 name: Security gate
 
-# Reusable by release workflows, and run directly on pull requests, main pushes
-# and a weekly schedule. Fails on confirmed *errors* in the repository security
+# Runs on pull requests, main pushes and a weekly schedule. `workflow_call` is
+# declared so a future release workflow can invoke it; the current release
+# workflow runs the same checks inline with a read-only token. Fails on confirmed *errors* in the repository security
 # policy checks; slower dependency/vulnerability scans run on a schedule or on
 # dependency changes so ordinary PRs stay fast.
 #
