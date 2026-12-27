@@ -1,0 +1,24 @@
+{
+  "task": "ops-core-integration-2027",
+  "status": "working",
+  "base": "ff73ca64526cb29b796ae9584efe8f7393f80638",
+  "tested": "0b1f85e52ac6a2dd9163af22c1b854b1195e6a66",
+  "owner": "Core engineering integration candidate maintainer",
+  "summary": "Review-only replay of PR 157 then PR 160 over ff73ca645 with the four main.py conflict regions reconciled and mesh publication guarded.",
+  "skills": "Forge reconstruction and resource sharing. Separate kernel environments, Git worktrees and temporary document stores.",
+  "sources_and_rights": "Existing project and PR 157 and 160 deltas. Synthetic assembly inputs. Retain main's permissions and service boundaries.",
+  "decisions": "Keep original PRs and history. Review the combined candidate separately before integration. Keep migration and AI activation disabled.",
+  "defects": "Mesh accepted three contradictions and EXP-0231 selected the legacy comparator after catalogue additions.",
+  "remaining": "Complete the combined replay, independent review and owner decisions.",
+  "next_owner": "Core integration candidate maintainer, then independent reviewers",
+  "resume": "git status --short --branch && git log -4 --oneline && cat docs/reports/ops-core-repairs-2027/CONTINUE.md",
+  "rollback": "Do not apply the candidate. Original main, architecture and repair history remain separately addressable. Restore copies only.",
+  "checks": [
+    {
+      "command": "Run PR 158 trials/products/assembly.py in the mesh and CadQuery 2.8 environments.",
+      "expected": "Expose the old acceptance of all three contradictory producer observations on mesh only.",
+      "observed": "On a32664bf3 mesh returned 200 for all three. Exact returned 422. Both rejected all three after the bounded correction in 028f6e9a5.",
+      "result": "pass"
+    }
+  ]
+}
