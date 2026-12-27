@@ -48,6 +48,13 @@ def _archive_cad(root, raw, doc, source_stem, project_id):
               "derived_mesh", "derived_results", "derived_result_records", "result_validity_version",
               "input_revisions"}
     version = doc.get("schema_version", 0)
+    # Set 13 records even a static, non-family definition's unit source.
+    # Never flatten an actual family or silently discard another required field.
+    if version == 3 and "family" in doc and doc["family"] is None and doc.get("unit_provenance") in (
+        {"unit": "mm", "source": "document-unit"},
+        {"unit": "mm", "source": "legacy-document-unit"},
+    ):
+        fields.update(("family", "unit_provenance"))
     if (doc.keys() - fields or type(version) is not int or not 0 <= version <= DocumentStore.SCHEMA_VERSION
             or type(doc.get("id")) is not str or str(UUID(doc["id"])) != doc["id"]
             or type(doc.get("name")) is not str or not doc["name"].strip()
