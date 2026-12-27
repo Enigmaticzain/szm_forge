@@ -1,0 +1,59 @@
+# PROPOSED ONLY — not applied to this worker branch.
+# Base: 46b2c62d51a19dc8f685f383682791225db6dc41
+
+--- a/cad_service/main.py
++++ b/cad_service/main.py
+@@ -290,6 +290,7 @@
+         ALLOWED_USES, part_source_manifest, build_pack, build_notice,
+         validate_part_source, is_approved_for_use, synthetic_family,
+         filter_pack_records, _catalogue_provenance,
++        display_representation_label, family_definition_revision,
+     )
+ except ImportError:  # flat context (uvicorn main:app inside cad_service/)
+     from standard_parts import (  # type: ignore[no-redef]
+@@ -300,6 +301,7 @@
+         ALLOWED_USES, part_source_manifest, build_pack, build_notice,
+         validate_part_source, is_approved_for_use, synthetic_family,
+         filter_pack_records, _catalogue_provenance,
++        display_representation_label, family_definition_revision,
+     )
+
+
+@@ -2168,7 +2170,13 @@
+             format="stl",
+             source_revision=f"{document_id}@{expected_revision}",
+         ))
+-        DOCUMENT_STORE.mark_mesh_current(document_id, expected_revision)
++        DOCUMENT_STORE.mark_mesh_current(
++            document_id, expected_revision,
++            representation=(
++                exported.headers.get("x-szm-display-representation")
++                or exported.headers.get("x-szm-geometry-representation")
++            ),
++        )
+         headers = {
+             "X-SZM-Source-Revision": str(expected_revision),
+             "X-SZM-Mesh-Role": "surface-rendering-only",
+@@ -2178,6 +2186,8 @@
+             "x-szm-mesh-cache",
+             "x-szm-mesh-cache-limit",
+             "x-szm-geometry-representation",
++            "x-szm-display-representation",
++            "x-szm-family-revision",
+             "x-szm-source-revision-key",
+             "content-disposition",
+         ):
+@@ -2490,7 +2500,13 @@
+     headers = {
+         "Content-Disposition": f'attachment; filename="szm-part.{req.format}"',
+         "X-SZM-Source-Revision-Key": source_revision,
++        # Additive metadata: existing geometry/capability headers keep their
++        # established values for older clients.
++        "X-SZM-Family-Revision": family_definition_revision(req.spec),
+     }
++    display_representation = display_representation_label(req.spec)
++    if display_representation is not None:
++        headers["X-SZM-Display-Representation"] = display_representation
+     if cacheable:
+         headers["X-SZM-Mesh-Cache"] = cache_status
+         headers["X-SZM-Mesh-Cache-Limit"] = str(MESH_EXPORT_CACHE.max_bytes)

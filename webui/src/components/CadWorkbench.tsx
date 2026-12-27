@@ -146,6 +146,126 @@ function fmtMm(values: number[] | null | undefined, digits = 1): string {
   return values.map(v => v.toFixed(digits)).join(' × ');
 }
 
+export type ThreadDetailMode = 'simplified' | 'helical';
+type SpecRecord = Record<string, any>;
+
+function isDisplayThreadedSpec(value: SpecRecord): boolean {
+  if (value.kind === 'thread') return true;
+  if (value.kind !== 'fastener') return false;
+  if (value.part === 'washer') return false;
+  if ((value.part === 'hex_bolt' || value.part === 'shcs') && value.thread === 'none') return false;
+  return true;
+}
+
+function isSpecRecord(value: unknown): value is SpecRecord {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** Clone a spec and change only threaded-part display choices.
+ *
+ * In particular, assembly item ids, placements, patterns and BOM material fields
+ * are copied verbatim.  The authored spec is never mutated by a preview switch.
+ */
+export function withThreadDisplay(value: unknown, mode: ThreadDetailMode): any {
+  if (Array.isArray(value)) return value.map(entry => withThreadDisplay(entry, mode));
+  if (!isSpecRecord(value)) return value;
+  const copy: SpecRecord = {};
+  for (const [key, entry] of Object.entries(value)) copy[key] = withThreadDisplay(entry, mode);
+  if (isDisplayThreadedSpec(copy)) copy.display = mode;
+  return copy;
+}
+
+export function hasThreadDefinition(value: unknown): boolean {
+  if (Array.isArray(value)) return value.some(hasThreadDefinition);
+  if (!isSpecRecord(value)) return false;
+  if (isDisplayThreadedSpec(value)) return true;
+  return Object.values(value).some(hasThreadDefinition);
+}
+
+export function authoredThreadDisplay(value: unknown): ThreadDetailMode | null {
+  if (Array.isArray(value)) {
+    for (const entry of value) {
+      const found = authoredThreadDisplay(entry);
+      if (found) return found;
+    }
+    return null;
+  }
+  if (!isSpecRecord(value)) return null;
+  if (isDisplayThreadedSpec(value)) {
+    return value.display === 'simplified' ? 'simplified' : 'helical';
+  }
+  for (const entry of Object.values(value)) {
+    const found = authoredThreadDisplay(entry);
+    if (found) return found;
+  }
+  return null;
+}
+
+/** Stable identity for grouping identical occurrence definitions. */
+function stableSpecJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stableSpecJson).join(',')}]`;
+  if (!isSpecRecord(value)) return JSON.stringify(value) ?? 'null';
+  return `{${Object.keys(value).sort().map(key => `${JSON.stringify(key)}:${stableSpecJson(value[key])}`).join(',')}}`;
+}
+
+function occurrenceMatrix(item: SpecRecord): THREE.Matrix4 {
+  const degrees = (value: unknown) => Number(value ?? 0) * Math.PI / 180;
+  const matrix = new THREE.Matrix4().makeTranslation(
+    Number(item.x ?? 0), Number(item.y ?? 0), Number(item.z ?? 0),
+  );
+  // Backend authority: T(x,y,z) @ Rz @ Ry @ Rx, with degrees in the API.
+  return matrix
+    .multiply(new THREE.Matrix4().makeRotationZ(degrees(item.rz)))
+    .multiply(new THREE.Matrix4().makeRotationY(degrees(item.ry)))
+    .multiply(new THREE.Matrix4().makeRotationX(degrees(item.rx)));
+}
+
+export interface AssemblyPreviewOccurrence {
+  id: string;
+  spec: SpecRecord;
+  matrix: THREE.Matrix4;
+}
+
+/** Expand ordinary and patterned items using the service's placement convention.
+ * Mounting-generated plates/bolts are deliberately left to the existing STL path.
+ */
+export function assemblyPreviewOccurrences(spec: SpecRecord | null): AssemblyPreviewOccurrence[] | null {
+  if (!spec || spec.kind !== 'assembly' || spec.mounting || !Array.isArray(spec.items)) return null;
+  const occurrences: AssemblyPreviewOccurrence[] = [];
+  spec.items.forEach((item: SpecRecord) => {
+    const pattern = isSpecRecord(item.pattern) ? item.pattern : null;
+    // ItemPattern defaults are polar with two copies when fields are omitted.
+    const count = pattern ? Math.max(1, Number(pattern.count ?? 2)) : 1;
+    const patternMode = pattern?.mode ?? 'polar';
+    for (let k = 0; k < count; k += 1) {
+      const occurrenceIndex = occurrences.length;
+      const id = pattern
+        ? (item.id ? `${item.id}#${k + 1}` : `occurrence-${occurrenceIndex}`)
+        : (item.id ?? `occurrence-${occurrenceIndex}`);
+      const placed: SpecRecord = { ...item };
+      if (pattern && patternMode === 'polar') {
+        const angle = (Number(pattern.start_deg ?? 0) + 360 * k / count) * Math.PI / 180;
+        placed.x = Number(item.x ?? 0) + Number(pattern.radius ?? 0) * Math.cos(angle);
+        placed.y = Number(item.y ?? 0) + Number(pattern.radius ?? 0) * Math.sin(angle);
+        placed.rz = Number(item.rz ?? 0) + angle * 180 / Math.PI;
+      } else if (pattern) {
+        placed.x = Number(item.x ?? 0) + k * Number(pattern.dx ?? 0);
+        placed.y = Number(item.y ?? 0) + k * Number(pattern.dy ?? 0);
+        placed.z = Number(item.z ?? 0) + k * Number(pattern.dz ?? 0);
+      }
+      occurrences.push({
+        id,
+        spec: item.spec as SpecRecord,
+        matrix: occurrenceMatrix(placed),
+      });
+    }
+  });
+  if (occurrences.length > 1024) {
+    throw new Error('assembly preview exceeds the 1024-occurrence bounded limit');
+  }
+  return occurrences;
+}
+
 function presetRoute(p: LibPreset): { route: 'standard' | 'assembly'; part?: string } {
   const kind = p.spec?.kind as string | undefined;
   if (kind === 'assembly') return { route: 'assembly' };
@@ -301,6 +421,10 @@ export default function CadWorkbench() {
   const [props, setProps] = useState<Record<string, any> | null>(null);
   const [threadSelection, setThreadSelection] = useState<ThreadSelection | null>(null);
   const [threadReference, setThreadReference] = useState<ThreadSelection | null>(null);
+  // Null means "preserve the authored display". A user choice creates a derived
+  // preview spec; opening/saving a document never silently rewrites its threads.
+  const [detailMode, setDetailMode] = useState<ThreadDetailMode | null>(null);
+  const [previewTelemetry, setPreviewTelemetry] = useState<Record<string, any> | null>(null);
   const [kernel, setKernel] = useState<{ kernel: string; step_capable: boolean } | null>(null);
   const [exportCapabilities, setExportCapabilities] = useState<{
     specKey: string;
@@ -346,6 +470,12 @@ export default function CadWorkbench() {
   // 6.002 assembly inspector: which assembly item is being inspected (occurrence).
   const [selectedAsmItem, setSelectedAsmItem] = useState<number | null>(null);
   const explodeTimer = useRef<number | null>(null);
+  // Browser-side derived buffers are bounded and keyed by the complete preview
+  // spec (including display) plus the source revision. Authored specs are not stored here.
+  const previewBufferCache = useRef(new Map<string, {
+    buffer: ArrayBuffer; bytes: number; representation?: string; familyRevision?: string;
+  }>());
+  const previewBufferBytes = useRef(0);
 
   const isAssembly = kind === 'library' && libSpec?.kind === 'assembly';
   const mount = libSpec?.mounting as {
@@ -556,7 +686,9 @@ export default function CadWorkbench() {
       : undefined;
   }
 
-  const currentExportSpecKey = JSON.stringify(specFor());
+  // Capability checks describe the detailed export, not whichever lightweight
+  // representation happens to be visible in the viewport.
+  const currentExportSpecKey = JSON.stringify(withThreadDisplay(specFor(), 'helical'));
   const currentExportSourceRevision = sourceRevisionForExport() ?? 'unsaved';
 
   const refreshDocuments = async () => {
@@ -603,6 +735,7 @@ export default function CadWorkbench() {
     setLibComputed(null);
     setLibSpec(null);
     setDocumentDerived(describeDerived(data));
+    setDetailMode(null);
     if (saved.kind === 'extrusion') {
       setExtrusionThickness(saved.thickness);
       setExtrusionDirection(saved.direction);
@@ -657,6 +790,7 @@ export default function CadWorkbench() {
           data.spec,
           { id: data.id, revision: data.revision },
           data.density_kg_m3 ?? getMaterialById(data.material_id || DEFAULT_MATERIAL)?.density_kg_m3,
+          null,
         );
         if (!rebuilt) throw new Error("Document loaded, but geometry recomputation failed");
       }
@@ -743,6 +877,7 @@ export default function CadWorkbench() {
           data.spec,
           { id: data.id, revision: data.revision },
           data.density_kg_m3 ?? getMaterialById(data.material_id || DEFAULT_MATERIAL)?.density_kg_m3,
+          null,
         );
       }
       const audit = Array.isArray(data.write_audit) ? data.write_audit[data.write_audit.length - 1] : null;
@@ -790,7 +925,7 @@ export default function CadWorkbench() {
         if (current?.current) { current.scene.remove(current.current); current.current = null; }
         setProps(null);
       } else {
-        await build(document.spec, { id: document.id, revision: document.revision }, document.density_kg_m3);
+        await build(document.spec, { id: document.id, revision: document.revision }, document.density_kg_m3, null);
       }
       setDocumentMessage(`Extrusion ${document.spec.suppressed ? 'suppressed' : 'recomputed'} · revision ${document.revision}`);
       await refreshDocuments();
@@ -824,7 +959,7 @@ export default function CadWorkbench() {
       const data = await response.json().catch(() => null);
       if (!response.ok) throw parseCadError(response.status, data, `plate HTTP ${response.status}`);
       applyDocumentToEditor(data);
-      await build(data.spec, { id: data.id, revision: data.revision }, data.density_kg_m3 ?? getMaterialById(data.material_id || DEFAULT_MATERIAL)?.density_kg_m3);
+      await build(data.spec, { id: data.id, revision: data.revision }, data.density_kg_m3 ?? getMaterialById(data.material_id || DEFAULT_MATERIAL)?.density_kg_m3, null);
       setDocumentMessage(`Plate features attached · revision ${data.revision} · bore Ø9 mm on the center datum (history saved with stable extrusion id)`);
       await refreshDocuments();
     } catch (error) {
@@ -919,7 +1054,8 @@ export default function CadWorkbench() {
       setAsmBom(null);
       setSelectedAsmItem(null);
       setPreviousMount(null);
-      await build({ ...(j.spec as Record<string, unknown>) });
+      setDetailMode(null);
+      await build({ ...(j.spec as Record<string, unknown>) }, undefined, undefined, null);
     } catch (e) {
       setLibErr(e instanceof Error ? e.message : String(e));
     } finally {
@@ -955,7 +1091,8 @@ export default function CadWorkbench() {
       setLoadedSpec(null);
       setSelectedAsmItem(null);
       setPreviousMount(null);
-      await build(builtSpec);
+      setDetailMode(null);
+      await build(builtSpec, undefined, undefined, null);
     } catch (e) {
       setLibErr(e instanceof Error ? e.message : String(e));
     } finally {
@@ -1082,7 +1219,7 @@ export default function CadWorkbench() {
     t.camera.updateProjectionMatrix();
   }
 
-  function loadMeshFromSTL(buffer: ArrayBuffer) {
+  function installPreviewGroup(group: THREE.Group) {
     const t = threeRef.current;
     if (!t) return;
     if (t.current) {
@@ -1096,6 +1233,59 @@ export default function CadWorkbench() {
       });
       t.current = null;
     }
+    t.scene.add(group);
+    t.current = group;
+    fitCameraToObject(group);
+  }
+
+  async function fetchPreviewBuffer(spec: SpecRecord, sourceRevision: string) {
+    const key = `${sourceRevision}:${stableSpecJson(spec)}`;
+    const cached = previewBufferCache.current.get(key);
+    if (cached) return {
+      buffer: cached.buffer,
+      cacheStatus: 'CLIENT_HIT',
+      representation: cached.representation ?? 'mesh_native',
+      familyRevision: cached.familyRevision,
+    };
+    const response = await fetch('/api/cad/export', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ spec, format: 'stl', source_revision: sourceRevision }),
+    });
+    if (!response.ok) {
+      const body = await response.json().catch(() => null);
+      throw new Error(cadErrorMessage(body?.detail, `preview export HTTP ${response.status}`));
+    }
+    const buffer = await response.arrayBuffer();
+    const bytes = buffer.byteLength;
+    // A small bounded browser cache complements the service's bounded mesh LRU.
+    while (previewBufferCache.current.size > 0 &&
+      (previewBufferCache.current.size >= 16 || previewBufferBytes.current + bytes > 64 * 1024 * 1024)) {
+      const oldestKey = previewBufferCache.current.keys().next().value as string | undefined;
+      if (!oldestKey) break;
+      const oldest = previewBufferCache.current.get(oldestKey)!;
+      previewBufferBytes.current -= oldest.bytes;
+      previewBufferCache.current.delete(oldestKey);
+    }
+    if (bytes <= 64 * 1024 * 1024) {
+      previewBufferCache.current.set(key, {
+        buffer, bytes,
+        representation: response.headers.get('X-SZM-Display-Representation')
+          ?? response.headers.get('X-SZM-Geometry-Representation') ?? undefined,
+        familyRevision: response.headers.get('X-SZM-Family-Revision') ?? undefined,
+      });
+      previewBufferBytes.current += bytes;
+    }
+    return {
+      buffer,
+      cacheStatus: response.headers.get('X-SZM-Mesh-Cache') ?? 'MISS',
+      representation: response.headers.get('X-SZM-Display-Representation')
+        ?? response.headers.get('X-SZM-Geometry-Representation') ?? 'mesh_native',
+      familyRevision: response.headers.get('X-SZM-Family-Revision') ?? undefined,
+    };
+  }
+
+  function loadMeshFromSTL(buffer: ArrayBuffer) {
     // STLLoader pattern reused from new ui GeometryWorkspace
     const geometry = new STLLoader().parse(buffer);
     geometry.computeVertexNormals();
@@ -1110,9 +1300,70 @@ export default function CadWorkbench() {
     const group = new THREE.Group();
     group.add(mesh);
     group.add(edges);
-    t.scene.add(group);
-    t.current = group;
-    fitCameraToObject(group);
+    installPreviewGroup(group);
+    const positions = geometry.getAttribute('position');
+    return {
+      vertices: positions?.count ?? 0,
+      triangles: geometry.index ? geometry.index.count / 3 : (positions?.count ?? 0) / 3,
+    };
+  }
+
+  async function loadAssemblyPreview(spec: SpecRecord, sourceRevision: string) {
+    const occurrences = assemblyPreviewOccurrences(spec);
+    if (!occurrences) return null;
+    const groups = new Map<string, { spec: SpecRecord; occurrences: AssemblyPreviewOccurrence[] }>();
+    for (const occurrence of occurrences) {
+      const key = stableSpecJson(occurrence.spec);
+      const group = groups.get(key) ?? { spec: occurrence.spec, occurrences: [] };
+      group.occurrences.push(occurrence);
+      groups.set(key, group);
+    }
+    const started = performance.now();
+    const built = await Promise.all(Array.from(groups.values()).map(async group => {
+      const result = await fetchPreviewBuffer(group.spec, sourceRevision);
+      const geometry = new STLLoader().parse(result.buffer);
+      geometry.computeVertexNormals();
+      const instanced = new THREE.InstancedMesh(
+        geometry,
+        new THREE.MeshStandardMaterial({ color: 0x9fb0c0, metalness: 0.75, roughness: 0.35 }),
+        group.occurrences.length,
+      );
+      group.occurrences.forEach((occurrence, index) => instanced.setMatrixAt(index, occurrence.matrix));
+      instanced.instanceMatrix.needsUpdate = true;
+      instanced.computeBoundingBox();
+      instanced.computeBoundingSphere();
+      const positions = geometry.getAttribute('position');
+      return {
+        instanced,
+        vertices: positions?.count ?? 0,
+        triangles: geometry.index ? geometry.index.count / 3 : (positions?.count ?? 0) / 3,
+        cacheStatus: result.cacheStatus,
+        representation: result.representation,
+        familyRevision: result.familyRevision,
+      };
+    }));
+    const group = new THREE.Group();
+    for (const entry of built) group.add(entry.instanced);
+    installPreviewGroup(group);
+    const cacheStatuses = Array.from(new Set(built.map(entry => entry.cacheStatus)));
+    const representations = Array.from(new Set(built.map(entry => entry.representation)));
+    const familyRevisions = Array.from(new Set(
+      built.map(entry => entry.familyRevision).filter((revision): revision is string => Boolean(revision)),
+    ));
+    return {
+      vertices: built.reduce((sum, entry) => sum + entry.vertices, 0),
+      triangles: built.reduce((sum, entry) => sum + entry.triangles, 0),
+      sceneVertices: built.reduce((sum, entry) => sum + entry.vertices * entry.instanced.count, 0),
+      sceneTriangles: built.reduce((sum, entry) => sum + entry.triangles * entry.instanced.count, 0),
+      occurrenceCount: occurrences.length,
+      occurrenceIds: occurrences.map(occurrence => occurrence.id),
+      cacheStatus: cacheStatuses.join(','),
+      representation: representations.length === 1 ? representations[0] : 'mixed',
+      representations,
+      familyRevision: familyRevisions.length === 1 ? familyRevisions[0] : undefined,
+      familyRevisions,
+      generationTimeMs: performance.now() - started,
+    };
   }
 
   function renderObstacleMesh(buffer: ArrayBuffer) {
@@ -1147,38 +1398,71 @@ export default function CadWorkbench() {
     specOverride?: Record<string, unknown>,
     documentRef?: { id: string; revision: number },
     densityOverride?: number,
+    displayOverride?: ThreadDetailMode | null,
   ) => {
     setBusy(true);
     setErr(null);
-    setThreadSelection(null);
     try {
-      const spec = specOverride ?? specFor();
+      const authoredSpec = (specOverride ?? specFor()) as SpecRecord;
+      const authoredMode = authoredThreadDisplay(authoredSpec);
+      const mode = displayOverride !== undefined
+        ? (displayOverride ?? authoredMode ?? 'helical')
+        : (detailMode ?? authoredMode ?? 'helical');
+      const derivedDisplay = displayOverride !== undefined
+        ? displayOverride !== null
+        : detailMode !== null;
+      const spec = derivedDisplay
+        ? withThreadDisplay(authoredSpec, mode) as SpecRecord
+        : authoredSpec;
+      const occurrences = assemblyPreviewOccurrences(spec);
       const density = densityOverride ?? getMaterialById(materialId)?.density_kg_m3;
       const post = (url: string, body: unknown) =>
         fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-      const meshDocument = documentRef ?? (
-        !specOverride && selectedDocumentId && loadedDocumentId === selectedDocumentId && loadedSpec
-          ? { id: selectedDocumentId, revision: documentRevision }
-          : undefined
-      );
-      const stlRequest = meshDocument
-        ? fetch(`/api/cad/documents/${meshDocument.id}/mesh?expected_revision=${meshDocument.revision}`, { method: 'POST' })
-        : post('/api/cad/export', {
-          spec,
-          format: 'stl',
-          source_revision: sourceRevisionForExport() ?? 'unsaved',
-        });
-      // Measuring through the document route stamps the derived result against
-      // the stored revision, so a later edit visibly invalidates it.
-      const measurementRequest = meshDocument
-        ? fetch(
-            `/api/cad/documents/${meshDocument.id}/mass-properties?expected_revision=${meshDocument.revision}`,
-            { method: 'POST' }
-          )
-        : post('/api/cad/mass-properties', { spec, density_kg_m3: density });
+      const meshDocument = derivedDisplay
+        ? undefined
+        : documentRef ?? (
+          !specOverride && selectedDocumentId && loadedDocumentId === selectedDocumentId && loadedSpec
+            ? { id: selectedDocumentId, revision: documentRevision }
+            : undefined
+        );
+      // A derived or newly supplied spec is not the saved document revision.
+      // Use the actual document identity only when that document source was selected.
+      const sourceRevision = meshDocument
+        ? `${meshDocument.id}@${meshDocument.revision}`
+        : 'unsaved';
+      const instancedAssembly = occurrences !== null;
+      // Instanced assembly previews fetch one mesh per unique item below. A null
+      // whole-assembly request avoids building the same 100 copies on the server.
+      const stlRequest = instancedAssembly
+        ? null
+        : meshDocument
+          ? fetch(`/api/cad/documents/${meshDocument.id}/mesh?expected_revision=${meshDocument.revision}`, { method: 'POST' })
+          : post('/api/cad/export', {
+            spec,
+            format: 'stl',
+            source_revision: sourceRevision,
+          });
+      // The report route reuses one local mesh per unique definition instead of
+      // measuring every patterned occurrence through a whole-assembly mass call.
+      // A saved, unmodified assembly keeps its document revision as the source.
+      const documentAssemblySource = instancedAssembly && meshDocument && !derivedDisplay
+        ? { document_id: meshDocument.id, expected_revision: meshDocument.revision }
+        : null;
+      const measurementStarted = performance.now();
+      const measurementRequest = instancedAssembly
+        ? post('/api/cad/assembly-report', {
+          ...(documentAssemblySource ?? { spec }),
+          density_kg_m3: density ?? null,
+        })
+        : meshDocument
+          ? fetch(
+              `/api/cad/documents/${meshDocument.id}/mass-properties?expected_revision=${meshDocument.revision}`,
+              { method: 'POST' }
+            )
+          : post('/api/cad/mass-properties', { spec, density_kg_m3: density });
       const [mpRes, stlRes] = await Promise.all([measurementRequest, stlRequest]);
-      if (!mpRes.ok || !stlRes.ok) {
-        const failed = !mpRes.ok ? mpRes : stlRes;
+      if (!mpRes.ok || (stlRes !== null && !stlRes.ok)) {
+        const failed = !mpRes.ok ? mpRes : stlRes!;
         const body = await failed.json().catch(() => null);
         const error = parseCadError(failed.status, body, `build HTTP ${failed.status}`);
         if (error.kind === 'revision_conflict') {
@@ -1192,19 +1476,59 @@ export default function CadWorkbench() {
           ? error.message
           : cadErrorMessage(body?.detail, error.message));
       }
-      const propsJson = (await mpRes.json()) as Record<string, any>;
+      const rawPropsJson = (await mpRes.json()) as Record<string, any>;
+      const measurementTimeMs = performance.now() - measurementStarted;
+      const propsJson = (instancedAssembly ? {
+        ...rawPropsJson,
+        // Adapt the existing report shape to the current properties panel. The
+        // report remains available as assembly_report for occurrence/BOM data.
+        volume_mm3: rawPropsJson.total?.volume_mm3,
+        mass_kg: rawPropsJson.total?.mass_kg ?? undefined,
+        known_mass_kg: rawPropsJson.total?.known_mass_kg,
+        mass_complete: rawPropsJson.total?.mass_complete,
+        unknown_density_item_indices: rawPropsJson.total?.unknown_density_item_indices ?? [],
+        center_of_mass_mm: rawPropsJson.system?.center_of_mass_mm,
+        bounding_box_mm: {
+          min: rawPropsJson.system?.bbox_min_mm,
+          max: rawPropsJson.system?.bbox_max_mm,
+          size: rawPropsJson.system?.bbox_size_mm ?? rawPropsJson.system?.bounds?.size_mm,
+        },
+        fea_mesh: { status: 'not_generated', valid_for_fea: false },
+        assembly_report: rawPropsJson,
+      } : rawPropsJson) as Record<string, any>;
       const measurement = (propsJson.measurement ?? propsJson) as Record<string, any>;
+      let meshStats: Record<string, any> | null = null;
+      if (occurrences !== null) {
+        meshStats = await loadAssemblyPreview(spec, sourceRevision);
+      } else {
+        meshStats = loadMeshFromSTL(await stlRes!.arrayBuffer());
+      }
+      // Publish only after both measurement and replacement geometry succeed.
       setProps(measurement);
-      if (meshDocument) {
+      if (meshDocument && !instancedAssembly) {
         setDocumentDerived(
           describeDerived({
             revision: meshDocument.revision,
-            derived_mesh: { state: 'current', source_revision: meshDocument.revision },
+            derived_mesh: {
+              state: 'current', source_revision: meshDocument.revision,
+              representation: mode, role: 'surface_rendering_only',
+            },
             derived_results: propsJson.derived_results ?? { state: 'not_measured' },
           })
         );
       }
-      loadMeshFromSTL(await stlRes.arrayBuffer());
+      setPreviewTelemetry({
+        ...(meshStats ?? {}),
+        display: derivedDisplay ? mode : (authoredMode ?? 'authored'),
+        sourceRevision,
+        measurementTimeMs,
+        cacheStatus: meshStats?.cacheStatus ?? stlRes?.headers.get('X-SZM-Mesh-Cache') ?? 'unknown',
+        representation: meshStats?.representation
+          ?? stlRes?.headers.get('X-SZM-Display-Representation')
+          ?? stlRes?.headers.get('X-SZM-Geometry-Representation') ?? 'mesh_native',
+        familyRevision: meshStats?.familyRevision
+          ?? stlRes?.headers.get('X-SZM-Family-Revision') ?? undefined,
+      });
       const partRecord = measurement.part_record ?? propsJson.part_record;
       setThreadSelection(partRecord ? { record: partRecord, spec } : null);
       if (obstacle.showInPreview) void refreshObstacleMesh();
@@ -1217,6 +1541,15 @@ export default function CadWorkbench() {
     }
   };
 
+  const changeDetailMode = async (mode: ThreadDetailMode) => {
+    if (mode === detailMode || assemblyBusy) return;
+    const previous = detailMode;
+    const source = (loadedSpec ?? libSpec ?? specFor()) as SpecRecord;
+    setDetailMode(mode);
+    const result = await build(source, undefined, undefined, mode);
+    if (!result) setDetailMode(previous);
+  };
+
   const downloadStep = async () => {
     setErr(null);
     try {
@@ -1225,7 +1558,9 @@ export default function CadWorkbench() {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
-          spec: specFor(),
+          // Exact-format capability is checked against the detailed thread, never
+          // against a lightweight envelope that could make STEP appear available.
+          spec: withThreadDisplay(specFor(), 'helical'),
           format: 'step',
           source_revision: sourceRevision,
         }),
@@ -1248,7 +1583,9 @@ export default function CadWorkbench() {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
-          spec: specFor(),
+          // A detailed export always uses the validated helical builder. The
+          // viewport's simplified mode is not an export-format instruction.
+          spec: withThreadDisplay(specFor(), 'helical'),
           format,
           source_revision: sourceRevision,
         }),
@@ -2128,15 +2465,22 @@ export default function CadWorkbench() {
           <div className={`${chip} space-y-1 !bg-black/40`}>
             <div className="font-semibold text-cyan-300">Mass properties</div>
             <div>Volume: <span className="font-mono text-amber-200">{props.volume_mm3?.toLocaleString()} mm³</span></div>
-            <div>Surface: <span className="font-mono">{props.surface_area_mm2?.toLocaleString()} mm²</span></div>
-            {props.mass_kg !== undefined && (
+            {props.surface_area_mm2 != null && (
+              <div>Surface: <span className="font-mono">{props.surface_area_mm2.toLocaleString()} mm²</span></div>
+            )}
+            {props.mass_kg != null && (
               <div>Mass @ {(getMaterialById(materialId)?.name ?? materialId)}: <span className="font-mono text-emerald-300">{props.mass_kg} kg</span></div>
+            )}
+            {props.mass_complete === false && (
+              <div className="text-amber-300">Mass unavailable: item densities are unknown.</div>
             )}
             <div>COM: <span className="font-mono">[{(props.center_of_mass_mm || []).map((v: number) => v.toFixed(1)).join(', ')}]</span> mm</div>
             <div>BBox: <span className="font-mono">[{(props.bounding_box_mm?.size || []).map((v: number) => v.toFixed(0)).join(' × ')}]</span></div>
-            <div className="text-slate-400">
-              {props.watertight ? 'watertight ✓' : 'not watertight'} · {props.triangles} triangles
-            </div>
+            {(props.watertight != null || props.triangles != null) && (
+              <div className="text-slate-400">
+                {props.watertight ? 'watertight ✓' : 'not watertight'} · {props.triangles} triangles
+              </div>
+            )}
             <div className="text-amber-300">
               {props.geometry_representation === 'exact_brep' ? 'B-Rep measurements' : 'Mesh-derived measurement'} · FEA volume mesh: {props.fea_mesh?.valid_for_fea ? 'available' : 'not generated'}
             </div>
@@ -2223,6 +2567,47 @@ export default function CadWorkbench() {
             </div>
           )}
         </div>
+
+        {kind === 'library' && hasThreadDefinition(libSpec ?? specFor()) && (
+          <div className="mt-3 space-y-1 border-t border-white/10 pt-3" data-testid="thread-detail-control">
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <span className="text-slate-400">Preview representation</span>
+              <button
+                type="button"
+                aria-pressed={(detailMode ?? authoredThreadDisplay(specFor())) === 'simplified'}
+                disabled={assemblyBusy}
+                onClick={() => void changeDetailMode('simplified')}
+                className={`rounded border px-2 py-1 ${(detailMode ?? authoredThreadDisplay(specFor())) === 'simplified' ? 'border-amber-400 bg-amber-400/20 text-amber-200' : 'border-white/10 bg-white/5 text-slate-300'}`}
+              >
+                Lightweight envelope
+              </button>
+              <button
+                type="button"
+                aria-pressed={(detailMode ?? authoredThreadDisplay(specFor())) === 'helical'}
+                disabled={assemblyBusy}
+                onClick={() => void changeDetailMode('helical')}
+                className={`rounded border px-2 py-1 ${(detailMode ?? authoredThreadDisplay(specFor())) === 'helical' ? 'border-amber-400 bg-amber-400/20 text-amber-200' : 'border-white/10 bg-white/5 text-slate-300'}`}
+              >
+                Detailed helical
+              </button>
+            </div>
+            <div className="text-[10px] text-slate-500">
+              Display only; authored occurrences and BOM are unchanged. Mesh/STEP downloads explicitly use detailed helical geometry.
+            </div>
+          </div>
+        )}
+
+        {previewTelemetry && (
+          <div className="mt-1 text-[10px] text-slate-400" data-testid="preview-telemetry">
+            {String(previewTelemetry.display)} · {String(previewTelemetry.representation ?? 'unknown representation')} · cache {String(previewTelemetry.cacheStatus)} ·{' '}
+            {previewTelemetry.occurrenceCount ?? 1} occurrence(s) ·{' '}
+            {previewTelemetry.triangles ?? '—'} unique triangles · {previewTelemetry.vertices ?? '—'} render vertices
+            {previewTelemetry.generationTimeMs != null ? ` · preview ${Number(previewTelemetry.generationTimeMs).toFixed(1)} ms` : ''}
+            {previewTelemetry.measurementTimeMs != null ? ` · measure ${Number(previewTelemetry.measurementTimeMs).toFixed(1)} ms` : ''}
+            {previewTelemetry.sceneTriangles != null ? ` · ${previewTelemetry.sceneTriangles} scene triangles` : ''}
+            {previewTelemetry.familyRevision ? ` · family ${String(previewTelemetry.familyRevision).slice(0, 12)}` : ''}
+          </div>
+        )}
 
         {kind === 'library' && threadSelection && (
           <ThreadInspector

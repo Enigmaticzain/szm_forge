@@ -31,10 +31,15 @@ Run context: imported by cad_service.main; builders return trimesh meshes.
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import math
+import os
 import re
+import threading
+import time
+from collections import OrderedDict
 from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple
 
 import numpy as np
@@ -43,6 +48,11 @@ from fastapi import HTTPException
 from pydantic import BaseModel, Field
 from shapely.geometry import Polygon, Point
 from shapely.validation import make_valid
+
+try:  # Optional for mesh-only installations; the cache key records its absence.
+    import manifold3d as _manifold3d
+except ImportError:  # pragma: no cover - exercised by mesh-only deployments
+    _manifold3d = None
 
 # ---------------------------------------------------------------------------
 # Standard dimension tables
@@ -462,7 +472,104 @@ def _helical_sweep(profile: np.ndarray, pitch: float, length: float,
 PROFILE_ANGLE_DEG = {"iso": 60.0, "trapezoidal": 30.0, "acme": 29.0}
 NUT_DISPLAY_CLEARANCE_MM = 0.08  # radial mesh allowance, not a fit tolerance
 ThreadDisplay = Literal["helical", "simplified"]
+
+# These are display-fixture tolerances, not manufactured thread tolerances.  The
+# helical display uses 16 samples per turn and a 64-sided core; the values below
+# are deliberately wider than the nominal M8 fixture residual so a tessellation
+# regression is visible without claiming ISO tolerance-class compliance.
+THREAD_DISPLAY_TOLERANCE_MM = 0.02
+THREAD_DISPLAY_PITCH_TOLERANCE_MM = 0.01
 THREAD_SECTION_SCHEMA = "szm.thread-axial-section/1"
+
+
+class _StandardPartMeshCache:
+    """Bounded, representation-aware LRU for disposable standard-part meshes.
+
+    The authored definition and the display representation are separate inputs to
+    the key.  Occurrence IDs and transforms are intentionally absent: one family
+    definition can therefore be shared by any number of placed occurrences.  A
+    copy is returned to every caller because the assembly/bounds code applies
+    transforms to meshes in place.
+    """
+
+    def __init__(self, max_bytes: int, max_entry_bytes: int, max_entries: int = 128):
+        self.max_bytes = max(0, int(max_bytes))
+        self.max_entry_bytes = max(0, min(int(max_entry_bytes), self.max_bytes))
+        self.max_entries = max(0, int(max_entries))
+        self._items: "OrderedDict[str, Tuple[trimesh.Trimesh, Dict[str, Any], int]]" = OrderedDict()
+        self._bytes = 0
+        self._hits = 0
+        self._misses = 0
+        self._lock = threading.RLock()
+
+    @staticmethod
+    def _entry_bytes(mesh: trimesh.Trimesh) -> int:
+        return int(mesh.vertices.nbytes + mesh.faces.nbytes)
+
+    def get(self, key: str) -> Optional[Tuple[trimesh.Trimesh, Dict[str, Any]]]:
+        with self._lock:
+            entry = self._items.get(key)
+            if entry is None:
+                self._misses += 1
+                return None
+            self._hits += 1
+            self._items.move_to_end(key)
+            mesh, meta, _ = entry
+            return mesh.copy(), copy.deepcopy(meta)
+
+    def put(self, key: str, mesh: trimesh.Trimesh, meta: Dict[str, Any]) -> None:
+        size = self._entry_bytes(mesh)
+        if not self.max_bytes or not self.max_entries or size > self.max_entry_bytes:
+            return
+        with self._lock:
+            previous = self._items.pop(key, None)
+            if previous is not None:
+                self._bytes -= previous[2]
+            while self._items and self._bytes + size > self.max_bytes:
+                _, evicted = self._items.popitem(last=False)
+                self._bytes -= evicted[2]
+            self._items[key] = (mesh.copy(), copy.deepcopy(meta), size)
+            self._bytes += size
+            while len(self._items) > self.max_entries:
+                _, evicted = self._items.popitem(last=False)
+                self._bytes -= evicted[2]
+
+    def clear(self) -> None:
+        with self._lock:
+            self._items.clear()
+            self._bytes = 0
+            self._hits = 0
+            self._misses = 0
+
+    def telemetry(self) -> Dict[str, Any]:
+        with self._lock:
+            return {
+                "entries": len(self._items),
+                "bytes": self._bytes,
+                "max_bytes": self.max_bytes,
+                "max_entry_bytes": self.max_entry_bytes,
+                "hits": self._hits,
+                "misses": self._misses,
+            }
+
+
+_STANDARD_PART_MESH_CACHE = _StandardPartMeshCache(
+    max_bytes=int(os.environ.get("SZM_CAD_THREAD_CACHE_BYTES", 64 * 1024 * 1024)),
+    max_entry_bytes=int(os.environ.get("SZM_CAD_THREAD_CACHE_ENTRY_BYTES", 8 * 1024 * 1024)),
+    max_entries=int(os.environ.get("SZM_CAD_THREAD_CACHE_ENTRIES", 128)),
+)
+
+
+def clear_standard_part_mesh_cache() -> None:
+    """Clear derived meshes (useful for tests and an explicit operator action)."""
+    _STANDARD_PART_MESH_CACHE.clear()
+
+
+def standard_part_mesh_cache_telemetry() -> Dict[str, Any]:
+    """Return process-local cache counters without exposing mesh authority."""
+    return _STANDARD_PART_MESH_CACHE.telemetry()
+
+
 THREAD_SECTION_ANGLES_DEG: Tuple[float, ...] = (0.0, 45.0, 90.0, 135.0, 180.0, 225.0, 270.0, 315.0)
 _CQ_WAREHOUSE_ISO_REF: Dict[str, Any] = {
     "project": "cq_warehouse",
@@ -987,6 +1094,11 @@ def thread_axial_section(
         "schema": THREAD_SECTION_SCHEMA,
         "fingerprint": fingerprint,
         "representation": representation,
+        "display_tolerance": {
+            "major_diameter_mm": THREAD_DISPLAY_TOLERANCE_MM,
+            "pitch_mm": THREAD_DISPLAY_PITCH_TOLERANCE_MM,
+            "scope": "triangulated display fixture only; not a manufactured tolerance class",
+        },
         "simplified": True,
         "source_generator": "_thread_profile + _helix_phase_sign",
         "part_label": part_label,
@@ -2059,7 +2171,7 @@ STANDARD_SPEC_KINDS = (ThreadSpec, FastenerSpec, GearSpec, GearPairSpec, Sprocke
                        PulleySpec, ShaftSpec, SpringSpec, BearingSpec, ProfileSpec, TSlotSpec)
 
 
-def build_standard(spec):
+def _build_standard_uncached(spec):
     """Dispatch a standard-part spec to its builder. Returns (mesh, meta)."""
     if isinstance(spec, ThreadSpec):
         return thread_solid(spec.size, spec.length, spec.profile, spec.left_hand, display=spec.display)
@@ -2101,6 +2213,149 @@ def build_standard(spec):
     if isinstance(spec, TSlotSpec):
         return build_tslot(spec.size, spec.length, spec.center_bore)
     raise HTTPException(422, f"not a standard-part spec: {type(spec).__name__}")
+
+
+def family_definition_payload(spec) -> Dict[str, Any]:
+    """Return authored identity without view-only thread display choices.
+
+    This recursive payload is intended for family/BOM revisioning. The original
+    spec remains unchanged and representation-specific builders still receive
+    their own ``display`` value.
+    """
+    def clean(value: Any) -> Any:
+        if isinstance(value, list):
+            return [clean(entry) for entry in value]
+        if not isinstance(value, dict):
+            return value
+        result = {key: clean(entry) for key, entry in value.items()}
+        if result.get("kind") in ("thread", "fastener"):
+            result.pop("display", None)
+        return result
+
+    return clean(spec.model_dump(mode="json"))
+
+
+def family_definition_revision(spec) -> str:
+    """Stable hash shared by envelope and helical views of one definition."""
+    canonical = json.dumps(
+        family_definition_payload(spec), sort_keys=True, separators=(",", ":"), allow_nan=False,
+    )
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def display_representation_label(spec) -> Optional[str]:
+    """Describe the display mesh of a possibly nested spec.
+
+    ``None`` means that the spec contains no threaded display definition. A
+    mixed assembly returns ``mixed`` rather than attributing every occurrence to
+    the first item's representation. This label never promotes a mesh to an
+    exact B-Rep or FEA authority.
+    """
+    payload = spec.model_dump(mode="json") if hasattr(spec, "model_dump") else spec
+    labels: set[str] = set()
+
+    def visit(value: Any) -> None:
+        if isinstance(value, list):
+            for entry in value:
+                visit(entry)
+            return
+        if not isinstance(value, dict):
+            return
+        kind = value.get("kind")
+        if kind in ("thread", "fastener"):
+            part = value.get("part")
+            has_display_thread = kind == "thread" or part != "washer"
+            if kind == "fastener" and part in ("hex_bolt", "shcs"):
+                has_display_thread = value.get("thread", "partial") != "none"
+            if has_display_thread:
+                display = value.get("display", "helical")
+                if display == "helical":
+                    labels.add("helical_simplified")
+                elif display == "simplified":
+                    labels.add("simplified_envelope")
+                else:
+                    labels.add(f"unknown:{display}")
+        for entry in value.values():
+            visit(entry)
+
+    visit(payload)
+    if not labels:
+        return None
+    if len(labels) == 1:
+        return next(iter(labels))
+    return "mixed"
+
+
+def _standard_cache_identity(spec) -> Tuple[str, str]:
+    """Return (family revision, representation-specific cache key).
+
+    ``display`` is a view choice, not a new authored part definition. Everything
+    else remains in the family hash, while the display and builder version are
+    added only to the derived-mesh key.
+    """
+    payload = spec.model_dump(mode="json")
+    display = payload.pop("display", None)
+    if display_representation_label(spec) is None:
+        # Washer and unthreaded bolt/SHCS geometry does not depend on the
+        # thread display. Do not create duplicate cache entries for it.
+        display = None
+    family_revision = family_definition_revision(spec)
+    builder_version = (
+        f"trimesh={trimesh.__version__};"
+        f"manifold={getattr(_manifold3d, '__version__', 'unknown')}"
+    )
+    identity = {
+        "family_revision": family_revision,
+        "display": display,
+        "builder_version": builder_version,
+    }
+    cache_key = hashlib.sha256(
+        json.dumps(identity, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    ).hexdigest()
+    return family_revision, cache_key
+
+
+def build_standard(spec):
+    """Build or reuse a display mesh without changing the authored spec.
+
+    Threaded standard parts have two independent derived representations. The
+    cache stores copies, and every caller receives a copy, so a translated or
+    boolean assembly occurrence cannot corrupt another occurrence's preview.
+    """
+    if not isinstance(spec, (ThreadSpec, FastenerSpec)):
+        return _build_standard_uncached(spec)
+
+    family_revision, cache_key = _standard_cache_identity(spec)
+    started = time.perf_counter()
+    cached = _STANDARD_PART_MESH_CACHE.get(cache_key)
+    status = "HIT" if cached is not None else "MISS"
+    if cached is None:
+        mesh, meta = _build_standard_uncached(spec)
+        _STANDARD_PART_MESH_CACHE.put(cache_key, mesh, meta)
+    else:
+        mesh, meta = cached
+    elapsed_ms = (time.perf_counter() - started) * 1000.0
+    meta = copy.deepcopy(meta)
+    display = str(getattr(spec, "display", "helical"))
+    representation = display_representation_label(spec)
+    meta["display_cache"] = {
+        "status": status,
+        "family_revision": family_revision,
+        "cache_key": cache_key,
+        "display": display,
+        "representation": representation or "mesh_native",
+        "generation_time_ms": round(elapsed_ms, 3),
+        "build_time_ms": round(elapsed_ms, 3) if status == "MISS" else None,
+        "cache_hit_time_ms": round(elapsed_ms, 3) if status == "HIT" else None,
+        "vertices": int(len(mesh.vertices)),
+        "triangles": int(len(mesh.faces)),
+        "occurrence_identity": "shared_definition; ids_and_transforms_not_cached",
+        "cache": standard_part_mesh_cache_telemetry(),
+    }
+    if representation is not None:
+        meta["display_cache"]["display_tolerance_mm"] = THREAD_DISPLAY_TOLERANCE_MM
+        meta["display_cache"]["pitch_tolerance_mm"] = THREAD_DISPLAY_PITCH_TOLERANCE_MM
+    return mesh, meta
 
 
 # ---------------------------------------------------------------------------
