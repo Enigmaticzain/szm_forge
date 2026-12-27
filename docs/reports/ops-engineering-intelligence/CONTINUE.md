@@ -10,8 +10,8 @@ git worktree list
 git fetch --no-tags origin main research/engineering-intelligence
 git branch --show-current
 git rev-parse HEAD origin/main
-git ls-remote origin refs/pull/120/head refs/pull/151/head refs/pull/154/head refs/pull/155/head refs/pull/156/head refs/pull/157/head refs/pull/158/head refs/pull/159/head
-git fetch --no-tags origin 38058b2bacb742c168c82451e27aac60804d7cbd
+git ls-remote origin refs/pull/120/head refs/pull/151/head refs/pull/154/head refs/pull/155/head refs/pull/156/head refs/pull/157/head refs/pull/158/head refs/pull/159/head refs/pull/160/head
+git fetch --no-tags origin 534e4340d0a28c7eef06442cd15be605967133e0
 git fetch --no-tags origin 0b025df5bba1f5231579585f610ba5debab4b39b
 R=docs/engineering/research
 python3 -B "$R/library.py" check --annual
@@ -40,7 +40,25 @@ python3 -B -m unittest scripts.test_plan scripts.test_dispatch
 
 See [drawing controls](../../engineering/research/guides/features.md) for the separate overlay. Compare receipts without the duration and traced allocation fields. Investigate numerical changes before replacing results. For fresh GitHub evidence use the [bounded checker](../../engineering/research/registry/README.md). If a network call fails, preserve the old pin and receipt, record the failure and continue offline.
 
-## Next research work
+## Third checkpoint
+
+Read [the product review](../../engineering/research/trials/products/README.md) before comparing any new PR 160 head. The stored captures cover d460619d3, a65c9ab12, 0b1521e7 and main 87d74bdfa. Overlay the complete research scope on a reviewed detached product tree, including this report folder and the replay skill for link checks. Do not merge or write the product branches.
+
+```sh
+git fetch --no-tags origin a65c9ab12fd599aa3c3e505e8011b11e25c0b1e8
+git fetch --no-tags origin 87d74bdfa2f33cd3582ba32a1b3a93b7569efb97
+git fetch --no-tags origin 0b1521e7ce6740aeac45c9090207a5701f830957
+python3 -B "$R/library.py" --json packet 436.011
+python3 -B "$R/library.py" --json packet W24-19
+"$P" -B -m docs.engineering.research.trials.revalidate --check
+OPENBLAS_NUM_THREADS=1 "$P" -B -m docs.engineering.research.trials.discovery.compare
+```
+
+1. Compare the next solver repair against the [34 failure identities](../../engineering/research/trials/products/diagnostics.json). Rerun publication and restoration with mutated scalars, omitted conservation, negative Kelvin and intact content digests. Keep the failing revision as a counterexample. Confirm CAD service kernel availability separately.
+2. For W01-01 test fork identity, immutable parent revision R7 and cycle refusal. W01-11 needs branch retention after undo. A FreeCAD abort test cannot prove that. For W04-07 test interrupted journal replay before writing a real project. W05-12 needs a signed angle through 180 degrees. Do not reuse a cosine-only residual.
+3. Pursue W14-10 representability, W20-15 conservation, W37-01 certificate changes and W38-16 competing risks with independent numerical references. Select only source files actually inspected. Require observed validity ranges and a new review for each R4 or R5 decision.
+
+## Continuing research work
 
 1. Review [coverage gaps](../../engineering/research/planning-interface/coverage.csv) by topic and [screens](../../engineering/research/registry/screens.json) by week. Use the W20-11 packet for pressure units and W20-15 as a missing mixing reference. For W20-15 locate scalar transport and an upstream conservation test. Require inlet versus outlet scalar balance and a boundedness failure. Keep solver integration with the architecture owner.
 2. For mechanical work, replay EXP-0231 and EXP-0232. Bound between-sample gear interference and flank discretization independently. Compare duplicate constraints with contradictory driving dimensions. Preserve the mesh-count conflict and restrict any fixes to separate production tasks.
@@ -50,4 +68,4 @@ See [drawing controls](../../engineering/research/guides/features.md) for the se
 
 ## Staged targets
 
-This checkpoint establishes the complete case inventory and 50 registered experiments. Next prioritize 60 implementation reviews, 60 replays and 20 application comparisons, with one verified source or documented gap per selected case. These are proposed milestones. Continue toward 1,000 investigated repositories, 100 professional applications, 300 datasets, 200 models or families, 500 algorithms, 100 specialist skills, 100 experiments and 50 integration prototypes. Keep separate counts for investigation, reproducibility, application integration and physical validation. No physical or commercial approval follows from reaching a count.
+Use the current [completion matrix](FINAL_REPORT.md) and [inventory](INVENTORY.json). The next review should prioritize early-week gaps, at least three more code investigations, reviewed dataset rights and reproducible manufacturing and materials controls. After that, broaden the numerical studies across the 52 weeks. Reconcile prior IDs, duplicates, licenses and candidate revisions before each checkpoint. Do not reduce the evidence standard to meet a count. New compute, model runs and physical measurements need actual available resources and permissions.

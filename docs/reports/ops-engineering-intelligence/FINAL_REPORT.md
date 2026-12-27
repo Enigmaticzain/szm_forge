@@ -1,37 +1,52 @@
-# Engineering Intelligence Library · 24 December 2026
+# Engineering Intelligence Library · 27 December 2026
 
-**Ready for independent review of the second checkpoint.** The [library](../../engineering/research/README.md) now resolves every 2027 worker to a reviewed case or an explicit gap. The larger research program, production adoption and physical qualification remain open.
+**Third research checkpoint.** The [library](../../engineering/research/README.md) reproduces all 100 registered experiments on the original baseline, current main and two PR 160 revisions. [Product diagnostics](../../engineering/research/trials/products/README.md) found 34 solver integrity failures on the latest reviewed repair. Keep [PR 158](https://github.com/Enigmaticzain/szm_forge/pull/158) in draft. Product adoption, physical validation, commercial use and the broader research assignment remain open.
 
-[Draft PR 158](https://github.com/Enigmaticzain/szm_forge/pull/158) uses `research/engineering-intelligence`. [The return](return.json) names the exact tested revision and baseline. Report-only commits can follow the tested revision. [Inventory](INVENTORY.json) · [Progress](PROGRESS.md) · [Continuation and targets](CONTINUE.md)
+[Inventory](INVENTORY.json) · [Progress](PROGRESS.md) · [Continue](CONTINUE.md) · [Tested revision](return.json) · [Previous checkpoint](https://github.com/Enigmaticzain/szm_forge/blob/8b9b891d0cfc65bdfb7793387b9e1ae8eb1d581e/docs/reports/ops-engineering-intelligence/FINAL_REPORT.md)
 
-## What changed
+## Completion matrix
 
-| Category | Evidence |
-|---|---|
-| Software | 108 unique repositories after resolving two Safetensors URLs to GitHub repository 540033828. SRC-1019 remains an alias of SRC-0302. All 75 prior leads screened. |
-| Maturity | R0 0, R1 61, R2 38, R3 7, R4 2, R5 0. In total 47 implementation reviews or better. |
-| Research tools | 317 indexed records, 21 capabilities, 33 algorithms, 14 portable specialist skills plus one native replay skill. |
-| Trials | 50 registered and reproduced, comprising 15 pilots, 19 machine cases and 16 new trials. 17 isolated comparisons at application boundaries. Ten reference machines. |
-| Data and AI | 12 dataset records including four local fixtures and eight external file or index records. Eight inherited model identities with four architecture or pipeline reviews. Zero verified model inference runs. |
-| Product research | Three feature studies and one material model. No separately verified count toward 100 professional application studies. |
+| Measure | Observed | Target | Remaining | Counting boundary |
+| --- | ---: | ---: | ---: | --- |
+| Technically investigated repositories | 57 | 1,000 | 943 | R2 and above, one count per repository |
+| Professional applications studied | 2 | 100 | 98 | FreeCAD and SolveSpace. Five workflow studies include repeated applications and the OpenXR SDK. |
+| Dataset records | 18 | 300 | 282 | Four local fixtures and fourteen external data, file or index records. Rights and readiness vary. |
+| Model identities | 8 | 200 | 192 | Zero measured inference runs. Family deduplication and permissions remain necessary. |
+| Algorithms | 83 | 500 | 417 | Each has an experiment link, units, complexity and limits. |
+| Portable specialist skills | 18 | 100 | 82 | The native replay skill is separate. |
+| Registered experiments | 100 | 100 | 0 | 15 pilots, 19 machine cases, 16 earlier trials and 50 new controls. |
+| Isolated integration prototypes | 50 | 50 | 0 | Named executable boundary comparisons. No production adoption inferred. |
 
-## Decisions for implementers
+The 485 indexed records include 25 capabilities and ten reference machines. Among **117** distinct repositories the counts are R0 0, R1 60, R2 47, R3 8, R4 2 and R5 0. All prior 75 screens remain available. MuJoCo advanced from screening to source review. CPython graphlib was reproduced using the installed module. FilterPy, FreeCAD, SolveSpace, geomdl, Drake, Robotics Toolbox for Python, SymPy and FiPy have new source reviews. Only the scoped Manifold mesh and SciPy fin comparisons hold R4. The 57 technical decisions include 27 conditional and 30 requiring review. No commercial approvals were issued.
 
-- **Keep mesh and exact claims separate.** [Manifold](../../engineering/research/trials/geometry/README.md) reproduced a half-volume intersection and a watertight through-bore at the Forge mesh boundary. The bore volume exceeded the independent STEP result by 0.612907 mm³. Reusing a stale slot depth after a thickness edit left 1,200 mm³ of material. R4 covers the scoped mesh demonstration only.
-- **Check fields separately from solver success.** The [beam control](../../engineering/research/trials/verification/README.md) passed equilibrium and tip tests with 16.67% relative root stress error on one element. Refining to 16 reduced this to 0.0651%. For turbulent pipe loss the independent Darcy calculation agreed at 15,063.99 Pa. The OpenFOAM tutorial uses kinematic pressure. Convert differences using density and check the datum.
-- **Use the direct uniform-fin formula.** [SciPy DOP853](../../engineering/research/trials/thermal/README.md) compared with a persisted Forge job at R4. The finite volume profile missed the reference by at most 0.000097 K. The reduced predictor reached 0.001546 K maximum error on five withheld cases but took about 3.3 times the direct time including setup for 1,000 queries.
-- **Inspect the actual result.** The [gear sweep](../../engineering/research/trials/mechanics/README.md) measured peak projected overlap of 15.9771 mm² in 64 samples. Correcting center placement left 0.0161 mm². Contradictory sketch lengths returned HTTP 200 with solved false. Preserve the existing [mesh-count discrepancy](../../engineering/research/guides/numerics.md), stale drawing dimensions and [incompatible training and provider defaults](../../engineering/research/guides/models.md) as follow-up defects.
-- **Keep supplier import locked.** [NVIDIA evidence](../../engineering/research/trials/assets/README.md) covers 2,748 locators, 2,746 names and six revisions. The earlier 572-byte manifest observation remains unconfirmed here because provider metadata returned HTTP 403. No supplier scene, verified dimensions, physics variant or validation data were obtained. The owned fixture resolved two sidecars but contained a zero-thickness quad and no physical properties. The Gazebo SDF comparison exposed three unresolved references including a mesh outside the dependency list. OnRobot and Franka add screened indexes only.
-- **Review each use.** Of 47 code decisions, 27 are conditional and 20 require review. Check GPL obligations for Gmsh, OpenFOAM and sdynpy, OCCT exceptions, ProgPy algorithm terms, OpenUSD terms and separate data licenses. Noncommercial flags on I-JEPA, LeJEPA and CAD-Recode v1.5 preclude the proposed commercial use. No model downloads, training, large supplier transfers or unreviewed third-party execution.
+## Planning and architecture
 
-## Handoff to the planner and architecture owner
+[The matrix](../../engineering/research/planning-interface/coverage.csv) joins PR 156 at 534e4340d0a28c7eef06442cd15be605967133e0 to PR 157 at 0b025df5bba1f5231579585f610ba5debab4b39b. All 1,040 requirements retain their own proof and challenge across 10,400 worker IDs. The 532 gates and 48 migration rows are distinct. All 69 direct assignment keys resolve. Both previously frozen consumer views retain their exact bytes. The planning owner must adopt the [new selection](../../engineering/research/planning-interface/README.md) explicitly.
 
-Read the [expanded manifest](../../engineering/research/planning-interface/EXPANDED_RESEARCH_MANIFEST.json) and [case matrix](../../engineering/research/planning-interface/coverage.csv) at the tested revision. All 10,400 worker IDs resolve across 1,040 cases. Keep the 532 gates and 48 migrations separate. There are 531 partial cases, 509 gaps and zero fully qualified cases. Of the 1,040 cases, 590 lack selected implementation references, 714 lack experiments, 142 have flagged rights reviews and 120 have prototype opportunities. All lack target-device evidence. The categories overlap. Preserve the planner's 76 used upstream pins separately from these judgments.
+| Annual evidence | Cases |
+| --- | ---: |
+| Both a selected implementation and a registered experiment | 132 |
+| Implementation only | 184 |
+| Registered experiment only | 89 |
+| Neither | 635 |
+| Fully qualified | 0 |
 
-PR 156 currently pins 21107cdf. Its existing manifest bytes, eight EIL aliases and 69 direct suggestions remain available. Review the expanded path and commit explicitly before adoption. PR 157 supplied 14 architecture boundaries. Production implementation, the annual registry and shared contracts remain with their owners.
+There are **405 partial** cases. The previous review had 531. Of those, 360 retained relevant evidence and 171 lost credit for weak analogies. Another 45 prior gaps gained evidence. Examples removed include survival analysis based on ridge regression and general optimization based on spur-pair enumeration. There are 724 missing implementation references, 819 cases without a registered experiment, 126 cases with a source requiring rights review, 43 with flagged terms and 100 with prototype opportunities. All 1,040 lack target-device qualification. The [23 supplemental comparisons](../../engineering/research/trials/discovery/science.json) bring the number of cases with any selected comparison to 242. No supplemental check is counted as a new EXP or PRT record. A case packet can identify the owner and acceptance requirement while its independent scientific reference, implementation or test is still missing.
 
-## Verification and resources
+- **W37-11** now uses Modelica Inertia for 436.011 through 445.011. The [rotor check](../../engineering/research/trials/rotation/README.md) reached 4 rad/s², 12 rad/s, 18 rad and 36 J. It refused zero inertia and energy mislabeled as torque. Keep measured and predicted channels separate.
+- **W24** now has twenty individual [transient controls](../../engineering/research/trials/transients/README.md). A 0.1 s RK4 restart at 0.5 s gave 0.1839398872 after one jump. A serialized adaptive restart reproduced the uninterrupted trajectory. The steady fin no longer supports time integration. On a uniform fin the earlier reduced predictor still costs about 3.3 times the direct formula at 1,000 queries including setup.
+- **W01–04** use [revision controls](../../engineering/research/trials/lineage/README.md) for repeated identities, concurrent edits, stale results, rollback, migration and rebuild dependencies. Local file and thread tests provide no distributed recovery guarantee.
 
-The [trial receipts](../../engineering/research/trials/receipts.json) total 13.811 s with a maximum of 61,002,515 traced bytes for one case. Previous pilot and machine receipts total 1.171 s and 0.330 s respectively. These are Python allocations and measured case durations. They exclude native memory, installation and most import costs. The isolated Linux x86-64 environment used Python 3.12.14 and about 1.1 GiB of installed packages. Its [46 package manifests](../../engineering/research/trials/environment.json) matched. Large simulations, inference, XR latency and low-end laptop performance still require appropriate hardware.
+## Product evidence and open failures
 
-221 distinct local tests passed across the selected suites. Four provider checks initially skipped and then passed with the reviewed Gazebo file. Deprecation warnings remain in the test client and drawing dependencies. Commands and limits are in [the return](return.json). The local selection excludes the packaged desktop and complete UI suite. The [next milestones](CONTINUE.md) prioritize missing implementation and experiment evidence.
+The old validator correctly stopped on five changed trial inputs at a65c9ab12. At 0b1521e7 it also detected mechanics drift. The [reviewed input sets](../../engineering/research/trials/products/index.json) preserve the old fixtures. An independent full capture agreed with a selective replay of 82 changed cases and 18 carried results. Exactly two historical expectations changed. Installed spur overlap fell from 15.9771 mm² to zero at the sampled phases. Duplicate constraints are now reported, and conflicting distances still fail to solve. Require continuous clearance analysis and independent residual checks. The separate stress gate rejects 16.67% coarse error despite equilibrium and accepts 0.0651% on the refined mesh. The bore comparison still shows a 0.612907 mm³ mesh excess over STEP. Recompute cutter extents on edits and carry the geometry type and revision into every derived result.
+
+The reviewed PR 160 repair refused a changed persisted spring force and rejected a contradictory mesh count. Native telemetry now preserves timestamp order and drops nonfinite samples. The owner's joint solver suite still gave **43 passes and 34 failures**. The [failure list](../../engineering/research/trials/products/diagnostics.json) includes physically inconsistent results, absent evidence, negative absolute temperature and a consistent digest on inconsistent physics. Require output validation before publishing and when reopening. The selected CAD suite gave 98 passes and one unavailable exact-kernel check. No product, architecture or annual plan file was modified.
+
+Main advanced to 87d74bdfa2f33cd3582ba32a1b3a93b7569efb97. Two research fixtures initially failed the stricter rights requirements. Supplying actual attribution and explicit synthetic source identities fixed those inputs. Omitting either remains a negative control. A full replay and an incremental replay with 81 reruns and 19 carried results agreed. All 381 selected main tests passed for the asset manifest, permissions, part sources and catalogue. This main revision retains the earlier gear and sketch issues. It is separate from the PR 160 repair.
+
+## Acquisition and verification limits
+
+The [supplier audit](../../engineering/research/trials/supplier/README.md) matched two official NVIDIA index files. The 2,748 locators represent 2,746 names at six revisions. Categories resolve for 2,743 names including 1,351 industrial assets. Four bearing-ball names are indexed. Hugging Face metadata returned HTTP 403. No supplier payload, dependency closure, installation rights or physics validation was established. No category or visual match confers dimensional accuracy. Six additional records cover bearings, alloy data, assemblies, industrial anomalies, machining and inter-failure times. The synthetic mass check cannot establish alloy condition or temperature suitability.
+
+The second captures summed individual timers to 9.568 s for the original baseline, 9.695 s for main and 7.323 s for the latest repair. Main had a largest traced Python peak of 16,877,966 bytes. Captures shared a host and are unsuitable for ranking performance. These exclude native memory and parts of process startup. The supplemental CPU batch took 3.805 s including scientific imports. No throughput, GPU or physical equipment claims follow. All raw supplier scenes, external notebooks and model weights remained outside execution. See the [return](return.json) for the exact check scopes and unresolved owner failures.

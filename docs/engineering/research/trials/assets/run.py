@@ -71,8 +71,15 @@ def dimensions(layers, frame):
 def effective(record, registry):
     # The fixture policy grants package rights only. Never invent registry rights.
     layer = record["dependencies"][0]
+    # Keep the authored attribution and grant unchanged. The registry expects
+    # nonempty attribution text, a separate license and the grant's source.
+    attribution = record["attribution"]
+    policy_path = "tests/fixtures/simready_manifest/policy.json"
     bundle = dict(
         record,
+        attribution=json.dumps(attribution, sort_keys=True),
+        license=attribution["license"],
+        evidence=policy_path,
         registry_rights=registry,
         dependencies=[
             dict(
@@ -80,10 +87,17 @@ def effective(record, registry):
                 kind="layer",
                 revision=record["revision"],
                 owner=record["attribution"]["author"],
-                evidence="tests/fixtures/simready_manifest/policy.json",
+                evidence=policy_path,
             )
         ],
     )
+    if hasattr(permissions, "approval_fingerprint"):
+        incomplete = dict(bundle, evidence="", attribution=attribution)
+        invalid = permissions.compute_effective_permissions(incomplete)
+        require(
+            bool(invalid["diagnostics"]) and invalid["effective"]["redistribute"] != "allowed",
+            "incomplete attribution admitted",
+        )
     decision = permissions.compute_effective_permissions(bundle)
     require(not decision["diagnostics"] and len(decision["references"]) == 1, "rights diagnostics")
     return decision["effective"]

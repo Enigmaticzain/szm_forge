@@ -90,20 +90,23 @@ def dependencies(suite, case):
     if "src/DigitalTwin/SensorTelemetry.cpp" in paths:
         paths.add("src/DigitalTwin/SensorTelemetry.hpp")
     if "cad_service/main.py" in paths:
-        paths.add("cad_service/result_validity.py")
-    if "cad_service/main.py" in paths:
         paths.update(
             {
                 "cad_service/documents.py",
+                "cad_service/result_validity.py",
                 "cad_service/part_contract.py",
                 "cad_service/standard_parts.py",
             }
         )
+    if "cad_service/documents.py" in paths and reg.valid_path("cad_service/family_records.py"):
+        paths.add("cad_service/family_records.py")
     if "cad_service/part_contract.py" in paths:
         paths.add("cad_service/result_validity.py")
     if any(name.startswith("ai_service/solvers/") for name in paths):
         paths.update(
             {
+                "ai_service/solvers/__init__.py",
+                "ai_service/solvers/registry.py",
                 "ai_service/solvers/contracts.py",
                 "ai_service/solvers/errors.py",
                 "ai_service/solvers/units.py",
@@ -182,7 +185,13 @@ def classify(key, suite, case, now, prior):
 def approved(product):
     pins = reg.read(PRODUCTS + "index.json")
     check(reg.SHA.fullmatch(product) and product in pins, "unreviewed revision")
-    file = PRODUCTS + product + ".json"
+    if "prior_digest" in pins[product]:
+        archived = reg.HERE / PRODUCTS / (product + ".json")
+        check(
+            reg.fingerprint(archived) == pins[product]["prior_digest"],
+            "prior receipt digest " + product,
+        )
+    file = PRODUCTS + "v2/" + product + ".json"
     check(reg.fingerprint(reg.HERE / file) == pins[product]["digest"], "receipt digest " + product)
     row = reg.read(file)
     check(row["product"] == product and pins[product]["review"].strip(), "product review")
@@ -214,12 +223,14 @@ def select():
 
 def historical_inputs(data, live, approved_product):
     # The 16 original trials remain independently verifiable. Only reviewed product
-    # paths may differ. The historic runners, inputs and fixtures must match exactly.
+    # paths and versioned runners may differ. The archived input manifest
+    # remains immutable, including the hashes of both original runners.
+    runners = {reg.PREFIX + "/trials/" + name for name in ("run.py", "assets/run.py")}
     check(data["hashes"].keys() == live.keys(), "trial runner or boundary drift")
     for path, digest in live.items():
         if data["hashes"][path] != digest:
             check(
-                (not path.startswith(reg.PREFIX + "/") or path == reg.PREFIX + "/trials/run.py")
+                (not path.startswith(reg.PREFIX + "/") or path in runners)
                 and digest
                 and approved_product["hashes"].get(path) == digest,
                 "unreviewed drift " + path,

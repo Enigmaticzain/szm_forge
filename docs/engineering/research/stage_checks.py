@@ -303,3 +303,17 @@ class Discovery(unittest.TestCase):
         review["W38"]["cases"]["14"].remove("SRC-0202")
         with self.assertRaises(ValueError):
             annual.science(records, review)
+
+    def test_main_and_original_asset_outcomes(self):
+        # Current main requires the complete identity and evidence for use.
+        main = ev.approved("87d74bdfa2f33cd3582ba32a1b3a93b7569efb97")
+        initial = ev.approved(ev.BASE)
+        for key in ("EXP-0221", "EXP-0266"):
+            self.assertNotEqual(main["inputs"][key], initial["inputs"][key])
+            self.assertEqual(main["results"][key]["actual"], initial["results"][key]["actual"])
+        self.assertEqual(main["results"]["EXP-0221"]["actual"]["bundle_transfer"], "unknown")
+        self.assertEqual(main["results"]["EXP-0266"]["actual"], {"admitted": 200, "excluded": 100})
+        for revision, scope in reg.read("trials/products/diagnostics.json")["products"].items():
+            receipt = ev.approved(revision)
+            changed = {key for key, v in receipt["inputs"].items() if initial["inputs"][key] != v}
+            self.assertEqual(changed, set(scope["changed_inputs"]))

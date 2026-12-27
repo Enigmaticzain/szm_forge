@@ -1,6 +1,17 @@
-# Working record · 24 December 2026
+# Working record · 27 December 2026
 
 The [inventory](INVENTORY.json) records the shared starting point and observed PR heads. The [return](return.json) pins the last verified revision. Branch `research/engineering-intelligence` is the sole write target. Never repurpose the local or remote work branch. The earlier replay checkpoint at fb6b8b3a preserved eight IDs. The machine and pilot evidence checkpoint is b93c350df40bde2803f5f56134a2e27d6d59bd19. [Continue here](CONTINUE.md).
+
+## Current main replay
+
+- Reviewed 87d74bdfa after the additional merges. Research 150812dfa exposed two incomplete permission fixtures. The second capture preserves all earlier receipts and checks both full and incomplete identity records. The current main and the two PR 160 heads are separate test targets. No product changes or merges were made.
+- The 381 selected asset and catalogue tests on main passed. Publication and restore validation on the repair branch still require the owning team's fix and independent retest. See [the failure inventory](../../engineering/research/trials/products/diagnostics.json).
+
+## Expansion from 8b9b891d0
+
+- a29661693 adds product-specific evidence, 50 new experiments, 33 new boundary comparisons and four specialist skills. The first two PR 160 revisions were checked in detached trees without merging.
+- 150812dfa records 23 additional SciPy comparisons, bounded discovery and product diagnostics. Search covers 485 records. The documentation and future maintenance paths include separate owner failures, dependency gaps and incremental replay.
+- The planning preview changed to 534e4340. PR 157 stayed at 0b025df5. The old manifests and prior receipts are intact. The expanded selection corrects 436.011, removes weak analogies and still requires explicit planning adoption.
 
 ## Expansion from 21107cdf
 

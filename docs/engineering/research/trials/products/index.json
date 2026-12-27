@@ -1,14 +1,21 @@
 {
   "d460619d3b59452c34334a6e7846a3cb313b80fb": {
-    "digest": "44114f8609488b4aaf72fd1f4effc29ba055babda8417902daa621b4f9e4b792",
-    "review": "Baseline. Original gear interference and unreported duplicate reproduced alongside fifty additions."
+    "digest": "082e14468c67b14cb832ea40cd57ec3d81d784377dfafbeb6c43d1ed85974834",
+    "review": "Baseline. Original gear interference and unreported duplicate reproduced alongside fifty additions.",
+    "prior_digest": "44114f8609488b4aaf72fd1f4effc29ba055babda8417902daa621b4f9e4b792"
   },
   "a65c9ab12fd599aa3c3e505e8011b11e25c0b1e8": {
-    "digest": "73e6e1ec37f395e7065722b29a2d117975eff62010278109a95c20187b14d2ef",
-    "review": "Jobs, CAD and telemetry changes. All observations unchanged from baseline. See separate spool, box and stream tests."
+    "digest": "775196543cf8c971ac2f3fe353521914e56b0c3723dfb5b46ec037b6bd10b05e",
+    "review": "Jobs, CAD and telemetry changes. All observations unchanged from baseline. See separate spool, box and stream tests.",
+    "prior_digest": "73e6e1ec37f395e7065722b29a2d117975eff62010278109a95c20187b14d2ef"
   },
   "0b1521e7ce6740aeac45c9090207a5701f830957": {
-    "digest": "59bdc5011da1e128769216b74655b4a98d23a78d6b946826992c07442f99378f",
-    "review": "Fixed shaft placement and duplicate reporting affect EXP-0231 and EXP-0232. Remaining 98 numerical observations unchanged. Product solver integrity checks still fail."
+    "digest": "dcc3187899cd54b0d9279d1b812267dc9c3a772210e78223fb1bee315f218625",
+    "review": "Fixed shaft placement and duplicate reporting affect EXP-0231 and EXP-0232. Remaining 98 numerical observations unchanged. Product solver integrity checks still fail.",
+    "prior_digest": "59bdc5011da1e128769216b74655b4a98d23a78d6b946826992c07442f99378f"
+  },
+  "87d74bdfa2f33cd3582ba32a1b3a93b7569efb97": {
+    "digest": "80061181203688091a866ee57de7d4de0f306cb3b48c0393d4094164ff1a4d84",
+    "review": "Main requires attributable local evidence. Complete synthetic claims and reject absent evidence. All outcomes match the baseline."
   }
 }

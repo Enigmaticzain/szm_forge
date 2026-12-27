@@ -194,12 +194,31 @@ def timing():
 
 
 def lineage():
-    from ai_service.assets.permissions import compute_effective_permissions
+    from ai_service.assets import permissions as policy
 
     def decision(permission):
-        return compute_effective_permissions(
-            dict(registry_rights=dict(export="allowed"), model_rights=dict(export=permission))
-        )["effective"]["export"]
+        # A synthetic grant belongs to exactly one fixture. No third-party rights.
+        payload = ("synthetic-series-" + permission).encode()
+        claims = dict(registry_rights=dict(export="allowed"), model_rights=dict(export=permission))
+        if hasattr(policy, "approval_fingerprint"):
+            incomplete = policy.compute_effective_permissions(claims)
+            require(
+                incomplete["effective"]["export"] != "allowed" and incomplete["diagnostics"],
+                "unidentified source admitted",
+            )
+        item = dict(
+            claims,
+            package_id="test.series." + permission,
+            revision="r1",
+            owner="Forge research fixture",
+            path="series/" + permission + ".txt",
+            evidence="docs/engineering/research/trials/supplier/run.py#lineage",
+            attribution="Synthetic research series generated in memory",
+            sha256=sha256(payload).hexdigest(),
+        )
+        decision = policy.compute_effective_permissions(item)
+        require(not decision["diagnostics"], "invalid source metadata")
+        return decision["effective"]["export"]
 
     permissions = {
         "first": decision("allowed"),

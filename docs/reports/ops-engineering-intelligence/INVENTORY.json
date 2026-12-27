@@ -1,19 +1,24 @@
 {
+  "additional_cpu_comparisons": 23,
   "annual_coverage": {
-    "annual": "38058b2bacb742c168c82451e27aac60804d7cbd",
+    "annual": "534e4340d0a28c7eef06442cd15be605967133e0",
     "architecture": "0b025df5bba1f5231579585f610ba5debab4b39b",
     "cases": 1040,
     "cases_with": {
       "candidates": 0,
-      "experiments": 326,
-      "implementations": 450,
-      "missing_experiment": 714,
-      "missing_implementation": 590,
+      "experiments": 221,
+      "implementations": 316,
+      "missing_experiment": 819,
+      "missing_implementation": 724,
       "missing_target_hardware": 1040,
-      "prototypes": 120,
-      "rights_review": 142,
-      "special_terms": 63
+      "prototypes": 100,
+      "rights_review": 126,
+      "special_terms": 43,
+      "supplemental_comparison": 23
     },
+    "comparison_sha256": "5ee7e397483a11e47e24878bc66743897c1bd91cca7c2d0e55731ef373ab127b",
+    "comparisons": "trials/discovery/science.json",
+    "criteria_sha256": "3ad9217468b2c5a08cc38a9c49bef3f27241dddb5b354a22a4d96c5b6592b04a",
     "inputs": "planning-interface/annual-inputs.json",
     "matrix": "planning-interface/coverage.csv",
     "overlap_scope": "Repository identity only. Check revision, file, method and rights independently.",
@@ -102,14 +107,21 @@
       "migration": 48,
       "worker": 10400
     },
-    "sha256": "c862a2f419f63466f272c441ba6236b8d2e1fb3d20465636fb669d2d81b27065",
+    "selection_sha256": "7dca93771dd190b65bad92b499784c8f0ecee5ed6d3d6d77c7de8a70fd1d1d59",
+    "sha256": "62fef61eff4fa70bd957cdc8633dde202ce52e01dae98ac96abbc9bd3ecf7b21",
     "status": {
       "full": 0,
-      "gap": 509,
-      "partial": 531
+      "gap": 635,
+      "partial": 405
     }
   },
-  "as_of": "2026-12-24",
+  "annual_review_changes": {
+    "new_partial": 45,
+    "retained_gap": 464,
+    "retained_partial": 360,
+    "returned_to_gap": 171
+  },
+  "as_of": "2026-12-27",
   "assignments": {
     "current": 47,
     "preview": 22
@@ -117,47 +129,105 @@
   "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
   "branch": "research/engineering-intelligence",
   "canonical": "docs/engineering/research/registry/README.md",
-  "distinct_technical_reviews": 47,
+  "distinct_technical_reviews": 57,
   "historical_primary_blobs_rechecked_at_21107cdf": 42,
   "independent_physical_validation": false,
+  "indexed_records": 485,
   "input_inventory": {
     "combined_prior_repositories": 107,
     "pr120_model_leads": 8,
     "pr120_repositories": 67
   },
+  "main_review": {
+    "carried": 19,
+    "full_replay": 100,
+    "incremental_replay": 81,
+    "product": "87d74bdfa2f33cd3582ba32a1b3a93b7569efb97",
+    "selected_tests_passed": 381
+  },
+  "milestones": {
+    "algorithms": {
+      "observed": 83,
+      "remaining": 417,
+      "target": 500
+    },
+    "dataset_records": {
+      "observed": 18,
+      "remaining": 282,
+      "target": 300
+    },
+    "distinct_professional_applications": {
+      "observed": 2,
+      "remaining": 98,
+      "target": 100
+    },
+    "investigated_repositories": {
+      "observed": 57,
+      "remaining": 943,
+      "target": 1000
+    },
+    "isolated_prototypes": {
+      "observed": 50,
+      "remaining": 0,
+      "target": 50
+    },
+    "model_identities": {
+      "observed": 8,
+      "remaining": 192,
+      "target": 200
+    },
+    "portable_specialist_skills": {
+      "observed": 18,
+      "remaining": 82,
+      "target": 100
+    },
+    "registered_experiments": {
+      "observed": 100,
+      "remaining": 0,
+      "target": 100
+    }
+  },
   "online_evidence": "GitHub documentation, test, terms and source inspections. Hugging Face provider access HTTP 403. No supplier payload or model weights.",
   "pending": [
-    "planner adoption of expanded manifest",
-    "independent engineering review",
-    "509 unmapped case evidence gaps",
-    "gear clearance and mesh count conflict",
+    "independent research review and planner adoption of the corrected annual scope",
+    "635 cases without a selected implementation or experiment",
+    "34 solver validation failures on PR 160",
     "supplier permissions, closure and measurements",
     "model authorization and measured inference",
-    "real equipment histories and target hardware"
+    "real equipment histories and target hardware",
+    "laboratory validation and commercial review"
   ],
   "prior_aliases": {
     "SRC-1019": "SRC-0302"
   },
+  "product_candidate": {
+    "diagnostics": "docs/engineering/research/trials/products/diagnostics.json",
+    "revision": "0b1521e7ce6740aeac45c9090207a5701f830957",
+    "selected_cad_passed": 98,
+    "selected_cad_skipped": 1,
+    "solver_integrity_failures": 34,
+    "solver_suite_passed": 43
+  },
   "registered": {
     "kinds": {
-      "ALG": 33,
-      "CAP": 21,
-      "DAT": 12,
-      "EXP": 50,
-      "FEA": 3,
-      "LIC": 47,
+      "ALG": 83,
+      "CAP": 25,
+      "DAT": 18,
+      "EXP": 100,
+      "FEA": 5,
+      "LIC": 57,
       "MAT": 1,
       "MOD": 8,
-      "PRT": 17,
+      "PRT": 50,
       "REF": 3,
-      "SKL": 14,
-      "SRC": 108
+      "SKL": 18,
+      "SRC": 117
     },
     "repositories": {
       "R0": 0,
-      "R1": 61,
-      "R2": 38,
-      "R3": 7,
+      "R1": 60,
+      "R2": 47,
+      "R3": 8,
       "R4": 2,
       "R5": 0
     }
@@ -191,7 +261,7 @@
     "156": {
       "branch": "planning/2027-audit",
       "draft": true,
-      "revision": "38058b2bacb742c168c82451e27aac60804d7cbd",
+      "revision": "534e4340d0a28c7eef06442cd15be605967133e0",
       "state": "OPEN"
     },
     "157": {
@@ -203,7 +273,7 @@
     "158": {
       "branch": "research/engineering-intelligence",
       "draft": true,
-      "revision": "21107cdfdc828a4e18b827585cb2d56a4f19cf17",
+      "revision": "8b9b891d0cfc65bdfb7793387b9e1ae8eb1d581e",
       "state": "OPEN"
     },
     "159": {
@@ -211,11 +281,38 @@
       "draft": true,
       "revision": "ef9b1b32c9f38fa0101172c6b48a930241082417",
       "state": "OPEN"
+    },
+    "160": {
+      "branch": "repair/core-engineering-2027",
+      "draft": true,
+      "revision": "0b1521e7ce6740aeac45c9090207a5701f830957",
+      "state": "OPEN"
     }
   },
   "screened_prior_leads": 75,
   "source_decisions": {
     "conditional": 27,
-    "review": 20
+    "review": 30
+  },
+  "tested_inputs": {
+    "0b1521e7ce6740aeac45c9090207a5701f830957": {
+      "digest": "dcc3187899cd54b0d9279d1b812267dc9c3a772210e78223fb1bee315f218625",
+      "prior_digest": "59bdc5011da1e128769216b74655b4a98d23a78d6b946826992c07442f99378f",
+      "review": "Fixed shaft placement and duplicate reporting affect EXP-0231 and EXP-0232. Remaining 98 numerical observations unchanged. Product solver integrity checks still fail."
+    },
+    "87d74bdfa2f33cd3582ba32a1b3a93b7569efb97": {
+      "digest": "80061181203688091a866ee57de7d4de0f306cb3b48c0393d4094164ff1a4d84",
+      "review": "Main requires attributable local evidence. Complete synthetic claims and reject absent evidence. All outcomes match the baseline."
+    },
+    "a65c9ab12fd599aa3c3e505e8011b11e25c0b1e8": {
+      "digest": "775196543cf8c971ac2f3fe353521914e56b0c3723dfb5b46ec037b6bd10b05e",
+      "prior_digest": "73e6e1ec37f395e7065722b29a2d117975eff62010278109a95c20187b14d2ef",
+      "review": "Jobs, CAD and telemetry changes. All observations unchanged from baseline. See separate spool, box and stream tests."
+    },
+    "d460619d3b59452c34334a6e7846a3cb313b80fb": {
+      "digest": "082e14468c67b14cb832ea40cd57ec3d81d784377dfafbeb6c43d1ed85974834",
+      "prior_digest": "44114f8609488b4aaf72fd1f4effc29ba055babda8417902daa621b4f9e4b792",
+      "review": "Baseline. Original gear interference and unreported duplicate reproduced alongside fifty additions."
+    }
   }
 }
