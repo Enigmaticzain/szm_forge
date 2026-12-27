@@ -1,0 +1,108 @@
+pin|Question to compare|What this cannot establish|Independent alternative or control
+U003|Assembly of an AppImage payload|Which bytes a launcher serves or rollback safety|Compare the unpacked tree against the build manifest and corrupt one UI byte
+U004|Convex closest points|Clearance through a complete travel sweep|Compute the analytic gap between two spheres
+U005|Signed angle about a hinge|Global inverse kinematic branch or closure|Project reference vectors and unwrap atan2 across the branch cut
+U006|Cache restore selection|Compatibility of restored binaries|Build cold after changing one toolchain digest
+U007|Assembly constraint solution|Uniqueness or a diagnosis of duplicate constraints|Count independent Jacobian rows before adding a duplicate
+U008|Cylindrical cuts at workplane locations|Persistent pattern identity|Enumerate axis coordinates and compare displaced cylinder volumes
+U009|Elastic beam loading deck|Convergence of recovered stresses|Integrate distributed load to reactions and use moment over section modulus
+U010|Frequency extraction deck|Damping fit or modal participation|Solve a two by two generalized eigenproblem and project a unit load
+U011|Temperature input in an FE deck|Heat balance or a transient solution|Integrate stored energy for a uniform temperature change
+U012|Recorded step input samples|Sensor calibration or held-out performance|Hand-index a synthetic two-level trace
+U013|Transient step test timestamps|Rotor dynamics or transfer of calibration to a new serial|Preserve equal-time transitions in an independent timeline
+U014|Shaft coupling and gear ratio|Power loss allocation|Check signed tooth ratio and sum input and output powers with explicit losses
+U015|Vehicle input synchronization|A stable coupled time step|Compare command timestamps to a hand-stepped event list
+U016|Double wishbone hardpoint construction|Spring law or clearance over all travel|Intersect link circles and measure a displaced upright pose independently
+U017|Suspension rig excitation|Road qualification or tire contact validity|Solve an undamped quarter car and withhold a second bump
+U018|Fluid state query with declared inputs|Range beyond the selected equation of state|Cross-check a published state at the same pressure and composition
+U019|Sampled spur profile|Absence of interference or a valid train layout|Construct the base circle and sweep projected overlap at fixed centers
+U020|Bearing envelope construction|Operating load or seat suitability|Compare shoulder and shaft limits to a dimensioned section
+U021|Screw envelope|Thread engagement or tool access|Intersect axial spans and sweep a separate tool envelope
+U022|Thread profile parameters|Mate fit, preload or arbitrary starts|Unwrap lead from pitch times starts and check sign in the declared frame
+U023|Partitioning records|No related designs across splits|Intersect family IDs after grouping all revisions
+U024|Linear dimension entities|Associativity after edits|Project both endpoints independently after moving one datum
+U025|Pipe friction factor|Network balance or valid forced turbulent flow at low Reynolds number|Bisect the Colebrook residual and separately test 64/Re in laminar flow
+U026|Document undo|Atomic cross-service commit|Compare pre-edit and reopened snapshots after interrupting a transaction
+U027|Stored object and subelement links|Unique face ancestry after a split|Enumerate successors and demand a conflict when two remain
+U028|Fixed joint creation|Remaining degrees of freedom|Track all six rigid motions of an anchored body
+U029|Shape bounds|Exact solid membership|Compute box extrema from transformed corners
+U030|Identification of circular drilling features|Drill point reach or process safety|Intersect an axial cone section with the stock
+U031|Parametric hole construction|A through opening after a thickness edit|Check both end sections and subtract cylinder or frustum volumes
+U032|Polar pattern transforms|Unique instances or clearance|Enumerate angles on a half-open circle
+U033|Drawing dimension execution|Correct manufacturing callout|Read the design witness in model units and reverse sheet scale
+U034|Nearest catalogue match|Interchangeability|Enumerate all fits against both tolerance endpoints
+U035|Mesh size field|Element quality or conformity|Count common edge nodes and compute signed element areas
+U036|Physical group labels|Correct boundary loading|Sum tagged facet areas against a known rectangular face
+U037|Revision-specific snapshot selection|Rights to the repository contents|Verify a local file manifest against frozen hashes
+U038|Embedding output access|Evidence relevance or provenance|Rank a small corpus by exhaustive dot products and check project IDs
+U039|Model file load|Adapter or tokenizer compatibility|Compare frozen model and tokenizer manifests before opening weights
+U040|JSON grammar|Correct requirement meaning or allowed tool effects|Validate typed fields and reject a well-formed unknown operation
+U041|Exploded assembly presentation|Valid disassembly sequence|Trace each occurrence back to its unchanged design transform
+U042|STEP reader entry|Preserved solid topology or occurrence identity|Compare analytical bore volume and a separate occurrence tree
+U043|Mesh blocks and field decoding|Correct orientation or load transfer|Enumerate tetrahedral determinants and tagged face ownership
+U044|Resistor constitutive relation|Network solution|Balance currents at a two-resistor junction
+U045|Permanent magnet DC model|Accuracy of a particular motor or sensor|Balance voltage and torque separately and integrate net torque over inertia
+U046|Ideal gear kinematics|Efficiency, contact or installed sign conventions|Trace signed tooth ratios and reconcile power with explicit losses
+U047|Lumped heat storage|Spatial gradients or observed durability|Divide a known heat impulse by thermal capacitance
+U048|Conductance relation|Correct geometry or interface resistance|Integrate the radial resistance or sum planar layer resistances
+U049|RC circuit deck|Convergence or nonlinear device response|Compute exponential step response at one time constant
+U050|Geometry transfer call|Lossless feature history|Reopen a dimensioned plate and audit each retained entity
+U051|Shape separation|Collision-free continuous motion|Solve first contact on a linear sphere trajectory
+U052|Volume integration|Correct topology or editable design intent|Integrate analytic cross-sections and reject an open boundary
+U053|Velocity boundary configuration|Pressure recovery, separation or scalar convergence|Integrate signed face flux and check a fully developed profile
+U054|Implicit balance residual|Unique root or stable interface iteration|Bracket the reduced scalar root and inspect residual under perturbation
+U055|Explicit component interface|Correct coupled derivatives|Perturb one input at a time and compare directional changes
+U056|Design study execution|Unbiased randomization or complete restart|Enumerate the factorial table and reconcile attempts by trial ID
+U057|World-space bounding box|Visibility or a unique hit|Transform all eight corners and trace a ray to the actual triangles
+U058|Stage unit scale|Physical calibration|Measure a known world-space reference length after conversion
+U059|View poses in the declared space|Real headset alignment or occlusion accuracy|Map a known stereo pair and withhold one pose validity flag
+U060|Multiobjective sampling|Complete Pareto frontier or exact hypervolume|Exhaust a finite grid and sum the union of dominated rectangles
+U061|Adapter configuration|Weight or base model compatibility|Count both projection matrices and change the base revision
+U062|Unit conversion|Property validity or a constitutive law|Convert by explicit scale and offset and check material condition separately
+U063|Browser element selection|Correct backend state|Read the saved occurrence independently after a visible edit
+U064|Trace capture|A complete causal history|Compare ordered actions with a service-side revision log
+U065|Runtime schema validation|Permission, physical dimensions or freshness|Use a decision table with stale, unauthorized and wrong-unit requests
+U066|Forced system response|Nonlinear saturation or safe trip logic|Hand-step a clipped recurrence and mark first threshold crossing
+U067|Tensor metadata parsing|Weight rights or numerical compatibility|Check a local shape and digest manifest before loading
+U068|Linear elasticity form|Nonlinear response or converged peak stress|Solve a constant strain patch and check reaction equilibrium
+U069|Scalar Laplace form|Transient heat capacity|Compare against a linear steady slab profile
+U070|Initial value integration and events|Physical validity or correct external checkpoint state|Compare a closed-form decay and manually restart a piecewise forcing
+U071|Residual minimization|Identifiability or globally consistent geometry|Solve a reduced affine fit and check rank after duplicating a column
+U072|Bracketed root solution|Uniqueness|Tabulate sign changes and test endpoint roots
+U073|Stratified sample generation|Statistical independence|Count one point in each marginal bin
+U074|Modal association score|Correct sensor ordering or unique repeated mode|Evaluate a normalized Hermitian product with orthogonal and null vectors
+U075|Frequency response synthesis|Physical damping validation|Compute a single oscillator response at a known frequency
+U076|Text index filtering|Project isolation or relevance of a hybrid rank|Enumerate matching revisions by exhaustive scan
+U077|Database backup initialization|Migration correctness or safe concurrent writes|Compare source and restored field maps and interrupt a copy
+U078|Transform hierarchy updates|Mechanical joint feasibility|Compose two known transforms on a basis triad
+U079|Camera ray construction|Selection of the intended occurrence|Intersect the ray with two known depth planes
+U080|Box display geometry|Exact CAD volume|Multiply authoritative dimensions in a common unit
+U081|Bounds expansion|A tight oriented envelope|Compute extrema directly from transformed vertices
+U082|Instance transform assignment|Stable picking or isolated edits|Compare two occurrence matrices before and after moving one
+U083|XR session attachment|Permission, device support or calibration|Exercise refusal and preserve the desktop camera state
+U084|SPDX document validation|License compatibility or complete notices|Reconcile each shipped member and manually resolve a dual license choice
+U085|Inertia tensor rotation|A world-origin shift applied exactly once|Sum second moments of explicit point masses
+U086|Mesh mass properties|Physical density or validity of open input|Compare an oriented closed cube to its exact volume
+U087|Supervised trainer orchestration|Mask, denominator or resume correctness|Count eligible tokens and compare a tiny accumulated update to a single batch
+U088|Experimental pressure coefficient samples|Transfer to a new geometry or flow regime|Recompute one nondimensional coefficient from independent pressure data
+U089|Artifact upload path|Receiving identity or authorization|Compare independently recorded source and receiver digests
+U090|Field probing|Accuracy outside the source mesh|Interpolate an affine scalar on one triangle and flag an exterior point
+U091|XR anchor creation|Stable physical registration|Compare a synthetic fixed point before and after a reference space reset
+U092|Session request handling|Hardware qualification|Exercise an unavailable-mode refusal without a headset
+U093|XR selection events|Unique component selection|Compare two collinear targets at known depths
+U096|SimReady submission discovery|Any right to download or redistribute listed assets|Enumerate an owned local index and reject unapproved origins
+U097|Package metadata reading|Complete dependency rights|Walk an owned dependency graph and omit one layer
+U098|Bearing asset locator|Bearing dimensions, alloy or usable rights|Use an owned annular solid with explicit dimensions
+U099|Gripper asset locator|Permitted payload or grasp strength|Use two synthetic jaws with a bounded stroke
+U100|Hand asset locator|Joint limits or device permission|Use a synthetic two-finger linkage
+U101|Appearance material library|Engineering density or strength|Keep a separate measured material record
+U102|Joint frame declaration|World pose or hardware feasibility|Compose the link frames by hand on a known point
+U103|Collision proxy declaration|Agreement with visual or editable geometry|Intersect two analytic primitives
+U104|Sample asset stage scale|Correct units on import|Reopen an owned metre reference bar
+U105|Declared glTF extensions|Runtime support or texture rights|Reject an unsupported required extension on an owned scene
+U106|Single-file cache retrieval|Model provenance or permission|Match an approved local digest at a fixed revision
+U107|Rainflow range extraction|Residual convention, material curve or service life|Enumerate turning points and half cycles on a finite record
+U108|Monte Carlo prediction|Calibration or safe operating life|Enumerate small weighted duty histories and compare a withheld episode
+U109|Equilibrium calculation|Rights to a phase database or transformation kinetics|Balance a binary tie line and reject coincident endpoints
+U110|Water pressure calculation|Two-phase or mixture validity|Check a published single-phase reference state with units
+U111|Fresnel propagation|Instrument qualification|Compare an analytical aperture field and refine the sampling grid

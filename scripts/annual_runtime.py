@@ -1,0 +1,444 @@
+"""Resolve a single batch from protected history. No local cursor, approval or merge switch."""
+import argparse
+from hashlib import sha256
+import json
+from pathlib import Path
+import subprocess
+
+if __package__:
+    from . import annual, annual_transition as transition, plan, returns
+else:
+    import annual, annual_transition as transition, plan, returns
+
+require = plan.require
+DIRECTORY = Path('docs/engineering/annual')
+POLICY = DIRECTORY / 'activation.json'
+ISSUES = DIRECTORY / 'issued'
+REPO = returns.REPO
+OWNERSHIP = '5cc2c222dbda18180f8c05571dd58a9a0303f378'
+
+
+def encoded(value):
+    return (json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(',', ':'))+'\n').encode()
+
+
+def brief(group, row):
+    return annual.integrate(group) if row == group[-1] else annual.worker(row)
+
+
+def issue(group):
+    # A base-only PR check needs criteria, never imports code from a proposed change.
+    return {row['id']: returns.requirements(row['id'], brief(group, row)) for row in group}
+
+
+def manifest(groups, out=None):
+    index = {}
+    for group in groups:
+        name = str(group[-1]['set']) + '.json'
+        raw = encoded(issue(group))
+        index[name] = sha256(raw).hexdigest()
+        if out:
+            (out / ISSUES / name).write_bytes(raw)
+    return index
+
+
+def stage(out):
+    out = Path(out).resolve()
+    require(not out.exists() and not out.is_relative_to(plan.ROOT), 'Use a new directory outside CONTROL')
+    groups = list(annual.generate())
+    annual.check_graph(groups)
+    annual.compile_plan(groups)
+    annual.validate_prompts(groups)
+    (out / ISSUES).mkdir(parents=True)
+    policy = dict(enabled=False, repository=REPO, ownership=OWNERSHIP, bridge=None,
+                  activation_pr=None, registry=registry(), issues=manifest(groups, out))
+    (out / POLICY).write_bytes(encoded(policy))
+    return dict(proposal=str(out / POLICY), enabled=False, sets=len(groups))
+
+
+def registry():
+    return sha256((annual.BASE/'registry.jsonl').read_bytes()).hexdigest()
+
+
+def verify_policy(policy, products, qualified, jobs, groups):
+    boundary = transition.boundary(jobs, products, qualified)
+    require(boundary['dependency_verified'], 'Reconcile every published handoff through 57B')
+    require(policy.get('enabled') is True and policy.get('repository') == REPO
+            and policy.get('ownership') == OWNERSHIP and policy.get('registry') == registry()
+            and policy.get('bridge') == qualified[57], 'Unapproved migration, registry or bridge')
+    require(type(policy['activation_pr']) is int and policy['activation_pr'] > 0, 'Missing migration PR')
+    require(set(policy['issues']) == {f"{g[-1]['set']}.json" for g in groups}, 'Incomplete issue index')
+
+
+def git(*args):
+    proc = subprocess.run(['git',*args],cwd=plan.ROOT,text=True,capture_output=True,timeout=60)
+    require(proc.returncode==0, f'Cannot resolve {args[0]} on CONTROL. Verify refs and history')
+    return proc.stdout.rstrip('\n')
+
+
+def load_at(sha, path):
+    return returns.parse(git('show', f'{sha}:{path}'))
+
+
+def legacy(snapshot, task=None):
+    products = {int(k):v for k,v in snapshot['working_products'].items()}
+    n = max(products)+1
+    require(str(n) == snapshot['current'], 'Reconcile the published sequence')
+    rows = {}
+    for key, submissions in snapshot['assignments'].items():
+        action = snapshot['actions'].get(key, 'Retain earlier evidence and verify the current owner')
+        rows[key] = dict(action=action, existing=submissions, prior=snapshot['prior'].get(key, []),
+                         merged=snapshot['merged'].get(key, []), alternates=snapshot['alternates'].get(key, []),
+                         owner=snapshot['claims'].get(key), receipt=snapshot['receipts'].get(key),
+                         published=snapshot['published'].get(key),
+                         resume=f'python3 -B scripts/plan.py --resume {key} --live')
+    result = dict(mode='disabled', as_of=snapshot['read_utc'], current=str(n), eligible=[],
+                  current_workers=snapshot['current_ids'], handoffs=len(snapshot['handoffs']),
+                  owner='Check the protected ledger and local work before replacement',
+                  product_sha=products[n-1], control=snapshot['main'],
+                  recovery={k:rows[k] for k in snapshot['current_ids']},
+                  retained=sorted(rows), package_source=snapshot['package_source'],
+                  next=f'{n}B after reconciliation. All 48 signed handoffs and separate activation precede 68.',
+                  history='docs/reports/ops-planning-2027/legacy/transition.csv')
+    if task in rows:
+        jobs, record = plan.load()
+        packet = plan.context_packet(task,jobs,record,products=products)
+        packet.pop('note',None)  # Historic instructions can describe a superseded starting state.
+        result.update(assignment=rows[task], card=packet['brief'], packet=packet,
+                      scope=packet['scope'], brief=(plan.ROOT/packet['brief']).read_text(),
+                      reconciliation='Current product_sha applies to the active set. Use packet.product_sha '
+                                     'for the selected historical replay. Preserve all old evidence. '
+                                     'Do not launch from an earlier brief or an out-of-order PR.',
+                      context=f'python3 -B scripts/plan.py --context {task}')
+    elif task:
+        group = next((g for g in annual.generate() if any(r['id']==task for r in g)), None)
+        require(group, 'Use a current recovery or annual ID')
+        row = next(r for r in group if r['id']==task)
+        result.update(preview=brief(group,row), annual_product_sha=None)
+    return result
+
+
+def bundle_path(key):
+    return returns.path(key).with_name('bundle.json')
+
+
+def check_scope(group, row, base, head):
+    key = row['id']
+    allowed = list(row['scope'])
+    if row == group[-1]:
+        allowed.extend(f"docs/reports/{r['id']}" for r in group[:-1])
+    diff = git('diff', '--raw', '--no-renames', '-z', base, head, '--').split('\0')
+    require(diff[-1] == '' and len(diff)%2, 'Truncated path list')
+    for meta, path in zip(diff[::2], diff[1::2]):
+        require(not (path.endswith('/return.json') and path != str(returns.path(key))
+                     and path not in {str(returns.path(r['id'])) for r in group[:-1] if row==group[-1]}),
+                f'Unrelated return in {key}')
+        require(meta.split()[1] in ('100644','100755','000000') and
+                any(path == p or path.startswith(p+'/') for p in allowed), f'{key} scope violation {path}')
+
+
+def submission(group, row, base, pr, receipts):
+    key = row['id']
+    require(pr.identified and pr.source == REPO and pr.target == 'main' and not pr.draft
+            and pr.title.startswith(f'[{key}] '), f'{key} needs one internal ready PR into main')
+    data = returns.inspect_pr(base, pr.head, pr.title, False, pr.branch, source=pr.source,
+                              target=pr.target, receipts=receipts, cwd=plan.ROOT)
+    require(data['task'] == key and data['base'] == base, f'{key} stale input')
+    returns.coverage(data, returns.requirements(key, brief(group, row)))
+    check_scope(group, row, base, pr.head)
+    return data
+
+
+def bundle(group, base, pulls):
+    gate = group[-1]['id']
+    require(all(len(pulls.get(r['id'], []))==1 for r in group), 'Resolve missing or duplicate PRs')
+    return dict(gate=gate, base=base, number=pulls[gate][0].number,
+                workers={r['id']: [pulls[r['id']][0].number, pulls[r['id']][0].head] for r in group[:-1]})
+
+
+def combined(group, base, pulls, receipts):
+    expected = bundle(group, base, pulls)
+    gate = expected['gate']
+    data = submission(group, group[-1], base, pulls[gate][0], receipts)
+    require(load_at(data['tested'], bundle_path(gate)) == expected, 'Rebuild the gate from exact submissions')
+    for row in group[:-1]:
+        key = row['id']
+        pr = pulls[key][0]
+        worker = submission(group, row, base, pr, receipts)
+        require(returns.contains(pr.head, data['tested'], cwd=plan.ROOT), f'Missing worker history {key}')
+        require(worker == load_at(data['tested'], returns.path(key)), f'Rewritten return {key}')
+        require(not git('diff','--name-only',pr.head,data['tested'],'--',*row['scope']),
+                f'Replay {key} on its own branch before combining')
+    return data
+
+
+def state(group, base, pulls, active, receipts, review):
+    """Review is the protected finish verdict. A draft, conflict or unreadable result never advances."""
+    stages, details = {}, {}
+    gate = group[-1]['id']
+    for row in group:
+        key = row['id']
+        prs = pulls.get(key, [])
+        holder = active.get(key)
+        detail = details[key] = dict(owner=holder and holder['holder'],
+                                    branch=holder and holder['branch'],
+                                    existing=[dict(number=p.number,head=p.head,branch=p.branch) for p in prs],
+                                    receipt=receipts.get(key))
+        stage = 'hold'
+        if key == gate and not all(s == 'accepted' for s in stages.values()):
+            note = 'Finish and release every worker first'
+        elif len(prs)>1:
+            note = 'Preserve all heads. Reconcile duplicate PRs under one owner'
+        elif key != gate and gate in active and not prs:
+            note = 'Pause repairs until the integration owner releases the batch'
+        elif holder:
+            stage = 'writing' if holder['base_sha']==base else 'hold'
+            note = 'Continue the owner session or use claims.py transfer. Recheck the base'
+        elif not prs:
+            if receipts.get(key):
+                note = 'Locate prior submission and reopen the same PR'
+            else:
+                stage, note = 'ready', 'Check unpublished local work and reserve before editing'
+        else:
+            pr = prs[0]
+            if pr.source != REPO or pr.target != 'main':
+                note = 'Reconcile repository or target'
+            elif pr.draft:
+                stage, note = 'repair', 'Continue the original draft and preserve its history'
+            else:
+                try:
+                    if key == gate:
+                        combined(group, base, pulls, receipts)
+                    else:
+                        submission(group, row, base, pr, receipts)
+                    verdict, note = review(pr.number, expected=pr.head)
+                    if verdict=='ELIGIBLE' and key!=gate:
+                        note = f'Carry this exact head into {gate}. Never merge a worker separately'
+                    stage = {'REPAIR':'repair','WAIT_CI':'testing','REVIEW':'review',
+                             'ELIGIBLE':'accepted'}.get(verdict,'hold')
+                except ValueError as exc:
+                    note = str(exc)
+        if key != gate and gate in active and stage in ('ready','repair'):
+            stage, note = 'hold', 'Release the integration claim before repairing a worker'
+        stages[key] = stage
+        detail.update(stage=stage, action=note)
+    return stages, details
+
+
+def reserve(manager, group, key, base, pulls, stages, holder, branch):
+    row = next(r for r in group if r['id']==key)
+    require(stages[key] in ('repair','ready'), 'Only a free current assignment can start')
+    prs = pulls.get(key, [])
+    require(not prs or len(prs)==1 and prs[0].branch == branch, 'Continue the same PR branch')
+    require(branch and branch != 'main' and plan.git_ok('check-ref-format','--branch',branch), 'Invalid branch')
+    gate = group[-1]['id']
+    exclusive = group[-1]['inputs'] if key==gate else [gate]
+    if __package__:
+        from . import claims
+    else:
+        import claims
+    require(not any(c['branch']==branch for c in manager.active_claims().values()),
+            'Branch already held. Transfer the existing session')
+    files = claims.repository_scope(row['scope'],plan.ROOT)
+    held = manager.claim(key, holder=holder, branch=branch, base_sha=base, files=files,
+                         pr_number=prs[0].number if prs else None, exclusive_with=exclusive)
+    return {field: held[field] for field in ('holder','branch','session_id','files','base_sha')}
+
+
+def receive(group, base, sha, pulls, receipts, done):
+    """A gate is a non-squashed merge. Require byte parity, reviewed heads and receiving CI."""
+    gate = group[-1]['id']
+    pr = pulls[gate][0]
+    require(git('show','-s','--format=%P',sha).split() == [base, pr.head]
+            and git('rev-parse',sha+'^{tree}') == git('rev-parse',pr.head+'^{tree}'),
+            'Receiving history or tree differs. Stop at this gate')
+    combined(group, base, pulls, receipts)
+    verdict, reason = done(pr.number, expected=pr.head)
+    require(verdict=='DONE', f'{gate} {verdict} {reason}')
+    return sha
+
+
+def history(groups, start, tip, verify):
+    chain = git('rev-list','--first-parent','--reverse',start+'..'+tip).splitlines()
+    require(len(chain)<=len(groups), 'Unexpected changes on main. Reconcile before issue')
+    base = start
+    for group, sha in zip(groups, chain):
+        base = verify(group, base, sha)
+        require(base == sha, 'Unconfirmed receiving SHA')
+    require(base == tip, 'Migration no longer on first parent')
+    return groups[len(chain)] if len(chain)<len(groups) else None
+
+
+def protection(finish):
+    main = git('rev-parse','origin/main')
+    require(main == git('rev-parse','HEAD') and not git('status','--porcelain')
+            and git('rev-parse','--is-shallow-repository')=='false', 'Refresh clean full-history CONTROL')
+    for args in (('origin',), ('--push','origin')):
+        require(plan.ownership.repository_of(git('remote','get-url',*args)) == REPO.lower(),
+                'Wrong ownership repository')
+    plan.verify_checkout()
+    settings = finish.api(f'repos/{REPO}/branches/main/protection')
+    review = settings['required_pull_request_reviews']
+    checks = settings['required_status_checks']
+    require(settings['enforce_admins']['enabled'] and review['required_approving_review_count']>=1
+            and review['dismiss_stale_reviews'] and checks['strict']
+            and (finish.BASE_CHECKS | {'required-return'}) <= set(checks['contexts']),
+            'Require enforced protected reviews and CI on main')
+    require(finish.api(f'repos/{REPO}/git/ref/heads/main')['object']['sha']==main, 'Refresh main')
+    return main
+
+
+def activation(finish, policy):
+    repo, pr, task, _ = finish.inspect(policy['activation_pr'])
+    merge = pr['mergeCommit']
+    head = pr['headRefOid']
+    commit = pr['commits']['nodes'][0]['commit']
+    require(commit['oid']==head and finish.ci(commit,False) is None
+            and task.startswith('ops-') and pr['state']=='MERGED'
+            and (pr['headRepository'] or {}).get('nameWithOwner')==REPO
+            and (pr['mergedBy'] or {}).get('login') == REPO.split('/')[0]
+            and finish.approval(pr, head) is None and finish.ci(merge,True) is None,
+            'Require owner migration with independent review and receiving CI')
+    start = merge['oid']
+    require(git('rev-parse',start+'^2')==head and git('rev-parse',start+'^{tree}')==git('rev-parse',head+'^{tree}')
+            and git('show',start+':'+str(POLICY)) == git('show','HEAD:'+str(POLICY)),
+            'Migration changed after review')
+    require(not git('diff','--name-only',policy['bridge'],start,'--','.',':!docs/reports',
+                    ':!docs/engineering/annual',':!agent_plans',':!scripts',':!.github',':!.agents'),
+            'Requalify product changes after 57B')
+    return start
+
+
+def accepted_history(groups, start, main, receipts, finish):
+    def verify(group, previous, sha):
+        key = group[-1]['id']
+        saved = load_at(sha, bundle_path(key))
+        pulls = {}
+        for row in group:
+            k = row['id']
+            number = saved['number'] if k==key else saved['workers'][k][0]
+            _, pr, task, _ = finish.inspect(number)
+            head = pr['headRefOid']
+            require(k==task and (pr['headRepository'] or {}).get('nameWithOwner')==REPO,
+                    f'Wrong receiving PR for {k}')
+            pulls[k] = [returns.PullRequest(number,head,'',pr['headRefName'],REPO,'main',pr['isDraft'],pr['title'])]
+            if k == key:
+                require(pr['mergeCommit']['oid']==sha, 'Unexpected merge')
+            else:
+                report = load_at(sha,returns.path(k))
+                commit = pr['commits']['nodes'][0]['commit']
+                require(commit['oid']==head and finish.ci(commit,False) is None
+                        and finish.approval(pr,head,task=k,owner=report['owner'],
+                                            review_tags=returns.review_tags(report)) is None,
+                        f'Reconcile CI and approval for {k}')
+        return receive(group, previous, sha, pulls, receipts, finish.follow)
+    return history(groups,start,main,verify)
+
+
+def resolve():
+    if __package__:
+        from . import finish
+    else:
+        import finish
+    require(hasattr(plan,'ownership') and hasattr(returns,'annual_criteria'),
+            'Adopt reviewed ownership and the trusted return adapter first')
+    main = protection(finish)
+    jobs, record = plan.load()
+    groups = list(annual.generate())
+    policy = transition.read(plan.ROOT/POLICY)
+    verify_policy(policy, *transition.published(jobs), jobs, groups)
+    require(plan.current(jobs,record)==(58,policy['bridge']),
+            'Legacy owner decisions through 57 must match the approved product')
+    start = activation(finish,policy)
+    manager = plan.ownership.open_manager(plan.ROOT, backend='git', remote='origin')
+    active = manager.active_claims()
+    require(not manager.store.inactive, 'Shared ownership unavailable')
+    receipts = manager.receipts()
+    group = accepted_history(groups,start,main,receipts,finish)
+    if group is None:
+        return None
+    require(active.keys() <= {r['id'] for r in group} | {k for k in active if k.startswith('ops-')},
+            'Another set is active. Reconcile ownership')
+    name = f"{group[-1]['set']}.json"
+    raw = (plan.ROOT/ISSUES/name).read_bytes()
+    require(sha256(raw).hexdigest()==policy['issues'][name] and raw==encoded(issue(group)),
+            'Reconcile trusted criteria with reviewed programme')
+    pulls = returns.pull_requests()
+    for row in group:
+        for pr in pulls.get(row['id'],[]):
+            if pr.source == REPO:
+                returns.obtain(pr.head)
+    stages, details = state(group,main,pulls,active,receipts,finish.follow)
+    require(protection(finish)==main, 'Control changed during review')
+    return group, main, manager, pulls, stages, details
+
+
+def authorize(task, number, head, main):
+    """Hook from the adoption overlay inside finish.candidate. This function never merges."""
+    context = resolve()
+    require(context, 'Annual programme already closed')
+    group, base, manager, pulls, stages, details = context
+    require(task == group[-1]['id'] and base==main and stages[task]=='accepted'
+            and [(p.number,p.head) for p in pulls[task]]==[(number,head)],
+            'Only the current, released and independently reviewed B can integrate')
+    require(not manager.active_claims().keys() & stages.keys(), 'Recheck active claims')
+    combined(group,base,pulls,manager.receipts())
+
+
+def board(context, args):
+    if __package__:
+        from . import annual_schedule
+    else:
+        import annual_schedule
+    if context is None:
+        require(not args.launch, 'Programme closed')
+        return dict(mode='verified through 599B', eligible=[])
+    group, base, manager, pulls, stages, details = context
+    queue = annual_schedule.routes(group,stages,args.agents)
+    gate = group[-1]['id']
+    n = group[-1]['set']
+    result = dict(mode='protected', current=queue['set'], product_sha=base, eligible=queue['write'],
+                  queue=queue, assignments=details, integration=gate,
+                  next=(n+1 if n<599 else 'close') if queue['set'].endswith('B') else gate.split('.')[0],
+                  recovery='Preserve branch and report. Transfer ownership, retest the failed control and restamp.',
+                  route='Independent review per worker. Combine exact released heads. Only the reviewed B may merge.')
+    if args.task:
+        require(args.task in stages, 'Outside current batch')
+        row = next(r for r in group if r['id']==args.task)
+        text = brief(group,row).replace('PREVIEW ONLY ·','CONTROL ·',1)
+        result.update(row={**row,'action': annual.semantics.instruction(row)} if args.task!=gate else row, brief=text, base=base,
+                      evidence=f'python3 -B scripts/returns.py criteria {args.task}',
+                      checks=issue(group)[args.task])
+        if args.task==gate and stages[gate]!='hold' and pulls.get(gate):
+            result.update(bundle=bundle(group,base,pulls),bundle_path=str(bundle_path(gate)))
+        if args.launch:
+            require(args.task in queue['write'], 'Wait for a free lane and reconcile existing work')
+            result.update(reservation=reserve(manager,group,args.task,base,pulls,stages,args.holder,args.branch))
+    return result
+
+
+def cli(argv):
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--task')
+    p.add_argument('--agents',type=int,choices=(20,24,30,50),default=20)
+    p.add_argument('--live',action='store_true')
+    p.add_argument('--launch',action='store_true')
+    p.add_argument('--holder')
+    p.add_argument('--branch')
+    p.add_argument('--stage',metavar='NEW_EXTERNAL_DIRECTORY')
+    args = p.parse_args(argv)
+    require(not args.launch or all((args.live,args.task,args.holder,args.branch)),
+            'Launch needs live mode, task, holder and branch')
+    if args.stage:
+        require(not args.live and not args.launch and not args.task, 'Stage separately, offline')
+        result = stage(args.stage)
+    elif args.live and (plan.ROOT/POLICY).is_file():
+        result = board(resolve(),args)
+    else:
+        require(not args.launch, 'Annual production dispatch disabled')
+        snap = transition.latest()
+        if args.live:
+            jobs, _ = plan.load()
+            transition.check_remote(snap,jobs)
+        result = legacy(snap,args.task)
+    print(json.dumps(result,ensure_ascii=False,indent=2))

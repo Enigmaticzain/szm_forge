@@ -1,0 +1,76 @@
+{
+  "scope": "Disposable transport only. Synthetic bridge, coverage, CI and approvals. No production credit.",
+  "ownership": "3b01700acc9011ff5fc75ecf3849823bdae68638",
+  "product": "0b1521e7ce6740aeac45c9090207a5701f830957",
+  "research": "8b9b891d0cfc65bdfb7793387b9e1ae8eb1d581e",
+  "trial_sha256": "937c901c7685d60471a07684d8a12956a44da5d762346d15c13f507f02d302e5",
+  "sets": [
+    {
+      "batch": 68,
+      "input": "f034652d5cfe8a1102de4acf3519740840c17925",
+      "observations": {
+        "68.003": [
+          "Density edit reopened with shape 1, material 2"
+        ],
+        "68.017": [
+          "EXP-0241 {'coarse_relative': 0.16666666666666652, 'fine_relative': 0.0006510416656042572, 'tip': 0.000703125, 'min_ratio': 3.9999999998281055}"
+        ]
+      },
+      "controls": [
+        "duplicate owner refused",
+        "overlapping scope refused",
+        "replacement acquired original branch",
+        "failed CI routed and exact head rechecked",
+        "duplicate PR held",
+        "wrong revision failed, repaired on same ID",
+        "wrong receiving tree refused",
+        "old report rejected on new base"
+      ],
+      "transport_rows": 142,
+      "combined": [
+        "Density edit reopened with shape 1, material 2",
+        "EXP-0241 {'coarse_relative': 0.16666666666666652, 'fine_relative': 0.0006510416656042572, 'tip': 0.000703125, 'min_ratio': 3.9999999998281055}"
+      ],
+      "integration_s": 12.403,
+      "resume_s": 4.477,
+      "next": "69.001",
+      "received": "64149fdc04c6e1cb3ec587c7975b42f72c6f91c0",
+      "gate_head": "ea412fdc3253befa7419675cc966ac1e11228946",
+      "total_s": 21.912
+    },
+    {
+      "batch": 69,
+      "input": "64149fdc04c6e1cb3ec587c7975b42f72c6f91c0",
+      "observations": {
+        "69.003": [
+          "Resize survived stale revision and second read"
+        ],
+        "69.017": [
+          "Reopened CAD height doubled, solved deflections in m [0.000703125000000642, 8.789062500021968e-05]"
+        ]
+      },
+      "controls": [
+        "duplicate owner refused",
+        "overlapping scope refused",
+        "replacement acquired original branch",
+        "failed CI routed and exact head rechecked",
+        "duplicate PR held",
+        "wrong receiving tree refused",
+        "old report rejected on new base"
+      ],
+      "transport_rows": 142,
+      "combined": [
+        "Density edit reopened with shape 1, material 2",
+        "EXP-0241 {'coarse_relative': 0.16666666666666652, 'fine_relative': 0.0006510416656042572, 'tip': 0.000703125, 'min_ratio': 3.9999999998281055}",
+        "Resize survived stale revision and second read",
+        "Reopened CAD height doubled, solved deflections in m [0.000703125000000642, 8.789062500021968e-05]"
+      ],
+      "integration_s": 12.735,
+      "resume_s": 9.053,
+      "next": "70.001",
+      "received": "c1050816611a122745cb5613caf8e90d61b25bd4",
+      "gate_head": "7dd77a7ad5d3ac10a676182f8f117534684aa828",
+      "total_s": 28.066
+    }
+  ]
+}

@@ -1,0 +1,207 @@
+"""Test the annual control surface with no network calls or live ownership."""
+from argparse import Namespace
+from copy import deepcopy
+from hashlib import sha256
+import json
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import Mock, patch
+
+from scripts import annual, annual_runtime as rt, annual_transition as transition, plan
+
+
+def pr(number=88, **changes):
+    args = dict(number=number, head='d'*40, branch='topic', source=rt.REPO, target='main', draft=False)
+    return Namespace(**(args | changes))
+
+
+class Operator(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.group = next(annual.generate())
+        cls.gate = cls.group[-1]['id']
+        cls.base = 'a'*40
+        cls.keys = cls.group[-1]['inputs']
+        cls.all_prs = {key:[pr(i+1)] for i,key in enumerate(cls.keys)}
+
+    def test_disabled_default_and_legacy_brief(self):
+        snap = transition.latest()
+        with patch.object(rt, 'resolve', side_effect=AssertionError('No production access')):
+            for args in (['--launch'], ['--task','68.001','--holder','x','--branch','test','--launch','--live'],
+                         ['--stage',str(plan.ROOT)], ['--stage','example','--live']):
+                with self.assertRaises(ValueError):
+                    rt.cli(args)
+        result = rt.legacy(snap,'11.008')
+        self.assertEqual(result['current'],'13')
+        self.assertEqual(result['eligible'],[])
+        self.assertEqual(result['product_sha'],snap['working_products']['12'])
+        self.assertEqual(result['packet']['product_sha'],plan.flow.SOURCE)
+        self.assertEqual(result['package_source'],plan.flow.ARCHIVE)
+        self.assertEqual(set(result['recovery']),{'13.001','13.002','13.003'})
+        self.assertIn('11.008',result['brief'])
+        prior = result['assignment']
+        self.assertTrue(prior['prior'] or prior['merged'])
+        self.assertTrue(all(p['branch'] for p in prior['prior'] + prior['merged']))
+        self.assertIsNone(rt.legacy(snap,'68.001')['annual_product_sha'])
+        with self.assertRaises(ValueError):
+            rt.legacy(snap,'68.999')
+
+    def test_authority_requires_bridge_complete_index_and_matching_registry(self):
+        jobs,_ = plan.load()
+        products = {10:plan.flow.SOURCE, **{n: f'{n:040x}' for n in range(11,58)}}
+        template = dict(enabled=True, repository=rt.REPO, ownership=rt.OWNERSHIP,
+                        activation_pr=1, bridge=products[57], registry=rt.registry(), issues={'68.json':'x'})
+        def verify(policy, signed):
+            rt.verify_policy(policy,products,signed,jobs,[self.group])
+        verify(template,products)
+        for delta in (dict(enabled=1),dict(enabled=False),dict(repository='other'),dict(ownership='old'),
+                      dict(bridge='b'*40),dict(registry='d'*64),dict(issues={}),dict(activation_pr=True)):
+            with self.subTest(delta=delta), self.assertRaises(ValueError):
+                verify(template|delta,products)
+        for signed in ({},products|{56:'f'*40},{k:v for k,v in products.items() if k!=10}):
+            with self.assertRaises(ValueError):
+                verify(template,signed)
+
+    def test_base_only_issue_pack(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root/rt.ISSUES).mkdir(parents=True)
+            index = rt.manifest([self.group],root)
+            raw = (root/rt.ISSUES/'68.json').read_bytes()
+            self.assertEqual(index,{'68.json':sha256(raw).hexdigest()})
+            rows = json.loads(raw)
+            self.assertEqual(sum(map(len,rows.values())),142)
+            self.assertEqual(rows['68.001']['[C2]'], self.group[0]['witness'])
+            self.assertTrue(all(f'[{k}]' in rows[self.gate] for k in self.keys))
+
+    def test_duplicate_stale_claim_draft_and_missing_receipt_source(self):
+        active = {'68.002':dict(holder='first',branch='branch',base_sha='c'*40),
+                  '68.003':dict(holder='last',branch='valid',base_sha=self.base)}
+        pulls = {'68.001':[pr(),pr(90)], '68.005':[pr(draft=True)], '68.006':[pr(source='other')]}
+        stages, details = rt.state(self.group,self.base,pulls,active,{'68.004':{'holder':'prior'}},None)
+        self.assertEqual([stages[k] for k in self.keys[:7]],
+                         ['hold','hold','writing','hold','repair','hold','ready'])
+        self.assertEqual(stages[self.gate],'hold')
+        self.assertEqual(details['68.003']['owner'],'last')
+        self.assertIn('duplicate',details['68.001']['action'])
+
+    def test_review_failures_block_integration_and_automatic_progression(self):
+        def state(verdict):
+            def inspect(n,expected):
+                return (verdict if n==1 else 'ELIGIBLE','reason')
+            return rt.state(self.group,self.base,self.all_prs,{}, {}, inspect)[0]
+        with patch.object(rt,'submission'):
+            for verdict, stage in [('REVIEW','review'),('REPAIR','repair'),('WAIT_CI','testing'),
+                                   ('ROUTE','hold'),('DONE','hold')]:
+                current = state(verdict)
+                self.assertEqual(current['68.001'],stage)
+                self.assertEqual(current[self.gate],'hold')
+            self.assertEqual(state('ELIGIBLE')[self.gate],'ready')
+        with patch.object(rt,'submission', side_effect=ValueError('stale input')):
+            self.assertEqual(set(state('ELIGIBLE').values()),{'hold'})
+
+    def test_only_one_ready_queue_and_no_token_output(self):
+        stages, details = rt.state(self.group,self.base,{}, {},{},None)
+        manager = Mock()
+        args = Namespace(agents=20,task='68.001',launch=False,holder='me',branch='topic')
+        ctx = (self.group,self.base,manager,{},stages,details)
+        obj = rt.board(ctx,args)
+        self.assertEqual(len(obj['eligible']),13)
+        self.assertIn('## Handoff',obj['brief'])
+        self.assertNotIn('reservation',obj)
+        args.launch = True
+        for key in ('68.020',self.gate,'69.001'):
+            args.task = key
+            with self.assertRaises(ValueError):
+                rt.board(ctx,args)
+        manager.claim.assert_not_called()
+        args.task='68.001'
+        with patch.object(rt,'reserve',return_value={'session_id':'test'}) as reserve:
+            self.assertEqual(rt.board(ctx,args)['reservation'],{'session_id':'test'})
+            reserve.assert_called_once()
+
+    def test_wrong_gate_and_stale_submission_never_reach_finish(self):
+        manager = Mock()
+        manager.active_claims.return_value = {}
+        pulls = self.all_prs | {self.gate:[pr()]}
+        stages = dict.fromkeys(pulls,'accepted')
+        with patch.object(rt,'resolve',return_value=(self.group,self.base,manager,pulls,stages,{})), \
+                patch.object(rt,'combined') as replay:
+            for key,n,head,main in [('68.001',1,'d'*40,self.base),(self.gate,88,'f'*40,self.base),
+                                    (self.gate,90,'d'*40,self.base),(self.gate,88,'d'*40,'c'*40)]:
+                with self.assertRaises(ValueError):
+                    rt.authorize(key,n,head,main)
+            manager.active_claims.return_value={'68.001':{}}
+            with self.assertRaises(ValueError):
+                rt.authorize(self.gate,88,'d'*40,self.base)
+            replay.assert_not_called()
+            manager.active_claims.return_value={}
+            rt.authorize(self.gate,88,'d'*40,self.base)
+            replay.assert_called_once()
+
+    def test_bundle_and_failed_receiving_ci(self):
+        pulls = self.all_prs | {self.gate:[pr()]}
+        record = rt.bundle(self.group,self.base,pulls)
+        self.assertEqual(len(record['workers']),20)
+        for invalid in ([],[pr(),pr(90)]):
+            with self.assertRaises(ValueError):
+                rt.bundle(self.group,self.base,pulls|{'68.001':invalid})
+        with patch.object(rt,'git',side_effect=[self.base+' '+'d'*40,'tree','tree']), \
+                patch.object(rt,'combined'):
+            with self.assertRaisesRegex(ValueError,'VERIFY_MAIN'):
+                rt.receive(self.group,self.base,'e'*40,pulls,{},lambda *a,**k:('VERIFY_MAIN','pending'))
+
+    def test_scope_and_recovery_from_git(self):
+        with tempfile.TemporaryDirectory() as temp, patch.object(plan,'ROOT',Path(temp)):
+            def git(*args):
+                return rt.git('-c','user.name=Fixture','-c','user.email=test@example.invalid',*args)
+            def commit(path):
+                path.parent.mkdir(parents=True,exist_ok=True)
+                path.write_text('fixture')
+                git('add','.')
+                git('commit','-qm','synthetic')
+                return git('rev-parse','HEAD')
+            git('init','-q')
+            row = self.group[0]
+            base = commit(plan.ROOT/'start')
+            inside = commit(plan.ROOT/row['scope'][0]/'control.py')
+            rt.check_scope(self.group,row,base,inside)
+            bad = commit(plan.ROOT/(row['scope'][0]+'0')/'control.py')
+            with self.assertRaisesRegex(ValueError,'scope violation'):
+                rt.check_scope(self.group,row,base,bad)
+            self.assertEqual(rt.history([self.group],base,base,None),self.group)
+            with self.assertRaises(ValueError):
+                rt.history([self.group],base,bad,None)
+            with self.assertRaises(ValueError):
+                rt.history([self.group],base,inside,lambda *args:base)
+            self.assertIsNone(rt.history([self.group],base,inside,lambda *args:inside))
+
+    def test_protection_fails_closed_on_missing_review_or_checks(self):
+        permissions = dict(enforce_admins=dict(enabled=True),
+                           required_pull_request_reviews=dict(required_approving_review_count=1,
+                                                              dismiss_stale_reviews=True),
+                           required_status_checks=dict(strict=True,contexts=['tooling','required-return']))
+        owner = Mock(repository_of=lambda remote:rt.REPO.lower())
+        finish = Mock(BASE_CHECKS={'tooling'})
+        def git(*args):
+            return {'status':'','remote':'origin'}.get(args[0],'false' if '--is-shallow-repository' in args else self.base)
+        with patch.object(rt,'git',side_effect=git),patch.object(plan,'verify_checkout'), \
+                patch.object(plan,'ownership',owner,create=True):
+            finish.api.side_effect = [permissions,{'object':{'sha':self.base}}]
+            self.assertEqual(rt.protection(finish),self.base)
+            for part, field, value in [('enforce_admins','enabled',False),
+                                       ('required_pull_request_reviews','required_approving_review_count',0),
+                                       ('required_pull_request_reviews','dismiss_stale_reviews',False),
+                                       ('required_status_checks','strict',False),
+                                       ('required_status_checks','contexts',['tooling'])]:
+                changed = deepcopy(permissions)
+                changed[part][field] = value
+                finish.api.side_effect=[changed]
+                with self.assertRaises(ValueError):
+                    rt.protection(finish)
+
+
+if __name__=='__main__':
+    unittest.main()

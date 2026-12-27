@@ -1,0 +1,11 @@
+skill|case|section or search text|output on the local fixture|recovery
+szm-feature-reconstruction|W02-02|Start with a user action|Trace thread compatibility and compare one and two starts at a fixed pitch|When the model omits starts, keep the result unknown and return the smallest section fixture
+forge-agent-resource-sharing|W04-19|agent_handoff.py|Prepare a sanitized handoff with two retained digests and three checks due|Revoke old results on artifact drift and reissue the same five checks under the original ID
+anatomy-mechanical-visualization|W11-09|Apply to SZM Forge components|Locate gearTrainModel.ts and predict shaft direction before projection|Rebuild positions from tooth counts and recheck sign before attempting a visual adjustment
+hf-cli|W30-02|Common options|Read the frozen local inventory and separate access from action-specific permission|If the card or grant is missing keep bytes offline and deny the operation
+huggingface-datasets|W30-01|Core workflow|Use synthetic records only and resolve each split member to its root before sampling|Quarantine a disconnected rendering and repeat the partition after restoring ancestry
+huggingface-llm-trainer|W31-19|Prerequisites Checklist|Compare base and adapter manifests offline before opening any model|Reject the first mismatch, restore the exact original configuration and keep jobs disabled
+debug-issue|W05-19|callers_of|Follow the sketch handler to identify the first conflicting dimension on a minimal subset|Restore all dimensions and verify the unrelated constraint still holds
+explore-codebase|W01-01|imports_of|Find DocumentStore and its use in the service before drawing the parent map|If a name has multiple hits trace its import and constructor before changing any caller
+refactor-safely|W07-06|Safety Checks|Enumerate dependencies of the bore before reordering operations on paper|Undo the reorder when its supporting pad disappears and rerun the independent color move
+review-changes|W52-09|tests_for|Compare the sealed spring prediction to an independent calculation and record reviewer identity|Discard an author replay as independent evidence and reroute to a different reviewer

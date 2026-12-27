@@ -727,7 +727,7 @@ def render(jobs, record):
               if active <= max(batches) else "All sets signed off")
     summary = f"""# SZM Forge · One execution plan
 
-[**2027 control center**](annual/guide.md) · [52-week calendar](annual/calendar.md) · [Engineering cases](../docs/engineering/annual/DEMOS.md) · Annual cards are previews. Set 11 remains active. Run `python3 -B scripts/plan.py --annual verify` for the annual library.
+[**2027 control center**](annual/guide.md) · [52-week calendar](annual/calendar.md) · [Engineering cases](../docs/engineering/annual/DEMOS.md) · Annual cards are previews. Run `python3 -B scripts/plan.py --annual operate` to locate the current recovery set and `python3 -B scripts/plan.py --annual verify` to check the library.
 
 **Legacy sequence · {total} sets · {len(jobs) + integration_batches} assignments · Up to {cycle.MAX_PARALLEL} parallel workers · One dependency-safe batch at a time**
 

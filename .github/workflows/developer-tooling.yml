@@ -2,6 +2,11 @@ name: Developer tooling checks
 on:
   push:
     paths:
+      - 'scripts/annual_runtime.py'
+      - 'scripts/test_annual_runtime.py'
+      - 'scripts/annual_schedule.py'
+      - 'scripts/test_annual_schedule.py'
+      - 'docs/reports/ops-planning-2027/**'
       - 'scripts/annual.py'
       - 'scripts/annual_semantics.py'
       - 'scripts/test_annual_semantics.py'
@@ -50,6 +55,11 @@ on:
       - '.github/workflows/developer-tooling.yml'
   pull_request:
     paths:
+      - 'scripts/annual_runtime.py'
+      - 'scripts/test_annual_runtime.py'
+      - 'scripts/annual_schedule.py'
+      - 'scripts/test_annual_schedule.py'
+      - 'docs/reports/ops-planning-2027/**'
       - 'scripts/annual.py'
       - 'scripts/annual_semantics.py'
       - 'scripts/test_annual_semantics.py'
@@ -102,7 +112,7 @@ permissions:
 jobs:
   tooling:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -111,6 +121,14 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -B scripts/annual_transition.py
+      - run: python -B scripts/annual_schedule.py --check
+      - run: python -B scripts/plan.py --annual operate
+      - run: python -B -m unittest scripts.test_annual_schedule scripts.test_annual_runtime
+      - run: python -B docs/reports/ops-planning-2027/acceptance.py
+      - run: python -B -m unittest discover -s docs/reports/ops-planning-2027 -p test_acceptance.py
+      - run: python -B docs/reports/ops-planning-2027/scheduling/model.py --check
+      - run: python -B docs/reports/ops-planning-2027/reconstruction/index.py --check
+      - run: python -B docs/reports/ops-planning-2027/reconstruction/test_index.py
       - run: python -B -m unittest scripts.test_annual_transition scripts.test_annual_semantics
       - run: python -B docs/reports/ops-planning-2027/operating.py --check
       - run: python -B -m unittest discover -s docs/reports/ops-planning-2027 -p test_operating.py

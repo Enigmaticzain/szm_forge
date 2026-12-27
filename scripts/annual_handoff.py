@@ -59,7 +59,7 @@ def check(ok, reason):
 
 def verify_heads(rows):
     heads = {ref: sha for sha, ref in (line.split() for line in rows.splitlines())}
-    for number, pin in ((157, ARCH), (158, EXPANDED), (160, CURRENT)):
+    for number, pin in ((157, ARCH), (158, LATEST_RESEARCH), (160, CURRENT)):
         check(heads.get(f'refs/pull/{number}/head') == pin,
               f'PR {number} unavailable or changed. Review new evidence before migrating.')
 
@@ -149,6 +149,98 @@ def coverage():
     index = {r['case']:r for r in rows}
     check(len(index)==len(rows)==1040, 'Missing case mapping')
     return index, json.loads(refs)
+
+
+# Preserve the old projection for the indexed pages. Issued instructions use this later review.
+CURRENT_MATRIX = '62fef61eff4fa70bd957cdc8633dde202ce52e01dae98ac96abbc9bd3ecf7b21'
+CURRENT_LINKS = '60b313fcb59ec78e181b56a001cf8a6a307e977b7f22f3a4754b398ba4bdd5d6'
+# The new source still does not measure the named output. Keep the reason from semantic/cases.csv.
+HELD = {'W09-14','W31-09','W33-15','W34-10','W34-18','W34-20','W38-09','W49-18','W50-12','W52-08'}
+
+
+def current_inputs():
+    base = ROOT/'docs/reports/ops-planning-2027/research'
+    raw = (base/'current.csv').read_bytes()
+    refs = (base/'current-links.json').read_bytes()
+    check(hashlib.sha256(raw).hexdigest()==CURRENT_MATRIX and hashlib.sha256(refs).hexdigest()==CURRENT_LINKS,
+          'Refresh current PR 158 inputs')
+    cases = list(csv.DictReader(raw.decode().splitlines()))
+    index = {r['case']:r for r in cases}
+    check(len(index)==len(cases)==1040 and sum(c['status']=='partial' for c in cases)==405,
+          'Reconcile current selections')
+    return index,json.loads(refs)
+
+
+def current_review(row, current, links, old, refs):
+    """Select methods by case. Never promote a capability or its default repository wholesale."""
+    key = row['requirement']
+    case = current[key]
+    for field in ('title','first_worker','last_worker','planning_pins','architecture'):
+        check(case[field]==old[key][field], 'Reconcile changed '+field+' for '+key)
+    partial = case['status']=='partial'
+    check(case['missing_target_hardware']=='True' and (partial or key not in HELD), 'Check prerequisites '+key)
+    source_ids = case['implementations'].split()
+    methods = [items[key] for items in (links['modules'],links['supplemental']) if key in items]
+    check(all(m['repository_id'] in source_ids for m in methods), 'Unbound method '+key)
+    boundary = refs['boundaries'][case['architecture']]
+    lines = [f"Compare `{boundary['boundary']}` · {boundary['api']}. {boundary['next']}"]
+    for code in source_ids:
+        value = links['sources'][code]
+        method = next((m for m in methods if m['repository_id']==code),value)
+        lines.append(f"{code} [{value['name']} · {method['symbol']}]({method['source']}) · "
+                     f"{value['license']} · {value['commercial']}.")
+        if method.get('method'):
+            lines.append(method['method']+' '+method['limits'])
+    skills = sorted({s for cap in case['capabilities'].split() for s in links['skills'][cap]})
+    ids = ' '.join(x for x in (case['capabilities'],case['experiments'],case['prototypes'],*skills) if x)
+    missing = ['target hardware']
+    if not source_ids:
+        missing.append('implementation')
+    if not case['experiments']:
+        missing.append('registered experiment')
+    if 'EXP-0273' in case['experiments'].split():
+        check(key in {'W01-10','W04-08'}, 'Recheck assembly transaction consumers')
+        return dict(status='held',text=lines[0]+' Hold EXP-0273 after #224 on 5cc2c222d. '
+                    'Compare every saved field after cold reopen. Compare the computed mate_references '
+                    'separately on PUT and GET. Reject persisted views and a changed bore. Reproduce '
+                    'docs/reports/ops-planning-2027/research/lineage.py and require specialist replay '
+                    'on the issued revision before reuse. No target-device evidence.')
+    if key in HELD:
+        return dict(status='held',text=lines[0]+' Do not use the proposed comparison for this claim. Require a new independent control and target-device evidence.')
+    if key=='W37-11':
+        check(case['capabilities']=='CAP-0022' and case['experiments']=='EXP-0251'
+              and 'Inertia.mo' in methods[0]['source'], 'Recheck rotor input')
+        lines.append('Retain the rejected thermal analogy only in history. Compare shaft work with kinetic energy at 3 s, '
+                     'both 36 J. Reject zero inertia and energy units on torque. No Modelica execution is implied.')
+    if case['rights_review'] or case['special_terms']:
+        lines.append('Resolve terms before use for '+(case['rights_review']+' '+case['special_terms']).strip()+'.')
+    if case['experiments']:
+        lines.append(f"In the reviewed research checkout replay `python3 -B -m docs.engineering.research.trials.revalidate {case['experiments'].split()[0]}`.")
+    return dict(status=case['status'],text=' '.join([case['architecture'],ids,
+                'Outstanding '+', '.join(missing)+'.',*lines]))
+
+
+def verify_current():
+    data = read(LATEST_RESEARCH, INTERFACE+'EXPANDED_RESEARCH_MANIFEST.json',
+                'a0c1acefb61f1b5141ecd5575832a416f6c3409f077e066bc090641bae5ba118')
+    stats = read(LATEST_RESEARCH, INTERFACE+'coverage.json',
+                 '0e6da2a7d586277d02c2545bedc5a0398c30798bf308db3ee5a71f01ea14b025')
+    inputs = read(LATEST_RESEARCH, INTERFACE+'annual-inputs.json',stats['criteria_sha256'])
+    extra = read(LATEST_RESEARCH,'docs/engineering/research/'+stats['comparisons'],stats['comparison_sha256'])
+    matrix = subprocess.check_output(['git','show',LATEST_RESEARCH+':'+INTERFACE+'coverage.csv'],cwd=ROOT)
+    check(data['annual_preview']==stats['annual']==inputs['annual']=='534e4340d0a28c7eef06442cd15be605967133e0'
+          and inputs['architecture']==stats['architecture']==data['architecture_preview']==ARCH
+          and hashlib.sha256(matrix).hexdigest()==stats['sha256']==CURRENT_MATRIX, 'Review latest research pins')
+    _, links = current_inputs()
+    check(inputs['boundaries']==coverage()[1]['boundaries'], 'Updated architecture owners')
+    check(links==dict(sources=data['sources'],skills={k:v['skill_ids'] for k,v in data['capabilities'].items()},
+                      modules=data['annual_modules'], supplemental=extra['cases']), 'Changed research modules')
+    receipt = 'docs/reports/ops-engineering-intelligence/return.json'
+    tested = read(LATEST_RESEARCH,receipt)['tested']
+    check(tested=='5df0758ee3723fb2b50b3a34015e8a7478692863', 'Review research receipt')
+    subprocess.run(['git','merge-base','--is-ancestor',tested,LATEST_RESEARCH],cwd=ROOT,check=True)
+    check(subprocess.check_output(['git','diff','--name-only',tested,LATEST_RESEARCH],cwd=ROOT,
+                                  text=True).splitlines()==[receipt], 'Research product changed after tests')
 
 
 def attach(row, index, refs):
@@ -278,6 +370,7 @@ def verify(live=False):
         for name, digest in frozen.items():
             read(CURRENT, directory+name, digest)
         verify_expansion()
+        verify_current()
         verify_inputs(arch, requests, planning, study)
         check_catalog(catalog, study, arch)
         for path in arch['owners'].values():
@@ -285,7 +378,7 @@ def verify(live=False):
             check((ROOT/path).is_file(), 'Review moved owner '+path)
     except (subprocess.SubprocessError, KeyError, TypeError, OSError) as exc:
         raise ValueError('Owner evidence unavailable. Fetch PRs 157, 158 and 160 and reconcile the pins.') from exc
-    print(f'{ARCH}, {EXPANDED} and {CURRENT} match the reviewed inputs. Draft evidence only. Production migration remains held.')
+    print(f'{ARCH}, {LATEST_RESEARCH} and {CURRENT} match the reviewed inputs. Draft evidence only. Production migration remains held.')
 
 
 def notes(n, week, gate):

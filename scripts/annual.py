@@ -300,12 +300,14 @@ def generate():
     controls = traceability(weeks)
     packets = handoff.PACKETS.copy()
     crosswalk, refs = handoff.coverage()
+    current, links = handoff.current_inputs()
     replays = defect_replays((ROOT/'docs/engineering/annual/DEFECTS.md').read_text())
 
     def extend(group):
         for r in group[:-1]:
             if r['phase']<=10:
                 handoff.attach(r, crosswalk, refs)
+                r['selection'] = handoff.current_review(r,current,links,crosswalk,refs)
             if r['id'] in packets:
                 cap, witness, trial = packets.pop(r['id'])
                 r['action'] += f' Compare {cap} · {witness} in {handoff.MASTER} at {handoff.LIBRARY}. {trial}'
@@ -402,7 +404,9 @@ def check_graph(groups):
     require(prev == '599B.001' and len(known)==10981, 'Annual continuity')
     projection = (dict(r, requirement=r.get('requirement', f"gate-{r['set']}")) for g in groups for r in g)
     semantics.identity(projection, json.loads((REPORT/'quality-baseline.json').read_text()))
-    return semantics.audit(groups, read_cases())
+    selection = Counter(r['selection']['status'] for group in groups for r in group if 'selection' in r)
+    require(selection==dict(partial=3930,held=120,gap=6350), 'Recheck current research decisions')
+    return dict(semantics.audit(groups, read_cases()), current_research_workers=selection)
 
 
 def scope(r):
@@ -456,8 +460,8 @@ def worker(r):
         task = 'This assignment is report-only. Do not edit code. Use an independent reviewer outside the prior author group. Attach failing inputs to the originating worker for repair.'
     research = ''
     if 'coverage' in r:
-        research = (f"**Specialist review** {r['coverage']}. {r['research']} "
-                    f"Inspect {handoff.INTERFACE}EXPANDED_RESEARCH_MANIFEST.json at {handoff.EXPANDED}. "
+        research = (f"**Specialist review** {r['selection']['status']} · {r['selection']['text']} "
+                    f"Inspect {handoff.INTERFACE}EXPANDED_RESEARCH_MANIFEST.json at {handoff.LATEST_RESEARCH}. "
                     "Research suggestions only. Require claim-specific evidence and rights review. "
                     "Withhold unsupported conclusions and refer missing evidence to the domain owner.\n\n")
     return heading(r, r['title']+' · '+r['role']) + f"""
@@ -469,7 +473,7 @@ def worker(r):
 
 **Skill** [szm-feature-reconstruction](../../../.agents/skills/szm-feature-reconstruction/SKILL.md) steps 1–3 to recover the active path and [forge-{r['track']}](../../../.agents/skills/forge-{r['track']}/SKILL.md) steps 2–4 for the control, comparison and repair decision.
 
-**Reuse** Trace `{r['adapter']}` alongside the weekly host. Use {SPECIALIST[r['track']][1]} to {r['trial']}. Compare the listed behavior with the fixture. Verify bytes and notices against research/verified.json in the planning report. Research only until separate rights and dependency review.
+**Reuse** Trace `{r['adapter']}` alongside the weekly host. {semantics.reuse(r)} Verify bytes and notices against research/verified.json in the planning report. Research only until separate rights and dependency review.
 
 {references(r)}
 
@@ -479,14 +483,16 @@ def worker(r):
 
 ## {implementation}
 
-{r['action']}
+{semantics.instruction(r)}
+
+{semantics.review(r)}
 
 {destination}
 
 ## Independent acceptance checks
 
 1. {r['witness']}
-2. On the candidate for {r['set']}B.001 compare the named caller with the stage output. Record input digest, before and after values, units or exact state differences, reference and residual.
+2. On the candidate for {r['set']}B.001 compare {r['title']} through {r['anchor']} with the stage output. Record input digest, before and after values, units or exact state differences, reference and residual.
 3. Negative control · {r['negative']}. Require an explicit diagnostic or the specified degraded behavior and preserve the last valid state.
 4. {semantics.SAFETY[r['track']]} Recheck {r['defect']} after reopening or document its exact applicability boundary.
 """ + operating(r)
@@ -503,13 +509,14 @@ Use an isolated profile on the actual device with permission and a verified back
 
 def integrate(group):
     g = group[-1]
-    matrix = '\n'.join(f"### {x['id']} · {x['title']}\n\n{x['role']} · {x['action']} {x['witness']} {x.get('coverage', '')} Replay {x['method']} → {x['target']}. Challenge · {x['negative']}.\n" for x in group[:-1])
+    matrix = '\n'.join(f"### {x['id']} · {x['title']}\n\n{x['role']} · {semantics.instruction(x)} {x['witness']} {x.get('selection', {}).get('text', '')} Replay {x['method']} → {x['target']}. Challenge · {x['negative']}.\n" for x in group[:-1])
     policy = (BASE/'integration.txt').read_text()
+    policy += f'\nInspect the research matrix at {handoff.LATEST_RESEARCH}. Recheck every selection on this candidate.\n'
     if g['phase'] >= 10:
         policy += '\nEvidence only. Return any required repair to its responsible implementation stage and rebuild before replay. Do not change the candidate during review.\n'
     if g['id']=='599B.001':
         policy += '\nOn December 31 independently reinstall the exact delivered archive. Replay all supported reference machines against the installed application. Confirm rollback and publish only the demonstrated capability envelope, exclusions and retained 2028 defects. A report alone cannot close this gate. After the owner decision, append actual December and Q4 verdicts to the W52-18 archive. Have a replacement operator replay W52-20 against the accepted snapshot and all sixteen immutable records. Keep failed or pending decisions visible and block release claims on missing evidence.\n'
-    return heading(g, 'Verify '+g['demo']) + '\n## Collect and reconcile\n\n'+policy+'\n'+references(g)+'\n\n## Independent replays for this set\n\n'+matrix+operating(g)
+    return heading(g, 'Verify '+g['demo']) + '\n## Collect and reconcile\n\n'+policy+'\n'+semantics.review(g)+'\n\n'+references(g)+'\n\n## Independent replays for this set\n\n'+matrix+operating(g)
 
 
 def page(group):
@@ -608,6 +615,12 @@ def reference_links():
 
 
 def cli(argv):
+    if argv[:1] == ['operate']:
+        if __package__:
+            from . import annual_runtime
+        else:
+            import annual_runtime
+        return annual_runtime.cli(argv[1:])
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action',choices=['status','audit','handoff','handoff-live','generate','verify','prompt','set','find','inspect'])
     parser.add_argument('key',nargs='?')

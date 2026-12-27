@@ -325,7 +325,7 @@ def instruction(r):
                    'With variances in (rad/s)², hold the prior variance at 3. Raising observation variance from 1 to 9 '
                    'must move the posterior from 13.5 to 12.5 rad/s.')
     if d['quarantine']:
-        action += f" Quarantine the upstream research selection. {d['quarantine']} Treat any linked upstream matches as rejected for this claim."
+        action += f" Quarantine the former 8b9b891d0 selection. {d['quarantine']} Consider replacement evidence separately."
     return action
 
 
@@ -348,7 +348,7 @@ def review(r):
         skill, _, _ = PROCEDURES[d['procedure']]
         outcome = (f"Have an independent forge-{skill} specialist check the {r['title']} result with "
                    f"`.agents/skills/forge-{skill}/SKILL.md`. Apply only the controls for this procedure.")
-        if d['quarantine'] or 'no usable selection' in r['coverage']:
+        if r['selection']['status'] != 'partial':
             outcome += ' No qualified reference supplied by the crosswalk. Require an independently reproduced control before claiming accuracy.'
         if r['week'] in (27, 28, 29, 30, 31, 34):
             outcome += ' Use deterministic local examples. Block model claims without authorized weights, data rights and held-out observations.'

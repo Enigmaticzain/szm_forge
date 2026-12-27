@@ -24,11 +24,11 @@ class Coordination(unittest.TestCase):
 
     def test_remote_drift(self):
         left = f'{handoff.ARCH} refs/pull/157/head'
-        right = f'{handoff.EXPANDED} refs/pull/158/head'
+        right = f'{handoff.LATEST_RESEARCH} refs/pull/158/head'
         both = left+'\n'+right
         right += f'\n{handoff.CURRENT} refs/pull/160/head'
         handoff.verify_heads(left+'\n'+right)
-        for sample in (left, right, both, '', left+'\n'+right.replace(handoff.EXPANDED, 'f'*40)):
+        for sample in (left, right, both, '', left+'\n'+right.replace(handoff.LATEST_RESEARCH, 'f'*40)):
             with self.assertRaises(ValueError):
                 handoff.verify_heads(sample)
 
@@ -100,6 +100,30 @@ class Coordination(unittest.TestCase):
         for patch in (dict(title='Moved'),dict(pins=[]),dict(set=69)):
             with self.assertRaises(ValueError):
                 handoff.attach(rows['68.001']|patch,cases,refs)
+
+    def test_updated_research_uses_case_specific_module(self):
+        rows = {r['id']:r for g in annual.generate() for r in g if 'selection' in r}
+        self.assertEqual(sum(r['selection']['status']=='partial' for r in rows.values()),3930)
+        for n in range(436,446):
+            text = annual.worker(rows[f'{n}.011'])
+            for term in ('Inertia.mo','EXP-0251','CAP-0022','36 J',handoff.LATEST_RESEARCH):
+                self.assertIn(term,text)
+            for term in ('IdealGear.mo','CAP-0012','EXP-0117'):
+                self.assertNotIn(term,text)
+        self.assertIn('correlate',rows['436.007']['selection']['text'])
+        self.assertEqual(rows['436.011']['selection']['status'],'partial')
+        current, links = handoff.current_inputs()
+        previous, refs = handoff.coverage()
+        for case in handoff.HELD:
+            self.assertEqual(rows[current[case]['first_worker']]['selection']['status'],'held')
+        for case in ('W01-10','W04-08'):
+            first = rows[current[case]['first_worker']]
+            self.assertEqual(first['selection']['status'], 'held')
+            self.assertIn('Hold EXP-0273', annual.worker(first))
+            self.assertIn('mate_references', annual.worker(first))
+        current['W37-11']['experiments']='EXP-0117'
+        with self.assertRaises(ValueError):
+            handoff.current_review(rows['436.011'],current,links,previous,refs)
 
     def test_owner_drift(self):
         owner = {o:p for o,p,_ in handoff.RESERVED.values()}
