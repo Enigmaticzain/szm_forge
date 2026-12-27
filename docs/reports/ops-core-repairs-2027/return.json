@@ -1,16 +1,16 @@
 {
   "task": "ops-core-repairs-2027",
-  "status": "working",
+  "status": "ready",
   "base": "0b025df5bba1f5231579585f610ba5debab4b39b",
-  "tested": "ca3a2c0194d6f17272e531f2189e0c70919d9764",
+  "tested": "a3b04e798fd8895ff3c81ad4a42f5e406e7d4d61",
   "owner": "Codex 3 engineering repairs",
-  "summary": "PR 160 integrity follow-up to a65c9ab12. Baseline in bom-baseline.json. Both bad totals now rejected and three-process recovery checked. Parallel solver, design, research and migration evidence in progress.",
+  "summary": "Draft PR 160 is ready for independent replay only. Product 19cd30637e7d2979ef071a75e4e3aeeaf98b75bf extends the 18 first repairs with source-bound BOM and measurement validation, built-in solver checks, gear and sketch corrections, STEP validation and opt-in editing and migration trials. README.md records the final stack, engineering-integrity.md the full defect register and 38 deliverables.",
   "skills": "Used Forge reconstruction to trace workshop, solver and UI entry points, and resource sharing to isolate edits and limit compiler parallelism. Replayed through native applications, Uvicorn, Node and Chromium with disposable state.",
-  "sources_and_rights": "Existing Forge sources at base and synthetic fixtures. ImGui MIT source at gitlink a31071573b34d7b7e2e9e23857070e1f881b4ade used for a scratch build. NetworkX 3.2 from the repository requirements used for DXF tests. No vendor sources, binaries or private projects added.",
-  "decisions": "Keep PR 157 and its pinned architecture manifest intact. Production paths on a separate draft branch. Optional previous-definition projection requires adjacent revisions. Existing formats read additively. Use UUIDs for ambiguous labels, event time with last arrival on ties, and recomputation for unverified jobs.",
-  "defects": "See baseline.json for all nine native failures and both pre-repair HTTP outputs. README.md maps 18 original cases and additional label, STEP and browser findings to exact commits, observations and negative controls. CORE-01 is opt-in, CORE-02 corrected in the verifier. CORE-03 and PERF-01 remain separate.",
-  "remaining": "Complete integration matrix, measurement, telemetry and migration checks and cross-team manifest. Earlier report and checks cover the previous head.",
-  "next_owner": "Codex 3 then independent maintainer",
+  "sources_and_rights": "Existing Forge sources at base and synthetic fixtures. ImGui MIT source at gitlink a31071573b34d7b7e2e9e23857070e1f881b4ade used for a scratch build. NetworkX 3.2 from the repository requirements used for DXF tests. No vendor sources, binaries or private projects added. Gmsh 4.13.1 used as an optional local meshing test dependency only. Requests and Hypothesis used for supplemental tests. PR 158 research receipts read in scratch. No research inputs promoted.",
+  "decisions": "Keep the reviewed PR 157 base and historical evidence. Require validated rows, stable sums, explicit unknown mass, solver-specific invariants and revision checks at publish and reopen. Keep failed results as stale evidence. Distinguish solver convergence from field accuracy. Keep design edits, fast single-pose updates and migration experimental and disabled in production.",
+  "defects": "See baseline.json, bom-baseline.json, engineering-integrity.md and the current README.md. Invalid 1 mm³ and 80 kg payloads and two digestless records reproduced before repair. All original native, job and UI cases retained. The 34 interim solver failures are covered by the frozen 77-test challenge. Additional controls cover invalid STEP meshes and partial assemblies.",
+  "remaining": "Integrate PR 157 first, replay the stack on the resulting issued source and review the newer mate-reference conflict. No independent qualification. No physical device, calibrated sensor, commercial solver or certified clearance evidence. Two expected mixed-unit scene failures belong to the later main assignment. Four optional dataset checks excluded. Confirm material and telemetry policy, error budgets, rights, migration backups, AI authority and production performance separately. Keep owner slots 70–73 inactive.",
+  "next_owner": "Independent core-repairs integrator for PR 157 then PR 160. Codex 1 reviews planner pins and digest. Codex 2 rechecks the dependency list and runs a fresh research capture.",
   "resume": "git status --short --branch && gh pr view 160 --json baseRefName,headRefOid,isDraft,state && cat docs/reports/ops-core-repairs-2027/CONTINUE.md",
   "rollback": "Keep the prototype branch unchanged. Trial on copies and restore the entire pretrial project, worker store and V1 export together. Preserve historical records. Use a reviewed revert if integrated.",
   "checks": [
@@ -21,63 +21,81 @@
       "result": "pass"
     },
     {
+      "command": "CONTINUE.md BOM failure reproduction on a65c9ab12 with tests from 70378368e",
+      "expected": "Reproduce both incorrect HTTP 201 responses and both incorrect digestless validity decisions in disposable storage.",
+      "observed": "Four matching failures. Candidate returns structured 422, preserves the last good bytes, retains invalid history and restores 36000 mm³ and 0.27 kg after fresh-process recomputation.",
+      "result": "pass"
+    },
+    {
       "command": "bash tests/core_engineering/run.sh",
-      "expected": "Pass Python, Node, both type checks, patch acceptance cases on current sources, HTTP restarts and demos.",
-      "observed": "Exit 0. 324 tests and 77 subtests, 6 Pydantic warnings, 5 Node tests. Both HTTP restarts passed. 409 on stale revision, 500 on corrupt worker result, invalid null marked stale, 20000 mm^3 restored under a new ID.",
+      "expected": "Pass architecture, Node, two TypeScript profiles, both patch cases, HTTP recovery and demos.",
+      "observed": "382 Python and 77 subtests, five Node, all remaining stages passed. Three restart scenarios include corrupt job rejection, 20000 mm³ restoration and BOM recovery.",
       "result": "pass"
     },
     {
-      "command": "IMGUI_DIR=\"$scratch/imgui-$pin\" SZM_WORKSHOP_STEP=\"$scratch/drilled.step\" bash tests/core_engineering/native/run.sh",
-      "expected": "Use the bridge and scratch input in CONTINUE.md. Require all nine native expectations, restart, scene, telemetry exchange and drilled STEP.",
-      "observed": "Exit 0. Nine passed, zero failed expectations. Four CTests, scene sync, save, reopen, challenge, repeated labels, asset refusal and exchange passed. CAD and ImGui produced 520 triangles with a visible bore, 7374 ImGui vertices.",
+      "command": "PYTHONPATH=$scratch/cad-extras bash tests/core_engineering/run_integrity.sh and scripts/forge_dev.py check cad --run",
+      "expected": "Pass CAD, production handlers, bridge, telemetry, solver and optional kernel paths.",
+      "observed": "367 CAD passed with 358 subtests and one conditional skip. The no-kernel test passed separately. 163 worker and 38 CAD profile tests passed with seven CAD profile subtests.",
       "result": "pass"
     },
     {
-      "command": "ctest --test-dir build-ci-lightweight --no-tests=error --output-on-failure",
-      "expected": "Build the ten named targets in CONTINUE.md and pass all registered tests.",
-      "observed": "Exit 0. 10 of 10 passed, including both ECS bridges, FEA, shared simulation, world bounds and kinematics.",
+      "command": "CONTINUE.md Solver challenge with the unmodified jobs, integrity and solvers files from 0b1521e7c, then candidate tests",
+      "expected": "Recheck all 34 failures reported by PR 158 without changing their thresholds.",
+      "observed": "77 of 77 original tests and 99 of 99 expanded tests passed, including corrupt outputs and missing evidence.",
       "result": "pass"
     },
     {
-      "command": "SZM_CAD_SERVICE_URL=http://127.0.0.1:8041 python3 -B scripts/forge_dev.py check ui --run",
-      "expected": "Compile and exercise the UI against the local CAD process.",
-      "observed": "Exit 0. Type check plus 491 tests in 56 files. jsdom canvas warnings. Browser tested separately.",
+      "command": "CONTINUE.md Application-level checks, native/run.sh and CTest",
+      "expected": "Require all nine original expectations, negative controls, cold application storage, live STEP bridge and viewport.",
+      "observed": "Zero failed expectations, native workshop restart, disk and telemetry recovery passed. 520 triangles with bore and 7374 ImGui vertices. All ten CTests passed.",
       "result": "pass"
     },
     {
-      "command": "npm --prefix \"new ui\" run build -- --outDir \"$scratch/web\" && SZM_CHROMIUM=\"$(command -v chromium)\" node tests/core_engineering/ui/browser.mjs \"$scratch/web/index.html\"",
-      "expected": "Inspect and download the V1 file twice in independent contexts. Preserve definitions, occurrences and results.",
-      "observed": "Exit 0. Both exports matched the three original arrays, right plate selection, displayed mass and bounds passed. No page errors.",
+      "command": "scripts/forge_dev.py check ui --run, production build and tests/core_engineering/ui/browser.mjs as in CONTINUE.md",
+      "expected": "Pass type and UI checks, build and verify both V1 exports in Chromium.",
+      "observed": "507 tests passed in 56 files. Build succeeded. Chromium inspected, saved and reopened synthetic engineering data, preserving all V1 arrays on both downloads.",
       "result": "pass"
     },
     {
-      "command": ".venv-cad/bin/python -B scripts/forge_dev.py check cad --run",
-      "expected": "Preserve CAD service contract behavior.",
-      "observed": "Exit 0. 38 tests and 7 subtests passed. Also covered by architecture runner.",
+      "command": "CONTINUE.md isolated scripts/verify_plan04_physics.py --jobs 2",
+      "expected": "Check analytical fixtures, invalid inputs, containment, C++ regression and both mutations.",
+      "observed": "21 benchmarks, four structured negative controls, 156 Python tests, 118 physics and 130 legacy checks passed. Both mutations killed. No tolerance relaxation.",
       "result": "pass"
     },
     {
-      "command": "PYTHONPATH=\"$scratch/cad-extras:.:ai_service\" .venv-cad/bin/python -B -m pytest -q --tb=short -rs ai_service/tests/test_cad_bridge{,_contract}.py tests/test_cad_{capability_probe,catalog_contract,drawing_9001,plate_hole,thread_contract}.py",
-      "expected": "Run extended CAD contracts, drawing readback, exact plates and bridge controls.",
-      "observed": "Five drawing failures from absent optional NetworkX on first run. All five passed after installing repository pin 3.2 in scratch. Full rerun exit 0 with 67 tests and 320 subtests passed, 81 Shapely warnings.",
+      "command": "CONTINUE.md Extra mesh, service and solver replay",
+      "expected": "Exercise Gmsh, CalculiX deck generation, solver absence and service regression.",
+      "observed": "17 additional checks passed. Service suite 285 passed with four optional dataset integrations skipped. No CalculiX solve. Suites overlap.",
       "result": "pass"
     },
     {
-      "command": "python3 -B scripts/plan.py --check && python3 -B -m experimental.core_engineering.catalog --pins",
-      "expected": "Verify existing plan and original catalog, then compare PR 156 and 158 mappings with CONTINUE.md.",
-      "observed": "Exit 0. 252 worker assignments, 57 worker batches, 48 integration handoffs. Four reserved paths, original digest, research references and 18 regression IDs matched.",
+      "command": "Optional dataset checks in ai_service/tests",
+      "expected": "Exercise fine-tuning and data integrations where available.",
+      "observed": "Four optional tests require the separate datasets dependency. No dataset or training pipeline qualification.",
+      "result": "skip"
+    },
+    {
+      "command": "CONTINUE.md disposable stack and additional mate-reference trial",
+      "expected": "Replay PR 157 before PR 160 on the Set 13 product and two main pins. Keep the operator branches unchanged.",
+      "observed": "Issued 394, main 682 and later main 682 Python passes, each with 77 subtests, five Node, two type checks and three restarts. Focused CAD 159, 175 and 186 with 29 subtests each. Later main required the recorded scratch-only resolution in cad_service/main.py.",
       "result": "pass"
     },
     {
-      "command": "Run the final diff, repository guard and agent handoff commands in CONTINUE.md",
-      "expected": "No unintended changes since the product tests. Keep original planning, research and prototype reports intact.",
-      "observed": "Exit 0. Guard reported zero findings. Replayed the native binaries and STEP checks, ten CTests, Chromium workflow and architecture runner on the evidence tree.",
+      "command": "edit-integrity.md paired benchmark and migration-rehearsal.md controls",
+      "expected": "Check equivalent world properties, interrupted edits and backup restoration without in-place migration.",
+      "observed": "Paired 100, 1000, 10000 and 100000 moves. At 100000, 8996.762 ms full and 5.358 ms indexed. All 100000 bounds and inertia tensors matched. 48 migration cases passed, six original fixtures restored byte-for-byte.",
       "result": "pass"
     },
     {
-      "command": ".venv-cad/bin/python -B -m pytest -q tests/test_bom_integrity.py tests/test_result_validity.py tests/test_bom_density_replay.py tests/test_cad_service_contract.py",
-      "expected": "Reject 1 mm^3 and 80 kg against an unchanged plate.",
-      "observed": "Four red tests before corrections. 73 tests and 29 subtests passed with new checks. Separate HTTP restart retained both historical failures.",
+      "command": "tests/core_engineering/measure_integrity.py as in engineering-integrity.md",
+      "expected": "Measure validation separately from the assembly handler.",
+      "observed": "Prior measurement at b5f8ecc8f for 1000 patterned boxes in ms. BOM 2.6218, report 46.7286 and handler 209.3583. These warm medians exclude HTTP.",
+      "result": "pass"
+    },
+    {
+      "command": "CONTINUE.md coordination and scope checks, scripts/plan.py --check and catalog --pins",
+      "expected": "Verify source paths, replay pins, frozen evidence, four slots, guards and research dependencies.",
+      "observed": "Checked 18 original IDs, all 38 deliverables, 26 production files, 42 direct overlaps and four inactive slots. Selector flagged 76 of 100 receipts since 0b1521e7c for replay. No experiment recapture. Repository guard found zero issues.",
       "result": "pass"
     }
   ]
