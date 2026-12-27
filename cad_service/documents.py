@@ -31,7 +31,7 @@ import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Iterator, Optional, Sequence
+from typing import Any, Iterator, Mapping, Optional, Sequence
 
 try:  # POSIX advisory locks keep two service processes on one directory safe.
     import fcntl as _fcntl
@@ -151,6 +151,53 @@ class UnsupportedFamilyRevision(DocumentError):
             "occurrence_ids": list(self.occurrence_ids),
             "current_definition_revision": self.current_revision,
         }
+
+
+def bearing_housing_report(spec: Optional[Mapping[str, Any]]) -> Optional[dict[str, Any]]:
+    """Structural port/margin report for a saved bearing-housing spec (19.001).
+
+    Build-free, read-time reading like the plate feature report: the derived
+    view is computed from the authored parameters and never persisted, so a
+    reopened housing document shows its stable port IDs (bearing axis,
+    mounting plane, both mounting holes) even before any mesh is rebuilt.
+    A spec whose walls no longer close (saved with geometry validation off,
+    or written by a newer build) reports ``valid=False`` with the specific
+    invalid-geometry diagnostic instead of raising, so the document still
+    reopens and the authored parameters survive for repair. Non-housing
+    specs return ``None``. The standard-parts import is lazy so this store
+    stays importable without the CAD kernel stack.
+    """
+    if not isinstance(spec, Mapping) or spec.get("kind") != "bearing_housing":
+        return None
+    try:  # package context (cad_service.documents)
+        from .standard_parts import BearingHousingInvalid, bearing_housing_derived
+    except ImportError:  # flat context (documents inside cad_service/)
+        from standard_parts import BearingHousingInvalid, bearing_housing_derived  # type: ignore[no-redef]
+    try:
+        derived = bearing_housing_derived(dict(spec))
+    except BearingHousingInvalid as exc:
+        return {
+            "kind": "bearing_housing",
+            "valid": False,
+            "code": exc.code,
+            "diagnostic": str(exc),
+            "ports": [],
+            "features": [],
+            "margins_mm": {},
+        }
+    return {
+        "kind": "bearing_housing",
+        "valid": True,
+        "family_id": derived["family_id"],
+        "recipe_version": derived["recipe_version"],
+        "recipe_hash": derived["recipe_hash"],
+        "parameters": derived["parameters"],
+        "derived_mm": derived["derived_mm"],
+        "margins_mm": derived["margins_mm"],
+        "ports": derived["ports"],
+        "features": derived["features"],
+        "attached_fastener": derived["attached_fastener"],
+    }
 
 
 class _DocumentLock:
@@ -662,6 +709,15 @@ class DocumentStore:
             document["unit_provenance"] = {"unit": unit, "source": "family-definition"}
             self._write(document)
             return document
+
+    def housing_report(self, document_id: str) -> Optional[dict[str, Any]]:
+        """Structural bearing-housing report of the stored spec, or None.
+
+        Read-only and never persisted: see :func:`bearing_housing_report`.
+        The stored definition (and its revision) are left untouched whether
+        the recipe currently validates or not.
+        """
+        return bearing_housing_report(self.get(document_id).get("spec"))
 
     def family_definition(self, document_id: str) -> Optional[dict[str, Any]]:
         """The stored family block, or None for a document with no family."""

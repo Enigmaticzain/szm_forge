@@ -624,6 +624,15 @@ export default function CadWorkbench() {
       setLibSpec(saved);
       setLibComputed(null);
     }
+    if (saved.kind === 'bearing_housing') {
+      // Reopened housing: the read-time housing_report carries the same
+      // stable ports/features as a fresh insert, so the datum panel below
+      // renders identically; an invalid saved recipe shows its diagnostic.
+      setKind('library');
+      setLibSpec(saved);
+      setLibComputed(data.housing_report && data.housing_report.valid ? data.housing_report : null);
+      setLibErr(data.housing_report && !data.housing_report.valid ? String(data.housing_report.diagnostic ?? 'invalid bearing housing') : null);
+    }
     if (saved.kind === 'box') setDims(d => ({ ...d, length: saved.length, width: saved.width, height: saved.height }));
     if (saved.kind === 'cylinder') setDims(d => ({ ...d, radius: saved.radius, height: saved.height }));
     if (saved.kind === 'sphere') setDims(d => ({ ...d, radius: saved.radius }));
@@ -2234,6 +2243,48 @@ export default function CadWorkbench() {
           />
         )}
 
+        {/* ---- Bearing housing · mounting datums, ports & features (19.001) ---- */}
+        {kind === 'library' && Array.isArray(libComputed?.ports) && (
+          <div className="mt-3 border-t border-white/10 pt-3">
+            <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-amber-300">
+              ⚓ mounting datums &amp; ports
+            </div>
+            <div className="space-y-1">
+              {(libComputed.ports as Array<Record<string, unknown>>).map(p => (
+                <div key={String(p.port_id)} className="flex flex-wrap items-baseline gap-x-2 rounded bg-black/30 px-1.5 py-1">
+                  <span className="font-mono text-[10px] text-cyan-200">{String(p.port_id)}</span>
+                  <span className="text-[10px] text-slate-400">{String(p.kind)}</span>
+                  <span className="font-mono text-[10px] text-slate-200">
+                    origin {fmtMm(p.origin_mm as number[] | undefined, 1)} mm
+                  </span>
+                  <span className="font-mono text-[10px] text-slate-400">
+                    axis {((p.axis_local as number[] | undefined) ?? []).join(', ')}
+                  </span>
+                  {typeof p.diameter_mm === 'number' && (
+                    <span className="font-mono text-[10px] text-slate-200">Ø{p.diameter_mm} mm</span>
+                  )}
+                </div>
+              ))}
+            </div>
+            {Array.isArray(libComputed.features) && (
+              <div className="mt-1.5 space-y-0.5">
+                {(libComputed.features as Array<Record<string, unknown>>).map(f => (
+                  <div key={String(f.feature_id)} className="text-[10px] text-slate-400">
+                    <span className="font-mono text-slate-200">{String(f.feature_id)}</span> · {String(f.kind)}
+                  </div>
+                ))}
+              </div>
+            )}
+            {Boolean(libComputed.attached_fastener && typeof libComputed.attached_fastener === 'object') && (
+              <div className="mt-1.5 rounded border border-amber-400/40 bg-amber-500/10 px-2 py-1 text-[10px] text-amber-100">
+                Attached: {String((libComputed.attached_fastener as Record<string, unknown>).size)} hex bolt coaxial with{' '}
+                {String((libComputed.attached_fastener as Record<string, unknown>).port_id)} at{' '}
+                {fmtMm((libComputed.attached_fastener as Record<string, unknown>).position_mm as number[] | undefined, 1)} mm
+              </div>
+            )}
+          </div>
+        )}
+
         {/* ---- Standard part · computed engineering data ---- */}
         {kind === 'library' && libComputed && (
           <div className="mt-3 border-t border-white/10 pt-3">
@@ -2241,7 +2292,9 @@ export default function CadWorkbench() {
               ⚙ computed properties
             </div>
             <div className="grid grid-cols-2 gap-1">
-              {Object.entries(libComputed).map(([k, v]) => (
+              {Object.entries(libComputed)
+                .filter(([, v]) => v === null || typeof v !== 'object')
+                .map(([k, v]) => (
                 <div key={k} className="flex items-baseline justify-between gap-2 rounded bg-black/30 px-1.5 py-1">
                   <span className="text-[10px] text-slate-400">{k.replace(/_/g, ' ')}</span>
                   <span className="truncate font-mono text-[10px] text-slate-200" title={String(v)}>{fmtVal(v)}</span>

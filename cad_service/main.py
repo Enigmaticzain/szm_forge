@@ -59,6 +59,7 @@ from cad_service.documents import (
     DocumentStore,
     RevisionConflict,
     UnsupportedSchema,
+    bearing_housing_report,
 )
 from cad_service import bounds as _bounds, contact_classification, result_validity
 from cad_service.assembly_report import build_assembly_report
@@ -315,7 +316,7 @@ class TranslateSpec(BaseModel, allow_inf_nan=False):
 try:  # package context (uvicorn cad_service.main:app)
     from .standard_parts import (
         ThreadSpec, FastenerSpec, GearSpec, GearPairSpec, SprocketSpec,
-        PulleySpec, ShaftSpec, SpringSpec, BearingSpec, ProfileSpec, TSlotSpec,
+        PulleySpec, ShaftSpec, SpringSpec, BearingSpec, BearingHousingSpec, ProfileSpec, TSlotSpec,
         STANDARD_SPEC_KINDS, build_standard, CATALOG, SOURCES, _presets,
         catalog_option_sets, catalog_parameter_ranges, m8_trace_records, thread_diameter_pitch,
         ALLOWED_USES, part_source_manifest, build_pack, build_notice,
@@ -326,7 +327,7 @@ try:  # package context (uvicorn cad_service.main:app)
 except ImportError:  # flat context (uvicorn main:app inside cad_service/)
     from standard_parts import (  # type: ignore[no-redef]
         ThreadSpec, FastenerSpec, GearSpec, GearPairSpec, SprocketSpec,
-        PulleySpec, ShaftSpec, SpringSpec, BearingSpec, ProfileSpec, TSlotSpec,
+        PulleySpec, ShaftSpec, SpringSpec, BearingSpec, BearingHousingSpec, ProfileSpec, TSlotSpec,
         STANDARD_SPEC_KINDS, build_standard, CATALOG, SOURCES, _presets,
         catalog_option_sets, catalog_parameter_ranges, m8_trace_records, thread_diameter_pitch,
         ALLOWED_USES, part_source_manifest, build_pack, build_notice,
@@ -512,7 +513,7 @@ Spec = Union[
     BoxSpec, CylinderSpec, SphereSpec, TubeSpec, SketchSpec, ExtrusionSpec, PlateSpec,
     BooleanSpec, RevolveSpec, PatternSpec, TranslateSpec,
     ThreadSpec, FastenerSpec, GearSpec, GearPairSpec, SprocketSpec,
-    PulleySpec, ShaftSpec, SpringSpec, BearingSpec, ProfileSpec, TSlotSpec,
+    PulleySpec, ShaftSpec, SpringSpec, BearingSpec, BearingHousingSpec, ProfileSpec, TSlotSpec,
     AssemblySpec,
 ]
 BooleanSpec.model_rebuild()
@@ -2117,6 +2118,7 @@ _SPEC_CLASS_BY_KIND = {
     "thread": ThreadSpec, "fastener": FastenerSpec, "gear": GearSpec,
     "gear_pair": GearPairSpec, "sprocket": SprocketSpec, "pulley": PulleySpec,
     "shaft": ShaftSpec, "spring": SpringSpec, "bearing": BearingSpec,
+    "bearing_housing": BearingHousingSpec,
     "profile": ProfileSpec, "tslot": TSlotSpec,
 }
 
@@ -3132,6 +3134,11 @@ def _document_response(document: dict) -> dict:
         except ValidationError as exc:
             raise HTTPException(422, detail=f"invalid saved assembly: {exc}") from exc
         return {**document, "mate_references": _resolve_mate_references(assembly, verify_brep=False)}
+    if spec.get("kind") == "bearing_housing":
+        # Structural reading of the authored recipe (19.001): stable port IDs
+        # and margins recomputed at read time, never persisted; an invalid
+        # saved recipe reports its diagnostic instead of failing the reopen.
+        return {**document, "housing_report": bearing_housing_report(spec)}
     return document
 
 

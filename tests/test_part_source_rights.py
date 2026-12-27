@@ -278,7 +278,7 @@ def test_catalogue_manifest_covers_every_part():
         for entries in standard_parts.CATALOG.values() for entry in entries
     }
     assert parts == catalogue_parts
-    assert len(parts) == 15
+    assert len(parts) == 16  # 15 original parts + bearing_housing (19.001)
     for record in manifest["records"]:
         assert record["author"] == "SZM Forge"
         assert record["spdx_expression"] == "MIT"
@@ -292,7 +292,7 @@ def test_catalogue_manifest_covers_every_part():
 def test_catalogue_pack_includes_all_parts_for_redistribute():
     from cad_service.standard_parts import _catalogue_provenance
     pack = build_pack(_catalogue_provenance(), use="redistribute")
-    assert len(pack["included"]) == 15
+    assert len(pack["included"]) == 16  # + bearing_housing (19.001)
     assert pack["excluded"] == []
     assert "SZM Forge" in pack["notice"]
 
@@ -347,7 +347,7 @@ def test_endpoint_manifest_returns_all_records(client):
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["schema"] == "szm.part-source-manifest/1"
-    assert len(body["records"]) == 15
+    assert len(body["records"]) == 16  # + bearing_housing (19.001)
     assert body["fastenerswb_trace"] == FASTENERSWB_TRACE
 
 
@@ -356,7 +356,7 @@ def test_endpoint_manifest_filtered_by_use(client):
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["use"] == "redistribute"
-    assert len(body["records"]) == 15
+    assert len(body["records"]) == 16  # + bearing_housing (19.001)
     assert body["excluded"] == []
     bad = client.get("/cad/part-sources?use=delete")
     assert bad.status_code == 422
@@ -415,7 +415,7 @@ def test_endpoint_standard_parts_includes_manifest(client):
     body = response.json()
     assert "part_sources" in body
     assert body["part_sources"]["schema"] == "szm.part-source-manifest/1"
-    assert len(body["part_sources"]["records"]) == 15
+    assert len(body["part_sources"]["records"]) == 16  # + bearing_housing (19.001)
 
 
 def test_endpoint_standard_part_build_carries_provenance(client):

@@ -1710,6 +1710,425 @@ def build_bearing(designation: str):
 
 
 # ---------------------------------------------------------------------------
+# Bearing housing (plummer block) — assignment 19.001
+#
+# One editable housing around a bearing seat: a rectangular mounting base
+# (sketch extrusion in XY, underside on the z=0 mounting plane), an upright
+# boss (XZ profile sketch extruded along Y, semicircular crown over the bore)
+# and manifold cutter tools for the bearing seat counterbore, the shoulder
+# through-bore and the two mounting holes. The seat is generated from the
+# selected bearing's ISO 15 envelope in the BEARINGS table above — the same
+# parameter-table-to-factory separation cq_warehouse's ``Bearing`` uses
+# (Apache-2.0, pinned a57bb7a2; behaviour reference only, no code copied and
+# cq_warehouse is not a dependency here). Cutter positions come from the
+# named datums below (mounting plane + bolt spacing), never from picking a
+# regenerated face; ports carry the same ``<feature_id>/<port_id>`` stable
+# reference vocabulary the plate mate resolver uses (17.001).
+#
+# Frame: bearing axis along Y at shaft_height_mm above the mounting plane,
+# front face at y = +housing_depth_mm/2. The seat counterbore enters from the
+# front face to shoulder_depth_mm; the shoulder face there is what the
+# bearing's back face seats against; the smaller through bore continues to
+# the back face for the shaft. Mounting holes are vertical (axis Z) at
+# x = ±bolt_spacing_mm/2 on the base centreline.
+# ---------------------------------------------------------------------------
+
+BEARING_HOUSING_RECIPE_VERSION = 1
+BEARING_HOUSING_FAMILY_ID = "family.bearing_housing.plummer_block"
+# Frame sizes the catalogue advertises with the default base/shaft height.
+# The builder itself accepts any BEARINGS designation and refuses, with a
+# named margin, the combinations its walls cannot close (see the derived
+# validation below) — enlarging shaft_height_mm/base_length_mm makes larger
+# designations buildable without touching this list.
+BEARING_HOUSING_DESIGNATIONS = ("6204", "6205", "6206", "6207", "6304", "6305", "6306")
+# ISO 273 medium-clearance hole diameters (mm) for the mounting fasteners a
+# housing pattern may be drilled for; the attached fastener is picked here.
+BEARING_HOUSING_CLEARANCE_HOLE_MM = {"M6": 6.6, "M8": 9.0, "M10": 11.0}
+BEARING_HOUSING_MIN_WALL_MM = 2.0
+BEARING_HOUSING_MIN_EDGE_MM = 2.0
+BEARING_HOUSING_MIN_SHOULDER_LAND_MM = 1.0
+
+BEARING_HOUSING_DEFAULTS: Dict[str, Any] = {
+    "bearing_designation": "6204",
+    "seat_clearance_mm": 0.0,
+    "wall_thickness_mm": 9.0,
+    "shaft_clearance_mm": 2.0,
+    "shoulder_depth_mm": 22.0,
+    "housing_depth_mm": 36.0,
+    "shaft_height_mm": 54.0,
+    "base_length_mm": 160.0,
+    "base_width_mm": 90.0,
+    "base_thickness_mm": 10.0,
+    "bolt_spacing_mm": 120.0,
+    "mounting_fastener_size": "M8",
+}
+
+
+class BearingHousingInvalid(ValueError):
+    """A housing recipe whose walls or margins do not close (19.001).
+
+    Raised by the structural recipe check *before* any mesh is built, so a
+    document edit that opens the bearing seat through a wall is refused with
+    this specific diagnostic and the last valid revision stays on disk.
+    """
+
+    code = "invalid_bearing_housing"
+
+    def __init__(self, message: str) -> None:
+        self.diagnostic = message
+        super().__init__(f"invalid_bearing_housing: {message}")
+
+
+def _housing_number(parameters: Dict[str, Any], name: str) -> float:
+    value = parameters[name]
+    if isinstance(value, bool) or not isinstance(value, (int, float)) \
+            or not math.isfinite(float(value)):
+        raise BearingHousingInvalid(f"{name}={value!r} must be a finite number (mm)")
+    return float(value)
+
+
+def bearing_housing_derived(params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Validate one housing recipe and derive its datums — builds no mesh.
+
+    ``params`` is an authored spec dict (a spec ``kind`` key is ignored,
+    missing keys fall back to :data:`BEARING_HOUSING_DEFAULTS`). Returns the
+    normalised authored parameters, derived dimensions, wall/edge margins,
+    the stable port list and the feature list. Raises
+    :class:`BearingHousingInvalid` naming the computed margin that failed,
+    so document reads can surface the diagnostic without building geometry.
+    """
+    supplied = dict(params or {})
+    parameters: Dict[str, Any] = {
+        **BEARING_HOUSING_DEFAULTS,
+        **{key: value for key, value in supplied.items()
+           if key in BEARING_HOUSING_DEFAULTS},
+    }
+    designation = str(parameters["bearing_designation"]).strip()
+    if designation not in BEARINGS:
+        raise BearingHousingInvalid(
+            f"bearing_designation {designation!r} is not in the ISO 15 table "
+            "(68/69/60/62/63 series, e.g. '6204'); the housing seat is "
+            "generated from that envelope, so choose a tabulated designation"
+        )
+    fastener = str(parameters["mounting_fastener_size"]).strip().upper()
+    if fastener not in BEARING_HOUSING_CLEARANCE_HOLE_MM:
+        raise BearingHousingInvalid(
+            f"mounting_fastener_size {fastener!r} has no clearance hole in "
+            f"{sorted(BEARING_HOUSING_CLEARANCE_HOLE_MM)}; choose one of those "
+            "so the mounting hole and the attached fastener stay consistent"
+        )
+    parameters["bearing_designation"] = designation
+    parameters["mounting_fastener_size"] = fastener
+    bore_d, bearing_od, bearing_width = (float(v) for v in BEARINGS[designation])
+    numeric_keys = [key for key, value in BEARING_HOUSING_DEFAULTS.items()
+                    if isinstance(value, float)]
+    numbers = {name: _housing_number(parameters, name) for name in numeric_keys}
+    parameters.update(numbers)
+    # wall_thickness_mm is intentionally absent: the radial-wall check below
+    # names the seat breakthrough (including a negative wall) specifically.
+    for name in ("shoulder_depth_mm", "housing_depth_mm",
+                 "shaft_height_mm", "base_length_mm", "base_width_mm",
+                 "base_thickness_mm", "bolt_spacing_mm"):
+        if numbers[name] <= 0:
+            raise BearingHousingInvalid(
+                f"{name}={numbers[name]:g} mm must be > 0 to describe a housing"
+            )
+    if numbers["shaft_clearance_mm"] < 0:
+        raise BearingHousingInvalid(
+            f"shaft_clearance_mm={numbers['shaft_clearance_mm']:g} mm must be "
+            ">= 0 (it widens the through bore past the bearing bore)"
+        )
+
+    seat_d = bearing_od + numbers["seat_clearance_mm"]
+    seat_r = seat_d / 2.0
+    through_d = bore_d + 2.0 * numbers["shaft_clearance_mm"]
+    boss_r = seat_r + numbers["wall_thickness_mm"]
+    hole_d = BEARING_HOUSING_CLEARANCE_HOLE_MM[fastener]
+    hole_r = hole_d / 2.0
+    depth = numbers["housing_depth_mm"]
+    shoulder_y = depth / 2.0 - numbers["shoulder_depth_mm"]
+    margins = {
+        "radial_wall_mm": numbers["wall_thickness_mm"],
+        "bottom_wall_mm": numbers["shaft_height_mm"] - seat_r
+        - numbers["base_thickness_mm"],
+        "back_wall_mm": depth - numbers["shoulder_depth_mm"],
+        "shoulder_land_mm": (seat_d - through_d) / 2.0,
+        "boss_to_base_end_mm": numbers["base_length_mm"] / 2.0 - boss_r,
+        "boss_to_base_side_mm": (numbers["base_width_mm"] - depth) / 2.0,
+        "hole_edge_margin_mm": numbers["base_length_mm"] / 2.0
+        - numbers["bolt_spacing_mm"] / 2.0 - hole_r,
+        "hole_side_margin_mm": numbers["base_width_mm"] / 2.0 - hole_r,
+        "hole_to_boss_mm": numbers["bolt_spacing_mm"] / 2.0 - hole_r - boss_r,
+    }
+
+    def fail(message: str) -> None:
+        raise BearingHousingInvalid(message)
+
+    if margins["radial_wall_mm"] < BEARING_HOUSING_MIN_WALL_MM:
+        fail(
+            f"wall_thickness_mm={numbers['wall_thickness_mm']:g} gives a radial "
+            f"wall of {margins['radial_wall_mm']:g} mm around the bearing seat "
+            f"(seat_diameter_mm={seat_d:g}), below the minimum "
+            f"{BEARING_HOUSING_MIN_WALL_MM:g} mm — the seat would break through "
+            "the boss wall; increase wall_thickness_mm"
+        )
+    if margins["bottom_wall_mm"] < BEARING_HOUSING_MIN_WALL_MM:
+        fail(
+            f"bearing seat ({designation}, seat_diameter_mm={seat_d:g}) breaks "
+            f"through the bottom wall: bottom_wall_mm="
+            f"{margins['bottom_wall_mm']:.4g} (shaft_height_mm="
+            f"{numbers['shaft_height_mm']:g} - seat radius {seat_r:g} - "
+            f"base_thickness_mm={numbers['base_thickness_mm']:g}) is below the "
+            f"minimum {BEARING_HOUSING_MIN_WALL_MM:g} mm; increase "
+            "shaft_height_mm, or choose a smaller bearing_designation / "
+            "seat_clearance_mm"
+        )
+    if margins["shoulder_land_mm"] < BEARING_HOUSING_MIN_SHOULDER_LAND_MM:
+        fail(
+            f"bearing seat opens through the shoulder: shoulder_land_mm="
+            f"{margins['shoulder_land_mm']:.4g} ((seat_diameter_mm={seat_d:g} - "
+            f"through_bore_diameter_mm={through_d:g}) / 2) is below the minimum "
+            f"{BEARING_HOUSING_MIN_SHOULDER_LAND_MM:g} mm; increase "
+            "seat_clearance_mm or reduce shaft_clearance_mm"
+        )
+    if numbers["shoulder_depth_mm"] < bearing_width:
+        fail(
+            f"bearing {designation} (width {bearing_width:g} mm) does not fit "
+            f"the seat: shoulder_depth_mm={numbers['shoulder_depth_mm']:g} "
+            f"from the front face leaves it protruding "
+            f"{bearing_width - numbers['shoulder_depth_mm']:.4g} mm; increase "
+            "shoulder_depth_mm"
+        )
+    if margins["back_wall_mm"] < BEARING_HOUSING_MIN_WALL_MM:
+        fail(
+            f"shoulder_depth_mm={numbers['shoulder_depth_mm']:g} within "
+            f"housing_depth_mm={depth:g} leaves a back_wall_mm of "
+            f"{margins['back_wall_mm']:.4g} mm, below the minimum "
+            f"{BEARING_HOUSING_MIN_WALL_MM:g} mm — the through bore would break "
+            "through the back face; increase housing_depth_mm or reduce "
+            "shoulder_depth_mm"
+        )
+    if margins["boss_to_base_end_mm"] < BEARING_HOUSING_MIN_EDGE_MM:
+        fail(
+            f"boss (outer radius {boss_r:g} mm from seat + wall_thickness_mm) "
+            f"breaks through the base end: boss_to_base_end_mm="
+            f"{margins['boss_to_base_end_mm']:.4g}; increase base_length_mm or "
+            "reduce wall_thickness_mm / bearing_designation"
+        )
+    if margins["boss_to_base_side_mm"] < BEARING_HOUSING_MIN_EDGE_MM:
+        fail(
+            f"boss (housing_depth_mm={depth:g}) breaks through the base side: "
+            f"boss_to_base_side_mm={margins['boss_to_base_side_mm']:.4g}; "
+            "increase base_width_mm or reduce housing_depth_mm"
+        )
+    if margins["hole_edge_margin_mm"] < BEARING_HOUSING_MIN_EDGE_MM:
+        fail(
+            f"mounting hole breaks through the base end: hole_edge_margin_mm="
+            f"{margins['hole_edge_margin_mm']:.4g} (base_length_mm/2 - "
+            f"bolt_spacing_mm/2 - hole radius {hole_r:g}); increase "
+            "base_length_mm or reduce bolt_spacing_mm"
+        )
+    if margins["hole_side_margin_mm"] < BEARING_HOUSING_MIN_EDGE_MM:
+        fail(
+            f"mounting hole breaks through the base side: hole_side_margin_mm="
+            f"{margins['hole_side_margin_mm']:.4g}; increase base_width_mm"
+        )
+    if margins["hole_to_boss_mm"] < BEARING_HOUSING_MIN_EDGE_MM:
+        fail(
+            f"mounting hole breaks into the boss: hole_to_boss_mm="
+            f"{margins['hole_to_boss_mm']:.4g} between the hole edge and the "
+            f"boss wall (boss outer radius {boss_r:g} mm); increase "
+            "bolt_spacing_mm or reduce wall_thickness_mm / bearing_designation"
+        )
+
+    def port(port_id: str, feature_id: str, kind: str, origin, axis,
+             diameter=None) -> Dict[str, Any]:
+        record: Dict[str, Any] = {
+            "port_id": port_id,
+            "feature_id": feature_id,
+            "stable_ref": f"{feature_id}/{port_id}",
+            "kind": kind,
+            "origin_mm": [round(float(v), 4) for v in origin],
+            "axis_local": [float(v) for v in axis],
+        }
+        if diameter is not None:
+            record["diameter_mm"] = round(float(diameter), 4)
+        return record
+
+    half_spacing = numbers["bolt_spacing_mm"] / 2.0
+    ports = [
+        port("bearing_axis", "bearing_seat", "axis",
+             (0.0, 0.0, numbers["shaft_height_mm"]), (0, 1, 0), seat_d),
+        port("bearing_shoulder", "bearing_seat", "plane",
+             (0.0, shoulder_y, numbers["shaft_height_mm"]), (0, 1, 0), seat_d),
+        port("mounting_plane", "mounting_base", "plane",
+             (0.0, 0.0, 0.0), (0, 0, 1)),
+        port("mounting_hole_1", "mounting_holes", "axis",
+             (-half_spacing, 0.0, 0.0), (0, 0, 1), hole_d),
+        port("mounting_hole_2", "mounting_holes", "axis",
+             (half_spacing, 0.0, 0.0), (0, 0, 1), hole_d),
+    ]
+    features = [
+        {"feature_id": "mounting_base", "kind": "sketch_extrude",
+         "parameters": {k: parameters[k] for k in
+                        ("base_length_mm", "base_width_mm", "base_thickness_mm")}},
+        {"feature_id": "boss_profile", "kind": "sketch_extrude",
+         "parameters": {"wall_thickness_mm": numbers["wall_thickness_mm"],
+                        "shaft_height_mm": numbers["shaft_height_mm"],
+                        "housing_depth_mm": depth,
+                        "boss_outer_diameter_mm": round(2.0 * boss_r, 4)}},
+        {"feature_id": "bearing_seat", "kind": "counterbore_cut",
+         "parameters": {"bearing_designation": designation,
+                        "seat_diameter_mm": round(seat_d, 4),
+                        "shoulder_depth_mm": numbers["shoulder_depth_mm"],
+                        "bearing_width_mm": bearing_width}},
+        {"feature_id": "through_bore", "kind": "hole_cut",
+         "parameters": {"through_bore_diameter_mm": round(through_d, 4)}},
+        {"feature_id": "mounting_holes", "kind": "hole_pattern_cut",
+         "parameters": {"bolt_spacing_mm": numbers["bolt_spacing_mm"],
+                        "mounting_hole_diameter_mm": hole_d,
+                        "mounting_fastener_size": fastener}},
+    ]
+    derived_mm = {
+        "seat_diameter_mm": round(seat_d, 4),
+        "through_bore_diameter_mm": round(through_d, 4),
+        "boss_outer_diameter_mm": round(2.0 * boss_r, 4),
+        "boss_outer_radius_mm": round(boss_r, 4),
+        "shoulder_y_mm": round(shoulder_y, 4),
+        "mounting_hole_diameter_mm": hole_d,
+        "bearing_bore_mm": bore_d,
+        "bearing_od_mm": bearing_od,
+        "bearing_width_mm": bearing_width,
+    }
+    bolt_length = round(numbers["base_thickness_mm"] + 20.0, 4)
+    attached_fastener = {
+        "part": "hex_bolt",
+        "size": fastener,
+        "port_id": "mounting_hole_1",
+        "stable_ref": "mounting_holes/mounting_hole_1",
+        "hole_diameter_mm": hole_d,
+        "position_mm": [round(-half_spacing, 4), 0.0,
+                        numbers["base_thickness_mm"]],
+        "bolt_origin_mm": [round(-half_spacing, 4), 0.0,
+                           round(numbers["base_thickness_mm"] - bolt_length, 4)],
+        "bolt_length_mm": bolt_length,
+        "axis_local": [0.0, 0.0, 1.0],
+        "note": "hex-bolt shank coaxial with mounting_hole_1, head underside "
+                "on the mounting-base top face",
+    }
+    recipe_hash = hashlib.sha256(
+        json.dumps(parameters, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
+    return {
+        "parameters": parameters,
+        "derived_mm": derived_mm,
+        "margins_mm": {key: round(float(value), 4) for key, value in margins.items()},
+        "ports": ports,
+        "features": features,
+        "attached_fastener": attached_fastener,
+        "recipe_hash": recipe_hash,
+        "family_id": BEARING_HOUSING_FAMILY_ID,
+        "recipe_version": BEARING_HOUSING_RECIPE_VERSION,
+    }
+
+
+def _housing_cylinder_y(radius: float, y0: float, y1: float, z_centre: float,
+                        sections: int = 72) -> trimesh.Trimesh:
+    """Cutter cylinder along Y spanning y0..y1 at height z_centre."""
+    mesh = trimesh.creation.cylinder(radius=radius, height=float(y1 - y0),
+                                     sections=sections)
+    mesh.apply_transform(
+        trimesh.transformations.rotation_matrix(math.pi / 2.0, [1, 0, 0]))
+    mesh.apply_translation([0.0, (y0 + y1) / 2.0, z_centre])
+    return mesh
+
+
+def build_bearing_housing(**params: Any):
+    """Build the plummer-block housing mesh + datum metadata (19.001).
+
+    Accepts the named recipe parameters of :data:`BEARING_HOUSING_DEFAULTS`
+    (any subset; a spec ``kind`` key is ignored). The recipe is validated by
+    :func:`bearing_housing_derived` first, so a negative wall or a seat that
+    breaks through a wall raises HTTP 422 with the specific margin before
+    any geometry is built or replaced.
+    """
+    try:
+        derived = bearing_housing_derived(params)
+    except BearingHousingInvalid as exc:
+        raise HTTPException(422, str(exc)) from exc
+    p = derived["parameters"]
+    d = derived["derived_mm"]
+    boss_r = d["boss_outer_radius_mm"]
+    axis_z = p["shaft_height_mm"]
+    depth = p["housing_depth_mm"]
+    # The boss profile is embedded slightly into the base so the union is one
+    # solid even when the bore bottom sits close to the base top.
+    embed = min(2.0, p["base_thickness_mm"] / 2.0)
+    z_bot = p["base_thickness_mm"] - embed
+
+    half_l = p["base_length_mm"] / 2.0
+    half_w = p["base_width_mm"] / 2.0
+    base = _extrude(Polygon([(-half_l, -half_w), (half_l, -half_w),
+                             (half_l, half_w), (-half_l, half_w)]),
+                    p["base_thickness_mm"])
+
+    profile_pts: List[Tuple[float, float]] = [(-boss_r, z_bot), (boss_r, z_bot),
+                                              (boss_r, axis_z)]
+    arc_steps = 24
+    for i in range(1, arc_steps):
+        ang = math.pi * i / arc_steps
+        profile_pts.append((boss_r * math.cos(ang), axis_z + boss_r * math.sin(ang)))
+    profile_pts.append((-boss_r, axis_z))
+    boss = _extrude(_clean_poly(profile_pts), depth)
+    # Sketch plane (X, profile-Z) extruded along local Z: rotate the profile
+    # upright (local Y -> world Z, extrusion -> world -Y) and centre it.
+    boss.apply_transform(
+        trimesh.transformations.rotation_matrix(math.pi / 2.0, [1, 0, 0]))
+    boss.apply_translation([0.0, depth / 2.0, 0.0])
+
+    mesh = _union([base, boss])
+    front_y = depth / 2.0
+    mesh = _cut(mesh, _housing_cylinder_y(
+        d["seat_diameter_mm"] / 2.0, front_y - p["shoulder_depth_mm"],
+        front_y + 1.0, axis_z))
+    mesh = _cut(mesh, _housing_cylinder_y(
+        d["through_bore_diameter_mm"] / 2.0, -front_y - 1.0,
+        d["shoulder_y_mm"] + 1.0, axis_z))
+    hole_r = d["mounting_hole_diameter_mm"] / 2.0
+    for hole_x in (-p["bolt_spacing_mm"] / 2.0, p["bolt_spacing_mm"] / 2.0):
+        cutter = trimesh.creation.cylinder(
+            radius=hole_r, height=p["base_thickness_mm"] + 2.0, sections=48)
+        cutter.apply_translation([hole_x, 0.0, p["base_thickness_mm"] / 2.0])
+        mesh = _cut(mesh, cutter)
+    if not mesh.is_watertight or float(mesh.volume) <= 0:
+        raise HTTPException(
+            422,
+            "invalid_bearing_housing: resulting solid is not a watertight "
+            "positive-volume body; check the recipe margins",
+        )
+
+    attached_fastener = derived["attached_fastener"]
+    meta = {
+        "part": "bearing_housing",
+        "family_id": derived["family_id"],
+        "recipe_version": derived["recipe_version"],
+        "recipe_hash": derived["recipe_hash"],
+        **{key: p[key] for key in BEARING_HOUSING_DEFAULTS},
+        **d,
+        "margins_mm": derived["margins_mm"],
+        "ports": derived["ports"],
+        "features": derived["features"],
+        "attached_fastener": attached_fastener,
+        "source": "ISO 15 bearing envelope (BEARINGS table) · ISO 273 "
+                  "medium-clearance mounting holes · SZM housing frame",
+        "note": "plummer housing: seat counterbore from the +Y front face to "
+                "shoulder_depth_mm, through bore to the back face, mounting "
+                "plane is the z=0 base underside",
+    }
+    return mesh, meta
+
+
+# ---------------------------------------------------------------------------
 # Structural profiles & T-slot extrusions (exact polygon section properties)
 # ---------------------------------------------------------------------------
 
@@ -2042,6 +2461,29 @@ class BearingSpec(BaseModel):
     designation: str = "6204"
 
 
+class BearingHousingSpec(BaseModel):
+    """Editable plummer-block housing around a bearing seat (19.001).
+
+    Field defaults are the single BEARING_HOUSING_DEFAULTS recipe; coupled
+    wall/edge limits are validated by bearing_housing_derived with a named
+    margin, so those windows stay generous on purpose.
+    """
+
+    kind: Literal["bearing_housing"] = "bearing_housing"
+    bearing_designation: str = Field(default=BEARING_HOUSING_DEFAULTS["bearing_designation"], max_length=16)
+    seat_clearance_mm: float = Field(default=BEARING_HOUSING_DEFAULTS["seat_clearance_mm"], ge=-5, le=80, allow_inf_nan=False)
+    wall_thickness_mm: float = Field(default=BEARING_HOUSING_DEFAULTS["wall_thickness_mm"], gt=0, le=80, allow_inf_nan=False)
+    shaft_clearance_mm: float = Field(default=BEARING_HOUSING_DEFAULTS["shaft_clearance_mm"], ge=0, le=20, allow_inf_nan=False)
+    shoulder_depth_mm: float = Field(default=BEARING_HOUSING_DEFAULTS["shoulder_depth_mm"], gt=0, le=200, allow_inf_nan=False)
+    housing_depth_mm: float = Field(default=BEARING_HOUSING_DEFAULTS["housing_depth_mm"], gt=0, le=300, allow_inf_nan=False)
+    shaft_height_mm: float = Field(default=BEARING_HOUSING_DEFAULTS["shaft_height_mm"], gt=0, le=400, allow_inf_nan=False)
+    base_length_mm: float = Field(default=BEARING_HOUSING_DEFAULTS["base_length_mm"], gt=0, le=1000, allow_inf_nan=False)
+    base_width_mm: float = Field(default=BEARING_HOUSING_DEFAULTS["base_width_mm"], gt=0, le=1000, allow_inf_nan=False)
+    base_thickness_mm: float = Field(default=BEARING_HOUSING_DEFAULTS["base_thickness_mm"], gt=0, le=200, allow_inf_nan=False)
+    bolt_spacing_mm: float = Field(default=BEARING_HOUSING_DEFAULTS["bolt_spacing_mm"], gt=0, le=900, allow_inf_nan=False)
+    mounting_fastener_size: Literal["M6", "M8", "M10"] = "M8"
+
+
 class ProfileSpec(BaseModel):
     kind: Literal["profile"] = "profile"
     section: str = "IPE200"
@@ -2056,7 +2498,8 @@ class TSlotSpec(BaseModel):
 
 
 STANDARD_SPEC_KINDS = (ThreadSpec, FastenerSpec, GearSpec, GearPairSpec, SprocketSpec,
-                       PulleySpec, ShaftSpec, SpringSpec, BearingSpec, ProfileSpec, TSlotSpec)
+                       PulleySpec, ShaftSpec, SpringSpec, BearingSpec, BearingHousingSpec,
+                       ProfileSpec, TSlotSpec)
 
 
 def build_standard(spec):
@@ -2096,6 +2539,10 @@ def build_standard(spec):
                             spec.coils_active, spec.end_type, spec.hooks, spec.G_mpa)
     if isinstance(spec, BearingSpec):
         return build_bearing(spec.designation)
+    if isinstance(spec, BearingHousingSpec):
+        return build_bearing_housing(**{
+            key: getattr(spec, key) for key in BEARING_HOUSING_DEFAULTS
+        })
     if isinstance(spec, ProfileSpec):
         return build_profile(spec.section, spec.length)
     if isinstance(spec, TSlotSpec):
@@ -2318,6 +2765,22 @@ CATALOG: Dict[str, List[Dict[str, Any]]] = {
         {"part": "bearing", "spec_kind": "bearing", "label": "Deep-groove ball bearing",
          "source": "ISO 15 boundary dimensions",
          "params": [_s("designation", "Designation", sorted(BEARINGS), "6204")]},
+        {"part": "bearing_housing", "spec_kind": "bearing_housing", "label": "Bearing housing (plummer block)",
+         "source": "ISO 15 bearing seat · ISO 273 clearance holes · SZM housing frame",
+         "params": [
+             _s("bearing_designation", "Bearing designation", list(BEARING_HOUSING_DESIGNATIONS), "6204"),
+             _n("seat_clearance_mm", "Seat clearance on bearing OD", 0.0, -1, 5, 0.1),
+             _n("wall_thickness_mm", "Boss wall thickness", 9, 2, 25, 0.5),
+             _n("shaft_clearance_mm", "Shaft clearance (per side)", 2, 0, 10, 0.5),
+             _n("shoulder_depth_mm", "Shoulder depth from front face", 22, 5, 80, 1),
+             _n("housing_depth_mm", "Housing depth", 36, 10, 120, 1),
+             _n("shaft_height_mm", "Shaft height above mounting plane", 54, 20, 200, 1),
+             _n("base_length_mm", "Base length", 160, 100, 400, 5),
+             _n("base_width_mm", "Base width", 90, 50, 300, 5),
+             _n("base_thickness_mm", "Base thickness", 10, 4, 50, 1),
+             _n("bolt_spacing_mm", "Bolt spacing", 120, 60, 220, 5),
+             _s("mounting_fastener_size", "Mounting fastener", list(BEARING_HOUSING_CLEARANCE_HOLE_MM), "M8"),
+         ]},
         {"part": "spring", "spec_kind": "spring", "label": "Helical compression spring",
          "source": "k = G·d⁴/(8·D³·Na); squared & ground ends",
          "params": [
@@ -2408,6 +2871,17 @@ def _presets() -> List[Dict[str, Any]]:
                        "pressure_angle_deg": 20.0, "face_width": 15.0,
                        "bore": 20.0, "keyway": False},
               "x": 0, "y": 0, "z": 45},
+         ]}},
+        {"label": "Bearing housing 6204 + M8 bolt",
+         "note": "plummer housing, ISO 15 6204 seat (axis z=54); M8 hex bolt coaxial with mounting_hole_1 at x=-60",
+         "spec": {"kind": "assembly", "items": [
+             {"label": "bearing housing 6204",
+              "spec": {"kind": "bearing_housing", "bearing_designation": "6204"},
+              "x": 0, "y": 0, "z": 0},
+             {"label": "hex bolt M8x30 8.8",
+              "spec": {"kind": "fastener", "part": "hex_bolt", "size": "M8",
+                       "length": 30, "thread": "partial", "prop_class": "8.8"},
+              "x": -60, "y": 0, "z": -20},
          ]}},
         {"label": "T-slot gantry post (2× 4040)",
          "note": "vertical post 300 + horizontal arm 400",
@@ -2734,6 +3208,8 @@ def _catalogue_provenance() -> List[Dict[str, Any]]:
         "sprocket": ("ISO 606", "ISO 606 roller chain"),
         "pulley": ("HTD/T/AT/XL/L/H belt courses", "Belt-maker course values"),
         "bearing": ("ISO 15", "ISO 15 boundary dimensions"),
+        "bearing_housing": ("ISO 15; ISO 273",
+                            "ISO 15 bearing seat, ISO 273 medium-clearance holes; SZM housing frame"),
         "spring": ("Helical spring formula k = G·d⁴/(8·D³·Na)", "Round-wire helical formula"),
         "shaft": ("DIN 6885-1", "DIN 6885-1 keyways"),
         "profile": ("EN 10034, EN 10056, EN 10219/10210/10220",
@@ -3144,6 +3620,8 @@ def _variant_family(spec_kind: str, param_key: str, value: str) -> str:
         return "profile"
     if spec_kind == "bearing":
         return "bearing"
+    if spec_kind == "bearing_housing":
+        return "bearing_housing"
     if spec_kind in {"gear", "gear_pair"}:
         return "gear"
     if spec_kind == "sprocket":
