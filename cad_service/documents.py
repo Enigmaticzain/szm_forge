@@ -777,18 +777,31 @@ class DocumentStore:
             for record in values if isinstance(record, dict)
         ]
 
-    def mark_mesh_current(self, document_id: str, expected_revision: int) -> dict[str, Any]:
-        """Record a derived display export only if its source revision is current."""
+    def mark_mesh_current(
+        self, document_id: str, expected_revision: int, *, representation: Optional[str] = None,
+    ) -> dict[str, Any]:
+        """Record a derived display export only if its source revision is current.
+
+        ``representation`` is optional for compatibility with older callers. When
+        supplied it describes the derived view; when omitted, an existing label
+        is retained. It never changes the authored document revision or promotes
+        the mesh to an exact/FEA authority.
+        """
         with self._locked(document_id):
             document = self._read_locked(document_id)
             if document["revision"] != expected_revision:
                 raise self._revision_conflict(document, expected_revision, reason="mesh source revision is stale")
-            document["derived_mesh"] = {
+            derived_mesh = {
                 "state": "current",
                 "source_revision": expected_revision,
                 "role": "surface_rendering_only",
                 "valid_for_fea": False,
             }
+            if representation is None:
+                representation = (document.get("derived_mesh") or {}).get("representation")
+            if representation is not None:
+                derived_mesh["representation"] = representation
+            document["derived_mesh"] = derived_mesh
             self._write(document)
             return document
 

@@ -1,0 +1,52 @@
+# PROPOSED ONLY — not applied to this worker branch.
+# Base: 46b2c62d51a19dc8f685f383682791225db6dc41
+
+--- a/cad_service/assembly_report.py
++++ b/cad_service/assembly_report.py
+@@ -8,6 +8,11 @@
+ from typing import Any
+
+ import numpy as np
++
++try:
++    from .standard_parts import family_definition_payload
++except ImportError:  # flat service context
++    from standard_parts import family_definition_payload
+
+
+ def build_assembly_report(
+@@ -39,7 +44,7 @@
+     representations: set[str] = set()
+     measurement_methods: set[str] = set()
+     bom: dict[str, dict[str, Any]] = {}
+-    measurement_cache: dict[tuple[str, float | None], dict[str, Any]] = {}
++    measurement_cache: dict[tuple[str, float | None, str], dict[str, Any]] = {}
+
+     for index, occurrence in enumerate(measured_occurrences):
+         item = occurrence["item"]
+@@ -68,7 +73,16 @@
+         else:
+             density = default_density
+
++        # Display is a derived view, not a new family/BOM definition. Keep the
++        # stable family revision here and partition measurements by the actual
++        # representation-bearing spec, including nested display choices.
+         geometry = json.dumps(
++            family_definition_payload(item.spec),
++            sort_keys=True,
++            separators=(",", ":"),
++            allow_nan=False,
++        )
++        representation = json.dumps(
+             item.spec.model_dump(mode="json"),
+             sort_keys=True,
+             separators=(",", ":"),
+@@ -84,7 +98,7 @@
+         row_id = hashlib.sha256(row_identity.encode("utf-8")).hexdigest()
+
+         try:
+-            measurement_key = (geometry_revision, density)
++            measurement_key = (geometry_revision, density, representation)
+             if measurement_key not in measurement_cache:
+                 measurement_cache[measurement_key] = measure_spec(item.spec, density)
+             measurement = measurement_cache[measurement_key]

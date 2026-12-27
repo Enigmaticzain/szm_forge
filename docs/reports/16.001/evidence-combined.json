@@ -1,0 +1,1259 @@
+{
+  "benchmark": {
+    "comparison": {
+      "bom_counts_equal": true,
+      "bom_row_ids_equal": true,
+      "geometry_revisions_equal": true,
+      "helical_bom_counts": [
+        {
+          "item_indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49
+          ],
+          "label": "M8 rod A",
+          "quantity": 50
+        },
+        {
+          "item_indices": [
+            50,
+            51,
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59,
+            60,
+            61,
+            62,
+            63,
+            64,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            71,
+            72,
+            73,
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            81,
+            82,
+            83,
+            84,
+            85,
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92,
+            93,
+            94,
+            95,
+            96,
+            97,
+            98,
+            99
+          ],
+          "label": "M8 rod B",
+          "quantity": 50
+        }
+      ],
+      "helical_bom_row_ids": [
+        "339362294d8f155fd6ae12cc0e6401503ebe646faf1cf31eb97ccb6d1ed761c7",
+        "9200ef595eeda0e2e61d8434d43b997947cf9a0d2412c821d59490e8d625bfda"
+      ],
+      "helical_geometry_revisions": [
+        "54316a662a2f86c3e52645844a66fc62dcd97d9b5f15f4f7da65e4bb56aa4254",
+        "838f93a7ea4f42581a164f5cb4c0c093075b6925bbd9b56ec5194d8076a2a140"
+      ],
+      "helical_selected": [
+        {
+          "axes": {
+            "x": [
+              0.7424038765061041,
+              0.5198367907256845,
+              0.42261826174069944
+            ],
+            "y": [
+              -0.6436324994795561,
+              0.7285013753897647,
+              0.23456971600980447
+            ],
+            "z": [
+              -0.18594001657095913,
+              -0.4461563146064864,
+              0.875426098065593
+            ]
+          },
+          "occurrence_id": "rod-a#1",
+          "placement": {
+            "rx": 15.0,
+            "ry": -25.0,
+            "rz": 35.0,
+            "x": 10.0,
+            "y": -20.0,
+            "z": 3.0
+          },
+          "world_matrix": [
+            [
+              0.7424038765061041,
+              -0.6436324994795561,
+              -0.18594001657095913,
+              10.0
+            ],
+            [
+              0.5198367907256845,
+              0.7285013753897647,
+              -0.4461563146064864,
+              -20.0
+            ],
+            [
+              0.42261826174069944,
+              0.23456971600980447,
+              0.875426098065593,
+              3.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        {
+          "axes": {
+            "x": [
+              0.7424038765061041,
+              0.5198367907256845,
+              0.42261826174069944
+            ],
+            "y": [
+              -0.6436324994795561,
+              0.7285013753897647,
+              0.23456971600980447
+            ],
+            "z": [
+              -0.18594001657095913,
+              -0.4461563146064864,
+              0.875426098065593
+            ]
+          },
+          "occurrence_id": "rod-a#50",
+          "placement": {
+            "rx": 15.0,
+            "ry": -25.0,
+            "rz": 35.0,
+            "x": 598.0,
+            "y": 29.0,
+            "z": 27.5
+          },
+          "world_matrix": [
+            [
+              0.7424038765061041,
+              -0.6436324994795561,
+              -0.18594001657095913,
+              598.0
+            ],
+            [
+              0.5198367907256845,
+              0.7285013753897647,
+              -0.4461563146064864,
+              29.0
+            ],
+            [
+              0.42261826174069944,
+              0.23456971600980447,
+              0.875426098065593,
+              27.5
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        {
+          "axes": {
+            "x": [
+              0.9076733711903687,
+              -0.243210346801694,
+              -0.3420201433256687
+            ],
+            "y": [
+              0.1975195328309839,
+              0.9666228096652804,
+              -0.16317591116653482
+            ],
+            "z": [
+              0.3702905418480752,
+              0.08055477045711654,
+              0.9254165783983234
+            ]
+          },
+          "occurrence_id": "rod-b#1",
+          "placement": {
+            "rx": -10.0,
+            "ry": 20.0,
+            "rz": -15.000000000000002,
+            "x": 1072.44443697168,
+            "y": 219.41142838268905,
+            "z": -5.0
+          },
+          "world_matrix": [
+            [
+              0.9076733711903687,
+              0.1975195328309839,
+              0.3702905418480752,
+              1072.44443697168
+            ],
+            [
+              -0.243210346801694,
+              0.9666228096652804,
+              0.08055477045711654,
+              219.41142838268905
+            ],
+            [
+              -0.3420201433256687,
+              -0.16317591116653482,
+              0.9254165783983234,
+              -5.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        {
+          "axes": {
+            "x": [
+              0.8700337563486856,
+              -0.35505419920525516,
+              -0.3420201433256687
+            ],
+            "y": [
+              0.31711199469074947,
+              0.9342449383530131,
+              -0.16317591116653482
+            ],
+            "z": [
+              0.37746688018559993,
+              0.033509861063420875,
+              0.9254165783983234
+            ]
+          },
+          "occurrence_id": "rod-b#50",
+          "placement": {
+            "rx": -10.0,
+            "ry": 20.0,
+            "rz": 337.8,
+            "x": 1074.3060880353582,
+            "y": 210.17866793257284,
+            "z": -5.0
+          },
+          "world_matrix": [
+            [
+              0.8700337563486856,
+              0.31711199469074947,
+              0.37746688018559993,
+              1074.3060880353582
+            ],
+            [
+              -0.35505419920525516,
+              0.9342449383530131,
+              0.033509861063420875,
+              210.17866793257284
+            ],
+            [
+              -0.3420201433256687,
+              -0.16317591116653482,
+              0.9254165783983234,
+              -5.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        }
+      ],
+      "helical_total_count": 100,
+      "ids_equal": true,
+      "note": "The worker tree intentionally leaves assembly_report.py read-only. A geometry-revision difference is a known overlapping-path gap; the disposable combined proposal is replayed separately.",
+      "selected_ids_axes_transforms_equal": true,
+      "simplified_bom_counts": [
+        {
+          "item_indices": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            49
+          ],
+          "label": "M8 rod A",
+          "quantity": 50
+        },
+        {
+          "item_indices": [
+            50,
+            51,
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59,
+            60,
+            61,
+            62,
+            63,
+            64,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            71,
+            72,
+            73,
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            81,
+            82,
+            83,
+            84,
+            85,
+            86,
+            87,
+            88,
+            89,
+            90,
+            91,
+            92,
+            93,
+            94,
+            95,
+            96,
+            97,
+            98,
+            99
+          ],
+          "label": "M8 rod B",
+          "quantity": 50
+        }
+      ],
+      "simplified_bom_row_ids": [
+        "339362294d8f155fd6ae12cc0e6401503ebe646faf1cf31eb97ccb6d1ed761c7",
+        "9200ef595eeda0e2e61d8434d43b997947cf9a0d2412c821d59490e8d625bfda"
+      ],
+      "simplified_geometry_revisions": [
+        "54316a662a2f86c3e52645844a66fc62dcd97d9b5f15f4f7da65e4bb56aa4254",
+        "838f93a7ea4f42581a164f5cb4c0c093075b6925bbd9b56ec5194d8076a2a140"
+      ],
+      "simplified_selected": [
+        {
+          "axes": {
+            "x": [
+              0.7424038765061041,
+              0.5198367907256845,
+              0.42261826174069944
+            ],
+            "y": [
+              -0.6436324994795561,
+              0.7285013753897647,
+              0.23456971600980447
+            ],
+            "z": [
+              -0.18594001657095913,
+              -0.4461563146064864,
+              0.875426098065593
+            ]
+          },
+          "occurrence_id": "rod-a#1",
+          "placement": {
+            "rx": 15.0,
+            "ry": -25.0,
+            "rz": 35.0,
+            "x": 10.0,
+            "y": -20.0,
+            "z": 3.0
+          },
+          "world_matrix": [
+            [
+              0.7424038765061041,
+              -0.6436324994795561,
+              -0.18594001657095913,
+              10.0
+            ],
+            [
+              0.5198367907256845,
+              0.7285013753897647,
+              -0.4461563146064864,
+              -20.0
+            ],
+            [
+              0.42261826174069944,
+              0.23456971600980447,
+              0.875426098065593,
+              3.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        {
+          "axes": {
+            "x": [
+              0.7424038765061041,
+              0.5198367907256845,
+              0.42261826174069944
+            ],
+            "y": [
+              -0.6436324994795561,
+              0.7285013753897647,
+              0.23456971600980447
+            ],
+            "z": [
+              -0.18594001657095913,
+              -0.4461563146064864,
+              0.875426098065593
+            ]
+          },
+          "occurrence_id": "rod-a#50",
+          "placement": {
+            "rx": 15.0,
+            "ry": -25.0,
+            "rz": 35.0,
+            "x": 598.0,
+            "y": 29.0,
+            "z": 27.5
+          },
+          "world_matrix": [
+            [
+              0.7424038765061041,
+              -0.6436324994795561,
+              -0.18594001657095913,
+              598.0
+            ],
+            [
+              0.5198367907256845,
+              0.7285013753897647,
+              -0.4461563146064864,
+              29.0
+            ],
+            [
+              0.42261826174069944,
+              0.23456971600980447,
+              0.875426098065593,
+              27.5
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        {
+          "axes": {
+            "x": [
+              0.9076733711903687,
+              -0.243210346801694,
+              -0.3420201433256687
+            ],
+            "y": [
+              0.1975195328309839,
+              0.9666228096652804,
+              -0.16317591116653482
+            ],
+            "z": [
+              0.3702905418480752,
+              0.08055477045711654,
+              0.9254165783983234
+            ]
+          },
+          "occurrence_id": "rod-b#1",
+          "placement": {
+            "rx": -10.0,
+            "ry": 20.0,
+            "rz": -15.000000000000002,
+            "x": 1072.44443697168,
+            "y": 219.41142838268905,
+            "z": -5.0
+          },
+          "world_matrix": [
+            [
+              0.9076733711903687,
+              0.1975195328309839,
+              0.3702905418480752,
+              1072.44443697168
+            ],
+            [
+              -0.243210346801694,
+              0.9666228096652804,
+              0.08055477045711654,
+              219.41142838268905
+            ],
+            [
+              -0.3420201433256687,
+              -0.16317591116653482,
+              0.9254165783983234,
+              -5.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        },
+        {
+          "axes": {
+            "x": [
+              0.8700337563486856,
+              -0.35505419920525516,
+              -0.3420201433256687
+            ],
+            "y": [
+              0.31711199469074947,
+              0.9342449383530131,
+              -0.16317591116653482
+            ],
+            "z": [
+              0.37746688018559993,
+              0.033509861063420875,
+              0.9254165783983234
+            ]
+          },
+          "occurrence_id": "rod-b#50",
+          "placement": {
+            "rx": -10.0,
+            "ry": 20.0,
+            "rz": 337.8,
+            "x": 1074.3060880353582,
+            "y": 210.17866793257284,
+            "z": -5.0
+          },
+          "world_matrix": [
+            [
+              0.8700337563486856,
+              0.31711199469074947,
+              0.37746688018559993,
+              1074.3060880353582
+            ],
+            [
+              -0.35505419920525516,
+              0.9342449383530131,
+              0.033509861063420875,
+              210.17866793257284
+            ],
+            [
+              -0.3420201433256687,
+              -0.16317591116653482,
+              0.9254165783983234,
+              -5.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.0,
+              1.0
+            ]
+          ]
+        }
+      ],
+      "simplified_total_count": 100,
+      "transforms_equal": true,
+      "unique_occurrence_ids": 100
+    },
+    "fixture": {
+      "copies_per_item": 50,
+      "density_kg_m3": 7850,
+      "ids": [
+        "rod-a#1..#50",
+        "rod-b#1..#50"
+      ],
+      "items": 2,
+      "lengths_mm": [
+        10,
+        12
+      ],
+      "linear_pattern": {
+        "dx_mm": 12,
+        "dy_mm": 1,
+        "dz_mm": 0.5
+      },
+      "occurrences": 100,
+      "polar_pattern": {
+        "radius_mm": 75,
+        "start_deg": 15
+      }
+    },
+    "memory_scope": "process high-water mark for imports, export probes and report/instancing measurements; the later whole-assembly diagnostic has separate high-water values",
+    "modes": {
+      "helical": {
+        "additional_builds_on_cache_hit_report": 0,
+        "cache_hit_report_seconds": 0.07543941900007667,
+        "cache_telemetry_after_cold": {
+          "bytes": 308688,
+          "entries": 2,
+          "hits": 2,
+          "max_bytes": 67108864,
+          "max_entry_bytes": 8388608,
+          "misses": 2
+        },
+        "cache_telemetry_after_hit": {
+          "bytes": 308688,
+          "entries": 2,
+          "hits": 6,
+          "max_bytes": 67108864,
+          "max_entry_bytes": 8388608,
+          "misses": 2
+        },
+        "cold_report_seconds": 0.1524281469999096,
+        "cold_unique_mesh_builds": [
+          {
+            "cache_key": "32837a13d65c3a8173ec8e294d399d8cb1eda487db3ac2e007457ade2c7522ed",
+            "display": "helical",
+            "family_revision": "838f93a7ea4f42581a164f5cb4c0c093075b6925bbd9b56ec5194d8076a2a140",
+            "generation_time_s": 0.036963701999866316,
+            "left_hand": false,
+            "length_mm": 10.0,
+            "occurrence_count": 50,
+            "size": "M8",
+            "triangles": 3908,
+            "vertices": 1956
+          },
+          {
+            "cache_key": "f967985599c8b4d5f9d36f50097b3b55d38b26dc0082992307515dc38bdd9027",
+            "display": "helical",
+            "family_revision": "54316a662a2f86c3e52645844a66fc62dcd97d9b5f15f4f7da65e4bb56aa4254",
+            "generation_time_s": 0.03858170600005906,
+            "left_hand": false,
+            "length_mm": 12.0,
+            "occurrence_count": 50,
+            "size": "M8",
+            "triangles": 4664,
+            "vertices": 2334
+          }
+        ],
+        "direct_cache_hit_metadata": [
+          {
+            "build_time_ms": null,
+            "cache": {
+              "bytes": 308688,
+              "entries": 2,
+              "hits": 7,
+              "max_bytes": 67108864,
+              "max_entry_bytes": 8388608,
+              "misses": 2
+            },
+            "cache_hit_time_ms": 1.013,
+            "cache_key": "32837a13d65c3a8173ec8e294d399d8cb1eda487db3ac2e007457ade2c7522ed",
+            "display": "helical",
+            "display_tolerance_mm": 0.02,
+            "family_revision": "838f93a7ea4f42581a164f5cb4c0c093075b6925bbd9b56ec5194d8076a2a140",
+            "generation_time_ms": 1.013,
+            "occurrence_identity": "shared_definition; ids_and_transforms_not_cached",
+            "pitch_tolerance_mm": 0.01,
+            "representation": "helical_simplified",
+            "status": "HIT",
+            "triangles": 3908,
+            "vertices": 1956
+          },
+          {
+            "build_time_ms": null,
+            "cache": {
+              "bytes": 308688,
+              "entries": 2,
+              "hits": 8,
+              "max_bytes": 67108864,
+              "max_entry_bytes": 8388608,
+              "misses": 2
+            },
+            "cache_hit_time_ms": 0.769,
+            "cache_key": "f967985599c8b4d5f9d36f50097b3b55d38b26dc0082992307515dc38bdd9027",
+            "display": "helical",
+            "display_tolerance_mm": 0.02,
+            "family_revision": "54316a662a2f86c3e52645844a66fc62dcd97d9b5f15f4f7da65e4bb56aa4254",
+            "generation_time_ms": 0.769,
+            "occurrence_identity": "shared_definition; ids_and_transforms_not_cached",
+            "pitch_tolerance_mm": 0.01,
+            "representation": "helical_simplified",
+            "status": "HIT",
+            "triangles": 4664,
+            "vertices": 2334
+          }
+        ],
+        "occurrences": 100,
+        "report_triangles_per_occurrence": [
+          3908,
+          4664
+        ],
+        "report_vertices_note": "unique vertex counts are recorded in cold_unique_mesh_builds; occurrences share meshes",
+        "scene_triangle_instances": 428600,
+        "scene_vertex_instances": 214500,
+        "unique_definitions": 2,
+        "unique_mesh_triangles_total": 8572,
+        "unique_mesh_vertices_total": 4290
+      },
+      "simplified": {
+        "additional_builds_on_cache_hit_report": 0,
+        "cache_hit_report_seconds": 0.042265584999995554,
+        "cache_telemetry_after_cold": {
+          "bytes": 18528,
+          "entries": 2,
+          "hits": 2,
+          "max_bytes": 67108864,
+          "max_entry_bytes": 8388608,
+          "misses": 2
+        },
+        "cache_telemetry_after_hit": {
+          "bytes": 18528,
+          "entries": 2,
+          "hits": 6,
+          "max_bytes": 67108864,
+          "max_entry_bytes": 8388608,
+          "misses": 2
+        },
+        "cold_report_seconds": 0.04851090900001509,
+        "cold_unique_mesh_builds": [
+          {
+            "cache_key": "c1ff4c7c93c56cab47f82710ae32a31a55866a499be9e27b4c5d585e46a85766",
+            "display": "simplified",
+            "family_revision": "838f93a7ea4f42581a164f5cb4c0c093075b6925bbd9b56ec5194d8076a2a140",
+            "generation_time_s": 0.0010524790000090434,
+            "left_hand": false,
+            "length_mm": 10.0,
+            "occurrence_count": 50,
+            "size": "M8",
+            "triangles": 256,
+            "vertices": 130
+          },
+          {
+            "cache_key": "1470059b88c9064f085f593255bf682a0d82c8ae0a9cc83ccfaacc6355210a0a",
+            "display": "simplified",
+            "family_revision": "54316a662a2f86c3e52645844a66fc62dcd97d9b5f15f4f7da65e4bb56aa4254",
+            "generation_time_s": 0.0009184059999824967,
+            "left_hand": false,
+            "length_mm": 12.0,
+            "occurrence_count": 50,
+            "size": "M8",
+            "triangles": 256,
+            "vertices": 130
+          }
+        ],
+        "direct_cache_hit_metadata": [
+          {
+            "build_time_ms": null,
+            "cache": {
+              "bytes": 18528,
+              "entries": 2,
+              "hits": 7,
+              "max_bytes": 67108864,
+              "max_entry_bytes": 8388608,
+              "misses": 2
+            },
+            "cache_hit_time_ms": 0.25,
+            "cache_key": "c1ff4c7c93c56cab47f82710ae32a31a55866a499be9e27b4c5d585e46a85766",
+            "display": "simplified",
+            "display_tolerance_mm": 0.02,
+            "family_revision": "838f93a7ea4f42581a164f5cb4c0c093075b6925bbd9b56ec5194d8076a2a140",
+            "generation_time_ms": 0.25,
+            "occurrence_identity": "shared_definition; ids_and_transforms_not_cached",
+            "pitch_tolerance_mm": 0.01,
+            "representation": "simplified_envelope",
+            "status": "HIT",
+            "triangles": 256,
+            "vertices": 130
+          },
+          {
+            "build_time_ms": null,
+            "cache": {
+              "bytes": 18528,
+              "entries": 2,
+              "hits": 8,
+              "max_bytes": 67108864,
+              "max_entry_bytes": 8388608,
+              "misses": 2
+            },
+            "cache_hit_time_ms": 0.207,
+            "cache_key": "1470059b88c9064f085f593255bf682a0d82c8ae0a9cc83ccfaacc6355210a0a",
+            "display": "simplified",
+            "display_tolerance_mm": 0.02,
+            "family_revision": "54316a662a2f86c3e52645844a66fc62dcd97d9b5f15f4f7da65e4bb56aa4254",
+            "generation_time_ms": 0.207,
+            "occurrence_identity": "shared_definition; ids_and_transforms_not_cached",
+            "pitch_tolerance_mm": 0.01,
+            "representation": "simplified_envelope",
+            "status": "HIT",
+            "triangles": 256,
+            "vertices": 130
+          }
+        ],
+        "occurrences": 100,
+        "report_triangles_per_occurrence": [
+          256
+        ],
+        "report_vertices_note": "unique vertex counts are recorded in cold_unique_mesh_builds; occurrences share meshes",
+        "scene_triangle_instances": 25600,
+        "scene_vertex_instances": 13000,
+        "unique_definitions": 2,
+        "unique_mesh_triangles_total": 512,
+        "unique_mesh_vertices_total": 260
+      }
+    },
+    "peak_rss_kib": 147316,
+    "peak_rss_mib": 143.86328125,
+    "whole_assembly_mass_properties": {
+      "helical": {
+        "note": "Diagnostic comparison of the former whole-assembly measurement path; not an acceptance threshold.",
+        "peak_rss_kib_after_probe": 362132,
+        "peak_rss_mib_after_probe": 353.64453125,
+        "response_bytes": 1805,
+        "seconds": 0.7918667530000221,
+        "status": 200
+      },
+      "simplified": {
+        "note": "Diagnostic comparison of the former whole-assembly measurement path; not an acceptance threshold.",
+        "peak_rss_kib_after_probe": 362132,
+        "peak_rss_mib_after_probe": 353.64453125,
+        "response_bytes": 1803,
+        "seconds": 0.1032435520000945,
+        "status": 200
+      }
+    }
+  },
+  "branch": "detached",
+  "commands": [
+    "PYTHONPATH=. python -B docs/reports/16.001/replay.py --output docs/reports/16.001/evidence-worker.json",
+    "PYTHONPATH=. python -B -m pytest tests/test_standard_part_display_cache.py tests/test_cad_thread_contract.py tests/test_thread_section.py tests/test_cad_catalog_contract.py -q",
+    "cd webui && npx tsc --noEmit && npm run build"
+  ],
+  "environment": {
+    "cad_kernel": "manifold",
+    "exact_kernel_import_error": "ImportError: libGL.so.1: cannot open shared object file: No such file or directory",
+    "export_cache_limits": {
+      "max_bytes": 67108864,
+      "max_entry_bytes": 8388608
+    },
+    "kernel_detail": "manifold3d + trimesh 5.2.2 (headless; cadquery unavailable: ImportError)",
+    "manifold3d_available": true,
+    "manifold3d_version": "unknown",
+    "native_libraries_all_required_present": false,
+    "numpy": "2.4.6",
+    "platform": "Linux-6.1.158+-x86_64-with-glibc2.36",
+    "python": "3.11.2",
+    "standard_part_cache_limits": {
+      "max_bytes": 67108864,
+      "max_entries": 128,
+      "max_entry_bytes": 8388608
+    },
+    "step_capable": false,
+    "trimesh": "5.2.2"
+  },
+  "export": {
+    "assembly_metadata": {
+      "display_labels": {
+        "helical": "helical_simplified",
+        "mixed": "mixed",
+        "simplified": "simplified_envelope"
+      },
+      "exports": {
+        "helical": {
+          "bytes": 428684,
+          "display_representation": "helical_simplified",
+          "family_revision": "f88ee9f388cd610807b66bd8d9c5f3367eaf792c6010fdcb60424255c8408b86",
+          "headers": {
+            "x-szm-display-representation": "helical_simplified",
+            "x-szm-family-revision": "f88ee9f388cd610807b66bd8d9c5f3367eaf792c6010fdcb60424255c8408b86",
+            "x-szm-geometry-representation": "mesh_native",
+            "x-szm-mesh-cache": "MISS",
+            "x-szm-source-revision-key": "16.001:assembly-metadata"
+          },
+          "sha256": "e7ff31a3a5317c3a371515f102a71edd6a9cb6495b8de3355007aaa721a6c3cb",
+          "status": 200
+        },
+        "mixed": {
+          "bytes": 246084,
+          "display_representation": "mixed",
+          "family_revision": "f88ee9f388cd610807b66bd8d9c5f3367eaf792c6010fdcb60424255c8408b86",
+          "headers": {
+            "x-szm-display-representation": "mixed",
+            "x-szm-family-revision": "f88ee9f388cd610807b66bd8d9c5f3367eaf792c6010fdcb60424255c8408b86",
+            "x-szm-geometry-representation": "mesh_native",
+            "x-szm-mesh-cache": "MISS",
+            "x-szm-source-revision-key": "16.001:assembly-metadata"
+          },
+          "sha256": "97cdf77925249dafd780d112c04abda77201019bd85b1b6cd3d6d638aafbb839",
+          "status": 200
+        },
+        "simplified": {
+          "bytes": 25684,
+          "display_representation": "simplified_envelope",
+          "family_revision": "f88ee9f388cd610807b66bd8d9c5f3367eaf792c6010fdcb60424255c8408b86",
+          "headers": {
+            "x-szm-display-representation": "simplified_envelope",
+            "x-szm-family-revision": "f88ee9f388cd610807b66bd8d9c5f3367eaf792c6010fdcb60424255c8408b86",
+            "x-szm-geometry-representation": "mesh_native",
+            "x-szm-mesh-cache": "MISS",
+            "x-szm-source-revision-key": "16.001:assembly-metadata"
+          },
+          "sha256": "48530380c2e5a885ebd8bbaa8fe079b577cb3d07ac33565d277cc90a9678cdba",
+          "status": 200
+        }
+      },
+      "family_revision_equal": true,
+      "family_revisions": [
+        "f88ee9f388cd610807b66bd8d9c5f3367eaf792c6010fdcb60424255c8408b86",
+        "f88ee9f388cd610807b66bd8d9c5f3367eaf792c6010fdcb60424255c8408b86",
+        "f88ee9f388cd610807b66bd8d9c5f3367eaf792c6010fdcb60424255c8408b86"
+      ],
+      "headers_present": true,
+      "helical_differs_from_simplified": true
+    },
+    "display_switch": {
+      "deliberate_wrong_tessellation_control": {
+        "correctly_fails_detailed_claim": true,
+        "input": "simplified envelope passed to the helical mesh axial check",
+        "mesh_check": null,
+        "scaled_pitch_control": {
+          "input": "detailed mesh with Z scale 2.0",
+          "measured_pitch_mm": 2.5,
+          "nominal_pitch_mm": 1.25,
+          "outside_fixture_tolerance": true
+        }
+      },
+      "detailed_after_switch": {
+        "bytes": 195484,
+        "headers": {
+          "x-szm-display-representation": "helical_simplified",
+          "x-szm-family-revision": "838f93a7ea4f42581a164f5cb4c0c093075b6925bbd9b56ec5194d8076a2a140",
+          "x-szm-geometry-representation": "mesh_native",
+          "x-szm-mesh-cache": "HIT",
+          "x-szm-source-revision-key": "16.001:M8:right:display-switch"
+        },
+        "sha256": "be208e5e62ea7c6b6e5d136f17ecf8e73c23ff5259fc660acc13a0802d4ed2c8",
+        "status": 200
+      },
+      "detailed_and_simplified_bytes_differ": true,
+      "detailed_builder_representation": "helical_simplified",
+      "detailed_bytes_unchanged_after_switch": true,
+      "detailed_dimensions": {
+        "extents_mm": [
+          8.0,
+          8.0,
+          10.0
+        ],
+        "major_diameter_mm": 8.0,
+        "major_within_fixture_tolerance": true,
+        "pitch_mm": 1.25,
+        "pitch_within_fixture_tolerance": true,
+        "volume_mm3": 400.4603185466619,
+        "watertight": true,
+        "winding_consistent": true
+      },
+      "detailed_first": {
+        "bytes": 195484,
+        "headers": {
+          "x-szm-display-representation": "helical_simplified",
+          "x-szm-family-revision": "838f93a7ea4f42581a164f5cb4c0c093075b6925bbd9b56ec5194d8076a2a140",
+          "x-szm-geometry-representation": "mesh_native",
+          "x-szm-mesh-cache": "MISS",
+          "x-szm-source-revision-key": "16.001:M8:right:display-switch"
+        },
+        "sha256": "be208e5e62ea7c6b6e5d136f17ecf8e73c23ff5259fc660acc13a0802d4ed2c8",
+        "status": 200
+      },
+      "detailed_triangles": 3908,
+      "detailed_vertices": 1956,
+      "distinct_cache_keys": true,
+      "same_family_revision": true,
+      "simplified": {
+        "bytes": 12884,
+        "headers": {
+          "x-szm-display-representation": "simplified_envelope",
+          "x-szm-family-revision": "838f93a7ea4f42581a164f5cb4c0c093075b6925bbd9b56ec5194d8076a2a140",
+          "x-szm-geometry-representation": "mesh_native",
+          "x-szm-mesh-cache": "MISS",
+          "x-szm-source-revision-key": "16.001:M8:right:display-switch"
+        },
+        "sha256": "1a54c68a825f072f371a9bb28fd99321e48f09d31e7ff3ed2a70f68a674cd7af",
+        "status": 200
+      },
+      "simplified_builder_representation": "simplified_envelope",
+      "simplified_triangles": 256,
+      "simplified_vertices": 130
+    },
+    "hands": {
+      "left": {
+        "capabilities_status": 200,
+        "export": {
+          "bytes": 195484,
+          "headers": {
+            "x-szm-display-representation": "helical_simplified",
+            "x-szm-family-revision": "8fab0079bc0d8a8ee60205d1e1e2fc8a567e7e6841bff483242b7d5ebe740d64",
+            "x-szm-geometry-representation": "mesh_native",
+            "x-szm-mesh-cache": "MISS",
+            "x-szm-source-revision-key": "16.001:M8:left"
+          },
+          "sha256": "a3d8a1666ff8315cfb0fc30117159655cee12d6c2cc8ef79f66e9a65cfb7d6ea",
+          "status": 200
+        },
+        "extents_mm": [
+          8.0,
+          8.0,
+          10.0
+        ],
+        "major_within_fixture_tolerance": true,
+        "mesh_check": {
+          "angles_deg": [
+            0.0,
+            90.0
+          ],
+          "crest_z_0deg_mm": [
+            2.5,
+            3.75,
+            5.0,
+            6.25,
+            7.5
+          ],
+          "major_diameter_mm": 8.0,
+          "method": "trimesh.intersections.mesh_plane",
+          "minor_diameter_mm": 6.459611,
+          "note": "Measured directly on the triangulated display mesh; slight diameter differences vs the generator profile reflect spt helical chord faceting and the 64-gon core.",
+          "pitch_mm": 1.25,
+          "shift_0_to_90_mm": -0.3125,
+          "spt": 16
+        },
+        "nominal_hand": "left",
+        "pitch_within_fixture_tolerance": true,
+        "step_capability": {
+          "capability": "exact_step_export",
+          "message": "Exact STEP export is not implemented for the mesh-native 'fastener' definition. STL and PLY remain available from its native mesh builder.",
+          "reason_code": "mesh_native_definition",
+          "representation": null,
+          "supported": false
+        },
+        "step_request": {
+          "geometry_representation": "mesh_native",
+          "reason_code": "mesh_native_definition",
+          "required_representation": "exact_brep",
+          "status": 501
+        },
+        "triangles": 3908,
+        "vertices": 1956,
+        "watertight": true,
+        "winding_consistent": true
+      },
+      "right": {
+        "capabilities_status": 200,
+        "export": {
+          "bytes": 195484,
+          "headers": {
+            "x-szm-display-representation": "helical_simplified",
+            "x-szm-family-revision": "838f93a7ea4f42581a164f5cb4c0c093075b6925bbd9b56ec5194d8076a2a140",
+            "x-szm-geometry-representation": "mesh_native",
+            "x-szm-mesh-cache": "MISS",
+            "x-szm-source-revision-key": "16.001:M8:right"
+          },
+          "sha256": "be208e5e62ea7c6b6e5d136f17ecf8e73c23ff5259fc660acc13a0802d4ed2c8",
+          "status": 200
+        },
+        "extents_mm": [
+          8.0,
+          8.0,
+          10.0
+        ],
+        "major_within_fixture_tolerance": true,
+        "mesh_check": {
+          "angles_deg": [
+            0.0,
+            90.0
+          ],
+          "crest_z_0deg_mm": [
+            2.5,
+            3.75,
+            5.0,
+            6.25,
+            7.5
+          ],
+          "major_diameter_mm": 8.0,
+          "method": "trimesh.intersections.mesh_plane",
+          "minor_diameter_mm": 6.459611,
+          "note": "Measured directly on the triangulated display mesh; slight diameter differences vs the generator profile reflect spt helical chord faceting and the 64-gon core.",
+          "pitch_mm": 1.25,
+          "shift_0_to_90_mm": 0.3125,
+          "spt": 16
+        },
+        "nominal_hand": "right",
+        "pitch_within_fixture_tolerance": true,
+        "step_capability": {
+          "capability": "exact_step_export",
+          "message": "Exact STEP export is not implemented for the mesh-native 'fastener' definition. STL and PLY remain available from its native mesh builder.",
+          "reason_code": "mesh_native_definition",
+          "representation": null,
+          "supported": false
+        },
+        "step_request": {
+          "geometry_representation": "mesh_native",
+          "reason_code": "mesh_native_definition",
+          "required_representation": "exact_brep",
+          "status": 501
+        },
+        "triangles": 3908,
+        "vertices": 1956,
+        "watertight": true,
+        "winding_consistent": true
+      }
+    },
+    "left_right_exports_differ": true,
+    "opposite_crest_shift_signs": true,
+    "tolerances_mm": {
+      "major_diameter": 0.02,
+      "pitch": 0.01,
+      "scope": "triangulated display fixture only; not a manufactured tolerance class"
+    }
+  },
+  "head": "46b2c62d51a19dc8f685f383682791225db6dc41",
+  "publication_note": "Absolute local interpreter and worktree paths were replaced with portable labels; source hashes and measured values are unchanged.",
+  "source_diff_sha256": "ea91c931a5b99131cf0c5c193bb1752ac49fa3f78b61454e243e01d998052a91",
+  "source_files": {
+    "cad_service/assembly_report.py": "ac7e6ad1265af7d5c6ae0dbff9df87200c560f1d5ebeca4adcd529c35de0e9fc",
+    "cad_service/documents.py": "0ad017b54c0c85239175992f60cda61a19dcd60bdcb9c4168229d6fb1f707dac",
+    "cad_service/main.py": "5a3c5e9aafb59b1a1530f1d9b13836faf3809e3e2ce8cdb9d192e666a009c21d",
+    "cad_service/standard_parts.py": "7281469b450670dcd6d17b02f2f93a704e699543a2e1d087d899897c3ac13f94",
+    "tests/test_standard_part_display_cache.py": "4ea87cffef9c49163ee96285f8b03235f3d402f643d59c2ecfb454ee45d937fb",
+    "webui/src/components/CadWorkbench.tsx": "e6230666ef5f07d09bc2cc811b65350655893e2d8c380e8b6d6ba65c4046c152"
+  },
+  "source_root": "combined-worktree",
+  "status": "draft_partial_not_integrated",
+  "task": "16.001",
+  "worktree_diff_sha256": "ea91c931a5b99131cf0c5c193bb1752ac49fa3f78b61454e243e01d998052a91"
+}

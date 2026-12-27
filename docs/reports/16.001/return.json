@@ -1,0 +1,84 @@
+{
+  "task": "16.001",
+  "status": "blocked",
+  "base": "46b2c62d51a19dc8f685f383682791225db6dc41",
+  "tested": "378ec94b0ac929d0b0867a6779c8d7edb3707c41",
+  "owner": "CAD rendering engineer (Arena draft worker; no live ownership receipt)",
+  "summary": "Draft checkpoint for 16.001 on arena/cf83f0ba-szm-forge from base 46b2c62d51a19dc8f685f383682791225db6dc41. Adds bounded representation-aware standard-part caching, recursive display identity, lightweight/helical workbench controls, instanced previews, document representation labels, regression tests, and reproducible evidence. Local worker and disposable combined checks are recorded below. This is not ready, accepted, independently reviewed, or integrated: worker-only overlapping assembly revisions remain different, exact supported B-Rep export and browser/CI review are unrun, and release rights are unresolved. See handoff.md and evidence-worker.json/evidence-combined.json. PR: https://github.com/Enigmaticzain/szm_forge/pull/226.",
+  "skills": "Used szm-feature-reconstruction and anatomy-mechanical-visualization approaches: traced the existing standard-part builders, document persistence, workbench export path, occurrence placement, and Three.js instancing; inspected in-repo source and built independent replay fixtures and negative controls. No external implementation was copied.",
+  "sources_and_rights": "Reused existing SZM Forge source and the brief's pinned references; no external mesh, drawing, catalogue CSV, or other third-party asset was imported. Existing standard_parts.py provenance statements and cad_service/RUNTIME.md dependency notices are recorded in handoff.md. The checkout has no root LICENSE/COPYING, the referenced provenance revision is unavailable locally, and the public GitHub license endpoint returned HTTP 404. Release redistribution rights therefore remain unresolved; this report is not a rights clearance. OCP/STEP was unavailable because libGL.so.1 could not be loaded.",
+  "decisions": "Kept cad_service/main.py and cad_service/assembly_report.py read-only in the worker and supplied exact proposed hunks under docs/reports/16.001/proposed/. Tested those hunks only in a disposable combined worktree. Chose blocked/draft status because the worker-only assembly geometry/BOM row revisions differ, supported exact export is unavailable, and independent review/browser/CI/rights checks remain incomplete. Detailed STL downloads use the helical spec; unsupported exact formats report actual capability. Washers and unthreaded bolts/SHCS remain mesh_native and share display-independent cache entries. Cache and browser buffers are bounded and occurrence IDs/transforms are not cache keys.",
+  "defects": "Known unresolved worker-scope gap: assembly geometry revisions and BOM row IDs differ between display modes until the proposed overlapping hunks are applied. OCP import fails with ImportError: libGL.so.1, so supported exact B-Rep/STEP comparison is not available. Browser Three.js click-through, full repository suite, GitHub CI, and independent replay have not run. Project license/redistribution rights are not verified. Earlier LRU eviction unpacking, authored-display leakage, and replay metadata probe errors were repaired and covered by regressions; no failed attempt is reported as a pass.",
+  "remaining": "Unrun: supported exact B-Rep export before/after switching on a qualified Python 3.12/OCP runtime; real browser/Three.js interaction E2E; full repository test suite and GitHub CI; independent reviewer replay; project license, per-part provenance/content hashes, allowed uses, attribution, and dependency-notice review. The proposed main.py/assembly_report.py hunks still need authorized integration and a fresh combined replay. Keep this PR draft and do not merge.",
+  "next_owner": "Authorized owner/integrator: confirm ownership, review and apply the two proposed hunks in a clean combined worktree, supply the qualified exact-kernel environment and rights evidence, then request a different independent reviewer. Do not treat this draft as approval or integration.",
+  "resume": "From a clean checkout of this PR head, set VENV to the project Python environment, COMBINED to a disposable combined worktree, TMPDIR to a writable scratch directory, and REPLAY to docs/reports/16.001/replay.py. Run the portable commands in handoff.md: worker scoped pytest, the original thread/catalog contracts, frontend TypeScript/build/catalog and frontend_replay.ts, then the sequential worker/combined replay. Expected local results are recorded in checks; exact export, browser E2E, CI, rights, and independent review remain prerequisites for ready status.",
+  "rollback": "No main-branch rollback was performed. Revert the implementation commit and subsequent report-only commit(s) on this branch to return to base 46b2c62d51a19dc8f685f383682791225db6dc41. The proposed combined hunks can be reversed with git apply -R using their absolute report paths in a disposable worktree. Do not delete the branch or other agents' work without owner authorization.",
+  "checks": [
+    {
+      "command": "PYTHONPATH=. \"$VENV/bin/python\" -B docs/reports/16.001/replay.py --output \"$TMPDIR/16.001-worker-sequential.json\"",
+      "expected": "[C1] Switch detail on repeated bolts. Compare selected IDs, axis, BOM and exact export before and after switching. Report triangles, generation time and peak memory.",
+      "observed": "Worker replay preserved 100 IDs, transforms, and BOM counts and measured detailed triangles/times/RSS (see evidence-worker.json). Detailed STL switching was stable, but the exact B-Rep before/after export was not run because OCP is unavailable; the complete C1 criterion is therefore not-run.",
+      "result": "not-run"
+    },
+    {
+      "command": "PYTHONPATH=. \"$VENV/bin/python\" -B docs/reports/16.001/replay.py --output \"$TMPDIR/16.001-worker-sequential.json\"",
+      "expected": "[C2] Changing display detail leaves all 100 IDs, assembly transforms, and BOM counts unchanged; detailed rods measure 8 mm major diameter and 1.25 mm pitch within the fixture tolerance.",
+      "observed": "Local pass: 100 occurrences/100 unique IDs; all transforms, selected IDs/axes/transforms, and BOM quantities matched. Detailed M8 measured major diameter 8.0 mm and pitch 1.25 mm against 0.02 mm/0.01 mm display-fixture tolerances. Combined replay also preserved BOM row IDs and geometry revisions; worker-only differences are recorded as the integration gap.",
+      "result": "pass"
+    },
+    {
+      "command": "PYTHONPATH=. \"$VENV/bin/python\" -B docs/reports/16.001/replay.py --output \"$TMPDIR/16.001-worker-sequential.json\" and the frontend_replay.ts helper",
+      "expected": "[C3] A request for a supported detailed export cannot silently emit an envelope. An unsupported exact format reports the actual capability.",
+      "observed": "Detailed export-spec helper and detailed STL stability checks passed; detailed and simplified bytes differ. Unsupported STEP returned HTTP 501 with mesh_native_definition and required_representation=exact_brep. A supported exact B-Rep export comparison was not run because OCP is unavailable, so the complete C3 criterion remains not-run.",
+      "result": "not-run"
+    },
+    {
+      "command": "Deliberate controls in docs/reports/16.001/replay.py",
+      "expected": "[negative] Reject a deliberately invalid case and retain the last good state or result",
+      "observed": "The simplified-envelope axial check returned mesh_check=null; scaling detailed Z by 2.0 measured 2.5 mm pitch versus nominal 1.25 mm, outside the 0.01 mm tolerance. Both invalid detailed claims were correctly rejected, and detailed bytes remained unchanged after a simplified detour.",
+      "result": "pass"
+    },
+    {
+      "command": "PYTHONPATH=. \"$VENV/bin/python\" -B -m pytest tests/test_standard_part_display_cache.py tests/test_cad_document_persistence.py tests/test_cad_document_recovery.py tests/test_cad_document_schema_migration.py -q",
+      "expected": "Representation, cache, document, and persistence regressions pass on the worker head.",
+      "observed": "40 passed, 5 subtests passed; exit code 0.",
+      "result": "pass"
+    },
+    {
+      "command": "PYTHONPATH=. \"$VENV/bin/python\" -B -m pytest tests/test_cad_thread_contract.py tests/test_thread_section.py tests/test_cad_catalog_contract.py -q",
+      "expected": "Existing thread and catalogue contracts remain intact.",
+      "observed": "39 passed, 320 subtests passed; exit code 0. Only existing Shapely deprecation warnings were emitted.",
+      "result": "pass"
+    },
+    {
+      "command": "cd \"$COMBINED\" && PYTHONPATH=\"$COMBINED\" \"$VENV/bin/python\" -B -m pytest tests/test_standard_part_display_cache.py tests/test_cad_thread_contract.py tests/test_thread_section.py tests/test_cad_catalog_contract.py tests/test_cad_document_persistence.py tests/test_cad_document_recovery.py tests/test_cad_document_schema_migration.py -q",
+      "expected": "The disposable combined tree with both proposed hunks passes the affected regressions.",
+      "observed": "79 passed, 325 subtests passed; exit code 0. This is a disposable combined replay, not worker integration.",
+      "result": "pass"
+    },
+    {
+      "command": "cd webui && npx tsc --noEmit && npm run build && npm run test:catalog",
+      "expected": "Frontend type checking, production build, and catalogue tests pass in worker and combined trees.",
+      "observed": "TypeScript and Vite build passed in both trees; catalog tests passed 9/9 in both trees. Generated webui/dist/index.html was reverted and is not included in the change set.",
+      "result": "pass"
+    },
+    {
+      "command": "webui/node_modules/.bin/esbuild docs/reports/16.001/frontend_replay.ts --bundle --platform=node --format=esm --packages=external --outfile=webui/.16.001-frontend-replay.mjs && node webui/.16.001-frontend-replay.mjs",
+      "expected": "Occurrence identity, authored-spec immutability, detailed export selection, and non-threaded display behavior are preserved.",
+      "observed": "All assertions passed: 100 occurrences/100 unique IDs, IDs/transforms preserved, authored display unchanged, backend pattern defaults/fallback IDs/mixed normalization correct, detailedExportSpec=true, nonThreadedDisplayIgnored=true.",
+      "result": "pass"
+    },
+    {
+      "command": "Qualified OCP/Python 3.12 exact-export probe (not available in this sandbox)",
+      "expected": "Supported exact B-Rep export before and after switching, with independent STEP readback.",
+      "observed": "not-run: OCP import fails with ImportError: libGL.so.1; the host uses CPython 3.11.2 rather than the qualified Python 3.12 runtime.",
+      "result": "not-run"
+    },
+    {
+      "command": "Independent reviewer replay of the exact PR head, including rights/scope review and real browser interaction",
+      "expected": "[independent-review] A different reviewer must replay the exact head and resolve all pending acceptance and rights items.",
+      "observed": "not-run: no independent reviewer or live ownership receipt has been supplied; this draft is not an approval.",
+      "result": "not-run"
+    }
+  ]
+}
