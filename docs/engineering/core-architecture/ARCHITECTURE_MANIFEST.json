@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "status": "EXECUTABLE PROTOTYPE",
+  "baseline": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+  "owners": {
+    "ARC-COMPONENT-001": "cad_service/part_contract.py",
+    "ARC-PERSISTENCE-001": "new ui/src/offline/projectPersistence.ts",
+    "ARC-RESULTS-001": "cad_service/result_validity.py",
+    "ARC-SOLVER-001": "ai_service/solvers/jobs.py"
+  }
+}
