@@ -1,0 +1,21 @@
+{
+  "schema_version": 2,
+  "name": "clean-bracket",
+  "units": "mm",
+  "components": [
+    {
+      "id": "base",
+      "source": "assets/base.step",
+      "quantity": 1
+    },
+    {
+      "id": "pin",
+      "source": "assets/pin.stl",
+      "quantity": 4
+    }
+  ],
+  "metadata": {
+    "author": "fixture",
+    "license": "CC0-1.0"
+  }
+}
