@@ -5,7 +5,273 @@
   "pullRequest": 160,
   "target": "work",
   "base": "0b025df5bba1f5231579585f610ba5debab4b39b",
-  "testedProduct": "19cd30637e7d2979ef071a75e4e3aeeaf98b75bf",
+  "testedProduct": "028f6e9a56e09f881c6d30779ce98f011f2200ac",
+  "meshFollowUp": {
+    "priorHead": "a32664bf323eac3d0cce969742111b00a366c751",
+    "testedProduct": "028f6e9a56e09f881c6d30779ce98f011f2200ac",
+    "changedFiles": [
+      "cad_service/assembly_report.py",
+      "cad_service/main.py",
+      "cad_service/measurement_validation.py",
+      "tests/test_measurement_integrity.py"
+    ],
+    "reviewedPullRequests": {
+      "156": "d396f27d51d3c5d6165ee61451f1bbeca435b36c",
+      "158": "d5606278c452f451328a0df5cd17a0c2a23e83b8"
+    },
+    "main": "ff73ca64526cb29b796ae9584efe8f7393f80638",
+    "integrationCandidate": {
+      "pr": 234,
+      "testedCode": "bc6b5ab7b9920fed0c1f848dcc03069bee7acf5a",
+      "integrated": false
+    },
+    "productionMigrationEnabled": false,
+    "qualified": false,
+    "gate": "Validate selected representation, evidence, density and occurrence surface before request-local caching. Aggregate actual mesh properties. Reject contradictions with HTTP 422 INVALID_ENGINEERING_RESULT. Validate method and representation at assembly publication and historical read.",
+    "precision": {
+      "meshHalfStepAllowance": {
+        "mm": 5.01e-05,
+        "mm2": 5.01e-05,
+        "mm3": 5.01e-05,
+        "kg": 5.01e-07,
+        "kg_m2": 5.01e-13
+      },
+      "relative": 1e-12
+    },
+    "observations": {
+      "mesh": {
+        "before": {
+          "representation": "triangulated_solid",
+          "inertia_kg_m2": [
+            [
+              0.00016362,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.00239562,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.002556
+            ]
+          ],
+          "mass_kg": 0.54,
+          "volume_mm3": 72000.0,
+          "center_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "observations": {
+            "center_of_mass_mm": {
+              "injected": [
+                1100,
+                0,
+                0
+              ],
+              "status": 200,
+              "matches_clean": true,
+              "calls": 1,
+              "reason": null
+            },
+            "volume_mm3": {
+              "injected": 1,
+              "status": 200,
+              "matches_clean": true,
+              "calls": 1,
+              "reason": null
+            },
+            "mass_kg": {
+              "injected": 80,
+              "status": 200,
+              "matches_clean": true,
+              "calls": 1,
+              "reason": null
+            }
+          },
+          "all_refused": false
+        },
+        "after": {
+          "representation": "triangulated_solid",
+          "inertia_kg_m2": [
+            [
+              0.00016362,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.00239562,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.002556
+            ]
+          ],
+          "mass_kg": 0.54,
+          "volume_mm3": 72000.0,
+          "center_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "observations": {
+            "center_of_mass_mm": {
+              "injected": [
+                1100,
+                0,
+                0
+              ],
+              "status": 422,
+              "matches_clean": false,
+              "calls": 1,
+              "reason": "item 0 (item-0): inconsistent mesh center"
+            },
+            "volume_mm3": {
+              "injected": 1,
+              "status": 422,
+              "matches_clean": false,
+              "calls": 1,
+              "reason": "item 0 (item-0): inconsistent mesh volume"
+            },
+            "mass_kg": {
+              "injected": 80,
+              "status": 422,
+              "matches_clean": false,
+              "calls": 1,
+              "reason": "item 0 (item-0): inconsistent mesh mass"
+            }
+          },
+          "all_refused": true
+        }
+      },
+      "exact": {
+        "before": {
+          "representation": "exact_brep",
+          "inertia_kg_m2": [
+            [
+              0.00016362,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.00239562,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.002556
+            ]
+          ],
+          "mass_kg": 0.54,
+          "volume_mm3": 72000.0,
+          "center_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "observations": {
+            "center_of_mass_mm": {
+              "injected": [
+                1100,
+                0,
+                0
+              ],
+              "status": 422,
+              "matches_clean": false,
+              "calls": 1,
+              "reason": "centroid outside solid bounds"
+            },
+            "volume_mm3": {
+              "injected": 1,
+              "status": 422,
+              "matches_clean": false,
+              "calls": 1,
+              "reason": "inconsistent box volume"
+            },
+            "mass_kg": {
+              "injected": 80,
+              "status": 422,
+              "matches_clean": false,
+              "calls": 1,
+              "reason": "inconsistent mass"
+            }
+          },
+          "all_refused": true
+        },
+        "after": {
+          "representation": "exact_brep",
+          "inertia_kg_m2": [
+            [
+              0.00016362,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.00239562,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.002556
+            ]
+          ],
+          "mass_kg": 0.54,
+          "volume_mm3": 72000.0,
+          "center_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "observations": {
+            "center_of_mass_mm": {
+              "injected": [
+                1100,
+                0,
+                0
+              ],
+              "status": 422,
+              "matches_clean": false,
+              "calls": 1,
+              "reason": "item 0 (item-0): centroid outside solid bounds"
+            },
+            "volume_mm3": {
+              "injected": 1,
+              "status": 422,
+              "matches_clean": false,
+              "calls": 1,
+              "reason": "item 0 (item-0): inconsistent box volume"
+            },
+            "mass_kg": {
+              "injected": 80,
+              "status": 422,
+              "matches_clean": false,
+              "calls": 1,
+              "reason": "item 0 (item-0): inconsistent mass"
+            }
+          },
+          "all_refused": true
+        }
+      }
+    },
+    "regressions": {
+      "testFirst": "33c8e2e0a",
+      "meshFix": "713536de7",
+      "reportControl": "1f21d73d8",
+      "reportFix": "028f6e9a56e09f881c6d30779ce98f011f2200ac"
+    },
+    "owners": "Maintain the earlier integrityFollowUp and its research pins as historical evidence. Recheck the four inactive slots in PR 156 and the combined selector in PR 158 before acceptance."
+  },
   "suppliesEvidenceFor": "docs/engineering/core-architecture/ARCHITECTURE_MANIFEST.json",
   "evidence": {
     "baseline": "docs/reports/ops-core-repairs-2027/baseline.json",

@@ -18,7 +18,8 @@ tests=tests/core_engineering
 core=experimental/core_engineering
 base=0b025df5bba1f5231579585f610ba5debab4b39b
 prior=a65c9ab12fd599aa3c3e505e8011b11e25c0b1e8
-product=19cd30637e7d2979ef071a75e4e3aeeaf98b75bf
+product=028f6e9a56e09f881c6d30779ce98f011f2200ac
+previous_product=19cd30637e7d2979ef071a75e4e3aeeaf98b75bf
 planner=534e4340d0a28c7eef06442cd15be605967133e0
 research=a3ea301045a4481003437538c64ecf5142b87d3e
 head=$(git rev-parse HEAD)
@@ -66,6 +67,42 @@ test "$rc" = 1
 ```
 
 Require exactly [four failed expectations](bom-baseline.json), HTTP 201 on both wrong totals, current on a fresh store and no stale reason on either digestless record. Import or fixture errors are not reproductions. The [solver](solver-integrity.md), [gear and sketch](gear-sketch.md), [editor and benchmark](edit-integrity.md) and [migration](migration-rehearsal.md) reports identify their own pins, controls and independent replay commands.
+
+## Mesh and exact challenge
+
+Use separate Python 3.12 virtual environments. Use the exact bootstrap below for CadQuery 2.8.0. Keep CadQuery and OCP out of the mesh environment. The historical probe expects structured refusals and must exit 1 on the old mesh path only. Check the individual values in `meshFollowUp.observations`. Do not substitute setup errors for the three 200 responses.
+
+```bash
+trial=$(mktemp -d)
+python3 -m venv "$trial/mesh"
+"$trial/mesh/bin/python" -m pip install -r cad_service/requirements-mesh-test.txt pytest==9.2.0
+exact=$PWD/.venv-cad/bin/python
+old=a32664bf323eac3d0cce969742111b00a366c751
+probe=d5606278c452f451328a0df5cd17a0c2a23e83b8
+git fetch --no-tags origin "$probe"
+git show "$probe:docs/engineering/research/trials/products/assembly.py" >"$trial/assembly.py"
+for rev in "$old" "$product"; do
+  mkdir "$trial/$rev"
+  git archive "$rev" cad_service cad_kernel ai_service tests data | tar -xC "$trial/$rev"
+  for backend in mesh exact; do
+    python_bin=$trial/mesh/bin/python
+    if [[ "$backend" == exact ]]; then python_bin=$exact; fi
+    (
+      cd "$trial/$rev"
+      export PYTHONPATH=. SZM_CAD_DOCUMENT_DIR="$trial/store-$rev-$backend"
+      rc=0
+      "$python_bin" -B "$trial/assembly.py" --backend "$backend" || rc=$?
+      expected=0
+      if [[ "$rev" == "$old" && "$backend" == mesh ]]; then expected=1; fi
+      test "$rc" = "$expected"
+      rc=0
+      "$python_bin" -B -m pytest -q -p no:cacheprovider -rs --tb=short \
+        tests/test_{measurement_integrity,bom_integrity,result_validity,cad_service_contract,gear_sketch_integrity,part_contract}.py || rc=$?
+      test "$rc" = "$expected"
+    )
+  done
+done
+```
 
 ## Candidate dependencies
 
@@ -160,6 +197,8 @@ trap - EXIT
 
 Require all nine original expectations and the extended controls, including the challenge process. Check the two HTTP 200 CAD import requests, drilled opening, ImGui draw, sensor round trip and all ten CTests. Omitting the live variables runs only the headless core and misses two live workflows. The X11 link stub does not exercise an installed graphical desktop.
 
+The next historical stack and selector examples use the original integrity product for matching the recorded tree IDs. Use PR 234 for the current combined test.
+
 ## Disposable stacked replay against the issued product
 
 The original PR target remains `work`. On 27 December 2026, `scripts/plan.py --context 13.001` from a separate clean `main` at the pin below returned the issued SHA under `product_sha`. Never substitute the approval pin. First apply the PR 157 delta, then the PR 160 delta, in temporary indexes. No branch is checked out, updated or merged by the following verification. Recheck the plan and pins when repeating this later. A different source needs a new observation.
@@ -175,7 +214,7 @@ for pin in "$issued" "$primary"; do
     export GIT_INDEX_FILE="$dest/index"
     git read-tree "$pin"
     git diff --binary "$(git merge-base "$base" "$pin")" "$base" | git apply --cached --3way -
-    git diff --binary "$base" "$product" | git apply --cached --3way -
+    git diff --binary "$base" "$previous_product" | git apply --cached --3way -
     git write-tree >"$dest/tree"
   )
   tree=$(cat "$dest/tree")
@@ -209,7 +248,7 @@ dest=$(mktemp -d "$scratch/mates.XXXXXXXX")
   git read-tree "$pin"
   git diff --binary "$(git merge-base "$base" "$pin")" "$base" | git apply --cached --3way -
   rc=0
-  git diff --binary "$base" "$product" | git apply --cached --3way - || rc=$?
+  git diff --binary "$base" "$previous_product" | git apply --cached --3way - || rc=$?
   test "$rc" = 1
   test "$(git diff --cached --diff-filter=U --name-only)" = cad_service/main.py
   for i in 1 2 3; do git show ":$i:cad_service/main.py" > "$dest/$i"; done
@@ -255,13 +294,13 @@ The [third research checkpoint](https://github.com/Enigmaticzain/szm_forge/blob/
 ```bash
 checkpoint=0b1521e7ce6740aeac45c9090207a5701f830957
 frozen=$(mktemp -d "$scratch/solver.XXXXXXXX")
-git archive "$product" ai_service cad_service cad_kernel data | tar -xC "$frozen"
+git archive "$previous_product" ai_service cad_service cad_kernel data | tar -xC "$frozen"
 cases=(ai_service/tests/test_plan04_{jobs,integrity,solvers}.py)
 git archive "$checkpoint" "${cases[@]}" | tar -xC "$frozen"
 (cd "$frozen" && PYTHONPATH=ai_service "$py" -B -m pytest -q -p no:cacheprovider "${cases[@]}")
 PYTHONPATH=ai_service "$py" -B -m pytest -q -p no:cacheprovider "${cases[@]}"
 inputs=$(mktemp -d "$scratch/receipts.XXXXXXXX")
-git archive "$product" | tar -xC "$inputs"
+git archive "$previous_product" | tar -xC "$inputs"
 git archive "$research" docs/engineering/research | tar -xC "$inputs"
 for reference in "$checkpoint" "$prior"; do
   (cd "$inputs" && python3 -B -m docs.engineering.research.trials.revalidate --status "$reference")
@@ -295,9 +334,12 @@ assert pins["REPAIR_TESTED"] == follow["priorTestedWithReports"]
 previous = json.loads(show(follow["priorRepair"], "docs/engineering/core-architecture/repair-manifest.json"))
 assert previous["coordination"] == c and not c["activated"] and not follow["productionMigrationEnabled"]
 assert "36000" in pins["RESERVED"][71][2] and "1 mm³" in pins["RESERVED"][71][2]
-assert follow["testedProduct"] == m["testedProduct"]
+mesh = m["meshFollowUp"]
+assert follow["testedProduct"] == json.loads(show(mesh["priorHead"], "docs/engineering/core-architecture/repair-manifest.json"))["testedProduct"]
+assert mesh["testedProduct"] == m["testedProduct"]
 diff = lambda a,b: subprocess.check_output(["git", "diff", "--name-only", a,b],text=True).splitlines()
-changed = diff(follow["priorRepair"], m["testedProduct"])
+assert mesh["changedFiles"] == diff(mesh["priorHead"], mesh["testedProduct"])
+changed = diff(follow["priorRepair"], follow["testedProduct"])
 assert follow["changedProductionFiles"] == [p for p in changed if p.startswith((
     "cad_service/", "cad_kernel/", "src/", "ai_service/", "new ui/src/"))
     and "/tests/" not in p and ".test." not in p and not p.endswith(".md")]
