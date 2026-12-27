@@ -1,0 +1,77 @@
+{
+  "task": "24.001",
+  "status": "ready",
+  "base": "b0167bd74efd5bb6f5355da0f3859b9585ab0fbc",
+  "tested": "9d909c3a299a37ff79669778cdf8983f76009897",
+  "owner": "24.001 owner (Arena coding agent, batch 16)",
+  "summary": "Constraint diagnostics before simulation. KinematicSolver now exposes per-joint residuals named by solver joint ID, per-connected-component rank-based free DOF with named free motions, grounding as explicit object-level constraints (ground:<bodyId>), and revision stamps: only a converged Solve stamps the current revision, a failed Solve restores every body to its last consistent pose and reports residuals at the least-squares best pose. AssemblyGraphManager::BuildConstraintHealth maps solver joints onto persisted mate IDs/occurrence IDs (17.001 stable references) for editor highlighting. CombinedAssemblyWorkspace gains a constraint-health panel (ground toggles, component free DOF, per-mate residual owners, highlight-on-select, restore-last-consistent-pose). PR #231, branch arena/b1ec391e-szm-forge, base b0167bd74efd5bb6f5355da0f3859b9585ab0fbc. Changed: src/Assembly/KinematicSolver.{hpp,cpp}, src/Assembly/AssemblyGraph.{hpp,cpp}, new ui/src/components/CombinedAssemblyWorkspace.tsx, tests/test_assembly_constraint_diagnostics.cpp, CMakeLists.txt (test registration, adjacent companion headers follow the/.cpp scope), tests/test_assembly_mate_reference.cpp (build-comment truthfulness only), docs/reports/24.001/scipy_comparison.py.",
+  "skills": "szm-feature-reconstruction: traced solver callers (AttachmentManager hooks are stubs; no other production AddBody/AddMate callers), captured the failing baseline first with a standalone probe against the old API, reused the existing Eigen Newton/SVD core and extended it with diagnostics instead of replacing the solver. debug-issue: first divergence located in Solve() — early return when ActiveDOF==0 with residuals never evaluated, in-place ApplyDeltas with no rollback, and DOF computed as columns-rows; baseline probe reproduced both acceptance-shaped failures before any edit (failed contradictory solve left slider at z=0.0025 m; all-grounded 5 mm demand returned Solve=true with a 5 mm residual).",
+  "sources_and_rights": "CadQuery cadquery/assembly.py solve() @037c089c891b346ef7522dafad7cbea5d933f960 (MIT): inspected as API pattern only — explicit entity locking plus a named constraint list driving the solve; no code copied. SciPy scipy/optimize/_lsq/least_squares.py @4b9e859434fedb388fdb107caa849b9bb0c51f78 (BSD-3-Clause): used as an independent test oracle in docs/reports/24.001/scipy_comparison.py (numpy 2.4.6 / scipy 1.17.1); residual formulas re-derived from the local mate definitions, no SciPy code in the product. Eigen BDCSVD is the pre-existing solver dependency; no new product dependencies.",
+  "decisions": "Rank-based free DOF (SVD, threshold max(rows,cols)*sigmaMax*1e-12, documented as kRankRelativeTolerance) instead of columns-rows: redundant-but-consistent mates must not fake full constraint (proven by duplicated planar mates: 6 rows, rank 3, 3 free DOF). On failure, residuals are reported at the least-squares best pose while bodies are restored to the last consistent pose — reporting at the restored pose would hide one of the two contradictory owners. Solve() now evaluates one final residual assembly after the last step (previous loop could miss a just-landed convergence). Mates referencing unregistered bodies fail the revision up front instead of assembling zero rows that look converged. DistanceMate for the 0/5 mm fixture is test-local (diagnostics are IMate3D-generic); Mates.hpp is outside the issued scope, so the pre-existing planar FD rank artifact is recorded as a defect rather than fixed here. AssemblyGraph.hpp only forward-declares SolverDiagnostics to stay Eigen-free for the 17.001 no-Eigen test pattern. UI panel uses documented ideal row counts (fixed 6, hinge 5, slider 5, ball 3) and labels the native SVD report as authority.",
+  "defects": "FIXED by this PR (baseline reproduced pre-fix): (1) failed solve dragged bodies to partial poses (slider left at z=0.0025 m after 0+5 mm demand); (2) all-grounded unsatisfied mates returned Solve=true (early return, residuals never evaluated) and were effectively stamped solved. PRE-EXISTING, not introduced here, left for the mates owner: CoincidentPlanarMate's finite-difference Jacobian loses one row at the coincident aligned pose when body A is the free one (measured singular values 1.41421, 1, 0 -> rank 2, free DOF 4, vs ideal rank 3; SciPy smooth-basis oracle measures rank 3). Severity: medium (DOF overstates freedom by 1 for that orientation; solving still converges). Proposed repair: give the planar mate the same derivative-retaining residual basis ConcentricMate already uses, in a Mates.hpp-scoped task.",
+  "remaining": "Independent replay/review on the exact tested head is still required (this return is the author's evidence, not approval); integration via scripts/finish.py by the delegated integrator. main_test (T15/T15B) is desktop-gated and was not built in the lightweight local CMake; its scenarios are covered equivalently (phase02 binary converged; the hinge section replicates T15B ports with rank-5/1-DOF/residual assertions). UI verified by tsc + vite build only, no interactive GUI run in this sandbox. UI free-DOF is an ideal-row estimate; native SVD ranks remain authoritative (labelled in the panel).",
+  "next_owner": "Independent reviewer (replay on the stamped head, incl. re-running the hinge/slider fixtures and one invalid case), then the delegated integrator via scripts/finish.py.",
+  "resume": "git checkout arena/b1ec391e-szm-forge && git pull && /tmp/venv24001/bin/cmake --build /tmp/build24001 --target test_assembly_constraint_diagnostics test_kinematic_solver_phase02 test_assembly_bearing_seat_mate (configure: cmake -S . -B /tmp/build24001 -DEigen3_DIR=/tmp/eigen-shim -DX11_X11_INCLUDE_PATH=/tmp/x11stub/include -DX11_X11_LIB=/tmp/x11stub/libX11.a -DSZM_BUILD_WEBUI=OFF) && /tmp/build24001/test_assembly_constraint_diagnostics; python3 docs/reports/24.001/scipy_comparison.py (numpy+scipy env).",
+  "rollback": "Revert the single product commit (git revert <tested product head>) and the report-only commit; no schema, persistence or API removals affect other modules (AddMate(mate) auto-ID overload and GetSystemDOF keep prior call shapes). UI panel is additive in one component.",
+  "checks": [
+    {
+      "command": "cmake --build /tmp/build24001 --target test_assembly_constraint_diagnostics && /tmp/build24001/test_assembly_constraint_diagnostics (g++ subset build also run, identical output)",
+      "expected": "[C1] Remove one ground, then add contradictory distances. Report free DOF and residual owners separately. Restore the well-constrained case without a pose jump.",
+      "observed": "Hinge component: 1 free DOF grounded (rank 5/5 rows), 7 free DOF after SetBodyGrounded(101,false) (rank still 5), back to 1 after re-ground+Solve; pose identical to solved pose within 1e-9 after each restore. Contradictory slider: component reports 5 free DOF (rank 1, 2 rows) separately from mate residuals slider-0mm=0.002500 m and slider-5mm=0.002500 m, both conflict lines present. 58 checks, 0 failures.",
+      "result": "pass"
+    },
+    {
+      "command": "/tmp/build24001/test_assembly_constraint_diagnostics [hinge] section",
+      "expected": "[C2] Removing the hinge constraint increases relative freedom in its component; adding it back restores the previous DOF count.",
+      "observed": "With hinge-1: component[101,102] FreeDOF=1, rank=5, rows=5, active=6; FreeMotions=['body 102 rotation about Z']; solved arm z=0.006000000 m. After RemoveMate('hinge-1'): arm component FreeDOF=6 (disconnected). After re-adding: FreeDOF=1 again and PoseNear(solvedPose,1e-9) true (no jump).",
+      "result": "pass"
+    },
+    {
+      "command": "/tmp/build24001/test_assembly_constraint_diagnostics [slider] section",
+      "expected": "[C3] Demanding 0 mm and 5 mm on the same grounded slider reports the offending constraints and never stamps the new revision solved.",
+      "observed": "0 mm solve stamps revision (SolvedRevision==Revision, z=0). Adding slider-5mm: Solve=false, SolvedRevision unchanged (3<4), IsCurrentRevisionSolved()=false, body z stays 0 within 1e-12 (restored, not the 0.0025 compromise), PoseIsLastConsistent=true, ResidualsAtBestPose=true, conflicts name slider-0mm and slider-5mm, each residual 0.002500 m (tol 1e-6). Removing slider-5mm re-converges and re-stamps.",
+      "result": "pass"
+    },
+    {
+      "command": "/tmp/build24001/test_assembly_constraint_diagnostics [negative]+[grounded] sections; pre-fix baseline probe /tmp/baseline_probe.cpp (old API)",
+      "expected": "[negative] Reject a deliberately invalid case and retain the last good state or result",
+      "observed": "Ghost mate to unregistered body 99: Solve=false, conflict names 'ghost-mate' and 'body 99', registered body pose untouched (1e-12). All-grounded 5 mm demand on coincident pair: Solve=false, revision unsolved, pose untouched (pre-fix baseline returned Solve=true — defect B reproduced then fixed).",
+      "result": "pass"
+    },
+    {
+      "command": "Regressions: /tmp/build24001/test_kinematic_solver_phase02; /tmp/build24001/test_assembly_bearing_seat_mate; g++ subset test_assembly_mate_reference (Eigen include + KinematicSolver.cpp)",
+      "expected": "Existing solver/assembly behaviours unchanged",
+      "observed": "phase02: Converged YES (prints Active DOF 4 — rank-2 planar artifact at coincident pose, see defects). Bearing-seat mate: 55 checks, 0 failures. Mate-reference: 25 checks, 0 failures.",
+      "result": "pass"
+    },
+    {
+      "command": "/tmp/venv24001/bin/python docs/reports/24.001/scipy_comparison.py (numpy 2.4.6, scipy 1.17.1)",
+      "expected": "SciPy least_squares oracle agrees with C++ on solution and contradictory-distance residuals; ranks compared under identical documented threshold",
+      "observed": "planar: z=0.000e+00, |r|=0.000e+00, oracle rank 3 (C++ solves to same pose; C++ FD rank 2 divergence documented). distances: compromise z=0.002500 m, residuals 0.002500/-0.002500 m — matches C++ 0.002500/0.002500 exactly. RESULT: PASS, exit 0.",
+      "result": "pass"
+    },
+    {
+      "command": "cd 'new ui' && PUPPETEER_SKIP_DOWNLOAD=true npm ci && ./node_modules/.bin/tsc --noEmit && npm run build",
+      "expected": "Changed TSX typechecks and bundles",
+      "observed": "tsc: 0 errors in CombinedAssemblyWorkspace.tsx (2 pre-existing TS2322 errors in unrelated src/offline/mixedUnitBaseline.test.ts, untouched). vite build: built in 11.21s successfully. Build artifacts restored/removed (dist not committed).",
+      "result": "pass"
+    },
+    {
+      "command": "g++ -std=c++20 -I src -I 'codes/code 4/examples/ThirdPartyLibs' src/Assembly/KinematicSolver.cpp /tmp/baseline_probe.cpp (pre-fix binary kept from baseline run for comparison)",
+      "expected": "Baseline defects (pose drag; all-grounded stamp) reproduced pre-fix and absent post-fix",
+      "observed": "Pre-fix: 'A FAIL jump 0.002500 m', 'B FAIL solver stamped an unsatisfied revision solved', exit 1. Post-fix same probe: z stays 0.000000 after failed solve, all-grounded Solve=0, 'BASELINE: no defects', exit 0.",
+      "result": "pass"
+    }
+  ],
+  "ownership": {
+    "assignment": "24.001",
+    "session_id": "session-d60c40fd77484763821a985f47068677",
+    "holder": "arena-24.001-owner",
+    "branch": "arena/b1ec391e-szm-forge",
+    "base": "b0167bd74efd5bb6f5355da0f3859b9585ab0fbc",
+    "tested": "9d909c3a299a37ff79669778cdf8983f76009897",
+    "receipt": "75fe92a5f56442dab69a7d610a4a83ab",
+    "recorded_at": 1798346240,
+    "replaces": null
+  }
+}
