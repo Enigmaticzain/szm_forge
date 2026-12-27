@@ -135,9 +135,10 @@ jobs:
         uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec  # actions/dependency-review-action v5.0.1 (SHA-pinned)
         with:
           fail-on-severity: high
-          # Never auto-approve a dependency change; the summary is advisory and
-          # a human still merges.
-          comment-summary-in-pr: on-failure
+          # The job holds read-only permissions (no pull-requests: write), so the
+          # summary goes to the job output instead of being posted as a PR
+          # comment. Never auto-approve a dependency change.
+          comment-summary-in-pr: never
 
   dependency-audit:
     name: Dependency vulnerability audit (scheduled)
