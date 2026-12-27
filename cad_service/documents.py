@@ -5,7 +5,10 @@ material identity and the revision counter. CAD solids and display meshes are
 rebuilt by the active geometry kernel on reopen. Two derived caches
 (``derived_mesh`` and ``derived_results``) record which source revision their
 output came from so a caller can see when a display mesh or a measurement has
-been invalidated by an edit.
+been invalidated by an edit. Authored assembly mate references
+(assignment 17.001) live inside the stored spec, so they survive reopen
+verbatim; any spec edit — including one that deletes a mate's target
+feature — invalidates both derived caches through the normal revision bump.
 
 Writes are atomic (temporary file in the same directory, ``fsync``, then
 ``os.replace``). A failed or interrupted write never mutates the previously
