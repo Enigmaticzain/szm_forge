@@ -549,5 +549,24 @@
       "inheritedScope": "Implemented here and in the original reports. No release, device or migration qualification.",
       "review": "Updated combined limits"
     }
+  ],
+  "testedSources": "2bf76cf45a88a84121f5037edaf091d72e1ad95f",
+  "testLifecycle": {
+    "path": "new ui/src/store/ProjectContext.inspection.test.tsx",
+    "blob": "9fc53bba42babc0ae7b018ef3d454a878d3c70eb",
+    "change": "Unmount rendered hooks before releasing mocks, local storage and JSDOM. No runtime or expectation change."
+  },
+  "additionalEvidenceFiles": [
+    "docs/reports/ops-core-integration-2027/CONTINUE.md",
+    "docs/reports/ops-core-integration-2027/README.md",
+    "docs/reports/ops-core-integration-2027/edit-replay.json"
+  ],
+  "extraPathsAtTestedSources": [
+    "docs/reports/ops-core-integration-2027/integration-manifest.json",
+    "docs/reports/ops-core-integration-2027/planning-pins.patch",
+    "docs/reports/ops-core-integration-2027/replay_research.py",
+    "docs/reports/ops-core-integration-2027/research-replay.json",
+    "docs/reports/ops-core-integration-2027/selector.patch",
+    "docs/reports/ops-core-integration-2027/verify.py"
   ]
 }

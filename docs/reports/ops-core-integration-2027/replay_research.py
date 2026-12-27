@@ -7,7 +7,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 
-PRODUCT = "bc6b5ab7b9920fed0c1f848dcc03069bee7acf5a"
+PRODUCT = "2bf76cf45a88a84121f5037edaf091d72e1ad95f"
 RESEARCH = "d5606278c452f451328a0df5cd17a0c2a23e83b8"
 PRIOR = "a32664bf323eac3d0cce969742111b00a366c751"
 BASE = "0b025df5bba1f5231579585f610ba5debab4b39b"
