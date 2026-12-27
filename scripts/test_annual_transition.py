@@ -186,7 +186,8 @@ class TransitionTests(unittest.TestCase):
         self.assertEqual(snapshot['working_products']['12'], snapshot['published']['12B.001']['tested'])
         self.assertEqual(snapshot['handoffs'], {})
         self.assertEqual(snapshot['claims'], {})
-        self.assertEqual(snapshot['open_prs'], 78)
+        self.assertEqual(snapshot['open_prs'], 77)
+        self.assertEqual(sum(bool(p['merged_at']) for p in snapshot['pulls'].values()), 78)
         self.assertEqual([sum(len(v) for k, v in snapshot[name].items() if k.startswith('11.'))
                           for name in ('assignments', 'prior', 'merged')], [6, 15, 24])
         self.assertFalse(snapshot['alternates']['11.008'][0]['still_remote'])
@@ -194,6 +195,13 @@ class TransitionTests(unittest.TestCase):
         self.assertIn('problem', snapshot['reports']['180'])
         self.assertIsNone(snapshot['reports']['218']['return_blob'])
         self.assertEqual(snapshot['published']['14.002']['status'], 'working')
+        # #224 reached main before an input was issued for its execution batch.
+        self.assertIn('17.001', self.batches[15])
+        self.assertEqual(snapshot['published']['17.001'], snapshot['reports']['224'])
+        self.assertEqual(snapshot['published']['17.001']['status'], 'working')
+        self.assertEqual([pr['number'] for pr in snapshot['merged']['17.001']], [224])
+        self.assertEqual(snapshot['assignments']['17.001'], [])
+        self.assertEqual(snapshot['actions']['17.001'], 'hold for issued base')
         self.assertIn('[C2] [C3]', snapshot['published']['21.001']['problem'])
         self.assertEqual(snapshot['actions']['21.001'], 'hold for issued base')
 
@@ -224,4 +232,12 @@ class TransitionTests(unittest.TestCase):
         with patch.object(transition, 'remote_inventory', return_value={
                 'heads': frozen['heads'].copy(), 'pulls': copy.deepcopy(frozen['pulls']),
                 'ledger': 'f'*40}), self.assertRaisesRegex(ValueError, 'remote ledger'):
+            transition.check_remote(transition.latest(), self.jobs)
+
+        def missing_merge(*args):
+            return args[-2] != frozen['pulls']['224']['head']
+
+        with patch.object(transition, 'remote_inventory', return_value=copy.deepcopy(frozen)), \
+                patch.object(plan, 'git_ok', side_effect=missing_merge), \
+                self.assertRaisesRegex(ValueError, 'merge ancestry of #224'):
             transition.check_remote(transition.latest(), self.jobs)

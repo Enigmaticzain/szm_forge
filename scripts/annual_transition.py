@@ -388,9 +388,9 @@ def progress(previous, snapshot, jobs):
 def latest():
     previous = reconcile(read(HERE / 'current.json'), read(HERE / 'set11.json'))
     snapshot = read(HERE / 'dec27.json')
-    require(snapshot['main'] == '87d74bdfa2f33cd3582ba32a1b3a93b7569efb97'
+    require(snapshot['main'] == '5cc2c222dbda18180f8c05571dd58a9a0303f378'
             and len(snapshot['heads']) == 85 and len(snapshot['pulls']) == 222
-            and len(snapshot['reports']) == 66 and len(snapshot['published']) == 34,
+            and len(snapshot['reports']) == 66 and len(snapshot['published']) == 35,
             'Refresh the complete December 27 inventory')
     return progress(previous, snapshot, plan.load()[0])
 
@@ -404,9 +404,11 @@ def check_remote(snapshot, jobs):
     remote['pulls']['156']['head'] = snapshot['pulls']['156']['head']
     for key, observed in remote.items():
         require(snapshot[key] == observed, f'Reconcile remote {key} before relying on this audit')
-    for num in ('154', '155', '186', '187', '191', '217', '223'):
-        require(plan.git_ok('merge-base', '--is-ancestor', snapshot['pulls'][num]['head'], snapshot['main']),
-                f'Check merge ancestry of #{num}')
+    for num in ('154', '155', *snapshot['reports']):
+        pr = snapshot['pulls'][num]
+        if pr['merged_at']:
+            require(plan.git_ok('merge-base', '--is-ancestor', pr['head'], snapshot['main']),
+                    f'Check merge ancestry of #{num}')
     for key, observed in control_evidence(jobs, snapshot['main']).items():
         require(snapshot[key] == observed, f'Reconcile published {key}')
 

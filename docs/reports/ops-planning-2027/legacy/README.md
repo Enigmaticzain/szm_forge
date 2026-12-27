@@ -1,4 +1,8 @@
-# Continuity at d460619d3
+# Legacy evidence
+
+Use the [27 December control replay](TRANSITION.md) for current recovery. The following inventory and comparisons describe the earlier inputs only.
+
+## Continuity at d460619d3
 
 Read-only input for annual planning. Run `set -o pipefail; python3 -B audit.py | cmp - transition.csv` here on that control tree with PR #155 commit 3b01700acc9011ff5fc75ecf3849823bdae68638 fetched. The final column records its Dec 23 snapshot only. Review mentions point into docs/engineering/reviews and may include incidental references. Refresh PRs, tested heads, comments, ownership and main before acting. No reservations or dispatch authority here.
 

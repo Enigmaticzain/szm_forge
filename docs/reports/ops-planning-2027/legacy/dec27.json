@@ -1,5 +1,5 @@
 {
-  "main": "87d74bdfa2f33cd3582ba32a1b3a93b7569efb97",
+  "main": "5cc2c222dbda18180f8c05571dd58a9a0303f378",
   "heads": {
     "arena/0122b0e6-szm-forge": "3b1bb5a18e7f3959b9d59a82e1664ea1614f2da3",
     "arena/0265a592-szm-forge": "55722a6ffd063d08b6a7bd7350e6cb9603444f76",
@@ -78,7 +78,7 @@
     "evidence/10B.001-resume": "9235474ba9ed46b4ebb498e1280dea40a8982bee",
     "fix/sketch-profile-closure-2026-12-13": "86967f4b900bfefca1635a841a4810d6dd13e23f",
     "integration/forge-desktop-ui-path": "f94cda46aeae1b196c47f9027957dd1bc9752777",
-    "main": "87d74bdfa2f33cd3582ba32a1b3a93b7569efb97",
+    "main": "5cc2c222dbda18180f8c05571dd58a9a0303f378",
     "ops-manufacturing-user-review": "e7e1058200243b6d4df5d8900f4a443c9743ae4c",
     "ops/verified-workflows": "220e26a59eec4913ca8973911ecdc49e937ba984",
     "planning/2027-audit": "534e4340d0a28c7eef06442cd15be605967133e0",
@@ -102,11 +102,11 @@
       "head": "a25497cd213dd4982f6613d7dd4620ffc49d3d42",
       "branch": "arena/babcaeb5-szm-forge",
       "target": "main",
-      "draft": true,
-      "state": "open",
+      "draft": false,
+      "state": "closed",
       "task": "17.001",
-      "closed_at": null,
-      "merged_at": null
+      "closed_at": "2026-12-27T03:28:21Z",
+      "merged_at": "2026-12-27T03:28:21Z"
     },
     "223": {
       "head": "5e6196ef3b16dff524112db79f1e57a3f5e4ada8",
@@ -2554,6 +2554,13 @@
       "tested": "d423ae7fcfe0478ae1aa446086cefe9608582c16",
       "reported_owner": "Mechanical metrology engineer (Arena agent on arena/bc7f9b76-szm-forge)"
     },
+    "17.001": {
+      "return_blob": "c5ac0d0bd3f92e63b022df014b643c99ff7fdc06",
+      "status": "working",
+      "base": "46b2c62d51a19dc8f685f383682791225db6dc41",
+      "tested": "2ca0e99f16b91aa9d700c90aa66033098b789b74",
+      "reported_owner": "CAD kernel engineer (Arena agent on arena/babcaeb5-szm-forge)"
+    },
     "21.001": {
       "return_blob": "af5992cfeaa3f0ab4842802abadc387b6b449f3f",
       "status": "ready",
@@ -3034,5 +3041,5 @@
       "problem": "Missing return.json"
     }
   },
-  "read_utc": "2026-12-27T03:25:24.803876+00:00"
+  "read_utc": "2026-12-27T03:32:21.368419+00:00"
 }
