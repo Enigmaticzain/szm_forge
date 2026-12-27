@@ -12,6 +12,7 @@ from .. import evidence as ev, register as reg
 
 
 def run_one(key, suite, case):
+    reg.check(case.get("variant") != "unqualified", key + " unqualified source profile")
     if suite == "pilots":
         from .. import pilots
 
@@ -50,6 +51,9 @@ def replay(cases, prior=None):
     carried = []
     for key, (suite, case) in cases.items():
         state = ev.classify(key, suite, case, now, prior or {})
+        if state in ("unqualified", "regressed"):
+            results[key] = dict(status=state, reason="Review source profile before replay")
+            continue
         if state == "incompatible":
             results[key] = dict(status="incompatible", reason="required file absent")
             continue
@@ -100,7 +104,13 @@ def main():
         paths = [p for p, h in current["hashes"].items() if h != prior["hashes"].get(p)]
         print(
             json.dumps(
-                dict(cases=changed, changed=paths, summary=Counter(changed.values())), indent=2
+                dict(
+                    cases=changed,
+                    changed=paths,
+                    variants=current["variants"],
+                    summary=Counter(changed.values()),
+                ),
+                indent=2,
             )
         )
         return

@@ -4,6 +4,8 @@
 
 Use a disposable checkout of the **reviewed** product. Overlay only the research tree, its report directory and the replay skill from the research commit. Keep the candidate's own production code intact. Check the diff, tests and dependency acquisition before running any changed code. A pass here describes a fixture with the recorded inputs. It does not qualify a build or authorize distribution.
 
+See the [combined replay and Codex 3 handoff](combined.md) for the current comparison.
+
 ## Procedure
 
 Use the [isolated environment](../../README.md#run-the-extended-comparisons). Set P to its absolute Python path. In the combined checkout, set PRODUCT to the full product commit and PRIOR to a key from the index.
@@ -29,9 +31,11 @@ Status is an offline comparison with **stored** outcomes. Live dependency readin
 | outdated | A definition, runner, declared product path or dependency manifest changed, or a case was added. Review the diff and rerun. |
 | failed | An assertion, numerical bound, required output or rejection failed. Isolate the difference before revising a comparator. |
 | unavailable | Replay could not import a dependency or open a required runtime file. Restore the measured environment and retry. |
+| unqualified | No unique reviewed comparator. Do not run a fallback. |
+| regressed | A reviewed repair was replaced by a historical defect. Do not carry the result. |
 | incompatible | A declared boundary is absent. Find the replacement with its owner and review the contract. Never clear the path to get a pass. |
 
-The dependency map is explicit. Review indirect imports and dynamic dispatch on every change. Use a full capture whenever the closure is uncertain. A match selects a **tested input set**, even when the surrounding checkout contains unrelated changes. It conveys no evidence for those other changes. For an already reviewed product run `python -B -m docs.engineering.research.trials.revalidate --check` for a fresh replay. Make a new, independently justified variant for a real change in behavior. Compare observations, rejections and units with the old case. Review CPU cost and traced allocation separately. Only after review store the new product JSON under `v2/` with its SHA-256 and the decision in the index. The three earlier captures at this directory root remain protected by prior_digest in the index. Keep historical files and their tested Git revisions available.
+The dependency map is explicit. Review indirect imports and dynamic dispatch on every change. Use a full capture whenever the closure is uncertain. A match selects a **tested input set**, even when the surrounding checkout contains unrelated changes. It conveys no evidence for those other changes. For an already reviewed product run `python -B -m docs.engineering.research.trials.revalidate --check` for a fresh replay. Make a new, independently justified variant for a real change in behavior. Compare observations, rejections and units with the old case. Review CPU cost and traced allocation separately. Only after review store the new product JSON under `v3/` with its SHA-256 and the decision in the index. The three earlier captures at this directory root remain protected by prior_digest in the index. Keep historical files and their tested Git revisions available.
 
 ## Boundaries that moved
 

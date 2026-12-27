@@ -28,6 +28,7 @@ def run(only=None):
         key = case["id"]
         if only and only != key:
             continue
+        reg.check(case.get("variant") != "unqualified", key + " unqualified source profile")
         tracemalloc.start()
         start = perf_counter_ns()
         try:

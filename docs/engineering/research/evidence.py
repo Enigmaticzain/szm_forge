@@ -5,16 +5,15 @@ import json
 import subprocess
 
 if __package__:
-    from . import register as reg
+    from . import register as reg, profiles
 else:
     import register as reg
+    import profiles
 
 PRODUCTS = "trials/products/"
 BASE = "d460619d3b59452c34334a6e7846a3cb313b80fb"
 PREVIOUS = "a65c9ab12fd599aa3c3e505e8011b11e25c0b1e8"
 REPAIR = "0b1521e7ce6740aeac45c9090207a5701f830957"
-PROFILE = "18b351c34fc9fd627077d7bd495280ddff8e024d79ad202362e6babd52bc9cf9"
-CONSTRAINTS = "11ec52f9d79294e067077da72007ab993294d185e026426e0d9b0c79c1693a92"
 HISTORICAL = "56fb5c3e4bfe45c35c89918524ae6843a1f24e35ca6ae42ea7e603d50f6dc9f6"
 EXTENSIONS = ("rotation", "supplier", "lineage", "transients")
 check = reg.check
@@ -22,11 +21,11 @@ check = reg.check
 
 def variant(case):
     """Reviewed changed expectations, keyed by exact boundary, never by observed values."""
-    if (
-        case["id"] == "EXP-0231"
-        and reg.valid_path("cad_service/standard_parts.py")
-        and reg.fingerprint(reg.ROOT / "cad_service/standard_parts.py") == PROFILE
-    ):
+    key = case["id"]
+    if key not in profiles.ROOTS:
+        return case
+    selected = profiles.identify(reg.ROOT, key, reg.HERE, reg.read(profiles.REVIEW))
+    if key == "EXP-0231" and selected == "fixed-placement":
         return dict(
             case,
             variant="fixed-placement",
@@ -37,18 +36,15 @@ def variant(case):
             reference="Sample pitch centers at (80,0) and (79,0) mm. Compare 64 to 128 phases for the even pair and 128 for the odd pair.",
             limits="Only sampled material intersections for these two profiles. No continuous clearance, fillet or strength claim.",
         )
-    if (
-        case["id"] == "EXP-0232"
-        and reg.valid_path("cad_kernel/constraints.py")
-        and reg.fingerprint(reg.ROOT / "cad_kernel/constraints.py") == CONSTRAINTS
-    ):
+    if key == "EXP-0232" and selected == "duplicate-reported":
         return dict(
             case,
             variant="duplicate-reported",
             expected=dict(case["expected"], reported_redundant=1),
             reference="Two equal lengths add one duplicate. Unequal lengths must conflict. The least squares optimum remains 32/3 with maximum residual 4/3 mm.",
         )
-    return case
+    historical = {"EXP-0231": "historical-interference", "EXP-0232": "historical-duplicate"}
+    return dict(case, variant=selected if selected == historical[key] else "unqualified")
 
 
 def definitions():
@@ -80,6 +76,9 @@ def dependencies(suite, case):
             files.append(f"trials/{suite}/src.json")
         if case["id"] == "EXP-0243":
             files += ["trials/geometry/src.json", "trials/geometry/run.py"]
+    if case.get("id") in profiles.ROOTS:
+        paths.update(profiles.REQUIRED[case["id"]])
+        files.extend(["profiles.py", profiles.REVIEW])
     if case.get("variant") == "fixed-placement":
         files.append("trials/products/mesh.py")
     if suite == "lineage":
@@ -90,6 +89,8 @@ def dependencies(suite, case):
     if "src/DigitalTwin/SensorTelemetry.cpp" in paths:
         paths.add("src/DigitalTwin/SensorTelemetry.hpp")
     if "cad_service/main.py" in paths:
+        if reg.valid_path("cad_service/input_guard.py"):
+            paths.add("cad_service/input_guard.py")
         paths.update(
             {
                 "cad_service/documents.py",
@@ -164,7 +165,8 @@ def inventory(cases):
         inputs[key] = sha256(
             json.dumps(values, sort_keys=True, allow_nan=False).encode()
         ).hexdigest()
-    return dict(hashes=hashes, inputs=inputs)
+    variants = {k: c["variant"] for k, (_, c) in cases.items() if k in profiles.ROOTS}
+    return dict(hashes=hashes, inputs=inputs, variants=variants)
 
 
 def verify_product(product, hashes):
@@ -195,6 +197,15 @@ def classify(key, suite, case, now, prior):
     missing = [p for p in dependencies(suite, case) if now["hashes"].get(p) is None]
     if missing:
         return "incompatible"
+    if key in profiles.ROOTS:
+        chosen = case.get("variant")
+        if chosen in (None, "unqualified") or now["variants"].get(key) != chosen:
+            return "unqualified"
+        old = prior.get("variants", {}).get(key)
+        if old in ("fixed-placement", "duplicate-reported") and chosen.startswith("historical-"):
+            return "regressed"
+        if old != chosen:
+            return "outdated"
     if prior.get("inputs", {}).get(key) != now["inputs"][key]:
         return "outdated"
     result = prior.get("results", {}).get(key, {})
@@ -216,7 +227,10 @@ def approved(product):
             reg.fingerprint(archived) == pins[product]["prior_digest"],
             "prior receipt digest " + product,
         )
-    file = PRODUCTS + "v2/" + product + ".json"
+    if "v2_digest" in pins[product]:
+        archived = reg.HERE / PRODUCTS / "v2" / (product + ".json")
+        check(reg.fingerprint(archived) == pins[product]["v2_digest"], "v2 digest " + product)
+    file = PRODUCTS + "v3/" + product + ".json"
     check(reg.fingerprint(reg.HERE / file) == pins[product]["digest"], "receipt digest " + product)
     row = reg.read(file)
     check(row["product"] == product and pins[product]["review"].strip(), "product review")
@@ -230,6 +244,8 @@ def select():
     )
     cases = definitions()
     now = inventory(cases)
+    for key, chosen in now["variants"].items():
+        check(chosen != "unqualified", key + " unqualified source profile")
     for product in reg.read(PRODUCTS + "index.json"):
         prior = approved(product)
         if prior["hashes"] != now["hashes"] or prior["inputs"] != now["inputs"]:

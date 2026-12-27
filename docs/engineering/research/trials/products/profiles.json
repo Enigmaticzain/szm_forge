@@ -1,0 +1,193 @@
+{
+  "EXP-0231": [
+    {
+      "variant": "historical-interference",
+      "reviewed_at": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+      "source_sha256": "ed51522bfb99341d488d54bbd79af4c71231edc0c63231f63f94d955c0a169f4",
+      "signature": {
+        "symbols": [
+          "_bore_hole",
+          "_clean_poly",
+          "_extrude",
+          "_gear_mesh",
+          "_inv",
+          "build_gear_pair",
+          "gear_metadata",
+          "gear_polygon",
+          "key_for_shaft"
+        ],
+        "implementation": "e0a26b219fafbfb00baad3c73ed12f9490ea197b1282c92cdc771ccd50fe4586",
+        "context": "ccd692bbeed1d67a0d60f794bd0fbb6f48fc14b493873aa576bc135de479cc7e",
+        "dependencies": {
+          "cad_service/__init__.py": "1402d274c94aad92c728038de99a1c1c224c88891c1818af88a5e35d1b757787",
+          "requirements.txt": "f164e79b0ebe8592cb2b00a637c43d82cc97af946bb5d9fda222e7c0d245fac6",
+          "trials/environment.json": "bb0105dc759cba9add016a165e61c363dd7fb8835b549cc91e1ecf5bf88a1f90"
+        }
+      }
+    },
+    {
+      "variant": "historical-interference",
+      "reviewed_at": "ff73ca64526cb29b796ae9584efe8f7393f80638",
+      "source_sha256": "11c3b62feffed4fcc6d1bcf70db671ee81173c63d9d8c46a15aa1d028aa55caa",
+      "signature": {
+        "symbols": [
+          "_bore_hole",
+          "_clean_poly",
+          "_extrude",
+          "_gear_mesh",
+          "_inv",
+          "build_gear_pair",
+          "gear_metadata",
+          "gear_polygon",
+          "key_for_shaft"
+        ],
+        "implementation": "e0a26b219fafbfb00baad3c73ed12f9490ea197b1282c92cdc771ccd50fe4586",
+        "context": "fe4210aa4692dfb5754d316a6481356babb69e7fa5d6de5ede380be96fc973c3",
+        "dependencies": {
+          "cad_service/__init__.py": "1402d274c94aad92c728038de99a1c1c224c88891c1818af88a5e35d1b757787",
+          "requirements.txt": "f164e79b0ebe8592cb2b00a637c43d82cc97af946bb5d9fda222e7c0d245fac6",
+          "trials/environment.json": "bb0105dc759cba9add016a165e61c363dd7fb8835b549cc91e1ecf5bf88a1f90"
+        }
+      }
+    },
+    {
+      "variant": "fixed-placement",
+      "reviewed_at": "a32664bf323eac3d0cce969742111b00a366c751",
+      "source_sha256": "18b351c34fc9fd627077d7bd495280ddff8e024d79ad202362e6babd52bc9cf9",
+      "signature": {
+        "symbols": [
+          "_bore_hole",
+          "_clean_poly",
+          "_extrude",
+          "_gear_mesh",
+          "_inv",
+          "build_gear_pair",
+          "gear_metadata",
+          "gear_polygon",
+          "key_for_shaft"
+        ],
+        "implementation": "4dfe5f01144a8fee5e86adebd1cd73a2ce03ebef1faf5a3f44a85f86bc7d6875",
+        "context": "587ad1b5c029934308b8ddefec0a81e6a3b115167922281c709c9180c81d7834",
+        "dependencies": {
+          "cad_service/__init__.py": "1402d274c94aad92c728038de99a1c1c224c88891c1818af88a5e35d1b757787",
+          "requirements.txt": "f164e79b0ebe8592cb2b00a637c43d82cc97af946bb5d9fda222e7c0d245fac6",
+          "trials/environment.json": "bb0105dc759cba9add016a165e61c363dd7fb8835b549cc91e1ecf5bf88a1f90"
+        }
+      }
+    },
+    {
+      "variant": "fixed-placement",
+      "reviewed_at": "691965f599d3b6839b78db01a04bebcb4a583ca1",
+      "source_sha256": "795d033938f648d08342a86cd7cf22d2cd045f09e95abf6c5df601cd47617b17",
+      "signature": {
+        "symbols": [
+          "_bore_hole",
+          "_clean_poly",
+          "_extrude",
+          "_gear_mesh",
+          "_inv",
+          "build_gear_pair",
+          "gear_metadata",
+          "gear_polygon",
+          "key_for_shaft"
+        ],
+        "implementation": "4dfe5f01144a8fee5e86adebd1cd73a2ce03ebef1faf5a3f44a85f86bc7d6875",
+        "context": "0317314a2f98279973c9a0a66cea54dc0e1bd11d402bfd0f2c71e16b3cf57886",
+        "dependencies": {
+          "cad_service/__init__.py": "1402d274c94aad92c728038de99a1c1c224c88891c1818af88a5e35d1b757787",
+          "requirements.txt": "f164e79b0ebe8592cb2b00a637c43d82cc97af946bb5d9fda222e7c0d245fac6",
+          "trials/environment.json": "bb0105dc759cba9add016a165e61c363dd7fb8835b549cc91e1ecf5bf88a1f90"
+        }
+      }
+    }
+  ],
+  "EXP-0232": [
+    {
+      "variant": "historical-duplicate",
+      "reviewed_at": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+      "source_sha256": "14c92535de34b5ac698a932cabc1b2d7098357ecab62d047c183c6603b70c5f9",
+      "signature": {
+        "symbols": [
+          "_blame_constraints",
+          "_direction",
+          "_equations_for",
+          "_numeric_jacobian",
+          "_point",
+          "_radius",
+          "_redundant_constraints",
+          "build_equations",
+          "solve"
+        ],
+        "implementation": "3f45730049f458403f74736e5bf6e2431c7ff8a90021996cc6d0e8d1c459e874",
+        "context": "745cc347d43bd9e76301ce7310adfe42ccaf687474cb426b3c9ef3b5a0e47a5f",
+        "dependencies": {
+          "cad_service/__init__.py": "1402d274c94aad92c728038de99a1c1c224c88891c1818af88a5e35d1b757787",
+          "cad_kernel/__init__.py": "d9c7d64f062f1a8b53784bb66562200d458cf6c1ccd8e358ab723a0824ae6730",
+          "cad_kernel/errors.py": "ef19575289ff4866d878ee5b29340aaa49719eb9bafe54d53d059153f9a3dda2",
+          "cad_kernel/sketch.py": "3d763d48b9c9e886e4e35353a649dfa4f61ad395852ad37a684d3618f06c66c9",
+          "requirements.txt": "f164e79b0ebe8592cb2b00a637c43d82cc97af946bb5d9fda222e7c0d245fac6",
+          "trials/environment.json": "bb0105dc759cba9add016a165e61c363dd7fb8835b549cc91e1ecf5bf88a1f90"
+        },
+        "adapter": "674fb12bfaf74554d00c31a834b6f32cedc0252b1059f14875266e5e213d9336"
+      }
+    },
+    {
+      "variant": "duplicate-reported",
+      "reviewed_at": "0b1521e7ce6740aeac45c9090207a5701f830957",
+      "source_sha256": "11ec52f9d79294e067077da72007ab993294d185e026426e0d9b0c79c1693a92",
+      "signature": {
+        "symbols": [
+          "_blame_constraints",
+          "_direction",
+          "_duplicate_constraints",
+          "_equations_for",
+          "_numeric_jacobian",
+          "_point",
+          "_radius",
+          "build_equations",
+          "solve"
+        ],
+        "implementation": "338c387da46984408a03da17a5213b0b4509ce8eb99588748a4b13df8ef2752a",
+        "context": "cc1e185edd1d584be579990451031301e71c33abc34829088765ce84f4ee33fa",
+        "dependencies": {
+          "cad_service/__init__.py": "1402d274c94aad92c728038de99a1c1c224c88891c1818af88a5e35d1b757787",
+          "cad_kernel/__init__.py": "d9c7d64f062f1a8b53784bb66562200d458cf6c1ccd8e358ab723a0824ae6730",
+          "cad_kernel/errors.py": "ef19575289ff4866d878ee5b29340aaa49719eb9bafe54d53d059153f9a3dda2",
+          "cad_kernel/sketch.py": "3d763d48b9c9e886e4e35353a649dfa4f61ad395852ad37a684d3618f06c66c9",
+          "requirements.txt": "f164e79b0ebe8592cb2b00a637c43d82cc97af946bb5d9fda222e7c0d245fac6",
+          "trials/environment.json": "bb0105dc759cba9add016a165e61c363dd7fb8835b549cc91e1ecf5bf88a1f90"
+        },
+        "adapter": "674fb12bfaf74554d00c31a834b6f32cedc0252b1059f14875266e5e213d9336"
+      }
+    },
+    {
+      "variant": "duplicate-reported",
+      "reviewed_at": "a32664bf323eac3d0cce969742111b00a366c751",
+      "source_sha256": "11ec52f9d79294e067077da72007ab993294d185e026426e0d9b0c79c1693a92",
+      "signature": {
+        "symbols": [
+          "_blame_constraints",
+          "_direction",
+          "_duplicate_constraints",
+          "_equations_for",
+          "_numeric_jacobian",
+          "_point",
+          "_radius",
+          "build_equations",
+          "solve"
+        ],
+        "implementation": "338c387da46984408a03da17a5213b0b4509ce8eb99588748a4b13df8ef2752a",
+        "context": "cc1e185edd1d584be579990451031301e71c33abc34829088765ce84f4ee33fa",
+        "dependencies": {
+          "cad_service/__init__.py": "1402d274c94aad92c728038de99a1c1c224c88891c1818af88a5e35d1b757787",
+          "cad_kernel/__init__.py": "d9c7d64f062f1a8b53784bb66562200d458cf6c1ccd8e358ab723a0824ae6730",
+          "cad_kernel/errors.py": "ef19575289ff4866d878ee5b29340aaa49719eb9bafe54d53d059153f9a3dda2",
+          "cad_kernel/sketch.py": "3d763d48b9c9e886e4e35353a649dfa4f61ad395852ad37a684d3618f06c66c9",
+          "requirements.txt": "f164e79b0ebe8592cb2b00a637c43d82cc97af946bb5d9fda222e7c0d245fac6",
+          "trials/environment.json": "bb0105dc759cba9add016a165e61c363dd7fb8835b549cc91e1ecf5bf88a1f90"
+        },
+        "adapter": "0bf869eb483f800636aee2f5746b0795f1736928b1d19e99bf86b6467d6bb1f4"
+      }
+    }
+  ]
+}
