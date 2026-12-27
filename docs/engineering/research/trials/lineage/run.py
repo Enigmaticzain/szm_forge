@@ -157,6 +157,26 @@ def assembly(radius, family):
     return dict(kind="assembly", items=[dict(id="plate", spec=bore), dict(id="bolt", spec=bolt)])
 
 
+def verify_reopened(stored, response, *, mate_report):
+    """This assembly has no mate rules. Only an empty, unverified view is possible."""
+    require("mate_references" not in stored, "derived mate view persisted")
+    expected = dict(stored)
+    if mate_report:
+        expected["mate_references"] = dict(
+            status="valid",
+            needs_repair=False,
+            verified=False,
+            mates=[],
+            counts=dict(total=0, resolved=0, unresolved=0, legacy=0),
+        )
+    # Preserve JSON types too. Python equality alone treats 0 and False as equal.
+    require(
+        json.dumps(expected, sort_keys=True, allow_nan=False)
+        == json.dumps(response, sort_keys=True, allow_nan=False),
+        "reopen mismatch",
+    )
+
+
 def transaction():
     from fastapi.testclient import TestClient
     from cad_service import documents, main
@@ -188,7 +208,9 @@ def transaction():
             good = app.put(url, json=dict(expected_revision=7, spec=assembly(5, "shcs")))
             require(good.status_code == 200, good.status_code)
             record = reopen("document", root, old["id"])
-            require(record == good.json(), "reopen mismatch")
+            verify_reopened(
+                record, good.json(), mate_report=hasattr(main, "_resolve_mate_references")
+            )
             first, second = record["spec"]["items"]
             require(second["spec"]["part"] == "shcs", "lost replacement")
             return dict(

@@ -66,3 +66,18 @@ The revised owned-package comparison serializes the original attribution, carrie
 The second capture also tracks the solver package initializer, registry and new CAD family module when present. This increases conservative invalidation. The solver change exposes external engine capabilities. No external engine was invoked. The expanded check reran 81 cases and carried 19 from the reviewed baseline. Every numerical observation matched the full main replay. A separate run of the four main suites for the asset manifest, permissions, part source rights and catalogue passed 381 tests.
 
 This main commit does not contain the reviewed PR 160 corrections. The baseline gear overlap and unreported duplicate still reproduce there. Test the actual combined code again after integration.
+
+## Assembly reference update on main
+
+[5cc2c222d](https://github.com/Enigmaticzain/szm_forge/commit/5cc2c222dbda18180f8c05571dd58a9a0303f378) changed two tracked inputs relative to 87d74bdfa. The edit to documents.py describes storage policy. The [CAD response](https://github.com/Enigmaticzain/szm_forge/blob/5cc2c222dbda18180f8c05571dd58a9a0303f378/cad_service/main.py#L3085) computes a mate report after reading an assembly. Both full and incremental runs of research 5df0758ee initially failed EXP-0273 on strict response equality. No authored field changed.
+
+The revised [transaction test](../lineage/run.py) requires an exact match against the reopened record plus the one specified computed view. For this assembly there are no rules, so its counts must be zero and it must make no verification claim. Writing the report to storage is a separate error. [Mutation tests](../lineage/checks.py) reject omitted and unexpected fields, type changes, altered verification status and stale revisions. Prior captures remain retrievable at the immutable research commit and digest in each previous_capture entry. All five full captures reproduced the previous numerical observations. Incremental replay against 87d74bdfa retained 89 cases and reran 11 with identical results.
+
+Run the following in the reviewed 5cc2c222d overlay.
+
+```sh
+python -B -m unittest docs.engineering.research.trials.lineage.checks
+python -B -m pytest -q -p no:cacheprovider -rs tests/test_mate_reference_preservation.py
+```
+
+The four research mutations passed. Seven product checks passed and four exact plate checks needed the unavailable service kernel. In the [tube wall case](https://github.com/Enigmaticzain/szm_forge/blob/5cc2c222dbda18180f8c05571dd58a9a0303f378/tests/test_mate_reference_preservation.py#L254), a wall identifier alone leaves two candidates and no selected evidence. Adding the 9 mm diameter selects the inner wall. Use this refusal behavior when planning W11-13. Keep that case open until deleting a shaft shoulder, previewing a 2 mm substitution and obtaining explicit confirmation have all been demonstrated. W01-12 still requires identity across suppression and restoration.

@@ -42,12 +42,14 @@ See [drawing controls](../../engineering/research/guides/features.md) for the se
 
 ## Third checkpoint
 
-Read [the product review](../../engineering/research/trials/products/README.md) before comparing any new PR 160 head. The stored captures cover d460619d3, a65c9ab12, 0b1521e7 and main 87d74bdfa. Overlay the complete research scope on a reviewed detached product tree, including this report folder and the replay skill for link checks. Do not merge or write the product branches.
+Read [the product review](../../engineering/research/trials/products/README.md) before comparing any new PR 160 head. The stored captures cover d460619d3, a65c9ab12, 0b1521e7 and main at 87d74bdfa and 5cc2c222d. Overlay the complete research scope on a reviewed detached product tree, including this report folder and the replay skill for link checks. Do not merge or write the product branches.
 
 ```sh
 git fetch --no-tags origin a65c9ab12fd599aa3c3e505e8011b11e25c0b1e8
+git fetch --no-tags origin 5cc2c222dbda18180f8c05571dd58a9a0303f378
 git fetch --no-tags origin 87d74bdfa2f33cd3582ba32a1b3a93b7569efb97
 git fetch --no-tags origin 0b1521e7ce6740aeac45c9090207a5701f830957
+"$P" -B -m unittest docs.engineering.research.trials.lineage.checks
 python3 -B "$R/library.py" --json packet 436.011
 python3 -B "$R/library.py" --json packet W24-19
 "$P" -B -m docs.engineering.research.trials.revalidate --check

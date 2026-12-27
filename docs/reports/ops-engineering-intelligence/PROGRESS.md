@@ -4,6 +4,8 @@ The [inventory](INVENTORY.json) records the shared starting point and observed P
 
 ## Current main replay
 
+- 5cc2c222d changed the document response contract. EXP-0273 now verifies the empty computed mate view and separate persisted record. See the versioned product diagnostics. The pinned source and checks for the prior capture remain available at 5df0758ee. The 2 mm shoulder replacement in W11-13 still needs a dedicated control.
+
 - Reviewed 87d74bdfa after the additional merges. Research 150812dfa exposed two incomplete permission fixtures. The second capture preserves all earlier receipts and checks both full and incomplete identity records. The current main and the two PR 160 heads are separate test targets. No product changes or merges were made.
 - The 381 selected asset and catalogue tests on main passed. Publication and restore validation on the repair branch still require the owning team's fix and independent retest. See [the failure inventory](../../engineering/research/trials/products/diagnostics.json).
 
