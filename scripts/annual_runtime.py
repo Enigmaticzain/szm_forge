@@ -6,8 +6,10 @@ from pathlib import Path
 import subprocess
 
 if __package__:
+    from . import annual_index as index
     from . import annual, annual_transition as transition, plan, returns
 else:
+    import annual_index as index
     import annual, annual_transition as transition, plan, returns
 
 require = plan.require
@@ -103,6 +105,11 @@ def legacy(snapshot, task=None):
                   retained=sorted(rows), package_source=snapshot['package_source'],
                   next=f'{n+1} only after reconciliation and a verified {n}B return. All 48 signed handoffs and separate activation precede 68.',
                   history='docs/reports/ops-planning-2027/legacy/transition.csv')
+    result.update(accepted=progress([],0),receiving=snapshot.get('receiving'))
+    if snapshot['pulls']['216']['head']==transition.FAILED_13B:
+        result.update(failed_review=transition.REVIEW_13B,
+                      repair_required='Reconcile asset permissions with server receipts, refuse duplicate identities, '
+                                      'resolve the receiving TypeScript failure and obtain fresh independent replay.')
     if task in rows:
         jobs, record = plan.load()
         packet = plan.context_packet(task,jobs,record,products=products)
@@ -315,6 +322,7 @@ def activation(finish, policy):
     head = pr['headRefOid']
     commit = pr['commits']['nodes'][0]['commit']
     require(commit['oid']==head and finish.ci(commit,False) is None
+            and pr['isDraft'] is False and pr['baseRefName']=='main'
             and task.startswith('ops-') and pr['state']=='MERGED'
             and (pr['headRepository'] or {}).get('nameWithOwner')==REPO
             and (pr['mergedBy'] or {}).get('login') == REPO.split('/')[0]
@@ -323,7 +331,8 @@ def activation(finish, policy):
     secure_checks(finish,commit,False)
     secure_checks(finish,merge,True)
     start = merge['oid']
-    require(git('rev-parse',start+'^2')==head and git('rev-parse',start+'^{tree}')==git('rev-parse',head+'^{tree}')
+    require(plan.git_ok('merge-base','--is-ancestor',policy['bridge'],start)
+            and git('rev-parse',start+'^2')==head and git('rev-parse',start+'^{tree}')==git('rev-parse',head+'^{tree}')
             and git('show',start+':'+str(POLICY)) == git('show','HEAD:'+str(POLICY)),
             'Migration changed after review')
     require(not git('diff','--name-only',policy['bridge'],start,'--','.',':!docs/reports',
@@ -332,34 +341,118 @@ def activation(finish, policy):
     return start
 
 
+def verify_batch(group,previous,sha,saved,receipts,finish,observed=None):
+    key = group[-1]['id']
+    pulls = {}
+    for row in group:
+        k = row['id']
+        number = saved['number'] if k==key else saved['workers'][k][0]
+        kwargs = {}
+        if observed is None:
+            _, pr, task, _ = finish.inspect(number)
+        else:
+            pr, task, rights = observed[number]
+            kwargs['permissions'] = rights
+        head = pr['headRefOid']
+        require(k==task and (pr['headRepository'] or {}).get('nameWithOwner')==REPO,
+                f'Wrong receiving PR for {k}')
+        pulls[k] = [returns.PullRequest(number,head,'',pr['headRefName'],REPO,'main',pr['isDraft'],pr['title'])]
+        if k == key:
+            require(pr['state']=='MERGED' and pr['mergeCommit']['oid']==sha, 'Unexpected merge')
+            secure_checks(finish,pr['mergeCommit'],True)
+        report = load_at(sha,returns.path(k))
+        commit = pr['commits']['nodes'][0]['commit']
+        secure_checks(finish,commit,False)
+        require(commit['oid']==head and finish.ci(commit,False) is None
+                and finish.approval(pr,head,task=k,owner=report['owner'],
+                                    review_tags=returns.review_tags(report), **kwargs) is None,
+                f'Reconcile CI and approval for {k}')
+    return receive(group, previous, sha, pulls, receipts, finish.follow)
+
+
 def accepted_history(groups, start, main, receipts, finish):
     def verify(group, previous, sha):
         key = group[-1]['id']
         saved = load_at(sha, bundle_path(key))
-        pulls = {}
-        for row in group:
-            k = row['id']
-            number = saved['number'] if k==key else saved['workers'][k][0]
-            _, pr, task, _ = finish.inspect(number)
-            head = pr['headRefOid']
-            require(k==task and (pr['headRepository'] or {}).get('nameWithOwner')==REPO,
-                    f'Wrong receiving PR for {k}')
-            pulls[k] = [returns.PullRequest(number,head,'',pr['headRefName'],REPO,'main',pr['isDraft'],pr['title'])]
-            if k == key:
-                require(pr['mergeCommit']['oid']==sha, 'Unexpected merge')
-                secure_checks(finish,pr['mergeCommit'],True)
-            report = load_at(sha,returns.path(k))
-            commit = pr['commits']['nodes'][0]['commit']
-            secure_checks(finish,commit,False)
-            require(commit['oid']==head and finish.ci(commit,False) is None
-                    and finish.approval(pr,head,task=k,owner=report['owner'],
-                                        review_tags=returns.review_tags(report)) is None,
-                    f'Reconcile CI and approval for {k}')
-        return receive(group, previous, sha, pulls, receipts, finish.follow)
+        return verify_batch(group,previous,sha,saved,receipts,finish)
     return history(groups,start,main,verify)
 
 
-def resolve():
+def bundles(groups, chain):
+    """Read immutable bundles at their receiving commits in one Git batch."""
+    paths = [f"{sha}:{bundle_path(g[-1]['id'])}\n" for g,sha in zip(groups,chain)]
+    raw = subprocess.check_output(['git','cat-file','--batch'],input=''.join(paths).encode(),
+                                  cwd=plan.ROOT,timeout=90)
+    pos = 0
+    for _ in paths:
+        end = raw.index(b'\n',pos)
+        _,kind,size = raw[pos:end].split()
+        pos = end+1
+        end = pos+int(size)
+        require(kind==b'blob' and raw[end:end+1]==b'\n','Missing or truncated bundle')
+        yield returns.parse(raw[pos:end])
+        pos = end+1
+    require(pos==len(raw),'Trailing bundle data')
+
+
+def indexed_history(groups,start,main,receipts,finish,opened,*,rebuild=False):
+    """Acquire all volatile evidence again, replay only the changed suffix."""
+    control = Path(git('rev-parse','--absolute-git-dir'))
+    require(not git('replace','-l') and not Path(git('rev-parse','--path-format=absolute',
+            '--git-path','info/grafts')).exists(), 'Require original Git ancestry')
+
+    def observe(stats):
+        chain = git('rev-list','--first-parent','--reverse',start+'..'+main).splitlines()
+        require(len(chain)<=len(groups) and (chain[-1] if chain else start)==main,
+                'Unexpected receiving history')
+        tree = git('ls-tree',main,'scripts','agent_plans/annual','docs/engineering/annual')
+        rules = index.digest([start,tree,index.WIDTH,index.FIELDS,index.CHECKS])
+        blocks, numbers = [], []
+        base = start
+        for group,sha,saved in zip(groups[:len(chain)],chain,bundles(groups,chain),strict=True):
+            gate = group[-1]['id']
+            require(saved['gate']==gate and saved['base']==base and
+                    set(saved['workers'])=={r['id'] for r in group[:-1]},f'Invalid bundle for {gate}')
+            ids = [saved['workers'][r['id']][0] for r in group[:-1]]+[saved['number']]
+            blocks.append((group,base,sha,saved,ids))
+            numbers.extend(ids)
+            base = sha
+        remote = index.fresh(REPO,main,numbers,finish.api,stats)
+        for group,base,sha,saved,ids in blocks:
+            observed, owners = {}, {}
+            for row,number in zip(group,ids,strict=True):
+                k = row['id']
+                pr,rights = next(remote)
+                match = returns.TITLE.match(pr['title'])
+                require(match and match[1]==k and pr['number']==number,f'Unexpected submission {k}')
+                live = [(p.number,p.head,p.branch) for p in opened.get(k,[])]
+                expected = [(number,pr['headRefOid'],pr['headRefName'])] if pr['state']=='OPEN' else []
+                require(live==expected,f'Superseded or changed submission {k}')
+                require(k in receipts,f'Missing receipt {k}')
+                owners[k] = receipts[k]
+                observed[number] = (pr,k,rights)
+            inputs = dict(rules=rules,receiving=sha,dependencies=index.digest(group),
+                          ownership=index.digest(owners),reviews_and_ci=index.digest(observed))
+
+            def replay():
+                require(verify_batch(group,base,sha,saved,receipts,finish,observed)==sha,
+                        'Unverified receiving revision')
+
+            yield index.Batch(group[-1]['id'],len(group),inputs,replay)
+
+    stats = index.refresh(control/'annual-verification',main,observe,rebuild=rebuild)
+    return (groups[stats['batches']] if stats['batches']<len(groups) else None), stats
+
+
+def progress(groups,count):
+    done = groups[:count]
+    core = sum(len(g)-1 for g in done if g[-1]['phase']!=11)
+    monthly = sum(len(g)-1 for g in done if g[-1]['phase']==11)
+    return dict(core=core,monthly=monthly,integrations=count,target_core=10400,
+                last_verified=done[-1][-1]['id'] if done else None)
+
+
+def resolve(*,rebuild=False,report=None):
     if __package__:
         from . import finish
     else:
@@ -378,8 +471,15 @@ def resolve():
     active = manager.active_claims()
     require(not manager.store.inactive, 'Shared ownership unavailable')
     receipts = manager.receipts()
-    group = accepted_history(groups,start,main,receipts,finish)
+    pulls = returns.pull_requests()
+    group,stats = indexed_history(groups,start,main,receipts,finish,pulls,rebuild=rebuild)
+    require(manager.receipts()==receipts and manager.active_claims()==active and not manager.store.inactive,
+            'Ownership changed during verification')
+    require(returns.pull_requests()==pulls,'PR inventory changed during verification')
+    if report is not None:
+        report.update(history=stats,accepted=progress(groups,stats['batches']),verified_main=main)
     if group is None:
+        require(protection(finish)==main and all(k.startswith('ops-') for k in active),'Reconcile final claims')
         return None
     require(active.keys() <= {r['id'] for r in group} | {k for k in active if k.startswith('ops-')},
             'Another set is active. Reconcile ownership')
@@ -387,7 +487,6 @@ def resolve():
     raw = (plan.ROOT/ISSUES/name).read_bytes()
     require(sha256(raw).hexdigest()==policy['issues'][name] and raw==encoded(issue(group)),
             'Reconcile trusted criteria with reviewed programme')
-    pulls = returns.pull_requests()
     for row in group:
         for pr in pulls.get(row['id'],[]):
             if pr.source == REPO:
@@ -458,20 +557,30 @@ def cli(argv):
     p.add_argument('--launch',action='store_true')
     p.add_argument('--holder')
     p.add_argument('--branch')
+    p.add_argument('--index-audit',action='store_true')
+    p.add_argument('--rebuild-index',action='store_true')
     p.add_argument('--stage',metavar='NEW_EXTERNAL_DIRECTORY')
     args = p.parse_args(argv)
     require(not args.launch or all((args.live,args.task,args.holder,args.branch)),
             'Launch needs live mode, task, holder and branch')
-    if args.stage:
+    require(not args.rebuild_index or (args.live and not args.launch and (plan.ROOT/POLICY).is_file()),
+            'Independent reconstruction requires activated read-only live mode')
+    if args.index_audit:
+        require(not any((args.live,args.launch,args.stage,args.task,args.rebuild_index)), 'Read the audit separately')
+        control = Path(git('rev-parse','--absolute-git-dir'))
+        result = dict(mode='local diagnostics only',eligible=[],events=index.audit(control/'annual-verification'))
+    elif args.stage:
         require(not args.live and not args.launch and not args.task, 'Stage separately, offline')
         result = stage(args.stage)
     elif args.live and (plan.ROOT/POLICY).is_file():
-        result = board(resolve(),args)
+        report = {}
+        result = board(resolve(rebuild=args.rebuild_index,report=report),args)
+        result.update(report)
     else:
         require(not args.launch, 'Annual production dispatch disabled')
         snap = transition.latest()
         if args.live:
             jobs, _ = plan.load()
-            transition.check_remote(snap,jobs)
+            snap = transition.check_remote(snap,jobs)
         result = legacy(snap,args.task)
     print(json.dumps(result,ensure_ascii=False,indent=2))

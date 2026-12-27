@@ -2,6 +2,7 @@
 from hashlib import sha256
 import json
 import os
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -90,7 +91,7 @@ def refuse(fn, reason):
         raise AssertionError('Unsafe acceptance of '+reason)
 
 
-def confirm_history(groups, start, received, manager):
+def confirm_history(groups, start, received, manager, results):
     """Replay the real merged-PR path, replacing hosted responses with explicit fixtures."""
     from scripts import finish
     hosted = {}
@@ -115,16 +116,24 @@ def confirm_history(groups, start, received, manager):
         for key,(number,tip) in links.items():
             review = dict(author={'login':'reviewer'},state='APPROVED',commit={'oid':tip})
             hosted[number] = (dict(ref={'target':{'oid':received}}),
-                dict(title=f'[{key}] fixture',state='MERGED',isDraft=False,headRefOid=tip,
+                dict(title=f'[{key}] fixture',number=number,baseRefName='main',
+                     headRef={'target':{'oid':tip}},state='MERGED',isDraft=False,headRefOid=tip,
                      headRefName='fixture/'+key, headRepository={'nameWithOwner':rt.REPO},
                      author={'login':'author'},latestOpinionatedReviews=connection([review]),
                      reviewDecision='APPROVED',reviewThreads=connection([]),
                      commits=connection([{'commit':checks(tip,False)}]),mergeCommit=checks(sha,True)),
                 key,'reviewer')
 
-    def api(path):
+    permission = dict(permission='write')
+
+    def api(path,*args):
+        if path=='graphql':
+            numbers = re.findall(r'pullRequest\(number:(\d+)\)',args[1])
+            repo = dict(ref={'target':{'oid':received}})
+            repo.update({'p'+n:hosted[int(n)][1] for n in numbers})
+            return dict(data=dict(repository=repo,rateLimit={'cost':0}))
         assert path.endswith('/collaborators/reviewer/permission')
-        return dict(permission='write')
+        return permission
 
     def report(task, sha):
         row = returns.validate(rt.load_at(sha,returns.path(task)),task,ready=True)
@@ -144,7 +153,58 @@ def confirm_history(groups, start, received, manager):
             assert finish.follow(number)[0]=='REPAIR'
         with patch.dict(gate_pr,reviewDecision='CHANGES_REQUESTED'):
             assert finish.follow(number)[0]=='REPAIR'
-        return rt.accepted_history(groups,start,received,manager.receipts(),finish)
+        start_clock = monotonic()
+        reference = rt.accepted_history(groups,start,received,manager.receipts(),finish)
+        timings = results['history'] = {'reference_seconds': round(monotonic()-start_clock,4)}
+
+        def run(**kwargs):
+            return rt.indexed_history(groups,start,received,manager.receipts(),finish,{},**kwargs)
+
+        for label in ('append','warm','rebuild'):
+            clock = monotonic()
+            following, stats = run(rebuild=label=='rebuild')
+            assert following == reference
+            timings[label] = dict(seconds=round(monotonic()-clock,4), **stats)
+        assert timings['warm']['checked'] == 0 and timings['append']['checked'] == 21
+        assert timings['rebuild']['checked'] == len(hosted)
+        with patch.dict(permission,permission='read'):
+            refuse(run,'approval')
+        assert run()[1]['checked']==len(hosted)
+        with patch.dict(gate_pr,reviewDecision='CHANGES_REQUESTED'):
+            refuse(run,'approval')
+        assert run()[1]['checked']==21
+        with patch.dict(gate_pr['headRef'],target={'oid':'d'*40}):
+            refuse(run,'Moved branch')
+        assert run()[1]['checked']==21
+        with patch.dict(CI,conclusion='FAILURE'):
+            refuse(run,'REPAIR')
+        assert run()[1]['checked']==21
+        results['controls'].append('indexed permission loss, review refusal, moved branch and failed receiving CI held')
+        key = saved['gate']
+        recorded = manager.receipts()
+        recorded[key]['holder']='different owner'
+        refuse(lambda:rt.indexed_history(groups,start,received,recorded,finish,{}),'recorded submission')
+        assert run()[1]['checked']==21
+        duplicate = returns.PullRequest(number+1000,'a'*40,'','other',rt.REPO,'main',False,f'[{key}] other')
+        refuse(lambda:rt.indexed_history(groups,start,received,manager.receipts(),finish,{key:[duplicate]}),
+               'Superseded')
+        assert run()[1]['checked']==21
+        # Isolate protected entry checks. Use real Git before and after the simulated boundary.
+        info = {}
+        policy = rt.transition.read(plan.ROOT/rt.POLICY) | dict(bridge=start)
+        with patch.object(rt,'protection',return_value=received), \
+                patch.object(plan,'load',return_value=({},{})),patch.object(plan,'current',return_value=(58,start)), \
+                patch.object(annual,'generate',side_effect=lambda:iter(groups)), \
+                patch.object(rt.transition,'published',return_value=({},{})),patch.object(rt,'verify_policy'), \
+                patch.object(rt.transition,'read',return_value=policy),patch.object(rt,'activation',return_value=start), \
+                patch.object(plan.ownership,'open_manager',return_value=manager), \
+                patch.object(returns,'pull_requests',return_value={}):
+            group, main, _, _, stages, _ = rt.resolve(report=info)
+            assert group==reference and main==received and stages[group[-1]['id']]=='hold'
+            assert info['accepted']['integrations']==len(hosted)//21
+            assert set(k for k,v in stages.items() if v=='ready')==set(group[-1]['inputs'])
+        results['controls'].append('changed receipt and superseding PR held, resolver verified one subsequent group')
+        return reference
 
 
 def exercise(root, tools, source, interpreter):
@@ -319,7 +379,7 @@ def exercise(root, tools, source, interpreter):
         assert results['combined']==replay(paths)
         manager = claims.ClaimManager(claims.FileStore(tools/'ownership.json'))
         clock = monotonic()
-        next_group = confirm_history(groups,start,received,manager)
+        next_group = confirm_history(groups,start,received,manager,results)
         results['controls'].append('receiving CI failure and changes requested both refused')
         results.update(resume_s=elapsed(clock),next=next_group[0]['id'],received=received,gate_head=head)
         assert next_group==groups[i+1]

@@ -61,6 +61,11 @@ def adapter(name, src):
         src = change(src, 'coverage(data, requirements(key, read("show", f"{base}:{criteria}")))',
                      'coverage(data, trusted(key) or requirements(key, read("show", f"{base}:{criteria}")))')
     elif name == 'finish':
+        if 'owner=None, review_tags=()):' in src:
+            src = change(src, 'owner=None, review_tags=()):', 'owner=None, review_tags=(), permissions=None):')
+            src = change(src, 'rights = api(f"repos/{REPO}/collaborators/{login}/permission")',
+                         'rights = (api(f"repos/{REPO}/collaborators/{login}/permission") if permissions is None '
+                         'else {"permission":permissions[login]})')
         src = change(src, '    plan.verify_checkout()', '''    plan.verify_checkout()
     if int(task.split(".")[0].rstrip("B")) >= 68:
         if __package__:

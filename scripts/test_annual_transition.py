@@ -186,7 +186,10 @@ class TransitionTests(unittest.TestCase):
         self.assertEqual(snapshot['working_products']['12'], snapshot['published']['12B.001']['tested'])
         self.assertEqual(snapshot['handoffs'], {})
         self.assertEqual(snapshot['claims'], {})
-        self.assertEqual(snapshot['open_prs'], 82)
+        self.assertEqual((snapshot['open_prs'], len(snapshot['pulls']), snapshot['branches']), (83, 231, 93))
+        self.assertIsNone(snapshot['receiving'])
+        self.assertEqual(snapshot['pulls']['216']['head'], transition.FAILED_13B)
+        self.assertTrue(snapshot['pulls']['234']['draft'])
         self.assertEqual(snapshot['actions']['13B.001'], 'blocked')
         self.assertEqual(snapshot['receipts']['24.001']['tested'], snapshot['reports']['231']['tested'])
         self.assertEqual(snapshot['actions']['24.001'], 'hold for issued base')
@@ -233,21 +236,63 @@ class TransitionTests(unittest.TestCase):
                 replay(edit)
 
         def duplicate(data):
-            data['pulls']['234'] = data['pulls']['190'] | dict(branch='other')
+            data['pulls']['235'] = data['pulls']['190'] | dict(branch='other')
             data['heads']['other'] = data['pulls']['190']['head']
-            data['reports']['234'] = data['reports']['190']
+            data['reports']['235'] = data['reports']['190']
 
         with self.assertRaisesRegex(ValueError, 'Recheck open 13.002'):
             replay(duplicate)
+        current = transition.latest()
         with patch.object(transition, 'remote_inventory', return_value={
-                'heads': frozen['heads'].copy(), 'pulls': copy.deepcopy(frozen['pulls']),
+                'heads': current['heads'].copy(), 'pulls': copy.deepcopy(current['pulls']),
                 'ledger': 'f'*40}), self.assertRaisesRegex(ValueError, 'remote ledger'):
             transition.check_remote(transition.latest(), self.jobs)
 
         def missing_merge(*args):
             return args[-2] != frozen['pulls']['224']['head']
 
-        with patch.object(transition, 'remote_inventory', return_value=copy.deepcopy(frozen)), \
+        with patch.object(transition, 'remote_inventory', return_value=copy.deepcopy(current)), \
                 patch.object(plan, 'git_ok', side_effect=missing_merge), \
                 self.assertRaisesRegex(ValueError, 'merge ancestry of #224'):
             transition.check_remote(transition.latest(), self.jobs)
+
+    def test_no_receipt_by_pr_metadata_alone(self):
+        snapshot = transition.latest()
+        remote = copy.deepcopy(snapshot)
+        pr = remote['pulls']['216']
+        for change, why in [
+                ({}, 'Require merged'),
+                (dict(state='closed', merged_at='fixture'), 'Require merged'),
+                (dict(draft=False), 'Failed independent review'),
+                (dict(head='a'*40, target='other'), 'Require merged')]:
+            pr.update(change)
+            with self.assertRaisesRegex(ValueError, why):
+                transition.receiving_evidence(snapshot, remote, self.jobs, {})
+        pr.update(target='main')
+        with patch.object(transition, 'reviewed_control', return_value=False), \
+                self.assertRaisesRegex(ValueError, 'worker input correction'):
+            transition.receiving_evidence(snapshot, remote, self.jobs, {})
+        remote['pulls']['158']['head'] = 'b'*40
+        with self.assertRaisesRegex(ValueError, 'Reconcile PR #158'):
+            transition.received(snapshot, remote, self.jobs, {})
+
+    def test_live_reconciliation_and_race(self):
+        snapshot = transition.latest()
+        keys = ('main', 'heads', 'pulls', 'ledger', 'main_protected', 'status_enforcement',
+                'rules', 'receipts', 'claims', 'expired')
+        current = copy.deepcopy({name: snapshot[name] for name in keys})
+        current['pulls']['156']['head'] = current['heads'][snapshot['pulls']['156']['branch']] = 'e'*40
+        with patch.object(plan, 'git_ok', return_value=True), \
+                patch.object(transition, 'remote_inventory', return_value=current), \
+                patch.object(transition, 'control_evidence', return_value={'current':'13B'}):
+            self.assertEqual(transition.check_remote(snapshot, self.jobs), snapshot)
+        current['pulls']['216'].update(state='closed', draft=False, merged_at='fixture')
+        with patch.object(plan, 'git_ok', return_value=True), \
+                patch.object(transition, 'remote_inventory', side_effect=[current, current | {'ledger': 'a'*40}]), \
+                patch.object(transition, 'received', return_value={'current':'14'}), \
+                self.assertRaisesRegex(ValueError, 'Inventory moved'):
+            transition.check_remote(snapshot, self.jobs)
+
+    def test_control_proposal_refuses_unreviewed_source(self):
+        with self.assertRaisesRegex(ValueError, 'changed returns'):
+            transition.compatible_returns('def carried(data, row, cwd=None): pass')

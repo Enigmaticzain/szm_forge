@@ -77,7 +77,17 @@ def forecast(groups, service, *, offset=0, provider=None, queued=0, history=Fals
                     sessions=2 * (len(rows) + len(retry) + attempts),
                     test_wait=waits['test'], review_wait=waits['review'],
                     writer_wait=waits['write'], integration=gate['hours'] * scale * attempts)
-        if history:
+        if callable(history):
+            # Price each issue, B authorization and retry. A supplied page delay
+            # models serialized requests on a single control machine.
+            calls, seconds = history(prior, len(rows)+2+len(retry)+2*(attempts-1))
+            if gate['dates'][0] == '2027-12-31':
+                close_calls, close_seconds = history(prior + len(rows) + 1, 1)
+                calls += close_calls
+                seconds += close_seconds
+            cost['calls'] += calls
+            duration += seconds / 60
+        elif history:
             # At least one protected history pass per launch and another for finish.
             # Each prior ID costs one inspect call. Exclude all other lookups here.
             cost['calls'] += prior * (len(rows) + 2)

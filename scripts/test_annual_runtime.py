@@ -141,6 +141,55 @@ class Operator(unittest.TestCase):
             rt.authorize(self.gate,88,'d'*40,self.base)
             replay.assert_called_once()
 
+    def test_progress_counts_only_received_batches(self):
+        groups = list(annual.generate())
+        self.assertEqual(rt.progress(groups,0)['core'],0)
+        self.assertEqual(rt.progress(groups,41),dict(core=800,monthly=4,integrations=41,
+                                                    target_core=10400,last_verified='108B.001'))
+        self.assertEqual(rt.progress(groups,532),dict(core=10400,monthly=48,integrations=532,
+                                                     target_core=10400,last_verified='599B.001'))
+
+    def test_migration_binds_owner_review_product_tree_and_ancestry(self):
+        policy = dict(activation_pr=40,bridge='5'*40)
+        sha, head = '1'*40, '2'*40
+        pr = dict(mergeCommit={'oid':sha},headRefOid=head,commits={'nodes':[{'commit':{'oid':head}}]},
+                  baseRefName='main',isDraft=False,state='MERGED',headRepository={'nameWithOwner':rt.REPO},
+                  mergedBy={'login':rt.REPO.split('/')[0]})
+        finish = Mock()
+        finish.inspect.return_value=({},pr,'ops-migration','viewer')
+        finish.ci.return_value = finish.approval.return_value = None
+        def verify():
+            return rt.activation(finish,policy)
+        def reads():
+            return [head,'tree','tree','policy','policy','']
+        with patch.object(rt,'secure_checks') as security, patch.object(rt,'git') as git, \
+                patch.object(plan,'git_ok',return_value=True) as ancestor:
+            git.side_effect=reads()
+            self.assertEqual(verify(),sha)
+            self.assertEqual(security.call_count,2)
+            for change in [dict(isDraft=True),dict(baseRefName='other'),dict(state='OPEN'),
+                           dict(mergedBy={'login':'other'}),dict(headRepository=None)]:
+                with self.assertRaises(ValueError),patch.dict(pr,change):
+                    verify()
+            finish.approval.return_value=('REVIEW','missing')
+            with self.assertRaises(ValueError):
+                verify()
+            finish.approval.return_value=None
+            for i in (0,2,4,5):
+                rows=reads()
+                rows[i]='different'
+                git.side_effect=rows
+                with self.assertRaises(ValueError):
+                    verify()
+            ancestor.return_value=False
+            with self.assertRaises(ValueError):
+                verify()
+
+    def test_diagnostic_and_rebuild_modes_do_not_launch(self):
+        for option in ('--index-audit','--rebuild-index'):
+            with self.assertRaises(ValueError):
+                rt.cli([option,'--launch','--task','68.001','--live','--holder','user','--branch','topic'])
+
     def test_bundle_and_failed_receiving_ci(self):
         pulls = self.all_prs | {self.gate:[pr()]}
         record = rt.bundle(self.group,self.base,pulls)
