@@ -23,7 +23,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # actions/checkout v4 (SHA-pinned)
+        with:
+          persist-credentials: false  # least privilege: CI never pushes
       - name: Install distribution solvers
         run: |
           sudo apt-get update

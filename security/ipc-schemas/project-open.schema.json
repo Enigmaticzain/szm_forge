@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://szm.example/schemas/project-open.schema.json",
+  "title": "SZM project open request",
+  "description": "Payload for native-command type 'project.open'. Paths are relative to the user-selected project root; absolute paths, traversal and remote URIs are rejected by the native validator.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["path"],
+  "properties": {
+    "path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "pattern": "^[^/\\\\][^\\\\]*$|^[^/\\\\]*$"
+    },
+    "read_only": {"type": "boolean"},
+    "schema_version": {"type": ["integer", "string"]}
+  }
+}

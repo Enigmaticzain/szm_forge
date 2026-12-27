@@ -7,3 +7,27 @@
 .github/workflows/repository-governance.yml @Enigmaticzain
 scripts/repo_guard.py @Enigmaticzain
 scripts/repository_governance_check.py @Enigmaticzain
+
+# ---------------------------------------------------------------------------
+# Security-critical surfaces (see docs/security/ADMIN_SETUP_CHECKLIST.md).
+# The default `*` rule already names the owner; these entries make the security
+# boundary explicit so a future ruleset can require code-owner review here even
+# if ordinary development is left on a lighter path.
+# ---------------------------------------------------------------------------
+/.github/workflows/ @Enigmaticzain
+/.github/CODEOWNERS @Enigmaticzain
+/SECURITY.md @Enigmaticzain
+/security/ @Enigmaticzain
+/scripts/security/ @Enigmaticzain
+/tests/security/ @Enigmaticzain
+/CMakeLists.txt @Enigmaticzain
+/.gitmodules @Enigmaticzain
+/.mcp.json @Enigmaticzain
+/.opencode.json @Enigmaticzain
+/.claude/ @Enigmaticzain
+/.agents/ @Enigmaticzain
+/AGENTS.md @Enigmaticzain
+/scripts/bootstrap.sh @Enigmaticzain
+/scripts/setup_agent_resources.sh @Enigmaticzain
+/scripts/setup-integrations.sh @Enigmaticzain
+/scripts/package_appimage.sh @Enigmaticzain
