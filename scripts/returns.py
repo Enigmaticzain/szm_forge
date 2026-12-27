@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import unicodedata
 
 TASK = r"(?:[1-9]\d*B?\.\d{3}|ops-[a-z0-9]+(?:-[a-z0-9]+)*)"
 TITLE = re.compile(rf"^\[({TASK})\]\s+\S")
@@ -65,6 +66,17 @@ def git(*args, cwd=None):
 def path(task):
     require(re.fullmatch(TASK, task), "Use a plan ID or a unique ops-name")
     return Path("docs/reports") / task / "return.json"
+
+
+def review_file(task):
+    """Post-merge independent replay record for *task*, published on main.
+
+    Read only from ``main`` by finish.py. A merged PR's merge commit cannot
+    carry a replay added afterwards, so a linked ops PR publishes the
+    validated record here instead of editing the immutable merge commit.
+    """
+    require(re.fullmatch(TASK, task), "Use a plan ID or a unique ops-name")
+    return Path("docs/reports") / task / "review.json"
 
 
 def template(task, base, tested):
@@ -246,16 +258,35 @@ def rows_for(criteria):
             for tag, text in criteria.items()]
 
 
+_CRITERION_SYMBOLS = str.maketrans({
+    "×": "x", "✕": "x", "≤": "<=", "≥": ">=", "–": "-", "—": "-",
+    "−": "-", "‘": "'", "’": "'", "“": '"', "”": '"', "…": "...",
+})
+
+
+def criterion_text(text):
+    """Canonical form for comparing a return row with its brief criterion.
+
+    Briefs use symbols (``×``, ``≤``) that authors routinely type as ASCII
+    (``x``, ``<=``). 21.001 was merged ready but permanently failed exact
+    coverage for that reason alone, and a published ready return may not be
+    rewritten. Normalising symbols and whitespace keeps the comparison
+    strict about wording while accepting the same criterion typed plainly.
+    """
+    return " ".join(unicodedata.normalize("NFKC", text).translate(_CRITERION_SYMBOLS).split())
+
+
 def coverage(data, criteria):
     if data["status"] != "ready" or not criteria:
         return
     checks = data["checks"]
-    briefed = {f"{tag} {text}" for tag, text in criteria.items()}
-    require(all(r["result"] == "pass" or awaits_review(data["task"], r) and r["expected"] in briefed
+    briefed = {criterion_text(f"{tag} {text}") for tag, text in criteria.items()}
+    require(all(r["result"] == "pass" or awaits_review(data["task"], r)
+                and criterion_text(r["expected"]) in briefed
                 for r in checks),
             "Resolve skipped checks before ready. Describe optional exclusions in remaining.")
     missing = [tag for tag, text in criteria.items()
-               if not any(r["expected"] == f"{tag} {text}" for r in checks)]
+               if not any(criterion_text(r["expected"]) == criterion_text(f"{tag} {text}") for r in checks)]
     require(not missing, f"{data['task']} needs passing evidence for {' '.join(missing)}. "
             "Run returns.py criteria ID and fill the missing rows on this PR.")
 

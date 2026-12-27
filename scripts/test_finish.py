@@ -47,6 +47,7 @@ class FinishTests(unittest.TestCase):
         self.data["owner"] = "agent A"
         for name, result in (("inspect", (self.repo, self.pr, TASK, LOGIN)),
                              ("report", self.data), ("candidate", None), ("on_main", True),
+                             ("published_replay", None),
                              ("api", dict(object={"sha": MAIN}, merged=True, sha=MERGE, permission="write"))):
             mock = patch.object(finish, name, return_value=result)
             setattr(self, name, mock.start())
@@ -181,6 +182,35 @@ class FinishTests(unittest.TestCase):
         self.assertEqual(finish.follow(7)[0], "VERIFY_MAIN")
         self.api.assert_not_called()
 
+    def test_merged_pr_accepts_supplied_post_merge_replay(self):
+        # #191 class: merged through the UI with no replay in the merge
+        # commit. The integrator's trusted record can now verify it
+        # without --integrate and without any write.
+        self.pr.update(state="MERGED", mergeCommit=commit(True))
+        self.assertEqual(finish.follow(7)[0], "REVIEW")
+        self.assertEqual(finish.follow(7, None, self.record)[0], "DONE")
+        with self.assertRaises(ValueError):
+            finish.follow(7, None, dict(self.record, reviewer="agent A"))
+        self.api.assert_not_called()
+
+    def test_merged_pr_accepts_published_review_record(self):
+        self.pr.update(state="MERGED", mergeCommit=commit(True))
+        self.published_replay.return_value = finish.PREFIX + "{}"
+        self.assertEqual(finish.follow(7)[0], "DONE")
+        self.published_replay.assert_called_once_with(TASK, HEAD, "agent A", [])
+        self.api.assert_not_called()
+
+    def test_merged_pr_with_unfinished_return_routes_to_followup(self):
+        # 14.002/17.001 class: merged with a working return. finish must
+        # not crash with pre-merge CHECK wording; it routes to a linked
+        # follow-up PR that can actually be written.
+        self.pr.update(state="MERGED", mergeCommit=commit(True))
+        self.report.side_effect = ValueError(f"{TASK} is unfinished. Keep its PR in draft.")
+        state, message = finish.follow(7)
+        self.assertEqual(state, "REPAIR")
+        self.assertIn("linked follow-up PR", message)
+        self.assertNotIn("Keep its PR in draft", message)
+
     def test_merged_pr_with_only_generic_approval_still_needs_c2_evidence(self):
         self.data["checks"].append(dict(command="independent replay", expected="[C2] A separate reviewer repeats it.",
                                         observed="not run by the author", result="not-run"))
@@ -221,6 +251,22 @@ class CoverageTests(unittest.TestCase):
             returns.coverage(row, expected)
         row["checks"].pop()
         with self.assertRaisesRegex(ValueError, "negative"):
+            returns.coverage(row, expected)
+
+    def test_coverage_accepts_ascii_symbols_for_brief_symbols(self):
+        # 21.001 regression: the brief says "M8 × 1.25 ... ≤250 ms" and the
+        # merged ready return typed "x" and "<=". Exact matching made the
+        # merged PR permanently CHECK; a genuinely different criterion
+        # must still fail.
+        expected = returns.checklist("21.001")
+        row = sample("21.001", dispatch.SOURCE, HEAD)
+        row["checks"] = [dict(c, command="test", observed="measured", result="pass")
+                         for c in returns.rows_for(expected)]
+        for check in row["checks"]:
+            check["expected"] = check["expected"].replace("×", "x").replace("≤", "<=")
+        returns.coverage(row, expected)
+        row["checks"][1]["expected"] = "[C2] An entirely different criterion about elephants"
+        with self.assertRaisesRegex(ValueError, r"\[C2\]"):
             returns.coverage(row, expected)
 
     def test_live_integration_continues_existing_pr(self):

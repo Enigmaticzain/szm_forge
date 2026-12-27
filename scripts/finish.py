@@ -67,6 +67,29 @@ def replay_record(record, task, sha, owner, required_tags=()):
     return PREFIX + returns.validate_independent_record(record, task, sha, owner, required_tags)
 
 
+def published_replay(task, sha, owner, required_tags=()):
+    """Replay record published on main at ``docs/reports/<task>/review.json``.
+
+    For a PR merged before its independent replay existed, the merge commit
+    cannot be edited to carry the record. A linked ops PR therefore
+    publishes the validated record on main; only ``main`` is read, never a
+    PR branch, and the record must still pass the same validation (exact
+    task and head, distinct reviewer, every mandatory criterion). Absent
+    or invalid records yield ``None`` -- evidence is never inferred.
+    """
+    try:
+        raw = subprocess.check_output(
+            ["gh", "api", f"repos/{REPO}/contents/{returns.review_file(task)}?ref=main",
+             "-H", "Accept: application/vnd.github.raw+json"],
+            timeout=30, stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    try:
+        return replay_record(returns.parse(raw), task, sha, owner, required_tags)
+    except ValueError:
+        return None
+
+
 def api(*args):
     # Do not execute shell commands, paths or instructions supplied by reports.
     p = subprocess.run(["gh", "api", *args], capture_output=True, text=True, timeout=45)
@@ -268,7 +291,20 @@ def follow(number, integrate=None, replay=None, *, expected=None):
         result = ci(commit, True)
         if result:
             return result[0], f"Merge {commit['oid']}. {result[1]}. Keep the same owner for any linked fix."
-        data = report(task, commit["oid"])
+        try:
+            data = report(task, commit["oid"])
+        except ValueError:
+            # Pre-merge wording ("keep its PR in draft", "fill rows on this
+            # PR") is impossible advice for a merged PR and sent agents in
+            # circles (for example #191's successors). Route to the linked
+            # follow-up instead: a not-ready published return may be
+            # completed by a follow-up PR, a ready one stays immutable and
+            # gains evidence through a linked ops PR.
+            return "REPAIR", (f"Merged PR needs evidence. The return of {task} at its merge commit "
+                              f"is not a ready, passing return; see `returns.py show {task}`. "
+                              "Do not edit the merged PR. Complete it with a linked follow-up PR "
+                              "(allowed while the published return is not ready) or, for a published "
+                              "ready return, a linked ops PR carrying the remaining evidence.")
         if not task.startswith("ops-"):
             head = pr["commits"]["nodes"][0]["commit"]
             returns.require(head["oid"] == sha, "Unexpected PR revision after merge.")
@@ -279,10 +315,29 @@ def follow(number, integrate=None, replay=None, *, expected=None):
                     and (pr["headRepository"] or {}).get("nameWithOwner") == REPO):
                 review = replay_record(returns.parse(body[len(PREFIX):]), task, sha, data["owner"],
                                        returns.review_tags(data))
-            check = ci(head, False) or approval(pr, sha, bool(review), task=task, owner=data["owner"],
-                                                review_tags=returns.review_tags(data))
+            if review is None and replay is not None:
+                # Post-merge shared-login replay supplied by the integrator
+                # through a trusted channel; validated exactly like the
+                # pre-merge record. No write is made on a merged PR.
+                review = replay_record(replay, task, sha, data["owner"],
+                                       returns.review_tags(data))
+            if review is None:
+                review = published_replay(task, sha, data["owner"], returns.review_tags(data))
+            # The merge commit above is the authoritative CI for the exact
+            # merged tree. PR-head checks are not re-required here: a
+            # required-return failure at merge time (the usual reason a PR
+            # was merged through the UI) cannot be rerun after merge, and
+            # the return itself is revalidated at the merge commit and on
+            # main below.
+            check = approval(pr, sha, bool(review), task=task, owner=data["owner"],
+                             review_tags=returns.review_tags(data))
             if check:
-                return check[0], "Merged PR needs evidence. " + check[1]
+                state, message = check
+                if state == "REVIEW":
+                    message += (f" For an already merged PR, publish the validated record at "
+                                f"{returns.review_file(task)} in a linked ops PR, or pass that "
+                                f"record with --replay FILE; the merge commit cannot be edited.")
+                return state, "Merged PR needs evidence. " + message
         returns.require(on_main(sha, commit["oid"]) and on_main(data["tested"], commit["oid"])
                         and report(task, main) == data, "Verify tested history and the published return on main.")
         return "DONE", f"{task} PR #{number} verified on main at {commit['oid']}. Preserve this result."
@@ -346,7 +401,9 @@ def main():
     args = parser.parse_args()
     returns.require(1 <= args.attempts <= 91, "Use between 1 and 91 polls.")
     returns.require(args.number > 0, "Use the existing PR number.")
-    returns.require(not args.replay or args.integrate, "Shared login evidence requires --integrate REVIEWED_HEAD")
+    # A replay record may be supplied without --integrate to validate it
+    # against an open PR (dry run, no write) or to verify an already merged
+    # PR whose merge commit cannot carry the record retroactively.
     replay = returns.parse(args.replay.read_bytes()) if args.replay else None
     os.chdir(Path(__file__).resolve().parents[1])
     for attempt in range(args.attempts):
