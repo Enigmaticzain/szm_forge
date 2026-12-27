@@ -2,7 +2,7 @@
   "task": "ops-engineering-intelligence",
   "status": "working",
   "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
-  "tested": "5df0758ee3723fb2b50b3a34015e8a7478692863",
+  "tested": "80afc17e8bf43de77f68f2f21d8291bfdadf89e8",
   "owner": "Engineering Intelligence Library research maintainer",
   "summary": "27 December 2026. Third checkpoint on draft PR 158. 485 records, 117 distinct repositories, 57 technical reviews, 100 registered experiments, 50 isolated comparisons, 18 portable skills and 23 additional SciPy controls. See FINAL_REPORT.md, INVENTORY.json and CONTINUE.md. No production edits or merges.",
   "skills": "Used the repository replay and feature reconstruction procedures and bounded dataset inspection. Added worked procedures for rotor balance, component evidence, CAD revision lineage and transient restart.",
@@ -29,13 +29,13 @@
     {
       "command": "python3 -B docs/engineering/research/library.py export && python3 -B docs/engineering/research/catalog.py --export",
       "expected": "Match the clean tested SHA and original IDs. Resolve assignment suggestions with the documented Python reader.",
-      "observed": "Both exports passed from clean research commit 5df0758ee3723fb2b50b3a34015e8a7478692863.",
+      "observed": "Both exports passed from clean research commit 80afc17e8bf43de77f68f2f21d8291bfdadf89e8.",
       "result": "pass"
     },
     {
       "command": "python3 -B -m unittest docs.engineering.research.library_checks docs.engineering.research.lab.checks docs.engineering.research.stage_checks",
       "expected": "Exercise bad metadata, unapproved claims, incorrect units, unrelated databases, failed refreshes and analytical controls.",
-      "observed": "34 tests passed on each of the four product input sets. SQLite build and update indexed 485 rows. The first rotor acceleration experiment was EXP-0251.",
+      "observed": "34 tests passed on each of the five product input sets. SQLite build and update indexed 485 rows. The first rotor acceleration experiment was EXP-0251.",
       "result": "pass"
     },
     {
@@ -113,7 +113,7 @@
     {
       "command": "python -B -m docs.engineering.research.trials.revalidate --check",
       "expected": "Run all 100 experiments with rejection cases on each reviewed input set.",
-      "observed": "100 passed on each of d460619d3, a65c9ab12, 0b1521e7 and main 87d74bdfa. The versioned gear and sketch expectations are the only numerical differences. Main required additional rights metadata before the final replay.",
+      "observed": "100 passed on each of d460619d3, a65c9ab12, 0b1521e7 and main 87d74bdfa and 5cc2c222d. The versioned gear and sketch expectations are the only numerical differences. Main required additional rights metadata before the final replay.",
       "result": "pass"
     },
     {
@@ -157,6 +157,30 @@
       "expected": "Refuse inconsistent physical values and incomplete evidence on 0b1521e7.",
       "observed": "43 passed and 34 failed. The isolated integrity file reproduced all 34 failures with eight passes. Review trials/products/diagnostics.json before adoption. No solver code changed here.",
       "result": "fail"
+    },
+    {
+      "command": "python -B -m pytest -q -p no:cacheprovider tests/test_family_occurrence.py tests/test_cad_catalog_contract.py",
+      "expected": "Check CAD family occurrence and catalogue contracts on main 87d74bdfa.",
+      "observed": "29 passed with 77 warnings.",
+      "result": "pass"
+    },
+    {
+      "command": "python -B -m docs.engineering.research.trials.revalidate --capture 5cc2c222dbda18180f8c05571dd58a9a0303f378 --changed-from 87d74bdfa2f33cd3582ba32a1b3a93b7569efb97",
+      "expected": "Check the assembly mate update on main against the previous main capture.",
+      "observed": "The previous research revision failed EXP-0273 on the new computed mate report. After distinguishing computed evidence from stored data, 11 reruns and 89 carried outcomes matched the independent full capture.",
+      "result": "pass"
+    },
+    {
+      "command": "python -B -m unittest docs.engineering.research.trials.lineage.checks",
+      "expected": "Reject changes to stored data, unexpected view fields, stale revisions and wrong verification flags.",
+      "observed": "All four tests passed. The complete authored revision must still match after reopening.",
+      "result": "pass"
+    },
+    {
+      "command": "python -B -m pytest -q -p no:cacheprovider -rs tests/test_mate_reference_preservation.py",
+      "expected": "Check ambiguous face references, malformed input handling and exact plate behavior on 5cc2c222d.",
+      "observed": "Seven passed. Four exact plate checks skipped for unavailable service OpenCascade. W11-13 remains open.",
+      "result": "pass"
     }
   ]
 }
