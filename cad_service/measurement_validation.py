@@ -214,10 +214,17 @@ def assembly(report, document=None, *, occurrences=None):
             "inconsistent item-to-row map")
     labels = {i: label for row in report["bom"] for i, label in zip(row["item_indices"], row["item_labels"])}
     identities = set()
+    representations = set()
     boxes, centers, tensors = [], [], []
     for i, item in enumerate(items):
         require(isinstance(item, dict) and type(item.get("index")) is int and item["index"] == i,
                 "invalid assembly index")
+        representation = item.get("geometry_representation")
+        method = item.get("measurement_method")
+        require((representation, method) in (("exact_brep", "OpenCascade_GProp"),
+                                              ("triangulated_solid", "mesh_integration")),
+                "incorrect component representation or method")
+        representations.add((representation, method))
         key = item.get("occurrence_id")
         require(isinstance(key, str) and key.strip() and key not in identities, "duplicate occurrence ID")
         identities.add(key)
@@ -244,6 +251,9 @@ def assembly(report, document=None, *, occurrences=None):
         else:
             equal(item.get("mass_kg"), row["unit_mass_kg"], "component mass")
         tensors.append(inertia(item["inertia_kg_m2"]) if item.get("inertia_kg_m2") is not None else None)
+    expected_pair = next(iter(representations)) if len(representations) == 1 else ("mixed", "mixed")
+    require((report.get("geometry_representation"), report.get("measurement_method")) == expected_pair,
+            "inconsistent assembly measurement provenance")
     lo, hi = bounds(system.get("bounds"))
     for key, ref in (("min", [min(b[0][j] for b in boxes) for j in range(3)]),
                      ("max", [max(b[1][j] for b in boxes) for j in range(3)]),
