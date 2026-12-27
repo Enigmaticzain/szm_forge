@@ -27,8 +27,11 @@ import io
 import json
 import math
 import os
+import re
+import sqlite3
 import tempfile
 import threading
+import time
 import uuid
 from collections import OrderedDict
 from pathlib import Path
@@ -290,6 +293,7 @@ try:  # package context (uvicorn cad_service.main:app)
         ALLOWED_USES, part_source_manifest, build_pack, build_notice,
         validate_part_source, is_approved_for_use, synthetic_family,
         filter_pack_records, _catalogue_provenance,
+        catalogue_variants, synthetic_catalogue_variants,
     )
 except ImportError:  # flat context (uvicorn main:app inside cad_service/)
     from standard_parts import (  # type: ignore[no-redef]
@@ -300,6 +304,7 @@ except ImportError:  # flat context (uvicorn main:app inside cad_service/)
         ALLOWED_USES, part_source_manifest, build_pack, build_notice,
         validate_part_source, is_approved_for_use, synthetic_family,
         filter_pack_records, _catalogue_provenance,
+        catalogue_variants, synthetic_catalogue_variants,
     )
 
 
@@ -1616,6 +1621,387 @@ def catalog_contract():
     }
     _CATALOG_CONTRACT_CACHE.update(result)
     return result
+
+
+# ---------------------------------------------------------------------------
+# Offline searchable part catalogue — assignment 21.001
+#
+# Builds a local SQLite FTS5 index over the catalogue variant records
+# (:func:`catalogue_variants`, generated from the same dimension tables the
+# builder reads) so the picker can search *offline* — no network, no per-query
+# table sweep. A structured ``catalogue_variants`` table carries the exact
+# recipe, revision, coverage and source for each variant; the FTS5 table
+# carries the ranked search text. When FTS5 is unavailable (a SQLite build
+# without the extension) the search falls back to a LIKE scan over the same
+# structured table — same filters, same ranking contract, just slower.
+#
+# No silent substitution: a thread query's pitch becomes an *exact* structured
+# filter (M8 × 1.25 excludes the M8x1 fine-pitch record). When an exact pitch
+# has no match, same-diameter alternatives are returned as an explicit
+# ``suggestions`` list (the FreeCAD_FastenersWB ``FindClosest`` idea, reused as
+# a suggestion rather than a substitute).
+# ---------------------------------------------------------------------------
+
+_FTS5_AVAILABLE: Optional[bool] = None
+
+
+def _fts5_available() -> bool:
+    """Probe once whether this SQLite build exposes the FTS5 extension."""
+    global _FTS5_AVAILABLE
+    if _FTS5_AVAILABLE is None:
+        try:
+            probe = sqlite3.connect(":memory:")
+            probe.execute("CREATE VIRTUAL TABLE _probe USING fts5(x)")
+            probe.close()
+            _FTS5_AVAILABLE = True
+        except sqlite3.OperationalError:
+            _FTS5_AVAILABLE = False
+    return _FTS5_AVAILABLE
+
+
+# Module-level in-memory index. Built on demand / on POST /cad/catalogue/index.
+_CATALOGUE_INDEX: Optional[sqlite3.Connection] = None
+_CATALOGUE_INDEX_STATS: Dict[str, Any] = {
+    "indexed": False,
+    "records": 0,
+    "source": "catalogue",
+    "fts5_available": _fts5_available(),
+    "cold_index_ms": None,
+    "built_at": None,
+}
+_CATALOGUE_INDEX_LOCK = threading.Lock()
+
+
+def _catalogue_index_connect() -> sqlite3.Connection:
+    """Return (creating if needed) the in-memory catalogue index connection."""
+    global _CATALOGUE_INDEX
+    if _CATALOGUE_INDEX is None:
+        conn = sqlite3.connect(":memory:", check_same_thread=False)
+        conn.row_factory = sqlite3.Row
+        conn.execute(
+            "CREATE TABLE catalogue_variants ("
+            " variant_id TEXT PRIMARY KEY, part TEXT, category TEXT, spec_kind TEXT,"
+            " label TEXT, source TEXT, param TEXT, value TEXT, family TEXT, unit TEXT,"
+            " designation TEXT, diameter_mm REAL, pitch_mm REAL, material TEXT,"
+            " params_json TEXT, revision TEXT, coverage TEXT, source_url TEXT,"
+            " standard TEXT, buildable INTEGER, search_text TEXT)"
+        )
+        if _fts5_available():
+            conn.execute(
+                "CREATE VIRTUAL TABLE catalogue_fts USING fts5("
+                " search_text, family, designation, part, label,"
+                " variant_id UNINDEXED)"
+            )
+        _CATALOGUE_INDEX = conn
+    return _CATALOGUE_INDEX
+
+
+def _catalogue_index_build(records: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """(Re)build the in-memory index from *records*. Returns index stats."""
+    global _CATALOGUE_INDEX
+    with _CATALOGUE_INDEX_LOCK:
+        started = time.perf_counter()
+        conn = _catalogue_index_connect()
+        # Reset both tables (FTS5 has no DROP-friendly CASCADE; recreate the
+        # virtual table by dropping it first when it exists).
+        conn.execute("DELETE FROM catalogue_variants")
+        if _fts5_available():
+            conn.execute("DROP TABLE IF EXISTS catalogue_fts")
+            conn.execute(
+                "CREATE VIRTUAL TABLE catalogue_fts USING fts5("
+                " search_text, family, designation, part, label,"
+                " variant_id UNINDEXED)"
+            )
+        conn.executemany(
+            "INSERT INTO catalogue_variants VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            [
+                (
+                    r["variant_id"], r["part"], r["category"], r["spec_kind"],
+                    r["label"], r["source"], r["param"], r["value"], r["family"],
+                    r["unit"], r["designation"], r["diameter_mm"], r["pitch_mm"],
+                    r["material"], json.dumps(r["params"], sort_keys=True),
+                    r["revision"], r["coverage"], r["source_url"],
+                    r["standard"], 1 if r.get("buildable") else 0, r["search_text"],
+                )
+                for r in records
+            ],
+        )
+        if _fts5_available():
+            conn.executemany(
+                "INSERT INTO catalogue_fts(search_text, family, designation, part,"
+                " label, variant_id) VALUES (?,?,?,?,?,?)",
+                [
+                    (r["search_text"], r["family"], r["designation"], r["part"],
+                     r["label"], r["variant_id"])
+                    for r in records
+                ],
+            )
+        conn.commit()
+        cold_ms = round((time.perf_counter() - started) * 1000.0, 3)
+        _CATALOGUE_INDEX_STATS.update({
+            "indexed": True,
+            "records": len(records),
+            "source": "catalogue",
+            "fts5_available": _fts5_available(),
+            "cold_index_ms": cold_ms,
+            "built_at": time.time(),
+        })
+        return dict(_CATALOGUE_INDEX_STATS)
+
+
+# Thread designations we can parse out of a free-text query for exact
+# diameter/pitch filtering: M8, M8x1, M8 × 1.25, 1/4-20, 5/16-18, …
+# Whitespace around the ×/x separator is allowed; thread_diameter_pitch strips
+# it before matching.
+_THREAD_QUERY_RE = re.compile(
+    r"\b(M\d+(?:\s*[xX×]\s*\d+(?:\.\d+)?)?|\d+/\d+-\d+)\b", re.IGNORECASE)
+
+
+def _catalogue_parse_query(q: str):
+    """Extract ``(diameter_mm, pitch_mm, designation)`` from a free-text query.
+
+    Uses the builder's own ``thread_diameter_pitch`` so the index and builder
+    agree. Returns ``(None, None, None)`` when no thread designation is present
+    or the designation is not resolvable.
+    """
+    if not q:
+        return None, None, None
+    for m in _THREAD_QUERY_RE.finditer(q):
+        token = m.group(1)
+        try:
+            dia, pitch = thread_diameter_pitch(token)
+            return dia, pitch, token
+        except Exception:  # noqa: BLE001 — keep scanning other matches
+            continue
+    return None, None, None
+
+
+def _catalogue_fts_query(q: str) -> str:
+    """Build a safe FTS5 MATCH query from a free-text string.
+
+    Tokens are lowercased alphanumeric runs; each is double-quoted and joined
+    with OR so a query never raises an FTS5 syntax error on user input
+    (``×``, ``/``, ``-`` etc. are simply not tokens).
+    """
+    tokens = re.findall(r"[A-Za-z0-9]+", q or "")
+    seen: List[str] = []
+    for tok in tokens:
+        low = tok.lower()
+        if low not in seen:
+            seen.append(low)
+    if not seen:
+        return ""
+    return " OR ".join(f'"{t}"' for t in seen)
+
+
+def _catalogue_row_to_result(row: sqlite3.Row) -> Dict[str, Any]:
+    return {
+        "variant_id": row["variant_id"],
+        "part": row["part"],
+        "category": row["category"],
+        "spec_kind": row["spec_kind"],
+        "label": row["label"],
+        "param": row["param"],
+        "value": row["value"],
+        "designation": row["designation"],
+        "family": row["family"],
+        "unit": row["unit"],
+        "diameter_mm": row["diameter_mm"],
+        "pitch_mm": row["pitch_mm"],
+        "material": row["material"],
+        "params": json.loads(row["params_json"]),
+        "revision": row["revision"],
+        "coverage": row["coverage"],
+        "source": row["standard"],
+        "source_url": row["source_url"],
+        "buildable": bool(row["buildable"]),
+    }
+
+
+def _catalogue_search(
+    q: str,
+    family: Optional[str] = None,
+    unit: Optional[str] = None,
+    material: Optional[str] = None,
+    diameter_mm: Optional[float] = None,
+    pitch_mm: Optional[float] = None,
+    page: int = 1,
+    page_size: int = 25,
+) -> Dict[str, Any]:
+    """Search the offline index with FTS5 ranking (or LIKE fallback).
+
+    Deterministic ranking: FTS5 ``bm25`` (lower = better) with ``variant_id``
+    as the tiebreak; the LIKE fallback ranks by match-token count then
+    ``variant_id``. Structured filters (family/unit/material + the parsed
+    diameter/pitch) are applied as exact WHERE predicates so a pitch query
+    never returns a different-pitch same-diameter record.
+    """
+    page = max(1, int(page))
+    page_size = max(1, min(100, int(page_size)))
+    conn = _catalogue_index_connect()
+    fts = _fts5_available()
+
+    # Parse a thread designation out of the query for exact dia/pitch filtering.
+    parsed_dia, parsed_pitch, parsed_designation = _catalogue_parse_query(q)
+    if diameter_mm is None and parsed_dia is not None:
+        diameter_mm = parsed_dia
+    if pitch_mm is None and parsed_pitch is not None:
+        pitch_mm = parsed_pitch
+
+    where: List[str] = []
+    params: List[Any] = []
+    if family:
+        where.append("v.family = ?")
+        params.append(family)
+    if unit:
+        where.append("v.unit = ?")
+        params.append(unit)
+    if material:
+        where.append("v.material = ?")
+        params.append(material)
+    if diameter_mm is not None:
+        where.append("v.diameter_mm = ?")
+        params.append(diameter_mm)
+    if pitch_mm is not None:
+        where.append("v.pitch_mm = ?")
+        params.append(pitch_mm)
+    where_sql = ("WHERE " + " AND ".join(where)) if where else ""
+
+    fts_query = _catalogue_fts_query(q)
+    suggestions: List[Dict[str, Any]] = []
+
+    if fts and fts_query:
+        rank_sql = (
+            "SELECT v.*, bm25(catalogue_fts) AS rank FROM catalogue_fts f "
+            "JOIN catalogue_variants v ON v.variant_id = f.variant_id "
+            f"{where_sql} AND catalogue_fts MATCH ?"
+        )
+        rank_params = params + [fts_query]
+        rows = conn.execute(
+            rank_sql, rank_params).fetchall()
+        rows.sort(key=lambda r: (r["rank"], r["variant_id"]))
+        engine = "fts5"
+    else:
+        # Fallback without FTS5 (or no tokenizable query): LIKE scan over the
+        # structured table. Rank by the number of distinct query tokens found
+        # in search_text, then by variant_id for determinism.
+        tokens = [t for t in re.findall(r"[A-Za-z0-9]+", q or "") if t]
+        sql = f"SELECT v.* FROM catalogue_variants v {where_sql}"
+        rows = conn.execute(sql, params).fetchall()
+        low_tokens = [t.lower() for t in tokens]
+
+        def _like_rank(r):
+            text = (r["search_text"] or "").lower()
+            hits = sum(1 for t in set(low_tokens) if t and t in text)
+            return (-hits, r["variant_id"])
+
+        rows.sort(key=_like_rank)
+        engine = "like"
+
+    total = len(rows)
+    offset = (page - 1) * page_size
+    page_rows = rows[offset:offset + page_size]
+    results = [_catalogue_row_to_result(r) for r in page_rows]
+
+    # No silent substitution: if a pitch was specified and nothing matched on
+    # the exact pitch, surface same-diameter alternatives as explicit suggestions.
+    if pitch_mm is not None and total == 0 and diameter_mm is not None:
+        sug_rows = conn.execute(
+            "SELECT v.* FROM catalogue_variants v "
+            "WHERE v.diameter_mm = ? ORDER BY v.variant_id LIMIT 5",
+            (diameter_mm,)).fetchall()
+        suggestions = [_catalogue_row_to_result(r) for r in sug_rows]
+
+    return {
+        "engine": engine,
+        "fts5_available": fts,
+        "query": q,
+        "parsed_designation": parsed_designation,
+        "diameter_mm": diameter_mm,
+        "pitch_mm": pitch_mm,
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "rows": results,
+        "suggestions": suggestions,
+        "note": ("exact pitch filter applied; alternatives are suggestions, "
+                 "not substitutions") if suggestions else None,
+    }
+
+
+class CatalogueIndexRequest(BaseModel):
+    """Build/refresh the offline catalogue index."""
+    fixture: bool = False
+    records: Optional[int] = Field(default=None, ge=1, le=50000)
+
+
+class CatalogueSearchRequest(BaseModel):
+    q: str = ""
+    family: Optional[str] = None
+    unit: Optional[str] = None
+    material: Optional[str] = None
+    diameter_mm: Optional[float] = None
+    pitch_mm: Optional[float] = None
+    page: int = 1
+    page_size: int = 25
+
+
+@app.post("/cad/catalogue/index")
+def catalogue_index_route(req: CatalogueIndexRequest):
+    """(Re)build the local offline catalogue index.
+
+    Without ``fixture`` this indexes the real catalogue
+    (:func:`catalogue_variants`). With ``fixture: true`` it indexes a
+    deterministic synthetic fixture of ``records`` (default 10,000) variants
+    for the cold-index / warm-query latency benchmark. Returns cold-index
+    latency and the record count.
+    """
+    if req.fixture:
+        n = req.records or 10000
+        records = synthetic_catalogue_variants(n=n)
+        source = f"synthetic-fixture:{n}"
+    else:
+        records = catalogue_variants()
+        source = "catalogue"
+    stats = _catalogue_index_build(records)
+    stats["source"] = source
+    return stats
+
+
+@app.get("/cad/catalogue/status")
+def catalogue_status_route():
+    """Current offline catalogue index status (no build)."""
+    conn = _catalogue_index_connect()
+    indexed = _CATALOGUE_INDEX_STATS.get("indexed", False)
+    records = 0
+    if indexed:
+        try:
+            records = conn.execute(
+                "SELECT COUNT(*) FROM catalogue_variants").fetchone()[0]
+        except sqlite3.OperationalError:
+            records = 0
+    return {
+        "indexed": indexed,
+        "records": records,
+        "source": _CATALOGUE_INDEX_STATS.get("source", "catalogue"),
+        "fts5_available": _fts5_available(),
+        "cold_index_ms": _CATALOGUE_INDEX_STATS.get("cold_index_ms"),
+        "built_at": _CATALOGUE_INDEX_STATS.get("built_at"),
+    }
+
+
+@app.post("/cad/catalogue/search")
+def catalogue_search_route(req: CatalogueSearchRequest):
+    """Search the offline catalogue index (FTS5, LIKE fallback)."""
+    if not _CATALOGUE_INDEX_STATS.get("indexed"):
+        # Auto-build the real catalogue on first search so the picker works
+        # without an explicit index call.
+        _catalogue_index_build(catalogue_variants())
+    return _catalogue_search(
+        q=req.q, family=req.family, unit=req.unit, material=req.material,
+        diameter_mm=req.diameter_mm, pitch_mm=req.pitch_mm,
+        page=req.page, page_size=req.page_size,
+    )
 
 
 @app.post("/cad/thread-compatibility")
