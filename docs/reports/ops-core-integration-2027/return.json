@@ -1,23 +1,83 @@
 {
   "task": "ops-core-integration-2027",
-  "status": "working",
+  "status": "ready",
   "base": "ff73ca64526cb29b796ae9584efe8f7393f80638",
-  "tested": "0b1f85e52ac6a2dd9163af22c1b854b1195e6a66",
+  "tested": "29922cf9a9ee249857cf814884e273abe82f470b",
   "owner": "Core engineering integration candidate maintainer",
-  "summary": "Review-only replay of PR 157 then PR 160 over ff73ca645 with the four main.py conflict regions reconciled and mesh publication guarded.",
-  "skills": "Forge reconstruction and resource sharing. Separate kernel environments, Git worktrees and temporary document stores.",
-  "sources_and_rights": "Existing project and PR 157 and 160 deltas. Synthetic assembly inputs. Retain main's permissions and service boundaries.",
-  "decisions": "Keep original PRs and history. Review the combined candidate separately before integration. Keep migration and AI activation disabled.",
-  "defects": "Mesh accepted three contradictions and EXP-0231 selected the legacy comparator after catalogue additions.",
-  "remaining": "Complete the combined replay, independent review and owner decisions.",
-  "next_owner": "Core integration candidate maintainer, then independent reviewers",
-  "resume": "git status --short --branch && git log -4 --oneline && cat docs/reports/ops-core-repairs-2027/CONTINUE.md",
-  "rollback": "Do not apply the candidate. Original main, architecture and repair history remain separately addressable. Restore copies only.",
+  "summary": "PR 234 stages 157 then 160 over current main, resolving four CAD conflict regions. Both kernels reject contradictory component measurements before reuse. The combined route rejects late or foreign classification results and fabricated exemptions. Ready for independent review only.",
+  "skills": "Forge feature reconstruction traced probe inputs through publication, cold restart and recovery. Resource sharing limited builds to two jobs, isolated kernel environments and kept the two owner rehearsals disposable.",
+  "sources_and_rights": "Existing repository implementation, fixtures, PRs 157 and 160, frozen 158 experiments and 156 verifier. Synthetic documents only. Preserved catalogue metadata and permission boundaries. No third-party assets or package installations committed.",
+  "decisions": "Retain original PR histories and evidence. Use a separate main-based candidate with the deployed readers and structured errors. Keep the universal writer, indexed edits, AI action and migrations behind their existing opt-in boundaries.",
+  "defects": "The reviewed mesh route ignored center, volume and mass contradictions. New cases exposed mixed provenance, late clash revision, two foreign result bindings, an unauthorized mate exclusion and leaking inspection test hooks. Corrected here. Stock 158 still selects the obsolete comparator for EXP-0231.",
+  "remaining": "Independent review and authorized integration are pending. Review the 158 selector and 156 pins with the owners and replay against the actual adopted tree. Two assignment 007 expected failures are excluded from passes. Four optional dataset checks were skipped. Local binary solver executables were absent. Inspect strict CI on this head. No release, device or migration qualification.",
+  "next_owner": "Independent maintenance reviewer and authorized integrator. Research and annual planning owners retain adoption of their own pins.",
+  "resume": "git status --short --branch && git log -4 --oneline && cat docs/reports/ops-core-integration-2027/CONTINUE.md && python3 -B docs/reports/ops-core-integration-2027/verify.py",
+  "rollback": "Leave the candidate unapplied. Stop trial workers and restore the whole pretrial project, spool and V1 copy together. Preserve rejected evidence. After separately authorized adoption use a reviewed revert and replay both kernels.",
   "checks": [
     {
       "command": "Run PR 158 trials/products/assembly.py in the mesh and CadQuery 2.8 environments.",
       "expected": "Expose the old acceptance of all three contradictory producer observations on mesh only.",
       "observed": "On a32664bf3 mesh returned 200 for all three. Exact returned 422. Both rejected all three after the bounded correction in 028f6e9a5.",
+      "result": "pass"
+    },
+    {
+      "command": "Run the two service environment blocks in CONTINUE.md, including tests/test_assembly_integration_integrity.py and tests/test_mate_reference_preservation.py.",
+      "expected": "Maintain the 72000 mm³, 0.54 kg reference. Reject all three contradictions, changed revisions, foreign source and unearned exclusions. Preserve partial diagnostics.",
+      "observed": "Mesh passed 575 plus 302 subtests with 12 conditional skips. Exact 2.8.0 passed 586 plus 307 with one conditional skip. Opposite kernels covered the exclusions. Four failures at 424bcad5c became six passes of six in both environments.",
+      "result": "pass"
+    },
+    {
+      "command": "bash tests/core_engineering/run.sh && bash tests/core_engineering/run_integrity.sh",
+      "expected": "Pass the original architecture, cross-language, persistence, CAD and worker checks and refuse malformed evidence through restart.",
+      "observed": "683 Python plus 77 subtests, five Node, patch replays, three HTTP restart cases and demonstrations passed. Additional 399 CAD plus 358 subtests and one opposite-kernel case, 163 worker checks and one separate test passed.",
+      "result": "pass"
+    },
+    {
+      "command": "Run the native application and CTest blocks in CONTINUE.md.",
+      "expected": "Restore two constrained occurrences on cold read and pass all original expectations, STEP and telemetry exchange.",
+      "observed": "All nine repaired cases and extended controls passed. Three workshop sessions, the STEP viewport with 520 triangles and 7374 ImGui vertices and all 13 CTests passed.",
+      "result": "pass"
+    },
+    {
+      "command": "Run the live UI profile, Vite build and Chromium checks in CONTINUE.md.",
+      "expected": "Retain definition, occurrence and result data across two file cycles with no unhandled exceptions.",
+      "observed": "545 passed, two inherited expected failures excluded. Hook cleanup removed all three shutdown errors. Chromium read 566.64 g and the correct occurrence in two isolated contexts.",
+      "result": "pass"
+    },
+    {
+      "command": "Run the solver, service boundary and Plan 04 replay commands from CONTINUE.md.",
+      "expected": "Require negative controls and reject both bad solver mutations.",
+      "observed": "99 solver, 19 gear and sketch, 17 mesh and deck, 16 boundary plus 10 subtests and 285 service tests passed. Plan 04 passed 21 references, four negative controls, 156 Python and 118 plus 130 C++ checks. Both mutants rejected.",
+      "result": "pass"
+    },
+    {
+      "command": "Run optional dataset integrations and local external solver executable discovery.",
+      "expected": "Report missing optional dependencies separately.",
+      "observed": "Four dataset checks skipped. Gmsh, CalculiX and ngspice were absent from local PATH. Check the required binary workflow on the PR.",
+      "result": "skip"
+    },
+    {
+      "command": "python -B -m experimental.core_engineering.benchmark --compare and tests/core_engineering/test_edit_transactions.py",
+      "expected": "Keep indexed state identical to full recomputation through cancelled, committed, multi-edit and history operations.",
+      "observed": "Both digest trials matched through 100000 occurrences. All 24 edits and cancellations across three saves and reopens matched the reference for 48 occurrences.",
+      "result": "pass"
+    },
+    {
+      "command": "python -B docs/reports/ops-core-integration-2027/replay_research.py /tmp/forge-fresh-captures",
+      "expected": "Expose the single known stock failure and require 100 fresh successful results with the proposed selector.",
+      "observed": "46 package manifests verified. Stock failed only EXP-0231. The one additional fingerprint passed 100 with zero carried and all other 99 values unchanged. Owner adoption pending.",
+      "result": "pass"
+    },
+    {
+      "command": "Follow the disposable annual_handoff.verify(live=True) trial in CONTINUE.md.",
+      "expected": "Reject the changed PR 160 reference and test only the four proposed replacements.",
+      "observed": "The old verifier refused the new head. Proposed pins passed live verification. Reservations 70–73 remain inactive.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B docs/reports/ops-core-integration-2027/verify.py && git diff --check ff73ca64526cb29b796ae9584efe8f7393f80638 HEAD",
+      "expected": "Preserve both parent records, runtime files and review boundaries.",
+      "observed": "Verified both records, source hashes, test-only delta, 38 matrix entries, matching edit digests and 100 observations. Repository guard reported zero findings.",
       "result": "pass"
     }
   ]
