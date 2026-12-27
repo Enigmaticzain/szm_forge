@@ -215,3 +215,131 @@ def test_contact_must_reconcile_its_authoritative_response_and_source(fault):
     registry = ResultRequestRegistry()
     with pytest.raises(ResultValidityError):
         registry.publish(source, registry.begin(source, "contact"), value)
+
+
+WASHER = {"kind": "fastener", "part": "washer", "size": "M3"}
+
+
+def assert_invalid_component(response):
+    assert response.status_code == 422, response.text[:200]
+    detail = response.json()["detail"]
+    assert detail["code"] == "INVALID_ENGINEERING_RESULT"
+    assert detail["kind"] == "assembly_report"
+    assert "item 0" in detail["reason"]
+
+
+@pytest.mark.parametrize("fault", [
+    {"center_of_mass_mm": [1100, 0, 0]}, {"volume_mm3": 1}, {"mass_kg": 80},
+    {"geometry_representation": "surface"}, {"measurement_method": "unknown"},
+    {"geometry_representation": None}, {"exact": 1}, {"density_kg_m3": 7000},
+    {"volume_mm3": True}, {"mass_kg": float("nan")}, {"units": {}},
+    {"frame": {}}, {"inertia_kg_m2": [[1, 0, 0], [0, 1, 0], [0, 0, 1]]},
+    None,
+])
+def test_component_rejection_precedes_reuse_and_publication(fault, tmp_path):
+    store = DocumentStore(tmp_path)
+    req = {"spec": ASSEMBLY, "density_kg_m3": 7500}
+    with TestClient(main.app) as client, patch.object(main, "DOCUMENT_STORE", store):
+        doc = client.post("/cad/documents", json={"name": "pair", **req}).raise_for_status().json()
+        endpoint = f"/cad/documents/{doc['id']}/derived/recompute"
+        body = {"kind": "bom", "expected_revision": 1, "result_id": "valid"}
+        client.post(endpoint, json=body).raise_for_status()
+        path = store._path(doc["id"])
+        before = path.read_bytes()
+        good = main._measure_spec(main.BoxSpec(**BOX), 7500)
+        bad = None if fault is None else good | fault
+        with patch.object(main, "_measure_spec", return_value=bad) as observe:
+            assert_invalid_component(client.post("/cad/assembly-report", json=req))
+            observe.assert_called_once()
+            assert_invalid_component(client.post(endpoint, json=body | {"result_id": "invalid"}))
+            assert observe.call_count == 2
+        assert path.read_bytes() == before
+        recovered = client.post("/cad/assembly-report", json=req).raise_for_status().json()
+        assert recovered["total"]["volume_mm3"] == 72000
+        assert recovered["total"]["mass_kg"] == pytest.approx(0.54, abs=1e-15)
+
+
+@pytest.mark.parametrize("field", [
+    "center_of_mass_mm", "volume_mm3", "surface_area_mm2", "inertia_kg_m2",
+    "bounding_box_mm", "triangles", "watertight", "provenance",
+])
+def test_mesh_evidence_binds_to_occurrence_surface_even_with_exact_kernel(field):
+    # This standard part always uses mesh integration. A plausible centroid
+    # inside its AABB, or self-consistent mass on another volume, is insufficient.
+    req = {"spec": {"kind": "assembly", "items": [{"spec": WASHER}]*2}, "density_kg_m3": 7500}
+    produce = main._measure_spec
+    def corrupt(spec, density):
+        value = produce(spec, density)
+        assert value["geometry_representation"] == "triangulated_solid"
+        if field == "provenance":
+            value.update(kernel="opencascade", geometry_representation="exact_brep",
+                         measurement_method="OpenCascade_GProp", exact=True, brep_valid=True)
+        elif field == "center_of_mass_mm":
+            value[field][0] += 0.001
+        elif field == "volume_mm3":
+            value[field] *= 2
+            value["mass_kg"] = round(value[field]*density*1e-9, 6)
+        elif field == "surface_area_mm2":
+            value[field] += 0.001
+        elif field == "inertia_kg_m2":
+            value[field] = [[float(i == j) for j in range(3)] for i in range(3)]
+        elif field == "bounding_box_mm":
+            value[field]["min"][0] -= 1
+            value[field]["max"][0] += 1
+            value[field]["size"][0] += 2
+        elif field == "triangles":
+            value[field] += 1
+        else:
+            value[field] = False
+        return value
+
+    with TestClient(main.app) as client, patch.object(main, "_measure_spec", side_effect=corrupt):
+        assert_invalid_component(client.post("/cad/assembly-report", json=req))
+
+
+def test_checked_mesh_reuse_tracks_density_and_keeps_sub_resolution_mass():
+    import math
+    items = [{"spec": WASHER, "x": i*10, "material_grade": grade, "density_kg_m3": density}
+             for i, (grade, density) in enumerate([
+                 ("A", 7500), ("B", 7500), ("C", 1), ("D", None), ("A", 7500)])]
+    req = {"spec": {"kind": "assembly", "items": items}}
+    volume = 32 * math.sin(2*math.pi/64) * (3.5**2 - 1.6**2) * 0.5
+    with TestClient(main.app) as client, patch.object(main, "_measure_spec", wraps=main._measure_spec) as spy:
+        report = client.post("/cad/assembly-report", json=req).raise_for_status().json()
+        assert [c.args[1] for c in spy.call_args_list] == [7500, 1, None]
+        assert len(report["bom"]) == 4
+        assert report["total"]["volume_mm3"] == pytest.approx(5*volume, abs=1e-10)
+        assert report["total"]["known_mass_kg"] == pytest.approx(volume*1e-9*22501, abs=1e-15)
+        assert report["items"][2]["mass_kg"] == pytest.approx(volume*1e-9, abs=1e-18)
+        assert report["total"]["mass_kg"] is None
+        items[3]["density_kg_m3"] = 8000
+        updated = client.post("/cad/assembly-report", json=req).raise_for_status().json()
+        assert updated["total"]["mass_kg"] == pytest.approx(volume*1e-9*30501, abs=1e-15)
+        assert [c.args[1] for c in spy.call_args_list[3:]] == [7500, 1, 8000]
+
+
+def test_swapped_representation_rejected_at_report_and_registry_boundaries():
+    # A legitimate assembly may use multiple methods, but its summary and
+    # each per-item method have to agree with the recorded representations.
+    spec = {"kind": "assembly", "items": [{"spec": BOX}, {"spec": WASHER, "x": 70}]}
+    source = {**DOC, "spec": main.AssemblySpec.model_validate(spec).model_dump(mode="json")}
+    request = {"spec": spec, "density_kg_m3": 7500}
+    with TestClient(main.app) as client:
+        valid = client.post("/cad/assembly-report", json=request).raise_for_status().json()
+        registry = ResultRequestRegistry()
+        old = registry.publish(source, registry.begin(source, "assembly_report"), valid)
+        assert valid["geometry_representation"] == ("mixed" if main.STEP_CAPABLE else "triangulated_solid")
+        for path, field, bad in [(None, "geometry_representation", "exact_brep"),
+                                 (None, "measurement_method", "unknown"),
+                                 (1, "geometry_representation", "exact_brep"),
+                                 (1, "measurement_method", ["mesh_integration"])]:
+            value = deepcopy(valid)
+            (value if path is None else value["items"][path])[field] = bad
+            with patch.object(main, "build_assembly_report", return_value=value):
+                result = client.post("/cad/assembly-report", json=request)
+                assert result.status_code == 422 and result.json()["detail"]["code"] == "INVALID_ENGINEERING_RESULT"
+            with pytest.raises(ResultValidityError):
+                registry.publish(source, registry.begin(source, "assembly_report"), value)
+            historical = {**old, "value": value}
+            historical.pop("value_sha256")
+            assert result_stale_reason(source, historical) == "invalid_result_value"

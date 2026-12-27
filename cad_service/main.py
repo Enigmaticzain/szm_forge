@@ -2895,6 +2895,7 @@ def assembly_report(req: AssemblyReportRequest):
             req,
             occurrences,
             _measure_spec,
+            uses_exact=_exact_step_supported,
             world_frame=_bounds.WORLD_FRAME,
             envelope=_bounds.envelope,
             merge_boxes=_bounds.merge_boxes,

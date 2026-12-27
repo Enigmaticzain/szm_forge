@@ -16,6 +16,7 @@ def build_assembly_report(
     measured_occurrences: Sequence[dict[str, Any]],
     measure_spec: Callable[[Any, float | None], dict[str, Any]],
     *,
+    uses_exact: Callable[[Any], bool],
     world_frame: dict[str, Any],
     envelope: Callable[[tuple[np.ndarray, np.ndarray]], dict[str, Any]],
     merge_boxes: Callable[[Sequence[tuple[np.ndarray, np.ndarray]]], tuple[np.ndarray, np.ndarray]],
@@ -49,7 +50,7 @@ def build_assembly_report(
     representations: set[str] = set()
     measurement_methods: set[str] = set()
     bom: dict[str, dict[str, Any]] = {}
-    measurement_cache: dict[tuple[str, float | None], dict[str, Any]] = {}
+    measurement_cache: dict[tuple[str, float | None, int], dict[str, Any]] = {}
 
     for index, occurrence in enumerate(measured_occurrences):
         item = occurrence["item"]
@@ -80,17 +81,20 @@ def build_assembly_report(
         row_id = row_key(geometry_revision, material_id, material_grade, density)
 
         try:
-            measurement_key = (geometry_revision, density)
+            # Pattern copies share one mesh within this request. A distinct
+            # surface must earn its own validation even for an identical spec.
+            measurement_key = (geometry_revision, density, id(mesh))
             if measurement_key not in measurement_cache:
                 observation = measure_spec(item.spec, density)
-                # Mesh aggregation below uses the full-precision mesh directly.
-                # The exact path consumes the cached center, tensor and volume.
-                if observation.get("geometry_representation") == "exact_brep":
-                    check_measurement(observation, density, item.spec.model_dump(mode="json"))
+                exact = uses_exact(item.spec)
+                require(isinstance(observation, dict) and observation.get("exact") is exact,
+                        "measurement does not match selected representation")
+                check_measurement(observation, density, item.spec.model_dump(mode="json"),
+                                  component_mesh=None if exact else mesh)
                 measurement_cache[measurement_key] = observation
             measurement = measurement_cache[measurement_key]
-        except EngineeringValueError:
-            raise
+        except EngineeringValueError as exc:
+            raise EngineeringValueError(f"item {index} ({label}): {exc}") from exc
         except Exception as exc:
             # FastAPI HTTPException is passed through by the caller's exception
             # contract; arbitrary builder failures receive item context here.

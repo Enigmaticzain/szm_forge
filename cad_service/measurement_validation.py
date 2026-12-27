@@ -80,7 +80,57 @@ def inertia(value):
     return matrix
 
 
-def measurement(value, density, spec, *, summary=False):
+def _mesh_component(value, mesh, density):
+    """Compare the display observation to the actual local solid before reuse.
+
+    A tessellated cylinder need not integrate to its ideal analytic volume.
+    Compare like with like, allowing half a display increment plus floating
+    point roundoff. Never use tolerances supplied by the producer itself.
+    """
+    import numpy as np
+    require(mesh.is_volume and value.get("watertight") is True, "invalid mesh solid")
+    require(type(value.get("triangles")) is int and value["triangles"] == len(mesh.faces),
+            "inconsistent triangle count")
+    props = mesh.mass_properties
+    volume = positive(float(props["volume"]), "mesh volume")
+    area = positive(float(mesh.area), "mesh area")
+    half_step = 5.01e-5  # length, volume and area each have four decimal places
+    equal(value.get("volume_mm3"), volume, "mesh volume", absolute=half_step)
+    equal(value.get("surface_area_mm2"), area, "mesh area", absolute=half_step)
+    close3(value.get("center_of_mass_mm"), props["center_mass"].tolist(), "mesh center", half_step)
+    box = value.get("bounding_box_mm")
+    lo, hi = mesh.bounds
+    require(isinstance(box, dict), "missing mesh bounds")
+    for key, reference in (("min", lo), ("max", hi), ("size", hi-lo)):
+        close3(box.get(key), reference.tolist(), "mesh " + key, half_step)
+
+    def tensor(key, expected, tolerance):
+        rows = value.get(key)
+        require(isinstance(rows, list) and len(rows) == 3, "invalid " + key)
+        for row, ref in zip(rows, expected.tolist()):
+            close3(row, ref, key, tolerance)
+
+    geometric = np.asarray(props["inertia"]) / mesh.density
+    tensor("inertia_tensor_mm5", geometric, 5.01e-3)
+    if density is None:
+        require(all(value.get(k) is None for k in ("mass_kg", "inertia_kg_m2",
+                "inertia_kg_mm2", "principal_inertia_kg_mm2")), "mass evidence without density")
+        return
+    mass = positive(volume*1e-9*positive(density, "density"), "mesh mass")
+    equal(value.get("mass_kg"), mass, "mesh mass", absolute=5.01e-7)
+    require(value["mass_kg"] >= 0, "negative mesh mass")
+    si = geometric*density*1e-15
+    tensor("inertia_kg_m2", si, 5.01e-13)
+    # For light parts the displayed mass or tensor can round to zero.
+    # Check admissibility at working precision, never promote a rounded zero.
+    inertia(si.tolist())
+    kg_mm2 = geometric*density*1e-9
+    tensor("inertia_kg_mm2", kg_mm2, 5.01e-4)
+    close3(value.get("principal_inertia_kg_mm2"), np.linalg.eigvalsh(kg_mm2).tolist(),
+           "mesh principal inertia", 5.01e-4)
+
+
+def measurement(value, density, spec, *, summary=False, component_mesh=None):
     require(isinstance(value, dict), "missing measurement")
     exact = value.get("geometry_representation") == "exact_brep"
     method = ("opencascade", "exact_brep", "OpenCascade_GProp") if exact else (
@@ -91,6 +141,18 @@ def measurement(value, density, spec, *, summary=False):
     require(isinstance(units, dict) and all(units.get(k) == v for k, v in {
         "length": "mm", "area": "mm^2", "volume": "mm^3", "mass": "kg",
         "density": "kg/m^3", "inertia_kg_m2": "kg*m^2"}.items()), "incorrect measurement units")
+    if not summary:
+        require(value.get("exact") is exact and "density_kg_m3" in value
+                and (density is None or number(value["density_kg_m3"]))
+                and value["density_kg_m3"] == density,
+                "representation or density mismatch")
+        require(value.get("frame") == {"handedness": "right", "center_of_mass": "world",
+                                       "inertia_origin": "center_of_mass", "inertia_axes": "world_xyz"},
+                "unexpected measurement frame")
+    if component_mesh is not None:
+        require(not exact and not summary, "unexpected component representation")
+        _mesh_component(value, component_mesh, density)
+        return
     volume = positive(value.get("volume_mm3"), "volume")
     positive(value.get("surface_area_mm2"), "area")
     step = 1e-6 if exact else 1e-4
@@ -114,11 +176,6 @@ def measurement(value, density, spec, *, summary=False):
               absolute=.501*((1e-9 if exact else 1e-6) + step*1e-9*density))
     if summary:
         return
-    require(value.get("exact") is exact and value.get("density_kg_m3") == density,
-            "representation or density mismatch")
-    require(value.get("frame") == {"handedness": "right", "center_of_mass": "world",
-                                   "inertia_origin": "center_of_mass", "inertia_axes": "world_xyz"},
-            "unexpected measurement frame")
     if density is not None:
         if value.get("inertia_kg_m2") is None:
             require(bool(value.get("inertia_status")), "missing inertia status")
@@ -157,10 +214,17 @@ def assembly(report, document=None, *, occurrences=None):
             "inconsistent item-to-row map")
     labels = {i: label for row in report["bom"] for i, label in zip(row["item_indices"], row["item_labels"])}
     identities = set()
+    representations = set()
     boxes, centers, tensors = [], [], []
     for i, item in enumerate(items):
         require(isinstance(item, dict) and type(item.get("index")) is int and item["index"] == i,
                 "invalid assembly index")
+        representation = item.get("geometry_representation")
+        method = item.get("measurement_method")
+        require((representation, method) in (("exact_brep", "OpenCascade_GProp"),
+                                              ("triangulated_solid", "mesh_integration")),
+                "incorrect component representation or method")
+        representations.add((representation, method))
         key = item.get("occurrence_id")
         require(isinstance(key, str) and key.strip() and key not in identities, "duplicate occurrence ID")
         identities.add(key)
@@ -187,6 +251,9 @@ def assembly(report, document=None, *, occurrences=None):
         else:
             equal(item.get("mass_kg"), row["unit_mass_kg"], "component mass")
         tensors.append(inertia(item["inertia_kg_m2"]) if item.get("inertia_kg_m2") is not None else None)
+    expected_pair = next(iter(representations)) if len(representations) == 1 else ("mixed", "mixed")
+    require((report.get("geometry_representation"), report.get("measurement_method")) == expected_pair,
+            "inconsistent assembly measurement provenance")
     lo, hi = bounds(system.get("bounds"))
     for key, ref in (("min", [min(b[0][j] for b in boxes) for j in range(3)]),
                      ("max", [max(b[1][j] for b in boxes) for j in range(3)]),
