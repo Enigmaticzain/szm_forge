@@ -1,6 +1,6 @@
 # One active set with streaming review and repair
 
-**Keep Set 11 active. Annual production throughput remains unmeasured and activation is disabled.** Use the [annual operator guide](../../../../agent_plans/annual/guide.md). The [queue function](../../../../scripts/annual_schedule.py) only orders work the resolver has already classified. It cannot establish the bridge, a claim, an independent decision or completion.
+**Recover blocked 13B and preserve the Set 11 evidence. Annual production throughput remains unmeasured and activation is disabled.** Use the [annual operator guide](../../../../agent_plans/annual/guide.md). The [queue function](../../../../scripts/annual_schedule.py) only orders work the resolver has already classified. It cannot establish the bridge, a claim, an independent decision or completion.
 
 ## Grouping decision
 
@@ -46,6 +46,14 @@ The event queue immediately returns every tenth worker from its first failed rev
 Wait hours sum concurrent queues. Do not add those hours to elapsed time. At 20 agents the completed prefix also consumes 570.5 hours for successful gates plus 23.33 for failed combined attempts, already including the 293 active integration hours. The [10B history](../../10B.001/progress.md) records 3,904 actual runner seconds including 1,936 on two failed builds. The prior observed PR-head proxy of about 40 runner minutes yields 1,680 / 1,780 / 1,860 / 1,940 here. Real integration labor and provider waits remain unknown.
 
 The simulation reserves 120 runner hours, 4,000 GitHub requests and 120 GB scratch per week. Each CI service consumes 25 requests and 0.75 GB. Whole-group admission can waste the rest of a week. Continuous staffing at unchanged quotas stops all four teams at 6,240. An extra 15-minute hosted wait per combined attempt and receiving check reduces the 42-hour results to 1,660 / 1,740 / 1,820 / 1,920. A separate hypothetical limit of 60 agent sessions per week, counting one author and one reviewer per attempt, limits each to 1,040. Actual provider sessions, shared account limits, token demand, hourly API rates and billing require owner verification. A subscription gives no assured concurrency.
+
+## What the live resolver would cost
+
+The estimates above assume the 25 calls per service cover routine administration. They exclude repeated historical checks. The current protected dispatcher rereads every prior PR with `finish.inspect` and validates its CI, independent review, ownership and receiving product. This detects changed evidence across interruptions. It scales poorly. The `with_history_floor` scenario charges **only one extra request per past ID** for each launch and the authorization of the combined PR. For a group of 20 workers after eight such groups this adds 168 × 22 = 3,696 calls. Standard service under the modeled retries adds another 600. This exceeds the assumed 4,000 weekly limit even with an empty queue.
+
+All four teams stop at 75B, **160 core workers**, under whole-group reservation. This is a scenario ceiling. Actual calls include collaborator checks, PR pagination, merged review and comparison requests, board refreshes, replacements and extra attempts. At full scale the lower bound alone sums to **63,095,400** inspections including one final verification. The modeled 4,000 is an assumed project allowance, not a statement of provider policy. Splitting calls over multiple weeks would change admission, with a corresponding delay. No production rate has been measured.
+
+Before scaling, benchmark read-only batched queries and a protected, independently reviewed acceptance record keyed to exact trees and receipts. Require equivalent refusal of revoked, changed and incomplete evidence, rerun the two-set exercise with those mutations and measure actual provider points and latency. A local cache cannot declare approval. Maintain all reviews and the annual backlog if the measured rate remains below target.
 
 ## Local measurements
 

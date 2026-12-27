@@ -4,6 +4,10 @@
 
 ## Current evidence
 
+Run `python3 -B docs/reports/ops-planning-2027/acceptance.py` for the [63 original requirements](acceptance.json) and append `--show 42.H` to inspect one row. Each row distinguishes existing evidence, remaining gap, owner and acceptance test. The [operating report](OPERATIONS.md) supersedes the earlier transition and throughput conclusions below. Documentary coverage grants no production acceptance.
+
+## Earlier evidence
+
 [Quality review](QUALITY.md) · [Transition](legacy/TRANSITION.md) · [Operating model](OPERATING.md) · [Pilot](pilot/README.md) · [Independent suspension check](pilot/suspension/README.md) · [Owner repair candidate](repair-replay.md). These isolated exercises preserve all approval and device holds in the scorecard below.
 
 ## What the counts mean

@@ -2,25 +2,32 @@
 
 [Single plan](../README.md) · [Calendar and sets](calendar.md) · [Registry](registry.jsonl) · [Progress](../../docs/reports/ops-planning-2027/progress.json) · [Evidence](../../docs/reports/ops-planning-2027/README.md)
 
-**Continue Set 11. Keep annual issue closed.** The [transition proof](../../docs/reports/ops-planning-2027/legacy/TRANSITION.md) finds 25 PRs for 21 of the 24 workers and zero published handoffs out of 48. The earliest owner review is 3.002. Use `6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd` as the existing Set 11 development input. The reported package came from `b820db30d80e690c9a2c93386ebfff835a00dc05`. Verify both against current main before relying on either.
+**Recover blocked 13B on #216. Annual issue is disabled.** Start from the repository root on the planning branch.
+
+```sh
+python3 -B scripts/plan.py --annual operate
+python3 -B scripts/plan.py --annual operate --task 13B.001 --live
+```
+
+The first command reads a dated snapshot. The second verifies the remote inputs with authenticated read access. Stop on drift. Use [the operating procedure](../../docs/reports/ops-planning-2027/OPERATIONS.md) for replay, review and recovery. The annual eligibility list is empty. The three historical workers use 12B product `0ce7052bbedc9631c40f22b3e83373360ef70af0`. The 11B and 12B development returns do not establish independent qualification. **Zero of 48** signed historical handoffs were verified. The oldest open owner decision remains 3.002.
 
 ## What can fit
 
-Keep all 10,400 core assignments. A regular week requires 52 hours across successive worker stages plus 40 hours for ten integrations before queues and repairs. The previous pooled middle estimate was 3,660 completions. The [one-set model](../../docs/reports/ops-planning-2027/OPERATING.md) explicitly charges independent reviews, failed attempts, CI and owner decisions. These projections assume an accepted bridge, qualified replacement reviewers and the proposed process improvements.
+Keep all 10,400 core assignments. The estimates below exclude repeated historical PR reads. At the illustrative 4,000-request weekly budget, reserving all reads up front stops every team after 75B at **160** core assignments. Hold scale-up until protected verification costs are measured. The [revised model](../../docs/reports/ops-planning-2027/scheduling/README.md) assigns independent review lanes and returns failures to their original owner without waiting for unrelated reviews. Both columns require an accepted bridge and 42 staffed hours per week. The last column uses faster implementation, integration and CI assumptions.
 
-| Available agents | 42 staffed hours/week | Continuous shifts and expanded quotas | Stretch case |
-|---:|---:|---:|---:|
-| 20 | 1,560 | 6,220 | 8,740 |
-| 24 | 1,560 | 6,220 | 8,740 |
-| 30 | 1,840 | 7,380 | 10,400 with schedule shifts |
-| 50 | 1,940 | 7,760 | 10,400 |
+| Agents available | Original service durations | Faster service assumptions |
+|---:|---:|---:|
+| 20 | 1,380 | 1,700 |
+| 24 | 1,480 | 1,800 |
+| 30 | 1,560 | 1,880 |
+| 50 | 1,600 | 1,960 |
 
-The 50-agent stretch case needs 166.39 staffed hours in its busiest week, eight runners, 327 specialist review hours and 3.5 owner hours at peak. It assumes half-duration implementation and integration in stages 1–9 and very low late rework. No pilot demonstrates those conditions. Subscription access alone cannot guarantee the calendar. Keep dates as targets and reforecast every four accepted weeks.
+At most 20 workers are independent at once. A normal week needs 52 hours of successive worker stages and 40 hours of integration before review and retry. The [earlier stretch exercise](../../docs/reports/ops-planning-2027/OPERATING.md) needs up to 166.39 staffed hours per week with 50 agents, eight runners, 327 specialist review hours and 3.5 owner hours at peak. It assumes half-duration implementation and integration and very low rework. No pilot demonstrates those conditions. Reforecast after each four accepted weeks.
 
 ## Founder decisions in order
 
-1. Preserve every existing submission. Reconcile 11.004, .005, .006 and .010, check local work for .001, .016 and .018 and preserve the alternate .008 branch. Recheck the [live evidence](../../docs/reports/ops-planning-2027/legacy/current.json). Resume each original PR. Review the inherited 10B evidence and package before 11B.
-2. Require protected ownership, independent review and the combined #154/#155 controls. Keep the current authority separate from the proposed annual resolver. Block annual issue until 57B has a verified chain and the owner explicitly authorizes a tested migration. The [offline pilots](../../docs/reports/ops-planning-2027/pilot/README.md) demonstrate transfer and numerical checks only.
+1. Preserve the old Set 11 branches and archived evidence. Reconcile the conflicting narratives in 11B and 12B with the actual trees. Preserve published 13.001. Recover blocked 13.002 and 13.003 through #216. Replay each on the issued input and require their returns before integrating. Existing later work cannot skip a gate.
+2. Require protected main, independent review, working ownership and retrospective sign-off through 57B. PRs #154 and #155 have merged. The annual adapter remains isolated. Authorize migration only after separate review of the [controls and negative tests](../../docs/reports/ops-planning-2027/OPERATIONS.md).
 3. After authorization, open one set against the last accepted B revision. Use no more than 20 writers, reserve separate specialists and respect the 24-active limit. Start checks on finished work within the set. Preserve all required CI. Bind each repair to its old ID and rerun dependent checks. Never start another worker set during integration.
 4. Let one integrator resolve registrations, replay every acceptance row on a combined candidate and check the receiving revision. Review the [engineering controls](../../docs/reports/ops-planning-2027/QUALITY.md) before credit. Hold on missing evidence. Keep release decisions, exceptions, hardware access, branch protection and migration with the owner.
 
@@ -32,15 +39,15 @@ The 50-agent stretch case needs 166.39 staffed hours in its busiest week, eight 
 
 ## Architecture handoff
 
-[Conditional migration reservations](../../docs/engineering/annual/MIGRATION.md) use the owner manifest from PR #157 and research from PR #158. PR #160 supplies a separate candidate. Keep the [71B arithmetic check](../../docs/reports/ops-planning-2027/repair-replay.md) open. After fetching the current and historical pins listed there use `python3 -B scripts/plan.py --annual handoff-live` to check for drift. Only 70B–73B reserve these production paths. The prototype remains outside the production product.
+[Conditional migration reservations](../../docs/engineering/annual/MIGRATION.md) use the owner manifest from PR #157 and research from PR #158. PR #160 supplies a separate candidate. Require volume and mass consistency at 71B. The [latest replay](../../docs/reports/ops-planning-2027/OPERATIONS.md) rechecks the earlier BOM, solver and sketch failures on the updated candidate. After fetching the current and historical pins listed there use `python3 -B scripts/plan.py --annual handoff-live` to check for drift. Only 70B–73B reserve these production paths. The prototype remains outside the production product.
 
 ## Current signals
 
-| Signal | Observed 24 December 2026 UTC | Action |
+| Signal | Observed 27 December 2026 UTC | Action |
 |---|---|---|
-| Control and ownership | d460619d3b59452c34334a6e7846a3cb313b80fb. No claims.py on main. Active holders unknown | Recheck [#155](https://github.com/Enigmaticzain/szm_forge/pull/155) against [#154](https://github.com/Enigmaticzain/szm_forge/pull/154). Require independent review, protected main and owner activation. |
-| Submissions | 25 open PR heads across 21 workers. Duplicates 11.004–006 and 11.010. No PR on 11.001, 11.016, 11.018 | Inspect [all 24](../../docs/reports/ops-planning-2027/legacy/transition.csv). Check the extra 11.008 branch arena/432b2126-szm-forge. No automatic reassignment. |
-| Integration | 11B held pending returns and inherited 10B checks | [Read the matrix](../sets/11B/11B.001.md). Confirm all accepted dependencies and the combined product. |
+| Control | `ff73ca64526cb29b796ae9584efe8f7393f80638`, main unprotected | Recheck independent review and the ownership ledger. No annual launch. |
+| Current | 13.001 published, #190 and #193 blocked. The dispatcher accepts the reports-only base difference | Compare original diffs and return evidence before repairing in place. |
+| Integration | #216 for 13B remains blocked | Read the [13B matrix](../sets/13B/13B.001.md). Preserve later contributions without advancing eligibility. |
 | Product health | Installed build unverified. [Build runs](https://github.com/Enigmaticzain/szm_forge/actions) change independently | [Defects](../../docs/engineering/DEFECTS.md) include F23–28. Preserve the pending F29–38 regressions. Check [new findings](../../docs/engineering/annual/BASELINE.md). |
 | Annual | 0 dispatched, implemented, reviewed as product, integrated or accepted here. 200 core workers/week is a target | First milestone is the January editable bolted plate. [Monthly controls](../../docs/engineering/annual/RELEASE.md) and [scenario assumptions](../../docs/reports/ops-planning-2027/README.md). |
 
@@ -50,7 +57,7 @@ The 50-agent stretch case needs 166.39 staffed hours in its busiest week, eight 
 |---|---|
 | What validates the unchanged case identities and dependencies? | `python3 -B scripts/plan.py --annual audit` |
 | What does the current transition require? | `python3 -B scripts/annual_transition.py --live` with authenticated read access |
-| Can I reproduce the queue model? | `python3 -B docs/reports/ops-planning-2027/operating.py --check` |
+| Can I reproduce the queue model? | `python3 -B docs/reports/ops-planning-2027/scheduling/model.py --check` |
 | How much fits at the pooled pace? | `python3 -B docs/reports/ops-planning-2027/pace.py` |
 | What is the proposed set and environment? | `python3 -B scripts/plan.py --annual set 68` |
 | Which assignments cover this requirement? | `python3 -B scripts/plan.py --annual find W02-02` |
@@ -58,8 +65,8 @@ The 50-agent stretch case needs 166.39 staffed hours in its busiest week, eight 
 | What must the integrator demonstrate? | `python3 -B scripts/plan.py --annual prompt 68B.001` |
 | Do the library and historical plan agree with their inputs? | `python3 -B scripts/plan.py --check-plan && python3 -B scripts/plan.py --check && python3 -B scripts/plan.py --annual verify` |
 | Can a synthetic run reach the final gate? | `python3 -B -m scripts.simulate_annual` |
-| Which PRs and returns need attention? | `python3 -B scripts/returns.py board 11 --github` |
-| How do I recover a blocked worker? | `python3 -B scripts/returns.py show 11.008 --github` then on trusted current main `python3 -B scripts/plan.py --resume 11.008 --live` |
+| Which PRs and returns need attention? | `python3 -B scripts/returns.py board 13 --github` |
+| How do I recover a blocked worker? | `python3 -B scripts/returns.py show 13.002 --github` then on trusted current main `python3 -B scripts/plan.py --resume 13.002 --live` |
 | Which prompts can the current dispatcher prepare? | On main only use `python3 -B scripts/plan.py --next --live --bundle ../next-briefs` with a fresh destination. Confirm ownership separately. |
 | Does a package match the expected build? | `python3 -B scripts/verify_workshop_identity.py --help` lists the required independent inputs. Run the [identity procedure](../../docs/engineering/annual/RELEASE.md) on a trusted artifact. |
 

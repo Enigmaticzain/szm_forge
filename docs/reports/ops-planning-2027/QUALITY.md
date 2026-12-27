@@ -1,6 +1,8 @@
 # Can this plan be issued?
 
-**Hold annual dispatch. Continue Set 11.** Keep the 10,400 core slots as the full backlog. The [bridge proof](legacy/TRANSITION.md) finds no published 10B–57B handoffs on main. A technically valid example, a research suggestion, a passing simulation and a completed product assignment have different meanings. Recorded annual production acceptances remain zero.
+**Hold annual dispatch.** See the [expanded review](semantic/README.md) and [current transition](OPERATIONS.md). The following evidence describes the earlier Set 11 snapshot.
+
+ Keep the 10,400 core slots as the full backlog. The [bridge proof](legacy/TRANSITION.md) finds no published 10B–57B handoffs on main. A technically valid example, a research suggestion, a passing simulation and a completed product assignment have different meanings. Recorded annual production acceptances remain zero.
 
 [Founder guide](../../../agent_plans/annual/guide.md) · [Operating scenarios](OPERATING.md) · [Drive rehearsal](pilot/README.md) · [Suspension rehearsal](pilot/suspension/README.md) · [Continuation record](progress.json)
 

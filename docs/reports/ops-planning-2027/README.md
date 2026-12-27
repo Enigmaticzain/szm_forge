@@ -4,7 +4,11 @@ Use the existing planning/2027-audit checkout. Preserve edits. Read [progress](p
 
 From the repository root run the next command in progress.json. Refresh GitHub using gh api with pagination for pulls and git ls-remote for heads. Fetch refs/pull/120/head and refs/pull/155/head to local audit refs for the pinned replays. Compare revisions before carrying forward decisions. Run the [transition check](legacy/README.md) and [source check](research/README.md). Continue phase A with the missing evidence listed below, then follow every phase in progress.json. Record failures and preserve each unchecked §41 deliverable.
 
-## Latest review on 24 December 2026
+## Current review on 27 December 2026
+
+**Start with `python3 -B scripts/plan.py --annual operate`.** Integration 13B requires recovery on #216. See the [operating procedure](OPERATIONS.md), [63-row evidence matrix](acceptance.json), [case review](semantic/README.md), [reconstruction index](reconstruction/README.md) and [resource study](scheduling/README.md). Earlier reports remain dated baselines. No annual dispatch or production approval.
+
+## Earlier review on 24 December 2026
 
 Read the [readiness decision and semantic audit](QUALITY.md), [independent trial review](trial-review.md), [operating model](OPERATING.md), [legacy proof](legacy/TRANSITION.md) and [rehearsal results](pilot/README.md). The existing calendar still carries all 10,400 core assignments. Preserve the original inputs. Use the four commands below from the root after the fetch in [MIGRATION.md](../../engineering/annual/MIGRATION.md).
 

@@ -283,8 +283,8 @@
   "operations": {
     "previous": "534e4340d0a28c7eef06442cd15be605967133e0",
     "status": "Review only. Current status supersedes earlier snapshots in this file. No dispatch authority.",
-    "at": "2026-12-27T08:39Z",
-    "input": "0b1521e7ce6740aeac45c9090207a5701f830957",
+    "at": "2026-12-27T08:42Z",
+    "input": "a32664bf323eac3d0cce969742111b00a366c751",
     "done": [
       "Verified live PR stack and inventory. Kept historical repair evidence separate. Added mass, volume and restart controls at 71B. Passed 13 transition and intake tests.",
       "Qualified scheduling map and seven queue tests with full 10980-ID coverage. Preserved 1064 execution sets. See scheduling/README.md.",
@@ -294,7 +294,9 @@
       "Main now includes revised security and dispatch controls. Confirmed 13B blocked on #216. 13.001 published, #190 and #193 blocked. All 48 historical qualifications open. 24.001 has a receipt and an expired lease.",
       "Updated specialist inputs. Replayed 100 experiments each on main and the PR 160 repair. Preserved the original EXP-0273 failure and the additional independent check. 395 advisory selections, 645 unresolved, zero qualified.",
       "Review 63 original rows including all 20 acceptance clauses. 30 documented, 27 partial, 6 blocked. See acceptance.json for exact gaps.",
-      "The forecast charges mandatory repeated inspections separately. See scheduling/README.md before using any throughput number."
+      "The forecast charges mandatory repeated inspections separately. See scheduling/README.md before using any throughput number.",
+      "Current control replay 138 branch tests, 187 with the ownership overlay, 94 security, 8 acceptance and 9 index checks passed. Rehearsal reached 70.001 in isolated Git. See OPERATIONS.md for exact commands and limitations.",
+      "PR 160 revised source suite passed 382 plus 77 subtests and five Node tests. Integrity passed 367 CAD tests plus 358 subtests, 163 worker tests and fallback in isolation after restoring NetworkX 3.2. No installed or hardware qualification."
     ],
     "next": [
       "Verify #156 head and CI, fetch pins per MIGRATION.md then rerun OPS checks in OPERATIONS.md. Preserve the existing planning branch and IDs.",
@@ -308,6 +310,7 @@
     "current": "13B.001",
     "annual_dispatched": 0,
     "source": "0ce7052bbedc9631c40f22b3e83373360ef70af0",
-    "matrix": "acceptance.json"
+    "matrix": "acceptance.json",
+    "historical_snapshot": "1426b9efc5b6fc83c629b563a42e9621f02adf75"
   }
 }

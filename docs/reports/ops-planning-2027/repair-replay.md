@@ -1,5 +1,7 @@
 # Independent planning replay of the engineering repairs
 
+See the [27 December replay](OPERATIONS.md) for the follow-up BOM fixes, remaining failures and exact candidate revisions. Preserve this earlier counterexample.
+
 **24 December 2026 UTC · Local evidence for PR 156.** Keep the reservations for 70B–73B conditional. The [repair candidate](https://github.com/Enigmaticzain/szm_forge/tree/a65c9ab12fd599aa3c3e505e8011b11e25c0b1e8) improves result rejection, but a new control found that the CAD registry can still mark an inconsistent bill of materials as current. Return this case to the existing PR 160 owner for review before relying on BOM totals.
 
 ## What this replay covers

@@ -1,5 +1,7 @@
 # Operating the 2027 backlog
 
+Use the [revised queue comparison](scheduling/README.md) for current estimates. This earlier model preserves the service-time and resource assumptions.
+
 **Keep the 10,400 core assignments as a backlog. Keep one set active.** At the [registry](../../../agent_plans/annual/registry.jsonl) estimates, each ordinary week already takes 92 sequential hours before independent review, queues or repairs. Even perpetual access to 50 agents cannot turn that into a 42-hour week. The first experiment worth running after authorization is to reserve independent reviewers and stream tested returns to them within the current set.
 
 All counts below are hypothetical. The original [pooled forecast](README.md#critical-path-and-reforecast) and these queue experiments answer different questions. Neither establishes a production rate. Until the historical bridge, owner migration, trusted dispatcher, protected ownership and independent evidence are in place, the executable annual count is zero. This report changes no dates, IDs, scopes, dispatch, claims, approvals or workflow.

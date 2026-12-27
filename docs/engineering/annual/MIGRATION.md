@@ -6,10 +6,12 @@
 
 ## Intake before implementation
 
+[Follow-up review](../../reports/ops-planning-2027/OPERATIONS.md) at `0b1521e7ce6740aeac45c9090207a5701f830957` records passing BOM publication, stale-read and restart controls. Keep the previous counterexample. Check two 36,000 mm³ plates at 7,800 kg/m³ for 72,000 mm³ and 0.5616 kg in 71B. Reject incorrect finite mass and volume independently. At `a32664bf323eac3d0cce969742111b00a366c751` the new repair manifest names product `19cd30637e7d2979ef071a75e4e3aeeaf98b75bf`. Recheck solver integrity and the sketch contract independently. The four reservations remain inactive. Research at `d5606278c452f451328a0df5cd17a0c2a23e83b8` retains the same assignment crosswalk and updates the assembly checks.
+
 PR #157 was on branch `work`, so resolve the PR head rather than guessing the suggested branch. #158 supplies the eight research controls. Check from the repository root.
 
 ```sh
-git fetch --no-tags origin a65c9ab12fd599aa3c3e505e8011b11e25c0b1e8 8b9b891d0cfc65bdfb7793387b9e1ae8eb1d581e 21107cdfdc828a4e18b827585cb2d56a4f19cf17 0b025df5bba1f5231579585f610ba5debab4b39b 5b1077eeb10ca4385c1cf630a44eaeeea0795696 fb6b8b3a165a2a48c326599202d5428560fbf345
+git fetch --no-tags origin d5606278c452f451328a0df5cd17a0c2a23e83b8 a32664bf323eac3d0cce969742111b00a366c751 a3ea301045a4481003437538c64ecf5142b87d3e 0b1521e7ce6740aeac45c9090207a5701f830957 a65c9ab12fd599aa3c3e505e8011b11e25c0b1e8 8b9b891d0cfc65bdfb7793387b9e1ae8eb1d581e 21107cdfdc828a4e18b827585cb2d56a4f19cf17 0b025df5bba1f5231579585f610ba5debab4b39b 5b1077eeb10ca4385c1cf630a44eaeeea0795696 fb6b8b3a165a2a48c326599202d5428560fbf345
 python3 -B scripts/plan.py --annual handoff
 python3 -B scripts/plan.py --annual handoff-live
 python3 -B -m unittest scripts.test_annual_handoff
