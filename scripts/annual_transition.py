@@ -4,8 +4,10 @@ from collections import Counter
 import csv
 from hashlib import sha256
 import json
+from pathlib import Path
 import re
 import subprocess
+from tempfile import TemporaryDirectory
 
 if __package__:
     from . import annual, plan
@@ -115,7 +117,7 @@ def verify_ledger(snapshot, jobs, record, rows):
     return Counter(row['decision'] for row in rows)
 
 
-def boundary(jobs, products, qualified):
+def boundary(jobs, products, qualified, *, root=None):
     """Inspect dispatcher results, never turn a qualified product into an annual issue."""
     batches = cycle.execution_batches(jobs)
     first = next(annual.generate())
@@ -129,7 +131,7 @@ def boundary(jobs, products, qualified):
     matched = (products.keys() == qualified.keys() == batches.keys()
                and qualified[10] in (flow.ARCHIVE, flow.SOURCE)
                and all(qualified[n] == products[n] for n in batches if n >= flow.FIRST_BATCH))
-    label, _, _ = flow.next_work(plan.ROOT, batches, products, signed=matched)
+    label, _, _ = flow.next_work(root or plan.ROOT, batches, products, signed=matched)
     require((label is None) == matched, 'Dispatcher and qualification disagree')
     return dict(development=label, handoffs=len(qualified), inherited_gates=len(batches),
                 dependency=gate, dependency_verified=matched, annual='preview only')
@@ -147,40 +149,266 @@ def published(jobs):
     return products, qualified
 
 
-def check_remote(snapshot, jobs):
-    """Compare immutable PR identities and the published chain. No account or claim writes."""
-    pulls, heads = inventory(snapshot)
+def reconcile(frozen, update):
+    """Index all submissions, keeping branch-only work and closed PRs separate."""
+    pulls, heads = inventory(frozen)
+    require(update['classifier'] == pulls['155']['head'], 'Review the ownership rules')
+    original = {p['number']: (task, p) for task, rows in frozen['assignments'].items() for p in rows}
+    active, prior, others = ({task: [] for task in frozen['assignments']} for _ in range(3))
+    numbers = set()
+    for row in update['submissions']:
+        num, key = row['number'], row['task']
+        head, branch = row['head'], row['branch']
+        require(key in active and num not in numbers and type(row['draft']) is bool, f'Reconcile #{num}')
+        numbers.add(num)
+        require(all(plan.SHA.fullmatch(row[k]) and int(row[k], 16)
+                    for k in ('head', 'base', 'tested', 'return_blob'))
+                and row['status'] in plan.returns.STATES and row['reported_owner'].strip(),
+                f'Invalid report for #{num}')
+        item = dict(state='open', branch=branch, head=head, base='main', draft=row['draft'])
+        if num in original:
+            old_key, old = original[num]
+            require(old_key == key and pulls[str(num)] == item
+                    and all(old[k] == row[k] for k in ('base', 'tested', 'status', 'pr155_dispatch'))
+                    and old.get('product_files', []) == row['product_files'], f'Restore #{num}')
+        else:
+            require(str(num) not in pulls and branch not in heads and row['closed_at'] is None,
+                    f'Unexpected branch or closure for #{num}')
+            pulls[str(num)] = item
+            heads[branch] = head
+            expected = 'wrong-base' if row['base'] == frozen['main'] else (
+                'unowned' if row['status'] == 'ready' else row['status'])
+            require(row['base'] in (flow.SOURCE, frozen['main']) and row['pr155_dispatch'] == expected,
+                    f'Replay #155 against #{num}')
+        # Keep the actual extra file on #166 visible. A passing rollup cannot expand scope.
+        outside = row['product_files'] if key >= '11.004' else []
+        require(outside == (['scripts/test_set_cycle.py'] if num == 166 else []), f'Review scope of #{num}')
+        pr = row | dict(outside_scope=outside)
+        if row['closed_at'] is not None:
+            require(row['closed_at'] and row['rollup'] is None, f'Recheck closed #{num}')
+            del pulls[str(num)]
+            prior[key].append(pr)
+        else:
+            require(row['rollup'] == ('FAILURE' if num in update['failed_rollups'] else 'SUCCESS'),
+                    f'Recheck CI for #{num}')
+            active[key].append(pr)
+    require(numbers == original.keys() | set(range(161, 180)), 'Missing Set 11 submission')
+    require({p['number'] for rows in prior.values() for p in rows} ==
+            {125, 126, 127, 130, 135, 136, 138, 139, 140, 148}, 'Reconcile closed PRs')
+    alias = active['11.002'][0]
+    require(update['alternates'] == [dict(task='11.002', branch='arena/a7c5df9d-szm-forge',
+            **{k: alias[k] for k in ('head', 'tested', 'base', 'status')}), frozen['alternate']],
+            'Review branch-only work')
+    for row in update['alternates']:
+        heads[row['branch']] = row['head']
+        others[row['task']].append(row)
+    require(len(pulls) == update['open_prs'] == 82 and len(heads) == update['branches'] == 196,
+            'Reconcile the refreshed inventory')
+    return frozen | update | dict(assignments=active, prior=prior, alternates=others,
+                                  pulls=pulls, heads=heads)
+
+
+def remote_inventory():
+    """Read all pages, including closed submissions and their actual merge timestamps."""
     repo = plan.returns.REPO
 
     def run(*args):
-        return subprocess.check_output(args, cwd=plan.ROOT, text=True, timeout=60).strip()
+        return subprocess.check_output(args, cwd=plan.ROOT, text=True, timeout=90).strip()
 
-    remote = {ref.removeprefix('refs/heads/'): sha for sha, ref in
-              (line.split() for line in run('git', 'ls-remote', '--heads', 'origin').splitlines())}
-    query = '.[] | [.number,.head.sha,.head.ref,.base.ref,.draft,.title] | @json'
-    lines = run('gh', 'api', '--paginate', f'repos/{repo}/pulls?state=open&per_page=100', '--jq', query)
-    seen, tasks = {}, {}
+    def api(path):
+        return json.loads(run('gh', 'api', f'repos/{repo}/{path}'), object_pairs_hook=plan.unique)
+
+    heads = {ref.removeprefix('refs/heads/'): sha for sha, ref in
+             (line.split() for line in run('git', 'ls-remote', '--heads', 'origin').splitlines())}
+    query = ('.[] | [.number,.head.sha,.head.ref,.base.ref,.draft,.title,.head.repo.full_name,'
+             '.state,.closed_at,.merged_at] | @json')
+    lines = run('gh', 'api', '--paginate', f'repos/{repo}/pulls?state=all&per_page=100', '--jq', query)
+    pulls = {}
     for line in lines.splitlines():
-        number, head, branch, base, draft, title = json.loads(line)
-        seen[str(number)] = dict(state='open', head=head, branch=branch, base=base, draft=draft)
-        match = plan.returns.TITLE.match(title) or re.search(r'(?<![\w.])(11\.\d{3})(?![\d.])', title)
-        if match and match[1].startswith('11.'):
-            tasks[number] = match[1]
-    # This report cannot embed the SHA of its own future commit. Still check its PR and target.
-    own = pulls['156']['branch']
-    require(remote.get(own) and seen.get('156', {}).get('head') == remote[own], 'Refresh #156')
-    heads[own] = remote[own]
-    pulls['156'] = pulls['156'] | {'head': remote[own]}
-    require(pulls == seen and heads == remote, 'PR or branch drift. Reconcile before relying on this audit.')
-    require(tasks == {p['number']: key for key, rows in snapshot['assignments'].items() for p in rows},
-            'Set 11 submission moved')
-    require(run('git', 'rev-parse', 'origin/main') == snapshot['main'], 'Refresh control checkout')
-    settings = json.loads(run('gh', 'api', f'repos/{repo}/branches/main'))
-    require(settings['commit']['sha'] == snapshot['main'] and settings['protected'] == snapshot['main_protected']
-            and settings['protection']['required_status_checks']['enforcement_level'] == snapshot['status_enforcement'],
-            'Review current main protections')
-    require(published(jobs) == ({10: flow.SOURCE}, {}),
-            'Reconcile published integration evidence')
+        number, head, branch, target, draft, title, source, state, when, merged = json.loads(line)
+        require(source == repo and str(number) not in pulls, f'Check PR source and identity #{number}')
+        match = plan.returns.TITLE.match(title) or re.search(r'(?<![\w.])(\d+B?\.\d{3})(?![\d.])', title)
+        pulls[str(number)] = dict(head=head, branch=branch, target=target, draft=draft, state=state,
+                                  task=match[1] if match else None, closed_at=when, merged_at=merged)
+    settings = api('branches/main')
+    require(settings['commit']['sha'] == heads['main'], 'Main moved during capture')
+    ledger = run('git', 'ls-remote', 'origin', 'refs/claims/ledger').split()
+    require(len(ledger) == 2 and plan.SHA.fullmatch(ledger[0]), 'Missing shared ledger')
+    raw = run('gh', 'api', f'repos/{repo}/contents/ledger.json?ref={ledger[0]}',
+              '-H', 'Accept: application/vnd.github.raw+json')
+    state = json.loads(raw, object_pairs_hook=plan.unique)
+    # Do not export private ledger fields or infer authority from the absence of a lease.
+    require(state['schema'] == 'szm-ownership/2' and state['claims'] == state['receipts'] == {},
+            'Reconcile new ownership or submission evidence with the shared manager')
+    return dict(main=heads['main'], heads=heads, pulls=pulls, main_protected=settings['protected'],
+                status_enforcement=settings['protection']['required_status_checks']['enforcement_level'],
+                rules=[r['type'] for r in api('rules/branches/main')], ledger=ledger[0], claims={}, receipts={})
+
+
+def summary(key, raw, blob):
+    """Retain malformed checkpoints for recovery, without crediting the author's ready label."""
+    row = plan.returns.parse(raw)
+    result = dict(return_blob=blob, status=row['status'], base=row['base'], tested=row['tested'],
+                  reported_owner=row['owner'])
+    try:
+        plan.returns.validate(row, key)
+        plan.returns.coverage(row, plan.returns.checklist(key))
+    except ValueError as exc:
+        result['problem'] = str(exc)
+    return result
+
+
+def control_evidence(jobs, main):
+    """Replay dispatch from the exact main tree even when the planning branch predates it."""
+    def git(*args):
+        return subprocess.check_output(['git', *args], cwd=plan.ROOT)
+
+    require(git('rev-parse', 'origin/main').decode().strip() == main, 'Refresh origin/main history')
+    for path in ('agent_plans/sets', 'agent_plans/record.json', 'SECURITY.md'):
+        require(plan.git_ok('diff', '--quiet', main, '--', path), f'Reconcile control changes in {path}')
+    batches = cycle.execution_batches(jobs)
+    main_returns = {}
+    with TemporaryDirectory() as folder:
+        root = Path(folder)
+        # Only read Git objects. Never check out a PR or import code from the receiving tree.
+        (root / '.git').write_text('gitdir: ' + git('rev-parse', '--absolute-git-dir').decode())
+        files = git('ls-tree', '-r', main, '--', 'docs/reports').decode().splitlines()
+        for entry in files:
+            info, name = entry.split('\t', 1)
+            match = re.fullmatch(r'docs/reports/(\d+B?\.\d{3})/(return|handoff)\.json', name)
+            if not match:
+                continue
+            require(info.startswith('100644 blob '), f'Non-regular evidence {name}')
+            blob = info.split()[-1]
+            raw = git('cat-file', 'blob', blob)
+            file = root / name
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_bytes(raw)
+            if match[2] == 'return':
+                main_returns[match[1]] = summary(match[1], raw, blob)
+        products = flow.working(root, batches, plan.git_ok)
+        signed = cycle.history(root, jobs, plan.unique, lambda a, b: plan.git_ok(
+            'merge-base', '--is-ancestor', a, b), published=True)
+        for n in signed:
+            previous = flow.SOURCE if n == flow.FIRST_BATCH else signed.get(n - 1, cycle.START)
+            plan.returns.require_batch(root, n, batches[n], previous, True)
+        if 10 in signed:
+            row = main_returns['10B.001']
+            require(row['base'] == cycle.START and row['tested'] == signed[10], 'Review 10B')
+        stage = boundary(jobs, products, signed, root=root)['development']
+    require(git('rev-parse', 'origin/main').decode().strip() == main, 'Main moved during replay')
+    return dict(working_products={str(k): v for k, v in products.items()},
+                handoffs={str(k): v for k, v in signed.items()}, current=stage, published=main_returns)
+
+
+def recovery(row, base):
+    if not row or row.get('problem'):
+        return 'inspect incomplete return'
+    if row['base'] != base:
+        return 'wrong-base'
+    return 'verify ownership and independent replay' if row['status'] == 'ready' else row['status']
+
+
+def progress(previous, snapshot, jobs):
+    """Distinguish integrated reports, superseded work, live recovery and out-of-order merges."""
+    pulls, heads = snapshot['pulls'], snapshot['heads']
+    require(snapshot['main'] == heads['main'] and snapshot['claims'] == snapshot['receipts'] == {},
+            'Recheck main and the ownership ledger')
+    require(all(pulls[k]['merged_at'] and pulls[k]['target'] == 'main' for k in ('154', '155'))
+            and all(pulls[k]['state'] == 'open' and pulls[k]['head'] == pin
+                    and pulls[k]['target'] == previous['pulls'][k]['base'] for k, pin in (
+                        ('157', annual.handoff.ARCH), ('158', annual.handoff.LATEST_RESEARCH),
+                        ('160', annual.handoff.CURRENT))),
+            'Review the current ownership, architecture and research revisions')
+    require({(name, sha) for name, sha in heads.items() if name != 'main'}
+            <= {(p['branch'], p['head']) for p in pulls.values()}, 'Inspect branch-only work')
+    for num, pr in pulls.items():
+        require((pr['state'] == 'closed') == bool(pr['closed_at'])
+                and (not pr['merged_at'] or pr['closed_at'])
+                and (pr['closed_at'] or heads.get(pr['branch']) == pr['head']), f'Review #{num}')
+    products, published_rows = snapshot['working_products'], snapshot['published']
+    batches = cycle.execution_batches(jobs)
+    stages = {key: n for n, keys in batches.items() for key in keys} | cycle.batch_ids(batches)
+    last = max(map(int, products))
+    require(products['10'] == flow.SOURCE and list(map(int, products)) == list(range(10, last+1)),
+            'Broken published chain')
+    for n in range(11, last+1):
+        gate = f'{n}B.001'
+        for key in [*batches[n], gate]:
+            row = published_rows.get(key)
+            require(row and row['status'] == 'ready' and row['base'] == products[str(n-1)]
+                    and (key != gate or row['tested'] == products[str(n)] != row['base']),
+                    f'Reconcile published {key}')
+    current = snapshot['current']
+    require(current == str(last+1) and snapshot['handoffs'] == {}, 'Review changed development or qualification')
+    current_ids = batches[last+1]
+    ids = set(published_rows) | set(current_ids)
+    tracked = {num: pr for num, pr in pulls.items() if pr['task'] in stages
+               and (stages[pr['task']] > 10 or pr['task'] == '10B.001')}
+    require(tracked.keys() == snapshot['reports'].keys(), 'Reconcile missing submission evidence')
+    ids.update(pr['task'] for pr in tracked.values())
+    active, prior, merged = ({k: [] for k in sorted(ids)} for _ in range(3))
+    for num, pr in tracked.items():
+        key = pr['task']
+        report = snapshot['reports'][num]
+        require(pr['target'] == 'main' and (report.get('problem') or (
+            report['status'] in plan.returns.STATES and report['reported_owner'].strip()
+            and all(plan.SHA.fullmatch(report[k]) for k in ('base', 'tested', 'return_blob')))),
+            f'Review report #{num}')
+        dest = merged if pr['merged_at'] else prior if pr['closed_at'] else active
+        dest[key].append(dict(number=int(num), **pr, **report))
+    for item in previous['submissions']:
+        num = str(item['number'])
+        require(num in tracked and tracked[num]['task'] == item['task'], f'Restore Set 11 evidence #{num}')
+        if tracked[num]['head'] == item['head']:
+            require(snapshot['reports'][num]['return_blob'] == item['return_blob'], f'Restore report #{num}')
+    actions = {}
+    for key, rows in active.items():
+        if key == '10B.001':
+            action = 'reconcile historical package and qualification evidence'
+        elif stages[key] <= last:
+            action = 'preserve published return and reconcile remaining PRs' if rows else 'preserve published return'
+        elif key not in current_ids:
+            action = 'hold for combined workers' if stages[key] == last+1 else 'hold for issued base'
+        elif len(rows) > 1 or (rows and key in published_rows):
+            action = 'reconcile duplicates'
+        elif rows or key in published_rows:
+            action = recovery(rows[0] if rows else published_rows[key], products[str(last)])
+        else:
+            action = 'check local and prior work'
+        actions[key] = action
+    alternates = {key: [p | dict(still_remote=heads.get(p['branch']) == p['head']) for p in items]
+                  for key, items in previous['alternates'].items()}
+    return snapshot | dict(assignments=active, prior=prior, merged=merged, alternates=alternates,
+                           actions=actions, current_ids=current_ids, issued_base=flow.SOURCE,
+                           package_source=flow.ARCHIVE, branches=len(heads),
+                           open_prs=sum(p['state']=='open' for p in pulls.values()))
+
+
+def latest():
+    previous = reconcile(read(HERE / 'current.json'), read(HERE / 'set11.json'))
+    snapshot = read(HERE / 'dec27.json')
+    require(snapshot['main'] == '87d74bdfa2f33cd3582ba32a1b3a93b7569efb97'
+            and len(snapshot['heads']) == 85 and len(snapshot['pulls']) == 222
+            and len(snapshot['reports']) == 66 and len(snapshot['published']) == 34,
+            'Refresh the complete December 27 inventory')
+    return progress(previous, snapshot, plan.load()[0])
+
+
+def check_remote(snapshot, jobs):
+    """The planning PR may advance on its recorded branch. Reconcile every other change."""
+    remote = remote_inventory()
+    own = snapshot['pulls']['156']['branch']
+    require(remote['pulls']['156']['head'] == remote['heads'][own], 'Refresh #156')
+    remote['heads'][own] = snapshot['heads'][own]
+    remote['pulls']['156']['head'] = snapshot['pulls']['156']['head']
+    for key, observed in remote.items():
+        require(snapshot[key] == observed, f'Reconcile remote {key} before relying on this audit')
+    for num in ('154', '155', '186', '187', '191', '217', '223'):
+        require(plan.git_ok('merge-base', '--is-ancestor', snapshot['pulls'][num]['head'], snapshot['main']),
+                f'Check merge ancestry of #{num}')
+    for key, observed in control_evidence(jobs, snapshot['main']).items():
+        require(snapshot[key] == observed, f'Reconcile published {key}')
 
 
 def main():
@@ -191,12 +419,17 @@ def main():
     jobs, record = plan.load()
     with (HERE / 'transition.csv').open(newline='', encoding='utf-8') as file:
         decisions = verify_ledger(snapshot, jobs, record, list(csv.DictReader(file)))
+    snapshot = latest()
     if args.live:
         check_remote(snapshot, jobs)
     products = {int(n): sha for n, sha in snapshot['working_products'].items()}
     qualifications = {int(n): sha for n, sha in snapshot['handoffs'].items()}
-    state = boundary(jobs, products, qualifications)
-    print(json.dumps(dict(snapshot=snapshot['read_utc'], decisions=decisions, **state), indent=2))
+    with TemporaryDirectory() as empty:
+        state = boundary(jobs, products, qualifications, root=Path(empty))
+    require(state['development'] == snapshot['current'], 'Review changed development stage')
+    print(json.dumps(dict(snapshot=snapshot['read_utc'], baseline_decisions=decisions,
+                          working_products=products, recovery={k: snapshot['actions'][k] for k in snapshot['current_ids']},
+                          **state), indent=2))
 
 
 if __name__ == '__main__':

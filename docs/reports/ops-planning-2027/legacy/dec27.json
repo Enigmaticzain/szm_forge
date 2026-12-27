@@ -1,0 +1,3038 @@
+{
+  "main": "87d74bdfa2f33cd3582ba32a1b3a93b7569efb97",
+  "heads": {
+    "arena/0122b0e6-szm-forge": "3b1bb5a18e7f3959b9d59a82e1664ea1614f2da3",
+    "arena/0265a592-szm-forge": "55722a6ffd063d08b6a7bd7350e6cb9603444f76",
+    "arena/0265aca2-szm-forge": "6ef50986b47fe8496447489570369900738e4ad2",
+    "arena/12f7ad2a-szm-forge": "015b11ad3dbce54210adfa8fc23212e17b971440",
+    "arena/1c4cd734-szm-forge": "d2b77084f3e12c5391f723b68d95f7f38f58a4ab",
+    "arena/1d7c0941-szm-forge": "ad55d5ce4879c4e8b447121504c78521207298f8",
+    "arena/26e0d287-szm-forge": "c5f5ea8f923124b46e86313eebea894030d185f2",
+    "arena/28b83dd6-szm-forge": "0ef54b203c410fa97904f047e8b4e3758978c039",
+    "arena/308f7554-szm-forge": "683ed1b709bc6060cef14fa38cccd5697bd525e9",
+    "arena/31eee0e2-szm-forge": "151e0e0905e7e99309cb17b0a0e778fe36b1d2bf",
+    "arena/3302204b-szm-forge": "a9474cdccfae583483ab2ee634cef691738fd8b6",
+    "arena/349b4ad2-szm-forge": "539b05b6ab7a3e59204f9452fc6e296f16e80e62",
+    "arena/40bfa3a5-szm-forge": "567f07fcc151427e039639bcfe6c30db30b5d95a",
+    "arena/43769201-szm-forge": "999b7a9db195b078de492828cf5419fbb72f895f",
+    "arena/491067c5-szm-forge": "49626091ad992ff7d7ea64bb15790cba5416b7ab",
+    "arena/50f9987c-szm-forge": "2dbf2d05f1c58be2580c3fa895cebb2461adf080",
+    "arena/540436e5-szm-forge": "3df30b5279492894ac2805e98e99cad594736708",
+    "arena/54a58250-szm-forge": "8f6c59f988a247f5302d0b6c721dfca06803c200",
+    "arena/60879978-szm-forge": "93f8e6cd0cf6c2b2570829346b077f801b0a7aee",
+    "arena/624c6428-szm-forge": "778034841e5a0cd55b3c15de098b0a52abdb6492",
+    "arena/647563eb-szm-forge": "45d3082f1464d7022eca22586be49a957657e97e",
+    "arena/64f9eae6-szm-forge": "1c6595c9ca16fec671c3733aaf64ad22ee420059",
+    "arena/65002786-szm-forge": "54c2e5c19ba89960e8ca9e7b30bd715b6fd597f9",
+    "arena/6c450794-szm-forge": "f107d64743410bed704405b83e7f3b04580db2c4",
+    "arena/7c0916b0-szm-forge": "c497b0670d0815cd84e6082fb9fd25665325ae2c",
+    "arena/7c0a8f75-szm-forge": "aa5490239e3b5496e5a9b781ba27a56c9a69ddda",
+    "arena/8484d782-szm-forge": "3b04fcf4fff9c22cc396ffe74652da4194abfbb8",
+    "arena/890195ad-szm-forge": "f28a003407e085e35615efa01f68f3be2e3c4980",
+    "arena/92fc5390-szm-forge": "ab6bd780f768254c288720a3148b7476927012b8",
+    "arena/93589237-szm-forge": "c0249c22b60f6b292aba4c67010310bb50fcb498",
+    "arena/99ed5918-szm-forge": "20f9a07a9f7e6b5b9074b3983d10f84d7ffddbbf",
+    "arena/a407496a-szm-forge": "c33cb8ae99bd8b16f5c0167a49fee49e31a67c74",
+    "arena/a5828e46-szm-forge": "5e6196ef3b16dff524112db79f1e57a3f5e4ada8",
+    "arena/a66ea705-szm-forge": "e3495784973baf00de71592ef0adf1b0234c9937",
+    "arena/aed712ca-szm-forge": "e222e421933f0ba4a26d34acf543528fa349df90",
+    "arena/b76e4d51-szm-forge": "72060503983eab5510e87defe7f1f85c621a7e96",
+    "arena/b7b3180e-szm-forge": "f546fbdd3800e09c1c524c06300bfb53a577d198",
+    "arena/b7ef90c8-szm-forge": "c28045fe7e53a2c8f5ca5ebf84380d7267d77a84",
+    "arena/b8bfc406-szm-forge": "94dedc1a7d486eb9f59e5480f6d33af0b23b2753",
+    "arena/babcaeb5-szm-forge": "a25497cd213dd4982f6613d7dd4620ffc49d3d42",
+    "arena/bb8cfcf8-szm-forge": "c42cf72ddb73c014f2842c018a5d16bd37d5a82d",
+    "arena/bc7f9b76-szm-forge": "f33fc3e29d71584f04a539770ff7b74297c92b3a",
+    "arena/bf934dfd-szm-forge": "2b10278801da44fa25bae7972c7514f70123df57",
+    "arena/d8e1208b-szm-forge": "cdae3ab3acc5b3222dca15a586f67d209bf77c14",
+    "arena/e20d8649-szm-forge": "888a11000c164a362a25ea1527000a3afb342658",
+    "arena/e6696d66-szm-forge": "c24b0eb6ec1cdc7582bbf849a39a5e80ad914671",
+    "arena/eb1e5627-szm-forge": "854bf6f26500b79cccfded01590e0abc2a7f9cb4",
+    "arena/f1a4eebf-szm-forge": "b55dfd6c0efa9c1c221b5fccc242375254edb488",
+    "chore/local-agent-workflow": "ef9b1b32c9f38fa0101172c6b48a930241082417",
+    "chore/local-analysis-skill": "85d92f2ff9bba51968e223270d379fa0a6aeb3d9",
+    "dependabot/github_actions/actions/checkout-7": "a2939684a361ffb21b4e5ba6d333ce1ef5c030ca",
+    "dependabot/github_actions/actions/download-artifact-8": "a7f5a9ca58c5c59f874045355aac56d55008e9d1",
+    "dependabot/github_actions/actions/setup-node-7": "39d6c5df64bac0c6618601bf2513c89f99c54cf4",
+    "dependabot/github_actions/actions/setup-python-7": "815d639513e0a6c94ed775b4ad62e8ab76f50fb2",
+    "dependabot/github_actions/actions/upload-artifact-7": "f116c46618929138d7d4616129c8fef8abec4fb8",
+    "dependabot/npm_and_yarn/new-ui/lucide-react-1.96.0": "cb5d08ee70f1763010aaf9bcb37624d7e71bd0da",
+    "dependabot/npm_and_yarn/new-ui/playwright-1.66.1": "98b4b681b2cbde5201adc9273bba00ad54decc1a",
+    "dependabot/npm_and_yarn/new-ui/three-bvh-csg-0.0.19": "89afd724a9855f725368f8dece57024ae985e829",
+    "dependabot/npm_and_yarn/new-ui/three-mesh-bvh-0.10.1": "44ed0620e34a5127238aa5abf8139fced2f59f77",
+    "dependabot/npm_and_yarn/new-ui/types/node-26.6.12": "9f7af38c335f82658522d999ed2a2ca1fbc1be63",
+    "dependabot/npm_and_yarn/webui/multi-126bd5f106": "c1de01342de27b9fa742948774facc71e304764c",
+    "dependabot/npm_and_yarn/webui/vite-8.4.5": "cb80cf418735f4bffd75f3626853ee132fe772e6",
+    "dependabot/npm_and_yarn/webui/vite-plugin-singlefile-2.3.4": "d9c1f64bfd3186253ac8ffc165da719cf1c9da5f",
+    "dependabot/pip/ai_service/celery-gte-5.7.0": "9a15250dcea41939f1d384c40046c0462098b31b",
+    "dependabot/pip/ai_service/coolprop-gte-8.1.0": "2ed245dda8841f5ebc461718d742f4250ffce49b",
+    "dependabot/pip/ai_service/gmsh-gte-5.0.0": "b272edd0bc01c6070c3aa4412785dbee4e70d06e",
+    "dependabot/pip/ai_service/pydantic-2.14.4": "c203db856383192b5f6efd4afed8677334ed2a51",
+    "dependabot/pip/ai_service/scikit-learn-1.7.2": "feb794a5db7d25ba545cb94cbeda181c1df1d1e2",
+    "dependabot/pip/cad_service/fastapi-0.168.4": "ba981a6faa47fced94202c70f913bbc867326651",
+    "dependabot/pip/cad_service/trimesh-5.2.6": "9b490c8ee033ccee1793a9bd1a2e2d2fa8198832",
+    "dependabot/pip/cad_service/uvicorn-0.58.0": "4fe51fdc1892fe43becd2a850c0630e336d75af4",
+    "docs/agent-onboarding": "bdc9927f4b5211455b285cf3a6a71431813902ad",
+    "docs/cuprio-reference": "02b7a6f5e04d60f3f361af878b7ff271a72a8a47",
+    "docs/technology-research": "1b3172c70232afc8b42d8c09eb96dd4f125a2ad9",
+    "evidence/10B.001-resume": "9235474ba9ed46b4ebb498e1280dea40a8982bee",
+    "fix/sketch-profile-closure-2026-12-13": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+    "integration/forge-desktop-ui-path": "f94cda46aeae1b196c47f9027957dd1bc9752777",
+    "main": "87d74bdfa2f33cd3582ba32a1b3a93b7569efb97",
+    "ops-manufacturing-user-review": "e7e1058200243b6d4df5d8900f4a443c9743ae4c",
+    "ops/verified-workflows": "220e26a59eec4913ca8973911ecdc49e937ba984",
+    "planning/2027-audit": "534e4340d0a28c7eef06442cd15be605967133e0",
+    "recovery/fix-f11-f12-2026-12-13": "c4f1164e520521d271626fa5faa396a608f6cd13",
+    "repair/core-engineering-2027": "0b1521e7ce6740aeac45c9090207a5701f830957",
+    "research/engineering-intelligence": "a3ea301045a4481003437538c64ecf5142b87d3e",
+    "work": "0b025df5bba1f5231579585f610ba5debab4b39b"
+  },
+  "pulls": {
+    "225": {
+      "head": "02b7a6f5e04d60f3f361af878b7ff271a72a8a47",
+      "branch": "docs/cuprio-reference",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "ops-cuprio-reference",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "224": {
+      "head": "a25497cd213dd4982f6613d7dd4620ffc49d3d42",
+      "branch": "arena/babcaeb5-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "17.001",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "223": {
+      "head": "5e6196ef3b16dff524112db79f1e57a3f5e4ada8",
+      "branch": "arena/a5828e46-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "21.001",
+      "closed_at": "2026-12-27T03:04:18Z",
+      "merged_at": "2026-12-27T03:04:18Z"
+    },
+    "222": {
+      "head": "72060503983eab5510e87defe7f1f85c621a7e96",
+      "branch": "arena/b76e4d51-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "15.003",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "221": {
+      "head": "e7e1058200243b6d4df5d8900f4a443c9743ae4c",
+      "branch": "ops-manufacturing-user-review",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "ops-manufacturing-user-review",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "220": {
+      "head": "3df30b5279492894ac2805e98e99cad594736708",
+      "branch": "arena/540436e5-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "14B.001",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "219": {
+      "head": "c33cb8ae99bd8b16f5c0167a49fee49e31a67c74",
+      "branch": "arena/a407496a-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "15.001",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "218": {
+      "head": "3b04fcf4fff9c22cc396ffe74652da4194abfbb8",
+      "branch": "arena/8484d782-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "open",
+      "task": "14.001",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "217": {
+      "head": "f33fc3e29d71584f04a539770ff7b74297c92b3a",
+      "branch": "arena/bc7f9b76-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "14.002",
+      "closed_at": "2026-12-26T14:15:35Z",
+      "merged_at": "2026-12-26T14:15:35Z"
+    },
+    "216": {
+      "head": "49626091ad992ff7d7ea64bb15790cba5416b7ab",
+      "branch": "arena/491067c5-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "13B.001",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "215": {
+      "head": "98b4b681b2cbde5201adc9273bba00ad54decc1a",
+      "branch": "dependabot/npm_and_yarn/new-ui/playwright-1.66.1",
+      "target": "main",
+      "draft": false,
+      "state": "open",
+      "task": null,
+      "closed_at": null,
+      "merged_at": null
+    },
+    "214": {
+      "head": "44ed0620e34a5127238aa5abf8139fced2f59f77",
+      "branch": "dependabot/npm_and_yarn/new-ui/three-mesh-bvh-0.10.1",
+      "target": "main",
+      "draft": false,
+      "state": "open",
+      "task": null,
+      "closed_at": null,
+      "merged_at": null
+    },
+    "213": {
+      "head": "89afd724a9855f725368f8dece57024ae985e829",
+      "branch": "dependabot/npm_and_yarn/new-ui/three-bvh-csg-0.0.19",
+      "target": "main",
+      "draft": false,
+      "state": "open",
+      "task": null,
+      "closed_at": null,
+      "merged_at": null
+    },
+    "212": {
+      "head": "cb5d08ee70f1763010aaf9bcb37624d7e71bd0da",
+      "branch": "dependabot/npm_and_yarn/new-ui/lucide-react-1.96.0",
+      "target": "main",
+      "draft": false,
+      "state": "open",
+      "task": null,
+      "closed_at": null,
+      "merged_at": null
+    },
+    "211": {
+      "head": "9f7af38c335f82658522d999ed2a2ca1fbc1be63",
+      "branch": "dependabot/npm_and_yarn/new-ui/types/node-26.6.12",
+      "target": "main",
+      "draft": false,
+      "state": "open",
+      "task": null,
+      "closed_at": null,
+      "merged_at": null
+    },
+    "210": {
+      "head": "c1de01342de27b9fa742948774facc71e304764c",
+      "branch": "dependabot/npm_and_yarn/webui/multi-126bd5f106",
+      "target": "main",
+      "draft": false,
+      "state": "open",
+      "task": null,
+      "closed_at": null,
+      "merged_at": null
+    },
+    "209": {
+      "head": "ba981a6faa47fced94202c70f913bbc867326651",
+      "branch": "dependabot/pip/cad_service/fastapi-0.168.4",
+      "target": "main",
+      "draft": false,
+      "state": "open",
+      "task": null,
+      "closed_at": null,
+      "merged_at": null
+    },
+    "208": {
+      "head": "cb80cf418735f4bffd75f3626853ee132fe772e6",
+      "branch": "dependabot/npm_and_yarn/webui/vite-8.4.5",
+      "target": "main",
+      "draft": false,
+      "state": "open",
+      "task": null,
+      "closed_at": null,
+      "merged_at": null
+    },
+    "207": {
+      "head": "4fe51fdc1892fe43becd2a850c0630e336d75af4",
+      "branch": "dependabot/pip/cad_service/uvicorn-0.58.0",
+      "target": "main",
+      "draft": false,
+      "state": "open",
+      "task": null,
+      "closed_at": null,
+      "merged_at": null
+    },
+    "206": {
+      "head": "9b490c8ee033ccee1793a9bd1a2e2d2fa8198832",
+      "branch": "dependabot/pip/cad_service/trimesh-5.2.6",
+      "target": "main",
+      "draft": false,
+      "state": "open",
+      "task": null,
+      "closed_at": null,
+      "merged_at": null
+    },
+    "205": {
+      "head": "feb794a5db7d25ba545cb94cbeda181c1df1d1e2",
+      "branch": "dependabot/pip/ai_service/scikit-learn-1.7.2",
+      "target": "main",
+      "draft": false,
+      "state": "open",
+      "task": null,
+      "closed_at": null,
+      "merged_at": null
+    },
+    "204": {
+      "head": "d9c1f64bfd3186253ac8ffc165da719cf1c9da5f",
+      "branch": "dependabot/npm_and_yarn/webui/vite-plugin-singlefile-2.3.4",
+      "target": "main",
+      "draft": false,
+      "state": "open",
+      "task": null,
+      "closed_at": null,
+      "merged_at": null
+    },
+    "203": {
+      "head": "b272edd0bc01c6070c3aa4412785dbee4e70d06e",
+      "branch": "dependabot/pip/ai_service/gmsh-gte-5.0.0",
+      "target": "main",
+      "draft": false,
+      "state": "open",
+      "task": null,
+      "closed_at": null,
+      "merged_at": null
+    },
+    "202": {
+      "head": "c203db856383192b5f6efd4afed8677334ed2a51",
+      "branch": "dependabot/pip/ai_service/pydantic-2.14.4",
+      "target": "main",
+      "draft": false,
+      "state": "open",
+      "task": null,
+      "closed_at": null,
+      "merged_at": null
+    },
+    "201": {
+      "head": "2ed245dda8841f5ebc461718d742f4250ffce49b",
+      "branch": "dependabot/pip/ai_service/coolprop-gte-8.1.0",
+      "target": "main",
+      "draft": false,
+      "state": "open",
+      "task": null,
+      "closed_at": null,
+      "merged_at": null
+    },
+    "200": {
+      "head": "9a15250dcea41939f1d384c40046c0462098b31b",
+      "branch": "dependabot/pip/ai_service/celery-gte-5.7.0",
+      "target": "main",
+      "draft": false,
+      "state": "open",
+      "task": null,
+      "closed_at": null,
+      "merged_at": null
+    },
+    "199": {
+      "head": "815d639513e0a6c94ed775b4ad62e8ab76f50fb2",
+      "branch": "dependabot/github_actions/actions/setup-python-7",
+      "target": "main",
+      "draft": false,
+      "state": "open",
+      "task": null,
+      "closed_at": null,
+      "merged_at": null
+    },
+    "198": {
+      "head": "a7f5a9ca58c5c59f874045355aac56d55008e9d1",
+      "branch": "dependabot/github_actions/actions/download-artifact-8",
+      "target": "main",
+      "draft": false,
+      "state": "open",
+      "task": null,
+      "closed_at": null,
+      "merged_at": null
+    },
+    "197": {
+      "head": "f116c46618929138d7d4616129c8fef8abec4fb8",
+      "branch": "dependabot/github_actions/actions/upload-artifact-7",
+      "target": "main",
+      "draft": false,
+      "state": "open",
+      "task": null,
+      "closed_at": null,
+      "merged_at": null
+    },
+    "196": {
+      "head": "39d6c5df64bac0c6618601bf2513c89f99c54cf4",
+      "branch": "dependabot/github_actions/actions/setup-node-7",
+      "target": "main",
+      "draft": false,
+      "state": "open",
+      "task": null,
+      "closed_at": null,
+      "merged_at": null
+    },
+    "195": {
+      "head": "a2939684a361ffb21b4e5ba6d333ce1ef5c030ca",
+      "branch": "dependabot/github_actions/actions/checkout-7",
+      "target": "main",
+      "draft": false,
+      "state": "open",
+      "task": null,
+      "closed_at": null,
+      "merged_at": null
+    },
+    "194": {
+      "head": "0ef54b203c410fa97904f047e8b4e3758978c039",
+      "branch": "arena/28b83dd6-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "ops-branch-recovery",
+      "closed_at": "2026-12-26T09:49:09Z",
+      "merged_at": "2026-12-26T09:49:09Z"
+    },
+    "193": {
+      "head": "d2b77084f3e12c5391f723b68d95f7f38f58a4ab",
+      "branch": "arena/1c4cd734-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "13.003",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "192": {
+      "head": "f58444b2d145528146e9e1d24c1c57569cab46fb",
+      "branch": "arena/28b83dd6-szm-forge",
+      "target": "arena/a2ef245c-szm-forge",
+      "draft": false,
+      "state": "closed",
+      "task": "ops-repository-governance",
+      "closed_at": "2026-12-26T08:52:28Z",
+      "merged_at": "2026-12-26T08:52:28Z"
+    },
+    "191": {
+      "head": "f546fbdd3800e09c1c524c06300bfb53a577d198",
+      "branch": "arena/b7b3180e-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "13.001",
+      "closed_at": "2026-12-26T11:13:24Z",
+      "merged_at": "2026-12-26T11:13:24Z"
+    },
+    "190": {
+      "head": "1c6595c9ca16fec671c3733aaf64ad22ee420059",
+      "branch": "arena/64f9eae6-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "13.002",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "189": {
+      "head": "7aeeac31b98b5125c356bec19c5087bab4d8e273",
+      "branch": "ops-12004-browser-proof",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "ops-12004-browser-proof",
+      "closed_at": "2026-12-26T10:15:59Z",
+      "merged_at": "2026-12-26T10:15:59Z"
+    },
+    "188": {
+      "head": "a356f3dc584ae813881b740a8ba24256f21b19c3",
+      "branch": "arena/a2ef245c-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "ops-repository-governance",
+      "closed_at": "2026-12-26T09:17:06Z",
+      "merged_at": "2026-12-26T09:17:06Z"
+    },
+    "187": {
+      "head": "84fa6c9ecec912cc46a06daf5b8ed2e56c80f68c",
+      "branch": "arena/eee3401e-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "12B.001",
+      "closed_at": "2026-12-25T18:01:22Z",
+      "merged_at": "2026-12-25T18:01:22Z"
+    },
+    "186": {
+      "head": "5397d3017b25b8cd96a2ecb11805391355076cdf",
+      "branch": "arena/eee3401e-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "11B.001",
+      "closed_at": "2026-12-25T16:51:15Z",
+      "merged_at": "2026-12-25T16:51:15Z"
+    },
+    "185": {
+      "head": "2cf6afa67eb139580eabdeacb5d50358b335f650",
+      "branch": "arena/6895a9bf-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "12B.001",
+      "closed_at": "2026-12-25T15:14:46Z",
+      "merged_at": null
+    },
+    "184": {
+      "head": "3e7ef884cf763bb6a439304c3e7afe416be1c7dc",
+      "branch": "arena/f89f32fc-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "12.005",
+      "closed_at": "2026-12-25T15:14:44Z",
+      "merged_at": null
+    },
+    "183": {
+      "head": "c2dacbcb344e19ba4c6c63660e1148593400d4c2",
+      "branch": "arena/c3460db5-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "12.002",
+      "closed_at": "2026-12-25T15:14:42Z",
+      "merged_at": null
+    },
+    "182": {
+      "head": "ac8349666aae15a78649d15cab36f9a150a3168c",
+      "branch": "arena/92e7b727-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "12.001",
+      "closed_at": "2026-12-25T15:14:39Z",
+      "merged_at": null
+    },
+    "181": {
+      "head": "84ce20e0010675782e06fe41193ecc466686828d",
+      "branch": "arena/df4fd913-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "11B.001",
+      "closed_at": "2026-12-25T15:14:37Z",
+      "merged_at": null
+    },
+    "180": {
+      "head": "95d9a1e0664d5307bb6c3ba23a8343318f6185f7",
+      "branch": "fix/11.001-bolted-plate-acceptance",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "11.001",
+      "closed_at": "2026-12-25T16:51:16Z",
+      "merged_at": "2026-12-25T16:51:16Z"
+    },
+    "179": {
+      "head": "b57ca79128d5a25da5a5c26d7cba7e2a2aa9ba18",
+      "branch": "arena/08fdd4c0-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "11.008",
+      "closed_at": "2026-12-25T16:51:17Z",
+      "merged_at": "2026-12-25T16:51:16Z"
+    },
+    "178": {
+      "head": "bc3de9c0d813cddb5b1f792afc5d2e748af7fb57",
+      "branch": "arena/6bd85028-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "11.007",
+      "closed_at": "2026-12-25T16:51:16Z",
+      "merged_at": "2026-12-25T16:51:16Z"
+    },
+    "177": {
+      "head": "60fb97502555f63583ed523448a7c302bc2eac14",
+      "branch": "arena/c15c8de0-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "11.020",
+      "closed_at": "2026-12-25T16:51:16Z",
+      "merged_at": "2026-12-25T16:51:16Z"
+    },
+    "176": {
+      "head": "20cc60cb693eed1cfbe4e69d74672f29a930b5a2",
+      "branch": "arena/11dd6204-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "11.021",
+      "closed_at": "2026-12-25T16:51:16Z",
+      "merged_at": "2026-12-25T16:51:16Z"
+    },
+    "175": {
+      "head": "0d4c56c129c1d4aefaca7e4a64dd7e508133d359",
+      "branch": "arena/1ae563e4-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "11.022",
+      "closed_at": "2026-12-25T16:51:17Z",
+      "merged_at": "2026-12-25T16:51:17Z"
+    },
+    "174": {
+      "head": "c27c57837ee84c9b508d1bc3c34735404685125a",
+      "branch": "arena/94b72acb-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "11.013",
+      "closed_at": "2026-12-25T16:51:16Z",
+      "merged_at": "2026-12-25T16:51:16Z"
+    },
+    "173": {
+      "head": "770c90f2a751acf2726c4f3a1e88688ba4d3c531",
+      "branch": "arena/bf0f8eef-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "11.004",
+      "closed_at": "2026-12-25T16:51:16Z",
+      "merged_at": "2026-12-25T16:51:16Z"
+    },
+    "172": {
+      "head": "7b86ffd7783e523d7852637da73a2c7eac2a6fb5",
+      "branch": "arena/faaa015e-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "11.011",
+      "closed_at": "2026-12-25T16:51:17Z",
+      "merged_at": "2026-12-25T16:51:16Z"
+    },
+    "171": {
+      "head": "2b585d8b649d9f55ae348cb04af42234c6e200b5",
+      "branch": "arena/49085cfc-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "11.019",
+      "closed_at": "2026-12-25T16:51:16Z",
+      "merged_at": "2026-12-25T16:51:16Z"
+    },
+    "170": {
+      "head": "235c9513798df51385597902d12ba84d87495002",
+      "branch": "arena/62b336d5-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "11.017",
+      "closed_at": "2026-12-25T16:51:16Z",
+      "merged_at": "2026-12-25T16:51:16Z"
+    },
+    "169": {
+      "head": "0924f6666505418b06e4faa7f684fa7e56466fe8",
+      "branch": "arena/82135513-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "11.006",
+      "closed_at": "2026-12-25T16:51:17Z",
+      "merged_at": "2026-12-25T16:51:16Z"
+    },
+    "168": {
+      "head": "57010500da2146cf4f4631c9a9c33c9a454ec109",
+      "branch": "arena/7609e212-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "11.016",
+      "closed_at": "2026-12-25T16:51:16Z",
+      "merged_at": "2026-12-25T16:51:16Z"
+    },
+    "167": {
+      "head": "713190ec367fc1f4fd2286cb58a5ca17dbf05f48",
+      "branch": "arena/eafc62ac-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "11.015",
+      "closed_at": "2026-12-25T16:51:17Z",
+      "merged_at": "2026-12-25T16:51:17Z"
+    },
+    "166": {
+      "head": "05076b163f5f0cada30f306ac8c27df5f23bd06b",
+      "branch": "arena/d05866d7-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "11.010",
+      "closed_at": "2026-12-25T16:51:16Z",
+      "merged_at": "2026-12-25T16:51:16Z"
+    },
+    "165": {
+      "head": "8c0d44b466384a95ef7ba8362fdb2b8dda287acf",
+      "branch": "arena/5df06de4-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "11.005",
+      "closed_at": "2026-12-25T16:51:17Z",
+      "merged_at": "2026-12-25T16:51:16Z"
+    },
+    "164": {
+      "head": "7e46ec3472f4e5ca5e2de15c5ea4e704a95a1b82",
+      "branch": "arena/d81f8ab1-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "11.012",
+      "closed_at": "2026-12-25T16:51:16Z",
+      "merged_at": "2026-12-25T16:51:16Z"
+    },
+    "163": {
+      "head": "bb02a10700a37b429f066d5bfab97148969d41ea",
+      "branch": "arena/90810c07-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "11.014",
+      "closed_at": "2026-12-25T16:51:17Z",
+      "merged_at": "2026-12-25T16:51:17Z"
+    },
+    "162": {
+      "head": "b2876f0aca37f56ca51a41b1a2e58268a7c21a42",
+      "branch": "arena/6242a4f7-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "11.018",
+      "closed_at": "2026-12-25T16:51:17Z",
+      "merged_at": "2026-12-25T16:51:17Z"
+    },
+    "161": {
+      "head": "b1ac8f5f344f6e1861cd40973c0da8b2c2969666",
+      "branch": "arena/f45801bd-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "11.009",
+      "closed_at": "2026-12-25T16:51:17Z",
+      "merged_at": "2026-12-25T16:51:17Z"
+    },
+    "160": {
+      "head": "0b1521e7ce6740aeac45c9090207a5701f830957",
+      "branch": "repair/core-engineering-2027",
+      "target": "work",
+      "draft": true,
+      "state": "open",
+      "task": "ops-core-repairs-2027",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "159": {
+      "head": "ef9b1b32c9f38fa0101172c6b48a930241082417",
+      "branch": "chore/local-agent-workflow",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "ops-local-agent-workflow",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "158": {
+      "head": "a3ea301045a4481003437538c64ecf5142b87d3e",
+      "branch": "research/engineering-intelligence",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "ops-engineering-intelligence",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "157": {
+      "head": "0b025df5bba1f5231579585f610ba5debab4b39b",
+      "branch": "work",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "ops-core-architecture-2027",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "156": {
+      "head": "534e4340d0a28c7eef06442cd15be605967133e0",
+      "branch": "planning/2027-audit",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "ops-planning-2027",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "155": {
+      "head": "02f9540c3c3b2daed9ab864a644ad69f37260ba4",
+      "branch": "arena/b0d95472-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "ops-readiness-2027-continuation",
+      "closed_at": "2026-12-26T11:12:33Z",
+      "merged_at": "2026-12-26T11:12:33Z"
+    },
+    "154": {
+      "head": "e594c7be50d0e08ff629979be3645b65f185d3d2",
+      "branch": "arena/b1393e08-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "ops-readiness-2027-continuation",
+      "closed_at": "2026-12-26T10:44:16Z",
+      "merged_at": "2026-12-26T10:44:16Z"
+    },
+    "153": {
+      "head": "55a51ae1551a560c5a5de2306d93df1bfb60e195",
+      "branch": "arena/1a5f736f-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "ops-readiness-2027-continuation",
+      "closed_at": "2026-12-26T07:23:19Z",
+      "merged_at": null
+    },
+    "152": {
+      "head": "18238c07532b87296e519ebcf402972b77d9ade1",
+      "branch": "arena/84603e4b-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "ops-readiness-2027",
+      "closed_at": "2026-12-26T07:23:18Z",
+      "merged_at": null
+    },
+    "151": {
+      "head": "85d92f2ff9bba51968e223270d379fa0a6aeb3d9",
+      "branch": "chore/local-analysis-skill",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "ops-local-analysis-skill",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "150": {
+      "head": "76a8cb5b853df1c1ec9ef4a843e1b25673fcdd5e",
+      "branch": "arena/f4cc99dd-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "11.002",
+      "closed_at": "2026-12-25T16:51:17Z",
+      "merged_at": "2026-12-25T16:51:16Z"
+    },
+    "149": {
+      "head": "567f07fcc151427e039639bcfe6c30db30b5d95a",
+      "branch": "arena/40bfa3a5-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "11.004",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "148": {
+      "head": "4db778201d2fc92a15b27c9bf302d0347a6feb11",
+      "branch": "arena/feb4a416-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "11.010",
+      "closed_at": "2026-12-24T17:41:19Z",
+      "merged_at": null
+    },
+    "147": {
+      "head": "c28045fe7e53a2c8f5ca5ebf84380d7267d77a84",
+      "branch": "arena/b7ef90c8-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "11.005",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "146": {
+      "head": "6a72af1e9cc30b843046455d913144fe9f7d33e6",
+      "branch": "arena/5c14d02e-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "11.006",
+      "closed_at": "2026-12-25T16:51:18Z",
+      "merged_at": null
+    },
+    "145": {
+      "head": "9d9132721bd04606ae19cc7cbf5f2856fd768c99",
+      "branch": "feat/assignment-completion",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "ops-completion",
+      "closed_at": "2026-12-21T12:46:34Z",
+      "merged_at": "2026-12-21T12:46:34Z"
+    },
+    "144": {
+      "head": "bdc9927f4b5211455b285cf3a6a71431813902ad",
+      "branch": "docs/agent-onboarding",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "ops-agent-onboarding",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "143": {
+      "head": "81c390825fcba2a68822ab7ae81cc0af9d6b715b",
+      "branch": "feat/automatic-dispatch",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "ops-dispatch",
+      "closed_at": "2026-12-20T17:25:35Z",
+      "merged_at": "2026-12-20T17:25:35Z"
+    },
+    "142": {
+      "head": "54c2e5c19ba89960e8ca9e7b30bd715b6fd597f9",
+      "branch": "arena/65002786-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "10B.001",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "141": {
+      "head": "9235474ba9ed46b4ebb498e1280dea40a8982bee",
+      "branch": "evidence/10B.001-resume",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "10B.001",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "140": {
+      "head": "83b79673a92c0458195471cb1410e180e658617d",
+      "branch": "arena/5148c6de-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "11.020",
+      "closed_at": "2026-12-24T18:10:06Z",
+      "merged_at": null
+    },
+    "139": {
+      "head": "252e5a0b590f1fdf9d07988227360100d4102096",
+      "branch": "arena/4156d4ef-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "11.011",
+      "closed_at": "2026-12-24T18:13:12Z",
+      "merged_at": null
+    },
+    "138": {
+      "head": "fa1fd7674c22b99311c21f42dea0142ee6351744",
+      "branch": "arena/71126157-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "11.009",
+      "closed_at": "2026-12-24T17:38:29Z",
+      "merged_at": null
+    },
+    "137": {
+      "head": "65575941b88179c48bcfb4d49f5f9af612ec3817",
+      "branch": "arena/a285603f-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "11.023",
+      "closed_at": "2026-12-25T16:51:16Z",
+      "merged_at": "2026-12-25T16:51:16Z"
+    },
+    "136": {
+      "head": "b2b1b8909995d3a1118b1fc3fd51d898122653a6",
+      "branch": "arena/84297932-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "11.007",
+      "closed_at": "2026-12-24T18:12:54Z",
+      "merged_at": null
+    },
+    "135": {
+      "head": "4f5850942725f9b46e1d435e3ce3c92d2799277e",
+      "branch": "arena/a8c61b9f-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "11.014",
+      "closed_at": "2026-12-24T17:44:27Z",
+      "merged_at": null
+    },
+    "134": {
+      "head": "b99a6920fd55cfbff497df6e515b548ced86a9bb",
+      "branch": "arena/9b7cc572-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "11.003",
+      "closed_at": "2026-12-25T16:51:17Z",
+      "merged_at": "2026-12-25T16:51:17Z"
+    },
+    "133": {
+      "head": "e222e421933f0ba4a26d34acf543528fa349df90",
+      "branch": "arena/aed712ca-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "11.022",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "132": {
+      "head": "888a11000c164a362a25ea1527000a3afb342658",
+      "branch": "arena/e20d8649-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "11.013",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "131": {
+      "head": "dcd4a3962bba8483516ec492a2023f64d39ba74c",
+      "branch": "arena/5308c14a-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "11.019",
+      "closed_at": "2026-12-25T16:51:17Z",
+      "merged_at": null
+    },
+    "130": {
+      "head": "876b65004e71b6b808c8f7d423293d64cff655c0",
+      "branch": "arena/90c85e0a-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "11.012",
+      "closed_at": "2026-12-24T17:40:37Z",
+      "merged_at": null
+    },
+    "129": {
+      "head": "e681d18880ff6fb9199870666a0c3775b39a1c77",
+      "branch": "arena/1b21f171-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "11.017",
+      "closed_at": "2026-12-25T16:51:18Z",
+      "merged_at": null
+    },
+    "128": {
+      "head": "fbc71100ac2a57b17818f8f789da4ea482f7688f",
+      "branch": "arena/e2fab5a9-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "11.024",
+      "closed_at": "2026-12-25T16:51:17Z",
+      "merged_at": "2026-12-25T16:51:17Z"
+    },
+    "127": {
+      "head": "d1f9712d56d5e6e1ea583c3817f1cf3ef03e8514",
+      "branch": "arena/bfed34ec-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "11.021",
+      "closed_at": "2026-12-24T18:02:45Z",
+      "merged_at": null
+    },
+    "126": {
+      "head": "b8a568d2a937bb612bbe803cd208d284affb89e1",
+      "branch": "arena/daa0fe82-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "11.010",
+      "closed_at": "2026-12-24T17:41:21Z",
+      "merged_at": null
+    },
+    "125": {
+      "head": "6dba3c247a71ba3e0b65b96d7f4da3f56eb8045d",
+      "branch": "arena/6e3da943-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "11.015",
+      "closed_at": "2026-12-24T17:41:23Z",
+      "merged_at": null
+    },
+    "124": {
+      "head": "ad55d5ce4879c4e8b447121504c78521207298f8",
+      "branch": "arena/1d7c0941-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "11.008",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "123": {
+      "head": "b67b346130e13e50185b1fea537e7637dff97aee",
+      "branch": "arena/b15d57af-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "11.005",
+      "closed_at": "2026-12-26T07:23:16Z",
+      "merged_at": null
+    },
+    "122": {
+      "head": "e3495784973baf00de71592ef0adf1b0234c9937",
+      "branch": "arena/a66ea705-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "11.006",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "121": {
+      "head": "940d3da9fea9c1f136c4c4d2ab1912640fcc9cfa",
+      "branch": "arena/563735a3-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "11.004",
+      "closed_at": "2026-12-26T07:23:14Z",
+      "merged_at": null
+    },
+    "120": {
+      "head": "1b3172c70232afc8b42d8c09eb96dd4f125a2ad9",
+      "branch": "docs/technology-research",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "ops-technology-research",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "119": {
+      "head": "220e26a59eec4913ca8973911ecdc49e937ba984",
+      "branch": "ops/verified-workflows",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "ops-verified-workflows",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "118": {
+      "head": "814a7cdc72a1584597ec06a27bdc3ba5a10ec61b",
+      "branch": "arena/4c333251-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "ops-flagship-presentation",
+      "closed_at": "2026-12-26T10:24:39Z",
+      "merged_at": "2026-12-26T10:24:39Z"
+    },
+    "117": {
+      "head": "9cdb16c160904526254e57c85c15bc88f3dd1fff",
+      "branch": "integration/forge-continuity",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "ops-continuity",
+      "closed_at": "2026-12-20T04:00:07Z",
+      "merged_at": "2026-12-20T04:00:07Z"
+    },
+    "116": {
+      "head": "07c4718c2677f3cf2fcfc87a88c9abf54c7c1188",
+      "branch": "docs/forge-working-guide",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-19T15:21:36Z",
+      "merged_at": "2026-12-19T15:21:36Z"
+    },
+    "115": {
+      "head": "912bcdfc701e4faa98054b5a3a1eec0977e51265",
+      "branch": "docs/set11-large-batch",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-20T04:00:08Z",
+      "merged_at": "2026-12-20T04:00:08Z"
+    },
+    "114": {
+      "head": "d64e42f2f38e0590325cbe67de8cb5ca1121f922",
+      "branch": "evidence/10B.001-handoff",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "10B.001",
+      "closed_at": "2026-12-20T04:00:09Z",
+      "merged_at": "2026-12-20T04:00:08Z"
+    },
+    "113": {
+      "head": "438e86d1b7ffca13c69565550547185aae86116a",
+      "branch": "docs/verified-set-10-download",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-19T07:16:12Z",
+      "merged_at": "2026-12-19T07:16:12Z"
+    },
+    "112": {
+      "head": "3e9b86b2f5ba9d5790d138e6b294af5ecc2aa97a",
+      "branch": "docs/set-handoff-cycle",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-18T19:41:36Z",
+      "merged_at": "2026-12-18T19:41:36Z"
+    },
+    "111": {
+      "head": "b820db30d80e690c9a2c93386ebfff835a00dc05",
+      "branch": "integration/set-10-product",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-19T07:04:25Z",
+      "merged_at": "2026-12-19T07:04:25Z"
+    },
+    "110": {
+      "head": "865f3b063521d63c1711130e84b78f0314282bc9",
+      "branch": "arena/e6a59288-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-19T07:04:26Z",
+      "merged_at": "2026-12-19T07:04:26Z"
+    },
+    "109": {
+      "head": "39e2c19aa694dacc4aaad7703d8a985dc1d645a2",
+      "branch": "arena/afc5b296-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "10.003",
+      "closed_at": "2026-12-18T19:32:10Z",
+      "merged_at": "2026-12-18T19:32:10Z"
+    },
+    "108": {
+      "head": "c5f5ea8f923124b46e86313eebea894030d185f2",
+      "branch": "arena/26e0d287-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "10.005",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "106": {
+      "head": "7da64b470fdae78278bb44e4b6a60691ee59f414",
+      "branch": "arena/9ef52284-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "10.006",
+      "closed_at": "2026-12-26T07:23:22Z",
+      "merged_at": null
+    },
+    "105": {
+      "head": "c42cf72ddb73c014f2842c018a5d16bd37d5a82d",
+      "branch": "arena/bb8cfcf8-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "10.016",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "104": {
+      "head": "93f8e6cd0cf6c2b2570829346b077f801b0a7aee",
+      "branch": "arena/60879978-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "10.024",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "103": {
+      "head": "683ed1b709bc6060cef14fa38cccd5697bd525e9",
+      "branch": "arena/308f7554-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "open",
+      "task": "10.017",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "102": {
+      "head": "2dbf2d05f1c58be2580c3fa895cebb2461adf080",
+      "branch": "arena/50f9987c-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "open",
+      "task": "10.008",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "100": {
+      "head": "8fc2fdd8bfa8fe519886288c01c358fa95cf469a",
+      "branch": "arena/aa069599-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "10.009",
+      "closed_at": "2026-12-26T07:23:21Z",
+      "merged_at": null
+    },
+    "99": {
+      "head": "55722a6ffd063d08b6a7bd7350e6cb9603444f76",
+      "branch": "arena/0265a592-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "open",
+      "task": "10.015",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "98": {
+      "head": "c24b0eb6ec1cdc7582bbf849a39a5e80ad914671",
+      "branch": "arena/e6696d66-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "open",
+      "task": "10.004",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "97": {
+      "head": "b55dfd6c0efa9c1c221b5fccc242375254edb488",
+      "branch": "arena/f1a4eebf-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "open",
+      "task": "10.011",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "96": {
+      "head": "c497b0670d0815cd84e6082fb9fd25665325ae2c",
+      "branch": "arena/7c0916b0-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "10.013",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "95": {
+      "head": "f107d64743410bed704405b83e7f3b04580db2c4",
+      "branch": "arena/6c450794-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "10.019",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "94": {
+      "head": "3b1bb5a18e7f3959b9d59a82e1664ea1614f2da3",
+      "branch": "arena/0122b0e6-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "open",
+      "task": "10.007",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "93": {
+      "head": "778034841e5a0cd55b3c15de098b0a52abdb6492",
+      "branch": "arena/624c6428-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "10.023",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "92": {
+      "head": "539b05b6ab7a3e59204f9452fc6e296f16e80e62",
+      "branch": "arena/349b4ad2-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "10.021",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "90": {
+      "head": "015b11ad3dbce54210adfa8fc23212e17b971440",
+      "branch": "arena/12f7ad2a-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "10.012",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "89": {
+      "head": "854bf6f26500b79cccfded01590e0abc2a7f9cb4",
+      "branch": "arena/eb1e5627-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "10.018",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "88": {
+      "head": "aa5490239e3b5496e5a9b781ba27a56c9a69ddda",
+      "branch": "arena/7c0a8f75-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "10.001",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "87": {
+      "head": "5b1f7992c0324054ddebbedf292a5506ab6217ec",
+      "branch": "arena/3d4ec5e2-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "9.001",
+      "closed_at": "2026-12-18T08:13:59Z",
+      "merged_at": "2026-12-18T08:13:59Z"
+    },
+    "86": {
+      "head": "74db5f1c2eb78be4116c6740adbe73470a6926c6",
+      "branch": "docs/set-7-review-lifecycle",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-18T03:06:01Z",
+      "merged_at": "2026-12-18T03:06:01Z"
+    },
+    "85": {
+      "head": "ab6bd780f768254c288720a3148b7476927012b8",
+      "branch": "arena/92fc5390-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "8.001",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "84": {
+      "head": "6c89ea7b9f2013a88797ccb5a8ef85075208d378",
+      "branch": "arena/12d05e70-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "3.001",
+      "closed_at": "2026-12-18T08:12:25Z",
+      "merged_at": "2026-12-18T08:12:25Z"
+    },
+    "83": {
+      "head": "f28a003407e085e35615efa01f68f3be2e3c4980",
+      "branch": "arena/890195ad-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "open",
+      "task": "8.002",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "82": {
+      "head": "151e0e0905e7e99309cb17b0a0e778fe36b1d2bf",
+      "branch": "arena/31eee0e2-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "7.002",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "81": {
+      "head": "8f6c59f988a247f5302d0b6c721dfca06803c200",
+      "branch": "arena/54a58250-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "open",
+      "task": "7.003",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "80": {
+      "head": "c0249c22b60f6b292aba4c67010310bb50fcb498",
+      "branch": "arena/93589237-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "7.001",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "79": {
+      "head": "20f9a07a9f7e6b5b9074b3983d10f84d7ffddbbf",
+      "branch": "arena/99ed5918-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "open",
+      "task": "6.002",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "78": {
+      "head": "2b10278801da44fa25bae7972c7514f70123df57",
+      "branch": "arena/bf934dfd-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "6.003",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "77": {
+      "head": "b97cffe561bf9315f1caf454db5ee0aca4132618",
+      "branch": "docs/sets-2-5-review",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-17T03:42:57Z",
+      "merged_at": "2026-12-17T03:42:57Z"
+    },
+    "76": {
+      "head": "1d80cf9928fadd279ee05b4386cb08046ae9d7e4",
+      "branch": "arena/4771a856-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "5.001",
+      "closed_at": "2026-12-18T08:12:27Z",
+      "merged_at": "2026-12-18T08:12:27Z"
+    },
+    "75": {
+      "head": "2083e665a5636ef369f7eb3ad42dfff1441b26bf",
+      "branch": "arena/acdb0fa8-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "5.003",
+      "closed_at": "2026-12-18T08:12:27Z",
+      "merged_at": "2026-12-18T08:12:27Z"
+    },
+    "74": {
+      "head": "fef4d6d6011062880eb582247a5d92e30a1441d7",
+      "branch": "arena/099ca3c3-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "4.002",
+      "closed_at": "2026-12-18T08:12:27Z",
+      "merged_at": "2026-12-18T08:12:27Z"
+    },
+    "73": {
+      "head": "cdae3ab3acc5b3222dca15a586f67d209bf77c14",
+      "branch": "arena/d8e1208b-szm-forge",
+      "target": "arena/43769201-szm-forge",
+      "draft": true,
+      "state": "open",
+      "task": "3.001",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "72": {
+      "head": "ae007f0a2579de5288458d3dbafc8a470970d0f4",
+      "branch": "arena/0c719f9e-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "3.002",
+      "closed_at": "2026-12-18T08:12:27Z",
+      "merged_at": "2026-12-18T08:12:27Z"
+    },
+    "71": {
+      "head": "9da27206c2c1fa367752f5aba90243cd66000787",
+      "branch": "docs/manual-set-dispatch",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-16T14:37:18Z",
+      "merged_at": "2026-12-16T14:37:18Z"
+    },
+    "70": {
+      "head": "d2abab11f15e88085c774bd82930cb6ac65f68fb",
+      "branch": "arena/5f7f6396-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "2.001",
+      "closed_at": "2026-12-18T08:12:27Z",
+      "merged_at": "2026-12-18T08:12:27Z"
+    },
+    "69": {
+      "head": "46fcfbe7bd34ed75328b9a5ef5b0b844223886b2",
+      "branch": "arena/fae2177b-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "2.002",
+      "closed_at": "2026-12-16T13:35:27Z",
+      "merged_at": "2026-12-16T13:35:27Z"
+    },
+    "68": {
+      "head": "122a72872abab509bfab93997aceb63c7b0ac872",
+      "branch": "docs/set-2-candidate-replay",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-16T12:48:08Z",
+      "merged_at": "2026-12-16T12:48:07Z"
+    },
+    "67": {
+      "head": "a71e7d5d72f6d891cb9a5257a9bf1ea668429ef0",
+      "branch": "docs/skills-and-reuse-briefs",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-16T09:14:43Z",
+      "merged_at": "2026-12-16T09:14:43Z"
+    },
+    "66": {
+      "head": "cca5b97da69671eaeb6c9d2da8eee43e3c1d3851",
+      "branch": "review/set-1-evidence-2026-12-16",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-16T07:19:50Z",
+      "merged_at": "2026-12-16T07:19:50Z"
+    },
+    "65": {
+      "head": "189b0bd011547d079345be88d0bc0e7366515558",
+      "branch": "arena/ac56bb82-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "1.024",
+      "closed_at": "2026-12-16T09:15:52Z",
+      "merged_at": null
+    },
+    "64": {
+      "head": "ca476a7a1113d036d4be3cad38eb82924b9c9d4e",
+      "branch": "arena/1db66fbd-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "1.022",
+      "closed_at": "2026-12-16T09:15:55Z",
+      "merged_at": null
+    },
+    "63": {
+      "head": "954d4a5178f2fe27f9556e7262910a28e00ddabb",
+      "branch": "arena/a9802f68-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "1.023",
+      "closed_at": "2026-12-16T09:15:57Z",
+      "merged_at": null
+    },
+    "62": {
+      "head": "f8a694aed1f47b10a6e0c3a9b30d33b3b16cdbbb",
+      "branch": "arena/ed5ec2e2-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "1.003",
+      "closed_at": "2026-12-16T09:16:00Z",
+      "merged_at": null
+    },
+    "61": {
+      "head": "1f9d626492e9a4b03493fe49bb47af401bb0bb7f",
+      "branch": "arena/3795c59b-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "1.005",
+      "closed_at": "2026-12-16T09:16:02Z",
+      "merged_at": null
+    },
+    "60": {
+      "head": "cb9b1d2dcc35f48fca86e22444553afccb790854",
+      "branch": "arena/4f7fb763-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "1.004",
+      "closed_at": "2026-12-16T09:16:05Z",
+      "merged_at": null
+    },
+    "59": {
+      "head": "94d73ee97b9a3de8c96a8c2180851c33f31fce0f",
+      "branch": "arena/80dc3b1f-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "1.006",
+      "closed_at": "2026-12-16T09:16:07Z",
+      "merged_at": null
+    },
+    "58": {
+      "head": "c6edeffe2bfe1e3a8bdf66e904ad2f0c6da39674",
+      "branch": "arena/4d08460e-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "1.010",
+      "closed_at": "2026-12-16T09:16:10Z",
+      "merged_at": null
+    },
+    "56": {
+      "head": "6283cc2be774b172166bb4cd178732afeba65abc",
+      "branch": "arena/6b4ee989-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-16T09:16:13Z",
+      "merged_at": null
+    },
+    "57": {
+      "head": "9d7d17c68df66720dd19e3a02568d0ca0d6f1b3f",
+      "branch": "arena/5bb794b8-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "1.008",
+      "closed_at": "2026-12-16T09:16:15Z",
+      "merged_at": null
+    },
+    "55": {
+      "head": "1c7946312cc8be3de4d2bc31aee3d29c1759e0af",
+      "branch": "arena/4ea5fe8c-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "1.011",
+      "closed_at": "2026-12-16T09:16:18Z",
+      "merged_at": null
+    },
+    "54": {
+      "head": "9d8a7a1a60e17c12a0316a57f0a04f495eb28380",
+      "branch": "arena/57c1b582-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": "1.007",
+      "closed_at": "2026-12-16T09:16:21Z",
+      "merged_at": null
+    },
+    "53": {
+      "head": "ea23d807b755ffff6cdf64afe985678783a79e9c",
+      "branch": "docs/single-plan-sets-2026-12-14",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-14T16:40:35Z",
+      "merged_at": "2026-12-14T16:40:35Z"
+    },
+    "52": {
+      "head": "6cc26c449ba58fa3313b8d367e790d21e7272c4b",
+      "branch": "docs/parallel-review-2026-12-14",
+      "target": "fix/sketch-profile-closure-2026-12-13",
+      "draft": true,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-14T16:41:37Z",
+      "merged_at": null
+    },
+    "51": {
+      "head": "0b4b565dff9994015572c969d137a73005969695",
+      "branch": "fix/f15-review-prototype-2026-12-14",
+      "target": "fix/sketch-profile-closure-2026-12-13",
+      "draft": true,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-16T09:29:06Z",
+      "merged_at": null
+    },
+    "50": {
+      "head": "9bc060d92783bef115f0c5ca676c5df7b644f602",
+      "branch": "arena/b8e94723-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-16T09:44:14Z",
+      "merged_at": "2026-12-16T09:44:14Z"
+    },
+    "49": {
+      "head": "999b7a9db195b078de492828cf5419fbb72f895f",
+      "branch": "arena/43769201-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-18T08:12:27Z",
+      "merged_at": "2026-12-18T08:12:27Z"
+    },
+    "48": {
+      "head": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+      "branch": "fix/sketch-profile-closure-2026-12-13",
+      "target": "recovery/fix-f11-f12-2026-12-13",
+      "draft": true,
+      "state": "open",
+      "task": null,
+      "closed_at": null,
+      "merged_at": null
+    },
+    "47": {
+      "head": "c4f1164e520521d271626fa5faa396a608f6cd13",
+      "branch": "recovery/fix-f11-f12-2026-12-13",
+      "target": "integration/release-candidate-2026-12-13",
+      "draft": true,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-16T09:17:11Z",
+      "merged_at": null
+    },
+    "46": {
+      "head": "76fb563503c29277b20ba2ddcad1519dbd7ddc5c",
+      "branch": "docs/assignment-readiness-2026-12-13",
+      "target": "fix/release-candidate-hardening-2026-12-13",
+      "draft": true,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-14T16:41:32Z",
+      "merged_at": null
+    },
+    "45": {
+      "head": "56e23a34bd31f726063f13ae99ca53b97a2b7509",
+      "branch": "fix/release-candidate-hardening-2026-12-13",
+      "target": "integration/release-candidate-2026-12-13",
+      "draft": true,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-16T09:17:14Z",
+      "merged_at": null
+    },
+    "44": {
+      "head": "9a6577cbde105abc64bcfb2ba58d53b1cbfa9362",
+      "branch": "integration/release-2026-12-12",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-16T09:16:35Z",
+      "merged_at": null
+    },
+    "43": {
+      "head": "61b8e4414fbc747d0dcb5ddc2099b1a05e265392",
+      "branch": "arena/508cf493-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-16T09:16:40Z",
+      "merged_at": null
+    },
+    "42": {
+      "head": "5e00958cb8de48bb4983bf039c80b48af137ab48",
+      "branch": "arena/f1692b69-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-16T09:16:42Z",
+      "merged_at": null
+    },
+    "41": {
+      "head": "0cdae32b83afb92f52c3ddeaafcfe052d0ed7092",
+      "branch": "arena/f973d98c-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-16T09:16:45Z",
+      "merged_at": null
+    },
+    "40": {
+      "head": "0764efa49a6f81891f25d79a2b10325536506a5d",
+      "branch": "arena/223c5171-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-16T09:16:47Z",
+      "merged_at": null
+    },
+    "39": {
+      "head": "45d3082f1464d7022eca22586be49a957657e97e",
+      "branch": "arena/647563eb-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": null,
+      "closed_at": null,
+      "merged_at": null
+    },
+    "38": {
+      "head": "e844ec377e68ddeedbc2c095aa6f05e1b9b4ab8b",
+      "branch": "arena/7952f978-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-16T09:16:50Z",
+      "merged_at": null
+    },
+    "37": {
+      "head": "a9474cdccfae583483ab2ee634cef691738fd8b6",
+      "branch": "arena/3302204b-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": null,
+      "closed_at": null,
+      "merged_at": null
+    },
+    "36": {
+      "head": "3db8206d0f629ffa5f3f7beee4ab03f3087be16c",
+      "branch": "arena/2ebcdba3-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-16T09:16:52Z",
+      "merged_at": null
+    },
+    "35": {
+      "head": "8dff299cb581f84b251780239a518399be7a2f5a",
+      "branch": "arena/10fd5beb-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-16T09:16:54Z",
+      "merged_at": null
+    },
+    "34": {
+      "head": "13de1f73a80e0f46d22802efacb3f4e31d242151",
+      "branch": "arena/2f0df64e-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-16T09:16:57Z",
+      "merged_at": null
+    },
+    "33": {
+      "head": "4e0439f4b238876ed42a7ac315af53c89a8c067f",
+      "branch": "arena/6019f3ee-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-16T09:16:59Z",
+      "merged_at": null
+    },
+    "32": {
+      "head": "48fe9156b5a938451d9393b832872c0ee566f487",
+      "branch": "arena/298c2539-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-16T09:17:17Z",
+      "merged_at": null
+    },
+    "31": {
+      "head": "37819c08057750235bffa1fad7fb29b29f3fb6be",
+      "branch": "arena/7835035f-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-16T09:17:19Z",
+      "merged_at": null
+    },
+    "30": {
+      "head": "df860764cf11a3f90f653063d2d8b7bb8fb3d56a",
+      "branch": "arena/744fa271-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-16T09:17:22Z",
+      "merged_at": null
+    },
+    "29": {
+      "head": "64234e3628f6046537ec430856e5f1facc46c040",
+      "branch": "arena/ca0fb500-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-16T09:17:24Z",
+      "merged_at": null
+    },
+    "28": {
+      "head": "4a110c345d7d91c732effa680e567367c9a6669c",
+      "branch": "arena/7a4e3878-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-16T09:17:27Z",
+      "merged_at": null
+    },
+    "27": {
+      "head": "ff5dd6d7b5e7f56ec916f2a96e6ac400d9591dca",
+      "branch": "arena/c9d0f295-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-16T09:17:29Z",
+      "merged_at": null
+    },
+    "26": {
+      "head": "ebbcb20ca6e231c40a106753df21e6881234b786",
+      "branch": "arena/77000003-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-16T09:17:32Z",
+      "merged_at": null
+    },
+    "25": {
+      "head": "3ca83fb14cdbdc695c3ea51422451ba2e819c427",
+      "branch": "arena/4c5c9dc6-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-16T09:28:46Z",
+      "merged_at": null
+    },
+    "24": {
+      "head": "84a01c3931a14ebda2350f53c0293147799cd27d",
+      "branch": "arena/d746129e-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-16T09:17:34Z",
+      "merged_at": null
+    },
+    "23": {
+      "head": "348d560d3f4a54a01407f6afa309eeafca1a8ba9",
+      "branch": "docs/forge-75-day-agent-plan",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-14T16:41:12Z",
+      "merged_at": null
+    },
+    "22": {
+      "head": "f94cda46aeae1b196c47f9027957dd1bc9752777",
+      "branch": "integration/forge-desktop-ui-path",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": null,
+      "closed_at": null,
+      "merged_at": null
+    },
+    "21": {
+      "head": "73a331a973a69a87422b1fb39ba7009624f90970",
+      "branch": "integration/forge-folder-layout",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-16T09:52:44Z",
+      "merged_at": "2026-12-16T09:52:44Z"
+    },
+    "20": {
+      "head": "d7f3357c988b392ffb517fe88e3c996aefeba77b",
+      "branch": "integration/forge-legacy-organization",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-08T14:07:17Z",
+      "merged_at": "2026-12-08T14:07:17Z"
+    },
+    "19": {
+      "head": "94dedc1a7d486eb9f59e5480f6d33af0b23b2753",
+      "branch": "arena/b8bfc406-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": null,
+      "closed_at": null,
+      "merged_at": null
+    },
+    "18": {
+      "head": "4d0571f05941b19e0b6dbf8023dc941370bdc9cb",
+      "branch": "integration/forge-repository-cleanup",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-08T12:13:24Z",
+      "merged_at": "2026-12-08T12:13:24Z"
+    },
+    "17": {
+      "head": "b3998956853db7096a4cc0f048fb542cde64a1c0",
+      "branch": "maintenance/forge-developer-experience",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-08T11:53:24Z",
+      "merged_at": "2026-12-08T11:53:24Z"
+    },
+    "16": {
+      "head": "4e63a8acadf881d2f556aff6be06f7390061c907",
+      "branch": "integration/forge-ai-safety",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-08T01:34:25Z",
+      "merged_at": "2026-12-08T01:34:25Z"
+    },
+    "15": {
+      "head": "6ef50986b47fe8496447489570369900738e4ad2",
+      "branch": "arena/0265aca2-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": null,
+      "closed_at": null,
+      "merged_at": null
+    },
+    "14": {
+      "head": "42e51451e7e440297c094b47d8f4cb8e3e2c8b9f",
+      "branch": "docs/forge-roadmap-2026-12-07",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-08T11:53:26Z",
+      "merged_at": "2026-12-08T11:53:26Z"
+    },
+    "13": {
+      "head": "4e63a8acadf881d2f556aff6be06f7390061c907",
+      "branch": "integration/forge-ai-safety",
+      "target": "integration/forge-unified-hardening",
+      "draft": true,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-08T01:40:20Z",
+      "merged_at": null
+    },
+    "12": {
+      "head": "8e99873d950ef6d43c9265ea677e35c75b4faf65",
+      "branch": "integration/forge-unified-hardening",
+      "target": "integration/forge-unified-baseline",
+      "draft": true,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-08T01:40:14Z",
+      "merged_at": null
+    },
+    "11": {
+      "head": "f21e91cdcd4846c5a18fe7a67ecc9f3314d30ec0",
+      "branch": "integration/forge-unified-baseline",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-08T01:34:26Z",
+      "merged_at": "2026-12-08T01:34:26Z"
+    },
+    "10": {
+      "head": "1e3b169354bfa58093f0f518bb3bfb08db29055a",
+      "branch": "maintenance/agent-portability-2026-12-07",
+      "target": "arena/integration-2026-12-07",
+      "draft": true,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-08T01:41:15Z",
+      "merged_at": null
+    },
+    "9": {
+      "head": "e7e3daa5ad55de37d4c58ebf93fd97e0af0dede1",
+      "branch": "arena/integration-plan04-2026-12-07",
+      "target": "arena/integration-2026-12-07",
+      "draft": true,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-08T01:41:08Z",
+      "merged_at": null
+    },
+    "8": {
+      "head": "e38699cfd8d6d7c48867be7d5fccaf262261ce9b",
+      "branch": "arena/9f419b37-szm-forge",
+      "target": "arena/integration-2026-12-07",
+      "draft": true,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-08T01:41:02Z",
+      "merged_at": null
+    },
+    "7": {
+      "head": "4b744cef3103d126fedf00e7c8eb7b1943ee5edf",
+      "branch": "arena/integration-2026-12-07",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-08T01:40:56Z",
+      "merged_at": null
+    },
+    "6": {
+      "head": "2594e3483baaa74c687a6447955336495b6b64dd",
+      "branch": "recovery/plan-10-gearbox",
+      "target": "arena/integration-2026-12-07",
+      "draft": false,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-07T04:36:43Z",
+      "merged_at": "2026-12-07T04:36:43Z"
+    },
+    "5": {
+      "head": "7f0984bb3303687677df4e2952fbb1004b07e090",
+      "branch": "docs/forge-roadmap-plans-2026-12-06",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-07T04:35:40Z",
+      "merged_at": "2026-12-07T04:35:40Z"
+    },
+    "4": {
+      "head": "306f800290686167cc2b40ee436f0aa536229ab8",
+      "branch": "infra/agent-resource-sharing",
+      "target": "main",
+      "draft": true,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-08T01:34:26Z",
+      "merged_at": "2026-12-08T01:34:26Z"
+    },
+    "3": {
+      "head": "968d8f9bd0027d24f70ed8d588a3f38c924d3788",
+      "branch": "cursor/engineering-stack-integration",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-10-23T07:04:29Z",
+      "merged_at": "2026-10-23T07:04:29Z"
+    },
+    "2": {
+      "head": "da2a7166b8fdeebd3d219a30798a565445760834",
+      "branch": "feature/ai-vision-observation-machine-learning-system",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-07-27T14:21:26Z",
+      "merged_at": "2026-07-27T14:21:25Z"
+    },
+    "1": {
+      "head": "54c8522ad7da64ee06f141eb5cbd6cd6d215c872",
+      "branch": "feature/circuit-designer-chemistry-lab-views",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-07-26T07:31:57Z",
+      "merged_at": "2026-07-26T07:31:56Z"
+    }
+  },
+  "main_protected": false,
+  "status_enforcement": "off",
+  "rules": [],
+  "ledger": "39f7eb1c2a3d29bae306326105c00493d48c5af1",
+  "claims": {},
+  "receipts": {},
+  "working_products": {
+    "10": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+    "11": "fcfdfb336094e53809d519bae8647dc63e094a1d",
+    "12": "0ce7052bbedc9631c40f22b3e83373360ef70af0"
+  },
+  "handoffs": {},
+  "current": "13",
+  "published": {
+    "11.001": {
+      "return_blob": "fa5404a5e2ee914fc2602e93b8b941b2881f0122",
+      "status": "ready",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "1233b8f53b061f4304fb24fbfa5098c98468ff88",
+      "reported_owner": "Independent product acceptance lead"
+    },
+    "11.002": {
+      "return_blob": "d1dab79fe7287d4f49aa798f1ea9f753b1139a4e",
+      "status": "ready",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "1233b8f53b061f4304fb24fbfa5098c98468ff88",
+      "reported_owner": "arena/f4cc99dd-szm-forge (agent worker)"
+    },
+    "11.003": {
+      "return_blob": "1f74d3df000aff09f2f0a9131aa0b0d70e239248",
+      "status": "ready",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "1233b8f53b061f4304fb24fbfa5098c98468ff88",
+      "reported_owner": "Independent package verifier"
+    },
+    "11.004": {
+      "return_blob": "0466a0248c170da42916a35abe4d5e6108d14d24",
+      "status": "ready",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "1233b8f53b061f4304fb24fbfa5098c98468ff88",
+      "reported_owner": "Mechanical pattern reviewer (repository agent)"
+    },
+    "11.005": {
+      "return_blob": "7b0c762a5b3ab2187b03d59582ff3c04e9913201",
+      "status": "ready",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "1233b8f53b061f4304fb24fbfa5098c98468ff88",
+      "reported_owner": "Unit exchange reviewer"
+    },
+    "11.006": {
+      "return_blob": "06a49a9d475f83739952600f1273ed1c3edbc317",
+      "status": "ready",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "1233b8f53b061f4304fb24fbfa5098c98468ff88",
+      "reported_owner": "Assembly mate reviewer"
+    },
+    "11.007": {
+      "return_blob": "ce5e4d25e25b5e51ec09d27b402f9d6adcfccc29",
+      "status": "ready",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "1233b8f53b061f4304fb24fbfa5098c98468ff88",
+      "reported_owner": "Assembly bounds reviewer (repository agent)"
+    },
+    "11.008": {
+      "return_blob": "4ddbbfec8321c53b6a252afc4748eb9d01af8591",
+      "status": "ready",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "1233b8f53b061f4304fb24fbfa5098c98468ff88",
+      "reported_owner": "Desktop inspector reviewer (agent replay)"
+    },
+    "11.009": {
+      "return_blob": "843a742cfa5ff75ef6c5d82de51496cf362bf082",
+      "status": "ready",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "1233b8f53b061f4304fb24fbfa5098c98468ff88",
+      "reported_owner": "Persistence recovery reviewer (repository agent, report-only). Continuation session arena/f45801bd-szm-forge completing the original session arena/71126157-szm-forge (PR #138 head fa1fd7674c22b99311c21f42dea0142ee6351744); this PR supersedes #138 with the evidence preserved and independently re-run."
+    },
+    "11.010": {
+      "return_blob": "1d948178d2f5f764ab74233161712fba80f07aaf",
+      "status": "ready",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "1233b8f53b061f4304fb24fbfa5098c98468ff88",
+      "reported_owner": "STEP exchange reviewer"
+    },
+    "11.011": {
+      "return_blob": "8be623b34456d0bb77b286292f8f227780517da9",
+      "status": "ready",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "1233b8f53b061f4304fb24fbfa5098c98468ff88",
+      "reported_owner": "CAD fallback reviewer (continuation session, branch arena/faaa015e-szm-forge; supersedes the PR #139 author session that ran Run A on 6515c4fb1)"
+    },
+    "11.012": {
+      "return_blob": "2b087cb4bb7b67cc3fc921d3919a3e8db2aabef2",
+      "status": "ready",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "1233b8f53b061f4304fb24fbfa5098c98468ff88",
+      "reported_owner": "Assembly accounting reviewer (PR #130 replay agent, branch arena/90c85e0a-szm-forge); independent [C2] line-mass reviewer: Second reviewer (continuation branch arena/d81f8ab1-szm-forge)"
+    },
+    "11.013": {
+      "return_blob": "f0b5b7f4d97d329ee43524e0d51e8f0c8a4ded2d",
+      "status": "ready",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "1233b8f53b061f4304fb24fbfa5098c98468ff88",
+      "reported_owner": "Gearbox acceptance reviewer"
+    },
+    "11.014": {
+      "return_blob": "4aea74526adec0c14432380572ecb78cdbd5c26a",
+      "status": "ready",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "1233b8f53b061f4304fb24fbfa5098c98468ff88",
+      "reported_owner": "Provider access reviewer (repository agent, Arena branch arena/90810c07-szm-forge)"
+    },
+    "11.015": {
+      "return_blob": "924c20eab6bd8a5409eb11d56ef9e8950a658352",
+      "status": "ready",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "1233b8f53b061f4304fb24fbfa5098c98468ff88",
+      "reported_owner": "OpenUSD exchange reviewer"
+    },
+    "11.016": {
+      "return_blob": "9502c2d19b0d0df899395a7b9d69a10a4619eb82",
+      "status": "ready",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "1233b8f53b061f4304fb24fbfa5098c98468ff88",
+      "reported_owner": "MuJoCo exchange reviewer (repository agent)"
+    },
+    "11.017": {
+      "return_blob": "84a87178267ea31dc4767ea426bb0c17c0501335",
+      "status": "ready",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "1233b8f53b061f4304fb24fbfa5098c98468ff88",
+      "reported_owner": "SDF exchange reviewer"
+    },
+    "11.018": {
+      "return_blob": "614e705799a944330c977a59fe10aae668a04721",
+      "status": "ready",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "1233b8f53b061f4304fb24fbfa5098c98468ff88",
+      "reported_owner": "glTF preview reviewer (11.018 independent replay)"
+    },
+    "11.019": {
+      "return_blob": "d34e603fdfba77944b74b87650b254a6ba33190b",
+      "status": "ready",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "1233b8f53b061f4304fb24fbfa5098c98468ff88",
+      "reported_owner": "Asset rights reviewer (Arena continuation session on branch arena/49085cfc-szm-forge, preserving prior checkpoint PR #131 head dcd4a3962bba8483516ec492a2023f64d39ba74c)"
+    },
+    "11.020": {
+      "return_blob": "37e81b301f59a221842411f682b22666437ded53",
+      "status": "ready",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "1233b8f53b061f4304fb24fbfa5098c98468ff88",
+      "reported_owner": "Material appearance reviewer"
+    },
+    "11.021": {
+      "return_blob": "99fd6ca04c3f67524f2942731d9bbb2ef938ed4b",
+      "status": "ready",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "1233b8f53b061f4304fb24fbfa5098c98468ff88",
+      "reported_owner": "Supplier catalogue reviewer (repository agent)"
+    },
+    "11.022": {
+      "return_blob": "7d9f3981402ec673c28c615d0add631593827162",
+      "status": "ready",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "1233b8f53b061f4304fb24fbfa5098c98468ff88",
+      "reported_owner": "Artifact identity reviewer (Arena agent, session arena/1ae563e4). Continues PR #133 at e222e421933f0ba4a26d34acf543528fa349df90. Independent review and the laptop package replay are separate owners listed in next_owner."
+    },
+    "11.023": {
+      "return_blob": "9c726bde9410f6b874e658ad7352fbca8fb9e1bc",
+      "status": "ready",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "1233b8f53b061f4304fb24fbfa5098c98468ff88",
+      "reported_owner": "Performance acceptance reviewer"
+    },
+    "11.024": {
+      "return_blob": "d2df20edfd22fdb4bcfdbf0640a0a6652a60893e",
+      "status": "ready",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "1233b8f53b061f4304fb24fbfa5098c98468ff88",
+      "reported_owner": "Independent defect acceptance reviewer"
+    },
+    "11B.001": {
+      "return_blob": "b95f301df217bb18039b4ab60be39a333f4d2805",
+      "status": "ready",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "fcfdfb336094e53809d519bae8647dc63e094a1d",
+      "reported_owner": "Integration lead for execution batch 11 (single writer for the combined product)"
+    },
+    "12.001": {
+      "return_blob": "55c0b984c68b9c2934352e57b8581ed5e816f808",
+      "status": "ready",
+      "base": "fcfdfb336094e53809d519bae8647dc63e094a1d",
+      "tested": "1493b659a9df1e012928028ea3d7d351f2d67c29",
+      "reported_owner": "Mechanical integration engineer (combined-branch reconciliation, second operator)"
+    },
+    "12.002": {
+      "return_blob": "cdec094c127cb0284f5f0ef3743b8195853b6a06",
+      "status": "ready",
+      "base": "fcfdfb336094e53809d519bae8647dc63e094a1d",
+      "tested": "1493b659a9df1e012928028ea3d7d351f2d67c29",
+      "reported_owner": "Library data engineer (Arena agent)"
+    },
+    "12.003": {
+      "return_blob": "d8be2463451f7bbfee306352b3bd81a05e28560b",
+      "status": "ready",
+      "base": "fcfdfb336094e53809d519bae8647dc63e094a1d",
+      "tested": "1493b659a9df1e012928028ea3d7d351f2d67c29",
+      "reported_owner": "Solver infrastructure (combined-branch port and wiring)"
+    },
+    "12.004": {
+      "return_blob": "f06ee0f2ac7fa1dd83afe6101dd6d8e8224fde74",
+      "status": "ready",
+      "base": "fcfdfb336094e53809d519bae8647dc63e094a1d",
+      "tested": "1493b659a9df1e012928028ea3d7d351f2d67c29",
+      "reported_owner": "Library UI engineer (combined-branch implementation)"
+    },
+    "12.005": {
+      "return_blob": "194413c5c3c12883ef52a6b2215ea71347bb815f",
+      "status": "ready",
+      "base": "fcfdfb336094e53809d519bae8647dc63e094a1d",
+      "tested": "1493b659a9df1e012928028ea3d7d351f2d67c29",
+      "reported_owner": "Asset metrology engineer (implementation); independent reviewer not assigned"
+    },
+    "12B.001": {
+      "return_blob": "60cdf44a1e8c9c588eba498178f86c671831d4ef",
+      "status": "ready",
+      "base": "fcfdfb336094e53809d519bae8647dc63e094a1d",
+      "tested": "0ce7052bbedc9631c40f22b3e83373360ef70af0",
+      "reported_owner": "Integration lead (Arena agent; single writer for this branch, arena/6895a9bf-szm-forge)"
+    },
+    "13.001": {
+      "return_blob": "3fdca93a7daca4e00628875fb28e945aebc03fb6",
+      "status": "ready",
+      "base": "7eba4da4d17e317cf725381fb25022b128dc5ca4",
+      "tested": "8408f2696ed2b1d947a5627ff32bf2e07c3f96f8",
+      "reported_owner": "Project model engineer (Arena agent)"
+    },
+    "14.002": {
+      "return_blob": "b1b744544a843005044c9ed7e29e118c3a78ed47",
+      "status": "working",
+      "base": "4b12002cac1ae90b4ac749099442df04b650744c",
+      "tested": "d423ae7fcfe0478ae1aa446086cefe9608582c16",
+      "reported_owner": "Mechanical metrology engineer (Arena agent on arena/bc7f9b76-szm-forge)"
+    },
+    "21.001": {
+      "return_blob": "af5992cfeaa3f0ab4842802abadc387b6b449f3f",
+      "status": "ready",
+      "base": "46b2c62d51a19dc8f685f383682791225db6dc41",
+      "tested": "e6bb6a476f15b7e904878ed534ac54084c1fdc72",
+      "reported_owner": "Library UI engineer (Arena agent, batch 15)",
+      "problem": "21.001 needs passing evidence for [C2] [C3]. Run returns.py criteria ID and fill the missing rows on this PR."
+    }
+  },
+  "reports": {
+    "224": {
+      "return_blob": "c5ac0d0bd3f92e63b022df014b643c99ff7fdc06",
+      "status": "working",
+      "base": "46b2c62d51a19dc8f685f383682791225db6dc41",
+      "tested": "2ca0e99f16b91aa9d700c90aa66033098b789b74",
+      "reported_owner": "CAD kernel engineer (Arena agent on arena/babcaeb5-szm-forge)"
+    },
+    "223": {
+      "return_blob": "af5992cfeaa3f0ab4842802abadc387b6b449f3f",
+      "status": "ready",
+      "base": "46b2c62d51a19dc8f685f383682791225db6dc41",
+      "tested": "e6bb6a476f15b7e904878ed534ac54084c1fdc72",
+      "reported_owner": "Library UI engineer (Arena agent, batch 15)",
+      "problem": "21.001 needs passing evidence for [C2] [C3]. Run returns.py criteria ID and fill the missing rows on this PR."
+    },
+    "222": {
+      "return_blob": "5e325dbdca3e2f1d426664de84906c7a3f6e99dd",
+      "status": "working",
+      "base": "46b2c62d51a19dc8f685f383682791225db6dc41",
+      "tested": "d784646170f3c3cfb44c308b3e1d26d104e4cc65",
+      "reported_owner": "Assembly interaction engineer (Arena agent on arena/b76e4d51-szm-forge)"
+    },
+    "220": {
+      "return_blob": "bff6b8b1c82b9ee0f0361beb702c63026d19ea1f",
+      "status": "blocked",
+      "base": "46b2c62d51a19dc8f685f383682791225db6dc41",
+      "tested": "900db2ba789f7f47cbfdf4532cf59d423dcbd73b",
+      "reported_owner": "Arena integration checkpoint (no live ownership claim)"
+    },
+    "219": {
+      "return_blob": "6405b2d0f84e627563512afd10147cabf10f12e3",
+      "status": "working",
+      "base": "4b12002cac1ae90b4ac749099442df04b650744c",
+      "tested": "213476b1c68b67c483701a57d8d5a6bd7897b96d",
+      "reported_owner": "Fastener specialist (Arena agent)"
+    },
+    "218": {
+      "status": null,
+      "base": null,
+      "tested": null,
+      "reported_owner": null,
+      "return_blob": null,
+      "problem": "Missing return.json"
+    },
+    "217": {
+      "return_blob": "b1b744544a843005044c9ed7e29e118c3a78ed47",
+      "status": "working",
+      "base": "4b12002cac1ae90b4ac749099442df04b650744c",
+      "tested": "d423ae7fcfe0478ae1aa446086cefe9608582c16",
+      "reported_owner": "Mechanical metrology engineer (Arena agent on arena/bc7f9b76-szm-forge)"
+    },
+    "216": {
+      "return_blob": "517bc51510053ff3308fab6fa56580dfdd22af01",
+      "status": "blocked",
+      "base": "0ce7052bbedc9631c40f22b3e83373360ef70af0",
+      "tested": "f7a465eb40999f49bbabb1d38fdc0a6663d806de",
+      "reported_owner": "Integration agent (batch 13B)"
+    },
+    "193": {
+      "return_blob": "7c548ccd22b25a7695739a2473aff9826f0bfc61",
+      "status": "blocked",
+      "base": "7eba4da4d17e317cf725381fb25022b128dc5ca4",
+      "tested": "d46bdcf592e8108e1fc5d46979e19fd3fcdd2e6d",
+      "reported_owner": "Asset persistence engineer (implementation owner); independent reviewer not assigned"
+    },
+    "191": {
+      "return_blob": "3fdca93a7daca4e00628875fb28e945aebc03fb6",
+      "status": "ready",
+      "base": "7eba4da4d17e317cf725381fb25022b128dc5ca4",
+      "tested": "8408f2696ed2b1d947a5627ff32bf2e07c3f96f8",
+      "reported_owner": "Project model engineer (Arena agent)"
+    },
+    "190": {
+      "return_blob": "62899fdb98d29b437b9e06b9914edb95cff78568",
+      "status": "blocked",
+      "base": "0ce7052bbedc9631c40f22b3e83373360ef70af0",
+      "tested": "487254b06bfa3a30feda7e7677664bd51693069f",
+      "reported_owner": "Materials engineer"
+    },
+    "187": {
+      "return_blob": "60cdf44a1e8c9c588eba498178f86c671831d4ef",
+      "status": "ready",
+      "base": "fcfdfb336094e53809d519bae8647dc63e094a1d",
+      "tested": "0ce7052bbedc9631c40f22b3e83373360ef70af0",
+      "reported_owner": "Integration lead (Arena agent; single writer for this branch, arena/6895a9bf-szm-forge)"
+    },
+    "186": {
+      "return_blob": "b95f301df217bb18039b4ab60be39a333f4d2805",
+      "status": "ready",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "fcfdfb336094e53809d519bae8647dc63e094a1d",
+      "reported_owner": "Integration lead for execution batch 11 (single writer for the combined product)"
+    },
+    "185": {
+      "return_blob": "9e064b3cbf7e9107df1bd1e0ebbf899ba203e583",
+      "status": "blocked",
+      "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+      "tested": "72c4e718726193f61a513d809a0ae344c5ea1d97",
+      "reported_owner": "Integration lead (Arena agent; single writer for this branch, arena/6895a9bf-szm-forge)"
+    },
+    "184": {
+      "return_blob": "6afbd461edd9d6c21f2782d57b2b502a18231a63",
+      "status": "blocked",
+      "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+      "tested": "9d620061ef5c474afed4d6c60dae2a1d721b25ea",
+      "reported_owner": "Asset metrology engineer (implementation); independent reviewer not assigned"
+    },
+    "183": {
+      "return_blob": "8792a51134a318e5ea93ccc067450c3075c83dd3",
+      "status": "ready",
+      "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+      "tested": "48a16f972da8e5028d6be5ea233fbbce3ba32875",
+      "reported_owner": "Library data engineer (Arena agent)"
+    },
+    "182": {
+      "status": null,
+      "base": null,
+      "tested": null,
+      "reported_owner": null,
+      "return_blob": null,
+      "problem": "Missing return.json"
+    },
+    "181": {
+      "return_blob": "71c64a69689eacac7903f68df0979234db1e212c",
+      "status": "working",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "074d4221d86760e81a090548dc579f2dd58d30d5",
+      "reported_owner": "Integration lead for execution batch 11 (single writer for the combined product)"
+    },
+    "180": {
+      "return_blob": "939f31c96d1f3c8619633d3593497296b5adc835",
+      "status": "ready",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "912bcdfc701e4faa98054b5a3a1eec0977e51265",
+      "reported_owner": "Independent product acceptance lead",
+      "problem": "11.001 needs defects. State what has not run and why."
+    },
+    "179": {
+      "return_blob": "db7c31e7178db6010aa8dae299654bf2b0949fa8",
+      "status": "blocked",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "reported_owner": "Desktop inspector reviewer (agent replay)"
+    },
+    "178": {
+      "return_blob": "33f96135eec1cf2e676c7e414d0994cf095c5613",
+      "status": "blocked",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "8783c5ebc7008c7052b2e932791ee8b1aeb84d43",
+      "reported_owner": "Assembly bounds reviewer (repository agent)"
+    },
+    "177": {
+      "return_blob": "e6d82b1289886bbd3ccefba193bc3cac3c2f37cb",
+      "status": "ready",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "4cf8ac79db2f8aa5f469af84adc4b969ec2a2af3",
+      "reported_owner": "Material appearance reviewer"
+    },
+    "176": {
+      "return_blob": "cabec8981e3771c0fdbc24c76129a131c0d8346d",
+      "status": "working",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "e2dfd2542eef3c2d55629b1b02fae5f2971e03e8",
+      "reported_owner": "Supplier catalogue reviewer (repository agent)"
+    },
+    "175": {
+      "return_blob": "fb13b7ab034098fe7e9eeec2939a97a7c84c4058",
+      "status": "blocked",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "a03bea53fabd38c0b85b4f233d732a254557f9e7",
+      "reported_owner": "Artifact identity reviewer (Arena agent, session arena/1ae563e4). Continues PR #133 at e222e421933f0ba4a26d34acf543528fa349df90. Independent review and the laptop package replay are separate owners listed in next_owner."
+    },
+    "174": {
+      "return_blob": "84e9ffab7b3988f2e64daf79b8aeb1b441e99c8a",
+      "status": "blocked",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "reported_owner": "Gearbox acceptance reviewer"
+    },
+    "173": {
+      "return_blob": "ab8dce3b1eee02916da8881b9d228fa523f229fa",
+      "status": "working",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "c618c10482ae9247fc925e70e94450c7be3c8660",
+      "reported_owner": "Mechanical pattern reviewer (repository agent)"
+    },
+    "172": {
+      "return_blob": "dc93fdfb3868dce6a36d5710c582a23fe0024bd7",
+      "status": "ready",
+      "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+      "tested": "4ec39ac349cbe434caf1cf5105fb43849490ef20",
+      "reported_owner": "CAD fallback reviewer (continuation session, branch arena/faaa015e-szm-forge; supersedes the PR #139 author session that ran Run A on 6515c4fb1)"
+    },
+    "171": {
+      "return_blob": "130de6d5785a8c9107e27b6a73c9e87c2eb8966f",
+      "status": "blocked",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "116a861c4f12322c765db276acfa4bc50f85acc2",
+      "reported_owner": "Asset rights reviewer (Arena continuation session on branch arena/49085cfc-szm-forge, preserving prior checkpoint PR #131 head dcd4a3962bba8483516ec492a2023f64d39ba74c)"
+    },
+    "170": {
+      "return_blob": "8ee80b4177181d69b28dc4293f5bb37f660af311",
+      "status": "working",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "fd8e5db9c583d4bc605d107138838a871e22af71",
+      "reported_owner": "SDF exchange reviewer"
+    },
+    "169": {
+      "return_blob": "a056a52e9529849db7057297a3b6333f8061c098",
+      "status": "ready",
+      "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+      "tested": "d90a639f618831bd6100b7dc0020009c770c331e",
+      "reported_owner": "Assembly mate reviewer"
+    },
+    "168": {
+      "return_blob": "1d3e678796c55f11af266e6abd115051e3d73fa8",
+      "status": "ready",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "c9e90fa69f2257967c3600eb07a0402badeec0d3",
+      "reported_owner": "MuJoCo exchange reviewer (repository agent)"
+    },
+    "167": {
+      "return_blob": "7c95f0690ecd1600933767e0f3c418874c7764b9",
+      "status": "ready",
+      "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+      "tested": "ce8838f2fad1cc3a03549a081e9b539dbe789994",
+      "reported_owner": "OpenUSD exchange reviewer"
+    },
+    "166": {
+      "return_blob": "95f1c4f8d3a254919ef4aa5c3f3cd0893beddf03",
+      "status": "ready",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "a68ed4bd8b25b2feac7c276f01f46cf3d41a913e",
+      "reported_owner": "STEP exchange reviewer"
+    },
+    "165": {
+      "return_blob": "d505ed9095638e03ca22ea364022a2363e793d03",
+      "status": "working",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "5540ee500fb7e2b669a911096456a20ac1ca88ad",
+      "reported_owner": "Unit exchange reviewer"
+    },
+    "164": {
+      "return_blob": "64ab6df1894a7086ba587f82d3cf38eb65fb881c",
+      "status": "ready",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "3c51408a6ca93368387a964ca7d1075fa5540dd8",
+      "reported_owner": "Assembly accounting reviewer (PR #130 replay agent, branch arena/90c85e0a-szm-forge); independent [C2] line-mass reviewer: Second reviewer (continuation branch arena/d81f8ab1-szm-forge)"
+    },
+    "163": {
+      "return_blob": "88360407cddb7ba638ea2cdd1dfc547cd7bfd50d",
+      "status": "working",
+      "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+      "tested": "7378d33146098de53dcd78da4e6156f425a84432",
+      "reported_owner": "Provider access reviewer (repository agent, Arena branch arena/90810c07-szm-forge)"
+    },
+    "162": {
+      "return_blob": "7370fd70fd2b26bd925fa90fb09e9b3fa7fac437",
+      "status": "ready",
+      "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+      "tested": "ba2deb6b5e7293bffe96cd519b4964f074ec4eae",
+      "reported_owner": "glTF preview reviewer (11.018 independent replay)"
+    },
+    "161": {
+      "return_blob": "e87ed0aab47397f76c92ec20c754c7efbd3e1143",
+      "status": "ready",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "af1058d252e2647d19629a040e3d4093ce774878",
+      "reported_owner": "Persistence recovery reviewer (repository agent, report-only). Continuation session arena/f45801bd-szm-forge completing the original session arena/71126157-szm-forge (PR #138 head fa1fd7674c22b99311c21f42dea0142ee6351744); this PR supersedes #138 with the evidence preserved and independently re-run."
+    },
+    "150": {
+      "return_blob": "a7f4b30d6e3fc9a46b9d6eb23582fc2f9d785550",
+      "status": "working",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "96c253def3864d6676f1b7a9b3c74343503170c1",
+      "reported_owner": "arena/f4cc99dd-szm-forge (agent worker)"
+    },
+    "149": {
+      "return_blob": "190bf1cc9b37c158b9cb16aaa37d35d54fca4894",
+      "status": "working",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "eba95e541d33ffb6112f2480737a24be11c4540d",
+      "reported_owner": "Mechanical pattern reviewer (repository agent)"
+    },
+    "148": {
+      "return_blob": "b6ac75439dc8cfe64de04c14d31989248dc3f5d7",
+      "status": "ready",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "cbfb927d9c14b123b8200a8b365469906c99235f",
+      "reported_owner": "STEP exchange reviewer"
+    },
+    "147": {
+      "return_blob": "874c08939822cb43d5cb5f91e0e1769ada8aec9c",
+      "status": "blocked",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "reported_owner": "Unit exchange reviewer (11.005 replay author; independent reviewer still required)"
+    },
+    "146": {
+      "return_blob": "395ebf9d39ff9778a70682ba0c87f192952d9d2f",
+      "status": "blocked",
+      "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
+      "tested": "310b9308a2b707a291d7dbdf97a401fbcfeac077",
+      "reported_owner": "Assembly mate reviewer"
+    },
+    "142": {
+      "return_blob": "d09fcb5598fff83fed1bdd0b70954bf374697171",
+      "status": "blocked",
+      "base": "3cf23cb9059df6066145b50d64f2f23224df7cdf",
+      "tested": "b5b51e9d03be273d7362a33269456083bb12b0f8",
+      "reported_owner": "PR 142 diagnostic replay agent, checkpoint reconstructed by the continuity maintainer"
+    },
+    "141": {
+      "return_blob": "6c34c190ef6c7e25780e743a04f3f1c3440a5d9b",
+      "status": "working",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "68ca56b05a6e51145f070e5a8992dbc8d4b93d4e",
+      "reported_owner": "10B integration lead (Copilot SDK)"
+    },
+    "140": {
+      "return_blob": "01d7df6a75cac7007c19285a3cf3c884dcb5eda9",
+      "status": "ready",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "dd18ced08cb0f3ec317adb5e71cb91d04a1849c7",
+      "reported_owner": "Material appearance reviewer",
+      "problem": "11.020 needs passing evidence for [C1] [C2] [C3] [negative]. Run returns.py criteria ID and fill the missing rows on this PR."
+    },
+    "139": {
+      "return_blob": "29fa13d417365bda2b22902f1490441ac9eae512",
+      "status": "blocked",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "reported_owner": "CAD fallback reviewer (repository agent)"
+    },
+    "138": {
+      "return_blob": "47b441670092068a9ded73eadeb3151630d5e997",
+      "status": "blocked",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "reported_owner": "Persistence recovery reviewer (repository agent, report-only)"
+    },
+    "137": {
+      "return_blob": "15cefd840c9b6243e23e20a23682123e1883361d",
+      "status": "blocked",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "ed7aa796084a7408f96cbfb7069fde9740d80b12",
+      "reported_owner": "Performance acceptance reviewer"
+    },
+    "136": {
+      "return_blob": "e0a118fbd980e86f0c374fb603fbb72b7a5af879",
+      "status": "blocked",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "0440f553c1a7c187a88dfa6f57d94a95c8263cc2",
+      "reported_owner": "Assembly bounds reviewer (repository agent)"
+    },
+    "135": {
+      "return_blob": "568074d0ec681969196f807bc307a9bf4c79f9fb",
+      "status": "ready",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "reported_owner": "Provider access reviewer (repository agent)",
+      "problem": "Resolve skipped checks before ready. Describe optional exclusions in remaining."
+    },
+    "134": {
+      "return_blob": "fb964ccda8598f5a34c2db91d15c715f2abeacc6",
+      "status": "ready",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "caccda59514143bed0d549471ecc94ed2793107c",
+      "reported_owner": "Independent package verifier"
+    },
+    "133": {
+      "return_blob": "18b90d0cf8e25b0a13af359fe1c8523de499982e",
+      "status": "blocked",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "reported_owner": "Artifact identity reviewer (Arena agent)"
+    },
+    "132": {
+      "return_blob": "3a99697f324c37a4fd842fd112b1ad3b2bdcd5e3",
+      "status": "blocked",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "reported_owner": "Gearbox acceptance reviewer"
+    },
+    "131": {
+      "return_blob": "31a5c7a819c4ccfc962af337914311c925b986de",
+      "status": "blocked",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "reported_owner": "Asset rights reviewer"
+    },
+    "130": {
+      "return_blob": "4803e395fcd1b8a52cb1c62a2ae79b82fa0c9e4a",
+      "status": "working",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "8d610434a257ba033993b4f21de45e4cbd932f28",
+      "reported_owner": "Assembly accounting reviewer (repository agent on branch arena/90c85e0a-szm-forge)"
+    },
+    "129": {
+      "return_blob": "1bde623fc85d1443d27499a043cca73d5edb320a",
+      "status": "blocked",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "b8982aea5d85776a0caa0f0fb8c5d78b74e6d7e5",
+      "reported_owner": "SDF exchange reviewer"
+    },
+    "128": {
+      "return_blob": "1d406eede76a787d90e6a53fe6e9959c2fa8c126",
+      "status": "blocked",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "61e63fbd4b5e9845c06f9162230f0c10a608c230",
+      "reported_owner": "Independent defect acceptance reviewer"
+    },
+    "127": {
+      "return_blob": "c8a4b9e5c193e0013edd7a1fb64633bb0a24be94",
+      "status": "blocked",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "reported_owner": "Supplier catalogue reviewer"
+    },
+    "126": {
+      "return_blob": "29740df3c84d48ddc4333c5049306cbd96e017f1",
+      "status": "blocked",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "reported_owner": "STEP exchange reviewer"
+    },
+    "125": {
+      "return_blob": "852b727c5b277a7da75ec718770d0b31da866509",
+      "status": "blocked",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "reported_owner": "OpenUSD exchange reviewer"
+    },
+    "124": {
+      "return_blob": "78e1a06a3e4c01bf24e278c5aaf327fdaef3bc3b",
+      "status": "blocked",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "reported_owner": "Desktop inspector reviewer"
+    },
+    "123": {
+      "return_blob": "1842998d4e5e6b79287565dd367194857b56d826",
+      "status": "blocked",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "reported_owner": "Unit exchange reviewer"
+    },
+    "122": {
+      "return_blob": "e2d6a36f541edfc4bfff0bdf66a2ce2d2fbc8fc8",
+      "status": "blocked",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "reported_owner": "Assembly mate reviewer"
+    },
+    "121": {
+      "return_blob": "2442d00b48242598839a640b9b0b9b47c885a86b",
+      "status": "blocked",
+      "base": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "tested": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
+      "reported_owner": "Mechanical pattern reviewer (repository agent)"
+    },
+    "114": {
+      "status": null,
+      "base": null,
+      "tested": null,
+      "reported_owner": null,
+      "return_blob": null,
+      "problem": "Missing return.json"
+    }
+  },
+  "read_utc": "2026-12-27T03:25:24.803876+00:00"
+}

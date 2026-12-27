@@ -1,6 +1,41 @@
-# From the current batch to the 2027 preview
+# Legacy development and the 2027 preview
 
-**Continue Set 11. Annual issuance stays closed.** At the 24 December 2026 UTC read, the [dispatcher](../../../../scripts/dispatch.py) had a development input for 11 and no later published integration. The oldest pending [owner review](../../../../agent_plans/record.json) was 3.002. **Zero of 48** required integration handoffs were present on main. A new calendar year changes none of these facts.
+## December 27 control replay
+
+**Resume Set 13 recovery. Annual issuance remains disabled.** At 03:25 UTC main was `87d74bdfa2f33cd3582ba32a1b3a93b7569efb97`. The [capture](dec27.json) records all 222 PR identities with heads, targets, draft flags and closure or merge times. It covers 78 open, 77 merged and 67 closed without merge. Each of the 84 branch heads other than main matched a PR at the same ref and SHA. The two earlier Set 11 alternates remain historical evidence after branch removal. The main branch API reported no protection, enforcement off and no applicable rules. The shared ledger at `39f7eb1c2a3d29bae306326105c00493d48c5af1` had zero claims and zero receipts. A reported owner identifies the author to contact. No claim, approval, release or replacement authority follows from this inventory.
+
+| Stage | Published development evidence | Disposition |
+|---|---|---|
+| 10B | #114 package evidence and open #141 / #142 | Reconcile both retained checkpoints. The original package and Set 11 issued source remain distinct. No signed 10B handoff exists. |
+| 11B | #186 published `fcfdfb336094e53809d519bae8647dc63e094a1d` | Preserve all 24 main worker returns, 24 merged worker PRs, 15 closed without merge and six still open. Compare #149, #147, #122, #124, #132 and #133 with the combined result. Keep #181 and prior alternate evidence. #180's original return failed validation. Preserve its corrected main version separately. |
+| 12B | #187 published `0ce7052bbedc9631c40f22b3e83373360ef70af0` | Keep five main worker returns and closed #182–185. #182 lacks its own return. The combined report supplies the development revision for 13. |
+| 13 | #191 merged, #190, #193 and #216 open | 13.001 and 13.003 used `7eba4da4d17e317cf725381fb25022b128dc5ca4`. Reconcile and replay on the issued 12B result. Protect the ready return on main and use the authorized linked correction path. Continue blocked 13.002 on #190. Hold 13B on #216 until workers reconcile. |
+| 14 and 15 | #218, #219, #220, #222 and #224 open, #217 and #223 merged | No 13B product. Keep all work for comparison. #218 lacks a return, 14.002 remains working and 21.001 lacks C2 and C3. Follow execution batches even when IDs differ. |
+
+The two development advances follow the repository dispatcher and published return bytes. **Zero of 48 signed handoffs** exist. The older owner record still starts its unresolved work at 3.002. Preserve the 14 baseline outcomes and 28 prior accepted decisions. Do not award qualification for merged changes or author labels. Require the complete 10B through 57B publication and qualification checks below before migration.
+
+#154 and #155 merged into main at their revised PR heads `e594c7be50d0e08ff629979be3645b65f185d3d2` and `02f9540c3c3b2daed9ab864a644ad69f37260ba4`. The ownership implementation is now present on main. #156 remained a draft at `534e4340d0a28c7eef06442cd15be605967133e0`. #157 at `0b025df5bba1f5231579585f610ba5debab4b39b` and #158 at `a3ea301045a4481003437538c64ecf5142b87d3e` target main. #160 at `0b1521e7ce6740aeac45c9090207a5701f830957` targets #157's work branch. A live refusal on changed research head prompted the second capture. Preserve the earlier #158 verification separately.
+
+### Replay and refresh
+
+Run in this branch with Python 3.12. The first three commands work offline. The next two inspect pinned Git objects and print fetch commands for missing objects. The live check needs full main history and authenticated read access through Git and gh.
+
+```sh
+python3 -B scripts/plan.py --annual operate --task 13.001
+python3 -B scripts/annual_transition.py
+python3 -B -m unittest scripts.test_annual_transition
+python3 -B docs/reports/ops-planning-2027/legacy/replay.py
+python3 -B docs/reports/ops-planning-2027/legacy/capture.py
+python3 -B scripts/annual_transition.py --live
+```
+
+Expect batch 13 with two wrong bases and one blocked worker. The live replay compares GitHub identities, branches, rules and the ownership ref, checks merge ancestry, and reads main's return and handoff blobs into an isolated temporary directory. Forge's development and qualification functions run on those exact bytes even if the planning checkout predates main. It checks the 34 published reports separately from the 66 PRs identified from 10B and subsequent assignments. Only #156 may advance on its recorded branch. Rerun `capture.py --refresh` to print a new proposal for review if anything else changes. Keep the previous capture and reconcile changed evidence before trusting a new snapshot. Never issue work based on cached status.
+
+The feature reconstruction and code exploration steps traced `plan.py`, `dispatch.working`, `returns.require_batch` and `set_cycle.history` through direct Git source inspection. The earlier live code stopped at #180. Seven tests now include a locally missing worker whose published bytes still verify, a changed main, missing worker or integration evidence, duplicates, ledger drift and a fabricated annual brief. The [December 25 checkpoint](set11.json) and its [44-return classifier replay](replay.py) remain independent of the current control. The following historical directions apply only to the earlier revision.
+
+## December 24 record at d460619d3
+
+**The December 24 decision was to continue Set 11.** At the 24 December 2026 UTC read, the [dispatcher](../../../../scripts/dispatch.py) had a development input for 11 and no later published integration. The oldest pending [owner review](../../../../agent_plans/record.json) was 3.002. **Zero of 48** required integration handoffs were present on main. A new calendar year changes none of these facts.
 
 | Identity | Revision | Use |
 |---|---|---|
@@ -10,7 +45,7 @@
 
 ## How to reproduce the decision
 
-Run from the planning checkout with Python 3.12. The first two commands run offline. The third reads GitHub through `gh` and Git and requires current full main history. None issues a prompt, touches a production claim, changes an owner record or performs a merge.
+At the earlier revision, run from the planning checkout with Python 3.12. The first two commands run offline. The third reads GitHub through `gh` and Git and requires current full main history. None issues a prompt, touches a production claim, changes an owner record or performs a merge.
 
 ```sh
 python3 -B scripts/annual_transition.py

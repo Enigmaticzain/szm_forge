@@ -146,6 +146,15 @@ class TransitionTests(unittest.TestCase):
             git('update-ref', 'refs/remotes/origin/main', tip)
             with patch.object(cycle, 'START', start), patch.object(dispatch, 'SOURCE', source), \
                     patch.object(dispatch, 'ARCHIVE', archive):
+                # Also replay the committed tree from a branch with a missing local worker.
+                (root / returns.path('11.001')).unlink()
+                committed = transition.control_evidence(self.jobs, tip)
+                self.assertIsNone(committed['current'])
+                self.assertEqual(len(committed['handoffs']), 48)
+                self.assertEqual(committed['working_products']['57'], previous)
+                with self.assertRaisesRegex(ValueError, 'Refresh origin/main'):
+                    transition.control_evidence(self.jobs, start)
+                git('restore', '--staged', '--worktree', '--source', tip, str(returns.path('11.001')))
                 products, qualified = transition.published(self.jobs)
                 self.assertEqual(len(qualified), 48)
                 self.assertEqual((products[10], qualified[10]), (source, archive))
@@ -168,3 +177,51 @@ class TransitionTests(unittest.TestCase):
                 (root / cycle.report_path(10)).unlink()
                 with self.assertRaisesRegex(ValueError, 'Missing 10B'):
                     plan.handoffs(self.jobs)
+
+    def test_current_recovery_preserves_each_kind_of_evidence(self):
+        snapshot = transition.latest()
+        self.assertEqual((snapshot['current'], snapshot['current_ids']), ('13', self.batches[13]))
+        self.assertEqual([snapshot['actions'][k] for k in self.batches[13]],
+                         ['wrong-base', 'blocked', 'wrong-base'])
+        self.assertEqual(snapshot['working_products']['12'], snapshot['published']['12B.001']['tested'])
+        self.assertEqual(snapshot['handoffs'], {})
+        self.assertEqual(snapshot['claims'], {})
+        self.assertEqual(snapshot['open_prs'], 78)
+        self.assertEqual([sum(len(v) for k, v in snapshot[name].items() if k.startswith('11.'))
+                          for name in ('assignments', 'prior', 'merged')], [6, 15, 24])
+        self.assertFalse(snapshot['alternates']['11.008'][0]['still_remote'])
+        self.assertEqual(snapshot['published']['11.001']['status'], 'ready')
+        self.assertIn('problem', snapshot['reports']['180'])
+        self.assertIsNone(snapshot['reports']['218']['return_blob'])
+        self.assertEqual(snapshot['published']['14.002']['status'], 'working')
+        self.assertIn('[C2] [C3]', snapshot['published']['21.001']['problem'])
+        self.assertEqual(snapshot['actions']['21.001'], 'hold for issued base')
+
+    def test_missing_chain_member_duplicate_and_drift(self):
+        earlier = transition.reconcile(self.capture, transition.read(transition.HERE / 'set11.json'))
+        frozen = transition.read(transition.HERE / 'dec27.json')
+
+        def replay(edit):
+            data = copy.deepcopy(frozen)
+            edit(data)
+            return transition.progress(earlier, data, self.jobs)
+
+        for edit in (lambda x: x['reports'].pop('190'), lambda x: x['published'].pop('12.003'),
+                     lambda x: x['published']['11B.001'].update(tested=dispatch.SOURCE),
+                     lambda x: x['published']['12.005'].update(base=dispatch.SOURCE),
+                     lambda x: x['pulls']['155'].update(merged_at=None),
+                     lambda x: x['claims'].update({'13.003': 'unreviewed'}),
+                     lambda x: x['heads'].update({'unknown': 'd'*40})):
+            with self.assertRaises(ValueError):
+                replay(edit)
+
+        def duplicate(data):
+            data['pulls']['226'] = data['pulls']['190'] | dict(branch='other')
+            data['heads']['other'] = data['pulls']['190']['head']
+            data['reports']['226'] = data['reports']['190']
+
+        self.assertEqual(replay(duplicate)['actions']['13.002'], 'reconcile duplicates')
+        with patch.object(transition, 'remote_inventory', return_value={
+                'heads': frozen['heads'].copy(), 'pulls': copy.deepcopy(frozen['pulls']),
+                'ledger': 'f'*40}), self.assertRaisesRegex(ValueError, 'remote ledger'):
+            transition.check_remote(transition.latest(), self.jobs)
