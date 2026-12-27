@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="320" viewBox="0 0 360 320" font-family="monospace" font-size="11">
+<rect width="360" height="320" fill="#fafafa"/>
+<text x="12" y="20" font-size="13" font-weight="bold">18.001 keyed-shaft cross-section — 6204</text>
+<circle cx="160.0" cy="160.0" r="40.0" fill="none" stroke="#222" stroke-width="1.5"/>
+<rect x="148.0" y="120.0" width="24.0" height="14.0" fill="#fff" stroke="#c00" stroke-width="1" stroke-dasharray="3 2"/>
+<rect x="148.0" y="144.0" width="24.0" height="24.0" fill="#c00" fill-opacity="0.25" stroke="#c00"/>
+<circle cx="300.0" cy="160.0" r="94.0" fill="none" stroke="#246" stroke-width="1"/>
+<circle cx="300.0" cy="160.0" r="40.0" fill="none" stroke="#246" stroke-width="1" stroke-dasharray="3 2"/>
+<text x="12" y="250">shaft d = 20 mm</text>
+<text x="12" y="266">key b x h = 6 x 6 mm (DIN 6885-1)</text>
+<text x="12" y="282">shaft slot 6 mm, hub slot 6 mm</text>
+<text x="12" y="298">bearing 6204: bore 20, OD 47, width B=14 mm; seat span 18 mm</text>
+</svg>
