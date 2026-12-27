@@ -2,14 +2,14 @@
   "task": "ops-engineering-intelligence",
   "status": "working",
   "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
-  "tested": "39cd3f52fdf75a6878e53afb7019ccda02cc04f7",
+  "tested": "2d0070ea7299a4cf946064ca154c8d40cd21afd2",
   "owner": "Engineering Intelligence Library research maintainer",
   "summary": "Fourth checkpoint on draft PR 158. Eleven reviewed product input sets including ff73ca645, PR 160 at 18867c4ae and PR 234 at 20c50ff75. Each passed 108 experiments. See FINAL_REPORT.md, INVENTORY.json and CONTINUE.md. No production edits or merges.",
   "skills": "Used repository replay and feature reconstruction procedures. Added SKL-0019 for project ancestry and reorder, SKL-0020 for fastener inspection and SKL-0021 for nested rigid frames.",
-  "sources_and_rights": "65 implementation reviews, 33 conditional and 32 requiring rights review. Eight new R2 records and two bounded NIST and NASA inspections. Access to SimReady metadata returned HTTP 403. No supplier scene, model weights or unreviewed code executed. No commercial approval.",
+  "sources_and_rights": "65 implementation reviews, 33 conditional and 32 requiring rights review. Eight new R2 records and two bounded NIST and NASA inspections. Access to SimReady metadata returned HTTP 403. No supplier scene, model weights or unreviewed code executed. No commercial approval. DAT-0004 now includes a directory check. DAT-0020 records one material release. Provider hashes are metadata. No mesh or archive was downloaded.",
   "decisions": "Dispatch on unique reviewed source profiles before execution. Keep full-file invalidation and historical counterexamples. Retain frozen planner views. Use PR 156 at d396f27d5 and PR 157 at 0b025df5b for advisory mappings. Preserve all 645 planner decisions in the open queue.",
-  "defects": "Reproduced 99 of 100 on the original conflict tree at d5606278c. EXP-0231 selected the historical comparator. The reviewed repaired comparator and displaced-center control now pass. Historical gear and duplicate defects remain visible on main. Both owner candidates refused all three injected assembly contradictions on mesh and separate exact geometry. The repository guard on research commit 9ef2aec2c failed against the event base. The ten flagged paths were introduced on main. See FINAL_REPORT.md.",
-  "remaining": "623 investigations, ten replacements and twelve proposals awaiting independent review. No fully qualified cases. 935 more source reviews, 98 applications, 281 datasets, 191 model identities, 409 algorithms and 79 skills remain against the record targets. Verify supplier rights, physical calibration, product dependencies and target hardware.",
+  "defects": "Reproduced 99 of 100 on the original conflict tree at d5606278c. EXP-0231 selected the historical comparator. The reviewed repaired comparator and displaced-center control now pass. Historical gear and duplicate defects remain visible on main. Both owner candidates refused all three injected assembly contradictions on mesh and separate exact geometry. The repository guard on research commit 9ef2aec2c failed against the event base. The ten flagged paths were introduced on main. See FINAL_REPORT.md. Panda documentation describes a different contact exclusion from the explicit XML rule. Resolve before simulation.",
+  "remaining": "623 investigations, ten replacements and twelve proposals awaiting independent review. No fully qualified cases. 935 more source reviews, 98 applications, 280 datasets, 191 model identities, 409 algorithms and 79 skills remain against the record targets. Verify supplier rights, physical calibration, product dependencies and target hardware.",
   "next_owner": "Codex 3 and the integrator to recheck the adopted product pin and resolve the inherited guard comparison. Planning owner to assess all twelve proposals. Research maintainer continues early-week cases and source review.",
   "resume": "Follow CONTINUE.md and the Codex 3 handoff at docs/engineering/research/trials/products/combined.md. Recheck live revisions and the 645 stable case IDs before adoption.",
   "rollback": "Keep the old research commit available to reproduce earlier receipts. Revert research-only changes if needed. No production installation, migration or data write is required.",
@@ -17,7 +17,7 @@
     {
       "command": "python3 -B docs/engineering/research/library.py check --annual --workers",
       "expected": "Validate generated data, source graph, planner decision extraction and annual mapping.",
-      "observed": "522 records. R0 through R5 counts 0, 60, 55, 8, 2, 0. 10,400 workers, 532 gates, 48 migrations. 407 partial, 633 gaps, 645 open decisions.",
+      "observed": "523 records. R0 through R5 counts 0, 60, 55, 8, 2, 0. 10,400 workers, 532 gates, 48 migrations. 407 partial, 633 gaps, 645 open decisions.",
       "result": "pass"
     },
     {
@@ -35,13 +35,13 @@
     {
       "command": "python3 -B docs/engineering/research/library.py --db ../check.sqlite build && python3 -B docs/engineering/research/library.py --db ../check.sqlite update && python3 -B docs/engineering/research/library.py --db ../check.sqlite search ancestry --kind SRC",
       "expected": "Rebuild and query an external database.",
-      "observed": "522 rows after build and after update. Matched SRC-1231.",
+      "observed": "523 rows after build and after update. Matched SRC-1231.",
       "result": "pass"
     },
     {
-      "command": "python3 -B -m unittest docs.engineering.research.library_checks docs.engineering.research.lab.checks docs.engineering.research.stage_checks docs.engineering.research.profile_checks docs.engineering.research.trials.early.checks",
+      "command": "python3 -B -m unittest docs.engineering.research.library_checks docs.engineering.research.lab.checks docs.engineering.research.stage_checks docs.engineering.research.profile_checks docs.engineering.research.trials.early.checks docs.engineering.research.trials.assets.dependency_checks",
       "expected": "Exercise implementation changes, unrelated additions, shifted dependencies, regression refusal, planner holds and supplier controls.",
-      "observed": "52 passed on each of d460619d3, ff73ca645, 18867c4ae and 20c50ff75 with the research overlay.",
+      "observed": "57 passed on each of d460619d3, ff73ca645, 18867c4ae and 20c50ff75 with the research overlay.",
       "result": "pass"
     },
     {
@@ -126,6 +126,12 @@
       "command": "python -B -m docs.engineering.research.trials.early.references",
       "expected": "Check rigid placement, inheritance, opaque records and resource owners.",
       "observed": "Reversed order missed by 14.1421 mm. The forward error was below 0.001 mm. Variant dimensions, optional bytes and quarantine controls passed. No upstream execution or EXP count added.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B -m docs.engineering.research.trials.assets.dependencies --refresh",
+      "expected": "Recheck five fixed text objects and three GitHub API metadata documents against the stored inventory. Refuse drift, missing release parts and unknown qualification.",
+      "observed": "67 unique direct Panda meshes including one shared file and 11 physically plausible local tensors under the declared conventions. The 16 NVIDIA release parts map to 15 categories. No import or calibration result.",
       "result": "pass"
     },
     {
