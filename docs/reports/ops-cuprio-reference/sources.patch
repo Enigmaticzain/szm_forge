@@ -1,0 +1,15 @@
+diff --git a/docs/engineering/SOURCES.md b/docs/engineering/SOURCES.md
+--- a/docs/engineering/SOURCES.md
++++ b/docs/engineering/SOURCES.md
+@@ -36,3 +36,11 @@
+ 5. Keep an update test for each dependency. On a new release, regenerate the same fixtures and compare geometry, numerical error, cost and application behavior before updating the lock. Build charts, solver fields and AI citations from the accepted fixture IDs so downstream agents can detect stale evidence.
+ 
+ The Forge revisions above were identified in the reviewed repository. Pinned upstream repository links identify discovery commits. External manuals, dataset terms, weight licenses, package compatibility and any optional hosted quotas need checking against the exact artifacts and release environment chosen by the implementing agent.
++
++## Restricted external products (not implementation sources)
++
++| Reference | Relevance to Forge | Permission status and independent route |
++| --- | --- | --- |
++| [Cuprio](https://cuprio.dev/) — [public overview](https://cuprio.dev/docs), [terms](https://cuprio.dev/terms), [privacy](https://cuprio.dev/privacy); reviewed 2026-12-27 | Industry context for AI-assisted electronics requirements, BOM and part selection, schematic, PCB layout/routing, electrical checks, enclosure/firmware and editable manufacturing outputs. Vendor claims only; no functional trial. | **Restricted — do not use as a reverse-engineering target or implementation dependency.** Terms effective 2026-12-25, §5, prohibit reverse engineering, scraping, circumvention and use to build competing products. No reusable source or redistribution grant was established. Do not connect its API/MCP, run a competitive comparison, upload Forge designs, inspect internals or import its code/assets for Forge development absent explicit written permission and a separate rights review. Free introductory access does not change this boundary. |
++
++For independent development, use existing Forge electronics and geometry paths first, then eligible [KiCad libraries](https://gitlab.com/kicad/libraries/kicad-symbols) ([library terms](https://www.kicad.org/libraries/license/)), [ngspice](https://ngspice.sourceforge.io/) and Forge's exact geometry/STEP tools; verify versions, code and asset licenses separately. A suggested owned fixture is a low-voltage resistor divider: confirm schematic net connectivity and BOM, compare the simulated output against the analytic voltage divider, detect an intentionally open net or invalid resistance, and verify editable exchange and enclosure clearance using separate eligible tools. Record revisions, units, tolerances, errors and actual results before claiming functionality. Do not derive specifications from restricted product internals or copy its UI. Add any work to an existing applicable assignment rather than creating a second execution plan.
