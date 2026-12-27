@@ -139,3 +139,36 @@ def test_move_contract_rejects_invalid_data_and_revision_overflow(incremental):
     with pytest.raises(ValidationError):
         project.commit(OWNER, request(project, move(0, 2)) | {"id": " "})
     assert project.snapshot() == state
+
+
+def test_indexed_sequence_across_reopen_and_interrupted_history(monkeypatch, tmp_path):
+    """Replay several edit sessions against a full writer and cold graph."""
+    monkeypatch.setattr(commands, "utc_now", lambda: "2026-12-27T10:00:00Z")
+    n = 48
+    state = envelope("sequence", fixture(n))
+    fast, full = Project(state), Project(state, incremental=False)
+    path, token = tmp_path / "draft", None
+    for batch in range(3):
+        # Repeatedly change the same identity, switch units, exercise both
+        # history directions and force the non-indexed multi-edit path.
+        turn = move(n-1, .1*(batch+1))
+        turn["placement"].update(unit="m", rotation=dict(axis=dict(x=1, y=2, z=3), angleDeg=35+batch))
+        for ops in ([move(0, 9+batch)], [turn], [move(n-1, 35+batch)],
+                    [{"op": "undo"}], [{"op": "redo"}],
+                    [move(1, 51+batch), move(2, 52+batch)], [{"op": "undo"}], [{"op": "redo"}]):
+            action = request(fast, *ops)
+            with pytest.raises(CancelledError):
+                fast.commit(OWNER, action, cancelled=lambda: True)
+            assert fast.snapshot() == full.snapshot()
+            assert fast.commit(OWNER, action) == full.commit(OWNER, action)
+            assert fast.snapshot() == full.snapshot()
+            for i in range(n):
+                for metric in ("bounds", "inertia"):
+                    assert fast.read(metric, f"i{i}") == full.read(metric, f"i{i}")
+        token = storage.save(fast, path, expected_digest=token)
+        fast = storage.open_copy(path)
+        assert fast.snapshot() == full.snapshot()
+        full = Project(full.snapshot(), incremental=False)
+        for i in range(n):
+            for metric in ("bounds", "inertia"):
+                assert fast.read(metric, f"i{i}") == full.read(metric, f"i{i}")
