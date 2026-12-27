@@ -338,8 +338,14 @@ except ImportError:  # flat context (uvicorn main:app inside cad_service/)
 
 if __package__:
     from .thread_records import check_thread_compatibility, describe_threaded_part
+    from .keyway_seat_validation import (
+        KeyedShaftAssembly, measure_slot_width_mm, validate_keyed_shaft_assembly,
+    )
 else:
     from thread_records import check_thread_compatibility, describe_threaded_part
+    from keyway_seat_validation import (  # type: ignore[no-redef]
+        KeyedShaftAssembly, measure_slot_width_mm, validate_keyed_shaft_assembly,
+    )
 
 
 class ItemPattern(BaseModel, allow_inf_nan=False):
@@ -1279,6 +1285,32 @@ class StandardPartRequest(BaseModel):
 class ThreadCompatibilityRequest(BaseModel):
     a: FastenerSpec | ThreadSpec = Field(discriminator="kind")
     b: FastenerSpec | ThreadSpec = Field(discriminator="kind")
+
+
+class KeywaySeatValidationRequest(BaseModel, allow_inf_nan=False):
+    """18.001: one keyed-shaft assembly (shaft keyseat, gear hub keyway, key,
+    bearing journal seat). Defaults are the coherent bench fixture
+    (shaft d20, DIN 6885 6x6 key, bearing 6204); override any field to force
+    a defect (oversized key, offset hub window, short seat, small shoulder).
+    All dimensions in mm; z windows are axial positions along the shaft."""
+
+    shaft_d_mm: float = Field(20.0, gt=0)
+    shaft_keyseat_width_mm: float = Field(6.0, gt=0)
+    shaft_keyseat_depth_t1_mm: float = Field(3.5, gt=0)
+    shaft_keyseat_z0_mm: float = 40.0
+    shaft_keyseat_z1_mm: float = 60.0
+    hub_bore_mm: float = Field(20.0, gt=0)
+    hub_keyway_width_mm: float = Field(6.0, gt=0)
+    hub_keyway_depth_t2_mm: float = Field(2.8, gt=0)
+    hub_face_z0_mm: float = 40.0
+    hub_face_z1_mm: float = 60.0
+    hub_od_mm: float = Field(60.0, gt=0)
+    key_width_b_mm: float = Field(6.0, gt=0)
+    key_height_h_mm: float = Field(6.0, gt=0)
+    key_length_mm: float = Field(20.0, gt=0)
+    bearing: str = Field("6204", min_length=1, max_length=16)
+    journal_length_mm: float = Field(18.0, gt=0)
+    shoulder_height_mm: float = Field(4.0, ge=0)
 
 
 class AssemblySource(BaseModel):
@@ -2737,6 +2769,46 @@ def catalogue_search_route(req: CatalogueSearchRequest):
 def thread_compatibility(req: ThreadCompatibilityRequest):
     """Compare authoritative, validated specs rather than accepting client-authored port limits."""
     return check_thread_compatibility(describe_threaded_part(req.a), describe_threaded_part(req.b))
+
+
+@app.post("/cad/keyway-seat-validation")
+def keyway_seat_validation(req: KeywaySeatValidationRequest):
+    """18.001: validate key/keyway widths and depths, axial overlap and the
+    bearing seat (k6/H7 radial fit, seat extent vs width B, shoulder height).
+
+    Returns the port-level report: verdict, per-limit measured/limit/margin/
+    unit/source rows with the failing pair, component records and port mates.
+    Load capacity is reported as ``unknown`` (vendor Cr/C0r not catalogued).
+    """
+    assembly = KeyedShaftAssembly(
+        shaft_d_mm=req.shaft_d_mm,
+        shaft_keyseat_width_mm=req.shaft_keyseat_width_mm,
+        shaft_keyseat_depth_t1_mm=req.shaft_keyseat_depth_t1_mm,
+        shaft_keyseat_z0_mm=req.shaft_keyseat_z0_mm,
+        shaft_keyseat_z1_mm=req.shaft_keyseat_z1_mm,
+        hub_bore_mm=req.hub_bore_mm,
+        hub_keyway_width_mm=req.hub_keyway_width_mm,
+        hub_keyway_depth_t2_mm=req.hub_keyway_depth_t2_mm,
+        hub_face_z0_mm=req.hub_face_z0_mm,
+        hub_face_z1_mm=req.hub_face_z1_mm,
+        hub_od_mm=req.hub_od_mm,
+        key_width_b_mm=req.key_width_b_mm,
+        key_height_h_mm=req.key_height_h_mm,
+        key_length_mm=req.key_length_mm,
+        bearing=req.bearing,
+        journal_length_mm=req.journal_length_mm,
+        shoulder_height_mm=req.shoulder_height_mm,
+    )
+    try:
+        report = validate_keyed_shaft_assembly(assembly)
+    except ValueError as exc:
+        raise HTTPException(422, {"error": "invalid_assembly",
+                                  "message": str(exc)}) from exc
+    result = report.as_dict()
+    result["section_slot_width_mm"] = measure_slot_width_mm(
+        req.shaft_d_mm / 2.0, req.shaft_keyseat_width_mm,
+        req.shaft_keyseat_depth_t1_mm)
+    return result
 
 
 @app.post("/cad/standard-part")
