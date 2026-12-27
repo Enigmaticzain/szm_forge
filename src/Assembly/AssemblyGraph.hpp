@@ -2,6 +2,7 @@
 
 #include "../Data/SceneGraph.hpp"
 #include "../Data/UUID.hpp"
+#include <array>
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
@@ -162,6 +163,88 @@ namespace SZM::Assembly {
     };
 
     // ----------------------------------------------------------------
+    //  Stable mate references (assignment 17.001)
+    //
+    //  A mate record pins each side to an authored feature port by its
+    //  persisted occurrence ID + feature ID + port ID (for example the
+    //  "bore-A"/"axis" port of a drilled plate). The semantic IDs are the
+    //  authority: after a parametric edit the adapter supplies regenerated
+    //  port candidates (B-rep face evidence translated into occurrence-local
+    //  frames) and the resolver matches the authored feature first. A
+    //  deleted feature, a missing datum, or several matching candidates is
+    //  reported unresolved/ambiguous with the original record preserved —
+    //  the resolver never attaches the nearest candidate silently. Units
+    //  follow the assembly graph convention (metres, as in Transform).
+    // ----------------------------------------------------------------
+    struct MatePortReferenceRecord {
+        std::string OccurrenceID;             ///< persisted occurrence identity
+        std::string FeatureID;                ///< authored feature; empty = legacy evidence-only
+        std::string PortID = "wall";          ///< e.g. "wall", "axis", "center"
+        std::string DatumID;                  ///< supporting datum, when authored
+        std::string FaceRef;                  ///< legacy "<feature>/<port>" evidence, if any
+        bool              HasExpectedAxis = false;
+        std::array<double, 3> ExpectedAxis{0.0, 0.0, 1.0}; ///< occurrence-local
+        bool              HasExpectedDiameter = false;
+        double            ExpectedDiameter = 0.0;          ///< metres
+    };
+
+    struct MateReferenceRecord {
+        std::string MateID;                   ///< persisted mate identity
+        std::string OccurrenceA;
+        std::string OccurrenceB;
+        bool              AllowTouching = true;
+        bool              HasReferenceA = false;
+        MatePortReferenceRecord ReferenceA;
+        bool              HasReferenceB = false;
+        MatePortReferenceRecord ReferenceB;
+    };
+
+    /// One regenerated port candidate supplied by the adapter after recompute.
+    struct RegeneratedPortCandidate {
+        std::string OccurrenceID;
+        std::string FeatureID;
+        std::string PortID = "wall";
+        std::string DatumID;
+        std::string FaceRef;                  ///< regenerated face evidence label
+        std::array<double, 3> Origin{0.0, 0.0, 0.0}; ///< occurrence-local point on the port [m]
+        std::array<double, 3> Axis{0.0, 0.0, 1.0};   ///< occurrence-local directed axis
+        bool              HasDiameter = false;
+        double            Diameter = 0.0;            ///< metres
+    };
+
+    enum class MateReferenceStatus {
+        Resolved,          ///< every authored reference resolved uniquely
+        Unresolved,        ///< a referenced feature/datum/occurrence is gone or mismatched
+        Ambiguous,         ///< several regenerated candidates match; explicit repair required
+        LegacyValid        ///< occurrence-pair rule without feature references
+    };
+
+    struct ResolvedMateSide {
+        MateReferenceStatus Status = MateReferenceStatus::Unresolved;
+        std::string Reason;                    ///< machine-readable, empty when resolved
+        std::string Message;                   ///< actionable explanation
+        bool              HasCandidate = false;
+        RegeneratedPortCandidate Candidate;    ///< valid when HasCandidate
+        std::array<double, 3> WorldOrigin{0.0, 0.0, 0.0};
+        std::array<double, 3> WorldAxis{0.0, 0.0, 1.0};
+        std::size_t       CandidateCount = 0;
+        bool              DiameterChanged = false;
+    };
+
+    struct ResolvedMate {
+        std::string MateID;
+        MateReferenceStatus Status = MateReferenceStatus::Unresolved;
+        std::string Reason;                    ///< first unresolved side reason
+        std::string Message;
+        ResolvedMateSide SideA;
+        ResolvedMateSide SideB;
+        bool IsValid() const {
+            return Status == MateReferenceStatus::Resolved ||
+                   Status == MateReferenceStatus::LegacyValid;
+        }
+    };
+
+    // ----------------------------------------------------------------
     //  Bill of Materials entry
     // ----------------------------------------------------------------
     struct BOMEntry {
@@ -267,10 +350,39 @@ namespace SZM::Assembly {
         /// Number of occurrences that resolve to a family (all revisions).
         std::size_t OccurrenceCount(const std::string& familyID) const;
 
+        // ---------------- stable mate references (17.001) -------------------
+        /// Persist one authored mate record. The record is stored verbatim
+        /// and is never rewritten by resolution: a deleted target stays
+        /// visible for explicit repair. Throws std::invalid_argument on a
+        /// duplicate/empty mate ID, an empty occurrence ID, a reference
+        /// whose occurrence disagrees with its side, or a zero expected axis.
+        void RegisterMateReference(MateReferenceRecord record);
+
+        /// The stored authored record, or nullptr when unknown. Resolution
+        /// never mutates this record.
+        const MateReferenceRecord* FindMateReference(const std::string& mateID) const;
+
+        /// Replace the regenerated port candidates for one occurrence (the
+        /// adapter calls this after every recompute). Throws when the
+        /// persisted occurrence ID is unknown.
+        void SetRegeneratedPortCandidates(const std::string& occurrenceID,
+                                          std::vector<RegeneratedPortCandidate> candidates);
+
+        /// Resolve one mate record against the current candidates. Semantic
+        /// feature IDs match before any evidence filtering; several matches
+        /// are Ambiguous, zero matches are Unresolved — never nearest.
+        ResolvedMate ResolveMateReference(const std::string& mateID) const;
+
+        /// Resolve every mate record, sorted by mate ID for determinism.
+        std::vector<ResolvedMate> ResolveAllMateReferences() const;
+
     private:
         std::unordered_map<std::string, FamilyDefinition>       m_FamilyRegistry;
         std::unordered_map<std::string, FamilyOccurrenceRecord> m_Occurrences;
         std::unordered_map<SZM::UUID, std::string>              m_EntityToOccurrence;
+        std::unordered_map<std::string, MateReferenceRecord>    m_MateReferences;
+        std::unordered_map<std::string, std::vector<RegeneratedPortCandidate>>
+            m_RegeneratedPorts;  ///< per persisted occurrence ID, adapter-supplied
         std::shared_ptr<SZM::Entity>                           m_Root;
         std::unordered_map<UUID, std::shared_ptr<BasePart>>    m_PartRegistry;
         std::unordered_map<UUID, std::shared_ptr<AssemblyTemplate>> m_TemplateRegistry;
