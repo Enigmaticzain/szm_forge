@@ -42,6 +42,52 @@ class DispatchTests(unittest.TestCase):
             self.assertNotIn("11B.001", self.record["accepted"])
             self.assertEqual(dispatch.working(root, self.batches, lambda *_: True), sources)
 
+    def test_base_ahead_only_by_reports_is_not_wrong_base(self):
+        # 13.003 regression: issued==tested commit, worker branched from the
+        # B merge commit on main whose only diff is the B return file.
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+
+            def git(*args):
+                subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True)
+
+            git("init", "-q")
+            git("config", "user.email", "t@example.com")
+            git("config", "user.name", "t")
+            (root / "code.txt").write_text("v1\n")
+            git("add", ".")
+            git("commit", "-qm", "issued")
+            issued = subprocess.check_output(
+                ["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+            report = root / "docs/reports/12B.001"
+            report.mkdir(parents=True)
+            (report / "return.json").write_text("{}\n")
+            git("add", ".")
+            git("commit", "-qm", "report-only integration commit")
+            merged = subprocess.check_output(
+                ["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+            git("update-ref", "refs/remotes/origin/main", merged)
+            self.assertTrue(dispatch.base_accepted(issued, merged, root))
+            # A code change after the issued commit is not a report-only base.
+            (root / "code.txt").write_text("v2\n")
+            git("add", ".")
+            git("commit", "-qm", "code change")
+            code_base = subprocess.check_output(
+                ["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+            git("update-ref", "refs/remotes/origin/main", code_base)
+            self.assertFalse(dispatch.base_accepted(issued, code_base, root))
+            # Unrelated history and missing history fail closed.
+            self.assertFalse(dispatch.base_accepted(issued, "f" * 40, root))
+            self.assertFalse(dispatch.base_accepted(issued, merged, root / "missing"))
+            # Snapshot treats a ready local return on the merge base as published.
+            key = "11.001"
+            file = root / returns.path(key)
+            file.parent.mkdir(parents=True, exist_ok=True)
+            data = sample(key, merged, merged)
+            file.write_text(json.dumps(data))
+            rows = dispatch.snapshot(root, 11, [key], issued)
+            self.assertEqual(rows[key]["state"], "published")
+
     def test_claimed_assignments_are_not_reissued(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

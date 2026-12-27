@@ -548,6 +548,7 @@ jobs:
             new ui/playwright-report/
             new ui/test-results/
             ${{ runner.temp }}/szm-forge-smoke.*/app.log
+            ${{ runner.temp }}/szm-forge-smoke.*/cad-sidecar.log
             ${{ runner.temp }}/szm-forge-smoke.*/playwright-results/
           if-no-files-found: ignore
 

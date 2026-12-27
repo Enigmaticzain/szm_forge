@@ -20,8 +20,12 @@ Regression tests: `tests/security/test_service_boundaries.py`.
 1. **Bind loopback by default.** Containers set `SZM_AI_HOST=0.0.0.0` /
    `SZM_BRIDGE_HOST=0.0.0.0` deliberately, together with a restricted CORS list.
 2. **Origins are explicit.** Allowed defaults are the local UI ports
-   (3000/5173/8080 on `localhost` and `127.0.0.1`). A wildcard requires the
+   (3000/5173/8000/8080 on `localhost` and `127.0.0.1`; 8000 is the packaged
+   desktop app's UI origin). A wildcard requires the
    owner-visible opt-in variable and must never be paired with credentials.
+   The method list must still cover the real API (the CAD workbench issues
+   `PUT` document updates from the browser); the origin allowlist, not the
+   method list, is the boundary.
 3. **Bounded request bodies.** Validate size before parsing (64 KiB default for
    IPC messages, 64 MiB for project/DXF payloads, overridable per deployment).
 4. **Schema-validated messages.** Use `security/ipc-schemas/*.json` with

@@ -27,6 +27,32 @@ def anchor(git_ok):
     return SOURCE
 
 
+def base_accepted(issued, base, repo=None):
+    """True when *base* honestly contains the issued product.
+
+    Workers normally branch from current main. After a batch integrates,
+    main's tip is the B merge commit, whose tree differs from the issued
+    tested commit only by the report-only integration commit (for example
+    13.003: issued 0ce7052b, actual base 7eba4da4, diff is exactly
+    ``docs/reports/12B.001/return.json``). Rejecting that as wrong-base
+    reissued finished workers forever and never reached the B lead.
+    Accept only a descendant of the issued commit, on ``origin/main``,
+    whose entire diff is under ``docs/reports/``; anything else stays
+    wrong-base. Fails closed when history is unavailable.
+    """
+    if issued == base:
+        return True
+    try:
+        if not returns.contains(issued, base, repo):
+            return False
+        if not returns.contains(base, "origin/main", repo):
+            return False
+        changed = [p for p in returns.git("diff", "--name-only", issued, base, cwd=repo).splitlines() if p]
+    except (ValueError, OSError):
+        return False
+    return bool(changed) and all(p.startswith("docs/reports/") for p in changed)
+
+
 def working(root, batches, git_ok, *, published=True):
     """Read the regular integration reports. A pending formal review cannot deadlock development."""
     pin = anchor(git_ok)
@@ -87,7 +113,7 @@ def remote_status(item, receipts=None, pr=None, repo=None):
         if result.returncode:
             return Status("inspect", f"No readable {returns.path(key)} at {sha}.")
         row = returns.validate(returns.parse(result.stdout), key)
-        if row["base"] != base:
+        if not base_accepted(base, row["base"], repo):
             return Status("wrong-base", f"The return uses base {row['base']}. The issued base is {base}.")
         if row["status"] == "blocked" and pr:
             returns.check_source(key, pr.source, pr.target)
@@ -137,7 +163,7 @@ def snapshot(root, n, keys, base, *, live=False, receipts=None, repo=None):
         status = "check-local"
         if file.is_file():
             row = returns.validate(returns.parse(file.read_bytes()), key)
-            status = row["status"] if row["base"] == base else "wrong-base"
+            status = row["status"] if base_accepted(base, row["base"], repo) else "wrong-base"
             if status == "ready":
                 status = "published"
         prs = [pr if isinstance(pr, returns.PullRequest) else returns.PullRequest(*pr) for pr in found.get(key, [])]

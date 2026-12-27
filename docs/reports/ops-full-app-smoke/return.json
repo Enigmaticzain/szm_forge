@@ -1,0 +1,60 @@
+{
+  "task": "ops-full-app-smoke",
+  "status": "ready",
+  "base": "ebaf9b284c092a4bd10b2e778ccff0d9f70c0b0e",
+  "tested": "c5a92acca73e6c4c97a2af8a9ece37c5ac0b5518",
+  "owner": "Improvement agent (Arena session arena/b179f315-szm-forge)",
+  "summary": "Fix the Full App (Linux x86_64) failure that has kept main red since #227, and the dispatcher false wrong-base that blocked batch 13 from releasing its integrator. Root cause of the smoke failure: #227 narrowed CORS to ports 3000/5173/8080 and cut cad_service methods to GET/POST/OPTIONS, but the packaged desktop app serves its UI on :8000 and the browser workbench PUTs document updates to cad_service — browser preflights failed, so the Playwright e2e wrapper inside scripts/smoke_desktop_linux.sh exited 1 (21 passed/3 skipped in Playwright's own summary, sidecar log lost). Fix: add loopback :8000 origins to cad/ai default allowlists (wildcard remains opt-in), restore PUT/PATCH/DELETE for cad_service, make with_cad_service.sh report test rc vs sidecar death explicitly and preserve cad-sidecar.log as a CI annotation + diagnostics artifact, and teach dispatch.base_accepted to accept merge-commit bases whose diff from the issued tested commit is reports-only (13.003: 7eba4da4 vs 0ce7052b = docs/reports/12B.001/return.json only). Full App workflow run 52068566706 on this head: SUCCESS (all steps incl. binary + AppImage smoke).",
+  "skills": "szm-feature-reconstruction: traced the failing smoke step through workflow annotations to with_cad_service.sh, then to #227's CORS/method narrowing vs the desktop :8000 origin and webui PUT calls (git grep callers). refactor-safely: origin allowlist stays the security boundary (loopback only, wildcard opt-in preserved, security suite updated); dispatcher acceptance is fail-closed and reports-diff-only.",
+  "sources_and_rights": "No third-party code or payloads. Changed repo-owned services/scripts/workflows/tests/docs only. Evidence: GitHub Actions run 52068566706, live CORS preflight probe, local wrapper case tests, dispatcher snapshot.",
+  "decisions": "1) Keep #227 security posture (loopback binds, explicit origins, no default wildcard) but include the desktop app's own :8000 origin and the API's real method set. 2) Instrument before more blind fixes: sidecar log now survives as annotation + artifact. 3) Dispatcher: accept reports-only-ahead bases (descendant of issued, on origin/main, diff strictly under docs/reports/); code-changing bases stay wrong-base (unit-tested). 4) Other agents' PRs (#190/#193/#216/#218/#228) untouched; precise resume comments posted on #218 (missing return.json) and #216 (13B now issued with exact remaining steps).",
+  "defects": "Pre-existing on main since #227 (not introduced here): Full App smoke e2e wrapper failure; webui PUT document update CORS-broken from browser. Both fixed here. Attempted-obstacle notes: sandbox cannot download Actions logs/artifacts (blob egress blocked) — annotations used instead; two edit-tool writes initially failed to persist and were caught by grep verification + tests (cad origins, wrapper ending) and re-applied.",
+  "remaining": "Independent review of this PR by someone other than the author before merge (ops PRs are maintainer-integrated; owner instructed 'do it all' this session and reviewed the predecessor PR #232). After merge, main's Full App push run should go green; finish.py 232 remains REPAIR for its own merge-commit FULL failure (that sha predates this fix; rerunning it would reuse the broken workflow). Batch 13B integration (#216) and 13.002/13.003 completion remain with their owners/integrator — now properly issued by the dispatcher. 14.001 (#218) still needs its return.json from its owner (guidance posted).",
+  "next_owner": "Repository owner / independent reviewer, then maintainer merge; afterwards the 13B.001 integrator for batch 13.",
+  "resume": "git checkout arena/b179f315-szm-forge && python3 -B scripts/finish.py <PR> && gh run view 52068566706 && /tmp/venv/bin/python -B -m unittest scripts.test_dispatch scripts.test_finish scripts.test_returns tests.security.test_service_boundaries",
+  "rollback": "git revert the two code commits (2d420e2cb, c5a92acca) and the return commit. CORS returns to 3000/5173/8080 + GET/POST-only (re-breaking desktop :8000 browser calls and PUT), dispatcher returns to strict base equality. No schema/data migration.",
+  "checks": [
+    {
+      "command": "gh run view 52068566706 (Full App Build & Release, push on tested head c5a92acca)",
+      "expected": "Whole workflow succeeds incl. Smoke launch desktop binary, AppImage smoke and packaging (red on main since #227)",
+      "observed": "conclusion success; job passed Smoke launch the full desktop application and Smoke launch packaged AppImage steps that failed on main run 52055110244 and PR #232 run 52059872570",
+      "result": "pass"
+    },
+    {
+      "command": "with_cad_service.sh local cases: true / false / sidecar SIGKILLed mid-run (SZM_CAD_TEST_PYTHON=venv python)",
+      "expected": "exit 0 preserved log on pass; exit 1 on test failure; exit 1 with explicit sidecar-death message+annotation when sidecar dies",
+      "observed": "pass exit:0 + cad-sidecar.log preserved; fail exit:1; kill-case printed 'CAD sidecar exited during the test run' + ::error annotation",
+      "result": "pass"
+    },
+    {
+      "command": "Live CORS preflight probe against cad_service started via with_cad_service.sh",
+      "expected": ":8000 desktop origin + PUT allowed; external origin rejected; security posture intact",
+      "observed": "127.0.0.1:8000 PUT 200 allow-origin echoed, methods GET,POST,PUT,PATCH,DELETE,OPTIONS; localhost:8000 PUT 200; evil.example.com 400",
+      "result": "pass"
+    },
+    {
+      "command": "python -m unittest discover -s tests/security + security_check.py scan --fail-on error",
+      "expected": "Security boundary suite and scan pass with new :8000 defaults",
+      "observed": "94 tests OK; scan exit 0 (only allowlisted synthetic-fixture info findings)",
+      "result": "pass"
+    },
+    {
+      "command": "python -B -m unittest scripts.test_dispatch scripts.test_finish scripts.test_returns scripts.test_plan scripts.test_set_cycle scripts.test_forge_dev scripts.test_agent_handoff scripts.test_claims scripts.test_health_dashboard scripts.test_ci_coverage scripts.test_repository_governance_check",
+      "expected": "Tooling suite passes incl. new base_accepted test",
+      "observed": "Ran 121 tests, OK",
+      "result": "pass"
+    },
+    {
+      "command": "dispatch.snapshot(live) for batch 13 with new code",
+      "expected": "13.003 no longer wrong-base; batch releases 13B",
+      "observed": "13.001 published, 13.002 blocked, 13.003 blocked (was wrong-base); diff 0ce7052b..7eba4da4 = docs/reports/12B.001/return.json only",
+      "result": "pass"
+    },
+    {
+      "command": "negative: base_accepted with code-change base / unknown sha / missing repo; CORS preflight from https://evil.example.com",
+      "expected": "All rejected (fail-closed), no weakening",
+      "observed": "unit test: code-change base False, unknown False, missing repo False; evil preflight HTTP 400",
+      "result": "pass"
+    }
+  ]
+}
