@@ -6,8 +6,9 @@
 | Audited base revision | `87d74bdfa2f33cd3582ba32a1b3a93b7569efb97` (`main`) |
 | Work branch | `arena/a51a5a04-szm-forge` |
 | Pull request | #227 |
-| Tested SHA (code complete, all tests + gate run on this tree) | `dfb43507abfe99aede03aa01c85f09bde797019c` |
+| Tested SHA (final code state; all tests + gate + workflow parse run on this tree) | `ee3862c05` (gate/CI fixes after the initial `dfb43507a`) |
 | Report commit | the commit that adds this file (documentation only; no code change) |
+| CI status at hand-over | workflow validation passes (no `startup_failure` after the reusable-workflow fix); job execution was still queued on hosted runners when this report was written, so CI results are **pending**, not claimed |
 | Dates | inventory + implementation + verification on 2026-12-27 |
 | Scope | SZM Forge, with read-only compatibility analysis of SZM_AI |
 
@@ -134,6 +135,12 @@ Tests **not run** (environment limits): CMake configure, full C++ build, the
 optional-solver suite, the AI service test suite (heavy dependencies), the
 scheduled audit/CodeQL jobs (not yet executed in CI).
 
+CI note: the first push of the workflow changes produced a `startup_failure` in
+`full-build-release.yml` because the job called the reusable security-gate workflow
+with permissions the callee did not declare. The release gate is now an inline
+read-only job (`Security gate (release)`) and the workflow validates again; the
+queued runs should be re-checked before relying on CI as evidence.
+
 ## 7. Remaining risks
 
 1. Owner settings above are unapplied, so enforcement depends on the gate job being
@@ -171,9 +178,12 @@ dependency during an unverified window.
 No destructive operation was performed, so rollback is a revert.
 
 ```bash
-# Full revert of this workstream (four commits)
+# Full revert of this workstream (inspect the log first; CI-fix commits follow the
+# feature commits and may also need reverting)
+git log --oneline 87d74bd..HEAD
 git checkout main
-git revert --no-commit dfb43507a ccd812837 75514f5f1 e048c8c39
+git revert --no-commit <docs commit> ee3862c05 2f33af980 3a1996bc9 69509b0bc \
+    dfb43507a ccd812837 75514f5f1 e048c8c39
 git commit -m "revert: security baseline (see docs/security/ACCEPTANCE_REPORT_2027.md)"
 
 # Revert only the workflow hardening
