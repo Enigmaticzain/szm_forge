@@ -1,23 +1,23 @@
 {
   "task": "ops-engineering-intelligence",
-  "status": "ready",
+  "status": "working",
   "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
-  "tested": "1abd47b610333bfa95569123d900b135355edeec",
+  "tested": "5df0758ee3723fb2b50b3a34015e8a7478692863",
   "owner": "Engineering Intelligence Library research maintainer",
-  "summary": "24 December 2026. Second checkpoint of PR 158 for independent research review. 47 technical reviews among 108 repositories, 50 experiments, 17 isolated comparisons, 14 portable skills, 10 reference machines and evidence or gaps for all 1,040 cases. See docs/engineering/research/README.md, FINAL_REPORT.md, INVENTORY.json and CONTINUE.md. No production or planning changes.",
-  "skills": "Feature reconstruction guided the geometry and drawing comparisons. The hf-cli workflow informed the limited metadata attempt. Added workflows for solid volume, thermal replay, asset closure, sketch rank, beam stress and rough pipe loss.",
-  "sources_and_rights": "75 documentation and terms screens. 47 code decisions, 27 conditional and 20 requiring review. GitHub provider metadata and owned fixtures only. Live Hugging Face metadata remained unavailable with HTTP 403. No supplier scenes, models or notebooks executed. The base environment uses 46 measured packages, excluding pip.",
-  "decisions": "Read PR 156 at 38058b2bacb742c168c82451e27aac60804d7cbd and PR 157 at 0b025df5bba1f5231579585f610ba5debab4b39b. Preserve both frozen exports and publish EXPANDED_RESEARCH_MANIFEST.json separately. Keep U pins distinct from selected implementations. Resolve SRC-1019 as an alias of SRC-0302.",
-  "defects": "The installed 20/60 gear pair reached 15.9771 mm² projected overlap. Moving the center still left 0.0161 mm². Sketch conflict returned HTTP 200 with solved false. A converged single-element beam missed recovered root stress by 16.67%. The drawing and mesh-count discrepancies and trainer base mismatch remain open.",
-  "remaining": "531 partial and 509 gap cases. No fully qualified cases or R5 approvals. The long-duration targets, planner adoption, supplier rights and closure, physical equipment, authorized inference, independent review and target-device measurements remain open.",
-  "next_owner": "Independent research reviewer, followed by the architecture and planning owners for their own adoption decisions.",
-  "resume": "Run python3 -B docs/engineering/research/library.py check. Follow CONTINUE.md for the reviewed objects, annual and architecture cross-check, trial environment and next source selections.",
-  "rollback": "Remove the optional research environment and revert only this research branch's commits if integrated. No stored projects or migrations are affected.",
+  "summary": "27 December 2026. Third checkpoint on draft PR 158. 485 records, 117 distinct repositories, 57 technical reviews, 100 registered experiments, 50 isolated comparisons, 18 portable skills and 23 additional SciPy controls. See FINAL_REPORT.md, INVENTORY.json and CONTINUE.md. No production edits or merges.",
+  "skills": "Used the repository replay and feature reconstruction procedures and bounded dataset inspection. Added worked procedures for rotor balance, component evidence, CAD revision lineage and transient restart.",
+  "sources_and_rights": "57 technical license decisions, 27 conditional and 30 requiring review. Ten new primary implementation blobs rechecked. NVIDIA index and category data verified. Hugging Face metadata returned HTTP 403. No supplier payload, model weights or unreviewed source executed. No commercial clearance.",
+  "decisions": "Keep earlier manifests and stored receipts intact. Use versioned product evidence and explicit per-case module selection. PR 156 at 534e4340 and PR 157 at 0b025df5 remain independently owned. Replace the unsuitable rotor reference for 436.011 through 445.011. The 405 partial cases include 45 former gaps, while 171 formerly partial rows lost unsupported evidence.",
+  "defects": "PR 160 at 0b1521e7 has 34 solver integrity failures. The gear and redundant sketch corrections reproduce on that repair. Main 87d74bdfa still reproduces the earlier gear overlap and missing duplicate report. Main tightened permission requirements, so the owned and synthetic fixture metadata now supply actual evidence and reject incomplete identity.",
+  "remaining": "635 case gaps, 724 lacking a selected implementation and 819 without a registered experiment. No cases independently qualified. Remaining source, dataset, application, model, algorithm and skill targets appear in INVENTORY.json. Supplier closure, owner repairs, feature and source review, physical calibration and target hardware remain open.",
+  "next_owner": "Research maintainer continues scoped investigation. Solver owner to repair publication and restore validation. Independent reviewers and the planner to assess the corrected methods before adoption.",
+  "resume": "Follow CONTINUE.md. Check the product, annual and architecture heads and rerun the versioned checks from docs/engineering/research/trials/products/README.md. Repeat the original failing tests on the next repair.",
+  "rollback": "Keep the old research commit available to reproduce earlier receipts. Revert research-only changes if needed. No production installation, migration or data write is required.",
   "checks": [
     {
       "command": "python3 -B docs/engineering/research/library.py check --annual",
       "expected": "Validate the graph, generated exports, local links, dated evidence and mapped task IDs.",
-      "observed": "317 records, 108 repositories, R0 through R5 counts 0, 61, 38, 7, 2, 0. Verified 47 current and 22 preview suggestions. All 10,400 workers matched the case, phase and pins of the full 10,980-row registry. 48 migrations and 532 gates excluded from worker counts.",
+      "observed": "485 records, R0 through R5 counts 0, 60, 47, 8, 2, 0. 47 current and 22 preview suggestions. Matched 10,400 workers and 1,040 four-field cases. Excluded 532 gates and 48 migrations.",
       "result": "pass"
     },
     {
@@ -29,13 +29,13 @@
     {
       "command": "python3 -B docs/engineering/research/library.py export && python3 -B docs/engineering/research/catalog.py --export",
       "expected": "Match the clean tested SHA and original IDs. Resolve assignment suggestions with the documented Python reader.",
-      "observed": "Both clean exports matched 1abd47b610333bfa95569123d900b135355edeec. Eight EIL aliases preserved and all 69 direct assignments resolved.",
+      "observed": "Both exports passed from clean research commit 5df0758ee3723fb2b50b3a34015e8a7478692863.",
       "result": "pass"
     },
     {
       "command": "python3 -B -m unittest docs.engineering.research.library_checks docs.engineering.research.lab.checks docs.engineering.research.stage_checks",
       "expected": "Exercise bad metadata, unapproved claims, incorrect units, unrelated databases, failed refreshes and analytical controls.",
-      "observed": "25 passed, including coverage and source maturity controls. SQLite build and update indexed 317 records. Involute gear search ranked cq_gears first.",
+      "observed": "34 tests passed on each of the four product input sets. SQLite build and update indexed 485 rows. The first rotor acceleration experiment was EXP-0251.",
       "result": "pass"
     },
     {
@@ -75,9 +75,9 @@
       "result": "pass"
     },
     {
-      "command": "python3 -B docs/engineering/research/verify_links.py --cache ../forge-link-cache SRC-0102 SRC-0209 SRC-0003",
-      "expected": "Compare bounded public blobs independently of the index. Repeat in batches for the remaining IDs.",
-      "observed": "Matched 57 active primary GitHub URLs and file blobs against the verification cache after checking the 14 new or changed implementations and two new provider indexes. Independently screened 75 docs and terms pairs and retained reviewed source, test and rights pins for 12 new R2 reviews and two R4 comparisons.",
+      "command": "python3 -B docs/engineering/research/verify_links.py --cache ../forge-link-cache SRC-1058 SRC-1201 SRC-1211 SRC-1221 SRC-1222 SRC-1223 SRC-1224 SRC-1225 SRC-1226 SRC-1227",
+      "expected": "Verify the ten new primary implementation files against immutable pins.",
+      "observed": "All ten Git blob IDs matched. No code from the fetched files was executed.",
       "result": "pass"
     },
     {
@@ -89,7 +89,7 @@
     {
       "command": "python -B -m docs.engineering.research.trials.run --check",
       "expected": "Reproduce scoped demonstrations and analytical checks with the isolated dependencies.",
-      "observed": "16 trial controls passed, including rejected cases. All 50 registered experiments reproduced across the three runners.",
+      "observed": "All 16 earlier integration and analytical controls passed with the reviewed revision-specific comparison selected. Historical hashes remain available.",
       "result": "pass"
     },
     {
@@ -107,8 +107,56 @@
     {
       "command": "SZM_SDF_PROVIDER_ROOT=../gazebo python -B -m pytest -q -p no:cacheprovider tests/test_sdf_scene.py tests/test_step_two_pass.py::TestFixtureProvenance tests/test_step_two_pass.py::TestTwoPassTransfer::test_pass_zero_exact_fixture tests/test_step_two_pass.py::TestTwoPassTransfer::test_import_export_again_is_byte_identical tests/test_cad_service_contract.py::CadServiceContractTests::test_boolean_difference_is_computed_by_selected_kernel tests/test_cad_service_contract.py::CadServiceContractTests::test_assembly_clash_distinguishes_clearance_contact_and_interference",
       "expected": "Compare the STEP and CAD controls and inspect the single reviewed gear_part/model.sdf from DAT-0005.",
-      "observed": "26 passed and four skipped without the optional provider. All 30 passed with the reviewed local Gazebo file. Starlette deprecation warning. Count the 30 only once.",
+      "observed": "All 30 passed with the reviewed Gazebo file.",
       "result": "pass"
+    },
+    {
+      "command": "python -B -m docs.engineering.research.trials.revalidate --check",
+      "expected": "Run all 100 experiments with rejection cases on each reviewed input set.",
+      "observed": "100 passed on each of d460619d3, a65c9ab12, 0b1521e7 and main 87d74bdfa. The versioned gear and sketch expectations are the only numerical differences. Main required additional rights metadata before the final replay.",
+      "result": "pass"
+    },
+    {
+      "command": "python -B -m docs.engineering.research.trials.revalidate --capture 87d74bdfa2f33cd3582ba32a1b3a93b7569efb97 --changed-from d460619d3b59452c34334a6e7846a3cb313b80fb",
+      "expected": "On detached main, rerun changed cases and compare actuals with the full capture.",
+      "observed": "81 replayed and 19 carried. All 100 observations matched. The earlier PR 160 comparison had 82 reruns and 18 carried results.",
+      "result": "pass"
+    },
+    {
+      "command": "OPENBLAS_NUM_THREADS=1 python -B -m docs.engineering.research.trials.discovery.compare",
+      "expected": "Compare numerical results and negative controls after verifying the installed source bytes.",
+      "observed": "23 comparisons passed with SciPy 1.17.0. The instrumented batch used 3.805 s and 55228858 traced Python bytes.",
+      "result": "pass"
+    },
+    {
+      "command": "python -B -m docs.engineering.research.trials.supplier.catalogue ../simready-index.txt ../nvidia.categories.json",
+      "expected": "Join approved metadata without retrieving scenes.",
+      "observed": "2748 locators, 2746 names, 2743 explicit categories and 6 revisions. No dimensional or physical status assigned.",
+      "result": "pass"
+    },
+    {
+      "command": "python -B -m docs.engineering.research.trials.products.compare repair",
+      "expected": "Compare changed force refusal and internally consistent box units at both PR 160 revisions.",
+      "observed": "Both refused a changed 10 N result. Both unit declarations gave 20000 cubic millimetres and 0.156 kg. Native telemetry changed from 310 321 12 4 to 320 321 7 3 per the separate probe documented in trials/products.",
+      "result": "pass"
+    },
+    {
+      "command": "python -B -m pytest -q -p no:cacheprovider tests/test_simready_manifest.py tests/test_asset_permissions.py tests/test_catalogue_index.py tests/test_part_source_rights.py",
+      "expected": "Run the four asset and catalogue suites on detached main 87d74bdfa.",
+      "observed": "381 passed with 41 warnings.",
+      "result": "pass"
+    },
+    {
+      "command": "python -B -m pytest -q -p no:cacheprovider -rs tests/test_gear_sketch_integrity.py tests/test_bom_integrity.py tests/test_part_contract.py tests/test_result_validity.py tests/test_cad_service_contract.py",
+      "expected": "Check the selected CAD paths on 0b1521e7.",
+      "observed": "98 passed. One service check skipped because the exact OpenCascade backend was unavailable.",
+      "result": "pass"
+    },
+    {
+      "command": "PYTHONPATH=ai_service python -B -m pytest -q -p no:cacheprovider ai_service/tests/test_plan04_jobs.py ai_service/tests/test_plan04_integrity.py ai_service/tests/test_plan04_solvers.py",
+      "expected": "Refuse inconsistent physical values and incomplete evidence on 0b1521e7.",
+      "observed": "43 passed and 34 failed. The isolated integrity file reproduced all 34 failures with eight passes. Review trials/products/diagnostics.json before adoption. No solver code changed here.",
+      "result": "fail"
     }
   ]
 }
