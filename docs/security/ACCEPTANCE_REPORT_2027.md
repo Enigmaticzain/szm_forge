@@ -6,9 +6,9 @@
 | Audited base revision | `87d74bdfa2f33cd3582ba32a1b3a93b7569efb97` (`main`) |
 | Work branch | `arena/a51a5a04-szm-forge` |
 | Pull request | #227 |
-| Tested SHA (final code state; gate, 93 tests and workflow parse verified locally **and** in CI) | `f56f412d` |
+| Tested SHA (final code state; gate, 93 tests and workflow parse verified locally; CI green on the equivalent security code at `f56f412d`) | `051d57358` (includes a merge of `origin/main` @ `5cc2c222d`) |
 | Report commit | the commit that adds this file (documentation only; no code change) |
-| CI status at hand-over | PR head `f56f412d`: `Repository security policy` ✅, `Security regression tests` ✅, `Dependency diff (pull requests)` ✅, scheduled audit/CodeQL correctly skipped; `Security gate (release)` ✅ in the push run |
+| CI status at hand-over | `f56f412d`: `Repository security policy` ✅, `Security regression tests` ✅, `Dependency diff (pull requests)` ✅, scheduled audit/CodeQL correctly skipped; `Security gate (release)` ✅ in the push run. Runs for the final merge commit were still queued on hosted runners. |
 | Dates | inventory + implementation + verification on 2026-12-27 |
 | Scope | SZM Forge, with read-only compatibility analysis of SZM_AI |
 
@@ -28,6 +28,11 @@
 | Release integrity | staging implemented | manifest + inventory + detached signature; tamper rejection proven by test |
 | Agent configuration | reviewed and enforced | hook/MCP allowlists, portable skill present |
 | Supply-chain intel | current | sources verified 2026-12-27; indicators encoded and compared |
+
+Branch hygiene: `origin/main` advanced during this workstream (mate-reference work,
+PRs #217/#224). It was merged into this branch on top of the security changes; the
+gate and the 93 tests were re-run after the merge and stay green, so no concurrent
+workstream was reverted or overwritten.
 
 ## 2. Confirmed findings by severity
 
