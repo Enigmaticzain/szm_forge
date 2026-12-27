@@ -1,4 +1,5 @@
 #include "AssemblyGraph.hpp"
+#include "KinematicSolver.hpp"
 #include <algorithm>
 #include <cmath>
 #include <iomanip>
@@ -888,6 +889,158 @@ std::vector<ResolvedMate> AssemblyGraphManager::ResolveAllMateReferences() const
         resolved.push_back(ResolveMateReference(mateID));
     }
     return resolved;
+}
+
+// ============================ constraint health (24.001) =====================
+
+namespace {
+
+// Replace "body <id>" tokens with occurrence names for editor-facing lines.
+std::string WithOccurrenceNames(
+        const std::string& text,
+        const std::unordered_map<uint32_t, std::string>& bodyToOccurrence) {
+    std::string out = text;
+    std::vector<uint32_t> ids;
+    ids.reserve(bodyToOccurrence.size());
+    for (const auto& [id, unused] : bodyToOccurrence) {
+        (void)unused;
+        ids.push_back(id);
+    }
+    std::sort(ids.begin(), ids.end(), [](uint32_t a, uint32_t b) {
+        return std::to_string(a).size() > std::to_string(b).size();
+    });
+    for (const uint32_t id : ids) {
+        const std::string token = "body " + std::to_string(id);
+        std::size_t pos = 0;
+        while ((pos = out.find(token, pos)) != std::string::npos) {
+            out.replace(pos, token.size(), bodyToOccurrence.at(id));
+            pos += bodyToOccurrence.at(id).size();
+        }
+    }
+    return out;
+}
+
+} // namespace
+
+AssemblyConstraintHealth AssemblyGraphManager::BuildConstraintHealth(
+        const SolverDiagnostics& diagnostics,
+        const std::unordered_map<uint32_t, std::string>& bodyToOccurrence) const {
+    AssemblyConstraintHealth health;
+    health.TotalFreeDOF = diagnostics.SystemFreeDOF;
+
+    const auto occurrenceFor = [&](uint32_t bodyId) {
+        const auto it = bodyToOccurrence.find(bodyId);
+        return it == bodyToOccurrence.end() ? "body-" + std::to_string(bodyId) : it->second;
+    };
+
+    // Persisted records in deterministic (mate-ID) order for pair matching.
+    std::vector<const MateReferenceRecord*> records;
+    records.reserve(m_MateReferences.size());
+    for (const auto& [mateID, record] : m_MateReferences) {
+        (void)mateID;
+        records.push_back(&record);
+    }
+    std::sort(records.begin(), records.end(), [](const MateReferenceRecord* a,
+                                                 const MateReferenceRecord* b) {
+        return a->MateID < b->MateID;
+    });
+
+    std::unordered_set<std::string> matchedRecords;
+    const auto findRecord = [&](const MateResidualReport& mate,
+                                const std::string& occA, const std::string& occB) {
+        for (const MateReferenceRecord* record : records) {
+            if (record->MateID == mate.JointId) return record;
+        }
+        for (const MateReferenceRecord* record : records) {
+            const bool forward = record->OccurrenceA == occA && record->OccurrenceB == occB;
+            const bool reverse = record->OccurrenceA == occB && record->OccurrenceB == occA;
+            if (forward || reverse) return record;
+        }
+        return static_cast<const MateReferenceRecord*>(nullptr);
+    };
+
+    for (const auto& mate : diagnostics.Mates) {
+        ConstraintHealthEntry entry;
+        entry.SolverJointId = mate.JointId;
+        entry.OccurrenceA = occurrenceFor(mate.BodyA);
+        entry.OccurrenceB = occurrenceFor(mate.BodyB);
+        entry.ResidualNorm = mate.Norm;
+        const MateReferenceRecord* record = findRecord(mate, entry.OccurrenceA, entry.OccurrenceB);
+        if (record) {
+            matchedRecords.insert(record->MateID);
+            entry.MateID = record->MateID;
+            const ResolvedMate resolved = ResolveMateReference(record->MateID);
+            if (!resolved.IsValid()) {
+                entry.Status = ConstraintHealthStatus::UnresolvedReference;
+                entry.Message = resolved.Message;
+            } else {
+                entry.Status = mate.Satisfied ? ConstraintHealthStatus::Satisfied
+                                              : ConstraintHealthStatus::Conflicting;
+                entry.Message = mate.Message;
+            }
+        } else {
+            entry.MateID = mate.JointId;
+            entry.Status = mate.Satisfied ? ConstraintHealthStatus::Satisfied
+                                          : ConstraintHealthStatus::Conflicting;
+            entry.Message = mate.Message;
+        }
+        if (entry.Status == ConstraintHealthStatus::Conflicting ||
+            entry.Status == ConstraintHealthStatus::UnresolvedReference) {
+            health.HasConflicts = true;
+        }
+        health.Entries.push_back(std::move(entry));
+    }
+
+    // Persisted mates with no solver joint are reported, never dropped.
+    for (const MateReferenceRecord* record : records) {
+        if (matchedRecords.count(record->MateID)) continue;
+        ConstraintHealthEntry entry;
+        entry.MateID = record->MateID;
+        entry.SolverJointId = "";
+        entry.OccurrenceA = record->OccurrenceA;
+        entry.OccurrenceB = record->OccurrenceB;
+        const ResolvedMate resolved = ResolveMateReference(record->MateID);
+        if (!resolved.IsValid()) {
+            entry.Status = ConstraintHealthStatus::UnresolvedReference;
+            entry.Message = resolved.Message;
+        } else {
+            entry.Status = ConstraintHealthStatus::NotInSolver;
+            entry.Message = "mate '" + record->MateID + "' (" + record->OccurrenceA +
+                            "-" + record->OccurrenceB +
+                            ") is recorded but has no joint in the current solve; "
+                            "add it to the solver or remove the record";
+        }
+        if (entry.Status == ConstraintHealthStatus::UnresolvedReference) {
+            health.HasConflicts = true;
+        }
+        health.Entries.push_back(std::move(entry));
+    }
+
+    // Component free-motion and grounding lines in occurrence terms.
+    for (const auto& component : diagnostics.Components) {
+        std::string names;
+        for (size_t i = 0; i < component.BodyIds.size(); ++i) {
+            if (i) names += ", ";
+            names += occurrenceFor(component.BodyIds[i]);
+        }
+        std::string line = "component [" + names + "]: " +
+                           std::to_string(component.FreeDOF) + " free DOF";
+        if (!component.IsGrounded && component.HasMates) line += " (no ground)";
+        if (!component.FreeMotions.empty()) {
+            line += "; free: ";
+            for (size_t i = 0; i < component.FreeMotions.size(); ++i) {
+                if (i) line += "; ";
+                line += WithOccurrenceNames(component.FreeMotions[i], bodyToOccurrence);
+            }
+        }
+        health.Messages.push_back(std::move(line));
+    }
+    for (const auto& grounding : diagnostics.Groundings) {
+        health.Messages.push_back(
+            WithOccurrenceNames(grounding.Message, bodyToOccurrence) + " (" +
+            grounding.JointId + ")");
+    }
+    return health;
 }
 
 } // namespace SZM::Assembly

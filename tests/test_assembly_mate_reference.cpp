@@ -9,10 +9,11 @@
  * instead of picking the nearest candidate, and keeps a deleted target
  * unresolved with the original record preserved.
  *
- * Build and run (no CMake/Eigen needed for this translation unit):
- *   g++ -std=c++20 -Wall -Wextra -I src \
- *       src/Assembly/AssemblyGraph.cpp src/Data/SceneGraph.cpp \
- *       tests/test_assembly_mate_reference.cpp \
+ * Build and run (AssemblyGraph.cpp includes the solver diagnostics header
+ * since 24.001, so Eigen headers are needed for this translation unit):
+ *   g++ -std=c++20 -Wall -Wextra -I src -I <eigen-include> \
+ *       src/Assembly/AssemblyGraph.cpp src/Assembly/KinematicSolver.cpp \
+ *       src/Data/SceneGraph.cpp tests/test_assembly_mate_reference.cpp \
  *       -o /tmp/test_assembly_mate_reference
  *   /tmp/test_assembly_mate_reference
  */

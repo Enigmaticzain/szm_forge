@@ -245,6 +245,46 @@ namespace SZM::Assembly {
     };
 
     // ----------------------------------------------------------------
+    //  Constraint health (assignment 24.001)
+    //
+    //  BuildConstraintHealth maps KinematicSolver diagnostics onto the
+    //  persisted mate/occurrence IDs above, so the editor can highlight
+    //  the exact parts a residual or conflict belongs to. Matching is by
+    //  solver joint ID == persisted MateID first, then by occurrence pair;
+    //  a record whose authored reference no longer resolves surfaces as
+    //  UnresolvedReference instead of being silently treated as healthy,
+    //  and a record with no solver joint is reported rather than dropped.
+    //  SolverDiagnostics is defined in KinematicSolver.hpp; this header
+    //  only forward-declares it to stay Eigen-free.
+    // ----------------------------------------------------------------
+    struct SolverDiagnostics;
+
+    enum class ConstraintHealthStatus {
+        Satisfied,            ///< solver joint present, residual within tolerance
+        Conflicting,          ///< solver joint present, residual exceeds tolerance
+        UnresolvedReference,  ///< persisted mate reference no longer resolves
+        NotInSolver           ///< persisted mate has no joint in the current solve
+    };
+
+    struct ConstraintHealthEntry {
+        std::string MateID;          ///< persisted ID when matched, else solver joint ID
+        std::string SolverJointId;   ///< empty when the record is not in the solver
+        std::string OccurrenceA;
+        std::string OccurrenceB;
+        ConstraintHealthStatus Status = ConstraintHealthStatus::NotInSolver;
+        double      ResidualNorm = 0.0;  ///< solver residual norm (0 when not in solver)
+        std::string Message;             ///< actionable line for the editor
+    };
+
+    struct AssemblyConstraintHealth {
+        std::vector<ConstraintHealthEntry> Entries;
+        /// Component free-motion and grounding lines with occurrence names.
+        std::vector<std::string> Messages;
+        int  TotalFreeDOF = 0;
+        bool HasConflicts = false;   ///< any Conflicting or UnresolvedReference entry
+    };
+
+    // ----------------------------------------------------------------
     //  Bill of Materials entry
     // ----------------------------------------------------------------
     struct BOMEntry {
@@ -375,6 +415,14 @@ namespace SZM::Assembly {
 
         /// Resolve every mate record, sorted by mate ID for determinism.
         std::vector<ResolvedMate> ResolveAllMateReferences() const;
+
+        /// Map solver diagnostics (24.001) onto persisted mate IDs and
+        /// occurrence IDs. `bodyToOccurrence` translates solver body IDs
+        /// to persisted occurrence IDs; unmapped bodies appear as
+        /// "body-<id>". Never mutates the stored mate records.
+        AssemblyConstraintHealth BuildConstraintHealth(
+            const SolverDiagnostics& diagnostics,
+            const std::unordered_map<uint32_t, std::string>& bodyToOccurrence) const;
 
     private:
         std::unordered_map<std::string, FamilyDefinition>       m_FamilyRegistry;

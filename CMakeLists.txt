@@ -572,6 +572,12 @@ if(BUILD_TESTING)
         target_include_directories(test_assembly_bearing_seat_mate PRIVATE ${CMAKE_SOURCE_DIR}/src)
         target_link_libraries(test_assembly_bearing_seat_mate PRIVATE SZM_Assembly_Module Eigen3::Eigen)
         add_test(NAME test_assembly_bearing_seat_mate COMMAND test_assembly_bearing_seat_mate)
+
+        # 24.001: per-joint residuals, per-component rank DOF, last-consistent pose.
+        add_executable(test_assembly_constraint_diagnostics tests/test_assembly_constraint_diagnostics.cpp)
+        target_include_directories(test_assembly_constraint_diagnostics PRIVATE ${CMAKE_SOURCE_DIR}/src)
+        target_link_libraries(test_assembly_constraint_diagnostics PRIVATE SZM_Assembly_Module Eigen3::Eigen)
+        add_test(NAME test_assembly_constraint_diagnostics COMMAND test_assembly_constraint_diagnostics)
     endif()
 
     if(TARGET SZM_Electrical_Module AND TARGET SZM_Simulation_Module AND TARGET SZM_WebAPI_Module)
