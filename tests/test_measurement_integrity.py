@@ -316,3 +316,30 @@ def test_checked_mesh_reuse_tracks_density_and_keeps_sub_resolution_mass():
         updated = client.post("/cad/assembly-report", json=req).raise_for_status().json()
         assert updated["total"]["mass_kg"] == pytest.approx(volume*1e-9*30501, abs=1e-15)
         assert [c.args[1] for c in spy.call_args_list[3:]] == [7500, 1, 8000]
+
+
+def test_swapped_representation_rejected_at_report_and_registry_boundaries():
+    # A legitimate assembly may use multiple methods, but its summary and
+    # each per-item method have to agree with the recorded representations.
+    spec = {"kind": "assembly", "items": [{"spec": BOX}, {"spec": WASHER, "x": 70}]}
+    source = {**DOC, "spec": main.AssemblySpec.model_validate(spec).model_dump(mode="json")}
+    request = {"spec": spec, "density_kg_m3": 7500}
+    with TestClient(main.app) as client:
+        valid = client.post("/cad/assembly-report", json=request).raise_for_status().json()
+        registry = ResultRequestRegistry()
+        old = registry.publish(source, registry.begin(source, "assembly_report"), valid)
+        assert valid["geometry_representation"] == ("mixed" if main.STEP_CAPABLE else "triangulated_solid")
+        for path, field, bad in [(None, "geometry_representation", "exact_brep"),
+                                 (None, "measurement_method", "unknown"),
+                                 (1, "geometry_representation", "exact_brep"),
+                                 (1, "measurement_method", ["mesh_integration"])]:
+            value = deepcopy(valid)
+            (value if path is None else value["items"][path])[field] = bad
+            with patch.object(main, "build_assembly_report", return_value=value):
+                result = client.post("/cad/assembly-report", json=request)
+                assert result.status_code == 422 and result.json()["detail"]["code"] == "INVALID_ENGINEERING_RESULT"
+            with pytest.raises(ResultValidityError):
+                registry.publish(source, registry.begin(source, "assembly_report"), value)
+            historical = {**old, "value": value}
+            historical.pop("value_sha256")
+            assert result_stale_reason(source, historical) == "invalid_result_value"
