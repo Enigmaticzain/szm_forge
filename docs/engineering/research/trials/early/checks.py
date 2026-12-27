@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 from ... import annual, backlog, library, register as reg
-from . import refresh, run
+from . import references, refresh, run
 
 
 class EarlyReview(unittest.TestCase):
@@ -22,10 +22,16 @@ class EarlyReview(unittest.TestCase):
         rows = list(csv.DictReader(io.StringIO((reg.HERE / backlog.QUEUE).read_text())))
         review = reg.read(backlog.PLANNER)
         self.assertEqual(len(rows), 645)
-        self.assertEqual({r["case"] for r in rows}, set(review["held"]) | set(review["gaps"]))
+        self.assertEqual(
+            {r["case"] for r in rows}, set(review["held"]) | set(review["gaps"])
+        )
         self.assertEqual(
             Counter(row["action"] for row in rows),
-            {"replace rejected comparison": 10, "investigate": 627, "independent review": 8},
+            {
+                "replace rejected comparison": 10,
+                "investigate": 623,
+                "independent review": 12,
+            },
         )
         for k, reason in review["held"].items():
             packet = library.packet(self.records, self.plan, k)
@@ -59,7 +65,8 @@ class EarlyReview(unittest.TestCase):
             run.check_parent("c", ("a", 2), {("a", 2): ("b", 1), ("b", 1): ("a", 2)})
         with self.assertRaises(ValueError):
             run.changes(
-                {"order": ["x", "x"], "pitch": {"x": 1}}, {"order": ["x", "x"], "pitch": {"x": 2}}
+                {"order": ["x", "x"], "pitch": {"x": 1}},
+                {"order": ["x", "x"], "pitch": {"x": 2}},
             )
 
     def test_terms_and_new_head_do_not_edit_decisions(self):
@@ -78,7 +85,8 @@ class EarlyReview(unittest.TestCase):
         )
         data = refresh.classify(src, info, "1" * 40)
         self.assertEqual(
-            data["review"], ["provider terms changed", "inspect primary terms", "new revision"]
+            data["review"],
+            ["provider terms changed", "inspect primary terms", "new revision"],
         )
         self.assertEqual(src, before)
         with self.assertRaises(ValueError):
@@ -98,8 +106,63 @@ class EarlyReview(unittest.TestCase):
         blob = sha1(b"blob 3\0abc", usedforsecurity=False).hexdigest()
         with patch.object(refresh.verify_links, "fetch", return_value=raw):
             self.assertEqual(refresh.verify(url, blob), raw)
-            for link, pin in [(url, "0" * 40), (url.replace("github.com", "example.org"), blob)]:
+            for link, pin in [
+                (url, "0" * 40),
+                (url.replace("github.com", "example.org"), blob),
+            ]:
                 with self.assertRaises(ValueError):
                     refresh.verify(link, pin)
         with self.assertRaisesRegex(ValueError, "missing voxel"):
             refresh.tables(b"0,3,700,16,,8849,4521,1955,,,\n" * 20, b"")
+
+    def test_source_only_cases_keep_controls_separate(self):
+        for i, number in enumerate((5, 6, 14, 15), 1235):
+            key = f"SRC-{i}"
+            packet = library.packet(self.records, self.plan, f"77.{number:03}")
+            case = packet["annual_case"]
+            self.assertEqual(case["case"], self.records[key]["annual_case"])
+            self.assertEqual(case["implementations"], [key])
+            self.assertEqual(case["planner_status"], "gap")
+            self.assertTrue(case["missing_experiment"])
+            src = packet["evidence"][key]
+            self.assertEqual(src["maturity"], "R2")
+            self.assertTrue(src["reference_check"].endswith(".early.references"))
+            if number == 5:
+                self.assertIn("SKL-0021", packet["evidence"])
+        self.assertEqual(references.variants()["B_mm"], {"width": 90, "thickness": 8})
+        self.assertEqual(references.vendor()["retained_bytes"], 7)
+        self.assertEqual(references.resources()["withheld"], ["hole", "tap"])
+
+    def test_unresolved_or_invalid_resources_fail(self):
+        for base in (
+            {"width": 90},
+            {"width": 90, "thickness": float("nan")},
+            {"width": True},
+        ):
+            with self.assertRaises(ValueError):
+                references.resolve({"A": (None, base)}, "A")
+        with self.assertRaises(ValueError):
+            references.resolve({"A": ("absent", {})}, "A")
+        with self.assertRaises(ValueError):
+            references.verify(("plate@7", {"datum": b"x"}), "plate@7", {}, {})
+        with self.assertRaises(ValueError):
+            references.revise(b"x", 90)
+
+    def test_worker_replay_detects_missing_placement_evidence(self):
+        actual = library.packet
+
+        def incomplete(records, manifest, request, ctx=None):
+            result = actual(records, manifest, request, ctx)
+            if request == "68.005":
+                del result["evidence"]["SKL-0021"]
+            return result
+
+        with patch.object(library, "packet", incomplete):
+            with self.assertRaisesRegex(ValueError, "68.005 evidence"):
+                library.verify_workers(self.records, self.plan)
+
+    def test_transform_method_cannot_transfer_to_variant_case(self):
+        ctx = annual.context(self.records)
+        ctx[1]["W01"]["cases"]["06"] = ["CAP-0024", "SRC-1235"]
+        with self.assertRaisesRegex(ValueError, "source mismatch"):
+            annual.coverage(self.records, ctx, "W01-06")

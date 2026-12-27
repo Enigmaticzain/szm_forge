@@ -1562,7 +1562,11 @@
         "LIC-1231",
         "LIC-1232",
         "LIC-1233",
-        "LIC-1234"
+        "LIC-1234",
+        "LIC-1235",
+        "LIC-1236",
+        "LIC-1237",
+        "LIC-1238"
       ],
       "material_ids": [],
       "model_ids": [],
@@ -1573,7 +1577,8 @@
       "reference_ids": [],
       "skill_ids": [
         "SKL-0017",
-        "SKL-0019"
+        "SKL-0019",
+        "SKL-0021"
       ],
       "source_ids": [
         "SRC-1211",
@@ -1581,7 +1586,11 @@
         "SRC-1231",
         "SRC-1232",
         "SRC-1233",
-        "SRC-1234"
+        "SRC-1234",
+        "SRC-1235",
+        "SRC-1236",
+        "SRC-1237",
+        "SRC-1238"
       ]
     },
     "CAP-0025": {
@@ -2189,6 +2198,42 @@
       "name": "Cachetools weighted LRU",
       "source": "https://github.com/tkem/cachetools/blob/e1d6511a04d61a819c61691965b5bbdc7511418c/src/cachetools/__init__.py#L342",
       "symbol": "Cache.__setitem__ and LRUCache.popitem"
+    },
+    "SRC-1235": {
+      "commercial": "conditional",
+      "hardware": "Source review only. Isolated CPU fixture has no target device evidence.",
+      "license": "BSD-3-Clause",
+      "maturity": "R2",
+      "name": "pytransform3d rigid frame composition",
+      "source": "https://github.com/dfki-ric/pytransform3d/blob/1dd3c01cb7a35a9b0e3ecd6f4760e5da9dd88faa/pytransform3d/transformations/_transform_operations.py#L181",
+      "symbol": "pytransform3d.transformations.concat"
+    },
+    "SRC-1236": {
+      "commercial": "conditional",
+      "hardware": "Source review only. Isolated CPU fixture has no target device evidence.",
+      "license": "BSD-3-Clause",
+      "maturity": "R2",
+      "name": "OmegaConf layered variant maps",
+      "source": "https://github.com/hydra-ecosystem/omegaconf/blob/5f9db9d71490f81b241ede37f73aef0c3fe3846c/omegaconf/omegaconf.py#L550",
+      "symbol": "OmegaConf.merge"
+    },
+    "SRC-1237": {
+      "commercial": "conditional",
+      "hardware": "Source review only. Isolated CPU fixture has no target device evidence.",
+      "license": "Apache-2.0",
+      "maturity": "R2",
+      "name": "MessagePack optional extension preservation",
+      "source": "https://github.com/msgpack/msgpack-python/blob/93d8e18796bc09c4384915a50ebd5eae85d52645/msgpack/fallback.py#L579",
+      "symbol": "msgpack.fallback.Unpacker._unpack"
+    },
+    "SRC-1238": {
+      "commercial": "review",
+      "hardware": "Source review only. Isolated CPU fixture has no target device evidence.",
+      "license": "CC0-1.0",
+      "maturity": "R2",
+      "name": "Library of Congress BagIt payload validation",
+      "source": "https://github.com/LibraryOfCongress/bagit-python/blob/4bd2713cedbe1f8e634567c20ef0dded9622011d/src/bagit/__init__.py#L792",
+      "symbol": "bagit.Bag._validate_contents"
     }
   }
 }

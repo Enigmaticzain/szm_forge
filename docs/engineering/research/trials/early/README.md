@@ -2,7 +2,7 @@
 
 [Eight cases and controls](cases.json) · [Algorithms](algorithms.json) · [Local runners](run.py) · [Source review](src.json) · [Supplier records](external.json)
 
-These are eight proposals for the [open planner queue](../../planning-interface/remaining.csv). Each observation uses a synthetic fixture. The four software reviews establish relevance by reading primary source and tests. Local experiments implement the comparisons independently. They do not establish upstream execution, adoption or physical qualification.
+These are twelve proposals for the [open planner queue](../../planning-interface/remaining.csv). Each observation uses a synthetic fixture. The eight software reviews establish relevance by reading primary source and tests. Local experiments implement the comparisons independently. They do not establish upstream execution, adoption or physical qualification.
 
 Use the [replay environment](../../README.md#run-the-extended-comparisons) and a disposable document store. Run from the checkout root.
 
@@ -28,11 +28,22 @@ python3 -B docs/engineering/research/library.py --json packet 68.001
 
 Use the [fork procedure](../../skills/fork-and-reorder/SKILL.md) and [fastener inspection](../../skills/fastener-inspection/SKILL.md) for the worked examples. Every candidate in src.json names the revision, method, link to tests, dependency manifest, license and limits. Require an isolated dependency review before an upstream run.
 
+## Four additional implementation references
+
+Run `"$P" -B -m docs.engineering.research.trials.early.references` with the same 46-package interpreter. [Reference checks](references.py) compare local code with simple independent expectations. The placement check verifies the exact Forge source bytes first. All four records remain R2 and the four cases still lack registered experiments. No new prototype is counted.
+
+| Case and source | Result | Integration limit |
+| --- | --- | --- |
+| W01-05 · SRC-1235 pytransform3d | Forge bounds and the [two-landmark procedure](../../skills/rigid-frame-chain/SKILL.md) agreed within 6.13 × 10⁻¹⁶ mm. Inverse error was 4.45 × 10⁻¹⁶ mm or less. Reversing composition erred by 14.1421 mm. | Explicitly check singularity, orthogonality and handedness at the import boundary. A forward reference is needed even when an inverse succeeds. |
+| W01-06 · SRC-1236 OmegaConf | Both widths changed to 90 mm. Only B retained the 8 mm override. The cyclic graph failed. | Store authored overrides separately from resolved snapshots. The local plate check uses numeric scalar fields only. The general merge primitive needs an external cycle check. |
+| W01-14 · SRC-1237 MessagePack | The opaque seven-byte record and warning survived a width edit. A mandatory record and truncated bytes stopped the change. | A decoder can retain the payload while changing its framing. Preserve the entire optional record. The local test never calls a vendor hook. |
+| W01-15 · SRC-1238 Library of Congress BagIt | Three resources resolved to plate revision 7. Replacing D8 by D9 preserves length but withholds the hole and tap. A foreign revision was refused. | Require full content checks. An authenticated manifest and the actual dependency graph must come from the owning system. |
+
 ## Refresh without executing provider code
 
 Run `python3 -B -m docs.engineering.research.trials.early.refresh` with approved public network access. Save stdout as a separate review file. [Refresh](refresh.py) joins the numeric GitHub repository ID and registered slug, compares the default-branch revision and license label, and verifies pinned file bytes. It records errors without editing accepted evidence. A new revision requires new source and license review. A missing file, redirect or failed digest blocks that comparison. Never authorize a dependency from the metadata label.
 
-On 27 December 2026 all 20 software file checks matched across the four sources. GitHub returned NOASSERTION for NetworkX and Dulwich. The pinned terms identify BSD-3-Clause and a choice of Apache-2.0 or GPL-2.0-or-later respectively. Resolve the chosen path and notices before reuse. The NIST and NASA checks covered five and four files respectively.
+On 27 December 2026 all 41 file roles matched across the eight software sources. BagIt uses its README for both documentation and the CC0 indication. GitHub returned NOASSERTION for NetworkX, Dulwich and MessagePack. Primary terms indicate BSD-3-Clause, a choice of Apache-2.0 or GPL-2.0-or-later, and Apache-2.0 respectively. BagIt had no provider license label and remains under review. Resolve the chosen path and notices before reuse. The NIST and NASA checks covered five and four files respectively.
 
 - DAT-0019 uses only two small [NIST simulation tables](https://github.com/usnistgov/exp_and_sim_pod/tree/584045383e9bc7c2375a4f7bab8f0030dfbf6deb/data). Twenty rows each, widths 11 and 8. Each has five missing entries in the three voxel columns. Multiply column three by 0.00004 mm³ per count to recover 0.028 and 0.032 mm³ on the first rows. Preserve missing values and separate simulation runs from experimental specimens. No detection probability was estimated.
 - MOD-0009 identifies the [NASA hybrid battery model](https://github.com/nasa/Li-ion-Battery-Prognosis-Based-on-Hybrid-Bayesian-PINN/tree/418d800a307c0c2f1ad6827ad434e56b6fc08ffc). Review the update rule separately from hard-coded training paths and pickle-enabled input. Rights, parameters, compatible data and a measured voltage baseline remain unresolved. No model files loaded.

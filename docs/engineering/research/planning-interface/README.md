@@ -6,9 +6,11 @@ PR 156 uses [MASTER_RESEARCH_MANIFEST.json](MASTER_RESEARCH_MANIFEST.json) and t
 
 [Planner decisions](planner-review.json) · [Remaining cases](remaining.csv) · [Targets and screened source IDs](targets.json) · [Extraction rules](../backlog.py)
 
-The read-only queue contains all 635 planner gaps and ten held recommendations. It retains stable case IDs, first and last workers, architecture boundaries, comparisons and refusal criteria. The ten withdrawn selections remain in the decision history and are excluded from active evidence. Eight of the 635 gaps now have [bounded proposals](../trials/early/README.md). They still require independent review. That leaves 627 for investigation and ten replacements. No work is issued here.
+The read-only queue contains all 635 planner gaps and ten held recommendations. It retains stable case IDs, first and last workers, architecture boundaries, comparisons and refusal criteria. The ten withdrawn selections remain in the decision history and are excluded from active evidence. Twelve of the 635 gaps now have [bounded proposals](../trials/early/README.md). They still require independent review. That leaves 623 for investigation and ten replacements. No work is issued here.
 
-The research matrix counts 395 other partial cases plus these eight proposals, 637 without a selected comparison and zero fully qualified. The planner still has **645 open decisions**. A partial research match cannot close a planner case. Use the packet's planner_status and hold_reason alongside its research status. The annual check reads the pinned planner source as data and verifies the projection.
+The research matrix counts 395 other partial cases plus these twelve proposals, 633 without a selected comparison and zero fully qualified. The planner still has **645 open decisions**. A partial research match cannot close a planner case. Use the packet's planner_status and hold_reason alongside its research status. The annual check reads the pinned planner source as data and verifies the projection.
+
+Use `python3 -B docs/engineering/research/library.py check --annual --workers` to verify the pinned inputs and each of the ten phases per case. The worker check reuses the same projection for every packet and compares the worker's phase, criteria, route, selected evidence and skills with the case. It also runs offline with `--workers` alone against the checked-in data.
 
 ## Annual evidence
 

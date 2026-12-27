@@ -109,6 +109,8 @@ def review(records, key):
         (info,) = discover.lookup(None, slug)
         metadata = classify(row, info, snapshot(slug, info["default_branch"]))
         fields = ["source", "tests", "docs", "terms", "dependency_manifest"]
+        if "build_manifest" in row:
+            fields.append("build_manifest")
         for name in fields:
             check(
                 row[name].startswith(row["repository"] + "/blob/" + row["version"] + "/"),

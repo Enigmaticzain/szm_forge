@@ -2,8 +2,8 @@
   "annual": "d396f27d51d3c5d6165ee61451f1bbeca435b36c",
   "queue": "planning-interface/remaining.csv",
   "actions": {
-    "independent review": 8,
-    "investigate": 627,
+    "independent review": 12,
+    "investigate": 623,
     "replace rejected comparison": 10
   },
   "queue_size": 645,
@@ -76,8 +76,8 @@
   "targets": {
     "SRC": {
       "target": 1000,
-      "recorded": 61,
-      "remaining": 939
+      "recorded": 65,
+      "remaining": 935
     },
     "APP": {
       "target": 100,
@@ -101,8 +101,8 @@
     },
     "SKL": {
       "target": 100,
-      "recorded": 20,
-      "remaining": 80
+      "recorded": 21,
+      "remaining": 79
     },
     "EXP": {
       "target": 100,

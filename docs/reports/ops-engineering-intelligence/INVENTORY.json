@@ -1,5 +1,34 @@
 {
   "additional_cpu_comparisons": 23,
+  "additional_local_checks": {
+    "W01-05": {
+      "forward_mm": 6.123233995736766e-16,
+      "inverse_mm": 4.440892098500626e-16,
+      "reversed_mm": 14.142135623730951
+    },
+    "W01-06": {
+      "A_mm": {
+        "thickness": 6,
+        "width": 90
+      },
+      "B_mm": {
+        "thickness": 8,
+        "width": 90
+      }
+    },
+    "W01-14": {
+      "retained_bytes": 7,
+      "warning": "unknown vendor record"
+    },
+    "W01-15": {
+      "owner": "plate@7",
+      "resolved": 3,
+      "withheld": [
+        "hole",
+        "tap"
+      ]
+    }
+  },
   "annual_coverage": {
     "annual": "d396f27d51d3c5d6165ee61451f1bbeca435b36c",
     "architecture": "0b025df5bba1f5231579585f610ba5debab4b39b",
@@ -7,12 +36,12 @@
     "cases_with": {
       "candidates": 0,
       "experiments": 222,
-      "implementations": 316,
+      "implementations": 320,
       "missing_experiment": 818,
-      "missing_implementation": 724,
+      "missing_implementation": 720,
       "missing_target_hardware": 1040,
       "prototypes": 100,
-      "rights_review": 125,
+      "rights_review": 126,
       "special_terms": 44,
       "supplemental_comparison": 23
     },
@@ -107,19 +136,19 @@
       "migration": 48,
       "worker": 10400
     },
-    "selection_sha256": "0e58b9df45c2a29082566b2d38a09e7b7aee669568183520a608204d98f7d347",
-    "sha256": "5d13c2d6fe7287193ccbf42e0b5d7770b619c72efcb7cc7a87a6cc69de14028c",
+    "selection_sha256": "a8a40a29bdd7382febed33ebd8b5ded8928b0d2196e64a80589a543d8e2dcd14",
+    "sha256": "834465b874406bc018872e5ee36c441ba89e44b067e80d9bae3fec8cb0c72098",
     "status": {
       "full": 0,
-      "gap": 637,
-      "partial": 403
+      "gap": 633,
+      "partial": 407
     }
   },
   "annual_review_changes": {
     "held_withdrawn": 10,
-    "new_proposals": 8,
+    "new_proposals": 12,
     "planner_open": 645,
-    "retained_gap": 627,
+    "retained_gap": 623,
     "retained_partial": 395
   },
   "as_of": "2026-12-27",
@@ -195,7 +224,7 @@
       "sum_case_ns": 7554634488
     }
   },
-  "distinct_technical_reviews": 61,
+  "distinct_technical_reviews": 65,
   "earlier_repair": {
     "diagnostics": "docs/engineering/research/trials/products/diagnostics.json",
     "revision": "0b1521e7ce6740aeac45c9090207a5701f830957",
@@ -218,7 +247,7 @@
     "solver_suite_passed": 99
   },
   "independent_physical_validation": false,
-  "indexed_records": 513,
+  "indexed_records": 522,
   "input_inventory": {
     "combined_prior_repositories": 107,
     "pr120_model_leads": 8,
@@ -259,8 +288,8 @@
       "target": 100
     },
     "investigated_repositories": {
-      "observed": 61,
-      "remaining": 939,
+      "observed": 65,
+      "remaining": 935,
       "target": 1000
     },
     "isolated_prototypes": {
@@ -274,8 +303,8 @@
       "target": 200
     },
     "portable_specialist_skills": {
-      "observed": 20,
-      "remaining": 80,
+      "observed": 21,
+      "remaining": 79,
       "target": 100
     },
     "registered_experiments": {
@@ -284,10 +313,10 @@
       "target": 100
     }
   },
-  "online_evidence": "20 pinned source roles, five NIST files including two simulation tables and four NASA files verified as data. GitLab Eigen identity only. HTTP 403 on direct SimReady and catalog probes. No weights or supplier scene downloaded.",
+  "online_evidence": "41 pinned software file roles, five NIST files including two simulation tables and four NASA files verified as data. GitLab Eigen identity only. HTTP 403 on direct SimReady and catalog probes. No weights or supplier scene downloaded.",
   "pending": [
     "Independent review on the actually adopted revision, including the product-pinned geometry environment",
-    "627 planner gaps for investigation, ten rejected comparisons for replacement and eight proposals for independent review",
+    "623 planner gaps for investigation, ten rejected comparisons for replacement and twelve proposals for independent review",
     "supplier permissions, dependency closure and calibration",
     "model rights and measured inference",
     "physical measurements, real histories, target hardware and commercial review",
@@ -303,18 +332,18 @@
       "DAT": 19,
       "EXP": 108,
       "FEA": 5,
-      "LIC": 61,
+      "LIC": 65,
       "MAT": 1,
       "MOD": 9,
       "PRT": 50,
       "REF": 3,
-      "SKL": 20,
-      "SRC": 121
+      "SKL": 21,
+      "SRC": 125
     },
     "repositories": {
       "R0": 0,
       "R1": 60,
-      "R2": 51,
+      "R2": 55,
       "R3": 8,
       "R4": 2,
       "R5": 0
@@ -322,8 +351,8 @@
   },
   "remaining_queue": {
     "actions": {
-      "independent review": 8,
-      "investigate": 627,
+      "independent review": 12,
+      "investigate": 623,
       "replace rejected comparison": 10
     },
     "path": "docs/engineering/research/planning-interface/remaining.csv",
@@ -394,8 +423,8 @@
   },
   "screened_prior_leads": 75,
   "source_decisions": {
-    "conditional": 30,
-    "review": 31
+    "conditional": 33,
+    "review": 32
   },
   "supplemental_cad": {
     "exact_cad_passed": 129,

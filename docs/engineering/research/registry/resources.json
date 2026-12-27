@@ -379,5 +379,11 @@
     "name": "Reconcile fastener dimensions and drawing evidence",
     "domain": "B",
     "path": "docs/engineering/research/skills/fastener-inspection/SKILL.md"
+  },
+  {
+    "id": "SKL-0021",
+    "name": "Check parent and child frame composition",
+    "domain": "A",
+    "path": "docs/engineering/research/skills/rigid-frame-chain/SKILL.md"
   }
 ]

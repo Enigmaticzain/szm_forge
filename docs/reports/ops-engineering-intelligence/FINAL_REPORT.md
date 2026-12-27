@@ -16,35 +16,35 @@ The earlier mesh contradiction at a32664bf3 no longer reproduced on either owner
 
 | Obligation | Recorded | Target | Remaining | Evidence boundary |
 | --- | ---: | ---: | ---: | --- |
-| Distinct technically investigated repositories | 61 | 1,000 | 939 | R2 and above |
+| Distinct technically investigated repositories | 65 | 1,000 | 935 | R2 and above |
 | Professional applications | 2 | 100 | 98 | FreeCAD and SolveSpace studies |
 | Engineering datasets | 19 | 300 | 281 | Inventory includes conditional and inaccessible records |
 | Model identities | 9 | 200 | 191 | Family overlap and executable rights require review |
 | Algorithms | 91 | 500 | 409 | Includes bounded fixture methods |
-| Portable specialist skills | 20 | 100 | 80 | Native replay skill excluded |
+| Portable specialist skills | 21 | 100 | 79 | Native replay skill excluded |
 | Registered experiments | 108 | 100 | 0 | Counted once across all revisions |
 | Isolated prototypes | 50 | 50 | 0 | No production qualification inferred |
 
-The [index](../../engineering/research/INDEX.md) contains 513 records including 25 capabilities. Of 121 distinct repositories, 0 are R0, 60 R1, 51 R2, 8 R3, 2 R4 and 0 R5. Only the existing scoped Manifold mesh and SciPy fin comparisons hold R4. Thirty technical license decisions are conditional and 31 require review. No commercial approvals. Twenty-three additional CPU comparisons remain separate from experiment totals.
+The [index](../../engineering/research/INDEX.md) contains 522 records including 25 capabilities. Of 125 distinct repositories, 0 are R0, 60 R1, 55 R2, 8 R3, 2 R4 and 0 R5. Only the existing scoped Manifold mesh and SciPy fin comparisons hold R4. Thirty-three technical license decisions are conditional and 32 require review. No commercial approvals. Twenty-three additional CPU comparisons remain separate from experiment totals.
 
 ## Planning and architecture
 
 PR 156 at d396f27d5 and the PR 157 architecture manifest at 0b025df5b supply the case and boundary IDs. All 10,400 worker packets were resolved against all 1,040 briefs. The 532 gates and 48 migration rows remain separate. Both frozen planning manifests retain their original bytes. The expanded view is advisory.
 
-The [645 open cases](../../engineering/research/planning-interface/remaining.csv) retain the planner's 635 gaps and ten rejected recommendations. Eight new proposals await independent review, 627 need investigation and ten need replacements. Withdrawn references are excluded from active recommendations. The [research matrix](../../engineering/research/planning-interface/coverage.csv) therefore shows 403 partial cases and 637 gaps. No cases are fully qualified.
+The [645 open cases](../../engineering/research/planning-interface/remaining.csv) retain the planner's 635 gaps and ten rejected recommendations. Twelve new proposals await independent review, 623 need investigation and ten need replacements. Withdrawn references are excluded from active recommendations. The [research matrix](../../engineering/research/planning-interface/coverage.csv) therefore shows 407 partial cases and 633 gaps. No cases are fully qualified.
 
 | Selected evidence | Cases |
 | --- | ---: |
 | Implementation and registered experiment | 135 |
-| Implementation only | 181 |
+| Implementation only | 185 |
 | Registered experiment only | 87 |
-| Neither | 637 |
+| Neither | 633 |
 
-A total of 724 cases lack implementation references and 818 lack registered experiments. Rights review affects 125 cases and 44 have flagged special terms. There are 100 prototype opportunities. All 1,040 lack target-device evidence. One method match cannot establish an entire assignment's acceptance.
+A total of 720 cases lack implementation references and 818 lack registered experiments. Rights review affects 126 cases and 44 have flagged special terms. There are 100 prototype opportunities. All 1,040 lack target-device evidence. One method match cannot establish an entire assignment's acceptance.
 
 ## New research and outstanding evidence
 
-The [early-week investigation](../../engineering/research/trials/early/README.md) covers revision identity, reorder, branching, cache pressure, socket geometry, uncertain gauges, finish allowance and pitch inconsistency. It provides eight independent comparisons, two worked skills, and primary-source reviews of NetworkX, python-json-patch, Dulwich and cachetools. The four reviews remain R2. The refresh tool checked 20 pinned software file roles plus five NIST and four NASA files as data. No downloaded third-party code, model, notebook or provider skill was executed.
+The [early-week investigation](../../engineering/research/trials/early/README.md) covers revision identity, reorder, branching, cache pressure, socket geometry, uncertain gauges, finish allowance and pitch inconsistency. It provides eight registered comparisons, three worked skills and primary-source reviews of NetworkX, python-json-patch, Dulwich and cachetools. Four further source reviews cover pytransform3d, OmegaConf, MessagePack and BagIt. Their local checks remain separate from registered experiments. All eight source reviews remain R2. The refresh tool checked 41 pinned software file roles plus five NIST and four NASA files as data. No downloaded third-party code, model, notebook or provider skill was executed.
 
 DAT-0019 exposes unequal widths and missing voxel values in two NIST simulation tables. MOD-0009 identifies a NASA battery prognosis model with unresolved reuse and training inputs. Access to [SimReady](../../engineering/research/trials/assets/README.md) metadata returned HTTP 403 here. Rights, payloads, dependency closure, physics and import behavior remain unverified. No bulk retrieval. Use the [targets and screened queue](../../engineering/research/planning-interface/targets.json) for the next review. Further acceptance requires real calibration, hardware measurements, independent review, provider permissions and continued primary-source work.
 

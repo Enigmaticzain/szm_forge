@@ -1,6 +1,7 @@
 """Offline search, research packets and the read-only annual planning interface."""
 
 import argparse
+import csv
 from collections import defaultdict
 from contextlib import closing
 from hashlib import sha256
@@ -260,8 +261,8 @@ def choose(manifest, request):
     return choices[0]
 
 
-def packet(records, manifest, request):
-    case = annual.lookup(records, request)
+def packet(records, manifest, request, ctx=None):
+    case = annual.lookup(records, request, ctx)
     if case:
         # Use only the case selection. Never imply that all experiments on a
         # broad capability were reviewed against every worker in that group.
@@ -274,9 +275,10 @@ def packet(records, manifest, request):
         ids = (
             case["implementations"] + case["experiments"] + case["prototypes"] + case["candidates"]
         )
+        ids.extend(case["skills"])
         for experiment in case["experiments"]:
             ids.extend(
-                k for k in records[experiment]["links"] if k[:3] in {"SKL", "ALG", "DAT", "MAT"}
+                k for k in records[experiment]["links"] if k[:3] in {"ALG", "DAT", "MAT"}
             )
     else:
         cap = choose(manifest, request)
@@ -290,7 +292,7 @@ def packet(records, manifest, request):
                 row,
                 "name repository version revision source symbol docs tests method required_inputs outputs dependencies "
                 "hardware license terms obligations commercial integration risks limits next maturity demonstration_scope "
-                "forge blob dependency_manifest alternatives check",
+                "forge blob dependency_manifest build_manifest alternatives check reference_check",
             )
         elif i.startswith("ALG-"):
             evidence[i] = subset(row, "name formula units complexity scope limits experiment")
@@ -359,6 +361,47 @@ def packet(records, manifest, request):
     )
 
 
+def verify_workers(records, manifest):
+    """Resolve every phase from one immutable projection. Never issue assignments."""
+    ctx = annual.context(records)
+    with (reg.HERE / annual.MATRIX).open(encoding="utf-8", newline="") as stream:
+        matrix = {row["case"]: row for row in csv.DictReader(stream)}
+    seen = set()
+    for week, group in ctx[0]["weeks"].items():
+        for num, brief in enumerate(group["cases"], 1):
+            key = f"{week}-{num:02}"
+            row = matrix[key]
+            selection = packet(records, manifest, key, ctx)
+            case = selection["annual_case"]
+            for field in ("title", "requirement", "comparator", "negative"):
+                reg.check(case[field] == brief[field], f"{key} {field}")
+            for field in ("status", "planner_status", "architecture"):
+                reg.check(case[field] == row[field], f"{key} {field}")
+            reg.check(case["route"] == group["route"], key + " route")
+            for field in ("implementations", "experiments", "prototypes", "candidates"):
+                reg.check(
+                    case[field] == row[field].split()
+                    and set(case[field]) <= selection["evidence"].keys(),
+                    f"{key} {field}",
+                )
+            reg.check(
+                set(case["skills"]) <= selection["evidence"].keys(), key + " skills"
+            )
+            for phase in range(1, 11):
+                worker = f"{group['first'] + phase - 1}.{num:03}"
+                reg.check(worker not in seen, worker + " duplicate")
+                seen.add(worker)
+                result = packet(records, manifest, worker, ctx)
+                reg.check(
+                    result["annual_case"] == dict(case, phase=phase), worker + " phase"
+                )
+                reg.check(
+                    result["evidence"] == selection["evidence"], worker + " evidence"
+                )
+    reg.check(len(seen) == 10400 and len(matrix) == 1040, "annual packet count")
+    return len(seen)
+
+
 def human(data, depth=0):
     if isinstance(data, dict):
         for key, value in data.items():
@@ -401,6 +444,8 @@ def run(args):
             reg.audit()
             if args.annual:
                 result["assignments"] = check_annual(manifest)
+            if args.workers:
+                result["verified_worker_packets"] = verify_workers(records, manifest)
         return result
     if args.action in ("update", "build", "search"):
         with closing(sqlite3.connect(args.db)) as db:
@@ -449,7 +494,9 @@ def main():
     sub = parser.add_subparsers(dest="action", required=True)
     for name in ("build", "update", "generate", "export"):
         sub.add_parser(name)
-    sub.add_parser("check").add_argument("--annual", action="store_true")
+    check = sub.add_parser("check")
+    check.add_argument("--annual", action="store_true")
+    check.add_argument("--workers", action="store_true", help="verify all 10,400 worker packets")
     sub.add_parser("show").add_argument("ids", nargs="+")
     sub.add_parser("packet").add_argument("request")
     find = sub.add_parser("search")

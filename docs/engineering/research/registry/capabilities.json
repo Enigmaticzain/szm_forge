@@ -556,7 +556,12 @@
       "EXP-0311",
       "EXP-0312",
       "EXP-0313",
-      "EXP-0314"
+      "EXP-0314",
+      "SRC-1235",
+      "SKL-0021",
+      "SRC-1236",
+      "SRC-1237",
+      "SRC-1238"
     ],
     "assignments": [],
     "approach": "Stage edits on isolated revisions, sort dependencies and reopen the saved document.",

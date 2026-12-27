@@ -14,7 +14,7 @@ git ls-remote origin refs/pull/120/head refs/pull/151/head refs/pull/154/head re
 git fetch --no-tags origin d396f27d51d3c5d6165ee61451f1bbeca435b36c
 git fetch --no-tags origin 0b025df5bba1f5231579585f610ba5debab4b39b
 R=docs/engineering/research
-python3 -B "$R/library.py" check --annual
+python3 -B "$R/library.py" check --annual --workers
 python3 -B "$R/catalog.py" --architecture
 python3 -B -m unittest docs.engineering.research.library_checks docs.engineering.research.lab.checks docs.engineering.research.stage_checks docs.engineering.research.profile_checks docs.engineering.research.trials.early.checks
 python3 -B "$R/lab/run.py" --check
@@ -55,7 +55,7 @@ python3 -B "$R/library.py" --json packet W09-14
 python3 -B -m docs.engineering.research.trials.early.refresh
 ```
 
-Continue from the [645 cases](../../engineering/research/planning-interface/remaining.csv). Confirm W01-01, 03, 11 and 20 and W02-11, 14, 15 and 20 with the planner. Do not count them closed in advance. For W01-05 test composition and inverse of a child translation under a rotated parent. For W01-06 preserve only explicit overrides after master changes. For W09-14 require a rated-life convention and independent revolution calculation. A static reaction split cannot substitute. Retain [rejected evidence and reasons](../../engineering/research/planning-interface/planner-review.json) as history. Use the [target counts and existing source IDs](../../engineering/research/planning-interface/targets.json) before assigning new identities.
+Continue from the [645 cases](../../engineering/research/planning-interface/remaining.csv). Confirm W01-01, 03, 05, 06, 11, 14, 15 and 20 and W02-11, 14, 15 and 20 with the planner. Do not count them closed in advance. Run the four [independent checks](../../engineering/research/trials/early/README.md) for W01-05, 06, 14 and 15. W01-12 still needs persistent selection through suppression and restoration with a coincident replacement. W01-18 needs a scoped dimension provider and refusal of undeclared geometry changes. For W09-14 require a rated-life convention and independent revolution calculation. A static reaction split cannot substitute. Retain [rejected evidence and reasons](../../engineering/research/planning-interface/planner-review.json) as history. Use the [target counts and existing source IDs](../../engineering/research/planning-interface/targets.json) before assigning new identities.
 
 ## Third checkpoint history
 

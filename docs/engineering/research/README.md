@@ -7,7 +7,7 @@
 ## Current review
 
 - [Product replay](trials/products/combined.md) covers 108 experiments on eleven input sets, including main at ff73ca645, PR 160 at 18867c4ae and the combined PR 234 at 20c50ff75. Use the exact product index and review the historical counterexamples.
-- [Eight early proposals](trials/early/README.md) link revision integrity and fastener measurements to worked controls. The [remaining queue](planning-interface/remaining.csv) retains all 645 planner gaps and holds until independent review.
+- [Twelve early proposals](trials/early/README.md) link revision integrity and fastener measurements to worked controls. The [remaining queue](planning-interface/remaining.csv) retains all 645 planner gaps and holds until independent review.
 - [Revision lineage](trials/lineage/README.md), [component evidence](trials/supplier/README.md), [rotor and calibration](trials/rotation/README.md) and [transients](trials/transients/README.md) add 50 fixtures. [Implementation reviews](trials/discovery/README.md) include a separate batch of 23 CPU comparisons.
 - For W37-11 use the reviewed Modelica inertia balance under CAP-0022. For the W24 restart use EXP-0281 and EXP-0299. Read the comparator, negative control and remaining limitations on the case packet before choosing an implementation.
 

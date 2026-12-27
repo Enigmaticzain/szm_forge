@@ -232,6 +232,9 @@ def coverage(records, ctx, key):
     planner_status = backlog.state(inputs["planner"], key)
     if planner_status == "held":
         check(not refs and key not in inputs["science"]["cases"], key + " planner hold")
+    for source in src:
+        if "annual_case" in records[source]:
+            check(records[source]["annual_case"] == key, key + " source mismatch")
     for test in exp:
         if "annual_case" in records[test] and test.startswith("EXP-031"):
             check(records[test]["annual_case"] == key, key + " early case mismatch")
@@ -323,7 +326,15 @@ def lookup(records, request, ctx=None):
             + "Confirm rights, units, applicability, target cost and hardware before adoption."
         ),
         methods=[k for i in tests for k in records[i]["links"] if k.startswith("ALG-")],
-        skills=sorted({k for i in tests for k in records[i]["links"] if k.startswith("SKL-")}),
+        skills=sorted(
+            {
+                k
+                for i in tests
+                + [v for v in selected if records[v].get("annual_case") == row["case"]]
+                for k in records[i]["links"]
+                if k.startswith("SKL-")
+            }
+        ),
         datasets=sorted({k for i in tests for k in records[i]["links"] if k.startswith("DAT-")}),
         evidence_levels={
             i: specific.get(i, records[i]["maturity"]) for i in selected + row["candidates"]
