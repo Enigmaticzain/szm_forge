@@ -1,5 +1,50 @@
 # Core engineering repairs · PR 160
 
+## Engineering integrity update · 27 December 2026
+
+**Ready for independent replay. Production migration is disabled.** The new [defect register and review of deliverables 1–38](engineering-integrity.md) extends the first repair record below. Start with the [replay guide](CONTINUE.md), [machine-readable contribution](../../engineering/core-architecture/repair-manifest.json) and [tested evidence revision](return.json). [The previous PR 160 handoff](https://github.com/Enigmaticzain/szm_forge/tree/a65c9ab12fd599aa3c3e505e8011b11e25c0b1e8/docs/reports/ops-core-repairs-2027) preserves its original counts and conclusions.
+
+| Finding | Current result and scope |
+|---|---|
+| [BOM failures](bom-baseline.json) | Both 1 mm³ and 80 kg totals used to receive 201. They now receive 422 without changing the last valid document. Cold recovery retains stale evidence and restores 36,000 mm³ and 0.27 kg. |
+| [Registered solvers](solver-integrity.md) | Twelve built-ins receive physical and provenance checks. The 16.67% coarse-beam error remains a rejection. Sixteen elements gave 0.065104% error. |
+| [Gears and sketches](gear-sketch.md) | Two gear defects corrected. Zero sampled 20/60 overlap does not qualify clearance. Contradictions preserve authored points and block solids. Duplicate IDs are visible. |
+| [CORE-03 and PERF-01](edit-integrity.md) | Opt-in reviewed edit and indexed single-pose prototype. Paired 100,000-occurrence commit times were 8,996.762 and 5.358 ms. Bulk changes and persistence retain separate costs. |
+| [Reversible migration](migration-rehearsal.md) | Six fixture originals restored byte-for-byte. Production startup and writer selection unchanged. |
+
+**Revision boundary.** The tested product is `19cd30637e7d2979ef071a75e4e3aeeaf98b75bf`. The detailed integrity supplement captured the first complete engineering pass at `6aed197de`. Subsequent fixes cover the validation runner, reader compatibility, the static-only migration prototype and STEP mesh import. The first report under the divider remains historical.
+
+**Stacked replay on 27 December.** The clean control checkout at `87d74bdfa2f33cd3582ba32a1b3a93b7569efb97` issued `0ce7052bbedc9631c40f22b3e83373360ef70af0` for Set 13. The operations assignment is still stacked on PR 157. The [continuation guide](CONTINUE.md) reproduces both staged trees without changing any branch. The first scratch export omitted the tracked telemetry sample. Including `.data` fixed the fixture failure. The branch, issued product and main contain different existing test inventories.
+
+| Source plus candidate | Architecture Python | Subtests | Additional focused CAD checks |
+|---|---:|---:|---|
+| PR 160 candidate | 382 | 77 | Separate extended suite below |
+| Set 13 issued product | 394 | 77 | 159 passed, 29 subtests |
+| Main at `87d74bdfa` | 682 | 77 | 175 passed, 29 subtests including family occurrences |
+| Main at `5cc2c222d` after manual trial resolution | 682 | 77 | 186 passed, 29 subtests including mate references |
+
+Each row also passed five Node tests, both TypeScript checks, the production patch cases, three HTTP restart scenarios and the demos. The last row includes a disposable resolution of the later 17.001 changes to `cad_service/main.py`. Simply choosing either side would drop validation or mate handling. The [exact trial](CONTINUE.md#additional-integration-trial-for-the-17001-mate-references) preserves reference resolution, allowed exclusions and diagnostic details alongside revision checks, validated measurements and partial contact status. This conflict still requires integration review if moving to that base.
+
+The first main replay conflicted where the newer family metadata migration met the revision check. `12d2940e1` shares the strict reader and result revision check without displacing that migration. Both patches then applied cleanly. Two history and audit tests failed because the optional trial rejected static definitions with the newer unit provenance. `214e4e074` captures the two failures in isolation. `3609bc627` admits only schema 3, null family and exactly recognized mm metadata. Both records now round trip and retain their original bytes. Active families, unrecognized sources, metres and unknown keys still fail closed. The migration suite now has 48 passing cases. No other agent's branch was changed.
+
+**New STEP finding.** On unmodified `87d74bdfa` and the earlier stacked candidate, the mixed-unit fixture failed to compile at lines 20–21. The converter narrowed Three.js numeric buffers. On the repair branch, seven new expectations failed at `ced57e061` because conversion also allowed malformed triangles, float overflow or partial body loss. A further sparse-array check failed during repair. `19cd30637` accepts native numeric views, checks every supplied vertex, normal and index before conversion, computes missing normals with the correct topology, and refuses partial imports. All 55 focused tests now pass. Two pre-existing expected failures on the newer main mirror mixed-unit scene synchronization. They are outside this branch and still require the assigned mounted-view tests.
+
+**Candidate application checks.** Additional runs passed 367 CAD tests with 358 subtests, 163 bridge, solver and telemetry tests, 38 CAD profile tests with seven subtests, 17 mesh, deck, unavailable-solver and material tests, all nine native expectations, ten CTests and 507 UI tests across 56 files. The exact-kernel configuration skipped its mutually exclusive diagnostic, which passed separately without CadQuery. Chromium preserved both V1 exports. Native STEP readback retained the bore in 520 triangles and the viewport produced 7,374 ImGui vertices. The broader service run passed 285 tests with four optional dataset integrations skipped. These suites overlap.
+
+**Additional runner defect.** At `4b1c89a10` the legacy native stage failed to link four AttachmentManager calls. The same test and verification script were present at the parent. The verification owner should retain the source list correction in `441754fc3`. The first isolated export also lacked the tracked Code 8 examples, causing six fixture failures. Including that directory recovered all 130 legacy checks. No legacy assertion was changed. The full six-stage replay also covered 21 reference benchmarks, four negative CLI controls, 156 Python tests, 118 physics checks and two rejected mutations.
+
+**Latest independent research challenge.** [PR 158 at `a3ea30104`](https://github.com/Enigmaticzain/szm_forge/blob/a3ea301045a4481003437538c64ecf5142b87d3e/docs/engineering/research/trials/products/README.md) found 43 passes and 34 failures on the interim `0b1521e7c` solver suites. A producer could publish 8,000 N for a 1,000 N/m spring stretched 0.02 m. The correct force is 20 N. The same 77 tests from that exact revision, exported over the new product, passed. The expanded three suites passed 99. Checks include signed output, physical consistency, missing evidence, negative absolute temperature and recomputed digests on inconsistent results. The [solver register](solver-integrity.md) explains what each check can establish.
+
+**Integration gate.** The independent core-repairs integrator must review this exact head, integrate PR 157 first and repeat the stacked checks against the resulting target before considering PR 160. The disposable replay leaves the GitHub base unchanged and supplies no approval. The owner recorded two failing workflow families on the old draft at `0b1521e7c`. Compare the new [head checks](https://github.com/Enigmaticzain/szm_forge/pull/160/checks) with the local runs. Production migration and release decisions remain separate.
+
+**Coordination.** The four original slots remain reserved. Codex 1 should review the new PR head, product, tested report and manifest digest together. The new 100-case research inventory has 42 direct file overlaps since `a65c9ab12`. With indirect dependencies, its offline selector flags 79 outdated receipts against that revision and 76 against `0b1521e7c`. The manifest lists exact IDs and source paths for both. Codex 2 should retain old observations, check indirect imports such as the new validators and capture new evidence before transferring any result. This selector performed no new research experiments. The planning and research branches and PR 157 remain unchanged.
+
+---
+
+## First repair record · historical evidence through a65c9ab12
+
+The rest of this file preserves the previous observations, including their then-open issues. Use the update above for current status.
+
 24 December 2026 · Codex 3 · [Draft PR 160](https://github.com/Enigmaticzain/szm_forge/pull/160) from `repair/core-engineering-2027` into `work`. Ready for independent replay. No approval, merge or migration is implied.
 
 **Nine native failures reproduced, nine corrected.** The same controlled inputs now resolve two constrained occurrences after restart, refresh both meshes, reject unsupported materials and withdraw superseded results. Both invalid HTTP responses and the seven recorded UI cases have regression checks. The production entry points below ran in Linux test processes with synthetic engineering data.
