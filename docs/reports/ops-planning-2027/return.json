@@ -175,6 +175,18 @@
       "expected": "Combined export of planning and current main has no scan errors",
       "observed": "Zero errors and 19 warnings. 94 security tests passed. No change to enforcement or repository settings.",
       "result": "pass"
+    },
+    {
+      "command": "python3 -B docs/reports/ops-planning-2027/acceptance.py",
+      "expected": "Reproduce every evidence lookup at the tested revision in a separate checkout",
+      "observed": "All 46 distinct validated commands across all 63 requirements exited successfully after including the regression files omitted from the initial sparse checkout. Evidence lookups do not resolve open requirements.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/repo_guard.py --base ff73ca64526cb29b796ae9584efe8f7393f80638 --head f2b5d02f89553837a3aa9d1e7762999194e264d2",
+      "expected": "Inspect all changed paths and required policy entries on the candidate for c5f266751 with its actual first parent",
+      "observed": "661 changed paths, zero findings. Run 52083318202 used the earlier d460619d3 PR base. Against that base the ten security paths on main also fail without any planning changes. Refreshed the existing main target on #156 without changing branch history or any checks. Verify hosted CI again on the final head.",
+      "result": "pass"
     }
   ]
 }
