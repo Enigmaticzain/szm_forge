@@ -1,0 +1,54 @@
+{
+  "task": "ops-cuprio-reference",
+  "status": "blocked",
+  "base": "87d74bdfa2f33cd3582ba32a1b3a93b7569efb97",
+  "tested": "bd25049954153ec410bb705bb0c6279a6894c6df",
+  "owner": "SZM Forge documentation maintenance (ChatGPT task worker)",
+  "summary": "Reviewed Cuprio as requested. Prepared a single source-registry entry in sources.patch; no product code, service connection or source import. PR #120 already claims docs/engineering/SOURCES.md, so the shared edit is deliberately staged as a proposed hunk for the integrator.",
+  "skills": "Read root working agreement, source registry, project knowledge and feature reconstruction skill. Applied rights-first external reference triage; no artifact inspection or product trial was permitted or needed.",
+  "sources_and_rights": "Public vendor overview https://cuprio.dev/ and https://cuprio.dev/docs; terms https://cuprio.dev/terms effective 2026-12-25, section 5; privacy https://cuprio.dev/privacy; reviewed 2026-12-27. Terms restrict reverse engineering, scraping, circumvention and use to build a competing product. No reusable code rights established. Existing eligible-source candidates: Forge electronics and exact geometry, KiCad libraries https://www.kicad.org/libraries/license/ and ngspice https://ngspice.sourceforge.io/. No vendor content copied beyond factual reference in original wording; no account, API, expenditure or uploaded data.",
+  "decisions": "Document as restricted industry context, not an approved reverse-engineering target or dependency. Include a separate owned low-voltage fixture idea for existing open tooling. Preserve PR #120's ownership; apply shared hunk only through its authorized integrator. Do not create a second plan.",
+  "defects": "No product defects investigated. Coordination blocker: open draft PR #120 modifies docs/engineering/SOURCES.md. Candidate is intentionally not applied on this branch.",
+  "remaining": "Authorized integrator should apply proposed hunk alongside or after #120 and verify one entry, links, license classification and no changed product code. Full repository_guard, agent_handoff, return checker, CI and independent review not executed in this connector-only repository session; full checkout not used. No product checks are asserted.",
+  "next_owner": "Authorized integrator for PR #120 / documentation maintenance; separate maintainer reviewer.",
+  "resume": "From the integrator's current clean worktree, obtain docs/reports/ops-cuprio-reference/sources.patch from branch docs/cuprio-reference at bd25049954153ec410bb705bb0c6279a6894c6df; run git apply --check PATH_TO_PATCH && git apply PATH_TO_PATCH; then git diff --check and inspect the sole Cuprio entry; follow AGENTS.md guard, handoff, return and independent-review checks on the actual candidate before integration.",
+  "rollback": "Reject the proposed patch or revert its isolated application commit; neither the product nor the source registry is changed by the present branch.",
+  "checks": [
+    {
+      "command": "Review official public documentation and effective terms §5",
+      "expected": "Identify relevant capabilities and permitted use without service access",
+      "observed": "Vendor documentation lists PCB workflow, simulations and file outputs; §5 explicitly restricts reverse engineering and competitive use.",
+      "result": "pass"
+    },
+    {
+      "command": "git apply --check; git apply; cmp expected.md; git diff --check (isolated temporary repo with exact main source file)",
+      "expected": "Patch applies exactly with no whitespace errors",
+      "observed": "All commands exited 0; expected bytes matched.",
+      "result": "pass"
+    },
+    {
+      "command": "Repeat git apply --check on already patched source",
+      "expected": "Duplicate patch rejected",
+      "observed": "Rejected as expected.",
+      "result": "pass"
+    },
+    {
+      "command": "git apply --check; git apply; count Cuprio row (exact #120 branch source file)",
+      "expected": "Applies alongside existing proposed changes; one Cuprio entry",
+      "observed": "All checks passed; one entry.",
+      "result": "pass"
+    },
+    {
+      "command": "GitHub fetch patch at tested revision; compare base to tested",
+      "expected": "Exact tested patch content and only proposed report-directory hunk modified",
+      "observed": "Fetched patch matched local test input; one added file in approved report scope.",
+      "result": "pass"
+    },
+    {
+      "command": "Full repo_guard, agent_handoff, return checker and independent maintainer review on integrated change",
+      "expected": "Passing repository checks and independent review before merge",
+      "observed": "Not run; awaiting shared-file integrator, full repository checkout and review.",
+      "result": "not-run"
+    }
+  ]
+}
