@@ -158,5 +158,104 @@ class ReleaseIntegrityTests(unittest.TestCase):
                 release_integrity.keygen(Path(tmp) / "keys")
 
 
+class DependencyDiffTests(unittest.TestCase):
+    """The pull-request dependency diff runs offline against git objects."""
+
+    def make_repo(self, tmp: Path, commits: list[dict[str, str]]) -> Path:
+        import subprocess
+
+        repo = tmp / "repo"
+        repo.mkdir()
+        subprocess.run(["git", "init", "-q", "-b", "main"], cwd=repo, check=True)
+        subprocess.run(["git", "config", "user.email", "test@example.invalid"], cwd=repo, check=True)
+        subprocess.run(["git", "config", "user.name", "Test"], cwd=repo, check=True)
+        for content in commits:
+            for relative, text in content.items():
+                target = repo / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(text)
+            subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
+            subprocess.run(["git", "commit", "-q", "-m", "step"], cwd=repo, check=True)
+        return repo
+
+    def lock(self, packages: dict[str, dict]) -> str:
+        return json.dumps({"lockfileVersion": 3, "packages": packages}, indent=2)
+
+    def test_new_git_dependency_is_an_error(self):
+        import dependency_diff
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base_lock = self.lock({"node_modules/a": {"version": "1.0.0",
+                                                      "resolved": "https://registry.npmjs.org/a/-/a-1.0.0.tgz",
+                                                      "integrity": "sha512-x"}})
+            head_lock = self.lock({
+                "node_modules/a": {"version": "1.0.0",
+                                   "resolved": "https://registry.npmjs.org/a/-/a-1.0.0.tgz",
+                                   "integrity": "sha512-x"},
+                "node_modules/evil": {"version": "0.0.1",
+                                      "resolved": "git+https://github.com/attacker/evil.git#abc"},
+            })
+            repo = self.make_repo(Path(tmp), [{"webui/package-lock.json": base_lock},
+                                              {"webui/package-lock.json": head_lock}])
+            report = dependency_diff.build_report("HEAD~1", "HEAD", repo)
+            self.assertIn("ADD001", {f.rule for f in report.findings})
+
+    def test_new_install_script_is_an_error_but_allowlisted_is_not(self):
+        import dependency_diff
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = self.lock({})
+            added = self.lock({
+                "node_modules/esbuild": {"version": "0.25.0", "hasInstallScript": True,
+                                         "resolved": "https://registry.npmjs.org/esbuild/-/esbuild-0.25.0.tgz",
+                                         "integrity": "sha512-y"},
+                "node_modules/sketchy": {"version": "1.0.0", "hasInstallScript": True,
+                                         "resolved": "https://registry.npmjs.org/sketchy/-/sketchy-1.0.0.tgz",
+                                         "integrity": "sha512-z"},
+            })
+            repo = self.make_repo(Path(tmp), [{"webui/package-lock.json": base},
+                                              {"webui/package-lock.json": added}])
+            report = dependency_diff.build_report("HEAD~1", "HEAD", repo)
+            messages = " ".join(f.message for f in report.findings if f.rule == "ADD002")
+            self.assertIn("sketchy", messages)
+            self.assertNotIn("esbuild", messages)
+
+    def test_new_compromised_version_is_an_error(self):
+        import dependency_diff
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = self.lock({})
+            added = self.lock({"node_modules/keyv": {
+                "version": "6.0.0", "resolved": "https://registry.npmjs.org/keyv/-/keyv-6.0.0.tgz",
+                "integrity": "sha512-q"}})
+            repo = self.make_repo(Path(tmp), [{"webui/package-lock.json": base},
+                                              {"webui/package-lock.json": added}])
+            report = dependency_diff.build_report("HEAD~1", "HEAD", repo)
+            self.assertIn("ADD003", {f.rule for f in report.findings})
+
+    def test_new_untrusted_index_is_an_error(self):
+        import dependency_diff
+
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = self.make_repo(Path(tmp), [
+                {"ai_service/requirements/base.txt": "requests==2.32.3\n"},
+                {"ai_service/requirements/base.txt":
+                 "requests==2.32.3\n--extra-index-url https://attacker.invalid/simple\n"},
+            ])
+            report = dependency_diff.build_report("HEAD~1", "HEAD", repo)
+            self.assertIn("ADD010", {f.rule for f in report.findings})
+
+    def test_clean_branch_has_no_errors(self):
+        import dependency_diff
+
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = self.make_repo(Path(tmp), [
+                {"webui/package.json": json.dumps({"name": "x", "dependencies": {"a": "^1.0.0"}})},
+                {"webui/package.json": json.dumps({"name": "x", "dependencies": {"a": "^1.0.0", "b": "^2.0.0"}})},
+            ])
+            report = dependency_diff.build_report("HEAD~1", "HEAD", repo)
+            self.assertEqual(0, report.as_dict()["summary"]["errors"])
+
+
 if __name__ == "__main__":
     unittest.main()

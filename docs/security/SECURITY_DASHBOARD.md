@@ -27,7 +27,7 @@ python3 -m unittest discover -s tests/security -p 'test_*.py'
 | --- | --- | --- |
 | Repository protection | CODEOWNERS extended; protection/ruleset JSON + dry-run apply script | **AWAITING OWNER CONFIGURATION** |
 | GitHub Actions | all 14 existing workflows hardened (permissions, SHA pins, `persist-credentials: false`); new reusable `security-gate.yml`; `release` environment on the publish job | implemented (environment rules owner-only) |
-| npm/JS | lockfile checks, lifecycle allowlist, dependency review, scheduled `npm audit` | implemented |
+| npm/JS | lockfile checks, lifecycle allowlist, first-party dependency diff on PRs, scheduled `npm audit` | implemented |
 | Python | index/URL checks, unpinned warnings, `pip-audit` scheduled, reproducible procedure documented | implemented (pins partially outstanding) |
 | C++/CMake | `URL_HASH` for both FetchContent downloads, git-ref policy, script download checks | implemented; configure not re-run here (no CMake in this sandbox) |
 | Secret scanning | 9 credential patterns, tracked-file scan, expiring synthetic-fixture allowlist | implemented |

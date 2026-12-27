@@ -32,6 +32,15 @@ every pull request (rules WF001–WF016).
    flagged (WF016) so cache keys are scoped per trust boundary; a pull-request job
    must never restore a cache written by a release job.
 
+## Dependency changes in pull requests
+
+`Dependency diff (pull requests)` runs `scripts/security/dependency_diff.py`
+against the PR base. It reports newly added packages that resolve outside the
+trusted registry, run unreviewed install scripts, come from a namespace under
+active supply-chain watch, drop integrity metadata, or add an untrusted Python
+index/URL. It runs offline against git objects with a read-only token, so a pull
+request cannot influence the inspection and no third-party action is needed.
+
 ## Updating a pinned action
 
 ```bash

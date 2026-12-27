@@ -117,28 +117,37 @@ jobs:
       - name: Run harmless defensive fixtures
         run: python3 -m unittest discover -s tests/security -p 'test_*.py' -v
 
-  dependency-review:
-    name: Dependency review (pull requests)
+  dependency-diff:
+    name: Dependency diff (pull requests)
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: read
-      pull-requests: read
     steps:
       - name: Check out repository
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # actions/checkout v4 (SHA-pinned)
         with:
           persist-credentials: false
+          fetch-depth: 0
 
-      - name: Review dependency changes
-        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec  # actions/dependency-review-action v5.0.1 (SHA-pinned)
+      - name: Diff dependency risk introduced by this branch
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --quiet origin "$BASE_REF"
+          python3 scripts/security/dependency_diff.py \
+            --base "origin/$BASE_REF" --head HEAD --json dependency-diff.json
+
+      - name: Upload dependency diff
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # actions/upload-artifact v4 (SHA-pinned)
         with:
-          fail-on-severity: high
-          # The job holds read-only permissions (no pull-requests: write), so the
-          # summary goes to the job output instead of being posted as a PR
-          # comment. Never auto-approve a dependency change.
-          comment-summary-in-pr: never
+          name: dependency-diff
+          path: dependency-diff.json
+          retention-days: 30
+          if-no-files-found: warn
 
   dependency-audit:
     name: Dependency vulnerability audit (scheduled)
