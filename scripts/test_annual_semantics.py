@@ -102,3 +102,84 @@ class SemanticTests(TestCase):
         k = (force(20.001)-force(19.999))/.002
         self.assertAlmostEqual(k,36.92)
         check('W35-08',f'{k:.2f} N/mm')
+
+    def test_expanded_applicability_and_evidence(self):
+        result = s.qualify(self.groups)
+        self.assertEqual(result, dict(
+            expanded=10980, implementation_or_test=9360, independent_replay=1040,
+            milestone=48, integration=532, procedures=23, additional_reuse_controls=73,
+            quarantined=810, source_gap=5090, advisory=4500, selected_weekly_pins=258,
+            regression_files=27))
+        # The complete worker and receiving brief both carry the corrections.
+        for group in self.groups:
+            combined = a.integrate(group)
+            self.assertIn(s.review(group[-1]), combined)
+            for row in group[:-1]:
+                text = a.worker(row)
+                self.assertIn(s.reuse(row), text)
+                self.assertIn(s.review(row), text)
+                self.assertIn(s.instruction(row), text)
+                self.assertIn(s.instruction(row), combined)
+                if row.get('track_action'):
+                    self.assertNotIn(row['track_action'], text)
+
+    def test_reuse_decisions_fall_outside_word_overlap(self):
+        near = set(s.similarities(a.read_cases()))
+        for key, decision in s.decisions().items():
+            previous = decision['prior_control']
+            if previous:
+                self.assertNotIn((previous, key), near)
+                self.assertLess(self.orders[previous, 10]['set'], self.orders[key, 1]['set'])
+                for phase in range(1, 11):
+                    action = s.instruction(self.orders[key, phase])
+                    self.assertIn(previous, action)
+                    self.assertIn(decision['additional_proof'], action)
+        # Independent controls for the changes beyond re-running the earlier example.
+        self.assertAlmostEqual(4 * 9.81 - 4 * 10000 * .0008, 7.24)
+        self.assertIn('7.24 N', s.instruction(self.orders['W47-08', 1]))
+        self.assertIn('200 running hours', s.instruction(self.orders['W38-09', 1]))
+        self.assertEqual(sum(4e6 / (60*rpm) for rpm in (500, 1000)), 200)
+        self.assertLess(.6745*4.8,3.5)
+        self.assertGreater(4.8,3/.6745)
+
+    def test_rotor_speed_and_fusion_are_dimensionally_distinct(self):
+        self.assertIn('4 rad/s²', s.instruction(self.orders['W37-11', 1]))
+        for key in ('W37-11','W37-12'):
+            for p in range(3, 11):
+                text = s.instruction(self.orders[key,p])
+                for variance in (1,9):
+                    mean = 12 + 3 / (3+variance) * (14-12)
+                    self.assertIn(f'{mean}',text)
+                self.assertIn('(rad/s)²', text)
+        self.assertIn('m/s', self.orders['W37-12',1]['method'])
+        self.assertNotIn('detection delay', s.instruction(self.orders['W37-11',2]))
+
+    def test_unsafe_comparisons_and_lost_overrides(self):
+        for key in ('W01-17', 'W37-11', 'W41-13', 'W50-14'):
+            self.assertIn('Quarantine', s.instruction(self.orders[key, 2]))
+        for key, phase, control in (
+            ('W18-01', 5, 'eight direction'), ('W28-07', 7, 'revision-blind'),
+            ('W31-14', 7, 'accumulated gradients'), ('W34-12', 2, 'nonuniform mesh'),
+            ('W45-12', 3, 'grip poses'), ('W46-17', 6, 'reversal gap')):
+            self.assertIn(control, s.instruction(self.orders[key, phase]))
+        for task, (_, _, proof) in a.handoff.PACKETS.items():
+            row = next(r for r in self.orders.values() if r['id'] == task)
+            self.assertIn(proof, s.instruction(row))
+
+    def test_unreviewed_changes_fail_even_when_fluent(self):
+        from unittest.mock import patch
+        changed = self.groups.copy()
+        changed[0] = self.groups[0].copy()
+        first = changed[0][0]
+        for field, value in [('coverage','advisory available'), ('inputs',[]),
+                             ('title','Renamed project lineage'), ('hours',0),
+                             ('method', 'Duplicate an existing project without preserving lineage')]:
+            changed[0][0] = first | {field:value}
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                s.qualify(changed)
+        with patch.dict(s.decisions()['W02-01'], comparison_pin='U109'):
+            with self.assertRaisesRegex(ValueError,'Unpinned'):
+                s.decision(self.orders['W02-01',1])
+        with patch.dict(s.decisions()['W20-19'],additional_proof=''):
+            with self.assertRaisesRegex(ValueError,'Missing distinction'):
+                s.qualify(self.groups)

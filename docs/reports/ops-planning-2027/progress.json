@@ -283,16 +283,18 @@
   "operations": {
     "previous": "534e4340d0a28c7eef06442cd15be605967133e0",
     "status": "In progress. No production authority.",
-    "at": "2026-12-24T17:05Z",
+    "at": "2026-12-27T03:22Z",
     "input": "0b1521e7ce6740aeac45c9090207a5701f830957",
     "done": [
       "Verified live PR stack and inventory. Kept historical repair evidence separate. Added mass, volume and restart controls at 71B. Passed 13 transition and intake tests.",
       "Qualified scheduling map and seven queue tests with full 10980-ID coverage. Preserved 1064 execution sets. See scheduling/README.md.",
-      "Staged 532 disabled issue bundles outside CONTROL. Two consecutive synthetic integrations recovered to 70.001 with four real product controls. See rehearsal.json."
+      "Staged 532 disabled issue bundles outside CONTROL. Two consecutive synthetic integrations recovered to 70.001 with four real product controls. See rehearsal.json.",
+      "Expanded semantic review covers 1040 cases and 10980 rendered orders. 73 reuse distinctions, 81 research quarantines, 450 advisory matches and 590 unsupported cases.",
+      "Checked 63 requirement rows. Merged #154 and #155 observed on new main at 87d74bdfa. Adapted the isolated overlay and repeated structural validation and the 68/69 rehearsal there. No production operations."
     ],
     "next": [
-      "Complete live boundary safeguards and negative tests. Verify ownership overlay, replay controls and latest refs.",
-      "Validate coordinated semantics and acceptance matrix, publish operating guide, return and PR update."
+      "Reconcile batch 13 and historical 11B/12B evidence against latest main. Do not launch.",
+      "Finish combined suites, current operator guide and exact PR receipt. Test reference index and verify new CI before acceptance."
     ]
   }
 }
