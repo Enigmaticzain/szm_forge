@@ -1,0 +1,36 @@
+# 15B.001 native C++ fixtures on the combined head (g++ 12.2.0, -std=c++20)
+
+[merge seam syntax check]
+$ g++ -fsyntax-only -std=c++17 -Isrc src/Assembly/AssemblyGraph.cpp  -> CPP SYNTAX OK
+(brace count 164 open / 164 close; both sides' end-of-file additions kept, one closing
+brace per side — see docs/reports/15B.001/evidence/merge-conflict-resolution.txt)
+
+[15.003 C0/C1/C2] g++ -std=c++20 -Wall -Wextra -I src -I "codes/code 4/examples/ThirdPartyLibs" \
+    src/Assembly/AttachmentManager.cpp src/Assembly/KinematicSolver.cpp src/Assembly/AssemblyGraph.cpp \
+    src/Data/SceneGraph.cpp tests/test_assembly_port_snap.cpp -o /tmp/test_port_snap
+Nested rotated bearing accepts its shaft (C1, C2) / Oversized journal refused, zero mutation (C3) /
+Acknowledgement, stale preview, candidates and degenerate frames
+57 checks, 0 failures
+
+[17.001 C0/C3] g++ -std=c++20 -Wall -Wextra -I src src/Assembly/AssemblyGraph.cpp src/Data/SceneGraph.cpp \
+    tests/test_assembly_mate_reference.cpp -o /tmp/test_assembly_mate_reference
+Thickness edit preserves the hole-axis mate / Deleted hole marks only the dependent mate unresolved /
+Ambiguous evidence is reported, not picked / Invalid mate records refused, last good record survives
+25 checks, 0 failures
+
+[17.001 C4 tail] g++ ... src/Assembly/AssemblyGraph.cpp src/Data/SceneGraph.cpp src/Mechanical/Library.cpp \
+    src/Mechanical/Ports.cpp tests/test_assembly_family_occurrence.cpp
+41 checks, 0 failures
+
+[15.003 C5a] g++ -std=c++20 -I src tests/test_assembly_bearing_seat_fit.cpp
+145 checks, 0 failures
+[15.003 C5b] g++ ... src/Assembly/AttachmentManager.cpp src/Assembly/KinematicSolver.cpp \
+    tests/test_assembly_bearing_seat_mate.cpp
+55 checks, 0 failures
+[15.003 C5c] g++ ... src/Mechanical/Compatibility.cpp tests/test_assembly_family_occurrence.cpp
+41 checks, 0 failures
+
+TOTAL native: 364 checks, 0 failures.
+
+[15.003 C7] git apply --check docs/reports/15.003/proposed/InteractiveAssemblyEditor-port-snap.patch
+-> applies cleanly to the combined head (left unapplied; proposal belongs to the 15.003 owner).

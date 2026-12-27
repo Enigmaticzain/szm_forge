@@ -1,0 +1,23 @@
+# 15B.001 integration-level negative control (15.003 C3 replayed on the combined head)
+
+Deliberate fault: PreviewPortSnap's seat gate disabled in src/Assembly/AttachmentManager.cpp
+(fitBlocked=false, fitAllowed=true — the exact control the 15.003 worker declared).
+
+$ rebuild /tmp/test_port_snap_neg (same command as the C0 fixture)
+$ /tmp/test_port_snap_neg
+  FAIL: an interference seat offers neither commit nor acknowledgement
+  FAIL: the refusal names the failed fit:
+  FAIL: even an acknowledged commit is refused for interference
+  FAIL: the project revision is unchanged
+  FAIL: the moving pose is unchanged (cancelled snap keeps valid unsnapped state)
+  FAIL: the solver body state is unchanged
+  FAIL: no record was stored for the refused snap
+  FAIL: an unchecked seat needs acknowledgement, never a silent commit
+  FAIL: an unacknowledged commit is refused
+  FAIL: the refusal changed no revision
+  FAIL: the acknowledged commit succeeds
+  57 checks, 11 failures — fixture exit 1
+
+Restore: git diff on src/Assembly/AttachmentManager.cpp EMPTY (byte-identical restore).
+The oversized-journal refusal path is load-bearing; with the gate off the snap would commit
+interference and mutate the project.

@@ -1,0 +1,19 @@
+# 15.002 absence evidence — captured 2026-12-27T04:10:34Z at integration head 47f46de47604a6e968cec2a1e7f7455fcaabf270
+
+$ git branch -a --list '*15*' (and all remotes scanned)
+* integration/batch-15-product
+  pr-15-003
+
+$ gh pr list --state all --limit 300 --search '15.002' 
+(no PR mentions 15.002)
+
+$ 15.002 artifacts in any ref:
+agent_plans/sets/15/15.002.md
+agent_plans/sets/15/15.002.md
+
+$ candidate branch origin/arena/65002786-szm-forge diff vs main:
+ docs/reports/10B.001/progress.md      | 19 ++++++++++++++++++
+ docs/reports/10B.001/return.json      | 36 +++++++++++++++++++++++++++++++++++
+ new ui/tests/e2e/project-file.spec.ts |  4 ++--
+ 3 files changed, 57 insertions(+), 2 deletions(-)
+(only 10B.001 report files + one e2e spec — no 15.002 work; branch predates batch 15)

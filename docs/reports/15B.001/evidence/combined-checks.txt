@@ -1,0 +1,28 @@
+# 15B.001 combined checks — run in /home/user/wt-batch15-product at integration head
+# 47f46de47604a6e968cec2a1e7f7455fcaabf270 (product content; report commit adds docs only).
+# Date: 2026-12-27 UTC. Interpreter: Python 3.11.2 (pinned set qualifies 3.12.x — see D15B-05).
+
+$ git diff --check origin/main...HEAD        -> exit 2
+docs/reports/15.003/evidence/negative-control.txt:5: trailing whitespace.
+docs/reports/15.003/evidence/ui-port-snap.txt:14: new blank line at EOF.
+docs/reports/15.003/proposed/InteractiveAssemblyEditor-port-snap.patch:18: trailing whitespace.
+docs/reports/15.003/proposed/InteractiveAssemblyEditor-port-snap.patch:35: trailing whitespace.
+ALL findings confined to worker evidence/patch artifacts under docs/reports/15.003/ (D15B-02, Low).
+No product file has whitespace findings. Original worker evidence kept unmodified (brief: keep
+the original evidence); repair = author strips trailing whitespace in a 15.003 follow-up.
+
+$ python3 -B -m unittest scripts.test_plan scripts.test_set_cycle scripts.test_agent_handoff \
+    scripts.test_repo_guard scripts.test_forge_dev
+Ran 57 tests in 29.022s — OK (exit 0)
+
+$ python3 -B scripts/forge_dev.py doctor (before venv setup)
+  fastapi/pytest/cadquery/httpx: MISSING; libGL.so.1: not found; cmake/ctest/ccx/ngspice absent
+$ PATH=.venv-cad-pinned-venv python3 -B scripts/forge_dev.py doctor (after setup)
+  fastapi/pytest/cadquery/httpx: available (venv /home/user/venvs/venv-cad, pinned
+  cad_service/requirements.txt + pytest + httpx>=0.27,<0.28);
+  libGL.so.1: resolved via scripts/build_libgl_stub.sh no-op stub at /home/user/.glstub
+  (LD_LIBRARY_PATH; headless kernel paths only, per script's documented limits);
+  cmake/ctest/ccx/ngspice/code-review-graph: not found (platform limit, recorded).
+
+$ git rev-parse HEAD
+47f46de47604a6e968cec2a1e7f7455fcaabf270

@@ -1,0 +1,25 @@
+# 16.001 replay.py on the combined integration head 47f46de47604a6e968cec2a1e7f7455fcaabf270
+$ PYTHONPATH=. python -B docs/reports/16.001/replay.py --output /tmp/16.001-integration-sequential.json
+exit 0. Script-reported status: "draft_partial_not_integrated" (the worker's own marker; the
+worker left cad_service/assembly_report.py read-only).
+
+Replayed acceptance measurements (identical to the worker's declared results):
+- ids_equal: true; selected_ids_axes_transforms_equal: true; transforms_equal: true;
+  bom_counts_equal: true; helical_total_count = 100; unique occurrence IDs preserved.
+- Detailed rod: major_diameter_mm 8.0 (fixture tol 0.02, within), pitch_mm 1.25 (tol 0.01,
+  within); extents 8x8x10; watertight; winding consistent; 3908 triangles / 1956 vertices;
+  peak_rss_mib 604.68.
+- Display switch: detailed/simplified bytes differ (195,484 vs 12,884); distinct cache keys;
+  detailed bytes unchanged after switch (cache HIT, sha be208e5e…); same_family_revision: true.
+- Negative controls embedded in the replay: deliberately wrong tessellation correctly fails the
+  detailed claim (correctly_fails_detailed_claim true); Z-scale-2.0 pitch control measured 2.5 mm
+  vs nominal 1.25 and is flagged outside tolerance.
+- Exact-export capability: STEP request for the mesh-native fastener definition -> HTTP 501 with
+  reason_code mesh_native_definition (no silent envelope emission); capabilities endpoint 200.
+- Left/right hands: exports differ, opposite crest-shift signs.
+
+Known blocked checkpoint (carried from the worker's return, unchanged by integration):
+- geometry_revisions_equal: false — assembly_report.py intentionally left read-only by the
+  worker ("a known overlapping-path gap; the disposable combined proposal is replayed separately").
+- Not-run by the worker and not runnable here: qualified OCP/Python 3.12 exact-export probe;
+  independent reviewer replay with real browser interaction.

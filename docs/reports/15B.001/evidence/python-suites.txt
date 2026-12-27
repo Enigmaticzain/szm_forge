@@ -1,0 +1,28 @@
+# 15B.001 Python suites on the combined head (pytest via pinned venv; LD_LIBRARY_PATH stub)
+Interpreter: /home/user/venvs/venv-cad/bin/python (3.11.2). networkx installed ad hoc (see D15B-05).
+
+[17.001 core]
+$ pytest tests/test_mate_reference_preservation.py -q
+11 passed, 1 warning in 3.60s
+
+[21.001]
+$ pytest tests/test_catalogue_index.py tests/test_cad_catalog_contract.py -q
+26 passed, 80 warnings, 51 subtests passed in 77.85s
+
+[16.001]
+$ pytest tests/test_standard_part_display_cache.py tests/test_cad_thread_contract.py \
+    tests/test_thread_section.py tests/test_cad_document_persistence.py \
+    tests/test_cad_document_recovery.py tests/test_cad_document_schema_migration.py -q
+66 passed, 1 warning, 274 subtests passed in 34.83s
+
+[17.001 broad regressions]
+$ pytest tests/test_cad_plate_hole.py tests/test_plate_extrusion.py \
+    tests/test_contact_classification.py tests/test_cad_service_contract.py \
+    tests/test_family_occurrence.py tests/test_cad_drawing_9001.py \
+    tests/test_cad_mass_properties.py tests/test_bom_density_replay.py \
+    tests/test_finite_placements.py -q
+147 passed, 1 skipped, 16 subtests passed in 18.10s
+(before the networkx install the same run showed 5 failures, all in
+tests/test_cad_drawing_9001.py, all ModuleNotFoundError: networkx via trimesh graph
+paths; reproduced identically on origin/main 5cc2c222d — environment gap, not a product
+regression, not introduced by batch 15.)

@@ -1,0 +1,56 @@
+{
+  "task": "15B.001",
+  "published": false,
+  "status": "blocked",
+  "record_type": "draft_handoff",
+  "note": "Draft only. agent_plans/sets/15B/15B.001.md §5 permits publishing docs/reports/15B.001/handoff.json only with a contiguous chain, a real reviewer, measured results, exact source revisions, evidence links and required package or device proofs. This record has measured results, exact revisions and evidence links, but the chain is not contiguous (15.002 absent) and no independent reviewer has replayed the head. Nothing here is a release or an approval; approvals are owner-only.",
+  "chain": {
+    "issued_input_base": "46b2c62d51a19dc8f685f383682791225db6dc41",
+    "integration_branch_base": "5cc2c222dbda18180f8c05571dd58a9a0303f378",
+    "tested_head": "47f46de47604a6e968cec2a1e7f7455fcaabf270",
+    "ancestry_verified": "git merge-base --is-ancestor 46b2c62d origin/main -> yes (run before stamping)",
+    "worker_tested_revisions": {
+      "15.003": "d784646170f3c3cfb44c308b3e1d26d104e4cc65",
+      "16.001": "378ec94b0ac929d0b0867a6779c8d7edb3707c41",
+      "17.001": "2ca0e99f16b91aa9d700c90aa66033098b789b74",
+      "21.001": "e6bb6a476f15b7e904878ed534ac54084c1fdc72",
+      "15.002": null
+    },
+    "worker_pr_heads": {
+      "15.003": "72060503983eab5510e87defe7f1f85c621a7e96",
+      "16.001": "d726af2a2ad7b3428a9e1805ffe88eb04d11cda8",
+      "17.001": "a25497cd213dd4982f6613d7dd4620ffc49d3d42",
+      "21.001": "5e6196ef3b16dff524112db79f1e57a3f5e4ada8"
+    }
+  },
+  "measured_results": {
+    "baseline_unittests": "57 tests OK (29.022s)",
+    "native_fixtures": "364 checks, 0 failures across six fixtures (15.003: 57/145/55/41; 17.001: 25/41)",
+    "pytest": "17.001: 11 + 147 passed (16 subtests, 1 platform skip); 21.001: 26 passed (51 subtests); 16.001: 66 passed (274 subtests)",
+    "vitest_new_ui": "527 passed, 2 expected fail, 1 skipped across 62 files; targeted 19 (15.003) + 16 (21.001)",
+    "webui": "tsc clean; build OK; test:catalog 9 pass / 0 fail",
+    "replay_16_001": "exit 0 on the combined head: ids/selected/transforms/bom equal at total_count 100; detailed rod major 8.0 mm (tol 0.02) and pitch 1.25 mm (tol 0.01) within tolerance; STEP 501 mesh_native_definition; peak_rss_mib 604.68",
+    "negative_controls": "15.003 seat gate disabled -> 11/57 fixture checks fail (exit 1), restored byte-identical; 16.001 wrong-tessellation and scaled-pitch controls correctly flagged",
+    "git_diff_check": "exit 2 on four whitespace findings confined to docs/reports/15.003/ worker evidence artifacts (D15B-02); product clean"
+  },
+  "evidence": [
+    "docs/reports/15B.001/evidence/combined-checks.txt",
+    "docs/reports/15B.001/evidence/python-suites.txt",
+    "docs/reports/15B.001/evidence/native-fixtures.txt",
+    "docs/reports/15B.001/evidence/merge-conflict-resolution.txt",
+    "docs/reports/15B.001/evidence/workshop-checks.txt",
+    "docs/reports/15B.001/evidence/negative-control-15.003.txt",
+    "docs/reports/15B.001/evidence/replay-16.001-summary.txt",
+    "docs/reports/15B.001/evidence/15.002-absence.txt"
+  ],
+  "gaps_blocking_publication": [
+    "15.002 has no return on any ref (no branch, no PR, no report) — returned to the Library release engineer with the resume command in progress.md §5",
+    "No independent reviewer replay of the tested head (never self-approve); scripts/finish.py NUMBER --integrate REVIEWED_HEAD --watch not run",
+    "16.001 worker checkpoint open: assembly_report.py left read-only (geometry_revisions_equal false), OCP/Python 3.12 exact-export probe not run, no browser replay",
+    "scripts/plan.py / returns.py / finish.py hard-gated in this sandbox: Set 11 SOURCE 6515c4fb is not an ancestor of origin/main, so returns.py stamping was hand-performed and the dispatch step (plan.py --next issues batch 16) is unverified",
+    "D15B-02 whitespace in 15.003 evidence artifacts and D15B-03 pre-existing 'new ui' typecheck failure on main remain open"
+  ],
+  "reviewer": null,
+  "approvals": [],
+  "next_action": "Batch lead assigns an independent reviewer to replay the matrix in the PR body on 47f46de47604a6e968cec2a1e7f7455fcaabf270; Library release engineer executes agent_plans/sets/15/15.002.md; a successor integrator re-runs the combined matrix per progress.md §5 resume commands before any flip to ready."
+}

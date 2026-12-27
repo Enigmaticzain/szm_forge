@@ -1,0 +1,18 @@
+# 15B.001 — AssemblyGraph.cpp/.hpp merge conflict resolution (15.003 x 17.001 overlap)
+
+Conflict: both branches appended methods at end-of-file; git aligned the two methods' final
+return statements and left ONE common closing brace:
+  HEAD (17.001, merged via origin/main): ResolveAllMateReferences ends "return resolved;"
+  pr-15-003 (15.003): ComputeWorldTransform ends "return world;"
+  common suffix: "}" / blank / "} // namespace SZM::Assembly"
+
+Resolution (no side taken wholesale): keep BOTH method blocks in order and give EACH its
+closing brace — one new "}" after "return resolved;" (closes ResolveAllMateReferences), keep
+the common "}" (closes ComputeWorldTransform), namespace close unchanged. .hpp: both
+declaration blocks kept (17.001 mate-reference API + 15.003 ComputeWorldTransform) before
+"private:", markers deleted; declarations need no extra braces.
+
+Verification: brace counts 164/164 (.cpp, was 164/163 before the fix — the naive
+"delete markers only" resolution silently dropped ResolveAllMateReferences' brace);
+g++ -fsyntax-only passes on the merged TU; all native fixtures pass (364 checks).
+File size note: the .cpp conflict was one hunk (markers at lines 707/892/913 pre-resolution).

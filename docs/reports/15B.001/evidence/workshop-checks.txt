@@ -1,0 +1,24 @@
+# 15B.001 Workshop + webui jobs on the combined head (node v22.22.3, npm 10.9.8)
+Browser downloads skipped per scripts/bootstrap_agent_env.sh (PUPPETEER/PLAYWRIGHT skips).
+
+[new ui]
+$ npm ci                                    -> exit 0 (264+ packages, lockfile-identical)
+$ npm test  (vitest run --pool=forks --maxWorkers=1 --no-file-parallelism)
+  Test Files 62 passed (62); Tests 527 passed | 2 expected fail | 1 skipped (530) — exit 0
+  includes verbatim re-runs: AssemblyView.test.ts + InteractiveAssemblyEditor.test.ts
+  = 19 passed (15.003 C4); partCatalogue.test.ts + PartCatalogue.test.tsx = 16 passed (21.001 C5)
+$ npx tsc --noEmit -p tsconfig.json         -> 2 errors in src/offline/mixedUnitBaseline.test.ts
+  (lines 20-21, TS2322 TypedArray assignability). PRE-EXISTING ON MAIN: reproduced byte-identical
+  on origin/main 5cc2c222d with the same lockfile-installed tree (file untouched by batch 15;
+  git diff origin/main HEAD on the file is empty; vitest passes at runtime).
+  Registered as D15B-03 (predates batch 15; recorded, not caused, not repaired here).
+$ npm run build                             -> dist/index.html 12,672.96 kB, built in 10.34s, exit 0
+
+[webui]  (16.001 C7/C8 scope; CadWorkbench.tsx is 16.001's webui delta)
+$ npm ci                                    -> exit 0
+$ npx tsc --noEmit                          -> exit 0 (clean)
+$ npm run build                             -> dist/index.html 5,635.85 kB, built in 4.47s, exit 0
+$ npm run test:catalog                      -> # pass 9 / # fail 0 (exit 0)
+
+Playwright e2e (new ui/tests/e2e): NOT run — no browser binaries in this sandbox
+(recorded platform limit; CI owns the browser replay).
