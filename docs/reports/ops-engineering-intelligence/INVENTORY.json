@@ -210,7 +210,7 @@
   "pending": [
     "independent research review and planner adoption of the corrected annual scope",
     "635 cases without a selected implementation or experiment",
-    "mesh rejection failure on PR 160 and exact CAD service verification",
+    "mesh rejection failure on PR 160 and product-pinned CAD service verification",
     "supplier permissions, closure and measurements",
     "model authorization and measured inference",
     "real equipment histories and target hardware",
@@ -316,6 +316,17 @@
   "source_decisions": {
     "conditional": 27,
     "review": 30
+  },
+  "supplemental_cad": {
+    "exact_cad_passed": 129,
+    "exact_mate_passed": 11,
+    "extra_packages": "docs/engineering/research/trials/products/cadquery27.json",
+    "main": "5cc2c222dbda18180f8c05571dd58a9a0303f378",
+    "members": 11148,
+    "packages": 72,
+    "repair": "a32664bf323eac3d0cce969742111b00a366c751",
+    "runtime": "CadQuery 2.7.0 and cadquery-ocp 7.8.1.1.post1",
+    "status": "Separate comparison. Product CadQuery 2.8.0 and OCP 7.9.3.1.1 pins remain untested here."
   },
   "tested_inputs": {
     "0b1521e7ce6740aeac45c9090207a5701f830957": {

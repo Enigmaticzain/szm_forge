@@ -57,7 +57,7 @@ python3 -B "$R/library.py" --json packet W24-19
 OPENBLAS_NUM_THREADS=1 "$P" -B -m docs.engineering.research.trials.discovery.compare
 ```
 
-1. Recheck the [mesh rejection failure](../../engineering/research/trials/products/README.md#solver-and-measurement-repair-at-a32664bf3) on the next product repair. Require refusal for each bad field and an unchanged clean result. Exercise the exact service kernel separately. Keep 0b1521e7 as the solver counterexample. Its original 42 tests passed on a32664bf3.
+1. Recheck the [mesh rejection failure](../../engineering/research/trials/products/README.md#solver-and-measurement-repair-at-a32664bf3) on the next product repair. Require refusal for each bad field and an unchanged clean result. Repeat the separate exact comparison with the product pins. CadQuery 2.7 refused all three inconsistent inputs. Keep 0b1521e7 as the solver counterexample. Its original 42 tests passed on a32664bf3.
 2. For W01-01 test fork identity, immutable parent revision R7 and cycle refusal. W01-11 needs branch retention after undo. A FreeCAD abort test cannot prove that. For W04-07 test interrupted journal replay before writing a real project. W05-12 needs a signed angle through 180 degrees. Do not reuse a cosine-only residual.
 3. Pursue W14-10 representability, W20-15 conservation, W37-01 certificate changes and W38-16 competing risks with independent numerical references. Select only source files actually inspected. Require observed validity ranges and a new review for each R4 or R5 decision.
 

@@ -101,3 +101,42 @@ PYTHONPATH=ai_service "$P" -B -m pytest -q -p no:cacheprovider "$scratch/test_or
 **Open CAD failure.** The product selection had 127 passes, one failure and one skip for missing service OpenCascade. On the mesh fallback, [the owner test](https://github.com/Enigmaticzain/szm_forge/blob/a32664bf323eac3d0cce969742111b00a366c751/tests/test_measurement_integrity.py#L146) expects HTTP 422. The separate [probe](assembly.py) exits 1 while the service returns 200. It measures two 100 × 60 × 6 mm plates at x = ±60 mm with density 7,500 kg/m³. Substituting a local center of 1,100 mm, volume of 1 mm³ or mass of 80 kg independently produced the same full JSON as the clean request. Each substitution reached the cached producer once. The [aggregator](https://github.com/Enigmaticzain/szm_forge/blob/a32664bf323eac3d0cce969742111b00a366c751/cad_service/assembly_report.py#L82) uses full-precision mesh properties here. The result retained the correct 72,000 mm³, 0.54 kg and origin center.
 
 The CAD owner should enforce consistency before caching a producer report, allow for documented mesh rounding and keep aggregation at full precision. Rerun each injection separately against mesh and exact representations, including the clean control. The unchanged mesh result provides no evidence about the exact branch. The research suite leaves the failing owner assertion intact.
+
+## Exact assembly comparison
+
+A separate local environment added 26 preinstalled distributions to the 46-package [replay snapshot](../environment.json). The [additional package records](cadquery27.json) identify 3,452 files checked against installed manifests. The combined check matched 11,148 files under Python 3.12. Package manifests document what ran. They cannot establish supplier authenticity or redistribution rights. Keep the original replay environment unchanged. The product requirements specify CadQuery 2.8.0 and OCP 7.9.3.1.1. This comparison used CadQuery 2.7.0 and OCP 7.8.1.1.post1.
+
+Use an independently reviewed, isolated environment X for the comparison. Compare installed records before importing any test packages. Stop on a mismatch. Preserve new results separately for different package versions.
+
+```sh
+R=docs/engineering/research
+scratch=$(mktemp -d)
+export SZM_CAD_DOCUMENT_DIR="$scratch/store" PYTEST_DISABLE_PLUGIN_AUTOLOAD=1
+"$X" -IB "$R/trials/environment.py" > "$scratch/observed.json"
+python3 -IB - "$R/trials" "$scratch/observed.json" <<'PY'
+import json, sys
+from pathlib import Path
+root, observed = map(Path, sys.argv[1:])
+expected = json.loads((root / "environment.json").read_text())
+extra = json.loads((root / "products/cadquery27.json").read_text())
+if expected["packages"].keys() & extra.keys():
+    raise SystemExit("supplement overwrites a replay package")
+expected["packages"].update(extra)
+if expected != json.loads(observed.read_text()):
+    raise SystemExit("unreviewed comparison environment")
+PY
+# In the a32664bf3 overlay
+"$X" -B -m docs.engineering.research.trials.products.assembly --backend exact
+"$X" -B -m pytest -q -p no:cacheprovider -rs tests/test_measurement_integrity.py tests/test_gear_sketch_integrity.py tests/test_bom_integrity.py tests/test_part_contract.py tests/test_result_validity.py tests/test_cad_service_contract.py
+# In the 5cc2c222d overlay
+"$X" -B -m pytest -q -p no:cacheprovider -rs tests/test_mate_reference_preservation.py
+```
+
+| Observation on a32664bf3 | Mesh | Exact B-Rep |
+| --- | --- | --- |
+| 1,100 mm center | 200, clean response | 422, centroid outside solid bounds |
+| 1 mm³ volume | 200, clean response | 422, inconsistent box volume |
+| 80 kg mass | 200, clean response | 422, inconsistent mass |
+| Selected CAD tests | 127 passed, 1 failed, 1 skipped | 129 passed |
+
+The two clean reports agree on volume, mass and center. For each cuboid of mass m, the moment about x is m(y² + z²)/12. Apply cyclic permutations and add m(0.06 m)² to each plate's y and z moments for the parallel-axis shift. The system diagonal was 0.00016362, 0.00239562 and 0.002556 kg·m² with zero cross terms. The [probe](assembly.py) checks all nine terms to 10⁻¹² kg·m² and requires the requested representation. All 11 main mate reference checks also passed under CadQuery 2.7, including the four previously unavailable cases. The two environments exercise overlapping tests. This comparison adds no new registered experiments.

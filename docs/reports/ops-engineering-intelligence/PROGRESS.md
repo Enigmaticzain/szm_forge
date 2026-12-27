@@ -4,6 +4,8 @@ The [inventory](INVENTORY.json) records the shared starting point and observed P
 
 ## Repair verification
 
+- A separate CadQuery 2.7 environment resolved the earlier exact service skips for this comparison. All 129 selected CAD tests and 11 main mate checks passed. The exact control refused all three injections and the mesh control refused none. Product version verification remains open. The standard replay environment is unchanged.
+
 - a32664bf3 passed all 42 original integrity tests, including the 34 failures on 0b1521e7, and the current 99-test selection. The mesh path returned a correct recomputation but failed the explicit refusal contract. See the [isolated probe](../../engineering/research/trials/products/README.md#solver-and-measurement-repair-at-a32664bf3).
 - The input map now follows cross-domain validation, measurement and BOM changes. An earlier unit rejection triggered EXP-0279. Constrain both known error paths and preserve the input bytes. The full capture agreed with 76 reruns and 24 carried results. Archived digests identify the earlier commits.
 

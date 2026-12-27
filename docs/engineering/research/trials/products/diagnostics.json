@@ -419,6 +419,13 @@
         "passed": 7,
         "skipped": 4,
         "reason": "Exact plate metrology needs the CAD service OpenCascade backend."
+      },
+      "supplemental_cadquery_27": {
+        "environment_delta": "cadquery27.json",
+        "selection": "mate_reference_preservation",
+        "passed": 11,
+        "skipped": 0,
+        "failed": 0
       }
     },
     "a32664bf323eac3d0cce969742111b00a366c751": {
@@ -643,6 +650,24 @@
         "reason": "Exact OpenCascade kernel unavailable through the CAD service."
       },
       "mesh_probe": {
+        "representation": "triangulated_solid",
+        "inertia_kg_m2": [
+          [
+            0.00016362,
+            0.0,
+            0.0
+          ],
+          [
+            0.0,
+            0.00239562,
+            0.0
+          ],
+          [
+            0.0,
+            0.0,
+            0.002556
+          ]
+        ],
         "mass_kg": 0.54,
         "volume_mm3": 72000.0,
         "center_mm": [
@@ -659,22 +684,87 @@
             ],
             "status": 200,
             "matches_clean": true,
-            "calls": 1
+            "calls": 1,
+            "reason": null
           },
           "volume_mm3": {
             "injected": 1,
             "status": 200,
             "matches_clean": true,
-            "calls": 1
+            "calls": 1,
+            "reason": null
           },
           "mass_kg": {
             "injected": 80,
             "status": 200,
             "matches_clean": true,
-            "calls": 1
+            "calls": 1,
+            "reason": null
           }
         },
         "all_refused": false
+      },
+      "supplemental_cadquery_27": {
+        "environment_delta": "cadquery27.json",
+        "selection": "cad_suite",
+        "passed": 129,
+        "skipped": 0,
+        "failed": 0,
+        "exact_probe": {
+          "representation": "exact_brep",
+          "inertia_kg_m2": [
+            [
+              0.00016362,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.00239562,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.002556
+            ]
+          ],
+          "mass_kg": 0.54,
+          "volume_mm3": 72000.0,
+          "center_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "observations": {
+            "center_of_mass_mm": {
+              "injected": [
+                1100,
+                0,
+                0
+              ],
+              "status": 422,
+              "matches_clean": false,
+              "calls": 1,
+              "reason": "centroid outside solid bounds"
+            },
+            "volume_mm3": {
+              "injected": 1,
+              "status": 422,
+              "matches_clean": false,
+              "calls": 1,
+              "reason": "inconsistent box volume"
+            },
+            "mass_kg": {
+              "injected": 80,
+              "status": 422,
+              "matches_clean": false,
+              "calls": 1,
+              "reason": "inconsistent mass"
+            }
+          },
+          "all_refused": true
+        }
       }
     }
   }
