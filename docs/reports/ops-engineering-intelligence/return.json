@@ -2,15 +2,15 @@
   "task": "ops-engineering-intelligence",
   "status": "working",
   "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
-  "tested": "d8299fb1d5d3f7313771cce1c491a5c1dbf77dd3",
+  "tested": "741d32dc896a55ccba60fef42a09b7701f973100",
   "owner": "Engineering Intelligence Library research maintainer",
   "summary": "27 December 2026. Third checkpoint on draft PR 158. 485 records, 117 distinct repositories, 57 technical reviews, 100 registered experiments, 50 isolated comparisons, 18 portable skills and 23 additional SciPy controls. Six tested input sets. See FINAL_REPORT.md, INVENTORY.json and CONTINUE.md. No production edits or merges.",
   "skills": "Used the repository replay and feature reconstruction procedures and bounded dataset inspection. Added worked procedures for rotor balance, component evidence, CAD revision lineage and transient restart.",
   "sources_and_rights": "57 technical license decisions, 27 conditional and 30 requiring review. Ten new primary implementation blobs rechecked. NVIDIA index and category data verified. Hugging Face metadata returned HTTP 403. No supplier payload, model weights or unreviewed source executed. No commercial clearance.",
   "decisions": "Keep earlier manifests and stored receipts intact. Use versioned product evidence and explicit per-case module selection. PR 156 at 534e4340 and PR 157 at 0b025df5 remain independently owned. Replace the unsuitable rotor reference for 436.011 through 445.011. The 405 partial cases include 45 former gaps, while 171 formerly partial rows lost unsupported evidence.",
-  "defects": "All 34 former solver failures from 0b1521e7 passed at a32664bf3. This repair retains the gear and sketch corrections. The mesh assembly endpoint returned HTTP 200 for each of three inconsistent measurements where the owner test requires 422. Each response matched the clean recomputation. The exact CAD service backend was unavailable. Main 5cc2c222d retains the earlier gear and duplicate issues.",
+  "defects": "All 34 former solver failures from 0b1521e7 passed at a32664bf3. This repair retains the gear and sketch corrections. The mesh assembly endpoint returned HTTP 200 for each of three inconsistent measurements where the owner test requires 422. Each response matched the clean recomputation. A separate CadQuery 2.7 comparison correctly refused all three. Product-pinned CadQuery 2.8 remains untested here. Main 5cc2c222d retains the earlier gear and duplicate issues.",
   "remaining": "635 case gaps, 724 lacking a selected implementation and 819 without a registered experiment. No cases independently qualified. Remaining source, dataset, application, model, algorithm and skill targets appear in INVENTORY.json. Supplier closure, owner repairs, feature and source review, physical calibration and target hardware remain open.",
-  "next_owner": "Research maintainer continues scoped investigation. CAD owner to verify component evidence before aggregation on the mesh and exact paths. Independent reviewers and the planner to assess the corrected methods before adoption.",
+  "next_owner": "Research maintainer continues scoped investigation. CAD owner to verify component evidence before aggregation on the mesh path and repeat with product-pinned exact geometry. Independent reviewers and the planner to assess the corrected methods before adoption.",
   "resume": "Follow CONTINUE.md. Check the product, annual and architecture heads and rerun the versioned checks from docs/engineering/research/trials/products/README.md. Repeat the original failing tests on the next repair.",
   "rollback": "Keep the old research commit available to reproduce earlier receipts. Revert research-only changes if needed. No production installation, migration or data write is required.",
   "checks": [
@@ -29,7 +29,7 @@
     {
       "command": "python3 -B docs/engineering/research/library.py export && python3 -B docs/engineering/research/catalog.py --export",
       "expected": "Match the clean tested SHA and original IDs. Resolve assignment suggestions with the documented Python reader.",
-      "observed": "Both exports passed from clean research commit d8299fb1d5d3f7313771cce1c491a5c1dbf77dd3.",
+      "observed": "Both exports passed from clean research commit 741d32dc896a55ccba60fef42a09b7701f973100.",
       "result": "pass"
     },
     {
@@ -211,6 +211,30 @@
       "expected": "On a32664bf3 reject each inconsistent mesh measurement and independently verify the clean assembly.",
       "observed": "The clean control matched 72000 cubic millimetres and 0.54 kg. Three inconsistent measurements produced identical clean results with HTTP 200. The rejection probe exited 1.",
       "result": "fail"
+    },
+    {
+      "command": "python -IB docs/engineering/research/trials/environment.py",
+      "expected": "Match the supplemental package set following trials/products/README.md. Keep the standard runtime unchanged.",
+      "observed": "72 manifests and 11,148 recorded members matched the combined reference. The original 46-package replay check passed independently.",
+      "result": "pass"
+    },
+    {
+      "command": "python -B -m docs.engineering.research.trials.products.assembly --backend exact",
+      "expected": "Match the clean cuboid mass, volume, centroid and inertia tensor, then refuse each inconsistent value on a32664bf3.",
+      "observed": "CadQuery 2.7 returned 422 for all three fields. Both paths matched the nine inertia entries within 1e-12 kg m squared. Requesting the exact control under the mesh backend raised the required error.",
+      "result": "pass"
+    },
+    {
+      "command": "python -B -m pytest -q -p no:cacheprovider -rs tests/test_measurement_integrity.py tests/test_gear_sketch_integrity.py tests/test_bom_integrity.py tests/test_part_contract.py tests/test_result_validity.py tests/test_cad_service_contract.py",
+      "expected": "Repeat the same CAD selection on a32664bf3 in the supplemental environment.",
+      "observed": "129 passed with seven warnings. The mesh failure remains open.",
+      "result": "pass"
+    },
+    {
+      "command": "python -B -m pytest -q -p no:cacheprovider -rs tests/test_mate_reference_preservation.py",
+      "expected": "Check the 5cc2c222d mate cases with the supplemental exact service.",
+      "observed": "11 passed with one warning. These include the previous four skips. Product version and W11-13 verification remain open.",
+      "result": "pass"
     }
   ]
 }
