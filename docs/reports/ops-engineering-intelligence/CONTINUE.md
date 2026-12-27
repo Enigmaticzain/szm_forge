@@ -42,13 +42,14 @@ See [drawing controls](../../engineering/research/guides/features.md) for the se
 
 ## Third checkpoint
 
-Read [the product review](../../engineering/research/trials/products/README.md) before comparing any new PR 160 head. The stored captures cover d460619d3, a65c9ab12, 0b1521e7 and main at 87d74bdfa and 5cc2c222d. Overlay the complete research scope on a reviewed detached product tree, including this report folder and the replay skill for link checks. Do not merge or write the product branches.
+Read [the product review](../../engineering/research/trials/products/README.md) before comparing any new PR 160 head. The stored captures cover d460619d3, a65c9ab12, 0b1521e7, a32664bf3 and main at 87d74bdfa and 5cc2c222d. Overlay the complete research scope on a reviewed detached product tree, including this report folder and the replay skill for link checks. Do not merge or write the product branches.
 
 ```sh
 git fetch --no-tags origin a65c9ab12fd599aa3c3e505e8011b11e25c0b1e8
 git fetch --no-tags origin 5cc2c222dbda18180f8c05571dd58a9a0303f378
 git fetch --no-tags origin 87d74bdfa2f33cd3582ba32a1b3a93b7569efb97
 git fetch --no-tags origin 0b1521e7ce6740aeac45c9090207a5701f830957
+git fetch --no-tags origin a32664bf323eac3d0cce969742111b00a366c751
 "$P" -B -m unittest docs.engineering.research.trials.lineage.checks
 python3 -B "$R/library.py" --json packet 436.011
 python3 -B "$R/library.py" --json packet W24-19
@@ -56,7 +57,7 @@ python3 -B "$R/library.py" --json packet W24-19
 OPENBLAS_NUM_THREADS=1 "$P" -B -m docs.engineering.research.trials.discovery.compare
 ```
 
-1. Compare the next solver repair against the [34 failure identities](../../engineering/research/trials/products/diagnostics.json). Rerun publication and restoration with mutated scalars, omitted conservation, negative Kelvin and intact content digests. Keep the failing revision as a counterexample. Confirm CAD service kernel availability separately.
+1. Recheck the [mesh rejection failure](../../engineering/research/trials/products/README.md#solver-and-measurement-repair-at-a32664bf3) on the next product repair. Require refusal for each bad field and an unchanged clean result. Exercise the exact service kernel separately. Keep 0b1521e7 as the solver counterexample. Its original 42 tests passed on a32664bf3.
 2. For W01-01 test fork identity, immutable parent revision R7 and cycle refusal. W01-11 needs branch retention after undo. A FreeCAD abort test cannot prove that. For W04-07 test interrupted journal replay before writing a real project. W05-12 needs a signed angle through 180 degrees. Do not reuse a cosine-only residual.
 3. Pursue W14-10 representability, W20-15 conservation, W37-01 certificate changes and W38-16 competing risks with independent numerical references. Select only source files actually inspected. Require observed validity ranges and a new review for each R4 or R5 decision.
 

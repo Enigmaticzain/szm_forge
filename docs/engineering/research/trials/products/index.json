@@ -1,41 +1,75 @@
 {
   "d460619d3b59452c34334a6e7846a3cb313b80fb": {
-    "digest": "f28a920b346044822929e648db8365144315d69ff79cf275dd4c26ec0f3632a3",
+    "digest": "6853cd96d258555f77a6a9d5c1e4a86a5014d93bfcd6fb90ba5c121d38bbedbb",
     "review": "Baseline. Original gear interference and unreported duplicate reproduced alongside fifty additions.",
     "prior_digest": "44114f8609488b4aaf72fd1f4effc29ba055babda8417902daa621b4f9e4b792",
     "previous_capture": {
       "research": "5df0758ee3723fb2b50b3a34015e8a7478692863",
       "digest": "082e14468c67b14cb832ea40cd57ec3d81d784377dfafbeb6c43d1ed85974834"
-    }
+    },
+    "archived_captures": [
+      {
+        "research": "80afc17e8bf43de77f68f2f21d8291bfdadf89e8",
+        "digest": "f28a920b346044822929e648db8365144315d69ff79cf275dd4c26ec0f3632a3"
+      }
+    ]
   },
   "a65c9ab12fd599aa3c3e505e8011b11e25c0b1e8": {
-    "digest": "5a0ccd7ddf8845cf16a5cfc9b6230e0ef1d6c40f1e00ed2299ae3d7831e62d35",
+    "digest": "5a09bd89ab3e46094ac728e044e44783270e110e849b16b3775c3458be06a1ee",
     "review": "Jobs, CAD and telemetry changes. All observations unchanged from baseline. See separate spool, box and stream tests.",
     "prior_digest": "73e6e1ec37f395e7065722b29a2d117975eff62010278109a95c20187b14d2ef",
     "previous_capture": {
       "research": "5df0758ee3723fb2b50b3a34015e8a7478692863",
       "digest": "775196543cf8c971ac2f3fe353521914e56b0c3723dfb5b46ec037b6bd10b05e"
-    }
+    },
+    "archived_captures": [
+      {
+        "research": "80afc17e8bf43de77f68f2f21d8291bfdadf89e8",
+        "digest": "5a0ccd7ddf8845cf16a5cfc9b6230e0ef1d6c40f1e00ed2299ae3d7831e62d35"
+      }
+    ]
   },
   "0b1521e7ce6740aeac45c9090207a5701f830957": {
-    "digest": "6df00890fb80742e871ee93442957643fb92d401283934dd3d993cb002784ec4",
+    "digest": "256db6a8bf241ef54438b62d9c3fffae585dabb6260c55b24e113fd5955936cf",
     "review": "Fixed shaft placement and duplicate reporting affect EXP-0231 and EXP-0232. Remaining 98 numerical observations unchanged. Product solver integrity checks still fail.",
     "prior_digest": "59bdc5011da1e128769216b74655b4a98d23a78d6b946826992c07442f99378f",
     "previous_capture": {
       "research": "5df0758ee3723fb2b50b3a34015e8a7478692863",
       "digest": "dcc3187899cd54b0d9279d1b812267dc9c3a772210e78223fb1bee315f218625"
-    }
+    },
+    "archived_captures": [
+      {
+        "research": "80afc17e8bf43de77f68f2f21d8291bfdadf89e8",
+        "digest": "6df00890fb80742e871ee93442957643fb92d401283934dd3d993cb002784ec4"
+      }
+    ]
   },
   "87d74bdfa2f33cd3582ba32a1b3a93b7569efb97": {
-    "digest": "2d05f9abc1cf4f91e80a2b5c9fee77a9c189f45000c8fac804c882412b67735c",
+    "digest": "a68fe8337787e0711c7a6b7729d6ca348068ebc29ccd044dff6995cdba9fbeb2",
     "review": "Main requires attributable local evidence. Complete synthetic claims and reject absent evidence. All outcomes match the baseline.",
     "previous_capture": {
       "research": "5df0758ee3723fb2b50b3a34015e8a7478692863",
       "digest": "80061181203688091a866ee57de7d4de0f306cb3b48c0393d4094164ff1a4d84"
-    }
+    },
+    "archived_captures": [
+      {
+        "research": "80afc17e8bf43de77f68f2f21d8291bfdadf89e8",
+        "digest": "2d05f9abc1cf4f91e80a2b5c9fee77a9c189f45000c8fac804c882412b67735c"
+      }
+    ]
   },
   "5cc2c222dbda18180f8c05571dd58a9a0303f378": {
     "review": "Main with semantic mate references. EXP-0273 validates a transient empty mate report separately from complete authored data. All 100 results agree with 87d74bdfa.",
-    "digest": "dfaad31ac0d4c0dd7d2bd11f326b1478c4439a90518c82ab7a7336a2e12ef634"
+    "digest": "ea5756975b5e6a0cad55723fa912b5c711ce6443ec3c7f8abcf00f96c89a1ff4",
+    "archived_captures": [
+      {
+        "research": "80afc17e8bf43de77f68f2f21d8291bfdadf89e8",
+        "digest": "dfaad31ac0d4c0dd7d2bd11f326b1478c4439a90518c82ab7a7336a2e12ef634"
+      }
+    ]
+  },
+  "a32664bf323eac3d0cce969742111b00a366c751": {
+    "review": "Earlier authored unit validation changes the rejection reason for EXP-0279. All 100 observations agree with 0b1521e7. Its 34 solver failures now pass. The mesh path still fails a separate rejection test.",
+    "digest": "482e1e4e64fc729cb7d784c3f469f3916f63746013993253c7f5094f0e3f7cec"
   }
 }

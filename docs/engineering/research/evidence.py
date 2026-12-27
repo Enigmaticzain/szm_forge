@@ -102,7 +102,32 @@ def dependencies(suite, case):
         paths.add("cad_service/family_records.py")
     if "cad_service/part_contract.py" in paths:
         paths.add("cad_service/result_validity.py")
+    if paths.intersection(
+        {
+            "cad_service/result_validity.py",
+            "cad_service/assembly_report.py",
+            "cad_service/documents.py",
+        }
+    ):
+        for module in ("bom_validation", "measurement_validation"):
+            path = f"cad_service/{module}.py"
+            if reg.valid_path(path):
+                paths.add(path)
     if any(name.startswith("ai_service/solvers/") for name in paths):
+        # Newer registries validate results through cross-domain physics checks.
+        if reg.valid_path("ai_service/solvers/integrity.py"):
+            paths.update(
+                f"ai_service/solvers/{module}.py"
+                for module in (
+                    "integrity",
+                    "beam",
+                    "dynamics",
+                    "electrical",
+                    "fluids",
+                    "mechanics",
+                    "thermal",
+                )
+            )
         paths.update(
             {
                 "ai_service/solvers/__init__.py",

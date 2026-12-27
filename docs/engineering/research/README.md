@@ -6,7 +6,7 @@
 
 ## Current review
 
-- [Product compatibility and open solver failures](trials/products/README.md) covers the original baseline, main at 87d74bdfa and 5cc2c222d, and two PR 160 revisions. The five current product receipts each cover 100 experiments. Use the product index before interpreting a saved result.
+- [Product compatibility and open CAD rejection test](trials/products/README.md) covers the original baseline, main at 87d74bdfa and 5cc2c222d, and three PR 160 revisions. The six current product receipts each cover 100 experiments. Use the product index before interpreting a saved result.
 - [Revision lineage](trials/lineage/README.md), [component evidence](trials/supplier/README.md), [rotor and calibration](trials/rotation/README.md) and [transients](trials/transients/README.md) add 50 fixtures. [Implementation reviews](trials/discovery/README.md) include a separate batch of 23 CPU comparisons.
 - For W37-11 use the reviewed Modelica inertia balance under CAP-0022. For the W24 restart use EXP-0281 and EXP-0299. Read the comparator, negative control and remaining limitations on the case packet before choosing an implementation.
 

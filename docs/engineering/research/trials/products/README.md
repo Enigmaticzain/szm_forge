@@ -44,7 +44,7 @@ The dependency map is explicit. Review indirect imports and dynamic dispatch on 
 
 ## Independent product diagnostics
 
-Run the [temporary spool and box probe](compare.py) with `base` on the baseline or `repair` on either repair. Compile the [telemetry probe](telemetry.cpp) from the same checkout.
+Run the [temporary spool and box probe](compare.py) with `base` on the baseline or `repair` on a reviewed repair. Compile the [telemetry probe](telemetry.cpp) from the same checkout.
 
 ```sh
 "$P" -B -m docs.engineering.research.trials.products.compare repair
@@ -53,9 +53,9 @@ g++ -std=c++20 -pthread -Isrc -I'codes/code 7/src/3rdParty/json/single_include' 
 PYTHONPATH=ai_service "$P" -B -m pytest -q -p no:cacheprovider ai_service/tests/test_plan04_jobs.py ai_service/tests/test_plan04_integrity.py ai_service/tests/test_plan04_solvers.py
 ```
 
-Changing a persisted 10 N result to 12 N survived the baseline reader. Both repairs refused it without overwriting the file. Equivalent millimetre and metre boxes gave 20,000 mm³ and 0.156 kg. Telemetry prints the latest temperature after a late arrival, latest at a tied time, earliest returned timestamp and row count. Repair changed `310 321 12 4` to `320 321 7 3` and rejected the nonfinite observation.
+Changing a persisted 10 N result to 12 N survived the baseline reader. The first two repairs refused it without overwriting the file. Equivalent millimetre and metre boxes gave 20,000 mm³ and 0.156 kg. Telemetry prints the latest temperature after a late arrival, latest at a tied time, earliest returned timestamp and row count. Repair changed `310 321 12 4` to `320 321 7 3` and rejected the nonfinite observation.
 
-**Product acceptance remains blocked.** The last command on 0b1521e7 gave 43 passes and 34 failures. The integrity file alone gave eight passes and the same 34 failures. Nineteen modified outputs and thirteen missing or inconsistent evidence checks failed to raise. In the compound test the mesh-count contradiction was refused, then a negative absolute temperature survived. A valid digest did not exclude physically inconsistent data. For example a 1000 N/m spring at 0.02 m accepted an injected 8000 N instead of requiring 20 N. Validate conservation, units, field scope and constitutive relations on both publication and restore. The research probes and these owner tests cover different failure modes. Rerun the original owner tests before any acceptance.
+**Earlier solver failure at 0b1521e7.** The last command on that revision gave 43 passes and 34 failures. The integrity file alone gave eight passes and the same 34 failures. Nineteen modified outputs and thirteen missing or inconsistent evidence checks failed to raise. In the compound test the mesh-count contradiction was refused, then a negative absolute temperature survived. A valid digest did not exclude physically inconsistent data. For example a 1000 N/m spring at 0.02 m accepted an injected 8000 N instead of requiring 20 N. Validate conservation, units, field scope and constitutive relations on both publication and restore. The research probes and these owner tests cover different failure modes. Rerun the original owner tests before any acceptance.
 
 ## Main after the rights and catalogue changes
 
@@ -81,3 +81,23 @@ python -B -m pytest -q -p no:cacheprovider -rs tests/test_mate_reference_preserv
 ```
 
 The four research mutations passed. Seven product checks passed and four exact plate checks needed the unavailable service kernel. In the [tube wall case](https://github.com/Enigmaticzain/szm_forge/blob/5cc2c222dbda18180f8c05571dd58a9a0303f378/tests/test_mate_reference_preservation.py#L254), a wall identifier alone leaves two candidates and no selected evidence. Adding the 9 mm diameter selects the inner wall. Use this refusal behavior when planning W11-13. Keep that case open until deleting a shaft shoulder, previewing a 2 mm substitution and obtaining explicit confirmation have all been demonstrated. W01-12 still requires identity across suppression and restoration.
+
+## Solver and measurement repair at a32664bf3
+
+[This PR 160 revision](https://github.com/Enigmaticzain/szm_forge/commit/a32664bf323eac3d0cce969742111b00a366c751) adds [publication and read checks](https://github.com/Enigmaticzain/szm_forge/blob/a32664bf323eac3d0cce969742111b00a366c751/ai_service/solvers/integrity.py) and independent measurement checks. The selector includes the new solver imports, CAD measurement validator and BOM validator when present. Relative to 0b1521e7, 12 product paths changed the inputs of 76 experiments. The [diagnostics](diagnostics.json) list those paths and cases. The other 24 observations were reusable. All 100 matched a fresh capture, including the two earlier gear and sketch changes. The index preserves the preceding five digests under archived_captures at research revision 80afc17e8.
+
+The first full run failed EXP-0279. The [document reader](https://github.com/Enigmaticzain/szm_forge/blob/a32664bf323eac3d0cce969742111b00a366c751/cad_service/documents.py) now checks authored units before reconstructing the legacy schema. It refused inches earlier. The [migration control](../lineage/run.py) accepts only the two reviewed messages for this inch record, requires DocumentError and checks the original bytes. The 10 mm plate still projects to 0.01 m with revision 7 across a second process. The [mutation test](../lineage/checks.py) rejects a successful read, wrong reason, wrong unit, wrong kernel unit and destructive write.
+
+Run the independent diagnostics above again in this overlay. For comparison, export the reviewed integrity test from the earlier product to a temporary directory. Its 42 cases passed, including all 34 former failures. All 99 current jobs, integrity and solver tests passed. These selections overlap. The persisted force, box and telemetry probes reproduced the earlier repair results.
+
+```sh
+scratch=$(mktemp -d)
+git show 0b1521e7ce6740aeac45c9090207a5701f830957:ai_service/tests/test_plan04_integrity.py > "$scratch/test_original_integrity.py"
+PYTHONPATH=ai_service "$P" -B -m pytest -q -p no:cacheprovider "$scratch/test_original_integrity.py"
+"$P" -B -m pytest -q -p no:cacheprovider -rs tests/test_measurement_integrity.py tests/test_gear_sketch_integrity.py tests/test_bom_integrity.py tests/test_part_contract.py tests/test_result_validity.py tests/test_cad_service_contract.py
+"$P" -B -m docs.engineering.research.trials.products.assembly
+```
+
+**Open CAD failure.** The product selection had 127 passes, one failure and one skip for missing service OpenCascade. On the mesh fallback, [the owner test](https://github.com/Enigmaticzain/szm_forge/blob/a32664bf323eac3d0cce969742111b00a366c751/tests/test_measurement_integrity.py#L146) expects HTTP 422. The separate [probe](assembly.py) exits 1 while the service returns 200. It measures two 100 × 60 × 6 mm plates at x = ±60 mm with density 7,500 kg/m³. Substituting a local center of 1,100 mm, volume of 1 mm³ or mass of 80 kg independently produced the same full JSON as the clean request. Each substitution reached the cached producer once. The [aggregator](https://github.com/Enigmaticzain/szm_forge/blob/a32664bf323eac3d0cce969742111b00a366c751/cad_service/assembly_report.py#L82) uses full-precision mesh properties here. The result retained the correct 72,000 mm³, 0.54 kg and origin center.
+
+The CAD owner should enforce consistency before caching a producer report, allow for documented mesh rounding and keep aggregation at full precision. Rerun each injection separately against mesh and exact representations, including the clean control. The unchanged mesh result provides no evidence about the exact branch. The research suite leaves the failing owner assertion intact.

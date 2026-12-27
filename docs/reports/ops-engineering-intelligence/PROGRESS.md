@@ -2,12 +2,17 @@
 
 The [inventory](INVENTORY.json) records the shared starting point and observed PR heads. The [return](return.json) pins the last verified revision. Branch `research/engineering-intelligence` is the sole write target. Never repurpose the local or remote work branch. The earlier replay checkpoint at fb6b8b3a preserved eight IDs. The machine and pilot evidence checkpoint is b93c350df40bde2803f5f56134a2e27d6d59bd19. [Continue here](CONTINUE.md).
 
+## Repair verification
+
+- a32664bf3 passed all 42 original integrity tests, including the 34 failures on 0b1521e7, and the current 99-test selection. The mesh path returned a correct recomputation but failed the explicit refusal contract. See the [isolated probe](../../engineering/research/trials/products/README.md#solver-and-measurement-repair-at-a32664bf3).
+- The input map now follows cross-domain validation, measurement and BOM changes. An earlier unit rejection triggered EXP-0279. Constrain both known error paths and preserve the input bytes. The full capture agreed with 76 reruns and 24 carried results. Archived digests identify the earlier commits.
+
 ## Current main replay
 
 - 5cc2c222d changed the document response contract. EXP-0273 now verifies the empty computed mate view and separate persisted record. See the versioned product diagnostics. The pinned source and checks for the prior capture remain available at 5df0758ee. The 2 mm shoulder replacement in W11-13 still needs a dedicated control.
 
-- Reviewed 87d74bdfa after the additional merges. Research 150812dfa exposed two incomplete permission fixtures. The second capture preserves all earlier receipts and checks both full and incomplete identity records. The current main and the two PR 160 heads are separate test targets. No product changes or merges were made.
-- The 381 selected asset and catalogue tests on main passed. Publication and restore validation on the repair branch still require the owning team's fix and independent retest. See [the failure inventory](../../engineering/research/trials/products/diagnostics.json).
+- Reviewed 87d74bdfa after the additional merges. Research 150812dfa exposed two incomplete permission fixtures. The second capture preserves all earlier receipts and checks both full and incomplete identity records. The current main and the three PR 160 revisions are separate test targets. No product changes or merges were made.
+- The 381 selected asset and catalogue tests on main passed. The original publication and restore failures are retained for comparison. See [the failure inventory](../../engineering/research/trials/products/diagnostics.json).
 
 ## Expansion from 8b9b891d0
 

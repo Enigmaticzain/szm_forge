@@ -317,3 +317,35 @@ class Discovery(unittest.TestCase):
             receipt = ev.approved(revision)
             changed = {key for key, v in receipt["inputs"].items() if initial["inputs"][key] != v}
             self.assertEqual(changed, set(scope["changed_inputs"]))
+            observations = {
+                k
+                for k, v in receipt["results"].items()
+                if v["actual"] != initial["results"][k]["actual"]
+            }
+            self.assertEqual(observations, set(scope["changed_observations"]))
+
+    def test_repair_validation_inputs(self):
+        revision = "a32664bf323eac3d0cce969742111b00a366c751"
+        scope = reg.read("trials/products/diagnostics.json")["products"][revision]
+        previous = ev.approved(scope["relative_to"])
+        current = ev.approved(revision)
+        for field, label in (
+            ("inputs", "changed_since_prior_repair"),
+            ("hashes", "changed_paths_since_prior_repair"),
+        ):
+            names = previous[field].keys() | current[field].keys()
+            self.assertEqual(
+                sorted(k for k in names if previous[field].get(k) != current[field].get(k)),
+                scope[label],
+            )
+        self.assertTrue(
+            {
+                "ai_service/solvers/integrity.py",
+                "cad_service/bom_validation.py",
+                "cad_service/measurement_validation.py",
+            }.issubset(scope["changed_paths_since_prior_repair"])
+        )
+        self.assertIn("EXP-0279", scope["changed_since_prior_repair"])
+        for key, value in current["results"].items():
+            self.assertEqual(value["actual"], previous["results"][key]["actual"], key)
+            self.assertEqual(value["status"], "pass", key)

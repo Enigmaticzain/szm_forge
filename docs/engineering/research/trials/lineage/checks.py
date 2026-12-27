@@ -45,3 +45,34 @@ class AssemblyResponse(unittest.TestCase):
         for response in [dict(self.response, revision=7), dict(self.response, extra=None)]:
             with self.assertRaisesRegex(AssertionError, "reopen mismatch"):
                 verify_reopened(self.stored, response, mate_report=True)
+
+
+class MigrationRefusal(unittest.TestCase):
+    def test_wrong_rejection_or_destructive_write(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from unittest.mock import Mock
+        from cad_service.documents import DocumentError
+        from .run import reject_inches
+
+        with TemporaryDirectory() as root:
+            path = Path(root) / "legacy.json"
+            original = b'{"unit":"in"}'
+            path.write_bytes(original)
+            store = Mock()
+            with self.assertRaisesRegex(AssertionError, "inch record accepted"):
+                reject_inches(store, "legacy", path, original)
+            for message in (
+                "unsupported unit",
+                "cannot read CAD document legacy.json: unsupported unit 'cm'",
+                "unsupported CAD document unit 'in'; the kernel authors specs in m",
+            ):
+                store.get.side_effect = DocumentError(message)
+                with self.assertRaisesRegex(AssertionError, "unexpected reason"):
+                    reject_inches(store, "legacy", path, original)
+            store.get.side_effect = DocumentError(
+                "cannot read CAD document legacy.json: unsupported unit 'in'"
+            )
+            path.write_bytes(b'{"unit":"mm"}')
+            with self.assertRaisesRegex(AssertionError, "destructive migration"):
+                reject_inches(store, "legacy", path, original)

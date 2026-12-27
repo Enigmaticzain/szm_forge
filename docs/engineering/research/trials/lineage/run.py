@@ -483,9 +483,25 @@ def dependencies():
     )
 
 
+def reject_inches(store, key, path, bad):
+    from cad_service.documents import DocumentError
+
+    # The newer store validates authored units before schema reconstruction.
+    errors = {
+        f"cannot read CAD document {path.name}: unsupported unit 'in'",
+        "unsupported CAD document unit 'in'; the kernel authors specs in mm",
+    }
+    try:
+        store.get(key)
+    except DocumentError as exc:
+        require(str(exc) in errors, f"unexpected reason for inch rejection: {exc}")
+    else:
+        raise AssertionError("inch record accepted")
+    require(path.read_bytes() == bad, "destructive migration")
+
+
 def migration():
     from ai_service.solvers.units import convert_value
-    from cad_service.documents import DocumentError
 
     with TemporaryDirectory() as root:
         store = DocumentStore(root)
@@ -523,9 +539,7 @@ def migration():
             project(json.dumps(missing))
         bad = json.dumps(dict(source, unit="in")).encode()
         path.write_bytes(bad)
-        with refuses(DocumentError, "unsupported unit"):
-            store.get(key)
-        require(path.read_bytes() == bad, "destructive migration")
+        reject_inches(store, key, path, bad)
         return dict(
             original=project(frozen), reopened=project(migrated), revision=second["revision"]
         )
