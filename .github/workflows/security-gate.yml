@@ -131,7 +131,7 @@ jobs:
           persist-credentials: false
 
       - name: Review dependency changes
-        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec  # actions/dependency-review-action v4 (SHA-pinned)
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec  # actions/dependency-review-action v5.0.1 (SHA-pinned)
         with:
           fail-on-severity: high
           # Never auto-approve a dependency change; the summary is advisory and

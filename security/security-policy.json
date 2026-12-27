@@ -31,7 +31,7 @@
       "sha": "d3f86a106a0bac45b974a628896c90dbdf5c8093"
     },
     "actions/dependency-review-action": {
-      "version": "v4",
+      "version": "v5.0.1",
       "sha": "bbc44d14a204704ccc493733616cd1e93a0321ec"
     },
     "github/codeql-action": {

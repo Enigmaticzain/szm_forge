@@ -40,9 +40,10 @@ concurrency:
 jobs:
   security-gate:
     name: Security gate (reusable)
+    # Caller permissions are inherited by the reusable workflow; granting more
+    # than it declares is rejected by GitHub, so this stays at read-only.
     permissions:
       contents: read
-      security-events: read
     uses: ./.github/workflows/security-gate.yml
 
   build-full-app:
