@@ -1,21 +1,9 @@
 #!/usr/bin/env bash
-# Integrator rehearsal only. Apply each candidate to a fresh copy, never the checkout.
+# The two repairs now live in production. Replay both original acceptance
+# cases against the checked-out files without applying the historical hunks.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 root=$PWD
-report=$root/docs/reports/ops-core-architecture-2027
-scratch=$(mktemp -d /tmp/forge-integration.XXXXXXXX)
-mkdir -p "$scratch/new ui" "$scratch/cad_service" "$scratch/experimental/core_engineering/ui"
-cp -R "new ui/src" "new ui/tsconfig.json" "$scratch/new ui/"
-cp "new ui/build-identity.ts" "$scratch/new ui/"
-ln -s "$root/tests" "$scratch/tests"
-ln -s "$root/new ui/tests" "$scratch/new ui/tests"
-cp cad_service/result_validity.py "$scratch/cad_service/"
-cp experimental/core_engineering/ui/runtime.mjs "$scratch/experimental/core_engineering/ui/"
-ln -s "$root/new ui/node_modules" "$scratch/new ui/node_modules"
-ln -s "$root/data" "$scratch/data"
-cd "$scratch"
-git apply "$report/UI-01.patch" "$report/JOB-02.patch"
 "new ui/node_modules/.bin/tsc" -p "new ui/tsconfig.json" --noEmit
 "$root/.venv-cad/bin/python" -B - <<'PY'
 from cad_service.result_validity import ResultRequestRegistry, ResultValidityError, result_is_current

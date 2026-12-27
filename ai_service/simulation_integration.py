@@ -315,13 +315,13 @@ class SimulationEngine:
                     source_revision=str(params.get("source_revision", "standalone-simulation-integration")),
                 )
                 sigma_pa = float(res.outputs["max_bending_stress"])
-                delta_m = abs(float(res.outputs["tip_deflection"]))
+                delta_m = float(res.outputs["max_abs_deflection"])
                 sf = (yield_pa / sigma_pa) if (yield_pa and sigma_pa > 0.0) else 0.0
                 warnings = list(res.quality.warnings)
                 if not yield_pa:
                     warnings.append("Yield strength not supplied: min_safety_factor=0.0 (unknown, fail-closed).")
                 else:
-                    warnings.append("Safety factor uses nominal root bending stress only (no Kt, fatigue, buckling or code factors).")
+                    warnings.append("Safety factor uses peak nominal bending stress across the span (no Kt, fatigue, buckling or code factors).")
                 return SimulationOutputs(
                     component_name=inputs.component_name,
                     simulation_type=SimulationType.STRUCTURAL,

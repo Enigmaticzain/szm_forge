@@ -1,0 +1,42 @@
+{
+  "base": "0b025df5bba1f5231579585f610ba5debab4b39b",
+  "nativeExit": 1,
+  "failed": [
+    "NAT-01 FAIL same Part, new vertices in both ECS instances",
+    "NAT-02 FAIL cold read resolves both constrained endpoints",
+    "NAT-03 FAIL no local dangling constraint",
+    "NAT-04a FAIL event time wins over arrival order",
+    "NAT-04b FAIL panel JSON round trip restores both observations",
+    "NAT-04c FAIL stream rejects a different asset",
+    "NAT-05 FAIL old mesh withdrawn before next Tick",
+    "NAT-06 FAIL unknown material never becomes steel",
+    "NAT-07 FAIL nested rotation uses parent times child"
+  ],
+  "observed": [
+    "scene_x_m=0.01,0.01",
+    "reloaded_instances=0 constraints=1",
+    "latest=290",
+    "panel_count=0",
+    "[FEA] component=1 solver=SZM.Tet4.LinearStatic nodes=4 elements=1 peak_stress=3428.57 Pa max_displacement=2.22857e-08 m residual=0 iterations=0 source=client_mesh",
+    "[FEA] component=1 solver=SZM.Tet4.LinearStatic nodes=4 elements=1 peak_stress=3428.57 Pa max_displacement=4.45714e-08 m residual=0 iterations=0 source=client_mesh",
+    "resolved_material=MAT-STEEL-STRUCT",
+    "tip_m=6.12323e-17,0,-1"
+  ],
+  "http": {
+    "JOB-01": {
+      "http": 200,
+      "ok": true
+    },
+    "JOB-02": {
+      "before": {
+        "volume_mm3": 20000.0,
+        "units": "mm^3",
+        "result_id": "volume"
+      },
+      "after": null,
+      "valid": true,
+      "recompute": false
+    }
+  },
+  "uiBaseline": "Five Node tests passed, including assertions recording known wrong values. Original sources remain at the base."
+}

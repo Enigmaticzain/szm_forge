@@ -1,5 +1,7 @@
 """Bounded, one-worker Linux metadata benchmark. Run from the repository root."""
 import json
+import cProfile
+import pstats
 import platform
 import resource
 import statistics
@@ -8,6 +10,7 @@ import sys
 import time
 from importlib.metadata import version
 
+from ai_service.solvers.contracts import sha256_snapshot
 from cad_service.part_contract import document_payload_for_definition, load_part_contract
 from cad_service.result_validity import ResultRequestRegistry, result_is_current
 
@@ -34,7 +37,7 @@ def fixture(n):
     return parts
 
 
-def measure(n):
+def measure(n, *, incremental=True, verify=False):
     metrics = {}
 
     def time_call(name, operation, runs=1):
@@ -70,10 +73,11 @@ def measure(n):
     if not current or result_is_current(dict(doc, density_kg_m3=1), evidence):
         raise RuntimeError("CAD mass validity failed")
 
-    project = time_call("rebuild", lambda: Project(restored))
+    project = time_call("rebuild", lambda: Project(restored, incremental=incremental))
     before = project.read("bounds", "i0")
     sibling = project.read("bounds", "i1")
     actor = Actor("user", frozenset({"move", "redo", "undo"}))
+    snapshots = []
     for revision, op, expected_min in [
         (1, dict(op="move", id="i0", placement=placement(20)), -40),
         (2, dict(op="undo"), -60),
@@ -86,6 +90,15 @@ def measure(n):
         if project.read("bounds", "i0")[0][0] != expected_min or project.read("bounds", "i1") != sibling:
             raise RuntimeError("incorrect position after " + op["op"])
 
+        if verify:
+            # Outside the timed region. Compare *every* authored row across
+            # both algorithms. Wall-clock audit stamps necessarily differ.
+            state = project.snapshot()
+            for entry in state["audit"]:
+                entry.pop("time")
+            snapshots.append(sha256_snapshot(state))
+            del state
+
     # Isolate Graph.refresh from transaction validation and copying.
     graph = calculations(parts)
     if graph.read(("bounds", "i0")) != before:
@@ -96,8 +109,11 @@ def measure(n):
     if affected != {("bounds", "i0"), ("inertia", "i0")} or updated != project.read("bounds", "i0"):
         raise RuntimeError("incremental result mismatch")
 
-    return dict(ms=metrics, peak_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
-                json_bytes=len(raw.encode()))
+    result = dict(ms=metrics, peak_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,
+                  json_bytes=len(raw.encode()))
+    if verify:
+        result["state_digests"] = snapshots
+    return result
 
 
 def summary(n):
@@ -116,8 +132,37 @@ def summary(n):
                 ms={k: stats([r["ms"][k] for r in runs]) for k in first["ms"]})
 
 
+def compare_edits():
+    """Matched full and incremental runs in fresh processes, one worker at a time."""
+    for n in SIZES[1:]:
+        runs = {mode: json.loads(subprocess.check_output(
+            [sys.executable, "-m", "experimental.core_engineering.benchmark", str(n), mode], text=True,
+        )) for mode in ("full", "incremental")}
+        if runs["full"]["state_digests"] != runs["incremental"]["state_digests"]:
+            raise RuntimeError("incremental and full projects diverged")
+        yield {"n": n, **runs}
+
+
+def profile_move(incremental):
+    project = Project(envelope("p", fixture(10_000)), incremental=incremental)
+    actor = Actor("user", frozenset({"move"}))
+    move = dict(id="c1", project="p", expected=1, ops=[dict(op="move", id="i0", placement=placement(20))])
+    profile = cProfile.Profile()
+    profile.runcall(project.commit, actor, move)
+    pstats.Stats(profile).strip_dirs().sort_stats("cumulative").print_stats(25)
+
+
 if __name__ == "__main__":
-    if len(sys.argv) == 2 and int(sys.argv[1]) in SIZES:
+    if sys.argv[1:] == ["--compare"]:
+        print(json.dumps(dict(python=platform.python_version(), samples=1,
+                              results=list(compare_edits())), indent=2))
+    elif sys.argv[1:] == ["--profile"]:
+        for mode in (False, True):
+            print(f"Incremental = {mode}")
+            profile_move(mode)
+    elif len(sys.argv) == 3 and int(sys.argv[1]) in SIZES and sys.argv[2] in {"full", "incremental"}:
+        print(json.dumps(measure(int(sys.argv[1]), incremental=sys.argv[2] == "incremental", verify=True)))
+    elif len(sys.argv) == 2 and int(sys.argv[1]) in SIZES:
         print(json.dumps(measure(int(sys.argv[1]))))
     elif len(sys.argv) == 1:
         print(json.dumps(dict(

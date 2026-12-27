@@ -64,9 +64,12 @@ MEASUREMENT_SUMMARY_KEYS = (
 
 from cad_service import family_records
 from cad_service.material_trace import material_snapshot
+from cad_service.measurement_validation import check_scalar, measurement as validate_measurement
+from cad_service.bom_validation import positive
 from cad_service.result_validity import (
     RESULT_VALIDITY_VERSION, ResultRequest, ResultRequestRegistry, ResultValidityError,
     StaleResultError, migrate_result_validity, result_is_current,
+    document_fingerprints, document_revision, requires_generator_evidence,
 )
 
 
@@ -257,6 +260,14 @@ class DocumentStore:
         return unit
 
     @staticmethod
+    def _check_density(value: Optional[float]) -> None:
+        if value is not None:
+            try:
+                positive(value, "material density")
+            except ValueError as exc:
+                raise DocumentError("invalid material density") from exc
+
+    @staticmethod
     def _validate_frame(coordinate_frame: str) -> str:
         if not isinstance(coordinate_frame, str) or not coordinate_frame.strip():
             raise DocumentError("coordinate frame must be a non-empty string")
@@ -364,21 +375,51 @@ class DocumentStore:
         except ResultValidityError as exc:
             raise DocumentError(f"invalid saved result metadata: {exc}") from exc
         if "derived_results" not in checked:
+            if isinstance(legacy, dict) and legacy.get("state") == "current":
+                try:
+                    revision = legacy.get("source_revision")
+                    if (type(revision) is not int or revision != document["revision"]
+                            or legacy.get("authority") != "derived_measurement"):
+                        raise ValueError("stale measurement")
+                    if ("fingerprints" in legacy or requires_generator_evidence(document["spec"])):
+                        if legacy.get("fingerprints") != document_fingerprints(document):
+                            raise ValueError("measurement source or geometry generator changed")
+                    if "summary" in legacy:
+                        validate_measurement(legacy["summary"], document.get("density_kg_m3"),
+                                             document["spec"], summary=True)
+                    else:
+                        # The persistence variant of schema 2 stored flat scalars.
+                        positive(legacy.get("volume_mm3"), "historical volume")
+                        check_scalar("volume", legacy, document)
+                        if "mass_kg" in legacy:
+                            positive(legacy["mass_kg"], "historical mass")
+                            check_scalar("mass", legacy, document)
+                except (ValueError, TypeError, KeyError, OverflowError):
+                    legacy = {**legacy, "state": "stale", "stale_reason": "invalid_measurement_summary"}
             checked["derived_results"] = legacy
         return checked
 
     def _migrate(self, document: dict[str, Any], path: Path) -> tuple[dict[str, Any], bool]:
         """Return a current-schema document and whether it must be rewritten."""
-        try:
-            version = int(document.get("schema_version", 0))
-        except (TypeError, ValueError) as exc:
-            raise DocumentError(f"cannot read CAD document {path.name}: invalid schema_version") from exc
-        if version < 0:
+        version = document.get("schema_version", 0)
+        if type(version) is not int or version < 0:
             raise DocumentError(f"cannot read CAD document {path.name}: invalid schema_version")
         if version > self.SCHEMA_VERSION:
             raise UnsupportedSchema(
                 f"document schema {version} is newer than supported schema {self.SCHEMA_VERSION}"
             )
+        # Check authored evidence before schema-zero reconstruction can drop it.
+        # Later schema versions also support named datums. Preserve those unchanged.
+        self._validate_unit(document.get("unit", self.DEFAULT_UNIT))
+        self._validate_unit(document.get("model_unit", self.DEFAULT_UNIT))
+        frame = document.get("coordinate_frame", self.DEFAULT_COORDINATE_FRAME)
+        self._validate_frame(frame)
+        if version == 0 and frame != self.DEFAULT_COORDINATE_FRAME:
+            raise DocumentError(f"cannot migrate prototype coordinate frame {frame!r}")
+        if "requiredExtension" in document or "requiredExtensions" in document:
+            raise UnsupportedSchema("unsupported required CAD extension")
+        document.setdefault("revision", 1)
+        self._check_density(document.get("density_kg_m3"))
         migrated = False
         # Drawing metadata was added after schema v3; expose an
         # explicit null when opening an older saved document.
@@ -392,12 +433,10 @@ class DocumentStore:
             except (ValueError, AttributeError, TypeError) as exc:
                 raise DocumentError(f"cannot read CAD document {path.name}: invalid id") from exc
             document = {
-                **{key: document[key] for key in ("derived_result_records", "result_validity_version")
-                   if key in document},
+                **document,
                 "schema_version": self.SCHEMA_VERSION,
                 "id": document_id,
                 "name": document.get("name") or "Imported CAD document",
-                "revision": 1,
                 "spec": document["spec"],
                 "material_id": document.get("material_id"),
                 "density_kg_m3": document.get("density_kg_m3"),
@@ -412,7 +451,7 @@ class DocumentStore:
                     "source_revision": None,
                     "authority": "derived_measurement",
                 },
-                "write_audit": [],
+                "write_audit": document.get("write_audit", []),
             }
             version = 1
             migrated = True
@@ -464,12 +503,9 @@ class DocumentStore:
             }
             migrated = True
         try:
-            revision = int(document.get("revision", 1))
-        except (TypeError, ValueError) as exc:
+            document_revision(document)
+        except ResultValidityError as exc:
             raise DocumentError(f"cannot read CAD document {path.name}: invalid revision") from exc
-        if revision < 1:
-            raise DocumentError(f"cannot read CAD document {path.name}: invalid revision")
-        document["revision"] = revision
         try:
             document_id = str(uuid.UUID(str(document.get("id"))))
             path_id = str(uuid.UUID(path.stem))
@@ -563,6 +599,7 @@ class DocumentStore:
         changes them, because reinterpreting existing numbers in another unit
         would silently rescale the model.
         """
+        self._check_density(density_kg_m3)
         now = self._now()
         document: dict[str, Any] = {
             "schema_version": self.SCHEMA_VERSION,
@@ -804,11 +841,16 @@ class DocumentStore:
             document = self._read_locked(document_id)
             if document["revision"] != expected_revision:
                 raise self._revision_conflict(document, expected_revision, reason="measurement source revision is stale")
+            try:
+                validate_measurement(measurement, document.get("density_kg_m3"), document["spec"])
+            except (ValueError, TypeError, KeyError, OverflowError) as exc:
+                raise ResultValidityError(f"invalid derived measurement: {exc}") from exc
             document["derived_results"] = {
                 "state": "current",
                 "source_revision": expected_revision,
                 "authority": "derived_measurement",
                 "measured_at": self._now(),
+                "fingerprints": document_fingerprints(document),
                 "summary": summary,
             }
             self._write(document)
@@ -849,6 +891,7 @@ class DocumentStore:
                     raise self._revision_conflict(document, expected_revision, reason="stale document revision")
                 reapplied = True
             changed = False
+            self._check_density(density_kg_m3)
             previous_material = document.get("material_id")
             previous_density = document.get("density_kg_m3")
             if name is not None:

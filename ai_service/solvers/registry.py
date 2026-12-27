@@ -1,7 +1,7 @@
 """Authoritative Plan 04 solver registry with strict input/output quality gates."""
 from __future__ import annotations
 
-import math
+import copy
 import time
 from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
 
@@ -22,6 +22,7 @@ from .contracts import (
     utc_now_iso,
 )
 from .errors import FailureCode, SolverError
+from .integrity import validate_physics
 
 # Handler returns (outputs, quality, fields). Raises SolverError on any failure.
 SolverHandler = Callable[[Mapping[str, Any], SolveContext], Tuple[Dict[str, Any], QualityMetrics, Dict[str, FieldSummary]]]
@@ -105,7 +106,7 @@ class SolverRegistry:
         progress: Optional[Callable[[float, str], None]] = None,
         _prevalidated: Optional[Mapping[str, Any]] = None,
     ) -> SolverResult:
-        if not isinstance(source_revision, str) or not source_revision:
+        if not isinstance(source_revision, str) or not source_revision.strip():
             raise SolverError(FailureCode.INVALID_INPUT, "source_revision must be a non-empty string", field="source_revision")
         if _prevalidated is not None:
             desc = self.get_descriptor(solver_id)
@@ -122,7 +123,7 @@ class SolverRegistry:
         ctx.update(0.0, "validated_inputs")
         started = time.perf_counter()
         try:
-            outputs, quality, fields = handler(normalized, ctx)
+            outputs, quality, fields = handler(copy.deepcopy(normalized), ctx)
         except SolverError:
             raise
         except Exception as exc:  # never leak a success-shaped partial on internal bugs
@@ -136,31 +137,23 @@ class SolverRegistry:
         units = desc.validate_outputs(outputs)
         if not isinstance(quality, QualityMetrics):
             raise SolverError(FailureCode.OUTPUT_VALIDATION_FAILED, "Handler must return QualityMetrics")
-        if not quality.converged:
+        if quality.converged is False:
             raise SolverError(
                 FailureCode.NOT_CONVERGED,
                 f"{solver_id} did not converge (residual={quality.residual_norm})",
                 details={"iterations": quality.iterations, "residual_norm": quality.residual_norm},
             )
-        failed_conservation = [c.name for c in quality.conservation if not c.passed]
-        if failed_conservation:
-            raise SolverError(
-                FailureCode.OUTPUT_VALIDATION_FAILED,
-                f"{solver_id} violated conservation checks: {failed_conservation}",
-                details={"failed_checks": failed_conservation},
-            )
-        for fname, fsum in (fields or {}).items():
-            if not isinstance(fsum, FieldSummary):
-                raise SolverError(FailureCode.OUTPUT_VALIDATION_FAILED, f"Field {fname} must be FieldSummary")
-            if fname not in units and fname not in {f.name for f in desc.input_fields}:
-                # Field names may mirror an output (checked against output spec) or be an auxiliary profile;
-                # unit compatibility is enforced when names match an output.
-                pass
-            elif fname in units and units[fname] != fsum.unit:
-                raise SolverError(
-                    FailureCode.OUTPUT_VALIDATION_FAILED,
-                    f"Field {fname} unit {fsum.unit} does not match declared output unit {units[fname]}",
-                )
+        if not isinstance(fields, dict) or any(not isinstance(f, FieldSummary) for f in fields.values()):
+            raise SolverError(FailureCode.OUTPUT_VALIDATION_FAILED, "Expected a map of field summaries")
+        for name, summary in fields.items():
+            if name != summary.name or (name in units and units[name] != summary.unit):
+                raise SolverError(FailureCode.OUTPUT_VALIDATION_FAILED, f"Field {name} name or units mismatch")
+        try:
+            raw_quality = quality.to_dict()
+        except (AttributeError, TypeError) as exc:
+            raise SolverError(FailureCode.OUTPUT_VALIDATION_FAILED, "Malformed quality evidence") from exc
+        # Reuse the samples in memory. Avoid serializing or deep-copying every point.
+        validate_physics(desc, normalized, outputs, raw_quality, {name: vars(f) for name, f in fields.items()})
 
         warnings = list(quality.warnings)
         if desc.status == CapabilityStatus.EXPERIMENTAL:

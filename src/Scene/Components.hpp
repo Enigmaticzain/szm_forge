@@ -2,6 +2,7 @@
 
 #include "../Geometry/MathTypes.hpp"
 #include "Entity.hpp"
+#include <array>
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -104,6 +105,16 @@ namespace SZM::SceneGraph {
         Geometry::Vector3 rotation{0.0, 0.0, 0.0};
         Geometry::Vector3 scale{1.0, 1.0, 1.0};
         bool dirty = true;
+
+        // Column vectors. The linear basis also carries shear from rotated,
+        // non-uniformly scaled ancestors. Euler and scale remain display fields.
+        using Basis = std::array<Geometry::Vector3, 3>;
+        Basis linear{{{1,0,0}, {0,1,0}, {0,0,1}}};
+        Basis orientation = linear;
+
+        Geometry::Vector3 TransformPoint(const Geometry::Vector3& p) const {
+            return position + linear[0] * p.x + linear[1] * p.y + linear[2] * p.z;
+        }
     };
 
     /**

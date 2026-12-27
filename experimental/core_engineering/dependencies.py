@@ -1,7 +1,7 @@
 """Demand-driven, single-writer calculation graph. Inputs are never worker output."""
 from collections import defaultdict
 from concurrent.futures import CancelledError
-from copy import deepcopy
+from copy import copy, deepcopy
 from graphlib import TopologicalSorter
 from math import prod
 
@@ -35,6 +35,17 @@ class Graph:
 
     def dirty(self):
         return self._rules.keys() - self._cache.keys()
+
+    def fork(self, changes):
+        """Stage a private update, sharing the fixed topology and unchanged values.
+
+        Graph never mutates a source or cached value in place and all read
+        results are detached. Copy only the two maps that refresh/read write.
+        """
+        candidate = copy(self)
+        candidate._sources = self._sources.copy()
+        candidate._cache = self._cache.copy()
+        return candidate, candidate.refresh(changes)
 
     def refresh(self, changes):
         """Copy on write. Invalidating an input touches only downstream nodes."""

@@ -14,19 +14,45 @@
 #include <bit>
 #include <cmath>
 #include <map>
+#include <limits>
 
 namespace SZM {
 
 static std::atomic<int64_t> s_LastBridgeFailureNs{0};
 
 namespace {
+bool ValidDimensions(float area, float thickness) {
+    return std::isfinite(area) && std::isfinite(thickness) && area > 0 && thickness > 0;
+}
+
+bool AssignMaterial(SimulationComponent& comp, const std::string& materialId) {
+    const auto material = Materials::MaterialDatabase::GetInstance().GetMaterial(materialId);
+    auto positiveFloat = [](double x) {
+        return x >= std::numeric_limits<float>::min() && x <= std::numeric_limits<float>::max();
+    };
+    if (materialId.empty() || !material || !positiveFloat(material->density) ||
+        !positiveFloat(material->youngsModulus * 1.0e9) ||
+        !positiveFloat(material->yieldStrength * 1.0e6) ||
+        !(material->poissonsRatio > -1 && material->poissonsRatio < 0.5) ||
+        !(material->thermalConductivity >= 0 &&
+          material->thermalConductivity <= std::numeric_limits<float>::max())) return false;
+
+    comp.materialId = material->id;
+    comp.materialName = material->name;
+    comp.density = static_cast<float>(material->density);
+    comp.youngsModulus = static_cast<float>(material->youngsModulus * 1.0e9);
+    comp.yieldStrength = static_cast<float>(material->yieldStrength * 1.0e6);
+    comp.thermalConductivity = static_cast<float>(material->thermalConductivity);
+    return true;
+}
+
 std::string CcxInputSignature(const SimulationComponent& component) {
     const auto bits = [](float value) {
         return std::to_string(std::bit_cast<uint32_t>(value));
     };
-    return bits(component.appliedForce) + ":" + bits(component.area) + ":" +
+    return std::to_string(component.feaInputRevision) + ":" + bits(component.appliedForce) + ":" + bits(component.area) + ":" +
            bits(component.thickness) + ":" + bits(component.youngsModulus) + ":" +
-           bits(component.yieldStrength) + ":" + bits(component.density);
+           bits(component.yieldStrength) + ":" + bits(component.density) + ":" + component.materialId;
 }
 
 std::vector<std::array<uint32_t, 3>> ExtractBoundaryTriangles(
@@ -203,16 +229,15 @@ void SimulationEngine::Tick(double deltaTime) {
         auto& comp = *compPtr;
 
         const std::string inputSignature = CcxInputSignature(comp);
-        const bool resultsAreCurrent = m_CcxSuccessfulSignatures[comp.id] == inputSignature;
-        if (!resultsAreCurrent) {
-            comp.feaResultAvailable = false;
-            comp.feaNodePositions.clear();
-            comp.feaTet4Elements.clear();
-            comp.feaSurfaceTriangles.clear();
-            comp.nodalStressField.clear();
-            comp.nodalDisplacementField.clear();
+        const bool resultsAreCurrent = comp.feaResultAvailable &&
+            m_CcxSuccessfulSignatures[comp.id] == inputSignature;
+        if (comp.feaResultAvailable && !resultsAreCurrent) {
+            InvalidateFea(comp);
+            SyncComponentToEcs(comp);
         }
-        if (comp.appliedForce != 0.0f && !bridgeInCooldown && !resultsAreCurrent) {
+        // Failed or stale explicit meshes require resubmission. Never switch
+        // silently to a bridge calculation with no matching mesh or BCs.
+        if (comp.appliedForce != 0.0f && !comp.explicitTet4 && !bridgeInCooldown && !resultsAreCurrent) {
             std::lock_guard<std::mutex> lock(m_CcxMutex);
             if (m_CcxThreads.find(comp.id) == m_CcxThreads.end()) {
                 jobsToDispatch.push_back(comp.id);
@@ -228,6 +253,8 @@ void SimulationEngine::Tick(double deltaTime) {
             ? std::min(1.0f, (comp.temperature - AMBIENT_TEMP_K) / (MAX_TEMP_K - AMBIENT_TEMP_K))
             : 0.0f;
         comp.isDangerous = (comp.stressRatio > 0.8f) || (comp.tempRatio > 0.8f);
+        // Preserve the same active mesh result in the ECS and legacy views.
+        if (comp.feaResultAvailable) SyncComponentToEcs(comp);
     }
 
     for (uint32_t cid : jobsToDispatch) {
@@ -282,9 +309,14 @@ void SimulationEngine::Shutdown() {
 
 uint32_t SimulationEngine::AddComponent(const std::string& name) {
     auto comp = std::make_unique<SimulationComponent>();
+    comp->name = name;
+    return RegisterComponent(std::move(comp));
+}
+
+uint32_t SimulationEngine::RegisterComponent(std::unique_ptr<SimulationComponent> comp) {
     comp->id = m_NextComponentId;
     comp->generation = m_NextComponentGeneration++;
-    comp->name = name;
+    const auto& name = comp->name;
     if (m_Scheduler && m_Scheduler->GetCouplingManager()) {
         m_Scheduler->GetCouplingManager()->RegisterComponent(comp.get());
     }
@@ -329,10 +361,20 @@ uint32_t SimulationEngine::AddComponent(const std::string& name,
                                         const std::string& materialId,
                                         float area,
                                         float thickness) {
-    const uint32_t id = AddComponent(name);
-    SetComponentGeometry(id, area, thickness);
-    SetComponentMaterial(id, materialId);
-    return id;
+    auto comp = std::make_unique<SimulationComponent>();
+    if (!ValidDimensions(area, thickness) || !AssignMaterial(*comp, materialId)) {
+        std::cerr << "[SZM Simulation] Rejected invalid dimensions or material\n";
+        return 0;
+    }
+    comp->name = name;
+    comp->area = area;
+    comp->thickness = thickness;
+    return RegisterComponent(std::move(comp));
+}
+
+bool SimulationEngine::CanUseMaterial(const std::string& materialId) {
+    SimulationComponent candidate;
+    return AssignMaterial(candidate, materialId);
 }
 
 void SimulationEngine::RemoveComponent(uint32_t id) {
@@ -386,23 +428,32 @@ const SimulationComponent* SimulationEngine::GetComponent(uint32_t id) const {
     return (it != m_Components.end()) ? it->get() : nullptr;
 }
 
+void SimulationEngine::InvalidateFea(SimulationComponent& comp) {
+    ++comp.feaInputRevision;
+    m_CcxSuccessfulSignatures.erase(comp.id);
+    comp.feaResultAvailable = false;
+    comp.feaNodePositions.clear();
+    comp.feaTet4Elements.clear();
+    comp.feaSurfaceTriangles.clear();
+    comp.nodalStressField.clear();
+    comp.nodalDisplacementField.clear();
+    comp.feaSolver.clear();
+    comp.feaMeshSource.clear();
+    comp.maxDisplacement = 0;
+    comp.stress = comp.area > 0 ? comp.appliedForce / comp.area : 0;
+    comp.stressRatio = comp.yieldStrength > 0 ? comp.stress / comp.yieldStrength : 0;
+    comp.isDangerous = comp.stressRatio > 0.8f || comp.tempRatio > 0.8f;
+}
+
 bool SimulationEngine::SetComponentMaterial(uint32_t id, const std::string& materialId) {
     auto* comp = GetComponent(id);
     if (!comp) {
         return false;
     }
 
-    const auto material = Materials::MaterialDatabase::GetInstance().GetMaterial(materialId);
-    if (!material.has_value()) {
-        return false;
-    }
-
-    comp->materialId = material->id;
-    comp->materialName = material->name;
-    comp->density = static_cast<float>(material->density);
-    comp->youngsModulus = static_cast<float>(material->youngsModulus * 1.0e9);
-    comp->yieldStrength = static_cast<float>(material->yieldStrength * 1.0e6);
-    comp->thermalConductivity = static_cast<float>(material->thermalConductivity);
+    const auto previous = CcxInputSignature(*comp);
+    if (!AssignMaterial(*comp, materialId)) return false;
+    if (previous != CcxInputSignature(*comp)) InvalidateFea(*comp);
     SyncComponentToEcs(*comp);
     return true;
 }
@@ -413,11 +464,14 @@ bool SimulationEngine::SetComponentGeometry(uint32_t id, float area, float thick
         return false;
     }
 
-    if (!std::isfinite(area) || !std::isfinite(thickness) || area <= 0.0f || thickness <= 0.0f) {
+    if (!ValidDimensions(area, thickness)) {
         return false;
     }
-    comp->area = area;
-    comp->thickness = thickness;
+    if (comp->area != area || comp->thickness != thickness) {
+        comp->area = area;
+        comp->thickness = thickness;
+        InvalidateFea(*comp);
+    }
     SyncComponentToEcs(*comp);
     return true;
 }
@@ -425,7 +479,10 @@ bool SimulationEngine::SetComponentGeometry(uint32_t id, float area, float thick
 void SimulationEngine::SetForce(uint32_t id, float force) {
     if (std::isfinite(force)) {
         if (auto* comp = GetComponent(id)) {
-            comp->appliedForce = force;
+            if (comp->appliedForce != force) {
+                comp->appliedForce = force;
+                InvalidateFea(*comp);
+            }
             SyncComponentToEcs(*comp);
         }
     }
@@ -446,7 +503,7 @@ void SimulationEngine::DispatchCalculiXJob(uint32_t componentId) {
     }
 
     auto* comp = GetComponent(componentId);
-    if (!comp) return;
+    if (!comp || comp->explicitTet4) return;
 
     const float force    = comp->appliedForce;
     const float area     = comp->area;
@@ -618,6 +675,8 @@ bool SimulationEngine::SubmitTet4Mesh(uint32_t componentId, const Tet4MeshPayloa
         std::cerr << "[FEA] Unknown component " << componentId << "\n";
         return false;
     }
+    if (!CanUseMaterial(component->materialId) || !std::isfinite(component->yieldStrength) ||
+        component->yieldStrength <= 0) return false;
     if (mesh.nodes.size() < 4 || mesh.elements.empty()) {
         std::cerr << "[FEA] Rejected mesh for component " << componentId
                   << ": need at least one tetrahedron\n";
@@ -664,52 +723,32 @@ bool SimulationEngine::SubmitTet4Mesh(uint32_t componentId, const Tet4MeshPayloa
             return false;
         }
     }
-    {
-        std::lock_guard<std::mutex> lock(m_CcxMutex);
-        if (m_CcxThreads.count(componentId) != 0) {
-            std::cerr << "[FEA] A solver job is already running for component "
-                      << componentId << "\n";
-            return false;
-        }
-    }
-
-    const uint64_t generation = component->generation;
-    const std::string signature = CcxInputSignature(*component);
-    {
-        // Claim the signature up-front: the tick loop must not launch a parallel
-        // bridge job for a component whose mesh is already being solved.
-        std::lock_guard<std::mutex> lock(m_CcxMutex);
-        m_CcxSuccessfulSignatures[componentId] = signature;
-    }
-    const auto abandon = [this, componentId, signature]() {
-        std::lock_guard<std::mutex> lock(m_CcxMutex);
-        const auto it = m_CcxSuccessfulSignatures.find(componentId);
-        if (it != m_CcxSuccessfulSignatures.end() && it->second == signature) {
-            m_CcxSuccessfulSignatures.erase(it);
-        }
-    };
-    const std::string materialId = component->materialId;
-    const float yieldStrength = component->yieldStrength;
-    const std::string source = mesh.source;
-
 #if !defined(SZM_HAS_FEA_MODULE)
-    (void)generation;
-    (void)signature;
-    (void)materialId;
-    (void)yieldStrength;
-    (void)source;
-    std::cerr << "[FEA] This build has no FEA module (SZM_HAS_FEA_MODULE); "
-                 "mesh accepted by no solver is available\n";
+    std::cerr << "[FEA] This build has no FEA module (SZM_HAS_FEA_MODULE)\n";
     return false;
 #else
-    std::thread worker([this, componentId, generation, signature, materialId,
-                        yieldStrength, source, mesh, abandon]() {
+    // Changes to geometry, connectivity, constraints, loads or provenance
+    // all require a new payload. Give even identical submissions a new
+    // revision and copy the entire payload into that revision's worker.
+    std::lock_guard<std::mutex> submissionLock(m_CcxMutex);
+    if (m_ShuttingDown || m_CcxThreads.count(componentId) != 0) return false;
+    component->explicitTet4 = true;
+    InvalidateFea(*component);
+    SyncComponentToEcs(*component);
+    const uint64_t generation = component->generation;
+    const std::string signature = CcxInputSignature(*component);
+    const std::string materialId = component->materialId;
+    const float yieldStrength = component->yieldStrength;
+    m_CcxThreads.try_emplace(componentId, [this, componentId, generation, signature, materialId,
+                                          yieldStrength, mesh]() {
         // Every exit path (success or failure) must let Tick() reap the thread,
         // otherwise the component stays permanently "in flight".
         struct FinishGuard {
             SimulationEngine* engine;
             uint32_t id;
+            bool queued = false;
             ~FinishGuard() {
+                if (queued) return;
                 std::lock_guard<std::mutex> lock(engine->m_CcxMutex);
                 if (!engine->m_ShuttingDown) {
                     engine->m_FinishedCcxIds.push_back(id);
@@ -746,7 +785,6 @@ bool SimulationEngine::SubmitTet4Mesh(uint32_t componentId, const Tet4MeshPayloa
         solver.AssembleSystem();
         if (!solver.IsMeshValid()) {
             std::cerr << "[FEA] Mesh rejected: " << solver.GetValidationError() << "\n";
-            abandon();
             return;
         }
         solver.ApplyBoundaryConditions();
@@ -755,7 +793,6 @@ bool SimulationEngine::SubmitTet4Mesh(uint32_t componentId, const Tet4MeshPayloa
         if (!solved || !diagnostics.converged) {
             std::cerr << "[FEA] Solver did not converge: " << diagnostics.errorCode
                       << " " << diagnostics.message << "\n";
-            abandon();
             return;
         }
         solver.CalculateStresses();
@@ -765,7 +802,7 @@ bool SimulationEngine::SubmitTet4Mesh(uint32_t componentId, const Tet4MeshPayloa
         update.generation = generation;
         update.inputSignature = signature;
         update.solver = "SZM.Tet4.LinearStatic";
-        update.meshSource = source;
+        update.meshSource = mesh.source;
 
         double maxDisplacement = 0.0;
         double maxNodalStress = 0.0;
@@ -774,9 +811,10 @@ bool SimulationEngine::SubmitTet4Mesh(uint32_t componentId, const Tet4MeshPayloa
         update.nodalDisplacement.reserve(feaMesh.Nodes.size());
         for (const auto& node : feaMesh.Nodes) {
             const double displacement = node.Displacement.norm();
-            if (!std::isfinite(displacement) || !std::isfinite(node.VonMisesStress)) {
-                std::cerr << "[FEA] Non-finite field at node " << node.ID << "; discarding\n";
-                abandon();
+            if (!std::isfinite(displacement) || !std::isfinite(node.VonMisesStress) ||
+                displacement > std::numeric_limits<float>::max() ||
+                std::abs(node.VonMisesStress) > std::numeric_limits<float>::max()) {
+                std::cerr << "[FEA] Unrepresentable field at node " << node.ID << "; discarding\n";
                 return;
             }
             maxDisplacement = std::max(maxDisplacement, displacement);
@@ -793,6 +831,8 @@ bool SimulationEngine::SubmitTet4Mesh(uint32_t componentId, const Tet4MeshPayloa
 
         const double peakStress = diagnostics.maxElementVonMisesPa > 0.0
             ? diagnostics.maxElementVonMisesPa : maxNodalStress;
+        if (!std::isfinite(peakStress) || peakStress > std::numeric_limits<float>::max() ||
+            peakStress / yieldStrength > std::numeric_limits<float>::max()) return;
         update.stress = static_cast<float>(peakStress);
         update.maxDisplacement = static_cast<float>(maxDisplacement);
         update.stressRatio = yieldStrength > 0.0f
@@ -807,21 +847,21 @@ bool SimulationEngine::SubmitTet4Mesh(uint32_t componentId, const Tet4MeshPayloa
                   << " max_displacement=" << update.maxDisplacement << " m"
                   << " residual=" << diagnostics.relativeResidual
                   << " iterations=" << diagnostics.iterations
-                  << " source=" << source << "\n";
+                  << " source=" << mesh.source << "\n";
 
         {
             std::lock_guard<std::mutex> lock(m_CcxMutex);
             if (m_ShuttingDown) {
                 return;
             }
+            // Publish completion together with the result so a caller can
+            // immediately submit the next mesh after observing success.
             m_PendingCcxResults.push_back(std::move(update));
+            m_FinishedCcxIds.push_back(componentId);
+            finishGuard.queued = true;
         }
     });
 
-    {
-        std::lock_guard<std::mutex> lock(m_CcxMutex);
-        m_CcxThreads[componentId] = std::move(worker);
-    }
     return true;
 #endif
 }

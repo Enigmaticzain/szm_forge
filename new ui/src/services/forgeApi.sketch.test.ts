@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { addConstraint, createPlateSketch } from '../offline/sketchModel';
+
 const rectangle = {
   units: 'mm' as const,
   plane: { origin: [0, 0, 0] as [number, number, number], normal: [0, 0, 1] as [number, number, number] },
@@ -33,6 +35,21 @@ afterEach(() => {
 });
 
 describe('sketch extrusion API units and backend authority', () => {
+  it('reports duplicate constraints and refuses an incompatible model despite a usable flat cache', async () => {
+    const api = await loadForgeApi(false);
+    const model = createPlateSketch();
+    const duplicate = addConstraint(model, 'distance', ['p2', 'p1'], { value: 100 });
+    const input = { ...rectangle, model };
+    const solved = await api.solveSketch(input);
+    expect(solved?.solved).toBe(true);
+    expect(solved?.redundant_constraints).toEqual([duplicate]);
+    const conflict = addConstraint(model, 'distance', ['p1', 'p2'], { value: 120 });
+    const failed = await api.solveSketch(input);
+    expect(failed?.solved).toBe(false);
+    expect(failed?.conflicting_constraints).toContain(conflict);
+    expect((await api.extrudeSketch(input, 6, 'mm'))?.ok).toBe(false);
+  });
+
   it('converts metre depths once in offline mode', async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);

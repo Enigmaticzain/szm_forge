@@ -70,6 +70,7 @@ MAIN_TEST_EXTRA_TUS = [
     "src/Physics/PhysicsEngine.cpp",
     "src/Math/ConstraintSolver.cpp",
     "src/Assembly/AssemblyGraph.cpp",
+    "src/Assembly/AttachmentManager.cpp",
     "src/Assembly/KinematicSolver.cpp",
     "src/Assembly/InterferenceCheck.cpp",
     "src/Simulation/SimulationEngine.cpp",

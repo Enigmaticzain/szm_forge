@@ -29,3 +29,10 @@ def test_api_validation_and_kernel_unavailable(tmp_path, monkeypatch):
     response = client.post('/cad/import', json={'file_path': str(path)})
     assert response.status_code == 503
     assert 'OpenCascade unavailable' in response.json()['detail']
+
+
+def test_top_level_uvicorn_entry_resolves_the_bridge_kernel(monkeypatch):
+    from ai_service import external_engine_bridge as bridge
+    monkeypatch.setattr(bridge, "__package__", "")
+    assert bridge._cad_kernel() is cad_kernel
+    assert callable(bridge._cad_kernel().import_mesh)

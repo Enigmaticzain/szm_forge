@@ -493,3 +493,81 @@ def test_cli_end_to_end_with_system_python(tmp_path):
     ran = run("cases", "run", "spring-case", "--record-baseline")
     assert ran.returncode == 0, ran.stderr
     assert json.loads(ran.stdout)["comparison"]["passed"] is True
+
+
+@pytest.mark.parametrize("bad", ["convergence", "conservation", "residual", "missing", "units", "revision"])
+def test_no_terminal_success_for_invalid_worker_output(tmp_path, monkeypatch, bad):
+    """Even faulty producer output must be checked before committing success."""
+    registry = create_default_registry()
+    solve = registry.solve_sync
+
+    def faulty_worker(*args, **kwargs):
+        from dataclasses import replace
+        result = solve(*args, **kwargs)
+        if bad == "convergence":
+            result.quality.converged = "false"  # truthy under bool("false")
+        elif bad in {"conservation", "residual"}:
+            check = result.quality.conservation[0]
+            result.quality.conservation[0] = (
+                replace(check, passed=False) if bad == "conservation" else replace(check, value=check.tolerance + 1)
+            )
+        elif bad == "missing":
+            result.outputs.clear()
+        elif bad == "units":
+            result.units["tip_deflection"] = "mm"
+        elif bad == "revision":
+            result.provenance = replace(result.provenance, source_revision="another")
+        return result
+
+    monkeypatch.setattr(registry, "solve_sync", faulty_worker)
+    with JobManager(registry, tmp_path, resource_probe=_plenty_resources) as jobs:
+        job = jobs.submit("beam.cantilever.fe_static", {
+            "length": 0.1, "width": 0.02, "height": 0.01,
+            "youngs_modulus": 2e11, "poisson_ratio": 0.3, "tip_force": 10,
+        }, source_revision="1")
+        status = jobs.wait(job["job_id"])
+        assert status["state"] == "FAILED" and status["ok"] is False
+        assert status["error"]["code"] == "OUTPUT_VALIDATION_FAILED"
+        assert not (jobs.jobs_dir / job["job_id"] / "result.json").exists()
+
+
+@pytest.mark.parametrize("bad", ["scalar", "request", "job", "legacy", "status", "encoding", "absent"])
+def test_changed_or_unverified_job_is_preserved_but_not_returned(tmp_path, bad):
+    with PhysicsSimulationService(tmp_path, resource_probe=_plenty_resources) as svc:
+        result = svc.solve_and_wait("mechanism.spring.linear", {
+            "stiffness": 1000.0, "displacement": 0.01,
+        }, source_revision="r1")
+        assert result.outputs["force"] == 10.0
+        folder = svc.jobs.jobs_dir / result.job_id
+    path = folder / "result.json"
+    if bad == "encoding":
+        path.write_bytes(b"\xff")
+    elif bad == "absent":
+        path.rename(folder / "archived-result.json")
+    elif bad in {"legacy", "status"}:
+        path = folder / "status.json"
+        record = json.loads(path.read_text())
+        if bad == "legacy":
+            del record["result_sha256"], record["request_sha256"]
+        else:
+            record["source_revision"] = "r2"
+        atomic_write_json(path, record)
+    elif bad == "request":
+        path = folder / "request.json"
+        record = json.loads(path.read_text())
+        record["normalized_inputs"]["stiffness"] = 2000
+        atomic_write_json(path, record)
+    else:
+        record = json.loads(path.read_text())
+        if bad == "scalar":
+            record["outputs"]["force"] = 12.0
+        else:
+            record["job_id"] = "wrong"
+        atomic_write_json(path, record)
+
+    before = {p.name: p.read_bytes() for p in folder.iterdir()}
+    with PhysicsSimulationService(tmp_path, resource_probe=_plenty_resources) as reopened:
+        with pytest.raises(SolverError) as exc:
+            reopened.get_result(result.job_id, require_revision="r1")
+        assert exc.value.code == FailureCode.OUTPUT_VALIDATION_FAILED
+        assert {p.name: p.read_bytes() for p in folder.iterdir()} == before

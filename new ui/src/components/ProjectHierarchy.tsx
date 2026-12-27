@@ -211,11 +211,11 @@ export const ProjectHierarchy: React.FC<Props> = ({ selectedNode, setSelectedNod
 
   const assemblyTree: TreeNode[] = useMemo(() => {
     if (occurrences.length === 0) return [];
-    const counts: Record<string, number> = {};
-    for (const o of occurrences) counts[o.definitionId] = (counts[o.definitionId] ?? 0) + 1;
+    const counts = new Map<string, number>();
+    for (const o of occurrences) counts.set(o.definitionId, (counts.get(o.definitionId) ?? 0) + 1);
     const children: TreeNode[] = occurrences.map(o => ({
       id: o.occurrenceId,
-      label: `${o.label} · ${o.instanceIndex + 1}/${counts[o.definitionId]}`,
+      label: `${o.label} · ${o.instanceIndex + 1}/${counts.get(o.definitionId)}`,
       type: 'part' as const,
       status: clashing.has(o.occurrenceId) ? ('warning' as const) : ('active' as const),
     }));

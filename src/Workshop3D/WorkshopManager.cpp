@@ -1,4 +1,5 @@
 #include "WorkshopManager.hpp"
+#include "WorkshopRecord.hpp"
 #include "FEA/CalculiXPipeline.hpp"
 #include <algorithm>
 #include <cctype>
@@ -21,23 +22,11 @@ std::string NormalizeMaterialName(const std::string& materialName) {
 std::string MaterialIdFor(const std::string& materialName) {
     const std::string material = NormalizeMaterialName(materialName);
 
-    if (material.find("steel") != std::string::npos) return "MAT-STEEL-STRUCT";
-    if (material.find("aluminum") != std::string::npos || material.find("aluminium") != std::string::npos) {
-        return "MAT-AL-6061-T6";
-    }
-    if (material.find("titanium") != std::string::npos) return "MAT-TI-6AL4V";
-    if (material.find("copper") != std::string::npos) return "MAT-CU-C110";
-    return "";
-}
-
-float DensityFor(const std::string& materialName) {
-    const std::string material = NormalizeMaterialName(materialName);
-
-    if (material.find("steel") != std::string::npos) return 7850.0f;
-    if (material.find("aluminum") != std::string::npos || material.find("aluminium") != std::string::npos) return 2700.0f;
-    if (material.find("titanium") != std::string::npos) return 4500.0f;
-    if (material.find("copper") != std::string::npos) return 8960.0f;
-    return 1600.0f;
+    if (material == "steel" || material == "structural steel") return "MAT-STEEL-STRUCT";
+    if (material == "aluminum" || material == "aluminium") return "MAT-AL-6061-T6";
+    if (material == "titanium") return "MAT-TI-6AL4V";
+    if (material == "copper") return "MAT-CU-C110";
+    return materialName; // All other inputs must be exact database IDs.
 }
 
 } // namespace
@@ -97,7 +86,7 @@ namespace SZM::Workshop3D {
             part->SetProperties(props);
         }
 
-        m_PartLibrary.RegisterPart(part);
+        if (!m_PartLibrary.RegisterPart(part)) return nullptr;
         m_SelectedPartId = part->GetID();
         return part;
     }
@@ -167,35 +156,24 @@ namespace SZM::Workshop3D {
         }
 
         ClearWorkshopSimulationComponents();
-
+        // Reject the whole setup instead of solving a subset with guessed properties.
+        for (const auto& entry : assembly->GetAllInstances()) {
+            const auto& props = entry.second->GetPart()->GetProperties();
+            if (!SimulationEngine::CanUseMaterial(MaterialIdFor(props.material))) return 0;
+        }
         for (const auto& [instanceId, instance] : assembly->GetAllInstances()) {
             const auto& props = instance->GetPart()->GetProperties();
             const auto extents = instance->GetScaledSize();
             const float area = static_cast<float>(std::max(0.0005, std::abs(extents.x * extents.z)));
             const float thickness = static_cast<float>(std::max(0.001, std::abs(extents.y)));
-            const float density = props.density > 0.0f ? props.density : DensityFor(props.material);
-            const std::string materialId = MaterialIdFor(props.material);
-
-            const uint32_t componentId = materialId.empty()
-                ? m_Simulation->AddComponent(instance->GetInstanceName())
-                : m_Simulation->AddComponent(instance->GetInstanceName(), materialId, area, thickness);
+            const auto materialId = MaterialIdFor(props.material);
+            const auto componentId = m_Simulation->AddComponent(instance->GetInstanceName(), materialId, area, thickness);
             auto* component = m_Simulation->GetComponent(componentId);
             if (!component) {
-                continue;
+                ClearWorkshopSimulationComponents();
+                return 0;
             }
-
             component->position = instance->GetPosition();
-            component->area = area;
-            component->thickness = thickness;
-            component->density = density;
-            component->yieldStrength = MaterialYieldStrength(props.material);
-            component->thermalConductivity = MaterialThermalConductivity(props.material);
-            if (!props.material.empty()) {
-                component->materialName = props.material;
-                if (materialId.empty()) {
-                    component->materialId.clear();
-                }
-            }
             component->massEstimate = static_cast<float>(instance->GetScaledMass());
 
             m_InstanceToSimulationComponent[instanceId] = component->id;
@@ -210,8 +188,13 @@ namespace SZM::Workshop3D {
             return false;
         }
 
-        if (m_WorkshopComponentIds.empty()) {
-            SetupSimulation();
+        if (m_WorkshopComponentIds.empty() && !SetupSimulation()) return false;
+        const auto assembly = GetActiveAssembly();
+        if (!assembly || assembly->GetInstanceCount() != m_WorkshopComponentIds.size()) return false;
+        for (const auto& [id, instance] : assembly->GetAllInstances()) {
+            const auto* component = m_Simulation->GetComponent(GetSimulationComponentForInstance(id));
+            if (!component || component->materialId != MaterialIdFor(instance->GetPart()->GetProperties().material))
+                return false;
         }
 
         const int steps = std::max(1, static_cast<int>(duration * 60.0f));
@@ -241,48 +224,109 @@ namespace SZM::Workshop3D {
     }
 
     bool WorkshopManager::SaveWorkshop(const std::string& dirpath) {
-        std::error_code error;
-        fs::create_directories(dirpath, error);
-        if (error) {
+        const auto active = GetActiveAssembly();
+        if (!active || (!m_SelectedPartId.IsNull() && !GetSelectedPart()) ||
+            (m_SelectedInstanceId && !GetSelectedInstance())) return false;
+
+        // Validate a complete generation before replacing any user file. Keep
+        // unrelated files under the workshop directory intact.
+        const fs::path root(dirpath);
+        const auto stage = root / (".saving-" + Record::UUIDToString(UUIDGenerator::Generate()));
+        std::error_code ec;
+        if (!fs::create_directories(stage, ec)) return false;
+        struct Scratch {
+            fs::path path;
+            ~Scratch() {
+                std::error_code ignored;
+                if (!path.empty()) fs::remove_all(path, ignored);
+            }
+        } scratch{stage};
+        if (!m_PartLibrary.SaveLibrary((stage / "parts").string()) ||
+            !m_AssemblyManager.SaveAllAssemblies((stage / "assemblies").string(), m_PartLibrary)) return false;
+        if (!Record::Write(stage / "workshop.state", [&](std::ostream& state) {
+            state << "code8=" << m_Code8Directory << '\n';
+            state << "selected_part=" << m_SelectedPartId.high << ',' << m_SelectedPartId.low << '\n';
+            state << "selected_instance=" << m_SelectedInstanceId << '\n';
+            state << "visualization=" << static_cast<int>(m_VisualizationMode) << '\n';
+            return m_Code8Directory.find_first_of("\r\n") == std::string::npos;
+        })) return false;
+
+        std::vector<fs::path> paths{"parts/parts.tsv"};
+        for (fs::directory_iterator it(stage / "assemblies", ec), end; !ec && it != end; it.increment(ec)) {
+            if (it->path().extension() == ".asm") paths.push_back(fs::path("assemblies") / it->path().filename());
+        }
+        if (ec) return false;
+        paths.emplace_back("assemblies/assemblies.tsv");
+        paths.emplace_back("workshop.state");
+        const auto previous = stage / "previous";
+        for (const auto& file : paths) {
+            fs::create_directories((root / file).parent_path(), ec);
+            if (ec) return false;
+            if (fs::exists(root / file, ec)) {
+                fs::create_directories((previous / file).parent_path(), ec);
+                if (ec || !fs::copy_file(root / file, previous / file, ec)) return false;
+            }
+            if (ec) return false;
+        }
+        for (size_t i = 0; i < paths.size(); ++i) {
+            fs::rename(stage / paths[i], root / paths[i], ec);
+            if (!ec) continue;
+            while (i > 0) {
+                const auto& file = paths[--i];
+                if (fs::exists(previous / file, ec)) fs::rename(previous / file, root / file, ec);
+                else if (!ec) fs::remove(root / file, ec);
+                if (ec) scratch.path.clear(); // Keep backups if rollback itself failed.
+            }
             return false;
         }
-
-        const bool librarySaved = m_PartLibrary.SaveLibrary((fs::path(dirpath) / "parts").string());
-        const bool assembliesSaved = m_AssemblyManager.SaveAllAssemblies((fs::path(dirpath) / "assemblies").string(), m_PartLibrary);
-
-        std::ofstream state(fs::path(dirpath) / "workshop.state");
-        if (!state.is_open()) {
-            return false;
-        }
-
-        state << "code8=" << m_Code8Directory << '\n';
-        state << "selected_part=" << m_SelectedPartId.high << ',' << m_SelectedPartId.low << '\n';
-        state << "selected_instance=" << m_SelectedInstanceId << '\n';
-        state << "visualization=" << static_cast<int>(m_VisualizationMode) << '\n';
-        return librarySaved && assembliesSaved;
+        return true;
     }
 
     bool WorkshopManager::LoadWorkshop(const std::string& dirpath) {
-        if (m_Simulation && m_Simulation->GetScene()) m_SceneSync.Clear(*m_Simulation->GetScene());
-        const bool libraryLoaded = m_PartLibrary.LoadLibrary((fs::path(dirpath) / "parts").string());
-        const bool assembliesLoaded = m_AssemblyManager.LoadAllAssemblies((fs::path(dirpath) / "assemblies").string(), m_PartLibrary);
+        const fs::path root(dirpath);
+        PartLibrary library;
+        AssemblyManager assemblies;
+        if (!library.LoadLibrary((root / "parts").string()) ||
+            !assemblies.LoadAllAssemblies((root / "assemblies").string(), library)) return false;
 
-        std::ifstream state(fs::path(dirpath) / "workshop.state");
+        UUID selected{};
+        uint32_t instance = 0;
+        auto mode = Graphics::Heatmap::Mode::Stress;
+        std::string code8, line;
+        std::ifstream state(root / "workshop.state");
         if (state.is_open()) {
-            std::string line;
-            while (std::getline(state, line)) {
-                if (line.rfind("code8=", 0U) == 0U) {
-                    m_Code8Directory = line.substr(6U);
-                } else if (line.rfind("selected_instance=", 0U) == 0U) {
-                    m_SelectedInstanceId = static_cast<uint32_t>(std::stoul(line.substr(18U)));
-                } else if (line.rfind("visualization=", 0U) == 0U) {
-                    m_VisualizationMode = static_cast<Graphics::Heatmap::Mode>(std::stoi(line.substr(14U)));
+            while (Record::ReadLine(state, line)) {
+                if (line.rfind("code8=", 0) == 0) {
+                    code8 = line.substr(6);
+                } else if (line.rfind("selected_part=", 0) == 0) {
+                    auto fields = Record::Fields(line.substr(14), ',');
+                    if (fields.size() != 2 || !Record::Parse(fields[0], selected.high) ||
+                        !Record::Parse(fields[1], selected.low)) return false;
+                } else if (line.rfind("selected_instance=", 0) == 0) {
+                    if (!Record::Parse(line.substr(18), instance)) return false;
+                } else if (line.rfind("visualization=", 0) == 0) {
+                    unsigned value{};
+                    if (!Record::Parse(line.substr(14), value) ||
+                        value > static_cast<unsigned>(Graphics::Heatmap::Mode::None)) return false;
+                    mode = static_cast<Graphics::Heatmap::Mode>(value);
                 }
             }
+            if (!state.eof() || state.bad()) return false;
         }
+        if ((!selected.IsNull() && !library.GetPart(selected)) ||
+            (instance && !assemblies.GetActiveAssembly()->GetInstance(instance))) return false;
 
-        EnsureDefaultAssembly();
-        return libraryLoaded && assembliesLoaded;
+        ClearWorkshopSimulationComponents();
+        if (m_Simulation && m_Simulation->GetScene()) m_SceneSync.Clear(*m_Simulation->GetScene());
+        m_PartLibrary = std::move(library);
+        m_AssemblyManager = std::move(assemblies);
+        m_SelectedPartId = selected;
+        m_SelectedInstanceId = instance;
+        m_VisualizationMode = mode;
+        m_Code8Directory = std::move(code8);
+        m_FrameSelectionPending = false;
+        SyncScene();
+        return true;
     }
 
     size_t WorkshopManager::GetInstanceCount() const {
@@ -339,38 +383,6 @@ namespace SZM::Workshop3D {
         }
         m_WorkshopComponentIds.clear();
         m_InstanceToSimulationComponent.clear();
-    }
-
-    float WorkshopManager::MaterialYieldStrength(const std::string& materialName) {
-        const std::string material = [&materialName]() {
-            std::string normalized = materialName;
-            std::transform(normalized.begin(), normalized.end(), normalized.begin(), [](unsigned char c) {
-                return static_cast<char>(std::tolower(c));
-            });
-            return normalized;
-        }();
-
-        if (material.find("steel") != std::string::npos) return 250e6f;
-        if (material.find("aluminum") != std::string::npos || material.find("aluminium") != std::string::npos) return 95e6f;
-        if (material.find("titanium") != std::string::npos) return 880e6f;
-        if (material.find("copper") != std::string::npos) return 220e6f;
-        return 120e6f;
-    }
-
-    float WorkshopManager::MaterialThermalConductivity(const std::string& materialName) {
-        const std::string material = [&materialName]() {
-            std::string normalized = materialName;
-            std::transform(normalized.begin(), normalized.end(), normalized.begin(), [](unsigned char c) {
-                return static_cast<char>(std::tolower(c));
-            });
-            return normalized;
-        }();
-
-        if (material.find("steel") != std::string::npos) return 50.0f;
-        if (material.find("aluminum") != std::string::npos || material.find("aluminium") != std::string::npos) return 160.0f;
-        if (material.find("titanium") != std::string::npos) return 7.4f;
-        if (material.find("copper") != std::string::npos) return 385.0f;
-        return 18.0f;
     }
 
 } // namespace SZM::Workshop3D

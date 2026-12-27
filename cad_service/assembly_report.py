@@ -1,13 +1,14 @@
 """Order-independent, revision-aware assembly mass, inertia, bounds and BOM report."""
 from __future__ import annotations
 
-import hashlib
-import json
 import math
 from collections.abc import Callable, Sequence
 from typing import Any
 
 import numpy as np
+
+from .bom_validation import EngineeringValueError, geometry_key, row_key, require
+from .measurement_validation import measurement as check_measurement
 
 
 def build_assembly_report(
@@ -27,8 +28,17 @@ def build_assembly_report(
     material density remains unknown; it is never replaced with steel.
     """
     default_density = request.density_kg_m3
-    by_index = {row.index: row for row in request.item_densities if row.index is not None}
-    by_label = {row.label: row for row in request.item_densities if row.label}
+    overrides = {}
+    for row in request.item_densities:
+        require((row.index is None) != (row.label is None), "specify exactly one density target")
+        target = row.index
+        if target is None:
+            matches = [i for i, occ in enumerate(measured_occurrences) if occ["item"].label == row.label]
+            require(row.label and len(matches) == 1, "missing or ambiguous density label")
+            target = matches[0]
+        require(0 <= target < len(measured_occurrences) and target not in overrides,
+                "unknown or duplicate density target")
+        overrides[target] = row
     items: list[dict[str, Any]] = []
     volumes: list[float] = []
     known_masses: list[float] = []
@@ -50,9 +60,7 @@ def build_assembly_report(
         label = item.label or f"item-{index}"
         world_boxes.append((world_lo, world_hi))
 
-        override = by_label.get(item.label) if item.label else None
-        if override is None:
-            override = by_index.get(index)
+        override = overrides.get(index)
         material_id = (
             override.material_id if override and override.material_id is not None else item.material_id
         )
@@ -68,26 +76,21 @@ def build_assembly_report(
         else:
             density = default_density
 
-        geometry = json.dumps(
-            item.spec.model_dump(mode="json"),
-            sort_keys=True,
-            separators=(",", ":"),
-            allow_nan=False,
-        )
-        geometry_revision = hashlib.sha256(geometry.encode("utf-8")).hexdigest()
-        row_identity = json.dumps(
-            [geometry_revision, material_id, material_grade, density],
-            separators=(",", ":"),
-            ensure_ascii=False,
-            allow_nan=False,
-        )
-        row_id = hashlib.sha256(row_identity.encode("utf-8")).hexdigest()
+        geometry_revision = geometry_key(item.spec.model_dump(mode="json"))
+        row_id = row_key(geometry_revision, material_id, material_grade, density)
 
         try:
             measurement_key = (geometry_revision, density)
             if measurement_key not in measurement_cache:
-                measurement_cache[measurement_key] = measure_spec(item.spec, density)
+                observation = measure_spec(item.spec, density)
+                # Mesh aggregation below uses the full-precision mesh directly.
+                # The exact path consumes the cached center, tensor and volume.
+                if observation.get("geometry_representation") == "exact_brep":
+                    check_measurement(observation, density, item.spec.model_dump(mode="json"))
+                measurement_cache[measurement_key] = observation
             measurement = measurement_cache[measurement_key]
+        except EngineeringValueError:
+            raise
         except Exception as exc:
             # FastAPI HTTPException is passed through by the caller's exception
             # contract; arbitrary builder failures receive item context here.
@@ -216,7 +219,7 @@ def build_assembly_report(
             system_inertia = tensor.tolist()
 
     system_bounds = envelope(merge_boxes(world_boxes)) if world_boxes else None
-    return {
+    report = {
         "status": "success",
         "frame": dict(world_frame),
         "density_kg_m3": default_density,
@@ -248,3 +251,4 @@ def build_assembly_report(
             "the authored size of the source geometry"
         ),
     }
+    return report
