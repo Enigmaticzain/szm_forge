@@ -180,14 +180,18 @@ class TransitionTests(unittest.TestCase):
 
     def test_current_recovery_preserves_each_kind_of_evidence(self):
         snapshot = transition.latest()
-        self.assertEqual((snapshot['current'], snapshot['current_ids']), ('13', self.batches[13]))
+        self.assertEqual((snapshot['current'], snapshot['current_ids']), ('13B', ['13B.001']))
         self.assertEqual([snapshot['actions'][k] for k in self.batches[13]],
-                         ['wrong-base', 'blocked', 'wrong-base'])
+                         ['published', 'blocked', 'blocked'])
         self.assertEqual(snapshot['working_products']['12'], snapshot['published']['12B.001']['tested'])
         self.assertEqual(snapshot['handoffs'], {})
         self.assertEqual(snapshot['claims'], {})
-        self.assertEqual(snapshot['open_prs'], 77)
-        self.assertEqual(sum(bool(p['merged_at']) for p in snapshot['pulls'].values()), 78)
+        self.assertEqual(snapshot['open_prs'], 82)
+        self.assertEqual(snapshot['actions']['13B.001'], 'blocked')
+        self.assertEqual(snapshot['receipts']['24.001']['tested'], snapshot['reports']['231']['tested'])
+        self.assertEqual(snapshot['actions']['24.001'], 'hold for issued base')
+        self.assertIn('invalid check result', snapshot['reports']['228']['problem'])
+        self.assertEqual(sum(bool(p['merged_at']) for p in snapshot['pulls'].values()), 81)
         self.assertEqual([sum(len(v) for k, v in snapshot[name].items() if k.startswith('11.'))
                           for name in ('assignments', 'prior', 'merged')], [6, 15, 24])
         self.assertFalse(snapshot['alternates']['11.008'][0]['still_remote'])
@@ -202,7 +206,7 @@ class TransitionTests(unittest.TestCase):
         self.assertEqual([pr['number'] for pr in snapshot['merged']['17.001']], [224])
         self.assertEqual(snapshot['assignments']['17.001'], [])
         self.assertEqual(snapshot['actions']['17.001'], 'hold for issued base')
-        self.assertIn('[C2] [C3]', snapshot['published']['21.001']['problem'])
+        self.assertNotIn('problem', snapshot['published']['21.001'])
         self.assertEqual(snapshot['actions']['21.001'], 'hold for issued base')
 
     def test_missing_chain_member_duplicate_and_drift(self):
@@ -214,7 +218,12 @@ class TransitionTests(unittest.TestCase):
             edit(data)
             return transition.progress(earlier, data, self.jobs)
 
-        for edit in (lambda x: x['reports'].pop('190'), lambda x: x['published'].pop('12.003'),
+        for edit in (lambda x: x['reports'].pop('190'),
+                     lambda x: x['receipts']['24.001'].update(tested='b'*40),
+                     lambda x: x.update(current='14'),
+                     lambda x: x['dispatch'].update({'13B.001': 'ready'}),
+                     lambda x: x['pulls']['160'].update(head=transition.annual.handoff.BOM_SNAPSHOT),
+                     lambda x: x['pulls']['158'].update(head=transition.annual.handoff.PREVIOUS_RESEARCH), lambda x: x['published'].pop('12.003'),
                      lambda x: x['published']['11B.001'].update(tested=dispatch.SOURCE),
                      lambda x: x['published']['12.005'].update(base=dispatch.SOURCE),
                      lambda x: x['pulls']['155'].update(merged_at=None),
@@ -224,11 +233,12 @@ class TransitionTests(unittest.TestCase):
                 replay(edit)
 
         def duplicate(data):
-            data['pulls']['226'] = data['pulls']['190'] | dict(branch='other')
+            data['pulls']['234'] = data['pulls']['190'] | dict(branch='other')
             data['heads']['other'] = data['pulls']['190']['head']
-            data['reports']['226'] = data['reports']['190']
+            data['reports']['234'] = data['reports']['190']
 
-        self.assertEqual(replay(duplicate)['actions']['13.002'], 'reconcile duplicates')
+        with self.assertRaisesRegex(ValueError, 'Recheck open 13.002'):
+            replay(duplicate)
         with patch.object(transition, 'remote_inventory', return_value={
                 'heads': frozen['heads'].copy(), 'pulls': copy.deepcopy(frozen['pulls']),
                 'ledger': 'f'*40}), self.assertRaisesRegex(ValueError, 'remote ledger'):

@@ -13,6 +13,11 @@ from scripts import annual_transition as audit
 
 
 def reports(pulls, jobs):
+    with audit.current_tools() as dispatcher:
+        return inspect(pulls, jobs, dispatcher.returns)
+
+
+def inspect(pulls, jobs, validator):
     batches = audit.cycle.execution_batches(jobs)
     keys = set(audit.cycle.batch_ids(batches))
     for n, workers in batches.items():
@@ -38,7 +43,7 @@ def reports(pulls, jobs):
             continue
         audit.require(item.startswith(b'100644 blob '), f'Non-regular checkpoint #{num}')
         blob = item.split()[2].decode()
-        result[num] = audit.summary(key, git('cat-file', 'blob', blob), blob)
+        result[num] = audit.summary(key, git('cat-file', 'blob', blob), blob, validator)
     return result
 
 
@@ -49,7 +54,7 @@ def main():
     jobs, _ = audit.plan.load()
     if args.refresh:
         snapshot = audit.remote_inventory()
-        snapshot.update(audit.control_evidence(jobs, snapshot['main']))
+        snapshot.update(audit.control_evidence(jobs, snapshot['main'], remote=snapshot))
         snapshot.update(reports=reports(snapshot['pulls'], jobs), read_utc=datetime.now(timezone.utc).isoformat())
         print(json.dumps(snapshot, indent=2, ensure_ascii=False))
     else:

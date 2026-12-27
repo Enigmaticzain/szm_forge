@@ -6,7 +6,7 @@
     {
       "id": "41.1",
       "original_requirement": "1. One canonical 2027 execution plan.",
-      "current_implementation": "The single plan links its annual calendar and compiles previews through scripts/plan.py. The historical dispatcher now routes to batch 13.",
+      "current_implementation": "The single plan links its annual calendar and compiles previews through scripts/plan.py. The historical dispatcher now routes to blocked integration 13B.",
       "actual_evidence": {
         "path": "agent_plans/README.md",
         "excerpt": "annual/guide.md",
@@ -603,9 +603,9 @@
       "original_requirement": "36. A founder control center.",
       "current_implementation": "The guide links the historical board, annual lookup, ownership evidence, blocked work, capacity and release requirements.",
       "actual_evidence": {
-        "path": "docs/reports/ops-planning-2027/legacy/TRANSITION.md",
-        "excerpt": "Resume Set 13 recovery",
-        "observation": "Two stale worker bases, one blocked worker, later contributions on unissued inputs and zero signed historical gates."
+        "path": "docs/reports/ops-planning-2027/legacy/dec27.json",
+        "excerpt": "\"current\": \"13B\"",
+        "observation": "13.001 is published. The two other workers and #216 are blocked. There are zero signed historical handoffs."
       },
       "reproduction_command": "python3 -B scripts/plan.py --annual operate",
       "remaining_gap": "The active ownership, build health and outstanding worker decisions must be reconciled at current heads.",
@@ -740,15 +740,15 @@
       "current_implementation": "The operator entry point returns the historical recovery set by default and withholds annual eligibility until the verified bridge and authorization.",
       "actual_evidence": {
         "path": "scripts/annual_runtime.py",
-        "excerpt": "current=str(n), eligible=[]",
-        "observation": "The disabled path exposes batch 13 recovery actions and Set 11 history and an empty annual eligibility list. The historical handoff capture is incomplete."
+        "excerpt": "current=current, eligible=[]",
+        "observation": "The disabled board shows 13B, the exact 12B input, blocked workers, historical returns and no annual candidates."
       },
       "reproduction_command": "python3 -B scripts/plan.py --annual operate",
       "remaining_gap": "The historical sequence through 57B has no verified complete handoff chain.",
       "gap_class": "historical execution",
       "responsible_role": "Legacy integration lead",
       "corrective_action": "Reconcile the outstanding batch 13 inputs on the 12B working product and publish verified returns in dependency order before migration.",
-      "acceptance_test": "A fresh checkout names batch 13 and shows zero annual candidates by default. A missing required handoff must keep 68 closed.",
+      "acceptance_test": "A fresh checkout names integration 13B and shows zero annual candidates by default. A missing required handoff must keep 68 closed.",
       "current_status": "blocked"
     },
     {
@@ -790,9 +790,9 @@
       "original_requirement": "D. The AI can identify previous work and active ownership.",
       "current_implementation": "The operator preserves existing PRs, duplicate heads and the alternate 11.008 branch. Active ownership requires protected ledger evidence.",
       "actual_evidence": {
-        "path": "docs/reports/ops-planning-2027/legacy/TRANSITION.md",
-        "excerpt": "zero claims and zero receipts",
-        "observation": "The snapshot retains published and alternate heads. The actual shared ledger was empty. An author label cannot establish an active owner."
+        "path": "docs/reports/ops-planning-2027/legacy/dec27.json",
+        "excerpt": "\"claims\": {}",
+        "observation": "No active claims. The expired 24.001 lease and its submitted receipt remain separate. Keep superseded heads for recovery."
       },
       "reproduction_command": "python3 -B scripts/plan.py --annual operate",
       "remaining_gap": "Verified live ownership depends on an authorized protected ledger.",
@@ -809,7 +809,7 @@
       "actual_evidence": {
         "path": "docs/reports/ops-planning-2027/semantic/cases.csv",
         "excerpt": "Thermal decay cannot verify rotation.",
-        "observation": "The original thermal comparison is rejected. The current rotor method uses Inertia.mo with EXP-0251. The separate assembly EXP-0273 is held in W01-10 and W04-08 after #224."
+        "observation": "W37-11 compares rotation using Inertia.mo and EXP-0251. The revised EXP-0273 separately verifies the saved and computed views after #224."
       },
       "reproduction_command": "python3 -B scripts/plan.py --annual prompt 436.011",
       "remaining_gap": "Some references are leads only and lack a method-matched implementation or independent experiment.",
@@ -1030,7 +1030,7 @@
       "actual_evidence": {
         "path": "docs/reports/ops-planning-2027/scheduling/model.json",
         "excerpt": "\"staffed_hours_per_week\": 42",
-        "observation": "The 20-agent immediate repair scenario estimates 1,700 core completions at 42 hours per week against the earlier 1,560. These are conditional projections. The separate local index trial in benchmark-revision.json reached 20,000 rows."
+        "observation": "The 20-agent faster service estimate is 1,700. Full-history inspections alone add at least 63,095,400 calls at annual scale. Under whole-group reservation the 4,000 weekly request scenario stops after 160 workers for every team."
       },
       "reproduction_command": "python3 -B docs/reports/ops-planning-2027/scheduling/model.py --check",
       "remaining_gap": "No measured end-to-end rate establishes 10,400 accepted core assignments within the year.",

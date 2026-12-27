@@ -1,5 +1,5 @@
 {
-  "main": "5cc2c222dbda18180f8c05571dd58a9a0303f378",
+  "main": "ff73ca64526cb29b796ae9584efe8f7393f80638",
   "heads": {
     "arena/0122b0e6-szm-forge": "3b1bb5a18e7f3959b9d59a82e1664ea1614f2da3",
     "arena/0265a592-szm-forge": "55722a6ffd063d08b6a7bd7350e6cb9603444f76",
@@ -20,6 +20,7 @@
     "arena/540436e5-szm-forge": "3df30b5279492894ac2805e98e99cad594736708",
     "arena/54a58250-szm-forge": "8f6c59f988a247f5302d0b6c721dfca06803c200",
     "arena/60879978-szm-forge": "93f8e6cd0cf6c2b2570829346b077f801b0a7aee",
+    "arena/61818abb-szm-forge": "1be9278010ce90c59ab71b3da39abbba322d34ac",
     "arena/624c6428-szm-forge": "778034841e5a0cd55b3c15de098b0a52abdb6492",
     "arena/647563eb-szm-forge": "45d3082f1464d7022eca22586be49a957657e97e",
     "arena/64f9eae6-szm-forge": "1c6595c9ca16fec671c3733aaf64ad22ee420059",
@@ -33,9 +34,13 @@
     "arena/93589237-szm-forge": "c0249c22b60f6b292aba4c67010310bb50fcb498",
     "arena/99ed5918-szm-forge": "20f9a07a9f7e6b5b9074b3983d10f84d7ffddbbf",
     "arena/a407496a-szm-forge": "c33cb8ae99bd8b16f5c0167a49fee49e31a67c74",
+    "arena/a51a5a04-szm-forge": "77a11acc44654104333ac145300e81ef5e969db8",
     "arena/a5828e46-szm-forge": "5e6196ef3b16dff524112db79f1e57a3f5e4ada8",
     "arena/a66ea705-szm-forge": "e3495784973baf00de71592ef0adf1b0234c9937",
+    "arena/ae452fb9-szm-forge": "821e870ee27b5da631ee1c9afbe5f217ca1e475e",
     "arena/aed712ca-szm-forge": "e222e421933f0ba4a26d34acf543528fa349df90",
+    "arena/b179f315-szm-forge": "aef5794adf9ae7058056a1f2db995d6785110f1d",
+    "arena/b1ec391e-szm-forge": "1ad0b1000a9409bcf02dd4f646f1e47403fc5b5b",
     "arena/b76e4d51-szm-forge": "72060503983eab5510e87defe7f1f85c621a7e96",
     "arena/b7b3180e-szm-forge": "f546fbdd3800e09c1c524c06300bfb53a577d198",
     "arena/b7ef90c8-szm-forge": "c28045fe7e53a2c8f5ca5ebf84380d7267d77a84",
@@ -44,6 +49,7 @@
     "arena/bb8cfcf8-szm-forge": "c42cf72ddb73c014f2842c018a5d16bd37d5a82d",
     "arena/bc7f9b76-szm-forge": "f33fc3e29d71584f04a539770ff7b74297c92b3a",
     "arena/bf934dfd-szm-forge": "2b10278801da44fa25bae7972c7514f70123df57",
+    "arena/cf83f0ba-szm-forge": "d726af2a2ad7b3428a9e1805ffe88eb04d11cda8",
     "arena/d8e1208b-szm-forge": "cdae3ab3acc5b3222dca15a586f67d209bf77c14",
     "arena/e20d8649-szm-forge": "888a11000c164a362a25ea1527000a3afb342658",
     "arena/e6696d66-szm-forge": "c24b0eb6ec1cdc7582bbf849a39a5e80ad914671",
@@ -51,11 +57,11 @@
     "arena/f1a4eebf-szm-forge": "b55dfd6c0efa9c1c221b5fccc242375254edb488",
     "chore/local-agent-workflow": "ef9b1b32c9f38fa0101172c6b48a930241082417",
     "chore/local-analysis-skill": "85d92f2ff9bba51968e223270d379fa0a6aeb3d9",
-    "dependabot/github_actions/actions/checkout-7": "a2939684a361ffb21b4e5ba6d333ce1ef5c030ca",
-    "dependabot/github_actions/actions/download-artifact-8": "a7f5a9ca58c5c59f874045355aac56d55008e9d1",
-    "dependabot/github_actions/actions/setup-node-7": "39d6c5df64bac0c6618601bf2513c89f99c54cf4",
-    "dependabot/github_actions/actions/setup-python-7": "815d639513e0a6c94ed775b4ad62e8ab76f50fb2",
-    "dependabot/github_actions/actions/upload-artifact-7": "f116c46618929138d7d4616129c8fef8abec4fb8",
+    "dependabot/github_actions/actions/checkout-7": "f7e31fe7fdd4d2d439faf8cd8c5f8dfdd61a004e",
+    "dependabot/github_actions/actions/download-artifact-8": "778214f7f70d2c6c77229c484b58d065023d880d",
+    "dependabot/github_actions/actions/setup-node-7": "2d4a02c6e9fe53e556fcf61de2652f5ad15c5b0b",
+    "dependabot/github_actions/actions/setup-python-7": "89ff94505eef29cd212b1308c655d3f584407a24",
+    "dependabot/github_actions/actions/upload-artifact-7": "434bbccd8d2f89276ebcff0638fb15cecc7243e3",
     "dependabot/npm_and_yarn/new-ui/lucide-react-1.96.0": "cb5d08ee70f1763010aaf9bcb37624d7e71bd0da",
     "dependabot/npm_and_yarn/new-ui/playwright-1.66.1": "98b4b681b2cbde5201adc9273bba00ad54decc1a",
     "dependabot/npm_and_yarn/new-ui/three-bvh-csg-0.0.19": "89afd724a9855f725368f8dece57024ae985e829",
@@ -77,17 +83,98 @@
     "docs/technology-research": "1b3172c70232afc8b42d8c09eb96dd4f125a2ad9",
     "evidence/10B.001-resume": "9235474ba9ed46b4ebb498e1280dea40a8982bee",
     "fix/sketch-profile-closure-2026-12-13": "86967f4b900bfefca1635a841a4810d6dd13e23f",
+    "integration/batch-15-product": "5abba53d6bdd3da28333821892df827f4bca14c0",
     "integration/forge-desktop-ui-path": "f94cda46aeae1b196c47f9027957dd1bc9752777",
-    "main": "5cc2c222dbda18180f8c05571dd58a9a0303f378",
+    "main": "ff73ca64526cb29b796ae9584efe8f7393f80638",
     "ops-manufacturing-user-review": "e7e1058200243b6d4df5d8900f4a443c9743ae4c",
     "ops/verified-workflows": "220e26a59eec4913ca8973911ecdc49e937ba984",
     "planning/2027-audit": "534e4340d0a28c7eef06442cd15be605967133e0",
     "recovery/fix-f11-f12-2026-12-13": "c4f1164e520521d271626fa5faa396a608f6cd13",
-    "repair/core-engineering-2027": "0b1521e7ce6740aeac45c9090207a5701f830957",
-    "research/engineering-intelligence": "a3ea301045a4481003437538c64ecf5142b87d3e",
+    "repair/core-engineering-2027": "a32664bf323eac3d0cce969742111b00a366c751",
+    "research/engineering-intelligence": "d5606278c452f451328a0df5cd17a0c2a23e83b8",
     "work": "0b025df5bba1f5231579585f610ba5debab4b39b"
   },
   "pulls": {
+    "233": {
+      "head": "aef5794adf9ae7058056a1f2db995d6785110f1d",
+      "branch": "arena/b179f315-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "ops-full-app-smoke",
+      "closed_at": "2026-12-27T07:16:00Z",
+      "merged_at": "2026-12-27T07:16:00Z"
+    },
+    "232": {
+      "head": "137296a508951737e644da1bb75d4ee81e6802ad",
+      "branch": "arena/b179f315-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": "ops-finish-replay",
+      "closed_at": "2026-12-27T05:27:58Z",
+      "merged_at": "2026-12-27T05:27:58Z"
+    },
+    "231": {
+      "head": "1ad0b1000a9409bcf02dd4f646f1e47403fc5b5b",
+      "branch": "arena/b1ec391e-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "open",
+      "task": "24.001",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "230": {
+      "head": "1be9278010ce90c59ab71b3da39abbba322d34ac",
+      "branch": "arena/61818abb-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "19.001",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "229": {
+      "head": "821e870ee27b5da631ee1c9afbe5f217ca1e475e",
+      "branch": "arena/ae452fb9-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "18.001",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "228": {
+      "head": "5abba53d6bdd3da28333821892df827f4bca14c0",
+      "branch": "integration/batch-15-product",
+      "target": "main",
+      "draft": false,
+      "state": "open",
+      "task": "15B.001",
+      "closed_at": null,
+      "merged_at": null
+    },
+    "227": {
+      "head": "77a11acc44654104333ac145300e81ef5e969db8",
+      "branch": "arena/a51a5a04-szm-forge",
+      "target": "main",
+      "draft": false,
+      "state": "closed",
+      "task": null,
+      "closed_at": "2026-12-27T04:11:41Z",
+      "merged_at": "2026-12-27T04:11:41Z"
+    },
+    "226": {
+      "head": "d726af2a2ad7b3428a9e1805ffe88eb04d11cda8",
+      "branch": "arena/cf83f0ba-szm-forge",
+      "target": "main",
+      "draft": true,
+      "state": "open",
+      "task": "16.001",
+      "closed_at": null,
+      "merged_at": null
+    },
     "225": {
       "head": "02b7a6f5e04d60f3f361af878b7ff271a72a8a47",
       "branch": "docs/cuprio-reference",
@@ -349,7 +436,7 @@
       "merged_at": null
     },
     "199": {
-      "head": "815d639513e0a6c94ed775b4ad62e8ab76f50fb2",
+      "head": "89ff94505eef29cd212b1308c655d3f584407a24",
       "branch": "dependabot/github_actions/actions/setup-python-7",
       "target": "main",
       "draft": false,
@@ -359,7 +446,7 @@
       "merged_at": null
     },
     "198": {
-      "head": "a7f5a9ca58c5c59f874045355aac56d55008e9d1",
+      "head": "778214f7f70d2c6c77229c484b58d065023d880d",
       "branch": "dependabot/github_actions/actions/download-artifact-8",
       "target": "main",
       "draft": false,
@@ -369,7 +456,7 @@
       "merged_at": null
     },
     "197": {
-      "head": "f116c46618929138d7d4616129c8fef8abec4fb8",
+      "head": "434bbccd8d2f89276ebcff0638fb15cecc7243e3",
       "branch": "dependabot/github_actions/actions/upload-artifact-7",
       "target": "main",
       "draft": false,
@@ -379,7 +466,7 @@
       "merged_at": null
     },
     "196": {
-      "head": "39d6c5df64bac0c6618601bf2513c89f99c54cf4",
+      "head": "2d4a02c6e9fe53e556fcf61de2652f5ad15c5b0b",
       "branch": "dependabot/github_actions/actions/setup-node-7",
       "target": "main",
       "draft": false,
@@ -389,7 +476,7 @@
       "merged_at": null
     },
     "195": {
-      "head": "a2939684a361ffb21b4e5ba6d333ce1ef5c030ca",
+      "head": "f7e31fe7fdd4d2d439faf8cd8c5f8dfdd61a004e",
       "branch": "dependabot/github_actions/actions/checkout-7",
       "target": "main",
       "draft": false,
@@ -739,7 +826,7 @@
       "merged_at": "2026-12-25T16:51:17Z"
     },
     "160": {
-      "head": "0b1521e7ce6740aeac45c9090207a5701f830957",
+      "head": "a32664bf323eac3d0cce969742111b00a366c751",
       "branch": "repair/core-engineering-2027",
       "target": "work",
       "draft": true,
@@ -759,7 +846,7 @@
       "merged_at": null
     },
     "158": {
-      "head": "a3ea301045a4481003437538c64ecf5142b87d3e",
+      "head": "d5606278c452f451328a0df5cd17a0c2a23e83b8",
       "branch": "research/engineering-intelligence",
       "target": "main",
       "draft": true,
@@ -2312,16 +2399,30 @@
   "main_protected": false,
   "status_enforcement": "off",
   "rules": [],
-  "ledger": "39f7eb1c2a3d29bae306326105c00493d48c5af1",
+  "ledger": "e007bdd6b53ad14374e99e73c0623db563efbc90",
   "claims": {},
-  "receipts": {},
+  "expired": {
+    "24.001": {
+      "branch": "arena/b1ec391e-szm-forge",
+      "holder": "arena-24.001-owner",
+      "expires_at": 1798351164.3620596
+    }
+  },
+  "receipts": {
+    "24.001": {
+      "branch": "arena/b1ec391e-szm-forge",
+      "holder": "arena-24.001-owner",
+      "base": "b0167bd74efd5bb6f5355da0f3859b9585ab0fbc",
+      "tested": "9d909c3a299a37ff79669778cdf8983f76009897"
+    }
+  },
   "working_products": {
     "10": "6515c4fb1ff9a105d3aaec0c0aec6fb7a806c4bd",
     "11": "fcfdfb336094e53809d519bae8647dc63e094a1d",
     "12": "0ce7052bbedc9631c40f22b3e83373360ef70af0"
   },
   "handoffs": {},
-  "current": "13",
+  "current": "13B",
   "published": {
     "11.001": {
       "return_blob": "fa5404a5e2ee914fc2602e93b8b941b2881f0122",
@@ -2566,11 +2667,55 @@
       "status": "ready",
       "base": "46b2c62d51a19dc8f685f383682791225db6dc41",
       "tested": "e6bb6a476f15b7e904878ed534ac54084c1fdc72",
-      "reported_owner": "Library UI engineer (Arena agent, batch 15)",
-      "problem": "21.001 needs passing evidence for [C2] [C3]. Run returns.py criteria ID and fill the missing rows on this PR."
+      "reported_owner": "Library UI engineer (Arena agent, batch 15)"
     }
   },
+  "current_ids": [
+    "13B.001"
+  ],
+  "dispatch": {
+    "13.001": "published",
+    "13.002": "blocked",
+    "13.003": "blocked",
+    "13B.001": "blocked"
+  },
   "reports": {
+    "231": {
+      "return_blob": "1426ddc8c1b51d424ec3f6c0c2b6b9719989e3ca",
+      "status": "ready",
+      "base": "b0167bd74efd5bb6f5355da0f3859b9585ab0fbc",
+      "tested": "9d909c3a299a37ff79669778cdf8983f76009897",
+      "reported_owner": "24.001 owner (Arena coding agent, batch 16)"
+    },
+    "230": {
+      "return_blob": "b56ed19b17045ac6d876aa7ab5af6ecd58b3fc6d",
+      "status": "working",
+      "base": "b0167bd74efd5bb6f5355da0f3859b9585ab0fbc",
+      "tested": "b82e72689a03d34d2dc786e27c304cb3a309a837",
+      "reported_owner": "Mechanical CAD engineer (Arena agent on arena/61818abb-szm-forge)"
+    },
+    "229": {
+      "return_blob": "9968006c5f9152c36209ba770c1643bab45744bd",
+      "status": "working",
+      "base": "b0167bd74efd5bb6f5355da0f3859b9585ab0fbc",
+      "tested": "54caf3132ed2aac1f6f965f78789da1f1d5989d1",
+      "reported_owner": "Mechanical interfaces engineer (Arena agent on arena/ae452fb9-szm-forge)"
+    },
+    "228": {
+      "return_blob": "663ad1a0dcecc45b11e76d2581cb44b58a6a3427",
+      "status": "blocked",
+      "base": "46b2c62d51a19dc8f685f383682791225db6dc41",
+      "tested": "47f46de47604a6e968cec2a1e7f7455fcaabf270",
+      "reported_owner": "Integration lead (Arena agent; single writer for integration/batch-15-product this session)",
+      "problem": "15B.001 invalid check result"
+    },
+    "226": {
+      "return_blob": "5fa761edc92103d771f6ae292be1ac4cdb2e07d6",
+      "status": "blocked",
+      "base": "46b2c62d51a19dc8f685f383682791225db6dc41",
+      "tested": "378ec94b0ac929d0b0867a6779c8d7edb3707c41",
+      "reported_owner": "CAD rendering engineer (Arena draft worker; no live ownership receipt)"
+    },
     "224": {
       "return_blob": "c5ac0d0bd3f92e63b022df014b643c99ff7fdc06",
       "status": "working",
@@ -2583,8 +2728,7 @@
       "status": "ready",
       "base": "46b2c62d51a19dc8f685f383682791225db6dc41",
       "tested": "e6bb6a476f15b7e904878ed534ac54084c1fdc72",
-      "reported_owner": "Library UI engineer (Arena agent, batch 15)",
-      "problem": "21.001 needs passing evidence for [C2] [C3]. Run returns.py criteria ID and fill the missing rows on this PR."
+      "reported_owner": "Library UI engineer (Arena agent, batch 15)"
     },
     "222": {
       "return_blob": "5e325dbdca3e2f1d426664de84906c7a3f6e99dd",
@@ -3041,5 +3185,5 @@
       "problem": "Missing return.json"
     }
   },
-  "read_utc": "2026-12-27T03:32:21.368419+00:00"
+  "read_utc": "2026-12-27T08:37:15.419173+00:00"
 }

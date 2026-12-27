@@ -150,8 +150,8 @@
     "Projected accepted core workers fall below the full 10400 target in all scenarios at registry durations.",
     "Measured 15.900008 mm² overlap for 20/60 spur gears. One-stage external mesh count accepts contradictory values. Preserve unresolved controls on 160.001 and 190.001."
   ],
-  "next_command": "python3 -B scripts/plan.py --annual verify",
-  "resume": "README.md",
+  "next_command": "python3 -B scripts/plan.py --annual operate",
+  "resume": "OPERATIONS.md",
   "remaining_phases": [
     "PHASE A — Repository discovery and preservation",
     "PHASE B — Engineering requirements",
@@ -282,19 +282,32 @@
   },
   "operations": {
     "previous": "534e4340d0a28c7eef06442cd15be605967133e0",
-    "status": "In progress. No production authority.",
-    "at": "2026-12-27T03:22Z",
+    "status": "Review only. Current status supersedes earlier snapshots in this file. No dispatch authority.",
+    "at": "2026-12-27T08:39Z",
     "input": "0b1521e7ce6740aeac45c9090207a5701f830957",
     "done": [
       "Verified live PR stack and inventory. Kept historical repair evidence separate. Added mass, volume and restart controls at 71B. Passed 13 transition and intake tests.",
       "Qualified scheduling map and seven queue tests with full 10980-ID coverage. Preserved 1064 execution sets. See scheduling/README.md.",
       "Staged 532 disabled issue bundles outside CONTROL. Two consecutive synthetic integrations recovered to 70.001 with four real product controls. See rehearsal.json.",
       "Expanded semantic review covers 1040 cases and 10980 rendered orders. 73 reuse distinctions, 81 research quarantines, 450 advisory matches and 590 unsupported cases.",
-      "Checked 63 requirement rows. Merged #154 and #155 observed on new main at 87d74bdfa. Adapted the isolated overlay and repeated structural validation and the 68/69 rehearsal there. No production operations."
+      "Checked 63 requirement rows. Merged #154 and #155 observed on new main at 87d74bdfa. Adapted the isolated overlay and repeated structural validation and the 68/69 rehearsal there. No production operations.",
+      "Main now includes revised security and dispatch controls. Confirmed 13B blocked on #216. 13.001 published, #190 and #193 blocked. All 48 historical qualifications open. 24.001 has a receipt and an expired lease.",
+      "Updated specialist inputs. Replayed 100 experiments each on main and the PR 160 repair. Preserved the original EXP-0273 failure and the additional independent check. 395 advisory selections, 645 unresolved, zero qualified.",
+      "Review 63 original rows including all 20 acceptance clauses. 30 documented, 27 partial, 6 blocked. See acceptance.json for exact gaps.",
+      "The forecast charges mandatory repeated inspections separately. See scheduling/README.md before using any throughput number."
     ],
     "next": [
-      "Reconcile batch 13 and historical 11B/12B evidence against latest main. Do not launch.",
-      "Finish combined suites, current operator guide and exact PR receipt. Test reference index and verify new CI before acceptance."
-    ]
+      "Verify #156 head and CI, fetch pins per MIGRATION.md then rerun OPS checks in OPERATIONS.md. Preserve the existing planning branch and IDs.",
+      "Reconcile 13B and #190/#193, late work and the full 10B through 57B lineage with its owners. Preserve signed decisions independently of the working product.",
+      "Resolve the open matrix rows by owner. Review source rights, supported inputs, skills, adverse controls, equipment, and the API ceiling before any pilot. Independently replay adopted ownership and protection controls. Authorization is outstanding."
+    ],
+    "control": "ff73ca64526cb29b796ae9584efe8f7393f80638",
+    "architecture": "0b025df5bba1f5231579585f610ba5debab4b39b",
+    "research": "d5606278c452f451328a0df5cd17a0c2a23e83b8",
+    "repair": "a32664bf323eac3d0cce969742111b00a366c751",
+    "current": "13B.001",
+    "annual_dispatched": 0,
+    "source": "0ce7052bbedc9631c40f22b3e83373360ef70af0",
+    "matrix": "acceptance.json"
   }
 }
