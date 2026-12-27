@@ -6,9 +6,9 @@
 | Audited base revision | `87d74bdfa2f33cd3582ba32a1b3a93b7569efb97` (`main`) |
 | Work branch | `arena/a51a5a04-szm-forge` |
 | Pull request | #227 |
-| Tested SHA (final code state; all tests + gate + workflow parse run on this tree) | `ee3862c05` (gate/CI fixes after the initial `dfb43507a`) |
+| Tested SHA (final code state; gate, 93 tests and workflow parse verified locally **and** in CI) | `f56f412d` |
 | Report commit | the commit that adds this file (documentation only; no code change) |
-| CI status at hand-over | workflow validation passes (no `startup_failure` after the reusable-workflow fix); job execution was still queued on hosted runners when this report was written, so CI results are **pending**, not claimed |
+| CI status at hand-over | PR head `f56f412d`: `Repository security policy` ✅, `Security regression tests` ✅, `Dependency diff (pull requests)` ✅, scheduled audit/CodeQL correctly skipped; `Security gate (release)` ✅ in the push run |
 | Dates | inventory + implementation + verification on 2026-12-27 |
 | Scope | SZM Forge, with read-only compatibility analysis of SZM_AI |
 
@@ -18,7 +18,7 @@
 | --- | --- | --- |
 | Repository gate | implemented, clean | `security_check.py scan` → 0 errors / 19 warnings / 59 info; 55 checks |
 | Workflow security policy | implemented on all 15 workflows | all `uses:` SHA-pinned and registered; permissions declared; `persist-credentials: false` |
-| Defensive regression tests | implemented | `python3 -m unittest discover -s tests/security` → **88 passed, 0 failed** |
+| Defensive regression tests | implemented | `python3 -m unittest discover -s tests/security` → **93 passed, 0 failed** (also green in CI) |
 | Existing repository tests touched by this change | passing | `scripts.test_ci_coverage`, `scripts.test_health_dashboard`, `scripts.test_repository_governance_check` → 35 passed |
 | Dependency provenance (npm) | verified | 7 active lockfiles, `lockfileVersion` 3, registry-only resolutions, install scripts limited to `esbuild`/`fsevents`/`puppeteer` |
 | Dependency provenance (Python) | partially pinned | no index overrides, no URL/VCS deps; 26 unpinned entries remain (warning) |
@@ -89,9 +89,10 @@ every pull request, on `main`, and weekly.
 See [SECURITY_ARCHITECTURE.md](SECURITY_ARCHITECTURE.md) for the control map.
 
 - Gate + policy + expiring exception registers + synthetic-fixture allowlist.
-- 88 defensive regression tests (workflow rules, npm/python/cmake provenance,
-  agent hooks, secrets, supply-chain intel, archive/project/model inspection,
-  release integrity, service boundaries, DXF guard).
+- 93 defensive regression tests (workflow rules, npm/python/cmake provenance,
+  dependency diff, agent hooks, secrets, supply-chain intel,
+  archive/project/model inspection, release integrity, service boundaries, DXF
+  guard).
 - Workflow hardening across all existing workflows; new reusable security gate
   (PR scan, regression tests, dependency review, weekly pip-audit/npm audit/CodeQL).
 - Release path: gate dependency, `release` environment, sealed manifest, publish
@@ -124,7 +125,7 @@ organisation administration or existing resources.
 | --- | --- |
 | `python3 scripts/security/security_check.py scan --fail-on error` | pass (0 errors) |
 | `python3 scripts/security/security_check.py shai-hulud` | pass (no matching evidence) |
-| `python3 -m unittest discover -s tests/security -p 'test_*.py'` | 88 passed |
+| `python3 -m unittest discover -s tests/security -p 'test_*.py'` | 93 passed (local + CI) |
 | `python3 -m unittest scripts.test_ci_coverage scripts.test_health_dashboard scripts.test_repository_governance_check` | 35 passed |
 | YAML parse of all 15 workflows | pass |
 | `py_compile` of all new/changed Python modules | pass |
@@ -135,11 +136,14 @@ Tests **not run** (environment limits): CMake configure, full C++ build, the
 optional-solver suite, the AI service test suite (heavy dependencies), the
 scheduled audit/CodeQL jobs (not yet executed in CI).
 
-CI note: the first push of the workflow changes produced a `startup_failure` in
-`full-build-release.yml` because the job called the reusable security-gate workflow
-with permissions the callee did not declare. The release gate is now an inline
-read-only job (`Security gate (release)`) and the workflow validates again; the
-queued runs should be re-checked before relying on CI as evidence.
+CI notes (all resolved):
+- The first push produced a `startup_failure` in `full-build-release.yml` because a
+  job called the reusable security-gate workflow with permissions the callee did
+  not declare. The release gate is now an inline read-only job
+  (`Security gate (release)`), verified green in the push run.
+- `actions/dependency-review-action` failed on this repository. Rather than widen
+  permissions for a PR comment, it was replaced by the first-party
+  `scripts/security/dependency_diff.py` job, which is green on the PR.
 
 ## 7. Remaining risks
 

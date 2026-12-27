@@ -12,7 +12,8 @@ branch `arena/a51a5a04-szm-forge`). No confidential values are shown.
 | Informational findings | 59 (`NPM007` floating ranges, `SEC002` synthetic fixtures) |
 | Checks executed | 55 (15 workflows, 7 npm lockfiles, 22 Python definition files, native build files, agent configs, secrets, supply-chain intel, local services, exceptions) |
 | Insufficient-evidence items | 0 in this environment |
-| Defensive regression tests | **88 passing** (`python3 -m unittest discover -s tests/security`) |
+| CI verification | PR head `f56f412d`: `Repository security policy`, `Security regression tests` and `Dependency diff (pull requests)` all **success**; `Security gate (release)` succeeded in the push run before it |
+| Defensive regression tests | **93 passing** locally and in CI (`python3 -m unittest discover -s tests/security`) |
 
 Reproduce:
 
@@ -31,6 +32,7 @@ python3 -m unittest discover -s tests/security -p 'test_*.py'
 | Python | index/URL checks, unpinned warnings, `pip-audit` scheduled, reproducible procedure documented | implemented (pins partially outstanding) |
 | C++/CMake | `URL_HASH` for both FetchContent downloads, git-ref policy, script download checks | implemented; configure not re-run here (no CMake in this sandbox) |
 | Secret scanning | 9 credential patterns, tracked-file scan, expiring synthetic-fixture allowlist | implemented |
+| Dependency diff (PR) | first-party offline diff of newly introduced sources/scripts/namespaces | implemented, CI green |
 | Supply-chain intel | Shai-Hulud/CHAINDROP/TanStack indicator comparison across active lockfiles | implemented; **no matching evidence** in inspected material |
 | AI models/datasets | registry schema + seal/verify tooling, format and pickle rejection, `trust_remote_code` enforcement | implemented; no assets registered yet |
 | AI agents | portable skill, hook/MCP allowlists, prompt-injection rules, identity rules | implemented |
