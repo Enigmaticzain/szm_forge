@@ -2,22 +2,22 @@
   "task": "ops-engineering-intelligence",
   "status": "working",
   "base": "d460619d3b59452c34334a6e7846a3cb313b80fb",
-  "tested": "6d7a203be7e028e77f6cdabf8b4a7234b329c586",
+  "tested": "39cd3f52fdf75a6878e53afb7019ccda02cc04f7",
   "owner": "Engineering Intelligence Library research maintainer",
-  "summary": "Fourth checkpoint on draft PR 158. Ten reviewed product input sets including ff73ca645, PR 160 at 18867c4ae and PR 234 at 58975eff2. Each passed 108 experiments. See FINAL_REPORT.md, INVENTORY.json and CONTINUE.md. No production edits or merges.",
-  "skills": "Used repository replay and feature reconstruction procedures. Added SKL-0019 for project ancestry and reorder and SKL-0020 for fastener inspection.",
-  "sources_and_rights": "61 implementation reviews, 30 conditional and 31 requiring rights review. Four new R2 records and two bounded NIST and NASA inspections. Access to SimReady metadata returned HTTP 403. No supplier scene, model weights or unreviewed code executed. No commercial approval.",
+  "summary": "Fourth checkpoint on draft PR 158. Eleven reviewed product input sets including ff73ca645, PR 160 at 18867c4ae and PR 234 at 20c50ff75. Each passed 108 experiments. See FINAL_REPORT.md, INVENTORY.json and CONTINUE.md. No production edits or merges.",
+  "skills": "Used repository replay and feature reconstruction procedures. Added SKL-0019 for project ancestry and reorder, SKL-0020 for fastener inspection and SKL-0021 for nested rigid frames.",
+  "sources_and_rights": "65 implementation reviews, 33 conditional and 32 requiring rights review. Eight new R2 records and two bounded NIST and NASA inspections. Access to SimReady metadata returned HTTP 403. No supplier scene, model weights or unreviewed code executed. No commercial approval.",
   "decisions": "Dispatch on unique reviewed source profiles before execution. Keep full-file invalidation and historical counterexamples. Retain frozen planner views. Use PR 156 at d396f27d5 and PR 157 at 0b025df5b for advisory mappings. Preserve all 645 planner decisions in the open queue.",
-  "defects": "Reproduced 99 of 100 on the original conflict tree at d5606278c. EXP-0231 selected the historical comparator. The reviewed repaired comparator and displaced-center control now pass. Historical gear and duplicate defects remain visible on main. Both owner candidates refused all three injected assembly contradictions on mesh and separate exact geometry.",
-  "remaining": "627 investigations, ten replacements and eight proposals awaiting independent review. No fully qualified cases. 939 more source reviews, 98 applications, 281 datasets, 191 model identities, 409 algorithms and 80 skills remain against the record targets. Verify supplier rights, physical calibration, product dependencies and target hardware.",
-  "next_owner": "Codex 3 to repeat the final combined replay with product-pinned geometry. Planning owner to assess the eight proposals. Research maintainer continues early-week cases and source review.",
+  "defects": "Reproduced 99 of 100 on the original conflict tree at d5606278c. EXP-0231 selected the historical comparator. The reviewed repaired comparator and displaced-center control now pass. Historical gear and duplicate defects remain visible on main. Both owner candidates refused all three injected assembly contradictions on mesh and separate exact geometry. The repository guard on research commit 9ef2aec2c failed against the event base. The ten flagged paths were introduced on main. See FINAL_REPORT.md.",
+  "remaining": "623 investigations, ten replacements and twelve proposals awaiting independent review. No fully qualified cases. 935 more source reviews, 98 applications, 281 datasets, 191 model identities, 409 algorithms and 79 skills remain against the record targets. Verify supplier rights, physical calibration, product dependencies and target hardware.",
+  "next_owner": "Codex 3 and the integrator to recheck the adopted product pin and resolve the inherited guard comparison. Planning owner to assess all twelve proposals. Research maintainer continues early-week cases and source review.",
   "resume": "Follow CONTINUE.md and the Codex 3 handoff at docs/engineering/research/trials/products/combined.md. Recheck live revisions and the 645 stable case IDs before adoption.",
   "rollback": "Keep the old research commit available to reproduce earlier receipts. Revert research-only changes if needed. No production installation, migration or data write is required.",
   "checks": [
     {
-      "command": "python3 -B docs/engineering/research/library.py check --annual",
+      "command": "python3 -B docs/engineering/research/library.py check --annual --workers",
       "expected": "Validate generated data, source graph, planner decision extraction and annual mapping.",
-      "observed": "513 records. R0 through R5 counts 0, 60, 51, 8, 2, 0. 10,400 workers, 532 gates, 48 migrations. 403 partial, 637 gaps, 645 open decisions.",
+      "observed": "522 records. R0 through R5 counts 0, 60, 55, 8, 2, 0. 10,400 workers, 532 gates, 48 migrations. 407 partial, 633 gaps, 645 open decisions.",
       "result": "pass"
     },
     {
@@ -35,13 +35,13 @@
     {
       "command": "python3 -B docs/engineering/research/library.py --db ../check.sqlite build && python3 -B docs/engineering/research/library.py --db ../check.sqlite update && python3 -B docs/engineering/research/library.py --db ../check.sqlite search ancestry --kind SRC",
       "expected": "Rebuild and query an external database.",
-      "observed": "513 rows after build and after update. Matched SRC-1231.",
+      "observed": "522 rows after build and after update. Matched SRC-1231.",
       "result": "pass"
     },
     {
       "command": "python3 -B -m unittest docs.engineering.research.library_checks docs.engineering.research.lab.checks docs.engineering.research.stage_checks docs.engineering.research.profile_checks docs.engineering.research.trials.early.checks",
       "expected": "Exercise implementation changes, unrelated additions, shifted dependencies, regression refusal, planner holds and supplier controls.",
-      "observed": "47 passed on each of d460619d3, ff73ca645, 18867c4ae and 58975eff2 with the research overlay.",
+      "observed": "52 passed on each of d460619d3, ff73ca645, 18867c4ae and 20c50ff75 with the research overlay.",
       "result": "pass"
     },
     {
@@ -59,19 +59,19 @@
     {
       "command": "python -IB docs/engineering/research/trials/environment.py --check && python -B -m docs.engineering.research.trials.revalidate --check",
       "expected": "Use the isolated reviewed environment on the four current overlays.",
-      "observed": "46 manifests matched. All 108 controls passed separately on d460619d3, ff73ca645, 18867c4ae and 58975eff2.",
+      "observed": "46 manifests matched. All 108 controls passed separately on d460619d3, ff73ca645, 18867c4ae and 20c50ff75.",
       "result": "pass"
     },
     {
       "command": "python -B -m docs.engineering.research.trials.revalidate --capture \"$PRODUCT\" --changed-from \"$PRIOR\"",
-      "expected": "Use the four product and prior pairs from trials/products/combined.md and compare with full runs.",
-      "observed": "Reran 6 on main, 89 on the local tree, 19 on PR 160 and 19 on PR 234. All results and refusals agreed with independent full runs. All 100 original v3 outcomes retained.",
+      "expected": "Use the five product and prior pairs from trials/products/combined.md and compare with full runs.",
+      "observed": "Reran 6 on main, 89 on the local tree, 19 on PR 160 and 19 on each of two PR 234 revisions. All results and refusals agreed with independent full runs. All 100 original v3 outcomes retained.",
       "result": "pass"
     },
     {
       "command": "python -B -m docs.engineering.research.trials.products.assembly --backend mesh && \"$X\" -B -m docs.engineering.research.trials.products.assembly --backend exact",
       "expected": "Compare clean inertia and reject each corrupt field on PR 160 and PR 234. X uses the separately matched 72-package CadQuery 2.7 comparison.",
-      "observed": "All four reports agreed on the tensor, 0.54 kg, 72000 cubic millimetres and origin. All 12 injected requests gave HTTP 422.",
+      "observed": "All six reports agreed on the tensor, 0.54 kg, 72000 cubic millimetres and origin. All 18 injected requests gave HTTP 422.",
       "result": "pass"
     },
     {
@@ -83,7 +83,7 @@
     {
       "command": "PYTHONPATH=ai_service python -B -m pytest -q -p no:cacheprovider ai_service/tests/test_plan04_jobs.py ai_service/tests/test_plan04_integrity.py ai_service/tests/test_plan04_solvers.py",
       "expected": "Repeat solver integrity on the PR 234 overlay.",
-      "observed": "99 passed.",
+      "observed": "99 passed at 20c50ff75.",
       "result": "pass"
     },
     {
@@ -101,7 +101,7 @@
     {
       "command": "python3 -B -m docs.engineering.research.trials.early.refresh",
       "expected": "Check known IDs, revision drift, license flags and pinned provider content without executing provider code.",
-      "observed": "20 software roles, five NIST files and four NASA files matched. Two NOASSERTION metadata labels require primary terms review. No automated promotion.",
+      "observed": "41 software file roles, five NIST files and four NASA files matched. Three NOASSERTION labels and one absent provider label require primary terms review. No automated promotion.",
       "result": "pass"
     },
     {
@@ -109,6 +109,30 @@
       "expected": "Check research Python files.",
       "observed": "All checks passed.",
       "result": "pass"
+    },
+    {
+      "command": "python3 -B -m docs.engineering.research.trials.products.owner",
+      "expected": "Read Codex 3 published records and check replay identity without applying a proposal patch.",
+      "observed": "112 source blobs, 83 owner input hashes and 100 original observations agreed at 20c50ff75.",
+      "result": "pass"
+    },
+    {
+      "command": "python -B -m pytest -q -p no:cacheprovider -rs tests/test_measurement_integrity.py tests/test_gear_sketch_integrity.py tests/test_bom_integrity.py tests/test_part_contract.py tests/test_result_validity.py tests/test_cad_service_contract.py tests/test_assembly_integration_integrity.py tests/test_mate_reference_preservation.py",
+      "expected": "Repeat selected assembly and integrity checks at 20c50ff75 on mesh and separate CadQuery 2.7.",
+      "observed": "170 passed and eight exact-only checks skipped on mesh. All 178 passed in the supplemental environment.",
+      "result": "pass"
+    },
+    {
+      "command": "python -B -m docs.engineering.research.trials.early.references",
+      "expected": "Check rigid placement, inheritance, opaque records and resource owners.",
+      "observed": "Reversed order missed by 14.1421 mm. The forward error was below 0.001 mm. Variant dimensions, optional bytes and quarantine controls passed. No upstream execution or EXP count added.",
+      "result": "pass"
+    },
+    {
+      "command": "python3 -B scripts/repo_guard.py --base d460619d3b59452c34334a6e7846a3cb313b80fb --head 78a0a064b6ba5501eab61e7c72af022b90542818",
+      "expected": "Reproduce GitHub event comparison with the guard from main and earlier test merge.",
+      "observed": "Ten paths in security added on main since the older event base. Comparing against actual first parent ff73ca645 produced zero findings. The two security trees match. No policy changes.",
+      "result": "fail"
     }
   ]
 }
