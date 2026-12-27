@@ -282,7 +282,7 @@
   },
   "operations": {
     "previous": "534e4340d0a28c7eef06442cd15be605967133e0",
-    "status": "Review only. Current status supersedes earlier snapshots in this file. No dispatch authority.",
+    "status": "Prior review, superseded by scale_checkpoint.",
     "at": "2026-12-27T08:42Z",
     "input": "a32664bf323eac3d0cce969742111b00a366c751",
     "done": [
@@ -312,5 +312,15 @@
     "source": "0ce7052bbedc9631c40f22b3e83373360ef70af0",
     "matrix": "acceptance.json",
     "historical_snapshot": "1426b9efc5b6fc83c629b563a42e9621f02adf75"
+  },
+  "scale_checkpoint": {
+    "previous": "d396f27d51d3c5d6165ee61451f1bbeca435b36c",
+    "status": "Reconstructing after workspace loss. No production authority.",
+    "done": [
+      "Restored the authenticated SQLite journal and batched evidence reads with refusal tests."
+    ],
+    "next": [
+      "Connect protected resolver, remeasure four cohorts, rerun fixture checks and specialist comparisons, close planning matrix, verify and stamp separately."
+    ]
   }
 }
