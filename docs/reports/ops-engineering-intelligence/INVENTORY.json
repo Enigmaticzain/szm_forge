@@ -146,6 +146,23 @@
       "sum_case_ns": 7534285811
     },
     "234": {
+      "cadquery27_passed": 178,
+      "carried": 89,
+      "exact_refused": 3,
+      "full": 108,
+      "inputs": 113,
+      "mesh_passed": 170,
+      "mesh_refused": 3,
+      "mesh_skipped": 8,
+      "owner_observations": 100,
+      "product": "20c50ff7546f9a5c2827d0c0a9fadb0d7f0a2d98",
+      "relative_to": "58975eff27ca11dc01a7a463d7f63740a73b70bb",
+      "rerun": 19,
+      "shared_product_inputs": 83,
+      "source_blobs": 112,
+      "sum_case_ns": 6626737197
+    },
+    "234_previous": {
       "cadquery27_passed": 161,
       "carried": 89,
       "exact_refused": 3,
@@ -269,7 +286,7 @@
   },
   "online_evidence": "20 pinned source roles, five NIST files including two simulation tables and four NASA files verified as data. GitLab Eigen identity only. HTTP 403 on direct SimReady and catalog probes. No weights or supplier scene downloaded.",
   "pending": [
-    "Codex 3 final owner replay with product-pinned geometry",
+    "Independent review on the actually adopted revision, including the product-pinned geometry environment",
     "627 planner gaps for investigation, ten rejected comparisons for replacement and eight proposals for independent review",
     "supplier permissions, dependency closure and calibration",
     "model rights and measured inference",
@@ -353,7 +370,7 @@
     "158": {
       "branch": "research/engineering-intelligence",
       "draft": true,
-      "revision": "d5606278c452f451328a0df5cd17a0c2a23e83b8",
+      "revision": "9ef2aec2c0d275aa9a6fe3c46f402f4f48dfe309",
       "state": "OPEN"
     },
     "159": {
@@ -371,7 +388,7 @@
     "234": {
       "branch": "fix/core-integration-2027",
       "draft": true,
-      "revision": "58975eff27ca11dc01a7a463d7f63740a73b70bb",
+      "revision": "20c50ff7546f9a5c2827d0c0a9fadb0d7f0a2d98",
       "state": "OPEN"
     }
   },
@@ -412,6 +429,10 @@
     "18867c4aeb29e6c5cf91f1c3c017e1b2154c5723": {
       "digest": "c3e24744f5931f6dabb26c584331829caa4976e18064d37c248d223f88edb725",
       "review": "PR 160. All 108 observations agree with a32664bf3. Mesh and separate exact probes each reject three inconsistent inputs. Owner acceptance remains open."
+    },
+    "20c50ff7546f9a5c2827d0c0a9fadb0d7f0a2d98": {
+      "digest": "9eae3cd990b5b016169c16a7b42303c35508117044ab01f1c31822970a569f60",
+      "review": "PR 234. All 108 observations agree with 58975eff2. Mesh and separate exact probes each reject three inconsistent inputs. Owner acceptance remains open."
     },
     "58975eff27ca11dc01a7a463d7f63740a73b70bb": {
       "digest": "73e34100249e156da9c34c34edf10a56c0129a134627690ec8accc0d93b0715b",

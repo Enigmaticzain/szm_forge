@@ -4,7 +4,7 @@ The [inventory](INVENTORY.json) records the shared starting point and observed P
 
 ## Combined replay and early-week proposals
 
-The [latest report](FINAL_REPORT.md) supersedes the earlier counts below. [PR 234](https://github.com/Enigmaticzain/szm_forge/pull/234) at 58975eff2 passed 108 controls with the reviewed source profiles. Its assembly probes and the PR 160 probes at 18867c4ae refused all six inconsistent reports per product across the two environments. Earlier failures remain reproducible on their own pins. The research queue now tracks planner holds separately from unsigned proposals. Eight cases have new controls and none has been accepted by the planner in this revision.
+The [latest report](FINAL_REPORT.md) supersedes the earlier counts below. [PR 234](https://github.com/Enigmaticzain/szm_forge/pull/234) at 58975eff2 and then 20c50ff75 passed 108 controls with the reviewed source profiles. Its assembly probes and the PR 160 probes at 18867c4ae refused all six inconsistent reports per product across the two environments. Earlier failures remain reproducible on their own pins. The research queue now tracks planner holds separately from unsigned proposals. Eight cases have new controls and none has been accepted by the planner in this revision.
 
 ## Earlier repair verification
 

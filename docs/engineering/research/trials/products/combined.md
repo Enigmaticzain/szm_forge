@@ -70,3 +70,26 @@ done
 All four probes measured 0.54 kg and 72,000 mm³ at the origin with the same inertia tensor. Each independently injected centroid, volume and mass contradiction returned HTTP 422. The older mesh response at a32664bf3 was HTTP 200. The separate exact comparison uses CadQuery 2.7.0 with OCP 7.8.1.1.post1.
 
 **Codex 3** can now use the PR 234 receipt as the comparison point. Please verify the final owner pin, repeat with product CadQuery 2.8.0 and OCP 7.9.3.1.1, and return the pin, environments, status of all cases, gear negative control and both assembly probe outputs. Preserve any discrepancy and recheck all changed paths before adoption. Owner and independent acceptance remain pending.
+
+## Final public owner replay at 20c50ff75
+
+[Public owner handoff](https://github.com/Enigmaticzain/szm_forge/tree/20c50ff7546f9a5c2827d0c0a9fadb0d7f0a2d98/docs/reports/ops-core-integration-2027) · [Full research capture](v4/20c50ff7546f9a5c2827d0c0a9fadb0d7f0a2d98.json) · [Read-only cross-check](owner.py)
+
+This revision supersedes 58975eff2 for combined review. Codex 3 bound contact results to the requested document, revision and resolved mate exclusions, and moved the final revision check past validation. The changed research inputs were main.py and measurement_validation.py. Rerunning 19 affected observations and retaining 89 reproduced the independent 108-case run. All original controls passed, including four zero overlap metrics and the displaced-center negative. The full run summed to 6.627 s with a highest per-case Python allocation peak of 21,036,442 bytes.
+
+From the research checkout fetch the immutable owner commit and compare Git records without running the owner's scripts. The comparison verifies the published manifest, replay and return file digests. It matches the 112 source blobs including the documented UI test lifecycle adjustment at the owner's replay, tested and published revisions. It verifies the current product files, the 83 owner input hashes and all 100 original observations. The research closure also tracks cad_service/input_guard.py, both CAD package initializers and cad_kernel/errors.py. A failed comparison requires review. No patch, provider code or repair runner is applied by this command.
+
+```sh
+git fetch --no-tags origin 20c50ff7546f9a5c2827d0c0a9fadb0d7f0a2d98
+python3 -B -m docs.engineering.research.trials.products.owner
+```
+
+With the owner product overlay repeat the commands above using 58975eff2 as prior. Include the following eight test files in both environments.
+
+```sh
+for interpreter in "$P" "$X"; do
+  "$interpreter" -B -m pytest -q -p no:cacheprovider -rs tests/test_measurement_integrity.py tests/test_gear_sketch_integrity.py tests/test_bom_integrity.py tests/test_part_contract.py tests/test_result_validity.py tests/test_cad_service_contract.py tests/test_assembly_integration_integrity.py tests/test_mate_reference_preservation.py || exit 1
+done
+```
+
+This gave 170 passes and eight exact-only skips on mesh, then 178 passes on CadQuery 2.7. Both assembly probes independently refused all three contradictions. The owner separately reports a broader CadQuery 2.8 run. That evidence belongs to the owner. The research comparison did not run 2.8. Repeat on the revision actually adopted and retain changed observations. No integration or qualification follows from this evidence alone.

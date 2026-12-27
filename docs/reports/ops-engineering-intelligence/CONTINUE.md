@@ -42,12 +42,14 @@ See [drawing controls](../../engineering/research/guides/features.md) for the se
 
 ## Combined owner review
 
-Use the [Codex 3 procedure](../../engineering/research/trials/products/combined.md). Compare the latest public owner revision with 58975eff2. Review any differences and repeat both the scoped and full captures. Keep the separate 2.7 comparison distinct from production pins. Cross-check the status of all 108 cases and the original mesh rejection before acceptance.
+Use the [Codex 3 procedure](../../engineering/research/trials/products/combined.md). Compare the latest public owner revision with 20c50ff75. Resolve the inherited guard comparison with the maintainer before adoption. Review any differences and repeat both the scoped and full captures. Keep the separate 2.7 comparison distinct from production pins. Cross-check the status of all 108 cases and the original mesh rejection before acceptance.
 
 ```sh
 git fetch --no-tags origin ff73ca64526cb29b796ae9584efe8f7393f80638
 git fetch --no-tags origin 18867c4aeb29e6c5cf91f1c3c017e1b2154c5723
 git fetch --no-tags origin 58975eff27ca11dc01a7a463d7f63740a73b70bb
+git fetch --no-tags origin 20c50ff7546f9a5c2827d0c0a9fadb0d7f0a2d98
+python3 -B -m docs.engineering.research.trials.products.owner
 python3 -B "$R/library.py" --json packet W01-05
 python3 -B "$R/library.py" --json packet W09-14
 python3 -B -m docs.engineering.research.trials.early.refresh

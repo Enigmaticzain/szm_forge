@@ -1612,6 +1612,248 @@
         }
       },
       "pr": 234
+    },
+    "20c50ff7546f9a5c2827d0c0a9fadb0d7f0a2d98": {
+      "relative_to": "58975eff27ca11dc01a7a463d7f63740a73b70bb",
+      "changed_inputs": [
+        "EXP-0003",
+        "EXP-0004",
+        "EXP-0005",
+        "EXP-0006",
+        "EXP-0007",
+        "EXP-0008",
+        "EXP-0009",
+        "EXP-0010",
+        "EXP-0014",
+        "EXP-0015",
+        "EXP-0101",
+        "EXP-0102",
+        "EXP-0103",
+        "EXP-0104",
+        "EXP-0105",
+        "EXP-0106",
+        "EXP-0107",
+        "EXP-0108",
+        "EXP-0109",
+        "EXP-0110",
+        "EXP-0111",
+        "EXP-0112",
+        "EXP-0113",
+        "EXP-0114",
+        "EXP-0115",
+        "EXP-0116",
+        "EXP-0117",
+        "EXP-0118",
+        "EXP-0119",
+        "EXP-0201",
+        "EXP-0202",
+        "EXP-0203",
+        "EXP-0211",
+        "EXP-0212",
+        "EXP-0221",
+        "EXP-0231",
+        "EXP-0232",
+        "EXP-0236",
+        "EXP-0241",
+        "EXP-0242",
+        "EXP-0243",
+        "EXP-0251",
+        "EXP-0252",
+        "EXP-0253",
+        "EXP-0254",
+        "EXP-0255",
+        "EXP-0256",
+        "EXP-0257",
+        "EXP-0258",
+        "EXP-0261",
+        "EXP-0264",
+        "EXP-0265",
+        "EXP-0266",
+        "EXP-0268",
+        "EXP-0271",
+        "EXP-0272",
+        "EXP-0273",
+        "EXP-0274",
+        "EXP-0275",
+        "EXP-0276",
+        "EXP-0277",
+        "EXP-0278",
+        "EXP-0279",
+        "EXP-0281",
+        "EXP-0282",
+        "EXP-0283",
+        "EXP-0284",
+        "EXP-0285",
+        "EXP-0286",
+        "EXP-0287",
+        "EXP-0288",
+        "EXP-0289",
+        "EXP-0290",
+        "EXP-0291",
+        "EXP-0292",
+        "EXP-0293",
+        "EXP-0294",
+        "EXP-0295",
+        "EXP-0296",
+        "EXP-0297",
+        "EXP-0298",
+        "EXP-0299",
+        "EXP-0300",
+        "EXP-0301",
+        "EXP-0302",
+        "EXP-0303",
+        "EXP-0304",
+        "EXP-0311",
+        "EXP-0312",
+        "EXP-0313",
+        "EXP-0314",
+        "EXP-0315",
+        "EXP-0316",
+        "EXP-0317",
+        "EXP-0318"
+      ],
+      "changed_observations": [
+        "EXP-0231",
+        "EXP-0232"
+      ],
+      "rerun": [
+        "EXP-0004",
+        "EXP-0201",
+        "EXP-0202",
+        "EXP-0203",
+        "EXP-0232",
+        "EXP-0243",
+        "EXP-0271",
+        "EXP-0272",
+        "EXP-0273",
+        "EXP-0274",
+        "EXP-0275",
+        "EXP-0276",
+        "EXP-0277",
+        "EXP-0278",
+        "EXP-0279",
+        "EXP-0311",
+        "EXP-0312",
+        "EXP-0313",
+        "EXP-0314"
+      ],
+      "changed_paths": [
+        "cad_service/main.py",
+        "cad_service/measurement_validation.py"
+      ],
+      "assembly_probes": {
+        "mesh": {
+          "representation": "triangulated_solid",
+          "inertia_kg_m2": [
+            [
+              0.00016362,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.00239562,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.002556
+            ]
+          ],
+          "mass_kg": 0.54,
+          "volume_mm3": 72000.0,
+          "center_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "observations": {
+            "center_of_mass_mm": {
+              "injected": [
+                1100,
+                0,
+                0
+              ],
+              "status": 422,
+              "matches_clean": false,
+              "calls": 1,
+              "reason": "item 0 (item-0): inconsistent mesh center"
+            },
+            "volume_mm3": {
+              "injected": 1,
+              "status": 422,
+              "matches_clean": false,
+              "calls": 1,
+              "reason": "item 0 (item-0): inconsistent mesh volume"
+            },
+            "mass_kg": {
+              "injected": 80,
+              "status": 422,
+              "matches_clean": false,
+              "calls": 1,
+              "reason": "item 0 (item-0): inconsistent mesh mass"
+            }
+          },
+          "all_refused": true
+        },
+        "exact": {
+          "representation": "exact_brep",
+          "inertia_kg_m2": [
+            [
+              0.00016362,
+              0.0,
+              0.0
+            ],
+            [
+              0.0,
+              0.00239562,
+              0.0
+            ],
+            [
+              0.0,
+              0.0,
+              0.002556
+            ]
+          ],
+          "mass_kg": 0.54,
+          "volume_mm3": 72000.0,
+          "center_mm": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "observations": {
+            "center_of_mass_mm": {
+              "injected": [
+                1100,
+                0,
+                0
+              ],
+              "status": 422,
+              "matches_clean": false,
+              "calls": 1,
+              "reason": "item 0 (item-0): centroid outside solid bounds"
+            },
+            "volume_mm3": {
+              "injected": 1,
+              "status": 422,
+              "matches_clean": false,
+              "calls": 1,
+              "reason": "item 0 (item-0): inconsistent box volume"
+            },
+            "mass_kg": {
+              "injected": 80,
+              "status": 422,
+              "matches_clean": false,
+              "calls": 1,
+              "reason": "item 0 (item-0): inconsistent mass"
+            }
+          },
+          "all_refused": true
+        }
+      },
+      "pr": 234
     }
   }
 }

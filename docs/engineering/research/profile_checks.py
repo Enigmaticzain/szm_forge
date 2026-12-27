@@ -8,6 +8,7 @@ from unittest.mock import patch
 
 from . import evidence as ev, profiles, register as reg
 from .trials import revalidate
+from .trials.products import owner
 
 
 class ProfileSelection(unittest.TestCase):
@@ -102,9 +103,12 @@ class ProfileSelection(unittest.TestCase):
             case = deepcopy(ev.definitions()[key][1])
             case["variant"] = historical["variants"][key]
             # Optional product modules must resolve from the rollback tree.
-            with patch.object(reg, "valid_path", side_effect=historical["hashes"].__contains__):
+            with patch.object(
+                reg, "valid_path", side_effect=historical["hashes"].__contains__
+            ):
                 self.assertEqual(
-                    ev.classify(key, "mechanics", case, historical, repaired), "regressed"
+                    ev.classify(key, "mechanics", case, historical, repaired),
+                    "regressed",
                 )
         self.assertGreater(
             historical["results"][self.key]["actual"]["installed_peak"], 10
@@ -123,6 +127,7 @@ class ProfileSelection(unittest.TestCase):
             "691965f599d3b6839b78db01a04bebcb4a583ca1",
             "18867c4aeb29e6c5cf91f1c3c017e1b2154c5723",
             "58975eff27ca11dc01a7a463d7f63740a73b70bb",
+            owner.OWNER,
         ):
             scope = scopes[revision]
             previous = ev.approved(scope["relative_to"])
@@ -146,7 +151,11 @@ class ProfileSelection(unittest.TestCase):
                     ignored = {"duration_ns", "peak_bytes", "python_peak_bytes"}
                     self.assertEqual(
                         {k: v for k, v in obs.items() if k not in ignored},
-                        {k: v for k, v in previous["results"][key].items() if k not in ignored},
+                        {
+                            k: v
+                            for k, v in previous["results"][key].items()
+                            if k not in ignored
+                        },
                     )
                 if revision.startswith("ff73"):
                     self.assertEqual(
@@ -193,3 +202,32 @@ class ProfileSelection(unittest.TestCase):
             self.assertEqual(
                 profiles.identify(self.root, self.key, research, self.rules), self.known
             )
+
+    def test_owner_disagreement_requires_investigation(self):
+        receipt = ev.approved(owner.OWNER)
+        inputs = {
+            path: digest
+            for path, digest in receipt["hashes"].items()
+            if not path.startswith(reg.PREFIX + "/")
+        }
+        # A synthetic, offline record tests the comparison. The CLI uses only pinned Git bytes.
+        primary = dict(list(inputs.items())[:83])
+        observations = {
+            key: deepcopy(row["actual"]) for key, row in receipt["results"].items()
+        }
+        fixture = dict(
+            productInputs=primary,
+            environment=reg.fingerprint(reg.HERE / "trials/environment.json"),
+            observations=observations,
+        )
+        expected = set(observations)
+        self.assertEqual(owner.compare(receipt, fixture, expected)["inputs"], 83)
+        wrong = dict(primary)
+        wrong[next(iter(primary))] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "owner input"):
+            owner.compare(receipt, dict(fixture, productInputs=wrong), expected)
+        with self.assertRaisesRegex(ValueError, "owner case set"):
+            owner.compare(receipt, fixture, expected - {self.key})
+        observations[self.key]["installed_peak"] = 1.0
+        with self.assertRaisesRegex(ValueError, "owner outcome EXP-0231"):
+            owner.compare(receipt, fixture, expected)
