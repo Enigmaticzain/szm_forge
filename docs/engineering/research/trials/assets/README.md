@@ -67,3 +67,33 @@ python -B -m docs.engineering.research.trials.assets.provider index ../simready-
 ```
 
 NVIDIA has four ball-bearing prefixes among seven names containing “bearing”. The other three include a puller, pin and caster. Two names contain “physics”. These strings give no evidence of a physics model. Key records by **repository, asset name and revision**. Selecting only the last row for each name drops two NVIDIA locators and six Robotiq locators. The OnRobot and Franka records are still below V0. A review of an actual arm would need independent joint axes and limits, mount coordinates, mass basis and measured geometry. Keep the [V0–V5 admission criteria](../../guides/assets.md) independent of data access and permission outcomes.
+
+## Supplier dependency review · 27 December 2026
+
+[Machine-readable inventory](dependencies.json) · [Inspector](dependencies.py) · [Offline controls](dependency_checks.py)
+
+```sh
+python3 -B docs/engineering/research/library.py check
+python3 -B -m docs.engineering.research.trials.assets.dependencies
+python3 -B -m unittest docs.engineering.research.trials.assets.dependency_checks
+```
+
+For a permitted public metadata refresh, add `--refresh` to the dependencies command. It checks five fixed text objects against their byte lengths and SHA-256 values, then compares the derived listing with the stored record. Three GitHub API reads are limited to 256,000 bytes each. No redirects, credentials, archives, textures, mesh files or supplier code are needed. Keep prior data on any mismatch and inspect the changed revision before replacing it. The offline summary reads stored observations. Only a fresh comparison rechecks provider availability.
+
+### DAT-0004 · Panda dependencies and declared dynamics
+
+The [MuJoCo Menagerie description](https://github.com/google-deepmind/mujoco_menagerie/blob/c78175e250ba36b0c131b8886bdce64eb77bb22a/franka_emika_panda/panda.xml) has 67 distinct names matching the [asset listing](https://github.com/google-deepmind/mujoco_menagerie/tree/c78175e250ba36b0c131b8886bdce64eb77bb22a/franka_emika_panda/assets). They comprise 59 OBJ and eight STL references totaling 34,292,713 bytes as listed. There are 56 distinct visual files and 12 collision files. The intersection is finger_0.obj. A counter that adds the two role totals would count one file twice. Only the directory entries were inspected. Nested OBJ dependencies, mesh bytes and dimensions remain unknown.
+
+The 14,386-byte XML describes seven hinge joints and two finger slides. Under the model's SI convention, the first hinge inherits ±2.8973 rad and each finger inherits 0 to 0.04 m. The two fingers share a tendon with coefficients of 0.5 and have an equality constraint. The controller range of 0 to 255 is a command range. Do not interpret it as finger travel. These inheritance rules apply to this one reviewed file.
+
+Including the fixed base, 11 masses sum to 17.451901 kg. Each declared symmetric inertia tensor I passed two strict positive-definiteness checks using leading principal minors. The second tensor is trace(I) × identity / 2 − I. Its eigenvalues are half the differences between the sum of two principal moments and the third. A positive inertia matrix alone can fail that test. The negative controls include diagonal moments (3, 1, 1) and an off-diagonal violation. These necessary checks cannot validate the calibration, frame transforms or payload rating. SI units for mass, inertia and slide travel are assumptions to verify with the supplier.
+
+**Contact discrepancy.** The [README](https://github.com/google-deepmind/mujoco_menagerie/blob/c78175e250ba36b0c131b8886bdce64eb77bb22a/franka_emika_panda/README.md#L40) describes an exclusion between link7 and link8. The [XML](https://github.com/google-deepmind/mujoco_menagerie/blob/c78175e250ba36b0c131b8886bdce64eb77bb22a/franka_emika_panda/panda.xml#L284) explicitly excludes link0 and link1. No body named link8 is declared. Preserve the XML pair and flag this disagreement. Reconcile the model revision, implicit parent filtering and intended contacts before a solver translation. The supplier specifies MuJoCo 2.3.3 or later and [Apache-2.0](https://github.com/google-deepmind/mujoco_menagerie/blob/c78175e250ba36b0c131b8886bdce64eb77bb22a/franka_emika_panda/LICENSE). Check the upstream robot description and derived mesh rights separately.
+
+### DAT-0020 · NVIDIA material release
+
+The [v0.2.0 release](https://github.com/NVIDIA-Omniverse/PhysicalAI-SimReady-Materials/releases/tag/v0.2.0) maps to [the reviewed documentation](https://github.com/NVIDIA-Omniverse/PhysicalAI-SimReady-Materials/blob/8f80fbd1e5e2fe1d861a1a7589748341f216d17d/README.md). Its 15 categories total 1,705 declared materials. The 16 archive parts total 11,439,079,201 bytes. Leather has both a .z01 and a .zip part. The inventory contains the release asset IDs, sizes and supplier-provided digest labels. No downloaded archive bytes were checked. This release counts once. Its repository stays at R1.
+
+The package expects the shared open_pbr_uber_base_class.usda file and relative texture layout. The documented stack is OpenUSD 24.08, MaterialX 1.38.10-OpenPBR and OpenPBR 1.1. The supplier declares [MIT-0](https://github.com/NVIDIA-Omniverse/PhysicalAI-SimReady-Materials/blob/8f80fbd1e5e2fe1d861a1a7589748341f216d17d/LICENSE.md) for the materials and textures. Review actual dependencies before distribution. The 609 Metal entries cannot stand in for alloy grades, heat treatments or measured constitutive properties. The advertised non-visual attributes require separate sensor calibration. No sample was imported, rendered or simulated.
+
+Keep this metadata separate from the restricted Hugging Face asset investigation in DAT-0009. All four asset eligibility levels remain unknown for both records reviewed here. No new EXP, PRT, R2 or higher classification follows from this inspection.

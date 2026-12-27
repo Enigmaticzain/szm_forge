@@ -6,6 +6,10 @@ The [inventory](INVENTORY.json) records the shared starting point and observed P
 
 The [latest report](FINAL_REPORT.md) supersedes the earlier counts below. [PR 234](https://github.com/Enigmaticzain/szm_forge/pull/234) at 58975eff2 and then 20c50ff75 passed 108 controls with the reviewed source profiles. Its assembly probes and the PR 160 probes at 18867c4ae refused all six inconsistent reports per product across the two environments. Earlier failures remain reproducible on their own pins. The research queue now tracks planner holds separately from unsigned proposals. Eight cases have registered controls and four have new implementation references with local checks. These twelve proposals require independent review. The planning packet check now verifies all phases in one pass.
 
+## Supplier metadata follow-up
+
+The [supplier review](../../engineering/research/trials/assets/README.md) records the explicit Panda contact conflict and checks all 67 mesh names. The NVIDIA material collection is counted as a single dataset record. No archive or mesh was read. The inventory now contains 523 records. The two supplier repositories remain at R1.
+
 ## Earlier repair verification
 
 - A separate CadQuery 2.7 environment resolved the earlier exact service skips for this comparison. All 129 selected CAD tests and 11 main mate checks passed. The exact control refused all three injections and the mesh control refused none. Product version verification remains open. The standard replay environment is unchanged.

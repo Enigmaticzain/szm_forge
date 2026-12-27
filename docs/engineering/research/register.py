@@ -574,9 +574,25 @@ def validate(records):
             )
         if kind == "DAT":
             required(row, ["rights", "limits"])
-            if key in {"DAT-0009", "DAT-0010", "DAT-0011"}:
+            if key in {"DAT-0004", "DAT-0020"}:
+                supplier = "SRC-1099" if key == "DAT-0004" else "SRC-1098"
+                check(
+                    row["manifest"] == "trials/assets/dependencies.json"
+                    and fingerprint(HERE / row["manifest"]) == row["manifest_sha256"]
+                    and fingerprint(HERE / "trials/assets/dependencies.py") == row["inspector_sha256"]
+                    and read(row["manifest"])[key]["pin"] == row["version"]
+                    and row["provider_id"] == supplier
+                    and records[supplier]["revision"] == row["version"]
+                    and records[supplier]["terms"] == row["terms"]
+                    and records[supplier]["terms_blob"] == row["terms_blob"]
+                    and row["source"].startswith(
+                        records[supplier]["repository"] + "/blob/" + row["version"] + "/"
+                    ),
+                    key + " supplier manifest",
+                )
+            if key in {"DAT-0004", "DAT-0009", "DAT-0010", "DAT-0011", "DAT-0020"}:
                 check(row["asset_level"] is None, key + " unverified asset")
-                if key == "DAT-0009":
+                if key in {"DAT-0004", "DAT-0009", "DAT-0020"}:
                     check(
                         set(row["eligibility"])
                         == {
@@ -585,8 +601,12 @@ def validate(records):
                             "simulation_ready",
                             "physically_validated",
                         }
-                        and all(x is None for x in row["eligibility"].values())
-                        and row["pending"]
+                        and all(x is None for x in row["eligibility"].values()),
+                        key + " unresolved qualification",
+                    )
+                if key == "DAT-0009":
+                    check(
+                        row["pending"]
                         and row["prior_packaging"]["independently_reproduced"] is False,
                         key + " unverified supplier",
                     )

@@ -1,0 +1,642 @@
+{
+  "DAT-0004": {
+    "joint_ranges": {
+      "finger_joint1": {
+        "limits": "0 0.04",
+        "units": "m"
+      },
+      "finger_joint2": {
+        "limits": "0 0.04",
+        "units": "m"
+      },
+      "joint1": {
+        "limits": "-2.8973 2.8973",
+        "units": "rad"
+      },
+      "joint2": {
+        "limits": "-1.7628 1.7628",
+        "units": "rad"
+      },
+      "joint3": {
+        "limits": "-2.8973 2.8973",
+        "units": "rad"
+      },
+      "joint4": {
+        "limits": "-3.0718 -0.0698",
+        "units": "rad"
+      },
+      "joint5": {
+        "limits": "-2.8973 2.8973",
+        "units": "rad"
+      },
+      "joint6": {
+        "limits": "-0.0175 3.7525",
+        "units": "rad"
+      },
+      "joint7": {
+        "limits": "-2.8973 2.8973",
+        "units": "rad"
+      }
+    },
+    "mass_kg": {
+      "hand": "0.73",
+      "left_finger": "0.015",
+      "link0": "0.629769",
+      "link1": "4.970684",
+      "link2": "0.646926",
+      "link3": "3.228604",
+      "link4": "3.587895",
+      "link5": "1.225946",
+      "link6": "1.666555",
+      "link7": "0.735522",
+      "right_finger": "0.015"
+    },
+    "meshes": {
+      "finger_0.obj": {
+        "blob": "104cf631a225dad6a0bdc8f5cf31dc994c75216f",
+        "bytes": 87872,
+        "roles": [
+          "collision",
+          "visual"
+        ]
+      },
+      "finger_1.obj": {
+        "blob": "31364d4804285e0594878adf0972d543453caff1",
+        "bytes": 64651,
+        "roles": [
+          "visual"
+        ]
+      },
+      "hand.stl": {
+        "blob": "4e820902eba7b9d959a2e0cc8091f4b0f09ed77a",
+        "bytes": 10084,
+        "roles": [
+          "collision"
+        ]
+      },
+      "hand_0.obj": {
+        "blob": "d211d88e9235bcf0aef55944c0a4dd442e6043bc",
+        "bytes": 9091,
+        "roles": [
+          "visual"
+        ]
+      },
+      "hand_1.obj": {
+        "blob": "88e32af1cf1e84c6c1a01506481630393b90b8dc",
+        "bytes": 121863,
+        "roles": [
+          "visual"
+        ]
+      },
+      "hand_2.obj": {
+        "blob": "1611d55faf3a901e13e51e499c19d9fff438c7db",
+        "bytes": 596001,
+        "roles": [
+          "visual"
+        ]
+      },
+      "hand_3.obj": {
+        "blob": "3fcd6f303523ad716ae56013a9b06acdd8b413d6",
+        "bytes": 902145,
+        "roles": [
+          "visual"
+        ]
+      },
+      "hand_4.obj": {
+        "blob": "0b308459702bf47c8e1a17b60486a6f9c6aa77f2",
+        "bytes": 151988,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link0.stl": {
+        "blob": "def070c7077c0ddb33bbe16cd6c75f19dd318734",
+        "bytes": 10084,
+        "roles": [
+          "collision"
+        ]
+      },
+      "link0_0.obj": {
+        "blob": "49d5e9f85dc38178073cfe0ff0cc007f9e0ea5fc",
+        "bytes": 296497,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link0_1.obj": {
+        "blob": "6bce09cfb9561bf387ab052a2ec0d0b514cfa269",
+        "bytes": 103978,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link0_10.obj": {
+        "blob": "b1475760a6c8bcd12252f74b55482faaf5202359",
+        "bytes": 343308,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link0_11.obj": {
+        "blob": "b4c3117c70af56a581e50a6758c60c2368d211cb",
+        "bytes": 22295,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link0_2.obj": {
+        "blob": "33fb68f14f85785ce5399a4a2e806ef30aeda624",
+        "bytes": 590892,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link0_3.obj": {
+        "blob": "2960c9116f94d3d71caa28efd2a4928997c8edaf",
+        "bytes": 47588,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link0_4.obj": {
+        "blob": "5218f67d8acfc17bf5b66b5d340b87ff557dff73",
+        "bytes": 211200,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link0_5.obj": {
+        "blob": "91dd8aff8f2d604d5b19f9d5b4fd9ef90944e740",
+        "bytes": 17023,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link0_7.obj": {
+        "blob": "68bcdf9cee7a61b10bd0b64b45cee82adb8da6c9",
+        "bytes": 30699,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link0_8.obj": {
+        "blob": "51f418a02bc35ae501e2243ffff81457c2fc85b4",
+        "bytes": 3263194,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link0_9.obj": {
+        "blob": "3f809da9d0f0764dfa780b231edf9a0e8f729ce8",
+        "bytes": 105629,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link1.obj": {
+        "blob": "f49e713092445a09b81f03552acf9e9d1b43b18e",
+        "bytes": 3274995,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link1.stl": {
+        "blob": "426bcf2d7a04e067e01ab198d0ccfef63c6846e8",
+        "bytes": 15084,
+        "roles": [
+          "collision"
+        ]
+      },
+      "link2.obj": {
+        "blob": "a1d5d92c7bf6549927ae704fa98cffeb512ad040",
+        "bytes": 3295608,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link2.stl": {
+        "blob": "b369f1599a3c1356611716621f998bd8b5a8863b",
+        "bytes": 15084,
+        "roles": [
+          "collision"
+        ]
+      },
+      "link3.stl": {
+        "blob": "25162eeedf286d1e27fdd4ba38950ae90678bb0f",
+        "bytes": 15084,
+        "roles": [
+          "collision"
+        ]
+      },
+      "link3_0.obj": {
+        "blob": "039065e91d8e92ed12aed91f3540c36c605197b1",
+        "bytes": 3046804,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link3_1.obj": {
+        "blob": "6ce40eb74eabd150e7a066198f983baf8e8ed042",
+        "bytes": 65260,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link3_2.obj": {
+        "blob": "00f2e27de6e5dbe773f7b056ba722421733bb08e",
+        "bytes": 83591,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link3_3.obj": {
+        "blob": "428533ad0c7ba766f46a8ff572527b277c5b3928",
+        "bytes": 457684,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link4.stl": {
+        "blob": "76c8c33c3e1e6c184f8c3693b390892c25b179e3",
+        "bytes": 15084,
+        "roles": [
+          "collision"
+        ]
+      },
+      "link4_0.obj": {
+        "blob": "d497e1d381adb44779b39d0273d3ee3e27eb2d3a",
+        "bytes": 83486,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link4_1.obj": {
+        "blob": "32d853f4dc53639324923eadfd6eca1c0c101350",
+        "bytes": 3148001,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link4_2.obj": {
+        "blob": "77b8a6d245b45955ecea73c18c80fffb977f23f6",
+        "bytes": 455522,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link4_3.obj": {
+        "blob": "5f46aea8f9520cc60387d94fadc241a544de1ec7",
+        "bytes": 67497,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link5_0.obj": {
+        "blob": "b81d9466e2c535ab2c8e1a4d665d3e2d361eedbe",
+        "bytes": 824158,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link5_1.obj": {
+        "blob": "902daf327ca4d9388977bdc1f126e40d70945216",
+        "bytes": 63174,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link5_2.obj": {
+        "blob": "d598fc55e7da0843f957d664d79a6da3416d68c0",
+        "bytes": 3856621,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link5_collision_0.obj": {
+        "blob": "6d6eb5203b88af66dd209f3866755fdaf718b22d",
+        "bytes": 3861,
+        "roles": [
+          "collision"
+        ]
+      },
+      "link5_collision_1.obj": {
+        "blob": "2eeeeea1709d0fe8f5232ee81544b1d520f0f5e1",
+        "bytes": 2412,
+        "roles": [
+          "collision"
+        ]
+      },
+      "link5_collision_2.obj": {
+        "blob": "6b563bff798a9b4607e3ae7e4e2847f13c0bda0b",
+        "bytes": 3786,
+        "roles": [
+          "collision"
+        ]
+      },
+      "link6.stl": {
+        "blob": "2e9594a873f97e572ec68a4e0ab6d65f41f5007e",
+        "bytes": 10084,
+        "roles": [
+          "collision"
+        ]
+      },
+      "link6_0.obj": {
+        "blob": "a1816531102045e49d1bb7e533df8eb1dea2e87f",
+        "bytes": 157563,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link6_1.obj": {
+        "blob": "7548d77d2984209889c7fa4c4afc36427783d021",
+        "bytes": 27106,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link6_10.obj": {
+        "blob": "9ff9ebdc5ce9055b2c2b0abb83de8d3fd6a04b83",
+        "bytes": 368502,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link6_11.obj": {
+        "blob": "4fdbfcd4255c063a62f3425ef15ecd03d511978d",
+        "bytes": 32653,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link6_12.obj": {
+        "blob": "e5e59fa4b6d69d7f9133f9761456432c928d6902",
+        "bytes": 3894,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link6_13.obj": {
+        "blob": "e3e7a2e37284f9c66845b24708b5f3b20216cfd6",
+        "bytes": 3798,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link6_14.obj": {
+        "blob": "3a28c781c3de90a5b23c1d78e1faf357888f5ec7",
+        "bytes": 444469,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link6_15.obj": {
+        "blob": "154c260c3664c349a83ea86cec2586368544a5c8",
+        "bytes": 668552,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link6_16.obj": {
+        "blob": "ef541608c6e1722dc09c3752a06675110fbef7d7",
+        "bytes": 3675358,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link6_2.obj": {
+        "blob": "6281d594fdad7ea84c116a2d515eca74fe87711d",
+        "bytes": 9916,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link6_3.obj": {
+        "blob": "212943b17bd21713eab8279ad905b8323d366e09",
+        "bytes": 11943,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link6_4.obj": {
+        "blob": "17aff9f4a6d4103e35ae723c927a0749eaa67df3",
+        "bytes": 13846,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link6_5.obj": {
+        "blob": "af8b5cc59cb1c5c9c22993b7f2481b9e6baf63cb",
+        "bytes": 11841,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link6_6.obj": {
+        "blob": "db6f0d570a3f5bbfc52d0e12424f10dd3f79298b",
+        "bytes": 12597,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link6_7.obj": {
+        "blob": "eb3a586c82ae32cfb63546b83a0d9142fdb8e9af",
+        "bytes": 4382,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link6_8.obj": {
+        "blob": "dc28c6d1d77f68a5796234a9702b6aa8776b5b60",
+        "bytes": 9131,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link6_9.obj": {
+        "blob": "56421f8d7f1dbc11460641e60fd419c83442de7b",
+        "bytes": 17616,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link7.stl": {
+        "blob": "0532d057507637533d25f4b3ed451f213685a61d",
+        "bytes": 10084,
+        "roles": [
+          "collision"
+        ]
+      },
+      "link7_0.obj": {
+        "blob": "f87d32aa31656ceb036a4bedfddba0d9378b1336",
+        "bytes": 1362355,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link7_1.obj": {
+        "blob": "762c0a8583367c5450efcfc74007c80d6b25ae14",
+        "bytes": 121358,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link7_2.obj": {
+        "blob": "2a35c5f8240c9fa0b163e201b01a458e3af8fa08",
+        "bytes": 208907,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link7_3.obj": {
+        "blob": "8ff85cf7722b24050e56cc4af50eeb24d48eb8c8",
+        "bytes": 123684,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link7_4.obj": {
+        "blob": "2cdad2df7a5771fc0a1440992a5738ab9613a1d5",
+        "bytes": 85732,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link7_5.obj": {
+        "blob": "860d25fc767ed54c5c5ab92981de716a88496dc2",
+        "bytes": 226402,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link7_6.obj": {
+        "blob": "9c00fa0369770bbefdcc6e423b7e99e83aa69b77",
+        "bytes": 99900,
+        "roles": [
+          "visual"
+        ]
+      },
+      "link7_7.obj": {
+        "blob": "19d7b0f6621e64114fc0ca49f87e8ebeade4d713",
+        "bytes": 792162,
+        "roles": [
+          "visual"
+        ]
+      }
+    },
+    "pin": "c78175e250ba36b0c131b8886bdce64eb77bb22a",
+    "readme_exclusion": [
+      "link7",
+      "link8"
+    ],
+    "xml_exclusions": [
+      [
+        "link0",
+        "link1"
+      ]
+    ]
+  },
+  "DAT-0020": {
+    "archives": {
+      "Carpet.zip": {
+        "asset_id": 445185260,
+        "bytes": 365379140,
+        "provider_digest": "sha256:e1b34a590142427864b6176e010ada7bb172c62a18dbde4c5f24f66bd1e7ae4d"
+      },
+      "Ceramic.zip": {
+        "asset_id": 445186700,
+        "bytes": 1216337149,
+        "provider_digest": "sha256:1d90d73462645c23ea5befedf0e626042722a8ee24000e71415f9f28b58e8120"
+      },
+      "Concrete.zip": {
+        "asset_id": 445191684,
+        "bytes": 1134959079,
+        "provider_digest": "sha256:8e5b7e52f9fb7a47d633a916f572d47a65452db2415d2d1b684d82384f3d4e16"
+      },
+      "Fabric.zip": {
+        "asset_id": 445195762,
+        "bytes": 45574867,
+        "provider_digest": "sha256:a68ca7376ed4abd6160ff7fed234cd1012bded73fd17f1588adcd34a91fe7d42"
+      },
+      "Glass.zip": {
+        "asset_id": 445195982,
+        "bytes": 186665196,
+        "provider_digest": "sha256:4020dab8ccbef365acdd0b45dc5f9d444cf8fcddaec49e2330621f026b9b1df2"
+      },
+      "Ground.zip": {
+        "asset_id": 445196482,
+        "bytes": 1224206043,
+        "provider_digest": "sha256:717711d166e712c86535aa44ec15eb263d1b4ad9a456178377d1a4559f7101c9"
+      },
+      "Leather.z01": {
+        "asset_id": 445199878,
+        "bytes": 1992294400,
+        "provider_digest": "sha256:622143547781ba83f3b7a3a61b5179f5f9f59b8a404f7cf67c2d5ad9207f1735"
+      },
+      "Leather.zip": {
+        "asset_id": 445205776,
+        "bytes": 1226517668,
+        "provider_digest": "sha256:afc1b1764a28a21a564bb4b51d810958ca82704980d88fc4a9fc6059dfdda28a"
+      },
+      "Liquids.zip": {
+        "asset_id": 445208901,
+        "bytes": 13025381,
+        "provider_digest": "sha256:0492cb997fc7cb4405e3b61e26ced2867effdd3e2539bffccc879dcce7ffd68d"
+      },
+      "Masonry.zip": {
+        "asset_id": 445208928,
+        "bytes": 221533781,
+        "provider_digest": "sha256:ec448ecaa02f02d804a660d2b0389d9a090261495e769859aa76d47106d57a44"
+      },
+      "Metal.zip": {
+        "asset_id": 445209491,
+        "bytes": 1024670639,
+        "provider_digest": "sha256:f97344080546f40f5d0e6ad7e07584a80e0b5e314a21f344f89a098d39ad0e3e"
+      },
+      "Paint.zip": {
+        "asset_id": 445212436,
+        "bytes": 738888430,
+        "provider_digest": "sha256:32a54de1a14ead3197495ea3e889b8f51c4bf962c48c47e931ac7adfab91ab92"
+      },
+      "Paper.zip": {
+        "asset_id": 445214541,
+        "bytes": 68067984,
+        "provider_digest": "sha256:d0c19d220243fd0b029a3f6f2998989ba2d310d005214f464c2c8a63bfb4b6f9"
+      },
+      "Plastic.zip": {
+        "asset_id": 445214660,
+        "bytes": 205823559,
+        "provider_digest": "sha256:b573a75152f31b55c31a486ad22c1e69f133a67d95d0e33ac87916accba9f47a"
+      },
+      "Skin.zip": {
+        "asset_id": 445215179,
+        "bytes": 7417587,
+        "provider_digest": "sha256:e6831eb8129179d9d05be80a582fe0f5824a7c2d9f5252db0f7f4a3102082380"
+      },
+      "Stone.zip": {
+        "asset_id": 445215188,
+        "bytes": 1767718298,
+        "provider_digest": "sha256:a38488df07980065d78e91383e40df8c6b1dc4152df8234484ceb26242203f07"
+      }
+    },
+    "categories": {
+      "Carpet": 13,
+      "Ceramic": 280,
+      "Concrete": 76,
+      "Fabric": 13,
+      "Glass": 94,
+      "Ground": 64,
+      "Leather": 176,
+      "Liquids": 16,
+      "Masonry": 21,
+      "Metal": 609,
+      "Paint": 69,
+      "Paper": 10,
+      "Plastic": 146,
+      "Skin": 4,
+      "Stone": 114
+    },
+    "pin": "8f80fbd1e5e2fe1d861a1a7589748341f216d17d",
+    "release_id": 338313360,
+    "tag": "v0.2.0"
+  }
+}

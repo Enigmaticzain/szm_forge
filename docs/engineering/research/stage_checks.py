@@ -131,11 +131,21 @@ class Expansion(unittest.TestCase):
             reg.load_trials()
 
     def test_supplier_claims(self):
-        key = "DAT-0009"
-        record = deepcopy(self.records[key])
-        record["eligibility"]["visual"] = True
-        with self.assertRaises(ValueError):
-            reg.validate({**self.records, key: record})
+        for key in ("DAT-0004", "DAT-0009", "DAT-0020"):
+            for field in self.records[key]["eligibility"]:
+                record = deepcopy(self.records[key])
+                record["eligibility"][field] = True
+                with self.subTest(key=key, field=field), self.assertRaises(ValueError):
+                    reg.validate({**self.records, key: record})
+
+    def test_metadata_inventory_is_not_an_implementation(self):
+        for key in ("DAT-0004", "DAT-0020"):
+            row = self.records[key]
+            self.assertEqual(self.records[row["provider_id"]]["maturity"], "R1")
+            for field in ("manifest_sha256", "inspector_sha256", "terms_blob"):
+                record = dict(row, **{field: "0" * len(row[field])})
+                with self.subTest(key=key, field=field), self.assertRaises(ValueError):
+                    reg.validate({**self.records, key: record})
 
     def test_partition(self):
         totals = json.loads(annual.documents(self.records)[annual.SUMMARY])

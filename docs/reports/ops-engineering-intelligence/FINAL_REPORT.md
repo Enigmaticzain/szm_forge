@@ -18,14 +18,14 @@ The earlier mesh contradiction at a32664bf3 no longer reproduced on either owner
 | --- | ---: | ---: | ---: | --- |
 | Distinct technically investigated repositories | 65 | 1,000 | 935 | R2 and above |
 | Professional applications | 2 | 100 | 98 | FreeCAD and SolveSpace studies |
-| Engineering datasets | 19 | 300 | 281 | Inventory includes conditional and inaccessible records |
+| Engineering datasets | 20 | 300 | 280 | Inventory includes conditional and inaccessible records |
 | Model identities | 9 | 200 | 191 | Family overlap and executable rights require review |
 | Algorithms | 91 | 500 | 409 | Includes bounded fixture methods |
 | Portable specialist skills | 21 | 100 | 79 | Native replay skill excluded |
 | Registered experiments | 108 | 100 | 0 | Counted once across all revisions |
 | Isolated prototypes | 50 | 50 | 0 | No production qualification inferred |
 
-The [index](../../engineering/research/INDEX.md) contains 522 records including 25 capabilities. Of 125 distinct repositories, 0 are R0, 60 R1, 55 R2, 8 R3, 2 R4 and 0 R5. Only the existing scoped Manifold mesh and SciPy fin comparisons hold R4. Thirty-three technical license decisions are conditional and 32 require review. No commercial approvals. Twenty-three additional CPU comparisons remain separate from experiment totals.
+The [index](../../engineering/research/INDEX.md) contains 523 records including 25 capabilities. Of 125 distinct repositories, 0 are R0, 60 R1, 55 R2, 8 R3, 2 R4 and 0 R5. Only the existing scoped Manifold mesh and SciPy fin comparisons hold R4. Thirty-three technical license decisions are conditional and 32 require review. No commercial approvals. Twenty-three additional CPU comparisons remain separate from experiment totals.
 
 ## Planning and architecture
 
@@ -45,6 +45,8 @@ A total of 720 cases lack implementation references and 818 lack registered expe
 ## New research and outstanding evidence
 
 The [early-week investigation](../../engineering/research/trials/early/README.md) covers revision identity, reorder, branching, cache pressure, socket geometry, uncertain gauges, finish allowance and pitch inconsistency. It provides eight registered comparisons, three worked skills and primary-source reviews of NetworkX, python-json-patch, Dulwich and cachetools. Four further source reviews cover pytransform3d, OmegaConf, MessagePack and BagIt. Their local checks remain separate from registered experiments. All eight source reviews remain R2. The refresh tool checked 41 pinned software file roles plus five NIST and four NASA files as data. No downloaded third-party code, model, notebook or provider skill was executed.
+
+The [supplier dependency review](../../engineering/research/trials/assets/README.md#supplier-dependency-review--27-december-2026) deepens DAT-0004. The Panda XML lists 67 mesh files and 11 masses totaling 17.451901 kg under the stated unit assumption. Its documentation and XML disagree about the excluded contact pair. DAT-0020 records one separate NVIDIA materials release with 1,705 declared materials. All 16 archive parts were verified at the metadata level only. No mesh or archive was acquired. Neither source received an implementation upgrade.
 
 DAT-0019 exposes unequal widths and missing voxel values in two NIST simulation tables. MOD-0009 identifies a NASA battery prognosis model with unresolved reuse and training inputs. Access to [SimReady](../../engineering/research/trials/assets/README.md) metadata returned HTTP 403 here. Rights, payloads, dependency closure, physics and import behavior remain unverified. No bulk retrieval. Use the [targets and screened queue](../../engineering/research/planning-interface/targets.json) for the next review. Further acceptance requires real calibration, hardware measurements, independent review, provider permissions and continued primary-source work.
 

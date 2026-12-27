@@ -247,7 +247,7 @@
     "solver_suite_passed": 99
   },
   "independent_physical_validation": false,
-  "indexed_records": 522,
+  "indexed_records": 523,
   "input_inventory": {
     "combined_prior_repositories": 107,
     "pr120_model_leads": 8,
@@ -278,8 +278,8 @@
       "target": 500
     },
     "dataset_records": {
-      "observed": 19,
-      "remaining": 281,
+      "observed": 20,
+      "remaining": 280,
       "target": 300
     },
     "distinct_professional_applications": {
@@ -329,7 +329,7 @@
     "kinds": {
       "ALG": 91,
       "CAP": 25,
-      "DAT": 19,
+      "DAT": 20,
       "EXP": 108,
       "FEA": 5,
       "LIC": 65,
@@ -399,7 +399,7 @@
     "158": {
       "branch": "research/engineering-intelligence",
       "draft": true,
-      "revision": "9ef2aec2c0d275aa9a6fe3c46f402f4f48dfe309",
+      "revision": "0646889409dcd892bd4ad6f12a1673dbc0a1c80e",
       "state": "OPEN"
     },
     "159": {
@@ -436,6 +436,29 @@
     "repair": "a32664bf323eac3d0cce969742111b00a366c751",
     "runtime": "CadQuery 2.7.0 and cadquery-ocp 7.8.1.1.post1",
     "status": "Separate comparison. Product CadQuery 2.8.0 and OCP 7.9.3.1.1 pins remain untested here."
+  },
+  "supplier_metadata": {
+    "acquired_archive_or_mesh_bytes": 0,
+    "inventory": "docs/engineering/research/trials/assets/dependencies.json",
+    "qualification": null,
+    "records": [
+      "DAT-0004",
+      "DAT-0020"
+    ],
+    "summary": {
+      "archives": 16,
+      "bodies": 11,
+      "bytes_listed": 34292713,
+      "joints": 9,
+      "mass_kg": "17.451901",
+      "materials": 1705,
+      "meshes": 67,
+      "release_bytes": 11439079201,
+      "roles": {
+        "collision": 12,
+        "visual": 56
+      }
+    }
   },
   "tested_inputs": {
     "0b1521e7ce6740aeac45c9090207a5701f830957": {

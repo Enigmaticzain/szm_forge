@@ -16,7 +16,7 @@ git fetch --no-tags origin 0b025df5bba1f5231579585f610ba5debab4b39b
 R=docs/engineering/research
 python3 -B "$R/library.py" check --annual --workers
 python3 -B "$R/catalog.py" --architecture
-python3 -B -m unittest docs.engineering.research.library_checks docs.engineering.research.lab.checks docs.engineering.research.stage_checks docs.engineering.research.profile_checks docs.engineering.research.trials.early.checks
+python3 -B -m unittest docs.engineering.research.library_checks docs.engineering.research.lab.checks docs.engineering.research.stage_checks docs.engineering.research.profile_checks docs.engineering.research.trials.early.checks docs.engineering.research.trials.assets.dependency_checks
 python3 -B "$R/lab/run.py" --check
 python3 -B "$R/library.py" packet 19.003
 ```
@@ -53,7 +53,10 @@ python3 -B -m docs.engineering.research.trials.products.owner
 python3 -B "$R/library.py" --json packet W01-05
 python3 -B "$R/library.py" --json packet W09-14
 python3 -B -m docs.engineering.research.trials.early.refresh
+python3 -B -m docs.engineering.research.trials.assets.dependencies --refresh
 ```
+
+Resolve the Panda contact rule with the model owner before any application. Keep the NVIDIA release inventory separate from the SimReady scene index. Inspect a permitted material sample only with its base and texture closure. Retain archive downloads as a separate authorization decision.
 
 Continue from the [645 cases](../../engineering/research/planning-interface/remaining.csv). Confirm W01-01, 03, 05, 06, 11, 14, 15 and 20 and W02-11, 14, 15 and 20 with the planner. Do not count them closed in advance. Run the four [independent checks](../../engineering/research/trials/early/README.md) for W01-05, 06, 14 and 15. W01-12 still needs persistent selection through suppression and restoration with a coincident replacement. W01-18 needs a scoped dimension provider and refusal of undeclared geometry changes. For W09-14 require a rated-life convention and independent revolution calculation. A static reaction split cannot substitute. Retain [rejected evidence and reasons](../../engineering/research/planning-interface/planner-review.json) as history. Use the [target counts and existing source IDs](../../engineering/research/planning-interface/targets.json) before assigning new identities.
 
