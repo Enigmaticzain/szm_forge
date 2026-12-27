@@ -1,6 +1,27 @@
 # Core engineering repairs · PR 160
 
-## Engineering integrity update · 27 December 2026
+## Mesh component evidence · 27 December 2026
+
+**Current repair code** `028f6e9a56e09f881c6d30779ce98f011f2200ac` on the PR 157 stack. [Combined integration candidate](https://github.com/Enigmaticzain/szm_forge/pull/234) tests the same changes with current mate references, permission and service safeguards. The separate candidate needs independent review. Original architecture evidence, former test pins and undo paths remain available below.
+
+| Assembly input | Mesh before | CadQuery 2.8 before | Both after |
+|---|---|---|---|
+| Two valid 100 × 60 × 6 mm plates at 7,500 kg/m³ | 200 | 200 | 200, 72,000 mm³ and 0.54 kg |
+| Center [1100, 0, 0] mm | 200 | 422 | Structured 422 |
+| Volume 1 mm³ | 200 | 422 | Structured 422 |
+| Mass 80 kg | 200 | 422 | Structured 422 |
+
+**Cause and fix.** At `a32664bf3` the report checked only exact observations. Reintegrating the occurrence mesh masked all three contradictions. At `33c8e2e0a` the extended measurement file failed 23 mesh and 22 exact-environment checks. These counts include diagnostic shape and item context. Standard hardware uses mesh integration even on exact installations. `713536de7` checks the selected kernel and observation before inserting a request-local entry keyed by geometry, density and source mesh. Copies can share it across grades with equal density. Material grades still own separate BOM rows. Failed recomputations leave the last valid document byte-identical.
+
+**Precision.** Compare mesh against the local triangulation, never an ideal cylinder or an exact solid with a different topology. Check positive solid volume, area, centroid, extents, density, triangle count, watertightness, central tensor and redundant inertia fields. Use 0.501 of each display increment with the existing 10⁻¹² relative comparison for arithmetic noise. Mesh geometry has four decimal places in each reported unit, kg six, kg m² twelve, mm⁵ two and kg mm² three. The working mass and tensor retain positive values below display resolution. No discretization accuracy or physical uncertainty is inferred from display precision. The thousand-washer test still checks the unrounded 64-sided annulus. Exact B-Rep continues to use its own measurements.
+
+**Additional finding.** A mixed assembly could publish incorrect method labels and appear current on a digestless read. `1f21d73d8` reproduced this. `028f6e9a5` checks the pair on each item and the report summary. Stale evidence stays available. No schema or reader migration is required.
+
+**Reproduction.** The [guide](CONTINUE.md#mesh-and-exact-challenge) uses the six-suite selection and the independent PR 158 probe. Mesh went from 127 passed, one failure and one exact-only skip to 152 passed and the same skip. Exact went from 129 to 153 passed. Each selection also passed 29 subtests. The larger CAD selection passed 391 with 358 subtests and one conditional skip, which passed in the no-kernel process. The separate worker run passed 163. The [manifest](../../engineering/core-architecture/repair-manifest.json) records probe responses and the four source and test changes under `meshFollowUp`. These suites overlap.
+
+---
+
+## Historical engineering integrity update · 27 December 2026
 
 **Ready for independent replay. Production migration is disabled.** The new [defect register and review of deliverables 1–38](engineering-integrity.md) extends the first repair record below. Start with the [replay guide](CONTINUE.md), [machine-readable contribution](../../engineering/core-architecture/repair-manifest.json) and [tested evidence revision](return.json). [The previous PR 160 handoff](https://github.com/Enigmaticzain/szm_forge/tree/a65c9ab12fd599aa3c3e505e8011b11e25c0b1e8/docs/reports/ops-core-repairs-2027) preserves its original counts and conclusions.
 
