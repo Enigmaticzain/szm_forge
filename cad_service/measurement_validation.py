@@ -281,14 +281,25 @@ def assembly(report, document=None, *, occurrences=None):
             "inconsistent parallel-axis sum")
 
 
-def contact(value, document):
+def contact(value, document, *, allowed_mates=None):
     """A partial clash matrix can be displayed but cannot serve as completed evidence."""
     from . import contact_classification as classifier
-    from .main import AssemblySpec, _expand_items, _item_placement
+    from .main import AssemblySpec, _expand_items, _item_placement, _resolve_mate_references
     try:
-        items = _expand_items(AssemblySpec.model_validate(document["spec"]), max_items=256)
+        assembly_spec = AssemblySpec.model_validate(document["spec"])
+        items = _expand_items(assembly_spec, max_items=256)
     except Exception as exc:
         raise ValueError("invalid contact source") from exc
+    if allowed_mates is None:
+        # On registry replay derive exclusions from the authored rules again.
+        resolved = _resolve_mate_references(assembly_spec, verify_brep=False, items=items)
+        allowed_mates = [(rule.occurrence_a, rule.occurrence_b)
+                         for rule, mate in zip(assembly_spec.mate_rules, resolved["mates"])
+                         if mate["status"] in ("resolved", "legacy_valid")]
+    exclusions = {frozenset(pair) for pair in allowed_mates}
+    if value.get("document_id") is not None:
+        require(value["document_id"] == document.get("id") and value.get("revision") == document.get("revision"),
+                "wrong contact document or revision")
     count = len(items)
     ids = [it.id or f"occurrence-{i}" for i, it in enumerate(items)]
     transforms = [_item_placement(it).tolist() for it in items]
@@ -318,6 +329,11 @@ def contact(value, document):
                 require(row.get("occurrence_id_" + suffix) == ids[index]
                         and row.get("transform_" + suffix) == transforms[index],
                         "wrong contact occurrence or placement")
+            if classification == "touching":
+                permitted = frozenset((ids[i], ids[j])) in exclusions
+                require(permitted == (key == "mate_exclusions")
+                        and row.get("excluded_by_mate_rule", False) is permitted,
+                        "contact exclusion contradicts resolved mate rules")
             require(row.get("revision") == value.get("revision"), "wrong contact revision")
             equal(row.get("tolerance_mm"), tolerance, "contact tolerance")
             responses = row.get("responses")

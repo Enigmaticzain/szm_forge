@@ -63,7 +63,7 @@ from cad_service.documents import (
 from cad_service import bounds as _bounds, contact_classification, result_validity
 from cad_service.assembly_report import build_assembly_report
 from cad_service import measurement_validation
-from cad_service.bom_validation import EngineeringValueError
+from cad_service.bom_validation import EngineeringValueError, require
 from cad_service.plate import CenterDatum, FeatureId, PlateHistory, ThroughHole
 
 try:
@@ -3003,12 +3003,21 @@ def assembly_clash_route(req: AssemblyClashRequest):
             document_id=req.document_id,
             mate_rules=allowed_mates,
         )
+        require(isinstance(report, dict) and "revision" in report
+                and type(report["revision"]) is type(revision) and report["revision"] == revision
+                and "document_id" in report and report["document_id"] == req.document_id,
+                "contact report does not match requested document and revision")
+        require(isinstance(report.get("errors"), list), "invalid contact diagnostics")
+        complete = not report["errors"]
+        if complete:
+            measurement_validation.contact(report, {"spec": assembly.model_dump(mode="json"),
+                                                    "id": req.document_id, "revision": revision},
+                                           allowed_mates=allowed_mates)
+        # Check again after all pair, mate and evidence checks, also for
+        # partial diagnostics. A stale matrix must not describe the new edit.
         if req.document_id and DOCUMENT_STORE.get(req.document_id)["revision"] != revision:
             raise HTTPException(409, "assembly changed during classification")
-        if report.get("errors"):
-            return {**report, "mate_references": mate_references, "complete": False}  # Preserve partial diagnostic evidence.
-        measurement_validation.contact(report, {"spec": assembly.model_dump(mode="json")})
-        return {**report, "mate_references": mate_references, "complete": True}
+        return {**report, "mate_references": mate_references, "complete": complete}
     except EngineeringValueError as exc:
         raise HTTPException(422, {"code": "INVALID_ENGINEERING_RESULT", "kind": "contact",
                                   "reason": str(exc)}) from exc
