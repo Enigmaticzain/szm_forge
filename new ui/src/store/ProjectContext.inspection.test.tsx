@@ -17,7 +17,7 @@
  * `uvicorn cad_service.main:app`; without it the probe shows up as skipped.
  */
 import React, { useState } from 'react';
-import { renderHook, act } from '@testing-library/react';
+import { cleanup, renderHook, act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ProjectProvider,
@@ -356,6 +356,8 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // Unmount providers while JSDOM and the test doubles are still available.
+  cleanup();
   solver?.mockRestore();
   solver = null;
   fake?.uninstall();
