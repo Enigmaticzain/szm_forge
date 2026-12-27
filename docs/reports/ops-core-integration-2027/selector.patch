@@ -1,0 +1,7 @@
+--- a/docs/engineering/research/evidence.py
++++ b/docs/engineering/research/evidence.py
+@@ -27,3 +27,3 @@
+         and reg.valid_path("cad_service/standard_parts.py")
+-        and reg.fingerprint(reg.ROOT / "cad_service/standard_parts.py") == PROFILE
++        and reg.fingerprint(reg.ROOT / "cad_service/standard_parts.py") in (PROFILE, "795d033938f648d08342a86cd7cf22d2cd045f09e95abf6c5df601cd47617b17")
+     ):

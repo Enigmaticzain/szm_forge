@@ -1,0 +1,24 @@
+--- a/scripts/annual_handoff.py
++++ b/scripts/annual_handoff.py
+@@ -16,9 +16,9 @@
+ PREVIOUS_RESEARCH = 'a3ea301045a4481003437538c64ecf5142b87d3e'
+ INTERFACE = 'docs/engineering/research/planning-interface/'
+ COVERAGE = 'c862a2f419f63466f272c441ba6236b8d2e1fb3d20465636fb669d2d81b27065'
+-CURRENT = 'a32664bf323eac3d0cce969742111b00a366c751'
+-INTEGRITY_TESTED = 'a3b04e798fd8895ff3c81ad4a42f5e406e7d4d61'
+-INTEGRITY_PRODUCT = '19cd30637e7d2979ef071a75e4e3aeeaf98b75bf'
++CURRENT = '18867c4aeb29e6c5cf91f1c3c017e1b2154c5723'
++INTEGRITY_TESTED = '426df41e57e92c093038bfc5b48b4b804c68b216'
++INTEGRITY_PRODUCT = '028f6e9a56e09f881c6d30779ce98f011f2200ac'
+ BOM_SNAPSHOT = '0b1521e7ce6740aeac45c9090207a5701f830957'
+ BOM_TESTED = 'ca3a2c0194d6f17272e531f2189e0c70919d9764'
+ REPAIR = 'a65c9ab12fd599aa3c3e505e8011b11e25c0b1e8'
+@@ -374,7 +374,7 @@
+                                           'tests/test_gear_sketch_integrity.py'}, 'Recheck post-test drift')
+         for name, digest in frozen.items():
+             read(CURRENT, directory+name, digest)
+-        updated = read(CURRENT, REPAIR_FILE, 'c8068d48fe31c010542c0aa85c11aad4f9670c949875f243b2572492f8af4ebe')
++        updated = read(CURRENT, REPAIR_FILE, '60251ed6fed6556db7188fc0fddf085b0f44c9fdd4071e9a28cee365ccf94227')
+         check(updated['base']==ARCH and updated['testedProduct']==INTEGRITY_PRODUCT
+               and updated['suppliesEvidenceFor']==MANIFEST and read(CURRENT,receipt)['tested']==INTEGRITY_TESTED,
+               'Review new integrity controls')
