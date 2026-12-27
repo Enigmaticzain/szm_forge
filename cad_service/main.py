@@ -16,7 +16,9 @@ Lengths are millimetres; density is kg/m^3. CadQuery is Apache-2.0 and the
 OCCT distribution has additional upstream licensing notices; deployers must
 ship the exact notices for their chosen OCP wheel and OCCT libraries.
 
-Run:  .venv/bin/uvicorn cad_service.main:app --host 0.0.0.0 --port 8010
+Run:  .venv/bin/uvicorn cad_service.main:app --host 127.0.0.1 --port 8010
+(Containers may pass --host 0.0.0.0 together with SZM_CAD_CORS_ORIGINS; see
+docs/security/LOCAL_SERVICE_SECURITY.md.)
 """
 
 from __future__ import annotations
@@ -36,6 +38,8 @@ import uuid
 from collections import OrderedDict
 from pathlib import Path
 from typing import Annotated, Any, Dict, List, Literal, Optional, Tuple, Union
+
+from cad_service.input_guard import UntrustedInputError, validate_dxf_text
 
 from fastapi import Body, FastAPI, HTTPException, Query
 from fastapi.exceptions import RequestValidationError
@@ -91,11 +95,35 @@ except Exception as _exc:  # noqa: BLE001
     _KERNEL_DETAIL = f"manifold3d + trimesh {trimesh.__version__} (headless; cadquery unavailable: {type(_exc).__name__})"
 
 app = FastAPI(title="SZM Forge CAD Kernel Service", version="0.2.0")
+
+# Local-service boundary (see docs/security/LOCAL_SERVICE_SECURITY.md): the CAD
+# kernel is a privileged local process, so browser access is limited to the
+# local SZM UI origins instead of every website the user has open.
+_DEFAULT_UI_ORIGINS = [
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:8080",
+    "http://127.0.0.1:8080",
+]
+
+
+def resolve_cors_origins(raw: str | None = None) -> List[str]:
+    """Return the effective CORS allowlist (wildcard requires explicit opt-in)."""
+    value = (raw if raw is not None else os.environ.get("SZM_CAD_CORS_ORIGINS", "")).strip()
+    if value == "*":
+        return ["*"]
+    origins = [item.strip() for item in value.split(",") if item.strip()]
+    return origins or list(_DEFAULT_UI_ORIGINS)
+
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=resolve_cors_origins(),
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "X-Request-ID"],
 )
 
 
@@ -3479,6 +3507,13 @@ def dxf_import_route(req: DxfImportRequest):
         import ezdxf
     except ImportError:
         raise HTTPException(status_code=501, detail="ezdxf not installed")
+    # Untrusted input boundary (see docs/security/PROJECT_FILE_SECURITY.md):
+    # bound the payload, reject embedded executables and external references
+    # before the parser sees the document.
+    try:
+        validate_dxf_text(req.content)
+    except UntrustedInputError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     try:
         doc = ezdxf.read(io.StringIO(req.content))
         msp = doc.modelspace()
