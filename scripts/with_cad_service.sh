@@ -13,7 +13,15 @@ cleanup() {
     kill "$pid" 2>/dev/null || true
     wait "$pid" 2>/dev/null || true
   fi
-  if (( rc != 0 )) && [[ -f "$temp/cad.log" ]]; then tail -70 "$temp/cad.log" >&2 || true; fi
+  if (( rc != 0 )) && [[ -f "$temp/cad.log" ]]; then
+    echo "--- CAD sidecar log (tail) ---" >&2
+    tail -70 "$temp/cad.log" >&2 || true
+    # Surface the same tail as a check annotation: job logs are not always
+    # readable by every tool/operator, annotations are.
+    if [[ -n "${GITHUB_ACTIONS:-}" ]]; then
+      printf "::error title=CAD sidecar log tail::%s\n" "$(tail -c 2000 "$temp/cad.log" 2>/dev/null | tr '\n' '|')" >&2 || true
+    fi
+  fi
   rm -rf -- "$temp"
   exit "$rc"
 }
@@ -55,5 +63,23 @@ else:
     sys.exit("CAD sidecar did not become healthy")
 PY
 kill -0 "$pid"
-"$@"
-kill -0 "$pid"
+# Capture the test command's status explicitly: under `set -e` a failing
+# command would exit before the sidecar check, and a passing run whose
+# sidecar died mid-run used to fail silently at the final `kill -0`.
+test_rc=0
+"$@" || test_rc=$?
+sidecar_rc=0
+if ! kill -0 "$pid" 2>/dev/null; then
+  sidecar_rc=1
+  echo "CAD sidecar (pid $pid) exited during the test run (test command rc=$test_rc)." >&2
+  if [[ -n "${GITHUB_ACTIONS:-}" ]]; then
+    printf "::error title=CAD sidecar died during tests::sidecar pid %s exited before the test command finished (test rc=%s); see CAD sidecar log tail annotation\n" "$pid" "$test_rc" >&2 || true
+  fi
+fi
+if [[ -n "${SZM_CAD_SIDECAR_LOG:-}" && -f "$temp/cad.log" ]]; then
+  cp "$temp/cad.log" "$SZM_CAD_SIDECAR_LOG" 2>/dev/null || true
+fi
+if (( sidecar_rc != 0 )); then
+  exit 1
+fi
+exit "$test_rc"

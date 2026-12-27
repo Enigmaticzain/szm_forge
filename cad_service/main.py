@@ -98,12 +98,17 @@ app = FastAPI(title="SZM Forge CAD Kernel Service", version="0.2.0")
 
 # Local-service boundary (see docs/security/LOCAL_SERVICE_SECURITY.md): the CAD
 # kernel is a privileged local process, so browser access is limited to the
-# local SZM UI origins instead of every website the user has open.
+# local SZM UI origins instead of every website the user has open. Port 8000
+# is the packaged desktop app's own UI origin (scripts/smoke_desktop_linux.sh
+# SZM_SMOKE_API_URL); without it the served Workshop UI cannot call this
+# service from the browser in non-packaged/proxied modes.
 _DEFAULT_UI_ORIGINS = [
     "http://localhost:3000",
     "http://127.0.0.1:3000",
     "http://localhost:5173",
     "http://127.0.0.1:5173",
+    "http://localhost:8000",
+    "http://127.0.0.1:8000",
     "http://localhost:8080",
     "http://127.0.0.1:8080",
 ]
@@ -122,8 +127,11 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=resolve_cors_origins(),
     allow_credentials=False,
-    allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["Content-Type", "X-Request-ID"],
+    # The origin allowlist above is the boundary; the method list must still
+    # cover the real API (document create/update uses POST + PUT from the
+    # browser workbench). Restricting methods broke PUT preflights.
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
 )
 
 

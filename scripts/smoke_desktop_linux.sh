@@ -1630,10 +1630,16 @@ bench_tool marker "$bench_dir" probe_end
 # ---------------------------------------------------------------------------
 # Playwright end-to-end suite (existing checks, now running offline)
 # ---------------------------------------------------------------------------
+e2e_rc=0
 timeout --signal=TERM --kill-after="${teardown_grace_seconds}s" "${playwright_timeout_seconds}s" \
     env SZM_PLAYWRIGHT_BASE_URL="$api_url" SZM_PLAYWRIGHT_REQUIRE_NATIVE_IDENTITY=1 \
+    SZM_CAD_SIDECAR_LOG="$work_dir/cad-sidecar.log" \
     bash "$repo_root/scripts/with_cad_service.sh" npm --prefix "$repo_root/new ui" run test:e2e -- \
-    --reporter=line --output="$work_dir/playwright-results" --retries=0 --trace=retain-on-failure
+    --reporter=line --output="$work_dir/playwright-results" --retries=0 --trace=retain-on-failure || e2e_rc=$?
+if (( e2e_rc != 0 )); then
+    echo "Playwright e2e wrapper exited $e2e_rc. See the e2e output above, cad-sidecar.log in the diagnostics artifact, and the CAD sidecar annotations." >&2
+    exit "$e2e_rc"
+fi
 
 bench_tool marker "$bench_dir" e2e_end
 

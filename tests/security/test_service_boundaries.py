@@ -85,6 +85,15 @@ class CorsResolutionTests(unittest.TestCase):
                     self.assertRegex(origin, r"^http://(localhost|127\.0\.0\.1):\d+$",
                                      f"{label} default origin is not loopback")
 
+    def test_desktop_app_origin_is_a_loopback_default(self):
+        # The packaged desktop app serves its UI on :8000 (smoke_desktop_linux
+        # SZM_SMOKE_API_URL); its browser must be able to call the services.
+        for label, path in self.services.items():
+            with self.subTest(service=label):
+                origins = load_function(path, "resolve_cors_origins")("")
+                self.assertIn("http://127.0.0.1:8000", origins)
+                self.assertIn("http://localhost:8000", origins)
+
     def test_wildcard_requires_explicit_opt_in(self):
         for label, path in self.services.items():
             with self.subTest(service=label):
