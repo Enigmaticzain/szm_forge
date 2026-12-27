@@ -8,7 +8,7 @@ import tarfile
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[3]
-PIN = '5cc2c222dbda18180f8c05571dd58a9a0303f378'
+PIN = 'ff73ca64526cb29b796ae9584efe8f7393f80638'
 EARLIER = '3b01700acc9011ff5fc75ecf3849823bdae68638'
 HASHES = {
     'returns': 'f5143179dbc67d77722ecfda9be24668f7aa235d13df47d48aa40418194927f5',
@@ -81,6 +81,8 @@ def combine(out, pin):
     baseline = 'd460619d3b59452c34334a6e7846a3cb313b80fb'
     dirs = ['scripts','agent_plans','docs','.github','.agents/skills','.claude/skills','.gemini/skills',
             'src','cad_service','ai_service','tests','new ui/src','AGENTS.md','SECURITY.md']
+    if pin == PIN:
+        dirs.extend(['security', '.agent-skills.md'])
     with tempfile.TemporaryDirectory() as tmp:
         archive = Path(tmp)/'ownership.tar'
         subprocess.run(['git','archive','--output',str(archive),pin,*dirs],cwd=ROOT,check=True)
@@ -108,8 +110,9 @@ def export(out, combined=False, pin=PIN):
         raise ValueError('Specify a new external directory')
     files = {}
     for name, digest in HASHES.items():
-        if name=='finish' and pin==PIN:
-            digest='1db6d46968206b5dbf6ac1e6833f9f5a45f4247c8a5bef35f0cb168ed6ddf41f'
+        if pin == PIN:
+            digest = {'finish':'b7a526f9608c259d98aaa5c00dab3a3ed5d68950d37177bf21f2123c621ff1e9',
+                      'returns':'a22848a4b7e5f232ae3f1ec93aaff018bc7650daddcec2cfc8c2c8fa9cb64c03'}.get(name,digest)
         raw = subprocess.check_output(['git','show',f'{pin}:scripts/{name}.py'], cwd=ROOT)
         if sha256(raw).hexdigest() != digest:
             raise ValueError('Recheck trusted ownership source')

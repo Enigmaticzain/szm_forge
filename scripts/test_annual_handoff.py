@@ -103,7 +103,7 @@ class Coordination(unittest.TestCase):
 
     def test_updated_research_uses_case_specific_module(self):
         rows = {r['id']:r for g in annual.generate() for r in g if 'selection' in r}
-        self.assertEqual(sum(r['selection']['status']=='partial' for r in rows.values()),3930)
+        self.assertEqual(sum(r['selection']['status']=='partial' for r in rows.values()),3950)
         for n in range(436,446):
             text = annual.worker(rows[f'{n}.011'])
             for term in ('Inertia.mo','EXP-0251','CAP-0022','36 J',handoff.LATEST_RESEARCH):
@@ -118,8 +118,8 @@ class Coordination(unittest.TestCase):
             self.assertEqual(rows[current[case]['first_worker']]['selection']['status'],'held')
         for case in ('W01-10','W04-08'):
             first = rows[current[case]['first_worker']]
-            self.assertEqual(first['selection']['status'], 'held')
-            self.assertIn('Hold EXP-0273', annual.worker(first))
+            self.assertEqual(first['selection']['status'], 'partial')
+            self.assertIn('Recheck EXP-0273', annual.worker(first))
             self.assertIn('mate_references', annual.worker(first))
         current['W37-11']['experiments']='EXP-0117'
         with self.assertRaises(ValueError):

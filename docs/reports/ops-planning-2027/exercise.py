@@ -99,10 +99,10 @@ def confirm_history(groups, start, received, manager):
         return dict(pageInfo={'hasNextPage':False}, nodes=rows)
 
     def checks(sha, merged):
-        names = finish.BASE_CHECKS | ({finish.FULL} if merged else {'required-return'})
+        names = finish.BASE_CHECKS | rt.SECURITY | ({finish.FULL} if merged else {'required-return',rt.DEPENDENCY_CHECK})
         rows = []
         for name in sorted(names):
-            run = dict(workflow={'name':finish.WORKFLOWS[name]}, event='push' if merged else 'pull_request')
+            run = dict(workflow={'name':finish.WORKFLOWS.get(name,'Security gate')}, event='push' if merged else 'pull_request')
             rows.append(dict(name=name,status='COMPLETED',conclusion='SUCCESS',
                              checkSuite={'branch':{'name':'main'},'workflowRun':run}))
         return dict(oid=sha, messageBody='', statusCheckRollup=dict(contexts=connection(rows)))
@@ -134,7 +134,8 @@ def confirm_history(groups, start, received, manager):
     def ancestor(older,newer):
         return returns.contains(older,newer,cwd=plan.ROOT)
 
-    with patch.object(finish,'inspect',side_effect=hosted.__getitem__),patch.object(finish,'api',side_effect=api), \
+    with patch.object(finish,'published_replay',return_value=None,create=True), \
+            patch.object(finish,'inspect',side_effect=hosted.__getitem__),patch.object(finish,'api',side_effect=api), \
             patch.object(finish,'on_main',side_effect=ancestor),patch.object(finish,'report',side_effect=report):
         number = saved['number']
         gate_pr = hosted[number][1]

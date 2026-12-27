@@ -15,7 +15,7 @@ DIRECTORY = Path('docs/engineering/annual')
 POLICY = DIRECTORY / 'activation.json'
 ISSUES = DIRECTORY / 'issued'
 REPO = returns.REPO
-OWNERSHIP = '5cc2c222dbda18180f8c05571dd58a9a0303f378'
+OWNERSHIP = 'ff73ca64526cb29b796ae9584efe8f7393f80638'
 
 
 def encoded(value):
@@ -83,7 +83,8 @@ def load_at(sha, path):
 def legacy(snapshot, task=None):
     products = {int(k):v for k,v in snapshot['working_products'].items()}
     n = max(products)+1
-    require(str(n) == snapshot['current'], 'Reconcile the published sequence')
+    current = snapshot['current']
+    require(current in (str(n), f'{n}B'), 'Reconcile the published sequence')
     rows = {}
     for key, submissions in snapshot['assignments'].items():
         action = snapshot['actions'].get(key, 'Retain earlier evidence and verify the current owner')
@@ -92,13 +93,15 @@ def legacy(snapshot, task=None):
                          owner=snapshot['claims'].get(key), receipt=snapshot['receipts'].get(key),
                          published=snapshot['published'].get(key),
                          resume=f'python3 -B scripts/plan.py --resume {key} --live')
-    result = dict(mode='disabled', as_of=snapshot['read_utc'], current=str(n), eligible=[],
-                  current_workers=snapshot['current_ids'], handoffs=len(snapshot['handoffs']),
+    workers = list(plan.cycle.execution_batches(plan.load()[0])[n])
+    recover = list(dict.fromkeys([*workers,*snapshot['current_ids']]))
+    result = dict(mode='disabled', as_of=snapshot['read_utc'], current=current, eligible=[],
+                  current_workers=workers, active_ids=snapshot['current_ids'], handoffs=len(snapshot['handoffs']),
                   owner='Check the protected ledger and local work before replacement',
                   product_sha=products[n-1], control=snapshot['main'],
-                  recovery={k:rows[k] for k in snapshot['current_ids']},
+                  recovery={k:rows[k] for k in recover},
                   retained=sorted(rows), package_source=snapshot['package_source'],
-                  next=f'{n}B after reconciliation. All 48 signed handoffs and separate activation precede 68.',
+                  next=f'{n+1} only after reconciliation and a verified {n}B return. All 48 signed handoffs and separate activation precede 68.',
                   history='docs/reports/ops-planning-2027/legacy/transition.csv')
     if task in rows:
         jobs, record = plan.load()
@@ -269,6 +272,24 @@ def history(groups, start, tip, verify):
     return groups[len(chain)] if len(chain)<len(groups) else None
 
 
+SECURITY = {'Repository security policy', 'Security regression tests'}
+DEPENDENCY_CHECK = 'Dependency diff (pull requests)'
+
+
+def secure_checks(finish, commit, merged):
+    required = SECURITY if merged else SECURITY | {DEPENDENCY_CHECK}
+    found = set()
+    for row in finish.nodes(commit['statusCheckRollup']['contexts']):
+        suite = row.get('checkSuite') or {}
+        run = suite.get('workflowRun') or {}
+        if ((run.get('workflow') or {}).get('name') == 'Security gate'
+                and run.get('event') == ('push' if merged else 'pull_request')
+                and (not merged or (suite.get('branch') or {}).get('name') == 'main')
+                and row.get('status') == 'COMPLETED' and row.get('conclusion') == 'SUCCESS'):
+            found.add(row['name'])
+    require(required <= found, 'Missing security checks: '+', '.join(sorted(required-found)))
+
+
 def protection(finish):
     main = git('rev-parse','origin/main')
     require(main == git('rev-parse','HEAD') and not git('status','--porcelain')
@@ -282,7 +303,7 @@ def protection(finish):
     checks = settings['required_status_checks']
     require(settings['enforce_admins']['enabled'] and review['required_approving_review_count']>=1
             and review['dismiss_stale_reviews'] and checks['strict']
-            and (finish.BASE_CHECKS | {'required-return'}) <= set(checks['contexts']),
+            and (finish.BASE_CHECKS | SECURITY | {'required-return',DEPENDENCY_CHECK}) <= set(checks['contexts']),
             'Require enforced protected reviews and CI on main')
     require(finish.api(f'repos/{REPO}/git/ref/heads/main')['object']['sha']==main, 'Refresh main')
     return main
@@ -299,6 +320,8 @@ def activation(finish, policy):
             and (pr['mergedBy'] or {}).get('login') == REPO.split('/')[0]
             and finish.approval(pr, head) is None and finish.ci(merge,True) is None,
             'Require owner migration with independent review and receiving CI')
+    secure_checks(finish,commit,False)
+    secure_checks(finish,merge,True)
     start = merge['oid']
     require(git('rev-parse',start+'^2')==head and git('rev-parse',start+'^{tree}')==git('rev-parse',head+'^{tree}')
             and git('show',start+':'+str(POLICY)) == git('show','HEAD:'+str(POLICY)),
@@ -324,13 +347,14 @@ def accepted_history(groups, start, main, receipts, finish):
             pulls[k] = [returns.PullRequest(number,head,'',pr['headRefName'],REPO,'main',pr['isDraft'],pr['title'])]
             if k == key:
                 require(pr['mergeCommit']['oid']==sha, 'Unexpected merge')
-            else:
-                report = load_at(sha,returns.path(k))
-                commit = pr['commits']['nodes'][0]['commit']
-                require(commit['oid']==head and finish.ci(commit,False) is None
-                        and finish.approval(pr,head,task=k,owner=report['owner'],
-                                            review_tags=returns.review_tags(report)) is None,
-                        f'Reconcile CI and approval for {k}')
+                secure_checks(finish,pr['mergeCommit'],True)
+            report = load_at(sha,returns.path(k))
+            commit = pr['commits']['nodes'][0]['commit']
+            secure_checks(finish,commit,False)
+            require(commit['oid']==head and finish.ci(commit,False) is None
+                    and finish.approval(pr,head,task=k,owner=report['owner'],
+                                        review_tags=returns.review_tags(report)) is None,
+                    f'Reconcile CI and approval for {k}')
         return receive(group, previous, sha, pulls, receipts, finish.follow)
     return history(groups,start,main,verify)
 
@@ -368,7 +392,16 @@ def resolve():
         for pr in pulls.get(row['id'],[]):
             if pr.source == REPO:
                 returns.obtain(pr.head)
-    stages, details = state(group,main,pulls,active,receipts,finish.follow)
+    def review(number, *, expected):
+        verdict = finish.follow(number, expected=expected)
+        if verdict[0]=='ELIGIBLE':
+            _, pr, _, _ = finish.inspect(number)
+            commit = pr['commits']['nodes'][0]['commit']
+            require(commit['oid']==expected==pr['headRefOid'], 'Refresh changed PR')
+            secure_checks(finish,commit,False)
+        return verdict
+
+    stages, details = state(group,main,pulls,active,receipts,review)
     require(protection(finish)==main, 'Control changed during review')
     return group, main, manager, pulls, stages, details
 

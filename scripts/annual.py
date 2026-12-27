@@ -405,7 +405,7 @@ def check_graph(groups):
     projection = (dict(r, requirement=r.get('requirement', f"gate-{r['set']}")) for g in groups for r in g)
     semantics.identity(projection, json.loads((REPORT/'quality-baseline.json').read_text()))
     selection = Counter(r['selection']['status'] for group in groups for r in group if 'selection' in r)
-    require(selection==dict(partial=3930,held=120,gap=6350), 'Recheck current research decisions')
+    require(selection==dict(partial=3950,held=100,gap=6350), 'Recheck current research decisions')
     return dict(semantics.audit(groups, read_cases()), current_research_workers=selection)
 
 

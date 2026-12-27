@@ -114,6 +114,17 @@ class ScheduleTests(unittest.TestCase):
         self.assertEqual(wait, {'write': 0, 'test': 2, 'review': 1})
         self.assertEqual(self.model.pipeline((10, 10), (1,), s)[0], 33)
 
+    def test_history_inspections_are_additional_to_ci(self):
+        model = self.model
+        groups = [(g[:-1],g[-1]) for g in self.groups[:2]]
+        s = model.old.Service(24)
+        ordinary = model.forecast(groups, s)
+        repeat = model.forecast(groups, s, history=True)
+        self.assertEqual(repeat['calls'] - ordinary['calls'], 21 * (20 + 2))
+        limited = model.replace(s, calls=ordinary['calls']//2 + 461)
+        self.assertEqual(model.forecast(groups,limited,history=True)['core'], 20)
+        self.assertEqual(model.forecast(groups,limited)['core'], 40)
+
     def test_whole_group_quota_and_failed_gate(self):
         model = self.model
         s = model.old.Service(24, retry_gate=1)

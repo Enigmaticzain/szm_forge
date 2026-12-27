@@ -41,6 +41,28 @@
         1760,
         1800
       ],
+      "with_history_floor": {
+        "last": "75B.001",
+        "core": 160,
+        "cases": 0,
+        "releases": 0,
+        "worker_retries": 16,
+        "gate_retries": 0,
+        "sessions": 368,
+        "calls": 17736,
+        "hours": {
+          "writer_wait": 220.5,
+          "test_wait": 20.0,
+          "review_wait": 52.0,
+          "runner": 100.0,
+          "reviewer": 276.0,
+          "owner": 2.0,
+          "integration": 24.0,
+          "combined": 50.67,
+          "failed": 0.0
+        },
+        "quota_idle_hours": 33.42
+      },
       "no_assumed_cuts": 1380,
       "ci_40min": 1680,
       "combined_queue_15min": 1660,
@@ -107,6 +129,28 @@
         1780,
         1800
       ],
+      "with_history_floor": {
+        "last": "75B.001",
+        "core": 160,
+        "cases": 0,
+        "releases": 0,
+        "worker_retries": 16,
+        "gate_retries": 0,
+        "sessions": 368,
+        "calls": 17736,
+        "hours": {
+          "writer_wait": 126.0,
+          "test_wait": 32.0,
+          "review_wait": 64.0,
+          "runner": 100.0,
+          "reviewer": 276.0,
+          "owner": 2.0,
+          "integration": 24.0,
+          "combined": 50.67,
+          "failed": 0.0
+        },
+        "quota_idle_hours": 33.42
+      },
       "no_assumed_cuts": 1480,
       "ci_40min": 1780,
       "combined_queue_15min": 1740,
@@ -173,6 +217,28 @@
         1880,
         1900
       ],
+      "with_history_floor": {
+        "last": "75B.001",
+        "core": 160,
+        "cases": 0,
+        "releases": 0,
+        "worker_retries": 16,
+        "gate_retries": 0,
+        "sessions": 368,
+        "calls": 17736,
+        "hours": {
+          "writer_wait": 0.0,
+          "test_wait": 64.0,
+          "review_wait": 72.0,
+          "runner": 100.0,
+          "reviewer": 276.0,
+          "owner": 2.0,
+          "integration": 24.0,
+          "combined": 50.67,
+          "failed": 0.0
+        },
+        "quota_idle_hours": 47.17
+      },
       "no_assumed_cuts": 1560,
       "ci_40min": 1860,
       "combined_queue_15min": 1820,
@@ -239,6 +305,28 @@
         1960,
         1960
       ],
+      "with_history_floor": {
+        "last": "75B.001",
+        "core": 160,
+        "cases": 0,
+        "releases": 0,
+        "worker_retries": 16,
+        "gate_retries": 0,
+        "sessions": 368,
+        "calls": 17736,
+        "hours": {
+          "writer_wait": 0.0,
+          "test_wait": 64.0,
+          "review_wait": 0.0,
+          "runner": 100.0,
+          "reviewer": 276.0,
+          "owner": 2.0,
+          "integration": 24.0,
+          "combined": 50.67,
+          "failed": 0.0
+        },
+        "quota_idle_hours": 54.17
+      },
       "no_assumed_cuts": 1600,
       "ci_40min": 1940,
       "combined_queue_15min": 1920,
@@ -266,5 +354,6 @@
         "quota_idle_hours": 1634.82
       }
     }
-  }
+  },
+  "annual_history_inspections_minimum": 63095400
 }

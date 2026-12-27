@@ -54,7 +54,7 @@ def pipeline(minutes, retries, service):
     return now, delay
 
 
-def forecast(groups, service, *, offset=0, provider=None, queued=0):
+def forecast(groups, service, *, offset=0, provider=None, queued=0, history=False):
     """Reserve a whole group at admission, matching operating.prefix."""
     limits = old.limits(service)
     resources = ['runner', 'calls', 'scratch']
@@ -65,6 +65,7 @@ def forecast(groups, service, *, offset=0, provider=None, queued=0):
     spent, total = Counter(), Counter()
     last = old.BRIDGE
     quota_wait = 0
+    prior = 0
     for (rows, gate), (_, cost) in zip(groups, old.demand(groups, service), strict=True):
         retry = tuple(i for i in range(len(rows)) if service.retry_workers
                       and (i + count + 1) % service.retry_workers == 0)
@@ -76,6 +77,11 @@ def forecast(groups, service, *, offset=0, provider=None, queued=0):
                     sessions=2 * (len(rows) + len(retry) + attempts),
                     test_wait=waits['test'], review_wait=waits['review'],
                     writer_wait=waits['write'], integration=gate['hours'] * scale * attempts)
+        if history:
+            # At least one protected history pass per launch and another for finish.
+            # Each prior ID costs one inspect call. Exclude all other lookups here.
+            cost['calls'] += prior * (len(rows) + 2)
+        prior += len(rows) + 1
         if any(cost[k] > limits[k] for k in resources):
             break
         if clock >= limits['clock'] or any(spent[k] + cost[k] > limits[k] for k in resources):
@@ -115,13 +121,19 @@ def model(groups):
             old_combined=old.prefix(groups, base)['core'],
             pool_change_only=old.prefix(groups, s)['core'],
             immediate_repair=same_order, retry_offsets=phases,
+            with_history_floor=forecast(groups, s, history=True),
             no_assumed_cuts=forecast(groups, raw)['core'],
             ci_40min=forecast(groups, replace(s, worker_ci=40, gate_ci=40))['core'],
             combined_queue_15min=forecast(groups, s, queued=15)['core'],
             provider_60_sessions=forecast(groups, s, provider=60)['core'],
             continuous=forecast(groups, replace(s, staffed=168)),
         )
-    return dict(planning_only=True, staffed_hours_per_week=42, agents=result)
+    prior = calls = 0
+    for rows, gate in groups:
+        calls += prior * (len(rows) + 2)
+        prior += len(rows) + 1
+    return dict(planning_only=True, staffed_hours_per_week=42, agents=result,
+                annual_history_inspections_minimum=calls+prior)
 
 
 if __name__ == '__main__':

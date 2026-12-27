@@ -1,13 +1,13 @@
 {
   "scope": "Disposable transport only. Synthetic bridge, coverage, CI and approvals. No production credit.",
-  "ownership": "5cc2c222dbda18180f8c05571dd58a9a0303f378",
-  "product": "0b1521e7ce6740aeac45c9090207a5701f830957",
-  "research": "a3ea301045a4481003437538c64ecf5142b87d3e",
+  "ownership": "ff73ca64526cb29b796ae9584efe8f7393f80638",
+  "product": "a32664bf323eac3d0cce969742111b00a366c751",
+  "research": "d5606278c452f451328a0df5cd17a0c2a23e83b8",
   "trial_sha256": "937c901c7685d60471a07684d8a12956a44da5d762346d15c13f507f02d302e5",
   "sets": [
     {
       "batch": 68,
-      "input": "30e072c0dee75bded0574b9bad8d8b0b61abe965",
+      "input": "b61bd8d923e5a20e2ddd8700ceafcaf3e0ccd960",
       "observations": {
         "68.003": [
           "Density edit reopened with shape 1, material 2"
@@ -32,16 +32,16 @@
         "Density edit reopened with shape 1, material 2",
         "EXP-0241 {'coarse_relative': 0.16666666666666652, 'fine_relative': 0.0006510416656042572, 'tip': 0.000703125, 'min_ratio': 3.9999999998281055}"
       ],
-      "integration_s": 2.181,
-      "resume_s": 1.022,
+      "integration_s": 2.216,
+      "resume_s": 1.09,
       "next": "69.001",
-      "received": "b4b035cd3f1b869c5386e23b727be21245d267ca",
-      "gate_head": "bf10c5c8b1f407448b4a5a84771196952d7cf0c7",
-      "total_s": 4.565
+      "received": "67e99d81584994ccb4c6e5cc92c471557333fe6c",
+      "gate_head": "02abc56ac705c2c58fa478b82af7fdbc6017c14a",
+      "total_s": 4.502
     },
     {
       "batch": 69,
-      "input": "b4b035cd3f1b869c5386e23b727be21245d267ca",
+      "input": "67e99d81584994ccb4c6e5cc92c471557333fe6c",
       "observations": {
         "69.003": [
           "Resize survived stale revision and second read"
@@ -67,12 +67,12 @@
         "Resize survived stale revision and second read",
         "Reopened CAD height doubled, solved deflections in m [0.000703125000000642, 8.789062500021968e-05]"
       ],
-      "integration_s": 2.058,
-      "resume_s": 1.878,
+      "integration_s": 2.236,
+      "resume_s": 2.054,
       "next": "70.001",
-      "received": "6ee624b5f196dc9e73325fcac533e9f8941c65bd",
-      "gate_head": "58f99c955b02bd4f75f6a2cee51726e83925dc98",
-      "total_s": 5.18
+      "received": "a26d9e5b04d5499637d98b3f8ae19862f95bc656",
+      "gate_head": "3c3c4174debc18e17a9cc0a213887267a10b7834",
+      "total_s": 5.507
     }
   ]
 }

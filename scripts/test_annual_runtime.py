@@ -34,12 +34,12 @@ class Operator(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     rt.cli(args)
         result = rt.legacy(snap,'11.008')
-        self.assertEqual(result['current'],'13')
+        self.assertEqual(result['current'],'13B')
         self.assertEqual(result['eligible'],[])
         self.assertEqual(result['product_sha'],snap['working_products']['12'])
         self.assertEqual(result['packet']['product_sha'],plan.flow.SOURCE)
         self.assertEqual(result['package_source'],plan.flow.ARCHIVE)
-        self.assertEqual(set(result['recovery']),{'13.001','13.002','13.003'})
+        self.assertEqual(set(result['recovery']),{'13.001','13.002','13.003','13B.001'})
         self.assertIn('11.008',result['brief'])
         prior = result['assignment']
         self.assertTrue(prior['prior'] or prior['merged'])
@@ -178,11 +178,32 @@ class Operator(unittest.TestCase):
                 rt.history([self.group],base,inside,lambda *args:base)
             self.assertIsNone(rt.history([self.group],base,inside,lambda *args:inside))
 
+    def test_security_requires_named_workflow_event_and_success(self):
+        finish = Mock(nodes=lambda data:data)
+        def run(name):
+            return dict(name=name,status='COMPLETED',conclusion='SUCCESS',
+                        checkSuite=dict(branch=dict(name='main'),
+                                        workflowRun=dict(event='pull_request',workflow=dict(name='Security gate'))))
+        records = [run(name) for name in sorted(rt.SECURITY | {rt.DEPENDENCY_CHECK})]
+        commit = dict(statusCheckRollup=dict(contexts=records))
+        rt.secure_checks(finish,commit,False)
+        for key, val in [('status','IN_PROGRESS'), ('conclusion','SKIPPED'), ('checkSuite',{})]:
+            with patch.dict(records[0],{key:val}), self.assertRaises(ValueError):
+                rt.secure_checks(finish,commit,False)
+        with self.assertRaises(ValueError):
+            rt.secure_checks(finish,commit,True)
+        for row in records:
+            row['checkSuite']['workflowRun']['event']='push'
+        rt.secure_checks(finish,commit,True)
+        records[-1]['checkSuite']['branch']['name']='other'
+        with self.assertRaises(ValueError):
+            rt.secure_checks(finish,commit,True)
+
     def test_protection_fails_closed_on_missing_review_or_checks(self):
         permissions = dict(enforce_admins=dict(enabled=True),
                            required_pull_request_reviews=dict(required_approving_review_count=1,
                                                               dismiss_stale_reviews=True),
-                           required_status_checks=dict(strict=True,contexts=['tooling','required-return']))
+                           required_status_checks=dict(strict=True,contexts=['tooling','required-return',*rt.SECURITY,rt.DEPENDENCY_CHECK]))
         owner = Mock(repository_of=lambda remote:rt.REPO.lower())
         finish = Mock(BASE_CHECKS={'tooling'})
         def git(*args):

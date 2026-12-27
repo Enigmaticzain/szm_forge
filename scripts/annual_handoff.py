@@ -12,10 +12,14 @@ REVIEWED = '5b1077eeb10ca4385c1cf630a44eaeeea0795696'
 STUDY = 'fb6b8b3a165a2a48c326599202d5428560fbf345'
 LIBRARY = '21107cdfdc828a4e18b827585cb2d56a4f19cf17'
 EXPANDED = '8b9b891d0cfc65bdfb7793387b9e1ae8eb1d581e'
-LATEST_RESEARCH = 'a3ea301045a4481003437538c64ecf5142b87d3e'
+LATEST_RESEARCH = 'd5606278c452f451328a0df5cd17a0c2a23e83b8'
+PREVIOUS_RESEARCH = 'a3ea301045a4481003437538c64ecf5142b87d3e'
 INTERFACE = 'docs/engineering/research/planning-interface/'
 COVERAGE = 'c862a2f419f63466f272c441ba6236b8d2e1fb3d20465636fb669d2d81b27065'
-CURRENT = '0b1521e7ce6740aeac45c9090207a5701f830957'
+CURRENT = 'a32664bf323eac3d0cce969742111b00a366c751'
+INTEGRITY_TESTED = 'a3b04e798fd8895ff3c81ad4a42f5e406e7d4d61'
+INTEGRITY_PRODUCT = '19cd30637e7d2979ef071a75e4e3aeeaf98b75bf'
+BOM_SNAPSHOT = '0b1521e7ce6740aeac45c9090207a5701f830957'
 BOM_TESTED = 'ca3a2c0194d6f17272e531f2189e0c70919d9764'
 REPAIR = 'a65c9ab12fd599aa3c3e505e8011b11e25c0b1e8'
 REPAIR_PRODUCT = '02370ffb4fc3a880b08400abec9a2974ce17e9a8'
@@ -200,11 +204,12 @@ def current_review(row, current, links, old, refs):
         missing.append('registered experiment')
     if 'EXP-0273' in case['experiments'].split():
         check(key in {'W01-10','W04-08'}, 'Recheck assembly transaction consumers')
-        return dict(status='held',text=lines[0]+' Hold EXP-0273 after #224 on 5cc2c222d. '
+        lines.append('Recheck EXP-0273 after the original mismatch on #224. '
                     'Compare every saved field after cold reopen. Compare the computed mate_references '
                     'separately on PUT and GET. Reject persisted views and a changed bore. Reproduce '
                     'docs/reports/ops-planning-2027/research/lineage.py and require specialist replay '
-                    'on the issued revision before reuse. No target-device evidence.')
+                    'on the issued revision before reuse. For a fixture without mates require an empty, '
+                    'unverified report when supported and strict JSON type parity. No target-device evidence.')
     if key in HELD:
         return dict(status='held',text=lines[0]+' Do not use the proposed comparison for this claim. Require a new independent control and target-device evidence.')
     if key=='W37-11':
@@ -237,7 +242,7 @@ def verify_current():
                       modules=data['annual_modules'], supplemental=extra['cases']), 'Changed research modules')
     receipt = 'docs/reports/ops-engineering-intelligence/return.json'
     tested = read(LATEST_RESEARCH,receipt)['tested']
-    check(tested=='5df0758ee3723fb2b50b3a34015e8a7478692863', 'Review research receipt')
+    check(tested=='741d32dc896a55ccba60fef42a09b7701f973100', 'Review research receipt')
     subprocess.run(['git','merge-base','--is-ancestor',tested,LATEST_RESEARCH],cwd=ROOT,check=True)
     check(subprocess.check_output(['git','diff','--name-only',tested,LATEST_RESEARCH],cwd=ROOT,
                                   text=True).splitlines()==[receipt], 'Research product changed after tests')
@@ -361,14 +366,28 @@ def verify(live=False):
         verify_packets(master, study, updated)
         verify_repair(study, frozen)
         receipt = 'docs/reports/ops-core-repairs-2027/return.json'
-        check(read(CURRENT, receipt)['tested'] == BOM_TESTED, 'Recheck the latest BOM evidence')
-        for before, after in ((REPAIR, BOM_TESTED), (BOM_TESTED, CURRENT)):
+        check(read(BOM_SNAPSHOT, receipt)['tested'] == BOM_TESTED, 'Recheck the latest BOM evidence')
+        for before, after in ((REPAIR, BOM_TESTED), (BOM_TESTED, BOM_SNAPSHOT)):
             subprocess.run(['git','merge-base','--is-ancestor',before,after],cwd=ROOT,check=True)
-        diff = subprocess.check_output(['git','diff','--name-only',BOM_TESTED,CURRENT],cwd=ROOT,text=True)
+        diff = subprocess.check_output(['git','diff','--name-only',BOM_TESTED,BOM_SNAPSHOT],cwd=ROOT,text=True)
         check(set(diff.splitlines()) == {receipt, 'cad_kernel/constraints.py',
                                           'tests/test_gear_sketch_integrity.py'}, 'Recheck post-test drift')
         for name, digest in frozen.items():
             read(CURRENT, directory+name, digest)
+        updated = read(CURRENT, REPAIR_FILE, 'c8068d48fe31c010542c0aa85c11aad4f9670c949875f243b2572492f8af4ebe')
+        check(updated['base']==ARCH and updated['testedProduct']==INTEGRITY_PRODUCT
+              and updated['suppliesEvidenceFor']==MANIFEST and read(CURRENT,receipt)['tested']==INTEGRITY_TESTED,
+              'Review new integrity controls')
+        verify_reservations(updated['coordination'], study['records'])
+        for before, after in ((BOM_SNAPSHOT, INTEGRITY_PRODUCT), (INTEGRITY_PRODUCT, INTEGRITY_TESTED),
+                              (INTEGRITY_TESTED, CURRENT), (PREVIOUS_RESEARCH, LATEST_RESEARCH)):
+            subprocess.run(['git','merge-base','--is-ancestor',before,after],cwd=ROOT,check=True)
+        def changed(start):
+            return set(subprocess.check_output(['git','diff','--name-only',start,CURRENT],
+                                               cwd=ROOT,text=True).splitlines())
+        check(changed(INTEGRITY_TESTED)=={receipt} and changed(INTEGRITY_PRODUCT)==
+              {receipt, REPAIR_FILE, updated['evidence']['observations'], updated['evidence']['replay']},
+              'Recheck changes after the integrity replay')
         verify_expansion()
         verify_current()
         verify_inputs(arch, requests, planning, study)
@@ -391,7 +410,8 @@ def notes(n, week, gate):
         lines.append(f'Check {REPAIR_FILE} at {REPAIR} against tested product {REPAIR_PRODUCT}. '
                      'Credit existing fixes only after independent receiving-build replay. Preserve prior files, '
                      'recompute unverifiable results and restore all backups on any mismatch.')
-        lines.append(f'Recheck follow-up {CURRENT} separately. Its return covers {BOM_TESTED}. '
+        lines.append(f'Recheck {REPAIR_FILE} at {CURRENT} separately. Its return covers {INTEGRITY_TESTED}. '
+                     'Run tests/core_engineering/run_integrity.sh. Preserve the previous assembly, worker and sketch counterexamples. '
                      'Replay tests/test_bom_integrity.py and tests/test_gear_sketch_integrity.py on the actual candidate.')
         owner, path, procedure = RESERVED[n]
         lines.append(f'Conditional production scope for {owner} · `{path}`. {procedure} '
