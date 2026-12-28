@@ -19,12 +19,11 @@ r.check(saved['product'] == sys.argv[1], 'wrong baseline')
 actual = replay(ev.definitions())
 r.check(not actual['carried'] and actual['inputs'] == saved['inputs'], 'fresh replay')
 def stable(value):
-    if isinstance(value, dict):
-        return {k: stable(v) for k,v in value.items() if k not in ('duration_ns','python_peak_bytes')}
-    if isinstance(value, list):
-        return [stable(v) for v in value]
-    return value
+    # The machine lab and the other suites name the traced allocation field differently.
+    return {k: v for k, v in value.items() if k not in ('duration_ns', 'python_peak_bytes', 'peak_bytes')}
 for k, row in actual['results'].items():
+    if row['status'] != 'pass':
+        raise ValueError((k,row))
     r.check(row['status']=='pass' and stable(row)==stable(saved['results'][k]), k + ' outcome changed')
 print(saved['product'], len(actual['results']), 'matched', flush=True)
 """
