@@ -357,6 +357,40 @@ it('hydrates authored state without publishing legacy solver rows as current', (
   expect(result.current.parts).toEqual([]);
 });
 
+it('does not retry an interrupted write when the part contract catches up', async () => {
+  vi.useFakeTimers();
+  const key = 'szm_forge_project_v1';
+  const box = { ...extrudedPart, id: 'one', type: 'box' as const };
+  persistProject({
+    project: null, members: [], bodyParts: [box], bodyJoints: [], parts: [], customMaterials: [],
+  });
+  const { result } = renderHook(useProject, { wrapper: ProjectProvider });
+  const tick = () => act(async () => { await vi.advanceTimersByTimeAsync(500); });
+  await tick();
+  const original = localStorage.getItem(key);
+  const write = vi.spyOn(Storage.prototype, 'setItem').mockImplementationOnce(() => {
+    throw new Error('interrupted');
+  });
+  try {
+    act(() => result.current.setBodyParts([box, { ...box, id: 'two' }]));
+    await tick();
+    await tick();
+    await tick();
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(result.current.persistStatus.error).toMatch(/interrupted/);
+    expect(localStorage.getItem(key)).toBe(original);
+    expect(result.current.partContract?.occurrences).toHaveLength(2);
+    act(() => result.current.setBodyParts([box, { ...box, id: 'three' }]));
+    await tick();
+    await tick();
+    expect(result.current.persistStatus.error).toBeNull();
+    expect(decodeProjectFile(localStorage.getItem(key)!).bodyParts[1].id).toBe('three');
+  } finally {
+    write.mockRestore();
+    vi.useRealTimers();
+  }
+});
+
 it('does not rewrite an empty recovery snapshot on startup (empty contract is not content)', async () => {
   vi.useFakeTimers();
   try {

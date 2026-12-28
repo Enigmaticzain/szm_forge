@@ -1241,10 +1241,21 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setLastAction(`Synthesized new material: ${mat.name}`);
   }, []);
 
+  // A reconciled contract is published to React and written in the same tick.
+  // That state update must not schedule a second write after a storage error.
+  const attemptedReconciliation = useRef<readonly unknown[] | null>(null);
+
   // ── Auto-persist: debounced snapshot of the working project ──────────────
   // Only writes when there is something worth keeping, so an empty first
   // mount never clobbers a previously saved project.
   useEffect(() => {
+    const inputs = (contract: PartContract | null) => [
+      project, members, bodyParts, bodyJoints, customMaterials, gearboxStudy, contract, familyDocument, assetRefs, sketch,
+    ];
+    const attempted = attemptedReconciliation.current;
+    attemptedReconciliation.current = null;
+    if (attempted && inputs(partContract).every((value, i) => Object.is(value, attempted[i]))) return;
+
     const hasContent =
       project !== null || gearboxStudy !== undefined ||
       members.length > 0 ||
@@ -1262,7 +1273,13 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
       // Reconcile keeps the contract a faithful authority for legacy rows:
       // placements follow the rows, changed geometry/material bump revisions.
       // reconcile is idempotent, so the state update below cannot loop.
-      const reconciled = partContract ? reconcileContractWithBodyShapes(partContract, bodyParts) : null;
+      let reconciled: PartContract | null;
+      try {
+        reconciled = partContract ? reconcileContractWithBodyShapes(partContract, bodyParts) : null;
+      } catch (error) {
+        setPersistStatus(prev => ({ ...prev, error: String(error) }));
+        return;
+      }
       if (reconciled !== partContract) setPartContract(reconciled);
       const result: PersistResult = persistProject({
         project,
@@ -1277,6 +1294,7 @@ export const ProjectProvider: React.FC<{ children: React.ReactNode }> = ({ child
         assetRefs,
         sketch,
       });
+      if (reconciled !== partContract) attemptedReconciliation.current = inputs(reconciled);
       setPersistStatus(prev => ({
         ...prev,
         savedAt: result.savedAt ?? prev.savedAt,
