@@ -14,7 +14,7 @@ CLAIM → UNDERSTAND → IMPLEMENT → SELF-REVIEW → TEST → REPAIR
 
 A draft PR, a written report or passing local tests alone is never
 final completion. Only `finish.py` returning `DONE` (verified on
-main) completes an assignment. When the responsible agent cannot
+main) verifies integration. The authorized integrator then records [branch cleanup](../development/REPOSITORY_GOVERNANCE.md#branch-and-pr-checklist). When the responsible agent cannot
 continue, transfer the existing claim (`scripts/claims.py transfer`)
 and preserve progress on the same PR/return.
 
@@ -52,25 +52,28 @@ laptop access for work that can be performed in the cloud.
 
 One ledger on the shared remote, `refs/claims/ledger`, records who owns
 each assignment and which paths they may write. Every environment reads
-the same ledger. The normal commands use it without extra options:
+the same ledger. First inspect the [live branch and PR checklist](../development/REPOSITORY_GOVERNANCE.md#branch-and-pr-checklist).
+Set `TASK_BRANCH` to the existing PR head or recorded branch. Choose a new
+name only for unclaimed work with no match. Run from clean current main.
 
 ```sh
 # Reserve the ID and the scope in its brief, then print the prompt
-python3 -B "$CONTROL/scripts/plan.py" --launch 11.001 --holder "<agent id>" --branch arena/<session>-szm-forge
+python3 -B "$CONTROL/scripts/plan.py" --launch 11.001 --holder "<agent id>" --branch "$TASK_BRANCH"
 
 python3 -B scripts/claims.py heartbeat 11.001 --session-id <session>   # before the 1 h lease ends
 python3 -B scripts/claims.py release 11.001 --session-id <session>     # when you stop
 python3 -B scripts/claims.py list
 ```
 
-`claims.py claim` does the same without printing a prompt. Add
-`--file <path>` to reserve specific files or folders. A folder covers
-everything below it. Equal, nested and differently spelled paths
-conflict, also between different assignments.
+Use `plan.py --launch` for scheduled work. It rechecks live assignment PRs
+before reserving. It cannot detect every unlabelled branch or overlapping
+purpose. The lower-level `claims.py claim` only reserves ownership and paths.
+Never use it to bypass a launch refusal.
 
 | Exit | Meaning | What to do |
 |---|---|---|
 | 0 | You own it | Work |
+| 2 | Plan or PR identity check failed | Read the refusal, reconcile existing work and retry on the correct branch |
 | 3 | Another session owns the ID or an overlapping path | Take other work or ask that owner for a transfer |
 | 4 | Your request was refused, for example you are a stale owner | Stop work on it and keep your branch |
 | 5 | Coordination is unavailable: network, sign-in, permission, configuration, damaged ledger or not activated | Do not start. Fix the cause or retry |
@@ -108,11 +111,11 @@ batch stays open and dispatch shows why:
 
 | State | What to do |
 |---|---|
-| `wrong-branch` | Continue the PR of the recorded branch. To use this branch instead, claim, retest and stamp on it |
+| `wrong-branch` | Reconcile the recorded submission with the existing PR, then retest and stamp on the agreed branch |
 | `untested-changes` | Keep the commits, retest the head, claim and stamp again |
 | `unowned` | Claim the ID for this branch and stamp the tested result again |
 | `refresh-evidence` | Complete the missing criteria on the same PR |
-| `wrong-source` | Open the PR from the claimed branch of this repository into main |
+| `wrong-source` | Have a maintainer reconcile the repository or target before launch |
 | `refused` | Repair the PR until its required-return check passes |
 | `draft` | Mark the PR ready for review, or set the return to `working` |
 | `unverified` | Restore GitHub, history or ledger access and dispatch again. Do not repeat or restamp the work |

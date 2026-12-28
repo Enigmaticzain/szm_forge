@@ -108,6 +108,31 @@ No duplicates exist among open issues. No issue was closed to improve counts.
 - **Coordination:** claim visibly (assigned issue or draft PR), check overlaps before starting, never touch another agent's unmerged work without reading its report/PR, checkpoint early with `docs/reports/ID/return.json` so any agent can resume from GitHub alone.
 - **Lifecycle (12 steps, binding text in AGENTS.md):** discover → claim → reuse existing branch/PR → implement → validate → update PR + return → independent review → integrator merges (`finish.py` flow; workers never self-approve/merge unauthorized work, integrators must actively complete integration + cleanup) → verify on `main` → delete merged branch/remove worktrees → close resolved issues → record blockers exactly. States are distinct and never conflated: *implemented* ≠ *independently verified* ≠ *integrated* ≠ *fully closed*. One assignment = one owner = one authoritative branch = one PR; provider-forced branch names are consolidated afterward, never duplicated in parallel.
 
+### Branch and PR checklist
+
+Use current GitHub data. Historical counts and archive manifests describe earlier snapshots. In a checkout of this repository, run the following before starting and again before publishing. A connected GitHub client can read the same data. Follow every page. A failed lookup leaves the answer unknown.
+
+```sh
+git status --short --branch
+git worktree list
+git fetch --no-tags origin main
+git ls-remote --heads origin
+gh api --paginate 'repos/Enigmaticzain/szm_forge/pulls?state=open&per_page=100' --jq '.[] | [.number,.title,.draft,.head.repo.full_name,.head.ref,.head.sha,.base.ref] | @tsv'
+gh api --paginate 'repos/Enigmaticzain/szm_forge/issues?state=open&per_page=100' --jq '.[] | select(.pull_request == null) | [.number,.title] | @tsv'
+```
+
+Compare the task ID, paths, purpose, earlier merges, reports and review threads. For numbered work check the [shared ledger](../engineering/TRANSFERABLE_ASSIGNMENTS.md#claiming) and run `python3 -B scripts/plan.py --resume ID --live` from clean current main with the assigned ID.
+
+| Live result | Next action |
+|---|---|
+| Existing PR or branch | Reuse it with the current owner's agreement or transfer. Push fixes to that head. If a branch has no PR, inspect its tip and history before deciding whether a PR is needed. |
+| Published or already integrated work | Verify the result on main. Report a no-op without creating a remote ref. Search for an existing follow-up before proposing any distinct repair. |
+| Multiple candidates, forced provider branch or no write access to the original | Preserve all tips. Compare changes and tests, name one surviving PR and route missing deltas to its owner. Keep an unneeded provider branch unpublished where possible. Report any remote leftover to the integrator. |
+| No match and a distinct approved change | Use one writer, one stable ID, one temporary branch and one draft. Refresh the inventory immediately before creating it. If another agent published meanwhile, resume that PR. |
+| Blocked or interrupted | Update the same return and PR with evidence, exact blocker, next owner and resume command. When blocked before starting, report in the existing task or session. Avoid empty checkpoint PRs. |
+
+**After a merge or combined batch**, the integrator checks every contributing PR, including drafts. Verify the change and checks on main. Compare the current remote tip with the reviewed SHA and confirm its ancestry or recover and test every unique delta. Check head **and base** references, active claims, dependent work, protection and release pins. Keep changed, uncertain, protected or needed refs. Verify archive tags for superseded or closed-unmerged tips before any authorized deletion. Recheck the SHA at deletion and verify the remote result. Record the PR, original tip, verified merge or successor, and `deleted`, `already absent` or `retained (reason, owner, next action)` in the existing PR. Never make a separate cleanup PR for that record. A verified merge alone says nothing about remote branch removal.
+
 ## 7. Automation established or changed (2026-12-26)
 
 | Mechanism | Change |

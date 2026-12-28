@@ -23,6 +23,13 @@ Suppose a designer edits the bolt in the [M8 thread test](tests/test_thread_sect
 
 **What changed, what depends on it, what stayed true, and how can someone else check?**
 
+## Before creating a branch or PR
+
+1. **Look up the work twice.** Check live PRs (including drafts), remote branches, issues, claims and returns before starting and immediately before publishing. Match the ID **and** the purpose and paths, including older titles. Use the [branch and PR checklist](docs/development/REPOSITORY_GOVERNANCE.md#branch-and-pr-checklist). Reviews, questions and read-only audits need no remote branch or PR.
+2. **Resume by default.** Continue the existing branch, PR and return across retries, CI repairs, model switches and handoffs. Use `plan.py --launch` with the existing head branch for numbered work. If another writer owns it, obtain a transfer. If access is missing, results are incomplete or several candidates exist, preserve local edits and route the specific conflict to the integrator. Never publish a replacement just to get around a refusal or a provider-created branch.
+3. **Publish once.** Only a distinct authorized change without an existing home needs a new remote branch and one PR. Check for a prior merge first. Skip empty, duplicate and no-change PRs. Keep updates, evidence, blockers and the next command on the same PR.
+4. **Account for the branch.** After verified integration the authorized integrator records the final tip, merge or successor, and cleanup outcome on the PR. If it must stay open, identify the dependency, next owner and exact resumption condition. Resolve safe leftovers from your previous work before taking another assignment.
+
 ## Start in this order
 
 **Resuming an existing tab or PR?** Preserve the local worktree. Replace `11.001` with your ID and run `git fetch --no-tags origin main && git show FETCH_HEAD:scripts/resume.sh | bash -s -- 11.001`. This uses current main in a separate control checkout if needed. Use the printed `CONTROL` path for tools. Execute the returned brief once. Continue the same branch and update its report, even if the last agent stopped before opening a PR.
@@ -141,7 +148,7 @@ Choose the applicable [validation levels](docs/engineering/VALIDATION_FRAMEWORK.
 
 ## Handoff
 
-**Every new PR must leave a usable record.** Put `[ID]` first in the PR title. For unnumbered maintenance use a unique `[ops-name]`. Keep one `docs/reports/ID/return.json` with the work on its branch. This exact path is allowed in addition to your assigned scope. Run `python3 -B "$CONTROL/scripts/returns.py" new ID --base BASE_SHA` from the task worktree, then follow the [report and recovery procedure](docs/reports/README.md). Publish a draft checkpoint early, after reproduction and before stopping. Push updates to that PR. Record the next safe command even when blocked. A reviewer must be able to continue with GitHub alone.
+**Every new PR must leave a usable record.** Apply the [branch and PR checklist](docs/development/REPOSITORY_GOVERNANCE.md#branch-and-pr-checklist) before publishing. Put `[ID]` first in the PR title. For unnumbered maintenance use a unique `[ops-name]`. Keep one `docs/reports/ID/return.json` with the work on its branch. This exact path is allowed in addition to your assigned scope. Run `python3 -B "$CONTROL/scripts/returns.py" new ID --base BASE_SHA` from the task worktree, then follow the [report and recovery procedure](docs/reports/README.md). Publish a draft checkpoint early, after reproduction and before stopping. Push updates to that PR. Record the next safe command even when blocked. A reviewer must be able to continue with GitHub alone.
 
 Inspect the complete diff, including renamed, deleted and untracked paths. Stage only approved files. Exclude secrets, local `.env` files, private logs, caches, installed dependencies, generated output, weights and unreviewed data. Scan content for secrets as well as checking filenames. Use [private reporting](SECURITY.md) for sensitive findings.
 
@@ -153,7 +160,7 @@ python3 -B "$CONTROL/scripts/repo_guard.py" --base BASE_SHA --head HEAD --scope 
 python3 -B "$CONTROL/scripts/agent_handoff.py" --task TASK_ID --base BASE_SHA --target APPROVED_TARGET
 ```
 
-Use `--scope-only` on the guard only for products predating the policy files. Full integrated CI remains mandatory. Never weaken the guard. Push the task branch and open or update one draft PR against the approved target. Keep the bracketed ID even on auto-named branches.
+Use `--scope-only` on the guard only for products predating the policy files. Full integrated CI remains mandatory. Never weaken the guard. Push to the existing task branch. Update its PR in place. Open a draft against the approved target only when the live check confirms the task has no PR. Keep the bracketed ID even on auto-named branches.
 
 **Complete the [handoff](docs/development/VALIDATION_AND_HANDOFF.md) so another person can resume.**
 
