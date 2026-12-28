@@ -27,7 +27,7 @@ def anchor(git_ok):
     return SOURCE
 
 
-def base_accepted(issued, base, repo=None):
+def base_accepted(issued, base, repo=None, *, task=None):
     """True when *base* honestly contains the issued product.
 
     Workers normally branch from current main. After a batch integrates,
@@ -40,6 +40,10 @@ def base_accepted(issued, base, repo=None):
     whose entire diff is under ``docs/reports/``; anything else stays
     wrong-base. Fails closed when history is unavailable.
     """
+    # The known 12B publication has a narrower receiving policy than the
+    # general discovery rule. Apply it to both local and remote worker rows.
+    if issued == returns.SET13_INPUT or base == returns.SET13_PUBLICATION:
+        return returns.worker_input({"base": base, "task": task}, issued, repo)
     if issued == base:
         return True
     try:
@@ -113,7 +117,7 @@ def remote_status(item, receipts=None, pr=None, repo=None):
         if result.returncode:
             return Status("inspect", f"No readable {returns.path(key)} at {sha}.")
         row = returns.validate(returns.parse(result.stdout), key)
-        if not base_accepted(base, row["base"], repo):
+        if not base_accepted(base, row["base"], repo, task=key):
             return Status("wrong-base", f"The return uses base {row['base']}. The issued base is {base}.")
         if row["status"] == "blocked" and pr:
             returns.check_source(key, pr.source, pr.target)
@@ -163,7 +167,7 @@ def snapshot(root, n, keys, base, *, live=False, receipts=None, repo=None):
         status = "check-local"
         if file.is_file():
             row = returns.validate(returns.parse(file.read_bytes()), key)
-            status = row["status"] if base_accepted(base, row["base"], repo) else "wrong-base"
+            status = row["status"] if base_accepted(base, row["base"], repo, task=key) else "wrong-base"
             if status == "ready":
                 status = "published"
         prs = [pr if isinstance(pr, returns.PullRequest) else returns.PullRequest(*pr) for pr in found.get(key, [])]

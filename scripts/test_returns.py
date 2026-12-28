@@ -260,5 +260,127 @@ class ReportTests(unittest.TestCase):
             self.assertIn(f"docs/reports/{n}B.001/return.json", plan.cycle.card(n, jobs, batches))
 
 
+class ReceivingInputTests(unittest.TestCase):
+    """Read immutable Git objects through alternates. Never write to a real ref or ledger."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.main = "ff73ca64526cb29b796ae9584efe8f7393f80638"
+        self.issued = returns.SET13_INPUT
+        self.base = returns.SET13_PUBLICATION
+        self.git("init", "-q")
+        objects = returns.git("rev-parse", "--path-format=absolute", "--git-path", "objects",
+                              cwd=Path(__file__).resolve().parents[1])
+        (self.root / ".git/objects/info/alternates").write_text(objects + "\n")
+        self.publish(self.main)
+        self.pin_reports()
+        self.row = returns.parse(self.git("show", f"{self.main}:{returns.path('13.001')}"))
+        self.gate = sample("13B.001", self.issued, self.main)
+
+    def pin_reports(self):
+        # Only the two reports are needed in the temporary index, not the vendor tree.
+        for key, blob in returns.SET13_REPORTS.items():
+            self.git("update-index", "--add", "--cacheinfo", "100644", blob, str(returns.path(key)))
+
+    def git(self, *args, text=None):
+        return subprocess.check_output(
+            ["git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", *args],
+            cwd=self.root, text=True, input=text).rstrip("\n")
+
+    def publish(self, sha):
+        self.git("update-ref", "refs/remotes/origin/main", sha)
+
+    def commit(self, parent, *other):
+        args = [a for rev in (parent, *other) for a in ("-p", rev)]
+        return self.git("commit-tree", self.git("write-tree"), "-m", "fixture", *args)
+
+    def write(self, name, text):
+        blob = self.git("hash-object", "-w", "--stdin", text=text)
+        self.git("update-index", "--add", "--cacheinfo", "100644", blob, str(name))
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text)
+
+    def test_dispatch_and_carried_match_at_published_worker(self):
+        from scripts import dispatch
+        for task in ("13.001", "13.002", "13.003", "13B.001", "14.001"):
+            expected = task in ("13.001", "13.003")
+            self.assertEqual(dispatch.base_accepted(self.issued, self.base, self.root, task=task), expected)
+            self.assertEqual(returns.worker_input(dict(self.row, task=task), self.issued, self.root), expected)
+        returns.carried(self.gate, self.row, self.root)
+        for gate, row in [(dict(self.gate, task="14B.001"), self.row),
+                          (dict(self.gate, base=self.base), self.row),
+                          (self.gate, dict(self.row, tested=self.main)),
+                          (self.gate, dict(self.row, summary="substitution")),
+                          (self.gate, dict(self.row, base=self.issued))]:
+            with self.assertRaises(ValueError):
+                returns.carried(gate, row, self.root)
+
+    def test_lineage_and_changed_paths(self):
+        other = self.commit(self.base)
+        self.write("docs/reports/other/return.json", "{}")
+        extra = self.commit(other)
+        self.write("product", "product change")
+        changed = self.commit(extra)
+        self.publish(changed)
+        for candidate in (other, extra, changed, self.main, "e"*40):
+            self.assertFalse(returns.worker_input(dict(self.row, base=candidate), self.issued, self.root))
+        self.assertFalse(returns.worker_input(self.row, self.main, self.root))
+        self.publish(self.issued)
+        self.assertFalse(returns.worker_input(self.row, self.issued, self.root))
+        self.publish(self.main)
+        self.git("replace", self.base, changed)
+        self.assertFalse(returns.worker_input(self.row, self.issued, self.root))
+
+    def test_substitution_in_receiving_tree_or_main(self):
+        for task in ("12B.001", "13.001"):
+            self.pin_reports()
+            self.write(returns.path(task), "{}")
+            changed = self.commit(self.main)
+            with self.assertRaisesRegex(ValueError, "published"):
+                returns.carried(dict(self.gate, tested=changed), self.row, self.root)
+            self.publish(changed)
+            with self.assertRaises(ValueError):
+                returns.carried(self.gate, self.row, self.root)
+            self.publish(self.main)
+
+    def test_combined_published_and_local_batch(self):
+        workers = ("13.001", "13.002", "13.003")
+        file = returns.path(workers[0])
+        self.write(file, self.git("show", f"{self.main}:{file}") + "\n")
+        rows = {key:sample(key, base, self.main)
+                for key, base in zip(workers[1:], (self.issued, self.base))}
+        for key, row in rows.items():
+            self.write(returns.path(key), json.dumps(row))
+        gate = dict(self.gate, tested=self.commit(self.main))
+        self.write(returns.path("13B.001"), json.dumps(gate))
+        self.publish(self.commit(gate["tested"]))
+        with self.assertRaisesRegex(ValueError, "receiving history"):
+            returns.require_batch(self.root, 13, workers, self.issued, False)
+        self.git("update-ref", "HEAD", gate["tested"])
+        for published in (False, True):
+            returns.require_batch(self.root, 13, workers, self.issued, published)
+        for key, bad in [("13.001", dict(self.row, owner="other")),
+                         ("13.002", dict(rows["13.002"], base=self.base)),
+                         ("13.003", dict(rows["13.003"], tested=self.issued)),
+                         ("13B.001", dict(gate, base=self.base))]:
+            target = self.root / returns.path(key)
+            before = target.read_bytes()
+            target.write_text(json.dumps(bad))
+            with self.assertRaises(ValueError):
+                returns.require_batch(self.root, 13, workers, self.issued, False)
+            target.write_bytes(before)
+
+    def test_worker_must_reach_combined_revision(self):
+        other = self.commit(self.main)
+        row = sample("13.003", self.base, other)
+        self.write(returns.path("13.003"), json.dumps(row))
+        with self.assertRaisesRegex(ValueError, "tested history"):
+            returns.carried(dict(self.gate, tested=self.commit(self.main)), row, self.root)
+        returns.carried(dict(self.gate, tested=self.commit(other)), row, self.root)
+
+
 if __name__ == "__main__":
     unittest.main()
